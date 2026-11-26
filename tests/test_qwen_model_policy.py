@@ -4,11 +4,24 @@ import pytest
 
 from hardware_splicer.integrations.qwen_model_policy import (
     is_blocked_chat_model,
+    is_free_only_model,
     is_qwen_free_quota_exhausted,
     qwen_text_model_candidates,
     qwen_vision_model_candidates,
     should_rotate_qwen_model,
 )
+
+
+@pytest.fixture(autouse=True)
+def _pinned_alibaba_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Defaults as shipped, on DashScope: a local .env.local may point the slot elsewhere."""
+    monkeypatch.setattr("hardware_splicer.integrations.qwen_model_policy.load_env_local", lambda: False)
+    import os
+
+    for key in list(os.environ):
+        if key.startswith(("HARDWARE_SPLICER_QWEN_", "QWEN_")) and not key.endswith("_KEY"):
+            monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("HARDWARE_SPLICER_QWEN_BASE_URL", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
 
 
 def test_free_quota_exhausted_detection() -> None:
@@ -30,23 +43,24 @@ def test_default_text_rotation_uses_full_quota_flash(monkeypatch: pytest.MonkeyP
     monkeypatch.delenv("HARDWARE_SPLICER_QWEN_LOW_QUOTA_MODELS", raising=False)
     candidates = qwen_text_model_candidates()
     assert candidates[0] == "qwen3.5-flash"
-    assert "qwen-turbo" in candidates
-    assert candidates[-1] == "qwen-turbo"
+    # qwen-turbo has no Stop-on-Exhaust switch on this account, so it could bill: never a candidate.
+    assert "qwen-turbo" not in candidates
+    assert candidates[-1] == "qwen3.8-max-0902"
 
 
 def test_low_quota_models_trail_primary(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("HARDWARE_SPLICER_QWEN_TEXT_MODEL", raising=False)
-    monkeypatch.setenv("HARDWARE_SPLICER_QWEN_LOW_QUOTA_MODELS", "qwen-turbo")
+    monkeypatch.setenv("HARDWARE_SPLICER_QWEN_LOW_QUOTA_MODELS", "qwen-flash")
     candidates = qwen_text_model_candidates()
     assert candidates[0] == "qwen3.5-flash"
-    assert candidates[-1] == "qwen-turbo"
+    assert candidates[-1] == "qwen-flash"
 
 
 def test_explicit_primary_kept_first_even_when_low_quota(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("HARDWARE_SPLICER_QWEN_TEXT_MODEL", "qwen-turbo")
-    monkeypatch.setenv("HARDWARE_SPLICER_QWEN_LOW_QUOTA_MODELS", "qwen-turbo")
+    monkeypatch.setenv("HARDWARE_SPLICER_QWEN_TEXT_MODEL", "qwen-flash")
+    monkeypatch.setenv("HARDWARE_SPLICER_QWEN_LOW_QUOTA_MODELS", "qwen-flash")
     candidates = qwen_text_model_candidates()
-    assert candidates[0] == "qwen-turbo"
+    assert candidates[0] == "qwen-flash"
 
 
 def test_compose_stage_uses_coder_flash(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -77,7 +91,9 @@ def test_vision_board_stage(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("HARDWARE_SPLICER_QWEN_VISION_BOARD_MODEL", raising=False)
     monkeypatch.delenv("HARDWARE_SPLICER_VISION_STAGE", raising=False)
     candidates = qwen_vision_model_candidates(stage="board")
-    assert candidates[0] == "qwen3-vl-flash-2026-01-22"
+    # The qwen3-vl-flash family has no free-only switch on this account, so it is skipped.
+    assert candidates and all(is_free_only_model(m) for m in candidates)
+    assert not any(m.startswith("qwen3-vl-flash") for m in candidates)
 
 
 def test_vision_ocr_stage(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -90,8 +106,8 @@ def test_vision_rotation_uses_fresh_vl_variant(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.delenv("HARDWARE_SPLICER_VISION_MODEL", raising=False)
     monkeypatch.delenv("HARDWARE_SPLICER_QWEN_VISION_MODEL_ROTATION", raising=False)
     candidates = qwen_vision_model_candidates()
-    assert candidates[0] == "qwen3-vl-flash-2026-01-22"
-    assert "qwen3-vl-flash" in candidates
+    assert candidates[0] == "qwen-vl-ocr-2025-11-20"
+    assert "qwen3-vl-flash" not in candidates
 
 
 def test_blocks_video_and_image_models() -> None:

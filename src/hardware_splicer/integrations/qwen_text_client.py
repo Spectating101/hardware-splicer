@@ -12,7 +12,9 @@ from typing import Any, Dict, List, Optional
 from ..env_local import load_env_local
 from ..vision_evidence_assistant import DEFAULT_QWEN_BASE_URL, _provider_api_key
 from .qwen_model_policy import (
+    PaidModelRefused,
     QwenTextStage,
+    require_free_only_model,
     qwen_text_model_candidates,
     qwen_text_model_rotation,
     should_rotate_qwen_model,
@@ -67,12 +69,22 @@ def _call_qwen_http(
         or DEFAULT_QWEN_BASE_URL
     ).rstrip("/")
     models = qwen_text_model_candidates(model, stage=stage)
+    if not models:
+        return {
+            "ok": False,
+            "error": "no_free_only_model",
+            "message": "No requested DashScope model is on the free-only list; nothing was sent.",
+        }
     body: Dict[str, Any] = {}
     last_error: Dict[str, Any] = {}
     selected_model = models[0]
     quota_errors: List[Dict[str, Any]] = []
 
     for index, candidate in enumerate(models):
+        try:
+            require_free_only_model(candidate, base_url=base_url)
+        except PaidModelRefused as exc:
+            return {"ok": False, "error": "paid_model_refused", "message": str(exc)}
         payload = {**payload_base, "model": candidate}
         request = urllib.request.Request(
             f"{base_url}/chat/completions",
