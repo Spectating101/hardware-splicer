@@ -13,9 +13,12 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
+from .board_geometry import read_board
 from .state_paths import repo_root
 
 RENDER_FILES = {"top": "HS_BUS_A_TOP.png", "iso": "HS_BUS_A_ISO.png"}
+MODEL_FILE = "HS_BUS_A_PARTS.glb"  # kicad-cli pcb export glb, parts + pads + silk + mask, no copper (see projects/hs-bus-a/README.md)
+BOARD_FILE = "kicad/hs_bus_a.kicad_pcb"
 
 
 def _paths() -> dict[str, Path]:
@@ -128,6 +131,8 @@ def spine() -> dict[str, Any]:
         run = {"name": d.get("title"), "revision": d.get("revision"), "kicad": v.get("kicad_version"),
                "record": _rel(run_dir / "verification.json"), "not_checked": v.get("not_checked") or [],
                "renders": [k for k in RENDER_FILES if (_render(k) or Path()).is_file()],
+               "model": (run_dir / "renders" / MODEL_FILE).is_file(),
+               "board": (run_dir / BOARD_FILE).is_file(),
                "claim_boundary": "Software checks on a design that has not been fabricated, assembled or powered."}
     return {"steps": steps, "gates": [s["n"] for s in SPINE if s["gate"]], "run": run}
 
@@ -179,6 +184,21 @@ def create_bench_router() -> APIRouter:
     @router.get("/measures")
     def get_measures() -> dict[str, Any]:
         return measures()
+
+    @router.get("/board")
+    def get_board() -> dict[str, Any]:
+        """The run's routed board as drawn geometry: outline, tracks, vias, filled pours and part positions."""
+        path = _paths()["run"] / BOARD_FILE
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="no routed board recorded for this run")
+        return {**read_board(path), "source": _rel(path)}
+
+    @router.get("/model")
+    def get_model() -> FileResponse:
+        path = _paths()["run"] / "renders" / MODEL_FILE
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="no 3D model recorded for this run")
+        return FileResponse(path, media_type="model/gltf-binary")
 
     @router.get("/renders/{name}")
     def get_render(name: str) -> FileResponse:

@@ -61,3 +61,20 @@ def test_records_follow_the_configured_repo_root(tmp_path, monkeypatch):
     assert body["run"] is None
     assert {s["run"]["outcome"] for s in body["steps"]} == {"unknown"}
     assert bench_api.measures() == {}
+
+
+def test_board_geometry_matches_the_run_record():
+    client = _client()
+    body = client.get("/v1/bench/board").json()
+    record = json.loads((bench_api.repo_root() / "projects" / "hs-bus-a" / "verification.json").read_text())
+    assert body["counts"]["tracks"] == record["board"]["track_segments"]
+    assert body["counts"]["vias"] == record["board"]["vias"]
+    assert body["counts"]["parts"] == record["board"]["footprints"]
+    assert [round(body["bbox"]["w"]), round(body["bbox"]["h"])] == [round(v) for v in record["board"]["size_mm"]]
+    assert sorted({t["width"] for t in body["tracks"]}) == sorted(record["board"]["track_widths_mm"])
+
+
+def test_model_is_served_as_binary_gltf():
+    response = _client().get("/v1/bench/model")
+    assert response.headers["content-type"] == "model/gltf-binary"
+    assert response.content[:4] == b"glTF"
