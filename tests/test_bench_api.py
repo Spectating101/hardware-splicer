@@ -78,3 +78,8 @@ def test_model_is_served_as_binary_gltf():
     response = _client().get("/v1/bench/model")
     assert response.headers["content-type"] == "model/gltf-binary"
     assert response.content[:4] == b"glTF"
+
+
+def test_every_step_says_what_it_does():
+    steps = bench_api.spine()["steps"]
+    assert all(isinstance(s.get("does"), str) and len(s["does"]) > 40 for s in steps)

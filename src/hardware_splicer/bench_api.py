@@ -41,33 +41,74 @@ def _render(name: str) -> Path | None:
 # The steps of component_board_pipeline.run, in order. `runs` names entries of the outside-tool registry
 # (data/external_tools.json) or HS's own module; `gate` steps stop the pipeline on an error.
 SPINE: tuple[dict[str, Any], ...] = (
-    {"n": 1, "key": "design", "title": "Design", "runs": ["HS component design (JSON)"], "gate": False,
+    {"n": 1, "key": "design",
+     "does": ("The board starts as a component-level design: the parts, their footprints, and which pin joins which"
+      " net. Every later step is generated from it."),
+     "title": "Design", "runs": ["HS component design (JSON)"], "gate": False,
      "stops_on": None, "tool": "hs_component_board"},
-    {"n": 2, "key": "pin_coverage", "title": "Pin coverage", "runs": ["HS"], "gate": True,
+    {"n": 2, "key": "pin_coverage",
+     "does": ("Every pin of every part must be wired or declared unused. A pin nobody accounted for stops the run "
+      "here, before anything is drawn."),
+     "title": "Pin coverage", "runs": ["HS"], "gate": True,
      "stops_on": "a pin neither connected nor declared unused", "tool": "hs_component_board"},
-    {"n": 3, "key": "schematic", "title": "Schematic", "runs": ["KiCad symbol libraries"], "gate": False,
+    {"n": 3, "key": "schematic",
+     "does": ("Writes a KiCad schematic from KiCad's own symbol libraries, so the parts and pin names are KiCad's "
+      "rather than HS's."),
+     "title": "Schematic", "runs": ["KiCad symbol libraries"], "gate": False,
      "stops_on": None, "tool": "hs_component_board"},
-    {"n": 4, "key": "readback", "title": "Read-back parity", "runs": ["KiCad ERC and DRC (kicad-cli)"], "gate": True,
+    {"n": 4, "key": "readback",
+     "does": ("KiCad reads the schematic back and its netlist is compared with the design, net by net. Any "
+      "difference stops the run."),
+     "title": "Read-back parity", "runs": ["KiCad ERC and DRC (kicad-cli)"], "gate": True,
      "stops_on": "KiCad's netlist differs from the design", "tool": "hs_component_board"},
-    {"n": 5, "key": "erc", "title": "ERC", "runs": ["KiCad ERC and DRC (kicad-cli)"], "gate": True,
+    {"n": 5, "key": "erc",
+     "does": ("KiCad's electrical rules check: outputs wired together, power pins with no supply and similar wiring"
+      " faults. An error stops the run."),
+     "title": "ERC", "runs": ["KiCad ERC and DRC (kicad-cli)"], "gate": True,
      "stops_on": "any ERC error", "tool": "hs_review_kicad_schematic"},
-    {"n": 6, "key": "placement", "title": "Placement + pours", "runs": ["HS placer", "pcbnew"], "gate": False,
+    {"n": 6, "key": "placement",
+     "does": ("Puts each part on the board (parts without a fixed spot are placed automatically), then lays a "
+      "ground pour on both copper layers, stitched with vias every 4 mm."),
+     "title": "Placement + pours", "runs": ["HS placer", "pcbnew"], "gate": False,
      "stops_on": None, "tool": "hs_component_board"},
-    {"n": 7, "key": "freerouting", "title": "Route · FreeRouting", "runs": ["FreeRouting"], "gate": False,
+    {"n": 7, "key": "freerouting",
+     "does": ("FreeRouting draws the copper between pins. HS first sets each power track's width from the current "
+      "it carries, and retries up to six times while KiCad's DRC still finds errors."),
+     "title": "Route · FreeRouting", "runs": ["FreeRouting"], "gate": False,
      "stops_on": "DRC errors after every attempt: hand on to the next router", "tool": "hs_component_board"},
-    {"n": 8, "key": "krt", "title": "Route · KRT fallback", "runs": ["KiCadRoutingTools"], "gate": False,
+    {"n": 8, "key": "krt",
+     "does": ("Runs only if every FreeRouting attempt left DRC errors: KiCadRoutingTools routes the same placement "
+      "with the same power widths, and its board is kept only if DRC comes back clean."),
+     "title": "Route · KRT fallback", "runs": ["KiCadRoutingTools"], "gate": False,
      "stops_on": "DRC errors: hand on to Copper", "tool": "hs_component_board"},
-    {"n": 9, "key": "copper", "title": "Route · Copper fallback", "runs": ["Copper (copper-kicad-mcp)"], "gate": False,
+    {"n": 9, "key": "copper",
+     "does": ("Runs only if KiCadRoutingTools also left errors: Copper routes the same placement as a last resort."),
+     "title": "Route · Copper fallback", "runs": ["Copper (copper-kicad-mcp)"], "gate": False,
      "stops_on": None, "tool": "hs_route_copper"},
-    {"n": 10, "key": "finish", "title": "Finish + labels", "runs": ["HS", "pcbnew"], "gate": False,
+    {"n": 10, "key": "finish",
+     "does": ("Fills the copper pours, finishes the board in KiCad, and moves any part label that sits on copper, "
+      "another part or the board edge."),
+     "title": "Finish + labels", "runs": ["HS", "pcbnew"], "gate": False,
      "stops_on": None, "tool": "hs_component_board"},
-    {"n": 11, "key": "drc", "title": "DRC + parity", "runs": ["KiCad ERC and DRC (kicad-cli)"], "gate": True,
+    {"n": 11, "key": "drc",
+     "does": ("KiCad's design rules check: clearances, unconnected pads, and whether the board still matches its "
+      "schematic. An error stops the run."),
+     "title": "DRC + parity", "runs": ["KiCad ERC and DRC (kicad-cli)"], "gate": True,
      "stops_on": "any DRC error, unconnected item or schematic mismatch", "tool": "hs_component_board"},
-    {"n": 12, "key": "track_current", "title": "Track current", "runs": ["HS (IPC-2221 chart fit)"], "gate": False,
+    {"n": 12, "key": "track_current",
+     "does": ("Checks the narrowest track on each power net against the current it must carry (IPC-2221) and works "
+      "out how hot it would run."),
+     "title": "Track current", "runs": ["HS (IPC-2221 chart fit)"], "gate": False,
      "stops_on": None, "tool": "hs_trace_current"},
-    {"n": 13, "key": "decoupling", "title": "Decoupling", "runs": ["HS"], "gate": False,
+    {"n": 13, "key": "decoupling",
+     "does": ("Finds the nearest small capacitor to every chip's power pin. More than 5 mm away is flagged; that "
+      "limit is HS's rule of thumb, not a datasheet figure."),
+     "title": "Decoupling", "runs": ["HS"], "gate": False,
      "stops_on": None, "tool": "hs_component_board"},
-    {"n": 14, "key": "fab", "title": "Fab files", "runs": ["KiCad ERC and DRC (kicad-cli)", "jlcparts"], "gate": False,
+    {"n": 14, "key": "fab",
+     "does": ("Writes what a board house needs: Gerbers, drill file, pick-and-place file, bill of materials and a "
+      "schematic PDF."),
+     "title": "Fab files", "runs": ["KiCad ERC and DRC (kicad-cli)", "jlcparts"], "gate": False,
      "stops_on": None, "tool": "hs_component_board"},
 )
 
