@@ -234,6 +234,15 @@ def create_bench_router() -> APIRouter:
             raise HTTPException(status_code=404, detail="no routed board recorded for this run")
         return {**read_board(path), "source": _rel(path)}
 
+    @router.get("/tour")
+    def get_tour() -> dict[str, Any]:
+        """How the run's board works, block by block, and how its design changed: curated from its README and records."""
+        path = _paths()["run"] / "tour.json"
+        data = _load(path)
+        if data is None:
+            raise HTTPException(status_code=404, detail="no tour written for this board")
+        return {**data, "source": _rel(path)}
+
     @router.get("/model")
     def get_model() -> FileResponse:
         path = _paths()["run"] / "renders" / MODEL_FILE
