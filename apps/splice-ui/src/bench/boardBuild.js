@@ -167,6 +167,14 @@ export function createBoardBuild({ geometry, modelUrl, size = 5.6 }) {
         disposables.push(o.geometry);
         (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => disposables.push(m));
       });
+      parts.forEach((p) => {
+        p.mats = [];
+        p.node.traverse((o) => {
+          if (!o.isMesh) return;
+          o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+          (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { p.mats.push(m); disposables.push(m); });
+        });
+      });
       parts.sort((a, b) => a.home.x - b.home.x || a.home.z - b.home.z);
       resolve(true);
     }, undefined, () => resolve(false));
@@ -281,5 +289,105 @@ export function createBoardBuild({ geometry, modelUrl, size = 5.6 }) {
   };
 
   update("design", 0);
-  return { group, ready, update, complete, dispose, setLayers, setExplode, partAt, counts: geometry.counts };
+  // ------------------------------------------------------------------ tour: light chosen nets, dim the rest
+  const FLOW_COLOUR = { data: 0x3ebd86, power: 0xe0a43e, usb: 0x7fd6d1, none: 0xe4e7eb };
+  const lit = new THREE.Group();
+  group.add(lit);
+  let pulses = null;
+
+  /** Polylines of a net's copper, in scene units, with their lengths (both layers). */
+  const netPaths = (net) => geometry.tracks.filter((t) => t.net === net || t.net === "/" + net || t.net?.replace(/^\//, "") === net)
+    .map((t) => {
+      const pts = t.points.map((pt) => { const [x, z] = map.p(pt); return new THREE.Vector3(x, t.layer === "B.Cu" ? yBottom - 0.006 : yTop + 0.008, z); });
+      let len = 0;
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) { len += pts[i].distanceTo(pts[i - 1]); cum.push(len); }
+      return { pts, cum, len, width: t.width };
+    });
+
+  const clearHighlight = () => {
+    lit.children.slice().forEach((m) => { lit.remove(m); m.geometry?.dispose(); m.material?.dispose(); });
+    pulses = null;
+    copperMat.opacity = 1; copperMat.transparent = false;
+    copperBackMat.opacity = 1; copperBackMat.transparent = false;
+    parts.forEach((p) => p.mats?.forEach((m) => { m.transparent = false; m.opacity = 1; m.depthWrite = true; }));
+    setOpacity(layers.body, 1);
+    setOpacity(layers.mask, 0.95);
+  };
+
+  /** Light `nets` in the flow's colour with pulses running along their copper, and dim every part not in `refs`. */
+  const highlight = ({ refs = [], nets = [], flow = "none" } = {}) => {
+    clearHighlight();
+    const colour = FLOW_COLOUR[flow] ?? FLOW_COLOUR.none;
+    const keepRefs = new Set(refs);
+    if (refs.length || nets.length) {
+      copperMat.transparent = true; copperMat.opacity = 0.28;
+      copperBackMat.transparent = true; copperBackMat.opacity = 0.2;
+      // Let bottom-layer copper show through the board while a block is lit.
+      setOpacity(layers.body, 0.42);
+      setOpacity(layers.mask, 0.42);
+      parts.forEach((p) => {
+        if (keepRefs.has(p.node.name)) return;
+        p.mats?.forEach((m) => { m.transparent = true; m.opacity = 0.16; m.depthWrite = false; });
+      });
+    }
+    const paths = nets.flatMap(netPaths);
+    const tracksOf = nets.flatMap((n) => geometry.tracks.filter((t) => t.net === n || t.net === "/" + n));
+    if (tracksOf.length) {
+      const glow = new THREE.Mesh(ribbonGeometry(tracksOf.map((t) => ({ ...t, width: Math.max(t.width * 1.4, 0.5) })), map, yTop + 0.01),
+        new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+      lit.add(glow);
+      const bottom = tracksOf.filter((t) => t.layer === "B.Cu");
+      if (bottom.length) {
+        const g2 = new THREE.Mesh(ribbonGeometry(bottom.map((t) => ({ ...t, width: Math.max(t.width * 1.4, 0.5) })), map, yBottom - 0.01),
+          new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+        lit.add(g2);
+      }
+    }
+    if (flow !== "none" && paths.length) {
+      const spacing = 0.42;
+      const slots = [];
+      paths.forEach((path, pi) => { for (let d = 0; d < path.len; d += spacing) slots.push({ pi, d }); });
+      const count = Math.min(slots.length, 1500);
+      const dot = new THREE.SphereGeometry(0.05, 10, 8);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false });
+      const inst = new THREE.InstancedMesh(dot, mat, count);
+      lit.add(inst);
+      pulses = { inst, slots: slots.slice(0, count), paths, spacing, t: 0 };
+      tickPulses(0);
+    }
+  };
+
+  const tmpM = new THREE.Matrix4();
+  const tmpP = new THREE.Vector3();
+  function tickPulses(dt) {
+    if (!pulses) return;
+    pulses.t = (pulses.t + dt * 0.9) % pulses.spacing;
+    pulses.slots.forEach((slot, i) => {
+      const path = pulses.paths[slot.pi];
+      const d = Math.min(path.len, slot.d + pulses.t);
+      let k = 1;
+      while (k < path.cum.length - 1 && path.cum[k] < d) k += 1;
+      const a = path.pts[k - 1];
+      const b = path.pts[k];
+      const seg = path.cum[k] - path.cum[k - 1] || 1;
+      tmpP.copy(a).lerp(b, (d - path.cum[k - 1]) / seg);
+      tmpM.makeTranslation(tmpP.x, tmpP.y, tmpP.z);
+      pulses.inst.setMatrixAt(i, tmpM);
+    });
+    pulses.inst.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Centre and size, in scene units, of the box around `refs` (from the board file's part positions). */
+  const frameOf = (refs = []) => {
+    const pts = geometry.parts.filter((p) => refs.includes(p.ref)).map((p) => map.p(p.at));
+    if (!pts.length) return { x: 0, z: 0, size: bbox.w * s };
+    const xs = pts.map((p) => p[0]);
+    const zs = pts.map((p) => p[1]);
+    const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs), 1.2);
+    return { x: (Math.max(...xs) + Math.min(...xs)) / 2, z: (Math.max(...zs) + Math.min(...zs)) / 2, size };
+  };
+
+  return { group, ready, update, complete, dispose, setLayers, setExplode, partAt, highlight, clearHighlight, tickPulses, frameOf,
+    counts: geometry.counts };
 }
