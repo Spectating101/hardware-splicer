@@ -320,6 +320,18 @@ On widths above 860px with WebGL, the Spine tab shows the pipeline as a 3D scene
 - **Motion:** one carrier, a small capsule, travels the stations that ran on a 7 s loop and pauses briefly at each gate. Under reduced motion it is replaced by still chevrons, and the scene renders only on demand.
 - **Labels:** DOM labels projected from the scene show the number and title. A step's line, as the engine gave it, appears on hover, on selection, and always for failed or unrecorded steps.
 - **Interaction:** click, or the arrow keys on the focused scene, select a station, and the selection drives the Inspector. Dragging tilts the view within limits, the wheel zooms, and Pause and Reset view sit top right.
+- **The board:** the routed board itself is built in the middle of the rail as the carrier passes each station (`bench/boardBuild.js`).
+  - **Sources:** the parts, pads, silkscreen and mask come from KiCad's GLB export. Every track, via and filled pour comes from the .kicad_pcb (`GET /v1/bench/board`).
+  - **What each station does:**
+    - the schematic checks fade the board body in;
+    - placement drops each part into its spot and fills the pours;
+    - routing grows the copper in file order on both layers;
+    - finish adds the silkscreen;
+    - DRC sweeps a scan bar across the board;
+    - track current lights the tracks 1 mm and wider, as routed;
+    - fab lifts the stack apart and settles it.
+  - **Decoupling, not recorded, changes nothing.** Copper keeps its own material colour, the one exception to the interface palette, because it is the subject.
+  - **Still states:** paused or reduced motion shows the finished board, or with a station selected, the board as it stood after that station.
 - **Fallback:** phones, jsdom and machines without WebGL keep the station grid.
 
 ### Console
