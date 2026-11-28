@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon, Outcome } from "./icons.jsx";
 import { OUTCOME_LABEL, toolTitle } from "./catalog.js";
-import { renderUrl } from "./benchApi.js";
+import { fetchBoard, modelUrl, renderUrl } from "./benchApi.js";
 import SpineFlow3D, { canUseWebGL } from "./SpineFlow3D.jsx";
 
 const WEBGL = canUseWebGL();
@@ -23,6 +23,15 @@ function useWide(query = "(min-width: 861px)") {
 /** The pipeline every HS board goes through, with one recorded run laid over it. */
 export function SpineView({ spine, selectedKey, onSelectStep, onShowRun }) {
   const wide = useWide();
+  const flow = WEBGL && wide;
+  const [board, setBoard] = useState(null);
+  const hasBoard = Boolean(spine?.run?.board);
+  useEffect(() => {
+    if (!flow || !hasBoard) return undefined;
+    const ctl = new AbortController();
+    fetchBoard(ctl.signal).then(setBoard).catch(() => setBoard(null));
+    return () => ctl.abort();
+  }, [flow, hasBoard]);
   if (!spine) return <ViewEmpty text="Loading the spine…" />;
   const { steps, run } = spine;
   const present = new Set(steps.map((s) => s.run.outcome));
@@ -32,8 +41,9 @@ export function SpineView({ spine, selectedKey, onSelectStep, onShowRun }) {
         <h2>{run ? <button type="button" className="wb-title-link" onClick={onShowRun} title="Run details">{run.name}</button> : "No recorded run"}</h2>
         <Legend outcomes={OUTCOME_ORDER.filter((o) => present.has(o))} />
       </header>
-      {WEBGL && wide ? (
-        <SpineFlow3D steps={steps} selectedKey={selectedKey} onSelect={onSelectStep} renders={run?.renders ?? []} renderUrl={renderUrl} />
+      {flow ? (
+        <SpineFlow3D steps={steps} selectedKey={selectedKey} onSelect={onSelectStep} renders={run?.renders ?? []} renderUrl={renderUrl}
+          board={board} modelUrl={run?.model ? modelUrl() : null} />
       ) : (
         <ol className="wb-steps" aria-label="Board pipeline steps">
           {steps.map((s) => (

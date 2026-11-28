@@ -17,6 +17,8 @@ async function getJson(path, init) {
 export const fetchTools = (signal) => getJson("/v1/toolbelt/tools", { signal });
 export const fetchSpine = (signal) => getJson("/v1/bench/spine", { signal });
 export const fetchMeasures = (signal) => getJson("/v1/bench/measures", { signal });
+export const fetchBoard = (signal) => getJson("/v1/bench/board", { signal });
+export const modelUrl = () => `${API_BASE}/v1/bench/model`;
 export const renderUrl = (name) => `${API_BASE}/v1/bench/renders/${encodeURIComponent(name)}`;
 
 /** The registry is itself a toolbelt tool, so the screen reads it the same way an agent does. */

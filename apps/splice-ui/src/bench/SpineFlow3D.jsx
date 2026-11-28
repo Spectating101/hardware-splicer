@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { createBoardBuild } from "./boardBuild.js";
 
 // Animated 3D view of the board pipeline. Layout and colours follow the 2026-11-28 design Neon (Gemini) drafted;
 // every label is the engine's text as given. A step without an outcome is drawn as not recorded, never as not run.
@@ -18,27 +19,28 @@ const C = {
 };
 const DEG = Math.PI / 180;
 const TARGET = new THREE.Vector3(0.4, 0, 0.2);
-const EYE0 = new THREE.Vector3(0, 15.5, 10.5);
+const EYE0 = new THREE.Vector3(0, 16, 7.6);
 const V0 = EYE0.clone().sub(TARGET);
 const DIST0 = V0.length();
 const YAW0 = Math.atan2(V0.x, V0.z);
 const PITCH0 = Math.atan2(V0.y, Math.hypot(V0.x, V0.z));
 const ARC_CX = 5.5;
+const RZ = 3.7; // rail distance from the centre line; the board sits between the rails
 const LAYOUT = {
-  design: { x: -5.5, z: -2.6, ry: 0, labelOff: [0, 0.28, -0.78] },
-  pin_coverage: { x: -3.3, z: -2.6, ry: 0, labelOff: [0, 0.28, -0.78] },
-  schematic: { x: -1.1, z: -2.6, ry: 0, labelOff: [0, 0.28, -0.78] },
-  readback: { x: 1.1, z: -2.6, ry: 0, labelOff: [0, 0.28, -0.78] },
-  erc: { x: 3.3, z: -2.6, ry: 0, labelOff: [0, 0.28, -0.78] },
-  placement: { x: 5.5, z: -2.6, ry: 0, labelOff: [0, 0.28, -0.78] },
-  freerouting: { x: ARC_CX + 2.6, z: 0, ry: -Math.PI / 2, r: 2.6, ang: 0, labelOff: [-0.85, 0.28, 0] },
-  krt: { x: ARC_CX + 3.8 * Math.cos(-0.35), z: 3.8 * Math.sin(-0.35), ry: -Math.PI / 2 - 0.35, r: 3.8, ang: -0.35, labelOff: [0.9, 0.28, -0.3] },
-  copper: { x: ARC_CX + 5.0 * Math.cos(0.32), z: 5.0 * Math.sin(0.32), ry: -Math.PI / 2 + 0.32, r: 5.0, ang: 0.32, labelOff: [0.95, 0.28, 0.3] },
-  finish: { x: 5.5, z: 2.6, ry: Math.PI, labelOff: [0, 0.28, 0.82] },
-  drc: { x: 2.75, z: 2.6, ry: Math.PI, labelOff: [0, 0.28, 0.82] },
-  track_current: { x: 0, z: 2.6, ry: Math.PI, labelOff: [0, 0.28, 0.82] },
-  decoupling: { x: -2.75, z: 2.6, ry: Math.PI, labelOff: [0, 0.28, 0.82] },
-  fab: { x: -5.5, z: 2.6, ry: Math.PI, labelOff: [0, 0.28, 0.82] },
+  design: { x: -5.5, z: -RZ, ry: 0, labelOff: [0, 0.28, -0.78] },
+  pin_coverage: { x: -3.3, z: -RZ, ry: 0, labelOff: [0, 0.28, -0.78] },
+  schematic: { x: -1.1, z: -RZ, ry: 0, labelOff: [0, 0.28, -0.78] },
+  readback: { x: 1.1, z: -RZ, ry: 0, labelOff: [0, 0.28, -0.78] },
+  erc: { x: 3.3, z: -RZ, ry: 0, labelOff: [0, 0.28, -0.78] },
+  placement: { x: 5.5, z: -RZ, ry: 0, labelOff: [0, 0.28, -0.78] },
+  freerouting: { x: ARC_CX + RZ, z: 0, ry: -Math.PI / 2, r: RZ, ang: 0, labelOff: [-0.85, 0.28, 0] },
+  krt: { x: ARC_CX + 4.7 * Math.cos(-0.35), z: 4.7 * Math.sin(-0.35), ry: -Math.PI / 2 - 0.35, r: 4.7, ang: -0.35, labelOff: [0.9, 0.28, -0.3] },
+  copper: { x: ARC_CX + 5.7 * Math.cos(0.32), z: 5.7 * Math.sin(0.32), ry: -Math.PI / 2 + 0.32, r: 5.7, ang: 0.32, labelOff: [0.95, 0.28, 0.3] },
+  finish: { x: 5.5, z: RZ, ry: Math.PI, labelOff: [0, 0.28, 0.82] },
+  drc: { x: 2.75, z: RZ, ry: Math.PI, labelOff: [0, 0.28, 0.82] },
+  track_current: { x: 0, z: RZ, ry: Math.PI, labelOff: [0, 0.28, 0.82] },
+  decoupling: { x: -2.75, z: RZ, ry: Math.PI, labelOff: [0, 0.28, 0.82] },
+  fab: { x: -5.5, z: RZ, ry: Math.PI, labelOff: [0, 0.28, 0.82] },
 };
 
 // WebGL capability check and geometry helpers
@@ -60,7 +62,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 function sidingPoints(key, y = 0.06) {
   const { r } = LAYOUT[key];
-  const pts = [new THREE.Vector3(5.5, y, -2.6)];
+  const pts = [new THREE.Vector3(5.5, y, -RZ)];
   if (key === "freerouting") {
     for (let i = 1; i <= 7; i++) {
       const a = -Math.PI / 2 + (Math.PI * i) / 8;
@@ -68,11 +70,11 @@ function sidingPoints(key, y = 0.06) {
     }
   } else {
     const angs = key === "krt" ? [-0.68, -0.35, 0, 0.35, 0.68] : [-0.58, -0.25, 0, 0.32, 0.58];
-    pts.push(new THREE.Vector3(6.45, y, -2.6));
+    pts.push(new THREE.Vector3(6.45, y, -RZ));
     for (const a of angs) pts.push(new THREE.Vector3(ARC_CX + r * Math.cos(a), y, r * Math.sin(a)));
-    pts.push(new THREE.Vector3(6.45, y, 2.6));
+    pts.push(new THREE.Vector3(6.45, y, RZ));
   }
-  pts.push(new THREE.Vector3(5.5, y, 2.6));
+  pts.push(new THREE.Vector3(5.5, y, RZ));
   return pts;
 }
 
@@ -127,7 +129,7 @@ function makeChevronGeo() {
 }
 
 // Component state, media query, and ordered steps
-export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders, renderUrl }) {
+export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders, renderUrl, board, modelUrl }) {
   const rootRef = useRef(null);
   const canvasHostRef = useRef(null);
   const labelRefs = useRef({});
@@ -197,12 +199,19 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
     const boardSideMat = new THREE.MeshStandardMaterial({ color: C.pad, roughness: 0.78, metalness: 0.15 });
     const boardTopMat = new THREE.MeshStandardMaterial({ color: C.pad, roughness: 0.78, metalness: 0.15 });
     const boardGeo = new THREE.BoxGeometry(3.5, 0.08, 2.8);
-    const board = new THREE.Mesh(boardGeo, [boardSideMat, boardSideMat, boardTopMat, boardSideMat, boardSideMat, boardSideMat]);
-    board.position.set(-0.3, 0.04, 0);
-    scene.add(board);
-    const boardEdge = new THREE.LineSegments(new THREE.EdgesGeometry(boardGeo), new THREE.LineBasicMaterial({ color: C.line }));
-    boardEdge.position.copy(board.position);
-    scene.add(boardEdge);
+    const build = board?.bbox ? createBoardBuild({ geometry: board, modelUrl, size: 7.2 }) : null;
+    if (build) {
+      build.group.position.set(-0.2, 0, 0);
+      scene.add(build.group);
+      build.ready.then(() => { if (sceneRef.current?.build === build) { stageBoard(); renderOnce(); } });
+    } else {
+      const slab = new THREE.Mesh(boardGeo, [boardSideMat, boardSideMat, boardTopMat, boardSideMat, boardSideMat, boardSideMat]);
+      slab.position.set(-0.3, 0.04, 0);
+      scene.add(slab);
+      const boardEdge = new THREE.LineSegments(new THREE.EdgesGeometry(boardGeo), new THREE.LineBasicMaterial({ color: C.line }));
+      boardEdge.position.copy(slab.position);
+      scene.add(boardEdge);
+    }
 
     // Shared station geometries and materials
     const padGeo = new THREE.BoxGeometry(1.4, 0.24, 1.1);
@@ -407,8 +416,8 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
       cam.position.set(TARGET.x + DIST0 * cosP * Math.sin(yaw), TARGET.y + DIST0 * Math.sin(pitch), TARGET.z + DIST0 * cosP * Math.cos(yaw));
       cam.lookAt(TARGET);
       const aspect = w / Math.max(h, 1);
-      const baseW = 20.2;
-      const baseH = 9.2;
+      const baseW = 20.4;
+      const baseH = 13.6;
       const fitH = aspect >= baseW / baseH ? baseH : baseW / aspect;
       const fitW = fitH * aspect;
       const cx = 2.5;
@@ -432,7 +441,9 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
       }
     };
 
-    const anim = { u: 0, gateHold: 0, failHold: 0, pulseT: 1, passedGates: new Set(), raf: 0, lastT: 0, paused: false, reduced: false };
+    const anim = { u: 0, gateHold: 0, failHold: 0, pulseT: 1, passedGates: new Set(), raf: 0, lastT: 0, paused: false, reduced: false, dwell: null, dwelled: new Set() };
+    // Stations where the carrier stops while the board shows that step (seconds); only when a board is being built.
+    const DWELL = build ? { placement: 1.8, freerouting: 2.6, finish: 0.8, drc: 1.3, track_current: 1.5, fab: 2.2 } : {};
     const stepCarrier = (dt) => {
       if (!activeCurve || !carrier || !carrierMat) return;
       if (anim.failHold > 0) {
@@ -454,21 +465,36 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
         return;
       }
 
+      if (anim.dwell) {
+        anim.dwell.t += dt;
+        if (anim.dwell.t < anim.dwell.dur) return;
+        anim.dwell = null;
+      }
+
       let rate = 1 / 7;
       const inUnk = activeStations.some((s) => s.outcome === "unknown" && Math.abs(s.u - anim.u) < 0.045);
       if (inUnk) rate *= 0.38;
       if (anim.gateHold > 0) {
         anim.gateHold -= dt;
         rate *= 0.1;
-      } else {
-        const hitGate = activeStations.find((s) => s.step.gate && Math.abs(s.u - anim.u) < 0.018 && !anim.passedGates.has(s.key));
-        if (hitGate) {
-          anim.passedGates.add(hitGate.key);
-          anim.gateHold = 0.18;
-        }
       }
 
+      // A gate holds the carrier when it is crossed, whatever the frame rate.
+      const prevU = anim.u;
       anim.u += dt * rate;
+      const crossed = activeStations.find((s) => s.step.gate && s.u > prevU && s.u <= anim.u && !anim.passedGates.has(s.key));
+      if (crossed) {
+        anim.passedGates.add(crossed.key);
+        anim.u = crossed.u;
+        anim.gateHold = 0.18;
+      }
+      const stop = activeStations.find((s) => DWELL[s.key] && s.u > prevU && s.u <= anim.u + 1e-9 && !anim.dwelled.has(s.key));
+      if (stop) {
+        anim.dwelled.add(stop.key);
+        anim.u = stop.u;
+        anim.dwell = { key: stop.key, t: 0, dur: DWELL[stop.key] };
+        anim.gateHold = 0;
+      }
       if (failU !== null && anim.u >= failU) {
         anim.u = failU;
         anim.failHold = 1.4;
@@ -486,9 +512,10 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
         }
         return;
       }
-      if (anim.u >= 1) {
+      if (anim.u >= 1 && !anim.dwell) {
         anim.u -= 1;
         anim.passedGates.clear();
+        anim.dwelled.clear();
       }
       const pt = activeCurve.getPointAt(anim.u);
       const nxt = activeCurve.getPointAt(Math.min(1, anim.u + 0.008));
@@ -501,6 +528,28 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
       carrierMat.emissiveIntensity = col === C.rec ? 0.25 : 0.75;
     };
 
+    // Which station the carrier last passed, and how far it is towards the next one.
+    const stageAt = (u) => {
+      let k = 0;
+      while (k + 1 < activeStations.length && activeStations[k + 1].u <= u) k += 1;
+      const a = activeStations[k];
+      const b = activeStations[k + 1];
+      if (!a) return null;
+      return { key: a.key, frac: b ? (u - a.u) / Math.max(1e-6, b.u - a.u) : 1 };
+    };
+    const stageBoard = () => {
+      if (!build) return;
+      const st = sceneRef.current;
+      if (anim.reduced || anim.paused || !activeCurve) {
+        const sel = st?.selected;
+        if (sel && KEY_ORDER.includes(sel)) build.update(sel, 1); else build.complete();
+        return;
+      }
+      if (anim.dwell) { build.update(anim.dwell.key, anim.dwell.t / anim.dwell.dur); return; }
+      const at = stageAt(anim.u);
+      if (at) build.update(at.key, DWELL[at.key] ? 1 : at.frac);
+    };
+
     const renderOnce = () => {
       renderer.render(scene, cam);
       projectLabels();
@@ -509,9 +558,10 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
     const tick = (now) => {
       anim.raf = 0;
       if (anim.paused || anim.reduced) return;
-      const dt = anim.lastT ? Math.min(0.05, (now - anim.lastT) / 1000) : 0;
+      const dt = anim.lastT ? Math.min(0.1, (now - anim.lastT) / 1000) : 0;
       anim.lastT = now;
       stepCarrier(dt);
+      stageBoard();
       renderOnce();
       anim.raf = requestAnimationFrame(tick);
     };
@@ -526,6 +576,7 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
         anim.raf = requestAnimationFrame(tick);
       } else {
         if (activeCurve && carrier) stepCarrier(0);
+        stageBoard();
         renderOnce();
       }
     };
@@ -569,7 +620,7 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
         }
         if (drag.moved) {
           camState.yaw = clamp(drag.yaw - dx * 0.004, -16 * DEG, 16 * DEG);
-          camState.pitch = clamp(drag.pitch + dy * 0.004, 35 * DEG, 62 * DEG);
+          camState.pitch = clamp(drag.pitch + dy * 0.004, 38 * DEG, 76 * DEG);
           applyCamera();
           renderOnce();
         }
@@ -606,8 +657,8 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
     dom.addEventListener("wheel", onWheel, { passive: false });
 
     sceneRef.current = {
-      scene, camState, stationMeta, hoverRim, selectBracket, boardTopMat, anim,
-      applyCamera, renderOnce, syncLoop,
+      scene, camState, stationMeta, hoverRim, selectBracket, boardTopMat, anim, build, selected: null,
+      applyCamera, renderOnce, syncLoop, stageBoard,
       resetView: () => { camState.yaw = YAW0; camState.pitch = PITCH0; camState.zoom = 1; applyCamera(); renderOnce(); },
     };
     resize();
@@ -629,6 +680,7 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
         const ml = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
         for (const m of ml) { mats.add(m); if (m.map) texs.add(m.map); }
       });
+      build?.dispose();
       geos.forEach((g) => g.dispose());
       texs.forEach((t) => t.dispose());
       mats.forEach((m) => m.dispose());
@@ -636,9 +688,10 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
       dom.remove();
       sceneRef.current = null;
     };
-  }, [steps, webglFailed]);
+  }, [steps, webglFailed, board, modelUrl]);
 
-  // Separate effects for board texture, selection, hover, and playback mode
+  // Separate effects for board texture, selection, hover, and playback mode. Each lists every input of the scene
+  // effect too: when the scene is rebuilt (steps, board or model arrive), they must re-apply to the new scene.
   useEffect(() => {
     const st = sceneRef.current;
     if (!st) return;
@@ -667,19 +720,21 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
       st.renderOnce();
     }
     return () => { alive = false; };
-  }, [renders, renderUrl, steps]);
+  }, [renders, renderUrl, steps, board, modelUrl]);
 
   useEffect(() => {
     const st = sceneRef.current;
     if (!st) return;
     const meta = selectedKey ? st.stationMeta[selectedKey] : null;
+    st.selected = selectedKey || null;
+    st.stageBoard();
     st.selectBracket.visible = Boolean(meta);
     if (meta) {
       st.selectBracket.position.set(meta.pos.x, 0, meta.pos.z);
       st.selectBracket.rotation.y = meta.pos.ry;
     }
     st.renderOnce();
-  }, [selectedKey, steps]);
+  }, [selectedKey, steps, board, modelUrl]);
 
   useEffect(() => {
     const st = sceneRef.current;
@@ -691,7 +746,7 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
       st.hoverRim.rotation.y = meta.pos.ry;
     }
     st.renderOnce();
-  }, [hoveredKey, steps]);
+  }, [hoveredKey, steps, board, modelUrl]);
 
   useEffect(() => {
     const st = sceneRef.current;
@@ -699,7 +754,7 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
     st.anim.paused = paused;
     st.anim.reduced = reduced;
     st.syncLoop();
-  }, [paused, reduced, steps]);
+  }, [paused, reduced, steps, board, modelUrl]);
 
   if (webglFailed) return null;
 
