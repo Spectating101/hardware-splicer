@@ -5,11 +5,11 @@ import { EXAMPLES } from "./catalog.js";
 import { argsFromValues, valuesFromArgs } from "./SchemaForm.jsx";
 import { Icon } from "./icons.jsx";
 import { ConsolePanel, Explorer, Inspector, Palette } from "./panels.jsx";
-import { BoardView, MeasuresView, ResultView, SpineView } from "./views.jsx";
+import { BoardView, MeasuresView, ResultView, TourView } from "./views.jsx";
 
 const TABS = [
-  ["spine", "Spine", "spine"],
-  ["board", "Board", "board"],
+  ["tour", "Board", "board"],
+  ["board", "Layers", "layers"],
   ["measures", "Measured", "chart"],
   ["result", "Result", "result"],
 ];
@@ -35,7 +35,7 @@ export default function Bench({ onNavigate }) {
   const [engine, setEngine] = useState("connecting");
   const [system, setSystem] = useState([]);
   const [selection, setSelection] = useState(null);
-  const [tab, setTab] = useState("spine");
+  const [tab, setTab] = useState("tour");
   const [runs, setRuns] = useState([]);
   const [activeRunId, setActiveRunId] = useState(null);
   const [formValues, setFormValues] = useState({});
@@ -86,7 +86,6 @@ export default function Bench({ onNavigate }) {
 
   const select = useCallback((next) => {
     setSelection(next);
-    if (next.kind === "step") setTab((t) => (t === "result" ? "spine" : t));
     setPane("inspector");
   }, []);
 
@@ -196,8 +195,7 @@ export default function Bench({ onNavigate }) {
               ))}
             </div>
             <div className="wb-view" role="tabpanel">
-              {tab === "spine" && <SpineView spine={spine} selectedKey={selection?.kind === "step" ? selection.id : null}
-                onSelectStep={(key) => select({ kind: "step", id: key })} onShowRun={() => { setSelection(null); setPane("inspector"); }} />}
+              {tab === "tour" && <TourView spine={spine} />}
               {tab === "board" && <BoardView spine={spine} />}
               {tab === "measures" && <MeasuresView measures={measures} onSelectPlugin={selectPlugin} pluginNames={pluginNames} />}
               {tab === "result" && <ResultView run={activeRun} tools={tools} />}

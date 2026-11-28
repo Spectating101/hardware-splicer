@@ -24,6 +24,7 @@ export function loadBoard() {
   boardOnce ??= getJson("/v1/bench/board").catch((err) => { boardOnce = null; throw err; });
   return boardOnce;
 }
+export const fetchTour = (signal) => getJson("/v1/bench/tour", { signal });
 export const modelUrl = () => `${API_BASE}/v1/bench/model`;
 export const renderUrl = (name) => `${API_BASE}/v1/bench/renders/${encodeURIComponent(name)}`;
 

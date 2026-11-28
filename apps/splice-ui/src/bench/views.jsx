@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Icon, Outcome } from "./icons.jsx";
 import { OUTCOME_LABEL, toolTitle } from "./catalog.js";
-import { loadBoard, modelUrl, renderUrl } from "./benchApi.js";
+import { fetchTour, loadBoard, modelUrl, renderUrl } from "./benchApi.js";
 import BoardViewer3D from "./BoardViewer3D.jsx";
-import SpineFlow3D, { canUseWebGL } from "./SpineFlow3D.jsx";
+import BoardTour3D, { BoardTourText } from "./BoardTour3D.jsx";
+import { canUseWebGL } from "./webgl.js";
 
 const WEBGL = canUseWebGL();
 
@@ -21,72 +22,34 @@ function useWide(query = "(min-width: 861px)") {
   return wide;
 }
 
-/** The pipeline every HS board goes through, with one recorded run laid over it. */
-export function SpineView({ spine, selectedKey, onSelectStep, onShowRun }) {
-  const wide = useWide();
-  const flow = WEBGL && wide;
-  const [board, setBoard] = useState(null);
-  const hasBoard = Boolean(spine?.run?.board);
-  useEffect(() => {
-    if (!flow || !hasBoard) return undefined;
-    let live = true;
-    loadBoard().then((b) => { if (live) setBoard(b); }).catch(() => { if (live) setBoard(null); });
-    return () => { live = false; };
-  }, [flow, hasBoard]);
-  if (!spine) return <ViewEmpty text="Loading the spine…" />;
-  const { steps, run } = spine;
-  const present = new Set(steps.map((s) => s.run.outcome));
-  return (
-    <div className="wb-spine">
-      <header className="wb-runbar">
-        <h2>{run ? <button type="button" className="wb-title-link" onClick={onShowRun} title="Run details">{run.name}</button> : "No recorded run"}</h2>
-        <Legend outcomes={OUTCOME_ORDER.filter((o) => present.has(o))} />
-      </header>
-      {flow ? (
-        <SpineFlow3D steps={steps} selectedKey={selectedKey} onSelect={onSelectStep} renders={run?.renders ?? []} renderUrl={renderUrl}
-          board={board} modelUrl={run?.model ? modelUrl() : null} />
-      ) : (
-        <ol className="wb-steps" aria-label="Board pipeline steps">
-          {steps.map((s) => (
-            <li key={s.key} className={`wb-station${s.gate ? " is-gate" : ""}${selectedKey === s.key ? " is-selected" : ""} out-${s.run.outcome}`}>
-              <button type="button" className="wb-step" onClick={() => onSelectStep(s.key)} aria-pressed={selectedKey === s.key}
-                aria-label={`${s.n} ${s.title}${s.gate ? ", gate" : ""}: ${OUTCOME_LABEL[s.run.outcome]}, ${s.run.line}`}>
-                <span className="wb-step-head" aria-hidden="true">
-                  <span className="wb-step-n mono">{String(s.n).padStart(2, "0")}</span>
-                  <Outcome outcome={s.run.outcome} />
-                </span>
-                <span className="wb-step-title" aria-hidden="true">{s.title}</span>
-                <span className="wb-step-line" aria-hidden="true">{s.run.line}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  );
-}
-
 function pluginLink(name, names, onSelect, label) {
   if (!names?.has(name)) return label ?? name;
   return <button type="button" className="wb-inline-link" onClick={() => onSelect(name)}>{label ?? name}</button>;
 }
 
-const OUTCOME_ORDER = ["clean", "failed", "recorded", "not_run", "unknown"];
-
-export function listWords(ns = []) {
-  if (ns.length < 2) return ns.join("");
-  return `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]}`;
-}
-
-function Legend({ outcomes }) {
-  return (
-    <ul className="wb-legend" aria-label="Legend">
-      <li><span className="wb-legend-gate" aria-hidden="true" /> gate</li>
-      {outcomes.map((o) => (
-        <li key={o}><Outcome outcome={o} /> {OUTCOME_LABEL[o]}</li>
-      ))}
-    </ul>
-  );
+/** The board itself: a guided 3D tour of how it works and how its design changed (text on phones). */
+export function TourView({ spine }) {
+  const wide = useWide();
+  const live3d = WEBGL && wide && Boolean(spine?.run?.board);
+  const [tour, setTour] = useState(null);
+  const [tourError, setTourError] = useState(null);
+  const [board, setBoard] = useState(null);
+  useEffect(() => {
+    const ctl = new AbortController();
+    fetchTour(ctl.signal).then(setTour).catch((err) => { if (!ctl.signal.aborted) setTourError(err.message); });
+    return () => ctl.abort();
+  }, []);
+  useEffect(() => {
+    if (!live3d) return undefined;
+    let live = true;
+    loadBoard().then((b) => { if (live) setBoard(b); }).catch(() => { if (live) setBoard(null); });
+    return () => { live = false; };
+  }, [live3d]);
+  if (!spine) return <ViewEmpty text="Loading…" />;
+  if (tourError) return <ViewEmpty text={`No tour for this board: ${tourError}`} />;
+  if (!tour) return <ViewEmpty text="Loading the board…" />;
+  if (!live3d) return <BoardTourText tour={tour} />;
+  return board ? <BoardTour3D board={board} tour={tour} modelUrl={spine.run?.model ? modelUrl() : null} /> : <ViewEmpty text="Loading the board…" />;
 }
 
 export function BoardView({ spine }) {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon, Outcome } from "./icons.jsx";
 import { EXAMPLES, OUTCOME_LABEL, ROLE_LABELS, TOOL_GROUPS, groupOf, toolTitle } from "./catalog.js";
 import { SchemaForm } from "./SchemaForm.jsx";
-import { fmtMs, listWords } from "./views.jsx";
+import { fmtMs } from "./views.jsx";
 
 /**
  * Palette ranking: the name before its hint; a whole substring first, then the name's initials
@@ -171,14 +171,9 @@ function RunInspector({ spine, plugins, onSelect }) {
   const run = spine?.run;
   if (!spine) return <InspectorShell title="Run"><p className="wb-muted">Loading…</p></InspectorShell>;
   if (!run) return <InspectorShell title="No recorded run"><p className="wb-muted">Pick a tool on the left to run it.</p></InspectorShell>;
-  const names = new Set((plugins ?? []).map((p) => p.name));
-  const router = (name, label) => (names.has(name)
-    ? <button type="button" className="wb-inline-link" onClick={() => onSelect({ kind: "plugin", id: name })}>{label}</button> : label);
   return (
     <InspectorShell title={run.name} sub={`rev ${run.revision} · KiCad ${run.kicad}`}>
       <dl className="wb-props">
-        <Prop label="Gates">Steps {listWords(spine.gates)} stop the run on an error, before anything is routed or written.</Prop>
-        <Prop label="Routing">{router("FreeRouting", "FreeRouting")} first; then {router("KiCadRoutingTools", "KiCadRoutingTools")}, then {router("Copper (copper-kicad-mcp)", "Copper")}, while DRC still reports errors.</Prop>
         <Prop label="Limits">{run.claim_boundary}</Prop>
         {run.not_checked?.length > 0 && (
           <Prop label="Not checked on this run">
@@ -187,7 +182,7 @@ function RunInspector({ spine, plugins, onSelect }) {
         )}
         <Prop label="Record" mono>{run.record}</Prop>
       </dl>
-      <p className="wb-muted">Select a step for its detail, or a tool on the left to run it.</p>
+      <p className="wb-muted">Pick a tool on the left to run it.</p>
     </InspectorShell>
   );
 }
