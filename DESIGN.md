@@ -332,7 +332,21 @@ On widths above 860px with WebGL, the Spine tab shows the pipeline as a 3D scene
     - fab lifts the stack apart and settles it.
   - **Decoupling, not recorded, changes nothing.** Copper keeps its own material colour, the one exception to the interface palette, because it is the subject.
   - **Still states:** paused or reduced motion shows the finished board, or with a station selected, the board as it stood after that station.
+- **Explaining the run:** a caption card, bottom left, tells what the current step does in plain words (each step's `does` text from the engine), what runs it, and what this run recorded.
+  - A timeline under it lists the 14 steps. Gates have a green edge, and each step's outcome shows as a colour underline. The current step is filled green.
+  - Prev, Play/Pause and Next walk the run. A step that did not run pauses there with its explanation.
+  - Choosing a step anywhere (explorer, scene, timeline) jumps the run to it.
+- **Turning the scene:** drag to turn all the way round (pitch 12° to 86°) and scroll to zoom.
+  - Orbit turns the camera slowly, even while the run is paused.
+  - Focus board frames the board alone.
 - **Fallback:** phones, jsdom and machines without WebGL keep the station grid.
+
+### 3D board viewer (Board tab, desktop)
+The finished board in a perspective view with orbit controls: drag to turn freely, scroll to zoom, Spin to turn it continuously.
+- **Layers:** switches for parts, silkscreen, solder mask, top copper, bottom copper and the board body.
+- **Lift layers apart:** a slider pulls the stack apart so each layer shows.
+- **Naming parts:** pointing at a part names it with its reference and footprint, from the board file.
+- **Fallback:** phones and machines without WebGL keep the KiCad render images.
 
 ### Console
 The console is a 34px strip by default: a chevron, the heading, a run count and the latest line with its status dot. Opened, the strip gains an All/Problems segmented control and a ghost Clear button, and below it 12.5px log rows: a mono timestamp, a 7px status dot, the tool and the text, truncated with an ellipsis, and the duration. A new row arrives with a green wash that fades over 900ms. A running row's dot pulses.
