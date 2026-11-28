@@ -860,3 +860,68 @@ button.wb-logrow:hover { background: var(--b-hover); }
   white-space: nowrap;
   border: 0;
 }
+
+/* ------------------------------------------------------------------ 3D board viewer */
+.wb-viewer { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 420px; }
+.wb-viewer-canvas { position: relative; flex: 1; min-height: 0; cursor: grab; touch-action: none; }
+.wb-viewer-canvas:active { cursor: grabbing; }
+.wb-viewer-canvas canvas { display: block; width: 100%; height: 100%; }
+.wb-viewer-bar {
+  position: absolute; left: 12px; right: 12px; bottom: 34px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  padding: 8px 10px; border-radius: 8px; background: rgba(15, 17, 20, 0.82); border: 1px solid var(--b-line);
+}
+.wb-viewer-group { display: flex; flex-wrap: wrap; gap: 4px; }
+.wb-chip-toggle {
+  border: 1px solid var(--b-line-strong); background: none; border-radius: 5px; padding: 3px 9px;
+  color: var(--b-text-2); font-size: 12px; cursor: pointer;
+}
+.wb-chip-toggle:hover { color: var(--b-text); border-color: #48505a; }
+.wb-chip-toggle[aria-pressed="true"] { color: var(--b-text); background: var(--b-accent-soft); border-color: var(--b-accent-line); }
+.wb-viewer-slider { display: flex; align-items: center; gap: 8px; color: var(--b-text-2); font-size: 12px; }
+.wb-viewer-slider input { accent-color: var(--b-accent); width: 140px; }
+.wb-viewer-note { position: absolute; left: 14px; bottom: 10px; color: var(--b-text-3); font-size: 12px; }
+.wb-viewer-tip {
+  position: absolute; left: 0; top: 0; pointer-events: none; display: flex; gap: 8px; align-items: baseline;
+  padding: 4px 8px; border-radius: 5px; background: var(--b-raised); border: 1px solid var(--b-line-strong); font-size: 12px;
+}
+.wb-viewer-tip-fp { color: var(--b-text-2); }
+
+/* ------------------------------------------------------------------ spine caption and step timeline */
+.wb-flow-caption {
+  position: absolute; left: 14px; bottom: 64px; width: min(430px, calc(100% - 28px));
+  padding: 12px 14px; border-radius: 8px; background: rgba(15, 17, 20, 0.88); border: 1px solid var(--b-line-strong);
+  pointer-events: auto;
+}
+.wb-flow-caption header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.wb-flow-caption h3 { font-size: 15px; color: var(--b-text); }
+.wb-flow-caption-n { color: var(--b-text-3); }
+.wb-flow-caption-gate { font: 500 11px var(--b-mono); color: var(--b-accent); border: 1px solid var(--b-accent-line); border-radius: 4px; padding: 0 5px; }
+.wb-flow-caption-does { color: var(--b-text); font-size: 13px; line-height: 1.5; margin-bottom: 10px !important; }
+.wb-flow-caption dl { margin: 0; display: grid; gap: 4px; }
+.wb-flow-caption dl > div { display: grid; grid-template-columns: 68px 1fr; gap: 8px; font-size: 12px; }
+.wb-flow-caption dt { color: var(--b-text-3); }
+.wb-flow-caption dd { margin: 0; color: var(--b-text-2); }
+.wb-flow-caption dd.is-clean { color: var(--b-clean); }
+.wb-flow-caption dd.is-failed { color: var(--b-failed); }
+.wb-flow-caption dd.is-unknown { color: var(--b-unknown); }
+.wb-flow-caption dd.is-not_run { color: var(--b-notrun); }
+.wb-flow-timeline {
+  position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: center; gap: 6px;
+  padding: 6px 8px; border-radius: 8px; background: rgba(15, 17, 20, 0.88); border: 1px solid var(--b-line);
+}
+.wb-flow-timeline ol { list-style: none; margin: 0 0 0 8px; padding: 0; display: flex; flex: 1; gap: 3px; min-width: 0; }
+.wb-flow-timeline li { flex: 1; min-width: 0; }
+.wb-flow-tick {
+  width: 100%; height: 26px; border: 1px solid var(--b-line); border-radius: 5px; background: var(--b-panel);
+  color: var(--b-text-2); cursor: pointer; font-size: 11px; position: relative;
+}
+.wb-flow-tick::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 3px; height: 2px; border-radius: 1px; background: var(--b-recorded); opacity: 0.6; }
+.wb-flow-tick.is-clean::after { background: var(--b-clean); opacity: 1; }
+.wb-flow-tick.is-failed::after { background: var(--b-failed); opacity: 1; }
+.wb-flow-tick.is-unknown::after { background: var(--b-unknown); opacity: 1; }
+.wb-flow-tick.is-not_run::after { background: none; border-top: 1px dashed var(--b-notrun); height: 0; }
+.wb-flow-tick.is-gate { border-color: var(--b-accent-line); }
+.wb-flow-tick:hover { color: var(--b-text); background: var(--b-raised); }
+.wb-flow-tick.is-current { color: var(--b-accent-ink); background: var(--b-accent); border-color: var(--b-accent); }
+.wb-flow-btn.is-play { min-width: 58px; }

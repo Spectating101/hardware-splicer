@@ -234,12 +234,39 @@ export function createBoardBuild({ geometry, modelUrl, size = 5.6 }) {
 
     // Fab: the stack lifts apart into its layers and settles back.
     const ex = here("fab") ? Math.sin(Math.PI * f) : 0;
-    const spread = 1.25 * ex;
+    spreadLayers(1.25 * ex, placeT >= 1);
+  };
+
+  /** Lift the layers apart by `spread` scene units: parts highest, then silkscreen, mask, top copper; bottom copper down. */
+  function spreadLayers(spread, partsPlaced = true) {
     copper.position.y = spread * 0.5;
+    bottomTracks.position.y = -spread * 0.6;
     layers.silk.forEach((n) => { n.position.y = (spread * 1.0) / (1000 * s); });
     layers.mask.forEach((n) => { n.position.y = (spread * 0.75) / (1000 * s); });
-    parts.forEach((p) => { if (placeT >= 1) p.node.position.y = p.home.y + (spread * 1.6) / (1000 * s); });
-    bottomTracks.position.y = -spread * 0.6;
+    if (partsPlaced) parts.forEach((p) => { p.node.position.y = p.home.y + (spread * 1.6) / (1000 * s); });
+  }
+
+  /** Viewer controls on a finished board: show or hide each layer, and lift the stack apart (0..1). */
+  const setLayers = (show) => {
+    const on = (k) => show[k] !== false;
+    parts.forEach((p) => { p.node.visible = on("parts"); });
+    layers.silk.forEach((n) => { n.visible = on("silk"); });
+    layers.mask.forEach((n) => { n.visible = on("mask"); });
+    layers.body.forEach((n) => { n.visible = on("body"); });
+    layers.pads.forEach((n) => { n.visible = on("topCopper"); });
+    topTracks.visible = on("topCopper");
+    viaMesh.visible = on("topCopper") || on("bottomCopper");
+    bottomTracks.visible = on("bottomCopper");
+    pours.children.forEach((m) => { m.visible = m.position.y > 0 ? on("topCopper") : on("bottomCopper"); });
+  };
+  const setExplode = (v) => spreadLayers(1.8 * Math.min(1, Math.max(0, v)));
+  /** Which part a ray hits, by reference (D3, U1...). */
+  const partAt = (raycaster) => {
+    const hit = raycaster.intersectObjects(parts.map((p) => p.node), true)[0];
+    if (!hit) return null;
+    let o = hit.object;
+    while (o && !parts.some((p) => p.node === o)) o = o.parent;
+    return o ? o.name : null;
   };
 
   /** Finished board, nothing moving (reduced motion, paused, or no run). */
@@ -254,5 +281,5 @@ export function createBoardBuild({ geometry, modelUrl, size = 5.6 }) {
   };
 
   update("design", 0);
-  return { group, ready, update, complete, dispose, counts: geometry.counts };
+  return { group, ready, update, complete, dispose, setLayers, setExplode, partAt, counts: geometry.counts };
 }

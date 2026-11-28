@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Icon, Outcome } from "./icons.jsx";
 import { OUTCOME_LABEL, toolTitle } from "./catalog.js";
-import { fetchBoard, modelUrl, renderUrl } from "./benchApi.js";
+import { loadBoard, modelUrl, renderUrl } from "./benchApi.js";
+import BoardViewer3D from "./BoardViewer3D.jsx";
 import SpineFlow3D, { canUseWebGL } from "./SpineFlow3D.jsx";
 
 const WEBGL = canUseWebGL();
@@ -28,9 +29,9 @@ export function SpineView({ spine, selectedKey, onSelectStep, onShowRun }) {
   const hasBoard = Boolean(spine?.run?.board);
   useEffect(() => {
     if (!flow || !hasBoard) return undefined;
-    const ctl = new AbortController();
-    fetchBoard(ctl.signal).then(setBoard).catch(() => setBoard(null));
-    return () => ctl.abort();
+    let live = true;
+    loadBoard().then((b) => { if (live) setBoard(b); }).catch(() => { if (live) setBoard(null); });
+    return () => { live = false; };
   }, [flow, hasBoard]);
   if (!spine) return <ViewEmpty text="Loading the spine…" />;
   const { steps, run } = spine;
@@ -92,7 +93,21 @@ export function BoardView({ spine }) {
   const renders = spine?.run?.renders ?? [];
   const [which, setWhich] = useState(null);
   const current = which ?? renders[0];
+  const wide = useWide();
+  const live3d = WEBGL && wide && Boolean(spine?.run?.board);
+  const [board, setBoard] = useState(null);
+  useEffect(() => {
+    if (!live3d) return undefined;
+    let live = true;
+    loadBoard().then((b) => { if (live) setBoard(b); }).catch(() => { if (live) setBoard(null); });
+    return () => { live = false; };
+  }, [live3d]);
   if (!spine) return <ViewEmpty text="Loading…" />;
+  if (live3d) {
+    return board
+      ? <BoardViewer3D board={board} modelUrl={spine.run.model ? modelUrl() : null} title={spine.run.name} />
+      : <ViewEmpty text="Loading the board…" />;
+  }
   if (!current) return <ViewEmpty text="No render recorded for this run." />;
   return (
     <div className="wb-board">
