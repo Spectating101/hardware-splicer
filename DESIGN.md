@@ -170,7 +170,7 @@ components:
 
 **Creative North Star: "The Docked Bench"**
 
-Hardware Splicer opens straight into the tool, as Unity, Premiere or a JetBrains IDE do. It has no front door and no dashboard of cards. The screen is one docked editor: rounded panel islands sit on a darker ground, and the gaps between the islands are the resize handles. The explorer is on the left, the pipeline view in the middle, the inspector on the right and the console under the middle. The pipeline, HS's fourteen-step board spine, is drawn as stations on two lines with the gates marked. A user should feel they are at a working instrument, not being shown a presentation.
+Hardware Splicer opens straight into the tool, as Unity, Premiere or a JetBrains IDE do. It has no front door and no dashboard of cards. The screen is one docked editor: rounded panel islands sit on a darker ground, and the gaps between the islands are the resize handles. The explorer is on the left, the pipeline view in the middle, the inspector on the right and the console under the middle. The middle opens on the board itself in 3D, with a tour of how it works and how its design changed. A user should feel they are at a working instrument, not being shown a presentation.
 
 Density is set for a large desk screen: 13px body text, 26px tree rows and 6px gutters. There is a single accent. Colour on the screen mostly means state. The engine decides every state: the UI shows outcomes as the backend records them, and "not run" and "not recorded" are drawn as clearly as "clean" or "failed". Phones get one panel at a time, for status checks.
 
@@ -225,8 +225,7 @@ These colours are reserved for run outcomes and status, always paired with an ou
 
 ### Hierarchy
 - **Title** (600, 16px, 1.3): the inspector heading, which names what is selected.
-- **Headline** (600, 15px): the run bar heading over the spine, and the heading of each measured record.
-- **Station Title** (600, 13.5px, 1.25): step names on the spine.
+- **Headline** (600, 15px): the heading of each measured record and result, and the tour card's block title (16px).
 - **Body** (400, 13px, 1.45): all interface text. Prose blocks are capped at 60ch; empty-state copy at 44ch.
 - **Section Head** (600, 12.5px, Steel): sub-heads in the view, such as "Not checked on this run", and the console heading.
 - **Meta** (400, 12px): station result lines, legends, chips, the last run, the engine state.
@@ -243,7 +242,7 @@ These colours are reserved for run outcomes and status, always paired with an ou
 
 The layout is a five-track grid under a 44px top bar: explorer (256px by default), a 6px gutter, the centre (minimum 360px), a 6px gutter and the inspector (340px by default). The centre column is split again into the viewport and a console that sits as a 34px status strip showing the latest line until it is opened (180px, resizable). Every gutter is a drag handle. When hovered or focused, it shows a 2px green line along its middle stretch. The window has a 6px margin on the sides and bottom. Pane sizes persist per browser.
 
-The spine is a seven-column station grid, giving two lines of seven. It is container-queried on the viewport: five columns below 740px and two below 620px. A 1px rail runs through the station heads, and the rail turns into a 2px green line on the selected station.
+The Board tab's tour card is a 400px overlay on the left of the 3D view; the camera centres the board in the space beside it.
 
 The spacing rhythm is 4/6/8/12/16. Panel headers are padded at 14px 16px. Tree rows are indented at 26px, and nested rows at 38px.
 
@@ -296,52 +295,24 @@ The buttons are quiet and compact; the only loud one is Run.
 
 ### Navigation
 - **Top bar:** the HS monogram (a 24px green square with ink letters), the product name, a slash breadcrumb and the jump box (up to 420px wide, with a `kbd` hint). It also holds plain text links to the older screens and the engine state dot.
-- **Explorer tree:** two sections, HS tools and Outside tools, each split into groups that start closed (a filter opens them all; the selection's group opens itself). 26px rows carry only a name; outside tools that are only candidates or references are set in Steel. A chevron rotates 90° over 140ms. On hover a row gets a Hover Slate fill; when selected it gets the Green Wash with an inset ring. The spine steps are not repeated here: the centre view owns them.
+- **Explorer tree:** two sections, HS tools and Outside tools, each split into groups that start closed (a filter opens them all; the selection's group opens itself). 26px rows carry only a name; outside tools that are only candidates or references are set in Steel. A chevron rotates 90° over 140ms. On hover a row gets a Hover Slate fill; when selected it gets the Green Wash with an inset ring.
 - **View tabs:** 30px. Inactive tabs are Steel; the active tab gets a Raised Slate fill and a 2px green underline inset 8px. A pulsing 6px green dot marks a tab that is busy.
 - **Command palette:** 640px wide, rows in three columns (kind, label, hint), the active row in Green Wash.
 
-### Spine Station (signature)
-Each pipeline step is a station on a rail, and carries four things only: a numbered pill (two-digit mono-width number, with a green outline when the step is a gate and a solid green fill with Green Ink when it is selected), the outcome mark on the right, the title, and one Steel line giving what the record measured. A failed line is coral, an unrecorded one amber, and one not run on this build is dimmer Steel. Which tool runs the step, what stops it and the record path live in the Inspector.
-
 ### Outcome Mark (signature)
-A 10px circle with a 1.5px stroke. It is filled for a recorded result (clean, failed or recorded), hollow for not run, and dashed (2/1.6) for not recorded. A legend over the spine names all five states. Labels come verbatim from the engine.
+A 10px circle with a 1.5px stroke. It is filled for a recorded result (clean, failed or recorded), hollow for not run, and dashed (2/1.6) for not recorded. Labels come verbatim from the engine.
 
-### 3D spine flow (desktop)
-On widths above 860px with WebGL, the Spine tab shows the pipeline as a 3D scene instead of the station grid (`bench/SpineFlow3D.jsx`, plain three.js).
-- **Camera and layout:** an orthographic camera at about 55° looks down on a U-shaped rail.
-  - The back rail runs from design to placement.
-  - A routing switchyard on the right holds FreeRouting on the inner arc, with KRT and Copper as outer sidings.
-  - The front rail runs from finish to fab.
-  - The routed board's top render lies flat in the middle and never moves.
-- **Stations:** Raised Slate pads. Status colour appears only on each pad's beacon bar.
-  - A not-run step is a wireframe in dimmer Steel, and its siding is dashed.
-  - A not-recorded step has an amber hatch and dashed amber edges.
-  - A gate is a neutral arch, never green or red.
-- **Motion:** one carrier, a small capsule, travels the stations that ran on a 7 s loop and pauses briefly at each gate. Under reduced motion it is replaced by still chevrons, and the scene renders only on demand.
-- **Labels:** DOM labels projected from the scene show the number and title. A step's line, as the engine gave it, appears on hover, on selection, and always for failed or unrecorded steps.
-- **Interaction:** click, or the arrow keys on the focused scene, select a station, and the selection drives the Inspector. Dragging tilts the view within limits, the wheel zooms, and Pause and Reset view sit top right.
-- **The board:** the routed board itself is built in the middle of the rail as the carrier passes each station (`bench/boardBuild.js`).
-  - **Sources:** the parts, pads, silkscreen and mask come from KiCad's GLB export. Every track, via and filled pour comes from the .kicad_pcb (`GET /v1/bench/board`).
-  - **What each station does:**
-    - the schematic checks fade the board body in;
-    - placement drops each part into its spot and fills the pours;
-    - routing grows the copper in file order on both layers;
-    - finish adds the silkscreen;
-    - DRC sweeps a scan bar across the board;
-    - track current lights the tracks 1 mm and wider, as routed;
-    - fab lifts the stack apart and settles it.
-  - **Decoupling, not recorded, changes nothing.** Copper keeps its own material colour, the one exception to the interface palette, because it is the subject.
-  - **Still states:** paused or reduced motion shows the finished board, or with a station selected, the board as it stood after that station.
-- **Explaining the run:** a caption card, bottom left, tells what the current step does in plain words (each step's `does` text from the engine), what runs it, and what this run recorded.
-  - A timeline under it lists the 14 steps. Gates have a green edge, and each step's outcome shows as a colour underline. The current step is filled green.
-  - Prev, Play/Pause and Next walk the run. A step that did not run pauses there with its explanation.
-  - Choosing a step anywhere (explorer, scene, timeline) jumps the run to it.
-- **Turning the scene:** drag to turn all the way round (pitch 12° to 86°) and scroll to zoom.
-  - Orbit turns the camera slowly, even while the run is paused.
-  - Focus board frames the board alone.
-- **Fallback:** phones, jsdom and machines without WebGL keep the station grid.
+### Board tour (Board tab, desktop)
+The workbench opens on the board itself, not on HS's pipeline. The owner judged the 14-stage view to be bloat, because it showed HS's steps rather than what the board is. The tour (`bench/BoardTour3D.jsx`) is built from the board's `tour.json` (`GET /v1/bench/tour`).
+- **How it works:** walks the board's blocks along the signal and power paths, after an overview of what the board is.
+  - **Card:** each block says what it does, why it is built that way, and what was checked, each check with its source (a verification.json field or a README section).
+  - **3D view:** the camera flies to the block's parts. Its nets light in the flow's colour (data green, power amber, USB cyan), with pulses moving along the copper. Every other part dims, and the board turns see-through so bottom-layer copper shows.
+- **How it changed:** walks the design's turns the same way: before, after, why and source.
+- **Controls:** the card sits on the left, and the camera centres the board in the space beside it. Play advances every 9 s. Prev, Next and the dots step through, and touching the board pauses. Drag turns the board freely, and pointing at a part names it.
+- **Tour data:** Neon (Gemini) drafted the stops, and each claim was checked against the files. Tests refuse any part or net the board lacks, and any source that does not resolve.
+- **Fallback:** phones and machines without WebGL get the tour as text.
 
-### 3D board viewer (Board tab, desktop)
+### 3D board viewer (Layers tab, desktop)
 The finished board in a perspective view with orbit controls: drag to turn freely, scroll to zoom, Spin to turn it continuously.
 - **Layers:** switches for parts, silkscreen, solder mask, top copper, bottom copper and the board body.
 - **Lift layers apart:** a slider pulls the stack apart so each layer shows.
@@ -371,5 +342,5 @@ The engine's JSON is shown as a collapsible tree on Bench Ground, with a hairlin
 - **Don't** add a second accent colour, or use the outcome colours for decoration.
 - **Don't** put borders or drop shadows on docked panels. Only the command palette floats.
 - **Don't** add small uppercase eyebrow or kicker labels above headings, or tags on tree rows.
-- **Don't** show a fact in two places. The spine lives in the centre view; the run's revision, record, gates, routing order and limits live in the Inspector's run view (shown when nothing is selected); a tool's runner and stop condition live in the step Inspector.
+- **Don't** show a fact in two places. The board and its tour live in the centre view; the run's revision, record, gates, routing order and limits live in the Inspector's run view (shown when nothing is selected); a tool's runner and stop condition live in the step Inspector.
 - **Don't** take tokens or patterns from the older light screens in `styles.css`. They have not been migrated and are not part of this system.
