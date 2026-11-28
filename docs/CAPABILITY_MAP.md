@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**626 modules, 179,299 lines; 545 referenced by a test; 39 called by an engine tool.**
+**626 modules, 179,308 lines; 545 referenced by a test; 39 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 477 | 142,391 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 477 | 142,400 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 141 | 35,159 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 0 | 0 | has its own `python -m` main, and nothing shipped imports it |
@@ -35,7 +35,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 
 | Area | Modules | Engineering | Lines | Tested | Shipped | Called by a tool | Page |
 |---|---|---|---|---|---|---|---|
-| circuit boards and electronics | 144 | 125 | 39,925 | 115 | 130 | 13 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
+| circuit boards and electronics | 144 | 125 | 39,934 | 115 | 130 | 13 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
 | salvage, donors, repair | 114 | 103 | 28,740 | 109 | 53 | 3 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | AI, agents and models | 60 | 42 | 19,363 | 55 | 51 | 0 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
 | mechanical, CAD and FEM | 54 | 50 | 18,530 | 47 | 39 | 7 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
