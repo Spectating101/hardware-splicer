@@ -19,6 +19,8 @@ const C = {
 };
 const DEG = Math.PI / 180;
 const TARGET = new THREE.Vector3(0.4, 0, 0.2);
+const OVERVIEW = { target: new THREE.Vector3(2.9, 0, 0.2), w: 20.4, h: 13.6 };
+const FOCUS = { target: new THREE.Vector3(-0.2, 0, 0), w: 9.4, h: 7.4 };
 const EYE0 = new THREE.Vector3(0, 16, 7.6);
 const V0 = EYE0.clone().sub(TARGET);
 const DIST0 = V0.length();
@@ -136,6 +138,10 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
   const sceneRef = useRef(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const [currentKey, setCurrentKey] = useState(null);
+  const onStepRef = useRef(setCurrentKey);
+  const [orbit, setOrbit] = useState(false);
+  const [focus, setFocus] = useState(false);
 
   const [webglFailed, setWebglFailed] = useState(() => !canUseWebGL());
   const [hoveredKey, setHoveredKey] = useState(null);
@@ -178,7 +184,7 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
 
     const scene = new THREE.Scene();
     const cam = new THREE.OrthographicCamera(-9, 9, 5.25, -5.25, 0.1, 100);
-    const camState = { yaw: YAW0, pitch: PITCH0, zoom: 1, w: 1, h: 1 };
+    const camState = { yaw: YAW0, pitch: PITCH0, zoom: 1, w: 1, h: 1, focus: false };
     scene.add(new THREE.HemisphereLight(0xe4e7eb, 0x0f1114, 0.95));
     const l1 = new THREE.DirectionalLight(0xffffff, 0.8);
     l1.position.set(8, 16, 10);
@@ -412,17 +418,16 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
     const tmpV = new THREE.Vector3();
     const applyCamera = () => {
       const { yaw, pitch, zoom, w, h } = camState;
+      const view = camState.focus ? FOCUS : OVERVIEW;
+      const T = view.target;
       const cosP = Math.cos(pitch);
-      cam.position.set(TARGET.x + DIST0 * cosP * Math.sin(yaw), TARGET.y + DIST0 * Math.sin(pitch), TARGET.z + DIST0 * cosP * Math.cos(yaw));
-      cam.lookAt(TARGET);
+      cam.position.set(T.x + DIST0 * cosP * Math.sin(yaw), T.y + DIST0 * Math.sin(pitch), T.z + DIST0 * cosP * Math.cos(yaw));
+      cam.lookAt(T);
       const aspect = w / Math.max(h, 1);
-      const baseW = 20.4;
-      const baseH = 13.6;
-      const fitH = aspect >= baseW / baseH ? baseH : baseW / aspect;
+      const fitH = aspect >= view.w / view.h ? view.h : view.w / aspect;
       const fitW = fitH * aspect;
-      const cx = 2.5;
-      cam.left = cx - fitW / 2;
-      cam.right = cx + fitW / 2;
+      cam.left = -fitW / 2;
+      cam.right = fitW / 2;
       cam.top = fitH / 2;
       cam.bottom = -fitH / 2;
       cam.zoom = zoom;
@@ -555,15 +560,41 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
       projectLabels();
     };
 
+    const reportStep = () => {
+      const key = anim.paused || anim.reduced ? null : anim.dwell?.key ?? stageAt(anim.u)?.key ?? null;
+      if (key && key !== anim.reported) { anim.reported = key; onStepRef.current?.(key); }
+    };
+    const running = () => !anim.reduced && (!anim.paused || anim.orbit);
     const tick = (now) => {
       anim.raf = 0;
-      if (anim.paused || anim.reduced) return;
+      if (!running()) return;
       const dt = anim.lastT ? Math.min(0.1, (now - anim.lastT) / 1000) : 0;
       anim.lastT = now;
-      stepCarrier(dt);
+      if (!anim.paused) stepCarrier(dt);
+      if (anim.orbit) { camState.yaw += dt * 0.32; applyCamera(); }
       stageBoard();
+      reportStep();
       renderOnce();
       anim.raf = requestAnimationFrame(tick);
+    };
+
+    /** Jump the run to a station on the path that ran and hold there while the board shows that step. */
+    const seek = (key) => {
+      const s = activeStations.find((x) => x.key === key);
+      if (!s || !activeCurve) return false;
+      anim.u = s.u;
+      anim.dwelled = new Set(activeStations.filter((x) => x.u <= s.u).map((x) => x.key));
+      anim.passedGates = new Set(activeStations.filter((x) => x.step.gate && x.u <= s.u).map((x) => x.key));
+      anim.dwell = { key, t: 0, dur: DWELL[key] || 1.6 };
+      anim.gateHold = 0;
+      anim.failHold = 0;
+      const pt = activeCurve.getPointAt(s.u);
+      if (carrier) carrier.position.set(pt.x, 0.28, pt.z);
+      anim.reported = null;
+      stageBoard();
+      reportStep();
+      renderOnce();
+      return true;
     };
 
     const syncLoop = () => {
@@ -572,7 +603,7 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
       chevronsGroup.visible = anim.reduced;
       if (anim.raf) { cancelAnimationFrame(anim.raf); anim.raf = 0; }
       anim.lastT = 0;
-      if (!anim.reduced && !anim.paused) {
+      if (running()) {
         anim.raf = requestAnimationFrame(tick);
       } else {
         if (activeCurve && carrier) stepCarrier(0);
@@ -619,8 +650,8 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
           setDragging(true);
         }
         if (drag.moved) {
-          camState.yaw = clamp(drag.yaw - dx * 0.004, -16 * DEG, 16 * DEG);
-          camState.pitch = clamp(drag.pitch + dy * 0.004, 38 * DEG, 76 * DEG);
+          camState.yaw = drag.yaw - dx * 0.006;
+          camState.pitch = clamp(drag.pitch + dy * 0.005, 12 * DEG, 86 * DEG);
           applyCamera();
           renderOnce();
         }
@@ -643,7 +674,7 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
     const onLeave = () => { if (!drag) setHoveredKey(null); };
     const onWheel = (e) => {
       e.preventDefault();
-      camState.zoom = clamp(camState.zoom * Math.exp(-e.deltaY * 0.0012), 0.85, 1.75);
+      camState.zoom = clamp(camState.zoom * Math.exp(-e.deltaY * 0.0012), 0.7, 3.2);
       applyCamera();
       renderOnce();
     };
@@ -658,8 +689,9 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
 
     sceneRef.current = {
       scene, camState, stationMeta, hoverRim, selectBracket, boardTopMat, anim, build, selected: null,
-      applyCamera, renderOnce, syncLoop, stageBoard,
+      applyCamera, renderOnce, syncLoop, stageBoard, seek,
       resetView: () => { camState.yaw = YAW0; camState.pitch = PITCH0; camState.zoom = 1; applyCamera(); renderOnce(); },
+      setFocus: (on) => { camState.focus = on; camState.zoom = 1; applyCamera(); renderOnce(); },
     };
     resize();
 
@@ -753,10 +785,37 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
     if (!st) return;
     st.anim.paused = paused;
     st.anim.reduced = reduced;
+    st.anim.orbit = orbit && !reduced;
     st.syncLoop();
-  }, [paused, reduced, steps, board, modelUrl]);
+  }, [paused, reduced, orbit, steps, board, modelUrl]);
+
+  useEffect(() => { sceneRef.current?.setFocus(focus); }, [focus, steps, board, modelUrl]);
+
+  // Choosing a step while the run plays jumps the run there; a step that did not run pauses on it instead.
+  useEffect(() => {
+    const st = sceneRef.current;
+    if (!st || !selectedKey || paused || reduced) return;
+    if (!st.seek(selectedKey)) setPaused(true);
+  }, [selectedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (webglFailed) return null;
+
+  const playing = !paused && !reduced;
+  const shownKey = playing ? currentKey ?? orderedSteps[0]?.key : selectedKey ?? currentKey ?? orderedSteps[0]?.key;
+  const shown = orderedSteps.find((s) => s.key === shownKey) ?? orderedSteps[0];
+  const goTo = (key) => {
+    if (!key) return;
+    if (playing) {
+      if (!sceneRef.current?.seek(key)) { setPaused(true); onSelectRef.current?.(key); }
+    } else {
+      onSelectRef.current?.(key);
+    }
+  };
+  const step = (dir) => {
+    const i = orderedSteps.findIndex((s) => s.key === shownKey);
+    const next = orderedSteps[Math.min(orderedSteps.length - 1, Math.max(0, (i < 0 ? 0 : i) + dir))];
+    goTo(next?.key);
+  };
 
   // Keyboard navigation and DOM overlay render
   const onKeyDown = (e) => {
@@ -790,13 +849,41 @@ export default function SpineFlow3D({ steps = [], selectedKey, onSelect, renders
         })}
       </div>
       <div className="wb-flow-hud">
-        <button type="button" className="wb-flow-btn" aria-pressed={paused || reduced} disabled={reduced} onClick={() => setPaused((p) => !p)}>
-          {paused ? "Resume" : "Pause"}
-        </button>
-        <button type="button" className="wb-flow-btn" onClick={() => sceneRef.current?.resetView()}>
-          Reset view
-        </button>
+        <button type="button" className="wb-flow-btn" aria-pressed={orbit} disabled={reduced} onClick={() => setOrbit((v) => !v)}>Orbit</button>
+        <button type="button" className="wb-flow-btn" aria-pressed={focus} onClick={() => setFocus((v) => !v)}>Focus board</button>
+        <button type="button" className="wb-flow-btn" onClick={() => { setFocus(false); sceneRef.current?.resetView(); }}>Reset view</button>
       </div>
+      {shown && (
+        <section className={`wb-flow-caption is-${shown.run?.outcome || "unknown"}`} aria-live="polite">
+          <header>
+            <span className="wb-flow-caption-n mono">{String(shown.n).padStart(2, "0")}</span>
+            <h3>{shown.title}</h3>
+            {shown.gate && <span className="wb-flow-caption-gate">gate</span>}
+          </header>
+          {shown.does && <p className="wb-flow-caption-does">{shown.does}</p>}
+          <dl>
+            <div><dt>Runs</dt><dd>{shown.runs.join(" · ")}</dd></div>
+            <div><dt>This run</dt><dd className={`is-${shown.run?.outcome || "unknown"}`}>{shown.run?.line || "not recorded"}</dd></div>
+          </dl>
+        </section>
+      )}
+      <nav className="wb-flow-timeline" aria-label="Steps">
+        <button type="button" className="wb-flow-btn" onClick={() => step(-1)} aria-label="Previous step">Prev</button>
+        <button type="button" className="wb-flow-btn is-play" aria-pressed={playing} disabled={reduced} onClick={() => setPaused((p) => !p)}>
+          {playing ? "Pause" : "Play"}
+        </button>
+        <button type="button" className="wb-flow-btn" onClick={() => step(1)} aria-label="Next step">Next</button>
+        <ol>
+          {orderedSteps.map((s) => (
+            <li key={s.key}>
+              <button type="button" className={`wb-flow-tick is-${s.run?.outcome || "unknown"}${s.gate ? " is-gate" : ""}${s.key === shownKey ? " is-current" : ""}`}
+                aria-label={`${s.n} ${s.title}`} aria-current={s.key === shownKey ? "step" : undefined} title={s.title} onClick={() => goTo(s.key)}>
+                <span className="mono">{String(s.n).padStart(2, "0")}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
       <ol className="wb-flow-sr">
         {orderedSteps.map((step) => {
           const outcome = step.run?.outcome || "unknown";
