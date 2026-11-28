@@ -1,13 +1,13 @@
 {
  "schema": "hardware_splicer.capability_map.v2",
  "modules": 626,
- "lines": 179258,
+ "lines": 179299,
  "tested": 545,
  "in_toolbelt": 39,
  "status": {
   "product": {
    "modules": 477,
-   "lines": 142350
+   "lines": 142391
   },
   "research": {
    "modules": 141,
@@ -121,7 +121,7 @@
   "circuit boards and electronics": {
    "modules": 144,
    "capability_modules": 125,
-   "lines": 39884,
+   "lines": 39925,
    "tested": 115,
    "product": 130,
    "in_toolbelt": 13
@@ -859,7 +859,7 @@
 {"module":"battery_runtime","area":"drones, propulsion and power","lines":108,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_battery_runtime.py"],"importers":["engineering_toolbelt"],"imports":[],"scripts":[],"about":"How long a device that sleeps and wakes runs on a battery: average current from its duty cycle, then days. python -m hardware_splicer.battery_runtime --capacity-mah 2600 --period-s 600 --phase \"LoRa transmit:120:0.5\" --phase \"MCU awake:31:3\" --sleep-ua 10 Each phase is label:mA:seconds per wake-up. The average current is the charge of the phases plus the sleep current over the rest of the period. "},
 {"module":"bench","area":"other","lines":15,"plumbing":true,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_integration_stack.py"],"importers":["integration_stack"],"imports":["bench.model"],"scripts":[],"about":""},
 {"module":"bench.model","area":"other","lines":173,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["bench"],"imports":[],"scripts":[],"about":""},
-{"module":"bench_api","area":"circuit boards and electronics","lines":210,"plumbing":true,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_bench_api.py"],"importers":["product_api"],"imports":["board_geometry","state_paths"],"scripts":[],"about":"Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records; nothing is computed or upgraded. A step the record does not cover says so (\"not recorded\"), and the run's own ``not_checked`` list travels with it."},
+{"module":"bench_api","area":"circuit boards and electronics","lines":251,"plumbing":true,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_bench_api.py"],"importers":["product_api"],"imports":["board_geometry","state_paths"],"scripts":[],"about":"Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records; nothing is computed or upgraded. A step the record does not cover says so (\"not recorded\"), and the run's own ``not_checked`` list travels with it."},
 {"module":"bench_capture_bridge","area":"projects, reviews and evidence","lines":389,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":6,"test_files":["test_bench_capture_bridge.py","test_bench_capture_structured_mapping.py","test_design_studio_agent.py","test_evidence_bench_gates.py","test_physical_proof_capture_declaration.py","test_standard_bench_gates.py"],"importers":["bench_capture_evidence","bench_capture_vision","bench_loop","golden_real_bench","project_intake","public_web_bench","sdk"],"imports":["splice_bench"],"scripts":["scripts/operator_bench_capture.py"],"about":"Bridge bench_topology_capture.v1 packets into splice bench gate submissions."},
 {"module":"bench_capture_evidence","area":"projects, reviews and evidence","lines":255,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_bench_capture_evidence.py"],"importers":["machine_project_api"],"imports":["bench_capture_bridge","machine_evidence","machine_project"],"scripts":[],"about":"Strict projection of bench_topology_capture.v1 packets into machine evidence. Rows are never matched by fuzzy prose. A measurement must either carry an exact known engineering-object identifier or be assigned through an explicit target map. The complete capture is canonicalized and SHA-256 pinned into every evidence record."},
 {"module":"bench_capture_vision","area":"AI, agents and models","lines":373,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_bench_capture_vision.py"],"importers":["sdk"],"imports":["bench_capture_bridge","board_vision_salvage","splice_bench"],"scripts":["scripts/operator_bench_capture.py"],"about":"Camera-assisted bench capture template drafting. Vision suggests test points and attaches photos to BENCH_CAPTURE_TEMPLATE rows. It does **not** close splice bench gates — operators must submit instrument-backed ``bench_topology_capture.v1`` readings via ``submit_bench_capture``."},
