@@ -18,6 +18,10 @@ from .machine_story import build_story
 from .state_paths import repo_root
 
 RENDER_FILES = {"top": "HS_BUS_A_TOP.png", "iso": "HS_BUS_A_ISO.png"}
+ARM_MODELS = {
+    "A": "projects/hs-arm-a/cad/HS_ARM_A_ASSEMBLY.glb",
+    "B": "projects/hs-arm-a/rev-b/cad/HS_ARM_A_REV_B_ASSEMBLY.glb",
+}
 MODEL_FILE = "HS_BUS_A_PARTS.glb"  # kicad-cli pcb export glb, parts + pads + silk + mask, no copper (see projects/hs-bus-a/README.md)
 BOARD_FILE = "kicad/hs_bus_a.kicad_pcb"
 
@@ -248,6 +252,16 @@ def create_bench_router() -> APIRouter:
     def get_machine() -> dict[str, Any]:
         """Seven-stage design and revision story for HS-ARM-A (revs A and B) and HS-BUS-A."""
         return build_story(repo_root())
+
+    @router.get("/machine/model/{rev}")
+    def get_machine_model(rev: str) -> FileResponse:
+        rel = ARM_MODELS.get(rev)
+        if rel is None:
+            raise HTTPException(status_code=404, detail=f"unknown arm revision {rev}")
+        path = repo_root() / rel
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail=f"no 3D model recorded for rev {rev}")
+        return FileResponse(path, media_type="model/gltf-binary")
 
     @router.get("/model")
     def get_model() -> FileResponse:

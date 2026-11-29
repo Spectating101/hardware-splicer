@@ -83,3 +83,23 @@ def test_model_is_served_as_binary_gltf():
 def test_every_step_says_what_it_does():
     steps = bench_api.spine()["steps"]
     assert all(isinstance(s.get("does"), str) and len(s["does"]) > 40 for s in steps)
+
+
+def test_machine_story():
+    resp = _client().get("/v1/bench/machine")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["schema"] == "hardware_splicer.machine_story.v1"
+    assert len(body["stages"]) == 7
+
+
+def test_machine_model_revisions():
+    for rev in ("A", "B"):
+        resp = _client().get(f"/v1/bench/machine/model/{rev}")
+        assert resp.status_code == 200
+        assert resp.content.startswith(b"glTF")
+
+
+def test_machine_model_unknown_rev():
+    resp = _client().get("/v1/bench/machine/model/C")
+    assert resp.status_code == 404
