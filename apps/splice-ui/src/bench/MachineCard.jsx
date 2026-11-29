@@ -1,8 +1,63 @@
 import { formatFactValue, statusClass } from "./machineScene.js";
 
+export const KEY_FACTS = {
+  requirements: ["Reach requirement", "Reach (tool from yaw axis)"],
+  power: ["Holding current (stretched)", "All joints stalled current", "Servo bus protocol"],
+  copper: [
+    "Per-port track width",
+    "Per-port track rise at fuse hold",
+    "Holding current within the fuse hold the track rise was computed at",
+  ],
+  revision: ["Servos", "Moving mass", "BOM total"],
+};
+
+const CHIP_STATUSES = new Set(["fails", "not run", "stale"]);
+
+function showsStatusChip(status) {
+  return Boolean(status && CHIP_STATUSES.has(String(status).toLowerCase()));
+}
+
+function factCellTitle(status, source) {
+  const parts = [status ? String(status).toLowerCase() : null, source || null].filter(Boolean);
+  return parts.length ? parts.join(" · ") : undefined;
+}
+
+function splitFacts(stage) {
+  const facts = stage?.facts ?? [];
+  const keyLabels = KEY_FACTS[stage?.key];
+  if (!keyLabels) return { primary: facts, more: [] };
+  const byLabel = new Map();
+  for (const f of facts) {
+    if (!byLabel.has(f.label)) byLabel.set(f.label, f);
+  }
+  const primary = [];
+  const shown = new Set();
+  for (const label of keyLabels) {
+    const match = byLabel.get(label);
+    if (match) {
+      primary.push(match);
+      shown.add(match);
+    }
+  }
+  const more = facts.filter((f) => !shown.has(f));
+  return { primary, more };
+}
+
 export function StatusChip({ status }) {
   if (!status) return null;
   return <span className={`wb-machine-chip ${statusClass(status)}`}>{String(status).toLowerCase()}</span>;
+}
+
+function FactCell({ value, unit, status, source, active }) {
+  const cls = statusClass(status);
+  return (
+    <td className={active ? "is-active-rev" : ""} title={factCellTitle(status, source)}>
+      <span className="wb-machine-cell">
+        <span className={`wb-machine-val mono${cls ? ` ${cls}` : ""}`}>{formatFactValue(value, unit)}</span>
+        {showsStatusChip(status) && <StatusChip status={status} />}
+      </span>
+    </td>
+  );
 }
 
 export function FactsTable({ facts, activeRev, bothActive }) {
@@ -20,14 +75,20 @@ export function FactsTable({ facts, activeRev, bothActive }) {
         {facts.map((f, i) => (
           <tr key={`${f.label}-${i}`}>
             <th scope="row">{f.label}</th>
-            <td className={!bothActive && activeRev === "A" ? "is-active-rev" : ""} title={f.source_a ?? undefined}>
-              <span className="wb-machine-val mono">{formatFactValue(f.a, f.unit)}</span>
-              <StatusChip status={f.status_a} />
-            </td>
-            <td className={!bothActive && activeRev === "B" ? "is-active-rev" : ""} title={f.source_b ?? undefined}>
-              <span className="wb-machine-val mono">{formatFactValue(f.b, f.unit)}</span>
-              <StatusChip status={f.status_b} />
-            </td>
+            <FactCell
+              value={f.a}
+              unit={f.unit}
+              status={f.status_a}
+              source={f.source_a}
+              active={!bothActive && activeRev === "A"}
+            />
+            <FactCell
+              value={f.b}
+              unit={f.unit}
+              status={f.status_b}
+              source={f.source_b}
+              active={!bothActive && activeRev === "B"}
+            />
           </tr>
         ))}
       </tbody>
@@ -35,27 +96,43 @@ export function FactsTable({ facts, activeRev, bothActive }) {
   );
 }
 
-export function IterationBlock({ item }) {
+export function IterationBlock({ item, expanded = false }) {
   if (!item) return null;
+  const hasChange = Boolean(item.before || item.after);
   return (
-    <dl className="wb-tour-turn wb-machine-iter">
-      {item.before && <div><dt>Before</dt><dd>{String(item.before)}</dd></div>}
-      {item.after && <div><dt>After</dt><dd>{String(item.after)}</dd></div>}
-      {item.why && <div><dt>Why</dt><dd>{String(item.why)}</dd></div>}
-      {item.source && <div><dt>Source</dt><dd className="mono wb-tour-src">{String(item.source)}</dd></div>}
-    </dl>
+    <div className="wb-machine-iter" title={item.source ? String(item.source) : undefined}>
+      {hasChange && (
+        <div className="wb-machine-iter-change">
+          {item.before && <span className="wb-machine-before">{String(item.before)}</span>}
+          {item.before && item.after && (
+            <span className="wb-machine-arrow" aria-hidden="true"> → </span>
+          )}
+          {item.after && <span className="wb-machine-after">{String(item.after)}</span>}
+        </div>
+      )}
+      {item.why && <p className="wb-machine-why">{String(item.why)}</p>}
+      {expanded && item.source && <p className="mono wb-machine-src">{String(item.source)}</p>}
+    </div>
   );
 }
 
 export function StageDetails({ stage, rev, bothActive, selectedIter = null, onSelectIter }) {
   if (!stage) return null;
   const clickableIters = stage.key === "fit" && typeof onSelectIter === "function";
+  const { primary, more } = splitFacts(stage);
 
   return (
     <>
       {stage.shows && <p className="wb-machine-shows">{stage.shows}</p>}
 
-      <FactsTable facts={stage.facts} activeRev={rev} bothActive={bothActive} />
+      <FactsTable facts={primary} activeRev={rev} bothActive={bothActive} />
+
+      {more.length > 0 && (
+        <details className="wb-machine-more">
+          <summary>All figures ({more.length})</summary>
+          <FactsTable facts={more} activeRev={rev} bothActive={bothActive} />
+        </details>
+      )}
 
       {stage.iteration && <IterationBlock item={stage.iteration} />}
 
@@ -74,7 +151,7 @@ export function StageDetails({ stage, rev, bothActive, selectedIter = null, onSe
                       aria-pressed={active}
                       onClick={() => onSelectIter(idx, it)}
                     >
-                      <IterationBlock item={it} />
+                      <IterationBlock item={it} expanded={active} />
                     </button>
                   </li>
                 );
@@ -94,10 +171,9 @@ export function StageDetails({ stage, rev, bothActive, selectedIter = null, onSe
           <h4 className="wb-machine-subhead">Prior designs</h4>
           <ul className="wb-machine-list">
             {stage.prior_designs.map((p, idx) => (
-              <li key={idx}>
-                <span className="wb-machine-list-title">{p.name}</span>
-                <span>{p.what_was_taken}</span>
-                {p.source && <span className="mono wb-tour-src">{p.source}</span>}
+              <li key={idx} title={p.source || undefined}>
+                <strong>{p.name}</strong>
+                {p.what_was_taken ? `, ${p.what_was_taken}` : ""}
               </li>
             ))}
           </ul>
@@ -106,7 +182,7 @@ export function StageDetails({ stage, rev, bothActive, selectedIter = null, onSe
 
       {stage.stale?.length > 0 && (
         <div className="wb-machine-section">
-          <h4 className="wb-machine-subhead">Stale</h4>
+          <h4 className="wb-machine-subhead">Not checked for rev B</h4>
           <ul className="wb-machine-stale">
             {stage.stale.map((item, idx) => (
               <li key={idx}>
