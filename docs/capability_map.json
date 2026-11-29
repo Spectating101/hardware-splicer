@@ -1,13 +1,13 @@
 {
  "schema": "hardware_splicer.capability_map.v2",
- "modules": 626,
- "lines": 179308,
- "tested": 545,
+ "modules": 627,
+ "lines": 179893,
+ "tested": 546,
  "in_toolbelt": 39,
  "status": {
   "product": {
-   "modules": 477,
-   "lines": 142400
+   "modules": 478,
+   "lines": 142985
   },
   "research": {
    "modules": 141,
@@ -42,13 +42,13 @@
     "backend_mcp_server",
     "mcp_server"
    ],
-   "reaches": 470
+   "reaches": 471
   },
   "rest": {
    "entry": [
     "product_api"
    ],
-   "reaches": 467
+   "reaches": 468
   },
   "console": {
    "entry": [
@@ -59,7 +59,7 @@
     "policy_layer_cli",
     "wiring_cli"
    ],
-   "reaches": 477
+   "reaches": 478
   }
  },
  "console_scripts": {
@@ -121,7 +121,7 @@
   "circuit boards and electronics": {
    "modules": 144,
    "capability_modules": 125,
-   "lines": 39934,
+   "lines": 39940,
    "tested": 115,
    "product": 130,
    "in_toolbelt": 13
@@ -159,11 +159,11 @@
    "in_toolbelt": 3
   },
   "other": {
-   "modules": 65,
-   "capability_modules": 53,
-   "lines": 16809,
-   "tested": 49,
-   "product": 49,
+   "modules": 66,
+   "capability_modules": 54,
+   "lines": 17388,
+   "tested": 50,
+   "product": 50,
    "in_toolbelt": 0
   },
   "parts, BOM and sourcing": {
@@ -726,6 +726,18 @@
   ],
   [
    {
+    "module": "bench_api",
+    "function": "_load",
+    "lines": 5
+   },
+   {
+    "module": "machine_story",
+    "function": "_load",
+    "lines": 5
+   }
+  ],
+  [
+   {
     "module": "bounded_process",
     "function": "_kill_process_group",
     "lines": 5
@@ -797,7 +809,7 @@
    }
   ]
  ],
- "duplicate_lines": 484,
+ "duplicate_lines": 489,
  "similar_modules": [
   {
    "a": "text_usage_ledger",
@@ -859,7 +871,7 @@
 {"module":"battery_runtime","area":"drones, propulsion and power","lines":108,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_battery_runtime.py"],"importers":["engineering_toolbelt"],"imports":[],"scripts":[],"about":"How long a device that sleeps and wakes runs on a battery: average current from its duty cycle, then days. python -m hardware_splicer.battery_runtime --capacity-mah 2600 --period-s 600 --phase \"LoRa transmit:120:0.5\" --phase \"MCU awake:31:3\" --sleep-ua 10 Each phase is label:mA:seconds per wake-up. The average current is the charge of the phases plus the sleep current over the rest of the period. "},
 {"module":"bench","area":"other","lines":15,"plumbing":true,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_integration_stack.py"],"importers":["integration_stack"],"imports":["bench.model"],"scripts":[],"about":""},
 {"module":"bench.model","area":"other","lines":173,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["bench"],"imports":[],"scripts":[],"about":""},
-{"module":"bench_api","area":"circuit boards and electronics","lines":260,"plumbing":true,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_bench_api.py"],"importers":["product_api"],"imports":["board_geometry","state_paths"],"scripts":[],"about":"Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records; nothing is computed or upgraded. A step the record does not cover says so (\"not recorded\"), and the run's own ``not_checked`` list travels with it."},
+{"module":"bench_api","area":"circuit boards and electronics","lines":266,"plumbing":true,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_bench_api.py"],"importers":["product_api"],"imports":["board_geometry","machine_story","state_paths"],"scripts":[],"about":"Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records; nothing is computed or upgraded. A step the record does not cover says so (\"not recorded\"), and the run's own ``not_checked`` list travels with it."},
 {"module":"bench_capture_bridge","area":"projects, reviews and evidence","lines":389,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":6,"test_files":["test_bench_capture_bridge.py","test_bench_capture_structured_mapping.py","test_design_studio_agent.py","test_evidence_bench_gates.py","test_physical_proof_capture_declaration.py","test_standard_bench_gates.py"],"importers":["bench_capture_evidence","bench_capture_vision","bench_loop","golden_real_bench","project_intake","public_web_bench","sdk"],"imports":["splice_bench"],"scripts":["scripts/operator_bench_capture.py"],"about":"Bridge bench_topology_capture.v1 packets into splice bench gate submissions."},
 {"module":"bench_capture_evidence","area":"projects, reviews and evidence","lines":255,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_bench_capture_evidence.py"],"importers":["machine_project_api"],"imports":["bench_capture_bridge","machine_evidence","machine_project"],"scripts":[],"about":"Strict projection of bench_topology_capture.v1 packets into machine evidence. Rows are never matched by fuzzy prose. A measurement must either carry an exact known engineering-object identifier or be assigned through an explicit target map. The complete capture is canonicalized and SHA-256 pinned into every evidence record."},
 {"module":"bench_capture_vision","area":"AI, agents and models","lines":373,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_bench_capture_vision.py"],"importers":["sdk"],"imports":["bench_capture_bridge","board_vision_salvage","splice_bench"],"scripts":["scripts/operator_bench_capture.py"],"about":"Camera-assisted bench capture template drafting. Vision suggests test points and attaches photos to BENCH_CAPTURE_TEMPLATE rows. It does **not** close splice bench gates — operators must submit instrument-backed ``bench_topology_capture.v1`` readings via ``submit_bench_capture``."},
@@ -1159,6 +1171,7 @@
 {"module":"machine_project_edit","area":"projects, reviews and evidence","lines":302,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_machine_project_edit.py"],"importers":["machine_project_api"],"imports":["machine_project"],"scripts":[],"about":"Authority-limited authoring operations for canonical machine projects."},
 {"module":"machine_project_seed","area":"mechanical, CAD and FEM","lines":297,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":11,"test_files":["test_change_impact.py","test_engineering_action.py","test_engineering_execution_evidence.py","test_engineering_execution_evidence_api.py","test_engineering_execution_evidence_save_api.py","test_engineering_verification_bridge.py","test_machine_project_seed.py","test_manufacturing_projection.py","test_robot_machine_projection.py","test_robot_topology.py","test_structured_part_roles.py"],"importers":["engineering_api","engineering_planner","keyboard_splice_handoff","machine_project_api"],"imports":["integrations.llm_policy","machine_project","structured_part_roles"],"scripts":[],"about":"Deterministic seeding of a canonical machine project from project intake. The seed creates purpose, requirements, subsystems, components, and declared constraints without inventing pin mappings, mechanical fits, firmware behavior, or verification evidence. On model-first paths component discipline allocation uses declared structured fields only; human-facing part names are labels, not engineering "},
 {"module":"machine_release","area":"projects, reviews and evidence","lines":33,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_machine_project_seed.py","test_machine_release.py"],"importers":["machine_project_api"],"imports":["machine_project"],"scripts":[],"about":"Release-state ordering for canonical machine projects. Release authority is monotonic: evidence supporting a higher state also satisfies lower requested states. Blockers always win. Keep this policy separate from the ontology so API, UI, and future CI gates share one ordering rule."},
+{"module":"machine_story","area":"other","lines":579,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_machine_story.py"],"importers":["bench_api"],"imports":[],"scripts":[],"about":"Build the 7-stage machine story for HS-ARM-A (revs A and B) and HS-BUS-A from tracked JSON records."},
 {"module":"manufacturing_api","area":"other","lines":62,"plumbing":true,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["product_api"],"imports":["guided_engineering_planner","manufacturing_closure"],"scripts":[],"about":"HTTP surface for cross-domain manufacturing closure."},
 {"module":"manufacturing_closure","area":"circuit boards and electronics","lines":513,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":5,"test_files":["test_engineering_action_mechanical_release_payload.py","test_manufacturing_closure.py","test_manufacturing_closure_deduplication.py","test_manufacturing_identity_collisions.py","test_mechanical_api.py"],"importers":["engineering_action","guided_engineering_planner","manufacturing_api","manufacturing_closure_compat","mechanical_fit_plan_update"],"imports":["machine_project","manufacturing_closure_compat"],"scripts":[],"about":"Cross-domain manufacturing closure for guided hardware and robotics projects. The closure graph reconciles design identities across electrical, firmware, harness, BOM, physical assembly, CAD, and fabrication artifacts. It is deliberately fail-closed: absence, ambiguity, or mixed revisions become blockers rather than being interpreted as manufacturing readiness."},
 {"module":"manufacturing_closure_compat","area":"other","lines":208,"plumbing":true,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["manufacturing_closure"],"imports":["manufacturing_closure"],"scripts":[],"about":"Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. Distinct rows that reuse one canonical connector, harness, model, artifact, instance, or pin identity remain visible as blockers rather than being silently resolved by last-write-wins indexing."},
@@ -1407,7 +1420,7 @@
 {"module":"splice_bench","area":"salvage, donors, repair","lines":551,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":8,"test_files":["test_bench_capture_bridge.py","test_bench_capture_structured_mapping.py","test_bench_capture_vision.py","test_design_studio_agent.py","test_evidence_bench_gates.py","test_public_web_bench.py","test_splice_bench.py","test_standard_bench_gates.py"],"importers":["api","bench_capture_bridge","bench_capture_vision","bench_loop","golden_loop","golden_real_bench","project_intake","public_web_bench","sdk"],"imports":["evidence_contract_store","standard_bench_gates"],"scripts":["scripts/operator_bench_capture.py"],"about":"S3 splice bench — evidence gate sessions for donor splices (agent-first, no UI required)."},
 {"module":"splice_manifest","area":"other","lines":182,"plumbing":false,"status":"research","research_line":"evaluation and benchmark instruments","direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":2,"test_files":["test_splice_demos.py","test_workshop_operator.py"],"importers":["workshop_operator"],"imports":["project_intake","state_paths"],"scripts":["scripts/splice_demo.py","scripts/verify_splice_demos.py"],"about":"Splice demo manifest loading, execution metrics, and pass/fail evaluation."},
 {"module":"standard_bench_gates","area":"projects, reviews and evidence","lines":94,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_standard_bench_gates.py"],"importers":["splice_bench"],"imports":[],"scripts":[],"about":"Rossmann-style standard safety gates injected into splice bench sessions."},
-{"module":"state_paths","area":"parts, BOM and sourcing","lines":111,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":3,"test_files":["test_checkout_path_resolution.py","test_health_privacy.py","test_state_paths.py"],"importers":["aerial_product_generator","api","bench_api","board_vision_salvage","build_files_security","cli_entry","digital_cases","digital_engine","digital_project","drone_product_delivery","engineering_toolbelt","golden_real_bench","integrations.engineering_review","jlcparts_lookup","jobs","mechanism_bridge","mechatronics_authority","objective_project","part_substitution_geometry","policy_layer","project_intake","project_scene_api","project_store","public_web_bench","restoration_schematic_grounding","runtime","splice_manifest","teardown_product","workshop_operator"],"imports":[],"scripts":[],"about":"Default locations for durable server state (job database, projects, API outputs). Precedence for every path here: 1. an explicit environment variable (``HARDWARE_SPLICER_STATE_DIR``, ``HARDWARE_SPLICER_JOB_DB``, ``HARDWARE_SPLICER_OUTPUT_ROOT``) wins unchanged; 2. in a source checkout, ``<checkout>/.cache/hardware-splicer/state`` (gitignored, next to the ``HARDWARE_SPLICER_TMP_ROOT`` scratch defau"},
+{"module":"state_paths","area":"parts, BOM and sourcing","lines":111,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":4,"test_files":["test_checkout_path_resolution.py","test_health_privacy.py","test_machine_story.py","test_state_paths.py"],"importers":["aerial_product_generator","api","bench_api","board_vision_salvage","build_files_security","cli_entry","digital_cases","digital_engine","digital_project","drone_product_delivery","engineering_toolbelt","golden_real_bench","integrations.engineering_review","jlcparts_lookup","jobs","mechanism_bridge","mechatronics_authority","objective_project","part_substitution_geometry","policy_layer","project_intake","project_scene_api","project_store","public_web_bench","restoration_schematic_grounding","runtime","splice_manifest","teardown_product","workshop_operator"],"imports":[],"scripts":[],"about":"Default locations for durable server state (job database, projects, API outputs). Precedence for every path here: 1. an explicit environment variable (``HARDWARE_SPLICER_STATE_DIR``, ``HARDWARE_SPLICER_JOB_DB``, ``HARDWARE_SPLICER_OUTPUT_ROOT``) wins unchanged; 2. in a source checkout, ``<checkout>/.cache/hardware-splicer/state`` (gitignored, next to the ``HARDWARE_SPLICER_TMP_ROOT`` scratch defau"},
 {"module":"step_fit","area":"circuit boards and electronics","lines":132,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["engineering_toolbelt"],"imports":["scene_fit"],"scripts":[],"about":"Fit check of any STEP assembly, from any CAD program: interference, clearance, loose parts, size and volumes. SolidWorks, Fusion 360, Onshape, FreeCAD and KiCad all export STEP. HS's own fit engine (``scene_fit``) measured only the scenes HS drew; this reads someone's edited assembly instead, keeps each part's name from the STEP product tree, meshes every solid, and hands the result to ``scene_fit"},
 {"module":"step_geometry","area":"mechanical, CAD and FEM","lines":601,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":4,"test_files":["test_mechanical_api.py","test_mechanical_fit.py","test_mechanical_geometry_plan_update.py","test_step_geometry.py"],"importers":["mechanical_api","mechanical_fit","mechanical_geometry_plan_update"],"imports":["machine_project"],"scripts":[],"about":"Bounded STEP-first mechanical identity and declared mount reconciliation. The parser extracts stable file identity, schema, product names, units, and a coarse Cartesian-point envelope from ISO-10303-21 text. It does not claim full BREP validity, collision analysis, mass properties, or manufacturing authority. Mount geometry is reconciled from explicit declared interfaces and tolerances against the"},
 {"module":"stored_source_parser","area":"parts, BOM and sourcing","lines":406,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":3,"test_files":["test_intact_reuse.py","test_stored_source_parser.py","test_stored_source_parser_hardening.py"],"importers":["codex_astra_runtime","document_evidence","engineering_cad_carrier","engineering_project_source_bundle","intact_reuse","project_engineering_plan_api","project_part_substitutions","project_wiring","source_project_editing","stored_source_parser_api"],"imports":["engineering_source_graph","engineering_source_ingestion","machine_project","project_store","robot_model_import"],"scripts":[".github/workflows/stored-source-parser.yml"],"about":"Execute bounded parsers against registered project source blobs. The parser boundary re-opens only content-addressed bytes already registered by Hardware Splicer, verifies their SHA-256 identity again, and emits bounded JSON outputs. Raw bytes never enter the project snapshot or API response."},
