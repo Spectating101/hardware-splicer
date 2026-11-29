@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Icon, Outcome } from "./icons.jsx";
 import { OUTCOME_LABEL, toolTitle } from "./catalog.js";
-import { fetchTour, loadBoard, modelUrl, renderUrl } from "./benchApi.js";
+import { fetchMachine, fetchTour, loadBoard, modelUrl, renderUrl } from "./benchApi.js";
 import BoardViewer3D from "./BoardViewer3D.jsx";
 import BoardTour3D, { BoardTourText } from "./BoardTour3D.jsx";
+import MachineStory3D, { MachineStoryText } from "./MachineStory3D.jsx";
 import { canUseWebGL } from "./webgl.js";
 
 const WEBGL = canUseWebGL();
@@ -50,6 +51,31 @@ export function TourView({ spine }) {
   if (!tour) return <ViewEmpty text="Loading the board…" />;
   if (!live3d) return <BoardTourText tour={tour} />;
   return board ? <BoardTour3D board={board} tour={tour} modelUrl={spine.run?.model ? modelUrl() : null} /> : <ViewEmpty text="Loading the board…" />;
+}
+
+/** The arm and its bus board: how the machine formed and changed from rev A to rev B, stage by stage (text on phones). */
+export function MachineView({ spine }) {
+  const wide = useWide();
+  const live3d = WEBGL && wide && Boolean(spine?.run?.board);
+  const [story, setStory] = useState(null);
+  const [storyError, setStoryError] = useState(null);
+  const [board, setBoard] = useState(null);
+  useEffect(() => {
+    const ctl = new AbortController();
+    fetchMachine(ctl.signal).then(setStory).catch((err) => { if (!ctl.signal.aborted) setStoryError(err.message); });
+    return () => ctl.abort();
+  }, []);
+  useEffect(() => {
+    if (!live3d) return undefined;
+    let live = true;
+    loadBoard().then((b) => { if (live) setBoard(b); }).catch(() => { if (live) setBoard(null); });
+    return () => { live = false; };
+  }, [live3d]);
+  if (!spine) return <ViewEmpty text="Loading…" />;
+  if (storyError) return <ViewEmpty text={`No machine story: ${storyError}`} />;
+  if (!story) return <ViewEmpty text="Loading the machine…" />;
+  if (!live3d) return <MachineStoryText story={story} />;
+  return board ? <MachineStory3D story={story} board={board} modelUrl={spine.run?.model ? modelUrl() : null} /> : <ViewEmpty text="Loading the machine…" />;
 }
 
 export function BoardView({ spine }) {

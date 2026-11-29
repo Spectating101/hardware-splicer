@@ -5,10 +5,11 @@ import { EXAMPLES } from "./catalog.js";
 import { argsFromValues, valuesFromArgs } from "./SchemaForm.jsx";
 import { Icon } from "./icons.jsx";
 import { ConsolePanel, Explorer, Inspector, Palette } from "./panels.jsx";
-import { BoardView, MeasuresView, ResultView, TourView } from "./views.jsx";
+import { BoardView, MeasuresView, ResultView, MachineView, TourView } from "./views.jsx";
 
 const TABS = [
   ["tour", "Board", "board"],
+  ["machine", "Machine", "layers"],
   ["board", "Layers", "layers"],
   ["measures", "Measured", "chart"],
   ["result", "Result", "result"],
@@ -196,6 +197,7 @@ export default function Bench({ onNavigate }) {
             </div>
             <div className="wb-view" role="tabpanel">
               {tab === "tour" && <TourView spine={spine} />}
+              {tab === "machine" && <MachineView spine={spine} />}
               {tab === "board" && <BoardView spine={spine} />}
               {tab === "measures" && <MeasuresView measures={measures} onSelectPlugin={selectPlugin} pluginNames={pluginNames} />}
               {tab === "result" && <ResultView run={activeRun} tools={tools} />}

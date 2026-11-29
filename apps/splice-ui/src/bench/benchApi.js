@@ -25,6 +25,8 @@ export function loadBoard() {
   return boardOnce;
 }
 export const fetchTour = (signal) => getJson("/v1/bench/tour", { signal });
+export const fetchMachine = (signal) => getJson("/v1/bench/machine", { signal });
+export const armModelUrl = (rev) => `${API_BASE}/v1/bench/machine/model/${encodeURIComponent(rev)}`;
 export const modelUrl = () => `${API_BASE}/v1/bench/model`;
 export const renderUrl = (name) => `${API_BASE}/v1/bench/renders/${encodeURIComponent(name)}`;
 

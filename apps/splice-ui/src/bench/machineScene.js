@@ -1,0 +1,460 @@
+import * as THREE from "three";
+
+export const ARM_SCALE = 0.1; // 1 scene unit = 10 mm
+export const BOARD_POS = new THREE.Vector3(18, 0, 13);
+
+const POWER_NETS = ["VIN_12V", "DXL_VDD1", "DXL_VDD2", "DXL_VDD3"];
+const COPPER_REFS = ["F1", "F2", "F3", "J2", "J3", "J4", "J5"];
+const PORT_REFS = ["F1", "F2", "F3", "J2", "J3", "J4"];
+const TRUNK_REFS = ["J5"];
+
+const DEFAULT_VIEW_DIR = new THREE.Vector3(0.5, 0.55, 1);
+
+const COLOURS = {
+  accent: 0x3ebd86,
+  failed: 0xf0645c,
+  ringReq: 0x98a1ac,
+  black: 0x000000,
+};
+
+const SIZING_JOINTS = [
+  { node: "servo_shoulder", match: "shoulder", lift: 2.2 },
+  { node: "servo_elbow", match: "elbow", lift: 8 },
+  { node: "servo_wrist_pitch", match: "wrist pitch", lift: 2.2 },
+];
+
+const FIT_ALL_NODES = ["gripper_jaw", "wrist", "turntable", "base_housing", "upper_arm", "forearm"];
+
+export function formatValue(v) {
+  if (v === null || v === undefined) return "—";
+  if (Array.isArray(v)) return v.map((x) => String(x)).join(" × ");
+  if (typeof v === "object") {
+    const counts = new Map();
+    for (const val of Object.values(v)) {
+      const k = String(val);
+      counts.set(k, (counts.get(k) ?? 0) + 1);
+    }
+    return [...counts.entries()].map(([k, n]) => `${n}× ${k}`).join(", ");
+  }
+  return String(v);
+}
+
+export function formatFactValue(v, unit) {
+  if (v === null || v === undefined) return "—";
+  const text = formatValue(v);
+  return unit ? `${text} ${unit}` : text;
+}
+
+export function statusClass(status) {
+  if (!status) return "";
+  return `is-${String(status).toLowerCase().replace(/\s+/g, "-")}`;
+}
+
+export function findFact(stage, needle) {
+  const n = needle.toLowerCase();
+  return (stage?.facts ?? []).find((f) => String(f.label ?? "").toLowerCase().includes(n)) ?? null;
+}
+
+export function factVal(fact, rev) {
+  if (!fact) return null;
+  return rev === "B" ? fact.b : fact.a;
+}
+
+export function factStatus(fact, rev) {
+  if (!fact) return null;
+  return rev === "B" ? fact.status_b : fact.status_a;
+}
+
+export function fitNodesForIteration(it, idx) {
+  const text = `${it?.before ?? ""} ${it?.after ?? ""}`.toLowerCase();
+  if (text.includes("jaw")) return ["gripper_jaw"];
+  if (text.includes("wrist")) return ["wrist"];
+  if (text.includes("turntable") || text.includes("base")) return ["turntable", "base_housing"];
+  if (text.includes("boss") || text.includes("cheek") || text.includes("sts3215")) return ["upper_arm", "forearm"];
+  return [["gripper_jaw"], ["wrist"], ["turntable", "base_housing"], ["upper_arm", "forearm"]][idx] ?? [];
+}
+
+export function disposeObject3D(obj) {
+  if (!obj) return;
+  obj.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => m?.dispose?.());
+    }
+  });
+}
+
+export function prepareArm(gltfScene) {
+  const root = new THREE.Group();
+  const inner = new THREE.Group();
+  inner.scale.setScalar(ARM_SCALE);
+  inner.rotation.x = -Math.PI / 2;
+  inner.add(gltfScene);
+  root.add(inner);
+
+  const nodes = new Map();
+  const allMats = [];
+  const matRecords = new Map();
+
+  gltfScene.traverse((o) => {
+    if (o.name && !nodes.has(o.name)) {
+      nodes.set(o.name, o);
+    }
+    if (!o.isMesh || !o.material) return;
+    const cloned = Array.isArray(o.material)
+      ? o.material.map((m) => m.clone())
+      : o.material.clone();
+    o.material = cloned;
+    const list = Array.isArray(cloned) ? cloned : [cloned];
+    for (const m of list) {
+      const rec = {
+        mat: m,
+        color: m.color ? m.color.clone() : null,
+        emissive: m.emissive ? m.emissive.clone() : null,
+        emissiveIntensity: m.emissiveIntensity ?? 1,
+      };
+      allMats.push(rec);
+      matRecords.set(m, rec);
+    }
+  });
+
+  const nodeMats = new Map();
+  for (const [name, node] of nodes.entries()) {
+    const mats = [];
+    node.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const list = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of list) mats.push(m);
+    });
+    nodeMats.set(name, mats);
+  }
+
+  return { root, inner, nodes, nodeMats, allMats, matRecords };
+}
+
+export function resetArmMaterials(arm) {
+  if (!arm) return;
+  for (const rec of arm.allMats) {
+    if (rec.color && rec.mat.color) rec.mat.color.copy(rec.color);
+    if (rec.emissive && rec.mat.emissive) rec.mat.emissive.copy(rec.emissive);
+    if ("emissiveIntensity" in rec.mat) rec.mat.emissiveIntensity = rec.emissiveIntensity;
+  }
+}
+
+export function desaturateArm(arm) {
+  if (!arm) return;
+  for (const rec of arm.allMats) {
+    if (rec.color && rec.mat.color) {
+      const lum = (rec.color.r * 0.299 + rec.color.g * 0.587 + rec.color.b * 0.114) * 0.72;
+      rec.mat.color.setRGB(lum, lum, lum);
+    }
+    if (rec.mat.emissive) rec.mat.emissive.setHex(COLOURS.black);
+    if ("emissiveIntensity" in rec.mat) rec.mat.emissiveIntensity = 0;
+  }
+}
+
+export function tintArmNode(arm, name, hex, intensity = 0.65) {
+  if (!arm) return;
+  const mats = arm.nodeMats.get(name);
+  if (!mats) return;
+  const tintColor = new THREE.Color(hex);
+  for (const m of mats) {
+    if (m.color) {
+      const rec = arm.matRecords?.get(m);
+      if (rec?.color) m.color.copy(rec.color);
+      m.color.lerp(tintColor, 0.35);
+    }
+    if (m.emissive) {
+      m.emissive.setHex(hex);
+      m.emissiveIntensity = intensity;
+    }
+  }
+}
+
+export function nodeWorldCenter(arm, name) {
+  if (!arm) return null;
+  const node = arm.nodes.get(name);
+  if (!node) return null;
+  arm.root.updateWorldMatrix(true, true);
+  const box = new THREE.Box3().setFromObject(node);
+  if (box.isEmpty()) return null;
+  return box.getCenter(new THREE.Vector3());
+}
+
+export function fitView(box, size, camera, dir = DEFAULT_VIEW_DIR) {
+  if (!box || box.isEmpty() || !camera) return null;
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  const r = sphere.radius;
+  if (!(r > 0)) return null;
+
+  const w = Math.max(1, size?.w ?? 1);
+  const h = Math.max(1, size?.h ?? 1);
+  const card = Math.max(0, size?.card ?? 0);
+  const freeW = Math.max(1, w - card);
+
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * (freeW / h));
+  const halfMinFov = Math.min(vFov, hFov) / 2;
+  const dist = (1.12 * r) / Math.sin(halfMinFov);
+
+  const dirVec = (dir ? dir.clone() : DEFAULT_VIEW_DIR.clone()).normalize();
+  const target = sphere.center.clone();
+  const pos = target.clone().add(dirVec.multiplyScalar(dist));
+  return { pos, target };
+}
+
+function buildRingGroup(cx, cz, reqRadius, actualRadius) {
+  const group = new THREE.Group();
+  const y = 0.04;
+
+  if (reqRadius > 0) {
+    const segs = 96;
+    const pts = [];
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      pts.push(new THREE.Vector3(cx + Math.cos(a) * reqRadius, y, cz + Math.sin(a) * reqRadius));
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineDashedMaterial({ color: COLOURS.ringReq, dashSize: 0.9, gapSize: 0.55 });
+    const line = new THREE.Line(geo, mat);
+    line.computeLineDistances();
+    group.add(line);
+  }
+
+  if (actualRadius > 0) {
+    const half = 0.16;
+    const geo = new THREE.RingGeometry(Math.max(0.05, actualRadius - half), actualRadius + half, 96);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color: COLOURS.accent, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(cx, y + 0.01, cz);
+    group.add(mesh);
+  }
+
+  return group;
+}
+
+function pickTone(...statuses) {
+  const list = statuses.filter(Boolean);
+  if (!list.length) return "";
+  if (list.includes("fails")) return "fails";
+  if (list.includes("stale")) return "stale";
+  if (list.includes("not run")) return "not run";
+  if (list.includes("checked")) return "checked";
+  return list[0];
+}
+
+export function applyStage({ api, stage, rev, selectedIter }) {
+  if (!api || !stage) return { tags: [], view: null };
+
+  if (api.overlayGroup) {
+    while (api.overlayGroup.children.length) {
+      const child = api.overlayGroup.children[0];
+      api.overlayGroup.remove(child);
+      disposeObject3D(child);
+    }
+  }
+
+  resetArmMaterials(api.arms?.A);
+  resetArmMaterials(api.arms?.B);
+
+  const isRevStage = stage.key === "revision";
+  if (api.arms?.A) {
+    api.arms.A.root.visible = isRevStage || rev === "A";
+    api.arms.A.root.position.set(0, 0, isRevStage ? -11 : 0);
+    api.arms.A.root.updateWorldMatrix(true, true);
+  }
+  if (api.arms?.B) {
+    api.arms.B.root.visible = isRevStage || rev === "B";
+    api.arms.B.root.position.set(0, 0, isRevStage ? 11 : 0);
+    api.arms.B.root.updateWorldMatrix(true, true);
+  }
+
+  const activeArm = rev === "B" ? api.arms?.B : api.arms?.A;
+
+  if (api.build) {
+    api.build.group.visible = !isRevStage;
+    if (stage.key === "power" || stage.key === "copper") {
+      api.build.highlight({ nets: POWER_NETS, flow: "power" });
+    } else {
+      api.build.clearHighlight();
+    }
+  }
+
+  const tags = [];
+  let view = null;
+
+  if (stage.key === "requirements") {
+    const base = nodeWorldCenter(activeArm, "base_housing") ?? new THREE.Vector3(0, 0, 0);
+    const reqFact = findFact(stage, "reach requirement");
+    const reachFact = findFact(stage, "reach (tool");
+    const reqVal = factVal(reqFact, rev);
+    const reachVal = factVal(reachFact, rev);
+    const rReq = typeof reqVal === "number" ? reqVal * ARM_SCALE : 0;
+    const rReach = typeof reachVal === "number" ? reachVal * ARM_SCALE : 0;
+
+    api.overlayGroup?.add(buildRingGroup(base.x, base.z, rReq, rReach));
+
+    if (rReq > 0 && reqFact) {
+      const ang = Math.PI * 0.32;
+      tags.push({
+        id: "req-ring",
+        world: new THREE.Vector3(base.x + Math.cos(ang) * rReq, 0.2, base.z + Math.sin(ang) * rReq),
+        lines: [reqFact.label, formatFactValue(reqVal, reqFact.unit)],
+        tone: "given",
+      });
+    }
+    if (rReach > 0 && reachFact) {
+      const ang = Math.PI * 0.14;
+      tags.push({
+        id: "reach-ring",
+        world: new THREE.Vector3(base.x + Math.cos(ang) * rReach, 0.2, base.z + Math.sin(ang) * rReach),
+        lines: [reachFact.label, formatFactValue(reachVal, reachFact.unit)],
+        tone: factStatus(reachFact, rev) ?? "checked",
+      });
+    }
+
+    const box = new THREE.Box3();
+    if (activeArm) box.expandByObject(activeArm.root);
+    const reachRadius = Math.max(rReq, rReach);
+    if (reachRadius > 0) {
+      box.expandByPoint(new THREE.Vector3(base.x - reachRadius, 0, base.z - reachRadius));
+      box.expandByPoint(new THREE.Vector3(base.x + reachRadius, 0.2, base.z + reachRadius));
+    }
+    view = fitView(box, api.size, api.camera);
+  } else if (stage.key === "sizing") {
+    for (const j of SIZING_JOINTS) {
+      const f = findFact(stage, j.match);
+      if (!f) continue;
+      const v = factVal(f, rev);
+      const st = factStatus(f, rev);
+      const hex = st === "fails" ? COLOURS.failed : COLOURS.accent;
+      tintArmNode(activeArm, j.node, hex, st === "fails" ? 0.85 : 0.6);
+      const anchor = nodeWorldCenter(activeArm, j.node);
+      if (anchor && typeof v === "number") {
+        const pct = `${String(Math.round(v * 1000) / 10)}%`;
+        tags.push({
+          id: j.node,
+          world: anchor.clone().add(new THREE.Vector3(0, j.lift, 0)),
+          lines: [f.label, pct],
+          tone: st ?? "checked",
+        });
+      }
+    }
+    if (activeArm) {
+      view = fitView(new THREE.Box3().setFromObject(activeArm.root), api.size, api.camera);
+    }
+  } else if (stage.key === "fit") {
+    const list = stage.iterations ?? [];
+    const nodes = selectedIter !== null && list[selectedIter]
+      ? fitNodesForIteration(list[selectedIter], selectedIter)
+      : FIT_ALL_NODES;
+    const intensity = selectedIter !== null ? 0.8 : 0.55;
+    for (const n of nodes) tintArmNode(activeArm, n, COLOURS.accent, intensity);
+    if (activeArm) {
+      view = fitView(new THREE.Box3().setFromObject(activeArm.root), api.size, api.camera);
+    }
+  } else if (stage.key === "stress") {
+    desaturateArm(activeArm);
+    if (activeArm) {
+      view = fitView(new THREE.Box3().setFromObject(activeArm.root), api.size, api.camera);
+    }
+  } else if (stage.key === "power") {
+    const holdFact = findFact(stage, "holding current");
+    const fuseFact = findFact(stage, "fuse hold");
+    const holdVal = factVal(holdFact, rev);
+    const fuseVal = factVal(fuseFact, rev);
+    if (holdFact || fuseFact) {
+      tags.push({
+        id: "power-board",
+        world: BOARD_POS.clone().add(new THREE.Vector3(0, 1.5, 0)),
+        lines: [
+          `${holdFact?.label ?? ""}: ${formatFactValue(holdVal, holdFact?.unit)}`,
+          `${fuseFact?.label ?? ""}: ${formatFactValue(fuseVal, fuseFact?.unit)}`,
+        ],
+        tone: factStatus(holdFact, rev) ?? "checked",
+      });
+    }
+    const box = new THREE.Box3();
+    if (activeArm) box.expandByObject(activeArm.root);
+    if (api.build?.group) {
+      api.build.group.updateWorldMatrix(true, true);
+      box.expandByObject(api.build.group);
+    }
+    view = fitView(box, api.size, api.camera);
+  } else if (stage.key === "copper") {
+    const portW = findFact(stage, "per-port track width");
+    const portR = findFact(stage, "per-port track rise");
+    const trunkW = findFact(stage, "input trunk track width");
+    const trunkR = findFact(stage, "input trunk track rise");
+
+    if (api.build) {
+      const portFrame = api.build.frameOf(PORT_REFS);
+      const trunkFrame = api.build.frameOf(TRUNK_REFS);
+      if (portW || portR) {
+        tags.push({
+          id: "copper-port",
+          world: new THREE.Vector3(BOARD_POS.x + portFrame.x, 1.0, BOARD_POS.z + portFrame.z),
+          lines: [
+            portW ? `${portW.label}: ${formatFactValue(factVal(portW, rev), portW.unit)}` : "",
+            portR ? `${portR.label}: ${formatFactValue(factVal(portR, rev), portR.unit)}` : "",
+          ].filter(Boolean),
+          tone: pickTone(factStatus(portW, rev), factStatus(portR, rev)),
+        });
+      }
+      if (trunkW || trunkR) {
+        tags.push({
+          id: "copper-trunk",
+          world: new THREE.Vector3(BOARD_POS.x + trunkFrame.x, 1.0, BOARD_POS.z + trunkFrame.z),
+          lines: [
+            trunkW ? `${trunkW.label}: ${formatFactValue(factVal(trunkW, rev), trunkW.unit)}` : "",
+            trunkR ? `${trunkR.label}: ${formatFactValue(factVal(trunkR, rev), trunkR.unit)}` : "",
+          ].filter(Boolean),
+          tone: pickTone(factStatus(trunkW, rev), factStatus(trunkR, rev)),
+        });
+      }
+      const frame = api.build.frameOf(COPPER_REFS);
+      const target = new THREE.Vector3(BOARD_POS.x + frame.x, 0.1, BOARD_POS.z + frame.z);
+      const dist = Math.max(5.5, frame.size * 2.4 + 3.4);
+      const dir = new THREE.Vector3(0.45, 0.72, 0.53).normalize();
+      view = { pos: target.clone().add(dir.multiplyScalar(dist)), target };
+    }
+  } else if (stage.key === "revision") {
+    const servosFact = findFact(stage, "servos");
+    const massFact = findFact(stage, "moving mass");
+    const bomFact = findFact(stage, "bom total");
+
+    const box = new THREE.Box3();
+    for (const id of ["A", "B"]) {
+      const zPos = id === "A" ? -11 : 11;
+      const arm = api.arms?.[id];
+      let anchor = new THREE.Vector3(18, 13.5, zPos);
+      if (arm) {
+        const armBox = new THREE.Box3().setFromObject(arm.root);
+        if (!armBox.isEmpty()) {
+          box.union(armBox);
+          const c = armBox.getCenter(new THREE.Vector3());
+          anchor = id === "B"
+            ? new THREE.Vector3(c.x, 0, armBox.max.z + 1.5)
+            : new THREE.Vector3(c.x, armBox.max.y + 1.8, c.z);
+        }
+      }
+      tags.push({
+        id: `rev-${id}`,
+        world: anchor,
+        ...(id === "B" ? { place: "below" } : {}),
+        lines: [
+          `Rev ${id}`,
+          servosFact ? formatValue(factVal(servosFact, id)) : "",
+          massFact ? `${massFact.label}: ${formatFactValue(factVal(massFact, id), massFact.unit)}` : "",
+          bomFact ? `${bomFact.label}: ${formatFactValue(factVal(bomFact, id), bomFact.unit)}` : "",
+        ].filter(Boolean),
+        tone: "neutral",
+      });
+    }
+    view = fitView(box, api.size, api.camera);
+  }
+
+  return { tags, view };
+}
