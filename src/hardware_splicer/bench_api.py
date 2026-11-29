@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse
 
 from .board_geometry import read_board
 from .machine_story import build_story
+from .arm_kinematics import read_kinematics
 from .state_paths import repo_root
 
 RENDER_FILES = {"top": "HS_BUS_A_TOP.png", "iso": "HS_BUS_A_ISO.png"}
@@ -262,6 +263,18 @@ def create_bench_router() -> APIRouter:
         if not path.is_file():
             raise HTTPException(status_code=404, detail=f"no 3D model recorded for rev {rev}")
         return FileResponse(path, media_type="model/gltf-binary")
+
+    @router.get("/machine/kinematics/{rev}")
+    def get_machine_kinematics(rev: str) -> dict[str, Any]:
+        try:
+            return read_kinematics(repo_root(), rev)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"unknown arm revision {rev}") from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=404,
+                detail=f"kinematics file missing for rev {rev}: {exc.filename}",
+            ) from exc
 
     @router.get("/model")
     def get_model() -> FileResponse:
