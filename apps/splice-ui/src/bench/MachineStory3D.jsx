@@ -3,7 +3,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createBoardBuild } from "./boardBuild.js";
-import { armModelUrl } from "./benchApi.js";
+import { armModelUrl, fetchKinematics } from "./benchApi.js";
+import { rigArm } from "./machineKinematics.js";
 import { createTweens } from "./machineMotion.js";
 import {
   BOARD_POS,
@@ -90,6 +91,8 @@ export default function MachineStory3D({ story, board, modelUrl }) {
     }
 
     const arms = { A: null, B: null };
+    const kins = { A: null, B: null };
+    const rigs = { A: null, B: null };
     const overlayGroup = new THREE.Group();
     scene.add(overlayGroup);
 
@@ -145,6 +148,12 @@ export default function MachineStory3D({ story, board, modelUrl }) {
     resize();
 
     let disposed = false;
+    const tryRig = (id) => {
+      if (rigs[id] || !arms[id] || !kins[id]) return false;
+      rigs[id] = rigArm(arms[id], kins[id]);
+      return Boolean(rigs[id]);
+    };
+
     const loader = new GLTFLoader();
     const loadArm = (id) => {
       const url = armModelUrl(id);
@@ -160,6 +169,7 @@ export default function MachineStory3D({ story, board, modelUrl }) {
           arm.root.visible = false;
           arms[id] = arm;
           scene.add(arm.root);
+          tryRig(id);
           apiRef.current?.apply?.(false);
         },
         undefined,
@@ -168,6 +178,19 @@ export default function MachineStory3D({ story, board, modelUrl }) {
     };
     loadArm("A");
     loadArm("B");
+
+    const kinCtl = new AbortController();
+    const loadKin = (id) => {
+      fetchKinematics(id, kinCtl.signal)
+        .then((kin) => {
+          if (disposed || !kin) return;
+          kins[id] = kin;
+          if (tryRig(id)) apiRef.current?.apply?.(false);
+        })
+        .catch(() => {});
+    };
+    loadKin("A");
+    loadKin("B");
 
     if (build) {
       build.ready.then(() => {
@@ -221,10 +244,31 @@ export default function MachineStory3D({ story, board, modelUrl }) {
     };
     raf = requestAnimationFrame(tick);
 
-    apiRef.current = { arms, build, overlayGroup, camera, size, flyTo, tweens, apply: null };
+    const setSweepTag = (tag) => {
+      if (disposed) return;
+      const rest = activeTagsRef.current.filter((t) => t.id !== "sweep");
+      const next = tag ? [...rest, tag] : rest;
+      activeTagsRef.current = next;
+      setTags(next);
+    };
+
+    apiRef.current = {
+      arms,
+      kins,
+      rigs,
+      build,
+      overlayGroup,
+      camera,
+      size,
+      flyTo,
+      tweens,
+      setSweepTag,
+      apply: null,
+    };
 
     return () => {
       disposed = true;
+      kinCtl.abort();
       cancelAnimationFrame(raf);
       tweens.clear();
       ro.disconnect();
@@ -247,6 +291,7 @@ export default function MachineStory3D({ story, board, modelUrl }) {
     if (!api || !stage) return;
 
     const apply = (animate = !reduced) => {
+      activeTagsRef.current = activeTagsRef.current.filter((t) => t.id !== "sweep");
       const { tags: nextTags, view } = applyStage({
         api,
         stage,
@@ -255,10 +300,12 @@ export default function MachineStory3D({ story, board, modelUrl }) {
         prevRev: prevRevRef.current,
         animate,
       });
+      const sweep = activeTagsRef.current.find((t) => t.id === "sweep");
+      const merged = sweep ? [...nextTags.filter((t) => t.id !== "sweep"), sweep] : nextTags;
       prevRevRef.current = rev;
       appliedAtRef.current = performance.now();
-      activeTagsRef.current = nextTags;
-      setTags(nextTags);
+      activeTagsRef.current = merged;
+      setTags(merged);
       if (view) api.flyTo(view.pos, view.target);
     };
 

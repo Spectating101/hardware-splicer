@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { playSweep, sweepPlan } from "./machineKinematics.js";
 import { easeOutCubic } from "./machineMotion.js";
 
 export const ARM_SCALE = 0.1; // 1 scene unit = 10 mm
@@ -73,6 +74,17 @@ export function fitNodesForIteration(it, idx) {
   if (text.includes("turntable") || text.includes("base")) return ["turntable", "base_housing"];
   if (text.includes("boss") || text.includes("cheek") || text.includes("sts3215")) return ["upper_arm", "forearm"];
   return [["gripper_jaw"], ["wrist"], ["turntable", "base_housing"], ["upper_arm", "forearm"]][idx] ?? [];
+}
+
+export function fitJointsForIteration(it, idx) {
+  const text = `${it?.before ?? ""} ${it?.after ?? ""}`.toLowerCase();
+  if (text.includes("jaw")) return ["gripper"];
+  if (text.includes("wrist")) return ["wrist_pitch"];
+  if (text.includes("turntable") || text.includes("base")) return ["base_yaw"];
+  if (text.includes("boss") || text.includes("cheek") || text.includes("sts3215")) {
+    return ["elbow", "wrist_pitch", "gripper"];
+  }
+  return [["gripper"], ["wrist_pitch"], ["base_yaw"], ["elbow", "wrist_pitch", "gripper"]][idx] ?? [];
 }
 
 export function disposeObject3D(obj) {
@@ -285,6 +297,8 @@ export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) 
 
   const doAnimate = Boolean(animate && api.tweens);
   api.tweens?.clear();
+  api.rigs?.A?.reset();
+  api.rigs?.B?.reset();
 
   if (api.overlayGroup) {
     while (api.overlayGroup.children.length) {
@@ -335,6 +349,10 @@ export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) 
     } else {
       api.build.clearHighlight();
     }
+  }
+
+  if (stage.key !== "fit") {
+    api.setSweepTag?.(null);
   }
 
   const tags = [];
@@ -451,6 +469,43 @@ export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) 
     }
     if (activeArm) {
       view = fitView(new THREE.Box3().setFromObject(activeArm.root), api.size, api.camera);
+    }
+    const rig = api.rigs?.[rev];
+    const kin = api.kins?.[rev];
+    if (doAnimate && rig && kin) {
+      const joints = selectedIter != null && list[selectedIter]
+        ? fitJointsForIteration(list[selectedIter], selectedIter)
+        : null;
+      const plan = sweepPlan(kin, joints);
+      playSweep({
+        tweens: api.tweens,
+        rig,
+        plan,
+        loop: true,
+        onJoint: (name) => {
+          const entry = rig.joints.get(name);
+          const sweep = entry?.sweep ?? kin.joints?.find((j) => j.name === name)?.sweep;
+          if (!entry || !sweep) return;
+          const [lo, hi] = Array.isArray(sweep.clear_range) ? sweep.clear_range : [];
+          const lines = [
+            name.replace(/_/g, " "),
+            `recorded clear ${String(lo)} to ${String(hi)} rad`,
+            `${String(sweep.steps)} steps, ${String(sweep.clash_steps)} clash steps`,
+          ];
+          if (sweep.min_clearance_mm !== null && sweep.min_clearance_mm !== undefined) {
+            lines.push(`min clearance ${String(sweep.min_clearance_mm)} mm`);
+          }
+          const world = entry.pivot
+            .getWorldPosition(new THREE.Vector3())
+            .add(new THREE.Vector3(0, 3, 0));
+          api.setSweepTag?.({
+            id: "sweep",
+            world,
+            lines,
+            tone: sweep.clash_steps === 0 ? "checked" : "fails",
+          });
+        },
+      });
     }
   } else if (stage.key === "stress") {
     if (doAnimate) {
