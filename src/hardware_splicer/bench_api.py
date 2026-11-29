@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
 from .board_geometry import read_board
+from .machine_story import build_story
 from .state_paths import repo_root
 
 RENDER_FILES = {"top": "HS_BUS_A_TOP.png", "iso": "HS_BUS_A_ISO.png"}
@@ -242,6 +243,11 @@ def create_bench_router() -> APIRouter:
         if data is None:
             raise HTTPException(status_code=404, detail="no tour written for this board")
         return {**data, "source": _rel(path)}
+
+    @router.get("/machine")
+    def get_machine() -> dict[str, Any]:
+        """Seven-stage design and revision story for HS-ARM-A (revs A and B) and HS-BUS-A."""
+        return build_story(repo_root())
 
     @router.get("/model")
     def get_model() -> FileResponse:
