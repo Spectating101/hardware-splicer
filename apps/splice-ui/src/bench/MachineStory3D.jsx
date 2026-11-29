@@ -4,6 +4,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createBoardBuild } from "./boardBuild.js";
 import { armModelUrl } from "./benchApi.js";
+import { createTweens } from "./machineMotion.js";
 import {
   BOARD_POS,
   applyStage,
@@ -15,16 +16,27 @@ import { StageDetails } from "./MachineCard.jsx";
 
 export { MachineStoryText } from "./MachineCard.jsx";
 
+const STAGE_SECONDS = 10;
+
+function stageDiffers(stage) {
+  if (!stage) return false;
+  if (stage.key === "revision") return true;
+  return (stage.facts ?? []).some((f) => f.a !== f.b);
+}
+
 export default function MachineStory3D({ story, board, modelUrl }) {
   const hostRef = useRef(null);
   const apiRef = useRef(null);
   const tagNodesRef = useRef(new Map());
   const activeTagsRef = useRef([]);
+  const prevRevRef = useRef("A");
+  const appliedAtRef = useRef(0);
 
   const stages = story?.stages ?? [];
   const revisions = story?.revisions ?? [{ id: "A" }, { id: "B" }];
   const [stageIndex, setStageIndex] = useState(0);
   const [rev, setRev] = useState("A");
+  const [playing, setPlaying] = useState(false);
   const [selectedIter, setSelectedIter] = useState(null);
   const [tags, setTags] = useState([]);
   const [cardHalf, setCardHalf] = useState(0);
@@ -103,8 +115,11 @@ export default function MachineStory3D({ story, board, modelUrl }) {
       flight.t = 0;
     };
 
+    const tweens = createTweens();
+
     const onDown = () => {
       flight.t = 1;
+      setPlaying(false);
     };
     renderer.domElement.addEventListener("pointerdown", onDown);
 
@@ -145,7 +160,7 @@ export default function MachineStory3D({ story, board, modelUrl }) {
           arm.root.visible = false;
           arms[id] = arm;
           scene.add(arm.root);
-          apiRef.current?.apply?.();
+          apiRef.current?.apply?.(false);
         },
         undefined,
         () => {}
@@ -156,7 +171,7 @@ export default function MachineStory3D({ story, board, modelUrl }) {
 
     if (build) {
       build.ready.then(() => {
-        if (!disposed) apiRef.current?.apply?.();
+        if (!disposed) apiRef.current?.apply?.(false);
       });
     }
 
@@ -173,13 +188,19 @@ export default function MachineStory3D({ story, board, modelUrl }) {
         controls.target.lerpVectors(flight.from.target, flight.to.target, k);
       }
       if (build) build.tickPulses(reduced ? 0 : dt);
+      tweens.tick(dt);
       controls.update();
       camera.updateMatrixWorld();
       renderer.render(scene, camera);
 
+      const sinceApply = (performance.now() - appliedAtRef.current) / 1000;
       for (const item of activeTagsRef.current) {
         const el = tagNodesRef.current.get(item.id);
         if (!el || !item.world) continue;
+        if (item.delay && sinceApply < item.delay) {
+          el.style.opacity = "0";
+          continue;
+        }
         proj.copy(item.world).project(camera);
         if (proj.z > 1) {
           el.style.opacity = "0";
@@ -200,11 +221,12 @@ export default function MachineStory3D({ story, board, modelUrl }) {
     };
     raf = requestAnimationFrame(tick);
 
-    apiRef.current = { arms, build, overlayGroup, camera, size, flyTo, apply: null };
+    apiRef.current = { arms, build, overlayGroup, camera, size, flyTo, tweens, apply: null };
 
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
+      tweens.clear();
       ro.disconnect();
       renderer.domElement.removeEventListener("pointerdown", onDown);
       controls.dispose();
@@ -224,22 +246,51 @@ export default function MachineStory3D({ story, board, modelUrl }) {
     const api = apiRef.current;
     if (!api || !stage) return;
 
-    const apply = () => {
-      const { tags: nextTags, view } = applyStage({ api, stage, rev, selectedIter });
+    const apply = (animate = !reduced) => {
+      const { tags: nextTags, view } = applyStage({
+        api,
+        stage,
+        rev,
+        selectedIter,
+        prevRev: prevRevRef.current,
+        animate,
+      });
+      prevRevRef.current = rev;
+      appliedAtRef.current = performance.now();
       activeTagsRef.current = nextTags;
       setTags(nextTags);
       if (view) api.flyTo(view.pos, view.target);
     };
 
     api.apply = apply;
-    apply();
+    apply(!reduced);
   }, [stage, rev, selectedIter, board, modelUrl, reduced]);
+
+  useEffect(() => {
+    if (!playing || stages.length < 2) return undefined;
+    const cur = stages[Math.min(stageIndex, stages.length - 1)];
+    const canSwitch = stageDiffers(cur) && cur?.key !== "revision";
+
+    if (canSwitch && rev === "A") {
+      const id = setTimeout(() => setRev("B"), (STAGE_SECONDS / 2) * 1000);
+      return () => clearTimeout(id);
+    }
+
+    const dwellMs = (canSwitch ? STAGE_SECONDS / 2 : STAGE_SECONDS) * 1000;
+    const id = setTimeout(() => {
+      const nextIndex = (stageIndex + 1) % stages.length;
+      const nextStage = stages[nextIndex];
+      setStageIndex(nextIndex);
+      if (canSwitch || stageDiffers(nextStage)) setRev("A");
+    }, dwellMs);
+    return () => clearTimeout(id);
+  }, [playing, stageIndex, rev]);
 
   const go = (i) => {
     if (!stages.length) return;
+    setPlaying(false);
     setStageIndex((i + stages.length) % stages.length);
   };
-
   const handleSelectIter = (idx, it) => {
     const next = selectedIter === idx ? null : idx;
     setSelectedIter(next);
@@ -300,7 +351,10 @@ export default function MachineStory3D({ story, board, modelUrl }) {
                 key={r.id}
                 type="button"
                 aria-pressed={rev === r.id}
-                onClick={() => setRev(r.id)}
+                onClick={() => {
+                  setPlaying(false);
+                  setRev(r.id);
+                }}
               >
                 Rev {r.id}
               </button>
@@ -336,6 +390,15 @@ export default function MachineStory3D({ story, board, modelUrl }) {
             aria-label="Previous"
           >
             Prev
+          </button>
+          <button
+            type="button"
+            className="wb-flow-btn is-play"
+            aria-pressed={playing}
+            disabled={reduced}
+            onClick={() => setPlaying((p) => !p)}
+          >
+            {playing ? "Pause" : "Play"}
           </button>
           <button
             type="button"
