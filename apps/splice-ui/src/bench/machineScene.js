@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { easeOutCubic } from "./machineMotion.js";
 
 export const ARM_SCALE = 0.1; // 1 scene unit = 10 mm
 export const BOARD_POS = new THREE.Vector3(18, 0, 13);
@@ -139,35 +140,68 @@ export function resetArmMaterials(arm) {
     if (rec.color && rec.mat.color) rec.mat.color.copy(rec.color);
     if (rec.emissive && rec.mat.emissive) rec.mat.emissive.copy(rec.emissive);
     if ("emissiveIntensity" in rec.mat) rec.mat.emissiveIntensity = rec.emissiveIntensity;
+    if (rec.mat.transparent) {
+      rec.mat.transparent = false;
+      rec.mat.needsUpdate = true;
+    }
+    rec.mat.opacity = 1;
+    rec.mat.depthWrite = true;
   }
 }
 
-export function desaturateArm(arm) {
+export function setArmOpacity(arm, opacity) {
   if (!arm) return;
+  const op = Math.max(0, Math.min(1, opacity));
+  const transparent = op < 1;
+  const depthWrite = op >= 1;
+  for (const rec of arm.allMats) {
+    if (rec.mat.transparent !== transparent) {
+      rec.mat.transparent = transparent;
+      rec.mat.needsUpdate = true;
+    }
+    rec.mat.opacity = op;
+    rec.mat.depthWrite = depthWrite;
+  }
+  arm.root.visible = op > 0;
+}
+
+export function desaturateArm(arm, amount = 1) {
+  if (!arm) return;
+  const k = Math.max(0, Math.min(1, amount));
   for (const rec of arm.allMats) {
     if (rec.color && rec.mat.color) {
       const lum = (rec.color.r * 0.299 + rec.color.g * 0.587 + rec.color.b * 0.114) * 0.72;
-      rec.mat.color.setRGB(lum, lum, lum);
+      rec.mat.color.setRGB(
+        rec.color.r + (lum - rec.color.r) * k,
+        rec.color.g + (lum - rec.color.g) * k,
+        rec.color.b + (lum - rec.color.b) * k
+      );
     }
-    if (rec.mat.emissive) rec.mat.emissive.setHex(COLOURS.black);
-    if ("emissiveIntensity" in rec.mat) rec.mat.emissiveIntensity = 0;
+    if (rec.mat.emissive) {
+      if (rec.emissive) rec.mat.emissive.copy(rec.emissive).multiplyScalar(1 - k);
+      else rec.mat.emissive.setHex(COLOURS.black);
+    }
+    if ("emissiveIntensity" in rec.mat) {
+      rec.mat.emissiveIntensity = rec.emissiveIntensity * (1 - k);
+    }
   }
 }
 
-export function tintArmNode(arm, name, hex, intensity = 0.65) {
+export function tintArmNode(arm, name, hex, intensity = 0.65, amount = 1) {
   if (!arm) return;
   const mats = arm.nodeMats.get(name);
   if (!mats) return;
+  const k = Math.max(0, Math.min(1, amount));
   const tintColor = new THREE.Color(hex);
   for (const m of mats) {
     if (m.color) {
       const rec = arm.matRecords?.get(m);
       if (rec?.color) m.color.copy(rec.color);
-      m.color.lerp(tintColor, 0.35);
+      m.color.lerp(tintColor, 0.35 * k);
     }
     if (m.emissive) {
       m.emissive.setHex(hex);
-      m.emissiveIntensity = intensity;
+      m.emissiveIntensity = intensity * k;
     }
   }
 }
@@ -206,6 +240,7 @@ export function fitView(box, size, camera, dir = DEFAULT_VIEW_DIR) {
 
 function buildRingGroup(cx, cz, reqRadius, actualRadius) {
   const group = new THREE.Group();
+  group.position.set(cx, 0, cz);
   const y = 0.04;
 
   if (reqRadius > 0) {
@@ -213,7 +248,7 @@ function buildRingGroup(cx, cz, reqRadius, actualRadius) {
     const pts = [];
     for (let i = 0; i <= segs; i++) {
       const a = (i / segs) * Math.PI * 2;
-      pts.push(new THREE.Vector3(cx + Math.cos(a) * reqRadius, y, cz + Math.sin(a) * reqRadius));
+      pts.push(new THREE.Vector3(Math.cos(a) * reqRadius, y, Math.sin(a) * reqRadius));
     }
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
     const mat = new THREE.LineDashedMaterial({ color: COLOURS.ringReq, dashSize: 0.9, gapSize: 0.55 });
@@ -228,7 +263,7 @@ function buildRingGroup(cx, cz, reqRadius, actualRadius) {
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({ color: COLOURS.accent, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(cx, y + 0.01, cz);
+    mesh.position.set(0, y + 0.01, 0);
     group.add(mesh);
   }
 
@@ -245,8 +280,11 @@ function pickTone(...statuses) {
   return list[0];
 }
 
-export function applyStage({ api, stage, rev, selectedIter }) {
+export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) {
   if (!api || !stage) return { tags: [], view: null };
+
+  const doAnimate = Boolean(animate && api.tweens);
+  api.tweens?.clear();
 
   if (api.overlayGroup) {
     while (api.overlayGroup.children.length) {
@@ -260,18 +298,35 @@ export function applyStage({ api, stage, rev, selectedIter }) {
   resetArmMaterials(api.arms?.B);
 
   const isRevStage = stage.key === "revision";
+  const activeArm = rev === "B" ? api.arms?.B : api.arms?.A;
+  const prevArm = prevRev && prevRev !== rev ? api.arms?.[prevRev] : null;
+  const isCrossFade = doAnimate && !isRevStage && Boolean(prevArm && activeArm);
+
   if (api.arms?.A) {
-    api.arms.A.root.visible = isRevStage || rev === "A";
+    api.arms.A.root.visible = isRevStage || isCrossFade || rev === "A";
     api.arms.A.root.position.set(0, 0, isRevStage ? -11 : 0);
     api.arms.A.root.updateWorldMatrix(true, true);
   }
   if (api.arms?.B) {
-    api.arms.B.root.visible = isRevStage || rev === "B";
+    api.arms.B.root.visible = isRevStage || isCrossFade || rev === "B";
     api.arms.B.root.position.set(0, 0, isRevStage ? 11 : 0);
     api.arms.B.root.updateWorldMatrix(true, true);
   }
 
-  const activeArm = rev === "B" ? api.arms?.B : api.arms?.A;
+  if (isCrossFade) {
+    setArmOpacity(prevArm, 1);
+    setArmOpacity(activeArm, 0);
+    activeArm.root.visible = true;
+    api.tweens.add({
+      duration: 0.8,
+      from: 0,
+      to: 1,
+      onUpdate: (v) => {
+        setArmOpacity(prevArm, 1 - v);
+        setArmOpacity(activeArm, v);
+      },
+    });
+  }
 
   if (api.build) {
     api.build.group.visible = !isRevStage;
@@ -294,7 +349,20 @@ export function applyStage({ api, stage, rev, selectedIter }) {
     const rReq = typeof reqVal === "number" ? reqVal * ARM_SCALE : 0;
     const rReach = typeof reachVal === "number" ? reachVal * ARM_SCALE : 0;
 
-    api.overlayGroup?.add(buildRingGroup(base.x, base.z, rReq, rReach));
+    const rings = buildRingGroup(base.x, base.z, rReq, rReach);
+    api.overlayGroup?.add(rings);
+    if (doAnimate) {
+      rings.scale.set(0.001, 1, 0.001);
+      api.tweens.add({
+        duration: 0.9,
+        from: 0.001,
+        to: 1,
+        ease: easeOutCubic,
+        onUpdate: (s) => {
+          rings.scale.set(s, 1, s);
+        },
+      });
+    }
 
     if (rReq > 0 && reqFact) {
       const ang = Math.PI * 0.32;
@@ -324,13 +392,19 @@ export function applyStage({ api, stage, rev, selectedIter }) {
     }
     view = fitView(box, api.size, api.camera);
   } else if (stage.key === "sizing") {
+    const tintJobs = [];
     for (const j of SIZING_JOINTS) {
       const f = findFact(stage, j.match);
       if (!f) continue;
       const v = factVal(f, rev);
       const st = factStatus(f, rev);
       const hex = st === "fails" ? COLOURS.failed : COLOURS.accent;
-      tintArmNode(activeArm, j.node, hex, st === "fails" ? 0.85 : 0.6);
+      const intensity = st === "fails" ? 0.85 : 0.6;
+      if (doAnimate) {
+        tintJobs.push({ node: j.node, hex, intensity });
+      } else {
+        tintArmNode(activeArm, j.node, hex, intensity);
+      }
       const anchor = nodeWorldCenter(activeArm, j.node);
       if (anchor && typeof v === "number") {
         const pct = `${String(Math.round(v * 1000) / 10)}%`;
@@ -342,6 +416,18 @@ export function applyStage({ api, stage, rev, selectedIter }) {
         });
       }
     }
+    if (doAnimate && tintJobs.length) {
+      api.tweens.add({
+        duration: 0.6,
+        from: 0,
+        to: 1,
+        onUpdate: (amount) => {
+          for (const job of tintJobs) {
+            tintArmNode(activeArm, job.node, job.hex, job.intensity, amount);
+          }
+        },
+      });
+    }
     if (activeArm) {
       view = fitView(new THREE.Box3().setFromObject(activeArm.root), api.size, api.camera);
     }
@@ -351,12 +437,32 @@ export function applyStage({ api, stage, rev, selectedIter }) {
       ? fitNodesForIteration(list[selectedIter], selectedIter)
       : FIT_ALL_NODES;
     const intensity = selectedIter !== null ? 0.8 : 0.55;
-    for (const n of nodes) tintArmNode(activeArm, n, COLOURS.accent, intensity);
+    if (doAnimate && nodes.length) {
+      api.tweens.add({
+        duration: 0.6,
+        from: 0,
+        to: 1,
+        onUpdate: (amount) => {
+          for (const n of nodes) tintArmNode(activeArm, n, COLOURS.accent, intensity, amount);
+        },
+      });
+    } else {
+      for (const n of nodes) tintArmNode(activeArm, n, COLOURS.accent, intensity);
+    }
     if (activeArm) {
       view = fitView(new THREE.Box3().setFromObject(activeArm.root), api.size, api.camera);
     }
   } else if (stage.key === "stress") {
-    desaturateArm(activeArm);
+    if (doAnimate) {
+      api.tweens.add({
+        duration: 0.6,
+        from: 0,
+        to: 1,
+        onUpdate: (amount) => desaturateArm(activeArm, amount),
+      });
+    } else {
+      desaturateArm(activeArm);
+    }
     if (activeArm) {
       view = fitView(new THREE.Box3().setFromObject(activeArm.root), api.size, api.camera);
     }
@@ -444,6 +550,7 @@ export function applyStage({ api, stage, rev, selectedIter }) {
         id: `rev-${id}`,
         world: anchor,
         ...(id === "B" ? { place: "below" } : {}),
+        ...(doAnimate ? { delay: 1.4 } : {}),
         lines: [
           `Rev ${id}`,
           servosFact ? formatValue(factVal(servosFact, id)) : "",
@@ -454,6 +561,29 @@ export function applyStage({ api, stage, rev, selectedIter }) {
       });
     }
     view = fitView(box, api.size, api.camera);
+
+    if (doAnimate) {
+      if (api.arms?.A) {
+        api.arms.A.root.position.set(0, 0, 0);
+        setArmOpacity(api.arms.A, 1);
+      }
+      if (api.arms?.B) {
+        api.arms.B.root.position.set(0, 0, 0);
+        setArmOpacity(api.arms.B, 0);
+      }
+      api.tweens.add({
+        duration: 1.4,
+        from: 0,
+        to: 1,
+        onUpdate: (v) => {
+          if (api.arms?.A) api.arms.A.root.position.z = -11 * v;
+          if (api.arms?.B) {
+            api.arms.B.root.position.z = 11 * v;
+            setArmOpacity(api.arms.B, v);
+          }
+        },
+      });
+    }
   }
 
   return { tags, view };
