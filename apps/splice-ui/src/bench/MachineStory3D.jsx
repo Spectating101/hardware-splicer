@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createBoardBuild } from "./boardBuild.js";
 import { armModelUrl, fetchKinematics } from "./benchApi.js";
 import { rigArm } from "./machineKinematics.js";
@@ -64,22 +65,63 @@ export default function MachineStory3D({ story, board, modelUrl }) {
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x0f1114, 1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0x0f1114, 120, 260);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new RoomEnvironment();
+    const envTex = pmrem.fromScene(envScene, 0.04).texture;
+    envScene.dispose();
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.5;
+
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 400);
     camera.position.set(22, 22, 54);
 
-    scene.add(new THREE.HemisphereLight(0xe4e7eb, 0x0f1114, 1.0));
-    const key = new THREE.DirectionalLight(0xffffff, 1.05);
-    key.position.set(6, 12, 8);
+    scene.add(new THREE.HemisphereLight(0xdfe5ec, 0x0f1114, 0.35));
+    const key = new THREE.DirectionalLight(0xffffff, 2.0);
+    key.position.set(35, 70, 45);
+    key.castShadow = true;
+    key.shadow.camera.left = -70;
+    key.shadow.camera.bottom = -70;
+    key.shadow.camera.right = 70;
+    key.shadow.camera.top = 70;
+    key.shadow.camera.near = 1;
+    key.shadow.camera.far = 220;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.03;
+    key.shadow.radius = 3;
+    key.target.position.set(15, 0, 0);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0x98a1ac, 0.45);
-    rim.position.set(-8, 4, -6);
+    scene.add(key.target);
+    const rim = new THREE.DirectionalLight(0xa9bdd1, 0.9);
+    rim.position.set(-45, 30, -35);
     scene.add(rim);
+    const fill = new THREE.DirectionalLight(0xffe6cc, 0.35);
+    fill.position.set(10, 12, 60);
+    scene.add(fill);
 
-    const grid = new THREE.GridHelper(120, 60, 0x1c2026, 0x1c2026);
-    grid.position.y = -0.02;
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(500, 500),
+      new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.96, metalness: 0 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.02;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const grid = new THREE.GridHelper(160, 32, 0x252a31, 0x1d2127);
+    grid.position.y = 0.002;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.45;
+    grid.material.depthWrite = false;
     scene.add(grid);
 
     let build = null;
@@ -194,7 +236,14 @@ export default function MachineStory3D({ story, board, modelUrl }) {
 
     if (build) {
       build.ready.then(() => {
-        if (!disposed) apiRef.current?.apply?.(false);
+        if (disposed) return;
+        build.group.traverse((o) => {
+          if (o.isMesh) {
+            o.castShadow = true;
+            o.receiveShadow = true;
+          }
+        });
+        apiRef.current?.apply?.(false);
       });
     }
 
@@ -278,8 +327,12 @@ export default function MachineStory3D({ story, board, modelUrl }) {
       disposeObject3D(arms.A?.root);
       disposeObject3D(arms.B?.root);
       disposeObject3D(overlayGroup);
+      ground.geometry.dispose();
+      ground.material.dispose();
       grid.geometry.dispose();
       grid.material.dispose();
+      envTex.dispose();
+      pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       apiRef.current = null;

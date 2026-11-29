@@ -107,30 +107,65 @@ export function prepareArm(gltfScene) {
   root.add(inner);
 
   const nodes = new Map();
+  const meshes = [];
   const allMats = [];
   const matRecords = new Map();
+  const edgeMats = [];
 
   gltfScene.traverse((o) => {
     if (o.name && !nodes.has(o.name)) {
       nodes.set(o.name, o);
     }
-    if (!o.isMesh || !o.material) return;
-    const cloned = Array.isArray(o.material)
-      ? o.material.map((m) => m.clone())
-      : o.material.clone();
-    o.material = cloned;
-    const list = Array.isArray(cloned) ? cloned : [cloned];
-    for (const m of list) {
-      const rec = {
-        mat: m,
-        color: m.color ? m.color.clone() : null,
-        emissive: m.emissive ? m.emissive.clone() : null,
-        emissiveIntensity: m.emissiveIntensity ?? 1,
-      };
-      allMats.push(rec);
-      matRecords.set(m, rec);
-    }
+    if (o.isMesh) meshes.push(o);
   });
+
+  const oldMats = new Set();
+  for (const o of meshes) {
+    let ownerName = "";
+    for (let cur = o; cur; cur = cur.parent) {
+      if (cur.name && nodes.has(cur.name)) {
+        ownerName = cur.name;
+        break;
+      }
+    }
+
+    if (o.material) {
+      const prev = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of prev) oldMats.add(m);
+    }
+
+    const isServo = ownerName.startsWith("servo_");
+    const mat = new THREE.MeshStandardMaterial(
+      isServo
+        ? { color: 0x2b2f35, roughness: 0.36, metalness: 0.55 }
+        : { color: 0xc9c3b7, roughness: 0.6, metalness: 0 }
+    );
+    o.material = mat;
+    o.castShadow = true;
+    o.receiveShadow = true;
+
+    const rec = {
+      mat,
+      color: mat.color.clone(),
+      emissive: mat.emissive.clone(),
+      emissiveIntensity: mat.emissiveIntensity ?? 1,
+    };
+    allMats.push(rec);
+    matRecords.set(mat, rec);
+
+    if (o.geometry) {
+      const edgeMat = new THREE.LineBasicMaterial({
+        color: 0x090b0e,
+        transparent: true,
+        opacity: 0.5,
+      });
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 32), edgeMat);
+      edges.name = "edges";
+      o.add(edges);
+      edgeMats.push(edgeMat);
+    }
+  }
+  for (const m of oldMats) m?.dispose?.();
 
   const nodeMats = new Map();
   for (const [name, node] of nodes.entries()) {
@@ -143,7 +178,7 @@ export function prepareArm(gltfScene) {
     nodeMats.set(name, mats);
   }
 
-  return { root, inner, nodes, nodeMats, allMats, matRecords };
+  return { root, inner, nodes, nodeMats, allMats, matRecords, edgeMats };
 }
 
 export function resetArmMaterials(arm) {
@@ -159,6 +194,9 @@ export function resetArmMaterials(arm) {
     rec.mat.opacity = 1;
     rec.mat.depthWrite = true;
   }
+  for (const m of arm.edgeMats ?? []) {
+    m.opacity = 0.5;
+  }
 }
 
 export function setArmOpacity(arm, opacity) {
@@ -173,6 +211,9 @@ export function setArmOpacity(arm, opacity) {
     }
     rec.mat.opacity = op;
     rec.mat.depthWrite = depthWrite;
+  }
+  for (const m of arm.edgeMats ?? []) {
+    m.opacity = 0.5 * op;
   }
   arm.root.visible = op > 0;
 }
