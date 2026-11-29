@@ -292,6 +292,64 @@ function pickTone(...statuses) {
   return list[0];
 }
 
+function boxCorners(box) {
+  const { min, max } = box;
+  return [
+    new THREE.Vector3(min.x, min.y, min.z),
+    new THREE.Vector3(min.x, min.y, max.z),
+    new THREE.Vector3(min.x, max.y, min.z),
+    new THREE.Vector3(min.x, max.y, max.z),
+    new THREE.Vector3(max.x, min.y, min.z),
+    new THREE.Vector3(max.x, min.y, max.z),
+    new THREE.Vector3(max.x, max.y, min.z),
+    new THREE.Vector3(max.x, max.y, max.z),
+  ];
+}
+
+function sweptArmBox(armBox, rig, sweptJoints) {
+  if (!armBox || armBox.isEmpty() || !rig?.joints) return armBox;
+  const corners = boxCorners(armBox);
+
+  if (sweptJoints == null || sweptJoints.includes("base_yaw")) {
+    const baseEntry = rig.joints.get("base_yaw");
+    if (!baseEntry?.pivot) return armBox;
+    const p = baseEntry.pivot.getWorldPosition(new THREE.Vector3());
+    let r = 0;
+    for (const c of corners) {
+      const d = Math.hypot(c.x - p.x, c.z - p.z);
+      if (d > r) r = d;
+    }
+    r *= 1.15; // room for perspective: the arm swings towards the camera
+    const shoulderEntry = rig.joints.get("shoulder");
+    const topY = (shoulderEntry?.pivot
+      ? shoulderEntry.pivot.getWorldPosition(new THREE.Vector3()).y
+      : p.y) + r;
+    return new THREE.Box3(
+      new THREE.Vector3(p.x - r, 0, p.z - r),
+      new THREE.Vector3(p.x + r, topY, p.z + r)
+    );
+  }
+
+  const box = armBox.clone();
+  for (const name of sweptJoints) {
+    const entry = rig.joints.get(name);
+    if (!entry?.pivot) continue;
+    const p = entry.pivot.getWorldPosition(new THREE.Vector3());
+    let l = 0;
+    for (const c of corners) {
+      const d = p.distanceTo(c);
+      if (d > l) l = d;
+    }
+    box.union(
+      new THREE.Box3(
+        new THREE.Vector3(p.x - l, p.y - l, p.z - l),
+        new THREE.Vector3(p.x + l, p.y + l, p.z + l)
+      )
+    );
+  }
+  return box;
+}
+
 export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) {
   if (!api || !stage) return { tags: [], view: null };
 
@@ -451,10 +509,19 @@ export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) 
     }
   } else if (stage.key === "fit") {
     const list = stage.iterations ?? [];
-    const nodes = selectedIter !== null && list[selectedIter]
+    const hasIter = selectedIter != null && Boolean(list[selectedIter]);
+    const rig = api.rigs?.[rev];
+    const kin = api.kins?.[rev];
+    const joints = hasIter ? fitJointsForIteration(list[selectedIter], selectedIter) : null;
+    const plan = doAnimate && rig && kin ? sweepPlan(kin, joints) : [];
+    const willSweep = plan.length > 0;
+
+    const nodes = hasIter
       ? fitNodesForIteration(list[selectedIter], selectedIter)
-      : FIT_ALL_NODES;
-    const intensity = selectedIter !== null ? 0.8 : 0.55;
+      : willSweep
+        ? []
+        : FIT_ALL_NODES;
+    const intensity = hasIter ? 0.8 : 0.55;
     if (doAnimate && nodes.length) {
       api.tweens.add({
         duration: 0.6,
@@ -468,15 +535,12 @@ export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) 
       for (const n of nodes) tintArmNode(activeArm, n, COLOURS.accent, intensity);
     }
     if (activeArm) {
-      view = fitView(new THREE.Box3().setFromObject(activeArm.root), api.size, api.camera);
+      const armBox = new THREE.Box3().setFromObject(activeArm.root);
+      const sweptJoints = willSweep ? [...new Set(plan.map((s) => s.joint))] : null;
+      const box = willSweep ? sweptArmBox(armBox, rig, hasIter ? sweptJoints : null) : armBox;
+      view = fitView(box, api.size, api.camera);
     }
-    const rig = api.rigs?.[rev];
-    const kin = api.kins?.[rev];
-    if (doAnimate && rig && kin) {
-      const joints = selectedIter != null && list[selectedIter]
-        ? fitJointsForIteration(list[selectedIter], selectedIter)
-        : null;
-      const plan = sweepPlan(kin, joints);
+    if (willSweep) {
       playSweep({
         tweens: api.tweens,
         rig,
