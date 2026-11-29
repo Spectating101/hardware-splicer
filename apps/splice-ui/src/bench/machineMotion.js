@@ -13,7 +13,7 @@ export function createTweens() {
 
   return {
     add({ duration = 0, from = 0, to = 1, ease = easeInOutCubic, onUpdate, onDone } = {}) {
-      items.push({
+      const item = {
         duration,
         from,
         to,
@@ -21,7 +21,14 @@ export function createTweens() {
         onUpdate,
         onDone,
         elapsed: 0,
-      });
+      };
+      items.push(item);
+      return {
+        remove() {
+          const idx = items.indexOf(item);
+          if (idx !== -1) items.splice(idx, 1);
+        },
+      };
     },
 
     tick(dt) {
