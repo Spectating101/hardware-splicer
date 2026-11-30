@@ -68,6 +68,7 @@ export function Explorer({ tools, plugins, selection, onSelect, engine }) {
 
   return (
     <nav className="wb-explorer" aria-label="Explorer">
+      <div className="wb-region-head">Explorer</div>
       <div className="wb-search">
         <Icon name="search" size={14} />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter tools"
@@ -142,6 +143,7 @@ export function Inspector(props) {
 function InspectorShell({ kind, title, sub, children, footer }) {
   return (
     <aside className="wb-inspector" aria-label="Inspector">
+      <div className="wb-region-head">Inspector</div>
       <header className="wb-insp-head">
         <h2>{title}</h2>
         {(sub || kind) && (
@@ -289,7 +291,7 @@ export function ConsolePanel({ runs, system, activeRunId, onOpenRun, onClear, op
     : system[0];
   return (
     <section className={`wb-console${open ? " is-open" : ""}`} aria-label="Console">
-      <header className="wb-panel-head">
+      <header className="wb-panel-head wb-region-head">
         <button type="button" className="wb-console-toggle" aria-expanded={open} onClick={onToggle}>
           <Icon name="chevron" size={12} className={open ? "is-open is-up" : ""} />
           <h2>Console</h2>
