@@ -1,4 +1,4 @@
-import { formatFactValue, statusClass } from "./machineScene.js";
+import { formatValue, statusClass } from "./machineScene.js";
 
 export const KEY_FACTS = {
   requirements: ["Reach requirement", "Reach (tool from yaw axis)"],
@@ -12,6 +12,27 @@ export const KEY_FACTS = {
 };
 
 const CHIP_STATUSES = new Set(["fails", "not run", "stale"]);
+const STATUS_PRIORITY = ["fails", "not run", "stale", "checked", "given"];
+
+export function stageWorstStatus(stage, rev) {
+  const statuses = new Set();
+  for (const f of stage?.facts ?? []) {
+    const st = rev === "B" ? f?.status_b : f?.status_a;
+    if (st) statuses.add(String(st).toLowerCase());
+  }
+  if (rev === "B" && stage?.stale?.length > 0) {
+    statuses.add("stale");
+  }
+  for (const level of STATUS_PRIORITY) {
+    if (statuses.has(level)) return level;
+  }
+  return [...statuses][0] ?? "given";
+}
+
+function splitFactValue(v, unit) {
+  if (v === null || v === undefined) return { text: "—", unit: null };
+  return { text: formatValue(v), unit: unit || null };
+}
 
 function showsStatusChip(status) {
   return Boolean(status && CHIP_STATUSES.has(String(status).toLowerCase()));
@@ -50,10 +71,19 @@ export function StatusChip({ status }) {
 
 function FactCell({ value, unit, status, source, active }) {
   const cls = statusClass(status);
+  const parts = splitFactValue(value, unit);
   return (
     <td className={active ? "is-active-rev" : ""} title={factCellTitle(status, source)}>
       <span className="wb-machine-cell">
-        <span className={`wb-machine-val mono${cls ? ` ${cls}` : ""}`}>{formatFactValue(value, unit)}</span>
+        <span className={`wb-machine-val mono${cls ? ` ${cls}` : ""}`}>
+          {parts.text}
+          {parts.unit && (
+            <>
+              {"\u00a0"}
+              <span className="wb-machine-unit">{parts.unit}</span>
+            </>
+          )}
+        </span>
         {showsStatusChip(status) && <StatusChip status={status} />}
       </span>
     </td>

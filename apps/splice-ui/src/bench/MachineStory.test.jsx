@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
-import { MachineStoryText } from "./MachineStory3D.jsx";
-import { StageDetails } from "./MachineCard.jsx";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import MachineStory3D, { MachineStoryText } from "./MachineStory3D.jsx";
+import { StageDetails, stageWorstStatus } from "./MachineCard.jsx";
 
 const STORY = {
   schema: "hardware_splicer.machine_story.v1",
@@ -164,5 +164,52 @@ describe("MachineStoryText", () => {
       <StageDetails stage={fitStage} rev="A" bothActive={false} selectedIter={0} onSelectIter={() => {}} />,
     );
     expect(screen.getByText("fixture/fit.json:iter0")).toBeInTheDocument();
+  });
+
+  it("computes stageWorstStatus per revision using fails > not run > stale > checked/given", () => {
+    expect(stageWorstStatus(STORY.stages[0], "B")).toBe("fails");
+    expect(stageWorstStatus(STORY.stages[0], "A")).toBe("checked");
+    expect(stageWorstStatus(STORY.stages[1], "A")).toBe("not run");
+    expect(stageWorstStatus(STORY.stages[1], "B")).toBe("not run");
+
+    const mixedStage = {
+      key: "mixed",
+      title: "Mixed",
+      facts: [
+        { label: "F1", status_a: "given", status_b: "stale" },
+        { label: "F2", status_a: "checked", status_b: "not run" },
+      ],
+    };
+    expect(stageWorstStatus(mixedStage, "A")).toBe("checked");
+    expect(stageWorstStatus(mixedStage, "B")).toBe("not run");
+
+    const givenOnlyStage = {
+      key: "given",
+      title: "Given",
+      facts: [{ label: "F1", status_a: "given", status_b: "stale" }],
+    };
+    expect(stageWorstStatus(givenOnlyStage, "A")).toBe("given");
+    expect(stageWorstStatus(givenOnlyStage, "B")).toBe("stale");
+  });
+
+  it("renders the stage rail, rev caption, card eyebrow, separate units, and no nav dots in MachineStory3D", () => {
+    const { container } = render(<MachineStory3D story={STORY} />);
+
+    const rail = container.querySelector(".wb-machine-rail");
+    expect(rail).not.toBeNull();
+    expect(within(rail).getByRole("button", { name: "Actuator sizing, checked" })).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    expect(within(rail).getByRole("button", { name: "Link stress (FEM), not run" })).toBeInTheDocument();
+    expect(within(rail).getByText("Rev A · 3x XM430-W350-T, 3x XL430-W250-T")).toBeInTheDocument();
+
+    expect(screen.getByText("Stage 1 of 3")).toBeInTheDocument();
+    expect(container.querySelectorAll(".wb-tour-dot")).toHaveLength(0);
+    expect(container.querySelector(".wb-machine-unit")).toHaveTextContent("share");
+
+    fireEvent.click(within(rail).getByRole("button", { name: "Rev B" }));
+    expect(within(rail).getByRole("button", { name: "Actuator sizing, fails" })).toBeInTheDocument();
+    expect(within(rail).getByText("Rev B · 6x STS3215-12V")).toBeInTheDocument();
   });
 });

@@ -25,12 +25,24 @@ describe("sceneTheme", () => {
     expect(theme.grid2.getHex()).toBe(0x1d2127);
     expect(theme.hemiSky.getHex()).toBe(0xdfe5ec);
     expect(theme.edge.getHex()).toBe(0x090b0e);
+    expect(theme.accent.getHex()).toBe(0x3ebd86);
+    expect(theme.failed.getHex()).toBe(0xf0645c);
+    expect(theme.power.getHex()).toBe(0xe0a43e);
+    expect(theme.part.getHex()).toBe(0xc9c3b7);
+    expect(theme.servo.getHex()).toBe(0x2b2f35);
+    expect(theme.ring.getHex()).toBe(0x98a1ac);
   });
 
-  it("reads --b-scene from the enclosing .hs-bench element", () => {
+  it("reads --b-scene and semantic tokens from the enclosing .hs-bench element", () => {
     const bench = document.createElement("div");
     bench.className = "hs-bench";
     bench.style.setProperty("--b-scene", "#ffffff");
+    bench.style.setProperty("--b-accent", "#2550f5");
+    bench.style.setProperty("--b-failed", "#cf2f35");
+    bench.style.setProperty("--b-unknown", "#9a6200");
+    bench.style.setProperty("--b-scene-part", "#b4ada0");
+    bench.style.setProperty("--b-scene-servo", "#2b2f35");
+    bench.style.setProperty("--b-text-3", "#5f6670");
     const host = document.createElement("div");
     bench.appendChild(host);
     document.body.appendChild(bench);
@@ -41,6 +53,12 @@ describe("sceneTheme", () => {
     expect(theme.bg.getHex()).toBe(0xffffff);
     expect(theme.floor.getHex()).toBe(0x15181c);
     expect(theme.edge.getHex()).toBe(0x090b0e);
+    expect(theme.accent.getHex()).toBe(0x2550f5);
+    expect(theme.failed.getHex()).toBe(0xcf2f35);
+    expect(theme.power.getHex()).toBe(0x9a6200);
+    expect(theme.part.getHex()).toBe(0xb4ada0);
+    expect(theme.servo.getHex()).toBe(0x2b2f35);
+    expect(theme.ring.getHex()).toBe(0x5f6670);
   });
 
   it("falls back to reading from the element itself when not inside .hs-bench", () => {

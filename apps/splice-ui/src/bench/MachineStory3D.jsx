@@ -15,7 +15,7 @@ import {
   statusClass,
 } from "./machineScene.js";
 import { sceneTheme } from "./sceneTheme.js";
-import { StageDetails } from "./MachineCard.jsx";
+import { StageDetails, stageWorstStatus } from "./MachineCard.jsx";
 
 export { MachineStoryText } from "./MachineCard.jsx";
 
@@ -34,6 +34,7 @@ export default function MachineStory3D({ story, board, modelUrl }) {
   const activeTagsRef = useRef([]);
   const prevRevRef = useRef("A");
   const appliedAtRef = useRef(0);
+  const stepRefs = useRef([]);
 
   const stages = story?.stages ?? [];
   const revisions = story?.revisions ?? [{ id: "A" }, { id: "B" }];
@@ -52,6 +53,10 @@ export default function MachineStory3D({ story, board, modelUrl }) {
   useEffect(() => {
     setSelectedIter(null);
   }, [stage?.key]);
+
+  useEffect(() => {
+    stepRefs.current[stageIndex]?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [stageIndex]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -210,7 +215,11 @@ export default function MachineStory3D({ story, board, modelUrl }) {
             disposeObject3D(gltf.scene);
             return;
           }
-          const arm = prepareArm(gltf.scene, { edgeColor: theme.edge });
+          const arm = prepareArm(gltf.scene, {
+            edgeColor: theme.edge,
+            partColor: theme.part,
+            servoColor: theme.servo,
+          });
           arm.root.visible = false;
           arms[id] = arm;
           scene.add(arm.root);
@@ -315,6 +324,7 @@ export default function MachineStory3D({ story, board, modelUrl }) {
       flyTo,
       tweens,
       setSweepTag,
+      theme,
       apply: null,
     };
 
@@ -410,44 +420,40 @@ export default function MachineStory3D({ story, board, modelUrl }) {
   if (!story) return null;
 
   const isRevStage = stage?.key === "revision";
+  const activeRevision = revisions.find((r) => r.id === rev) ?? revisions[0];
+  const revCaption = activeRevision?.servos
+    ? `Rev ${rev} · ${activeRevision.servos}`
+    : `Rev ${rev}`;
 
   return (
     <div className="wb-tour wb-machine">
-      <div className="wb-tour-canvas" ref={hostRef} role="img" aria-label={labelAria} />
+      <div className="wb-machine-rail">
+        <ol className="wb-machine-rail-steps">
+          {stages.map((s, i) => {
+            const worst = stageWorstStatus(s, rev);
+            return (
+              <li key={s.key ?? s.title}>
+                <button
+                  ref={(el) => {
+                    stepRefs.current[i] = el;
+                  }}
+                  type="button"
+                  className={`wb-machine-rail-step${i === stageIndex ? " is-current" : ""}`}
+                  title={s.title}
+                  aria-label={`${s.title}, ${worst}`}
+                  aria-current={i === stageIndex ? "step" : undefined}
+                  onClick={() => go(i)}
+                >
+                  <span className={`wb-machine-rail-mark ${statusClass(worst)}`} aria-hidden="true" />
+                  <span className="wb-machine-rail-num mono">{i + 1}</span>
+                  <span className="wb-machine-rail-title">{s.title}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
 
-      <div className="wb-machine-tags" aria-hidden="true">
-        {tags.map((t) => (
-          <div
-            key={t.id}
-            ref={(el) => {
-              if (el) tagNodesRef.current.set(t.id, el);
-              else tagNodesRef.current.delete(t.id);
-            }}
-            className={`wb-machine-tag ${statusClass(t.tone)}${t.place === "below" ? " is-below" : ""}`}
-          >
-            {t.lines.map((line, i) => (
-              <span
-                key={i}
-                className={i === 0 ? "wb-machine-tag-main" : "wb-machine-tag-sub mono"}
-              >
-                {line}
-              </span>
-            ))}
-          </div>
-        ))}
-      </div>
-
-      {stage?.key === "stress" && (
-        <div
-          className={`wb-machine-center-note${cardHalf > 0 ? " is-wide" : ""}`}
-          style={cardHalf > 0 ? { left: `calc(50% + ${cardHalf}px)` } : undefined}
-          role="status"
-        >
-          FEM not run on the links
-        </div>
-      )}
-      <section className="wb-tour-card wb-machine-card" aria-live="polite">
-        <div className="wb-machine-top">
+        <div className="wb-machine-rail-rev">
           <div className="wb-seg wb-machine-rev" role="group" aria-label="Revision">
             {revisions.map((r) => (
               <button
@@ -463,70 +469,96 @@ export default function MachineStory3D({ story, board, modelUrl }) {
               </button>
             ))}
           </div>
-          <span className="wb-tour-count mono">
-            {stageIndex + 1} / {stages.length}
+          <span className="wb-machine-rev-caption" title={revCaption}>
+            {revCaption}
           </span>
         </div>
+      </div>
 
-        <div className="wb-machine-body">
-          {stage && (
-            <>
-              <header>
-                <h3>{stage.title}</h3>
-              </header>
-              <StageDetails
-                stage={stage}
-                rev={rev}
-                bothActive={isRevStage}
-                selectedIter={selectedIter}
-                onSelectIter={stage.key === "fit" ? handleSelectIter : undefined}
-              />
-            </>
-          )}
+      <div className="wb-machine-stage">
+        <div className="wb-tour-canvas" ref={hostRef} role="img" aria-label={labelAria} />
+
+        <div className="wb-machine-tags" aria-hidden="true">
+          {tags.map((t) => (
+            <div
+              key={t.id}
+              ref={(el) => {
+                if (el) tagNodesRef.current.set(t.id, el);
+                else tagNodesRef.current.delete(t.id);
+              }}
+              className={`wb-machine-tag ${statusClass(t.tone)}${t.place === "below" ? " is-below" : ""}`}
+            >
+              {t.lines.map((line, i) => (
+                <span
+                  key={i}
+                  className={i === 0 ? "wb-machine-tag-main" : "wb-machine-tag-sub mono"}
+                >
+                  {line}
+                </span>
+              ))}
+            </div>
+          ))}
         </div>
 
-        <nav className="wb-tour-nav" aria-label="Machine stages">
-          <button
-            type="button"
-            className="wb-flow-btn"
-            onClick={() => go(stageIndex - 1)}
-            aria-label="Previous"
+        {stage?.key === "stress" && (
+          <div
+            className={`wb-machine-center-note${cardHalf > 0 ? " is-wide" : ""}`}
+            style={cardHalf > 0 ? { left: `calc(50% + ${cardHalf}px)` } : undefined}
+            role="status"
           >
-            Prev
-          </button>
-          <button
-            type="button"
-            className="wb-flow-btn is-play"
-            aria-pressed={playing}
-            disabled={reduced}
-            onClick={() => setPlaying((p) => !p)}
-          >
-            {playing ? "Pause" : "Play"}
-          </button>
-          <button
-            type="button"
-            className="wb-flow-btn"
-            onClick={() => go(stageIndex + 1)}
-            aria-label="Next"
-          >
-            Next
-          </button>
-          <ol>
-            {stages.map((s, i) => (
-              <li key={s.key ?? s.title}>
-                <button
-                  type="button"
-                  className={`wb-tour-dot${i === stageIndex ? " is-current" : ""}`}
-                  title={s.title}
-                  aria-label={s.title}
-                  aria-current={i === stageIndex ? "step" : undefined}
-                  onClick={() => go(i)}
+            FEM not run on the links
+          </div>
+        )}
+        <section className="wb-tour-card wb-machine-card" aria-live="polite">
+          <div className="wb-machine-body">
+            {stage && (
+              <>
+                <header className="wb-machine-head">
+                  <span className="wb-machine-eyebrow mono">
+                    Stage {stageIndex + 1} of {stages.length}
+                  </span>
+                  <h3>{stage.title}</h3>
+                </header>
+                <StageDetails
+                  stage={stage}
+                  rev={rev}
+                  bothActive={isRevStage}
+                  selectedIter={selectedIter}
+                  onSelectIter={stage.key === "fit" ? handleSelectIter : undefined}
                 />
-              </li>
-            ))}
-          </ol>
-        </nav>
-      </section>
+              </>
+            )}
+          </div>
+
+          <nav className="wb-tour-nav" aria-label="Machine stages">
+            <button
+              type="button"
+              className="wb-flow-btn"
+              onClick={() => go(stageIndex - 1)}
+              aria-label="Previous"
+            >
+              Prev
+            </button>
+            <button
+              type="button"
+              className="wb-flow-btn is-play"
+              aria-pressed={playing}
+              disabled={reduced}
+              onClick={() => setPlaying((p) => !p)}
+            >
+              {playing ? "Pause" : "Play"}
+            </button>
+            <button
+              type="button"
+              className="wb-flow-btn"
+              onClick={() => go(stageIndex + 1)}
+              aria-label="Next"
+            >
+              Next
+            </button>
+          </nav>
+        </section>
+      </div>
     </div>
   );
 }

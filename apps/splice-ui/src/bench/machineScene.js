@@ -98,7 +98,10 @@ export function disposeObject3D(obj) {
   });
 }
 
-export function prepareArm(gltfScene, { edgeColor = 0x090b0e } = {}) {
+export function prepareArm(
+  gltfScene,
+  { edgeColor = 0x090b0e, partColor = 0xc9c3b7, servoColor = 0x2b2f35 } = {}
+) {
   const root = new THREE.Group();
   const inner = new THREE.Group();
   inner.scale.setScalar(ARM_SCALE);
@@ -137,8 +140,8 @@ export function prepareArm(gltfScene, { edgeColor = 0x090b0e } = {}) {
     const isServo = ownerName.startsWith("servo_");
     const mat = new THREE.MeshStandardMaterial(
       isServo
-        ? { color: 0x2b2f35, roughness: 0.36, metalness: 0.55 }
-        : { color: 0xc9c3b7, roughness: 0.6, metalness: 0 }
+        ? { color: servoColor, roughness: 0.36, metalness: 0.55 }
+        : { color: partColor, roughness: 0.6, metalness: 0 }
     );
     o.material = mat;
     o.castShadow = true;
@@ -253,7 +256,7 @@ export function tintArmNode(arm, name, hex, intensity = 0.65, amount = 1) {
       m.color.lerp(tintColor, 0.35 * k);
     }
     if (m.emissive) {
-      m.emissive.setHex(hex);
+      m.emissive.copy(tintColor);
       m.emissiveIntensity = intensity * k;
     }
   }
@@ -291,7 +294,13 @@ export function fitView(box, size, camera, dir = DEFAULT_VIEW_DIR) {
   return { pos, target };
 }
 
-function buildRingGroup(cx, cz, reqRadius, actualRadius) {
+function buildRingGroup(
+  cx,
+  cz,
+  reqRadius,
+  actualRadius,
+  { ringColor = COLOURS.ringReq, accentColor = COLOURS.accent } = {}
+) {
   const group = new THREE.Group();
   group.position.set(cx, 0, cz);
   const y = 0.04;
@@ -304,7 +313,7 @@ function buildRingGroup(cx, cz, reqRadius, actualRadius) {
       pts.push(new THREE.Vector3(Math.cos(a) * reqRadius, y, Math.sin(a) * reqRadius));
     }
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    const mat = new THREE.LineDashedMaterial({ color: COLOURS.ringReq, dashSize: 0.9, gapSize: 0.55 });
+    const mat = new THREE.LineDashedMaterial({ color: ringColor, dashSize: 0.9, gapSize: 0.55 });
     const line = new THREE.Line(geo, mat);
     line.computeLineDistances();
     group.add(line);
@@ -314,7 +323,7 @@ function buildRingGroup(cx, cz, reqRadius, actualRadius) {
     const half = 0.16;
     const geo = new THREE.RingGeometry(Math.max(0.05, actualRadius - half), actualRadius + half, 96);
     geo.rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({ color: COLOURS.accent, side: THREE.DoubleSide });
+    const mat = new THREE.MeshBasicMaterial({ color: accentColor, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(0, y + 0.01, 0);
     group.add(mesh);
@@ -454,6 +463,10 @@ export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) 
     api.setSweepTag?.(null);
   }
 
+  const accentColor = api.theme?.accent ?? COLOURS.accent;
+  const failedColor = api.theme?.failed ?? COLOURS.failed;
+  const ringColor = api.theme?.ring ?? COLOURS.ringReq;
+
   const tags = [];
   let view = null;
 
@@ -466,7 +479,7 @@ export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) 
     const rReq = typeof reqVal === "number" ? reqVal * ARM_SCALE : 0;
     const rReach = typeof reachVal === "number" ? reachVal * ARM_SCALE : 0;
 
-    const rings = buildRingGroup(base.x, base.z, rReq, rReach);
+    const rings = buildRingGroup(base.x, base.z, rReq, rReach, { ringColor, accentColor });
     api.overlayGroup?.add(rings);
     if (doAnimate) {
       rings.scale.set(0.001, 1, 0.001);
@@ -515,7 +528,7 @@ export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) 
       if (!f) continue;
       const v = factVal(f, rev);
       const st = factStatus(f, rev);
-      const hex = st === "fails" ? COLOURS.failed : COLOURS.accent;
+      const hex = st === "fails" ? failedColor : accentColor;
       const intensity = st === "fails" ? 0.85 : 0.6;
       if (doAnimate) {
         tintJobs.push({ node: j.node, hex, intensity });
@@ -569,11 +582,11 @@ export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) 
         from: 0,
         to: 1,
         onUpdate: (amount) => {
-          for (const n of nodes) tintArmNode(activeArm, n, COLOURS.accent, intensity, amount);
+          for (const n of nodes) tintArmNode(activeArm, n, accentColor, intensity, amount);
         },
       });
     } else {
-      for (const n of nodes) tintArmNode(activeArm, n, COLOURS.accent, intensity);
+      for (const n of nodes) tintArmNode(activeArm, n, accentColor, intensity);
     }
     if (activeArm) {
       const armBox = new THREE.Box3().setFromObject(activeArm.root);

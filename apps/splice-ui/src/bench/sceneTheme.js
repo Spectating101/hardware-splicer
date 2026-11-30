@@ -7,6 +7,12 @@ const TOKENS = {
   grid2: ["--b-scene-grid-2", "#1d2127"],
   hemiSky: ["--b-scene-sky", "#dfe5ec"],
   edge: ["--b-scene-edge", "#090b0e"],
+  accent: ["--b-accent", "#3ebd86"],
+  failed: ["--b-failed", "#f0645c"],
+  power: ["--b-unknown", "#e0a43e"],
+  part: ["--b-scene-part", "#c9c3b7"],
+  servo: ["--b-scene-servo", "#2b2f35"],
+  ring: ["--b-text-3", "#98a1ac"],
 };
 
 export function sceneTheme(el) {
@@ -25,5 +31,11 @@ export function sceneTheme(el) {
     grid2: read(TOKENS.grid2[0], TOKENS.grid2[1]),
     hemiSky: read(TOKENS.hemiSky[0], TOKENS.hemiSky[1]),
     edge: read(TOKENS.edge[0], TOKENS.edge[1]),
+    accent: read(TOKENS.accent[0], TOKENS.accent[1]),
+    failed: read(TOKENS.failed[0], TOKENS.failed[1]),
+    power: read(TOKENS.power[0], TOKENS.power[1]),
+    part: read(TOKENS.part[0], TOKENS.part[1]),
+    servo: read(TOKENS.servo[0], TOKENS.servo[1]),
+    ring: read(TOKENS.ring[0], TOKENS.ring[1]),
   };
 }
