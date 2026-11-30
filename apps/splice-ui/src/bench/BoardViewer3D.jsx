@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createBoardBuild } from "./boardBuild.js";
+import { sceneTheme } from "./sceneTheme.js";
 
 /**
  * The run's finished board in 3D, free to turn all the way round. Parts, pads, silkscreen and mask come from KiCad's GLB
@@ -35,14 +36,15 @@ export default function BoardViewer3D({ board, modelUrl, title }) {
     } catch {
       return undefined;
     }
+    const theme = sceneTheme(host);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x0f1114, 1);
+    renderer.setClearColor(theme.bg, 1);
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 200);
     camera.position.set(7.6, 8.4, 10.6);
-    scene.add(new THREE.HemisphereLight(0xe4e7eb, 0x0f1114, 1.0));
+    scene.add(new THREE.HemisphereLight(theme.hemiSky, theme.bg, 1.0));
     const key = new THREE.DirectionalLight(0xffffff, 1.1);
     key.position.set(6, 12, 8);
     scene.add(key);
@@ -52,7 +54,7 @@ export default function BoardViewer3D({ board, modelUrl, title }) {
     const under = new THREE.DirectionalLight(0xaab2bc, 0.35);
     under.position.set(0, -8, 2);
     scene.add(under);
-    const grid = new THREE.GridHelper(16, 32, 0x1c2026, 0x1c2026);
+    const grid = new THREE.GridHelper(16, 32, theme.grid, theme.grid2);
     grid.position.y = -1.6;
     scene.add(grid);
 

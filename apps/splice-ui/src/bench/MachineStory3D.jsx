@@ -14,6 +14,7 @@ import {
   prepareArm,
   statusClass,
 } from "./machineScene.js";
+import { sceneTheme } from "./sceneTheme.js";
 import { StageDetails } from "./MachineCard.jsx";
 
 export { MachineStoryText } from "./MachineCard.jsx";
@@ -63,8 +64,10 @@ export default function MachineStory3D({ story, board, modelUrl }) {
       return undefined;
     }
 
+    const theme = sceneTheme(host);
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x0f1114, 1);
+    renderer.setClearColor(theme.bg, 1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -73,7 +76,7 @@ export default function MachineStory3D({ story, board, modelUrl }) {
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x0f1114, 120, 260);
+    scene.fog = new THREE.Fog(theme.bg, 120, 260);
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envScene = new RoomEnvironment();
     const envTex = pmrem.fromScene(envScene, 0.04).texture;
@@ -84,7 +87,7 @@ export default function MachineStory3D({ story, board, modelUrl }) {
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 400);
     camera.position.set(22, 22, 54);
 
-    scene.add(new THREE.HemisphereLight(0xdfe5ec, 0x0f1114, 0.35));
+    scene.add(new THREE.HemisphereLight(theme.hemiSky, theme.bg, 0.35));
     const key = new THREE.DirectionalLight(0xffffff, 2.0);
     key.position.set(35, 70, 45);
     key.castShadow = true;
@@ -110,14 +113,14 @@ export default function MachineStory3D({ story, board, modelUrl }) {
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(500, 500),
-      new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.96, metalness: 0 })
+      new THREE.MeshStandardMaterial({ color: theme.floor, roughness: 0.96, metalness: 0 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const grid = new THREE.GridHelper(160, 32, 0x252a31, 0x1d2127);
+    const grid = new THREE.GridHelper(160, 32, theme.grid, theme.grid2);
     grid.position.y = 0.002;
     grid.material.transparent = true;
     grid.material.opacity = 0.45;
@@ -207,7 +210,7 @@ export default function MachineStory3D({ story, board, modelUrl }) {
             disposeObject3D(gltf.scene);
             return;
           }
-          const arm = prepareArm(gltf.scene);
+          const arm = prepareArm(gltf.scene, { edgeColor: theme.edge });
           arm.root.visible = false;
           arms[id] = arm;
           scene.add(arm.root);

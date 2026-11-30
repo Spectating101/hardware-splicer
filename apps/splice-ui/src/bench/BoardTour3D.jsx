@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createBoardBuild } from "./boardBuild.js";
+import { sceneTheme } from "./sceneTheme.js";
 
 /**
  * A guided tour of the run's board: what each block does, why it is built that way and what was checked (How it works),
@@ -35,20 +36,21 @@ export default function BoardTour3D({ board, tour, modelUrl }) {
     } catch {
       return undefined;
     }
+    const theme = sceneTheme(host);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x0f1114, 1);
+    renderer.setClearColor(theme.bg, 1);
     host.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 200);
     camera.position.copy(HOME.pos);
-    scene.add(new THREE.HemisphereLight(0xe4e7eb, 0x0f1114, 1.0));
+    scene.add(new THREE.HemisphereLight(theme.hemiSky, theme.bg, 1.0));
     const key = new THREE.DirectionalLight(0xffffff, 1.05);
     key.position.set(6, 12, 8);
     scene.add(key);
     const rim = new THREE.DirectionalLight(0x98a1ac, 0.45);
     rim.position.set(-8, 4, -6);
     scene.add(rim);
-    const grid = new THREE.GridHelper(18, 36, 0x1c2026, 0x1c2026);
+    const grid = new THREE.GridHelper(18, 36, theme.grid, theme.grid2);
     grid.position.y = -0.6;
     scene.add(grid);
 

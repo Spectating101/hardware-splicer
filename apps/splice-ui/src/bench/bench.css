@@ -24,6 +24,12 @@
   --b-gap: 6px;
   --b-font: "IBM Plex Sans", system-ui, sans-serif;
   --b-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --b-scene: #0f1114;
+  --b-scene-floor: #15181c;
+  --b-scene-grid: #252a31;
+  --b-scene-grid-2: #1d2127;
+  --b-scene-sky: #dfe5ec;
+  --b-scene-edge: #090b0e;
 
   position: fixed;
   inset: 0;

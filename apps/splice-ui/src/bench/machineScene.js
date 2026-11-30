@@ -98,7 +98,7 @@ export function disposeObject3D(obj) {
   });
 }
 
-export function prepareArm(gltfScene) {
+export function prepareArm(gltfScene, { edgeColor = 0x090b0e } = {}) {
   const root = new THREE.Group();
   const inner = new THREE.Group();
   inner.scale.setScalar(ARM_SCALE);
@@ -155,7 +155,7 @@ export function prepareArm(gltfScene) {
 
     if (o.geometry) {
       const edgeMat = new THREE.LineBasicMaterial({
-        color: 0x090b0e,
+        color: edgeColor,
         transparent: true,
         opacity: 0.5,
       });
