@@ -435,6 +435,30 @@ def _trace_current(args, project):
     return _envelope(not problems, summary, res, problems=problems, boundary=res["claim_boundary"])
 
 
+def _prism_route_metrics(args, project):
+    from . import prism_route_metrics as prm
+    proj_path = _readable(str(args["project"]), project)
+    max_skew = float(args.get("max_diff_skew_mm", 5.0))
+    try:
+        res = prm.extract_prism_route_metrics(proj_path, source_root=proj_path.parent, max_diff_skew_mm=max_skew)
+    except prm.PrismMetricsError as exc:
+        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=prm.BOUNDARY)
+    s = res["summary"]
+    summary = (
+        f"{s['nets_count']} nets, {s['total_route_length_mm']} mm copper, {s['total_vias']} vias, "
+        f"{s['differential_pairs_checked']} diff pairs ({s['skew_warnings']} skew warnings)"
+    )
+    problems = [f["message"] for f in res["findings"] if f["severity"] == "warning"]
+    return _envelope(
+        not problems,
+        summary,
+        res,
+        problems=problems,
+        sources=["https://github.com/krishna-swaroop/KiCAD-Prism"],
+        boundary=res["claim_boundary"],
+    )
+
+
 def _energy(args, _project):
     from . import energy_budget
     res = energy_budget.check_energy(args["spec"])
@@ -1021,6 +1045,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "chart fit): temperature rise per net, and the width that keeps it under max_rise_c (default 20 C).",
              _obj({"pcb": {"type": "string"}, "net_currents_a": {"type": "object"}, "max_rise_c": {"type": "number"},
                    "copper_um": {"type": "number"}}, ["pcb", "net_currents_a"]), _trace_current),
+    ToolSpec("hs_prism_route_metrics", "Read-only per-net copper length, via spans, stackup, and differential-pair length skew "
+             "via KiCAD-Prism's standalone Rust CLI (prism-kicad, Apache-2.0; zero KiCad dependency). Needs prism-kicad on PATH "
+             "or HARDWARE_SPLICER_PRISM_BIN set.",
+             _obj({"project": {"type": "string"}, "max_diff_skew_mm": {"type": "number"}}, ["project"]), _prism_route_metrics),
     ToolSpec("hs_rocker_bogie", "Six-wheel rocker-bogie: wheel load split from the link geometry, highest step the front wheels "
              "climb (quasi-static edge model up to one wheel radius, then a wall-friction phase), and with spec.drive the cited "
              "gearmotors ranked by step-torque margin.",

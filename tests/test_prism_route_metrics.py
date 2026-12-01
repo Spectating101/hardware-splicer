@@ -66,3 +66,34 @@ def test_benchmark_and_feedback_records_exist_and_validate():
     for step in fb["results"]:
         if step.get("record"):
             assert (ROOT / step["record"]).is_file(), f"Missing benchmark record {step['record']}"
+
+
+def test_toolbelt_hs_prism_route_metrics_handles_missing_binary_and_mocked_report(monkeypatch):
+    from hardware_splicer import engineering_toolbelt as tb
+
+    # Graceful fail-closed envelope when prism-kicad is not configured
+    monkeypatch.setenv("HARDWARE_SPLICER_PRISM_BIN", "/nonexistent/prism-kicad-missing")
+    missing = tb.call("hs_prism_route_metrics", {"project": "projects/hs-bus-a/kicad/hs_bus_a.kicad_pro"})
+    assert missing["ok"] is False
+    assert missing["problems"]
+    assert "not an executable" in missing["problems"][0]
+
+    # Happy path via mocked extraction (keeps unit test offline even without binary)
+    sample = prm.analyze_route_metrics(
+        {
+            "nets": [
+                {"netName": "/USB_DP", "routeLengthNm": 46854742, "viaCount": 2, "usedLayers": ["F.Cu", "B.Cu"]},
+                {"netName": "/USB_DM", "routeLengthNm": 21694673, "viaCount": 3, "usedLayers": ["F.Cu", "B.Cu"]},
+            ]
+        },
+        {"present": False, "boardThicknessNm": 1600000, "copperLayers": ["F.Cu", "B.Cu"], "viaSpans": []},
+        max_diff_skew_mm=5.0,
+    )
+    sample["project_file"] = "hs_bus_a.kicad_pro"
+    monkeypatch.setattr(prm, "extract_prism_route_metrics", lambda *a, **k: sample)
+
+    env = tb.call("hs_prism_route_metrics", {"project": "projects/hs-bus-a/kicad/hs_bus_a.kicad_pro", "max_diff_skew_mm": 5.0})
+    assert env["ok"] is False  # warning on 25.16 mm USB skew surfaces in problems
+    assert any("25.16 mm" in p for p in env["problems"])
+    assert env["result"]["authority"] == "evidence_only"
+    assert env["result"]["summary"]["skew_warnings"] == 1
