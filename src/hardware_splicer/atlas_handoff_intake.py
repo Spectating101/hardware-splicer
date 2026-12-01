@@ -53,6 +53,10 @@ def _registry_by_slug(reg_tools: list[dict[str, Any]] | None = None) -> dict[str
         slug = _normalize_repo_slug(item.get("source"))
         if slug:
             by_slug[slug] = item
+        for alias in (item.get("aliases") or []):
+            a_slug = _normalize_repo_slug(alias)
+            if a_slug:
+                by_slug[a_slug] = item
     return by_slug
 
 

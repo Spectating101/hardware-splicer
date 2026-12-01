@@ -59,6 +59,24 @@ def _make_valid_packet(*, generated_at: str | None = None, target: str = "Hardwa
                     "limits": None,
                     "evidence_tier": "source_supported_candidate",
                 },
+                {
+                    "catalog_id": "github:i2cjak/backplane",
+                    "cohort": "signals-final60pct",
+                    "purpose": "Local hub for KiCad and FreeCAD",
+                    "inputs": ["KiCad project"],
+                    "outputs": ["Checkpointed history"],
+                    "limits": None,
+                    "evidence_tier": "source_supported_candidate",
+                },
+                {
+                    "catalog_id": "github:untracked-org/untested-kicad-tool",
+                    "cohort": "signals-final60pct",
+                    "purpose": "Untested experimental KiCad helper",
+                    "inputs": ["KiCad project"],
+                    "outputs": ["Report"],
+                    "limits": None,
+                    "evidence_tier": "source_supported_candidate",
+                },
             ],
             "chains": [
                 {
@@ -94,8 +112,10 @@ def test_ingest_valid_packet_diffs_against_external_tools_and_preserves_non_prom
 
     assert "aklofas/kicad-happy" in integrated_slugs
     assert "drandyhaas/kicadroutingtools" in integrated_slugs
+    assert "i2cjak/backplane" in integrated_slugs
     assert "forgecad/forgecad-public-kit" in known_slugs
-    assert "oaslananka/kicad-mcp-pro" in new_slugs
+    assert "oaslananka/kicad-mcp-pro" in known_slugs
+    assert "untracked-org/untested-kicad-tool" in new_slugs
 
 
 def test_ingest_rejects_tampered_escalated_stale_and_wrong_target_packets(tmp_path):
