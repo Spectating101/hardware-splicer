@@ -1,0 +1,174 @@
+{
+ "schema": "hardware_splicer.kicad_prism_benchmark.v1",
+ "captured": "2026-12-01",
+ "tool": {
+  "name": "KiCAD-Prism (prism-kicad CLI)",
+  "source": "https://github.com/krishna-swaroop/KiCAD-Prism",
+  "commit": "d262236",
+  "release_tag": "v5.3.0-alpha",
+  "crate_version": "0.14.1",
+  "engine_version": "2026.9.7",
+  "licence": "Apache-2.0 (native/kicad_monkey MIT)",
+  "build_profile": "cargo dev build, rustc 1.95.0 (minimal isolated toolchain in /tmp)"
+ },
+ "question": "Does KiCAD-Prism's standalone Rust CLI (prism-kicad) improve on HS's KiCad diff, JLCPCB BOM/CPL export, or routing telemetry on real HS boards without invoking KiCad?",
+ "boards_tested": [
+  {
+   "board": "projects/hs-bus-a/kicad/hs_bus_a.kicad_pro",
+   "parse_stage": {
+    "exit_code": 0,
+    "ms": 1083,
+    "archive_bytes": 347566,
+    "members_verified": 14,
+    "warnings": []
+   },
+   "board_stage_saved_fills": {
+    "exit_code": 0,
+    "ms": 649,
+    "archive_bytes": 440827,
+    "warnings": [
+     "kicad-default-stackup",
+     "saved-fills-used"
+    ]
+   },
+   "artwork_without_models_stage": {
+    "exit_code": 7,
+    "code": "stage-order",
+    "message": "stage models is not complete (requires GLB from kicad-cli pcb export glb)"
+   },
+   "vendor_jlcpcb": {
+    "exit_code": 0,
+    "ms": 155,
+    "bom_rows": 25,
+    "cpl_rows": 35,
+    "excluded_non_bom_refs": [
+     "H1",
+     "H2",
+     "H3",
+     "H4",
+     "#FLG01",
+     "#FLG02",
+     "#FLG03"
+    ],
+    "bom_blank_lcsc_lines": 8,
+    "bom_blank_lcsc_note": "C1-C6, C8, R1-R9 left blank because hs_bus_a.kicad_sch stores LCSC on 19 parts and HS resolves passives via jlcparts",
+    "cpl_smd_exact_matches": 29,
+    "cpl_asymmetric_tht_offsets_mm": {
+     "J1": {
+      "prism": [103.6, -124.0],
+      "hs_jlc": [105.0975, -124.0],
+      "offset_mm": 1.4975
+     },
+     "J2": {
+      "prism": [152.0, -107.0],
+      "hs_jlc": [149.46, -107.0],
+      "offset_mm": 2.54
+     },
+     "J3": {
+      "prism": [166.0, -111.0],
+      "hs_jlc": [166.0, -113.5],
+      "offset_mm": 2.5
+     },
+     "J4": {
+      "prism": [166.0, -124.0],
+      "hs_jlc": [166.0, -126.5],
+      "offset_mm": 2.5
+     },
+     "J5": {
+      "prism": [166.0, -137.0],
+      "hs_jlc": [166.0, -139.5],
+      "offset_mm": 2.5
+     },
+     "C7": {
+      "prism": [147.0, -128.0],
+      "hs_jlc": [148.75, -128.0],
+      "offset_mm": 1.75
+     }
+    }
+   },
+   "route_metrics_highlights": {
+    "nets_total": 22,
+    "through_vias_total": 154,
+    "gnd_length_mm": 256.19,
+    "vbus_5v_length_mm": 147.19,
+    "vin_12v_length_mm": 75.14,
+    "usb_dp_length_mm": 46.85,
+    "usb_dm_length_mm": 21.69,
+    "usb_diff_skew_mm": 25.16
+   }
+  },
+  {
+   "board": "hardware/reference_designs/spi_flash_adapter_v1/spi_flash_adapter_v1.kicad_pro",
+   "parse_stage": {
+    "exit_code": 0,
+    "ms": 677,
+    "archive_bytes": 224784,
+    "warnings": []
+   }
+  }
+ ],
+ "compare_vs_hs_kicad_diff": {
+  "regenerated_git_revisions_f7d9d59c_to_032b2a69": {
+   "hs_kicad_diff_ms": {
+    "schematic": 46.4,
+    "pcb": 217.1
+   },
+   "hs_kicad_diff_counts": {
+    "schematic": {
+     "added": 0,
+     "removed": 0,
+     "changed": 0,
+     "unchanged": 273
+    },
+    "pcb": {
+     "added": 42,
+     "removed": 43,
+     "changed": 251,
+     "unchanged": 199
+    }
+   },
+   "prism_compare_ms": 1433,
+   "prism_compare_counts": {
+    "schematic": {
+     "added": 42,
+     "removed": 42,
+     "changed": 0
+    },
+    "pcb": {
+     "added": 328,
+     "removed": 329,
+     "changed": 0
+    },
+    "bom": {
+     "added": 0,
+     "removed": 0,
+     "changed": 0
+    }
+   },
+   "finding": "HS's code-generated rebuilds emit fresh UUIDs, causing Prism's UUID-bound diff to report every object as removed+added (0 changed) while HS kicad_diff matches cleanly in 263.5 ms."
+  },
+  "uuid_preserved_inplace_edit_r1_and_c1": {
+   "prism_compare_ms": 1306,
+   "prism_compare_counts": {
+    "schematic": {
+     "added": 0,
+     "removed": 0,
+     "changed": 1
+    },
+    "pcb": {
+     "added": 0,
+     "removed": 0,
+     "changed": 1
+    },
+    "bom": {
+     "added": 0,
+     "removed": 0,
+     "changed": 1
+    }
+   },
+   "finding": "When UUIDs are preserved (KiCad-edited boards), Prism reports exact field-level schematic, PCB coordinate, BOM, route-metrics, and stackup diffs in one JSON document."
+  }
+ },
+ "verdict": "Do not replace HS's JLCPCB CPL/BOM exporter or kicad_diff.py with prism-kicad: Prism shifts all 6 asymmetric/THT centroids by 1.50-2.54 mm (Pin 1 origin instead of pad center), leaves 8 passive LCSC part numbers blank, and loses change matching on UUID-regenerated boards. Adopt prism-kicad strictly as an optional read-only sidecar for per-net route-metrics (which immediately flagged HS-BUS-A's 25.16 mm USB D+/D- length skew), stackup/via-span telemetry, system-interface graphs, and UUID-preserved KiCad diffs.",
+ "limits": "Tested on two 2-layer HS KiCad 9.0 boards with a dev build of prism-kicad v0.14.1; web app, Postgres, Release Studio, and models/artwork GLB stages were not exercised; route-metrics length skew is geometric telemetry, not an impedance or signal-integrity sign-off."
+}
