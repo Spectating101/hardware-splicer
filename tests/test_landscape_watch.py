@@ -52,3 +52,18 @@ def test_a_delta_run_is_read_only_once_its_build_is_final(tmp_path):
     assert {i["url"] for i in lw.atlas(None, tmp_path)} == {"https://github.com/a/full-run-kicad-tool"}
     (tmp_path / "signals-delta-20261128/newly-possible/build.done").write_text("")
     assert "https://github.com/b/partial-delta-kicad-tool" in {i["url"] for i in lw.atlas(None, tmp_path)}
+
+
+def test_github_trends_cohort_is_read_only_once_its_build_is_final(tmp_path):
+    import json
+
+    trend_dir = tmp_path / "github-trends-20261130" / "newly-possible"
+    trend_dir.mkdir(parents=True)
+    (trend_dir / "products.json").write_text(
+        json.dumps([{"catalog_id": "github:sample/trend-kicad-tool", "purpose": "KiCad DRC trend tool", "stars": "950"}]),
+        encoding="utf-8",
+    )
+    assert lw.atlas(None, tmp_path) == []
+    (trend_dir / "build.done").write_text("2026-11-30T20:40:00+08:00\n", encoding="utf-8")
+    urls = [i["url"] for i in lw.atlas(None, tmp_path)]
+    assert len(urls) == 1 and urls[0].endswith("/sample/trend-kicad-tool")
