@@ -9,7 +9,11 @@
   "crate_version": "0.14.1",
   "engine_version": "2026.9.7",
   "licence": "Apache-2.0 (native/kicad_monkey MIT)",
-  "build_profile": "cargo dev build, rustc 1.95.0 (minimal isolated toolchain in /tmp)"
+  "build_profile": "cargo dev build (322 MB) + cargo release LTO stripped build (25 MB), rustc 1.95.0"
+ },
+ "release_toolbelt_timings_ms": {
+  "hs_bus_a_full_parse_extract_analyze": 117.1,
+  "spi_flash_adapter_v1_full_parse_extract_analyze": 90.3
  },
  "question": "Does KiCAD-Prism's standalone Rust CLI (prism-kicad) improve on HS's KiCad diff, JLCPCB BOM/CPL export, or routing telemetry on real HS boards without invoking KiCad?",
  "boards_tested": [

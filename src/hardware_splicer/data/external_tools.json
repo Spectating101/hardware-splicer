@@ -65,9 +65,9 @@
    "name": "KiCAD-Prism",
    "source": "https://github.com/krishna-swaroop/KiCAD-Prism",
    "licence": "Apache-2.0",
-   "how": "run standalone prism-kicad Rust CLI as an optional read-only sidecar (hardware_splicer.prism_route_metrics) for per-net route metrics, stackup/via spans, and UUID-preserved diffs; do not use for JLCPCB CPL (Pin 1 origin shift) or UUID-regenerated diffs",
-   "status": "measuring",
-   "measured": "HS-BUS-A parsed in 1,083 ms (spi_flash_adapter_v1 677 ms), flagged 25.16 mm USB D+/D- skew; JLCPCB CPL shifted 1.50-2.54 mm on all 6 asymmetric/THT parts; UUID-churn compare +328/-329 vs HS kicad_diff 263.5 ms",
+   "how": "run standalone prism-kicad Rust CLI (25 MB stripped release binary) as a read-only sidecar via hs_prism_route_metrics for per-net route metrics, stackup/via spans, and UUID-preserved diffs; never use for JLCPCB CPL (Pin 1 origin shift) or UUID-regenerated diffs",
+   "status": "integrated",
+   "measured": "Release CLI via hs_prism_route_metrics: HS-BUS-A 117.1 ms (22 nets, 25.16 mm USB D+/D- skew flagged), spi_flash_adapter_v1 90.3 ms; JLCPCB CPL shifted 1.50-2.54 mm on all 6 asymmetric/THT parts; UUID-churn compare +328/-329 vs HS kicad_diff 263.5 ms",
    "record": "examples/kicad_prism_benchmark/prism_vs_hs_bus_a_20261201.json"
   },
   {
