@@ -1,0 +1,64 @@
+"""Tests for the mesh2cad CLI integration (run without mesh2cad or CadQuery installed)."""
+from __future__ import annotations
+
+import sys
+
+from hardware_splicer import engineering_toolbelt as tb
+from hardware_splicer.integrations import mesh2cad
+
+
+def test_mesh2cad_bin_honours_env_and_none(tmp_path, monkeypatch):
+    fake = tmp_path / "mesh2cad"
+    fake.write_text("#!/bin/sh\n", encoding="utf-8")
+    monkeypatch.setenv("HARDWARE_SPLICER_MESH2CAD", str(fake))
+    assert mesh2cad.mesh2cad_bin() == fake
+
+    monkeypatch.setenv("HARDWARE_SPLICER_MESH2CAD", str(tmp_path / "missing-mesh2cad"))
+    assert mesh2cad.mesh2cad_bin() is None
+
+
+def test_convert_retries_without_cadquery_on_failure(tmp_path, monkeypatch):
+    fake_bin = tmp_path / "fake-mesh2cad"
+    fake_bin.write_text(
+        f"#!{sys.executable}\n"
+        "import sys\n"
+        "from pathlib import Path\n"
+        "argv = sys.argv[1:]\n"
+        "if '--cadquery' in argv:\n"
+        "    sys.stderr.write('cadquery script refused for this shape\\n')\n"
+        "    sys.exit(1)\n"
+        "out_path = Path(argv[argv.index('-o') + 1])\n"
+        "out_path.write_text('', encoding='utf-8')\n"
+        "print('converted without script')\n",
+        encoding="utf-8",
+    )
+    fake_bin.chmod(0o755)
+    monkeypatch.setenv("HARDWARE_SPLICER_MESH2CAD", str(fake_bin))
+
+    stl = tmp_path / "part.stl"
+    stl.write_text("solid part\nendsolid part\n", encoding="utf-8")
+    out_step = tmp_path / "part.step"
+    script = tmp_path / "part.py"
+
+    res = mesh2cad.convert(stl, out_step, cadquery_script=script)
+    assert res["tool"] == "mesh2cad"
+    assert res["exit_code"] == 0
+    assert res["script_refused"] is True
+    assert res["script"] is None
+    assert res["step"] == str(out_step.resolve())
+    assert out_step.is_file()
+    assert res["message"] == "converted without script"
+
+
+def test_hs_mesh_to_cad_reports_ok_false_when_missing(tmp_path, monkeypatch):
+    monkeypatch.setenv("HARDWARE_SPLICER_MESH2CAD", str(tmp_path / "missing-mesh2cad"))
+    env = tb.call(
+        "hs_mesh_to_cad",
+        {
+            "stl": str(tmp_path / "part.stl"),
+            "out_step": str(tmp_path / "part.step"),
+        },
+    )
+    assert not env["ok"]
+    assert env["problems"]
+    assert "round trip" in (env["claim_boundary"] or "")

@@ -770,6 +770,89 @@ def _fem_screen(args, project):
                               "anisotropic and layer adhesion is weaker. Not a strength proof: test the part.")
 
 
+DEFAULT_PLA_MATERIAL = {
+    "young": 2300,
+    "poisson": 0.35,
+    "density": 1.24e-9,
+    "yield_mpa": 51,
+    "source": "Prusament PLA TDS v1.1, printed specimens (horizontal, ISO 527-1); poisson assumed",
+}
+FEM_LINK_BOUNDARY = (
+    "Linear static, solid (100% infill) idealisation of the printed part; "
+    "peak stress at sharp corners is mesh-dependent; not a print-quality or fatigue check."
+)
+MESH2CAD_BOUNDARY = "Geometry round trip only; scan noise and real-world meshes not covered by this score."
+
+
+def _fem_link_check(args, project):
+    """Linear-static stall-torque proof check of a printed link via FieldCraft CLI."""
+    from .integrations import fieldcraft
+
+    step = Path(str(args["step"])).expanduser()
+    if not step.is_absolute():
+        step = (project.root / step) if project else (REPO / step)
+    material = {**DEFAULT_PLA_MATERIAL, **dict(args.get("material") or {})}
+    try:
+        res = fieldcraft.link_stall_check(
+            step,
+            list(args["clamp_faces"]),
+            list(args["load_faces"]),
+            list(args["axis_mm"]),
+            float(args["effort_nm"]),
+            material=material,
+            mesh_size_mm=float(args.get("mesh_size_mm", 2.5)),
+        )
+    except (fieldcraft.FieldCraftUnavailable, fieldcraft.FieldCraftError) as exc:
+        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=FEM_LINK_BOUNDARY)
+    problems = []
+    fos = res.get("factor_of_safety")
+    if isinstance(fos, (int, float)) and fos < 1.0:
+        problems.append(f"factor of safety {fos} is below 1.0")
+    sources = [str(res["material_source"])] if res.get("material_source") else []
+    summary = (
+        f"peak von Mises {res['max_von_mises_mpa']} MPa, FoS {fos}, "
+        f"max displacement {res['max_displacement_mm']} mm"
+    )
+    return _envelope(True, summary, res, problems=problems, sources=sources, boundary=FEM_LINK_BOUNDARY)
+
+
+def _mesh_to_cad(args, project):
+    """Convert an STL mesh to STEP via mesh2cad and optionally score against a reference STEP."""
+    from .integrations import mesh2cad
+
+    def _resolve(raw: str) -> Path:
+        p = Path(str(raw)).expanduser()
+        if not p.is_absolute():
+            p = (project.root / p) if project else (REPO / p)
+        return p
+
+    stl = _resolve(str(args["stl"]))
+    out_step = _resolve(str(args["out_step"]))
+    script = _resolve(str(args["cadquery_script"])) if args.get("cadquery_script") else None
+    try:
+        res = mesh2cad.convert(stl, out_step, cadquery_script=script)
+    except (mesh2cad.Mesh2CadUnavailable, mesh2cad.Mesh2CadError) as exc:
+        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=MESH2CAD_BOUNDARY)
+
+    problems = []
+    if res["exit_code"] != 0 or not res.get("step"):
+        problems.append(f"mesh2cad failed (exit {res['exit_code']}): {res['message'] or 'no STEP written'}")
+    if args.get("reference_step") and res.get("step"):
+        ref_step = _resolve(str(args["reference_step"]))
+        try:
+            res["score"] = mesh2cad.score(ref_step, res["step"])
+        except (mesh2cad.Mesh2CadUnavailable, mesh2cad.Mesh2CadError) as exc:
+            problems.append(str(exc))
+
+    summary = (
+        f"wrote {res['step']} in {res['seconds']} s"
+        + (f"; IoU {res['score']['iou_sampled']}" if isinstance(res.get("score"), dict) else "")
+        if res.get("step")
+        else f"mesh2cad failed (exit {res['exit_code']})"
+    )
+    return _envelope(not problems, summary, res, problems=problems, boundary=MESH2CAD_BOUNDARY)
+
+
 def _arm_kinematics(args, project):
     """Typed arm proposal: reach and payload torque checks, a URDF on the project, and PyBullet FK/IK/workspace checks."""
     from . import robot_arm_design as rad, robot_arm_kinematics as rak
@@ -1069,6 +1152,22 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "min_safety_factor": {"type": "number", "description": "default 2"}},
                   ["cad_file", "fixed_plane", "loaded_plane", "force_n", "youngs_pa", "poisson"]), _fem_screen,
              check_key=lambda a: f"fem:{a.get('cad_file')}"),
+    ToolSpec("hs_fem_link_check", "Linear-static stall-torque proof check of a printed STEP link via FieldCraft CLI "
+             "(quadratic tetrahedra, distributing coupling on load faces, fixed clamp faces, moment load, equilibrium check). "
+             "Defaults to printed PLA material properties.",
+             _obj({"step": {"type": "string"}, "clamp_faces": {"type": "array", "items": {"type": "integer"}},
+                   "load_faces": {"type": "array", "items": {"type": "integer"}},
+                   "axis_mm": {"type": "array", "items": {"type": "number"}, "description": "[x, y, z] mm reference point"},
+                   "effort_nm": {"type": "number"}, "mesh_size_mm": {"type": "number"},
+                   "material": {"type": "object", "description": "{young, poisson, density, yield_mpa, source?}"}},
+                  ["step", "clamp_faces", "load_faces", "axis_mm", "effort_nm"]), _fem_link_check,
+             check_key=lambda a: f"fem_link:{a.get('step')}"),
+    ToolSpec("hs_mesh_to_cad", "Convert an STL mesh to a B-rep STEP solid via mesh2cad (retrying once without --cadquery "
+             "if script generation is refused), and optionally score against a reference STEP using point-sampled IoU.",
+             _obj({"stl": {"type": "string"}, "out_step": {"type": "string"},
+                   "cadquery_script": {"type": "string"}, "reference_step": {"type": "string"}},
+                  ["stl", "out_step"]), _mesh_to_cad,
+             check_key=lambda a: f"mesh2cad:{a.get('stl')}", category="artifact"),
     ToolSpec("hs_arm_kinematics", "Check a typed robot-arm proposal (joints with axis, link length, limits, actuator): reach and "
              "payload torque against requirements, a URDF saved on the project, and PyBullet forward/inverse kinematics, "
              "workspace and self-collision. Feed the URDF to hs_motion_sweep.",
