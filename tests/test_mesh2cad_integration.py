@@ -62,3 +62,18 @@ def test_hs_mesh_to_cad_reports_ok_false_when_missing(tmp_path, monkeypatch):
     assert not env["ok"]
     assert env["problems"]
     assert "round trip" in (env["claim_boundary"] or "")
+
+
+def test_a_conversion_that_times_out_is_reported_not_raised(tmp_path, monkeypatch):
+    import stat
+    from hardware_splicer.integrations import mesh2cad
+
+    slow = tmp_path / "mesh2cad"
+    slow.write_text("#!/bin/sh\nsleep 5\n")
+    slow.chmod(slow.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setenv("HARDWARE_SPLICER_MESH2CAD", str(slow))
+    stl = tmp_path / "part.stl"
+    stl.write_text("solid x\nendsolid x\n")
+    res = mesh2cad.convert(stl, tmp_path / "out.step", cadquery_script=tmp_path / "out.py", timeout_s=1)
+    assert res["timed_out"] is True and res["exit_code"] is None and res["step"] is None
+    assert res["script_refused"] is False and "timed out" in res["message"]

@@ -81,33 +81,26 @@ def convert(
 
     base_cmd = [str(exe), "convert", str(stl_path), "-o", str(step_path)]
     script_refused = False
+    timed_out = False
     start = time.monotonic()
 
+    def _run(cmd: list[str]) -> tuple[int | None, str]:
+        """Run mesh2cad; a timeout is a result (exit None), never an exception that ends a batch."""
+        nonlocal timed_out
+        try:
+            done = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s, check=False)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            return None, f"timed out after {timeout_s} s"
+        return done.returncode, _last_output_line(done)
+
     if script_path is not None:
-        run = subprocess.run(
-            [*base_cmd, "--cadquery", str(script_path)],
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            check=False,
-        )
-        if run.returncode != 0:
+        exit_code, message = _run([*base_cmd, "--cadquery", str(script_path)])
+        if exit_code != 0 and not timed_out:
             script_refused = True
-            run = subprocess.run(
-                base_cmd,
-                capture_output=True,
-                text=True,
-                timeout=timeout_s,
-                check=False,
-            )
+            exit_code, message = _run(base_cmd)
     else:
-        run = subprocess.run(
-            base_cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            check=False,
-        )
+        exit_code, message = _run(base_cmd)
 
     seconds = round(time.monotonic() - start, 3)
     written_step = str(step_path) if step_path.is_file() else None
@@ -118,10 +111,11 @@ def convert(
         "stl": str(stl_path),
         "step": written_step,
         "script": written_script,
-        "exit_code": run.returncode,
+        "exit_code": exit_code,
         "seconds": seconds,
-        "message": _last_output_line(run),
+        "message": message,
         "script_refused": script_refused,
+        "timed_out": timed_out,
     }
 
 
