@@ -1,346 +1,138 @@
----
-name: Hardware Splicer Workbench
-description: A docked engineering editor on a near-black ground. The pipeline sits in the middle, and every label comes from the engine.
-colors:
-  ground: "#0f1114"
-  panel: "#181b1f"
-  raised: "#20242a"
-  hover: "#262b32"
-  line: "#2a2f36"
-  line-strong: "#363c45"
-  text: "#e4e7eb"
-  text-2: "#aab2bc"
-  text-3: "#98a1ac"
-  accent: "#3ebd86"
-  accent-bright: "#52cc97"
-  accent-ink: "#062014"
-  accent-soft: "rgba(62, 189, 134, 0.14)"
-  accent-line: "rgba(62, 189, 134, 0.55)"
-  clean: "#3ebd86"
-  failed: "#f0645c"
-  recorded: "#c3cad3"
-  not-run: "#8a939e"
-  unknown: "#e0a43e"
-typography:
-  title:
-    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
-    fontSize: "16px"
-    fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: "0"
-  headline:
-    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
-    fontSize: "15px"
-    fontWeight: 600
-    lineHeight: 1.45
-  station-title:
-    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
-    fontSize: "13.5px"
-    fontWeight: 600
-    lineHeight: 1.25
-  body:
-    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
-    fontSize: "13px"
-    fontWeight: 400
-    lineHeight: 1.45
-    fontFeature: "tnum"
-  section-head:
-    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
-    fontSize: "12.5px"
-    fontWeight: 600
-  meta:
-    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
-    fontSize: "12px"
-    fontWeight: 400
-    lineHeight: 1.35
-  prop-label:
-    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
-    fontSize: "11.5px"
-    fontWeight: 400
-  mono:
-    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
-    fontSize: "12px"
-    fontWeight: 400
-  mono-tag:
-    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
-    fontSize: "11px"
-    fontWeight: 500
-rounded:
-  xs: "4px"
-  sm: "5px"
-  md: "6px"
-  panel: "8px"
-  overlay: "10px"
-  pill: "10px"
-spacing:
-  gap: "6px"
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  topbar: "44px"
-  explorer: "248px"
-  inspector: "340px"
-  console: "34px collapsed, 180px open"
-components:
-  panel:
-    backgroundColor: "{colors.panel}"
-    rounded: "{rounded.panel}"
-  button:
-    backgroundColor: "{colors.raised}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.md}"
-    height: "30px"
-    padding: "0 12px"
-  button-hover:
-    backgroundColor: "{colors.hover}"
-  button-primary:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.accent-ink}"
-    rounded: "{rounded.md}"
-    height: "30px"
-    padding: "0 12px"
-  button-primary-hover:
-    backgroundColor: "{colors.accent-bright}"
-  button-ghost:
-    textColor: "{colors.text-2}"
-    rounded: "{rounded.sm}"
-    padding: "2px 8px"
-  button-ghost-hover:
-    backgroundColor: "{colors.hover}"
-    textColor: "{colors.text}"
-  input-field:
-    backgroundColor: "{colors.ground}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.md}"
-    padding: "6px 8px"
-  search-field:
-    backgroundColor: "{colors.raised}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.md}"
-    height: "30px"
-    padding: "0 8px"
-  tab:
-    textColor: "{colors.text-2}"
-    height: "30px"
-    padding: "0 12px"
-  tab-active:
-    backgroundColor: "{colors.raised}"
-    textColor: "{colors.text}"
-  tree-row:
-    textColor: "{colors.text}"
-    rounded: "{rounded.sm}"
-    height: "26px"
-    padding: "3px 8px 3px 26px"
-  tree-row-selected:
-    backgroundColor: "{colors.accent-soft}"
-  chip:
-    backgroundColor: "{colors.raised}"
-    textColor: "{colors.text}"
-    typography: "{typography.meta}"
-    rounded: "{rounded.sm}"
-    padding: "2px 8px"
-  row-tag:
-    textColor: "{colors.text-3}"
-    typography: "{typography.mono-tag}"
-    rounded: "{rounded.xs}"
-    padding: "0 5px"
-  status-pill:
-    textColor: "{colors.text-2}"
-    typography: "{typography.meta}"
-    rounded: "{rounded.pill}"
-    padding: "1px 8px"
-  station-number:
-    backgroundColor: "{colors.panel}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.pill}"
-    padding: "0 7px"
-  station-number-selected:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.accent-ink}"
-  command-palette:
-    backgroundColor: "{colors.panel}"
-    rounded: "{rounded.overlay}"
-    width: "min(640px, calc(100vw - 24px))"
----
+# Hardware Splicer Workbench design system
 
-# Design System: Hardware Splicer Workbench
+This document describes the workbench design system as shipped in `apps/splice-ui/src/bench/` (`.hs-bench`). The older screens outside `bench/` still use `apps/splice-ui/src/styles.css` and are not covered here.
 
-## Overview
+## 1. Direction
 
-**Creative North Star: "The Docked Bench"**
+The workbench is a light "Studio" engineering tool in the manner of Onshape or Fusion's web app. The owner rejected an earlier dark theme as "dark and gaudy" because it hid the layout's structure behind dark panels and bright decoration.
 
-Hardware Splicer opens straight into the tool, as Unity, Premiere or a JetBrains IDE do. It has no front door and no dashboard of cards. The screen is one docked editor: rounded panel islands sit on a darker ground, and the gaps between the islands are the resize handles. The explorer is on the left, the pipeline view in the middle, the inspector on the right and the console under the middle. The middle opens on the board itself in 3D, with a tour of how it works and how its design changed. A user should feel they are at a working instrument, not being shown a presentation.
+Colour and weight encode structure:
 
-Density is set for a large desk screen: 13px body text, 26px tree rows and 6px gutters. There is a single accent. Colour on the screen mostly means state. The engine decides every state: the UI shows outcomes as the backend records them, and "not run" and "not recorded" are drawn as clearly as "clean" or "failed". Phones get one panel at a time, for status checks.
+- Neutral greys carry regions, dividers, and groups.
+- The cobalt accent (`--b-accent`) marks only the current selection, the active tab or step, the current subject in 3D, the primary action, and keyboard focus.
+- Status colours mark only status (`--b-clean`, `--b-failed`, `--b-unknown`, `--b-notrun`, `--b-recorded`).
+- Hierarchy comes from the type scale and spacing, not from boxed cards.
 
-**Scope.** This world currently covers the Workbench (`apps/splice-ui/src/bench/`, the `/` route) and is the app's direction from here on. The older screens (Projects, Library, Advanced and the project bench) still use the earlier light theme in `apps/splice-ui/src/styles.css`. They have not been migrated and are not part of this system. Do not borrow tokens from them, and do not treat their look as precedent.
+## 2. Tokens
 
-**Key Characteristics:**
-- Near-black ground, slightly lighter panel islands and hairline rules. Depth comes from tone, not from shadows.
-- One green accent, used for selection, gates and Run.
-- Outcome marks: a filled, hollow or dashed circle, so a state reads without relying on colour.
-- IBM Plex Sans for the interface. Plex Mono only for ids, paths, numbers, field names and keys.
-- One drawn icon set: 16px grid, 1.5px stroke, round caps, inline SVG.
+Every `--b-*` custom property defined on `.hs-bench` in `apps/splice-ui/src/bench/bench.css`:
 
-## Colors
+| Token | Value | Role |
+| --- | --- | --- |
+| `--b-ground` | `#e7e9ed` | Shell background behind docked panes |
+| `--b-panel` | `#fbfbfc` | Docked panels, tab strip, rails, Measured/Result pages, floating surfaces (95%) |
+| `--b-raised` | `#f1f2f5` | Stepped controls: jump box, search input, chips, active segment, iteration blocks |
+| `--b-hover` | `#eaecf0` | Hover fill for rows, buttons, chips, and top-bar links |
+| `--b-line` | `#e0e3e8` | 1px hairlines inside panels, tables, and borders |
+| `--b-line-strong` | `#cdd2d9` | Stronger 1px rules: top bar, splitters, table heads, floating borders, rail connectors |
+| `--b-text` | `#121418` | Primary text |
+| `--b-text-2` | `#474e58` | Secondary text: descriptions, inactive tabs and steps, notes |
+| `--b-text-3` | `#5f6670` | Tertiary text: region heads, eyebrows, table heads, units, timestamps, record paths |
+| `--b-accent` | `#2550f5` | Cobalt accent: selection bar, active underline, Run button, focus, 3D subject |
+| `--b-accent-ink` | `#ffffff` | Text on solid accent fills (`.wb-mark`, `.wb-btn.is-primary`) |
+| `--b-accent-soft` | `rgba(37, 80, 245, 0.08)` | Accent wash: selected rows, active revision column, pressed toggles, active palette row |
+| `--b-accent-line` | `rgba(37, 80, 245, 0.45)` | Accent border: splitter hover, focused inputs, pressed toggles, selected iteration |
+| `--b-clean` | `#0f7d52` | Status: clean, ok, connected, integrated, checked |
+| `--b-failed` | `#cf2f35` | Status: failed, fails, error, offline, bad table cells |
+| `--b-unknown` | `#9a6200` | Status: unknown, stale, problems, candidate |
+| `--b-notrun` | `#5f6670` | Status: not run, idle dot |
+| `--b-recorded` | `#3d444d` | Status: recorded outcome |
+| `--b-flow-data` | `#2550f5` | Board tour data flow colour |
+| `--b-flow-power` | `#c27c00` | Board tour power flow colour |
+| `--b-flow-usb` | `#0e7490` | Board tour USB flow colour |
+| `--b-radius` | `6px` | Default radius for buttons, inputs, and inner blocks |
+| `--b-gap` | `0px` | Gutter between docked panes (splitters clamp to `max(1px, var(--b-gap))`) |
+| `--b-font` | `"IBM Plex Sans", system-ui, sans-serif` | Interface sans-serif stack |
+| `--b-mono` | `"IBM Plex Mono", ui-monospace, monospace` | Monospace stack |
+| `--b-scene` | `#eceef1` | 3D canvas clear colour, fog, and viewport background |
+| `--b-scene-floor` | `#e4e7eb` | 3D ground plane colour |
+| `--b-scene-grid` | `#cfd4da` | 3D grid major lines and 2D board-stage dot grid |
+| `--b-scene-grid-2` | `#dadee3` | 3D grid minor lines |
+| `--b-scene-sky` | `#ffffff` | 3D hemisphere light sky colour |
+| `--b-scene-edge` | `#2b3038` | 3D arm crease edge lines |
+| `--b-scene-part` | `#b4ada0` | 3D printed arm part colour |
+| `--b-scene-servo` | `#2b2f35` | 3D servo housing colour |
+| `--b-fs-1` | `12px` | Floor size: eyebrows, metadata, table heads, units, mono text, chips, tags, region heads |
+| `--b-fs-2` | `13px` | Base body (`line-height: 1.45`), tabs, rail steps, table cells, descriptions |
+| `--b-fs-3` | `14px` | Fact values, tour descriptions, command palette input, summary text |
+| `--b-fs-4` | `16px` | Inspector heading, Result heading, Measured section headings |
+| `--b-fs-5` | `20px` | Measured page heading and headline figure, floating 3D card title |
+| `--b-shadow-float` | `0 1px 2px rgba(16, 18, 24, 0.06), 0 8px 24px rgba(16, 18, 24, 0.08)` | Shadow for floating cards, tooltips, 3D tags, and command palette |
 
-A cool graphite neutral ramp with one HS green and a small set of outcome colours. Most of the screen is grey. When colour appears, it reports something.
+## 3. Typography
 
-### Primary
-- **HS Green** (accent): the selection, the gates and the primary action, and nothing else. It is used for the selected tree row's tint and ring, the selected station's number and title, a gate station's number outline, the gate ring in the legend, the active-tab underline, the Run button, links, the required-field mark, focus outlines and the resize-handle highlight.
-- **Lit Green** (accent-bright): the primary button's hover fill only.
-- **Green Ink** (accent-ink): text and glyphs placed on a solid green fill (the Run button, the brand mark, the selected station number).
-- **Green Wash** (accent-soft) and **Green Rule** (accent-line): the translucent pair for selected rows, active segments, the active console row and the focus border on inputs.
+Interface prose, labels, and headings use IBM Plex Sans (`--b-font`). IBM Plex Mono (`--b-mono`, applied via `.mono`, `code`, `kbd`, and mono rules) is reserved for machine-facing text: figures and numeric cells, record paths, eyebrows, step numbers, tool and part ids, schema field names and types, timestamps, durations, and JSON.
 
-### Neutral
-- **Bench Ground** (ground): the window behind the panels. It is also used as the recessed fill inside panels, for text inputs, the JSON result tree and argument blocks.
-- **Panel Island** (panel): the fill of every docked panel (explorer, viewport, inspector, console) and of the command palette.
-- **Raised Slate** (raised): one step up inside a panel: buttons, the active tab, the explorer filter field, chips.
-- **Hover Slate** (hover): the hover fill for rows, tabs and ghost buttons.
-- **Hairline** (line) and **Strong Hairline** (line-strong): 1px dividers between panel regions, and the borders of inputs, buttons, tags and station numbers.
-- **Bench White** (text): primary text.
-- **Steel** (text-2): secondary text: descriptions, inactive tabs, section heads in the view.
-- **Pewter** (text-3): tertiary text: counts, timestamps, field types, record paths, placeholders.
+Tabular numerals (`font-variant-numeric: tabular-nums`) are enabled across `.hs-bench`. The five-step scale runs from `--b-fs-1` (12px) to `--b-fs-5` (20px), with nothing below 12px. Labels, eyebrows, table headers, and region heads stay in sentence case with no uppercase (`text-transform: none`).
 
-### Outcome colours
-These colours are reserved for run outcomes and status, always paired with an outcome mark or a text label.
-- **Clean** (clean, same hue as HS Green): the record shows a clean result. The engine dot shows "connected".
-- **Failed Coral** (failed): failed runs, error text, the problem list (8% fill with a 28% border), invalid field borders, the "offline" engine dot.
-- **Recorded Silver** (recorded): the record holds a result with no clean or failed verdict. It is also the "all tools" bar in comparisons.
-- **Not-run Grey** (not-run): a step not run on this build. The mark is hollow.
-- **Amber Unknown** (unknown): not recorded. The mark is dashed. Amber is also used for "candidate" tags and "problems" statuses.
+## 4. Layout
 
-### Named Rules
-**The One Green Rule.** Green means selected, gate or the primary action. A second accent is never added, and green is never used for decoration. If something is green, the user should be able to say which of the three it is.
+The shell (`.hs-bench`) is a full-viewport grid: a 44px white top bar (`.wb-top`) with a 1px `--b-line-strong` bottom border, an optional phone pane switcher (`.wb-panes`), and the docked body (`.wb-body`).
 
-**The Verbatim State Rule.** Outcome colours appear only where the engine supplied an outcome. The UI never computes a state colour, and it never shows a "ready" or "build-ready" badge.
+On desktop, `.wb-body` docks four regions with `--b-gap: 0px` and zero panel radius:
 
-## Typography
+- **Explorer** (`.wb-explorer`, default 248px, resizable 200–460px): filter input and collapsible trees for HS tools and outside tools.
+- **View** (`.wb-viewport`, minimum 360px): tab strip over the active view (`Board`, `Machine`, `Layers`, `Measured`, `Result`), with `container-name: wbview` for responsive rails.
+- **Inspector** (`.wb-inspector`, default 340px, resizable 280–560px): run, step, tool (with `SchemaForm` and primary `Run`), or outside-tool details.
+- **Console** (`.wb-console`): docked beneath the viewport as a 34px collapsed strip showing the latest line, or an open log (default 180px, resizable 96–480px).
 
-**Body Font:** IBM Plex Sans (with system-ui, sans-serif), self-hosted at 400/500/600/700.
-**Label/Mono Font:** IBM Plex Mono (with ui-monospace, monospace), self-hosted at 400/500.
+Regions are separated by 1px `--b-line-strong` rules inside `.wb-split` drag handles (no gutters). Handles expand their pointer target by 4px on each side and highlight in `--b-accent-line` on hover or keyboard focus. Pane sizes persist in `localStorage`.
 
-**Character:** a technical grotesque with its mono sibling, the type of an engineering tool. There is no display face; the largest text on the screen is 16px. Tabular numerals are on everywhere.
+Explorer, Inspector, and Console each start with a 32px `.wb-region-head` (`12px` semibold `--b-text-3`, 1px `--b-line` bottom border). The viewport starts with `.wb-tabs`: 32px borderless buttons where `.is-active` gets `--b-text`, weight 500, and a 2px `--b-accent` bottom border; a pulsing 6px `--b-accent` dot (`.wb-tab-busy`) marks `Result` during a run.
 
-### Hierarchy
-- **Title** (600, 16px, 1.3): the inspector heading, which names what is selected.
-- **Headline** (600, 15px): the heading of each measured record and result, and the tour card's block title (16px).
-- **Body** (400, 13px, 1.45): all interface text. Prose blocks are capped at 60ch; empty-state copy at 44ch.
-- **Section Head** (600, 12.5px, Steel): sub-heads in the view, such as "Not checked on this run", and the console heading.
-- **Meta** (400, 12px): station result lines, legends, chips, the last run, the engine state.
-- **Prop Label** (400, 11.5px, Pewter): `dt` labels in the inspector, field help, palette kinds.
-- **Mono** (400, 12px): ids, paths, revision tags and values.
-- **Mono Tag** (500, 11px): counts, field names, `kbd`. The workbench carries no row tags and no uppercase labels.
+Below 1360px, `.wb-links` hides in the top bar. At `max-width: 860px` (phone), the top bar grows to 48px, the brand name and jump-box label hide (shrinking `.wb-jump` to a 36px icon button), splitters hide, and `.wb-panes` provides a four-button pane switcher (`Browse`, `View`, `Inspector`, `Console`) driven by `data-pane` on `.hs-bench` so one panel shows at a time. On phones or without WebGL, 3D views fall back to text (`BoardTourText`, `MachineStoryText`) or KiCad render images (`BoardView`).
 
-### Named Rules
-**The Mono-for-Machine Rule.** Plex Mono marks things a machine wrote or reads: ids, paths, numbers, schema field names and shortcut keys. Prose, labels and headings are in Plex Sans.
+## 5. Patterns
 
-**The No Display Rule.** The bench has no hero text. Hierarchy comes from weight (400/500/600) and the steps between 11px and 16px, not from size jumps.
+### Step rail (`.wb-machine-rail`, `.wb-tour-rail`)
 
-## Layout
+A 40px-minimum strip on `--b-panel` with a 1px `--b-line` bottom border. Ordered steps (`.wb-machine-rail-steps`, `.wb-tour-rail-steps`) scroll horizontally without scrollbars and connect with 14px `--b-line-strong` hairlines. Each step button (`.wb-machine-rail-step`, `.wb-tour-rail-step`) shows a marker, a mono index, and the step title.
 
-The layout is a five-track grid under a 44px top bar: explorer (256px by default), a 6px gutter, the centre (minimum 360px), a 6px gutter and the inspector (340px by default). The centre column is split again into the viewport and a console that sits as a 34px status strip showing the latest line until it is opened (180px, resizable). Every gutter is a drag handle. When hovered or focused, it shows a 2px green line along its middle stretch. The window has a 6px margin on the sides and bottom. Pane sizes persist per browser.
+Markers encode status or flow: `.wb-machine-rail-mark` reflects the stage's worst status for the active revision (neutral dot, red square `.is-fails`, dashed hollow circle `.is-not-run`, or amber dot `.is-stale`); `.wb-tour-flow` is an 8px circle in `--b-flow-data`, `--b-flow-power`, `--b-flow-usb`, or `--b-line-strong`. The active step (`.is-current`) is bold and underlined in 2px `--b-accent`. The right edge holds a segmented control for revision (`.wb-machine-rail-rev`, with `.wb-machine-rev-caption`) or tour mode (`.wb-tour-rail-mode`). Under `@container wbview (max-width: 1280px)`, non-current titles hide and connectors shrink to 10px.
 
-The Board tab's tour card is a 400px overlay on the left of the 3D view; the camera centres the board in the space beside it.
+### Floating card over 3D (`.wb-tour-card`, `.wb-machine-card`)
 
-The spacing rhythm is 4/6/8/12/16. Panel headers are padded at 14px 16px. Tree rows are indented at 26px, and nested rows at 38px.
+Anchored at `left: 14px; top: 14px; bottom: 34px` (`400px` wide in the tour, `420px` in the machine view), using 95% `--b-panel`, `backdrop-filter: blur(8px)`, 8px corners, a 1px `--b-line-strong` border, and `--b-shadow-float`. Inside the scrollable body (`.wb-tour-body`, `.wb-machine-body`) sit a 12px mono eyebrow (`.wb-tour-eyebrow`, `.wb-machine-eyebrow`), a 20px (`--b-fs-5`) title (`h3`), description copy (`.wb-tour-what`/`.wb-tour-why` or `.wb-machine-shows`/`.wb-machine-note`), facts or checks (`.wb-machine-facts`, `.wb-tour-checks`, `.wb-tour-turn`), and collapsible or sectioned details (`<details class="wb-machine-more">`, `.wb-machine-section`). A pinned `.wb-tour-nav` footer holds `Prev`, `Play`/`Pause`, and `Next` (`.wb-flow-btn`).
 
-Below 1360px the top-bar links are hidden. Below 860px (phone) the top bar grows to 48px, the jump box shrinks to an icon, and a pane switcher (Explorer, View, Inspector, Console) shows one panel at a time.
+### Facts tables (`.wb-machine-facts`)
 
-## Elevation & Depth
+Three-column tables comparing `Rev A` and `Rev B` per check, divided by 1px `--b-line` rules. Values (`.wb-machine-val.mono`) render in 14px mono and tint by status (`.is-given`, `.is-checked`, `.is-fails`, `.is-not-run`). Units (`.wb-machine-unit`) sit after a non-breaking space in 12px sans `--b-text-3`. Status chips (`.wb-machine-chip`) appear only for `fails`, `not run`, and `stale`; `given` and `checked` remain plain text with status and source in the cell tooltip. The active revision column (`.is-active-rev`) receives a `--b-accent-soft` fill (and `--b-accent` header text) unless both revisions are active together.
 
-The bench is flat. Depth is tonal: ground, then panel, then raised, then hover, each step slightly lighter. Selection is drawn with a 1px inset green ring and a green wash, never with a lift. The only floating surface is the command palette (Ctrl K). It sits over a 55% near-black scrim, carries one ambient shadow, and rises 6px as it fades in.
+### 3D labels (`.wb-machine-tag`)
 
-### Shadow Vocabulary
-- **Palette Float** (`box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3)`): the command palette only.
-- **Selection Ring** (`box-shadow: inset 0 0 0 1px` Green Rule): selected tree rows. This is a ring, not elevation.
-- **Field Focus Halo** (`box-shadow: 0 0 0 2px` Green Wash): focused text inputs, together with a Green Rule border.
+Projected from 3D world points into `.wb-machine-tags` on each frame. Each tag uses the same floating surface as the card (`max-width: 240px`, 12px text, `.wb-machine-tag-main` and `.wb-machine-tag-sub.mono`) with a status border (`.is-neutral`, `.is-given`, `.is-checked`, `.is-fails`, `.is-stale`, `.is-not-run`). By default a tag sits above its anchor with a 12px downward stem (`::after`); `.is-below` places it 12px below with no stem when sibling anchors would overlap. Tags hide (`opacity: 0`) when behind the camera, before an animation delay, or when their left edge would overlap the floating card (`x - offsetWidth / 2 < card + 14`).
 
-### Named Rules
-**The Islands Rule.** Panels have no border and no shadow. They separate from the ground by tone alone, and the 6px gap between them is the handle. Only the command palette may float above them.
+### Measured page (`.wb-measures`)
 
-## Shapes
+Starts with a sticky section index rail (`.wb-measures-rail`, `.wb-measures-rail-step.is-current`) jumping to `#measure-checkers`, `#measure-routers`, and `#measure-predictions`. Inside `.wb-measures-body` (`max-width: 960px`), `.wb-measures-head` carries a mono eyebrow, 20px `h1`, and description. Each `.wb-measure` section pairs a 16px `h2` with its mono `.wb-record` path, question, optional 20px mono HS headline figure (`.wb-measure-headline`), `.wb-table` (with `.wb-bars` share bars and `.is-bad` for nonzero errors), `.wb-says`, and optional `.wb-boundary`. Rows starting with `HS` or `Hardware Splicer` get `tr.is-hs`: medium weight, a 2px inset `--b-accent` bar on the first cell, and `--b-accent` bar fill.
 
-Corners are gently rounded and scale with the size of the object: 4px on tags, kbd keys and the focus outline; 5px on rows, chips, segments and ghost buttons; 6px on buttons, inputs, the jump box and inner blocks; 8px on panels; 10px on the command palette. Station numbers and status labels are 10px pills. Outcome marks and dots are circles. Tabs round only their top corners (6px 6px 0 0) and sit on the hairline under the tab strip. Keys in `kbd` have a 2px bottom border, so they read as a physical key.
+### Result page (`.wb-result`)
 
-## Components
+Opens with `.wb-result-head.wb-runbar`: mono eyebrow (`Result · <tool>`), 16px summary heading, `.wb-status` chip (`running`, `ok`, `problems reported`, `request failed`), mono duration, and an inline `JsonTree` when the summary is structured. `.wb-result-body` (`max-width: 960px`) stacks `.wb-block` sections with 12px `--b-text-3` `h3` labels and mono `.wb-count` totals for `Problems` (`.wb-problems`), auto-extracted `Result` tables (`.wb-result-tables`, up to 8 columns and 60 rows), `Sources` (`.wb-sources`), `Claim boundary` (`.wb-boundary`), and a collapsible `<details class="wb-raw">` containing the collapsible JSON `.wb-tree` and `.wb-args`.
 
-### Buttons
-The buttons are quiet and compact; the only loud one is Run.
-- **Shape:** 30px tall, 6px corners, 0 12px padding, weight 500.
-- **Default:** Raised Slate fill with a Strong Hairline border. On hover it moves to Hover Slate with a slightly lighter border.
-- **Primary (Run):** HS Green fill and border, Green Ink text, weight 600; Lit Green on hover. There is one per inspector, at the bottom right of the inspector footer.
-- **Ghost:** no fill, Steel text, 12px. On hover it gets a Hover Slate fill and Bench White text. Used for console actions such as Clear.
-- **Disabled:** 55% opacity, default cursor.
-- **Focus:** a 2px green outline with a 1px offset, everywhere in the bench.
+## 6. 3D scenes
 
-### Chips and Tags
-- **Chip:** Raised Slate fill, 5px corners, 12px text. Linked chips (the outside tool a step runs) get a Green Rule border on hover.
-- **Row tag:** 11px mono, 4px corners, Strong Hairline border, Pewter text. "integrated" is green, "candidate" amber and "reference" Steel.
-- **Status pill:** 12px/500 on a 10px pill with a border tinted by state (ok green, problems amber, error coral, running white).
+`sceneTheme(el)` in `sceneTheme.js` locates `.hs-bench` via `closest(".hs-bench")`, reads computed CSS custom properties, and converts them to `THREE.Color` values: `bg` (`--b-scene`), `floor` (`--b-scene-floor`), `grid` (`--b-scene-grid`), `grid2` (`--b-scene-grid-2`), `hemiSky` (`--b-scene-sky`), `edge` (`--b-scene-edge`), `accent` (`--b-accent`), `failed` (`--b-failed`), `power` (`--b-unknown`), `part` (`--b-scene-part`), `servo` (`--b-scene-servo`), `ring` (`--b-text-3`), and `flowData`/`flowPower`/`flowUsb` (`--b-flow-*`).
 
-### Cards / Containers
-- **Corner Style:** 8px panels.
-- **Background:** Panel Island. Recessed blocks inside a panel (JSON tree, args) use Bench Ground with 6px corners.
-- **Shadow Strategy:** none (see the Islands Rule).
-- **Border:** none on panels. Hairlines divide the header, body and footer inside them.
-- **Internal Padding:** 14px 16px for panel heads and bodies; 10px 12px for the footer.
+All three 3D views (`MachineStory3D`, `BoardTour3D`, `BoardViewer3D`) share the same studio render setup:
 
-### Inputs / Fields
-- **Style:** Bench Ground fill, 1px Hairline border, 6px corners, 6px 8px padding. Values that are paths or ids are set in mono 12px.
-- **Focus:** Green Rule border plus a 2px Green Wash halo. No outline.
-- **Error:** a coral border at 60%, with an 11.5px coral message below. The field label row shows the mono field name, a green "required" mark and the type in Pewter on the right.
-- **Explorer filter:** a 30px Raised Slate field with an icon. While focused it has a Green Rule border.
+- `WebGLRenderer({ antialias: true })` with `SRGBColorSpace`, pixel ratio capped at 2, `ACESFilmicToneMapping` (exposure `1.0`), `PCFShadowMap`, and clear colour `theme.bg`.
+- `RoomEnvironment` prefiltered through `PMREMGenerator` (`0.04`) as `scene.environment` at intensity `0.5`.
+- Four lights: `HemisphereLight(theme.hemiSky, theme.bg, 0.35)`, white directional key (`0xffffff`, `2.0`, 2048×2048 shadows, radius `3`), cool rim (`0xa9bdd1`, `0.9`), and warm fill (`0xffe6cc`, `0.35`).
+- A matte ground plane (`theme.floor`, roughness `0.96`, metalness `0`, receiving shadows) and a faint `GridHelper` (`theme.grid`, `theme.grid2`, opacity `0.45`, `depthWrite: false`). `MachineStory3D` adds linear `THREE.Fog(theme.bg, 120, 260)`.
+- When a floating card is visible (`w > 900`), `camera.setViewOffset(w, h, -card / 2, 0, w, h)` centres the subject in the space beside the card.
 
-### Navigation
-- **Top bar:** the HS monogram (a 24px green square with ink letters), the product name, a slash breadcrumb and the jump box (up to 420px wide, with a `kbd` hint). It also holds plain text links to the older screens and the engine state dot.
-- **Explorer tree:** two sections, HS tools and Outside tools, each split into groups that start closed (a filter opens them all; the selection's group opens itself). 26px rows carry only a name; outside tools that are only candidates or references are set in Steel. A chevron rotates 90° over 140ms. On hover a row gets a Hover Slate fill; when selected it gets the Green Wash with an inset ring.
-- **View tabs:** 30px. Inactive tabs are Steel; the active tab gets a Raised Slate fill and a 2px green underline inset 8px. A pulsing 6px green dot marks a tab that is busy.
-- **Command palette:** 640px wide, rows in three columns (kind, label, hint), the active row in Green Wash.
+In `prepareArm()` (`machineScene.js`), printed links use `MeshStandardMaterial` with `theme.part` (`roughness: 0.6`, `metalness: 0`), and `servo_*` nodes use `theme.servo` (`roughness: 0.36`, `metalness: 0.55`). Every mesh gets `EdgesGeometry(geometry, 32)` crease lines in `theme.edge` at opacity `0.5`. On the board (`boardBuild.js`), KiCad GLB meshes supply parts, pads, mask, silkscreen, and body while `.kicad_pcb` data supplies copper tracks, vias, and pours; tour highlights dim non-subject parts and translucent mask/body (`0.42`) so bottom copper shows, lighting active nets in the flow token with white instanced pulses.
 
-### Outcome Mark (signature)
-A 10px circle with a 1.5px stroke. It is filled for a recorded result (clean, failed or recorded), hollow for not run, and dashed (2/1.6) for not recorded. Labels come verbatim from the engine.
+`tintArmNode()` blends material colour 35% toward the tint and drives emissive intensity: `theme.accent` marks the active subject (passing sizing joints, fit parts, stress links; `theme.accent` also colours the actual-reach ring) and `theme.failed` marks failures. `desaturateArm()` mutes the arm before highlighting stress links.
 
-### Board tour (Board tab, desktop)
-The workbench opens on the board itself, not on HS's pipeline. The owner judged the 14-stage view to be bloat, because it showed HS's steps rather than what the board is. The tour (`bench/BoardTour3D.jsx`) is built from the board's `tour.json` (`GET /v1/bench/tour`).
-- **How it works:** walks the board's blocks along the signal and power paths, after an overview of what the board is.
-  - **Card:** each block says what it does, why it is built that way, and what was checked, each check with its source (a verification.json field or a README section).
-  - **3D view:** the camera flies to the block's parts. Its nets light in the flow's colour (data green, power amber, USB cyan), with pulses moving along the copper. Every other part dims, and the board turns see-through so bottom-layer copper shows.
-- **How it changed:** walks the design's turns the same way: before, after, why and source.
-- **Controls:** the card sits on the left, and the camera centres the board in the space beside it. Play advances every 9 s. Prev, Next and the dots step through, and touching the board pauses. Drag turns the board freely, and pointing at a part names it.
-- **Tour data:** Neon (Gemini) drafted the stops, and each claim was checked against the files. Tests refuse any part or net the board lacks, and any source that does not resolve.
-- **Fallback:** phones and machines without WebGL get the tour as text.
+Motion is driven by `createTweens()` (`machineMotion.js`) with cubic easing: reach-ring growth (0.9s), tint fade-in (0.6s), Rev A/B cross-fade (0.8s), revision split (1.4s), and 1.1s camera flights. `BoardTour3D` plays every 9s; `MachineStory3D` plays every 10s (switching Rev A to B mid-stage when revisions differ); `BoardViewer3D` supports `Spin` auto-rotation. Pointer-down pauses playback. On the `fit` stage, `rigArm()` and `playSweep()` (`machineKinematics.js`) loop joints across their recorded `clear_range` (`home → lo → hi → home` at `1.6 rad/s`, 0.35–1.6s per leg) while updating the live sweep tag.
 
-### 3D board viewer (Layers tab, desktop)
-The finished board in a perspective view with orbit controls: drag to turn freely, scroll to zoom, Spin to turn it continuously.
-- **Layers:** switches for parts, silkscreen, solder mask, top copper, bottom copper and the board body.
-- **Lift layers apart:** a slider pulls the stack apart so each layer shows.
-- **Naming parts:** pointing at a part names it with its reference and footprint, from the board file.
-- **Fallback:** phones and machines without WebGL keep the KiCad render images.
+Under `prefers-reduced-motion: reduce`, CSS disables all animations and transitions, `Play` is disabled in `BoardTour3D` and `MachineStory3D`, `Spin` starts off in `BoardViewer3D`, `MachineStory3D` snaps camera flights, skips tweens and joint sweeps, and freezes board pulses, and `MeasuresView` jumps without smooth scrolling.
 
-### Console
-The console is a 34px strip by default: a chevron, the heading, a run count and the latest line with its status dot. Opened, the strip gains an All/Problems segmented control and a ghost Clear button, and below it 12.5px log rows: a mono timestamp, a 7px status dot, the tool and the text, truncated with an ellipsis, and the duration. A new row arrives with a green wash that fades over 900ms. A running row's dot pulses.
+## 7. Rules for new work
 
-### Result Tree
-The engine's JSON is shown as a collapsible tree on Bench Ground, with a hairline guide on each child level. The tree has its own syntax palette: keys soft blue (#9cc3ff), strings pale olive (#d7e0a3), numbers apricot (#f2b37a), booleans and null aqua (#7fd6d1). These four hues appear only in the result tree.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** put every new panel on Panel Island (#181b1f) with 8px corners and a 6px ground gap. The gap is the separator.
-- **Do** keep HS Green for selection, gates and the one primary action per panel.
-- **Do** pair every outcome colour with its filled, hollow or dashed mark or its text label, and show "not run" and "not recorded" as clearly as "clean" and "failed".
-- **Do** set ids, paths, numbers and schema field names in IBM Plex Mono 12px or 11px, and everything else in IBM Plex Sans.
-- **Do** draw new icons on the 16px grid with a 1.5px stroke and round caps, inline as SVG in currentColor.
-- **Do** cap prose at 60ch inside wide panels.
-- **Do** respect reduced motion: every animation and transition in the bench is switched off under `prefers-reduced-motion`.
-
-### Don't:
-- **Don't** build a marketing front door, a hero or a dashboard of cards. The first thing on screen is the docked editor.
-- **Don't** compute, upgrade or decorate a state in the UI. Never show a "ready" or "build-ready" badge; states and labels come from the engine verbatim.
-- **Don't** add a second accent colour, or use the outcome colours for decoration.
-- **Don't** put borders or drop shadows on docked panels. Only the command palette floats.
-- **Don't** add small uppercase eyebrow or kicker labels above headings, or tags on tree rows.
-- **Don't** show a fact in two places. The board and its tour live in the centre view; the run's revision, record, gates, routing order and limits live in the Inspector's run view (shown when nothing is selected); a tool's runner and stop condition live in the step Inspector.
-- **Don't** take tokens or patterns from the older light screens in `styles.css`. They have not been migrated and are not part of this system.
+- Never add "verified", "ready", or "build-ready" badges. Statuses and labels come verbatim from the backend.
+- Every figure displayed must come from a record, with its source or record path kept alongside it.
+- Any new colour must be added as a `--b-*` token on `.hs-bench` (and mapped in `sceneTheme()` if used in 3D) rather than hardcoded in components.
+- Check every change at `1600×1000` (desktop docked layout) and on a phone (`<= 860px`, pane switcher and non-WebGL fallbacks).
