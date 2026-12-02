@@ -26,13 +26,19 @@
    "record": "projects/hs-arm-a/fea/link_stall_proof.json"
   },
   {
+   "step": "Found and fixed a weak part: HS-ARM-A's gripper jaw",
+   "what": "Gripper stall reacted by the object as one force on the jaw's contact face; only the nodes under the servo horn and idler discs clamped (a node set built from the mesh, since a whole-face clamp put its edge on the critical corner)",
+   "result": "As first designed: rev A 42.6 MPa, factor of safety 1.2. With 8 mm fillets at the cheeks' front edge the peak moved to the bar's edges along the cheeks' inner faces and kept rising (rev B 23.7, 25.7, 27.9 MPa). With 3 mm fillets there too it converged across 1.8, 1.2 and 1.1 mm meshes: rev A 8.2-8.7 MPa (5.83), rev B 14.1-14.3 MPa (3.57). HS's generator now cuts both fillets",
+   "record": "projects/hs-arm-a/fea/link_stall_proof.json"
+  },
+  {
    "step": "Wrapped as an HS toolbelt tool",
    "what": "hs_fem_link_check runs FieldCraft as a separate program and returns stress, deflection, factor of safety and an equilibrium check",
    "result": "Reproduces the hand-run trial exactly (5.9498 MPa at node 25834, 0.1545 mm, FoS 8.57, equilibrium error 0.0%) in 13 s end to end",
    "record": "src/hardware_splicer/integrations/fieldcraft.py"
   }
  ],
- "verdict": "FieldCraft works as HS's structural-analysis limb: it opens STEP, meshes, solves and reports in seconds, and closes HS-ARM-A's 'FEM not run' stage. The chain's middle step (SolidCraft) is not needed when the part already exists as STEP.",
+ "verdict": "FieldCraft works as HS's structural-analysis limb: it opens STEP, meshes, solves and reports in seconds to minutes, closed HS-ARM-A's 'FEM not run' stage, and found a real weak part (the gripper jaw) that HS then fixed. The chain's middle step (SolidCraft) is not needed when the part already exists as STEP.",
  "not_shown": "nurb and SolidCraft were not run; nonlinear, contact, thermal and CFD solvers were not exercised; results are a solid-infill idealisation (HS assumes 60% infill) and peak stress at sharp internal corners is mesh-dependent.",
  "caveat": "Material properties from the Prusament PLA TDS v1.1 (printed specimens, horizontal, ISO 527-1); Poisson's ratio 0.35 assumed."
 }
