@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createBoardBuild } from "./boardBuild.js";
 import { sceneTheme } from "./sceneTheme.js";
 
@@ -15,6 +16,7 @@ const HOME = { pos: new THREE.Vector3(6.4, 7.6, 8.6), target: new THREE.Vector3(
 export default function BoardTour3D({ board, tour, modelUrl }) {
   const hostRef = useRef(null);
   const apiRef = useRef(null);
+  const stepRefs = useRef([]);
   const [mode, setMode] = useState("works");
   const [index, setIndex] = useState(0);
   const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -28,6 +30,10 @@ export default function BoardTour3D({ board, tour, modelUrl }) {
   const item = items[Math.min(index, items.length - 1)];
 
   useEffect(() => {
+    stepRefs.current[index]?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [index, mode]);
+
+  useEffect(() => {
     const host = hostRef.current;
     if (!host || !board?.bbox) return undefined;
     let renderer;
@@ -39,22 +45,68 @@ export default function BoardTour3D({ board, tour, modelUrl }) {
     const theme = sceneTheme(host);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(theme.bg, 1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     host.appendChild(renderer.domElement);
+
     const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new RoomEnvironment();
+    const envTex = pmrem.fromScene(envScene, 0.04).texture;
+    envScene.dispose();
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.5;
+
     const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 200);
     camera.position.copy(HOME.pos);
-    scene.add(new THREE.HemisphereLight(theme.hemiSky, theme.bg, 1.0));
-    const key = new THREE.DirectionalLight(0xffffff, 1.05);
+    scene.add(new THREE.HemisphereLight(theme.hemiSky, theme.bg, 0.35));
+    const key = new THREE.DirectionalLight(0xffffff, 2.0);
     key.position.set(6, 12, 8);
+    key.castShadow = true;
+    key.shadow.camera.left = -10;
+    key.shadow.camera.bottom = -10;
+    key.shadow.camera.right = 10;
+    key.shadow.camera.top = 10;
+    key.shadow.camera.near = 1;
+    key.shadow.camera.far = 40;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.02;
+    key.shadow.radius = 3;
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0x98a1ac, 0.45);
-    rim.position.set(-8, 4, -6);
+    const rim = new THREE.DirectionalLight(0xa9bdd1, 0.9);
+    rim.position.set(-8, 5, -6);
     scene.add(rim);
+    const fill = new THREE.DirectionalLight(0xffe6cc, 0.35);
+    fill.position.set(2, 3, 10);
+    scene.add(fill);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(80, 80),
+      new THREE.MeshStandardMaterial({ color: theme.floor, roughness: 0.96, metalness: 0 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.602;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
     const grid = new THREE.GridHelper(18, 36, theme.grid, theme.grid2);
     grid.position.y = -0.6;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.45;
+    grid.material.depthWrite = false;
     scene.add(grid);
 
-    const build = createBoardBuild({ geometry: board, modelUrl, size: 7 });
+    const build = createBoardBuild({
+      geometry: board,
+      modelUrl,
+      size: 7,
+      flowColours: { data: theme.flowData, power: theme.flowPower, usb: theme.flowUsb },
+      accent: theme.accent,
+    });
     build.complete();
     scene.add(build.group);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -127,10 +179,21 @@ export default function BoardTour3D({ board, tour, modelUrl }) {
     };
     raf = requestAnimationFrame(tick);
 
+    let disposed = false;
     apiRef.current = { build, flyTo, show: null, onUserMove: null };
-    build.ready.then(() => apiRef.current?.show?.());
+    build.ready.then(() => {
+      if (disposed) return;
+      build.group.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      apiRef.current?.show?.();
+    });
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
       renderer.domElement.removeEventListener("pointermove", onMove);
@@ -138,8 +201,12 @@ export default function BoardTour3D({ board, tour, modelUrl }) {
       renderer.domElement.removeEventListener("pointerdown", onDown);
       controls.dispose();
       build.dispose();
+      ground.geometry.dispose();
+      ground.material.dispose();
       grid.geometry.dispose();
       grid.material.dispose();
+      envTex.dispose();
+      pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       apiRef.current = null;
@@ -172,62 +239,91 @@ export default function BoardTour3D({ board, tour, modelUrl }) {
 
   return (
     <div className="wb-tour">
-      <div className="wb-tour-canvas" ref={hostRef} role="img" aria-label={`${tour?.board ?? "Board"} in 3D; ${item?.title ?? ""} highlighted. Drag to turn, scroll to zoom.`} />
-      {hover && (
-        <div className="wb-viewer-tip" style={{ transform: `translate(${hover.x + 14}px, ${hover.y + 10}px)` }}>
-          <span className="mono">{hover.ref}</span>
-          {part?.footprint && <span className="wb-viewer-tip-fp">{part.footprint.split(":").pop()}</span>}
+      <div className="wb-tour-rail">
+        <ol className="wb-tour-rail-steps">
+          {items.map((it, i) => (
+            <li key={it.id ?? it.title}>
+              <button
+                ref={(el) => {
+                  stepRefs.current[i] = el;
+                }}
+                type="button"
+                className={`wb-tour-rail-step${i === index ? " is-current" : ""}`}
+                title={it.title}
+                aria-current={i === index ? "step" : undefined}
+                onClick={() => { setPlaying(false); go(i); }}
+              >
+                <span className={`wb-tour-flow is-${it.flow ?? "none"}`} aria-hidden="true" />
+                <span className="wb-tour-rail-num mono">{i + 1}</span>
+                <span className="wb-tour-rail-title">{it.title}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="wb-tour-rail-mode">
+          <div className="wb-seg wb-tour-mode" role="tablist" aria-label="Tour">
+            <button type="button" role="tab" aria-selected={mode === "works"} aria-pressed={mode === "works"} onClick={() => { setMode("works"); setIndex(0); }}>How it works</button>
+            <button type="button" role="tab" aria-selected={mode === "story"} aria-pressed={mode === "story"} onClick={() => { setMode("story"); setIndex(0); }}>How it changed</button>
+          </div>
         </div>
-      )}
-      <section className="wb-tour-card" aria-live="polite">
-        <div className="wb-seg wb-tour-mode" role="tablist" aria-label="Tour">
-          <button type="button" role="tab" aria-selected={mode === "works"} aria-pressed={mode === "works"} onClick={() => { setMode("works"); setIndex(0); }}>How it works</button>
-          <button type="button" role="tab" aria-selected={mode === "story"} aria-pressed={mode === "story"} onClick={() => { setMode("story"); setIndex(0); }}>How it changed</button>
-        </div>
-        {item && (
-          <>
-            <header>
-              <span className={`wb-tour-flow is-${item.flow ?? "none"}`} aria-hidden="true" />
-              <h3>{item.title}</h3>
-              <span className="wb-tour-count mono">{index + 1} / {items.length}</span>
-            </header>
-            {mode === "works" ? (
+      </div>
+
+      <div className="wb-tour-stage">
+        <div className="wb-tour-canvas" ref={hostRef} role="img" aria-label={`${tour?.board ?? "Board"} in 3D; ${item?.title ?? ""} highlighted. Drag to turn, scroll to zoom.`} />
+        {hover && (
+          <div className="wb-viewer-tip" style={{ transform: `translate(${hover.x + 14}px, ${hover.y + 10}px)` }}>
+            <span className="mono">{hover.ref}</span>
+            {part?.footprint && <span className="wb-viewer-tip-fp">{part.footprint.split(":").pop()}</span>}
+          </div>
+        )}
+        <section className="wb-tour-card" aria-live="polite">
+          <div className="wb-tour-body">
+            {item && (
               <>
-                {item.what && <p className="wb-tour-what">{item.what}</p>}
-                {item.why && <p className="wb-tour-why"><span>Why this way</span>{item.why}</p>}
-                {item.checked?.length > 0 && (
-                  <ul className="wb-tour-checks" aria-label="Checked">
-                    {item.checked.map((c, i) => (
-                      <li key={i}><span>{c.says}</span><span className="mono wb-tour-src">{c.source}</span></li>
-                    ))}
-                  </ul>
+                <header className="wb-tour-head">
+                  <span className="wb-tour-eyebrow mono">
+                    {mode === "works" ? `Stop ${index + 1} of ${items.length}` : `Change ${index + 1} of ${items.length}`}
+                  </span>
+                  <h3>{item.title}</h3>
+                </header>
+                {mode === "works" ? (
+                  <>
+                    {item.what && <p className="wb-tour-what">{item.what}</p>}
+                    {item.why && <p className="wb-tour-why"><span>Why this way</span>{item.why}</p>}
+                    {item.checked?.length > 0 && (
+                      <ul className="wb-tour-checks" aria-label="Checked">
+                        {item.checked.map((c, i) => (
+                          <li key={i}><span>{c.says}</span><span className="mono wb-tour-src">{c.source}</span></li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                ) : (
+                  <div className="wb-tour-turn">
+                    {(item.before || item.after) && (
+                      <div className="wb-tour-turn-change">
+                        {item.before && <span className="wb-tour-before">{item.before}</span>}
+                        {item.before && item.after && (
+                          <span className="wb-tour-arrow" aria-hidden="true"> → </span>
+                        )}
+                        {item.after && <span className="wb-tour-after">{item.after}</span>}
+                      </div>
+                    )}
+                    {item.why && <p className="wb-tour-turn-why">{item.why}</p>}
+                    {item.source && <p className="mono wb-tour-src">{item.source}</p>}
+                  </div>
                 )}
               </>
-            ) : (
-              <dl className="wb-tour-turn">
-                <div><dt>Before</dt><dd>{item.before}</dd></div>
-                <div><dt>After</dt><dd>{item.after}</dd></div>
-                <div><dt>Why</dt><dd>{item.why}</dd></div>
-                <div><dt>Source</dt><dd className="mono wb-tour-src">{item.source}</dd></div>
-              </dl>
             )}
-          </>
-        )}
-        <nav className="wb-tour-nav" aria-label="Tour steps">
-          <button type="button" className="wb-flow-btn" onClick={() => { setPlaying(false); go(index - 1); }} aria-label="Previous">Prev</button>
-          <button type="button" className="wb-flow-btn is-play" aria-pressed={playing} disabled={reduced} onClick={() => setPlaying((p) => !p)}>{playing ? "Pause" : "Play"}</button>
-          <button type="button" className="wb-flow-btn" onClick={() => { setPlaying(false); go(index + 1); }} aria-label="Next">Next</button>
-          <ol>
-            {items.map((it, i) => (
-              <li key={it.id ?? it.title}>
-                <button type="button" className={`wb-tour-dot is-${it.flow ?? "none"}${i === index ? " is-current" : ""}`} title={it.title}
-                  aria-label={it.title} aria-current={i === index ? "step" : undefined} onClick={() => { setPlaying(false); go(i); }} />
-              </li>
-            ))}
-          </ol>
-        </nav>
-      </section>
-      {tour?.authored && <p className="wb-tour-note">{tour.authored}</p>}
+          </div>
+          <nav className="wb-tour-nav" aria-label="Tour steps">
+            <button type="button" className="wb-flow-btn" onClick={() => { setPlaying(false); go(index - 1); }} aria-label="Previous">Prev</button>
+            <button type="button" className="wb-flow-btn is-play" aria-pressed={playing} disabled={reduced} onClick={() => setPlaying((p) => !p)}>{playing ? "Pause" : "Play"}</button>
+            <button type="button" className="wb-flow-btn" onClick={() => { setPlaying(false); go(index + 1); }} aria-label="Next">Next</button>
+          </nav>
+        </section>
+        {tour?.authored && <p className="wb-tour-note">{tour.authored}</p>}
+      </div>
     </div>
   );
 }

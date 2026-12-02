@@ -85,7 +85,8 @@ function pourMeshes(pours, map, yTop, yBottom, material) {
  * Build the board group. size: board width in scene units. Returns { group, ready, update, complete, dispose }.
  * ready resolves when the GLB has loaded (or failed; the copper and outline still draw without it).
  */
-export function createBoardBuild({ geometry, modelUrl, size = 5.6 }) {
+export function createBoardBuild({ geometry, modelUrl, size = 5.6, flowColours, accent }) {
+  const accentColor = accent ?? ACCENT;
   const { bbox } = geometry;
   const s = size / bbox.w;
   const cx = bbox.x + bbox.w / 2;
@@ -113,7 +114,7 @@ export function createBoardBuild({ geometry, modelUrl, size = 5.6 }) {
   const bottomTracks = new THREE.Mesh(keep(ribbonGeometry(byLayer("B.Cu"), map, yBottom)), copperBackMat);
   const viaMesh = new THREE.Mesh(keep(viaGeometry(geometry.vias, map, thick / 2)), copperMat);
   const power = geometry.tracks.filter((t) => t.width >= POWER_MIN_MM);
-  const glowMat = keep(new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  const glowMat = keep(new THREE.MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   const powerGlow = new THREE.Mesh(keep(ribbonGeometry(power.map((t) => ({ ...t, width: t.width * 1.8 })), map, yTop + 0.006)), glowMat);
   const pourMat = keep(new THREE.MeshStandardMaterial({ color: COPPER_DIM, roughness: 0.6, metalness: 0.4, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
   const pours = pourMeshes(geometry.pours, map, yTop - 0.002, yBottom + 0.002, pourMat);
@@ -123,7 +124,7 @@ export function createBoardBuild({ geometry, modelUrl, size = 5.6 }) {
   group.add(copper);
 
   // DRC scan: a thin accent bar sweeping across the board
-  const scanMat = keep(new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0, depthWrite: false }));
+  const scanMat = keep(new THREE.MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0, depthWrite: false }));
   const scan = new THREE.Mesh(keep(new THREE.BoxGeometry(0.03, thick * 6, bbox.h * s * 1.04)), scanMat);
   scan.position.y = thick * 2;
   group.add(scan);
@@ -290,7 +291,12 @@ export function createBoardBuild({ geometry, modelUrl, size = 5.6 }) {
 
   update("design", 0);
   // ------------------------------------------------------------------ tour: light chosen nets, dim the rest
-  const FLOW_COLOUR = { data: 0x3ebd86, power: 0xe0a43e, usb: 0x7fd6d1, none: 0xe4e7eb };
+  const FLOW_COLOUR = {
+    data: flowColours?.data ?? 0x3ebd86,
+    power: flowColours?.power ?? 0xe0a43e,
+    usb: flowColours?.usb ?? 0x7fd6d1,
+    none: flowColours?.none ?? 0xe4e7eb,
+  };
   const lit = new THREE.Group();
   group.add(lit);
   let pulses = null;

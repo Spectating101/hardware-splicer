@@ -13,6 +13,9 @@ const TOKENS = {
   part: ["--b-scene-part", "#c9c3b7"],
   servo: ["--b-scene-servo", "#2b2f35"],
   ring: ["--b-text-3", "#98a1ac"],
+  flowData: ["--b-flow-data", "#3ebd86"],
+  flowPower: ["--b-flow-power", "#e0a43e"],
+  flowUsb: ["--b-flow-usb", "#7fd6d1"],
 };
 
 export function sceneTheme(el) {
@@ -37,5 +40,8 @@ export function sceneTheme(el) {
     part: read(TOKENS.part[0], TOKENS.part[1]),
     servo: read(TOKENS.servo[0], TOKENS.servo[1]),
     ring: read(TOKENS.ring[0], TOKENS.ring[1]),
+    flowData: read(TOKENS.flowData[0], TOKENS.flowData[1]),
+    flowPower: read(TOKENS.flowPower[0], TOKENS.flowPower[1]),
+    flowUsb: read(TOKENS.flowUsb[0], TOKENS.flowUsb[1]),
   };
 }

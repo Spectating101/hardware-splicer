@@ -31,6 +31,9 @@ describe("sceneTheme", () => {
     expect(theme.part.getHex()).toBe(0xc9c3b7);
     expect(theme.servo.getHex()).toBe(0x2b2f35);
     expect(theme.ring.getHex()).toBe(0x98a1ac);
+    expect(theme.flowData.getHex()).toBe(0x3ebd86);
+    expect(theme.flowPower.getHex()).toBe(0xe0a43e);
+    expect(theme.flowUsb.getHex()).toBe(0x7fd6d1);
   });
 
   it("reads --b-scene and semantic tokens from the enclosing .hs-bench element", () => {
@@ -43,6 +46,9 @@ describe("sceneTheme", () => {
     bench.style.setProperty("--b-scene-part", "#b4ada0");
     bench.style.setProperty("--b-scene-servo", "#2b2f35");
     bench.style.setProperty("--b-text-3", "#5f6670");
+    bench.style.setProperty("--b-flow-data", "#2550f5");
+    bench.style.setProperty("--b-flow-power", "#c27c00");
+    bench.style.setProperty("--b-flow-usb", "#0e7490");
     const host = document.createElement("div");
     bench.appendChild(host);
     document.body.appendChild(bench);
@@ -59,6 +65,9 @@ describe("sceneTheme", () => {
     expect(theme.part.getHex()).toBe(0xb4ada0);
     expect(theme.servo.getHex()).toBe(0x2b2f35);
     expect(theme.ring.getHex()).toBe(0x5f6670);
+    expect(theme.flowData.getHex()).toBe(0x2550f5);
+    expect(theme.flowPower.getHex()).toBe(0xc27c00);
+    expect(theme.flowUsb.getHex()).toBe(0x0e7490);
   });
 
   it("falls back to reading from the element itself when not inside .hs-bench", () => {
