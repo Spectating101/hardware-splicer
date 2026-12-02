@@ -162,19 +162,29 @@ def test_stage_4_stress_matches_link_stall_proof() -> None:
     assert pla["source_a"] == "projects/hs-arm-a/fea/link_stall_proof.json:material.yield_mpa"
     assert pla["source_b"] == "projects/hs-arm-a/fea/link_stall_proof.json:material.yield_mpa"
 
-    # Rev A's other parts: one fact each, the lowest factor of safety among the part's load cases; rev B not run.
+    # The other parts: one fact each, the lowest factor of safety among the part's load cases on each revision;
+    # rev B is "not run" for a part it has no row for.
     others = proof["other_parts"]
-    for part, title in (("base_housing", "Base housing"), ("turntable", "Turntable"), ("wrist", "Wrist"), ("gripper_base", "Gripper base")):
-        lowest = min((r for r in others if r["part"] == part), key=lambda r: r["factor_of_safety"])
-        fact = by_label[f"{title} factor of safety ({lowest['case']})"]
-        assert fact["a"] == lowest["factor_of_safety"] and fact["b"] is None
-        assert fact["status_a"] == ("checked" if fact["a"] >= 2 else "fails") and fact["status_b"] == "not run"
+    for part, title in (("base_housing", "Base housing"), ("turntable", "Turntable"), ("wrist", "Wrist"),
+                        ("gripper_base", "Gripper base"), ("gripper_jaw", "Gripper jaw")):
+        low_a = min((r for r in others if r["part"] == part and r["rev"] == "A"), key=lambda r: r["factor_of_safety"])
+        b_rows = [r for r in others if r["part"] == part and r["rev"] == "B"]
+        low_b = min(b_rows, key=lambda r: r["factor_of_safety"]) if b_rows else None
+        fact = by_label[f"{title} factor of safety ({low_a['case']})"]
+        assert fact["a"] == low_a["factor_of_safety"]
+        assert fact["status_a"] == ("checked" if fact["a"] >= 2 else "fails")
+        if low_b is None:
+            assert fact["b"] is None and fact["status_b"] == "not run"
+        else:
+            assert fact["b"] == low_b["factor_of_safety"]
+            assert fact["status_b"] == ("checked" if fact["b"] >= 2 else "fails")
+            assert fact["source_b"].startswith("projects/hs-arm-a/fea/link_stall_proof.json:other_parts.")
 
-    # The jaw is reported as unresolved, never as a number.
-    jaw = by_label["Gripper jaw"]
-    assert jaw["a"] is None and jaw["b"] is None
-    assert jaw["status_a"] == "not run" and jaw["status_b"] == "not run"
-    assert jaw["source_a"].startswith("projects/hs-arm-a/fea/link_stall_proof.json:unresolved.")
+    # The jaw is measured on both revisions now; nothing is left unresolved.
+    jaw = by_label["Gripper jaw factor of safety (gripper stall against an object)"]
+    assert jaw["a"] is not None and jaw["b"] is not None
+    assert "unresolved" not in proof
+    assert "Gripper jaw" not in by_label
 
 
 def test_stage_4_stress_fos_threshold_and_missing_file(tmp_path: Path) -> None:

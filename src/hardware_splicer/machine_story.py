@@ -402,39 +402,47 @@ def build_story(root: Path) -> dict[str, Any]:
                 "given" if yield_mpa is not None else "not run",
             ),
         ]
-        # Rev A's remaining parts: one factor-of-safety fact per part, the lowest of its load cases.
+        # The remaining parts: one factor-of-safety fact per part, the lowest of its load cases on each revision.
+        # A row counts only if the record marks it converged (or does not say); rev B is "not run" where it has no row.
         other = fea.get("other_parts") if isinstance(fea.get("other_parts"), list) else []
-        for part, title in (("base_housing", "Base housing"), ("turntable", "Turntable"), ("wrist", "Wrist"), ("gripper_base", "Gripper base")):
-            rows = [(i, r) for i, r in enumerate(other) if isinstance(r, dict) and r.get("part") == part and r.get("rev") == "A"
-                    and isinstance(r.get("factor_of_safety"), (int, float))]
-            if not rows:
+        parts = (("base_housing", "Base housing"), ("turntable", "Turntable"), ("wrist", "Wrist"),
+                 ("gripper_base", "Gripper base"), ("gripper_jaw", "Gripper jaw"))
+        for part, title in parts:
+            lowest: dict[str, tuple[int, dict[str, Any]]] = {}
+            for rev in ("A", "B"):
+                rows = [(i, r) for i, r in enumerate(other) if isinstance(r, dict) and r.get("part") == part and r.get("rev") == rev
+                        and isinstance(r.get("factor_of_safety"), (int, float)) and r.get("converged", True) is not False]
+                if rows:
+                    lowest[rev] = min(rows, key=lambda ir: ir[1]["factor_of_safety"])
+            if "A" not in lowest:
                 continue
-            i, r = min(rows, key=lambda ir: ir[1]["factor_of_safety"])
-            fos = r["factor_of_safety"]
+            (ia, ra), b = lowest["A"], lowest.get("B")
+            fos_b = b[1]["factor_of_safety"] if b else None
             stress_facts.append(_fact(
-                f"{title} factor of safety ({r.get('case')})",
-                fos,
-                None,
+                f"{title} factor of safety ({ra.get('case')})",
+                ra["factor_of_safety"],
+                fos_b,
                 "x",
-                _src(FEA_PROOF, f"other_parts.{i}.factor_of_safety", True),
-                None,
-                "checked" if fos >= 2 else "fails",
-                "not run",
-                "rule: >= 2; rev B not run",
+                _src(FEA_PROOF, f"other_parts.{ia}.factor_of_safety", True),
+                _src(FEA_PROOF, f"other_parts.{b[0]}.factor_of_safety", True) if b else None,
+                "checked" if ra["factor_of_safety"] >= 2 else "fails",
+                "not run" if fos_b is None else ("checked" if fos_b >= 2 else "fails"),
+                "rule: >= 2" if b else "rule: >= 2; rev B not run",
             ))
         unresolved = fea.get("unresolved") if isinstance(fea.get("unresolved"), list) else []
-        jaw = next(((i, u) for i, u in enumerate(unresolved) if isinstance(u, dict) and u.get("part") == "gripper_jaw"), None)
-        if jaw is not None:
+        for i, u in enumerate(unresolved):
+            if not isinstance(u, dict) or not u.get("part"):
+                continue
             stress_facts.append(_fact(
-                "Gripper jaw",
+                str(u.get("title") or u["part"].replace("_", " ").capitalize()),
                 None,
                 None,
                 None,
-                _src(FEA_PROOF, f"unresolved.{jaw[0]}.reading", True),
+                _src(FEA_PROOF, f"unresolved.{i}.reading", True),
                 None,
                 "not run",
                 "not run",
-                "peak at an unfilleted corner on the clamp edge does not converge; see the record",
+                "unresolved; see the record",
             ))
         stage_stress: dict[str, Any] = {
             "key": "stress",
