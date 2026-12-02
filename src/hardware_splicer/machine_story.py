@@ -401,18 +401,41 @@ def build_story(root: Path) -> dict[str, Any]:
                 "given" if yield_mpa is not None else "not run",
                 "given" if yield_mpa is not None else "not run",
             ),
-            _fact(
-                "Base, turntable, wrist and gripper links",
-                None,
-                None,
-                None,
-                not_checked_src,
-                not_checked_src,
-                "not run",
-                "not run",
-                "not analysed in this run",
-            ),
         ]
+        # Rev A's remaining parts: one factor-of-safety fact per part, the lowest of its load cases.
+        other = fea.get("other_parts") if isinstance(fea.get("other_parts"), list) else []
+        for part, title in (("base_housing", "Base housing"), ("turntable", "Turntable"), ("wrist", "Wrist"), ("gripper_base", "Gripper base")):
+            rows = [(i, r) for i, r in enumerate(other) if isinstance(r, dict) and r.get("part") == part and r.get("rev") == "A"
+                    and isinstance(r.get("factor_of_safety"), (int, float))]
+            if not rows:
+                continue
+            i, r = min(rows, key=lambda ir: ir[1]["factor_of_safety"])
+            fos = r["factor_of_safety"]
+            stress_facts.append(_fact(
+                f"{title} factor of safety ({r.get('case')})",
+                fos,
+                None,
+                "x",
+                _src(FEA_PROOF, f"other_parts.{i}.factor_of_safety", True),
+                None,
+                "checked" if fos >= 2 else "fails",
+                "not run",
+                "rule: >= 2; rev B not run",
+            ))
+        unresolved = fea.get("unresolved") if isinstance(fea.get("unresolved"), list) else []
+        jaw = next(((i, u) for i, u in enumerate(unresolved) if isinstance(u, dict) and u.get("part") == "gripper_jaw"), None)
+        if jaw is not None:
+            stress_facts.append(_fact(
+                "Gripper jaw",
+                None,
+                None,
+                None,
+                _src(FEA_PROOF, f"unresolved.{jaw[0]}.reading", True),
+                None,
+                "not run",
+                "not run",
+                "peak at an unfilleted corner on the clamp edge does not converge; see the record",
+            ))
         stage_stress: dict[str, Any] = {
             "key": "stress",
             "title": "Link stress (FEM)",

@@ -162,13 +162,19 @@ def test_stage_4_stress_matches_link_stall_proof() -> None:
     assert pla["source_a"] == "projects/hs-arm-a/fea/link_stall_proof.json:material.yield_mpa"
     assert pla["source_b"] == "projects/hs-arm-a/fea/link_stall_proof.json:material.yield_mpa"
 
-    unanalysed = by_label["Base, turntable, wrist and gripper links"]
-    assert unanalysed["a"] is None
-    assert unanalysed["b"] is None
-    assert unanalysed["status_a"] == "not run"
-    assert unanalysed["status_b"] == "not run"
-    assert unanalysed["source_a"] == "projects/hs-arm-a/fea/link_stall_proof.json:not_checked"
-    assert unanalysed["source_b"] == "projects/hs-arm-a/fea/link_stall_proof.json:not_checked"
+    # Rev A's other parts: one fact each, the lowest factor of safety among the part's load cases; rev B not run.
+    others = proof["other_parts"]
+    for part, title in (("base_housing", "Base housing"), ("turntable", "Turntable"), ("wrist", "Wrist"), ("gripper_base", "Gripper base")):
+        lowest = min((r for r in others if r["part"] == part), key=lambda r: r["factor_of_safety"])
+        fact = by_label[f"{title} factor of safety ({lowest['case']})"]
+        assert fact["a"] == lowest["factor_of_safety"] and fact["b"] is None
+        assert fact["status_a"] == ("checked" if fact["a"] >= 2 else "fails") and fact["status_b"] == "not run"
+
+    # The jaw is reported as unresolved, never as a number.
+    jaw = by_label["Gripper jaw"]
+    assert jaw["a"] is None and jaw["b"] is None
+    assert jaw["status_a"] == "not run" and jaw["status_b"] == "not run"
+    assert jaw["source_a"].startswith("projects/hs-arm-a/fea/link_stall_proof.json:unresolved.")
 
 
 def test_stage_4_stress_fos_threshold_and_missing_file(tmp_path: Path) -> None:
