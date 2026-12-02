@@ -147,5 +147,5 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `commercial_identity_audit` (plumbing) | 67 | 1 | tests-only | - | Check source-claimed equipment attributes before committing hardware capital. This is an identity discrepancy detector, NOT a fraud detector. Source assertions require independent confirmation and a b... |
 | `netlist` (plumbing) | 25 | 5 | product | TMRC | General circuit netlist IR and compilation. |
 | `pcb` (plumbing) | 17 | 3 | product | TMRC | Python PCB engine for geometry, DRC and KiCad. |
-| `integrations` (plumbing) | 9 | 3 | product | TMRC | Third-party EDA integrations (FreeRouting, JLC search, circuit-json). |
+| `integrations` (plumbing) | 9 | 5 | product | TMRC | Third-party EDA integrations (FreeRouting, JLC search, circuit-json). |
 | `_pcbnew_helpers` (plumbing) | 1 | 0 | product | TMRC | KiCad pcbnew helper scripts executed in a KiCad-capable Python subprocess. |
