@@ -1,0 +1,154 @@
+{
+ "board": "HS-BUS-A",
+ "supply": "/VIN_12V 12 V (HS record)",
+ "objectives": [
+  {
+   "type": "voltage",
+   "a": "F1",
+   "min": 11.4,
+   "max": 12.6
+  },
+  {
+   "type": "voltage",
+   "a": "F2",
+   "min": 11.4,
+   "max": 12.6
+  },
+  {
+   "type": "voltage",
+   "a": "F3",
+   "min": 11.4,
+   "max": 12.6
+  }
+ ],
+ "problems": [
+  {
+   "seed": 1,
+   "ms": 640,
+   "faults": [
+    {
+     "kind": "missing",
+     "ref": "F1",
+     "note": ""
+    },
+    {
+     "kind": "cold-joint",
+     "ref": "F2",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "ms": 547,
+   "faults": [
+    {
+     "kind": "cold-joint",
+     "ref": "F3",
+     "note": ""
+    },
+    {
+     "kind": "cut-trace",
+     "ref": "J_BENCH",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "seed": 3,
+   "ms": 788,
+   "faults": [
+    {
+     "kind": "cold-joint",
+     "ref": "J_BENCH",
+     "note": ""
+    },
+    {
+     "kind": "missing",
+     "ref": "F2",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "seed": 4,
+   "ms": 547,
+   "faults": [
+    {
+     "kind": "missing",
+     "ref": "F3",
+     "note": ""
+    },
+    {
+     "kind": "cold-joint",
+     "ref": "F2",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "seed": 5,
+   "ms": 371,
+   "faults": [
+    {
+     "kind": "cold-joint",
+     "ref": "J_BENCH",
+     "note": ""
+    },
+    {
+     "kind": "missing",
+     "ref": "F1",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "seed": 6,
+   "ms": 566,
+   "faults": [
+    {
+     "kind": "cold-joint",
+     "ref": "F2",
+     "note": ""
+    },
+    {
+     "kind": "missing",
+     "ref": "F1",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "seed": 7,
+   "ms": 154,
+   "faults": [
+    {
+     "kind": "cold-joint",
+     "ref": "F1",
+     "note": ""
+    },
+    {
+     "kind": "missing",
+     "ref": "F3",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "seed": 8,
+   "ms": 574,
+   "faults": [
+    {
+     "kind": "missing",
+     "ref": "F3",
+     "note": ""
+    },
+    {
+     "kind": "cold-joint",
+     "ref": "F2",
+     "note": ""
+    }
+   ]
+  }
+ ]
+}
