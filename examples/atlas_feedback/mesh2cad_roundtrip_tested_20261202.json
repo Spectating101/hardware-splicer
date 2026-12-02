@@ -14,7 +14,7 @@
   {
    "step": "Round trip on HS-ARM-A's 7 printed parts",
    "what": "Convert each part's STL (made by HS from CadQuery) back to STEP with mesh2cad 0.35.0, then score it against HS's original STEP",
-   "result": "7 of 7 valid single solids; volume error 0.6% or less; bounding box within 0.06 mm; overlap by 6000-point sampling 0.999 or better on 6 parts and 0.965 on the base housing; editable CadQuery script on 5 of 7 (refused for the turntable's boss on an extrusion and the gripper base's 0.15 mm deviation); 6 s to 226 s per part",
+   "result": "7 of 7 valid single solids; volume error 0.6% or less; bounding box within 0.06 mm; overlap by 6000-point sampling 0.999 or better on 6 parts and 0.965 on the base housing; editable CadQuery script on 5 of 7 (refused for the turntable's boss on an extrusion and the gripper base's 0.15 mm deviation), 4 of 7 once the gripper jaw gained fillets on 3 December (overlap 0.998, script refused); 6 s to 226 s per part",
    "record": "examples/limb_trials_20261202/mesh2cad/score.json"
   },
   {
@@ -30,7 +30,7 @@
    "record": "src/hardware_splicer/integrations/mesh2cad.py"
   }
  ],
- "verdict": "mesh2cad is a dependable salvage limb for clean meshes: a downloaded or old part comes back as an accurate valid solid HS can measure, fit-check and cut. Editable feature CAD comes back only for simple CAD-made parts (5 of 7 of HS's own, 0 of 9 of SO-101's).",
+ "verdict": "mesh2cad is a dependable salvage limb for clean meshes: a downloaded or old part comes back as an accurate valid solid HS can measure, fit-check and cut. Editable feature CAD comes back only for simple CAD-made parts (4 of 7 of HS's own as now designed, 0 of 9 of SO-101's).",
  "not_shown": "Real scans (noise, holes, missing faces) were not tried; both sets are clean STLs exported from CAD. OCC B-rep booleans gave IoU 0.0 for near-identical solids, so overlap is measured by point sampling; on faceted output the sampling uses a tessellated mesh, which read up to 0.013 lower than the exact test on HS's parts.",
  "caveat": "Run in its own virtualenv reusing HS's CadQuery installation; MIT licence."
 }
