@@ -239,9 +239,9 @@
    "name": "DEADBOARD",
    "source": "https://github.com/tholtman1-del/deadboard",
    "licence": "Apache-2.0",
-   "how": "separate program (Node, local clone); trial harness in examples/limb_trials_20261202/deadboard",
-   "status": "measuring",
-   "measured": "Imports HS-BUS-A (35 parts, 296 tracks); 8 of 8 two-fault repair problems once HS supplies the 12 V bench supply and fuse objectives",
+   "how": "separate program (Node, local clone, npx tsx); hs_repair_scenario",
+   "status": "integrated",
+   "measured": "HS-BUS-A with HS's 12 V supply and fuse objectives: objectives read 12.000 V, 5 of 5 two-fault repair problems in 2.7 s; some faults land on the added bench connector",
    "record": "examples/atlas_feedback/deadboard_hs_boards_tested_20261202.json"
   },
   {
