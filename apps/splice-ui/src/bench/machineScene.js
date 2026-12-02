@@ -27,6 +27,21 @@ const SIZING_JOINTS = [
 
 const FIT_ALL_NODES = ["gripper_jaw", "wrist", "turntable", "base_housing", "upper_arm", "forearm"];
 
+const STRESS_LINKS = [
+  {
+    node: "upper_arm",
+    title: "Upper arm",
+    stressMatch: "upper arm peak stress",
+    fosMatch: "upper arm factor of safety",
+  },
+  {
+    node: "forearm",
+    title: "Forearm",
+    stressMatch: "forearm peak stress",
+    fosMatch: "forearm factor of safety",
+  },
+];
+
 export function formatValue(v) {
   if (v === null || v === undefined) return "—";
   if (Array.isArray(v)) return v.map((x) => String(x)).join(" × ");
@@ -626,15 +641,46 @@ export function applyStage({ api, stage, rev, selectedIter, prevRev, animate }) 
       });
     }
   } else if (stage.key === "stress") {
+    const hasChecked = (stage.facts ?? []).some(
+      (f) => f.status_a === "checked" || f.status_b === "checked"
+    );
+    const stressNodes = hasChecked ? STRESS_LINKS.map((l) => l.node) : [];
     if (doAnimate) {
       api.tweens.add({
         duration: 0.6,
         from: 0,
         to: 1,
-        onUpdate: (amount) => desaturateArm(activeArm, amount),
+        onUpdate: (amount) => {
+          desaturateArm(activeArm, amount);
+          for (const n of stressNodes) tintArmNode(activeArm, n, accentColor, 0.55, amount);
+        },
       });
     } else {
       desaturateArm(activeArm);
+      for (const n of stressNodes) tintArmNode(activeArm, n, accentColor, 0.55);
+    }
+    if (hasChecked) {
+      for (const link of STRESS_LINKS) {
+        const stressFact = findFact(stage, link.stressMatch);
+        const fosFact = findFact(stage, link.fosMatch);
+        const stressVal = factVal(stressFact, rev);
+        const fosVal = factVal(fosFact, rev);
+        const anchor = nodeWorldCenter(activeArm, link.node);
+        if (anchor && (stressVal != null || fosVal != null)) {
+          const fosSt = factStatus(fosFact, rev);
+          const below = link.node === "forearm"; // the two links sit side by side: one label above, one below
+          tags.push({
+            id: `stress-${link.node}`,
+            world: below ? anchor.clone().add(new THREE.Vector3(0, -2.5, 0)) : anchor.clone().add(new THREE.Vector3(0, 2.5, 0)),
+            ...(below ? { place: "below" } : {}),
+            lines: [
+              link.title,
+              `${formatFactValue(stressVal, stressFact?.unit ?? "MPa")} · FoS ${formatValue(fosVal)}`,
+            ],
+            tone: fosSt === "fails" ? "fails" : "checked",
+          });
+        }
+      }
     }
     if (activeArm) {
       view = fitView(new THREE.Box3().setFromObject(activeArm.root), api.size, api.camera);

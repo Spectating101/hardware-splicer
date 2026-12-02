@@ -18,7 +18,7 @@ export const groupOf = (name) => GROUP_OF.get(name) ?? "Other";
 
 export const ROLE_LABELS = {
   routing: "Routing", checking: "Checking", cad: "CAD", interface: "Interface", fab: "Fabrication",
-  data: "Data", direction: "Direction",
+  data: "Data", direction: "Direction", simulation: "Simulation", repair: "Repair", firmware: "Firmware",
 };
 
 /** Readable name: hs_size_rover_drive -> "Size rover drive". The tool id stays visible beside it. */

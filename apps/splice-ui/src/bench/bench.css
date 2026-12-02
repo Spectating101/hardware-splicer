@@ -941,6 +941,7 @@ button.wb-logrow:hover { background: var(--b-hover); }
 .wb-machine-card .wb-machine-head h3 { font-size: var(--b-fs-5); font-weight: 600; line-height: 1.25; color: var(--b-text); }
 .wb-machine-card .wb-tour-nav { flex: none; }
 .wb-machine-shows { margin: -4px 0 0; color: var(--b-text-2); font-size: var(--b-fs-2); }
+.wb-machine-note { margin: 0; color: var(--b-text-2); font-size: var(--b-fs-2); }
 
 .wb-machine-facts { width: 100%; border-collapse: collapse; font-size: var(--b-fs-2); }
 .wb-machine-facts th,
@@ -1020,6 +1021,8 @@ button.wb-logrow:hover { background: var(--b-hover); }
   font-size: 12.5px; color: var(--b-text-2);
 }
 .wb-machine-list strong { color: var(--b-text); font-weight: 500; }
+
+.wb-machine-limits { margin: 0; padding-left: 16px; display: grid; gap: 4px; font-size: var(--b-fs-1); color: var(--b-text-3); }
 
 .wb-machine-stale { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .wb-machine-stale li { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--b-text); }

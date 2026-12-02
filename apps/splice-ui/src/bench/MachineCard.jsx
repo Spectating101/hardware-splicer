@@ -2,6 +2,11 @@ import { formatValue, statusClass } from "./machineScene.js";
 
 export const KEY_FACTS = {
   requirements: ["Reach requirement", "Reach (tool from yaw axis)"],
+  stress: [
+    "Upper arm factor of safety",
+    "Forearm factor of safety",
+    "Printed PLA yield strength",
+  ],
   power: ["Holding current (stretched)", "All joints stalled current", "Servo bus protocol"],
   copper: [
     "Per-port track width",
@@ -60,6 +65,7 @@ function splitFacts(stage) {
       shown.add(match);
     }
   }
+  if (!primary.length) return { primary: facts, more: [] };
   const more = facts.filter((f) => !shown.has(f));
   return { primary, more };
 }
@@ -154,6 +160,7 @@ export function StageDetails({ stage, rev, bothActive, selectedIter = null, onSe
   return (
     <>
       {stage.shows && <p className="wb-machine-shows">{stage.shows}</p>}
+      {stage.note && <p className="wb-machine-note">{stage.note}</p>}
 
       <FactsTable facts={primary} activeRev={rev} bothActive={bothActive} />
 
@@ -205,6 +212,17 @@ export function StageDetails({ stage, rev, bothActive, selectedIter = null, onSe
                 <strong>{p.name}</strong>
                 {p.what_was_taken ? `, ${p.what_was_taken}` : ""}
               </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {Array.isArray(stage.limits) && stage.limits.length > 0 && (
+        <div className="wb-machine-section">
+          <h4 className="wb-machine-subhead">Not covered</h4>
+          <ul className="wb-machine-limits">
+            {stage.limits.map((item, idx) => (
+              <li key={idx}>{String(item)}</li>
             ))}
           </ul>
         </div>
