@@ -16,6 +16,7 @@ REV_B_BOM = "projects/hs-arm-a/rev-b/BOM.json"
 REV_A_SWEEP = "projects/hs-arm-a/motion_sweep.json"
 REV_B_SWEEP = "projects/hs-arm-a/rev-b/motion_sweep.json"
 BUS_VER = "projects/hs-bus-a/verification.json"
+FEA_PROOF = "projects/hs-arm-a/fea/link_stall_proof.json"
 README_REL = "projects/hs-arm-a/README.md"
 
 
@@ -115,6 +116,7 @@ def build_story(root: Path) -> dict[str, Any]:
     ms_a = _load(root / REV_A_SWEEP)
     ms_b = _load(root / REV_B_SWEEP)
     bus = _load(root / BUS_VER)
+    fea = _load(root / FEA_PROOF)
 
     # Stage 1: requirements
     reach_req = _readme_reach_req(root)
@@ -318,26 +320,129 @@ def build_story(root: Path) -> dict[str, Any]:
     }
 
     # Stage 4: stress
-    not_modelled = f"{README_REL}:Not modelled yet (check before printing)"
-    stage_stress: dict[str, Any] = {
-        "key": "stress",
-        "title": "Link stress (FEM)",
-        "shows": "printed link meshes with no FEM overlay",
-        "facts": [
+    if fea is not None:
+        links = fea.get("links") if isinstance(fea.get("links"), list) else []
+        link_rows: dict[tuple[str, str], tuple[int, dict[str, Any]]] = {}
+        for idx, row in enumerate(links):
+            if isinstance(row, dict) and isinstance(row.get("link"), str) and isinstance(row.get("rev"), str):
+                link_rows[(row["link"], row["rev"])] = (idx, row)
+
+        def _link_field(link_name: str, rev: str, field: str) -> tuple[Any, str | None]:
+            entry = link_rows.get((link_name, rev))
+            if entry is None:
+                return None, None
+            idx, row = entry
+            val = row.get(field)
+            return val, _src(FEA_PROOF, f"links.{idx}.{field}", val is not None)
+
+        ua_stress_a, ua_stress_src_a = _link_field("upper_arm", "A", "max_von_mises_mpa")
+        ua_stress_b, ua_stress_src_b = _link_field("upper_arm", "B", "max_von_mises_mpa")
+        ua_fos_a, ua_fos_src_a = _link_field("upper_arm", "A", "factor_of_safety")
+        ua_fos_b, ua_fos_src_b = _link_field("upper_arm", "B", "factor_of_safety")
+        fa_stress_a, fa_stress_src_a = _link_field("forearm", "A", "max_von_mises_mpa")
+        fa_stress_b, fa_stress_src_b = _link_field("forearm", "B", "max_von_mises_mpa")
+        fa_fos_a, fa_fos_src_a = _link_field("forearm", "A", "factor_of_safety")
+        fa_fos_b, fa_fos_src_b = _link_field("forearm", "B", "factor_of_safety")
+        yield_mpa = _get(fea, "material.yield_mpa")
+        yield_src = _src(FEA_PROOF, "material.yield_mpa", yield_mpa is not None)
+        not_checked = fea.get("not_checked")
+        not_checked_src = _src(FEA_PROOF, "not_checked", isinstance(not_checked, list))
+
+        stress_facts = [
             _fact(
-                "Link structural FEM",
+                "Upper arm peak stress at elbow stall",
+                ua_stress_a,
+                ua_stress_b,
+                "MPa",
+                ua_stress_src_a,
+                ua_stress_src_b,
+                "checked" if ua_stress_a is not None else "not run",
+                "checked" if ua_stress_b is not None else "not run",
+            ),
+            _fact(
+                "Upper arm factor of safety",
+                ua_fos_a,
+                ua_fos_b,
+                "x",
+                ua_fos_src_a,
+                ua_fos_src_b,
+                "not run" if ua_fos_a is None else ("checked" if ua_fos_a >= 2 else "fails"),
+                "not run" if ua_fos_b is None else ("checked" if ua_fos_b >= 2 else "fails"),
+                "rule: >= 2",
+            ),
+            _fact(
+                "Forearm peak stress at wrist stall",
+                fa_stress_a,
+                fa_stress_b,
+                "MPa",
+                fa_stress_src_a,
+                fa_stress_src_b,
+                "checked" if fa_stress_a is not None else "not run",
+                "checked" if fa_stress_b is not None else "not run",
+            ),
+            _fact(
+                "Forearm factor of safety",
+                fa_fos_a,
+                fa_fos_b,
+                "x",
+                fa_fos_src_a,
+                fa_fos_src_b,
+                "not run" if fa_fos_a is None else ("checked" if fa_fos_a >= 2 else "fails"),
+                "not run" if fa_fos_b is None else ("checked" if fa_fos_b >= 2 else "fails"),
+                "rule: >= 2",
+            ),
+            _fact(
+                "Printed PLA yield strength",
+                yield_mpa,
+                yield_mpa,
+                "MPa",
+                yield_src,
+                yield_src,
+                "given" if yield_mpa is not None else "not run",
+                "given" if yield_mpa is not None else "not run",
+            ),
+            _fact(
+                "Base, turntable, wrist and gripper links",
                 None,
                 None,
                 None,
-                not_modelled,
-                not_modelled,
+                not_checked_src,
+                not_checked_src,
                 "not run",
                 "not run",
-                "no FEM on the links yet; not recorded",
-            )
-        ],
-        "iteration": None,
-    }
+                "not analysed in this run",
+            ),
+        ]
+        stage_stress: dict[str, Any] = {
+            "key": "stress",
+            "title": "Link stress (FEM)",
+            "shows": "stall-torque stress on the printed arm links (FieldCraft, linear static)",
+            "note": fea.get("verdict"),
+            "limits": not_checked if isinstance(not_checked, list) else [],
+            "facts": stress_facts,
+            "iteration": None,
+        }
+    else:
+        not_modelled = f"{README_REL}:Not modelled yet (check before printing)"
+        stage_stress = {
+            "key": "stress",
+            "title": "Link stress (FEM)",
+            "shows": "printed link meshes with no FEM overlay",
+            "facts": [
+                _fact(
+                    "Link structural FEM",
+                    None,
+                    None,
+                    None,
+                    not_modelled,
+                    not_modelled,
+                    "not run",
+                    "not run",
+                    "no FEM on the links yet; not recorded",
+                )
+            ],
+            "iteration": None,
+        }
 
     # Stage 5: power
     fuse_hold_key = "electrical.currents.per_port.fuse_hold_a"
