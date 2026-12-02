@@ -174,13 +174,14 @@
  "checks": {
   "equilibrium": "On every run the clamp reaction moment equals minus the applied stall torque to within 1e-6 N.mm."
  },
- "verdict": "Every printed link survives its servo's stall torque with a factor of safety of at least 6 (lowest: rev A upper arm, 6.1). The links are not the arm's limiting part; rev B's limit is the shoulder servo's stall share (see verification.json).",
+ "verdict": "Every printed link and the base, turntable, wrist and gripper base survive their servo's stall torque with a factor of safety of at least 6 (lowest: rev A upper arm, 6.1). The gripper jaw is unresolved: its peak sits at an unfilleted corner on the clamp edge and does not converge. Rev B's limit is the shoulder servo's stall share (see verification.json).",
  "not_checked": [
   "Solid (100% infill) idealisation: HS assumes 60% infill for mass, so real stiffness and strength are lower than modelled",
   "Layer adhesion: the data sheet's strengths are for in-plane loading; stress across layers depends on print orientation",
   "Bolt holes, horn screws and the servo cases themselves are not modelled; contact is idealised by the clamp and the coupling",
   "Static only: no fatigue, creep, impact or temperature",
-  "Base housing, turntable, wrist and gripper links were not analysed in this run"
+  "Rev B's base housing, turntable, wrist and gripper parts (only rev A's were run)",
+  "The gripper jaw (unresolved, see unresolved)"
  ],
  "tool": {
   "name": "FieldCraft",
@@ -188,5 +189,208 @@
   "licence": "Apache-2.0",
   "source": "https://github.com/tangency-labs/fieldcraft"
  },
- "how_to_rerun": "hs_fem_link_check (src/hardware_splicer/integrations/fieldcraft.py) with the faces and axes above; trial scripts in examples/limb_trials_20261202/fieldcraft/"
+ "how_to_rerun": "hs_fem_link_check (src/hardware_splicer/integrations/fieldcraft.py) with the faces and axes above; trial scripts in examples/limb_trials_20261202/fieldcraft/",
+ "other_parts": [
+  {
+   "part": "base_housing",
+   "rev": "A",
+   "case": "yaw stall",
+   "effort_nm": 4.1,
+   "effort_source": "projects/hs-arm-a/urdf/hs_arm_a.urdf:joint base_yaw limit effort",
+   "step_file": "projects/hs-arm-a/print/base_housing.step",
+   "clamp_faces": [
+    4
+   ],
+   "load_faces": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "axis_mm": [
+    0.0,
+    0.0,
+    40.0
+   ],
+   "moment_axis": [
+    0,
+    0,
+    1
+   ],
+   "mesh_size_mm": 1.8,
+   "nodes": 322347,
+   "max_von_mises_mpa": 1.302,
+   "max_displacement_mm": 0.023,
+   "factor_of_safety": 39.16,
+   "equilibrium_error_pct": 0.0,
+   "solve_seconds": 882.81
+  },
+  {
+   "part": "base_housing",
+   "rev": "A",
+   "case": "shoulder stall through the support ring",
+   "effort_nm": 4.1,
+   "effort_source": "projects/hs-arm-a/urdf/hs_arm_a.urdf:joint shoulder limit effort",
+   "step_file": "projects/hs-arm-a/print/base_housing.step",
+   "clamp_faces": [
+    4
+   ],
+   "load_faces": [
+    11
+   ],
+   "axis_mm": [
+    0.0,
+    0.0,
+    45.4
+   ],
+   "moment_axis": [
+    0,
+    1,
+    0
+   ],
+   "mesh_size_mm": 1.8,
+   "nodes": 322347,
+   "max_von_mises_mpa": 0.306,
+   "max_displacement_mm": 0.0045,
+   "factor_of_safety": 166.56,
+   "equilibrium_error_pct": 0.0,
+   "solve_seconds": 386.737
+  },
+  {
+   "part": "turntable",
+   "rev": "A",
+   "case": "shoulder stall",
+   "effort_nm": 4.1,
+   "effort_source": "projects/hs-arm-a/urdf/hs_arm_a.urdf:joint shoulder limit effort",
+   "step_file": "projects/hs-arm-a/print/turntable.step",
+   "clamp_faces": [
+    2
+   ],
+   "load_faces": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "axis_mm": [
+    0.0,
+    0.0,
+    89.95
+   ],
+   "moment_axis": [
+    0,
+    1,
+    0
+   ],
+   "mesh_size_mm": 1.8,
+   "nodes": 80756,
+   "max_von_mises_mpa": 1.908,
+   "max_displacement_mm": 0.0595,
+   "factor_of_safety": 26.73,
+   "equilibrium_error_pct": 0.0,
+   "solve_seconds": 22.948
+  },
+  {
+   "part": "wrist",
+   "rev": "A",
+   "case": "wrist roll stall",
+   "effort_nm": 1.5,
+   "effort_source": "projects/hs-arm-a/urdf/hs_arm_a.urdf:joint wrist_roll limit effort",
+   "step_file": "projects/hs-arm-a/print/wrist.step",
+   "clamp_faces": [
+    4,
+    10
+   ],
+   "load_faces": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "axis_mm": [
+    282.0,
+    0.0,
+    89.95
+   ],
+   "moment_axis": [
+    1,
+    0,
+    0
+   ],
+   "mesh_size_mm": 1.8,
+   "nodes": 74340,
+   "max_von_mises_mpa": 3.635,
+   "max_displacement_mm": 0.0333,
+   "factor_of_safety": 14.03,
+   "equilibrium_error_pct": 0.0,
+   "solve_seconds": 14.265
+  },
+  {
+   "part": "gripper_base",
+   "rev": "A",
+   "case": "gripper stall",
+   "effort_nm": 1.5,
+   "effort_source": "projects/hs-arm-a/urdf/hs_arm_a.urdf:joint gripper limit effort",
+   "step_file": "projects/hs-arm-a/print/gripper_base.step",
+   "clamp_faces": [
+    0
+   ],
+   "load_faces": [
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "axis_mm": [
+    330.95,
+    0.0,
+    111.95
+   ],
+   "moment_axis": [
+    0,
+    -1,
+    0
+   ],
+   "mesh_size_mm": 1.8,
+   "nodes": 62195,
+   "max_von_mises_mpa": 6.857,
+   "max_displacement_mm": 0.1995,
+   "factor_of_safety": 7.44,
+   "equilibrium_error_pct": 0.0,
+   "solve_seconds": 13.093
+  }
+ ],
+ "unresolved": [
+  {
+   "part": "gripper_jaw",
+   "rev": "A",
+   "case": "gripper stall reacted by the gripped object: 29.77 N on the contact face (1.5 N.m over a 50.39 mm lever from the gripper axis)",
+   "runs": [
+    {
+     "mesh_size_mm": 1.8,
+     "nodes": 41560,
+     "max_von_mises_mpa": 48.483,
+     "max_displacement_mm": 0.6252
+    },
+    {
+     "mesh_size_mm": 1.2,
+     "nodes": 132259,
+     "max_von_mises_mpa": 74.19,
+     "max_displacement_mm": 0.6293
+    }
+   ],
+   "peak_location_mm": [
+    351.15,
+    -20.93,
+    113.95
+   ],
+   "reading": "Displacement converges (0.63 mm) and the reaction balances the load, but the peak stress keeps rising with refinement (48.5 -> 74.2 MPa). It sits where the jaw bar's top meets the cheek's inner face, which is both a sharp re-entrant corner (no fillet in the model) and the edge of the clamp. The clamp holds the whole inner cheek face rigid, while the real horn grips only a disc around the axis, so the clamp edge falls on that corner. The nominal bending stress in the 6 mm bar at its root is about 2.8 MPa by hand (29.77 N x 29 mm over a 52.4 x 6 mm section). FieldCraft's stress linearisation could not place points on section lines there ('path point location remains unresolved').",
+   "next": "Add a fillet at the bar-to-cheek corner in build_arm.py, split the cheek faces so only the horn disc is clamped, and rerun; until then the jaw's strength is not shown either way.",
+   "first_attempt_note": "A moment applied through the fingertip faces gave 82.7 MPa, but that is the wrong load: a jaw stalls against an object, which pushes back with one force, not a couple."
+  }
+ ]
 }
