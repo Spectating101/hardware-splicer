@@ -174,7 +174,7 @@
  "checks": {
   "equilibrium": "On every run the clamp reaction moment equals minus the applied stall torque to within 1e-6 N.mm."
  },
- "verdict": "Every printed part that was run survives its servo's stall with a factor of safety of at least 3.5: both revisions' links and gripper jaws, and rev A's base housing, turntable, wrist and gripper base. Lowest: rev B's gripper jaw, 3.57; on rev A, the gripper jaw, 5.83. The jaw needed two rounds of fillets to get there (see gripper_jaw_history). Rev B's limit is the shoulder servo's stall share (see verification.json).",
+ "verdict": "Every printed part that was run survives its servo's stall with a factor of safety of at least 3.5: both revisions' links and gripper jaws, and rev A's base housing, turntable, wrist and gripper base. Lowest: rev B's gripper jaw, 3.57; on rev A, the gripper jaw, 5.83. The jaw first came out at 1.2 and needed two rounds of fillets. Rev B's limit is the shoulder servo's stall share, not the printed parts.",
  "not_checked": [
   "Solid (100% infill) idealisation: HS assumes 60% infill for mass, so real stiffness and strength are lower than modelled",
   "Layer adhesion: the data sheet's strengths are for in-plane loading; stress across layers depends on print orientation",
