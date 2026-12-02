@@ -1,0 +1,30 @@
+{
+ "schema": "hardware_splicer.atlas_feedback.v1",
+ "captured": "2026-12-02",
+ "atlas_entry": {
+  "catalog_id": "github:tholtman1-del/deadboard",
+  "title": "DEADBOARD: board-level repair trainer",
+  "lines": [
+   "line-057"
+  ],
+  "atlas_status": "mapped_tool"
+ },
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "results": [
+  {
+   "step": "Import HS KiCad boards",
+   "what": "Deadboard's KiCad importer (git HEAD) on HS-BUS-A and the ESP32 servo controller rev B, driven from a script",
+   "result": "HS-BUS-A: 35 parts and 296 tracks in 0.1 s (HS reads the same 296 tracks); ESP32 board: 32 parts and 236 tracks",
+   "record": "examples/limb_trials_20261202/deadboard/import_trial.json"
+  },
+  {
+   "step": "Generate repair problems on HS-BUS-A",
+   "what": "Bench supply 12 V on /VIN_12V and objectives V(F1..F3) in 11.4-12.6 V, from HS-BUS-A's record; generateProblem with 2 faults, 8 seeds",
+   "result": "8 of 8 seeds produced 2-fault problems in 0.15-0.8 s (missing fuse, cold joint, cut trace), each checked to fail the bench without overloads; faults cluster on F1-F3 because only the fuses are probed",
+   "record": "examples/limb_trials_20261202/deadboard/hs_bus_a_problems.json"
+  }
+ ],
+ "verdict": "Deadboard can turn HS boards into checked repair exercises, which gives HS's repair-diagnostics lane a test source, but only when HS supplies the bench supply and the objectives.",
+ "not_shown": "Its importer gave /VIN_12V no voltage, read /DXL_VDD1-3 as signals, and attached no bench supply to a board without regulators, so a plain import produces no problems; the SPICE solver, rework tools and browser UI were not exercised.",
+ "caveat": "Apache-2.0; run with Node 22 via tsx from a local clone."
+}

@@ -213,6 +213,54 @@
    "status": "integrated",
    "measured": "4,914 products read; 172 hardware",
    "record": "docs/ATLAS_LEADS_20261128.md"
+  },
+  {
+   "role": "simulation",
+   "name": "FieldCraft",
+   "source": "https://github.com/tangency-labs/fieldcraft",
+   "licence": "Apache-2.0",
+   "how": "separate program (fieldcraft-cli over MCP); hs_fem_link_check",
+   "status": "integrated",
+   "measured": "HS-ARM-A printed links at servo stall: FoS 6.1-16.1 on converged 1.8 mm meshes, equilibrium exact; 23-125 s per link",
+   "record": "projects/hs-arm-a/fea/link_stall_proof.json"
+  },
+  {
+   "role": "cad",
+   "name": "mesh2cad",
+   "source": "https://github.com/emirmrkaljevic/mesh2cad",
+   "licence": "MIT",
+   "how": "separate program in its own venv; hs_mesh_to_cad",
+   "status": "integrated",
+   "measured": "HS-ARM-A 7 of 7 STL parts back to valid STEP, volume within 0.6%, overlap 0.965-1.0; editable script on 5 of 7",
+   "record": "examples/atlas_feedback/mesh2cad_roundtrip_tested_20261202.json"
+  },
+  {
+   "role": "repair",
+   "name": "DEADBOARD",
+   "source": "https://github.com/tholtman1-del/deadboard",
+   "licence": "Apache-2.0",
+   "how": "separate program (Node, local clone); trial harness in examples/limb_trials_20261202/deadboard",
+   "status": "measuring",
+   "measured": "Imports HS-BUS-A (35 parts, 296 tracks); 8 of 8 two-fault repair problems once HS supplies the 12 V bench supply and fuse objectives",
+   "record": "examples/atlas_feedback/deadboard_hs_boards_tested_20261202.json"
+  },
+  {
+   "role": "firmware",
+   "name": "qemu-esp32",
+   "source": "https://github.com/mluis/qemu-esp32",
+   "licence": "Apache-2.0",
+   "how": "candidate: not run, HS has no ESP32 firmware image yet and ESP-IDF (about 2-3 GB) is not installed",
+   "status": "candidate",
+   "measured": "not measured"
+  },
+  {
+   "role": "cad",
+   "name": "Multi-Agent CAD (MAC)",
+   "source": "https://github.com/Pan-Chera/Multi-Agent-CAD",
+   "licence": "MIT",
+   "how": "candidate: its published runs use a paid Qwen API; not run without the owner's OK and a budget",
+   "status": "candidate",
+   "measured": "not measured (benchmark candidate against HS's CadQuery generation)"
   }
  ]
 }

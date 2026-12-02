@@ -1,0 +1,38 @@
+{
+ "schema": "hardware_splicer.atlas_feedback.v1",
+ "captured": "2026-12-02",
+ "atlas_entry": {
+  "chain_id": "chain-e22df4e0054b0a590413",
+  "title": "Printable part to CAD model to FEA deck package",
+  "chain": [
+   "shpigford/nurb",
+   "tangency-labs/solidcraft",
+   "tangency-labs/fieldcraft"
+  ],
+  "atlas_status": "proposed_chain"
+ },
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "results": [
+  {
+   "step": "FieldCraft 0.9.1 CLI over MCP on HS-ARM-A's printed links (STEP)",
+   "what": "Stall-torque proof check: clamp the driving servo's faces, apply the next servo's URDF stall torque as a moment through the servo pocket, linear static, quadratic tets",
+   "result": "Upper arm rev A 8.41 MPa (FoS 6.1 vs printed PLA yield 51 MPa), rev B 6.23 MPa (FoS 8.2); forearm rev A 3.16 MPa (FoS 16.1), rev B 5.79 MPa (FoS 8.8); clamp reaction equals the applied torque on every run; 1.8 mm meshes of 96k-157k nodes solve in 23-125 s",
+   "record": "projects/hs-arm-a/fea/link_stall_proof.json"
+  },
+  {
+   "step": "Mesh convergence on the rev A upper arm",
+   "what": "2.5, 1.8 and 1.4 mm quadratic tet meshes",
+   "result": "Displacement 0.1545 -> 0.1584 -> 0.1595 mm; peak stress 5.95 -> 8.41 -> 8.19 MPa: the default coarse mesh understates the peak by about 40%; the 1.4 mm mesh needs max_factor_entries raised above the 400M default (567M entries, about 4.5 GB)",
+   "record": "projects/hs-arm-a/fea/link_stall_proof.json"
+  },
+  {
+   "step": "Wrapped as an HS toolbelt tool",
+   "what": "hs_fem_link_check runs FieldCraft as a separate program and returns stress, deflection, factor of safety and an equilibrium check",
+   "result": "Reproduces the hand-run trial exactly (5.9498 MPa at node 25834, 0.1545 mm, FoS 8.57, equilibrium error 0.0%) in 13 s end to end",
+   "record": "src/hardware_splicer/integrations/fieldcraft.py"
+  }
+ ],
+ "verdict": "FieldCraft works as HS's structural-analysis limb: it opens STEP, meshes, solves and reports in seconds, and closes HS-ARM-A's 'FEM not run' stage. The chain's middle step (SolidCraft) is not needed when the part already exists as STEP.",
+ "not_shown": "nurb and SolidCraft were not run; nonlinear, contact, thermal and CFD solvers were not exercised; results are a solid-infill idealisation (HS assumes 60% infill) and peak stress at sharp internal corners is mesh-dependent.",
+ "caveat": "Material properties from the Prusament PLA TDS v1.1 (printed specimens, horizontal, ISO 527-1); Poisson's ratio 0.35 assumed."
+}
