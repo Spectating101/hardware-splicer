@@ -77,3 +77,18 @@ def test_a_conversion_that_times_out_is_reported_not_raised(tmp_path, monkeypatc
     res = mesh2cad.convert(stl, tmp_path / "out.step", cadquery_script=tmp_path / "out.py", timeout_s=1)
     assert res["timed_out"] is True and res["exit_code"] is None and res["step"] is None
     assert res["script_refused"] is False and "timed out" in res["message"]
+
+
+def test_a_score_that_times_out_raises_mesh2cad_error(tmp_path):
+    import pytest
+
+    slow_python = tmp_path / "python"
+    slow_python.write_text("#!/bin/sh\nsleep 5\n")
+    slow_python.chmod(0o755)
+    with pytest.raises(mesh2cad.Mesh2CadError, match="timed out after 1 s"):
+        mesh2cad.score(tmp_path / "ref.step", tmp_path / "got.step", python=slow_python, timeout_s=1)
+
+
+def test_score_script_compiles_and_names_its_method():
+    compile(mesh2cad._SCORE_SCRIPT, "<score>", "exec")
+    assert '"iou_method": method' in mesh2cad._SCORE_SCRIPT

@@ -156,16 +156,44 @@ ymin, ymax = min(ref_bb.ymin, got_bb.ymin), max(ref_bb.ymax, got_bb.ymax)
 zmin, zmax = min(ref_bb.zmin, got_bb.zmin), max(ref_bb.zmax, got_bb.zmax)
 
 rng = random.Random(0)
-inter = 0
-union = 0
-for _ in range(n_samples):
-    pt = cq.Vector(rng.uniform(xmin, xmax), rng.uniform(ymin, ymax), rng.uniform(zmin, zmax))
-    in_ref = any(s.isInside(pt) for s in ref_solids)
-    in_got = any(s.isInside(pt) for s in got_solids)
-    if in_ref and in_got:
-        inter += 1
-    if in_ref or in_got:
-        union += 1
+points = [(rng.uniform(xmin, xmax), rng.uniform(ymin, ymax), rng.uniform(zmin, zmax)) for _ in range(n_samples)]
+
+
+def _mesh_inside(solids, pts):
+    # Tessellate the solids and ray-test the points: fast on faceted solids with thousands of faces.
+    verts, tris = [], []
+    for solid in solids:
+        v, t = solid.tessellate(0.05, 0.2)
+        base = len(verts)
+        verts.extend((p.x, p.y, p.z) for p in v)
+        tris.extend((a + base, b + base, c + base) for a, b, c in t)
+    mesh = trimesh.Trimesh(vertices=verts, faces=tris, process=True)
+    if not mesh.is_watertight:
+        return None
+    return [bool(x) for x in mesh.contains(pts)]
+
+
+try:
+    import trimesh
+except ImportError:
+    trimesh = None
+
+
+def _inside(solids, pts):
+    # Per side: the mesh test when its tessellation is watertight, else exact B-rep isInside.
+    if trimesh is not None:
+        hits = _mesh_inside(solids, pts)
+        if hits is not None:
+            return hits, "mesh_contains"
+    return [any(s.isInside(cq.Vector(*pt)) for s in solids) for pt in pts], "brep_isinside"
+
+
+in_ref, ref_method = _inside(ref_solids, points)
+in_got, got_method = _inside(got_solids, points)
+method = ref_method if ref_method == got_method else f"ref:{ref_method},got:{got_method}"
+
+inter = sum(1 for a, b in zip(in_ref, in_got) if a and b)
+union = sum(1 for a, b in zip(in_ref, in_got) if a or b)
 
 iou_sampled = round(inter / union, 4) if union > 0 else 0.0
 
@@ -177,6 +205,9 @@ print(
             "volume_error_pct": volume_error_pct,
             "bbox_max_dev_mm": bbox_max_dev_mm,
             "iou_sampled": iou_sampled,
+            "iou_method": method,
+            "ref_volume_mm3": round(ref_vol, 1),
+            "volume_mm3": round(got_vol, 1),
         }
     )
 )
@@ -189,21 +220,30 @@ def score(
     *,
     python: Path | str | None = None,
     samples: int = 6000,
+    timeout_s: int = 300,
 ) -> dict[str, Any]:
-    """Score a reconstructed STEP against a reference STEP using point-sampled IoU (isInside) in CadQuery."""
+    """Score a reconstructed STEP against a reference STEP by point-sampled IoU in CadQuery.
+
+    The points are tested against tessellated meshes when trimesh is importable in that Python
+    (exact B-rep ``isInside`` is too slow on faceted solids with thousands of faces), else with
+    ``isInside``; ``iou_method`` in the result names which one ran.
+    """
     py = Path(python).expanduser() if python is not None else cad_python()
     if py is None or not py.is_file():
         raise Mesh2CadUnavailable("CadQuery python not found; set HARDWARE_SPLICER_CAD_PYTHON or install cad-venv")
 
     ref_path = Path(ref_step).expanduser().resolve()
     got_path = Path(got_step).expanduser().resolve()
-    run = subprocess.run(
-        [str(py), "-c", _SCORE_SCRIPT, str(ref_path), str(got_path), str(int(samples))],
-        capture_output=True,
-        text=True,
-        timeout=300,
-        check=False,
-    )
+    try:
+        run = subprocess.run(
+            [str(py), "-c", _SCORE_SCRIPT, str(ref_path), str(got_path), str(int(samples))],
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise Mesh2CadError(f"mesh2cad score timed out after {timeout_s} s") from exc
     if run.returncode != 0:
         raise Mesh2CadError(f"mesh2cad score failed (exit {run.returncode}): {_last_output_line(run)}")
     try:
