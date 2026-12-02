@@ -5,7 +5,7 @@ export const KEY_FACTS = {
   stress: [
     "Upper arm factor of safety",
     "Forearm factor of safety",
-    "Printed PLA yield strength",
+    "Gripper jaw factor of safety (gripper stall against an object)",
   ],
   power: ["Holding current (stretched)", "All joints stalled current", "Servo bus protocol"],
   copper: [
