@@ -146,8 +146,64 @@ function MeasureHeadline({ headline }) {
   );
 }
 
+const MEASURE_SECTION_IDS = [
+  ["checkers", "measure-checkers"],
+  ["routers", "measure-routers"],
+  ["predictions", "measure-predictions"],
+];
+
+// The index follows reading: the current section is the last one whose top has passed a line 40% down the scrolling
+// pane, or the last section once the pane is scrolled to the bottom (a short last section never reaches the line).
+const READING_LINE = 0.4;
+
+function scrollParent(el) {
+  for (let node = el?.parentElement; node; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if ((overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight) return node;
+  }
+  return null;
+}
+
+function useSectionSpy(ids, onActive) {
+  const key = ids.join(",");
+  useEffect(() => {
+    if (!key || typeof document === "undefined") return undefined;
+    const els = key.split(",").map((id) => document.getElementById(id)).filter(Boolean);
+    if (!els.length) return undefined;
+    const pane = scrollParent(els[0]);
+    const target = pane ?? window;
+    const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (cb) => { cb(); return 0; };
+    const caf = typeof cancelAnimationFrame === "function" ? cancelAnimationFrame : () => {};
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const top = pane ? pane.getBoundingClientRect().top : 0;
+      const height = pane ? pane.clientHeight : window.innerHeight;
+      const atBottom = pane
+        ? pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2
+        : window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      const line = top + height * READING_LINE;
+      let current = els[0].id;
+      for (const el of els) {
+        if (el.getBoundingClientRect().top <= line) current = el.id;
+      }
+      onActive(atBottom && (pane ? pane.scrollTop > 0 : window.scrollY > 0) ? els[els.length - 1].id : current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = raf(update);
+    };
+    target.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      target.removeEventListener("scroll", onScroll);
+      if (frame) caf(frame);
+    };
+  }, [key, onActive]);
+}
+
 export function MeasuresView({ measures, onSelectPlugin, pluginNames }) {
   const [activeId, setActiveId] = useState(null);
+  const presentIds = measures ? MEASURE_SECTION_IDS.filter(([k]) => measures[k]).map(([, id]) => id) : [];
+  useSectionSpy(presentIds, setActiveId);
   if (!measures) return <ViewEmpty text="Loading the measured records…" />;
   const { checkers, routers, predictions } = measures;
   const sections = [
