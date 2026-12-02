@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**630 modules, 180,738 lines; 547 referenced by a test; 41 called by an engine tool.**
+**630 modules, 180,843 lines; 547 referenced by a test; 41 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 481 | 143,830 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 481 | 143,935 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 141 | 35,159 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 0 | 0 | has its own `python -m` main, and nothing shipped imports it |
@@ -40,7 +40,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | AI, agents and models | 60 | 42 | 19,363 | 55 | 51 | 0 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
 | mechanical, CAD and FEM | 56 | 52 | 19,123 | 47 | 41 | 9 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
 | projects, reviews and evidence | 70 | 42 | 17,633 | 59 | 62 | 3 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
-| other | 66 | 54 | 17,388 | 50 | 50 | 0 | [other](capability_map/other.md) |
+| other | 66 | 54 | 17,493 | 50 | 50 | 0 | [other](capability_map/other.md) |
 | parts, BOM and sourcing | 53 | 39 | 15,951 | 48 | 44 | 1 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
 | robots, arms and motion | 32 | 30 | 12,389 | 31 | 24 | 5 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |
 | firmware and devices | 11 | 10 | 4,063 | 10 | 11 | 2 | [firmware-and-devices](capability_map/firmware-and-devices.md) |

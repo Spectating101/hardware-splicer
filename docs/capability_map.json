@@ -1,13 +1,13 @@
 {
  "schema": "hardware_splicer.capability_map.v2",
  "modules": 630,
- "lines": 180738,
+ "lines": 180843,
  "tested": 547,
  "in_toolbelt": 41,
  "status": {
   "product": {
    "modules": 481,
-   "lines": 143830
+   "lines": 143935
   },
   "research": {
    "modules": 141,
@@ -163,7 +163,7 @@
   "other": {
    "modules": 66,
    "capability_modules": 54,
-   "lines": 17388,
+   "lines": 17493,
    "tested": 50,
    "product": 50,
    "in_toolbelt": 0
@@ -1176,7 +1176,7 @@
 {"module":"machine_project_edit","area":"projects, reviews and evidence","lines":302,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_machine_project_edit.py"],"importers":["machine_project_api"],"imports":["machine_project"],"scripts":[],"about":"Authority-limited authoring operations for canonical machine projects."},
 {"module":"machine_project_seed","area":"mechanical, CAD and FEM","lines":297,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":11,"test_files":["test_change_impact.py","test_engineering_action.py","test_engineering_execution_evidence.py","test_engineering_execution_evidence_api.py","test_engineering_execution_evidence_save_api.py","test_engineering_verification_bridge.py","test_machine_project_seed.py","test_manufacturing_projection.py","test_robot_machine_projection.py","test_robot_topology.py","test_structured_part_roles.py"],"importers":["engineering_api","engineering_planner","keyboard_splice_handoff","machine_project_api"],"imports":["integrations.llm_policy","machine_project","structured_part_roles"],"scripts":[],"about":"Deterministic seeding of a canonical machine project from project intake. The seed creates purpose, requirements, subsystems, components, and declared constraints without inventing pin mappings, mechanical fits, firmware behavior, or verification evidence. On model-first paths component discipline allocation uses declared structured fields only; human-facing part names are labels, not engineering "},
 {"module":"machine_release","area":"projects, reviews and evidence","lines":33,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_machine_project_seed.py","test_machine_release.py"],"importers":["machine_project_api"],"imports":["machine_project"],"scripts":[],"about":"Release-state ordering for canonical machine projects. Release authority is monotonic: evidence supporting a higher state also satisfies lower requested states. Blockers always win. Keep this policy separate from the ontology so API, UI, and future CI gates share one ordering rule."},
-{"module":"machine_story","area":"other","lines":579,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_bench_api.py","test_machine_story.py"],"importers":["bench_api"],"imports":[],"scripts":[],"about":"Build the 7-stage machine story for HS-ARM-A (revs A and B) and HS-BUS-A from tracked JSON records."},
+{"module":"machine_story","area":"other","lines":684,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_bench_api.py","test_machine_story.py"],"importers":["bench_api"],"imports":[],"scripts":[],"about":"Build the 7-stage machine story for HS-ARM-A (revs A and B) and HS-BUS-A from tracked JSON records."},
 {"module":"manufacturing_api","area":"other","lines":62,"plumbing":true,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["product_api"],"imports":["guided_engineering_planner","manufacturing_closure"],"scripts":[],"about":"HTTP surface for cross-domain manufacturing closure."},
 {"module":"manufacturing_closure","area":"circuit boards and electronics","lines":513,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":5,"test_files":["test_engineering_action_mechanical_release_payload.py","test_manufacturing_closure.py","test_manufacturing_closure_deduplication.py","test_manufacturing_identity_collisions.py","test_mechanical_api.py"],"importers":["engineering_action","guided_engineering_planner","manufacturing_api","manufacturing_closure_compat","mechanical_fit_plan_update"],"imports":["machine_project","manufacturing_closure_compat"],"scripts":[],"about":"Cross-domain manufacturing closure for guided hardware and robotics projects. The closure graph reconciles design identities across electrical, firmware, harness, BOM, physical assembly, CAD, and fabrication artifacts. It is deliberately fail-closed: absence, ambiguity, or mixed revisions become blockers rather than being interpreted as manufacturing readiness."},
 {"module":"manufacturing_closure_compat","area":"other","lines":208,"plumbing":true,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["manufacturing_closure"],"imports":["manufacturing_closure"],"scripts":[],"about":"Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. Distinct rows that reuse one canonical connector, harness, model, artifact, instance, or pin identity remain visible as blockers rather than being silently resolved by last-write-wins indexing."},
