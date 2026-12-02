@@ -1,5 +1,6 @@
 {
  "schema": "hardware_splicer.arm_build_verification.v1",
+ "role": "follower",
  "parameters": {
   "upper_arm_mm": 110.0,
   "forearm_mm": 100.0,
@@ -8,6 +9,7 @@
   "plate": 4.0,
   "clear": 0.3,
   "hub_r": 20.0,
+  "jaw_fillet": 8.0,
   "ring_r": 44.0,
   "payload_kg": 0.15,
   "safety_factor": 1.5,
@@ -27,6 +29,21 @@
   "wrist_pitch": "XL430-W250-T",
   "wrist_roll": "XL430-W250-T",
   "gripper": "XL430-W250-T"
+ },
+ "servo_geometry": {
+  "body_mm": [
+   46.5,
+   28.5,
+   34.0
+  ],
+  "horn_offset_mm": 12.0,
+  "horn_r_mm": 9.75,
+  "horn_proud_mm": 6.4,
+  "idler_mm": 4.0,
+  "cheek_boss_mm": {
+   "horn_side": 0.0,
+   "idler_side": 0.0
+  }
  },
  "parts": {
   "base_housing": {
@@ -102,8 +119,8 @@
    "single_body": true
   },
   "gripper_jaw": {
-   "volume_cm3": 23.94,
-   "mass_g": 17.8,
+   "volume_cm3": 24.16,
+   "mass_g": 18.0,
    "bbox_mm": [
     73.0,
     52.5,
@@ -121,33 +138,33 @@
   "forearm_link": 0.0937,
   "wrist_link": 0.086,
   "gripper_link": 0.0817,
-  "jaw_link": 0.0178
+  "jaw_link": 0.018
  },
- "moving_mass_kg": 0.5163,
+ "moving_mass_kg": 0.5165,
  "reach_mm": {
   "tool_from_yaw_axis": 375.9,
   "tool_height_mm": 90.0
  },
  "static_torque": {
   "shoulder": {
-   "static_nm": 1.3475,
-   "with_safety_factor_nm": 2.0213,
+   "static_nm": 1.3482,
+   "with_safety_factor_nm": 2.0223,
    "servo": "XM430-W350-T",
    "stall_nm": 4.1,
    "stall_share": 0.493,
    "pass": true
   },
   "elbow": {
-   "static_nm": 0.7872,
-   "with_safety_factor_nm": 1.1808,
+   "static_nm": 0.7877,
+   "with_safety_factor_nm": 1.1815,
    "servo": "XM430-W350-T",
    "stall_nm": 4.1,
    "stall_share": 0.288,
    "pass": true
   },
   "wrist_pitch": {
-   "static_nm": 0.3939,
-   "with_safety_factor_nm": 0.5908,
+   "static_nm": 0.3941,
+   "with_safety_factor_nm": 0.5912,
    "servo": "XL430-W250-T",
    "stall_nm": 1.5,
    "stall_share": 0.394,
@@ -173,6 +190,7 @@
   "all_stalled_a": 11.1,
   "basis": "current proportional to torque up to the cited stall current at 12 V (approximation)"
  },
+ "fasteners": null,
  "unmodelled": [
   "horn bolt circle and servo side screws",
   "idler horn thickness (4 mm assumed)",

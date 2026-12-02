@@ -32,7 +32,7 @@
     <collision><geometry><mesh filename="meshes/gripper_link.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>
   <link name="jaw_link">
-    <inertial><origin xyz="0.01968 -0.00025 -0.00138"/><mass value="0.0191"/><inertia ixx="6.752e-06" iyy="1.102e-05" izz="1.267e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+    <inertial><origin xyz="0.01970 -0.00025 -0.00137"/><mass value="0.0193"/><inertia ixx="6.822e-06" iyy="1.113e-05" izz="1.281e-05" ixy="0" ixz="0" iyz="0"/></inertial>
     <visual><geometry><mesh filename="meshes/jaw_link.stl" scale="0.001 0.001 0.001"/></geometry></visual>
     <collision><geometry><mesh filename="meshes/jaw_link.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>

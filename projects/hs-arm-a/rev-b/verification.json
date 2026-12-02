@@ -1,5 +1,6 @@
 {
  "schema": "hardware_splicer.arm_build_verification.v1",
+ "role": "follower",
  "parameters": {
   "upper_arm_mm": 110.0,
   "forearm_mm": 100.0,
@@ -8,6 +9,7 @@
   "plate": 4.0,
   "clear": 0.3,
   "hub_r": 20.0,
+  "jaw_fillet": 8.0,
   "ring_r": 44.0,
   "payload_kg": 0.15,
   "safety_factor": 1.5,
@@ -117,8 +119,8 @@
    "single_body": true
   },
   "gripper_jaw": {
-   "volume_cm3": 25.7,
-   "mass_g": 19.1,
+   "volume_cm3": 25.92,
+   "mass_g": 19.3,
    "bbox_mm": [
     73.0,
     51.5,
@@ -136,33 +138,33 @@
   "forearm_link": 0.0916,
   "wrist_link": 0.084,
   "gripper_link": 0.0787,
-  "jaw_link": 0.0191
+  "jaw_link": 0.0193
  },
- "moving_mass_kg": 0.4555,
+ "moving_mass_kg": 0.4557,
  "reach_mm": {
   "tool_from_yaw_axis": 370.5,
   "tool_height_mm": 85.9
  },
  "static_torque": {
   "shoulder": {
-   "static_nm": 1.2894,
-   "with_safety_factor_nm": 1.9342,
+   "static_nm": 1.2901,
+   "with_safety_factor_nm": 1.9352,
    "servo": "STS3215-12V",
    "stall_nm": 2.942,
-   "stall_share": 0.657,
+   "stall_share": 0.658,
    "pass": false
   },
   "elbow": {
-   "static_nm": 0.7629,
-   "with_safety_factor_nm": 1.1443,
+   "static_nm": 0.7634,
+   "with_safety_factor_nm": 1.145,
    "servo": "STS3215-12V",
    "stall_nm": 2.942,
    "stall_share": 0.389,
    "pass": true
   },
   "wrist_pitch": {
-   "static_nm": 0.3763,
-   "with_safety_factor_nm": 0.5645,
+   "static_nm": 0.3766,
+   "with_safety_factor_nm": 0.5649,
    "servo": "STS3215-12V",
    "stall_nm": 2.942,
    "stall_share": 0.192,
@@ -170,14 +172,14 @@
   }
  },
  "base_yaw_overturning": {
-  "moment_nm": 1.289,
+  "moment_nm": 1.29,
   "servo_side_load_rating_nm": null,
   "ratio_if_horn_carried_it": null,
   "design_response": "support ring r=44.0 mm under the turntable with a 1 mm PTFE washer carries it",
   "basis": "STS3215-12V: no published side-load rating; the support ring carries it"
  },
  "tip_over": {
-  "arm_moment_nm": 1.289,
+  "arm_moment_nm": 1.29,
   "base_kg": 0.193,
   "base_restoring_nm": 0.142,
   "free_standing_stable": false,

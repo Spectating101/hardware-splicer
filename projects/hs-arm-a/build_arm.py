@@ -82,6 +82,11 @@ P = {
     "forearm_mm": 100.0,       # elbow axis to wrist-pitch axis
     "wrist_mm": 72.0,          # wrist-pitch axis to wrist-roll horn face; wrist_link needs at least 68.3
     "wall": 3.0, "plate": 4.0, "clear": 0.3, "hub_r": 20.0,
+    # Fillet where the jaw bar leaves the cheek plates. Behind that edge only the two 4 mm cheeks carry the bar, so the
+    # corner takes the whole grip moment: at gripper stall rev A's sharp corner reached 41 MPa (factor of safety 1.2 on
+    # printed PLA's 51 MPa) and an 8 mm fillet 16.6 MPa (3.1). FieldCraft, horn and idler discs clamped, converged at
+    # 1.8 and 1.2 mm meshes; projects/hs-arm-a/fea/link_stall_proof.json, "gripper_jaw".
+    "jaw_fillet": 8.0,
     "ring_r": 44.0, "payload_kg": 0.15, "safety_factor": 1.5, "max_stall_share": 0.5,
     "pla_g_cm3": 1.24, "fill": 0.6, "bed_mm": (220.0, 220.0, 250.0),
 }
@@ -301,7 +306,20 @@ def gripper_parts(p4):
                 # the bar crossing the jaw starts outside the servo body's swing radius (front corners at 18.2 mm)
                 box(gx + math.hypot(BODY_L / 2 - HORN_OFF, BODY_W / 2) + 1.5, tool[0] + 8, CHEEK_NEG[0], CHEEK_POS[1], gz - 4, gz + 2),
                 box(tool[0], tool[0] + 8, -8, 8, p4[2] + 2, gz + 2))
-    return union(plate, bracket, web, fixed_jaw), g, tool, jaw
+    return union(plate, bracket, web, fixed_jaw), g, tool, fillet_bar_root(jaw, gx + P["hub_r"], (gz - 4, gz + 2))
+
+
+def fillet_bar_root(jaw, x_root, bar_z):
+    """Round the four edges where the jaw bar's top and bottom meet the cheek plates' front faces (x = x_root)."""
+    edges = []
+    for e in jaw.Edges():
+        a, b = e.startPoint(), e.endPoint()
+        along_y = abs(a.y - b.y) > 0.5 and abs(a.x - b.x) < 1e-3 and abs(a.z - b.z) < 1e-3
+        if along_y and abs(a.x - x_root) < 0.05 and any(abs(a.z - z) < 0.05 for z in bar_z):
+            edges.append(e)
+    if len(edges) != 4:
+        raise SystemExit(f"jaw fillet: expected 4 bar-root edges at x={x_root:.2f}, found {len(edges)}")
+    return jaw.fillet(P["jaw_fillet"], edges)
 
 
 def base_parts():
