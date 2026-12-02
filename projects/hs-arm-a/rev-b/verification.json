@@ -10,6 +10,7 @@
   "clear": 0.3,
   "hub_r": 20.0,
   "jaw_fillet": 8.0,
+  "jaw_inner_fillet": 3.0,
   "ring_r": 44.0,
   "payload_kg": 0.15,
   "safety_factor": 1.5,
@@ -119,7 +120,7 @@
    "single_body": true
   },
   "gripper_jaw": {
-   "volume_cm3": 25.92,
+   "volume_cm3": 25.98,
    "mass_g": 19.3,
    "bbox_mm": [
     73.0,
