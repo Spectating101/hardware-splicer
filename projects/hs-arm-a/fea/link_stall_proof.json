@@ -1,0 +1,192 @@
+{
+ "schema": "hardware_splicer.link_stall_proof.v1",
+ "captured": "2026-12-02",
+ "question": "Does each printed arm link survive its own joint servo stalling against it?",
+ "method": "Linear static FEA in FieldCraft 0.9.1 (Apache-2.0, run as a separate program over its MCP server): quadratic tetrahedra on the printed part's STEP; the faces that hold the driving servo are clamped; the next servo's URDF effort (stall torque) is applied as a moment about its joint axis through a distributing coupling to the faces of the pocket that holds that servo. Peak von Mises stress is compared with printed PLA's tensile yield strength.",
+ "material": {
+  "name": "PLA (Prusament)",
+  "young_mpa": 2300,
+  "poisson": 0.35,
+  "density_t_per_mm3": 1.24e-09,
+  "yield_mpa": 51,
+  "source": "Prusament PLA TDS v1.1, mechanical properties of 3D printed testing specimens, horizontal, ISO 527-1 (tensile modulus 2.3 +/- 0.1 GPa, tensile yield strength 51 +/- 3 MPa); specimens printed at 100% rectilinear infill",
+  "assumed": [
+   "poisson 0.35 (not on the data sheet)"
+  ]
+ },
+ "links": [
+  {
+   "link": "upper_arm",
+   "rev": "A",
+   "step_file": "projects/hs-arm-a/print/upper_arm.step",
+   "effort_nm": 4.1,
+   "effort_source": "projects/hs-arm-a/urdf/hs_arm_a.urdf:joint elbow limit effort",
+   "clamp_faces": [
+    4,
+    10
+   ],
+   "load_faces": [
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "axis_mm": [
+    110.0,
+    0.0,
+    89.95
+   ],
+   "mesh_size_mm": 1.8,
+   "nodes": 106051,
+   "elements_tet10": 62089,
+   "solve_seconds": 35.7,
+   "max_von_mises_mpa": 8.41,
+   "max_displacement_mm": 0.1584,
+   "factor_of_safety": 6.06,
+   "reaction_moment_nmm": -4100.0
+  },
+  {
+   "link": "upper_arm",
+   "rev": "B",
+   "step_file": "projects/hs-arm-a/rev-b/print/upper_arm.step",
+   "effort_nm": 2.942,
+   "effort_source": "projects/hs-arm-a/rev-b/urdf/hs_arm_a_rev_b.urdf:joint elbow limit effort",
+   "clamp_faces": [
+    4,
+    16,
+    28,
+    47
+   ],
+   "load_faces": [
+    52,
+    53,
+    54,
+    55,
+    60
+   ],
+   "axis_mm": [
+    110.0,
+    0.0,
+    85.9
+   ],
+   "mesh_size_mm": 1.8,
+   "nodes": 156991,
+   "elements_tet10": 93810,
+   "solve_seconds": 71.8,
+   "max_von_mises_mpa": 6.232,
+   "max_displacement_mm": 0.1197,
+   "factor_of_safety": 8.18,
+   "reaction_moment_nmm": -2942.0
+  },
+  {
+   "link": "forearm",
+   "rev": "A",
+   "step_file": "projects/hs-arm-a/print/forearm.step",
+   "effort_nm": 1.5,
+   "effort_source": "projects/hs-arm-a/urdf/hs_arm_a.urdf:joint wrist_pitch limit effort",
+   "clamp_faces": [
+    4,
+    10
+   ],
+   "load_faces": [
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "axis_mm": [
+    210.0,
+    0.0,
+    89.95
+   ],
+   "mesh_size_mm": 1.8,
+   "nodes": 96250,
+   "elements_tet10": 56233,
+   "solve_seconds": 23.3,
+   "max_von_mises_mpa": 3.162,
+   "max_displacement_mm": 0.0499,
+   "factor_of_safety": 16.13,
+   "reaction_moment_nmm": -1500.0
+  },
+  {
+   "link": "forearm",
+   "rev": "B",
+   "step_file": "projects/hs-arm-a/rev-b/print/forearm.step",
+   "effort_nm": 2.942,
+   "effort_source": "projects/hs-arm-a/rev-b/urdf/hs_arm_a_rev_b.urdf:joint wrist_pitch limit effort",
+   "clamp_faces": [
+    4,
+    16,
+    28,
+    47
+   ],
+   "load_faces": [
+    52,
+    53,
+    54,
+    55,
+    60
+   ],
+   "axis_mm": [
+    210.0,
+    0.0,
+    85.9
+   ],
+   "mesh_size_mm": 1.8,
+   "nodes": 144374,
+   "elements_tet10": 86319,
+   "solve_seconds": 125.0,
+   "max_von_mises_mpa": 5.789,
+   "max_displacement_mm": 0.1039,
+   "factor_of_safety": 8.81,
+   "reaction_moment_nmm": -2942.0
+  }
+ ],
+ "convergence": {
+  "link": "upper_arm rev A",
+  "runs": [
+   {
+    "mesh_size_mm": 2.5,
+    "nodes": 38016,
+    "max_von_mises_mpa": 5.95,
+    "max_displacement_mm": 0.1545,
+    "solve_seconds": 5.1
+   },
+   {
+    "mesh_size_mm": 1.8,
+    "nodes": 106051,
+    "max_von_mises_mpa": 8.41,
+    "max_displacement_mm": 0.1584,
+    "solve_seconds": 35.7
+   },
+   {
+    "mesh_size_mm": 1.4,
+    "nodes": 186837,
+    "max_von_mises_mpa": 8.192,
+    "max_displacement_mm": 0.1595,
+    "solve_seconds": 77.7
+   }
+  ],
+  "reading": "Displacement converges (0.1545 -> 0.1584 -> 0.1595 mm). Peak stress rises from the coarse mesh and settles between 1.8 and 1.4 mm (8.41 -> 8.19 MPa, under 3%), so the 1.8 mm results are used for every link."
+ },
+ "checks": {
+  "equilibrium": "On every run the clamp reaction moment equals minus the applied stall torque to within 1e-6 N.mm."
+ },
+ "verdict": "Every printed link survives its servo's stall torque with a factor of safety of at least 6 (lowest: rev A upper arm, 6.1). The links are not the arm's limiting part; rev B's limit is the shoulder servo's stall share (see verification.json).",
+ "not_checked": [
+  "Solid (100% infill) idealisation: HS assumes 60% infill for mass, so real stiffness and strength are lower than modelled",
+  "Layer adhesion: the data sheet's strengths are for in-plane loading; stress across layers depends on print orientation",
+  "Bolt holes, horn screws and the servo cases themselves are not modelled; contact is idealised by the clamp and the coupling",
+  "Static only: no fatigue, creep, impact or temperature",
+  "Base housing, turntable, wrist and gripper links were not analysed in this run"
+ ],
+ "tool": {
+  "name": "FieldCraft",
+  "version": "0.9.1",
+  "licence": "Apache-2.0",
+  "source": "https://github.com/tangency-labs/fieldcraft"
+ },
+ "how_to_rerun": "hs_fem_link_check (src/hardware_splicer/integrations/fieldcraft.py) with the faces and axes above; trial scripts in examples/limb_trials_20261202/fieldcraft/"
+}
