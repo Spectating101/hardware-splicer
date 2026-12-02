@@ -174,14 +174,13 @@
  "checks": {
   "equilibrium": "On every run the clamp reaction moment equals minus the applied stall torque to within 1e-6 N.mm."
  },
- "verdict": "Every printed link and the base, turntable, wrist and gripper base survive their servo's stall torque with a factor of safety of at least 6 (lowest: rev A upper arm, 6.1). The gripper jaw is unresolved: its peak sits at an unfilleted corner on the clamp edge and does not converge. Rev B's limit is the shoulder servo's stall share (see verification.json).",
+ "verdict": "Every printed part that was run survives its servo's stall with a factor of safety of at least 3.5: both revisions' links and gripper jaws, and rev A's base housing, turntable, wrist and gripper base. Lowest: rev B's gripper jaw, 3.57; on rev A, the gripper jaw, 5.83. The jaw needed two rounds of fillets to get there (see gripper_jaw_history). Rev B's limit is the shoulder servo's stall share (see verification.json).",
  "not_checked": [
   "Solid (100% infill) idealisation: HS assumes 60% infill for mass, so real stiffness and strength are lower than modelled",
   "Layer adhesion: the data sheet's strengths are for in-plane loading; stress across layers depends on print orientation",
   "Bolt holes, horn screws and the servo cases themselves are not modelled; contact is idealised by the clamp and the coupling",
   "Static only: no fatigue, creep, impact or temperature",
-  "Rev B's base housing, turntable, wrist and gripper parts (only rev A's were run)",
-  "The gripper jaw (unresolved, see unresolved)"
+  "Rev B's base housing, turntable, wrist and gripper base (rev B's links and jaw were run)"
  ],
  "tool": {
   "name": "FieldCraft",
@@ -362,35 +361,358 @@
    "factor_of_safety": 7.44,
    "equilibrium_error_pct": 0.0,
    "solve_seconds": 13.093
-  }
- ],
- "unresolved": [
+  },
   {
    "part": "gripper_jaw",
    "rev": "A",
-   "case": "gripper stall reacted by the gripped object: 29.77 N on the contact face (1.5 N.m over a 50.39 mm lever from the gripper axis)",
-   "runs": [
+   "case": "gripper stall against an object",
+   "effort_nm": 1.5,
+   "effort_source": "projects/hs-arm-a/urdf/hs_arm_a.urdf:joint gripper limit effort",
+   "step_file": "projects/hs-arm-a/print/gripper_jaw.step",
+   "clamp": "nodes of the cheek faces [14, 15] within 9.75 mm of the gripper axis: where the horn and idler discs hold the jaw",
+   "load_faces": [
+    31
+   ],
+   "load": "30.64 N normal to the contact face, total; the face is horizontal, so the lever is the horizontal distance 48.95 mm from the axis",
+   "axis_mm": [
+    330.95,
+    0.0,
+    111.95
+   ],
+   "mesh_series": [
     {
      "mesh_size_mm": 1.8,
-     "nodes": 41560,
-     "max_von_mises_mpa": 48.483,
-     "max_displacement_mm": 0.6252
+     "nodes": 56448,
+     "max_von_mises_mpa": 8.15,
+     "peak_xyz_mm": [
+      354.14,
+      -20.66,
+      115.56
+     ],
+     "max_displacement_mm": 0.396,
+     "force_balance_error_pct": 0.0
     },
     {
      "mesh_size_mm": 1.2,
-     "nodes": 132259,
-     "max_von_mises_mpa": 74.19,
-     "max_displacement_mm": 0.6293
+     "nodes": 152014,
+     "max_von_mises_mpa": 8.746,
+     "peak_xyz_mm": [
+      350.55,
+      23.4,
+      115.37
+     ],
+     "max_displacement_mm": 0.3964,
+     "force_balance_error_pct": 0.0
+    },
+    {
+     "mesh_size_mm": 1.1,
+     "nodes": 186855,
+     "max_von_mises_mpa": 8.354,
+     "peak_xyz_mm": [
+      350.56,
+      -21.0,
+      115.72
+     ],
+     "max_displacement_mm": 0.3966,
+     "force_balance_error_pct": 0.0
     }
    ],
-   "peak_location_mm": [
-    351.15,
-    -20.93,
-    113.95
+   "converged": true,
+   "mesh_size_mm": 1.2,
+   "nodes": 152014,
+   "max_von_mises_mpa": 8.746,
+   "max_displacement_mm": 0.3966,
+   "factor_of_safety": 5.83,
+   "equilibrium_error_pct": 0.0,
+   "reported": "the highest peak of the three meshes",
+   "design": "8 mm fillets on the bar's corners at the cheeks' front edge and 3 mm fillets on its edges along the cheeks' inner faces (build_arm.py P['jaw_fillet'], P['jaw_inner_fillet'])"
+  },
+  {
+   "part": "gripper_jaw",
+   "rev": "B",
+   "case": "gripper stall against an object",
+   "effort_nm": 2.942,
+   "effort_source": "projects/hs-arm-a/rev-b/urdf/hs_arm_a_rev_b.urdf:joint gripper limit effort",
+   "step_file": "projects/hs-arm-a/rev-b/print/gripper_jaw.step",
+   "clamp": "nodes of the cheek faces [51, 54] within 10.0 mm of the gripper axis: where the horn and idler discs hold the jaw",
+   "load_faces": [
+    40
    ],
-   "reading": "Displacement converges (0.63 mm) and the reaction balances the load, but the peak stress keeps rising with refinement (48.5 -> 74.2 MPa). It sits where the jaw bar's top meets the cheek's inner face, which is both a sharp re-entrant corner (no fillet in the model) and the edge of the clamp. The clamp holds the whole inner cheek face rigid, while the real horn grips only a disc around the axis, so the clamp edge falls on that corner. The nominal bending stress in the 6 mm bar at its root is about 2.8 MPa by hand (29.77 N x 29 mm over a 52.4 x 6 mm section). FieldCraft's stress linearisation could not place points on section lines there ('path point location remains unresolved').",
-   "next": "Add a fillet at the bar-to-cheek corner in build_arm.py, split the cheek faces so only the horn disc is clamped, and rerun; until then the jaw's strength is not shown either way.",
-   "first_attempt_note": "A moment applied through the fingertip faces gave 82.7 MPa, but that is the wrong load: a jaw stalls against an object, which pushes back with one force, not a couple."
+   "load": "60.04 N normal to the contact face, total; the face is horizontal, so the lever is the horizontal distance 49.0 mm from the axis",
+   "axis_mm": [
+    325.5,
+    0.0,
+    107.9
+   ],
+   "mesh_series": [
+    {
+     "mesh_size_mm": 1.8,
+     "nodes": 86488,
+     "max_von_mises_mpa": 14.305,
+     "peak_xyz_mm": [
+      348.04,
+      21.58,
+      112.05
+     ],
+     "max_displacement_mm": 0.7366,
+     "force_balance_error_pct": 0.0
+    },
+    {
+     "mesh_size_mm": 1.2,
+     "nodes": 177191,
+     "max_von_mises_mpa": 14.107,
+     "peak_xyz_mm": [
+      348.57,
+      21.4,
+      111.6
+     ],
+     "max_displacement_mm": 0.7377,
+     "force_balance_error_pct": 0.0
+    },
+    {
+     "mesh_size_mm": 1.1,
+     "nodes": 218105,
+     "max_von_mises_mpa": 14.279,
+     "peak_xyz_mm": [
+      348.21,
+      21.53,
+      111.9
+     ],
+     "max_displacement_mm": 0.738,
+     "force_balance_error_pct": 0.0
+    }
+   ],
+   "converged": true,
+   "mesh_size_mm": 1.8,
+   "nodes": 86488,
+   "max_von_mises_mpa": 14.305,
+   "max_displacement_mm": 0.738,
+   "factor_of_safety": 3.57,
+   "equilibrium_error_pct": 0.0,
+   "reported": "the highest peak of the three meshes",
+   "design": "8 mm fillets on the bar's corners at the cheeks' front edge and 3 mm fillets on its edges along the cheeks' inner faces (build_arm.py P['jaw_fillet'], P['jaw_inner_fillet'])"
   }
- ]
+ ],
+ "gripper_jaw_history": {
+  "summary": "The jaw as first designed was the arm's weakest printed part. Its bar is carried behind the cheeks' front edge only by the two cheek plates, so the bar's sharp corners there took the whole grip moment. Two rounds of fillets fixed it; every number below is a FieldCraft run with the clamp and load described in other_parts.",
+  "hand_check": "Grip moment at the cheeks' front edge: 30.64 N x 28.95 mm = 887 N.mm. Carried by the two cheek strips the bar's 6 mm depth meets (2 x 4 x 6 mm), the nominal bending stress is about 18.5 MPa before any corner effect. An earlier note gave 2.8 MPa by using the bar's whole 52.4 mm width; that width has nothing behind it at that edge.",
+  "rounds": [
+   {
+    "design": "as first built, sharp corners",
+    "rev_A": [
+     {
+      "mesh_size_mm": 1.8,
+      "nodes": 41560,
+      "max_von_mises_mpa": 42.825,
+      "peak_xyz_mm": [
+       350.78,
+       23.4,
+       107.95
+      ],
+      "max_displacement_mm": 0.8154,
+      "force_balance_error_pct": 0.0
+     },
+     {
+      "mesh_size_mm": 1.2,
+      "nodes": 132259,
+      "max_von_mises_mpa": 42.577,
+      "peak_xyz_mm": [
+       350.95,
+       -21.0,
+       113.95
+      ],
+      "max_displacement_mm": 0.8184,
+      "force_balance_error_pct": 0.0
+     }
+    ],
+    "rev_B": [
+     {
+      "mesh_size_mm": 1.8,
+      "nodes": 73615,
+      "max_von_mises_mpa": 33.664,
+      "peak_xyz_mm": [
+       345.89,
+       -22.26,
+       103.9
+      ],
+      "max_displacement_mm": 1.3578,
+      "force_balance_error_pct": 0.0
+     },
+     {
+      "mesh_size_mm": 1.2,
+      "nodes": 160007,
+      "max_von_mises_mpa": 43.873,
+      "peak_xyz_mm": [
+       345.79,
+       -22.91,
+       103.9
+      ],
+      "max_displacement_mm": 1.376,
+      "force_balance_error_pct": 0.0
+     }
+    ],
+    "reading": "Rev A 42.8 then 42.6 MPa (factor of safety 1.2); rev B 33.7 then 43.9 MPa and rising: the corner at the cheeks' front edge."
+   },
+   {
+    "design": "8 mm fillets at the cheeks' front edge only",
+    "rev_A": [
+     {
+      "mesh_size_mm": 1.8,
+      "nodes": 59678,
+      "max_von_mises_mpa": 15.875,
+      "peak_xyz_mm": [
+       356.17,
+       -21.0,
+       113.98
+      ],
+      "max_displacement_mm": 0.4281,
+      "force_balance_error_pct": 0.0
+     },
+     {
+      "mesh_size_mm": 1.2,
+      "nodes": 160950,
+      "max_von_mises_mpa": 16.643,
+      "peak_xyz_mm": [
+       357.47,
+       -21.0,
+       114.09
+      ],
+      "max_displacement_mm": 0.4286,
+      "force_balance_error_pct": 0.0
+     }
+    ],
+    "rev_B": [
+     {
+      "mesh_size_mm": 1.8,
+      "nodes": 89387,
+      "max_von_mises_mpa": 23.699,
+      "peak_xyz_mm": [
+       350.29,
+       21.67,
+       109.9
+      ],
+      "max_displacement_mm": 0.7931,
+      "force_balance_error_pct": 0.0
+     },
+     {
+      "mesh_size_mm": 1.2,
+      "nodes": 189932,
+      "max_von_mises_mpa": 25.682,
+      "peak_xyz_mm": [
+       351.2,
+       21.7,
+       103.9
+      ],
+      "max_displacement_mm": 0.795,
+      "force_balance_error_pct": 0.0
+     },
+     {
+      "mesh_size_mm": 1.1,
+      "nodes": 230712,
+      "max_von_mises_mpa": 27.897,
+      "peak_xyz_mm": [
+       351.71,
+       -21.7,
+       103.89
+      ],
+      "max_displacement_mm": 0.7954,
+      "force_balance_error_pct": 0.0
+     }
+    ],
+    "reading": "Rev A 15.9 then 16.6 MPa; rev B 23.7, 25.7, 27.9 MPa, still rising. The peak moved to where the bar's top and bottom meet the cheeks' inner faces, a sharp edge that a finer mesh keeps finding."
+   },
+   {
+    "design": "plus 3 mm fillets on the bar's edges along the cheeks' inner faces (current)",
+    "rev_A": [
+     {
+      "mesh_size_mm": 1.8,
+      "nodes": 56448,
+      "max_von_mises_mpa": 8.15,
+      "peak_xyz_mm": [
+       354.14,
+       -20.66,
+       115.56
+      ],
+      "max_displacement_mm": 0.396,
+      "force_balance_error_pct": 0.0
+     },
+     {
+      "mesh_size_mm": 1.2,
+      "nodes": 152014,
+      "max_von_mises_mpa": 8.746,
+      "peak_xyz_mm": [
+       350.55,
+       23.4,
+       115.37
+      ],
+      "max_displacement_mm": 0.3964,
+      "force_balance_error_pct": 0.0
+     },
+     {
+      "mesh_size_mm": 1.1,
+      "nodes": 186855,
+      "max_von_mises_mpa": 8.354,
+      "peak_xyz_mm": [
+       350.56,
+       -21.0,
+       115.72
+      ],
+      "max_displacement_mm": 0.3966,
+      "force_balance_error_pct": 0.0
+     }
+    ],
+    "rev_B": [
+     {
+      "mesh_size_mm": 1.8,
+      "nodes": 86488,
+      "max_von_mises_mpa": 14.305,
+      "peak_xyz_mm": [
+       348.04,
+       21.58,
+       112.05
+      ],
+      "max_displacement_mm": 0.7366,
+      "force_balance_error_pct": 0.0
+     },
+     {
+      "mesh_size_mm": 1.2,
+      "nodes": 177191,
+      "max_von_mises_mpa": 14.107,
+      "peak_xyz_mm": [
+       348.57,
+       21.4,
+       111.6
+      ],
+      "max_displacement_mm": 0.7377,
+      "force_balance_error_pct": 0.0
+     },
+     {
+      "mesh_size_mm": 1.1,
+      "nodes": 218105,
+      "max_von_mises_mpa": 14.279,
+      "peak_xyz_mm": [
+       348.21,
+       21.53,
+       111.9
+      ],
+      "max_displacement_mm": 0.738,
+      "force_balance_error_pct": 0.0
+     }
+    ],
+    "reading": "Converged: rev A 8.2-8.7 MPa, rev B 14.1-14.3 MPa across three meshes."
+   }
+  ],
+  "superseded_runs": [
+   {
+    "what": "The whole inner cheek faces clamped, 29.77 N",
+    "result": "48.5 MPa at 1.8 mm, 74.2 MPa at 1.2 mm, not converging",
+    "why_superseded": "The clamp's edge fell on the sharp corner, adding a second singularity; the horn holds only a disc. The force also used the slanted 50.39 mm distance to the contact face instead of the 48.95 mm horizontal lever, 3% low."
+   },
+   {
+    "what": "A moment applied through the fingertip faces",
+    "result": "82.7 MPa",
+    "why_superseded": "Wrong load: a stalled jaw is pushed back by one force from the object, not a couple."
+   }
+  ]
+ }
 }
