@@ -231,7 +231,7 @@
    "licence": "MIT",
    "how": "separate program in its own venv; hs_mesh_to_cad",
    "status": "integrated",
-   "measured": "HS-ARM-A 7 of 7 STL parts back to valid STEP, volume within 0.6%, overlap 0.965-1.0; editable script on 5 of 7",
+   "measured": "HS-ARM-A 7 of 7 STL parts back to valid STEP, volume within 0.6%, overlap 0.965-1.0, editable script on 5 of 7; SO-101's published parts 9 of 10 back to valid STEP, volume within 0.34%, overlap 0.979-0.999, faceted with no editable script",
    "record": "examples/atlas_feedback/mesh2cad_roundtrip_tested_20261202.json"
   },
   {
