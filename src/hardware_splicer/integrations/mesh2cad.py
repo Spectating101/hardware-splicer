@@ -169,7 +169,17 @@ def _mesh_inside(solids, pts):
         tris.extend((a + base, b + base, c + base) for a, b, c in t)
     mesh = trimesh.Trimesh(vertices=verts, faces=tris, process=True)
     if not mesh.is_watertight:
-        return None
+        # Face-by-face tessellation can leave seam vertices a hair apart; weld them at 1e-5 mm.
+        mesh = trimesh.Trimesh(vertices=verts, faces=tris, process=False)
+        mesh.merge_vertices(digits_vertex=5)
+        mesh.update_faces(mesh.nondegenerate_faces())
+        mesh.remove_unreferenced_vertices()
+    if not mesh.is_watertight:
+        # Close pinholes left at faceted seams, but only if the patched mesh still has the solid's volume.
+        brep_vol = sum(s.Volume() for s in solids)
+        mesh.fill_holes()
+        if not (mesh.is_watertight and brep_vol > 0 and abs(mesh.volume - brep_vol) <= 1e-3 * brep_vol):
+            return None
     return [bool(x) for x in mesh.contains(pts)]
 
 
