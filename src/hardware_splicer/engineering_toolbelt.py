@@ -13,6 +13,7 @@ Tools that need CAD or simulation libraries run in the native interpreter named 
 """
 from __future__ import annotations
 
+import contextvars
 import html
 import json
 import os
@@ -30,6 +31,13 @@ from .objective_project import ObjectiveProject
 from .state_paths import repo_root
 
 REPO = repo_root()
+
+# A long tool reports progress through this when a job runner set one (see engineering_toolbelt_api); else None.
+_PROGRESS: contextvars.ContextVar[Callable[[dict[str, Any]], None] | None] = contextvars.ContextVar("hs_tool_progress", default=None)
+
+
+def _progress_sink() -> Callable[[dict[str, Any]], None] | None:
+    return _PROGRESS.get()
 
 
 @dataclass(frozen=True)
@@ -775,11 +783,15 @@ DEFAULT_PLA_MATERIAL = {
     "poisson": 0.35,
     "density": 1.24e-9,
     "yield_mpa": 51,
-    "source": "Prusament PLA TDS v1.1, printed specimens (horizontal, ISO 527-1); poisson assumed",
+    "layer_mpa": 17,
+    "source": "Prusament PLA TDS v1.1 (27 Jul 2022): tensile yield 51 +/- 3 MPa on printed specimens (horizontal, ISO 527-1), "
+              "interlayer adhesion 17 +/- 3 MPa (Prusa Polymers method); poisson assumed",
 }
 FEM_LINK_BOUNDARY = (
     "Linear static, solid (100% infill) idealisation of the printed part; a real print with sparse infill is weaker. "
-    "The clamp and load are idealised (no bolts, screws or contact); not a print-quality, layer-adhesion or fatigue check."
+    "Layers: peak tension across them is compared with the data sheet's interlayer adhesion for each build direction; "
+    "shear between layers is not checked. The clamp and load are idealised (no bolts, screws or contact); "
+    "not a print-quality or fatigue check."
 )
 DEFAULT_MIN_SAFETY_FACTOR = 2.0
 MESH2CAD_BOUNDARY = "Geometry round trip only; scan noise and real-world meshes not covered by this score."
@@ -789,13 +801,15 @@ DEADBOARD_BOUNDARY = (
 )
 
 
-def _fem_link_check(args, project):
-    """Stall-load proof check of a printed part via FieldCraft CLI, over a mesh study."""
+def _resolve_in(raw: Any, base: Path) -> Path:
+    path = Path(str(raw)).expanduser()
+    return path if path.is_absolute() else base / path
+
+
+def _stall_case(args: dict[str, Any], step: Path, on_progress=None) -> tuple[dict[str, Any] | None, list[str], str]:
+    """One stall check: (result, problems, summary). A tool or input error returns no result and one problem."""
     from .integrations import fieldcraft
 
-    step = Path(str(args["step"])).expanduser()
-    if not step.is_absolute():
-        step = (project.root / step) if project else (REPO / step)
     material = {**DEFAULT_PLA_MATERIAL, **dict(args.get("material") or {})}
     min_fos = float(args.get("min_safety_factor", DEFAULT_MIN_SAFETY_FACTOR))
     if "mesh_study_mm" in args:
@@ -819,30 +833,115 @@ def _fem_link_check(args, project):
             moment_axis=list(args.get("moment_axis") or (0, 1, 0)),
             clamp_radius_mm=args.get("clamp_radius_mm"),
             clamp_centre_mm=args.get("clamp_centre_mm"),
+            clamp_axis=args.get("clamp_axis"),
+            clamp_edge_band_mm=args.get("clamp_edge_band_mm"),
+            print_up=args.get("print_up"),
             pick_tolerance_mm=float(args.get("pick_tolerance_mm", fieldcraft.DEFAULT_PICK_TOLERANCE_MM)),
+            on_progress=on_progress,
         )
     except (fieldcraft.FieldCraftUnavailable, fieldcraft.FieldCraftError, ValueError, FileNotFoundError) as exc:
-        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=FEM_LINK_BOUNDARY)
+        return None, [str(exc)], str(exc)
     problems = []
     fos = res.get("factor_of_safety")
     if isinstance(fos, (int, float)) and fos < min_fos:
-        problems.append(f"factor of safety {fos} is below the required {min_fos:g}")
+        problems.append(f"factor of safety {fos} is below the required {min_fos:g} ({res['governs']})")
+    rows = res.get("by_print_up")
+    if rows and not res.get("print_up"):
+        weak = [a for a, r in rows.items() if isinstance(r["factor_of_safety"], (int, float)) and r["factor_of_safety"] < min_fos]
+        if weak and isinstance(fos, (int, float)) and fos >= min_fos:
+            problems.append(
+                f"holds only if printed the right way: with {' or '.join(a + ' up' for a in weak)} the layers give "
+                f"{', '.join(str(rows[a]['factor_of_safety']) for a in weak)}; print with {res['best_print_up']} up "
+                f"({fos}) and give print_up")
     if not res["converged"]:
         problems.append(f"not converged: {res['reading']}")
+    chosen = res.get("print_up") or res.get("best_print_up")
+    row = (rows or {}).get(chosen)
+    if row and res["converged"] and row["governs"] == "layer bond" and not row["tension_converged"]:
+        problems.append(f"tension across the layers ({chosen} up) not converged: {row['tension_reading']}")
     if res["equilibrium_error_pct"] > 1.0:
         problems.append(f"the clamp reaction misses the applied load by {res['equilibrium_error_pct']}%")
     if res.get("stopped"):
         problems.append(f"the {res['stopped']['mesh_size_mm']} mm mesh did not run: {res['stopped']['error']}")
-    sources = [str(res["material_source"])] if res.get("material_source") else []
     sizes = ", ".join(f"{r['mesh_size_mm']:g}" for r in res["mesh_series"])
     faces = lambda nums: ", ".join(str(n) for n in nums)
     held = f" within {args['clamp_radius_mm']:g} mm of the axis" if args.get("clamp_radius_mm") is not None else ""
     summary = (
-        f"peak von Mises {res['max_von_mises_mpa']} MPa, factor of safety {fos} (required {min_fos:g}); "
+        f"peak von Mises {res['max_von_mises_mpa']} MPa, factor of safety {fos} (required {min_fos:g}; {res['governs']}); "
         f"meshes {sizes} mm, {'converged' if res['converged'] else 'not converged'}; "
         f"held on face {faces(res['clamp_faces'])}{held}, loaded on face {faces(res['load_faces'])}"
     )
+    edge = res.get("clamp_edge")
+    if edge and edge.get("peak_on_edge_in"):
+        summary += f"; the clamp rim's {edge['raw_peak_mpa']} MPa is left out (rigid-clamp artefact)"
+    return res, problems, summary
+
+
+def _fem_link_check(args, project):
+    """Stall-load proof check of a printed part via FieldCraft CLI, over a mesh study."""
+    step = _resolve_in(args["step"], project.root if project else REPO)
+    res, problems, summary = _stall_case(args, step, on_progress=_progress_sink())
+    if res is None:
+        return _envelope(False, summary, {"error": summary}, problems=problems, boundary=FEM_LINK_BOUNDARY)
+    sources = [str(res["material_source"])] if res.get("material_source") else []
     return _envelope(True, summary, res, problems=problems, sources=sources, boundary=FEM_LINK_BOUNDARY)
+
+
+# What a build's load case may set; anything else in a case (part, why, servo) is description.
+STALL_CASE_KEYS = ("axis_mm", "moment_axis", "effort_nm", "force_n", "clamp_at", "clamp_faces", "clamp_radius_mm",
+                   "clamp_centre_mm", "clamp_axis", "clamp_edge_band_mm", "load_at", "load_faces", "mesh_study_mm", "print_up")
+
+
+def _fem_build_cases(args, project):
+    """Run the stall checks a build wrote for its printed parts (fea/load_cases.json), one after another."""
+    path = _resolve_in(args["cases"], project.root if project else REPO)
+    try:
+        spec = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        msg = f"cannot read load cases {path}: {exc}"
+        return _envelope(False, msg, {"error": msg}, problems=[msg], boundary=FEM_LINK_BOUNDARY)
+    wanted = set(args.get("parts") or [])
+    cases = [c for c in spec.get("cases", []) if not wanted or c["part"] in wanted]
+    if not cases:
+        msg = "no load case matches " + (", ".join(sorted(wanted)) if wanted else str(path))
+        return _envelope(False, msg, {"error": msg}, problems=[msg], boundary=FEM_LINK_BOUNDARY)
+    sink = _progress_sink()
+    overrides = {k: args[k] for k in ("mesh_study_mm", "min_safety_factor", "material", "print_up") if k in args}
+    root = path.parent.parent  # the build's output folder: cases name their STEP files relative to it
+    rows, details, problems = [], [], []
+    for i, case in enumerate(cases, 1):
+        label = f"{case['part']} · {case['case']}"
+        if sink:
+            sink({"event": "case_start", "index": i, "of": len(cases), "case": label})
+        call_args = {k: case[k] for k in STALL_CASE_KEYS if k in case} | overrides
+
+        def forward(ev, label=label, i=i):
+            sink({**ev, "case": label, "case_index": i, "cases": len(cases)})
+
+        res, case_problems, summary = _stall_case(call_args, (root / case["step"]).resolve(), on_progress=forward if sink else None)
+        problems += [f"{label}: {p}" for p in case_problems]
+        rows.append({
+            "part": case["part"], "case": case["case"],
+            "factor_of_safety": res["factor_of_safety"] if res else None,
+            "peak_mpa": res["max_von_mises_mpa"] if res else None,
+            "governs": res["governs"] if res else None,
+            "best_print_up": res.get("best_print_up") if res else None,
+            "converged": res["converged"] if res else None,
+            "flags": len(case_problems),
+        })
+        details.append({"part": case["part"], "case": case["case"], "summary": summary, "problems": case_problems, "result": res})
+        if sink:
+            sink({"event": "case_done", "index": i, "of": len(cases), "case": label, "factor_of_safety": rows[-1]["factor_of_safety"]})
+    ran = [r for r in rows if isinstance(r["factor_of_safety"], (int, float))]
+    weakest = min(ran, key=lambda r: r["factor_of_safety"]) if ran else None
+    summary = (f"{len(cases)} load cases from {spec.get('design') or root.name}: "
+               + (f"weakest {weakest['part']} ({weakest['case']}) at factor of safety {weakest['factor_of_safety']}; "
+                  if weakest else "none ran; ")
+               + f"{sum(1 for r in rows if r['flags'])} flagged")
+    result = {"cases_file": str(path), "design": spec.get("design"), "skipped": spec.get("skipped"),
+              "cases": rows, "details": details}
+    return _envelope(bool(ran), summary, result, problems=problems, sources=[DEFAULT_PLA_MATERIAL["source"]],
+                     boundary=FEM_LINK_BOUNDARY)
 
 
 def _mesh_to_cad(args, project):
@@ -1243,7 +1342,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "faces, or a total force on them (a gripper jaw: stall torque over the lever). Clamp: whole faces, or with "
              "clamp_radius_mm only the clamp-face nodes within that radius of the axis (where a servo horn grips). Faces by "
              "number or by points on them (clamp_at, load_at). Flags a factor of safety below min_safety_factor (default 2), "
-             "an unconverged peak and an unbalanced reaction. Defaults to printed PLA.",
+             "an unconverged peak and an unbalanced reaction. Defaults to printed PLA, including the tension across its layers "
+             "against the data sheet's interlayer adhesion for each build direction.",
              _obj({"step": {"type": "string"},
                    "axis_mm": {"type": "array", "items": {"type": "number"}, "description": "[x, y, z] mm: a point on the joint axis"},
                    "clamp_faces": {"type": "array", "items": {"type": "integer"}},
@@ -1259,11 +1359,29 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "clamp_centre_mm": {"type": "array", "items": {"type": "number"}, "description": "a point on the clamp axis, default axis_mm"},
                    "mesh_study_mm": {"type": "array", "items": {"type": "number"}, "description": "mesh sizes, default [2.5, 1.8, 1.4]"},
                    "mesh_size_mm": {"type": "number", "description": "one mesh only: reported as not converged"},
+                   "clamp_edge_band_mm": {"type": "number", "description": "with clamp_radius_mm: leave nodes this close to "
+                                          "the held disc's rim out of the judged peak (default: the coarsest mesh size)"},
+                   "clamp_axis": {"type": "array", "items": {"type": "number"},
+                                  "description": "direction of the clamp disc's axis (the driving horn's), default moment_axis"},
+                   "print_up": {"type": "string", "enum": ["x", "y", "z"],
+                                "description": "build direction; without it the result gives each direction and flags a part "
+                                               "that holds only one way up"},
                    "min_safety_factor": {"type": "number", "description": "default 2"},
                    "pick_tolerance_mm": {"type": "number", "description": "how far a point may be from its face, default 0.5"},
-                   "material": {"type": "object", "description": "{young, poisson, density, yield_mpa, source?}"}},
+                   "material": {"type": "object", "description": "{young, poisson, density, yield_mpa, layer_mpa?, source?}"}},
                   ["step", "axis_mm"]), _fem_link_check,
              check_key=lambda a: f"fem_link:{a.get('step')}"),
+    ToolSpec("hs_fem_build_cases", "Run the stall checks a build wrote for its printed parts (fea/load_cases.json: each part "
+             "held where its driving horn grips, loaded by the next servo's stall torque, faces given as points), one after "
+             "another with hs_fem_link_check's mesh study and flags. Returns one row per case, weakest first in the summary.",
+             _obj({"cases": {"type": "string", "description": "path to a build's fea/load_cases.json"},
+                   "parts": {"type": "array", "items": {"type": "string"}, "description": "only these parts (default all)"},
+                   "mesh_study_mm": {"type": "array", "items": {"type": "number"}, "description": "override every case's study"},
+                   "print_up": {"type": "string", "enum": ["x", "y", "z"], "description": "one build direction for every part"},
+                   "min_safety_factor": {"type": "number", "description": "default 2"},
+                   "material": {"type": "object", "description": "{young, poisson, density, yield_mpa, layer_mpa?, source?}"}},
+                  ["cases"]), _fem_build_cases,
+             check_key=lambda a: f"fem_cases:{a.get('cases')}"),
     ToolSpec("hs_mesh_to_cad", "Convert an STL mesh to a B-rep STEP solid via mesh2cad (retrying once without --cadquery "
              "if script generation is refused), and optionally score against a reference STEP using point-sampled IoU.",
              _obj({"stl": {"type": "string"}, "out_step": {"type": "string"},
@@ -1304,8 +1422,18 @@ def tool_specs() -> list[ToolSpec]:
     return list(TOOLS.values())
 
 
-def call(name: str, args: dict[str, Any] | None) -> dict[str, Any]:
-    """Run one tool; errors and refusals come back in the envelope, never as a bare exception."""
+def call(name: str, args: dict[str, Any] | None, *, progress: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
+    """Run one tool; errors and refusals come back in the envelope, never as a bare exception.
+
+    ``progress``, if given, receives the tool's progress events (only long tools send any)."""
+    token = _PROGRESS.set(progress)
+    try:
+        return _call(name, args)
+    finally:
+        _PROGRESS.reset(token)
+
+
+def _call(name: str, args: dict[str, Any] | None) -> dict[str, Any]:
     args = dict(args or {})
     spec = TOOLS.get(name)
     if spec is None:

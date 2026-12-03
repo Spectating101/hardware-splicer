@@ -174,6 +174,8 @@ def _fake_result(**over):
         "reading": "the peak moved 2.6% between the two finest meshes", "equilibrium_error_pct": 0.0,
         "stopped": None, "material_source": "test", "mesh_series": [{"mesh_size_mm": 2.5}, {"mesh_size_mm": 1.8}],
         "clamp_faces": [14, 15], "load_faces": [31],
+        "governs": "von Mises against in-plane yield (no layer-bond figure)", "by_print_up": None, "print_up": None,
+        "best_print_up": None,
     }
     res.update(over)
     return res
@@ -214,3 +216,125 @@ def test_stall_check_refuses_two_loads_or_missing_faces(tmp_path, monkeypatch):
                                effort_nm=1.0, force_n=[0, 0, 1])
     with pytest.raises(ValueError, match="clamp and load faces"):
         fieldcraft.stall_check(step, axis_mm=[0, 0, 0], material=tb.DEFAULT_PLA_MATERIAL, clamp_faces=[1], effort_nm=1.0)
+
+
+def _runs(vm, tension):
+    """Fake mesh runs: von Mises peaks and (x, y, z) peak tensions, coarsest first."""
+    return [{"max_von_mises_mpa": v, "max_tension_mpa": dict(zip("xyz", t))} for v, t in zip(vm, tension)]
+
+
+def test_update_tension_keeps_the_largest_tensile_normal_stress_per_axis():
+    tension = {a: {"mpa": 0.0, "node": None} for a in "xyz"}
+    fieldcraft._update_tension({"nodes": [
+        {"node": 1, "stress": [3.0, -9.0, 1.0, 0.5, 0.0, 0.0]},
+        {"node": 2, "stress": [2.0, 4.0, -7.0, 0.0, 0.0, 0.0]},
+    ]}, tension)
+    # compression never counts against the layer bond
+    assert tension == {"x": {"mpa": 3.0, "node": 1}, "y": {"mpa": 4.0, "node": 2}, "z": {"mpa": 1.0, "node": 1}}
+
+
+def test_judge_layers_takes_the_weaker_of_yield_and_layer_bond_per_build_direction():
+    runs = _runs([14.0, 14.3, 14.2], [(10.0, 4.8, 7.3), (10.6, 4.9, 7.4), (10.7, 4.9, 7.4)])
+    got = fieldcraft.judge_layers(runs, yield_mpa=51, layer_mpa=17, print_up=None)
+    assert got["von_mises_fos"] == pytest.approx(3.57, abs=0.01)
+    rows = got["by_print_up"]
+    assert rows["x"]["factor_of_safety"] == pytest.approx(1.59, abs=0.01) and rows["x"]["governs"] == "layer bond"
+    assert rows["y"]["factor_of_safety"] == pytest.approx(3.47, abs=0.01)
+    assert got["best_print_up"] == "y" and got["worst_print_up"] == "x"
+    assert got["factor_of_safety"] == rows["y"]["factor_of_safety"] and "the best direction" in got["governs"]
+    assert rows["y"]["tension_converged"] is True
+    chosen = fieldcraft.judge_layers(runs, yield_mpa=51, layer_mpa=17, print_up="x")
+    assert chosen["factor_of_safety"] == rows["x"]["factor_of_safety"] and "printed with x up" in chosen["governs"]
+    # no layer figure for the material: von Mises alone, as before
+    plain = fieldcraft.judge_layers(runs, yield_mpa=51, layer_mpa=None, print_up=None)
+    assert plain["by_print_up"] is None and plain["factor_of_safety"] == plain["von_mises_fos"]
+
+
+def test_stall_check_refuses_a_bad_print_direction_or_clamp_axis(tmp_path, monkeypatch):
+    fake = tmp_path / "fieldcraft-cli"
+    fake.write_text("#!/bin/sh\n", encoding="utf-8")
+    monkeypatch.setenv("HARDWARE_SPLICER_FIELDCRAFT_CLI", str(fake))
+    step = tmp_path / "p.step"
+    step.write_text("ISO-10303-21;\n", encoding="utf-8")
+    base = dict(axis_mm=[0, 0, 0], material=tb.DEFAULT_PLA_MATERIAL, clamp_faces=[1], load_faces=[2], effort_nm=1.0)
+    with pytest.raises(ValueError, match="print_up"):
+        fieldcraft.stall_check(step, print_up="up", **base)
+    with pytest.raises(ValueError, match="clamp_axis"):
+        fieldcraft.stall_check(step, clamp_axis=[0, 0, 0], **base)
+
+
+def _layered(fos=3.47, best="y", x=1.59, tension_converged=True):
+    rows = {a: {"factor_of_safety": f, "layer_fos": f, "governs": "layer bond", "tension_converged": tension_converged,
+                "tension_reading": "the peak rises at every refinement"} for a, f in (("x", x), ("y", fos), ("z", 2.29))}
+    return _fake_result(factor_of_safety=fos, by_print_up=rows, best_print_up=best,
+                        governs=f"layer bond, printed with {best} up (the best direction)")
+
+
+def test_hs_fem_link_check_flags_a_part_that_holds_only_one_way_up(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(fieldcraft, "stall_check", lambda step, **kw: (seen.update(kw), _layered())[1])
+    args = {"step": "x.step", "axis_mm": [0, 0, 0], "clamp_faces": [1], "load_faces": [2], "effort_nm": 1.5}
+    env = tb.call("hs_fem_link_check", args)
+    assert env["problems"] == ["holds only if printed the right way: with x up the layers give 1.59; print with y up (3.47) and give print_up"]
+    assert seen["material"]["layer_mpa"] == 17 and "interlayer adhesion 17" in seen["material"]["source"]
+    monkeypatch.setattr(fieldcraft, "stall_check", lambda step, **kw: (seen.update(kw), {**_layered(), "print_up": "y"})[1])
+    env = tb.call("hs_fem_link_check", {**args, "print_up": "y", "clamp_axis": [1, 0, 0]})
+    assert env["ok"] and seen["print_up"] == "y" and seen["clamp_axis"] == [1, 0, 0]
+    monkeypatch.setattr(fieldcraft, "stall_check", lambda step, **kw: {**_layered(tension_converged=False), "print_up": "y"})
+    env = tb.call("hs_fem_link_check", {**args, "print_up": "y"})
+    assert env["problems"] == ["tension across the layers (y up) not converged: the peak rises at every refinement"]
+
+
+def test_hs_fem_build_cases_runs_each_case_from_the_build_folder_with_progress(tmp_path, monkeypatch):
+    import json
+    (tmp_path / "fea").mkdir()
+    cases = {"design": "arm_x", "skipped": [], "cases": [
+        {"part": "jaw", "case": "grip", "step": "print/jaw.step", "axis_mm": [1, 2, 3], "force_n": [0, 0, 30.0],
+         "clamp_at": [[1, 2, 3]], "load_at": [[4, 5, 6]], "clamp_radius_mm": 10.0, "why": "test", "servo": "S"},
+        {"part": "link", "case": "stall", "step": "print/link.step", "axis_mm": [0, 0, 0], "effort_nm": 2.9,
+         "clamp_at": [[0, 0, 1]], "load_at": [[0, 0, 2]], "mesh_study_mm": [3.0, 2.4]},
+    ]}
+    (tmp_path / "fea" / "load_cases.json").write_text(json.dumps(cases), encoding="utf-8")
+    calls = []
+
+    def fake(step, *, on_progress=None, **kw):
+        calls.append((step, kw))
+        if on_progress:  # only a job runner listens
+            on_progress({"event": "mesh_done", "index": 1, "of": 1, "mesh_size_mm": 2.5, "peak_mpa": 1.0, "nodes": 10})
+        return _fake_result(factor_of_safety=1.5 if step.name == "jaw.step" else 6.0)
+
+    monkeypatch.setattr(fieldcraft, "stall_check", fake)
+    events = []
+    env = tb.call("hs_fem_build_cases", {"cases": str(tmp_path / "fea" / "load_cases.json")}, progress=events.append)
+    assert [c[0] for c in calls] == [tmp_path / "print" / "jaw.step", tmp_path / "print" / "link.step"]
+    assert "servo" not in calls[0][1] and calls[0][1]["force_n"] == [0, 0, 30.0] and calls[0][1]["clamp_radius_mm"] == 10.0
+    assert calls[1][1]["mesh_study_mm"] == [3.0, 2.4]
+    assert [r["factor_of_safety"] for r in env["result"]["cases"]] == [1.5, 6.0]
+    assert env["summary"].startswith("2 load cases from arm_x: weakest jaw (grip) at factor of safety 1.5; 1 flagged")
+    assert env["problems"] == ["jaw · grip: factor of safety 1.5 is below the required 2 (von Mises against in-plane yield (no layer-bond figure))"]
+    assert [e["event"] for e in events] == ["case_start", "mesh_done", "case_done", "case_start", "mesh_done", "case_done"]
+    assert events[1]["case"] == "jaw · grip" and events[1]["case_index"] == 1 and events[1]["cases"] == 2
+    only = tb.call("hs_fem_build_cases", {"cases": str(tmp_path / "fea" / "load_cases.json"), "parts": ["link"], "mesh_study_mm": [2.0]})
+    assert [r["part"] for r in only["result"]["cases"]] == ["link"] and calls[-1][1]["mesh_study_mm"] == [2.0]
+    none = tb.call("hs_fem_build_cases", {"cases": str(tmp_path / "fea" / "load_cases.json"), "parts": ["nope"]})
+    assert not none["ok"] and none["problems"] == ["no load case matches nope"]
+
+
+def test_nodes_near_the_clamp_rim_are_those_by_the_held_discs_edge_in_each_held_plane():
+    # disc of radius 10 about the y axis through the origin, held in the planes y = 0 and y = 20
+    coords = {1: (0.0, 0.0, 0.0), 2: (5.0, 0.0, 0.0), 3: (10.5, 0.0, 0.0), 4: (0.0, 20.0, 9.0), 5: (14.0, 0.0, 0.0),
+              6: (10.0, 10.0, 0.0), 7: (0.0, 20.0, 3.0)}
+    held = [1, 2, 7]
+    near = fieldcraft.nodes_near_clamp_rim(coords, held + [4], (0.0, 0.0, 0.0), (0.0, 1.0, 0.0), 10.0, 2.0)
+    # 3 and 4 sit by the rim in a held plane; 6 is at the rim's radius but 10 mm along the axis; 5 is 4 mm out
+    assert near == {3, 4}
+
+
+def test_a_disc_clamp_is_judged_beyond_its_rim_and_a_face_clamp_on_every_node():
+    edge = {"away_max_von_mises_mpa": 4.5, "away_peak_xyz_mm": [27.0, -21.0, 106.0], "away_max_tension_mpa": {"x": 4.4, "y": 1.4, "z": 2.0}}
+    runs = [{"max_von_mises_mpa": 7.0, "peak_xyz_mm": [1.6, 23.4, 80.3], "max_tension_mpa": {"x": 6, "y": 3, "z": 4}, "clamp_edge": edge}]
+    disc, judged = fieldcraft.judged_series(runs)
+    assert disc and judged[0]["max_von_mises_mpa"] == 4.5 and judged[0]["max_tension_mpa"]["x"] == 4.4
+    assert runs[0]["max_von_mises_mpa"] == 7.0  # the raw run is kept as it was
+    plain = [{k: v for k, v in runs[0].items() if k != "clamp_edge"}]
+    assert fieldcraft.judged_series(plain) == (False, plain)
