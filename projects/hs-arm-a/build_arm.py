@@ -119,6 +119,7 @@ def use_servo(family: str) -> None:
 HOLES = None
 LEADER = False
 FASTENER_CUTS = None
+GEOM = {}  # joint points and base heights from the last build(), for the stress load cases
 use_servo("x430")
 
 
@@ -366,6 +367,7 @@ def base_parts():
     cradle = box(-hx - w, hx + w, -HALF_OUT, HALF_OUT, top + disc_t - 0.01, sz - HORN_OFF).cut(
         box(-hx, hx, -HALF_IN, HALF_IN, sz - HORN_OFF - BODY_L / 2 - c, sz - HORN_OFF + 1))
     turntable = union(cyl(P["ring_r"], "z", top, top + disc_t, (0, 0, 0)), cradle)
+    GEOM.update(plate_t=plate_t, yaw_face=yaw_face, top=top, disc_t=disc_t)
     return housing, yaw_pt, turntable, shoulder_pt
 
 
@@ -375,6 +377,7 @@ def build():
     p3 = (p2[0] + P["forearm_mm"], 0.0, p1[2])
     p4 = (p3[0] + P["wrist_mm"], 0.0, p1[2])
     grip_base, g, tool, jaw = gripper_parts(p4)
+    GEOM.update(yaw_pt=yaw_pt, p1=p1, p2=p2, p3=p3, p4=p4, g=g, tool=tool)
     placements = {
         "base_yaw": (yaw_pt, (0, 0, 1), (-1, 0, 0)),
         "shoulder": (p1, (0, 1, 0), (0, 0, -1)),
@@ -409,6 +412,134 @@ def build():
     return printed, s, links, joints, tool
 
 
+# --- stress load cases ---------------------------------------------------------------------------------------------
+def _stall(joint):
+    servo_name = JOINT_SERVO[joint]
+    return SERVOS[servo_name]["stall_nm_12v"], f"{servo_name} stall torque at 12 V (build_arm.py SERVOS)"
+
+
+def _cheek_clamp(axis_pt):
+    """Points on the two faces a pitch servo grips (its horn and its idler side) and the horn disc about its axis."""
+    px, _, pz = axis_pt
+    horn_y = BODY_D / 2 + HORN_H if HORN_GAP > HORN_H else CHEEK_POS[0]       # boss end face, or the cheek's inner face
+    idler_y = -(BODY_D / 2 + IDLER_H) if IDLER_GAP > IDLER_H else CHEEK_NEG[1]
+    off = 0.75 * HORN_R  # inside the horn disc, clear of rev B's horn screws (9.8 mm square) and centre bore
+    return {"clamp_at": [[px + off, horn_y, pz], [px + off, idler_y, pz]], "clamp_radius_mm": HORN_R,
+            "clamp_centre_mm": list(axis_pt), "clamp_axis": [0, 1, 0]}
+
+
+def _box_pocket(x0, x1, y_half, z0, z1):
+    """Points on a +X-open pocket's back wall, sides, floor and roof (the faces that hold the next servo's body)."""
+    xm, zm = (x0 + x1) / 2, (z0 + z1) / 2
+    return [[x0, 0.0, zm], [xm, y_half, zm], [xm, -y_half, zm], [xm, 0.0, z0], [xm, 0.0, z1]]
+
+
+def load_cases():
+    """Stall load cases for every printed part, from this build's own geometry: each part held where its driving
+    horn grips it and loaded by the next servo's stall torque through the pocket that holds that servo (a gripper jaw:
+    the gripper's stall torque as a force on its contact pad). Faces are given as points, since face numbers change
+    whenever a part is edited."""
+    g, c, w = GEOM, C, P["wall"]
+    cases, skipped = [], []
+    if LEADER:
+        return [], [{"what": "every part", "why": "the leader is moved by hand with torque off, so servo stall does not load it"}]
+
+    def moment(part, case, joint, axis_pt, axis, clamp, load_at, why, **extra):
+        effort, source = _stall(joint)
+        if effort is None:
+            skipped.append({"what": f"{part}: {case}", "why": f"{JOINT_SERVO[joint]} publishes no stall torque"})
+            return
+        cases.append({"part": part, "case": case, "step": f"print/{part}.step", "joint": joint, "servo": JOINT_SERVO[joint],
+                      "effort_nm": effort, "effort_source": source, "axis_mm": list(axis_pt), "moment_axis": list(axis),
+                      **clamp, "load_at": load_at, "why": why, **extra})
+
+    hz_pitch = BODY_W / 2 + c
+
+    def cradle_points(nx, pz):
+        back, front = nx - HORN_OFF - BODY_L / 2 - c, nx - HORN_OFF
+        return _box_pocket(back, front, HALF_IN, pz - hz_pitch, pz + hz_pitch)
+
+    bench = {"clamp_at": [[0.0, 0.0, 0.0]]}
+    plate_t, yaw_face, top = g["plate_t"], g["yaw_face"], g["top"]
+    hx0, hx1 = -HORN_OFF - BODY_L / 2 - c, -HORN_OFF + BODY_L / 2 + c
+    hy = BODY_W / 2 + c
+    zm = (plate_t + yaw_face - 4) / 2
+    yaw_pocket = [[-HORN_OFF, 0.0, plate_t], [hx0, 0.0, zm], [hx1, 0.0, zm], [-HORN_OFF, hy, zm], [-HORN_OFF, -hy, zm]]
+    yaw_axis_pt = (0.0, 0.0, yaw_face)
+    big = {"mesh_study_mm": [3.0, 2.4, 1.8]}  # 150 mm plate: a 1.4 mm mesh needs more memory than this machine has
+    moment("base_housing", "yaw stall", "base_yaw", yaw_axis_pt, (0, 0, 1), bench, yaw_pocket,
+           "bottom held on the bench; the yaw servo's stall torque reacts on its pocket", **big)
+    moment("base_housing", "shoulder stall through the support ring", "shoulder", (0.0, 0.0, top - 1.0), (0, 1, 0), bench,
+           [[P["ring_r"] - 2.0, 0.0, top - 1.0]],
+           "bottom held on the bench; the shoulder's stall torque as a moment on the ring the turntable rides on", **big)
+
+    sz = GEOM["p1"][2]
+    hxs = BODY_W / 2 + c
+    z_floor, z_open = sz - HORN_OFF - BODY_L / 2 - c, sz - HORN_OFF
+    zs = (z_floor + z_open) / 2
+    off = 0.75 * HORN_R
+    moment("turntable", "shoulder stall", "shoulder", GEOM["p1"], (0, 1, 0),
+           {"clamp_at": [[off, 0.0, top]], "clamp_radius_mm": HORN_R, "clamp_centre_mm": [0.0, 0.0, top], "clamp_axis": [0, 0, 1]},
+           [[0.0, 0.0, z_floor], [hxs, 0.0, zs], [-hxs, 0.0, zs], [0.0, HALF_IN, zs], [0.0, -HALF_IN, zs]],
+           "held only where the yaw horn grips its disc (the ring under it is left out, so this is the harder case); "
+           "the shoulder's stall torque reacts on the shoulder servo's pocket")
+    p1, p2, p3, p4 = GEOM["p1"], GEOM["p2"], GEOM["p3"], GEOM["p4"]
+    moment("upper_arm", "elbow stall", "elbow", p2, (0, 1, 0), _cheek_clamp(p1), cradle_points(p2[0], p2[2]),
+           "held where the shoulder horn and idler grip the cheeks; the elbow's stall torque reacts on the elbow servo's pocket")
+    moment("forearm", "wrist pitch stall", "wrist_pitch", p3, (0, 1, 0), _cheek_clamp(p2), cradle_points(p3[0], p3[2]),
+           "held where the elbow horn and idler grip the cheeks; the wrist pitch stall torque reacts on its servo's pocket")
+    rear = p4[0] - BODY_D - c
+    hz_lo, hz_hi = p4[2] - HORN_OFF - BODY_L / 2 - c, p4[2] - HORN_OFF + BODY_L / 2 + c
+    xm, zr = (rear + p4[0] - 14) / 2, p4[2] - HORN_OFF
+    hyr = BODY_W / 2 + c
+    moment("wrist", "wrist roll stall", "wrist_roll", p4, (1, 0, 0), _cheek_clamp(p3),
+           [[rear, 0.0, zr], [xm, hyr, zr], [xm, -hyr, zr], [xm, 0.0, hz_lo], [xm, 0.0, hz_hi]],
+           "held where the wrist pitch horn and idler grip the cheeks; the roll servo's stall torque reacts on its pocket")
+    face = p4[0] + HORN_H
+    gx, _, gz = GEOM["g"]
+    moment("gripper_base", "gripper stall", "gripper", GEOM["g"], (0, -1, 0),
+           {"clamp_at": [[face, 0.0, p4[2] + off]], "clamp_radius_mm": HORN_R, "clamp_centre_mm": list(p4), "clamp_axis": [1, 0, 0]},
+           cradle_points(gx, gz),
+           "held where the wrist roll horn grips its plate; the gripper's stall torque reacts on the gripper servo's pocket")
+    effort, source = _stall("gripper")
+    tool = GEOM["tool"]
+    pad = [tool[0] + 4.0, 0.0, p4[2] + 2.0]  # middle of the moving jaw's contact face
+    lever = pad[0] - gx
+    if effort is None:
+        skipped.append({"what": "gripper_jaw: gripper stall", "why": f"{JOINT_SERVO['gripper']} publishes no stall torque"})
+    else:
+        cases.append({"part": "gripper_jaw", "case": "gripper stall on an object", "step": "print/gripper_jaw.step",
+                      "joint": "gripper", "servo": JOINT_SERVO["gripper"], "effort_source": source,
+                      "stall_nm": effort, "lever_mm": round(lever, 3),
+                      "force_n": [0.0, 0.0, round(effort * 1000.0 / lever, 3)], "axis_mm": list(GEOM["g"]), "moment_axis": [0, 1, 0],
+                      **_cheek_clamp(GEOM["g"]), "load_at": [pad],
+                      "why": "held where the gripper horn and idler grip the cheeks; the gripper's stall torque over the lever "
+                             "to the contact pad, as the object's force pushing the pad up"})
+    return [_rounded(c) for c in cases], skipped
+
+
+def _rounded(value):
+    if isinstance(value, float):
+        return round(value, 3)
+    if isinstance(value, (list, tuple)):
+        return [_rounded(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _rounded(v) for k, v in value.items()}
+    return value
+
+
+def write_load_cases(out):
+    cases, skipped = load_cases()
+    doc = {"schema": "hardware_splicer.stall_load_cases.v1", "design": NAME,
+           "generated_by": "projects/hs-arm-a/build_arm.py", "units": "mm, N, N.m",
+           "how_to_run": "hs_fem_build_cases with cases=<this file>; each case's keys are hs_fem_link_check's inputs",
+           "print_up": "not set: the check reports every build direction and flags a part that holds only one way up",
+           "cases": cases, "skipped": skipped}
+    (out / "fea").mkdir(parents=True, exist_ok=True)
+    (out / "fea" / "load_cases.json").write_text(json.dumps(doc, indent=1) + "\n")
+    return doc
+
+
 # --- outputs and checks --------------------------------------------------------------------------------------------
 def mesh_of(shape, tol=0.2):
     import trimesh
@@ -424,9 +555,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=HERE)
     parser.add_argument("--servo", choices=sorted(FAMILIES), default="x430")
+    parser.add_argument("--cases-only", action="store_true", help="write only fea/load_cases.json (no part export)")
     args = parser.parse_args(argv)
     use_servo(args.servo)
     out = args.out
+    if args.cases_only:
+        build()
+        doc = write_load_cases(out)
+        print(f"{len(doc['cases'])} load cases, {len(doc['skipped'])} skipped -> {out / 'fea' / 'load_cases.json'}")
+        return 0
     for sub in ("print", "cad", "urdf/meshes"):
         (out / sub).mkdir(parents=True, exist_ok=True)
     printed, servos, links, joints, tool = build()
@@ -556,6 +693,7 @@ def main(argv=None):
                       ["idler horn thickness (4 mm assumed)" if IDLER_H else "rear disc thread size (2.5 mm holes in the model)",
                        "cables, screws, horns' own mass", "print strength (no FEM on the links yet)"],
     }
+    write_load_cases(out)
     (out / "verification.json").write_text(json.dumps(verification, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)) + "\n")
     print(json.dumps({k: verification[k] for k in ("reach_mm", "moving_mass_kg", "base_yaw_overturning", "tip_over")}, indent=1, default=lambda o: o.item()))
     print({n: (p["mass_g"], p["bbox_mm"], p["fits_bed"], p["valid_solid"], p["single_body"]) for n, p in report["parts"].items()})
