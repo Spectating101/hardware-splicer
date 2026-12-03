@@ -221,17 +221,17 @@
    "licence": "Apache-2.0",
    "how": "separate program (fieldcraft-cli over MCP); hs_fem_link_check",
    "status": "integrated",
-   "measured": "HS-ARM-A's 16 build load cases (both revisions, horn-grip clamps, by print direction): every part at FoS 3.1 or more printed the right way up, 1.5-15 min per case. Found two weak parts and HS filleted them: the gripper jaw (1.1-1.2 as first built) and rev B's gripper base (1.43); rev B's gripper base holds only y up, and its jaw and wrist each fail one way up. Six cases at sharp corners do not settle",
-   "record": "projects/hs-arm-a/fea/build_stall_cases.json"
+   "measured": "HS-ARM-A's 16 build load cases (both revisions, horn-grip clamps, by print direction): every part at FoS 3.1 or more printed the right way up, 1.5-15 min per case. Found two weak parts and HS filleted them: the gripper jaw (1.1-1.2 as first built) and rev B's gripper base (1.43); rev B's gripper base holds only y up, and its jaw and wrist each fail one way up. Six cases at sharp corners do not settle. As printed (solid shell from the G-code, sparse core by Gibson-Ashby; hs_printed_part_check): SO-101's moving jaw, an outside part with no breakage reports, reads 4.66 at its own settings and LeRobot's torque limit; HS-ARM-A's jaws fall from 2.2-2.8 solid to 0.7-1.3 at Prusa's default 15% and need denser settings or the limit",
+   "record": "projects/hs-arm-a/fea/build_stall_cases.json; projects/hs-arm-a/fea/as_printed.json"
   },
   {
    "role": "simulation",
    "name": "PrusaSlicer",
    "source": "https://github.com/prusa3d/PrusaSlicer",
    "licence": "AGPL-3.0",
-   "how": "separate program (prusa-slicer CLI, Debian 2.9.2 build unpacked without root; Prusa's vendor profiles resolved by HS); hs_print_check",
+   "how": "separate program (prusa-slicer CLI, Debian 2.9.2 build unpacked without root; Prusa's vendor profiles resolved by HS); hs_print_check, and the slices behind hs_printed_part_check",
    "status": "integrated",
-   "measured": "HS-ARM-A's 14 printed parts sliced six ways each on Prusa MK4S profiles, fully filled: with the stall record every part has a direction that holds at 2 or more; 78.1 g of support and 25.1 h (rev A), 98.7 g and 30.4 h (rev B). Its headless --printer-profile flags drop the printer and filament presets, and one slice in about 270 stalled with the CPU idle (HS retries a stalled slice)",
+   "measured": "HS-ARM-A's 14 printed parts sliced six ways each on Prusa MK4S profiles, fully filled: with the stall record every part has a direction that holds at 2 or more; 78.1 g of support and 25.1 h (rev A), 98.7 g and 30.4 h (rev B). Its headless --printer-profile flags drop the printer and filament presets, and one slice in about 270 stalled with the CPU idle (HS retries a stalled slice). Its G-code, drawn per layer, matches the slicer's own part mass within 1-3% (8% light on the jaw, the safe side)",
    "record": "projects/hs-arm-a/print_plan.json"
   },
   {

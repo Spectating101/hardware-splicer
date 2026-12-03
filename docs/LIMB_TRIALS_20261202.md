@@ -58,7 +58,28 @@ Records:
   (the data sheet's specimens); the servo sizing assumes 60% of solid. Sliced, fully filled parts weigh 1.004-1.017
   times the CAD solid, and at the profile's own 15% infill 0.47-0.66 of it. Rebuilt with those measured masses, rev A's
   shoulder works at 0.493 of stall (limit 0.5); fully filled it needs 0.561. Rev A can be strong as checked or light as
-  sized, not both, until its links are checked at the infill they will print with.
+  sized, not both, until its links are checked at the infill they will print with (they now are; see below).
+- HS can now judge a printed part as it will actually print, not as solid plastic, and the arm needed it.
+  `hs_printed_part_check` takes any STEP part, where it is held and what loads it. It checks the part solid for each
+  build direction, slices it six ways, picks the direction that holds with least support, then checks that direction
+  as printed: it draws the G-code's solid extrusions (perimeters, top and bottom layers) layer by layer, gives each
+  element solid PLA and sparse core by share, and smears the core by Gibson-Ashby scaling. The shell sets the factor of
+  safety; the core's crush is a range. It recommends the lightest of three print profiles that holds (Prusa's default,
+  4 perimeters, SO-101's own 4 walls and 30% gyroid). Outside parts are healed first and holes too small to mesh filled,
+  and the result says so. Method after Porter et al. (2018) and Ashby (2002); record `projects/hs-arm-a/fea/as_printed.json`.
+- Checked on an outside part first: SO-101's moving jaw, a published design with no breakage reports. At its own print
+  settings and LeRobot's 50% gripper torque limit, HS gives it 4.66 (2.33 at full 12 V stall; 1.12 at the README's 15%
+  infill). The check does not condemn a part that works in the field. Run: `examples/printed_part_check/so101_moving_jaw.py`.
+- On HS-ARM-A it found the solid figures far too kind at Prusa's default (2 perimeters, 15% grid): rev B's jaw falls
+  from 2.21 to 0.71, rev A's from 2.79 to 1.31, rev B's gripper base from 3.11 to 1.56 and rev A's turntable from 5.48
+  to 1.6, all on the layer bond or yield of the shell. The links and base housings hold at 2.55 to 15. SO-101's settings
+  bring the weak ones back (2.2 to 4.01), and LeRobot's 50% gripper limit doubles the gripper parts' figures. Denser
+  printing costs rev A's shoulder (0.515-0.535 of stall against 0.493), except for the turntable, which sits below it.
+  So rev A holds everywhere printed at Prusa's default but for the turntable at SO-101's settings, with the gripper
+  limited to 50% torque; rev B needs SO-101's settings for its jaw and turntable.
+- Sloping the links' cheek ends down to the tube (instead of a 4 mm step) lowered their peaks by 25-30% but moved them
+  to the next square corner, and the wrist's corner (untouched) swung with the mesh; not kept. The box-built links need
+  real blends.
 - HS can bring an STL back to CAD and check how close it is.
 - HS boards can become checked repair exercises in DEADBOARD. That gives the repair-diagnostics lane a source of test faults.
 
