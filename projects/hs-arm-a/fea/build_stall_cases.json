@@ -1301,7 +1301,7 @@
   "Shear between layers; the layer bond figure is one data-sheet value (17 +/- 3 MPa) for tension across them",
   "Horn screws, bolts and the servo cases: the horn is a rigid disc and the load a distributing coupling",
   "Six flagged cases do not settle at sharp inside corners; their real peak depends on the printed corner radius",
-  "Printability of the recommended directions (overhangs, supports) is not checked",
+  "How cleanly supports come off in the planned directions (projects/hs-arm-a/print_plan.json measures how much support each way needs)",
   "Static only: no fatigue, creep, impact or temperature",
   "Nothing has been printed or loaded"
  ],
