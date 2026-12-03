@@ -221,8 +221,18 @@
    "licence": "Apache-2.0",
    "how": "separate program (fieldcraft-cli over MCP); hs_fem_link_check",
    "status": "integrated",
-   "measured": "HS-ARM-A's 16 build load cases (both revisions, horn-grip clamps, by print direction): every part at FoS 3.1 or more printed the right way up, 1.5-15 min per case. Found two weak parts and HS filleted them: the gripper jaw (1.1-1.2 as first built) and rev B's gripper base (1.43); rev B's jaw, gripper base and wrist hold only one way up. Six cases at sharp corners do not settle",
+   "measured": "HS-ARM-A's 16 build load cases (both revisions, horn-grip clamps, by print direction): every part at FoS 3.1 or more printed the right way up, 1.5-15 min per case. Found two weak parts and HS filleted them: the gripper jaw (1.1-1.2 as first built) and rev B's gripper base (1.43); rev B's gripper base holds only y up, and its jaw and wrist each fail one way up. Six cases at sharp corners do not settle",
    "record": "projects/hs-arm-a/fea/build_stall_cases.json"
+  },
+  {
+   "role": "simulation",
+   "name": "PrusaSlicer",
+   "source": "https://github.com/prusa3d/PrusaSlicer",
+   "licence": "AGPL-3.0",
+   "how": "separate program (prusa-slicer CLI, Debian 2.9.2 build unpacked without root; Prusa's vendor profiles resolved by HS); hs_print_check",
+   "status": "integrated",
+   "measured": "HS-ARM-A's 14 printed parts sliced six ways each on Prusa MK4S profiles, fully filled: with the stall record every part has a direction that holds at 2 or more; 77.3 g of support and 24.8 h (rev A), 99.3 g and 30.4 h (rev B). Its headless --printer-profile flags drop the printer and filament presets, and one slice in about 270 stalled with the CPU idle (HS retries a stalled slice)",
+   "record": "projects/hs-arm-a/print_plan.json"
   },
   {
    "role": "cad",
