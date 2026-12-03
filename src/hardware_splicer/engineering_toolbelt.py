@@ -835,9 +835,12 @@ def _fem_link_check(args, project):
         problems.append(f"the {res['stopped']['mesh_size_mm']} mm mesh did not run: {res['stopped']['error']}")
     sources = [str(res["material_source"])] if res.get("material_source") else []
     sizes = ", ".join(f"{r['mesh_size_mm']:g}" for r in res["mesh_series"])
+    faces = lambda nums: ", ".join(str(n) for n in nums)
+    held = f" within {args['clamp_radius_mm']:g} mm of the axis" if args.get("clamp_radius_mm") is not None else ""
     summary = (
         f"peak von Mises {res['max_von_mises_mpa']} MPa, factor of safety {fos} (required {min_fos:g}); "
-        f"meshes {sizes} mm, {'converged' if res['converged'] else 'not converged'}"
+        f"meshes {sizes} mm, {'converged' if res['converged'] else 'not converged'}; "
+        f"held on face {faces(res['clamp_faces'])}{held}, loaded on face {faces(res['load_faces'])}"
     )
     return _envelope(True, summary, res, problems=problems, sources=sources, boundary=FEM_LINK_BOUNDARY)
 

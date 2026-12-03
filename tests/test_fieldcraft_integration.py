@@ -173,6 +173,7 @@ def _fake_result(**over):
         "max_von_mises_mpa": 8.41, "factor_of_safety": 6.06, "converged": True, "change_pct": 2.6,
         "reading": "the peak moved 2.6% between the two finest meshes", "equilibrium_error_pct": 0.0,
         "stopped": None, "material_source": "test", "mesh_series": [{"mesh_size_mm": 2.5}, {"mesh_size_mm": 1.8}],
+        "clamp_faces": [14, 15], "load_faces": [31],
     }
     res.update(over)
     return res
@@ -196,8 +197,10 @@ def test_hs_fem_link_check_flags_low_factor_unconverged_and_runs_a_study(monkeyp
     assert env["problems"] == ["not converged: only one mesh ran"]
 
     monkeypatch.setattr(fieldcraft, "stall_check", lambda step, **kw: _fake_result())
-    env = tb.call("hs_fem_link_check", {"step": "x.step", "axis_mm": [0, 0, 0], "clamp_faces": [1], "load_faces": [2], "effort_nm": 1.5})
+    env = tb.call("hs_fem_link_check", {"step": "x.step", "axis_mm": [0, 0, 0], "clamp_at": [[1, 2, 3]], "load_at": [[4, 5, 6]],
+                                        "force_n": [0, 0, 30], "clamp_radius_mm": 9.75})
     assert env["ok"] and env["problems"] == []
+    assert env["summary"].endswith("held on face 14, 15 within 9.75 mm of the axis, loaded on face 31")
 
 
 def test_stall_check_refuses_two_loads_or_missing_faces(tmp_path, monkeypatch):
