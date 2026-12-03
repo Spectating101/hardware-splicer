@@ -234,6 +234,7 @@ def slice_directions(
     timeout_s: int = 120,
     attempts: int = 3,
     split_support: bool = True,
+    overrides: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Slice ``stl`` once per direction, each turned so that direction points up, and read each G-code."""
     cli_path = Path(cli) if cli else prusaslicer_cli()
@@ -246,7 +247,7 @@ def slice_directions(
     if bad:
         raise ValueError(f"directions must be among {', '.join(DIRECTIONS)}, not {', '.join(bad)}")
     stl = Path(stl)
-    extra = {"fill_density": fill_density}
+    extra = {"fill_density": fill_density, **{k: str(v) for k, v in (overrides or {}).items()}}
     if fill_density.strip().rstrip("%") == "100":
         extra["fill_pattern"] = "rectilinear"  # the slicer refuses grid, gyroid and the like at full density
     cfg = slicer_config(bundle_path.read_text(encoding="utf-8"), printer, print_profile, filament, **extra)
