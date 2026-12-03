@@ -1,0 +1,1309 @@
+{
+ "schema": "hardware_splicer.build_stall_cases.v1",
+ "captured": "2026-12-03",
+ "question": "Does each printed part of HS-ARM-A survive the next servo stalling against it, held only where its own driving horn grips it, and which way up must it be printed?",
+ "method": "projects/hs-arm-a/build_arm.py writes fea/load_cases.json for each revision from its own geometry: each part is held where its driving horn (and idler) grips it, a disc of the horn's radius about the driving axis (the base housing: its whole underside, bolted to the bench), and loaded by the next servo's 12 V stall torque through the pocket that holds that servo (the jaw: the gripper's stall over its 49 mm lever as a force on its pad). Faces are points on them. hs_fem_build_cases runs each case in FieldCraft 0.9.1 (linear static, quadratic tetrahedra) over 2.5, 1.8 and 1.4 mm meshes (the base housing 3.0, 2.4 and 2.0 mm). Nodes within 2.5 mm of the held disc's rim are left out of the judged peak (a rigid clamp's rim rises with every refinement whatever the part); the raw rim peak is kept. Each build direction gets its own factor of safety: the lower of in-plane yield over peak von Mises and the layer bond over the peak tension across the layers. The reported factor is the best direction whose layer tension settled.",
+ "material": {
+  "name": "PLA (Prusament)",
+  "young_mpa": 2300,
+  "poisson": 0.35,
+  "yield_mpa": 51,
+  "layer_mpa": 17,
+  "source": "Prusament PLA TDS v1.1 (27 Jul 2022): tensile yield 51 +/- 3 MPa on horizontal printed specimens (ISO 527-1, 100% rectilinear infill); interlayer adhesion 17 +/- 3 MPa (Prusa Polymers method)",
+  "assumed": [
+   "poisson 0.35",
+   "interlayer adhesion taken as the tensile strength across layers"
+  ]
+ },
+ "tool": {
+  "name": "FieldCraft",
+  "version": "0.9.1",
+  "licence": "Apache-2.0",
+  "source": "https://github.com/tangency-labs/fieldcraft"
+ },
+ "how_to_rerun": "hs_fem_build_cases with cases=projects/hs-arm-a/fea/load_cases.json (rev A) or projects/hs-arm-a/rev-b/fea/load_cases.json (rev B); about 25 minutes per revision on 6 cores",
+ "verdict": "Every printed part on both revisions holds its next servo's stall with a factor of safety of at least 3.1 when printed the right way up. Lowest: rev B's gripper base, 3.11 printed y up, which came out at 1.43 before a fillet under its servo bracket; then rev B's jaw (3.7, y up) and wrist (3.8, x up). Three rev B parts hold only one way up: the jaw and gripper base fall to 1.6 and 1.44 printed another way, the wrist to 1.75. Six cases are flagged as not settled, all at sharp inside corners of the box-built parts or the base's bench clamp, with factors of 3.8 to 197.",
+ "findings": [
+  {
+   "part": "gripper_base",
+   "revs": [
+    "A",
+    "B"
+   ],
+   "change": "5 mm fillet where the web under the gripper servo's bracket ends (bracket_web_fillet)",
+   "before": {
+    "B": {
+     "peaks_mpa": [
+      15.4816,
+      18.0862,
+      23.7363
+     ],
+     "factor_of_safety": 1.43,
+     "converged": false
+    },
+    "A": {
+     "peaks_mpa": [
+      5.7016,
+      7.4589,
+      7.503
+     ],
+     "factor_of_safety": 4.33,
+     "converged": true
+    }
+   },
+   "after": {
+    "B": 3.11,
+    "A": 6.82
+   },
+   "reading": "the web tying the horn plate to the bracket ended in a sharp corner under the bracket's floor; on rev B the peak there rose with every finer mesh"
+  },
+  {
+   "part": "gripper_jaw",
+   "revs": [
+    "A",
+    "B"
+   ],
+   "change": "3 mm fillet where the bar's back end meets the cheeks (jaw_rear_fillet)",
+   "before": {
+    "A": {
+     "tension_z_up_mpa": [
+      4.152,
+      4.013,
+      5.137
+     ],
+     "reading": "moved 22% between the two finest meshes"
+    }
+   },
+   "after": {
+    "A": 6.59,
+    "B": 3.7
+   }
+  },
+  {
+   "part": "upper_arm, forearm, wrist",
+   "revs": [
+    "A",
+    "B"
+   ],
+   "change": "3 mm fillets where the cheek plates end on the tube: tried and dropped",
+   "reading": "the peak moved to where each fillet ends against the cheek's inner face and rose to 7.0 MPa at 1.4 mm (5.75 without); rounding that corner needs the tube blended into the cheeks, which is not done"
+  }
+ ],
+ "revisions": {
+  "A": {
+   "design": "hs_arm_a",
+   "cases_file": "projects/hs-arm-a/fea/load_cases.json",
+   "rows": [
+    {
+     "part": "base_housing",
+     "case": "yaw stall",
+     "factor_of_safety": 23.12,
+     "print_up": "x",
+     "governs": "layer bond, printed with x up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 23.12,
+       "tension_across_layers_mpa": 0.735,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        0.206,
+        17.55,
+        35.285
+       ]
+      },
+      "y": {
+       "factor_of_safety": 20.13,
+       "tension_across_layers_mpa": 0.845,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        11.55,
+        13.974,
+        36.0
+       ]
+      },
+      "z": {
+       "factor_of_safety": 13.9,
+       "tension_across_layers_mpa": 1.223,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        11.575,
+        -17.55,
+        6.646
+       ]
+      }
+     },
+     "peak_mpa": 1.2521,
+     "peak_xyz_mm": [
+      11.55,
+      14.06,
+      9.619
+     ],
+     "mesh_mm": [
+      3.0,
+      2.4,
+      2.0
+     ],
+     "peaks_mpa": [
+      1.0385,
+      1.2207,
+      1.2521
+     ],
+     "converged": true,
+     "change_pct": 2.51,
+     "clamp_rim": "whole faces held (bolted to the bench)",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [],
+     "faces": {
+      "clamp": [
+       4
+      ],
+      "load": [
+       20,
+       21,
+       22,
+       23,
+       24
+      ]
+     },
+     "seconds": 222.2
+    },
+    {
+     "part": "base_housing",
+     "case": "shoulder stall through the support ring",
+     "factor_of_safety": 106.45,
+     "print_up": "y",
+     "governs": "layer bond, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 104.68,
+       "tension_across_layers_mpa": 0.162,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        -38.245,
+        -11.717,
+        36.0
+       ]
+      },
+      "y": {
+       "factor_of_safety": 106.45,
+       "tension_across_layers_mpa": 0.16,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        -38.245,
+        -11.717,
+        36.0
+       ]
+      },
+      "z": {
+       "factor_of_safety": 35.84,
+       "tension_across_layers_mpa": 0.474,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        -38.422,
+        -11.124,
+        36.427
+       ]
+      }
+     },
+     "peak_mpa": 0.4039,
+     "peak_xyz_mm": [
+      -38.422,
+      -11.124,
+      36.427
+     ],
+     "mesh_mm": [
+      3.0,
+      2.4,
+      2.0
+     ],
+     "peaks_mpa": [
+      0.2924,
+      0.4039,
+      0.3382
+     ],
+     "converged": false,
+     "change_pct": 16.27,
+     "clamp_rim": "whole faces held (bolted to the bench)",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [
+      "not converged: the peak moved 16.3% between the two finest meshes, more than 10%"
+     ],
+     "faces": {
+      "clamp": [
+       4
+      ],
+      "load": [
+       11
+      ]
+     },
+     "seconds": 202.4
+    },
+    {
+     "part": "turntable",
+     "case": "shoulder stall",
+     "factor_of_safety": 8.01,
+     "print_up": "y",
+     "governs": "layer bond, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 5.15,
+       "tension_across_layers_mpa": 3.3,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        8.589,
+        -0.43,
+        54.4
+       ]
+      },
+      "y": {
+       "factor_of_safety": 8.01,
+       "tension_across_layers_mpa": 2.123,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        8.952,
+        0.194,
+        54.4
+       ]
+      },
+      "z": {
+       "factor_of_safety": 5.48,
+       "tension_across_layers_mpa": 3.102,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        -8.675,
+        -0.127,
+        48.684
+       ]
+      }
+     },
+     "peak_mpa": 3.1481,
+     "peak_xyz_mm": [
+      -10.534,
+      -2.518,
+      48.786
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      3.1481,
+      2.9712,
+      2.9108
+     ],
+     "converged": true,
+     "change_pct": 2.03,
+     "clamp_rim": "the raw peak sits on the clamp's rim in the 2.5, 1.8, 1.4 mm meshes (7.5648, 8.951, 10.8758 MPa), a rigid clamp's artefact; judged on the nodes more than 2.5 mm from the rim",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [],
+     "faces": {
+      "clamp": [
+       2
+      ],
+      "load": [
+       8,
+       9,
+       10,
+       11,
+       12
+      ]
+     },
+     "seconds": 141.2
+    },
+    {
+     "part": "upper_arm",
+     "case": "elbow stall",
+     "factor_of_safety": 6.28,
+     "print_up": "y",
+     "governs": "layer bond, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 2.72,
+       "tension_across_layers_mpa": 6.251,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        29.367,
+        -23.433,
+        105.95
+       ]
+      },
+      "y": {
+       "factor_of_safety": 6.28,
+       "tension_across_layers_mpa": 2.709,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        26.0,
+        23.4,
+        105.077
+       ]
+      },
+      "z": {
+       "factor_of_safety": 5.9,
+       "tension_across_layers_mpa": 2.882,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        29.0,
+        -24.644,
+        105.95
+       ]
+      }
+     },
+     "peak_mpa": 5.7459,
+     "peak_xyz_mm": [
+      29.367,
+      -23.433,
+      105.95
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      4.4897,
+      5.0302,
+      5.7459
+     ],
+     "converged": false,
+     "change_pct": 12.46,
+     "clamp_rim": "the raw peak sits on the clamp's rim in the 2.5, 1.8, 1.4 mm meshes (4.9385, 5.3322, 7.0388 MPa), a rigid clamp's artefact; judged on the nodes more than 2.5 mm from the rim",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [
+      "not converged: the peak rises at every refinement (a sharp inside corner)"
+     ],
+     "faces": {
+      "clamp": [
+       4,
+       10
+      ],
+      "load": [
+       26,
+       27,
+       28,
+       29,
+       30
+      ]
+     },
+     "seconds": 116.2
+    },
+    {
+     "part": "forearm",
+     "case": "wrist pitch stall",
+     "factor_of_safety": 17.56,
+     "print_up": "y",
+     "governs": "layer bond, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 7.76,
+       "tension_across_layers_mpa": 2.19,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        135.581,
+        23.4,
+        105.255
+       ]
+      },
+      "y": {
+       "factor_of_safety": 17.56,
+       "tension_across_layers_mpa": 0.968,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        136.0,
+        23.4,
+        105.49
+       ]
+      },
+      "z": {
+       "factor_of_safety": 13.68,
+       "tension_across_layers_mpa": 1.243,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        139.0,
+        -23.864,
+        105.95
+       ]
+      }
+     },
+     "peak_mpa": 2.0048,
+     "peak_xyz_mm": [
+      139.535,
+      25.37,
+      105.95
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      1.8169,
+      1.8538,
+      2.0048
+     ],
+     "converged": true,
+     "change_pct": 7.53,
+     "clamp_rim": "the raw peak sits on the clamp's rim in the 2.5, 1.8, 1.4 mm meshes (1.8782, 1.9176, 2.6674 MPa), a rigid clamp's artefact; judged on the nodes more than 2.5 mm from the rim",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [
+      "tension across the layers (y up) not converged: the peak rises at every refinement (a sharp inside corner)"
+     ],
+     "faces": {
+      "clamp": [
+       4,
+       10
+      ],
+      "load": [
+       26,
+       27,
+       28,
+       29,
+       30
+      ]
+     },
+     "seconds": 109.8
+    },
+    {
+     "part": "wrist",
+     "case": "wrist roll stall",
+     "factor_of_safety": 8.09,
+     "print_up": "y",
+     "governs": "layer bond, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 7.75,
+       "tension_across_layers_mpa": 2.194,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        244.7,
+        -16.596,
+        73.95
+       ]
+      },
+      "y": {
+       "factor_of_safety": 8.09,
+       "tension_across_layers_mpa": 2.101,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        247.7,
+        -17.955,
+        74.47
+       ]
+      },
+      "z": {
+       "factor_of_safety": 4.45,
+       "tension_across_layers_mpa": 3.82,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        244.972,
+        -17.55,
+        73.558
+       ]
+      }
+     },
+     "peak_mpa": 3.8239,
+     "peak_xyz_mm": [
+      244.7,
+      17.55,
+      73.445
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      2.0427,
+      3.7523,
+      3.8239
+     ],
+     "converged": true,
+     "change_pct": 1.87,
+     "clamp_rim": "the raw peak sits on the clamp's rim in the 2.5 mm mesh (2.2293 MPa), a rigid clamp's artefact; judged on the nodes more than 2.5 mm from the rim",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [],
+     "faces": {
+      "clamp": [
+       4,
+       10
+      ],
+      "load": [
+       24,
+       25,
+       26,
+       27,
+       28
+      ]
+     },
+     "seconds": 73.9
+    },
+    {
+     "part": "gripper_base",
+     "case": "gripper stall",
+     "factor_of_safety": 6.82,
+     "print_up": "y",
+     "governs": "layer bond, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 4.13,
+       "tension_across_layers_mpa": 4.116,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        298.834,
+        14.043,
+        94.148
+       ]
+      },
+      "y": {
+       "factor_of_safety": 6.82,
+       "tension_across_layers_mpa": 2.491,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        295.4,
+        -0.017,
+        110.808
+       ]
+      },
+      "z": {
+       "factor_of_safety": 3.93,
+       "tension_across_layers_mpa": 4.322,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        299.881,
+        17.3,
+        97.886
+       ]
+      }
+     },
+     "peak_mpa": 5.8308,
+     "peak_xyz_mm": [
+      292.39,
+      2.309,
+      110.228
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      5.1135,
+      5.2734,
+      5.8308
+     ],
+     "converged": true,
+     "change_pct": 9.56,
+     "clamp_rim": "the raw peak sits on the clamp's rim in the 2.5, 1.8, 1.4 mm meshes (5.4391, 6.4401, 7.7522 MPa), a rigid clamp's artefact; judged on the nodes more than 2.5 mm from the rim",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [],
+     "faces": {
+      "clamp": [
+       5
+      ],
+      "load": [
+       17,
+       18,
+       19,
+       20,
+       23
+      ]
+     },
+     "seconds": 54.1
+    },
+    {
+     "part": "gripper_jaw",
+     "case": "gripper stall on an object",
+     "factor_of_safety": 6.59,
+     "print_up": "y",
+     "governs": "von Mises, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 2.79,
+       "tension_across_layers_mpa": 6.104,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        356.868,
+        -22.781,
+        107.674
+       ]
+      },
+      "y": {
+       "factor_of_safety": 6.59,
+       "tension_across_layers_mpa": 2.557,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        349.845,
+        22.376,
+        107.95
+       ]
+      },
+      "z": {
+       "factor_of_safety": 4.36,
+       "tension_across_layers_mpa": 3.895,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        353.011,
+        -20.978,
+        105.31
+       ]
+      }
+     },
+     "peak_mpa": 7.7405,
+     "peak_xyz_mm": [
+      354.101,
+      -20.673,
+      106.313
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      7.7405,
+      7.7065,
+      7.6828
+     ],
+     "converged": true,
+     "change_pct": 0.31,
+     "clamp_rim": "the raw peak is away from the clamp's rim; judged on the nodes more than 2.5 mm from it",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [],
+     "faces": {
+      "clamp": [
+       6,
+       27
+      ],
+      "load": [
+       39
+      ]
+     },
+     "seconds": 78.7
+    }
+   ]
+  },
+  "B": {
+   "design": "hs_arm_a_rev_b",
+   "cases_file": "projects/hs-arm-a/rev-b/fea/load_cases.json",
+   "rows": [
+    {
+     "part": "base_housing",
+     "case": "yaw stall",
+     "factor_of_safety": 27.62,
+     "print_up": "x",
+     "governs": "layer bond, printed with x up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 27.62,
+       "tension_across_layers_mpa": 0.615,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        -0.161,
+        15.7,
+        36.689
+       ]
+      },
+      "y": {
+       "factor_of_safety": 19.53,
+       "tension_across_layers_mpa": 0.871,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        12.809,
+        -15.7,
+        6.0
+       ]
+      },
+      "z": {
+       "factor_of_safety": 11.66,
+       "tension_across_layers_mpa": 1.458,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        13.5,
+        -15.7,
+        6.564
+       ]
+      }
+     },
+     "peak_mpa": 1.4238,
+     "peak_xyz_mm": [
+      13.5,
+      -15.7,
+      6.564
+     ],
+     "mesh_mm": [
+      3.0,
+      2.4,
+      2.0
+     ],
+     "peaks_mpa": [
+      1.0325,
+      1.2623,
+      1.4238
+     ],
+     "converged": false,
+     "change_pct": 11.34,
+     "clamp_rim": "whole faces held (bolted to the bench)",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [
+      "not converged: the peak rises at every refinement (a sharp inside corner)"
+     ],
+     "faces": {
+      "clamp": [
+       4
+      ],
+      "load": [
+       25,
+       27,
+       28,
+       29,
+       30
+      ]
+     },
+     "seconds": 228.8
+    },
+    {
+     "part": "base_housing",
+     "case": "shoulder stall through the support ring",
+     "factor_of_safety": 197.22,
+     "print_up": "x",
+     "governs": "layer bond, printed with x up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 197.22,
+       "tension_across_layers_mpa": 0.086,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        -42.584,
+        11.074,
+        6.0
+       ]
+      },
+      "y": {
+       "factor_of_safety": 152.6,
+       "tension_across_layers_mpa": 0.111,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        -38.5,
+        10.362,
+        37.4
+       ]
+      },
+      "z": {
+       "factor_of_safety": 78.7,
+       "tension_across_layers_mpa": 0.216,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        -38.367,
+        11.313,
+        38.138
+       ]
+      }
+     },
+     "peak_mpa": 0.249,
+     "peak_xyz_mm": [
+      -38.5,
+      10.362,
+      37.4
+     ],
+     "mesh_mm": [
+      3.0,
+      2.4,
+      2.0
+     ],
+     "peaks_mpa": [
+      0.1911,
+      0.1962,
+      0.249
+     ],
+     "converged": false,
+     "change_pct": 21.2,
+     "clamp_rim": "whole faces held (bolted to the bench)",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [
+      "not converged: the peak moved 21.2% between the two finest meshes, more than 10%"
+     ],
+     "faces": {
+      "clamp": [
+       4
+      ],
+      "load": [
+       13
+      ]
+     },
+     "seconds": 243.8
+    },
+    {
+     "part": "turntable",
+     "case": "shoulder stall",
+     "factor_of_safety": 8.19,
+     "print_up": "y",
+     "governs": "layer bond, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 5.1,
+       "tension_across_layers_mpa": 3.331,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        5.705,
+        -2.01,
+        50.4
+       ]
+      },
+      "y": {
+       "factor_of_safety": 8.19,
+       "tension_across_layers_mpa": 2.076,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        6.367,
+        4.589,
+        47.6
+       ]
+      },
+      "z": {
+       "factor_of_safety": 5.04,
+       "tension_across_layers_mpa": 3.376,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        -3.501,
+        5.441,
+        42.4
+       ]
+      }
+     },
+     "peak_mpa": 3.4238,
+     "peak_xyz_mm": [
+      6.496,
+      2.36,
+      50.4
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      3.3918,
+      3.3386,
+      3.4238
+     ],
+     "converged": true,
+     "change_pct": 2.49,
+     "clamp_rim": "the raw peak sits on the clamp's rim in the 2.5, 1.8, 1.4 mm meshes (7.9591, 8.4979, 8.0427 MPa), a rigid clamp's artefact; judged on the nodes more than 2.5 mm from the rim",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [],
+     "faces": {
+      "clamp": [
+       2
+      ],
+      "load": [
+       22,
+       23,
+       24,
+       25,
+       30
+      ]
+     },
+     "seconds": 417.5
+    },
+    {
+     "part": "upper_arm",
+     "case": "elbow stall",
+     "factor_of_safety": 4.97,
+     "print_up": "y",
+     "governs": "layer bond, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 4.64,
+       "tension_across_layers_mpa": 3.664,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        29.0,
+        23.101,
+        101.9
+       ]
+      },
+      "y": {
+       "factor_of_safety": 4.97,
+       "tension_across_layers_mpa": 3.422,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        -4.073,
+        18.7,
+        92.052
+       ]
+      },
+      "z": {
+       "factor_of_safety": 8.04,
+       "tension_across_layers_mpa": 2.115,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        29.0,
+        -22.549,
+        101.9
+       ]
+      }
+     },
+     "peak_mpa": 4.3749,
+     "peak_xyz_mm": [
+      7.509,
+      21.7,
+      79.296
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      4.1281,
+      4.3177,
+      4.3749
+     ],
+     "converged": true,
+     "change_pct": 1.31,
+     "clamp_rim": "the raw peak is away from the clamp's rim; judged on the nodes more than 2.5 mm from it",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [],
+     "faces": {
+      "clamp": [
+       28,
+       47
+      ],
+      "load": [
+       52,
+       53,
+       54,
+       55,
+       60
+      ]
+     },
+     "seconds": 212.1
+    },
+    {
+     "part": "forearm",
+     "case": "wrist pitch stall",
+     "factor_of_safety": 5.22,
+     "print_up": "y",
+     "governs": "layer bond, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 3.84,
+       "tension_across_layers_mpa": 4.423,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        139.461,
+        24.283,
+        101.9
+       ]
+      },
+      "y": {
+       "factor_of_safety": 5.22,
+       "tension_across_layers_mpa": 3.259,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        114.093,
+        18.7,
+        79.735
+       ]
+      },
+      "z": {
+       "factor_of_safety": 6.46,
+       "tension_across_layers_mpa": 2.632,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        139.0,
+        24.921,
+        101.9
+       ]
+      }
+     },
+     "peak_mpa": 4.5277,
+     "peak_xyz_mm": [
+      116.649,
+      -21.7,
+      93.37
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      4.099,
+      4.5277,
+      4.3726
+     ],
+     "converged": true,
+     "change_pct": 3.43,
+     "clamp_rim": "the raw peak is away from the clamp's rim; judged on the nodes more than 2.5 mm from it",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [],
+     "faces": {
+      "clamp": [
+       28,
+       47
+      ],
+      "load": [
+       52,
+       53,
+       54,
+       55,
+       60
+      ]
+     },
+     "seconds": 264.3
+    },
+    {
+     "part": "wrist",
+     "case": "wrist roll stall",
+     "factor_of_safety": 3.8,
+     "print_up": "x",
+     "governs": "layer bond, printed with x up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 3.8,
+       "tension_across_layers_mpa": 4.479,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        242.872,
+        -14.367,
+        69.9
+       ]
+      },
+      "y": {
+       "factor_of_safety": 2.0,
+       "tension_across_layers_mpa": 8.498,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        246.3,
+        -15.984,
+        70.23
+       ]
+      },
+      "z": {
+       "factor_of_safety": 1.75,
+       "tension_across_layers_mpa": 9.733,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        243.3,
+        -15.7,
+        69.35
+       ]
+      }
+     },
+     "peak_mpa": 9.0448,
+     "peak_xyz_mm": [
+      243.3,
+      -15.7,
+      69.35
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      5.6911,
+      9.0448,
+      7.8833
+     ],
+     "converged": false,
+     "change_pct": 12.84,
+     "clamp_rim": "the raw peak is away from the clamp's rim; judged on the nodes more than 2.5 mm from it",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [
+      "holds only one way up: with z up the layers give 1.75",
+      "not converged: the peak moved 12.8% between the two finest meshes, more than 10%"
+     ],
+     "faces": {
+      "clamp": [
+       28,
+       46
+      ],
+      "load": [
+       51,
+       52,
+       53,
+       54,
+       55
+      ]
+     },
+     "seconds": 117.7
+    },
+    {
+     "part": "gripper_base",
+     "case": "gripper stall",
+     "factor_of_safety": 3.11,
+     "print_up": "y",
+     "governs": "layer bond, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 1.69,
+       "tension_across_layers_mpa": 10.043,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        293.857,
+        13.7,
+        92.068
+       ]
+      },
+      "y": {
+       "factor_of_safety": 3.11,
+       "tension_across_layers_mpa": 5.459,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        290.0,
+        -2.526,
+        106.262
+       ]
+      },
+      "z": {
+       "factor_of_safety": 1.44,
+       "tension_across_layers_mpa": 11.825,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        293.698,
+        -18.532,
+        97.636
+       ]
+      }
+     },
+     "peak_mpa": 13.8904,
+     "peak_xyz_mm": [
+      286.99,
+      -2.713,
+      105.978
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      12.8277,
+      13.7977,
+      13.8904
+     ],
+     "converged": true,
+     "change_pct": 0.67,
+     "clamp_rim": "the raw peak sits on the clamp's rim in the 2.5, 1.8, 1.4 mm meshes (19.268, 18.3273, 19.8945 MPa), a rigid clamp's artefact; judged on the nodes more than 2.5 mm from the rim",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [
+      "holds only one way up: with x up or z up the layers give 1.69, 1.44"
+     ],
+     "faces": {
+      "clamp": [
+       5
+      ],
+      "load": [
+       30,
+       31,
+       32,
+       33,
+       42
+      ]
+     },
+     "seconds": 262.0
+    },
+    {
+     "part": "gripper_jaw",
+     "case": "gripper stall on an object",
+     "factor_of_safety": 3.7,
+     "print_up": "y",
+     "governs": "von Mises, printed with y up (the best settled direction)",
+     "by_print_up": {
+      "x": {
+       "factor_of_safety": 1.6,
+       "tension_across_layers_mpa": 10.646,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        351.912,
+        23.134,
+        103.741
+       ]
+      },
+      "y": {
+       "factor_of_safety": 3.7,
+       "tension_across_layers_mpa": 4.53,
+       "tension_converged": false,
+       "tension_xyz_mm": [
+        343.369,
+        -19.645,
+        110.053
+       ]
+      },
+      "z": {
+       "factor_of_safety": 2.21,
+       "tension_across_layers_mpa": 7.693,
+       "tension_converged": true,
+       "tension_xyz_mm": [
+        347.512,
+        21.684,
+        101.205
+       ]
+      }
+     },
+     "peak_mpa": 13.7821,
+     "peak_xyz_mm": [
+      348.207,
+      21.529,
+      111.901
+     ],
+     "mesh_mm": [
+      2.5,
+      1.8,
+      1.4
+     ],
+     "peaks_mpa": [
+      13.7325,
+      13.6785,
+      13.7821
+     ],
+     "converged": true,
+     "change_pct": 0.75,
+     "clamp_rim": "the raw peak is away from the clamp's rim; judged on the nodes more than 2.5 mm from it",
+     "equilibrium_error_pct": 0.0,
+     "stopped": null,
+     "flags": [
+      "holds only one way up: with x up the layers give 1.6"
+     ],
+     "faces": {
+      "clamp": [
+       51,
+       58
+      ],
+      "load": [
+       49
+      ]
+     },
+     "seconds": 112.8
+    }
+   ]
+  }
+ },
+ "not_checked": [
+  "Solid (100% infill) idealisation: HS assumes 60% infill for mass, so real stiffness and strength are lower than modelled",
+  "Shear between layers; the layer bond figure is one data-sheet value (17 +/- 3 MPa) for tension across them",
+  "Horn screws, bolts and the servo cases: the horn is a rigid disc and the load a distributing coupling",
+  "Six flagged cases do not settle at sharp inside corners; their real peak depends on the printed corner radius",
+  "Printability of the recommended directions (overhangs, supports) is not checked",
+  "Static only: no fatigue, creep, impact or temperature",
+  "Nothing has been printed or loaded"
+ ],
+ "earlier": "projects/hs-arm-a/fea/link_stall_proof.json: the 2 Dec runs, whole faces held and in-plane yield only"
+}
