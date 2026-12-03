@@ -14,7 +14,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 MAX_PROBE_NODES = 10_000
 # Mesh sizes a stall check runs by default: coarse meshes understated HS-ARM-A's peak stress by about 40%.
@@ -26,6 +26,10 @@ DEFAULT_PICK_TOLERANCE_MM = 0.5
 # A point this close to two faces sits on their shared edge and picks neither.
 EDGE_AMBIGUITY_MM = 0.02
 DEFAULT_MAX_FACTOR_ENTRIES = 1_000_000_000
+# A printed part is weakest across its layers. Its build direction ("print up") is one of these axes.
+PRINT_AXES = ("x", "y", "z")
+
+Progress = Callable[[dict[str, Any]], None]
 
 
 class FieldCraftError(RuntimeError):
@@ -234,6 +238,19 @@ def _disp_magnitude(val: Any) -> float:
     return 0.0
 
 
+def _update_tension(probe: Any, tension: dict[str, dict[str, Any]]) -> None:
+    """Fold the largest tensile normal stress along x, y and z (s_xx, s_yy, s_zz) into ``tension``, with its node."""
+    if not isinstance(probe, dict):
+        return
+    for row in probe.get("nodes") or []:
+        stress = row.get("stress") if isinstance(row, dict) else None
+        if not isinstance(stress, (list, tuple)) or len(stress) < 3:
+            continue
+        for axis, value in zip(PRINT_AXES, stress[:3]):
+            if value is not None and float(value) > tension[axis]["mpa"]:
+                tension[axis] = {"mpa": float(value), "node": row.get("node")}
+
+
 def _update_probe_extrema(probe: Any, max_vm: float, max_vm_node: int | None, max_disp: float) -> tuple[float, int | None, float]:
     """Fold one solve.probe reply into the running maxima (reply shape as FieldCraft 0.9.1 returns it)."""
     if not isinstance(probe, dict):
@@ -405,6 +422,42 @@ def nodes_within_radius(
     return out
 
 
+def nodes_near_clamp_rim(
+    coords: dict[int, Vec], held: list[int], centre: Vec, axis: Vec, radius_mm: float, band_mm: float
+) -> set[int]:
+    """Nodes within ``band_mm`` of the rim of a held disc: the circle of ``radius_mm`` about the axis line, in each
+    plane across the axis where the held nodes lie. A rigid clamp's rim concentrates stress without limit as the mesh
+    is refined, so a peak there says nothing about the part."""
+    n = math.sqrt(_dot(axis, axis))
+    u = tuple(c / n for c in axis)
+    planes = sorted({round(_dot(_sub(coords[k], centre), u), 1) for k in held if k in coords})
+    near = set()
+    for label, xyz in coords.items():
+        v = _sub(xyz, centre)
+        a = _dot(v, u)
+        radial = math.sqrt(max(_dot(v, v) - a * a, 0.0))
+        if any(math.hypot(radial - radius_mm, a - plane) < band_mm for plane in planes):
+            near.add(label)
+    return near
+
+
+def _update_away(probe: Any, skip: set[int], away: dict[str, Any]) -> None:
+    """Fold the peak von Mises and tension of the nodes outside ``skip`` into ``away``."""
+    if not isinstance(probe, dict):
+        return
+    for row in probe.get("nodes") or []:
+        if not isinstance(row, dict) or row.get("node") in skip:
+            continue
+        vm = row.get("von_mises")
+        if vm is not None and float(vm) > away["vm"]:
+            away["vm"], away["node"] = float(vm), row.get("node")
+        stress = row.get("stress")
+        if isinstance(stress, (list, tuple)) and len(stress) >= 3:
+            for axis, value in zip(PRINT_AXES, stress[:3]):
+                if value is not None and float(value) > away["tension"][axis]:
+                    away["tension"][axis] = float(value)
+
+
 def _face_count(bodies_out: Any) -> int:
     bodies = bodies_out.get("bodies") if isinstance(bodies_out, dict) else bodies_out
     if isinstance(bodies, list) and bodies and isinstance(bodies[0], dict):
@@ -431,6 +484,8 @@ def _solve_case(
     clamp_radius_mm: float | None,
     clamp_centre_mm: list[float] | None,
     pick_tolerance_mm: float,
+    clamp_axis: list[float] | None = None,
+    clamp_edge_band_mm: float | None = None,
 ) -> dict[str, Any]:
     """One mesh size, one solve. Faces given as points are picked on this mesh; the result names them."""
     ex = fc.execute
@@ -486,13 +541,18 @@ def _solve_case(
         ex("deck.write", {"path": str(deck), "format": "abaqus"})
         coords, sets = read_deck_nodes(deck, ["clamp_faces"])
         centre = tuple(float(c) for c in (clamp_centre_mm or axis_mm))
-        held = nodes_within_radius(coords, sets["clamp_faces"], centre, tuple(float(c) for c in moment_axis), float(clamp_radius_mm))
+        disc_axis = tuple(float(c) for c in (clamp_axis or moment_axis))
+        held = nodes_within_radius(coords, sets["clamp_faces"], centre, disc_axis, float(clamp_radius_mm))
         if not held:
             raise FieldCraftError(
                 f"no node of clamp faces {clamp_faces} lies within {clamp_radius_mm} mm of the clamp axis"
             )
         ex("model.set.create", {"name": "clamp", "nodes": held})
         clamp_set, clamp_nodes = "clamp", len(held)
+        band = float(clamp_edge_band_mm if clamp_edge_band_mm is not None else mesh_size_mm)
+        rim = nodes_near_clamp_rim(coords, held, centre, disc_axis, float(clamp_radius_mm), band)
+    else:
+        rim, band = None, None
 
     ex("model.boundary_condition.create", {"name": "clamp_fixed", "type": "fixed", "target": {"set": clamp_set}})
     axis_vec = [float(c) for c in moment_axis]
@@ -527,16 +587,23 @@ def _solve_case(
     solve_seconds = round(time.monotonic() - t0, 3)
 
     max_vm, max_vm_node, max_disp = 0.0, None, 0.0
+    tension = {axis: {"mpa": 0.0, "node": None} for axis in PRINT_AXES}
+    away = {"vm": 0.0, "node": None, "tension": {axis: 0.0 for axis in PRINT_AXES}}
     for first, last in probe_chunks(n_nodes):
         probe = ex("solve.probe", {"step": "Stall", "nodes": list(range(first, last + 1))})
         max_vm, max_vm_node, max_disp = _update_probe_extrema(probe, max_vm, max_vm_node, max_disp)
-    peak_xyz = None
-    if max_vm_node is not None:
+        _update_tension(probe, tension)
+        if rim is not None:
+            _update_away(probe, rim, away)
+    wanted = [n for n in (max_vm_node, away["node"] if rim is not None else None) if n is not None]
+    where: dict[int, list[float]] = {}
+    if wanted:
         peak_csv = work / "peak.csv"
-        ex("results.export.csv", {"what": "probe", "path": str(peak_csv), "step": "Stall", "nodes": [max_vm_node]})
+        ex("results.export.csv", {"what": "probe", "path": str(peak_csv), "step": "Stall", "nodes": sorted(set(wanted))})
         with open(peak_csv, encoding="utf-8") as fh:
-            row = next(csv.DictReader(fh))
-        peak_xyz = [round(float(row[f"{k} [mm]"]), 3) for k in "xyz"]
+            for row in csv.DictReader(fh):
+                where[int(row["node"])] = [round(float(row[f"{k} [mm]"]), 3) for k in "xyz"]
+    peak_xyz = where.get(max_vm_node) if max_vm_node is not None else None
 
     rxn = ex("results.reactions", {"step": "Stall", "sets": [clamp_set], "about": [float(c) for c in axis_mm]})
     entry = next(
@@ -562,6 +629,8 @@ def _solve_case(
         "max_von_mises_node": max_vm_node,
         "peak_xyz_mm": peak_xyz,
         "max_displacement_mm": round(max_disp, 4),
+        "max_tension_mpa": {axis: round(t["mpa"], 4) for axis, t in tension.items()},
+        "max_tension_node": {axis: t["node"] for axis, t in tension.items()},
         "equilibrium_error_pct": eq_err_pct,
         "clamp_faces": list(clamp_faces),
         "load_faces": list(load_faces),
@@ -571,14 +640,77 @@ def _solve_case(
         run["reaction_force_n"] = [round(v, 4) for v in reaction]
     else:
         run["reaction_moment_nmm"] = [round(v, 4) for v in reaction]
+    if rim is not None:
+        run["clamp_edge"] = {
+            "band_mm": band,
+            "nodes_in_band": len(rim),
+            "peak_in_band": max_vm_node in rim,
+            "away_max_von_mises_mpa": round(away["vm"], 4),
+            "away_max_von_mises_node": away["node"],
+            "away_peak_xyz_mm": where.get(away["node"]),
+            "away_max_tension_mpa": {axis: round(v, 4) for axis, v in away["tension"].items()},
+        }
     if picks:
         run["picks"] = picks
     return run
 
 
-def judge_convergence(runs: list[dict[str, Any]], tolerance: float = CONVERGENCE_TOLERANCE) -> dict[str, Any]:
-    """Whether the peak stress settled across the meshes that ran (coarsest first)."""
-    peaks = [r["max_von_mises_mpa"] for r in runs]
+def judged_series(runs: list[dict[str, Any]]) -> tuple[bool, list[dict[str, Any]]]:
+    """(disc clamp?, the runs as judged): every node's peaks, or with a disc clamp the peaks beyond its rim's band."""
+    disc = bool(runs) and all("clamp_edge" in r for r in runs)
+    if not disc:
+        return False, runs
+    return True, [
+        {**r, "max_von_mises_mpa": r["clamp_edge"]["away_max_von_mises_mpa"],
+         "peak_xyz_mm": r["clamp_edge"]["away_peak_xyz_mm"], "max_tension_mpa": r["clamp_edge"]["away_max_tension_mpa"]}
+        for r in runs
+    ]
+
+
+def judge_layers(
+    runs: list[dict[str, Any]], *, yield_mpa: float, layer_mpa: float | None, print_up: str | None
+) -> dict[str, Any]:
+    """Factor of safety for each build direction: the lower of in-plane yield over peak von Mises and the layer
+    bond's strength over the peak tension across the layers (the normal stress along the build direction).
+
+    Without ``layer_mpa`` (no figure for the material) only the von Mises check stands. Without ``print_up`` the
+    reported factor is the best direction's, and ``orientation_matters`` says whether another direction falls short.
+    """
+    peak_vm = max(r["max_von_mises_mpa"] for r in runs)
+    vm_fos = round(yield_mpa / peak_vm, 2) if peak_vm > 0 else None
+    if layer_mpa is None or not all("max_tension_mpa" in r for r in runs):
+        return {"von_mises_fos": vm_fos, "by_print_up": None, "print_up": print_up, "factor_of_safety": vm_fos,
+                "governs": "von Mises against in-plane yield (no layer-bond figure)"}
+    rows = {}
+    for axis in PRINT_AXES:
+        series = [r["max_tension_mpa"][axis] for r in runs]
+        tension = max(series)
+        layer_fos = round(layer_mpa / tension, 2) if tension > 0 else None
+        candidates = [f for f in (vm_fos, layer_fos) if f is not None]
+        fos = min(candidates) if candidates else None
+        settled = judge_convergence(runs, peaks=series)
+        rows[axis] = {"tension_across_layers_mpa": round(tension, 3), "layer_fos": layer_fos, "factor_of_safety": fos,
+                      "governs": "layer bond" if layer_fos is not None and vm_fos is not None and layer_fos < vm_fos else "von Mises",
+                      "tension_series_mpa": [round(t, 3) for t in series], "tension_converged": settled["converged"],
+                      "tension_reading": settled["reading"]}
+    ranked = sorted(PRINT_AXES, key=lambda a: -(rows[a]["factor_of_safety"] or float("inf")))
+    chosen = print_up if print_up in rows else ranked[0]
+    return {
+        "von_mises_fos": vm_fos,
+        "by_print_up": rows,
+        "print_up": print_up,
+        "best_print_up": ranked[0],
+        "worst_print_up": ranked[-1],
+        "factor_of_safety": rows[chosen]["factor_of_safety"],
+        "governs": f"{rows[chosen]['governs']}, printed with {chosen} up" + ("" if print_up else " (the best direction)"),
+    }
+
+
+def judge_convergence(
+    runs: list[dict[str, Any]], tolerance: float = CONVERGENCE_TOLERANCE, *, peaks: list[float] | None = None
+) -> dict[str, Any]:
+    """Whether the peak stress settled across the meshes that ran (coarsest first); ``peaks`` judges another series."""
+    peaks = list(peaks) if peaks is not None else [r["max_von_mises_mpa"] for r in runs]
     if len(peaks) < 2:
         return {"converged": False, "change_pct": None, "reading": "only one mesh ran, so nothing shows the peak has settled"}
     a, b = peaks[-2], peaks[-1]
@@ -614,14 +746,26 @@ def stall_check(
     clamp_centre_mm: list[float] | None = None,
     pick_tolerance_mm: float = DEFAULT_PICK_TOLERANCE_MM,
     max_factor_entries: int = DEFAULT_MAX_FACTOR_ENTRIES,
+    clamp_axis: list[float] | tuple[float, float, float] | None = None,
+    print_up: str | None = None,
+    on_progress: Progress | None = None,
+    clamp_edge_band_mm: float | None = None,
 ) -> dict[str, Any]:
     """Stall-load proof check of a printed part over a mesh study (coarsest first).
 
     The load is either the stall torque ``effort_nm`` about ``moment_axis`` through ``axis_mm``, spread over
     the load faces, or a total force ``force_n`` on them (a gripper jaw: stall torque over the lever).
     ``clamp_radius_mm`` holds only the clamp-face nodes within that radius of the axis line (where a servo
-    horn grips), instead of whole faces. Faces are given by number or by points on them (``*_at``).
-    A finer mesh that exceeds the solver's memory cap is recorded and ends the study.
+    horn grips), instead of whole faces; the disc's axis is ``clamp_axis`` through ``clamp_centre_mm`` (default:
+    the load's axis), since the driving horn and the loaded joint need not share one. Faces are given by number
+    or by points on them (``*_at``). A finer mesh that exceeds the solver's memory cap is recorded and ends the
+    study. With ``material['layer_mpa']`` (the layer bond's strength) the factor of safety also covers the peak
+    tension across the layers for the build direction ``print_up`` ('x', 'y' or 'z'), or for each direction when it
+    is not given. ``on_progress`` is called with a dict before and after each mesh.
+
+    With a disc clamp, the nodes within ``clamp_edge_band_mm`` (default: the coarsest mesh size, the same band on
+    every mesh) of the disc's rim are left out of the judged peak: a rigid clamp's rim concentrates stress without
+    limit, so the peak there grows with every refinement whatever the part. The raw peak is still reported.
     """
     exe = fieldcraft_cli()
     if exe is None:
@@ -637,9 +781,15 @@ def stall_check(
         raise ValueError("give the clamp and load faces, as face numbers or as points on them")
     if math.sqrt(sum(float(c) ** 2 for c in moment_axis)) <= 0:
         raise ValueError("moment_axis must be a non-zero 3-vector")
+    if clamp_axis is not None and math.sqrt(sum(float(c) ** 2 for c in clamp_axis)) <= 0:
+        raise ValueError("clamp_axis must be a non-zero 3-vector")
+    if print_up is not None and print_up not in PRINT_AXES:
+        raise ValueError("print_up must be 'x', 'y' or 'z' (the build direction)")
+    report = on_progress or (lambda _event: None)
     sizes = sorted({float(s) for s in mesh_study_mm}, reverse=True)
     if not sizes or sizes[-1] <= 0:
         raise ValueError("mesh_study_mm needs at least one positive size")
+    band = float(clamp_edge_band_mm) if clamp_edge_band_mm is not None else sizes[0]
 
     version = _cli_version(exe)
     runs: list[dict[str, Any]] = []
@@ -648,6 +798,7 @@ def stall_check(
     with tempfile.TemporaryDirectory(prefix="hs-fieldcraft-") as tmp:
         work = Path(tmp)
         for k, size in enumerate(sizes):
+            report({"event": "mesh_start", "index": k + 1, "of": len(sizes), "mesh_size_mm": size})
             try:
                 with FieldCraftSession(step.parent, cli=exe, write_root=work) as fc:
                     run = _solve_case(
@@ -658,23 +809,48 @@ def stall_check(
                         mesh_size_mm=size, max_factor_entries=max_factor_entries, moment_axis=list(moment_axis),
                         clamp_radius_mm=clamp_radius_mm, clamp_centre_mm=clamp_centre_mm,
                         pick_tolerance_mm=pick_tolerance_mm,
+                        clamp_axis=list(clamp_axis) if clamp_axis is not None else None,
+                        clamp_edge_band_mm=band,
                     )
             except FieldCraftError as exc:
                 if not runs:
                     raise
                 stopped = {"mesh_size_mm": size, "error": str(exc)[:400]}
+                report({"event": "mesh_stopped", "index": k + 1, "of": len(sizes), "mesh_size_mm": size, "error": stopped["error"]})
                 break
+            report({"event": "mesh_done", "index": k + 1, "of": len(sizes), "mesh_size_mm": size,
+                    "peak_mpa": run["max_von_mises_mpa"], "nodes": run["nodes"], "solve_seconds": run["solve_seconds"]})
             if k == 0:
                 # Later meshes use the faces the first one picked: face numbers do not change with the mesh.
                 clamp_faces, load_faces = run["clamp_faces"], run["load_faces"]
                 picks = run.pop("picks", None)
             runs.append(run)
 
-    judged = judge_convergence(runs)
-    worst = max(runs, key=lambda r: r["max_von_mises_mpa"])
+    disc, judged_runs = judged_series(runs)
+    judged = judge_convergence(judged_runs)
+    worst = max(judged_runs, key=lambda r: r["max_von_mises_mpa"])
     yield_mpa = float(material["yield_mpa"])
     peak = worst["max_von_mises_mpa"]
-    fos = round(yield_mpa / peak, 2) if peak > 0 else None
+    layer_mpa = material.get("layer_mpa")
+    layers = judge_layers(judged_runs, yield_mpa=yield_mpa, layer_mpa=float(layer_mpa) if layer_mpa is not None else None,
+                          print_up=print_up)
+    fos = layers["factor_of_safety"]
+    clamp_edge = None
+    if disc:
+        raw = max(r["max_von_mises_mpa"] for r in runs)
+        edge_runs = [r for r in runs if r["clamp_edge"]["peak_in_band"]]
+        clamp_edge = {
+            "band_mm": band,
+            "raw_peak_mpa": raw,
+            "raw_peaks_mpa": [r["max_von_mises_mpa"] for r in runs],
+            "peak_on_edge_in": [r["mesh_size_mm"] for r in edge_runs],
+            "reading": (
+                f"the raw peak sits on the clamp's rim in the {', '.join(f'{r['mesh_size_mm']:g}' for r in edge_runs)} mm "
+                f"mesh{'es' if len(edge_runs) > 1 else ''} ({', '.join(str(r['max_von_mises_mpa']) for r in edge_runs)} MPa), "
+                f"a rigid clamp's artefact; judged on the nodes more than {band:g} mm from the rim"
+                if edge_runs else f"the raw peak is away from the clamp's rim; judged on the nodes more than {band:g} mm from it"
+            ),
+        }
     return {
         "tool": "FieldCraft",
         "version": version,
@@ -682,6 +858,7 @@ def stall_check(
         "load": {"effort_nm": float(effort_nm)} if effort_nm is not None else {"force_n": [float(c) for c in force_n]},
         "axis_mm": [float(c) for c in axis_mm],
         "moment_axis": [float(c) for c in moment_axis],
+        "clamp_axis": [float(c) for c in clamp_axis] if clamp_axis is not None else None,
         "clamp_faces": list(clamp_faces),
         "load_faces": list(load_faces),
         "clamp": (
@@ -692,12 +869,20 @@ def stall_check(
         "stopped": stopped,
         **judged,
         "reported_mesh_mm": worst["mesh_size_mm"],
-        "reported": "the highest peak of the meshes that ran",
+        "reported": "the highest peak of the meshes that ran" + (", beyond the clamp rim's band" if disc else ""),
+        "clamp_edge": clamp_edge,
         "max_von_mises_mpa": peak,
         "peak_xyz_mm": worst["peak_xyz_mm"],
         "max_displacement_mm": max(r["max_displacement_mm"] for r in runs),
         "equilibrium_error_pct": max(r["equilibrium_error_pct"] for r in runs),
         "yield_mpa": yield_mpa,
+        "layer_mpa": float(layer_mpa) if layer_mpa is not None else None,
+        "von_mises_fos": layers["von_mises_fos"],
+        "by_print_up": layers["by_print_up"],
+        "print_up": print_up,
+        "best_print_up": layers.get("best_print_up"),
+        "worst_print_up": layers.get("worst_print_up"),
+        "governs": layers["governs"],
         "factor_of_safety": fos,
         "material_source": material.get("source"),
     }
