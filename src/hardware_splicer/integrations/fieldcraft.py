@@ -456,6 +456,7 @@ def _update_away(probe: Any, skip: set[int], away: dict[str, Any]) -> None:
             for axis, value in zip(PRINT_AXES, stress[:3]):
                 if value is not None and float(value) > away["tension"][axis]:
                     away["tension"][axis] = float(value)
+                    away["tension_node"][axis] = row.get("node")
 
 
 def _face_count(bodies_out: Any) -> int:
@@ -588,14 +589,15 @@ def _solve_case(
 
     max_vm, max_vm_node, max_disp = 0.0, None, 0.0
     tension = {axis: {"mpa": 0.0, "node": None} for axis in PRINT_AXES}
-    away = {"vm": 0.0, "node": None, "tension": {axis: 0.0 for axis in PRINT_AXES}}
+    away = {"vm": 0.0, "node": None, "tension": {axis: 0.0 for axis in PRINT_AXES}, "tension_node": {axis: None for axis in PRINT_AXES}}
     for first, last in probe_chunks(n_nodes):
         probe = ex("solve.probe", {"step": "Stall", "nodes": list(range(first, last + 1))})
         max_vm, max_vm_node, max_disp = _update_probe_extrema(probe, max_vm, max_vm_node, max_disp)
         _update_tension(probe, tension)
         if rim is not None:
             _update_away(probe, rim, away)
-    wanted = [n for n in (max_vm_node, away["node"] if rim is not None else None) if n is not None]
+    tension_nodes = away["tension_node"] if rim is not None else {axis: t["node"] for axis, t in tension.items()}
+    wanted = [n for n in (max_vm_node, away["node"] if rim is not None else None, *tension_nodes.values()) if n is not None]
     where: dict[int, list[float]] = {}
     if wanted:
         peak_csv = work / "peak.csv"
@@ -631,6 +633,7 @@ def _solve_case(
         "max_displacement_mm": round(max_disp, 4),
         "max_tension_mpa": {axis: round(t["mpa"], 4) for axis, t in tension.items()},
         "max_tension_node": {axis: t["node"] for axis, t in tension.items()},
+        "max_tension_xyz_mm": {axis: where.get(t["node"]) for axis, t in tension.items()},
         "equilibrium_error_pct": eq_err_pct,
         "clamp_faces": list(clamp_faces),
         "load_faces": list(load_faces),
@@ -649,6 +652,7 @@ def _solve_case(
             "away_max_von_mises_node": away["node"],
             "away_peak_xyz_mm": where.get(away["node"]),
             "away_max_tension_mpa": {axis: round(v, 4) for axis, v in away["tension"].items()},
+            "away_tension_xyz_mm": {axis: where.get(n) for axis, n in away["tension_node"].items()},
         }
     if picks:
         run["picks"] = picks
@@ -662,7 +666,8 @@ def judged_series(runs: list[dict[str, Any]]) -> tuple[bool, list[dict[str, Any]
         return False, runs
     return True, [
         {**r, "max_von_mises_mpa": r["clamp_edge"]["away_max_von_mises_mpa"],
-         "peak_xyz_mm": r["clamp_edge"]["away_peak_xyz_mm"], "max_tension_mpa": r["clamp_edge"]["away_max_tension_mpa"]}
+         "peak_xyz_mm": r["clamp_edge"]["away_peak_xyz_mm"], "max_tension_mpa": r["clamp_edge"]["away_max_tension_mpa"],
+         "max_tension_xyz_mm": r["clamp_edge"].get("away_tension_xyz_mm")}
         for r in runs
     ]
 
@@ -685,6 +690,7 @@ def judge_layers(
     for axis in PRINT_AXES:
         series = [r["max_tension_mpa"][axis] for r in runs]
         tension = max(series)
+        worst_run = runs[series.index(tension)]
         layer_fos = round(layer_mpa / tension, 2) if tension > 0 else None
         candidates = [f for f in (vm_fos, layer_fos) if f is not None]
         fos = min(candidates) if candidates else None
@@ -692,6 +698,7 @@ def judge_layers(
         rows[axis] = {"tension_across_layers_mpa": round(tension, 3), "layer_fos": layer_fos, "factor_of_safety": fos,
                       "governs": "layer bond" if layer_fos is not None and vm_fos is not None and layer_fos < vm_fos else "von Mises",
                       "tension_series_mpa": [round(t, 3) for t in series], "tension_converged": settled["converged"],
+                      "tension_xyz_mm": (worst_run.get("max_tension_xyz_mm") or {}).get(axis),
                       "tension_reading": settled["reading"]}
     ranked = sorted(PRINT_AXES, key=lambda a: -(rows[a]["factor_of_safety"] or float("inf")))
     chosen = print_up if print_up in rows else ranked[0]
