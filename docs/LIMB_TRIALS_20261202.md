@@ -9,7 +9,7 @@ repair practice and firmware. Each candidate was tried on HS's own designs, wher
 
 | Tool | Licence | What it was asked to do | Result | Status |
 |---|---|---|---|---|
-| FieldCraft 0.9.1 | Apache-2.0 | Stall-torque stress on HS-ARM-A's printed parts (STEP) | Links: peak 3.2-8.4 MPa, factor of safety 6.1-16.1 against printed PLA's 51 MPa. Base, turntable, wrist and gripper base: factor of safety 7.4-167. Gripper jaw, after two rounds of fillets: 5.83 (rev A) and 3.57 (rev B), from 1.2 as first designed. Clamp reaction equals the applied load on every run; 13 s to 15 min per part | integrated: `hs_fem_link_check` |
+| FieldCraft 0.9.1 | Apache-2.0 | Stall-torque stress on HS-ARM-A's printed parts (STEP) | Links: peak 3.2-8.4 MPa, factor of safety 6.1-16.1 against printed PLA's 51 MPa. Base, turntable, wrist and gripper base: factor of safety 7.4-167. Gripper jaw, after two rounds of fillets: 5.78 (rev A) and 3.55 (rev B), from 1.2 as first designed. Clamp reaction equals the applied load on every run; 13 s to 15 min per part | integrated: `hs_fem_link_check` |
 | mesh2cad 0.35.0 | MIT | Turn printed STLs back into STEP, scored against the designer's STEP: HS-ARM-A's 7 parts, then SO-101's 10 published parts | 7 of 7 valid solids, volume within 0.6%, overlap 0.965-1.0, editable CadQuery script for 4 of 7 (5 before the jaw's fillets). SO-101's 10 published parts: 9 valid solids, volume within 0.34%, overlap 0.979-0.999, but all faceted with no editable script | integrated: `hs_mesh_to_cad` |
 | DEADBOARD | Apache-2.0 | Import HS boards and generate repair problems | HS-BUS-A imports (35 parts, 296 tracks); 8 of 8 two-fault problems, but only after HS supplies the 12 V bench supply and fuse objectives | measuring |
 | qemu-esp32 | Apache-2.0 | Emulate ESP32 firmware for HS's ESP32 board lane | Not run: HS has no ESP32 firmware image yet, and ESP-IDF (about 2-3 GB) is not installed | candidate |
@@ -28,15 +28,23 @@ Records:
   on rev A, a factor of safety of 1.2, and more on rev B. Behind the cheek plates' front edge only the two cheeks carry the
   jaw's bar, so its sharp corners there took the whole grip moment. An 8 mm fillet on those corners moved the peak to the
   bar's edges along the cheeks' inner faces, where it kept rising with mesh refinement. 3 mm fillets there settled it:
-  rev A 8.2-8.7 MPa (factor of safety 5.83) and rev B 14.1-14.3 MPa (3.57) across three meshes. `build_arm.py` now cuts
+  rev A 8.2-8.8 MPa (factor of safety 5.78) and rev B 14.1-14.4 MPa (3.55) across five meshes. `build_arm.py` now cuts
   both fillets; the jaw gains under 0.1 g and the collision sweeps are unchanged.
-- HS can analyse any printed STEP part under a load. It can bring an STL back to editable CAD and check how close it is.
+- HS can analyse any printed STEP part under a load, and `hs_fem_link_check` now does it the way the jaw needed: a
+  2.5, 1.8 and 1.4 mm mesh study by default, a flag when the factor of safety is under 2 or the peak has not settled,
+  a clamp that holds only the area a servo horn grips, and faces picked by a point on them instead of an internal
+  number. Rerun on the jaw as first built, it reports a factor of safety of 1.1 and flags it; on the upper arm it
+  reproduces the record exactly (`tool_check` in the stress record).
+- HS can bring an STL back to CAD and check how close it is.
 - HS boards can become checked repair exercises in DEADBOARD. That gives the repair-diagnostics lane a source of test faults.
 
 ## What the trials taught
 
 - FieldCraft's default mesh understated the peak stress by about 40%. Only a convergence check (2.5, 1.8 and
   1.4 mm) showed it. The 1.4 mm mesh needs its solver memory limit raised (567M factor entries, about 4.5 GB).
+- The first version of `hs_fem_link_check` would have passed the original jaw: it meshed once at 2.5 mm, warned only
+  below a factor of safety of 1, held whole faces and took faces by number. Face numbers also change when a part is
+  edited (the jaw went from 22 faces to 34 with its fillets), so a saved face list can silently point at the wrong face.
 - How a part is held matters as much as the mesh. Clamping the jaw's whole cheek face put the clamp's edge on the sharp
   corner, and the peak climbed from 48.5 to 74.2 MPa with refinement. Clamping only the nodes the servo horn covers gave a
   steady answer. An earlier hand check also used the bar's full 52.4 mm width, giving 2.8 MPa; only the cheeks carry it
