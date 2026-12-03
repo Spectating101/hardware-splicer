@@ -120,3 +120,25 @@ def test_load_scale_scales_the_stall_load_and_is_named(monkeypatch):
     bad = tb.call("hs_fem_link_check", {"step": "j.step", "axis_mm": [0, 0, 0], "clamp_faces": [1], "load_faces": [2],
                                         "effort_nm": 1.0, "load_scale": 1.5})
     assert not bad["ok"] and bad["problems"] == ["load_scale must be in (0, 1]"]
+
+
+def test_committed_as_printed_record_holds_together():
+    import json
+    from pathlib import Path
+
+    rec = json.loads((Path(__file__).resolve().parents[1] / "projects/hs-arm-a/fea/as_printed.json").read_text(encoding="utf-8"))
+    rows = {(r["revision"], r["part"], r["settings"], r["load"]): r for r in rec["rows"]}
+    for r in rec["rows"]:
+        assert r["factor_of_safety"] > 0 and r["core_fos_range"][0] <= r["core_fos_range"][1]
+    # linear: half the load doubles the factor of safety
+    for rev in ("A", "B"):
+        full, half = rows[(rev, "gripper_jaw", "default", "stall")], rows[(rev, "gripper_jaw", "default", "50% of stall (gripper torque limit)")]
+        assert abs(half["factor_of_safety"] - 2 * full["factor_of_safety"]) <= 0.02
+    # rev A's recipe: Prusa's default everywhere but the turntable (SO-101's), gripper limited to 50%
+    recipe = {p: rows[("A", p, "so101" if p == "turntable" else "default",
+                       "50% of stall (gripper torque limit)" if p == "gripper_jaw" else "stall")]["factor_of_safety"]
+              for p in ("gripper_jaw", "gripper_base", "wrist", "forearm", "upper_arm", "base_housing", "turntable")}
+    assert min(recipe.values()) >= 2, recipe
+    assert rec["shoulder_torque"]["A"]["shoulder_stall_share"]["default_15pct_all"] <= rec["shoulder_torque"]["A"]["limit"]
+    runs = rec["validation"]["runs"]
+    assert runs["so101_own_print_file"]["factor_of_safety_z_up"] * 2 >= 4 > runs["prusa_default_15pct"]["factor_of_safety_z_up"] * 2
