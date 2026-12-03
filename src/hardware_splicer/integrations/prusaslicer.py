@@ -312,6 +312,26 @@ def on_part_share(row: dict[str, Any]) -> float:
     return row["support_share"]
 
 
+def step_to_stl(step: Path | str, out: Path | str, *, timeout_s: int = 300) -> Path:
+    """A STEP part as an STL in the same frame, tessellated by CadQuery in HS's CAD interpreter (0.02 mm chordal).
+
+    The slicer's own STEP import needs OpenCASCADE libraries its unpacked package does not carry."""
+    from .mesh2cad import cad_python
+
+    py = cad_python()
+    if py is None:
+        raise ValueError("a STEP part needs HS's CAD interpreter (HARDWARE_SPLICER_CAD_PYTHON) to become an STL")
+    out = Path(out)
+    code = ("import sys, cadquery as cq; s = cq.importers.importStep(sys.argv[1]); "
+            "cq.exporters.export(s, sys.argv[2], tolerance=0.02, angularTolerance=0.1)")
+    proc = subprocess.run([str(py), "-c", code, str(step), str(out)], capture_output=True, text=True, timeout=timeout_s,
+                          stdin=subprocess.DEVNULL)
+    if proc.returncode != 0 or not out.is_file():
+        tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-2:]
+        raise ValueError(f"could not turn {Path(step).name} into an STL: {' '.join(tail) or proc.returncode}")
+    return out
+
+
 def best_per_axis(directions: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """For each axis, the sign with least support, then least support on the part, larger bed contact, less time."""
     best: dict[str, dict[str, Any]] = {}
