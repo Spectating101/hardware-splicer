@@ -88,6 +88,10 @@ P = {
     # peak to where the bar meets the cheeks' inner faces, which kept rising with mesh refinement until those edges got
     # 3 mm fillets too. FieldCraft, horn and idler discs clamped; projects/hs-arm-a/fea/link_stall_proof.json.
     "jaw_fillet": 8.0, "jaw_inner_fillet": 3.0,
+    # The bar's back end met each cheek's inner face in a sharp corner too. With the horn held only where it grips, the
+    # tension across the layers peaked there on rev A and moved 22% between the two finest meshes; a 3 mm fillet on those
+    # edges settles it (hs_fem_build_cases, fea/load_cases.json).
+    "jaw_rear_fillet": 3.0,
     "ring_r": 44.0, "payload_kg": 0.15, "safety_factor": 1.5, "max_stall_share": 0.5,
     "pla_g_cm3": 1.24, "fill": 0.6, "bed_mm": (220.0, 220.0, 250.0),
 }
@@ -308,7 +312,8 @@ def gripper_parts(p4):
                 # the bar crossing the jaw starts outside the servo body's swing radius (front corners at 18.2 mm)
                 box(gx + math.hypot(BODY_L / 2 - HORN_OFF, BODY_W / 2) + 1.5, tool[0] + 8, CHEEK_NEG[0], CHEEK_POS[1], gz - 4, gz + 2),
                 box(tool[0], tool[0] + 8, -8, 8, p4[2] + 2, gz + 2))
-    return union(plate, bracket, web, fixed_jaw), g, tool, fillet_bar_root(jaw, gx + P["hub_r"], (gz - 4, gz + 2))
+    bar_start = gx + math.hypot(BODY_L / 2 - HORN_OFF, BODY_W / 2) + 1.5
+    return union(plate, bracket, web, fixed_jaw), g, tool, fillet_bar_root(jaw, gx + P["hub_r"], (gz - 4, gz + 2), bar_start)
 
 
 def _straight_edges(solid, along, at):
@@ -326,9 +331,10 @@ def _straight_edges(solid, along, at):
     return out
 
 
-def fillet_bar_root(jaw, x_root, bar_z):
+def fillet_bar_root(jaw, x_root, bar_z, bar_start):
     """Round where the jaw bar meets the cheek plates: first the four edges along the cheeks' front faces (x = x_root),
-    then the edges along X where the bar's top and bottom meet the cheeks' inner faces."""
+    then the edges along X where the bar's top and bottom meet the cheeks' inner faces, then the edges where the bar's
+    back end (x = bar_start) meets those inner faces."""
     front = _straight_edges(jaw, "y", {"x": [x_root], "z": bar_z})
     if len(front) != 4:
         raise SystemExit(f"jaw fillet: expected 4 bar-root edges at x={x_root:.2f}, found {len(front)}")
@@ -337,6 +343,16 @@ def fillet_bar_root(jaw, x_root, bar_z):
     if len(inner) < 4:
         raise SystemExit(f"jaw fillet: expected the bar's edges on both cheeks' inner faces, found {len(inner)}")
     jaw = jaw.fillet(P["jaw_inner_fillet"], inner)
+    faces_y = (CHEEK_NEG[1], CHEEK_POS[0])
+
+    def rear(e):
+        pts = (e.startPoint(), e.endPoint(), e.positionAt(0.5))
+        return all(abs(p.x - bar_start) < 0.05 for p in pts) and all(any(abs(p.y - y) < 0.05 for y in faces_y) for p in pts)
+
+    back = [e for e in jaw.Edges() if rear(e)]
+    if len(back) != 6:
+        raise SystemExit(f"jaw fillet: expected 6 edges where the bar's back meets the cheeks, found {len(back)}")
+    jaw = jaw.fillet(P["jaw_rear_fillet"], back)
     if not jaw.isValid():
         raise SystemExit("jaw fillet: the filleted jaw is not a valid solid")
     return jaw
@@ -691,7 +707,7 @@ def main(argv=None):
                        "basis": "STS3215_03a.step hole positions; SO-101 Upper_arm_SO101.step clearances"} if HOLES else None),
         "unmodelled": (["horn bolt circle and servo side screws"] if not HOLES else ["screw heads in the motion sweep"]) +
                       ["idler horn thickness (4 mm assumed)" if IDLER_H else "rear disc thread size (2.5 mm holes in the model)",
-                       "cables, screws, horns' own mass", "print strength (no FEM on the links yet)"],
+                       "cables, screws, horns' own mass", "print strength: stall checks in fea/load_cases.json, not printed"],
     }
     write_load_cases(out)
     (out / "verification.json").write_text(json.dumps(verification, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)) + "\n")

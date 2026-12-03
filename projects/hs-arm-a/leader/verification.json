@@ -9,6 +9,9 @@
   "plate": 4.0,
   "clear": 0.3,
   "hub_r": 20.0,
+  "jaw_fillet": 8.0,
+  "jaw_inner_fillet": 3.0,
+  "jaw_rear_fillet": 3.0,
   "ring_r": 44.0,
   "payload_kg": 0.15,
   "safety_factor": 1.5,
@@ -265,6 +268,6 @@
   "screw heads in the motion sweep",
   "rear disc thread size (2.5 mm holes in the model)",
   "cables, screws, horns' own mass",
-  "print strength (no FEM on the links yet)"
+  "print strength: stall checks in fea/load_cases.json, not printed"
  ]
 }

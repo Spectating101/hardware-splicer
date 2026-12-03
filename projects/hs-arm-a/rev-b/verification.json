@@ -11,6 +11,7 @@
   "hub_r": 20.0,
   "jaw_fillet": 8.0,
   "jaw_inner_fillet": 3.0,
+  "jaw_rear_fillet": 3.0,
   "ring_r": 44.0,
   "payload_kg": 0.15,
   "safety_factor": 1.5,
@@ -120,8 +121,8 @@
    "single_body": true
   },
   "gripper_jaw": {
-   "volume_cm3": 25.98,
-   "mass_g": 19.3,
+   "volume_cm3": 26.01,
+   "mass_g": 19.4,
    "bbox_mm": [
     73.0,
     51.5,
@@ -139,33 +140,33 @@
   "forearm_link": 0.0916,
   "wrist_link": 0.084,
   "gripper_link": 0.0787,
-  "jaw_link": 0.0193
+  "jaw_link": 0.0194
  },
- "moving_mass_kg": 0.4557,
+ "moving_mass_kg": 0.4558,
  "reach_mm": {
   "tool_from_yaw_axis": 370.5,
   "tool_height_mm": 85.9
  },
  "static_torque": {
   "shoulder": {
-   "static_nm": 1.2901,
-   "with_safety_factor_nm": 1.9352,
+   "static_nm": 1.2905,
+   "with_safety_factor_nm": 1.9357,
    "servo": "STS3215-12V",
    "stall_nm": 2.942,
    "stall_share": 0.658,
    "pass": false
   },
   "elbow": {
-   "static_nm": 0.7634,
-   "with_safety_factor_nm": 1.145,
+   "static_nm": 0.7636,
+   "with_safety_factor_nm": 1.1454,
    "servo": "STS3215-12V",
    "stall_nm": 2.942,
    "stall_share": 0.389,
    "pass": true
   },
   "wrist_pitch": {
-   "static_nm": 0.3766,
-   "with_safety_factor_nm": 0.5649,
+   "static_nm": 0.3767,
+   "with_safety_factor_nm": 0.5651,
    "servo": "STS3215-12V",
    "stall_nm": 2.942,
    "stall_share": 0.192,
@@ -267,6 +268,6 @@
   "screw heads in the motion sweep",
   "rear disc thread size (2.5 mm holes in the model)",
   "cables, screws, horns' own mass",
-  "print strength (no FEM on the links yet)"
+  "print strength: stall checks in fea/load_cases.json, not printed"
  ]
 }

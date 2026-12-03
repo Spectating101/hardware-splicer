@@ -11,6 +11,7 @@
   "hub_r": 20.0,
   "jaw_fillet": 8.0,
   "jaw_inner_fillet": 3.0,
+  "jaw_rear_fillet": 3.0,
   "ring_r": 44.0,
   "payload_kg": 0.15,
   "safety_factor": 1.5,
@@ -120,7 +121,7 @@
    "single_body": true
   },
   "gripper_jaw": {
-   "volume_cm3": 24.2,
+   "volume_cm3": 24.24,
    "mass_g": 18.0,
    "bbox_mm": [
     73.0,
@@ -196,7 +197,7 @@
   "horn bolt circle and servo side screws",
   "idler horn thickness (4 mm assumed)",
   "cables, screws, horns' own mass",
-  "print strength (no FEM on the links yet)"
+  "print strength: stall checks in fea/load_cases.json, not printed"
  ],
  "pick_workspace": {
   "grasp_height_mm": 20.0,
