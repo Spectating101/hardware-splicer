@@ -5,15 +5,27 @@ HS never imports FieldCraft; it runs ``fieldcraft-cli`` as a separate program re
 """
 from __future__ import annotations
 
+import csv
 import json
 import math
 import os
+import struct
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
 MAX_PROBE_NODES = 10_000
+# Mesh sizes a stall check runs by default: coarse meshes understated HS-ARM-A's peak stress by about 40%.
+DEFAULT_MESH_STUDY_MM = (2.5, 1.8, 1.4)
+# The peak may move by at most this fraction between the two finest meshes for the result to count as converged.
+CONVERGENCE_TOLERANCE = 0.10
+# A point picks a face only if the face lies within this distance of it.
+DEFAULT_PICK_TOLERANCE_MM = 0.5
+# A point this close to two faces sits on their shared edge and picks neither.
+EDGE_AMBIGUITY_MM = 0.02
+DEFAULT_MAX_FACTOR_ENTRIES = 1_000_000_000
 
 
 class FieldCraftError(RuntimeError):
@@ -58,8 +70,9 @@ def probe_chunks(n_nodes: int, size: int = 9999) -> list[tuple[int, int]]:
 class FieldCraftSession:
     """Context manager driving ``fieldcraft-cli mcp`` over newline-delimited JSON-RPC stdio."""
 
-    def __init__(self, root: Path | str, *, cli: Path | str | None = None) -> None:
+    def __init__(self, root: Path | str, *, cli: Path | str | None = None, write_root: Path | str | None = None) -> None:
         self.root = Path(root).resolve()
+        self.write_root = Path(write_root).resolve() if write_root is not None else self.root
         self._cli = Path(cli).expanduser() if cli is not None else None
         self._proc: subprocess.Popen[str] | None = None
         self._next_id = 0
@@ -77,7 +90,7 @@ class FieldCraftSession:
             "--automation-read-root",
             str(self.root),
             "--automation-write-root",
-            str(self.root),
+            str(self.write_root),
         ]
         self._proc = subprocess.Popen(
             cmd,
@@ -246,6 +259,450 @@ def _extract_reaction_moment(rxn: Any, set_name: str = "clamp") -> list[float]:
     raise FieldCraftError(f"results.reactions gave no moment for set {set_name!r}")
 
 
+Vec = tuple[float, float, float]
+
+
+def _sub(a: Vec, b: Vec) -> Vec:
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def _dot(a: Vec, b: Vec) -> float:
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def point_triangle_distance(p: Vec, a: Vec, b: Vec, c: Vec) -> float:
+    """Distance from p to the closest point of triangle abc (Ericson, Real-Time Collision Detection, 5.1.5)."""
+    ab, ac, ap = _sub(b, a), _sub(c, a), _sub(p, a)
+    d1, d2 = _dot(ab, ap), _dot(ac, ap)
+    if d1 <= 0 and d2 <= 0:
+        q = a
+    else:
+        bp = _sub(p, b)
+        d3, d4 = _dot(ab, bp), _dot(ac, bp)
+        cp = _sub(p, c)
+        d5, d6 = _dot(ab, cp), _dot(ac, cp)
+        vc = d1 * d4 - d3 * d2
+        vb = d5 * d2 - d1 * d6
+        va = d3 * d6 - d5 * d4
+        if d3 >= 0 and d4 <= d3:
+            q = b
+        elif vc <= 0 and d1 >= 0 and d3 <= 0:
+            t = d1 / (d1 - d3)
+            q = (a[0] + t * ab[0], a[1] + t * ab[1], a[2] + t * ab[2])
+        elif d6 >= 0 and d5 <= d6:
+            q = c
+        elif vb <= 0 and d2 >= 0 and d6 <= 0:
+            t = d2 / (d2 - d6)
+            q = (a[0] + t * ac[0], a[1] + t * ac[1], a[2] + t * ac[2])
+        elif va <= 0 and (d4 - d3) >= 0 and (d5 - d6) >= 0:
+            t = (d4 - d3) / ((d4 - d3) + (d5 - d6))
+            bc = _sub(c, b)
+            q = (b[0] + t * bc[0], b[1] + t * bc[1], b[2] + t * bc[2])
+        else:
+            denom = va + vb + vc
+            v, w = vb / denom, vc / denom
+            q = (a[0] + ab[0] * v + ac[0] * w, a[1] + ab[1] * v + ac[1] * w, a[2] + ab[2] * v + ac[2] * w)
+    return math.dist(p, q)
+
+
+def read_binary_stl(path: Path | str) -> list[tuple[Vec, Vec, Vec]]:
+    """Triangles of a binary STL file (as FieldCraft's mesh.export.stl writes by default)."""
+    data = Path(path).read_bytes()
+    if len(data) < 84:
+        raise FieldCraftError(f"STL file too short: {path}")
+    (count,) = struct.unpack_from("<I", data, 80)
+    tris = []
+    for k in range(count):
+        v = struct.unpack_from("<12f", data, 84 + 50 * k)
+        tris.append(((v[3], v[4], v[5]), (v[6], v[7], v[8]), (v[9], v[10], v[11])))
+    return tris
+
+
+def pick_faces(
+    face_triangles: dict[int, list[tuple[Vec, Vec, Vec]]],
+    points: list[list[float]] | list[Vec],
+    *,
+    tolerance_mm: float = DEFAULT_PICK_TOLERANCE_MM,
+) -> list[dict[str, Any]]:
+    """The face nearest each point, from each face's mesh triangles.
+
+    Refuses a point with no face within ``tolerance_mm`` and a point on an edge (two faces
+    within ``EDGE_AMBIGUITY_MM`` of each other), naming the faces it found, so a pick is never a guess.
+    """
+    picks = []
+    for raw in points:
+        p = tuple(float(c) for c in raw)
+        if len(p) != 3:
+            raise ValueError(f"a face point needs x, y and z in mm, got {list(raw)}")
+        dists = sorted(
+            (min(point_triangle_distance(p, *t) for t in tris), face)
+            for face, tris in face_triangles.items()
+            if tris
+        )
+        if not dists:
+            raise FieldCraftError("the mesh has no face triangles to pick from")
+        best_d, best = dists[0]
+        if best_d > tolerance_mm:
+            raise FieldCraftError(
+                f"no face within {tolerance_mm} mm of point {list(p)}: the nearest is face {best} at {best_d:.3f} mm"
+            )
+        if len(dists) > 1 and dists[1][0] - best_d < EDGE_AMBIGUITY_MM:
+            raise FieldCraftError(
+                f"point {list(p)} is on the edge between faces {best} and {dists[1][1]}: move it onto one face"
+            )
+        picks.append({"at_mm": [round(c, 4) for c in p], "face": best, "distance_mm": round(best_d, 4)})
+    return picks
+
+
+def read_deck_nodes(path: Path | str, set_names: list[str]) -> tuple[dict[int, Vec], dict[str, list[int]]]:
+    """Node coordinates and the named node sets from an Abaqus deck FieldCraft wrote (deck.write)."""
+    coords: dict[int, Vec] = {}
+    sets: dict[str, list[int]] = {name: [] for name in set_names}
+    section: str | None = None
+    current: str | None = None
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith("**"):
+                continue
+            if line.startswith("*"):
+                head = line.upper()
+                current = None
+                section = None
+                if head.startswith("*NODE") and not head.startswith("*NODE OUTPUT"):
+                    section = "node"
+                elif head.startswith("*NSET"):
+                    if "GENERATE" in head:
+                        raise FieldCraftError("deck uses *NSET GENERATE, which HS does not read")
+                    for part in line.split(",")[1:]:
+                        key, _, val = part.partition("=")
+                        if key.strip().upper() == "NSET" and val.strip() in sets:
+                            current, section = val.strip(), "nset"
+                continue
+            if section == "node":
+                f = line.split(",")
+                coords[int(f[0])] = (float(f[1]), float(f[2]), float(f[3]))
+            elif section == "nset" and current is not None:
+                sets[current].extend(int(x) for x in line.split(",") if x.strip())
+    return coords, sets
+
+
+def nodes_within_radius(
+    coords: dict[int, Vec], labels: list[int], centre: Vec, axis: Vec, radius_mm: float
+) -> list[int]:
+    """The nodes among ``labels`` within ``radius_mm`` of the line through ``centre`` along ``axis``."""
+    n = math.sqrt(_dot(axis, axis))
+    if n <= 0:
+        raise ValueError("the clamp axis must be a non-zero 3-vector")
+    u = (axis[0] / n, axis[1] / n, axis[2] / n)
+    out = []
+    for label in labels:
+        d = _sub(coords[label], centre)
+        along = _dot(d, u)
+        radial = (d[0] - along * u[0], d[1] - along * u[1], d[2] - along * u[2])
+        if math.sqrt(_dot(radial, radial)) <= radius_mm:
+            out.append(label)
+    return out
+
+
+def _face_count(bodies_out: Any) -> int:
+    bodies = bodies_out.get("bodies") if isinstance(bodies_out, dict) else bodies_out
+    if isinstance(bodies, list) and bodies and isinstance(bodies[0], dict):
+        return len(bodies[0].get("faces") or [])
+    return 0
+
+
+def _solve_case(
+    fc: FieldCraftSession,
+    step: Path,
+    work: Path,
+    *,
+    clamp_faces: list[int] | None,
+    clamp_at: list[list[float]] | None,
+    load_faces: list[int] | None,
+    load_at: list[list[float]] | None,
+    axis_mm: list[float],
+    effort_nm: float | None,
+    force_n: list[float] | None,
+    material: dict[str, Any],
+    mesh_size_mm: float,
+    max_factor_entries: int,
+    moment_axis: list[float],
+    clamp_radius_mm: float | None,
+    clamp_centre_mm: list[float] | None,
+    pick_tolerance_mm: float,
+) -> dict[str, Any]:
+    """One mesh size, one solve. Faces given as points are picked on this mesh; the result names them."""
+    ex = fc.execute
+    ex("model.units", {"system": "mm-t-s-N-MPa"})
+    ex("geometry.open", {"path": str(step), "model": "new"})
+    bodies_out = ex("geometry.bodies", {})
+    body_id = _extract_body_id(bodies_out)
+    mat_name = str(material.get("name") or "printed_part")
+    ex(
+        "model.material.create",
+        {
+            "name": mat_name,
+            "elastic": {"type": "isotropic", "young": float(material["young"]), "poisson": float(material["poisson"])},
+            "density": float(material["density"]),
+        },
+    )
+    ex("mesh.tet.generate", {"body": body_id, "order": "quadratic", "size": float(mesh_size_mm)})
+    info = ex("model.info", {}) or {}
+    n_nodes = int(info.get("nodes") or 0)
+    n_elements = sum(int(v) for v in (info.get("elements") or {}).values())
+    ex("model.set.create", {"name": "all", "geometry": [{"body": body_id}]})
+    ex("model.section.create", {"name": "solid", "set": "all", "material": mat_name, "kind": {"type": "solid"}})
+
+    picks: dict[str, list[dict[str, Any]]] = {}
+    if clamp_at or load_at:
+        face_tris: dict[int, list[tuple[Vec, Vec, Vec]]] = {}
+        for face in range(_face_count(bodies_out)):
+            name = f"pick_face_{face}"
+            ex("model.set.create", {"name": name, "geometry": _face_entities(body_id, [face])})
+            out = work / f"{name}.stl"
+            ex("mesh.export.stl", {"path": str(out), "set": name})
+            face_tris[face] = read_binary_stl(out)
+            ex("model.set.delete", {"name": name})
+        if clamp_at:
+            picks["clamp"] = pick_faces(face_tris, clamp_at, tolerance_mm=pick_tolerance_mm)
+            clamp_faces = sorted({p["face"] for p in picks["clamp"]})
+        if load_at:
+            picks["load"] = pick_faces(face_tris, load_at, tolerance_mm=pick_tolerance_mm)
+            load_faces = sorted({p["face"] for p in picks["load"]})
+    if not clamp_faces or not load_faces:
+        raise ValueError("give the clamp and load faces, as face numbers or as points on them")
+
+    ex("model.set.create", {"name": "clamp_faces", "geometry": _face_entities(body_id, clamp_faces)})
+    ex("model.set.create", {"name": "load", "geometry": _face_entities(body_id, load_faces)})
+
+    # The step exists before deck.write: FieldCraft refuses to write a model with no analysis step.
+    ex("model.step.create", {"name": "Stall", "procedure": {"type": "static"}})
+
+    clamp_set = "clamp_faces"
+    clamp_nodes = None
+    if clamp_radius_mm is not None:
+        deck = work / "clamp.inp"
+        ex("deck.write", {"path": str(deck), "format": "abaqus"})
+        coords, sets = read_deck_nodes(deck, ["clamp_faces"])
+        centre = tuple(float(c) for c in (clamp_centre_mm or axis_mm))
+        held = nodes_within_radius(coords, sets["clamp_faces"], centre, tuple(float(c) for c in moment_axis), float(clamp_radius_mm))
+        if not held:
+            raise FieldCraftError(
+                f"no node of clamp faces {clamp_faces} lies within {clamp_radius_mm} mm of the clamp axis"
+            )
+        ex("model.set.create", {"name": "clamp", "nodes": held})
+        clamp_set, clamp_nodes = "clamp", len(held)
+
+    ex("model.boundary_condition.create", {"name": "clamp_fixed", "type": "fixed", "target": {"set": clamp_set}})
+    axis_vec = [float(c) for c in moment_axis]
+    axis_norm = math.sqrt(sum(c * c for c in axis_vec))
+    unit_axis = [c / axis_norm for c in axis_vec]
+    if force_n is not None:
+        applied = [float(c) for c in force_n]
+        ex(
+            "model.load.create",
+            {"name": "stall_load", "type": "force", "target": {"set": "load"}, "vector": applied, "distribution": "total"},
+        )
+    else:
+        applied_nmm = float(effort_nm) * 1000.0
+        ex("model.reference_point.create", {"name": "axis_rp", "xyz": [float(c) for c in axis_mm]})
+        ex(
+            "model.coupling.create",
+            {"name": "load_coupling", "reference_point": "axis_rp", "set": "load", "kind": "distributing"},
+        )
+        ex(
+            "model.load.create",
+            {
+                "name": "stall_load",
+                "type": "moment",
+                "target": {"reference_point": "axis_rp"},
+                "vector": [applied_nmm * c for c in unit_axis],
+            },
+        )
+    ex("model.step.activate", {"step": "Stall", "boundary_conditions": ["clamp_fixed"], "loads": ["stall_load"], "active": True})
+
+    t0 = time.monotonic()
+    ex("solve.static", {"step": "Stall", "max_factor_entries": int(max_factor_entries)})
+    solve_seconds = round(time.monotonic() - t0, 3)
+
+    max_vm, max_vm_node, max_disp = 0.0, None, 0.0
+    for first, last in probe_chunks(n_nodes):
+        probe = ex("solve.probe", {"step": "Stall", "nodes": list(range(first, last + 1))})
+        max_vm, max_vm_node, max_disp = _update_probe_extrema(probe, max_vm, max_vm_node, max_disp)
+    peak_xyz = None
+    if max_vm_node is not None:
+        peak_csv = work / "peak.csv"
+        ex("results.export.csv", {"what": "probe", "path": str(peak_csv), "step": "Stall", "nodes": [max_vm_node]})
+        with open(peak_csv, encoding="utf-8") as fh:
+            row = next(csv.DictReader(fh))
+        peak_xyz = [round(float(row[f"{k} [mm]"]), 3) for k in "xyz"]
+
+    rxn = ex("results.reactions", {"step": "Stall", "sets": [clamp_set], "about": [float(c) for c in axis_mm]})
+    entry = next(
+        (e for e in (rxn.get("sets") or []) if isinstance(e, dict) and e.get("set") == clamp_set), None
+    ) if isinstance(rxn, dict) else None
+    if entry is None:
+        raise FieldCraftError(f"results.reactions gave nothing for set {clamp_set!r}")
+    if force_n is not None:
+        reaction = [float(c) for c in entry.get("force") or []]
+        size = math.sqrt(sum(c * c for c in applied))
+        eq_err_pct = round(100.0 * math.sqrt(sum((r + a) ** 2 for r, a in zip(reaction, applied))) / size, 4) if size else 0.0
+    else:
+        reaction = [float(c) for c in entry.get("moment") or []]
+        rxn_along = sum(r * a for r, a in zip(reaction, unit_axis))
+        eq_err_pct = round(100.0 * abs(rxn_along + applied_nmm) / abs(applied_nmm), 4) if applied_nmm else 0.0
+
+    run = {
+        "mesh_size_mm": float(mesh_size_mm),
+        "nodes": n_nodes,
+        "elements": n_elements,
+        "solve_seconds": solve_seconds,
+        "max_von_mises_mpa": round(max_vm, 4),
+        "max_von_mises_node": max_vm_node,
+        "peak_xyz_mm": peak_xyz,
+        "max_displacement_mm": round(max_disp, 4),
+        "equilibrium_error_pct": eq_err_pct,
+        "clamp_faces": list(clamp_faces),
+        "load_faces": list(load_faces),
+        "clamp_nodes": clamp_nodes,
+    }
+    if force_n is not None:
+        run["reaction_force_n"] = [round(v, 4) for v in reaction]
+    else:
+        run["reaction_moment_nmm"] = [round(v, 4) for v in reaction]
+    if picks:
+        run["picks"] = picks
+    return run
+
+
+def judge_convergence(runs: list[dict[str, Any]], tolerance: float = CONVERGENCE_TOLERANCE) -> dict[str, Any]:
+    """Whether the peak stress settled across the meshes that ran (coarsest first)."""
+    peaks = [r["max_von_mises_mpa"] for r in runs]
+    if len(peaks) < 2:
+        return {"converged": False, "change_pct": None, "reading": "only one mesh ran, so nothing shows the peak has settled"}
+    a, b = peaks[-2], peaks[-1]
+    change = abs(b - a) / max(a, b) if max(a, b) > 0 else 0.0
+    rising = len(peaks) >= 3 and all(y > x * (1 + tolerance) for x, y in zip(peaks, peaks[1:]))
+    converged = change <= tolerance and not rising
+    if converged:
+        reading = f"the peak moved {change:.1%} between the two finest meshes"
+    elif rising:
+        reading = (
+            "the peak rises at every refinement: a sharp inside corner or the edge of the clamp concentrates "
+            "stress without limit, so no mesh gives a true value; round the corner or hold a smaller area"
+        )
+    else:
+        reading = f"the peak moved {change:.1%} between the two finest meshes, more than {tolerance:.0%}"
+    return {"converged": converged, "change_pct": round(100 * change, 2), "reading": reading}
+
+
+def stall_check(
+    step_path: Path | str,
+    *,
+    axis_mm: list[float] | tuple[float, float, float],
+    material: dict[str, Any],
+    clamp_faces: list[int] | None = None,
+    clamp_at: list[list[float]] | None = None,
+    load_faces: list[int] | None = None,
+    load_at: list[list[float]] | None = None,
+    effort_nm: float | None = None,
+    force_n: list[float] | None = None,
+    mesh_study_mm: list[float] | tuple[float, ...] = DEFAULT_MESH_STUDY_MM,
+    moment_axis: list[float] | tuple[float, float, float] = (0, 1, 0),
+    clamp_radius_mm: float | None = None,
+    clamp_centre_mm: list[float] | None = None,
+    pick_tolerance_mm: float = DEFAULT_PICK_TOLERANCE_MM,
+    max_factor_entries: int = DEFAULT_MAX_FACTOR_ENTRIES,
+) -> dict[str, Any]:
+    """Stall-load proof check of a printed part over a mesh study (coarsest first).
+
+    The load is either the stall torque ``effort_nm`` about ``moment_axis`` through ``axis_mm``, spread over
+    the load faces, or a total force ``force_n`` on them (a gripper jaw: stall torque over the lever).
+    ``clamp_radius_mm`` holds only the clamp-face nodes within that radius of the axis line (where a servo
+    horn grips), instead of whole faces. Faces are given by number or by points on them (``*_at``).
+    A finer mesh that exceeds the solver's memory cap is recorded and ends the study.
+    """
+    exe = fieldcraft_cli()
+    if exe is None:
+        raise FieldCraftUnavailable(
+            "FieldCraft CLI not found; set HARDWARE_SPLICER_FIELDCRAFT_CLI or install fieldcraft-cli"
+        )
+    step = Path(step_path).expanduser().resolve()
+    if not step.is_file():
+        raise FileNotFoundError(f"STEP file not found: {step}")
+    if (effort_nm is None) == (force_n is None):
+        raise ValueError("give exactly one load: effort_nm (a stall torque) or force_n (a force vector)")
+    if not (clamp_faces or clamp_at) or not (load_faces or load_at):
+        raise ValueError("give the clamp and load faces, as face numbers or as points on them")
+    if math.sqrt(sum(float(c) ** 2 for c in moment_axis)) <= 0:
+        raise ValueError("moment_axis must be a non-zero 3-vector")
+    sizes = sorted({float(s) for s in mesh_study_mm}, reverse=True)
+    if not sizes or sizes[-1] <= 0:
+        raise ValueError("mesh_study_mm needs at least one positive size")
+
+    version = _cli_version(exe)
+    runs: list[dict[str, Any]] = []
+    stopped = None
+    picks = None
+    with tempfile.TemporaryDirectory(prefix="hs-fieldcraft-") as tmp:
+        work = Path(tmp)
+        for k, size in enumerate(sizes):
+            try:
+                with FieldCraftSession(step.parent, cli=exe, write_root=work) as fc:
+                    run = _solve_case(
+                        fc, step, work,
+                        clamp_faces=clamp_faces, clamp_at=clamp_at if k == 0 else None,
+                        load_faces=load_faces, load_at=load_at if k == 0 else None,
+                        axis_mm=list(axis_mm), effort_nm=effort_nm, force_n=force_n, material=material,
+                        mesh_size_mm=size, max_factor_entries=max_factor_entries, moment_axis=list(moment_axis),
+                        clamp_radius_mm=clamp_radius_mm, clamp_centre_mm=clamp_centre_mm,
+                        pick_tolerance_mm=pick_tolerance_mm,
+                    )
+            except FieldCraftError as exc:
+                if not runs:
+                    raise
+                stopped = {"mesh_size_mm": size, "error": str(exc)[:400]}
+                break
+            if k == 0:
+                # Later meshes use the faces the first one picked: face numbers do not change with the mesh.
+                clamp_faces, load_faces = run["clamp_faces"], run["load_faces"]
+                picks = run.pop("picks", None)
+            runs.append(run)
+
+    judged = judge_convergence(runs)
+    worst = max(runs, key=lambda r: r["max_von_mises_mpa"])
+    yield_mpa = float(material["yield_mpa"])
+    peak = worst["max_von_mises_mpa"]
+    fos = round(yield_mpa / peak, 2) if peak > 0 else None
+    return {
+        "tool": "FieldCraft",
+        "version": version,
+        "step_file": str(step),
+        "load": {"effort_nm": float(effort_nm)} if effort_nm is not None else {"force_n": [float(c) for c in force_n]},
+        "axis_mm": [float(c) for c in axis_mm],
+        "moment_axis": [float(c) for c in moment_axis],
+        "clamp_faces": list(clamp_faces),
+        "load_faces": list(load_faces),
+        "clamp": (
+            f"clamp-face nodes within {clamp_radius_mm} mm of the axis" if clamp_radius_mm is not None else "whole clamp faces"
+        ),
+        "picks": picks,
+        "mesh_series": runs,
+        "stopped": stopped,
+        **judged,
+        "reported_mesh_mm": worst["mesh_size_mm"],
+        "reported": "the highest peak of the meshes that ran",
+        "max_von_mises_mpa": peak,
+        "peak_xyz_mm": worst["peak_xyz_mm"],
+        "max_displacement_mm": max(r["max_displacement_mm"] for r in runs),
+        "equilibrium_error_pct": max(r["equilibrium_error_pct"] for r in runs),
+        "yield_mpa": yield_mpa,
+        "factor_of_safety": fos,
+        "material_source": material.get("source"),
+    }
+
+
 def link_stall_check(
     step_path: Path | str,
     clamp_faces: list[int] | tuple[int, ...],
@@ -258,118 +715,18 @@ def link_stall_check(
     max_factor_entries: int = 400_000_000,
     moment_axis: tuple[float, float, float] | list[float] = (0, 1, 0),
 ) -> dict[str, Any]:
-    """Run a linear-static stall-torque proof check on a STEP link via FieldCraft."""
-    exe = fieldcraft_cli()
-    if exe is None:
-        raise FieldCraftUnavailable(
-            "FieldCraft CLI not found; set HARDWARE_SPLICER_FIELDCRAFT_CLI or install fieldcraft-cli"
-        )
-    step = Path(step_path).expanduser().resolve()
-    if not step.is_file():
-        raise FileNotFoundError(f"STEP file not found: {step}")
-
-    axis_vec = [float(c) for c in moment_axis]
-    axis_norm = math.sqrt(sum(c * c for c in axis_vec))
-    if axis_norm <= 0:
-        raise ValueError("moment_axis must be a non-zero 3-vector")
-    unit_axis = [c / axis_norm for c in axis_vec]
-    applied_nmm = float(effort_nm) * 1000.0
-    moment_nmm = [applied_nmm * c for c in unit_axis]
-
-    version = _cli_version(exe)
-    mat_name = str(material.get("name") or "printed_link")
-
-    with FieldCraftSession(step.parent, cli=exe) as fc:
-        fc.execute("model.units", {"system": "mm-t-s-N-MPa"})
-        fc.execute("geometry.open", {"path": str(step), "model": "new"})
-        bodies_out = fc.execute("geometry.bodies", {})
-        body_id = _extract_body_id(bodies_out)
-
-        fc.execute(
-            "model.material.create",
-            {
-                "name": mat_name,
-                "elastic": {"type": "isotropic", "young": float(material["young"]), "poisson": float(material["poisson"])},
-                "density": float(material["density"]),
-            },
-        )
-
-        mesh = fc.execute(
-            "mesh.tet.generate",
-            {"body": body_id, "order": "quadratic", "size": float(mesh_size_mm)},
-        )
-        info = fc.execute("model.info", {})
-        n_nodes = int((info or {}).get("nodes") or 0)
-        n_elements = sum(int(v) for v in ((info or {}).get("elements") or {}).values())
-
-        fc.execute("model.set.create", {"name": "all", "geometry": [{"body": body_id}]})
-        fc.execute("model.set.create", {"name": "clamp", "geometry": _face_entities(body_id, clamp_faces)})
-        fc.execute("model.set.create", {"name": "load", "geometry": _face_entities(body_id, load_faces)})
-
-        fc.execute(
-            "model.section.create",
-            {"name": "solid", "set": "all", "material": mat_name, "kind": {"type": "solid"}},
-        )
-
-        fc.execute(
-            "model.reference_point.create",
-            {"name": "axis_rp", "xyz": [float(c) for c in axis_mm]},
-        )
-        fc.execute(
-            "model.coupling.create",
-            {"name": "load_coupling", "reference_point": "axis_rp", "set": "load", "kind": "distributing"},
-        )
-
-        fc.execute("model.boundary_condition.create", {"name": "clamp_fixed", "type": "fixed", "target": {"set": "clamp"}})
-        fc.execute(
-            "model.load.create",
-            {"name": "stall_moment", "type": "moment", "target": {"reference_point": "axis_rp"}, "vector": moment_nmm},
-        )
-
-        fc.execute("model.step.create", {"name": "Stall", "procedure": {"type": "static"}})
-        fc.execute("model.step.activate", {"step": "Stall", "boundary_conditions": ["clamp_fixed"], "loads": ["stall_moment"], "active": True})
-
-        t0 = time.monotonic()
-        fc.execute("solve.static", {"step": "Stall", "max_factor_entries": int(max_factor_entries)})
-        solve_seconds = round(time.monotonic() - t0, 3)
-
-        max_vm = 0.0
-        max_vm_node: int | None = None
-        max_disp = 0.0
-        for first, last in probe_chunks(n_nodes):
-            probe = fc.execute(
-                "solve.probe",
-                {"step": "Stall", "nodes": list(range(first, last + 1))},
-            )
-            max_vm, max_vm_node, max_disp = _update_probe_extrema(probe, max_vm, max_vm_node, max_disp)
-
-        rxn = fc.execute("results.reactions", {"step": "Stall", "sets": ["clamp"], "about": [float(c) for c in axis_mm]})
-        reaction_moment_nmm = _extract_reaction_moment(rxn, "clamp")
-
-    rxn_along_axis = sum(r * a for r, a in zip(reaction_moment_nmm, unit_axis))
-    eq_err_pct = (
-        round(100.0 * abs(rxn_along_axis + applied_nmm) / abs(applied_nmm), 4)
-        if applied_nmm != 0.0
-        else 0.0
+    """One mesh of a link's stall-torque check (whole clamp faces): the 2 Dec trial's call, kept for scripts."""
+    res = stall_check(
+        step_path, axis_mm=axis_mm, material=material, clamp_faces=list(clamp_faces), load_faces=list(load_faces),
+        effort_nm=effort_nm, mesh_study_mm=[mesh_size_mm], moment_axis=moment_axis, max_factor_entries=max_factor_entries,
     )
-    yield_mpa = float(material["yield_mpa"])
-    fos = round(yield_mpa / max_vm, 2) if max_vm > 0.0 else None
-
+    run = res["mesh_series"][0]
     return {
-        "tool": "FieldCraft",
-        "version": version,
-        "step_file": str(step),
-        "effort_nm": float(effort_nm),
-        "mesh_size_mm": float(mesh_size_mm),
-        "nodes": n_nodes,
-        "elements": n_elements,
-        "solve_seconds": solve_seconds,
-        "max_von_mises_mpa": round(max_vm, 4),
-        "max_von_mises_node": max_vm_node,
-        "max_displacement_mm": round(max_disp, 4),
-        "yield_mpa": yield_mpa,
-        "factor_of_safety": fos,
-        "reaction_moment_nmm": [round(v, 4) for v in reaction_moment_nmm],
-        "equilibrium_error_pct": eq_err_pct,
-        "material_source": material.get("source"),
+        "tool": res["tool"], "version": res["version"], "step_file": res["step_file"], "effort_nm": float(effort_nm),
+        "mesh_size_mm": run["mesh_size_mm"], "nodes": run["nodes"], "elements": run["elements"],
+        "solve_seconds": run["solve_seconds"], "max_von_mises_mpa": run["max_von_mises_mpa"],
+        "max_von_mises_node": run["max_von_mises_node"], "max_displacement_mm": run["max_displacement_mm"],
+        "yield_mpa": res["yield_mpa"], "factor_of_safety": res["factor_of_safety"],
+        "reaction_moment_nmm": run["reaction_moment_nmm"], "equilibrium_error_pct": run["equilibrium_error_pct"],
+        "material_source": res["material_source"],
     }
