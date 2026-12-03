@@ -81,6 +81,8 @@ describe("MachineStoryText", () => {
     const stressStage = screen.getByRole("heading", { name: "Link stress (FEM)" }).closest("section");
     expect(stressStage).not.toBeNull();
     expect(within(stressStage).getAllByText("not run")).toHaveLength(2);
+    // a fact's note (the rule, the print direction, a flag) is shown under its label
+    expect(within(stressStage).getByText("no FEM on the links yet; not recorded")).toHaveClass("wb-machine-fact-note");
 
     expect(
       screen.getByText("HS-BUS-A servo bus protocol (follows ROBOTIS DYNAMIXEL TTL; not checked with Feetech STS3215)"),

@@ -108,7 +108,10 @@ export function FactsTable({ facts, activeRev, bothActive }) {
       <tbody>
         {facts.map((f, i) => (
           <tr key={`${f.label}-${i}`}>
-            <th scope="row">{f.label}</th>
+            <th scope="row">
+              {f.label}
+              {f.note && <span className="wb-machine-fact-note">{f.note}</span>}
+            </th>
             <FactCell
               value={f.a}
               unit={f.unit}

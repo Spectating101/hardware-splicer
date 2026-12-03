@@ -1033,6 +1033,7 @@ button.wb-logrow:hover { background: var(--b-hover); }
 .wb-machine-shows { margin: -4px 0 0; color: var(--b-text-2); font-size: var(--b-fs-2); }
 .wb-machine-note { margin: 0; color: var(--b-text-2); font-size: var(--b-fs-2); }
 
+.wb-machine-fact-note { display: block; margin-top: 2px; font-weight: 400; font-size: var(--b-fs-1); color: var(--b-text-2); }
 .wb-machine-facts { width: 100%; border-collapse: collapse; font-size: var(--b-fs-2); }
 .wb-machine-facts th,
 .wb-machine-facts td { padding: 6px 6px; border-bottom: 1px solid var(--b-line); text-align: left; vertical-align: top; }
