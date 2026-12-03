@@ -944,6 +944,138 @@ def _fem_build_cases(args, project):
                      boundary=FEM_LINK_BOUNDARY)
 
 
+PRINT_CHECK_BOUNDARY = (
+    "PrusaSlicer 2.9.2 with Prusa's own MK4S profiles (0.4 mm nozzle, 0.20 mm STRUCTURAL, Prusament PLA), supports "
+    "generated automatically: support share is filament the G-code lays as support. Not checked: whether supports come "
+    "off cleanly (inside a pocket they may not), warping, bed adhesion beyond first-layer contact, or another printer."
+)
+
+
+PRINT_SUPPORT_TIE = 0.02  # support shares this close count as equal, and the stronger direction wins
+
+
+def _strength_by_axis(record: Any, revision: str | None) -> dict[str, dict[str, dict[str, Any]]]:
+    """part -> axis -> {fos: lowest factor of safety over its cases, settled: every case's figure settled}.
+
+    A layer figure counts as settled when its tension converged or when von Mises, not the layer bond, sets it."""
+    rows = record
+    if isinstance(record, dict):
+        if "revisions" in record:
+            if not revision or revision not in record["revisions"]:
+                raise ValueError(f"the strength record has revisions {', '.join(record['revisions'])}: give revision")
+            rows = record["revisions"][revision]["rows"]
+        else:
+            rows = record.get("rows") or (record.get("result") or {}).get("details") or []
+    layer_mpa = float(((record.get("material") or {}) if isinstance(record, dict) else {}).get("layer_mpa") or 17)
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    for row in rows:
+        by = row.get("by_print_up") or (row.get("result") or {}).get("by_print_up") or {}
+        for axis, v in by.items():
+            fos = v.get("factor_of_safety")
+            if fos is None:
+                continue
+            tension = v.get("tension_across_layers_mpa") or 0
+            layer_governs = tension > 0 and layer_mpa / tension <= fos * 1.0005
+            settled = bool(v.get("tension_converged", True)) or not layer_governs
+            cur = out.setdefault(row["part"], {}).setdefault(axis, {"fos": fos, "settled": settled})
+            cur["fos"] = min(cur["fos"], fos)
+            cur["settled"] = cur["settled"] and settled
+    return out
+
+
+def _print_check(args, project):
+    """Slice printed parts in each direction they could stand; with a stall record, pick a direction that holds."""
+    from .integrations import prusaslicer
+
+    base = project.root if project else REPO
+    target = _resolve_in(args["stl"], base)
+    if target.is_dir():
+        stls = sorted(target.glob("*.stl"))
+    else:
+        stls = [target]
+    only = set(args.get("parts") or [])
+    stls = [s for s in stls if not only or s.stem in only]
+    if not stls or not all(s.is_file() for s in stls):
+        msg = f"no STL to slice at {target}" + (f" for {', '.join(sorted(only))}" if only else "")
+        return _envelope(False, msg, {"error": msg}, problems=[msg], boundary=PRINT_CHECK_BOUNDARY)
+    strength: dict[str, dict[str, float]] = {}
+    if args.get("strength"):
+        path = _resolve_in(args["strength"], base)
+        try:
+            strength = _strength_by_axis(json.loads(path.read_text(encoding="utf-8")), args.get("revision"))
+        except (OSError, json.JSONDecodeError, ValueError, KeyError) as exc:
+            msg = f"cannot read the strength record {path}: {exc}"
+            return _envelope(False, msg, {"error": msg}, problems=[msg], boundary=PRINT_CHECK_BOUNDARY)
+    min_fos = float(args.get("min_safety_factor", DEFAULT_MIN_SAFETY_FACTOR))
+    directions = tuple(args.get("directions") or prusaslicer.DIRECTIONS)
+    sink = _progress_sink()
+    parts, problems = [], []
+    for i, stl in enumerate(stls, 1):
+        if sink:
+            sink({"event": "case_start", "index": i, "of": len(stls), "case": stl.stem})
+        try:
+            sliced = prusaslicer.slice_directions(stl, directions, fill_density=str(args.get("fill_density", prusaslicer.DEFAULT_FILL)))
+        except (prusaslicer.PrusaSlicerMissing, ValueError, OSError) as exc:
+            msg = f"{stl.stem}: {exc}"
+            return _envelope(False, msg, {"error": msg}, problems=[msg], boundary=PRINT_CHECK_BOUNDARY)
+        failed = {up: r["error"] for up, r in sliced["directions"].items() if not r.get("ok")}
+        problems += [f"{stl.stem} {up} up: {err}" for up, err in failed.items()]
+        best = prusaslicer.best_per_axis(sliced["directions"])
+        part: dict[str, Any] = {"part": stl.stem, "stl": str(stl), "directions": sliced["directions"], "best_per_axis": best}
+        axes = strength.get(stl.stem)
+        if axes:
+            fos = {a: v["fos"] for a, v in axes.items()}
+            part["factor_of_safety_by_axis"] = fos
+            part["unsettled_axes"] = sorted(a for a, v in axes.items() if not v["settled"])
+            holds = [a for a in best if fos.get(a, 0) >= min_fos]
+            part["holds"] = holds
+            if not holds:
+                part["choice"] = None
+                problems.append(f"{stl.stem}: no sliceable direction reaches factor of safety {min_fos:g} "
+                                f"({', '.join(f'{a} up {fos.get(a)}' for a in sorted(fos))})")
+            else:
+                # A settled figure is preferred over a larger one that kept moving with the mesh.
+                pool = [a for a in holds if axes[a]["settled"]] or holds
+                least = min(best[a]["support_share"] for a in pool)
+                tied = [a for a in pool if best[a]["support_share"] <= least + PRINT_SUPPORT_TIE]
+                pick = max(tied, key=lambda a: (fos[a], best[a]["bed_contact_mm2"]))
+                strongest = max(fos, key=lambda a: fos[a])
+                passed = [a for a in holds if a not in pool and best[a]["support_share"] < best[pick]["support_share"] - PRINT_SUPPORT_TIE]
+                part["choice"] = {**best[pick], "axis": pick, "factor_of_safety": fos[pick]}
+                part["note"] = (
+                    f"print {best[pick]['up']} up: factor of safety {fos[pick]}, {best[pick]['support_share']:.0%} "
+                    f"support ({best[pick]['support_g']} g of {best[pick]['grams']} g)"
+                    + (f"; the strongest way, {strongest} up ({fos[strongest]}"
+                       + ("" if axes[strongest]["settled"] else ", a figure that did not settle")
+                       + f"), takes {best[strongest]['support_share']:.0%} support"
+                       if strongest != pick and strongest in best and strongest not in passed else "")
+                    + ("; the only way up that holds" if len(holds) == 1 else "")
+                    + "".join(f"; {a} up would take {best[a]['support_share']:.0%} support at {fos[a]}, but that figure "
+                              f"did not settle" for a in passed)
+                    + ("; this direction's figure did not settle either" if not axes[pick]["settled"] else "")
+                )
+                if passed:
+                    part["passed_unsettled"] = passed
+        elif strength:
+            part["note"] = "no stall case for this part in the strength record"
+        parts.append(part)
+        if sink:
+            sink({"event": "case_done", "index": i, "of": len(stls), "case": stl.stem,
+                  "note": part.get("note") or ", ".join(f"{a}: {b['up']} {b['support_share']:.0%} support" for a, b in best.items())})
+    chosen = [p for p in parts if p.get("choice")]
+    support_g = round(sum(p["choice"]["support_g"] or 0 for p in chosen), 1)
+    hours = round(sum(p["choice"]["seconds"] for p in chosen) / 3600, 1)
+    summary = (f"{len(parts)} part{'s' if len(parts) != 1 else ''} sliced {len(directions)} ways"
+               + (f"; printed the ways that hold: {support_g} g of support, {hours} h" if chosen else "")
+               + (f"; {len(problems)} flagged" if problems else ""))
+    sl = parts[0]["directions"][next(iter(parts[0]["directions"]))].get("settings") if parts else None
+    rule = (f"directions that hold: factor of safety >= {min_fos:g}, settled figures first; of those, least support "
+            f"(within {PRINT_SUPPORT_TIE:.0%} counts as equal), then the strongest")
+    return _envelope(bool(parts), summary, {"parts": parts, "min_safety_factor": min_fos, "rule": rule, "settings": sl},
+                     problems=problems, sources=["PrusaSlicer 2.9.2 vendor bundle PrusaResearch.ini"],
+                     boundary=PRINT_CHECK_BOUNDARY)
+
+
 def _mesh_to_cad(args, project):
     """Convert an STL mesh to STEP via mesh2cad and optionally score against a reference STEP."""
     from .integrations import mesh2cad
@@ -1365,7 +1497,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                                   "description": "direction of the clamp disc's axis (the driving horn's), default moment_axis"},
                    "print_up": {"type": "string", "enum": ["x", "y", "z"],
                                 "description": "build direction; without it the result gives each direction and flags a part "
-                                               "that holds only one way up"},
+                                               "that does not hold every way up"},
                    "min_safety_factor": {"type": "number", "description": "default 2"},
                    "pick_tolerance_mm": {"type": "number", "description": "how far a point may be from its face, default 0.5"},
                    "material": {"type": "object", "description": "{young, poisson, density, yield_mpa, layer_mpa?, source?}"}},
@@ -1382,6 +1514,19 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "material": {"type": "object", "description": "{young, poisson, density, yield_mpa, layer_mpa?, source?}"}},
                   ["cases"]), _fem_build_cases,
              check_key=lambda a: f"fem_cases:{a.get('cases')}"),
+    ToolSpec("hs_print_check", "Slice printed parts with PrusaSlicer (Prusa MK4S profiles) standing each of six ways "
+             "and measure support filament, time, mass and first-layer bed contact; with a stall record "
+             "(build_stall_cases.json or hs_fem_build_cases output) pick, per part, the direction that holds at the "
+             "minimum factor of safety with least support.",
+             _obj({"stl": {"type": "string", "description": "an STL, or a folder of them (a build's print/)"},
+                   "parts": {"type": "array", "items": {"type": "string"}, "description": "only these STL names"},
+                   "strength": {"type": "string", "description": "stall record with by_print_up per part"},
+                   "revision": {"type": "string", "description": "which revision in a multi-revision record"},
+                   "min_safety_factor": {"type": "number", "description": "default 2"},
+                   "fill_density": {"type": "string", "description": "default 100% (what the strength data assumes)"},
+                   "directions": {"type": "array", "items": {"type": "string", "enum": ["+x", "-x", "+y", "-y", "+z", "-z"]}}},
+                  ["stl"]), _print_check,
+             check_key=lambda a: f"print_check:{a.get('stl')}"),
     ToolSpec("hs_mesh_to_cad", "Convert an STL mesh to a B-rep STEP solid via mesh2cad (retrying once without --cadquery "
              "if script generation is refused), and optionally score against a reference STEP using point-sampled IoU.",
              _obj({"stl": {"type": "string"}, "out_step": {"type": "string"},
