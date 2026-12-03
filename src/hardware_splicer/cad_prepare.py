@@ -28,7 +28,14 @@ filled = 0
 if below > 0:
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Defeaturing
     from OCP.TopTools import TopTools_ListOfShape
-    small = [f for f in t.Faces() if f.geomType() == "CYLINDER" and f._geomAdaptor().Cylinder().Radius() <= below + 1e-6]
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.GeomAbs import GeomAbs_Cylinder
+
+    def radius(face):
+        a = BRepAdaptor_Surface(face.wrapped)  # also reads a cylinder healing left trimmed
+        return a.Cylinder().Radius() if a.GetType() == GeomAbs_Cylinder else None
+
+    small = [f for f in t.Faces() if (r := radius(f)) is not None and r <= below + 1e-6]
     if small:
         lst = TopTools_ListOfShape()
         for f in small:
