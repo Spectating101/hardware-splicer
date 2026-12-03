@@ -700,7 +700,13 @@ def judge_layers(
                       "tension_series_mpa": [round(t, 3) for t in series], "tension_converged": settled["converged"],
                       "tension_xyz_mm": (worst_run.get("max_tension_xyz_mm") or {}).get(axis),
                       "tension_reading": settled["reading"]}
-    ranked = sorted(PRINT_AXES, key=lambda a: -(rows[a]["factor_of_safety"] or float("inf")))
+    # Best first: a direction whose layer tension settled across the meshes beats one whose number is still moving
+    # (or that the von Mises check governs), then the higher factor of safety.
+    def rank(a):
+        settled = rows[a]["tension_converged"] or rows[a]["governs"] == "von Mises"
+        return (not settled, -(rows[a]["factor_of_safety"] or float("inf")))
+
+    ranked = sorted(PRINT_AXES, key=rank)
     chosen = print_up if print_up in rows else ranked[0]
     return {
         "von_mises_fos": vm_fos,
@@ -709,7 +715,7 @@ def judge_layers(
         "best_print_up": ranked[0],
         "worst_print_up": ranked[-1],
         "factor_of_safety": rows[chosen]["factor_of_safety"],
-        "governs": f"{rows[chosen]['governs']}, printed with {chosen} up" + ("" if print_up else " (the best direction)"),
+        "governs": f"{rows[chosen]['governs']}, printed with {chosen} up" + ("" if print_up else " (the best settled direction)"),
     }
 
 

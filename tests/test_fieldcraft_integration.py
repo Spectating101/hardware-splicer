@@ -241,7 +241,7 @@ def test_judge_layers_takes_the_weaker_of_yield_and_layer_bond_per_build_directi
     assert rows["x"]["factor_of_safety"] == pytest.approx(1.59, abs=0.01) and rows["x"]["governs"] == "layer bond"
     assert rows["y"]["factor_of_safety"] == pytest.approx(3.47, abs=0.01)
     assert got["best_print_up"] == "y" and got["worst_print_up"] == "x"
-    assert got["factor_of_safety"] == rows["y"]["factor_of_safety"] and "the best direction" in got["governs"]
+    assert got["factor_of_safety"] == rows["y"]["factor_of_safety"] and "the best settled direction" in got["governs"]
     assert rows["y"]["tension_converged"] is True
     chosen = fieldcraft.judge_layers(runs, yield_mpa=51, layer_mpa=17, print_up="x")
     assert chosen["factor_of_safety"] == rows["x"]["factor_of_safety"] and "printed with x up" in chosen["governs"]
@@ -338,3 +338,12 @@ def test_a_disc_clamp_is_judged_beyond_its_rim_and_a_face_clamp_on_every_node():
     assert runs[0]["max_von_mises_mpa"] == 7.0  # the raw run is kept as it was
     plain = [{k: v for k, v in runs[0].items() if k != "clamp_edge"}]
     assert fieldcraft.judged_series(plain) == (False, plain)
+
+
+def test_the_recommended_direction_is_the_best_whose_layer_tension_settled():
+    # y has the highest factor but its tension jumps between meshes; z settled, so z is recommended
+    runs = _runs([7.74, 7.71, 7.70], [(6.11, 1.73, 3.71), (6.03, 2.62, 3.67), (6.04, 1.78, 3.78)])
+    got = fieldcraft.judge_layers(runs, yield_mpa=51, layer_mpa=17, print_up=None)
+    assert got["by_print_up"]["y"]["factor_of_safety"] > got["by_print_up"]["z"]["factor_of_safety"]
+    assert got["by_print_up"]["y"]["tension_converged"] is False
+    assert got["best_print_up"] == "z" and got["factor_of_safety"] == got["by_print_up"]["z"]["factor_of_safety"]
