@@ -22,7 +22,7 @@
   "source": "https://github.com/tangency-labs/fieldcraft"
  },
  "how_to_rerun": "hs_fem_build_cases with cases=projects/hs-arm-a/fea/load_cases.json (rev A) or projects/hs-arm-a/rev-b/fea/load_cases.json (rev B); about 25 minutes per revision on 6 cores",
- "verdict": "Every printed part on both revisions holds its next servo's stall with a factor of safety of at least 3.1 when printed the right way up. Lowest: rev B's gripper base, 3.11 printed y up, which came out at 1.43 before a fillet under its servo bracket; then rev B's jaw (3.7, y up) and wrist (3.8, x up). Three rev B parts hold only one way up: the jaw and gripper base fall to 1.6 and 1.44 printed another way, the wrist to 1.75. Six cases are flagged as not settled, all at sharp inside corners of the box-built parts or the base's bench clamp, with factors of 3.8 to 197.",
+ "verdict": "Every printed part on both revisions holds its next servo's stall with a factor of safety of at least 3.1 when printed the right way up. Lowest: rev B's gripper base, 3.11 printed y up, which came out at 1.43 before a fillet under its servo bracket; then rev B's jaw (3.7, y up) and wrist (3.8, x up). Rev B's gripper base holds only y up (1.69 x up, 1.44 z up); rev B's jaw fails x up (1.6) and its wrist fails z up (1.75). Six cases are flagged as not settled, all at sharp inside corners of the box-built parts or the base's bench clamp, with factors of 3.8 to 197.",
  "findings": [
   {
    "part": "gripper_base",
@@ -1126,7 +1126,7 @@
      "equilibrium_error_pct": 0.0,
      "stopped": null,
      "flags": [
-      "holds only one way up: with z up the layers give 1.75",
+      "does not hold printed z up: the layers give 1.75",
       "not converged: the peak moved 12.8% between the two finest meshes, more than 10%"
      ],
      "faces": {
@@ -1204,7 +1204,7 @@
      "equilibrium_error_pct": 0.0,
      "stopped": null,
      "flags": [
-      "holds only one way up: with x up or z up the layers give 1.69, 1.44"
+      "does not hold printed x up or z up: the layers give 1.69, 1.44"
      ],
      "faces": {
       "clamp": [
@@ -1280,7 +1280,7 @@
      "equilibrium_error_pct": 0.0,
      "stopped": null,
      "flags": [
-      "holds only one way up: with x up the layers give 1.6"
+      "does not hold printed x up: the layers give 1.6"
      ],
      "faces": {
       "clamp": [

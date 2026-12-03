@@ -567,7 +567,7 @@ def write_load_cases(out):
     doc = {"schema": "hardware_splicer.stall_load_cases.v1", "design": NAME,
            "generated_by": "projects/hs-arm-a/build_arm.py", "units": "mm, N, N.m",
            "how_to_run": "hs_fem_build_cases with cases=<this file>; each case's keys are hs_fem_link_check's inputs",
-           "print_up": "not set: the check reports every build direction and flags a part that holds only one way up",
+           "print_up": "not set: the check reports every build direction and flags a part that does not hold every way up",
            "cases": cases, "skipped": skipped}
     (out / "fea").mkdir(parents=True, exist_ok=True)
     (out / "fea" / "load_cases.json").write_text(json.dumps(doc, indent=1) + "\n")
