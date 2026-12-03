@@ -36,6 +36,15 @@ export const EXAMPLES = {
   hs_review_kicad_schematic: { schematic: `${BUS_A}.kicad_sch` },
   hs_trace_current: { pcb: `${BUS_A}.kicad_pcb`, net_currents_a: { "/VIN_12V": 5, "/DXL_VDD1": 2.5, "/DXL_VDD2": 2.5, "/DXL_VDD3": 2.5 } },
   hs_step_fit: { step: "tests/fixtures/step_fit/overlap_demo.step", density_g_cm3: { "*": 1.24 } },
+  // HS-ARM-A's gripper jaw at stall: held where the horn and idler grip it, pushed by the object at the fingertip.
+  hs_fem_link_check: {
+    step: "projects/hs-arm-a/print/gripper_jaw.step",
+    axis_mm: [330.95, 0, 111.95],
+    clamp_at: [[332.86, -21, 111.95], [332.86, 23.4, 111.95]],
+    clamp_radius_mm: 9.75,
+    load_at: [[379.95, 0, 91.95]],
+    force_n: [0, 0, 30.64],
+  },
   hs_junk_lookup: { needs: ["drive_motors", "camera", "wifi_compute", "battery_cells"] },
   hs_what_can_i_build: { have: ["esp32-devkitc-v4", "adafruit-bh1750-stemma-qt"] },
   hs_identify_part: { marking: "AMS1117" },
