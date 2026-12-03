@@ -2,10 +2,12 @@ import { formatValue, statusClass } from "./machineScene.js";
 
 export const KEY_FACTS = {
   requirements: ["Reach requirement", "Reach (tool from yaw axis)"],
+  // A key matches its label exactly or with the load case in brackets after it: "Gripper base factor of safety (gripper stall)".
   stress: [
+    "Gripper base factor of safety",
+    "Gripper jaw factor of safety",
     "Upper arm factor of safety",
     "Forearm factor of safety",
-    "Gripper jaw factor of safety (gripper stall against an object)",
   ],
   power: ["Holding current (stretched)", "All joints stalled current", "Servo bus protocol"],
   copper: [
@@ -52,14 +54,10 @@ function splitFacts(stage) {
   const facts = stage?.facts ?? [];
   const keyLabels = KEY_FACTS[stage?.key];
   if (!keyLabels) return { primary: facts, more: [] };
-  const byLabel = new Map();
-  for (const f of facts) {
-    if (!byLabel.has(f.label)) byLabel.set(f.label, f);
-  }
   const primary = [];
   const shown = new Set();
   for (const label of keyLabels) {
-    const match = byLabel.get(label);
+    const match = facts.find((f) => f.label === label || String(f.label ?? "").startsWith(`${label} (`));
     if (match) {
       primary.push(match);
       shown.add(match);

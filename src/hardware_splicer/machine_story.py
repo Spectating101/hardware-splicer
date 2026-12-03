@@ -17,6 +17,9 @@ REV_A_SWEEP = "projects/hs-arm-a/motion_sweep.json"
 REV_B_SWEEP = "projects/hs-arm-a/rev-b/motion_sweep.json"
 BUS_VER = "projects/hs-bus-a/verification.json"
 FEA_PROOF = "projects/hs-arm-a/fea/link_stall_proof.json"
+BUILD_CASES = "projects/hs-arm-a/fea/build_stall_cases.json"
+STRESS_PARTS = (("base_housing", "Base housing"), ("turntable", "Turntable"), ("upper_arm", "Upper arm"), ("forearm", "Forearm"),
+                ("wrist", "Wrist"), ("gripper_base", "Gripper base"), ("gripper_jaw", "Gripper jaw"))
 README_REL = "projects/hs-arm-a/README.md"
 
 
@@ -46,6 +49,69 @@ def _servo_summary(ver: dict[str, Any] | None) -> str:
         return "not recorded"
     counts = Counter(servos.values())
     return ", ".join(f"{n}x {name}" for name, n in counts.items())
+
+
+def _stress_from_build_cases(cases: dict[str, Any]) -> dict[str, Any]:
+    """Stage 4 from the build's own load cases: one fact per part, its lowest factor of safety on each revision, with
+    the print direction it needs and any flag the check raised in the note."""
+    revs = cases["revisions"]
+    facts = []
+    for part, title in STRESS_PARTS:
+        lowest: dict[str, tuple[int, dict[str, Any]]] = {}
+        for rev in ("A", "B"):
+            rows = revs.get(rev, {}).get("rows") if isinstance(revs.get(rev), dict) else None
+            found = [(i, r) for i, r in enumerate(rows or [])
+                     if isinstance(r, dict) and r.get("part") == part and isinstance(r.get("factor_of_safety"), (int, float))]
+            if found:
+                lowest[rev] = min(found, key=lambda ir: ir[1]["factor_of_safety"])
+        if not lowest:
+            continue
+        any_row = next(iter(lowest.values()))[1]
+        notes = ["rule: >= 2"]
+        for rev in ("A", "B"):
+            if rev in lowest:
+                row = lowest[rev][1]
+                bits = [f"print {row['print_up']} up"] if row.get("print_up") else []
+                bits += list(row.get("flags") or [])
+                if bits:
+                    notes.append(f"{rev}: " + "; ".join(bits))
+        status = lambda rev: "not run" if rev not in lowest else ("checked" if lowest[rev][1]["factor_of_safety"] >= 2 else "fails")
+        facts.append(_fact(
+            f"{title} factor of safety ({any_row.get('case')})",
+            lowest["A"][1]["factor_of_safety"] if "A" in lowest else None,
+            lowest["B"][1]["factor_of_safety"] if "B" in lowest else None,
+            "x",
+            _src(BUILD_CASES, f"revisions.A.rows.{lowest['A'][0]}.factor_of_safety", True) if "A" in lowest else None,
+            _src(BUILD_CASES, f"revisions.B.rows.{lowest['B'][0]}.factor_of_safety", True) if "B" in lowest else None,
+            status("A"),
+            status("B"),
+            " · ".join(notes),
+        ))
+    # Peak stress on the two long links: the 3D view labels them with stress and factor of safety.
+    for part, label in (("upper_arm", "Upper arm peak stress at elbow stall"), ("forearm", "Forearm peak stress at wrist pitch stall")):
+        vals, srcs = {}, {}
+        for rev in ("A", "B"):
+            rows = revs.get(rev, {}).get("rows") if isinstance(revs.get(rev), dict) else None
+            hit = next(((i, r) for i, r in enumerate(rows or []) if isinstance(r, dict) and r.get("part") == part), None)
+            if hit and isinstance(hit[1].get("peak_mpa"), (int, float)):
+                vals[rev], srcs[rev] = hit[1]["peak_mpa"], _src(BUILD_CASES, f"revisions.{rev}.rows.{hit[0]}.peak_mpa", True)
+        if vals:
+            facts.append(_fact(label, vals.get("A"), vals.get("B"), "MPa", srcs.get("A"), srcs.get("B"),
+                               "checked" if "A" in vals else "not run", "checked" if "B" in vals else "not run"))
+    for key, label in (("yield_mpa", "Printed PLA yield strength (in-plane)"), ("layer_mpa", "Printed PLA layer bond")):
+        val = _get(cases, f"material.{key}")
+        src = _src(BUILD_CASES, f"material.{key}", val is not None)
+        facts.append(_fact(label, val, val, "MPa", src, src, "given" if val is not None else "not run", "given" if val is not None else "not run"))
+    not_checked = cases.get("not_checked")
+    return {
+        "key": "stress",
+        "title": "Part stress at servo stall (FEM)",
+        "shows": "each printed part held where its driving horn grips, at the next servo's stall (FieldCraft, linear static)",
+        "note": cases.get("verdict"),
+        "limits": not_checked if isinstance(not_checked, list) else [],
+        "facts": facts,
+        "iteration": None,
+    }
 
 
 def _readme_reach_req(root: Path) -> float | None:
@@ -117,6 +183,7 @@ def build_story(root: Path) -> dict[str, Any]:
     ms_b = _load(root / REV_B_SWEEP)
     bus = _load(root / BUS_VER)
     fea = _load(root / FEA_PROOF)
+    cases = _load(root / BUILD_CASES)
 
     # Stage 1: requirements
     reach_req = _readme_reach_req(root)
@@ -320,7 +387,9 @@ def build_story(root: Path) -> dict[str, Any]:
     }
 
     # Stage 4: stress
-    if fea is not None:
+    if cases is not None and isinstance(cases.get("revisions"), dict):
+        stage_stress = _stress_from_build_cases(cases)
+    elif fea is not None:
         links = fea.get("links") if isinstance(fea.get("links"), list) else []
         link_rows: dict[tuple[str, str], tuple[int, dict[str, Any]]] = {}
         for idx, row in enumerate(links):

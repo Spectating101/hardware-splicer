@@ -112,82 +112,33 @@ def test_no_forbidden_wording() -> None:
         assert "ready" not in low, f"forbidden word 'ready' in: {text!r}"
 
 
-def test_stage_4_stress_matches_link_stall_proof() -> None:
+def test_stage_4_stress_matches_the_builds_stall_cases() -> None:
     root = repo_root()
-    proof = json.loads((root / "projects/hs-arm-a/fea/link_stall_proof.json").read_text(encoding="utf-8"))
-    story = build_story(root)
-    stage_4 = story["stages"][3]
+    record = json.loads((root / "projects/hs-arm-a/fea/build_stall_cases.json").read_text(encoding="utf-8"))
+    stage_4 = build_story(root)["stages"][3]
     assert stage_4["key"] == "stress"
-    assert stage_4["shows"] == "stall-torque stress on the printed arm links (FieldCraft, linear static)"
-    assert stage_4["note"] == proof["verdict"]
-    assert stage_4["limits"] == proof["not_checked"]
-
-    rows = {(row["link"], row["rev"]): row for row in proof["links"]}
+    assert stage_4["note"] == record["verdict"]
+    assert stage_4["limits"] == record["not_checked"]
     by_label = {f["label"]: f for f in stage_4["facts"]}
-
-    ua_stress = by_label["Upper arm peak stress at elbow stall"]
-    assert ua_stress["a"] == rows[("upper_arm", "A")]["max_von_mises_mpa"]
-    assert ua_stress["b"] == rows[("upper_arm", "B")]["max_von_mises_mpa"]
-    assert ua_stress["unit"] == "MPa"
-    assert ua_stress["status_a"] == "checked"
-    assert ua_stress["status_b"] == "checked"
-
-    ua_fos = by_label["Upper arm factor of safety"]
-    assert ua_fos["a"] == rows[("upper_arm", "A")]["factor_of_safety"]
-    assert ua_fos["b"] == rows[("upper_arm", "B")]["factor_of_safety"]
-    assert ua_fos["unit"] == "x"
-    assert ua_fos["status_a"] == ("checked" if ua_fos["a"] >= 2 else "fails")
-    assert ua_fos["status_b"] == ("checked" if ua_fos["b"] >= 2 else "fails")
-
-    fa_stress = by_label["Forearm peak stress at wrist stall"]
-    assert fa_stress["a"] == rows[("forearm", "A")]["max_von_mises_mpa"]
-    assert fa_stress["b"] == rows[("forearm", "B")]["max_von_mises_mpa"]
-    assert fa_stress["unit"] == "MPa"
-    assert fa_stress["status_a"] == "checked"
-    assert fa_stress["status_b"] == "checked"
-
-    fa_fos = by_label["Forearm factor of safety"]
-    assert fa_fos["a"] == rows[("forearm", "A")]["factor_of_safety"]
-    assert fa_fos["b"] == rows[("forearm", "B")]["factor_of_safety"]
-    assert fa_fos["unit"] == "x"
-    assert fa_fos["status_a"] == ("checked" if fa_fos["a"] >= 2 else "fails")
-    assert fa_fos["status_b"] == ("checked" if fa_fos["b"] >= 2 else "fails")
-
-    pla = by_label["Printed PLA yield strength"]
-    assert pla["a"] == proof["material"]["yield_mpa"]
-    assert pla["b"] == proof["material"]["yield_mpa"]
-    assert pla["unit"] == "MPa"
-    assert pla["status_a"] == "given"
-    assert pla["status_b"] == "given"
-    assert pla["source_a"] == "projects/hs-arm-a/fea/link_stall_proof.json:material.yield_mpa"
-    assert pla["source_b"] == "projects/hs-arm-a/fea/link_stall_proof.json:material.yield_mpa"
-
-    # The other parts: one fact each, the lowest factor of safety among the part's load cases on each revision;
-    # rev B is "not run" for a part it has no row for.
-    others = proof["other_parts"]
-    for part, title in (("base_housing", "Base housing"), ("turntable", "Turntable"), ("wrist", "Wrist"),
-                        ("gripper_base", "Gripper base"), ("gripper_jaw", "Gripper jaw")):
-        low_a = min((r for r in others if r["part"] == part and r["rev"] == "A"), key=lambda r: r["factor_of_safety"])
-        b_rows = [r for r in others if r["part"] == part and r["rev"] == "B"]
-        low_b = min(b_rows, key=lambda r: r["factor_of_safety"]) if b_rows else None
-        fact = by_label[f"{title} factor of safety ({low_a['case']})"]
-        assert fact["a"] == low_a["factor_of_safety"]
-        assert fact["status_a"] == ("checked" if fact["a"] >= 2 else "fails")
-        if low_b is None:
-            assert fact["b"] is None and fact["status_b"] == "not run"
-        else:
-            assert fact["b"] == low_b["factor_of_safety"]
-            assert fact["status_b"] == ("checked" if fact["b"] >= 2 else "fails")
-            assert fact["source_b"].startswith("projects/hs-arm-a/fea/link_stall_proof.json:other_parts.")
-
-    # The jaw is measured on both revisions now; nothing is left unresolved.
-    jaw = by_label["Gripper jaw factor of safety (gripper stall against an object)"]
-    assert jaw["a"] is not None and jaw["b"] is not None
-    assert "unresolved" not in proof
-    assert "Gripper jaw" not in by_label
+    rows = {rev: record["revisions"][rev]["rows"] for rev in ("A", "B")}
+    for part, title in (("base_housing", "Base housing"), ("turntable", "Turntable"), ("upper_arm", "Upper arm"),
+                        ("forearm", "Forearm"), ("wrist", "Wrist"), ("gripper_base", "Gripper base"), ("gripper_jaw", "Gripper jaw")):
+        low = {rev: min((r for r in rows[rev] if r["part"] == part), key=lambda r: r["factor_of_safety"]) for rev in ("A", "B")}
+        fact = by_label[f"{title} factor of safety ({low['A']['case']})"]
+        for rev, key in (("A", "a"), ("B", "b")):
+            assert fact[key] == low[rev]["factor_of_safety"]
+            assert fact[f"status_{key}"] == ("checked" if low[rev]["factor_of_safety"] >= 2 else "fails")
+            assert fact[f"source_{key}"].startswith("projects/hs-arm-a/fea/build_stall_cases.json:revisions.")
+            if low[rev]["print_up"]:
+                assert f"{rev}: print {low[rev]['print_up']} up" in fact["note"]
+            for flag in low[rev]["flags"]:
+                assert flag in fact["note"]
+    assert by_label["Printed PLA layer bond"]["a"] == record["material"]["layer_mpa"] == 17
+    assert by_label["Upper arm peak stress at elbow stall"]["unit"] == "MPa"
 
 
 def test_stage_4_stress_fos_threshold_and_missing_file(tmp_path: Path) -> None:
+    # Without the build's stall cases the stage falls back to the whole-face link record.
     missing_story = build_story(tmp_path)
     missing_stress = missing_story["stages"][3]
     assert missing_stress["key"] == "stress"
@@ -265,3 +216,21 @@ def test_protocol_is_only_stale_or_not_run_for_rev_b_in_power_and_copper() -> No
     assert flagged[0]["label"] == "Servo bus protocol"
     assert flagged[0]["b"] is None
     assert flagged[0]["status_b"] == "not run"
+
+
+def test_stage_4_from_build_cases_fails_a_part_under_two(tmp_path: Path) -> None:
+    path = tmp_path / "projects/hs-arm-a/fea/build_stall_cases.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    row = lambda part, fos, flags=(): {"part": part, "case": "stall", "factor_of_safety": fos, "print_up": "y", "flags": list(flags),
+                                        "peak_mpa": 5.0}
+    path.write_text(json.dumps({
+        "verdict": "Synthetic.", "not_checked": ["x"], "material": {"yield_mpa": 51, "layer_mpa": 17},
+        "revisions": {"A": {"rows": [row("gripper_base", 4.3), row("upper_arm", 6.3, ["not converged: a sharp inside corner"])]},
+                      "B": {"rows": [row("gripper_base", 1.43), row("upper_arm", 5.0)]}},
+    }), encoding="utf-8")
+    by_label = {f["label"]: f for f in build_story(tmp_path)["stages"][3]["facts"]}
+    base = by_label["Gripper base factor of safety (stall)"]
+    assert (base["status_a"], base["status_b"]) == ("checked", "fails")
+    arm = by_label["Upper arm factor of safety (stall)"]
+    assert arm["note"] == "rule: >= 2 · A: print y up; not converged: a sharp inside corner · B: print y up"
+    assert "Turntable factor of safety (stall)" not in by_label  # no rows: no fact
