@@ -20,12 +20,14 @@
   "Every part of both revisions has a direction that holds at factor of safety 2 or more; the plan prints them with 77.3 g of support in 24.8 h (A) and 99.3 g in 30.4 h (B), fully filled.",
   "Strength and printing pull apart on the jaws: rev B's jaw is strongest Y up (3.7) but Y up lays 28% of its filament as support; Z up holds at 2.21 with 17%. Rev A's jaw goes X up at 2.79 with 9%, against 30% Y up.",
   "Corners whose layer figure did not settle cost support: rev B's base housing would print flat with no support (Z up, 11.66) but goes on its side with about 40 g; rev A's upper arm and wrist go Y up (30-33% support) instead of Z up (16-21%). Rounding those box-union corners until the figures settle would free those directions.",
+  "Fully filled is what the strength figures assume (the data sheet's specimens), but not what the servos were sized for. The slicer's fully filled parts weigh 1.004-1.017 times the CAD solid; at the profile's own 15% infill they weigh 0.47-0.66 of it, against the build's assumed 0.6. Rebuilt with those measured masses, rev A's shoulder works at 0.493 of stall (limit 0.5); fully filled it needs 0.561, over the limit. Rev B's shoulder is over either way (0.659 and 0.752; 0.658 in its build). So rev A can be strong as checked or light as sized, not both, until its links are checked at the infill they will print with.",
   "Repeat slices of the same part differ by up to about 1.6% in support mass (the slicer's support generator is not deterministic across threads); the choices were the same in two full runs under this rule."
  ],
  "not_checked": [
   "whether supports come off cleanly, above all inside servo pockets",
   "warping and bed adhesion beyond first-layer contact; tall parts on small contact may need a brim",
   "the leader arm's parts (no stall checks: its servos are torque-off)",
+  "strength at the profile's sparse infill (the stress model is solid)",
   "a physical print"
  ],
  "revisions": {
@@ -527,7 +529,62 @@
       }
      }
     }
-   ]
+   ],
+   "fill": {
+    "at_profile_default": {
+     "base_housing": {
+      "part_g": 113.3,
+      "share_of_solid": 0.48,
+      "hours": 4.24
+     },
+     "forearm": {
+      "part_g": 39.9,
+      "share_of_solid": 0.655,
+      "hours": 2.52
+     },
+     "gripper_base": {
+      "part_g": 22.9,
+      "share_of_solid": 0.558,
+      "hours": 1.59
+     },
+     "gripper_jaw": {
+      "part_g": 15.3,
+      "share_of_solid": 0.51,
+      "hours": 1.03
+     },
+     "turntable": {
+      "part_g": 28.4,
+      "share_of_solid": 0.515,
+      "hours": 1.08
+     },
+     "upper_arm": {
+      "part_g": 44.2,
+      "share_of_solid": 0.662,
+      "hours": 2.92
+     },
+     "wrist": {
+      "part_g": 31.4,
+      "share_of_solid": 0.654,
+      "hours": 2.24
+     }
+    },
+    "fully_filled_share_of_solid": {
+     "base_housing": 1.004,
+     "forearm": 1.015,
+     "gripper_base": 1.008,
+     "gripper_jaw": 1.013,
+     "turntable": 1.005,
+     "upper_arm": 1.012,
+     "wrist": 1.01
+    },
+    "build_assumed_share": 0.6,
+    "shoulder_stall_share": {
+     "build_60pct": 0.493,
+     "default_15pct_measured": 0.493,
+     "fully_filled": 0.561
+    },
+    "max_stall_share": 0.5
+   }
   },
   "B": {
    "print_dir": "projects/hs-arm-a/rev-b/print",
@@ -1025,7 +1082,62 @@
       }
      }
     }
-   ]
+   ],
+   "fill": {
+    "at_profile_default": {
+     "base_housing": {
+      "part_g": 107.8,
+      "share_of_solid": 0.467,
+      "hours": 6.89
+     },
+     "forearm": {
+      "part_g": 40.3,
+      "share_of_solid": 0.662,
+      "hours": 2.86
+     },
+     "gripper_base": {
+      "part_g": 22.1,
+      "share_of_solid": 0.557,
+      "hours": 1.47
+     },
+     "gripper_jaw": {
+      "part_g": 17.2,
+      "share_of_solid": 0.532,
+      "hours": 1.33
+     },
+     "turntable": {
+      "part_g": 28.3,
+      "share_of_solid": 0.529,
+      "hours": 1.15
+     },
+     "upper_arm": {
+      "part_g": 44.3,
+      "share_of_solid": 0.664,
+      "hours": 3.14
+     },
+     "wrist": {
+      "part_g": 31.6,
+      "share_of_solid": 0.654,
+      "hours": 2.22
+     }
+    },
+    "fully_filled_share_of_solid": {
+     "base_housing": 1.01,
+     "forearm": 1.016,
+     "gripper_base": 1.012,
+     "gripper_jaw": 1.006,
+     "turntable": 1.004,
+     "upper_arm": 1.017,
+     "wrist": 1.012
+    },
+    "build_assumed_share": 0.6,
+    "shoulder_stall_share": {
+     "build_60pct": 0.658,
+     "default_15pct_measured": 0.659,
+     "fully_filled": 0.752
+    },
+    "max_stall_share": 0.5
+   }
   }
  }
 }

@@ -54,6 +54,11 @@ Records:
   (3.7) but y up lays 28% of its filament as support, so the plan prints it z up (2.21, 17%). The unsettled corners
   cost plastic: rev B's base housing would print flat with no support but goes on its side (about 40 g), because its
   flat direction's figure did not settle.
+- The slicer also exposed a mismatch between two of HS's own checks. The strength figures assume fully filled parts
+  (the data sheet's specimens); the servo sizing assumes 60% of solid. Sliced, fully filled parts weigh 1.004-1.017
+  times the CAD solid, and at the profile's own 15% infill 0.47-0.66 of it. Rebuilt with those measured masses, rev A's
+  shoulder works at 0.493 of stall (limit 0.5); fully filled it needs 0.561. Rev A can be strong as checked or light as
+  sized, not both, until its links are checked at the infill they will print with.
 - HS can bring an STL back to CAD and check how close it is.
 - HS boards can become checked repair exercises in DEADBOARD. That gives the repair-diagnostics lane a source of test faults.
 
