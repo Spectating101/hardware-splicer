@@ -1199,7 +1199,7 @@ def _printed_part_check(args, project):
     sink = _progress_sink()
     stages = 2 + len(names)
     material = {**DEFAULT_PLA_MATERIAL, **dict(args.get("material") or {})}
-    stall_args = {k: v for k, v in args.items() if k not in ("step", "stl", "profiles", "as_printed", "print_up", "prepare",
+    stall_args = {k: v for k, v in args.items() if k not in ("step", "stl", "profiles", "as_printed", "print_up", "prepare", "up",
                                                              "fill_holes_below_mm")}
 
     def stage(i, label, run):
@@ -1246,6 +1246,14 @@ def _printed_part_check(args, project):
             return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=PRINTED_PART_BOUNDARY)
         best = prusaslicer.best_per_axis(sliced["directions"])
         direction = _choose_direction(best, _axes_from_result(solid, float(material.get("layer_mpa") or 17)), min_fos)
+        if args.get("up"):  # the user's build direction (a published part's own), checked as given
+            up_given = str(args["up"])
+            row = sliced["directions"].get(up_given) or {}
+            fos_axis = (solid.get("by_print_up") or {}).get(up_given[1], {}).get("factor_of_safety")
+            direction["choice"] = {**{k: row.get(k) for k in ("support_share", "support_g", "support_on_part_g", "grams", "seconds",
+                                                             "bed_contact_mm2", "height_mm")},
+                                   "up": up_given, "axis": up_given[1], "factor_of_safety": fos_axis}
+            direction["note"] = f"print {up_given} up as given: factor of safety {fos_axis} solid; " + direction["note"]
         if sink:
             sink({"event": "case_done", "index": 2, "of": stages, "case": "slice six ways", "note": direction["note"]})
         result: dict[str, Any] = {"step": str(given.relative_to(base) if given.is_relative_to(base) else given),
@@ -1772,6 +1780,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "profiles": {"type": "array", "items": {"type": "string", "enum": list(PRINT_PROFILES)},
                                 "description": "print profiles to try, lightest first (default all)"},
                    "mesh_study_mm": {"type": "array", "items": {"type": "number"}},
+                   "up": {"type": "string", "enum": ["+x", "-x", "+y", "-y", "+z", "-z"],
+                          "description": "print this way up instead of the one HS picks (e.g. a published part's own)"},
                    "prepare": {"type": "boolean", "description": "heal the STEP first (an outside part whose faces the mesher refuses)"},
                    "fill_holes_below_mm": {"type": "number", "description": "also fill holes of this radius or less, too small "
                                            "to mesh (drops their local stress raisers; the result says how many)"},

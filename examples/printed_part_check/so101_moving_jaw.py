@@ -23,7 +23,7 @@ step = here / "Moving_Jaw_SO101.step"
 if not step.is_file():
     urllib.request.urlretrieve(URL, step)
 args = {
-    "step": str(step), "prepare": True, "fill_holes_below_mm": 1.0,
+    "step": str(step), "prepare": True, "fill_holes_below_mm": 1.0, "up": "+z",  # as SO-101's STL stands
     "axis_mm": [0, 0, 0], "moment_axis": [0, 0, 1], "clamp_axis": [0, 0, 1], "clamp_centre_mm": [0, 0, 0],
     "clamp_at": [[0, 7, -18.9], [0, 7, 17.5]], "clamp_radius_mm": 10.0,
     "load_at": [[-8.3, -40.2, 0.0]], "force_n": [STALL_NM / LEVER_M, 0, 0],

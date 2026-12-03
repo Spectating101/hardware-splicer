@@ -100,3 +100,11 @@ def test_prepare_step_fills_a_small_hole_for_real(tmp_path):
     assert out["after"]["volume_cm3"] == pytest.approx(1.6, abs=0.01)  # 20 x 20 x 4 mm, the hole filled
     assert out["after"]["volume_cm3"] > out["before"]["volume_cm3"]
     assert out["stl"].is_file() and out["step"].is_file()
+
+
+def test_a_given_build_direction_is_checked_as_given(monkeypatch, tmp_path):
+    step, calls = _setup(monkeypatch, tmp_path, {"15%2": 2.4, "15%4": 2.6, "30%4": 3.0})
+    env = tb.call("hs_printed_part_check", {"step": str(step), "axis_mm": [0, 0, 0], "force_n": [1, 0, 0], "up": "-x",
+                                            "profiles": ["default"]})
+    assert all(c["as_printed"]["up"] == "-x" for c in calls[1:]) and "up" not in calls[0]
+    assert env["result"]["direction"]["note"].startswith("print -x up as given: factor of safety 1.6 solid")
