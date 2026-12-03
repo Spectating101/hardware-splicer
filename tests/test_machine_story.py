@@ -115,6 +115,7 @@ def test_no_forbidden_wording() -> None:
 def test_stage_4_stress_matches_the_builds_stall_cases() -> None:
     root = repo_root()
     record = json.loads((root / "projects/hs-arm-a/fea/build_stall_cases.json").read_text(encoding="utf-8"))
+    plan = json.loads((root / "projects/hs-arm-a/print_plan.json").read_text(encoding="utf-8"))
     stage_4 = build_story(root)["stages"][3]
     assert stage_4["key"] == "stress"
     assert stage_4["note"] == record["verdict"]
@@ -126,15 +127,20 @@ def test_stage_4_stress_matches_the_builds_stall_cases() -> None:
         low = {rev: min((r for r in rows[rev] if r["part"] == part), key=lambda r: r["factor_of_safety"]) for rev in ("A", "B")}
         fact = by_label[f"{title} factor of safety ({low['A']['case']})"]
         for rev, key in (("A", "a"), ("B", "b")):
-            assert fact[key] == low[rev]["factor_of_safety"]
-            assert fact[f"status_{key}"] == ("checked" if low[rev]["factor_of_safety"] >= 2 else "fails")
-            assert fact[f"source_{key}"].startswith("projects/hs-arm-a/fea/build_stall_cases.json:revisions.")
-            if low[rev]["print_up"]:
-                assert f"{rev}: print {low[rev]['print_up']} up" in fact["note"]
+            # the value is the factor of safety the way the print plan prints the part: its lowest case that way up
+            planned = next(p for p in plan["revisions"][rev]["parts"] if p["part"] == part)
+            that_way = min(r["by_print_up"][planned["print_up"][1]]["factor_of_safety"] for r in rows[rev] if r["part"] == part)
+            assert fact[key] == planned["factor_of_safety"] == that_way
+            assert fact[f"status_{key}"] == ("checked" if that_way >= 2 else "fails")
+            assert fact[f"source_{key}"].startswith("projects/hs-arm-a/print_plan.json:revisions.")
+            assert f"{rev}: print {planned['print_up']} up, {planned['support_g']:g} g support" in fact["note"]
             for flag in low[rev]["flags"]:
                 assert flag in fact["note"]
     assert by_label["Printed PLA layer bond"]["a"] == record["material"]["layer_mpa"] == 17
     assert by_label["Upper arm peak stress at elbow stall"]["unit"] == "MPa"
+    for rev, key in (("A", "a"), ("B", "b")):
+        assert by_label["Support filament, printed as planned"][key] == plan["revisions"][rev]["totals"]["support_g"]
+        assert by_label["Print time, every printed part"][key] == plan["revisions"][rev]["totals"]["hours"]
 
 
 def test_stage_4_stress_fos_threshold_and_missing_file(tmp_path: Path) -> None:

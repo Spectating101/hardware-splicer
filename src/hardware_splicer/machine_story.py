@@ -18,6 +18,7 @@ REV_B_SWEEP = "projects/hs-arm-a/rev-b/motion_sweep.json"
 BUS_VER = "projects/hs-bus-a/verification.json"
 FEA_PROOF = "projects/hs-arm-a/fea/link_stall_proof.json"
 BUILD_CASES = "projects/hs-arm-a/fea/build_stall_cases.json"
+PRINT_PLAN = "projects/hs-arm-a/print_plan.json"
 STRESS_PARTS = (("base_housing", "Base housing"), ("turntable", "Turntable"), ("upper_arm", "Upper arm"), ("forearm", "Forearm"),
                 ("wrist", "Wrist"), ("gripper_base", "Gripper base"), ("gripper_jaw", "Gripper jaw"))
 README_REL = "projects/hs-arm-a/README.md"
@@ -51,9 +52,16 @@ def _servo_summary(ver: dict[str, Any] | None) -> str:
     return ", ".join(f"{n}x {name}" for name, n in counts.items())
 
 
-def _stress_from_build_cases(cases: dict[str, Any]) -> dict[str, Any]:
+def _planned(plan: dict[str, Any] | None, rev: str, part: str) -> tuple[int, dict[str, Any]] | None:
+    parts = _get(plan, f"revisions.{rev}.parts")
+    return next(((i, p) for i, p in enumerate(parts or [])
+                 if isinstance(p, dict) and p.get("part") == part and isinstance(p.get("factor_of_safety"), (int, float))), None)
+
+
+def _stress_from_build_cases(cases: dict[str, Any], plan: dict[str, Any] | None = None) -> dict[str, Any]:
     """Stage 4 from the build's own load cases: one fact per part, its lowest factor of safety on each revision, with
-    the print direction it needs and any flag the check raised in the note."""
+    any flag the check raised in the note. With a print plan the value is the factor of safety the way the plan prints
+    the part (its lowest case in that direction); without one, the best direction's."""
     revs = cases["revisions"]
     facts = []
     for part, title in STRESS_PARTS:
@@ -68,21 +76,34 @@ def _stress_from_build_cases(cases: dict[str, Any]) -> dict[str, Any]:
             continue
         any_row = next(iter(lowest.values()))[1]
         notes = ["rule: >= 2"]
+        value: dict[str, Any] = {}
+        source: dict[str, str | None] = {}
         for rev in ("A", "B"):
             if rev in lowest:
                 row = lowest[rev][1]
-                bits = [f"print {row['print_up']} up"] if row.get("print_up") else []
+                value[rev] = row["factor_of_safety"]
+                source[rev] = _src(BUILD_CASES, f"revisions.{rev}.rows.{lowest[rev][0]}.factor_of_safety", True)
+                hit = _planned(plan, rev, part)
+                if hit:
+                    i, planned = hit
+                    value[rev] = planned["factor_of_safety"]
+                    source[rev] = _src(PRINT_PLAN, f"revisions.{rev}.parts.{i}.factor_of_safety", True)
+                    bits = [f"print {planned['print_up']} up, {planned['support_g']:g} g support"
+                            + (f" (best settled: {row['print_up']} up, {row['factor_of_safety']})"
+                               if row.get("print_up") and row["print_up"] != planned["print_up"][1] else "")]
+                else:
+                    bits = [f"print {row['print_up']} up"] if row.get("print_up") else []
                 bits += list(row.get("flags") or [])
                 if bits:
                     notes.append(f"{rev}: " + "; ".join(bits))
-        status = lambda rev: "not run" if rev not in lowest else ("checked" if lowest[rev][1]["factor_of_safety"] >= 2 else "fails")
+        status = lambda rev: "not run" if rev not in value else ("checked" if value[rev] >= 2 else "fails")
         facts.append(_fact(
             f"{title} factor of safety ({any_row.get('case')})",
-            lowest["A"][1]["factor_of_safety"] if "A" in lowest else None,
-            lowest["B"][1]["factor_of_safety"] if "B" in lowest else None,
+            value.get("A"),
+            value.get("B"),
             "x",
-            _src(BUILD_CASES, f"revisions.A.rows.{lowest['A'][0]}.factor_of_safety", True) if "A" in lowest else None,
-            _src(BUILD_CASES, f"revisions.B.rows.{lowest['B'][0]}.factor_of_safety", True) if "B" in lowest else None,
+            source.get("A"),
+            source.get("B"),
             status("A"),
             status("B"),
             " · ".join(notes),
@@ -102,6 +123,14 @@ def _stress_from_build_cases(cases: dict[str, Any]) -> dict[str, Any]:
         val = _get(cases, f"material.{key}")
         src = _src(BUILD_CASES, f"material.{key}", val is not None)
         facts.append(_fact(label, val, val, "MPa", src, src, "given" if val is not None else "not run", "given" if val is not None else "not run"))
+    if plan is not None:
+        for key, label, unit in (("support_g", "Support filament, printed as planned", "g"),
+                                 ("hours", "Print time, every printed part", "h")):
+            a, b = _get(plan, f"revisions.A.totals.{key}"), _get(plan, f"revisions.B.totals.{key}")
+            facts.append(_fact(label, a, b, unit, _src(PRINT_PLAN, f"revisions.A.totals.{key}", a is not None),
+                               _src(PRINT_PLAN, f"revisions.B.totals.{key}", b is not None),
+                               "checked" if a is not None else "not run", "checked" if b is not None else "not run",
+                               "PrusaSlicer, MK4S profiles, fully filled; each part the way that holds with least support"))
     not_checked = cases.get("not_checked")
     return {
         "key": "stress",
@@ -388,7 +417,7 @@ def build_story(root: Path) -> dict[str, Any]:
 
     # Stage 4: stress
     if cases is not None and isinstance(cases.get("revisions"), dict):
-        stage_stress = _stress_from_build_cases(cases)
+        stage_stress = _stress_from_build_cases(cases, _load(root / PRINT_PLAN))
     elif fea is not None:
         links = fea.get("links") if isinstance(fea.get("links"), list) else []
         link_rows: dict[tuple[str, str], tuple[int, dict[str, Any]]] = {}
