@@ -818,6 +818,22 @@ def _stall_case(args: dict[str, Any], step: Path, on_progress=None) -> tuple[dic
         study = [args["mesh_size_mm"]]
     else:
         study = list(fieldcraft.DEFAULT_MESH_STUDY_MM)
+    printed: dict[str, Any] = {}
+    spec = args.get("as_printed")
+    if spec:
+        from . import print_layout
+
+        up = str(spec.get("up") or "")
+        fill = str(spec.get("fill_density") or "15%")
+        stl = Path(spec["stl"]) if spec.get("stl") else step.with_suffix(".stl")
+        try:
+            layout, sliced = print_layout.layout_for(stl, up, fill_density=fill, overrides=spec.get("overrides"))
+        except (ValueError, OSError, KeyError) as exc:
+            return None, [f"as printed: {exc}"], f"as printed: {exc}"
+        rho = float(spec.get("relative_density") or float(fill.rstrip("%")) / 100)
+        core = print_layout.core_properties(float(material["young"]), float(material["yield_mpa"]), rho)
+        printed = {"layout": layout, "core": core}
+        args = {**args, "print_up": up[1]}
     try:
         res = fieldcraft.stall_check(
             step,
@@ -838,6 +854,7 @@ def _stall_case(args: dict[str, Any], step: Path, on_progress=None) -> tuple[dic
             print_up=args.get("print_up"),
             pick_tolerance_mm=float(args.get("pick_tolerance_mm", fieldcraft.DEFAULT_PICK_TOLERANCE_MM)),
             on_progress=on_progress,
+            **printed,
         )
     except (fieldcraft.FieldCraftUnavailable, fieldcraft.FieldCraftError, ValueError, FileNotFoundError) as exc:
         return None, [str(exc)], str(exc)
@@ -859,6 +876,11 @@ def _stall_case(args: dict[str, Any], step: Path, on_progress=None) -> tuple[dic
     row = (rows or {}).get(chosen)
     if row and res["converged"] and row["governs"] == "layer bond" and not row["tension_converged"]:
         problems.append(f"tension across the layers ({chosen} up) not converged: {row['tension_reading']}")
+    ap = res.get("as_printed")
+    if ap and ap.get("core_converged") is False:
+        problems.append(f"the core's peak moved with the mesh ({', '.join(str(v) for v in ap['core_peaks_mpa'])} MPa)")
+    if ap:
+        res["as_printed"]["slice"] = {**sliced, "fill_density": fill, "overrides": spec.get("overrides") or {}}
     if res["equilibrium_error_pct"] > 1.0:
         problems.append(f"the clamp reaction misses the applied load by {res['equilibrium_error_pct']}%")
     if res.get("stopped"):
@@ -874,6 +896,9 @@ def _stall_case(args: dict[str, Any], step: Path, on_progress=None) -> tuple[dic
     edge = res.get("clamp_edge")
     if edge and edge.get("peak_on_edge_in"):
         summary += f"; the clamp rim's {edge['raw_peak_mpa']} MPa is left out (rigid-clamp artefact)"
+    if ap:
+        summary = (f"as printed {ap['print_up']} up at {fill} infill: " + summary
+                   + f"; sparse core peak {max(ap['core_peaks_mpa'])} MPa against {round(ap['core']['strength_mpa'], 2)} MPa")
     return res, problems, summary
 
 
@@ -908,12 +933,29 @@ def _fem_build_cases(args, project):
     sink = _progress_sink()
     overrides = {k: args[k] for k in ("mesh_study_mm", "min_safety_factor", "material", "print_up") if k in args}
     root = path.parent.parent  # the build's output folder: cases name their STEP files relative to it
+    printed = dict(args.get("as_printed") or {})
+    planned: dict[str, str] = {}
+    if printed.get("plan"):
+        plan_path = _resolve_in(printed["plan"], project.root if project else REPO)
+        try:
+            plan = json.loads(plan_path.read_text(encoding="utf-8"))
+            block = plan["revisions"][printed["revision"]] if "revisions" in plan else plan
+            planned = {p["part"]: p["print_up"] for p in block["parts"] if p.get("print_up")}
+        except (OSError, json.JSONDecodeError, KeyError) as exc:
+            msg = f"cannot read the print plan {plan_path}: {exc}"
+            return _envelope(False, msg, {"error": msg}, problems=[msg], boundary=FEM_LINK_BOUNDARY)
     rows, details, problems = [], [], []
     for i, case in enumerate(cases, 1):
         label = f"{case['part']} · {case['case']}"
         if sink:
             sink({"event": "case_start", "index": i, "of": len(cases), "case": label})
         call_args = {k: case[k] for k in STALL_CASE_KEYS if k in case} | overrides
+        if printed:
+            up = planned.get(case["part"]) or printed.get("up")
+            if not up:
+                problems.append(f"{label}: no print direction for it in the plan")
+                continue
+            call_args["as_printed"] = {k: v for k, v in printed.items() if k in ("fill_density", "overrides", "relative_density")} | {"up": up}
 
         def forward(ev, label=label, i=i):
             sink({**ev, "case": label, "case_index": i, "cases": len(cases)})
@@ -926,6 +968,8 @@ def _fem_build_cases(args, project):
             "peak_mpa": res["max_von_mises_mpa"] if res else None,
             "governs": res["governs"] if res else None,
             "best_print_up": res.get("best_print_up") if res else None,
+            "as_printed": ({k: res["as_printed"][k] for k in ("print_up", "core_fos", "core_peaks_mpa")}
+                           if res and res.get("as_printed") else None),
             "converged": res["converged"] if res else None,
             "flags": len(case_problems),
         })
@@ -1510,6 +1554,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                                           "the held disc's rim out of the judged peak (default: the coarsest mesh size)"},
                    "clamp_axis": {"type": "array", "items": {"type": "number"},
                                   "description": "direction of the clamp disc's axis (the driving horn's), default moment_axis"},
+                   "as_printed": {"type": "object", "description": "judge the part as sliced: {up: '+z', fill_density: '15%', "
+                                  "overrides: {perimeters: 4, fill_pattern: 'gyroid'}, stl?} (skin solid, core by Gibson-Ashby)"},
                    "print_up": {"type": "string", "enum": ["x", "y", "z"],
                                 "description": "build direction; without it the result gives each direction and flags a part "
                                                "that does not hold every way up"},
@@ -1526,7 +1572,9 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "mesh_study_mm": {"type": "array", "items": {"type": "number"}, "description": "override every case's study"},
                    "print_up": {"type": "string", "enum": ["x", "y", "z"], "description": "one build direction for every part"},
                    "min_safety_factor": {"type": "number", "description": "default 2"},
-                   "material": {"type": "object", "description": "{young, poisson, density, yield_mpa, layer_mpa?, source?}"}},
+                   "material": {"type": "object", "description": "{young, poisson, density, yield_mpa, layer_mpa?, source?}"},
+                   "as_printed": {"type": "object", "description": "judge each part as sliced: {plan: print_plan.json, revision, "
+                                  "fill_density: '15%', overrides: {perimeters: 4, ...}} or {up: '+z', ...}"}},
                   ["cases"]), _fem_build_cases,
              check_key=lambda a: f"fem_cases:{a.get('cases')}"),
     ToolSpec("hs_print_check", "Slice printed parts with PrusaSlicer (Prusa MK4S profiles) standing each of six ways "
