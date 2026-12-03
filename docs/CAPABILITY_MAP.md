@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**631 modules, 181,508 lines; 547 referenced by a test; 42 called by an engine tool.**
+**631 modules, 181,978 lines; 547 referenced by a test; 42 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 482 | 144,600 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 482 | 145,070 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 141 | 35,159 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 0 | 0 | has its own `python -m` main, and nothing shipped imports it |
@@ -26,7 +26,7 @@ tables are in `docs/capability_map/`; the job-level map (which module is canonic
 | rest | `product_api` | 472 |
 | console | `cli_entry`, `digital_engine_cli`, `materials_cli`, `open_repair_candidates`, `policy_layer_cli`, `wiring_cli` | 482 |
 
-Toolbelt tools (42): `hs_project_open`, `hs_project_record`, `hs_project_write_artifact`, `hs_project_link_design`, `hs_project_status`, `hs_junk_lookup`, `hs_prior_art_search`, `hs_read_board`, `hs_capability_search`, `hs_device_review`, `hs_route_economics`, `hs_what_can_i_build`, `hs_device_lab`, `hs_check_board_parts`, `hs_import_eagle_module`, `hs_record_outcome`, `hs_salvage_resources`, `hs_identify_part`, `hs_battery_runtime`, `hs_prop_hover`, `hs_size_arm_actuators`, `hs_size_rover_drive`, `hs_check_propulsion`, `hs_pick_propulsion`, `hs_route_copper`, `hs_step_fit`, `hs_external_tools`, `hs_trace_current`, `hs_rocker_bogie`, `hs_energy_budget`, `hs_price_parts`, `hs_bom_check`, `hs_review_kicad_schematic`, `hs_component_board`, `hs_plan_circuit`, `hs_fem_screen`, `hs_fem_link_check`, `hs_mesh_to_cad`, `hs_repair_scenario`, `hs_arm_kinematics`, `hs_motion_sweep`, `hs_rover_chassis`.
+Toolbelt tools (43): `hs_project_open`, `hs_project_record`, `hs_project_write_artifact`, `hs_project_link_design`, `hs_project_status`, `hs_junk_lookup`, `hs_prior_art_search`, `hs_read_board`, `hs_capability_search`, `hs_device_review`, `hs_route_economics`, `hs_what_can_i_build`, `hs_device_lab`, `hs_check_board_parts`, `hs_import_eagle_module`, `hs_record_outcome`, `hs_salvage_resources`, `hs_identify_part`, `hs_battery_runtime`, `hs_prop_hover`, `hs_size_arm_actuators`, `hs_size_rover_drive`, `hs_check_propulsion`, `hs_pick_propulsion`, `hs_route_copper`, `hs_step_fit`, `hs_external_tools`, `hs_trace_current`, `hs_rocker_bogie`, `hs_energy_budget`, `hs_price_parts`, `hs_bom_check`, `hs_review_kicad_schematic`, `hs_component_board`, `hs_plan_circuit`, `hs_fem_screen`, `hs_fem_link_check`, `hs_fem_build_cases`, `hs_mesh_to_cad`, `hs_repair_scenario`, `hs_arm_kinematics`, `hs_motion_sweep`, `hs_rover_chassis`.
 Console commands: `hs-doctor`, `hs-serve`, `hs-mcp`, `hs-backend-mcp`, `hs-capability-freeze`, `hs-derive`, `hs-mechanical`, `hs-open-repair`, `hs-digital`, `hs-policy`, `hs-materials`, `hs-wiring`.
 
 Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST product API, **C** console command.
@@ -37,11 +37,11 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 |---|---|---|---|---|---|---|---|
 | circuit boards and electronics | 144 | 125 | 39,967 | 115 | 130 | 13 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
 | salvage, donors, repair | 115 | 104 | 28,864 | 109 | 54 | 4 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
-| mechanical, CAD and FEM | 56 | 52 | 19,524 | 47 | 41 | 9 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
+| mechanical, CAD and FEM | 56 | 52 | 19,722 | 47 | 41 | 9 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
 | AI, agents and models | 60 | 42 | 19,363 | 55 | 51 | 0 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
+| other | 66 | 54 | 17,665 | 50 | 50 | 0 | [other](capability_map/other.md) |
 | projects, reviews and evidence | 70 | 42 | 17,633 | 59 | 62 | 3 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
-| other | 66 | 54 | 17,524 | 50 | 50 | 0 | [other](capability_map/other.md) |
-| parts, BOM and sourcing | 53 | 39 | 16,060 | 48 | 44 | 1 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
+| parts, BOM and sourcing | 53 | 39 | 16,191 | 48 | 44 | 1 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
 | robots, arms and motion | 32 | 30 | 12,389 | 31 | 24 | 5 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |
 | firmware and devices | 11 | 10 | 4,063 | 10 | 11 | 2 | [firmware-and-devices](capability_map/firmware-and-devices.md) |
 | drones, propulsion and power | 13 | 12 | 2,944 | 13 | 10 | 5 | [drones-propulsion-and-power](capability_map/drones-propulsion-and-power.md) |

@@ -5,9 +5,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
+| `integrations.fieldcraft` | 930 | 0 | product | TMRC | FieldCraft CLI (MCP over stdio) integration for quadratic-tet linear static FEM checks. HS never imports FieldCraft; it runs ``fieldcraft-cli`` as a separate program resolved from ``HARDWARE_SPLICER_F... |
 | `mechanical_quadratic_fem` | 901 | 3 | product | MRC | Opt-in second-order displacement FEM for the bounded CAD screening pathway. scikit-fem P2 vector basis on Gmsh *linear-geometry* tetrahedral meshes. The curved STEP surface is approximated by straight... |
 | `construction_alternatives` | 762 | 1 | product | MRC | Sourced, fail-closed construction alternatives for Mecha-Splicer. Never treats a public STL as a tested fastener or substitutes an illustrative thermal/material calculation for product certification. ... |
-| `integrations.fieldcraft` | 732 | 0 | product | TMRC | FieldCraft CLI (MCP over stdio) integration for quadratic-tet linear static FEM checks. HS never imports FieldCraft; it runs ``fieldcraft-cli`` as a separate program resolved from ``HARDWARE_SPLICER_F... |
 | `mechanical_cad_fem` | 728 | 6 | product | TMRC | STEP / closed STL -> Gmsh tetrahedra -> bounded FEM screening. This is a LOCAL, trusted-file workflow. No file-path-taking HTTP endpoint. Gmsh is optional. Materials, support and pressure loading rema... |
 | `part_scene` | 676 | 3 | research | - | Build scene part selections from delivered meshes and source records. |
 | `mechanical_unilateral_pin_contact` | 655 | 2 | research | - | Bounded unilateral rigid-pin / elastic bore *penalty* contact screening. This is an iterated active-set small-strain frictionless normal contact law: p = penalty * max(0, prescribed_pin_radial_motion ... |
