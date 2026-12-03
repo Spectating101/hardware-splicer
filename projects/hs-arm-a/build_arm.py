@@ -92,6 +92,10 @@ P = {
     # tension across the layers peaked there on rev A and moved 22% between the two finest meshes; a 3 mm fillet on those
     # edges settles it (hs_fem_build_cases, fea/load_cases.json).
     "jaw_rear_fillet": 3.0,
+    # The web that ties the horn plate to the gripper servo's bracket ended in a sharp corner under the bracket's floor,
+    # which takes the gripper's stall reaction. On rev B (2.94 N.m) the peak there rose with every finer mesh (15.5, 18.1,
+    # 23.7 MPa at 2.5, 1.8, 1.4 mm): a factor of safety of 1.43 at best.
+    "bracket_web_fillet": 5.0,
     "ring_r": 44.0, "payload_kg": 0.15, "safety_factor": 1.5, "max_stall_share": 0.5,
     "pla_g_cm3": 1.24, "fill": 0.6, "bed_mm": (220.0, 220.0, 250.0),
 }
@@ -313,7 +317,8 @@ def gripper_parts(p4):
                 box(gx + math.hypot(BODY_L / 2 - HORN_OFF, BODY_W / 2) + 1.5, tool[0] + 8, CHEEK_NEG[0], CHEEK_POS[1], gz - 4, gz + 2),
                 box(tool[0], tool[0] + 8, -8, 8, p4[2] + 2, gz + 2))
     bar_start = gx + math.hypot(BODY_L / 2 - HORN_OFF, BODY_W / 2) + 1.5
-    return union(plate, bracket, web, fixed_jaw), g, tool, fillet_bar_root(jaw, gx + P["hub_r"], (gz - 4, gz + 2), bar_start)
+    base = fillet_web_end(union(plate, bracket, web, fixed_jaw), back, gz - hz - w)
+    return base, g, tool, fillet_bar_root(jaw, gx + P["hub_r"], (gz - 4, gz + 2), bar_start)
 
 
 def _straight_edges(solid, along, at):
@@ -329,6 +334,18 @@ def _straight_edges(solid, along, at):
         if all(abs(a[idx[k]] - b[idx[k]]) < 1e-3 and any(abs(a[idx[k]] - v) < 0.05 for v in vals) for k, vals in at.items()):
             out.append(e)
     return out
+
+
+def fillet_web_end(base, x_end, z_floor):
+    """Round the inside corner where the web under the gripper bracket ends against the bracket's underside."""
+    edges = [e for e in base.Edges()
+             if all(abs(p.x - x_end) < 0.05 and abs(p.z - z_floor) < 0.05 for p in (e.startPoint(), e.endPoint(), e.positionAt(0.5)))]
+    if len(edges) != 1:
+        raise SystemExit(f"web fillet: expected 1 edge at x={x_end:.2f}, z={z_floor:.2f}, found {len(edges)}")
+    base = base.fillet(P["bracket_web_fillet"], edges)
+    if not base.isValid():
+        raise SystemExit("web fillet: the filleted gripper base is not a valid solid")
+    return base
 
 
 def fillet_bar_root(jaw, x_root, bar_z, bar_start):
@@ -482,7 +499,8 @@ def load_cases():
     zm = (plate_t + yaw_face - 4) / 2
     yaw_pocket = [[-HORN_OFF, 0.0, plate_t], [hx0, 0.0, zm], [hx1, 0.0, zm], [-HORN_OFF, hy, zm], [-HORN_OFF, -hy, zm]]
     yaw_axis_pt = (0.0, 0.0, yaw_face)
-    big = {"mesh_study_mm": [3.0, 2.4, 1.8]}  # 150 mm plate: a 1.4 mm mesh needs more memory than this machine has
+    # 150 mm plate: at 1.8 mm the solver needs 1.24 billion factor entries (about 10 GB of values), over its default limit
+    big = {"mesh_study_mm": [3.0, 2.4, 2.0]}
     moment("base_housing", "yaw stall", "base_yaw", yaw_axis_pt, (0, 0, 1), bench, yaw_pocket,
            "bottom held on the bench; the yaw servo's stall torque reacts on its pocket", **big)
     moment("base_housing", "shoulder stall through the support ring", "shoulder", (0.0, 0.0, top - 1.0), (0, 1, 0), bench,

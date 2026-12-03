@@ -27,7 +27,7 @@
     <collision><geometry><mesh filename="meshes/wrist_link.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>
   <link name="gripper_link">
-    <inertial><origin xyz="0.03573 0.00023 0.01649"/><mass value="0.0817"/><inertia ixx="3.757e-05" iyy="8.630e-05" izz="7.558e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+    <inertial><origin xyz="0.03568 0.00023 0.01646"/><mass value="0.0819"/><inertia ixx="3.766e-05" iyy="8.651e-05" izz="7.577e-05" ixy="0" ixz="0" iyz="0"/></inertial>
     <visual><geometry><mesh filename="meshes/gripper_link.stl" scale="0.001 0.001 0.001"/></geometry></visual>
     <collision><geometry><mesh filename="meshes/gripper_link.stl" scale="0.001 0.001 0.001"/></geometry></collision>
   </link>

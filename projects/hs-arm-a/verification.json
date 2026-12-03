@@ -12,6 +12,7 @@
   "jaw_fillet": 8.0,
   "jaw_inner_fillet": 3.0,
   "jaw_rear_fillet": 3.0,
+  "bracket_web_fillet": 5.0,
   "ring_r": 44.0,
   "payload_kg": 0.15,
   "safety_factor": 1.5,
@@ -109,8 +110,8 @@
    "single_body": true
   },
   "gripper_base": {
-   "volume_cm3": 32.96,
-   "mass_g": 24.5,
+   "volume_cm3": 33.17,
+   "mass_g": 24.7,
    "bbox_mm": [
     95.6,
     40.6,
@@ -139,34 +140,34 @@
   "upper_arm_link": 0.122,
   "forearm_link": 0.0937,
   "wrist_link": 0.086,
-  "gripper_link": 0.0817,
+  "gripper_link": 0.0819,
   "jaw_link": 0.018
  },
- "moving_mass_kg": 0.5165,
+ "moving_mass_kg": 0.5167,
  "reach_mm": {
   "tool_from_yaw_axis": 375.9,
   "tool_height_mm": 90.0
  },
  "static_torque": {
   "shoulder": {
-   "static_nm": 1.3482,
-   "with_safety_factor_nm": 2.0223,
+   "static_nm": 1.3488,
+   "with_safety_factor_nm": 2.0232,
    "servo": "XM430-W350-T",
    "stall_nm": 4.1,
    "stall_share": 0.493,
    "pass": true
   },
   "elbow": {
-   "static_nm": 0.7877,
-   "with_safety_factor_nm": 1.1815,
+   "static_nm": 0.788,
+   "with_safety_factor_nm": 1.182,
    "servo": "XM430-W350-T",
    "stall_nm": 4.1,
    "stall_share": 0.288,
    "pass": true
   },
   "wrist_pitch": {
-   "static_nm": 0.3941,
-   "with_safety_factor_nm": 0.5912,
+   "static_nm": 0.3943,
+   "with_safety_factor_nm": 0.5915,
    "servo": "XL430-W250-T",
    "stall_nm": 1.5,
    "stall_share": 0.394,
@@ -174,14 +175,14 @@
   }
  },
  "base_yaw_overturning": {
-  "moment_nm": 1.348,
+  "moment_nm": 1.349,
   "servo_side_load_rating_nm": 0.4,
   "ratio_if_horn_carried_it": 3.37,
   "design_response": "support ring r=44.0 mm under the turntable with a 1 mm PTFE washer carries it",
   "basis": "XM430 e-manual 'Radial Load 40 [N] (10 [mm] away from the horn)' taken as a moment"
  },
  "tip_over": {
-  "arm_moment_nm": 1.348,
+  "arm_moment_nm": 1.349,
   "base_kg": 0.224,
   "base_restoring_nm": 0.164,
   "free_standing_stable": false,

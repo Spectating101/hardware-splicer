@@ -12,6 +12,7 @@
   "jaw_fillet": 8.0,
   "jaw_inner_fillet": 3.0,
   "jaw_rear_fillet": 3.0,
+  "bracket_web_fillet": 5.0,
   "ring_r": 44.0,
   "payload_kg": 0.15,
   "safety_factor": 1.5,
@@ -109,8 +110,8 @@
    "single_body": true
   },
   "gripper_base": {
-   "volume_cm3": 31.89,
-   "mass_g": 23.7,
+   "volume_cm3": 32.06,
+   "mass_g": 23.9,
    "bbox_mm": [
     95.6,
     42.0,
@@ -139,34 +140,34 @@
   "upper_arm_link": 0.095,
   "forearm_link": 0.0916,
   "wrist_link": 0.084,
-  "gripper_link": 0.0787,
+  "gripper_link": 0.0789,
   "jaw_link": 0.0194
  },
- "moving_mass_kg": 0.4558,
+ "moving_mass_kg": 0.456,
  "reach_mm": {
   "tool_from_yaw_axis": 370.5,
   "tool_height_mm": 85.9
  },
  "static_torque": {
   "shoulder": {
-   "static_nm": 1.2905,
-   "with_safety_factor_nm": 1.9357,
+   "static_nm": 1.291,
+   "with_safety_factor_nm": 1.9366,
    "servo": "STS3215-12V",
    "stall_nm": 2.942,
    "stall_share": 0.658,
    "pass": false
   },
   "elbow": {
-   "static_nm": 0.7636,
-   "with_safety_factor_nm": 1.1454,
+   "static_nm": 0.764,
+   "with_safety_factor_nm": 1.1459,
    "servo": "STS3215-12V",
    "stall_nm": 2.942,
-   "stall_share": 0.389,
+   "stall_share": 0.39,
    "pass": true
   },
   "wrist_pitch": {
-   "static_nm": 0.3767,
-   "with_safety_factor_nm": 0.5651,
+   "static_nm": 0.3769,
+   "with_safety_factor_nm": 0.5654,
    "servo": "STS3215-12V",
    "stall_nm": 2.942,
    "stall_share": 0.192,
@@ -174,14 +175,14 @@
   }
  },
  "base_yaw_overturning": {
-  "moment_nm": 1.29,
+  "moment_nm": 1.291,
   "servo_side_load_rating_nm": null,
   "ratio_if_horn_carried_it": null,
   "design_response": "support ring r=44.0 mm under the turntable with a 1 mm PTFE washer carries it",
   "basis": "STS3215-12V: no published side-load rating; the support ring carries it"
  },
  "tip_over": {
-  "arm_moment_nm": 1.29,
+  "arm_moment_nm": 1.291,
   "base_kg": 0.193,
   "base_restoring_nm": 0.142,
   "free_standing_stable": false,
@@ -240,7 +241,7 @@
     "wrist": 18.8
    },
    "wrist_roll:horn": {
-    "gripper_base": 685.3
+    "gripper_base": 746.0
    }
   },
   "holes": {
