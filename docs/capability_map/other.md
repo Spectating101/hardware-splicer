@@ -7,7 +7,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 |---|---|---|---|---|---|
 | `api` | 2024 | 30 | product | MRC | (no description) |
 | `module_resolver` | 823 | 5 | product | TMRC | (no description) |
-| `machine_story` | 784 | 2 | product | MRC | Build the 7-stage machine story for HS-ARM-A (revs A and B) and HS-BUS-A from tracked JSON records. |
+| `machine_story` | 813 | 2 | product | MRC | Build the 7-stage machine story for HS-ARM-A (revs A and B) and HS-BUS-A from tracked JSON records. |
 | `mcp_server` | 768 | 2 | product | MC | MCP server — expose Hardware-Splicer compile engine to any MCP client. Run: PYTHONPATH=src python -m hardware_splicer.mcp_server Requires: pip install mcp (see requirements-mcp.txt) |
 | `casefile` | 709 | 2 | product | TMRC | (no description) |
 | `scenario_runner` | 696 | 2 | product | TMRC | (no description) |
