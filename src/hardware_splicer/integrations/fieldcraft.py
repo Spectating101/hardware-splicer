@@ -404,6 +404,28 @@ def read_deck_nodes(path: Path | str, set_names: list[str]) -> tuple[dict[int, V
     return coords, sets
 
 
+def read_deck_elements(path: Path | str) -> dict[int, list[int]]:
+    """Element connectivity (label -> node labels, corners first) from an Abaqus deck FieldCraft wrote."""
+    elements: dict[int, list[int]] = {}
+    in_elements = False
+    pending: list[int] = []
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith("**"):
+                continue
+            if line.startswith("*"):
+                in_elements = line.upper().startswith("*ELEMENT") and not line.upper().startswith("*ELEMENT OUTPUT")
+                pending = []
+                continue
+            if in_elements:
+                pending += [int(x) for x in line.split(",") if x.strip()]
+                if not line.endswith(","):
+                    elements[pending[0]] = pending[1:]
+                    pending = []
+    return elements
+
+
 def nodes_within_radius(
     coords: dict[int, Vec], labels: list[int], centre: Vec, axis: Vec, radius_mm: float
 ) -> list[int]:
@@ -487,8 +509,13 @@ def _solve_case(
     pick_tolerance_mm: float,
     clamp_axis: list[float] | None = None,
     clamp_edge_band_mm: float | None = None,
+    layout: Any = None,
+    core: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """One mesh size, one solve. Faces given as points are picked on this mesh; the result names them."""
+    """One mesh size, one solve. Faces given as points are picked on this mesh; the result names them.
+
+    With a print ``layout`` (hardware_splicer.print_layout) each element's material follows the share of it the
+    printer fills solid: solid PLA mixed by that share with the sparse ``core`` (rule of mixtures)."""
     ex = fc.execute
     ex("model.units", {"system": "mm-t-s-N-MPa"})
     ex("geometry.open", {"path": str(step), "model": "new"})
@@ -508,7 +535,46 @@ def _solve_case(
     n_nodes = int(info.get("nodes") or 0)
     n_elements = sum(int(v) for v in (info.get("elements") or {}).values())
     ex("model.set.create", {"name": "all", "geometry": [{"body": body_id}]})
-    ex("model.section.create", {"name": "solid", "set": "all", "material": mat_name, "kind": {"type": "solid"}})
+    step_made = False
+    core_nodes: set[int] | None = None
+    as_printed: dict[str, Any] | None = None
+    if layout is None:
+        ex("model.section.create", {"name": "solid", "set": "all", "material": mat_name, "kind": {"type": "solid"}})
+    else:
+        from ..print_layout import element_solid_fraction
+
+        if not core:
+            raise ValueError("a print layout needs the core's properties")
+        # The step exists before deck.write: FieldCraft refuses to write a model with no analysis step.
+        ex("model.step.create", {"name": "Stall", "procedure": {"type": "static"}})
+        step_made = True
+        deck = work / "layout.inp"
+        # deck.write needs a section: a whole-part one for the mesh's sake, removed once the deck is read.
+        ex("model.section.create", {"name": "solid", "set": "all", "material": mat_name, "kind": {"type": "solid"}})
+        ex("deck.write", {"path": str(deck), "format": "abaqus"})
+        ex("model.section.delete", {"name": "solid"})
+        lcoords, _ = read_deck_nodes(deck, [])
+        elements = read_deck_elements(deck)
+        frac = element_solid_fraction(layout, elements, lcoords)
+        bins: dict[float, list[int]] = {}
+        for label, f in frac.items():
+            bins.setdefault(round(f * 5) / 5, []).append(label)
+        e_solid, e_core = float(material["young"]), float(core["young"])
+        for k, (f, labels) in enumerate(sorted(bins.items())):
+            name = f"{mat_name}_solid{int(round(f * 100))}"
+            ex("model.material.create", {
+                "name": name, "density": float(material["density"]),
+                "elastic": {"type": "isotropic", "young": f * e_solid + (1 - f) * e_core, "poisson": float(material["poisson"])},
+            })
+            ex("model.set.create", {"name": f"printed_{k}", "elements": sorted(labels)})
+            ex("model.section.create", {"name": f"printed_{k}", "set": f"printed_{k}", "material": name, "kind": {"type": "solid"}})
+        touched: dict[int, float] = {}
+        for label, nodes in elements.items():
+            for n in nodes:
+                touched[n] = max(touched.get(n, 0.0), frac[label])
+        core_nodes = {n for n, f in touched.items() if f == 0.0}
+        as_printed = {"elements_by_solid_share": {f"{f:g}": len(v) for f, v in sorted(bins.items())},
+                      "solid_element_share": round(sum(frac.values()) / len(frac), 4), "core_nodes": len(core_nodes)}
 
     picks: dict[str, list[dict[str, Any]]] = {}
     if clamp_at or load_at:
@@ -533,7 +599,8 @@ def _solve_case(
     ex("model.set.create", {"name": "load", "geometry": _face_entities(body_id, load_faces)})
 
     # The step exists before deck.write: FieldCraft refuses to write a model with no analysis step.
-    ex("model.step.create", {"name": "Stall", "procedure": {"type": "static"}})
+    if not step_made:
+        ex("model.step.create", {"name": "Stall", "procedure": {"type": "static"}})
 
     clamp_set = "clamp_faces"
     clamp_nodes = None
@@ -590,14 +657,21 @@ def _solve_case(
     max_vm, max_vm_node, max_disp = 0.0, None, 0.0
     tension = {axis: {"mpa": 0.0, "node": None} for axis in PRINT_AXES}
     away = {"vm": 0.0, "node": None, "tension": {axis: 0.0 for axis in PRINT_AXES}, "tension_node": {axis: None for axis in PRINT_AXES}}
+    core_peak = {"vm": 0.0, "node": None}
     for first, last in probe_chunks(n_nodes):
         probe = ex("solve.probe", {"step": "Stall", "nodes": list(range(first, last + 1))})
         max_vm, max_vm_node, max_disp = _update_probe_extrema(probe, max_vm, max_vm_node, max_disp)
         _update_tension(probe, tension)
         if rim is not None:
             _update_away(probe, rim, away)
+        if core_nodes:
+            for row in (probe.get("nodes") or []) if isinstance(probe, dict) else []:
+                n, vm = row.get("node"), row.get("von_mises")
+                if n in core_nodes and (rim is None or n not in rim) and vm is not None and float(vm) > core_peak["vm"]:
+                    core_peak.update(vm=float(vm), node=n)
     tension_nodes = away["tension_node"] if rim is not None else {axis: t["node"] for axis, t in tension.items()}
-    wanted = [n for n in (max_vm_node, away["node"] if rim is not None else None, *tension_nodes.values()) if n is not None]
+    wanted = [n for n in (max_vm_node, away["node"] if rim is not None else None, core_peak["node"], *tension_nodes.values())
+              if n is not None]
     where: dict[int, list[float]] = {}
     if wanted:
         peak_csv = work / "peak.csv"
@@ -654,6 +728,9 @@ def _solve_case(
             "away_max_tension_mpa": {axis: round(v, 4) for axis, v in away["tension"].items()},
             "away_tension_xyz_mm": {axis: where.get(n) for axis, n in away["tension_node"].items()},
         }
+    if as_printed is not None:
+        run["as_printed"] = {**as_printed, "core_max_von_mises_mpa": round(core_peak["vm"], 4),
+                             "core_peak_xyz_mm": where.get(core_peak["node"])}
     if picks:
         run["picks"] = picks
     return run
@@ -763,6 +840,8 @@ def stall_check(
     print_up: str | None = None,
     on_progress: Progress | None = None,
     clamp_edge_band_mm: float | None = None,
+    layout: Any = None,
+    core: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Stall-load proof check of a printed part over a mesh study (coarsest first).
 
@@ -779,6 +858,11 @@ def stall_check(
     With a disc clamp, the nodes within ``clamp_edge_band_mm`` (default: the coarsest mesh size, the same band on
     every mesh) of the disc's rim are left out of the judged peak: a rigid clamp's rim concentrates stress without
     limit, so the peak there grows with every refinement whatever the part. The raw peak is still reported.
+
+    With a print ``layout`` and the sparse ``core``'s properties ({young, strength_mpa}) the part is judged as printed:
+    each element mixes solid PLA and core by the share of it the slice fills solid, the skin against the material's
+    yield and layer bond as before (for the layout's build direction), and the nodes wholly in the core against the
+    core's crush strength.
     """
     exe = fieldcraft_cli()
     if exe is None:
@@ -796,6 +880,10 @@ def stall_check(
         raise ValueError("moment_axis must be a non-zero 3-vector")
     if clamp_axis is not None and math.sqrt(sum(float(c) ** 2 for c in clamp_axis)) <= 0:
         raise ValueError("clamp_axis must be a non-zero 3-vector")
+    if layout is not None:
+        print_up = print_up or layout.up[1]
+        if print_up != layout.up[1]:
+            raise ValueError(f"print_up {print_up} differs from the layout's build direction {layout.up}")
     if print_up is not None and print_up not in PRINT_AXES:
         raise ValueError("print_up must be 'x', 'y' or 'z' (the build direction)")
     report = on_progress or (lambda _event: None)
@@ -824,6 +912,7 @@ def stall_check(
                         pick_tolerance_mm=pick_tolerance_mm,
                         clamp_axis=list(clamp_axis) if clamp_axis is not None else None,
                         clamp_edge_band_mm=band,
+                        **({"layout": layout, "core": core} if layout is not None else {}),
                     )
             except FieldCraftError as exc:
                 if not runs:
@@ -848,6 +937,26 @@ def stall_check(
     layers = judge_layers(judged_runs, yield_mpa=yield_mpa, layer_mpa=float(layer_mpa) if layer_mpa is not None else None,
                           print_up=print_up)
     fos = layers["factor_of_safety"]
+    governs = layers["governs"]
+    as_printed = None
+    if layout is not None:
+        core_peaks = [r["as_printed"]["core_max_von_mises_mpa"] for r in runs]
+        core_max = max(core_peaks)
+        core_fos = round(float(core["strength_mpa"]) / core_max, 2) if core_max > 0 else None
+        as_printed = {
+            "print_up": layout.up,
+            "core": dict(core),
+            "solid_element_share": [r["as_printed"]["solid_element_share"] for r in runs],
+            "core_peaks_mpa": core_peaks,
+            "core_peak_xyz_mm": runs[core_peaks.index(core_max)]["as_printed"]["core_peak_xyz_mm"],
+            "core_fos": core_fos,
+            # A grid's walls are stretch-dominated along their own directions: an upper bound on the core's strength.
+            "core_fos_if_stretch_dominated": round(float(core["relative_density"]) / 3 * yield_mpa / core_max, 2)
+            if core_max > 0 and core.get("relative_density") else None,
+            "core_converged": judge_convergence(runs, peaks=core_peaks)["converged"] if len(runs) > 1 else None,
+        }
+        if core_fos is not None and (fos is None or core_fos < fos):
+            fos, governs = core_fos, "the sparse core's crush strength (bending-dominated, the lower bound)"
     clamp_edge = None
     if disc:
         raw = max(r["max_von_mises_mpa"] for r in runs)
@@ -895,8 +1004,9 @@ def stall_check(
         "print_up": print_up,
         "best_print_up": layers.get("best_print_up"),
         "worst_print_up": layers.get("worst_print_up"),
-        "governs": layers["governs"],
+        "governs": governs,
         "factor_of_safety": fos,
+        "as_printed": as_printed,
         "material_source": material.get("source"),
     }
 
