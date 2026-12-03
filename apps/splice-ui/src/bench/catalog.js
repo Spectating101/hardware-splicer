@@ -5,7 +5,7 @@ export const TOOL_GROUPS = [
     "hs_check_board_parts", "hs_import_eagle_module", "hs_repair_scenario"]],
   ["Sizing", ["hs_device_review", "hs_battery_runtime", "hs_energy_budget", "hs_prop_hover", "hs_check_propulsion",
     "hs_pick_propulsion", "hs_size_arm_actuators", "hs_size_rover_drive", "hs_rocker_bogie"]],
-  ["Mechanical", ["hs_step_fit", "hs_fem_screen", "hs_fem_link_check", "hs_fem_build_cases", "hs_print_check", "hs_mesh_to_cad", "hs_arm_kinematics", "hs_motion_sweep", "hs_rover_chassis"]],
+  ["Mechanical", ["hs_step_fit", "hs_fem_screen", "hs_fem_link_check", "hs_printed_part_check", "hs_fem_build_cases", "hs_print_check", "hs_mesh_to_cad", "hs_arm_kinematics", "hs_motion_sweep", "hs_rover_chassis"]],
   ["Salvage and parts", ["hs_junk_lookup", "hs_what_can_i_build", "hs_salvage_resources", "hs_identify_part",
     "hs_price_parts", "hs_bom_check", "hs_route_economics"]],
   ["Research", ["hs_prior_art_search", "hs_capability_search", "hs_read_board", "hs_external_tools"]],
@@ -48,6 +48,15 @@ export const EXAMPLES = {
   // Every printed part of the cheaper arm, as its build describes them: held where the driving horn grips, loaded by
   // the next servo's stall torque. Each case runs three meshes; the panel shows each one as it finishes.
   hs_fem_build_cases: { cases: "projects/hs-arm-a/rev-b/fea/load_cases.json", parts: ["gripper_jaw", "upper_arm"] },
+  // Will the cheaper arm's jaw hold as it will actually print? Held on its horn and idler, the gripper servo's stall on
+  // its contact face; checked solid, sliced six ways, then as printed under Prusa's default and SO-101's denser profile.
+  hs_printed_part_check: {
+    step: "projects/hs-arm-a/rev-b/print/gripper_jaw.step", stl: "projects/hs-arm-a/rev-b/print/gripper_jaw.stl",
+    axis_mm: [325.5, 0.0, 107.9], moment_axis: [0, 1, 0], force_n: [0.0, 0.0, 60.041],
+    clamp_at: [[333.0, 18.7, 107.9], [333.0, -17.7, 107.9]], clamp_radius_mm: 10.0,
+    clamp_centre_mm: [325.5, 0.0, 107.9], clamp_axis: [0, 1, 0], load_at: [[374.5, 0.0, 87.9]],
+    profiles: ["default", "so101"],
+  },
   // Slice the cheaper arm's jaw six ways and pick the way up that holds with least support, from the stall record.
   hs_print_check: { stl: "projects/hs-arm-a/rev-b/print", parts: ["gripper_jaw"], strength: "projects/hs-arm-a/fea/build_stall_cases.json", revision: "B" },
   hs_junk_lookup: { needs: ["drive_motors", "camera", "wifi_compute", "battery_cells"] },
