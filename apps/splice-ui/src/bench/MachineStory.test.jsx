@@ -256,8 +256,8 @@ describe("MachineStoryText", () => {
         },
         {
           label: "Gripper jaw factor of safety (gripper stall against an object)",
-          a: 5.83,
-          b: 3.57,
+          a: 5.78,
+          b: 3.55,
           unit: "x",
           status_a: "checked",
           status_b: "checked",

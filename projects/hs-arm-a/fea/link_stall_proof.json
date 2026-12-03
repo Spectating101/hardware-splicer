@@ -174,7 +174,7 @@
  "checks": {
   "equilibrium": "On every run the clamp reaction moment equals minus the applied stall torque to within 1e-6 N.mm."
  },
- "verdict": "Every printed part that was run survives its servo's stall with a factor of safety of at least 3.5: both revisions' links and gripper jaws, and rev A's base housing, turntable, wrist and gripper base. Lowest: rev B's gripper jaw, 3.57; on rev A, the gripper jaw, 5.83. The jaw first came out at 1.2 and needed two rounds of fillets. Rev B's limit is the shoulder servo's stall share, not the printed parts.",
+ "verdict": "Every printed part that was run survives its servo's stall with a factor of safety of at least 3.5: both revisions' links and gripper jaws, and rev A's base housing, turntable, wrist and gripper base. Lowest: rev B's gripper jaw, 3.55; on rev A, the gripper jaw, 5.78. The jaw first came out at 1.2 and needed two rounds of fillets. Rev B's limit is the shoulder servo's stall share, not the printed parts.",
  "not_checked": [
   "Solid (100% infill) idealisation: HS assumes 60% infill for mass, so real stiffness and strength are lower than modelled",
   "Layer adhesion: the data sheet's strengths are for in-plane loading; stress across layers depends on print orientation",
@@ -188,7 +188,7 @@
   "licence": "Apache-2.0",
   "source": "https://github.com/tangency-labs/fieldcraft"
  },
- "how_to_rerun": "hs_fem_link_check (src/hardware_splicer/integrations/fieldcraft.py) with the faces and axes above; trial scripts in examples/limb_trials_20261202/fieldcraft/",
+ "how_to_rerun": "hs_fem_link_check (src/hardware_splicer/integrations/fieldcraft.py): the links with clamp_faces, load_faces, axis_mm and effort_nm above; the jaws with clamp_at, load_at, clamp_radius_mm and force_n as in tool_check. Trial scripts in examples/limb_trials_20261202/fieldcraft/",
  "other_parts": [
   {
    "part": "base_housing",
@@ -381,6 +381,20 @@
    ],
    "mesh_series": [
     {
+     "mesh_size_mm": 2.5,
+     "nodes": 29214,
+     "max_von_mises_mpa": 8.222,
+     "peak_xyz_mm": [
+      353.85,
+      -20.77,
+      115.78
+     ],
+     "max_displacement_mm": 0.3953,
+     "force_balance_error_pct": 0.0,
+     "clamp_nodes": 596,
+     "run_by": "hs_fem_link_check, 2026-12-03"
+    },
+    {
      "mesh_size_mm": 1.8,
      "nodes": 56448,
      "max_von_mises_mpa": 8.15,
@@ -391,6 +405,20 @@
      ],
      "max_displacement_mm": 0.396,
      "force_balance_error_pct": 0.0
+    },
+    {
+     "mesh_size_mm": 1.4,
+     "nodes": 112679,
+     "max_von_mises_mpa": 8.831,
+     "peak_xyz_mm": [
+      350.61,
+      -21.0,
+      106.15
+     ],
+     "max_displacement_mm": 0.3964,
+     "force_balance_error_pct": 0.0,
+     "clamp_nodes": 1361,
+     "run_by": "hs_fem_link_check, 2026-12-03"
     },
     {
      "mesh_size_mm": 1.2,
@@ -418,13 +446,13 @@
     }
    ],
    "converged": true,
-   "mesh_size_mm": 1.2,
-   "nodes": 152014,
-   "max_von_mises_mpa": 8.746,
+   "mesh_size_mm": 1.4,
+   "nodes": 112679,
+   "max_von_mises_mpa": 8.831,
    "max_displacement_mm": 0.3966,
-   "factor_of_safety": 5.83,
+   "factor_of_safety": 5.78,
    "equilibrium_error_pct": 0.0,
-   "reported": "the highest peak of the three meshes",
+   "reported": "the highest peak of the 5 meshes",
    "design": "8 mm fillets on the bar's corners at the cheeks' front edge and 3 mm fillets on its edges along the cheeks' inner faces (build_arm.py P['jaw_fillet'], P['jaw_inner_fillet'])"
   },
   {
@@ -446,6 +474,20 @@
    ],
    "mesh_series": [
     {
+     "mesh_size_mm": 2.5,
+     "nodes": 68711,
+     "max_von_mises_mpa": 14.369,
+     "peak_xyz_mm": [
+      348.07,
+      21.57,
+      112.03
+     ],
+     "max_displacement_mm": 0.7352,
+     "force_balance_error_pct": 0.0,
+     "clamp_nodes": 2551,
+     "run_by": "hs_fem_link_check, 2026-12-03"
+    },
+    {
      "mesh_size_mm": 1.8,
      "nodes": 86488,
      "max_von_mises_mpa": 14.305,
@@ -456,6 +498,20 @@
      ],
      "max_displacement_mm": 0.7366,
      "force_balance_error_pct": 0.0
+    },
+    {
+     "mesh_size_mm": 1.4,
+     "nodes": 125154,
+     "max_von_mises_mpa": 14.229,
+     "peak_xyz_mm": [
+      348.17,
+      -21.54,
+      111.94
+     ],
+     "max_displacement_mm": 0.7374,
+     "force_balance_error_pct": 0.0,
+     "clamp_nodes": 2686,
+     "run_by": "hs_fem_link_check, 2026-12-03"
     },
     {
      "mesh_size_mm": 1.2,
@@ -483,13 +539,13 @@
     }
    ],
    "converged": true,
-   "mesh_size_mm": 1.8,
-   "nodes": 86488,
-   "max_von_mises_mpa": 14.305,
+   "mesh_size_mm": 2.5,
+   "nodes": 68711,
+   "max_von_mises_mpa": 14.369,
    "max_displacement_mm": 0.738,
-   "factor_of_safety": 3.57,
+   "factor_of_safety": 3.55,
    "equilibrium_error_pct": 0.0,
-   "reported": "the highest peak of the three meshes",
+   "reported": "the highest peak of the 5 meshes",
    "design": "8 mm fillets on the bar's corners at the cheeks' front edge and 3 mm fillets on its edges along the cheeks' inner faces (build_arm.py P['jaw_fillet'], P['jaw_inner_fillet'])"
   }
  ],
@@ -714,5 +770,106 @@
     "why_superseded": "Wrong load: a stalled jaw is pushed back by one force from the object, not a couple."
    }
   ]
+ },
+ "tool_check": {
+  "date": "2026-12-03",
+  "what": "hs_fem_link_check as shipped, rerun on four cases over its default 2.5, 1.8 and 1.4 mm mesh study. It flags a factor of safety under 2, a peak that moves more than 10% between the two finest meshes, and an unbalanced reaction. Jaw faces were given as points, not numbers: the jaw before its fillets had 22 faces and now has 34, so the numbers differ.",
+  "cases": [
+   {
+    "part": "upper_arm",
+    "rev": "A",
+    "design": "as built",
+    "setup": "whole clamp faces [4, 10], stall torque 4.1 N.m",
+    "faces_picked": null,
+    "peaks_mpa": [
+     5.95,
+     8.41,
+     8.192
+    ],
+    "converged": true,
+    "change_pct": 2.59,
+    "factor_of_safety": 6.06,
+    "flagged": [],
+    "seconds": 158.0
+   },
+   {
+    "part": "gripper_jaw",
+    "rev": "A",
+    "design": "as first built (before the fillets, commit af521a71)",
+    "setup": "points on the cheeks and contact face; horn discs r 9.75 mm; 30.64 N",
+    "faces_picked": {
+     "clamp": [
+      10,
+      16
+     ],
+     "load": [
+      19
+     ]
+    },
+    "peaks_mpa": [
+     46.304,
+     42.825,
+     39.641
+    ],
+    "converged": true,
+    "change_pct": 7.43,
+    "factor_of_safety": 1.1,
+    "flagged": [
+     "factor of safety 1.1 is below the required 2"
+    ],
+    "seconds": 52.8
+   },
+   {
+    "part": "gripper_jaw",
+    "rev": "A",
+    "design": "current",
+    "setup": "points on the cheeks and contact face; horn discs r 9.75 mm; 30.64 N",
+    "faces_picked": {
+     "clamp": [
+      14,
+      15
+     ],
+     "load": [
+      31
+     ]
+    },
+    "peaks_mpa": [
+     8.222,
+     8.15,
+     8.831
+    ],
+    "converged": true,
+    "change_pct": 7.7,
+    "factor_of_safety": 5.78,
+    "flagged": [],
+    "seconds": 135.4
+   },
+   {
+    "part": "gripper_jaw",
+    "rev": "B",
+    "design": "current",
+    "setup": "points on the bosses and contact face; horn discs r 10 mm; 60.04 N",
+    "faces_picked": {
+     "clamp": [
+      51,
+      54
+     ],
+     "load": [
+      40
+     ]
+    },
+    "peaks_mpa": [
+     14.369,
+     14.305,
+     14.229
+    ],
+    "converged": true,
+    "change_pct": 0.53,
+    "factor_of_safety": 3.55,
+    "flagged": [],
+    "seconds": 191.3
+   }
+  ],
+  "reading": "The tool reproduces the record's upper arm (5.95, 8.41, 8.19 MPa) and the original jaw's 1.8 mm peak (42.82 MPa) exactly, and flags the original jaw (factor of safety 1.1). On the current jaws its 1.4 mm mesh found rev A's highest peak yet (8.83 MPa), so the jaw rows now report 5.78 (rev A) and 3.55 (rev B), down from 5.83 and 3.57."
  }
 }
