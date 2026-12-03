@@ -93,6 +93,11 @@ const STORY = {
 };
 const RUN = { tool: "hs_trace_current", ok: false, summary: "4 nets checked; hottest /VIN +30 C at 7.5 A", problems: ["/VIN: 2.5 mm rises 30 C"], result: { nets: [] }, sources: [], claim_boundary: "Chart fit, not measured." };
 
+const JOB = { id: "j1", tool: "hs_trace_current", state: "done", seconds: 2.4, envelope: RUN, events: [
+  { t: 0.1, event: "mesh_start", index: 1, of: 1, mesh_size_mm: 2.5 },
+  { t: 2.3, event: "mesh_done", index: 1, of: 1, mesh_size_mm: 2.5, peak_mpa: 8.2, nodes: 41000, solve_seconds: 1.9 },
+] };
+
 function respond(body) {
   return Promise.resolve({ ok: true, status: 200, statusText: "OK", json: () => Promise.resolve(body) });
 }
@@ -106,7 +111,7 @@ describe("Workbench", () => {
       if (url.endsWith("/v1/bench/measures")) return respond({});
       if (url.endsWith("/v1/bench/tour")) return respond(TOUR);
       if (url.endsWith("/v1/bench/machine")) return respond(STORY);
-      if (url.endsWith("/v1/toolbelt/hs_trace_current") && init?.method === "POST") return respond(RUN);
+      if (url.endsWith("/v1/toolbelt/jobs/hs_trace_current") && init?.method === "POST") return respond(JOB);
       return Promise.reject(new Error(`unexpected ${url}`));
     }));
   });
@@ -148,6 +153,8 @@ describe("Workbench", () => {
     expect(await screen.findByText("/VIN: 2.5 mm rises 30 C")).toBeInTheDocument();
     expect(screen.getByText("problems reported", { selector: ".wb-runbar .wb-status" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Console" })).getByText(/hottest \/VIN/)).toBeInTheDocument();
+    expect(screen.getByText("2.5 mm mesh (1 of 1)")).toBeInTheDocument();
+    expect(screen.getByText("peak 8.2 MPa · 41,000 nodes · 2 s")).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/build-ready|\bready\b/i);
   });
 

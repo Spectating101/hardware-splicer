@@ -476,6 +476,16 @@ body.wb-dragging { cursor: grabbing; user-select: none; }
 .wb-count { font: 500 var(--b-fs-1) var(--b-mono); color: var(--b-text-3); }
 .wb-problems { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; max-width: 60ch; }
 .wb-problems li { padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, var(--b-failed) 8%, var(--b-panel)); border: 1px solid color-mix(in srgb, var(--b-failed) 35%, transparent); }
+.wb-progress { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; max-width: 72ch; }
+.wb-progress li { display: flex; justify-content: space-between; gap: 16px; padding: 5px 10px; border-radius: 4px; }
+.wb-progress li.is-case { margin-top: 6px; font-weight: 600; background: var(--b-panel); }
+.wb-progress li.is-case:first-child { margin-top: 0; }
+.wb-progress li.is-mesh { padding-left: 22px; color: var(--b-text-2); }
+.wb-progress-result { color: var(--b-text-2); white-space: nowrap; }
+.wb-progress li.is-case .wb-progress-result { color: var(--b-text); }
+.wb-progress li.is-open .wb-progress-result { color: var(--b-accent); animation: wb-pulse 1s ease-in-out infinite alternate; }
+.wb-progress li.is-failed .wb-progress-result { color: var(--b-failed); white-space: normal; }
+@media (prefers-reduced-motion: reduce) { .wb-progress li.is-open .wb-progress-result { animation: none; } }
 .wb-sources { margin: 0; padding-left: 16px; color: var(--b-text-2); display: grid; gap: 4px; overflow-wrap: anywhere; }
 .wb-raw { margin: 16px 16px 0; }
 .wb-raw > summary { cursor: pointer; color: var(--b-text-2); font-size: 12.5px; font-weight: 600; padding: 4px 0; width: max-content; }

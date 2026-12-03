@@ -37,6 +37,37 @@ export async function fetchOutsideTools(signal) {
   return env?.result?.tools ?? [];
 }
 
+const sleep = (ms, signal) => new Promise((resolve, reject) => {
+  const t = setTimeout(resolve, ms);
+  signal?.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("aborted", "AbortError")); }, { once: true });
+});
+
+/**
+ * Run a tool as a background job and report its progress events as they arrive, then resolve with its envelope.
+ * An engine without the job routes answers 404 or 405 to the start call: the tool then runs the plain way.
+ */
+export async function runToolJob(name, args, { onProgress, signal, pollMs = 1000 } = {}) {
+  let job;
+  try {
+    job = await getJson(`/v1/toolbelt/jobs/${encodeURIComponent(name)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(args ?? {}),
+      signal,
+    });
+  } catch (err) {
+    if (/^40[45]\b/.test(err.message) || /Not Found|Method Not Allowed/.test(err.message)) return runTool(name, args, signal);
+    throw err;
+  }
+  for (;;) {
+    onProgress?.(job.events ?? [], job.seconds);
+    if (job.state === "done") return job.envelope;
+    if (job.state === "error") throw new Error(job.error || "the tool failed");
+    await sleep(pollMs, signal);
+    job = await getJson(`/v1/toolbelt/jobs/${encodeURIComponent(job.id)}`, { signal });
+  }
+}
+
 export function runTool(name, args, signal) {
   return getJson(`/v1/toolbelt/${encodeURIComponent(name)}`, {
     method: "POST",

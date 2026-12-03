@@ -358,7 +358,8 @@ export function ResultView({ run, tools }) {
         )}
       </header>
       <div className="wb-result-body">
-        {run.status === "running" && <p className="wb-muted">Running on the HS engine…</p>}
+        {run.status === "running" && !run.events?.length && <p className="wb-muted">Running on the HS engine…</p>}
+        {run.events?.length > 0 && <RunProgress events={run.events} running={run.status === "running"} />}
         {run.status === "error" && <p className="wb-error-text">{run.error}</p>}
         {env && (
           <>
@@ -414,6 +415,50 @@ export function ResultView({ run, tools }) {
         )}
       </div>
     </div>
+  );
+}
+
+const fmtNum = (n) => (typeof n === "number" ? n.toLocaleString("en-US") : n);
+
+/** One line per progress event a long tool sent: each case, each mesh as it finishes, and the step still running. */
+export function progressLines(events) {
+  const lines = [];
+  for (const e of events) {
+    const where = e.cases > 1 ? `${e.case_index}/${e.cases} ` : "";
+    if (e.event === "case_start") lines.push({ key: `c${e.index}`, kind: "case", text: `Case ${e.index} of ${e.of}: ${e.case}`, open: true });
+    else if (e.event === "case_done") {
+      const c = lines.find((l) => l.key === `c${e.index}`);
+      if (c) { c.open = false; c.result = e.factor_of_safety != null ? `factor of safety ${e.factor_of_safety}` : "did not run"; }
+    } else if (e.event === "mesh_start") {
+      lines.push({ key: `m${where}${e.index}`, kind: "mesh", text: `${e.mesh_size_mm} mm mesh (${e.index} of ${e.of})`, open: true, t: e.t });
+    } else if (e.event === "mesh_done" || e.event === "mesh_stopped") {
+      const m = lines.find((l) => l.key === `m${where}${e.index}` && l.open);
+      if (!m) continue;
+      m.open = false;
+      m.result = e.event === "mesh_done"
+        ? `peak ${e.peak_mpa} MPa · ${fmtNum(e.nodes)} nodes · ${Math.round(e.t - (m.t ?? e.t))} s`
+        : `did not run: ${e.error}`;
+      m.failed = e.event === "mesh_stopped";
+    }
+  }
+  return lines;
+}
+
+function RunProgress({ events, running }) {
+  const lines = progressLines(events);
+  const last = events[events.length - 1];
+  return (
+    <section className="wb-block" aria-live="polite">
+      <h3>Progress {running && last?.t != null && <span className="wb-count mono">{Math.round(last.t)} s</span>}</h3>
+      <ol className="wb-progress">
+        {lines.map((l) => (
+          <li key={l.key} className={`is-${l.kind}${l.open && running ? " is-open" : ""}${l.failed ? " is-failed" : ""}`}>
+            <span className="wb-progress-step">{l.text}</span>
+            <span className="wb-progress-result mono">{l.open ? (running ? "running…" : "stopped") : l.result}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
