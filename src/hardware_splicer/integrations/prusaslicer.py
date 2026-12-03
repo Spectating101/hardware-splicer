@@ -233,6 +233,7 @@ def slice_directions(
     keep: Path | str | None = None,
     timeout_s: int = 120,
     attempts: int = 3,
+    split_support: bool = True,
 ) -> dict[str, Any]:
     """Slice ``stl`` once per direction, each turned so that direction points up, and read each G-code."""
     cli_path = Path(cli) if cli else prusaslicer_cli()
@@ -256,22 +257,29 @@ def slice_directions(
         work.mkdir(parents=True, exist_ok=True)
         ini = work / "slicer.ini"
         ini.write_text("".join(f"{k} = {v}\n" for k, v in sorted(cfg.items())), encoding="utf-8")
+        plate_ini = work / "slicer_plate.ini"
+        plate_ini.write_text("".join(f"{k} = {v}\n" for k, v in sorted({**cfg, "support_material_buildplate_only": "1"}.items())),
+                             encoding="utf-8")
+
+        def run(config: Path, turned: Path, gcode: Path) -> tuple[subprocess.CompletedProcess | None, int]:
+            # 2.9.2 headless now and then stalls with the CPU idle, and the same slice then runs in seconds; so each
+            # try gets a short timeout and a stalled one is run again.
+            hung = 0
+            for _ in range(attempts):
+                try:
+                    return subprocess.run([str(cli_path), "--load", str(config), "--export-gcode", "-o", str(gcode),
+                                           str(turned)], capture_output=True, text=True, timeout=timeout_s,
+                                          stdin=subprocess.DEVNULL), hung
+                except subprocess.TimeoutExpired:
+                    hung += 1
+            return None, hung
+
         for up in directions:
             turned = work / f"{stl.stem}_{up[0] == '+' and 'p' or 'm'}{up[1]}.stl"
             bounds = write_turned_stl(stl, up, turned)
             gcode = turned.with_suffix(".gcode")
             t0 = time.monotonic()
-            proc, hung = None, 0
-            # 2.9.2 headless now and then stalls with the CPU idle, and the same slice then runs in seconds; so each
-            # try gets a short timeout and a stalled one is run again.
-            for _ in range(attempts):
-                try:
-                    proc = subprocess.run([str(cli_path), "--load", str(ini), "--export-gcode", "-o", str(gcode),
-                                           str(turned)], capture_output=True, text=True, timeout=timeout_s,
-                                          stdin=subprocess.DEVNULL)
-                    break
-                except subprocess.TimeoutExpired:
-                    hung += 1
+            proc, hung = run(ini, turned, gcode)
             row: dict[str, Any] = {"bounds_mm": bounds, "slice_seconds": round(time.monotonic() - t0, 1)}
             if hung:
                 row["stalled_tries"] = hung
@@ -282,21 +290,39 @@ def slice_directions(
                 row.update(ok=False, error=" ".join(tail) or f"exit {proc.returncode}")
             else:
                 row.update(ok=True, **read_gcode(gcode.read_text(encoding="utf-8", errors="replace")))
+                if split_support and row["support_g"]:
+                    # Support that stands on the part rather than the bed: what is left out when supports may only
+                    # start on the build plate. It is the support that scars the part and can be hard to get out.
+                    plate = turned.with_name(turned.stem + "_plate.gcode")
+                    p2, _ = run(plate_ini, turned, plate)
+                    if p2 is not None and p2.returncode == 0 and plate.is_file():
+                        on_plate = read_gcode(plate.read_text(encoding="utf-8", errors="replace"))["support_g"] or 0.0
+                        row["support_on_part_g"] = round(max(row["support_g"] - on_plate, 0.0), 2)
+                elif split_support:
+                    row["support_on_part_g"] = 0.0
             out["directions"][up] = row
     return out
 
 
+def on_part_share(row: dict[str, Any]) -> float:
+    """Share of the filament laid as support standing on the part (all support when that was not measured)."""
+    if row.get("support_on_part_g") is not None and row.get("grams"):
+        return round(row["support_on_part_g"] / row["grams"], 4)
+    return row["support_share"]
+
+
 def best_per_axis(directions: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """For each axis, the sign that needs least support (then larger bed contact, then less time)."""
+    """For each axis, the sign with least support, then least support on the part, larger bed contact, less time."""
     best: dict[str, dict[str, Any]] = {}
     for up, row in directions.items():
         if not row.get("ok"):
             continue
         axis = up[1]
-        key = (row["support_share"], -row["bed_contact_mm2"], row["seconds"])
+        key = (row["support_share"], on_part_share(row), -row["bed_contact_mm2"], row["seconds"])
         if axis not in best or key < best[axis]["_key"]:
-            best[axis] = {"up": up, "_key": key, **{k: row[k] for k in ("support_share", "support_g", "grams",
-                                                                         "seconds", "bed_contact_mm2", "height_mm")}}
+            best[axis] = {"up": up, "_key": key, "on_part_share": on_part_share(row),
+                          **{k: row.get(k) for k in ("support_share", "support_g", "support_on_part_g", "grams",
+                                                     "seconds", "bed_contact_mm2", "height_mm")}}
     for v in best.values():
         v.pop("_key")
     return best

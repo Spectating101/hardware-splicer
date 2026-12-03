@@ -161,6 +161,24 @@ def test_print_check_prefers_settled_figures_and_breaks_near_ties_by_strength(tm
     assert part["passed_unsettled"] == ["x"] and "x up would take 10% support at 9.0, but that figure did not settle" in part["note"]
 
 
+def test_print_check_breaks_near_ties_by_support_standing_on_the_part(tmp_path, monkeypatch):
+    def sliced(stl, directions, **kw):
+        out = _sliced(stl, directions, **kw)
+        for up, row in out["directions"].items():  # x and z within 2 points of each other's support share
+            row["support_share"] = {"x": 0.16, "y": 0.28, "z": 0.17}[up[1]]
+        on_part = {"x": 3.0, "y": 0.4, "z": 0.2}  # z stands almost all of its support on the bed
+        for up, row in out["directions"].items():
+            row["support_on_part_g"] = on_part[up[1]]
+        return out
+
+    monkeypatch.setattr(ps, "slice_directions", sliced)
+    _stl(tmp_path / "jaw.stl", [((0, 0, 0), (1, 0, 0), (0, 1, 0))])
+    ok = {a: {"factor_of_safety": 3.0, "tension_across_layers_mpa": 1.0, "tension_converged": True} for a in "xyz"}
+    part = tb.call("hs_print_check", {"stl": str(tmp_path / "jaw.stl"), "strength": str(_strength(tmp_path, ok)), "revision": "B"})["result"]["parts"][0]
+    assert part["choice"]["up"] == "+z" and part["choice"]["on_part_share"] == 0.005  # y's 28% is not near the least
+    assert part["note"].startswith("print +z up: factor of safety 3.0, 0.2 g of support on the part, 17% support")
+
+
 def test_print_check_flags_a_part_with_no_direction_that_holds(tmp_path, monkeypatch):
     monkeypatch.setattr(ps, "slice_directions", _sliced)
     _stl(tmp_path / "jaw.stl", [((0, 0, 0), (1, 0, 0), (0, 1, 0))])

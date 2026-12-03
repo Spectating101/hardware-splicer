@@ -951,7 +951,7 @@ PRINT_CHECK_BOUNDARY = (
 )
 
 
-PRINT_SUPPORT_TIE = 0.02  # support shares this close count as equal, and the stronger direction wins
+PRINT_SUPPORT_TIE = 0.02  # support shares this close count as equal: then less support on the part, then strength
 
 
 def _strength_by_axis(record: Any, revision: str | None) -> dict[str, dict[str, dict[str, Any]]]:
@@ -981,6 +981,11 @@ def _strength_by_axis(record: Any, revision: str | None) -> dict[str, dict[str, 
             cur["fos"] = min(cur["fos"], fos)
             cur["settled"] = cur["settled"] and settled
     return out
+
+
+def _on_part(b: dict[str, Any]) -> str:
+    on = b.get("support_on_part_g")
+    return f"{on:g} g of support on the part, " if on is not None else ""
 
 
 def _print_check(args, project):
@@ -1039,19 +1044,27 @@ def _print_check(args, project):
                 pool = [a for a in holds if axes[a]["settled"]] or holds
                 least = min(best[a]["support_share"] for a in pool)
                 tied = [a for a in pool if best[a]["support_share"] <= least + PRINT_SUPPORT_TIE]
+                # Among near-equal support, support standing on the part (it scars the part and may not come out)
+                # decides first, then strength.
+                fewest = min(best[a]["on_part_share"] for a in tied)
+                tied = [a for a in tied if best[a]["on_part_share"] <= fewest + PRINT_SUPPORT_TIE]
                 pick = max(tied, key=lambda a: (fos[a], best[a]["bed_contact_mm2"]))
                 strongest = max(fos, key=lambda a: fos[a])
                 passed = [a for a in holds if a not in pool and best[a]["support_share"] < best[pick]["support_share"] - PRINT_SUPPORT_TIE]
                 part["choice"] = {**best[pick], "axis": pick, "factor_of_safety": fos[pick]}
                 part["note"] = (
-                    f"print {best[pick]['up']} up: factor of safety {fos[pick]}, {best[pick]['support_share']:.0%} "
+                    f"print {best[pick]['up']} up: factor of safety {fos[pick]}, {_on_part(best[pick])}{best[pick]['support_share']:.0%} "
                     f"support ({best[pick]['support_g']} g of {best[pick]['grams']} g)"
                     + (f"; the strongest way, {strongest} up ({fos[strongest]}"
                        + ("" if axes[strongest]["settled"] else ", a figure that did not settle")
                        + f"), takes {best[strongest]['support_share']:.0%} support"
+                       + (f", {best[strongest]['support_on_part_g']:g} g of it on the part"
+                          if best[strongest].get("support_on_part_g") else "")
                        if strongest != pick and strongest in best and strongest not in passed else "")
                     + ("; the only way up that holds" if len(holds) == 1 else "")
-                    + "".join(f"; {a} up would take {best[a]['support_share']:.0%} support at {fos[a]}, but that figure "
+                    + "".join(f"; {a} up would take {best[a]['support_share']:.0%} support"
+                              + (f" ({best[a]['support_on_part_g']:g} g on the part)" if best[a].get("support_on_part_g") is not None else "")
+                              + f" at {fos[a]}, but that figure "
                               f"did not settle" for a in passed)
                     + ("; this direction's figure did not settle either" if not axes[pick]["settled"] else "")
                 )
@@ -1071,7 +1084,8 @@ def _print_check(args, project):
                + (f"; {len(problems)} flagged" if problems else ""))
     sl = parts[0]["directions"][next(iter(parts[0]["directions"]))].get("settings") if parts else None
     rule = (f"directions that hold: factor of safety >= {min_fos:g}, settled figures first; of those, least support "
-            f"(within {PRINT_SUPPORT_TIE:.0%} counts as equal), then the strongest")
+            f"(within {PRINT_SUPPORT_TIE:.0%} of the filament counts as equal), then least support standing on the "
+            "part, then the strongest")
     return _envelope(bool(parts), summary, {"parts": parts, "min_safety_factor": min_fos, "rule": rule, "settings": sl},
                      problems=problems, sources=["PrusaSlicer 2.9.2 vendor bundle PrusaResearch.ini"],
                      boundary=PRINT_CHECK_BOUNDARY)
