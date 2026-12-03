@@ -818,6 +818,10 @@ def _stall_case(args: dict[str, Any], step: Path, on_progress=None) -> tuple[dic
         study = [args["mesh_size_mm"]]
     else:
         study = list(fieldcraft.DEFAULT_MESH_STUDY_MM)
+    # A servo set to a torque limit (LeRobot runs SO-101's gripper at 50%) loads the part by that share of its stall.
+    scale = float(args.get("load_scale", 1.0))
+    if not 0 < scale <= 1:
+        return None, ["load_scale must be in (0, 1]"], "load_scale must be in (0, 1]"
     printed: dict[str, Any] = {}
     spec = args.get("as_printed")
     if spec:
@@ -843,8 +847,8 @@ def _stall_case(args: dict[str, Any], step: Path, on_progress=None) -> tuple[dic
             clamp_at=args.get("clamp_at"),
             load_faces=args.get("load_faces"),
             load_at=args.get("load_at"),
-            effort_nm=args.get("effort_nm"),
-            force_n=args.get("force_n"),
+            effort_nm=float(args["effort_nm"]) * scale if args.get("effort_nm") is not None else None,
+            force_n=[float(c) * scale for c in args["force_n"]] if args.get("force_n") is not None else None,
             mesh_study_mm=study,
             moment_axis=list(args.get("moment_axis") or (0, 1, 0)),
             clamp_radius_mm=args.get("clamp_radius_mm"),
@@ -877,6 +881,9 @@ def _stall_case(args: dict[str, Any], step: Path, on_progress=None) -> tuple[dic
     if row and res["converged"] and row["governs"] == "layer bond" and not row["tension_converged"]:
         problems.append(f"tension across the layers ({chosen} up) not converged: {row['tension_reading']}")
     ap = res.get("as_printed")
+    if ap and isinstance(ap.get("core_fos"), (int, float)) and ap["core_fos"] < min_fos:
+        problems.append(f"the sparse core may crush: its peak {max(ap['core_peaks_mpa'])} MPa gives {ap['core_fos']} "
+                        f"(bending-dominated) to {ap.get('core_fos_if_stretch_dominated')} (stretch-dominated)")
     if ap and ap.get("core_converged") is False:
         problems.append(f"the core's peak moved with the mesh ({', '.join(str(v) for v in ap['core_peaks_mpa'])} MPa)")
     if ap:
@@ -896,6 +903,8 @@ def _stall_case(args: dict[str, Any], step: Path, on_progress=None) -> tuple[dic
     edge = res.get("clamp_edge")
     if edge and edge.get("peak_on_edge_in"):
         summary += f"; the clamp rim's {edge['raw_peak_mpa']} MPa is left out (rigid-clamp artefact)"
+    if scale != 1.0:
+        summary = f"at {scale:.0%} of the servo's stall: " + summary
     if ap:
         summary = (f"as printed {ap['print_up']} up at {fill} infill: " + summary
                    + f"; sparse core peak {max(ap['core_peaks_mpa'])} MPa against {round(ap['core']['strength_mpa'], 2)} MPa")
@@ -931,7 +940,7 @@ def _fem_build_cases(args, project):
         msg = "no load case matches " + (", ".join(sorted(wanted)) if wanted else str(path))
         return _envelope(False, msg, {"error": msg}, problems=[msg], boundary=FEM_LINK_BOUNDARY)
     sink = _progress_sink()
-    overrides = {k: args[k] for k in ("mesh_study_mm", "min_safety_factor", "material", "print_up") if k in args}
+    overrides = {k: args[k] for k in ("mesh_study_mm", "min_safety_factor", "material", "print_up", "load_scale") if k in args}
     root = path.parent.parent  # the build's output folder: cases name their STEP files relative to it
     printed = dict(args.get("as_printed") or {})
     planned: dict[str, str] = {}
@@ -1554,6 +1563,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                                           "the held disc's rim out of the judged peak (default: the coarsest mesh size)"},
                    "clamp_axis": {"type": "array", "items": {"type": "number"},
                                   "description": "direction of the clamp disc's axis (the driving horn's), default moment_axis"},
+                   "load_scale": {"type": "number", "description": "share of the stall load, e.g. 0.5 for a torque-limited servo"},
                    "as_printed": {"type": "object", "description": "judge the part as sliced: {up: '+z', fill_density: '15%', "
                                   "overrides: {perimeters: 4, fill_pattern: 'gyroid'}, stl?} (skin solid, core by Gibson-Ashby)"},
                    "print_up": {"type": "string", "enum": ["x", "y", "z"],
@@ -1573,6 +1583,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "print_up": {"type": "string", "enum": ["x", "y", "z"], "description": "one build direction for every part"},
                    "min_safety_factor": {"type": "number", "description": "default 2"},
                    "material": {"type": "object", "description": "{young, poisson, density, yield_mpa, layer_mpa?, source?}"},
+                   "load_scale": {"type": "number", "description": "share of each case's stall load, e.g. 0.5 for a servo "
+                                  "torque-limited to half (default 1)"},
                    "as_printed": {"type": "object", "description": "judge each part as sliced: {plan: print_plan.json, revision, "
                                   "fill_density: '15%', overrides: {perimeters: 4, ...}} or {up: '+z', ...}"}},
                   ["cases"]), _fem_build_cases,

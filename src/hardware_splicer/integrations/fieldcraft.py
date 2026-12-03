@@ -860,9 +860,10 @@ def stall_check(
     limit, so the peak there grows with every refinement whatever the part. The raw peak is still reported.
 
     With a print ``layout`` and the sparse ``core``'s properties ({young, strength_mpa}) the part is judged as printed:
-    each element mixes solid PLA and core by the share of it the slice fills solid, the skin against the material's
-    yield and layer bond as before (for the layout's build direction), and the nodes wholly in the core against the
-    core's crush strength.
+    each element mixes solid PLA and core by the share of it the slice fills solid, and the factor of safety is the
+    skin's, against the material's yield and layer bond (for the layout's build direction). The nodes wholly in the
+    core are reported against the core's crush strength, from the bending-dominated estimate to the stretch-dominated
+    one, but do not set the factor of safety.
     """
     exe = fieldcraft_cli()
     if exe is None:
@@ -955,8 +956,8 @@ def stall_check(
             if core_max > 0 and core.get("relative_density") else None,
             "core_converged": judge_convergence(runs, peaks=core_peaks)["converged"] if len(runs) > 1 else None,
         }
-        if core_fos is not None and (fos is None or core_fos < fos):
-            fos, governs = core_fos, "the sparse core's crush strength (bending-dominated, the lower bound)"
+        # The skin's figure stands as the factor of safety; the core's crush strength is a Gibson-Ashby estimate whose
+        # family (bending- or stretch-dominated) changes it about threefold, so it is reported as a range, not ranked.
     clamp_edge = None
     if disc:
         raw = max(r["max_von_mises_mpa"] for r in runs)

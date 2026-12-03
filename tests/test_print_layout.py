@@ -81,10 +81,10 @@ def test_link_check_as_printed_slices_the_part_and_passes_the_layout_and_core(mo
         seen.update(kw)
         return {"max_von_mises_mpa": 9.0, "factor_of_safety": 1.4, "converged": True, "reading": "ok",
                 "equilibrium_error_pct": 0.0, "stopped": None, "mesh_series": [{"mesh_size_mm": 2.5}, {"mesh_size_mm": 1.8}],
-                "clamp_faces": [1], "load_faces": [2], "governs": "the sparse core's crush strength (bending-dominated, the lower bound)", "by_print_up": None,
+                "clamp_faces": [1], "load_faces": [2], "governs": "layer bond", "by_print_up": None,
                 "print_up": "z", "best_print_up": None,
-                "as_printed": {"print_up": "+z", "core": kw["core"], "core_peaks_mpa": [0.5, 0.65], "core_fos": 1.4,
-                               "core_converged": False}}
+                "as_printed": {"print_up": "+z", "core": kw["core"], "core_peaks_mpa": [0.5, 0.65], "core_fos": 1.37,
+                               "core_fos_if_stretch_dominated": 3.92, "core_converged": False}}
 
     monkeypatch.setattr(pl, "layout_for", layout_for)
     monkeypatch.setattr(fieldcraft, "stall_check", stall_check)
@@ -95,6 +95,28 @@ def test_link_check_as_printed_slices_the_part_and_passes_the_layout_and_core(mo
     assert seen["layout"] == "LAYOUT" and seen["print_up"] == "z"
     assert seen["core"]["relative_density"] == 0.15 and seen["core"]["young"] == pytest.approx(51.75)
     assert env["summary"].startswith("as printed +z up at 15% infill: peak von Mises 9.0 MPa")
-    assert "factor of safety 1.4 is below the required 2 (the sparse core's crush strength" in env["problems"][0]
-    assert env["problems"][1] == "the core's peak moved with the mesh (0.5, 0.65 MPa)"
+    assert env["problems"][0] == "factor of safety 1.4 is below the required 2 (layer bond)"
+    assert env["problems"][1] == "the sparse core may crush: its peak 0.65 MPa gives 1.37 (bending-dominated) to 3.92 (stretch-dominated)"
+    assert env["problems"][2] == "the core's peak moved with the mesh (0.5, 0.65 MPa)"
     assert env["result"]["as_printed"]["slice"]["fill_density"] == "15%"
+
+
+def test_load_scale_scales_the_stall_load_and_is_named(monkeypatch):
+    from hardware_splicer import engineering_toolbelt as tb
+
+    seen = {}
+
+    def stall_check(step, **kw):
+        seen.update(kw)
+        return {"max_von_mises_mpa": 4.0, "factor_of_safety": 5.0, "converged": True, "reading": "ok",
+                "equilibrium_error_pct": 0.0, "stopped": None, "mesh_series": [{"mesh_size_mm": 2.5}],
+                "clamp_faces": [1], "load_faces": [2], "governs": "von Mises", "by_print_up": None,
+                "print_up": None, "best_print_up": None}
+
+    monkeypatch.setattr(fieldcraft, "stall_check", stall_check)
+    env = tb.call("hs_fem_link_check", {"step": "j.step", "axis_mm": [0, 0, 0], "clamp_faces": [1], "load_faces": [2],
+                                        "force_n": [0, 0, 30.0], "load_scale": 0.5})
+    assert seen["force_n"] == [0, 0, 15.0] and env["summary"].startswith("at 50% of the servo's stall: ")
+    bad = tb.call("hs_fem_link_check", {"step": "j.step", "axis_mm": [0, 0, 0], "clamp_faces": [1], "load_faces": [2],
+                                        "effort_nm": 1.0, "load_scale": 1.5})
+    assert not bad["ok"] and bad["problems"] == ["load_scale must be in (0, 1]"]
