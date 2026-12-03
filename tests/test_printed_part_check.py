@@ -59,3 +59,44 @@ def test_says_so_when_no_profile_holds(monkeypatch, tmp_path):
     assert env["summary"] == "no print profile holds at 2 printed +z up (solid 3.7); best so101 at 1.6"
     bad = tb.call("hs_printed_part_check", {"step": str(step), "axis_mm": [0, 0, 0], "profiles": ["nope"]})
     assert not bad["ok"] and bad["problems"][0].startswith("unknown print profile nope")
+
+
+def test_an_outside_part_is_healed_and_its_small_holes_filled_first(monkeypatch, tmp_path):
+    from hardware_splicer import cad_prepare
+
+    step, calls = _setup(monkeypatch, tmp_path, {"15%2": 2.4, "15%4": 2.6, "30%4": 3.0})
+    seen = {}
+
+    def prepare_step(path, out_dir, *, fill_holes_below_mm=0.0, timeout_s=600):
+        seen.update(path=path, fill=fill_holes_below_mm)
+        return {"step": tmp_path / "jaw_prepared.step", "stl": tmp_path / "jaw_prepared.stl",
+                "before": {"faces": 189}, "after": {"faces": 169, "small_cylinder_faces_removed": 19, "valid": True, "solids": 1}}
+
+    monkeypatch.setattr(cad_prepare, "prepare_step", prepare_step)
+    env = tb.call("hs_printed_part_check", {"step": str(step), "axis_mm": [0, 0, 0], "force_n": [1, 0, 0],
+                                            "fill_holes_below_mm": 1.0, "profiles": ["default"]})
+    assert seen == {"path": step, "fill": 1.0}
+    assert env["result"]["prepared"]["after"]["small_cylinder_faces_removed"] == 19
+    assert env["result"]["step"] == str(step)  # the part asked about, not the prepared copy
+    assert env["summary"].endswith("; 19 small hole faces filled before meshing (their local stress raisers are not checked)")
+
+
+def test_prepare_step_fills_a_small_hole_for_real(tmp_path):
+    import subprocess
+
+    import pytest
+
+    from hardware_splicer import cad_prepare
+    from hardware_splicer.integrations.mesh2cad import cad_python
+
+    py = cad_python()
+    if py is None:
+        pytest.skip("no CAD interpreter")
+    src = tmp_path / "plate.step"
+    subprocess.run([str(py), "-c", "import cadquery as cq, sys; cq.exporters.export(cq.Workplane().box(20, 20, 4)"
+                    ".faces('>Z').workplane().hole(1.5), sys.argv[1])", str(src)], check=True)
+    out = cad_prepare.prepare_step(src, tmp_path / "out", fill_holes_below_mm=1.0)
+    assert out["after"]["small_cylinder_faces_removed"] >= 1
+    assert out["after"]["volume_cm3"] == pytest.approx(1.6, abs=0.01)  # 20 x 20 x 4 mm, the hole filled
+    assert out["after"]["volume_cm3"] > out["before"]["volume_cm3"]
+    assert out["stl"].is_file() and out["step"].is_file()

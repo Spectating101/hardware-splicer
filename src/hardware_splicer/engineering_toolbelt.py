@@ -1199,7 +1199,8 @@ def _printed_part_check(args, project):
     sink = _progress_sink()
     stages = 2 + len(names)
     material = {**DEFAULT_PLA_MATERIAL, **dict(args.get("material") or {})}
-    stall_args = {k: v for k, v in args.items() if k not in ("step", "stl", "profiles", "as_printed", "print_up")}
+    stall_args = {k: v for k, v in args.items() if k not in ("step", "stl", "profiles", "as_printed", "print_up", "prepare",
+                                                             "fill_holes_below_mm")}
 
     def stage(i, label, run):
         if sink:
@@ -1211,9 +1212,21 @@ def _printed_part_check(args, project):
         out = run(fwd if sink else None)
         return out
 
+    given = step
+    prepared = None
     with tempfile.TemporaryDirectory(prefix="hs_part_") as tmp:
         try:
-            stl = _resolve_in(args["stl"], base) if args.get("stl") else prusaslicer.step_to_stl(step, Path(tmp) / f"{step.stem}.stl")
+            if args.get("prepare") or args.get("fill_holes_below_mm"):
+                from .cad_prepare import prepare_step
+
+                prepared = prepare_step(step, tmp, fill_holes_below_mm=float(args.get("fill_holes_below_mm") or 0))
+                step = prepared["step"]
+            if args.get("stl"):
+                stl = _resolve_in(args["stl"], base)
+            elif prepared:
+                stl = prepared["stl"]
+            else:
+                stl = prusaslicer.step_to_stl(step, Path(tmp) / f"{step.stem}.stl")
         except (ValueError, OSError) as exc:
             return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=PRINTED_PART_BOUNDARY)
         solid, solid_problems, solid_summary = stage(1, "solid model, every build direction",
@@ -1235,7 +1248,8 @@ def _printed_part_check(args, project):
         direction = _choose_direction(best, _axes_from_result(solid, float(material.get("layer_mpa") or 17)), min_fos)
         if sink:
             sink({"event": "case_done", "index": 2, "of": stages, "case": "slice six ways", "note": direction["note"]})
-        result: dict[str, Any] = {"step": str(step.relative_to(base) if step.is_relative_to(base) else step),
+        result: dict[str, Any] = {"step": str(given.relative_to(base) if given.is_relative_to(base) else given),
+                                  "prepared": prepared and {"before": prepared["before"], "after": prepared["after"]},
                                   "solid": {"factor_of_safety": solid.get("factor_of_safety"), "summary": solid_summary,
                                             "flags": solid_problems},
                                   "direction": {k: direction[k] for k in direction if k != "choice"} | {"choice": direction["choice"]},
@@ -1268,6 +1282,9 @@ def _printed_part_check(args, project):
     if pick:
         summary = (f"print {up} up with {pick['profile']} ({pick['label']}): factor of safety {pick['factor_of_safety']} as printed "
                    f"(solid {solid_fos}), {pick['part_g']} g plus {pick['support_g']} g support, {pick['hours']} h")
+        filled = (prepared or {}).get("after", {}).get("small_cylinder_faces_removed")
+        if filled:
+            summary += f"; {filled} small hole faces filled before meshing (their local stress raisers are not checked)"
         core = pick.get("core_fos_range") or [None, None]
         if isinstance(core[0], (int, float)) and core[0] < min_fos:
             problems.append(f"{pick['profile']}: the sparse core may crush, {core[0]} to {core[1]}")
@@ -1755,6 +1772,9 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "profiles": {"type": "array", "items": {"type": "string", "enum": list(PRINT_PROFILES)},
                                 "description": "print profiles to try, lightest first (default all)"},
                    "mesh_study_mm": {"type": "array", "items": {"type": "number"}},
+                   "prepare": {"type": "boolean", "description": "heal the STEP first (an outside part whose faces the mesher refuses)"},
+                   "fill_holes_below_mm": {"type": "number", "description": "also fill holes of this radius or less, too small "
+                                           "to mesh (drops their local stress raisers; the result says how many)"},
                    "min_safety_factor": {"type": "number", "description": "default 2"}},
                   ["step", "axis_mm"]), _printed_part_check,
              check_key=lambda a: f"printed_part:{a.get('step')}"),
