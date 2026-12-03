@@ -1021,7 +1021,8 @@ def _print_check(args, project):
         failed = {up: r["error"] for up, r in sliced["directions"].items() if not r.get("ok")}
         problems += [f"{stl.stem} {up} up: {err}" for up, err in failed.items()]
         best = prusaslicer.best_per_axis(sliced["directions"])
-        part: dict[str, Any] = {"part": stl.stem, "stl": str(stl), "directions": sliced["directions"], "best_per_axis": best}
+        shown = stl.relative_to(base) if stl.is_relative_to(base) else stl
+        part: dict[str, Any] = {"part": stl.stem, "stl": str(shown), "directions": sliced["directions"], "best_per_axis": best}
         axes = strength.get(stl.stem)
         if axes:
             fos = {a: v["fos"] for a, v in axes.items()}
