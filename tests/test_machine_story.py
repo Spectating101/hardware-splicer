@@ -118,7 +118,8 @@ def test_stage_4_stress_matches_the_builds_stall_cases() -> None:
     plan = json.loads((root / "projects/hs-arm-a/print_plan.json").read_text(encoding="utf-8"))
     stage_4 = build_story(root)["stages"][3]
     assert stage_4["key"] == "stress"
-    assert stage_4["note"] == record["verdict"]
+    assert stage_4["note"].startswith(record["verdict"] + " The values below are for the way the print plan prints")
+    assert stage_4["note"].endswith("lowest: rev B's gripper jaw, 2.21 printed +z up.")
     assert stage_4["limits"] == record["not_checked"]
     by_label = {f["label"]: f for f in stage_4["facts"]}
     rows = {rev: record["revisions"][rev]["rows"] for rev in ("A", "B")}

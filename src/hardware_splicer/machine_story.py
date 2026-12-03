@@ -58,6 +58,19 @@ def _planned(plan: dict[str, Any] | None, rev: str, part: str) -> tuple[int, dic
                  if isinstance(p, dict) and p.get("part") == part and isinstance(p.get("factor_of_safety"), (int, float))), None)
 
 
+def _stress_note(cases: dict[str, Any], plan: dict[str, Any] | None) -> Any:
+    """The stall record's verdict, and with a print plan, what the values below are and the lowest of them."""
+    verdict = cases.get("verdict")
+    planned = [(rev, p) for rev in ("A", "B") for p in _get(plan, f"revisions.{rev}.parts") or []
+               if isinstance(p, dict) and isinstance(p.get("factor_of_safety"), (int, float))]
+    if not planned or not isinstance(verdict, str):
+        return verdict
+    rev, low = min(planned, key=lambda rp: rp[1]["factor_of_safety"])
+    name = dict(STRESS_PARTS).get(low["part"], low["part"]).lower()
+    return (f"{verdict} The values below are for the way the print plan prints each part, which trades some margin "
+            f"for less support; lowest: rev {rev}'s {name}, {low['factor_of_safety']} printed {low['print_up']} up.")
+
+
 def _stress_from_build_cases(cases: dict[str, Any], plan: dict[str, Any] | None = None) -> dict[str, Any]:
     """Stage 4 from the build's own load cases: one fact per part, its lowest factor of safety on each revision, with
     any flag the check raised in the note. With a print plan the value is the factor of safety the way the plan prints
@@ -89,7 +102,7 @@ def _stress_from_build_cases(cases: dict[str, Any], plan: dict[str, Any] | None 
                     value[rev] = planned["factor_of_safety"]
                     source[rev] = _src(PRINT_PLAN, f"revisions.{rev}.parts.{i}.factor_of_safety", True)
                     bits = [f"print {planned['print_up']} up, {planned['support_g']:g} g support"
-                            + (f" (best settled: {row['print_up']} up, {row['factor_of_safety']})"
+                            + (f" (stall check's pick: {row['print_up']} up, {row['factor_of_safety']})"
                                if row.get("print_up") and row["print_up"] != planned["print_up"][1] else "")]
                 else:
                     bits = [f"print {row['print_up']} up"] if row.get("print_up") else []
@@ -136,7 +149,7 @@ def _stress_from_build_cases(cases: dict[str, Any], plan: dict[str, Any] | None 
         "key": "stress",
         "title": "Part stress at servo stall (FEM)",
         "shows": "each printed part held where its driving horn grips, at the next servo's stall (FieldCraft, linear static)",
-        "note": cases.get("verdict"),
+        "note": _stress_note(cases, plan),
         "limits": not_checked if isinstance(not_checked, list) else [],
         "facts": facts,
         "iteration": None,
