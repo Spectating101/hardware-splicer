@@ -16,7 +16,8 @@ repair practice and firmware. Each candidate was tried on HS's own designs, wher
 | Multi-Agent CAD | MIT | Text-to-CAD benchmark against HS's CadQuery generation | Not run: its published runs use a paid Qwen API | candidate |
 
 Records:
-- `projects/hs-arm-a/fea/link_stall_proof.json` (stress results, convergence series, material source, limits)
+- `projects/hs-arm-a/fea/build_stall_cases.json` (3 Dec: every part on both revisions from the build's own load cases, by print direction)
+- `projects/hs-arm-a/fea/link_stall_proof.json` (2 Dec: whole-face clamps, in-plane yield only; convergence series, material source)
 - `examples/limb_trials_20261202/` (scripts and raw results for all three trials; `mesh2cad/so101_score.json` for the SO-101 parts)
 - `examples/atlas_feedback/*_20261202.json` (returned to the atlas; each passes `verify-feedback`)
 
@@ -35,6 +36,16 @@ Records:
   a clamp that holds only the area a servo horn grips, and faces picked by a point on them instead of an internal
   number. Rerun on the jaw as first built, it reports a factor of safety of 1.1 and flags it; on the upper arm it
   reproduces the record exactly (`tool_check` in the stress record).
+- The arm's build now writes its own stress load cases (`fea/load_cases.json`): each part held where its driving horn
+  grips it and loaded by the next servo's stall, faces given as points. `hs_fem_build_cases` runs them all, with the
+  progress of each mesh shown in the tool panel as it finishes. The check also allows for print direction: printed PLA
+  is far weaker across its layers (Prusament: 17 MPa interlayer adhesion against 51 MPa in-plane yield), so each build
+  direction gets its own factor of safety and a part that holds only one way up is flagged.
+- Run on all 16 cases, it found a second weak part. Rev B's gripper base reached a factor of safety of 1.43 at best:
+  the web under its servo bracket ended in a sharp corner, and the peak there rose with every finer mesh. A 5 mm fillet
+  settles it at 3.11 printed y up. It also found a sharp corner left on the jaw (the bar's back end), now filleted.
+  Every part on both revisions now holds at 3.1 or more printed the right way up. Rev B's jaw, gripper base and wrist
+  must be printed one particular way: another way they fall to 1.44-1.75.
 - HS can bring an STL back to CAD and check how close it is.
 - HS boards can become checked repair exercises in DEADBOARD. That gives the repair-diagnostics lane a source of test faults.
 
@@ -60,8 +71,15 @@ Records:
 - The atlas lists `bherbruck/solvecraft` and `tangency-labs/solidcraft` separately, but they are the same repository after a
   rename. Its "repair" search returned agrivoltaics anecdotes as practical gaps.
 
+- A rigid clamp's rim is a stress singularity: held only where the horn grips, the upper arm's peak sat on the disc's
+  edge and rose with every mesh. The check now leaves the nodes within 2.5 mm of the rim out of the judged peak and
+  keeps the raw value. What then shows up are the parts' own sharp inside corners: the arm is built from box unions.
+  Fillets fixed two of them; on the links, a fillet where the cheeks end on the tube moved the peak to the fillet's end
+  and raised it (7.0 MPa against 5.75), so it was dropped. Six cases still do not settle, with factors of 3.8 to 197.
+
 ## Not covered
 
-- The stress runs idealise the part as solid (100% infill). They leave out bolt holes and servo cases, and they are static only.
+- The stress runs idealise the part as solid (100% infill). They leave out horn screws and servo cases, check no shear
+  between layers and no printability of the recommended directions, and they are static only. Nothing has been printed.
 - mesh2cad was scored on clean STLs exported from CAD (HS's and SO-101's designers'), not on noisy real scans.
 - No outside tool's output is taken as authority. Each result above is evidence, and its record names its limits.

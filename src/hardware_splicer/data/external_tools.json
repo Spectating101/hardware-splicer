@@ -221,8 +221,8 @@
    "licence": "Apache-2.0",
    "how": "separate program (fieldcraft-cli over MCP); hs_fem_link_check",
    "status": "integrated",
-   "measured": "HS-ARM-A printed links at servo stall: FoS 6.1-16.1 on converged 1.8 mm meshes, equilibrium exact; 23-125 s per link. Gripper jaw found at FoS 1.1-1.2 as first built and fixed to 5.78 (rev A) and 3.55 (rev B); the tool now runs a mesh study by default and flags FoS under 2",
-   "record": "projects/hs-arm-a/fea/link_stall_proof.json"
+   "measured": "HS-ARM-A's 16 build load cases (both revisions, horn-grip clamps, by print direction): every part at FoS 3.1 or more printed the right way up, 1.5-15 min per case. Found two weak parts and HS filleted them: the gripper jaw (1.1-1.2 as first built) and rev B's gripper base (1.43); rev B's jaw, gripper base and wrist hold only one way up. Six cases at sharp corners do not settle",
+   "record": "projects/hs-arm-a/fea/build_stall_cases.json"
   },
   {
    "role": "cad",
