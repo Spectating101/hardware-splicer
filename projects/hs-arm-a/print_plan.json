@@ -14,11 +14,12 @@
   "support_material_threshold": "40",
   "bed_shape": "0x0,250x0,250x210,0x210"
  },
- "rule": "directions that hold: factor of safety >= 2, settled figures first; of those, least support (within 2% counts as equal), then the strongest",
+ "rule": "directions that hold: factor of safety >= 2, settled figures first; of those, least support (within 2% of the filament counts as equal), then least support standing on the part, then the strongest",
  "strength_record": "projects/hs-arm-a/fea/build_stall_cases.json",
  "findings": [
-  "Every part of both revisions has a direction that holds at factor of safety 2 or more; the plan prints them with 77.3 g of support in 24.8 h (A) and 99.3 g in 30.4 h (B), fully filled.",
+  "Every part of both revisions has a direction that holds at factor of safety 2 or more; the plan prints them with 78.1 g of support in 25.1 h (A) and 98.7 g in 30.4 h (B), fully filled.",
   "Strength and printing pull apart on the jaws: rev B's jaw is strongest Y up (3.7) but Y up lays 28% of its filament as support; Z up holds at 2.21 with 17%. Rev A's jaw goes X up at 2.79 with 9%, against 30% Y up.",
+  "Support standing on the part (measured as the support that disappears when supports may only start on the bed) is the kind that scars a part and may not come out. Printed Y up, rev B's jaw stands 11.7 g of its 12.4 g of support inside its slot; Z up, 0.3 g. Rev A's upper arm and wrist, sent Y up because their other directions' figures did not settle, stand 28.6 g and 21.3 g of support inside them.",
   "Corners whose layer figure did not settle cost support: rev B's base housing would print flat with no support (Z up, 11.66) but goes on its side with about 40 g; rev A's upper arm and wrist go Y up (30-33% support) instead of Z up (16-21%). Rounding those box-union corners until the figures settle would free those directions.",
   "Fully filled is what the strength figures assume (the data sheet's specimens), but not what the servos were sized for. The slicer's fully filled parts weigh 1.004-1.017 times the CAD solid; at the profile's own 15% infill they weigh 0.47-0.66 of it, against the build's assumed 0.6. Rebuilt with those measured masses, rev A's shoulder works at 0.493 of stall (limit 0.5); fully filled it needs 0.561, over the limit. Rev B's shoulder is over either way (0.659 and 0.752; 0.658 in its build). So rev A can be strong as checked or light as sized, not both, until its links are checked at the infill they will print with.",
   "Repeat slices of the same part differ by up to about 1.6% in support mass (the slicer's support generator is not deterministic across threads); the choices were the same in two full runs under this rule."
@@ -33,12 +34,12 @@
  "revisions": {
   "A": {
    "print_dir": "projects/hs-arm-a/print",
-   "summary": "7 parts sliced 6 ways; printed the ways that hold: 77.3 g of support, 24.8 h",
+   "summary": "7 parts sliced 6 ways; printed the ways that hold: 78.1 g of support, 25.1 h",
    "problems": [],
    "totals": {
-    "support_g": 77.3,
-    "grams": 619.3,
-    "hours": 24.8
+    "support_g": 78.1,
+    "grams": 620.3,
+    "hours": 25.1
    },
    "parts": [
     {
@@ -47,11 +48,12 @@
      "factor_of_safety": 13.9,
      "support_share": 0.0,
      "support_g": 0.0,
+     "support_on_part_g": 0.0,
      "grams": 236.92,
      "seconds": 28943,
      "bed_contact_mm2": 22307.0,
      "height_mm": 45.4,
-     "note": "print +z up: factor of safety 13.9, 0% support (0.0 g of 236.92 g); the strongest way, x up (23.12), takes 16% support",
+     "note": "print +z up: factor of safety 13.9, 0 g of support on the part, 0% support (0.0 g of 236.92 g); the strongest way, x up (23.12), takes 16% support, 28.65 g of it on the part",
      "factor_of_safety_by_axis": {
       "x": 23.12,
       "y": 20.13,
@@ -64,6 +66,7 @@
       "+x": {
        "support_share": 0.158,
        "support_g": 44.73,
+       "support_on_part_g": 28.65,
        "grams": 283.11,
        "seconds": 45199,
        "bed_contact_mm2": 851.5,
@@ -72,6 +75,7 @@
       "-x": {
        "support_share": 0.158,
        "support_g": 44.74,
+       "support_on_part_g": 28.66,
        "grams": 283.15,
        "seconds": 45202,
        "bed_contact_mm2": 851.5,
@@ -80,6 +84,7 @@
       "+y": {
        "support_share": 0.1536,
        "support_g": 43.26,
+       "support_on_part_g": 28.75,
        "grams": 281.59,
        "seconds": 44308,
        "bed_contact_mm2": 851.5,
@@ -88,6 +93,7 @@
       "-y": {
        "support_share": 0.1536,
        "support_g": 43.26,
+       "support_on_part_g": 28.75,
        "grams": 281.61,
        "seconds": 44273,
        "bed_contact_mm2": 851.5,
@@ -96,6 +102,7 @@
       "+z": {
        "support_share": 0.0,
        "support_g": 0.0,
+       "support_on_part_g": 0.0,
        "grams": 236.92,
        "seconds": 28943,
        "bed_contact_mm2": 22307.0,
@@ -104,6 +111,7 @@
       "-z": {
        "support_share": 0.3962,
        "support_g": 155.48,
+       "support_on_part_g": 0.0,
        "grams": 392.41,
        "seconds": 45949,
        "bed_contact_mm2": 977.7,
@@ -113,15 +121,16 @@
     },
     {
      "part": "forearm",
-     "print_up": "+z",
-     "factor_of_safety": 13.68,
-     "support_share": 0.2016,
-     "support_g": 15.6,
-     "grams": 77.39,
-     "seconds": 13341,
-     "bed_contact_mm2": 220.1,
-     "height_mm": 40.0,
-     "note": "print +z up: factor of safety 13.68, 20% support (15.6 g of 77.39 g); the strongest way, y up (17.56, a figure that did not settle), takes 31% support; this direction's figure did not settle either",
+     "print_up": "-x",
+     "factor_of_safety": 7.76,
+     "support_share": 0.2094,
+     "support_g": 16.4,
+     "support_on_part_g": 7.28,
+     "grams": 78.34,
+     "seconds": 14651,
+     "bed_contact_mm2": 375.6,
+     "height_mm": 108.0,
+     "note": "print -x up: factor of safety 7.76, 7.28 g of support on the part, 21% support (16.4 g of 78.34 g); the strongest way, y up (17.56, a figure that did not settle), takes 31% support, 26.29 g of it on the part; this direction's figure did not settle either",
      "factor_of_safety_by_axis": {
       "x": 7.76,
       "y": 17.56,
@@ -134,16 +143,18 @@
      ],
      "directions": {
       "+x": {
-       "support_share": 0.2713,
-       "support_g": 23.08,
-       "grams": 85.04,
-       "seconds": 15527,
+       "support_share": 0.272,
+       "support_g": 23.15,
+       "support_on_part_g": 7.36,
+       "grams": 85.11,
+       "seconds": 15578,
        "bed_contact_mm2": 27.7,
        "height_mm": 108.0
       },
       "-x": {
        "support_share": 0.2094,
        "support_g": 16.4,
+       "support_on_part_g": 7.28,
        "grams": 78.34,
        "seconds": 14651,
        "bed_contact_mm2": 375.6,
@@ -152,6 +163,7 @@
       "+y": {
        "support_share": 0.3097,
        "support_g": 27.63,
+       "support_on_part_g": 26.29,
        "grams": 89.22,
        "seconds": 13505,
        "bed_contact_mm2": 2885.2,
@@ -160,22 +172,25 @@
       "-y": {
        "support_share": 0.3132,
        "support_g": 28.09,
+       "support_on_part_g": 26.36,
        "grams": 89.68,
        "seconds": 13587,
        "bed_contact_mm2": 2885.2,
        "height_mm": 52.4
       },
       "+z": {
-       "support_share": 0.2016,
-       "support_g": 15.6,
-       "grams": 77.39,
-       "seconds": 13341,
+       "support_share": 0.2017,
+       "support_g": 15.61,
+       "support_on_part_g": 11.99,
+       "grams": 77.4,
+       "seconds": 13372,
        "bed_contact_mm2": 220.1,
        "height_mm": 40.0
       },
       "-z": {
        "support_share": 0.2022,
        "support_g": 15.65,
+       "support_on_part_g": 11.99,
        "grams": 77.44,
        "seconds": 13355,
        "bed_contact_mm2": 220.1,
@@ -189,11 +204,12 @@
      "factor_of_safety": 4.13,
      "support_share": 0.1069,
      "support_g": 4.96,
+     "support_on_part_g": 3.59,
      "grams": 46.42,
      "seconds": 8197,
      "bed_contact_mm2": 1427.6,
      "height_mm": 95.6,
-     "note": "print +x up: factor of safety 4.13, 11% support (4.96 g of 46.42 g); the strongest way, y up (6.82), takes 15% support",
+     "note": "print +x up: factor of safety 4.13, 3.59 g of support on the part, 11% support (4.96 g of 46.42 g); the strongest way, y up (6.82), takes 15% support, 4.71 g of it on the part",
      "factor_of_safety_by_axis": {
       "x": 4.13,
       "y": 6.82,
@@ -204,6 +220,7 @@
       "+x": {
        "support_share": 0.1069,
        "support_g": 4.96,
+       "support_on_part_g": 3.59,
        "grams": 46.42,
        "seconds": 8197,
        "bed_contact_mm2": 1427.6,
@@ -212,6 +229,7 @@
       "-x": {
        "support_share": 0.4665,
        "support_g": 36.25,
+       "support_on_part_g": 2.16,
        "grams": 77.71,
        "seconds": 11082,
        "bed_contact_mm2": 276.9,
@@ -220,6 +238,7 @@
       "+y": {
        "support_share": 0.1458,
        "support_g": 7.14,
+       "support_on_part_g": 4.73,
        "grams": 48.95,
        "seconds": 8021,
        "bed_contact_mm2": 1093.0,
@@ -228,6 +247,7 @@
       "-y": {
        "support_share": 0.1457,
        "support_g": 7.14,
+       "support_on_part_g": 4.71,
        "grams": 48.96,
        "seconds": 7981,
        "bed_contact_mm2": 1093.2,
@@ -236,6 +256,7 @@
       "+z": {
        "support_share": 0.1788,
        "support_g": 9.04,
+       "support_on_part_g": 5.8,
        "grams": 50.55,
        "seconds": 7716,
        "bed_contact_mm2": 1658.8,
@@ -244,6 +265,7 @@
       "-z": {
        "support_share": 0.3124,
        "support_g": 18.85,
+       "support_on_part_g": 5.7,
        "grams": 60.36,
        "seconds": 8819,
        "bed_contact_mm2": 1057.0,
@@ -257,11 +279,12 @@
      "factor_of_safety": 2.79,
      "support_share": 0.0927,
      "support_g": 3.11,
+     "support_on_part_g": 0.0,
      "grams": 33.57,
      "seconds": 6198,
      "bed_contact_mm2": 547.4,
      "height_mm": 73.0,
-     "note": "print -x up: factor of safety 2.79, 9% support (3.11 g of 33.57 g); the strongest way, y up (6.59), takes 30% support",
+     "note": "print -x up: factor of safety 2.79, 0 g of support on the part, 9% support (3.11 g of 33.57 g); the strongest way, y up (6.59), takes 30% support, 12.11 g of it on the part",
      "factor_of_safety_by_axis": {
       "x": 2.79,
       "y": 6.59,
@@ -271,15 +294,17 @@
      "directions": {
       "+x": {
        "support_share": 0.1655,
-       "support_g": 6.04,
-       "grams": 36.52,
-       "seconds": 6611,
+       "support_g": 6.05,
+       "support_on_part_g": 0.0,
+       "grams": 36.53,
+       "seconds": 6621,
        "bed_contact_mm2": 27.7,
        "height_mm": 73.0
       },
       "-x": {
        "support_share": 0.0927,
        "support_g": 3.11,
+       "support_on_part_g": 0.0,
        "grams": 33.57,
        "seconds": 6198,
        "bed_contact_mm2": 547.4,
@@ -288,6 +313,7 @@
       "+y": {
        "support_share": 0.2964,
        "support_g": 12.7,
+       "support_on_part_g": 12.11,
        "grams": 42.85,
        "seconds": 5738,
        "bed_contact_mm2": 1619.1,
@@ -296,6 +322,7 @@
       "-y": {
        "support_share": 0.2974,
        "support_g": 12.76,
+       "support_on_part_g": 12.1,
        "grams": 42.91,
        "seconds": 5795,
        "bed_contact_mm2": 1621.6,
@@ -304,6 +331,7 @@
       "+z": {
        "support_share": 0.1632,
        "support_g": 5.91,
+       "support_on_part_g": 0.0,
        "grams": 36.22,
        "seconds": 5936,
        "bed_contact_mm2": 273.5,
@@ -312,6 +340,7 @@
       "-z": {
        "support_share": 0.1861,
        "support_g": 6.93,
+       "support_on_part_g": 0.0,
        "grams": 37.24,
        "seconds": 6030,
        "bed_contact_mm2": 153.7,
@@ -325,11 +354,12 @@
      "factor_of_safety": 5.48,
      "support_share": 0.0,
      "support_g": 0.0,
+     "support_on_part_g": 0.0,
      "grams": 55.48,
      "seconds": 7015,
      "bed_contact_mm2": 6018.2,
      "height_mm": 31.6,
-     "note": "print +z up: factor of safety 5.48, 0% support (0.0 g of 55.48 g); the strongest way, y up (8.01), takes 15% support",
+     "note": "print +z up: factor of safety 5.48, 0 g of support on the part, 0% support (0.0 g of 55.48 g); the strongest way, y up (8.01), takes 15% support, 4.85 g of it on the part",
      "factor_of_safety_by_axis": {
       "x": 5.15,
       "y": 8.01,
@@ -338,32 +368,36 @@
      "unsettled_axes": [],
      "directions": {
       "+x": {
-       "support_share": 0.1702,
-       "support_g": 11.43,
-       "grams": 67.16,
-       "seconds": 11079,
+       "support_share": 0.1699,
+       "support_g": 11.41,
+       "support_on_part_g": 4.82,
+       "grams": 67.14,
+       "seconds": 11050,
        "bed_contact_mm2": 10.1,
        "height_mm": 88.0
       },
       "-x": {
-       "support_share": 0.1699,
-       "support_g": 11.41,
-       "grams": 67.14,
-       "seconds": 11096,
+       "support_share": 0.1702,
+       "support_g": 11.43,
+       "support_on_part_g": 4.85,
+       "grams": 67.16,
+       "seconds": 11115,
        "bed_contact_mm2": 10.1,
        "height_mm": 88.0
       },
       "+y": {
-       "support_share": 0.1542,
-       "support_g": 10.16,
-       "grams": 65.9,
-       "seconds": 10974,
+       "support_share": 0.1544,
+       "support_g": 10.17,
+       "support_on_part_g": 4.86,
+       "grams": 65.91,
+       "seconds": 10997,
        "bed_contact_mm2": 34.8,
        "height_mm": 87.8
       },
       "-y": {
        "support_share": 0.1542,
        "support_g": 10.16,
+       "support_on_part_g": 4.85,
        "grams": 65.9,
        "seconds": 10974,
        "bed_contact_mm2": 34.8,
@@ -372,6 +406,7 @@
       "+z": {
        "support_share": 0.0,
        "support_g": 0.0,
+       "support_on_part_g": 0.0,
        "grams": 55.48,
        "seconds": 7015,
        "bed_contact_mm2": 6018.2,
@@ -380,6 +415,7 @@
       "-z": {
        "support_share": 0.3463,
        "support_g": 29.39,
+       "support_on_part_g": 0.0,
        "grams": 84.85,
        "seconds": 10649,
        "bed_contact_mm2": 375.6,
@@ -393,11 +429,12 @@
      "factor_of_safety": 6.28,
      "support_share": 0.3072,
      "support_g": 29.94,
+     "support_on_part_g": 28.6,
      "grams": 97.44,
      "seconds": 14689,
      "bed_contact_mm2": 3199.1,
      "height_mm": 52.4,
-     "note": "print +y up: factor of safety 6.28, 31% support (29.94 g of 97.44 g); x up would take 22% support at 2.72, but that figure did not settle; z up would take 21% support at 5.9, but that figure did not settle",
+     "note": "print +y up: factor of safety 6.28, 28.6 g of support on the part, 31% support (29.94 g of 97.44 g); x up would take 22% support (9.4 g on the part) at 2.72, but that figure did not settle; z up would take 21% support (14.18 g on the part) at 5.9, but that figure did not settle",
      "factor_of_safety_by_axis": {
       "x": 2.72,
       "y": 6.28,
@@ -411,6 +448,7 @@
       "+x": {
        "support_share": 0.2738,
        "support_g": 25.61,
+       "support_on_part_g": 9.39,
        "grams": 93.55,
        "seconds": 17228,
        "bed_contact_mm2": 27.7,
@@ -419,6 +457,7 @@
       "-x": {
        "support_share": 0.2166,
        "support_g": 18.78,
+       "support_on_part_g": 9.4,
        "grams": 86.69,
        "seconds": 16350,
        "bed_contact_mm2": 375.6,
@@ -427,6 +466,7 @@
       "+y": {
        "support_share": 0.3072,
        "support_g": 29.94,
+       "support_on_part_g": 28.6,
        "grams": 97.44,
        "seconds": 14689,
        "bed_contact_mm2": 3199.1,
@@ -435,6 +475,7 @@
       "-y": {
        "support_share": 0.3105,
        "support_g": 30.4,
+       "support_on_part_g": 28.67,
        "grams": 97.9,
        "seconds": 14776,
        "bed_contact_mm2": 3199.1,
@@ -443,16 +484,18 @@
       "+z": {
        "support_share": 0.2142,
        "support_g": 18.44,
+       "support_on_part_g": 14.18,
        "grams": 86.12,
        "seconds": 14531,
        "bed_contact_mm2": 220.1,
        "height_mm": 40.0
       },
       "-z": {
-       "support_share": 0.2145,
-       "support_g": 18.48,
-       "grams": 86.15,
-       "seconds": 14550,
+       "support_share": 0.2147,
+       "support_g": 18.5,
+       "support_on_part_g": 14.19,
+       "grams": 86.17,
+       "seconds": 14558,
        "bed_contact_mm2": 220.1,
        "height_mm": 40.0
       }
@@ -464,11 +507,12 @@
      "factor_of_safety": 8.09,
      "support_share": 0.3283,
      "support_g": 23.67,
+     "support_on_part_g": 21.32,
      "grams": 72.1,
      "seconds": 10828,
      "bed_contact_mm2": 2034.5,
      "height_mm": 52.4,
-     "note": "print +y up: factor of safety 8.09, 33% support (23.67 g of 72.1 g); x up would take 19% support at 7.75, but that figure did not settle; z up would take 16% support at 4.45, but that figure did not settle",
+     "note": "print +y up: factor of safety 8.09, 21.32 g of support on the part, 33% support (23.67 g of 72.1 g); x up would take 19% support (1.65 g on the part) at 7.75, but that figure did not settle; z up would take 16% support (6.98 g on the part) at 4.45, but that figure did not settle",
      "factor_of_safety_by_axis": {
       "x": 7.75,
       "y": 8.09,
@@ -482,6 +526,7 @@
       "+x": {
        "support_share": 0.3142,
        "support_g": 22.29,
+       "support_on_part_g": 1.65,
        "grams": 70.93,
        "seconds": 11726,
        "bed_contact_mm2": 27.7,
@@ -490,6 +535,7 @@
       "-x": {
        "support_share": 0.1938,
        "support_g": 11.69,
+       "support_on_part_g": 1.65,
        "grams": 60.31,
        "seconds": 10771,
        "bed_contact_mm2": 443.1,
@@ -498,6 +544,7 @@
       "+y": {
        "support_share": 0.3283,
        "support_g": 23.67,
+       "support_on_part_g": 21.32,
        "grams": 72.1,
        "seconds": 10828,
        "bed_contact_mm2": 2034.5,
@@ -506,22 +553,25 @@
       "-y": {
        "support_share": 0.3332,
        "support_g": 24.19,
+       "support_on_part_g": 21.32,
        "grams": 72.62,
        "seconds": 10956,
        "bed_contact_mm2": 2034.5,
        "height_mm": 52.4
       },
       "+z": {
-       "support_share": 0.197,
-       "support_g": 11.97,
-       "grams": 60.79,
-       "seconds": 11540,
+       "support_share": 0.2007,
+       "support_g": 12.25,
+       "support_on_part_g": 7.3,
+       "grams": 61.07,
+       "seconds": 11576,
        "bed_contact_mm2": 799.3,
        "height_mm": 58.6
       },
       "-z": {
        "support_share": 0.1569,
        "support_g": 9.08,
+       "support_on_part_g": 6.98,
        "grams": 57.9,
        "seconds": 11225,
        "bed_contact_mm2": 220.1,
@@ -588,11 +638,11 @@
   },
   "B": {
    "print_dir": "projects/hs-arm-a/rev-b/print",
-   "summary": "7 parts sliced 6 ways; printed the ways that hold: 99.3 g of support, 30.4 h",
+   "summary": "7 parts sliced 6 ways; printed the ways that hold: 98.7 g of support, 30.4 h",
    "problems": [],
    "totals": {
-    "support_g": 99.3,
-    "grams": 637.4,
+    "support_g": 98.7,
+    "grams": 636.8,
     "hours": 30.4
    },
    "parts": [
@@ -600,13 +650,14 @@
      "part": "base_housing",
      "print_up": "-x",
      "factor_of_safety": 27.62,
-     "support_share": 0.1464,
-     "support_g": 39.96,
-     "grams": 272.89,
-     "seconds": 44083,
+     "support_share": 0.1444,
+     "support_g": 39.32,
+     "support_on_part_g": 24.81,
+     "grams": 272.25,
+     "seconds": 43896,
      "bed_contact_mm2": 851.5,
      "height_mm": 150.0,
-     "note": "print -x up: factor of safety 27.62, 15% support (39.96 g of 272.89 g); z up would take 0% support at 11.66, but that figure did not settle",
+     "note": "print -x up: factor of safety 27.62, 24.81 g of support on the part, 14% support (39.32 g of 272.25 g); z up would take 0% support (0 g on the part) at 11.66, but that figure did not settle",
      "factor_of_safety_by_axis": {
       "x": 27.62,
       "y": 19.53,
@@ -618,24 +669,27 @@
      ],
      "directions": {
       "+x": {
-       "support_share": 0.1475,
-       "support_g": 40.3,
-       "grams": 273.29,
-       "seconds": 44105,
+       "support_share": 0.1457,
+       "support_g": 39.74,
+       "support_on_part_g": 25.23,
+       "grams": 272.73,
+       "seconds": 43988,
        "bed_contact_mm2": 851.5,
        "height_mm": 150.0
       },
       "-x": {
-       "support_share": 0.1464,
-       "support_g": 39.96,
-       "grams": 272.89,
-       "seconds": 44083,
+       "support_share": 0.1444,
+       "support_g": 39.32,
+       "support_on_part_g": 24.81,
+       "grams": 272.25,
+       "seconds": 43896,
        "bed_contact_mm2": 851.5,
        "height_mm": 150.0
       },
       "+y": {
        "support_share": 0.1496,
        "support_g": 40.94,
+       "support_on_part_g": 27.38,
        "grams": 273.75,
        "seconds": 43470,
        "bed_contact_mm2": 851.5,
@@ -643,15 +697,17 @@
       },
       "-y": {
        "support_share": 0.1502,
-       "support_g": 41.15,
-       "grams": 273.95,
-       "seconds": 43524,
+       "support_g": 41.13,
+       "support_on_part_g": 27.57,
+       "grams": 273.94,
+       "seconds": 43510,
        "bed_contact_mm2": 851.5,
        "height_mm": 150.0
       },
       "+z": {
        "support_share": 0.0001,
        "support_g": 0.03,
+       "support_on_part_g": 0.0,
        "grams": 231.49,
        "seconds": 28013,
        "bed_contact_mm2": 22272.8,
@@ -660,6 +716,7 @@
       "-z": {
        "support_share": 0.3796,
        "support_g": 141.64,
+       "support_on_part_g": 0.0,
        "grams": 373.1,
        "seconds": 43895,
        "bed_contact_mm2": 977.8,
@@ -673,11 +730,12 @@
      "factor_of_safety": 3.84,
      "support_share": 0.2022,
      "support_g": 15.7,
+     "support_on_part_g": 8.19,
      "grams": 77.64,
      "seconds": 15139,
      "bed_contact_mm2": 363.4,
      "height_mm": 107.4,
-     "note": "print -x up: factor of safety 3.84, 20% support (15.7 g of 77.64 g); the strongest way, z up (6.46, a figure that did not settle), takes 21% support",
+     "note": "print -x up: factor of safety 3.84, 8.19 g of support on the part, 20% support (15.7 g of 77.64 g); the strongest way, z up (6.46, a figure that did not settle), takes 21% support, 12.09 g of it on the part",
      "factor_of_safety_by_axis": {
       "x": 3.84,
       "y": 5.22,
@@ -690,6 +748,7 @@
       "+x": {
        "support_share": 0.2466,
        "support_g": 20.25,
+       "support_on_part_g": 8.31,
        "grams": 82.14,
        "seconds": 15609,
        "bed_contact_mm2": 27.7,
@@ -698,6 +757,7 @@
       "-x": {
        "support_share": 0.2022,
        "support_g": 15.7,
+       "support_on_part_g": 8.19,
        "grams": 77.64,
        "seconds": 15139,
        "bed_contact_mm2": 363.4,
@@ -706,6 +766,7 @@
       "+y": {
        "support_share": 0.3032,
        "support_g": 26.86,
+       "support_on_part_g": 25.5,
        "grams": 88.57,
        "seconds": 14210,
        "bed_contact_mm2": 2766.8,
@@ -714,22 +775,25 @@
       "-y": {
        "support_share": 0.3035,
        "support_g": 26.89,
+       "support_on_part_g": 25.35,
        "grams": 88.6,
        "seconds": 14266,
        "bed_contact_mm2": 2754.8,
        "height_mm": 51.4
       },
       "+z": {
-       "support_share": 0.2099,
-       "support_g": 16.41,
-       "grams": 78.18,
-       "seconds": 14171,
+       "support_share": 0.2101,
+       "support_g": 16.43,
+       "support_on_part_g": 12.09,
+       "grams": 78.2,
+       "seconds": 14210,
        "bed_contact_mm2": 220.1,
        "height_mm": 40.0
       },
       "-z": {
        "support_share": 0.2113,
        "support_g": 16.55,
+       "support_on_part_g": 12.17,
        "grams": 78.32,
        "seconds": 14255,
        "bed_contact_mm2": 220.1,
@@ -743,11 +807,12 @@
      "factor_of_safety": 3.11,
      "support_share": 0.1503,
      "support_g": 7.11,
+     "support_on_part_g": 4.36,
      "grams": 47.34,
      "seconds": 8197,
      "bed_contact_mm2": 984.3,
      "height_mm": 42.0,
-     "note": "print +y up: factor of safety 3.11, 15% support (7.11 g of 47.34 g); the only way up that holds",
+     "note": "print +y up: factor of safety 3.11, 4.36 g of support on the part, 15% support (7.11 g of 47.34 g); the only way up that holds",
      "factor_of_safety_by_axis": {
       "x": 1.69,
       "y": 3.11,
@@ -758,6 +823,7 @@
       "+x": {
        "support_share": 0.1104,
        "support_g": 4.96,
+       "support_on_part_g": 3.0,
        "grams": 44.92,
        "seconds": 8433,
        "bed_contact_mm2": 1435.3,
@@ -766,6 +832,7 @@
       "-x": {
        "support_share": 0.4728,
        "support_g": 35.59,
+       "support_on_part_g": 2.26,
        "grams": 75.28,
        "seconds": 11271,
        "bed_contact_mm2": 276.9,
@@ -774,6 +841,7 @@
       "+y": {
        "support_share": 0.1503,
        "support_g": 7.11,
+       "support_on_part_g": 4.36,
        "grams": 47.34,
        "seconds": 8197,
        "bed_contact_mm2": 984.3,
@@ -782,6 +850,7 @@
       "-y": {
        "support_share": 0.1504,
        "support_g": 7.12,
+       "support_on_part_g": 4.37,
        "grams": 47.34,
        "seconds": 8182,
        "bed_contact_mm2": 984.0,
@@ -790,6 +859,7 @@
       "+z": {
        "support_share": 0.185,
        "support_g": 9.07,
+       "support_on_part_g": 5.63,
        "grams": 49.03,
        "seconds": 7919,
        "bed_contact_mm2": 1666.7,
@@ -798,6 +868,7 @@
       "-z": {
        "support_share": 0.3142,
        "support_g": 18.32,
+       "support_on_part_g": 5.51,
        "grams": 58.3,
        "seconds": 8932,
        "bed_contact_mm2": 1070.9,
@@ -809,13 +880,14 @@
      "part": "gripper_jaw",
      "print_up": "+z",
      "factor_of_safety": 2.21,
-     "support_share": 0.1698,
-     "support_g": 6.64,
-     "grams": 39.08,
-     "seconds": 6885,
+     "support_share": 0.1708,
+     "support_g": 6.68,
+     "support_on_part_g": 0.3,
+     "grams": 39.12,
+     "seconds": 6934,
      "bed_contact_mm2": 273.5,
      "height_mm": 40.0,
-     "note": "print +z up: factor of safety 2.21, 17% support (6.64 g of 39.08 g); the strongest way, y up (3.7), takes 28% support",
+     "note": "print +z up: factor of safety 2.21, 0.3 g of support on the part, 17% support (6.68 g of 39.12 g); the strongest way, y up (3.7), takes 28% support, 11.65 g of it on the part",
      "factor_of_safety_by_axis": {
       "x": 1.6,
       "y": 3.7,
@@ -826,6 +898,7 @@
       "+x": {
        "support_share": 0.1674,
        "support_g": 6.55,
+       "support_on_part_g": 0.15,
        "grams": 39.1,
        "seconds": 7562,
        "bed_contact_mm2": 27.7,
@@ -834,6 +907,7 @@
       "-x": {
        "support_share": 0.0908,
        "support_g": 3.25,
+       "support_on_part_g": 0.39,
        "grams": 35.8,
        "seconds": 7148,
        "bed_contact_mm2": 541.2,
@@ -842,32 +916,36 @@
       "+y": {
        "support_share": 0.276,
        "support_g": 12.36,
+       "support_on_part_g": 11.65,
        "grams": 44.77,
        "seconds": 6765,
        "bed_contact_mm2": 1497.4,
        "height_mm": 51.4
       },
       "-y": {
-       "support_share": 0.2772,
-       "support_g": 12.43,
-       "grams": 44.84,
-       "seconds": 6794,
+       "support_share": 0.2761,
+       "support_g": 12.36,
+       "support_on_part_g": 11.47,
+       "grams": 44.77,
+       "seconds": 6816,
        "bed_contact_mm2": 1489.4,
        "height_mm": 51.4
       },
       "+z": {
-       "support_share": 0.1698,
-       "support_g": 6.64,
-       "grams": 39.08,
-       "seconds": 6885,
+       "support_share": 0.1708,
+       "support_g": 6.68,
+       "support_on_part_g": 0.3,
+       "grams": 39.12,
+       "seconds": 6934,
        "bed_contact_mm2": 273.5,
        "height_mm": 40.0
       },
       "-z": {
        "support_share": 0.1914,
        "support_g": 7.68,
+       "support_on_part_g": 0.32,
        "grams": 40.12,
-       "seconds": 7023,
+       "seconds": 7024,
        "bed_contact_mm2": 153.7,
        "height_mm": 40.0
       }
@@ -879,11 +957,12 @@
      "factor_of_safety": 5.04,
      "support_share": 0.0007,
      "support_g": 0.04,
+     "support_on_part_g": 0.02,
      "grams": 53.72,
      "seconds": 7130,
      "bed_contact_mm2": 5977.8,
      "height_mm": 31.0,
-     "note": "print +z up: factor of safety 5.04, 0% support (0.04 g of 53.72 g); the strongest way, y up (8.19), takes 14% support",
+     "note": "print +z up: factor of safety 5.04, 0.02 g of support on the part, 0% support (0.04 g of 53.72 g); the strongest way, y up (8.19), takes 14% support, 4.11 g of it on the part",
      "factor_of_safety_by_axis": {
       "x": 5.1,
       "y": 8.19,
@@ -894,38 +973,43 @@
       "+x": {
        "support_share": 0.1745,
        "support_g": 11.39,
+       "support_on_part_g": 4.48,
        "grams": 65.27,
        "seconds": 11214,
        "bed_contact_mm2": 10.1,
        "height_mm": 88.0
       },
       "-x": {
-       "support_share": 0.175,
-       "support_g": 11.43,
-       "grams": 65.31,
-       "seconds": 11241,
+       "support_share": 0.1742,
+       "support_g": 11.36,
+       "support_on_part_g": 4.46,
+       "grams": 65.25,
+       "seconds": 11191,
        "bed_contact_mm2": 10.1,
        "height_mm": 88.0
       },
       "+y": {
        "support_share": 0.143,
        "support_g": 9.0,
+       "support_on_part_g": 4.11,
        "grams": 62.96,
        "seconds": 11134,
        "bed_contact_mm2": 34.8,
        "height_mm": 87.8
       },
       "-y": {
-       "support_share": 0.1437,
-       "support_g": 9.06,
-       "grams": 63.01,
-       "seconds": 11196,
+       "support_share": 0.143,
+       "support_g": 9.0,
+       "support_on_part_g": 4.15,
+       "grams": 62.95,
+       "seconds": 11138,
        "bed_contact_mm2": 34.8,
        "height_mm": 87.8
       },
       "+z": {
        "support_share": 0.0007,
        "support_g": 0.04,
+       "support_on_part_g": 0.02,
        "grams": 53.72,
        "seconds": 7130,
        "bed_contact_mm2": 5977.8,
@@ -934,6 +1018,7 @@
       "-z": {
        "support_share": 0.3499,
        "support_g": 28.88,
+       "support_on_part_g": 0.11,
        "grams": 82.55,
        "seconds": 10875,
        "bed_contact_mm2": 363.4,
@@ -947,11 +1032,12 @@
      "factor_of_safety": 4.64,
      "support_share": 0.2097,
      "support_g": 18.0,
+     "support_on_part_g": 10.28,
      "grams": 85.85,
      "seconds": 16718,
      "bed_contact_mm2": 363.4,
      "height_mm": 117.4,
-     "note": "print -x up: factor of safety 4.64, 21% support (18.0 g of 85.85 g); the strongest way, z up (8.04, a figure that did not settle), takes 22% support",
+     "note": "print -x up: factor of safety 4.64, 10.28 g of support on the part, 21% support (18.0 g of 85.85 g); the strongest way, z up (8.04, a figure that did not settle), takes 22% support, 14.31 g of it on the part",
      "factor_of_safety_by_axis": {
       "x": 4.64,
       "y": 4.97,
@@ -964,6 +1050,7 @@
       "+x": {
        "support_share": 0.248,
        "support_g": 22.35,
+       "support_on_part_g": 10.39,
        "grams": 90.13,
        "seconds": 17236,
        "bed_contact_mm2": 27.7,
@@ -972,6 +1059,7 @@
       "-x": {
        "support_share": 0.2097,
        "support_g": 18.0,
+       "support_on_part_g": 10.28,
        "grams": 85.85,
        "seconds": 16718,
        "bed_contact_mm2": 363.4,
@@ -980,6 +1068,7 @@
       "+y": {
        "support_share": 0.3012,
        "support_g": 29.11,
+       "support_on_part_g": 27.75,
        "grams": 96.65,
        "seconds": 15363,
        "bed_contact_mm2": 3079.2,
@@ -988,6 +1077,7 @@
       "-y": {
        "support_share": 0.3015,
        "support_g": 29.15,
+       "support_on_part_g": 27.61,
        "grams": 96.68,
        "seconds": 15418,
        "bed_contact_mm2": 3068.8,
@@ -996,14 +1086,16 @@
       "+z": {
        "support_share": 0.2218,
        "support_g": 19.25,
+       "support_on_part_g": 14.31,
        "grams": 86.82,
-       "seconds": 15359,
+       "seconds": 15356,
        "bed_contact_mm2": 220.1,
        "height_mm": 40.0
       },
       "-z": {
        "support_share": 0.2227,
        "support_g": 19.36,
+       "support_on_part_g": 14.35,
        "grams": 86.93,
        "seconds": 15408,
        "bed_contact_mm2": 220.1,
@@ -1017,11 +1109,12 @@
      "factor_of_safety": 3.8,
      "support_share": 0.1954,
      "support_g": 11.89,
+     "support_on_part_g": 2.24,
      "grams": 60.84,
      "seconds": 11402,
      "bed_contact_mm2": 416.9,
      "height_mm": 78.0,
-     "note": "print -x up: factor of safety 3.8, 20% support (11.89 g of 60.84 g)",
+     "note": "print -x up: factor of safety 3.8, 2.24 g of support on the part, 20% support (11.89 g of 60.84 g)",
      "factor_of_safety_by_axis": {
       "x": 3.8,
       "y": 2.0,
@@ -1033,16 +1126,18 @@
      ],
      "directions": {
       "+x": {
-       "support_share": 0.3063,
-       "support_g": 21.62,
-       "grams": 70.59,
-       "seconds": 12616,
+       "support_share": 0.3066,
+       "support_g": 21.65,
+       "support_on_part_g": 2.55,
+       "grams": 70.61,
+       "seconds": 12625,
        "bed_contact_mm2": 27.7,
        "height_mm": 78.0
       },
       "-x": {
        "support_share": 0.1954,
        "support_g": 11.89,
+       "support_on_part_g": 2.24,
        "grams": 60.84,
        "seconds": 11402,
        "bed_contact_mm2": 416.9,
@@ -1051,32 +1146,36 @@
       "+y": {
        "support_share": 0.3215,
        "support_g": 23.13,
+       "support_on_part_g": 20.04,
        "grams": 71.94,
        "seconds": 11556,
        "bed_contact_mm2": 1876.2,
        "height_mm": 51.4
       },
       "-y": {
-       "support_share": 0.3222,
-       "support_g": 23.21,
-       "grams": 72.02,
-       "seconds": 11555,
+       "support_share": 0.3216,
+       "support_g": 23.14,
+       "support_on_part_g": 19.87,
+       "grams": 71.95,
+       "seconds": 11558,
        "bed_contact_mm2": 1864.4,
        "height_mm": 51.4
       },
       "+z": {
-       "support_share": 0.1947,
-       "support_g": 11.87,
-       "grams": 60.95,
-       "seconds": 12295,
+       "support_share": 0.1941,
+       "support_g": 11.82,
+       "support_on_part_g": 6.82,
+       "grams": 60.9,
+       "seconds": 12276,
        "bed_contact_mm2": 757.6,
        "height_mm": 58.4
       },
       "-z": {
-       "support_share": 0.1619,
-       "support_g": 9.46,
-       "grams": 58.4,
-       "seconds": 11966,
+       "support_share": 0.1623,
+       "support_g": 9.48,
+       "support_on_part_g": 6.82,
+       "grams": 58.42,
+       "seconds": 11978,
        "bed_contact_mm2": 220.1,
        "height_mm": 58.4
       }

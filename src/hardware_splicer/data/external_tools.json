@@ -231,7 +231,7 @@
    "licence": "AGPL-3.0",
    "how": "separate program (prusa-slicer CLI, Debian 2.9.2 build unpacked without root; Prusa's vendor profiles resolved by HS); hs_print_check",
    "status": "integrated",
-   "measured": "HS-ARM-A's 14 printed parts sliced six ways each on Prusa MK4S profiles, fully filled: with the stall record every part has a direction that holds at 2 or more; 77.3 g of support and 24.8 h (rev A), 99.3 g and 30.4 h (rev B). Its headless --printer-profile flags drop the printer and filament presets, and one slice in about 270 stalled with the CPU idle (HS retries a stalled slice)",
+   "measured": "HS-ARM-A's 14 printed parts sliced six ways each on Prusa MK4S profiles, fully filled: with the stall record every part has a direction that holds at 2 or more; 78.1 g of support and 25.1 h (rev A), 98.7 g and 30.4 h (rev B). Its headless --printer-profile flags drop the printer and filament presets, and one slice in about 270 stalled with the CPU idle (HS retries a stalled slice)",
    "record": "projects/hs-arm-a/print_plan.json"
   },
   {

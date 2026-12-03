@@ -49,7 +49,7 @@ Records:
 - HS can now plan how each part goes on the bed. `hs_print_check` slices every part six ways with PrusaSlicer 2.9.2
   (Prusa's MK4S profiles, fully filled to match the strength data) and measures the filament each way lays as support.
   With the stall record it picks, per part, the direction that holds at 2 or more with least support (settled figures
-  first). Both revisions have a direction for every part: 77.3 g of support and 24.8 h for rev A, 99.3 g and 30.4 h for
+  first). Both revisions have a direction for every part: 78.1 g of support and 25.1 h for rev A, 98.7 g and 30.4 h for
   rev B (`projects/hs-arm-a/print_plan.json`). Strength and printing pull apart on the jaws: rev B's is strongest y up
   (3.7) but y up lays 28% of its filament as support, so the plan prints it z up (2.21, 17%). The unsettled corners
   cost plastic: rev B's base housing would print flat with no support but goes on its side (about 40 g), because its
