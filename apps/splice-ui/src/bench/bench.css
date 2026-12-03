@@ -482,7 +482,8 @@ body.wb-dragging { cursor: grabbing; user-select: none; }
 .wb-progress li.is-case:first-child { margin-top: 0; }
 .wb-progress li.is-mesh { padding-left: 22px; color: var(--b-text-2); }
 .wb-progress-result { color: var(--b-text-2); white-space: nowrap; }
-.wb-progress li.is-case .wb-progress-result { color: var(--b-text); }
+.wb-progress li.is-case .wb-progress-result { color: var(--b-text); white-space: normal; text-align: right; }
+.wb-progress li.is-case .wb-progress-step { flex: none; }
 .wb-progress li.is-open .wb-progress-result { color: var(--b-accent); animation: wb-pulse 1s ease-in-out infinite alternate; }
 .wb-progress li.is-failed .wb-progress-result { color: var(--b-failed); white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .wb-progress li.is-open .wb-progress-result { animation: none; } }
