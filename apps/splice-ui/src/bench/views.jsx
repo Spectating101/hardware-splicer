@@ -428,7 +428,7 @@ export function progressLines(events) {
     if (e.event === "case_start") lines.push({ key: `c${e.index}`, kind: "case", text: `Case ${e.index} of ${e.of}: ${e.case}`, open: true });
     else if (e.event === "case_done") {
       const c = lines.find((l) => l.key === `c${e.index}`);
-      if (c) { c.open = false; c.result = e.factor_of_safety != null ? `factor of safety ${e.factor_of_safety}` : "did not run"; }
+      if (c) { c.open = false; c.result = e.factor_of_safety != null ? `factor of safety ${e.factor_of_safety}` : (e.note ?? "did not run"); }
     } else if (e.event === "mesh_start") {
       lines.push({ key: `m${where}${e.index}`, kind: "mesh", text: `${e.mesh_size_mm} mm mesh (${e.index} of ${e.of})`, open: true, t: e.t });
     } else if (e.event === "mesh_done" || e.event === "mesh_stopped") {

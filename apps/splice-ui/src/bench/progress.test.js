@@ -54,4 +54,12 @@ describe("long tool runs", () => {
       ["2.5 mm mesh (1 of 2)", "open"],
     ]);
   });
+
+  it("shows a finished part's note when it has no factor of safety (the print check)", () => {
+    const lines = progressLines([
+      { t: 0, event: "case_start", index: 1, of: 1, case: "gripper_jaw" },
+      { t: 8, event: "case_done", index: 1, of: 1, case: "gripper_jaw", note: "print +z up: factor of safety 2.21, 17% support" },
+    ]);
+    expect(lines.map((l) => l.result)).toEqual(["print +z up: factor of safety 2.21, 17% support"]);
+  });
 });
