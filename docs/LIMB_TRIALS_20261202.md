@@ -40,12 +40,20 @@ Records:
   grips it and loaded by the next servo's stall, faces given as points. `hs_fem_build_cases` runs them all, with the
   progress of each mesh shown in the tool panel as it finishes. The check also allows for print direction: printed PLA
   is far weaker across its layers (Prusament: 17 MPa interlayer adhesion against 51 MPa in-plane yield), so each build
-  direction gets its own factor of safety and a part that holds only one way up is flagged.
+  direction gets its own factor of safety and a part that does not hold every way up is flagged.
 - Run on all 16 cases, it found a second weak part. Rev B's gripper base reached a factor of safety of 1.43 at best:
   the web under its servo bracket ended in a sharp corner, and the peak there rose with every finer mesh. A 5 mm fillet
   settles it at 3.11 printed y up. It also found a sharp corner left on the jaw (the bar's back end), now filleted.
-  Every part on both revisions now holds at 3.1 or more printed the right way up. Rev B's jaw, gripper base and wrist
-  must be printed one particular way: another way they fall to 1.44-1.75.
+  Every part on both revisions now holds at 3.1 or more printed the right way up. Rev B's gripper base holds only
+  y up (1.69 x up, 1.44 z up); rev B's jaw fails x up (1.6) and its wrist fails z up (1.75).
+- HS can now plan how each part goes on the bed. `hs_print_check` slices every part six ways with PrusaSlicer 2.9.2
+  (Prusa's MK4S profiles, fully filled to match the strength data) and measures the filament each way lays as support.
+  With the stall record it picks, per part, the direction that holds at 2 or more with least support (settled figures
+  first). Both revisions have a direction for every part: 77.3 g of support and 24.8 h for rev A, 99.3 g and 30.4 h for
+  rev B (`projects/hs-arm-a/print_plan.json`). Strength and printing pull apart on the jaws: rev B's is strongest y up
+  (3.7) but y up lays 28% of its filament as support, so the plan prints it z up (2.21, 17%). The unsettled corners
+  cost plastic: rev B's base housing would print flat with no support but goes on its side (about 40 g), because its
+  flat direction's figure did not settle.
 - HS can bring an STL back to CAD and check how close it is.
 - HS boards can become checked repair exercises in DEADBOARD. That gives the repair-diagnostics lane a source of test faults.
 
