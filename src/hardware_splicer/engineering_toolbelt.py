@@ -1004,6 +1004,8 @@ PRINT_CHECK_BOUNDARY = (
 )
 
 
+CORE_SOURCE = ("M. F. Ashby, 'Cellular Solids - Scaling of Properties' (Wiley-VCH 2002): sparse core E = E_s rho^2, "
+               "collapse 0.3 rho^1.5 sigma_y (bending) to rho/3 sigma_y (stretch); shell + smeared core after Porter et al. 2018")
 PRINT_SUPPORT_TIE = 0.02  # support shares this close count as equal: then less support on the part, then strength
 
 
@@ -1039,6 +1041,57 @@ def _strength_by_axis(record: Any, revision: str | None) -> dict[str, dict[str, 
 def _on_part(b: dict[str, Any]) -> str:
     on = b.get("support_on_part_g")
     return f"{on:g} g of support on the part, " if on is not None else ""
+
+
+def _choose_direction(best: dict[str, dict[str, Any]], axes: dict[str, dict[str, Any]], min_fos: float) -> dict[str, Any]:
+    """Pick the build direction: one that holds at ``min_fos`` (settled figures first), with least support (near-ties go
+    to less support standing on the part, then to strength). ``best``: the slicer's best sign per axis; ``axes``: per
+    axis {fos, settled}. Returns {factor_of_safety_by_axis, unsettled_axes, holds, choice, note, passed_unsettled?}."""
+    fos = {a: v["fos"] for a, v in axes.items()}
+    out: dict[str, Any] = {"factor_of_safety_by_axis": fos,
+                           "unsettled_axes": sorted(a for a, v in axes.items() if not v["settled"])}
+    holds = [a for a in best if fos.get(a, 0) >= min_fos]
+    out["holds"] = holds
+    if not holds:
+        out["choice"] = None
+        out["note"] = (f"no sliceable direction reaches factor of safety {min_fos:g} "
+                       f"({', '.join(f'{a} up {fos.get(a)}' for a in sorted(fos))})")
+        return out
+    # A settled figure is preferred over a larger one that kept moving with the mesh.
+    pool = [a for a in holds if axes[a]["settled"]] or holds
+    least = min(best[a]["support_share"] for a in pool)
+    tied = [a for a in pool if best[a]["support_share"] <= least + PRINT_SUPPORT_TIE]
+    # Among near-equal support, support standing on the part (it scars the part and may not come out) decides first,
+    # then strength.
+    fewest = min(best[a]["on_part_share"] for a in tied)
+    tied = [a for a in tied if best[a]["on_part_share"] <= fewest + PRINT_SUPPORT_TIE]
+    pick = max(tied, key=lambda a: (fos[a], best[a]["bed_contact_mm2"]))
+    strongest = max(fos, key=lambda a: fos[a])
+    passed = [a for a in holds if a not in pool and best[a]["support_share"] < best[pick]["support_share"] - PRINT_SUPPORT_TIE]
+    out["choice"] = {**best[pick], "axis": pick, "factor_of_safety": fos[pick]}
+    out["note"] = (
+        f"print {best[pick]['up']} up: factor of safety {fos[pick]}, {_on_part(best[pick])}{best[pick]['support_share']:.0%} "
+        f"support ({best[pick]['support_g']} g of {best[pick]['grams']} g)"
+        + (f"; the strongest way, {strongest} up ({fos[strongest]}"
+           + ("" if axes[strongest]["settled"] else ", a figure that did not settle")
+           + f"), takes {best[strongest]['support_share']:.0%} support"
+           + (f", {best[strongest]['support_on_part_g']:g} g of it on the part" if best[strongest].get("support_on_part_g") else "")
+           if strongest != pick and strongest in best and strongest not in passed else "")
+        + ("; the only way up that holds" if len(holds) == 1 else "")
+        + "".join(f"; {a} up would take {best[a]['support_share']:.0%} support"
+                  + (f" ({best[a]['support_on_part_g']:g} g on the part)" if best[a].get("support_on_part_g") is not None else "")
+                  + f" at {fos[a]}, but that figure did not settle" for a in passed)
+        + ("; this direction's figure did not settle either" if not axes[pick]["settled"] else "")
+    )
+    if passed:
+        out["passed_unsettled"] = passed
+    return out
+
+
+def _axes_from_result(res: dict[str, Any], layer_mpa: float) -> dict[str, dict[str, Any]]:
+    """{axis: {fos, settled}} from one stall check's by_print_up, as _strength_by_axis reads a record."""
+    return _strength_by_axis({"material": {"layer_mpa": layer_mpa}, "rows": [{"part": "p", "by_print_up": res.get("by_print_up") or {}}]},
+                             None).get("p", {})
 
 
 def _print_check(args, project):
@@ -1083,46 +1136,10 @@ def _print_check(args, project):
         part: dict[str, Any] = {"part": stl.stem, "stl": str(shown), "directions": sliced["directions"], "best_per_axis": best}
         axes = strength.get(stl.stem)
         if axes:
-            fos = {a: v["fos"] for a, v in axes.items()}
-            part["factor_of_safety_by_axis"] = fos
-            part["unsettled_axes"] = sorted(a for a, v in axes.items() if not v["settled"])
-            holds = [a for a in best if fos.get(a, 0) >= min_fos]
-            part["holds"] = holds
-            if not holds:
-                part["choice"] = None
-                problems.append(f"{stl.stem}: no sliceable direction reaches factor of safety {min_fos:g} "
-                                f"({', '.join(f'{a} up {fos.get(a)}' for a in sorted(fos))})")
-            else:
-                # A settled figure is preferred over a larger one that kept moving with the mesh.
-                pool = [a for a in holds if axes[a]["settled"]] or holds
-                least = min(best[a]["support_share"] for a in pool)
-                tied = [a for a in pool if best[a]["support_share"] <= least + PRINT_SUPPORT_TIE]
-                # Among near-equal support, support standing on the part (it scars the part and may not come out)
-                # decides first, then strength.
-                fewest = min(best[a]["on_part_share"] for a in tied)
-                tied = [a for a in tied if best[a]["on_part_share"] <= fewest + PRINT_SUPPORT_TIE]
-                pick = max(tied, key=lambda a: (fos[a], best[a]["bed_contact_mm2"]))
-                strongest = max(fos, key=lambda a: fos[a])
-                passed = [a for a in holds if a not in pool and best[a]["support_share"] < best[pick]["support_share"] - PRINT_SUPPORT_TIE]
-                part["choice"] = {**best[pick], "axis": pick, "factor_of_safety": fos[pick]}
-                part["note"] = (
-                    f"print {best[pick]['up']} up: factor of safety {fos[pick]}, {_on_part(best[pick])}{best[pick]['support_share']:.0%} "
-                    f"support ({best[pick]['support_g']} g of {best[pick]['grams']} g)"
-                    + (f"; the strongest way, {strongest} up ({fos[strongest]}"
-                       + ("" if axes[strongest]["settled"] else ", a figure that did not settle")
-                       + f"), takes {best[strongest]['support_share']:.0%} support"
-                       + (f", {best[strongest]['support_on_part_g']:g} g of it on the part"
-                          if best[strongest].get("support_on_part_g") else "")
-                       if strongest != pick and strongest in best and strongest not in passed else "")
-                    + ("; the only way up that holds" if len(holds) == 1 else "")
-                    + "".join(f"; {a} up would take {best[a]['support_share']:.0%} support"
-                              + (f" ({best[a]['support_on_part_g']:g} g on the part)" if best[a].get("support_on_part_g") is not None else "")
-                              + f" at {fos[a]}, but that figure "
-                              f"did not settle" for a in passed)
-                    + ("; this direction's figure did not settle either" if not axes[pick]["settled"] else "")
-                )
-                if passed:
-                    part["passed_unsettled"] = passed
+            chosen_dir = _choose_direction(best, axes, min_fos)
+            part.update(chosen_dir)
+            if part["choice"] is None:
+                problems.append(f"{stl.stem}: {part['note']}")
         elif strength:
             part["note"] = "no stall case for this part in the strength record"
         parts.append(part)
@@ -1142,6 +1159,126 @@ def _print_check(args, project):
     return _envelope(bool(parts), summary, {"parts": parts, "min_safety_factor": min_fos, "rule": rule, "settings": sl},
                      problems=problems, sources=["PrusaSlicer 2.9.2 vendor bundle PrusaResearch.ini"],
                      boundary=PRINT_CHECK_BOUNDARY)
+
+
+PRINT_PROFILES = {
+    "default": {"fill_density": "15%", "overrides": {},
+                "label": "Prusa MK4S 0.20mm STRUCTURAL as shipped: 2 perimeters, 15% grid"},
+    "4_perimeters": {"fill_density": "15%", "overrides": {"perimeters": 4},
+                     "label": "4 perimeters, 15% grid (perimeters add strength per gram faster than infill)"},
+    "so101": {"fill_density": "30%",
+              "overrides": {"perimeters": 4, "fill_pattern": "gyroid", "top_solid_layers": 5, "bottom_solid_layers": 5},
+              "label": "SO-101's own print file: 4 walls, 30% gyroid, 5 top / 5 bottom layers"},
+}
+PRINTED_PART_BOUNDARY = (
+    "Linear static at the given load. As printed: the slice's solid shell is solid PLA, its sparse core smeared by "
+    "Gibson-Ashby scaling (bending-dominated stiffness); the factor of safety is the shell's, against in-plane yield "
+    "and the layer bond along the build direction; the core's crush figure is a range. Elements larger than the "
+    "perimeters mix shell and core by share. Not checked: fatigue, creep, impact, screws and contact, a physical print."
+)
+
+
+def _printed_part_check(args, project):
+    """Will this printed part hold? Solid stress by build direction, a slice six ways, then the chosen direction
+    checked as printed under each print profile; the lightest profile that holds is recommended."""
+    import tempfile
+
+    from .integrations import prusaslicer
+
+    base = project.root if project else REPO
+    step = _resolve_in(args["step"], base)
+    if not step.is_file():
+        msg = f"no STEP file at {step}"
+        return _envelope(False, msg, {"error": msg}, problems=[msg], boundary=PRINTED_PART_BOUNDARY)
+    min_fos = float(args.get("min_safety_factor", DEFAULT_MIN_SAFETY_FACTOR))
+    names = list(args.get("profiles") or ["default", "4_perimeters", "so101"])
+    bad = [n for n in names if n not in PRINT_PROFILES]
+    if bad:
+        msg = f"unknown print profile {', '.join(bad)}; known: {', '.join(PRINT_PROFILES)}"
+        return _envelope(False, msg, {"error": msg}, problems=[msg], boundary=PRINTED_PART_BOUNDARY)
+    sink = _progress_sink()
+    stages = 2 + len(names)
+    material = {**DEFAULT_PLA_MATERIAL, **dict(args.get("material") or {})}
+    stall_args = {k: v for k, v in args.items() if k not in ("step", "stl", "profiles", "as_printed", "print_up")}
+
+    def stage(i, label, run):
+        if sink:
+            sink({"event": "case_start", "index": i, "of": stages, "case": label})
+
+        def fwd(ev):
+            sink({**ev, "case": label, "case_index": i, "cases": stages})
+
+        out = run(fwd if sink else None)
+        return out
+
+    with tempfile.TemporaryDirectory(prefix="hs_part_") as tmp:
+        try:
+            stl = _resolve_in(args["stl"], base) if args.get("stl") else prusaslicer.step_to_stl(step, Path(tmp) / f"{step.stem}.stl")
+        except (ValueError, OSError) as exc:
+            return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=PRINTED_PART_BOUNDARY)
+        solid, solid_problems, solid_summary = stage(1, "solid model, every build direction",
+                                                     lambda fwd: _stall_case(stall_args, step, on_progress=fwd))
+        if sink:
+            sink({"event": "case_done", "index": 1, "of": stages, "case": "solid model, every build direction",
+                  "factor_of_safety": solid.get("factor_of_safety") if solid else None})
+        if solid is None:
+            return _envelope(False, solid_summary, {"error": solid_summary}, problems=solid_problems, boundary=PRINTED_PART_BOUNDARY)
+
+        def slice_all(_fwd):
+            return prusaslicer.slice_directions(stl, fill_density=PRINT_PROFILES[names[0]]["fill_density"],
+                                                overrides=PRINT_PROFILES[names[0]]["overrides"])
+        try:
+            sliced = stage(2, "slice six ways", slice_all)
+        except (prusaslicer.PrusaSlicerMissing, ValueError, OSError) as exc:
+            return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=PRINTED_PART_BOUNDARY)
+        best = prusaslicer.best_per_axis(sliced["directions"])
+        direction = _choose_direction(best, _axes_from_result(solid, float(material.get("layer_mpa") or 17)), min_fos)
+        if sink:
+            sink({"event": "case_done", "index": 2, "of": stages, "case": "slice six ways", "note": direction["note"]})
+        result: dict[str, Any] = {"step": str(step.relative_to(base) if step.is_relative_to(base) else step),
+                                  "solid": {"factor_of_safety": solid.get("factor_of_safety"), "summary": solid_summary,
+                                            "flags": solid_problems},
+                                  "direction": {k: direction[k] for k in direction if k != "choice"} | {"choice": direction["choice"]},
+                                  "profiles": [], "min_safety_factor": min_fos, "load_scale": args.get("load_scale", 1.0)}
+        problems: list[str] = []
+        if direction["choice"] is None:
+            problems.append(f"even as a solid part, {direction['note']}")
+            return _envelope(False, f"does not hold even as a solid part: {direction['note']}", result, problems=problems,
+                             boundary=PRINTED_PART_BOUNDARY)
+        up = direction["choice"]["up"]
+        for k, name in enumerate(names, 3):
+            prof = PRINT_PROFILES[name]
+            label = f"as printed {up} up, {name}"
+            spec = {"up": up, "fill_density": prof["fill_density"], "overrides": prof["overrides"], "stl": str(stl)}
+            res, probs, summ = stage(k, label, lambda fwd, spec=spec: _stall_case({**stall_args, "as_printed": spec}, step, on_progress=fwd))
+            row: dict[str, Any] = {"profile": name, "label": prof["label"], "summary": summ, "flags": probs}
+            if res:
+                ap = res["as_printed"]
+                row.update(factor_of_safety=res["factor_of_safety"], governs=res["governs"],
+                           core_fos_range=[ap.get("core_fos"), ap.get("core_fos_if_stretch_dominated")],
+                           part_g=round(ap["slice"]["grams"] - ap["slice"]["support_g"], 1), support_g=ap["slice"]["support_g"],
+                           hours=round(ap["slice"]["seconds"] / 3600, 2), converged=res["converged"])
+            result["profiles"].append(row)
+            if sink:
+                sink({"event": "case_done", "index": k, "of": stages, "case": label, "factor_of_safety": row.get("factor_of_safety")})
+    holding = [r for r in result["profiles"] if isinstance(r.get("factor_of_safety"), (int, float)) and r["factor_of_safety"] >= min_fos]
+    pick = min(holding, key=lambda r: r["part_g"]) if holding else None
+    result["recommended"] = pick and {k: pick[k] for k in ("profile", "label", "factor_of_safety", "part_g", "support_g", "hours")}
+    solid_fos = solid.get("factor_of_safety")
+    if pick:
+        summary = (f"print {up} up with {pick['profile']} ({pick['label']}): factor of safety {pick['factor_of_safety']} as printed "
+                   f"(solid {solid_fos}), {pick['part_g']} g plus {pick['support_g']} g support, {pick['hours']} h")
+        core = pick.get("core_fos_range") or [None, None]
+        if isinstance(core[0], (int, float)) and core[0] < min_fos:
+            problems.append(f"{pick['profile']}: the sparse core may crush, {core[0]} to {core[1]}")
+    else:
+        top = max((r for r in result["profiles"] if isinstance(r.get("factor_of_safety"), (int, float))),
+                  key=lambda r: r["factor_of_safety"], default=None)
+        summary = (f"no print profile holds at {min_fos:g} printed {up} up (solid {solid_fos})"
+                   + (f"; best {top['profile']} at {top['factor_of_safety']}" if top else ""))
+        problems.append(summary)
+    return _envelope(pick is not None, summary, result, problems=problems,
+                     sources=[DEFAULT_PLA_MATERIAL["source"], CORE_SOURCE], boundary=PRINTED_PART_BOUNDARY)
 
 
 def _mesh_to_cad(args, project):
@@ -1602,6 +1739,25 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "directions": {"type": "array", "items": {"type": "string", "enum": ["+x", "-x", "+y", "-y", "+z", "-z"]}}},
                   ["stl"]), _print_check,
              check_key=lambda a: f"print_check:{a.get('stl')}"),
+    ToolSpec("hs_printed_part_check", "Will this printed part hold? Give a STEP part, where it is held and what loads it "
+             "(points on faces, as hs_fem_link_check). HS checks it solid for each build direction, slices it six ways and "
+             "picks the direction that holds with least support, then checks that direction as printed (solid shell from the "
+             "G-code, sparse core by Gibson-Ashby) under each print profile, and recommends the lightest that holds.",
+             _obj({"step": {"type": "string"}, "stl": {"type": "string", "description": "same frame as the STEP (default: tessellated from it)"},
+                   "axis_mm": {"type": "array", "items": {"type": "number"}},
+                   "clamp_at": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
+                   "load_at": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
+                   "effort_nm": {"type": "number"}, "force_n": {"type": "array", "items": {"type": "number"}},
+                   "moment_axis": {"type": "array", "items": {"type": "number"}},
+                   "clamp_radius_mm": {"type": "number"}, "clamp_axis": {"type": "array", "items": {"type": "number"}},
+                   "clamp_centre_mm": {"type": "array", "items": {"type": "number"}},
+                   "load_scale": {"type": "number", "description": "share of the load, e.g. 0.5 for a servo torque-limited to half"},
+                   "profiles": {"type": "array", "items": {"type": "string", "enum": list(PRINT_PROFILES)},
+                                "description": "print profiles to try, lightest first (default all)"},
+                   "mesh_study_mm": {"type": "array", "items": {"type": "number"}},
+                   "min_safety_factor": {"type": "number", "description": "default 2"}},
+                  ["step", "axis_mm"]), _printed_part_check,
+             check_key=lambda a: f"printed_part:{a.get('step')}"),
     ToolSpec("hs_mesh_to_cad", "Convert an STL mesh to a B-rep STEP solid via mesh2cad (retrying once without --cadquery "
              "if script generation is refused), and optionally score against a reference STEP using point-sampled IoU.",
              _obj({"stl": {"type": "string"}, "out_step": {"type": "string"},
