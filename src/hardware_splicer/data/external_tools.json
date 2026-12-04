@@ -222,7 +222,7 @@
    "how": "separate program (fieldcraft-cli over MCP); hs_fem_link_check",
    "status": "integrated",
    "measured": "HS-ARM-A's 16 build load cases (both revisions, horn-grip clamps, by print direction): every part at FoS 3.1 or more printed the right way up, 1.5-15 min per case. Found two weak parts and HS filleted them: the gripper jaw (1.1-1.2 as first built) and rev B's gripper base (1.43); rev B's gripper base holds only y up, and its jaw and wrist each fail one way up. Six cases at sharp corners do not settle. As printed (solid shell from the G-code, sparse core by Gibson-Ashby; hs_printed_part_check): SO-101's moving jaw, an outside part with no breakage reports, reads 4.66 at its own settings and LeRobot's torque limit; HS-ARM-A's jaws fall from 2.2-2.8 solid to 0.7-1.3 at Prusa's default 15% and need denser settings or the limit",
-   "record": "projects/hs-arm-a/fea/build_stall_cases.json; projects/hs-arm-a/fea/as_printed.json"
+   "record": "projects/hs-arm-a/fea/as_printed.json"
   },
   {
    "role": "simulation",
