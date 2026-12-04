@@ -62,6 +62,12 @@ class RegisteredCase:
             for board, pitch in (('board_width_mm', 'hole_pitch_x_mm'), ('board_depth_mm', 'hole_pitch_y_mm')):
                 if result[board] < result[pitch] + 4.6 - 1e-9:
                     raise ValueError(f'{board} must exceed {pitch} by at least 4.6 mm to seat the support shoulders.')
+        if self.case_id == 'ender3-penplotter':
+            for axis in ('width', 'height'):
+                # Archived four-setting adapters keep their original square paper.
+                paper = result.get(f'paper_{axis}_mm', 180.)
+                if result[f'drawing_{axis}_mm'] + 20 > paper:
+                    raise ValueError('The drawing viewport needs at least 10 mm of paper on each side.')
         return result
 
     def resolve(self, current, change_request='', overrides=None):
@@ -170,8 +176,9 @@ PLOTTER = RegisteredCase(
      'reports/verification.json', 'reports/export_manifest.json'),
     ('scripts/build.py', 'scripts/simulate.py', 'scripts/verify.py'),
     'scripts/verify.py', 'reports/engineering.json', 'reports/verification.json',
-    {'drawing_width_mm': (100, 60, 140), 'drawing_height_mm': (80, 40, 140),
-     'pen_diameter_mm': (10, 8, 12), 'pen_lift_mm': (3, 2, 5)})
+    {'drawing_width_mm': (100, 60, 190), 'drawing_height_mm': (80, 40, 140),
+     'pen_diameter_mm': (10, 8, 12), 'pen_lift_mm': (3, 2, 5),
+     'paper_width_mm': (180, 100, 220), 'paper_height_mm': (180, 100, 220)})
 
 PCB_NEST = RegisteredCase(
     'rectangular-pcb-nest', 'Rectangular PCB inspection fixture', ROOT / 'projects/pcb-inspection-nest',
@@ -242,15 +249,17 @@ CHECK_REQUIREMENTS = {
         # build.py writes the geometry checks; simulate.py appends the motion_*
         # checks from G-code it generates and replays. The pen bore and envelope take
         # pen_diameter_mm, so donor_interference keeps it. XY positions take only the
-        # drawing size; Z positions and the travel/lift checks take pen_lift_mm.
+        # drawing size; Z positions and the travel/lift checks take pen_lift_mm. The sheet
+        # is centred, so paper_width_mm/paper_height_mm enter only the paper checks
+        # (paper_on_bed, the two drawing_paper_margin checks, motion_ink_paper_margin).
         # Mount pitch, bolt engagement, beam proxy, T-nut fit and fixture clearance
         # are fixed numbers or retained vendor geometry. A brief's drawing
         # (sources/prompt-drawing.json) replaces the built-in strokes in simulate.py; it is
         # scaled by the same drawing size, so the motion checks read the same requirements.
         'evaluator_sha256': {
-            'scripts/common.py': '753dcc16b79181e21aa05a4c13c305da6c7451015a861911214330d753b75614',
-            'scripts/build.py': '4f874a06cc7c9417104fb2c1ba5da18102da647f89b0deb77511bbac44a9e96d',
-            'scripts/simulate.py': '226376a6dca509daea5b2a1aeb7f6c250c9067eaa81a06c7b85bbe3736f9a439',
+            'scripts/common.py': '513b47bdae0ae3f4312ae0df056aac2b0bfe6c6f343308e4ad0c77c7b3467681',
+            'scripts/build.py': '661260d41b6c43783333f534fee157cff9ea60b0e57d8aeb826dcf9803996ec5',
+            'scripts/simulate.py': 'c5f97087fad00baedf7a741c6c3530030e7d5197946405d0b7746781579d685f',
         },
         'checks': {
             'manufacturer_mount_pitch': (),
@@ -259,12 +268,18 @@ CHECK_REQUIREMENTS = {
             'beam_proxy': (),
             'bed_limited_drawing_width': ('drawing_width_mm',),
             'bed_limited_drawing_height': ('drawing_height_mm',),
+            'paper_on_bed': ('paper_width_mm', 'paper_height_mm'),
+            'drawing_paper_margin_x': ('drawing_width_mm', 'paper_width_mm'),
+            'drawing_paper_margin_y': ('drawing_height_mm', 'paper_height_mm'),
+            'viewport_controller_travel': ('drawing_width_mm', 'drawing_height_mm'),
             'parking_tnut_profile_fit': (),
             'parking_hotend_clearance': ('pen_lift_mm',),
             'motion_pen_tip_on_bed': ('drawing_width_mm', 'drawing_height_mm'),
             'motion_fixture_vertical_clearance': (),
             'motion_controller_travel': ('drawing_width_mm', 'drawing_height_mm'),
             'motion_pen_up_travel': ('drawing_width_mm', 'drawing_height_mm', 'pen_lift_mm'),
+            'motion_ink_paper_margin': ('drawing_width_mm', 'drawing_height_mm', 'paper_width_mm', 'paper_height_mm'),
+            'motion_ink_in_viewport': ('drawing_width_mm', 'drawing_height_mm'),
             'motion_pen_lift_clearance': ('pen_lift_mm',),
             'motion_Z_travel': ('pen_lift_mm',),
         },

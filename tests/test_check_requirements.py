@@ -76,10 +76,24 @@ def test_an_edited_evaluator_falls_back_to_every_requirement(tmp_path, case_id, 
 
 
 def _perturbed(case, base):
-    """One changed value per requirement: its bound farthest from the default."""
+    """One changed value per requirement: its bound farthest from the default.
+
+    A bound the case refuses next to the other defaults (the plotter's paper
+    must leave its drawing 10 mm each side) gives way to the other bound, so
+    every rerun is a request the study accepts.
+    """
     result = {}
     for name, (_, low, high) in case.requirements.items():
-        result[name] = high if abs(high - base[name]) >= abs(base[name] - low) else low
+        far, near = (high, low) if abs(high - base[name]) >= abs(base[name] - low) else (low, high)
+        for value in (far, near):
+            try:
+                case.validate({**base, name: value})
+            except ValueError:
+                continue
+            result[name] = value
+            break
+        else:
+            raise AssertionError(f'no valid bound to perturb {name}')
     return result
 
 
