@@ -92,6 +92,11 @@ def _fast_compile_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HARDWARE_SPLICER_JLC_ENRICH", "0")
     monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
     monkeypatch.delenv("QWEN_API_KEY", raising=False)
+    # no live model calls from unit tests: not the owner's private keys file, not Gemini, not Claude on the plan
+    monkeypatch.setenv("HARDWARE_SPLICER_KEYS_FILE", "/nonexistent/hs-test-keys.env")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setenv("HARDWARE_SPLICER_CLAUDE_CLI", "hs-test-no-claude")
     monkeypatch.setenv("HARDWARE_SPLICER_OFFLINE_COMPOSE", "1")
     monkeypatch.setenv("HARDWARE_SPLICER_OFFLINE_SALVAGE", "1")
     monkeypatch.setenv("HARDWARE_SPLICER_OFFLINE_PHRASE_EXPAND", "1")

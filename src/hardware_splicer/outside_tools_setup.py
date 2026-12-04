@@ -39,8 +39,10 @@ MANUAL = {
 
 def tools_dir() -> Path:
     """HS's tools folder: HARDWARE_SPLICER_TOOLS_DIR, else ~/.local/share/hardware-splicer/tools."""
+    from .env_local import user_home
+
     given = os.environ.get("HARDWARE_SPLICER_TOOLS_DIR")
-    return Path(given).expanduser() if given else Path(os.path.expanduser("~")) / ".local/share/hardware-splicer/tools"
+    return Path(given).expanduser() if given else user_home() / ".local/share/hardware-splicer/tools"
 
 
 @dataclass
