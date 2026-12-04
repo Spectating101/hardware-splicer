@@ -161,3 +161,23 @@ def test_krt_routing_chain_feedback_record_schema_and_files():
     for step in data["results"]:
         if step.get("record"):
             assert Path(step["record"]).is_file(), f"Missing benchmark record {step['record']}"
+
+
+def test_toolbelt_reads_a_packet_file_and_refuses_a_tampered_one(tmp_path, monkeypatch):
+    from hardware_splicer import engineering_toolbelt as tb
+
+    monkeypatch.setattr(tb, "REPO", tmp_path)  # packets are read from the repository or a project, nowhere else
+
+    good = tmp_path / "packet.json"
+    good.write_text(json.dumps(_make_valid_packet()), encoding="utf-8")
+    env = tb.call("hs_atlas_intake", {"packet": str(good)})
+    assert env["ok"], env
+    assert env["summary"].endswith("1 new leads to test")
+    assert env["result"]["authorizes_fabrication"] is False
+
+    bad_packet = _make_valid_packet()
+    bad_packet["brief"] = "Tampered"
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(bad_packet), encoding="utf-8")
+    env = tb.call("hs_atlas_intake", {"packet": str(bad)})
+    assert not env["ok"] and env["summary"].startswith("packet rejected")

@@ -467,6 +467,27 @@ def _prism_route_metrics(args, project):
     )
 
 
+def _atlas_intake(args, project):
+    """Verify a Cite-Refinery lead packet and sort its tools into integrated, known candidates and new leads."""
+    import json as _json
+    from . import atlas_handoff_intake as intake
+    path = _readable(str(args["packet"]), project)
+    try:
+        packet = _json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return _envelope(False, f"cannot read {path.name}: {exc}", {"error": str(exc)}, problems=[str(exc)])
+    res = intake.ingest_atlas_handoff(packet, expected_target=args.get("target", "Hardware-Splicer") or None,
+                                      max_age_days=float(args.get("max_age_days", 7.0)),
+                                      allow_stale=bool(args.get("allow_stale", False)))
+    boundary = "A lead packet is a reference: it promotes no engineering claim and authorises no fabrication or power-on."
+    if not res["ok"]:
+        return _envelope(False, "packet rejected: " + "; ".join(res["errors"]), res, problems=res["errors"], boundary=boundary)
+    s = res["summary"]
+    summary = (f"{s['already_integrated']} already integrated, {s['known_candidates']} known candidates, "
+               f"{s['new_untested_leads']} new leads to test")
+    return _envelope(True, summary, res, problems=res.get("warnings") or [], boundary=boundary)
+
+
 def _energy(args, _project):
     from . import energy_budget
     res = energy_budget.check_energy(args["spec"])
@@ -1679,6 +1700,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "via KiCAD-Prism's standalone Rust CLI (prism-kicad, Apache-2.0; zero KiCad dependency). Needs prism-kicad on PATH "
              "or HARDWARE_SPLICER_PRISM_BIN set.",
              _obj({"project": {"type": "string"}, "max_diff_skew_mm": {"type": "number"}}, ["project"]), _prism_route_metrics),
+    ToolSpec("hs_atlas_intake", "Read a Cite-Refinery atlas lead packet (cite-refinery.atlas-lead-handoff.v1): check its digest, "
+             "target and age, and sort its tools into those HS already integrates, known candidates and new leads to test.",
+             _obj({"packet": {"type": "string"}, "target": {"type": "string"}, "max_age_days": {"type": "number"},
+                   "allow_stale": {"type": "boolean"}}, ["packet"]), _atlas_intake),
     ToolSpec("hs_rocker_bogie", "Six-wheel rocker-bogie: wheel load split from the link geometry, highest step the front wheels "
              "climb (quasi-static edge model up to one wheel radius, then a wall-friction phase), and with spec.drive the cited "
              "gearmotors ranked by step-torque margin.",
