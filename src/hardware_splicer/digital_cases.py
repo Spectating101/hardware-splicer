@@ -244,11 +244,13 @@ CHECK_REQUIREMENTS = {
         # pen_diameter_mm, so donor_interference keeps it. XY positions take only the
         # drawing size; Z positions and the travel/lift checks take pen_lift_mm.
         # Mount pitch, bolt engagement, beam proxy, T-nut fit and fixture clearance
-        # are fixed numbers or retained vendor geometry.
+        # are fixed numbers or retained vendor geometry. A brief's drawing
+        # (sources/prompt-drawing.json) replaces the built-in strokes in simulate.py; it is
+        # scaled by the same drawing size, so the motion checks read the same requirements.
         'evaluator_sha256': {
             'scripts/common.py': '753dcc16b79181e21aa05a4c13c305da6c7451015a861911214330d753b75614',
             'scripts/build.py': '4f874a06cc7c9417104fb2c1ba5da18102da647f89b0deb77511bbac44a9e96d',
-            'scripts/simulate.py': 'bdf37e739f3f3c01636bb994e4a6e7fbc789ffae80b56227bf10293a30a90783',
+            'scripts/simulate.py': '226376a6dca509daea5b2a1aeb7f6c250c9067eaa81a06c7b85bbe3736f9a439',
         },
         'checks': {
             'manufacturer_mount_pitch': (),
