@@ -97,6 +97,7 @@ def _fast_compile_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     monkeypatch.setenv("HARDWARE_SPLICER_CLAUDE_CLI", "hs-test-no-claude")
+    monkeypatch.setenv("HARDWARE_SPLICER_AGY_DISABLED", "1")
     monkeypatch.setenv("HARDWARE_SPLICER_OFFLINE_COMPOSE", "1")
     monkeypatch.setenv("HARDWARE_SPLICER_OFFLINE_SALVAGE", "1")
     monkeypatch.setenv("HARDWARE_SPLICER_OFFLINE_PHRASE_EXPAND", "1")
