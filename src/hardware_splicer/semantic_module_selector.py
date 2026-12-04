@@ -79,7 +79,10 @@ def _extract_json_object(text: str) -> Dict[str, Any]:
     if value.startswith("```"):
         value = re.sub(r"^```(?:json)?\s*", "", value)
         value = re.sub(r"\s*```$", "", value)
-    parsed = json.loads(value)
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError as exc:  # a model reply that is not JSON is unresolved, not a crash
+        raise SemanticSelectionError("response is not valid JSON") from exc
     if not isinstance(parsed, Mapping):
         raise SemanticSelectionError("module selection response must be a JSON object")
     return dict(parsed)
