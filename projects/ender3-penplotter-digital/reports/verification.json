@@ -35,11 +35,6 @@
       "detail": "sources/E plate.pdf"
     },
     {
-      "name": "source_hash_01 MAIN ASM Ender_3.STEP",
-      "passed": true,
-      "detail": "sources/01 MAIN ASM Ender_3.STEP"
-    },
-    {
       "name": "source_hash_E plate.SLDPRT",
       "passed": true,
       "detail": "sources/E plate.SLDPRT"
@@ -78,6 +73,11 @@
       "name": "stock_temperature_protection_evidence",
       "passed": true,
       "detail": "Both stock temperature sensors required at ambient above5C; protection unchanged; boot not tested"
+    },
+    {
+      "name": "manufacturer_travel_limits",
+      "passed": true,
+      "detail": "Pinned manufacturer configuration defines a 235 mm bed and 0..235 mm XY travel"
     },
     {
       "name": "manufacturer_interface_axes",
@@ -170,6 +170,11 @@
       "detail": "STEP/GLB reopened; detailed mount plus >=20 named bodies"
     },
     {
+      "name": "requested_paper_geometry",
+      "passed": true,
+      "detail": "Reopened STEP and transformed GLB agree with requested centered sheet dimensions and solid volume"
+    },
+    {
       "name": "GLB_STEP_volume",
       "passed": true,
       "detail": "World-space GLB volume agrees with full STEP within 0.3%"
@@ -208,6 +213,16 @@
       "name": "SVG_Gcode_geometric_roundtrip",
       "passed": true,
       "detail": "Every vector pen-down segment agrees after offset and scaling"
+    },
+    {
+      "name": "emitted_ink_paper_margin",
+      "passed": true,
+      "detail": "Every decoded ink endpoint leaves 10 mm inside the delivered paper; 0.00011 mm serialization tolerance"
+    },
+    {
+      "name": "emitted_ink_viewport_containment",
+      "passed": true,
+      "detail": "Decoded ink stays inside the requested source viewport; affine segments are bounded by their endpoints"
     },
     {
       "name": "requested_pen_up_lift",
@@ -260,6 +275,17 @@
     "draw_length_mm": 771.8085921943639,
     "segment_count": 305,
     "non_drawing_XY_without_lift": 0,
+    "source_canvas_scale_mm_per_unit": 1.0,
+    "source_canvas_width_mm": 100.0,
+    "source_canvas_height_mm": 80.0,
+    "paper_width_mm": 180.0,
+    "paper_height_mm": 180.0,
+    "paper_bed_margin_mm": 27.5,
+    "drawing_paper_margin_x_mm": 40.0,
+    "drawing_paper_margin_y_mm": 50.0,
+    "viewport_controller_margin_mm": 58.30000000000001,
+    "ink_paper_margin_mm": 44.0,
+    "ink_viewport_margin_mm": 2.5009999999999906,
     "mount_pitch_mm": 14.0,
     "mount_boss_front_mm": 7.0,
     "mount_bolt_engagement_mm": 4.0,
@@ -285,6 +311,8 @@
     "minimum_commanded_Z_mm": 0.0,
     "maximum_commanded_Z_mm": 3.0
   },
-  "excluded_large_provenance_files": [],
+  "excluded_large_provenance_files": [
+    "01 MAIN ASM Ender_3.STEP"
+  ],
   "verification_scope": "Independent local export reopening, source hashes, exact E-plate intersection, SVG/G-code/CSV roundtrip. No hardware or powered tests."
 }

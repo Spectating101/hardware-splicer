@@ -4,7 +4,9 @@
     "drawing_width_mm": 100.0,
     "drawing_height_mm": 80.0,
     "pen_diameter_mm": 10.0,
-    "pen_lift_mm": 3.0
+    "pen_lift_mm": 3.0,
+    "paper_width_mm": 180.0,
+    "paper_height_mm": 180.0
   },
   "requirements_met": true,
   "physical_validation_performed": false,
@@ -50,6 +52,22 @@
       "basis": "Assumed tape height <=1mm; uncertainty is not physical validation"
     },
     {
+      "id": "ink_paper_margin",
+      "passed": true,
+      "actual": 44.0,
+      "limit": 10.0,
+      "unit": "mm",
+      "basis": "Every emitted ink endpoint leaves 10 mm paper margin; 0.00011 mm serialization tolerance"
+    },
+    {
+      "id": "ink_in_viewport",
+      "passed": true,
+      "actual": 2.5009999999999906,
+      "limit": 0.0,
+      "unit": "mm",
+      "basis": "Every emitted ink segment stays inside the requested source viewport; 0.00011 mm serialization tolerance"
+    },
+    {
       "id": "Z_travel",
       "passed": true,
       "actual": 3.0,
@@ -59,12 +77,17 @@
     }
   ],
   "metrics": {
+    "source_canvas_scale_mm_per_unit": 1.0,
+    "source_canvas_width_mm": 100.0,
+    "source_canvas_height_mm": 80.0,
     "draw_length_mm": 771.8085921943645,
     "travel_length_mm": 560.2469361579608,
     "ideal_feed_time_s": 124.39320602733439,
     "segment_count": 305,
     "stroke_count": 12,
     "pen_center_bed_margin_mm": 71.5,
+    "ink_paper_margin_mm": 44.0,
+    "ink_viewport_margin_mm": 2.5009999999999906,
     "fixture_bed_clearance_mm": 29.0,
     "controller_travel_margin_mm": 70.30000000000001,
     "pen_lift_mm": 3.0,
