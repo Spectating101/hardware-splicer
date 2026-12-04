@@ -25,8 +25,8 @@ def test_every_recipe_is_pinned():
         for step in recipe.steps:
             if step[0] == "git":
                 assert len(step[2]) == 40, (recipe.name, "git steps pin a full commit")
-            if step[0] == "download":
-                assert len(step[3]) == 64, (recipe.name, "downloads pin a sha256")
+            if step[0] in ("download", "untar_url"):
+                assert step[3] and len(step[3]) == 64, (recipe.name, "downloads pin a sha256")
         assert recipe.env and all(k.startswith("HARDWARE_SPLICER_") for k in recipe.env), recipe.name
 
 
