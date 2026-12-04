@@ -750,7 +750,7 @@ def _kicad_happy(sch: Path, work: Path) -> dict[str, Any]:
     root = os.environ.get("HARDWARE_SPLICER_KICAD_HAPPY_ROOT")
     script = Path(root) / "skills/kicad/scripts/analyze_schematic.py" if root else None
     if script is None or not script.exists():
-        return {"ran": False, "why": "kicad-happy (MIT, aklofas/kicad-happy) is not set up: clone it and set HARDWARE_SPLICER_KICAD_HAPPY_ROOT"}
+        return {"ran": False, "why": "kicad-happy (MIT, aklofas/kicad-happy) is not set up: run hs-tools install kicad-happy"}
     out = work / "kicad_happy.json"
     cmd = [sys.executable, "-I", str(script), str(sch.resolve()), "--only-deterministic", "--compact", "-o", str(out)]
     if shutil.which("bwrap"):  # no network for an outside tool reading the user's design
