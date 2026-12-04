@@ -2,13 +2,13 @@
 
 export const TOOL_GROUPS = [
   ["Board", ["hs_component_board", "hs_plan_circuit", "hs_review_kicad_schematic", "hs_route_copper", "hs_trace_current",
-    "hs_check_board_parts", "hs_import_eagle_module", "hs_repair_scenario"]],
+    "hs_check_board_parts", "hs_import_eagle_module", "hs_repair_scenario", "hs_prism_route_metrics"]],
   ["Sizing", ["hs_device_review", "hs_battery_runtime", "hs_energy_budget", "hs_prop_hover", "hs_check_propulsion",
     "hs_pick_propulsion", "hs_size_arm_actuators", "hs_size_rover_drive", "hs_rocker_bogie"]],
   ["Mechanical", ["hs_step_fit", "hs_fem_screen", "hs_fem_link_check", "hs_printed_part_check", "hs_fem_build_cases", "hs_print_check", "hs_mesh_to_cad", "hs_arm_kinematics", "hs_motion_sweep", "hs_rover_chassis"]],
   ["Salvage and parts", ["hs_junk_lookup", "hs_what_can_i_build", "hs_salvage_resources", "hs_identify_part",
     "hs_price_parts", "hs_bom_check", "hs_route_economics"]],
-  ["Research", ["hs_prior_art_search", "hs_capability_search", "hs_read_board", "hs_external_tools"]],
+  ["Research", ["hs_prior_art_search", "hs_capability_search", "hs_read_board", "hs_external_tools", "hs_atlas_intake"]],
   ["Projects", ["hs_project_open", "hs_project_status", "hs_project_record", "hs_project_write_artifact",
     "hs_project_link_design", "hs_device_lab", "hs_record_outcome"]],
 ];
@@ -69,6 +69,8 @@ export const EXAMPLES = {
   hs_capability_search: { query: "fem screening" },
   hs_prior_art_search: { query: "smartphone robot rover", sources: ["hs_own"], limit: 20 },
   hs_external_tools: {},
+  // Per-net copper length, vias and differential-pair skew on the USB bridge board (needs prism-kicad).
+  hs_prism_route_metrics: { project: "projects/hs-bus-a/kicad/hs_bus_a.kicad_pro" },
 };
 
 export const OUTCOME_LABEL = {
