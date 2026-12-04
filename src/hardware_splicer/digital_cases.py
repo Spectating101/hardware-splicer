@@ -259,7 +259,7 @@ CHECK_REQUIREMENTS = {
         'evaluator_sha256': {
             'scripts/common.py': '513b47bdae0ae3f4312ae0df056aac2b0bfe6c6f343308e4ad0c77c7b3467681',
             'scripts/build.py': '661260d41b6c43783333f534fee157cff9ea60b0e57d8aeb826dcf9803996ec5',
-            'scripts/simulate.py': 'c5f97087fad00baedf7a741c6c3530030e7d5197946405d0b7746781579d685f',
+            'scripts/simulate.py': 'e70b3d28fd998cdd73d7159dc36a3f8e15bf82fbef79a2653a35b7083e0df43c',
         },
         'checks': {
             'manufacturer_mount_pitch': (),
