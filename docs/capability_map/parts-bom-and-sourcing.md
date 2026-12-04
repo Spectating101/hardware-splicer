@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 2011 | 17 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 2022 | 18 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
 | `part_substitution` | 635 | 3 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `capability_runtime` | 611 | 2 | product | MRC | Canonical runtime and project-use capability truth. A catalog entry, an installed executable, a configured adapter, a compatible version, a successful machine run, and use on the current project are d... |
@@ -31,7 +31,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `bom_generator` | 236 | 3 | product | TMRC | (no description) |
 | `integrations.inventree` | 227 | 1 | product | TMRC | Read-only InvenTree REST integration; no stock allocations or supplier orders. |
 | `vision_inventory` | 226 | 2 | product | TMRC | Merge vision-identified parts into intake inventory. |
-| `semantic_module_intent` | 222 | 2 | product | TMRC | Typed semantic intent between natural-language goals and module catalog selection. This layer intentionally cannot choose concrete module IDs. A model may state required capabilities, constraints, ass... |
+| `semantic_module_intent` | 225 | 2 | product | TMRC | Typed semantic intent between natural-language goals and module catalog selection. This layer intentionally cannot choose concrete module IDs. A model may state required capabilities, constraints, ass... |
 | `codex_budgeted_entrypoint` | 218 | 1 | research | - | Canonical resource-bounded entrypoint helpers for one live Codex/Astra case. |
 | `codex_astra_primary_source_adjudication` | 207 | 1 | research | - | Structural adjudication for the preregistered primary-source SPI Astra case. |
 | `dual_agent_cleanroom` | 201 | 1 | product | MRC | Dual-agent cleanroom boundary for embedded Hardware Splicer operator runs. The embedded operator is intentionally built on the existing proposal-only AI project orchestrator. This module adds the isol... |
