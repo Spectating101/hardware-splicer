@@ -5,25 +5,30 @@
 **Where things are:** start at [`docs/README.md`](docs/README.md), an index of the documentation grouped by audience.
 Release notes are in [`docs/releases/`](docs/releases/) and dated plans, audits and strategy notes are in [`docs/archive/`](docs/archive/).
 
-**Broader engineering-agent mission and operating contract:** [`docs/HARDWARE_SPLICER_MISSION_FREEZE.md`](docs/HARDWARE_SPLICER_MISSION_FREEZE.md). The bounded SPI adapter demonstration below is evidence of a particular current capability, not the full intended product scope.
+**Mission and operating contract:** [`docs/HARDWARE_SPLICER_MISSION_FREEZE.md`](docs/HARDWARE_SPLICER_MISSION_FREEZE.md).
 
-**Software that runs the checks a hardware engineer would run before a circuit board is built, and packages the result so anyone can rebuild and verify it.**
+**Hardware Splicer (HS) turns junk into working hardware.** For each objective it tries three things in order: salvage or adapt discarded devices, buy a finished or used product if that costs less, and design something new only for what is left. It records why each earlier option was dropped, and its bill-of-materials check (`hs_bom_check`) requires every line to say whether the part is new, used or salvaged, names the donor of each salvaged part, and keeps a list with no salvaged part open until it says why. The rule and its reasons are in [`docs/HOW_HS_WORKS_20261126.md`](docs/HOW_HS_WORKS_20261126.md).
+
+What is in the repository today:
+
+- **A toolbelt of 72 engineering tools.** They cover schematic and board review, salvage planning, build and bench gates, CAD, stress and print checks, and routing. One workbench, served at `/` by `make serve`, runs every one from a single explorer. The same tools are reachable over REST and over MCP (77 tools on MCP: the 72 plus five that call model APIs or read photos from arbitrary paths, which stay on MCP only, for a local trusted agent).
+- **Outside tools, installed from pinned recipes.** HS does not rewrite routers, checkers, CAD or slicers. `hs-tools install NAME` installs each one from a recipe that fixes an exact version or commit and writes the paths HS reads. FreeRouting, kicad-happy, DEADBOARD, CadQuery and mesh2cad have been installed this way into a scratch folder and checked. The recipes for Copper, KiCadRoutingTools, KiCAD-Prism, FieldCraft and PrusaSlicer have not been run through the installer yet.
+- **A combined schematic review.** `hs_review_kicad_schematic` runs HS's own rules, KiCad ERC and kicad-happy together and reports each checker's counts, or why one did not run.
+- **Authority is never implicitly upgraded.** Importing, composing, diffing and reviewing report state; none of them marks a design build-ready. A model's suggestion never becomes a physical instruction on its own say-so, and simulated bench readings are labelled as simulated.
+
+Measured limits:
+
+- **Nothing has been fabricated or measured.** The JLCPCB order for HS-BUS-A, a USB to DYNAMIXEL bus board, is prepared but not placed or paid. Every result here is software evidence, not proof that a board works.
+- **The schematic checker is the weakest measured part.** On a held-out set of 35 real bugs from boards that were not used to write the rules, HS's rules alone found 4 to 5 (the 5 includes one rule written after reading that set's misses). KiCad ERC found 9 and kicad-happy found 9. The three together found 14 of 35, so 21 were missed by all three. HS misses generic connectivity faults such as dangling labels, undriven inputs, unfed supply pins and boot pull-ups. Record: [`examples/schematic_bug_benchmark/heldout_benchmark_20261127.json`](examples/schematic_bug_benchmark/heldout_benchmark_20261127.json).
+- **Route metrics are review evidence.** Differential-pair length skew is judged only against limits that have a source, and only for the interface class the caller names. It is never an impedance, EMC or fabrication sign-off.
+
+Start with [`docs/HANDOFF_20261205.md`](docs/HANDOFF_20261205.md) for the current state and open work, and [`docs/GITHUB_START_HERE.md`](docs/GITHUB_START_HERE.md) for the reading order. The reference design below, an SPI flash adapter, is one worked example of the checks, not the scope of the project.
 
 ![SPI flash adapter reference design, top copper layer](docs/product/media/spi_flash_adapter_v1-top.svg)
 
 *The SPI flash adapter reference design: a routed two-layer board with 18 test points, produced and checked through the workflow.*
 
-Hardware Splicer takes a board design through KiCad electrical and design-rule checks, a bill of materials and fabrication-file check, and a staged list of what must pass before bench work begins. An AI agent can do parts of the engineering, but only through those same checks: a model's suggestion never becomes a physical instruction on its own say-so.
-
 The offline manufacturing catalog covers 270 product offers. Its engineering reader links 153 of them to editable designs or models, replay results and the next physical check. Extract the ZIP and open `catalog/index.html`. [Offline catalog](projects/engineering-opportunity-portfolio/HS-manufacturing-catalog.zip) · [Portfolio guide](projects/engineering-opportunity-portfolio/README.md)
-
-| | |
-|---|---|
-| **Checks** | KiCad ERC and DRC, schematic-to-PCB parity, BOM and fabrication outputs, staged bench gates |
-| **Interfaces** | Web UI, REST API, MCP server and CLI |
-| **Reproducibility** | A packaged design rebuilds from its frozen source revision to the same published checksum |
-| **Agent use** | External models work through the MCP gateway; runs are traced and audited against a fixed test set |
-| **Status** | Software and design-review layer complete for the SPI reference design. **No board has been fabricated or measured yet**, and nothing here claims physical correctness |
 
 ```bash
 python3 -m venv .venv
