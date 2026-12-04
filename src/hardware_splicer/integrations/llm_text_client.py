@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional
 from ..env_local import load_env_local
 from ..llm_response_cache import cache_enabled, cache_key, read_cached_response, write_cached_response
 from ..text_usage_ledger import record_text_usage
-from .agy_text_client import agy_configured, call_agy_chat
+from .agy_text_client import agy_configured, agy_model, call_agy_chat
 from .qwen_model_policy import QwenTextStage, qwen_text_model_candidates
 from .qwen_text_client import _call_qwen_http, qwen_configured
 
@@ -49,7 +49,7 @@ def _should_try_next_provider(result: Dict[str, Any]) -> bool:
     if err == "qwen_http_error":
         status = int(result.get("status") or 0)
         detail = str(result.get("detail") or "").lower()
-        if status in {402, 403, 429}:
+        if status in {402, 403, 404, 429}:
             return True
         if "quota" in detail or "allocationquota" in detail or "free tier" in detail:
             return True
@@ -72,7 +72,7 @@ def call_llm_chat(
     stage_name = str(stage or "general")
     providers = _provider_chain()
     qwen_models = qwen_text_model_candidates(model, stage=stage) if qwen_configured() else []
-    primary_model = qwen_models[0] if qwen_models else str(model or ("auto" if providers == ["copilot_cli"] else os.getenv("HARDWARE_SPLICER_AGY_MODEL") or "gemini-2.5-flash"))
+    primary_model = qwen_models[0] if qwen_models else str(model or ("auto" if providers == ["copilot_cli"] else agy_model()))
 
     last_error: Dict[str, Any] = {"ok": False, "error": "no_llm_provider"}
     for index, provider in enumerate(providers):
@@ -81,7 +81,7 @@ def call_llm_chat(
         elif provider == "qwen":
             selected_probe = primary_model
         else:
-            selected_probe = str(model or os.getenv("HARDWARE_SPLICER_AGY_MODEL") or "gemini-2.5-flash")
+            selected_probe = agy_model(model)
 
         key = cache_key(
             stage=stage_name,
