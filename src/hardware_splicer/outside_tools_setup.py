@@ -92,7 +92,9 @@ RECIPES: list[Recipe] = [
              "KiCadRoutingTools"),
             ("venv", "krt-venv", "3.13", ("-r", "{tools}/KiCadRoutingTools/requirements.txt")),
             ("cargo", "KiCadRoutingTools", ("{tools}/krt-venv/bin/python", "build_router.py"))],
-           needs=("git", "uv"), probe=("{HARDWARE_SPLICER_KRT_PYTHON}", "-c", "import numpy, scipy, shapely"), size_mb=400,
+           needs=("git", "uv"), probe=("{HARDWARE_SPLICER_KRT_PYTHON}", "-c",
+                  "import sys; sys.path.insert(0, '{HARDWARE_SPLICER_KRT_SRC}/rust_router'); import numpy, scipy, shapely, grid_router"),
+           size_mb=630,
            note="its grid router is Rust: the build needs cargo"),
     Recipe("Copper (copper-kicad-mcp)", "commit 3d3a7628, Temurin JRE 25.0.5.1+2, FreeRouting 2.2.3",
            "https://github.com/claynicholson/copper-kicad-mcp",
@@ -102,13 +104,16 @@ RECIPES: list[Recipe] = [
              "copper/src"),
             ("download", f"{_FR}/v2.2.3/freerouting-2.2.3.jar", "copper/freerouting-2.2.3.jar",
              "9d3e7fc6263b273992e10803578304c6e4e0b4323bff487f68f60c4fd2ce2ddb"),
-            ("untar_url", "https://api.adoptium.net/v3/binary/version/jdk-25.0.5.1%2B2/linux/x64/jre/hotspot/normal/eclipse",
-             "copper/jre25", None)],
-           needs=("git",), probe=("{HARDWARE_SPLICER_COPPER_JAVA}", "-version"), size_mb=160,
+            ("untar_url", "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/"
+             "OpenJDK25U-jre_x64_linux_hotspot_25.0.5.1_2.tar.gz", "copper/jre25",
+             "2edef9e4f81ec5ee426d023336d4cfbd7b4644e99884e7a73a6a867b70b17acf")],
+           needs=("git",), probe=("{HARDWARE_SPLICER_COPPER_JAVA}", "-version"), size_mb=310,
            note="runs inside KiCad 10's container (HARDWARE_SPLICER_KICAD10_IMAGE)"),
     Recipe("KiCad ERC and DRC (kicad-cli)", "KiCad 9 from the system, KiCad 10 image kicad/kicad:10.0.8",
            "https://www.kicad.org", {"HARDWARE_SPLICER_KICAD10_IMAGE": "=kicad/kicad:10.0.8"},
-           [("docker_pull", "kicad/kicad:10.0.8")], needs=("kicad-cli",), probe=("kicad-cli", "version"), size_mb=2600,
+           [("docker_pull", "kicad/kicad:10.0.8")], needs=("kicad-cli", "docker"),
+           probe=("docker", "run", "--rm", "--pull", "never", "--network", "none", "{HARDWARE_SPLICER_KICAD10_IMAGE}", "kicad-cli", "version"),
+           size_mb=2600,
            note="install KiCad 9 with the system package manager; the KiCad 10 image needs Docker"),
     Recipe("kicad-happy", "commit 6b9767e1 (the held-out benchmark's)", "https://github.com/aklofas/kicad-happy",
            {"HARDWARE_SPLICER_KICAD_HAPPY_ROOT": "kicad-happy"},
@@ -120,18 +125,18 @@ RECIPES: list[Recipe] = [
            [("git", "https://github.com/krishna-swaroop/KiCAD-Prism.git", "d262236964c3f754d17494213ddfc7f04654c45d",
              "kicad-prism"),
             ("cargo", "kicad-prism/native", ("cargo", "build", "--release", "--locked", "-p", "prism-kicad-cli"))],
-           needs=("git",), probe=("{HARDWARE_SPLICER_PRISM_BIN}", "--version"), size_mb=1500,
+           needs=("git",), probe=("{HARDWARE_SPLICER_PRISM_BIN}", "--version"), size_mb=1200,
            note="built from source with cargo"),
     Recipe("FieldCraft", "0.9.1", "https://github.com/tangency-labs/fieldcraft",
            {"HARDWARE_SPLICER_FIELDCRAFT_CLI": "fieldcraft/fieldcraft-0.9.1-linux-x86_64/bin/fieldcraft-cli"},
            [("untar_url", "https://github.com/tangency-labs/fieldcraft/releases/download/v0.9.1/fieldcraft-0.9.1-linux-x86_64.tar.gz",
-             "fieldcraft", None)],
+             "fieldcraft", "c3528df00129e095ce4cab5c6b31e848e66c44b1c685d142475cbd310ff90c7b")],
            probe=("{HARDWARE_SPLICER_FIELDCRAFT_CLI}", "--help"), size_mb=530),
     Recipe("PrusaSlicer", "2.9.2 (Debian build)", "https://github.com/prusa3d/PrusaSlicer",
            {"HARDWARE_SPLICER_PRUSASLICER_CLI": "prusaslicer/prusa-slicer-cli"},
            [("apt_unpack", PRUSA_DEBS, "prusaslicer"), ("write", "prusaslicer/prusa-slicer-cli", PRUSA_WRAPPER, 0o755),
             ("mkdir", "prusaslicer/datadir")],
-           needs=("apt-get", "dpkg-deb"), probe=("{HARDWARE_SPLICER_PRUSASLICER_CLI}", "--help"), size_mb=200,
+           needs=("apt-get", "dpkg-deb"), probe=("{HARDWARE_SPLICER_PRUSASLICER_CLI}", "--help"), size_mb=280,
            note="AGPL-3.0, run as a separate program; the Debian packages need a Debian or Ubuntu system"),
     Recipe("mesh2cad", "0.35.0", "https://github.com/emirmrkaljevic/mesh2cad",
            {"HARDWARE_SPLICER_MESH2CAD": "mesh2cad-venv/bin/mesh2cad"},
@@ -257,19 +262,30 @@ def _download(url: str, dest: Path, sha256: str | None) -> None:
     part.replace(dest)
 
 
-def _run(cmd: list[str], cwd: Path | None = None, timeout: int = 3600) -> None:
-    done = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+def _run(cmd: list[str], cwd: Path | None = None, timeout: int = 3600, env: dict[str, str] | None = None) -> None:
+    done = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL, env=env)
     if done.returncode != 0:
         raise RuntimeError(f"{' '.join(cmd[:4])}: {(done.stderr or done.stdout).strip()[-400:]}")
 
 
-def _cargo() -> list[str]:
-    if shutil.which("cargo"):
-        probe = subprocess.run(["cargo", "--version"], capture_output=True, text=True)
+def _rust_env() -> dict[str, str]:
+    """The environment for cargo: an agent session's HOME has no Rust toolchain, so point rustup and cargo at the real home's."""
+    from .env_local import user_home
+
+    env = dict(os.environ)
+    for var, folder in (("RUSTUP_HOME", ".rustup"), ("CARGO_HOME", ".cargo")):
+        if var not in env and (user_home() / folder).is_dir():
+            env[var] = str(user_home() / folder)
+    return env
+
+
+def _cargo(env: dict[str, str]) -> list[str]:
+    if shutil.which("cargo", path=env.get("PATH")):
+        probe = subprocess.run(["cargo", "--version"], capture_output=True, text=True, env=env)
         if probe.returncode == 0:
             return ["cargo"]
-        if shutil.which("rustup"):
-            _run(["rustup", "toolchain", "install", "stable", "--profile", "minimal"])
+        if shutil.which("rustup", path=env.get("PATH")):
+            _run(["rustup", "toolchain", "install", "stable", "--profile", "minimal"], env=env)
             return ["cargo", "+stable"]
     raise RuntimeError("needs Rust's cargo (https://rustup.rs) to build this tool")
 
@@ -312,11 +328,11 @@ def _step(step: tuple, root: Path) -> None:
         (site / f"{step[2]}.pth").write_text(str(target) + "\n", encoding="utf-8")
     elif kind == "cargo":
         cmd = [fill(p) for p in step[2]]
-        env = dict(os.environ)
+        env = _rust_env()
         if cmd[0] == "cargo":
-            cmd = _cargo() + cmd[1:]
+            cmd = _cargo(env) + cmd[1:]
         else:  # a build script that calls cargo itself
-            _cargo()
+            _cargo(env)
         subprocess.run(cmd, cwd=root / step[1], check=True, env=env, stdin=subprocess.DEVNULL)
     elif kind == "run":
         _run([fill(p) for p in step[2]], cwd=root / step[1])
@@ -414,8 +430,11 @@ def main(argv: list[str] | None = None) -> int:
     names = list(BY_NAME) if args.all else args.names
     if not names:
         ap.error("name the tools to install, or pass --all")
+    unknown = [n for n in names if n not in BY_NAME]
+    if unknown:
+        ap.error(f"no recipe for {unknown}; known: {sorted(BY_NAME)}")
     if args.dry_run:
-        print(json.dumps(plan(names), indent=2))
+        print(json.dumps({"tools_dir": str(tools_dir()), "plan": plan(names)}, indent=2))
         return 0
     result = install(names)
     return 0 if all(r["ok"] for r in result["results"].values()) else 1
