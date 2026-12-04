@@ -21,11 +21,12 @@ def test_vision_config_defaults_to_gemini_model_when_provider_is_gemini():
     assert config["max_images"] == 3
 
 
-def test_vision_config_defaults_to_qwen_even_when_gemini_key_present(monkeypatch):
+def test_vision_config_defaults_to_gemini_free_tier_not_paid_qwen(monkeypatch):
+    monkeypatch.delenv("HARDWARE_SPLICER_VISION_PROVIDER", raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
     config = _vision_config({"vision_assistance": {"enabled": True}})
-    assert config["provider"] == "qwen"
-    assert config["model"] == "qwen3-vl-flash-2026-01-22"
+    assert config["provider"] == "gemini"
+    assert config["model"] == "gemini-3.1-flash-lite"
 
 
 def test_gemini_live_call_parses_json_response(tmp_path):

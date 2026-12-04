@@ -35,7 +35,7 @@ DEFAULT_QWEN_MODEL = DEFAULT_QWEN_VISION_MODEL
 QWEN_VISION_MODEL_ROTATION = qwen_vision_model_rotation()
 DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite"  # on the free tier (checked 5 Dec 2026)
-DEFAULT_VISION_PROVIDER = "qwen"
+DEFAULT_VISION_PROVIDER = "gemini"  # free tier; Qwen bills pay-as-you-go (owner, 5 Dec 2026)
 BLOCKED_QWEN_VISION_MODELS = {"qwen-plus", "qwen-plus-character-ja", "qwen-plus-2025-01-25"}
 LIVE_VISION_PROVIDERS = {"qwen", "gemini"}
 
