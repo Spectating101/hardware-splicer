@@ -97,3 +97,120 @@ def test_toolbelt_hs_prism_route_metrics_handles_missing_binary_and_mocked_repor
     assert any("25.16 mm" in p for p in env["problems"])
     assert env["result"]["authority"] == "evidence_only"
     assert env["result"]["summary"]["skew_warnings"] == 1
+
+
+_USB_AND_ETH = {
+    "nets": [
+        {"netName": "/USB_DP", "routeLengthNm": 46854742, "viaCount": 2, "usedLayers": ["F.Cu"]},
+        {"netName": "/USB_DM", "routeLengthNm": 21694673, "viaCount": 3, "usedLayers": ["F.Cu"]},
+        {"netName": "/ETH_TX_P", "routeLengthNm": 30000000, "viaCount": 1, "usedLayers": ["F.Cu"]},
+        {"netName": "/ETH_TX_N", "routeLengthNm": 26000000, "viaCount": 1, "usedLayers": ["F.Cu"]},
+    ]
+}
+
+
+def _pairs(res):
+    return {p["pair"]: p for p in res["differential_pairs"]}
+
+
+def test_unknown_interface_is_an_observation_naming_each_class_limit_not_a_warning():
+    res = prm.analyze_route_metrics(_USB_AND_ETH)
+    assert res["summary"]["skew_warnings"] == 0
+    assert res["summary"]["skew_observations"] == 2
+    usb = _pairs(res)["USB"]
+    assert usb["interface_class"] is None and usb["limit_mm"] is None
+    assert usb["limit_basis"] == "unknown_interface"
+    assert usb["exceeds_skew_limit"] is False
+    obs = [f for f in res["findings"] if f["rule"] == "diff_pair_skew_interface_unknown" and f["pair"] == "USB"][0]
+    assert obs["severity"] == "info"
+    assert obs["would_apply"]["usb_high_speed"] == "3.81 mm"
+    assert "no sourced length limit" in obs["would_apply"]["usb_full_speed"]
+    assert "usb_high_speed 3.81 mm" in obs["message"]
+
+
+def test_full_speed_class_has_no_invented_limit_and_gives_context_only():
+    res = prm.analyze_route_metrics(_USB_AND_ETH, pair_classes={"USB*": "usb_full_speed"})
+    usb = _pairs(res)["USB"]
+    assert usb["interface_class"] == "usb_full_speed"
+    assert usb["limit_mm"] is None
+    assert usb["exceeds_skew_limit"] is False
+    assert usb["limit_basis"] == "interface_class"
+    obs = [f for f in res["findings"] if f["rule"] == "diff_pair_skew_no_sourced_limit"]
+    assert len(obs) == 1 and obs[0]["pair"] == "USB" and obs[0]["severity"] == "info"
+    assert "7.1.13.1.1" in obs[0]["message"]
+    # the other pair stays unclassed and unjudged
+    assert _pairs(res)["ETH_TX"]["interface_class"] is None
+    assert res["summary"]["skew_warnings"] == 0
+
+
+def test_high_speed_class_warns_at_the_sourced_limit():
+    res = prm.analyze_route_metrics(_USB_AND_ETH, interface_class="usb_high_speed")
+    for pair in _pairs(res).values():
+        assert pair["limit_mm"] == 3.81
+        assert "SPRABT8A" in pair["limit_source"]
+        assert pair["exceeds_skew_limit"] is True
+    assert res["summary"]["skew_warnings"] == 2
+    warn = [f for f in res["findings"] if f["rule"] == "diff_pair_length_skew"][0]
+    assert warn["severity"] == "warning" and warn["interface_class"] == "usb_high_speed"
+
+    near = {"nets": [
+        {"netName": "/D_P", "routeLengthNm": 20000000, "viaCount": 0, "usedLayers": ["F.Cu"]},
+        {"netName": "/D_N", "routeLengthNm": 23800000, "viaCount": 0, "usedLayers": ["F.Cu"]},
+    ]}
+    assert prm.analyze_route_metrics(near, interface_class="usb_high_speed")["summary"]["skew_warnings"] == 0  # 3.8 <= 3.81
+
+
+def test_explicit_override_wins_over_class_and_applies_to_every_pair():
+    res = prm.analyze_route_metrics(_USB_AND_ETH, max_diff_skew_mm=5.0, pair_classes={"USB*": "usb_full_speed"})
+    usb = _pairs(res)["USB"]
+    assert usb["limit_mm"] == 5.0 and usb["limit_basis"] == "caller_override"
+    assert usb["exceeds_skew_limit"] is True
+    assert _pairs(res)["ETH_TX"]["exceeds_skew_limit"] is False  # 4.0 mm
+    assert res["summary"]["skew_warnings"] == 1
+
+
+def test_pair_class_glob_matches_net_names_case_insensitively_and_first_match_wins():
+    res = prm.analyze_route_metrics(
+        _USB_AND_ETH, interface_class="usb_high_speed", pair_classes={"/usb_dp": "usb_full_speed"}
+    )
+    assert _pairs(res)["USB"]["interface_class"] == "usb_full_speed"
+    assert _pairs(res)["ETH_TX"]["interface_class"] == "usb_high_speed"
+
+
+def test_unknown_class_is_rejected_before_anything_runs(monkeypatch):
+    with pytest.raises(prm.PrismMetricsError):
+        prm.analyze_route_metrics(_USB_AND_ETH, interface_class="generic")
+    with pytest.raises(prm.PrismMetricsError):
+        prm.analyze_route_metrics(_USB_AND_ETH, pair_classes={"USB*": "usb_ultra"})
+    monkeypatch.setenv("HARDWARE_SPLICER_PRISM_BIN", "/nonexistent/prism-kicad-missing")
+    with pytest.raises(prm.PrismMetricsError, match="unknown interface_class"):
+        prm.extract_prism_route_metrics(Path("x.kicad_pro"), interface_class="nope")
+
+
+def test_toolbelt_passes_classes_through_and_hs_bus_a_catalog_call_is_full_speed(monkeypatch):
+    import re
+    from hardware_splicer import engineering_toolbelt as tb
+
+    seen = {}
+
+    def fake_extract(proj, **kwargs):
+        seen.update(kwargs)
+        out = prm.analyze_route_metrics(
+            _USB_AND_ETH, None,
+            max_diff_skew_mm=kwargs.get("max_diff_skew_mm"),
+            interface_class=kwargs.get("interface_class"),
+            pair_classes=kwargs.get("pair_classes"),
+        )
+        out["project_file"] = "hs_bus_a.kicad_pro"
+        return out
+
+    monkeypatch.setattr(prm, "extract_prism_route_metrics", fake_extract)
+    env = tb.call("hs_prism_route_metrics", {"project": "projects/hs-bus-a/kicad/hs_bus_a.kicad_pro",
+                                            "pair_classes": {"USB*": "usb_full_speed"}})
+    assert seen["max_diff_skew_mm"] is None and seen["pair_classes"] == {"USB*": "usb_full_speed"}
+    assert env["ok"] is True and env["problems"] == []
+    assert "observations" in env["summary"]
+
+    catalog = (ROOT / "apps/splice-ui/src/bench/catalog.js").read_text(encoding="utf-8")
+    line = re.search(r"hs_prism_route_metrics: \{[^\n]*\}", catalog).group(0)
+    assert '"USB*": "usb_full_speed"' in line and "hs_bus_a.kicad_pro" in line

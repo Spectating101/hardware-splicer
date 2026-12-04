@@ -80,8 +80,9 @@ export const EXAMPLES = {
   hs_suggest_modules: { goal: "temperature logger with an OLED display" },
   hs_plan_salvage: { goal: "rover from an old phone and a toy car", parts: [{ name: "Old Android phone", type: "phone" },
     { name: "RC toy car", type: "rc_car" }] },
-  // Per-net copper length, vias and differential-pair skew on the USB bridge board (needs prism-kicad).
-  hs_prism_route_metrics: { project: "projects/hs-bus-a/kicad/hs_bus_a.kicad_pro" },
+  // Per-net copper length, vias and differential-pair skew on the USB bridge board (needs prism-kicad). Its FT232R
+  // runs USB full speed, which has no sourced intra-pair length limit; only the USB pair is classed.
+  hs_prism_route_metrics: { project: "projects/hs-bus-a/kicad/hs_bus_a.kicad_pro", pair_classes: { "USB*": "usb_full_speed" } },
 };
 
 export const OUTCOME_LABEL = {
