@@ -104,6 +104,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `pcb.geometry_hygiene` | 111 | 1 | product | TMRC | Post-process cosmetic PCB preview geometry before KiCad serialization. This does not perform routing. It only removes a specific impossible artifact class from the preview router: duplicate vias at a ... |
 | `integrations.jlcsearch_client` | 110 | 1 | product | TMRC | JLC/LCSC parts search via jlcsearch.tscircuit.com JSON API. |
 | `trace_capacity` | 109 | 2 | product | TMRC | Copper track width for a current, before routing, and the routed board's narrowest track checked against it after. The formula is IPC-2221's chart fit, I = k dT^0.44 A^0.725, with I in amperes, dT the... |
+| `kicad_registered_source_check` | 105 | 1 | product | TMRC | Opt-in KiCad CLI analysis of hash-verified registered engineering files. Returns bounded diagnostics and netlist counts; never certifies a design or a physical operation. This examines real third-part... |
 | `integrations.qwen_compose_retry` | 100 | 0 | product | TMRC | One-shot Qwen compose retry when compile/DRC fails on first netlist. |
 | `pcb.netlist_pcb_parity` | 99 | 1 | product | TMRC | Netlist-to-PCB connectivity parity. KiCad's own ``--schematic-parity`` cannot judge generated boards (reference designators and footprint ids are assigned independently of the schematic symbols), so t... |
 | `integrations.ibom_bridge` | 97 | 2 | product | TMRC | InteractiveHtmlBom glue — best-effort HTML BOM from .kicad_pcb. |
@@ -130,6 +131,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `_pcbnew_helpers.import_ses` | 39 | 0 | product | TMRC | Import a Specctra SES into a KiCad board. Runs under a pcbnew-capable interpreter. |
 | `pcb.footprint_sizes` | 38 | 0 | product | TMRC | Infer footprint body size from KiCad library name (minimal engine port). |
 | `_pcbnew_helpers.export_dsn` | 35 | 0 | product | TMRC | Export a KiCad board to Specctra DSN. Runs under a pcbnew-capable interpreter. |
+| `fixture_reference` | 34 | 0 | product | MRC | Recover bare-board fixture dimensions from the retained, checked PCB layouts. |
 | `github_signal_task_router` (plumbing) | 444 | 1 | product | MRC | HS GitHub-source-native engineering task router, with two *reviewed* adapters. The deterministic selection is transparent capability matching, NOT an LLM or general-purpose automatic installation of d... |
 | `bench_api` (plumbing) | 293 | 2 | product | MRC | Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records;... |
 | `catalog_recipe_pin_audit` (plumbing) | 227 | 1 | script | - | Deterministic catalog-recipe pin integrity audit. A catalog recipe is not electrically meaningful if a declared wire endpoint exists only in recipe prose/JSON but is absent from the module contract or... |
@@ -147,5 +149,5 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `commercial_identity_audit` (plumbing) | 67 | 1 | tests-only | - | Check source-claimed equipment attributes before committing hardware capital. This is an identity discrepancy detector, NOT a fraud detector. Source assertions require independent confirmation and a b... |
 | `netlist` (plumbing) | 25 | 5 | product | TMRC | General circuit netlist IR and compilation. |
 | `pcb` (plumbing) | 17 | 3 | product | TMRC | Python PCB engine for geometry, DRC and KiCad. |
-| `integrations` (plumbing) | 9 | 9 | product | TMRC | Third-party EDA integrations (FreeRouting, JLC search, circuit-json). |
+| `integrations` (plumbing) | 9 | 10 | product | TMRC | Third-party EDA integrations (FreeRouting, JLC search, circuit-json). |
 | `_pcbnew_helpers` (plumbing) | 1 | 0 | product | TMRC | KiCad pcbnew helper scripts executed in a KiCad-capable Python subprocess. |

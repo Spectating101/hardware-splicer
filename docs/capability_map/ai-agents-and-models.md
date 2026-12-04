@@ -34,7 +34,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.llm_text_client` | 182 | 1 | product | TMRC | Unified text LLM entry: disk cache, usage ledger, Qwen + agy provider chain. |
 | `text_usage_ledger` | 163 | 1 | product | TMRC | Local token ledger for text LLM calls (Qwen, agy/Gemini, etc.). |
 | `integrations.qwen_text_client` | 155 | 3 | product | TMRC | Shared Qwen compatible-mode text client (no vision). |
-| `integrations.agy_text_client` | 133 | 1 | product | TMRC | Antigravity CLI (`agy`) text backend — separate quota from DashScope. |
+| `integrations.agy_text_client` | 136 | 1 | product | TMRC | Antigravity CLI (`agy`) text backend — separate quota from DashScope. |
 | `vision_usage_ledger` | 133 | 1 | product | TMRC | (no description) |
 | `derivative_reuse` | 129 | 1 | product | MRC | End-to-end deterministic derivative reuse prediction and adjudication. This module composes capability-manifest diffing with selective evidence impact. The prediction is content-hashed before any oute... |
 | `vision_targets` | 124 | 1 | product | TMRC | (no description) |
@@ -45,7 +45,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `build_verdict` | 88 | 2 | product | MRC | A compact verdict for an agent: what a build found and what can be done about it. A full build result is tens of kilobytes. An agent reads it through one tool call, so the full result costs more than ... |
 | `project_compatibility` | 85 | 1 | product | MRC | Compatibility boundary for durable project envelopes. The filesystem store deliberately remains small and strict. This module wraps its envelope validation so schema evolution is explicit, determinist... |
 | `operator_review_bridge` | 82 | 1 | research | - | Provider-neutral LLM review over HS-generated, non-authoritative engineering checks. The operator is an advisory reader: it cannot mutate measurements, confer release status, or substitute a model jud... |
-| `integrations.copilot_cli_text_client` | 58 | 0 | product | TMRC | Explicitly opt-in, tools-disabled Copilot CLI text provider for HS project AI. This executes an existing configured identity as a text model, not an engineering tool runner. Its claims remain proposal... |
+| `integrations.copilot_cli_text_client` | 75 | 0 | product | TMRC | Explicitly opt-in, tools-disabled Copilot CLI text provider for HS project AI. This executes an existing configured identity as a text model, not an engineering tool runner. Its claims remain proposal... |
 | `_version` | 3 | 2 | product | MRC | Hardware-Splicer Splice Agent. |
 | `mission_store` (plumbing) | 1977 | 11 | product | MRC | Append-only fabrication missions anchored beside a project. The agent proposes; Hardware-Splicer decides what is recorded. Evaluations are written only by HS itself. State is replayed from the event l... |
 | `project_thread_store` (plumbing) | 681 | 6 | product | MRC | Append-only review threads anchored to a project object, finding, or artifact. Threads are discussion only. They never alter a project snapshot, revision, staged review, or any authority or release fi... |
