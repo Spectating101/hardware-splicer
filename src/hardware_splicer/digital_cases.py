@@ -58,6 +58,10 @@ class RegisteredCase:
             if not valid:
                 raise ValueError(f'{name} must be a finite number between {minimum:g} and {maximum:g}.')
             result[name] = float(value)
+        if self.case_id == 'rectangular-pcb-nest':
+            for board, pitch in (('board_width_mm', 'hole_pitch_x_mm'), ('board_depth_mm', 'hole_pitch_y_mm')):
+                if result[board] < result[pitch] + 4.6 - 1e-9:
+                    raise ValueError(f'{board} must exceed {pitch} by at least 4.6 mm to seat the support shoulders.')
         return result
 
     def resolve(self, current, change_request='', overrides=None):
@@ -169,7 +173,24 @@ PLOTTER = RegisteredCase(
     {'drawing_width_mm': (100, 60, 140), 'drawing_height_mm': (80, 40, 140),
      'pen_diameter_mm': (10, 8, 12), 'pen_lift_mm': (3, 2, 5)})
 
-CASES = {case.case_id: case for case in (FIELDDECK, FIELDDECK_5, PLOTTER)}
+PCB_NEST = RegisteredCase(
+    'rectangular-pcb-nest', 'Rectangular PCB inspection fixture', ROOT / 'projects/pcb-inspection-nest',
+    ('build.py', 'pack.py', 'study_build.py', 'study_verify.py', 'MEASURED_BOARD.md', 'LICENSE'),
+    ('exports/dock.step', 'exports/dock.stl', 'exports/carrier.step', 'exports/carrier.stl',
+     'exports/assembly.step', 'exports/device_render.png', 'reports/engineering.json', 'reports/verification.json'),
+    ('study_build.py', 'study_verify.py'), 'study_verify.py', 'reports/engineering.json', 'reports/verification.json',
+    {'board_width_mm': (60, 12, 104), 'board_depth_mm': (40, 12, 58),
+     'hole_pitch_x_mm': (50, 6, 90), 'hole_pitch_y_mm': (30, 6, 50),
+     'hole_diameter_mm': (3, 2, 4), 'underside_clearance_mm': (6, 3, 12)})
+
+ARM_SOLDER_CELL = RegisteredCase(
+    'arm-solder-cell', 'SO-101 pallet transfer and cold soldering rehearsal', ROOT / 'projects/arm-solder-cell',
+    ('cell.py', 'pallet.py', 'simulate.py', 'verify.py', 'so101.urdf', 'LICENSE-SO101', 'header.json', 'README.md'),
+    ('pallet.step', 'pallet.stl', 'trajectory.json', 'preview.png', 'engineering.json', 'verification.json'),
+    ('pallet.py', 'simulate.py', 'verify.py'), 'verify.py', 'engineering.json', 'verification.json',
+    {'lift_mm': (30, 10, 100), 'station_x_mm': (205, 145, 425)})
+
+CASES = {case.case_id: case for case in (FIELDDECK, FIELDDECK_5, PLOTTER, PCB_NEST, ARM_SOLDER_CELL)}
 
 # Which numeric requirements each registered check reads, as read from the
 # evaluator source named here. The declaration only applies to a run whose
@@ -385,14 +406,26 @@ def write(path, value):
     Path(path).write_text(json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + '\n')
 
 
-def prepare(case, destination, requirements, *, source=None):
+DRAWING = 'sources/prompt-drawing.json'
+
+
+def with_drawing(case):
+    if case.case_id != 'ender3-penplotter':
+        raise ValueError('Prompt artwork requires a pen plotter.')
+    return replace(case, inputs=(*case.inputs, DRAWING))
+
+
+def prepare(case, destination, requirements, *, source=None, drawing=None):
     source = Path(source) if source is not None else case.root
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=False)
     for name in case.inputs:
         target = destination / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(safe_file(source, name), target)
+        if name == DRAWING and drawing is not None:
+            write(target, drawing)
+        else:
+            shutil.copyfile(safe_file(source, name), target)
     # Scripts use their own path, never process cwd, and write only here.
     for name in case.outputs:
         (destination / name).parent.mkdir(parents=True, exist_ok=True)
@@ -413,6 +446,8 @@ def write_readme(case, directory, requirements):
     docs = '\n'.join(f'- [{name}](<{name}>)' for name in case.inputs if name.endswith('.md'))
     dependencies = ('CadQuery, trimesh, numpy, Pillow, matplotlib and Pydantic v2' if case.case_id == 'fielddeck-5'
                     else 'CadQuery, trimesh, numpy, Pillow and matplotlib')
+    if case.case_id == ARM_SOLDER_CELL.case_id:
+        dependencies = 'CadQuery, trimesh, NumPy, SciPy, Matplotlib and PyBullet'
     text = f'''# {case.name}
 
 This is an executable digital study for the registered case `{case.case_id}`.

@@ -93,6 +93,20 @@ def test_registered_case_runs_isolated_stages_and_serves_nested_artifacts(regist
     assert response.text == 'pipeline-fixture:5.0'
     assert response.headers['content-disposition'].endswith('filename="body.step"')
 
+def test_first_prompt_reports_a_missed_target(registered_engine, monkeypatch):
+    from hardware_splicer import digital_brief
+    from hardware_splicer.digital_engine_cli import exit_code
+
+    engine, _ = registered_engine
+    plan = {'status': 'build', 'case_id': 'test-device', 'drawing': None,
+            'requirements': {'load_a': 2}, 'brief': 'Run at two amps.'}
+    monkeypatch.setattr(digital_brief, 'interpret_brief', lambda *args, **kwargs: plan)
+    result = client(engine).post('/v1/digital/prompt', json={'brief': plan['brief']})
+    assert result.status_code == 200
+    assert result.json()['study']['summary']['metrics'] == {'power_w': 10}
+    assert result.json()['study']['summary']['requirements_met'] is False
+    assert exit_code(result.json()) == 2
+
 
 def test_registered_revision_changes_real_computation_and_retains_failed_target(registered_engine, tmp_path):
     engine, _ = registered_engine

@@ -54,6 +54,14 @@ def read_board(profile, cache, fetch):
                 float(hole.get("drill")),
             )
         )
+    # Plain EAGLE holes have no reference designator. Only accept reviewed
+    # positions for mounting, since other drilled holes can serve different roles.
+    for x, y in profile.get("plain_mount_xy_mm", []):
+        matches = [h for h in board.findall("plain/hole")
+                   if (float(h.get("x")), float(h.get("y"))) == (x, y)]
+        if len(matches) != 1:
+            raise ValueError(f"Expected one plain mounting hole at {(x, y)}")
+        holes.append((x - cx, y - cy, float(matches[0].get("drill"))))
     if len(holes) != 4 or len(set((x, y) for x, y, _ in holes)) != 4:
         raise ValueError("Expected four distinct mounting holes")
     return holes
@@ -80,7 +88,7 @@ def make_base():
     return base.clean()
 
 
-def make_carrier(holes):
+def make_carrier(holes, stand_height=STAND_H):
     carrier = plate(116, 72, PLATE_H)
     for x, y, d in DOCK:
         carrier = carrier.cut(cylinder(x, y, -1, d + PIN_GAP, PLATE_H + 2))
@@ -89,9 +97,9 @@ def make_carrier(holes):
             raise ValueError("Hole outside the supported pin or plate dimensions")
         if any(dist((x, y), dock[:2]) < 6 for dock in DOCK):
             raise ValueError("Support overlaps the dock interface")
-        carrier = carrier.fuse(cylinder(x, y, PLATE_H, 4.6, STAND_H))
+        carrier = carrier.fuse(cylinder(x, y, PLATE_H, 4.6, stand_height))
         carrier = carrier.fuse(
-            cylinder(x, y, PLATE_H + STAND_H, diameter - PIN_GAP, 1.5)
+            cylinder(x, y, PLATE_H + stand_height, diameter - PIN_GAP, 1.5)
         )
     return carrier.clean()
 
@@ -106,10 +114,10 @@ def export_solid(solid, output, name):
     return reopened
 
 
-def check_fit(base, carrier, holes, envelope):
+def check_fit(base, carrier, holes, envelope, stand_height=STAND_H):
     # The test board is deliberately conservative in XY and omits all electronics.
     # It represents a 1.6 mm board for the insertion check only.
-    z = BASE_H + PLATE_H + STAND_H
+    z = BASE_H + PLATE_H + stand_height
     board = (
         cq.Workplane("XY")
         .box(*envelope, 1.6, centered=(True, True, False))
