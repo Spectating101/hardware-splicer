@@ -1286,7 +1286,8 @@ def _printed_part_check(args, project):
     holding = [r for r in result["profiles"] if isinstance(r.get("factor_of_safety"), (int, float)) and r["factor_of_safety"] >= min_fos]
     pick = min(holding, key=lambda r: r["part_g"]) if holding else None
     result["recommended"] = pick and {k: pick[k] for k in ("profile", "label", "factor_of_safety", "part_g", "support_g", "hours")}
-    solid_fos = solid.get("factor_of_safety")
+    # the solid figure in the direction printed, not the best direction's
+    solid_fos = (direction["choice"] or {}).get("factor_of_safety") or solid.get("factor_of_safety")
     if pick:
         summary = (f"print {up} up with {pick['profile']} ({pick['label']}): factor of safety {pick['factor_of_safety']} as printed "
                    f"(solid {solid_fos}), {pick['part_g']} g plus {pick['support_g']} g support, {pick['hours']} h")

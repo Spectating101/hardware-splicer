@@ -47,7 +47,7 @@ def test_recommends_the_lightest_profile_that_holds_as_printed(monkeypatch, tmp_
     assert all(c["as_printed"]["up"] == "+z" for c in calls[1:])
     assert r["recommended"]["profile"] == "so101" and not env["ok"]  # the core flag below keeps it from a clean pass
     assert env["summary"].startswith("print +z up with so101 (SO-101's own print file")
-    assert "factor of safety 2.2 as printed (solid 3.7)" in env["summary"]
+    assert "factor of safety 2.2 as printed (solid 2.21)" in env["summary"]
     assert env["problems"] == ["so101: the sparse core may crush, 1.5 to 3.0"]
 
 
@@ -56,7 +56,7 @@ def test_says_so_when_no_profile_holds(monkeypatch, tmp_path):
     env = tb.call("hs_printed_part_check", {"step": str(step), "axis_mm": [0, 0, 0], "force_n": [1, 0, 0],
                                             "profiles": ["default", "so101"]})
     assert not env["ok"] and env["result"]["recommended"] is None
-    assert env["summary"] == "no print profile holds at 2 printed +z up (solid 3.7); best so101 at 1.6"
+    assert env["summary"] == "no print profile holds at 2 printed +z up (solid 2.21); best so101 at 1.6"
     bad = tb.call("hs_printed_part_check", {"step": str(step), "axis_mm": [0, 0, 0], "profiles": ["nope"]})
     assert not bad["ok"] and bad["problems"][0].startswith("unknown print profile nope")
 
