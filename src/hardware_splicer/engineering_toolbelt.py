@@ -1939,8 +1939,9 @@ def _engine_handler(name: str):
             a["build_dir"] = _engine_dir(str(a["build_dir"]), project)
         payload = sdk_tools.call(name, a)
         ok = bool(payload.get("ok", True)) if isinstance(payload, dict) else True
-        summary = ""
-        if isinstance(payload, dict):
+        from .engine_summaries import summarize
+        summary = summarize(name, payload) or ""
+        if not summary and isinstance(payload, dict):
             for key in ("summary", "message", "status", "verdict", "error"):
                 if isinstance(payload.get(key), str) and payload[key].strip():
                     summary = payload[key].strip()[:300]
