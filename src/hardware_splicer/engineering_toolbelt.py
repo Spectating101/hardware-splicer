@@ -446,15 +446,20 @@ def _trace_current(args, project):
 def _prism_route_metrics(args, project):
     from . import prism_route_metrics as prm
     proj_path = _readable(str(args["project"]), project)
-    max_skew = float(args.get("max_diff_skew_mm", 5.0))
+    raw_skew = args.get("max_diff_skew_mm")
+    max_skew = float(raw_skew) if raw_skew is not None else None
     try:
-        res = prm.extract_prism_route_metrics(proj_path, source_root=proj_path.parent, max_diff_skew_mm=max_skew)
+        res = prm.extract_prism_route_metrics(
+            proj_path, source_root=proj_path.parent, max_diff_skew_mm=max_skew,
+            interface_class=args.get("interface_class") or None, pair_classes=args.get("pair_classes") or None,
+        )
     except prm.PrismMetricsError as exc:
         return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=prm.BOUNDARY)
     s = res["summary"]
     summary = (
         f"{s['nets_count']} nets, {s['total_route_length_mm']} mm copper, {s['total_vias']} vias, "
-        f"{s['differential_pairs_checked']} diff pairs ({s['skew_warnings']} skew warnings)"
+        f"{s['differential_pairs_checked']} diff pairs ({s['skew_warnings']} skew warnings"
+        + (f", {s['skew_observations']} observations" if s.get("skew_observations") else "") + ")"
     )
     problems = [f["message"] for f in res["findings"] if f["severity"] == "warning"]
     return _envelope(
@@ -1713,9 +1718,14 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"pcb": {"type": "string"}, "net_currents_a": {"type": "object"}, "max_rise_c": {"type": "number"},
                    "copper_um": {"type": "number"}}, ["pcb", "net_currents_a"]), _trace_current),
     ToolSpec("hs_prism_route_metrics", "Read-only per-net copper length, via spans, stackup, and differential-pair length skew "
-             "via KiCAD-Prism's standalone Rust CLI (prism-kicad, Apache-2.0; zero KiCad dependency). Needs prism-kicad on PATH "
-             "or HARDWARE_SPLICER_PRISM_BIN set.",
-             _obj({"project": {"type": "string"}, "max_diff_skew_mm": {"type": "number"}}, ["project"]), _prism_route_metrics),
+             "via KiCAD-Prism's standalone Rust CLI (prism-kicad, Apache-2.0; zero KiCad dependency). The skew limit depends on the "
+             "interface: pass interface_class (usb_high_speed 3.81 mm; usb_full_speed has no sourced length limit) for every pair, "
+             "or pair_classes ({glob on pair stem or net name: class}); with no class a pair is only an observation. "
+             "max_diff_skew_mm overrides both. Needs prism-kicad on PATH or HARDWARE_SPLICER_PRISM_BIN set.",
+             _obj({"project": {"type": "string"}, "max_diff_skew_mm": {"type": "number"},
+                   "interface_class": {"type": "string", "enum": ["usb_high_speed", "usb_full_speed"]},
+                   "pair_classes": {"type": "object", "additionalProperties": {"type": "string", "enum": ["usb_high_speed", "usb_full_speed"]}}},
+                  ["project"]), _prism_route_metrics),
     ToolSpec("hs_atlas_intake", "Read a Cite-Refinery atlas lead packet (cite-refinery.atlas-lead-handoff.v1): check its digest, "
              "target and age, and sort its tools into those HS already integrates, known candidates and new leads to test.",
              _obj({"packet": {"type": "string"}, "target": {"type": "string"}, "max_age_days": {"type": "number"},
