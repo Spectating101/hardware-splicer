@@ -1,10 +1,12 @@
 import { useState } from "react";
 import ProjectWizard from "../components/ProjectWizard.jsx";
 import DigitalStudyLibrary from "./DigitalStudyLibrary.jsx";
+import DigitalBriefForm from "./DigitalBriefForm.jsx";
 
 const ENTRIES = [
   ["goal", "Start from a goal", "Describe what it should do; the intake asks for the rest."],
   ["parts", "Start from parts you have", "List the units you own, salvaged or bought, and what is known about them."],
+  ["brief", "Describe a design", "Write what it should do; HS picks a registered design, sizes it and checks it."],
   ["reference", "Start from a reference study", "Open a registered design with saved geometry and simulation."],
 ];
 
@@ -56,6 +58,9 @@ export default function NewProject({ online, busy, onStartStudy, onComplete, onC
       <label>Goal or requirements (optional)<textarea value={goal} onChange={(e) => setGoal(e.target.value)} /></label>
       <button className="primary" type="submit" disabled={!online}>Create project from parts</button>
     </form>}
+    {entry === "brief" && <div className="card" data-testid="stage-brief">
+      {online ? <DigitalBriefForm disabled={busy} onSubmit={(brief, conversation) => onStartStudy(null, brief, conversation)} />
+        : <p>Connect to the engineering backend to build from a description.</p>}</div>}
     {entry === "reference" && <DigitalStudyLibrary online={online} busy={busy} onStart={onStartStudy} />}
   </div>;
 }

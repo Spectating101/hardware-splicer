@@ -316,6 +316,14 @@ export default function DigitalStudyPanel({ session, onProjectReload, onToast, o
         </section>
       </div>
 
+      {selected.design_brief && <section className="card"><h2>Design choice</h2>
+        <p>{selected.design_brief.explanation}</p>
+        {selected.design_brief.approaches?.length > 0 && <ul>{selected.design_brief.approaches.map((item, index) =>
+          <li key={index}>{item}</li>)}</ul>}
+        {selected.design_brief.layout_evidence && <p>Mounting dimensions from the retained {selected.design_brief.layout_evidence.board} layout
+          {" "}at revision <code>{selected.design_brief.layout_evidence.source.revision.slice(0, 8)}</code>.</p>}
+      </section>}
+
       <section>
         <h2>{!comparing ? "Revision measurements" : "Before and after"}</h2>
         {comparing ? <RevisionComparison projectId={projectId} before={previous.revision} after={selected.revision} /> : <>

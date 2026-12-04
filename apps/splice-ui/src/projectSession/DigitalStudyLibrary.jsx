@@ -8,6 +8,8 @@ const titles = {
   "fielddeck-7": "FieldDeck 7 cyberdeck",
   "fielddeck-5": "FieldDeck 5 display swap",
   "ender3-penplotter": "Ender-3 pen plotter",
+  "rectangular-pcb-nest": "PCB inspection nest",
+  "arm-solder-cell": "SO-101 soldering cell",
 };
 
 export default function DigitalStudyLibrary({ online, onStart, busy }) {

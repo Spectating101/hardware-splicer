@@ -441,6 +441,21 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const fetchDigitalCases = (signal?: AbortSignal): Promise<DigitalCasesResponse> => request<DigitalCasesResponse>("/v1/digital/cases", { signal });
 
+export interface DigitalBriefExchange { user: string; reply: string; approaches?: string[] }
+
+/** A written brief: the workshop either asks for detail, proposes approaches, or builds and checks a registered design. */
+export interface DigitalBriefResponse {
+  ok: boolean;
+  interpretation: { status: string; explanation?: string; approaches?: string[]; case_id?: string };
+  project?: DigitalProjectEnvelope | null;
+  study?: unknown;
+}
+
+export const submitDigitalBrief = (brief: string, conversation: DigitalBriefExchange[] = []): Promise<DigitalBriefResponse> =>
+  request<DigitalBriefResponse>("/v1/digital/prompt", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brief, conversation }),
+  });
+
 export const createDigitalProject = (caseId: string): Promise<CreateDigitalProjectResponse> => request<CreateDigitalProjectResponse>("/v1/digital/projects", {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ case_id: caseId }),
 });
