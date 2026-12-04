@@ -6,6 +6,7 @@ Only a reviewer-approved, exact repository/adapter pair can be run, from an
 exact 40-hex commit, with source license verified against the checkout.
 
 First supported adapter: tipoLi5890/akcli -- read-only schematic diagnostics.
+The task router also runs the reviewed kdif and Interactive HTML BOM adapters.
 No installers, arbitrary command execution, device access, firmware flashing,
 network from the tool sandbox, or authorization to fabricate are supported.
 """
@@ -54,6 +55,38 @@ ADAPTERS = {
         "input_suffix": ".kicad_pcb",
         "module_file": "kdif/__main__.py",
     },
+    "openscopeproject/InteractiveHtmlBom": {
+        # Promoted from PROPOSED_ADAPTERS by the owner on 2026-11-20. Only this
+        # exact commit (release v2.12.0) is approved; upgrades need a fresh review.
+        "approved_commit_sha": "5c192e794cd66fde04bab11810601b711bf8581b",
+        "release": "v2.12.0",
+        "capability_id": "signal-ibom-assembly-viewer",
+        "name": "Interactive HTML BOM assembly/placement viewer",
+        "layer": "electrical",
+        "adapter": "ibom_readonly_assembly_viewer",
+        "license": "MIT",
+        "input_suffix": ".kicad_pcb",
+        "module_file": "InteractiveHtmlBom/generate_interactive_bom.py",
+        # Needs host KiCad 9 pcbnew and wx; no reviewed container exists, so
+        # Docker is refused rather than substituted.
+        "sandbox_backends": ["bwrap"],
+        "authority": "presentation_only",
+        "approval": {
+            "approved_by": "owner",
+            "approved_on": "2026-11-20",
+            "approved_commit_sha": "5c192e794cd66fde04bab11810601b711bf8581b",
+            "basis": (
+                "Recorded offline trial (github_signal_proposals.IBOM_TRIAL_EVIDENCE): "
+                "bwrap with no network, clean pinned checkout, exit 0, all 40 board "
+                "references of spi_flash_adapter_v1 matched in the decoded pcbdata; "
+                "the trial itself had approval_effect none"
+            ),
+            "grants": (
+                "presentation only, no authority: a read-only assembly/placement "
+                "viewer; no build, fabrication or electrical authority"
+            ),
+        },
+    },
 }
 
 
@@ -63,6 +96,8 @@ class SignalEvaluationError(ValueError):
 
 def normalize_feed(feed: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Read a normalized exported signal; it is NOT a live Github Signals API."""
+    from .github_signal_proposals import PROPOSED_ADAPTERS
+
     if feed.get("schema_version") != "hardware_splicer.github_signal_feed.v1":
         raise SignalEvaluationError("unknown signal feed schema")
     source = feed.get("source")
@@ -87,7 +122,8 @@ def normalize_feed(feed: Mapping[str, Any]) -> list[dict[str, Any]]:
         # the reviewed repository and its *exact* approved commit are required.
         # Any newer upstream revision stays discovery-only until reviewed.
         adapter = ADAPTERS.get(repo)
-        admitted = bool(adapter and revision == adapter["approved_commit_sha"])
+        admitted = bool(repo not in PROPOSED_ADAPTERS and adapter
+                        and revision == adapter["approved_commit_sha"])
         out.append({
             "repository": repo, "commit_sha": revision,
             "license_claim": str(record.get("license_spdx_id", "UNKNOWN")),
@@ -95,13 +131,19 @@ def normalize_feed(feed: Mapping[str, Any]) -> list[dict[str, Any]]:
             "discovery_source": source,
             "discovered_only": not admitted,
             "adapter_id": adapter.get("capability_id") if admitted else None,
+            # Evidence is displayed only; it never participates in admission.
+            **({"vetting": record["vetting"]} if "vetting" in record else {}),
         })
     return out
 
 
 def acquire_pinned_repo(candidate: Mapping[str, Any], checkout: Path, *, fetch: bool) -> Path:
+    from .github_signal_proposals import PROPOSED_ADAPTERS
+
     repo = str(candidate["repository"])
     revision = str(candidate["commit_sha"])
+    if repo in PROPOSED_ADAPTERS:
+        raise SignalEvaluationError("proposed adapters require explicit trials; not approved")
     if repo not in ADAPTERS:
         raise SignalEvaluationError("no reviewed adapter for this repository")
     if revision != ADAPTERS[repo]["approved_commit_sha"]:
@@ -242,6 +284,8 @@ def evaluate_signals(
     distinguish diagnostic execution from an electrically correct or fabricated
     engineering design.
     """
+    from .github_signal_proposals import PROPOSED_ADAPTERS
+
     candidates = normalize_feed(feed)
     evaluations: list[dict[str, Any]] = []
     # This legacy acquisition endpoint is explicitly akcli-only. The new
@@ -254,7 +298,14 @@ def evaluate_signals(
     ]
     output_dir.mkdir(parents=True, exist_ok=True)
     for candidate in candidates:
-        if candidate["discovered_only"]:
+        proposal = PROPOSED_ADAPTERS.get(candidate["repository"])
+        if proposal:
+            evaluations.append({
+                **candidate, "state": proposal["status"], "executed": False,
+                "reason": "Proposals never execute through the normal pipeline",
+                "blockers": proposal["blockers"], "approval_effect": "none",
+            })
+        elif candidate["discovered_only"]:
             evaluations.append({
                 **candidate, "state": "discovered_only",
                 "executed": False, "reason": "No approved repo/adapter/revision pair",
