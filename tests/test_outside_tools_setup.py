@@ -1,0 +1,83 @@
+"""hs-tools: every integrated outside tool has a pinned recipe (or is bundled or set up by hand), installs land where
+HS looks, and the servers find them through tools.env without a hand-written launcher."""
+from __future__ import annotations
+
+import hashlib
+import shutil
+import subprocess
+
+import pytest
+
+from hardware_splicer import external_tools
+from hardware_splicer import outside_tools_setup as ots
+
+
+def test_every_integrated_tool_has_a_recipe_or_a_reason():
+    integrated = {t["name"] for t in external_tools.registry()["tools"] if t.get("status") == "integrated"}
+    covered = set(ots.BY_NAME) | ots.BUNDLED | set(ots.MANUAL)
+    assert integrated - covered == set(), f"give these a recipe in outside_tools_setup, or declare them: {integrated - covered}"
+    assert set(ots.BY_NAME) - integrated == set(), "a recipe for a tool the registry does not list as integrated"
+
+
+def test_every_recipe_is_pinned():
+    for recipe in ots.RECIPES:
+        for step in recipe.steps:
+            if step[0] == "git":
+                assert len(step[2]) == 40, (recipe.name, "git steps pin a full commit")
+            if step[0] == "download":
+                assert len(step[3]) == 64, (recipe.name, "downloads pin a sha256")
+        assert recipe.env and all(k.startswith("HARDWARE_SPLICER_") for k in recipe.env), recipe.name
+
+
+def test_env_file_round_trip_and_set_variables_win(tmp_path, monkeypatch):
+    ots.write_env_file(tmp_path, {"HARDWARE_SPLICER_KICAD_HAPPY_ROOT": "/opt/kh", "HARDWARE_SPLICER_PRISM_BIN": "/opt/p"})
+    assert ots.read_env_file(tmp_path)["HARDWARE_SPLICER_KICAD_HAPPY_ROOT"] == "/opt/kh"
+    monkeypatch.setenv("HARDWARE_SPLICER_PRISM_BIN", "/mine")
+    monkeypatch.delenv("HARDWARE_SPLICER_KICAD_HAPPY_ROOT", raising=False)
+    applied = ots.load_tools_env(tmp_path)
+    assert applied["HARDWARE_SPLICER_KICAD_HAPPY_ROOT"] == "/opt/kh"
+    assert "HARDWARE_SPLICER_PRISM_BIN" not in applied
+    import os
+    assert os.environ["HARDWARE_SPLICER_PRISM_BIN"] == "/mine"
+
+
+def test_status_sorts_tools_and_says_why_one_is_missing(tmp_path, monkeypatch):
+    for key in [k for r in ots.RECIPES for k in r.env]:
+        monkeypatch.delenv(key, raising=False)
+    report = ots.status(tmp_path)
+    states = {row["name"]: row for row in report["tools"]}
+    assert states["NanoBench"]["state"] == "bundled"
+    assert states["Backplane"]["state"] == "manual"
+    assert states["kicad-happy"]["state"] == "missing"
+    assert states["kicad-happy"]["env"]["HARDWARE_SPLICER_KICAD_HAPPY_ROOT"] == str(tmp_path / "kicad-happy")
+
+
+def test_a_download_is_kept_only_when_its_checksum_matches(tmp_path):
+    src = tmp_path / "tool.jar"
+    src.write_bytes(b"router")
+    good = hashlib.sha256(b"router").hexdigest()
+    ots._download(src.as_uri(), tmp_path / "out" / "tool.jar", good)
+    assert (tmp_path / "out" / "tool.jar").read_bytes() == b"router"
+    with pytest.raises((ValueError, RuntimeError)):
+        ots._download(src.as_uri(), tmp_path / "bad" / "tool.jar", "0" * 64)
+    assert not (tmp_path / "bad" / "tool.jar").exists()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_a_git_step_checks_out_the_pinned_commit(tmp_path):
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    run = lambda *a: subprocess.run(["git", "-C", str(origin), *a], check=True, capture_output=True, text=True)  # noqa: E731
+    run("init", "-q")
+    run("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "one")
+    first = run("rev-parse", "HEAD").stdout.strip()
+    run("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "two")
+    ots._step(("git", str(origin), first, "tool"), tmp_path / "tools")
+    head = subprocess.run(["git", "-C", str(tmp_path / "tools" / "tool"), "rev-parse", "HEAD"], capture_output=True,
+                          text=True).stdout.strip()
+    assert head == first
+
+
+def test_install_refuses_an_unknown_tool(tmp_path):
+    with pytest.raises(ValueError, match="no recipe"):
+        ots.install(["NotATool"], tmp_path, say=lambda _: None)
