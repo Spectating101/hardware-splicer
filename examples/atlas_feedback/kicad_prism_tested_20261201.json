@@ -1,0 +1,38 @@
+{
+ "schema": "hardware_splicer.atlas_feedback.v1",
+ "captured": "2026-12-01",
+ "atlas_entry": {
+  "chain_id": "chain-001515bb33934507a507",
+  "title": "Code-Driven PCB Design, Collaborative Review & Manufacturing Release Pipeline",
+  "chain": [
+   "kemerd/claude-hardware-in-the-loop",
+   "i2cjak/backplane",
+   "krishna-swaroop/kicad-prism"
+  ],
+  "atlas_status": "proposed_chain"
+ },
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "results": [
+  {
+   "step": "prism-kicad standalone Rust parse & route telemetry on HS-BUS-A and spi_flash_adapter_v1",
+   "what": "Built prism-kicad v0.14.1 (commit d262236, Apache-2.0) offline and parsed two KiCad 9.0 HS projects without invoking KiCad",
+   "result": "HS-BUS-A parsed in 1,083 ms (14 SHA-256 verified members, 0 warnings); spi_flash_adapter_v1 parsed in 677 ms; route-metrics.json immediately flagged HS-BUS-A's 25.16 mm USB D+/D- length delta (/USB_DP 46.85 mm vs /USB_DM 21.69 mm)",
+   "record": "examples/kicad_prism_benchmark/prism_vs_hs_bus_a_20261201.json"
+  },
+  {
+   "step": "prism-kicad vendor run jlcpcb vs HS HS-BUS-A fab/jlc files",
+   "what": "Compared Prism's generated bom.csv and cpl.csv against HS's JLCPCB-quoted order files",
+   "result": "All 29 symmetric SMD parts matched exactly, but all 6 asymmetric/THT parts (J1, J2, J3, J4, J5, C7) shifted 1.50-2.54 mm because Prism emitted KiCad Pin 1 origin instead of pad-center centroid; 8 passive BOM lines lacked LCSC part numbers",
+   "record": "examples/kicad_prism_benchmark/prism_vs_hs_bus_a_20261201.json"
+  },
+  {
+   "step": "prism-kicad compare vs HS kicad_diff.py on real Git revisions and UUID-preserved edits",
+   "what": "Compared HS-BUS-A commits f7d9d59c -> 032b2a69 (regenerated UUIDs) and an in-place R1/C1 edit (preserved UUIDs)",
+   "result": "On regenerated commits Prism reported +42/-42/0 sch and +328/-329/0 pcb (1,433 ms) due to UUID churn while HS kicad_diff matched cleanly (263.5 ms); on UUID-preserved edits Prism gave exact schematic, PCB coordinate, BOM, route-metrics, and stackup diffs in 1,306 ms",
+   "record": "examples/kicad_prism_benchmark/prism_vs_hs_bus_a_20261201.json"
+  }
+ ],
+ "verdict": "KiCAD-Prism's standalone Rust CLI is valuable as a read-only sidecar for per-net route metrics, stackup/via-span telemetry, and UUID-preserved KiCad diffs (already catching a real 25.16 mm USB D+/D- skew on HS-BUS-A), but must NOT replace HS's JLCPCB CPL exporter (1.50-2.54 mm Pin 1 origin offset on asymmetric/THT parts) or kicad_diff.py on code-generated boards.",
+ "not_shown": "kemerd/claude-hardware-in-the-loop was audited for licence only (non-OSI HIL-ASA-1.0, not executed); Prism's web UI, Postgres Release Studio, and GLB/artwork models stage were not run; route length telemetry is not impedance or physical sign-off.",
+ "caveat": "Evaluated prism-kicad v0.14.1 standalone CLI directly on two 2-layer KiCad 9.0 boards; Backplane (i2cjak/backplane) was already verified separately over MCP-over-SSH."
+}
