@@ -68,8 +68,46 @@
     "part_g": 16.8
    }
   },
-  "reading": "As SO-101 is printed (its file: 4 walls, 30% gyroid) and run (LeRobot: gripper at 50% torque), HS gives its jaw 4.66; at full stall 2.33; at the README's 15% infill 1.12 at full stall and 2.24 at the torque limit. That agrees with the absence of breakage reports: the as-printed check does not condemn a part that works in the field. HS's rev B jaw at the same settings reads 2.2 at full stall, about the same as SO-101's.",
-  "how_to_rerun": "PYTHONPATH=src python examples/printed_part_check/so101_moving_jaw.py"
+  "reading": "As SO-101 is printed (its file: 4 walls, 30% gyroid) and run (LeRobot: gripper at 50% torque), HS's printed-part check gives its jaw 4.12; 2.06 at full 12 V stall, converged; 0.98 at the README's 15% infill at full stall and 1.96 at the torque limit. That agrees with the absence of breakage reports: at the settings and limit the part is actually used with, the check does not condemn it. HS's rev B jaw at the same settings reads 2.2 at full stall, about the same as SO-101's.",
+  "how_to_rerun": "PYTHONPATH=src python examples/printed_part_check/so101_moving_jaw.py",
+  "tool_run": {
+   "tool": "hs_printed_part_check (examples/printed_part_check/so101_moving_jaw.py, up +z, run 4 Dec 2026)",
+   "solid_factor_of_safety_z_up": 3.23,
+   "solid_best_direction": {
+    "up": "-x",
+    "factor_of_safety": 3.46
+   },
+   "profiles": {
+    "default": {
+     "factor_of_safety": 0.98,
+     "peak_von_mises_mpa_by_mesh": [
+      23.0213,
+      24.5556,
+      24.4483
+     ],
+     "part_g": 11.4,
+     "hours": 1.06
+    },
+    "so101": {
+     "factor_of_safety": 2.06,
+     "peak_von_mises_mpa_by_mesh": [
+      15.0241,
+      13.2347,
+      13.3655
+     ],
+     "part_g": 16.8,
+     "support_g": 6.34,
+     "hours": 1.46
+    }
+   },
+   "mesh_mm": [
+    2.5,
+    2.1,
+    1.8
+   ],
+   "recommended": "so101",
+   "against_the_direct_runs": "The direct runs above were made with hs_fem_link_check before the tool existed. The tool's as-printed figures are 10-12% lower (2.06 against 2.33 at SO-101's settings; 0.98 against 1.12 at the default) with peak stresses within 5%; the direct SO-101-settings run had not converged (11.2% between the finest meshes), the tool's changed under 1%. The tool's figures are the ones cited."
+  }
  },
  "findings": [
   "Judged as printed at Prusa's default (2 perimeters, 15% grid), the jaws fall far below their solid figures: rev B's from 2.21 to 0.71, rev A's from 2.79 to 1.31, both on the layer bond; rev B's gripper base from 3.11 to 1.56, rev A's turntable from 5.48 to 1.6. The links and base housings hold at 2.55 to 15.",

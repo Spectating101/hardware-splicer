@@ -68,8 +68,9 @@ Records:
   4 perimeters, SO-101's own 4 walls and 30% gyroid). Outside parts are healed first and holes too small to mesh filled,
   and the result says so. Method after Porter et al. (2018) and Ashby (2002); record `projects/hs-arm-a/fea/as_printed.json`.
 - Checked on an outside part first: SO-101's moving jaw, a published design with no breakage reports. At its own print
-  settings and LeRobot's 50% gripper torque limit, HS gives it 4.66 (2.33 at full 12 V stall; 1.12 at the README's 15%
-  infill). The check does not condemn a part that works in the field. Run: `examples/printed_part_check/so101_moving_jaw.py`.
+  settings and LeRobot's 50% gripper torque limit, HS gives it 4.12 (2.06 at full 12 V stall, converged; 0.98 at the
+  README's 15% infill). The check does not condemn a part at the settings and limit it is used with. An earlier direct
+  run read 2.33 at full stall but had not converged. Run: `examples/printed_part_check/so101_moving_jaw.py`.
 - On HS-ARM-A it found the solid figures far too kind at Prusa's default (2 perimeters, 15% grid): rev B's jaw falls
   from 2.21 to 0.71, rev A's from 2.79 to 1.31, rev B's gripper base from 3.11 to 1.56 and rev A's turntable from 5.48
   to 1.6, all on the layer bond or yield of the shell. The links and base housings hold at 2.55 to 15. SO-101's settings

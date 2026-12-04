@@ -140,5 +140,8 @@ def test_committed_as_printed_record_holds_together():
               for p in ("gripper_jaw", "gripper_base", "wrist", "forearm", "upper_arm", "base_housing", "turntable")}
     assert min(recipe.values()) >= 2, recipe
     assert rec["shoulder_torque"]["A"]["shoulder_stall_share"]["default_15pct_all"] <= rec["shoulder_torque"]["A"]["limit"]
-    runs = rec["validation"]["runs"]
-    assert runs["so101_own_print_file"]["factor_of_safety_z_up"] * 2 >= 4 > runs["prusa_default_15pct"]["factor_of_safety_z_up"] * 2
+    # the cited SO-101 figures are the tool's converged run: holds at its own settings and LeRobot's limit, not at 15%
+    tool = rec["validation"]["tool_run"]["profiles"]
+    assert tool["so101"]["factor_of_safety"] * 2 >= 4 > tool["default"]["factor_of_safety"] * 2
+    peaks = tool["so101"]["peak_von_mises_mpa_by_mesh"]
+    assert abs(peaks[-1] - peaks[-2]) / peaks[-1] < 0.1
