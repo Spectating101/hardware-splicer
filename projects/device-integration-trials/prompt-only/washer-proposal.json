@@ -1,0 +1,17 @@
+{
+  "brief": "I keep losing count when I put ten washers into each kit. I've got an old webcam, a desk lamp and some cardboard. Can you think of something I could make from that?",
+  "status": "proposal",
+  "case_id": null,
+  "requirements": {},
+  "explanation": "You can assemble an overhead inspection stand using cardboard to position the webcam at a fixed focal distance, using the desk lamp for diffuse backlighting or raking light across a contrast plate. A plausible mechanism is a staged cardboard tray featuring a 10-pocket grid combined with the webcam for rapid optical confirmation. The decisive tradeoff is passive reliability versus flexibility: a purely physical 10-hole cardboard pocket card guarantees exact counts instantly without code or power, whereas a webcam counting rig allows loose inspection but requires software tuning and careful washer separation to avoid overlap errors. If your kit changes frequently to different fastener sizes or quantities, a vision-based setup adapts via software, whereas physical templates must be recut.\n\nAll work here is simulation only; no project is built for a proposal. The first digital feasibility check would simulate the webcam field of view, resolution limits, and thresholding contrast under the modeled lamp angle to determine whether 10 washer silhouettes can be reliably separated. The model verifies optical geometry and pixel coverage across the staging area, but it cannot verify physical cardboard rigidity, surface glare, or ambient light fluctuations.",
+  "drawing": null,
+  "board_reference": null,
+  "approaches": [
+    "A passive 10-cavity cardboard template eliminates counting errors with zero setup, but requires manual placement into specific pockets.",
+    "An overhead webcam station with desk-lamp illumination automates counting loose batches, but adds software complexity and vulnerability to glare or overlapping parts.",
+    "A cardboard vertical stacking column counts by height instantly, but errors accumulate from small thickness variations across stamped washers."
+  ],
+  "layout_evidence": null,
+  "provider": "agy",
+  "model": "gemini-3.8-flash-medium"
+}

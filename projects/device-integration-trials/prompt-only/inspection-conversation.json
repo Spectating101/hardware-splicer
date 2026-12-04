@@ -1,0 +1,93 @@
+{
+  "model": "gemini-3.8-flash-medium",
+  "first": {
+    "brief": "Loose circuit boards keep scooting around under my desk magnifier. I just want both hands free to read the lettering on top. Can you help?",
+    "status": "needs_detail",
+    "case_id": null,
+    "requirements": {},
+    "explanation": "A plausible solution is a 3D-printed horizontal inspection nest that registers the circuit board on locating pins by its mounting holes so you can inspect the top surface hands-free. Note that our simulation evaluates bare board-to-carrier geometry and clearance, but does not model bench friction or prevent the entire fixture from sliding across your desk (which requires rubber feet or bench weighting). What specific board markings, model name, or viewing orientation are on the boards you are inspecting?",
+    "drawing": null,
+    "board_reference": null,
+    "approaches": [
+      "Gravity-assisted horizontal pin fixture: Locates bare boards instantly on mounting pins for hands-free viewing, but requires standardized mounting holes and does not model or provide bench anti-slip friction.",
+      "Perimeter pocket or silicone clamp: Accommodates boards without mounting holes or with populated bottoms, but adds setup steps compared to a simple drop-in nest."
+    ],
+    "layout_evidence": null,
+    "provider": "agy",
+    "model": "gemini-3.8-flash-medium"
+  },
+  "answer": {
+    "brief": "The one I'm working on is a bare MAX9744 amp board.",
+    "status": "build",
+    "case_id": "rectangular-pcb-nest",
+    "requirements": {
+      "board_width_mm": 53.34,
+      "board_depth_mm": 40.64,
+      "hole_pitch_x_mm": 48.26,
+      "hole_pitch_y_mm": 35.56,
+      "hole_diameter_mm": 2.5
+    },
+    "explanation": "Configuring the rectangular PCB inspection nest using the retained nominal layout for the bare MAX9744 amplifier board. This model assumes a nominal 1.6 mm bare board revision. The integrated locating pins register the board by its mounting holes via gravity during horizontal inspection, allowing hands-free viewing under your desk magnifier. Please note that the pins do not clamp the board against side forces, cannot hold it inverted, and do not verify components. Furthermore, the simulation evaluates board-to-carrier fit and clearance only; it does not model bench friction or anti-slip properties, so external rubber feet or base weighting will be needed to prevent the carrier itself from sliding across your desk.",
+    "drawing": null,
+    "board_reference": "max9744",
+    "approaches": [
+      "Gravity drop-in nest: provides quick, tool-free alignment for top-surface inspection, but relies purely on gravity and cannot retain the board inverted or resist side forces.",
+      "Mechanical clamp or edge-grip carrier: secures against tilting and lateral probe forces, but increases mechanical complexity and may obstruct edge-mounted features."
+    ],
+    "layout_evidence": {
+      "board": "MAX9744",
+      "source": {
+        "repo": "adafruit/Adafruit-MAX9744-Amplifier-PCB",
+        "revision": "8df09f97bcc66b78a54ca049957f7637fdd513c0",
+        "path": "Adafruit MAX9744.brd",
+        "sha256": "537bef8c62c59672eb57d3a8293ee9b8c971be879718cf91c400d8afc70db0eb"
+      },
+      "layout_dimensions_mm": {
+        "board_width_mm": 53.34,
+        "board_depth_mm": 40.64,
+        "hole_pitch_x_mm": 48.26,
+        "hole_pitch_y_mm": 35.56,
+        "hole_diameter_mm": 2.5
+      }
+    },
+    "provider": "agy",
+    "conversation": [
+      {
+        "user": "Loose circuit boards keep scooting around under my desk magnifier. I just want both hands free to read the lettering on top. Can you help?",
+        "reply": "A plausible solution is a 3D-printed horizontal inspection nest that registers the circuit board on locating pins by its mounting holes so you can inspect the top surface hands-free. Note that our simulation evaluates bare board-to-carrier geometry and clearance, but does not model bench friction or prevent the entire fixture from sliding across your desk (which requires rubber feet or bench weighting). What specific board markings, model name, or viewing orientation are on the boards you are inspecting?"
+      }
+    ],
+    "model": "gemini-3.8-flash-medium"
+  },
+  "new_requirement": {
+    "brief": "I also want to flip the whole holder upside down without the board dropping out. How would you change it?",
+    "status": "proposal",
+    "case_id": null,
+    "requirements": {},
+    "explanation": "The current reference fixture relies on gravity over vertical guide pins for horizontal inspection, which cannot retain a board when inverted. A plausible mechanism is a hinged perimeter clamp or spring-loaded top bezel that secures the PCB against the locating shoulder along unpopulated board edges. The first digital feasibility check is a 2D/3D component keep-out clearance study around the MAX9744 perimeter to confirm clamping tabs clear all solder pads and edge traces. All work here is simulation only; no physical project is built for a proposal. Note that the available digital model only checks static board-to-carrier hole alignment and horizontal fit; retention under inversion is merely plausible and outside the current reference design's capabilities. The decisive tradeoff is retention security versus cycle speed: positive clamping prevents the board from falling out when flipped, but makes swapping boards slower than simple gravity-drop positioning.",
+    "drawing": null,
+    "board_reference": null,
+    "approaches": [
+      "Hinged top clamp with captive thumbscrews: provides positive board retention during complete inversion, but increases cycle time for loading and unloading boards.",
+      "Compliant perimeter snap-fit latches: enables rapid push-in retention without extra fasteners, but introduces mechanical wear over time and requires strict clearance along board edges."
+    ],
+    "layout_evidence": null,
+    "provider": "agy",
+    "model": "gemini-3.8-flash-medium"
+  },
+  "metrics": {
+    "carrier_volume_mm3": 25360.793,
+    "reversed_dock_intersection_mm3": 19.223,
+    "seated_overlap_mm3": 0.0,
+    "support_contact_mm2": 46.841,
+    "underside_clearance_mm": 6.0
+  },
+  "native_audit": {
+    "requested": true,
+    "performed": true,
+    "passed": true,
+    "returncode": 0,
+    "engineering_acceptance": true
+  },
+  "published_revisions": 1
+}
