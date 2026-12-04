@@ -3,6 +3,7 @@ HS looks, and the servers find them through tools.env without a hand-written lau
 from __future__ import annotations
 
 import hashlib
+import json
 import shutil
 import subprocess
 
@@ -81,3 +82,14 @@ def test_a_git_step_checks_out_the_pinned_commit(tmp_path):
 def test_install_refuses_an_unknown_tool(tmp_path):
     with pytest.raises(ValueError, match="no recipe"):
         ots.install(["NotATool"], tmp_path, say=lambda _: None)
+
+
+def test_dry_run_names_the_target_folder_and_unknown_names_are_refused(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HARDWARE_SPLICER_TOOLS_DIR", str(tmp_path))
+    assert ots.main(["install", "kicad-happy", "--dry-run"]) == 0
+    shown = json.loads(capsys.readouterr().out)
+    assert shown["tools_dir"] == str(tmp_path)
+    assert shown["plan"][0]["name"] == "kicad-happy"
+    with pytest.raises(SystemExit):
+        ots.main(["install", "Copper", "--dry-run"])
+    assert not any(tmp_path.iterdir())

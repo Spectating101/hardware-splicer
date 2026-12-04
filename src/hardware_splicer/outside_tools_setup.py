@@ -414,8 +414,11 @@ def main(argv: list[str] | None = None) -> int:
     names = list(BY_NAME) if args.all else args.names
     if not names:
         ap.error("name the tools to install, or pass --all")
+    unknown = [n for n in names if n not in BY_NAME]
+    if unknown:
+        ap.error(f"no recipe for {unknown}; known: {sorted(BY_NAME)}")
     if args.dry_run:
-        print(json.dumps(plan(names), indent=2))
+        print(json.dumps({"tools_dir": str(tools_dir()), "plan": plan(names)}, indent=2))
         return 0
     result = install(names)
     return 0 if all(r["ok"] for r in result["results"].values()) else 1
