@@ -38,7 +38,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `cleanroom_extended_dut_experiment` | 147 | 1 | research | - | Extended adversarial corpus for the semiconductor DUT cleanroom experiment. The base experiment proves the evaluator itself can distinguish known synthetic operator failure classes. This layer keeps t... |
 | `provider_review` | 144 | 1 | research | - | (no description) |
 | `commercial_outcomes` | 118 | 1 | product | TMRC | Measured commercial outcomes: append-only evidence, separate from screening estimates. |
-| `golden_loop` | 117 | 1 | product | MRC | Polished splice golden loop: build → bench template → capture submit → authority verdict. |
+| `golden_loop` | 117 | 1 | product | TMRC | Polished splice golden loop: build → bench template → capture submit → authority verdict. |
 | `project_package` | 113 | 4 | product | TMRC | Closure wrapper around the mature project-package generator. The underlying package generation logic remains byte-for-byte preserved in :mod:`hardware_splicer.project_package_core`. This compatibility... |
 | `attested_audited_physical_evidence` | 100 | 1 | product | TMRC | Strict audited physical authorization with server-attested raw file references. |
 | `scoped_release` | 100 | 1 | product | TMRC | Strict release assessment for physical operations. MachineProject release assessment remains useful for traceability and verification closure. This layer deliberately requires an applicable human auth... |

@@ -5,11 +5,12 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `sdk` | 1165 | 23 | product | MRC | Programmatic agent SDK — compose, salvage, verify without HTTP. Use from MCP servers, notebooks, or other agent runtimes. KiCad ERC/DRC is the compile truth; cosmetic copper by default (no FreeRouting... |
+| `sdk` | 1165 | 23 | product | TMRC | Programmatic agent SDK — compose, salvage, verify without HTTP. Use from MCP servers, notebooks, or other agent runtimes. KiCad ERC/DRC is the compile truth; cosmetic copper by default (no FreeRouting... |
 | `engineering_package` | 893 | 2 | product | MRC | Deterministic, revision-pinned Engineering Package export. The package is a reproducible ZIP of bounded project truth, AI proposals, human decisions, software preview evidence, repair lineage, convers... |
 | `change_impact` | 757 | 5 | product | TMRC | Cross-domain change and failure impact graph. The graph connects a requirement change, donor replacement, or field failure to proposed subsystem effects and regression scope. Semantic domain selection... |
 | `inventory_topology` | 747 | 1 | product | TMRC | Adapt catalog recipes to salvage inventory (power topology + owned modules). Python port of apps/circuit-ai/circuit-ai-frontend/lib/salvage/inventory-topology.ts |
 | `cleanroom_primary_source_spi_flash_experiment` | 735 | 5 | research | - | Document-grounded SPI-flash case with hash-identified primary sources. |
+| `sdk_tools` | 732 | 0 | product | TMRC | HS's original engine tools (compose, salvage splice, bench gates, synthesis, fab inspection) as plain functions. These were defined inside the MCP server only, so the workbench and the REST toolbelt c... |
 | `pcb.build_to_geometry` | 724 | 2 | product | TMRC | Converts a BuildGraph (user's wiring of salvaged/breakout modules) into a PcbGeometry that a PCB viewport can render as a real board — green solder mask, copper traces, gold pads, drilled vias. Layout... |
 | `salvage_plan` | 694 | 3 | product | MRC | A take-apart plan for a board: which parts are worth removing, in what order, and what to do before trusting any of them. It is the build sequence run the other way, over the same retained board. It i... |
 | `salvage_bridge` | 628 | 10 | product | TMRC | (no description) |
@@ -26,7 +27,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `wiring_harness` | 413 | 1 | product | TMRC | Bounded DC and single-driver signal checks for an explicitly specified harness. Contracts describe declared design limits, not measured hardware. This does not infer donor pinouts, conductor ampacity,... |
 | `public_web_bench` | 398 | 1 | research | - | Build bench_topology_capture packets from public-web DMM photos. Uses Creative-Commons bench photos + live Qwen VL to read meter LCDs. Provenance is explicit: this is **public reference evidence**, no... |
 | `mechanism_bridge` | 373 | 4 | product | TMRC | Salvage/electronics → mecha-splicer ProjectSpec + offline mechanism pack. |
-| `golden_real_bench` | 369 | 1 | product | MRC | Golden real S3 path — typed donor contract evidence plus physical bench capture. |
+| `golden_real_bench` | 369 | 1 | product | TMRC | Golden real S3 path — typed donor contract evidence plus physical bench capture. |
 | `source_agnostic_benchmark` | 367 | 2 | research | - | Benchmark source-agnostic engineering reasoning for Hardware Splicer. The benchmark goes beyond reproducing known open-source robots. It measures whether Hardware Splicer can reconcile conflicting evi... |
 | `ai_project_repair` | 351 | 2 | product | MRC | One bounded, failure-fed AI repair turn for project preview results. A repair turn consumes a persisted failed software preview, asks the configured text model for one successor candidate and proposed... |
 | `i2c_bus_analysis` | 342 | 0 | product | TMRC | Find I2C devices that would answer at the same address, and say how to fix it. Runs inside the build safety analysis, so it checks every design the same way, whether HS composed it or an agent submitt... |

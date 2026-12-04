@@ -68,7 +68,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `electronics_foundation_benchmark` | 232 | 2 | research | - | Catalog-backed electronics benchmark for HS electrical truth boundaries. The benchmark separates component/pin identity, signal-domain safety, translator topology, and later KiCad geometry. PCB DRC mu... |
 | `circuit_synthesis.level_shift_planner` | 230 | 0 | product | TMRC | Bounded logic-level translation planner. |
 | `netlist.erc` | 230 | 1 | product | TMRC | Electrical rule check on circuit netlist IR. |
-| `compose_agent_loop` | 222 | 3 | product | MRC | Agent-facing compose orchestration — manual DRC retry rounds on top of engine fix loop. |
+| `compose_agent_loop` | 222 | 3 | product | TMRC | Agent-facing compose orchestration — manual DRC retry rounds on top of engine fix loop. |
 | `pcb.geometry_compile` | 219 | 3 | product | TMRC | Compile build_graph.json → geometry, DRC, KiCad, design quality (Python engine). |
 | `part_tiers` | 211 | 1 | product | MRC | One catalogue over every part HS knows, saying what HS can do with each. HS keeps parts in two libraries that grew apart: * the device planner's library (``data/device_modules.json``): few parts, each... |
 | `circuit_synthesis.common` | 201 | 0 | product | TMRC | Shared helpers for bounded circuit-synthesis planners. Shared helpers may parse declared structured fields, but they do not inject representative USB/barrel currents, preferred MCU identities, or volt... |
@@ -131,7 +131,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `_pcbnew_helpers.import_ses` | 39 | 0 | product | TMRC | Import a Specctra SES into a KiCad board. Runs under a pcbnew-capable interpreter. |
 | `pcb.footprint_sizes` | 38 | 0 | product | TMRC | Infer footprint body size from KiCad library name (minimal engine port). |
 | `_pcbnew_helpers.export_dsn` | 35 | 0 | product | TMRC | Export a KiCad board to Specctra DSN. Runs under a pcbnew-capable interpreter. |
-| `fixture_reference` | 34 | 0 | product | MRC | Recover bare-board fixture dimensions from the retained, checked PCB layouts. |
+| `fixture_reference` | 34 | 0 | product | TMRC | Recover bare-board fixture dimensions from the retained, checked PCB layouts. |
 | `github_signal_task_router` (plumbing) | 444 | 1 | product | MRC | HS GitHub-source-native engineering task router, with two *reviewed* adapters. The deterministic selection is transparent capability matching, NOT an LLM or general-purpose automatic installation of d... |
 | `bench_api` (plumbing) | 293 | 2 | product | MRC | Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records;... |
 | `catalog_recipe_pin_audit` (plumbing) | 227 | 1 | script | - | Deterministic catalog-recipe pin integrity audit. A catalog recipe is not electrically meaningful if a declared wire endpoint exists only in recipe prose/JSON but is absent from the module contract or... |
@@ -149,5 +149,5 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `commercial_identity_audit` (plumbing) | 67 | 1 | tests-only | - | Check source-claimed equipment attributes before committing hardware capital. This is an identity discrepancy detector, NOT a fraud detector. Source assertions require independent confirmation and a b... |
 | `netlist` (plumbing) | 25 | 5 | product | TMRC | General circuit netlist IR and compilation. |
 | `pcb` (plumbing) | 17 | 3 | product | TMRC | Python PCB engine for geometry, DRC and KiCad. |
-| `integrations` (plumbing) | 9 | 10 | product | TMRC | Third-party EDA integrations (FreeRouting, JLC search, circuit-json). |
+| `integrations` (plumbing) | 9 | 12 | product | TMRC | Third-party EDA integrations (FreeRouting, JLC search, circuit-json). |
 | `_pcbnew_helpers` (plumbing) | 1 | 0 | product | TMRC | KiCad pcbnew helper scripts executed in a KiCad-capable Python subprocess. |
