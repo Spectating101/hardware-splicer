@@ -257,19 +257,30 @@ def _download(url: str, dest: Path, sha256: str | None) -> None:
     part.replace(dest)
 
 
-def _run(cmd: list[str], cwd: Path | None = None, timeout: int = 3600) -> None:
-    done = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+def _run(cmd: list[str], cwd: Path | None = None, timeout: int = 3600, env: dict[str, str] | None = None) -> None:
+    done = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL, env=env)
     if done.returncode != 0:
         raise RuntimeError(f"{' '.join(cmd[:4])}: {(done.stderr or done.stdout).strip()[-400:]}")
 
 
-def _cargo() -> list[str]:
-    if shutil.which("cargo"):
-        probe = subprocess.run(["cargo", "--version"], capture_output=True, text=True)
+def _rust_env() -> dict[str, str]:
+    """The environment for cargo: an agent session's HOME has no Rust toolchain, so point rustup and cargo at the real home's."""
+    from .env_local import user_home
+
+    env = dict(os.environ)
+    for var, folder in (("RUSTUP_HOME", ".rustup"), ("CARGO_HOME", ".cargo")):
+        if var not in env and (user_home() / folder).is_dir():
+            env[var] = str(user_home() / folder)
+    return env
+
+
+def _cargo(env: dict[str, str]) -> list[str]:
+    if shutil.which("cargo", path=env.get("PATH")):
+        probe = subprocess.run(["cargo", "--version"], capture_output=True, text=True, env=env)
         if probe.returncode == 0:
             return ["cargo"]
-        if shutil.which("rustup"):
-            _run(["rustup", "toolchain", "install", "stable", "--profile", "minimal"])
+        if shutil.which("rustup", path=env.get("PATH")):
+            _run(["rustup", "toolchain", "install", "stable", "--profile", "minimal"], env=env)
             return ["cargo", "+stable"]
     raise RuntimeError("needs Rust's cargo (https://rustup.rs) to build this tool")
 
@@ -312,11 +323,11 @@ def _step(step: tuple, root: Path) -> None:
         (site / f"{step[2]}.pth").write_text(str(target) + "\n", encoding="utf-8")
     elif kind == "cargo":
         cmd = [fill(p) for p in step[2]]
-        env = dict(os.environ)
+        env = _rust_env()
         if cmd[0] == "cargo":
-            cmd = _cargo() + cmd[1:]
+            cmd = _cargo(env) + cmd[1:]
         else:  # a build script that calls cargo itself
-            _cargo()
+            _cargo(env)
         subprocess.run(cmd, cwd=root / step[1], check=True, env=env, stdin=subprocess.DEVNULL)
     elif kind == "run":
         _run([fill(p) for p in step[2]], cwd=root / step[1])

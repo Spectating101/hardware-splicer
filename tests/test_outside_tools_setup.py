@@ -93,3 +93,17 @@ def test_dry_run_names_the_target_folder_and_unknown_names_are_refused(tmp_path,
     with pytest.raises(SystemExit):
         ots.main(["install", "Copper", "--dry-run"])
     assert not any(tmp_path.iterdir())
+
+
+def test_cargo_runs_with_the_real_homes_rust_toolchain_not_an_agent_sessions(tmp_path, monkeypatch):
+    from hardware_splicer import env_local
+
+    (tmp_path / ".rustup").mkdir()
+    (tmp_path / ".cargo").mkdir()
+    monkeypatch.setattr(env_local, "user_home", lambda: tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path / "agent-home"))
+    monkeypatch.delenv("RUSTUP_HOME", raising=False)
+    monkeypatch.setenv("CARGO_HOME", "/mine")
+    env = ots._rust_env()
+    assert env["RUSTUP_HOME"] == str(tmp_path / ".rustup")
+    assert env["CARGO_HOME"] == "/mine"  # a variable the caller set wins
