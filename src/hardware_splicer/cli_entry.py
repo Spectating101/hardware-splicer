@@ -53,7 +53,22 @@ def install_summary() -> dict[str, Any]:
     }
 
 
+def _load_outside_tools() -> None:
+    """Find HS's outside tools from the tools folder's tools.env (written by hs-tools); set variables win."""
+    from hardware_splicer.outside_tools_setup import load_tools_env
+
+    load_tools_env()
+
+
+def main_tools() -> None:
+    """hs-tools: install and check the outside programs HS drives."""
+    from hardware_splicer.outside_tools_setup import main
+
+    raise SystemExit(main())
+
+
 def main_doctor() -> None:
+    _load_outside_tools()
     parser = argparse.ArgumentParser(prog="hs-doctor", description="Report runtime readiness as JSON.")
     parser.add_argument("--repo-root", type=Path,
                         help="Hardware-Splicer checkout to check, as given to hs-serve --repo-root; "
@@ -63,8 +78,11 @@ def main_doctor() -> None:
 
     from hardware_splicer.sdk import engine_doctor
 
+    from hardware_splicer.outside_tools_setup import status as outside_tools_status
+
     report = engine_doctor()
     report["install"] = install_summary()
+    report["outside_tools"] = outside_tools_status()
     print(json.dumps(report, indent=2))
     raise SystemExit(0)
 
@@ -75,6 +93,7 @@ CANONICAL_APP = "hardware_splicer.product_api:app"
 def main_serve() -> None:
     """Run the canonical product app (API, project scenes and the built UI) on one port."""
 
+    _load_outside_tools()
     import ipaddress
     import os
 
@@ -118,6 +137,7 @@ def main_serve() -> None:
 
 
 def main_mcp() -> None:
+    _load_outside_tools()
     from hardware_splicer.mcp_server import main as mcp_main
     import asyncio
 
@@ -126,6 +146,7 @@ def main_mcp() -> None:
 
 def main_backend_mcp() -> None:
     """Expose the complete canonical product backend through the current MCP gateway."""
+    _load_outside_tools()
 
     from hardware_splicer.backend_mcp_server import main as mcp_main
 

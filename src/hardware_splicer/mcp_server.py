@@ -760,6 +760,9 @@ async def call_tool(name: str, arguments: dict[str, Any] | None) -> Sequence[Tex
 
 
 async def main() -> None:
+    from .outside_tools_setup import load_tools_env
+
+    load_tools_env()  # where the outside tools live, from hs-tools' tools.env; set variables win
     async with stdio_server() as (read_stream, write_stream):
         await app.run(read_stream, write_stream, app.create_initialization_options())
 
