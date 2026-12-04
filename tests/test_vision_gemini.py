@@ -17,7 +17,7 @@ from hardware_splicer.vision_evidence_assistant import (
 def test_vision_config_defaults_to_gemini_model_when_provider_is_gemini():
     config = _vision_config({"vision_assistance": {"provider": "gemini"}})
     assert config["provider"] == "gemini"
-    assert config["model"] == "gemini-2.5-flash-lite"
+    assert config["model"] == "gemini-3.1-flash-lite"
     assert config["max_images"] == 3
 
 
@@ -68,7 +68,7 @@ def test_gemini_live_call_parses_json_response(tmp_path):
     }
 
     def fake_urlopen(request, timeout=0):
-        assert "models/gemini-2.5-flash-lite:generateContent" in request.full_url
+        assert "models/gemini-3.1-flash-lite:generateContent" in request.full_url
         payload = json.loads(request.data.decode("utf-8"))
         assert payload["generationConfig"]["responseMimeType"] == "application/json"
         assert payload["contents"][0]["parts"][0]["text"].startswith("You are assisting Hardware-Splicer")
