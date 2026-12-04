@@ -4,9 +4,17 @@
     "drawing_width_mm": 100.0,
     "drawing_height_mm": 80.0,
     "pen_diameter_mm": 10.0,
-    "pen_lift_mm": 3.0
+    "pen_lift_mm": 3.0,
+    "paper_width_mm": 180.0,
+    "paper_height_mm": 180.0
   },
   "metrics": {
+    "paper_width_mm": 180.0,
+    "paper_height_mm": 180.0,
+    "paper_bed_margin_mm": 27.5,
+    "drawing_paper_margin_x_mm": 40.0,
+    "drawing_paper_margin_y_mm": 50.0,
+    "viewport_controller_margin_mm": 58.30000000000001,
     "mount_pitch_mm": 14.0,
     "mount_boss_front_mm": 7.0,
     "mount_bolt_engagement_mm": 4.0,
@@ -26,12 +34,17 @@
     "parking_plate_volume_mm3": 29336.842062378215,
     "parking_tnut_profile_interference_mm3": 0.0,
     "parking_radiator_hole_pitch_mm": 14.0,
+    "source_canvas_scale_mm_per_unit": 1.0,
+    "source_canvas_width_mm": 100.0,
+    "source_canvas_height_mm": 80.0,
     "draw_length_mm": 771.8085921943645,
     "travel_length_mm": 560.2469361579608,
     "ideal_feed_time_s": 124.39320602733439,
     "segment_count": 305,
     "stroke_count": 12,
     "pen_center_bed_margin_mm": 71.5,
+    "ink_paper_margin_mm": 44.0,
+    "ink_viewport_margin_mm": 2.5009999999999906,
     "fixture_bed_clearance_mm": 29.0,
     "controller_travel_margin_mm": 70.30000000000001,
     "non_drawing_XY_without_lift": 0,
@@ -75,9 +88,9 @@
       "id": "bed_limited_drawing_width",
       "passed": true,
       "actual": 100.0,
-      "limit": 140.0,
+      "limit": 190.0,
       "unit": "mm",
-      "basis": "Centered drawing inside 180 mm paper; physical calibration not performed"
+      "basis": "Registered horizontal scope; full viewport separately checked against paper and source controller travel"
     },
     {
       "id": "bed_limited_drawing_height",
@@ -85,7 +98,39 @@
       "actual": 80.0,
       "limit": 140.0,
       "unit": "mm",
-      "basis": "Centered drawing inside 180 mm paper"
+      "basis": "Retained vertical scope; physical calibration not performed"
+    },
+    {
+      "id": "paper_on_bed",
+      "passed": true,
+      "actual": 27.5,
+      "limit": 0.0,
+      "unit": "mm",
+      "basis": "Centered sheet inside the manufacturer 235 mm bed"
+    },
+    {
+      "id": "drawing_paper_margin_x",
+      "passed": true,
+      "actual": 40.0,
+      "limit": 10.0,
+      "unit": "mm",
+      "basis": "Full viewport leaves at least 10 mm paper margin at both horizontal edges"
+    },
+    {
+      "id": "drawing_paper_margin_y",
+      "passed": true,
+      "actual": 50.0,
+      "limit": 10.0,
+      "unit": "mm",
+      "basis": "Full viewport leaves at least 10 mm paper margin at both vertical edges"
+    },
+    {
+      "id": "viewport_controller_travel",
+      "passed": true,
+      "actual": 58.30000000000001,
+      "limit": 0.0,
+      "unit": "mm",
+      "basis": "Full source viewport after measured pen/nozzle offset stays in 0..235 mm controller travel"
     },
     {
       "id": "parking_tnut_profile_fit",
@@ -142,6 +187,22 @@
       "limit": 1.0,
       "unit": "mm",
       "basis": "Assumed tape height <=1mm; uncertainty is not physical validation"
+    },
+    {
+      "id": "motion_ink_paper_margin",
+      "passed": true,
+      "actual": 44.0,
+      "limit": 10.0,
+      "unit": "mm",
+      "basis": "Every emitted ink endpoint leaves 10 mm paper margin; 0.00011 mm serialization tolerance"
+    },
+    {
+      "id": "motion_ink_in_viewport",
+      "passed": true,
+      "actual": 2.5009999999999906,
+      "limit": 0.0,
+      "unit": "mm",
+      "basis": "Every emitted ink segment stays inside the requested source viewport; 0.00011 mm serialization tolerance"
     },
     {
       "id": "motion_Z_travel",
