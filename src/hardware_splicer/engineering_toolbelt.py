@@ -1894,6 +1894,76 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
 ]}
 
 
+# HS's original engine tools (sdk_tools: compose, salvage splice, bench gates, synthesis, fab inspection) join the same
+# registry, so the workbench and REST reach them as MCP always has. Five stay on MCP only, for a local trusted agent:
+# they call vision or text model APIs when a key is configured, or read photos from arbitrary paths.
+ENGINE_MCP_ONLY = frozenset({"hs_compose_arbitrary", "hs_jarvis_build", "hs_donor_board_vision", "hs_vision_enrich_intake",
+                             "hs_bench_capture_vision_assist"})
+ENGINE_BOUNDARY = ("Compiled and checked in software only: a clean DRC, a package or a gate closed with simulated readings "
+                   "is not a built, measured or powered board.")
+
+
+def _engine_dir(path: str, project: ObjectiveProject | None) -> str:
+    """A build folder the engine wrote: in the repository, the project, or HS's output root, nowhere else."""
+    from .state_paths import output_root
+    p = Path(path)
+    if not p.is_absolute():
+        p = (project.root / p) if project else (REPO / p)
+    p = p.resolve()
+    allowed = [REPO.resolve(), output_root().resolve()] + ([project.root.resolve()] if project else [])
+    if not any(p == a or a in p.parents for a in allowed):
+        raise ValueError(f"build folder outside the project, the repository and HS's output root: {path}")
+    return str(p)
+
+
+def _engine_handler(name: str):
+    def run(args, project):
+        from . import sdk_tools
+        a = {k: v for k, v in args.items() if k != "project_id"}
+        if "out_dir" in a or project is not None:
+            # outputs go into the project when there is one, else to the engine's own output root
+            a.pop("out_dir", None)
+            if project is not None:
+                a["out_dir"] = str(_project_path(project, f"engine/{name}"))
+        if a.get("build_dir"):
+            a["build_dir"] = _engine_dir(str(a["build_dir"]), project)
+        payload = sdk_tools.call(name, a)
+        ok = bool(payload.get("ok", True)) if isinstance(payload, dict) else True
+        summary = ""
+        if isinstance(payload, dict):
+            for key in ("summary", "message", "status", "verdict", "error"):
+                if isinstance(payload.get(key), str) and payload[key].strip():
+                    summary = payload[key].strip()[:300]
+                    break
+        if not summary and isinstance(payload, dict):
+            if isinstance(payload.get("count"), int):
+                summary = f"{payload['count']} found"
+            else:
+                lists = [(k, v) for k, v in payload.items() if isinstance(v, list)]
+                if lists:
+                    summary = ", ".join(f"{len(v)} {k.replace('_', ' ')}" for k, v in lists[:3])
+        summary = summary or f"{name.removeprefix('hs_').replace('_', ' ')}: {'done' if ok else 'not ok'}"
+        return _envelope(ok, summary, payload, problems=[] if ok else [summary], boundary=ENGINE_BOUNDARY)
+    return run
+
+
+def _engine_specs() -> list[ToolSpec]:
+    from . import sdk_tools
+    out = []
+    for spec in sdk_tools.specs():
+        if spec["name"] in ENGINE_MCP_ONLY or spec["name"] in TOOLS:
+            continue
+        schema = dict(spec["inputSchema"])
+        schema["properties"] = {"project_id": {"type": "string", "description": "Objective project to record this step on "
+                                               "and write into (optional)."}, **schema.get("properties", {})}
+        out.append(ToolSpec(spec["name"], spec["description"], schema, _engine_handler(spec["name"]),
+                            category="artifact" if "out_dir" in schema["properties"] else "check"))
+    return out
+
+
+TOOLS.update({t.name: t for t in _engine_specs()})
+
+
 def tool_specs() -> list[ToolSpec]:
     return list(TOOLS.values())
 
