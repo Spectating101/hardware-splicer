@@ -1,0 +1,178 @@
+"""The model's reading of a netlist: what it is shown, and that nothing it says is reported unless its connections are real."""
+
+from __future__ import annotations
+
+import json
+
+from hardware_splicer import kicad_model_review as kmr
+from hardware_splicer.kicad_design_review import parse_netlist
+
+
+def netlist(comps, nets, libparts=()):
+    c = "".join(f'(comp (ref "{r}") (value "{v}") (libsource (lib "{lib}") (part "{part}") (description "{d}")))' for r, v, lib, part, d in comps)
+    lp = "".join(f'(libpart (lib "{lib}") (part "{part}") (pins ' + "".join(f'(pin (num "{n}") (name "{nm}") (type "{t}"))' for n, nm, t in pins) + "))"
+                 for lib, part, pins in libparts)
+    n = "".join(f'(net (code "{i}") (name "{name}") ' + "".join(f'(node (ref "{r}") (pin "{p}") (pinfunction "{f}") (pintype "{t}"))' for r, p, f, t in nodes) + ")"
+                for i, (name, nodes) in enumerate(nets))
+    return parse_netlist(f"(export (version \"E\") (components {c}) (libparts {lp}) (nets {n}))")
+
+
+def board():
+    return netlist(
+        [("U1", "STM32F103", "MCU_ST", "STM32F103C8Tx", "ARM MCU"), ("U2", "W25Q32", "Memory_Flash", "W25Q32JVSS", "SPI flash"),
+         ("R1", "10k", "Device", "R", "Resistor")],
+        [("/MOSI", [("U1", "17", "PA7", "bidirectional"), ("U2", "2", "DO", "output")]),
+         ("/MISO", [("U1", "16", "PA6", "bidirectional"), ("U2", "5", "DI", "input")]),
+         ("+3V3", [("U1", "1", "VDD", "power_in"), ("U2", "8", "VCC", "power_in"), ("R1", "1", "", "passive")]),
+         ("Net-(U1-BOOT0)", [("U1", "44", "BOOT0", "input"), ("R1", "2", "", "passive")]),
+         ("unconnected-(U2-~{HOLD}-Pad7)", [("U2", "7", "~{HOLD}", "input")])],
+        [("MCU_ST", "STM32F103C8Tx", [("1", "VDD", "power_in"), ("16", "PA6", "bidirectional"), ("17", "PA7", "bidirectional"), ("44", "BOOT0", "input")]),
+         ("Memory_Flash", "W25Q32JVSS", [("2", "DO", "output"), ("5", "DI", "input"), ("7", "~{HOLD}", "input"), ("8", "VCC", "power_in")]),
+         ("Device", "R", [("1", "~", "passive"), ("2", "~", "passive")])])
+
+
+def answer(findings, verdicts=None):
+    """A stand-in model: the first read returns ``findings``; the second look upholds all of them unless ``verdicts`` says otherwise."""
+    def ask(prompt):
+        if prompt.startswith("Another engineer reviewed"):
+            rows = verdicts if verdicts is not None else [{"n": i, "verdict": "upheld", "reason": "as stated"} for i in range(1, 41)]
+            return {"ok": True, "content": json.dumps({"verdicts": rows})}
+        return {"ok": True, "model": "stand-in", "provider": "test", "content": json.dumps({"findings": findings})}
+    return ask
+
+
+def test_the_digest_lists_each_part_with_its_pins_and_nets():
+    text = kmr.digest(board())
+    assert "U2  value='W25Q32'  symbol=Memory_Flash:W25Q32JVSS  (SPI flash)" in text
+    assert "    2 DO [output] -> /MOSI" in text
+    assert "    7 ~{HOLD} [input] -> (unconnected)" in text
+    assert "R1  value='10k'  symbol=Device:R  (Resistor)  :  +3V3 <-> Net-(U1-BOOT0)" in text
+    assert "/MISO: U1.16(PA6), U2.5(DI)" in text
+    assert "unconnected-(U2" not in text, "a net with one pin is shown as unconnected, not by KiCad's generated name"
+    assert text.index("U1  value") < text.index("R1  value"), "ICs come before passives"
+
+
+def test_a_finding_whose_connections_are_in_the_netlist_is_reported():
+    said = [{"title": "Flash data lines swapped", "defect": "U2 DO is on the MOSI net", "why": "DO is the flash's output", "fix": "swap", "confidence": "high",
+             "connections": [{"ref": "U2", "pin": "2", "net": "/MOSI"}, {"ref": "U2", "pin": "5", "net": "/MISO"}]}]
+    res = kmr.review(board(), ask=answer(said))
+    assert res["ran"] and res["counts"] == {"reported": 1, "upheld": 1, "disputed": 0, "dropped_unverified": 0, "high": 1, "medium": 0, "low": 0}
+    f = res["findings"][0]
+    assert f["rule"] == "model_read" and f["severity"] == "warning" and f["components"] == ["U2"]
+    assert "judgement not checked" in f["basis"] and f["second_look"] == "as stated" and f["standing"] == "upheld"
+    assert "never a verdict" in res["claim_boundary"]
+
+
+def test_a_finding_citing_a_connection_the_netlist_does_not_have_is_dropped_with_the_reason():
+    said = [{"title": "Invented", "connections": [{"ref": "U2", "pin": "2", "net": "/MISO"}]},
+            {"title": "No such part", "connections": [{"ref": "U9", "pin": "1", "net": "+3V3"}]},
+            {"title": "No such pin", "connections": [{"ref": "U1", "pin": "99", "net": "+3V3"}]},
+            {"title": "Cites nothing", "connections": []}]
+    res = kmr.review(board(), ask=answer(said))
+    assert res["findings"] == []
+    reasons = [d["why_dropped"] for d in res["dropped"]]
+    assert reasons == ["cites U2 pin 2 on /MISO; the netlist has it on /MOSI", "cites U9, which is not in the netlist",
+                       "cites U1 pin 99, which is not in the netlist", "cites no connection"]
+
+
+def test_an_open_pin_may_be_cited_as_unconnected_but_not_as_wired():
+    open_pin = [{"title": "HOLD floats", "confidence": "medium", "connections": [{"ref": "U2", "pin": "7", "net": "(unconnected)"}]}]
+    assert kmr.review(board(), ask=answer(open_pin))["findings"][0]["connections"] == [{"ref": "U2", "pin": "7", "net": "(unconnected)"}]
+    wired = [{"title": "HOLD on 3V3", "connections": [{"ref": "U2", "pin": "7", "net": "+3V3"}]}]
+    res = kmr.review(board(), ask=answer(wired))
+    assert res["findings"] == [] and "no other pin" in res["dropped"][0]["why_dropped"]
+
+
+def test_an_unknown_confidence_is_read_as_low_and_findings_are_capped():
+    many = [{"title": f"f{i}", "confidence": "certain", "connections": [{"ref": "U1", "pin": "1", "net": "+3V3"}]} for i in range(40)]
+    res = kmr.review(board(), ask=answer(many))
+    assert len(res["findings"]) == kmr.MAX_FINDINGS and {f["confidence"] for f in res["findings"]} == {"low"}
+
+
+TWO = [{"title": "Flash data lines swapped", "defect": "d", "why": "w", "confidence": "high", "connections": [{"ref": "U2", "pin": "2", "net": "/MOSI"}]},
+       {"title": "HOLD floats", "defect": "d", "why": "w", "confidence": "medium", "connections": [{"ref": "U2", "pin": "7", "net": "(unconnected)"}]}]
+
+
+def test_the_second_look_marks_each_finding_upheld_or_disputed_and_keeps_both():
+    verdicts = [{"n": 1, "verdict": "withdrawn", "reason": "HOLD-style doubt"}, {"n": 2, "verdict": "upheld", "reason": "floats"}]
+    res = kmr.review(board(), ask=answer(TWO, verdicts))
+    assert [(f["title"], f["standing"], f["severity"]) for f in res["findings"]] == [
+        ("HOLD floats", "upheld", "warning"), ("Flash data lines swapped", "disputed", "info")], "upheld findings come first"
+    assert res["findings"][1]["second_look"] == "HOLD-style doubt" and res["findings"][1]["connections"]
+    assert res["counts"]["upheld"] == 1 and res["counts"]["disputed"] == 1
+
+
+def test_a_finding_the_second_look_gives_no_verdict_on_is_disputed():
+    res = kmr.review(board(), ask=answer(TWO, [{"n": 2, "verdict": "upheld", "reason": "floats"}]))
+    assert res["findings"][1]["standing"] == "disputed" and res["findings"][1]["second_look"] == "the second look gave no verdict"
+
+
+def test_a_failed_second_look_keeps_the_first_read_and_says_it_was_not_second_checked():
+    def ask(prompt):
+        if prompt.startswith("Another engineer reviewed"):
+            return {"ok": False, "error": "claude_cli_timeout"}
+        return {"ok": True, "content": json.dumps({"findings": TWO})}
+
+    res = kmr.review(board(), ask=ask)
+    assert res["ran"] and "claude_cli_timeout" in res["second_look_note"]
+    assert {f["standing"] for f in res["findings"]} == {"not second-checked"} and res["counts"]["upheld"] == 0
+
+
+def test_without_the_second_look_every_verified_finding_is_reported():
+    calls = []
+
+    def ask(prompt):
+        calls.append(prompt[:20])
+        return {"ok": True, "content": json.dumps({"findings": TWO})}
+
+    res = kmr.review(board(), ask=ask, second=False)
+    assert len(res["findings"]) == 2 and len(calls) == 1
+
+
+def test_no_model_or_a_bad_reply_is_said_and_reports_nothing():
+    none = kmr.review(board(), ask=lambda p: {"ok": False, "error": "claude_cli_usage_limit"})
+    assert not none["ran"] and "claude_cli_usage_limit" in none["why"] and none["findings"] == []
+    bad = kmr.review(board(), ask=lambda p: {"ok": True, "content": "I think it looks fine."})
+    assert not bad["ran"] and bad["findings"] == []
+
+
+def test_a_reply_wrapped_in_prose_is_still_read():
+    wrapped = lambda p: {"ok": True, "content": 'Here you go:\n{"findings": []}\nDone.'}  # noqa: E731
+    assert kmr.review(board(), ask=wrapped)["ran"]
+
+
+def test_a_large_netlist_is_cut_and_says_so():
+    text = kmr.digest(board(), max_chars=200)
+    assert text.endswith("in one pass]")
+
+
+def test_the_prompt_holds_the_digest_and_asks_for_connections():
+    seen = {}
+
+    def ask(prompt):
+        seen["p"] = prompt
+        return {"ok": True, "content": '{"findings": []}'}
+
+    kmr.review(board(), ask=ask)
+    assert "    2 DO [output] -> /MOSI" in seen["p"] and '"connections"' in seen["p"] and "is discarded" in seen["p"]
+
+
+def test_the_toolbelt_runs_the_model_read_only_when_asked_and_says_what_was_dropped(monkeypatch):
+    from hardware_splicer import engineering_toolbelt as tb
+    from hardware_splicer import kicad_design_review
+
+    net = tb.REPO / "hardware/reference_designs/spi_flash_adapter_v1/spi_flash_adapter_v1.kicad_sch"
+    monkeypatch.setattr(kicad_design_review, "review_schematic", lambda path, mates, also: {"findings": [], "also": {}})
+    calls = []
+
+    def read(path):
+        calls.append(path)
+        return {"ran": True, "findings": [{"severity": "warning", "rule": "model_read", "message": "x"}],
+                "counts": {"reported": 4, "upheld": 1, "disputed": 3, "dropped_unverified": 2, "high": 1, "medium": 0, "low": 0}}
+
+    monkeypatch.setattr(kmr, "review_schematic", read)
+    plain = tb.call("hs_review_kicad_schematic", {"schematic": str(net)})
+    assert plain["ok"] and calls == [], "the default review spends no model usage"
+    asked = tb.call("hs_review_kicad_schematic", {"schematic": str(net), "also": ["model_read"]})
+    assert len(calls) == 1 and asked["ok"]
+    assert "model read 1 upheld on a second look, 3 disputed, 2 dropped for citing connections the netlist lacks" in asked["summary"]
