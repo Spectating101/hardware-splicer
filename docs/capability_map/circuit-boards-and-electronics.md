@@ -61,6 +61,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `restoration_safety_semantics` | 266 | 3 | research | - | Bounded semantic guard for hazards quoted as prohibitions vs instructions. This is an auxiliary text filter, not a safety certification, machine authorization system or comprehensive electrical standa... |
 | `engineering_project_source_bundle` | 265 | 4 | product | TMRC | Source-backed, read-only checks of a COMPLETE registered KiCad project bundle. An individual PCB without its KiCad project configuration MUST NOT receive a project-equivalent DRC claim. Only hash-veri... |
 | `electrical_simulation` | 259 | 1 | product | TMRC | Power-domain simulation for module-netlist compiles (ngspice + analytical budget). |
+| `preflight` | 249 | 2 | product | C | One command before a board is ordered: every check HS can run on a KiCad project, in one report. hs-preflight PROJECT_FOLDER / BOARD.kicad_sch / BOARD.kicad_pro [--model-read] [--offline] [--out FOLDE... |
 | `electrical_design_adapter` | 246 | 1 | product | MRC | Conservative projection from MachineProject into ElectricalDesign. Only explicit component pin metadata and exact endpoint-port matches become electrical connectivity. Unmatched endpoints remain visib... |
 | `compile_stages` | 244 | 2 | product | TMRC | Staged compile pipeline for catalog builds. Python owns plan→graph, geometry/DRC/KiCad, and artifact stages (no Node). |
 | `integrations.qwen_netlist_compose` | 243 | 3 | product | TMRC | Qwen text → hardware_splicer.netlist.v1 for arbitrary compose (not vision). |

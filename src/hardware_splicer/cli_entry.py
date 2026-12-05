@@ -67,6 +67,14 @@ def main_tools() -> None:
     raise SystemExit(main())
 
 
+def main_preflight() -> None:
+    """hs-preflight: every check HS can run on a KiCad project before it is ordered, in one report."""
+    _load_outside_tools()
+    from hardware_splicer.preflight import main
+
+    raise SystemExit(main())
+
+
 def main_doctor() -> None:
     _load_outside_tools()
     parser = argparse.ArgumentParser(prog="hs-doctor", description="Report runtime readiness as JSON.")
