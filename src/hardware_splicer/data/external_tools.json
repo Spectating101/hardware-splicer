@@ -156,9 +156,10 @@
    "name": "CADAM",
    "source": "https://github.com/Adam-CAD/CADAM",
    "licence": "GPL-3.0",
-   "how": "candidate; may run as a separate program, code not copied",
-   "status": "candidate",
-   "measured": "not compared yet"
+   "how": "dropped: would run only as a separate program, code not copied, and it needs an Anthropic API key and a Supabase stack for every generation",
+   "status": "dropped",
+   "measured": "not run: needs an Anthropic key and a Supabase stack; output is OpenSCAD CSG meshes",
+   "record": "examples/limb_trials_20261205/cadam/record.json"
   },
   {
    "role": "interface",
