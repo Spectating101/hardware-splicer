@@ -1470,16 +1470,10 @@ def _kicad_live_edit(args, project):
     """Edit a copy of a board in a live KiCad through kicad-mcp-pro (headless), then recheck it with HS's own checks."""
     from .integrations import kicad_mcp_pro as kmp
 
-    def _resolve(raw: str) -> Path:
-        p = Path(str(raw)).expanduser()
-        if not p.is_absolute():
-            p = (project.root / p) if project else (REPO / p)
-        return p
-
     try:
-        res = kmp.live_edit(_resolve(str(args["pcb"])), [{"tool": c["tool"], "args": c.get("args") or {}} for c in args["calls"]],
-                            work_dir=_resolve(str(args["out_dir"])), profile=str(args.get("profile") or "full"))
-    except (kmp.KiCadMcpUnavailable, kmp.KiCadMcpError) as exc:
+        res = kmp.live_edit(_readable(str(args["pcb"]), project), [{"tool": c["tool"], "args": c.get("args") or {}} for c in args["calls"]],
+                            work_dir=Path(_engine_dir(str(args["out_dir"]), project)), profile=str(args.get("profile") or "full"))
+    except (kmp.KiCadMcpUnavailable, kmp.KiCadMcpError, ValueError, FileNotFoundError) as exc:
         return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=kmp.BOUNDARY)
     problems = [f"{c['tool']}: {c.get('error') or c.get('text') or 'failed'}" for c in res["calls"] if not c.get("ok")]
     if not res["session_ok"]:
@@ -1497,15 +1491,9 @@ def _firmware_c3_check(args, project):
     """Run a hardware-free MicroPython module on an emulated ESP32-C3 and on the host, and line the outputs up."""
     from .integrations import qemu_esp32 as q
 
-    def _resolve(raw: str) -> Path:
-        p = Path(str(raw)).expanduser()
-        if not p.is_absolute():
-            p = (project.root / p) if project else (REPO / p)
-        return p
-
     try:
-        res = q.compare([_resolve(m) for m in args["modules"]], _resolve(str(args["script"])))
-    except (q.Esp32QemuUnavailable, q.Esp32QemuError) as exc:
+        res = q.compare([_readable(str(m), project) for m in args["modules"]], _readable(str(args["script"]), project))
+    except (q.Esp32QemuUnavailable, q.Esp32QemuError, ValueError, FileNotFoundError) as exc:
         return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=q.BOUNDARY)
     problems = [f"line {r['line']} differs on the board: host {r['host']!r}, board {r['target']!r}" for r in res["differing"]
                 if r["kind"] == "differs"]
@@ -1939,7 +1927,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "calls": {"type": "array", "items": {"type": "object"},
                              "description": "[{tool: 'pcb_move_footprint', args: {reference: 'D4', x_mm: 148, y_mm: 148}}, ...]; "
                                             "pcb_save is added at the end"},
-                   "out_dir": {"type": "string", "description": "work folder: the edited project copy and the DRC reports land here"},
+                   "out_dir": {"type": "string", "description": "work folder, inside the project, the repository or HS's output root: the edited project copy and the DRC reports land here"},
                    "profile": {"type": "string", "description": "kicad-mcp-pro profile (default full)"}},
                   ["pcb", "calls", "out_dir"]), _kicad_live_edit,
              check_key=lambda a: f"kicad_live_edit:{a.get('pcb')}", category="artifact"),

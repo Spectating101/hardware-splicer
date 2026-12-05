@@ -31,6 +31,13 @@ def _patch(monkeypatch, run, drc=None):
                                                                                 "unconnected": 0, "parity": 0, "kicad_version": "9.0.2"}))
 
 
+def _allow(tmp_path, monkeypatch):
+    """The toolbelt writes only inside the project, the repository or HS's output root: make the test folder that root."""
+    from hardware_splicer import state_paths
+
+    monkeypatch.setattr(state_paths, "output_root", lambda: tmp_path)
+
+
 def test_the_edit_lands_on_a_copy_and_the_original_is_untouched(tmp_path, monkeypatch):
     _patch(monkeypatch, _fake_session())
     before = BOARD.read_bytes()
@@ -50,6 +57,7 @@ def test_a_text_item_shows_in_the_item_kinds_though_the_structural_diff_does_not
 
 
 def test_a_missing_program_is_said_not_raised_through_the_toolbelt(tmp_path, monkeypatch):
+    _allow(tmp_path, monkeypatch)
     monkeypatch.setattr(kmp, "missing_programs", lambda: ["Xvfb"])
     env = tb.call("hs_kicad_live_edit", {"pcb": str(BOARD), "calls": [{"tool": "pcb_save"}], "out_dir": str(tmp_path)})
     assert not env["ok"] and "Xvfb" in env["problems"][0]
@@ -62,6 +70,7 @@ def test_only_a_kicad_pcb_is_edited(tmp_path):
 
 
 def test_an_edit_that_adds_drc_findings_is_reported_as_a_problem(tmp_path, monkeypatch):
+    _allow(tmp_path, monkeypatch)
     state = {"n": 0}
 
     def drc(board, work, label):
@@ -78,6 +87,7 @@ def test_an_edit_that_adds_drc_findings_is_reported_as_a_problem(tmp_path, monke
 
 
 def test_a_failed_tool_call_is_a_problem(tmp_path, monkeypatch):
+    _allow(tmp_path, monkeypatch)
     def run(work, board, calls, *, profile, timeout_s, max_chars):
         return {"ok": True, "calls": [{"tool": calls[0]["tool"], "ok": False, "error": "this server does not offer that tool in the live profile"}]}
 
@@ -108,3 +118,15 @@ def test_a_real_live_edit_moves_a_footprint_and_drc_notices(tmp_path):
     assert res["drc_after"]["unconnected"] > res["drc_before"]["unconnected"]
     assert json.dumps(res)
     shutil.rmtree(tmp_path, ignore_errors=True)
+
+
+def test_the_toolbelt_refuses_paths_outside_the_repository(tmp_path):
+    from hardware_splicer import engineering_toolbelt as tb
+
+    outside = tmp_path / "b.kicad_pcb"
+    outside.write_text("(kicad_pcb)", encoding="utf-8")
+    refused = tb._kicad_live_edit({"pcb": str(outside), "calls": [], "out_dir": str(tmp_path / "w")}, None)
+    assert refused["ok"] is False and "outside" in refused["summary"]
+    board = "projects/hs-bus-a/kicad/hs_bus_a.kicad_pcb"
+    refused = tb._kicad_live_edit({"pcb": board, "calls": [], "out_dir": "/tmp/hs-live-edit-outside"}, None)
+    assert refused["ok"] is False and "outside" in refused["summary"]

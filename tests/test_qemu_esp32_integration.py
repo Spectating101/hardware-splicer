@@ -74,3 +74,12 @@ def test_the_rover_logic_gives_the_same_decisions_on_the_emulated_board(tmp_path
     assert res["lines"] == res["target_lines"] == 43
     assert res["differs"] == 0, res["differing"]
     assert res["float_or_order_only"] > 0, "the board's 32-bit floats and unordered dictionaries show"
+
+
+def test_the_toolbelt_refuses_files_outside_the_repository(tmp_path):
+    from hardware_splicer import engineering_toolbelt as tb
+
+    outside = tmp_path / "m.py"
+    outside.write_text("print('@@HS|END')", encoding="utf-8")
+    refused = tb._firmware_c3_check({"modules": [str(outside)], "script": str(outside)}, None)
+    assert refused["ok"] is False and "outside" in refused["summary"]
