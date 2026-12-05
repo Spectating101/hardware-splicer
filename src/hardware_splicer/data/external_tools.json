@@ -1,13 +1,14 @@
 {
  "schema": "hardware_splicer.external_tools.v1",
- "captured": "2026-11-28",
+ "captured": "2026-12-05",
  "rule": "HS is the spine; these are its limbs. An outside tool's output is evidence, never authority (docs/INTEGRATION_STACK.md). Each tool is measured before HS relies on it; licences decide whether it is copied in, run separately or only read.",
  "statuses": {
   "integrated": "HS calls it today",
   "measuring": "installed and under test",
   "installing": "being set up",
   "candidate": "found, not yet tried",
-  "reference": "read and cited only"
+  "reference": "read and cited only",
+  "dropped": "tried or read and set aside; the reason is in `measured` and in the record"
  },
  "tools": [
   {

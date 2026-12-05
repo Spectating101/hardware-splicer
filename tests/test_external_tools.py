@@ -22,6 +22,12 @@ def test_every_cited_record_exists_in_the_repository():
             assert (ROOT / t["record"]).exists(), (t["name"], t["record"])
 
 
+def test_a_dropped_tool_says_why_and_cites_its_record():
+    for t in et.registry()["tools"]:
+        if t["status"] == "dropped":
+            assert t["how"].startswith("dropped") and t.get("measured") and t.get("record"), t["name"]
+
+
 def test_the_summary_counts_by_role_and_status():
     s = et.summary()
     assert s["tools"] == len(et.registry()["tools"]) and s["by_role"]["routing"]["integrated"] >= 2
