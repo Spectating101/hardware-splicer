@@ -46,6 +46,13 @@ hs-tools install kicad-happy FreeRouting    # by name, as status lists them
 hs-tools install --all --dry-run # what --all would fetch and build, and how big
 ```
 
+To check a KiCad project before ordering it:
+
+```bash
+hs-preflight path/to/project            # schematic review, parts check, board check; one report
+hs-preflight path/to/project --model-read --out report/   # adds the model read; writes preflight.md and preflight.json
+```
+
 Installs write `tools.env` in the tools folder. `hs-serve`, `hs-mcp`, `hs-backend-mcp` and `hs-doctor` read it at start
 (variables you set yourself win), so nothing else has to know where the tools live; `hs-doctor` reports each tool's
 state under `outside_tools`. Some recipes need a system program first: `git`, `uv`, `npm`, `java` (21+), Rust's

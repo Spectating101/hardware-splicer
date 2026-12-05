@@ -6,7 +6,8 @@
  "tools": {
   "kicad_cli": "9.0.2, and 10.0.8 (kicad/kicad:10.0.8 container) for KiCad 10 files",
   "kicad_happy_commit": "6b9767e19979cdef91631573753b1547efdbeab9",
-  "hs_review_current": "8cf3fee2 (main on 2026-12-06; the rules in kicad_design_review.py as of that commit)"
+  "hs_review_current": "8cf3fee2 (main on 2026-12-06; the rules in kicad_design_review.py as of that commit)",
+  "hs_model_read": "60a7e154 (kicad_model_review.py, committed before this record was opened): Claude Sonnet through Claude Code's headless mode, one first read and one second look per board, each board run once"
  },
  "honesty": "Candidate repositories were chosen before any checker ran, and none appears in an earlier record. Rules for the checker under test must be frozen before this file is read; any rule written after reading it makes that checker's catches here non-independent. The 'hs' column of the runner output (netlist ERC) is not scored. Several fix commits are series siblings or related batches; sibling repositories with an identical fix were counted once.",
  "cases_judged": 61,
@@ -22,10 +23,13 @@
   },
   "hs_review_current": {
    "caught": 7
+  },
+  "hs_model_read": {
+   "caught": 29
   }
  },
  "caught_by_erc_or_kicad_happy": 17,
- "caught_by_any": 20,
+ "caught_by_any": 36,
  "cases": [
   {
    "repo": "feastorg/Slice_TEMP_NUCL_L4L",
@@ -39,7 +43,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -54,7 +59,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "U5 reference buffer has its inverting input tied to GND instead of its output (upheld; on R6, U5)"
    }
   },
   {
@@ -69,7 +78,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -84,7 +94,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "SDA and SCL are on opposite RJ45 pins at J1 and J2 (upheld; on J1, J2, U4)"
    }
   },
   {
@@ -99,7 +113,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -114,10 +129,12 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "C"
+    "hs_review_current": "C",
+    "hs_model_read": "C"
    },
    "caught_finding": {
-    "hs_review_current": "mosfet_source_drain|/PACK_GND|Q1"
+    "hs_review_current": "mosfet_source_drain|/PACK_GND|Q1",
+    "hs_model_read": "Q1 symbol pinout does not match the FS8205A in SOT-23-6 (upheld; on Q1, U1)"
    }
   },
   {
@@ -132,7 +149,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "Boost rectifier D1 is reversed (upheld; on D1, L1, U3)"
    }
   },
   {
@@ -147,7 +168,8 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    },
    "caught_finding": {
     "kicad_erc": "pin_not_driven|Symbol Module1 Pin 101 [USB_OTG_ID, Input, Line]"
@@ -165,7 +187,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "C101 (15 µF polarized, OSC1 FM coupling) is installed backwards (upheld; on C101, D101, Q101, R116, RV106)"
    }
   },
   {
@@ -180,11 +206,13 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "C",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
    },
    "caught_finding": {
     "kicad_erc": "missing_input_pin|Symbol U2 [74LS123]; missing_input_pin|Symbol U3 [74LS08]",
-    "kicad_happy": "RS-001|warning||VSW has no declared source"
+    "kicad_happy": "RS-001|warning||VSW has no declared source",
+    "hs_model_read": "Motor supply rail VSW is not fed from any source (upheld; on D1, K1, K2, TB5)"
    },
    "multi_fault": true
   },
@@ -200,11 +228,13 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "C",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
    },
    "caught_finding": {
     "kicad_erc": "pin_not_connected|Symbol J1 Pin 1 [Passive, Line] (and J1-J4 pins 2, 3)",
-    "kicad_happy": "NT-001|info|J1|Single-pin net: __unnamed_31 only connects to J1.1 (passive) (and J2-J4)"
+    "kicad_happy": "NT-001|info|J1|Single-pin net: __unnamed_31 only connects to J1.1 (passive) (and J2-J4)",
+    "hs_model_read": "Output jacks J1–J4 are completely unwired, so the MOSFET drains reach no load connector (upheld; on J1, J2, J3, J4, Q1, Q2)"
    }
   },
   {
@@ -219,7 +249,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -234,7 +265,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -249,10 +281,12 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "C",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
    },
    "caught_finding": {
-    "kicad_happy": "LB-001|info||Net CAN_H_2 has multiple global/hierarchical labels: CAN_H_2, CAN_L (and the mirror net)"
+    "kicad_happy": "LB-001|info||Net CAN_H_2 has multiple global/hierarchical labels: CAN_H_2, CAN_L (and the mirror net)",
+    "hs_model_read": "CANH and CANL are swapped on all four ESC CAN transceivers (upheld; on J1, U11, U15, U19, U7)"
    },
    "multi_fault": true
   },
@@ -268,10 +302,12 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "C",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
    },
    "caught_finding": {
-    "kicad_happy": "PU-001|warning|U3|U3 pin EN (__unnamed_16) missing pull-up resistor"
+    "kicad_happy": "PU-001|warning|U3|U3 pin EN (__unnamed_16) missing pull-up resistor",
+    "hs_model_read": "LDO U3 enable pin has no DC drive, so +5VA may never turn on (upheld; on C11, U3)"
    },
    "multi_fault": true
   },
@@ -287,7 +323,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -302,7 +339,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -317,7 +355,8 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "C",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    },
    "caught_finding": {
     "kicad_erc": "global_label_dangling|Global Label 'TP_INT'; global_label_dangling|Global Label 'TP_INT_N'",
@@ -336,7 +375,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -351,7 +391,8 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "C",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    },
    "caught_finding": {
     "kicad_erc": "pin_not_connected|Symbol U4 Pin 0 [GND] .. Pin 12 [DCC_FB] (18 U4 pins); label_dangling|Label 'SX1280_BUSY' (5 labels)",
@@ -371,7 +412,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "D3 flyback diode is reversed on the light output (upheld; on D3, Q1)"
    }
   },
   {
@@ -386,7 +431,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    },
    "multi_fault": true
   },
@@ -402,7 +448,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -417,7 +464,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "U1 header numbering is wrong: PIEZO_IN lands on the UART0 TX pin, not GPIO1 (upheld; on J4, R1, U1)"
    }
   },
   {
@@ -432,10 +483,12 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "C"
+    "hs_review_current": "C",
+    "hs_model_read": "C"
    },
    "caught_finding": {
-    "hs_review_current": "pinout_differs_from_kicad_library||Udrv"
+    "hs_review_current": "pinout_differs_from_kicad_library||Udrv",
+    "hs_model_read": "LM358 supply pins are swapped (upheld; on Udrv)"
    }
   },
   {
@@ -450,7 +503,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "USB-C host port has CC pull-downs (Rd position) instead of pull-ups to VBUS (upheld; on J6, R10, R9)"
    }
   },
   {
@@ -465,7 +522,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -480,10 +538,12 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "C"
+    "hs_review_current": "C",
+    "hs_model_read": "C"
    },
    "caught_finding": {
-    "hs_review_current": "mdio_no_pullup|ETH_MDIO|U1"
+    "hs_review_current": "mdio_no_pullup|ETH_MDIO|U1",
+    "hs_model_read": "Ethernet MDIO has no pull-up resistor (upheld; on R54, U1, U6)"
    },
    "multi_fault": true
   },
@@ -499,7 +559,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    },
    "multi_fault": true
   },
@@ -515,7 +576,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -530,7 +592,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -545,7 +608,8 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "C",
-    "hs_review_current": "C"
+    "hs_review_current": "C",
+    "hs_model_read": "-"
    },
    "caught_finding": {
     "kicad_erc": "pin_not_connected|Symbol U103 Pin 2 [SETHYST]; pin_not_driven|Symbol U103 Pin 2 [SETHYST] and Pin 5 [SETPG]; power_pin_not_driven|Symbol U103 Pin 9 [VIN]",
@@ -565,10 +629,12 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "C",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
    },
    "caught_finding": {
-    "kicad_happy": "UC-002|warning|USB-C1|No ESD/TVS protection on VBUS at USB-C1"
+    "kicad_happy": "UC-002|warning|USB-C1|No ESD/TVS protection on VBUS at USB-C1",
+    "hs_model_read": "IO8 strapping pin left floating, so download mode via BOOT is not guaranteed (upheld; on BOOT1, U1)"
    },
    "multi_fault": true
   },
@@ -584,7 +650,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -599,7 +666,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -614,9 +682,13 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
    },
-   "multi_fault": true
+   "multi_fault": true,
+   "caught_finding": {
+    "hs_model_read": "D3 TVS on USB VBUS appears to be reversed (upheld; on D3)"
+   }
   },
   {
    "repo": "d3athstr/office-status-lights",
@@ -630,7 +702,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -645,10 +718,12 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
    },
    "caught_finding": {
-    "kicad_erc": "pin_not_connected|Symbol U1 Pin 52 [52, Unspecified, Line]"
+    "kicad_erc": "pin_not_connected|Symbol U1 Pin 52 [52, Unspecified, Line]",
+    "hs_model_read": "M.2 PERST# is wired to pin 48 (NC) instead of pin 50 (upheld; on Conn1, U1)"
    }
   },
   {
@@ -663,7 +738,8 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "C",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    },
    "caught_finding": {
     "kicad_erc": "pin_not_connected|Symbol U5 Pin 7 [~{INT}, Open collector, Line]; pin_not_connected|Symbol J1 Pin 16/18; no_connect_connected|Symbol J1 Pin 22",
@@ -683,7 +759,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -698,7 +775,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -713,7 +791,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    },
    "multi_fault": true
   },
@@ -729,7 +808,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    },
    "multi_fault": true
   },
@@ -745,7 +825,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "D111 (unidirectional 1.5KE30A) is oriented with its cathode pad on ground (upheld; on D111)"
    }
   },
   {
@@ -760,7 +844,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -775,9 +860,13 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
    },
-   "multi_fault": true
+   "multi_fault": true,
+   "caught_finding": {
+    "hs_model_read": "VSS of all four SK6812MINI LEDs is not connected to ground (upheld; on LED1, LED2, LED3, LED4)"
+   }
   },
   {
    "repo": "PunderWorks/SnipsControllers",
@@ -791,7 +880,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -806,7 +896,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -821,12 +912,14 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "C",
-    "hs_review_current": "C"
+    "hs_review_current": "C",
+    "hs_model_read": "C"
    },
    "caught_finding": {
     "kicad_erc": "pin_not_connected|Symbol R1 Pin 1 and Pin 2; pin_not_driven|Symbol LED1 Pin 2 [DI, Input, Line]; isolated_pin_label|Global Label 'LED_IN'",
     "kicad_happy": "NT-001|warning|LED1|Single-pin net: LED_IN only connects to LED1.2 (DI) (input); NT-001|info|R1|Single-pin net (both R1 pins)",
-    "hs_review_current": "input_pin_floating|LED_IN|LED1"
+    "hs_review_current": "input_pin_floating|LED_IN|LED1",
+    "hs_model_read": "LED data signal never reaches the first LED (R1 left unwired) (upheld; on LED1, LED_IN1, R1, U1)"
    }
   },
   {
@@ -841,7 +934,8 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "C",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    },
    "caught_finding": {
     "kicad_erc": "global_label_dangling|Global Label 'SWCLK'; global_label_dangling|Global Label 'SWD'",
@@ -861,11 +955,13 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "C",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
    },
    "caught_finding": {
     "kicad_erc": "pin_to_pin|Symbol J1 Pin 6 [GND, Power output, Line];Symbol U5 Pin 22 [REGN, Power output, Line]",
-    "kicad_happy": "SP-001|warning|C5|C5 (4.7) has both pins on net 'GND' -- the component is shorted out and has no effect"
+    "kicad_happy": "SP-001|warning|C5|C5 (4.7) has both pins on net 'GND' -- the component is shorted out and has no effect",
+    "hs_model_read": "BQ25895 REGN output is shorted to ground (upheld; on C5, U5)"
    }
   },
   {
@@ -880,7 +976,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "SW2 pin pairing is wrong: one switch shorts op-amp B output to ground, the other joins C2 to the sound path (upheld; on C2, SW2, U6)"
    }
   },
   {
@@ -895,11 +995,13 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "C",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
    },
    "caught_finding": {
     "kicad_erc": "isolated_pin_label|Label 'B01'; isolated_pin_label|Label 'MPU_INIT'; pin_not_connected|Symbol C1 Pin 2",
-    "kicad_happy": "NT-001|info|C1|Single-pin net: __unnamed_13 only connects to C1.2; NT-001 B01 / MPU_INIT"
+    "kicad_happy": "NT-001|info|C1|Single-pin net: __unnamed_13 only connects to C1.2; NT-001 B01 / MPU_INIT",
+    "hs_model_read": "C1 negative terminal is not connected to ground (upheld; on C1)"
    },
    "multi_fault": true
   },
@@ -915,7 +1017,8 @@
    "verdict": {
     "kicad_erc": "C",
     "kicad_happy": "C",
-    "hs_review_current": "C"
+    "hs_review_current": "C",
+    "hs_model_read": "-"
    },
    "caught_finding": {
     "kicad_erc": "pin_not_driven|Symbol U1 Pin 2 [RXD, Input, Line]; pin_not_connected|Symbol J5 Pin 22 and Pin 24; isolated_pin_label|Global Label 'RXD-GPIO44'",
@@ -936,7 +1039,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "D8 (BAT54) is reversed and clamps the VIN_MON divider to ground (upheld; on D8, R26, R27, U6)"
    }
   },
   {
@@ -951,7 +1058,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "I2C_CLK and LED are shorted by the Nucleo's default PA6-PB6 solder bridge (upheld; on D1, J1, U2)"
    }
   },
   {
@@ -966,7 +1077,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "D1 unidirectional TVS is wired forward-biased across VUSB (upheld; on D1, J1)"
    }
   },
   {
@@ -981,11 +1096,13 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "C",
-    "hs_review_current": "C"
+    "hs_review_current": "C",
+    "hs_model_read": "C"
    },
    "caught_finding": {
     "kicad_happy": "SP-001|warning|R2|R2 (100k) has both pins on net '+24V' -- the component is shorted out and has no effect; SP-001|warning|R4 both pins on GND",
-    "hs_review_current": "led_reversed|GND|DS1"
+    "hs_review_current": "led_reversed|GND|DS1",
+    "hs_model_read": "RS-485 fail-safe bias resistors are inverted (upheld; on R73, R74, U7)"
    },
    "multi_fault": true
   },
@@ -1001,7 +1118,11 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "BMP390 pinout and footprint are wrong (upheld; on U_PRES)"
    }
   },
   {
@@ -1016,7 +1137,8 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "-"
    }
   },
   {
@@ -1031,9 +1153,13 @@
    "verdict": {
     "kicad_erc": "-",
     "kicad_happy": "-",
-    "hs_review_current": "-"
+    "hs_review_current": "-",
+    "hs_model_read": "C"
    },
-   "multi_fault": true
+   "multi_fault": true,
+   "caught_finding": {
+    "hs_model_read": "LED level shifter U2 is an unfinished placeholder with no supply, ground or enable (upheld; on RGB1, U2)"
+   }
   }
  ],
  "excluded": [
@@ -1605,5 +1731,408 @@
    "licence": "GPL-3.0",
    "reason": "changed sheet is a test fixture of a tooling repository, not a board project"
   }
- ]
+ ],
+ "caught_by_any_without_model_read": 20,
+ "model_read": {
+  "what": "kicad_model_review: a model reads the netlist and returns findings with the connections they rest on; every cited connection is checked against the netlist; a second call tries to refute each finding and marks it upheld or disputed.",
+  "caught": 29,
+  "caught_that_no_other_checker_caught": 16,
+  "all_credited_findings_were": "upheld on the second look",
+  "judging": "A catch is a finding on the buggy board that names the actual defect (any one of them for a multi_fault case) and is absent from the review of the fixed board. Judged by reading each finding against the case's recorded evidence; findings on other problems of the same board are not credited. The 32 uncredited cases' fixed boards were not reviewed.",
+  "findings_on_the_61_buggy_boards": {
+   "all": 154,
+   "upheld": 112,
+   "dropped_for_citing_connections_not_in_the_netlist": 10
+  },
+  "shipped_boards": {
+   "what": "33 sold or widely built open boards from 23 organisations, none in any benchmark record; 15 at a release tag, 18 at the default branch head.",
+   "boards": 33,
+   "upheld_findings": 8,
+   "disputed_findings": 17,
+   "boards_with_no_upheld_finding": 26,
+   "dropped_for_citing_connections_not_in_the_netlist": 0,
+   "note": "The upheld findings on shipped boards were not checked against datasheets: the count is an upper bound on false alarms, not a count of them.",
+   "list": [
+    {
+     "name": "antmicro-m2-pcie-adapter",
+     "repo": "antmicro/m2-pcie-adapter",
+     "ref": "11844f18ce14393043affde9e7aa8d51c0cd3ba7",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "Apache-2.0",
+     "components": 20,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "apf-eurorack-pmod-r3.3",
+     "repo": "apfaudio/eurorack-pmod",
+     "ref": "5f9790ed9374ec15306cea63c3b90f999e664dbb",
+     "ref_kind": "tag",
+     "licence": "NOASSERTION",
+     "components": 122,
+     "upheld": 1,
+     "disputed": 0,
+     "upheld_titles": [
+      "EEPROM U5 has no supply: a 5-pin symbol is used for the 6-pin 24AA025UID"
+     ]
+    },
+    {
+     "name": "beekeeb-piantor-left",
+     "repo": "beekeeb/piantor",
+     "ref": "cd847afb4f9a86e8c1c8e36f243140644013afb2",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "GPL-3.0",
+     "components": 33,
+     "upheld": 1,
+     "disputed": 1,
+     "upheld_titles": [
+      "TRRS jack J1 is assigned a two-pad 1206 resistor footprint"
+     ]
+    },
+    {
+     "name": "bitaxe-supra-403",
+     "repo": "bitaxeorg/bitaxeSupra",
+     "ref": "0a09c52427c225df74890d9ff9210d34271257c2",
+     "ref_kind": "tag",
+     "licence": "CERN-OHL-S-2.0",
+     "components": 144,
+     "upheld": 1,
+     "disputed": 2,
+     "upheld_titles": [
+      "USB-C CC1 and CC2 have no Rd pull-down resistors"
+     ]
+    },
+    {
+     "name": "esp-rust-board-v2.0",
+     "repo": "esp-rs/esp-rust-board",
+     "ref": "9c1fb53e25add234ba5d31c391b15432c45b0b6e",
+     "ref_kind": "tag",
+     "licence": "NOASSERTION",
+     "components": 55,
+     "upheld": 0,
+     "disputed": 2,
+     "upheld_titles": []
+    },
+    {
+     "name": "ghoul-v1.0",
+     "repo": "tzarc/ghoul",
+     "ref": "e27293f9f28ac646b950d7690d901f6c248f99e4",
+     "ref_kind": "tag",
+     "licence": "GPL-3.0",
+     "components": 177,
+     "upheld": 1,
+     "disputed": 0,
+     "upheld_titles": [
+      "TPS2553 FAULT is pulled up to 5 V and wired straight to a 3.3 V MicroMod GPIO"
+     ]
+    },
+    {
+     "name": "jlink-tagconnect-adapter-v4",
+     "repo": "Fescron/universal-jlink-adapter",
+     "ref": "2e174e3fc65dc63f5dc62cfd29754c79c5e05926",
+     "ref_kind": "tag",
+     "licence": "NOASSERTION",
+     "components": 19,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "libresolar-uext-esp32-c3",
+     "repo": "LibreSolar/uext-esp32-c3",
+     "ref": "01b37743432ae1081ba7d384ddbcb626b637ea74",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "CERN-OHL-W-2.0",
+     "components": 16,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "mjbots-fdcanusb",
+     "repo": "mjbots/fdcanusb",
+     "ref": "91c2b7f3d0bd070dc46cdaa7bc64ccc926f50cfc",
+     "ref_kind": "tag",
+     "licence": "Apache-2.0",
+     "components": 36,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "mjbots-moteus-c1-r1.2",
+     "repo": "mjbots/moteus",
+     "ref": "f69aad087e6911a493f4a5983f1b87831c43554c",
+     "ref_kind": "tag",
+     "licence": "Apache-2.0",
+     "components": 121,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "mjbots-power-dist-r2",
+     "repo": "mjbots/power_dist",
+     "ref": "7d5ec792d4bbc970c61b425bbeb2b9dcd38911b3",
+     "ref_kind": "tag",
+     "licence": "Apache-2.0",
+     "components": 31,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "nitrokey-pro",
+     "repo": "Nitrokey/nitrokey-pro-hardware",
+     "ref": "54ef8a036901894a2407b7de2dea0ff8538eb3c0",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NONE",
+     "components": 33,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "nitrokey-trng-usb",
+     "repo": "Nitrokey/nitrokey-trng-usb-hardware",
+     "ref": "b5e7e123703564950c08f6a181495438afb3f73a",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 23,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "olimex-esp32-evb-revl",
+     "repo": "OLIMEX/ESP32-EVB",
+     "ref": "a3ec2f448109cb8f35ce7cb21a027bb7c837ab61",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "Apache-2.0",
+     "components": 161,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "ottercast-audio-v2",
+     "repo": "Ottercast/OtterCastAudioV2",
+     "ref": "199395d7249aaf12432e42bff828dd665546d6a4",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "MIT",
+     "components": 218,
+     "upheld": 2,
+     "disputed": 1,
+     "upheld_titles": [
+      "USB_DRV has no driver, so OTG VBUS can never be switched on",
+      "PMU interrupt does not reach the SoC NMI pin"
+     ]
+    },
+    {
+     "name": "pico-ice-rev3",
+     "repo": "tinyvision-ai-inc/pico-ice",
+     "ref": "b897c9eed2105bf4ec4096fde79614ea055ff09b",
+     "ref_kind": "tag",
+     "licence": "MIT",
+     "components": 101,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "pmw3360-pinheader-vP.1.0",
+     "repo": "siderakb/pmw3360-pcb",
+     "ref": "75e265280618778182952fc73c9f07bcdf8c4ab9",
+     "ref_kind": "tag",
+     "licence": "CERN-OHL-P-2.0",
+     "components": 20,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "seeed-recamera-b101-v1.2",
+     "repo": "Seeed-Studio/OSHW-reCamera-Series",
+     "ref": "f5fcf0abce794806ffbd7a274686f022bb0acd4b",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "Apache-2.0",
+     "components": 56,
+     "upheld": 1,
+     "disputed": 1,
+     "upheld_titles": [
+      "R24 ties SD0_PWR_EN to Q1's collector, so SD card power cannot be switched off"
+     ]
+    },
+    {
+     "name": "seeed-xiao-esp32s3",
+     "repo": "Seeed-Studio/OPL_Kicad_Library",
+     "ref": "b0035c51eb0348bb3e165fdb2f2765fa3d1d17bd",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "CC-BY-SA-4.0",
+     "components": 71,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "seeed-xiao-nrf52840-v1.3",
+     "repo": "Seeed-Studio/OPL_Kicad_Library",
+     "ref": "b0035c51eb0348bb3e165fdb2f2765fa3d1d17bd",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "CC-BY-SA-4.0",
+     "components": 71,
+     "upheld": 1,
+     "disputed": 0,
+     "upheld_titles": [
+      "U2 is valued BQ25100, but pin C1 is wired as the BQ25101 charge-status output"
+     ]
+    },
+    {
+     "name": "sparkfun-bmv080-pm",
+     "repo": "sparkfun/SparkFun_Particulate_Matter_Sensor_Breakout_BMV080",
+     "ref": "9b743ece12fa7d6a445bf179f87f604dbc85621a",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 22,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "sparkfun-soft-power-switch-mk2",
+     "repo": "sparkfun/SparkFun_Soft_Power_Switch_Mk2",
+     "ref": "137e85cd49428727dc839a2050e442ce9ad49f77",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 39,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "sparkfun-stc31-co2",
+     "repo": "sparkfun/SparkFun_CO2_Sensor-STC31",
+     "ref": "8bda1b1db261c9b8a353dc2212e80b93e4b3bbed",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 28,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "sparkfun-thing-plus-esp32s3",
+     "repo": "sparkfun/SparkFun_Thing_Plus_ESP32-S3",
+     "ref": "c9fc69fc1d79e1f3e45f7f2e50d5e357b4dd9242",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 64,
+     "upheld": 0,
+     "disputed": 2,
+     "upheld_titles": []
+    },
+    {
+     "name": "sparkfun-um980-gnss",
+     "repo": "sparkfun/SparkFun_UM980_Triband_GNSS_RTK_Breakout",
+     "ref": "13c0f4501e329558cfd79a09c5c808e27b1ba38b",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 81,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "sparkfun-xrp-controller",
+     "repo": "sparkfun/SparkFun_XRP_Controller",
+     "ref": "86c4cd7fbc40c49308ec9d28007809906f18eec3",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 181,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "stackchan-m5-pantilt",
+     "repo": "stack-chan/stack-chan",
+     "ref": "b050a44592ab847f0f4c2ceb6eb350a02bcb609a",
+     "ref_kind": "tag",
+     "licence": "Apache-2.0",
+     "components": 33,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "stm32-rfm95-lora",
+     "repo": "tomtor/STM32-RFM95-PCB",
+     "ref": "5bc3abfc7fafb9c0257237f01dd81a30a5f4eddf",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "GPL-3.0",
+     "components": 23,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "temper-v1.0.0",
+     "repo": "raeedcho/temper",
+     "ref": "1ddf10793eeab93d2f2ca0b0d08c93b4d2641e70",
+     "ref_kind": "tag",
+     "licence": "CERN-OHL-P-2.0",
+     "components": 41,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "thelio-io-2.3",
+     "repo": "system76/thelio-io-hardware",
+     "ref": "9033a2faa9c8a22cbdb36771113580ed7177c157",
+     "ref_kind": "tag",
+     "licence": "GPL-3.0",
+     "components": 77,
+     "upheld": 0,
+     "disputed": 2,
+     "upheld_titles": []
+    },
+    {
+     "name": "upsy-desky-v5.0.2",
+     "repo": "tjhorner/upsy-desky",
+     "ref": "3fe1e14ff6250c9321da221a03aa932919f4842d",
+     "ref_kind": "tag",
+     "licence": "NOASSERTION",
+     "components": 44,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "urchin-v1.1",
+     "repo": "duckyb/urchin",
+     "ref": "96a420a9dd5c633a354bab660ef070966c397fde",
+     "ref_kind": "tag",
+     "licence": "MIT",
+     "components": 80,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "winterbloom-micronova",
+     "repo": "wntrblm/Micronova",
+     "ref": "263c7df7b15babea188b63f65dbd1757c0a9e65c",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 38,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    }
+   ]
+  },
+  "limits": "A model's output varies between runs and each board was run once. The earlier held-out set (27 November) was read before the reviewer's instructions were written, so its result there (14 of 35, 21 with the other three) is a development figure; this record is the independent one."
+ }
 }

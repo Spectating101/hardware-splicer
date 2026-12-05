@@ -520,7 +520,8 @@ REVIEW_NAMES = {"kicad_erc": "KiCad ERC", "kicad_happy": "kicad-happy", "model_r
 
 def _review_schematic(args, project):
     """HS's rules plus, by default, KiCad's ERC and kicad-happy: on the held-out benchmark the three together caught
-    14 of 35 real bugs against 9 for the best alone, so the combined review is the default; also: [] runs HS's alone."""
+    14 of 35 real bugs against 9 for the best alone, so the combined review is the default; also: [] runs HS's alone.
+    model_read is opt-in: on a later 61-bug set it caught 29 and the three others 20 together (36 with it), but it spends model usage."""
     from . import kicad_design_review
     wanted = args["also"] if "also" in args else list(kicad_design_review.ALSO)
     also = tuple(a for a in (wanted or []) if a in kicad_design_review.ALSO)

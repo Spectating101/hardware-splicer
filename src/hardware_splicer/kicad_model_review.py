@@ -14,6 +14,10 @@ A language model knows many parts; it also invents connections. So:
    "disputed" (it does not, with its reason). Disputed findings stay in the report, after the upheld ones: on the 35 real
    bugs of the 27 November held-out set, 3 of the first read's 14 catches were disputed by the second look.
 
+Measured on 61 real bugs from projects no checker here had seen (examples/schematic_bug_benchmark/heldout3_benchmark_20261206.json,
+this module frozen before the set was opened): 29 caught, against 20 for KiCad ERC, kicad-happy and HS's rules together, and 36
+with all four. On 33 shipped open boards: 8 upheld findings, 26 boards with none.
+
 What survives is a reason to look: the connections are verified, the engineering judgement is the model's and is not.
 Nothing here approves a design, and a clean result is not a statement that the schematic is right.
 
