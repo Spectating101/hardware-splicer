@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from hardware_splicer import engineering_toolbelt as tb
 from hardware_splicer.integrations import qemu_esp32 as q
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +43,20 @@ def test_compare_lines_the_outputs_up_and_counts_each_kind(tmp_path, monkeypatch
     res = q.compare([tmp_path / "m.py"], "print('@@HS|END')", work_dir=tmp_path / "w")
     assert (res["identical"], res["float_or_order_only"], res["differs"]) == (1, 1, 1)
     assert [r["line"] for r in res["differing"]] == [1, 2] and res["approved"] is False
+
+
+def test_a_difference_on_the_board_is_a_problem_in_the_toolbelt(tmp_path, monkeypatch):
+    monkeypatch.setattr(q, "compare", lambda mods, script, **kw: {"micropython": "MicroPython v1.29.0", "seconds": 2.0, "lines": 3, "identical": 2,
+                                                                  "float_or_order_only": 0, "differs": 1,
+                                                                  "differing": [{"line": 2, "host": "2|200", "target": "2|500", "kind": "differs"}]})
+    env = tb.call("hs_firmware_c3_check", {"modules": [str(FIRMWARE / "rover_logic.py")], "script": str(FIRMWARE / "c3_vector.py")})
+    assert not env["ok"] and "line 2 differs" in env["problems"][0]
+
+
+def test_missing_qemu_is_said(tmp_path, monkeypatch):
+    monkeypatch.setenv(q.QEMU_ENV, str(tmp_path / "missing"))
+    env = tb.call("hs_firmware_c3_check", {"modules": [str(FIRMWARE / "rover_logic.py")], "script": str(FIRMWARE / "c3_vector.py")})
+    assert not env["ok"] and "hs-tools install qemu-esp32" in env["problems"][0]
 
 
 def test_the_recipe_pins_qemu_and_the_image():

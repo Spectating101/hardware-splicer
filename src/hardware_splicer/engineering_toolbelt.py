@@ -1493,6 +1493,27 @@ def _kicad_live_edit(args, project):
     return _envelope(not problems, summary, res, problems=problems, boundary=kmp.BOUNDARY)
 
 
+def _firmware_c3_check(args, project):
+    """Run a hardware-free MicroPython module on an emulated ESP32-C3 and on the host, and line the outputs up."""
+    from .integrations import qemu_esp32 as q
+
+    def _resolve(raw: str) -> Path:
+        p = Path(str(raw)).expanduser()
+        if not p.is_absolute():
+            p = (project.root / p) if project else (REPO / p)
+        return p
+
+    try:
+        res = q.compare([_resolve(m) for m in args["modules"]], _resolve(str(args["script"])))
+    except (q.Esp32QemuUnavailable, q.Esp32QemuError) as exc:
+        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=q.BOUNDARY)
+    problems = [f"line {r['line']} differs on the board: host {r['host']!r}, board {r['target']!r}" for r in res["differing"]
+                if r["kind"] == "differs"]
+    summary = (f"{res['lines']} result line(s) on {res['micropython']} in {res['seconds']} s: {res['identical']} identical, "
+               f"{res['float_or_order_only']} differ only in float digits or key order, {res['differs']} differ")
+    return _envelope(not problems, summary, res, problems=problems, boundary=q.BOUNDARY)
+
+
 def _arm_kinematics(args, project):
     """Typed arm proposal: reach and payload torque checks, a URDF on the project, and PyBullet FK/IK/workspace checks."""
     from . import robot_arm_design as rad, robot_arm_kinematics as rak
@@ -1922,6 +1943,13 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "profile": {"type": "string", "description": "kicad-mcp-pro profile (default full)"}},
                   ["pcb", "calls", "out_dir"]), _kicad_live_edit,
              check_key=lambda a: f"kicad_live_edit:{a.get('pcb')}", category="artifact"),
+    ToolSpec("hs_firmware_c3_check", "Run a hardware-free MicroPython module (the logic that decides) on an emulated ESP32-C3 "
+             "(Espressif QEMU, MicroPython 1.29) and on the host Python, and line up the two outputs: identical, float digits or "
+             "key order only, or different. No Wi-Fi, PWM or ADC is emulated.",
+             _obj({"modules": {"type": "array", "items": {"type": "string"}, "description": "the .py files to put on the board"},
+                   "script": {"type": "string", "description": "test script: prints '@@HS|<result>' lines and a final '@@HS|END'"}},
+                  ["modules", "script"]), _firmware_c3_check,
+             check_key=lambda a: f"firmware_c3:{a.get('script')}"),
     ToolSpec("hs_arm_kinematics", "Check a typed robot-arm proposal (joints with axis, link length, limits, actuator): reach and "
              "payload torque against requirements, a URDF saved on the project, and PyBullet forward/inverse kinematics, "
              "workspace and self-collision. Feed the URDF to hs_motion_sweep.",
