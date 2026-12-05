@@ -51,6 +51,9 @@ def test_convert_retries_without_cadquery_on_failure(tmp_path, monkeypatch):
 
 
 def test_hs_mesh_to_cad_reports_ok_false_when_missing(tmp_path, monkeypatch):
+    from hardware_splicer import state_paths
+
+    monkeypatch.setattr(state_paths, "output_root", lambda: tmp_path)  # so the paths are allowed and the missing tool is what fails
     monkeypatch.setenv("HARDWARE_SPLICER_MESH2CAD", str(tmp_path / "missing-mesh2cad"))
     env = tb.call(
         "hs_mesh_to_cad",
@@ -62,6 +65,8 @@ def test_hs_mesh_to_cad_reports_ok_false_when_missing(tmp_path, monkeypatch):
     assert not env["ok"]
     assert env["problems"]
     assert "round trip" in (env["claim_boundary"] or "")
+    assert "outside" not in env["summary"]
+
 
 
 def test_a_conversion_that_times_out_is_reported_not_raised(tmp_path, monkeypatch):
@@ -92,3 +97,10 @@ def test_a_score_that_times_out_raises_mesh2cad_error(tmp_path):
 def test_score_script_compiles_and_names_its_method():
     compile(mesh2cad._SCORE_SCRIPT, "<score>", "exec")
     assert '"iou_method": method' in mesh2cad._SCORE_SCRIPT
+
+
+def test_hs_mesh_to_cad_refuses_paths_outside_the_allowed_roots(tmp_path):
+    from hardware_splicer import engineering_toolbelt as tb
+
+    env = tb.call("hs_mesh_to_cad", {"stl": str(tmp_path / "a.stl"), "out_step": str(tmp_path / "a.step")})
+    assert env["ok"] is False and "outside" in env["summary"]

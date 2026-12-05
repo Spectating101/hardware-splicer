@@ -1377,15 +1377,13 @@ def _mesh_to_cad(args, project):
     """Convert an STL mesh to STEP via mesh2cad and optionally score against a reference STEP."""
     from .integrations import mesh2cad
 
-    def _resolve(raw: str) -> Path:
-        p = Path(str(raw)).expanduser()
-        if not p.is_absolute():
-            p = (project.root / p) if project else (REPO / p)
-        return p
-
-    stl = _resolve(str(args["stl"]))
-    out_step = _resolve(str(args["out_step"]))
-    script = _resolve(str(args["cadquery_script"])) if args.get("cadquery_script") else None
+    try:
+        stl = _confined(str(args["stl"]), project)
+        out_step = _confined(str(args["out_step"]), project)
+        script = _confined(str(args["cadquery_script"]), project) if args.get("cadquery_script") else None
+        ref_step = _confined(str(args["reference_step"]), project) if args.get("reference_step") else None
+    except ValueError as exc:
+        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=MESH2CAD_BOUNDARY)
     try:
         res = mesh2cad.convert(stl, out_step, cadquery_script=script)
     except (mesh2cad.Mesh2CadUnavailable, mesh2cad.Mesh2CadError) as exc:
@@ -1394,8 +1392,7 @@ def _mesh_to_cad(args, project):
     problems = []
     if res["exit_code"] != 0 or not res.get("step"):
         problems.append(f"mesh2cad failed (exit {res['exit_code']}): {res['message'] or 'no STEP written'}")
-    if args.get("reference_step") and res.get("step"):
-        ref_step = _resolve(str(args["reference_step"]))
+    if ref_step is not None and res.get("step"):
         try:
             res["score"] = mesh2cad.score(ref_step, res["step"])
         except (mesh2cad.Mesh2CadUnavailable, mesh2cad.Mesh2CadError) as exc:
@@ -1414,14 +1411,11 @@ def _repair_scenario(args, project):
     """Generate checked board-repair exercises from a KiCad .kicad_pcb via DEADBOARD."""
     from .integrations import deadboard
 
-    def _resolve(raw: str) -> Path:
-        p = Path(str(raw)).expanduser()
-        if not p.is_absolute():
-            p = (project.root / p) if project else (REPO / p)
-        return p
-
-    pcb = _resolve(str(args["pcb"]))
-    out_dir = _resolve(str(args["out_dir"]))
+    try:
+        pcb = _confined(str(args["pcb"]), project)
+        out_dir = _confined(str(args["out_dir"]), project)
+    except ValueError as exc:
+        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=DEADBOARD_BOUNDARY)
     supply = None
     if args.get("supply_net") is not None or args.get("supply_volts") is not None:
         if not args.get("supply_net") or args.get("supply_volts") is None:
@@ -1976,8 +1970,13 @@ def _engine_dir(path: str, project: ObjectiveProject | None) -> str:
     p = p.resolve()
     allowed = [REPO.resolve(), output_root().resolve()] + ([project.root.resolve()] if project else [])
     if not any(p == a or a in p.parents for a in allowed):
-        raise ValueError(f"build folder outside the project, the repository and HS's output root: {path}")
+        raise ValueError(f"path outside the project, the repository and HS's output root: {path}")
     return str(p)
+
+
+def _confined(path: str, project: ObjectiveProject | None) -> Path:
+    """A file or folder a tool may read or write: in the project, the repository or HS's output root, nowhere else."""
+    return Path(_engine_dir(str(Path(path).expanduser()), project))
 
 
 def _engine_handler(name: str):
