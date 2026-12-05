@@ -126,9 +126,10 @@
    "name": "text-to-cad",
    "source": "https://github.com/earthtojake/text-to-cad",
    "licence": "MIT",
-   "how": "candidate; its installer edits every agent app and turns on auto-updates, so not installed",
-   "status": "candidate",
-   "measured": "not compared yet"
+   "how": "dropped: its stress solve (CalculiX) and print-orientation estimate duplicate FieldCraft and PrusaSlicer, which HS runs; its installer edits every agent app and turns on auto-updates and was never run; reopen for a CNC, sheet-metal or moulding job",
+   "status": "dropped",
+   "measured": "HS-ARM-A jaw: deflection within 0.8% of FieldCraft, peak stress 12.8 vs 15.6 MPa at the coarse mesh (clamp-edge singularity); printing orientation: least-support direction matches PrusaSlicer on 7 of 7 parts, in about the same time",
+   "record": "examples/limb_trials_20261205/text-to-cad/record.json"
   },
   {
    "role": "cad",

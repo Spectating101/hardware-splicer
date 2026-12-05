@@ -1,0 +1,28 @@
+{
+ "schema": "hardware_splicer.limb_trial.v1",
+ "captured": "2026-12-05",
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "method": "Each repository cloned at depth 1 and read before anything ran; third-party code ran only in a bwrap sandbox with no network (Python read-only scripts with -I); no model or paid-API call was made and no key was read.",
+ "tool": "text-to-cad",
+ "source": "https://github.com/earthtojake/text-to-cad",
+ "commit": "93bdb1a4 (2026-12-04), read; the PyPI wheel cad 0.11.22 was run (it differs from that commit in 4 DFM and drawing modules, none changing the results shown)",
+ "licence": "MIT",
+ "licence_file": "LICENSE (MIT)",
+ "needs": "Python 3.11+; build123d, OCCT, netgen and CalculiX come as packages (about 1.1 GB environment); no account and no model call in the `cad` command. Telemetry is on by default (CAD_TELEMETRY=0 and DO_NOT_TRACK=1 turn it off, and the sandbox had no network). Its installer edits every agent app and turns on auto-updates, so it was not run",
+ "size": "63 MB repository, 1.1 GB virtual environment",
+ "hs_job": "HS-ARM-A: the gripper jaw's stall stress against FieldCraft, and all 7 printed parts' print orientation against PrusaSlicer",
+ "ran": [
+  "cad step solve (netgen mesh, CalculiX 2.23) on the gripper jaw with the same whole-face clamps, 30.612 N pad load and PLA as FieldCraft 0.9.1, three mesh sizes: tip deflection 0.3398, 0.3426, 0.3437 mm against FieldCraft's 0.3452, 0.3459, 0.3464 mm (0.8% apart at the finest). Peak von Mises on the clamped face's edge: CalculiX 12.8, 10.7, 11.6 MPa; FieldCraft 15.6, 16.3, 17.9 MPa. Both are a stress singularity; HS leaves the rim out of the judged peak and cad cannot. Solves took 8 to 12 s each",
+  "cad step dfm --process printing --candidates on the 7 parts, six orientations each (6 to 8 s per part): the orientation with least support matches PrusaSlicer's on 7 of 7 parts (the forearm is a 0.1% tie); mean Spearman 0.90 over the six orientations; support volume per slicer gram 2361 to 5624 mm3 (median 4741). PrusaSlicer slices all six directions of the jaw in 8.5 s",
+  "cad cannot express HS's stall cases: no moment loads, no partial clamp (a disc where the servo horn grips), no layer-bond check by print direction"
+ ],
+ "measured": "HS-ARM-A jaw: deflection within 0.8% of FieldCraft, peak stress 12.8 vs 15.6 MPa at the coarse mesh (clamp-edge singularity); printing orientation: least-support direction matches PrusaSlicer on 7 of 7 parts, in about the same time",
+ "hs_already_had": "FieldCraft (hs_fem_link_check, hs_fem_build_cases) for stress, PrusaSlicer (hs_print_check) for print orientation, step_fit and motion_sweep for fit and range",
+ "verdict": "dropped",
+ "reason": "Both of its checks duplicate tools HS runs: a second solver agrees on stiffness but does less (no moment, partial clamp or layer check), and the orientation estimate matches the slicer without being faster or saying more.",
+ "reopen_if": "HS gets a CNC, sheet-metal or injection-moulded job: cad's dfm covers those processes and HS has no checker for them",
+ "raw": [
+  "fea_jaw_vs_fieldcraft.json",
+  "print_orientation_vs_slicer.json"
+ ]
+}
