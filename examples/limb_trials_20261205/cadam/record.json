@@ -1,0 +1,22 @@
+{
+ "schema": "hardware_splicer.limb_trial.v1",
+ "captured": "2026-12-05",
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "method": "Each repository cloned at depth 1 and read before anything ran; third-party code ran only in a bwrap sandbox with no network (Python read-only scripts with -I); no model or paid-API call was made and no key was read.",
+ "tool": "CADAM",
+ "source": "https://github.com/Adam-CAD/CADAM",
+ "commit": "03323af4 (2026-11-26)",
+ "licence": "GPL-3.0",
+ "licence_file": "LICENSE (GNU GPL v3)",
+ "needs": "ANTHROPIC_API_KEY (its server calls the Anthropic API directly), a Supabase stack, Node 20+, optional ngrok; PostHog and Sentry keys in its template",
+ "size": "59 MB repository",
+ "hs_job": "none run: every path from a brief to a model is a hosted model call; no call was made and no key was read",
+ "ran": [
+  "read the README, the environment template (ANTHROPIC_API_KEY, Supabase and analytics keys) and the names of the src/server files (anthropic.ts, aiChat.ts); its OpenSCAD WASM worker (BOSL, BOSL2, MCAD libraries) runs in the browser and writes STL, SCAD and DXF, not STEP"
+ ],
+ "measured": "not run: needs an Anthropic key and a Supabase stack; output is OpenSCAD CSG meshes",
+ "hs_already_had": "CadQuery B-rep generation and STEP export",
+ "verdict": "dropped",
+ "reason": "It works only by calling a hosted model through its own server, which would need rewriting to reach HS's model client; GPL-3.0 means it could only run as a separate program anyway; and its output is OpenSCAD mesh, not STEP.",
+ "reopen_if": "a request for a parametric OpenSCAD part arrives and the owner approves a model budget"
+}

@@ -1,0 +1,83 @@
+{
+ "schema": "hardware_splicer.limb_trial_raw.v1",
+ "board": "projects/hs-bus-a/kicad (copied; server in a bwrap sandbox, no network; system pcbnew 9.0.2)",
+ "calls": [
+  {
+   "tool": "get_schematic_info",
+   "ok": true,
+   "s": 0.01,
+   "len": 533,
+   "text": "# Schematic Information: <work>/project/hs_bus_a.kicad_sch\n\n## Project Information\n**Title:** HS-BUS-A USB to DYNAMIXEL TTL bus, 12 V distribution\n**Company:** Hardware-Splicer\n**Revision:** A\n\n## Statistics\n**Total Components:** 39\n**Total Nets:** 23\n**Hierarchical Sheets:** 0\n\n## Components by Type\n- C: 8\n- D: 5\n- F: 3\n- H: 4\n- J: 5\n- R: 9\n- TH: 1\n- U: 4"
+  },
+  {
+   "tool": "run_erc",
+   "ok": true,
+   "s": 0.54,
+   "len": 283,
+   "text": "✅ **ERC Check Passed**\n\n**Schematic:** <work>/project/hs_bus_a.kicad_sch\n\nNo electrical violations detected!"
+  },
+  {
+   "tool": "run_drc",
+   "ok": true,
+   "s": 1.41,
+   "len": 1158,
+   "text": "❌ **DRC Violations Detected**\n\n**PCB:** <work>/project/hs_bus_a.kicad_pcb\n**Total Violations:** 2\n- Errors: 0\n- Warnings: 2\n\n\n## Violation Summary\n\n- **silk_edge_clearance**: 2 violations\n\n## Violations\n\n| Severity | Type | Location | Description | Items |\n|----------|------|----------|-------------|-------|\n| ⚠️ warning | silk_edge_clearance | (100.00, 156.00) | Silkscreen clipped by board edge | Segment on Edge.Cuts; Segment of J1 on F.Silkscreen |\n| ⚠️ warning | silk_edge_clearance | (100.00, 156.00) | Silkscreen clipped by board edge | Segment on Edge.Cuts; Segment of J1 on F.Silkscreen |\n\n\n## Recommendations\n\n1. **Fix all errors** before manufacturing\n2. Review warnings - some may be acceptable\n3. Pay attention to clearance violations\n4. Re-run DRC after fixes\n5. Use `get_drc_violations()` for detailed filtering\n\n## Next Steps\n\n- Run `get_drc_violations()` with filters to analyze specific issues\n- Fix violations in KiCad Pcbnew\n- Re-run `run_drc()` to verify fixes"
+  },
+  {
+   "tool": "get_pcb_statistics",
+   "ok": true,
+   "s": 0.17,
+   "len": 612,
+   "text": "# PCB Statistics: <work>/project/hs_bus_a.kicad_pcb\n\n## Board Information\n**Dimensions:** 70.10 x 56.10 mm\n**Copper Layers:** 2\n**Board Thickness:** 1.600 mm\n\n## Elements\n**Footprints:** 39\n**Track Segments:** 296\n**Vias:** 154\n**Copper Zones:** 2\n**Nets:** 36\n\n## Design Rules\n**Smallest Clearance:** 0.1500 mm\n**Default Track Width:** 0.2000 mm\n**Default Via Size/Drill:** 0.6000 / 0.3000 mm\n**Diff Pair Width/Gap:** 0.2000 / 0.2500 mm"
+  },
+  {
+   "tool": "analyze_pcb_power_integrity",
+   "ok": true,
+   "s": 0.03,
+   "len": 832,
+   "text": "# Power Integrity Analysis: <work>/project/hs_bus_a.kicad_pcb\n\n**Board:** 2 layers, 1.600 mm thick\n\n## GND Copper Zones\n| Net | Zones | Layers |\n|-----|-------|--------|\n| /GND | 2 | F.Cu (filled), F.Cu (filled) |\n\n**GND Coverage:** 2 zones across 1 layers (2 filled)\n\n## Power Net Track Routing\n| Net | Length (mm) | Segments | Min Width | Max Width |\n|-----|-------------|----------|-----------|-----------|\n| /VBUS_5V | 147.19 | 55 | 0.2000 mm | 0.2000 mm |\n| /DXL_VDD1 | 4.86 | 1 | 1.2000 mm | 1.2000 mm |\n| /DXL_VDD2 | 4.86 | 1 | 1.2000 mm | 1.2000 mm |\n| /DXL_VDD3 | 4.86 | 1 | 1.2000 mm | 1.2000 mm |\n| /FT_3V3OUT | 3.02 | 2 | 0.2000 mm | 0.2000 mm |"
+  },
+  {
+   "tool": "analyze_pcb_signal_integrity",
+   "ok": true,
+   "s": 0.03,
+   "len": 360,
+   "text": "# Signal Integrity Analysis: <work>/project/hs_bus_a.kicad_pcb\n\n**Diff Pair Design Rules:** width=0.2000 mm, gap=0.2500 mm\n\n## Net: /USB_DP\n**Segments:** 22, **Total Length:** 46.855 mm"
+  },
+  {
+   "tool": "detect_pin_conflicts",
+   "ok": true,
+   "s": 0.25,
+   "len": 2099,
+   "text": "❌ **Pin Conflicts Detected**\n\n**Schematic:** <work>/project/hs_bus_a.kicad_sch\n**Total Conflicts:** 13\n\n## Conflicts\n\n| Severity | Type | Location | Description |\n|----------|------|----------|-------------|\n| ⚠️ info | unconnected_pin | unconnected-(J1-SBU1-PadA8) | J1 pin A8 is unconnected (unconnected-(J1-SBU1-PadA8)) |\n| ⚠️ info | unconnected_pin | unconnected-(J1-SBU2-PadB8) | J1 pin B8 is unconnected (unconnected-(J1-SBU2-PadB8)) |\n| ⚠️ info | unconnected_pin | unconnected-(U1-CBUS3-Pad14) | U1 pin 14 is unconnected (unconnected-(U1-CBUS3-Pad14)) |\n| ⚠️ info | unconnected_pin | unconnected-(U1-CBUS4-Pad12) | U1 pin 12 is unconnected (unconnected-(U1-CBUS4-Pad12)) |\n| ⚠️ info | unconnected_pin | unconnected-(U1-CTS-Pad11) | U1 pin 11 is unconnected (unconnected-(U1-CTS-Pad11)) |\n| ⚠️ info | unconnected_pin | unconnected-(U1-DCD-Pad10) | U1 pin 10 is unconnected (unconnected-(U1-DCD-Pad10)) |\n| ⚠️ info | unconnected_pin | unconnected-(U1-DCR-Pad9) | U1 pin 9 is unconnected (unconnected-(U1-DCR-Pad9)) |\n| ⚠️ info | unconnected_pin | unconnected-(U1-DTR-Pad2) | U1 pin 2 is unconnected (unconnected-(U1-DTR-Pad2)) |\n| ⚠️ info | unconnected_pin | unconnected-(U1-OSCI-Pad27) | U1 pin 27 is unconnected (unconnected-(U1-OSCI-Pad27)) |\n| ⚠️ info | unconnected_pin | unconnected-(U1-OSCO-Pad28) | U1 pin 28 is unconnected (unconnected-(U1-OSCO-Pad28)) |\n| ⚠️ info | unconnected_pin | unconnected-(U1-RI-Pad6) | U1 pin 6 is unconnected (unconnected-(U1-RI-Pad6)) |\n| ⚠️ info | unconnected_pin | unconnected-(U1-RTS-Pad3) | U1 pin 3 is unconnected (unconnected-(U1-RTS-Pad3)) |\n| ⚠️ info | unconnected_pin | uncon"
+  },
+  {
+   "tool": "analyze_pin_functions",
+   "ok": true,
+   "s": 0.01,
+   "len": 2033,
+   "text": "# Pin Function Analysis\n\n**Schematic:** <work>/project/hs_bus_a.kicad_sch\n**Component:** U1\n**Total Pins Analyzed:** 26\n\n## Pin Details\n\n| Component | Pin | Type | Nets | Inferred Functions | MCU Family |\n|-----------|-----|------|------|-------------------|------------|\n| U1 | 3V3OUT (17) | power_out | /FT_3V3OUT | Unknown | N/A |\n| U1 | GND (18) | power_in | /GND | Unknown | N/A |\n| U1 | GND (21) | power_in | /GND | Unknown | N/A |\n| U1 | AGND (25) | power_in | /GND | Unknown | N/A |\n| U1 | TEST (26) | input | /GND | Unknown | N/A |\n| U1 | GND (7) | power_in | /GND | Unknown | N/A |\n| U1 | RXD (5) | input | /RXD | UART | N/A |\n| U1 | CBUS1 (22) | bidirectional | /RXLED_N | UART | N/A |\n| U1 | TXD (1) | output | /TXD | UART | N/A |\n| U1 | CBUS2 (13) | bidirectional | /TXDEN | UART | N/A |\n| U1 | CBUS0 (23) | bidirectional | /TXLED_N | UART | N/A |\n| U1 | USBD- (16) | bidirectional | /USB_DM | USB | N/A |\n| U1 | USBD+ (15) | bidirectional | /USB_DP | USB | N/A |\n| U1 | VCC (20) | power_in | /VBUS_5V | Unknown | N/A |\n| U1 | VCCIO (4) | power_in | /VBUS_5V | Unknown | N/A |\n| U1 | CBUS3 (14) | bidirectional | unconnected-(U1-CBUS3-Pad14) | USB | N/A |\n| U1 | CBUS4 (12) | bidirectional | unconnected-(U1-CBUS4-Pad12) | USB | N/A |\n| U1 | CTS (11) | input | unconnected-(U1-CTS-Pad11) | USB | N/A |\n| U1 | DCD (10) | input | unconnected-(U1-DCD-Pad10) | USB | N/A |\n| U1 | DCR (9) | input | unconnected-(U1-DCR-Pad9) | USB | N/A |\n| U1 | DTR (2) | output | unconnected-(U1-DTR-Pad2) | USB | N/A |\n| U1 | OSCI (27) | input | unconnected-(U1-OSCI-Pad27) | USB | N/A |\n| U1 | OSCO (28) | output | unconnected-(U1"
+  },
+  {
+   "tool": "validate_pin_configuration",
+   "ok": true,
+   "s": 0.02,
+   "len": 642,
+   "text": "WARN **No MCU Component Found**\n\n**Schematic:** <work>/project/hs_bus_a.kicad_sch\n\nDevice tree generation requires an MCU component in the schematic.\n\n**Supported MCU families:**\n- STM32 (STM32F, STM32H, STM32L series)\n- ESP32 (ESP32, ESP32-S2, ESP32-S3, etc.)\n- nRF52 (nRF52832, nRF52840, etc.)\n- ATmega (ATmega328P, ATmega2560, etc.)\n\n**Next Steps:**\n1. Add an MCU component to the schematic\n2. Verify component value matches supported patterns\n3. Re-run validation"
+  },
+  {
+   "tool": "extract_power_domains",
+   "ok": true,
+   "s": 0.01,
+   "len": 436,
+   "text": "WARN **No Power Components Found**\n\n**Schematic:** <work>/project/hs_bus_a.kicad_sch\n\nNo power management components were found in the schematic.\n\n**Next Steps:**\n1. Check for regulators, LDOs, power ICs\n2. Verify component values contain power-related keywords"
+  },
+  {
+   "tool": "generate_netlist",
+   "ok": true,
+   "s": 0.24,
+   "len": 290,
+   "text": "✅ Netlist generated successfully\n\n**Output:** <tmp>/hs_bus_a.xml\n\nYou can now use netlist-based tools:\n- `trace_netlist_connection()` - Trace component connections via netlist\n- `get_netlist_nets()` - List all nets\n- `get_netlist_components()` - List all components with their nets\n"
+  }
+ ]
+}

@@ -1,0 +1,165 @@
+{
+ "schema": "hardware_splicer.limb_trial_raw.v1",
+ "job": "HS-ARM-A rev A, 7 printed parts (projects/hs-arm-a/print/*.step), standing each of six ways: cad step dfm --process printing --candidates against hs_print_check's PrusaSlicer support grams (projects/hs-arm-a/print_plan.json)",
+ "result": {
+  "lowest_support_orientation_agrees": "7 of 7 parts (forearm: 73330 vs 73349 mm3 and 15.65 vs 15.61 g, a tie)",
+  "mean_spearman_over_six_orientations": 0.9,
+  "mm3_per_gram_min_median_max": [
+   2361,
+   4741,
+   5624
+  ],
+  "cad_seconds_per_part": "6 to 8",
+  "prusaslicer_seconds_for_the_jaw_all_six_directions": 8.5
+ },
+ "reading": "cad's geometric estimate orders the orientations as the slicer does, but it is no faster than the slicer HS already runs and says nothing the slicer does not.",
+ "parts": [
+  {
+   "part": "base_housing",
+   "slicer_best_direction": "+z",
+   "hs_support_g_by_direction": {
+    "+x": 44.73,
+    "-x": 44.74,
+    "+y": 43.26,
+    "-y": 43.26,
+    "+z": 0.0,
+    "-z": 155.48
+   },
+   "cad_support_volume_mm3_by_orientation": {
+    "current_plus_z": 0,
+    "rot_plus_90_y": 231858,
+    "rot_minus_90_y": 239559,
+    "rot_minus_90_x": 243304,
+    "rot_plus_90_x": 243307,
+    "flip_180_x": 826969
+   },
+   "cad_best_orientation": "current_plus_z"
+  },
+  {
+   "part": "forearm",
+   "slicer_best_direction": "+z",
+   "hs_support_g_by_direction": {
+    "+x": 23.15,
+    "-x": 16.4,
+    "+y": 27.63,
+    "-y": 28.09,
+    "+z": 15.61,
+    "-z": 15.65
+   },
+   "cad_support_volume_mm3_by_orientation": {
+    "rot_plus_90_y": 76169,
+    "rot_plus_90_x": 142633,
+    "rot_minus_90_x": 144644,
+    "flip_180_x": 73330,
+    "current_plus_z": 73349,
+    "rot_minus_90_y": 114846
+   },
+   "cad_best_orientation": "flip_180_x"
+  },
+  {
+   "part": "gripper_base",
+   "slicer_best_direction": "+x",
+   "hs_support_g_by_direction": {
+    "+x": 4.96,
+    "-x": 36.25,
+    "+y": 7.14,
+    "-y": 7.14,
+    "+z": 9.04,
+    "-z": 18.85
+   },
+   "cad_support_volume_mm3_by_orientation": {
+    "rot_minus_90_x": 31740,
+    "rot_plus_90_x": 31779,
+    "rot_minus_90_y": 19361,
+    "current_plus_z": 43653,
+    "flip_180_x": 87156,
+    "rot_plus_90_y": 187848
+   },
+   "cad_best_orientation": "rot_minus_90_y"
+  },
+  {
+   "part": "gripper_jaw",
+   "slicer_best_direction": "-x",
+   "hs_support_g_by_direction": {
+    "+x": 6.05,
+    "-x": 3.11,
+    "+y": 12.7,
+    "-y": 12.76,
+    "+z": 5.91,
+    "-z": 6.93
+   },
+   "cad_support_volume_mm3_by_orientation": {
+    "rot_plus_90_y": 7344,
+    "rot_minus_90_y": 27117,
+    "current_plus_z": 25513,
+    "flip_180_x": 31004,
+    "rot_plus_90_x": 65640,
+    "rot_minus_90_x": 65980
+   },
+   "cad_best_orientation": "rot_plus_90_y"
+  },
+  {
+   "part": "turntable",
+   "slicer_best_direction": "+z",
+   "hs_support_g_by_direction": {
+    "+x": 11.41,
+    "-x": 11.43,
+    "+y": 10.17,
+    "-y": 10.16,
+    "+z": 0.0,
+    "-z": 29.39
+   },
+   "cad_support_volume_mm3_by_orientation": {
+    "current_plus_z": 0,
+    "rot_plus_90_x": 46939,
+    "rot_minus_90_x": 47403,
+    "rot_plus_90_y": 53022,
+    "rot_minus_90_y": 53126,
+    "flip_180_x": 147189
+   },
+   "cad_best_orientation": "current_plus_z"
+  },
+  {
+   "part": "upper_arm",
+   "slicer_best_direction": "+z",
+   "hs_support_g_by_direction": {
+    "+x": 25.61,
+    "-x": 18.78,
+    "+y": 29.94,
+    "-y": 30.4,
+    "+z": 18.44,
+    "-z": 18.5
+   },
+   "cad_support_volume_mm3_by_orientation": {
+    "rot_plus_90_x": 154131,
+    "rot_minus_90_x": 156138,
+    "rot_plus_90_y": 88211,
+    "rot_minus_90_y": 128356,
+    "current_plus_z": 87417,
+    "flip_180_x": 87417
+   },
+   "cad_best_orientation": "current_plus_z"
+  },
+  {
+   "part": "wrist",
+   "slicer_best_direction": "-z",
+   "hs_support_g_by_direction": {
+    "+x": 22.29,
+    "-x": 11.69,
+    "+y": 23.67,
+    "-y": 24.19,
+    "+z": 12.25,
+    "-z": 9.08
+   },
+   "cad_support_volume_mm3_by_orientation": {
+    "current_plus_z": 52082,
+    "flip_180_x": 41123,
+    "rot_plus_90_y": 49136,
+    "rot_plus_90_x": 118537,
+    "rot_minus_90_x": 121146,
+    "rot_minus_90_y": 116045
+   },
+   "cad_best_orientation": "flip_180_x"
+  }
+ ]
+}

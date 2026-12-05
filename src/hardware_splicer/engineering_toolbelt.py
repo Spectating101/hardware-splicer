@@ -1466,6 +1466,42 @@ def _repair_scenario(args, project):
     return _envelope(ok, summary, res, problems=problems, boundary=DEADBOARD_BOUNDARY)
 
 
+def _kicad_live_edit(args, project):
+    """Edit a copy of a board in a live KiCad through kicad-mcp-pro (headless), then recheck it with HS's own checks."""
+    from .integrations import kicad_mcp_pro as kmp
+
+    try:
+        res = kmp.live_edit(_readable(str(args["pcb"]), project), [{"tool": c["tool"], "args": c.get("args") or {}} for c in args["calls"]],
+                            work_dir=Path(_engine_dir(str(args["out_dir"]), project)), profile=str(args.get("profile") or "full"))
+    except (kmp.KiCadMcpUnavailable, kmp.KiCadMcpError, ValueError, FileNotFoundError) as exc:
+        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=kmp.BOUNDARY)
+    problems = [f"{c['tool']}: {c.get('error') or c.get('text') or 'failed'}" for c in res["calls"] if not c.get("ok")]
+    if not res["session_ok"]:
+        problems.append(str(res.get("session_error") or "the live session failed"))
+    before, after = res["drc_before"], res["drc_after"]
+    if before.get("ok") and after.get("ok") and after["violations"] + after["unconnected"] > before["violations"] + before["unconnected"]:
+        problems.append(f"the edit added DRC findings: {before['violations']} violation(s) and {before['unconnected']} unconnected "
+                        f"before, {after['violations']} and {after['unconnected']} after")
+    summary = (f"{len(res['calls'])} call(s) in a live KiCad in {res['seconds']} s; DRC {before.get('violations')} -> "
+               f"{after.get('violations')} violation(s), {before.get('unconnected')} -> {after.get('unconnected')} unconnected")
+    return _envelope(not problems, summary, res, problems=problems, boundary=kmp.BOUNDARY)
+
+
+def _firmware_c3_check(args, project):
+    """Run a hardware-free MicroPython module on an emulated ESP32-C3 and on the host, and line the outputs up."""
+    from .integrations import qemu_esp32 as q
+
+    try:
+        res = q.compare([_readable(str(m), project) for m in args["modules"]], _readable(str(args["script"]), project))
+    except (q.Esp32QemuUnavailable, q.Esp32QemuError, ValueError, FileNotFoundError) as exc:
+        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=q.BOUNDARY)
+    problems = [f"line {r['line']} differs on the board: host {r['host']!r}, board {r['target']!r}" for r in res["differing"]
+                if r["kind"] == "differs"]
+    summary = (f"{res['lines']} result line(s) on {res['micropython']} in {res['seconds']} s: {res['identical']} identical, "
+               f"{res['float_or_order_only']} differ only in float digits or key order, {res['differs']} differ")
+    return _envelope(not problems, summary, res, problems=problems, boundary=q.BOUNDARY)
+
+
 def _arm_kinematics(args, project):
     """Typed arm proposal: reach and payload torque checks, a URDF on the project, and PyBullet FK/IK/workspace checks."""
     from . import robot_arm_design as rad, robot_arm_kinematics as rak
@@ -1884,6 +1920,24 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "seed": {"type": "integer"}, "out_dir": {"type": "string"}},
                   ["pcb", "objectives", "out_dir"]), _repair_scenario,
              check_key=lambda a: f"repair_scenario:{a.get('pcb')}", category="artifact"),
+    ToolSpec("hs_kicad_live_edit", "Edit a copy of a KiCad board in a running KiCad (headless, sandboxed, via kicad-mcp-pro) and recheck "
+             "it: kicad-cli DRC before and after, HS's structural diff, and the item kinds the diff does not read. The original "
+             "board is not touched; nothing is approved.",
+             _obj({"pcb": {"type": "string", "description": ".kicad_pcb to copy and edit"},
+                   "calls": {"type": "array", "items": {"type": "object"},
+                             "description": "[{tool: 'pcb_move_footprint', args: {reference: 'D4', x_mm: 148, y_mm: 148}}, ...]; "
+                                            "pcb_save is added at the end"},
+                   "out_dir": {"type": "string", "description": "work folder, inside the project, the repository or HS's output root: the edited project copy and the DRC reports land here"},
+                   "profile": {"type": "string", "description": "kicad-mcp-pro profile (default full)"}},
+                  ["pcb", "calls", "out_dir"]), _kicad_live_edit,
+             check_key=lambda a: f"kicad_live_edit:{a.get('pcb')}", category="artifact"),
+    ToolSpec("hs_firmware_c3_check", "Run a hardware-free MicroPython module (the logic that decides) on an emulated ESP32-C3 "
+             "(Espressif QEMU, MicroPython 1.29) and on the host Python, and line up the two outputs: identical, float digits or "
+             "key order only, or different. No Wi-Fi, PWM or ADC is emulated.",
+             _obj({"modules": {"type": "array", "items": {"type": "string"}, "description": "the .py files to put on the board"},
+                   "script": {"type": "string", "description": "test script: prints '@@HS|<result>' lines and a final '@@HS|END'"}},
+                  ["modules", "script"]), _firmware_c3_check,
+             check_key=lambda a: f"firmware_c3:{a.get('script')}"),
     ToolSpec("hs_arm_kinematics", "Check a typed robot-arm proposal (joints with axis, link length, limits, actuator): reach and "
              "payload torque against requirements, a URDF saved on the project, and PyBullet forward/inverse kinematics, "
              "workspace and self-collision. Feed the URDF to hs_motion_sweep.",

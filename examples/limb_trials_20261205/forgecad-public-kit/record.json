@@ -1,0 +1,22 @@
+{
+ "schema": "hardware_splicer.limb_trial.v1",
+ "captured": "2026-12-05",
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "method": "Each repository cloned at depth 1 and read before anything ran; third-party code ran only in a bwrap sandbox with no network (Python read-only scripts with -I); no model or paid-API call was made and no key was read.",
+ "tool": "ForgeCAD public kit",
+ "source": "https://github.com/ForgeCAD/forgecad-public-kit",
+ "commit": "3b485852 (2026-11-01)",
+ "licence": "MIT (the kit only); the hosted ForgeCAD application is under its own product terms and pricing",
+ "licence_file": "LICENSE (MIT)",
+ "needs": "the hosted service at forgecad.io through MCP; an account and pricing; designs leave the machine",
+ "size": "204 KB repository: README.md and LICENSE, nothing else",
+ "hs_job": "none runnable: the kit holds no code",
+ "ran": [
+  "read both files: the README gives one command (claude mcp add --transport http forgecad https://forgecad.io/mcp) and the licence terms"
+ ],
+ "measured": "nothing to run: the repository is a README and a licence pointing at a hosted agent service",
+ "hs_already_had": "CadQuery generation and STEP/URDF/MJCF export on the machine",
+ "verdict": "dropped",
+ "reason": "There is no tool in the repository: it points at a hosted, account-based service, so a design would leave the machine, and any run is a hosted model call.",
+ "reopen_if": "ForgeCAD publishes code that runs locally"
+}

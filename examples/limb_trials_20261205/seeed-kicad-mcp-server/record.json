@@ -1,0 +1,28 @@
+{
+ "schema": "hardware_splicer.limb_trial.v1",
+ "captured": "2026-12-05",
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "method": "Each repository cloned at depth 1 and read before anything ran; third-party code ran only in a bwrap sandbox with no network (Python read-only scripts with -I); no model or paid-API call was made and no key was read.",
+ "tool": "Seeed kicad-mcp-server",
+ "source": "https://github.com/Seeed-Studio/kicad-mcp-server",
+ "commit": "0b445be8 (2026-10-22)",
+ "licence": "MIT, declared only: pyproject.toml says MIT and README ends 'MIT'; the repository has no LICENSE file",
+ "licence_file": "none",
+ "needs": "fastmcp 3 and mcp 1.x, kicad-skip; system KiCad's pcbnew for full PCB analysis; its parts-registry tools call partreel.com when asked (blocked here); no model call, no key",
+ "size": "1.2 MB repository, 166 MB virtual environment",
+ "hs_job": "HS-BUS-A: ERC, DRC, PCB statistics, power and signal integrity, pin conflicts and pin functions of the FT232RL",
+ "ran": [
+  "ERC 0 and DRC 2 warnings (the same two silkscreen warnings), 39 components, 296 tracks, 154 vias, 2 copper layers: equal to HS's record and kicad-cli",
+  "analyze_pcb_power_integrity lists only five 'power nets' chosen by name keywords (VDD, VCC, 3V3, 5V, VBUS); HS-BUS-A's main supply /VIN_12V (2.5 mm track, 12 V input) is missing from it",
+  "analyze_pcb_signal_integrity gives one net's length per call (USB_DP 46.855 mm, USB_DM 21.695 mm) and no skew; KiCAD-Prism already flags the 25.16 mm D+/D- skew",
+  "detect_pin_conflicts: 13 'unconnected pin' items, which HS's design declares unused on purpose; extract_pinmux_config, extract_gpio_config and generate_device_tree found no MCU in the schematic"
+ ],
+ "measured": "HS-BUS-A: ERC 0 and DRC 2 equal to kicad-cli; power-integrity table misses /VIN_12V; its device-tree and pinmux tools need an MCU schematic and HS has none in KiCad form (two schematics, neither with an MCU)",
+ "hs_already_had": "kicad-cli ERC and DRC, KiCAD-Prism route metrics and skew, HS's own pin check and bench connector review",
+ "verdict": "dropped",
+ "reason": "Everything it ran on HS-BUS-A repeats kicad-cli or does less than KiCAD-Prism; its unique tools (device tree, pinmux, test-code generation) have no HS job because no HS design carries an MCU schematic in KiCad form.",
+ "reopen_if": "HS ships a KiCad schematic with an MCU or SoC (a CM5 carrier) and wants a device tree or pin table from it",
+ "raw": [
+  "read_only_run.json"
+ ]
+}

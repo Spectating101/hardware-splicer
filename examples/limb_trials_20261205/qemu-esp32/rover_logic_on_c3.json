@@ -1,0 +1,134 @@
+{
+ "tool": "qemu-esp32",
+ "micropython": "MicroPython v1.29.0 on 2026-08-24; ESP32C3 module with ESP32-C3",
+ "boot_seconds": 0.3,
+ "seconds": 2.3,
+ "lines": 43,
+ "target_lines": 43,
+ "identical": 23,
+ "float_or_order_only": 20,
+ "differs": 0,
+ "differing": [
+  {
+   "line": 0,
+   "host": "0|('max_duty', None, '0.5714285714285714')",
+   "target": "0|('max_duty', None, '0.5714286')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 1,
+   "host": "1|('max_duty', 0, '0.5714285714285714')",
+   "target": "1|('max_duty', 0, '0.5714286')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 2,
+   "host": "2|('max_duty', 5.0, '0.96')",
+   "target": "2|('max_duty', 5.0, '0.960000064')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 3,
+   "host": "3|('max_duty', 6.39, '0.7511737089201878')",
+   "target": "3|('max_duty', 6.39, '0.75117376')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 4,
+   "host": "4|('max_duty', 6.4, '0.7499999999999999')",
+   "target": "4|('max_duty', 6.4, '0.75')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 5,
+   "host": "5|('max_duty', 7.4, '0.6486486486486486')",
+   "target": "5|('max_duty', 7.4, '0.6486487')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 6,
+   "host": "6|('max_duty', 8.4, '0.5714285714285714')",
+   "target": "6|('max_duty', 8.4, '0.5714286')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 7,
+   "host": "7|('max_duty', 12.6, '0.38095238095238093')",
+   "target": "7|('max_duty', 12.6, '0.3809524')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 10,
+   "host": "10|('bridge', -1.2, 0.5714285714285714, '(0, 37448)')",
+   "target": "10|('bridge', -1.2, 0.57142852, '(0, 37448)')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 13,
+   "host": "13|('bridge', -0.5, 0.5714285714285714, '(0, 18724)')",
+   "target": "13|('bridge', -0.5, 0.57142852, '(0, 18724)')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 16,
+   "host": "16|('bridge', 0, 0.5714285714285714, '(0, 0)')",
+   "target": "16|('bridge', 0, 0.57142852, '(0, 0)')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 19,
+   "host": "19|('bridge', 0.37, 0.5714285714285714, '(13855, 0)')",
+   "target": "19|('bridge', 0.37, 0.57142852, '(13855, 0)')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 22,
+   "host": "22|('bridge', 0.6, 0.5714285714285714, '(22469, 0)')",
+   "target": "22|('bridge', 0.6, 0.57142852, '(22469, 0)')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 25,
+   "host": "25|('bridge', 1, 0.5714285714285714, '(37448, 0)')",
+   "target": "25|('bridge', 1, 0.57142852, '(37448, 0)')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 28,
+   "host": "28|('bridge', 0.1234567, 0.5714285714285714, '(4623, 0)')",
+   "target": "28|('bridge', 0.1234567, 0.57142852, '(4623, 0)')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 30,
+   "host": "30|('volts', 1234567, '4.9753050100000005')",
+   "target": "30|('volts', 1234567, '4.9753056')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 31,
+   "host": "31|('volts', 2100000, '8.463000000000001')",
+   "target": "31|('volts', 2100000, '8.463')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 32,
+   "host": "32|('volts', 3300000, '13.299')",
+   "target": "32|('volts', 3300000, '13.299001')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 33,
+   "host": "33|('volts', 1587301, '6.396823030000001')",
+   "target": "33|('volts', 1587301, '6.3968232')",
+   "kind": "float_or_order_only"
+  },
+  {
+   "line": 38,
+   "host": "38|('status', '{\"left\": 0.0, \"right\": 0.0, \"moving\": false, \"battery_v\": 6.39, \"low_battery\": true, \"cutoff_v\": 6.4, \"max_duty\": 0.751, \"commands\": 1, \"refused\": 0, \"deadman_stops\": 1, \"uptime_s\": 59, \"phone_stream_url\": \"\"}')",
+   "target": "38|('status', '{\"uptime_s\": 59, \"right\": 0.0, \"left\": 0.0, \"low_battery\": true, \"commands\": 1, \"refused\": 0, \"max_duty\": 0.751, \"deadman_stops\": 1, \"phone_stream_url\": \"\", \"moving\": false, \"battery_v\": 6.39, \"cutoff_v\": 6.4}')",
+   "kind": "float_or_order_only"
+  }
+ ],
+ "approved": false
+}

@@ -1,0 +1,106 @@
+{
+ "schema": "hardware_splicer.limb_trial_raw.v1",
+ "job": "HS-ARM-A gripper jaw (projects/hs-arm-a/print/gripper_jaw.step), the gripper's stall on an object: 30.612 N up on the pad, both cheek faces held whole (no horn-disc clamp: cad can only hold whole faces), PLA E 2300 MPa, nu 0.35",
+ "fieldcraft_0_9_1": [
+  {
+   "mesh_size_mm": 3.0,
+   "nodes": 28192,
+   "elements": 16462,
+   "solve_seconds": 4.668,
+   "max_von_mises_mpa": 15.6352,
+   "max_displacement_mm": 0.3452
+  },
+  {
+   "mesh_size_mm": 2.5,
+   "nodes": 39230,
+   "elements": 23365,
+   "solve_seconds": 9.146,
+   "max_von_mises_mpa": 16.2788,
+   "max_displacement_mm": 0.3459
+  },
+  {
+   "mesh_size_mm": 2.0,
+   "nodes": 54359,
+   "elements": 33217,
+   "solve_seconds": 14.739,
+   "max_von_mises_mpa": 17.9172,
+   "max_displacement_mm": 0.3464
+  }
+ ],
+ "text_to_cad_0_11_22_calculix_2_23": [
+  {
+   "mesh_size_mm": 3.0,
+   "tets": 4498,
+   "dof": 27738,
+   "wall_seconds": 8,
+   "max_von_mises_mpa": 12.8203,
+   "gauss_von_mises_mpa": 11.3286,
+   "max_displacement_mm": 0.339798
+  },
+  {
+   "mesh_size_mm": 2.5,
+   "tets": 8926,
+   "dof": 49572,
+   "wall_seconds": 10,
+   "max_von_mises_mpa": 10.7027,
+   "gauss_von_mises_mpa": 10.0529,
+   "max_displacement_mm": 0.342587
+  },
+  {
+   "mesh_size_mm": 2.0,
+   "tets": 14125,
+   "dof": 76959,
+   "wall_seconds": 12,
+   "max_von_mises_mpa": 11.5723,
+   "gauss_von_mises_mpa": 10.4827,
+   "max_displacement_mm": 0.343703
+  }
+ ],
+ "tip_displacement_difference_pct_by_mesh": [
+  1.56,
+  0.96,
+  0.78
+ ],
+ "reading": "Deflection agrees to 0.8% at the finest mesh. Peak von Mises sits on the held faces' edge (a singularity): FieldCraft 15.6 to 17.9 MPa rising with the mesh, CalculiX 12.8, 10.7 then 11.6 MPa, so the two disagree by 35 to 55% and neither converges there. HS leaves the clamp rim out of the judged peak; cad has no such option.",
+ "cad_study_used": {
+  "material": {
+   "name": "PLA",
+   "E_MPa": 2300,
+   "nu": 0.35,
+   "yield_MPa": 51,
+   "density_t_per_mm3": 1.24e-09
+  },
+  "fixtures": [
+   {
+    "faces": [
+     "<part>/face 7",
+     "<part>/face 28"
+    ],
+    "type": "fixed"
+   }
+  ],
+  "loads": [
+   {
+    "faces": [
+     "<part>/face 40"
+    ],
+    "type": "force",
+    "vector_N": [
+     0,
+     0,
+     30.612
+    ]
+   }
+  ],
+  "mesh": {
+   "size_mm": "3.0, 2.5, 2.0"
+  },
+  "margin": 2
+ },
+ "cad_cannot_express": [
+  "a moment load (HS's servo stall cases are torques)",
+  "a partial clamp (a disc where the servo horn grips)",
+  "layer-bond tension by print direction",
+  "a rim exclusion from the judged peak"
+ ]
+}

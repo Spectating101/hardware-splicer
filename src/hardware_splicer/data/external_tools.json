@@ -1,13 +1,14 @@
 {
  "schema": "hardware_splicer.external_tools.v1",
- "captured": "2026-11-28",
+ "captured": "2026-12-05",
  "rule": "HS is the spine; these are its limbs. An outside tool's output is evidence, never authority (docs/INTEGRATION_STACK.md). Each tool is measured before HS relies on it; licences decide whether it is copied in, run separately or only read.",
  "statuses": {
   "integrated": "HS calls it today",
   "measuring": "installed and under test",
   "installing": "being set up",
   "candidate": "found, not yet tried",
-  "reference": "read and cited only"
+  "reference": "read and cited only",
+  "dropped": "tried or read and set aside; the reason is in `measured` and in the record"
  },
  "tools": [
   {
@@ -74,21 +75,21 @@
    "role": "checking",
    "name": "kicad-mcp-pro",
    "source": "https://github.com/oaslananka/kicad-mcp-pro",
-   "licence": "AGPL-3.0",
-   "how": "candidate; run as a separate MCP server only (relicensed from MIT to AGPL-3.0 in Nov 2026), code not copied",
-   "status": "candidate",
-   "measured": "not compared yet",
-   "record": "docs/ATLAS_LEADS_20261201.md"
+   "licence": "AGPL-3.0-only",
+   "how": "separate program (AGPL-3.0, the pinned PyPI wheel in its own environment, hs-tools install kicad-mcp-pro); hs_kicad_live_edit runs it in a bwrap sandbox with no network against a KiCad PCB editor on a virtual display, then rechecks the edited copy with kicad-cli DRC and HS's structural diff; its read-only checks and quality gate are not used",
+   "status": "integrated",
+   "measured": "HS-BUS-A: 3 live calls in 8.6 s; DRC 2 -> 6 violations and 0 -> 1 unconnected after moving D4; read-only ERC 0 and DRC 2 equal kicad-cli; its quality gate raised 5 FAIL findings on a clean board, 0 real",
+   "record": "examples/limb_trials_20261205/kicad-mcp-pro/record.json"
   },
   {
    "role": "checking",
    "name": "Seeed kicad-mcp-server",
    "source": "https://github.com/Seeed-Studio/kicad-mcp-server",
-   "licence": "MIT (README only; verify LICENSE)",
-   "how": "candidate; run as a separate MCP server for headless kicad-cli ERC/DRC, netlist pin tracing, and device-tree export",
-   "status": "candidate",
-   "measured": "not compared yet",
-   "record": "docs/ATLAS_LEADS_20261201.md"
+   "licence": "MIT (declared in pyproject.toml and the README; the repository has no LICENSE file)",
+   "how": "dropped: its ERC, DRC and statistics repeat kicad-cli, its power-integrity table misses HS-BUS-A's 12 V input, and its device-tree and pinmux tools need an MCU schematic HS does not have",
+   "status": "dropped",
+   "measured": "HS-BUS-A: ERC 0 and DRC 2 equal to kicad-cli; power-integrity table misses /VIN_12V; its device-tree and pinmux tools need an MCU schematic and HS has none in KiCad form (two schematics, neither with an MCU)",
+   "record": "examples/limb_trials_20261205/seeed-kicad-mcp-server/record.json"
   },
   {
    "role": "checking",
@@ -125,36 +126,40 @@
    "name": "text-to-cad",
    "source": "https://github.com/earthtojake/text-to-cad",
    "licence": "MIT",
-   "how": "candidate; its installer edits every agent app and turns on auto-updates, so not installed",
-   "status": "candidate",
-   "measured": "not compared yet"
+   "how": "dropped: its stress solve (CalculiX) and print-orientation estimate duplicate FieldCraft and PrusaSlicer, which HS runs; its installer edits every agent app and turns on auto-updates and was never run; reopen for a CNC, sheet-metal or moulding job",
+   "status": "dropped",
+   "measured": "HS-ARM-A jaw: deflection within 0.8% of FieldCraft, peak stress 12.8 vs 15.6 MPa at the coarse mesh (clamp-edge singularity); printing orientation: least-support direction matches PrusaSlicer on 7 of 7 parts, in about the same time",
+   "record": "examples/limb_trials_20261205/text-to-cad/record.json"
   },
   {
    "role": "cad",
    "name": "sand3d",
    "source": "https://github.com/Sandflow-ai/sand3d",
    "licence": "Apache-2.0",
-   "how": "candidate (needs Blender's bpy)",
-   "status": "candidate",
-   "measured": "not compared yet"
+   "how": "dropped: a mesh modeller over Blender's bpy (959 MB) with no STEP output, so HS's STEP-based checks cannot read what it makes",
+   "status": "dropped",
+   "measured": "runs headless and offline; a board plate matches analytic volume to 0.01%; output is a triangle mesh, never STEP",
+   "record": "examples/limb_trials_20261205/sand3d/record.json"
   },
   {
    "role": "cad",
    "name": "ForgeCAD public kit",
    "source": "https://github.com/ForgeCAD/forgecad-public-kit",
-   "licence": "MIT",
-   "how": "candidate; talks to the hosted forgecad.io service, so a design leaves the machine",
-   "status": "candidate",
-   "measured": "not compared yet"
+   "licence": "MIT (the kit only; the hosted application has its own terms)",
+   "how": "dropped: the repository is a README and a licence pointing at a hosted, account-based service, so a design would leave the machine",
+   "status": "dropped",
+   "measured": "nothing to run: the repository is a README and a licence pointing at a hosted agent service",
+   "record": "examples/limb_trials_20261205/forgecad-public-kit/record.json"
   },
   {
    "role": "cad",
    "name": "CADAM",
    "source": "https://github.com/Adam-CAD/CADAM",
    "licence": "GPL-3.0",
-   "how": "candidate; may run as a separate program, code not copied",
-   "status": "candidate",
-   "measured": "not compared yet"
+   "how": "dropped: would run only as a separate program, code not copied, and it needs an Anthropic API key and a Supabase stack for every generation",
+   "status": "dropped",
+   "measured": "not run: needs an Anthropic key and a Supabase stack; output is OpenSCAD CSG meshes",
+   "record": "examples/limb_trials_20261205/cadam/record.json"
   },
   {
    "role": "interface",
@@ -253,9 +258,10 @@
    "name": "open-dronelog",
    "source": "https://github.com/arpanghosh8453/open-dronelog",
    "licence": "AGPL-3.0",
-   "how": "candidate; run separately on flight logs, code not copied",
-   "status": "candidate",
-   "measured": "needs flown logs to be useful"
+   "how": "dropped: would run only as a separate program, code not copied; HS has no flight log, and it reads DJI, Litchi, Airdata and DroneDeploy files",
+   "status": "dropped",
+   "measured": "not run: no flown log exists, and its formats are the consumer-drone ones",
+   "record": "examples/limb_trials_20261205/open-dronelog/record.json"
   },
   {
    "role": "direction",
@@ -310,20 +316,22 @@
   {
    "role": "firmware",
    "name": "qemu-esp32",
-   "source": "https://github.com/mluis/qemu-esp32",
-   "licence": "Apache-2.0",
-   "how": "candidate: not run, HS has no ESP32 firmware image yet and ESP-IDF (about 2-3 GB) is not installed",
-   "status": "candidate",
-   "measured": "not measured"
+   "source": "https://github.com/espressif/qemu",
+   "licence": "GPL-2.0 (Espressif's QEMU; the mluis/qemu-esp32 Dockerfile is Apache-2.0)",
+   "how": "separate program (GPL-2.0, Espressif's prebuilt qemu-system-riscv32 and the MicroPython ESP32-C3 image, hs-tools install qemu-esp32); hs_firmware_c3_check runs a hardware-free MicroPython module on the emulated board and on the host and lines the outputs up; no Wi-Fi, PWM or ADC is emulated",
+   "status": "integrated",
+   "measured": "rover_logic on MicroPython 1.29 / ESP32-C3 under QEMU: 43 lines, 23 identical, 20 float-digit or key-order only, 0 different; 2.3 s",
+   "record": "examples/limb_trials_20261205/qemu-esp32/record.json"
   },
   {
    "role": "cad",
    "name": "Multi-Agent CAD (MAC)",
    "source": "https://github.com/Pan-Chera/Multi-Agent-CAD",
    "licence": "MIT",
-   "how": "candidate: its published runs use a paid Qwen API; not run without the owner's OK and a budget",
-   "status": "candidate",
-   "measured": "not measured (benchmark candidate against HS's CadQuery generation)"
+   "how": "dropped: every generation stage is a model call (its default endpoint is the Alibaba account that billed the owner); it would need wiring to HS's model client",
+   "status": "dropped",
+   "measured": "not run: needs a model endpoint",
+   "record": "examples/limb_trials_20261205/multi-agent-cad/record.json"
   }
  ]
 }
