@@ -21,8 +21,10 @@ verdict is in the registry (`status`, `licence`, `measured`, `record`), and the 
 
 ## What was found in HS
 
-- `kicad_diff` reads footprints, tracks, vias and zones only. A silkscreen text added in KiCad showed as "added 0". The live
-  edit result reports top-level item counts beside the diff (`gr_text` 0 to 1); the diff itself is unchanged.
+- `kicad_diff` read footprints, tracks, vias and zones only. A silkscreen text added in KiCad showed as "added 0". Fixed
+  the same day: the diff now reads free text, text boxes, drawn shapes and curved tracks, and the rerun of the live edit
+  (`kicad-mcp-pro/live_edit.json`) reports the text as added beside the moved D4. Dimensions, images, groups and the text
+  and shapes inside a footprint are still not read; the live edit result keeps its top-level item counts for those.
 - FieldCraft and CalculiX agree on stiffness (0.8%) and disagree on the peak at a held face's edge (35 to 55%): that peak is
   a singularity in both. HS's rim exclusion is what makes its number usable; `cad` has no equivalent.
 - The rover logic's only differences on the target interpreter are digits and dictionary order. Any code that compares a

@@ -2,24 +2,24 @@
  "tool": "kicad-mcp-pro",
  "session_ok": true,
  "session_error": null,
- "seconds": 8.6,
+ "seconds": 8.4,
  "calls": [
   {
    "tool": "pcb_add_text",
    "ok": true,
-   "seconds": 0.09,
+   "seconds": 0.1,
    "text": "Board text added successfully."
   },
   {
    "tool": "pcb_move_footprint",
    "ok": true,
-   "seconds": 0.09,
+   "seconds": 0.08,
    "text": "Moved footprint 'D4' to (148.0, 148.0) mm with verified rotation 0.000 degrees."
   },
   {
    "tool": "pcb_save",
    "ok": true,
-   "seconds": 0.03,
+   "seconds": 0.02,
    "text": "Board saved."
   }
  ],
@@ -50,10 +50,10 @@
  },
  "diff": {
   "summary": {
-   "added": 0,
+   "added": 1,
    "removed": 0,
    "changed": 1,
-   "unchanged": 491
+   "unchanged": 495
   },
   "changes": [
    {
@@ -119,6 +119,49 @@
     "details": [
      "moved from (147,148) to (148,148)"
     ]
+   },
+   {
+    "change": "added",
+    "item_type": "text",
+    "ref": null,
+    "uuid": "a7576403-8a71-4450-a7a4-db18428b3fab",
+    "label": "Text \"REV A\" on F.SilkS at (135,153)",
+    "base": null,
+    "candidate": {
+     "item_type": "text",
+     "ref": null,
+     "uuid": "a7576403-8a71-4450-a7a4-db18428b3fab",
+     "label": "Text \"REV A\" on F.SilkS at (135,153)",
+     "x_mm": 135.0,
+     "y_mm": 153.0,
+     "bbox_mm": {
+      "min_x": 135.0,
+      "min_y": 153.0,
+      "max_x": 135.0,
+      "max_y": 153.0
+     },
+     "text": "REV A",
+     "rotation": 0.0,
+     "hide": false,
+     "box": false,
+     "layer": "F.SilkS",
+     "knockout": false,
+     "locked": false,
+     "font_size": "1x1"
+    },
+    "position": {
+     "x_mm": 135.0,
+     "y_mm": 153.0
+    },
+    "bbox_mm": {
+     "min_x": 135.0,
+     "min_y": 153.0,
+     "max_x": 135.0,
+     "max_y": 153.0
+    },
+    "details": [
+     "at (135,153)"
+    ]
    }
   ]
  },
@@ -128,6 +171,6 @@
    1
   ]
  },
- "not_in_diff": "HS's structural diff reads footprints, tracks, vias and zones; a text or graphic item added or removed shows only in item_kinds_changed",
+ "not_in_diff": "HS's structural diff does not read dimensions, images, groups or the text and shapes inside a footprint; one added or removed at the top level shows only in item_kinds_changed",
  "approved": false
 }
