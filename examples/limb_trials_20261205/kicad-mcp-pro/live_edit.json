@@ -1,0 +1,133 @@
+{
+ "tool": "kicad-mcp-pro",
+ "session_ok": true,
+ "session_error": null,
+ "seconds": 8.6,
+ "calls": [
+  {
+   "tool": "pcb_add_text",
+   "ok": true,
+   "seconds": 0.09,
+   "text": "Board text added successfully."
+  },
+  {
+   "tool": "pcb_move_footprint",
+   "ok": true,
+   "seconds": 0.09,
+   "text": "Moved footprint 'D4' to (148.0, 148.0) mm with verified rotation 0.000 degrees."
+  },
+  {
+   "tool": "pcb_save",
+   "ok": true,
+   "seconds": 0.03,
+   "text": "Board saved."
+  }
+ ],
+ "edited_board": "<work>/project/hs_bus_a.kicad_pcb",
+ "work_dir": "<work>",
+ "drc_before": {
+  "ok": true,
+  "violations": 2,
+  "by_rule": {
+   "silk_edge_clearance": 2
+  },
+  "unconnected": 0,
+  "parity": 0,
+  "kicad_version": "9.0.2"
+ },
+ "drc_after": {
+  "ok": true,
+  "violations": 6,
+  "by_rule": {
+   "track_dangling": 1,
+   "clearance": 2,
+   "silk_edge_clearance": 2,
+   "solder_mask_bridge": 1
+  },
+  "unconnected": 1,
+  "parity": 0,
+  "kicad_version": "9.0.2"
+ },
+ "diff": {
+  "summary": {
+   "added": 0,
+   "removed": 0,
+   "changed": 1,
+   "unchanged": 491
+  },
+  "changes": [
+   {
+    "change": "changed",
+    "item_type": "footprint",
+    "ref": "D4",
+    "uuid": "16c426c5-7e58-4302-a2a7-ae16c7240c16",
+    "label": "D4 12V red",
+    "base": {
+     "item_type": "footprint",
+     "ref": "D4",
+     "uuid": "16c426c5-7e58-4302-a2a7-ae16c7240c16",
+     "label": "D4 12V red",
+     "x_mm": 147.0,
+     "y_mm": 148.0,
+     "bbox_mm": {
+      "min_x": 147.0,
+      "min_y": 148.0,
+      "max_x": 147.0,
+      "max_y": 148.0
+     },
+     "value": "12V red",
+     "footprint": "LED_SMD:LED_0603_1608Metric",
+     "layer": "F.Cu",
+     "rotation": 0.0,
+     "locked": false,
+     "placed": true,
+     "property:Datasheet": "",
+     "property:Description": ""
+    },
+    "candidate": {
+     "item_type": "footprint",
+     "ref": "D4",
+     "uuid": "16c426c5-7e58-4302-a2a7-ae16c7240c16",
+     "label": "D4 12V red",
+     "x_mm": 148.0,
+     "y_mm": 148.0,
+     "bbox_mm": {
+      "min_x": 148.0,
+      "min_y": 148.0,
+      "max_x": 148.0,
+      "max_y": 148.0
+     },
+     "value": "12V red",
+     "footprint": "LED_SMD:LED_0603_1608Metric",
+     "layer": "F.Cu",
+     "rotation": 0.0,
+     "locked": false,
+     "placed": true,
+     "property:Datasheet": "",
+     "property:Description": ""
+    },
+    "position": {
+     "x_mm": 148.0,
+     "y_mm": 148.0
+    },
+    "bbox_mm": {
+     "min_x": 148.0,
+     "min_y": 148.0,
+     "max_x": 148.0,
+     "max_y": 148.0
+    },
+    "details": [
+     "moved from (147,148) to (148,148)"
+    ]
+   }
+  ]
+ },
+ "item_kinds_changed": {
+  "gr_text": [
+   0,
+   1
+  ]
+ },
+ "not_in_diff": "HS's structural diff reads footprints, tracks, vias and zones; a text or graphic item added or removed shows only in item_kinds_changed",
+ "approved": false
+}

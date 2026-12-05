@@ -75,11 +75,11 @@
    "role": "checking",
    "name": "kicad-mcp-pro",
    "source": "https://github.com/oaslananka/kicad-mcp-pro",
-   "licence": "AGPL-3.0",
-   "how": "candidate; run as a separate MCP server only (relicensed from MIT to AGPL-3.0 in Nov 2026), code not copied",
-   "status": "candidate",
-   "measured": "not compared yet",
-   "record": "docs/ATLAS_LEADS_20261201.md"
+   "licence": "AGPL-3.0-only",
+   "how": "separate program (AGPL-3.0, the pinned PyPI wheel in its own environment, hs-tools install kicad-mcp-pro); hs_kicad_live_edit runs it in a bwrap sandbox with no network against a KiCad PCB editor on a virtual display, then rechecks the edited copy with kicad-cli DRC and HS's structural diff; its read-only checks and quality gate are not used",
+   "status": "integrated",
+   "measured": "HS-BUS-A: 3 live calls in 8.6 s; DRC 2 -> 6 violations and 0 -> 1 unconnected after moving D4; read-only ERC 0 and DRC 2 equal kicad-cli; its quality gate raised 5 FAIL findings on a clean board, 0 real",
+   "record": "examples/limb_trials_20261205/kicad-mcp-pro/record.json"
   },
   {
    "role": "checking",

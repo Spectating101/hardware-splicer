@@ -59,6 +59,13 @@ def test_the_session_command_is_sandboxed_without_network(tmp_path):
     assert cmd[cmd.index("--bind") + 1] == str(tmp_path), "only the work folder is writable"
 
 
+def test_the_live_profile_calls_need_the_recipe_to_name_the_server_environment():
+    from hardware_splicer import outside_tools_setup as ots
+
+    recipe = ots.BY_NAME["kicad-mcp-pro"]
+    assert kmp.PYTHON_ENV in recipe.env and any("kicad-mcp-pro==" in str(step) for step in recipe.steps)
+
+
 @pytest.mark.skipif(bool(kmp.missing_programs()), reason="needs kicad-mcp-pro, pcbnew, Xvfb, kicad-cli and bwrap")
 def test_a_real_live_edit_moves_a_footprint_and_drc_notices(tmp_path):
     res = kmp.live_edit(BOARD, [{"tool": "pcb_move_footprint", "args": {"reference": "D4", "x_mm": 148.0, "y_mm": 148.0}}], work_dir=tmp_path)

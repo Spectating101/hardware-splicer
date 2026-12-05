@@ -148,6 +148,12 @@ RECIPES: list[Recipe] = [
            [("git", "https://github.com/tholtman1-del/deadboard.git", "081ce007a09120b7ed3f46a71a2b903dfe37bf96", "deadboard"),
             ("run", "deadboard", ("npm", "ci", "--no-audit", "--no-fund"))],
            needs=("git", "npm"), probe=("test", "-d", "{HARDWARE_SPLICER_DEADBOARD_SRC}/node_modules"), size_mb=120),
+    Recipe("kicad-mcp-pro", "4.26.2 (AGPL-3.0-only, the PyPI wheel)", "https://github.com/oaslananka/kicad-mcp-pro",
+           {"HARDWARE_SPLICER_KICAD_MCP_PYTHON": "kicad-mcp-venv/bin/python"},
+           [("venv", "kicad-mcp-venv", "3.13", ("kicad-mcp-pro==4.26.2",))],
+           needs=("uv",), probe=("{HARDWARE_SPLICER_KICAD_MCP_PYTHON}", "-c", "import kicad_mcp, kipy, mcp"), size_mb=180,
+           note="a separate AGPL program; HS runs it in a bwrap sandbox against a KiCad PCB editor on a virtual display (needs pcbnew, "
+                "Xvfb and bwrap from the system)"),
 ]
 BY_NAME = {r.name: r for r in RECIPES}
 

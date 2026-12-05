@@ -1,0 +1,98 @@
+{
+ "schema": "hardware_splicer.limb_trial_raw.v1",
+ "board": "projects/hs-bus-a/kicad (copied; server in a bwrap sandbox, no network, KiCad not running)",
+ "profile": "default (25 read-only tools), then expert tools list counted with profile full",
+ "calls": [
+  {
+   "tool": "kicad_get_version",
+   "ok": true,
+   "s": 0.14,
+   "len": 165,
+   "text": "# KiCad MCP Pro Server v4.26.2\nCLI path: /usr/bin/kicad-cli\nCLI version: 9.0.2\nIPC connection: unavailable\n\nUse `kicad_set_project()` to configure an active project."
+  },
+  {
+   "tool": "kicad_get_project_info",
+   "ok": true,
+   "s": 0.0,
+   "len": 1442,
+   "text": "Current project configuration:\n- Project directory: <work>/project\n- Project file: <work>/project/hs_bus_a.kicad_pro\n- Resolved project: <work>/project/hs_bus_a.kicad_pro\n- PCB file: <work>/project/hs_bus_a.kicad_pcb\n- Schematic file: <work>/project/hs_bus_a.kicad_sch\n- Output directory: <work>/project/output\n- KiCad CLI: /usr/bin/kicad-cli (found)\n- Server profile: default\n- Experimental tools: False"
+  },
+  {
+   "tool": "pcb_get_board_summary",
+   "ok": true,
+   "s": 1.2,
+   "len": 2363,
+   "text": "{\n  \"schema_version\": \"verdict.v1\",\n  \"text\": \"Board summary (file-backed fallback):\\n- Board file: <work>/project/hs_bus_a.kicad_pcb\\n- Tracks: 296\\n- Vias: 154\\n- Footprints: 39\\n- Zones: 2\\n- Nets: 35\\n- Shapes: 4\\nDiagnostics:\\n- Source: file-backed\\n- IPC endpoint: auto-discovery\\n- KiCad board from IPC: unavailable (The KiCad IPC connection dropped (KiCad may have closed or restarted) and did not recover. Reopen the board in KiCad and retry.)\\n- Active project path: <work>/project\\n- Board file: <work>/project/hs_bus_a.kicad_pcb\\n- Fallback status: using file-backed .kicad_pcb parser\",\n  \"summary\": \"Board summary from file-backed: 39 footprint(s), 35 net(s).\",\n  \"verdict\": \"WARN\",\n  \"severity\": \"warning\",\n  \"failure_mode\": \"environment\",\n  \"retryable\": true,\n  \"evidence\": [],\n  \"remediation\": \"Reconnect the KiCad IPC endpoint before relying on live-board state.\",\n  \"findings\": [\n    {\n      \"id\": \"3e7be95f0da5\",\n      \"severity\": \"warning\",\n      \"location\": \"<work>/project/hs_bus_a.kicad_pcb\",\n      \"description\": \"Live KiCad IPC is unavailable; using file-backed board parser.\",\n      \"evidence\": [],\n      \"remediation\": \"Reconnect the KiCad IPC endpoint before relying on live-board state.\",\n      \"retryable\": true,\n      \"failure_mode\": \"environment\",\n      \"suggested_fix\": {\n        \"tool\": \"kicad_get_version\",\n        \"args\": {}\n      },\n      \"metadata\": {}\n    }\n  ],\n  \"next_action\": \"Use pcb_get_tracks(), pcb_get_footprints(), or run_drc() for details.\",\n  \"metadata\": {\n    \"source\": \"file-backed\",\n    \"available\": true,\n    \"tracks\": 296,\n    \"vias\": 154,\n    \"footprints\": 39,\n    \"zones\": 2,\n    \"nets\": 35,\n    \"shapes\": 4\n  }\n}"
+  },
+  {
+   "tool": "pcb_get_stackup",
+   "ok": true,
+   "s": 0.61,
+   "len": 629,
+   "text": "No stackup data is available. Configure one with pcb_set_stackup() or open the board in KiCad.\nDiagnostics:\n- Source: file-backed\n- Active project path: <work>/project\n- Board file: <work>/project/hs_bus_a.kicad_pcb\n- Fallback status: stackup data unavailable in active board context"
+  },
+  {
+   "tool": "pcb_get_design_rules",
+   "ok": true,
+   "s": 0.0,
+   "len": 580,
+   "text": "No .kicad_dru design rules file was found in the active project.\nDiagnostics:\n- Source: file-backed\n- Active project path: <work>/project\n- Board file: <work>/project/hs_bus_a.kicad_pcb\n- Fallback status: design rules file not present"
+  },
+  {
+   "tool": "sch_list_sheets",
+   "ok": true,
+   "s": 0.18,
+   "len": 512,
+   "text": "The active schematic has no child sheets.\nDiagnostics:\n- Source: file-backed\n- Active project path: <work>/project\n- Schematic file: <work>/project/hs_bus_a.kicad_sch"
+  },
+  {
+   "tool": "run_erc",
+   "ok": true,
+   "s": 0.55,
+   "len": 1310,
+   "text": "{\n  \"schema_version\": \"verdict.v1\",\n  \"text\": \"ERC summary:\\n- Violations: 0\",\n  \"summary\": \"ERC is clean.\",\n  \"verdict\": \"PASS\",\n  \"severity\": \"info\",\n  \"failure_mode\": \"none\",\n  \"retryable\": false,\n  \"evidence\": [\n    {\n      \"report_path\": \"<work>/project/output/erc_report.json\",\n      \"violations\": {\n        \"$schema\": \"https://schemas.kicad.org/erc.v1.json\",\n        \"coordinate_units\": \"mm\",\n        \"date\": \"2026-12-05T11:20:12+0800\",\n        \"kicad_version\": \"9.0.2\",\n        \"sheets\": [\n          {\n            \"path\": \"/\",\n            \"uuid_path\": \"/c845bc44-0a23-403c-bfad-adadc69e00c4\",\n            \"violations\": []\n          }\n        ],\n        \"source\": \"hs_bus_a.kicad_sch\"\n      }\n    }\n  ],\n  \"remediation\": \"\",\n  \"findings\": [],\n  \"next_action\": \"No ERC action required.\",\n  \"metadata\": {\n    \"report_path\": \"<work>/project/output/erc_report.json\",\n    \"available\": true,\n    \"violation_count\": 0,\n    \"violations\": [],\n    \"summary\": {}\n  }\n}"
+  },
+  {
+   "tool": "run_drc",
+   "ok": true,
+   "s": 2.02,
+   "len": 5814,
+   "text": "{\n  \"schema_version\": \"verdict.v1\",\n  \"text\": \"DRC summary:\\n- Violations: 2\\n- Excluded by KiCad: 0\\n- Unconnected items: 0\\n- Courtyard issues: 0\\nViolations (2 total):\\n- [warning] Silkscreen clipped by board edge\\n- [warning] Silkscreen clipped by board edge\",\n  \"summary\": \"DRC reported 2 actionable finding(s).\",\n  \"verdict\": \"WARN\",\n  \"severity\": \"warning\",\n  \"failure_mode\": \"design\",\n  \"retryable\": false,\n  \"evidence\": [\n    {\n      \"report_path\": \"<work>/project/output/drc_report.json\",\n      \"violations\": {\n        \"$schema\": \"https://schemas.kicad.org/drc.v1.json\",\n        \"coordinate_units\": \"mm\",\n        \"date\": \"2026-12-05T11:20:14+0800\",\n        \"kicad_version\": \"9.0.2\",\n        \"schematic_parity\": [],\n        \"source\": \"hs_bus_a.kicad_pcb\",\n        \"unconnected_items\": [],\n        \"violations\": [\n          {\n            \"description\": \"Silkscreen clipped by board edge\",\n            \"items\": [\n              {\n                \"description\": \"Segment on Edge.Cuts\",\n                \"pos\": {\n                  \"x\": 100.0,\n                  \"y\": 156.0\n                },\n                \"uuid\": \"38edea45-ffa9-4fae-8b6d-cd99b9639e89\"\n              },\n              {\n                \"description\": \"Segment of J1 on F.Silkscreen\",\n                \"pos\": {\n                  \"x\": 101.6,\n                  \"y\": 119.3\n                },\n                \"uuid\": \"bc0092d2-305f-4fcd-ba77-3abd0aec8531\"\n              }\n            ],\n            \"severity\": \"warning\",\n            \"type\": \"silk_edge_clearance\"\n          },\n          {\n            \"description\": \"Silkscreen clipped by board edge\",\n            \"items\": [\n              {\n                \"description\": \"Segment on Edge.Cuts\",\n                \"pos\": {\n                  \"x\": 100.0,\n                  \"y\": 156.0\n                },\n                \"uuid\": \"38edea45-ffa9-4fae-8b6d-cd99b9639e89\"\n              },\n              {\n                \"description\": \"Segment of J1 on F.Silkscreen\",\n                \"pos\": {\n                  \"x\": 101.6,\n                  \"y\": 128.7\n                },\n                \"uuid\": \"319d01ba-7901-49eb-91bb-d5b5a8a038b8\"\n              }\n            ],\n            \"severity\": \"warning\",\n            \"type\": \"silk_edge_clearance\"\n          }\n        ]\n      }\n    }\n  ],\n  \"remediation\": \"Fix DRC findings and rerun run_drc(save_report=True).\",\n  \"findings\": [\n    {\n      \"id\": \"a120e8cd99f4\",\n      \"severity"
+  },
+  {
+   "tool": "validate_footprints_vs_schematic",
+   "ok": true,
+   "s": 0.27,
+   "len": 243,
+   "text": "Footprint versus schematic comparison:\n- Status: PASS\n- PCB and schematic references are aligned.\n- Schematic files scanned: 1\n- Schematic refs with footprints: 39\n- PCB footprint refs (file): 39\n- Missing on board: 0\n- Missing in schematic: 0"
+  },
+  {
+   "tool": "validate_design",
+   "ok": true,
+   "s": 1.91,
+   "len": 87,
+   "text": "Design validation summary:\n- DRC: 2 violations, 0 unconnected items\n- ERC: 0 violations"
+  },
+  {
+   "tool": "dfm_run_manufacturer_check",
+   "ok": true,
+   "s": 2.0,
+   "len": 2747,
+   "text": "{\n  \"schema_version\": \"verdict.v1\",\n  \"text\": \"DFM profile check:\\n- Profile: JLCPCB / standard\\n- Checks run: 4\\n- WARN: Copper layer count unavailable without an active board.\\n- WARN: Minimum track width unavailable without an active board.\\n- WARN: Minimum via drill unavailable without an active board.\\n- FAIL: DRC violations: 2\\n- PASS: Unconnected items: 0\\n- PASS: Courtyard issues: 0\\n- WARN: Silk overlap hints: 2\\n- WARN: Manual review: annular ring, copper-to-edge, and silkscreen text size against JLCPCB standard fab notes.\",\n  \"summary\": \"DFM profile check has actionable manufacturing findings.\",\n  \"verdict\": \"FAIL\",\n  \"severity\": \"error\",\n  \"failure_mode\": \"design\",\n  \"retryable\": false,\n  \"evidence\": [\n    {\n      \"lines\": [\n        \"DFM profile check:\",\n        \"- Profile: JLCPCB / standard\",\n        \"- Checks run: 4\",\n        \"- WARN: Copper layer count unavailable without an active board.\",\n        \"- WARN: Minimum track width unavailable without an active board.\",\n        \"- WARN: Minimum via drill unavailable without an active board.\",\n        \"- FAIL: DRC violations: 2\",\n        \"- PASS: Unconnected items: 0\",\n        \"- PASS: Courtyard issues: 0\",\n        \"- WARN: Silk overlap hints: 2\",\n        \"- WARN: Manual review: annular ring, copper-to-edge, and silkscreen text size against JLCPCB standard fab notes.\"\n      ]\n    }\n  ],\n  \"remediation\": \"Resolve FAIL/WARN DFM profile lines, then rerun dfm_run_manufacturer_check().\",\n  \"findings\": [\n    {\n      \"id\": \"0adc3170c2fa\",\n      \"severity\": \"error\",\n      \"location\": \"dfm_run_manufacturer_check\",\n      \"description\": \"DFM profile check has actionable manufacturing findings.\",\n      \"evidence\": [\n        {\n          \"lines\": [\n            \"DFM profile check:\",\n            \"- Profile: JLCPCB / standard\",\n            \"- Checks run: 4\",\n            \"- WARN: Copper layer count unavailable without an active board.\",\n            \"- WARN: Minimum track width unavailable without an active board.\",\n            \"- WARN: Minimum via drill unavailable without an active board.\",\n            \"- FAIL: DRC violations: 2\",\n            \"- PASS: Unconnected items: 0\",\n            \"- PASS: Courtyard issues: 0\",\n            \"- WARN: Silk overlap hints: 2\",\n            \"- WARN: Manual review: annular ring, copper-to-edge, and silkscreen text size against JLCPCB standard fab notes.\"\n          ]\n        }\n      ],\n      \"remediation\": \"Resolve FAIL/WARN DFM profile lines, then rerun dfm_run_manufacturer_check().\",\n      \"retryable\": false,\n      \"failure_mode\": \"design\",\n      \"suggested_fix\": null,\n      \"meta"
+  },
+  {
+   "tool": "project_quality_gate",
+   "ok": true,
+   "s": 24.6,
+   "len": 25848,
+   "text": "{\n  \"schema_version\": \"verdict.v1\",\n  \"text\": \"Project quality gate: BLOCKED\\n\\n- Blocking issues remain. Do not treat this design as production-ready yet.\\n\\nWARN: Design intent not set - placement scoring will use defaults.\\n\\nSchematic quality gate: PASS\\n- ERC is clean.\\n- ERC violations: 0\\n- Symbols: 39\\n- Power symbols: 3\\n- Wires: 109\\n- Labels: 109\\n- Connectivity groups: 35\\n- Unnamed single-pin groups: 13\\n\\nSchematic connectivity quality gate: FAIL\\n- Connectivity smells suggest the schematic is not ready for PCB or release work.\\n- Pages analysed: 1\\n- Top level: 42 symbol(s), 109 label(s), 109 wire(s)\\n- Dangling label groups: 0\\n- Zero-wire pages: 0\\n- Unnamed single-pin groups: 0\\n- Isolated footprint symbols: 4\\n- Hierarchy contract mismatches: 0\\n- Matched component contracts: 1\\n- Component contract violations: 1\\n- FAIL: Top level: J1 matched contract 'usb_c_power_entry' but is missing required nets: +5V/VBUS/USB_VBUS//USB_VBUS.\\n- FAIL: Top level: H1 has footprint 'MountingHole:MountingHole_3.2mm_M3' but no meaningful net/power connectivity.\\n- FAIL: Top level: H2 has footprint 'MountingHole:MountingHole_3.2mm_M3' but no meaningful net/power connectivity.\\n- FAIL: Top level: H3 has footprint 'MountingHole:MountingHole_3.2mm_M3' but no meaningful net/power connectivity.\\n- FAIL: Top level: H4 has footprint 'MountingHole:MountingHole_3.2mm_M3' but no meaningful net/power connectivity.\\n\\nPre-sync quality gate: FAIL\\n- Schematic checks must pass before PCB sync to avoid transferring a stale or broken netlist.\\n- Schematic connectivity quality gate: FAIL\\n- Connectivity smells suggest the schematic is not ready for PCB or release work.\\n- Pages analysed: 1\\n- Top level: 42 symbol(s), 109 label(s), 109 wire(s)\\n- Dangling label groups: 0\\n- Zero-wire pages: 0\\n- Unnamed single-pin groups: 0\\n- Isolated footprint symbols: 4\\n\\nSchematic cosmetics quality gate: WARN\\n- Cosmetic score 59/100 on hs_bus_a.kicad_sch (worst category: readability). Advisory — does not block release.\\n- hs_bus_a.kicad_sch: score 59 (worst: readability)\\n\\nPCB quality gate: BLOCKED\\n- PCB connectivity or copper-zone fill could not be verified; the DRC result is not sufficient evidence.\\n- DRC violations: 2\\n- DRC excluded by KiCad: 0\\n- Unconnected items: 0\\n- Courtyard issues: 0\\n- DRC types: silk_edge_clearance=2\\n- BLOCKED: Zone fill could not be verified as current: kicad-cli produced no DRC report with --refill-zones (exit code 1).\\n- Unconnected nets: 0\\n\\nPlacement quality gate: WARN\\n- Placement measurements require manual review; no hard failure was proven"
+  },
+  {
+   "tool": "project_quality_gate",
+   "ok": true,
+   "s": 24.07,
+   "len": 25848,
+   "text": "{\n  \"schema_version\": \"verdict.v1\",\n  \"text\": \"Project quality gate: BLOCKED\\n\\n- Blocking issues remain. Do not treat this design as production-ready yet.\\n\\nWARN: Design intent not set - placement scoring will use defaults.\\n\\nSchematic quality gate: PASS\\n- ERC is clean.\\n- ERC violations: 0\\n- Symbols: 39\\n- Power symbols: 3\\n- Wires: 109\\n- Labels: 109\\n- Connectivity groups: 35\\n- Unnamed single-pin groups: 13\\n\\nSchematic connectivity quality gate: FAIL\\n- Connectivity smells suggest the schematic is not ready for PCB or release work.\\n- Pages analysed: 1\\n- Top level: 42 symbol(s), 109 label(s), 109 wire(s)\\n- Dangling label groups: 0\\n- Zero-wire pages: 0\\n- Unnamed single-pin groups: 0\\n- Isolated footprint symbols: 4\\n- Hierarchy contract mismatches: 0\\n- Matched component contracts: 1\\n- Component contract violations: 1\\n- FAIL: Top level: J1 matched contract 'usb_c_power_entry' but is missing required nets: +5V/VBUS/USB_VBUS//USB_VBUS.\\n- FAIL: Top level: H1 has footprint 'MountingHole:MountingHole_3.2mm_M3' but no meaningful net/power connectivity.\\n- FAIL: Top level: H2 has footprint 'MountingHole:MountingHole_3.2mm_M3' but no meaningful net/power connectivity.\\n- FAIL: Top level: H3 has footprint 'MountingHole:MountingHole_3.2mm_M3' but no meaningful net/power connectivity.\\n- FAIL: Top level: H4 has footprint 'MountingHole:MountingHole_3.2mm_M3' but no meaningful net/power connectivity.\\n\\nPre-sync quality gate: FAIL\\n- Schematic checks must pass before PCB sync to avoid transferring a stale or broken netlist.\\n- Schematic connectivity quality gate: FAIL\\n- Connectivity smells suggest the schematic is not ready for PCB or release work.\\n- Pages analysed: 1\\n- Top level: 42 symbol(s), 109 label(s), 109 wire(s)\\n- Dangling label groups: 0\\n- Zero-wire pages: 0\\n- Unnamed single-pin groups: 0\\n- Isolated footprint symbols: 4\\n\\nSchematic cosmetics quality gate: WARN\\n- Cosmetic score 59/100 on hs_bus_a.kicad_sch (worst category: readability). Advisory — does not block release.\\n- hs_bus_a.kicad_sch: score 59 (worst: readability)\\n\\nPCB quality gate: BLOCKED\\n- PCB connectivity or copper-zone fill could not be verified; the DRC result is not suffici"
+  }
+ ]
+}
