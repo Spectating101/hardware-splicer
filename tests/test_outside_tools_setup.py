@@ -34,7 +34,10 @@ def test_env_file_round_trip_and_set_variables_win(tmp_path, monkeypatch):
     ots.write_env_file(tmp_path, {"HARDWARE_SPLICER_KICAD_HAPPY_ROOT": "/opt/kh", "HARDWARE_SPLICER_PRISM_BIN": "/opt/p"})
     assert ots.read_env_file(tmp_path)["HARDWARE_SPLICER_KICAD_HAPPY_ROOT"] == "/opt/kh"
     monkeypatch.setenv("HARDWARE_SPLICER_PRISM_BIN", "/mine")
-    monkeypatch.delenv("HARDWARE_SPLICER_KICAD_HAPPY_ROOT", raising=False)
+    for name in ("HARDWARE_SPLICER_KICAD_HAPPY_ROOT", "HARDWARE_SPLICER_TOOLS_DIR"):
+        # load_tools_env writes os.environ itself: set then delete, so monkeypatch remembers to undo it for later tests
+        monkeypatch.setenv(name, "placeholder")
+        monkeypatch.delenv(name)
     applied = ots.load_tools_env(tmp_path)
     assert applied["HARDWARE_SPLICER_KICAD_HAPPY_ROOT"] == "/opt/kh"
     assert "HARDWARE_SPLICER_PRISM_BIN" not in applied
@@ -107,3 +110,10 @@ def test_cargo_runs_with_the_real_homes_rust_toolchain_not_an_agent_sessions(tmp
     env = ots._rust_env()
     assert env["RUSTUP_HOME"] == str(tmp_path / ".rustup")
     assert env["CARGO_HOME"] == "/mine"  # a variable the caller set wins
+
+
+def test_loading_a_tools_env_in_a_test_does_not_leak_into_later_tests():
+    import os
+
+    assert os.environ.get("HARDWARE_SPLICER_KICAD_HAPPY_ROOT") != "/opt/kh"
+    assert "pytest-of-" not in os.environ.get("HARDWARE_SPLICER_TOOLS_DIR", "")
