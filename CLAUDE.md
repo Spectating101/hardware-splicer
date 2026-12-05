@@ -1,3 +1,5 @@
+**Latest handoff (5 Dec 2026):** [`docs/HANDOFF_20261205.md`](docs/HANDOFF_20261205.md) — the branch stack, what the consolidation landed, what is open and in what order, and the traps.
+
 # Hardware-Splicer — working notes for agents
 
 **Read first for project direction:** [`docs/HARDWARE_SPLICER_MISSION_FREEZE.md`](docs/HARDWARE_SPLICER_MISSION_FREEZE.md). This is the canonical strategic scope and work-selection contract; do not replace user engineering outcomes with synthetic benchmarks, reference-kit duplication or demo builds. Existing engineering authority/safety contracts still apply.

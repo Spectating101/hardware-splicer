@@ -54,6 +54,8 @@ DEFAULT_TEXT_MODEL_ROTATION: tuple[str, ...] = (
     "qwen3-30b-a3b-instruct-2507",
     "qwen3.5-flash-2026-02-23",
     "qwen-turbo",
+    "deepseek-v4.1-flash",
+    "qwen3.8-max-0902",
 )
 
 DEFAULT_QWEN_VISION_MODEL = "qwen3-vl-flash-2026-01-22"
@@ -304,6 +306,81 @@ MODEL_STUDIO_CATALOG: Dict[str, Dict[str, str]] = {
 }
 
 
+
+# --- Free-only guard (owner rule, 26 Nov 2026: no pay-as-you-go model, ever) ---
+#
+# Alibaba bills a model call pay-as-you-go unless that model's "Stop-on-Exhaust" switch
+# (Model Studio, Singapore, Usage & Cost -> Free Quota) is on: then it refuses the call
+# with 403 AllocationQuota.FreeTierOnly once the model's free quota is used up.
+# The switch is per model, and many models do not support it ("Not Supported"): Kimi,
+# GLM-5.2/5.3, deepseek-v4.1-flash-1017, deepseek-v4-pro-0813, qwen4-max, qwen3.8-max,
+# the omni and speech models. Those, and any model with no free quota at all, always bill.
+# On 24-25 Nov 2026 such models cost the owner US$67.42.
+#
+# Only the models below may be called. Each one showed Stop-on-Exhaust = Enabled in the
+# console on 26 Nov 2026. Add a model only after seeing that yourself in the console;
+# environment variables cannot widen this list.
+FREE_ONLY_MODELS: frozenset[str] = frozenset({
+    # free quota left on 26 Nov 2026
+    "qwen3.8-max-0902", "deepseek-v4.1-flash", "decision-model",
+    # free quota used up: Alibaba answers 403 FreeTierOnly, never a bill
+    "qwen-flash", "qwen-flash-2025-07-28", "qwen-flash-character",
+    "qwen-max", "qwen-mt-flash", "qwen-mt-lite", "qwen-mt-plus",
+    "qwen-plus", "qwen-plus-2025-04-28", "qwen-plus-2025-07-14", "qwen-plus-character", "qwen-plus-latest",
+    "qwen-vl-ocr", "qwen-vl-ocr-2025-11-20", "qwen3-vl-plus",
+    "qwen3-coder-flash", "qwen3-coder-flash-2025-07-28",
+    "qwen3.5-flash", "qwen3.5-flash-2026-02-23", "qwen3.5-plus", "qwen3.5-plus-2026-02-15",
+    "qwen3.5-plus-2026-04-20", "qwen3.5-27b", "qwen3.5-35b-a3b", "qwen3.5-122b-a10b", "qwen3.5-397b-a17b",
+    "qwen3.6-flash", "qwen3.6-flash-2026-04-16", "qwen3.6-plus", "qwen3.6-plus-2026-04-02",
+    "qwen3.6-27b", "qwen3.6-35b-a3b",
+    "qwen3.7-plus", "qwen3.7-plus-2026-05-26", "qwen3.7-max", "qwen3.7-max-preview",
+    "qwen3.7-max-2026-05-17", "qwen3.7-max-2026-05-20", "qwen3.7-max-2026-06-08",
+    "glm-5.1", "deepseek-v4-pro",
+})
+
+
+class PaidModelRefused(ValueError):
+    """A DashScope call was about to use a model that can bill pay-as-you-go."""
+
+
+ALIBABA_HOST_MARKERS: tuple[str, ...] = ("dashscope", "aliyuncs", "alibabacloud")
+DEFAULT_ALIBABA_BASE_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+
+
+def is_alibaba_endpoint(base_url: str | None) -> bool:
+    """True for DashScope / Model Studio. An empty URL means the DashScope default."""
+    lowered = str(base_url or DEFAULT_ALIBABA_BASE_URL).lower()
+    return any(marker in lowered for marker in ALIBABA_HOST_MARKERS)
+
+
+def active_text_base_url() -> str:
+    load_env_local()
+    return str(
+        os.environ.get("HARDWARE_SPLICER_QWEN_BASE_URL")
+        or os.environ.get("QWEN_BASE_URL")
+        or DEFAULT_ALIBABA_BASE_URL
+    )
+
+
+def is_free_only_model(model: str) -> bool:
+    return str(model or "").strip() in FREE_ONLY_MODELS
+
+
+def require_free_only_model(model: str, *, base_url: str | None = None) -> str:
+    """Raise unless the model is on the free-only list. Applies to Alibaba endpoints only;
+    another OpenAI-compatible endpoint in the same slot (e.g. DeepSeek's prepaid API) is
+    governed by its own prepaid balance."""
+    mid = str(model or "").strip()
+    if not is_alibaba_endpoint(base_url):
+        return mid
+    if mid not in FREE_ONLY_MODELS:
+        raise PaidModelRefused(
+            f"Refusing DashScope model {mid!r}: it is not on the free-only list (FREE_ONLY_MODELS in "
+            "qwen_model_policy.py), so a call could bill pay-as-you-go."
+        )
+    return mid
+
+
 def is_blocked_chat_model(model: str) -> bool:
     mid = str(model or "").strip()
     if not mid:
@@ -433,10 +510,14 @@ def _order_candidates(
     primary: str,
     rotation: tuple[str, ...],
     low_quota: Set[str],
+    base_url: str | None = None,
 ) -> List[str]:
+    free_only = is_alibaba_endpoint(base_url)
     ordered: List[str] = []
     for candidate in (primary, *rotation):
-        if is_blocked_chat_model(candidate) or candidate in ordered:
+        if candidate in ordered or is_blocked_chat_model(candidate):
+            continue
+        if free_only and not is_free_only_model(candidate):
             continue
         ordered.append(candidate)
     head = [model for model in ordered if model not in low_quota or model == primary]
@@ -480,6 +561,7 @@ def qwen_text_model_candidates(
         primary=primary,
         rotation=rotation,
         low_quota=qwen_low_quota_text_models(),
+        base_url=active_text_base_url(),
     )
 
 

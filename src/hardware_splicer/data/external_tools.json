@@ -61,6 +61,56 @@
    "record": "examples/schematic_bug_benchmark/heldout_benchmark_20261127.json"
   },
   {
+   "role": "checking",
+   "name": "KiCAD-Prism",
+   "source": "https://github.com/krishna-swaroop/KiCAD-Prism",
+   "licence": "Apache-2.0",
+   "how": "run standalone prism-kicad Rust CLI (25 MB stripped release binary) as a read-only sidecar via hs_prism_route_metrics for per-net route metrics, stackup/via spans, and UUID-preserved diffs; never use for JLCPCB CPL (Pin 1 origin shift) or UUID-regenerated diffs",
+   "status": "integrated",
+   "measured": "Release CLI via hs_prism_route_metrics: HS-BUS-A 117.1 ms (22 nets, 25.16 mm USB D+/D- skew flagged), spi_flash_adapter_v1 90.3 ms; JLCPCB CPL shifted 1.50-2.54 mm on all 6 asymmetric/THT parts; UUID-churn compare +328/-329 vs HS kicad_diff 263.5 ms",
+   "record": "examples/kicad_prism_benchmark/prism_vs_hs_bus_a_20261201.json"
+  },
+  {
+   "role": "checking",
+   "name": "kicad-mcp-pro",
+   "source": "https://github.com/oaslananka/kicad-mcp-pro",
+   "licence": "AGPL-3.0",
+   "how": "candidate; run as a separate MCP server only (relicensed from MIT to AGPL-3.0 in Nov 2026), code not copied",
+   "status": "candidate",
+   "measured": "not compared yet",
+   "record": "docs/ATLAS_LEADS_20261201.md"
+  },
+  {
+   "role": "checking",
+   "name": "Seeed kicad-mcp-server",
+   "source": "https://github.com/Seeed-Studio/kicad-mcp-server",
+   "licence": "MIT (README only; verify LICENSE)",
+   "how": "candidate; run as a separate MCP server for headless kicad-cli ERC/DRC, netlist pin tracing, and device-tree export",
+   "status": "candidate",
+   "measured": "not compared yet",
+   "record": "docs/ATLAS_LEADS_20261201.md"
+  },
+  {
+   "role": "checking",
+   "name": "claude-hardware-in-the-loop",
+   "source": "https://github.com/Kemerd/claude-hardware-in-the-loop",
+   "licence": "HIL-ASA-1.0",
+   "how": "reference only; non-OSI source-available method and lessons (live MPN package verification, zero-demotion DRC); code not copied",
+   "status": "reference",
+   "measured": "read and cited only",
+   "record": "docs/ATLAS_LEADS_20261201.md"
+  },
+  {
+   "role": "routing",
+   "name": "Konnect",
+   "source": "https://github.com/mixelpixx/Konnect",
+   "licence": "AGPL-3.0",
+   "how": "reference only (separate); repository being archived in favor of closed-source Konnect-EDA; code not copied",
+   "status": "reference",
+   "measured": "not integrated",
+   "record": "docs/ATLAS_LEADS_20261201.md"
+  },
+  {
    "role": "cad",
    "name": "CadQuery",
    "source": "https://github.com/CadQuery/cadquery",
@@ -110,6 +160,9 @@
    "role": "interface",
    "name": "Backplane",
    "source": "https://github.com/BackplaneWorks/Backplane",
+   "aliases": [
+    "i2cjak/backplane"
+   ],
    "licence": "MIT",
    "how": "agent workspace installed on a second machine (v0.16.4, archive checksum verified); its Claude Code reaches HS's toolbelt over MCP through SSH (docs/INTEGRATION_STACK.md); Backplane KiCad still to install from its Settings, CAD",
    "status": "integrated",

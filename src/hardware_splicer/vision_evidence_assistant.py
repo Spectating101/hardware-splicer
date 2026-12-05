@@ -13,6 +13,8 @@ from typing import Any, Dict, Iterable, List, Mapping, Tuple
 
 from .testing_mode import testing_mode_enabled
 from .integrations.qwen_model_policy import (
+    PaidModelRefused,
+    require_free_only_model,
     DEFAULT_QWEN_VISION_MODEL,
     is_blocked_chat_model,
     qwen_vision_model_candidates,
@@ -32,8 +34,8 @@ DEFAULT_QWEN_BASE_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 DEFAULT_QWEN_MODEL = DEFAULT_QWEN_VISION_MODEL
 QWEN_VISION_MODEL_ROTATION = qwen_vision_model_rotation()
 DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-lite"
-DEFAULT_VISION_PROVIDER = "qwen"
+DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite"  # on the free tier (checked 5 Dec 2026)
+DEFAULT_VISION_PROVIDER = "gemini"  # free tier; Qwen bills pay-as-you-go (owner, 5 Dec 2026)
 BLOCKED_QWEN_VISION_MODELS = {"qwen-plus", "qwen-plus-character-ja", "qwen-plus-2025-01-25"}
 LIVE_VISION_PROVIDERS = {"qwen", "gemini"}
 
@@ -268,10 +270,19 @@ def _call_qwen_vision(
         image_url = _image_url(source, body)
         content.append({"type": "image_url", "image_url": {"url": image_url}})
     models = _qwen_vision_model_candidates(config)
+    if not models:
+        raise VisionAssistantError(
+            "No Qwen vision model on the free-only list is available; nothing was sent.",
+            retryable=False,
+        )
     quota_errors: List[Dict[str, Any]] = []
     response_body: Dict[str, Any] = {}
     selected_model = models[0]
     for index, model in enumerate(models):
+        try:
+            require_free_only_model(model, base_url=base_url)
+        except PaidModelRefused as exc:
+            raise VisionAssistantError(str(exc), retryable=False) from exc
         payload = {
             "model": model,
             "messages": [{"role": "user", "content": content}],
@@ -373,7 +384,8 @@ def _qwen_vision_model_candidates(config: Dict[str, Any]) -> List[str]:
         if candidate in blocked or is_blocked_chat_model(candidate) or candidate in out:
             continue
         out.append(candidate)
-    return out or [DEFAULT_QWEN_MODEL]
+    # No fallback to a default model: every candidate must already be on the free-only list.
+    return out
 
 
 def _vision_escalation_enabled(config: Dict[str, Any]) -> bool:

@@ -13,9 +13,9 @@ For the headless service and CLI, follow the [backend installation](PACKAGING_AN
 
 Optional:
 
-- **CadQuery** — true STL rendering via 3D-Splicer (without it, script fallback still works)
-- **Qwen/Gemini API key** — live vision and text LLM (offline tier scoring and hybrid compose work without keys)
-- **agy CLI** (Antigravity) — text fallback when DashScope quota is tight; see [`docs/reference/LLM_OPS.md`](reference/LLM_OPS.md)
+- **The outside tools HS drives** (routers, checkers, stress solver, slicer, CAD): install them with `hs-tools`, below.
+- **A text or vision model** for the few features that use one (written briefs, free-text circuits, photo reading);
+  see [Models](#models-optional). Every check runs without one.
 
 ## Quick install
 
@@ -32,6 +32,26 @@ Expected `doctor` output for a full fab demo:
 - `demo_ready=True` (Python + Node)
 - `fab_export_ready=True` (`kicad-cli` on PATH)
 - `dependencies=node:ok, kicad_cli:ok, fastapi:ok, uvicorn:ok`
+
+## Outside tools
+
+HS drives outside programs as separate processes: FreeRouting, KiCadRoutingTools and Copper for routing, KiCad's ERC
+and kicad-happy for schematic review, KiCAD-Prism for route metrics, FieldCraft for stress, PrusaSlicer for printing,
+CadQuery and mesh2cad for CAD, DEADBOARD for repair exercises. `hs-tools` installs each at the version HS was tested
+with, without root, into one tools folder (`~/.local/share/hardware-splicer/tools`, or `HARDWARE_SPLICER_TOOLS_DIR`):
+
+```bash
+hs-tools status                  # what is installed, missing (and why), bundled with HS, or set up by hand
+hs-tools install kicad-happy FreeRouting    # by name, as status lists them
+hs-tools install --all --dry-run # what --all would fetch and build, and how big
+```
+
+Installs write `tools.env` in the tools folder. `hs-serve`, `hs-mcp`, `hs-backend-mcp` and `hs-doctor` read it at start
+(variables you set yourself win), so nothing else has to know where the tools live; `hs-doctor` reports each tool's
+state under `outside_tools`. Some recipes need a system program first: `git`, `uv`, `npm`, `java` (21+), Rust's
+`cargo` (KiCadRoutingTools' router and KiCAD-Prism are built from source), `docker` (KiCad 10's image), and
+`apt-get`/`dpkg-deb` for PrusaSlicer's Debian packages; `status` names what is missing. The recipes and their pins are in
+`src/hardware_splicer/outside_tools_setup.py`; a test keeps them in step with `data/external_tools.json`.
 
 ## Run the app
 
@@ -122,31 +142,33 @@ npm run dev -- --port 5177
 
 Open http://127.0.0.1:5177 — seeded from backend tier scoring snapshots.
 
-## Vision (optional)
+## Models (optional)
+
+HS's checks need no model. A model is used only to turn a written brief into a design, for the free-text circuit path,
+and to read photos. HS tries, in order, accounts that cost nothing per call:
+
+1. **Claude** through Claude Code's headless mode, on a Claude Pro or Max plan (`claude` on PATH, signed in). HS calls it
+   with no tools, settings or MCP servers (about 600 tokens a call instead of Claude Code's whole setup) and removes
+   `ANTHROPIC_API_KEY` from the call, because in that mode a set key bills the API instead of the plan.
+2. **agy** (Antigravity CLI, on a Google AI Pro plan).
+
+Photos are read with Gemini on Google AI Studio's free tier. Put the key, from a project with **no billing account
+linked** (AI Studio lists it as "Free tier"), in a private file HS loads on its own:
 
 ```bash
-cp .env.example .env.local
-# edit .env.local — set DASHSCOPE_API_KEY or QWEN_API_KEY
+mkdir -p ~/.config/hardware-splicer && chmod 700 ~/.config/hardware-splicer
+printf 'GEMINI_API_KEY=%s\n' '<your key>' > ~/.config/hardware-splicer/keys.env && chmod 600 ~/.config/hardware-splicer/keys.env
 ```
 
-Live vision is **not** required for `make score-intake-tiers` when `HARDWARE_SPLICER_SKIP_VISION_LIVE=1`.
+`HARDWARE_SPLICER_KEYS_FILE` points elsewhere; the repository's `.env.local` is still read too. Alibaba's Qwen
+(DashScope) bills pay-as-you-go and runs only if `HARDWARE_SPLICER_LLM_PROVIDER` names it (`qwen` or `qwen_then_agy`).
 
-## Text LLM (optional)
-
-```bash
-cp .env.example .env.local
-# DASHSCOPE_API_KEY — Singapore intl endpoint
-# Default: qwen_then_agy (Qwen HTTP, fall back to agy CLI on quota errors)
-```
-
-Offline dev (no API keys):
+Offline dev (no model at all):
 
 ```bash
 export HARDWARE_SPLICER_OFFLINE_COMPOSE=1
 export HARDWARE_SPLICER_OFFLINE_SALVAGE=1
 ```
-
-Inspect usage and quota: `python3 scripts/hardware_splicer.py text-usage` and `llm-quota`. Full reference: [`LLM_OPS.md`](reference/LLM_OPS.md).
 
 ## Verify everything
 

@@ -1,0 +1,39 @@
+{
+ "schema": "hardware_splicer.atlas_feedback.v1",
+ "captured": "2026-12-01",
+ "atlas_entry": {
+  "chain_id": "chain-3daa53524161bdaebac3",
+  "title": "End-to-End PCB Design, Multilayer Routing, DFM & EMC Pre-Compliance Package",
+  "chain": [
+   "claynicholson/copper-kicad-mcp",
+   "drandyhaas/kicadroutingtools",
+   "oaslananka/kicad-mcp-pro",
+   "aklofas/kicad-happy"
+  ],
+  "atlas_status": "proposed_chain"
+ },
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "results": [
+  {
+   "step": "KiCadRoutingTools vs Copper on 3 designer reference boards",
+   "what": "jaisor/SNAP_Power_Controller, YC-Lam/IP5328P-powerbank_design, diminDDL/PiUPS checked with KiCad 10.0.8 DRC --refill-zones",
+   "result": "KRT completed 3 of 3 with 0 unconnected nets (SNAP 0 DRC errors in 15 s; IP5328P 13 DRC / 0 unconnected in 47 s vs Copper 30 DRC / 2 unconnected; PiUPS 1 added short + 1 clearance in 107 s vs Copper 7 shorts + 30 mask bridges)",
+   "record": "examples/routing_trial/krt_vs_copper_20261128.json"
+  },
+  {
+   "step": "KiCadRoutingTools thermal/width hazard on HS-BUS-A",
+   "what": "Whole-board autoroute.py vs route.py with explicit net-class widths on HS-BUS-A (5 A VIN_12V, 2.5 A DXL_VDD*)",
+   "result": "Default autoroute.py capped power nets at 0.3 mm (0 DRC errors but unsafe 389 C / 332 C temperature rise); calling route.py with net-class widths (2.5 mm / 1.2 mm) finished DRC-clean in 49 s at 11.8 C / 8.2 C rise",
+   "record": "examples/routing_trial/krt_vs_copper_20261128.json"
+  },
+  {
+   "step": "Schematic checking with kicad-happy and KiCad ERC",
+   "what": "35 held-out real bugs from public projects",
+   "result": "ERC caught 9, kicad-happy caught 9, HS review caught 5, combined 14 of 35; 21 missed by all",
+   "record": "examples/schematic_bug_benchmark/heldout_benchmark_20261127.json"
+  }
+ ],
+ "verdict": "KiCadRoutingTools outperforms Copper on connectivity and error count when invoked via route.py with explicit net-class widths, and is now integrated in HS after FreeRouting and before Copper; default autoroute.py power-net width capping is a real physical hazard that DRC alone does not catch.",
+ "not_shown": "oaslananka/kicad-mcp-pro was not tested; no board has been physically fabricated; DRC-clean is not signal-integrity or thermal sign-off.",
+ "caveat": "Tested on three 2-layer designer boards and HS-BUS-A using kicad-cli directly rather than oaslananka/kicad-mcp-pro."
+}

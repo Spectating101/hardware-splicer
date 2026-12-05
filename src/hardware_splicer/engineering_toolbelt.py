@@ -443,6 +443,56 @@ def _trace_current(args, project):
     return _envelope(not problems, summary, res, problems=problems, boundary=res["claim_boundary"])
 
 
+def _prism_route_metrics(args, project):
+    from . import prism_route_metrics as prm
+    proj_path = _readable(str(args["project"]), project)
+    raw_skew = args.get("max_diff_skew_mm")
+    max_skew = float(raw_skew) if raw_skew is not None else None
+    try:
+        res = prm.extract_prism_route_metrics(
+            proj_path, source_root=proj_path.parent, max_diff_skew_mm=max_skew,
+            interface_class=args.get("interface_class") or None, pair_classes=args.get("pair_classes") or None,
+        )
+    except prm.PrismMetricsError as exc:
+        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=prm.BOUNDARY)
+    s = res["summary"]
+    summary = (
+        f"{s['nets_count']} nets, {s['total_route_length_mm']} mm copper, {s['total_vias']} vias, "
+        f"{s['differential_pairs_checked']} diff pairs ({s['skew_warnings']} skew warnings"
+        + (f", {s['skew_observations']} observations" if s.get("skew_observations") else "") + ")"
+    )
+    problems = [f["message"] for f in res["findings"] if f["severity"] == "warning"]
+    return _envelope(
+        not problems,
+        summary,
+        res,
+        problems=problems,
+        sources=["https://github.com/krishna-swaroop/KiCAD-Prism"],
+        boundary=res["claim_boundary"],
+    )
+
+
+def _atlas_intake(args, project):
+    """Verify a Cite-Refinery lead packet and sort its tools into integrated, known candidates and new leads."""
+    import json as _json
+    from . import atlas_handoff_intake as intake
+    path = _readable(str(args["packet"]), project)
+    try:
+        packet = _json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return _envelope(False, f"cannot read {path.name}: {exc}", {"error": str(exc)}, problems=[str(exc)])
+    res = intake.ingest_atlas_handoff(packet, expected_target=args.get("target", "Hardware-Splicer") or None,
+                                      max_age_days=float(args.get("max_age_days", 7.0)),
+                                      allow_stale=bool(args.get("allow_stale", False)))
+    boundary = "A lead packet is a reference: it promotes no engineering claim and authorises no fabrication or power-on."
+    if not res["ok"]:
+        return _envelope(False, "packet rejected: " + "; ".join(res["errors"]), res, problems=res["errors"], boundary=boundary)
+    s = res["summary"]
+    summary = (f"{s['already_integrated']} already integrated, {s['known_candidates']} known candidates, "
+               f"{s['new_untested_leads']} new leads to test")
+    return _envelope(True, summary, res, problems=res.get("warnings") or [], boundary=boundary)
+
+
 def _energy(args, _project):
     from . import energy_budget
     res = energy_budget.check_energy(args["spec"])
@@ -465,13 +515,29 @@ def _price(args, _project):
                      sources=[jlcparts_lookup.SOURCE])
 
 
+REVIEW_NAMES = {"kicad_erc": "KiCad ERC", "kicad_happy": "kicad-happy"}
+
+
 def _review_schematic(args, project):
+    """HS's rules plus, by default, KiCad's ERC and kicad-happy: on the held-out benchmark the three together caught
+    14 of 35 real bugs against 9 for the best alone, so the combined review is the default; also: [] runs HS's alone."""
     from . import kicad_design_review
-    also = tuple(a for a in (args.get("also") or []) if a in kicad_design_review.ALSO)
+    wanted = args["also"] if "also" in args else list(kicad_design_review.ALSO)
+    also = tuple(a for a in (wanted or []) if a in kicad_design_review.ALSO)
     res = kicad_design_review.review_schematic(_readable(str(args["schematic"]), project), args.get("mates"), also)
     findings = res.get("findings", [])
     problems = [f"{f.get('rule')}: {f.get('message') or f.get('detail')}" for f in findings if f.get("severity", "error") == "error"]
-    return _envelope(True, f"{len(findings)} findings", res, problems=problems)
+    parts = [f"HS {len(findings)} findings"]
+    for name, other in (res.get("also") or {}).items():
+        label = REVIEW_NAMES.get(name, name)
+        if not other.get("ran"):
+            parts.append(f"{label} not run ({other.get('why')})")
+            continue
+        counts = other.get("counts") or {}
+        parts.append(f"{label} " + ", ".join(f"{n} {sev}{'s' if n != 1 else ''}" for sev, n in counts.items()))
+        problems += [f"{label} {f.get('rule') or f.get('type')}: {f.get('message')}" for f in other.get("findings", [])
+                     if f.get("severity") == "error"]
+    return _envelope(True, "; ".join(parts), res, problems=problems)
 
 
 def _component_board(args, project):
@@ -1651,6 +1717,19 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "chart fit): temperature rise per net, and the width that keeps it under max_rise_c (default 20 C).",
              _obj({"pcb": {"type": "string"}, "net_currents_a": {"type": "object"}, "max_rise_c": {"type": "number"},
                    "copper_um": {"type": "number"}}, ["pcb", "net_currents_a"]), _trace_current),
+    ToolSpec("hs_prism_route_metrics", "Read-only per-net copper length, via spans, stackup, and differential-pair length skew "
+             "via KiCAD-Prism's standalone Rust CLI (prism-kicad, Apache-2.0; zero KiCad dependency). The skew limit depends on the "
+             "interface: pass interface_class (usb_high_speed 3.81 mm; usb_full_speed has no sourced length limit) for every pair, "
+             "or pair_classes ({glob on pair stem or net name: class}); with no class a pair is only an observation. "
+             "max_diff_skew_mm overrides both. Needs prism-kicad on PATH or HARDWARE_SPLICER_PRISM_BIN set.",
+             _obj({"project": {"type": "string"}, "max_diff_skew_mm": {"type": "number"},
+                   "interface_class": {"type": "string", "enum": ["usb_high_speed", "usb_full_speed"]},
+                   "pair_classes": {"type": "object", "additionalProperties": {"type": "string", "enum": ["usb_high_speed", "usb_full_speed"]}}},
+                  ["project"]), _prism_route_metrics),
+    ToolSpec("hs_atlas_intake", "Read a Cite-Refinery atlas lead packet (cite-refinery.atlas-lead-handoff.v1): check its digest, "
+             "target and age, and sort its tools into those HS already integrates, known candidates and new leads to test.",
+             _obj({"packet": {"type": "string"}, "target": {"type": "string"}, "max_age_days": {"type": "number"},
+                   "allow_stale": {"type": "boolean"}}, ["packet"]), _atlas_intake),
     ToolSpec("hs_rocker_bogie", "Six-wheel rocker-bogie: wheel load split from the link geometry, highest step the front wheels "
              "climb (quasi-static edge model up to one wheel radius, then a wall-friction phase), and with spec.drive the cited "
              "gearmotors ranked by step-torque margin.",
@@ -1823,6 +1902,77 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "ground-clearance and print-bed checks.", _obj({"params": {"type": "object"}}, ["project_id"]), _rover_chassis,
              check_key=lambda a: "rover_chassis"),
 ]}
+
+
+# HS's original engine tools (sdk_tools: compose, salvage splice, bench gates, synthesis, fab inspection) join the same
+# registry, so the workbench and REST reach them as MCP always has. Five stay on MCP only, for a local trusted agent:
+# they call vision or text model APIs when a key is configured, or read photos from arbitrary paths.
+ENGINE_MCP_ONLY = frozenset({"hs_compose_arbitrary", "hs_jarvis_build", "hs_donor_board_vision", "hs_vision_enrich_intake",
+                             "hs_bench_capture_vision_assist"})
+ENGINE_BOUNDARY = ("Compiled and checked in software only: a clean DRC, a package or a gate closed with simulated readings "
+                   "is not a built, measured or powered board.")
+
+
+def _engine_dir(path: str, project: ObjectiveProject | None) -> str:
+    """A build folder the engine wrote: in the repository, the project, or HS's output root, nowhere else."""
+    from .state_paths import output_root
+    p = Path(path)
+    if not p.is_absolute():
+        p = (project.root / p) if project else (REPO / p)
+    p = p.resolve()
+    allowed = [REPO.resolve(), output_root().resolve()] + ([project.root.resolve()] if project else [])
+    if not any(p == a or a in p.parents for a in allowed):
+        raise ValueError(f"build folder outside the project, the repository and HS's output root: {path}")
+    return str(p)
+
+
+def _engine_handler(name: str):
+    def run(args, project):
+        from . import sdk_tools
+        a = {k: v for k, v in args.items() if k != "project_id"}
+        if "out_dir" in a or project is not None:
+            # outputs go into the project when there is one, else to the engine's own output root
+            a.pop("out_dir", None)
+            if project is not None:
+                a["out_dir"] = str(_project_path(project, f"engine/{name}"))
+        if a.get("build_dir"):
+            a["build_dir"] = _engine_dir(str(a["build_dir"]), project)
+        payload = sdk_tools.call(name, a)
+        ok = bool(payload.get("ok", True)) if isinstance(payload, dict) else True
+        from .engine_summaries import summarize
+        summary = summarize(name, payload) or ""
+        if not summary and isinstance(payload, dict):
+            for key in ("summary", "message", "status", "verdict", "error"):
+                if isinstance(payload.get(key), str) and payload[key].strip():
+                    summary = payload[key].strip()[:300]
+                    break
+        if not summary and isinstance(payload, dict):
+            if isinstance(payload.get("count"), int):
+                summary = f"{payload['count']} found"
+            else:
+                lists = [(k, v) for k, v in payload.items() if isinstance(v, list)]
+                if lists:
+                    summary = ", ".join(f"{len(v)} {k.replace('_', ' ')}" for k, v in lists[:3])
+        summary = summary or f"{name.removeprefix('hs_').replace('_', ' ')}: {'done' if ok else 'not ok'}"
+        return _envelope(ok, summary, payload, problems=[] if ok else [summary], boundary=ENGINE_BOUNDARY)
+    return run
+
+
+def _engine_specs() -> list[ToolSpec]:
+    from . import sdk_tools
+    out = []
+    for spec in sdk_tools.specs():
+        if spec["name"] in ENGINE_MCP_ONLY or spec["name"] in TOOLS:
+            continue
+        schema = dict(spec["inputSchema"])
+        schema["properties"] = {"project_id": {"type": "string", "description": "Objective project to record this step on "
+                                               "and write into (optional)."}, **schema.get("properties", {})}
+        out.append(ToolSpec(spec["name"], spec["description"], schema, _engine_handler(spec["name"]),
+                            category="artifact" if "out_dir" in schema["properties"] else "check"))
+    return out
+
+
+TOOLS.update({t.name: t for t in _engine_specs()})
 
 
 def tool_specs() -> list[ToolSpec]:

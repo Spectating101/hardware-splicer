@@ -29,6 +29,7 @@ from hardware_splicer.integrations.qwen_model_policy import (
     qwen_vision_model_candidates,
 )
 from hardware_splicer.integrations.qwen_text_client import qwen_api_key
+from hardware_splicer.integrations.qwen_model_policy import is_free_only_model
 from hardware_splicer.vision_evidence_assistant import DEFAULT_QWEN_BASE_URL
 from hardware_splicer.text_usage_ledger import usage_summary as text_usage_summary
 from hardware_splicer.vision_usage_ledger import usage_summary
@@ -76,6 +77,8 @@ def _rotation_models() -> List[str]:
 
 
 def _probe_model(model: str, *, base_url: str, api_key: str, timeout_s: int = 25) -> Dict[str, Any]:
+    if not is_free_only_model(model):
+        return {"model": model, "status": "refused_not_free_only", "probe_tokens": 0}
     payload = {
         "model": model,
         "messages": [{"role": "user", "content": "ping"}],

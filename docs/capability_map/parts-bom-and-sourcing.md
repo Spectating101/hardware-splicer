@@ -5,18 +5,19 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 1861 | 15 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 2022 | 18 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
 | `part_substitution` | 635 | 3 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `capability_runtime` | 611 | 2 | product | MRC | Canonical runtime and project-use capability truth. A catalog entry, an installed executable, a configured adapter, a compatible version, a successful machine run, and use on the current project are d... |
 | `source_upload_session` | 527 | 2 | product | MRC | Project-scoped resumable upload sessions for bounded engineering sources. |
 | `engineering_source_ingestion` | 511 | 12 | product | TMRC | Bounded, content-addressed ingestion for engineering project sources. This module accepts raw bytes through canonical base64 transport, computes the file identity on the server, classifies the source ... |
+| `github_signal_pipeline` | 485 | 6 | product | MRC | Source-pinned GitHub-signal discovery -> sandboxed HS capability proof. An external repository is never executed merely because GitHub discovery returned it. Unknown repositories enter the *discovered... |
 | `scratch_pipeline` | 483 | 5 | product | TMRC | Scratch compose pipeline: NL/parts → module merge → auto-wire → prove (+ retries). |
 | `cleanroom_replay` | 468 | 6 | research | - | Adversarial replay harness for the dual-agent cleanroom. This is an outer-engineer evaluation tool, not a product authority surface. It runs independently prepared project revisions through the same s... |
 | `source_storage_operations` | 441 | 1 | product | MRC | Project-scoped audit and explicit cleanup for source blobs and upload sessions. |
-| `github_signal_pipeline` | 434 | 3 | product | MRC | Source-pinned GitHub-signal discovery -> sandboxed HS capability proof. An external repository is never executed merely because GitHub discovery returned it. Unknown repositories enter the *discovered... |
+| `stored_source_parser` | 436 | 3 | product | TMRC | Execute bounded parsers against registered project source blobs. The parser boundary re-opens only content-addressed bytes already registered by Hardware Splicer, verifies their SHA-256 identity again... |
 | `engineering_artifact_projection` | 429 | 1 | product | TMRC | Project structured engineering sources into canonical MachineProject artifacts. |
-| `stored_source_parser` | 406 | 3 | product | TMRC | Execute bounded parsers against registered project source blobs. The parser boundary re-opens only content-addressed bytes already registered by Hardware Splicer, verifies their SHA-256 identity again... |
+| `github_signal_vetting` | 384 | 1 | research | - | Report-only candidate evidence. Nothing here admits or executes an adapter. PCM archives are metadata only: they are never downloaded, installed or run. Missing source pins stay missing; an archive SH... |
 | `complete_engineering_planner` | 338 | 3 | product | TMRC | Complete engineering-plan composition including structured-source import. |
 | `codex_budgeted_mcp_proxy` | 336 | 3 | research | - | Fail-closed stdio MCP governor for the one-shot Codex/Astra experiment. This proxy does not implement Hardware-Splicer operations. It relays JSON-RPC traffic to the canonical ``hs-backend-mcp`` child ... |
 | `integrations.build_id_hints` | 333 | 2 | product | TMRC | Catalog build descriptions plus explicitly legacy keyword compatibility hints. The catalog descriptions are safe model context: they describe bounded build recipes. ``keyword_build_id`` is different. ... |
@@ -31,7 +32,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `bom_generator` | 236 | 3 | product | TMRC | (no description) |
 | `integrations.inventree` | 227 | 1 | product | TMRC | Read-only InvenTree REST integration; no stock allocations or supplier orders. |
 | `vision_inventory` | 226 | 2 | product | TMRC | Merge vision-identified parts into intake inventory. |
-| `semantic_module_intent` | 222 | 2 | product | TMRC | Typed semantic intent between natural-language goals and module catalog selection. This layer intentionally cannot choose concrete module IDs. A model may state required capabilities, constraints, ass... |
+| `semantic_module_intent` | 225 | 2 | product | TMRC | Typed semantic intent between natural-language goals and module catalog selection. This layer intentionally cannot choose concrete module IDs. A model may state required capabilities, constraints, ass... |
 | `codex_budgeted_entrypoint` | 218 | 1 | research | - | Canonical resource-bounded entrypoint helpers for one live Codex/Astra case. |
 | `codex_astra_primary_source_adjudication` | 207 | 1 | research | - | Structural adjudication for the preregistered primary-source SPI Astra case. |
 | `dual_agent_cleanroom` | 201 | 1 | product | MRC | Dual-agent cleanroom boundary for embedded Hardware Splicer operator runs. The embedded operator is intentionally built on the existing proposal-only AI project orchestrator. This module adds the isol... |

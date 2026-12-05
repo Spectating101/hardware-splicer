@@ -5,10 +5,11 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 from typing import Any, Dict, Optional
 
 
-DEFAULT_AGY_MODEL = "gemini-2.5-flash"
+DEFAULT_AGY_MODEL = "gemini-3.8-flash-medium"
 DEFAULT_AGY_TIMEOUT_S = 600
 
 
@@ -70,24 +71,22 @@ def call_agy_chat(
 
     cmd = [
         agy_binary(),
-        "--print",
+        "--mode", "plan",
+        "--sandbox",
+        "--disable-slash-commands",
         "--model",
         selected_model,
         "--print-timeout",
         f"{wait_s}s",
-        full_prompt,
+        "--print=" + full_prompt,
     ]
     if temperature <= 0:
         pass  # agy defaults; no stable temperature flag documented
 
     try:
-        completed = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=wait_s + 30,
-            check=False,
-        )
+        with TemporaryDirectory(prefix="hs-agy-text-") as workspace:
+            completed = subprocess.run(cmd, cwd=workspace, stdin=subprocess.DEVNULL,
+                                       capture_output=True, text=True, timeout=wait_s + 30, check=False)
     except subprocess.TimeoutExpired:
         return {
             "ok": False,
@@ -100,7 +99,7 @@ def call_agy_chat(
 
     stdout = str(completed.stdout or "").strip()
     stderr = str(completed.stderr or "").strip()
-    if completed.returncode != 0 and not stdout:
+    if completed.returncode != 0:
         return {
             "ok": False,
             "error": "agy_nonzero_exit",
@@ -118,6 +117,10 @@ def call_agy_chat(
             "model": selected_model,
         }
 
+    if json_mode:
+        lines = content.splitlines()
+        if len(lines) >= 3 and lines[0].strip().lower() in {"```", "```json"} and lines[-1].strip() == "```":
+            content = "\n".join(lines[1:-1]).strip()
     est_tokens = max(1, (len(full_prompt) + len(content)) // 4)
     return {
         "ok": True,

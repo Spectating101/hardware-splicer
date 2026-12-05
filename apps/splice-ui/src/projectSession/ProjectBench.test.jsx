@@ -239,13 +239,13 @@ describe("Project bench truth", () => {
   });
 });
 
-it("offers three list entries and submits distinct owned units, without claiming a catalogue match", () => {
+it("offers four list entries and submits distinct owned units, without claiming a catalogue match", () => {
   const complete = vi.fn();
   render(<NewProject online onComplete={complete} onCancel={vi.fn()} />);
   const choices = screen.getByRole("list", { name: "Project starting points" });
-  expect(within(choices).getAllByRole("listitem")).toHaveLength(3);
+  expect(within(choices).getAllByRole("listitem")).toHaveLength(4);
   expect(within(choices).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
-    "Start from a goal", "Start from parts you have", "Start from a reference study",
+    "Start from a goal", "Start from parts you have", "Describe a design", "Start from a reference study",
   ]);
   fireEvent.click(screen.getByRole("button", { name: "Start from parts you have" }));
   expect(screen.getByText(/A catalogue part describes a model/)).toBeInTheDocument();
@@ -323,4 +323,15 @@ describe("Status language", () => {
     const blockers = await screen.findByText(/^Backend blockers · none returned/, { selector: ".bench-blockers p" });
     expect(blockers).toHaveTextContent("none returned (not the same as passing) · 1 of 2 model checks failed");
   });
+});
+
+it("sends a written brief to the study starter and keeps the workshop's question on screen", async () => {
+  const start = vi.fn().mockResolvedValue({ ok: true, project: null,
+    interpretation: { status: "needs_detail", explanation: "Which board does the nest hold?" } });
+  render(<NewProject online onStartStudy={start} onComplete={vi.fn()} onCancel={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Describe a design" }));
+  fireEvent.change(screen.getByLabelText(/Describe what you want to build/), { target: { value: "A nest for probing a board" } });
+  fireEvent.click(screen.getByRole("button", { name: "Build from description" }));
+  expect(start).toHaveBeenCalledWith(null, "A nest for probing a board", []);
+  expect(await screen.findByText("Which board does the nest hold?")).toBeInTheDocument();
 });

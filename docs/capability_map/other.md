@@ -8,15 +8,15 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `api` | 2024 | 30 | product | MRC | (no description) |
 | `machine_story` | 826 | 2 | product | MRC | Build the 7-stage machine story for HS-ARM-A (revs A and B) and HS-BUS-A from tracked JSON records. |
 | `module_resolver` | 823 | 5 | product | TMRC | (no description) |
-| `mcp_server` | 768 | 2 | product | MC | MCP server — expose Hardware-Splicer compile engine to any MCP client. Run: PYTHONPATH=src python -m hardware_splicer.mcp_server Requires: pip install mcp (see requirements-mcp.txt) |
 | `casefile` | 709 | 2 | product | TMRC | (no description) |
 | `scenario_runner` | 696 | 2 | product | TMRC | (no description) |
-| `jobs` | 664 | 9 | product | MRC | (no description) |
+| `jobs` | 664 | 9 | product | TMRC | (no description) |
 | `module_picker` | 584 | 8 | product | TMRC | Concrete module selection with an explicitly isolated legacy regex picker. ``MODULE_HINTS`` remains for offline/regression compatibility, but model-enabled product paths must not compute or prefer the... |
 | `codex_exec_trace` | 567 | 2 | research | - | Normalize Codex exec JSONL into Hardware-Splicer's external MCP audit shape. |
 | `engineering_status` | 520 | 7 | product | TMRC | Compile one coherent engineering status and ranked next-action surface. |
 | `compiler` | 505 | 2 | product | TMRC | (no description) |
 | `build_compiler` | 498 | 19 | product | TMRC | (no description) |
+| `outside_tools_setup` | 425 | 1 | product | MC | Install and check the outside programs HS drives (routers, checkers, solvers, slicers), pinned and in one place. Each integrated tool in ``data/external_tools.json`` is either bundled with HS (data sn... |
 | `codex_astra_preflight` | 402 | 1 | research | - | Zero-inference preflight and launch planning for Codex/Astra HS experiments. |
 | `codex_astra_raw_document_adjudication` | 383 | 1 | research | - | Preregistered adjudication for the blinded raw-document Astra case. |
 | `frontier_operator_experiment` | 360 | 1 | research | - | Provider-neutral frontier-model experiment support for Hardware-Splicer. This module deliberately performs no network I/O. It constructs provider request templates, estimates text-token cost envelopes... |
@@ -24,8 +24,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_astra_runtime` | 355 | 4 | research | - | Fail-closed runtime planning for one Codex/Astra Hardware-Splicer case. |
 | `product_ecosystem_bridge` | 343 | 1 | research | - | Adapter layer from a verified HS product specimen to external engineering tools. Uses the existing product spec and SHA-256 receipt. Builds external-tool INPUTS only; verification levels are assigned ... |
 | `derivative_economics` | 324 | 2 | product | MRC | Fail-closed economics evaluator for HS platform-to-derivative experiments. |
+| `engine_summaries` | 295 | 1 | product | TMRC | One-line summaries for the engine tools, in each tool's own terms. The engine tools (``sdk_tools``) return their SDK payloads unchanged, and the toolbelt used to label them all alike ("18 found"). Eac... |
 | `engineering_action` | 275 | 6 | product | MRC | Prepare one ranked engineering action without performing physical operations. |
-| `runtime` | 273 | 5 | product | TMRC | (no description) |
+| `runtime` | 273 | 6 | product | TMRC | (no description) |
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
@@ -45,22 +46,23 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `backends.base` | 120 | 0 | product | TMRC | (no description) |
 | `engineering_execution_plan_update` | 106 | 0 | product | MRC | Apply one bounded execution manifest to a guided engineering plan. |
 | `integration_stack` | 97 | 1 | product | TMRC | (no description) |
-| `file_digest` | 78 | 1 | product | MRC | SHA-256 of a file, remembered while the file is unchanged. Digital study reads re-verify every artifact against its sealed hash. The check itself never changes: a file's bytes must hash to the sealed ... |
+| `file_digest` | 78 | 1 | product | TMRC | SHA-256 of a file, remembered while the file is unchanged. Digital study reads re-verify every artifact against its sealed hash. The check itself never changes: a file's bytes must hash to the sealed ... |
 | `integrations.wireviz` | 77 | 1 | product | TMRC | Optional offline WireViz CLI boundary; accepts only HS-generated documents. |
 | `build_files_security` | 75 | 1 | product | TMRC | Path and size guards for /v1/build-files/* (local file viewer boundary). |
 | `operator_hypothesis_cycle` | 73 | 1 | research | - | Two-stage advisory hypothesis evaluation over independent HS findings. |
+| `mcp_server` | 70 | 2 | product | MC | MCP server — expose Hardware-Splicer compile engine to any MCP client. Run: PYTHONPATH=src python -m hardware_splicer.mcp_server Requires: pip install mcp (see requirements-mcp.txt) |
 | `integrations.kikit_bridge` | 66 | 2 | product | MRC | KiKit glue — opt-in manufacturer fab preset export. |
 | `hypothesis_discrimination` | 57 | 1 | research | - | Quantify which proposed diagnostic inspection splits competing fault causes. Outcome matrices are authored ground truth for synthetic fixtures only. No physical observation is inferred from a test rec... |
 | `geometry_snapshot` | 56 | 1 | research | - | Golden geometry snapshot helpers (gate 5.4). |
 | `backends.kibot` | 53 | 0 | product | TMRC | (no description) |
 | `scoring_summary` | 52 | 1 | research | - | (no description) |
+| `env_local` | 44 | 0 | product | TMRC | Load the repo's .env.local and the owner's private keys file into os.environ (never log values). |
 | `compile_casefile` | 43 | 1 | product | TMRC | Write compile failure casefiles for engine debugging. |
 | `golden_intakes` | 35 | 2 | research | - | Golden intake compile manifest for engine CI. |
-| `env_local` | 28 | 0 | product | TMRC | Load repo .env.local into os.environ (never log values). |
 | `text_safety` | 26 | 0 | product | TMRC | Small checks on text a person types, shared by the planners that accept it. |
 | `file_integrity` | 9 | 0 | product | TMRC | File digests for on-disk engineering artifacts. |
 | `engineering_plan_store` (plumbing) | 358 | 5 | product | TMRC | Persistence helpers for enriched guided engineering plans. |
-| `cli_entry` (plumbing) | 260 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
+| `cli_entry` (plumbing) | 281 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
 | `manufacturing_closure_compat` (plumbing) | 208 | 0 | product | TMRC | Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. ... |
 | `engineering_execution_api` (plumbing) | 182 | 0 | product | MRC | Product API for bounded software-only engineering execution. |
 | `engineering_toolbelt_api` (plumbing) | 99 | 2 | product | MRC | REST surface for the engineering toolbelt: the same tools and envelope as the MCP server. ``POST /v1/toolbelt/{tool}`` runs a tool and answers when it is done. ``POST /v1/toolbelt/jobs/{tool}`` starts... |

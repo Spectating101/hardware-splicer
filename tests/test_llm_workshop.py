@@ -40,6 +40,7 @@ def test_workshop_review_apply_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("QWEN_DISABLED", "0")
     monkeypatch.setenv("HARDWARE_SPLICER_QWEN_DISABLED", "0")
     monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setenv("HARDWARE_SPLICER_LLM_PROVIDER", "qwen")  # Qwen runs only when named; mocked here, no call
     monkeypatch.setattr(
         "hardware_splicer.integrations.qwen_text_client.qwen_configured",
         lambda: True,

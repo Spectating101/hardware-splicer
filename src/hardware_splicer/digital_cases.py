@@ -58,6 +58,16 @@ class RegisteredCase:
             if not valid:
                 raise ValueError(f'{name} must be a finite number between {minimum:g} and {maximum:g}.')
             result[name] = float(value)
+        if self.case_id == 'rectangular-pcb-nest':
+            for board, pitch in (('board_width_mm', 'hole_pitch_x_mm'), ('board_depth_mm', 'hole_pitch_y_mm')):
+                if result[board] < result[pitch] + 4.6 - 1e-9:
+                    raise ValueError(f'{board} must exceed {pitch} by at least 4.6 mm to seat the support shoulders.')
+        if self.case_id == 'ender3-penplotter':
+            for axis in ('width', 'height'):
+                # Archived four-setting adapters keep their original square paper.
+                paper = result.get(f'paper_{axis}_mm', 180.)
+                if result[f'drawing_{axis}_mm'] + 20 > paper:
+                    raise ValueError('The drawing viewport needs at least 10 mm of paper on each side.')
         return result
 
     def resolve(self, current, change_request='', overrides=None):
@@ -166,10 +176,28 @@ PLOTTER = RegisteredCase(
      'reports/verification.json', 'reports/export_manifest.json'),
     ('scripts/build.py', 'scripts/simulate.py', 'scripts/verify.py'),
     'scripts/verify.py', 'reports/engineering.json', 'reports/verification.json',
-    {'drawing_width_mm': (100, 60, 140), 'drawing_height_mm': (80, 40, 140),
-     'pen_diameter_mm': (10, 8, 12), 'pen_lift_mm': (3, 2, 5)})
+    {'drawing_width_mm': (100, 60, 190), 'drawing_height_mm': (80, 40, 140),
+     'pen_diameter_mm': (10, 8, 12), 'pen_lift_mm': (3, 2, 5),
+     'paper_width_mm': (180, 100, 220), 'paper_height_mm': (180, 100, 220)})
 
-CASES = {case.case_id: case for case in (FIELDDECK, FIELDDECK_5, PLOTTER)}
+PCB_NEST = RegisteredCase(
+    'rectangular-pcb-nest', 'Rectangular PCB inspection fixture', ROOT / 'projects/pcb-inspection-nest',
+    ('build.py', 'pack.py', 'study_build.py', 'study_verify.py', 'MEASURED_BOARD.md', 'LICENSE'),
+    ('exports/dock.step', 'exports/dock.stl', 'exports/carrier.step', 'exports/carrier.stl',
+     'exports/assembly.step', 'exports/device_render.png', 'reports/engineering.json', 'reports/verification.json'),
+    ('study_build.py', 'study_verify.py'), 'study_verify.py', 'reports/engineering.json', 'reports/verification.json',
+    {'board_width_mm': (60, 12, 104), 'board_depth_mm': (40, 12, 58),
+     'hole_pitch_x_mm': (50, 6, 90), 'hole_pitch_y_mm': (30, 6, 50),
+     'hole_diameter_mm': (3, 2, 4), 'underside_clearance_mm': (6, 3, 12)})
+
+ARM_SOLDER_CELL = RegisteredCase(
+    'arm-solder-cell', 'SO-101 pallet transfer and cold soldering rehearsal', ROOT / 'projects/arm-solder-cell',
+    ('cell.py', 'pallet.py', 'simulate.py', 'verify.py', 'so101.urdf', 'LICENSE-SO101', 'header.json', 'README.md'),
+    ('pallet.step', 'pallet.stl', 'trajectory.json', 'preview.png', 'engineering.json', 'verification.json'),
+    ('pallet.py', 'simulate.py', 'verify.py'), 'verify.py', 'engineering.json', 'verification.json',
+    {'lift_mm': (30, 10, 100), 'station_x_mm': (205, 145, 425)})
+
+CASES = {case.case_id: case for case in (FIELDDECK, FIELDDECK_5, PLOTTER, PCB_NEST, ARM_SOLDER_CELL)}
 
 # Which numeric requirements each registered check reads, as read from the
 # evaluator source named here. The declaration only applies to a run whose
@@ -221,13 +249,17 @@ CHECK_REQUIREMENTS = {
         # build.py writes the geometry checks; simulate.py appends the motion_*
         # checks from G-code it generates and replays. The pen bore and envelope take
         # pen_diameter_mm, so donor_interference keeps it. XY positions take only the
-        # drawing size; Z positions and the travel/lift checks take pen_lift_mm.
+        # drawing size; Z positions and the travel/lift checks take pen_lift_mm. The sheet
+        # is centred, so paper_width_mm/paper_height_mm enter only the paper checks
+        # (paper_on_bed, the two drawing_paper_margin checks, motion_ink_paper_margin).
         # Mount pitch, bolt engagement, beam proxy, T-nut fit and fixture clearance
-        # are fixed numbers or retained vendor geometry.
+        # are fixed numbers or retained vendor geometry. A brief's drawing
+        # (sources/prompt-drawing.json) replaces the built-in strokes in simulate.py; it is
+        # scaled by the same drawing size, so the motion checks read the same requirements.
         'evaluator_sha256': {
-            'scripts/common.py': '753dcc16b79181e21aa05a4c13c305da6c7451015a861911214330d753b75614',
-            'scripts/build.py': '4f874a06cc7c9417104fb2c1ba5da18102da647f89b0deb77511bbac44a9e96d',
-            'scripts/simulate.py': 'bdf37e739f3f3c01636bb994e4a6e7fbc789ffae80b56227bf10293a30a90783',
+            'scripts/common.py': '513b47bdae0ae3f4312ae0df056aac2b0bfe6c6f343308e4ad0c77c7b3467681',
+            'scripts/build.py': '661260d41b6c43783333f534fee157cff9ea60b0e57d8aeb826dcf9803996ec5',
+            'scripts/simulate.py': 'e70b3d28fd998cdd73d7159dc36a3f8e15bf82fbef79a2653a35b7083e0df43c',
         },
         'checks': {
             'manufacturer_mount_pitch': (),
@@ -236,12 +268,18 @@ CHECK_REQUIREMENTS = {
             'beam_proxy': (),
             'bed_limited_drawing_width': ('drawing_width_mm',),
             'bed_limited_drawing_height': ('drawing_height_mm',),
+            'paper_on_bed': ('paper_width_mm', 'paper_height_mm'),
+            'drawing_paper_margin_x': ('drawing_width_mm', 'paper_width_mm'),
+            'drawing_paper_margin_y': ('drawing_height_mm', 'paper_height_mm'),
+            'viewport_controller_travel': ('drawing_width_mm', 'drawing_height_mm'),
             'parking_tnut_profile_fit': (),
             'parking_hotend_clearance': ('pen_lift_mm',),
             'motion_pen_tip_on_bed': ('drawing_width_mm', 'drawing_height_mm'),
             'motion_fixture_vertical_clearance': (),
             'motion_controller_travel': ('drawing_width_mm', 'drawing_height_mm'),
             'motion_pen_up_travel': ('drawing_width_mm', 'drawing_height_mm', 'pen_lift_mm'),
+            'motion_ink_paper_margin': ('drawing_width_mm', 'drawing_height_mm', 'paper_width_mm', 'paper_height_mm'),
+            'motion_ink_in_viewport': ('drawing_width_mm', 'drawing_height_mm'),
             'motion_pen_lift_clearance': ('pen_lift_mm',),
             'motion_Z_travel': ('pen_lift_mm',),
         },
@@ -385,14 +423,26 @@ def write(path, value):
     Path(path).write_text(json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + '\n')
 
 
-def prepare(case, destination, requirements, *, source=None):
+DRAWING = 'sources/prompt-drawing.json'
+
+
+def with_drawing(case):
+    if case.case_id != 'ender3-penplotter':
+        raise ValueError('Prompt artwork requires a pen plotter.')
+    return replace(case, inputs=(*case.inputs, DRAWING))
+
+
+def prepare(case, destination, requirements, *, source=None, drawing=None):
     source = Path(source) if source is not None else case.root
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=False)
     for name in case.inputs:
         target = destination / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(safe_file(source, name), target)
+        if name == DRAWING and drawing is not None:
+            write(target, drawing)
+        else:
+            shutil.copyfile(safe_file(source, name), target)
     # Scripts use their own path, never process cwd, and write only here.
     for name in case.outputs:
         (destination / name).parent.mkdir(parents=True, exist_ok=True)
@@ -413,6 +463,8 @@ def write_readme(case, directory, requirements):
     docs = '\n'.join(f'- [{name}](<{name}>)' for name in case.inputs if name.endswith('.md'))
     dependencies = ('CadQuery, trimesh, numpy, Pillow, matplotlib and Pydantic v2' if case.case_id == 'fielddeck-5'
                     else 'CadQuery, trimesh, numpy, Pillow and matplotlib')
+    if case.case_id == ARM_SOLDER_CELL.case_id:
+        dependencies = 'CadQuery, trimesh, NumPy, SciPy, Matplotlib and PyBullet'
     text = f'''# {case.name}
 
 This is an executable digital study for the registered case `{case.case_id}`.

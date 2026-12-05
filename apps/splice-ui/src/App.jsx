@@ -24,7 +24,7 @@ import { useSpliceJob } from "./hooks/useSpliceJob.js";
 import { ADVANCED_VIEWS, VIEWS, isAdvancedView } from "./nav.js";
 import { canGoBackInApp, useRoute } from "./router";
 import ProjectWorkspace from "./projectSession/ProjectWorkspace.jsx";
-import { createDigitalProject } from "./projectSession/digitalStudyApi";
+import { createDigitalProject, submitDigitalBrief } from "./projectSession/digitalStudyApi";
 import { useProjectPersistence } from "./projectSession/projectPersistence";
 import Bench from "./bench/Bench.jsx";
 import {
@@ -514,17 +514,20 @@ export default function App() {
     if (latest) openSavedProject(latest.project_id);
   };
 
-  const startDigitalProject = async (caseId) => {
-    if (creatingDigital) return;
+  // A registered study by id, or a written brief (which may come back asking for detail instead of a project).
+  const startDigitalProject = async (caseId, brief, conversation) => {
+    if (creatingDigital) return undefined;
     setCreatingDigital(true);
     try {
-      const result = await createDigitalProject(caseId);
+      const result = brief ? await submitDigitalBrief(brief, conversation) : await createDigitalProject(caseId);
       const envelope = result.project;
+      if (!envelope) return result;
       dispatch({ type: ACTIONS.RESTORE_PROJECT_SNAPSHOT, snapshot: envelope.snapshot,
         projectId: envelope.project_id, revision: envelope.revision, savedAt: envelope.saved_at });
       setPreviewContext(null);
       setView(VIEWS.workspace);
       projectPersistence.refreshProjects();
+      return result;
     } finally { setCreatingDigital(false); }
   };
 
