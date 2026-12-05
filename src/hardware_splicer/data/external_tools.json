@@ -85,11 +85,11 @@
    "role": "checking",
    "name": "Seeed kicad-mcp-server",
    "source": "https://github.com/Seeed-Studio/kicad-mcp-server",
-   "licence": "MIT (README only; verify LICENSE)",
-   "how": "candidate; run as a separate MCP server for headless kicad-cli ERC/DRC, netlist pin tracing, and device-tree export",
-   "status": "candidate",
-   "measured": "not compared yet",
-   "record": "docs/ATLAS_LEADS_20261201.md"
+   "licence": "MIT (declared in pyproject.toml and the README; the repository has no LICENSE file)",
+   "how": "dropped: its ERC, DRC and statistics repeat kicad-cli, its power-integrity table misses HS-BUS-A's 12 V input, and its device-tree and pinmux tools need an MCU schematic HS does not have",
+   "status": "dropped",
+   "measured": "HS-BUS-A: ERC 0 and DRC 2 equal to kicad-cli; power-integrity table misses /VIN_12V; its device-tree and pinmux tools need an MCU schematic and HS has none in KiCad form (two schematics, neither with an MCU)",
+   "record": "examples/limb_trials_20261205/seeed-kicad-mcp-server/record.json"
   },
   {
    "role": "checking",
