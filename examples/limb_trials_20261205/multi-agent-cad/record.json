@@ -1,0 +1,22 @@
+{
+ "schema": "hardware_splicer.limb_trial.v1",
+ "captured": "2026-12-05",
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "method": "Each repository cloned at depth 1 and read before anything ran; third-party code ran only in a bwrap sandbox with no network (Python read-only scripts with -I); no model or paid-API call was made and no key was read.",
+ "tool": "Multi-Agent CAD (MAC)",
+ "source": "https://github.com/Pan-Chera/Multi-Agent-CAD",
+ "commit": "fa279076 (2026-11-04)",
+ "licence": "MIT",
+ "licence_file": "LICENSE (MIT)",
+ "needs": "an OpenAI-compatible model endpoint for every stage (default: Alibaba's DashScope, the paid account that billed the owner twice); aider; build123d; its published runs cost about US$1 to 13 per assembly",
+ "size": "4.8 MB repository",
+ "hs_job": "none run: no model call was made and no key was read",
+ "ran": [
+  "read the README, config.py and the package layout: its stages (planning, part generation, repair, judge) are model calls over an OpenAI-compatible endpoint; its assembly QA modules (collision, mates, kinematics: mac_assembly/_qa_*.py, by name) were not run"
+ ],
+ "measured": "not run: needs a model endpoint",
+ "hs_already_had": "CadQuery generation from typed designs; step_fit and motion_sweep for assembly fit and range",
+ "verdict": "dropped",
+ "reason": "Every generation stage is a model call. It would need wiring to HS's model client (a loopback OpenAI-compatible shim in front of it, which its README allows); its assembly QA modules, by name, overlap HS's step_fit and motion_sweep.",
+ "reopen_if": "the owner approves a model budget and a text-to-CAD benchmark is wanted (the Mission Freeze keeps synthetic benchmarks out of work selection)"
+}

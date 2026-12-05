@@ -327,9 +327,10 @@
    "name": "Multi-Agent CAD (MAC)",
    "source": "https://github.com/Pan-Chera/Multi-Agent-CAD",
    "licence": "MIT",
-   "how": "candidate: its published runs use a paid Qwen API; not run without the owner's OK and a budget",
-   "status": "candidate",
-   "measured": "not measured (benchmark candidate against HS's CadQuery generation)"
+   "how": "dropped: every generation stage is a model call (its default endpoint is the Alibaba account that billed the owner); it would need wiring to HS's model client",
+   "status": "dropped",
+   "measured": "not run: needs a model endpoint",
+   "record": "examples/limb_trials_20261205/multi-agent-cad/record.json"
   }
  ]
 }
