@@ -258,9 +258,10 @@
    "name": "open-dronelog",
    "source": "https://github.com/arpanghosh8453/open-dronelog",
    "licence": "AGPL-3.0",
-   "how": "candidate; run separately on flight logs, code not copied",
-   "status": "candidate",
-   "measured": "needs flown logs to be useful"
+   "how": "dropped: would run only as a separate program, code not copied; HS has no flight log, and it reads DJI, Litchi, Airdata and DroneDeploy files",
+   "status": "dropped",
+   "measured": "not run: no flown log exists, and its formats are the consumer-drone ones",
+   "record": "examples/limb_trials_20261205/open-dronelog/record.json"
   },
   {
    "role": "direction",

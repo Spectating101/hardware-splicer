@@ -1,0 +1,23 @@
+{
+ "schema": "hardware_splicer.limb_trial.v1",
+ "captured": "2026-12-05",
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "method": "Each repository cloned at depth 1 and read before anything ran; third-party code ran only in a bwrap sandbox with no network (Python read-only scripts with -I); no model or paid-API call was made and no key was read.",
+ "tool": "open-dronelog",
+ "source": "https://github.com/arpanghosh8453/open-dronelog",
+ "commit": "bc8246c6 (2026-11-25)",
+ "licence": "AGPL-3.0",
+ "licence_file": "LICENSE (GNU AGPL v3)",
+ "needs": "a Tauri/Rust app or Docker web app with DuckDB; DJI logs need a DJI developer key fetched over the network on first import; its Flight Chat tab uses the user's own OpenAI-compatible API key",
+ "size": "23 MB repository",
+ "hs_job": "none: HS has no flight log",
+ "ran": [
+  "read the README and src-tauri/src (parser.rs, litchi_parser.rs, airdata_parser.rs, dronedeploy_parser.rs): it imports DJI .txt, Litchi CSV, Airdata CSV, DroneDeploy .log/.tsv and its own CSV; no PX4, ArduPilot, Crazyflie or Betaflight format",
+  "searched the repository for flight logs (.ulg, .tlog, .px4log, .srt, DJI FlightRecord, blackbox): none. HS's drones (hs3g-b-drone, drone-build) are designs: 'no parts purchased and no flight authorization' (projects/drone-build/DECISION.md)"
+ ],
+ "measured": "not run: no flown log exists, and its formats are the consumer-drone ones",
+ "hs_already_had": "prop and battery sizing (hs_prop_hover, hs_battery_runtime, hs_check_propulsion), back-tests against published Crazyflie figures, no log reader",
+ "verdict": "dropped",
+ "reason": "HS has no flight logs and its drones are unbuilt, and the parser reads DJI, Litchi, Airdata and DroneDeploy files, not the logs an HS-built flight controller would write.",
+ "reopen_if": "an HS-built drone flies and writes a log in a format its parser plugins can read"
+}
