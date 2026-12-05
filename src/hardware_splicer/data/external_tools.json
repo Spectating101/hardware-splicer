@@ -316,11 +316,12 @@
   {
    "role": "firmware",
    "name": "qemu-esp32",
-   "source": "https://github.com/mluis/qemu-esp32",
-   "licence": "Apache-2.0",
-   "how": "candidate: not run, HS has no ESP32 firmware image yet and ESP-IDF (about 2-3 GB) is not installed",
-   "status": "candidate",
-   "measured": "not measured"
+   "source": "https://github.com/espressif/qemu",
+   "licence": "GPL-2.0 (Espressif's QEMU; the mluis/qemu-esp32 Dockerfile is Apache-2.0)",
+   "how": "separate program (GPL-2.0, Espressif's prebuilt qemu-system-riscv32 and the MicroPython ESP32-C3 image, hs-tools install qemu-esp32); hs_firmware_c3_check runs a hardware-free MicroPython module on the emulated board and on the host and lines the outputs up; no Wi-Fi, PWM or ADC is emulated",
+   "status": "integrated",
+   "measured": "rover_logic on MicroPython 1.29 / ESP32-C3 under QEMU: 43 lines, 23 identical, 20 float-digit or key-order only, 0 different; 2.3 s",
+   "record": "examples/limb_trials_20261205/qemu-esp32/record.json"
   },
   {
    "role": "cad",

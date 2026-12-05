@@ -1,0 +1,27 @@
+{
+ "schema": "hardware_splicer.limb_trial.v1",
+ "captured": "2026-12-05",
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "method": "Each repository cloned at depth 1 and read before anything ran; third-party code ran only in a bwrap sandbox with no network (Python read-only scripts with -I); no model or paid-API call was made and no key was read.",
+ "tool": "qemu-esp32",
+ "source": "https://github.com/espressif/qemu",
+ "commit": "release esp-develop-9.2.2-20261109 (tag 7411393a); mluis/qemu-esp32 (fe7da071, 2025-12-08) is only a Dockerfile and a hello-world that build Espressif's QEMU and ESP-IDF, and was read, not run",
+ "licence": "GPL-2.0 (QEMU's COPYING in the espressif/qemu repository); mluis/qemu-esp32 itself is Apache-2.0",
+ "licence_file": "COPYING (GPL v2) in espressif/qemu; LICENSE (Apache-2.0) in mluis/qemu-esp32",
+ "needs": "no account, no model call; the prebuilt qemu-system-riscv32 (17 MB) and the MicroPython ESP32-C3 image (1.7 MB) replace the 2 to 3 GB ESP-IDF build the Dockerfile asks for",
+ "size": "82 MB installed (QEMU plus the MicroPython image)",
+ "hs_job": "the salvage rover's decision logic (projects/hs-rover-salvage-a/firmware/rover_logic.py, MicroPython for an ESP32-C3) against a 43-line test vector (projects/hs-rover-salvage-a/firmware/c3_vector.py)",
+ "ran": [
+  "MicroPython v1.29.0 booted to its prompt in 0.3 s in the emulated ESP32-C3; the module was copied onto the board's file system and imported there; the vector took 2.3 s end to end",
+  "43 result lines on the board against the host Python: 23 identical, 20 differ only in float digits (the board's 32-bit floats: 0.5714286 for 0.5714285714285714) or in JSON key order (MicroPython dictionaries are unordered), 0 differ. Every duty value, HTTP status code and body is the same, including the low-battery and dead-man cases",
+  "not emulated: Wi-Fi, PWM, ADC, so rover main.py cannot run there"
+ ],
+ "measured": "rover_logic on MicroPython 1.29 / ESP32-C3 under QEMU: 43 lines, 23 identical, 20 float-digit or key-order only, 0 different; 2.3 s",
+ "hs_already_had": "host-Python tests of rover_logic (tests/test_rover_salvage_a.py); no run on the target interpreter",
+ "verdict": "integrated",
+ "reason": "It runs the firmware's decision logic on the board's own interpreter, which host tests cannot, in 2 s and at no cost. It is scoped to hardware-free logic because the emulated chip has no Wi-Fi, PWM or ADC.",
+ "hs_calls": "hs_firmware_c3_check (src/hardware_splicer/integrations/qemu_esp32.py); hs-tools install qemu-esp32",
+ "raw": [
+  "rover_logic_on_c3.json"
+ ]
+}

@@ -44,6 +44,14 @@ def test_compare_lines_the_outputs_up_and_counts_each_kind(tmp_path, monkeypatch
     assert [r["line"] for r in res["differing"]] == [1, 2] and res["approved"] is False
 
 
+def test_the_recipe_pins_qemu_and_the_image():
+    from hardware_splicer import outside_tools_setup as ots
+
+    recipe = ots.BY_NAME["qemu-esp32"]
+    assert {q.QEMU_ENV, q.IMAGE_ENV} == set(recipe.env)
+    assert [s[0] for s in recipe.steps] == ["untar_url", "download"] and all(len(s[3]) == 64 for s in recipe.steps)
+
+
 @pytest.mark.skipif(q.qemu_binary() is None or q.micropython_image() is None, reason="needs hs-tools install qemu-esp32")
 def test_the_rover_logic_gives_the_same_decisions_on_the_emulated_board(tmp_path):
     res = q.compare([FIRMWARE / "rover_logic.py"], FIRMWARE / "c3_vector.py", work_dir=tmp_path)

@@ -154,6 +154,19 @@ RECIPES: list[Recipe] = [
            needs=("uv",), probe=("{HARDWARE_SPLICER_KICAD_MCP_PYTHON}", "-c", "import kicad_mcp, kipy, mcp"), size_mb=180,
            note="a separate AGPL program; HS runs it in a bwrap sandbox against a KiCad PCB editor on a virtual display (needs pcbnew, "
                 "Xvfb and bwrap from the system)"),
+    Recipe("qemu-esp32", "Espressif QEMU 9.2.2 (esp_develop_9.2.2_20261109) and MicroPython 1.29.0 for the ESP32-C3",
+           "https://github.com/espressif/qemu",
+           {"HARDWARE_SPLICER_QEMU_RISCV32": "qemu-esp32/qemu/bin/qemu-system-riscv32",
+            "HARDWARE_SPLICER_ESP32C3_MICROPYTHON": "qemu-esp32/ESP32_GENERIC_C3-20260824-v1.29.0.bin"},
+           [("untar_url", "https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/"
+             "qemu-riscv32-softmmu-esp_develop_9.2.2_20261109-x86_64-linux-gnu.tar.xz", "qemu-esp32",
+             "afa59465495295b8aa4f804768983fa30b0bbf33d0f68a047f9caa436b9164c0"),
+            ("download", "https://micropython.org/resources/firmware/ESP32_GENERIC_C3-20260824-v1.29.0.bin",
+             "qemu-esp32/ESP32_GENERIC_C3-20260824-v1.29.0.bin",
+             "bf72ed9eb88ad3a8f49d02c3d371f9ea34c90a8a303aeb9e324d8efd4a2a655a")],
+           probe=("{HARDWARE_SPLICER_QEMU_RISCV32}", "--version"), size_mb=100,
+           note="QEMU is GPL-2.0, run as a separate program; the Espressif build emulates the CPU, flash and UART of the ESP32-C3, "
+                "not its Wi-Fi, PWM or ADC"),
 ]
 BY_NAME = {r.name: r for r in RECIPES}
 
