@@ -72,6 +72,9 @@ def test_make_repair_scenarios_raises_when_missing(tmp_path, monkeypatch):
 
 
 def test_hs_repair_scenario_returns_ok_false_when_missing(tmp_path, monkeypatch):
+    from hardware_splicer import state_paths
+
+    monkeypatch.setattr(state_paths, "output_root", lambda: tmp_path)  # so the paths are allowed and the missing tool is what fails
     monkeypatch.setenv("HARDWARE_SPLICER_DEADBOARD_SRC", str(tmp_path / "missing-clone"))
     env = tb.call(
         "hs_repair_scenario",
@@ -84,9 +87,14 @@ def test_hs_repair_scenario_returns_ok_false_when_missing(tmp_path, monkeypatch)
     assert not env["ok"]
     assert env["problems"]
     assert env["claim_boundary"] == tb.DEADBOARD_BOUNDARY
+    assert "outside" not in env["summary"]
+
 
 
 def test_wrapper_and_tool_with_fake_clone_and_npx(tmp_path, monkeypatch):
+    from hardware_splicer import state_paths
+
+    monkeypatch.setattr(state_paths, "output_root", lambda: tmp_path)  # the tool writes only inside allowed roots
     clone = _make_fake_clone(tmp_path)
     pcb = tmp_path / "hs_bus_a.kicad_pcb"
     pcb.write_text("(kicad_pcb)\n", encoding="utf-8")
@@ -191,3 +199,10 @@ def test_wrapper_and_tool_with_fake_clone_and_npx(tmp_path, monkeypatch):
     )
     assert env_empty["ok"] is False
     assert env_empty["problems"]
+
+
+def test_hs_repair_scenario_refuses_paths_outside_the_allowed_roots(tmp_path):
+    from hardware_splicer import engineering_toolbelt as tb
+
+    env = tb.call("hs_repair_scenario", {"pcb": str(tmp_path / "b.kicad_pcb"), "out_dir": str(tmp_path / "out"), "objectives": ["x"]})
+    assert env["ok"] is False and "outside" in env["summary"]
