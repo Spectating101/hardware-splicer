@@ -145,10 +145,11 @@
    "role": "cad",
    "name": "ForgeCAD public kit",
    "source": "https://github.com/ForgeCAD/forgecad-public-kit",
-   "licence": "MIT",
-   "how": "candidate; talks to the hosted forgecad.io service, so a design leaves the machine",
-   "status": "candidate",
-   "measured": "not compared yet"
+   "licence": "MIT (the kit only; the hosted application has its own terms)",
+   "how": "dropped: the repository is a README and a licence pointing at a hosted, account-based service, so a design would leave the machine",
+   "status": "dropped",
+   "measured": "nothing to run: the repository is a README and a licence pointing at a hosted agent service",
+   "record": "examples/limb_trials_20261205/forgecad-public-kit/record.json"
   },
   {
    "role": "cad",
