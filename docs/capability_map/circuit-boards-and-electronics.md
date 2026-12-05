@@ -56,6 +56,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `pcb.drc` | 291 | 1 | product | TMRC | Design Rule Check for generated PcbGeometry (Python engine port). |
 | `circuit_synthesis.semantic_planner_selector` | 270 | 4 | product | TMRC | Typed semantic selection for bounded circuit-synthesis planners. The bounded planners are deterministic engineering machinery. This module replaces raw prose keyword dispatch with a model-visible plan... |
 | `circuit_synthesis.analog_conditioning_planner` | 269 | 0 | product | TMRC | Bounded analog sensor-to-ADC conditioning planner. |
+| `integrations.kicad_mcp_pro` | 269 | 0 | product | TMRC | Edit a KiCad board in a running KiCad through kicad-mcp-pro, on a copy, then recheck it with HS's own checks. kicad-mcp-pro (AGPL-3.0, https://github.com/oaslananka/kicad-mcp-pro) is run as a separate... |
 | `restoration_safety_semantics` | 266 | 3 | research | - | Bounded semantic guard for hazards quoted as prohibitions vs instructions. This is an auxiliary text filter, not a safety certification, machine authorization system or comprehensive electrical standa... |
 | `engineering_project_source_bundle` | 265 | 4 | product | TMRC | Source-backed, read-only checks of a COMPLETE registered KiCad project bundle. An individual PCB without its KiCad project configuration MUST NOT receive a project-equivalent DRC claim. Only hash-veri... |
 | `electrical_simulation` | 259 | 1 | product | TMRC | Power-domain simulation for module-netlist compiles (ngspice + analytical budget). |
@@ -71,6 +72,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `compose_agent_loop` | 222 | 3 | product | TMRC | Agent-facing compose orchestration — manual DRC retry rounds on top of engine fix loop. |
 | `pcb.geometry_compile` | 219 | 3 | product | TMRC | Compile build_graph.json → geometry, DRC, KiCad, design quality (Python engine). |
 | `part_tiers` | 211 | 1 | product | MRC | One catalogue over every part HS knows, saying what HS can do with each. HS keeps parts in two libraries that grew apart: * the device planner's library (``data/device_modules.json``): few parts, each... |
+| `integrations.qemu_esp32` | 206 | 0 | product | TMRC | Run a MicroPython module on an emulated ESP32-C3 and compare it with the same module on a PC. Espressif's QEMU build (GPL-2.0, https://github.com/espressif/qemu, run as a separate program) emulates th... |
 | `semantic_impact_scope` | 204 | 3 | product | TMRC | Bounded semantic scope proposal for cross-domain change impact. Natural-language change descriptions may imply mechanical, electrical, firmware, software, control, safety, sourcing, assembly, and veri... |
 | `circuit_synthesis.common` | 201 | 0 | product | TMRC | Shared helpers for bounded circuit-synthesis planners. Shared helpers may parse declared structured fields, but they do not inject representative USB/barrel currents, preferred MCU identities, or volt... |
 | `distributor_check` | 198 | 2 | product | TMRC | Does every part on a KiCad board resolve, at its distributor, to the part the board assumes? python -m hardware_splicer.distributor_check BOARD.net/BOARD.kicad_sch [--cache FILE] [--offline] For each ... |
@@ -149,5 +151,5 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `commercial_identity_audit` (plumbing) | 67 | 1 | tests-only | - | Check source-claimed equipment attributes before committing hardware capital. This is an identity discrepancy detector, NOT a fraud detector. Source assertions require independent confirmation and a b... |
 | `netlist` (plumbing) | 25 | 5 | product | TMRC | General circuit netlist IR and compilation. |
 | `pcb` (plumbing) | 17 | 3 | product | TMRC | Python PCB engine for geometry, DRC and KiCad. |
-| `integrations` (plumbing) | 9 | 12 | product | TMRC | Third-party EDA integrations (FreeRouting, JLC search, circuit-json). |
+| `integrations` (plumbing) | 9 | 14 | product | TMRC | Third-party EDA integrations (FreeRouting, JLC search, circuit-json). |
 | `_pcbnew_helpers` (plumbing) | 1 | 0 | product | TMRC | KiCad pcbnew helper scripts executed in a KiCad-capable Python subprocess. |
