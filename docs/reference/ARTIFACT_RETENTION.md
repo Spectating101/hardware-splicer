@@ -122,7 +122,8 @@ bytes are stored once: a blob whose digest already exists is a no-op.
 ## Limits
 
 The structural diff matches items by uuid then geometry. A uuid-less item
-that moves reads as removed + added.
+that moves reads as removed + added. It does not read dimensions, images,
+groups, or the text and shapes inside a footprint.
 
 Retention trusts the build directory root allow-list
 (`HARDWARE_SPLICER_OUTPUT_ROOT` / `HARDWARE_SPLICER_BUILD_FILE_ROOTS`) and

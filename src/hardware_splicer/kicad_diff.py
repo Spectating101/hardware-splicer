@@ -1,5 +1,10 @@
 """Pure structural diff for KiCad schematic and PCB s-expression files.
 
+Read on a board: footprints, straight and curved tracks, vias, zones, free text,
+text boxes and drawn shapes. Read on a schematic: symbols, wires, buses,
+junctions, labels, no-connects, sheets, free text, text boxes and drawn shapes.
+Not read: dimensions, images, groups, and the text and shapes inside a footprint.
+
 The result is review evidence for a Compare / redline view. It never promotes an
 engineering claim, never inherits an electrical contract, and never blocks a
 release. Authority is never implicitly upgraded.
@@ -35,8 +40,31 @@ _SCH_TYPES = (
     "no_connect",
     "sheet",
 )
-_PCB_TYPES = ("footprint", "segment", "via", "zone", "board")
-_TYPE_ORDER = {name: index for index, name in enumerate(_SCH_TYPES + _PCB_TYPES)}
+_PCB_TYPES = ("footprint", "segment", "arc", "via", "zone", "board")
+# Drawn items both kinds of file hold: free text and plain shapes. They carry no
+# electrical meaning, so they sort after the items that do.
+_DRAWN_TYPES = ("text", "graphic")
+_TYPE_ORDER = {name: index for index, name in enumerate(_SCH_TYPES + _PCB_TYPES + _DRAWN_TYPES)}
+_PCB_TEXT_HEADS = frozenset({"gr_text", "gr_text_box"})
+_PCB_SHAPE_HEADS = {
+    "gr_line": "line",
+    "gr_rect": "rectangle",
+    "gr_circle": "circle",
+    "gr_arc": "arc",
+    "gr_poly": "polygon",
+    "gr_curve": "curve",
+    "bezier": "curve",
+}
+_SCH_TEXT_HEADS = frozenset({"text", "text_box"})
+_SCH_SHAPE_HEADS = {
+    "polyline": "polyline",
+    "rectangle": "rectangle",
+    "circle": "circle",
+    "arc": "arc",
+    "bezier": "curve",
+}
+_SHAPE_POINT_KEYS = ("start", "center", "mid", "end")
+_LABEL_TEXT_CHARS = 40
 _SPECIAL_PROPERTIES = frozenset(
     {"Reference", "Value", "Footprint", "Sheetname", "Sheetfile", "Sheet name", "Sheet file"}
 )
@@ -632,6 +660,10 @@ def _extract_schematic(tree: list[Any]) -> list[dict[str, Any]]:
             items.append(_schematic_point(node, "no_connect", "no_connect"))
         elif name == "sheet":
             items.append(_schematic_sheet(node))
+        elif name in _SCH_TEXT_HEADS:
+            items.append(_drawn_text(node, name))
+        elif name in _SCH_SHAPE_HEADS:
+            items.append(_drawn_shape(node, _SCH_SHAPE_HEADS[name]))
     return items
 
 
@@ -765,6 +797,14 @@ def _extract_pcb(tree: list[Any]) -> list[dict[str, Any]]:
             items.append(_pcb_via(node))
         elif name == "zone":
             items.append(_pcb_zone(node))
+        elif name == "arc":
+            item = _pcb_arc(node)
+            if item is not None:
+                items.append(item)
+        elif name in _PCB_TEXT_HEADS:
+            items.append(_drawn_text(node, name))
+        elif name in _PCB_SHAPE_HEADS:
+            items.append(_drawn_shape(node, _PCB_SHAPE_HEADS[name]))
     return items
 
 
@@ -853,6 +893,170 @@ def _pcb_segment(node: list[Any]) -> dict[str, Any] | None:
         x_mm=x1,
         y_mm=y1,
         bbox_mm=_bbox([(x1, y1), (x2, y2)]),
+        fields=fields,
+    )
+
+
+def _pcb_arc(node: list[Any]) -> dict[str, Any] | None:
+    """A curved copper track: start, mid and end points."""
+
+    points = [_xy_pair(_child(node, key)) for key in ("start", "mid", "end")]
+    if any(x is None or y is None for x, y in points):
+        return None
+    (x1, y1), _mid, (x2, y2) = points
+    width = _geometry_child_num(node, "width")
+    net = _child_value(node, "net")
+    layer = _text(_child_value(node, "layer"))
+    fields: dict[str, Any] = {
+        "layer": layer,
+        "width": width,
+        "net": str(net) if net is not None else None,
+        "points": [[x, y] for x, y in points],
+    }
+    net_s = f" net {net}" if net is not None else ""
+    width_s = f" w{_fmt_num(width)}" if width is not None else ""
+    return _item(
+        item_type="arc",
+        uuid=_uuid_of(node),
+        label=f"Arc track {layer or '?'}{net_s} {_fmt_xy(x1, y1)}->{_fmt_xy(x2, y2)}{width_s}",
+        x_mm=x1,
+        y_mm=y1,
+        bbox_mm=_bbox(points),
+        fields=fields,
+    )
+
+
+def _stroke_width(node: list[Any]) -> float | None:
+    stroke = _child(node, "stroke")
+    if stroke is not None:
+        raw = _parse_num(_child_value(stroke, "width"))
+    else:
+        raw = _parse_num(_child_value(node, "width"))
+    return None if raw is None else _round_mm(raw)
+
+
+def _font_fields(node: list[Any]) -> dict[str, Any]:
+    effects = _child(node, "effects")
+    font = _child(effects, "font") if effects is not None else None
+    if font is None:
+        return {}
+    fields: dict[str, Any] = {}
+    size = _child(font, "size")
+    if size is not None and len(size) >= 3:
+        height = _parse_num(size[1])
+        width = _parse_num(size[2])
+        if height is not None and width is not None:
+            fields["font_size"] = f"{_fmt_num(height)}x{_fmt_num(width)}"
+    thickness = _parse_num(_child_value(font, "thickness"))
+    if thickness is not None:
+        fields["thickness"] = _round_mm(thickness)
+    return fields
+
+
+def _shape_points(node: list[Any]) -> list[tuple[float, float]]:
+    """The points that place a shape, in file order; curved polygon edges are skipped."""
+
+    points: list[tuple[float, float]] = []
+    for key in _SHAPE_POINT_KEYS:
+        x, y = _xy_pair(_child(node, key))
+        if x is not None and y is not None:
+            points.append((x, y))
+    pts = _child(node, "pts")
+    if pts is not None:
+        for item in pts[1:]:
+            if isinstance(item, list) and item and item[0] == "xy":
+                x, y = _xy_pair(item)
+                if x is not None and y is not None:
+                    points.append((x, y))
+    return points
+
+
+def _fill_of(node: list[Any]) -> str | None:
+    fill = _child(node, "fill")
+    if fill is None or len(fill) < 2:
+        return None
+    value = fill[1]
+    if isinstance(value, list):
+        value = value[1] if value and value[0] == "type" and len(value) > 1 else None
+    return None if value is None or isinstance(value, list) else str(value)
+
+
+def _short_text(text: str) -> str:
+    flat = " ".join(text.split())
+    return flat if len(flat) <= _LABEL_TEXT_CHARS else flat[: _LABEL_TEXT_CHARS - 3] + "..."
+
+
+def _drawn_text(node: list[Any], head: str) -> dict[str, Any]:
+    """Free text on a board layer or a schematic sheet, or a text box."""
+
+    text = str(node[1]) if len(node) > 1 and not isinstance(node[1], list) else ""
+    x_mm, y_mm, rotation = _at_xyr(node)
+    points = _shape_points(node)
+    if (x_mm is None or y_mm is None) and points:
+        x_mm, y_mm = points[0]
+    if rotation is None:
+        angle = _parse_num(_child_value(node, "angle"))
+        rotation = _round_mm(angle) if angle is not None else 0.0
+    layer_node = _child(node, "layer")
+    layer = _text(_child_value(node, "layer"))
+    fields: dict[str, Any] = {
+        "text": text,
+        "rotation": rotation,
+        "hide": _effects_hide(node),
+        "box": head.endswith("text_box"),
+    }
+    if layer is not None:
+        fields["layer"] = layer
+        fields["knockout"] = "knockout" in [str(part) for part in (layer_node or [])[2:] if not isinstance(part, list)]
+        fields["locked"] = _named_flag(node, "locked", default=False)
+    if points:
+        fields["points"] = [list(point) for point in points]
+    fields.update(_font_fields(node))
+    on = f" on {layer}" if layer else ""
+    pos = f" at {_fmt_xy(x_mm, y_mm)}" if x_mm is not None and y_mm is not None else ""
+    return _item(
+        item_type="text",
+        uuid=_uuid_of(node),
+        label=f'Text "{_short_text(text)}"{on}{pos}',
+        x_mm=x_mm,
+        y_mm=y_mm,
+        bbox_mm=_bbox(points) or _point_bbox(x_mm, y_mm),
+        fields=fields,
+    )
+
+
+def _drawn_shape(node: list[Any], shape: str) -> dict[str, Any]:
+    """A line, rectangle, circle, arc, polygon or curve drawn on a board layer or a schematic sheet."""
+
+    points = _shape_points(node)
+    layer = _text(_child_value(node, "layer"))
+    fields: dict[str, Any] = {
+        "shape": shape,
+        "width": _stroke_width(node),
+        "points": [list(point) for point in points],
+    }
+    if layer is not None:
+        fields["layer"] = layer
+        fields["locked"] = _named_flag(node, "locked", default=False)
+    radius = _parse_num(_child_value(node, "radius"))
+    if radius is not None:
+        fields["radius"] = _round_mm(radius)
+    fill = _fill_of(node)
+    if fill is not None:
+        fields["fill"] = fill
+    net = _child_value(node, "net")
+    if net is not None:
+        fields["net"] = str(net)
+    x_mm, y_mm = points[0] if points else (None, None)
+    on = f" on {layer}" if layer else ""
+    pos = f" at {_fmt_xy(x_mm, y_mm)}" if x_mm is not None and y_mm is not None else ""
+    return _item(
+        item_type="graphic",
+        uuid=_uuid_of(node),
+        label=f"{shape.capitalize()}{on}{pos}",
+        x_mm=x_mm,
+        y_mm=y_mm,
+        bbox_mm=_bbox(points),
         fields=fields,
     )
 
@@ -1065,7 +1269,9 @@ def _field_details(base_item: dict[str, Any], cand_item: dict[str, Any]) -> list
         "no_connect",
         "via",
         "sheet",
+        "text",
     }
+    drawn_shape = base_item["item_type"] in {"graphic", "text"}
     if point_item and (base_x, base_y) != (cand_x, cand_y) and None not in (base_x, base_y, cand_x, cand_y):
         details.append(f"moved from {_fmt_xy(base_x, base_y)} to {_fmt_xy(cand_x, cand_y)}")
 
@@ -1082,6 +1288,8 @@ def _field_details(base_item: dict[str, Any], cand_item: dict[str, Any]) -> list
             if old_pt != new_pt:
                 details.append(f"vertex {index} moved from {_fmt_xy(*old_pt)} to {_fmt_xy(*new_pt)}")
                 vertex_details = True
+    elif drawn_shape and base_pts != cand_pts:
+        details.append(f"outline changed from {len(base_pts)} to {len(cand_pts)} points")
     elif (base_pts or cand_pts) and base_pts != cand_pts and not point_item:
         details.append(
             "endpoints "

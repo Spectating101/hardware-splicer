@@ -19,7 +19,7 @@
  ],
  "measured": "HS-BUS-A: 3 live calls in 8.6 s; DRC 2 -> 6 violations and 0 -> 1 unconnected after moving D4; read-only ERC 0 and DRC 2 equal kicad-cli; its quality gate raised 5 FAIL findings on a clean board, 0 real",
  "hs_already_had": "kicad-cli ERC and DRC, kicad-happy, three routers, KiCAD-Prism and HS's own file-level board edits and structural diff. Not had: changing a board inside a running KiCad (its undo stack, zone refill and live state). The live session ran on the system KiCad 9.0.2; the KiCad 10 container image was not tried for it.",
- "found_in_hs": "HS's structural diff (kicad_diff) reads footprints, tracks, vias and zones only: the added silkscreen text was missing from it (added 0). The integration reports item-kind counts beside the diff (gr_text 0 -> 1); the diff itself is not changed here.",
+ "found_in_hs": "HS's structural diff (kicad_diff) read footprints, tracks, vias and zones only: the added silkscreen text was missing from it (added 0). Fixed the same day: the diff reads free text, text boxes, drawn shapes and curved tracks, and the rerun in live_edit.json (8.4 s) reports the text as added beside the moved D4. Dimensions, images, groups and items inside a footprint are still not read; the integration keeps its item-kind counts (gr_text 0 -> 1) for those.",
  "verdict": "integrated",
  "reason": "It does one thing HS could not: edit a board in a live KiCad, headless and sandboxed, with HS re-running its own checks on the result. Its read-only checks only repeat kicad-cli, and its quality gate is noisy, so HS uses neither.",
  "hs_calls": "hs_kicad_live_edit (src/hardware_splicer/integrations/kicad_mcp_pro.py); hs-tools install kicad-mcp-pro",

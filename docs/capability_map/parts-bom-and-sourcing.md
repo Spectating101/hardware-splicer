@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 2088 | 20 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 2076 | 20 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
 | `part_substitution` | 635 | 3 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `capability_runtime` | 611 | 2 | product | MRC | Canonical runtime and project-use capability truth. A catalog entry, an installed executable, a configured adapter, a compatible version, a successful machine run, and use on the current project are d... |
@@ -41,7 +41,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `source_conflict_resolution` | 161 | 1 | product | MRC | Explicit review decisions for engineering-source conflicts and revision boundaries. |
 | `structured_part_roles` | 136 | 1 | product | TMRC | Deterministic projection of declared structured part roles. This module is intentionally narrow. It does not interpret arbitrary prose and never looks at human-facing ``name`` or product ``module_id``... |
 | `cleanroom_revision_challenges` | 114 | 0 | research | - | Revision/provenance challenges for live cleanroom replay. Stale evidence is not hidden and is not automatically treated as a contract failure. The product-visible source inventory may contain historic... |
-| `state_paths` | 111 | 5 | product | TMRC | Default locations for durable server state (job database, projects, API outputs). Precedence for every path here: 1. an explicit environment variable (``HARDWARE_SPLICER_STATE_DIR``, ``HARDWARE_SPLICE... |
+| `state_paths` | 111 | 6 | product | TMRC | Default locations for durable server state (job database, projects, API outputs). Precedence for every path here: 1. an explicit environment variable (``HARDWARE_SPLICER_STATE_DIR``, ``HARDWARE_SPLICE... |
 | `i2c_addresses` | 81 | 1 | product | TMRC | I2C addresses for parts in the splice library, read from the sourced device library. The device library cites a datasheet or vendor page for every address list. A splice part is only given addresses w... |
 | `source_revision_impact` | 69 | 1 | product | TMRC | Invalidate inherited outputs when a native design source changes. |
 | `integrations.catalog_context` | 55 | 1 | product | TMRC | Structured module catalog context for model prompts. Catalog visibility must not be semantically pre-decided by keyword scoring. Product selection should be narrowed through typed capability requireme... |

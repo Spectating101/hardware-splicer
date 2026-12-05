@@ -48,12 +48,13 @@ def test_the_edit_lands_on_a_copy_and_the_original_is_untouched(tmp_path, monkey
     assert [c["tool"] for c in res["calls"]] == ["pcb_add_text", "pcb_save"], "the save is appended"
 
 
-def test_a_text_item_shows_in_the_item_kinds_though_the_structural_diff_does_not_read_it(tmp_path, monkeypatch):
+def test_an_added_text_item_shows_in_the_structural_diff_and_in_the_item_kinds(tmp_path, monkeypatch):
     _patch(monkeypatch, _fake_session())
     res = kmp.live_edit(BOARD, [{"tool": "pcb_add_text", "args": {}}], work_dir=tmp_path)
-    assert res["diff"]["summary"]["added"] == 0 and res["diff"]["summary"]["changed"] == 0
+    assert res["diff"]["summary"]["added"] == 1 and res["diff"]["summary"]["changed"] == 0
+    assert [row["item_type"] for row in res["diff"]["changes"]] == ["text"]
     assert res["item_kinds_changed"] == {"gr_text": [0, 1]}
-    assert "item_kinds_changed" in res["not_in_diff"]
+    assert "item_kinds_changed" in res["not_in_diff"] and "dimensions" in res["not_in_diff"]
 
 
 def test_a_missing_program_is_said_not_raised_through_the_toolbelt(tmp_path, monkeypatch):

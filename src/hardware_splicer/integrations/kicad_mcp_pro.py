@@ -241,7 +241,7 @@ def live_edit(board: Path | str, calls: list[dict[str, Any]], *, work_dir: Path 
         "drc_before": before_drc, "drc_after": after_drc,
         "diff": {"summary": diff.get("summary"), "changes": diff.get("changes", [])[:20]},
         "item_kinds_changed": kinds,
-        "not_in_diff": "HS's structural diff reads footprints, tracks, vias and zones; a text or graphic item added or removed shows only in item_kinds_changed",
+        "not_in_diff": "HS's structural diff does not read dimensions, images, groups or the text and shapes inside a footprint; one added or removed at the top level shows only in item_kinds_changed",
         "approved": False,
     }
 

@@ -659,3 +659,121 @@ def test_nested_parens_hit_depth_cap(depth: int) -> None:
     text = "(" * depth + "kicad_sch" + ")" * depth
     with pytest.raises(KicadDiffError, match="input nested too deeply"):
         parse_kicad_sexp(text)
+
+
+SILK_TEXT = (
+    '\t(gr_text "REV A"\n\t\t(at 135 153 0)\n\t\t(layer "F.SilkS")\n'
+    '\t\t(uuid "a7cee008-1752-4b2e-9f98-7a83fa004e61")\n'
+    "\t\t(effects\n\t\t\t(font\n\t\t\t\t(size 1 1)\n\t\t\t\t(thickness 0.15)\n\t\t\t)\n\t\t)\n\t)\n"
+)
+SILK_RECT = (
+    "\t(gr_rect\n\t\t(start 120 140)\n\t\t(end 126 144)\n"
+    "\t\t(stroke\n\t\t\t(width 0.12)\n\t\t\t(type default)\n\t\t)\n\t\t(fill no)\n"
+    '\t\t(layer "F.SilkS")\n\t\t(uuid "5d0f3c1e-8a52-4a0b-9c1d-2f6f0f3b7a11")\n\t)\n'
+)
+SILK_POLY = (
+    "\t(gr_poly\n\t\t(pts\n\t\t\t(xy 100 100) (xy 104 100) (xy 102 103)\n\t\t)\n"
+    "\t\t(stroke\n\t\t\t(width 0.1)\n\t\t\t(type solid)\n\t\t)\n\t\t(fill yes)\n"
+    '\t\t(layer "B.SilkS")\n\t\t(uuid "0b7a4f52-64f3-4a57-8d5a-9a3d7c1e2b90")\n\t)\n'
+)
+COPPER_ARC = (
+    "\t(arc\n\t\t(start 110 110)\n\t\t(mid 111 110.4)\n\t\t(end 112 111)\n\t\t(width 0.25)\n"
+    '\t\t(layer "F.Cu")\n\t\t(net 1)\n\t\t(uuid "c3b1d2e4-1f6a-4b7c-8d9e-0a1b2c3d4e5f")\n\t)\n'
+)
+SHEET_NOTE = (
+    '\t(text "Fit R2 only on rev B"\n\t\t(exclude_from_sim no)\n\t\t(at 50.8 40.64 0)\n'
+    "\t\t(effects\n\t\t\t(font\n\t\t\t\t(size 1.27 1.27)\n\t\t\t)\n\t\t)\n"
+    '\t\t(uuid "9f1c2d3e-4b5a-4c6d-8e7f-1a2b3c4d5e6f")\n\t)\n'
+)
+SHEET_BOX = (
+    "\t(rectangle\n\t\t(start 40 30)\n\t\t(end 80 60)\n"
+    "\t\t(stroke\n\t\t\t(width 0)\n\t\t\t(type dash)\n\t\t)\n\t\t(fill\n\t\t\t(type none)\n\t\t)\n"
+    '\t\t(uuid "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d")\n\t)\n'
+)
+
+
+def test_added_board_text_is_reported() -> None:
+    row = _only_change(diff_kicad_text("pcb", _pcb(), _insert_before_close(_pcb(), SILK_TEXT)), change="added", item_type="text")
+    assert row["candidate"]["text"] == "REV A" and row["candidate"]["layer"] == "F.SilkS"
+    assert row["label"] == 'Text "REV A" on F.SilkS at (135,153)'
+    _near(row["position"], 135, 153)
+
+
+def test_removed_board_text_is_reported() -> None:
+    row = _only_change(diff_kicad_text("pcb", _insert_before_close(_pcb(), SILK_TEXT), _pcb()), change="removed", item_type="text")
+    assert row["details"] == ["was at (135,153)"]
+
+
+def test_edited_board_text_names_each_change() -> None:
+    base = _insert_before_close(_pcb(), SILK_TEXT)
+    edited = _replace_once(base, '(gr_text "REV A"\n\t\t(at 135 153 0)\n\t\t(layer "F.SilkS")', '(gr_text "REV B"\n\t\t(at 136 153 90)\n\t\t(layer "B.SilkS")')
+    row = _only_change(diff_kicad_text("pcb", base, edited), change="changed", item_type="text")
+    assert row["details"] == ["moved from (135,153) to (136,153)", "layer F.SilkS -> B.SilkS", "rotation 0.0 -> 90.0", "text REV A -> REV B"]
+
+
+def test_board_text_with_a_new_uuid_and_the_same_content_is_unchanged() -> None:
+    base = _insert_before_close(_pcb(), SILK_TEXT)
+    churned = base.replace("a7cee008-1752-4b2e-9f98-7a83fa004e61", "11111111-2222-4333-8444-555555555555")
+    report = diff_kicad_text("pcb", base, churned)
+    assert report["changes"] == []
+
+
+def test_added_board_shapes_are_reported_with_their_kind() -> None:
+    report = diff_kicad_text("pcb", _pcb(), _insert_before_close(_pcb(), SILK_RECT + SILK_POLY))
+    assert report["summary"]["added"] == 2 and report["summary"]["changed"] == 0
+    shapes = {row["candidate"]["shape"]: row for row in report["changes"]}
+    assert set(shapes) == {"rectangle", "polygon"}
+    assert all(row["item_type"] == "graphic" for row in report["changes"])
+    assert shapes["rectangle"]["candidate"]["width"] == 0.12 and shapes["rectangle"]["candidate"]["fill"] == "no"
+    assert shapes["polygon"]["bbox_mm"] == {"min_x": 100.0, "min_y": 100.0, "max_x": 104.0, "max_y": 103.0}
+
+
+def test_resized_board_shape_names_the_moved_corner() -> None:
+    base = _insert_before_close(_pcb(), SILK_RECT)
+    row = _only_change(diff_kicad_text("pcb", base, _replace_once(base, "(end 126 144)", "(end 128 144)")), change="changed", item_type="graphic")
+    assert row["details"] == ["vertex 2 moved from (126,144) to (128,144)"]
+
+
+def test_board_polygon_with_an_added_point_says_the_outline_changed() -> None:
+    base = _insert_before_close(_pcb(), SILK_POLY)
+    edited = _replace_once(base, "(xy 102 103)", "(xy 102 103) (xy 100 103)")
+    row = _only_change(diff_kicad_text("pcb", base, edited), change="changed", item_type="graphic")
+    assert row["details"] == ["outline changed from 3 to 4 points"]
+
+
+def test_curved_track_is_reported_and_its_width_change_named() -> None:
+    base = _insert_before_close(_pcb(), COPPER_ARC)
+    added = _only_change(diff_kicad_text("pcb", _pcb(), base), change="added", item_type="arc")
+    assert added["candidate"]["net"] == "1" and added["candidate"]["layer"] == "F.Cu"
+    changed = _only_change(diff_kicad_text("pcb", base, _replace_once(base, "(width 0.25)\n\t\t(layer \"F.Cu\")\n\t\t(net 1)", "(width 0.4)\n\t\t(layer \"F.Cu\")\n\t\t(net 1)")), change="changed", item_type="arc")
+    assert changed["details"] == ["width 0.25 -> 0.4"]
+
+
+def test_schematic_note_and_drawn_box_are_reported() -> None:
+    report = diff_kicad_text("schematic", _sch(), _insert_before_close(_sch(), SHEET_NOTE + SHEET_BOX))
+    assert report["summary"]["added"] == 2 and report["summary"]["changed"] == 0
+    kinds = {row["item_type"]: row for row in report["changes"]}
+    assert kinds["text"]["candidate"]["text"] == "Fit R2 only on rev B"
+    assert kinds["graphic"]["candidate"]["shape"] == "rectangle" and kinds["graphic"]["candidate"]["fill"] == "none"
+
+
+def test_edited_schematic_note_is_one_change() -> None:
+    base = _insert_before_close(_sch(), SHEET_NOTE)
+    row = _only_change(diff_kicad_text("schematic", base, base.replace("only on rev B", "on every rev")), change="changed", item_type="text")
+    assert row["details"] == ["text Fit R2 only on rev B -> Fit R2 on every rev"]
+
+
+def test_drawn_items_sort_after_electrical_items() -> None:
+    edited = _insert_before_close(_remove_sexp_with_uuid(_pcb(), _first_footprint_uuid()), SILK_TEXT)
+    report = diff_kicad_text("pcb", _pcb(), edited)
+    assert [row["item_type"] for row in report["changes"]] == ["footprint", "text"]
+
+
+def _first_footprint_uuid() -> str:
+    tree = parse_kicad_sexp(_pcb())
+    for node in tree[1:]:
+        if isinstance(node, list) and node and node[0] == "footprint":
+            for child in node[1:]:
+                if isinstance(child, list) and child and child[0] == "uuid":
+                    return str(child[1])
+    raise AssertionError("reference board has no footprint uuid")
