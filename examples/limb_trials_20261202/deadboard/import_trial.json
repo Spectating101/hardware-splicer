@@ -1,0 +1,87 @@
+{
+ "tool": "deadboard (git HEAD)",
+ "report": [
+  {
+   "file": "hs-bus-a/kicad/hs_bus_a.kicad_pcb",
+   "import_ms": 95,
+   "components": 35,
+   "traces": 296,
+   "objectives": 0,
+   "objective_kinds": [],
+   "bench": null,
+   "supply_rails": [],
+   "passes_fast": false,
+   "overloads_fast": 0,
+   "passes_spice": false,
+   "overloads_spice": 0,
+   "problems": [
+    {
+     "seed": 1,
+     "ms": 0,
+     "result": null
+    },
+    {
+     "seed": 2,
+     "ms": 0,
+     "result": null
+    },
+    {
+     "seed": 3,
+     "ms": 0,
+     "result": null
+    },
+    {
+     "seed": 4,
+     "ms": 0,
+     "result": null
+    },
+    {
+     "seed": 5,
+     "ms": 0,
+     "result": null
+    }
+   ]
+  },
+  {
+   "file": "main_ctrl_esp32_servo_rev_b.kicad_pcb",
+   "import_ms": 132,
+   "components": 32,
+   "traces": 236,
+   "objectives": 0,
+   "objective_kinds": [],
+   "bench": null,
+   "supply_rails": [],
+   "passes_fast": false,
+   "overloads_fast": 0,
+   "passes_spice": false,
+   "overloads_spice": 0,
+   "problems": [
+    {
+     "seed": 1,
+     "ms": 0,
+     "result": null
+    },
+    {
+     "seed": 2,
+     "ms": 0,
+     "result": null
+    },
+    {
+     "seed": 3,
+     "ms": 0,
+     "result": null
+    },
+    {
+     "seed": 4,
+     "ms": 0,
+     "result": null
+    },
+    {
+     "seed": 5,
+     "ms": 0,
+     "result": null
+    }
+   ]
+  }
+ ]
+}

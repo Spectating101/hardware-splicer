@@ -213,6 +213,64 @@
    "status": "integrated",
    "measured": "4,914 products read; 172 hardware",
    "record": "docs/ATLAS_LEADS_20261128.md"
+  },
+  {
+   "role": "simulation",
+   "name": "FieldCraft",
+   "source": "https://github.com/tangency-labs/fieldcraft",
+   "licence": "Apache-2.0",
+   "how": "separate program (fieldcraft-cli over MCP); hs_fem_link_check",
+   "status": "integrated",
+   "measured": "HS-ARM-A's 16 build load cases (both revisions, horn-grip clamps, by print direction): every part at FoS 3.1 or more printed the right way up, 1.5-15 min per case. Found two weak parts and HS filleted them: the gripper jaw (1.1-1.2 as first built) and rev B's gripper base (1.43); rev B's gripper base holds only y up, and its jaw and wrist each fail one way up. Six cases at sharp corners do not settle. As printed (solid shell from the G-code, sparse core by Gibson-Ashby; hs_printed_part_check): SO-101's moving jaw, an outside part with no breakage reports, reads 4.12 at its own settings and LeRobot's torque limit (2.06 at full stall); HS-ARM-A's jaws fall from 2.2-2.8 solid to 0.7-1.3 at Prusa's default 15% and need denser settings or the limit",
+   "record": "projects/hs-arm-a/fea/as_printed.json"
+  },
+  {
+   "role": "simulation",
+   "name": "PrusaSlicer",
+   "source": "https://github.com/prusa3d/PrusaSlicer",
+   "licence": "AGPL-3.0",
+   "how": "separate program (prusa-slicer CLI, Debian 2.9.2 build unpacked without root; Prusa's vendor profiles resolved by HS); hs_print_check, and the slices behind hs_printed_part_check",
+   "status": "integrated",
+   "measured": "HS-ARM-A's 14 printed parts sliced six ways each on Prusa MK4S profiles, fully filled: with the stall record every part has a direction that holds at 2 or more; 78.1 g of support and 25.1 h (rev A), 98.7 g and 30.4 h (rev B). Its headless --printer-profile flags drop the printer and filament presets, and one slice in about 270 stalled with the CPU idle (HS retries a stalled slice). Its G-code, drawn per layer, matches the slicer's own part mass within 1-3% (8% light on the jaw, the safe side)",
+   "record": "projects/hs-arm-a/print_plan.json"
+  },
+  {
+   "role": "cad",
+   "name": "mesh2cad",
+   "source": "https://github.com/emirmrkaljevic/mesh2cad",
+   "licence": "MIT",
+   "how": "separate program in its own venv; hs_mesh_to_cad",
+   "status": "integrated",
+   "measured": "HS-ARM-A 7 of 7 STL parts back to valid STEP, volume within 0.6%, overlap 0.965-1.0, editable script on 4 of 7; SO-101's published parts 9 of 10 back to valid STEP, volume within 0.34%, overlap 0.979-0.999, faceted with no editable script",
+   "record": "examples/atlas_feedback/mesh2cad_roundtrip_tested_20261202.json"
+  },
+  {
+   "role": "repair",
+   "name": "DEADBOARD",
+   "source": "https://github.com/tholtman1-del/deadboard",
+   "licence": "Apache-2.0",
+   "how": "separate program (Node, local clone, npx tsx); hs_repair_scenario",
+   "status": "integrated",
+   "measured": "HS-BUS-A with HS's 12 V supply and fuse objectives: objectives read 12.000 V, 5 of 5 two-fault repair problems in 2.7 s; some faults land on the added bench connector",
+   "record": "examples/atlas_feedback/deadboard_hs_boards_tested_20261202.json"
+  },
+  {
+   "role": "firmware",
+   "name": "qemu-esp32",
+   "source": "https://github.com/mluis/qemu-esp32",
+   "licence": "Apache-2.0",
+   "how": "candidate: not run, HS has no ESP32 firmware image yet and ESP-IDF (about 2-3 GB) is not installed",
+   "status": "candidate",
+   "measured": "not measured"
+  },
+  {
+   "role": "cad",
+   "name": "Multi-Agent CAD (MAC)",
+   "source": "https://github.com/Pan-Chera/Multi-Agent-CAD",
+   "licence": "MIT",
+   "how": "candidate: its published runs use a paid Qwen API; not run without the owner's OK and a budget",
+   "status": "candidate",
+   "measured": "not measured (benchmark candidate against HS's CadQuery generation)"
   }
  ]
 }

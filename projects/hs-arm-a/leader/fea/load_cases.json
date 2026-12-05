@@ -1,0 +1,15 @@
+{
+ "schema": "hardware_splicer.stall_load_cases.v1",
+ "design": "hs_arm_a_rev_b_leader",
+ "generated_by": "projects/hs-arm-a/build_arm.py",
+ "units": "mm, N, N.m",
+ "how_to_run": "hs_fem_build_cases with cases=<this file>; each case's keys are hs_fem_link_check's inputs",
+ "print_up": "not set: the check reports every build direction and flags a part that does not hold every way up",
+ "cases": [],
+ "skipped": [
+  {
+   "what": "every part",
+   "why": "the leader is moved by hand with torque off, so servo stall does not load it"
+  }
+ ]
+}

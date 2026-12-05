@@ -1,0 +1,505 @@
+{
+ "schema": "hardware_splicer.stall_load_cases.v1",
+ "design": "hs_arm_a",
+ "generated_by": "projects/hs-arm-a/build_arm.py",
+ "units": "mm, N, N.m",
+ "how_to_run": "hs_fem_build_cases with cases=<this file>; each case's keys are hs_fem_link_check's inputs",
+ "print_up": "not set: the check reports every build direction and flags a part that does not hold every way up",
+ "cases": [
+  {
+   "part": "base_housing",
+   "case": "yaw stall",
+   "step": "print/base_housing.step",
+   "joint": "base_yaw",
+   "servo": "XM430-W350-T",
+   "effort_nm": 4.1,
+   "effort_source": "XM430-W350-T stall torque at 12 V (build_arm.py SERVOS)",
+   "axis_mm": [
+    0.0,
+    0.0,
+    40.0
+   ],
+   "moment_axis": [
+    0,
+    0,
+    1
+   ],
+   "clamp_at": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "load_at": [
+    [
+     -12.0,
+     0.0,
+     6.0
+    ],
+    [
+     -35.55,
+     0.0,
+     21.0
+    ],
+    [
+     11.55,
+     0.0,
+     21.0
+    ],
+    [
+     -12.0,
+     14.55,
+     21.0
+    ],
+    [
+     -12.0,
+     -14.55,
+     21.0
+    ]
+   ],
+   "why": "bottom held on the bench; the yaw servo's stall torque reacts on its pocket",
+   "mesh_study_mm": [
+    3.0,
+    2.4,
+    2.0
+   ]
+  },
+  {
+   "part": "base_housing",
+   "case": "shoulder stall through the support ring",
+   "step": "print/base_housing.step",
+   "joint": "shoulder",
+   "servo": "XM430-W350-T",
+   "effort_nm": 4.1,
+   "effort_source": "XM430-W350-T stall torque at 12 V (build_arm.py SERVOS)",
+   "axis_mm": [
+    0.0,
+    0.0,
+    45.4
+   ],
+   "moment_axis": [
+    0,
+    1,
+    0
+   ],
+   "clamp_at": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "load_at": [
+    [
+     42.0,
+     0.0,
+     45.4
+    ]
+   ],
+   "why": "bottom held on the bench; the shoulder's stall torque as a moment on the ring the turntable rides on",
+   "mesh_study_mm": [
+    3.0,
+    2.4,
+    2.0
+   ]
+  },
+  {
+   "part": "turntable",
+   "case": "shoulder stall",
+   "step": "print/turntable.step",
+   "joint": "shoulder",
+   "servo": "XM430-W350-T",
+   "effort_nm": 4.1,
+   "effort_source": "XM430-W350-T stall torque at 12 V (build_arm.py SERVOS)",
+   "axis_mm": [
+    0.0,
+    0.0,
+    89.95
+   ],
+   "moment_axis": [
+    0,
+    1,
+    0
+   ],
+   "clamp_at": [
+    [
+     7.312,
+     0.0,
+     46.4
+    ]
+   ],
+   "clamp_radius_mm": 9.75,
+   "clamp_centre_mm": [
+    0.0,
+    0.0,
+    46.4
+   ],
+   "clamp_axis": [
+    0,
+    0,
+    1
+   ],
+   "load_at": [
+    [
+     0.0,
+     0.0,
+     54.4
+    ],
+    [
+     14.55,
+     0.0,
+     66.175
+    ],
+    [
+     -14.55,
+     0.0,
+     66.175
+    ],
+    [
+     0.0,
+     17.3,
+     66.175
+    ],
+    [
+     0.0,
+     -17.3,
+     66.175
+    ]
+   ],
+   "why": "held only where the yaw horn grips its disc (the ring under it is left out, so this is the harder case); the shoulder's stall torque reacts on the shoulder servo's pocket"
+  },
+  {
+   "part": "upper_arm",
+   "case": "elbow stall",
+   "step": "print/upper_arm.step",
+   "joint": "elbow",
+   "servo": "XM430-W350-T",
+   "effort_nm": 4.1,
+   "effort_source": "XM430-W350-T stall torque at 12 V (build_arm.py SERVOS)",
+   "axis_mm": [
+    110.0,
+    0.0,
+    89.95
+   ],
+   "moment_axis": [
+    0,
+    1,
+    0
+   ],
+   "clamp_at": [
+    [
+     7.312,
+     23.4,
+     89.95
+    ],
+    [
+     7.312,
+     -21.0,
+     89.95
+    ]
+   ],
+   "clamp_radius_mm": 9.75,
+   "clamp_centre_mm": [
+    0.0,
+    0.0,
+    89.95
+   ],
+   "clamp_axis": [
+    0,
+    1,
+    0
+   ],
+   "load_at": [
+    [
+     74.45,
+     0.0,
+     89.95
+    ],
+    [
+     86.225,
+     17.3,
+     89.95
+    ],
+    [
+     86.225,
+     -17.3,
+     89.95
+    ],
+    [
+     86.225,
+     0.0,
+     75.4
+    ],
+    [
+     86.225,
+     0.0,
+     104.5
+    ]
+   ],
+   "why": "held where the shoulder horn and idler grip the cheeks; the elbow's stall torque reacts on the elbow servo's pocket"
+  },
+  {
+   "part": "forearm",
+   "case": "wrist pitch stall",
+   "step": "print/forearm.step",
+   "joint": "wrist_pitch",
+   "servo": "XL430-W250-T",
+   "effort_nm": 1.5,
+   "effort_source": "XL430-W250-T stall torque at 12 V (build_arm.py SERVOS)",
+   "axis_mm": [
+    210.0,
+    0.0,
+    89.95
+   ],
+   "moment_axis": [
+    0,
+    1,
+    0
+   ],
+   "clamp_at": [
+    [
+     117.312,
+     23.4,
+     89.95
+    ],
+    [
+     117.312,
+     -21.0,
+     89.95
+    ]
+   ],
+   "clamp_radius_mm": 9.75,
+   "clamp_centre_mm": [
+    110.0,
+    0.0,
+    89.95
+   ],
+   "clamp_axis": [
+    0,
+    1,
+    0
+   ],
+   "load_at": [
+    [
+     174.45,
+     0.0,
+     89.95
+    ],
+    [
+     186.225,
+     17.3,
+     89.95
+    ],
+    [
+     186.225,
+     -17.3,
+     89.95
+    ],
+    [
+     186.225,
+     0.0,
+     75.4
+    ],
+    [
+     186.225,
+     0.0,
+     104.5
+    ]
+   ],
+   "why": "held where the elbow horn and idler grip the cheeks; the wrist pitch stall torque reacts on its servo's pocket"
+  },
+  {
+   "part": "wrist",
+   "case": "wrist roll stall",
+   "step": "print/wrist.step",
+   "joint": "wrist_roll",
+   "servo": "XL430-W250-T",
+   "effort_nm": 1.5,
+   "effort_source": "XL430-W250-T stall torque at 12 V (build_arm.py SERVOS)",
+   "axis_mm": [
+    282.0,
+    0.0,
+    89.95
+   ],
+   "moment_axis": [
+    1,
+    0,
+    0
+   ],
+   "clamp_at": [
+    [
+     217.312,
+     23.4,
+     89.95
+    ],
+    [
+     217.312,
+     -21.0,
+     89.95
+    ]
+   ],
+   "clamp_radius_mm": 9.75,
+   "clamp_centre_mm": [
+    210.0,
+    0.0,
+    89.95
+   ],
+   "clamp_axis": [
+    0,
+    1,
+    0
+   ],
+   "load_at": [
+    [
+     247.7,
+     0.0,
+     77.95
+    ],
+    [
+     257.85,
+     14.55,
+     77.95
+    ],
+    [
+     257.85,
+     -14.55,
+     77.95
+    ],
+    [
+     257.85,
+     0.0,
+     54.4
+    ],
+    [
+     257.85,
+     0.0,
+     101.5
+    ]
+   ],
+   "why": "held where the wrist pitch horn and idler grip the cheeks; the roll servo's stall torque reacts on its pocket"
+  },
+  {
+   "part": "gripper_base",
+   "case": "gripper stall",
+   "step": "print/gripper_base.step",
+   "joint": "gripper",
+   "servo": "XL430-W250-T",
+   "effort_nm": 1.5,
+   "effort_source": "XL430-W250-T stall torque at 12 V (build_arm.py SERVOS)",
+   "axis_mm": [
+    330.95,
+    0.0,
+    111.95
+   ],
+   "moment_axis": [
+    0,
+    -1,
+    0
+   ],
+   "clamp_at": [
+    [
+     288.4,
+     0.0,
+     97.263
+    ]
+   ],
+   "clamp_radius_mm": 9.75,
+   "clamp_centre_mm": [
+    282.0,
+    0.0,
+    89.95
+   ],
+   "clamp_axis": [
+    1,
+    0,
+    0
+   ],
+   "load_at": [
+    [
+     295.4,
+     0.0,
+     111.95
+    ],
+    [
+     307.175,
+     17.3,
+     111.95
+    ],
+    [
+     307.175,
+     -17.3,
+     111.95
+    ],
+    [
+     307.175,
+     0.0,
+     97.4
+    ],
+    [
+     307.175,
+     0.0,
+     126.5
+    ]
+   ],
+   "why": "held where the wrist roll horn grips its plate; the gripper's stall torque reacts on the gripper servo's pocket"
+  },
+  {
+   "part": "gripper_jaw",
+   "case": "gripper stall on an object",
+   "step": "print/gripper_jaw.step",
+   "joint": "gripper",
+   "servo": "XL430-W250-T",
+   "effort_source": "XL430-W250-T stall torque at 12 V (build_arm.py SERVOS)",
+   "stall_nm": 1.5,
+   "lever_mm": 49.0,
+   "force_n": [
+    0.0,
+    0.0,
+    30.612
+   ],
+   "axis_mm": [
+    330.95,
+    0.0,
+    111.95
+   ],
+   "moment_axis": [
+    0,
+    1,
+    0
+   ],
+   "clamp_at": [
+    [
+     338.262,
+     23.4,
+     111.95
+    ],
+    [
+     338.262,
+     -21.0,
+     111.95
+    ]
+   ],
+   "clamp_radius_mm": 9.75,
+   "clamp_centre_mm": [
+    330.95,
+    0.0,
+    111.95
+   ],
+   "clamp_axis": [
+    0,
+    1,
+    0
+   ],
+   "load_at": [
+    [
+     379.95,
+     0.0,
+     91.95
+    ]
+   ],
+   "why": "held where the gripper horn and idler grip the cheeks; the gripper's stall torque over the lever to the contact pad, as the object's force pushing the pad up"
+  }
+ ],
+ "skipped": []
+}

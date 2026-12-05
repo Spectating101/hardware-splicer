@@ -1,0 +1,44 @@
+{
+ "schema": "hardware_splicer.atlas_feedback.v1",
+ "captured": "2026-12-02",
+ "atlas_entry": {
+  "chain_id": "chain-e22df4e0054b0a590413",
+  "title": "Printable part to CAD model to FEA deck package",
+  "chain": [
+   "shpigford/nurb",
+   "tangency-labs/solidcraft",
+   "tangency-labs/fieldcraft"
+  ],
+  "atlas_status": "proposed_chain"
+ },
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "results": [
+  {
+   "step": "FieldCraft 0.9.1 CLI over MCP on HS-ARM-A's printed links (STEP)",
+   "what": "Stall-torque proof check: clamp the driving servo's faces, apply the next servo's URDF stall torque as a moment through the servo pocket, linear static, quadratic tets",
+   "result": "Upper arm rev A 8.41 MPa (FoS 6.1 vs printed PLA yield 51 MPa), rev B 6.23 MPa (FoS 8.2); forearm rev A 3.16 MPa (FoS 16.1), rev B 5.79 MPa (FoS 8.8); clamp reaction equals the applied torque on every run; 1.8 mm meshes of 96k-157k nodes solve in 23-125 s",
+   "record": "projects/hs-arm-a/fea/link_stall_proof.json"
+  },
+  {
+   "step": "Mesh convergence on the rev A upper arm",
+   "what": "2.5, 1.8 and 1.4 mm quadratic tet meshes",
+   "result": "Displacement 0.1545 -> 0.1584 -> 0.1595 mm; peak stress 5.95 -> 8.41 -> 8.19 MPa: the default coarse mesh understates the peak by about 40%; the 1.4 mm mesh needs max_factor_entries raised above the 400M default (567M entries, about 4.5 GB)",
+   "record": "projects/hs-arm-a/fea/link_stall_proof.json"
+  },
+  {
+   "step": "Found and fixed a weak part: HS-ARM-A's gripper jaw",
+   "what": "Gripper stall reacted by the object as one force on the jaw's contact face; only the nodes under the servo horn and idler discs clamped (a node set built from the mesh, since a whole-face clamp put its edge on the critical corner)",
+   "result": "As first designed: rev A 42.6 MPa, factor of safety 1.2. With 8 mm fillets at the cheeks' front edge the peak moved to the bar's edges along the cheeks' inner faces and kept rising (rev B 23.7, 25.7, 27.9 MPa). With 3 mm fillets there too it converged across 2.5, 1.8, 1.4, 1.2 and 1.1 mm meshes: rev A 8.2-8.8 MPa (5.78), rev B 14.1-14.4 MPa (3.55). HS's generator now cuts both fillets",
+   "record": "projects/hs-arm-a/fea/link_stall_proof.json"
+  },
+  {
+   "step": "Wrapped as an HS toolbelt tool",
+   "what": "hs_fem_link_check runs FieldCraft as a separate program over a 2.5, 1.8 and 1.4 mm mesh study; it flags a factor of safety under 2, a peak that moves more than 10% between the two finest meshes and an unbalanced reaction; it can hold only the clamp-face nodes under a servo horn and take faces as points on them",
+   "result": "Reproduces the hand-run upper arm exactly (5.95, 8.41, 8.19 MPa; factor of safety 6.06) in 158 s; on the jaw as first built it picks the faces from points, gives 46.3, 42.8 and 39.6 MPa and flags the factor of safety of 1.1",
+   "record": "projects/hs-arm-a/fea/link_stall_proof.json"
+  }
+ ],
+ "verdict": "FieldCraft works as HS's structural-analysis limb: it opens STEP, meshes, solves and reports in seconds to minutes, closed HS-ARM-A's 'FEM not run' stage, and found a real weak part (the gripper jaw) that HS then fixed. The chain's middle step (SolidCraft) is not needed when the part already exists as STEP.",
+ "not_shown": "nurb and SolidCraft were not run; nonlinear, contact, thermal and CFD solvers were not exercised; results are a solid-infill idealisation (HS assumes 60% infill) and peak stress at sharp internal corners is mesh-dependent.",
+ "caveat": "Material properties from the Prusament PLA TDS v1.1 (printed specimens, horizontal, ISO 527-1); Poisson's ratio 0.35 assumed."
+}

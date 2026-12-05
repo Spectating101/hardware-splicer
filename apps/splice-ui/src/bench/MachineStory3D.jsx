@@ -420,6 +420,9 @@ export default function MachineStory3D({ story, board, modelUrl }) {
   if (!story) return null;
 
   const isRevStage = stage?.key === "revision";
+  const stressHasChecked =
+    stage?.key === "stress" &&
+    (stage.facts ?? []).some((f) => f.status_a === "checked" || f.status_b === "checked");
   const activeRevision = revisions.find((r) => r.id === rev) ?? revisions[0];
   const revCaption = activeRevision?.servos
     ? `Rev ${rev} · ${activeRevision.servos}`
@@ -500,7 +503,7 @@ export default function MachineStory3D({ story, board, modelUrl }) {
           ))}
         </div>
 
-        {stage?.key === "stress" && (
+        {stage?.key === "stress" && !stressHasChecked && (
           <div
             className={`wb-machine-center-note${cardHalf > 0 ? " is-wide" : ""}`}
             style={cardHalf > 0 ? { left: `calc(50% + ${cardHalf}px)` } : undefined}

@@ -79,6 +79,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `salvage_revision` | 129 | 1 | research | - | Incremental salvage edits and package diffs. |
 | `material_modes` | 128 | 1 | product | TMRC | Material budget modes — same engine, different parts constraints. Scratch (open): pick/buy anything the design needs (editor, NL compose, greenfield). Salvage (constrained): start from inventory; smal... |
 | `engineering_multidomain_sources` | 126 | 1 | product | TMRC | Real mechanical and repair source readers for project-scoped engineering actions. |
+| `integrations.deadboard` | 124 | 0 | product | TMRC | DEADBOARD board-repair scenario generator integration. HS never imports DEADBOARD; it copies ``deadboard_scenario.ts`` into a local clone resolved from ``HARDWARE_SPLICER_DEADBOARD_SRC`` (default ``~/... |
 | `donor_device_plan` | 122 | 2 | product | MRC | Bounded native projection: measured top-header passive switch donors only. This receives HS's frozen reading, not an agent's spec or embedded contract. No catalog analogy, active driver, supply or fir... |
 | `spi_virtual_lab_benchmark` | 122 | 1 | research | - | Generate and score a deterministic SPI surrogate benchmark corpus. |
 | `restoration_caption_ingest` | 121 | 3 | research | - | Timestamp-limited YouTube WebVTT repair evidence; NO video outcome access. Caller obtains captions separately and supplies the VTT path. Only clips whose START time is within the declared early-intake... |

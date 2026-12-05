@@ -81,6 +81,8 @@ describe("MachineStoryText", () => {
     const stressStage = screen.getByRole("heading", { name: "Link stress (FEM)" }).closest("section");
     expect(stressStage).not.toBeNull();
     expect(within(stressStage).getAllByText("not run")).toHaveLength(2);
+    // a fact's note (the rule, the print direction, a flag) is shown under its label
+    expect(within(stressStage).getByText("no FEM on the links yet; not recorded")).toHaveClass("wb-machine-fact-note");
 
     expect(
       screen.getByText("HS-BUS-A servo bus protocol (follows ROBOTIS DYNAMIXEL TTL; not checked with Feetech STS3215)"),
@@ -211,5 +213,100 @@ describe("MachineStoryText", () => {
     fireEvent.click(within(rail).getByRole("button", { name: "Rev B" }));
     expect(within(rail).getByRole("button", { name: "Actuator sizing, fails" })).toBeInTheDocument();
     expect(within(rail).getByText("Rev B · 6x STS3215-12V")).toBeInTheDocument();
+  });
+
+  it("renders stage note, Not covered limits list, and folds non-key stress facts", () => {
+    const stressStage = {
+      key: "stress",
+      title: "Link stress (FEM)",
+      shows: "stall-torque stress on the printed arm links (FieldCraft, linear static)",
+      note: "Every printed link survives its servo's stall torque with a factor of safety of at least 6.",
+      limits: [
+        "Solid (100% infill) idealisation",
+        "Static only: no fatigue, creep, impact or temperature",
+      ],
+      facts: [
+        {
+          label: "Upper arm peak stress at elbow stall",
+          a: 8.41,
+          b: 6.232,
+          unit: "MPa",
+          status_a: "checked",
+          status_b: "checked",
+          source_a: "projects/hs-arm-a/fea/link_stall_proof.json:links.0.max_von_mises_mpa",
+          source_b: "projects/hs-arm-a/fea/link_stall_proof.json:links.1.max_von_mises_mpa",
+        },
+        {
+          label: "Upper arm factor of safety",
+          a: 6.06,
+          b: 8.18,
+          unit: "x",
+          status_a: "checked",
+          status_b: "checked",
+          source_a: "projects/hs-arm-a/fea/link_stall_proof.json:links.0.factor_of_safety",
+          source_b: "projects/hs-arm-a/fea/link_stall_proof.json:links.1.factor_of_safety",
+        },
+        {
+          label: "Forearm factor of safety",
+          a: 16.13,
+          b: 8.81,
+          unit: "x",
+          status_a: "checked",
+          status_b: "checked",
+          source_a: "projects/hs-arm-a/fea/link_stall_proof.json:links.2.factor_of_safety",
+          source_b: "projects/hs-arm-a/fea/link_stall_proof.json:links.3.factor_of_safety",
+        },
+        {
+          label: "Gripper jaw factor of safety (gripper stall against an object)",
+          a: 5.78,
+          b: 3.55,
+          unit: "x",
+          status_a: "checked",
+          status_b: "checked",
+          source_a: "projects/hs-arm-a/fea/link_stall_proof.json:other_parts.5.factor_of_safety",
+          source_b: "projects/hs-arm-a/fea/link_stall_proof.json:other_parts.6.factor_of_safety",
+        },
+      ],
+    };
+
+    const { container } = render(<StageDetails stage={stressStage} rev="A" bothActive={false} />);
+    expect(screen.getByText(stressStage.note)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Not covered" })).toBeInTheDocument();
+    expect(screen.getByText("Solid (100% infill) idealisation")).toBeInTheDocument();
+    expect(screen.getByText("Static only: no fatigue, creep, impact or temperature")).toBeInTheDocument();
+
+    const details = container.querySelector("details.wb-machine-more");
+    expect(details).not.toBeNull();
+    expect(within(details).getByText("All figures (1)")).toBeInTheDocument();
+    expect(within(details).getByText("Upper arm peak stress at elbow stall")).toBeInTheDocument();
+  });
+
+  it("shows the stress centre note only when no stress fact is checked", () => {
+    const { rerender } = render(<MachineStory3D story={STORY} />);
+    fireEvent.click(screen.getByRole("button", { name: "Link stress (FEM), not run" }));
+    expect(screen.getByText("FEM not run on the links")).toBeInTheDocument();
+
+    const checkedStory = {
+      ...STORY,
+      stages: [
+        {
+          key: "stress",
+          title: "Link stress (FEM)",
+          shows: "stall-torque stress on the printed arm links (FieldCraft, linear static)",
+          facts: [
+            {
+              label: "Upper arm factor of safety",
+              a: 6.06,
+              b: 8.18,
+              unit: "x",
+              status_a: "checked",
+              status_b: "checked",
+            },
+          ],
+        },
+      ],
+    };
+    rerender(<MachineStory3D story={checkedStory} />);
+    expect(screen.queryByText("FEM not run on the links")).toBeNull();
   });
 });

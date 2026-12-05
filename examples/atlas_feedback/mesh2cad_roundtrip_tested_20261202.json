@@ -1,0 +1,36 @@
+{
+ "schema": "hardware_splicer.atlas_feedback.v1",
+ "captured": "2026-12-02",
+ "atlas_entry": {
+  "catalog_id": "github:emirmrkaljevic/mesh2cad",
+  "title": "mesh2cad: STL/OBJ/PLY to editable STEP and CadQuery",
+  "lines": [
+   "line-052"
+  ],
+  "atlas_status": "mapped_tool"
+ },
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "results": [
+  {
+   "step": "Round trip on HS-ARM-A's 7 printed parts",
+   "what": "Convert each part's STL (made by HS from CadQuery) back to STEP with mesh2cad 0.35.0, then score it against HS's original STEP",
+   "result": "7 of 7 valid single solids; volume error 0.6% or less; bounding box within 0.06 mm; overlap by 6000-point sampling 0.999 or better on 6 parts and 0.965 on the base housing; editable CadQuery script on 5 of 7 (refused for the turntable's boss on an extrusion and the gripper base's 0.15 mm deviation), 4 of 7 once the gripper jaw gained fillets on 3 December (overlap 0.998, script refused); 6 s to 226 s per part",
+   "record": "examples/limb_trials_20261202/mesh2cad/score.json"
+  },
+  {
+   "step": "Third-party parts: SO-101's 10 printed parts (TheRobotStudio/SO-ARM100, Apache-2.0, commit 141aea7b)",
+   "what": "Convert each published STL with mesh2cad 0.35.0, then score it against the designer's own STEP",
+   "result": "9 of 10 valid single solids; volume error 0.34% or less; overlap by 6000-point sampling 0.979-0.999; every output faceted (5,854-17,036 planar faces) with the CadQuery script refused on all nine; 30 s to 17.5 min per part; Base_SO101 did not finish in 30 min",
+   "record": "examples/limb_trials_20261202/mesh2cad/so101_score.json"
+  },
+  {
+   "step": "Wrapped as an HS toolbelt tool",
+   "what": "hs_mesh_to_cad converts, retries without a script when mesh2cad refuses one, and scores against a reference STEP when given",
+   "result": "Wrist part converted and scored end to end in 45 s",
+   "record": "src/hardware_splicer/integrations/mesh2cad.py"
+  }
+ ],
+ "verdict": "mesh2cad is a dependable salvage limb for clean meshes: a downloaded or old part comes back as an accurate valid solid HS can measure, fit-check and cut. Editable feature CAD comes back only for simple CAD-made parts (4 of 7 of HS's own as now designed, 0 of 9 of SO-101's).",
+ "not_shown": "Real scans (noise, holes, missing faces) were not tried; both sets are clean STLs exported from CAD. OCC B-rep booleans gave IoU 0.0 for near-identical solids, so overlap is measured by point sampling; on faceted output the sampling uses a tessellated mesh, which read up to 0.013 lower than the exact test on HS's parts.",
+ "caveat": "Run in its own virtualenv reusing HS's CadQuery installation; MIT licence."
+}

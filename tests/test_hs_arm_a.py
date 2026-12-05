@@ -125,3 +125,50 @@ def test_committed_leader_matches_rev_b_kinematics_and_claims_no_torque() -> Non
     assert origins(urdf) == origins(follower_urdf)  # same joint frames: leader angles drive the follower one to one
     bom = json.loads((PROJECT / "leader" / "BOM.json").read_text())
     assert sum(l["qty"] for l in bom["lines"] if "STS3215" in l["item"]) == 6
+
+
+_ON_ONE_FACE = """
+import json, sys
+import cadquery as cq
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex
+from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+from OCP.gp import gp_Pnt
+out = sys.argv[1]
+doc = json.load(open(out + "/fea/load_cases.json"))
+report = []
+for case in doc["cases"]:
+    shape = cq.importers.importStep(out + "/" + case["step"]).val()
+    for kind in ("clamp_at", "load_at"):
+        for pt in case[kind]:
+            vertex = BRepBuilderAPI_MakeVertex(gp_Pnt(*pt)).Vertex()
+            faces = [i for i, f in enumerate(shape.Faces()) if BRepExtrema_DistShapeShape(vertex, f.wrapped).Value() < 0.05]
+            report.append([case["part"], kind, pt, faces])
+print(json.dumps(report))
+"""
+
+
+def _points_on_faces(out: Path) -> list:
+    run = subprocess.run([native_python(), "-I", "-c", _ON_ONE_FACE, str(out)], check=True, capture_output=True, text=True, timeout=600)
+    return json.loads(run.stdout)
+
+
+@pytest.mark.parametrize("which", ["built", "built_rev_b"])
+def test_the_build_writes_stall_load_cases_whose_points_each_sit_on_one_face(which, request) -> None:
+    out = request.getfixturevalue(which)
+    doc = json.loads((out / "fea" / "load_cases.json").read_text())
+    parts = json.loads((out / "verification.json").read_text())["parts"]
+    assert {c["part"] for c in doc["cases"]} == set(parts) and doc["skipped"] == []
+    for case in doc["cases"]:
+        assert ("effort_nm" in case) != ("force_n" in case), case["part"]
+        assert case["clamp_at"] and case["load_at"]
+    jaw = next(c for c in doc["cases"] if c["part"] == "gripper_jaw")
+    assert jaw["force_n"][2] == pytest.approx(jaw["stall_nm"] * 1000 / jaw["lever_mm"], rel=1e-3)
+    off_face = [r for r in _points_on_faces(out) if len(r[3]) != 1]
+    assert off_face == []  # a point off every face, or on an edge between two, would pick the wrong face
+    committed = PROJECT / ("rev-b" if which == "built_rev_b" else "") / "fea" / "load_cases.json"
+    assert json.loads(committed.read_text()) == doc
+
+
+def test_the_leader_has_no_stall_cases_because_it_runs_with_torque_off() -> None:
+    doc = json.loads((PROJECT / "leader" / "fea" / "load_cases.json").read_text())
+    assert doc["cases"] == [] and "torque off" in doc["skipped"][0]["why"]

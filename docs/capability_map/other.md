@@ -6,13 +6,13 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
 | `api` | 2024 | 30 | product | MRC | (no description) |
+| `machine_story` | 826 | 2 | product | MRC | Build the 7-stage machine story for HS-ARM-A (revs A and B) and HS-BUS-A from tracked JSON records. |
 | `module_resolver` | 823 | 5 | product | TMRC | (no description) |
 | `mcp_server` | 768 | 2 | product | MC | MCP server — expose Hardware-Splicer compile engine to any MCP client. Run: PYTHONPATH=src python -m hardware_splicer.mcp_server Requires: pip install mcp (see requirements-mcp.txt) |
 | `casefile` | 709 | 2 | product | TMRC | (no description) |
 | `scenario_runner` | 696 | 2 | product | TMRC | (no description) |
 | `jobs` | 664 | 9 | product | MRC | (no description) |
 | `module_picker` | 584 | 8 | product | TMRC | Concrete module selection with an explicitly isolated legacy regex picker. ``MODULE_HINTS`` remains for offline/regression compatibility, but model-enabled product paths must not compute or prefer the... |
-| `machine_story` | 579 | 2 | product | MRC | Build the 7-stage machine story for HS-ARM-A (revs A and B) and HS-BUS-A from tracked JSON records. |
 | `codex_exec_trace` | 567 | 2 | research | - | Normalize Codex exec JSONL into Hardware-Splicer's external MCP audit shape. |
 | `engineering_status` | 520 | 7 | product | TMRC | Compile one coherent engineering status and ranked next-action surface. |
 | `compiler` | 505 | 2 | product | TMRC | (no description) |
@@ -63,11 +63,11 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `cli_entry` (plumbing) | 260 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
 | `manufacturing_closure_compat` (plumbing) | 208 | 0 | product | TMRC | Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. ... |
 | `engineering_execution_api` (plumbing) | 182 | 0 | product | MRC | Product API for bounded software-only engineering execution. |
+| `engineering_toolbelt_api` (plumbing) | 99 | 2 | product | MRC | REST surface for the engineering toolbelt: the same tools and envelope as the MCP server. ``POST /v1/toolbelt/{tool}`` runs a tool and answers when it is done. ``POST /v1/toolbelt/jobs/{tool}`` starts... |
 | `engineering_status_api` (plumbing) | 70 | 0 | product | MRC | Product API for unified engineering status and ranked next actions. |
 | `engineering_action_api` (plumbing) | 64 | 0 | product | MRC | Product API for preparing ranked engineering next actions. |
 | `manufacturing_api` (plumbing) | 62 | 0 | product | MRC | HTTP surface for cross-domain manufacturing closure. |
 | `engineering_status_revalidation_compat` (plumbing) | 32 | 0 | product | TMRC | Install fresh physical-authorization revalidation before status compilation. |
-| `engineering_toolbelt_api` (plumbing) | 27 | 1 | product | MRC | REST surface for the engineering toolbelt: the same tools and envelope as the MCP server. |
 | `backends` (plumbing) | 15 | 1 | product | TMRC | (no description) |
 | `bench` (plumbing) | 15 | 1 | product | TMRC | (no description) |
 | `tool_workers` (plumbing) | 0 | 0 | product | TMRC | (no description) |

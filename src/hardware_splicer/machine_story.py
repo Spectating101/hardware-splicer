@@ -16,6 +16,11 @@ REV_B_BOM = "projects/hs-arm-a/rev-b/BOM.json"
 REV_A_SWEEP = "projects/hs-arm-a/motion_sweep.json"
 REV_B_SWEEP = "projects/hs-arm-a/rev-b/motion_sweep.json"
 BUS_VER = "projects/hs-bus-a/verification.json"
+FEA_PROOF = "projects/hs-arm-a/fea/link_stall_proof.json"
+BUILD_CASES = "projects/hs-arm-a/fea/build_stall_cases.json"
+PRINT_PLAN = "projects/hs-arm-a/print_plan.json"
+STRESS_PARTS = (("base_housing", "Base housing"), ("turntable", "Turntable"), ("upper_arm", "Upper arm"), ("forearm", "Forearm"),
+                ("wrist", "Wrist"), ("gripper_base", "Gripper base"), ("gripper_jaw", "Gripper jaw"))
 README_REL = "projects/hs-arm-a/README.md"
 
 
@@ -45,6 +50,110 @@ def _servo_summary(ver: dict[str, Any] | None) -> str:
         return "not recorded"
     counts = Counter(servos.values())
     return ", ".join(f"{n}x {name}" for name, n in counts.items())
+
+
+def _planned(plan: dict[str, Any] | None, rev: str, part: str) -> tuple[int, dict[str, Any]] | None:
+    parts = _get(plan, f"revisions.{rev}.parts")
+    return next(((i, p) for i, p in enumerate(parts or [])
+                 if isinstance(p, dict) and p.get("part") == part and isinstance(p.get("factor_of_safety"), (int, float))), None)
+
+
+def _stress_note(cases: dict[str, Any], plan: dict[str, Any] | None) -> Any:
+    """The stall record's verdict, and with a print plan, what the values below are and the lowest of them."""
+    verdict = cases.get("verdict")
+    planned = [(rev, p) for rev in ("A", "B") for p in _get(plan, f"revisions.{rev}.parts") or []
+               if isinstance(p, dict) and isinstance(p.get("factor_of_safety"), (int, float))]
+    if not planned or not isinstance(verdict, str):
+        return verdict
+    rev, low = min(planned, key=lambda rp: rp[1]["factor_of_safety"])
+    name = dict(STRESS_PARTS).get(low["part"], low["part"]).lower()
+    return (f"{verdict} The values below are for the way the print plan prints each part, which trades some margin "
+            f"for less support; lowest: rev {rev}'s {name}, {low['factor_of_safety']} printed {low['print_up']} up.")
+
+
+def _stress_from_build_cases(cases: dict[str, Any], plan: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Stage 4 from the build's own load cases: one fact per part, its lowest factor of safety on each revision, with
+    any flag the check raised in the note. With a print plan the value is the factor of safety the way the plan prints
+    the part (its lowest case in that direction); without one, the best direction's."""
+    revs = cases["revisions"]
+    facts = []
+    for part, title in STRESS_PARTS:
+        lowest: dict[str, tuple[int, dict[str, Any]]] = {}
+        for rev in ("A", "B"):
+            rows = revs.get(rev, {}).get("rows") if isinstance(revs.get(rev), dict) else None
+            found = [(i, r) for i, r in enumerate(rows or [])
+                     if isinstance(r, dict) and r.get("part") == part and isinstance(r.get("factor_of_safety"), (int, float))]
+            if found:
+                lowest[rev] = min(found, key=lambda ir: ir[1]["factor_of_safety"])
+        if not lowest:
+            continue
+        any_row = next(iter(lowest.values()))[1]
+        notes = ["rule: >= 2"]
+        value: dict[str, Any] = {}
+        source: dict[str, str | None] = {}
+        for rev in ("A", "B"):
+            if rev in lowest:
+                row = lowest[rev][1]
+                value[rev] = row["factor_of_safety"]
+                source[rev] = _src(BUILD_CASES, f"revisions.{rev}.rows.{lowest[rev][0]}.factor_of_safety", True)
+                hit = _planned(plan, rev, part)
+                if hit:
+                    i, planned = hit
+                    value[rev] = planned["factor_of_safety"]
+                    source[rev] = _src(PRINT_PLAN, f"revisions.{rev}.parts.{i}.factor_of_safety", True)
+                    bits = [f"print {planned['print_up']} up, {planned['support_g']:g} g support"
+                            + (f" (stall check's pick: {row['print_up']} up, {row['factor_of_safety']})"
+                               if row.get("print_up") and row["print_up"] != planned["print_up"][1] else "")]
+                else:
+                    bits = [f"print {row['print_up']} up"] if row.get("print_up") else []
+                bits += list(row.get("flags") or [])
+                if bits:
+                    notes.append(f"{rev}: " + "; ".join(bits))
+        status = lambda rev: "not run" if rev not in value else ("checked" if value[rev] >= 2 else "fails")
+        facts.append(_fact(
+            f"{title} factor of safety ({any_row.get('case')})",
+            value.get("A"),
+            value.get("B"),
+            "x",
+            source.get("A"),
+            source.get("B"),
+            status("A"),
+            status("B"),
+            " · ".join(notes),
+        ))
+    # Peak stress on the two long links: the 3D view labels them with stress and factor of safety.
+    for part, label in (("upper_arm", "Upper arm peak stress at elbow stall"), ("forearm", "Forearm peak stress at wrist pitch stall")):
+        vals, srcs = {}, {}
+        for rev in ("A", "B"):
+            rows = revs.get(rev, {}).get("rows") if isinstance(revs.get(rev), dict) else None
+            hit = next(((i, r) for i, r in enumerate(rows or []) if isinstance(r, dict) and r.get("part") == part), None)
+            if hit and isinstance(hit[1].get("peak_mpa"), (int, float)):
+                vals[rev], srcs[rev] = hit[1]["peak_mpa"], _src(BUILD_CASES, f"revisions.{rev}.rows.{hit[0]}.peak_mpa", True)
+        if vals:
+            facts.append(_fact(label, vals.get("A"), vals.get("B"), "MPa", srcs.get("A"), srcs.get("B"),
+                               "checked" if "A" in vals else "not run", "checked" if "B" in vals else "not run"))
+    for key, label in (("yield_mpa", "Printed PLA yield strength (in-plane)"), ("layer_mpa", "Printed PLA layer bond")):
+        val = _get(cases, f"material.{key}")
+        src = _src(BUILD_CASES, f"material.{key}", val is not None)
+        facts.append(_fact(label, val, val, "MPa", src, src, "given" if val is not None else "not run", "given" if val is not None else "not run"))
+    if plan is not None:
+        for key, label, unit in (("support_g", "Support filament, printed as planned", "g"),
+                                 ("hours", "Print time, every printed part", "h")):
+            a, b = _get(plan, f"revisions.A.totals.{key}"), _get(plan, f"revisions.B.totals.{key}")
+            facts.append(_fact(label, a, b, unit, _src(PRINT_PLAN, f"revisions.A.totals.{key}", a is not None),
+                               _src(PRINT_PLAN, f"revisions.B.totals.{key}", b is not None),
+                               "checked" if a is not None else "not run", "checked" if b is not None else "not run",
+                               "PrusaSlicer, MK4S profiles, fully filled; each part the way that holds with least support"))
+    not_checked = cases.get("not_checked")
+    return {
+        "key": "stress",
+        "title": "Part stress at servo stall (FEM)",
+        "shows": "each printed part held where its driving horn grips, at the next servo's stall (FieldCraft, linear static)",
+        "note": _stress_note(cases, plan),
+        "limits": not_checked if isinstance(not_checked, list) else [],
+        "facts": facts,
+        "iteration": None,
+    }
 
 
 def _readme_reach_req(root: Path) -> float | None:
@@ -115,6 +224,8 @@ def build_story(root: Path) -> dict[str, Any]:
     ms_a = _load(root / REV_A_SWEEP)
     ms_b = _load(root / REV_B_SWEEP)
     bus = _load(root / BUS_VER)
+    fea = _load(root / FEA_PROOF)
+    cases = _load(root / BUILD_CASES)
 
     # Stage 1: requirements
     reach_req = _readme_reach_req(root)
@@ -318,26 +429,162 @@ def build_story(root: Path) -> dict[str, Any]:
     }
 
     # Stage 4: stress
-    not_modelled = f"{README_REL}:Not modelled yet (check before printing)"
-    stage_stress: dict[str, Any] = {
-        "key": "stress",
-        "title": "Link stress (FEM)",
-        "shows": "printed link meshes with no FEM overlay",
-        "facts": [
+    if cases is not None and isinstance(cases.get("revisions"), dict):
+        stage_stress = _stress_from_build_cases(cases, _load(root / PRINT_PLAN))
+    elif fea is not None:
+        links = fea.get("links") if isinstance(fea.get("links"), list) else []
+        link_rows: dict[tuple[str, str], tuple[int, dict[str, Any]]] = {}
+        for idx, row in enumerate(links):
+            if isinstance(row, dict) and isinstance(row.get("link"), str) and isinstance(row.get("rev"), str):
+                link_rows[(row["link"], row["rev"])] = (idx, row)
+
+        def _link_field(link_name: str, rev: str, field: str) -> tuple[Any, str | None]:
+            entry = link_rows.get((link_name, rev))
+            if entry is None:
+                return None, None
+            idx, row = entry
+            val = row.get(field)
+            return val, _src(FEA_PROOF, f"links.{idx}.{field}", val is not None)
+
+        ua_stress_a, ua_stress_src_a = _link_field("upper_arm", "A", "max_von_mises_mpa")
+        ua_stress_b, ua_stress_src_b = _link_field("upper_arm", "B", "max_von_mises_mpa")
+        ua_fos_a, ua_fos_src_a = _link_field("upper_arm", "A", "factor_of_safety")
+        ua_fos_b, ua_fos_src_b = _link_field("upper_arm", "B", "factor_of_safety")
+        fa_stress_a, fa_stress_src_a = _link_field("forearm", "A", "max_von_mises_mpa")
+        fa_stress_b, fa_stress_src_b = _link_field("forearm", "B", "max_von_mises_mpa")
+        fa_fos_a, fa_fos_src_a = _link_field("forearm", "A", "factor_of_safety")
+        fa_fos_b, fa_fos_src_b = _link_field("forearm", "B", "factor_of_safety")
+        yield_mpa = _get(fea, "material.yield_mpa")
+        yield_src = _src(FEA_PROOF, "material.yield_mpa", yield_mpa is not None)
+        not_checked = fea.get("not_checked")
+        not_checked_src = _src(FEA_PROOF, "not_checked", isinstance(not_checked, list))
+
+        stress_facts = [
             _fact(
-                "Link structural FEM",
+                "Upper arm peak stress at elbow stall",
+                ua_stress_a,
+                ua_stress_b,
+                "MPa",
+                ua_stress_src_a,
+                ua_stress_src_b,
+                "checked" if ua_stress_a is not None else "not run",
+                "checked" if ua_stress_b is not None else "not run",
+            ),
+            _fact(
+                "Upper arm factor of safety",
+                ua_fos_a,
+                ua_fos_b,
+                "x",
+                ua_fos_src_a,
+                ua_fos_src_b,
+                "not run" if ua_fos_a is None else ("checked" if ua_fos_a >= 2 else "fails"),
+                "not run" if ua_fos_b is None else ("checked" if ua_fos_b >= 2 else "fails"),
+                "rule: >= 2",
+            ),
+            _fact(
+                "Forearm peak stress at wrist stall",
+                fa_stress_a,
+                fa_stress_b,
+                "MPa",
+                fa_stress_src_a,
+                fa_stress_src_b,
+                "checked" if fa_stress_a is not None else "not run",
+                "checked" if fa_stress_b is not None else "not run",
+            ),
+            _fact(
+                "Forearm factor of safety",
+                fa_fos_a,
+                fa_fos_b,
+                "x",
+                fa_fos_src_a,
+                fa_fos_src_b,
+                "not run" if fa_fos_a is None else ("checked" if fa_fos_a >= 2 else "fails"),
+                "not run" if fa_fos_b is None else ("checked" if fa_fos_b >= 2 else "fails"),
+                "rule: >= 2",
+            ),
+            _fact(
+                "Printed PLA yield strength",
+                yield_mpa,
+                yield_mpa,
+                "MPa",
+                yield_src,
+                yield_src,
+                "given" if yield_mpa is not None else "not run",
+                "given" if yield_mpa is not None else "not run",
+            ),
+        ]
+        # The remaining parts: one factor-of-safety fact per part, the lowest of its load cases on each revision.
+        # A row counts only if the record marks it converged (or does not say); rev B is "not run" where it has no row.
+        other = fea.get("other_parts") if isinstance(fea.get("other_parts"), list) else []
+        parts = (("base_housing", "Base housing"), ("turntable", "Turntable"), ("wrist", "Wrist"),
+                 ("gripper_base", "Gripper base"), ("gripper_jaw", "Gripper jaw"))
+        for part, title in parts:
+            lowest: dict[str, tuple[int, dict[str, Any]]] = {}
+            for rev in ("A", "B"):
+                rows = [(i, r) for i, r in enumerate(other) if isinstance(r, dict) and r.get("part") == part and r.get("rev") == rev
+                        and isinstance(r.get("factor_of_safety"), (int, float)) and r.get("converged", True) is not False]
+                if rows:
+                    lowest[rev] = min(rows, key=lambda ir: ir[1]["factor_of_safety"])
+            if "A" not in lowest:
+                continue
+            (ia, ra), b = lowest["A"], lowest.get("B")
+            fos_b = b[1]["factor_of_safety"] if b else None
+            stress_facts.append(_fact(
+                f"{title} factor of safety ({ra.get('case')})",
+                ra["factor_of_safety"],
+                fos_b,
+                "x",
+                _src(FEA_PROOF, f"other_parts.{ia}.factor_of_safety", True),
+                _src(FEA_PROOF, f"other_parts.{b[0]}.factor_of_safety", True) if b else None,
+                "checked" if ra["factor_of_safety"] >= 2 else "fails",
+                "not run" if fos_b is None else ("checked" if fos_b >= 2 else "fails"),
+                "rule: >= 2" if b else "rule: >= 2; rev B not run",
+            ))
+        unresolved = fea.get("unresolved") if isinstance(fea.get("unresolved"), list) else []
+        for i, u in enumerate(unresolved):
+            if not isinstance(u, dict) or not u.get("part"):
+                continue
+            stress_facts.append(_fact(
+                str(u.get("title") or u["part"].replace("_", " ").capitalize()),
                 None,
                 None,
                 None,
-                not_modelled,
-                not_modelled,
+                _src(FEA_PROOF, f"unresolved.{i}.reading", True),
+                None,
                 "not run",
                 "not run",
-                "no FEM on the links yet; not recorded",
-            )
-        ],
-        "iteration": None,
-    }
+                "unresolved; see the record",
+            ))
+        stage_stress: dict[str, Any] = {
+            "key": "stress",
+            "title": "Link stress (FEM)",
+            "shows": "stall-torque stress on the printed arm links (FieldCraft, linear static)",
+            "note": fea.get("verdict"),
+            "limits": not_checked if isinstance(not_checked, list) else [],
+            "facts": stress_facts,
+            "iteration": None,
+        }
+    else:
+        not_modelled = f"{README_REL}:Not modelled yet (check before printing)"
+        stage_stress = {
+            "key": "stress",
+            "title": "Link stress (FEM)",
+            "shows": "printed link meshes with no FEM overlay",
+            "facts": [
+                _fact(
+                    "Link structural FEM",
+                    None,
+                    None,
+                    None,
+                    not_modelled,
+                    not_modelled,
+                    "not run",
+                    "not run",
+                    "no FEM on the links yet; not recorded",
+                )
+            ],
+            "iteration": None,
+        }
 
     # Stage 5: power
     fuse_hold_key = "electrical.currents.per_port.fuse_hold_a"

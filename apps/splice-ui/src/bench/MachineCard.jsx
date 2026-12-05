@@ -2,6 +2,13 @@ import { formatValue, statusClass } from "./machineScene.js";
 
 export const KEY_FACTS = {
   requirements: ["Reach requirement", "Reach (tool from yaw axis)"],
+  // A key matches its label exactly or with the load case in brackets after it: "Gripper base factor of safety (gripper stall)".
+  stress: [
+    "Gripper base factor of safety",
+    "Gripper jaw factor of safety",
+    "Upper arm factor of safety",
+    "Forearm factor of safety",
+  ],
   power: ["Holding current (stretched)", "All joints stalled current", "Servo bus protocol"],
   copper: [
     "Per-port track width",
@@ -47,19 +54,16 @@ function splitFacts(stage) {
   const facts = stage?.facts ?? [];
   const keyLabels = KEY_FACTS[stage?.key];
   if (!keyLabels) return { primary: facts, more: [] };
-  const byLabel = new Map();
-  for (const f of facts) {
-    if (!byLabel.has(f.label)) byLabel.set(f.label, f);
-  }
   const primary = [];
   const shown = new Set();
   for (const label of keyLabels) {
-    const match = byLabel.get(label);
+    const match = facts.find((f) => f.label === label || String(f.label ?? "").startsWith(`${label} (`));
     if (match) {
       primary.push(match);
       shown.add(match);
     }
   }
+  if (!primary.length) return { primary: facts, more: [] };
   const more = facts.filter((f) => !shown.has(f));
   return { primary, more };
 }
@@ -104,7 +108,10 @@ export function FactsTable({ facts, activeRev, bothActive }) {
       <tbody>
         {facts.map((f, i) => (
           <tr key={`${f.label}-${i}`}>
-            <th scope="row">{f.label}</th>
+            <th scope="row">
+              {f.label}
+              {f.note && <span className="wb-machine-fact-note">{f.note}</span>}
+            </th>
             <FactCell
               value={f.a}
               unit={f.unit}
@@ -154,6 +161,7 @@ export function StageDetails({ stage, rev, bothActive, selectedIter = null, onSe
   return (
     <>
       {stage.shows && <p className="wb-machine-shows">{stage.shows}</p>}
+      {stage.note && <p className="wb-machine-note">{stage.note}</p>}
 
       <FactsTable facts={primary} activeRev={rev} bothActive={bothActive} />
 
@@ -205,6 +213,17 @@ export function StageDetails({ stage, rev, bothActive, selectedIter = null, onSe
                 <strong>{p.name}</strong>
                 {p.what_was_taken ? `, ${p.what_was_taken}` : ""}
               </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {Array.isArray(stage.limits) && stage.limits.length > 0 && (
+        <div className="wb-machine-section">
+          <h4 className="wb-machine-subhead">Not covered</h4>
+          <ul className="wb-machine-limits">
+            {stage.limits.map((item, idx) => (
+              <li key={idx}>{String(item)}</li>
             ))}
           </ul>
         </div>

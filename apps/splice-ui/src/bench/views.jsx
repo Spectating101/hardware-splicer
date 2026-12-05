@@ -115,79 +115,211 @@ export function BoardView({ spine }) {
   );
 }
 
+function isHsRow(value) {
+  if (value === undefined || value === null) return false;
+  const text = String(value);
+  return text.startsWith("HS") || text.startsWith("Hardware Splicer");
+}
+
+function checkersHeadline(checkers) {
+  // Headline HS's own score only (the first HS row: rules fixed before the set), never a competitor's.
+  const row = (checkers?.rows ?? []).find((r) => typeof r?.caught === "number" && isHsRow(r.name));
+  if (!row) return null;
+  const figure = checkers.cases !== undefined && checkers.cases !== null
+    ? `${row.caught} / ${checkers.cases}`
+    : String(row.caught);
+  return { figure, label: `${row.name} · caught` };
+}
+
+function routersHeadline() {
+  // The routers section compares outside routers with each other; there is no HS figure to lead with.
+  return null;
+}
+
+function MeasureHeadline({ headline }) {
+  if (!headline) return null;
+  return (
+    <div className="wb-measure-headline">
+      <span className="wb-measure-figure mono">{headline.figure}</span>
+      <span className="wb-measure-figure-label">{headline.label}</span>
+    </div>
+  );
+}
+
+const MEASURE_SECTION_IDS = [
+  ["checkers", "measure-checkers"],
+  ["routers", "measure-routers"],
+  ["predictions", "measure-predictions"],
+];
+
+// The index follows reading: the current section is the last one whose top has passed a line 40% down the scrolling
+// pane, or the last section once the pane is scrolled to the bottom (a short last section never reaches the line).
+const READING_LINE = 0.4;
+
+function scrollParent(el) {
+  for (let node = el?.parentElement; node; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if ((overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight) return node;
+  }
+  return null;
+}
+
+function useSectionSpy(ids, onActive) {
+  const key = ids.join(",");
+  useEffect(() => {
+    if (!key || typeof document === "undefined") return undefined;
+    const els = key.split(",").map((id) => document.getElementById(id)).filter(Boolean);
+    if (!els.length) return undefined;
+    const pane = scrollParent(els[0]);
+    const target = pane ?? window;
+    const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (cb) => { cb(); return 0; };
+    const caf = typeof cancelAnimationFrame === "function" ? cancelAnimationFrame : () => {};
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const top = pane ? pane.getBoundingClientRect().top : 0;
+      const height = pane ? pane.clientHeight : window.innerHeight;
+      const atBottom = pane
+        ? pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2
+        : window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      const line = top + height * READING_LINE;
+      let current = els[0].id;
+      for (const el of els) {
+        if (el.getBoundingClientRect().top <= line) current = el.id;
+      }
+      onActive(atBottom && (pane ? pane.scrollTop > 0 : window.scrollY > 0) ? els[els.length - 1].id : current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = raf(update);
+    };
+    target.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      target.removeEventListener("scroll", onScroll);
+      if (frame) caf(frame);
+    };
+  }, [key, onActive]);
+}
+
 export function MeasuresView({ measures, onSelectPlugin, pluginNames }) {
+  const [activeId, setActiveId] = useState(null);
+  const presentIds = measures ? MEASURE_SECTION_IDS.filter(([k]) => measures[k]).map(([, id]) => id) : [];
+  useSectionSpy(presentIds, setActiveId);
   if (!measures) return <ViewEmpty text="Loading the measured records…" />;
   const { checkers, routers, predictions } = measures;
+  const sections = [
+    checkers && { id: "measure-checkers", title: "Schematic checkers on held-out bugs" },
+    routers && { id: "measure-routers", title: "Routers on designers' boards" },
+    predictions && { id: "measure-predictions", title: "Prediction ledger" },
+  ].filter(Boolean);
+  const currentId = activeId && sections.some((s) => s.id === activeId) ? activeId : sections[0]?.id ?? null;
+
+  const jumpTo = (e, id) => {
+    e.preventDefault();
+    setActiveId(id);
+    const el = typeof document !== "undefined" ? document.getElementById(id) : null;
+    if (!el) return;
+    const reduced = typeof window !== "undefined" && typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView?.({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  };
+
   return (
     <div className="wb-measures">
-      {checkers && (
-        <section className="wb-measure">
-          <header>
-            <h2>Schematic checkers on held-out bugs</h2>
-            <span className="mono wb-record">{checkers.record}</span>
-          </header>
-          <p className="wb-question">{checkers.question}: {checkers.cases} cases, captured {checkers.captured}.</p>
-          <table className="wb-table wb-bars">
-            <thead><tr><th scope="col">Checker</th><th scope="col" className="num">Caught</th><th scope="col"><span className="sr-only">Share</span></th></tr></thead>
-            <tbody>
-              {checkers.rows.map((r) => (
-                <tr key={r.name} className={r.name.startsWith("HS") ? "is-hs" : r.name.startsWith("All") ? "is-all" : ""}>
-                  <th scope="row">{pluginNames?.has(r.name) || r.name === "KiCad ERC" ? pluginLink(r.name === "KiCad ERC" ? "KiCad ERC and DRC (kicad-cli)" : r.name, pluginNames, onSelectPlugin, r.name) : r.name}</th>
-                  <td className="num mono">{r.caught} / {checkers.cases}</td>
-                  <td className="bar"><span style={{ width: `${(100 * (r.caught ?? 0)) / (checkers.cases || 1)}%` }} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="wb-says">{checkers.says}</p>
-        </section>
+      {sections.length > 0 && (
+        <nav className="wb-measures-rail" aria-label="Measured sections">
+          <ol className="wb-measures-rail-steps">
+            {sections.map((s) => (
+              <li key={s.id}>
+                <a
+                  href={`#${s.id}`}
+                  className={`wb-measures-rail-step${s.id === currentId ? " is-current" : ""}`}
+                  aria-current={s.id === currentId ? "location" : undefined}
+                  onClick={(e) => jumpTo(e, s.id)}
+                >
+                  {s.title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
       )}
-      {routers && (
-        <section className="wb-measure">
-          <header>
-            <h2>Routers on designers' boards</h2>
-            <span className="mono wb-record">{routers.record}</span>
-          </header>
-          <p className="wb-question">{routers.question}</p>
-          <div className="wb-table-scroll">
-            <table className="wb-table">
-              <thead>
-                <tr><th scope="col" rowSpan={2}>Board</th><th scope="colgroup" colSpan={3}>KiCadRoutingTools</th><th scope="colgroup" colSpan={3}>Copper</th><th scope="colgroup" colSpan={2}>Designer</th></tr>
-                <tr>{["DRC err", "open", "vias", "DRC err", "open", "vias", "vias", "track mm"].map((h, i) => <th scope="col" className="num" key={i}>{h}</th>)}</tr>
-              </thead>
+      <div className="wb-measures-body">
+        <header className="wb-measures-head">
+          <span className="wb-measures-eyebrow mono">Measured records</span>
+          <h1>How HS performs against outside tools</h1>
+          <p className="wb-measures-desc">Each section is a recorded run; numbers are shown as recorded.</p>
+        </header>
+        {checkers && (
+          <section className="wb-measure" id="measure-checkers">
+            <header>
+              <h2>Schematic checkers on held-out bugs</h2>
+              <span className="mono wb-record">{checkers.record}</span>
+            </header>
+            <p className="wb-question">{checkers.question}: {checkers.cases} cases, captured {checkers.captured}.</p>
+            <MeasureHeadline headline={checkersHeadline(checkers)} />
+            <table className="wb-table wb-bars">
+              <thead><tr><th scope="col">Checker</th><th scope="col" className="num">Caught</th><th scope="col"><span className="sr-only">Share</span></th></tr></thead>
               <tbody>
-                {routers.rows.map((r) => (
-                  <tr key={r.board}>
-                    <th scope="row" className="mono">{r.board}</th>
-                    <Cells v={r.krt} keys={["drc_errors", "unconnected", "vias"]} />
-                    <Cells v={r.copper} keys={["drc_errors", ["unconnected", "unrouted"], "vias"]} />
-                    <Cells v={r.designer} keys={["vias", "track_length_mm"]} />
+                {checkers.rows.map((r) => (
+                  <tr key={r.name} className={isHsRow(r.name) ? "is-hs" : r.name.startsWith("All") ? "is-all" : ""}>
+                    <th scope="row">{pluginNames?.has(r.name) || r.name === "KiCad ERC" ? pluginLink(r.name === "KiCad ERC" ? "KiCad ERC and DRC (kicad-cli)" : r.name, pluginNames, onSelectPlugin, r.name) : r.name}</th>
+                    <td className="num mono">{r.caught} / {checkers.cases}</td>
+                    <td className="bar"><span style={{ width: `${(100 * (r.caught ?? 0)) / (checkers.cases || 1)}%` }} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-          <p className="wb-says">{routers.says}</p>
-          {routers.limits && <p className="wb-boundary">{routers.limits}</p>}
-        </section>
-      )}
-      {predictions && (
-        <section className="wb-measure">
-          <header>
-            <h2>Prediction ledger</h2>
-            <span className="mono wb-record">{predictions.record}</span>
-          </header>
-          <p className="wb-question">{predictions.rule}</p>
-          <table className="wb-table">
-            <thead><tr><th scope="col">Id</th><th scope="col">Design</th><th scope="col">Quantity</th><th scope="col">Status</th></tr></thead>
-            <tbody>
-              {predictions.rows.map((p) => (
-                <tr key={p.id}><td className="mono">{p.id}</td><td>{p.design}</td><td>{p.quantity}</td><td className="mono">{p.status}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
+            <p className="wb-says">{checkers.says}</p>
+          </section>
+        )}
+        {routers && (
+          <section className="wb-measure" id="measure-routers">
+            <header>
+              <h2>Routers on designers' boards</h2>
+              <span className="mono wb-record">{routers.record}</span>
+            </header>
+            <p className="wb-question">{routers.question}</p>
+            <MeasureHeadline headline={routersHeadline(routers)} />
+            <div className="wb-table-scroll">
+              <table className="wb-table">
+                <thead>
+                  <tr><th scope="col" rowSpan={2}>Board</th><th scope="colgroup" colSpan={3}>KiCadRoutingTools</th><th scope="colgroup" colSpan={3}>Copper</th><th scope="colgroup" colSpan={2}>Designer</th></tr>
+                  <tr>{["DRC err", "open", "vias", "DRC err", "open", "vias", "vias", "track mm"].map((h, i) => <th scope="col" className="num" key={i}>{h}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {routers.rows.map((r) => (
+                    <tr key={r.board} className={isHsRow(r.board) ? "is-hs" : ""}>
+                      <th scope="row" className="mono">{r.board}</th>
+                      <Cells v={r.krt} keys={["drc_errors", "unconnected", "vias"]} />
+                      <Cells v={r.copper} keys={["drc_errors", ["unconnected", "unrouted"], "vias"]} />
+                      <Cells v={r.designer} keys={["vias", "track_length_mm"]} />
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="wb-says">{routers.says}</p>
+            {routers.limits && <p className="wb-boundary">{routers.limits}</p>}
+          </section>
+        )}
+        {predictions && (
+          <section className="wb-measure" id="measure-predictions">
+            <header>
+              <h2>Prediction ledger</h2>
+              <span className="mono wb-record">{predictions.record}</span>
+            </header>
+            <p className="wb-question">{predictions.rule}</p>
+            <table className="wb-table">
+              <thead><tr><th scope="col">Id</th><th scope="col">Design</th><th scope="col">Quantity</th><th scope="col">Status</th></tr></thead>
+              <tbody>
+                {predictions.rows.map((p) => (
+                  <tr key={p.id} className={isHsRow(p.id) ? "is-hs" : ""}><td className="mono">{p.id}</td><td>{p.design}</td><td>{p.quantity}</td><td className="mono">{p.status}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
@@ -209,62 +341,124 @@ export function ResultView({ run, tools }) {
     );
   }
   const env = run.env;
+  const hasStringSummary = typeof env?.summary === "string" && env.summary.length > 0;
+  const hasStructuredSummary = env?.summary && typeof env.summary !== "string";
+  const tables = env ? tablesOf(env.result) : [];
   return (
     <div className="wb-result">
-      <header className="wb-runbar">
-        <div className="wb-runbar-main">
-          <h2>{toolTitle(run.tool)} <span className="mono wb-dim">{run.tool}</span></h2>
+      <header className="wb-result-head wb-runbar">
+        <span className="wb-result-eyebrow mono">Result · {run.tool}</span>
+        <h2>{hasStringSummary ? env.summary : toolTitle(run.tool)}</h2>
+        <div className="wb-result-meta wb-runbar-main">
           <span className={`wb-status is-${run.status}`}>{STATUS[run.status]}</span>
-          {run.ms !== null && <span className="wb-runbar-meta mono">{fmtMs(run.ms)}</span>}
+          {run.ms !== null && run.ms !== undefined && <span className="wb-runbar-meta mono">{fmtMs(run.ms)}</span>}
         </div>
+        {hasStructuredSummary && (
+          <div className="wb-result-summary-tree"><JsonTree value={env.summary} open /></div>
+        )}
       </header>
-      {run.status === "running" && <p className="wb-muted">Running on the HS engine…</p>}
-      {run.status === "error" && <p className="wb-error-text">{run.error}</p>}
-      {env && (
-        <>
-          {env.summary && <p className="wb-summary">{typeof env.summary === "string" ? env.summary : <JsonTree value={env.summary} open />}</p>}
-          {env.problems?.length > 0 && (
-            <section className="wb-block">
-              <h3>Problems <span className="wb-count">{env.problems.length}</span></h3>
-              <ul className="wb-problems">{env.problems.map((p, i) => <li key={i}>{typeof p === "string" ? p : JSON.stringify(p)}</li>)}</ul>
-            </section>
-          )}
-          {env.claim_boundary && (
-            <section className="wb-block">
-              <h3>What this does not show</h3>
-              <p className="wb-boundary">{typeof env.claim_boundary === "string" ? env.claim_boundary : JSON.stringify(env.claim_boundary)}</p>
-            </section>
-          )}
-          {env.sources?.length > 0 && (
-            <section className="wb-block">
-              <h3>Sources <span className="wb-count">{env.sources.length}</span></h3>
-              <ul className="wb-sources">{env.sources.map((s, i) => <li key={i}><SourceLine s={s} /></li>)}</ul>
-            </section>
-          )}
-          {tablesOf(env.result).map(([key, rows, cols]) => (
-            <section className="wb-block" key={key}>
-              <h3>{key} <span className="wb-count">{rows.length}</span></h3>
-              <div className="wb-table-scroll">
-                <table className="wb-table">
-                  <thead><tr>{cols.map((c) => <th scope="col" key={c} className={rows.every((r) => typeof r[c] !== "string") && rows.some((r) => typeof r[c] === "number") ? "num" : ""}>{c}</th>)}</tr></thead>
-                  <tbody>
-                    {rows.slice(0, 60).map((r, i) => (
-                      <tr key={i}>{cols.map((c) => <td key={c} className={rows.every((x) => typeof x[c] !== "string") && rows.some((x) => typeof x[c] === "number") ? "num mono" : ""}>{cell(r[c])}</td>)}</tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {rows.length > 60 && <p className="wb-muted">First 60 of {rows.length}; all of them are in the raw result below.</p>}
-            </section>
-          ))}
-          <details className="wb-raw">
-            <summary>Raw result and arguments</summary>
-            <div className="wb-tree mono"><JsonTree value={env.result} open depth={0} /></div>
-            <pre className="wb-args mono">{JSON.stringify(run.args, null, 2)}</pre>
-          </details>
-        </>
-      )}
+      <div className="wb-result-body">
+        {run.status === "running" && !run.events?.length && <p className="wb-muted">Running on the HS engine…</p>}
+        {run.events?.length > 0 && <RunProgress events={run.events} running={run.status === "running"} />}
+        {run.status === "error" && <p className="wb-error-text">{run.error}</p>}
+        {env && (
+          <>
+            {env.problems?.length > 0 && (
+              <section className="wb-block">
+                <h3>Problems <span className="wb-count">{env.problems.length}</span></h3>
+                <ul className="wb-problems">{env.problems.map((p, i) => <li key={i}>{typeof p === "string" ? p : JSON.stringify(p)}</li>)}</ul>
+              </section>
+            )}
+            {tables.length > 0 && (
+              <section className="wb-block">
+                <h3>Result</h3>
+                <div className="wb-result-tables">
+                  {tables.map(([key, rows, cols]) => (
+                    <div className="wb-result-table" key={key}>
+                      <h4 className="wb-result-table-name">{key} <span className="wb-count">{rows.length}</span></h4>
+                      <div className="wb-table-scroll">
+                        <table className="wb-table">
+                          <thead><tr>{cols.map((c) => <th scope="col" key={c} className={rows.every((r) => typeof r[c] !== "string") && rows.some((r) => typeof r[c] === "number") ? "num" : ""}>{c}</th>)}</tr></thead>
+                          <tbody>
+                            {rows.slice(0, 60).map((r, i) => (
+                              <tr key={i} className={isHsRow(r[cols[0]]) ? "is-hs" : ""}>
+                                {cols.map((c) => <td key={c} className={rows.every((x) => typeof x[c] !== "string") && rows.some((x) => typeof x[c] === "number") ? "num mono" : ""}>{cell(r[c])}</td>)}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {rows.length > 60 && <p className="wb-muted">First 60 of {rows.length}; all of them are in the raw result below.</p>}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+            {env.sources?.length > 0 && (
+              <section className="wb-block">
+                <h3>Sources <span className="wb-count">{env.sources.length}</span></h3>
+                <ul className="wb-sources">{env.sources.map((s, i) => <li key={i}><SourceLine s={s} /></li>)}</ul>
+              </section>
+            )}
+            {env.claim_boundary && (
+              <section className="wb-block">
+                <h3>Claim boundary</h3>
+                <p className="wb-boundary">{typeof env.claim_boundary === "string" ? env.claim_boundary : JSON.stringify(env.claim_boundary)}</p>
+              </section>
+            )}
+            <details className="wb-raw">
+              <summary>Raw result (JSON)</summary>
+              <div className="wb-tree mono"><JsonTree value={env.result} open depth={0} /></div>
+              <pre className="wb-args mono">{JSON.stringify(run.args, null, 2)}</pre>
+            </details>
+          </>
+        )}
+      </div>
     </div>
+  );
+}
+
+const fmtNum = (n) => (typeof n === "number" ? n.toLocaleString("en-US") : n);
+
+/** One line per progress event a long tool sent: each case, each mesh as it finishes, and the step still running. */
+export function progressLines(events) {
+  const lines = [];
+  for (const e of events) {
+    const where = e.cases > 1 ? `${e.case_index}/${e.cases} ` : "";
+    if (e.event === "case_start") lines.push({ key: `c${e.index}`, kind: "case", text: `Case ${e.index} of ${e.of}: ${e.case}`, open: true });
+    else if (e.event === "case_done") {
+      const c = lines.find((l) => l.key === `c${e.index}`);
+      if (c) { c.open = false; c.result = e.factor_of_safety != null ? `factor of safety ${e.factor_of_safety}` : (e.note ?? "did not run"); }
+    } else if (e.event === "mesh_start") {
+      lines.push({ key: `m${where}${e.index}`, kind: "mesh", text: `${e.mesh_size_mm} mm mesh (${e.index} of ${e.of})`, open: true, t: e.t });
+    } else if (e.event === "mesh_done" || e.event === "mesh_stopped") {
+      const m = lines.find((l) => l.key === `m${where}${e.index}` && l.open);
+      if (!m) continue;
+      m.open = false;
+      m.result = e.event === "mesh_done"
+        ? `peak ${e.peak_mpa} MPa · ${fmtNum(e.nodes)} nodes · ${Math.round(e.t - (m.t ?? e.t))} s`
+        : `did not run: ${e.error}`;
+      m.failed = e.event === "mesh_stopped";
+    }
+  }
+  return lines;
+}
+
+function RunProgress({ events, running }) {
+  const lines = progressLines(events);
+  const last = events[events.length - 1];
+  return (
+    <section className="wb-block" aria-live="polite">
+      <h3>Progress {running && last?.t != null && <span className="wb-count mono">{Math.round(last.t)} s</span>}</h3>
+      <ol className="wb-progress">
+        {lines.map((l) => (
+          <li key={l.key} className={`is-${l.kind}${l.open && running ? " is-open" : ""}${l.failed ? " is-failed" : ""}`}>
+            <span className="wb-progress-step">{l.text}</span>
+            <span className="wb-progress-result mono">{l.open ? (running ? "running…" : "stopped") : l.result}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

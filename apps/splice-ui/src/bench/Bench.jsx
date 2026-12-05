@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./bench.css";
-import { fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, runTool } from "./benchApi.js";
+import { fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, runToolJob } from "./benchApi.js";
 import { EXAMPLES } from "./catalog.js";
 import { argsFromValues, valuesFromArgs } from "./SchemaForm.jsx";
 import { Icon } from "./icons.jsx";
@@ -105,12 +105,13 @@ export default function Bench({ onNavigate }) {
     if (Object.keys(errors).length) { setFormErrors((e) => ({ ...e, [tool.name]: errors })); return; }
     const id = `r${++seq.current}`;
     const started = performance.now();
-    setRuns((r) => [{ id, tool: tool.name, args, status: "running", env: null, error: null, ms: null, time: clock() }, ...r].slice(0, 200));
+    setRuns((r) => [{ id, tool: tool.name, args, status: "running", env: null, error: null, ms: null, time: clock(), events: [] }, ...r].slice(0, 200));
     setActiveRunId(id);
     setTab("result");
     setPane("view");
     try {
-      const env = await runTool(tool.name, args);
+      const onProgress = (events) => setRuns((r) => r.map((x) => (x.id === id && x.status === "running" ? { ...x, events } : x)));
+      const env = await runToolJob(tool.name, args, { onProgress });
       const status = env?.ok === false || (env?.problems?.length ?? 0) > 0 ? "problems" : "ok";
       setRuns((r) => r.map((x) => (x.id === id ? { ...x, env, status, ms: performance.now() - started } : x)));
     } catch (err) {
