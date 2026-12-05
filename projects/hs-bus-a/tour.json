@@ -1,0 +1,320 @@
+{
+ "schema": "hardware_splicer.board_tour.v1",
+ "board": "HS-BUS-A",
+ "summary": "A 70 x 56 mm two-layer board that replaces the ROBOTIS U2D2 and its power hub: USB-C in, a half-duplex DYNAMIXEL TTL bus out, and a 12 V input split into three fused servo ports. Nothing has been fabricated or powered.",
+ "authored": "Stops drafted by Neon (Gemini) from the README, design.py and verification.json on 2026-11-29 and checked line by line against those files; the design story written from the README and the board's commit history.",
+ "stops": [
+  {
+   "id": "usb-entry",
+   "title": "USB-C Input & ESD",
+   "refs": [
+    "J1",
+    "R1",
+    "R2",
+    "U4"
+   ],
+   "nets": [
+    "USB_DP",
+    "USB_DM",
+    "CC1",
+    "CC2",
+    "VBUS_5V"
+   ],
+   "flow": "usb",
+   "what": "J1 brings USB 2.0 data and 5 V power onto the left edge. R1 and R2 pull CC1 and CC2 down with 5.1 kohm, and U4 provides ESD protection on USB_DP and USB_DM.",
+   "why": "Designed for USB 2.0 over USB-C with 5.1 kohm CC pull-downs and a TI TPD2E2U06 ESD array. J1 overhangs the board edge on purpose.",
+   "checked": [
+    {
+     "says": "TPD2E2U06 VRWM is 5.5 V, ok for USB data",
+     "source": "verification.json:electrical.voltages.usb_esd"
+    },
+    {
+     "says": "DRC 0 errors; 2 J1 silkscreen edge warnings (overhang on purpose)",
+     "source": "verification.json:drc.violations"
+    },
+    {
+     "says": "Not checked: USB 2.0 impedance and signal integrity (12 Mb/s)",
+     "source": "verification.json:not_checked"
+    }
+   ]
+  },
+  {
+   "id": "usb-serial",
+   "title": "USB-to-Serial Bridge",
+   "refs": [
+    "U1",
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "R6",
+    "D2",
+    "R7",
+    "D3"
+   ],
+   "nets": [
+    "USB_DP",
+    "USB_DM",
+    "VBUS_5V",
+    "FT_3V3OUT",
+    "TXD",
+    "RXD",
+    "TXDEN",
+    "TXLED_N",
+    "TXLED_K",
+    "RXLED_N",
+    "RXLED_K"
+   ],
+   "flow": "data",
+   "what": "FTDI FT232RL (U1) converts USB into 5 V serial TXD, RXD, and TXDEN signals, and drives green TX (D2) and yellow RX (D3) LEDs via R6 and R7. C1-C4 decouple U1.",
+   "why": "U1's CBUS2 pin is TXDEN by factory default, so bus direction needs no EEPROM programming. C2, C3, and C4 were moved to 2.9-3.2 mm from their pins after layout review.",
+   "checked": [
+    {
+     "says": "CBUS2 factory default is TXDEN, so no EEPROM programming",
+     "source": "verification.json:electrical.half_duplex_circuit.direction_source"
+    },
+    {
+     "says": "C2, C3, C4 moved to 2.9-3.2 mm from U1 pins; DRC and parity clean",
+     "source": "README.md:Files"
+    },
+    {
+     "says": "Every symbol pin connected or declared unused (119 pins, pass)",
+     "source": "verification.json:schematic"
+    }
+   ]
+  },
+  {
+   "id": "half-duplex-buffers",
+   "title": "Half-Duplex Bus Buffers",
+   "refs": [
+    "U2",
+    "U3",
+    "C5",
+    "C6",
+    "R3",
+    "R4",
+    "R5"
+   ],
+   "nets": [
+    "TXD",
+    "RXD",
+    "TXDEN",
+    "DXL_DATA_BUF"
+   ],
+   "flow": "data",
+   "what": "Tri-state buffers U2 (transmit) and U3 (receive) share one DXL_DATA_BUF wire controlled by TXDEN. R3 and R4 pull RXD and data up to 5 V; R5 pulls TXDEN down.",
+   "why": "Follows ROBOTIS's TTL circuit but swaps 74LVC2G241 (needs 3.5 V high) for TI 74AHCT1G126 and 74AHCT1G125 (2.0 V high), since FT232RL guarantees only 3.2 V at 5 V.",
+   "checked": [
+    {
+     "says": "TXD & TXDEN: +1.2 V high margin, +0.2 V low margin (guaranteed)",
+     "source": "verification.json:electrical.logic_levels"
+    },
+    {
+     "says": "RXD: +2.44 V high, +0.56 V low; ROBOTIS 74LVC2G241 failed (-0.3 V)",
+     "source": "verification.json:electrical.logic_levels"
+    },
+    {
+     "says": "C6 moved to 2.9-3.2 mm from U3; U2's C5 stays at 4.5 mm",
+     "source": "README.md:Files"
+    }
+   ]
+  },
+  {
+   "id": "data-protection",
+   "title": "Data-Line Protection",
+   "refs": [
+    "R9",
+    "D5",
+    "TH1"
+   ],
+   "nets": [
+    "DXL_DATA_BUF",
+    "DXL_DATA_CLAMP",
+    "DXL_DATA"
+   ],
+   "flow": "data",
+   "what": "Between the buffers and servo connectors, 150 ohm resistor R9, 5.1 V Zener D5, and 100 ohm resettable PTC TH1 protect the DYNAMIXEL data line.",
+   "why": "Copied from Pollen Robotics' elec_grabette converter so a cable putting 12 V on the data pin meets R9 and TH1 while D5 holds the buffer side at 5.1 V.",
+   "checked": [
+    {
+     "says": "Pollen Robotics elec_grabette protection: 150 ohm, 5.1 V Zener, 24 V 100 ohm PTC",
+     "source": "verification.json:electrical.half_duplex_circuit.added_from_pollen"
+    },
+    {
+     "says": "KiCad schematic netlist matches design across all 22 nets; ERC 0 errors",
+     "source": "verification.json:schematic"
+    }
+   ]
+  },
+  {
+   "id": "power-input",
+   "title": "12 V Power Input",
+   "refs": [
+    "J2",
+    "D1",
+    "C7",
+    "C8",
+    "R8",
+    "D4"
+   ],
+   "nets": [
+    "VIN_12V",
+    "PWR_LED_A",
+    "GND"
+   ],
+   "flow": "power",
+   "what": "Screw terminal J2 brings 12 V in at the board edge. TVS diode D1 clamps surges, C7 (220 uF bulk) and C8 (100 nF) sit on the rail, and red LED D4 shows 12 V.",
+   "why": "A 2.5 mm trunk track handles the 5 A supply with low temperature rise, and D1 absorbs fast spikes. J2 was rotated to face the edge after the 3D render caught it.",
+   "checked": [
+    {
+     "says": "2.5 mm input track: 11.8 C rise at 5.0 A (IPC-2221, 1 oz copper)",
+     "source": "verification.json:electrical.currents.input_trunk"
+    },
+    {
+     "says": "SMBJ15CA: 15 V standoff, 24.4 V clamp; not wrong-supply protection",
+     "source": "verification.json:electrical.voltages.tvs"
+    },
+    {
+     "says": "Unkeyed J2 has no reverse-polarity protection; 12.0 V is XL430 max",
+     "source": "verification.json:electrical.voltages.reverse_polarity"
+    }
+   ]
+  },
+  {
+   "id": "servo-ports",
+   "title": "Fused Servo Ports",
+   "refs": [
+    "F1",
+    "F2",
+    "F3",
+    "J3",
+    "J4",
+    "J5"
+   ],
+   "nets": [
+    "VIN_12V",
+    "DXL_VDD1",
+    "DXL_VDD2",
+    "DXL_VDD3",
+    "DXL_DATA",
+    "GND"
+   ],
+   "flow": "power",
+   "what": "Three 2.5 A polyfuses (F1-F3) split VIN_12V onto separate 1.2 mm rails for JST ports J3, J4, and J5, combining 12 V, GND, and shared DXL_DATA for servos.",
+   "why": "Each 2.5 A hold fuse stays inside the JST port's 3 A rating. Split the arm across two ports so normal holding (1.57 A) stays low while a full 11.1 A stall trips fuses.",
+   "checked": [
+    {
+     "says": "2.5 A hold / 5 A trip within 3 A JST rating; 1.2 mm track +8.2 C at 2.5 A",
+     "source": "verification.json:electrical.currents.per_port"
+    },
+    {
+     "says": "Arm holds at 1.57 A, all-stalled 11.1 A; run across two ports",
+     "source": "verification.json:electrical.currents.arm"
+    },
+    {
+     "says": "Parts priced at JLCPCB/LCSC: US$9.18 (1) / US$8.37 (10); not yet fabricated",
+     "source": "README.md:HS-BUS-A: USB to DYNAMIXEL bus board for HS-ARM-A"
+    }
+   ]
+  }
+ ],
+ "story": [
+  {
+   "title": "Buffers swapped for guaranteed logic levels",
+   "refs": [
+    "U1",
+    "U2",
+    "U3"
+   ],
+   "nets": [
+    "TXD",
+    "TXDEN"
+   ],
+   "before": "ROBOTIS's reference circuit uses a 74LVC2G241, whose inputs need 3.5 V high at a 5 V supply.",
+   "after": "TI's 74AHCT1G126 (transmit) and 74AHCT1G125 (receive), whose inputs need 2.0 V.",
+   "why": "The FT232R only guarantees 3.2 V high, so the reference buffer misses by 0.3 V; the AHCT parts leave 1.2 V of margin.",
+   "source": "README.md:What the checks found"
+  },
+  {
+   "title": "Data line protected against a 12 V cable",
+   "refs": [
+    "R9",
+    "D5",
+    "TH1"
+   ],
+   "nets": [
+    "DXL_DATA_BUF",
+    "DXL_DATA_CLAMP",
+    "DXL_DATA"
+   ],
+   "before": "Buffers wired straight to the servo connectors' data pin.",
+   "after": "150 ohm series resistor, 5.1 V Zener and a 100 ohm resettable PTC between buffers and connectors.",
+   "why": "Taken from Pollen Robotics' production converter (elec_grabette, Apache-2.0): a cable that puts 12 V on the data pin cannot reach the buffers.",
+   "source": "README.md:Circuit"
+  },
+  {
+   "title": "LEDs pinned to exact part numbers",
+   "refs": [
+    "D2",
+    "D3",
+    "D4"
+   ],
+   "nets": [],
+   "before": "A keyword parts search for \"0603 LED yellow\" returned a white LED with a yellow lens.",
+   "after": "Every LED carries its LCSC code, and pricing marks each keyword match for a person to check.",
+   "why": "A keyword match can be the wrong part with the right words in its listing.",
+   "source": "README.md:What the checks found"
+  },
+  {
+   "title": "Screw terminal turned to face the edge",
+   "refs": [
+    "J2"
+   ],
+   "nets": [
+    "VIN_12V"
+   ],
+   "before": "The 3D render showed the terminal's wire entry facing into the board.",
+   "after": "The terminal is rotated so the wires enter from the board edge.",
+   "why": "The render made the mistake visible before anything was made.",
+   "source": "README.md:What the checks found"
+  },
+  {
+   "title": "Routed in one pass with 12 V widths as rules",
+   "refs": [
+    "J2",
+    "F1",
+    "F2",
+    "F3"
+   ],
+   "nets": [
+    "VIN_12V",
+    "DXL_VDD1",
+    "DXL_VDD2",
+    "DXL_VDD3"
+   ],
+   "before": "FreeRouting could not finish while the board had a keep-out area and locked, pre-routed power tracks.",
+   "after": "Every net routed in one pass, with the 12 V track widths set as net classes (2.5 mm input, 1.2 mm per port).",
+   "why": "The router completes when nothing is locked, and the net classes still force the power widths.",
+   "source": "README.md:What the checks found"
+  },
+  {
+   "title": "Decoupling capacitors moved beside their pins",
+   "refs": [
+    "C2",
+    "C3",
+    "C4",
+    "C6",
+    "U1",
+    "U3"
+   ],
+   "nets": [
+    "VBUS_5V",
+    "FT_3V3OUT"
+   ],
+   "before": "HS's decoupling check measured the FT232RL's VCC capacitor at 11.3 mm from its pin, VCCIO at 7.6 mm, 3V3OUT at 5.5 mm and U3's at 6.2 mm.",
+   "after": "C2, C3, C4 and C6 sit 2.9 to 3.2 mm from their pins; the board was re-routed DRC-clean.",
+   "why": "Copper's layout critique flagged the distance first; HS's own check measured it.",
+   "source": "README.md:Files"
+  }
+ ]
+}

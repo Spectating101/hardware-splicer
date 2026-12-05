@@ -74,3 +74,13 @@ VCCIO at 7.6 mm, 3V3OUT at 5.5 mm and U3's at 6.2 mm. C2, C3, C4 and C6 now sit 
 stays at 4.5 mm). The board was re-routed (DRC 0 errors, 0 unconnected, schematic parity clean) and the fabrication
 files regenerated; two new silkscreen warnings (C4's reference over copper, U3's reference against C6's outline) are
 cosmetic. `quote_2026-11-26.json` priced the earlier copper; the board size and layer count are unchanged.
+
+`renders/HS_BUS_A_PARTS.glb` is the 3D model the workbench builds the board from: parts, pads, silkscreen and mask, with
+no copper. The copper is drawn from `kicad/hs_bus_a.kicad_pcb` instead, so it can be routed on screen. To rebuild it, with
+the KiCad 9.0.2 3D models the build script uses:
+
+```sh
+kicad-cli pcb export glb -f -D KICAD9_3DMODEL_DIR=<kicad-3dmodels-9.0.2> --subst-models \
+  --include-pads --include-silkscreen --include-soldermask \
+  -o renders/HS_BUS_A_PARTS.glb kicad/hs_bus_a.kicad_pcb
+```
