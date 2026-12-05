@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from hardware_splicer import engineering_toolbelt as tb
 from hardware_splicer.integrations import kicad_mcp_pro as kmp
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,9 +49,41 @@ def test_a_text_item_shows_in_the_item_kinds_though_the_structural_diff_does_not
     assert "item_kinds_changed" in res["not_in_diff"]
 
 
+def test_a_missing_program_is_said_not_raised_through_the_toolbelt(tmp_path, monkeypatch):
+    monkeypatch.setattr(kmp, "missing_programs", lambda: ["Xvfb"])
+    env = tb.call("hs_kicad_live_edit", {"pcb": str(BOARD), "calls": [{"tool": "pcb_save"}], "out_dir": str(tmp_path)})
+    assert not env["ok"] and "Xvfb" in env["problems"][0]
+    assert "approves" in env["claim_boundary"] or "approve" in env["claim_boundary"]
+
+
 def test_only_a_kicad_pcb_is_edited(tmp_path):
     with pytest.raises(kmp.KiCadMcpError):
         kmp.live_edit(ROOT / "README.md", [{"tool": "pcb_save"}], work_dir=tmp_path)
+
+
+def test_an_edit_that_adds_drc_findings_is_reported_as_a_problem(tmp_path, monkeypatch):
+    state = {"n": 0}
+
+    def drc(board, work, label):
+        state["n"] += 1
+        return ({"ok": True, "violations": 2, "by_rule": {}, "unconnected": 0, "parity": 0, "kicad_version": "9.0.2"} if state["n"] == 1 else
+                {"ok": True, "violations": 6, "by_rule": {"clearance": 2}, "unconnected": 1, "parity": 0, "kicad_version": "9.0.2"})
+
+    _patch(monkeypatch, _fake_session(), drc)
+    env = tb.call("hs_kicad_live_edit", {"pcb": str(BOARD), "calls": [{"tool": "pcb_move_footprint", "args": {"reference": "D4"}}],
+                                         "out_dir": str(tmp_path)})
+    assert not env["ok"]
+    assert any("added DRC findings" in p for p in env["problems"])
+    assert env["result"]["drc_after"]["unconnected"] == 1
+
+
+def test_a_failed_tool_call_is_a_problem(tmp_path, monkeypatch):
+    def run(work, board, calls, *, profile, timeout_s, max_chars):
+        return {"ok": True, "calls": [{"tool": calls[0]["tool"], "ok": False, "error": "this server does not offer that tool in the live profile"}]}
+
+    _patch(monkeypatch, run)
+    env = tb.call("hs_kicad_live_edit", {"pcb": str(BOARD), "calls": [{"tool": "pcb_nope"}], "out_dir": str(tmp_path)})
+    assert not env["ok"] and "pcb_nope" in env["problems"][0]
 
 
 def test_the_session_command_is_sandboxed_without_network(tmp_path):

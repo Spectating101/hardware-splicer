@@ -1466,6 +1466,33 @@ def _repair_scenario(args, project):
     return _envelope(ok, summary, res, problems=problems, boundary=DEADBOARD_BOUNDARY)
 
 
+def _kicad_live_edit(args, project):
+    """Edit a copy of a board in a live KiCad through kicad-mcp-pro (headless), then recheck it with HS's own checks."""
+    from .integrations import kicad_mcp_pro as kmp
+
+    def _resolve(raw: str) -> Path:
+        p = Path(str(raw)).expanduser()
+        if not p.is_absolute():
+            p = (project.root / p) if project else (REPO / p)
+        return p
+
+    try:
+        res = kmp.live_edit(_resolve(str(args["pcb"])), [{"tool": c["tool"], "args": c.get("args") or {}} for c in args["calls"]],
+                            work_dir=_resolve(str(args["out_dir"])), profile=str(args.get("profile") or "full"))
+    except (kmp.KiCadMcpUnavailable, kmp.KiCadMcpError) as exc:
+        return _envelope(False, str(exc), {"error": str(exc)}, problems=[str(exc)], boundary=kmp.BOUNDARY)
+    problems = [f"{c['tool']}: {c.get('error') or c.get('text') or 'failed'}" for c in res["calls"] if not c.get("ok")]
+    if not res["session_ok"]:
+        problems.append(str(res.get("session_error") or "the live session failed"))
+    before, after = res["drc_before"], res["drc_after"]
+    if before.get("ok") and after.get("ok") and after["violations"] + after["unconnected"] > before["violations"] + before["unconnected"]:
+        problems.append(f"the edit added DRC findings: {before['violations']} violation(s) and {before['unconnected']} unconnected "
+                        f"before, {after['violations']} and {after['unconnected']} after")
+    summary = (f"{len(res['calls'])} call(s) in a live KiCad in {res['seconds']} s; DRC {before.get('violations')} -> "
+               f"{after.get('violations')} violation(s), {before.get('unconnected')} -> {after.get('unconnected')} unconnected")
+    return _envelope(not problems, summary, res, problems=problems, boundary=kmp.BOUNDARY)
+
+
 def _arm_kinematics(args, project):
     """Typed arm proposal: reach and payload torque checks, a URDF on the project, and PyBullet FK/IK/workspace checks."""
     from . import robot_arm_design as rad, robot_arm_kinematics as rak
@@ -1884,6 +1911,17 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "seed": {"type": "integer"}, "out_dir": {"type": "string"}},
                   ["pcb", "objectives", "out_dir"]), _repair_scenario,
              check_key=lambda a: f"repair_scenario:{a.get('pcb')}", category="artifact"),
+    ToolSpec("hs_kicad_live_edit", "Edit a copy of a KiCad board in a running KiCad (headless, sandboxed, via kicad-mcp-pro) and recheck "
+             "it: kicad-cli DRC before and after, HS's structural diff, and the item kinds the diff does not read. The original "
+             "board is not touched; nothing is approved.",
+             _obj({"pcb": {"type": "string", "description": ".kicad_pcb to copy and edit"},
+                   "calls": {"type": "array", "items": {"type": "object"},
+                             "description": "[{tool: 'pcb_move_footprint', args: {reference: 'D4', x_mm: 148, y_mm: 148}}, ...]; "
+                                            "pcb_save is added at the end"},
+                   "out_dir": {"type": "string", "description": "work folder: the edited project copy and the DRC reports land here"},
+                   "profile": {"type": "string", "description": "kicad-mcp-pro profile (default full)"}},
+                  ["pcb", "calls", "out_dir"]), _kicad_live_edit,
+             check_key=lambda a: f"kicad_live_edit:{a.get('pcb')}", category="artifact"),
     ToolSpec("hs_arm_kinematics", "Check a typed robot-arm proposal (joints with axis, link length, limits, actuator): reach and "
              "payload torque against requirements, a URDF saved on the project, and PyBullet forward/inverse kinematics, "
              "workspace and self-collision. Feed the URDF to hs_motion_sweep.",
