@@ -1,0 +1,26 @@
+{
+ "schema": "hardware_splicer.limb_trial.v1",
+ "captured": "2026-12-05",
+ "tested_by": "Hardware Splicer (public repository Spectating101/hardware-splicer)",
+ "method": "Each repository cloned at depth 1 and read before anything ran; third-party code ran only in a bwrap sandbox with no network (Python read-only scripts with -I); no model or paid-API call was made and no key was read.",
+ "tool": "sand3d",
+ "source": "https://github.com/Sandflow-ai/sand3d",
+ "commit": "07f0e41d (2026-12-02)",
+ "licence": "Apache-2.0",
+ "licence_file": "LICENSE (Apache-2.0)",
+ "needs": "Python 3.13 (or 3.11) and Blender's bpy 5.2 as a pip package (959 MB environment); no account and no model call (it is a library an LLM would write programs for)",
+ "size": "26 MB repository, 959 MB virtual environment",
+ "hs_job": "HS-BUS-A's bare board (70 x 56 x 1.6 mm, four 3.2 mm mounting holes) as a sand3d program, exported to STL",
+ "ran": [
+  "a 5-line program built and exported in the sandbox: 412 triangles, volume 6221.1 mm3 against 6220.5 mm3 analytically (0.01%, circle faceting), 70.0 x 1.6 mm extents",
+  "read: it models and exports meshes (GLB, URDF, USD, IFC, OBJ, STL); its API reference lists no STEP or mesh import and no STEP or B-rep export"
+ ],
+ "measured": "runs headless and offline; a board plate matches analytic volume to 0.01%; output is a triangle mesh, never STEP",
+ "hs_already_had": "CadQuery B-rep parts and STEP (every HS part), mesh2cad for STL to STEP, URDF export and checks (robot_arm_kinematics, robot_model_import)",
+ "verdict": "dropped",
+ "reason": "A mesh modeller over Blender: it cannot feed HS's STEP-based checks (FieldCraft, step_fit, hs_print_check), and its URDF and assembly export repeats what HS already writes. Its edge is fewer tokens when a model writes the program, which needs a model call HS did not make.",
+ "reopen_if": "HS needs a rendered or animated asset with named joints from a program, not an engineering part",
+ "raw": [
+  "board.py"
+ ]
+}

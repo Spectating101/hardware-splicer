@@ -136,9 +136,10 @@
    "name": "sand3d",
    "source": "https://github.com/Sandflow-ai/sand3d",
    "licence": "Apache-2.0",
-   "how": "candidate (needs Blender's bpy)",
-   "status": "candidate",
-   "measured": "not compared yet"
+   "how": "dropped: a mesh modeller over Blender's bpy (959 MB) with no STEP output, so HS's STEP-based checks cannot read what it makes",
+   "status": "dropped",
+   "measured": "runs headless and offline; a board plate matches analytic volume to 0.01%; output is a triangle mesh, never STEP",
+   "record": "examples/limb_trials_20261205/sand3d/record.json"
   },
   {
    "role": "cad",
