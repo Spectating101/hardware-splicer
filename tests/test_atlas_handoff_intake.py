@@ -113,8 +113,8 @@ def test_ingest_valid_packet_diffs_against_external_tools_and_preserves_non_prom
     assert "aklofas/kicad-happy" in integrated_slugs
     assert "drandyhaas/kicadroutingtools" in integrated_slugs
     assert "i2cjak/backplane" in integrated_slugs
-    assert "forgecad/forgecad-public-kit" in known_slugs
-    assert "oaslananka/kicad-mcp-pro" in known_slugs
+    assert "oaslananka/kicad-mcp-pro" in integrated_slugs
+    assert "forgecad/forgecad-public-kit" in known_slugs, "a dropped tool is known, not integrated"
     assert "untracked-org/untested-kicad-tool" in new_slugs
 
 
