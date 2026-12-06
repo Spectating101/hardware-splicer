@@ -6,7 +6,8 @@ on the intakes only (`run/run_cases.py`, which records every input the operating
 (`run/outputs.sha256`), and only then were the sealed files opened and scored against `run/RUBRIC.md`, which was
 written first. This is replay evidence about whether the tools fit real joints. It is not physical proof of anything.
 
-Scored after the outputs were frozen.
+Scored after the outputs were frozen. The frozen outputs are in `run/frozen/`; the runner wrote them to a folder named `outputs`, a name this
+repository ignores, so the folder was renamed when the record was filed. The files and their digests are unchanged.
 
 HS at 625669e7. Four documented builds by other people; the tool saw only cases/*/intake.json.
 Selection was not fully blind on the worker's side (it read outcomes before keeping cases; see sealed/selection_log.md).

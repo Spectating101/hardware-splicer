@@ -1,0 +1,226 @@
+[
+ {
+  "args": {
+   "needs": {
+    "duct4in": [
+     "duct_inside_diameter_mm",
+     "duct_outside_diameter_mm",
+     "part_envelope_mm"
+    ],
+    "fan120": [
+     "fan_frame_size_mm",
+     "fan_mount_hole_pitch_mm",
+     "mount_hole_diameter_mm"
+    ]
+   },
+   "parts": [
+    {
+     "part_id": "fan120"
+    },
+    {
+     "part_id": "duct4in"
+    }
+   ],
+   "project_id": "connect-a-120-mm-pc-case-fan-to-the-end--0cdfed"
+  },
+  "ok": true,
+  "problems": [],
+  "result": {
+   "claim_boundary": "Readings and declarations as typed by the operator, checked only for unit, shape and plausible range. They are not attested bench evidence and change no check result: run each check again on the new numbers.",
+   "instruments": [
+    "caliper",
+    "ruler"
+   ],
+   "safety": [],
+   "schema": "hardware_splicer.part_parameters.v1",
+   "to_look_up": [
+    {
+     "ask": "HS has no instruction for this parameter; find it in the part's documentation.",
+     "instrument": null,
+     "key": "duct_inside_diameter_mm",
+     "measurable": false,
+     "part_id": "duct4in",
+     "why": "missing"
+    },
+    {
+     "ask": "HS has no instruction for this parameter; find it in the part's documentation.",
+     "instrument": null,
+     "key": "duct_outside_diameter_mm",
+     "measurable": false,
+     "part_id": "duct4in",
+     "why": "missing"
+    }
+   ],
+   "to_measure": [
+    {
+     "applies_to": "part",
+     "ask": "Measure the center-to-center spacing in millimeters between adjacent corner mounting holes on the fan frame using calipers.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "fan_mount_hole_pitch_mm",
+     "measurable": true,
+     "note": "Open-frame vs closed-corner fan flanges take different screw lengths even when hole pitch matches.",
+     "part_id": "fan120",
+     "rule_out_first": true,
+     "safety": null,
+     "shape": "scalar",
+     "typical_tolerance": 0.2,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "part",
+     "ask": "Measure the part's overall outer length, width and height in millimetres across the widest points, including shafts and connectors, with a caliper, or a ruler if the part is longer than the caliper.",
+     "conditions_required": [],
+     "instrument": "ruler",
+     "key": "part_envelope_mm",
+     "measurable": true,
+     "note": "Include protruding shafts, mounting ears, and plugged-in connector housings in the bounding box.",
+     "part_id": "duct4in",
+     "rule_out_first": true,
+     "safety": null,
+     "shape": "xyz",
+     "typical_tolerance": 0.2,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "part",
+     "ask": "Measure the fan housing's outer width, height and thickness in millimetres with a caliper, or a ruler for a frame wider than the caliper.",
+     "conditions_required": [],
+     "instrument": "ruler",
+     "key": "fan_frame_size_mm",
+     "measurable": true,
+     "note": "Standard PC/printer axial fans fall into nominal sizes such as 40x40x10, 60x60x15, 80x80x25, or 120x120x25 mm.",
+     "part_id": "fan120",
+     "rule_out_first": true,
+     "safety": null,
+     "shape": "xyz",
+     "typical_tolerance": 0.3,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "part",
+     "ask": "Insert the caliper's inside-measurement jaws gently into a mounting hole and open them squarely until they touch opposite walls to read the diameter in millimeters.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "mount_hole_diameter_mm",
+     "measurable": true,
+     "note": "Clearance holes are typically 0.2-0.5 mm larger than nominal metric screw size (e.g., 3.2-3.4 mm for M3).",
+     "part_id": "fan120",
+     "rule_out_first": false,
+     "safety": null,
+     "shape": "scalar",
+     "typical_tolerance": 0.1,
+     "unit": "mm",
+     "why": "missing"
+    }
+   ]
+  },
+  "summary": "4 to measure (caliper, ruler), 2 to look up",
+  "tool": "hs_measurements_needed"
+ },
+ {
+  "args": {
+   "part_id": "fan120",
+   "project_id": "connect-a-120-mm-pc-case-fan-to-the-end--0cdfed",
+   "readings": [
+    {
+     "basis": "datasheet",
+     "key": "fan_mount_hole_pitch_mm",
+     "source": "Wikipedia Computer fan size table",
+     "unit": "mm",
+     "value": 105
+    },
+    {
+     "basis": "assumed",
+     "key": "fan_frame_size_mm",
+     "unit": "mm",
+     "value": [
+      120,
+      120,
+      25
+     ]
+    }
+   ]
+  },
+  "ok": true,
+  "problems": [],
+  "result": {
+   "changed": [
+    "fan_frame_size_mm",
+    "fan_mount_hole_pitch_mm"
+   ],
+   "changed_digest": "8dbcd8e9b6b714c3c9630c19cf6ad1a23b0f54545cdd921a7f529f5df7ff7880",
+   "claim_boundary": "Readings and declarations as typed by the operator, checked only for unit, shape and plausible range. They are not attested bench evidence and change no check result: run each check again on the new numbers.",
+   "part": {
+    "parameters": {
+     "fan_frame_size_mm": {
+      "basis": "assumed",
+      "unit": "mm",
+      "value": [
+       120.0,
+       120.0,
+       25.0
+      ]
+     },
+     "fan_mount_hole_pitch_mm": {
+      "basis": "datasheet",
+      "source": "Wikipedia Computer fan size table",
+      "unit": "mm",
+      "value": 105.0
+     }
+    },
+    "part_id": "fan120"
+   },
+   "schema": "hardware_splicer.part_parameters.v1",
+   "stales": "every earlier check on the project",
+   "summary": {
+    "counts": {
+     "assumed": 1,
+     "datasheet": 1,
+     "given": 0,
+     "measured": 0,
+     "unknown": 0
+    },
+    "needs_clearing": [
+     "fan_frame_size_mm"
+    ],
+    "part_id": "fan120"
+   }
+  },
+  "summary": "fan120: 2 parameters recorded (1 datasheet, 1 assumed); every earlier check is now open until it is run again",
+  "tool": "hs_record_readings"
+ },
+ {
+  "args": {
+   "project_id": "connect-a-120-mm-pc-case-fan-to-the-end--0cdfed",
+   "spec": {
+    "form": "plate",
+    "side_a": {
+     "aperture_mm": {
+      "basis": "assumed",
+      "value": 101.6
+     },
+     "from_part": "fan120",
+     "screw": {
+      "basis": "assumed",
+      "value": "M4"
+     }
+    },
+    "side_b": {
+     "holes": [],
+     "screw": "M4"
+    }
+   }
+  },
+  "ok": false,
+  "problems": [
+   "ValueError: side_b.holes must have between 1 and 12 holes, got 0"
+  ],
+  "result": null,
+  "summary": "ValueError: side_b.holes must have between 1 and 12 holes, got 0",
+  "tool": "hs_adapter_bracket"
+ }
+]
