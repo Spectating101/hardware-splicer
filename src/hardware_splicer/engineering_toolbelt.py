@@ -31,6 +31,23 @@ from .objective_project import ObjectiveProject
 from .state_paths import repo_root
 
 REPO = repo_root()
+# Where the hardware_splicer package itself sits: ``src`` in a checkout, ``site-packages`` when installed. The native
+# interpreter is given this, so the tools it runs are the ones this process is running.
+PACKAGE_PARENT = Path(__file__).resolve().parents[1]
+IS_CHECKOUT = (REPO / "src" / "hardware_splicer").is_dir()
+
+
+def _workspace() -> Path | None:
+    """A folder a caller's own files may be read from: ``HARDWARE_SPLICER_WORKSPACE`` when set, and for an installed
+    copy (which has no repository around it) the folder the program was started in."""
+    explicit = os.environ.get("HARDWARE_SPLICER_WORKSPACE")
+    if explicit:
+        return Path(explicit).expanduser().resolve()
+    return None if IS_CHECKOUT else Path.cwd().resolve()
+
+
+def _native_cwd() -> str:
+    return str(REPO if REPO.is_dir() and IS_CHECKOUT else Path.cwd())
 
 # A long tool reports progress through this when a job runner set one (see engineering_toolbelt_api); else None.
 _PROGRESS: contextvars.ContextVar[Callable[[dict[str, Any]], None] | None] = contextvars.ContextVar("hs_tool_progress", default=None)
@@ -78,14 +95,21 @@ def _project_path(project: ObjectiveProject | None, sub: str) -> Path:
 
 
 def _readable(path: str, project: ObjectiveProject | None) -> Path:
-    """Inputs may come from the project's own artifacts or from this repository, nowhere else."""
+    """Inputs may come from the project's own artifacts, from this repository, or from the workspace (see
+    ``_workspace``), nowhere else."""
+    workspace = _workspace()
+    roots = ([project.root.resolve()] if project else []) + ([REPO.resolve()] if IS_CHECKOUT else []) + (
+        [workspace] if workspace else [])
     p = Path(path)
     if not p.is_absolute():
-        p = (project.root / p) if project else (REPO / p)
+        # the first root that has the file; else the first root, so the error names a sensible place
+        candidates = [root / p for root in roots] or [REPO / p]
+        p = next((c for c in candidates if c.is_file()), candidates[0])
     p = p.resolve()
-    allowed = [REPO.resolve()] + ([project.root.resolve()] if project else [])
-    if not any(p == a or a in p.parents for a in allowed):
-        raise ValueError(f"path outside the project and the repository: {path}")
+    if not any(p == a or a in p.parents for a in roots):
+        raise ValueError(f"path outside the project, the repository and the workspace: {path}"
+                         + ("" if workspace or IS_CHECKOUT else
+                            " (set HARDWARE_SPLICER_WORKSPACE to the folder your files are in)"))
     if not p.is_file():
         raise FileNotFoundError(path)
     return p
@@ -646,6 +670,9 @@ def _component_board(args, project):
 def _capability_search(args, _project):
     """HS's own modules, from the generated capability map: search by words, or show one module's wiring."""
     from . import capability_map as cmap
+    if not IS_CHECKOUT:
+        raise ValueError("the capability map is built from a source checkout (its tests, scripts and docs); this is an "
+                         "installed copy. Set HARDWARE_SPLICER_REPO_ROOT to a checkout to search it")
     m = cmap.build()
     if args.get("module"):
         rows = {r["module"]: r for r in m["rows"]}
@@ -874,7 +901,7 @@ def _native_function(module: str, function: str, kwargs: dict[str, Any], timeout
         out = Path(tmp) / "result.json"
         run = subprocess.run([_native_python(), "-m", "hardware_splicer.native_call", f"hardware_splicer.{module}", function,
                               "--out", str(out)], input=json.dumps(kwargs), capture_output=True, text=True, timeout=timeout,
-                             env={**os.environ, "PYTHONPATH": str(REPO / "src")}, cwd=str(REPO))
+                             env={**os.environ, "PYTHONPATH": str(PACKAGE_PARENT)}, cwd=_native_cwd())
         if run.returncode != 0 or not out.is_file():
             # the exception line, not the whole traceback: that is what the agent can act on
             last = [line for line in run.stderr.strip().splitlines() if line.strip()][-1:] or ["no output"]
@@ -1634,7 +1661,7 @@ def _arm_kinematics(args, project):
 
 def _native_tool(module: str, argv: list[str], timeout: int = 900) -> dict[str, Any]:
     run = subprocess.run([_native_python(), "-m", f"hardware_splicer.{module}", *argv], capture_output=True, text=True,
-                         timeout=timeout, env={**os.environ, "PYTHONPATH": str(REPO / "src")}, cwd=str(REPO))
+                         timeout=timeout, env={**os.environ, "PYTHONPATH": str(PACKAGE_PARENT)}, cwd=_native_cwd())
     if run.returncode != 0:
         raise RuntimeError(f"{module} failed: {run.stderr[-1200:]}")
     return json.loads(run.stdout)
@@ -1758,9 +1785,12 @@ def _harness_check(args, project):
     # One line for what no standalone check assesses, so the check stays open without burying the harness's own issues.
     problems.append("unresolved: materials and contract sources are not assessed by a standalone check")
     s = res["report"]["summary"]
+    own = res["harness_issues"]
     summary = (
         f"{res['status']}: {s['endpoint_count']} endpoints, {s['wire_count']} wires, {s['net_count']} nets; "
-        f"{s['blocked_count']} blocked, {s['unresolved_count']} unresolved"
+        f"{sum(i['severity'] == 'blocked' for i in own)} blocked and "
+        f"{sum(i['severity'] == 'unresolved' for i in own)} unresolved of the harness's own, plus what a standalone "
+        "check never assesses"
     )
     return _envelope(False, summary, res, problems=problems, boundary=res["claim_boundary"])
 

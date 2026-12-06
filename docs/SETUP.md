@@ -54,6 +54,17 @@ hs-preflight path/to/project --model-read --out report/   # adds the model read;
 hs-preflight --harness harness.json       # a point-to-point wiring harness, with or without a KiCad project
 ```
 
+### Installed without a checkout
+
+`pip install .` (or a built wheel) gives the same commands with no repository around them. Checked on a clean
+environment: `hs-preflight --harness`, the measuring and reading tools, `hs_harness_check`, and `hs_adapter_bracket`
+with `hs_print_check` (which need the CAD interpreter and PrusaSlicer that `hs-tools` installs). Two things differ from
+a checkout:
+
+- A tool that takes a file path reads it from the folder the program was started in, or from the folder named by
+  `HARDWARE_SPLICER_WORKSPACE`. In a checkout it reads from the repository and the project only.
+- `hs_capability_search` and the bundled examples need a checkout; set `HARDWARE_SPLICER_REPO_ROOT` to one to use them.
+
 Installs write `tools.env` in the tools folder. `hs-serve`, `hs-mcp`, `hs-backend-mcp` and `hs-doctor` read it at start
 (variables you set yourself win), so nothing else has to know where the tools live; `hs-doctor` reports each tool's
 state under `outside_tools`. Some recipes need a system program first: `git`, `uv`, `npm`, `java` (21+), Rust's
