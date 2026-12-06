@@ -558,3 +558,41 @@ def test_cli_writes_the_solid_and_template_for_an_oversize_plate_and_none_for_an
     assert not (out / "template.svg").exists() and not (out / "bracket.step").exists()
     assert "cannot be made" in json.loads((out / "design.json").read_text())["summary"]
 
+
+def test_a_collar_that_overhangs_the_plate_or_buries_a_hole_cannot_be_made() -> None:
+    res = design({"form": "plate", "outline_mm": [30, 30], "offset_mm": [0, 0],
+                  "side_a": {"screw": "M3", "holes": [[-10, 0], [10, 0]]},
+                  "side_b": {"holes": [], "aperture_mm": 10, "collar": {"outer_mm": 36, "length_mm": 15}}})
+    possible = {c["id"]: c for c in res["checks"]}["geometry_possible"]
+    assert possible["status"] == "fail" and "overhangs the plate edge" in possible["detail"]
+    assert "would bury it" in possible["detail"] and res["buildable"] is False
+
+
+def test_a_sliver_between_two_openings_cannot_be_made_and_openings_that_meet_are_one() -> None:
+    side = {"screw": "M3", "holes": [[0, 20], [0, -20]], "aperture_mm": 20}
+    sliver = design({"form": "plate", "offset_mm": [20.2, 0], "side_a": side, "side_b": side})
+    possible = {c["id"]: c for c in sliver["checks"]}["geometry_possible"]
+    assert possible["status"] == "fail" and "0.8 mm a wall needs" in possible["detail"] and sliver["buildable"] is False
+    joined = design({"form": "plate", "offset_mm": [12, 0], "side_a": side, "side_b": side, "bed_mm": [220, 220]})
+    assert {c["id"]: c for c in joined["checks"]}["geometry_possible"]["status"] == "pass"
+
+
+def test_an_assumed_hole_allowance_holds_the_geometry_check_at_unknown() -> None:
+    res = design({"form": "plate", "side_a": {"screw": "M3", "holes": [[0, 0], [20, 0]]},
+                  "side_b": {"screw": "M3", "holes": [[0, 0], [20, 0]]}, "bed_mm": [220, 220],
+                  "printed_hole_allowance_mm": {"value": 0.2, "basis": "assumed"}})
+    possible = {c["id"]: c for c in res["checks"]}["geometry_possible"]
+    assert possible["status"] == "unknown" and possible["assumed_dependencies"] == ["printed_hole_allowance_mm"]
+
+
+def test_a_bracket_that_fails_its_stress_check_is_not_buildable(tmp_path: Path) -> None:
+    from hardware_splicer.adapter_bracket import build
+
+    res = design({"form": "plate", "thickness_mm": 3, "load_n": 500, "lever_mm": 100, "allowable_mpa": 10,
+                  "bed_mm": [220, 220], "offset_mm": [0, 40], "side_a": {"screw": "M3", "holes": [[0, 0], [60, 0]]},
+                  "side_b": {"screw": "M3", "holes": [[0, 0], [60, 0]]}})
+    assert {c["id"]: c for c in res["checks"]}["bending_stress"]["status"] == "fail"
+    assert res["verdict"] == "fail" and res["buildable"] is False
+    with pytest.raises(ValueError, match="refusing to build"):
+        build(res, tmp_path)
+

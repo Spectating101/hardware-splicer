@@ -1,13 +1,13 @@
 {
  "schema": "hardware_splicer.capability_map.v2",
  "modules": 651,
- "lines": 190974,
+ "lines": 190991,
  "tested": 564,
  "in_toolbelt": 56,
  "status": {
   "product": {
    "modules": 501,
-   "lines": 153668
+   "lines": 153685
   },
   "research": {
    "modules": 142,
@@ -153,7 +153,7 @@
   "mechanical, CAD and FEM": {
    "modules": 60,
    "capability_modules": 56,
-   "lines": 22493,
+   "lines": 22510,
    "tested": 51,
    "product": 45,
    "in_toolbelt": 13
@@ -858,7 +858,7 @@
 {"module":"_pcbnew_helpers.keyboard_splice_route_search","area":"salvage, donors, repair","lines":242,"plumbing":false,"status":"research","research_line":"keyboard splice board surgery","direct":false,"tool":false,"runnable":true,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":1,"test_files":["test_keyboard_splice_route_search.py"],"importers":[],"imports":["_pcbnew_helpers.keyboard_splice_path"],"scripts":["scripts/hs_keyboard_splice_probe.py"],"about":"Bounded multi-strategy virtual cuts and explicit component-casualty accounting. No physical process control is authorized. A \"sacrificed switch\" describes a candidate removal from an *unverified reference footprint layout*, not a completed PCB operation or a usable keymap."},
 {"module":"_pcbnew_helpers.place_free_footprints","area":"circuit boards and electronics","lines":300,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_place_free_footprints.py"],"importers":["component_board_pipeline"],"imports":[],"scripts":[],"about":"Constructive placement of a board's free footprints (pcbnew, KiCad 9/10), for HS's component-board pipeline. python3 place.py BOARD_IN BOARD_OUT --locked REF,REF,... [--hints hints.json] [--gap 0.5] [--passes 2] Places each free footprint, one at a time, where its pads are nearest the already placed pads they connect to: * the order follows connectivity: the free part with the most connections to "},
 {"module":"_version","area":"AI, agents and models","lines":3,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_project_intake.py","test_splice_product_v1.py"],"importers":["api","sdk"],"imports":[],"scripts":["scripts/release_verify_v1_1.sh"],"about":"Hardware-Splicer Splice Agent."},
-{"module":"adapter_bracket","area":"mechanical, CAD and FEM","lines":1947,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_adapter_bracket.py","test_adapter_bracket_joints.py"],"importers":["engineering_toolbelt"],"imports":[],"scripts":[],"about":"Printable adapter bracket joining mounting-hole patterns, with the checks that say whether it is sound. python -m hardware_splicer.adapter_bracket --spec spec.json --out DIR Given parts described by measured mounting-hole patterns (two sides side_a and side_b, or 2 to 6 named entries in sides on a flat plate) and metric screw sizes (M2 to M5), build a flat plate, a 90-degree L-bracket (side A on t"},
+{"module":"adapter_bracket","area":"mechanical, CAD and FEM","lines":1964,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_adapter_bracket.py","test_adapter_bracket_joints.py"],"importers":["engineering_toolbelt"],"imports":[],"scripts":[],"about":"Printable adapter bracket joining mounting-hole patterns, with the checks that say whether it is sound. python -m hardware_splicer.adapter_bracket --spec spec.json --out DIR Given parts described by measured mounting-hole patterns (two sides side_a and side_b, or 2 to 6 named entries in sides on a flat plate) and metric screw sizes (M2 to M5), build a flat plate, a 90-degree L-bracket (side A on t"},
 {"module":"adaptive_diagnosis","area":"simulation","lines":84,"plumbing":false,"status":"research","research_line":"repair investigator (captions, KiCad grounding, diagnosis)","direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":1,"test_files":["test_adaptive_diagnosis.py"],"importers":[],"imports":["hypothesis_discrimination"],"scripts":["scripts/run_adaptive_diagnosis.py"],"about":"Adaptive, bounded diagnostic simulation with hidden outcome oracles. The operator never receives the hidden fault or outcome table. Simulated observations are not measurements, and cannot grant hardware authority."},
 {"module":"aerial_product_generator","area":"mechanical, CAD and FEM","lines":224,"plumbing":false,"status":"research","research_line":"demonstrator builds run from scripts","direct":false,"tool":false,"runnable":true,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":0,"test_files":[],"importers":["drone_product_delivery"],"imports":["robot_topology","state_paths"],"scripts":[".github/workflows/hs-native-original-airframes.yml"],"about":"Native HS 65/75mm quadrotor product design, not a third-party frame wrapper. Mecha-Splicer writes original full-airframe parametric CAD + battery cradle; HS robot_topology binds 4 rotor/motor identities; OpenSCAD only meshes the HS CAD; trimesh measures exported physical geometry. Existing Crazyflie simulation is labeled generic and is NOT calibrated to these new frames. Physical printing/flight/a"},
 {"module":"ai_project_action_inputs","area":"circuit boards and electronics","lines":85,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_ai_project_edit_integration.py"],"importers":["ai_project_conversation","ai_project_orchestrator","ai_project_tool_executor","ai_project_tool_executor_api"],"imports":[],"scripts":[],"about":"Typed data inputs for deterministic AI project tools. Executable inputs must be preserved exactly or rejected. The prose/context sanitizer may truncate collections, which is inappropriate for circuit graphs. Paths, executable commands and execution-policy overrides are not tool inputs."},

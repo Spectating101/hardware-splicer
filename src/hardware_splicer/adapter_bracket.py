@@ -152,8 +152,8 @@ MIN_WALL_MM = 0.8
 RULES_OF_THUMB = frozenset({"hole_edge_distance", "hole_web", "pattern_collision", "aperture_rim", "collar_clearance"})
 
 
-def _impossible_geometry(form: str, outline: dict[str, float], holes: dict[str, Any],
-                         apertures: list[dict[str, Any]]) -> tuple[list[str], float]:
+def _impossible_geometry(form: str, outline: dict[str, float], holes: dict[str, Any], apertures: list[dict[str, Any]],
+                         collars: list[dict[str, Any]] | None = None) -> tuple[list[str], float]:
     """Holes (as drawn) and openings that overlap one another or break out of the face they are on, and the least
     plastic left between any two of them or to an edge."""
     w, t = float(outline["width_mm"]), float(outline["thickness_mm"])
@@ -187,15 +187,30 @@ def _impossible_geometry(form: str, outline: dict[str, float], holes: dict[str, 
                 found.append(f"{label} leaves {edge:.2f} mm to the {face.replace('_', ' ')} edge, less than the "
                              f"{MIN_WALL_MM:g} mm a wall needs")
             for x2, y2, r2, label2, opening2 in items[i + 1:]:
-                if opening and opening2:
-                    continue  # two openings that meet are one larger opening; the rim check reports it
                 gap = math.hypot(x - x2, y - y2) - r - r2
+                if opening and opening2 and gap <= TOL:
+                    continue  # two openings that meet are one larger opening; the rim check reports it
                 least = min(least, gap)
                 if gap <= TOL:
                     found.append(f"{label} and {label2} overlap by {-gap:.2f} mm")
                 elif gap + TOL < MIN_WALL_MM:
                     found.append(f"{label} and {label2} leave {gap:.2f} mm between them, less than the "
                                  f"{MIN_WALL_MM:g} mm a wall needs")
+    # A collar is solid added on the plate face: it must stand on the plate, and it must not bury a screw hole.
+    for collar in collars or []:
+        cx, cy = (float(v) for v in collar["centre_mm"])
+        outer = float(collar["outer_mm"]) / 2.0
+        x0, x1, y0, y1 = faces["plate"]
+        over = outer - min(cx - x0, x1 - cx, cy - y0, y1 - cy)
+        if over > TOL:
+            found.append(f"{collar['side']} collar overhangs the plate edge by {over:.2f} mm")
+        for x, y, r, label, opening in circles.get("plate", []):
+            if opening:
+                continue
+            gap = math.hypot(x - cx, y - cy) - r - outer
+            if gap <= TOL:
+                found.append(f"{collar['side']} collar stands on {label} and would bury it")
+            least = min(least, gap)
     return found, least
 
 
@@ -1480,8 +1495,10 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
     # break these rules of thumb and work (a replay on outside builds showed two), so falling short of one is a
     # judgement for the builder: the check reports "unknown" with the plastic that is left. Only geometry that leaves
     # no plastic, with holes as they will be drawn, is a failure that stops the solid being made.
-    impossible, least_plastic = _impossible_geometry(form, outline_mm, holes_out, apertures)
-    possible_deps = list(dict.fromkeys([*geom_deps, *[f"{a['side']}.aperture_mm" for a in apertures],
+    impossible, least_plastic = _impossible_geometry(form, outline_mm, holes_out, apertures, collars)
+    possible_deps = list(dict.fromkeys([*geom_deps, "printed_hole_allowance_mm",
+                                        *[f"{a['side']}.aperture_mm" for a in apertures],
+                                        *[f"{c['side']}.collar.outer_mm" for c in collars],
                                         *(["outline_mm"] if "outline_mm" in inputs else [])]))
     checks.append({
         "id": "geometry_possible",
@@ -1521,8 +1538,8 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
     return {
         "schema": SCHEMA,
         "form": form,
-        "buildable": not impossible and not any(
-            (c["id"] in ("collar_wall", "min_thickness") or c.get("hard_fail")) and c["status"] == "fail" for c in checks),
+        # Only a part too big for the bed is written in spite of a failing check: it can be split.
+        "buildable": not impossible and not any(c["status"] == "fail" and c["id"] != "bed_fit" for c in checks),
         "inputs": inputs,
         "assumed_inputs": assumed_inputs,
         "outline_mm": outline_mm,
