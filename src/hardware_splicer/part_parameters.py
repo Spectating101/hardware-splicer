@@ -21,8 +21,8 @@ Three things are done with these records:
 * ``apply_readings`` checks typed readings (unit, shape, plausible range, stated conditions) and returns a new part
   with those parameters recorded.
 
-What this does not do: it never changes the result of any check. A check that was unknown stays unknown until it is
-run again on the new numbers. A reading is what the operator typed, not attested bench evidence, and it grants no
+What this does not do: it never passes a check. A check that was unknown stays unknown until it is run again on the
+new numbers, and a project treats checks that ran before a reading as open until they are run again. A reading is what the operator typed, not attested bench evidence, and it grants no
 physical authority. A value that only a datasheet can give (a current rating, a protocol, a safe voltage range) cannot
 be recorded as measured. Plausible ranges catch typing errors and are not ratings.
 """
@@ -48,6 +48,7 @@ SHAPE_LENGTH = {"scalar": None, "range": 2, "xyz": 3}
 LOAD_STATES_FOR_DEMAND = ("worst_case_load", "peak_load", "stall")
 BOUNDARY = ("Readings and declarations as typed by the operator, checked only for unit, shape and plausible range. "
             "They are not attested bench evidence and change no check result: run each check again on the new numbers.")
+MEASURED_ONLY = ("instrument", "tolerance", "conditions", "sample_count")
 _DATA = Path(__file__).resolve().parent / "data" / "part_measurements.json"
 
 
@@ -99,9 +100,15 @@ def check_record(key: str, record: Mapping[str, Any]) -> dict[str, Any]:
     if basis not in BASES:
         raise ValueError(f"{key}: basis must be one of {', '.join(BASES)}, not {basis!r}")
     spec = table().get(key)
+    if basis != "measured":
+        extra = sorted(set(record) & set(MEASURED_ONLY))
+        if extra:
+            raise ValueError(f"{key}: {', '.join(extra)} belong to a measured value only")
     if basis == "unknown":
         if record.get("value") is not None:
             raise ValueError(f"{key}: an unknown parameter carries no value")
+        if spec and record.get("unit") not in (None, spec["unit"]):
+            raise ValueError(f"{key}: unit must be {spec['unit']!r}, not {record.get('unit')!r}")
         return {"value": None, "unit": record.get("unit") or (spec or {}).get("unit"), "basis": "unknown"}
     if record.get("value") is None:
         raise ValueError(f"{key}: a value is required unless basis is unknown")
@@ -112,18 +119,23 @@ def check_record(key: str, record: Mapping[str, Any]) -> dict[str, Any]:
     if spec is not None:
         if unit != spec["unit"]:
             raise ValueError(f"{key}: unit must be {spec['unit']!r}, not {unit!r} (no conversion is done)")
-        # A look-up entry may hold a name (a connector family, a protocol); anything numeric takes the entry's shape.
-        if spec["unit"] != "enum_id" and (spec["measurable"] or not isinstance(record["value"], str)):
+        if spec["unit"] == "enum_id":  # a name or a mapping of names: a connector family, a protocol, pin functions
+            value = record["value"]
+            if isinstance(value, bool) or not isinstance(value, (str, list, dict)) or not value or value == " " * len(value):
+                raise ValueError(f"{key}: give the name (or the list or mapping of names) this entry asks for")
+        else:
             out["value"] = _shaped(record["value"], spec["shape"], key)
+            if spec["measurable"]:  # whatever its basis, a number far outside the plausible range is a typing error
+                for number in _flat(out["value"]):
+                    if not spec["plausible_min"] <= number <= spec["plausible_max"]:
+                        raise ValueError(f"{key}: {number:g} {unit} is outside the plausible {spec['plausible_min']:g} to "
+                                         f"{spec['plausible_max']:g} {unit}; check the value and the unit (nothing is clamped)")
     source = record.get("source")
     if basis == "datasheet" and not (isinstance(source, str) and source.strip()):
         raise ValueError(f"{key}: a datasheet value must name its source (document, label or URL)")
     if source:
         out["source"] = str(source)
     if basis != "measured":
-        extra = sorted(set(record) & {"instrument", "tolerance", "conditions", "sample_count"})
-        if extra:
-            raise ValueError(f"{key}: {', '.join(extra)} belong to a measured value only")
         return out
     if spec is None:
         raise ValueError(f"{key}: no measurement is defined for this parameter, so it cannot be recorded as measured")
@@ -137,14 +149,16 @@ def check_record(key: str, record: Mapping[str, Any]) -> dict[str, Any]:
     tolerance = _number(record.get("tolerance"), f"{key}: tolerance")
     if tolerance < 0:
         raise ValueError(f"{key}: tolerance must not be negative")
-    for number in _flat(out["value"]):
-        if not spec["plausible_min"] <= number <= spec["plausible_max"]:
-            raise ValueError(f"{key}: {number:g} {unit} is outside the plausible {spec['plausible_min']:g} to "
-                             f"{spec['plausible_max']:g} {unit}; check the reading and the unit (nothing is clamped)")
-    conditions = record.get("conditions") or {}
+    conditions = record.get("conditions", {})
     if not isinstance(conditions, Mapping):
         raise ValueError(f"{key}: conditions must be an object")
-    missing = [name for name in spec["conditions_required"] if conditions.get(name) in (None, "")]
+
+    def stated(value: Any) -> bool:
+        if isinstance(value, bool):
+            return False
+        return (isinstance(value, (int, float)) and math.isfinite(value)) or (isinstance(value, str) and bool(value.strip()))
+
+    missing = [name for name in spec["conditions_required"] if not stated(conditions.get(name))]
     if missing:
         raise ValueError(f"{key}: the reading must state {', '.join(missing)} under conditions")
     if key == "port_load_current_a" and conditions.get("load_state") not in LOAD_STATES_FOR_DEMAND:
@@ -155,6 +169,25 @@ def check_record(key: str, record: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError(f"{key}: sample_count must be a whole number of at least 1")
     out.update({"instrument": instrument, "tolerance": tolerance, "conditions": dict(conditions), "sample_count": samples})
     return out
+
+
+def _port_id(port_id: Any, name: str) -> str:
+    if not isinstance(port_id, str) or not port_id.strip() or port_id != port_id.strip() or "." in port_id:
+        raise ValueError(f"{name}: port_id must be a non-empty name without dots or surrounding spaces")
+    return port_id
+
+
+def _split_name(name: Any) -> tuple[str | None, str]:
+    """A parameter is named ``key`` on a part and ``port_id.key`` on one of its ports."""
+    if not isinstance(name, str) or not name:
+        raise ValueError("a parameter name must be a non-empty string")
+    port_id, _, key = name.rpartition(".")
+    spec = table().get(key)
+    if spec and spec["applies_to"] == "port" and not port_id:
+        raise ValueError(f"{key} belongs to a port: name it as <port_id>.{key}")
+    if spec and spec["applies_to"] == "part" and port_id:
+        raise ValueError(f"{key} belongs to the part, not to a port: name it as {key}")
+    return (_port_id(port_id, name) if port_id else None), key
 
 
 def _request(key: str, part_id: str, why: str, **extra: Any) -> dict[str, Any]:
@@ -196,20 +229,32 @@ def _grouped(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def required_measurements(parts: Iterable[Mapping[str, Any]], needs: Iterable[str] | Mapping[str, Iterable[str]]) -> dict[str, Any]:
     """The parameters in ``needs`` (a list for every part, or ``{part_id: [keys]}``) that are missing, unknown or
     assumed on each part: what to measure, and what can only be looked up."""
+    parts = list(parts)
+    ids = [str(part.get("part_id") or "") for part in parts]
+    if not all(ids):
+        raise ValueError("every part needs a part_id")
+    if isinstance(needs, Mapping):
+        strangers = sorted(set(needs) - set(ids))
+        if strangers:
+            raise ValueError(f"needs names parts that were not given: {', '.join(strangers)}")
+        wanted = {part_id: list(needs.get(part_id, [])) for part_id in ids}
+    else:
+        shared = list(needs)
+        wanted = {part_id: shared for part_id in ids}
     rows = []
-    for part in parts:
-        part_id = str(part.get("part_id") or "")
-        if not part_id:
-            raise ValueError("every part needs a part_id")
-        keys = needs.get(part_id, []) if isinstance(needs, Mapping) else needs
+    for part, part_id in zip(parts, ids):
         parameters = part.get("parameters") or {}
-        for key in keys:
-            record = parameters.get(key)
+        for name in wanted[part_id]:
+            port_id, key = _split_name(name)
+            record = parameters.get(name)
             basis = record.get("basis") if isinstance(record, Mapping) else None
+            extra = {"port_id": port_id} if port_id else {}
             if record is None:
-                rows.append(_request(key, part_id, "missing"))
+                rows.append(_request(key, part_id, "missing", **extra))
             elif basis in NEEDS_CLEARING:
-                rows.append(_request(key, part_id, basis))
+                rows.append(_request(key, part_id, basis, **extra))
+            elif basis not in BASES:  # a bare number, or a record that does not say where its value came from
+                rows.append(_request(key, part_id, "no basis stated", **extra))
     return _grouped(rows)
 
 
@@ -226,15 +271,16 @@ def measurements_for_substitution(report: Mapping[str, Any]) -> dict[str, Any]:
             continue
         keys = by_code.get(check.get("code"))
         if not keys:
-            uncovered.append(check.get("code"))
+            uncovered.append(str(check.get("code") or f"(no code on {check.get('check_id') or 'a check'})"))
             continue
         for part_id in check.get("part_ids") or ["(assembly)"]:
             for key in keys:
+                on_port = table()[key]["applies_to"] == "port" and check.get("port_id")
                 rows.append(_request(key, str(part_id), "unknown finding", check_ids=[check.get("check_id")],
                                      finding_codes=[check.get("code")],
-                                     **({"port_id": check["port_id"]} if check.get("port_id") else {})))
+                                     **({"port_id": check["port_id"]} if on_port else {})))
     out = _grouped(rows)
-    out["uncovered_codes"] = sorted({c for c in uncovered if c})
+    out["uncovered_codes"] = sorted(set(uncovered))
     out["note"] = ("Several parameters may be listed for one finding; which of them applies depends on the part "
                    "(a fan, a motor, a supply). Recording them does not change the finding: evaluate again.")
     return out
@@ -262,10 +308,14 @@ def apply_readings(part: Mapping[str, Any], readings: Iterable[Mapping[str, Any]
             if not isinstance(reading, Mapping) or not isinstance(reading.get("key"), str) or not reading["key"]:
                 raise ValueError(f"reading {i}: key is required")
             key, port_id = reading["key"], reading.get("port_id")
+            if "." in key:
+                raise ValueError(f"{key}: a key has no dots; give the port as port_id")
             spec = table().get(key)
-            if spec and spec["applies_to"] == "port" and not port_id:
+            if spec and spec["applies_to"] == "port" and port_id is None:
                 raise ValueError(f"{key}: port_id is required, this parameter belongs to a port")
-            name = f"{port_id}.{key}" if port_id else key
+            if spec and spec["applies_to"] == "part" and port_id is not None:
+                raise ValueError(f"{key}: belongs to the part, not to a port; leave port_id out")
+            name = f"{_port_id(port_id, key)}.{key}" if port_id is not None else key
             if name in seen:
                 raise ValueError(f"{name}: given twice in one batch")
             seen.add(name)
@@ -273,7 +323,10 @@ def apply_readings(part: Mapping[str, Any], readings: Iterable[Mapping[str, Any]
             if record["basis"] == "unknown":
                 raise ValueError(f"{name}: a reading cannot record an unknown")
             current = parameters.get(name)
-            if isinstance(current, Mapping) and current.get("basis") in ("datasheet", "measured") and current != record:
+            same = isinstance(current, Mapping) and {k: v for k, v in current.items() if k != "superseded"} == record
+            if same:
+                record = dict(current)  # the same reading again changes nothing and keeps the earlier history
+            elif isinstance(current, Mapping) and current.get("basis") in ("datasheet", "measured"):
                 if not allow_override:
                     raise ValueError(f"{name}: already recorded as {current['basis']} ({current.get('value')}); "
                                      "pass allow_override to replace it, and the earlier record is kept")
@@ -302,4 +355,5 @@ def summary(part: Mapping[str, Any]) -> dict[str, Any]:
         counts[record.get("basis") if isinstance(record, Mapping) and record.get("basis") in BASES else "unknown"] += 1
     return {"part_id": part.get("part_id"), "counts": counts,
             "needs_clearing": sorted(name for name, record in parameters.items()
-                                     if not isinstance(record, Mapping) or record.get("basis") in NEEDS_CLEARING)}
+                                     if not isinstance(record, Mapping) or record.get("basis") not in BASES
+                                     or record.get("basis") in NEEDS_CLEARING)}

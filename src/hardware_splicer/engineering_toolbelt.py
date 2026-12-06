@@ -165,10 +165,15 @@ def _record_readings(args, project):
         raise ValueError("project_id is required: readings are kept on a project")
     part_id = str(args.get("part_id") or "")
     current = _recorded_parts(project).get(part_id) or {"part_id": part_id}
+    affects = args.get("affects")
+    if affects is not None and not (isinstance(affects, list) and all(isinstance(a, str) and a for a in affects)):
+        raise ValueError("affects must be a list of check names (as hs_project_status lists them)")
     res = pp.apply_readings(current, args.get("readings") or [], allow_override=bool(args.get("allow_override")))
+    res["stales"] = "every earlier check on the project" if affects is None else affects
     return _envelope(True, f"{part_id}: {len(res['changed'])} parameters recorded "
                      f"({', '.join(f'{n} {b}' for b, n in res['summary']['counts'].items() if n)}); "
-                     "checks that used these numbers must be run again", res, boundary=res["claim_boundary"])
+                     + ("every earlier check is now open until it is run again" if affects is None else
+                        f"open until run again: {', '.join(affects) or 'none named'}"), res, boundary=res["claim_boundary"])
 
 
 def _project_link_design(args, project):
@@ -1733,13 +1738,17 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_record_readings", "Record caliper, ruler, scale or multimeter readings (and label or datasheet values) for one "
              "part on the project. Each is checked for unit, shape, plausible range and the conditions it must state; one "
              "bad reading rejects the batch. A value only a datasheet can give cannot be recorded as measured. Recording "
-             "changes no check result: checks run before it are flagged to be run again.",
+             "never passes a check: earlier checks become open until they are run again (all of them, unless affects names "
+             "the ones that used these numbers).",
              _obj({"part_id": {"type": "string"},
                    "readings": {"type": "array", "items": {"type": "object"}, "description": "[{key, value, unit, port_id?, "
                                 "basis?: measured (default) | datasheet | given | assumed, instrument, tolerance, conditions?, "
                                 "sample_count?, source?}]"},
                    "allow_override": {"type": "boolean", "description": "replace an earlier datasheet or measured value, "
-                                      "keeping the earlier record"}}, ["project_id", "part_id", "readings"]),
+                                      "keeping the earlier record"},
+                   "affects": {"type": "array", "items": {"type": "string"}, "description": "the checks that used these "
+                               "numbers, by the names hs_project_status gives them; left out, every earlier check on "
+                               "the project becomes open until it is run again"}}, ["project_id", "part_id", "readings"]),
              _record_readings, check_key=lambda a: f"readings:{a.get('part_id')}", category="artifact"),
     ToolSpec("hs_project_write_artifact", "Save a text deliverable (software, config, wiring list, procedure) on the project, "
              "with its purpose, sources and what it has not been tested on.",

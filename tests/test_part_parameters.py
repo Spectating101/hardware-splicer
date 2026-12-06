@@ -47,7 +47,7 @@ def test_missing_assumed_and_unknown_parameters_are_asked_for_and_known_ones_are
         "fan_mount_hole_pitch_mm": {"value": 71.5, "unit": "mm", "basis": "assumed"},
         "part_mass_g": {"value": None, "unit": "g", "basis": "unknown"}}}
     res = pp.required_measurements([fan], ["fan_frame_size_mm", "fan_mount_hole_pitch_mm", "part_mass_g",
-                                           "fan_supply_voltage_v", "torque_limit_nm"])
+                                           "pwr.fan_supply_voltage_v", "torque_limit_nm"])
     asked = {(r["key"], r["why"]) for r in res["to_measure"]}
     assert asked == {("fan_mount_hole_pitch_mm", "assumed"), ("part_mass_g", "unknown")}
     assert res["to_measure"][0]["key"] == "fan_mount_hole_pitch_mm"  # could rule the part out, so it is asked first
@@ -183,21 +183,129 @@ def test_toolbelt_records_readings_on_the_project_and_asks_only_for_what_is_stil
         {"key": "part_mass_g", "value": 95.0, "unit": "g", "instrument": "scale", "tolerance": 1.0}]})
     assert more["result"]["summary"]["counts"]["measured"] == 2  # the earlier reading is replayed from the project
     assert not tb.call("hs_record_readings", {"part_id": "fan", "readings": [PITCH]})["ok"]
+    again = tb.call("hs_record_readings", {"project_id": pid, "part_id": "fan", "readings": [PITCH]})
+    assert again["ok"] and again["result"]["changed"] == []
 
 
-def test_a_recorded_reading_is_never_a_software_check_and_flags_earlier_checks_for_rerun():
+def _sized(pid):
+    return tb.call("hs_size_rover_drive", {"project_id": pid, "mass_kg": 2, "wheel_mm": 65, "speed_m_s": 0.3, "slope_deg": 5})
+
+
+def test_a_reading_makes_earlier_checks_open_until_they_are_run_again():
     pid = tb.call("hs_project_open", {"objective": "rover"})["result"]["project_id"]
     tb.call("hs_project_record", {"project_id": pid, "kind": "research", "title": "prior art", "sources": ["https://example.org"]})
-    sizing = tb.call("hs_size_rover_drive", {"project_id": pid, "mass_kg": 2, "wheel_mm": 65, "speed_m_s": 0.3, "slope_deg": 5})
+    assert _sized(pid)["ok"]
     tb.call("hs_measurements_needed", {"project_id": pid, "parts": [{"part_id": "fan"}], "needs": ["part_mass_g"]})
     before = tb.call("hs_project_status", {"project_id": pid})["result"]
     assert before["recheck_after_readings"] == []
-    tb.call("hs_record_readings", {"project_id": pid, "part_id": "fan", "readings": [PITCH]})
+    assert "hs_size_rover_drive" in {row["check"] for row in before["software_checked"]}
+    recorded = tb.call("hs_record_readings", {"project_id": pid, "part_id": "fan", "readings": [PITCH]})
+    assert recorded["result"]["stales"] == "every earlier check on the project"
     after = tb.call("hs_project_status", {"project_id": pid})["result"]
-    names = {row["check"] for row in after["software_checked"]}
-    assert not any("readings" in name or "measurements" in name for name in names)
+    assert not any("readings" in row["check"] or "measurements" in row["check"] or row["check"] == "hs_size_rover_drive"
+                   for row in after["software_checked"])
+    stale = next(row for row in after["open"] if row["check"] == "hs_size_rover_drive")
+    assert stale["problems"][0].startswith("stale: ran at step")
     assert [row["check"] for row in after["recheck_after_readings"]] == ["hs_size_rover_drive"]
-    # The earlier result is flagged, not changed: it stays where it was.
-    assert ({r["check"] for r in before["software_checked"]} == names) and (sizing["ok"] == ("hs_size_rover_drive" in names))
-    tb.call("hs_size_rover_drive", {"project_id": pid, "mass_kg": 2, "wheel_mm": 65, "speed_m_s": 0.3, "slope_deg": 5})
-    assert tb.call("hs_project_status", {"project_id": pid})["result"]["recheck_after_readings"] == []
+    assert _sized(pid)["ok"]
+    final = tb.call("hs_project_status", {"project_id": pid})["result"]
+    assert final["recheck_after_readings"] == []
+    assert "hs_size_rover_drive" in {row["check"] for row in final["software_checked"]}
+
+
+def test_readings_that_name_the_checks_they_affect_leave_the_others_alone():
+    pid = tb.call("hs_project_open", {"objective": "rover"})["result"]["project_id"]
+    tb.call("hs_project_record", {"project_id": pid, "kind": "research", "title": "prior art", "sources": ["https://example.org"]})
+    _sized(pid)
+    tb.call("hs_record_readings", {"project_id": pid, "part_id": "fan", "readings": [PITCH], "affects": ["adapter_bracket"]})
+    status = tb.call("hs_project_status", {"project_id": pid})["result"]
+    assert status["recheck_after_readings"] == []
+    assert "hs_size_rover_drive" in {row["check"] for row in status["software_checked"]}
+    mass = {"key": "part_mass_g", "value": 95.0, "unit": "g", "instrument": "scale", "tolerance": 1.0}
+    tb.call("hs_record_readings", {"project_id": pid, "part_id": "fan", "readings": [mass], "affects": ["hs_size_rover_drive"]})
+    status = tb.call("hs_project_status", {"project_id": pid})["result"]
+    assert [row["check"] for row in status["recheck_after_readings"]] == ["hs_size_rover_drive"]
+    bad = tb.call("hs_record_readings", {"project_id": pid, "part_id": "fan", "readings": [mass], "affects": "all"})
+    assert not bad["ok"] and "affects must be a list" in bad["problems"][0]
+
+
+def test_a_number_with_no_stated_basis_is_not_taken_as_known():
+    fan = {"part_id": "fan", "parameters": {"part_mass_g": 95.0, "fan_mount_hole_pitch_mm": {"value": 71.5, "unit": "mm"}}}
+    res = pp.required_measurements([fan], ["part_mass_g", "fan_mount_hole_pitch_mm"])
+    assert {r["why"] for r in res["to_measure"]} == {"no basis stated"} and len(res["to_measure"]) == 2
+    assert pp.summary(fan)["needs_clearing"] == ["fan_mount_hole_pitch_mm", "part_mass_g"]
+
+
+def test_port_parameters_are_named_by_port_and_found_again():
+    current = {"key": "port_load_current_a", "port_id": "dc", "value": 0.4, "unit": "A", "instrument": "multimeter",
+               "tolerance": 0.05, "conditions": {"supply_v": 12.0, "load_state": "worst_case_load"}}
+    part = pp.apply_readings({"part_id": "fan"}, [current])["part"]
+    assert pp.required_measurements([part], ["dc.port_load_current_a"])["to_measure"] == []
+    asked = pp.required_measurements([{"part_id": "fan"}], ["dc.port_load_current_a"])["to_measure"][0]
+    assert asked["port_id"] == "dc" and asked["instrument"] == "multimeter" and asked["safety"]
+    with pytest.raises(ValueError, match="belongs to a port"):
+        pp.required_measurements([part], ["port_load_current_a"])
+    with pytest.raises(ValueError, match="belongs to the part"):
+        pp.required_measurements([part], ["dc.part_mass_g"])
+    for bad in ("a.b", " ", 123, ""):
+        with pytest.raises(ValueError, match="port_id"):
+            pp.apply_readings({"part_id": "fan"}, [{**current, "port_id": bad}])
+    with pytest.raises(ValueError, match="leave port_id out"):
+        pp.apply_readings({"part_id": "fan"}, [{**PITCH, "port_id": "p1"}])
+    for conditions in ([], "", {"supply_v": " ", "load_state": "stall"}, {"supply_v": True, "load_state": "stall"}):
+        with pytest.raises(ValueError):
+            pp.apply_readings({"part_id": "fan"}, [{**current, "conditions": conditions}])
+
+
+def test_declared_values_are_checked_too():
+    rating = {"key": "power_source_capacity_a", "port_id": "out", "unit": "A", "basis": "datasheet", "source": "label"}
+    with pytest.raises(ValueError, match="finite number"):
+        pp.apply_readings({"part_id": "brick"}, [{**rating, "value": "plenty"}])
+    with pytest.raises(ValueError, match="outside the plausible"):
+        pp.apply_readings({"part_id": "fan"}, [{"key": "fan_mount_hole_pitch_mm", "value": -500, "unit": "mm", "basis": "given"}])
+    for value in (123, "", "  ", True):
+        with pytest.raises(ValueError, match="give the name"):
+            pp.apply_readings({"part_id": "x"}, [{"key": "signal_protocol", "port_id": "d", "value": value, "unit": "enum_id",
+                                                  "basis": "given"}])
+    with pytest.raises(ValueError, match="unit must be"):
+        pp.check_record("part_mass_g", {"basis": "unknown", "unit": "kg"})
+    with pytest.raises(ValueError, match="measured value only"):
+        pp.check_record("part_mass_g", {"basis": "unknown", "instrument": "scale"})
+
+
+def test_the_same_reading_again_changes_nothing_even_after_an_override():
+    first = pp.apply_readings({"part_id": "fan"}, [PITCH])["part"]
+    second = pp.apply_readings(first, [{**PITCH, "value": 72.0}], allow_override=True)["part"]
+    again = pp.apply_readings(second, [{**PITCH, "value": 72.0}])
+    assert again["changed"] == [] and again["part"] == second
+    forced = pp.apply_readings(second, [{**PITCH, "value": 72.0}], allow_override=True)
+    assert len(forced["part"]["parameters"]["fan_mount_hole_pitch_mm"]["superseded"]) == 1
+
+
+def test_needs_are_not_silently_dropped():
+    two = [{"part_id": "a"}, {"part_id": "b"}]
+    res = pp.required_measurements(two, (key for key in ["part_mass_g"]))
+    assert [(r["part_id"], r["key"]) for r in res["to_measure"]] == [("a", "part_mass_g"), ("b", "part_mass_g")]
+    with pytest.raises(ValueError, match="parts that were not given: c"):
+        pp.required_measurements(two, {"a": ["part_mass_g"], "c": ["part_mass_g"]})
+    report = {"checks": [{"status": "unknown", "check_id": "c1"},
+                         {"status": "unknown", "check_id": "c2", "code": "mechanical_envelope_unknown", "part_ids": ["psu"],
+                          "port_id": "out"}]}
+    res = pp.measurements_for_substitution(report)
+    assert res["uncovered_codes"] == ["(no code on c1)"]
+    assert all("port_id" not in row for row in res["to_measure"])  # an envelope belongs to the part, not to a port
+
+
+def test_table_review_corrections_hold():
+    table = pp.table()
+    assert "lithium_cell_open_circuit_v" not in table and table["battery_pack_open_circuit_v"]["plausible_min"] == 0.0
+    assert "same side of each hole" in table["mount_hole_pitch_mm"]["ask"]
+    assert "shaft still" in table["dc_motor_winding_resistance_ohm"]["ask"]
+    assert table["part_envelope_mm"]["instrument"] == "ruler"  # which a caliper may stand in for
+    big = {"key": "part_envelope_mm", "value": [300.0, 200.0, 80.0], "unit": "mm", "tolerance": 1.0}
+    for instrument in ("ruler", "caliper"):
+        assert pp.apply_readings({"part_id": "case"}, [{**big, "instrument": instrument}])["changed"]
+    plug = {"key": "barrel_plug_diameters_mm", "port_id": "dc", "value": [2.1, 5.5], "unit": "mm", "instrument": "caliper",
+            "tolerance": 0.1}
+    assert pp.apply_readings({"part_id": "brick"}, [plug])["changed"] == ["dc.barrel_plug_diameters_mm"]
+    assert all(table[key]["safety"] for key in ("part_position_mm", "enclosure_available_space_mm"))

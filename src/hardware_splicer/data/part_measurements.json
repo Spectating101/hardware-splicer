@@ -1,7 +1,7 @@
 {
  "schema": "hardware_splicer.part_measurements.v1",
  "rule": "What a person can be asked to measure or look up for a part, and how. Plausible ranges reject typing errors; they are not ratings. An entry with measurable false cannot be recorded as measured: it needs a label, a datasheet or a declaration.",
- "origin": "Drafted by a language model on 2026-12-06 from part_substitution's finding codes and common salvage parts, then edited. Bench advice, not tested instructions: no entry here has been checked on a part.",
+ "origin": "Drafted by a language model on 2026-12-06 from part_substitution's finding codes and common salvage parts, edited, then reviewed once by a second model and corrected. Bench advice, not tested instructions: no entry here has been tried on a part.",
  "parameters": [
   {
    "key": "part_envelope_mm",
@@ -10,8 +10,8 @@
     "mechanical_envelope_unknown"
    ],
    "measurable": true,
-   "ask": "Measure the part's overall outer length, width, and height in millimeters using caliper jaws across the widest protruding points including shafts and connectors.",
-   "instrument": "caliper",
+   "ask": "Measure the part's overall outer length, width and height in millimetres across the widest points, including shafts and connectors, with a caliper, or a ruler if the part is longer than the caliper.",
+   "instrument": "ruler",
    "unit": "mm",
    "shape": "xyz",
    "plausible_min": 1.0,
@@ -38,7 +38,7 @@
    "typical_tolerance": 0.5,
    "conditions_required": [],
    "rule_out_first": true,
-   "safety": null,
+   "safety": "Unplug the device and wait before reaching inside with a metal tool. Never reach into a power supply's case.",
    "note": "Disconnect all power before reaching inside an assembly chassis to measure internal placement."
   },
   {
@@ -57,7 +57,7 @@
    "typical_tolerance": 1.0,
    "conditions_required": [],
    "rule_out_first": true,
-   "safety": null,
+   "safety": "Unplug the device and wait before reaching inside with a metal tool. Never reach into a power supply's case.",
    "note": "Subtract screw bosses, standoffs, and cable bend clearance from the raw shell interior."
   },
   {
@@ -67,7 +67,7 @@
     "mount_interface_unknown"
    ],
    "measurable": true,
-   "ask": "Measure each mounting hole center's X and Y offset in millimeters from the part's lower corner using calipers from hole edges minus half the bore diameter.",
+   "ask": "For each mounting hole, measure from the part's lower corner to the near edge of the hole along X and along Y, and add half the hole's diameter to each to get the hole centre in millimetres.",
    "instrument": "caliper",
    "unit": "mm",
    "shape": "points",
@@ -77,7 +77,7 @@
    "conditions_required": [],
    "rule_out_first": false,
    "safety": null,
-   "note": "Measuring center-to-center directly by eye introduces parallax; measure outer-edge to outer-edge and subtract one hole diameter."
+   "note": "Do not judge the centre of a hole by eye; measure to its edge and add half its diameter."
   },
   {
    "key": "mount_hole_pitch_mm",
@@ -86,7 +86,7 @@
     "mount_interface_unknown"
    ],
    "measurable": true,
-   "ask": "Measure the distance from the outer edge of one mounting hole to the inner edge of the next hole using caliper jaws to get center-to-center pitch in millimeters.",
+   "ask": "Measure from the left edge of one mounting hole to the left edge of the next (the same side of each hole) with the caliper jaws; for two equal holes that distance is the centre-to-centre pitch in millimetres.",
    "instrument": "caliper",
    "unit": "mm",
    "shape": "scalar",
@@ -96,7 +96,7 @@
    "conditions_required": [],
    "rule_out_first": false,
    "safety": null,
-   "note": "Equal-diameter holes allow direct outer-edge to far-inner-edge or same-side-edge caliper measurement without guessing hole centers."
+   "note": "Measuring the same side of both holes avoids guessing where the centres are. It only works when both holes are the same diameter."
   },
   {
    "key": "mount_hole_diameter_mm",
@@ -125,7 +125,7 @@
    ],
    "measurable": true,
    "ask": "Measure the Z height in millimeters from the bottom of the part's bounding box up to the flat mounting flange or boss face that contacts the chassis.",
-   "instrument": "caliper",
+   "instrument": "ruler",
    "unit": "mm",
    "shape": "scalar",
    "plausible_min": 0.0,
@@ -160,7 +160,7 @@
    "instrument": "scale",
    "unit": "g",
    "shape": "scalar",
-   "plausible_min": 0.5,
+   "plausible_min": 0.1,
    "plausible_max": 10000.0,
    "typical_tolerance": 1.0,
    "conditions_required": [],
@@ -205,7 +205,7 @@
     "power_current_unknown"
    ],
    "measurable": true,
-   "ask": "Disconnect the motor completely, touch the multimeter probes together to note lead resistance, then measure resistance in ohms across the motor terminals while rotating the shaft slowly to record the lowest steady reading.",
+   "ask": "Disconnect the motor completely, touch the multimeter probes together and note the lead resistance, then measure ohms across the motor terminals with the shaft still; turn the shaft a little, let it stop and read again a few times, and record the lowest steady reading less the lead resistance.",
    "instrument": "multimeter",
    "unit": "ohm",
    "shape": "scalar",
@@ -228,7 +228,7 @@
    "instrument": "multimeter",
    "unit": "A",
    "shape": "scalar",
-   "plausible_min": 0.01,
+   "plausible_min": 0.002,
    "plausible_max": 5.0,
    "typical_tolerance": 0.02,
    "conditions_required": [
@@ -247,7 +247,7 @@
    "instrument": "caliper",
    "unit": "mm",
    "shape": "scalar",
-   "plausible_min": 0.8,
+   "plausible_min": 0.5,
    "plausible_max": 25.0,
    "typical_tolerance": 0.02,
    "conditions_required": [],
@@ -279,8 +279,8 @@
     "mechanical_envelope_unknown"
    ],
    "measurable": true,
-   "ask": "Measure the square fan housing outer width, height, and thickness in millimeters using calipers or a ruler.",
-   "instrument": "caliper",
+   "ask": "Measure the fan housing's outer width, height and thickness in millimetres with a caliper, or a ruler for a frame wider than the caliper.",
+   "instrument": "ruler",
    "unit": "mm",
    "shape": "xyz",
    "plausible_min": 10.0,
@@ -387,7 +387,7 @@
     "supply_voltage_unknown"
    ],
    "measurable": true,
-   "ask": "Measure the DC voltage across the adapter's output terminals while it powers a known steady load and record both voltage and load current.",
+   "ask": "Measure the DC voltage across the adapter's output while it powers a known steady load, and state that load's current under conditions.",
    "instrument": "multimeter",
    "unit": "V",
    "shape": "scalar",
@@ -465,7 +465,7 @@
    "instrument": "multimeter",
    "unit": "ohm",
    "shape": "scalar",
-   "plausible_min": 0.5,
+   "plausible_min": 0.1,
    "plausible_max": 300.0,
    "typical_tolerance": 0.2,
    "conditions_required": [],
@@ -693,7 +693,7 @@
     "power_current_unknown"
    ],
    "measurable": true,
-   "ask": "Insert the multimeter in series on the 10A DC current range in the positive supply lead of the isolated load and record the worst-case operating current in amps.",
+   "ask": "Put the multimeter in series in the positive supply lead on its 10 A DC range and record the steady current in amps with the load working as hard as it will in use.",
    "instrument": "multimeter",
    "unit": "A",
    "shape": "scalar",
@@ -706,7 +706,7 @@
    ],
    "rule_out_first": true,
    "safety": "Verify expected current is below your meter's fused jack rating (usually 10 A) and use a current-limited supply when bringing up unknown salvaged boards.",
-   "note": "A bench multimeter misses sub-millisecond startup or stall surges; pair steady readings with datasheet peak ratings."
+   "note": "A hand multimeter does not see start-up or stall surges that last milliseconds; pair this reading with a label or datasheet peak figure where one exists."
   },
   {
    "key": "power_source_capacity_a",
@@ -762,7 +762,7 @@
     "load_state"
    ],
    "rule_out_first": true,
-   "safety": "NEVER open a PC or printer power supply casing to probe inside; keep all measurements strictly at the insulated low-voltage DC output connector.",
+   "safety": "NEVER open a PC or printer power supply casing to probe inside; keep all measurements strictly at the insulated low-voltage DC output connector. An open-frame supply out of a printer has its mains side and its charged capacitors exposed: do not power or probe one outside its original cover.",
    "note": "ATX PSUs require PS_ON (green) shorted to COM (black) and often a light 5 V/12 V dummy load for stable regulation."
   },
   {
@@ -854,23 +854,23 @@
    "note": "Look up the regulator efficiency-vs-load curve in its datasheet; the current substitution evaluator requires an explicit conversion loss model before summing total device power."
   },
   {
-   "key": "lithium_cell_open_circuit_v",
+   "key": "battery_pack_open_circuit_v",
    "applies_to": "part",
    "finding_codes": [
     "runtime_unknown"
    ],
    "measurable": true,
-   "ask": "Set the multimeter to DC volts and briefly touch the red probe to positive and black probe to negative on the insulated battery connector to check pack resting voltage.",
+   "ask": "Set the multimeter to DC volts and briefly touch the red probe to the positive and the black probe to the negative contact of the pack's insulated connector to read its resting voltage.",
    "instrument": "multimeter",
    "unit": "V",
    "shape": "scalar",
-   "plausible_min": 2.5,
+   "plausible_min": 0.0,
    "plausible_max": 60.0,
    "typical_tolerance": 0.02,
    "conditions_required": [],
    "rule_out_first": true,
-   "safety": "WARNING: Lithium cells deliver explosive short-circuit currents; never slip probes across adjacent contacts, never use the amps jack across a cell, and quarantine puffed cells or packs below 2.5 V/cell.",
-   "note": "Open-circuit voltage checks cell health and series count (~3.6-4.2 V per Li-ion cell) but cannot tell remaining Wh capacity."
+   "safety": "WARNING: Lithium cells deliver explosive short-circuit currents; never slip probes across adjacent contacts, never use the amps jack across a cell, and quarantine puffed cells or packs below 2.5 V/cell. Do not recharge a pack that reads below 2.5 V per cell. Take off metal rings and bracelets first.",
+   "note": "Resting voltage shows the series cell count (about 3.6 to 4.2 V per lithium-ion cell) and whether the pack is dead; it does not show how much energy is left."
   },
   {
    "key": "battery_energy_wh",
@@ -916,6 +916,55 @@
    "rule_out_first": false,
    "safety": null,
    "note": "Check your declared energy_wh and load current_a entries against the battery and load datasheets for typos or near-zero load values."
+  },
+  {
+   "key": "barrel_plug_diameters_mm",
+   "applies_to": "port",
+   "finding_codes": [
+    "connector_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure the barrel plug's inner hole diameter and its outer sleeve diameter in millimetres with the caliper, and give them as [inner, outer].",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "range",
+   "plausible_min": 0.5,
+   "plausible_max": 10.0,
+   "typical_tolerance": 0.1,
+   "conditions_required": [],
+   "rule_out_first": true,
+   "safety": "Unplug the adapter from the wall before putting a metal caliper on its plug.",
+   "note": "5.5 x 2.1 mm and 5.5 x 2.5 mm plugs look the same and do not interchange; a drill bit shank of known size is a good check of the inner hole."
+  },
+  {
+   "key": "wire_conductor_diameter_mm",
+   "applies_to": "port",
+   "finding_codes": [],
+   "measurable": true,
+   "ask": "Strip about 5 mm of insulation from the disconnected wire, twist the strands together and measure the bare conductor's diameter in millimetres with the caliper.",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "scalar",
+   "plausible_min": 0.1,
+   "plausible_max": 6.0,
+   "typical_tolerance": 0.05,
+   "conditions_required": [],
+   "rule_out_first": false,
+   "safety": "Only on a wire that is disconnected at both ends.",
+   "note": "The diameter gives a wire gauge to look up in an ampacity chart; it is not itself a current rating, and stranded wire measures a little large."
+  },
+  {
+   "key": "battery_series_cell_count",
+   "applies_to": "part",
+   "finding_codes": [],
+   "measurable": false,
+   "ask": "Read the series cell count from the pack label, or count the balance-lead wires and subtract one.",
+   "instrument": "visual",
+   "unit": "cells",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "Do not cut open a pack's wrap to count cells.",
+   "note": "A 36 V nominal pack is 10 cells in series, 18.5 V is 5, 11.1 V is 3."
   }
  ]
 }

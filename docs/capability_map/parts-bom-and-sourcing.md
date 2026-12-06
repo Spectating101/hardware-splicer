@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 2190 | 23 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 2199 | 23 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
 | `part_substitution` | 635 | 4 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `capability_runtime` | 611 | 2 | product | MRC | Canonical runtime and project-use capability truth. A catalog entry, an installed executable, a configured adapter, a compatible version, a successful machine run, and use on the current project are d... |
@@ -18,6 +18,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `stored_source_parser` | 436 | 3 | product | TMRC | Execute bounded parsers against registered project source blobs. The parser boundary re-opens only content-addressed bytes already registered by Hardware Splicer, verifies their SHA-256 identity again... |
 | `engineering_artifact_projection` | 429 | 1 | product | TMRC | Project structured engineering sources into canonical MachineProject artifacts. |
 | `github_signal_vetting` | 384 | 1 | research | - | Report-only candidate evidence. Nothing here admits or executes an adapter. PCM archives are metadata only: they are never downloaded, installed or run. Missing source pins stay missing; an archive SH... |
+| `part_parameters` | 359 | 1 | product | TMRC | How well each number about a part is known, and what to measure to know it better. A catalog part and a part pulled from a dead device are described the same way: a map of parameters, each a record {"... |
 | `complete_engineering_planner` | 338 | 3 | product | TMRC | Complete engineering-plan composition including structured-source import. |
 | `codex_budgeted_mcp_proxy` | 336 | 3 | research | - | Fail-closed stdio MCP governor for the one-shot Codex/Astra experiment. This proxy does not implement Hardware-Splicer operations. It relays JSON-RPC traffic to the canonical ``hs-backend-mcp`` child ... |
 | `integrations.build_id_hints` | 333 | 2 | product | TMRC | Catalog build descriptions plus explicitly legacy keyword compatibility hints. The catalog descriptions are safe model context: they describe bounded build recipes. ``keyword_build_id`` is different. ... |
@@ -25,7 +26,6 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `engineering_source_adapters` | 320 | 4 | product | TMRC | Adapters from structured engineering artifacts into Engineering Source Graph inputs. |
 | `project_part_substitutions` | 320 | 2 | product | TMRC | Revision-bound substitution studies and reviewable declared assembly changes. |
 | `codex_final_report` | 317 | 1 | research | - | Strict final-report contract for Codex/Astra clean-room experiments. The experiment should never need to infer whether free-form model prose overclaims fabrication readiness or physical authority. Cod... |
-| `part_parameters` | 305 | 1 | product | TMRC | How well each number about a part is known, and what to measure to know it better. A catalog part and a part pulled from a dead device are described the same way: a map of parameters, each a record {"... |
 | `document_evidence` | 294 | 1 | product | MRC | Hash-bound, read-only document evidence extraction for registered PDF sources. The document surface deliberately separates deterministic text extraction from engineering interpretation. It re-verifies... |
 | `integrations.oss_catalog` | 273 | 1 | product | MRC | Canonical OSS integration catalog for API + docs. |
 | `function_technology_selection` | 267 | 3 | research | - | Requirement-grounded screening of technology candidates for a function-first HS project. This is a transparent candidate-study selector, NOT validated process modeling. It compares proposed ways to sa... |

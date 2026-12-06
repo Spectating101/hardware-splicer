@@ -127,17 +127,25 @@ class ObjectiveProject:
             if s["kind"] == "tool":
                 latest[s.get("check_key") or s["title"]] = s
         checked, open_items, physical, deliverables, tool_research = [], [], [], [], []
-        # A reading recorded after a check ran may have replaced a number that check was given. The check's result is
-        # left as it was and flagged: nothing here can tell which checks used which numbers.
-        readings_seq = max((s["seq"] for s in steps if s["kind"] == "tool" and s["title"] == "hs_record_readings"
-                            and s.get("ok")), default=0)
+        # A reading recorded after a check ran may have replaced a number that check was given. Nothing here can tell
+        # which checks used which numbers, so every earlier check is stale unless the readings step names the checks
+        # it affects. A stale check is open, not software-checked, until it is run again.
+        readings = [(s["seq"], (s.get("inputs") or {}).get("affects")) for s in steps
+                    if s["kind"] == "tool" and s["title"] == "hs_record_readings" and s.get("ok")]
         recheck = []
         for key, s in latest.items():
             category = s.get("category") or ("artifact" if key.startswith("artifact:") else
                                              "research" if s["title"] in ("hs_prior_art_search", "hs_read_board") else "check")
-            if category != "research" and s["title"] != "hs_record_readings" and s["seq"] < readings_seq:
-                recheck.append({"check": key, "seq": s["seq"], "readings_recorded_at_seq": readings_seq,
-                                "why": "ran before the latest readings were recorded; run it again on the recorded values"})
+            stale_at = max((seq for seq, affects in readings if seq > s["seq"] and (affects is None or key in affects)),
+                           default=None)
+            if stale_at and category != "research" and s["title"] != "hs_record_readings":
+                why = (f"stale: ran at step {s['seq']}, before readings were recorded at step {stale_at}; run it again on "
+                       "the recorded values")
+                recheck.append({"check": key, "seq": s["seq"], "readings_recorded_at_seq": stale_at, "why": why})
+                open_items.append({"check": key, "seq": s["seq"], "problems": [why, *(s.get("problems") or [])]})
+                if s.get("claim_boundary"):
+                    physical.append({"check": key, "boundary": s["claim_boundary"]})
+                continue
             if s.get("ok") and not s.get("problems") and category == "artifact":
                 deliverables.append({"artifact": key.removeprefix("artifact:"), "seq": s["seq"], "untested": s.get("claim_boundary")})
                 continue
