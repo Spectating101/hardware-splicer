@@ -1,0 +1,1434 @@
+[
+ {
+  "args": {
+   "needs": {
+    "fans_40mm_x2": [
+     "fan_mount_hole_pitch_mm",
+     "mount_hole_diameter_mm",
+     "pwr.fan_running_current_a",
+     "pwr.wire_conductor_diameter_mm"
+    ],
+    "psu_1u": [
+     "enclosure_available_space_mm",
+     "fanport.connector_pitch_mm",
+     "fanport.connector_pin_count",
+     "fanport.port_pin_functions",
+     "fanport.power_source_capacity_a",
+     "fanport.supply_voltage_range_v"
+    ]
+   },
+   "parts": [
+    {
+     "part_id": "psu_1u"
+    },
+    {
+     "part_id": "fans_40mm_x2"
+    }
+   ],
+   "project_id": "replace-the-single-loud-fan-in-a-1u-serv-c92294"
+  },
+  "ok": true,
+  "problems": [],
+  "result": {
+   "claim_boundary": "Readings and declarations as typed by the operator, checked only for unit, shape and plausible range. They are not attested bench evidence and change no check result: run each check again on the new numbers.",
+   "instruments": [
+    "caliper",
+    "ruler",
+    "multimeter"
+   ],
+   "safety": [
+    "Do not bridge live pins with metal caliper jaws; measure only on unpowered, discharged assemblies.",
+    "Do not try to find a supply's maximum current by loading it until it shuts down or overheats.",
+    "Keep fingers and loose wires clear of spinning blades, especially on high-RPM server or blower fans.",
+    "Never guess pinouts by wire color alone on salvaged harnesses; swapping power and signal pins destroys logic ICs.",
+    "Only on a wire that is disconnected at both ends.",
+    "Only probe SELV DC outputs (<=60 V DC) with an intact enclosure; never open a PSU to probe mains or primary-side circuits.",
+    "Unplug the device and wait before reaching inside with a metal tool. Never reach into a power supply's case."
+   ],
+   "schema": "hardware_splicer.part_parameters.v1",
+   "to_look_up": [
+    {
+     "applies_to": "port",
+     "ask": "Count every physical contact cavity or pin position in the connector housing, including any unpopulated key slot.",
+     "instrument": "visual",
+     "key": "connector_pin_count",
+     "measurable": false,
+     "note": "Check both rows on dual-row headers and note any blocked keying pin so the mating connector family matches.",
+     "part_id": "psu_1u",
+     "port_id": "fanport",
+     "rule_out_first": true,
+     "safety": null,
+     "shape": "scalar",
+     "unit": "pins",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Record the exact electrical signal or power role assigned to every numbered contact on the port.",
+     "instrument": "datasheet_or_declaration_required",
+     "key": "port_pin_functions",
+     "measurable": false,
+     "note": "Look up the PCB silkscreen, service schematic, or component datasheet pin-table for exact contact numbering from pin 1.",
+     "part_id": "psu_1u",
+     "port_id": "fanport",
+     "rule_out_first": true,
+     "safety": "Never guess pinouts by wire color alone on salvaged harnesses; swapping power and signal pins destroys logic ICs.",
+     "shape": "scalar",
+     "unit": "enum_id",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Record the maximum continuous current rating in amps that the power output port is rated to deliver.",
+     "instrument": "datasheet_or_declaration_required",
+     "key": "power_source_capacity_a",
+     "measurable": false,
+     "note": "Look up the PSU rail nameplate, converter IC datasheet, and thermal derating curve for continuous output current capacity.",
+     "part_id": "psu_1u",
+     "port_id": "fanport",
+     "rule_out_first": true,
+     "safety": "Do not try to find a supply's maximum current by loading it until it shuts down or overheats.",
+     "shape": "scalar",
+     "unit": "A",
+     "why": "missing"
+    }
+   ],
+   "to_measure": [
+    {
+     "applies_to": "part",
+     "ask": "Measure the center-to-center spacing in millimeters between adjacent corner mounting holes on the fan frame using calipers.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "fan_mount_hole_pitch_mm",
+     "measurable": true,
+     "note": "Open-frame vs closed-corner fan flanges take different screw lengths even when hole pitch matches.",
+     "part_id": "fans_40mm_x2",
+     "rule_out_first": true,
+     "safety": null,
+     "shape": "scalar",
+     "typical_tolerance": 0.2,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Measure with calipers from the center of the first pin to the center of the last pin in millimeters and divide by the pin count minus one.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "connector_pitch_mm",
+     "measurable": true,
+     "note": "Measuring across all pins avoids mistaking 2.00 mm (JST-PH), 2.50 mm (JST-XH), and 2.54 mm (Dupont/Molex KK) headers.",
+     "part_id": "psu_1u",
+     "port_id": "fanport",
+     "rule_out_first": true,
+     "safety": "Do not bridge live pins with metal caliper jaws; measure only on unpowered, discharged assemblies.",
+     "shape": "scalar",
+     "typical_tolerance": 0.05,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "part",
+     "ask": "Measure the clear internal cavity length, width, and height in millimeters between inner enclosure walls and ribs using a ruler or caliper depth rod.",
+     "conditions_required": [],
+     "instrument": "ruler",
+     "key": "enclosure_available_space_mm",
+     "measurable": true,
+     "note": "Subtract screw bosses, standoffs, and cable bend clearance from the raw shell interior.",
+     "part_id": "psu_1u",
+     "rule_out_first": true,
+     "safety": "Unplug the device and wait before reaching inside with a metal tool. Never reach into a power supply's case.",
+     "shape": "xyz",
+     "typical_tolerance": 1.0,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Measure the low-voltage DC output across the supply port with a multimeter under minimum and nominal load to record its voltage interval in volts.",
+     "conditions_required": [
+      "load_state"
+     ],
+     "instrument": "multimeter",
+     "key": "supply_voltage_range_v",
+     "measurable": true,
+     "note": "For batteries or wide-input supplies, also check datasheet min/max cutoff voltages because a bench snapshot only captures current state of charge.",
+     "part_id": "psu_1u",
+     "port_id": "fanport",
+     "rule_out_first": true,
+     "safety": "Only probe SELV DC outputs (<=60 V DC) with an intact enclosure; never open a PSU to probe mains or primary-side circuits.",
+     "shape": "range",
+     "typical_tolerance": 0.1,
+     "unit": "V",
+     "why": "missing"
+    },
+    {
+     "applies_to": "part",
+     "ask": "Insert the caliper's inside-measurement jaws gently into a mounting hole and open them squarely until they touch opposite walls to read the diameter in millimeters.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "mount_hole_diameter_mm",
+     "measurable": true,
+     "note": "Clearance holes are typically 0.2-0.5 mm larger than nominal metric screw size (e.g., 3.2-3.4 mm for M3).",
+     "part_id": "fans_40mm_x2",
+     "rule_out_first": false,
+     "safety": null,
+     "shape": "scalar",
+     "typical_tolerance": 0.1,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Strip about 5 mm of insulation from the disconnected wire, twist the strands together and measure the bare conductor's diameter in millimetres with the caliper.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "wire_conductor_diameter_mm",
+     "measurable": true,
+     "note": "The diameter gives a wire gauge to look up in an ampacity chart; it is not itself a current rating, and stranded wire measures a little large.",
+     "part_id": "fans_40mm_x2",
+     "port_id": "pwr",
+     "rule_out_first": false,
+     "safety": "Only on a wire that is disconnected at both ends.",
+     "shape": "scalar",
+     "typical_tolerance": 0.05,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Connect the multimeter in series on DC amps between a current-limited supply at the fan's rated voltage and the positive fan lead, then read steady running current in free air.",
+     "conditions_required": [
+      "supply_v"
+     ],
+     "instrument": "multimeter",
+     "key": "fan_running_current_a",
+     "measurable": true,
+     "note": "Measured running current can be 30-50% lower than the hub sticker max current, which often reflects startup or locked-rotor current.",
+     "part_id": "fans_40mm_x2",
+     "port_id": "pwr",
+     "rule_out_first": false,
+     "safety": "Keep fingers and loose wires clear of spinning blades, especially on high-RPM server or blower fans.",
+     "shape": "scalar",
+     "typical_tolerance": 0.02,
+     "unit": "A",
+     "why": "missing"
+    }
+   ]
+  },
+  "summary": "7 to measure (caliper, ruler, multimeter), 3 to look up",
+  "tool": "hs_measurements_needed"
+ },
+ {
+  "args": {
+   "project_id": "replace-the-single-loud-fan-in-a-1u-serv-c92294",
+   "spec": {
+    "form": "plate",
+    "offset_mm": [
+     0.0,
+     0.0
+    ],
+    "side_a": {
+     "aperture_mm": {
+      "basis": "assumed",
+      "value": 37
+     },
+     "holes": {
+      "basis": "datasheet",
+      "value": [
+       [
+        0,
+        0
+       ],
+       [
+        32,
+        0
+       ],
+       [
+        32,
+        32
+       ],
+       [
+        0,
+        32
+       ]
+      ]
+     },
+     "screw": {
+      "basis": "assumed",
+      "value": "M3"
+     }
+    },
+    "side_b": {
+     "holes": {
+      "basis": "datasheet",
+      "value": [
+       [
+        0,
+        0
+       ],
+       [
+        32,
+        0
+       ],
+       [
+        32,
+        32
+       ],
+       [
+        0,
+        32
+       ]
+      ]
+     },
+     "screw": {
+      "basis": "assumed",
+      "value": "M3"
+     }
+    },
+    "thickness_mm": 10.0
+   }
+  },
+  "ok": false,
+  "problems": [
+   "hole_web: inter-hole web -3.40 mm (side_a[0]-side_b[0]) is below 3.40 mm (1x hole diameter, rule of thumb, not a rating)",
+   "pattern_collision: side_a[0] and side_b[0] holes overlap (centre distance 0.00 mm < 3.40 mm); side_a[1] and side_b[1] holes overlap (centre distance 0.00 mm < 3.40 mm); side_a[2] and side_b[2] holes overlap (centre distance 0.00 mm < 3.40 mm) (+1 more)",
+   "aperture_rim: side_a aperture leaves 2.43 mm to side_a[0] (needs 3.40 mm); side_a aperture leaves 2.43 mm to side_a[1] (needs 3.40 mm); side_a aperture leaves 2.43 mm to side_a[2] (needs 3.40 mm) (+5 more) (1x hole diameter, rule of thumb, not a rating)",
+   "hole_edge_distance: depends on assumed side_a.screw, side_b.screw; on the numbers given: minimum edge distance side_a[0] (6.80 mm vs 6.80 mm) meets >= 2x hole diameter printed-part rule of thumb (not a rating)",
+   "bed_fit: depends on assumed side_a.screw, side_b.screw, bed_mm; on the numbers given: plate footprint 45.6 x 45.6 mm fits 220 x 220 mm bed",
+   "bending_stress: no load was declared; supply load_n and lever_mm to check root bending stress",
+   "assumed inputs, measure them: bed_mm, side_a.aperture_mm, side_a.screw, side_b.screw"
+  ],
+  "result": {
+   "apertures": [
+    {
+     "centre_mm": [
+      -0.0,
+      -0.0
+     ],
+     "diameter_mm": 37.0,
+     "face": "plate",
+     "side": "side_a"
+    }
+   ],
+   "assumed_inputs": [
+    "bed_mm",
+    "side_a.aperture_mm",
+    "side_a.screw",
+    "side_b.screw"
+   ],
+   "built": false,
+   "checks": [
+    {
+     "assumed_dependencies": [
+      "side_a.screw",
+      "side_b.screw"
+     ],
+     "depends_on": [
+      "side_a.holes",
+      "side_a.screw",
+      "side_b.holes",
+      "side_b.screw",
+      "offset_mm"
+     ],
+     "detail": "depends on assumed side_a.screw, side_b.screw; on the numbers given: minimum edge distance side_a[0] (6.80 mm vs 6.80 mm) meets >= 2x hole diameter printed-part rule of thumb (not a rating)",
+     "id": "hole_edge_distance",
+     "on_the_numbers_given": "pass",
+     "status": "unknown"
+    },
+    {
+     "assumed_dependencies": [
+      "side_a.screw",
+      "side_b.screw"
+     ],
+     "depends_on": [
+      "side_a.holes",
+      "side_a.screw",
+      "side_b.holes",
+      "side_b.screw",
+      "offset_mm"
+     ],
+     "detail": "inter-hole web -3.40 mm (side_a[0]-side_b[0]) is below 3.40 mm (1x hole diameter, rule of thumb, not a rating)",
+     "id": "hole_web",
+     "status": "fail"
+    },
+    {
+     "assumed_dependencies": [
+      "side_a.screw",
+      "side_b.screw"
+     ],
+     "depends_on": [
+      "side_a.holes",
+      "side_a.screw",
+      "side_b.holes",
+      "side_b.screw",
+      "offset_mm"
+     ],
+     "detail": "side_a[0] and side_b[0] holes overlap (centre distance 0.00 mm < 3.40 mm); side_a[1] and side_b[1] holes overlap (centre distance 0.00 mm < 3.40 mm); side_a[2] and side_b[2] holes overlap (centre distance 0.00 mm < 3.40 mm) (+1 more)",
+     "id": "pattern_collision",
+     "status": "fail"
+    },
+    {
+     "assumed_dependencies": [
+      "side_a.screw",
+      "side_b.screw",
+      "side_a.aperture_mm"
+     ],
+     "depends_on": [
+      "side_a.holes",
+      "side_a.screw",
+      "side_b.holes",
+      "side_b.screw",
+      "offset_mm",
+      "side_a.aperture_mm"
+     ],
+     "detail": "side_a aperture leaves 2.43 mm to side_a[0] (needs 3.40 mm); side_a aperture leaves 2.43 mm to side_a[1] (needs 3.40 mm); side_a aperture leaves 2.43 mm to side_a[2] (needs 3.40 mm) (+5 more) (1x hole diameter, rule of thumb, not a rating)",
+     "id": "aperture_rim",
+     "status": "fail"
+    },
+    {
+     "assumed_dependencies": [
+      "side_a.screw",
+      "side_b.screw",
+      "bed_mm"
+     ],
+     "depends_on": [
+      "side_a.holes",
+      "side_a.screw",
+      "side_b.holes",
+      "side_b.screw",
+      "offset_mm",
+      "bed_mm"
+     ],
+     "detail": "depends on assumed side_a.screw, side_b.screw, bed_mm; on the numbers given: plate footprint 45.6 x 45.6 mm fits 220 x 220 mm bed",
+     "id": "bed_fit",
+     "on_the_numbers_given": "pass",
+     "status": "unknown"
+    },
+    {
+     "assumed_dependencies": [],
+     "depends_on": [
+      "thickness_mm"
+     ],
+     "detail": "thickness 10 mm meets the 2.4 mm rule of thumb for a printed bracket (not a strength figure)",
+     "id": "min_thickness",
+     "status": "pass"
+    },
+    {
+     "assumed_dependencies": [],
+     "depends_on": [
+      "load_n",
+      "lever_mm",
+      "thickness_mm",
+      "allowable_mpa"
+     ],
+     "detail": "no load was declared; supply load_n and lever_mm to check root bending stress",
+     "id": "bending_stress",
+     "status": "unknown"
+    }
+   ],
+   "claim_boundary": "Geometry and rule-of-thumb checks on declared hole patterns only. Nothing here has been printed or loaded; print, measure, and load-test the bracket before relying on it.",
+   "files": [
+    "design.json"
+   ],
+   "files_in_project": [
+    "artifacts/cad/adapter_bracket/design.json",
+    "artifacts/cad/adapter_bracket/spec.json"
+   ],
+   "form": "plate",
+   "holes": {
+    "side_a": {
+     "axis": "Z",
+     "clearance_mm": 3.4,
+     "face": "plate",
+     "head_mm": 6.0,
+     "plane": "XY",
+     "positions_mm": [
+      [
+       -16.0,
+       -16.0
+      ],
+      [
+       16.0,
+       -16.0
+      ],
+      [
+       16.0,
+       16.0
+      ],
+      [
+       -16.0,
+       16.0
+      ]
+     ],
+     "screw": "M3"
+    },
+    "side_b": {
+     "axis": "Z",
+     "clearance_mm": 3.4,
+     "face": "plate",
+     "head_mm": 6.0,
+     "plane": "XY",
+     "positions_mm": [
+      [
+       -16.0,
+       -16.0
+      ],
+      [
+       16.0,
+       -16.0
+      ],
+      [
+       16.0,
+       16.0
+      ],
+      [
+       -16.0,
+       16.0
+      ]
+     ],
+     "screw": "M3"
+    }
+   },
+   "inputs": {
+    "allowable_mpa": {
+     "basis": "not_declared",
+     "value": null
+    },
+    "bed_mm": {
+     "basis": "default",
+     "value": [
+      220.0,
+      220.0
+     ]
+    },
+    "form": {
+     "basis": "given",
+     "value": "plate"
+    },
+    "lever_mm": {
+     "basis": "not_declared",
+     "value": null
+    },
+    "load_n": {
+     "basis": "not_declared",
+     "value": null
+    },
+    "material": {
+     "basis": "default",
+     "value": "PETG"
+    },
+    "offset_mm": {
+     "basis": "given",
+     "value": [
+      0.0,
+      0.0
+     ]
+    },
+    "side_a.aperture_mm": {
+     "basis": "assumed",
+     "value": 37.0
+    },
+    "side_a.holes": {
+     "basis": "datasheet",
+     "value": [
+      [
+       0.0,
+       0.0
+      ],
+      [
+       32.0,
+       0.0
+      ],
+      [
+       32.0,
+       32.0
+      ],
+      [
+       0.0,
+       32.0
+      ]
+     ]
+    },
+    "side_a.screw": {
+     "basis": "assumed",
+     "value": "M3"
+    },
+    "side_b.holes": {
+     "basis": "datasheet",
+     "value": [
+      [
+       0.0,
+       0.0
+      ],
+      [
+       32.0,
+       0.0
+      ],
+      [
+       32.0,
+       32.0
+      ],
+      [
+       0.0,
+       32.0
+      ]
+     ]
+    },
+    "side_b.screw": {
+     "basis": "assumed",
+     "value": "M3"
+    },
+    "thickness_mm": {
+     "basis": "given",
+     "value": 10.0
+    }
+   },
+   "not_checked": [
+    "Screw pull-out or thread strength, bearing under the screw head, and clamp preload are not checked.",
+    "Layer-direction strength, print orientation anisotropy, infill pattern, and print quality are not checked.",
+    "Vibration and fatigue, creep, and shock loads are not checked.",
+    "Thermal softening near a motor, driver, or enclosed heat source is not checked.",
+    "Whether the assembly stands without tipping, and what the bracket is fastened to, are not checked.",
+    "Nothing here has been printed or loaded; print, measure, and load-test the bracket before relying on it."
+   ],
+   "open_items": [
+    "hole_edge_distance: depends on assumed side_a.screw, side_b.screw; on the numbers given: minimum edge distance side_a[0] (6.80 mm vs 6.80 mm) meets >= 2x hole diameter printed-part rule of thumb (not a rating)",
+    "bed_fit: depends on assumed side_a.screw, side_b.screw, bed_mm; on the numbers given: plate footprint 45.6 x 45.6 mm fits 220 x 220 mm bed",
+    "bending_stress: no load was declared; supply load_n and lever_mm to check root bending stress",
+    "assumed inputs, measure them: bed_mm, side_a.aperture_mm, side_a.screw, side_b.screw"
+   ],
+   "outline_mm": {
+    "height_mm": 45.6,
+    "thickness_mm": 10.0,
+    "width_mm": 45.6
+   },
+   "problems": [
+    "hole_web: inter-hole web -3.40 mm (side_a[0]-side_b[0]) is below 3.40 mm (1x hole diameter, rule of thumb, not a rating)",
+    "pattern_collision: side_a[0] and side_b[0] holes overlap (centre distance 0.00 mm < 3.40 mm); side_a[1] and side_b[1] holes overlap (centre distance 0.00 mm < 3.40 mm); side_a[2] and side_b[2] holes overlap (centre distance 0.00 mm < 3.40 mm) (+1 more)",
+    "aperture_rim: side_a aperture leaves 2.43 mm to side_a[0] (needs 3.40 mm); side_a aperture leaves 2.43 mm to side_a[1] (needs 3.40 mm); side_a aperture leaves 2.43 mm to side_a[2] (needs 3.40 mm) (+5 more) (1x hole diameter, rule of thumb, not a rating)"
+   ],
+   "schema": "hardware_splicer.adapter_bracket.v1",
+   "summary": "plate 45.6x45.6x10 mm, verdict fail (1 pass, 3 fail, 3 unknown), CAD refused (verdict fail)",
+   "verdict": "fail"
+  },
+  "summary": "plate 45.6x45.6x10 mm, verdict fail (1 pass, 3 fail, 3 unknown), CAD refused (verdict fail)",
+  "tool": "hs_adapter_bracket"
+ },
+ {
+  "args": {
+   "name": "psu_fans",
+   "project_id": "replace-the-single-loud-fan-in-a-1u-serv-c92294",
+   "specification": {
+    "description": "two fans in parallel on the supply's fan connector, both tach lines to the one tach pin",
+    "endpoints": [
+     {
+      "contract": {
+       "manufacturer": "Supermicro",
+       "mpn": "1U supply fan connector",
+       "pin_view": "pinout not established",
+       "pins": [
+        {
+         "pin_id": "P12V",
+         "reference_pin": "PGND",
+         "required": "yes",
+         "role": "power_out"
+        },
+        {
+         "pin_id": "PGND",
+         "required": "yes",
+         "role": "ground"
+        },
+        {
+         "pin_id": "PTACH",
+         "reference_pin": "PGND",
+         "role": "signal_in",
+         "signal": "tach"
+        },
+        {
+         "pin_id": "PPWM",
+         "reference_pin": "PGND",
+         "role": "signal_out",
+         "signal": "pwm"
+        }
+       ]
+      },
+      "endpoint_id": "psu",
+      "material_id": "psu_fan_connector"
+     },
+     {
+      "contract": {
+       "manufacturer": "Noctua",
+       "mpn": "NF-A4x20 PWM",
+       "pin_view": "4-pin PWM fan plug",
+       "pins": [
+        {
+         "pin_id": "V12",
+         "reference_pin": "GND",
+         "required": "yes",
+         "role": "power_in",
+         "voltage": {
+          "maximum": "12",
+          "minimum": "12"
+         }
+        },
+        {
+         "pin_id": "GND",
+         "required": "yes",
+         "role": "ground"
+        },
+        {
+         "pin_id": "TACH",
+         "reference_pin": "GND",
+         "role": "signal_out",
+         "signal": "tach"
+        },
+        {
+         "pin_id": "PWM",
+         "reference_pin": "GND",
+         "role": "signal_in",
+         "signal": "pwm"
+        }
+       ]
+      },
+      "endpoint_id": "fan1",
+      "material_id": "fan_fan1"
+     },
+     {
+      "contract": {
+       "manufacturer": "Noctua",
+       "mpn": "NF-A4x20 PWM",
+       "pin_view": "4-pin PWM fan plug",
+       "pins": [
+        {
+         "pin_id": "V12",
+         "reference_pin": "GND",
+         "required": "yes",
+         "role": "power_in",
+         "voltage": {
+          "maximum": "12",
+          "minimum": "12"
+         }
+        },
+        {
+         "pin_id": "GND",
+         "required": "yes",
+         "role": "ground"
+        },
+        {
+         "pin_id": "TACH",
+         "reference_pin": "GND",
+         "role": "signal_out",
+         "signal": "tach"
+        },
+        {
+         "pin_id": "PWM",
+         "reference_pin": "GND",
+         "role": "signal_in",
+         "signal": "pwm"
+        }
+       ]
+      },
+      "endpoint_id": "fan2",
+      "material_id": "fan_fan2"
+     }
+    ],
+    "wires": [
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fan1",
+       "pin_id": "V12"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "psu",
+       "pin_id": "P12V"
+      },
+      "wire_id": "fan1_v"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fan1",
+       "pin_id": "GND"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "psu",
+       "pin_id": "PGND"
+      },
+      "wire_id": "fan1_g"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "psu",
+       "pin_id": "PTACH"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "fan1",
+       "pin_id": "TACH"
+      },
+      "wire_id": "fan1_t"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fan1",
+       "pin_id": "PWM"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "psu",
+       "pin_id": "PPWM"
+      },
+      "wire_id": "fan1_p"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fan2",
+       "pin_id": "V12"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "psu",
+       "pin_id": "P12V"
+      },
+      "wire_id": "fan2_v"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fan2",
+       "pin_id": "GND"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "psu",
+       "pin_id": "PGND"
+      },
+      "wire_id": "fan2_g"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "psu",
+       "pin_id": "PTACH"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "fan2",
+       "pin_id": "TACH"
+      },
+      "wire_id": "fan2_t"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fan2",
+       "pin_id": "PWM"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "psu",
+       "pin_id": "PPWM"
+      },
+      "wire_id": "fan2_p"
+     }
+    ]
+   }
+  },
+  "ok": false,
+  "problems": [
+   "unresolved return_current_unknown net-1",
+   "unresolved return_current_unknown net-1",
+   "unresolved wire_gauge_missing fan1_g",
+   "unresolved wire_gauge_missing fan2_g",
+   "unresolved logic_high_limits_missing net-2",
+   "unresolved logic_low_limits_missing net-2",
+   "unresolved logic_high_limits_missing net-2",
+   "unresolved logic_low_limits_missing net-2",
+   "unresolved signal_loading_and_timing_not_assessed net-2",
+   "unresolved wire_gauge_missing fan1_p",
+   "unresolved wire_gauge_missing fan2_p",
+   "unresolved power_current_limit_missing net-3",
+   "unresolved supply_voltage_missing net-3",
+   "unresolved wire_gauge_missing fan1_v",
+   "unresolved wire_gauge_missing fan2_v",
+   "blocked multiple_signal_drivers net-4",
+   "unresolved wire_gauge_missing fan1_t",
+   "unresolved wire_gauge_missing fan2_t",
+   "unresolved: materials and contract sources are not assessed by a standalone check"
+  ],
+  "result": {
+   "claim_boundary": "Standalone check of declared harness contracts only: materials and contract sources were not assessed, and nothing was built, measured or approved for construction.",
+   "files_in_project": [
+    "artifacts/wiring/psu_fans/harness.wireviz.yml",
+    "artifacts/wiring/psu_fans/harness_check.json",
+    "artifacts/wiring/psu_fans/harness_cut_list.csv"
+   ],
+   "harness_issues": [
+    {
+     "code": "return_current_unknown",
+     "severity": "unresolved",
+     "target": "net-1"
+    },
+    {
+     "code": "return_current_unknown",
+     "severity": "unresolved",
+     "target": "net-1"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fan1_g"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fan2_g"
+    },
+    {
+     "code": "logic_high_limits_missing",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "logic_low_limits_missing",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "logic_high_limits_missing",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "logic_low_limits_missing",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "signal_loading_and_timing_not_assessed",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fan1_p"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fan2_p"
+    },
+    {
+     "code": "power_current_limit_missing",
+     "severity": "unresolved",
+     "target": "net-3"
+    },
+    {
+     "code": "supply_voltage_missing",
+     "severity": "unresolved",
+     "target": "net-3"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fan1_v"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fan2_v"
+    },
+    {
+     "code": "multiple_signal_drivers",
+     "severity": "blocked",
+     "target": "net-4"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fan1_t"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fan2_t"
+    }
+   ],
+   "inherent_codes": [
+    "material_assessment_has_open_issues",
+    "contract_source_unbound",
+    "standalone_check_cannot_pass"
+   ],
+   "not_assessed": [
+    "Materials were not assessed against a bill of materials or inventory.",
+    "Contract sources were not checked against registered project files.",
+    "Conductor ampacity, connector mating, pinouts of salvaged parts and protocol behaviour are not inferred.",
+    "Nothing was built, wired, powered or measured."
+   ],
+   "report": {
+    "authority": "declared_contract_checks_only",
+    "complete_device_compatibility_verified": false,
+    "construction_ready": false,
+    "harness_materials": [
+     {
+      "assessed_material_shortage": null,
+      "material_id": "fan_fan1",
+      "quantity": "1",
+      "unit": "ea"
+     },
+     {
+      "assessed_material_shortage": null,
+      "material_id": "fan_fan2",
+      "quantity": "1",
+      "unit": "ea"
+     },
+     {
+      "assessed_material_shortage": null,
+      "material_id": "psu_fan_connector",
+      "quantity": "1",
+      "unit": "ea"
+     },
+     {
+      "assessed_material_shortage": null,
+      "material_id": "wire",
+      "quantity": "1.6",
+      "unit": "m"
+     }
+    ],
+    "issues": [
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "psu_fan_connector",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "psu"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "fan_fan1",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fan1"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "fan_fan2",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fan2"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fan1_v"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fan1_g"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fan1_t"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fan1_p"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fan2_v"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fan2_g"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fan2_t"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fan2_p"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "psu"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fan1"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fan2"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fan1_v"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fan1_g"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fan1_t"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fan1_p"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fan2_v"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fan2_g"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fan2_t"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fan2_p"
+     },
+     {
+      "code": "return_current_unknown",
+      "severity": "unresolved",
+      "target": "net-1"
+     },
+     {
+      "code": "return_current_unknown",
+      "severity": "unresolved",
+      "target": "net-1"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fan1_g"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fan2_g"
+     },
+     {
+      "code": "logic_high_limits_missing",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "logic_low_limits_missing",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "logic_high_limits_missing",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "logic_low_limits_missing",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "signal_loading_and_timing_not_assessed",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fan1_p"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fan2_p"
+     },
+     {
+      "code": "power_current_limit_missing",
+      "severity": "unresolved",
+      "target": "net-3"
+     },
+     {
+      "code": "supply_voltage_missing",
+      "severity": "unresolved",
+      "target": "net-3"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fan1_v"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fan2_v"
+     },
+     {
+      "code": "multiple_signal_drivers",
+      "severity": "blocked",
+      "target": "net-4"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fan1_t"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fan2_t"
+     }
+    ],
+    "limitations": [
+     "Retained source bytes bind declarations; they do not establish manufacturer authenticity or physical measurements.",
+     "Lengths, pin viewing orientation, terminations and ratings require their own source review; routing, fit and voltage drop are not verified.",
+     "Ampacity is supplied explicitly, never inferred from AWG. Each conductor is conservatively checked against the entire net demand.",
+     "Signal loading, timing, protocol behavior, shared regulator budgets, transients, fuses and complete device coverage are not assessed."
+    ],
+    "nets": [
+     {
+      "declared_current_a": null,
+      "net_id": "net-1",
+      "pins": [
+       "fan1.GND",
+       "fan2.GND",
+       "psu.PGND"
+      ],
+      "roles": [
+       "ground"
+      ],
+      "status": "unresolved",
+      "wire_ids": [
+       "fan1_g",
+       "fan2_g"
+      ]
+     },
+     {
+      "declared_current_a": null,
+      "net_id": "net-2",
+      "pins": [
+       "fan1.PWM",
+       "fan2.PWM",
+       "psu.PPWM"
+      ],
+      "roles": [
+       "signal_in",
+       "signal_out"
+      ],
+      "status": "unresolved",
+      "wire_ids": [
+       "fan1_p",
+       "fan2_p"
+      ]
+     },
+     {
+      "declared_current_a": null,
+      "net_id": "net-3",
+      "pins": [
+       "fan1.V12",
+       "fan2.V12",
+       "psu.P12V"
+      ],
+      "roles": [
+       "power_in",
+       "power_out"
+      ],
+      "status": "unresolved",
+      "wire_ids": [
+       "fan1_v",
+       "fan2_v"
+      ]
+     },
+     {
+      "declared_current_a": null,
+      "net_id": "net-4",
+      "pins": [
+       "fan1.TACH",
+       "fan2.TACH",
+       "psu.PTACH"
+      ],
+      "roles": [
+       "signal_in",
+       "signal_out"
+      ],
+      "status": "blocked",
+      "wire_ids": [
+       "fan1_t",
+       "fan2_t"
+      ]
+     }
+    ],
+    "physical_authority_granted": false,
+    "schema_version": "hardware_splicer.harness_check.v1",
+    "status": "blocked",
+    "summary": {
+     "blocked_count": 1,
+     "endpoint_count": 3,
+     "net_count": 4,
+     "unresolved_count": 39,
+     "wire_count": 8
+    }
+   },
+   "schema": "hardware_splicer.harness_check.v1",
+   "source_checks": [
+    {
+     "status": "unbound_declaration",
+     "target": "psu"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fan1"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fan2"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fan1_v"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fan1_g"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fan1_t"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fan1_p"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fan2_v"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fan2_g"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fan2_t"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fan2_p"
+    }
+   ],
+   "status": "blocked"
+  },
+  "summary": "blocked: 3 endpoints, 8 wires, 4 nets; 1 blocked, 39 unresolved",
+  "tool": "hs_harness_check"
+ }
+]

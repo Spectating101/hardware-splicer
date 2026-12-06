@@ -5,12 +5,12 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 2346 | 24 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 2353 | 24 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `part_substitution` | 766 | 5 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
 | `capability_runtime` | 611 | 2 | product | MRC | Canonical runtime and project-use capability truth. A catalog entry, an installed executable, a configured adapter, a compatible version, a successful machine run, and use on the current project are d... |
+| `part_parameters` | 536 | 2 | product | TMRC | How well each number about a part is known, and what to measure to know it better. A catalog part and a part pulled from a dead device are described the same way: a map of parameters, each a record {"... |
 | `source_upload_session` | 527 | 2 | product | MRC | Project-scoped resumable upload sessions for bounded engineering sources. |
-| `part_parameters` | 525 | 2 | product | TMRC | How well each number about a part is known, and what to measure to know it better. A catalog part and a part pulled from a dead device are described the same way: a map of parameters, each a record {"... |
 | `engineering_source_ingestion` | 511 | 12 | product | TMRC | Bounded, content-addressed ingestion for engineering project sources. This module accepts raw bytes through canonical base64 transport, computes the file identity on the server, classifies the source ... |
 | `github_signal_pipeline` | 485 | 6 | product | MRC | Source-pinned GitHub-signal discovery -> sandboxed HS capability proof. An external repository is never executed merely because GitHub discovery returned it. Unknown repositories enter the *discovered... |
 | `scratch_pipeline` | 483 | 5 | product | TMRC | Scratch compose pipeline: NL/parts → module merge → auto-wire → prove (+ retries). |

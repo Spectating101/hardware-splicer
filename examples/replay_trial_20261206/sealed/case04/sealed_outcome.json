@@ -1,0 +1,31 @@
+{
+  "case_id": "case04",
+  "build_url": "https://github.com/kailingma/supermicro-40mm-fan-swap",
+  "license": "AGPL-3.0 (GitHub license field and LICENSE file). Treat as a cited reference only.",
+  "what_was_built": {
+    "adapter_type": "Printed square spacer that holds two Noctua NF-A4x20 PWM fans in series, dropped into the opening of the original fan in a 1U Supermicro PSU. Files: 'Noctua 40mm Fan Spacer.step' and '.stl' (second prototype, printed in PLA+).",
+    "dimensions_from_STEP_file": "I read the STEP text (units metres) on 2026-12-06 without rendering it: outer 39.9 x 39.9 mm square with 3.0 mm corner radius (arcs centred at +/-16.95 mm); height 14.5 mm; central bore diameter 36.9 mm; four through holes of 4.4 mm diameter at +/-15.75 mm, i.e. a 31.5 mm square pitch (the fan datasheet pitch is 32 mm).",
+    "README_statement": "'The fans bolt onto the adapter 15mm apart.' (14.5 mm in the STEP file.) 'The adapter drops straight into the PSU housing where the original fan lived.'",
+    "not_published": "Size of the PSU's original fan opening and the connector pinout are not stated anywhere in the repo; no drawing of the PSU side exists."
+  },
+  "first_attempt_problem": "The build log says 'printed two prototypes' but does not say why the first was replaced (BOM: 'Second prototype; printed from the PLA+'). No documented fit problem with the adapter.",
+  "fix": null,
+  "outcome": "failed (as a system), adapter fit not in dispute. The author never obtained a working test: 'On power-up the fans spin for a moment and the PSU shuts itself off.' and 'I never got a successful test.' The author also says 'The wiring itself is solid and the adapter fits.' and attributes the trip to a fault the donor supply 'has had for years' or to wrongly pinned PWM/TACH wires; neither is verified. Evidence: four photos (final wiring, splice, soldering, fan comparison), written build log dated Jun 4 / Jun 5 / Jul 27.",
+  "measurements_that_mattered": [
+    {"measurement": "Fan hole pitch 32 mm vs adapter hole pitch 31.5 mm (Ø4.4 holes)", "tie": "Derived by me from the STEP; no statement by the author. 0.5 mm difference is absorbed by the 4.4 mm holes."},
+    {"measurement": "Spacer height 14.5 mm (README: 15 mm gap between fans)", "tie": "'The fans bolt onto the adapter 15mm apart.'"},
+    {"measurement": "Connector pinout of the donor PSU fan header (+12 V, GND, TACH, PWM) and whether PWM/TACH are on the pins assumed", "tie": "'it's possible the PWM and TACH wires were pinned wrong too'"},
+    {"measurement": "Current drawn by two fans in parallel vs what the PSU expects from its original fan", "tie": "not measured by the author; the PSU 'trips its overcurrent protection'"}
+  ],
+  "wiring_as_built": "Per the README's mermaid diagram: PSU fan connector (spare from a donor supply) +12V, GND, TACH, PWM each joined at a 4-way soldered, heat-shrunk Western Union splice, and each splice node fanned out to the same pin on Fan 1 and Fan 2 (all four signals in parallel, including TACH and PWM). Wire AWG 24 and 22.",
+  "wiring_problem": "On power-up fans spin briefly, then the PSU shuts off on overcurrent protection. Cause not isolated: the author suspects defective donor fan cabling or mis-pinned PWM/TACH, and no known-good supply was available. Note that two TACH outputs and two PWM inputs tied together is the author's chosen topology; whether that contributed is not tested.",
+  "quotes": [
+    {"quote": "I never got a successful test.", "url": "https://github.com/kailingma/supermicro-40mm-fan-swap/blob/main/README.md"},
+    {"quote": "The wiring itself is solid and the adapter fits.", "url": "https://github.com/kailingma/supermicro-40mm-fan-swap/blob/main/README.md"},
+    {"quote": "the power supply trips its overcurrent protection and shuts off", "url": "https://github.com/kailingma/supermicro-40mm-fan-swap/blob/main/README.md"},
+    {"quote": "it's possible the PWM and TACH wires were pinned wrong too", "url": "https://github.com/kailingma/supermicro-40mm-fan-swap/blob/main/README.md"},
+    {"quote": "The fans bolt onto the adapter 15mm apart.", "url": "https://github.com/kailingma/supermicro-40mm-fan-swap/blob/main/README.md"},
+    {"quote": "Second prototype; printed from the PLA+", "url": "https://github.com/kailingma/supermicro-40mm-fan-swap/blob/main/BOM.csv"}
+  ],
+  "confidence": "Medium. The README, BOM and mermaid wiring were read directly. Adapter dimensions come from my reading of STEP text (circle radii and cartesian points), not a CAD viewer, so the 39.9 / 14.5 / 36.9 / 4.4 / 31.5 values could be off if I mis-associated entities; the 3.0 mm radii at +/-16.95 mm I interpreted as rounded corners, not holes. The 31.5 vs 32 mm pitch discrepancy is real in the file but may be intentional slack. The failure cause is unresolved by the author, so the 'right answer' for the wiring problem is unknown; judge a tool by whether it flags the parallel-PWM/TACH topology and the pinout assumption as risks without claiming a certain cause."
+}

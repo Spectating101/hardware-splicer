@@ -16,7 +16,9 @@ A catalog part and a part pulled from a dead device are described the same way: 
 Three things are done with these records:
 
 * ``required_measurements`` lists the parameters a check depends on that are missing, unknown or assumed, with the
-  plain instruction for taking each reading, what instrument it needs and any safety warning.
+  plain instruction for taking each reading, what instrument it needs and any safety warning. For a part marked
+  salvaged or off-brand it also lists, under ``to_verify``, the measurable numbers that were taken from a listing or
+  given without a reading: a listing describes a type of part, not the unit in hand.
 * ``measurements_for_substitution`` builds the same list from the ``unknown`` findings of a part-substitution report.
 * ``apply_readings`` checks typed readings (unit, shape, plausible range, stated conditions) and returns a new part
   with those parameters recorded.
@@ -46,6 +48,8 @@ ACCEPTED_INSTRUMENTS = {"ruler": ("ruler", "caliper"), "caliper": ("caliper",), 
 SHAPE_LENGTH = {"scalar": None, "range": 2, "xyz": 3}
 # A current reading taken with the load idle says nothing about the demand a supply must meet.
 LOAD_STATES_FOR_DEMAND = ("worst_case_load", "peak_load", "stall")
+# Where a part came from, when its numbers may not be those of the part its listing describes.
+UNIT_MAY_DIFFER = ("salvaged", "off-brand")
 BOUNDARY = ("Readings and declarations as typed by the operator, checked only for unit, shape and plausible range. "
             "They are not attested bench evidence and change no check result: run each check again on the new numbers.")
 MEASURED_ONLY = ("instrument", "tolerance", "conditions", "sample_count")
@@ -239,7 +243,9 @@ def _grouped(rows: list[dict[str, Any]]) -> dict[str, Any]:
     to_measure = sorted((r for r in unique if r["measurable"]),
                         key=lambda r: (not r["rule_out_first"], order.get(r["instrument"], 9), r["part_id"], r["key"]))
     to_look_up = sorted((r for r in unique if not r["measurable"]), key=lambda r: (r["part_id"], r["key"]))
-    return {"schema": SCHEMA, "to_measure": to_measure, "to_look_up": to_look_up,
+    to_verify = sorted((r for r in unique if r.get("verify")), key=lambda r: (r["part_id"], r["key"]))
+    to_measure = [r for r in to_measure if not r.get("verify")]
+    return {"schema": SCHEMA, "to_measure": to_measure, "to_look_up": to_look_up, "to_verify": to_verify,
             "instruments": [name for name in INSTRUMENTS if any(r["instrument"] == name for r in to_measure)],
             "safety": sorted({r["safety"] for r in unique if r.get("safety")}), "claim_boundary": BOUNDARY}
 
@@ -273,6 +279,11 @@ def required_measurements(parts: Iterable[Mapping[str, Any]], needs: Iterable[st
                 rows.append(_request(key, part_id, basis, **extra))
             elif basis not in BASES:  # a bare number, or a record that does not say where its value came from
                 rows.append(_request(key, part_id, "no basis stated", **extra))
+            elif (basis in ("datasheet", "given") and str(part.get("origin") or "").lower() in UNIT_MAY_DIFFER
+                  and (table().get(key) or {}).get("measurable")):
+                rows.append(_request(key, part_id, f"{basis} value for a {str(part['origin']).lower()} part: the "
+                                     "figure describes the type, so check it on this unit", verify=True,
+                                     stated={"value": record.get("value"), "source": record.get("source")}, **extra))
     return _grouped(rows)
 
 

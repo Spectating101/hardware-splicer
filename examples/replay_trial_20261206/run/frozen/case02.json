@@ -1,0 +1,1856 @@
+[
+ {
+  "args": {
+   "needs": {
+    "fan120_x2": [
+     "fan_mount_hole_pitch_mm",
+     "mount_hole_diameter_mm",
+     "pwr.fan_running_current_a",
+     "pwr.fan_wire_pinout"
+    ],
+    "fan92": [
+     "fan_mount_hole_pitch_mm",
+     "mount_hole_diameter_mm",
+     "pwr.fan_running_current_a",
+     "pwr.fan_wire_pinout"
+    ],
+    "heatsink": [
+     "mount_holes_mm",
+     "mount_hole_diameter_mm",
+     "part_envelope_mm",
+     "hdr.connector_pitch_mm",
+     "hdr.connector_pin_count",
+     "hdr.port_pin_functions"
+    ]
+   },
+   "parts": [
+    {
+     "part_id": "heatsink"
+    },
+    {
+     "part_id": "fan120_x2"
+    },
+    {
+     "part_id": "fan92"
+    }
+   ],
+   "project_id": "mount-three-case-fans-two-120-mm-and-one-aa7719"
+  },
+  "ok": true,
+  "problems": [],
+  "result": {
+   "claim_boundary": "Readings and declarations as typed by the operator, checked only for unit, shape and plausible range. They are not attested bench evidence and change no check result: run each check again on the new numbers.",
+   "instruments": [
+    "caliper",
+    "ruler",
+    "multimeter"
+   ],
+   "safety": [
+    "Do not bridge live pins with metal caliper jaws; measure only on unpowered, discharged assemblies.",
+    "Keep fingers and loose wires clear of spinning blades, especially on high-RPM server or blower fans.",
+    "Never guess pinouts by wire color alone on salvaged harnesses; swapping power and signal pins destroys logic ICs.",
+    "Reversing +V and GND on a brushless DC fan destroys its internal Hall driver IC immediately."
+   ],
+   "schema": "hardware_splicer.part_parameters.v1",
+   "to_look_up": [
+    {
+     "applies_to": "port",
+     "ask": "Count the fan connector wires (2, 3, or 4) and inspect wire colors and the donor PCB header markings to record each pin's function.",
+     "instrument": "visual",
+     "key": "fan_wire_pinout",
+     "measurable": false,
+     "note": "Salvaged OEM printer and Dell/HP fans frequently swap black/red/yellow positions compared to PC ATX standards; verify against the donor board ground plane or datasheet.",
+     "part_id": "fan120_x2",
+     "port_id": "pwr",
+     "rule_out_first": true,
+     "safety": "Reversing +V and GND on a brushless DC fan destroys its internal Hall driver IC immediately.",
+     "shape": "scalar",
+     "unit": "wires",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Count the fan connector wires (2, 3, or 4) and inspect wire colors and the donor PCB header markings to record each pin's function.",
+     "instrument": "visual",
+     "key": "fan_wire_pinout",
+     "measurable": false,
+     "note": "Salvaged OEM printer and Dell/HP fans frequently swap black/red/yellow positions compared to PC ATX standards; verify against the donor board ground plane or datasheet.",
+     "part_id": "fan92",
+     "port_id": "pwr",
+     "rule_out_first": true,
+     "safety": "Reversing +V and GND on a brushless DC fan destroys its internal Hall driver IC immediately.",
+     "shape": "scalar",
+     "unit": "wires",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Count every physical contact cavity or pin position in the connector housing, including any unpopulated key slot.",
+     "instrument": "visual",
+     "key": "connector_pin_count",
+     "measurable": false,
+     "note": "Check both rows on dual-row headers and note any blocked keying pin so the mating connector family matches.",
+     "part_id": "heatsink",
+     "port_id": "hdr",
+     "rule_out_first": true,
+     "safety": null,
+     "shape": "scalar",
+     "unit": "pins",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Record the exact electrical signal or power role assigned to every numbered contact on the port.",
+     "instrument": "datasheet_or_declaration_required",
+     "key": "port_pin_functions",
+     "measurable": false,
+     "note": "Look up the PCB silkscreen, service schematic, or component datasheet pin-table for exact contact numbering from pin 1.",
+     "part_id": "heatsink",
+     "port_id": "hdr",
+     "rule_out_first": true,
+     "safety": "Never guess pinouts by wire color alone on salvaged harnesses; swapping power and signal pins destroys logic ICs.",
+     "shape": "scalar",
+     "unit": "enum_id",
+     "why": "missing"
+    }
+   ],
+   "to_measure": [
+    {
+     "applies_to": "part",
+     "ask": "Measure the center-to-center spacing in millimeters between adjacent corner mounting holes on the fan frame using calipers.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "fan_mount_hole_pitch_mm",
+     "measurable": true,
+     "note": "Open-frame vs closed-corner fan flanges take different screw lengths even when hole pitch matches.",
+     "part_id": "fan120_x2",
+     "rule_out_first": true,
+     "safety": null,
+     "shape": "scalar",
+     "typical_tolerance": 0.2,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "part",
+     "ask": "Measure the center-to-center spacing in millimeters between adjacent corner mounting holes on the fan frame using calipers.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "fan_mount_hole_pitch_mm",
+     "measurable": true,
+     "note": "Open-frame vs closed-corner fan flanges take different screw lengths even when hole pitch matches.",
+     "part_id": "fan92",
+     "rule_out_first": true,
+     "safety": null,
+     "shape": "scalar",
+     "typical_tolerance": 0.2,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Measure with calipers from the center of the first pin to the center of the last pin in millimeters and divide by the pin count minus one.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "connector_pitch_mm",
+     "measurable": true,
+     "note": "Measuring across all pins avoids mistaking 2.00 mm (JST-PH), 2.50 mm (JST-XH), and 2.54 mm (Dupont/Molex KK) headers.",
+     "part_id": "heatsink",
+     "port_id": "hdr",
+     "rule_out_first": true,
+     "safety": "Do not bridge live pins with metal caliper jaws; measure only on unpowered, discharged assemblies.",
+     "shape": "scalar",
+     "typical_tolerance": 0.05,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "part",
+     "ask": "Measure the part's overall outer length, width and height in millimetres across the widest points, including shafts and connectors, with a caliper, or a ruler if the part is longer than the caliper.",
+     "conditions_required": [],
+     "instrument": "ruler",
+     "key": "part_envelope_mm",
+     "measurable": true,
+     "note": "Include protruding shafts, mounting ears, and plugged-in connector housings in the bounding box.",
+     "part_id": "heatsink",
+     "rule_out_first": true,
+     "safety": null,
+     "shape": "xyz",
+     "typical_tolerance": 0.2,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "part",
+     "ask": "Insert the caliper's inside-measurement jaws gently into a mounting hole and open them squarely until they touch opposite walls to read the diameter in millimeters.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "mount_hole_diameter_mm",
+     "measurable": true,
+     "note": "Clearance holes are typically 0.2-0.5 mm larger than nominal metric screw size (e.g., 3.2-3.4 mm for M3).",
+     "part_id": "fan120_x2",
+     "rule_out_first": false,
+     "safety": null,
+     "shape": "scalar",
+     "typical_tolerance": 0.1,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "part",
+     "ask": "Insert the caliper's inside-measurement jaws gently into a mounting hole and open them squarely until they touch opposite walls to read the diameter in millimeters.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "mount_hole_diameter_mm",
+     "measurable": true,
+     "note": "Clearance holes are typically 0.2-0.5 mm larger than nominal metric screw size (e.g., 3.2-3.4 mm for M3).",
+     "part_id": "fan92",
+     "rule_out_first": false,
+     "safety": null,
+     "shape": "scalar",
+     "typical_tolerance": 0.1,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "part",
+     "ask": "Insert the caliper's inside-measurement jaws gently into a mounting hole and open them squarely until they touch opposite walls to read the diameter in millimeters.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "mount_hole_diameter_mm",
+     "measurable": true,
+     "note": "Clearance holes are typically 0.2-0.5 mm larger than nominal metric screw size (e.g., 3.2-3.4 mm for M3).",
+     "part_id": "heatsink",
+     "rule_out_first": false,
+     "safety": null,
+     "shape": "scalar",
+     "typical_tolerance": 0.1,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "part",
+     "ask": "For each mounting hole, measure from the part's lower corner to the near edge of the hole along X and along Y, and add half the hole's diameter to each to get the hole centre in millimetres.",
+     "conditions_required": [],
+     "instrument": "caliper",
+     "key": "mount_holes_mm",
+     "measurable": true,
+     "note": "Do not judge the centre of a hole by eye; measure to its edge and add half its diameter.",
+     "part_id": "heatsink",
+     "rule_out_first": false,
+     "safety": null,
+     "shape": "points",
+     "typical_tolerance": 0.2,
+     "unit": "mm",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Connect the multimeter in series on DC amps between a current-limited supply at the fan's rated voltage and the positive fan lead, then read steady running current in free air.",
+     "conditions_required": [
+      "supply_v"
+     ],
+     "instrument": "multimeter",
+     "key": "fan_running_current_a",
+     "measurable": true,
+     "note": "Measured running current can be 30-50% lower than the hub sticker max current, which often reflects startup or locked-rotor current.",
+     "part_id": "fan120_x2",
+     "port_id": "pwr",
+     "rule_out_first": false,
+     "safety": "Keep fingers and loose wires clear of spinning blades, especially on high-RPM server or blower fans.",
+     "shape": "scalar",
+     "typical_tolerance": 0.02,
+     "unit": "A",
+     "why": "missing"
+    },
+    {
+     "applies_to": "port",
+     "ask": "Connect the multimeter in series on DC amps between a current-limited supply at the fan's rated voltage and the positive fan lead, then read steady running current in free air.",
+     "conditions_required": [
+      "supply_v"
+     ],
+     "instrument": "multimeter",
+     "key": "fan_running_current_a",
+     "measurable": true,
+     "note": "Measured running current can be 30-50% lower than the hub sticker max current, which often reflects startup or locked-rotor current.",
+     "part_id": "fan92",
+     "port_id": "pwr",
+     "rule_out_first": false,
+     "safety": "Keep fingers and loose wires clear of spinning blades, especially on high-RPM server or blower fans.",
+     "shape": "scalar",
+     "typical_tolerance": 0.02,
+     "unit": "A",
+     "why": "missing"
+    }
+   ]
+  },
+  "summary": "10 to measure (caliper, ruler, multimeter), 4 to look up",
+  "tool": "hs_measurements_needed"
+ },
+ {
+  "args": {
+   "part_id": "heatsink",
+   "project_id": "mount-three-case-fans-two-120-mm-and-one-aa7719",
+   "readings": [
+    {
+     "instrument": "caliper",
+     "key": "mount_holes_mm",
+     "tolerance": 0.2,
+     "unit": "mm",
+     "value": [
+      [
+       3.875,
+       0.0
+      ],
+      [
+       314.125,
+       0.0
+      ],
+      [
+       4.125,
+       112.25
+      ],
+      [
+       310.875,
+       112.25
+      ]
+     ]
+    }
+   ]
+  },
+  "ok": true,
+  "problems": [],
+  "result": {
+   "changed": [
+    "mount_holes_mm"
+   ],
+   "changed_digest": "9f7aef4c2b03be0de2157f34486ad2f38ede60a6ff71c44962749dacb7ecadf4",
+   "claim_boundary": "Readings and declarations as typed by the operator, checked only for unit, shape and plausible range. They are not attested bench evidence and change no check result: run each check again on the new numbers.",
+   "part": {
+    "parameters": {
+     "mount_holes_mm": {
+      "basis": "measured",
+      "conditions": {},
+      "instrument": "caliper",
+      "sample_count": 1,
+      "tolerance": 0.2,
+      "unit": "mm",
+      "value": [
+       [
+        3.875,
+        0.0
+       ],
+       [
+        314.125,
+        0.0
+       ],
+       [
+        4.125,
+        112.25
+       ],
+       [
+        310.875,
+        112.25
+       ]
+      ]
+     }
+    },
+    "part_id": "heatsink"
+   },
+   "schema": "hardware_splicer.part_parameters.v1",
+   "stales": "every earlier check on the project",
+   "summary": {
+    "counts": {
+     "assumed": 0,
+     "datasheet": 0,
+     "given": 0,
+     "measured": 1,
+     "unknown": 0
+    },
+    "needs_clearing": [],
+    "part_id": "heatsink"
+   }
+  },
+  "summary": "heatsink: 1 parameters recorded (1 measured); every earlier check is now open until it is run again",
+  "tool": "hs_record_readings"
+ },
+ {
+  "args": {
+   "project_id": "mount-three-case-fans-two-120-mm-and-one-aa7719",
+   "spec": {
+    "bed_mm": {
+     "basis": "assumed",
+     "value": [
+      220,
+      220
+     ]
+    },
+    "form": "plate",
+    "offset_mm": [
+     -95.0,
+     0.0
+    ],
+    "side_a": {
+     "from_part": "heatsink",
+     "screw": "M2"
+    },
+    "side_b": {
+     "aperture_mm": {
+      "basis": "datasheet",
+      "value": 116
+     },
+     "holes": {
+      "basis": "datasheet",
+      "value": [
+       [
+        0,
+        0
+       ],
+       [
+        105,
+        0
+       ],
+       [
+        105,
+        105
+       ],
+       [
+        0,
+        105
+       ]
+      ]
+     },
+     "screw": {
+      "basis": "assumed",
+      "value": "M4"
+     }
+    }
+   }
+  },
+  "ok": false,
+  "problems": [
+   "hole_web: inter-hole web 4.10 mm (side_a[2]-side_b[3]) is below 4.50 mm (1x hole diameter, rule of thumb, not a rating)",
+   "bed_fit: plate footprint 319.9 x 125.0 mm exceeds 220 x 220 mm bed",
+   "hole_edge_distance: depends on assumed side_b.screw; on the numbers given: minimum edge distance side_a[0] (4.80 mm vs 4.80 mm) meets >= 2x hole diameter printed-part rule of thumb (not a rating)",
+   "pattern_collision: depends on assumed side_b.screw; on the numbers given: side_a and side_b holes and screw heads clear each other (minimum head-to-head gap 1.55 mm, no keepout rectangles declared; a head is taken as 2x nominal across, with no washer or tool allowance)",
+   "aperture_rim: depends on assumed side_b.screw; on the numbers given: least solid around an aperture is 4.50 mm, meeting 1x hole diameter (rule of thumb, not a rating)",
+   "bending_stress: no load was declared; supply load_n and lever_mm to check root bending stress",
+   "assumed inputs, measure them: bed_mm, side_b.screw"
+  ],
+  "result": {
+   "apertures": [
+    {
+     "centre_mm": [
+      -95.75,
+      0.0
+     ],
+     "diameter_mm": 116.0,
+     "face": "plate",
+     "side": "side_b"
+    }
+   ],
+   "assumed_inputs": [
+    "bed_mm",
+    "side_b.screw"
+   ],
+   "built": false,
+   "checks": [
+    {
+     "assumed_dependencies": [
+      "side_b.screw"
+     ],
+     "depends_on": [
+      "side_a.holes",
+      "side_a.screw",
+      "side_b.holes",
+      "side_b.screw",
+      "offset_mm"
+     ],
+     "detail": "depends on assumed side_b.screw; on the numbers given: minimum edge distance side_a[0] (4.80 mm vs 4.80 mm) meets >= 2x hole diameter printed-part rule of thumb (not a rating)",
+     "id": "hole_edge_distance",
+     "on_the_numbers_given": "pass",
+     "status": "unknown"
+    },
+    {
+     "assumed_dependencies": [
+      "side_b.screw"
+     ],
+     "depends_on": [
+      "side_a.holes",
+      "side_a.screw",
+      "side_b.holes",
+      "side_b.screw",
+      "offset_mm"
+     ],
+     "detail": "inter-hole web 4.10 mm (side_a[2]-side_b[3]) is below 4.50 mm (1x hole diameter, rule of thumb, not a rating)",
+     "id": "hole_web",
+     "status": "fail"
+    },
+    {
+     "assumed_dependencies": [
+      "side_b.screw"
+     ],
+     "depends_on": [
+      "side_a.holes",
+      "side_a.screw",
+      "side_b.holes",
+      "side_b.screw",
+      "offset_mm"
+     ],
+     "detail": "depends on assumed side_b.screw; on the numbers given: side_a and side_b holes and screw heads clear each other (minimum head-to-head gap 1.55 mm, no keepout rectangles declared; a head is taken as 2x nominal across, with no washer or tool allowance)",
+     "id": "pattern_collision",
+     "on_the_numbers_given": "pass",
+     "status": "unknown"
+    },
+    {
+     "assumed_dependencies": [
+      "side_b.screw"
+     ],
+     "depends_on": [
+      "side_a.holes",
+      "side_a.screw",
+      "side_b.holes",
+      "side_b.screw",
+      "offset_mm",
+      "side_b.aperture_mm"
+     ],
+     "detail": "depends on assumed side_b.screw; on the numbers given: least solid around an aperture is 4.50 mm, meeting 1x hole diameter (rule of thumb, not a rating)",
+     "id": "aperture_rim",
+     "on_the_numbers_given": "pass",
+     "status": "unknown"
+    },
+    {
+     "assumed_dependencies": [
+      "side_b.screw",
+      "bed_mm"
+     ],
+     "depends_on": [
+      "side_a.holes",
+      "side_a.screw",
+      "side_b.holes",
+      "side_b.screw",
+      "offset_mm",
+      "bed_mm"
+     ],
+     "detail": "plate footprint 319.9 x 125.0 mm exceeds 220 x 220 mm bed",
+     "id": "bed_fit",
+     "status": "fail"
+    },
+    {
+     "assumed_dependencies": [],
+     "depends_on": [
+      "thickness_mm"
+     ],
+     "detail": "thickness 4 mm meets the 2.4 mm rule of thumb for a printed bracket (not a strength figure)",
+     "id": "min_thickness",
+     "status": "pass"
+    },
+    {
+     "assumed_dependencies": [],
+     "depends_on": [
+      "load_n",
+      "lever_mm",
+      "thickness_mm",
+      "allowable_mpa"
+     ],
+     "detail": "no load was declared; supply load_n and lever_mm to check root bending stress",
+     "id": "bending_stress",
+     "status": "unknown"
+    }
+   ],
+   "claim_boundary": "Geometry and rule-of-thumb checks on declared hole patterns only. Nothing here has been printed or loaded; print, measure, and load-test the bracket before relying on it.",
+   "files": [
+    "design.json"
+   ],
+   "files_in_project": [
+    "artifacts/cad/adapter_bracket/design.json",
+    "artifacts/cad/adapter_bracket/spec.json"
+   ],
+   "form": "plate",
+   "holes": {
+    "side_a": {
+     "axis": "Z",
+     "clearance_mm": 2.4,
+     "face": "plate",
+     "head_mm": 4.0,
+     "plane": "XY",
+     "positions_mm": [
+      [
+       -155.125,
+       -56.125
+      ],
+      [
+       155.125,
+       -56.125
+      ],
+      [
+       -154.875,
+       56.125
+      ],
+      [
+       151.875,
+       56.125
+      ]
+     ],
+     "screw": "M2"
+    },
+    "side_b": {
+     "axis": "Z",
+     "clearance_mm": 4.5,
+     "face": "plate",
+     "head_mm": 8.0,
+     "plane": "XY",
+     "positions_mm": [
+      [
+       -148.25,
+       -52.5
+      ],
+      [
+       -43.25,
+       -52.5
+      ],
+      [
+       -43.25,
+       52.5
+      ],
+      [
+       -148.25,
+       52.5
+      ]
+     ],
+     "screw": "M4"
+    }
+   },
+   "inputs": {
+    "allowable_mpa": {
+     "basis": "not_declared",
+     "value": null
+    },
+    "bed_mm": {
+     "basis": "assumed",
+     "value": [
+      220.0,
+      220.0
+     ]
+    },
+    "form": {
+     "basis": "given",
+     "value": "plate"
+    },
+    "lever_mm": {
+     "basis": "not_declared",
+     "value": null
+    },
+    "load_n": {
+     "basis": "not_declared",
+     "value": null
+    },
+    "material": {
+     "basis": "default",
+     "value": "PETG"
+    },
+    "offset_mm": {
+     "basis": "given",
+     "value": [
+      -95.0,
+      0.0
+     ]
+    },
+    "side_a.holes": {
+     "basis": "measured",
+     "value": [
+      [
+       3.875,
+       0.0
+      ],
+      [
+       314.125,
+       0.0
+      ],
+      [
+       4.125,
+       112.25
+      ],
+      [
+       310.875,
+       112.25
+      ]
+     ]
+    },
+    "side_a.screw": {
+     "basis": "given",
+     "value": "M2"
+    },
+    "side_b.aperture_mm": {
+     "basis": "datasheet",
+     "value": 116.0
+    },
+    "side_b.holes": {
+     "basis": "datasheet",
+     "value": [
+      [
+       0.0,
+       0.0
+      ],
+      [
+       105.0,
+       0.0
+      ],
+      [
+       105.0,
+       105.0
+      ],
+      [
+       0.0,
+       105.0
+      ]
+     ]
+    },
+    "side_b.screw": {
+     "basis": "assumed",
+     "value": "M4"
+    },
+    "thickness_mm": {
+     "basis": "default",
+     "value": 4.0
+    }
+   },
+   "not_checked": [
+    "Screw pull-out or thread strength, bearing under the screw head, and clamp preload are not checked.",
+    "Layer-direction strength, print orientation anisotropy, infill pattern, and print quality are not checked.",
+    "Vibration and fatigue, creep, and shock loads are not checked.",
+    "Thermal softening near a motor, driver, or enclosed heat source is not checked.",
+    "Whether the assembly stands without tipping, and what the bracket is fastened to, are not checked.",
+    "Nothing here has been printed or loaded; print, measure, and load-test the bracket before relying on it."
+   ],
+   "open_items": [
+    "hole_edge_distance: depends on assumed side_b.screw; on the numbers given: minimum edge distance side_a[0] (4.80 mm vs 4.80 mm) meets >= 2x hole diameter printed-part rule of thumb (not a rating)",
+    "pattern_collision: depends on assumed side_b.screw; on the numbers given: side_a and side_b holes and screw heads clear each other (minimum head-to-head gap 1.55 mm, no keepout rectangles declared; a head is taken as 2x nominal across, with no washer or tool allowance)",
+    "aperture_rim: depends on assumed side_b.screw; on the numbers given: least solid around an aperture is 4.50 mm, meeting 1x hole diameter (rule of thumb, not a rating)",
+    "bending_stress: no load was declared; supply load_n and lever_mm to check root bending stress",
+    "assumed inputs, measure them: bed_mm, side_b.screw"
+   ],
+   "outline_mm": {
+    "height_mm": 125.0,
+    "thickness_mm": 4.0,
+    "width_mm": 319.85
+   },
+   "problems": [
+    "hole_web: inter-hole web 4.10 mm (side_a[2]-side_b[3]) is below 4.50 mm (1x hole diameter, rule of thumb, not a rating)",
+    "bed_fit: plate footprint 319.9 x 125.0 mm exceeds 220 x 220 mm bed"
+   ],
+   "schema": "hardware_splicer.adapter_bracket.v1",
+   "summary": "plate 319.9x125.0x4 mm, verdict fail (1 pass, 2 fail, 4 unknown), CAD refused (verdict fail)",
+   "verdict": "fail"
+  },
+  "summary": "plate 319.9x125.0x4 mm, verdict fail (1 pass, 2 fail, 4 unknown), CAD refused (verdict fail)",
+  "tool": "hs_adapter_bracket"
+ },
+ {
+  "args": {
+   "name": "gpu_fans",
+   "project_id": "mount-three-case-fans-two-120-mm-and-one-aa7719",
+   "specification": {
+    "description": "three fans in parallel on one header, every fan's tach to the one tach pin",
+    "endpoints": [
+     {
+      "contract": {
+       "manufacturer": "Gigabyte",
+       "mpn": "RTX 5080 Gaming OC fan header",
+       "pin_view": "pinout not established",
+       "pins": [
+        {
+         "pin_id": "P12V",
+         "reference_pin": "PGND",
+         "required": "yes",
+         "role": "power_out"
+        },
+        {
+         "pin_id": "PGND",
+         "required": "yes",
+         "role": "ground"
+        },
+        {
+         "pin_id": "PTACH",
+         "reference_pin": "PGND",
+         "role": "signal_in",
+         "signal": "tach"
+        },
+        {
+         "pin_id": "PPWM",
+         "reference_pin": "PGND",
+         "role": "signal_out",
+         "signal": "pwm"
+        }
+       ]
+      },
+      "endpoint_id": "header",
+      "material_id": "card_header"
+     },
+     {
+      "contract": {
+       "manufacturer": "Noctua",
+       "mpn": "NF-A12x25",
+       "pin_view": "4-pin PWM fan plug",
+       "pins": [
+        {
+         "pin_id": "V12",
+         "reference_pin": "GND",
+         "required": "yes",
+         "role": "power_in",
+         "voltage": {
+          "maximum": "12",
+          "minimum": "12"
+         }
+        },
+        {
+         "pin_id": "GND",
+         "required": "yes",
+         "role": "ground"
+        },
+        {
+         "pin_id": "TACH",
+         "reference_pin": "GND",
+         "role": "signal_out",
+         "signal": "tach"
+        },
+        {
+         "pin_id": "PWM",
+         "reference_pin": "GND",
+         "role": "signal_in",
+         "signal": "pwm"
+        }
+       ]
+      },
+      "endpoint_id": "fanA",
+      "material_id": "fan_fanA"
+     },
+     {
+      "contract": {
+       "manufacturer": "Noctua",
+       "mpn": "NF-A9",
+       "pin_view": "4-pin PWM fan plug",
+       "pins": [
+        {
+         "pin_id": "V12",
+         "reference_pin": "GND",
+         "required": "yes",
+         "role": "power_in",
+         "voltage": {
+          "maximum": "12",
+          "minimum": "12"
+         }
+        },
+        {
+         "pin_id": "GND",
+         "required": "yes",
+         "role": "ground"
+        },
+        {
+         "pin_id": "TACH",
+         "reference_pin": "GND",
+         "role": "signal_out",
+         "signal": "tach"
+        },
+        {
+         "pin_id": "PWM",
+         "reference_pin": "GND",
+         "role": "signal_in",
+         "signal": "pwm"
+        }
+       ]
+      },
+      "endpoint_id": "fanB",
+      "material_id": "fan_fanB"
+     },
+     {
+      "contract": {
+       "manufacturer": "Noctua",
+       "mpn": "NF-A12x25",
+       "pin_view": "4-pin PWM fan plug",
+       "pins": [
+        {
+         "pin_id": "V12",
+         "reference_pin": "GND",
+         "required": "yes",
+         "role": "power_in",
+         "voltage": {
+          "maximum": "12",
+          "minimum": "12"
+         }
+        },
+        {
+         "pin_id": "GND",
+         "required": "yes",
+         "role": "ground"
+        },
+        {
+         "pin_id": "TACH",
+         "reference_pin": "GND",
+         "role": "signal_out",
+         "signal": "tach"
+        },
+        {
+         "pin_id": "PWM",
+         "reference_pin": "GND",
+         "role": "signal_in",
+         "signal": "pwm"
+        }
+       ]
+      },
+      "endpoint_id": "fanC",
+      "material_id": "fan_fanC"
+     }
+    ],
+    "wires": [
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fanA",
+       "pin_id": "V12"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "header",
+       "pin_id": "P12V"
+      },
+      "wire_id": "fanA_v"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fanA",
+       "pin_id": "GND"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "header",
+       "pin_id": "PGND"
+      },
+      "wire_id": "fanA_g"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "header",
+       "pin_id": "PTACH"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "fanA",
+       "pin_id": "TACH"
+      },
+      "wire_id": "fanA_t"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fanA",
+       "pin_id": "PWM"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "header",
+       "pin_id": "PPWM"
+      },
+      "wire_id": "fanA_p"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fanB",
+       "pin_id": "V12"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "header",
+       "pin_id": "P12V"
+      },
+      "wire_id": "fanB_v"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fanB",
+       "pin_id": "GND"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "header",
+       "pin_id": "PGND"
+      },
+      "wire_id": "fanB_g"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "header",
+       "pin_id": "PTACH"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "fanB",
+       "pin_id": "TACH"
+      },
+      "wire_id": "fanB_t"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fanB",
+       "pin_id": "PWM"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "header",
+       "pin_id": "PPWM"
+      },
+      "wire_id": "fanB_p"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fanC",
+       "pin_id": "V12"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "header",
+       "pin_id": "P12V"
+      },
+      "wire_id": "fanC_v"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fanC",
+       "pin_id": "GND"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "header",
+       "pin_id": "PGND"
+      },
+      "wire_id": "fanC_g"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "header",
+       "pin_id": "PTACH"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "fanC",
+       "pin_id": "TACH"
+      },
+      "wire_id": "fanC_t"
+     },
+     {
+      "contract": {
+       "manufacturer": "",
+       "mpn": "",
+       "specification": "fan lead, gauge not known"
+      },
+      "end": {
+       "endpoint_id": "fanC",
+       "pin_id": "PWM"
+      },
+      "length_m": "0.2",
+      "material_id": "wire",
+      "start": {
+       "endpoint_id": "header",
+       "pin_id": "PPWM"
+      },
+      "wire_id": "fanC_p"
+     }
+    ]
+   }
+  },
+  "ok": false,
+  "problems": [
+   "unresolved return_current_unknown net-1",
+   "unresolved return_current_unknown net-1",
+   "unresolved return_current_unknown net-1",
+   "unresolved wire_gauge_missing fanA_g",
+   "unresolved wire_gauge_missing fanB_g",
+   "unresolved wire_gauge_missing fanC_g",
+   "unresolved logic_high_limits_missing net-2",
+   "unresolved logic_low_limits_missing net-2",
+   "unresolved logic_high_limits_missing net-2",
+   "unresolved logic_low_limits_missing net-2",
+   "unresolved logic_high_limits_missing net-2",
+   "unresolved logic_low_limits_missing net-2",
+   "unresolved signal_loading_and_timing_not_assessed net-2",
+   "unresolved wire_gauge_missing fanA_p",
+   "unresolved wire_gauge_missing fanB_p",
+   "unresolved wire_gauge_missing fanC_p",
+   "unresolved power_current_limit_missing net-3",
+   "unresolved supply_voltage_missing net-3",
+   "unresolved wire_gauge_missing fanA_v",
+   "unresolved wire_gauge_missing fanB_v",
+   "unresolved wire_gauge_missing fanC_v",
+   "blocked multiple_signal_drivers net-4",
+   "unresolved wire_gauge_missing fanA_t",
+   "unresolved wire_gauge_missing fanB_t",
+   "unresolved wire_gauge_missing fanC_t",
+   "unresolved: materials and contract sources are not assessed by a standalone check"
+  ],
+  "result": {
+   "claim_boundary": "Standalone check of declared harness contracts only: materials and contract sources were not assessed, and nothing was built, measured or approved for construction.",
+   "files_in_project": [
+    "artifacts/wiring/gpu_fans/harness.wireviz.yml",
+    "artifacts/wiring/gpu_fans/harness_check.json",
+    "artifacts/wiring/gpu_fans/harness_cut_list.csv"
+   ],
+   "harness_issues": [
+    {
+     "code": "return_current_unknown",
+     "severity": "unresolved",
+     "target": "net-1"
+    },
+    {
+     "code": "return_current_unknown",
+     "severity": "unresolved",
+     "target": "net-1"
+    },
+    {
+     "code": "return_current_unknown",
+     "severity": "unresolved",
+     "target": "net-1"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanA_g"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanB_g"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanC_g"
+    },
+    {
+     "code": "logic_high_limits_missing",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "logic_low_limits_missing",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "logic_high_limits_missing",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "logic_low_limits_missing",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "logic_high_limits_missing",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "logic_low_limits_missing",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "signal_loading_and_timing_not_assessed",
+     "severity": "unresolved",
+     "target": "net-2"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanA_p"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanB_p"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanC_p"
+    },
+    {
+     "code": "power_current_limit_missing",
+     "severity": "unresolved",
+     "target": "net-3"
+    },
+    {
+     "code": "supply_voltage_missing",
+     "severity": "unresolved",
+     "target": "net-3"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanA_v"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanB_v"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanC_v"
+    },
+    {
+     "code": "multiple_signal_drivers",
+     "severity": "blocked",
+     "target": "net-4"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanA_t"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanB_t"
+    },
+    {
+     "code": "wire_gauge_missing",
+     "severity": "unresolved",
+     "target": "fanC_t"
+    }
+   ],
+   "inherent_codes": [
+    "material_assessment_has_open_issues",
+    "contract_source_unbound",
+    "standalone_check_cannot_pass"
+   ],
+   "not_assessed": [
+    "Materials were not assessed against a bill of materials or inventory.",
+    "Contract sources were not checked against registered project files.",
+    "Conductor ampacity, connector mating, pinouts of salvaged parts and protocol behaviour are not inferred.",
+    "Nothing was built, wired, powered or measured."
+   ],
+   "report": {
+    "authority": "declared_contract_checks_only",
+    "complete_device_compatibility_verified": false,
+    "construction_ready": false,
+    "harness_materials": [
+     {
+      "assessed_material_shortage": null,
+      "material_id": "card_header",
+      "quantity": "1",
+      "unit": "ea"
+     },
+     {
+      "assessed_material_shortage": null,
+      "material_id": "fan_fanA",
+      "quantity": "1",
+      "unit": "ea"
+     },
+     {
+      "assessed_material_shortage": null,
+      "material_id": "fan_fanB",
+      "quantity": "1",
+      "unit": "ea"
+     },
+     {
+      "assessed_material_shortage": null,
+      "material_id": "fan_fanC",
+      "quantity": "1",
+      "unit": "ea"
+     },
+     {
+      "assessed_material_shortage": null,
+      "material_id": "wire",
+      "quantity": "2.4",
+      "unit": "m"
+     }
+    ],
+    "issues": [
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "card_header",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "header"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "fan_fanA",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanA"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "fan_fanB",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanB"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "fan_fanC",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanC"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanA_v"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanA_g"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanA_t"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanA_p"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanB_v"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanB_g"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanB_t"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanB_p"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanC_v"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanC_g"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanC_t"
+     },
+     {
+      "code": "material_assessment_has_open_issues",
+      "material_id": "wire",
+      "material_issues": [
+       "No material assessment exists for this standalone check; material identity and quantity are the harness's own declaration."
+      ],
+      "severity": "unresolved",
+      "target": "fanC_p"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "header"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanA"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanB"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanC"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanA_v"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanA_g"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanA_t"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanA_p"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanB_v"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanB_g"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanB_t"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanB_p"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanC_v"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanC_g"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanC_t"
+     },
+     {
+      "code": "contract_source_unbound",
+      "severity": "unresolved",
+      "target": "fanC_p"
+     },
+     {
+      "code": "return_current_unknown",
+      "severity": "unresolved",
+      "target": "net-1"
+     },
+     {
+      "code": "return_current_unknown",
+      "severity": "unresolved",
+      "target": "net-1"
+     },
+     {
+      "code": "return_current_unknown",
+      "severity": "unresolved",
+      "target": "net-1"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanA_g"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanB_g"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanC_g"
+     },
+     {
+      "code": "logic_high_limits_missing",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "logic_low_limits_missing",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "logic_high_limits_missing",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "logic_low_limits_missing",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "logic_high_limits_missing",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "logic_low_limits_missing",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "signal_loading_and_timing_not_assessed",
+      "severity": "unresolved",
+      "target": "net-2"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanA_p"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanB_p"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanC_p"
+     },
+     {
+      "code": "power_current_limit_missing",
+      "severity": "unresolved",
+      "target": "net-3"
+     },
+     {
+      "code": "supply_voltage_missing",
+      "severity": "unresolved",
+      "target": "net-3"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanA_v"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanB_v"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanC_v"
+     },
+     {
+      "code": "multiple_signal_drivers",
+      "severity": "blocked",
+      "target": "net-4"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanA_t"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanB_t"
+     },
+     {
+      "code": "wire_gauge_missing",
+      "severity": "unresolved",
+      "target": "fanC_t"
+     }
+    ],
+    "limitations": [
+     "Retained source bytes bind declarations; they do not establish manufacturer authenticity or physical measurements.",
+     "Lengths, pin viewing orientation, terminations and ratings require their own source review; routing, fit and voltage drop are not verified.",
+     "Ampacity is supplied explicitly, never inferred from AWG. Each conductor is conservatively checked against the entire net demand.",
+     "Signal loading, timing, protocol behavior, shared regulator budgets, transients, fuses and complete device coverage are not assessed."
+    ],
+    "nets": [
+     {
+      "declared_current_a": null,
+      "net_id": "net-1",
+      "pins": [
+       "fanA.GND",
+       "fanB.GND",
+       "fanC.GND",
+       "header.PGND"
+      ],
+      "roles": [
+       "ground"
+      ],
+      "status": "unresolved",
+      "wire_ids": [
+       "fanA_g",
+       "fanB_g",
+       "fanC_g"
+      ]
+     },
+     {
+      "declared_current_a": null,
+      "net_id": "net-2",
+      "pins": [
+       "fanA.PWM",
+       "fanB.PWM",
+       "fanC.PWM",
+       "header.PPWM"
+      ],
+      "roles": [
+       "signal_in",
+       "signal_out"
+      ],
+      "status": "unresolved",
+      "wire_ids": [
+       "fanA_p",
+       "fanB_p",
+       "fanC_p"
+      ]
+     },
+     {
+      "declared_current_a": null,
+      "net_id": "net-3",
+      "pins": [
+       "fanA.V12",
+       "fanB.V12",
+       "fanC.V12",
+       "header.P12V"
+      ],
+      "roles": [
+       "power_in",
+       "power_out"
+      ],
+      "status": "unresolved",
+      "wire_ids": [
+       "fanA_v",
+       "fanB_v",
+       "fanC_v"
+      ]
+     },
+     {
+      "declared_current_a": null,
+      "net_id": "net-4",
+      "pins": [
+       "fanA.TACH",
+       "fanB.TACH",
+       "fanC.TACH",
+       "header.PTACH"
+      ],
+      "roles": [
+       "signal_in",
+       "signal_out"
+      ],
+      "status": "blocked",
+      "wire_ids": [
+       "fanA_t",
+       "fanB_t",
+       "fanC_t"
+      ]
+     }
+    ],
+    "physical_authority_granted": false,
+    "schema_version": "hardware_splicer.harness_check.v1",
+    "status": "blocked",
+    "summary": {
+     "blocked_count": 1,
+     "endpoint_count": 4,
+     "net_count": 4,
+     "unresolved_count": 56,
+     "wire_count": 12
+    }
+   },
+   "schema": "hardware_splicer.harness_check.v1",
+   "source_checks": [
+    {
+     "status": "unbound_declaration",
+     "target": "header"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanA"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanB"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanC"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanA_v"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanA_g"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanA_t"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanA_p"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanB_v"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanB_g"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanB_t"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanB_p"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanC_v"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanC_g"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanC_t"
+    },
+    {
+     "status": "unbound_declaration",
+     "target": "fanC_p"
+    }
+   ],
+   "status": "blocked"
+  },
+  "summary": "blocked: 4 endpoints, 12 wires, 4 nets; 1 blocked, 56 unresolved",
+  "tool": "hs_harness_check"
+ }
+]
