@@ -366,7 +366,9 @@ def _hs_own(query: str, limit: int) -> list[dict[str, Any]]:
         if matched:
             hits.append({"file": str(f.relative_to(root)) if root in f.parents else str(f), "matched": matched,
                          "score": len(matched) / len(words), "urls": [], "module": f.stem, "about": " ".join(doc.split())[:240]})
-    hits.sort(key=lambda h: (-h["score"], -len(h["urls"]), "module" in h))
+    # At an equal score HS's own modules come first: the point is to find what HS can already do, and records and
+    # notes that merely mention the words grow with every dated file added.
+    hits.sort(key=lambda h: (-h["score"], "module" not in h, -len(h["urls"])))
     return hits[:limit]
 
 
