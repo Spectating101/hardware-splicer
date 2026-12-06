@@ -127,9 +127,17 @@ class ObjectiveProject:
             if s["kind"] == "tool":
                 latest[s.get("check_key") or s["title"]] = s
         checked, open_items, physical, deliverables, tool_research = [], [], [], [], []
+        # A reading recorded after a check ran may have replaced a number that check was given. The check's result is
+        # left as it was and flagged: nothing here can tell which checks used which numbers.
+        readings_seq = max((s["seq"] for s in steps if s["kind"] == "tool" and s["title"] == "hs_record_readings"
+                            and s.get("ok")), default=0)
+        recheck = []
         for key, s in latest.items():
             category = s.get("category") or ("artifact" if key.startswith("artifact:") else
                                              "research" if s["title"] in ("hs_prior_art_search", "hs_read_board") else "check")
+            if category != "research" and s["title"] != "hs_record_readings" and s["seq"] < readings_seq:
+                recheck.append({"check": key, "seq": s["seq"], "readings_recorded_at_seq": readings_seq,
+                                "why": "ran before the latest readings were recorded; run it again on the recorded values"})
             if s.get("ok") and not s.get("problems") and category == "artifact":
                 deliverables.append({"artifact": key.removeprefix("artifact:"), "seq": s["seq"], "untested": s.get("claim_boundary")})
                 continue
@@ -167,6 +175,7 @@ class ObjectiveProject:
         return {"schema": SCHEMA, "project_id": self.project_id, "objective": obj["objective"],
                 "acceptance": obj.get("acceptance", []), "steps": len(steps), "research": research, "decisions": decisions,
                 "software_checked": checked, "open": open_items, "physical_required": physical, "deliverables": deliverables,
+                "recheck_after_readings": recheck,
                 "artifacts": artifacts, "design": design,
                 "authority": "software checks only; no fabrication, power-on, flight or release is authorised by this record"}
 

@@ -5,9 +5,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 2114 | 22 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 2190 | 23 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
-| `part_substitution` | 635 | 3 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
+| `part_substitution` | 635 | 4 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `capability_runtime` | 611 | 2 | product | MRC | Canonical runtime and project-use capability truth. A catalog entry, an installed executable, a configured adapter, a compatible version, a successful machine run, and use on the current project are d... |
 | `source_upload_session` | 527 | 2 | product | MRC | Project-scoped resumable upload sessions for bounded engineering sources. |
 | `engineering_source_ingestion` | 511 | 12 | product | TMRC | Bounded, content-addressed ingestion for engineering project sources. This module accepts raw bytes through canonical base64 transport, computes the file identity on the server, classifies the source ... |
@@ -25,6 +25,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `engineering_source_adapters` | 320 | 4 | product | TMRC | Adapters from structured engineering artifacts into Engineering Source Graph inputs. |
 | `project_part_substitutions` | 320 | 2 | product | TMRC | Revision-bound substitution studies and reviewable declared assembly changes. |
 | `codex_final_report` | 317 | 1 | research | - | Strict final-report contract for Codex/Astra clean-room experiments. The experiment should never need to infer whether free-form model prose overclaims fabrication readiness or physical authority. Cod... |
+| `part_parameters` | 305 | 1 | product | TMRC | How well each number about a part is known, and what to measure to know it better. A catalog part and a part pulled from a dead device are described the same way: a map of parameters, each a record {"... |
 | `document_evidence` | 294 | 1 | product | MRC | Hash-bound, read-only document evidence extraction for registered PDF sources. The document surface deliberately separates deterministic text extraction from engineering interpretation. It re-verifies... |
 | `integrations.oss_catalog` | 273 | 1 | product | MRC | Canonical OSS integration catalog for API + docs. |
 | `function_technology_selection` | 267 | 3 | research | - | Requirement-grounded screening of technology candidates for a function-first HS project. This is a transparent candidate-study selector, NOT validated process modeling. It compares proposed ways to sa... |

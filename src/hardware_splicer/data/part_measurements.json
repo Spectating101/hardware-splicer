@@ -1,0 +1,921 @@
+{
+ "schema": "hardware_splicer.part_measurements.v1",
+ "rule": "What a person can be asked to measure or look up for a part, and how. Plausible ranges reject typing errors; they are not ratings. An entry with measurable false cannot be recorded as measured: it needs a label, a datasheet or a declaration.",
+ "origin": "Drafted by a language model on 2026-12-06 from part_substitution's finding codes and common salvage parts, then edited. Bench advice, not tested instructions: no entry here has been checked on a part.",
+ "parameters": [
+  {
+   "key": "part_envelope_mm",
+   "applies_to": "part",
+   "finding_codes": [
+    "mechanical_envelope_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure the part's overall outer length, width, and height in millimeters using caliper jaws across the widest protruding points including shafts and connectors.",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "xyz",
+   "plausible_min": 1.0,
+   "plausible_max": 1000.0,
+   "typical_tolerance": 0.2,
+   "conditions_required": [],
+   "rule_out_first": true,
+   "safety": null,
+   "note": "Include protruding shafts, mounting ears, and plugged-in connector housings in the bounding box."
+  },
+  {
+   "key": "part_position_mm",
+   "applies_to": "part",
+   "finding_codes": [
+    "mechanical_envelope_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure the X, Y, and Z distance in millimeters from the assembly enclosure's inner bottom-left corner datum to the part's nearest lower bounding-box corner.",
+   "instrument": "ruler",
+   "unit": "mm",
+   "shape": "xyz",
+   "plausible_min": -1000.0,
+   "plausible_max": 1000.0,
+   "typical_tolerance": 0.5,
+   "conditions_required": [],
+   "rule_out_first": true,
+   "safety": null,
+   "note": "Disconnect all power before reaching inside an assembly chassis to measure internal placement."
+  },
+  {
+   "key": "enclosure_available_space_mm",
+   "applies_to": "part",
+   "finding_codes": [
+    "available_space_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure the clear internal cavity length, width, and height in millimeters between inner enclosure walls and ribs using a ruler or caliper depth rod.",
+   "instrument": "ruler",
+   "unit": "mm",
+   "shape": "xyz",
+   "plausible_min": 5.0,
+   "plausible_max": 2000.0,
+   "typical_tolerance": 1.0,
+   "conditions_required": [],
+   "rule_out_first": true,
+   "safety": null,
+   "note": "Subtract screw bosses, standoffs, and cable bend clearance from the raw shell interior."
+  },
+  {
+   "key": "mount_holes_mm",
+   "applies_to": "part",
+   "finding_codes": [
+    "mount_interface_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure each mounting hole center's X and Y offset in millimeters from the part's lower corner using calipers from hole edges minus half the bore diameter.",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "points",
+   "plausible_min": 0.0,
+   "plausible_max": 1000.0,
+   "typical_tolerance": 0.2,
+   "conditions_required": [],
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Measuring center-to-center directly by eye introduces parallax; measure outer-edge to outer-edge and subtract one hole diameter."
+  },
+  {
+   "key": "mount_hole_pitch_mm",
+   "applies_to": "part",
+   "finding_codes": [
+    "mount_interface_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure the distance from the outer edge of one mounting hole to the inner edge of the next hole using caliper jaws to get center-to-center pitch in millimeters.",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "scalar",
+   "plausible_min": 3.0,
+   "plausible_max": 300.0,
+   "typical_tolerance": 0.15,
+   "conditions_required": [],
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Equal-diameter holes allow direct outer-edge to far-inner-edge or same-side-edge caliper measurement without guessing hole centers."
+  },
+  {
+   "key": "mount_hole_diameter_mm",
+   "applies_to": "part",
+   "finding_codes": [
+    "mount_interface_unknown"
+   ],
+   "measurable": true,
+   "ask": "Insert the caliper's inside-measurement jaws gently into a mounting hole and open them squarely until they touch opposite walls to read the diameter in millimeters.",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "scalar",
+   "plausible_min": 1.0,
+   "plausible_max": 25.0,
+   "typical_tolerance": 0.1,
+   "conditions_required": [],
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Clearance holes are typically 0.2-0.5 mm larger than nominal metric screw size (e.g., 3.2-3.4 mm for M3)."
+  },
+  {
+   "key": "mount_plane_z_mm",
+   "applies_to": "part",
+   "finding_codes": [
+    "mount_interface_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure the Z height in millimeters from the bottom of the part's bounding box up to the flat mounting flange or boss face that contacts the chassis.",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "scalar",
+   "plausible_min": 0.0,
+   "plausible_max": 500.0,
+   "typical_tolerance": 0.2,
+   "conditions_required": [],
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Use the caliper depth rod against a flat table surface if the mounting flange is recessed."
+  },
+  {
+   "key": "mount_fastener_spec",
+   "applies_to": "part",
+   "finding_codes": [
+    "fastener_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the exact thread size and fastener type (such as M3x0.5 machine screw or plastic self-tapper) required by the mounting holes.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Look up the motor/chassis datasheet or donor teardown screw map; a caliper alone cannot distinguish fine metric threads from UNC or plastite screws."
+  },
+  {
+   "key": "part_mass_g",
+   "applies_to": "part",
+   "finding_codes": [],
+   "measurable": true,
+   "ask": "Zero a digital kitchen scale, place the disconnected part with any fixed brackets and pigtail leads on the pan, and read its mass in grams.",
+   "instrument": "scale",
+   "unit": "g",
+   "shape": "scalar",
+   "plausible_min": 0.5,
+   "plausible_max": 10000.0,
+   "typical_tolerance": 1.0,
+   "conditions_required": [],
+   "rule_out_first": false,
+   "safety": null,
+   "note": "For parts under 5 g, weigh 5-10 identical units together if available and divide, as kitchen scales lose resolution near zero."
+  },
+  {
+   "key": "manufacturer_mpn_identity",
+   "applies_to": "part",
+   "finding_codes": [
+    "replacement_identity_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the exact manufacturer name and manufacturer part number (MPN) from the component label or catalog listing.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Look up stamped markings on the motor can, fan hub, or PCB silkscreen in the OEM service manual or distributor catalog to confirm exact ratings."
+  },
+  {
+   "key": "part_functions",
+   "applies_to": "part",
+   "finding_codes": [
+    "function_unknown"
+   ],
+   "measurable": false,
+   "ask": "Declare the explicit subsystem functional roles the part performs in the assembly (such as cooling_fan, drive_motor, or 12v_supply).",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": null,
+   "note": "Look up the donor device functional block diagram or service manual to verify whether a motor/fan includes integrated feedback or control electronics."
+  },
+  {
+   "key": "dc_motor_winding_resistance_ohm",
+   "applies_to": "part",
+   "finding_codes": [
+    "power_current_unknown"
+   ],
+   "measurable": true,
+   "ask": "Disconnect the motor completely, touch the multimeter probes together to note lead resistance, then measure resistance in ohms across the motor terminals while rotating the shaft slowly to record the lowest steady reading.",
+   "instrument": "multimeter",
+   "unit": "ohm",
+   "shape": "scalar",
+   "plausible_min": 0.1,
+   "plausible_max": 500.0,
+   "typical_tolerance": 0.2,
+   "conditions_required": [],
+   "rule_out_first": false,
+   "safety": "Ensure the motor is completely unplugged from any driver or battery before measuring resistance.",
+   "note": "Subtract your shorted-lead resistance (typically 0.2-0.5 ohm); brush contact and commutator slots vary resistance by rotor angle, so take the minimum steady reading when cold. A stall-current estimate is (supply voltage - brush drop of about 1 to 2 V) / this resistance; that is a calculation, recorded as assumed, never as measured. Never lock a powered motor's shaft to read stall current."
+  },
+  {
+   "key": "dc_motor_no_load_current_a",
+   "applies_to": "part",
+   "finding_codes": [
+    "power_current_unknown"
+   ],
+   "measurable": true,
+   "ask": "Wire the multimeter in series on the 10A DC current range with a current-limited bench supply at nominal voltage and read the steady current in amps while the motor spins freely.",
+   "instrument": "multimeter",
+   "unit": "A",
+   "shape": "scalar",
+   "plausible_min": 0.01,
+   "plausible_max": 5.0,
+   "typical_tolerance": 0.02,
+   "conditions_required": [
+    "supply_v"
+   ],
+   "rule_out_first": false,
+   "safety": "Use the fused 10A meter jack and secure the motor housing so torque kick at startup cannot fling leads or short terminals.",
+   "note": "Wait 1-2 seconds after startup for the inrush spike to settle and read steady free-spin current."
+  },
+  {
+   "key": "motor_shaft_diameter_mm",
+   "applies_to": "part",
+   "finding_codes": [],
+   "measurable": true,
+   "ask": "Close the caliper jaws squarely across the cylindrical section of the motor shaft (away from any flat or knurl) to read the diameter in millimeters.",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "scalar",
+   "plausible_min": 0.8,
+   "plausible_max": 25.0,
+   "typical_tolerance": 0.02,
+   "conditions_required": [],
+   "rule_out_first": true,
+   "safety": "Disconnect power and ensure the shaft cannot spin before placing metal calipers on it.",
+   "note": "Check both the gear/pulley end and any exposed rear shaft, as stepped shafts are common in printer teardowns."
+  },
+  {
+   "key": "motor_shaft_flat_thickness_mm",
+   "applies_to": "part",
+   "finding_codes": [],
+   "measurable": true,
+   "ask": "Place one caliper jaw flat against the milled D-flat on the motor shaft and the opposite jaw on the round back side to measure remaining thickness in millimeters.",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "scalar",
+   "plausible_min": 0.5,
+   "plausible_max": 23.0,
+   "typical_tolerance": 0.05,
+   "conditions_required": [],
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Subtract this thickness from the round shaft diameter to get the flat cut depth for coupler or set-screw fit."
+  },
+  {
+   "key": "fan_frame_size_mm",
+   "applies_to": "part",
+   "finding_codes": [
+    "mechanical_envelope_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure the square fan housing outer width, height, and thickness in millimeters using calipers or a ruler.",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "xyz",
+   "plausible_min": 10.0,
+   "plausible_max": 250.0,
+   "typical_tolerance": 0.3,
+   "conditions_required": [],
+   "rule_out_first": true,
+   "safety": null,
+   "note": "Standard PC/printer axial fans fall into nominal sizes such as 40x40x10, 60x60x15, 80x80x25, or 120x120x25 mm."
+  },
+  {
+   "key": "fan_mount_hole_pitch_mm",
+   "applies_to": "part",
+   "finding_codes": [
+    "mount_interface_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure the center-to-center spacing in millimeters between adjacent corner mounting holes on the fan frame using calipers.",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "scalar",
+   "plausible_min": 10.0,
+   "plausible_max": 200.0,
+   "typical_tolerance": 0.2,
+   "conditions_required": [],
+   "rule_out_first": true,
+   "safety": null,
+   "note": "Open-frame vs closed-corner fan flanges take different screw lengths even when hole pitch matches."
+  },
+  {
+   "key": "fan_supply_voltage_v",
+   "applies_to": "port",
+   "finding_codes": [
+    "load_voltage_unknown"
+   ],
+   "measurable": false,
+   "ask": "Read the rated DC operating voltage printed on the fan hub sticker.",
+   "instrument": "visual",
+   "unit": "V",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "Never power an unmarked fan at 12 V or 24 V without checking its label; 5 V fans burn out immediately on higher rails.",
+   "note": "Look up the hub model code if the voltage print is worn off; a multimeter cannot read the rated voltage of an unpowered fan."
+  },
+  {
+   "key": "fan_running_current_a",
+   "applies_to": "port",
+   "finding_codes": [
+    "power_current_unknown"
+   ],
+   "measurable": true,
+   "ask": "Connect the multimeter in series on DC amps between a current-limited supply at the fan's rated voltage and the positive fan lead, then read steady running current in free air.",
+   "instrument": "multimeter",
+   "unit": "A",
+   "shape": "scalar",
+   "plausible_min": 0.02,
+   "plausible_max": 5.0,
+   "typical_tolerance": 0.02,
+   "conditions_required": [
+    "supply_v"
+   ],
+   "rule_out_first": false,
+   "safety": "Keep fingers and loose wires clear of spinning blades, especially on high-RPM server or blower fans.",
+   "note": "Measured running current can be 30-50% lower than the hub sticker max current, which often reflects startup or locked-rotor current."
+  },
+  {
+   "key": "fan_wire_pinout",
+   "applies_to": "port",
+   "finding_codes": [
+    "pin_mapping_unknown"
+   ],
+   "measurable": false,
+   "ask": "Count the fan connector wires (2, 3, or 4) and inspect wire colors and the donor PCB header markings to record each pin's function.",
+   "instrument": "visual",
+   "unit": "wires",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "Reversing +V and GND on a brushless DC fan destroys its internal Hall driver IC immediately.",
+   "note": "Salvaged OEM printer and Dell/HP fans frequently swap black/red/yellow positions compared to PC ATX standards; verify against the donor board ground plane or datasheet."
+  },
+  {
+   "key": "wall_adapter_open_circuit_v",
+   "applies_to": "port",
+   "finding_codes": [
+    "supply_voltage_unknown"
+   ],
+   "measurable": true,
+   "ask": "Set the multimeter to DC volts, insert the red probe into the barrel center and touch the black probe to the outer sleeve with no load connected, and read the open-circuit voltage.",
+   "instrument": "multimeter",
+   "unit": "V",
+   "shape": "scalar",
+   "plausible_min": 1.0,
+   "plausible_max": 60.0,
+   "typical_tolerance": 0.1,
+   "conditions_required": [],
+   "rule_out_first": true,
+   "safety": "Probe only the low-voltage output plug; never open a sealed wall adapter or touch the mains AC prongs.",
+   "note": "Unregulated transformer bricks often read 30-50% higher than their label when unloaded; if DC reads ~0 V, check the brick label for AC output."
+  },
+  {
+   "key": "wall_adapter_loaded_v",
+   "applies_to": "port",
+   "finding_codes": [
+    "supply_voltage_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure the DC voltage across the adapter's output terminals while it powers a known steady load and record both voltage and load current.",
+   "instrument": "multimeter",
+   "unit": "V",
+   "shape": "scalar",
+   "plausible_min": 1.0,
+   "plausible_max": 60.0,
+   "typical_tolerance": 0.2,
+   "conditions_required": [
+    "load_current_a"
+   ],
+   "rule_out_first": true,
+   "safety": "Do not overload or short the output plug with an underrated resistor; ensure any test load is rated for the power dissipated.",
+   "note": "Compare open-circuit vs. loaded voltage to tell an unregulated linear brick (large sag) from a regulated SMPS."
+  },
+  {
+   "key": "wall_adapter_polarity_v",
+   "applies_to": "port",
+   "finding_codes": [
+    "pin_mapping_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure DC volts with the red probe inside the barrel tip and black probe on the outer sleeve so a positive reading confirms center-positive and a negative reading confirms center-negative.",
+   "instrument": "multimeter",
+   "unit": "V",
+   "shape": "scalar",
+   "plausible_min": -60.0,
+   "plausible_max": 60.0,
+   "typical_tolerance": 0.1,
+   "conditions_required": [],
+   "rule_out_first": true,
+   "safety": "Do not let the red probe tip slip and short the inner pin to the outer barrel sleeve.",
+   "note": "Cross-check your sign against the C-diagram polarity icon molded on the adapter housing."
+  },
+  {
+   "key": "wall_adapter_label_current_a",
+   "applies_to": "port",
+   "finding_codes": [
+    "power_current_unknown"
+   ],
+   "measurable": false,
+   "ask": "Read the maximum continuous DC output current in amps (or milliamps divided by 1000) printed on the adapter's nameplate.",
+   "instrument": "visual",
+   "unit": "A",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "Never exceed the printed output rating; cheap salvaged bricks can overheat or droop into brownout.",
+   "note": "Derate unknown or aged salvaged bricks to roughly 80% of label current for continuous duty."
+  },
+  {
+   "key": "stepper_coil_pairs",
+   "applies_to": "port",
+   "finding_codes": [
+    "pin_mapping_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure resistance with a multimeter across every pair of disconnected stepper leads to group wires that show finite ohms into separate isolated coil sets.",
+   "instrument": "multimeter",
+   "unit": "coils",
+   "shape": "scalar",
+   "plausible_min": 2,
+   "plausible_max": 4,
+   "typical_tolerance": 0,
+   "conditions_required": [],
+   "rule_out_first": false,
+   "safety": "Unplug the stepper from its driver before probing or spinning the shaft, as back-EMF from spinning a stepper can damage meters or unpowered drivers.",
+   "note": "In 6-wire unipolar motors, each 3-wire group has one center tap that reads half the end-to-end coil resistance to both outer wires."
+  },
+  {
+   "key": "stepper_coil_resistance_ohm",
+   "applies_to": "part",
+   "finding_codes": [
+    "power_current_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure the DC resistance in ohms across each identified stepper coil winding at room temperature and subtract your shorted multimeter lead resistance.",
+   "instrument": "multimeter",
+   "unit": "ohm",
+   "shape": "scalar",
+   "plausible_min": 0.5,
+   "plausible_max": 300.0,
+   "typical_tolerance": 0.2,
+   "conditions_required": [],
+   "rule_out_first": false,
+   "safety": "Never connect a low-resistance current-controlled stepper (1-4 ohm) directly to a fixed 12 V or 24 V supply without a chopper driver.",
+   "note": "Low resistance (under 5 ohm) usually indicates a constant-current bipolar driver motor; 20-100 ohm often indicates a voltage-driven printer/scanner motor."
+  },
+  {
+   "key": "stepper_step_angle_deg",
+   "applies_to": "part",
+   "finding_codes": [],
+   "measurable": false,
+   "ask": "Record the motor's full-step angle in degrees from its nameplate or manufacturer datasheet.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "deg",
+   "shape": "scalar",
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Look up the stamped motor MPN for native step angle (typically 1.8 deg or 0.9 deg for NEMA frames, 7.5 deg or 15 deg for tin-can printer motors) and any internal gear ratio."
+  },
+  {
+   "key": "connector_pitch_mm",
+   "applies_to": "port",
+   "finding_codes": [
+    "connector_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure with calipers from the center of the first pin to the center of the last pin in millimeters and divide by the pin count minus one.",
+   "instrument": "caliper",
+   "unit": "mm",
+   "shape": "scalar",
+   "plausible_min": 0.5,
+   "plausible_max": 10.0,
+   "typical_tolerance": 0.05,
+   "conditions_required": [],
+   "rule_out_first": true,
+   "safety": "Do not bridge live pins with metal caliper jaws; measure only on unpowered, discharged assemblies.",
+   "note": "Measuring across all pins avoids mistaking 2.00 mm (JST-PH), 2.50 mm (JST-XH), and 2.54 mm (Dupont/Molex KK) headers."
+  },
+  {
+   "key": "connector_pin_count",
+   "applies_to": "port",
+   "finding_codes": [
+    "connector_unknown",
+    "pin_mapping_unknown"
+   ],
+   "measurable": false,
+   "ask": "Count every physical contact cavity or pin position in the connector housing, including any unpopulated key slot.",
+   "instrument": "visual",
+   "unit": "pins",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": null,
+   "note": "Check both rows on dual-row headers and note any blocked keying pin so the mating connector family matches."
+  },
+  {
+   "key": "connector_family_keying",
+   "applies_to": "port",
+   "finding_codes": [
+    "connector_unknown"
+   ],
+   "measurable": false,
+   "ask": "Identify the exact connector series and keying variant (such as JST-XH-4P or Molex Mini-Fit Jr) from the housing molding or BOM.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": null,
+   "note": "Look up connector pitch, pin count, and latch/rib profile in a connector catalog (JST, Molex, TE); pitch alone does not guarantee mating fit."
+  },
+  {
+   "key": "replacement_port_mapping",
+   "applies_to": "port",
+   "finding_codes": [
+    "replacement_port_missing"
+   ],
+   "measurable": false,
+   "ask": "Declare which replacement port ID takes over each original assembly connection terminal.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": null,
+   "note": "Look up the assembly connection list and the replacement part's port table to map every original port explicitly."
+  },
+  {
+   "key": "port_pin_functions",
+   "applies_to": "port",
+   "finding_codes": [
+    "pin_mapping_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the exact electrical signal or power role assigned to every numbered contact on the port.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "Never guess pinouts by wire color alone on salvaged harnesses; swapping power and signal pins destroys logic ICs.",
+   "note": "Look up the PCB silkscreen, service schematic, or component datasheet pin-table for exact contact numbering from pin 1."
+  },
+  {
+   "key": "signal_protocol",
+   "applies_to": "port",
+   "finding_codes": [
+    "protocol_unknown"
+   ],
+   "measurable": false,
+   "ask": "Declare the electrical communication protocol or signal type carried by the port (such as UART, I2C, SPI, PWM, or analog).",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": null,
+   "note": "Look up the host MCU or sensor datasheet; a multimeter cannot distinguish I2C, SPI, UART, or PWM signalling."
+  },
+  {
+   "key": "signal_port_direction",
+   "applies_to": "port",
+   "finding_codes": [
+    "signal_direction"
+   ],
+   "measurable": false,
+   "ask": "Declare whether the signal port is an input, output, or bidirectional pin.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "Connecting two active outputs together can short-circuit and burn out driver pins.",
+   "note": "Look up the pin direction table in the IC or module datasheet; pull-up resistors make inputs look high on a multimeter."
+  },
+  {
+   "key": "signal_voltage_range_v",
+   "applies_to": "port",
+   "finding_codes": [
+    "signal_voltage_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the minimum and maximum permitted DC signal voltage interval in volts from the port's datasheet.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "V",
+   "shape": "range",
+   "rule_out_first": true,
+   "safety": "Applying 5 V logic to a non-tolerant 3.3 V or 1.8 V input damages ESD clamp diodes and silicon.",
+   "note": "Look up V_IL/V_IH and absolute maximum pin ratings in the datasheet; a multimeter only measures steady idle voltage, not safe input tolerance."
+  },
+  {
+   "key": "required_port_connection",
+   "applies_to": "port",
+   "finding_codes": [
+    "required_port_unconnected"
+   ],
+   "measurable": false,
+   "ask": "Verify and declare whether a required port must be wired into an active connection or may be marked optional in the assembly.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Look up the part's enable, interlock, or sense pin requirements in the service manual before leaving any port unconnected."
+  },
+  {
+   "key": "scenario_override_target",
+   "applies_to": "port",
+   "finding_codes": [
+    "scenario_input_unconnected"
+   ],
+   "measurable": false,
+   "ask": "Confirm that each operating scenario's current override references an existing connected power input port on the revised assembly.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Look up the revised assembly port map and update any scenario override pointing to a renamed or removed power input."
+  },
+  {
+   "key": "power_port_direction",
+   "applies_to": "port",
+   "finding_codes": [
+    "power_direction_unknown"
+   ],
+   "measurable": false,
+   "ask": "Declare whether the power port acts as a source output, a load input, or a passive pass-through path.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "Back-feeding an output-only regulator or misidentifying a source as a load can destroy the supply.",
+   "note": "Look up the device power tree or board schematic to confirm power flow direction rather than guessing from connector gender."
+  },
+  {
+   "key": "rail_power_source_identity",
+   "applies_to": "port",
+   "finding_codes": [
+    "power_source_count"
+   ],
+   "measurable": false,
+   "ask": "Identify the single declared power output port feeding each connected power rail.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "Never tie two independent voltage outputs onto the same rail without explicit OR-ing diodes or load-sharing hardware.",
+   "note": "Look up the system power schematic to confirm exactly one output port feeds the net."
+  },
+  {
+   "key": "rail_load_declaration",
+   "applies_to": "port",
+   "finding_codes": [
+    "power_load_missing"
+   ],
+   "measurable": false,
+   "ask": "Declare at least one connected power input load port drawing from the powered rail.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "enum_id",
+   "shape": "scalar",
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Look up all subsystems powered by that rail in the assembly wiring diagram; some switching supplies also require a minimum preload to regulate."
+  },
+  {
+   "key": "port_load_current_a",
+   "applies_to": "port",
+   "finding_codes": [
+    "power_current_unknown"
+   ],
+   "measurable": true,
+   "ask": "Insert the multimeter in series on the 10A DC current range in the positive supply lead of the isolated load and record the worst-case operating current in amps.",
+   "instrument": "multimeter",
+   "unit": "A",
+   "shape": "scalar",
+   "plausible_min": 0.001,
+   "plausible_max": 30.0,
+   "typical_tolerance": 0.05,
+   "conditions_required": [
+    "supply_v",
+    "load_state"
+   ],
+   "rule_out_first": true,
+   "safety": "Verify expected current is below your meter's fused jack rating (usually 10 A) and use a current-limited supply when bringing up unknown salvaged boards.",
+   "note": "A bench multimeter misses sub-millisecond startup or stall surges; pair steady readings with datasheet peak ratings."
+  },
+  {
+   "key": "power_source_capacity_a",
+   "applies_to": "port",
+   "finding_codes": [
+    "power_current_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the maximum continuous current rating in amps that the power output port is rated to deliver.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "A",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "Do not try to find a supply's maximum current by loading it until it shuts down or overheats.",
+   "note": "Look up the PSU rail nameplate, converter IC datasheet, and thermal derating curve for continuous output current capacity."
+  },
+  {
+   "key": "supply_voltage_range_v",
+   "applies_to": "port",
+   "finding_codes": [
+    "supply_voltage_unknown"
+   ],
+   "measurable": true,
+   "ask": "Measure the low-voltage DC output across the supply port with a multimeter under minimum and nominal load to record its voltage interval in volts.",
+   "instrument": "multimeter",
+   "unit": "V",
+   "shape": "range",
+   "plausible_min": 0.5,
+   "plausible_max": 60.0,
+   "typical_tolerance": 0.1,
+   "conditions_required": [
+    "load_state"
+   ],
+   "rule_out_first": true,
+   "safety": "Only probe SELV DC outputs (<=60 V DC) with an intact enclosure; never open a PSU to probe mains or primary-side circuits.",
+   "note": "For batteries or wide-input supplies, also check datasheet min/max cutoff voltages because a bench snapshot only captures current state of charge."
+  },
+  {
+   "key": "psu_secondary_rail_voltage_v",
+   "applies_to": "port",
+   "finding_codes": [
+    "supply_voltage_unknown"
+   ],
+   "measurable": true,
+   "ask": "With the PC or printer PSU enclosure completely closed, probe between a black ground pin and each colored DC output pin at the external secondary harness plug on DC volts.",
+   "instrument": "multimeter",
+   "unit": "V",
+   "shape": "scalar",
+   "plausible_min": 1.0,
+   "plausible_max": 60.0,
+   "typical_tolerance": 0.1,
+   "conditions_required": [
+    "load_state"
+   ],
+   "rule_out_first": true,
+   "safety": "NEVER open a PC or printer power supply casing to probe inside; keep all measurements strictly at the insulated low-voltage DC output connector.",
+   "note": "ATX PSUs require PS_ON (green) shorted to COM (black) and often a light 5 V/12 V dummy load for stable regulation."
+  },
+  {
+   "key": "mains_and_primary_capacitor_probe",
+   "applies_to": "part",
+   "finding_codes": [],
+   "measurable": false,
+   "ask": "Obtain mains input and primary-side specifications strictly from the unit nameplate or service schematic without opening the power supply.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "V",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "DO NOT MEASURE: Mains AC wiring and primary bulk capacitors inside PC/printer PSUs hold lethal 170-400 V DC charges long after unplugging and cause severe arc-flash.",
+   "note": "Look up the exterior AC input label (e.g., 100-240 V~ 50/60 Hz) and secondary rail ratings instead of ever probing the primary side."
+  },
+  {
+   "key": "load_permitted_voltage_range_v",
+   "applies_to": "port",
+   "finding_codes": [
+    "load_voltage_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the minimum and maximum safe DC input voltage interval in volts required by the load port.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "V",
+   "shape": "range",
+   "rule_out_first": true,
+   "safety": "Exceeding a board or motor's upper voltage limit can cause instant component breakdown or smoke.",
+   "note": "Look up the onboard voltage regulator datasheet, motor nameplate, or donor rail voltage in the service schematic; a multimeter cannot reveal safe limits."
+  },
+  {
+   "key": "passive_path_current_rating_a",
+   "applies_to": "port",
+   "finding_codes": [
+    "passive_path_current_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the continuous current ampacity in amps for the passive switch, fuse, harness wire, or pass-through connector.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "A",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "Undersized salvaged wires or switches overheat and melt insulation under continuous motor or heater current.",
+   "note": "Look up the stamped wire AWG ampacity chart, fuse body rating, or switch/connector datasheet contact current limit."
+  },
+  {
+   "key": "passive_path_voltage_rating_v",
+   "applies_to": "port",
+   "finding_codes": [
+    "passive_path_voltage_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the rated operating voltage interval in volts for the passive switch, fuse, or pass-through connector.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "V",
+   "shape": "range",
+   "rule_out_first": true,
+   "safety": "AC-rated switches often have a much lower DC switching voltage rating due to DC arcing; never exceed DC contact ratings.",
+   "note": "Look up the switch, fuse, or connector datasheet for DC voltage rating; a multimeter cannot test insulation or arc-breaking limits."
+  },
+  {
+   "key": "shared_output_limit_a",
+   "applies_to": "part",
+   "finding_codes": [
+    "shared_supply_budget_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the combined maximum current limit in amps shared across all power output rails of a multi-output supply or regulator.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "A",
+   "shape": "scalar",
+   "rule_out_first": true,
+   "safety": "Drawing full rated amps from every rail simultaneously on a shared-transformer PSU trips overcurrent or overheats the unit.",
+   "note": "Look up the combined output wattage/amperage table on the PSU sticker or the multi-rail PMIC datasheet."
+  },
+  {
+   "key": "conversion_power_model",
+   "applies_to": "part",
+   "finding_codes": [
+    "conversion_power_model_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the DC-DC converter's efficiency ratio across load so upstream input demand and conversion losses can be modeled.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "ratio",
+   "shape": "scalar",
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Look up the regulator efficiency-vs-load curve in its datasheet; the current substitution evaluator requires an explicit conversion loss model before summing total device power."
+  },
+  {
+   "key": "lithium_cell_open_circuit_v",
+   "applies_to": "part",
+   "finding_codes": [
+    "runtime_unknown"
+   ],
+   "measurable": true,
+   "ask": "Set the multimeter to DC volts and briefly touch the red probe to positive and black probe to negative on the insulated battery connector to check pack resting voltage.",
+   "instrument": "multimeter",
+   "unit": "V",
+   "shape": "scalar",
+   "plausible_min": 2.5,
+   "plausible_max": 60.0,
+   "typical_tolerance": 0.02,
+   "conditions_required": [],
+   "rule_out_first": true,
+   "safety": "WARNING: Lithium cells deliver explosive short-circuit currents; never slip probes across adjacent contacts, never use the amps jack across a cell, and quarantine puffed cells or packs below 2.5 V/cell.",
+   "note": "Open-circuit voltage checks cell health and series count (~3.6-4.2 V per Li-ion cell) but cannot tell remaining Wh capacity."
+  },
+  {
+   "key": "battery_energy_wh",
+   "applies_to": "part",
+   "finding_codes": [
+    "runtime_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the battery pack's total stored energy in watt-hours from the pack label or cell datasheet.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "Wh",
+   "shape": "scalar",
+   "rule_out_first": false,
+   "safety": "Do not run improvised short-circuit or unmonitored deep-discharge tests on lithium packs to measure capacity; thermal runaway and fire risk are severe.",
+   "note": "Look up the printed Wh rating (or compute nominal V * Ah from the label/datasheet); salvaged packs may retain less than original nameplate Wh."
+  },
+  {
+   "key": "battery_usable_fraction",
+   "applies_to": "part",
+   "finding_codes": [
+    "runtime_unknown"
+   ],
+   "measurable": false,
+   "ask": "Record the safe usable fraction (0 to 1) of the battery's rated energy allowed before low-voltage cutoff.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "ratio",
+   "shape": "scalar",
+   "rule_out_first": false,
+   "safety": "Draining lithium cells to 0% permanently damages chemistry and risks internal shorts on recharge.",
+   "note": "Look up the BMS low-voltage cutoff and cell discharge curve in the pack datasheet (typically 0.75-0.85 for healthy Li-ion packs)."
+  },
+  {
+   "key": "runtime_numeric_bounds",
+   "applies_to": "part",
+   "finding_codes": [
+    "runtime_numeric_range_unknown"
+   ],
+   "measurable": false,
+   "ask": "Verify that the declared battery energy (Wh) and connected rail load power (W) are finite and non-zero so runtime stays within model bounds.",
+   "instrument": "datasheet_or_declaration_required",
+   "unit": "h",
+   "shape": "scalar",
+   "rule_out_first": false,
+   "safety": null,
+   "note": "Check your declared energy_wh and load current_a entries against the battery and load datasheets for typos or near-zero load values."
+  }
+ ]
+}
