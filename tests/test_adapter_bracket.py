@@ -441,7 +441,7 @@ def test_built_upright_fan_dock_has_the_volume_of_its_profile_less_holes_and_ope
 
     python = _native_cad()
     spec_path = tmp_path / "spec.json"
-    spec_path.write_text(json.dumps(UPRIGHT_FAN), encoding="utf-8")
+    spec_path.write_text(json.dumps({**UPRIGHT_FAN, "printed_hole_allowance_mm": 0}), encoding="utf-8")
     run = subprocess.run([python, "-m", "hardware_splicer.adapter_bracket", "--spec", str(spec_path), "--out", str(tmp_path)],
                          capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=str(ROOT / "src")), timeout=300,
                          check=True)
@@ -558,7 +558,7 @@ def test_built_solid_has_the_volume_of_the_plate_less_its_holes_and_aperture(tmp
 
     python = _native_cad()
     spec_path = tmp_path / "spec.json"
-    spec_path.write_text(json.dumps(_fan_with_opening()), encoding="utf-8")
+    spec_path.write_text(json.dumps(_fan_with_opening(printed_hole_allowance_mm=0)), encoding="utf-8")
     run = subprocess.run([python, "-m", "hardware_splicer.adapter_bracket", "--spec", str(spec_path), "--out", str(tmp_path)],
                          capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=str(ROOT / "src")), timeout=300,
                          check=True)
