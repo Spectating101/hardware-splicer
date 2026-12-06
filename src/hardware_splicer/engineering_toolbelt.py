@@ -51,7 +51,10 @@ class ToolSpec:
 
 
 def _obj(props: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
-    props = {"project_id": {"type": "string", "description": "Objective project to record this step on (optional)."}, **props}
+    needed = "project_id" in (required or [])
+    props = {"project_id": {"type": "string", "description": "Objective project to record this step on"
+                            + (" (required: this tool keeps its files or records there; open one with hs_project_open)."
+                               if needed else " (optional).")}, **props}
     return {"type": "object", "properties": props, "required": required or []}
 
 
@@ -91,7 +94,15 @@ def _readable(path: str, project: ObjectiveProject | None) -> Path:
 def _native_python() -> str:
     py = os.environ.get("HARDWARE_SPLICER_DIGITAL_PYTHON")
     if not py or not Path(py).is_file():
-        raise RuntimeError("set HARDWARE_SPLICER_DIGITAL_PYTHON to the interpreter with cadquery/pybullet/gmsh")
+        # A caller that did not come through hs-mcp or hs-serve (this module's own command line, a script) has not
+        # read hs-tools' tools.env yet.
+        from .outside_tools_setup import load_tools_env
+
+        load_tools_env()
+        py = os.environ.get("HARDWARE_SPLICER_DIGITAL_PYTHON")
+    if not py or not Path(py).is_file():
+        raise RuntimeError("no interpreter with cadquery/pybullet/gmsh: set HARDWARE_SPLICER_DIGITAL_PYTHON, or let "
+                           "hs-tools write it to tools.env")
     return py
 
 
@@ -1644,16 +1655,47 @@ def _rover_chassis(args, project):
                      sources=res.get("sources", []), boundary=res.get("claim_boundary"))
 
 
+def _pattern_from_part(part_id: str, parts: dict[str, dict]) -> dict[str, Any]:
+    """A side's hole pattern from the readings recorded for a part: its measured hole positions, or the square
+    pattern of a fan's hole pitch. The basis recorded with the reading travels with the pattern."""
+    from . import part_parameters as pp
+
+    parameters = (parts.get(part_id) or {}).get("parameters") or {}
+    record = parameters.get("mount_holes_mm")
+    if isinstance(record, dict) and record.get("value"):
+        return {"value": record["value"], "basis": record["basis"]}
+    record = parameters.get("fan_mount_hole_pitch_mm")
+    if isinstance(record, dict) and record.get("value"):
+        pitch = float(record["value"])
+        return {"value": [[0.0, 0.0], [pitch, 0.0], [pitch, pitch], [0.0, pitch]], "basis": record["basis"]}
+    asks = pp.required_measurements([{"part_id": part_id, "parameters": parameters}], ["mount_holes_mm"])["to_measure"]
+    raise ValueError(f"no hole pattern is recorded for part {part_id!r}: record mount_holes_mm (or, for a fan, "
+                     f"fan_mount_hole_pitch_mm) with hs_record_readings. {asks[0]['ask'] if asks else ''}".strip())
+
+
 def _adapter_bracket(args, project):
+    from . import adapter_bracket as ab
+
     out = _project_path(project, "cad/adapter_bracket")
+    given = json.loads(json.dumps(args.get("spec") or {}))
+    recorded = None
+    for side_name in ("side_a", "side_b"):
+        side = given.get(side_name)
+        if isinstance(side, dict) and side.get("from_part") is not None:
+            if "holes" in side:
+                raise ValueError(f"{side_name}: give holes or from_part, not both")
+            recorded = _recorded_parts(project) if recorded is None else recorded
+            side["holes"] = _pattern_from_part(str(side.pop("from_part")), recorded)
+    ab.design(given)  # a bad spec is refused here, in plain words, before the CAD interpreter is started
     spec = out / "spec.json"
-    spec.write_text(json.dumps(args.get("spec") or {}))
+    spec.write_text(json.dumps(given))
     res = _native_tool("adapter_bracket", ["--spec", str(spec), "--out", str(out)])
     res["files_in_project"] = sorted(str(p.relative_to(project.root)) for p in out.rglob("*") if p.is_file())
     open_items = [f"{c['id']}: {c['detail']}" for c in res["checks"] if c["status"] == "unknown"]
     if res["assumed_inputs"]:
         open_items.append("assumed inputs, measure them: " + ", ".join(res["assumed_inputs"]))
     res["open_items"] = open_items
+    res["built"] = "bracket.step" in res["files"]
     # Anything short of a pass stays open on the project: an unknown is not a software-checked bracket.
     return _envelope(True, res["summary"], res, problems=res["problems"] + (open_items if res["verdict"] != "pass" else []),
                      sources=list(res["sources"].values()), boundary=res["claim_boundary"])
@@ -1779,7 +1821,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "separately.",
              _obj({"parts": {"type": "array", "items": {"type": "object"}, "description": "[{part_id, parameters?: {key: "
                    "{value, unit, basis}}}]; readings already recorded on the project are taken into account"},
-                   "needs": {"description": "parameter keys every part needs, or {part_id: [keys]}"},
+                   "needs": {"description": "parameter keys every part needs, or {part_id: [keys]}; a parameter of a "
+                             "port is named <port_id>.<key>, for example pwr.fan_running_current_a"},
                    "substitution_report": {"type": "object", "description": "a part-substitution report with its checks"}}, []),
              _measurements_needed, category="research"),
     ToolSpec("hs_record_readings", "Record caliper, ruler, scale or multimeter readings (and label or datasheet values) for one "
@@ -2112,13 +2155,26 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_rover_chassis", "Parametric printable rover chassis around cited gearmotor and camera dimensions, with tip-over, "
              "ground-clearance and print-bed checks.", _obj({"params": {"type": "object"}}, ["project_id"]), _rover_chassis,
              check_key=lambda a: "rover_chassis"),
-    ToolSpec("hs_adapter_bracket", "Printable bracket joining two measured mounting-hole patterns (flat plate, or L bracket), "
-             "with an optional round opening such as a fan's air path. Checks hole edge distance, web, collisions, bed fit "
-             "and, when a load and an allowable stress are given, root bending. Each input may carry its basis (measured, "
-             "datasheet, assumed); an assumed input keeps the verdict at unknown. Writes STEP and STL to the project.",
-             _obj({"spec": {"type": "object", "description": "{form: plate|angle, side_a: {holes: [[x,y]..], screw: M2..M5, "
-                   "keepout?, aperture_mm?}, side_b: {...}, offset_mm?, thickness_mm?, material?, bed_mm?, load_n?, "
-                   "lever_mm?, allowable_mpa?}; a number may be {value, basis}"}}, ["project_id", "spec"]),
+    ToolSpec("hs_adapter_bracket", "Printable bracket joining two measured mounting-hole patterns: a flat plate, or an L "
+             "bracket (side_a on the base leg, side_b on the upright leg). Either side may have a round opening such as a "
+             "fan's air path. Checks hole edge distance, web, collisions, aperture rim, bed fit and, when a load and an "
+             "allowable stress are given, root bending. Writes STEP and STL to the project unless a check fails. ok is "
+             "true only when the verdict is pass: a bracket that was built but still has an unknown check or an assumed "
+             "input comes back with ok false, result.built true and the open points under problems, and stays open on "
+             "the project.",
+             _obj({"spec": {"type": "object", "description":
+                   "{form: 'plate' | 'angle', side_a: {...}, side_b: {...}, offset_mm?, thickness_mm?, material?, bed_mm?, "
+                   "load_n?, lever_mm?, allowable_mpa?}. A side is {holes: [[x, y], ...] in mm in the part's own frame "
+                   "(any origin: only the pattern's shape is used, placed by its centroid), screw: 'M2' | 'M2.5' | 'M3' | "
+                   "'M4' | 'M5', keepout?: [width, height] of the part's body around the pattern centroid, aperture_mm?: "
+                   "diameter of a round opening centred on the pattern centroid}. Instead of holes a side may give "
+                   "from_part: a part_id whose hole pattern was recorded with hs_record_readings (mount_holes_mm, or a "
+                   "fan's fan_mount_hole_pitch_mm); its basis comes with it. plate: offset_mm [dx, dy] places side_b's "
+                   "centroid from side_a's (a default keeps the patterns apart). angle: x runs along the bend line, y "
+                   "away from it; both patterns are centred on the width; offset_mm is not used. bed_mm is the printer bed "
+                   "[x, y]; left out, 220 x 220 is assumed and the verdict cannot be pass. To "
+                   "state a basis write a number as {value, basis}, or a whole pattern as {value: [[x, y], ...], basis}, "
+                   "with basis measured | datasheet | given | assumed."}}, ["project_id", "spec"]),
              _adapter_bracket, check_key=lambda a: "adapter_bracket"),
     ToolSpec("hs_harness_check", "Check a declared point-to-point harness (endpoints with pin contracts, wires between pins) "
              "for shorted supplies, missing references, voltage and current limits on whole nets and single-driver signals, "
