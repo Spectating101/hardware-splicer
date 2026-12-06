@@ -1,16 +1,18 @@
-"""One command before a board is ordered: every check HS can run on a KiCad project, in one report.
+"""One command before a board or a harness is built: every check HS can run on a KiCad project or harness, in one report.
 
-    hs-preflight PROJECT_FOLDER | BOARD.kicad_sch | BOARD.kicad_pro   [--model-read] [--offline] [--out FOLDER]
+    hs-preflight [PROJECT | BOARD.kicad_sch | BOARD.kicad_pro] [--harness FILE] [--model-read] [--offline] [--out FOLDER]
 
 It runs, where the inputs and tools exist:
 
 * the schematic review: HS's rules, KiCad's ERC and kicad-happy;
 * the parts check: every part with an LCSC code against LCSC's listing (package against footprint, R/C/L value);
 * the board check: KiCad's DRC with schematic parity, when a ``.kicad_pcb`` sits beside the schematic;
-* with ``--model-read``, a language model's read of the netlist, with each cited connection checked against the netlist.
+* with ``--model-read``, a language model's read of the netlist, with each cited connection checked against the netlist;
+* with ``--harness FILE``, a standalone point-to-point wiring harness check (works with or without KiCad files).
 
 The report sorts what was found into "stop and look" and "worth a look", then lists what ran, what did not run and why,
-and what no check here covers. It never says a board is good: a short list means the checks that ran found little.
+and what no check here covers. It never says a board or harness is good: a short list means the checks that ran found
+little.
 """
 from __future__ import annotations
 
@@ -102,16 +104,56 @@ def _board_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
-def run(target: Path | str, *, model_read: bool = False, offline: bool = False, out_dir: Path | str | None = None,
-        steps: dict[str, Callable[..., dict[str, Any]]] | None = None) -> dict[str, Any]:
-    """Run every check that can run. ``steps`` replaces a check by name (schematic, parts, board, model) for tests."""
-    found = find_project(Path(target))
-    sch, pcb = found["schematic"], found["pcb"]
+def _harness_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = []
+    for item in (res.get("report") or {}).get("issues", []):
+        severity = item.get("severity")
+        if severity not in ("blocked", "unresolved"):
+            continue
+        if item.get("code") in (res.get("inherent_codes") or ()):
+            continue  # what a standalone check never assesses is listed once, under "never checked"
+        tier = "stop" if severity == "blocked" else "look"
+        code = str(item.get("code") or "")
+        target = str(item.get("target") or "")
+        extra = []
+        for key, val in item.items():
+            if key in ("severity", "code", "target"):
+                continue
+            if isinstance(val, list):
+                extra.append(f"{key}: {'; '.join(map(str, val))}")
+            else:
+                extra.append(f"{key}={val}")
+        title = f"{code}: {target}" if target else code
+        rows.append(_row(tier, "wiring harness", title, "; ".join(extra), [target] if target else []))
+    return rows
+
+
+def run(target: Path | str | None, *, model_read: bool = False, offline: bool = False,
+        out_dir: Path | str | None = None, steps: dict[str, Callable[..., dict[str, Any]]] | None = None,
+        harness: str | Path | None = None) -> dict[str, Any]:
+    """Run every check that can run. ``steps`` replaces a check by name (schematic, parts, board, model, harness)."""
+    sch: Path | None = None
+    pcb: Path | None = None
+    sch_why: str | None = None
+    if target is None:
+        if harness is None:
+            raise PreflightError("pass a KiCad project folder, .kicad_sch, .kicad_pro or --harness FILE")
+        sch_why = "no KiCad project or schematic given"
+    elif harness is None:
+        found = find_project(Path(target))
+        sch, pcb = found["schematic"], found["pcb"]
+    else:
+        try:
+            found = find_project(Path(target))
+            sch, pcb = found["schematic"], found["pcb"]
+        except PreflightError as exc:
+            sch_why = str(exc)[:240]
     steps = steps or {}
     ran: list[dict[str, Any]] = []
     not_run: list[dict[str, str]] = []
     rows: list[dict[str, Any]] = []
     raw: dict[str, Any] = {}
+    never_checked = list(NEVER_CHECKED)
 
     def attempt(name: str, label: str, fn: Callable[[], dict[str, Any]], to_rows: Callable[[dict[str, Any]], list[dict[str, Any]]]) -> dict[str, Any] | None:
         try:
@@ -128,64 +170,106 @@ def run(target: Path | str, *, model_read: bool = False, offline: bool = False, 
         ran.append({"check": label, "found": len(found_rows)})
         return res
 
-    def schematic() -> dict[str, Any]:
-        from . import kicad_design_review as kdr
-
-        return kdr.review_schematic(sch, None, kdr.ALSO)
-
-    res = attempt("schematic", "HS schematic rules", steps.get("schematic", schematic), _schematic_rows)
-    if res is not None:
-        ran[-1]["found"] = sum(r["source"] == "HS rules" for r in rows)
-        for name, label in (("kicad_erc", "KiCad ERC"), ("kicad_happy", "kicad-happy")):
-            other = (res.get("also") or {}).get(name) or {}
-            if other.get("ran"):
-                ran.append({"check": label, "found": sum(r["source"] == label for r in rows)})
-            else:
-                not_run.append({"check": label, "why": str(other.get("why") or "it did not run")[:240]})
-
-    def parts() -> dict[str, Any]:
-        from . import distributor_check as dc
-
-        cache = Path(out_dir) / "lcsc_cache.json" if out_dir else None
-        return dc.check_netlist(sch, dc.lcsc_fetcher(cache, offline))
-
-    res = attempt("parts", "parts check (LCSC listing)", steps.get("parts", parts), _parts_rows)
-    if res is not None:
-        ran[-1]["note"] = f"{res.get('parts_with_codes', 0)} parts had an LCSC code and were compared; {res.get('parts_without_codes', 0)} were not"
-        if not res.get("parts_with_codes"):
-            ran.pop()
-            not_run.append({"check": "parts check (LCSC listing)", "why": "no part carries an LCSC code that could be looked up" + (" offline" if offline else "")})
-
-    if pcb is None:
-        not_run.append({"check": "KiCad DRC with schematic parity", "why": f"no {sch.with_suffix('.kicad_pcb').name} beside the schematic"})
+    if sch is None:
+        reason = sch_why or "no schematic"
+        not_run.append({"check": "HS schematic rules", "why": reason})
+        not_run.append({"check": "parts check (LCSC listing)", "why": reason})
+        not_run.append({"check": "KiCad DRC with schematic parity", "why": reason})
+        not_run.append({"check": "model read of the netlist",
+                        "why": reason if model_read else "not asked for: add --model-read (it uses your model plan)"})
     else:
-        def board() -> dict[str, Any]:
-            from .kicad_component_board import run_drc
+        def schematic() -> dict[str, Any]:
+            from . import kicad_design_review as kdr
 
-            with tempfile.TemporaryDirectory() as tmp:
-                return run_drc(pcb, Path(out_dir) if out_dir else Path(tmp))
+            return kdr.review_schematic(sch, None, kdr.ALSO)
 
-        attempt("board", "KiCad DRC with schematic parity", steps.get("board", board), _board_rows)
-
-    if model_read:
-        def model() -> dict[str, Any]:
-            from . import kicad_model_review as kmr
-
-            return kmr.review_schematic(sch)
-
-        res = attempt("model", "model read of the netlist", steps.get("model", model), _model_rows)
+        res = attempt("schematic", "HS schematic rules", steps.get("schematic", schematic), _schematic_rows)
         if res is not None:
-            ran[-1]["note"] = (f"{res.get('model') or 'a model'}; {res['counts'].get('dropped_unverified', 0)} findings dropped for citing "
-                               "connections the netlist does not have")
-    else:
-        not_run.append({"check": "model read of the netlist", "why": "not asked for: add --model-read (it uses your model plan)"})
+            ran[-1]["found"] = sum(r["source"] == "HS rules" for r in rows)
+            for name, label in (("kicad_erc", "KiCad ERC"), ("kicad_happy", "kicad-happy")):
+                other = (res.get("also") or {}).get(name) or {}
+                if other.get("ran"):
+                    ran.append({"check": label, "found": sum(r["source"] == label for r in rows)})
+                else:
+                    not_run.append({"check": label, "why": str(other.get("why") or "it did not run")[:240]})
+
+        def parts() -> dict[str, Any]:
+            from . import distributor_check as dc
+
+            cache = Path(out_dir) / "lcsc_cache.json" if out_dir else None
+            return dc.check_netlist(sch, dc.lcsc_fetcher(cache, offline))
+
+        res = attempt("parts", "parts check (LCSC listing)", steps.get("parts", parts), _parts_rows)
+        if res is not None:
+            ran[-1]["note"] = f"{res.get('parts_with_codes', 0)} parts had an LCSC code and were compared; {res.get('parts_without_codes', 0)} were not"
+            if not res.get("parts_with_codes"):
+                ran.pop()
+                not_run.append({"check": "parts check (LCSC listing)", "why": "no part carries an LCSC code that could be looked up" + (" offline" if offline else "")})
+
+        if pcb is None:
+            not_run.append({"check": "KiCad DRC with schematic parity", "why": f"no {sch.with_suffix('.kicad_pcb').name} beside the schematic"})
+        else:
+            def board() -> dict[str, Any]:
+                from .kicad_component_board import run_drc
+
+                with tempfile.TemporaryDirectory() as tmp:
+                    return run_drc(pcb, Path(out_dir) if out_dir else Path(tmp))
+
+            attempt("board", "KiCad DRC with schematic parity", steps.get("board", board), _board_rows)
+
+        if model_read:
+            def model() -> dict[str, Any]:
+                from . import kicad_model_review as kmr
+
+                return kmr.review_schematic(sch)
+
+            res = attempt("model", "model read of the netlist", steps.get("model", model), _model_rows)
+            if res is not None:
+                ran[-1]["note"] = (f"{res.get('model') or 'a model'}; {res['counts'].get('dropped_unverified', 0)} findings dropped for citing "
+                                   "connections the netlist does not have")
+        else:
+            not_run.append({"check": "model read of the netlist", "why": "not asked for: add --model-read (it uses your model plan)"})
+
+    if harness is not None:
+        harness_path = Path(harness).expanduser().resolve()
+
+        def wiring() -> dict[str, Any]:
+            from . import wiring_harness as wh
+
+            data = json.loads(harness_path.read_text(encoding="utf-8"))
+            return wh.assess_standalone(data)
+
+        res = attempt("harness", "wiring harness", steps.get("harness", wiring), _harness_rows)
+        if res is not None:
+            summary = (res.get("report") or {}).get("summary") or {}
+            ran[-1]["counts"] = {
+                "endpoints": summary.get("endpoint_count", 0),
+                "wires": summary.get("wire_count", 0),
+                "nets": summary.get("net_count", 0),
+                "blocked": summary.get("blocked_count", 0),
+                "unresolved": summary.get("unresolved_count", 0),
+            }
+            ran[-1]["note"] = (
+                f"{summary.get('endpoint_count', 0)} endpoints, {summary.get('wire_count', 0)} wires, "
+                f"{summary.get('net_count', 0)} nets; {summary.get('blocked_count', 0)} blocked, "
+                f"{summary.get('unresolved_count', 0)} unresolved"
+            )
+            for item in res.get("not_assessed") or []:
+                if item not in never_checked:
+                    never_checked.append(item)
 
     stop = [r for r in rows if r["tier"] == "stop"]
     look = [r for r in rows if r["tier"] == "look"]
-    headline = (f"{len(stop)} to stop and look at, {len(look)} worth a look" if rows
-                else "The checks that ran found nothing. That is not a statement that the board is right")
-    report = {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "schematic": sch.name, "board": pcb.name if pcb else None, "headline": headline,
-              "stop_and_look": stop, "worth_a_look": look, "ran": ran, "not_run": not_run, "never_checked": NEVER_CHECKED, "approved": False}
+    if rows:
+        headline = f"{len(stop)} to stop and look at, {len(look)} worth a look"
+    elif ran:
+        headline = "The checks that ran found nothing. That is not a statement that the board is right"
+    else:
+        headline = "No checks ran. That is not a statement that the board or harness is right"
+    report = {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "schematic": sch.name if sch else None,
+              "board": pcb.name if pcb else None, "harness": Path(harness).name if harness is not None else None,
+              "headline": headline, "stop_and_look": stop, "worth_a_look": look, "ran": ran, "not_run": not_run,
+              "never_checked": never_checked, "approved": False}
     if out_dir:
         out = Path(out_dir)
         out.mkdir(parents=True, exist_ok=True)
@@ -196,7 +280,8 @@ def run(target: Path | str, *, model_read: bool = False, offline: bool = False, 
 
 
 def markdown(report: dict[str, Any]) -> str:
-    lines = [f"# Preflight: {report['schematic']}", "", f"**{report['headline']}.**", "", report["claim_boundary"], ""]
+    subject = " + ".join(p for p in (report.get("schematic"), report.get("harness")) if p) or "project"
+    lines = [f"# Preflight: {subject}", "", f"**{report['headline']}.**", "", report["claim_boundary"], ""]
 
     def section(title: str, rows: list[dict[str, Any]]) -> None:
         lines.append(f"## {title} ({len(rows)})")
@@ -233,11 +318,19 @@ def main(argv: list[str] | None = None) -> int:
             print(__doc__, file=sys.stderr)
             return 2
         out_dir, args = Path(args[i + 1]), args[:i] + args[i + 2:]
-    if len(args) != 1:
+    harness = None
+    if "--harness" in args:
+        i = args.index("--harness")
+        if i + 1 >= len(args):
+            print(__doc__, file=sys.stderr)
+            return 2
+        harness, args = Path(args[i + 1]), args[:i] + args[i + 2:]
+    if len(args) > 1 or (len(args) == 0 and harness is None):
         print(__doc__, file=sys.stderr)
         return 2
     try:
-        report = run(Path(args[0]), model_read=model_read, offline=offline, out_dir=out_dir)
+        target = Path(args[0]) if args else None
+        report = run(target, model_read=model_read, offline=offline, out_dir=out_dir, harness=harness)
     except PreflightError as exc:
         print(f"hs-preflight: {exc}", file=sys.stderr)
         return 2

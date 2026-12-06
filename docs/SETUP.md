@@ -51,6 +51,7 @@ To check a KiCad project before ordering it:
 ```bash
 hs-preflight path/to/project            # schematic review, parts check, board check; one report
 hs-preflight path/to/project --model-read --out report/   # adds the model read; writes preflight.md and preflight.json
+hs-preflight --harness harness.json       # a point-to-point wiring harness, with or without a KiCad project
 ```
 
 Installs write `tools.env` in the tools folder. `hs-serve`, `hs-mcp`, `hs-backend-mcp` and `hs-doctor` read it at start

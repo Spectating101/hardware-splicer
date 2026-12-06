@@ -183,7 +183,8 @@ def assess_harness(specification: HarnessSpecification, material_lines: list[dic
                   required=str(quantity), assessed=material_map[material_id]["quantity"], unit=units[material_id])
     for row in source_checks:
         if row["status"] != "registered_contract_bytes_match":
-            issue("unresolved", "contract_source_unbound", row["target"])
+            issue("unresolved", "contract_source_unbound", row["target"],
+                  **({"reason": row["reason"]} if row.get("reason") else {}))
 
     pins = {(ep.endpoint_id, pin.pin_id): pin for ep in spec.endpoints for pin in ep.contract.pins}
     parent = {key: key for key in pins}
@@ -411,3 +412,85 @@ def cut_list_csv(spec: HarnessSpecification) -> str:
                wire.contract.manufacturer, wire.contract.mpn, wire.contract.specification]
         writer.writerow(["'" + value if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")) else value for value in row])
     return output.getvalue()
+
+
+STANDALONE_SCHEMA = "hardware_splicer.harness_check.v1"
+STANDALONE_NOT_ASSESSED = [
+    "Materials were not assessed against a bill of materials or inventory.",
+    "Contract sources were not checked against registered project files.",
+    "Conductor ampacity, connector mating, pinouts of salvaged parts and protocol behaviour are not inferred.",
+    "Nothing was built, wired, powered or measured.",
+]
+# Issues every standalone check carries, whatever the harness: they say what was not assessed, not what is wrong.
+STANDALONE_INHERENT_CODES = ("material_assessment_has_open_issues", "contract_source_unbound", "standalone_check_cannot_pass")
+STANDALONE_CLAIM_BOUNDARY = (
+    "Standalone check of declared harness contracts only: materials and contract sources were not assessed, "
+    "and nothing was built, measured or approved for construction."
+)
+
+
+def assess_standalone(specification: dict | HarnessSpecification) -> dict:
+    """Run declared harness checks without a stored project, material assessment or registered sources."""
+    spec = HarnessSpecification.model_validate(specification)
+    material_issue = (
+        "No material assessment exists for this standalone check; material identity and quantity are the harness's "
+        "own declaration."
+    )
+    materials: dict[str, dict] = {}
+    quantities: dict[str, Decimal] = defaultdict(Decimal)
+    for row, quantity, unit in [
+        *((ep, Decimal(1), "ea") for ep in spec.endpoints),
+        *((wire, wire.length_m, "m") for wire in spec.wires),
+    ]:
+        existing = materials.get(row.material_id)
+        if existing is not None:
+            if existing["unit"] != unit:
+                raise ValueError(
+                    f"material_id {row.material_id!r} is used by both an endpoint and a wire; endpoint materials "
+                    "require unit 'ea' and wire materials require unit 'm'"
+                )
+        else:
+            materials[row.material_id] = {
+                "material_id": row.material_id,
+                "unit": unit,
+                "manufacturer": row.contract.manufacturer,
+                "mpn": row.contract.mpn,
+                "specification": row.contract.specification,
+                "shortage": None,
+                "issues": [material_issue],
+            }
+        quantities[row.material_id] += quantity
+    material_lines = [{**row, "quantity": format(quantities[mid], "f")} for mid, row in materials.items()]
+    source_checks = [
+        {
+            "target": target,
+            "status": "unbound_declaration",
+            **({"reason": "standalone check cannot read registered sources"} if binding is not None else {}),
+        }
+        for target, binding in [
+            *((ep.endpoint_id, ep.source) for ep in spec.endpoints),
+            *((wire.wire_id, wire.source) for wire in spec.wires),
+        ]
+    ]
+    report = assess_harness(spec, material_lines, source_checks)
+    if report["status"] == "passes_declared_checks":
+        report["issues"].append({
+            "severity": "unresolved",
+            "code": "standalone_check_cannot_pass",
+            "target": "harness",
+            "reason": "Standalone check has no material assessment and cannot read registered contract sources.",
+        })
+        report["status"] = "unresolved"
+        report["summary"]["unresolved_count"] = sum(row["severity"] == "unresolved" for row in report["issues"])
+    return {
+        "schema": STANDALONE_SCHEMA,
+        "report": report,
+        "status": report["status"],
+        "source_checks": source_checks,
+        "inherent_codes": list(STANDALONE_INHERENT_CODES),
+        "harness_issues": [row for row in report["issues"] if row["code"] not in STANDALONE_INHERENT_CODES],
+        "cut_list_csv": cut_list_csv(spec),
+        "wireviz_document": wireviz_document(spec, report),
+        "not_assessed": list(STANDALONE_NOT_ASSESSED),
+        "claim_boundary": STANDALONE_CLAIM_BOUNDARY,
+    }
