@@ -1,0 +1,57 @@
+{
+  "case_id": "case02",
+  "objective": "Mount three case fans (two 120 mm and one 92 mm, in a row) on the bare heatsink of a graphics card whose original fan shroud has been removed, powered from the card's single fan header.",
+  "source_urls_public_before_build": [
+    "https://en.wikipedia.org/wiki/Computer_fan",
+    "https://noctua.at/en/nf-a12x25-pwm/specification",
+    "https://noctua.at/en/nf-a9-pwm/specification"
+  ],
+  "parts": [
+    {
+      "part_id": "heatsink",
+      "what": "Bare heatsink of a Gigabyte RTX 5080 Gaming OC graphics card with the stock shroud and fans removed; fin stack with two metal bars (rails) along the long edges, each bar having one threaded hole near each end",
+      "origin": "salvaged",
+      "known_numbers": [
+        {"name": "fin_stack_length_mm", "value": 319.0, "unit": "mm", "basis": "measured", "source": "builder states they measured it on the card"},
+        {"name": "fin_stack_width_mm", "value": 121.0, "unit": "mm", "basis": "measured", "source": "builder states they measured it on the card"},
+        {"name": "rail_hole_row_spacing_mm", "value": 112.25, "unit": "mm", "basis": "measured", "source": "distance between the two rows of rail holes across the card; builder states they measured it"},
+        {"name": "top_bar_length_mm", "value": 318.0, "unit": "mm", "basis": "measured", "source": "builder states they measured it"},
+        {"name": "top_bar_hole_inset_from_bar_end_mm", "value": 3.875, "unit": "mm", "basis": "measured", "source": "builder states they measured it"},
+        {"name": "bottom_bar_length_mm", "value": 315.0, "unit": "mm", "basis": "measured", "source": "builder states they measured it"},
+        {"name": "bottom_bar_hole_inset_from_bar_end_mm", "value": 4.125, "unit": "mm", "basis": "measured", "source": "builder states they measured it"},
+        {"name": "bar_end_alignment", "value": "both bars end flush at the rear end of the heatsink", "unit": "text", "basis": "measured", "source": "builder states they measured it"},
+        {"name": "bar_top_below_fin_tops_mm", "value": 0.75, "unit": "mm", "basis": "measured", "source": "builder states they measured it"},
+        {"name": "rail_screw_size", "value": "M2", "unit": "text", "basis": "measured", "source": "threaded holes in the rails take M2; screw head 3.75 mm diameter, 2.0 mm high"}
+      ],
+      "unknown_at_start": ["exact rail hole diameter", "position and width of the gap in the fin stack where cables can pass", "how much room the card's connectors need"]
+    },
+    {
+      "part_id": "fan120_x2",
+      "what": "Two Noctua NF-A12x25 120 mm fans (25 mm thick), rubber corner pads removed, 4-pin PWM",
+      "origin": "new",
+      "known_numbers": [
+        {"name": "frame_size_mm", "value": 120, "unit": "mm", "basis": "datasheet", "source": "Noctua NF-A12x25 / Wikipedia 'Computer fan'"},
+        {"name": "hole_pitch_mm", "value": 105, "unit": "mm", "basis": "datasheet", "source": "Wikipedia 'Computer fan'; builder's script says it also takes it from Noctua's CAD"},
+        {"name": "inner_bore_diameter_mm", "value": 116, "unit": "mm", "basis": "datasheet", "source": "builder states it comes from Noctua's CAD"},
+        {"name": "supply_voltage_v", "value": 12, "unit": "V", "basis": "datasheet", "source": "Noctua fan specification (12 V, 4-pin PWM)"}
+      ],
+      "unknown_at_start": ["screw head and thread size of the fan screws supplied", "fan connector body size"]
+    },
+    {
+      "part_id": "fan92",
+      "what": "One Noctua NF-A9 92 mm fan, rubber corner pads removed, 4-pin PWM",
+      "origin": "new",
+      "known_numbers": [
+        {"name": "frame_size_mm", "value": 92, "unit": "mm", "basis": "datasheet", "source": "Noctua NF-A9 / Wikipedia 'Computer fan'"},
+        {"name": "hole_pitch_mm", "value": 82.5, "unit": "mm", "basis": "datasheet", "source": "Wikipedia 'Computer fan'; builder's script says it also takes it from Noctua's CAD"},
+        {"name": "inner_bore_diameter_mm", "value": 88, "unit": "mm", "basis": "datasheet", "source": "builder states it comes from Noctua's CAD"},
+        {"name": "frame_width_without_pads_mm", "value": 91, "unit": "mm", "basis": "datasheet", "source": "builder states 45.5 mm half-width in Noctua's CAD"},
+        {"name": "supply_voltage_v", "value": 12, "unit": "V", "basis": "datasheet", "source": "Noctua fan specification (12 V, 4-pin PWM)"}
+      ],
+      "unknown_at_start": ["screw head and thread size of the fan screws supplied"]
+    }
+  ],
+  "joint": "A flat plate lies on top of the heatsink rails (the fins stay open to the airflow), is attached to the heatsink through its four existing rail holes, and carries the three fans on its far face, with round openings under each fan. The fans sit side by side in a row along the length of the card with the 92 mm fan between the two 120 mm fans.",
+  "screws": "M2 screws into the four rail holes; standard case-fan screws supplied with the fans for the fans.",
+  "wiring": "The card has a single fan header (2.0 mm pitch JST PHD, 2 x 6 pins, one connector for all fans). Three 4-pin fans (12 V, GND, tach sense, PWM) must be wired to that one header through a custom harness; the pinout of the card's header is to be established by the builder."
+}
