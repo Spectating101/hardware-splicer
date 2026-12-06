@@ -1684,8 +1684,9 @@ def _adapter_bracket(args, project):
     out = _project_path(project, "cad/adapter_bracket")
     given = json.loads(json.dumps(args.get("spec") or {}))
     recorded = None
-    for side_name in ("side_a", "side_b"):
-        side = given.get(side_name)
+    named = [(name, given.get(name)) for name in ("side_a", "side_b")]
+    named += [(f"sides[{i}]", side) for i, side in enumerate(given.get("sides") or [])] if isinstance(given.get("sides"), list) else []
+    for side_name, side in named:
         if isinstance(side, dict) and side.get("from_part") is not None:
             if "holes" in side:
                 raise ValueError(f"{side_name}: give holes or from_part, not both")
@@ -2173,16 +2174,25 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_rover_chassis", "Parametric printable rover chassis around cited gearmotor and camera dimensions, with tip-over, "
              "ground-clearance and print-bed checks.", _obj({"params": {"type": "object"}}, ["project_id"]), _rover_chassis,
              check_key=lambda a: "rover_chassis"),
-    ToolSpec("hs_adapter_bracket", "Printable bracket joining two measured mounting-hole patterns: a flat plate, or an L "
-             "bracket (side_a on the base leg, side_b on the upright leg). Either side may have a round opening such as a "
-             "fan's air path. Checks hole edge distance, web, collisions, aperture rim, bed fit and, when a load and an "
-             "allowable stress are given, root bending. Writes STEP and STL to the project unless a check fails. ok is "
+    ToolSpec("hs_adapter_bracket", "Printable adapter between parts described by their measured mounting holes: a flat plate "
+             "carrying two to six hole patterns, an L bracket (side_a on the base leg, side_b on the upright leg), or a "
+             "spacer two parts share one pattern through. A side may have a round opening (a fan's air path) and, on a "
+             "plate, a round collar for a duct or hose. Holes are drawn 0.2 mm over the ISO clearance because printed "
+             "holes come out small. Falling short of a rule of thumb (edge distance, web, rim, screw-head clearance) is "
+             "reported as unknown with the plastic left, not refused; only geometry that cannot be made, a screw head "
+             "inside a part's declared body, or a too-thin part stops the solid. Also writes a 1:1 paper template "
+             "(template.svg) to lay on the parts before printing. Checks bed fit and, when a load and an allowable "
+             "stress are given, root bending. Writes STEP and STL to the project unless a check fails. ok is "
              "true only when the verdict is pass: a bracket that was built but still has an unknown check or an assumed "
              "input comes back with ok false, result.built true and the open points under problems, and stays open on "
              "the project.",
              _obj({"spec": {"type": "object", "description":
-                   "{form: 'plate' | 'angle', side_a: {...}, side_b: {...}, offset_mm?, thickness_mm?, material?, bed_mm?, "
-                   "load_n?, lever_mm?, allowable_mpa?}. A side is {holes: [[x, y], ...] in mm in the part's own frame "
+                   "{form: 'plate' | 'angle' | 'spacer', side_a: {...}, side_b: {...} (or, on a plate, sides: [2..6 sides, "
+                   "each with name? and at_mm: [x, y] placing its centroid; the first may omit at_mm]), offset_mm?, "
+                   "outline_mm?: [width, height] to fix a plate's or spacer's outline, thickness_mm? (a spacer's height), "
+                   "printed_hole_allowance_mm? (default 0.2), material?, bed_mm?, load_n?, lever_mm?, allowable_mpa?}. A "
+                   "spacer takes side_a only. A side may add collar: {outer_mm, length_mm, wall_mm?, taper_mm?} around "
+                   "its aperture, and a side with a collar may have holes: [] (a duct end). A side is {holes: [[x, y], ...] in mm in the part's own frame "
                    "(any origin: only the pattern's shape is used, placed by its centroid), screw: 'M2' | 'M2.5' | 'M3' | "
                    "'M4' | 'M5', keepout?: [width, height] of the part's body around the pattern centroid, aperture_mm?: "
                    "diameter of a round opening centred on the pattern centroid}. Instead of holes a side may give "
