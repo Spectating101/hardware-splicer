@@ -96,5 +96,7 @@ materials are materials, so they shouldn't be treated differently so long as the
 * `hs-preflight` is the checking half of the same engine, usable alone on any KiCad project.
 * Not yet built as of this date: a per-parameter record of whether a value comes from a datasheet, a measurement or an
   assumption; the list of measurements that would clear the assumptions; a general adapter-bracket generator.
-  (The adapter-bracket generator, `hs_adapter_bracket`, was added later the same day.)
+  (Added later the same day: the adapter-bracket generator `hs_adapter_bracket`; the per-parameter record with
+  `hs_measurements_needed` and `hs_record_readings`. Still open: the part-substitution check and the module resolver
+  do not read these records.)
 

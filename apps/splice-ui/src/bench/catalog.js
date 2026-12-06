@@ -15,7 +15,7 @@ export const TOOL_GROUPS = [
   ["Salvage splice", ["hs_plan_salvage", "hs_salvage_bringup", "hs_splice_build", "hs_splice_golden_loop",
     "hs_splice_bench_status", "hs_splice_bench_capture_template", "hs_splice_bench_submit", "hs_splice_bench_submit_capture",
     "hs_vision_capabilities"]],
-  ["Projects", ["hs_project_open", "hs_project_status", "hs_project_record", "hs_project_write_artifact",
+  ["Projects", ["hs_project_open", "hs_project_status", "hs_project_record", "hs_measurements_needed", "hs_record_readings", "hs_project_write_artifact",
     "hs_project_link_design", "hs_device_lab", "hs_record_outcome"]],
 ];
 

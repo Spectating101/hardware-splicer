@@ -116,6 +116,66 @@ def _project_record(args, project):
     return _envelope(True, f"recorded step {step['seq']}", step)
 
 
+def _recorded_parts(project) -> dict[str, dict]:
+    """Each part's parameters as the project's accepted hs_record_readings steps leave them, replayed in order."""
+    from . import part_parameters as pp
+
+    parts: dict[str, dict] = {}
+    for step in project.steps() if project else []:
+        if step.get("kind") == "tool" and step.get("title") == "hs_record_readings" and step.get("ok"):
+            inputs = step.get("inputs") or {}
+            part_id = str(inputs.get("part_id") or "")
+            try:
+                parts[part_id] = pp.apply_readings(parts.get(part_id) or {"part_id": part_id}, inputs.get("readings") or [],
+                                                   allow_override=bool(inputs.get("allow_override")))["part"]
+            except ValueError:
+                continue
+    return parts
+
+
+def _measurements_needed(args, project):
+    """What to measure or look up: for named parameters of named parts, and for a substitution report's unknowns."""
+    from . import part_parameters as pp
+
+    recorded = _recorded_parts(project)
+    parts = []
+    for part in args.get("parts") or []:
+        part_id = str(part.get("part_id") or "")
+        known = (recorded.get(part_id) or {}).get("parameters") or {}
+        parts.append({"part_id": part_id, "parameters": {**(part.get("parameters") or {}), **known}})
+    if not parts and not args.get("substitution_report"):
+        raise ValueError("give parts ([{part_id, parameters?}] with needs) or a substitution_report")
+    res = pp.required_measurements(parts, args.get("needs") or []) if parts else None
+    if args.get("substitution_report"):
+        from_report = pp.measurements_for_substitution(args["substitution_report"])
+        if res is None:
+            res = from_report
+        else:
+            merged = pp._grouped(res["to_measure"] + res["to_look_up"] + from_report["to_measure"] + from_report["to_look_up"])
+            res = {**from_report, **merged}
+    return _envelope(True, f"{len(res['to_measure'])} to measure ({', '.join(res['instruments']) or 'no instrument'}), "
+                     f"{len(res['to_look_up'])} to look up", res, boundary=res["claim_boundary"])
+
+
+def _record_readings(args, project):
+    """Typed readings and declarations for one part, kept on the project. No check result changes."""
+    from . import part_parameters as pp
+
+    if project is None:
+        raise ValueError("project_id is required: readings are kept on a project")
+    part_id = str(args.get("part_id") or "")
+    current = _recorded_parts(project).get(part_id) or {"part_id": part_id}
+    affects = args.get("affects")
+    if affects is not None and not (isinstance(affects, list) and all(isinstance(a, str) and a for a in affects)):
+        raise ValueError("affects must be a list of check names (as hs_project_status lists them)")
+    res = pp.apply_readings(current, args.get("readings") or [], allow_override=bool(args.get("allow_override")))
+    res["stales"] = "every earlier check on the project" if affects is None else affects
+    return _envelope(True, f"{part_id}: {len(res['changed'])} parameters recorded "
+                     f"({', '.join(f'{n} {b}' for b, n in res['summary']['counts'].items() if n)}); "
+                     + ("every earlier check is now open until it is run again" if affects is None else
+                        f"open until run again: {', '.join(affects) or 'none named'}"), res, boundary=res["claim_boundary"])
+
+
 def _project_link_design(args, project):
     if project is None:
         raise ValueError("project_id is required")
@@ -1665,6 +1725,31 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "sources": {"type": "array", "items": {"type": "string"}}, "choice": {"type": "string"},
                    "because": {"type": "string"}, "alternatives": {"type": "array"}, "details": {"type": "object"}},
                   ["project_id", "kind", "title"]), _project_record),
+    ToolSpec("hs_measurements_needed", "What to measure on a part, or look up, before a check can be trusted: for the named "
+             "parameters that are missing, unknown or assumed, and for every unknown finding of a part-substitution "
+             "report. Each item says what to measure and how, the instrument, the conditions to state and any safety "
+             "warning; readings that could rule the part out come first. Values only a datasheet can give are listed "
+             "separately.",
+             _obj({"parts": {"type": "array", "items": {"type": "object"}, "description": "[{part_id, parameters?: {key: "
+                   "{value, unit, basis}}}]; readings already recorded on the project are taken into account"},
+                   "needs": {"description": "parameter keys every part needs, or {part_id: [keys]}"},
+                   "substitution_report": {"type": "object", "description": "a part-substitution report with its checks"}}, []),
+             _measurements_needed, category="research"),
+    ToolSpec("hs_record_readings", "Record caliper, ruler, scale or multimeter readings (and label or datasheet values) for one "
+             "part on the project. Each is checked for unit, shape, plausible range and the conditions it must state; one "
+             "bad reading rejects the batch. A value only a datasheet can give cannot be recorded as measured. Recording "
+             "never passes a check: earlier checks become open until they are run again (all of them, unless affects names "
+             "the ones that used these numbers).",
+             _obj({"part_id": {"type": "string"},
+                   "readings": {"type": "array", "items": {"type": "object"}, "description": "[{key, value, unit, port_id?, "
+                                "basis?: measured (default) | datasheet | given | assumed, instrument, tolerance, conditions?, "
+                                "sample_count?, source?}]"},
+                   "allow_override": {"type": "boolean", "description": "replace an earlier datasheet or measured value, "
+                                      "keeping the earlier record"},
+                   "affects": {"type": "array", "items": {"type": "string"}, "description": "the checks that used these "
+                               "numbers, by the names hs_project_status gives them; left out, every earlier check on "
+                               "the project becomes open until it is run again"}}, ["project_id", "part_id", "readings"]),
+             _record_readings, check_key=lambda a: f"readings:{a.get('part_id')}", category="artifact"),
     ToolSpec("hs_project_write_artifact", "Save a text deliverable (software, config, wiring list, procedure) on the project, "
              "with its purpose, sources and what it has not been tested on.",
              _obj({"path": {"type": "string"}, "content": {"type": "string"}, "purpose": {"type": "string"},
