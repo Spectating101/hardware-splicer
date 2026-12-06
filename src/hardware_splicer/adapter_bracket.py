@@ -44,8 +44,9 @@ Checks and rules:
   enough from the corner to clear a side B head. Washers, nuts and tool access are not checked.
 
 A default for a design choice (thickness, material, offset) is reported with basis "default" and is not an assumption
-about the world. A defaulted bed size is one, and so is any input given with basis "assumed", whichever check it feeds:
-either makes the verdict "unknown" instead of "pass". Lengths, loads and stresses must lie between 0.001 and 100000.
+about the world. A defaulted bed size is one (220 x 220 mm is assumed when bed_mm is left out), and so is any input
+given with basis "assumed". A check that would pass but depends on such an input is reported "unknown", with what the
+numbers given would have produced, and the verdict is "unknown" instead of "pass" whichever check the input feeds. Lengths, loads and stresses must lie between 0.001 and 100000.
 
 Not checked: screw pull-out or thread strength, layer-direction strength, vibration and fatigue, thermal softening near
 a motor, and any physical print or load test. Passing checks here does not approve a bracket for load-bearing service.
@@ -901,8 +902,16 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
                 "depends_on": list(dict.fromkeys(stress_deps)),
             })
 
-    # Overall verdict.
+    # A check cannot pass on a number that was assumed: it says what the given numbers would give, and stays unknown.
     assumed_set = set(assumed_inputs)
+    for check in checks:
+        leaning_on = [dep for dep in check["depends_on"] if dep in assumed_set]
+        check["assumed_dependencies"] = leaning_on
+        if leaning_on and check["status"] == "pass":
+            check["status"], check["on_the_numbers_given"] = "unknown", "pass"
+            check["detail"] = f"depends on assumed {', '.join(leaning_on)}; on the numbers given: {check['detail']}"
+
+    # Overall verdict.
     if any(c["status"] == "fail" for c in checks):
         verdict = "fail"
     elif any(c["status"] == "unknown" for c in checks) or assumed_set:

@@ -1695,6 +1695,7 @@ def _adapter_bracket(args, project):
     if res["assumed_inputs"]:
         open_items.append("assumed inputs, measure them: " + ", ".join(res["assumed_inputs"]))
     res["open_items"] = open_items
+    res["built"] = "bracket.step" in res["files"]
     # Anything short of a pass stays open on the project: an unknown is not a software-checked bracket.
     return _envelope(True, res["summary"], res, problems=res["problems"] + (open_items if res["verdict"] != "pass" else []),
                      sources=list(res["sources"].values()), boundary=res["claim_boundary"])
@@ -2157,8 +2158,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_adapter_bracket", "Printable bracket joining two measured mounting-hole patterns: a flat plate, or an L "
              "bracket (side_a on the base leg, side_b on the upright leg). Either side may have a round opening such as a "
              "fan's air path. Checks hole edge distance, web, collisions, aperture rim, bed fit and, when a load and an "
-             "allowable stress are given, root bending. An input marked assumed keeps the verdict at unknown, and an "
-             "unknown bracket stays open on the project. Writes STEP and STL to the project.",
+             "allowable stress are given, root bending. Writes STEP and STL to the project unless a check fails. ok is "
+             "true only when the verdict is pass: a bracket that was built but still has an unknown check or an assumed "
+             "input comes back with ok false, result.built true and the open points under problems, and stays open on "
+             "the project.",
              _obj({"spec": {"type": "object", "description":
                    "{form: 'plate' | 'angle', side_a: {...}, side_b: {...}, offset_mm?, thickness_mm?, material?, bed_mm?, "
                    "load_n?, lever_mm?, allowable_mpa?}. A side is {holes: [[x, y], ...] in mm in the part's own frame "
@@ -2168,7 +2171,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "from_part: a part_id whose hole pattern was recorded with hs_record_readings (mount_holes_mm, or a "
                    "fan's fan_mount_hole_pitch_mm); its basis comes with it. plate: offset_mm [dx, dy] places side_b's "
                    "centroid from side_a's (a default keeps the patterns apart). angle: x runs along the bend line, y "
-                   "away from it; both patterns are centred on the width; offset_mm is not used. bed_mm is [x, y]. To "
+                   "away from it; both patterns are centred on the width; offset_mm is not used. bed_mm is the printer bed "
+                   "[x, y]; left out, 220 x 220 is assumed and the verdict cannot be pass. To "
                    "state a basis write a number as {value, basis}, or a whole pattern as {value: [[x, y], ...], basis}, "
                    "with basis measured | datasheet | given | assumed."}}, ["project_id", "spec"]),
              _adapter_bracket, check_key=lambda a: "adapter_bracket"),

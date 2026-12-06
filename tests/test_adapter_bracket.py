@@ -45,7 +45,11 @@ def test_fan_to_shelf_plate_passes_geometry_checks_and_reports_clearances() -> N
     assert checks["hole_edge_distance"]["status"] == "pass"
     assert checks["hole_web"]["status"] == "pass"
     assert checks["pattern_collision"]["status"] == "pass"
-    assert checks["bed_fit"]["status"] == "pass"
+    # The bed size was left out, so 220 x 220 mm is assumed and the check that leans on it cannot pass.
+    assert checks["bed_fit"]["status"] == "unknown" and checks["bed_fit"]["on_the_numbers_given"] == "pass"
+    assert checks["bed_fit"]["assumed_dependencies"] == ["bed_mm"]
+    assert checks["bed_fit"]["detail"].startswith("depends on assumed bed_mm; on the numbers given: ")
+    assert checks["hole_web"]["assumed_dependencies"] == []
     assert checks["min_thickness"]["status"] == "pass"
     assert checks["bending_stress"]["status"] == "unknown"
 
@@ -143,7 +147,11 @@ def test_assumed_hole_pitch_makes_verdict_unknown_not_pass() -> None:
     assumed_spec = json.loads(json.dumps(measured_spec))
     assumed_spec["side_a"]["holes"][1][0]["basis"] = "assumed"
     unknown = design(assumed_spec)
-    assert all(c["status"] == "pass" for c in unknown["checks"])
+    by_id = _check_map(unknown)
+    leaning = {cid for cid, c in by_id.items() if "side_a.holes" in c["depends_on"]}
+    assert leaning >= {"hole_edge_distance", "hole_web", "pattern_collision", "bed_fit"}
+    assert all(by_id[cid]["status"] == "unknown" and by_id[cid]["on_the_numbers_given"] == "pass" for cid in leaning)
+    assert by_id["min_thickness"]["status"] == "pass"  # it does not depend on the hole pattern
     assert "side_a.holes" in unknown["assumed_inputs"]
     assert unknown["inputs"]["side_a.holes"]["basis"] == "assumed"
     assert unknown["verdict"] == "unknown"
@@ -377,7 +385,9 @@ def test_plate_grows_to_leave_the_aperture_rim() -> None:
 def test_assumed_allowable_does_not_give_a_pass() -> None:
     res = design(_fan_to_shelf_spec(load_n=1.0, lever_mm=10.0, bed_mm=[220.0, 220.0],
                                     allowable_mpa={"value": 20.0, "basis": "assumed"}))
-    assert _check_map(res)["bending_stress"]["status"] == "pass"
+    bending = _check_map(res)["bending_stress"]
+    assert bending["status"] == "unknown" and bending["on_the_numbers_given"] == "pass"
+    assert bending["assumed_dependencies"] == ["allowable_mpa"]
     assert "allowable_mpa" in res["assumed_inputs"] and res["verdict"] == "unknown"
 
 
@@ -611,6 +621,7 @@ def test_toolbelt_takes_a_side_from_recorded_readings_and_refuses_a_bad_spec_in_
         {**pitch, "instrument": "caliper", "tolerance": 0.2}]})
     measured = tb.call("hs_adapter_bracket", {"project_id": pid, "spec": spec})["result"]
     assert measured["inputs"]["side_b.holes"]["basis"] == "measured" and measured["assumed_inputs"] == []
+    assert measured["built"] is True
     assert measured["inputs"]["side_b.holes"]["value"] == [[0.0, 0.0], [71.5, 0.0], [71.5, 71.5], [0.0, 71.5]]
     assert "bracket.step" in measured["files"]
 
