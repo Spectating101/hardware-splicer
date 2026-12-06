@@ -12,7 +12,7 @@ import json
 import math
 from typing import Annotated, Any, Literal, Mapping
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 
 
 SCHEMA = "hardware_splicer.part_substitution.v1"
@@ -27,6 +27,9 @@ Point3 = Annotated[list[Coordinate], Field(min_length=3, max_length=3)]
 Point2 = Annotated[list[Coordinate], Field(min_length=2, max_length=2)]
 Dimensions = Annotated[list[Dimension], Field(min_length=3, max_length=3)]
 VoltageRange = Annotated[list[Voltage], Field(min_length=2, max_length=2)]
+Basis = Literal["datasheet", "measured", "given", "assumed", "unknown"]
+_BASIS_ORDER: dict[str, int] = {"unknown": 0, "assumed": 1, "given": 2, "measured": 3, "datasheet": 4}
+_ASSUMED_BASES = frozenset({"assumed", "unknown"})
 
 
 class SubstitutionModel(BaseModel):
@@ -92,6 +95,7 @@ class PartProfile(SubstitutionModel):
     shared_output_limit_a: Current | None = None
     mass_g: Number | None = None
     source: SourceBinding | None = None
+    parameter_basis: dict[str, Basis] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def distinct_ports(self):
@@ -99,6 +103,29 @@ class PartProfile(SubstitutionModel):
             raise ValueError("part port IDs must be distinct")
         if len(set(self.functions)) != len(self.functions):
             raise ValueError("part functions must be distinct")
+        return self
+
+    @model_serializer(mode="wrap")
+    def _without_empty_basis(self, handler):
+        """A part that states no basis serialises exactly as it did before the field existed, so the digest of a
+        specification, and every stored report, is unchanged for it."""
+        data = handler(self)
+        if not data.get("parameter_basis"):
+            data.pop("parameter_basis", None)
+        return data
+
+    @model_validator(mode="after")
+    def valid_parameter_basis(self):
+        part_fields = set(type(self).model_fields) - {"part_id", "replacement_profile_id", "parameter_basis", "ports"}
+        port_fields = set(Port.model_fields) - {"port_id"}
+        port_ids = {row.port_id for row in self.ports}
+        for key in self.parameter_basis:
+            if "." in key:
+                port_id, _, field = key.rpartition(".")
+                if port_id not in port_ids or field not in port_fields:
+                    raise ValueError(f"parameter_basis key {key!r} does not name a real field of any port on this part")
+            elif key not in part_fields:
+                raise ValueError(f"parameter_basis key {key!r} does not name a real field of this part")
         return self
 
 
@@ -203,15 +230,41 @@ def _digest(value: Any) -> str:
     return "sha256:" + hashlib.sha256(raw).hexdigest()
 
 
+def _weaker_basis(left: str, right: str) -> str:
+    return left if _BASIS_ORDER[left] <= _BASIS_ORDER[right] else right
+
+
 class _Findings:
-    def __init__(self):
+    def __init__(self, basis_lookup: Mapping[tuple[str, str], str] | None = None):
         self.checks: list[dict] = []
         self.adaptations: list[dict] = []
+        self._basis: dict[tuple[str, str], str] = dict(basis_lookup or {})
 
-    def add(self, code: str, status: str, domain: str, message: str, *, parts=(), adaptation=False, **details):
+    def add(self, code: str, status: str, domain: str, message: str, *, parts=(), adaptation=False,
+            depends_on=None, _basis_overrides: Mapping[tuple[str, str], str] | None = None, **details):
+        extra: dict[str, Any] = {}
+        if depends_on:
+            pairs = sorted({(part_id, field_name) for part_id, field_name in depends_on},
+                           key=lambda item: f"{item[0]}:{item[1]}")
+            overrides = _basis_overrides or {}
+            if any(pair in self._basis or pair in overrides for pair in pairs):
+                dep_bases = [
+                    (f"{part_id}:{field_name}",
+                     overrides.get((part_id, field_name), self._basis.get((part_id, field_name), "given")))
+                    for part_id, field_name in pairs
+                ]
+                weakest = min((basis for _, basis in dep_bases), key=_BASIS_ORDER.__getitem__)
+                assumed = [name for name, basis in dep_bases if basis in _ASSUMED_BASES]
+                extra["depends_on"] = [name for name, _ in dep_bases]
+                extra["weakest_basis"] = weakest
+                extra["assumed_dependencies"] = assumed
+                if status == "pass" and weakest in _ASSUMED_BASES:
+                    status = "unknown"
+                    extra["on_the_numbers_given"] = "pass"
+                    message = f"Depends on assumed {', '.join(assumed)}; on the numbers given: {message}"
         row = {"check_id": f"check-{len(self.checks) + 1}", "code": code, "status": status,
                "domain": domain, "message": message, "part_ids": list(dict.fromkeys(parts)),
-               "basis": "supplied_digital_declarations", **details}
+               "basis": "supplied_digital_declarations", **details, **extra}
         row["requires_adaptation"] = adaptation
         self.checks.append(row)
         return row
@@ -237,7 +290,8 @@ def _mechanical(spec: SubstitutionSpecification, parts: list[PartProfile], origi
     for part in parts:
         if part.dimensions_mm is None or part.position_mm is None:
             findings.add("mechanical_envelope_unknown", "unknown", "mechanical",
-                         "Nominal dimensions and a position in the shared assembly frame are required.", parts=[part.part_id])
+                         "Nominal dimensions and a position in the shared assembly frame are required.", parts=[part.part_id],
+                         depends_on=[(part.part_id, "dimensions_mm"), (part.part_id, "position_mm")])
             continue
         minimum = part.position_mm
         maximum = [a + b for a, b in zip(minimum, part.dimensions_mm)]
@@ -250,12 +304,14 @@ def _mechanical(spec: SubstitutionSpecification, parts: list[PartProfile], origi
             within = (all(0 <= x <= part.dimensions_mm[0] and 0 <= y <= part.dimensions_mm[1] for x, y in mount.holes_mm)
                       and 0 <= mount.plane_z_mm <= part.dimensions_mm[2])
             findings.add("mount_nominal_bounds", "pass" if within else "fail", "mechanical",
-                         "Declared attachment coordinates must lie within the complete nominal part envelope.", parts=[part.part_id])
+                         "Declared attachment coordinates must lie within the complete nominal part envelope.", parts=[part.part_id],
+                         depends_on=[(part.part_id, "dimensions_mm"), (part.part_id, "mount")])
         if spec.enclosure is not None:
             fits = all(a >= lo and b <= hi for a, b, lo, hi in zip(minimum, maximum, spec.enclosure.minimum_mm, spec.enclosure.maximum_mm))
             findings.add("enclosure_fit", "pass" if fits else "fail", "mechanical",
                          "Nominal part envelope lies inside the declared available enclosure." if fits else "Nominal part envelope exceeds the declared enclosure.",
-                         parts=[part.part_id], minimum_mm=minimum, maximum_mm=maximum)
+                         parts=[part.part_id], depends_on=[(part.part_id, "dimensions_mm"), (part.part_id, "position_mm")],
+                         minimum_mm=minimum, maximum_mm=maximum)
             if not fits:
                 findings.adapt("enclosure_redesign", "Change the enclosure or placement and reassess the complete assembly.", parts=[part.part_id])
     if spec.enclosure is None:
@@ -266,19 +322,31 @@ def _mechanical(spec: SubstitutionSpecification, parts: list[PartProfile], origi
                 first["position_mm"], first["dimensions_mm"], second["position_mm"], second["dimensions_mm"]))
             findings.add("envelope_collision", "fail" if overlap else "pass", "mechanical",
                          "Nominal envelopes overlap; exact shape/contact intent needs separate assessment." if overlap else "Axis-aligned nominal envelopes do not overlap.",
-                         parts=[first["part_id"], second["part_id"]], aabb_only=True)
+                         parts=[first["part_id"], second["part_id"]],
+                         depends_on=[(first["part_id"], "dimensions_mm"), (first["part_id"], "position_mm"),
+                                     (second["part_id"], "dimensions_mm"), (second["part_id"], "position_mm")],
+                         aabb_only=True)
             if overlap:
                 findings.adapt("placement_or_enclosure_change", "Resolve the envelope overlap with declared geometry; this evaluator does not relocate parts.", parts=[first["part_id"], second["part_id"]])
     adapters = []
     left, right = original.mount, selected.mount
+    mount_overrides = None
+    if "mount" in original.parameter_basis:
+        mount_overrides = {(selected.part_id, "mount"): _weaker_basis(
+            original.parameter_basis["mount"], selected.parameter_basis.get("mount", "given"))}
+    mount_deps = [(selected.part_id, "mount")]
     if left is None or right is None:
-        findings.add("mount_interface_unknown", "unknown", "mechanical", "Both original and replacement mount patterns are needed to assess attachment.", parts=[selected.part_id])
+        findings.add("mount_interface_unknown", "unknown", "mechanical", "Both original and replacement mount patterns are needed to assess attachment.",
+                     parts=[selected.part_id], depends_on=mount_deps, _basis_overrides=mount_overrides)
     elif _same_mount(left, right):
-        findings.add("mount_pattern", "pass", "mechanical", "Declared mount coordinates, bore sizes, plane and fastener text match exactly.", parts=[selected.part_id], tolerance_modelled=False)
+        findings.add("mount_pattern", "pass", "mechanical", "Declared mount coordinates, bore sizes, plane and fastener text match exactly.",
+                     parts=[selected.part_id], depends_on=mount_deps, _basis_overrides=mount_overrides, tolerance_modelled=False)
         if left.fastener is None:
-            findings.add("fastener_unknown", "unknown", "mechanical", "Matching hole patterns do not identify a fastening method.", parts=[selected.part_id])
+            findings.add("fastener_unknown", "unknown", "mechanical", "Matching hole patterns do not identify a fastening method.",
+                         parts=[selected.part_id], depends_on=mount_deps, _basis_overrides=mount_overrides)
     else:
-        findings.add("mount_pattern", "fail", "mechanical", "The replacement changes the declared attachment interface.", parts=[selected.part_id], adaptation=True)
+        findings.add("mount_pattern", "fail", "mechanical", "The replacement changes the declared attachment interface.",
+                     parts=[selected.part_id], adaptation=True, depends_on=mount_deps, _basis_overrides=mount_overrides)
         row = findings.adapt("mount_adapter", "Design and verify an adapter, spacers or a changed mount; original attachment geometry is not preserved.", parts=[selected.part_id])
         if (spec.mount_adapter is not None and selected.position_mm is not None
                 and original.dimensions_mm is not None and selected.dimensions_mm is not None
@@ -309,54 +377,72 @@ def _connection_checks(parts: list[PartProfile], connections: list[Connection], 
             continue
         connected.update((a, b))
         if left.kind != right.kind:
-            findings.add("port_kind_mismatch", "fail", "electrical", "Connection joins different electrical interface kinds.", parts=ids, **details)
+            findings.add("port_kind_mismatch", "fail", "electrical", "Connection joins different electrical interface kinds.", parts=ids,
+                         depends_on=[(a[0], f"{a[1]}.kind"), (b[0], f"{b[1]}.kind")], **details)
+        connector_deps = [(a[0], f"{a[1]}.connector"), (b[0], f"{b[1]}.connector")]
         if left.connector is None or right.connector is None:
-            findings.add("connector_unknown", "unknown", "connection", "Both mating connector interface identities are required.", parts=ids, **details)
+            findings.add("connector_unknown", "unknown", "connection", "Both mating connector interface identities are required.", parts=ids,
+                         depends_on=connector_deps, **details)
         elif left.connector != right.connector:
-            findings.add("connector_mismatch", "fail", "connection", "Connector interfaces differ; an explicit adapter is needed.", parts=ids, adaptation=True, **details)
+            findings.add("connector_mismatch", "fail", "connection", "Connector interfaces differ; an explicit adapter is needed.", parts=ids,
+                         adaptation=True, depends_on=connector_deps, **details)
             findings.adapt("connector_adapter", "Specify adapter connectors, every pin mapping, voltage/current limits and any added power load, then include it in the graph.", parts=ids, connections=[row.connection_id])
         else:
-            findings.add("connector_identity", "pass", "connection", "Declared mating connector interface identities match.", parts=ids, **details)
+            findings.add("connector_identity", "pass", "connection", "Declared mating connector interface identities match.", parts=ids,
+                         depends_on=connector_deps, **details)
         lp, rp = left.pin_functions, right.pin_functions
+        pin_deps = [(a[0], f"{a[1]}.pin_functions"), (b[0], f"{b[1]}.pin_functions")]
         if not lp or not rp:
-            findings.add("pin_mapping_unknown", "unknown", "connection", "Physical contact numbers and their functions are required on both endpoints.", parts=ids, **details)
+            findings.add("pin_mapping_unknown", "unknown", "connection", "Physical contact numbers and their functions are required on both endpoints.", parts=ids,
+                         depends_on=pin_deps, **details)
         else:
             mapping = row.pin_map if row.pin_map is not None else {pin: pin for pin in lp}
             complete = set(mapping) == set(lp) and set(mapping.values()) == set(rp) and len(set(mapping.values())) == len(mapping)
             functions_match = complete and all(lp[pin] == rp[target] for pin, target in mapping.items())
             if not functions_match:
-                findings.add("pin_function_mismatch", "fail", "connection", "The contact mapping is incomplete, non-bijective, or joins different pin functions/polarities.", parts=ids, **details)
+                findings.add("pin_function_mismatch", "fail", "connection", "The contact mapping is incomplete, non-bijective, or joins different pin functions/polarities.", parts=ids,
+                             depends_on=pin_deps, **details)
                 findings.adapt("repin_or_adapter", "Supply a complete function-preserving pin map and a rated adapter; do not connect mismatched contacts.", parts=ids, connections=[row.connection_id])
             elif any(pin != target for pin, target in mapping.items()):
-                findings.add("repin_required", "fail", "connection", "The explicit mapping preserves functions but requires a different physical pin assignment.", parts=ids, adaptation=True, **details)
+                findings.add("repin_required", "fail", "connection", "The explicit mapping preserves functions but requires a different physical pin assignment.", parts=ids,
+                             adaptation=True, depends_on=pin_deps, **details)
                 findings.adapt("repin_or_adapter", "Implement and verify the declared non-identity pin map; it is not a direct mating connection.", parts=ids, connections=[row.connection_id], pin_map=mapping)
             else:
-                findings.add("pin_function_mapping", "pass", "connection", "Physical contact numbers and declared functions match.", parts=ids, **details)
+                findings.add("pin_function_mapping", "pass", "connection", "Physical contact numbers and declared functions match.", parts=ids,
+                             depends_on=pin_deps, **details)
         if left.kind == right.kind == "signal" or left.protocol is not None or right.protocol is not None:
+            protocol_deps = [(a[0], f"{a[1]}.protocol"), (b[0], f"{b[1]}.protocol")]
             if left.protocol is None or right.protocol is None:
-                findings.add("protocol_unknown", "unknown", "electrical", "Both protocol declarations are required; connector shape is not a protocol.", parts=ids, **details)
+                findings.add("protocol_unknown", "unknown", "electrical", "Both protocol declarations are required; connector shape is not a protocol.", parts=ids,
+                             depends_on=protocol_deps, **details)
             elif left.protocol != right.protocol:
-                findings.add("protocol_mismatch", "fail", "electrical", "Protocols differ; a cable or pin remapping does not implement a protocol bridge.", parts=ids, **details)
+                findings.add("protocol_mismatch", "fail", "electrical", "Protocols differ; a cable or pin remapping does not implement a protocol bridge.", parts=ids,
+                             depends_on=protocol_deps, **details)
                 findings.adapt("protocol_bridge", "Model a bridge as an actual part with distinct declared ports, supply demand and graph connections; firmware and timing need separate validation.", parts=ids, connections=[row.connection_id])
             else:
-                findings.add("protocol_identity", "pass", "electrical", "Declared protocol identities match; implementation and timing remain unverified.", parts=ids, **details)
+                findings.add("protocol_identity", "pass", "electrical", "Declared protocol identities match; implementation and timing remain unverified.", parts=ids,
+                             depends_on=protocol_deps, **details)
         if left.kind == right.kind == "signal":
             directions = (left.direction, right.direction)
             allowed = (set(directions) == {"input", "output"} or directions == ("bidirectional", "bidirectional"))
             findings.add("signal_direction", "unknown" if "unknown" in directions else "pass" if allowed else "fail", "electrical",
-                         "Signal directions are compatible under the declared interface." if allowed else "Signal directions are missing or incompatible.", parts=ids, **details)
+                         "Signal directions are compatible under the declared interface." if allowed else "Signal directions are missing or incompatible.", parts=ids,
+                         depends_on=[(a[0], f"{a[1]}.direction"), (b[0], f"{b[1]}.direction")], **details)
             voltage_pairs = []
             if directions == ("bidirectional", "bidirectional"):
-                voltage_pairs = [(left, right), (right, left)]
+                voltage_pairs = [(a, left, b, right), (b, right, a, left)]
                 findings.add("bidirectional_signal_behaviour_not_assessed", "not_assessed", "electrical", "Arbitration, drive mode, loading and logic thresholds are outside this declared envelope assessment.", parts=ids, **details)
             elif allowed:
-                voltage_pairs = [(left, right)] if left.direction == "output" else [(right, left)]
-            for output, receiver in voltage_pairs:
+                voltage_pairs = [(a, left, b, right)] if left.direction == "output" else [(b, right, a, left)]
+            for out_key, output, recv_key, receiver in voltage_pairs:
+                voltage_deps = [(out_key[0], f"{out_key[1]}.voltage_range_v"), (recv_key[0], f"{recv_key[1]}.voltage_range_v")]
                 if output.voltage_range_v is None or receiver.voltage_range_v is None:
-                    findings.add("signal_voltage_unknown", "unknown", "electrical", "Declared signal voltage intervals are incomplete.", parts=ids, **details)
+                    findings.add("signal_voltage_unknown", "unknown", "electrical", "Declared signal voltage intervals are incomplete.", parts=ids,
+                                 depends_on=voltage_deps, **details)
                 else:
                     fits = receiver.voltage_range_v[0] <= output.voltage_range_v[0] and output.voltage_range_v[1] <= receiver.voltage_range_v[1]
-                    findings.add("signal_voltage_containment", "pass" if fits else "fail", "electrical", "Source absolute signal envelope must lie entirely inside the receiving envelope; this is not a logic-threshold proof.", parts=ids, source_port_id=output.port_id, receiver_port_id=receiver.port_id, **details)
+                    findings.add("signal_voltage_containment", "pass" if fits else "fail", "electrical", "Source absolute signal envelope must lie entirely inside the receiving envelope; this is not a logic-threshold proof.", parts=ids,
+                                 depends_on=voltage_deps, source_port_id=output.port_id, receiver_port_id=receiver.port_id, **details)
             findings.add("signal_loading_timing_not_assessed", "not_assessed", "electrical", "Logic thresholds, loading, timing and software compatibility are outside this declared envelope assessment.", parts=ids, **details)
     for key, port in ports.items():
         if port.required and key not in connected:
@@ -409,12 +495,13 @@ def _power_analysis(parts: list[PartProfile], connections: list[Connection], sce
         if key in connected:
             groups.setdefault(find(key), []).append(key)
     overrides = {(row.part_id, row.port_id): row.current_a for row in scenario.current_overrides}
-    rails, supply_demands, supply_power = [], {}, {}
+    rails, supply_demands, supply_power, supply_load_deps = [], {}, {}, {}
     all_power_known = connection_coverage
 
-    def issue(code, status, message, keys, **details):
+    def issue(code, status, message, keys, *, depends_on=None, **details):
         if findings is not None:
-            findings.add(code, status, "power", message, parts=[key[0] for key in keys], scenario_id=scenario.scenario_id, **details)
+            findings.add(code, status, "power", message, parts=[key[0] for key in keys],
+                         scenario_id=scenario.scenario_id, depends_on=depends_on, **details)
 
     def power_adaptation(keys, demand, capacity, scope):
         if findings is not None:
@@ -454,28 +541,33 @@ def _power_analysis(parts: list[PartProfile], connections: list[Connection], sce
         source = ports[source_key]
         demands = [overrides.get(key, ports[key].current_a) for key in inputs]
         demand = sum(demands) if all(value is not None for value in demands) else None
+        load_current_deps = [(key[0], f"{key[1]}.current_a") for key in inputs if key not in overrides]
+        current_deps = [(source_key[0], f"{source_key[1]}.current_a"), *load_current_deps]
+        supply_load_deps.setdefault(source_key[0], []).extend(load_current_deps)
         rail.update(current_a=demand, capacity_a=source.current_a, source_part_id=source_key[0])
         rail_states = []
         if demand is None or source.current_a is None:
-            issue("power_current_unknown", "unknown", "Every connected load demand and the source current capacity are required.", keys)
+            issue("power_current_unknown", "unknown", "Every connected load demand and the source current capacity are required.", keys, depends_on=current_deps)
             rail_states.append("unknown")
         else:
             fits = demand <= source.current_a
-            issue("power_current_budget", "pass" if fits else "fail", "Full connected-rail load is compared with the declared source capacity.", keys, demand_a=demand, capacity_a=source.current_a, margin_a=source.current_a - demand)
+            issue("power_current_budget", "pass" if fits else "fail", "Full connected-rail load is compared with the declared source capacity.", keys, depends_on=current_deps, demand_a=demand, capacity_a=source.current_a, margin_a=source.current_a - demand)
             rail_states.append("pass" if fits else "fail")
             if not fits:
                 power_adaptation(keys, demand, source.current_a, "source_rail")
+        source_voltage_dep = (source_key[0], f"{source_key[1]}.voltage_range_v")
         if source.voltage_range_v is None:
-            issue("supply_voltage_unknown", "unknown", "Source operating voltage range is missing.", keys)
+            issue("supply_voltage_unknown", "unknown", "Source operating voltage range is missing.", keys, depends_on=[source_voltage_dep])
             rail_states.append("unknown")
         for key in inputs:
             allowed = ports[key].voltage_range_v
+            load_voltage_dep = (key[0], f"{key[1]}.voltage_range_v")
             if allowed is None:
-                issue("load_voltage_unknown", "unknown", "Load operating voltage range is missing.", [key])
+                issue("load_voltage_unknown", "unknown", "Load operating voltage range is missing.", [key], depends_on=[load_voltage_dep])
                 rail_states.append("unknown")
             elif source.voltage_range_v is not None:
                 fits = allowed[0] <= source.voltage_range_v[0] and source.voltage_range_v[1] <= allowed[1]
-                issue("supply_voltage_containment", "pass" if fits else "fail", "The complete supply interval must lie within each load's operating interval.", [source_key, key], source_voltage_range_v=source.voltage_range_v, load_voltage_range_v=allowed)
+                issue("supply_voltage_containment", "pass" if fits else "fail", "The complete supply interval must lie within each load's operating interval.", [source_key, key], depends_on=[source_voltage_dep, load_voltage_dep], source_voltage_range_v=source.voltage_range_v, load_voltage_range_v=allowed)
                 rail_states.append("pass" if fits else "fail")
                 if not fits and findings is not None:
                     findings.adapt("regulated_power_path",
@@ -492,21 +584,23 @@ def _power_analysis(parts: list[PartProfile], connections: list[Connection], sce
                                    hardware_selected=False)
         for key in [key for key in keys if ports[key].direction == "passive"]:
             path = ports[key]
+            path_current_deps = [(key[0], f"{key[1]}.current_a"), *load_current_deps]
             if path.current_a is None or demand is None:
-                issue("passive_path_current_unknown", "unknown", "Passive power-path capacity and complete net demand must be declared.", [key])
+                issue("passive_path_current_unknown", "unknown", "Passive power-path capacity and complete net demand must be declared.", [key], depends_on=path_current_deps)
                 rail_states.append("unknown")
             else:
                 fits = demand <= path.current_a
-                issue("passive_path_current_budget", "pass" if fits else "fail", "Each passive path is conservatively checked against full rail demand.", [key], demand_a=demand, capacity_a=path.current_a)
+                issue("passive_path_current_budget", "pass" if fits else "fail", "Each passive path is conservatively checked against full rail demand.", [key], depends_on=path_current_deps, demand_a=demand, capacity_a=path.current_a)
                 rail_states.append("pass" if fits else "fail")
                 if not fits:
                     power_adaptation([key], demand, path.current_a, "passive_path")
+            path_voltage_deps = [(key[0], f"{key[1]}.voltage_range_v"), source_voltage_dep]
             if path.voltage_range_v is None or source.voltage_range_v is None:
-                issue("passive_path_voltage_unknown", "unknown", "Passive power-path voltage rating is incomplete.", [key])
+                issue("passive_path_voltage_unknown", "unknown", "Passive power-path voltage rating is incomplete.", [key], depends_on=path_voltage_deps)
                 rail_states.append("unknown")
             else:
                 fits = path.voltage_range_v[0] <= source.voltage_range_v[0] and source.voltage_range_v[1] <= path.voltage_range_v[1]
-                issue("passive_path_voltage_containment", "pass" if fits else "fail", "The supply interval must fit the passive path's voltage rating.", [key])
+                issue("passive_path_voltage_containment", "pass" if fits else "fail", "The supply interval must fit the passive path's voltage rating.", [key], depends_on=path_voltage_deps)
                 rail_states.append("pass" if fits else "fail")
         previous_demand = supply_demands.get(source_key[0], 0.0)
         supply_demands[source_key[0]] = previous_demand + demand if previous_demand is not None and demand is not None and not unknown_roles else None
@@ -525,11 +619,12 @@ def _power_analysis(parts: list[PartProfile], connections: list[Connection], sce
         outputs = [port for port in part.ports if port.kind == "power" and port.direction == "output"]
         if len(outputs) > 1 or part.shared_output_limit_a is not None:
             demand = supply_demands.get(part.part_id)
+            shared_deps = [(part.part_id, "shared_output_limit_a"), *supply_load_deps.get(part.part_id, [])]
             if part.shared_output_limit_a is None or demand is None:
-                issue("shared_supply_budget_unknown", "unknown", "A multi-output part needs an explicit shared output limit and complete connected load demands.", [(part.part_id, port.port_id) for port in outputs])
+                issue("shared_supply_budget_unknown", "unknown", "A multi-output part needs an explicit shared output limit and complete connected load demands.", [(part.part_id, port.port_id) for port in outputs], depends_on=shared_deps)
                 all_power_known = False
             else:
-                issue("shared_supply_budget", "pass" if demand <= part.shared_output_limit_a else "fail", "Sum of the part's output-rail demands is compared with its shared limit.", [(part.part_id, port.port_id) for port in outputs], demand_a=demand, capacity_a=part.shared_output_limit_a)
+                issue("shared_supply_budget", "pass" if demand <= part.shared_output_limit_a else "fail", "Sum of the part's output-rail demands is compared with its shared limit.", [(part.part_id, port.port_id) for port in outputs], depends_on=shared_deps, demand_a=demand, capacity_a=part.shared_output_limit_a)
                 if demand > part.shared_output_limit_a:
                     all_power_known = False
                     power_adaptation([(part.part_id, port.port_id) for port in outputs], demand,
@@ -548,14 +643,15 @@ def _power_analysis(parts: list[PartProfile], connections: list[Connection], sce
             continue
         own_power = supply_power.get(part.part_id)
         hours = None
+        runtime_deps = [(part.part_id, "energy_wh"), (part.part_id, "usable_fraction")]
         if part.usable_fraction is not None and own_power and own_power[0] > 0 and power_path_valid:
             usable = part.energy_wh * part.usable_fraction
             hours = [usable / own_power[1], usable / own_power[0]]
             if not all(math.isfinite(value) for value in hours):
                 hours = None
-                issue("runtime_numeric_range_unknown", "unknown", "The declared energy/load ratio exceeds the finite numerical model range.", [(part.part_id, "")])
+                issue("runtime_numeric_range_unknown", "unknown", "The declared energy/load ratio exceeds the finite numerical model range.", [(part.part_id, "")], depends_on=runtime_deps)
         elif findings is not None:
-            issue("runtime_unknown", "unknown", "Runtime requires usable stored energy, complete valid source/load data and an assessed power path.", [(part.part_id, "")])
+            issue("runtime_unknown", "unknown", "Runtime requires usable stored energy, complete valid source/load data and an assessed power path.", [(part.part_id, "")], depends_on=runtime_deps)
         runtimes.append({"part_id": part.part_id, "runtime_h": hours})
     return {"scenario_id": scenario.scenario_id, "rails": rails, "total_power_w": power,
             "runtime_by_source": runtimes, "basis": "declared_steady_state_demands",
@@ -566,15 +662,33 @@ def evaluate_substitution(specification: Mapping[str, Any] | SubstitutionSpecifi
     """Assess one replacement against all supplied assembly connections and loads."""
     spec = specification if isinstance(specification, SubstitutionSpecification) else SubstitutionSpecification.model_validate(specification)
     original = next(part for part in spec.parts if part.part_id == spec.replace_part_id)
+    effective_basis = dict(spec.candidate.parameter_basis)
+    if "position_mm" in original.parameter_basis:
+        orig_pos = original.parameter_basis["position_mm"]
+        cand_pos = effective_basis.get("position_mm")
+        effective_basis["position_mm"] = orig_pos if cand_pos is None else _weaker_basis(cand_pos, orig_pos)
     effective = spec.candidate.model_copy(deep=True, update={"part_id": original.part_id, "position_mm": deepcopy(original.position_mm),
-                                                         "replacement_profile_id": spec.candidate.part_id})
+                                                         "replacement_profile_id": spec.candidate.part_id,
+                                                         "parameter_basis": effective_basis})
     parts = [effective if part.part_id == original.part_id else part.model_copy(deep=True) for part in spec.parts]
-    findings = _Findings()
+    basis_lookup: dict[tuple[str, str], str] = {}
+    for part in parts:
+        for field_name, basis in part.parameter_basis.items():
+            basis_lookup[(part.part_id, field_name)] = basis
+    if spec.candidate.part_id != original.part_id:
+        for field_name, basis in spec.candidate.parameter_basis.items():
+            basis_lookup[(spec.candidate.part_id, field_name)] = basis
+    findings = _Findings(basis_lookup)
     if not original.functions or not effective.functions:
         findings.add("function_unknown", "unknown", "function", "Both original required functions and candidate functions must be explicit.", parts=[original.part_id])
     else:
         missing = sorted(set(original.functions) - set(effective.functions))
-        findings.add("required_functions", "fail" if missing else "pass", "function", "The replacement must provide every declared required function.", parts=[original.part_id], missing_functions=missing)
+        fn_overrides = None
+        if "functions" in original.parameter_basis:
+            fn_overrides = {(original.part_id, "functions"): _weaker_basis(
+                original.parameter_basis["functions"], effective.parameter_basis.get("functions", "given"))}
+        findings.add("required_functions", "fail" if missing else "pass", "function", "The replacement must provide every declared required function.",
+                     parts=[original.part_id], depends_on=[(original.part_id, "functions")], _basis_overrides=fn_overrides, missing_functions=missing)
     if not spec.candidate.manufacturer or not spec.candidate.mpn:
         findings.add("replacement_identity_unknown", "unknown", "identity", "Replacement manufacturer/MPN is not resolved; the supplied donor profile remains a declared hypothesis.", parts=[original.part_id])
     geometry = _mechanical(spec, parts, original, findings)

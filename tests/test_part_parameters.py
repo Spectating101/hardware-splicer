@@ -309,3 +309,78 @@ def test_table_review_corrections_hold():
             "tolerance": 0.1}
     assert pp.apply_readings({"part_id": "brick"}, [plug])["changed"] == ["dc.barrel_plug_diameters_mm"]
     assert all(table[key]["safety"] for key in ("part_position_mm", "enclosure_available_space_mm"))
+
+
+def test_bind_part_parameters_binds_mapped_fields_fills_missing_and_ignores_unmapped():
+    spec = json.loads((ROOT / "examples/part_substitution/telemetry-sensor-replacement.json").read_text())
+    spec["candidate"].pop("dimensions_mm")
+    spec["candidate"].pop("mass_g", None)
+    before = json.dumps(spec, sort_keys=True)
+
+    cand = pp.apply_readings({"part_id": "candidate:theta.99"}, [
+        {"key": "part_envelope_mm", "value": [30, 20, 8], "unit": "mm", "instrument": "caliper", "tolerance": 0.2},
+        {"key": "part_mass_g", "value": 12.5, "unit": "g", "instrument": "scale", "tolerance": 0.5},
+        {"key": "port_load_current_a", "port_id": "dc", "value": 0.08, "unit": "A", "instrument": "multimeter",
+         "tolerance": 0.01, "conditions": {"supply_v": 5.0, "load_state": "worst_case_load"}},
+        PITCH,  # unmapped in DEFAULT_SUBSTITUTION_FIELDS
+    ])["part"]
+    supply = pp.apply_readings({"part_id": "rail/42"}, [
+        {"key": "supply_voltage_range_v", "port_id": "dc", "value": [4.9, 5.1], "unit": "V",
+         "instrument": "multimeter", "tolerance": 0.05, "conditions": {"load_state": "worst_case_load"}},
+    ])["part"]
+
+    bound = pp.bind_part_parameters(spec, {"candidate:theta.99": cand, "rail/42": supply})
+    assert json.dumps(spec, sort_keys=True) == before
+    assert bound["candidate"]["dimensions_mm"] == [30.0, 20.0, 8.0]
+    assert bound["candidate"]["mass_g"] == 12.5
+    assert bound["candidate"]["parameter_basis"] == {
+        "dimensions_mm": "measured",
+        "mass_g": "measured",
+        "dc.current_a": "measured",
+    }
+    assert bound["parts"][0]["parameter_basis"] == {"dc.voltage_range_v": "measured"}
+    assert "parameter_basis" not in bound["parts"][1]
+    assert pp.DEFAULT_SUBSTITUTION_FIELDS == {
+        "part_envelope_mm": "dimensions_mm",
+        "part_mass_g": "mass_g",
+        "port_load_current_a": "current_a",
+        "supply_voltage_range_v": "voltage_range_v",
+    }
+
+
+def test_bind_part_parameters_rejects_conflict_and_skips_wrong_shape_fill():
+    spec = json.loads((ROOT / "examples/part_substitution/telemetry-sensor-replacement.json").read_text())
+    conflict = {"part_id": "candidate:theta.99", "parameters": {
+        "dc.port_load_current_a": {"value": 0.25, "unit": "A", "basis": "assumed"}}}
+    with pytest.raises(ValueError, match=r"candidate:theta\.99.*dc\.current_a.*0\.08.*0\.25"):
+        pp.bind_part_parameters(spec, {"candidate:theta.99": conflict})
+
+    spec["candidate"]["dimensions_mm"] = None
+    bad_shape = {"part_id": "candidate:theta.99", "parameters": {
+        "part_envelope_mm": {"value": 30.0, "unit": "mm", "basis": "assumed"}}}
+    bound = pp.bind_part_parameters(spec, {"candidate:theta.99": bad_shape})
+    assert bound["candidate"]["dimensions_mm"] is None
+    assert bound["candidate"]["parameter_basis"] == {"dimensions_mm": "assumed"}
+
+
+def test_measurements_for_substitution_maps_assumed_dependencies_and_keeps_unknowns():
+    report = {
+        "checks": [
+            {"check_id": "c1", "code": "enclosure_fit", "status": "unknown", "part_ids": ["node:south#7"],
+             "on_the_numbers_given": "pass",
+             "assumed_dependencies": ["node:south#7:dimensions_mm", "node:south#7:position_mm"]},
+            {"check_id": "c2", "code": "supply_voltage_containment", "status": "unknown",
+             "part_ids": ["rail/42", "node:south#7"], "on_the_numbers_given": "pass",
+             "assumed_dependencies": ["rail/42:dc.voltage_range_v"]},
+            {"check_id": "c3", "code": "connector_unknown", "status": "unknown", "part_ids": ["node:south#7"]},
+        ]
+    }
+    res = pp.measurements_for_substitution(report)
+    measured = {(r["part_id"], r["key"], r.get("port_id")) for r in res["to_measure"]}
+    assert ("node:south#7", "part_envelope_mm", None) in measured
+    assert ("rail/42", "supply_voltage_range_v", "dc") in measured
+    assert ("node:south#7", "connector_pitch_mm", None) in measured
+    pos = next(r for r in res["to_look_up"] if r["part_id"] == "node:south#7" and r["key"] == "position_mm")
+    assert "no instruction" in pos["ask"]
+    assert res["uncovered_codes"] == []
+

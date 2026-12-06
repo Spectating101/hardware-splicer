@@ -49,6 +49,24 @@ LOAD_STATES_FOR_DEMAND = ("worst_case_load", "peak_load", "stall")
 BOUNDARY = ("Readings and declarations as typed by the operator, checked only for unit, shape and plausible range. "
             "They are not attested bench evidence and change no check result: run each check again on the new numbers.")
 MEASURED_ONLY = ("instrument", "tolerance", "conditions", "sample_count")
+# Part-parameters keys mapped to part_substitution PartProfile / Port field names.
+# Port-scoped keys (port_load_current_a, supply_voltage_range_v) bind as <port_id>.<field>.
+DEFAULT_SUBSTITUTION_FIELDS: dict[str, str] = {
+    "part_envelope_mm": "dimensions_mm",
+    "part_mass_g": "mass_g",
+    "port_load_current_a": "current_a",
+    "supply_voltage_range_v": "voltage_range_v",
+}
+_SUBSTITUTION_FIELD_SHAPES: dict[str, str] = {
+    "dimensions_mm": "xyz",
+    "position_mm": "xyz",
+    "mass_g": "scalar",
+    "energy_wh": "scalar",
+    "usable_fraction": "scalar",
+    "shared_output_limit_a": "scalar",
+    "current_a": "scalar",
+    "voltage_range_v": "range",
+}
 _DATA = Path(__file__).resolve().parent / "data" / "part_measurements.json"
 
 
@@ -259,19 +277,41 @@ def required_measurements(parts: Iterable[Mapping[str, Any]], needs: Iterable[st
 
 
 def measurements_for_substitution(report: Mapping[str, Any]) -> dict[str, Any]:
-    """What to measure or look up to resolve each ``unknown`` finding of a part-substitution report. Findings are
-    matched by their ``code``; one with no entry in the table is listed under ``uncovered_codes``."""
+    """What to measure or look up to resolve each ``unknown`` finding (and any assumed dependency holding back a
+    check) of a part-substitution report. Findings are matched by their ``code``; one with no entry in the table
+    is listed under ``uncovered_codes``."""
     by_code: dict[str, list[str]] = {}
     for key, spec in table().items():
         for code in spec["finding_codes"]:
             by_code.setdefault(code, []).append(key)
+    inverse = {field: key for key, field in DEFAULT_SUBSTITUTION_FIELDS.items()}
     rows, uncovered = [], []
     for check in report.get("checks") or []:
+        assumed = check.get("assumed_dependencies") or []
+        for dep in assumed:
+            part_id, sep, field_name = str(dep).rpartition(":")
+            if not sep:
+                part_id, field_name = "(assembly)", str(dep)
+            port_id, port_sep, sub_field = field_name.rpartition(".")
+            if not port_sep:
+                port_id, sub_field = None, field_name
+            mapped_key = inverse.get(sub_field)
+            extra: dict[str, Any] = {"check_ids": [check.get("check_id")], "finding_codes": [check.get("code")]}
+            if port_id is not None:
+                extra["port_id"] = port_id
+            if mapped_key is not None:
+                rows.append(_request(mapped_key, part_id, "assumed dependency", **extra))
+            else:
+                rows.append({"part_id": part_id, "key": sub_field, "why": "assumed dependency", "measurable": False,
+                             "instrument": None,
+                             "ask": "HS has no instruction for this parameter; find it in the part's documentation.",
+                             **extra})
         if check.get("status") != "unknown":
             continue
         keys = by_code.get(check.get("code"))
         if not keys:
-            uncovered.append(str(check.get("code") or f"(no code on {check.get('check_id') or 'a check'})"))
+            if not assumed:
+                uncovered.append(str(check.get("code") or f"(no code on {check.get('check_id') or 'a check'})"))
             continue
         for part_id in check.get("part_ids") or ["(assembly)"]:
             for key in keys:
@@ -283,6 +323,132 @@ def measurements_for_substitution(report: Mapping[str, Any]) -> dict[str, Any]:
     out["uncovered_codes"] = sorted(set(uncovered))
     out["note"] = ("Several parameters may be listed for one finding; which of them applies depends on the part "
                    "(a fan, a motor, a supply). Recording them does not change the finding: evaluate again.")
+    return out
+
+
+def _values_equal(left: Any, right: Any) -> bool:
+    if isinstance(left, bool) or isinstance(right, bool):
+        return type(left) is type(right) and left == right
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return math.isfinite(left) and math.isfinite(right) and float(left) == float(right)
+    if isinstance(left, (list, tuple)) and isinstance(right, (list, tuple)):
+        return len(left) == len(right) and all(_values_equal(a, b) for a, b in zip(left, right))
+    return left == right
+
+
+def _map_parameter_name(name: str, field_map: Mapping[str, str]) -> tuple[str | None, str] | None:
+    if "." in name:
+        port_id, _, key = name.rpartition(".")
+        if name in field_map:
+            target = field_map[name]
+            t_port, sep, t_field = target.rpartition(".")
+            return (t_port if sep else port_id), t_field
+        if key in field_map:
+            spec = table().get(key)
+            if spec is not None and spec["applies_to"] == "part":
+                return None
+            target = field_map[key]
+            if "." in target:
+                t_port, _, t_field = target.rpartition(".")
+                return t_port, t_field
+            return port_id, target
+        return None
+    if name in field_map:
+        spec = table().get(name)
+        if spec is not None and spec["applies_to"] == "port":
+            return None
+        target = field_map[name]
+        t_port, sep, t_field = target.rpartition(".")
+        return (t_port if sep else None), t_field
+    return None
+
+
+def _fit_field_value(value: Any, field: str) -> tuple[bool, Any]:
+    shape = _SUBSTITUTION_FIELD_SHAPES.get(field)
+    if shape is None:
+        return True, copy.deepcopy(value)
+    try:
+        return True, _shaped(value, shape, field)
+    except ValueError:
+        return False, None
+
+
+def bind_part_parameters(
+    specification: dict[str, Any],
+    parts: dict[str, dict[str, Any]],
+    mapping: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Return a deep copy of a part-substitution specification with ``parameter_basis`` bound from ``parts``.
+
+    Each entry in ``parts`` has the shape returned under ``"part"`` by ``apply_readings``:
+    ``{"part_id", "parameters": {name: record}}``. Both assembly parts and the candidate are bound when their
+    ``part_id`` appears in ``parts``. Only parameter names mapped by ``mapping`` (defaulting to
+    ``DEFAULT_SUBSTITUTION_FIELDS``) are bound; unmapped parameters are ignored.
+
+    When the specification's mapped field is missing (or ``None``) and the record carries a value of the right shape,
+    the value is filled in too. When the specification already has a different value, raises ``ValueError`` naming
+    the part, the field, and both values (never silently overwrites).
+    """
+    field_map = DEFAULT_SUBSTITUTION_FIELDS if mapping is None else mapping
+    out = copy.deepcopy(specification)
+    targets: list[dict[str, Any]] = []
+    for row in out.get("parts") or []:
+        if isinstance(row, dict):
+            targets.append(row)
+    if isinstance(out.get("candidate"), dict):
+        targets.append(out["candidate"])
+    for spec_part in targets:
+        part_id = spec_part.get("part_id")
+        if part_id not in parts:
+            continue
+        part_data = parts[part_id]
+        if not isinstance(part_data, Mapping):
+            raise ValueError(f"{part_id}: part record must be an object")
+        parameters = part_data.get("parameters") or {}
+        if not isinstance(parameters, Mapping):
+            raise ValueError(f"{part_id}: parameters must be an object")
+        bound: dict[str, str] = {}
+        for name, record in parameters.items():
+            if not isinstance(name, str):
+                continue
+            mapped = _map_parameter_name(name, field_map)
+            if mapped is None:
+                continue
+            target_port_id, target_field = mapped
+            if not isinstance(record, Mapping):
+                raise ValueError(f"{part_id}: parameter record for {name!r} must be an object")
+            basis = record.get("basis")
+            if basis not in BASES:
+                raise ValueError(f"{part_id}: {name} basis must be one of {', '.join(BASES)}, not {basis!r}")
+            if target_port_id is not None:
+                port_obj = next((p for p in (spec_part.get("ports") or [])
+                                 if isinstance(p, dict) and p.get("port_id") == target_port_id), None)
+                if port_obj is None:
+                    raise ValueError(f"{part_id}: port {target_port_id!r} not found in specification for {name!r}")
+                container = port_obj
+                target_key = f"{target_port_id}.{target_field}"
+            else:
+                container = spec_part
+                target_key = target_field
+            rec_value = record.get("value")
+            existing = container.get(target_field)
+            if rec_value is not None:
+                if existing is None:
+                    ok, shaped_value = _fit_field_value(rec_value, target_field)
+                    if ok:
+                        container[target_field] = shaped_value
+                elif not _values_equal(existing, rec_value):
+                    raise ValueError(
+                        f"{part_id}: {target_key} has specification value {existing!r}, "
+                        f"which conflicts with recorded value {rec_value!r}"
+                    )
+            bound[target_key] = basis
+        if bound:
+            pb = spec_part.get("parameter_basis")
+            if pb is None:
+                pb = {}
+                spec_part["parameter_basis"] = pb
+            pb.update(bound)
     return out
 
 
