@@ -1659,6 +1659,53 @@ def _adapter_bracket(args, project):
                      sources=list(res["sources"].values()), boundary=res["claim_boundary"])
 
 
+def _harness_check(args, project):
+    """Standalone point-to-point wiring harness check, without a stored machine project or KiCad board."""
+    from . import wiring_harness as wh
+
+    raw_name = args.get("name")
+    name = "harness" if raw_name is None else raw_name
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name):
+        raise ValueError("name must match [A-Za-z0-9_-]{1,64}")
+    spec = args.get("specification")
+    spec_file = args.get("specification_file")
+    if (spec is None) == (spec_file is None):
+        raise ValueError("give exactly one of specification or specification_file")
+    if spec_file is not None:
+        if not isinstance(spec_file, str) or not spec_file.strip():
+            raise ValueError("specification_file must be a file path")
+        path = _readable(spec_file, project)
+        try:
+            spec = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"cannot read harness specification {path.name}: {exc}") from exc
+    res = wh.assess_standalone(spec)
+    if project is not None:
+        out = _project_path(project, f"wiring/{name}")
+        (out / "harness_cut_list.csv").write_text(res["cut_list_csv"], encoding="utf-8")
+        (out / "harness.wireviz.yml").write_text(res["wireviz_document"], encoding="utf-8")
+        (out / "harness_check.json").write_text(
+            json.dumps(res, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        res["files_in_project"] = sorted(str(p.relative_to(project.root)) for p in out.rglob("*") if p.is_file())
+    problems = [
+        f"{row['severity']} {row['code']} {row['target']}"
+        for row in res["harness_issues"]
+        if row.get("severity") in ("blocked", "unresolved")
+    ]
+    if len(problems) > 39:
+        rest = len(problems) - 38
+        problems = problems[:38] + [f"... and {rest} more issues"]
+    # One line for what no standalone check assesses, so the check stays open without burying the harness's own issues.
+    problems.append("unresolved: materials and contract sources are not assessed by a standalone check")
+    s = res["report"]["summary"]
+    summary = (
+        f"{res['status']}: {s['endpoint_count']} endpoints, {s['wire_count']} wires, {s['net_count']} nets; "
+        f"{s['blocked_count']} blocked, {s['unresolved_count']} unresolved"
+    )
+    return _envelope(False, summary, res, problems=problems, boundary=res["claim_boundary"])
+
+
 def _bom_check(args, _project):
     """A parts list against a budget: every line must name where its price came from, and the list must show what was
     salvaged. HS exists to turn junk into working hardware, so a list with no reused part needs a recorded reason."""
@@ -2073,6 +2120,17 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "keepout?, aperture_mm?}, side_b: {...}, offset_mm?, thickness_mm?, material?, bed_mm?, load_n?, "
                    "lever_mm?, allowable_mpa?}; a number may be {value, basis}"}}, ["project_id", "spec"]),
              _adapter_bracket, check_key=lambda a: "adapter_bracket"),
+    ToolSpec("hs_harness_check", "Check a declared point-to-point harness (endpoints with pin contracts, wires between pins) "
+             "for shorted supplies, missing references, voltage and current limits on whole nets and single-driver signals, "
+             "without a KiCad board; writes a cut list and a WireViz document. A standalone check never passes because "
+             "materials and contract sources are not assessed.",
+             _obj({"specification": {"type": "object", "description": "Harness specification ({description?, endpoints, wires}); "
+                                     "give this or specification_file, not both"},
+                   "specification_file": {"type": "string", "description": "Path to a harness JSON file inside the project or "
+                                          "repository; give this or specification, not both"},
+                   "name": {"type": "string", "description": "Folder name under artifacts/wiring/ when project_id is given "
+                            "(default 'harness'; [A-Za-z0-9_-]{1,64})"}}),
+             _harness_check, check_key=lambda a: f"harness:{a.get('name') or 'harness'}"),
 ]}
 
 

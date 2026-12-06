@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
 from hardware_splicer import preflight
+
+RECEIVER_EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "wiring" / "hs3g_b_receiver.json"
 
 
 def project(tmp_path, pcb=True):
@@ -116,3 +119,112 @@ def test_the_command_refuses_a_path_with_no_schematic(tmp_path, capsys):
     assert preflight.main([str(tmp_path / "nothing.kicad_sch")]) == 2
     assert "no schematic" in capsys.readouterr().err
     assert preflight.main([]) == 2
+
+
+def test_harness_runs_with_project_and_extends_never_checked(tmp_path):
+    rep = preflight.run(project(tmp_path), harness=RECEIVER_EXAMPLE, steps=steps())
+    assert rep["approved"] is False
+    assert rep["harness"] == "hs3g_b_receiver.json"
+    wiring = next(r for r in rep["ran"] if r["check"] == "wiring harness")
+    assert wiring["found"] > 0
+    assert wiring["counts"]["endpoints"] == 2 and wiring["counts"]["wires"] == 4
+    assert wiring["counts"]["unresolved"] > 0
+    assert any(r["source"] == "wiring harness" for r in rep["worth_a_look"])
+    assert len(rep["never_checked"]) > len(preflight.NEVER_CHECKED)
+    assert rep["never_checked"][:len(preflight.NEVER_CHECKED)] == preflight.NEVER_CHECKED
+    text = preflight.markdown(rep)
+    assert "# Preflight: amp.kicad_sch + hs3g_b_receiver.json" in text
+    assert "- wiring harness:" in text
+
+
+def test_missing_or_invalid_harness_is_listed_under_not_run_without_failing_other_steps(tmp_path):
+    rep = preflight.run(project(tmp_path), harness=tmp_path / "missing.json", steps=steps())
+    assert any(r["check"] == "HS schematic rules" for r in rep["ran"])
+    why = {r["check"]: r["why"] for r in rep["not_run"]}
+    assert "wiring harness" in why and "FileNotFoundError" in why["wiring harness"]
+    assert rep["approved"] is False
+
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json", encoding="utf-8")
+    rep2 = preflight.run(project(tmp_path), harness=bad, steps=steps())
+    assert any(r["check"] == "HS schematic rules" for r in rep2["ran"])
+    assert "wiring harness" in {r["check"] for r in rep2["not_run"]}
+
+
+def test_folder_with_no_kicad_files_runs_harness_and_cli_flag_works(tmp_path, capsys):
+    rep = preflight.run(tmp_path, harness=RECEIVER_EXAMPLE)
+    assert rep["schematic"] is None and rep["harness"] == "hs3g_b_receiver.json"
+    assert rep["approved"] is False
+    assert [r["check"] for r in rep["ran"]] == ["wiring harness"]
+    assert {"HS schematic rules", "parts check (LCSC listing)", "KiCad DRC with schematic parity"} <= {
+        r["check"] for r in rep["not_run"]
+    }
+    assert len(rep["never_checked"]) > len(preflight.NEVER_CHECKED)
+    text = preflight.markdown(rep)
+    assert "# Preflight: hs3g_b_receiver.json" in text and "# Preflight: None" not in text
+
+    assert preflight.main([str(tmp_path), "--harness", str(RECEIVER_EXAMPLE), "--json"]) == 0
+    cli_rep = json.loads(capsys.readouterr().out)
+    assert [r["check"] for r in cli_rep["ran"]] == ["wiring harness"]
+    assert len(cli_rep["never_checked"]) > len(preflight.NEVER_CHECKED)
+    assert cli_rep["approved"] is False
+
+
+def test_blocked_harness_issue_goes_to_stop_and_look(tmp_path):
+    harness_file = tmp_path / "shorted.json"
+    harness_file.write_text(json.dumps({
+        "description": "Shorted supply to ground",
+        "endpoints": [
+            {"endpoint_id": "supply", "material_id": "supply", "contract": {
+                "manufacturer": "Fixture", "mpn": "SUPPLY-5V", "pin_view": "front",
+                "pins": [{"pin_id": "1", "role": "power_out", "reference_pin": "2",
+                          "voltage": {"minimum": "4.9", "maximum": "5.1"}, "current_a": "2"},
+                         {"pin_id": "2", "role": "ground"}],
+            }},
+            {"endpoint_id": "load", "material_id": "load", "contract": {
+                "manufacturer": "Fixture", "mpn": "LOAD-5V", "pin_view": "front",
+                "pins": [{"pin_id": "1", "role": "power_in", "reference_pin": "2",
+                          "voltage": {"minimum": "4.75", "maximum": "5.25"}, "current_a": "0.5"},
+                         {"pin_id": "2", "role": "ground"}],
+            }},
+        ],
+        "wires": [
+            {"wire_id": "short", "material_id": "wire", "start": {"endpoint_id": "supply", "pin_id": "1"},
+             "end": {"endpoint_id": "load", "pin_id": "2"}, "length_m": "0.2",
+             "contract": {"manufacturer": "Fixture", "mpn": "WIRE-22", "gauge_awg": 22,
+                          "ampacity_a": "1", "insulation_voltage_v": "30"}},
+        ],
+    }), encoding="utf-8")
+    rep = preflight.run(tmp_path, harness=harness_file)
+    assert any(r["source"] == "wiring harness" and "incompatible_pin_roles" in r["title"] for r in rep["stop_and_look"])
+    assert any(r["source"] == "wiring harness" for r in rep["worth_a_look"])
+    assert rep["approved"] is False
+
+
+def test_harness_rows_are_the_harness_own_issues_and_what_is_never_assessed_is_said_once():
+    report = preflight.run(None, harness=Path(__file__).resolve().parents[1] / "examples/wiring/hs3g_b_receiver.json")
+    titles = [row["title"] for row in report["worth_a_look"]]
+    assert len(titles) == 13 and any(title.startswith("wire_gauge_missing") for title in titles)
+    assert not any("material_assessment" in title or "contract_source_unbound" in title for title in titles)
+    assert any("Materials were not assessed" in line for line in report["never_checked"])
+    assert report["approved"] is False
+
+
+def test_a_clean_harness_alone_does_not_read_as_nothing_found(tmp_path):
+    from tests.test_harness_check import _clean_power_harness
+
+    path = tmp_path / "clean.json"
+    path.write_text(json.dumps(_clean_power_harness()))
+    report = preflight.run(None, harness=path)
+    assert report["stop_and_look"] == [] and report["worth_a_look"] == []
+    assert "stays unresolved" in report["headline"] and "board or harness" in report["headline"]
+    step = next(r for r in report["ran"] if r["check"] == "wiring harness")
+    assert step["status"] == "unresolved" and step["counts"]["blocked"] == step["counts"]["unresolved"] == 0
+    assert step["counts"]["not_assessed_by_a_standalone_check"] == 8 and "not assessed" in step["note"]
+
+
+def test_a_harness_that_is_not_a_file_fails_when_it_is_all_there_is(tmp_path):
+    with pytest.raises(preflight.PreflightError, match="not a harness file"):
+        preflight.run(None, harness=tmp_path)
+    assert preflight.main(["--harness", str(tmp_path / "missing.json")]) == 2
+
