@@ -1703,6 +1703,8 @@ def _adapter_bracket(args, project):
 
 def _harness_check(args, project):
     """Standalone point-to-point wiring harness check, without a stored machine project or KiCad board."""
+    from pydantic import ValidationError
+
     from . import wiring_harness as wh
 
     raw_name = args.get("name")
@@ -1721,7 +1723,16 @@ def _harness_check(args, project):
             spec = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             raise ValueError(f"cannot read harness specification {path.name}: {exc}") from exc
-    res = wh.assess_standalone(spec)
+    try:
+        res = wh.assess_standalone(spec)
+    except ValidationError as exc:
+        # say where the specification is wrong in a line each, not as a validator's dump
+        lines = [f"{'.'.join(str(part) for part in err['loc']) or 'specification'}: {err['msg']}"
+                 + (f" (got {err['input']!r})" if isinstance(err.get("input"), (str, int, float)) else "")
+                 for err in exc.errors()[:12]]
+        more = len(exc.errors()) - len(lines)
+        raise ValueError("the harness specification is not in the expected form: " + "; ".join(lines)
+                         + (f"; and {more} more" if more > 0 else "")) from None
     if project is not None:
         out = _project_path(project, f"wiring/{name}")
         (out / "harness_cut_list.csv").write_text(res["cut_list_csv"], encoding="utf-8")
@@ -2180,8 +2191,20 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "for shorted supplies, missing references, voltage and current limits on whole nets and single-driver signals, "
              "without a KiCad board; writes a cut list and a WireViz document. A standalone check never passes because "
              "materials and contract sources are not assessed.",
-             _obj({"specification": {"type": "object", "description": "Harness specification ({description?, endpoints, wires}); "
-                                     "give this or specification_file, not both"},
+             _obj({"specification": {"type": "object", "description":
+                                     "{description?, endpoints: [2..50], wires: [1..200]}; give this or specification_file, "
+                                     "not both. An endpoint is {endpoint_id, material_id, contract: {manufacturer?, mpn?, "
+                                     "specification?, pin_view?, pins: [...]}}. A pin is {pin_id, role: power_out | power_in | "
+                                     "ground | signal_out | signal_in | unknown, label?, voltage?: {minimum, maximum} (the "
+                                     "supply range of a power pin, in volts), current_a? (what an output can supply, or an "
+                                     "input's worst-case demand), reference_pin? (a ground pin of the same endpoint), "
+                                     "required?: 'yes' | 'no', signal?, high?/low?: {minimum, maximum} (logic levels)}. A "
+                                     "wire is {wire_id, material_id, start: {endpoint_id, pin_id}, end: {endpoint_id, "
+                                     "pin_id}, length_m, color?, contract: {manufacturer?, mpn?, specification?, gauge_awg?, "
+                                     "ampacity_a?, insulation_voltage_v?}}. Ids are letters, digits, '_', '.', '-' and start "
+                                     "with a letter or digit (write VPLUS, not V+). Numbers may be given as strings. "
+                                     "Endpoints and wires that are the same part share a material_id. A worked example is "
+                                     "examples/wiring/hs3g_b_receiver.json."},
                    "specification_file": {"type": "string", "description": "Path to a harness JSON file inside the project or "
                                           "repository; give this or specification, not both"},
                    "name": {"type": "string", "description": "Folder name under artifacts/wiring/ when project_id is given "
