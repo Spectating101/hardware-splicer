@@ -1584,6 +1584,21 @@ def _rover_chassis(args, project):
                      sources=res.get("sources", []), boundary=res.get("claim_boundary"))
 
 
+def _adapter_bracket(args, project):
+    out = _project_path(project, "cad/adapter_bracket")
+    spec = out / "spec.json"
+    spec.write_text(json.dumps(args.get("spec") or {}))
+    res = _native_tool("adapter_bracket", ["--spec", str(spec), "--out", str(out)])
+    res["files_in_project"] = sorted(str(p.relative_to(project.root)) for p in out.rglob("*") if p.is_file())
+    open_items = [f"{c['id']}: {c['detail']}" for c in res["checks"] if c["status"] == "unknown"]
+    if res["assumed_inputs"]:
+        open_items.append("assumed inputs, measure them: " + ", ".join(res["assumed_inputs"]))
+    res["open_items"] = open_items
+    # Anything short of a pass stays open on the project: an unknown is not a software-checked bracket.
+    return _envelope(True, res["summary"], res, problems=res["problems"] + (open_items if res["verdict"] != "pass" else []),
+                     sources=list(res["sources"].values()), boundary=res["claim_boundary"])
+
+
 def _bom_check(args, _project):
     """A parts list against a budget: every line must name where its price came from, and the list must show what was
     salvaged. HS exists to turn junk into working hardware, so a list with no reused part needs a recorded reason."""
@@ -1965,6 +1980,14 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_rover_chassis", "Parametric printable rover chassis around cited gearmotor and camera dimensions, with tip-over, "
              "ground-clearance and print-bed checks.", _obj({"params": {"type": "object"}}, ["project_id"]), _rover_chassis,
              check_key=lambda a: "rover_chassis"),
+    ToolSpec("hs_adapter_bracket", "Printable bracket joining two measured mounting-hole patterns (flat plate, or L bracket), "
+             "with an optional round opening such as a fan's air path. Checks hole edge distance, web, collisions, bed fit "
+             "and, when a load and an allowable stress are given, root bending. Each input may carry its basis (measured, "
+             "datasheet, assumed); an assumed input keeps the verdict at unknown. Writes STEP and STL to the project.",
+             _obj({"spec": {"type": "object", "description": "{form: plate|angle, side_a: {holes: [[x,y]..], screw: M2..M5, "
+                   "keepout?, aperture_mm?}, side_b: {...}, offset_mm?, thickness_mm?, material?, bed_mm?, load_n?, "
+                   "lever_mm?, allowable_mpa?}; a number may be {value, basis}"}}, ["project_id", "spec"]),
+             _adapter_bracket, check_key=lambda a: "adapter_bracket"),
 ]}
 
 
