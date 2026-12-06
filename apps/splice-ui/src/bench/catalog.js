@@ -5,7 +5,7 @@ export const TOOL_GROUPS = [
     "hs_check_board_parts", "hs_import_eagle_module", "hs_repair_scenario", "hs_prism_route_metrics", "hs_kicad_live_edit", "hs_firmware_c3_check"]],
   ["Sizing", ["hs_device_review", "hs_battery_runtime", "hs_energy_budget", "hs_prop_hover", "hs_check_propulsion",
     "hs_pick_propulsion", "hs_size_arm_actuators", "hs_size_rover_drive", "hs_rocker_bogie"]],
-  ["Mechanical", ["hs_step_fit", "hs_fem_screen", "hs_fem_link_check", "hs_printed_part_check", "hs_fem_build_cases", "hs_print_check", "hs_mesh_to_cad", "hs_arm_kinematics", "hs_motion_sweep", "hs_rover_chassis"]],
+  ["Mechanical", ["hs_step_fit", "hs_adapter_bracket", "hs_fem_screen", "hs_fem_link_check", "hs_printed_part_check", "hs_fem_build_cases", "hs_print_check", "hs_mesh_to_cad", "hs_arm_kinematics", "hs_motion_sweep", "hs_rover_chassis"]],
   ["Salvage and parts", ["hs_junk_lookup", "hs_what_can_i_build", "hs_salvage_resources", "hs_identify_part",
     "hs_price_parts", "hs_bom_check", "hs_route_economics"]],
   ["Research", ["hs_prior_art_search", "hs_capability_search", "hs_read_board", "hs_external_tools", "hs_atlas_intake"]],
