@@ -25,6 +25,8 @@ def test_every_unknown_finding_code_of_part_substitution_has_an_entry():
     codes = set(re.findall(r'(?:findings\.add|issue)\("([a-z_]+)",\s*(?:"fail" if [^,]+ else )?"unknown"', source))
     assert len(codes) >= 20
     covered = {code for row in pp.table().values() for code in row["finding_codes"]}
+    # This one names its fields itself (assumed_dependencies), and they are asked for one by one.
+    codes.discard("assumed_input_not_examined")
     assert codes <= covered, sorted(codes - covered)
 
 

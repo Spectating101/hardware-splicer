@@ -116,7 +116,9 @@ class PartProfile(SubstitutionModel):
 
     @model_validator(mode="after")
     def valid_parameter_basis(self):
-        part_fields = set(type(self).model_fields) - {"part_id", "replacement_profile_id", "parameter_basis", "ports"}
+        # A label and a provenance binding are not numbers or declarations a check reads.
+        part_fields = set(type(self).model_fields) - {"part_id", "replacement_profile_id", "parameter_basis", "ports",
+                                                      "name", "source"}
         port_fields = set(Port.model_fields) - {"port_id"}
         port_ids = {row.port_id for row in self.ports}
         for key in self.parameter_basis:
@@ -330,10 +332,12 @@ def _mechanical(spec: SubstitutionSpecification, parts: list[PartProfile], origi
                 findings.adapt("placement_or_enclosure_change", "Resolve the envelope overlap with declared geometry; this evaluator does not relocate parts.", parts=[first["part_id"], second["part_id"]])
     adapters = []
     left, right = original.mount, selected.mount
+    # The mount check compares the original's pattern with the replacement's, so it is as weak as the weaker of the
+    # two; a side that states no basis counts as given.
     mount_overrides = None
-    if "mount" in original.parameter_basis:
+    if "mount" in original.parameter_basis or "mount" in selected.parameter_basis:
         mount_overrides = {(selected.part_id, "mount"): _weaker_basis(
-            original.parameter_basis["mount"], selected.parameter_basis.get("mount", "given"))}
+            original.parameter_basis.get("mount", "given"), selected.parameter_basis.get("mount", "given"))}
     mount_deps = [(selected.part_id, "mount")]
     if left is None or right is None:
         findings.add("mount_interface_unknown", "unknown", "mechanical", "Both original and replacement mount patterns are needed to assess attachment.",
@@ -500,8 +504,9 @@ def _power_analysis(parts: list[PartProfile], connections: list[Connection], sce
 
     def issue(code, status, message, keys, *, depends_on=None, **details):
         if findings is not None:
-            findings.add(code, status, "power", message, parts=[key[0] for key in keys],
-                         scenario_id=scenario.scenario_id, depends_on=depends_on, **details)
+            return findings.add(code, status, "power", message, parts=[key[0] for key in keys],
+                                scenario_id=scenario.scenario_id, depends_on=depends_on, **details)
+        return None
 
     def power_adaptation(keys, demand, capacity, scope):
         if findings is not None:
@@ -551,8 +556,8 @@ def _power_analysis(parts: list[PartProfile], connections: list[Connection], sce
             rail_states.append("unknown")
         else:
             fits = demand <= source.current_a
-            issue("power_current_budget", "pass" if fits else "fail", "Full connected-rail load is compared with the declared source capacity.", keys, depends_on=current_deps, demand_a=demand, capacity_a=source.current_a, margin_a=source.current_a - demand)
-            rail_states.append("pass" if fits else "fail")
+            row = issue("power_current_budget", "pass" if fits else "fail", "Full connected-rail load is compared with the declared source capacity.", keys, depends_on=current_deps, demand_a=demand, capacity_a=source.current_a, margin_a=source.current_a - demand)
+            rail_states.append(row["status"] if row else "pass" if fits else "fail")
             if not fits:
                 power_adaptation(keys, demand, source.current_a, "source_rail")
         source_voltage_dep = (source_key[0], f"{source_key[1]}.voltage_range_v")
@@ -567,8 +572,8 @@ def _power_analysis(parts: list[PartProfile], connections: list[Connection], sce
                 rail_states.append("unknown")
             elif source.voltage_range_v is not None:
                 fits = allowed[0] <= source.voltage_range_v[0] and source.voltage_range_v[1] <= allowed[1]
-                issue("supply_voltage_containment", "pass" if fits else "fail", "The complete supply interval must lie within each load's operating interval.", [source_key, key], depends_on=[source_voltage_dep, load_voltage_dep], source_voltage_range_v=source.voltage_range_v, load_voltage_range_v=allowed)
-                rail_states.append("pass" if fits else "fail")
+                row = issue("supply_voltage_containment", "pass" if fits else "fail", "The complete supply interval must lie within each load's operating interval.", [source_key, key], depends_on=[source_voltage_dep, load_voltage_dep], source_voltage_range_v=source.voltage_range_v, load_voltage_range_v=allowed)
+                rail_states.append(row["status"] if row else "pass" if fits else "fail")
                 if not fits and findings is not None:
                     findings.adapt("regulated_power_path",
                                    "Provide a power path whose complete output interval fits the load's permitted range, or revise the source/load selection; regulator topology and parts remain unspecified.",
@@ -590,8 +595,8 @@ def _power_analysis(parts: list[PartProfile], connections: list[Connection], sce
                 rail_states.append("unknown")
             else:
                 fits = demand <= path.current_a
-                issue("passive_path_current_budget", "pass" if fits else "fail", "Each passive path is conservatively checked against full rail demand.", [key], depends_on=path_current_deps, demand_a=demand, capacity_a=path.current_a)
-                rail_states.append("pass" if fits else "fail")
+                row = issue("passive_path_current_budget", "pass" if fits else "fail", "Each passive path is conservatively checked against full rail demand.", [key], depends_on=path_current_deps, demand_a=demand, capacity_a=path.current_a)
+                rail_states.append(row["status"] if row else "pass" if fits else "fail")
                 if not fits:
                     power_adaptation([key], demand, path.current_a, "passive_path")
             path_voltage_deps = [(key[0], f"{key[1]}.voltage_range_v"), source_voltage_dep]
@@ -600,8 +605,8 @@ def _power_analysis(parts: list[PartProfile], connections: list[Connection], sce
                 rail_states.append("unknown")
             else:
                 fits = path.voltage_range_v[0] <= source.voltage_range_v[0] and source.voltage_range_v[1] <= path.voltage_range_v[1]
-                issue("passive_path_voltage_containment", "pass" if fits else "fail", "The supply interval must fit the passive path's voltage rating.", [key], depends_on=path_voltage_deps)
-                rail_states.append("pass" if fits else "fail")
+                row = issue("passive_path_voltage_containment", "pass" if fits else "fail", "The supply interval must fit the passive path's voltage rating.", [key], depends_on=path_voltage_deps)
+                rail_states.append(row["status"] if row else "pass" if fits else "fail")
         previous_demand = supply_demands.get(source_key[0], 0.0)
         supply_demands[source_key[0]] = previous_demand + demand if previous_demand is not None and demand is not None and not unknown_roles else None
         if demand is not None and source.voltage_range_v is not None and not unknown_roles:
@@ -663,10 +668,10 @@ def evaluate_substitution(specification: Mapping[str, Any] | SubstitutionSpecifi
     spec = specification if isinstance(specification, SubstitutionSpecification) else SubstitutionSpecification.model_validate(specification)
     original = next(part for part in spec.parts if part.part_id == spec.replace_part_id)
     effective_basis = dict(spec.candidate.parameter_basis)
+    # The replacement takes the original's place, so the position, and how well it is known, are the original's.
+    effective_basis.pop("position_mm", None)
     if "position_mm" in original.parameter_basis:
-        orig_pos = original.parameter_basis["position_mm"]
-        cand_pos = effective_basis.get("position_mm")
-        effective_basis["position_mm"] = orig_pos if cand_pos is None else _weaker_basis(cand_pos, orig_pos)
+        effective_basis["position_mm"] = original.parameter_basis["position_mm"]
     effective = spec.candidate.model_copy(deep=True, update={"part_id": original.part_id, "position_mm": deepcopy(original.position_mm),
                                                          "replacement_profile_id": spec.candidate.part_id,
                                                          "parameter_basis": effective_basis})
@@ -684,9 +689,9 @@ def evaluate_substitution(specification: Mapping[str, Any] | SubstitutionSpecifi
     else:
         missing = sorted(set(original.functions) - set(effective.functions))
         fn_overrides = None
-        if "functions" in original.parameter_basis:
+        if "functions" in original.parameter_basis or "functions" in effective.parameter_basis:
             fn_overrides = {(original.part_id, "functions"): _weaker_basis(
-                original.parameter_basis["functions"], effective.parameter_basis.get("functions", "given"))}
+                original.parameter_basis.get("functions", "given"), effective.parameter_basis.get("functions", "given"))}
         findings.add("required_functions", "fail" if missing else "pass", "function", "The replacement must provide every declared required function.",
                      parts=[original.part_id], depends_on=[(original.part_id, "functions")], _basis_overrides=fn_overrides, missing_functions=missing)
     if not spec.candidate.manufacturer or not spec.candidate.mpn:
@@ -707,6 +712,18 @@ def evaluate_substitution(specification: Mapping[str, Any] | SubstitutionSpecifi
             runtime_deltas.append({"part_id": row["part_id"], "runtime_delta_h": [new[0] - old[1], new[1] - old[0]] if old is not None and new is not None else None})
         scenario_results.append({"scenario_id": scenario.scenario_id, "before": before, "after": after,
                                  "power_delta_w": power_delta, "runtime_deltas": runtime_deltas})
+    # Whatever was stated as assumed or unknown and no check above took into account still stands in the way of a
+    # pass: a field no check reads by name (a port's kind or direction, a battery's energy, an identity) can decide
+    # a result all the same.
+    examined = {name for row in findings.checks for name in row.get("assumed_dependencies", [])}
+    left_over = sorted(f"{part.part_id}:{field_name}" for part in parts
+                       for field_name, basis in part.parameter_basis.items()
+                       if basis in _ASSUMED_BASES and f"{part.part_id}:{field_name}" not in examined)
+    if left_over:
+        findings.add("assumed_input_not_examined", "unknown", "basis",
+                     "These fields are stated as assumed or unknown and no check here accounts for them by name; "
+                     "the result cannot be taken as passing while they stand.",
+                     parts=[name.partition(":")[0] for name in left_over], assumed_dependencies=left_over)
     revised_parts = [_dump(part) for part in parts]
     for part in revised_parts:
         if part["part_id"] == original.part_id:

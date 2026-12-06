@@ -286,6 +286,75 @@ def test_measurements_for_substitution_lists_assumed_dependencies():
     assert reqs["uncovered_codes"] == []
 
 
+def _candidate_port(value, port_id):
+    return next(row for row in value["candidate"]["ports"] if row["port_id"] == port_id)
+
+
+def test_an_assumed_field_that_no_check_names_still_stands_in_the_way_of_a_pass():
+    assert evaluate_substitution(spec())["status"] == "passes_declared_checks"
+    port_id = spec()["candidate"]["ports"][0]["port_id"]
+    for key in (f"{port_id}.direction", f"{port_id}.kind", "manufacturer", "mpn", "mass_g"):
+        value = spec()
+        value["candidate"]["parameter_basis"] = {key: "assumed"}
+        report = evaluate_substitution(value)
+        assert report["status"] == "unresolved", key
+        named = [name for row in report["checks"] for name in row.get("assumed_dependencies", [])]
+        assert any(name.endswith(":" + key) for name in named), key
+    value = spec()
+    value["candidate"]["parameter_basis"] = {f"{port_id}.direction": "measured", "mass_g": "datasheet"}
+    report = evaluate_substitution(value)
+    assert report["status"] == "passes_declared_checks"
+    assert not any(row["code"] == "assumed_input_not_examined" for row in report["checks"])
+
+
+def test_a_rail_whose_check_is_held_at_unknown_does_not_read_pass_in_the_scenario():
+    value = spec()
+    power = [(part, port) for part in [*value["parts"], value["candidate"]] for port in part["ports"]
+             if port.get("kind") == "power" and port.get("current_a") is not None]
+    assert power, "the example needs a power port with a declared current"
+    for part, port in power:
+        part.setdefault("parameter_basis", {})[f"{port['port_id']}.current_a"] = "assumed"
+    report = evaluate_substitution(value)
+    held = [row for row in report["checks"] if row["code"] == "power_current_budget" and row["status"] == "unknown"]
+    assert held and all(row["on_the_numbers_given"] == "pass" for row in held)
+    rails = [rail for scenario in report["scenarios"] for rail in scenario["after"]["rails"]]
+    assert rails and not any(rail["status"] == "pass" for rail in rails if rail.get("current_a") is not None)
+
+
+def test_the_position_and_its_basis_are_the_originals_and_a_one_sided_basis_is_not_overstated():
+    value = spec()
+    value["candidate"]["position_mm"] = [0.0, 0.0, 0.0]  # ignored: the replacement sits where the original sat
+    value["candidate"]["parameter_basis"] = {"position_mm": "assumed"}
+    report = evaluate_substitution(value)
+    assert report["status"] == "passes_declared_checks"
+    assert not any("position_mm" in name for row in report["checks"] for name in row.get("assumed_dependencies", []))
+    value = spec()
+    target = next(part for part in value["parts"] if part["part_id"] == value["replace_part_id"])
+    target["parameter_basis"] = {"position_mm": "assumed"}
+    report = evaluate_substitution(value)
+    fit = [row for row in report["checks"] if row["code"] in ("enclosure_fit", "envelope_collision")
+           and target["part_id"] in row["part_ids"]]
+    assert fit and all(row["status"] == "unknown" and any("position_mm" in n for n in row["assumed_dependencies"])
+                       for row in fit if row.get("on_the_numbers_given") == "pass")
+    assert report["status"] == "unresolved"
+    value = spec()
+    assert value["candidate"].get("mount") is not None
+    value["candidate"]["parameter_basis"] = {"mount": "datasheet"}
+    mount = check(evaluate_substitution(value), "mount_pattern")
+    assert mount["weakest_basis"] == "given"  # the original's pattern states no basis
+    value = spec()
+    value["candidate"]["parameter_basis"] = {"functions": "datasheet"}
+    assert check(evaluate_substitution(value), "required_functions")["weakest_basis"] == "given"
+
+
+@pytest.mark.parametrize("key", ["source", "name"])
+def test_a_label_or_a_provenance_binding_takes_no_basis(key):
+    value = spec()
+    value["candidate"]["parameter_basis"] = {key: "assumed"}
+    with pytest.raises(ValueError, match="does not name a real field"):
+        evaluate_substitution(value)
+
+
 # Digests taken from the code as it stood before parameter_basis existed (main at ace498a5): the specification digest
 # stored with every report, and a digest of the whole report. A specification that states no basis must keep both.
 BEFORE_THE_FIELD_EXISTED = {
