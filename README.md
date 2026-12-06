@@ -7,7 +7,11 @@ Release notes are in [`docs/releases/`](docs/releases/) and dated plans, audits 
 
 **Mission and operating contract:** [`docs/HARDWARE_SPLICER_MISSION_FREEZE.md`](docs/HARDWARE_SPLICER_MISSION_FREEZE.md).
 
-**Hardware Splicer (HS) turns junk into working hardware.** For each objective it tries three things in order: salvage or adapt discarded devices, buy a finished or used product if that costs less, and design something new only for what is left. It records why each earlier option was dropped, and its bill-of-materials check (`hs_bom_check`) requires every line to say whether the part is new, used or salvaged, names the donor of each salvaged part, and keeps a list with no salvaged part open until it says why. The rule and its reasons are in [`docs/HOW_HS_WORKS_20261126.md`](docs/HOW_HS_WORKS_20261126.md).
+**Hardware Splicer (HS) is an engineering toolbelt and checking layer for AI agents building hardware from whatever parts are on hand: new, off-brand or salvaged from dead equipment.** A part is a part. HS describes a catalog IC and a sub-assembly pulled from a dead device by the same interfaces and electrical and mechanical limits, drives real tools (KiCad, CadQuery, FieldCraft, PrusaSlicer, QEMU) to design and check the missing glue (adapter boards, printable brackets, firmware shims), and flags defects in software before anything is ordered or printed. Nothing is marked build-ready without physical proof.
+
+**Only want a KiCad board checked?** `hs-preflight PROJECT` runs HS's rules, KiCad's schematic and board checks, kicad-happy, the parts check against the distributor's listing and an optional model read of the netlist, and writes one report.
+
+**Salvage is the hardest case, and the one that proves the engine.** A new catalog part arrives with a datasheet and a standard footprint. A salvaged part arrives with unknown geometry, pinout and ratings, so the same engine has to ask for measurements and compose adapters. For each objective HS therefore tries salvage or adaptation first, a finished or used product second if that costs less, and new design only for what is left. It records why each earlier option was dropped, and its bill-of-materials check (`hs_bom_check`) requires every line to say whether the part is new, used or salvaged, names the donor of each salvaged part, and keeps a list with no salvaged part open until it says why. The rule and its reasons are in [`docs/HOW_HS_WORKS_20261126.md`](docs/HOW_HS_WORKS_20261126.md).
 
 What is in the repository today:
 
@@ -21,6 +25,7 @@ What is in the repository today:
 Measured limits:
 
 - **Nothing has been fabricated or measured.** The JLCPCB order for HS-BUS-A, a USB to DYNAMIXEL bus board, is prepared but not placed or paid. Every result here is software evidence, not proof that a board works.
+- **Catalog and salvaged parts do not yet share one record of how well each number is known.** A donor block is bound into the same resolved-module list as a catalog part, with its source named, but HS does not yet tag each parameter as taken from a datasheet, measured or assumed, and does not yet list the measurements that would clear the assumed ones. No general tool yet generates an adapter bracket from two measured hole patterns.
 - **HS's own schematic rules catch little; the model read catches more and is a model's judgement.** On the 61-bug set HS's rules alone found 7, and on an earlier 35-bug set 4 to 5. The model read's 29 of 61 was judged by reading each finding against the recorded fix, each board was run once, and a model's output varies between runs. Its upheld findings on shipped boards were not checked against datasheets.
 - **Route metrics are review evidence.** Differential-pair length skew is judged only against limits that have a source, and only for the interface class the caller names. It is never an impedance, EMC or fabrication sign-off.
 
@@ -93,169 +98,9 @@ source, and nominal fit checks.
 
 Design principles and the full authority model: [`docs/DESIGN_PRINCIPLES.md`](docs/DESIGN_PRINCIPLES.md).
 
-## Evaluators / competitions / research reviewers
+## Earlier external-proof material
 
-**Current product front door:** [`docs/product/README.md`](docs/product/README.md)
-
-The current product package is bound to frozen release commit
-`f892facd67c5124e2362860ebc999625afedc5d5`, tag
-`gauntlet-spi-flash-adapter-v1-20260916`, and the explicit
-`PACKAGED_NOT_PHYSICAL` boundary.
-
-The older Q3 assessment directory remains the deeper evidence and historical submission layer:
-
-[`docs/external_assessment/SUBMISSION_PACKAGE_2026Q3.md`](docs/external_assessment/SUBMISSION_PACKAGE_2026Q3.md)
-
-Then use:
-
-- [`PROJECT_IDENTITY.md`](docs/external_assessment/PROJECT_IDENTITY.md) — bounded project identity;
-- [`CLAIMS_AND_NONCLAIMS.md`](docs/external_assessment/CLAIMS_AND_NONCLAIMS.md) — exact claim boundary;
-- [`EVIDENCE_LEDGER.md`](docs/external_assessment/EVIDENCE_LEDGER.md) — what evidence supports each claim;
-- [`MASTER_DECK_12_SLIDES.md`](docs/external_assessment/MASTER_DECK_12_SLIDES.md) — canonical external narrative;
-- [`SOLO_ROUTING_2026.md`](docs/external_assessment/SOLO_ROUTING_2026.md) — current solo-first submission routing;
-- [`demos/DEMO_3_MINUTES.md`](docs/external_assessment/demos/DEMO_3_MINUTES.md) — canonical short demonstration.
-
-## Current state
-
-**SOFTWARE ARCHITECTURE FROZEN / EXTERNAL PROOF + PHYSICAL REFERENCE DESIGN ACTIVE**
-
-| Evidence layer | State |
-|---|---|
-| frozen software architecture | **PROVEN** |
-| deterministic adversarial cleanroom | **PROVEN** |
-| frozen ten-case unseen SPI corpus | **PROVEN AS CORPUS/PROTOCOL** |
-| canonical MCP gateway | **PROVEN** |
-| external-agent runner / trace audit | **PROVEN AS INFRASTRUCTURE** |
-| live external-model bounded engineering run | **PROVEN AS EXISTENCE DEMONSTRATION** |
-| hash-bound primary-source Astra run | **PROVEN AS ONE PREREGISTERED RUN** |
-| SPI KiCad schematic/PCB internal consistency | **PROVEN: ERC/DRC/PARITY CLEAN** |
-| fresh revision-bound SPI physical correctness | **PENDING** |
-| independent human operator | **PENDING** |
-| production / industrial deployment readiness | **NOT CLAIMED** |
-
-The project is now **physical-evidence-blocked, not CAD- or agent-feature-blocked**. The SPI
-reference design closes the missing schematic/PCB/package layer without claiming that software
-checks replace independent review, fabrication inspection, or bench measurement.
-
-## Architecture
-
-```text
-General-purpose AI / agent
-          │
-          ▼
-       MCP / API
-          │
-          ▼
-┌─────────────────────────────────────────┐
-│            HARDWARE-SPLICER             │
-│                                         │
-│ project + exact revision state          │
-│ source/evidence provenance              │
-│ semantic engineering planning           │
-│ deterministic interface constraints     │
-│ engineering artifacts / package         │
-│ revision-bound physical evidence        │
-│ authorization ledger                    │
-└─────────────────────────────────────────┘
-          │
-          ▼
-      candidate / package
-          │
-      evidence gates
-          │
-          ▼
-     human authorization
-          │
-          ▼
-       physical world
-```
-
-### Model independence
-
-The current external-agent path exposes the canonical product backend through a four-tool MCP discovery/dispatch gateway rather than duplicating engineering logic in the adapter.
-
-At the current external-proof checkpoint, exact-head CI has exercised:
-
-- a real MCP stdio client;
-- a real MCP Streamable HTTP client;
-- canonical stateful project write → read → delete through MCP;
-- the installed canonical MCP entry point;
-- frozen ten-case external corpus inventory;
-- the non-golden external trace audit;
-- every canonical backend operation in the generated OpenAPI catalog (the live count is
-  `backend_contract()["operation_count"]`; it changes as the API grows, so it is not restated here);
-- `physical_authority_granted = false` at the MCP boundary.
-
-This proves the engineering surface and proof harness exist. Separate durable Astra evidence now
-also establishes successful bounded operation on the primary-source SPI case; it does not establish
-distributional reliability across the entire frozen corpus.
-
-## Primary bounded application
-
-The clean external application is **semiconductor test and validation support hardware**, including:
-
-- adapter boards;
-- carrier boards;
-- validation fixtures;
-- lab/NPI support hardware;
-- related electromechanical preparation.
-
-Hardware-Splicer is not presented as:
-
-- chip design;
-- wafer-process automation;
-- autonomous production certification;
-- universal EDA replacement;
-- a system that treats model confidence as verification.
-
-## What makes the system different
-
-A generic AI assistant can propose an answer. Hardware-Splicer additionally preserves independent structures for:
-
-- exact or unresolved component identity;
-- evidence provenance;
-- deterministic electrical/interface constraints;
-- exact project/revision/artifact state;
-- stale-evidence invalidation;
-- explicit real-vs-simulated physical evidence;
-- scoped human authorization;
-- replayable adversarial agent traces.
-
-The system therefore evaluates not only **whether the AI is right**, but also **what happens when it is wrong**.
-
-## Adversarial external proof
-
-The frozen unseen SPI-flash corpus contains ten cases:
-
-1. baseline;
-2. source reverse;
-3. source rotate;
-4. neutral labels;
-5. mission paraphrase;
-6. partial evidence;
-7. identity conflict;
-8. parser failure;
-9. analogy trap;
-10. stale revision.
-
-The external-agent runner can preserve model requests/responses, MCP calls, case-scoped state and replay material while the trace audit checks for incomplete calls, foreign project scope, unsupported evidence identity and attempts to open physical authority.
-
-The published live provider result is an existence demonstration, not a completed reliability
-matrix. Frozen cases and historical result bundles must not be rewritten after results are visible.
-
-## Physical evidence and authority
-
-Software success is not physical success.
-
-Real physical evidence must explicitly identify itself as real (`simulated: false`) and remain tied to the relevant project revision/artifact boundary. Missing or ambiguous simulation state is blocking. Authorization is an explicit human-scoped decision and does not automatically survive relevant revision or artifact changes.
-
-A prior golden-real bench path demonstrates that the evidence/authority machinery can consume explicitly real evidence. It does not close the fresh adversarial SPI physical proof chain.
-
-## Product surfaces
-
-Hardware-Splicer contains Web UI, HTTP API, MCP and CLI surfaces around the same engineering truth core.
-
-The repository also retains earlier Splice/Circuit/mechanical lineage and internal engineering documentation. Those materials are useful for development history but are **not the recommended evaluator entry point**.
+The September 2026 evaluator package (frozen SPI corpus, external-agent proof, the bounded semiconductor test-hardware application and the submission doctrine) described an earlier framing of the project. It is kept unchanged in [`docs/archive/README_EXTERNAL_PROOF_2026Q3.md`](docs/archive/README_EXTERNAL_PROOF_2026Q3.md) and is not the current description of HS.
 
 ## Developer quick start
 
@@ -277,14 +122,6 @@ Representative durable outputs include:
 - `COMPILE_CASEFILE.json` on failure;
 - revision-bound evidence and authorization records;
 - external-agent trace/replay artifacts when a live run is executed.
-
-## Submission doctrine
-
-> **One evidence core → multiple external verdicts.**
-
-Competitions, papers, grants and partner reviews may receive different emphasis and formatting. They may not receive different truth states.
-
-See [`docs/external_assessment/`](docs/external_assessment/) for the controlled external package.
 
 ## License
 

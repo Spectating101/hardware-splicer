@@ -83,3 +83,17 @@ fixes the order of strategies and makes salvage visible:
 Why: on 2026-11-26 the rover objective was worked entirely from new parts (US$263) and lost to a US$30-50 consumer robot,
 without HS's own salvage tools (`salvage_plan`, donor intake, teardown search) ever being called.
 
+## Amendment 2026-12-06: one engine, and salvage is its proof
+
+The owner clarified what the 2026-11-26 amendment means for the project's identity: building from junk is a practical
+application and the evidence that the engine works, not a separate product. In the owner's words, "junk or not
+materials are materials, so they shouldn't be treated differently so long as the functionality composition is same."
+
+* HS is one engine: a functional requirement, parts of any origin described by the same interfaces and limits, the
+  missing glue designed (adapter board, printed bracket, firmware shim), each piece checked, a package to build from.
+* A salvaged part differs from a catalog part only in how well its numbers are known. Salvage is the hardest input and
+  therefore the showcase. The strategy order and the parts-list rule of the 2026-11-26 amendment stay in force.
+* `hs-preflight` is the checking half of the same engine, usable alone on any KiCad project.
+* Not yet built as of this date: a per-parameter record of whether a value comes from a datasheet, a measurement or an
+  assumption; the list of measurements that would clear the assumptions; a general adapter-bracket generator.
+
