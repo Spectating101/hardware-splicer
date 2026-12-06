@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `adapter_bracket` | 1091 | 1 | product | TMRC | Printable adapter bracket joining two mounting-hole patterns, with the checks that say whether it is sound. python -m hardware_splicer.adapter_bracket --spec spec.json --out DIR Given two parts descri... |
+| `adapter_bracket` | 1947 | 2 | product | TMRC | Printable adapter bracket joining mounting-hole patterns, with the checks that say whether it is sound. python -m hardware_splicer.adapter_bracket --spec spec.json --out DIR Given parts described by m... |
 | `integrations.fieldcraft` | 1041 | 0 | product | TMRC | FieldCraft CLI (MCP over stdio) integration for quadratic-tet linear static FEM checks. HS never imports FieldCraft; it runs ``fieldcraft-cli`` as a separate program resolved from ``HARDWARE_SPLICER_F... |
 | `mechanical_quadratic_fem` | 901 | 3 | product | MRC | Opt-in second-order displacement FEM for the bounded CAD screening pathway. scikit-fem P2 vector basis on Gmsh *linear-geometry* tetrahedral meshes. The curved STEP surface is approximated by straight... |
 | `construction_alternatives` | 762 | 1 | product | MRC | Sourced, fail-closed construction alternatives for Mecha-Splicer. Never treats a public STL as a tested fastener or substitutes an illustrative thermal/material calculation for product certification. ... |
