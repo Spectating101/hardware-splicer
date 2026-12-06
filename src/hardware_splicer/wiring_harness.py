@@ -438,9 +438,10 @@ def assess_standalone(specification: dict | HarnessSpecification) -> dict:
     )
     materials: dict[str, dict] = {}
     quantities: dict[str, Decimal] = defaultdict(Decimal)
-    for row, quantity, unit in [
-        *((ep, Decimal(1), "ea") for ep in spec.endpoints),
-        *((wire, wire.length_m, "m") for wire in spec.wires),
+    conflicts: list[tuple[str, str]] = []  # rows that share a material_id with an earlier row but declare another part
+    for row, quantity, unit, target in [
+        *((ep, Decimal(1), "ea", ep.endpoint_id) for ep in spec.endpoints),
+        *((wire, wire.length_m, "m", wire.wire_id) for wire in spec.wires),
     ]:
         existing = materials.get(row.material_id)
         if existing is not None:
@@ -449,6 +450,11 @@ def assess_standalone(specification: dict | HarnessSpecification) -> dict:
                     f"material_id {row.material_id!r} is used by both an endpoint and a wire; endpoint materials "
                     "require unit 'ea' and wire materials require unit 'm'"
                 )
+            declared = (row.contract.manufacturer.strip().casefold(), row.contract.mpn.strip(),
+                        row.contract.specification.strip())
+            first = (existing["manufacturer"].strip().casefold(), existing["mpn"].strip(), existing["specification"].strip())
+            if declared != first:
+                conflicts.append((target, row.material_id))
         else:
             materials[row.material_id] = {
                 "material_id": row.material_id,
@@ -473,6 +479,18 @@ def assess_standalone(specification: dict | HarnessSpecification) -> dict:
         ]
     ]
     report = assess_harness(spec, material_lines, source_checks)
+    # assess_harness compares each row with the one material line, which here was copied from the first row; a blank
+    # field on that first row would let a differing later row through, so the comparison is made here in full.
+    already = {(row["target"], row.get("material_id")) for row in report["issues"]
+               if row["code"] == "contract_material_identity_mismatch"}
+    for target, material_id in conflicts:
+        if (target, material_id) not in already:
+            report["issues"].append({"severity": "blocked", "code": "contract_material_identity_mismatch",
+                                     "target": target, "material_id": material_id,
+                                     "reason": "another endpoint or wire uses this material_id for a different part"})
+    if conflicts:
+        report["status"] = "blocked"
+        report["summary"]["blocked_count"] = sum(row["severity"] == "blocked" for row in report["issues"])
     if report["status"] == "passes_declared_checks":
         report["issues"].append({
             "severity": "unresolved",

@@ -232,6 +232,8 @@ def run(target: Path | str | None, *, model_read: bool = False, offline: bool = 
 
     if harness is not None:
         harness_path = Path(harness).expanduser().resolve()
+        if sch is None and target is None and not harness_path.is_file():
+            raise PreflightError(f"{harness_path} is not a harness file, and nothing else was given to check")
 
         def wiring() -> dict[str, Any]:
             from . import wiring_harness as wh
@@ -242,17 +244,22 @@ def run(target: Path | str | None, *, model_read: bool = False, offline: bool = 
         res = attempt("harness", "wiring harness", steps.get("harness", wiring), _harness_rows)
         if res is not None:
             summary = (res.get("report") or {}).get("summary") or {}
-            ran[-1]["counts"] = {
+            own = res.get("harness_issues") or []
+            every = (res.get("report") or {}).get("issues") or []
+            counts = {
                 "endpoints": summary.get("endpoint_count", 0),
                 "wires": summary.get("wire_count", 0),
                 "nets": summary.get("net_count", 0),
-                "blocked": summary.get("blocked_count", 0),
-                "unresolved": summary.get("unresolved_count", 0),
+                "blocked": sum(i.get("severity") == "blocked" for i in own),
+                "unresolved": sum(i.get("severity") == "unresolved" for i in own),
+                "not_assessed_by_a_standalone_check": len(every) - len(own),
             }
+            ran[-1]["counts"] = counts
+            ran[-1]["status"] = res.get("status")
             ran[-1]["note"] = (
-                f"{summary.get('endpoint_count', 0)} endpoints, {summary.get('wire_count', 0)} wires, "
-                f"{summary.get('net_count', 0)} nets; {summary.get('blocked_count', 0)} blocked, "
-                f"{summary.get('unresolved_count', 0)} unresolved"
+                f"{counts['endpoints']} endpoints, {counts['wires']} wires, {counts['nets']} nets; {counts['blocked']} "
+                f"blocked and {counts['unresolved']} unresolved of the harness's own; its materials and contract "
+                f"sources were not assessed, so the check is {res.get('status')} whatever else it found"
             )
             for item in res.get("not_assessed") or []:
                 if item not in never_checked:
@@ -262,6 +269,10 @@ def run(target: Path | str | None, *, model_read: bool = False, offline: bool = 
     look = [r for r in rows if r["tier"] == "look"]
     if rows:
         headline = f"{len(stop)} to stop and look at, {len(look)} worth a look"
+    elif any(r.get("check") == "wiring harness" for r in ran):
+        headline = ("The checks that ran listed nothing specific, and the wiring harness check stays unresolved because "
+                    "its materials and contract sources were not assessed. That is not a statement that the board or "
+                    "harness is right")
     elif ran:
         headline = "The checks that ran found nothing. That is not a statement that the board is right"
     else:

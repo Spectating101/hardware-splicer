@@ -209,3 +209,22 @@ def test_harness_rows_are_the_harness_own_issues_and_what_is_never_assessed_is_s
     assert any("Materials were not assessed" in line for line in report["never_checked"])
     assert report["approved"] is False
 
+
+def test_a_clean_harness_alone_does_not_read_as_nothing_found(tmp_path):
+    from tests.test_harness_check import _clean_power_harness
+
+    path = tmp_path / "clean.json"
+    path.write_text(json.dumps(_clean_power_harness()))
+    report = preflight.run(None, harness=path)
+    assert report["stop_and_look"] == [] and report["worth_a_look"] == []
+    assert "stays unresolved" in report["headline"] and "board or harness" in report["headline"]
+    step = next(r for r in report["ran"] if r["check"] == "wiring harness")
+    assert step["status"] == "unresolved" and step["counts"]["blocked"] == step["counts"]["unresolved"] == 0
+    assert step["counts"]["not_assessed_by_a_standalone_check"] == 8 and "not assessed" in step["note"]
+
+
+def test_a_harness_that_is_not_a_file_fails_when_it_is_all_there_is(tmp_path):
+    with pytest.raises(preflight.PreflightError, match="not a harness file"):
+        preflight.run(None, harness=tmp_path)
+    assert preflight.main(["--harness", str(tmp_path / "missing.json")]) == 2
+

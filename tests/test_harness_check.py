@@ -238,3 +238,23 @@ def test_toolbelt_caps_problems_at_40_lines_with_count_of_rest():
     assert total > 40
     assert len(env["problems"]) == 40
     assert str(total - 38) in env["problems"][-2] and "not assessed by a standalone check" in env["problems"][-1]
+
+
+@pytest.mark.parametrize("first, second", [
+    ({"manufacturer": "Fixture", "mpn": "C1"}, {"manufacturer": "Fixture", "mpn": "C1", "specification": "REV-B"}),
+    ({"manufacturer": "Fixture", "mpn": "C1"}, {"manufacturer": "Other", "mpn": "C1"}),
+])
+def test_two_parts_under_one_material_id_are_blocked_in_either_order(first, second):
+    for a, b in ((first, second), (second, first)):
+        spec = _clean_power_harness()
+        for endpoint, identity in zip(spec["endpoints"], (a, b)):
+            endpoint["material_id"] = "conn"
+            for field in ("manufacturer", "mpn", "specification"):
+                endpoint["contract"].pop(field, None)
+            endpoint["contract"].update(identity)
+        res = wh.assess_standalone(spec)
+        assert res["status"] == "blocked", (a, b)
+        own = [i for i in res["harness_issues"] if i["code"] == "contract_material_identity_mismatch"]
+        assert own and own[0]["severity"] == "blocked"
+        assert res["report"]["summary"]["blocked_count"] >= 1
+
