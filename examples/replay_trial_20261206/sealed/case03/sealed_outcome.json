@@ -1,0 +1,43 @@
+{
+  "case_id": "case03",
+  "build_url": "https://github.com/ConnorSawaya/SightSense/tree/main/hardware/wheel-adapter",
+  "license": "None stated: the repository has no LICENSE file (GitHub API returns no license). Use only as a cited reference.",
+  "what_was_built": {
+    "adapter_type": "Printed shaft-to-wheel hub (build123d, wheel_adapter.py) plus a cap; current revision v5 per README. Marginal case for a hole-pattern tool: the interface is a D-shaft bore, a hex socket and M3 screw holes rather than a bolt-hole pattern.",
+    "dimensions_v5_from_README": {
+      "bore": "6.3 mm diameter, 5.80 mm across the flat, D-shaped from the mouth",
+      "wheel_screw_head_passage": "5.9 mm round, opposite the flat",
+      "shaft_engagement_mm": 11.7,
+      "adapter_starts_off_gearbox_bosses_mm": 2.3,
+      "head_pocket": "round 6.3 mm diameter, 3.3 mm deep, past the shaft tip",
+      "wheel_hex": "11.8 mm across flats, 12 mm long",
+      "pilot": "9.8 mm diameter, 10 mm long, 0.8 mm chamfer",
+      "collar": "hexagon 28 mm across flats (31.4 mm over corners), 8 mm long, corners rounded 3 mm",
+      "overall": "31.4 x 28.0 x 30.0 mm",
+      "screw_holes": "3.6 mm for M3; wheel-screw hole 15 mm long",
+      "nut_slot": "5.8 x 3.2 mm, 3.75 mm out from the bore's flat",
+      "clamp_screw_counterbore": "6.2 mm diameter, 2.0 mm plastic between it and the nut slot",
+      "cap": "20 mm flange, 3 mm thick, 4 mm long 11.8 mm-across-flats hex"
+    },
+    "input_numbers_and_their_basis": "Wheel hex socket 12 mm AF and centre hole 10 mm: 'Measured by the team'. Shaft 6 mm diameter, 14 mm beyond the bosses, flat 12 mm long and 5.4 mm across: 'Published JGY-370 outline drawing; not measured on this motor'. Wheel diameter 85 mm: seller listing, not measured. Pilot length 10 mm: estimate."
+  },
+  "first_attempt_problem": "'An earlier version was test printed. M3 screws would not pass its 3.2 mm holes, and the motor bore did not fit well.' The same README says checking the model also showed that the wheel screw's head could not sit centred at the bottom of the bore 'because the bore's flat ran all the way down'.",
+  "fix": "Commit 63558f0 (2026-10-11) 'Revise the wheel adapter after the first test print': every screw hole 3.6 mm (was 3.2); bore follows the published shaft drawing with a round pocket and passage for the screw head; collar 28 mm across flats (was 22 mm) with the clamp screw head sunk in; nut slot 3.2 mm thick and 3.75 mm out; bore D-shaped from the mouth; parts exported standing upright. Later revisions v4, v5 moved and thickened the nut slot.",
+  "outcome": "partly / fix unverified. The first print demonstrably failed on screw clearance and bore fit (author statement). The revised v5 hub 'has not been printed, fitted or load tested' as of the last README commit (2026-10-13). No later evidence. A fit-test piece (wheel_adapter_fit_test.stl) was added so the bore can be checked before the full print.",
+  "measurements_that_mattered": [
+    {"measurement": "M3 clearance hole 3.2 mm vs 3.6 mm", "tie": "'M3 screws would not pass its 3.2 mm holes'; 'Every screw hole is 3.6 mm.'"},
+    {"measurement": "Motor shaft D-bore: 6.3 mm diameter and 5.8 mm across flat vs shaft 6 mm / flat 5.4 (one seller photo says 5.5)", "tie": "'the motor bore did not fit well'; README: 'The bore takes either; the clamp screw takes up the slack.'"},
+    {"measurement": "Wheel hex 12 mm AF (adapter 11.8) and centre hole 10 mm (pilot 9.8)", "tie": "table 'Where the sizes come from'"},
+    {"measurement": "Hex length vs depth of the wheel's socket, and pilot length 10 mm vs the 10 mm hole depth", "tie": "README 'Still to check' items 2 and 3; pilot length is an estimate"}
+  ],
+  "wiring_as_built": null,
+  "wiring_problem": null,
+  "quotes": [
+    {"quote": "M3 screws would not pass its 3.2 mm holes", "url": "https://github.com/ConnorSawaya/SightSense/blob/main/hardware/wheel-adapter/README.md"},
+    {"quote": "the motor bore did not fit well", "url": "https://github.com/ConnorSawaya/SightSense/blob/main/hardware/wheel-adapter/README.md"},
+    {"quote": "Every screw hole is 3.6 mm.", "url": "https://github.com/ConnorSawaya/SightSense/blob/main/hardware/wheel-adapter/README.md"},
+    {"quote": "has not been printed, fitted or load tested", "url": "https://github.com/ConnorSawaya/SightSense/blob/main/hardware/wheel-adapter/README.md"},
+    {"quote": "Revise the wheel adapter after the first test print", "url": "https://github.com/ConnorSawaya/SightSense/commit/63558f0"}
+  ],
+  "confidence": "High that the numbers match the README tables (read 2026-12-06). The shaft data are not independently verified: they come from a seller outline drawing the builder cites (I could not open the original drawing; RobotShop lists shaft 14 mm long, Kitsguru 15.6 mm). The failure of the first print is the author's statement without photographs. Commit messages are co-authored with an AI assistant. The v5 outcome is unknown. Weakest case in the set on three counts: no licence, no hole pattern, unprinted fix."
+}

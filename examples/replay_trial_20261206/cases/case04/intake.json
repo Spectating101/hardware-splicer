@@ -1,0 +1,71 @@
+{
+  "case_id": "case04",
+  "objective": "Replace the single loud fan in a 1U server power supply with two quiet 40 mm fans, reusing the supply's own fan connector for power and speed control.",
+  "source_urls_public_before_build": [
+    "https://www.noctua.at/en/products/nf-a4x20-pwm/specifications",
+    "https://en.wikipedia.org/wiki/Computer_fan"
+  ],
+  "parts": [
+    {
+      "part_id": "psu_1u",
+      "what": "1U Supermicro server power supply taken from a 2U server (donor unit), with its original small fan and fan connector",
+      "origin": "salvaged",
+      "known_numbers": [
+        {
+          "name": "form_factor",
+          "value": "1U power supply",
+          "unit": "text",
+          "basis": "assumed",
+          "source": "builder describes it as a 1U supply"
+        }
+      ],
+      "unknown_at_start": [
+        "internal opening size and depth available for the fan",
+        "original fan size and connector pinout",
+        "how much airflow and current the supply expects from its fan"
+      ]
+    },
+    {
+      "part_id": "fans_40mm_x2",
+      "what": "Two Noctua NF-A4x20 PWM 40 mm fans (40 x 40 x 20 mm, 4-pin: 12 V, GND, tach, PWM), supplied with a Y-splitter cable",
+      "origin": "new",
+      "known_numbers": [
+        {
+          "name": "frame_size_mm",
+          "value": 40,
+          "unit": "mm",
+          "basis": "datasheet",
+          "source": "Noctua NF-A4x20 PWM specification (40 x 40 x 20 mm)"
+        },
+        {
+          "name": "thickness_mm",
+          "value": 20,
+          "unit": "mm",
+          "basis": "datasheet",
+          "source": "Noctua NF-A4x20 PWM specification"
+        },
+        {
+          "name": "hole_pitch_mm",
+          "value": 32,
+          "unit": "mm",
+          "basis": "datasheet",
+          "source": "Wikipedia 'Computer fan' size table (40 mm -> 32 mm); Noctua specification lists 32 x 32 mm"
+        },
+        {
+          "name": "supply_voltage_v",
+          "value": 12,
+          "unit": "V",
+          "basis": "datasheet",
+          "source": "Noctua NF-A4x20 PWM specification"
+        }
+      ],
+      "unknown_at_start": [
+        "clearance between the two fans needed for good airflow",
+        "wire gauge of the fan leads"
+      ]
+    }
+  ],
+  "joint": "The two new fans are stacked one behind the other, facing the same way, in the opening where the original fan sat (series arrangement through one airflow path); a printed spacer joins them. The fan leads must be connected to the supply's fan connector.",
+  "screws": null,
+  "wiring": "Connect both new fans to the supply's fan connector (+12 V, GND, TACH, PWM) in parallel using spliced wires (the fans also ship with a Y-splitter cable); the connector is a spare from another power supply of the same kind."
+}

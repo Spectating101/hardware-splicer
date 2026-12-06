@@ -1,0 +1,36 @@
+{
+  "case_id": "case03",
+  "objective": "Fit a printed hub so an omni wheel can be driven directly from the 6 mm D-shaped output shaft of a small worm gearmotor.",
+  "source_urls_public_before_build": [
+    "https://www.robotshop.com/products/jgy370-12v-6rpm-high-torque-worm-gear-motor"
+  ],
+  "parts": [
+    {
+      "part_id": "gearmotor",
+      "what": "JGY-370 worm gearmotor with a 6 mm D-shaped output shaft",
+      "origin": "off-brand",
+      "known_numbers": [
+        {"name": "shaft_diameter_mm", "value": 6.0, "unit": "mm", "basis": "datasheet", "source": "seller listings and a published outline drawing (not measured on this motor, per builder)"},
+        {"name": "shaft_length_beyond_gearbox_bosses_mm", "value": 14, "unit": "mm", "basis": "datasheet", "source": "seller listing (RobotShop JGY370 page); other listings give up to 15.6"},
+        {"name": "shaft_flat_across_mm", "value": 5.4, "unit": "mm", "basis": "datasheet", "source": "published JGY-370 outline drawing as cited by the builder (flat to opposite side); not measured on this motor"},
+        {"name": "shaft_flat_length_mm", "value": 12, "unit": "mm", "basis": "datasheet", "source": "published JGY-370 outline drawing as cited by the builder; not measured on this motor"}
+      ],
+      "unknown_at_start": ["exact flat width on this particular motor", "how far the shaft protrudes past the gearbox bosses on this unit"]
+    },
+    {
+      "part_id": "omni_wheel",
+      "what": "Omni wheel from a kit; its own coupling has a 5 mm bore, so it does not go on the 6 mm shaft directly; centre has a hex socket and a round centre hole",
+      "origin": "new",
+      "known_numbers": [
+        {"name": "hex_socket_across_flats_mm", "value": 12, "unit": "mm", "basis": "measured", "source": "builder states the team measured it"},
+        {"name": "centre_hole_diameter_mm", "value": 10, "unit": "mm", "basis": "measured", "source": "builder states the team measured it"},
+        {"name": "coupling_bore_mm", "value": 5, "unit": "mm", "basis": "datasheet", "source": "seller listing, per builder"},
+        {"name": "wheel_diameter_mm", "value": 85, "unit": "mm", "basis": "datasheet", "source": "seller listing, not measured"}
+      ],
+      "unknown_at_start": ["depth of the centre hole", "depth of the hex socket", "whether the far side of the wheel has the same hex socket"]
+    }
+  ],
+  "joint": "Coaxial: the wheel's hex socket and centre hole sit directly on the motor's output shaft through a printed hub; torque must go through the shaft's flat into the wheel's hex; the wheel is also retained axially.",
+  "screws": "M3 screws and nuts for clamping onto the shaft and retaining the wheel.",
+  "wiring": null
+}

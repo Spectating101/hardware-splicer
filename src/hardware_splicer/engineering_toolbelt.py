@@ -153,7 +153,8 @@ def _measurements_needed(args, project):
     for part in args.get("parts") or []:
         part_id = str(part.get("part_id") or "")
         known = (recorded.get(part_id) or {}).get("parameters") or {}
-        parts.append({"part_id": part_id, "parameters": {**(part.get("parameters") or {}), **known}})
+        parts.append({"part_id": part_id, "origin": part.get("origin"),
+                      "parameters": {**(part.get("parameters") or {}), **known}})
     if not parts and not args.get("substitution_report"):
         raise ValueError("give parts ([{part_id, parameters?}] with needs) or a substitution_report")
     res = pp.required_measurements(parts, args.get("needs") or []) if parts else None
@@ -164,8 +165,10 @@ def _measurements_needed(args, project):
         else:
             merged = pp._grouped(res["to_measure"] + res["to_look_up"] + from_report["to_measure"] + from_report["to_look_up"])
             res = {**from_report, **merged}
+    verify = len(res.get("to_verify") or [])
     return _envelope(True, f"{len(res['to_measure'])} to measure ({', '.join(res['instruments']) or 'no instrument'}), "
-                     f"{len(res['to_look_up'])} to look up", res, boundary=res["claim_boundary"])
+                     f"{len(res['to_look_up'])} to look up" + (f", {verify} listed figures to check on the unit" if verify else ""),
+                     res, boundary=res["claim_boundary"])
 
 
 def _record_readings(args, project):
@@ -1830,8 +1833,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "report. Each item says what to measure and how, the instrument, the conditions to state and any safety "
              "warning; readings that could rule the part out come first. Values only a datasheet can give are listed "
              "separately.",
-             _obj({"parts": {"type": "array", "items": {"type": "object"}, "description": "[{part_id, parameters?: {key: "
-                   "{value, unit, basis}}}]; readings already recorded on the project are taken into account"},
+             _obj({"parts": {"type": "array", "items": {"type": "object"}, "description": "[{part_id, origin?: new | salvaged | "
+                   "off-brand, parameters?: {key: {value, unit, basis}}}]; readings already recorded on the project are "
+                   "taken into account. For a salvaged or off-brand part, measurable figures taken from a listing are "
+                   "returned under to_verify"},
                    "needs": {"description": "parameter keys every part needs, or {part_id: [keys]}; a parameter of a "
                              "port is named <port_id>.<key>, for example pwr.fan_running_current_a"},
                    "substitution_report": {"type": "object", "description": "a part-substitution report with its checks"}}, []),

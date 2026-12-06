@@ -386,3 +386,40 @@ def test_measurements_for_substitution_maps_assumed_dependencies_and_keeps_unkno
     assert "no instruction" in pos["ask"]
     assert res["uncovered_codes"] == []
 
+
+def test_a_listed_figure_for_a_salvaged_or_off_brand_part_is_returned_for_checking_on_the_unit():
+    shaft = {"motor_shaft_diameter_mm": {"value": 6.0, "unit": "mm", "basis": "datasheet", "source": "seller listing"},
+             "motor_shaft_flat_thickness_mm": {"value": 5.4, "unit": "mm", "basis": "given"},
+             "stepper_step_angle_deg": {"value": 1.8, "unit": "deg", "basis": "datasheet", "source": "listing"}}
+    needs = list(shaft)
+    off_brand = pp.required_measurements([{"part_id": "motor", "origin": "off-brand", "parameters": shaft}], needs)
+    assert off_brand["to_measure"] == [] and off_brand["instruments"] == []
+    verify = {row["key"]: row for row in off_brand["to_verify"]}
+    assert set(verify) == {"motor_shaft_diameter_mm", "motor_shaft_flat_thickness_mm"}  # the step angle cannot be measured
+    assert "check it on this unit" in verify["motor_shaft_diameter_mm"]["why"]
+    assert verify["motor_shaft_diameter_mm"]["stated"] == {"value": 6.0, "source": "seller listing"}
+    assert verify["motor_shaft_diameter_mm"]["instrument"] == "caliper"
+    for origin in ("new", None):
+        assert pp.required_measurements([{"part_id": "motor", "origin": origin, "parameters": shaft}], needs)["to_verify"] == []
+    measured = pp.apply_readings({"part_id": "motor", "origin": "salvaged", "parameters": shaft}, [
+        {"key": "motor_shaft_diameter_mm", "value": 5.98, "unit": "mm", "instrument": "caliper", "tolerance": 0.02}],
+        allow_override=True)["part"]
+    left = pp.required_measurements([measured], needs)["to_verify"]
+    assert [row["key"] for row in left] == ["motor_shaft_flat_thickness_mm"]
+    env = tb.call("hs_measurements_needed", {"parts": [{"part_id": "motor", "origin": "salvaged", "parameters": shaft}], "needs": needs})
+    assert "2 listed figures to check on the unit" in env["summary"]
+
+
+def test_entries_the_replay_showed_were_missing_are_there():
+    table = pp.table()
+    for key in ("duct_outside_diameter_mm", "duct_inside_diameter_mm", "bore_diameter_mm", "hole_depth_mm",
+                "hex_across_flats_mm", "shaft_protrusion_mm", "printed_test_hole_mm", "printed_length_check_mm"):
+        assert table[key]["measurable"] and table[key]["note"], key
+    assert "name, not a dimension" in table["duct_outside_diameter_mm"]["note"]
+    duct = pp.apply_readings({"part_id": "duct"}, [{"key": "duct_outside_diameter_mm", "value": [100.4, 103.0], "unit": "mm",
+                                                    "instrument": "ruler", "tolerance": 1.0}])
+    assert duct["changed"] == ["duct_outside_diameter_mm"]
+    with pytest.raises(ValueError, match="must state drawn_mm"):
+        pp.apply_readings({"part_id": "plate"}, [{"key": "printed_length_check_mm", "value": 308.2, "unit": "mm",
+                                                  "instrument": "ruler", "tolerance": 0.3}])
+

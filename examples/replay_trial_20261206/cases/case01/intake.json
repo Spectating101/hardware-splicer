@@ -1,0 +1,31 @@
+{
+  "case_id": "case01",
+  "objective": "Connect a 120 mm PC case fan to the end of a 4-inch flexible dryer duct so the fan moves air through the duct.",
+  "source_urls_public_before_build": [
+    "https://en.wikipedia.org/wiki/Computer_fan"
+  ],
+  "parts": [
+    {
+      "part_id": "fan120",
+      "what": "Generic 120 mm computer case fan (square frame, 4 corner mounting holes)",
+      "origin": "off-brand",
+      "known_numbers": [
+        {"name": "frame_size_mm", "value": 120, "unit": "mm", "basis": "datasheet", "source": "Wikipedia 'Computer fan', fan size table"},
+        {"name": "hole_pitch_mm", "value": 105, "unit": "mm", "basis": "datasheet", "source": "Wikipedia 'Computer fan', fan size table (center of mounting hole spacing, square pattern)"}
+      ],
+      "unknown_at_start": ["mounting hole diameter", "fan thickness", "inner bore diameter of the frame"]
+    },
+    {
+      "part_id": "duct4in",
+      "what": "4-inch (nominal) flexible dryer-vent duct, open round end",
+      "origin": "off-brand",
+      "known_numbers": [
+        {"name": "nominal_diameter_in", "value": 4, "unit": "in", "basis": "assumed", "source": "trade size of the duct; builder uses nominal 4 in = 25.4 x 4 mm"}
+      ],
+      "unknown_at_start": ["actual inside and outside diameter of this duct", "how much the diameter varies along the duct", "wall stiffness"]
+    }
+  ],
+  "joint": "The fan sits flat against a plate that has a round opening through it; the duct end must connect to that opening so air passes fan -> opening -> duct. No offset between the fan axis and the duct axis.",
+  "screws": null,
+  "wiring": null
+}
