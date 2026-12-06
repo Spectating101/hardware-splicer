@@ -16,7 +16,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `engineering_status` | 520 | 7 | product | TMRC | Compile one coherent engineering status and ranked next-action surface. |
 | `compiler` | 505 | 2 | product | TMRC | (no description) |
 | `build_compiler` | 498 | 19 | product | TMRC | (no description) |
-| `outside_tools_setup` | 463 | 3 | product | TMRC | Install and check the outside programs HS drives (routers, checkers, solvers, slicers), pinned and in one place. Each integrated tool in ``data/external_tools.json`` is either bundled with HS (data sn... |
+| `outside_tools_setup` | 463 | 4 | product | TMRC | Install and check the outside programs HS drives (routers, checkers, solvers, slicers), pinned and in one place. Each integrated tool in ``data/external_tools.json`` is either bundled with HS (data sn... |
 | `codex_astra_preflight` | 402 | 1 | research | - | Zero-inference preflight and launch planning for Codex/Astra HS experiments. |
 | `codex_astra_raw_document_adjudication` | 383 | 1 | research | - | Preregistered adjudication for the blinded raw-document Astra case. |
 | `frontier_operator_experiment` | 360 | 1 | research | - | Provider-neutral frontier-model experiment support for Hardware-Splicer. This module deliberately performs no network I/O. It constructs provider request templates, estimates text-token cost envelopes... |

@@ -348,7 +348,7 @@ def test_fan_aperture_is_cut_with_a_checked_rim() -> None:
     res = design(_fan_with_opening())
     rim = _check_map(res)["aperture_rim"]
     assert rim["status"] == "pass" and "side_a.aperture_mm" in rim["depends_on"]
-    assert res["apertures"] == [{"side": "side_a", "diameter_mm": 76.0,
+    assert res["apertures"] == [{"side": "side_a", "face": "plate", "diameter_mm": 76.0,
                                  "centre_mm": res["apertures"][0]["centre_mm"]}]
     # The opening sits on the fan pattern's centroid, which is the mean of the fan's hole positions.
     xs, ys = zip(*res["holes"]["side_a"]["positions_mm"])
@@ -381,13 +381,67 @@ def test_assumed_allowable_does_not_give_a_pass() -> None:
     assert "allowable_mpa" in res["assumed_inputs"] and res["verdict"] == "unknown"
 
 
-def test_aperture_is_refused_on_an_angle_bracket_and_keepout_there_is_unknown() -> None:
+def test_keepout_on_an_angle_bracket_is_unknown() -> None:
     angle = {"form": "angle", "side_a": {"holes": [[0, 0], [40, 0]], "screw": "M4"},
              "side_b": {"holes": [[0, 0], [30, 0]], "screw": "M3"}}
-    with pytest.raises(ValueError, match="plate form only"):
-        design({**angle, "side_a": {**angle["side_a"], "aperture_mm": 20.0}})
     res = design({**angle, "side_a": {**angle["side_a"], "keepout": [60.0, 60.0]}})
     assert _check_map(res)["pattern_collision"]["status"] == "unknown" and res["verdict"] == "unknown"
+
+
+UPRIGHT_FAN = {"form": "angle", "side_a": {"holes": [[0, 0], [60, 0]], "screw": "M4"},
+               "side_b": {"holes": [[0, 0], [71.5, 0], [71.5, 71.5], [0, 71.5]], "screw": "M4", "aperture_mm": 76.0},
+               "thickness_mm": 4.0, "bed_mm": [220.0, 220.0]}
+
+
+def test_an_upright_fan_dock_has_its_opening_on_the_upright_leg() -> None:
+    res = design(UPRIGHT_FAN)
+    checks = _check_map(res)
+    assert checks["aperture_rim"]["status"] == "pass" and checks["hole_edge_distance"]["status"] == "pass"
+    (aperture,) = res["apertures"]
+    assert aperture["side"] == "side_b" and aperture["face"] == "upright_leg"
+    xs, zs = zip(*res["holes"]["side_b"]["positions_mm"])
+    assert aperture["centre_mm"] == pytest.approx([sum(xs) / 4, sum(zs) / 4], abs=1e-3)
+    t = res["outline_mm"]["thickness_mm"]
+    assert aperture["centre_mm"][1] - 38.0 >= 2 * t + 4.5 - 1e-6  # the opening clears the corner fillet by its rim
+    assert res["outline_mm"]["upright_leg_mm"] >= aperture["centre_mm"][1] + 38.0 + 4.5 - 0.01
+    too_big = _check_map(design({**UPRIGHT_FAN, "side_b": {**UPRIGHT_FAN["side_b"], "aperture_mm": 96.0}}))
+    assert too_big["aperture_rim"]["status"] == "fail" and "side_b[" in too_big["aperture_rim"]["detail"]
+
+
+def test_an_aperture_on_the_base_leg_alone_grows_that_leg() -> None:
+    res = design({"form": "angle", "side_a": {"holes": [[-25, 0], [25, 0]], "screw": "M3", "aperture_mm": 30.0},
+                  "side_b": {"holes": [[0, 0], [20, 0]], "screw": "M3"}, "thickness_mm": 3.0})
+    (aperture,) = res["apertures"]
+    assert aperture["face"] == "base_leg" and _check_map(res)["aperture_rim"]["status"] == "pass"
+    assert res["outline_mm"]["base_leg_mm"] >= aperture["centre_mm"][1] + 15.0 + 3.4 - 0.01
+
+
+def test_angle_bending_section_loses_the_leg_with_more_cut_out_of_it() -> None:
+    load = {"load_n": 2.0, "lever_mm": 30.0, "allowable_mpa": 50.0}
+    ring = _check_map(design({**UPRIGHT_FAN, **load}))["bending_stress"]
+    assert ring["status"] == "unknown" and "cannot say" in ring["detail"]  # a fan frame is a ring, not a beam
+    small = {**UPRIGHT_FAN, **load, "side_b": {"holes": [[-30, 0], [30, 0]], "screw": "M3", "aperture_mm": 20.0}}
+    res = design(small)
+    net = res["outline_mm"]["width_mm"] - max(2 * 4.5, 2 * 3.4 + 20.0)
+    assert _stress(res) == pytest.approx(6 * 2.0 * 30.0 / (net * 16.0), abs=0.01)
+
+
+def test_built_upright_fan_dock_has_the_volume_of_its_profile_less_holes_and_opening(tmp_path: Path) -> None:
+    import math
+
+    python = _native_cad()
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text(json.dumps(UPRIGHT_FAN), encoding="utf-8")
+    run = subprocess.run([python, "-m", "hardware_splicer.adapter_bracket", "--spec", str(spec_path), "--out", str(tmp_path)],
+                         capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=str(ROOT / "src")), timeout=300,
+                         check=True)
+    res = json.loads(run.stdout)
+    o = res["outline_mm"]
+    t = o["thickness_mm"]
+    profile = o["base_leg_mm"] * t + (o["upright_leg_mm"] - t) * t + (t * t - math.pi * t * t / 4)  # two legs and the fillet
+    circles = math.pi / 4 * (2 * 4.5 ** 2 + 4 * 4.5 ** 2 + 76.0 ** 2)
+    assert res["cad"]["volume_mm3"] == pytest.approx(profile * o["width_mm"] - circles * t, rel=0.003)
+
 
 
 PLAIN = {"form": "plate", "side_a": {"holes": [[0.0, 0.0], [30.0, 0.0]], "screw": "M3"},
@@ -532,3 +586,63 @@ def test_toolbelt_keeps_an_unknown_bracket_open_and_a_failed_rerun_leaves_no_old
     status = tb.call("hs_project_status", {"project_id": pid})["result"]
     assert "adapter_bracket" in {row["check"] for row in status["software_checked"]}
 
+
+
+
+def test_toolbelt_takes_a_side_from_recorded_readings_and_refuses_a_bad_spec_in_plain_words(tmp_path, monkeypatch) -> None:
+    from hardware_splicer import engineering_toolbelt as tb
+
+    _native_cad()
+    monkeypatch.setenv("HARDWARE_SPLICER_PROJECTS_ROOT", str(tmp_path / "projects"))
+    pid = tb.call("hs_project_open", {"objective": "upright fan dock"})["result"]["project_id"]
+    spec = {"form": "angle", "side_a": {"holes": [[0, 0], [60, 0]], "screw": "M4"},
+            "side_b": {"from_part": "fan", "screw": "M4", "aperture_mm": 76.0}, "bed_mm": [220, 220]}
+    missing = tb.call("hs_adapter_bracket", {"project_id": pid, "spec": spec})
+    assert not missing["ok"] and "no hole pattern is recorded for part 'fan'" in missing["problems"][0]
+    assert "Traceback" not in missing["summary"] + " ".join(missing["problems"])
+
+    pitch = {"key": "fan_mount_hole_pitch_mm", "value": 71.5, "unit": "mm"}
+    tb.call("hs_record_readings", {"project_id": pid, "part_id": "fan", "readings": [{**pitch, "basis": "assumed"}]})
+    assumed = tb.call("hs_adapter_bracket", {"project_id": pid, "spec": spec})["result"]
+    assert assumed["inputs"]["side_b.holes"]["basis"] == "assumed" and "side_b.holes" in assumed["assumed_inputs"]
+    assert assumed["verdict"] == "unknown" and assumed["apertures"][0]["face"] == "upright_leg"
+
+    tb.call("hs_record_readings", {"project_id": pid, "part_id": "fan", "readings": [
+        {**pitch, "instrument": "caliper", "tolerance": 0.2}]})
+    measured = tb.call("hs_adapter_bracket", {"project_id": pid, "spec": spec})["result"]
+    assert measured["inputs"]["side_b.holes"]["basis"] == "measured" and measured["assumed_inputs"] == []
+    assert measured["inputs"]["side_b.holes"]["value"] == [[0.0, 0.0], [71.5, 0.0], [71.5, 71.5], [0.0, 71.5]]
+    assert "bracket.step" in measured["files"]
+
+    both = tb.call("hs_adapter_bracket", {"project_id": pid, "spec": {
+        **spec, "side_b": {**spec["side_b"], "holes": [[0, 0]]}}})
+    assert not both["ok"] and "holes or from_part, not both" in both["problems"][0]
+    bad = tb.call("hs_adapter_bracket", {"project_id": pid, "spec": {**spec, "offset_mm": [10, 0]}})
+    assert not bad["ok"] and "offset_mm applies to the plate form only" in bad["problems"][0]
+    assert "Traceback" not in bad["summary"] + " ".join(bad["problems"])
+
+
+def test_tool_schema_says_what_a_first_time_caller_needs() -> None:
+    from hardware_splicer import engineering_toolbelt as tb
+
+    bracket = tb.TOOLS["hs_adapter_bracket"].schema["properties"]
+    text = bracket["spec"]["description"]
+    for phrase in ("diameter", "centroid", "bend line", "from_part", "[width, height]", "{value, basis}"):
+        assert phrase in text, phrase
+    assert "required" in bracket["project_id"]["description"] and "optional" not in bracket["project_id"]["description"]
+    assert "optional" in tb.TOOLS["hs_measurements_needed"].schema["properties"]["project_id"]["description"]
+    assert "<port_id>.<key>" in tb.TOOLS["hs_measurements_needed"].schema["properties"]["needs"]["description"]
+
+
+def test_the_native_interpreter_is_found_through_tools_env_when_the_variable_is_not_set(tmp_path, monkeypatch) -> None:
+    from hardware_splicer import engineering_toolbelt as tb
+    from hardware_splicer import outside_tools_setup as ots
+
+    python = _native_cad()
+    monkeypatch.delenv("HARDWARE_SPLICER_DIGITAL_PYTHON", raising=False)
+    monkeypatch.setattr(ots, "read_env_file", lambda root=None: {"HARDWARE_SPLICER_DIGITAL_PYTHON": python})
+    assert tb._native_python() == python
+    monkeypatch.delenv("HARDWARE_SPLICER_DIGITAL_PYTHON", raising=False)
+    monkeypatch.setattr(ots, "read_env_file", lambda root=None: {})
+    with pytest.raises(RuntimeError, match="tools.env"):
+        tb._native_python()

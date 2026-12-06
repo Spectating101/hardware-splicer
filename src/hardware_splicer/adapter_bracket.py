@@ -5,6 +5,13 @@
 Given two parts described by measured mounting-hole patterns (side A and side B) and metric screw sizes (M2 to M5),
 build either a flat plate or a 90-degree L-bracket (side A on the base leg, side B on the upright leg).
 
+Coordinates: each side gives its holes as [x, y] in millimetres in its own frame, with any origin; only the shape of
+the pattern matters, and it is placed by its centroid. On a plate both patterns lie in one face, side B's centroid at
+offset_mm = [dx, dy] from side A's. On an angle bracket x runs along the bend line for both sides and each pattern is
+centred on the bracket's width; a side's y runs away from the bend line, along the base leg for side A and up the
+upright leg for side B, and the row nearest the bend is placed just clear of the corner fillet. keepout is the
+[width, height] of the part's body around the pattern centroid; bed_mm is the printer bed's [x, y].
+
 Hole clearances come from ISO 273 medium series (in SOURCES): M2 2.4 mm, M2.5 2.9 mm, M3 3.4 mm, M4 4.5 mm, M5 5.5 mm.
 Screw head clearance uses 2 x nominal screw diameter (M2 4.0, M2.5 5.0, M3 6.0, M4 8.0, M5 10.0 mm).
 
@@ -20,9 +27,10 @@ Checks and rules:
 * Minimum thickness: at least 2.4 mm, a rule of thumb for a printed bracket, not a strength figure.
 * Angle inside fillet: an angle bracket includes an inside-corner fillet of radius equal to thickness, reported in the
   outline and checks.
-* Aperture rim (plate only): a side may declare aperture_mm, a round opening centred on its hole pattern (a fan's air
-  path, a motor boss). The solid left between the opening and the plate edge, and between the opening and every hole,
-  is at least 1 x that hole's diameter (the same rule of thumb as the hole web).
+* Aperture rim: a side may declare aperture_mm, the diameter of a round opening centred on the centroid of its hole
+  pattern (a fan's air path, a motor boss). The solid left between the opening and the edge of its face (on an angle
+  bracket, also the corner fillet), and between the opening and every hole on that face, is at least 1 x that hole's
+  diameter (the same rule of thumb as the hole web).
 * Root bending stress: when load_n and a lever_mm above zero are declared, compute simple cantilever bending stress
   sigma = 6 * F * L / (b * t^2) in MPa. The load is taken to act square to the bracket's face, bending it across its
   thickness; a load in the plane of the plate, twisting, shear and bearing are not evaluated. b is the narrower side
@@ -96,6 +104,7 @@ NOT_CHECKED: tuple[str, ...] = (
     "Layer-direction strength, print orientation anisotropy, infill pattern, and print quality are not checked.",
     "Vibration and fatigue, creep, and shock loads are not checked.",
     "Thermal softening near a motor, driver, or enclosed heat source is not checked.",
+    "Whether the assembly stands without tipping, and what the bracket is fastened to, are not checked.",
     "Nothing here has been printed or loaded; print, measure, and load-test the bracket before relying on it.",
 )
 
@@ -373,9 +382,6 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
             spec["allowable_mpa"], "allowable_mpa", allow_zero=False, allow_negative=False
         )
 
-    if form == "angle" and (side_a["aperture"] is not None or side_b["aperture"] is not None):
-        raise ValueError("aperture_mm is supported on the plate form only")
-
     screw_a = SCREWS[side_a["screw"]]
     screw_b = SCREWS[side_b["screw"]]
     d_a, head_a = screw_a["clearance_mm"], screw_a["head_mm"]
@@ -487,8 +493,11 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
     else:
         margin_a = MIN_EDGE_DIAMETERS * d_a
         margin_b = MIN_EDGE_DIAMETERS * d_b
-        x_min = min([rx - margin_a for rx, _ in rel_a] + [rx - margin_b for rx, _ in rel_b])
-        x_max = max([rx + margin_a for rx, _ in rel_a] + [rx + margin_b for rx, _ in rel_b])
+        # An aperture is centred on its side's pattern centroid (0, 0 in that side's own frame) and keeps its rim.
+        reach_a = side_a["aperture"] / 2.0 + MIN_RIM_DIAMETERS * d_a if side_a["aperture"] is not None else 0.0
+        reach_b = side_b["aperture"] / 2.0 + MIN_RIM_DIAMETERS * d_b if side_b["aperture"] is not None else 0.0
+        x_min = min([rx - margin_a for rx, _ in rel_a] + [rx - margin_b for rx, _ in rel_b] + [-reach_a, -reach_b])
+        x_max = max([rx + margin_a for rx, _ in rel_a] + [rx + margin_b for rx, _ in rel_b] + [reach_a, reach_b])
         x_shift = -(x_min + x_max) / 2.0
         width_mm = _ceil_mm(x_max - x_min)
 
@@ -497,18 +506,18 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
         # ... and far enough that a side B screw head (1 x nominal tall) does not meet a side A head.
         y_first_a = max(fillet_end + max(margin_a, head_a / 2.0),
                         thickness_mm + screw_b["nominal_mm"] + head_a / 2.0)
-        y_shift_a = y_first_a - min(ry for _, ry in rel_a)
+        y_shift_a = max(y_first_a - min(ry for _, ry in rel_a), fillet_end + reach_a)
         holes_a_frame = [(rx + x_shift, ry + y_shift_a) for rx, ry in rel_a]
-        base_leg_mm = _ceil_mm(max(y for _, y in holes_a_frame) + margin_a)
+        base_leg_mm = _ceil_mm(max(max(y for _, y in holes_a_frame) + margin_a, y_shift_a + reach_a))
 
         # Upright leg (side B) lies along +Z with base leg in z in [0, t] and fillet ending at z = 2*t.
         z_first_b = fillet_end + max(margin_b, head_b / 2.0)
-        z_shift_b = z_first_b - min(ry for _, ry in rel_b)
+        z_shift_b = max(z_first_b - min(ry for _, ry in rel_b), fillet_end + reach_b)
         holes_b_frame = [(rx + x_shift, ry + z_shift_b) for rx, ry in rel_b]
-        upright_leg_mm = _ceil_mm(max(z for _, z in holes_b_frame) + margin_b)
+        upright_leg_mm = _ceil_mm(max(max(z for _, z in holes_b_frame) + margin_b, z_shift_b + reach_b))
         height_mm = upright_leg_mm
-        centroid_a = (0.0, 0.0)
-        centroid_b = (0.0, 0.0)
+        centroid_a = (x_shift, y_shift_a)  # on the base leg, in (x, y)
+        centroid_b = (x_shift, z_shift_b)  # on the upright leg, in (x, z)
 
         outline_mm = {
             "width_mm": width_mm,
@@ -712,52 +721,57 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
             "depends_on": collision_deps,
         })
 
-    # 3b. Aperture rim: solid left around each round opening (plate only).
+    # 3b. Aperture rim: solid left around each round opening, on the face that carries it.
     apertures: list[dict[str, Any]] = []
-    if form == "plate":
-        rim_issues: list[str] = []
-        min_rim = float("inf")
-        rim_deps = list(geom_deps)
-        all_holes = [("side_a", i, x, y, d_a) for i, (x, y) in enumerate(holes_a_frame)] + [
-            ("side_b", i, x, y, d_b) for i, (x, y) in enumerate(holes_b_frame)
-        ]
-        for side_name, side, (acx, acy), d_own in (
-            ("side_a", side_a, centroid_a, d_a), ("side_b", side_b, centroid_b, d_b)
-        ):
-            if side["aperture"] is None:
-                continue
-            radius = side["aperture"] / 2.0
-            rim_deps.append(f"{side_name}.aperture_mm")
-            apertures.append({"side": side_name, "diameter_mm": side["aperture"],
-                              "centre_mm": [round(acx, 4), round(acy, 4)]})
+    rim_issues: list[str] = []
+    min_rim = float("inf")
+    rim_deps = list(geom_deps)
+    holes_on = {"side_a": [("side_a", i, x, y, d_a) for i, (x, y) in enumerate(holes_a_frame)],
+                "side_b": [("side_b", i, x, y, d_b) for i, (x, y) in enumerate(holes_b_frame)]}
+    for side_name, side, (acx, acy), d_own in (("side_a", side_a, centroid_a, d_a), ("side_b", side_b, centroid_b, d_b)):
+        if side["aperture"] is None:
+            continue
+        radius = side["aperture"] / 2.0
+        rim_deps.append(f"{side_name}.aperture_mm")
+        if form == "plate":
+            face, edge_name = "plate", "the plate edge"
             edge = min(width_mm / 2.0 - abs(acx), height_mm / 2.0 - abs(acy)) - radius
-            min_rim = min(min_rim, edge)
-            if edge + TOL < MIN_RIM_DIAMETERS * d_own:
-                rim_issues.append(f"{side_name} aperture leaves {edge:.2f} mm to the plate edge "
-                                  f"(needs {MIN_RIM_DIAMETERS * d_own:.2f} mm)")
-            for label, idx, hx, hy, d in all_holes:
-                gap = math.hypot(hx - acx, hy - acy) - radius - d / 2.0
-                min_rim = min(min_rim, gap)
-                if gap + TOL < MIN_RIM_DIAMETERS * d:
-                    rim_issues.append(f"{side_name} aperture leaves {gap:.2f} mm to {label}[{idx}] "
-                                      f"(needs {MIN_RIM_DIAMETERS * d:.2f} mm)")
-        if len(apertures) == 2:
-            (ax, ay), (bx, by) = centroid_a, centroid_b
-            gap = math.hypot(ax - bx, ay - by) - (side_a["aperture"] + side_b["aperture"]) / 2.0
+            neighbours = holes_on["side_a"] + holes_on["side_b"]  # both patterns share the one face
+        else:
+            face, edge_name = ("base_leg", "the leg's edge or its corner fillet") if side_name == "side_a" else (
+                "upright_leg", "the leg's edge or its corner fillet")
+            leg = base_leg_mm if side_name == "side_a" else upright_leg_mm
+            edge = min(width_mm / 2.0 - abs(acx), leg - acy, acy - 2.0 * thickness_mm) - radius
+            neighbours = holes_on[side_name]  # the other pattern is on the other leg
+        apertures.append({"side": side_name, "face": face, "diameter_mm": side["aperture"],
+                          "centre_mm": [round(acx, 4), round(acy, 4)]})
+        min_rim = min(min_rim, edge)
+        if edge + TOL < MIN_RIM_DIAMETERS * d_own:
+            rim_issues.append(f"{side_name} aperture leaves {edge:.2f} mm to {edge_name} "
+                              f"(needs {MIN_RIM_DIAMETERS * d_own:.2f} mm)")
+        for label, idx, hx, hy, d in neighbours:
+            gap = math.hypot(hx - acx, hy - acy) - radius - d / 2.0
             min_rim = min(min_rim, gap)
-            if gap + TOL < MIN_RIM_DIAMETERS * max(d_a, d_b):
-                rim_issues.append(f"the two apertures leave {gap:.2f} mm between them")
-        if apertures:
-            checks.append({
-                "id": "aperture_rim",
-                "status": "fail" if rim_issues else "pass",
-                "detail": ("; ".join(rim_issues[:3]) + (f" (+{len(rim_issues) - 3} more)" if len(rim_issues) > 3 else "")
-                           + " (1x hole diameter, rule of thumb, not a rating)"
-                           if rim_issues else
-                           f"least solid around an aperture is {min_rim:.2f} mm, meeting 1x hole diameter "
-                           "(rule of thumb, not a rating)"),
-                "depends_on": list(dict.fromkeys(rim_deps)),
-            })
+            if gap + TOL < MIN_RIM_DIAMETERS * d:
+                rim_issues.append(f"{side_name} aperture leaves {gap:.2f} mm to {label}[{idx}] "
+                                  f"(needs {MIN_RIM_DIAMETERS * d:.2f} mm)")
+    if len(apertures) == 2 and form == "plate":
+        (ax, ay), (bx, by) = centroid_a, centroid_b
+        gap = math.hypot(ax - bx, ay - by) - (side_a["aperture"] + side_b["aperture"]) / 2.0
+        min_rim = min(min_rim, gap)
+        if gap + TOL < MIN_RIM_DIAMETERS * max(d_a, d_b):
+            rim_issues.append(f"the two apertures leave {gap:.2f} mm between them")
+    if apertures:
+        checks.append({
+            "id": "aperture_rim",
+            "status": "fail" if rim_issues else "pass",
+            "detail": ("; ".join(rim_issues[:3]) + (f" (+{len(rim_issues) - 3} more)" if len(rim_issues) > 3 else "")
+                       + " (1x hole diameter, rule of thumb, not a rating)"
+                       if rim_issues else
+                       f"least solid around an aperture is {min_rim:.2f} mm, meeting 1x hole diameter "
+                       "(rule of thumb, not a rating)"),
+            "depends_on": list(dict.fromkeys(rim_deps)),
+        })
 
     # 4. Print bed fit.
     bed_x, bed_y = bed_mm
@@ -835,8 +849,9 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
     else:
         holes_a_mm, holes_b_mm = d_a * len(holes_a_frame), d_b * len(holes_b_frame)
         if form == "angle":
-            # A section across one leg can cut that leg's holes only.
-            root_b_mm = width_mm - max(holes_a_mm, holes_b_mm)
+            # A section across one leg can cut that leg's holes and aperture only.
+            cut = {a["side"]: a["diameter_mm"] for a in apertures}
+            root_b_mm = width_mm - max(holes_a_mm + cut.get("side_a", 0.0), holes_b_mm + cut.get("side_b", 0.0))
         else:
             assert offset_mm is not None
             dx, dy = offset_mm
@@ -989,6 +1004,16 @@ def build(design_result: dict[str, Any], out_dir: str | Path) -> dict[str, Any]:
                 .circle(rb)
                 .extrude(t / 2.0 + 1.0, both=True)
                 .translate((float(hx), t / 2.0, float(hz)))
+            )
+            body = body.cut(cutter)
+        for aperture in design_result.get("apertures") or []:
+            acx, acy = (float(v) for v in aperture["centre_mm"])
+            plane, where = ("XY", (acx, acy, t / 2.0)) if aperture["side"] == "side_a" else ("XZ", (acx, t / 2.0, acy))
+            cutter = (
+                cq.Workplane(plane)
+                .circle(float(aperture["diameter_mm"]) / 2.0)
+                .extrude(t / 2.0 + 1.0, both=True)
+                .translate(where)
             )
             body = body.cut(cutter)
 
