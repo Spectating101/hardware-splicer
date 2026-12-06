@@ -515,16 +515,26 @@ def _price(args, _project):
                      sources=[jlcparts_lookup.SOURCE])
 
 
-REVIEW_NAMES = {"kicad_erc": "KiCad ERC", "kicad_happy": "kicad-happy"}
+REVIEW_NAMES = {"kicad_erc": "KiCad ERC", "kicad_happy": "kicad-happy", "model_read": "model read"}
 
 
 def _review_schematic(args, project):
     """HS's rules plus, by default, KiCad's ERC and kicad-happy: on the held-out benchmark the three together caught
-    14 of 35 real bugs against 9 for the best alone, so the combined review is the default; also: [] runs HS's alone."""
+    14 of 35 real bugs against 9 for the best alone, so the combined review is the default; also: [] runs HS's alone.
+    model_read is opt-in: on a later 61-bug set it caught 29 and the three others 20 together (36 with it), but it spends model usage."""
     from . import kicad_design_review
     wanted = args["also"] if "also" in args else list(kicad_design_review.ALSO)
     also = tuple(a for a in (wanted or []) if a in kicad_design_review.ALSO)
-    res = kicad_design_review.review_schematic(_readable(str(args["schematic"]), project), args.get("mates"), also)
+    schematic = _readable(str(args["schematic"]), project)
+    res = kicad_design_review.review_schematic(schematic, args.get("mates"), also)
+    if "model_read" in (wanted or []):
+        # Asked for by name only: it spends model usage, and its findings are a model's judgement on verified connections.
+        from . import kicad_model_review
+        try:
+            read = kicad_model_review.review_schematic(schematic)
+        except (kicad_design_review.KicadReviewError, OSError) as exc:
+            read = {"ran": False, "why": str(exc)[:200], "findings": []}
+        res.setdefault("also", {})["model_read"] = read
     findings = res.get("findings", [])
     problems = [f"{f.get('rule')}: {f.get('message') or f.get('detail')}" for f in findings if f.get("severity", "error") == "error"]
     parts = [f"HS {len(findings)} findings"]
@@ -534,6 +544,10 @@ def _review_schematic(args, project):
             parts.append(f"{label} not run ({other.get('why')})")
             continue
         counts = other.get("counts") or {}
+        if name == "model_read":
+            parts.append(f"{label} {counts.get('upheld', 0)} upheld on a second look, {counts.get('disputed', 0)} disputed, "
+                         f"{counts.get('dropped_unverified', 0)} dropped for citing connections the netlist lacks")
+            continue
         parts.append(f"{label} " + ", ".join(f"{n} {sev}{'s' if n != 1 else ''}" for sev, n in counts.items()))
         problems += [f"{label} {f.get('rule') or f.get('type')}: {f.get('message')}" for f in other.get("findings", [])
                      if f.get("severity") == "error"]
@@ -1777,9 +1791,11 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              check_key=lambda a: "bom_check"),
     ToolSpec("hs_review_kicad_schematic", "Review any KiCad schematic from KiCad's own netlist (UART crossings, power pins on the "
              "wrong rail, I2C pull-ups and SDA/SCL names, MOSFET and BJT orientation, diodes across rails, USB-C CC, datasheet "
-             "pull-ups, pinouts against KiCad's library). also: [\"kicad_erc\", \"kicad_happy\"] adds their findings beside HS's.",
+             "pull-ups, pinouts against KiCad's library). also: [\"kicad_erc\", \"kicad_happy\"] adds their findings beside HS's "
+             "(the default); adding \"model_read\" has a language model read the whole netlist for defects no rule lists, and "
+             "reports only findings whose cited connections HS found in the netlist.",
              _obj({"schematic": {"type": "string"}, "mates": {"type": "object"},
-                   "also": {"type": "array", "items": {"type": "string", "enum": ["kicad_erc", "kicad_happy"]}}}, ["schematic"]),
+                   "also": {"type": "array", "items": {"type": "string", "enum": ["kicad_erc", "kicad_happy", "model_read"]}}}, ["schematic"]),
              _review_schematic),
     ToolSpec("hs_component_board", "Build a board from a component-level JSON design: schematic from the KiCad libraries with "
              "read-back parity and ERC; optionally the PCB (parts without pcb_xy are placed by HS by connectivity, steered by "

@@ -1,0 +1,337 @@
+"""A model reads a KiCad netlist the way a reviewing engineer would, and HS checks every connection it cites.
+
+The rule checks in ``kicad_design_review`` know a fixed list of defects. Most real schematic bugs are not on any list:
+two signals swapped between parts whose pins are named, a control pin left floating that the part's datasheet says must
+be tied, a strapping pin used for a bus, a supply on the wrong pin of a connector. Finding those takes knowing the parts.
+A language model knows many parts; it also invents connections. So:
+
+1. HS writes the netlist as a plain digest: each part with its pins, pin types and the net each pin is on.
+2. The model returns findings. Each finding must cite the connections it rests on as (part, pin, net) triples.
+3. HS checks every triple against the netlist. A finding that cites a part, pin or connection the netlist does not
+   contain is dropped and counted; it is never shown as a finding.
+4. A second call is given the surviving findings and told to refute each one from the netlist and the parts' datasheets.
+   Each finding is then reported with its standing: "upheld" (the second look agrees it would stop the board working) or
+   "disputed" (it does not, with its reason). Disputed findings stay in the report, after the upheld ones: on the 35 real
+   bugs of the 27 November held-out set, 3 of the first read's 14 catches were disputed by the second look.
+
+Measured on 61 real bugs from projects no checker here had seen (examples/schematic_bug_benchmark/heldout3_benchmark_20261206.json,
+this module frozen before the set was opened): 29 caught, against 20 for KiCad ERC, kicad-happy and HS's rules together, and 36
+with all four. On 33 shipped open boards: 8 upheld findings, 26 boards with none.
+
+What survives is a reason to look: the connections are verified, the engineering judgement is the model's and is not.
+Nothing here approves a design, and a clean result is not a statement that the schematic is right.
+
+    PYTHONPATH=src python -m hardware_splicer.kicad_model_review board.kicad_sch   # or a .net file
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any, Callable
+
+from .kicad_design_review import KicadReviewError, parse_netlist
+
+SCHEMA = "hardware_splicer.kicad_model_review.v1"
+BOUNDARY = ("A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; "
+            "it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.")
+DEFAULT_MODEL = "sonnet"
+MAX_DIGEST_CHARS = 120_000
+MAX_FINDINGS = 12
+CONFIDENCE = ("high", "medium", "low")
+_UNCONNECTED = re.compile(r"^unconnected-\(", re.I)
+_PASSIVE_REF = re.compile(r"^(R|C|L|FB|D|LED|TP|JP|SW|F|Y|X)\d", re.I)
+
+SYSTEM = ("You are a senior electronics engineer reviewing a schematic netlist before the board is ordered. "
+          "You are precise, you know common parts' datasheets, and you report only defects you can point to.")
+
+PROMPT = """Below is the netlist of a KiCad schematic, written part by part. Each pin line reads
+
+    <pin number> <pin name> [<electrical type>] -> <net name>
+
+"(unconnected)" means the pin is on a net by itself. A net named like Net-(U1-PA0) is unnamed in the schematic; its name
+only says one pin that is on it. The NETS section lists, for every net with two or more pins, all the pins on it.
+
+Find wiring defects that would stop the circuit working or damage a part. Look for, among anything else you recognise:
+- signals swapped between two parts whose pins are named (data in/out, clocks, transmit/receive, differential pairs,
+  tip/ring, inputs and outputs of buffers, gates and amplifiers);
+- supply and ground on the wrong pins of a part or connector, inverted supply rails, a supply pin fed from the wrong rail
+  or from nothing;
+- an input, enable, reset, boot, mode or address pin left floating, or on a label that reaches nothing else, when the
+  part needs it tied; a missing pull-up or pull-down the part's datasheet or the bus standard requires (open-drain
+  outputs, I2C, MOSFET gates driven from a pin that floats at reset, boot and strap pins);
+- a pin used for something the part forbids or that upsets start-up (strapping pins, input-only pins used as outputs,
+  pins reserved for flash or memory);
+- two nets that should be one (a label misspelled so a pin reaches nothing), or one net that joins things that must
+  be separate (a short through a wrongly numbered symbol, outputs tied together);
+- polarity of diodes, LEDs, electrolytic and tantalum capacitors, transistors and connectors with a standard pinout;
+- a connector whose pin order does not match the standard or the named module that plugs into it.
+
+Rules for your answer:
+- Report only what the netlist shows. Every finding must cite the exact connections it rests on, copied from the
+  netlist: the part designator, the pin number and the net name. A finding citing a connection that is not in the
+  netlist is discarded.
+- Do not report style, missing decoupling, missing test points, unused GPIO, part choice, or anything you would only
+  call a recommendation. Do not report a pin marked (unconnected) unless leaving it open breaks the part.
+- Net names can be named from either end: a net called RX on a part's TX pin is normal. Judge by pin functions.
+- If you are not sure of a part's pinout or requirement, say so in "confidence" rather than guessing.
+- At most {max_findings} findings, the most serious first. If you find nothing, return an empty list.
+
+Return one JSON object:
+{{"findings": [{{"title": "<one line>", "defect": "<what is wrong, in one or two sentences>",
+  "why": "<the part requirement, standard or datasheet fact it rests on>", "fix": "<what to change>",
+  "confidence": "high|medium|low",
+  "connections": [{{"ref": "U1", "pin": "3", "net": "/SDA"}}]}}]}}
+
+NETLIST
+{digest}
+"""
+
+
+def digest(model: dict[str, Any], max_chars: int = MAX_DIGEST_CHARS) -> str:
+    """The netlist as text a reader can follow: parts with their pins, then nets with their pins."""
+    comps, nets = model["components"], model["nets"]
+    pin_net: dict[tuple[str, str], str] = {}
+    for name, nodes in nets.items():
+        for n in nodes:
+            pin_net[(n["ref"], n["pin"])] = name
+    node_info = {(n["ref"], n["pin"]): n for nodes in nets.values() for n in nodes}
+
+    def net_label(name: str | None) -> str:
+        if name is None or _UNCONNECTED.match(name) or len(nets.get(name, [])) < 2:
+            return "(unconnected)"
+        return name
+
+    def sort_key(ref: str) -> tuple[int, str, int]:
+        m = re.match(r"([A-Za-z_]+)(\d+)", ref)
+        return (1 if _PASSIVE_REF.match(ref) else 0, m.group(1) if m else ref, int(m.group(2)) if m else 0)
+
+    lines: list[str] = ["PARTS"]
+    for ref in sorted(comps, key=sort_key):
+        comp = comps[ref]
+        head = f"{ref}  value={comp['value']!r}  symbol={comp['lib']}:{comp['part']}"
+        if comp.get("description"):
+            head += f"  ({comp['description'][:90]})"
+        if comp.get("footprint"):
+            head += f"  footprint={comp['footprint']}"
+        pins = comp.get("pins") or []
+        seen = {p["num"] for p in pins}
+        # A symbol whose library entry was not exported still has its nodes: read the pins from the nets.
+        extra = sorted({(r, p) for (r, p) in node_info if r == ref and p not in seen})
+        rows = [(p["num"], p["name"], p["type"]) for p in pins] + [(p, node_info[(r, p)]["function"], node_info[(r, p)]["type"]) for r, p in extra]
+        if len(rows) <= 2 and _PASSIVE_REF.match(ref):
+            ends = " <-> ".join(net_label(pin_net.get((ref, num))) for num, _n, _t in rows)
+            lines.append(f"{head}  :  {ends}")
+            continue
+        lines.append(head)
+        for num, name, kind in rows:
+            lines.append(f"    {num} {name or '~'} [{kind or '?'}] -> {net_label(pin_net.get((ref, num)))}")
+    lines.append("")
+    lines.append("NETS")
+    for name in sorted(nets):
+        nodes = nets[name]
+        if len(nodes) < 2:
+            continue
+        members = ", ".join(f"{n['ref']}.{n['pin']}" + (f"({n['function']})" if n["function"] and n["function"] != n["pin"] else "") for n in nodes[:40])
+        more = f", and {len(nodes) - 40} more" if len(nodes) > 40 else ""
+        lines.append(f"{name}: {members}{more}")
+    text = "\n".join(lines)
+    if len(text) > max_chars:
+        text = text[:max_chars] + "\n[netlist cut here: the schematic is larger than this review reads in one pass]"
+    return text
+
+
+def _loads(content: str) -> dict[str, Any] | None:
+    content = content.strip()
+    if content.startswith("```"):
+        content = "\n".join(content.splitlines()[1:-1])
+    try:
+        data = json.loads(content)
+    except ValueError:
+        start, end = content.find("{"), content.rfind("}")
+        if start < 0 or end <= start:
+            return None
+        try:
+            data = json.loads(content[start:end + 1])
+        except ValueError:
+            return None
+    return data if isinstance(data, dict) else None
+
+
+def verify(model: dict[str, Any], raw: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split the model's findings into those whose every cited connection is in the netlist, and the rest with the reason."""
+    comps, nets = model["components"], model["nets"]
+    pin_net = {(n["ref"], n["pin"]): name for name, nodes in nets.items() for n in nodes}
+    kept: list[dict[str, Any]] = []
+    dropped: list[dict[str, Any]] = []
+    for item in raw[:MAX_FINDINGS * 2]:
+        if not isinstance(item, dict):
+            continue
+        title = str(item.get("title") or item.get("defect") or "")[:200]
+        conns = item.get("connections")
+        if not isinstance(conns, list) or not conns:
+            dropped.append({"title": title, "why_dropped": "cites no connection"})
+            continue
+        bad = None
+        checked: list[dict[str, str]] = []
+        for c in conns[:20]:
+            if not isinstance(c, dict):
+                bad = "a cited connection is not a part, pin and net"
+                break
+            ref, pin, net = str(c.get("ref") or ""), str(c.get("pin") or ""), str(c.get("net") or "")
+            if ref not in comps:
+                bad = f"cites {ref or 'a part'}, which is not in the netlist"
+                break
+            actual = pin_net.get((ref, pin))
+            if actual is None:
+                bad = f"cites {ref} pin {pin}, which is not in the netlist"
+                break
+            open_pin = bool(_UNCONNECTED.match(actual)) or len(nets.get(actual, [])) < 2
+            said_open = net in ("", "(unconnected)") or bool(_UNCONNECTED.match(net))
+            if not (actual == net or (open_pin and said_open)):
+                bad = f"cites {ref} pin {pin} on {net or 'no net'}; the netlist has it on {'no other pin' if open_pin else actual}"
+                break
+            checked.append({"ref": ref, "pin": pin, "net": "(unconnected)" if open_pin else actual})
+        if bad:
+            dropped.append({"title": title, "why_dropped": bad})
+            continue
+        confidence = str(item.get("confidence") or "").lower()
+        kept.append({
+            "severity": "warning", "rule": "model_read", "title": title,
+            "message": str(item.get("defect") or title)[:600], "why": str(item.get("why") or "")[:600], "fix": str(item.get("fix") or "")[:400],
+            "confidence": confidence if confidence in CONFIDENCE else "low",
+            "components": sorted({c["ref"] for c in checked}), "connections": checked,
+            "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+        })
+    return kept[:MAX_FINDINGS], dropped
+
+
+SECOND_LOOK = """Another engineer reviewed the schematic netlist below and raised the findings listed after it. Your job is to
+try to knock each one down. For each finding, re-read the connections in the netlist and decide:
+
+- "upheld": the netlist shows exactly what the finding says, the part really behaves as claimed, and as wired the circuit
+  would malfunction, fail to start, or be damaged. You would stop the board order for it.
+- "withdrawn": anything else. The connection is not as described; the part's pinout, ratings or requirements are not as
+  claimed or you cannot be sure of them; the part has an internal pull-up, pull-down or default that makes it work; the
+  design choice is unusual but works; it is an option, a jumper or an unpopulated part; it is a matter of margin, tuning
+  or taste; or the netlist cannot tell (a value, a footprint, firmware, or an off-board part decides it).
+
+Be strict. A reviewer who cries wolf is ignored, so withdraw when in doubt. Symbols with repeated or odd pin numbers,
+nets named from the other end, and off-board connections are common and are not defects.
+
+Return one JSON object: {{"verdicts": [{{"n": 1, "verdict": "upheld|withdrawn", "reason": "<one sentence>"}}]}}
+with one entry per finding, in order.
+
+NETLIST
+{digest}
+
+FINDINGS
+{findings}
+"""
+
+
+def second_look(model: dict[str, Any], findings: list[dict[str, Any]], ask: Callable[[str], dict[str, Any]],
+                text: str | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str | None]:
+    """Ask again, adversarially. Returns (upheld, disputed, why it did not run or None). A finding with no verdict is disputed."""
+    if not findings:
+        return [], [], None
+    listed = "\n".join(
+        f"{i}. {f['title']}\n   what: {f['message']}\n   why: {f['why']}\n   connections: "
+        + "; ".join(f"{c['ref']} pin {c['pin']} on {c['net']}" for c in f["connections"]) for i, f in enumerate(findings, start=1))
+    reply = ask(SECOND_LOOK.format(digest=text if text is not None else digest(model), findings=listed))
+    if not reply.get("ok"):
+        return [], [], f"no model answered the second look ({reply.get('error') or 'unknown'})"
+    data = _loads(str(reply.get("content") or ""))
+    rows = data.get("verdicts") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        return [], [], "the second look's reply was not the JSON asked for"
+    said: dict[int, tuple[str, str]] = {}
+    for row in rows:
+        if isinstance(row, dict):
+            try:
+                said[int(row.get("n"))] = (str(row.get("verdict") or "").lower(), str(row.get("reason") or "")[:300])
+            except (TypeError, ValueError):
+                continue
+    upheld, withdrawn = [], []
+    for i, f in enumerate(findings, start=1):
+        verdict, reason = said.get(i, ("", "the second look gave no verdict"))
+        if verdict == "upheld":
+            upheld.append({**f, "standing": "upheld", "second_look": reason})
+        else:
+            withdrawn.append({**f, "severity": "info", "standing": "disputed", "second_look": reason})
+    return upheld, withdrawn, None
+
+
+def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None = None, model_name: str | None = None,
+           timeout_s: int = 420, second: bool = True) -> dict[str, Any]:
+    """Review a parsed netlist. ``ask`` takes the prompt and returns ``{ok, content, model?}``; the default is HS's text model chain.
+    ``second`` runs the adversarial second look; without it every verified finding of the first read is reported."""
+    text = digest(model)
+    prompt = PROMPT.format(digest=text, max_findings=MAX_FINDINGS)
+    if ask is None:
+        from .integrations.llm_text_client import call_llm_chat
+
+        chosen = model_name or os.getenv("HARDWARE_SPLICER_REVIEW_MODEL") or DEFAULT_MODEL
+
+        def ask(p: str) -> dict[str, Any]:
+            return call_llm_chat(p, model=chosen, stage="schematic_review", json_mode=True, timeout_s=timeout_s, system=SYSTEM)
+    reply = ask(prompt)
+    base = {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "components": len(model["components"]), "nets": len(model["nets"]),
+            "digest_chars": len(text), "digest_cut": text.endswith("in one pass]")}
+    if not reply.get("ok"):
+        return {**base, "ran": False, "why": f"no model answered ({reply.get('error') or 'unknown'})", "findings": [], "dropped": []}
+    data = _loads(str(reply.get("content") or ""))
+    if data is None or not isinstance(data.get("findings"), list):
+        return {**base, "ran": False, "why": "the model's reply was not the JSON asked for", "findings": [], "dropped": []}
+    kept, dropped = verify(model, data["findings"])
+    second_note = None
+    if second and kept:
+        upheld, disputed, second_note = second_look(model, kept, ask, text)
+        if second_note is None:
+            kept = upheld + disputed
+    for f in kept:
+        f.setdefault("standing", "not second-checked")
+    return {**base, "ran": True, "model": reply.get("model"), "provider": reply.get("provider"), "findings": kept, "dropped": dropped,
+            **({"second_look_note": second_note} if second_note else {}),
+            "counts": {"reported": len(kept), "upheld": sum(f["standing"] == "upheld" for f in kept),
+                       "disputed": sum(f["standing"] == "disputed" for f in kept), "dropped_unverified": len(dropped),
+                       **{c: sum(f["confidence"] == c for f in kept) for c in CONFIDENCE}}}
+
+
+def review_schematic(path: Path, **kwargs: Any) -> dict[str, Any]:
+    path = Path(path)
+    if path.suffix == ".net":
+        return review(parse_netlist(path.read_text(encoding="utf-8", errors="replace")), **kwargs)
+    from .model3d import resolve_kicad_cli
+
+    cli = resolve_kicad_cli()
+    if cli is None:
+        raise KicadReviewError("kicad-cli not found: install KiCad or set HARDWARE_SPLICER_KICAD_CLI")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "board.net"
+        run = subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadsexpr", "--output", str(out), str(path)],
+                             capture_output=True, text=True, timeout=300, check=False)
+        if not out.exists():
+            raise KicadReviewError(f"kicad-cli could not export a netlist: {run.stderr.strip()[:300]}")
+        return review(parse_netlist(out.read_text(encoding="utf-8", errors="replace")), **kwargs)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 1:
+        print(__doc__, file=sys.stderr)
+        return 2
+    try:
+        print(json.dumps(review_schematic(Path(args[0])), indent=2))
+    except (KicadReviewError, OSError, subprocess.SubprocessError) as exc:
+        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

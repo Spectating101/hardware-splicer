@@ -1,0 +1,898 @@
+[
+ {
+  "repo": "feastorg/Slice_TEMP_NUCL_L4L",
+  "sha": "11e0825589acc59f32b97b43fe35e0426be1ce07",
+  "parent": "dd7172ca529bd968cba18b16ca94d0a03f760bd2",
+  "schematic": "hardware/BREAD_Slice.kicad_sch",
+  "message": "fix(hw): pull the e-stop line down and divide it for the MCU (#13)"
+ },
+ {
+  "repo": "feastorg/Slice_TEMP_PICO_L4L",
+  "sha": "4b6be7259c77d3044ec59ca117b28392dc76692f",
+  "parent": "6aefdea74b2ecd0b02ed96db258ade0d7e268456",
+  "schematic": "hardware/BREAD_Slice.kicad_sch",
+  "message": "fix(hw): pull the e-stop line down and divide it for the MCU (#13)"
+ },
+ {
+  "repo": "feastorg/Slice_VCDC",
+  "sha": "cfdd09593e4a229dad8aa37b30dfc9e5c87d5519",
+  "parent": "1f6b9aa34bd58757e39d5255ab795229d2035b23",
+  "schematic": "hardware/BREAD_Slice.kicad_sch",
+  "message": "fix(hw): close U5 as a unity-gain follower so VREF sits at 2.5 V (#11)"
+ },
+ {
+  "repo": "feastorg/Slice_HEAT",
+  "sha": "19f8396b4053b7cb708a264ede5079d23df70a98",
+  "parent": "1c81b863dd9359737661bd821bca3ed47f0ac007",
+  "schematic": "hardware/BREAD_Slice.kicad_sch",
+  "message": "fix(sch): pull E_STOP down through 100k so an unwired line reads low (#8)"
+ },
+ {
+  "repo": "naseef139/Power-Distribution-PCB",
+  "sha": "fe2bd0c645fe9360da172d23a3865bc30b665c31",
+  "parent": "ec634c51d95b190b5a821ce0fd30cfe613380a1a",
+  "schematic": "manriix-power.kicad_sch",
+  "message": "Fix XT30 output polarity (E-15)"
+ },
+ {
+  "repo": "NexoZegknost/nrf54l15-BLE-EnvironmentalSensor-PCB",
+  "sha": "07ff2ef3d8de074b517b134f19a4bd6d37a2f8c2d138d0571b2140882b88de29",
+  "parent": "3bce309c5f6c6e1ceb171ef94b8947ff401d38db4bd61cf190756082223a59e8",
+  "schematic": "Hardware/KiCad/BLE_EnvSensor.kicad_sch",
+  "message": "Fix KiCad ERC findings and add CR2032 holder footprint"
+ },
+ {
+  "repo": "pdarlin/ece362-game-controller",
+  "sha": "e3d747d1edbe8ce06f2b062421e5a757fd9b648d",
+  "parent": "0b0eee3fff7252939a575a657c3305dd36327013",
+  "schematic": "hardware/pcb/pcb.kicad_sch",
+  "message": "Fix schematic and match pins.h to the routed board's pin map"
+ },
+ {
+  "repo": "electron-rare/Batterie_parallelator-power6tm",
+  "sha": "725672f7d751ce9c4b1d56409c24ede4502ece93",
+  "parent": "e3f568cfef1ce5ccac93d83e8f302b0c06246481",
+  "schematic": "hardware/BMU-v2-48v/BMU_v2_48v.kicad_sch",
+  "message": "fix(hardware): J1 I2C order, R6/R7 1206, J3 name"
+ },
+ {
+  "repo": "nayetdet/colordial",
+  "sha": "e23e02233f38347dba91717bca702471e07ee680",
+  "parent": "af476b049fc40a44b069d13b032338983f74c9c1",
+  "schematic": "kicad/ColorDial.kicad_sch",
+  "message": "fix(kicad): correct LCD schematic and symbol layout"
+ },
+ {
+  "repo": "emsambit/flight_contol_hw",
+  "sha": "05b9251af259d36e36b78a316c990b0b8d62e5d7",
+  "parent": "0a58d72b96d1ee2b0522a4670364f613e8f09981",
+  "schematic": "rev-b-candidate/kicad/FC01-RevA.kicad_sch",
+  "message": "Rev B: design-review fixes (inductor, VDDA ferrite, BMP390 CSB, ESP control, USB power)"
+ },
+ {
+  "repo": "strawbot/ActiveRobot",
+  "sha": "c3949e3b7e058933b5165ee54bd816912e9a6837",
+  "parent": "d82be3281d6bcdd52dd15024a87d4b6e081503e6",
+  "schematic": "board-NanoRP2040/PCB/rc_car.kicad_sch",
+  "message": "board-NanoRP2040: fix FS8205A (Q1) pinout to match the real part"
+ },
+ {
+  "repo": "strawbot/ActiveRobot",
+  "sha": "3266e3974422ff6bfc19e72f180dc4c525ead539",
+  "parent": "5e0f1d2d1c10cd27ca1bbd61446098320833dcd3",
+  "schematic": "board-NanoRP2040/PCB/rc_car.kicad_sch",
+  "message": "board-NanoRP2040: fix D1 orientation, MT3608 feedback resistors, and the jack-switch ground interlock"
+ },
+ {
+  "repo": "WulfaW/AquaSentinel",
+  "sha": "d5a937371ee04c23624548c3cbcd25809d04d7a9",
+  "parent": "c7d300349eba71eedebc34caf21c6dc9068f11ad",
+  "schematic": "hardware/wiring/kicad/aquasentinel.kicad_sch",
+  "message": "Electronics review: schematic v2, wiring fixes, beginner assembly guide"
+ },
+ {
+  "repo": "rassom-anatol/cmb-cat",
+  "sha": "c02d03950f09ebf9f91ac2caca2e1a63d85ca3ee",
+  "parent": "f31ab97385ede3236c7b48dc53dac1f12c4369b2",
+  "schematic": "cmb-cat.kicad_sch",
+  "message": "schematic: fixed-host USB OTG, net-name cleanup, +5V PWR_FLAG"
+ },
+ {
+  "repo": "stevebargelt/meatgeekv2",
+  "sha": "ff31498a5c900bf7e586afe7638f67c627ace618",
+  "parent": "3e5de6d69d2efba77428e0f61d174ad152ae6725",
+  "schematic": "apps/hat/kicad/meatgeek-hat.kicad_sch",
+  "message": "fix(hat): vent on the SoC, J9 off the PoE header, no track under U1, R17 on the button, 3 mm corners, parity gate (#472)"
+ },
+ {
+  "repo": "waynechen16/buchla-historic",
+  "sha": "e5a72d33b0d2e2b6dc3fc44d49ea85bfd49e8886",
+  "parent": "93216c4ec3e05a27ca3e29207e144cdfe4e63940",
+  "schematic": "258/kicad/258.kicad_sch",
+  "message": "258: review fixes (C101 polarity, -10 V reference), calibration, JLCPCB files"
+ },
+ {
+  "repo": "tun0/desk-retrofit",
+  "sha": "871325b782521b454a1ecd24af628c0bce80a836",
+  "parent": "c369d581522043e4f26c3e8090bb5ddd45cae8fe",
+  "schematic": "schematics/desk.kicad_sch",
+  "message": "Schematic revision 2: fix the five board-stopping faults, tidy the sheet"
+ },
+ {
+  "repo": "tratteo/podere-bot",
+  "sha": "082f156c383ab454be89e0372762130de558fc6e",
+  "parent": "d13e809a7c664a8e27332d74fb2e0e6c2df0b1b4",
+  "schematic": "hardware/kicad/poderebot-io.kicad_sch",
+  "message": "Swap the driver to TBD62083APG, fix the BOM and rebuild the case on standoffs"
+ },
+ {
+  "repo": "cavewerk/la-harpe-eliane",
+  "sha": "375e7d7e3abed4f7b788f5891cc3cb037aeee1b8",
+  "parent": "41af15cfdbef0048a16be5c43dda22c32b24ee7f",
+  "schematic": "kicad/TMi-3/current/TMi-3.kicad_sch",
+  "message": "Driver board v1.1 output fix and v2.0 connector swap"
+ },
+ {
+  "repo": "RetroCoreLabs/LOKI",
+  "sha": "8302b156171cc4eedd1e4150bb00941be094c531",
+  "parent": "7010871d46bacf6209f0f7a1b669d0e05a6be8a4",
+  "schematic": "hardware/kicad/rev1/LOKI.kicad_sch",
+  "message": "hardware: swap LE_INT and BERROR pins so one PIO block reaches DBUS and U16"
+ },
+ {
+  "repo": "Tinkerbug-Robotics/TinkerRocket",
+  "sha": "a61c42480beb4a776d2f0e6dcb67b73558831e14",
+  "parent": "05653fedeef5aee04dba0f99337e753cd396ece5",
+  "schematic": "hardware/tinker-beetle/tinker-beetle.kicad_sch",
+  "message": "hardware(Tinker-Beetle V3): pyro switches back to P-FETs, INA230 ALERT arm trip, BOM consolidation, LED colors and reel swaps (#1830)"
+ },
+ {
+  "repo": "feastorg/Slice_LEPD",
+  "sha": "6e2b0e8cc19cc50bc93eac4be6cb7f81fa837a00",
+  "parent": "dc98197e8628d4e15752c9cbb835e9e2686d9aa5",
+  "schematic": "hardware/BREAD_Slice.kicad_sch",
+  "message": "fix(hw): run the LED drivers from the buck, tie GNDA once and fix the photodiode polarity (#1)"
+ },
+ {
+  "repo": "feastorg/Slice_LOAD",
+  "sha": "ddd20e47d29c26a9cf1a37fe7aeb725f27ca5416",
+  "parent": "82d2f2af4a54a382393b6d1c11debc10015678a5",
+  "schematic": "hardware/BREAD_Slice.kicad_sch",
+  "message": "fix(hw): migrate to KiCad 10, fix the LDO and the ADC grounding (#1)"
+ },
+ {
+  "repo": "feastorg/Slice_STEP",
+  "sha": "c1bad837ee830eea37d633959f8ecb136ec3f2ab",
+  "parent": "ba265400079cbda8b13c8839d8a5143612f31302",
+  "schematic": "hardware/BREAD_Slice.kicad_sch",
+  "message": "fix(hw): fix J5 motor supply select, add VMOT bulk caps and MS jumpers (#1)"
+ },
+ {
+  "repo": "feastorg/Slice_AQPH",
+  "sha": "bd8d79eaa9d98571e0bf897ee50e66eb92e560c5",
+  "parent": "628a0eb69ce00b73b35fae547cc5d7989187f42b",
+  "schematic": "hardware/BREAD_Slice.kicad_sch",
+  "message": "fix(hw): migrate to KiCad 10, fix the board and rescale the pH front end (#1)"
+ },
+ {
+  "repo": "rmackay9/JapanDrones-OpenHardwareDesigns",
+  "sha": "4a146865bdc0f1e15d80d47d43c76f271e291a67",
+  "parent": "9abf54e062ba9a9fc67d382cf9f3cbacc9b3d0ee",
+  "schematic": "basic-carrier/JapanDrones_BasicCarrierBoard_v0.10.kicad_sch",
+  "message": "basic-carrier: fix the v0.10 bugs (CAN H/L swap, fan on VBATT, gate pull-downs, buzzer resistor, XT90PW-M)"
+ },
+ {
+  "repo": "Norman0406/ClimaSense",
+  "sha": "e8b8ee3a59b0b385c76b5e832dad3c91d3158cc2",
+  "parent": "423355f0b7853c91c552f616f57ee7dc16b998fb",
+  "schematic": "hardware/rev-2.0/climasense.kicad_sch",
+  "message": "Revision 2.0: side-push buttons, 1.0 mm test pads, J5 further back, RST/SENS_EN swap"
+ },
+ {
+  "repo": "frahlg/nibe-esp32-gateway",
+  "sha": "b3afe40807ab37c29da6ca3582278a2d1d636b29",
+  "parent": "2ab2bd5e398b8f9d1aac41bea3b54070e38b8715",
+  "schematic": "hardware/kicad/nibe-esp32-gateway.kicad_sch",
+  "message": "Fix the findings of the pre-order reviews"
+ },
+ {
+  "repo": "ccroswhite/BFDAC",
+  "sha": "745cb896e765506f37c73084f250133fe19eeece",
+  "parent": "b36563b6c067aea342068e4202869907c63efef7",
+  "schematic": "hw/kicad/bfdac_analog.kicad_sch",
+  "message": "Fix two schematic merged-net bugs found by overlap review (todo #15)"
+ },
+ {
+  "repo": "vgroenhuis/SensorTestSetup",
+  "sha": "01dccb1daebf65727c89a4d0ecc9ecd77b7d609f",
+  "parent": "5af6f1f71779f2ded01c7d376ce94c031168fc51",
+  "schematic": "Electronics_KiCad/OfficeDeskSetup/OfficeDeskSetup.kicad_sch",
+  "message": "PCB schematic: footprints imported from LCSC; five pinout errors fixed"
+ },
+ {
+  "repo": "L0czek/ESP32-Liligo-Disp-Temp-Hat",
+  "sha": "2c7392ed6ce192f67483d30e17b6a524210b545b",
+  "parent": "6473bf53fd91a648d1e6091f36d9544882dfef96",
+  "schematic": "ESP32-Liligo-Disp-Temp-Hat.kicad_sch",
+  "message": "Straight thermocouple lines: multiplexers to the centre, J6-J9 channels reversed"
+ },
+ {
+  "repo": "jernejsk/sbc-uart-hub",
+  "sha": "459dd5fb6b88eaeb5b34106700d45f403ef026ca",
+  "parent": "757217d4bcc4e000ae6e21a0d41bce26d175fb55",
+  "schematic": "hw/sbc-uart-hub.kicad_sch",
+  "message": "Measured JLC rotations, header pin 1 = GND, 24 MHz crystal fix, review"
+ },
+ {
+  "repo": "weatherhog/espressolog",
+  "sha": "65686f74c446d1f4f237c9da8cd631c59fe300d1",
+  "parent": "9b3f1d4e874319713ad18a2a9fc278acb2626c86",
+  "schematic": "hardware/pcb/espressolog-board.kicad_sch",
+  "message": "hardware/pcb: pre-order review fixes -- crossed '221s, hand-laid 3V3 and LED rail, lever gaps"
+ },
+ {
+  "repo": "mastupristi/FlexiSwitch-USB",
+  "sha": "8f63baf81015db8c1a8065dcad06a94b0a758a87",
+  "parent": "1375f83c863b7dd98f7c4a3f3472296d8c50ceb4",
+  "schematic": "FlexiSwitch-USB/FlexiSwitch-USB.kicad_sch",
+  "message": "[FIX] Align the U1, U2 and U7 symbols with the fitted parts"
+ },
+ {
+  "repo": "bradleyeckert/thriller",
+  "sha": "318bf5e9e24c18813b480a785cb318d6867f1d36",
+  "parent": "b6072883a483ea20bb3f8f5af2131a98b59e82c7",
+  "schematic": "fpga/logos2/KiCAD/thriller/thriller.kicad_sch",
+  "message": "Pinout: check module-pinout.csv against th_conn; fix the two slips"
+ },
+ {
+  "repo": "digamesystems/HD_Remote_Clone",
+  "sha": "0721b44cbdcc779db5491aa9938365f74617c3d9",
+  "parent": "c36fbbba46e3481698c8254f8b45db0781dbe07a",
+  "schematic": "hardware/hd_remote/hd_remote.kicad_sch",
+  "message": "PCB: fix mirrored nRF24 socket, choose SLW low-profile socket; pre-order checklist"
+ },
+ {
+  "repo": "KarpelesLab/ledger_nano_s_re",
+  "sha": "7c0fb898ea0130ea25dcd71f20edcb5d2d66a188",
+  "parent": "8ef11fb689214c7503c2479b8e27765fe808d02a",
+  "schematic": "kicad/ledger_nano_s.kicad_sch",
+  "message": "Apply hand-traced front copper (XCF overlay): J2 OLED pinout, boost, LDO, SE and button nets"
+ },
+ {
+  "repo": "thebenedict/tinkerbadge-hardware",
+  "sha": "e5e5d1b030e720c055882e92c59fd6d87789aec4",
+  "parent": "3120d6e94619aeb5267b6b119796e4e55db77062",
+  "schematic": "tinkerbadge.kicad_sch",
+  "message": "Board revision 0.3: fix the 11 November review findings"
+ },
+ {
+  "repo": "Turbopsych/UsbAmpControl",
+  "sha": "267b3e071b6aadb43aeb7fa7154704c9d7d15ea5",
+  "parent": "1844a20f63537b06b5a21dc0eb5a158d2acc58a7",
+  "schematic": "hardware/usb_amp_control_pcb/usb_amp_control_pcb.kicad_sch",
+  "message": "Hardware Rev 2.3: apply pre-order design review fixes (Tasks 1-5)"
+ },
+ {
+  "repo": "Theodemo/analog_synth",
+  "sha": "651864572173b48f8935424661efb67ccecb0a0f",
+  "parent": "a99e6b0850416f7bc74a9206bff037e86633f831",
+  "schematic": "kicad/VCO.kicad_sch",
+  "message": "Revision B: fix the schematic, re-place and re-route the board"
+ },
+ {
+  "repo": "aswindatha/mini_drone",
+  "sha": "bff85ed9ce9117b99a570dc4b8336c96b8a42b48",
+  "parent": "74d4a3735a1640b971d318c9320159e50fb0acd8",
+  "schematic": "hardware/LieWingV2.6.C-ToyEdition/LieWingV2.6.C.kicad_sch",
+  "message": "Toy Edition V2.6.C: PCB/sch deletions, B4 swap, DRC rules, esp32s2 build + scaffold + docs"
+ },
+ {
+  "repo": "douggmill/RGBWYV-Light",
+  "sha": "7787ebc46e8e6be10ff38666363c5467e71d59a7",
+  "parent": "bcb3feff5423704e6aab37957cb3e14baeb4f75c",
+  "schematic": "RGBYVW_Schematic_PCB/RGBYVW_R2/RGBYVW_R2.kicad_sch",
+  "message": "KiCad: fix ERC/DRC issues, regenerate BOM, document hardware status"
+ },
+ {
+  "repo": "tieziyun/ultrasonic-aesa",
+  "sha": "651a7db8fc85a62b1f84089b89909d819f3ada28",
+  "parent": "504354b3bf6391c93cc0fabe2dd2614066d61370",
+  "schematic": "kicad/aesa.kicad_sch",
+  "message": "Power supply: PSpice-for-TI verification, fixes it found, sensors, notes"
+ },
+ {
+  "repo": "feastorg/Slice_BUCK",
+  "sha": "2175d19d8207e2368b7d29379e37dfcd349b3cc2",
+  "parent": "13483353e01f973f5383d0aa9e4ea2b651ac05c6",
+  "schematic": "hardware/BREAD_Slice.kicad_sch",
+  "message": "fix(hw): bring Slice_BUCK to KiCad 10 and replace the buck switch stage (#1)"
+ },
+ {
+  "repo": "feastorg/Slice_AOEM",
+  "sha": "4c5e08a99945c688ce6fa965d092c505c91ea78e",
+  "parent": "9fe149d57ebb90346b2b8843fed4377e5392fd7d",
+  "schematic": "hardware/BREAD_Slice.kicad_sch",
+  "message": "fix(hw): repair the Atlas OEM slice and gate it on DRC parity (#1)"
+ },
+ {
+  "repo": "KartiLabs/sage",
+  "sha": "104d9a2e71db142be0d1eea889282bd452d1908b",
+  "parent": "55bd3099ccd35d70236c44609687b7c171b3a9ee",
+  "schematic": "hardware/EPD-Magnet.kicad_sch",
+  "message": "3V3 was connected to nothing, the HV guard never fired, and four checks were not checking (#7)"
+ },
+ {
+  "repo": "robertengineerr/ereader",
+  "sha": "d6fad7776fe86acdd7958ef3fd8ba42c26737565",
+  "parent": "bc34b3f3d1afc2a8d0a3b0acb13862467484ced5",
+  "schematic": "hardware/e_reader_v0.1/e_reader_v0.1.kicad_sch",
+  "message": "Schematic rev 0.2.0: fix power switch, pin/pad mismatches, add 5-way joystick"
+ },
+ {
+  "repo": "gallicchio/AMOD-and-RFMOD",
+  "sha": "5b5876085b393e215e737b9fbd5911652e9522a8",
+  "parent": "d715b887724c81cbbf8803229798c4203f1a5cec",
+  "schematic": "hardware/amod_a.kicad_sch",
+  "message": "Pmod plugs: fix the mirrored pinout on AMOD-A and RF-MOD (JLCPCB's numbering of the PZ254R runs opposite to KiCad's): plug two columns left, nets renamed to the standard IO numbers, a fab check of eve"
+ },
+ {
+  "repo": "VABISMO/QSSC",
+  "sha": "666ed2105a8181c734d75f9432004cf3c0eda1ae",
+  "parent": "e38a63e098cdd0841c8eac539037b463682edc20",
+  "schematic": "hardware/pcb/qssc-grad.kicad_sch",
+  "message": "fix(hardware): LM358 V-/V+ swap, MPN repairs, full grad copper repair, gate re-pins"
+ },
+ {
+  "repo": "daharoni/photodiode-lvds-receiver",
+  "sha": "f3ab8ddbc5d84b106a037b8607aaa6cc8864bea1",
+  "parent": "4fde22ffdb95db5520ed0d8f5d5dff706f270478",
+  "schematic": "hardware/pcb/receiver-module/receiver-module.kicad_sch",
+  "message": "Schematic/PCB: S12023-10 APD pinout corrected (pin 1 = anode, pin 3 = cathode), D10 rotated 180 degrees; decision 17, standing correction 15"
+ },
+ {
+  "repo": "Monotoba/j48-gal-programmer",
+  "sha": "aaa7cc736232146e4bf2a82576f0a1dd92bd690c",
+  "parent": "2c2c89936768acab1d6ccfcd94155e96aaa3f8fe",
+  "schematic": "hardware/kicad/J48_RevI.kicad_sch",
+  "message": "Fix U1 pin numbers: use the SPDIP/SSOP-28 pinout"
+ },
+ {
+  "repo": "felixfelix-bot/balloon-fresh",
+  "sha": "57d1ee1f4aa907e30f1421a10b225849b3ab4340",
+  "parent": "45610fe12d471b7a8c038595f696bc156ab5c76a",
+  "schematic": "tracker/hardware/schematics/flight_board/v9_flight.kicad_sch",
+  "message": "fix(sch): U4 SX1280 wiring REBUILT onto the real pinout (7 dead connections removed)"
+ },
+ {
+  "repo": "visweshvaras/MotoPulse",
+  "sha": "1919e34b2082265520fab72282cec88df4ad8cb0",
+  "parent": "401a04a188acbd6821ed8188c7584b8095510b3a",
+  "schematic": "motopulse_kicad/motopulse.kicad_sch",
+  "message": "fix(hardware): update KiCad schematic and PCB to match ESP32-S3-DevKitC-1-N16R8 pinout"
+ },
+ {
+  "repo": "HelaFaye/SlimeVR-Tracker-ESP-Hardware",
+  "sha": "a804c090762aafabebd7a37afa2cbddb210f47c3",
+  "parent": "cef14085737b5c14bbb3aab3d28eb92697b5f1c3",
+  "schematic": "out/hub/slimevr-i2spi-hub.kicad_sch",
+  "message": "Fix the node ATtiny412 pinout; regenerate stale outputs"
+ },
+ {
+  "repo": "jessiepullaro414/Cluster",
+  "sha": "f23e0d0229c27ab96e4bc1d4ed1a46db74694d6f",
+  "parent": "4189138c3b36e1b951cdb00e839239b3f5002232",
+  "schematic": "display/ClusterDisplay.kicad_sch",
+  "message": "Fix review findings: MOSFET pinout, gauges surge front end, converter cells, DSI"
+ },
+ {
+  "repo": "bgautrea/coin_sorter",
+  "sha": "2fd7bd30ef347c5b57989b55acabc37a41f9d41f",
+  "parent": "8ab6e9f6de91b8f7d1cfcd9bcf962e036099f4ba",
+  "schematic": "hardware/coin_hat/coin_hat.kicad_sch",
+  "message": "coin_hat: fix diode polarity and StepStick pinout, size board to fit"
+ },
+ {
+  "repo": "limmjacc/custom-wireless-mouse",
+  "sha": "f23d9a10677173b53218dfbf86f737febc565d20",
+  "parent": "6ee4c19fea3af19a220096d88e736629a07ec420",
+  "schematic": "hardware/custom-wireless-mouse.kicad_sch",
+  "message": "Correct J1 pin labels to match wiring; document current design fully"
+ },
+ {
+  "repo": "Stab-Rabbit-coding/Serenity-UAV",
+  "sha": "24f2c31532e26c1468644299726460f60c5633db",
+  "parent": "977b2f9608c135eb83bddd45aec4139113a448c6",
+  "schematic": "avionics/kicad/Commo/kicads/Commo.kicad_sch",
+  "message": "fix(avionics): PRTR5V0U2X package/pinout fix on all 12 instances, 5 boards"
+ },
+ {
+  "repo": "Guiimartinho/gnss-bike-computer",
+  "sha": "c8e63ddc0adf4e115983a16f2241ddffbb615e97",
+  "parent": "c767bb5cce3104cacf90d11f07cc6dfeea723597",
+  "schematic": "hardware_gnssbike/cad/gnssbike.kicad_sch",
+  "message": "fix(hardware): six pins of the solar harvester were swapped"
+ },
+ {
+  "repo": "TA4RX-SP9AQG/WaveRig",
+  "sha": "cbad9e007784c781f0eb681177f8e408763d71c7",
+  "parent": "47372e9b06f108c1a38a92cca625138f948ef537",
+  "schematic": "hardware/kicad/WaveRig.kicad_sch",
+  "message": "fix: repair schematic connectivity, real MAX3421E pinout, footprint assignment"
+ },
+ {
+  "repo": "fTomo-robot/AK4490DAC",
+  "sha": "f840c379d00c08ba45de38c9da9b80dea746a488",
+  "parent": "f6b892a7224375b4583f8536060a942e691bbd88",
+  "schematic": "AK4490DAC.kicad_sch",
+  "message": "Fix AK4118 pins 14-20/10-12: 2nd wave of un-verified pin errors"
+ },
+ {
+  "repo": "thomas-montano/Radio_Puck",
+  "sha": "fd3cef25e64800d966b679e67877a8aaf07f95ad",
+  "parent": "d208bff75ef893287f3cff02cdc7dd2de9910140",
+  "schematic": "Hardware/Radio Project.kicad_sch",
+  "message": "fix(hardware): fix RF match caps, PHY duplex strap and MDIO pull-up"
+ },
+ {
+  "repo": "jham/esp105",
+  "sha": "7dc8fda690d4014ea291844d5ee0718f2e24fc55",
+  "parent": "c7441996d84f98dfeeafd54bb7a2f5cdfeb2305a",
+  "schematic": "hardware/cn105.kicad_sch",
+  "message": "Review fixes: TVS, USB ESD, strapping pull-ups, LED current, layout"
+ },
+ {
+  "repo": "livitup/hrv-sstv-badge",
+  "sha": "6f13e4abe2d3d7e6a4676a23d7b7dbccb097322a",
+  "parent": "7f5fafc8420619b31f228185a5682c85d0ff9973",
+  "schematic": "hardware/sa818-u-carrier/sa818-u-carrier.kicad_sch",
+  "message": "UHF carrier: add harmonic LPF, fix mirrored headers, match VHF layout"
+ },
+ {
+  "repo": "dbriscoe511/ioniq-auto-braking-disable",
+  "sha": "4f8f39c414eda0232ba204cd549d39db577a7de6",
+  "parent": "3790d14ee0ef748e53f5cc8bb42677f5d5394387",
+  "schematic": "hardware/esp32c3-recovery/esp32c3-recovery.kicad_sch",
+  "message": "Schematic review fixes: transmit-capable CAN, silent by default"
+ },
+ {
+  "repo": "ullnorse/ull-pocket",
+  "sha": "ec3a7c18cb9a52f9c47468edc9d4afeb0969c9d1",
+  "parent": "f3ee6b94addb8a314ae23c40bec27e86594373c8",
+  "schematic": "ull-pocket.kicad_sch",
+  "message": "Rev 0.9: BMP580 INT pull-up, U8 on +3V3, VBUS on B.Cu, 0805 charger caps"
+ },
+ {
+  "repo": "robertengineerr/ereader",
+  "sha": "b22eedd6ae5e121b4a02cb0f9ffb972bb9f01378",
+  "parent": "39d2bd64fbfb049fe83c58deb4532bf8c3cea189",
+  "schematic": "hardware/e_reader_v0.1/e_reader_v0.1.kicad_sch",
+  "message": "Schematic review round 2 fixes: SD pull-ups, PCB build env"
+ },
+ {
+  "repo": "MatejGomboc/ELF-Schumann-Resonance-Receiver",
+  "sha": "8ec98f0e76a1442e77c1ab03860b667cf0f52b79",
+  "parent": "75edfbf31e7169ec5a4a5cf1f9d2d2f63e63edf7",
+  "schematic": "PCB/antenna_amplifier/antenna_amplifier.kicad_sch",
+  "message": "Amplifier review fixes: S/M polarity, AES3 isolation, bias input, test points"
+ },
+ {
+  "repo": "PSMangelsdorf/Bolt_Invt",
+  "sha": "7e9d9b0c6d5c404e56e335f1bb89bc4bffd01676",
+  "parent": "0b24cc096277f3d6093286702a409a8d65c839e9",
+  "schematic": "hardware/bolt_logic/bolt_logic.kicad_sch",
+  "message": "Fix BTS443P input drive with 2N7002 pull-downs (Q3, Q4); re-route"
+ },
+ {
+  "repo": "acwright/6502-COB",
+  "sha": "0101d63203e49c41d4a2b37c250cdf8029a69993",
+  "parent": "5aae6a65c5522676075d5674c97e144c461e919f",
+  "schematic": "Hardware/Backplane Pro/Rev 1.2/Backplane Pro.kicad_sch",
+  "message": "Backplane Pro Rev 1.2: no RESB pull-up, reverse-polarity protection"
+ },
+ {
+  "repo": "robertrico/a2m2053_controller",
+  "sha": "1089a7317ed91a0a5ab36f904bb3dc148b4dd1c3",
+  "parent": "11d178e46b7656353940eaafa4c8eadf9a4acc9b",
+  "schematic": "hardware/kicad/a2m2053.kicad_sch",
+  "message": "fix(pcb): swap J5 pins to match the IF-83 LED header, re-plot Gerbers"
+ },
+ {
+  "repo": "acwright/6502-DEV",
+  "sha": "d7d6cb7efbd539384b1aac8ffbaa21ea03d42b4d",
+  "parent": "20005d7e27c2fdea7341c0df24fc5865be204abe",
+  "schematic": "Hardware/DEV Board/Rev 1.1/DEV Board.kicad_sch",
+  "message": "DEV Board 1.1: J6's CC resistors pull up to 5V_HOST, as a USB-C host's should (for routing)"
+ },
+ {
+  "repo": "fschroer/steam-pigeon-locator-hardware",
+  "sha": "eab4208ad250bfcf841b75ecea88d44cc0e0fa63",
+  "parent": "cee113f3768c91753f36e68c6c73437309140756",
+  "schematic": "RocketLocator.kicad_sch",
+  "message": "Swap J2/J4 deploy pinout, lower arm-gate pull-up, fix DRC errors"
+ },
+ {
+  "repo": "mAzurkovic/foc",
+  "sha": "9a13c5c7394a1205ebc78f71cb88d58879cc7717",
+  "parent": "890fdcd8d1036e2766f884c93d9ff44c9384e29b",
+  "schematic": "hw/foc_controller.kicad_sch",
+  "message": "Apply schematic review fixes and connector changes"
+ },
+ {
+  "repo": "Riyu-D1/PCB-Keychain",
+  "sha": "0e4c12e523bc01769327eac09f9def34610fe001",
+  "parent": "e5e81a428086bb3d8df7aafe0410206ab60a8e58",
+  "schematic": "kicad/keychain.kicad_sch",
+  "message": "Fix netlist-review bugs in e-paper keychain schematic"
+ },
+ {
+  "repo": "OpenDrone-hw/OpenAIO-Whoop",
+  "sha": "0d04d1567a890262e52097525745d29f64a9da59",
+  "parent": "201fb2231e0ca5a4fa8708f6640ad394e02fba77",
+  "schematic": "hardware/OpenAIO-Whoop.kicad_sch",
+  "message": "Schematic fixes: RP2350 UART net names match the hardware UARTs (UART1 on GPIO8/9 = CRSF to the ESP32, UART0 on GPIO16/17 = TX1/RX1 pads); VTX_PWR_CTL on ESP32 GPIO4 (reset pull-down) gets R68 10k pul"
+ },
+ {
+  "repo": "mokietes/Vehicle_Tracking_System",
+  "sha": "8345b25099fc30c8be87b6d6a75fd80910f15a5e",
+  "parent": "10ad5e90fe7fec4abaaa0d387969a9bc44348c1b",
+  "schematic": "Tracker.kicad_sch",
+  "message": "Fix SD card net and designator cleanup"
+ },
+ {
+  "repo": "engineerjames44/jot",
+  "sha": "dca02b353b1f201270242145c06e120e538ac108",
+  "parent": "4377a5a6ac24111da55c2efb836793fae17fac43",
+  "schematic": "Schematics/RevA/KiCad/Jot_RevA/Jot_RevA.kicad_sch",
+  "message": "Schematic review fixes: R18 100k flash /CS pull-up, R19 10R buzzer series resistor, T3902 DATA pin tri-state (ERC clean); BOM quantities and pin list updated"
+ },
+ {
+  "repo": "PunderWorks/SnipsControllers",
+  "sha": "2b4a10b7ba9dd4346459ee982fbec7f6738481e6",
+  "parent": "7bc476e2da60470d5bc70e0345db3560976c0d35",
+  "schematic": "PCB/snips_controller.kicad_sch",
+  "message": "fix: resolve first-board bring-up issues (power, OLED, XBee diagnostics, button naming) (#53)"
+ },
+ {
+  "repo": "schrab/ESP32P4-DSP-core",
+  "sha": "d0f90e5cee99b56e6152ac553d77c43c153a2d92",
+  "parent": "a6de7bf6b721404eff96539e1cafe024ec060ed3",
+  "schematic": "ESP32P4.kicad_sch",
+  "message": "refactor(esp32p4): fix J4 CC pull-down spacing and wiring"
+ },
+ {
+  "repo": "DevonHope/NudgeBand",
+  "sha": "a2adee6a677996771d3d83efb64cb6b26632060b",
+  "parent": "d5355a6ac6e6eaecc45f900c68c94899031ee56a",
+  "schematic": "hardware/dock/rev-b/pcb/dock-pcb-rev-b.kicad_sch",
+  "message": "Dock PCB rev B: review fixes (pin ESD/TVS, SWCLK pull-down, 0.21 A limit, no vias under paste, crystal, VBUS_F, silkscreen)"
+ },
+ {
+  "repo": "AtlasAutoware/car1v2",
+  "sha": "883aa7fda0ea4bd49407a06c86d19e12f5bbee82",
+  "parent": "a86b1a17bb775ff31db8cfbb0885d442399a8bd5",
+  "schematic": "boards/drive/atlas_drive.kicad_sch",
+  "message": "Drive board: POWER_EN fix (R609 to +3V3, new R625 pull-down on GATE_EN_MCU)"
+ },
+ {
+  "repo": "Tinkerbug-Robotics/TinkerRocket",
+  "sha": "f0f36f669827b9980fda7b8ae5c05e4794787f4d",
+  "parent": "de6beefa079b1d632a5f3d0db00dcfeac23edbd2",
+  "schematic": "hardware/rocket-computer/rocket-computer.kicad_sch",
+  "message": "hardware(V10): 100 k pull-down on ESP_I2S_SD (R143) (#1480)"
+ },
+ {
+  "repo": "natehorst240-sketch/HoboBalancer",
+  "sha": "8c5d38d07348067809c75e2f9dbda43fe539ca92",
+  "parent": "2e906eb7372cc9d9c0f4a271a96af268c694e6b6",
+  "schematic": "BalancerREF/BalancerREF.kicad_sch",
+  "message": "fix: Rev G - D3 polarity, USB lines through U7, U9 pull-down, sharper review images"
+ },
+ {
+  "repo": "iandchasse/silkscreen-pcb",
+  "sha": "c6510dcb1be1b462ef38972ff61e6ba9b6ce8719",
+  "parent": "c718bdacf5f5b6523ac86ed794caf5b72794968a",
+  "schematic": "minRead_pcb.kicad_sch",
+  "message": "Power-path, LED driver and microSD gating fixes from design review\r"
+ },
+ {
+  "repo": "jgazeley/accord",
+  "sha": "c66fba639021ca82444e5e620f5318b29ebf9cab",
+  "parent": "9e8c2fddb6b81f1a54ffc5e9f44f3ff0500d7f25",
+  "schematic": "logger/hardware/kicad/accord-logger.kicad_sch",
+  "message": "logger-schematic: correct the reversed input TVS, and assert hidden polarity"
+ },
+ {
+  "repo": "fl4p/o2-probe",
+  "sha": "006d2799ec2c1e342e6a43668b4c9864024275eb",
+  "parent": "9afeae6add5e4a29bffa052719b2cb30e79c15e4",
+  "schematic": "hw/o2-probe.kicad_sch",
+  "message": "o2-probe: D8 was reversed and in the wrong package; fix both, and the guards"
+ },
+ {
+  "repo": "mburger89/SMK_test_board",
+  "sha": "1949c93beca23430d55e36aa6c0c6d1cfe1024ea",
+  "parent": "9ecd071d796f6fd7123c5e91dcebef61e276ab7c",
+  "schematic": "smk_test_board/smk_test_board.kicad_sch",
+  "message": "Fix diode polarity, drop +3V3, wire U2 as the real level shifter"
+ },
+ {
+  "repo": "d3athstr/office-status-lights",
+  "sha": "ea439e27629b90e3ba56ccaa363465745e1077be",
+  "parent": "3565aaf3f35332a5f3cb79b5db00ad156d941e33",
+  "schematic": "hardware/osl-carrier/osl-carrier.kicad_sch",
+  "message": "hardware(osl): PCB placement pass + fix reversed diode polarity"
+ },
+ {
+  "repo": "Rish-736/esp32-gesture-drone-pcb",
+  "sha": "a637a39ddb13decd3b1db5c80193dc11b2ad2e16",
+  "parent": "6940081527a8a99a7b07935cd7f41e4501819553",
+  "schematic": "DRONE_v2.kicad_sch",
+  "message": "Schematic: fix F1 and VM bulk, add the missing MPU-6050 and rail caps\r"
+ },
+ {
+  "repo": "jointine-john/AtTinyEnvSensor",
+  "sha": "f36a9977f06891cb52cbb45e55e3181fe3feda45",
+  "parent": "52ced905162db99aac6264f1a2e1a10f8fd3cc7c",
+  "schematic": "hardware/sensor-node.kicad_sch",
+  "message": "Connect SHT40 centre pad to GND and add first PCB renders"
+ },
+ {
+  "repo": "feastorg/Slice_TEMP_NUCL_L4L",
+  "sha": "77776572cb690763d7655f82e8a3b5c556b83ddb",
+  "parent": "a221fe02142d91ca4a54e10e0268c1c27b652545",
+  "schematic": "hardware/BREAD_Slice.kicad_sch",
+  "message": "fix(hw): move LED and SYNC off the Nucleo I2C pins (#3)"
+ },
+ {
+  "repo": "nandfarm/PowerRiser",
+  "sha": "83312f6771fb6e6365da15dc666dd113a77718d0",
+  "parent": "40b768cad5bf1061fceacd70387fc7fd336b3f14",
+  "schematic": "PowerRiser_v2.2/PowerRiser_v2.2.kicad_sch",
+  "message": "fix(m2): route PERST# to pin 50 and CLKREQ# to pin 52"
+ },
+ {
+  "repo": "coroiu/pico-link-hw",
+  "sha": "86ee54d3d3fe623ed94778a6547444cf79496265",
+  "parent": "1720e7eacc1ccb69e55a7553ba0dc18ac338daea",
+  "schematic": "hardware/pico-link-hw.kicad_sch",
+  "message": "fix(hardware): wire SWD debug header; ground PSRAM/J501/SW303 mechanical pads (#43)"
+ },
+ {
+  "repo": "amaschas/multi-sd-card-reader",
+  "sha": "f7e9c66431fe20df9b57c9936f8c18ee6e7c496d",
+  "parent": "7e5eaccc414155e74c971631332bf08b9dc90790",
+  "schematic": "multi-sd-card-reader.kicad_sch",
+  "message": "Drop card-VDD 100nF caps; reconnect HD3SS3220 ENn_CC"
+ },
+ {
+  "repo": "PyMite6941/watch_v1",
+  "sha": "7b3e5c3254be8d1522e40665399f2abc65c1b15d",
+  "parent": "a8405b9e5777a6b6c4b9a46372f28666c27efcd0",
+  "schematic": "assets/watch_v1/watch_v1.kicad_sch",
+  "message": "Fix schematic bugs: LDO_OUT unconnected, U1.VBUS floating, stacked labels"
+ },
+ {
+  "repo": "adrianmihaipopescu2005/Licenta-2026-2027---HAIP",
+  "sha": "794c5064e5bf3a9b2d046488eb56d196e697893a",
+  "parent": "50c320592d7c26a97a428b33dd03fcc858d26b9f",
+  "schematic": "hardware/Licenta.kicad_sch",
+  "message": "Schematic: fix DIO0 short (rerouted), reconnect CHG_INT, NC on GPIO23"
+ },
+ {
+  "repo": "adrianmihaipopescu2005/Licenta-2026-2027---HAIP",
+  "sha": "eedea4e3f2e4f0e659164786af864d010eaca9e8",
+  "parent": "744582ca760d173d191010dbd2a295254527306d",
+  "schematic": "hardware/Licenta.kicad_sch",
+  "message": "Schematic: fix REGN short, charger values with units"
+ },
+ {
+  "repo": "andriy-z/penbot",
+  "sha": "c79718eb98d7fac520cc285166078d036bce611c",
+  "parent": "3c5a80fd477f9e1f358d10f62517c00b376c996d",
+  "schematic": "hardware/penbot.kicad_sch",
+  "message": "Schematic: ground C1, fix BO1/BO2 and MPU_INT net labels"
+ },
+ {
+  "repo": "steelhead99x/cubesat-classroom",
+  "sha": "06e5d97b4722417f9d028e702566e69791a9578f",
+  "parent": "9eb127b21d83bceda024737249f38c3311be2dbd",
+  "schematic": "hardware/sdr-receiver/kicad/csc-r1.kicad_sch",
+  "message": "CSC-R1: fix the reversed USB TVS diode, gate the build, harden bench scripts"
+ },
+ {
+  "repo": "rdsmith24/F7Compressor",
+  "sha": "487cb89ed673fd1f2742a53e3af470207782bfd9",
+  "parent": "72a50663ebfa64c3152bdbfa2da1cbf783ca63bd",
+  "schematic": "hardware/f7compressor_shield/F7CompressorShield.kicad_sch",
+  "message": "Fix Zio/LCD header pin-1 orientation on shield PCB; re-route"
+ },
+ {
+  "repo": "lambdamikel/lambdaspeak4",
+  "sha": "58f88959dd28f66d7186aa5758f1b1c686c712e3",
+  "parent": "b90038a7997aa0156ddad2cac65f86a0db608e59",
+  "schematic": "hardware/lambdaspeak4.kicad_sch",
+  "message": "hardware: SW2 becomes a 3-way DIP -- and its poles were wired wrong"
+ },
+ {
+  "repo": "AsherNoble/trueskate-ai-hardware",
+  "sha": "36913c28ef94472609e16b816b5df5a79cdd9456",
+  "parent": "ee122d24d287705e7c9bb25e65aa33996f2abd58",
+  "schematic": "pcb/trueskate-main-v1.kicad_sch",
+  "message": "pcb: correct the encoder connector pinout to the verified order"
+ },
+ {
+  "repo": "tfindlay-au/SerialTap",
+  "sha": "f79c710eedf2dbc936962a236d1db9da7fa50411",
+  "parent": "9e9d3ed633143e156ddd6e00c14da1d40297971d",
+  "schematic": "pcb/serialtap-r1p0.kicad_sch",
+  "message": "Capture the schematic, and correct the connector pin numbering"
+ },
+ {
+  "repo": "funvill/tokyo-metro-pcb",
+  "sha": "2d2a973efe07d26947db6587206fe90e83bb109b",
+  "parent": "2ff58d584d74b1924661239abefe987a1fb15e14",
+  "schematic": "hardware/tokyo-metro-pcb.kicad_sch",
+  "message": "Reconnect R1, and make the checks assert what they only printed"
+ },
+ {
+  "repo": "triglav-modular/uAmp",
+  "sha": "4d642771f9402212f45a729b2a118c3b7440965e",
+  "parent": "095f025927ce45b814c2ea1f0a4829ebb1726cc4",
+  "schematic": "thatmicpre.kicad_sch",
+  "message": "rev3 schematic: correct part numbers, output and rail resistors, gain stop"
+ },
+ {
+  "repo": "pauliano22/haven-dev-board-kicad",
+  "sha": "0027e61a9ef158495de56c637fdd773de2c5efb0",
+  "parent": "4abe9f7506f3927fb0b8061d42383dd6eca1e5ad",
+  "schematic": "kicad/haven_dev_board.kicad_sch",
+  "message": "Restore the 1x OpenEarable port and fix three conversion defects"
+ },
+ {
+  "repo": "mohan4220/ecu",
+  "sha": "ca1e260b318265f00ce59929c38210ddd1562232",
+  "parent": "a1f726f45c3601ec556415ba97c4638b5056220b",
+  "schematic": "hardware/kicad/ecu25-main/ecu25-main.kicad_sch",
+  "message": "Fix SME review findings: 3 critical, 6 major schematic faults"
+ },
+ {
+  "repo": "ksr/P32W",
+  "sha": "e681d3e0493c5c1fe5764c4dcca474c439c140c8",
+  "parent": "65f0674f41579261225307e2b5e44d9d18df52cb",
+  "schematic": "hardware/backplane/kicad/backplane.kicad_sch",
+  "message": "fix(hardware): the strobes on 1k, a plane between the bus's layers, 7406s where a GAL drives (D128)"
+ },
+ {
+  "repo": "billmallard/Beech215PropController",
+  "sha": "363ae889cb51fcd40da71ed07f7dc0996a1bad5c",
+  "parent": "cc9bf88a2eb6e8be7aed244fb0d3ddc6e7593274",
+  "schematic": "hardware_rev3_3/hardware/350A_governor.kicad_sch",
+  "message": "Rev 3.3: original pot on pins E/F, driver and opto fixes, full re-route"
+ },
+ {
+  "repo": "heibench/boardwright",
+  "sha": "c0ef30b66f2fd25a4b557dcb153c0b004989f54d",
+  "parent": "f0774e280fdb14284bcab30a9c773170170612e3",
+  "schematic": "examples/boards/stm32f103_4l/stm32f103_4l.kicad_sch",
+  "message": "fix(examples): 100 nF on VDDA of the STM32 boards (#16)"
+ },
+ {
+  "repo": "BenSeverson/bisque",
+  "sha": "f58fcdcb39bb66e39d09b813ba32333d486d6ba3",
+  "parent": "328674e3164877448363cd0b35c7e95adc4255d4",
+  "schematic": "hardware/kicad/bisque-controller.kicad_sch",
+  "message": "hardware: the five quick fixes from the 2026-10-05/10-22 reviews"
+ },
+ {
+  "repo": "UW-VexU/UWAT-Centurion-Board",
+  "sha": "54be4e03ffb1ee6d7034d5a2eb01682db30c78f5",
+  "parent": "0bac5bc9988f3645b1c24f02710711ece0e61f49",
+  "schematic": "rambar/rambar.kicad_sch",
+  "message": "ramBar: 7 ToF slots, pin and part fixes, README"
+ },
+ {
+  "repo": "TerexitariusStomp/living-resources",
+  "sha": "9802c633534ec5ab4285028b65d3137561d86538",
+  "parent": "a36a18655e18b102620a2d9cc32bce8ba3879129",
+  "schematic": "hardware/release/electrical/ecocell-ocean.kicad_sch",
+  "message": "Fix BMP390 fab-blocking defect on ocean board (LGA-8 -> LGA-10 ECO)"
+ },
+ {
+  "repo": "wildcircuits/Cobble",
+  "sha": "bd72b4739ce2d8cf979b1d26235ba040000381e3",
+  "parent": "47072949ecd7f1af07682b81ec44b10b922d5f8b",
+  "schematic": "Cobble-board/Cobble-board.kicad_sch",
+  "message": "Cobble schematic is updated with changes identified from Cobble-board-test. issues fixed: vibe sensor pad too small, SW1 pin spacing wrong, light sensor wired to non-ADC pin, 4 spins on ADC header for"
+ },
+ {
+  "repo": "hazy2go/kagiboy",
+  "sha": "625259e5448013efb7530629631bad453f18386f",
+  "parent": "f9ea385fa6b7a9a9b6aa20c884a2dcea2a131d74",
+  "schematic": "hardware/cart/hw/wallet/GameboyCartridgeV2.1.kicad_sch",
+  "message": "Board: fixes from an independent datasheet review (2026-10-16)"
+ },
+ {
+  "repo": "Team-Micras/MicrasPCB",
+  "sha": "75943cdc301f2ec9f8d9fd492f498a2841e97204",
+  "parent": "572868acbadbbf43b5c04c6c530b85360f11e6c3",
+  "schematic": "boards/main/layout/main.kicad_sch",
+  "message": "🐛 Fix the main board's design review findings in the circuit"
+ },
+ {
+  "repo": "scottmsilver/treddy",
+  "sha": "80e10fd1d0429e41639433004263d6ddef1ffafd",
+  "parent": "56b67c5c36557e2686de4cfc6478275649f3e0d5",
+  "schematic": "hardware/Esp32Tap/kicad/Esp32Tap.kicad_sch",
+  "message": "hardware(Esp32Tap): Rev E design review fixes and JLCPCB order package"
+ },
+ {
+  "repo": "dkontiscom/cinetracker",
+  "sha": "021b94a3770e8c933bbeddf54bc430129f2566fb",
+  "parent": "4210f882ab45728100b8891dcbbd5bbb3dfcf4a0",
+  "schematic": "hardware/carrier/cinetracker-carrier.kicad_sch",
+  "message": "hardware: carrier v0.5d as a KiCad project; fix the Teensy socket rows"
+ },
+ {
+  "repo": "pchambre/PC1500ExpansionModule",
+  "sha": "baf60c3a35ab12998ecffd410d1cb5b1afafa7c3",
+  "parent": "e0f36ee8f759849466cf7d1bc06fc7e79c1c2c13",
+  "schematic": "PC-1500-40-pin-Breadboard-Adapter/PC-1500-40-pin-Breadboard-Adapter.kicad_sch",
+  "message": "Boards: card-edge pinout and X1 fixes; More-RAM, ROM replacement, adapter"
+ },
+ {
+  "repo": "uge/ew-1",
+  "sha": "eaf8b2d4e758eae95b882aee49e9e76b44f37566",
+  "parent": "f57b83ef5475cd3c5f794819bd5ba8c1af698ddf",
+  "schematic": "hardware/pi5_corona_hat_direct/pi5_corona_hv.kicad_sch",
+  "message": "fix(pi5_corona_hat_direct): remediate T1 pinout, HUSB238A 5V-20V I2C, current-limit hierarchy, and HV hole clearances"
+ },
+ {
+  "repo": "Legal-Copy7045/Magic-bHAnds",
+  "sha": "f2091272ad47fb25ff1515b002b580a583dacdee",
+  "parent": "9123601b9b14ae1fdc4da5b4cf7ba02c858db5ca",
+  "schematic": "hardware/reader-carrier/magicband-carrier.kicad_sch",
+  "message": "Carrier PCB: fourth-review fixes"
+ },
+ {
+  "repo": "gabe-harris-modernfold/M5CardputerZeroPCBs",
+  "sha": "245a99f95bc2b8be13b26d8c2691fb99515b6e19",
+  "parent": "ebfae7b3d32729dc9b4c2563eb13730f86c93b1c",
+  "schematic": "BreadPortZero/BreadPortZero.kicad_sch",
+  "message": "BreadPortZero v0.5: fixes from an electronics review (#3)"
+ },
+ {
+  "repo": "anand2532/TokenKey-RT",
+  "sha": "ae7069637127814f6a06beaf594d8400d5beb7a7",
+  "parent": "432be65b8f2b1f08bfd0dec76ceb8f1ef9a3b9d3",
+  "schematic": "hardware/schematic/TokenKey-RT.kicad_sch",
+  "message": "PM review fixes: boot R_S, C51, decap note, notes, BOM fields"
+ },
+ {
+  "repo": "RileyMcCarthy/MaD",
+  "sha": "1bf33588d9cd728197be15bcfc77fc1347aa30bb",
+  "parent": "ed5ad3798aaaee31ff1d4e3e4c4ce18e91b3eb58",
+  "schematic": "Hardware/EdgeBoard/KiCad/MaD_Edge.kicad_sch",
+  "message": "Edge carrier revision: fixes from the SIL hardware findings (#309)"
+ },
+ {
+  "repo": "JordinOverton/Learnsat_Hardware",
+  "sha": "cb98dc798821b5db857072302b9c4ef2b4d8178a",
+  "parent": "18438506b5d37027558e9cb7f7e92e7f1080ae4d",
+  "schematic": "PoBoI/LEARNSAT_POBOY_v3.2.0.kicad_sch",
+  "message": "POBOI 4S updates: remove 12V/TVS sheets, fix VBATT dividers, INA219 addresses, U26"
+ },
+ {
+  "repo": "draarivpatel-ui/halflife-hardware-suite",
+  "sha": "d1873b35a11ed6a4e8da65da0ae2a5d6612de01d",
+  "parent": "5da0b2de50e4267da255c793d6dff37adc1d241d",
+  "schematic": "week1-pcb/benchrail_ina.kicad_sch",
+  "message": "Fix five build-blocking hardware defects across weeks 1, 3, 4, 5"
+ },
+ {
+  "repo": "draarivpatel-ui/tinypulse-412",
+  "sha": "27443b0616496b29e90a09f4cd3e6bed7130ba99",
+  "parent": "4331512d1712c69924b6c5c897521d42244dbb9f",
+  "schematic": "hardware/tinypulse-412.kicad_sch",
+  "message": "Fix unsolderable Gerbers, wrong clock assumption, and schematic gaps"
+ }
+]

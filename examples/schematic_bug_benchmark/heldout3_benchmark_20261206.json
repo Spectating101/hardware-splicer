@@ -1,0 +1,2138 @@
+{
+ "schema": "hardware_splicer.fix_commit_benchmark.v2",
+ "captured": "2026-12-06",
+ "role": "held_out_3",
+ "method": "Fix commits found by message search of public GitHub commits (gh search commits, 44 varied queries on schematic, KiCad, swapped, wrong pin, pinout, polarity, pull-up, floating, shorted, fix net and similar; about 5,900 distinct commits returned), keeping single-parent commits that touch a .kicad_sch file in repositories that appear in neither earlier record (dev set 2026-11-25 or held-out set 2026-11-27). Candidates were picked by commit message alone, before any checker ran on them, in two rounds of 49 and 83 picks (two picks from projects without a .kicad_pro were run after the root-sheet lookup was relaxed). kicad_erc, kicad_happy and the HS general review were then run by scripts/schematic_checker_benchmark.py on each project's root sheet at the fix's parent and at the fix. Each case was judged by hand from the netlist change (kicad-cli netlist export before and after, diffed by connectivity). A case counts when the fix changes the netlist and the bug is electrical; the rest are excluded with a reason. A checker is credited ('C') only when it had a finding before the fix that names the actual defect and that finding is gone after; sourcing, datasheet and decoupling-census findings and findings that merely sit on the same part are not credited. Where a fix commit repairs several named faults (multi_fault true), a finding that names any one of them counts.",
+ "tools": {
+  "kicad_cli": "9.0.2, and 10.0.8 (kicad/kicad:10.0.8 container) for KiCad 10 files",
+  "kicad_happy_commit": "6b9767e19979cdef91631573753b1547efdbeab9",
+  "hs_review_current": "8cf3fee2 (main on 2026-12-06; the rules in kicad_design_review.py as of that commit)",
+  "hs_model_read": "60a7e154 (kicad_model_review.py, committed before this record was opened): Claude Sonnet through Claude Code's headless mode, one first read and one second look per board, each board run once"
+ },
+ "honesty": "Candidate repositories were chosen before any checker ran, and none appears in an earlier record. Rules for the checker under test must be frozen before this file is read; any rule written after reading it makes that checker's catches here non-independent. The 'hs' column of the runner output (netlist ERC) is not scored. Several fix commits are series siblings or related batches; sibling repositories with an identical fix were counted once.",
+ "cases_judged": 61,
+ "excluded_count": 71,
+ "repositories_counted": 58,
+ "repositories_considered": 127,
+ "tally": {
+  "kicad_erc": {
+   "caught": 13
+  },
+  "kicad_happy": {
+   "caught": 15
+  },
+  "hs_review_current": {
+   "caught": 7
+  },
+  "hs_model_read": {
+   "caught": 29
+  }
+ },
+ "caught_by_erc_or_kicad_happy": 17,
+ "caught_by_any": 36,
+ "cases": [
+  {
+   "repo": "feastorg/Slice_TEMP_NUCL_L4L",
+   "fix_commit": "11e0825589acc59f32b97b43fe35e0426be1ce07",
+   "parent": "dd7172ca529bd968cba18b16ca94d0a03f760bd2",
+   "message": "fix(hw): pull the e-stop line down and divide it for the MCU (#13)",
+   "licence": "GPL-3.0",
+   "root_schematic": "hardware/BREAD_Slice.kicad_sch",
+   "bug_class": "e-stop input to the MCU pin had no pull-down and no divider",
+   "evidence": "R2 (68k) added from ESTOP_MCU net (R1.2, U2 PA12) to GNDD; R1 changed 1k to 33k to form a divider.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "feastorg/Slice_VCDC",
+   "fix_commit": "cfdd09593e4a229dad8aa37b30dfc9e5c87d5519",
+   "parent": "1f6b9aa34bd58757e39d5255ab795229d2035b23",
+   "message": "fix(hw): close U5 as a unity-gain follower so VREF sits at 2.5 V (#11)",
+   "licence": "GPL-3.0",
+   "root_schematic": "hardware/BREAD_Slice.kicad_sch",
+   "bug_class": "op-amp inverting input grounded instead of fed back (no unity-gain follower)",
+   "evidence": "U5 pin 3 (-) moved from GND to the VREF net.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "U5 reference buffer has its inverting input tied to GND instead of its output (upheld; on R6, U5)"
+   }
+  },
+  {
+   "repo": "naseef139/Power-Distribution-PCB",
+   "fix_commit": "fe2bd0c645fe9360da172d23a3865bc30b665c31",
+   "parent": "ec634c51d95b190b5a821ce0fd30cfe613380a1a",
+   "message": "Fix XT30 output polarity (E-15)",
+   "licence": "NONE",
+   "root_schematic": "manriix-power.kicad_sch",
+   "bug_class": "output connector polarity reversed (positive and ground pins swapped)",
+   "evidence": "On J201, J301, J701, J711, J721, J731, J741, J791, J792, J793 pin 1 moved from the output net (VOUT_J1/J2, OUT_24V1/2, OUT_FAN, OUT_AUX1/2, VOUT_12VD/12VS/5V) to GND and pin 2 moved from GND to the output net.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "electron-rare/Batterie_parallelator-power6tm",
+   "fix_commit": "725672f7d751ce9c4b1d56409c24ede4502ece93",
+   "parent": "e3f568cfef1ce5ccac93d83e8f302b0c06246481",
+   "message": "fix(hardware): J1 I2C order, R6/R7 1206, J3 name",
+   "licence": "CC-BY-SA-4.0",
+   "root_schematic": "hardware/BMU-v2-48v/BMU_v2_48v.kicad_sch",
+   "bug_class": "I2C connector pins 3 and 4 had SDA and SCL swapped",
+   "evidence": "J1 pin 3 moved from the U4 SDAA net to the I2C_SCLA net and J1 pin 4 from the U4 SCLA net to I2C_SDAA (U4 pins 2/3 joined the labelled I2C nets).",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "SDA and SCL are on opposite RJ45 pins at J1 and J2 (upheld; on J1, J2, U4)"
+   }
+  },
+  {
+   "repo": "emsambit/flight_contol_hw",
+   "fix_commit": "05b9251af259d36e36b78a316c990b0b8d62e5d7",
+   "parent": "0a58d72b96d1ee2b0522a4670364f613e8f09981",
+   "message": "Rev B: design-review fixes (inductor, VDDA ferrite, BMP390 CSB, ESP control, USB power)",
+   "licence": "NONE",
+   "root_schematic": "rev-b-candidate/kicad/FC01-RevA.kicad_sch",
+   "bug_class": "USB VBUS and 5V rail joined without a diode (back-feed path)",
+   "evidence": "D4 (B5819WS) added with anode on VIN_5V and cathode on USB_VBUS; the two nets were one net before (net count 150 to 149 with the diode inserted); also ESP_EN and ESP_BOOT now wired to U1 PC8 and PC7 (were unconnected) and BMP_CSB moved off U1 PC5.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "strawbot/ActiveRobot",
+   "fix_commit": "c3949e3b7e058933b5165ee54bd816912e9a6837",
+   "parent": "d82be3281d6bcdd52dd15024a87d4b6e081503e6",
+   "message": "board-NanoRP2040: fix FS8205A (Q1) pinout to match the real part",
+   "licence": "NONE",
+   "root_schematic": "board-NanoRP2040/PCB/rc_car.kicad_sch",
+   "bug_class": "dual MOSFET FS8205A symbol pinout wrong (source, gate and drain pins mapped to the wrong terminals)",
+   "evidence": "Q1 pins 1,3 (S), 2 (G), 5,6 (D) re-mapped: Q1.1 moved to /CELL_NEG, Q1.3 to /PACK_GND, Q1.6 to /OD (U1 OD net), Q1.2 and Q1.5 became unconnected; U1.1 (OD) moved from Net-(Q1A-G) to /OD.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "C",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_review_current": "mosfet_source_drain|/PACK_GND|Q1",
+    "hs_model_read": "Q1 symbol pinout does not match the FS8205A in SOT-23-6 (upheld; on Q1, U1)"
+   }
+  },
+  {
+   "repo": "strawbot/ActiveRobot",
+   "fix_commit": "3266e3974422ff6bfc19e72f180dc4c525ead539",
+   "parent": "5e0f1d2d1c10cd27ca1bbd61446098320833dcd3",
+   "message": "board-NanoRP2040: fix D1 orientation, MT3608 feedback resistors, and the jack-switch ground interlock",
+   "licence": "NONE",
+   "root_schematic": "board-NanoRP2040/PCB/rc_car.kicad_sch",
+   "bug_class": "boost converter diode fitted backwards",
+   "evidence": "D1 moved: pin K from the L1/U3 SW node to /SYS_5V and pin A from /SYS_5V to the SW node (Net-(D1-A)); also MOTOR_GND_RET merged into PACK_GND and the FB resistors R3/R4 re-valued.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "Boost rectifier D1 is reversed (upheld; on D1, L1, U3)"
+   }
+  },
+  {
+   "repo": "rassom-anatol/cmb-cat",
+   "fix_commit": "c02d03950f09ebf9f91ac2caca2e1a63d85ca3ee",
+   "parent": "f31ab97385ede3236c7b48dc53dac1f12c4369b2",
+   "message": "schematic: fixed-host USB OTG, net-name cleanup, +5V PWR_FLAG",
+   "licence": "NONE",
+   "root_schematic": "cmb-cat.kicad_sch",
+   "bug_class": "USB OTG ID pin left floating on a fixed-host port",
+   "evidence": "R56 (0R) added between /CM4_HighSpeed/USBOTG_ID (Module1 pin 101 USB_OTG_ID) and GND.",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   },
+   "caught_finding": {
+    "kicad_erc": "pin_not_driven|Symbol Module1 Pin 101 [USB_OTG_ID, Input, Line]"
+   }
+  },
+  {
+   "repo": "waynechen16/buchla-historic",
+   "fix_commit": "e5a72d33b0d2e2b6dc3fc44d49ea85bfd49e8886",
+   "parent": "93216c4ec3e05a27ca3e29207e144cdfe4e63940",
+   "message": "258: review fixes (C101 polarity, -10 V reference), calibration, JLCPCB files",
+   "licence": "CERN-OHL-S-2.0",
+   "root_schematic": "258/kicad/258.kicad_sch",
+   "bug_class": "polarised capacitor fitted backwards",
+   "evidence": "C101 pins 1 and 2 swapped (pin 1 from OSC1/WFM to OSC1/N16, pin 2 from N16 to WFM); same for C201 on OSC2; R175 and R275 also re-valued 4k7 to 2k2.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "C101 (15 µF polarized, OSC1 FM coupling) is installed backwards (upheld; on C101, D101, Q101, R116, RV106)"
+   }
+  },
+  {
+   "repo": "tun0/desk-retrofit",
+   "fix_commit": "871325b782521b454a1ecd24af628c0bce80a836",
+   "parent": "c369d581522043e4f26c3e8090bb5ddd45cae8fe",
+   "message": "Schematic revision 2: fix the five board-stopping faults, tidy the sheet",
+   "licence": "NONE",
+   "root_schematic": "schematics/desk.kicad_sch",
+   "bug_class": "five board-stopping faults: relay supply rail VSW with no source, buck regulator without inductor or catch diode, 2N7000 gate/drain/source pins mapped wrongly, floating 74LS123/74LS08 inputs",
+   "evidence": "U5 VIN, D4 and TB5 moved from +29V_RAW to VSW; L1 (330u) and D7 (SB560) added on U5 output /SW; Q3 and Q4 pins 1-3 remapped (Q3.1 G to GND, Q3.2 D to gate net, Q3.3 S to Net-(D2-A)); U2 pins 9,10,11 and U3 pins 12,13 moved from unconnected to GND.",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "C",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "kicad_erc": "missing_input_pin|Symbol U2 [74LS123]; missing_input_pin|Symbol U3 [74LS08]",
+    "kicad_happy": "RS-001|warning||VSW has no declared source",
+    "hs_model_read": "Motor supply rail VSW is not fed from any source (upheld; on D1, K1, K2, TB5)"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "cavewerk/la-harpe-eliane",
+   "fix_commit": "375e7d7e3abed4f7b788f5891cc3cb037aeee1b8",
+   "parent": "41af15cfdbef0048a16be5c43dda22c32b24ee7f",
+   "message": "Driver board v1.1 output fix and v2.0 connector swap",
+   "licence": "MIT",
+   "root_schematic": "kicad/TMi-3/current/TMi-3.kicad_sch",
+   "bug_class": "output connectors J1-J4 not wired to the driver outputs or the supply",
+   "evidence": "J1.1, J2.1, J3.1, J4.1 moved from unconnected to the drain nets Net-(D2-A), Net-(D4-A), Net-(D6-A), Net-(D8-A) (Q1-Q4 drains); J1.2/3, J2.2/3, J3.2/3, J4.2/3 moved from unconnected to +12V.",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "C",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "kicad_erc": "pin_not_connected|Symbol J1 Pin 1 [Passive, Line] (and J1-J4 pins 2, 3)",
+    "kicad_happy": "NT-001|info|J1|Single-pin net: __unnamed_31 only connects to J1.1 (passive) (and J2-J4)",
+    "hs_model_read": "Output jacks J1–J4 are completely unwired, so the MOSFET drains reach no load connector (upheld; on J1, J2, J3, J4, Q1, Q2)"
+   }
+  },
+  {
+   "repo": "RetroCoreLabs/LOKI",
+   "fix_commit": "8302b156171cc4eedd1e4150bb00941be094c531",
+   "parent": "7010871d46bacf6209f0f7a1b669d0e05a6be8a4",
+   "message": "hardware: swap LE_INT and BERROR pins so one PIO block reaches DBUS and U16",
+   "licence": "MIT",
+   "root_schematic": "hardware/kicad/rev1/LOKI.kicad_sch",
+   "bug_class": "two signals assigned to the wrong GPIO pins (LE_INT and BERROR_IN swapped) so one PIO block could not reach the bus",
+   "evidence": "J2.7 (GPIO3) moved from BERROR_IN to LE_INT; J3.46 (GPIO39) moved from LE_INT to BERROR_IN.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "weatherhog/espressolog",
+   "fix_commit": "65686f74c446d1f4f237c9da8cd631c59fe300d1",
+   "parent": "9b3f1d4e874319713ad18a2a9fc278acb2626c86",
+   "message": "hardware/pcb: pre-order review fixes -- crossed '221s, hand-laid 3V3 and LED rail, lever gaps",
+   "licence": "MIT",
+   "root_schematic": "hardware/pcb/espressolog-board.kicad_sch",
+   "bug_class": "two 74xx221 monostables cross-wired (trigger and Q outputs of cup 1 and cup 2 swapped)",
+   "evidence": "U1.5 (2Q) moved from /Q_1CUP_2 to /Q_2CUP_1; U1.9 (~2A) from /TRIG_1CUP_2 to /TRIG_2CUP_1; U2.1 (~1A) from /TRIG_2CUP_1 to /TRIG_1CUP_2; U2.13 (1Q) from /Q_2CUP_1 to /Q_1CUP_2.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "rmackay9/JapanDrones-OpenHardwareDesigns",
+   "fix_commit": "4a146865bdc0f1e15d80d47d43c76f271e291a67",
+   "parent": "9abf54e062ba9a9fc67d382cf9f3cbacc9b3d0ee",
+   "message": "basic-carrier: fix the v0.10 bugs (CAN H/L swap, fan on VBATT, gate pull-downs, buzzer resistor, XT90PW-M)",
+   "licence": "CERN-OHL-S-2.0",
+   "root_schematic": "basic-carrier/JapanDrones_BasicCarrierBoard_v0.10.kicad_sch",
+   "bug_class": "v0.10 board bugs: CAN H/L swapped on the second CAN bus, fan connector powered from 5.2 V instead of battery, MOSFET gates without pull-downs",
+   "evidence": "On /Connectors CAN_2, U7/U11/U15/U19 pin 6 (CANL) moved from CAN_H_2 to CAN_L_2 and pin 7 (CANH) from CAN_L_2 to CAN_H_2, with R122 ends swapped; D15.1 and J14.1 moved from +5.2V to VBATT; R140 and R141 (100k) added from Q1 and Q2 gates to GND.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "C",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "kicad_happy": "LB-001|info||Net CAN_H_2 has multiple global/hierarchical labels: CAN_H_2, CAN_L (and the mirror net)",
+    "hs_model_read": "CANH and CANL are swapped on all four ESC CAN transceivers (upheld; on J1, U11, U15, U19, U7)"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "feastorg/Slice_LOAD",
+   "fix_commit": "ddd20e47d29c26a9cf1a37fe7aeb725f27ca5416",
+   "parent": "82d2f2af4a54a382393b6d1c11debc10015678a5",
+   "message": "fix(hw): migrate to KiCad 10, fix the LDO and the ADC grounding (#1)",
+   "licence": "GPL-3.0",
+   "root_schematic": "hardware/BREAD_Slice.kicad_sch",
+   "bug_class": "LDO enable pin left floating; ADC decoupling returned to power ground instead of analog ground",
+   "evidence": "U3.5 (EN) moved from the unconnected net Net-(U3-EN) to +12V; C11.1 and C12.1 moved from GNDPWR to GNDA; ADC reference pins U2.19/U2.20 tied to REFN/REFP nets.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "C",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "kicad_happy": "PU-001|warning|U3|U3 pin EN (__unnamed_16) missing pull-up resistor",
+    "hs_model_read": "LDO U3 enable pin has no DC drive, so +5VA may never turn on (upheld; on C11, U3)"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "Norman0406/ClimaSense",
+   "fix_commit": "e8b8ee3a59b0b385c76b5e832dad3c91d3158cc2",
+   "parent": "423355f0b7853c91c552f616f57ee7dc16b998fb",
+   "message": "Revision 2.0: side-push buttons, 1.0 mm test pads, J5 further back, RST/SENS_EN swap",
+   "licence": "MIT",
+   "root_schematic": "hardware/rev-2.0/climasense.kicad_sch",
+   "bug_class": "two MCU signals swapped (display reset and sensor enable on each other's GPIO)",
+   "evidence": "U4.11 (IO10) moved from /EPD_RST to /SENS_EN and U4.16 (IO18) from /SENS_EN to /EPD_RST; J3 (UART header) also removed.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "L0czek/ESP32-Liligo-Disp-Temp-Hat",
+   "fix_commit": "2c7392ed6ce192f67483d30e17b6a524210b545b",
+   "parent": "6473bf53fd91a648d1e6091f36d9544882dfef96",
+   "message": "Straight thermocouple lines: multiplexers to the centre, J6-J9 channels reversed",
+   "licence": "NONE",
+   "root_schematic": "ESP32-Liligo-Disp-Temp-Hat.kicad_sch",
+   "bug_class": "thermocouple channels 4-7 reversed between the multiplexers and the input resistors",
+   "evidence": "R22.2 moved TC4+ to TC7+, R23.2 TC4- to TC7-, R24.2 TC5+ to TC6+, R25.2 TC5- to TC6-, R26.2 TC6+ to TC5+, R27.2 TC6- to TC5-, R28.2 TC7+ to TC4+, R29.2 TC7- to TC4- (multiplexer pins U1/U3 9-12 keep their nets).",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "bradleyeckert/thriller",
+   "fix_commit": "318bf5e9e24c18813b480a785cb318d6867f1d36",
+   "parent": "b6072883a483ea20bb3f8f5af2131a98b59e82c7",
+   "message": "Pinout: check module-pinout.csv against th_conn; fix the two slips",
+   "licence": "MIT",
+   "root_schematic": "fpga/logos2/KiCAD/thriller/thriller.kicad_sch",
+   "bug_class": "module connector pin wired to an orphan net name (TP_INT) instead of the FPGA signal it must meet (TP_INT_N)",
+   "evidence": "J1.69 moved from net TP_INT (single-pin) to TP_INT_N, joining U1.H14 (DIFFIO_L4_G2_14P_DQS); nets 335 to 334.",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "C",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   },
+   "caught_finding": {
+    "kicad_erc": "global_label_dangling|Global Label 'TP_INT'; global_label_dangling|Global Label 'TP_INT_N'",
+    "kicad_happy": "NT-001|info|J1|Single-pin net: TP_INT only connects to J1.69 (69) (passive)"
+   }
+  },
+  {
+   "repo": "jernejsk/sbc-uart-hub",
+   "fix_commit": "459dd5fb6b88eaeb5b34106700d45f403ef026ca",
+   "parent": "757217d4bcc4e000ae6e21a0d41bce26d175fb55",
+   "message": "Measured JLC rotations, header pin 1 = GND, 24 MHz crystal fix, review",
+   "licence": "NONE",
+   "root_schematic": "hw/sbc-uart-hub.kicad_sch",
+   "bug_class": "debug header pinout wrong (pin 1 must be GND; GND and RX swapped)",
+   "evidence": "On J101-J116, pin 1 moved from the channel RX net (/FTn/CHxx_RX) to GND and pin 3 moved from GND to the RX net.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "felixfelix-bot/balloon-fresh",
+   "fix_commit": "57d1ee1f4aa907e30f1421a10b225849b3ab4340",
+   "parent": "45610fe12d471b7a8c038595f696bc156ab5c76a",
+   "message": "fix(sch): U4 SX1280 wiring REBUILT onto the real pinout (7 dead connections removed)",
+   "licence": "MIT",
+   "root_schematic": "tracker/hardware/schematics/flight_board/v9_flight.kicad_sch",
+   "bug_class": "SX1280 radio wired to the wrong pins (seven dead connections; ground and supply pins left open)",
+   "evidence": "U4 pins 0,13,20,21,23,24 (GND) moved from unconnected to GND; 15 parts added around U4 (RF match/filter network, decoupling C5-C10, VBAT_IO); labels SX1280_BUSY, SX1280_DIO2, SX1280_MISO and ANT2_2G4_RANGE went from dangling to connected.",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "C",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   },
+   "caught_finding": {
+    "kicad_erc": "pin_not_connected|Symbol U4 Pin 0 [GND] .. Pin 12 [DCC_FB] (18 U4 pins); label_dangling|Label 'SX1280_BUSY' (5 labels)",
+    "kicad_happy": "NT-001|info|U4|Single-pin net: U4.GND only connects to U4.0 (GND) (23 findings); RS-001 SX1280_RESET_N has no declared source"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "bgautrea/coin_sorter",
+   "fix_commit": "2fd7bd30ef347c5b57989b55acabc37a41f9d41f",
+   "parent": "8ab6e9f6de91b8f7d1cfcd9bcf962e036099f4ba",
+   "message": "coin_hat: fix diode polarity and StepStick pinout, size board to fit",
+   "licence": "NONE",
+   "root_schematic": "hardware/coin_hat/coin_hat.kicad_sch",
+   "bug_class": "diodes fitted with reversed polarity (flyback and protection diodes) and StepStick pinout",
+   "evidence": "D1 pin 1 moved from +5V to VSYS_PICO and pin 2 from VSYS_PICO to +5V; D3 and D4 pins swapped between LIGHT_SW/AUX_SW and +12V; D5 pins swapped between SERVO_LED and GND.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "D3 flyback diode is reversed on the light output (upheld; on D3, Q1)"
+   }
+  },
+  {
+   "repo": "MatejGomboc/ELF-Schumann-Resonance-Receiver",
+   "fix_commit": "8ec98f0e76a1442e77c1ab03860b667cf0f52b79",
+   "parent": "75edfbf31e7169ec5a4a5cf1f9d2d2f63e63edf7",
+   "message": "Amplifier review fixes: S/M polarity, AES3 isolation, bias input, test points",
+   "licence": "CERN-OHL-W-2.0",
+   "root_schematic": "PCB/antenna_amplifier/antenna_amplifier.kicad_sch",
+   "bug_class": "AES3 transmitter mode pin tied to the wrong level and amplifier bias input not connected to the divider",
+   "evidence": "U401 pin 11 (TEST/TCBLD) moved from GND to +3V3; U203 pin 3 (+) moved from BIAS_DIV to BIAS_IN with R208 (10k) added between BIAS_DIV and BIAS_IN.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "gallicchio/AMOD-and-RFMOD",
+   "fix_commit": "5b5876085b393e215e737b9fbd5911652e9522a8",
+   "parent": "d715b887724c81cbbf8803229798c4203f1a5cec",
+   "message": "Pmod plugs: fix the mirrored pinout on AMOD-A and RF-MOD (JLCPCB's numbering of the PZ254R runs opposite to KiCad's): plug two columns left, nets renamed to the standard IO numbers, a fab check of eve",
+   "licence": "OTHER",
+   "root_schematic": "hardware/amod_a.kicad_sch",
+   "bug_class": "Pmod plug pinout mirrored (pins mapped to the opposite columns)",
+   "evidence": "J1104 pin 1 moved PMOD1 to PMOD_VCC, pin 2 PMOD5 to PMOD_VCC-side, pin 3 PMOD2 to GND, pin 4 PMOD6 to GND, pin 5 PMOD3 to PMOD8, pin 6 PMOD7 to PMOD4, pin 7 PMOD4 to PMOD7, pin 8 unconnected to PMOD3, pin 9 GND to PMOD6, pin 10 GND to PMOD2; downstream parts renamed PMOD4 to PMOD5 etc.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "visweshvaras/MotoPulse",
+   "fix_commit": "1919e34b2082265520fab72282cec88df4ad8cb0",
+   "parent": "401a04a188acbd6821ed8188c7584b8095510b3a",
+   "message": "fix(hardware): update KiCad schematic and PCB to match ESP32-S3-DevKitC-1-N16R8 pinout",
+   "licence": "NONE",
+   "root_schematic": "motopulse_kicad/motopulse.kicad_sch",
+   "bug_class": "dev-board symbol pin numbers did not match the module (signals and grounds on the wrong module pins)",
+   "evidence": "U1 pin 24 moved PIEZO_IN to unconnected, pin 26 from unconnected to PIEZO_IN, pins 27/28 (I2C_SCL/SDA) to unconnected and pins 29/30 to I2C_SCL/I2C_SDA; U1 pin 22 and 25 from unconnected to GND; U1 pins 23, 41, 42 from GND to unconnected.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "U1 header numbering is wrong: PIEZO_IN lands on the UART0 TX pin, not GPIO1 (upheld; on J4, R1, U1)"
+   }
+  },
+  {
+   "repo": "VABISMO/QSSC",
+   "fix_commit": "666ed2105a8181c734d75f9432004cf3c0eda1ae",
+   "parent": "e38a63e098cdd0841c8eac539037b463682edc20",
+   "message": "fix(hardware): LM358 V-/V+ swap, MPN repairs, full grad copper repair, gate re-pins",
+   "licence": "OTHER",
+   "root_schematic": "hardware/pcb/qssc-grad.kicad_sch",
+   "bug_class": "op-amp supply pins swapped (V+ on ground, V- on +5V)",
+   "evidence": "Udrv (LM358) pin 4 moved from /+5V to /GND and pin 8 from /GND to /+5V.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "C",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_review_current": "pinout_differs_from_kicad_library||Udrv",
+    "hs_model_read": "LM358 supply pins are swapped (upheld; on Udrv)"
+   }
+  },
+  {
+   "repo": "acwright/6502-DEV",
+   "fix_commit": "d7d6cb7efbd539384b1aac8ffbaa21ea03d42b4d",
+   "parent": "20005d7e27c2fdea7341c0df24fc5865be204abe",
+   "message": "DEV Board 1.1: J6's CC resistors pull up to 5V_HOST, as a USB-C host's should (for routing)",
+   "licence": "CERN-OHL-P-2.0",
+   "root_schematic": "Hardware/DEV Board/Rev 1.1/DEV Board.kicad_sch",
+   "bug_class": "USB-C host CC resistors pulled to ground (sink termination) instead of up to 5V (source termination)",
+   "evidence": "R9.1 and R10.1 (J6 CC1/CC2 resistors) moved from GND to 5V_HOST.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "USB-C host port has CC pull-downs (Rd position) instead of pull-ups to VBUS (upheld; on J6, R10, R9)"
+   }
+  },
+  {
+   "repo": "Stab-Rabbit-coding/Serenity-UAV",
+   "fix_commit": "24f2c31532e26c1468644299726460f60c5633db",
+   "parent": "977b2f9608c135eb83bddd45aec4139113a448c6",
+   "message": "fix(avionics): PRTR5V0U2X package/pinout fix on all 12 instances, 5 boards",
+   "licence": "CERN-OHL-W-2.0",
+   "root_schematic": "avionics/kicad/Commo/kicads/Commo.kicad_sch",
+   "bug_class": "dual TVS (PRTR5V0U2X) symbol pinout wrong on every instance (signal pin on ground, ground pin on signal)",
+   "evidence": "ANT TVS pin 3 moved from GND to RF_TX, pin 5 from RF_TX to unconnected, pin 6 from GND to unconnected; UART TVS pin 3 from GND to UART_49MHZ_XCVR_TX, pin 5 from that net to unconnected, pin 6 from GND to unconnected.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "thomas-montano/Radio_Puck",
+   "fix_commit": "fd3cef25e64800d966b679e67877a8aaf07f95ad",
+   "parent": "d208bff75ef893287f3cff02cdc7dd2de9910140",
+   "message": "fix(hardware): fix RF match caps, PHY duplex strap and MDIO pull-up",
+   "licence": "NONE",
+   "root_schematic": "Hardware/Radio Project.kicad_sch",
+   "bug_class": "Ethernet PHY MDIO line without pull-up and LED_0 duplex strap wired the wrong way",
+   "evidence": "R71 (2.2k) added from ETH_MDIO to +3.3V; R67.2 and J5.9 moved from LED_0 to +3.3V and R67.1, R70.1 from GND to LED_0 (strap); R70 49.9 to 470; C33/C34 6.2nF to 6.2pF.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "C",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_review_current": "mdio_no_pullup|ETH_MDIO|U1",
+    "hs_model_read": "Ethernet MDIO has no pull-up resistor (upheld; on R54, U1, U6)"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "ullnorse/ull-pocket",
+   "fix_commit": "ec3a7c18cb9a52f9c47468edc9d4afeb0969c9d1",
+   "parent": "f3ee6b94addb8a314ae23c40bec27e86594373c8",
+   "message": "Rev 0.9: BMP580 INT pull-up, U8 on +3V3, VBUS on B.Cu, 0805 charger caps",
+   "licence": "CERN-OHL-P-2.0",
+   "root_schematic": "ull-pocket.kicad_sch",
+   "bug_class": "barometer interrupt output without pull-up; sensor supply pin on VBUS instead of 3V3",
+   "evidence": "R35 (100k) added from +3V3 to /BARO_INT; U8 pin 5 (VBUS_5) moved from VBUS to +3V3.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "daharoni/photodiode-lvds-receiver",
+   "fix_commit": "f3ab8ddbc5d84b106a037b8607aaa6cc8864bea1",
+   "parent": "4fde22ffdb95db5520ed0d8f5d5dff706f270478",
+   "message": "Schematic/PCB: S12023-10 APD pinout corrected (pin 1 = anode, pin 3 = cathode), D10 rotated 180 degrees; decision 17, standing correction 15",
+   "licence": "NONE",
+   "root_schematic": "hardware/pcb/receiver-module/receiver-module.kicad_sch",
+   "bug_class": "avalanche photodiode anode and cathode swapped (symbol pinout wrong)",
+   "evidence": "D10 pin 1 (K) moved from HV_K to TIA_IN and pin 3 (A) from TIA_IN to HV_K.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "jessiepullaro414/Cluster",
+   "fix_commit": "f23e0d0229c27ab96e4bc1d4ed1a46db74694d6f",
+   "parent": "4189138c3b36e1b951cdb00e839239b3f5002232",
+   "message": "Fix review findings: MOSFET pinout, gauges surge front end, converter cells, DSI",
+   "licence": "MIT",
+   "root_schematic": "display/ClusterDisplay.kicad_sch",
+   "bug_class": "MOSFET symbol pinout wrong (drain and source swapped) on the surge front end",
+   "evidence": "Q1 pin 2 (D) moved from +12V_PROT to /COMMON and pin 3 (S) from /COMMON to +12V_PROT; Q2 pin 2 from /SENSE_OUT to /COMMON and pin 3 reverse; Q3 pin 2 from /IGN_WAKE_N to GND and pin 3 from GND to /IGN_WAKE_N.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "Guiimartinho/gnss-bike-computer",
+   "fix_commit": "c8e63ddc0adf4e115983a16f2241ddffbb615e97",
+   "parent": "c767bb5cce3104cacf90d11f07cc6dfeea723597",
+   "message": "fix(hardware): six pins of the solar harvester were swapped",
+   "licence": "OTHER",
+   "root_schematic": "hardware_gnssbike/cad/gnssbike.kicad_sch",
+   "bug_class": "solar harvester IC pin map shifted (six pins on the wrong nets, SETHYST and SETPG floating, VIN on the wrong net)",
+   "evidence": "U103 pin 2 (SETHYST) moved from unconnected to Net-(U103-SETSD), pin 4 (SETSD) from SETSD to TERM, pin 6 (TERM) from TERM to unconnected, pin 7 (MPPT) from MPPT to GND, pin 9 (VIN) from Net-(D105-IO) to MPPT net, pin 10 (AGND) from GND to Net-(D105-IO).",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "C",
+    "hs_review_current": "C",
+    "hs_model_read": "-"
+   },
+   "caught_finding": {
+    "kicad_erc": "pin_not_connected|Symbol U103 Pin 2 [SETHYST]; pin_not_driven|Symbol U103 Pin 2 [SETHYST] and Pin 5 [SETPG]; power_pin_not_driven|Symbol U103 Pin 9 [VIN]",
+    "kicad_happy": "NT-001|warning|U103|Single-pin net: U103.SETHYST only connects to U103.2 (SETHYST) (input)",
+    "hs_review_current": "input_pin_floating|unconnected-(U103-SETHYST-Pad2)|U103; input_pin_floating|unconnected-(U103-SETPG-Pad5)|U103"
+   }
+  },
+  {
+   "repo": "jham/esp105",
+   "fix_commit": "7dc8fda690d4014ea291844d5ee0718f2e24fc55",
+   "parent": "c7441996d84f98dfeeafd54bb7a2f5cdfeb2305a",
+   "message": "Review fixes: TVS, USB ESD, strapping pull-ups, LED current, layout",
+   "licence": "NONE",
+   "root_schematic": "hardware/cn105.kicad_sch",
+   "bug_class": "ESP32-C3 strapping pins IO8 and IO9 without pull-ups; USB data and VBUS without ESD protection",
+   "evidence": "R11 (10k) added from +3V3 to /IO8_PU and R12 (10k) from +3V3 to /IO9_BOOT; U4 (USBLC6-2SC6) added on USB D+/D-; D3 (SMF5.0A) added from 5V_CN105 to GND.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "C",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "kicad_happy": "UC-002|warning|USB-C1|No ESD/TVS protection on VBUS at USB-C1",
+    "hs_model_read": "IO8 strapping pin left floating, so download mode via BOOT is not guaranteed (upheld; on BOOT1, U1)"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "robertengineerr/ereader",
+   "fix_commit": "b22eedd6ae5e121b4a02cb0f9ffb972bb9f01378",
+   "parent": "39d2bd64fbfb049fe83c58deb4532bf8c3cea189",
+   "message": "Schematic review round 2 fixes: SD pull-ups, PCB build env",
+   "licence": "NONE",
+   "root_schematic": "hardware/e_reader_v0.1/e_reader_v0.1.kicad_sch",
+   "bug_class": "SD card lines without pull-ups",
+   "evidence": "R21 (10k) added from +3V3 to SD_MOSI and R22 (10k) from +3V3 to SD_DET.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "robertrico/a2m2053_controller",
+   "fix_commit": "1089a7317ed91a0a5ab36f904bb3dc148b4dd1c3",
+   "parent": "11d178e46b7656353940eaafa4c8eadf9a4acc9b",
+   "message": "fix(pcb): swap J5 pins to match the IF-83 LED header, re-plot Gerbers",
+   "licence": "OTHER",
+   "root_schematic": "hardware/kicad/a2m2053.kicad_sch",
+   "bug_class": "LED header connector pins swapped (LED signal and ground)",
+   "evidence": "J5 pin 1 moved from /LED to GND and pin 2 from GND to /LED.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "natehorst240-sketch/HoboBalancer",
+   "fix_commit": "8c5d38d07348067809c75e2f9dbda43fe539ca92",
+   "parent": "2e906eb7372cc9d9c0f4a271a96af268c694e6b6",
+   "message": "fix: Rev G - D3 polarity, USB lines through U7, U9 pull-down, sharper review images",
+   "licence": "NONE",
+   "root_schematic": "BalancerREF/BalancerREF.kicad_sch",
+   "bug_class": "USB ESD diode array D3 fitted reversed (its two pins swapped between GND and VBUS) and USB data lines not routed through the protection part",
+   "evidence": "D3 pin 1 moved from GND to /USB_VBUS and pin 2 from /USB_VBUS to GND; U7 pins 4 and 6 moved from unconnected to /USB_CONN_D+ and /USB_CONN_D-; R39 (100k) added from /OPT_COMP to GND.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "multi_fault": true,
+   "caught_finding": {
+    "hs_model_read": "D3 TVS on USB VBUS appears to be reversed (upheld; on D3)"
+   }
+  },
+  {
+   "repo": "d3athstr/office-status-lights",
+   "fix_commit": "ea439e27629b90e3ba56ccaa363465745e1077be",
+   "parent": "3565aaf3f35332a5f3cb79b5db00ad156d941e33",
+   "message": "hardware(osl): PCB placement pass + fix reversed diode polarity",
+   "licence": "NONE",
+   "root_schematic": "hardware/osl-carrier/osl-carrier.kicad_sch",
+   "bug_class": "diodes D1 and D2 fitted reversed (LED supply or-ing)",
+   "evidence": "D1 pin 1 (A) moved from /+5V to /VLED and pin 2 (K) from /VLED to /+5V; D2 pin 1 (A) from /VBAT to /VLED and pin 2 (K) from /VLED to /VBAT.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "nandfarm/PowerRiser",
+   "fix_commit": "83312f6771fb6e6365da15dc666dd113a77718d0",
+   "parent": "40b768cad5bf1061fceacd70387fc7fd336b3f14",
+   "message": "fix(m2): route PERST# to pin 50 and CLKREQ# to pin 52",
+   "licence": "CERN-OHL-S-2.0",
+   "root_schematic": "PowerRiser_v2.2/PowerRiser_v2.2.kicad_sch",
+   "bug_class": "M.2 PERST# and CLKREQ# routed to the wrong module pins",
+   "evidence": "U1 pin 48 moved from ~{PCIE_RESET} to unconnected, pin 50 from ~{CLK_REQ_NVME} to ~{PCIE_RESET}, pin 52 from unconnected to ~{CLK_REQ_NVME}.",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "kicad_erc": "pin_not_connected|Symbol U1 Pin 52 [52, Unspecified, Line]",
+    "hs_model_read": "M.2 PERST# is wired to pin 48 (NC) instead of pin 50 (upheld; on Conn1, U1)"
+   }
+  },
+  {
+   "repo": "adrianmihaipopescu2005/Licenta-2026-2027---HAIP",
+   "fix_commit": "794c5064e5bf3a9b2d046488eb56d196e697893a",
+   "parent": "50c320592d7c26a97a428b33dd03fcc858d26b9f",
+   "message": "Schematic: fix DIO0 short (rerouted), reconnect CHG_INT, NC on GPIO23",
+   "licence": "NONE",
+   "root_schematic": "hardware/Licenta.kicad_sch",
+   "bug_class": "radio DIO0 shorted to an SDIO pin, charger INT output unconnected, SDIO pins left unconnected",
+   "evidence": "U4.14 (DIO0) moved onto its own net with J1.22; J1.13 and J1.37 moved to separate unconnected nets; U5.7 (~INT) moved from unconnected to the J1.24 (GPIO24) net; U4.8 and U4.10 (GND) moved from GND to unconnected.",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "C",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   },
+   "caught_finding": {
+    "kicad_erc": "pin_not_connected|Symbol U5 Pin 7 [~{INT}, Open collector, Line]; pin_not_connected|Symbol J1 Pin 16/18; no_connect_connected|Symbol J1 Pin 22",
+    "kicad_happy": "NT-001|warning|U5|Single-pin net: U5.~{INT} only connects to U5.7 (~{INT}) (open_collector)"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "PSMangelsdorf/Bolt_Invt",
+   "fix_commit": "7e9d9b0c6d5c404e56e335f1bb89bc4bffd01676",
+   "parent": "0b24cc096277f3d6093286702a409a8d65c839e9",
+   "message": "Fix BTS443P input drive with 2N7002 pull-downs (Q3, Q4); re-route",
+   "licence": "GPL-2.0",
+   "root_schematic": "hardware/bolt_logic/bolt_logic.kicad_sch",
+   "bug_class": "high-side switch inputs undriven when the MCU is off (no pull-down)",
+   "evidence": "Q3 and Q4 (2N7002) added with drain on Q1_IN and Q2_IN, source on GND, gate on new nets Q1_G/Q2_G (R1.2/R2.1 and R4.2 moved onto them).",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "fschroer/steam-pigeon-locator-hardware",
+   "fix_commit": "eab4208ad250bfcf841b75ecea88d44cc0e0fa63",
+   "parent": "cee113f3768c91753f36e68c6c73437309140756",
+   "message": "Swap J2/J4 deploy pinout, lower arm-gate pull-up, fix DRC errors",
+   "licence": "NONE",
+   "root_schematic": "RocketLocator.kicad_sch",
+   "bug_class": "deploy connector pinout swapped (deploy output and sense signal on each other's pins)",
+   "evidence": "J2 pin 3 moved from DEPLOY2+ to DS2 and pin 4 from DS2 to DEPLOY2+; J4 pins 1/2 swapped between DEPLOY3+ and DS3 and pins 3/4 between DEPLOY4+ and DS4.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "DevonHope/NudgeBand",
+   "fix_commit": "a2adee6a677996771d3d83efb64cb6b26632060b",
+   "parent": "d5355a6ac6e6eaecc45f900c68c94899031ee56a",
+   "message": "Dock PCB rev B: review fixes (pin ESD/TVS, SWCLK pull-down, 0.21 A limit, no vias under paste, crystal, VBUS_F, silkscreen)",
+   "licence": "MIT",
+   "root_schematic": "hardware/dock/rev-b/pcb/dock-pcb-rev-b.kicad_sch",
+   "bug_class": "SWD clock line without pull-down and debug and supply pins without ESD/TVS protection",
+   "evidence": "R15 (100k) added from /SWCLK_3V3 to GND; U9 (USBLC6-2SC6) added on /P_SWCLK and /P_SWDIO; D3 (SMF6.0A) added from /VIN_BAND to GND; R6 15k to 33k.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "engineerjames44/jot",
+   "fix_commit": "dca02b353b1f201270242145c06e120e538ac108",
+   "parent": "4377a5a6ac24111da55c2efb836793fae17fac43",
+   "message": "Schematic review fixes: R18 100k flash /CS pull-up, R19 10R buzzer series resistor, T3902 DATA pin tri-state (ERC clean); BOM quantities and pin list updated",
+   "licence": "NONE",
+   "root_schematic": "Schematics/RevA/KiCad/Jot_RevA/Jot_RevA.kicad_sch",
+   "bug_class": "flash chip-select without pull-up; buzzer driven without series resistor",
+   "evidence": "R18 (100k) added from +3V3 to QSPI_CSN; R19 (10R) inserted between +BATT and BZ1 pin + (BZ1.1 and D4.1 moved from +BATT to Net-(BZ1-+)).",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "jgazeley/accord",
+   "fix_commit": "c66fba639021ca82444e5e620f5318b29ebf9cab",
+   "parent": "9e8c2fddb6b81f1a54ffc5e9f44f3ff0500d7f25",
+   "message": "logger-schematic: correct the reversed input TVS, and assert hidden polarity",
+   "licence": "Apache-2.0",
+   "root_schematic": "logger/hardware/kicad/accord-logger.kicad_sch",
+   "bug_class": "input TVS diode fitted reversed (anode on the supply rail, cathode on ground)",
+   "evidence": "D111 pin 1 (A1) moved from /PGND to /P12 and pin 2 (A2) from /P12 to /PGND.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "D111 (unidirectional 1.5KE30A) is oriented with its cathode pad on ground (upheld; on D111)"
+   }
+  },
+  {
+   "repo": "jointine-john/AtTinyEnvSensor",
+   "fix_commit": "f36a9977f06891cb52cbb45e55e3181fe3feda45",
+   "parent": "52ced905162db99aac6264f1a2e1a10f8fd3cc7c",
+   "message": "Connect SHT40 centre pad to GND and add first PCB renders",
+   "licence": "NONE",
+   "root_schematic": "hardware/sensor-node.kicad_sch",
+   "bug_class": "sensor exposed (centre) pad left unconnected instead of GND",
+   "evidence": "U2 pin 5 (EP) moved from unconnected to /GND.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "Riyu-D1/PCB-Keychain",
+   "fix_commit": "0e4c12e523bc01769327eac09f9def34610fe001",
+   "parent": "e5e81a428086bb3d8df7aafe0410206ab60a8e58",
+   "message": "Fix netlist-review bugs in e-paper keychain schematic",
+   "licence": "NONE",
+   "root_schematic": "kicad/keychain.kicad_sch",
+   "bug_class": "addressable LED ground pins unconnected and e-paper driver nets mis-wired (netlist-review bugs)",
+   "evidence": "LED1-LED4 pin 2 (VSS) moved from unconnected to GND; D2 pin 1 (K) moved from /EPD_CPN to GND; R10 pin 1 moved from /EPD_GC to GND; J3 pin 1 moved from /EPD_GDR to unconnected; R12, R13 and C13 removed.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "multi_fault": true,
+   "caught_finding": {
+    "hs_model_read": "VSS of all four SK6812MINI LEDs is not connected to ground (upheld; on LED1, LED2, LED3, LED4)"
+   }
+  },
+  {
+   "repo": "PunderWorks/SnipsControllers",
+   "fix_commit": "2b4a10b7ba9dd4346459ee982fbec7f6738481e6",
+   "parent": "7bc476e2da60470d5bc70e0345db3560976c0d35",
+   "message": "fix: resolve first-board bring-up issues (power, OLED, XBee diagnostics, button naming) (#53)",
+   "licence": "GPL-2.0",
+   "root_schematic": "PCB/snips_controller.kicad_sch",
+   "bug_class": "OLED module connector wired reversed (supply and ground swapped, SDA and SCL swapped)",
+   "evidence": "U_OLED1 pin 1 (VCC) moved from 3V3 to GND and pin 2 (GND) from GND to 3V3; pin 3 (SCL) moved from I2C_SCL to I2C_SDA and pin 4 (SDA) from I2C_SDA to I2C_SCL.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "Tinkerbug-Robotics/TinkerRocket",
+   "fix_commit": "f0f36f669827b9980fda7b8ae5c05e4794787f4d",
+   "parent": "de6beefa079b1d632a5f3d0db00dcfeac23edbd2",
+   "message": "hardware(V10): 100 k pull-down on ESP_I2S_SD (R143) (#1480)",
+   "licence": "GPL-3.0",
+   "root_schematic": "hardware/rocket-computer/rocket-computer.kicad_sch",
+   "bug_class": "I2S microphone SD line without pull-down",
+   "evidence": "R143 (100k) added from ESP_I2S_SD to GND.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "funvill/tokyo-metro-pcb",
+   "fix_commit": "2d2a973efe07d26947db6587206fe90e83bb109b",
+   "parent": "2ff58d584d74b1924661239abefe987a1fb15e14",
+   "message": "Reconnect R1, and make the checks assert what they only printed",
+   "licence": "NONE",
+   "root_schematic": "hardware/tokyo-metro-pcb.kicad_sch",
+   "bug_class": "LED data series resistor left unconnected (LED chain input floating)",
+   "evidence": "R1 pin 1 moved from unconnected to LED_DATA (U1 GPIO1, LED_IN1) and pin 2 from unconnected to LED_IN (LED1 DI).",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "C",
+    "hs_review_current": "C",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "kicad_erc": "pin_not_connected|Symbol R1 Pin 1 and Pin 2; pin_not_driven|Symbol LED1 Pin 2 [DI, Input, Line]; isolated_pin_label|Global Label 'LED_IN'",
+    "kicad_happy": "NT-001|warning|LED1|Single-pin net: LED_IN only connects to LED1.2 (DI) (input); NT-001|info|R1|Single-pin net (both R1 pins)",
+    "hs_review_current": "input_pin_floating|LED_IN|LED1",
+    "hs_model_read": "LED data signal never reaches the first LED (R1 left unwired) (upheld; on LED1, LED_IN1, R1, U1)"
+   }
+  },
+  {
+   "repo": "coroiu/pico-link-hw",
+   "fix_commit": "86ee54d3d3fe623ed94778a6547444cf79496265",
+   "parent": "1720e7eacc1ccb69e55a7553ba0dc18ac338daea",
+   "message": "fix(hardware): wire SWD debug header; ground PSRAM/J501/SW303 mechanical pads (#43)",
+   "licence": "OTHER",
+   "root_schematic": "hardware/pico-link-hw.kicad_sch",
+   "bug_class": "SWD debug signals had no header (labels dangling) and exposed or mechanical pads left unconnected",
+   "evidence": "J101 (3-pin SWD header) added with pin 1 on SWCLK (U101.33), pin 2 GND, pin 3 on SWD (U101.34); U103 pin 9 (EP), J501 MP1/MP2 and SW303 MP moved from unconnected to GND.",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "C",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   },
+   "caught_finding": {
+    "kicad_erc": "global_label_dangling|Global Label 'SWCLK'; global_label_dangling|Global Label 'SWD'",
+    "kicad_happy": "NT-001|warning|U101|Single-pin net: SWCLK only connects to U101.33 (SWCLK) (output); NT-001 SWD"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "adrianmihaipopescu2005/Licenta-2026-2027---HAIP",
+   "fix_commit": "eedea4e3f2e4f0e659164786af864d010eaca9e8",
+   "parent": "744582ca760d173d191010dbd2a295254527306d",
+   "message": "Schematic: fix REGN short, charger values with units",
+   "licence": "NONE",
+   "root_schematic": "hardware/Licenta.kicad_sch",
+   "bug_class": "charger regulator output REGN shorted to ground",
+   "evidence": "U5 pin 22 (REGN), C5 pin 1 and RT1 pin 1 moved from GND to a separate net Net-(U5-REGN); C5 had both pins on GND.",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "C",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "kicad_erc": "pin_to_pin|Symbol J1 Pin 6 [GND, Power output, Line];Symbol U5 Pin 22 [REGN, Power output, Line]",
+    "kicad_happy": "SP-001|warning|C5|C5 (4.7) has both pins on net 'GND' -- the component is shorted out and has no effect",
+    "hs_model_read": "BQ25895 REGN output is shorted to ground (upheld; on C5, U5)"
+   }
+  },
+  {
+   "repo": "lambdamikel/lambdaspeak4",
+   "fix_commit": "58f88959dd28f66d7186aa5758f1b1c686c712e3",
+   "parent": "b90038a7997aa0156ddad2cac65f86a0db608e59",
+   "message": "hardware: SW2 becomes a 3-way DIP -- and its poles were wired wrong",
+   "licence": "GPL-3.0",
+   "root_schematic": "hardware/lambdaspeak4.kicad_sch",
+   "bug_class": "DIP switch poles wired to the wrong signals",
+   "evidence": "SW2 pin 2 moved from SND_A to SW2_2, pin 3 from SW2_2 to MP3_MIX, pin 4 from GND to MP3_SND, pin 5 from unconnected to GND, pin 6 from unconnected to SND_A (switch changed from 2-pole to 3-pole; LK3 removed).",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "SW2 pin pairing is wrong: one switch shorts op-amp B output to ground, the other joins C2 to the sound path (upheld; on C2, SW2, U6)"
+   }
+  },
+  {
+   "repo": "andriy-z/penbot",
+   "fix_commit": "c79718eb98d7fac520cc285166078d036bce611c",
+   "parent": "3c5a80fd477f9e1f358d10f62517c00b376c996d",
+   "message": "Schematic: ground C1, fix BO1/BO2 and MPU_INT net labels",
+   "licence": "NONE",
+   "root_schematic": "hardware/penbot.kicad_sch",
+   "bug_class": "capacitor pin unconnected and net-label typos splitting signals (B01 for BO1, MPU_INIT for MPU_INT)",
+   "evidence": "C1 pin 2 moved from unconnected to GND; J3 pin 1 moved from net B01 to BO1; U1 pin 11 (D10) moved from MPU_INIT to MPU_INT.",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "C",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "kicad_erc": "isolated_pin_label|Label 'B01'; isolated_pin_label|Label 'MPU_INIT'; pin_not_connected|Symbol C1 Pin 2",
+    "kicad_happy": "NT-001|info|C1|Single-pin net: __unnamed_13 only connects to C1.2; NT-001 B01 / MPU_INIT",
+    "hs_model_read": "C1 negative terminal is not connected to ground (upheld; on C1)"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "wildcircuits/Cobble",
+   "fix_commit": "bd72b4739ce2d8cf979b1d26235ba040000381e3",
+   "parent": "47072949ecd7f1af07682b81ec44b10b922d5f8b",
+   "message": "Cobble schematic is updated with changes identified from Cobble-board-test. issues fixed: vibe sensor pad too small, SW1 pin spacing wrong, light sensor wired to non-ADC pin, 4 spins on ADC header for",
+   "licence": "NONE",
+   "root_schematic": "Cobble-board/Cobble-board.kicad_sch",
+   "bug_class": "I2C bus without pull-ups, ESP32 UART RX/TX and header pins mapped to the wrong signals, charge-boost pins unconnected",
+   "evidence": "R4 (4k7) added from SCL to 3V3 and R5 (4k7) from SDA to 3V3; J5 pins 5, 11, 17, 18, 20, 23 moved to other GPIO nets and pins 22 and 24 from unconnected to GPIO11 and GPIO10; U1 pins 41 and 42 (ChrgBst) moved from unconnected to Net-(U1-ChrgBst-Pad41).",
+   "verdict": {
+    "kicad_erc": "C",
+    "kicad_happy": "C",
+    "hs_review_current": "C",
+    "hs_model_read": "-"
+   },
+   "caught_finding": {
+    "kicad_erc": "pin_not_driven|Symbol U1 Pin 2 [RXD, Input, Line]; pin_not_connected|Symbol J5 Pin 22 and Pin 24; isolated_pin_label|Global Label 'RXD-GPIO44'",
+    "kicad_happy": "NT-001|warning|U1|Single-pin net: RXD-GPIO44 only connects to U1.2 (RXD) (input); NT-001|warning|U1 TXD-GPIO43",
+    "hs_review_current": "i2c_no_pullup|SCL|J3,J4,U1; i2c_no_pullup|SDA|J3,J4,U1; input_pin_floating|RXD-GPIO44|U1"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "fl4p/o2-probe",
+   "fix_commit": "006d2799ec2c1e342e6a43668b4c9864024275eb",
+   "parent": "9afeae6add5e4a29bffa052719b2cb30e79c15e4",
+   "message": "o2-probe: D8 was reversed and in the wrong package; fix both, and the guards",
+   "licence": "NONE",
+   "root_schematic": "hw/o2-probe.kicad_sch",
+   "bug_class": "clamp diode fitted reversed",
+   "evidence": "D8 pin 1 (K) moved from GND to /VIN_MON and pin 2 (A) from /VIN_MON to GND.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "D8 (BAT54) is reversed and clamps the VIN_MON divider to ground (upheld; on D8, R26, R27, U6)"
+   }
+  },
+  {
+   "repo": "feastorg/Slice_TEMP_NUCL_L4L",
+   "fix_commit": "77776572cb690763d7655f82e8a3b5c556b83ddb",
+   "parent": "a221fe02142d91ca4a54e10e0268c1c27b652545",
+   "message": "fix(hw): move LED and SYNC off the Nucleo I2C pins (#3)",
+   "licence": "GPL-3.0",
+   "root_schematic": "hardware/BREAD_Slice.kicad_sch",
+   "bug_class": "LED and SYNC signals on the MCU board's I2C pins",
+   "evidence": "U2 CN3 pin 7 (PB7, SYNC) and CN3 pin 8 (PB6, LED) moved to unconnected; U2 CN4 pin 6 (PA7) now carries /LED and CN4 pin 9 (PA4) carries /SYNC.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "I2C_CLK and LED are shorted by the Nucleo's default PA6-PB6 solder bridge (upheld; on D1, J1, U2)"
+   }
+  },
+  {
+   "repo": "steelhead99x/cubesat-classroom",
+   "fix_commit": "06e5d97b4722417f9d028e702566e69791a9578f",
+   "parent": "9eb127b21d83bceda024737249f38c3311be2dbd",
+   "message": "CSC-R1: fix the reversed USB TVS diode, gate the build, harden bench scripts",
+   "licence": "Apache-2.0",
+   "root_schematic": "hardware/sdr-receiver/kicad/csc-r1.kicad_sch",
+   "bug_class": "USB TVS diode fitted reversed",
+   "evidence": "D1 pin 1 (A1) moved from /GND to /VUSB and pin 2 (A2) from /VUSB to /GND.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "D1 unidirectional TVS is wired forward-biased across VUSB (upheld; on D1, J1)"
+   }
+  },
+  {
+   "repo": "mohan4220/ecu",
+   "fix_commit": "ca1e260b318265f00ce59929c38210ddd1562232",
+   "parent": "a1f726f45c3601ec556415ba97c4638b5056220b",
+   "message": "Fix SME review findings: 3 critical, 6 major schematic faults",
+   "licence": "NONE",
+   "root_schematic": "hardware/kicad/ecu25-main/ecu25-main.kicad_sch",
+   "bug_class": "nine schematic faults: UVLO divider resistor with both pins on +24V, reference resistor with both pins on ground, status LED reversed, RS-485 bias resistors on the wrong lines, op-amp inputs unconnected",
+   "evidence": "R2 pin 2 moved from +24V to the U1 EN/UVLO net; DS1 pin 1 (K) moved from Net-(DS1-K) to GND with R99 moved to Net-(DS1-A); R73 pin 2 and R74 pin 1 swapped between RS485_A and RS485_B; U8 pins 1,2 moved from unconnected to the inverting-input net, U8 pin 3 from unconnected to GND, U8 pin 6 to Net-(U8B--); D70 pin 2 moved to +3V3; R93 and C93 added.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "C",
+    "hs_review_current": "C",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "kicad_happy": "SP-001|warning|R2|R2 (100k) has both pins on net '+24V' -- the component is shorted out and has no effect; SP-001|warning|R4 both pins on GND",
+    "hs_review_current": "led_reversed|GND|DS1",
+    "hs_model_read": "RS-485 fail-safe bias resistors are inverted (upheld; on R73, R74, U7)"
+   },
+   "multi_fault": true
+  },
+  {
+   "repo": "TerexitariusStomp/living-resources",
+   "fix_commit": "9802c633534ec5ab4285028b65d3137561d86538",
+   "parent": "a36a18655e18b102620a2d9cc32bce8ba3879129",
+   "message": "Fix BMP390 fab-blocking defect on ocean board (LGA-8 -> LGA-10 ECO)",
+   "licence": "AGPL-3.0",
+   "root_schematic": "hardware/release/electrical/ecocell-ocean.kicad_sch",
+   "bug_class": "pressure sensor symbol had the wrong package and pinout (LGA-8 drawn for the 10-pin BMP390)",
+   "evidence": "U_PRES pins 5, 8, 9 moved from unconnected to /GND; pins 6, 10 from unconnected to /+3V3; pin 1 from /GND to /+3V3; pin 2 from /+3V3 to /I2C_SCL; pin 3 from /I2C_SCL to /GND.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "caught_finding": {
+    "hs_model_read": "BMP390 pinout and footprint are wrong (upheld; on U_PRES)"
+   }
+  },
+  {
+   "repo": "Monotoba/j48-gal-programmer",
+   "fix_commit": "aaa7cc736232146e4bf2a82576f0a1dd92bd690c",
+   "parent": "2c2c89936768acab1d6ccfcd94155e96aaa3f8fe",
+   "message": "Fix U1 pin numbers: use the SPDIP/SSOP-28 pinout",
+   "licence": "OTHER",
+   "root_schematic": "hardware/kicad/J48_RevI.kicad_sch",
+   "bug_class": "28-pin microcontroller symbol numbered for another package (every pin number rotated, so each signal sits on the wrong physical pin)",
+   "evidence": "U1 signals moved by four pin numbers, for example PA3 from pin 3 position to pin 1, VUSB from pin 6 to pin 2, DM from pin 7 to pin 3, DP from pin 8 to pin 4, VDD/GND from pins 18/19 to pins 14/15 (and pins 24/25 to 20/21), SPI_MOSI from pin 2 to pin 26.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "-"
+   }
+  },
+  {
+   "repo": "mburger89/SMK_test_board",
+   "fix_commit": "1949c93beca23430d55e36aa6c0c6d1cfe1024ea",
+   "parent": "9ecd071d796f6fd7123c5e91dcebef61e276ab7c",
+   "message": "Fix diode polarity, drop +3V3, wire U2 as the real level shifter",
+   "licence": "NONE",
+   "root_schematic": "smk_test_board/smk_test_board.kicad_sch",
+   "bug_class": "key-matrix diodes fitted reversed and level-shifter output-enable left unconnected",
+   "evidence": "D00, D01, D10, D11, D12, D20, D21, D22 pin 1 (K) moved from unconnected to the ROW0/ROW1/ROW2 nets and pin 2 from the ROW nets to unconnected; D02 pins swapped between SW02_N and ROW0; U2 pins 1 (OE#) and 3 (GND) moved from unconnected to GND.",
+   "verdict": {
+    "kicad_erc": "-",
+    "kicad_happy": "-",
+    "hs_review_current": "-",
+    "hs_model_read": "C"
+   },
+   "multi_fault": true,
+   "caught_finding": {
+    "hs_model_read": "LED level shifter U2 is an unfinished placeholder with no supply, ground or enable (upheld; on RGB1, U2)"
+   }
+  }
+ ],
+ "excluded": [
+  {
+   "repo": "feastorg/Slice_TEMP_PICO_L4L",
+   "fix_commit": "4b6be7259c77d3044ec59ca117b28392dc76692f",
+   "parent": "6aefdea74b2ecd0b02ed96db258ade0d7e268456",
+   "message": "fix(hw): pull the e-stop line down and divide it for the MCU (#13)",
+   "licence": "GPL-3.0",
+   "reason": "same fix as sibling repository feastorg/Slice_TEMP_NUCL_L4L; counted once"
+  },
+  {
+   "repo": "feastorg/Slice_HEAT",
+   "fix_commit": "19f8396b4053b7cb708a264ede5079d23df70a98",
+   "parent": "1c81b863dd9359737661bd821bca3ed47f0ac007",
+   "message": "fix(sch): pull E_STOP down through 100k so an unwired line reads low (#8)",
+   "licence": "GPL-3.0",
+   "reason": "value change only (R17 1M to 100k); connectivity identical"
+  },
+  {
+   "repo": "NexoZegknost/nrf54l15-BLE-EnvironmentalSensor-PCB",
+   "fix_commit": "07ff2ef3d8de074b517b134f19a4bd6d37a2f8c2d138d0571b2140882b88de29",
+   "parent": "3bce309c5f6c6e1ceb171ef94b8947ff401d38db4bd61cf190756082223a59e8",
+   "message": "Fix KiCad ERC findings and add CR2032 holder footprint",
+   "licence": "NONE",
+   "reason": "netlist unchanged (library symbol and ERC clean-up, footprint)"
+  },
+  {
+   "repo": "pdarlin/ece362-game-controller",
+   "fix_commit": "e3d747d1edbe8ce06f2b062421e5a757fd9b648d",
+   "parent": "0b0eee3fff7252939a575a657c3305dd36327013",
+   "message": "Fix schematic and match pins.h to the routed board's pin map",
+   "licence": "NONE",
+   "reason": "pin-map reshuffle with parts added and removed (MPU-9250, connectors); no single identifiable defect"
+  },
+  {
+   "repo": "nayetdet/colordial",
+   "fix_commit": "e23e02233f38347dba91717bca702471e07ee680",
+   "parent": "af476b049fc40a44b069d13b032338983f74c9c1",
+   "message": "fix(kicad): correct LCD schematic and symbol layout",
+   "licence": "NONE",
+   "reason": "netlist unchanged (symbol layout only)"
+  },
+  {
+   "repo": "WulfaW/AquaSentinel",
+   "fix_commit": "d5a937371ee04c23624548c3cbcd25809d04d7a9",
+   "parent": "c7d300349eba71eedebc34caf21c6dc9068f11ad",
+   "message": "Electronics review: schematic v2, wiring fixes, beginner assembly guide",
+   "licence": "MIT",
+   "reason": "design revision adding fuse, switch and decoupling; no single identifiable defect"
+  },
+  {
+   "repo": "stevebargelt/meatgeekv2",
+   "fix_commit": "ff31498a5c900bf7e586afe7638f67c627ace618",
+   "parent": "3e5de6d69d2efba77428e0f61d174ad152ae6725",
+   "message": "fix(hat): vent on the SoC, J9 off the PoE header, no track under U1, R17 on the button, 3 mm corners, parity gate (#472)",
+   "licence": "NONE",
+   "reason": "only a series resistor (R17) added on the button net; no identifiable defect"
+  },
+  {
+   "repo": "tratteo/podere-bot",
+   "fix_commit": "082f156c383ab454be89e0372762130de558fc6e",
+   "parent": "d13e809a7c664a8e27332d74fb2e0e6c2df0b1b4",
+   "message": "Swap the driver to TBD62083APG, fix the BOM and rebuild the case on standoffs",
+   "licence": "NONE",
+   "reason": "part swap with identical connectivity (ULN2803A to TBD62083APG)"
+  },
+  {
+   "repo": "Tinkerbug-Robotics/TinkerRocket",
+   "fix_commit": "a61c42480beb4a776d2f0e6dcb67b73558831e14",
+   "parent": "05653fedeef5aee04dba0f99337e753cd396ece5",
+   "message": "hardware(Tinker-Beetle V3): pyro switches back to P-FETs, INA230 ALERT arm trip, BOM consolidation, LED colors and reel swaps (#1830)",
+   "licence": "GPL-3.0",
+   "reason": "board revision changing dozens of parts and values; no single identifiable defect"
+  },
+  {
+   "repo": "feastorg/Slice_AQPH",
+   "fix_commit": "bd8d79eaa9d98571e0bf897ee50e66eb92e560c5",
+   "parent": "628a0eb69ce00b73b35fae547cc5d7989187f42b",
+   "message": "fix(hw): migrate to KiCad 10, fix the board and rescale the pH front end (#1)",
+   "licence": "GPL-3.0",
+   "reason": "KiCad migration plus rescale of the pH front end; defect not identifiable"
+  },
+  {
+   "repo": "ccroswhite/BFDAC",
+   "fix_commit": "745cb896e765506f37c73084f250133fe19eeece",
+   "parent": "b36563b6c067aea342068e4202869907c63efef7",
+   "message": "Fix two schematic merged-net bugs found by overlap review (todo #15)",
+   "licence": "NONE",
+   "reason": "netlist export of the root sheet is empty (0 components) before and after"
+  },
+  {
+   "repo": "KarpelesLab/ledger_nano_s_re",
+   "fix_commit": "7c0fb898ea0130ea25dcd71f20edcb5d2d66a188",
+   "parent": "8ef11fb689214c7503c2479b8e27765fe808d02a",
+   "message": "Apply hand-traced front copper (XCF overlay): J2 OLED pinout, boost, LDO, SE and button nets",
+   "licence": "NONE",
+   "reason": "reverse-engineering schematic being wired up from unconnected pins; not a fix of a wrong connection"
+  },
+  {
+   "repo": "feastorg/Slice_LEPD",
+   "fix_commit": "6e2b0e8cc19cc50bc93eac4be6cb7f81fa837a00",
+   "parent": "dc98197e8628d4e15752c9cbb835e9e2686d9aa5",
+   "message": "fix(hw): run the LED drivers from the buck, tie GNDA once and fix the photodiode polarity (#1)",
+   "licence": "GPL-3.0",
+   "reason": "mixed change set (test points removed, LED driver supply, GNDA tie, photodiode polarity); no single netlist-identifiable defect"
+  },
+  {
+   "repo": "vgroenhuis/SensorTestSetup",
+   "fix_commit": "01dccb1daebf65727c89a4d0ecc9ecd77b7d609f",
+   "parent": "5af6f1f71779f2ded01c7d376ce94c031168fc51",
+   "message": "PCB schematic: footprints imported from LCSC; five pinout errors fixed",
+   "licence": "NONE",
+   "reason": "LCSC part import changing 28 values and 800 pins; the five pinout errors cannot be separated"
+  },
+  {
+   "repo": "mastupristi/FlexiSwitch-USB",
+   "fix_commit": "8f63baf81015db8c1a8065dcad06a94b0a758a87",
+   "parent": "1375f83c863b7dd98f7c4a3f3472296d8c50ceb4",
+   "message": "[FIX] Align the U1, U2 and U7 symbols with the fitted parts",
+   "licence": "CERN-OHL-S-2.0",
+   "reason": "netlist unchanged (symbol library names only)"
+  },
+  {
+   "repo": "Turbopsych/UsbAmpControl",
+   "fix_commit": "267b3e071b6aadb43aeb7fa7154704c9d7d15ea5",
+   "parent": "1844a20f63537b06b5a21dc0eb5a158d2acc58a7",
+   "message": "Hardware Rev 2.3: apply pre-order design review fixes (Tasks 1-5)",
+   "licence": "MIT",
+   "reason": "only a 1k resistor R20 added from VBUS_USB to GND; no identifiable defect"
+  },
+  {
+   "repo": "feastorg/Slice_STEP",
+   "fix_commit": "c1bad837ee830eea37d633959f8ecb136ec3f2ab",
+   "parent": "ba265400079cbda8b13c8839d8a5143612f31302",
+   "message": "fix(hw): fix J5 motor supply select, add VMOT bulk caps and MS jumpers (#1)",
+   "licence": "GPL-3.0",
+   "reason": "mixed change set (16 parts added, supply select, jumpers); defect not separable"
+  },
+  {
+   "repo": "frahlg/nibe-esp32-gateway",
+   "fix_commit": "b3afe40807ab37c29da6ca3582278a2d1d636b29",
+   "parent": "2ab2bd5e398b8f9d1aac41bea3b54070e38b8715",
+   "message": "Fix the findings of the pre-order reviews",
+   "licence": "CERN-OHL-P-2.0",
+   "reason": "pre-order review batch; changes are value changes and one unconnected-pin edit with no single identifiable defect"
+  },
+  {
+   "repo": "digamesystems/HD_Remote_Clone",
+   "fix_commit": "0721b44cbdcc779db5491aa9938365f74617c3d9",
+   "parent": "c36fbbba46e3481698c8254f8b45db0781dbe07a",
+   "message": "PCB: fix mirrored nRF24 socket, choose SLW low-profile socket; pre-order checklist",
+   "licence": "GPL-2.0",
+   "reason": "netlist unchanged (mirrored socket was a footprint fix)"
+  },
+  {
+   "repo": "aswindatha/mini_drone",
+   "fix_commit": "bff85ed9ce9117b99a570dc4b8336c96b8a42b48",
+   "parent": "74d4a3735a1640b971d318c9320159e50fb0acd8",
+   "message": "Toy Edition V2.6.C: PCB/sch deletions, B4 swap, DRC rules, esp32s2 build + scaffold + docs",
+   "licence": "NONE",
+   "reason": "kicad-cli produced no netlist for the parent revision"
+  },
+  {
+   "repo": "feastorg/Slice_AOEM",
+   "fix_commit": "4c5e08a99945c688ce6fa965d092c505c91ea78e",
+   "parent": "9fe149d57ebb90346b2b8843fed4377e5392fd7d",
+   "message": "fix(hw): repair the Atlas OEM slice and gate it on DRC parity (#1)",
+   "licence": "GPL-3.0",
+   "reason": "mixed repair batch; interrupt lines disconnected and one capacitor added, no identifiable defect fixed"
+  },
+  {
+   "repo": "thebenedict/tinkerbadge-hardware",
+   "fix_commit": "e5e5d1b030e720c055882e92c59fd6d87789aec4",
+   "parent": "3120d6e94619aeb5267b6b119796e4e55db77062",
+   "message": "Board revision 0.3: fix the 11 November review findings",
+   "licence": "CERN-OHL-P-2.0",
+   "reason": "kicad-cli produced no netlist for the parent revision"
+  },
+  {
+   "repo": "douggmill/RGBWYV-Light",
+   "fix_commit": "7787ebc46e8e6be10ff38666363c5467e71d59a7",
+   "parent": "bcb3feff5423704e6aab37957cb3e14baeb4f75c",
+   "message": "KiCad: fix ERC/DRC issues, regenerate BOM, document hardware status",
+   "licence": "NONE",
+   "reason": "netlist unchanged (ERC clean-up of library links)"
+  },
+  {
+   "repo": "tieziyun/ultrasonic-aesa",
+   "fix_commit": "651a7db8fc85a62b1f84089b89909d819f3ada28",
+   "parent": "504354b3bf6391c93cc0fabe2dd2614066d61370",
+   "message": "Power supply: PSpice-for-TI verification, fixes it found, sensors, notes",
+   "licence": "NONE",
+   "reason": "power-supply redesign across 2000 parts; no single identifiable defect"
+  },
+  {
+   "repo": "Theodemo/analog_synth",
+   "fix_commit": "651864572173b48f8935424661efb67ccecb0a0f",
+   "parent": "a99e6b0850416f7bc74a9206bff037e86633f831",
+   "message": "Revision B: fix the schematic, re-place and re-route the board",
+   "licence": "NONE",
+   "reason": "board revision replacing parts and values wholesale"
+  },
+  {
+   "repo": "feastorg/Slice_BUCK",
+   "fix_commit": "2175d19d8207e2368b7d29379e37dfcd349b3cc2",
+   "parent": "13483353e01f973f5383d0aa9e4ea2b651ac05c6",
+   "message": "fix(hw): bring Slice_BUCK to KiCad 10 and replace the buck switch stage (#1)",
+   "licence": "GPL-3.0",
+   "reason": "replaced the whole buck switch stage; redesign not a defect fix"
+  },
+  {
+   "repo": "KartiLabs/sage",
+   "fix_commit": "104d9a2e71db142be0d1eea889282bd452d1908b",
+   "parent": "55bd3099ccd35d70236c44609687b7c171b3a9ee",
+   "message": "3V3 was connected to nothing, the HV guard never fired, and four checks were not checking (#7)",
+   "licence": "OTHER",
+   "reason": "netlist unchanged"
+  },
+  {
+   "repo": "robertengineerr/ereader",
+   "fix_commit": "d6fad7776fe86acdd7958ef3fd8ba42c26737565",
+   "parent": "bc34b3f3d1afc2a8d0a3b0acb13862467484ced5",
+   "message": "Schematic rev 0.2.0: fix power switch, pin/pad mismatches, add 5-way joystick",
+   "licence": "NONE",
+   "reason": "schematic revision adding a joystick and replacing the SD socket; no single identifiable defect"
+  },
+  {
+   "repo": "TA4RX-SP9AQG/WaveRig",
+   "fix_commit": "cbad9e007784c781f0eb681177f8e408763d71c7",
+   "parent": "47372e9b06f108c1a38a92cca625138f948ef537",
+   "message": "fix: repair schematic connectivity, real MAX3421E pinout, footprint assignment",
+   "licence": "Apache-2.0",
+   "reason": "netlist export contains no components before or after"
+  },
+  {
+   "repo": "livitup/hrv-sstv-badge",
+   "fix_commit": "6f13e4abe2d3d7e6a4676a23d7b7dbccb097322a",
+   "parent": "7f5fafc8420619b31f228185a5682c85d0ff9973",
+   "message": "UHF carrier: add harmonic LPF, fix mirrored headers, match VHF layout",
+   "licence": "MIT",
+   "reason": "filter parts added; the mirrored header was a footprint fix (no netlist change)"
+  },
+  {
+   "repo": "limmjacc/custom-wireless-mouse",
+   "fix_commit": "f23d9a10677173b53218dfbf86f737febc565d20",
+   "parent": "6ee4c19fea3af19a220096d88e736629a07ec420",
+   "message": "Correct J1 pin labels to match wiring; document current design fully",
+   "licence": "NONE",
+   "reason": "netlist unchanged (labels only)"
+  },
+  {
+   "repo": "fTomo-robot/AK4490DAC",
+   "fix_commit": "f840c379d00c08ba45de38c9da9b80dea746a488",
+   "parent": "f6b892a7224375b4583f8536060a942e691bbd88",
+   "message": "Fix AK4118 pins 14-20/10-12: 2nd wave of un-verified pin errors",
+   "licence": "NONE",
+   "reason": "symbol pin names corrected; connectivity by pin number unchanged"
+  },
+  {
+   "repo": "dbriscoe511/ioniq-auto-braking-disable",
+   "fix_commit": "4f8f39c414eda0232ba204cd549d39db577a7de6",
+   "parent": "3790d14ee0ef748e53f5cc8bb42677f5d5394387",
+   "message": "Schematic review fixes: transmit-capable CAN, silent by default",
+   "licence": "NONE",
+   "reason": "netlist connectivity unchanged (value changes only)"
+  },
+  {
+   "repo": "HelaFaye/SlimeVR-Tracker-ESP-Hardware",
+   "fix_commit": "a804c090762aafabebd7a37afa2cbddb210f47c3",
+   "parent": "cef14085737b5c14bbb3aab3d28eb92697b5f1c3",
+   "message": "Fix the node ATtiny412 pinout; regenerate stale outputs",
+   "licence": "Apache-2.0",
+   "reason": "netlist export of the root sheet is empty (0 components)"
+  },
+  {
+   "repo": "acwright/6502-COB",
+   "fix_commit": "0101d63203e49c41d4a2b37c250cdf8029a69993",
+   "parent": "5aae6a65c5522676075d5674c97e144c461e919f",
+   "message": "Backplane Pro Rev 1.2: no RESB pull-up, reverse-polarity protection",
+   "licence": "CERN-OHL-P-2.0",
+   "reason": "kicad-cli produced no netlist for the parent revision"
+  },
+  {
+   "repo": "OpenDrone-hw/OpenAIO-Whoop",
+   "fix_commit": "0d04d1567a890262e52097525745d29f64a9da59",
+   "parent": "201fb2231e0ca5a4fa8708f6640ad394e02fba77",
+   "message": "Schematic fixes: RP2350 UART net names match the hardware UARTs (UART1 on GPIO8/9 = CRSF to the ESP32, UART0 on GPIO16/17 = TX1/RX1 pads); VTX_PWR_CTL on ESP32 GPIO4 (reset pull-down) gets R68 10k pul",
+   "licence": "CERN-OHL-S-2.0",
+   "reason": "connectivity unchanged (net renames and two value changes)"
+  },
+  {
+   "repo": "schrab/ESP32P4-DSP-core",
+   "fix_commit": "d0f90e5cee99b56e6152ac553d77c43c153a2d92",
+   "parent": "a6de7bf6b721404eff96539e1cafe024ec060ed3",
+   "message": "refactor(esp32p4): fix J4 CC pull-down spacing and wiring",
+   "licence": "NONE",
+   "reason": "kicad-cli produced no netlist for the fixed revision"
+  },
+  {
+   "repo": "rdsmith24/F7Compressor",
+   "fix_commit": "487cb89ed673fd1f2742a53e3af470207782bfd9",
+   "parent": "72a50663ebfa64c3152bdbfa2da1cbf783ca63bd",
+   "message": "Fix Zio/LCD header pin-1 orientation on shield PCB; re-route",
+   "licence": "NONE",
+   "reason": "header orientation fix is footprint-only; netlist change is unrelated test switches and terminals"
+  },
+  {
+   "repo": "mokietes/Vehicle_Tracking_System",
+   "fix_commit": "8345b25099fc30c8be87b6d6a75fd80910f15a5e",
+   "parent": "10ad5e90fe7fec4abaaa0d387969a9bc44348c1b",
+   "message": "Fix SD card net and designator cleanup",
+   "licence": "NONE",
+   "reason": "board-wide rework (350 pin moves, 17 value changes); the SD net fix cannot be separated"
+  },
+  {
+   "repo": "iandchasse/silkscreen-pcb",
+   "fix_commit": "c6510dcb1be1b462ef38972ff61e6ba9b6ce8719",
+   "parent": "c718bdacf5f5b6523ac86ed794caf5b72794968a",
+   "message": "Power-path, LED driver and microSD gating fixes from design review\r",
+   "licence": "CERN-OHL-S-2.0",
+   "reason": "power-path redesign (SD supply gating, 10 value changes, 170 pin moves); no single identifiable defect"
+  },
+  {
+   "repo": "mAzurkovic/foc",
+   "fix_commit": "9a13c5c7394a1205ebc78f71cb88d58879cc7717",
+   "parent": "890fdcd8d1036e2766f884c93d9ff44c9384e29b",
+   "message": "Apply schematic review fixes and connector changes",
+   "licence": "NONE",
+   "reason": "generic review batch; only a pull-up added plus connector footprint changes, no defect named"
+  },
+  {
+   "repo": "AtlasAutoware/car1v2",
+   "fix_commit": "883aa7fda0ea4bd49407a06c86d19e12f5bbee82",
+   "parent": "a86b1a17bb775ff31db8cfbb0885d442399a8bd5",
+   "message": "Drive board: POWER_EN fix (R609 to +3V3, new R625 pull-down on GATE_EN_MCU)",
+   "licence": "NONE",
+   "reason": "netlist export of the root sheet is empty (0 components)"
+  },
+  {
+   "repo": "amaschas/multi-sd-card-reader",
+   "fix_commit": "f7e9c66431fe20df9b57c9936f8c18ee6e7c496d",
+   "parent": "7e5eaccc414155e74c971631332bf08b9dc90790",
+   "message": "Drop card-VDD 100nF caps; reconnect HD3SS3220 ENn_CC",
+   "licence": "NONE",
+   "reason": "eight bypass capacitors removed; the ENn_CC reconnection does not appear in the netlist"
+  },
+  {
+   "repo": "ksr/P32W",
+   "fix_commit": "e681d3e0493c5c1fe5764c4dcca474c439c140c8",
+   "parent": "65f0674f41579261225307e2b5e44d9d18df52cb",
+   "message": "fix(hardware): the strobes on 1k, a plane between the bus's layers, 7406s where a GAL drives (D128)",
+   "licence": "MIT",
+   "reason": "bus pull-up network replaced by discrete resistors and driver parts changed; design change not a single defect"
+  },
+  {
+   "repo": "UW-VexU/UWAT-Centurion-Board",
+   "fix_commit": "54be4e03ffb1ee6d7034d5a2eb01682db30c78f5",
+   "parent": "0bac5bc9988f3645b1c24f02710711ece0e61f49",
+   "message": "ramBar: 7 ToF slots, pin and part fixes, README",
+   "licence": "NONE",
+   "reason": "adds two sensor slots with parts; defect not identifiable"
+  },
+  {
+   "repo": "Rish-736/esp32-gesture-drone-pcb",
+   "fix_commit": "a637a39ddb13decd3b1db5c80193dc11b2ad2e16",
+   "parent": "6940081527a8a99a7b07935cd7f41e4501819553",
+   "message": "Schematic: fix F1 and VM bulk, add the missing MPU-6050 and rail caps\r",
+   "licence": "NONE",
+   "reason": "parts and values added with no wiring change"
+  },
+  {
+   "repo": "Team-Micras/MicrasPCB",
+   "fix_commit": "75943cdc301f2ec9f8d9fd492f498a2841e97204",
+   "parent": "572868acbadbbf43b5c04c6c530b85360f11e6c3",
+   "message": "🐛 Fix the main board's design review findings in the circuit",
+   "licence": "NONE",
+   "reason": "design-review batch adding 35 parts and changing 14 values; no single identifiable defect"
+  },
+  {
+   "repo": "AsherNoble/trueskate-ai-hardware",
+   "fix_commit": "36913c28ef94472609e16b816b5df5a79cdd9456",
+   "parent": "ee122d24d287705e7c9bb25e65aa33996f2abd58",
+   "message": "pcb: correct the encoder connector pinout to the verified order",
+   "licence": "MIT",
+   "reason": "kicad-cli produced no netlist for the parent revision"
+  },
+  {
+   "repo": "pauliano22/haven-dev-board-kicad",
+   "fix_commit": "0027e61a9ef158495de56c637fdd773de2c5efb0",
+   "parent": "4abe9f7506f3927fb0b8061d42383dd6eca1e5ad",
+   "message": "Restore the 1x OpenEarable port and fix three conversion defects",
+   "licence": "NONE",
+   "reason": "netlist export of the root sheet is empty (0 components)"
+  },
+  {
+   "repo": "heibench/boardwright",
+   "fix_commit": "c0ef30b66f2fd25a4b557dcb153c0b004989f54d",
+   "parent": "f0774e280fdb14284bcab30a9c773170170612e3",
+   "message": "fix(examples): 100 nF on VDDA of the STM32 boards (#16)",
+   "licence": "Apache-2.0",
+   "reason": "value change only (10n to 100n); connectivity identical"
+  },
+  {
+   "repo": "dkontiscom/cinetracker",
+   "fix_commit": "021b94a3770e8c933bbeddf54bc430129f2566fb",
+   "parent": "4210f882ab45728100b8891dcbbd5bbb3dfcf4a0",
+   "message": "hardware: carrier v0.5d as a KiCad project; fix the Teensy socket rows",
+   "licence": "AGPL-3.0",
+   "reason": "kicad-cli produced no netlist for the parent revision"
+  },
+  {
+   "repo": "PyMite6941/watch_v1",
+   "fix_commit": "7b3e5c3254be8d1522e40665399f2abc65c1b15d",
+   "parent": "a8405b9e5777a6b6c4b9a46372f28666c27efcd0",
+   "message": "Fix schematic bugs: LDO_OUT unconnected, U1.VBUS floating, stacked labels",
+   "licence": "MIT",
+   "reason": "kicad-cli produced no netlist for the parent revision"
+  },
+  {
+   "repo": "tfindlay-au/SerialTap",
+   "fix_commit": "f79c710eedf2dbc936962a236d1db9da7fa50411",
+   "parent": "9e9d3ed633143e156ddd6e00c14da1d40297971d",
+   "message": "Capture the schematic, and correct the connector pin numbering",
+   "licence": "CERN-OHL-P-2.0",
+   "reason": "parent revision has no components (schematic first captured in this commit)"
+  },
+  {
+   "repo": "uge/ew-1",
+   "fix_commit": "eaf8b2d4e758eae95b882aee49e9e76b44f37566",
+   "parent": "f57b83ef5475cd3c5f794819bd5ba8c1af698ddf",
+   "message": "fix(pi5_corona_hat_direct): remediate T1 pinout, HUSB238A 5V-20V I2C, current-limit hierarchy, and HV hole clearances",
+   "licence": "NONE",
+   "reason": "remediation batch (20 value changes, transformer pinout, I2C chip); the single defect cannot be separated"
+  },
+  {
+   "repo": "RileyMcCarthy/MaD",
+   "fix_commit": "1bf33588d9cd728197be15bcfc77fc1347aa30bb",
+   "parent": "ed5ad3798aaaee31ff1d4e3e4c4ce18e91b3eb58",
+   "message": "Edge carrier revision: fixes from the SIL hardware findings (#309)",
+   "licence": "NONE",
+   "reason": "carrier revision adding 11 parts and rewiring jumpers; no single identifiable defect"
+  },
+  {
+   "repo": "triglav-modular/uAmp",
+   "fix_commit": "4d642771f9402212f45a729b2a118c3b7440965e",
+   "parent": "095f025927ce45b814c2ea1f0a4829ebb1726cc4",
+   "message": "rev3 schematic: correct part numbers, output and rail resistors, gain stop",
+   "licence": "Unlicense",
+   "reason": "revision adding supply filters and values; no wiring defect identifiable"
+  },
+  {
+   "repo": "billmallard/Beech215PropController",
+   "fix_commit": "363ae889cb51fcd40da71ed07f7dc0996a1bad5c",
+   "parent": "cc9bf88a2eb6e8be7aed244fb0d3ddc6e7593274",
+   "message": "Rev 3.3: original pot on pins E/F, driver and opto fixes, full re-route",
+   "licence": "OTHER",
+   "reason": "kicad-cli produced no netlist for the parent revision"
+  },
+  {
+   "repo": "scottmsilver/treddy",
+   "fix_commit": "80e10fd1d0429e41639433004263d6ddef1ffafd",
+   "parent": "56b67c5c36557e2686de4cfc6478275649f3e0d5",
+   "message": "hardware(Esp32Tap): Rev E design review fixes and JLCPCB order package",
+   "licence": "NONE",
+   "reason": "review batch adding a MOSFET stage and seven parts; no single identifiable defect"
+  },
+  {
+   "repo": "Legal-Copy7045/Magic-bHAnds",
+   "fix_commit": "f2091272ad47fb25ff1515b002b580a583dacdee",
+   "parent": "9123601b9b14ae1fdc4da5b4cf7ba02c858db5ca",
+   "message": "Carrier PCB: fourth-review fixes",
+   "licence": "NONE",
+   "reason": "one resistor added and one re-valued; no defect identifiable"
+  },
+  {
+   "repo": "JordinOverton/Learnsat_Hardware",
+   "fix_commit": "cb98dc798821b5db857072302b9c4ef2b4d8178a",
+   "parent": "18438506b5d37027558e9cb7f7e92e7f1080ae4d",
+   "message": "POBOI 4S updates: remove 12V/TVS sheets, fix VBATT dividers, INA219 addresses, U26",
+   "licence": "NONE",
+   "reason": "removes two sheets (56 parts) and changes values; no single identifiable defect"
+  },
+  {
+   "repo": "gabe-harris-modernfold/M5CardputerZeroPCBs",
+   "fix_commit": "245a99f95bc2b8be13b26d8c2691fb99515b6e19",
+   "parent": "ebfae7b3d32729dc9b4c2563eb13730f86c93b1c",
+   "message": "BreadPortZero v0.5: fixes from an electronics review (#3)",
+   "licence": "MIT",
+   "reason": "adds a power-mux part; no defect identifiable"
+  },
+  {
+   "repo": "draarivpatel-ui/halflife-hardware-suite",
+   "fix_commit": "d1873b35a11ed6a4e8da65da0ae2a5d6612de01d",
+   "parent": "5da0b2de50e4267da255c793d6dff37adc1d241d",
+   "message": "Fix five build-blocking hardware defects across weeks 1, 3, 4, 5",
+   "licence": "MIT",
+   "reason": "netlist has no nets before or after (parts unwired); defect fix not visible"
+  },
+  {
+   "repo": "BenSeverson/bisque",
+   "fix_commit": "f58fcdcb39bb66e39d09b813ba32333d486d6ba3",
+   "parent": "328674e3164877448363cd0b35c7e95adc4255d4",
+   "message": "hardware: the five quick fixes from the 2026-10-05/10-22 reviews",
+   "licence": "MIT",
+   "reason": "batch of five unrelated review items; the netlist changes (added resistors, one pin connected) do not identify a single defect"
+  },
+  {
+   "repo": "hazy2go/kagiboy",
+   "fix_commit": "625259e5448013efb7530629631bad453f18386f",
+   "parent": "f9ea385fa6b7a9a9b6aa20c884a2dcea2a131d74",
+   "message": "Board: fixes from an independent datasheet review (2026-10-16)",
+   "licence": "MIT",
+   "reason": "netlist unchanged"
+  },
+  {
+   "repo": "pchambre/PC1500ExpansionModule",
+   "fix_commit": "baf60c3a35ab12998ecffd410d1cb5b1afafa7c3",
+   "parent": "e0f36ee8f759849466cf7d1bc06fc7e79c1c2c13",
+   "message": "Boards: card-edge pinout and X1 fixes; More-RAM, ROM replacement, adapter",
+   "licence": "Apache-2.0",
+   "reason": "kicad-cli produced no netlist for the parent revision"
+  },
+  {
+   "repo": "anand2532/TokenKey-RT",
+   "fix_commit": "ae7069637127814f6a06beaf594d8400d5beb7a7",
+   "parent": "432be65b8f2b1f08bfd0dec76ceb8f1ef9a3b9d3",
+   "message": "PM review fixes: boot R_S, C51, decap note, notes, BOM fields",
+   "licence": "NONE",
+   "reason": "series resistor added on a boot strap net and one value change; no defect identified"
+  },
+  {
+   "repo": "draarivpatel-ui/tinypulse-412",
+   "fix_commit": "27443b0616496b29e90a09f4cd3e6bed7130ba99",
+   "parent": "4331512d1712c69924b6c5c897521d42244dbb9f",
+   "message": "Fix unsolderable Gerbers, wrong clock assumption, and schematic gaps",
+   "licence": "MIT",
+   "reason": "parent netlist has no nets (parts unwired); schematic completed in the fix"
+  },
+  {
+   "repo": "h3nr1-d14z/RPi-Cyberdeck",
+   "fix_commit": "77f5f9c787cf634f34c943e05b8f28dcfdfc6193",
+   "parent": "e7aec1a6781c37e9d89face6c51b7f0b6ced12a9",
+   "message": "Fix schematic Y-mirror bug; validate with real KiCad 10 ERC + netlist diff",
+   "licence": "MIT",
+   "reason": "changed file is a sub-sheet; no project root sheet (.kicad_pro with a schematic naming it) could be found"
+  },
+  {
+   "repo": "creopus/stm32mp257f-ev1-kicad",
+   "fix_commit": "e11a2141018ae20533f0dfb130ef7ad5983ddcfd",
+   "parent": "3e8adfb6e1984639d76a436950f6b59f961f9c82",
+   "message": "Repair schematic connectivity lost with Altium signal harnesses",
+   "licence": "OTHER",
+   "reason": "changed file is a sub-sheet; no project root sheet (.kicad_pro with a schematic naming it) could be found"
+  },
+  {
+   "repo": "Natchpai/AeroOptix-Horizon",
+   "fix_commit": "e3014e5a27c87c3b619b16d4664420ddddabae13",
+   "parent": "158c55efde86746456adafd34672af3c6570cb35",
+   "message": "fix(sch): move GPS1 buzzer ESD to SP3031-01ETG; record DEC-071 and LCSC checks (spec 0.64, 0.65) (#45)",
+   "licence": "CERN-OHL-S-2.0",
+   "reason": "changed file is a sub-sheet; no project root sheet (.kicad_pro with a schematic naming it) could be found"
+  },
+  {
+   "repo": "eedesignpro/eedesigncore",
+   "fix_commit": "15d595c9998607332a893a03276a12b0d8aef0e8",
+   "parent": "ab64a1b05e5617f065ee4087c1770cebe6cc3df2",
+   "message": "Fix KiCad 9 hidden fields and seven design defects, version 0.40.0",
+   "licence": "GPL-3.0",
+   "reason": "changed sheet is a test fixture of a tooling repository, not a board project"
+  }
+ ],
+ "caught_by_any_without_model_read": 20,
+ "model_read": {
+  "what": "kicad_model_review: a model reads the netlist and returns findings with the connections they rest on; every cited connection is checked against the netlist; a second call tries to refute each finding and marks it upheld or disputed.",
+  "caught": 29,
+  "caught_that_no_other_checker_caught": 16,
+  "all_credited_findings_were": "upheld on the second look",
+  "judging": "A catch is a finding on the buggy board that names the actual defect (any one of them for a multi_fault case) and is absent from the review of the fixed board. Judged by reading each finding against the case's recorded evidence; findings on other problems of the same board are not credited. The 32 uncredited cases' fixed boards were not reviewed.",
+  "findings_on_the_61_buggy_boards": {
+   "all": 154,
+   "upheld": 112,
+   "dropped_for_citing_connections_not_in_the_netlist": 10
+  },
+  "shipped_boards": {
+   "what": "33 sold or widely built open boards from 23 organisations, none in any benchmark record; 15 at a release tag, 18 at the default branch head.",
+   "boards": 33,
+   "upheld_findings": 8,
+   "disputed_findings": 17,
+   "boards_with_no_upheld_finding": 26,
+   "dropped_for_citing_connections_not_in_the_netlist": 0,
+   "note": "The upheld findings on shipped boards were not checked against datasheets: the count is an upper bound on false alarms, not a count of them.",
+   "list": [
+    {
+     "name": "antmicro-m2-pcie-adapter",
+     "repo": "antmicro/m2-pcie-adapter",
+     "ref": "11844f18ce14393043affde9e7aa8d51c0cd3ba7",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "Apache-2.0",
+     "components": 20,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "apf-eurorack-pmod-r3.3",
+     "repo": "apfaudio/eurorack-pmod",
+     "ref": "5f9790ed9374ec15306cea63c3b90f999e664dbb",
+     "ref_kind": "tag",
+     "licence": "NOASSERTION",
+     "components": 122,
+     "upheld": 1,
+     "disputed": 0,
+     "upheld_titles": [
+      "EEPROM U5 has no supply: a 5-pin symbol is used for the 6-pin 24AA025UID"
+     ]
+    },
+    {
+     "name": "beekeeb-piantor-left",
+     "repo": "beekeeb/piantor",
+     "ref": "cd847afb4f9a86e8c1c8e36f243140644013afb2",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "GPL-3.0",
+     "components": 33,
+     "upheld": 1,
+     "disputed": 1,
+     "upheld_titles": [
+      "TRRS jack J1 is assigned a two-pad 1206 resistor footprint"
+     ]
+    },
+    {
+     "name": "bitaxe-supra-403",
+     "repo": "bitaxeorg/bitaxeSupra",
+     "ref": "0a09c52427c225df74890d9ff9210d34271257c2",
+     "ref_kind": "tag",
+     "licence": "CERN-OHL-S-2.0",
+     "components": 144,
+     "upheld": 1,
+     "disputed": 2,
+     "upheld_titles": [
+      "USB-C CC1 and CC2 have no Rd pull-down resistors"
+     ]
+    },
+    {
+     "name": "esp-rust-board-v2.0",
+     "repo": "esp-rs/esp-rust-board",
+     "ref": "9c1fb53e25add234ba5d31c391b15432c45b0b6e",
+     "ref_kind": "tag",
+     "licence": "NOASSERTION",
+     "components": 55,
+     "upheld": 0,
+     "disputed": 2,
+     "upheld_titles": []
+    },
+    {
+     "name": "ghoul-v1.0",
+     "repo": "tzarc/ghoul",
+     "ref": "e27293f9f28ac646b950d7690d901f6c248f99e4",
+     "ref_kind": "tag",
+     "licence": "GPL-3.0",
+     "components": 177,
+     "upheld": 1,
+     "disputed": 0,
+     "upheld_titles": [
+      "TPS2553 FAULT is pulled up to 5 V and wired straight to a 3.3 V MicroMod GPIO"
+     ]
+    },
+    {
+     "name": "jlink-tagconnect-adapter-v4",
+     "repo": "Fescron/universal-jlink-adapter",
+     "ref": "2e174e3fc65dc63f5dc62cfd29754c79c5e05926",
+     "ref_kind": "tag",
+     "licence": "NOASSERTION",
+     "components": 19,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "libresolar-uext-esp32-c3",
+     "repo": "LibreSolar/uext-esp32-c3",
+     "ref": "01b37743432ae1081ba7d384ddbcb626b637ea74",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "CERN-OHL-W-2.0",
+     "components": 16,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "mjbots-fdcanusb",
+     "repo": "mjbots/fdcanusb",
+     "ref": "91c2b7f3d0bd070dc46cdaa7bc64ccc926f50cfc",
+     "ref_kind": "tag",
+     "licence": "Apache-2.0",
+     "components": 36,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "mjbots-moteus-c1-r1.2",
+     "repo": "mjbots/moteus",
+     "ref": "f69aad087e6911a493f4a5983f1b87831c43554c",
+     "ref_kind": "tag",
+     "licence": "Apache-2.0",
+     "components": 121,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "mjbots-power-dist-r2",
+     "repo": "mjbots/power_dist",
+     "ref": "7d5ec792d4bbc970c61b425bbeb2b9dcd38911b3",
+     "ref_kind": "tag",
+     "licence": "Apache-2.0",
+     "components": 31,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "nitrokey-pro",
+     "repo": "Nitrokey/nitrokey-pro-hardware",
+     "ref": "54ef8a036901894a2407b7de2dea0ff8538eb3c0",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NONE",
+     "components": 33,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "nitrokey-trng-usb",
+     "repo": "Nitrokey/nitrokey-trng-usb-hardware",
+     "ref": "b5e7e123703564950c08f6a181495438afb3f73a",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 23,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "olimex-esp32-evb-revl",
+     "repo": "OLIMEX/ESP32-EVB",
+     "ref": "a3ec2f448109cb8f35ce7cb21a027bb7c837ab61",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "Apache-2.0",
+     "components": 161,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "ottercast-audio-v2",
+     "repo": "Ottercast/OtterCastAudioV2",
+     "ref": "199395d7249aaf12432e42bff828dd665546d6a4",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "MIT",
+     "components": 218,
+     "upheld": 2,
+     "disputed": 1,
+     "upheld_titles": [
+      "USB_DRV has no driver, so OTG VBUS can never be switched on",
+      "PMU interrupt does not reach the SoC NMI pin"
+     ]
+    },
+    {
+     "name": "pico-ice-rev3",
+     "repo": "tinyvision-ai-inc/pico-ice",
+     "ref": "b897c9eed2105bf4ec4096fde79614ea055ff09b",
+     "ref_kind": "tag",
+     "licence": "MIT",
+     "components": 101,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "pmw3360-pinheader-vP.1.0",
+     "repo": "siderakb/pmw3360-pcb",
+     "ref": "75e265280618778182952fc73c9f07bcdf8c4ab9",
+     "ref_kind": "tag",
+     "licence": "CERN-OHL-P-2.0",
+     "components": 20,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "seeed-recamera-b101-v1.2",
+     "repo": "Seeed-Studio/OSHW-reCamera-Series",
+     "ref": "f5fcf0abce794806ffbd7a274686f022bb0acd4b",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "Apache-2.0",
+     "components": 56,
+     "upheld": 1,
+     "disputed": 1,
+     "upheld_titles": [
+      "R24 ties SD0_PWR_EN to Q1's collector, so SD card power cannot be switched off"
+     ]
+    },
+    {
+     "name": "seeed-xiao-esp32s3",
+     "repo": "Seeed-Studio/OPL_Kicad_Library",
+     "ref": "b0035c51eb0348bb3e165fdb2f2765fa3d1d17bd",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "CC-BY-SA-4.0",
+     "components": 71,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "seeed-xiao-nrf52840-v1.3",
+     "repo": "Seeed-Studio/OPL_Kicad_Library",
+     "ref": "b0035c51eb0348bb3e165fdb2f2765fa3d1d17bd",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "CC-BY-SA-4.0",
+     "components": 71,
+     "upheld": 1,
+     "disputed": 0,
+     "upheld_titles": [
+      "U2 is valued BQ25100, but pin C1 is wired as the BQ25101 charge-status output"
+     ]
+    },
+    {
+     "name": "sparkfun-bmv080-pm",
+     "repo": "sparkfun/SparkFun_Particulate_Matter_Sensor_Breakout_BMV080",
+     "ref": "9b743ece12fa7d6a445bf179f87f604dbc85621a",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 22,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "sparkfun-soft-power-switch-mk2",
+     "repo": "sparkfun/SparkFun_Soft_Power_Switch_Mk2",
+     "ref": "137e85cd49428727dc839a2050e442ce9ad49f77",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 39,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "sparkfun-stc31-co2",
+     "repo": "sparkfun/SparkFun_CO2_Sensor-STC31",
+     "ref": "8bda1b1db261c9b8a353dc2212e80b93e4b3bbed",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 28,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "sparkfun-thing-plus-esp32s3",
+     "repo": "sparkfun/SparkFun_Thing_Plus_ESP32-S3",
+     "ref": "c9fc69fc1d79e1f3e45f7f2e50d5e357b4dd9242",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 64,
+     "upheld": 0,
+     "disputed": 2,
+     "upheld_titles": []
+    },
+    {
+     "name": "sparkfun-um980-gnss",
+     "repo": "sparkfun/SparkFun_UM980_Triband_GNSS_RTK_Breakout",
+     "ref": "13c0f4501e329558cfd79a09c5c808e27b1ba38b",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 81,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "sparkfun-xrp-controller",
+     "repo": "sparkfun/SparkFun_XRP_Controller",
+     "ref": "86c4cd7fbc40c49308ec9d28007809906f18eec3",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 181,
+     "upheld": 0,
+     "disputed": 1,
+     "upheld_titles": []
+    },
+    {
+     "name": "stackchan-m5-pantilt",
+     "repo": "stack-chan/stack-chan",
+     "ref": "b050a44592ab847f0f4c2ceb6eb350a02bcb609a",
+     "ref_kind": "tag",
+     "licence": "Apache-2.0",
+     "components": 33,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "stm32-rfm95-lora",
+     "repo": "tomtor/STM32-RFM95-PCB",
+     "ref": "5bc3abfc7fafb9c0257237f01dd81a30a5f4eddf",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "GPL-3.0",
+     "components": 23,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "temper-v1.0.0",
+     "repo": "raeedcho/temper",
+     "ref": "1ddf10793eeab93d2f2ca0b0d08c93b4d2641e70",
+     "ref_kind": "tag",
+     "licence": "CERN-OHL-P-2.0",
+     "components": 41,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "thelio-io-2.3",
+     "repo": "system76/thelio-io-hardware",
+     "ref": "9033a2faa9c8a22cbdb36771113580ed7177c157",
+     "ref_kind": "tag",
+     "licence": "GPL-3.0",
+     "components": 77,
+     "upheld": 0,
+     "disputed": 2,
+     "upheld_titles": []
+    },
+    {
+     "name": "upsy-desky-v5.0.2",
+     "repo": "tjhorner/upsy-desky",
+     "ref": "3fe1e14ff6250c9321da221a03aa932919f4842d",
+     "ref_kind": "tag",
+     "licence": "NOASSERTION",
+     "components": 44,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "urchin-v1.1",
+     "repo": "duckyb/urchin",
+     "ref": "96a420a9dd5c633a354bab660ef070966c397fde",
+     "ref_kind": "tag",
+     "licence": "MIT",
+     "components": 80,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    },
+    {
+     "name": "winterbloom-micronova",
+     "repo": "wntrblm/Micronova",
+     "ref": "263c7df7b15babea188b63f65dbd1757c0a9e65c",
+     "ref_kind": "commit (repo has no suitable tag; main/master HEAD at fetch time)",
+     "licence": "NOASSERTION",
+     "components": 38,
+     "upheld": 0,
+     "disputed": 0,
+     "upheld_titles": []
+    }
+   ]
+  },
+  "limits": "A model's output varies between runs and each board was run once. The earlier held-out set (27 November) was read before the reviewer's instructions were written, so its result there (14 of 35, 21 with the other three) is a development figure; this record is the independent one."
+ }
+}
