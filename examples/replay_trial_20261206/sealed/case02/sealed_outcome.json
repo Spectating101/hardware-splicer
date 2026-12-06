@@ -1,0 +1,32 @@
+{
+  "case_id": "case02",
+  "build_url": "https://github.com/aartrost/RTX-5080-Gaming-OC-Noctua-fan-mod",
+  "license": "Models, templates and documentation CC BY 4.0 (LICENSE-CC-BY-4.0); scripts MIT (LICENSE). Noctua CAD in reference/ is Noctua's.",
+  "what_was_built": {
+    "adapter_type": "Printed fan plate (CadQuery-generated), split in two halves with dovetail joint for the print bed, plus two top joiners across the fan outer face.",
+    "files": ["models/5080-gaming-oc-fan-plate_full.stl/.step", "models/5080-gaming-oc-fan-plate_half-A-ports.stl", "models/5080-gaming-oc-fan-plate_half-B-rear.stl", "models/top_joiner.stl", "templates/5080-plate-hole-template_*.pdf", "fan_plate.py"],
+    "overall_size": "332.8 x 121.0 mm in one piece (README); plate thickness PLATE_T = 3.0 mm; 1.0 mm ridges (PAD_H) under each long edge resting on the rails; plate extends 5.9 mm past the port end and 7.9 mm past the rear of the heatsink (README)",
+    "rail_holes_as_built": "RAIL_HOLE_D = 2.4 mm clearance holes; head pockets 3.8 mm diameter, 2.2 mm deep. Row spacing RAIL_CC_Y = 112.25 mm. Lengthwise spacing as built: top row 310.75 mm (README: 'the 310.75 mm between the rail screw holes'), bottom row 307.25 mm (derived: 315 - 2*4.125 + 0.5).",
+    "fan_pattern_as_built": "Fans from the port end: NF-A12x25 (pitch 105 mm, bore 116 mm), NF-A9 (pitch 82.5 mm, bore 88 mm), NF-A12x25. FAN_GAP = 0.9 mm between frames; FAN_SHIFT = -6.4 mm (fan row starts 6.4 mm in front of the port end); FAN_OFF_Y = -0.75 mm (row shifted toward bottom bar). Fan screw holes countersunk from the underside (FS_HEAD_D 6.5, FS_THREAD_D 4.85, FS_RECESS 1.0).",
+    "other": "Stepped wire/connector openings over the fin gap (CONN_W 12.0 mm, WIRE_SLOT_H 4.0 mm); edge cutout on the bottom bar; 12 + 8 case-fan screws; 4 M2 screws with 4 M2 nuts."
+  },
+  "first_attempt_problem": "Not narrated in one place; reconstructed from README and code comments. (1) Lengthwise rail hole spacing: the measured bar length and insets give 310.25 mm (top) and 306.75 mm (bottom), but the script adds a correction RAIL_STRETCH = 0.5 mm, 'extra lengthwise hole spacing found with the paper template'. (2) Shrinkage of long printed parts: 'original prints measured 0.5% to 0.7%' and the final print used 100.7% scale in ABS. (3) Rail screws and fan screws are very close at the corners (fan row shifted and gap added so fan screws clear the rear rail screws). (4) Wire cutout 'shortened 4 mm at the rear end' and the fin-gap start 'as checked against the printed slot'.",
+  "fix": "RAIL_STRETCH = 0.5 mm added to the measured lengthwise hole spacing; print scaled 100.7% in X and Y; FAN_GAP 0.9 mm and FAN_SHIFT -6.4 mm chosen so fan screws clear the rail screws; WIRE_END shortened 4 mm; paper 1:1 templates provided to check the holes before printing.",
+  "outcome": "worked. A photograph in reference/fully-assembled.jpeg shows the plate with three Noctua fans fitted on the heatsink with the harness connected; the builder prints the 100.7% scale final in ABS. No thermal or acoustic measurements are published; the README caveat is 'Designed around my own card, no guarantees this will fit every other card'. Single-commit repository, so the iteration history exists only in code comments and README sentences.",
+  "measurements_that_mattered": [
+    {"measurement": "Lengthwise rail hole spacing 310.75 mm (top) / 307.25 mm (bottom) vs measured 310.25 / 306.75", "tie": "'extra lengthwise hole spacing found with the paper template' (fan_plate.py); README: 'even 0.5% is 1.5 mm, so do not skip this'"},
+    {"measurement": "Print shrinkage scale 100.7% on a 310 mm part", "tie": "'the original prints measured 0.5% to 0.7%; the final print used 100.7%' (docs/changing-the-design.md)"},
+    {"measurement": "Plastic left between rail-screw pocket and nearest fan screw hole at the corners (keep above about 1 mm)", "tie": "docs/changing-the-design.md: 'The fan screws and the rail screws sit very close together at the corners.'"},
+    {"measurement": "Fan pitches 105 mm (120 mm) and 82.5 mm (92 mm) and 12.0 mm connector slot", "tie": "fan_plate.py constants F120, F92, CONN_W"}
+  ],
+  "wiring_as_built": "Custom harness from two connector kits: 4-pin fan plugs on the fan side and a JST PHD connector on the card side, crimped to the card header pins. From the README pinout image (my reading, some line routing uncertain): fan F1 (120 rear) on header pins 3 (-), 4 (+), 5 (sense), 6 (pwm); fan F3 (120 front) on pins 9 (pwm), 10 (sense), 11 (+), 12 (-); fan F2 (92 middle) on pins 7 (+), 8 (-) with its sense and pwm lines going to pins 1 and 2 (assignment between 1 and 2 not certain from the drawing).",
+  "wiring_problem": null,
+  "quotes": [
+    {"quote": "Designed around my own card, no guarantees this will fit every other card", "url": "https://github.com/aartrost/RTX-5080-Gaming-OC-Noctua-fan-mod/blob/main/README.md"},
+    {"quote": "The parts shown here were printed in ABS at 100.7%", "url": "https://github.com/aartrost/RTX-5080-Gaming-OC-Noctua-fan-mod/blob/main/README.md"},
+    {"quote": "the original prints measured 0.5% to 0.7%; the final print used 100.7%", "url": "https://github.com/aartrost/RTX-5080-Gaming-OC-Noctua-fan-mod/blob/main/docs/changing-the-design.md"},
+    {"quote": "extra lengthwise hole spacing found with the paper template", "url": "https://github.com/aartrost/RTX-5080-Gaming-OC-Noctua-fan-mod/blob/main/fan_plate.py"},
+    {"quote": "shortened 4 mm at the rear end", "url": "https://github.com/aartrost/RTX-5080-Gaming-OC-Noctua-fan-mod/blob/main/fan_plate.py"}
+  ],
+  "confidence": "High for the numbers (read directly from fan_plate.py, README.md and docs/changing-the-design.md on 2026-12-06; the code comment says the base values were 'measured on the card'). Medium for the failure narrative: it is inferred from comments, not from a changelog, because the repo has one commit (commit message co-authored by an AI assistant, so the design process may have been AI-assisted). Not verified: the 105/82.5 mm pitches against the Noctua pages (Noctua site returned HTTP 429; Wikipedia table verified for 105 and 82.5), the NF-A9 91 mm frame width (from builder's 'Noctua CAD' comment), and exact header pin assignments from the drawing. Outcome 'worked' rests on one photograph and the author's statement, not an independent make."
+}

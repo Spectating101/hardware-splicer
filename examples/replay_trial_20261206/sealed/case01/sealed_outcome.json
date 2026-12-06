@@ -1,0 +1,46 @@
+{
+  "case_id": "case01",
+  "build_url": "https://github.com/kpreid/3dp-duct-and-fan-fittings",
+  "license": "CC BY 4.0 (stated in README.md: 'Copyright 2018, 2019 Kevin Reid ... Creative Commons Attribution 4.0 International License'). GitHub's license field is empty.",
+  "what_was_built": {
+    "adapter_type": "Printed OpenSCAD plate-plus-cone adapter, file fan-to-duct-inner.scad (calls fan_to_duct(true)) in lib-fan-to-duct.scad with constants in lib-constants.scad. The sibling fan-to-duct-outer.scad (fan_to_duct(false)) is the female variant; case01 refers to the inner/male one.",
+    "dimensions_from_source_code": {
+      "fan_mounting_hole_spacing_mm": 105,
+      "fan_mounting_hole_diameter_mm": 4.3,
+      "fan_frame_width_mm": 120,
+      "plate_thickness_mm": 2.5,
+      "plate_outline": "minkowski of a 105 mm square with a cylinder of radius minimum_roundover = (120-105)/2 = 7.5 mm, i.e. 120 x 120 mm with 7.5 mm corner radius (derived from the code)",
+      "plate_opening_diameter_mm": "fan_hole = fan_frame_width - 4 = 116",
+      "transition_cone": "10 mm long; outer d1 = fan_hole + tube_thick = 118.5 to d2 = duct_od_base; inner d1 = 116 to d2 = duct_od_base - 2.5",
+      "tube_thickness_mm": 2.5,
+      "duct_diameter_nominal_mm": "25.4 * 4 = 101.6",
+      "duct_taper_extreme_mm": 1.5,
+      "male_end": "duct_od_base = 101.6 + 1.5 = 103.1 mm tapering to duct_od_tip = 101.6 - 1.5 = 100.1 mm over duct_fitting_length = 30 mm; inner bore 2.5 mm less (100.6 -> 97.6 mm)",
+      "female_end": "straight tube OD 101.6 + 2.5 = 104.1 mm (tube_thick wall)",
+      "overall_length_mm": "about 40 (10 mm transition + 30 mm fitting; plate overlaps the base of the cone), derived from the code, not stated"
+    },
+    "both_hole_patterns_as_built": "Fan side: 4 holes of 4.3 mm at +/-52.5 mm (105 mm square), the code comment says 'slightly oversized for #8, will probably need drilling anyway'. Duct side: no holes; a 4 in nominal round tube interface with taper.",
+    "quotes_for_dimensions": [
+      "fan_mounting_hole_spacing = 105 (lib-constants.scad)",
+      "fan_mounting_hole_diameter = 4.3 (lib-constants.scad)",
+      "plate_thick = 2.5; tube_thick = 2.5; fan_hole = fan_frame_width - 4; transition = 10 (lib-fan-to-duct.scad)"
+    ]
+  },
+  "first_attempt_problem": null,
+  "fix": null,
+  "outcome": "worked (weak evidence). README says the part 'bolts to a fan and fits into the end of 4\" duct' and that the taper 'will often let it fit fairly snugly', with a general warning that 4-inch ducts vary. The repo contains no photographs and no makes; the commit '...last minute tweak, presumably this got printed' is the only hint of printing. The README states a different part in the repo (fan-table-edge-clamp.scad) 'needs work - it lacks some tolerances and room for nut/bolt insertion'; that is not the fan-to-duct adapter.",
+  "measurements_that_mattered": [
+    {"measurement": "Actual duct outside/inside diameter vs the 100.1-103.1 mm tapered male end", "why": "README: '4\" ducts are widely varying in fit and you may need to adjust the sizes or add tape'"},
+    {"measurement": "Fan hole pitch 105 mm and hole diameter 4.3 mm", "why": "Must match the fan; hole diameter is described as slightly oversized and possibly needing drilling"},
+    {"measurement": "Opening 116 mm on a 120 mm frame", "why": "Leaves 2 mm of frame lip all round; must clear the fan bore"}
+  ],
+  "wiring_as_built": null,
+  "wiring_problem": null,
+  "quotes": [
+    {"quote": "bolts to a fan and fits into the end of 4\" duct", "url": "https://github.com/kpreid/3dp-duct-and-fan-fittings/blob/main/README.md"},
+    {"quote": "4\" ducts are widely varying in fit", "url": "https://github.com/kpreid/3dp-duct-and-fan-fittings/blob/main/README.md"},
+    {"quote": "fan_mounting_hole_spacing = 105", "url": "https://github.com/kpreid/3dp-duct-and-fan-fittings/blob/main/lib-constants.scad"},
+    {"quote": "Adjust nut access for printability.", "url": "https://github.com/kpreid/3dp-duct-and-fan-fittings (commit 2018-06-09, concerns the edge clamp, not this part)"}
+  ],
+  "confidence": "Numbers are exact transcriptions of the OpenSCAD source (read through the GitHub API on 2026-12-06); derived values (outer plate 120 mm, overall length about 40 mm) are my arithmetic from that code. The 105 mm fan pitch is the industry standard (Wikipedia 'Computer fan'). Not verified: any photograph or user report that a printed copy fitted a real duct; the original Thingiverse page (mentioned in a commit message) was not reachable. The outcome is 'worked' only on the author's statements."
+}

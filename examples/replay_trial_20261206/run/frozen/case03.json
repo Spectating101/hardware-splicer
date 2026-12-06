@@ -1,0 +1,136 @@
+[
+ {
+  "args": {
+   "needs": {
+    "gearmotor": [
+     "motor_shaft_diameter_mm",
+     "motor_shaft_flat_thickness_mm",
+     "shaft_length_mm",
+     "part_envelope_mm"
+    ],
+    "omni_wheel": [
+     "hex_socket_across_flats_mm",
+     "centre_hole_diameter_mm",
+     "centre_hole_depth_mm",
+     "hex_socket_depth_mm"
+    ]
+   },
+   "parts": [
+    {
+     "parameters": {
+      "motor_shaft_diameter_mm": {
+       "basis": "datasheet",
+       "source": "seller listing",
+       "unit": "mm",
+       "value": 6.0
+      },
+      "motor_shaft_flat_thickness_mm": {
+       "basis": "datasheet",
+       "source": "outline drawing cited by builder",
+       "unit": "mm",
+       "value": 5.4
+      }
+     },
+     "part_id": "gearmotor"
+    },
+    {
+     "part_id": "omni_wheel"
+    }
+   ],
+   "project_id": "fit-a-printed-hub-so-an-omni-wheel-can-b-874c7f"
+  },
+  "ok": true,
+  "problems": [],
+  "result": {
+   "claim_boundary": "Readings and declarations as typed by the operator, checked only for unit, shape and plausible range. They are not attested bench evidence and change no check result: run each check again on the new numbers.",
+   "instruments": [
+    "ruler"
+   ],
+   "safety": [],
+   "schema": "hardware_splicer.part_parameters.v1",
+   "to_look_up": [
+    {
+     "ask": "HS has no instruction for this parameter; find it in the part's documentation.",
+     "instrument": null,
+     "key": "shaft_length_mm",
+     "measurable": false,
+     "part_id": "gearmotor",
+     "why": "missing"
+    },
+    {
+     "ask": "HS has no instruction for this parameter; find it in the part's documentation.",
+     "instrument": null,
+     "key": "centre_hole_depth_mm",
+     "measurable": false,
+     "part_id": "omni_wheel",
+     "why": "missing"
+    },
+    {
+     "ask": "HS has no instruction for this parameter; find it in the part's documentation.",
+     "instrument": null,
+     "key": "centre_hole_diameter_mm",
+     "measurable": false,
+     "part_id": "omni_wheel",
+     "why": "missing"
+    },
+    {
+     "ask": "HS has no instruction for this parameter; find it in the part's documentation.",
+     "instrument": null,
+     "key": "hex_socket_across_flats_mm",
+     "measurable": false,
+     "part_id": "omni_wheel",
+     "why": "missing"
+    },
+    {
+     "ask": "HS has no instruction for this parameter; find it in the part's documentation.",
+     "instrument": null,
+     "key": "hex_socket_depth_mm",
+     "measurable": false,
+     "part_id": "omni_wheel",
+     "why": "missing"
+    }
+   ],
+   "to_measure": [
+    {
+     "applies_to": "part",
+     "ask": "Measure the part's overall outer length, width and height in millimetres across the widest points, including shafts and connectors, with a caliper, or a ruler if the part is longer than the caliper.",
+     "conditions_required": [],
+     "instrument": "ruler",
+     "key": "part_envelope_mm",
+     "measurable": true,
+     "note": "Include protruding shafts, mounting ears, and plugged-in connector housings in the bounding box.",
+     "part_id": "gearmotor",
+     "rule_out_first": true,
+     "safety": null,
+     "shape": "xyz",
+     "typical_tolerance": 0.2,
+     "unit": "mm",
+     "why": "missing"
+    }
+   ]
+  },
+  "summary": "1 to measure (ruler), 5 to look up",
+  "tool": "hs_measurements_needed"
+ },
+ {
+  "args": {
+   "project_id": "fit-a-printed-hub-so-an-omni-wheel-can-b-874c7f",
+   "spec": {
+    "form": "hub",
+    "side_a": {
+     "shaft_mm": 6.0
+    },
+    "side_b": {
+     "hex_mm": 12.0
+    }
+   }
+  },
+  "ok": false,
+  "problems": [
+   "ValueError: form must be one of plate, angle, not 'hub'"
+  ],
+  "result": null,
+  "summary": "ValueError: form must be one of plate, angle, not 'hub'",
+  "tool": "hs_adapter_bracket"
+ }
+]
