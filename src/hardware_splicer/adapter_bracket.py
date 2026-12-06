@@ -11,25 +11,33 @@ Screw head clearance uses 2 x nominal screw diameter (M2 4.0, M2.5 5.0, M3 6.0, 
 Checks and rules:
 * Hole edge distance: centre of every hole to every outer edge (and, on an angle bracket, to the inside fillet tangent
   line) is at least 2 x hole diameter. This is a printed-part rule of thumb, not a strength rating.
-* Hole web: edge-to-edge solid material between any two holes on the same face is at least 1 x the larger hole diameter.
+* Hole web: edge-to-edge solid material between any two holes on the same face is at least 1 x the larger hole diameter
+  (rule of thumb).
 * Pattern collision and keepout: side A and side B holes and screw heads do not collide, and each side's screw heads
   (2 x nominal diameter) clear the other side's keepout rectangle centred on that pattern's centroid.
 * Print bed fit: the flat footprint fits the declared bed (allowing 90-degree rotation; for an angle bracket, both the
   base-down footprint and the side-down L-profile must fit).
-* Minimum printable thickness: thickness is at least 2.4 mm (3 perimeters-worth for printing).
+* Minimum thickness: at least 2.4 mm, a rule of thumb for a printed bracket, not a strength figure.
 * Angle inside fillet: an angle bracket includes an inside-corner fillet of radius equal to thickness, reported in the
   outline and checks.
 * Aperture rim (plate only): a side may declare aperture_mm, a round opening centred on its hole pattern (a fan's air
   path, a motor boss). The solid left between the opening and the plate edge, and between the opening and every hole,
   is at least 1 x that hole's diameter (the same rule of thumb as the hole web).
-* Root bending stress: when both load_n and lever_mm are declared, compute simple cantilever bending stress
-  sigma = 6 * F * L / (b * t^2) in MPa, with b reduced by the widest aperture. It is compared only with an
-  allowable_mpa the caller supplies with its basis; this module holds no strength figure for any printed material, so
-  without one the check reports the computed stress with status "unknown". Without load_n it is "unknown" too.
+* Root bending stress: when load_n and a lever_mm above zero are declared, compute simple cantilever bending stress
+  sigma = 6 * F * L / (b * t^2) in MPa. The load is taken to act square to the bracket's face, bending it across its
+  thickness; a load in the plane of the plate, twisting, shear and bearing are not evaluated. b is the narrower side
+  of the plate (or, when side B is offset along one axis only, the side across that axis; the width of an angle
+  bracket) less every aperture and every hole a section could cut, which is the least solid any straight section can
+  have. No stress concentration at holes or the corner is applied. The stress is compared only with an allowable_mpa
+  the caller supplies with its basis; this module holds no strength figure for any printed material, so without one
+  the check reports the computed stress with status "unknown". Without load_n it is "unknown" too.
+* Screw heads across the corner (angle only): a head is taken as 2 x nominal across and 1 x nominal tall (the
+  proportions of an ISO 4762 socket cap screw, used as a rule of thumb). The first hole row of side A is placed far
+  enough from the corner to clear a side B head. Washers, nuts and tool access are not checked.
 
 A default for a design choice (thickness, material, offset) is reported with basis "default" and is not an assumption
-about the world. A defaulted bed size is one, and so is any input given with basis "assumed": either makes the verdict
-"unknown" instead of "pass".
+about the world. A defaulted bed size is one, and so is any input given with basis "assumed", whichever check it feeds:
+either makes the verdict "unknown" instead of "pass". Lengths, loads and stresses must lie between 0.001 and 100000.
 
 Not checked: screw pull-out or thread strength, layer-direction strength, vibration and fatigue, thermal softening near
 a motor, and any physical print or load test. Passing checks here does not approve a bracket for load-bearing service.
@@ -79,16 +87,9 @@ DEFAULT_MATERIAL = "PETG"
 DEFAULT_BED_MM = (220.0, 220.0)
 DEFAULT_OFFSET_CLEARANCE_MM = 2.0
 TOL = 1e-6
-
-FAILING_CAPABLE_CHECKS = frozenset({
-    "hole_edge_distance",
-    "hole_web",
-    "pattern_collision",
-    "aperture_rim",
-    "bed_fit",
-    "min_thickness",
-    "bending_stress",
-})
+MIN_POSITIVE = 1e-3
+MAX_MAGNITUDE = 1e5
+MIN_APERTURE_MM = 1.0
 
 NOT_CHECKED: tuple[str, ...] = (
     "Screw pull-out or thread strength, bearing under the screw head, and clamp preload are not checked.",
@@ -124,13 +125,18 @@ def _parse_number(
         num_raw = raw
     if isinstance(num_raw, bool) or not isinstance(num_raw, (int, float)):
         raise ValueError(f"{name} must be a finite number")
-    val = float(num_raw)
+    try:
+        val = float(num_raw)
+    except OverflowError:
+        raise ValueError(f"{name} must be a finite number") from None
     if not math.isfinite(val):
         raise ValueError(f"{name} must be a finite number")
+    if abs(val) > MAX_MAGNITUDE:
+        raise ValueError(f"{name} must not exceed {MAX_MAGNITUDE:g} in magnitude")
     if not allow_negative and val < 0.0:
         raise ValueError(f"{name} must be non-negative")
-    if not allow_zero and val <= 0.0:
-        raise ValueError(f"{name} must be positive")
+    if not allow_zero and val < MIN_POSITIVE:
+        raise ValueError(f"{name} must be at least {MIN_POSITIVE:g}")
     return val, basis
 
 
@@ -167,7 +173,7 @@ def _parse_pair(
     v1, b1 = _parse_number(
         seq[1], f"{name}[1]", default_basis=inner_default, allow_zero=allow_zero, allow_negative=allow_negative
     )
-    return [v0, v1], _combine_bases([b0, b1])
+    return [v0, v1], _combine_bases([b0, b1, *([inner_default] if isinstance(raw, dict) else [])])
 
 
 def _parse_choice(raw: Any, name: str, choices: tuple[str, ...]) -> tuple[str, str]:
@@ -221,6 +227,8 @@ def _parse_side(raw: Any, side_name: str) -> dict[str, Any]:
         pt, b = _parse_pair(entry, f"{side_name}.holes[{idx}]", default_basis=holes_default_basis)
         coords.append(pt)
         coord_bases.append(b)
+    if isinstance(holes_raw, dict):
+        coord_bases.append(holes_default_basis)  # a basis stated for the whole pattern is not lost to its points
     holes_basis = _combine_bases(coord_bases)
 
     keepout: list[float] | None = None
@@ -236,6 +244,8 @@ def _parse_side(raw: Any, side_name: str) -> dict[str, Any]:
         aperture, aperture_basis = _parse_number(
             raw["aperture_mm"], f"{side_name}.aperture_mm", allow_zero=False, allow_negative=False
         )
+        if aperture < MIN_APERTURE_MM:
+            raise ValueError(f"{side_name}.aperture_mm must be at least {MIN_APERTURE_MM:g} mm")
 
     return {
         "screw": screw,
@@ -263,6 +273,8 @@ def _default_plate_offset(
     screw_b: dict[str, float],
     keepout_a: list[float] | None,
     keepout_b: list[float] | None,
+    aperture_a: float | None = None,
+    aperture_b: float | None = None,
 ) -> list[float]:
     """Choose [dx, 0.0] placing side B to the right of side A without hole, web, or keepout conflict."""
     a_max_x = max(x for x, _ in rel_a)
@@ -277,6 +289,16 @@ def _default_plate_offset(
         dx_req = max(dx_req, keepout_a[0] / 2.0 - b_min_x + head_b / 2.0)
     if keepout_b is not None:
         dx_req = max(dx_req, a_max_x + head_a / 2.0 + keepout_b[0] / 2.0)
+    # Each aperture keeps its rim to the other side's holes, and the two apertures to each other.
+    b_max_x = max(x for x, _ in rel_b)
+    a_min_x = min(x for x, _ in rel_a)
+    if aperture_a is not None:
+        dx_req = max(dx_req, aperture_a / 2.0 + MIN_RIM_DIAMETERS * d_b + d_b / 2.0 - b_min_x)
+    if aperture_b is not None:
+        dx_req = max(dx_req, a_max_x + d_a / 2.0 + MIN_RIM_DIAMETERS * d_a + aperture_b / 2.0)
+    if aperture_a is not None and aperture_b is not None:
+        dx_req = max(dx_req, (aperture_a + aperture_b) / 2.0 + MIN_RIM_DIAMETERS * max(d_a, d_b))
+    del b_max_x, a_min_x
     dx = float(math.ceil(dx_req + DEFAULT_OFFSET_CLEARANCE_MM))
     return [dx, 0.0]
 
@@ -369,11 +391,12 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
             offset_mm, offset_basis = _parse_pair(spec["offset_mm"], "offset_mm")
         else:
             offset_mm = _default_plate_offset(
-                rel_a, rel_b, screw_a, screw_b, side_a["keepout"], side_b["keepout"]
+                rel_a, rel_b, screw_a, screw_b, side_a["keepout"], side_b["keepout"],
+                side_a["aperture"], side_b["aperture"],
             )
             offset_basis = "default"
     elif spec.get("offset_mm") is not None:
-        offset_mm, offset_basis = _parse_pair(spec["offset_mm"], "offset_mm")
+        raise ValueError("offset_mm applies to the plate form only; an angle bracket centres both patterns on its width")
 
     # Record every input with its basis and collect assumed or defaulted inputs.
     inputs: dict[str, dict[str, Any]] = {
@@ -471,7 +494,9 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
 
         # Base leg (side A) lies along +Y with upright leg in y in [0, t] and fillet ending at y = 2*t.
         fillet_end = 2.0 * thickness_mm
-        y_first_a = fillet_end + max(margin_a, head_a / 2.0)
+        # ... and far enough that a side B screw head (1 x nominal tall) does not meet a side A head.
+        y_first_a = max(fillet_end + max(margin_a, head_a / 2.0),
+                        thickness_mm + screw_b["nominal_mm"] + head_a / 2.0)
         y_shift_a = y_first_a - min(ry for _, ry in rel_a)
         holes_a_frame = [(rx + x_shift, ry + y_shift_a) for rx, ry in rel_a]
         base_leg_mm = _ceil_mm(max(y for _, y in holes_a_frame) + margin_a)
@@ -591,11 +616,11 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
             "status": "pass" if web_pass else "fail",
             "detail": (
                 f"minimum inter-hole web {worst_web[1]:.2f} mm ({worst_web[3]}) "
-                f"meets >= {worst_web[2]:.2f} mm (1x hole diameter)"
+                f"meets >= {worst_web[2]:.2f} mm (1x hole diameter, rule of thumb, not a rating)"
                 if web_pass
                 else (
                     f"inter-hole web {worst_web[1]:.2f} mm ({worst_web[3]}) "
-                    f"is below {worst_web[2]:.2f} mm (1x hole diameter)"
+                    f"is below {worst_web[2]:.2f} mm (1x hole diameter, rule of thumb, not a rating)"
                 )
             ),
             "depends_on": web_deps,
@@ -661,7 +686,8 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
             )
             collision_detail = (
                 f"side_a and side_b holes and screw heads clear each other "
-                f"(minimum head-to-head gap {min_head_gap:.2f} mm{keepout_note})"
+                f"(minimum head-to-head gap {min_head_gap:.2f} mm{keepout_note}; a head is taken as 2x nominal "
+                "across, with no washer or tool allowance)"
             )
             collision_status = "pass"
         checks.append({
@@ -679,8 +705,9 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
                 "a keepout was declared, and whether a part body on one leg clears the other leg and its screw heads "
                 "is not evaluated for an angle bracket"
                 if has_keepout
-                else "side_a sits on the base leg and side_b sits on the upright leg past the inside fillet; "
-                "hole patterns and screw heads sit on orthogonal faces and do not collide"
+                else "side_a sits on the base leg and side_b on the upright leg past the inside fillet; side A's first "
+                "row is placed to clear a side B screw head taken as 2x nominal across and 1x nominal tall (rule of "
+                "thumb). Washers, nuts and tool access are not checked"
             ),
             "depends_on": collision_deps,
         })
@@ -725,6 +752,7 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
                 "id": "aperture_rim",
                 "status": "fail" if rim_issues else "pass",
                 "detail": ("; ".join(rim_issues[:3]) + (f" (+{len(rim_issues) - 3} more)" if len(rim_issues) > 3 else "")
+                           + " (1x hole diameter, rule of thumb, not a rating)"
                            if rim_issues else
                            f"least solid around an aperture is {min_rim:.2f} mm, meeting 1x hole diameter "
                            "(rule of thumb, not a rating)"),
@@ -761,9 +789,11 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
         "id": "min_thickness",
         "status": "pass" if thick_pass else "fail",
         "detail": (
-            f"thickness {thickness_mm:g} mm meets {MIN_THICKNESS_MM:g} mm minimum (3 perimeters-worth)"
+            f"thickness {thickness_mm:g} mm meets the {MIN_THICKNESS_MM:g} mm rule of thumb for a printed bracket "
+            "(not a strength figure)"
             if thick_pass
-            else f"thickness {thickness_mm:g} mm is below {MIN_THICKNESS_MM:g} mm minimum (3 perimeters-worth)"
+            else f"thickness {thickness_mm:g} mm is below the {MIN_THICKNESS_MM:g} mm rule of thumb for a printed "
+            "bracket (not a strength figure)"
         ),
         "depends_on": ["thickness_mm"],
     })
@@ -788,6 +818,13 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
             "detail": "no load was declared; supply load_n and lever_mm to check root bending stress",
             "depends_on": ["load_n", "lever_mm", "thickness_mm", "allowable_mpa"],
         })
+    elif lever_mm is not None and lever_mm < MIN_POSITIVE:
+        checks.append({
+            "id": "bending_stress",
+            "status": "unknown",
+            "detail": "a load with no lever arm bends nothing; shear and bearing under the screws are not evaluated",
+            "depends_on": ["load_n", "lever_mm", "thickness_mm", "allowable_mpa"],
+        })
     elif lever_mm is None:
         checks.append({
             "id": "bending_stress",
@@ -796,40 +833,54 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
             "depends_on": ["load_n", "lever_mm", "thickness_mm", "allowable_mpa"],
         })
     else:
+        holes_a_mm, holes_b_mm = d_a * len(holes_a_frame), d_b * len(holes_b_frame)
         if form == "angle":
-            root_b_mm = width_mm
+            # A section across one leg can cut that leg's holes only.
+            root_b_mm = width_mm - max(holes_a_mm, holes_b_mm)
         else:
             assert offset_mm is not None
             dx, dy = offset_mm
-            if abs(dx) > TOL or abs(dy) > TOL:
-                root_b_mm = height_mm if abs(dx) >= abs(dy) else width_mm
+            if abs(dy) <= TOL < abs(dx):
+                root_b_mm = height_mm
+            elif abs(dx) <= TOL < abs(dy):
+                root_b_mm = width_mm
             else:
                 root_b_mm = min(width_mm, height_mm)
-        widest_aperture = max([a["diameter_mm"] for a in apertures], default=0.0)
-        root_b_mm = root_b_mm - widest_aperture
-        sigma_mpa = 6.0 * load_n * lever_mm / (root_b_mm * thickness_mm * thickness_mm)
+            root_b_mm -= holes_a_mm + holes_b_mm + sum(a["diameter_mm"] for a in apertures)
         allowable = allowable_mpa
         stress_deps = ["load_n", "lever_mm", "thickness_mm", "allowable_mpa", *geom_deps,
                        *[f"{a['side']}.aperture_mm" for a in apertures]]
-        if allowable is None:
+        basis_note = ("load taken square to the face, bending across the thickness; b is the least solid a straight "
+                      "section can have (every hole and aperture removed); no stress concentration applied")
+        if root_b_mm < MIN_POSITIVE:
+            checks.append({
+                "id": "bending_stress",
+                "status": "unknown",
+                "detail": ("the holes and apertures together are as wide as the bracket, so the simple section used "
+                           "here cannot say what carries the load"),
+                "depends_on": list(dict.fromkeys(stress_deps)),
+            })
+        elif allowable is None:
+            sigma_mpa = 6.0 * load_n * lever_mm / (root_b_mm * thickness_mm * thickness_mm)
             checks.append({
                 "id": "bending_stress",
                 "status": "unknown",
                 "detail": (
                     f"root bending stress {sigma_mpa:.2f} MPa (sigma = 6*F*L/(b*t^2), b={root_b_mm:.1f} mm, "
-                    f"t={thickness_mm:g} mm, width less the widest aperture); no allowable_mpa was given, and this "
+                    f"t={thickness_mm:g} mm; {basis_note}); no allowable_mpa was given, and this "
                     f"module holds no strength figure for printed {material}: a strength figure for the print is needed"
                 ),
                 "depends_on": list(dict.fromkeys(stress_deps)),
             })
         else:
+            sigma_mpa = 6.0 * load_n * lever_mm / (root_b_mm * thickness_mm * thickness_mm)
             stress_pass = sigma_mpa <= allowable + TOL
             checks.append({
                 "id": "bending_stress",
                 "status": "pass" if stress_pass else "fail",
                 "detail": (
                     f"root bending stress {sigma_mpa:.2f} MPa (b={root_b_mm:.1f} mm, t={thickness_mm:g} mm, "
-                    f"width less the widest aperture) {'<=' if stress_pass else '>'} the {allowable:g} MPa "
+                    f"{basis_note}) {'<=' if stress_pass else '>'} the {allowable:g} MPa "
                     f"allowable supplied by the caller (basis: {allowable_basis})"
                 ),
                 "depends_on": list(dict.fromkeys(stress_deps)),
@@ -839,12 +890,7 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
     assumed_set = set(assumed_inputs)
     if any(c["status"] == "fail" for c in checks):
         verdict = "fail"
-    elif any(c["status"] == "unknown" for c in checks) or any(
-        dep in assumed_set
-        for c in checks
-        if c["id"] in FAILING_CAPABLE_CHECKS
-        for dep in c["depends_on"]
-    ):
+    elif any(c["status"] == "unknown" for c in checks) or assumed_set:
         verdict = "unknown"
     else:
         verdict = "pass"
@@ -980,6 +1026,8 @@ def main(argv: list[str] | None = None) -> int:
 
     args.out.mkdir(parents=True, exist_ok=True)
     result["files"] = ["design.json"]
+    for stale in ("bracket.step", "bracket.stl"):  # an earlier run's solid must not outlive a run that built none
+        (args.out / stale).unlink(missing_ok=True)
     if result["verdict"] == "fail":
         cad_note = "CAD refused (verdict fail)"
     elif importlib.util.find_spec("cadquery") is None:

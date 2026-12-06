@@ -372,20 +372,6 @@ def test_plate_grows_to_leave_the_aperture_rim() -> None:
     assert _check_map(res)["aperture_rim"]["status"] == "fail"
 
 
-def test_assumed_aperture_keeps_the_verdict_unknown() -> None:
-    spec = _fan_with_opening({"value": 76.0, "basis": "assumed"}, load_n=1.0, lever_mm=10.0, allowable_mpa=7.0,
-                             bed_mm=[220.0, 220.0])
-    res = design(spec)
-    assert all(c["status"] == "pass" for c in res["checks"])
-    assert res["assumed_inputs"] == ["side_a.aperture_mm"] and res["verdict"] == "unknown"
-
-
-def test_bending_uses_the_width_left_beside_the_aperture() -> None:
-    base = dict(load_n=2.0, lever_mm=40.0, allowable_mpa=50.0, bed_mm=[220.0, 220.0])
-    solid = _check_map(design(_fan_to_shelf_spec(**base)))["bending_stress"]["detail"]
-    opened = _check_map(design(_fan_with_opening(**base)))["bending_stress"]["detail"]
-    stress = lambda text: float(text.split("root bending stress ")[1].split(" MPa")[0])
-    assert stress(opened) > 5 * stress(solid)
 
 
 def test_assumed_allowable_does_not_give_a_pass() -> None:
@@ -404,22 +390,145 @@ def test_aperture_is_refused_on_an_angle_bracket_and_keepout_there_is_unknown() 
     assert _check_map(res)["pattern_collision"]["status"] == "unknown" and res["verdict"] == "unknown"
 
 
-def test_toolbelt_writes_the_bracket_to_the_project_and_reports_what_to_measure(tmp_path, monkeypatch) -> None:
-    from hardware_splicer import engineering_toolbelt as tb
+PLAIN = {"form": "plate", "side_a": {"holes": [[0.0, 0.0], [30.0, 0.0]], "screw": "M3"},
+         "side_b": {"holes": [[0.0, 0.0], [30.0, 0.0]], "screw": "M3"}, "offset_mm": [0.0, 40.0], "thickness_mm": 4.0,
+         "bed_mm": [220.0, 220.0], "load_n": 5.0, "lever_mm": 20.0, "allowable_mpa": 20.0}
 
+
+def _stress(result: dict[str, Any]) -> float:
+    return float(_check_map(result)["bending_stress"]["detail"].split("root bending stress ")[1].split(" MPa")[0])
+
+
+def test_any_assumed_input_keeps_the_verdict_unknown_whichever_check_it_feeds() -> None:
+    assert design(PLAIN)["verdict"] == "pass"
+    for name, value in (("material", {"value": "PLA", "basis": "assumed"}), ("form", {"value": "plate", "basis": "assumed"}),
+                        ("offset_mm", {"value": [0.0, 40.0], "basis": "assumed"})):
+        res = design({**PLAIN, name: value})
+        assert res["assumed_inputs"] == [name] and res["verdict"] == "unknown", name
+    aperture = design(_fan_with_opening({"value": 76.0, "basis": "assumed"}, bed_mm=[220.0, 220.0]))
+    assert "side_a.aperture_mm" in aperture["assumed_inputs"] and aperture["verdict"] == "unknown"
+
+
+def test_a_basis_stated_for_a_whole_pattern_is_not_lost_to_its_points() -> None:
+    measured_points = [{"value": [0.0, 0.0], "basis": "measured"}, {"value": [30.0, 0.0], "basis": "measured"}]
+    res = design({**PLAIN, "side_a": {"holes": {"value": measured_points, "basis": "assumed"}, "screw": "M3"}})
+    assert res["inputs"]["side_a.holes"]["basis"] == "assumed" and res["verdict"] == "unknown"
+    bed = {"value": [{"value": 220.0, "basis": "measured"}, {"value": 220.0, "basis": "measured"}], "basis": "assumed"}
+    assert design({**PLAIN, "bed_mm": bed})["assumed_inputs"] == ["bed_mm"]
+
+
+def test_bending_section_loses_every_hole_and_aperture_and_states_the_load_direction() -> None:
+    res = design(PLAIN)
+    width = res["outline_mm"]["width_mm"]  # side B is offset along y, so the section runs across the width
+    assert _stress(res) == pytest.approx(6 * 5.0 * 20.0 / ((width - 4 * 3.4) * 16.0), abs=0.01)
+    detail = _check_map(res)["bending_stress"]["detail"]
+    assert "square to the face" in detail and "no stress concentration" in detail
+    opened = design({**PLAIN, "side_a": {"holes": [[-22.0, 0.0], [22.0, 0.0]], "screw": "M3", "aperture_mm": 20.0}})
+    net = opened["outline_mm"]["width_mm"] - 4 * 3.4 - 20.0
+    assert _stress(opened) == pytest.approx(6 * 5.0 * 20.0 / (net * 16.0), abs=0.01)
+    # Four M5 holes in a row with nothing else: the section through the row is what carries the load.
+    row = design({"form": "plate", "side_a": {"holes": [[0, 0], [0, 12], [0, 24], [0, 36]], "screw": "M5"},
+                  "side_b": {"holes": [[0, 0]], "screw": "M3"}, "offset_mm": [30.0, 0.0], "bed_mm": [220.0, 220.0],
+                  "load_n": 10.0, "lever_mm": 40.0, "allowable_mpa": 50.0})
+    assert _stress(row) == pytest.approx(6 * 10 * 40 / ((row["outline_mm"]["height_mm"] - 4 * 5.5 - 3.4) * 16.0), abs=0.01)
+    diagonal = design({**PLAIN, "offset_mm": [40.0, 39.9]})
+    flipped = design({**PLAIN, "offset_mm": [39.9, 40.0]})
+    assert _stress(diagonal) == pytest.approx(_stress(flipped), rel=0.02)  # no jump when the offset turns
+
+
+def test_bending_is_unknown_when_the_simple_section_cannot_be_used() -> None:
+    ring = _check_map(design(_fan_with_opening(load_n=2.0, lever_mm=40.0, allowable_mpa=50.0, bed_mm=[220.0, 220.0])))
+    assert ring["bending_stress"]["status"] == "unknown" and "cannot say" in ring["bending_stress"]["detail"]
+    no_lever = design({**PLAIN, "load_n": 1000.0, "lever_mm": 0.0})
+    assert _check_map(no_lever)["bending_stress"]["status"] == "unknown" and no_lever["verdict"] == "unknown"
+    assert "shear and bearing" in _check_map(no_lever)["bending_stress"]["detail"]
+
+
+@pytest.mark.parametrize("change", [
+    {"thickness_mm": 1e-200}, {"thickness_mm": 10**400}, {"thickness_mm": 1e307}, {"load_n": 1e100},
+    {"side_a": {"holes": [[0.0, 0.0], [1e307, 0.0]], "screw": "M3"}}, {"offset_mm": [1e307, 0.0]},
+    {"side_a": {"holes": [[0.0, 0.0], [30.0, 0.0]], "screw": "M3", "aperture_mm": 1e-9}},
+    {"form": "angle"},  # PLAIN carries offset_mm, which an angle bracket has no use for
+])
+def test_extreme_or_meaningless_numbers_are_refused_with_a_value_error(change: dict[str, Any]) -> None:
+    with pytest.raises(ValueError):
+        design({**PLAIN, **change})
+
+
+def test_default_offset_keeps_side_b_out_of_an_aperture() -> None:
+    res = design({"form": "plate", "side_a": {"holes": [[0.0, -30.0], [0.0, 30.0]], "screw": "M3", "aperture_mm": 48.0},
+                  "side_b": {"holes": [[0.0, 0.0], [0.0, 20.0]], "screw": "M3"}})
+    assert _check_map(res)["aperture_rim"]["status"] == "pass" and res["inputs"]["offset_mm"]["value"][0] >= 31.0
+    both = design({"form": "plate", "side_a": {"holes": [[0, 0], [71.5, 0], [71.5, 71.5], [0, 71.5]], "screw": "M4",
+                                               "aperture_mm": 76.0},
+                   "side_b": {"holes": [[0, 0], [71.5, 0], [71.5, 71.5], [0, 71.5]], "screw": "M4", "aperture_mm": 76.0}})
+    assert _check_map(both)["aperture_rim"]["status"] == "pass" and _check_map(both)["pattern_collision"]["status"] == "pass"
+
+
+def test_angle_side_a_first_row_clears_a_side_b_screw_head() -> None:
+    res = design({"form": "angle", "side_a": {"holes": [[0, 0], [20, 0]], "screw": "M2"},
+                  "side_b": {"holes": [[0, 0], [20, 0]], "screw": "M5"}, "thickness_mm": 3.0})
+    first_row_edge = min(y for _, y in res["holes"]["side_a"]["positions_mm"]) - 4.0 / 2
+    assert first_row_edge >= 3.0 + 5.0 - 1e-6  # past the upright leg plus an M5 head 5 mm tall
+    assert "Washers, nuts and tool access are not checked" in _check_map(res)["pattern_collision"]["detail"]
+
+
+def test_every_rule_of_thumb_says_so() -> None:
+    passing = _check_map(design(PLAIN))
+    for name in ("hole_edge_distance", "hole_web", "min_thickness"):
+        assert "rule of thumb" in passing[name]["detail"], name
+    assert "no washer" in passing["pattern_collision"]["detail"]
+    assert "rule of thumb" in _check_map(design(_fan_with_opening(96.0)))["aperture_rim"]["detail"]
+    assert "rule of thumb" in _check_map(design({**PLAIN, "thickness_mm": 1.5}))["min_thickness"]["detail"]
+
+
+def _native_cad() -> str:
     python = native_python()
     if subprocess.run([python, "-c", "import cadquery"], capture_output=True).returncode:
         pytest.skip("native CAD interpreter lacks cadquery")
+    return python
+
+
+def test_built_solid_has_the_volume_of_the_plate_less_its_holes_and_aperture(tmp_path: Path) -> None:
+    import math
+
+    python = _native_cad()
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text(json.dumps(_fan_with_opening()), encoding="utf-8")
+    run = subprocess.run([python, "-m", "hardware_splicer.adapter_bracket", "--spec", str(spec_path), "--out", str(tmp_path)],
+                         capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=str(ROOT / "src")), timeout=300,
+                         check=True)
+    res = json.loads(run.stdout)
+    o = res["outline_mm"]
+    circles = 4 * 4.5 ** 2 + 2 * 3.4 ** 2 + 76.0 ** 2
+    expected = (o["width_mm"] * o["height_mm"] - math.pi / 4 * circles) * o["thickness_mm"]
+    assert res["cad"]["volume_mm3"] == pytest.approx(expected, rel=0.002)
+    box = res["cad"]["bounding_box_mm"]
+    assert (box["x"], box["y"], box["z"]) == pytest.approx((o["width_mm"], o["height_mm"], o["thickness_mm"]), abs=0.1)
+
+
+def test_toolbelt_keeps_an_unknown_bracket_open_and_a_failed_rerun_leaves_no_old_solid(tmp_path, monkeypatch) -> None:
+    from hardware_splicer import engineering_toolbelt as tb
+
+    _native_cad()
     monkeypatch.setenv("HARDWARE_SPLICER_PROJECTS_ROOT", str(tmp_path / "projects"))
     pid = tb.call("hs_project_open", {"objective": "fan dock"})["result"]["project_id"]
-    spec = _fan_with_opening({"value": 76.0, "basis": "assumed"})
-    env = tb.call("hs_adapter_bracket", {"project_id": pid, "spec": spec})
-    assert env["ok"], env["problems"]
+    env = tb.call("hs_adapter_bracket", {"project_id": pid, "spec": _fan_with_opening({"value": 76.0, "basis": "assumed"})})
     res = env["result"]
     assert res["verdict"] == "unknown" and "printed or loaded" in env["claim_boundary"]
-    assert any("side_a.aperture_mm" in item for item in res["open_items"])
+    assert not env["ok"] and any("side_a.aperture_mm" in p for p in env["problems"])
     assert "artifacts/cad/adapter_bracket/bracket.step" in res["files_in_project"]
     assert "artifacts/cad/adapter_bracket/bracket.stl" in res["files_in_project"]  # what hs_print_check slices
+    status = tb.call("hs_project_status", {"project_id": pid})["result"]
+    assert "adapter_bracket" in {row["check"] for row in status["open"]}
+    assert "adapter_bracket" not in {row["check"] for row in status["software_checked"]}
+
     failed = tb.call("hs_adapter_bracket", {"project_id": pid, "spec": _fan_to_shelf_spec(thickness_mm=1.5)})
     assert not failed["ok"] and any(p.startswith("min_thickness") for p in failed["problems"])
-    assert "bracket.step" not in failed["result"]["files"]
+    assert not any(name.endswith((".step", ".stl")) for name in failed["result"]["files_in_project"])
+
+    passed = tb.call("hs_adapter_bracket", {"project_id": pid, "spec": PLAIN})
+    assert passed["ok"] and passed["result"]["verdict"] == "pass"
+    status = tb.call("hs_project_status", {"project_id": pid})["result"]
+    assert "adapter_bracket" in {row["check"] for row in status["software_checked"]}
+

@@ -1594,8 +1594,9 @@ def _adapter_bracket(args, project):
     if res["assumed_inputs"]:
         open_items.append("assumed inputs, measure them: " + ", ".join(res["assumed_inputs"]))
     res["open_items"] = open_items
-    return _envelope(True, res["summary"], res, problems=res["problems"], sources=list(res["sources"].values()),
-                     boundary=res["claim_boundary"])
+    # Anything short of a pass stays open on the project: an unknown is not a software-checked bracket.
+    return _envelope(True, res["summary"], res, problems=res["problems"] + (open_items if res["verdict"] != "pass" else []),
+                     sources=list(res["sources"].values()), boundary=res["claim_boundary"])
 
 
 def _bom_check(args, _project):
