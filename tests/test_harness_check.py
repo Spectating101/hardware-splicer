@@ -258,3 +258,22 @@ def test_two_parts_under_one_material_id_are_blocked_in_either_order(first, seco
         assert own and own[0]["severity"] == "blocked"
         assert res["report"]["summary"]["blocked_count"] >= 1
 
+
+def test_a_specification_in_the_wrong_form_is_refused_in_a_line_per_fault():
+    spec = _clean_power_harness()
+    spec["endpoints"][0]["contract"]["pins"][0]["pin_id"] = "V+"
+    spec["endpoints"][1]["contract"]["pins"][0]["voltage_v"] = {"minimum": "7", "maximum": "13"}
+    env = tb.call("hs_harness_check", {"specification": spec})
+    assert not env["ok"]
+    text = env["problems"][0]
+    assert "not in the expected form" in text and "endpoints.0.contract.pins.0.pin_id" in text and "(got 'V+')" in text
+    assert "endpoints.1.contract.pins.0.voltage_v: Extra inputs are not permitted" in text
+    assert "errors.pydantic.dev" not in text and "\n" not in text
+
+
+def test_the_schema_tells_a_first_time_caller_the_shape():
+    text = tb.TOOLS["hs_harness_check"].schema["properties"]["specification"]["description"]
+    for phrase in ("pin_id", "power_out", "voltage?: {minimum, maximum}", "reference_pin", "length_m", "material_id",
+                   "not V+", "examples/wiring/hs3g_b_receiver.json"):
+        assert phrase in text, phrase
+
