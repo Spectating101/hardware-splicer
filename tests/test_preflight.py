@@ -228,3 +228,70 @@ def test_a_harness_that_is_not_a_file_fails_when_it_is_all_there_is(tmp_path):
         preflight.run(None, harness=tmp_path)
     assert preflight.main(["--harness", str(tmp_path / "missing.json")]) == 2
 
+
+def test_model_read_schematic_only_finding_goes_to_worth_a_look_with_board_check_details(tmp_path):
+    model_with_board = {
+        "ran": True,
+        "model": "stand-in",
+        "board_checked": True,
+        "board": "amp.kicad_pcb",
+        "counts": {"reported": 2, "upheld": 1, "disputed": 0, "schematic_only": 1, "dropped_unverified": 0},
+        "findings": [
+            {
+                "title": "Clocks swapped",
+                "message": "BCK on SCKI",
+                "why": "datasheet",
+                "standing": "upheld",
+                "components": ["U4"],
+                "connections": [{"ref": "U4", "pin": "3", "net": "/BCK"}],
+                "board_check": {"status": "board agrees", "details": ["1 cited connection matches on the board."]},
+            },
+            {
+                "title": "Jack footprint wrong",
+                "message": "J1 drawn with resistor footprint",
+                "why": "needs four pads",
+                "standing": "schematic only",
+                "second_look": "as stated",
+                "components": ["J1"],
+                "connections": [{"ref": "J1", "pin": "1", "net": "GND"}],
+                "board_check": {
+                    "status": "board differs",
+                    "details": [
+                        "J1 footprint differs: schematic has Resistor_SMD:R_0603; board has Connector_Audio:Jack_4pin"
+                    ],
+                },
+            },
+        ],
+    }
+    rep = preflight.run(project(tmp_path), model_read=True, steps=steps(model=lambda: model_with_board))
+    stop_titles = [r["title"] for r in rep["stop_and_look"]]
+    assert "Clocks swapped" in stop_titles
+    assert not any("Jack footprint wrong" in t for t in stop_titles)
+    row = next(r for r in rep["worth_a_look"] if r["title"] == "Schematic only: Jack footprint wrong")
+    assert row["source"] == "model read, schematic only"
+    assert "schematic has Resistor_SMD:R_0603; board has Connector_Audio:Jack_4pin" in row["detail"]
+    assert "A second look disputed it" not in row["detail"]
+    model_ran = next(r for r in rep["ran"] if r["check"] == "model read of the netlist")
+    assert "1 moved to schematic only by the board check" in model_ran["note"]
+
+
+def test_preflight_passes_adjacent_pcb_to_model_read(tmp_path, monkeypatch):
+    from hardware_splicer import kicad_model_review as kmr
+
+    seen = []
+
+    def fake_review(sch, board_path=None, **kwargs):
+        seen.append((sch, board_path))
+        return {"ran": True, "model": "stand-in", "board_checked": board_path is not None,
+                "counts": {"dropped_unverified": 0, **({"schematic_only": 0} if board_path else {})}, "findings": []}
+
+    monkeypatch.setattr(kmr, "review_schematic", fake_review)
+    only_non_model = {k: v for k, v in steps().items() if k != "model"}
+    preflight.run(project(tmp_path, pcb=True), model_read=True, steps=only_non_model)
+    assert seen[-1] == ((tmp_path / "amp.kicad_sch").resolve(), (tmp_path / "amp.kicad_pcb").resolve())
+
+    no_pcb_dir = tmp_path / "no_pcb"
+    no_pcb_dir.mkdir()
+    preflight.run(project(no_pcb_dir, pcb=False), model_read=True, steps=only_non_model)
+    assert seen[-1] == ((no_pcb_dir / "amp.kicad_sch").resolve(), None)
+
