@@ -249,3 +249,23 @@ def test_an_unnamed_net_named_from_another_pin_on_the_board_is_the_same_net_when
     finding_named = {"components": ["U7"], "connections": [{"ref": "U7", "pin": "25", "net": "/NMI"}]}
     assert check_finding(finding_named, {}, board, named)["status"] == "board agrees"  # same pads: one net, two names
 
+
+
+def test_a_part_the_schematic_already_marks_not_fitted_supports_a_finding_built_on_its_absence():
+    from hardware_splicer.kicad_board_check import check_finding
+
+    def fp(pads, dnp=False):
+        return {"footprint": "R_0402", "value": "x", "dnp": dnp, "exclude_from_bom": dnp, "exclude_from_board": False,
+                "pads": pads}
+
+    board = {"refs": {"U1": fp({"4": "V3"}), "C9": fp({"1": "V3", "2": "GND"}, dnp=True)}}
+    nets = {"V3": [{"ref": "U1", "pin": "4"}, {"ref": "C9", "pin": "1"}]}
+    finding = {"components": ["U1", "C9"], "connections": [{"ref": "U1", "pin": "4", "net": "V3"}]}
+    # "C9 is DNP, so V3 is open": the model read was shown C9 as not fitted, so the board agreeing is support
+    known = check_finding(finding, {"C9": {"not_fitted": True}, "U1": {"not_fitted": False}}, board, nets)
+    assert known["status"] == "board agrees" and any("C9 is not fitted" in d for d in known["details"])
+    # the same absence that only the board shows still retires the finding
+    assert check_finding(finding, {"C9": {"not_fitted": False}}, board, nets)["status"] == "not on the board"
+    # and a finding about nothing but parts that are not fitted is still not on the board
+    only = {"components": ["C9"], "connections": [{"ref": "C9", "pin": "1", "net": "V3"}]}
+    assert check_finding(only, {"C9": {"not_fitted": True}}, board, nets)["status"] == "not on the board"
