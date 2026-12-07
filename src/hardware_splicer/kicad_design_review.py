@@ -91,9 +91,14 @@ def parse_netlist(text: str) -> dict[str, Any]:
             for prop in comp[1:]:
                 if isinstance(prop, list) and prop[:1] == ["property"] and _scalar(prop, "name"):
                     fields.setdefault(_scalar(prop, "name"), _scalar(prop, "value") or "")
+            # KiCad marks a part that is drawn but not fitted with a "dnp" property (an empty value means set) and a part left
+            # off the board with "exclude_from_board"; either way it is not on what gets built.
+            flags = {name: str(fields.get(name, "")).strip().lower() for name in ("dnp", "exclude_from_board") if name in fields}
+            not_fitted = any(value not in ("no", "false", "0") for value in flags.values())
             comps[_scalar(comp, "ref") or "?"] = {"value": _scalar(comp, "value") or "", "lib": _scalar(src, "lib") or "",
                                                  "part": _scalar(src, "part") or "", "description": _scalar(src, "description") or "",
-                                                 "footprint": _scalar(comp, "footprint") or "", "fields": {k: v for k, v in fields.items() if k}}
+                                                 "footprint": _scalar(comp, "footprint") or "", "fields": {k: v for k, v in fields.items() if k},
+                                                 "not_fitted": not_fitted}
     libparts: dict[tuple[str, str], list[dict[str, str]]] = {}
     for lp in (_child(tree, "libparts") or [])[1:]:
         if isinstance(lp, list) and lp[:1] == ["libpart"]:
