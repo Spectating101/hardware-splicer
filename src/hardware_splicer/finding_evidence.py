@@ -14,6 +14,12 @@ Final verdicts, decided by rule:
 * ``schematic only``: the board check found the PCB differs from what the finding cites (no agent is asked), or the
   agent says the built board corrects it and a project source it quotes is verified.
 * ``confirmed defect``: the board agrees, the agent says it is a defect, and at least one manufacturer quote is verified.
+* ``reduced margin``: the agent says the board misses only a recommendation (a recommended operating condition, a
+  typical application value), with no absolute maximum rating exceeded and the function intact, a manufacturer quote is
+  verified, and the entailment check proves the rule missed is a recommendation. Unproven, it stays a confirmed defect.
+* ``decide on the bench``: the agent says the wiring claim is right but whether it harms depends on something the files
+  cannot settle (power-up timing, a part's real value or tolerance, the load, the device on the other end), and a
+  source it rests on is verified.
 * ``harmless by design``: the agent says so and a project or manufacturer quote it rests on is verified.
 * ``not a defect``: the agent says the claim about the part is wrong and a manufacturer quote showing it is verified.
 * ``unconfirmed``: anything else. A source that cannot be fetched, or a quote not found on it, never counts.
@@ -36,6 +42,16 @@ The open links are reported, not used to overturn the verdict: held to that stan
 left every finding unproven, including defects two independent judges confirmed (a datasheet never states that a rail
 named +3V3 is at 3.3 V). Read a confirmed defect with open links as "the evidence found supports it; these links rest
 on the reader".
+
+Margin, not compliance. Parts are not always new and in their recommended conditions: a salvaged capacitor has lost
+some of its value, a substitute regulator has a different limit. A checker that flags every departure from a datasheet
+recommendation flags almost everything on such a board, so the agent sorts what it finds by which rule is missed:
+an absolute limit or a requirement for the function (a defect, which stops the board), or a recommendation (reduced
+margin: it can work, with what it costs said), or a question only a measurement answers. Every verdict that keeps a
+finding open carries the bench check the agent proposes (what to set up, what to measure, what passes). It is a
+proposal; nothing was run. A person who runs it records the result with ``record_bench_result``: a pass clears reduced
+margin and bench questions (the measurement is the proof), never a confirmed defect, since a part past its absolute
+limit can pass on the bench and fail later; a fail stops the board.
 """
 from __future__ import annotations
 
@@ -46,11 +62,18 @@ import unicodedata
 from typing import Any, Callable, Iterable
 
 SCHEMA = "hardware_splicer.finding_evidence.v1"
-AGENT_VERDICTS = ("real defect", "schematic only", "harmless by design", "not a defect", "cannot verify")
-FINAL_VERDICTS = ("confirmed defect", "schematic only", "not on the board", "harmless by design", "not a defect",
-                  "unconfirmed", "probably fine, unproven")
+AGENT_VERDICTS = ("real defect", "reduced margin", "depends on conditions", "schematic only", "harmless by design",
+                  "not a defect", "cannot verify")
+FINAL_VERDICTS = ("confirmed defect", "reduced margin", "decide on the bench", "schematic only", "not on the board",
+                  "harmless by design", "not a defect", "unconfirmed", "probably fine, unproven", "passed on the bench",
+                  "failed on the bench")
 # The verdicts that close a finding. Anything else keeps it open for a person.
-CLEARING = ("not on the board", "schematic only", "harmless by design", "not a defect")
+CLEARING = ("not on the board", "schematic only", "harmless by design", "not a defect", "passed on the bench")
+# The verdicts that stop a board, rather than ask a person to look.
+STOPPING = ("confirmed defect", "failed on the bench")
+# The open verdicts a bench pass may clear: a confirmed defect is not one (a part past its absolute limit can pass on
+# the bench and fail later).
+BENCH_CLEARABLE = ("reduced margin", "decide on the bench", "unconfirmed", "probably fine, unproven")
 MAX_SOURCES = 6
 MAX_FETCH_BYTES = 15_000_000
 BOUNDARY = ("Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, "
@@ -85,8 +108,16 @@ Do this:
    the part actually fitted from its value, footprint, manufacturer part number or the BOM's supplier number, and
    check the claim against that part's own pinout by pin number before you rely on a pin's name.
 2. {project_step}
-3. Decide one verdict:
-   - "real defect": the claim is right about the part, and as built the circuit misbehaves or a part is overstressed.
+3. Decide one verdict. The board's parts may be salvaged, second-hand or substitutes, so sort a problem by which rule
+   it misses rather than flagging every departure from the datasheet:
+   - "real defect": the claim is right about the part, and as built the circuit cannot do its job, an absolute maximum
+     rating is exceeded, or the datasheet requires what is missing (must, required, shall) for the function.
+   - "reduced margin": the claim is right, but what the board misses is a recommendation (a recommended operating
+     condition, a typical application value, "should", "recommended"); no absolute maximum rating is exceeded and the
+     circuit still does its job, with less margin. Quote the recommendation, and the absolute limit if there is one.
+   - "depends on conditions": the claim is right about the wiring, but whether it does harm depends on something these
+     files cannot settle: power-up or reset timing, a part's real value or tolerance (a used part may have drifted),
+     the load, the device on the other end, or firmware.
    - "schematic only": the claim is right about the schematic, but the project's own files show the built board or the
      fitted part is different.
    - "harmless by design": the condition exists but the project's files show it does not matter (the feature is unused,
@@ -99,10 +130,18 @@ documentation, wiki, product page or shop listing, even when the same company al
 the maker of the part in question (its datasheet or application note). "standard" is a published standard;
 "distributor" is a third party reproducing a maker's document.
 
+4. Unless the verdict is "not a defect" or "schematic only", propose the bench check that would settle it on a built
+   or part-built board: what to set up, what to measure with ordinary tools (multimeter, scope, bench supply, a load),
+   and the reading that passes. For "real defect" and "reduced margin" also give the margin: the board's value, the
+   recommended value, the absolute limit if the datasheet gives one, and what the shortfall costs (heat, lifetime,
+   noise, start-up, accuracy).
+
 Return one JSON object:
-{{"verdict": "<one of the five>", "reason": "<two sentences at most>",
+{{"verdict": "<one of the seven>", "reason": "<two sentences at most>",
  "sources": [{{"kind": "manufacturer" | "standard" | "distributor" | "project", "url": "<page you fetched>",
-              "quote": "<exact words from that page>", "supports": "<what the quote shows, one sentence>"}}]}}
+              "quote": "<exact words from that page>", "supports": "<what the quote shows, one sentence>"}}],
+ "margin": {{"board_value": "...", "recommended": "...", "absolute_limit": "<or null>", "cost": "<one sentence>"}} or null,
+ "bench_check": {{"setup": "...", "measure": "...", "pass_if": "..."}} or null}}
 Give at most {max_sources} sources, the ones the verdict rests on.
 """
 
@@ -246,6 +285,10 @@ def decide(board_status: str | None, agent_verdict: str | None, sources: list[di
     project = any(s["verified"] and s["kind"] == "project" for s in sources)
     if agent_verdict == "real defect" and maker:
         return "confirmed defect"
+    if agent_verdict == "reduced margin" and maker:
+        return "reduced margin"
+    if agent_verdict == "depends on conditions" and (maker or project):
+        return "decide on the bench"
     if agent_verdict == "not a defect" and maker:
         return "not a defect"
     if agent_verdict == "harmless by design" and (project or maker):
@@ -291,6 +334,9 @@ Return one JSON object: {{"facts": [{{"fact": "<one sentence>", "established_by"
 """
 
 CONCLUSIONS = {"real defect": "as built, this is a defect (the circuit misbehaves or a part is overstressed)",
+               "reduced margin": "the board misses a recommendation, not a requirement and not an absolute maximum rating: "
+                                 "the rule it misses is stated as recommended or typical, and no quoted absolute limit is "
+                                 "exceeded",
                "harmless by design": "the condition exists but does no harm on this board, at every time it could matter",
                "not a defect": "the claim is wrong: as built, the circuit does what it should and no part is overstressed",
                "schematic only": "what is built does not have this problem: the built board or the fitted part differs from "
@@ -393,7 +439,7 @@ def settle(finding: dict[str, Any], *, model: dict[str, Any] | None = None, boar
     verified = sum(s["verified"] for s in sources)
     why = f"{verified} of {len(sources)} quoted sources verified by HS" if sources else "no sources given"
     entailment = None
-    if verdict != "unconfirmed":
+    if verdict not in ("unconfirmed", "decide on the bench"):
         entailment = check_entailment(finding, agent, sources, model=model, board_check=board_check, ask=entail,
                                       model_name=model_name)
         if not entailment["proven"]:
@@ -401,5 +447,46 @@ def settle(finding: dict[str, Any], *, model: dict[str, Any] | None = None, boar
             if verdict in CLEARING:
                 why = f"the agent says {verdict}, but HS clears a finding only on proof; " + why
                 verdict = "probably fine, unproven"
-    return {**base, "verdict": verdict, "agent": {"verdict": agent, "reason": str(data.get("reason") or "")[:600]},
-            "sources": sources, "entailment": entailment, "why": why}
+            elif verdict == "reduced margin":
+                # Softening a defect to a margin is the risky direction too: it needs the rule shown to be a recommendation.
+                why = ("the agent calls this reduced margin, but HS could not prove the rule missed is only a "
+                       "recommendation, so it stays a defect; " + why)
+                verdict = "confirmed defect"
+    out = {**base, "verdict": verdict, "agent": {"verdict": agent, "reason": str(data.get("reason") or "")[:600]},
+           "sources": sources, "entailment": entailment, "why": why}
+    margin = _fields(data.get("margin"), ("board_value", "recommended", "absolute_limit", "cost"))
+    if margin and agent in ("real defect", "reduced margin"):
+        out["margin"] = margin
+    check = _fields(data.get("bench_check"), ("setup", "measure", "pass_if"))
+    if check and verdict not in CLEARING and check.get("measure") and check.get("pass_if"):
+        out["bench_check"] = {**check, "status": "proposed by the agent; not run"}
+    return out
+
+
+def _fields(value: Any, keys: tuple[str, ...]) -> dict[str, str] | None:
+    if not isinstance(value, dict):
+        return None
+    out = {k: str(value[k])[:400] for k in keys if value.get(k) not in (None, "", "null")}
+    return out or None
+
+
+def stops(settled: dict[str, Any] | None) -> bool:
+    """Whether a settled finding stops the board (a defect), rather than asking a person to look."""
+    return bool(settled) and settled.get("verdict") in STOPPING
+
+
+def record_bench_result(settled: dict[str, Any], *, passed: bool, measured: str, by: str) -> dict[str, Any]:
+    """A settled finding with the result of its bench check, run by a person: the measurement is the proof.
+
+    A pass clears reduced margin, a bench question and an unproven finding; it never clears a confirmed defect (a part
+    past its absolute limit can pass on the bench and fail later). A fail stops the board whatever the verdict was."""
+    measured, by = str(measured or "").strip(), str(by or "").strip()
+    if not measured or not by:
+        raise ValueError("a bench result needs what was measured and who measured it")
+    before = settled.get("verdict")
+    if passed and before not in BENCH_CLEARABLE:
+        raise ValueError(f"a bench pass does not clear a finding settled as {before!r}")
+    verdict = "passed on the bench" if passed else "failed on the bench"
+    bench = {"passed": bool(passed), "measured": measured[:600], "by": by[:120], "check": settled.get("bench_check")}
+    return {**settled, "verdict": verdict, "before_bench": before, "bench": bench,
+            "why": f"{verdict} ({measured[:200]}, by {by[:60]}); before the bench: {before}"}

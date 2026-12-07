@@ -659,9 +659,12 @@ def _review_schematic(args, project):
                 settled_f = f.get("settled")
                 verdict = (settled_f or {}).get("verdict")
                 if settled_f and holds_open(settled_f):
-                    tag = {"confirmed defect": "confirmed defect", "unconfirmed": "unconfirmed, look at it"}.get(
-                        verdict, f"{verdict}, look at it")
-                    problems.append(f"{label}: {tag}: {f.get('title')}")
+                    tag = {"confirmed defect": "confirmed defect", "failed on the bench": "failed on the bench",
+                           "unconfirmed": "unconfirmed, look at it"}.get(verdict, f"{verdict}, look at it")
+                    check = settled_f.get("bench_check") or {}
+                    test = (f" (bench check: {check['measure']}; passes if {check['pass_if']})"
+                            if check.get("measure") and check.get("pass_if") else "")
+                    problems.append(f"{label}: {tag}: {f.get('title')}{test}")
                 elif not settled_f and f.get("standing") == "upheld":
                     problems.append(f"{label}: {f.get('title')}")
             settled = [(f.get("settled") or {}).get("verdict") for f in other.get("findings", []) if f.get("settled")]
@@ -2065,9 +2068,11 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "(the default); adding \"model_read\" has a language model read the whole netlist for defects no rule lists, "
              "reports only findings whose cited connections HS found in the netlist, and checks each against the .kicad_pcb "
              "beside the schematic. \"settle\" adds, for every upheld or disputed finding, datasheet and project sources that "
-             "HS fetches and checks itself, and a verdict per finding. Every settled finding stays open on the project unless "
-             "the board files or proof clear it (an agent's 'harmless' or 'not a defect' without proof becomes 'probably "
-             "fine, unproven'); unsettled, upheld findings "
+             "HS fetches and checks itself, and a verdict per finding, sorted by margin rather than strict compliance: a defect "
+             "(an absolute limit or a requirement missed), 'reduced margin' (only a recommendation missed, which HS must "
+             "prove), or 'decide on the bench', each open finding with a proposed bench check. Every settled finding stays "
+             "open on the project unless the board files or proof clear it (an agent's 'harmless' or 'not a defect' without "
+             "proof becomes 'probably fine, unproven'); unsettled, upheld findings "
              "the evidence cannot clear stay open on the project until a later run no longer raises them.",
              _obj({"schematic": {"type": "string"}, "mates": {"type": "object"},
                    "also": {"type": "array", "items": {"type": "string",

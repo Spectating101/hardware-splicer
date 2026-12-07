@@ -110,11 +110,19 @@ def _model_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
         if verdict:
             proof = "; ".join(f"{s['url']}: \"{s['quote']}\"" for s in settled.get("sources", []) if s.get("verified"))
             note += f" Settled: {verdict} ({settled.get('why', '')})" + (f". Verified quotes: {proof}" if proof else "") + "."
+            margin = settled.get("margin") or {}
+            if margin:
+                note += " Margin: " + "; ".join(f"{k.replace('_', ' ')} {v}" for k, v in margin.items()) + "."
+            check = settled.get("bench_check") or {}
+            if check:
+                note += (f" Bench check ({check.get('status', 'proposed')}): " +
+                         "; ".join(f"{k.replace('_', ' ')} {check[k]}" for k in ("setup", "measure", "pass_if") if check.get(k)) + ".")
             title = f"{verdict[0].upper()}{verdict[1:]}: {title}" if verdict != "unconfirmed" else title
-            # Only a defect HS has a verified source for stays in "stop and look"; the rest is worth a look, and a
-            # clearance without proof ("probably fine, unproven") is listed there too, never dropped.
-            # A disputed finding that the evidence confirms is a defect all the same.
-            upheld = verdict == "confirmed defect" or (upheld and verdict == "unconfirmed")
+            # Only a defect HS has a verified source for (or a failed bench check) stays in "stop and look"; the rest is
+            # worth a look, a reduced margin and a clearance without proof ("probably fine, unproven") included, never
+            # dropped. A disputed finding that the evidence confirms is a defect all the same.
+            from .finding_evidence import stops
+            upheld = stops(settled) or (upheld and verdict in ("unconfirmed", "decide on the bench"))
         if upheld:
             source = "model read, upheld on a second look"
         elif schematic_only:

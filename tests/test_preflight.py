@@ -311,3 +311,20 @@ def test_a_settled_finding_is_sorted_by_its_verdict(tmp_path):
     assert look == ["Not a defect: B", "Harmless by design: D"]
     assert 'https://maker.example/ds.pdf: "pin 1 is VCC"' in rows[0]["detail"]
 
+
+
+def test_a_margin_is_worth_a_look_with_its_bench_check_and_a_failed_bench_check_stops_the_board():
+    def finding(title, verdict, standing="upheld", **extra):
+        return {"title": title, "message": "m", "why": "w", "standing": standing, "components": ["U1"],
+                "connections": [{"ref": "U1", "pin": "1", "net": "VCC"}],
+                "settled": {"verdict": verdict, "why": "w", "sources": [], **extra}}
+    check = {"setup": "full load", "measure": "BOOT on a scope", "pass_if": "above 4.5 V", "status": "proposed by the agent; not run"}
+    res = {"ran": True, "counts": {}, "findings": [
+        finding("M", "reduced margin", margin={"board_value": "10 nF", "recommended": "0.1 uF"}, bench_check=check),
+        finding("B", "decide on the bench", bench_check=check), finding("Bd", "decide on the bench", standing="disputed"),
+        finding("F", "failed on the bench")]}
+    rows = preflight._model_rows(res)
+    tiers = {r["title"]: r["tier"] for r in rows}
+    assert tiers == {"Reduced margin: M": "look", "Decide on the bench: B": "stop", "Decide on the bench: Bd": "look",
+                     "Failed on the bench: F": "stop"}
+    assert "recommended 0.1 uF" in rows[0]["detail"] and "pass if above 4.5 V" in rows[0]["detail"]
