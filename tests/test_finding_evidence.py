@@ -115,3 +115,14 @@ def test_a_fact_with_nothing_behind_it_is_unproven_even_if_the_model_says_proven
     assert fe.check_entailment(FINDING, "real defect", [{**MAKER, "verified": True}],
                                ask=lambda p: {"ok": False, "error": "x"})["proven"] is False
 
+
+def test_the_research_prompt_has_the_fitted_part_checked_not_the_symbol_pin_names():
+    seen = {}
+
+    def ask(prompt):
+        seen["prompt"] = prompt
+        return {"ok": True, "content": json.dumps({"verdict": "cannot verify", "reason": "r", "sources": []})}
+
+    fe.settle(FINDING, board_check=AGREES, ask=ask, fetch=fetch, entail=proven)
+    assert "a plug symbol for a receptacle" in seen["prompt"] and "by pin number" in seen["prompt"]
+

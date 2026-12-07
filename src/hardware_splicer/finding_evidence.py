@@ -68,6 +68,10 @@ Do this:
    maker's text is acceptable when the maker's own page will not load; say which it is.
    Prefer the maker's PDF (for TI, https://www.ti.com/lit/ds/symlink/<part>.pdf): your quotes are checked by
    fetching the URL you give, and pages built by script in the browser often come back nearly empty.
+   Pin names in the netlist come from the schematic symbol, and designers often reuse a library symbol whose names do
+   not match the fitted part (a plug symbol for a receptacle, a 5-pin part's symbol for its 6-pin sibling). Identify
+   the part actually fitted from its value, footprint, manufacturer part number or the BOM's supplier number, and
+   check the claim against that part's own pinout by pin number before you rely on a pin's name.
 2. {project_step}
 3. Decide one verdict:
    - "real defect": the claim is right about the part, and as built the circuit misbehaves or a part is overstressed.
