@@ -112,7 +112,8 @@ def _model_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
             note += f" Settled: {verdict} ({settled.get('why', '')})" + (f". Verified quotes: {proof}" if proof else "") + "."
             title = f"{verdict[0].upper()}{verdict[1:]}: {title}" if verdict != "unconfirmed" else title
             # Only a defect HS has a verified source for stays in "stop and look"; the rest is worth a look.
-            upheld = upheld and verdict in ("confirmed defect", "unconfirmed")
+            # A disputed finding that the evidence confirms is a defect all the same.
+            upheld = verdict == "confirmed defect" or (upheld and verdict == "unconfirmed")
         if upheld:
             source = "model read, upheld on a second look"
         elif schematic_only:
@@ -259,7 +260,7 @@ def run(target: Path | str | None, *, model_read: bool = False, settle: bool = F
                     from . import finding_evidence as fe
 
                     for f in res.get("findings", []):
-                        if f.get("standing") == "upheld":
+                        if f.get("standing") in ("upheld", "disputed"):
                             f["settled"] = fe.settle(f, board_check=f.get("board_check"))
                 return res
 

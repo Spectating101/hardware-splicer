@@ -41,6 +41,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--answers", type=Path)
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--model", default="sonnet")
+    ap.add_argument("--all", action="store_true", help="also settle findings the board check moved to schematic only")
     a = ap.parse_args(argv)
 
     work = []
@@ -49,7 +50,9 @@ def main(argv: list[str] | None = None) -> int:
         board = board_view(folder / "board.kicad_pcb") if (folder / "board.kicad_pcb").is_file() else None
         meta = json.loads((folder / "meta.json").read_text()) if (folder / "meta.json").is_file() else {}
         for finding in _review(folder).get("findings") or []:
-            if finding.get("standing") != "upheld":
+            # A finding the second look disputed is settled too: on shipped boards half of those withdrawals were real
+            # defects, and evidence is a better judge than the model's doubt.
+            if finding.get("standing") not in ("upheld", "disputed") and not a.all:
                 continue
             check = check_finding(finding, model["components"], board, model["nets"]) if board else None
             work.append((folder.name, finding, model, check, meta))
@@ -58,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
         name, finding, model, check, meta = item
         settled = fe.settle(finding, model=model, board_check=check, repo=meta.get("repo"), ref=meta.get("ref"),
                             model_name=a.model)
-        return {"board": name, **settled}
+        return {"board": name, "standing": finding.get("standing"), **settled}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
         rows = list(pool.map(one, work))

@@ -18,8 +18,14 @@ Final verdicts, decided by rule:
 * ``not a defect``: the agent says the claim about the part is wrong and a manufacturer quote showing it is verified.
 * ``unconfirmed``: anything else. A source that cannot be fetched, or a quote not found on it, never counts.
 
-Not checked: whether the agent quoted the line that matters rather than a nearby one. A verified quote proves the
-words exist on the page; a second reader can still disagree with what they mean.
+A verified quote proves the words are on the page, not that they prove the claim (a body-diode rating does not show
+which way an off-board supply drives a net). So a "confirmed defect" or "harmless by design" verdict also carries an
+entailment check: a second, separate model call that sees only the claim, the netlist lines and the verified quotes,
+lists every link the conclusion rests on, and names the ones no quote or netlist line establishes ("open_links").
+The open links are reported, not used to overturn the verdict: held to that standard on 32 shipped boards, the check
+left every finding unproven, including defects two independent judges confirmed (a datasheet never states that a rail
+named +3V3 is at 3.3 V). Read a confirmed defect with open links as "the evidence found supports it; these links rest
+on the reader".
 """
 from __future__ import annotations
 
@@ -191,10 +197,17 @@ def _netlist_lines(finding: dict[str, Any], model: dict[str, Any] | None) -> str
     refs = {str(r) for r in finding.get("components") or []} | {str(c.get("ref")) for c in finding.get("connections") or []
                                                                  if isinstance(c, dict) and c.get("ref")}
     lines = digest(model).splitlines()
-    keep, take = [], False
+    keep, take, in_nets = [], False, False
+    touched = {n for n, nodes in model["nets"].items() if any(node["ref"] in refs for node in nodes)}
     for line in lines:
         if line == "NETS":
-            break
+            in_nets = True
+            keep.append("NETS (every net a named part is on)")
+            continue
+        if in_nets:
+            if line.split(":", 1)[0] in touched:
+                keep.append(line)
+            continue
         if line and not line.startswith(" "):
             take = line.split(" ", 1)[0] in refs
         if take:
@@ -226,6 +239,75 @@ def decide(board_status: str | None, agent_verdict: str | None, sources: list[di
     return "unconfirmed"
 
 
+ENTAIL = """Below are a claim about a circuit, the schematic netlist lines for the parts it names, and quotes that have
+been checked to appear on the cited pages. Decide whether this evidence, and nothing else, proves the conclusion
+"{conclusion}".
+
+Break the argument into the separate facts it needs (what each pin is wired to, what the part does, which way current
+or a signal goes, whether the part is fitted, whether a feature is used or covered at the time that matters). For each
+fact say which quote number or netlist line establishes it, "given" if it is one of the standing facts below, or
+"none". Do not use your own knowledge of parts to fill any other gap.
+
+Standing facts (cite them as "given"):
+- The netlist is the whole schematic: a net's members are all listed under NETS, and a pin not listed there is open.
+- A part marked NOT FITTED (DNP) is not on the board; every other part is fitted with the value shown.
+- A symbol's pin numbers are the part's or connector's own pin numbers as its maker numbers them.
+- Arithmetic and plain electrical consequences of quoted figures (a voltage below a quoted minimum input-high level
+  does not reliably read high; a quoted formula applied to the board's values).
+
+Unproven unless a quote states it: anything off this board (what a cable, module or supply on the other end does),
+firmware or software behaviour, and behaviour at a time the quotes do not cover (reset, power-up, programming).
+
+CLAIM
+{claim}
+
+NETLIST
+{netlist}
+
+BOARD FILE CHECK
+{board}
+
+VERIFIED QUOTES
+{quotes}
+
+Return one JSON object: {{"facts": [{{"fact": "<one sentence>", "established_by": "<quote n, netlist line, or none>"}}],
+"proven": true or false, "missing": ["<each unproven fact>"]}}
+"""
+
+CONCLUSIONS = {"real defect": "as built, this is a defect (the circuit misbehaves or a part is overstressed)",
+               "harmless by design": "the condition exists but does no harm on this board, at every time it could matter"}
+
+
+def check_entailment(finding: dict[str, Any], agent_verdict: str, sources: list[dict[str, Any]], *,
+                     model: dict[str, Any] | None = None, board_check: dict[str, Any] | None = None,
+                     ask: Callable[[str], dict[str, Any]] | None = None, model_name: str = "sonnet",
+                     timeout_s: int = 300) -> dict[str, Any]:
+    """Whether the verified quotes and the netlist prove the agent's verdict: {"proven", "missing", "facts"}."""
+    quotes = [s for s in sources if s.get("verified")]
+    if agent_verdict not in CONCLUSIONS or not quotes:
+        return {"proven": False, "missing": ["no verified quote to rest on"], "facts": []}
+    listed = "\n".join(f"{i}. ({q['kind']}) {q['url']}: \"{q['quote']}\"" for i, q in enumerate(quotes, 1))
+    board = "none" if not board_check else f"{board_check.get('status')}: " + "; ".join(board_check.get("details") or [])
+    prompt = ENTAIL.format(conclusion=CONCLUSIONS[agent_verdict], claim=_finding_text(finding),
+                           netlist=_netlist_lines(finding, model), board=board, quotes=listed)
+    if ask is None:
+        from .integrations.llm_text_client import call_llm_chat
+
+        def ask(p: str) -> dict[str, Any]:
+            return call_llm_chat(p, model=model_name, stage="finding_entailment", json_mode=True, timeout_s=timeout_s,
+                                 system=SYSTEM)
+    reply = ask(prompt)
+    data = _loads(str(reply.get("content") or "")) if reply.get("ok") else None
+    if data is None:
+        return {"proven": False, "missing": [f"the entailment check gave no answer ({reply.get('error') or 'unreadable'})"],
+                "facts": []}
+    facts = [f for f in data.get("facts") or [] if isinstance(f, dict)]
+    missing = [str(m) for m in data.get("missing") or []]
+    unbacked = [str(f.get("fact")) for f in facts if str(f.get("established_by") or "none").strip().lower() in ("none", "")]
+    proven = data.get("proven") is True and not unbacked and not missing
+    return {"proven": proven, "missing": missing or unbacked, "facts": facts}
+
+
 def _loads(text: str) -> dict[str, Any] | None:
     try:
         data = json.loads(text)
@@ -243,7 +325,7 @@ def _loads(text: str) -> dict[str, Any] | None:
 def settle(finding: dict[str, Any], *, model: dict[str, Any] | None = None, board_check: dict[str, Any] | None = None,
            repo: str | None = None, ref: str | None = None, ask: Callable[[str], dict[str, Any]] | None = None,
            fetch: Callable[[str], tuple[str | None, str]] = fetch_text, model_name: str = "sonnet",
-           timeout_s: int = 900) -> dict[str, Any]:
+           timeout_s: int = 900, entail: Callable[[str], dict[str, Any]] | None = None) -> dict[str, Any]:
     """Settle one finding. ``ask`` takes the prompt and returns ``{ok, content}``; the default is the research agent."""
     board_check = board_check or finding.get("board_check")
     status = (board_check or {}).get("status")
@@ -276,6 +358,12 @@ def settle(finding: dict[str, Any], *, model: dict[str, Any] | None = None, boar
     sources = verify_sources(data.get("sources") or [], fetch)
     verdict = decide(status, agent, sources)
     verified = sum(s["verified"] for s in sources)
+    why = f"{verified} of {len(sources)} quoted sources verified by HS" if sources else "no sources given"
+    entailment = None
+    if verdict in ("confirmed defect", "harmless by design"):
+        entailment = check_entailment(finding, agent, sources, model=model, board_check=board_check, ask=entail,
+                                      model_name=model_name)
+        if not entailment["proven"] and entailment["missing"]:
+            why += "; open links the quotes and netlist do not establish: " + "; ".join(entailment["missing"][:4])
     return {**base, "verdict": verdict, "agent": {"verdict": agent, "reason": str(data.get("reason") or "")[:600]},
-            "sources": sources,
-            "why": (f"{verified} of {len(sources)} quoted sources verified by HS" if sources else "no sources given")}
+            "sources": sources, "entailment": entailment, "why": why}
