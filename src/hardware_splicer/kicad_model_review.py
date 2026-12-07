@@ -53,6 +53,8 @@ PROMPT = """Below is the netlist of a KiCad schematic, written part by part. Eac
 
     <pin number> <pin name> [<electrical type>] -> <net name>
 
+A part marked NOT FITTED (DNP) is drawn but is not on the built board: its pins connect nothing, so a path through it
+does not exist, and a part that would be needed only with it fitted is an option, not a defect.
 "(unconnected)" means the pin is on a net by itself. A net named like Net-(U1-PA0) is unnamed in the schematic; its name
 only says one pin that is on it. The NETS section lists, for every net with two or more pins, all the pins on it.
 
@@ -118,6 +120,8 @@ def digest(model: dict[str, Any], max_chars: int = MAX_DIGEST_CHARS) -> str:
             head += f"  ({comp['description'][:90]})"
         if comp.get("footprint"):
             head += f"  footprint={comp['footprint']}"
+        if comp.get("not_fitted"):
+            head += "  NOT FITTED (DNP)"
         pins = comp.get("pins") or []
         seen = {p["num"] for p in pins}
         # A symbol whose library entry was not exported still has its nodes: read the pins from the nets.
@@ -220,7 +224,8 @@ try to knock each one down. For each finding, re-read the connections in the net
   design choice is unusual but works; it is an option, a jumper or an unpopulated part; it is a matter of margin, tuning
   or taste; or the netlist cannot tell (a value, a footprint, firmware, or an off-board part decides it).
 
-Be strict. A reviewer who cries wolf is ignored, so withdraw when in doubt. Symbols with repeated or odd pin numbers,
+Parts marked NOT FITTED (DNP) in the netlist are not on the built board: a finding that needs one of them in circuit
+is withdrawn. Be strict. A reviewer who cries wolf is ignored, so withdraw when in doubt. Symbols with repeated or odd pin numbers,
 nets named from the other end, and off-board connections are common and are not defects.
 
 Return one JSON object: {{"verdicts": [{{"n": 1, "verdict": "upheld|withdrawn", "reason": "<one sentence>"}}]}}

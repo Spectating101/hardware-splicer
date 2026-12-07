@@ -176,3 +176,29 @@ def test_the_toolbelt_runs_the_model_read_only_when_asked_and_says_what_was_drop
     asked = tb.call("hs_review_kicad_schematic", {"schematic": str(net), "also": ["model_read"]})
     assert len(calls) == 1 and asked["ok"]
     assert "model read 1 upheld on a second look, 3 disputed, 2 dropped for citing connections the netlist lacks" in asked["summary"]
+
+
+DNP_NETLIST = """(export (version "E")
+  (components
+    (comp (ref "Q1") (value "MMBT3904") (libsource (lib "Device") (part "Q_NPN") (description "NPN"))
+      (property (name "dnp")))
+    (comp (ref "R1") (value "1k") (libsource (lib "Device") (part "R") (description "R"))
+      (property (name "dnp") (value "no")))
+    (comp (ref "R2") (value "10k") (libsource (lib "Device") (part "R") (description "R"))
+      (property (name "exclude_from_board"))))
+  (nets
+    (net (code "1") (name "EN") (node (ref "Q1") (pin "1")) (node (ref "R1") (pin "1")))
+    (net (code "2") (name "GND") (node (ref "Q1") (pin "2")) (node (ref "R2") (pin "2")))))"""
+
+
+def test_a_part_not_fitted_is_marked_so_the_reader_does_not_trace_a_path_through_it():
+    model = parse_netlist(DNP_NETLIST)
+    assert model["components"]["Q1"]["not_fitted"] is True
+    assert model["components"]["R1"]["not_fitted"] is False  # dnp set to "no" is fitted
+    assert model["components"]["R2"]["not_fitted"] is True
+    text = kmr.digest(model)
+    q1 = next(line for line in text.splitlines() if line.startswith("Q1 "))
+    r1 = next(line for line in text.splitlines() if line.startswith("R1 "))
+    assert "NOT FITTED (DNP)" in q1 and "NOT FITTED" not in r1
+    assert "NOT FITTED (DNP) is drawn but is not on the built board" in kmr.PROMPT
+    assert "NOT FITTED (DNP)" in kmr.SECOND_LOOK and "is withdrawn" in kmr.SECOND_LOOK
