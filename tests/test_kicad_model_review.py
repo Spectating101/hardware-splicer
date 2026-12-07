@@ -202,3 +202,87 @@ def test_a_part_not_fitted_is_marked_so_the_reader_does_not_trace_a_path_through
     assert "NOT FITTED (DNP)" in q1 and "NOT FITTED" not in r1
     assert "NOT FITTED (DNP) is drawn but is not on the built board" in kmr.PROMPT
     assert "NOT FITTED (DNP)" in kmr.SECOND_LOOK and "is withdrawn" in kmr.SECOND_LOOK
+
+
+PCB_FIXES_SWAP = """(kicad_pcb (version 20240108) (generator "pcbnew")
+  (net 0 "")
+  (net 1 "/MOSI")
+  (net 2 "/MISO")
+  (net 3 "+3V3")
+  (footprint "Package_QFP:LQFP-48"
+    (layer "F.Cu")
+    (property "Reference" "U1")
+    (property "Value" "STM32F103")
+    (pad "1" smd rect (net 3 "+3V3"))
+    (pad "16" smd rect (net 2 "/MISO"))
+    (pad "17" smd rect (net 1 "/MOSI"))
+  )
+  (footprint "Package_SO:SOIC-8"
+    (layer "F.Cu")
+    (property "Reference" "U2")
+    (property "Value" "W25Q32")
+    (pad "2" smd rect (net 2 "/MISO"))
+    (pad "5" smd rect (net 1 "/MOSI"))
+    (pad "7" smd rect)
+    (pad "8" smd rect (net 3 "+3V3"))
+  )
+)
+"""
+
+
+def test_board_check_demotes_finding_whose_pad_differs_and_keeps_agreed_finding_upheld():
+    from hardware_splicer.kicad_board_check import board_view
+
+    pcb = board_view(PCB_FIXES_SWAP, source="flash.kicad_pcb")
+    res = kmr.review(board(), ask=answer(TWO), board=pcb)
+    assert res["board_checked"] is True and res["board"] == "flash.kicad_pcb"
+    assert "compares pads, nets and footprints in the PCB file" in res["claim_boundary"]
+    assert "does not read the BOM or firmware" in res["claim_boundary"]
+    assert res["counts"]["reported"] == 2
+    assert res["counts"]["schematic_only"] == 1 and res["counts"]["upheld"] == 1
+    by_title = {f["title"]: f for f in res["findings"]}
+    assert by_title["Flash data lines swapped"]["standing"] == "schematic only"
+    assert by_title["Flash data lines swapped"]["board_check"]["status"] == "board differs"
+    assert by_title["HOLD floats"]["standing"] == "upheld"
+    assert by_title["HOLD floats"]["board_check"]["status"] == "board agrees"
+
+
+def test_board_check_never_promotes_disputed_finding_and_without_board_nothing_changes():
+    from hardware_splicer.kicad_board_check import board_view
+
+    plain = kmr.review(board(), ask=answer(TWO))
+    assert plain["board_checked"] is False and "board" not in plain
+    assert "schematic_only" not in plain["counts"] and plain["counts"]["upheld"] == 2
+    assert all("board_check" not in f for f in plain["findings"])
+    assert plain["claim_boundary"] == kmr.BOUNDARY
+
+    pcb = board_view(PCB_FIXES_SWAP, source="flash.kicad_pcb")
+    verdicts = [{"n": 1, "verdict": "upheld", "reason": "swapped"}, {"n": 2, "verdict": "withdrawn", "reason": "doubt"}]
+    res = kmr.review(board(), ask=answer(TWO, verdicts), board=pcb)
+    by_title = {f["title"]: f for f in res["findings"]}
+    assert by_title["HOLD floats"]["board_check"]["status"] == "board agrees"
+    assert by_title["HOLD floats"]["standing"] == "disputed"
+
+
+def test_review_schematic_passes_board_path_through(tmp_path):
+    net = tmp_path / "flash.net"
+    net.write_text(
+        '(export (version "E") (components '
+        '(comp (ref "U1") (value "STM32F103") '
+        '(libsource (lib "MCU_ST") (part "STM32F103C8Tx") (description "MCU"))) '
+        '(comp (ref "U2") (value "W25Q32") '
+        '(libsource (lib "Memory_Flash") (part "W25Q32JVSS") (description "Flash")))) '
+        '(nets '
+        '(net (code "1") (name "/MOSI") '
+        '(node (ref "U1") (pin "17") (pinfunction "PA7") (pintype "bidirectional")) '
+        '(node (ref "U2") (pin "2") (pinfunction "DO") (pintype "output"))) '
+        '(net (code "2") (name "unconnected-(U2-HOLD-Pad7)") '
+        '(node (ref "U2") (pin "7") (pinfunction "HOLD") (pintype "input")))))',
+        encoding="utf-8",
+    )
+    pcb = tmp_path / "flash.kicad_pcb"
+    pcb.write_text(PCB_FIXES_SWAP, encoding="utf-8")
+
+    res = kmr.review_schematic(net, board_path=pcb, ask=answer(TWO))
+    assert res["board_checked"] is True and res["board"] == "flash.kicad_pcb"
+    assert res["counts"]["schematic_only"] == 1 and res["counts"]["upheld"] == 1

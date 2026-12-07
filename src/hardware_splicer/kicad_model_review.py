@@ -39,6 +39,8 @@ from .kicad_design_review import KicadReviewError, parse_netlist
 SCHEMA = "hardware_splicer.kicad_model_review.v1"
 BOUNDARY = ("A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; "
             "it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.")
+BOARD_BOUNDARY = ("The board check compares pads, nets and footprints in the PCB file with what the finding cites; "
+                  "it does not read the BOM or firmware.")
 DEFAULT_MODEL = "sonnet"
 MAX_DIGEST_CHARS = 120_000
 MAX_FINDINGS = 12
@@ -272,9 +274,10 @@ def second_look(model: dict[str, Any], findings: list[dict[str, Any]], ask: Call
 
 
 def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None = None, model_name: str | None = None,
-           timeout_s: int = 420, second: bool = True) -> dict[str, Any]:
+           timeout_s: int = 420, second: bool = True, board: dict[str, Any] | None = None) -> dict[str, Any]:
     """Review a parsed netlist. ``ask`` takes the prompt and returns ``{ok, content, model?}``; the default is HS's text model chain.
-    ``second`` runs the adversarial second look; without it every verified finding of the first read is reported."""
+    ``second`` runs the adversarial second look; without it every verified finding of the first read is reported.
+    When ``board`` (from ``kicad_board_check.board_view``) is given, each reported finding is checked against the PCB."""
     text = digest(model)
     prompt = PROMPT.format(digest=text, max_findings=MAX_FINDINGS)
     if ask is None:
@@ -285,8 +288,11 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
         def ask(p: str) -> dict[str, Any]:
             return call_llm_chat(p, model=chosen, stage="schematic_review", json_mode=True, timeout_s=timeout_s, system=SYSTEM)
     reply = ask(prompt)
-    base = {"schema_version": SCHEMA, "claim_boundary": BOUNDARY, "components": len(model["components"]), "nets": len(model["nets"]),
-            "digest_chars": len(text), "digest_cut": text.endswith("in one pass]")}
+    boundary = f"{BOUNDARY} {BOARD_BOUNDARY}" if board is not None else BOUNDARY
+    base = {"schema_version": SCHEMA, "claim_boundary": boundary, "components": len(model["components"]),
+            "nets": len(model["nets"]), "digest_chars": len(text), "digest_cut": text.endswith("in one pass]"),
+            "board_checked": board is not None,
+            **({"board": board.get("source")} if board is not None else {})}
     if not reply.get("ok"):
         return {**base, "ran": False, "why": f"no model answered ({reply.get('error') or 'unknown'})", "findings": [], "dropped": []}
     data = _loads(str(reply.get("content") or ""))
@@ -300,15 +306,29 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
             kept = upheld + disputed
     for f in kept:
         f.setdefault("standing", "not second-checked")
-    return {**base, "ran": True, "model": reply.get("model"), "provider": reply.get("provider"), "findings": kept, "dropped": dropped,
-            **({"second_look_note": second_note} if second_note else {}),
-            "counts": {"reported": len(kept), "upheld": sum(f["standing"] == "upheld" for f in kept),
-                       "disputed": sum(f["standing"] == "disputed" for f in kept), "dropped_unverified": len(dropped),
-                       **{c: sum(f["confidence"] == c for f in kept) for c in CONFIDENCE}}}
+    if board is not None:
+        from .kicad_board_check import check_finding
+
+        for f in kept:
+            bc = check_finding(f, model["components"], board, model["nets"])
+            f["board_check"] = bc
+            if bc["status"] in ("board differs", "not on the board"):
+                f["standing"] = "schematic only"
+    counts = {"reported": len(kept), "upheld": sum(f["standing"] == "upheld" for f in kept),
+              "disputed": sum(f["standing"] == "disputed" for f in kept),
+              **({"schematic_only": sum(f["standing"] == "schematic only" for f in kept)} if board is not None else {}),
+              "dropped_unverified": len(dropped),
+              **{c: sum(f["confidence"] == c for f in kept) for c in CONFIDENCE}}
+    return {**base, "ran": True, "model": reply.get("model"), "provider": reply.get("provider"), "findings": kept,
+            "dropped": dropped, **({"second_look_note": second_note} if second_note else {}), "counts": counts}
 
 
-def review_schematic(path: Path, **kwargs: Any) -> dict[str, Any]:
+def review_schematic(path: Path, board_path: Path | str | None = None, **kwargs: Any) -> dict[str, Any]:
     path = Path(path)
+    if board_path is not None and "board" not in kwargs:
+        from .kicad_board_check import board_view
+
+        kwargs = {**kwargs, "board": board_view(board_path)}
     if path.suffix == ".net":
         return review(parse_netlist(path.read_text(encoding="utf-8", errors="replace")), **kwargs)
     from .model3d import resolve_kicad_cli

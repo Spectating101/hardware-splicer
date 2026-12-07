@@ -81,12 +81,32 @@ def _schematic_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
 def _model_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
     rows = []
     for f in res.get("findings", []):
-        upheld = f.get("standing") == "upheld"
+        standing = f.get("standing")
+        upheld = standing == "upheld"
+        schematic_only = standing == "schematic only"
         wires = "; ".join(f"{c['ref']} pin {c['pin']} on {c['net']}" for c in f.get("connections", [])[:6])
         note = f"{f.get('message', '')} Why: {f.get('why', '')} Wiring checked in the netlist: {wires}."
-        if not upheld and f.get("second_look"):
+        if standing == "disputed" and f.get("second_look"):
             note += f" A second look disputed it: {f['second_look']}"
-        rows.append(_row("stop" if upheld else "look", "model read, upheld on a second look" if upheld else "model read, disputed", f.get("title", ""), note, f.get("components")))
+        if schematic_only:
+            bc = f.get("board_check") or {}
+            details = "; ".join(str(d).rstrip(".") for d in (bc.get("details") or []) if d)
+            if details:
+                status = bc.get("status")
+                prefix = f"Board check ({status})" if status else "Board check"
+                note += f" {prefix}: {details}."
+            elif bc.get("status"):
+                note += f" Board check: {bc['status']}."
+        title = str(f.get("title", ""))
+        if schematic_only and not title.startswith("Schematic only: "):
+            title = f"Schematic only: {title}"
+        if upheld:
+            source = "model read, upheld on a second look"
+        elif schematic_only:
+            source = "model read, schematic only"
+        else:
+            source = "model read, disputed"
+        rows.append(_row("stop" if upheld else "look", source, title, note, f.get("components")))
     return rows
 
 
@@ -221,12 +241,18 @@ def run(target: Path | str | None, *, model_read: bool = False, offline: bool = 
             def model() -> dict[str, Any]:
                 from . import kicad_model_review as kmr
 
-                return kmr.review_schematic(sch)
+                return kmr.review_schematic(sch, board_path=pcb) if pcb is not None else kmr.review_schematic(sch)
 
             res = attempt("model", "model read of the netlist", steps.get("model", model), _model_rows)
             if res is not None:
-                ran[-1]["note"] = (f"{res.get('model') or 'a model'}; {res['counts'].get('dropped_unverified', 0)} findings dropped for citing "
-                                   "connections the netlist does not have")
+                counts = res.get("counts") or {}
+                note = (f"{res.get('model') or 'a model'}; {counts.get('dropped_unverified', 0)} findings dropped for "
+                        "citing connections the netlist does not have")
+                moved_findings = sum(f.get("standing") == "schematic only" for f in res.get("findings", []))
+                if res.get("board_checked") or "schematic_only" in counts or moved_findings:
+                    moved = counts.get("schematic_only", moved_findings)
+                    note += f"; {moved} moved to schematic only by the board check"
+                ran[-1]["note"] = note
         else:
             not_run.append({"check": "model read of the netlist", "why": "not asked for: add --model-read (it uses your model plan)"})
 
