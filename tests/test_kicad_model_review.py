@@ -303,7 +303,7 @@ def test_the_review_tool_holds_a_project_open_on_every_finding_it_cannot_clear_w
     seen = {}
     verdicts = {"swapped pins": "confirmed defect", "floating enable": "confirmed defect", "missing pull-up": "unconfirmed",
                 "odd divider": "not a defect", "doubtful": "unconfirmed", "excused": "probably fine, unproven",
-                "fitted elsewhere": "schematic only"}
+                "fitted elsewhere": "schematic only", "small boot cap": "reduced margin", "tested": "passed on the bench"}
 
     def read(path, **kwargs):
         seen.update(kwargs)
@@ -311,10 +311,13 @@ def test_the_review_tool_holds_a_project_open_on_every_finding_it_cannot_clear_w
                "findings": [finding("swapped pins", "upheld"), finding("floating enable", "disputed"),
                             finding("missing pull-up", "upheld"), finding("odd divider", "upheld"),
                             finding("doubtful", "disputed"), finding("excused", "disputed"),
-                            finding("fitted elsewhere", "disputed")]}
+                            finding("fitted elsewhere", "disputed"), finding("small boot cap", "upheld"),
+                            finding("tested", "upheld")]}
         if kwargs.get("settle"):
             for f in res["findings"]:
                 f["settled"] = {"verdict": verdicts[f["title"]], "why": "w", "sources": []}
+                if f["title"] == "small boot cap":
+                    f["settled"]["bench_check"] = {"measure": "BOOT on a scope", "pass_if": "above 4.5 V"}
         return res
 
     monkeypatch.setattr(kmr, "review_schematic", read)
@@ -329,7 +332,9 @@ def test_the_review_tool_holds_a_project_open_on_every_finding_it_cannot_clear_w
         "model read: confirmed defect: floating enable",  # a disputed finding the evidence confirms counts too
         "model read: unconfirmed, look at it: missing pull-up",
         "model read: unconfirmed, look at it: doubtful",  # disputed but not cleared: still open
-        "model read: probably fine, unproven, look at it: excused"])
+        "model read: probably fine, unproven, look at it: excused",
+        # a margin stays open with the check that would settle it; a bench pass a person recorded clears it
+        "model read: reduced margin, look at it: small boot cap (bench check: BOOT on a scope; passes if above 4.5 V)"])
     assert "settled on verified sources: 2 confirmed defect, 2 unconfirmed, 1 not a defect" in env["summary"]
     status = tb.call("hs_project_status", {"project_id": pid})["result"]
     assert any(row["check"] == "hs_review_kicad_schematic" for row in status["open"])
