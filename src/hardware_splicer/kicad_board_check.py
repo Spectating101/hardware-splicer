@@ -24,6 +24,10 @@ _UNCONNECTED = re.compile(r"^unconnected-\(", re.I)
 _NO_VALUES = frozenset({"no", "false", "0"})
 
 
+# A layout with fewer footprints than this share of the schematic's fitted parts is read as unfinished.
+BOARD_COMPLETE = 0.8
+
+
 def normalise_net(name: str | None) -> str:
     """Normalise a KiCad net name for comparison between schematic netlist and PCB.
 
@@ -230,9 +234,20 @@ def check_finding(
             "details": ["Finding cites no connections or components to compare against the board."],
         }
 
+    sch = schematic_components or {}
+    # An absence is evidence only on a board that is drawn. A PCB file with no footprints (a stub, an unstarted layout)
+    # or far fewer than the schematic's fitted parts (an unfinished or older layout) cannot show that a part is left
+    # off: read as "not on the board", it would retire every finding on the board unchecked.
+    fitted = [r for r, c in sch.items() if not (c or {}).get("not_fitted")]
+    if not board_refs or (fitted and len(board_refs) < BOARD_COMPLETE * len(fitted)):
+        absent = [r for r in refs if r not in board_refs]
+        if absent:
+            return {"status": "cannot tell",
+                    "details": [f"the PCB file holds {len(board_refs)} footprints against {len(fitted)} fitted parts in "
+                                f"the schematic, so it cannot show that {', '.join(absent)} is left off the board"]}
+
     missing: list[str] = []
     known: list[str] = []
-    sch = schematic_components or {}
     for ref in refs:
         fp = board_refs.get(ref)
         if fp is None:
