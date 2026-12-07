@@ -269,3 +269,17 @@ def test_a_part_the_schematic_already_marks_not_fitted_supports_a_finding_built_
     # and a finding about nothing but parts that are not fitted is still not on the board
     only = {"components": ["C9"], "connections": [{"ref": "C9", "pin": "1", "net": "V3"}]}
     assert check_finding(only, {"C9": {"not_fitted": True}}, board, nets)["status"] == "not on the board"
+
+
+def test_an_empty_or_unfinished_layout_cannot_show_a_part_is_left_off():
+    finding = {"components": ["U1", "R1"], "connections": [{"ref": "U1", "pin": "1", "net": "VCC"}]}
+    sch = {f"R{i}": {} for i in range(1, 10)} | {"U1": {}}
+    stub = kbc.board_view("(kicad_pcb (version 20240108) (generator \"pcbnew\"))\n")
+    res = kbc.check_finding(finding, sch, stub)
+    assert res["status"] == "cannot tell" and "holds 0 footprints against 10 fitted parts" in res["details"][0]
+    # a layout with only a few of the schematic's parts drawn is read the same way
+    partial = kbc.board_view(KICAD8_PCB)
+    assert kbc.check_finding(finding, sch, partial)["status"] == "cannot tell"
+    # a drawn board still retires a finding whose part it leaves off
+    small_sch = {"U1": {}, "R1": {}, "U5": {}, "J1": {}}
+    assert kbc.check_finding(finding, small_sch, partial)["status"] == "not on the board"
