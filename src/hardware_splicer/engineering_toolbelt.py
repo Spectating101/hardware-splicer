@@ -627,13 +627,20 @@ def _review_schematic(args, project):
     also = tuple(a for a in (wanted or []) if a in kicad_design_review.ALSO)
     schematic = _readable(str(args["schematic"]), project)
     res = kicad_design_review.review_schematic(schematic, args.get("mates"), also)
-    if "model_read" in (wanted or []):
+    settle = "settle" in (wanted or [])
+    if "model_read" in (wanted or []) or settle:
         # Asked for by name only: it spends model usage, and its findings are a model's judgement on verified connections.
         from . import kicad_model_review
+        pcb = schematic.with_suffix(".kicad_pcb")
         try:
-            read = kicad_model_review.review_schematic(schematic)
+            read = kicad_model_review.review_schematic(schematic, board_path=pcb if pcb.is_file() else None)
         except (kicad_design_review.KicadReviewError, OSError) as exc:
             read = {"ran": False, "why": str(exc)[:200], "findings": []}
+        if settle and read.get("ran"):
+            from . import finding_evidence
+            for f in read.get("findings", []):
+                if f.get("standing") in ("upheld", "disputed"):
+                    f["settled"] = finding_evidence.settle(f, board_check=f.get("board_check"))
         res.setdefault("also", {})["model_read"] = read
     findings = res.get("findings", [])
     problems = [f"{f.get('rule')}: {f.get('message') or f.get('detail')}" for f in findings if f.get("severity", "error") == "error"]
@@ -647,6 +654,20 @@ def _review_schematic(args, project):
         if name == "model_read":
             parts.append(f"{label} {counts.get('upheld', 0)} upheld on a second look, {counts.get('disputed', 0)} disputed, "
                          f"{counts.get('dropped_unverified', 0)} dropped for citing connections the netlist lacks")
+            # A finding the read upheld, or one the evidence confirms or cannot clear, keeps this check open on the
+            # project until a later run no longer raises it. A finding the board or the evidence settled otherwise
+            # (schematic only, not on the board, not a defect, harmless by design) is reported, not held open.
+            for f in other.get("findings", []):
+                verdict = (f.get("settled") or {}).get("verdict")
+                if verdict == "confirmed defect":
+                    problems.append(f"{label}: confirmed defect: {f.get('title')}")
+                elif verdict == "unconfirmed" and f.get("standing") == "upheld":
+                    problems.append(f"{label}: unconfirmed, look at it: {f.get('title')}")
+                elif verdict is None and f.get("standing") == "upheld":
+                    problems.append(f"{label}: {f.get('title')}")
+            settled = [(f.get("settled") or {}).get("verdict") for f in other.get("findings", []) if f.get("settled")]
+            if settled:
+                parts.append("settled on verified sources: " + ", ".join(f"{settled.count(v)} {v}" for v in dict.fromkeys(settled)))
             continue
         parts.append(f"{label} " + ", ".join(f"{n} {sev}{'s' if n != 1 else ''}" for sev, n in counts.items()))
         problems += [f"{label} {f.get('rule') or f.get('type')}: {f.get('message')}" for f in other.get("findings", [])
@@ -662,8 +683,19 @@ def _component_board(args, project):
     res = cbp.run(spec, out, stages=stages)
     if project:
         res["files_in_project"] = sorted(str(p.relative_to(project.root)) for p in out.rglob("*") if p.is_file())
-    return _envelope(res["ok"], f"{spec['name']}: " + ", ".join(f"{k} {'ok' if v['ok'] else 'FAILED'}" for k, v in res["stages"].items()),
-                     res, problems=res["problems"],
+    problems = list(res["problems"])
+    summary = f"{spec['name']}: " + ", ".join(f"{k} {'ok' if v['ok'] else 'FAILED'}" for k, v in res["stages"].items())
+    review = args.get("review") or []
+    sch = (res["stages"].get("schematic") or {}).get("schematic")
+    if review and sch and Path(sch).is_file():
+        # The board HS just drew is reviewed like any other: with "settle", a confirmed defect, or an upheld finding the
+        # evidence cannot clear, keeps this board open until it is fixed and built again.
+        rel = str(Path(sch).relative_to(project.root)) if project and project.root in Path(sch).parents else sch
+        checked = _review_schematic({"schematic": rel, "also": list(review)}, project)
+        res["review"] = checked["result"]
+        problems += [f"review: {p}" for p in checked["problems"]]
+        summary += f"; review: {checked['summary']}"
+    return _envelope(res["ok"], summary, res, problems=problems,
                      boundary="Schematic, layout and files checked in software only; nothing fabricated, assembled or powered.")
 
 
@@ -2031,15 +2063,25 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_review_kicad_schematic", "Review any KiCad schematic from KiCad's own netlist (UART crossings, power pins on the "
              "wrong rail, I2C pull-ups and SDA/SCL names, MOSFET and BJT orientation, diodes across rails, USB-C CC, datasheet "
              "pull-ups, pinouts against KiCad's library). also: [\"kicad_erc\", \"kicad_happy\"] adds their findings beside HS's "
-             "(the default); adding \"model_read\" has a language model read the whole netlist for defects no rule lists, and "
-             "reports only findings whose cited connections HS found in the netlist.",
+             "(the default); adding \"model_read\" has a language model read the whole netlist for defects no rule lists, "
+             "reports only findings whose cited connections HS found in the netlist, and checks each against the .kicad_pcb "
+             "beside the schematic. \"settle\" adds, for every upheld or disputed finding, datasheet and project sources that "
+             "HS fetches and checks itself, and a verdict per finding. Upheld findings, confirmed defects and upheld findings "
+             "the evidence cannot clear stay open on the project until a later run no longer raises them.",
              _obj({"schematic": {"type": "string"}, "mates": {"type": "object"},
-                   "also": {"type": "array", "items": {"type": "string", "enum": ["kicad_erc", "kicad_happy", "model_read"]}}}, ["schematic"]),
+                   "also": {"type": "array", "items": {"type": "string",
+                                                         "enum": ["kicad_erc", "kicad_happy", "model_read", "settle"]}}},
+                  ["schematic"]),
              _review_schematic),
     ToolSpec("hs_component_board", "Build a board from a component-level JSON design: schematic from the KiCad libraries with "
              "read-back parity and ERC; optionally the PCB (parts without pcb_xy are placed by HS by connectivity, steered by "
              "board.placement_hints; FreeRouted, re-routed until DRC and schematic parity pass, up to 6 tries), and fab files.",
-             _obj({"design": {"type": "object"}, "stages": {"type": "array", "items": {"type": "string", "enum": ["schematic", "pcb", "fab"]}}},
+             _obj({"design": {"type": "object"}, "stages": {"type": "array", "items": {"type": "string", "enum": ["schematic", "pcb", "fab"]}},
+                   "review": {"type": "array", "items": {"type": "string",
+                                                          "enum": ["kicad_erc", "kicad_happy", "model_read", "settle"]},
+                              "description": "review the drawn schematic as hs_review_kicad_schematic does; 'settle' "
+                                             "checks each model finding against the PCB and verified datasheet quotes, and "
+                                             "a confirmed defect keeps the board open"}},
                   ["project_id", "design"]), _component_board, check_key=lambda a: f"board:{(a.get('design') or {}).get('name')}"),
     ToolSpec("hs_plan_circuit", "Bounded circuit topology from structured intent (supply rails, loads, signals, allowed "
              "catalogue modules) with one of HS's deterministic planners: motor_driver, h_bridge, battery_power, power_rail, "

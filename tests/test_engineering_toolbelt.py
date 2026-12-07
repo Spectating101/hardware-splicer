@@ -63,6 +63,34 @@ def test_component_board_schematic_stage_runs_through_the_toolbelt():
     assert any(f.endswith("divider.kicad_sch") for f in env["result"]["files_in_project"])
 
 
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None or not Path("/usr/share/kicad/symbols/Device.kicad_sym").is_file(),
+                    reason="needs kicad-cli and the KiCad libraries")
+def test_a_board_hs_draws_is_reviewed_and_a_confirmed_defect_keeps_it_open(monkeypatch):
+    from hardware_splicer import finding_evidence, kicad_model_review
+
+    def read(path, **kwargs):
+        read.path = path
+        return {"ran": True, "counts": {"upheld": 1}, "findings": [
+            {"title": "divider output loads the input", "standing": "upheld", "severity": "warning", "rule": "model_read",
+             "message": "m", "components": ["R1"], "connections": []}]}
+
+    monkeypatch.setattr(kicad_model_review, "review_schematic", read)
+    monkeypatch.setattr(finding_evidence, "settle", lambda f, **kw: {"verdict": "confirmed defect", "why": "w", "sources": []})
+    pid = tb.call("hs_project_open", {"objective": "divider"})["result"]["project_id"]
+    design = {"name": "divider", "parts": [
+        {"ref": "J1", "lib_id": "Connector_Generic:Conn_01x03", "value": "IN", "footprint": "Connector_JST:JST_EH_B3B-EH-A_1x03_P2.50mm_Vertical", "sch_xy": [25.4, 50.8]},
+        {"ref": "R1", "lib_id": "Device:R", "value": "10k", "footprint": "Resistor_SMD:R_0603_1608Metric", "sch_xy": [50.8, 50.8]},
+        {"ref": "R2", "lib_id": "Device:R", "value": "10k", "footprint": "Resistor_SMD:R_0603_1608Metric", "sch_xy": [76.2, 50.8]}],
+        "nets": {"VIN": ["J1.1", "R1.1"], "MID": ["R1.2", "R2.1", "J1.2"], "GND": ["R2.2", "J1.3"]}, "paper": "A4"}
+    env = tb.call("hs_component_board", {"project_id": pid, "design": design, "stages": ["schematic"], "review": ["settle"]})
+    assert str(read.path).endswith("divider.kicad_sch")
+    assert not env["ok"] and "review: model read: confirmed defect: divider output loads the input" in env["problems"]
+    assert "settled on verified sources: 1 confirmed defect" in env["summary"]
+    status = tb.call("hs_project_status", {"project_id": pid})["result"]
+    assert any(row["check"].startswith("board:divider") for row in status["open"])
+
+
 def test_every_toolbelt_tool_is_on_the_mcp_server_and_the_rest_api():
     pytest.importorskip("mcp")
     from hardware_splicer import mcp_server
