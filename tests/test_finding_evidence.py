@@ -165,3 +165,69 @@ def test_settle_review_settles_upheld_and_disputed_findings_with_the_netlist():
     assert [("settled" in f) for f in review["findings"]] == [True, True, False]
     assert all("(not given)" not in p for p in seen)
 
+
+
+def margin_agent(verdict, sources, *, margin=None, check=None):
+    def ask(prompt):
+        ask.prompt = prompt
+        return {"ok": True, "content": json.dumps({"verdict": verdict, "reason": "r", "sources": sources,
+                                                   "margin": margin, "bench_check": check})}
+    return ask
+
+
+MARGIN = {"board_value": "10 nF", "recommended": "0.1 uF", "absolute_limit": None, "cost": "BOOT droops at high duty"}
+CHECK = {"setup": "full load", "measure": "BOOT-PH voltage on a scope", "pass_if": "stays above 4.5 V"}
+
+
+def test_the_agent_is_asked_to_sort_by_margin_and_to_propose_a_bench_check():
+    ask = margin_agent("cannot verify", [])
+    fe.settle(FINDING, board_check=AGREES, ask=ask, fetch=fetch, entail=proven)
+    assert "salvaged" in ask.prompt and '"reduced margin"' in ask.prompt and '"depends on conditions"' in ask.prompt
+    assert "bench check" in ask.prompt and "absolute maximum" in ask.prompt
+
+
+def test_reduced_margin_needs_proof_that_only_a_recommendation_is_missed():
+    ok = fe.settle(FINDING, board_check=AGREES, ask=margin_agent("reduced margin", [MAKER], margin=MARGIN, check=CHECK),
+                   fetch=fetch, entail=proven)
+    assert ok["verdict"] == "reduced margin" and fe.holds_open(ok) and not fe.stops(ok)
+    assert ok["margin"]["recommended"] == "0.1 uF" and "absolute_limit" not in ok["margin"]
+    assert ok["bench_check"]["pass_if"] == "stays above 4.5 V" and "not run" in ok["bench_check"]["status"]
+    unproven.prompt = ""
+    held = fe.settle(FINDING, board_check=AGREES, ask=margin_agent("reduced margin", [MAKER], margin=MARGIN, check=CHECK),
+                     fetch=fetch, entail=unproven)
+    assert held["verdict"] == "confirmed defect" and fe.stops(held)
+    assert "could not prove the rule missed is only a recommendation" in held["why"]
+    assert "recommendation, not a requirement" in unproven.prompt
+    no_maker = fe.settle(FINDING, board_check=AGREES, ask=margin_agent("reduced margin", [BOM]), fetch=fetch, entail=proven)
+    assert no_maker["verdict"] == "unconfirmed"
+
+
+def test_a_question_only_a_measurement_answers_goes_to_the_bench():
+    def never(prompt):
+        raise AssertionError("no entailment call expected")
+    res = fe.settle(FINDING, board_check=AGREES, ask=margin_agent("depends on conditions", [BOM], check=CHECK),
+                    fetch=fetch, entail=never)
+    assert res["verdict"] == "decide on the bench" and fe.holds_open(res) and "margin" not in res
+    assert res["bench_check"]["measure"] == "BOOT-PH voltage on a scope"
+    nothing = fe.settle(FINDING, board_check=AGREES, ask=margin_agent("depends on conditions", [DEAD], check=CHECK),
+                        fetch=fetch, entail=never)
+    assert nothing["verdict"] == "unconfirmed" and nothing["bench_check"]["pass_if"] == "stays above 4.5 V"
+    half = fe.settle(FINDING, board_check=AGREES, ask=margin_agent("depends on conditions", [BOM], check={"setup": "x"}),
+                     fetch=fetch, entail=never)
+    assert "bench_check" not in half  # a check without a measurement and a pass reading is not a check
+
+
+def test_a_bench_pass_clears_a_margin_but_never_a_defect_and_a_fail_stops_the_board():
+    margin = fe.settle(FINDING, board_check=AGREES, ask=margin_agent("reduced margin", [MAKER], check=CHECK),
+                       fetch=fetch, entail=proven)
+    passed = fe.record_bench_result(margin, passed=True, measured="BOOT-PH 4.9 V min at 2 A", by="owner")
+    assert passed["verdict"] == "passed on the bench" and not fe.holds_open(passed)
+    assert passed["before_bench"] == "reduced margin" and passed["bench"]["check"]["pass_if"] == "stays above 4.5 V"
+    failed = fe.record_bench_result(margin, passed=False, measured="BOOT-PH 3.8 V at 2 A", by="owner")
+    assert failed["verdict"] == "failed on the bench" and fe.holds_open(failed) and fe.stops(failed)
+    defect = fe.settle(FINDING, board_check=AGREES, ask=agent("real defect", [MAKER]), fetch=fetch, entail=proven)
+    with pytest.raises(ValueError):
+        fe.record_bench_result(defect, passed=True, measured="it works", by="owner")
+    assert fe.record_bench_result(defect, passed=False, measured="U5 hot", by="owner")["verdict"] == "failed on the bench"
+    with pytest.raises(ValueError):
+        fe.record_bench_result(margin, passed=True, measured="", by="owner")
