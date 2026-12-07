@@ -111,7 +111,8 @@ def _model_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
             proof = "; ".join(f"{s['url']}: \"{s['quote']}\"" for s in settled.get("sources", []) if s.get("verified"))
             note += f" Settled: {verdict} ({settled.get('why', '')})" + (f". Verified quotes: {proof}" if proof else "") + "."
             title = f"{verdict[0].upper()}{verdict[1:]}: {title}" if verdict != "unconfirmed" else title
-            # Only a defect HS has a verified source for stays in "stop and look"; the rest is worth a look.
+            # Only a defect HS has a verified source for stays in "stop and look"; the rest is worth a look, and a
+            # clearance without proof ("probably fine, unproven") is listed there too, never dropped.
             # A disputed finding that the evidence confirms is a defect all the same.
             upheld = verdict == "confirmed defect" or (upheld and verdict == "unconfirmed")
         if upheld:
@@ -255,14 +256,7 @@ def run(target: Path | str | None, *, model_read: bool = False, settle: bool = F
             def model() -> dict[str, Any]:
                 from . import kicad_model_review as kmr
 
-                res = kmr.review_schematic(sch, board_path=pcb) if pcb is not None else kmr.review_schematic(sch)
-                if settle:
-                    from . import finding_evidence as fe
-
-                    for f in res.get("findings", []):
-                        if f.get("standing") in ("upheld", "disputed"):
-                            f["settled"] = fe.settle(f, board_check=f.get("board_check"))
-                return res
+                return kmr.review_schematic(sch, board_path=pcb, settle=settle)
 
             res = attempt("model", "model read of the netlist", steps.get("model", model), _model_rows)
             if res is not None:

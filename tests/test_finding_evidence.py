@@ -126,3 +126,42 @@ def test_the_research_prompt_has_the_fitted_part_checked_not_the_symbol_pin_name
     fe.settle(FINDING, board_check=AGREES, ask=ask, fetch=fetch, entail=proven)
     assert "a plug symbol for a receptacle" in seen["prompt"] and "by pin number" in seen["prompt"]
 
+
+def test_a_clearance_without_proof_stays_open_as_probably_fine_unproven():
+    for said, src in (("harmless by design", [BOM]), ("not a defect", [MAKER]), ("schematic only", [BOM])):
+        res = fe.settle(FINDING, board_check=AGREES, ask=agent(said, src), fetch=fetch, entail=unproven)
+        assert res["verdict"] == "probably fine, unproven", said
+        assert "only on proof" in res["why"] and fe.holds_open(res)
+        cleared = fe.settle(FINDING, board_check=AGREES, ask=agent(said, src), fetch=fetch, entail=proven)
+        assert cleared["verdict"] == said and not fe.holds_open(cleared)
+    # a confirmed defect keeps its verdict with the open links named; it holds the project open either way
+    res = fe.settle(FINDING, board_check=AGREES, ask=agent("real defect", [MAKER]), fetch=fetch, entail=unproven)
+    assert res["verdict"] == "confirmed defect" and fe.holds_open(res)
+    # the board check's own verdicts are read from the files and clear without a model
+    assert not fe.holds_open({"verdict": "not on the board"}) and not fe.holds_open(None)
+    assert fe.holds_open({"verdict": "unconfirmed"})
+
+
+MODEL_NET = """(export (version "E")
+  (components
+    (comp (ref "U5") (value "24AA025UID") (libsource (lib "Memory_EEPROM") (part "24AA02-OT") (description "EEPROM"))))
+  (nets
+    (net (code "1") (name "GND") (node (ref "U5") (pin "2")))))"""
+
+
+def test_settle_review_settles_upheld_and_disputed_findings_with_the_netlist():
+    from hardware_splicer.kicad_design_review import parse_netlist
+    MODEL = parse_netlist(MODEL_NET)
+    seen = []
+
+    def ask(prompt):
+        seen.append(prompt)
+        return {"ok": True, "content": json.dumps({"verdict": "cannot verify", "reason": "r", "sources": []})}
+
+    review = {"findings": [{**FINDING, "standing": "upheld", "board_check": AGREES},
+                           {**FINDING, "standing": "disputed", "board_check": AGREES},
+                           {**FINDING, "standing": "schematic only", "board_check": AGREES}]}
+    fe.settle_review(review, MODEL, ask=ask, fetch=fetch)
+    assert [("settled" in f) for f in review["findings"]] == [True, True, False]
+    assert all("(not given)" not in p for p in seen)
+

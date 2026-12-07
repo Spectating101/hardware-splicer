@@ -323,14 +323,42 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
             "dropped": dropped, **({"second_look_note": second_note} if second_note else {}), "counts": counts}
 
 
-def review_schematic(path: Path, board_path: Path | str | None = None, **kwargs: Any) -> dict[str, Any]:
+def _project_source(path: Path) -> tuple[str | None, str | None]:
+    """The GitHub repository and commit the schematic is checked out from, if it is, so the evidence step can read
+    the project's own BOM and firmware; (None, None) otherwise."""
+    def git(*args: str) -> str:
+        done = subprocess.run(["git", "-C", str(path.parent), *args], capture_output=True, text=True, timeout=20,
+                              check=False)
+        return done.stdout.strip() if done.returncode == 0 else ""
+    try:
+        url, sha = git("remote", "get-url", "origin"), git("rev-parse", "HEAD")
+    except (OSError, subprocess.TimeoutExpired):
+        return None, None
+    m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?$", url)
+    return (m.group(1), sha or None) if m else (None, None)
+
+
+def review_schematic(path: Path, board_path: Path | str | None = None, *, settle: bool = False,
+                     **kwargs: Any) -> dict[str, Any]:
+    """Review a schematic (or a .net); with ``settle``, also settle every upheld or disputed finding on checked
+    evidence (``finding_evidence``), with the netlist and, when the schematic is in a GitHub checkout, the project."""
     path = Path(path)
     if board_path is not None and "board" not in kwargs:
         from .kicad_board_check import board_view
 
         kwargs = {**kwargs, "board": board_view(board_path)}
+
+    def run(model: dict[str, Any]) -> dict[str, Any]:
+        res = review(model, **kwargs)
+        if settle and res.get("ran"):
+            from . import finding_evidence
+
+            repo, ref = _project_source(path)
+            finding_evidence.settle_review(res, model, repo=repo, ref=ref)
+        return res
+
     if path.suffix == ".net":
-        return review(parse_netlist(path.read_text(encoding="utf-8", errors="replace")), **kwargs)
+        return run(parse_netlist(path.read_text(encoding="utf-8", errors="replace")))
     from .model3d import resolve_kicad_cli
 
     cli = resolve_kicad_cli()
@@ -338,11 +366,11 @@ def review_schematic(path: Path, board_path: Path | str | None = None, **kwargs:
         raise KicadReviewError("kicad-cli not found: install KiCad or set HARDWARE_SPLICER_KICAD_CLI")
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "board.net"
-        run = subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadsexpr", "--output", str(out), str(path)],
+        done = subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadsexpr", "--output", str(out), str(path)],
                              capture_output=True, text=True, timeout=300, check=False)
         if not out.exists():
-            raise KicadReviewError(f"kicad-cli could not export a netlist: {run.stderr.strip()[:300]}")
-        return review(parse_netlist(out.read_text(encoding="utf-8", errors="replace")), **kwargs)
+            raise KicadReviewError(f"kicad-cli could not export a netlist: {done.stderr.strip()[:300]}")
+        return run(parse_netlist(out.read_text(encoding="utf-8", errors="replace")))
 
 
 def main(argv: list[str] | None = None) -> int:
