@@ -231,18 +231,30 @@ def check_finding(
         }
 
     missing: list[str] = []
+    known: list[str] = []
+    sch = schematic_components or {}
     for ref in refs:
         fp = board_refs.get(ref)
         if fp is None:
-            missing.append(f"{ref} is not on the board")
+            reason = f"{ref} is not on the board"
         elif fp.get("dnp") and fp.get("exclude_from_board"):
-            missing.append(f"{ref} is marked DNP and excluded from the board")
+            reason = f"{ref} is marked DNP and excluded from the board"
         elif fp.get("dnp"):
-            missing.append(f"{ref} is marked DNP on the board")
+            reason = f"{ref} is marked DNP on the board"
         elif fp.get("exclude_from_board"):
-            missing.append(f"{ref} is excluded from the board")
-    if missing:
-        return {"status": "not on the board", "details": missing}
+            reason = f"{ref} is excluded from the board"
+        else:
+            continue
+        # The model read is shown which parts are not fitted. A finding that names a part the schematic already marks
+        # not fitted is built on that absence ("C9 is DNP, so V3 is open"): the board agreeing it is absent supports
+        # the finding rather than retiring it. Only an absence the schematic does not show retires a finding, or one
+        # whose every named part is absent.
+        if (sch.get(ref) or {}).get("not_fitted"):
+            known.append(f"{ref} is not fitted in the schematic or on the board, as the finding says")
+        else:
+            missing.append(reason)
+    if missing or (known and len(known) == len(refs)):
+        return {"status": "not on the board", "details": missing + known}
 
     net_counts = _net_pad_counts(board_refs)
     # A demoting check must not demote on doubt: a difference counts only when the board really wires the pin to
@@ -290,7 +302,7 @@ def check_finding(
     about_footprint = bool(re.search(r"footprint|package|land pattern|pad|symbol|pinout|pin-?out",
                                      " ".join(str(finding.get(k) or "") for k in ("title", "message", "why")), re.I))
     checked_fps = 0
-    notes: list[str] = []
+    notes: list[str] = list(known)
     for ref in refs:
         sch_fp = str((sch_comps.get(ref) or {}).get("footprint") or "").strip()
         pcb_fp = str(board_refs[ref].get("footprint") or "").strip()
