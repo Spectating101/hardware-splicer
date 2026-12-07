@@ -171,9 +171,11 @@ def check_netlist(path: Path, fetch: Callable[[str], dict | None]) -> dict[str, 
 
         from .model3d import resolve_kicad_cli
 
-        with tempfile.TemporaryDirectory() as tmp:
+        from .kicad_sheet_files import exportable
+
+        with tempfile.TemporaryDirectory() as tmp, exportable(path) as (sheet, _sheets):
             out = Path(tmp) / "board.net"
-            subprocess.run([resolve_kicad_cli() or "kicad-cli", "sch", "export", "netlist", "--format", "kicadsexpr", "--output", str(out), str(path)],
+            subprocess.run([resolve_kicad_cli() or "kicad-cli", "sch", "export", "netlist", "--format", "kicadsexpr", "--output", str(out), str(sheet)],
                            capture_output=True, timeout=300, check=False)
             model = parse_netlist(out.read_text(encoding="utf-8", errors="replace"))
     return check_components(model["components"], fetch)

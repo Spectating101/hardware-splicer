@@ -364,13 +364,18 @@ def review_schematic(path: Path, board_path: Path | str | None = None, *, settle
     cli = resolve_kicad_cli()
     if cli is None:
         raise KicadReviewError("kicad-cli not found: install KiCad or set HARDWARE_SPLICER_KICAD_CLI")
-    with tempfile.TemporaryDirectory() as tmp:
+    from .kicad_sheet_files import exportable, note
+
+    with tempfile.TemporaryDirectory() as tmp, exportable(path) as (sheet, sheets):
         out = Path(tmp) / "board.net"
-        done = subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadsexpr", "--output", str(out), str(path)],
+        done = subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadsexpr", "--output", str(out), str(sheet)],
                              capture_output=True, text=True, timeout=300, check=False)
         if not out.exists():
             raise KicadReviewError(f"kicad-cli could not export a netlist: {done.stderr.strip()[:300]}")
-        return run(parse_netlist(out.read_text(encoding="utf-8", errors="replace")))
+        res = run(parse_netlist(out.read_text(encoding="utf-8", errors="replace")))
+    if note(sheets):
+        res["sheet_files"] = {**sheets, "note": note(sheets)}
+    return res
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -793,20 +793,25 @@ def review_schematic(path: Path, mates: dict[str, Any] | None = None, also: tupl
 def _review_schematic(path: Path, mates: dict[str, Any] | None = None) -> dict[str, Any]:
     if path.suffix == ".net":
         return review(parse_netlist(path.read_text(encoding="utf-8", errors="replace")), mates)
-    with tempfile.TemporaryDirectory() as tmp:
+    from .kicad_sheet_files import exportable, note
+
+    with tempfile.TemporaryDirectory() as tmp, exportable(path) as (sheet, sheets):
         out = Path(tmp) / "board.net"
         from .model3d import resolve_kicad_cli
 
         cli = resolve_kicad_cli()
         if cli is None:
             raise KicadReviewError("kicad-cli not found: install KiCad or set HARDWARE_SPLICER_KICAD_CLI")
-        run = subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadsexpr", "--output", str(out), str(path)],
+        run = subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadsexpr", "--output", str(out), str(sheet)],
                              capture_output=True, text=True, timeout=300, check=False)
         if not out.exists():
             fmt = re.search(r"\(version (\d{8})\)", path.read_text(encoding="utf-8", errors="replace")[:400])
             newer = f" The schematic's file format is {fmt.group(1)}; a format from 2026 needs KiCad 10, which HARDWARE_SPLICER_KICAD_CLI can point to." if fmt and fmt.group(1) >= "20260101" else ""
             raise KicadReviewError(f"kicad-cli could not export a netlist: {run.stderr.strip()[:300]}.{newer}")
-        return review(parse_netlist(out.read_text(encoding="utf-8", errors="replace")), mates)
+        res = review(parse_netlist(out.read_text(encoding="utf-8", errors="replace")), mates)
+    if note(sheets):
+        res["sheet_files"] = {**sheets, "note": note(sheets)}
+    return res
 
 
 def main(argv: list[str] | None = None) -> int:
