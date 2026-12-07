@@ -1,0 +1,182 @@
+{
+ "schema": "hardware_splicer.shipped_board_adjudication.v1",
+ "captured": "2026-12-07",
+ "what": "The eight findings the model read upheld on 33 shipped open boards (examples/schematic_bug_benchmark/heldout3_benchmark_20261206.json, model_read.shipped_boards), each checked against the netlist the reviewer saw, the manufacturer's datasheet, the board's own PCB, BOM and firmware at the same ref, and the project's issues.",
+ "method": "Two independent judges per finding: a worker that read the netlist, datasheet, PCB, BOM, firmware and issues and wrote the evidence below (the verdict used), and a second model (Gemini) that read the netlist and datasheet only and gave its verdict without seeing the first. They agreed on 7 of 8; on the eighth the first judge's verdict is used because it rests on the BOM and firmware, which the second did not read.",
+ "verdicts": {
+  "real defect": 4,
+  "real in schematic, not in the built board": 2,
+  "true but harmless by design": 1,
+  "false positive": 1,
+  "could not verify": 0
+ },
+ "reading": {
+  "claim_about_the_schematic_correct": "7 of 8",
+  "defect_present_on_the_built_board": "4 of 8 (one confirmed by the maintainer in a public issue; two judged low impact)",
+  "worth_telling_the_maintainer": "6 of 8 (the four real defects and the two schematic errors that the built board corrects)",
+  "false_positive": "1 of 8: the reader traced a path through a transistor marked not fitted; the netlist carried the mark and the digest did not show it. Fixed in the model read after this record."
+ },
+ "limits": "Eight findings from one run each. The upheld findings were the only ones checked; the 17 disputed findings on the same boards and the 26 boards with no upheld finding were not examined for missed defects. Datasheet quotes are under 25 words; some datasheets came from mirrors (noted per finding). No board was built or measured, and no maintainer has been contacted.",
+ "findings": [
+  {
+   "board": "apf-eurorack-pmod-r3.3",
+   "finding": "EEPROM U5 has no supply: a 5-pin symbol is used for the 6-pin 24AA025UID (VDD on pin 4 = A1, GNDD on pin 5 = A0, VCC pin 6 unconnected)",
+   "verdict": "real defect",
+   "schematic_evidence": [
+    "(comp (ref \"U5\") (value \"24AA025UIDT EEPROM\") (footprint \"Package_TO_SOT_SMD:SOT-23-6\") ... (field (name \"mfg#\") \"24AA025UIDT-I/OT\") ... (libsource (lib \"Memory_EEPROM\") (part \"24AA02-OT\")",
+    "(node (ref \"U5\") (pin \"4\") (pinfunction \"V_{CC}\") (pintype \"power_in\")) in net VDD",
+    "(node (ref \"U5\") (pin \"2\") (pinfunction \"V_{SS}\")...) and (node (ref \"U5\") (pin \"5\") (pinfunction \"WP\")...) in net GNDD",
+    "No node for U5 pin 6 anywhere in board.net (U5 appears only on pins 1,2,3,4,5)"
+   ],
+   "datasheet_evidence": {
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/20005202A.pdf",
+    "quote": "Table 2-1: A0 = 6-pin SOT-23 pin 5; A1 = pin 4; VSS = 2; SDA = 3; SCL = 1; VCC = 6. (24AA025UID is the 6-lead SOT-23 part; 5-lead is the 24AA02UID.)"
+   },
+   "built_board_evidence": "hardware/eurorack-pmod-r3.3/eurorack-pmod-pcb.kicad_pcb at the tag SHA 5f9790ed: footprint Package_TO_SOT_SMD:SOT-23-6, pad 1 /SCL, 2 GNDD, 3 /SDA, 4 VDD (pinfunction V_{CC}), 5 GNDD (WP), pad 6 has no net. Shipped BOM hardware/fab/rev_3_3/eurorack-pmod-pcb_bom_jlc.csv: \"24AA025UIDT EEPROM\",\"U5\",\"SOT-23-6\",\"C2061498\"; LCSC C2061498 resolves to MICROCHIP 24AA025UIDT-I/OT, package SOT-23-6 (wmsc.lcsc.com product detail). So the ordered part is the 6-lead 025 where real VCC is pad 6, floating. The same wiring persists in R3.1, R3.2 and R3.5 (hardware/eurorack-pmod-r3.5 PCB: pad 4 VDD, pad 5 GND, pad 6 no net). Schematic carries a note: 'footprint is SOT-23-6, but SOT-23-5 and SOT-23-6 variants 24AA02UID and 24AA025UID both fit' -- true for the footprint, but the wiring is only electrically correct for the 5-lead 24AA02UID (pin 4 = VCC), not for the 6-lead part that the BOM orders. Gateware (gateware/drivers/pmod_i2c_master.sv) reads the EEPROM with control byte 0xA4 (A1=1, A0=0), which equals the as-wired A1=VDD, A0=GND.",
+   "public_evidence": "No GitHub issue or commit in apfaudio/eurorack-pmod mentions this (issue list of 69 and 218 commits searched for eeprom/24AA/U5/footprint; none). Not fixed in R3.5. No report that the EEPROM works or fails on shipped units was found.",
+   "confidence": "medium",
+   "notes": "Wiring/part facts are certain (high): VCC pad of the ordered 6-lead part is unconnected, A1/A0 are tied to VDD/GND. The reviewer's consequence ('unpowered and will not respond') is not verified: the chip could be partially back-powered through input protection structures from VDD on A1 and the SCL/SDA pull-ups, and the board has shipped since 2023 with gateware reading the serial. Could not verify whether the unique ID reads correctly on a real unit. If the assembler actually populated a 5-lead 24AA02UID the board would work, but the BOM says otherwise.",
+   "second_judge_verdict": "real defect",
+   "judges_agree": true
+  },
+  {
+   "board": "beekeeb-piantor-left",
+   "finding": "TRRS jack J1 is assigned a two-pad 1206 resistor footprint; as ordered the inter-half link would have no ground or tx connection",
+   "verdict": "real in schematic, not in the built board",
+   "schematic_evidence": [
+    "(comp (ref \"J1\") (value \"TRRS\") (footprint \"Resistor_SMD:R_1206_3216Metric_Pad1.30x1.75mm_HandSolder\") ... (libsource (lib \"keebio\") (part \"TRRS\"))",
+    "J1 pins: 1 rx, 2 VCC, 3 GND (RING1), 4 tx"
+   ],
+   "datasheet_evidence": {
+    "url": "https://raw.githubusercontent.com/beekeeb/piantor/cd847afb4f9a86e8c1c8e36f243140644013afb2/README.md",
+    "quote": "BOM: '2 | TRRS jack (PJ-320A)' and '3.5mm TRRS cable | TRS cable cannot be used'"
+   },
+   "built_board_evidence": "pcb/left/keyboard_pcb.kicad_pcb (and right) at SHA cd847afb: J1 footprint is \"Keebio-Parts:TRRS-PJ-320A\" with four thru-hole pads 1-4 plus two NPTH; pad nets 1=rx, 2=VCC, 3=GND, 4=tx. So the PCB uses the correct 4-pad footprint; the 1206 footprint exists only in the schematic field (stale; a PCB update from the schematic would regress it). No gerbers are in the repo, but the README BOM lists the PJ-320A jack, and the PCB layout is correct.",
+   "public_evidence": "Repo issues (30 listed) contain none about the jack footprint; #12 (hot-unplugging TRRS fries chip) and #22/#27/#28 (one half not working) are unrelated to a missing footprint and give no evidence of a footprint error.",
+   "confidence": "high",
+   "notes": "The reviewer's statement about the netlist is accurate, but 'as ordered' is wrong for the PCB: the shipped layout uses the right 4-pad PJ-320A footprint. A netlist-only reviewer cannot see this; the netlist's footprint field is a stale annotation. Only a schematic-to-PCB footprint mismatch (hygiene issue) remains.",
+   "second_judge_verdict": "real in schematic, not in the built board",
+   "judges_agree": true
+  },
+  {
+   "board": "bitaxe-supra-403",
+   "finding": "USB-C CC1 and CC2 have no Rd pull-down resistors; port will generally not enumerate on a C-to-C host",
+   "verdict": "real defect",
+   "schematic_evidence": [
+    "(net (code \"67\") (name \"unconnected-(J5-CC1-PadA5)\") (node (ref \"J5\") (pin \"A5\") (pinfunction \"CC1\") (pintype \"bidirectional+no_connect\")))",
+    "(net (code \"68\") (name \"unconnected-(J5-CC2-PadB5)\") (node (ref \"J5\") (pin \"B5\") (pinfunction \"CC2\") (pintype \"bidirectional+no_connect\")))",
+    "J5 = USB_C_Receptacle_USB2.0, USB4105-GF-A; A6/B6 on /ESP32/USB_D+, A7/B7 on /ESP32/USB_D-; VBUS A4/B4 also unconnected (board is powered separately)"
+   ],
+   "datasheet_evidence": {
+    "url": "https://ti.com/document-viewer/lit/html/SLVSE24C/detecting-a-connection-slvscr16609",
+    "quote": "A Sink advertises Rd on both its CC pins (CC1 and CC2)."
+   },
+   "built_board_evidence": "bitaxeSupra.kicad_pcb at SHA 0a09c524: J5 pads A5 and B5 are nets unconnected-(J5-CC1-PadA5) / unconnected-(J5-CC2-PadB5); no other net containing CC in the whole PCB. Shipped 'Manufacturing Files/bitaxeSupra BOM.csv' has no 5.1k resistor (only R24 5.6k, which is on the 3V3 net with U10/U4, not USB) and no USB-C controller. USB4105-GF-A is a plain GCT receptacle with no built-in Rd.",
+   "public_evidence": "bitaxeorg/bitaxeGamma issue #37 'Bitaxe is not detected when connected to a USB-C port' (open): maintainer skot: 'Uuuf, you are totally right. I'm kicking myself for removing these pulldowns a while back'; 'Confirmed adding 5.1k pulldown resistors on CC1 and CC2 on a BitaxeGamma 601 allows it to mount on my MacBook'; user MyOwn2C: Supra (2x) and Gamma (3x) none worked with USB; skot 2025-09-10: 'this bug was introduced on 204 hardware'. Workaround is a USB-C to USB-A adapter and A-to-C cable. Same issue mirrored in bitaxeorg/bitaxeSupra issue #1 (open): 'Add 5.1k pulldown resistors on CC1 and CC2 USB pins' (https://github.com/bitaxeorg/bitaxeSupra/issues/1, https://github.com/bitaxeorg/bitaxeGamma/issues/37).",
+   "confidence": "high",
+   "notes": "Reviewer claim matches the maintainer's own diagnosis, including the C-to-C versus A-to-C distinction. Affects Supra 403 as it is hardware newer than 204. Impact is on the data/flash port only, since the board is powered by the barrel jack.",
+   "second_judge_verdict": "real defect",
+   "judges_agree": true
+  },
+  {
+   "board": "ghoul-v1.0",
+   "finding": "TPS2553 FAULT pulled up to 5 V and wired straight to a 3.3 V MicroMod GPIO (I2C_SDA, pin 12)",
+   "verdict": "real defect",
+   "schematic_evidence": [
+    "(net (code \"98\") (name \"SK6803_NFAULT\") (node (ref \"J3\") (pin \"12\") (pinfunction \"I2C_SDA\")) (node (ref \"R1\") (pin \"2\")) (node (ref \"U1\") (pin \"4\") (pinfunction \"~{FAULT}\") (pintype \"open_collector\")))",
+    "(net (code \"8\") (name \"5V_Post\") ... (node (ref \"J3\") (pin \"9\") (pinfunction \"USB_VIN\")) (node (ref \"R1\") (pin \"1\")) (node (ref \"U1\") (pin \"1\") (pinfunction \"IN\"))",
+    "R1 value 5.1k, U1 TPS2553DBVR, J3 MICROMOD_E-2222"
+   ],
+   "datasheet_evidence": {
+    "url": "https://learn.sparkfun.com/tutorials/getting-started-with-micromod/hardware-overview",
+    "quote": "MicroMod pin table: I2C_SDA, 3.3V logic level; 'Open drain with pullup on carrier board'. USB_VIN 4.8-5.2V."
+   },
+   "built_board_evidence": "v1.0/ghoul.kicad_pcb at SHA e27293f9: R1 pad1 5V_Post, pad2 SK6803_NFAULT; U1 pad1 IN 5V_Post, pad4 SK6803_NFAULT; J3 pad 12 SK6803_NFAULT. v1.0/Gerbers.zip is in the repo (not unpacked). The repo is archived (moved to tzarc/keyboards/Ghoul, which has only v1.0); no later revision changes it. TPS2553 abs-max for FAULT is 7 V (TI SLVS841), so the part is fine at 5 V; the only concern is the host pin.",
+   "public_evidence": "None found: tzarc/ghoul has no issues; the 4 commits and the tzarc/keyboards Ghoul history (1 commit) do not touch this net. No field reports.",
+   "confidence": "medium",
+   "notes": "Facts true: the SparkFun MicroMod interface defines pin 12 as a 3.3 V signal and expects the carrier to pull up to 3.3 V, so a 5 V pull-up violates the interface. Severity is low and unmeasured: with the host pin high-Z, a typical processor clamps it to about one diode drop above 3.3 V and the 5.1k limits injection to roughly 0.2-0.3 mA; whether any given MicroMod processor board is harmed depends on its MCU. I did not verify per-board tolerance, or which processor board the builder used. Treat as a genuine spec violation with probably small real-world consequence.",
+   "second_judge_verdict": "real defect",
+   "judges_agree": true
+  },
+  {
+   "board": "ottercast-audio-v2",
+   "finding": "5: USB_DRV has no driver, so OTG VBUS can never be switched on (SY6280 EN held low by R35)",
+   "verdict": "true but harmless by design",
+   "schematic_evidence": [
+    "(net (code \"156\") (name \"USB_DRV\") ... (node (ref \"R35\") (pin \"1\")) (node (ref \"U3\") (pin \"6\") (pinfunction \"N_VBUSEN\") (pintype \"input\")) (node (ref \"U5\") (pin \"4\") (pinfunction \"EN\") (pintype \"input\"))",
+    "R35 value 5k1, pin 2 on GND. No U1 (S3) pin on USB_DRV; the only two USB_DRV global labels are both in Power.kicad_sch (lines 4569, 4604) and both land on this net. Related SoC pins are USB_ID (U1 PG9) and USB_VBUSDET (U1 PB10) only.",
+    "J4 'OTG' (4-pin header) pin 4 is on +5V_USBOTG with U5.OUT and U3.VBUS"
+   ],
+   "datasheet_evidence": {
+    "url": "https://w2.electrodragon.com/Chip-dat/silergy-dat/SY6280-dat/Silergy-Corp-SY6280AAC.pdf",
+    "quote": "EN 4 ON/OFF control. Pull high to enable IC. Do not float. (features: Enable polarity: active high)"
+   },
+   "built_board_evidence": "Schematic claim is true on the shipped PCB (kicad_pcb net 226 USB_DRV has only 3 pads: R35, U3.6, U5.4). But BOM_v2.1.csv (https://raw.githubusercontent.com/Ottercast/OtterCastAudioV2/main/production_v2.1.1/BOM_v2.1.csv) lists 'OTG,J4,...PinHeader_1x04...,dnp', so the only consumer of OTG VBUS is not fitted; R35 (5k1) and U5 SY6280AAC are fitted. Firmware: dts sets '&usb_otg { dr_mode = \"peripheral\"; }' (https://github.com/Ottercast/buildroot-ottercast-audio/blob/HEAD/buildroot/board/otter/ottercast-S3/dts/sun8i-s3-ottercast-audio-v2.dts) and the commit 4c84391f says USB gadget/UAC1 sound card is the use. README lists 'USB Sound card mode' as tested; host-mode OTG power is not a listed feature. AXP209 N_VBUSEN is an INPUT ('VBUS to IPSOUT Selection', GND selects VBUS), not a driver, so the reviewer's 'no driver' is right.",
+   "public_evidence": null,
+   "confidence": "medium",
+   "notes": "The host-power path (U5 + USB_DRV) is vestigial: a SoC GPIO was never wired. A reader may still count it as a schematic omission, but nothing shipped depends on it (J4 DNP, peripheral-only firmware). The AXP209 datasheet source used was https://file.elecfans.com/web2/M00/8C/DB/pYYBAGPbecWAVq9lABee9NrQ2vU918.pdf (pin 6: 'N_VBUSEN I VBUS to IPSOUT Selection; GND: IPSOUT select VBUS').",
+   "second_judge_verdict": "real defect",
+   "judges_agree": false
+  },
+  {
+   "board": "ottercast-audio-v2",
+   "finding": "6: PMU interrupt does not reach the SoC NMI pin; NMI floats",
+   "verdict": "real defect",
+   "schematic_evidence": [
+    "(net (code \"10\") (name \"/Power/NMI\") (node (ref \"R18\") (pin \"1\")) (node (ref \"U3\") (pin \"48\") (pinfunction \"IRQ/WAKEUP\") (pintype \"bidirectional\")))",
+    "(net (code \"54\") (name \"NMI\") (node (ref \"U1\") (pin \"R7\") (pinfunction \"NMI\") (pintype \"input\")))",
+    "Cause: Power.kicad_sch uses a local label (label \"NMI\" at 96.52 151.13) which becomes /Power/NMI, while MIPI.kicad_sch uses a global_label \"NMI\"; local and global labels do not join. R18 is 47k to +3.3V_RTC."
+   ],
+   "datasheet_evidence": {
+    "url": "https://file.elecfans.com/web2/M00/8C/DB/pYYBAGPbecWAVq9lABee9NrQ2vU918.pdf",
+    "quote": "AXP209 will inform Host by pulling down the IRQ interrupt ... When there is no interrupt, IRQ output will be pulled high"
+   },
+   "built_board_evidence": "Shipped PCB has the same split: OtterCastAudioV2.kicad_pcb lists net 86 '/Power/NMI' (R18.1, U3.48) and net 120 'NMI' (U1 pad R7 only, no tracks/vias), so the break is built in (https://raw.githubusercontent.com/Ottercast/OtterCastAudioV2/main/OtterCastAudioV2.kicad_pcb). Allwinner V3s datasheet (archive.org copy) lists 'External NMI External Non-Mask Interrupt'; Linux sun8i-v3s.dtsi has an nmi_intc node. 'NMI is the dedicated PMIC interrupt input' is convention (sunxi boards), not an explicit datasheet sentence. Firmware does not use the PMU interrupt: shipped dts has no axp209 node, uses fixed regulators (u-boot patch 0003 'Remove AXP209 PMIC from devicetree'), so no visible symptom; README says 'HW v2.1 is tested and works'.",
+   "public_evidence": null,
+   "confidence": "medium",
+   "notes": "Claim about schematic and PCB is correct. Practical impact on the shipped product is nil because software never enables PMU IRQs; the effect of a floating NMI input is unconfirmed (nmi_intc is not enabled in the shipped dts). Counts as a real wiring defect (label-scope slip), low impact.",
+   "second_judge_verdict": "real defect",
+   "judges_agree": true
+  },
+  {
+   "board": "seeed-recamera-b101-v1.2",
+   "finding": "7: R24 ties SD0_PWR_EN to Q1 collector so SD power cannot be switched off",
+   "verdict": "false positive",
+   "schematic_evidence": [
+    "(net (name \"Net-(Q1-C)\") Q1.3(C) R20.1 R22.1 R24.1); (net \"SD0_PWR_EN\") J1.38 R2.1 R24.2; (net \"Net-(Q1-B)\") Q1.1 R2.2 R3.2; (net \"Net-(Q2-G)\") C8.2 Q2.1 R20.2; Q2 S on +3V3, D on SD_PWR_3V3",
+    "The netlist marks Q1, R2, R3 (and R1, R23, C3, C4, D10) with (property (name \"dnp\")). R24 (1K), R22 (33K), R20 (47K) are fitted. The reviewer's digest did not treat DNP as open.",
+    "Circuit as built: SD0_PWR_EN -> R24 1K -> node (R22 33K to +3V3) -> R20 47K -> Q2 gate. EN low: gate ~0.1 V (3.3*1K/34K), Vgs ~ -3.2 V, Q2 on. EN high (3.3 V): gate ~3.3 V, Q2 off. Active-low enable, off is reachable."
+   ],
+   "datasheet_evidence": {
+    "url": "(CJ2101 P-MOSFET datasheet not fetched; standard P-channel high-side behaviour)",
+    "quote": "not needed: the verdict rests on the DNP flags, not a part limit"
+   },
+   "built_board_evidence": "In reCamera B101 V1.2 schematic source, Q1, R2, R3 have '(dnp yes)', R24/R20/R22 '(dnp no)'; identical in V1.0, V1.1 and V1.2 (https://github.com/Seeed-Studio/OSHW-reCamera-Series/tree/main/hardware/recamera-2002/base/b101-default/PCB). The V1.2 kicad_pcb footprint attrs show dnp on 8 parts matching the netlist DNP list. The inverter option (Q1/R2/R3) is deliberately unpopulated and R24 is the populated direct-drive option. If Q1/R2/R3 were fitted together with R24, the reviewer's analysis would apply, which is the only way the claim is true.",
+   "public_evidence": "Searched the repo issue list (https://github.com/Seeed-Studio/OSHW-reCamera-Series/issues): no issue on SD power control found.",
+   "confidence": "high",
+   "notes": "Reviewer's electrical math is right for the netlist with every part fitted, but the 'cannot be switched off' consequence is wrong for the fitted configuration. Not checked: the SG2002 SD0_PWR_EN reset polarity or firmware GPIO use.",
+   "second_judge_verdict": "false positive",
+   "judges_agree": true
+  },
+  {
+   "board": "seeed-xiao-nrf52840-v1.3",
+   "finding": "8: U2 valued BQ25100 but pin C1 wired as BQ25101 CHG status output",
+   "verdict": "real in schematic, not in the built board",
+   "schematic_evidence": [
+    "(comp (ref \"U2\") (value \"BQ25100\") (footprint \"Seeed Studio XIAO nRF52840 v1.3:BQ25101_DSBGA_6_BQ25101\") ... (part \"BQ25101_DSBGA_6_BQ25101_DSBGA_6\")",
+    "(net \"/P0.17_~{CHG}\") U1.AD12 (P0.17), U2.C1 (pinfunction \"PRETERM\"); CHG0 LED cathode on same net",
+    "Value says BQ25100, footprint and library symbol say BQ25101; the Eagle-import symbol names pin C1 'PRETERM' while the net is named ~{CHG}."
+   ],
+   "datasheet_evidence": {
+    "url": "https://www.ti.com/lit/ds/symlink/bq25100.pdf",
+    "quote": "CHG C1 ... Low (FET on) indicates charging; PRE-TERM C1 (1) I ... (1) Spins have different pin definitions"
+   },
+   "built_board_evidence": "Datasheet check (TI SLUSBV8C): comparison table lists bq25100 'PreTerm' and bq25101 'CHG', both ball C1, so the reviewer's recollection is exact. Which part is fitted: the repo (https://github.com/Seeed-Studio/OPL_Kicad_Library, master, folder 'Seeed Studio XIAO nRF52840 v1.3') holds no BOM, only the KiCad project and PDF (PDF also says BQ25100). Seeed's wiki (https://wiki.seeedstudio.com/XIAO_BLE/) specifies 'Battery Charge Chip: BQ25101' and links BQ25101.pdf; Seeed's published schematic Seeed_Studio_XIAO_nRF52840_PDF.pdf (Sense, rev V1.1, 2025-12-19) shows U2 'BQ25101YFPT' with pin '~{CHG}', and 260828_XIAO_nRF52840.pdf (rev V1.2, 2026-08-28) shows U2 'BQ25101YFPT' with pin 'CHG' (both under https://files.seeedstudio.com/wiki/XIAO-BLE/). Wiring (LED from 3V3 to C1, P0.17) is correct for BQ25101. No fitted-part BOM for v1.3 itself was found, so the built part is inferred.",
+   "public_evidence": "https://github.com/wongvin/firstcontact/issues/323 (third party, Oct 2026): notes the Sense Plus v1.1 schematic lists U2 as BQ25100 on a BQ25101 symbol, C1 is PRE-TERM on 100 and /CHG on 101, and reports measuring P0.17 low while charging and high at termination, concluding C1 acts as /CHG on the hardware. Seeed wiki says P0.17 low lights the charge LED.",
+   "confidence": "medium",
+   "notes": "Schematic value is a labelling error; a real BQ25100 would put the LED/pull-up on PRETERM. Evidence that BQ25101 is fitted is indirect (wiki, later official schematics, third-party measurement on a sibling board). Would be 'real defect' only if a v1.3 BOM named BQ25100.",
+   "second_judge_verdict": "real in schematic, not in the built board",
+   "judges_agree": true
+  }
+ ]
+}
