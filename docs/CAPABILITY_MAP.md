@@ -6,15 +6,15 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**654 modules, 191,876 lines; 566 referenced by a test; 56 called by an engine tool.**
+**654 modules, 191,901 lines; 566 referenced by a test; 56 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 502 | 154,195 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 504 | 154,595 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 142 | 35,557 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
-| runnable | 1 | 94 | has its own `python -m` main, and nothing shipped imports it |
-| tests-only | 4 | 555 | only tests import it |
+| runnable | 0 | 0 | has its own `python -m` main, and nothing shipped imports it |
+| tests-only | 3 | 274 | only tests import it |
 | unreached | 0 | 0 | nothing imports it, not even a test |
 
 ## Entry surfaces
@@ -24,10 +24,10 @@ tables are in `docs/capability_map/`; the job-level map (which module is canonic
 | toolbelt | `engineering_toolbelt` | 335 |
 | mcp | `backend_mcp_server`, `mcp_server` | 494 |
 | rest | `product_api` | 491 |
-| console | `cli_entry`, `digital_engine_cli`, `materials_cli`, `open_repair_candidates`, `policy_layer_cli`, `wiring_cli` | 502 |
+| console | `cli_entry`, `digital_engine_cli`, `materials_cli`, `open_repair_candidates`, `policy_layer_cli`, `settle_findings`, `wiring_cli` | 504 |
 
 Toolbelt tools (53): `hs_project_open`, `hs_project_record`, `hs_measurements_needed`, `hs_record_readings`, `hs_project_write_artifact`, `hs_project_link_design`, `hs_project_status`, `hs_junk_lookup`, `hs_prior_art_search`, `hs_read_board`, `hs_capability_search`, `hs_device_review`, `hs_route_economics`, `hs_what_can_i_build`, `hs_device_lab`, `hs_check_board_parts`, `hs_import_eagle_module`, `hs_record_outcome`, `hs_salvage_resources`, `hs_identify_part`, `hs_battery_runtime`, `hs_prop_hover`, `hs_size_arm_actuators`, `hs_size_rover_drive`, `hs_check_propulsion`, `hs_pick_propulsion`, `hs_route_copper`, `hs_step_fit`, `hs_external_tools`, `hs_trace_current`, `hs_prism_route_metrics`, `hs_atlas_intake`, `hs_rocker_bogie`, `hs_energy_budget`, `hs_price_parts`, `hs_bom_check`, `hs_review_kicad_schematic`, `hs_component_board`, `hs_plan_circuit`, `hs_fem_screen`, `hs_fem_link_check`, `hs_fem_build_cases`, `hs_print_check`, `hs_printed_part_check`, `hs_mesh_to_cad`, `hs_repair_scenario`, `hs_kicad_live_edit`, `hs_firmware_c3_check`, `hs_arm_kinematics`, `hs_motion_sweep`, `hs_rover_chassis`, `hs_adapter_bracket`, `hs_harness_check`.
-Console commands: `hs-doctor`, `hs-tools`, `hs-preflight`, `hs-serve`, `hs-mcp`, `hs-backend-mcp`, `hs-capability-freeze`, `hs-derive`, `hs-mechanical`, `hs-open-repair`, `hs-digital`, `hs-policy`, `hs-materials`, `hs-wiring`.
+Console commands: `hs-doctor`, `hs-tools`, `hs-preflight`, `hs-settle-findings`, `hs-serve`, `hs-mcp`, `hs-backend-mcp`, `hs-capability-freeze`, `hs-derive`, `hs-mechanical`, `hs-open-repair`, `hs-digital`, `hs-policy`, `hs-materials`, `hs-wiring`.
 
 Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST product API, **C** console command.
 
@@ -35,7 +35,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 
 | Area | Modules | Engineering | Lines | Tested | Shipped | Called by a tool | Page |
 |---|---|---|---|---|---|---|---|
-| circuit boards and electronics | 153 | 134 | 42,478 | 120 | 137 | 16 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
+| circuit boards and electronics | 153 | 134 | 42,503 | 120 | 139 | 16 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
 | salvage, donors, repair | 117 | 106 | 30,134 | 111 | 56 | 7 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | mechanical, CAD and FEM | 60 | 56 | 22,510 | 51 | 45 | 13 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
 | AI, agents and models | 61 | 43 | 19,631 | 55 | 52 | 0 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
@@ -63,7 +63,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | donor intake from retained visual inspections (needs the inspection artifact store in a flow) | 1 | 413 |
 | legacy salvage-package CLI (scripts/hardware_splicer.py) | 1 | 129 |
 
-## Undecided: engineering modules nothing shipped reaches and no research line claims (2)
+## Undecided: engineering modules nothing shipped reaches and no research line claims (0)
 
 The 20 largest; all of them, with what reaches each, are in
 [capability_map/not-shipped.md](capability_map/not-shipped.md). Decide per module: wire it into the toolbelt,
@@ -71,8 +71,6 @@ declare it in RESEARCH_LINES, or delete it.
 
 | Module | Status | Lines | Tests | What it says it does |
 |---|---|---|---|---|
-| `finding_evidence` | tests-only | 281 | 1 | Settle a schematic finding on evidence HS has checked itself, so the agent and HS can call... |
-| `settle_findings` | runnable | 94 | 0 | Settle every upheld model-read finding in a folder of boards, and score the verdicts again... |
 
 ## Modules that look like copies of each other
 

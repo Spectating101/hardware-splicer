@@ -1,13 +1,18 @@
 """One command before a board or a harness is built: every check HS can run on a KiCad project or harness, in one report.
 
-    hs-preflight [PROJECT | BOARD.kicad_sch | BOARD.kicad_pro] [--harness FILE] [--model-read] [--offline] [--out FOLDER]
+    hs-preflight [PROJECT | BOARD.kicad_sch | BOARD.kicad_pro] [--harness FILE] [--model-read] [--settle] [--offline]
+                 [--out FOLDER]
 
 It runs, where the inputs and tools exist:
 
 * the schematic review: HS's rules, KiCad's ERC and kicad-happy;
 * the parts check: every part with an LCSC code against LCSC's listing (package against footprint, R/C/L value);
 * the board check: KiCad's DRC with schematic parity, when a ``.kicad_pcb`` sits beside the schematic;
-* with ``--model-read``, a language model's read of the netlist, with each cited connection checked against the netlist;
+* with ``--model-read``, a language model's read of the netlist, with each cited connection checked against the netlist
+  and, when there is a ``.kicad_pcb``, against the board;
+* with ``--settle``, the model read and then, for each finding it upheld, a research agent's datasheet quotes, kept only
+  when HS finds them on the page it fetches (finding_evidence); a finding stays in "stop and look" only as a confirmed
+  defect or while it is unconfirmed;
 * with ``--harness FILE``, a standalone point-to-point wiring harness check (works with or without KiCad files).
 
 The report sorts what was found into "stop and look" and "worth a look", then lists what ran, what did not run and why,
@@ -100,6 +105,14 @@ def _model_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
         title = str(f.get("title", ""))
         if schematic_only and not title.startswith("Schematic only: "):
             title = f"Schematic only: {title}"
+        settled = f.get("settled") or {}
+        verdict = settled.get("verdict")
+        if verdict:
+            proof = "; ".join(f"{s['url']}: \"{s['quote']}\"" for s in settled.get("sources", []) if s.get("verified"))
+            note += f" Settled: {verdict} ({settled.get('why', '')})" + (f". Verified quotes: {proof}" if proof else "") + "."
+            title = f"{verdict[0].upper()}{verdict[1:]}: {title}" if verdict != "unconfirmed" else title
+            # Only a defect HS has a verified source for stays in "stop and look"; the rest is worth a look.
+            upheld = upheld and verdict in ("confirmed defect", "unconfirmed")
         if upheld:
             source = "model read, upheld on a second look"
         elif schematic_only:
@@ -148,7 +161,7 @@ def _harness_rows(res: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
-def run(target: Path | str | None, *, model_read: bool = False, offline: bool = False,
+def run(target: Path | str | None, *, model_read: bool = False, settle: bool = False, offline: bool = False,
         out_dir: Path | str | None = None, steps: dict[str, Callable[..., dict[str, Any]]] | None = None,
         harness: str | Path | None = None) -> dict[str, Any]:
     """Run every check that can run. ``steps`` replaces a check by name (schematic, parts, board, model, harness)."""
@@ -241,7 +254,14 @@ def run(target: Path | str | None, *, model_read: bool = False, offline: bool = 
             def model() -> dict[str, Any]:
                 from . import kicad_model_review as kmr
 
-                return kmr.review_schematic(sch, board_path=pcb) if pcb is not None else kmr.review_schematic(sch)
+                res = kmr.review_schematic(sch, board_path=pcb) if pcb is not None else kmr.review_schematic(sch)
+                if settle:
+                    from . import finding_evidence as fe
+
+                    for f in res.get("findings", []):
+                        if f.get("standing") == "upheld":
+                            f["settled"] = fe.settle(f, board_check=f.get("board_check"))
+                return res
 
             res = attempt("model", "model read of the netlist", steps.get("model", model), _model_rows)
             if res is not None:
@@ -252,6 +272,10 @@ def run(target: Path | str | None, *, model_read: bool = False, offline: bool = 
                 if res.get("board_checked") or "schematic_only" in counts or moved_findings:
                     moved = counts.get("schematic_only", moved_findings)
                     note += f"; {moved} moved to schematic only by the board check"
+                settled = [f["settled"]["verdict"] for f in res.get("findings", []) if f.get("settled")]
+                if settled:
+                    note += "; settled on verified sources: " + ", ".join(
+                        f"{settled.count(v)} {v}" for v in dict.fromkeys(settled))
                 ran[-1]["note"] = note
         else:
             not_run.append({"check": "model read of the netlist", "why": "not asked for: add --model-read (it uses your model plan)"})
@@ -344,10 +368,11 @@ def markdown(report: dict[str, Any]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else list(argv)
-    model_read = "--model-read" in args
+    model_read = "--model-read" in args or "--settle" in args
+    settle = "--settle" in args
     offline = "--offline" in args
     as_json = "--json" in args
-    args = [a for a in args if a not in ("--model-read", "--offline", "--json")]
+    args = [a for a in args if a not in ("--model-read", "--settle", "--offline", "--json")]
     out_dir = None
     if "--out" in args:
         i = args.index("--out")
@@ -367,7 +392,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         target = Path(args[0]) if args else None
-        report = run(target, model_read=model_read, offline=offline, out_dir=out_dir, harness=harness)
+        report = run(target, model_read=model_read, settle=settle, offline=offline, out_dir=out_dir, harness=harness)
     except PreflightError as exc:
         print(f"hs-preflight: {exc}", file=sys.stderr)
         return 2
