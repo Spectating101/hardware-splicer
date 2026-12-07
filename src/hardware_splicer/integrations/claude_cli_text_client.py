@@ -76,3 +76,44 @@ def call_claude_cli_chat(prompt: str, *, model: str | None = None, stage: str | 
     return {"ok": True, "provider": "claude_cli", "model": selected, "content": content,
             "usage": {"input_tokens": usage.get("input_tokens"), "output_tokens": usage.get("output_tokens"),
                       "billing": "Claude plan usage limits, not API billing"}}
+
+
+RESEARCH_TOOLS = ("WebSearch", "WebFetch")
+
+
+def call_claude_cli_research(prompt: str, *, model: str | None = None, max_turns: int = 30, timeout_s: int = 900,
+                             system: str | None = None) -> dict[str, Any]:
+    """Claude with web search and fetch and nothing else (no files, no shell), on the plan, for gathering sources.
+
+    Whatever it returns is a claim: callers fetch the sources themselves before any of it counts."""
+    binary = claude_cli_binary()
+    if shutil.which(binary) is None:
+        return {"ok": False, "error": "claude_cli_unavailable", "message": "claude (Claude Code) not on PATH."}
+    selected = claude_model(model)
+    tools = ",".join(RESEARCH_TOOLS)
+    argv = [binary, "-p", prompt + "\n\nReturn ONLY a single valid JSON object. No Markdown fences or explanatory prose.",
+            "--output-format", "json", "--max-turns", str(int(max_turns)), "--model", selected, "--tools", tools,
+            "--allowedTools", tools, "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands",
+            "--no-session-persistence", "--system-prompt", system or _SYSTEM]
+    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}  # a set key would bill the API
+    try:
+        with tempfile.TemporaryDirectory(prefix="hs-claude-research-") as workspace:
+            done = subprocess.run(argv, cwd=workspace, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                  timeout=max(int(timeout_s), 1), check=False)
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "error": "claude_cli_timeout"}
+    except OSError as exc:
+        return {"ok": False, "error": "claude_cli_spawn_failed", "message": type(exc).__name__}
+    try:
+        payload = json.loads(done.stdout)
+    except ValueError:
+        return {"ok": False, "error": "claude_cli_nonzero_exit" if done.returncode else "claude_cli_bad_output"}
+    if payload.get("is_error") or done.returncode:
+        detail = str(payload.get("result") or payload.get("subtype") or "").lower()
+        limited = any(w in detail for w in ("limit", "quota", "usage"))
+        return {"ok": False, "error": "claude_cli_usage_limit" if limited else "claude_cli_error", "detail": detail[:200]}
+    content = str(payload.get("result") or "").strip()
+    if content.startswith("```"):
+        content = "\n".join(content.splitlines()[1:-1]).strip()
+    return {"ok": bool(content), "provider": "claude_cli", "model": selected, "content": content,
+            "turns": payload.get("num_turns"), **({} if content else {"error": "claude_cli_empty_response"})}

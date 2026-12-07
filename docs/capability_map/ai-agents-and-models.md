@@ -39,13 +39,13 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `derivative_reuse` | 129 | 1 | product | MRC | End-to-end deterministic derivative reuse prediction and adjudication. This module composes capability-manifest diffing with selective evidence impact. The prediction is content-hashed before any oute... |
 | `vision_targets` | 124 | 1 | product | TMRC | (no description) |
 | `integrations.llm_policy` | 122 | 15 | product | TMRC | Central LLM-first vs offline policy for Hardware-Splicer. |
+| `integrations.claude_cli_text_client` | 119 | 0 | product | TMRC | Claude as a text model through Claude Code's headless mode, on the owner's Claude plan (no API billing). ``claude -p`` signed in with a Pro or Max plan draws on the plan's usage limits. Two things kee... |
 | `captured_model_materialization` | 101 | 1 | research | - | Materialize one exact model member from a captured vendor payload in memory. No archive member is written by this layer. The outer payload and requested member must both match the immutable capture ma... |
 | `llm_response_cache` | 95 | 1 | product | TMRC | Disk cache for text LLM responses (repeat dev runs, benchmarks). |
 | `compose_failure` | 90 | 1 | product | TMRC | Structured compose failure payloads (gate 3.9). |
 | `build_verdict` | 88 | 2 | product | MRC | A compact verdict for an agent: what a build found and what can be done about it. A full build result is tens of kilobytes. An agent reads it through one tool call, so the full result costs more than ... |
 | `project_compatibility` | 85 | 1 | product | MRC | Compatibility boundary for durable project envelopes. The filesystem store deliberately remains small and strict. This module wraps its envelope validation so schema evolution is explicit, determinist... |
 | `operator_review_bridge` | 82 | 1 | research | - | Provider-neutral LLM review over HS-generated, non-authoritative engineering checks. The operator is an advisory reader: it cannot mutate measurements, confer release status, or substitute a model jud... |
-| `integrations.claude_cli_text_client` | 78 | 0 | product | TMRC | Claude as a text model through Claude Code's headless mode, on the owner's Claude plan (no API billing). ``claude -p`` signed in with a Pro or Max plan draws on the plan's usage limits. Two things kee... |
 | `integrations.copilot_cli_text_client` | 75 | 0 | product | TMRC | Explicitly opt-in, tools-disabled Copilot CLI text provider for HS project AI. This executes an existing configured identity as a text model, not an engineering tool runner. Its claims remain proposal... |
 | `_version` | 3 | 2 | product | TMRC | Hardware-Splicer Splice Agent. |
 | `mission_store` (plumbing) | 1977 | 11 | product | MRC | Append-only fabrication missions anchored beside a project. The agent proposes; Hardware-Splicer decides what is recorded. Evaluations are written only by HS itself. State is replayed from the event l... |

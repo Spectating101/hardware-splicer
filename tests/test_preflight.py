@@ -295,3 +295,19 @@ def test_preflight_passes_adjacent_pcb_to_model_read(tmp_path, monkeypatch):
     preflight.run(project(no_pcb_dir, pcb=False), model_read=True, steps=only_non_model)
     assert seen[-1] == ((no_pcb_dir / "amp.kicad_sch").resolve(), None)
 
+
+def test_a_settled_finding_is_sorted_by_its_verdict(tmp_path):
+    def finding(title, verdict):
+        return {"title": title, "message": "m", "why": "w", "standing": "upheld", "components": ["U1"],
+                "connections": [{"ref": "U1", "pin": "1", "net": "VCC"}],
+                "settled": {"verdict": verdict, "why": "1 of 1 quoted sources verified by HS",
+                            "sources": [{"url": "https://maker.example/ds.pdf", "quote": "pin 1 is VCC", "verified": True}]}}
+    res = {"ran": True, "findings": [finding("A", "confirmed defect"), finding("B", "not a defect"),
+                                     finding("C", "unconfirmed"), finding("D", "harmless by design")], "counts": {}}
+    rows = preflight._model_rows(res)
+    stop = [r["title"] for r in rows if r["tier"] == "stop"]
+    look = [r["title"] for r in rows if r["tier"] == "look"]
+    assert stop == ["Confirmed defect: A", "C"]
+    assert look == ["Not a defect: B", "Harmless by design: D"]
+    assert 'https://maker.example/ds.pdf: "pin 1 is VCC"' in rows[0]["detail"]
+
