@@ -245,7 +245,12 @@ def check_finding(
         return {"status": "not on the board", "details": missing}
 
     net_counts = _net_pad_counts(board_refs)
+    # A demoting check must not demote on doubt: a difference counts only when the board really wires the pin to
+    # something else. Names that differ while the pads on the net are the same (a renamed sheet, a net KiCad named
+    # from another pin) are the same net; pins the board numbers differently, or nets that cannot be compared, leave
+    # the finding as it was ("cannot tell").
     diffs: list[str] = []
+    unclear: list[str] = []
     checked_conns = 0
     for c in conns:
         ref = str(c.get("ref") or "")
@@ -256,7 +261,8 @@ def check_finding(
         checked_conns += 1
         pads = board_refs[ref].get("pads") or {}
         if pin not in pads:
-            diffs.append(f"schematic: {ref} pin {pin} on {cited or '(unconnected)'}; board: {ref} has no pad {pin}")
+            unclear.append(f"{ref} pin {pin} has no pad of that name on the board (the footprint numbers its pads "
+                           f"{', '.join(sorted(pads)[:6]) or 'differently'}), so the connection cannot be compared")
             continue
         pad_val = pads[pin]
         pad_nets: list[str | None] = pad_val if isinstance(pad_val, list) else [pad_val]
@@ -264,18 +270,27 @@ def check_finding(
             if not all(_is_unconnected_on_board(n, net_counts) for n in pad_nets):
                 board_desc = _format_board_nets(pad_nets)
                 diffs.append(f"schematic: {ref} pin {pin} on (unconnected); board: {ref} pad {pin} on {board_desc}")
+            continue
+        if all(n is not None and normalise_net(n) == normalise_net(cited) for n in pad_nets):
+            continue
+        if len(pad_nets) != 1 or pad_nets[0] is None:
+            diffs.append(f"schematic: {ref} pin {pin} on {cited}; board: {ref} pad {pin} on {_format_board_nets(pad_nets)}")
+            continue
+        same = _compare_members(cited, pad_nets[0], schematic_nets, board_refs)
+        if same is True:
+            continue  # one net under two names
+        if same is None:
+            unclear.append(f"schematic: {ref} pin {pin} on {cited}; board: {ref} pad {pin} on {pad_nets[0]}; the names "
+                           "differ and the pads on the two nets cannot be compared")
         else:
-            norm_cited = normalise_net(cited)
-            if (len(pad_nets) == 1 and pad_nets[0] is not None and schematic_nets is not None
-                    and _same_members(cited, pad_nets[0], schematic_nets, board_refs)):
-                continue  # an unnamed net KiCad named from a different pin in each file: same pads, same net
-            if not all(n is not None and normalise_net(n) == norm_cited for n in pad_nets):
-                note = _mismatch_note(cited, pad_nets[0]) if len(pad_nets) == 1 else ""
-                board_desc = _format_board_nets(pad_nets)
-                diffs.append(f"schematic: {ref} pin {pin} on {cited}; board: {ref} pad {pin} on {board_desc}{note}")
+            diffs.append(f"schematic: {ref} pin {pin} on {cited}; board: {ref} pad {pin} on {pad_nets[0]}, and the "
+                         f"pads on that net differ ({same})")
 
     sch_comps = schematic_components or {}
+    about_footprint = bool(re.search(r"footprint|package|land pattern|pad|symbol|pinout|pin-?out",
+                                     " ".join(str(finding.get(k) or "") for k in ("title", "message", "why")), re.I))
     checked_fps = 0
+    notes: list[str] = []
     for ref in refs:
         sch_fp = str((sch_comps.get(ref) or {}).get("footprint") or "").strip()
         pcb_fp = str(board_refs[ref].get("footprint") or "").strip()
@@ -284,10 +299,14 @@ def check_finding(
             # The library nickname before ":" is the designer's local library table, and a board often stores the
             # footprint under another nickname or none; the footprint itself is the name after it.
             if _footprint_name(sch_fp) != _footprint_name(pcb_fp):
-                diffs.append(f"{ref} footprint differs: schematic has {sch_fp}; board has {pcb_fp or '(none)'}")
+                line = f"{ref} footprint differs: schematic has {sch_fp}; board has {pcb_fp or '(none)'}"
+                # A renamed footprint is a correction only when the finding is about the footprint or pinout.
+                (diffs if about_footprint else notes).append(line)
 
     if diffs:
-        return {"status": "board differs", "details": diffs}
+        return {"status": "board differs", "details": diffs + unclear + notes}
+    if unclear:
+        return {"status": "cannot tell", "details": unclear + notes}
     if checked_conns == 0 and checked_fps == 0:
         return {
             "status": "cannot tell",
@@ -300,26 +319,31 @@ def check_finding(
     if checked_fps:
         word = "footprint matches" if checked_fps == 1 else "footprints match"
         parts.append(f"{checked_fps} {word}")
-    return {"status": "board agrees", "details": [f"{' and '.join(parts)} on the board."]}
+    return {"status": "board agrees", "details": [f"{' and '.join(parts)} on the board."] + notes}
 
 
-_AUTO_NAMED = re.compile(r"^/?(?:.*/)?(?:Net-\(|unconnected-\()")
-
-
-def _same_members(cited: str, board_net: str, schematic_nets: dict[str, list[dict[str, str]]],
-                  board_refs: dict[str, Any]) -> bool:
-    """Two net names for one net: both auto-named by KiCad (Net-(U7-PCM_DOUT), Net-(R69-Pad2)), and the fitted pads on
-    the board net are exactly the schematic net's pins. Named nets are never matched this way."""
-    if not (_AUTO_NAMED.match(cited) and _AUTO_NAMED.match(board_net)):
-        return False
+def _compare_members(cited: str, board_net: str, schematic_nets: dict[str, list[dict[str, str]]] | None,
+                     board_refs: dict[str, Any]) -> bool | str | None:
+    """True when the board net carries exactly the schematic net's pins; a short description of the difference when it
+    does not; None when the two cannot be compared (no schematic nets, or a member pin the board numbers otherwise)."""
+    if schematic_nets is None or cited not in schematic_nets:
+        return None
     sch = {(n["ref"], n["pin"]) for n in schematic_nets.get(cited) or []}
+    for ref, pin in sch:
+        if ref in board_refs and pin not in (board_refs[ref].get("pads") or {}):
+            return None
     board = set()
     for ref, fp in board_refs.items():
         for pad, net in (fp.get("pads") or {}).items():
             nets = net if isinstance(net, list) else [net]
             if board_net in nets:
                 board.add((ref, pad))
-    return bool(sch) and sch == board
+    sch_on_board = {(r, p) for r, p in sch if r in board_refs}
+    if sch_on_board == board:
+        return True
+    only_sch = sorted(f"{r}.{p}" for r, p in sch_on_board - board)[:4]
+    only_board = sorted(f"{r}.{p}" for r, p in board - sch_on_board)[:4]
+    return f"only in the schematic: {', '.join(only_sch) or 'none'}; only on the board: {', '.join(only_board) or 'none'}"
 
 
 def _footprint_name(lib_id: str) -> str:

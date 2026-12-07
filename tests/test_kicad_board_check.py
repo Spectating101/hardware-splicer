@@ -118,16 +118,19 @@ def test_check_finding_reports_board_differs_for_pad_net_and_footprint_mismatche
     assert no_net["status"] == "board differs"
     assert no_net["details"] == ["schematic: U5 pin 6 on VCC; board: U5 pad 6 on (no net)"]
 
-    other_net = kbc.check_finding(
-        {"components": ["U5"], "connections": [{"ref": "U5", "pin": "1", "net": "/SDA"}]},
-        {"U5": {"footprint": "Package_SO:SOIC-8"}},
-        view,
-    )
+    other = {"components": ["U5"], "connections": [{"ref": "U5", "pin": "1", "net": "/SDA"}]}
+    # Names alone are not enough to demote a finding: without the schematic's nets it cannot tell.
+    unsure = kbc.check_finding(other, {"U5": {"footprint": "Package_SO:SOIC-8"}}, view)
+    assert unsure["status"] == "cannot tell"
+    # With them, the board's /SCL net carries pins the schematic's /SDA net does not: a real difference.
+    other_net = kbc.check_finding(other, {"U5": {"footprint": "Package_SO:SOIC-8"}}, view,
+                                  {"/SDA": [{"ref": "U5", "pin": "1"}, {"ref": "U9", "pin": "3"}]})
     assert other_net["status"] == "board differs"
-    assert "schematic: U5 pin 1 on /SDA; board: U5 pad 1 on /SCL" in other_net["details"]
+    assert any(d.startswith("schematic: U5 pin 1 on /SDA; board: U5 pad 1 on /SCL") for d in other_net["details"])
 
     jack = kbc.check_finding(
         {
+            "title": "Jack J1 is drawn with a resistor footprint",
             "components": ["J1"],
             "connections": [{"ref": "J1", "pin": "1", "net": "GND"}, {"ref": "J1", "pin": "2", "net": "/SCL"}],
         },
@@ -183,13 +186,30 @@ def test_sheet_path_net_is_treated_as_different_from_root_net():
     assert kbc.normalise_net("/SCL") == kbc.normalise_net("/SCL") == kbc.normalise_net("SCL")
 
     view = kbc.board_view(KICAD8_PCB)
-    res = kbc.check_finding(
-        {"components": ["U5"], "connections": [{"ref": "U5", "pin": "2", "net": "/Power/NMI"}]},
-        {"U5": {"footprint": "Package_SO:SOIC-8"}},
-        view,
-    )
+    finding = {"components": ["U5"], "connections": [{"ref": "U5", "pin": "2", "net": "/Power/NMI"}]}
+    assert kbc.check_finding(finding, {"U5": {"footprint": "Package_SO:SOIC-8"}}, view)["status"] == "cannot tell"
+    res = kbc.check_finding(finding, {"U5": {"footprint": "Package_SO:SOIC-8"}}, view,
+                            {"/Power/NMI": [{"ref": "U5", "pin": "2"}, {"ref": "R18", "pin": "1"}]})
     assert res["status"] == "board differs"
     assert any("/Power/NMI" in d and "NMI" in d for d in res["details"])
+
+
+def test_a_renamed_sheet_or_a_renamed_footprint_does_not_demote_a_finding():
+    board = {"refs": {"U5": {"footprint": "npm1300_qeaa:QFN32_5X5_NOR", "value": "x", "dnp": False, "exclude_from_bom": False,
+                             "exclude_from_board": False, "pads": {"23": "/move_v10_2/CC1"}},
+                      "R28": {"footprint": "R_0402", "value": "5k1", "dnp": False, "exclude_from_bom": False,
+                              "exclude_from_board": False, "pads": {"1": "/move_v10_2/CC1", "2": "GND"}},
+                      "D8": {"footprint": "SOD-323", "value": "x", "dnp": False, "exclude_from_bom": False,
+                             "exclude_from_board": False, "pads": {"1": "A", "2": "B"}}}}
+    nets = {"/move_v12_2/CC1": [{"ref": "U5", "pin": "23"}, {"ref": "R28", "pin": "1"}]}
+    finding = {"title": "External pull-downs on CC1 in parallel with the PMIC's", "components": ["U5", "R28"],
+               "connections": [{"ref": "U5", "pin": "23", "net": "/move_v12_2/CC1"}, {"ref": "R28", "pin": "1", "net": "/move_v12_2/CC1"}]}
+    sch = {"U5": {"footprint": "move_v10:QFN32_5X5MC_MCH"}, "R28": {"footprint": "R_0402"}}
+    res = kbc.check_finding(finding, sch, board, nets)
+    assert res["status"] == "board agrees"  # same pads on the net; the sheet was renamed
+    assert any("footprint differs" in d for d in res["details"])  # noted, not a demotion: the finding is not about it
+    diode = {"title": "Q2 body diode bypasses the switch", "components": ["D8"], "connections": [{"ref": "D8", "pin": "A", "net": "X"}]}
+    assert kbc.check_finding(diode, {}, board, {"X": [{"ref": "D8", "pin": "A"}]})["status"] == "cannot tell"
 
 
 def test_cli_prints_board_summary_json(tmp_path, capsys):
@@ -224,8 +244,8 @@ def test_an_unnamed_net_named_from_another_pin_on_the_board_is_the_same_net_when
     assert check_finding(finding, {}, board, same)["status"] == "board agrees"
     wider = {"Net-(U7-PCM_DOUT)": [{"ref": "U7", "pin": "25"}]}  # the board joins a pad the schematic does not
     assert check_finding(finding, {}, board, wider)["status"] == "board differs"
-    assert check_finding(finding, {}, board)["status"] == "board differs"  # without the schematic nets it cannot say
+    assert check_finding(finding, {}, board)["status"] == "cannot tell"  # without the schematic nets it cannot say
     named = {"/NMI": [{"ref": "U7", "pin": "25"}, {"ref": "R69", "pin": "2"}]}
     finding_named = {"components": ["U7"], "connections": [{"ref": "U7", "pin": "25", "net": "/NMI"}]}
-    assert check_finding(finding_named, {}, board, named)["status"] == "board differs"  # named nets match by name only
+    assert check_finding(finding_named, {}, board, named)["status"] == "board agrees"  # same pads: one net, two names
 
