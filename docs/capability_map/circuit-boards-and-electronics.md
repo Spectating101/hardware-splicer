@@ -57,6 +57,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `circuit_synthesis.relay_switch_planner` | 294 | 0 | product | TMRC | Bounded relay/load-switch topology planner. |
 | `electrical_contract_truth` | 291 | 2 | product | TMRC | Structured electrical truth accessors for catalog modules. Only explicit machine-readable catalog/component-contract fields count as electrical authority here. Human summaries, warnings, labels and mo... |
 | `pcb.drc` | 291 | 1 | product | TMRC | Design Rule Check for generated PcbGeometry (Python engine port). |
+| `finding_evidence` | 281 | 1 | tests-only | - | Settle a schematic finding on evidence HS has checked itself, so the agent and HS can call it done. A finding from the model read rests on three things: what the schematic connects, what is on the bui... |
 | `circuit_synthesis.semantic_planner_selector` | 270 | 4 | product | TMRC | Typed semantic selection for bounded circuit-synthesis planners. The bounded planners are deterministic engineering machinery. This module replaces raw prose keyword dispatch with a model-visible plan... |
 | `circuit_synthesis.analog_conditioning_planner` | 269 | 0 | product | TMRC | Bounded analog sensor-to-ADC conditioning planner. |
 | `integrations.kicad_mcp_pro` | 269 | 0 | product | TMRC | Edit a KiCad board in a running KiCad through kicad-mcp-pro, on a copy, then recheck it with HS's own checks. kicad-mcp-pro (AGPL-3.0, https://github.com/oaslananka/kicad-mcp-pro) is run as a separate... |
@@ -115,6 +116,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.ibom_bridge` | 97 | 2 | product | TMRC | InteractiveHtmlBom glue — best-effort HTML BOM from .kicad_pcb. |
 | `netlist.ir` | 97 | 8 | product | TMRC | Circuit netlist intermediate representation. |
 | `_pcbnew_helpers.clear_silk_labels` | 95 | 0 | product | TMRC | Move footprint reference labels off copper and off other silkscreen, in KiCad's own Python. python clear_silk_labels.py board.kicad_pcb [REF ...] For each named footprint (all footprints when none are... |
+| `settle_findings` | 94 | 0 | runnable | - | Settle every upheld model-read finding in a folder of boards, and score the verdicts against judged answers. PYTHONPATH=src python -m hardware_splicer.settle_findings BOARDS_DIR --out RESULT.json [--a... |
 | `backends.tscircuit` | 93 | 0 | product | TMRC | (no description) |
 | `board_catalog` | 87 | 1 | product | MRC | Microcontroller boards from PlatformIO's board definitions (Apache-2.0, pinned snapshot), and checks that use them. PlatformIO describes several hundred ESP32, ESP8266, AVR and RP2040 boards: chip, cl... |
 | `integrations.circuit_json_adapter` | 87 | 2 | product | TMRC | Adapter: CircuitNetlist / build graph → tscircuit circuit-json subset. |

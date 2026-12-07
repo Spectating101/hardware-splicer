@@ -5,3 +5,5 @@ line claims them: wire, declare or delete each. Status meanings: [CAPABILITY_MAP
 
 | Module | Status | Area | Lines | Tests | Reached from | What it says it does |
 |---|---|---|---|---|---|---|
+| `finding_evidence` | tests-only | circuit boards and electronics | 281 | 1 | settle_findings | Settle a schematic finding on evidence HS has checked itself, so the agent and HS can call it done. A finding from the m... |
+| `settle_findings` | runnable | circuit boards and electronics | 94 | 0 | - | Settle every upheld model-read finding in a folder of boards, and score the verdicts against judged answers. PYTHONPATH=... |

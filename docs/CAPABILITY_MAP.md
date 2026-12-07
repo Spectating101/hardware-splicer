@@ -6,15 +6,15 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**652 modules, 191,460 lines; 565 referenced by a test; 56 called by an engine tool.**
+**654 modules, 191,876 lines; 566 referenced by a test; 56 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 502 | 154,154 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 502 | 154,195 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 142 | 35,557 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
-| runnable | 0 | 0 | has its own `python -m` main, and nothing shipped imports it |
-| tests-only | 3 | 274 | only tests import it |
+| runnable | 1 | 94 | has its own `python -m` main, and nothing shipped imports it |
+| tests-only | 4 | 555 | only tests import it |
 | unreached | 0 | 0 | nothing imports it, not even a test |
 
 ## Entry surfaces
@@ -35,10 +35,10 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 
 | Area | Modules | Engineering | Lines | Tested | Shipped | Called by a tool | Page |
 |---|---|---|---|---|---|---|---|
-| circuit boards and electronics | 151 | 132 | 42,103 | 119 | 137 | 16 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
+| circuit boards and electronics | 153 | 134 | 42,478 | 120 | 137 | 16 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
 | salvage, donors, repair | 117 | 106 | 30,134 | 111 | 56 | 7 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | mechanical, CAD and FEM | 60 | 56 | 22,510 | 51 | 45 | 13 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
-| AI, agents and models | 61 | 43 | 19,590 | 55 | 52 | 0 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
+| AI, agents and models | 61 | 43 | 19,631 | 55 | 52 | 0 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
 | parts, BOM and sourcing | 55 | 41 | 18,244 | 50 | 45 | 2 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
 | other | 68 | 56 | 17,812 | 53 | 52 | 2 | [other](capability_map/other.md) |
 | projects, reviews and evidence | 70 | 42 | 17,633 | 59 | 62 | 3 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
@@ -63,7 +63,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | donor intake from retained visual inspections (needs the inspection artifact store in a flow) | 1 | 413 |
 | legacy salvage-package CLI (scripts/hardware_splicer.py) | 1 | 129 |
 
-## Undecided: engineering modules nothing shipped reaches and no research line claims (0)
+## Undecided: engineering modules nothing shipped reaches and no research line claims (2)
 
 The 20 largest; all of them, with what reaches each, are in
 [capability_map/not-shipped.md](capability_map/not-shipped.md). Decide per module: wire it into the toolbelt,
@@ -71,6 +71,8 @@ declare it in RESEARCH_LINES, or delete it.
 
 | Module | Status | Lines | Tests | What it says it does |
 |---|---|---|---|---|
+| `finding_evidence` | tests-only | 281 | 1 | Settle a schematic finding on evidence HS has checked itself, so the agent and HS can call... |
+| `settle_findings` | runnable | 94 | 0 | Settle every upheld model-read finding in a folder of boards, and score the verdicts again... |
 
 ## Modules that look like copies of each other
 

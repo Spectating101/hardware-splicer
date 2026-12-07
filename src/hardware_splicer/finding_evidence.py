@@ -1,0 +1,281 @@
+"""Settle a schematic finding on evidence HS has checked itself, so the agent and HS can call it done.
+
+A finding from the model read rests on three things: what the schematic connects, what is on the built board, and
+how the part behaves. The first is checked against the netlist when the finding is made, the second by
+``kicad_board_check``. This module gathers the third. A research agent (web search and fetch, nothing else) finds
+the manufacturer's document for each part the claim depends on, and, when the project's repository is known, the
+project's own files (BOM, firmware, documentation) that bear on it, and quotes the line that decides it. HS then
+fetches every source itself and keeps a quote only if the words are on that page. The agent's opinion counts for
+nothing on its own.
+
+Final verdicts, decided by rule:
+
+* ``not on the board``: the board check found a part the finding needs not fitted or absent (no agent is asked).
+* ``schematic only``: the board check found the PCB differs from what the finding cites (no agent is asked), or the
+  agent says the built board corrects it and a project source it quotes is verified.
+* ``confirmed defect``: the board agrees, the agent says it is a defect, and at least one manufacturer quote is verified.
+* ``harmless by design``: the agent says so and a project or manufacturer quote it rests on is verified.
+* ``not a defect``: the agent says the claim about the part is wrong and a manufacturer quote showing it is verified.
+* ``unconfirmed``: anything else. A source that cannot be fetched, or a quote not found on it, never counts.
+
+Not checked: whether the agent quoted the line that matters rather than a nearby one. A verified quote proves the
+words exist on the page; a second reader can still disagree with what they mean.
+"""
+from __future__ import annotations
+
+import io
+import json
+import re
+import unicodedata
+from typing import Any, Callable, Iterable
+
+SCHEMA = "hardware_splicer.finding_evidence.v1"
+AGENT_VERDICTS = ("real defect", "schematic only", "harmless by design", "not a defect", "cannot verify")
+FINAL_VERDICTS = ("confirmed defect", "schematic only", "not on the board", "harmless by design", "not a defect",
+                  "unconfirmed")
+MAX_SOURCES = 6
+MAX_FETCH_BYTES = 15_000_000
+BOUNDARY = ("Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, "
+            "not that they were read correctly; nothing was built or measured.")
+
+SYSTEM = ("You check electronics design findings against manufacturers' datasheets and the project's own files. You quote "
+          "exactly, cite the page you quote from, and say when you cannot find something.")
+
+PROMPT = """A schematic reviewer raised the finding below on a real board. Decide whether it holds, using sources you can
+quote, not memory.
+
+FINDING
+{finding}
+
+WHAT THE SCHEMATIC CONNECTS (the parts the finding names, from the netlist)
+{netlist}
+
+WHAT THE PCB FILE SHOWS
+{board}
+
+{project}
+
+Do this:
+1. For each part the claim depends on, find the manufacturer's datasheet or a standard (search for the part number). Copy
+   the exact sentence or table row that decides the claim (a pin function, a rating, a requirement), at most 40 words,
+   word for word as it appears on the page you fetched. Give that page's URL. A distributor page that reproduces the
+   maker's text is acceptable when the maker's own page will not load; say which it is.
+   Prefer the maker's PDF (for TI, https://www.ti.com/lit/ds/symlink/<part>.pdf): your quotes are checked by
+   fetching the URL you give, and pages built by script in the browser often come back nearly empty.
+2. {project_step}
+3. Decide one verdict:
+   - "real defect": the claim is right about the part, and as built the circuit misbehaves or a part is overstressed.
+   - "schematic only": the claim is right about the schematic, but the project's own files show the built board or the
+     fitted part is different.
+   - "harmless by design": the condition exists but the project's files show it does not matter (the feature is unused,
+     the part is not fitted, the firmware never relies on it).
+   - "not a defect": the claim about the part is wrong (the datasheet says otherwise).
+   - "cannot verify": you could not find a source that settles it.
+
+Label each source by whose it is. "project" means anything from the board's own makers: its repository, BOM, firmware,
+documentation, wiki, product page or shop listing, even when the same company also makes chips. "manufacturer" means
+the maker of the part in question (its datasheet or application note). "standard" is a published standard;
+"distributor" is a third party reproducing a maker's document.
+
+Return one JSON object:
+{{"verdict": "<one of the five>", "reason": "<two sentences at most>",
+ "sources": [{{"kind": "manufacturer" | "standard" | "distributor" | "project", "url": "<page you fetched>",
+              "quote": "<exact words from that page>", "supports": "<what the quote shows, one sentence>"}}]}}
+Give at most {max_sources} sources, the ones the verdict rests on.
+"""
+
+PROJECT_STEP = ("Look in the project's repository ({repo} at {ref}) for files that bear on this: the BOM or production "
+                "files (which part is fitted, what is not populated), firmware or device tree (whether the feature is "
+                "used), the README. Fetch them from raw.githubusercontent.com or the GitHub web page and quote the line.")
+NO_PROJECT_STEP = "The project's repository is not known; rely on the manufacturer's documents only."
+
+
+# ------------------------------------------------------------------------------------------------------ sources
+
+
+def _normalise(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text).replace("­", "")
+    text = re.sub(r"[‐-―−]", "-", text)
+    text = re.sub(r"[‘’‚‛]", "'", text)
+    text = re.sub(r"[“”„‟]", '"', text)
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def _alnum(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", _normalise(text))
+
+
+def quote_found(quote: str, page_text: str) -> bool:
+    """The quote's words are on the page: exactly after whitespace and dash normalisation, or, for text pulled out of a
+    PDF table where spacing and punctuation are lost, as the same run of letters and digits. Very short quotes do not
+    count: four words can be found almost anywhere."""
+    quote = str(quote or "")
+    if len(re.findall(r"[A-Za-z0-9]+", quote)) < 4:
+        return False
+    if _normalise(quote) in _normalise(page_text):
+        return True
+    needle = _alnum(quote)
+    return len(needle) >= 20 and needle in _alnum(page_text)
+
+
+def fetch_text(url: str, *, timeout_s: float = 60.0) -> tuple[str | None, str]:
+    """Fetch a page or PDF and return (text, note). Text is None when it could not be read."""
+    import httpx
+
+    if not re.match(r"^https?://", str(url or "")):
+        return None, "not an http(s) URL"
+    response = None
+    for attempt in range(2):  # some vendor sites drop the first connection
+        try:
+            with httpx.Client(follow_redirects=True, timeout=timeout_s,
+                              headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) hardware-splicer-evidence-check"}) as client:
+                response = client.get(url)
+            break
+        except httpx.HTTPError as exc:
+            if attempt:
+                return None, f"could not fetch ({type(exc).__name__})"
+    if response.status_code >= 400:
+        return None, f"HTTP {response.status_code}"
+    body = response.content[:MAX_FETCH_BYTES]
+    kind = response.headers.get("content-type", "").lower()
+    if body[:5] == b"%PDF-" or "pdf" in kind:
+        try:
+            from pypdf import PdfReader
+
+            reader = PdfReader(io.BytesIO(body))
+            return "\n".join((page.extract_text() or "") for page in reader.pages), "PDF"
+        except Exception as exc:  # noqa: BLE001 - a broken PDF is a source that cannot be read, nothing more
+            return None, f"PDF could not be read ({type(exc).__name__})"
+    text = response.text
+    if "html" in kind or text.lstrip()[:15].lower().startswith(("<!doctype", "<html")):
+        from bs4 import BeautifulSoup
+
+        soup = BeautifulSoup(text, "html.parser")
+        for tag in soup(["script", "style", "noscript"]):
+            tag.decompose()
+        return soup.get_text(" "), "HTML"
+    return text, "text"
+
+
+def verify_sources(sources: Iterable[dict[str, Any]],
+                   fetch: Callable[[str], tuple[str | None, str]] = fetch_text) -> list[dict[str, Any]]:
+    """Each source with "verified" (the quote is on the page HS fetched) and "check" (what HS found)."""
+    out = []
+    cache: dict[str, tuple[str | None, str]] = {}
+    for source in list(sources)[:MAX_SOURCES]:
+        if not isinstance(source, dict):
+            continue
+        url = str(source.get("url") or "")
+        if url not in cache:
+            cache[url] = fetch(url)
+        text, note = cache[url]
+        if text is None:
+            verified, check = False, f"not verified: {note}"
+        elif quote_found(str(source.get("quote") or ""), text):
+            verified, check = True, f"quote found on the page ({note})"
+        else:
+            verified, check = False, f"not verified: the quote is not on the page ({note})"
+        out.append({"kind": str(source.get("kind") or ""), "url": url, "quote": str(source.get("quote") or ""),
+                    "supports": str(source.get("supports") or ""), "verified": verified, "check": check})
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------ verdicts
+
+
+def _netlist_lines(finding: dict[str, Any], model: dict[str, Any] | None) -> str:
+    if not model:
+        return "(not given)"
+    from .kicad_model_review import digest
+
+    refs = {str(r) for r in finding.get("components") or []} | {str(c.get("ref")) for c in finding.get("connections") or []
+                                                                 if isinstance(c, dict) and c.get("ref")}
+    lines = digest(model).splitlines()
+    keep, take = [], False
+    for line in lines:
+        if line == "NETS":
+            break
+        if line and not line.startswith(" "):
+            take = line.split(" ", 1)[0] in refs
+        if take:
+            keep.append(line)
+    return "\n".join(keep) or "(the named parts are not in the netlist)"
+
+
+def _finding_text(finding: dict[str, Any]) -> str:
+    keep = {k: finding.get(k) for k in ("title", "message", "why", "components", "connections") if finding.get(k)}
+    return json.dumps(keep, indent=1, ensure_ascii=False)
+
+
+def decide(board_status: str | None, agent_verdict: str | None, sources: list[dict[str, Any]]) -> str:
+    """The final verdict from the board check, the agent's verdict and which of its sources HS verified."""
+    if board_status == "not on the board":
+        return "not on the board"
+    if board_status == "board differs":
+        return "schematic only"
+    maker = any(s["verified"] and s["kind"] in ("manufacturer", "standard", "distributor") for s in sources)
+    project = any(s["verified"] and s["kind"] == "project" for s in sources)
+    if agent_verdict == "real defect" and maker:
+        return "confirmed defect"
+    if agent_verdict == "not a defect" and maker:
+        return "not a defect"
+    if agent_verdict == "harmless by design" and (project or maker):
+        return "harmless by design"
+    if agent_verdict == "schematic only" and project:
+        return "schematic only"
+    return "unconfirmed"
+
+
+def _loads(text: str) -> dict[str, Any] | None:
+    try:
+        data = json.loads(text)
+    except ValueError:
+        match = re.search(r"\{.*\}", text, re.S)
+        if not match:
+            return None
+        try:
+            data = json.loads(match.group(0))
+        except ValueError:
+            return None
+    return data if isinstance(data, dict) else None
+
+
+def settle(finding: dict[str, Any], *, model: dict[str, Any] | None = None, board_check: dict[str, Any] | None = None,
+           repo: str | None = None, ref: str | None = None, ask: Callable[[str], dict[str, Any]] | None = None,
+           fetch: Callable[[str], tuple[str | None, str]] = fetch_text, model_name: str = "sonnet",
+           timeout_s: int = 900) -> dict[str, Any]:
+    """Settle one finding. ``ask`` takes the prompt and returns ``{ok, content}``; the default is the research agent."""
+    board_check = board_check or finding.get("board_check")
+    status = (board_check or {}).get("status")
+    base = {"schema_version": SCHEMA, "title": finding.get("title"), "board_check": board_check, "claim_boundary": BOUNDARY}
+    if status in ("not on the board", "board differs"):
+        return {**base, "verdict": decide(status, None, []), "agent": None, "sources": [],
+                "why": "decided by the board check; no sources were needed"}
+    if board_check is None:
+        board_text = "No PCB file was checked."
+    else:
+        board_text = f"{status}: " + "; ".join(board_check.get("details") or [])
+    project = f"PROJECT\n{repo} at {ref}" if repo else ""
+    prompt = PROMPT.format(finding=_finding_text(finding), netlist=_netlist_lines(finding, model), board=board_text,
+                           project=project, max_sources=MAX_SOURCES,
+                           project_step=PROJECT_STEP.format(repo=repo, ref=ref or "its default branch") if repo
+                           else NO_PROJECT_STEP)
+    if ask is None:
+        from .integrations.claude_cli_text_client import call_claude_cli_research
+
+        def ask(p: str) -> dict[str, Any]:
+            return call_claude_cli_research(p, model=model_name, timeout_s=timeout_s, system=SYSTEM)
+    reply = ask(prompt)
+    data = _loads(str(reply.get("content") or "")) if reply.get("ok") else None
+    if data is None:
+        return {**base, "verdict": "unconfirmed", "agent": None, "sources": [],
+                "why": f"the research agent gave no usable answer ({reply.get('error') or 'unreadable reply'})"}
+    agent = str(data.get("verdict") or "").strip().lower()
+    if agent not in AGENT_VERDICTS:
+        agent = "cannot verify"
+    sources = verify_sources(data.get("sources") or [], fetch)
+    verdict = decide(status, agent, sources)
+    verified = sum(s["verified"] for s in sources)
+    return {**base, "verdict": verdict, "agent": {"verdict": agent, "reason": str(data.get("reason") or "")[:600]},
+            "sources": sources,
+            "why": (f"{verified} of {len(sources)} quoted sources verified by HS" if sources else "no sources given")}
