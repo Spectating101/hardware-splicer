@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hardware-splicer"
 version = "1.1.0"
-description = "Self-hosted hardware bring-up workbench: donor intake, design verification, bench gates, PROJECT_PACKAGE"
+description = "Engineering tools and checks for AI agents building hardware from whatever parts are on hand; hs-preflight checks a KiCad board or a wiring harness before it is built"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
