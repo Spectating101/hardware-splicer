@@ -231,3 +231,41 @@ def test_a_bench_pass_clears_a_margin_but_never_a_defect_and_a_fail_stops_the_bo
     assert fe.record_bench_result(defect, passed=False, measured="U5 hot", by="owner")["verdict"] == "failed on the bench"
     with pytest.raises(ValueError):
         fe.record_bench_result(margin, passed=True, measured="", by="owner")
+
+
+TABLES = ("6.1 Absolute Maximum Ratings VIN input voltage -0.3 30 V EN -0.3 7 V "
+          "6.3 Recommended Operating Conditions VIN input voltage 4.5 28 V BOOT capacitor 0.1 uF "
+          "6.5 Electrical Characteristics shutdown current 2 uA")
+
+
+def test_a_quote_counts_as_under_a_heading_only_when_no_other_ratings_table_lies_between():
+    row = "VIN input voltage 4.5 28 V"
+    assert fe.section_found("Recommended Operating Conditions", row, TABLES)
+    assert not fe.section_found("Absolute Maximum Ratings", row, TABLES)  # another table starts in between
+    assert fe.section_found("Absolute Maximum Ratings", "VIN input voltage -0.3 30 V", TABLES)
+    assert not fe.section_found("Recommended Operating Conditions", "VIN input voltage -0.3 30 V", TABLES)  # it comes after
+    assert not fe.section_found("Thermal Information", row, TABLES)
+    assert fe.section_kind("6.3 Recommended Operating Conditions") == "recommendation"
+    assert fe.section_kind("Absolute Maximum Ratings (1)") == "limit"
+
+
+def test_a_checked_heading_reaches_the_proof_step_and_a_wrong_one_does_not():
+    PAGES["https://maker.example/tps.pdf"] = (TABLES, "PDF")
+    rec = {"kind": "manufacturer", "url": "https://maker.example/tps.pdf", "quote": "BOOT capacitor 0.1 uF",
+           "section": "Recommended Operating Conditions"}
+    wrong = {**rec, "quote": "VIN input voltage -0.3 30 V"}
+    seen = {}
+
+    def entail(prompt):
+        seen["prompt"] = prompt
+        return proven(prompt)
+    res = fe.settle(FINDING, board_check=AGREES, ask=margin_agent("reduced margin", [rec, wrong], check=CHECK),
+                    fetch=fetch, entail=entail)
+    assert res["verdict"] == "reduced margin"
+    assert [s["section_verified"] for s in res["sources"]] == [True, False]
+    assert res["sources"][0]["section_kind"] == "recommendation"
+    assert '[under the heading "Recommended Operating Conditions", checked]' in seen["prompt"]
+    assert seen["prompt"].count("checked]") == 1 and "a figure under Recommended" in seen["prompt"]
+    ask = margin_agent("cannot verify", [])
+    fe.settle(FINDING, board_check=AGREES, ask=ask, fetch=fetch, entail=proven)
+    assert '"section"' in ask.prompt and "Recommended Operating Conditions" in ask.prompt

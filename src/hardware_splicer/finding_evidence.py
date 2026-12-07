@@ -47,7 +47,9 @@ Margin, not compliance. Parts are not always new and in their recommended condit
 some of its value, a substitute regulator has a different limit. A checker that flags every departure from a datasheet
 recommendation flags almost everything on such a board, so the agent sorts what it finds by which rule is missed:
 an absolute limit or a requirement for the function (a defect, which stops the board), or a recommendation (reduced
-margin: it can work, with what it costs said), or a question only a measurement answers. Every verdict that keeps a
+margin: it can work, with what it costs said), or a question only a measurement answers. What kind of rule a datasheet
+figure is shows in the heading of the table it sits in, so a quote can name its heading and HS checks that heading
+stands above the quote on the page (``section_found``); the entailment check may then rely on it. Every verdict that keeps a
 finding open carries the bench check the agent proposes (what to set up, what to measure, what passes). It is a
 proposal; nothing was run. A person who runs it records the result with ``record_bench_result``: a pass clears reduced
 margin and bench questions (the measurement is the proof), never a confirmed defect, since a part past its absolute
@@ -107,6 +109,12 @@ Do this:
    not match the fitted part (a plug symbol for a receptacle, a 5-pin part's symbol for its 6-pin sibling). Identify
    the part actually fitted from its value, footprint, manufacturer part number or the BOM's supplier number, and
    check the claim against that part's own pinout by pin number before you rely on a pin's name.
+   When a quote is a row of a ratings table, or sits in a section that says what kind of figure it is (Absolute
+   Maximum Ratings, Recommended Operating Conditions, Electrical Characteristics, Typical Application), also give
+   "section": that heading copied word for word from the same page. HS checks the heading is on the page above the
+   quote with no other ratings table between them. A "reduced margin" verdict rests on such sources: the value the
+   board misses under a recommended or typical heading, and, when the datasheet gives one, the limit the board stays
+   inside under Absolute Maximum Ratings.
 2. {project_step}
 3. Decide one verdict. The board's parts may be salvaged, second-hand or substitutes, so sort a problem by which rule
    it misses rather than flagging every departure from the datasheet:
@@ -139,7 +147,8 @@ the maker of the part in question (its datasheet or application note). "standard
 Return one JSON object:
 {{"verdict": "<one of the seven>", "reason": "<two sentences at most>",
  "sources": [{{"kind": "manufacturer" | "standard" | "distributor" | "project", "url": "<page you fetched>",
-              "quote": "<exact words from that page>", "supports": "<what the quote shows, one sentence>"}}],
+              "quote": "<exact words from that page>", "section": "<heading the quote sits under, or null>",
+              "supports": "<what the quote shows, one sentence>"}}],
  "margin": {{"board_value": "...", "recommended": "...", "absolute_limit": "<or null>", "cost": "<one sentence>"}} or null,
  "bench_check": {{"setup": "...", "measure": "...", "pass_if": "..."}} or null}}
 Give at most {max_sources} sources, the ones the verdict rests on.
@@ -177,6 +186,42 @@ def quote_found(quote: str, page_text: str) -> bool:
         return True
     needle = _alnum(quote)
     return len(needle) >= 20 and needle in _alnum(page_text)
+
+
+# Headings that say what kind of figure a datasheet row is. A quote counts as under a heading only when no other of
+# these lies between the heading and the quote on the page.
+RATING_HEADINGS = ("absolutemaximumratings", "recommendedoperatingconditions", "electricalcharacteristics",
+                   "typicalapplication", "thermalinformation", "esdratings", "switchingcharacteristics")
+
+
+def section_kind(section: str) -> str:
+    """"limit" for an absolute-maximum heading, "recommendation" for a recommended or typical one, else "other"."""
+    key = _alnum(section)
+    if "absolutemaximum" in key:
+        return "limit"
+    if "recommended" in key or "typical" in key:
+        return "recommendation"
+    return "other"
+
+
+def section_found(section: str, quote: str, page_text: str) -> bool:
+    """The heading is on the page before the quote, with no other ratings heading between them (letters and digits
+    only, so a PDF table's lost spacing does not matter). A heading also listed in a table of contents counts from its
+    last appearance before the quote."""
+    if not quote_found(quote, page_text) or not 8 <= len(_alnum(section)) <= 80:
+        return False
+    # The quote's place is looked for as quote_found finds it: in the normalised text, then letters and digits only.
+    for norm in (_normalise, _alnum):
+        page, needle, head = norm(page_text), norm(quote), norm(section)
+        at = page.find(needle) if needle else -1
+        if at < 0:
+            continue
+        start = page.rfind(head, 0, at)
+        if start < 0:
+            return False
+        between = _alnum(page[start + len(head):at])
+        return not any(h in between for h in RATING_HEADINGS if h not in _alnum(section))
+    return False
 
 
 def fetch_text(url: str, *, timeout_s: float = 60.0) -> tuple[str | None, str]:
@@ -236,8 +281,14 @@ def verify_sources(sources: Iterable[dict[str, Any]],
             verified, check = True, f"quote found on the page ({note})"
         else:
             verified, check = False, f"not verified: the quote is not on the page ({note})"
-        out.append({"kind": str(source.get("kind") or ""), "url": url, "quote": str(source.get("quote") or ""),
-                    "supports": str(source.get("supports") or ""), "verified": verified, "check": check})
+        row = {"kind": str(source.get("kind") or ""), "url": url, "quote": str(source.get("quote") or ""),
+               "supports": str(source.get("supports") or ""), "verified": verified, "check": check}
+        section = str(source.get("section") or "").strip()
+        if section and section.lower() not in ("null", "none"):
+            row["section"] = section[:120]
+            row["section_verified"] = bool(verified and text is not None and section_found(section, row["quote"], text))
+            row["section_kind"] = section_kind(section)
+        out.append(row)
     return out
 
 
@@ -313,6 +364,8 @@ Standing facts (cite them as "given"):
 - A symbol's pin numbers are the part's or connector's own pin numbers as its maker numbers them.
 - Arithmetic and plain electrical consequences of quoted figures (a voltage below a quoted minimum input-high level
   does not reliably read high; a quoted formula applied to the board's values).
+- A quote marked "under the heading ..., checked" sits in that section of the document: a figure under Recommended
+  Operating Conditions or a typical application is a recommendation; one under Absolute Maximum Ratings is a limit.
 
 Unproven unless a quote states it: anything off this board (what a cable, module or supply on the other end does),
 firmware or software behaviour, and behaviour at a time the quotes do not cover (reset, power-up, programming).
@@ -351,7 +404,9 @@ def check_entailment(finding: dict[str, Any], agent_verdict: str, sources: list[
     quotes = [s for s in sources if s.get("verified")]
     if agent_verdict not in CONCLUSIONS or not quotes:
         return {"proven": False, "missing": ["no verified quote to rest on"], "facts": []}
-    listed = "\n".join(f"{i}. ({q['kind']}) {q['url']}: \"{q['quote']}\"" for i, q in enumerate(quotes, 1))
+    listed = "\n".join(f"{i}. ({q['kind']}) {q['url']}: \"{q['quote']}\""
+                       + (f" [under the heading \"{q['section']}\", checked]" if q.get("section_verified") else "")
+                       for i, q in enumerate(quotes, 1))
     board = "none" if not board_check else f"{board_check.get('status')}: " + "; ".join(board_check.get("details") or [])
     prompt = ENTAIL.format(conclusion=CONCLUSIONS[agent_verdict], claim=_finding_text(finding),
                            netlist=_netlist_lines(finding, model), board=board, quotes=listed)
