@@ -633,14 +633,10 @@ def _review_schematic(args, project):
         from . import kicad_model_review
         pcb = schematic.with_suffix(".kicad_pcb")
         try:
-            read = kicad_model_review.review_schematic(schematic, board_path=pcb if pcb.is_file() else None)
+            read = kicad_model_review.review_schematic(schematic, board_path=pcb if pcb.is_file() else None,
+                                                       settle=settle)
         except (kicad_design_review.KicadReviewError, OSError) as exc:
             read = {"ran": False, "why": str(exc)[:200], "findings": []}
-        if settle and read.get("ran"):
-            from . import finding_evidence
-            for f in read.get("findings", []):
-                if f.get("standing") in ("upheld", "disputed"):
-                    f["settled"] = finding_evidence.settle(f, board_check=f.get("board_check"))
         res.setdefault("also", {})["model_read"] = read
     findings = res.get("findings", [])
     problems = [f"{f.get('rule')}: {f.get('message') or f.get('detail')}" for f in findings if f.get("severity", "error") == "error"]
@@ -654,16 +650,19 @@ def _review_schematic(args, project):
         if name == "model_read":
             parts.append(f"{label} {counts.get('upheld', 0)} upheld on a second look, {counts.get('disputed', 0)} disputed, "
                          f"{counts.get('dropped_unverified', 0)} dropped for citing connections the netlist lacks")
-            # A finding the read upheld, or one the evidence confirms or cannot clear, keeps this check open on the
-            # project until a later run no longer raises it. A finding the board or the evidence settled otherwise
-            # (schematic only, not on the board, not a defect, harmless by design) is reported, not held open.
+            # Every settled finding keeps this check open on the project until a later run no longer raises it,
+            # unless the board files or proof clear it (finding_evidence.holds_open): a defect wrongly called fine
+            # reaches the built board, a finding wrongly held open costs a person a look. Unsettled, an upheld finding
+            # holds it open.
+            from .finding_evidence import holds_open
             for f in other.get("findings", []):
-                verdict = (f.get("settled") or {}).get("verdict")
-                if verdict == "confirmed defect":
-                    problems.append(f"{label}: confirmed defect: {f.get('title')}")
-                elif verdict == "unconfirmed" and f.get("standing") == "upheld":
-                    problems.append(f"{label}: unconfirmed, look at it: {f.get('title')}")
-                elif verdict is None and f.get("standing") == "upheld":
+                settled_f = f.get("settled")
+                verdict = (settled_f or {}).get("verdict")
+                if settled_f and holds_open(settled_f):
+                    tag = {"confirmed defect": "confirmed defect", "unconfirmed": "unconfirmed, look at it"}.get(
+                        verdict, f"{verdict}, look at it")
+                    problems.append(f"{label}: {tag}: {f.get('title')}")
+                elif not settled_f and f.get("standing") == "upheld":
                     problems.append(f"{label}: {f.get('title')}")
             settled = [(f.get("settled") or {}).get("verdict") for f in other.get("findings", []) if f.get("settled")]
             if settled:
@@ -2066,7 +2065,9 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "(the default); adding \"model_read\" has a language model read the whole netlist for defects no rule lists, "
              "reports only findings whose cited connections HS found in the netlist, and checks each against the .kicad_pcb "
              "beside the schematic. \"settle\" adds, for every upheld or disputed finding, datasheet and project sources that "
-             "HS fetches and checks itself, and a verdict per finding. Upheld findings, confirmed defects and upheld findings "
+             "HS fetches and checks itself, and a verdict per finding. Every settled finding stays open on the project unless "
+             "the board files or proof clear it (an agent's 'harmless' or 'not a defect' without proof becomes 'probably "
+             "fine, unproven'); unsettled, upheld findings "
              "the evidence cannot clear stay open on the project until a later run no longer raises them.",
              _obj({"schematic": {"type": "string"}, "mates": {"type": "object"},
                    "also": {"type": "array", "items": {"type": "string",

@@ -288,7 +288,7 @@ def test_review_schematic_passes_board_path_through(tmp_path):
     assert res["counts"]["schematic_only"] == 1 and res["counts"]["upheld"] == 1
 
 
-def test_the_review_tool_holds_a_project_open_on_confirmed_or_uncleared_findings_only(monkeypatch, tmp_path):
+def test_the_review_tool_holds_a_project_open_on_every_finding_it_cannot_clear_with_proof(monkeypatch, tmp_path):
     from hardware_splicer import engineering_toolbelt as tb
     from hardware_splicer import finding_evidence, kicad_design_review
 
@@ -301,27 +301,35 @@ def test_the_review_tool_holds_a_project_open_on_confirmed_or_uncleared_findings
                 "components": ["U1"], "connections": [], "board_check": {"status": "board agrees", "details": []}}
 
     seen = {}
+    verdicts = {"swapped pins": "confirmed defect", "floating enable": "confirmed defect", "missing pull-up": "unconfirmed",
+                "odd divider": "not a defect", "doubtful": "unconfirmed", "excused": "probably fine, unproven",
+                "fitted elsewhere": "schematic only"}
 
     def read(path, **kwargs):
-        seen["board_path"] = kwargs.get("board_path")
-        return {"ran": True, "counts": {"upheld": 3, "disputed": 2},
-                "findings": [finding("swapped pins", "upheld"), finding("floating enable", "disputed"),
-                             finding("missing pull-up", "upheld"), finding("odd divider", "upheld"),
-                             finding("doubtful", "disputed")]}
+        seen.update(kwargs)
+        res = {"ran": True, "counts": {"upheld": 3, "disputed": 4},
+               "findings": [finding("swapped pins", "upheld"), finding("floating enable", "disputed"),
+                            finding("missing pull-up", "upheld"), finding("odd divider", "upheld"),
+                            finding("doubtful", "disputed"), finding("excused", "disputed"),
+                            finding("fitted elsewhere", "disputed")]}
+        if kwargs.get("settle"):
+            for f in res["findings"]:
+                f["settled"] = {"verdict": verdicts[f["title"]], "why": "w", "sources": []}
+        return res
 
-    verdicts = {"swapped pins": "confirmed defect", "floating enable": "confirmed defect", "missing pull-up": "unconfirmed",
-                "odd divider": "not a defect", "doubtful": "unconfirmed"}
     monkeypatch.setattr(kmr, "review_schematic", read)
-    monkeypatch.setattr(finding_evidence, "settle", lambda f, **kw: {"verdict": verdicts[f["title"]], "why": "w", "sources": []})
 
     pid = tb.call("hs_project_open", {"objective": "review gate"})["result"]["project_id"]
     env = tb.call("hs_review_kicad_schematic", {"project_id": pid, "schematic": str(net), "also": ["settle"]})
-    assert seen["board_path"] is not None  # the .kicad_pcb beside the schematic is checked
+    assert seen["board_path"] is not None and seen["settle"] is True  # the .kicad_pcb beside it is checked too
     assert not env["ok"]
+    # only a clearance HS can stand behind (not a defect on proof, schematic only) releases a finding
     assert sorted(env["problems"]) == sorted([
         "model read: confirmed defect: swapped pins",
         "model read: confirmed defect: floating enable",  # a disputed finding the evidence confirms counts too
-        "model read: unconfirmed, look at it: missing pull-up"])
+        "model read: unconfirmed, look at it: missing pull-up",
+        "model read: unconfirmed, look at it: doubtful",  # disputed but not cleared: still open
+        "model read: probably fine, unproven, look at it: excused"])
     assert "settled on verified sources: 2 confirmed defect, 2 unconfirmed, 1 not a defect" in env["summary"]
     status = tb.call("hs_project_status", {"project_id": pid})["result"]
     assert any(row["check"] == "hs_review_kicad_schematic" for row in status["open"])

@@ -17,6 +17,16 @@ Final verdicts, decided by rule:
 * ``harmless by design``: the agent says so and a project or manufacturer quote it rests on is verified.
 * ``not a defect``: the agent says the claim about the part is wrong and a manufacturer quote showing it is verified.
 * ``unconfirmed``: anything else. A source that cannot be fetched, or a quote not found on it, never counts.
+* ``probably fine, unproven``: the agent cleared the finding (harmless by design, not a defect, or schematic only) on
+  verified quotes, but the entailment check below could not tie every link of that clearance to them.
+
+Clearing is the dangerous direction: a finding wrongly called fine ends the look, and a real defect reaches the built
+board. So HS clears a finding only on proof. The board check's own verdicts (a part not fitted, a PCB that differs)
+are read from the files and clear it; an agent's clearance clears it only when the entailment check proves it, and
+otherwise becomes "probably fine, unproven", which stays open for a person like any defect. On the second blind set
+(30 shipped boards) every one of the agent's clearances failed that check, including the one that hid a real defect,
+so expect nearly every finding to stay open: "look at it" costs a person a few minutes, a defect wrongly cleared costs
+a board. ``holds_open`` says which settled findings keep a project open.
 
 A verified quote proves the words are on the page, not that they prove the claim (a body-diode rating does not show
 which way an off-board supply drives a net). So a "confirmed defect" or "harmless by design" verdict also carries an
@@ -38,7 +48,9 @@ from typing import Any, Callable, Iterable
 SCHEMA = "hardware_splicer.finding_evidence.v1"
 AGENT_VERDICTS = ("real defect", "schematic only", "harmless by design", "not a defect", "cannot verify")
 FINAL_VERDICTS = ("confirmed defect", "schematic only", "not on the board", "harmless by design", "not a defect",
-                  "unconfirmed")
+                  "unconfirmed", "probably fine, unproven")
+# The verdicts that close a finding. Anything else keeps it open for a person.
+CLEARING = ("not on the board", "schematic only", "harmless by design", "not a defect")
 MAX_SOURCES = 6
 MAX_FETCH_BYTES = 15_000_000
 BOUNDARY = ("Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, "
@@ -279,7 +291,10 @@ Return one JSON object: {{"facts": [{{"fact": "<one sentence>", "established_by"
 """
 
 CONCLUSIONS = {"real defect": "as built, this is a defect (the circuit misbehaves or a part is overstressed)",
-               "harmless by design": "the condition exists but does no harm on this board, at every time it could matter"}
+               "harmless by design": "the condition exists but does no harm on this board, at every time it could matter",
+               "not a defect": "the claim is wrong: as built, the circuit does what it should and no part is overstressed",
+               "schematic only": "what is built does not have this problem: the built board or the fitted part differs from "
+                                 "the schematic"}
 
 
 def check_entailment(finding: dict[str, Any], agent_verdict: str, sources: list[dict[str, Any]], *,
@@ -310,6 +325,20 @@ def check_entailment(finding: dict[str, Any], agent_verdict: str, sources: list[
     unbacked = [str(f.get("fact")) for f in facts if str(f.get("established_by") or "none").strip().lower() in ("none", "")]
     proven = data.get("proven") is True and not unbacked and not missing
     return {"proven": proven, "missing": missing or unbacked, "facts": facts}
+
+
+def holds_open(settled: dict[str, Any] | None) -> bool:
+    """Whether a settled finding keeps the project open: everything but a verdict that clears it."""
+    return bool(settled) and settled.get("verdict") not in CLEARING
+
+
+def settle_review(review: dict[str, Any], model: dict[str, Any] | None, *, repo: str | None = None,
+                  ref: str | None = None, **kwargs: Any) -> dict[str, Any]:
+    """Settle every upheld or disputed finding of a model read in place, with the netlist the read was made from."""
+    for f in review.get("findings") or []:
+        if f.get("standing") in ("upheld", "disputed"):
+            f["settled"] = settle(f, model=model, board_check=f.get("board_check"), repo=repo, ref=ref, **kwargs)
+    return review
 
 
 def _loads(text: str) -> dict[str, Any] | None:
@@ -364,10 +393,13 @@ def settle(finding: dict[str, Any], *, model: dict[str, Any] | None = None, boar
     verified = sum(s["verified"] for s in sources)
     why = f"{verified} of {len(sources)} quoted sources verified by HS" if sources else "no sources given"
     entailment = None
-    if verdict in ("confirmed defect", "harmless by design"):
+    if verdict != "unconfirmed":
         entailment = check_entailment(finding, agent, sources, model=model, board_check=board_check, ask=entail,
                                       model_name=model_name)
-        if not entailment["proven"] and entailment["missing"]:
+        if not entailment["proven"]:
             why += "; open links the quotes and netlist do not establish: " + "; ".join(entailment["missing"][:4])
+            if verdict in CLEARING:
+                why = f"the agent says {verdict}, but HS clears a finding only on proof; " + why
+                verdict = "probably fine, unproven"
     return {**base, "verdict": verdict, "agent": {"verdict": agent, "reason": str(data.get("reason") or "")[:600]},
             "sources": sources, "entailment": entailment, "why": why}

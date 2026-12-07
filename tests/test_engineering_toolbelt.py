@@ -67,16 +67,16 @@ def test_component_board_schematic_stage_runs_through_the_toolbelt():
 @pytest.mark.skipif(shutil.which("kicad-cli") is None or not Path("/usr/share/kicad/symbols/Device.kicad_sym").is_file(),
                     reason="needs kicad-cli and the KiCad libraries")
 def test_a_board_hs_draws_is_reviewed_and_a_confirmed_defect_keeps_it_open(monkeypatch):
-    from hardware_splicer import finding_evidence, kicad_model_review
+    from hardware_splicer import kicad_model_review
 
     def read(path, **kwargs):
         read.path = path
         return {"ran": True, "counts": {"upheld": 1}, "findings": [
             {"title": "divider output loads the input", "standing": "upheld", "severity": "warning", "rule": "model_read",
-             "message": "m", "components": ["R1"], "connections": []}]}
+             "message": "m", "components": ["R1"], "connections": [],
+             **({"settled": {"verdict": "confirmed defect", "why": "w", "sources": []}} if kwargs.get("settle") else {})}]}
 
     monkeypatch.setattr(kicad_model_review, "review_schematic", read)
-    monkeypatch.setattr(finding_evidence, "settle", lambda f, **kw: {"verdict": "confirmed defect", "why": "w", "sources": []})
     pid = tb.call("hs_project_open", {"objective": "divider"})["result"]["project_id"]
     design = {"name": "divider", "parts": [
         {"ref": "J1", "lib_id": "Connector_Generic:Conn_01x03", "value": "IN", "footprint": "Connector_JST:JST_EH_B3B-EH-A_1x03_P2.50mm_Vertical", "sch_xy": [25.4, 50.8]},
