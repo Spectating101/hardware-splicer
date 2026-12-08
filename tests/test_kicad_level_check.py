@@ -144,3 +144,24 @@ def test_a_transceiver_tied_to_pass_a_to_b_never_drives_its_a_side():
     assert klc.check(transceiver("+5V")) == []  # DIR high: A is an input
     assert [f["rule"] for f in klc.check(transceiver("GND"))] == ["input_overdriven"]  # DIR low: A drives the MCU at 5 V
     assert [f["rule"] for f in klc.check(transceiver("/DIR"))] == ["input_overdriven"]  # set by firmware: either way
+
+
+def open_input(value, function="~{SO}", pintype="input+no_connect"):
+    return netlist([("U2", value, "CPU", value)],
+                   [("+5V", [("U2", "8", "VCC", "power_in")]), ("GND", [("U2", "1", "VSS", "power_in")]),
+                    (f"unconnected-(U2-{function}-Pad38)", [("U2", "38", function, pintype)])],
+                   [("CPU", value, [("1", "VSS", "power_in"), ("2", "RDY", "input"), ("4", "~{IRQ}", "input"), ("8", "VCC", "power_in"), ("38", function, "input")])])
+
+
+def test_an_open_input_of_a_part_without_internal_pulls_is_found_even_when_marked_no_connect():
+    found = klc.check(open_input("R6502"))
+    assert [f["rule"] for f in found] == ["input_left_open"]
+    assert "marked no-connect" in found[0]["message"]
+    assert found[0]["connections"] == [{"ref": "U2", "pin": "38", "net": "(unconnected)"}]
+    assert [f["rule"] for f in klc.check(open_input("74HC165", "DS", "input"))] == ["input_left_open"]
+
+
+def test_open_inputs_of_parts_with_pulls_or_of_bipolar_ttl_or_named_no_connect_are_not_found():
+    assert klc.check(open_input("STM32G0")) == []  # an MCU's pins have configurable pulls
+    assert klc.check(open_input("74LS161", "D0")) == []  # bipolar TTL floats high
+    assert klc.check(open_input("R6502", "NC")) == []

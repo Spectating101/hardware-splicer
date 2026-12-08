@@ -11,6 +11,8 @@ them to the same checks as the model's findings (board check, evidence settling)
 * ``input_overdriven``: an output on a 4.5 V or higher supply that reaches, directly or through one series resistor, the input of an
   IC on a 3.6 V or lower supply. A CMOS input's absolute maximum is typically its own supply + 0.3 V; parts whose inputs are
   rated 5 V tolerant (74LVC, 74AHC, 74LVT and others listed in ``TOLERANT``) are exempt.
+* ``input_left_open``: an input with nothing on it, of a part with no internal pulls: CMOS logic (74xx, 4000 series) or a
+  6502-, 6800- or Z80-family CPU or peripheral. A no-connect mark does not tie it.
 * ``supply_pin_marked_no_connect``: an I/O supply pin (VCCIO, VDDIO, IOVDD) marked no-connect.
 * ``regulator_output_open``: an IC's internal regulator output (a power-output pin such as 3V3OUT, VREGOUT, VCAP) with nothing on it.
   Such outputs need their datasheet's capacitor to be stable.
@@ -30,6 +32,8 @@ from .kicad_design_review import _is_connector, _kind, rail_voltage
 
 LOGIC = re.compile(r"(?:^|[^0-9A-Z]|SN|MC|NC7|NL|TC|AIP|HD|NXP|TI)74(?P<fam>HCT|HC|LVC|AHCT|AHC|ACT|AC|ALVC|AUC|LVT|LV|VHCT|VHC|LCX|ALVT|ABT|ALS|LS|F|S)\d"
                    r"|\b(?:CD|HEF|MC1)4\d{3}", re.I)
+# CPUs and peripherals of the 6502, 6800 and Z80 families: NMOS or early CMOS with no internal pulls on their inputs.
+NO_PULLS_CPU = re.compile(r"\b(?:R|W|MOS|G|UM|CMD)?65C?(?:02|02S|22|22S|51|816|10)\b|\bW65C\w+|\b(?:Z80|Z84C\d*|Z8400\w*)\b|\b(?:MC|HD)?68B?(?:00|02|09|21|50)\b|\b808[05]\b", re.I)
 TTL_INPUT = {"HCT", "AHCT", "ACT", "LVT", "ALVT", "ABT", "VHCT", "F", "LS", "ALS", "S"}
 # Input stages rated to 5.5 V whatever the part's own supply (each family's datasheet absolute maximum for VI).
 TOLERANT = re.compile(r"\b(?:SN|MC|NC7|NL)?74(?:LVC|AHC|LVT|ALVT|LCX|VHC|AUP|AXP|LVX)\d|\bTXS\d|\bTXB\d|\bTXU\d|\bSN74AXC|\bPCA9306"
@@ -231,6 +235,30 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
                     "components": [tx["ref"], rx["ref"]] + ([via[0]] if via else []), "connections": conns,
                     "basis": "rule check: each part's supply from its power pins' rail names; pin types from KiCad's symbols"})
 
+    # input_left_open: an input of a part with no internal pulls (CMOS logic, a classic 6502/Z80-era CPU) with nothing on it.
+    for net, nodes in nets.items():
+        if len(nodes) != 1:
+            continue
+        n = nodes[0]
+        comp = comps.get(n["ref"], {})
+        logic = LOGIC.search(_part_text(comp))
+        # Bipolar TTL (74LS, 74F) floats to a defined high; only CMOS inputs float to no level at all.
+        cmos = bool(logic) and (logic.group("fam") or "").upper() not in ("LS", "ALS", "S", "F")
+        if n["ref"] not in fitted or n["type"].split("+")[0] != "input" or not (cmos or NO_PULLS_CPU.search(_part_text(comp))):
+            continue
+        if re.match(r"(NC|DNC|N\.C|NU)\b", n["function"] or "", re.I):
+            continue
+        marked = n["type"].endswith("+no_connect")
+        findings.append({
+            "rule": "input_left_open", "severity": "warning", "confidence": "medium",
+            "title": f"{n['ref']} ({comp.get('value')}) input {n['function'] or 'pin ' + n['pin']} is left open",
+            "message": f"{n['ref']} pin {n['pin']} ({n['function'] or 'input'}) is an input with nothing on it" + (", marked no-connect" if marked else "") + ".",
+            "why": "This part has no internal pull resistors, so an open input floats: it can read either level, switch on noise and draw "
+                   "extra current. Datasheets for CMOS logic and for 6502- and Z80-era CPUs say unused inputs must be tied high or low.",
+            "fix": "Tie the input to the supply or to ground, directly or through a resistor, as the datasheet says for its function.",
+            "components": [n["ref"]], "connections": [_conn(n, net, nets)],
+            "basis": "rule check: KiCad pin type input on a single-pin net, and the part's family"})
+
     # regulator_output_open: an IC's own regulator output with nothing on it.
     for net, nodes in nets.items():
         if len(nodes) != 1:
@@ -267,7 +295,7 @@ def _merge(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     index: dict[tuple[str, str, str], dict[str, Any]] = {}
     for f in findings:
-        if f["rule"] not in ("logic_input_high_unreachable", "input_overdriven"):
+        if f["rule"] not in ("logic_input_high_unreachable", "input_overdriven", "input_left_open"):
             out.append(f)
             continue
         key = (f["rule"], f["components"][0], f["components"][1] if len(f["components"]) > 1 else "")
