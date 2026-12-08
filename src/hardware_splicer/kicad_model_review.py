@@ -18,6 +18,11 @@ Measured on 61 real bugs from projects no checker here had seen (examples/schema
 this module frozen before the set was opened): 29 caught, against 20 for KiCad ERC, kicad-happy and HS's rules together, and 36
 with all four. On 33 shipped open boards: 8 upheld findings, 26 boards with none.
 
+A few mistakes need no judgement, only each part's supply rail and pin types: a 3.3 V output into a 5 V CMOS logic input, a
+5 V output into a 3.3 V input, an internal regulator output with no capacitor. On the fourth blind board set the model caught
+some of these and missed others of the same kind, so ``kicad_level_check`` finds them by rule and adds the ones the model
+did not make; they are second-looked, board-checked and settled the same way.
+
 What survives is a reason to look: the connections are verified, the engineering judgement is the model's and is not.
 Nothing here approves a design, and a clean result is not a statement that the schematic is right.
 
@@ -273,10 +278,28 @@ def second_look(model: dict[str, Any], findings: list[dict[str, Any]], ask: Call
     return upheld, withdrawn, None
 
 
+def _with_rules(model: dict[str, Any], kept: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Add ``kicad_level_check``'s findings the model did not make. A model finding citing a pin a rule finding cites on the
+    same part is the same mistake: it is kept, and marked with the rule that agrees."""
+    from .kicad_level_check import check
+
+    added: list[dict[str, Any]] = []
+    for r in check(model):
+        cited = {(c["ref"], c["pin"]) for c in r["connections"]}
+        same = [f for f in kept if cited & {(c["ref"], c["pin"]) for c in f.get("connections", [])}]
+        for f in same:
+            f.setdefault("rules_agree", []).append(r["rule"])
+        if not same:
+            added.append(r)
+    return kept + added
+
+
 def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None = None, model_name: str | None = None,
-           timeout_s: int = 420, second: bool = True, board: dict[str, Any] | None = None) -> dict[str, Any]:
+           timeout_s: int = 420, second: bool = True, board: dict[str, Any] | None = None, rules: bool = True) -> dict[str, Any]:
     """Review a parsed netlist. ``ask`` takes the prompt and returns ``{ok, content, model?}``; the default is HS's text model chain.
     ``second`` runs the adversarial second look; without it every verified finding of the first read is reported.
+    ``rules`` adds the exact checks of ``kicad_level_check`` (logic levels, open regulator outputs) the model did not make;
+    they go through the second look, the board check and settling like the model's own.
     When ``board`` (from ``kicad_board_check.board_view``) is given, each reported finding is checked against the PCB."""
     text = digest(model)
     prompt = PROMPT.format(digest=text, max_findings=MAX_FINDINGS)
@@ -299,6 +322,8 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
     if data is None or not isinstance(data.get("findings"), list):
         return {**base, "ran": False, "why": "the model's reply was not the JSON asked for", "findings": [], "dropped": []}
     kept, dropped = verify(model, data["findings"])
+    if rules:
+        kept = _with_rules(model, kept)
     second_note = None
     if second and kept:
         upheld, disputed, second_note = second_look(model, kept, ask, text)

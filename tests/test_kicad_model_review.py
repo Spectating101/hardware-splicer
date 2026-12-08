@@ -339,3 +339,28 @@ def test_the_review_tool_holds_a_project_open_on_every_finding_it_cannot_clear_w
     status = tb.call("hs_project_status", {"project_id": pid})["result"]
     assert any(row["check"] == "hs_review_kicad_schematic" for row in status["open"])
 
+
+def mixed_levels():
+    """An MCU on 3.3 V driving the input of a 74HC14 on 5 V: a mistake ``kicad_level_check`` finds by rule."""
+    return netlist(
+        [("U1", "STM32G0", "MCU", "STM32G0", "MCU"), ("U2", "74HC14", "74xx", "74HC14", "Hex inverter")],
+        [("+3V3", [("U1", "1", "VDD", "power_in")]), ("+5V", [("U2", "5", "VCC", "power_in")]),
+         ("GND", [("U1", "2", "VSS", "power_in"), ("U2", "3", "GND", "power_in")]),
+         ("/LED", [("U1", "3", "PA1", "bidirectional"), ("U2", "1", "A", "input")])],
+        [("MCU", "STM32G0", [("1", "VDD", "power_in"), ("2", "VSS", "power_in"), ("3", "PA1", "bidirectional"), ("4", "PA2", "bidirectional"), ("5", "RXD", "input")]),
+         ("74xx", "74HC14", [("1", "A", "input"), ("2", "Y", "output"), ("3", "GND", "power_in"), ("4", "B", "input"), ("5", "VCC", "power_in")])])
+
+
+def test_the_model_read_adds_the_rule_findings_it_did_not_make_and_second_looks_them():
+    res = kmr.review(mixed_levels(), ask=answer([]))
+    assert [f["rule"] for f in res["findings"]] == ["logic_input_high_unreachable"]
+    assert res["findings"][0]["standing"] == "upheld"
+    assert kmr.review(mixed_levels(), ask=answer([]), rules=False)["findings"] == []
+
+
+def test_a_model_finding_on_the_same_pin_is_kept_and_marked_with_the_rule_that_agrees():
+    said = [{"title": "Gate input below VIH", "defect": "U2 A from a 3.3 V pin", "why": "VIH 3.5 V", "fix": "HCT", "confidence": "high",
+             "connections": [{"ref": "U2", "pin": "1", "net": "/LED"}]}]
+    res = kmr.review(mixed_levels(), ask=answer(said))
+    assert [f["rule"] for f in res["findings"]] == ["model_read"]
+    assert res["findings"][0]["rules_agree"] == ["logic_input_high_unreachable"]
