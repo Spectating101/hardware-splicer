@@ -11,6 +11,7 @@ them to the same checks as the model's findings (board check, evidence settling)
 * ``input_overdriven``: an output on a 4.5 V or higher supply that reaches, directly or through one series resistor, the input of an
   IC on a 3.6 V or lower supply. A CMOS input's absolute maximum is typically its own supply + 0.3 V; parts whose inputs are
   rated 5 V tolerant (74LVC, 74AHC, 74LVT and others listed in ``TOLERANT``) are exempt.
+* ``supply_pin_marked_no_connect``: an I/O supply pin (VCCIO, VDDIO, IOVDD) marked no-connect.
 * ``regulator_output_open``: an IC's internal regulator output (a power-output pin such as 3V3OUT, VREGOUT, VCAP) with nothing on it.
   Such outputs need their datasheet's capacitor to be stable.
 
@@ -18,7 +19,7 @@ A part's supply is read from its power-input pins whose nets are named after a r
 such voltage has it; a part with several uses its I/O supply pin (VCCIO, VDDIO, VIO) if it has one, and is skipped
 otherwise. Pins of connectors and modules are skipped: their supply is not in the netlist. Each finding cites the
 connections it rests on, as the model's do, and claims nothing beyond them: whether the board is harmed is settled from
-the parts' datasheets afterwards.
+the parts' datasheets afterwards. A bus transceiver whose DIR pin is tied to a rail is read in its one direction.
 """
 from __future__ import annotations
 
@@ -138,6 +139,21 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     seen: set[tuple[str, ...]] = set()
 
+    # A bus transceiver (74HC245, 74LVC1T45) whose DIR pin sits on a rail passes data one way only: DIR high is A to B.
+    fixed: dict[str, str] = {}
+    for ref, comp in comps.items():
+        dir_pin = next((p["num"] for p in comp.get("pins", []) if re.fullmatch(r"DIR|T/~?\{?R\}?|AB/~?\{?BA\}?|A-?>B|A/~?\{?B\}?", str(p.get("name", "")), re.I)), None)
+        level = _rail(pin_net.get((ref, dir_pin), "")) if dir_pin else None
+        if level is not None:
+            fixed[ref] = "A>B" if level > 0 else "B>A"
+
+    def role(n: dict[str, str]) -> str:
+        way = fixed.get(n["ref"])
+        side = re.fullmatch(r"\d*([AB])\d*", n["function"] or "")
+        if way and side:
+            return "receives" if (side.group(1) == "A") == (way == "A>B") else "drives"
+        return _role(n, comps[n["ref"]])
+
     def ic_nodes(net: str) -> list[dict[str, str]]:
         return [n for n in nets.get(net, []) if n["ref"] in fitted and _ic(n["ref"], comps[n["ref"]]) and n["ref"] in volts]
 
@@ -162,10 +178,10 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
         for rx in here:
             comp = comps[rx["ref"]]
             m = LOGIC.search(_part_text(comp))
-            if not m or (m.group("fam") or "").upper() in TTL_INPUT or _role(rx, comp) != "receives" or volts[rx["ref"]] < HIGH:
+            if not m or (m.group("fam") or "").upper() in TTL_INPUT or role(rx) != "receives" or volts[rx["ref"]] < HIGH:
                 continue
             for tx in here:
-                if tx["ref"] == rx["ref"] or _role(tx, comps[tx["ref"]]) not in ("drives", "both") or volts[tx["ref"]] > LOW:
+                if tx["ref"] == rx["ref"] or role(tx) not in ("drives", "both") or volts[tx["ref"]] > LOW:
                     continue
                 key = ("high", rx["ref"], rx["pin"])
                 if key in seen:
@@ -188,11 +204,11 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
         for tx in here:
             ctx = comps[tx["ref"]]
             # A bidirectional pin may be the one listening, so only a pin that is an output by type or name counts as the driver here.
-            if (_role(tx, ctx) != "drives" or volts[tx["ref"]] < HIGH or NOT_PUSH_PULL.search(tx["function"] or "")
+            if (role(tx) != "drives" or volts[tx["ref"]] < HIGH or NOT_PUSH_PULL.search(tx["function"] or "")
                     or PASS_THROUGH.search(_part_text(ctx)) or any(str(p.get("name", "")) in ("+", "-", "IN+", "IN-", "V+", "V-") for p in ctx.get("pins", []))):
                 continue
             for rx, rx_net, via in reached:
-                if rx["ref"] == tx["ref"] or _role(rx, comps[rx["ref"]]) not in ("receives", "both") or volts[rx["ref"]] > LOW:
+                if rx["ref"] == tx["ref"] or role(rx) not in ("receives", "both") or volts[rx["ref"]] > LOW:
                     continue
                 if TOLERANT.search(_part_text(comps[rx["ref"]])) or PASS_THROUGH.search(_part_text(comps[rx["ref"]])):
                     continue
@@ -254,7 +270,7 @@ def _merge(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if f["rule"] not in ("logic_input_high_unreachable", "input_overdriven"):
             out.append(f)
             continue
-        key = (f["rule"], f["components"][0], f["components"][1])
+        key = (f["rule"], f["components"][0], f["components"][1] if len(f["components"]) > 1 else "")
         if key not in index:
             index[key] = {**f, "connections": list(f["connections"]), "components": list(f["components"]), "_lines": [f["message"]]}
             out.append(index[key])

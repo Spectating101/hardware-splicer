@@ -126,3 +126,21 @@ def test_a_regulator_output_with_its_capacitor_is_not_found():
         [("+5V", [("U3", "12", "VCC", "power_in")]), ("Net-(U3-3V3OUT)", [("U3", "13", "3V3OUT", "power_out"), ("C1", "1", "", "passive")])],
         [("Interface_USB", "FT231XS", [("12", "VCC", "power_in"), ("13", "3V3OUT", "power_out"), ("1", "TXD", "output"), ("4", "RXD", "input"), ("5", "GND", "power_in")])])
     assert klc.check(model) == []
+
+
+def transceiver(dir_net):
+    """A 74HCT245 on 5 V whose A1 pin meets a 3.3 V MCU pin; its DIR pin sits on ``dir_net``."""
+    pins = [("1", "A->B", "input"), ("2", "A1", "tri_state"), ("10", "GND", "power_in"), ("18", "B1", "tri_state"), ("19", "CE", "input"), ("20", "VCC", "power_in")]
+    nets = [("+3V3", [("U1", "1", "VDD", "power_in")]), ("+5V", [("U2", "20", "VCC", "power_in")]), ("GND", [("U2", "10", "GND", "power_in")]),
+            ("/LED", [("U2", "2", "A1", "tri_state"), ("U1", "3", "PA1", "bidirectional")])]
+    nets = [(n, nodes + ([("U2", "1", "A->B", "input")] if n == dir_net else [])) for n, nodes in nets]
+    if dir_net == "/DIR":
+        nets.append(("/DIR", [("U2", "1", "A->B", "input"), ("U1", "4", "PA2", "bidirectional")]))
+    return netlist([("U1", "STM32G0", "MCU", "STM32G0"), ("U2", "74HCT245", "74xx", "74HCT245")], nets,
+                   [("MCU", "STM32G0", MCU_PINS), ("74xx", "74HCT245", pins)])
+
+
+def test_a_transceiver_tied_to_pass_a_to_b_never_drives_its_a_side():
+    assert klc.check(transceiver("+5V")) == []  # DIR high: A is an input
+    assert [f["rule"] for f in klc.check(transceiver("GND"))] == ["input_overdriven"]  # DIR low: A drives the MCU at 5 V
+    assert [f["rule"] for f in klc.check(transceiver("/DIR"))] == ["input_overdriven"]  # set by firmware: either way
