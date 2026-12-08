@@ -11,6 +11,9 @@ them to the same checks as the model's findings (board check, evidence settling)
 * ``input_overdriven``: an output on a 4.5 V or higher supply that reaches, directly or through one series resistor, the input of an
   IC on a 3.6 V or lower supply. A CMOS input's absolute maximum is typically its own supply + 0.3 V; parts whose inputs are
   rated 5 V tolerant (74LVC, 74AHC, 74LVT and others listed in ``TOLERANT``) are exempt.
+* ``input_left_open``: an input with nothing on it, of a part with no internal pulls: CMOS logic (74xx, 4000 series) or a
+  6502-, 6800- or Z80-family CPU or peripheral. A no-connect mark does not tie it.
+* ``supply_pin_marked_no_connect``: an I/O supply pin (VCCIO, VDDIO, IOVDD) marked no-connect.
 * ``regulator_output_open``: an IC's internal regulator output (a power-output pin such as 3V3OUT, VREGOUT, VCAP) with nothing on it.
   Such outputs need their datasheet's capacitor to be stable.
 
@@ -18,7 +21,7 @@ A part's supply is read from its power-input pins whose nets are named after a r
 such voltage has it; a part with several uses its I/O supply pin (VCCIO, VDDIO, VIO) if it has one, and is skipped
 otherwise. Pins of connectors and modules are skipped: their supply is not in the netlist. Each finding cites the
 connections it rests on, as the model's do, and claims nothing beyond them: whether the board is harmed is settled from
-the parts' datasheets afterwards.
+the parts' datasheets afterwards. A bus transceiver whose DIR pin is tied to a rail is read in its one direction.
 """
 from __future__ import annotations
 
@@ -29,6 +32,8 @@ from .kicad_design_review import _is_connector, _kind, rail_voltage
 
 LOGIC = re.compile(r"(?:^|[^0-9A-Z]|SN|MC|NC7|NL|TC|AIP|HD|NXP|TI)74(?P<fam>HCT|HC|LVC|AHCT|AHC|ACT|AC|ALVC|AUC|LVT|LV|VHCT|VHC|LCX|ALVT|ABT|ALS|LS|F|S)\d"
                    r"|\b(?:CD|HEF|MC1)4\d{3}", re.I)
+# CPUs and peripherals of the 6502, 6800 and Z80 families: NMOS or early CMOS with no internal pulls on their inputs.
+NO_PULLS_CPU = re.compile(r"\b(?:R|W|MOS|G|UM|CMD)?65C?(?:02|02S|22|22S|51|816|10)\b|\bW65C\w+|\b(?:Z80|Z84C\d*|Z8400\w*)\b|\b(?:MC|HD)?68B?(?:00|02|09|21|50)\b|\b808[05]\b", re.I)
 TTL_INPUT = {"HCT", "AHCT", "ACT", "LVT", "ALVT", "ABT", "VHCT", "F", "LS", "ALS", "S"}
 # Input stages rated to 5.5 V whatever the part's own supply (each family's datasheet absolute maximum for VI).
 TOLERANT = re.compile(r"\b(?:SN|MC|NC7|NL)?74(?:LVC|AHC|LVT|ALVT|LCX|VHC|AUP|AXP|LVX)\d|\bTXS\d|\bTXB\d|\bTXU\d|\bSN74AXC|\bPCA9306"
@@ -138,6 +143,21 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     seen: set[tuple[str, ...]] = set()
 
+    # A bus transceiver (74HC245, 74LVC1T45) whose DIR pin sits on a rail passes data one way only: DIR high is A to B.
+    fixed: dict[str, str] = {}
+    for ref, comp in comps.items():
+        dir_pin = next((p["num"] for p in comp.get("pins", []) if re.fullmatch(r"DIR|T/~?\{?R\}?|AB/~?\{?BA\}?|A-?>B|A/~?\{?B\}?", str(p.get("name", "")), re.I)), None)
+        level = _rail(pin_net.get((ref, dir_pin), "")) if dir_pin else None
+        if level is not None:
+            fixed[ref] = "A>B" if level > 0 else "B>A"
+
+    def role(n: dict[str, str]) -> str:
+        way = fixed.get(n["ref"])
+        side = re.fullmatch(r"\d*([AB])\d*", n["function"] or "")
+        if way and side:
+            return "receives" if (side.group(1) == "A") == (way == "A>B") else "drives"
+        return _role(n, comps[n["ref"]])
+
     def ic_nodes(net: str) -> list[dict[str, str]]:
         return [n for n in nets.get(net, []) if n["ref"] in fitted and _ic(n["ref"], comps[n["ref"]]) and n["ref"] in volts]
 
@@ -162,10 +182,10 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
         for rx in here:
             comp = comps[rx["ref"]]
             m = LOGIC.search(_part_text(comp))
-            if not m or (m.group("fam") or "").upper() in TTL_INPUT or _role(rx, comp) != "receives" or volts[rx["ref"]] < HIGH:
+            if not m or (m.group("fam") or "").upper() in TTL_INPUT or role(rx) != "receives" or volts[rx["ref"]] < HIGH:
                 continue
             for tx in here:
-                if tx["ref"] == rx["ref"] or _role(tx, comps[tx["ref"]]) not in ("drives", "both") or volts[tx["ref"]] > LOW:
+                if tx["ref"] == rx["ref"] or role(tx) not in ("drives", "both") or volts[tx["ref"]] > LOW:
                     continue
                 key = ("high", rx["ref"], rx["pin"])
                 if key in seen:
@@ -188,11 +208,11 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
         for tx in here:
             ctx = comps[tx["ref"]]
             # A bidirectional pin may be the one listening, so only a pin that is an output by type or name counts as the driver here.
-            if (_role(tx, ctx) != "drives" or volts[tx["ref"]] < HIGH or NOT_PUSH_PULL.search(tx["function"] or "")
+            if (role(tx) != "drives" or volts[tx["ref"]] < HIGH or NOT_PUSH_PULL.search(tx["function"] or "")
                     or PASS_THROUGH.search(_part_text(ctx)) or any(str(p.get("name", "")) in ("+", "-", "IN+", "IN-", "V+", "V-") for p in ctx.get("pins", []))):
                 continue
             for rx, rx_net, via in reached:
-                if rx["ref"] == tx["ref"] or _role(rx, comps[rx["ref"]]) not in ("receives", "both") or volts[rx["ref"]] > LOW:
+                if rx["ref"] == tx["ref"] or role(rx) not in ("receives", "both") or volts[rx["ref"]] > LOW:
                     continue
                 if TOLERANT.search(_part_text(comps[rx["ref"]])) or PASS_THROUGH.search(_part_text(comps[rx["ref"]])):
                     continue
@@ -214,6 +234,30 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
                     "fix": "Add a level shifter or divider, or power the driver from the lower rail.",
                     "components": [tx["ref"], rx["ref"]] + ([via[0]] if via else []), "connections": conns,
                     "basis": "rule check: each part's supply from its power pins' rail names; pin types from KiCad's symbols"})
+
+    # input_left_open: an input of a part with no internal pulls (CMOS logic, a classic 6502/Z80-era CPU) with nothing on it.
+    for net, nodes in nets.items():
+        if len(nodes) != 1:
+            continue
+        n = nodes[0]
+        comp = comps.get(n["ref"], {})
+        logic = LOGIC.search(_part_text(comp))
+        # Bipolar TTL (74LS, 74F) floats to a defined high; only CMOS inputs float to no level at all.
+        cmos = bool(logic) and (logic.group("fam") or "").upper() not in ("LS", "ALS", "S", "F")
+        if n["ref"] not in fitted or n["type"].split("+")[0] != "input" or not (cmos or NO_PULLS_CPU.search(_part_text(comp))):
+            continue
+        if re.match(r"(NC|DNC|N\.C|NU)\b", n["function"] or "", re.I):
+            continue
+        marked = n["type"].endswith("+no_connect")
+        findings.append({
+            "rule": "input_left_open", "severity": "warning", "confidence": "medium",
+            "title": f"{n['ref']} ({comp.get('value')}) input {n['function'] or 'pin ' + n['pin']} is left open",
+            "message": f"{n['ref']} pin {n['pin']} ({n['function'] or 'input'}) is an input with nothing on it" + (", marked no-connect" if marked else "") + ".",
+            "why": "This part has no internal pull resistors, so an open input floats: it can read either level, switch on noise and draw "
+                   "extra current. Datasheets for CMOS logic and for 6502- and Z80-era CPUs say unused inputs must be tied high or low.",
+            "fix": "Tie the input to the supply or to ground, directly or through a resistor, as the datasheet says for its function.",
+            "components": [n["ref"]], "connections": [_conn(n, net, nets)],
+            "basis": "rule check: KiCad pin type input on a single-pin net, and the part's family"})
 
     # regulator_output_open: an IC's own regulator output with nothing on it.
     for net, nodes in nets.items():
@@ -251,10 +295,10 @@ def _merge(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     index: dict[tuple[str, str, str], dict[str, Any]] = {}
     for f in findings:
-        if f["rule"] not in ("logic_input_high_unreachable", "input_overdriven"):
+        if f["rule"] not in ("logic_input_high_unreachable", "input_overdriven", "input_left_open"):
             out.append(f)
             continue
-        key = (f["rule"], f["components"][0], f["components"][1])
+        key = (f["rule"], f["components"][0], f["components"][1] if len(f["components"]) > 1 else "")
         if key not in index:
             index[key] = {**f, "connections": list(f["connections"]), "components": list(f["components"]), "_lines": [f["message"]]}
             out.append(index[key])
