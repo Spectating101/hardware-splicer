@@ -33,7 +33,8 @@ from .state_paths import repo_root
 REPO = repo_root()
 # Where the hardware_splicer package itself sits: ``src`` in a checkout, ``site-packages`` when installed. The native
 # interpreter is given this, so the tools it runs are the ones this process is running.
-PACKAGE_PARENT = Path(__file__).resolve().parents[1]
+PACKAGE_DIR = Path(__file__).resolve().parent
+PACKAGE_PARENT = PACKAGE_DIR.parent
 IS_CHECKOUT = (REPO / "src" / "hardware_splicer").is_dir()
 
 
