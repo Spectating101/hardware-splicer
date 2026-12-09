@@ -165,3 +165,16 @@ def test_open_inputs_of_parts_with_pulls_or_of_bipolar_ttl_or_named_no_connect_a
     assert klc.check(open_input("STM32G0")) == []  # an MCU's pins have configurable pulls
     assert klc.check(open_input("74LS161", "D0")) == []  # bipolar TTL floats high
     assert klc.check(open_input("R6502", "NC")) == []
+
+
+def test_a_part_whose_io_supply_is_on_an_unnamed_net_is_not_given_its_core_supply():
+    # icepi-zero, seventh blind set: an FT231X on +5V with VCCIO on its own 3V3OUT drives the FPGA at 3.3 V, not 5 V.
+    pins = [("1", "TXD", "output"), ("12", "VCC", "power_in"), ("20", "VCCIO", "power_in"), ("13", "3V3OUT", "power_out"), ("3", "GND", "power_in")]
+    model = netlist(
+        [("U6", "FT231XQ", "Interface_USB", "FT231XQ"), ("U1", "ESP32-C3", "MCU", "ESP32-C3")],
+        [("+5V", [("U6", "12", "VCC", "power_in")]), ("+3V3", [("U1", "1", "VDD", "power_in")]),
+         ("Net-(U6-3V3OUT)", [("U6", "13", "3V3OUT", "power_out"), ("U6", "20", "VCCIO", "power_in")]),
+         ("/RXD", [("U6", "1", "TXD", "output"), ("U1", "5", "RXD", "input")])],
+        [("Interface_USB", "FT231XQ", pins), ("MCU", "ESP32-C3", MCU_PINS)])
+    assert "U6" not in klc.supplies(model["components"], model["nets"])
+    assert klc.check(model) == []

@@ -109,6 +109,10 @@ def supplies(comps: dict[str, Any], nets: dict[str, list[dict[str, str]]]) -> di
     from 5 V that makes its own 3.3 V (a Pico, an ESP32 board), the rail its regulator puts out; else its one supply rail."""
     rails: dict[str, list[tuple[str, float]]] = {}
     made: dict[str, set[float]] = {}
+    # An I/O supply pin on a net no rail name gives a voltage (an FT231X's VCCIO on its own 3V3OUT): the part's I/O level is
+    # unknown, whatever its other supply is, so the part is left out.
+    unknown_io = {n["ref"] for net, nodes in nets.items() if _rail(net) is None
+                  for n in nodes if n["type"].startswith("power_in") and IO_SUPPLY.match(n["function"] or "")}
     for net, nodes in nets.items():
         v = _rail(net)
         if v is None or v <= 0:
@@ -120,6 +124,8 @@ def supplies(comps: dict[str, Any], nets: dict[str, list[dict[str, str]]]) -> di
                 made.setdefault(n["ref"], set()).add(v)
     out: dict[str, float] = {}
     for ref, seen in rails.items():
+        if ref in unknown_io:
+            continue
         io = {v for fn, v in seen if IO_SUPPLY.match(fn or "")}
         fed = {v for _, v in seen}
         own = {v for v in made.get(ref, set()) if v <= LOW} if len(comps.get(ref, {}).get("pins", [])) >= 10 else set()
