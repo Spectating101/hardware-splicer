@@ -101,6 +101,51 @@ NETLIST
 """
 
 
+POWER_FINDINGS = 4
+POWER_PROMPT = """Below is the netlist of a KiCad schematic, written part by part, in the same form as before: each pin line
+reads <pin number> <pin name> [<electrical type>] -> <net name>, a part marked NOT FITTED (DNP) is not on the built
+board, "(unconnected)" means the pin is on a net by itself, and the NETS section lists every net's pins.
+
+Look only at the power paths. Trace every source (USB VBUS, a DC jack, a battery or cell, solar, another board's supply)
+to every rail it can reach, through every regulator, charger, diode, fuse and switch, and find wiring that would damage
+a part, drain or damage a battery, or stop the board powering up or off. Among anything else you recognise:
+- a source that can feed back into another: a regulator's or charger's output joined to a USB port's VBUS, USB or a
+  charger reaching primary (non-rechargeable) cells, a battery reaching a pin meant for 5 V or USB, two regulator
+  outputs joined;
+- a power switch or load switch that cannot fully turn on or off somewhere in the input range the parts allow: a
+  P-channel MOSFET whose gate-source voltage from its divider stays past its threshold, a MOSFET in backwards so its body
+  diode bypasses it, a switch that breaks only the ground return while another ground path exists;
+- a relay coil, fan, motor, buzzer, LED string or module supplied from a rail above the voltage its value or part number
+  states;
+- a pull-up, interrupt or I/O line tied to a rail above the part's own supply, or kept powered while that part is
+  unpowered;
+- a regulator, charger or protection part wired against its datasheet (feedback, enable, sense, bootstrap or battery
+  pins).
+
+Rules for your answer:
+- Report only what the netlist shows, and only power-path defects. Every finding must cite the exact connections it rests
+  on, copied from the netlist: the part designator, the pin number and the net name.
+- Do not report missing decoupling, efficiency, part choice, or anything you would only call a recommendation.
+- If you are not sure of a part's pinout or rating, say so in "confidence" rather than guessing.
+- At most {max_findings} findings, the most serious first. If you find nothing, return an empty list.
+
+Return one JSON object:
+{{"findings": [{{"title": "<one line>", "defect": "<what is wrong, in one or two sentences>",
+  "why": "<the part requirement or datasheet fact it rests on>", "fix": "<what to change>",
+  "confidence": "high|medium|low",
+  "connections": [{{"ref": "U1", "pin": "3", "net": "/VBUS"}}]}}]}}
+
+NETLIST
+{digest}
+"""
+
+
+def _add_new(kept: list[dict[str, Any]], more: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Add findings that cite no pin a kept finding already cites: the same pin is the same mistake."""
+    seen = {(c["ref"], c["pin"]) for f in kept for c in f.get("connections", [])}
+    return kept + [f for f in more if not seen & {(c["ref"], c["pin"]) for c in f.get("connections", [])}]
+
+
 def digest(model: dict[str, Any], max_chars: int = MAX_DIGEST_CHARS) -> str:
     """The netlist as text a reader can follow: parts with their pins, then nets with their pins."""
     comps, nets = model["components"], model["nets"]
@@ -295,11 +340,14 @@ def _with_rules(model: dict[str, Any], kept: list[dict[str, Any]]) -> list[dict[
 
 
 def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None = None, model_name: str | None = None,
-           timeout_s: int = 420, second: bool = True, board: dict[str, Any] | None = None, rules: bool = True) -> dict[str, Any]:
+           timeout_s: int = 420, second: bool = True, board: dict[str, Any] | None = None, rules: bool = True,
+           power: bool = True) -> dict[str, Any]:
     """Review a parsed netlist. ``ask`` takes the prompt and returns ``{ok, content, model?}``; the default is HS's text model chain.
     ``second`` runs the adversarial second look; without it every verified finding of the first read is reported.
     ``rules`` adds the exact checks of ``kicad_level_check`` (logic levels, open regulator outputs) the model did not make;
-    they go through the second look, the board check and settling like the model's own.
+    they go through the second look, the board check and settling like the model's own. ``power`` asks a second,
+    narrower read of the power paths alone and adds its findings the first read did not make; they are verified,
+    second-looked and board-checked the same way, and marked ``"pass": "power"``.
     When ``board`` (from ``kicad_board_check.board_view``) is given, each reported finding is checked against the PCB."""
     text = digest(model)
     prompt = PROMPT.format(digest=text, max_findings=MAX_FINDINGS)
@@ -322,6 +370,18 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
     if data is None or not isinstance(data.get("findings"), list):
         return {**base, "ran": False, "why": "the model's reply was not the JSON asked for", "findings": [], "dropped": []}
     kept, dropped = verify(model, data["findings"])
+    power_note = None
+    if power:
+        # A second read with only the power paths in view: in one read they compete for the finding budget with
+        # everything else, and lengthening that read lost other findings (measured on the fifth blind set).
+        extra = ask(POWER_PROMPT.format(digest=text, max_findings=POWER_FINDINGS))
+        extra_data = _loads(str(extra.get("content") or "")) if extra.get("ok") else None
+        if extra_data is not None and isinstance(extra_data.get("findings"), list):
+            more, more_dropped = verify(model, extra_data["findings"][:POWER_FINDINGS * 2])
+            kept = _add_new(kept, [{**f, "pass": "power"} for f in more[:POWER_FINDINGS]])
+            dropped += [{**d, "pass": "power"} for d in more_dropped]
+        else:
+            power_note = f"the power-path read gave no usable answer ({extra.get('error') or 'unreadable reply'})"
     if rules:
         kept = _with_rules(model, kept)
     second_note = None
@@ -345,7 +405,8 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
               "dropped_unverified": len(dropped),
               **{c: sum(f["confidence"] == c for f in kept) for c in CONFIDENCE}}
     return {**base, "ran": True, "model": reply.get("model"), "provider": reply.get("provider"), "findings": kept,
-            "dropped": dropped, **({"second_look_note": second_note} if second_note else {}), "counts": counts}
+            "dropped": dropped, **({"second_look_note": second_note} if second_note else {}),
+            **({"power_note": power_note} if power_note else {}), "counts": counts}
 
 
 def _project_source(path: Path) -> tuple[str | None, str | None]:
