@@ -328,15 +328,17 @@ def second_look(model: dict[str, Any], findings: list[dict[str, Any]], ask: Call
     return upheld, withdrawn, None
 
 
-def _with_rules(model: dict[str, Any], kept: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _with_rules(model: dict[str, Any], kept: list[dict[str, Any]],
+                parts: Callable[[str], dict[str, Any] | None] | None = None) -> list[dict[str, Any]]:
     """Add ``kicad_level_check``'s and ``part_ratings_check``'s findings the model did not make. A model finding citing a pin
     a rule finding cites on the same part is the same mistake: it is kept, and marked with the rule that agrees."""
     from .kicad_level_check import check as level_check
-    from .part_ratings_check import EXCEEDED, check as ratings_check
+    from .part_ratings_check import EXCEEDED, check as ratings_check, records_for
 
+    records = records_for(model, parts) if parts is not None else None
     added: list[dict[str, Any]] = []
-    # Only a rating exceeded goes to the review: each finding is settled with a model call, and a margin is a note, not a stop.
-    for r in level_check(model) + [f for f in ratings_check(model) if f["rule"] in EXCEEDED]:
+    # Only a rating exceeded or below-regulator finding goes to the review: each finding is settled with a model call, and a margin is a note, not a stop.
+    for r in level_check(model) + [f for f in ratings_check(model, records) if f["rule"] in EXCEEDED]:
         cited = {(c["ref"], c["pin"]) for c in r["connections"]}
         same = [f for f in kept if cited & {(c["ref"], c["pin"]) for c in f.get("connections", [])}]
         for f in same:
@@ -373,13 +375,15 @@ def _missing_from_board(model: dict[str, Any], board: dict[str, Any]) -> dict[st
 
 def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None = None, model_name: str | None = None,
            timeout_s: int = 420, second: bool = True, board: dict[str, Any] | None = None, rules: bool = True,
-           power: bool = True) -> dict[str, Any]:
+           power: bool = True, parts: Callable[[str], dict[str, Any] | None] | None = None) -> dict[str, Any]:
     """Review a parsed netlist. ``ask`` takes the prompt and returns ``{ok, content, model?}``; the default is HS's text model chain.
     ``second`` runs the adversarial second look; without it every verified finding of the first read is reported.
     ``rules`` adds the exact checks of ``kicad_level_check`` (logic levels, open regulator outputs) the model did not make;
     they go through the second look, the board check and settling like the model's own. ``power`` asks a second,
     narrower read of the power paths alone and adds its findings the first read did not make; they are verified,
     second-looked and board-checked the same way, and marked ``"pass": "power"``.
+    When ``parts`` (a fetcher like ``distributor_check.lcsc_fetcher``) is given, ``part_ratings_check`` also reads missing
+    capacitor/resistor/inductor/regulator ratings from those records; the default ``None`` makes no lookup.
     When ``board`` (from ``kicad_board_check.board_view``) is given, each reported finding is checked against the PCB."""
     text = digest(model)
     prompt = PROMPT.format(digest=text, max_findings=MAX_FINDINGS)
@@ -415,7 +419,7 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
         else:
             power_note = f"the power-path read gave no usable answer ({extra.get('error') or 'unreadable reply'})"
     if rules:
-        kept = _with_rules(model, kept)
+        kept = _with_rules(model, kept, parts=parts)
     second_note = None
     if second and kept:
         upheld, disputed, second_note = second_look(model, kept, ask, text)

@@ -69,3 +69,11 @@ def test_a_listing_that_contradicts_itself_is_a_note_not_an_error():
               "stock": 10, "params": {}, "fetched": "2026-11-26"}
     report = check_components({"D8": comp("PESD2CANFD24V", "Package_TO_SOT_SMD:SOT-23", LCSC="C552486")}, {"C552486": record}.get)
     assert [(f["rule"], f["severity"]) for f in report["findings"]] == [("listing_inconsistent", "info")]
+
+
+def test_lcsc_code_fields_include_multiword_names():
+    from hardware_splicer.distributor_check import CODE_FIELDS
+
+    for name in ("LCSC", "LCSC Part", "LCSC Part #", "LCSC_PN", "LCSC Part Number", "JLCPCB Part No."):
+        assert CODE_FIELDS.match(name), name
+    assert not CODE_FIELDS.match("LCSC Link")

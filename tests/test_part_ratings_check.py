@@ -164,3 +164,130 @@ def test_model_review_adds_part_ratings_findings_and_respects_rules_flag():
     agreed = kmr.review(model, ask=answer(said))
     assert [f["rule"] for f in agreed["findings"]] == ["model_read", "resistor_power_exceeded"]
     assert agreed["findings"][0]["rules_agree"] == ["capacitor_voltage_exceeded"]
+
+
+def buck_board(*, l_ref="L1", sw_fn="SW", l_fields=None, u_fields=None, l_not_fitted=False):
+    return netlist(
+        [("U1", "TLV62569", "Regulator_Switching", "TLV62569DBV", "Package_TO_SOT_SMD:SOT-23-5", u_fields or {}),
+         (l_ref, "2.2uH", "Device", "L", "Inductor_SMD:L_0402_1005Metric", l_fields or {}, l_not_fitted)],
+        [("+5V", [("U1", "4", "VIN", "power_in")]),
+         ("GND", [("U1", "2", "GND", "power_in")]),
+         ("/SW", [("U1", "3", sw_fn, "power_out"), (l_ref, "1", "", "passive")]),
+         ("+3V3", [(l_ref, "2", "", "passive")])],
+        [("Regulator_Switching", "TLV62569DBV", [("2", "GND", "power_in"), ("3", sw_fn, "power_out"), ("4", "VIN", "power_in")]),
+         ("Device", "L", TWO_PASSIVE_PINS)],
+    )
+
+
+def test_capacitor_rating_from_record_when_value_has_none():
+    model = cap_board("C1", "100nF", "+80V")
+    assert prc.check(model) == []
+    records = {"C1": {"code": "C14663", "found": True, "params": {"Voltage Rating": "50V"}}}
+    found = prc.check(model, records=records)
+    assert [f["rule"] for f in found] == ["capacitor_voltage_exceeded"]
+    assert found[0]["severity"] == "warning"
+    assert "80 V" in found[0]["message"] and "50 V" in found[0]["message"]
+
+    # Alternate LCSC voltage param names also work; value/field rating still wins when present.
+    found_alt = prc.check(cap_board("C2", "1uF", "+30V"), records={"C2": {"found": True, "params": {"Rated Voltage": "25V"}}})
+    assert [f["rule"] for f in found_alt] == ["capacitor_voltage_exceeded"]
+    assert prc.check(cap_board("C3", "1uF 50V", "+30V"), records={"C3": {"found": True, "params": {"Voltage Rated": "25V"}}}) == []
+
+
+def test_resistor_power_from_record_overrides_footprint():
+    # 0402 footprint is 62.5 mW (exceeded at 144 mW), but the LCSC record is 0.25 W.
+    small_fp = res_board("R1", "1k", "Resistor_SMD:R_0402_1005Metric", "+12V")
+    assert [f["rule"] for f in prc.check(small_fp)] == ["resistor_power_exceeded"]
+    assert prc.check(small_fp, records={"R1": {"found": True, "params": {"Power(Watts)": "0.25W"}}}) == []
+
+    # 1206 footprint is 250 mW, overridden downward by a 1/16W (62.5 mW) or 0.1W record.
+    large_fp = res_board("R2", "1k", "Resistor_SMD:R_1206_3216Metric", "+12V")
+    assert prc.check(large_fp) == []
+    found_frac = prc.check(large_fp, records={"R2": {"found": True, "params": {"Power(Watts)": "1/16W"}}})
+    assert [f["rule"] for f in found_frac] == ["resistor_power_exceeded"]
+    assert "62.5 mW" in found_frac[0]["message"]
+
+    found_mw = prc.check(large_fp, records={"R2": {"found": True, "params": {"Power": "62.5mW"}}})
+    assert [f["rule"] for f in found_mw] == ["resistor_power_exceeded"]
+    found_dec = prc.check(large_fp, records={"R2": {"found": True, "params": {"Power": "0.1W"}}})
+    assert [f["rule"] for f in found_dec] == ["resistor_power_exceeded"]
+    assert "100 mW" in found_dec[0]["message"]
+
+
+def test_inductor_current_below_regulator_rule():
+    model = buck_board()
+    records = {
+        "L1": {"found": True, "params": {"Rated Current": "50mA"}},
+        "U1": {"found": True, "params": {"Output Current": "2A"}},
+    }
+    found = prc.check(model, records=records)
+    assert [f["rule"] for f in found] == ["inductor_current_below_regulator"]
+    f = found[0]
+    assert f["severity"] == "warning" and f["components"] == ["L1", "U1"]
+    assert f["connections"] == [{"ref": "L1", "pin": "1", "net": "/SW"}, {"ref": "U1", "pin": "3", "net": "/SW"}]
+    assert "L1" in f["message"] and "U1" in f["message"] and "/SW" in f["message"]
+    assert "50 mA" in f["message"] and "2 A" in f["message"]
+
+    # Uses the smaller of rated and saturation current when both are present.
+    both_sat_smaller = {
+        "L1": {"found": True, "params": {"Current Rating": "3A", "Saturation Current (Isat)": "1.2A"}},
+        "U1": {"found": True, "params": {"Current - Output": "2A"}},
+    }
+    sat_found = prc.check(buck_board(sw_fn="lx"), records=both_sat_smaller)
+    assert [x["rule"] for x in sat_found] == ["inductor_current_below_regulator"]
+    assert "1.2 A" in sat_found[0]["message"]
+
+    both_above = {
+        "L1": {"found": True, "params": {"Rated Current": "2.5A", "Current - Saturation (Isat)": "3A"}},
+        "U1": {"found": True, "params": {"Output Current(Max)": "2A"}},
+    }
+    assert prc.check(model, records=both_above) == []
+
+    # Stays silent when regulator output current is missing, or for FB<n> ferrite beads.
+    no_reg_current = {"L1": {"found": True, "params": {"Rated Current": "50mA"}}, "U1": {"found": True, "params": {}}}
+    assert prc.check(model, records=no_reg_current) == []
+    assert prc.check(buck_board(l_ref="FB1"), records={
+        "FB1": {"found": True, "params": {"Rated Current": "50mA"}},
+        "U1": {"found": True, "params": {"Output Current": "2A"}},
+    }) == []
+
+
+def test_records_for_fetches_only_fitted_parts_with_valid_codes_and_keeps_found():
+    model = netlist(
+        [("C1", "100nF", "Device", "C", "", {"LCSC": "C14663"}),
+         ("R1", "1k", "Device", "R", "", {"LCSC Part": "C25905"}),
+         ("R2", "10k", "Device", "R", "", {"JLCPCB": "C1"}),
+         ("R3", "1k", "Device", "R", "", {"LCSC": "C99999"}, True),
+         ("R4", "1k", "Device", "R", "", {"LCSC": "NOT_A_CODE"}),
+         ("R5", "1k", "Device", "R", "", {})],
+        [],
+    )
+    catalog = {
+        "C14663": {"code": "C14663", "found": True, "params": {"Voltage Rating": "50V"}},
+        "C25905": {"code": "C25905", "found": True, "params": {"Power(Watts)": "62.5mW"}},
+        "C1": {"code": "C1", "found": False, "params": {}},
+        "C99999": {"code": "C99999", "found": True, "params": {}},
+    }
+    seen = []
+
+    def fake_fetch(code):
+        seen.append(code)
+        return catalog.get(code)
+
+    got = prc.records_for(model, fake_fetch)
+    assert set(got) == {"C1", "R1"}
+    assert got["C1"]["code"] == "C14663" and got["R1"]["code"] == "C25905"
+    assert "C99999" not in seen
+
+
+def test_model_review_wires_parts_fetcher_and_defaults_to_no_lookup():
+    model = buck_board(l_fields={"LCSC": "C100"}, u_fields={"LCSC": "C200"})
+    catalog = {
+        "C100": {"code": "C100", "found": True, "params": {"Rated Current": "50mA"}},
+        "C200": {"code": "C200", "found": True, "params": {"Output Current": "2A"}},
+    }
+    assert kmr.review(model, ask=answer([]), parts=None)["findings"] == []
+
+    res = kmr.review(model, ask=answer([]), parts=catalog.get)
+    assert [f["rule"] for f in res["findings"]] == ["inductor_current_below_regulator"]
+    assert res["findings"][0]["standing"] == "upheld"
