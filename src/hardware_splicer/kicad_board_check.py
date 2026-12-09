@@ -375,6 +375,7 @@ def _compare_members(cited: str, board_net: str, schematic_nets: dict[str, list[
 
 # Parts whose absence changes the circuit: resistors, capacitors, inductors, ferrites, diodes, transistors, ICs, fuses,
 # crystals. Test points, jumpers, net ties, connectors, switches and plug-in modules are often left off a layout on purpose.
+RENUMBERED = 0.15
 ELECTRICAL_REF = re.compile(r"^(R|C|L|FB|D|Q|U|IC|F|Y|X)\d+$", re.I)
 OPTIONAL_VALUE = re.compile(r"\bDNP\b|\bDNF\b|\bNC\b|\bN/?F\b|do not (fit|place|populate)|net.?tie|\btest.?point\b", re.I)
 
@@ -388,8 +389,11 @@ def missing_parts(schematic_components: dict[str, dict[str, Any]], schematic_net
     if not on or len(on) < BOARD_COMPLETE * len(fitted):
         return []
     wired = {n["ref"] for nodes in schematic_nets.values() if len(nodes) > 1 for n in nodes}
-    return sorted(r for r in fitted if r in wired and r not in on and ELECTRICAL_REF.match(r)
-                  and not OPTIONAL_VALUE.search(str((schematic_components[r] or {}).get("value", ""))))
+    missing = sorted(r for r in fitted if r in wired and r not in on and ELECTRICAL_REF.match(r)
+                     and not OPTIONAL_VALUE.search(str((schematic_components[r] or {}).get("value", ""))))
+    # Many parts missing at once is a layout annotated differently from the schematic (OpenFC's PCB numbers its parts
+    # its own way), not parts left off: a designator comparison shows nothing then.
+    return [] if len(missing) >= 5 and len(missing) > RENUMBERED * len(fitted) else missing
 
 
 def _footprint_name(lib_id: str) -> str:
