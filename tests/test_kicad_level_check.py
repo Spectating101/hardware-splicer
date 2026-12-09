@@ -179,3 +179,142 @@ def test_a_part_whose_io_supply_is_on_an_unnamed_net_is_not_given_its_core_suppl
         [("Interface_USB", "FT231XQ", pins), ("MCU", "ESP32-C3", MCU_PINS)])
     assert "U6" not in klc.supplies(model["components"], model["nets"])
     assert klc.check(model) == []
+
+
+TWO_PINS = [("1", "~", "passive"), ("2", "~", "passive")]
+CH340C_PINS = [("2", "TXD", "output"), ("3", "RXD", "input"), ("4", "V3", "passive"), ("5", "UD+", "bidirectional"), ("16", "VCC", "power_in")]
+
+
+def overdrive_chain(passives, divider_on=None):
+    """A 5 V CH340C output reaching a 3.3 V ESP32-C3 input through ``passives``; optional divider resistor to GND on ``divider_on``."""
+    comps = [("U1", "CH340C", "Interface", "CH340C"), ("U2", "ESP32-C3", "MCU", "ESP32-C3"), *passives]
+    if divider_on is not None:
+        comps.append(("R_DIV", "20k", "Device", "R"))
+    libparts = {("Interface", "CH340C"): CH340C_PINS, ("MCU", "ESP32-C3"): MCU_PINS, ("Device", "R"): TWO_PINS}
+    for _ref, _val, lib, part in passives:
+        libparts[(lib, part)] = TWO_PINS
+    chain_nets = ["/TXD"] + [f"/N{i}" for i in range(1, len(passives))] + ["/RXD0"]
+    net_nodes = {name: [] for name in chain_nets}
+    net_nodes["/TXD"].append(("U1", "2", "TXD", "output"))
+    for i, (ref, _val, _lib, _part) in enumerate(passives):
+        net_nodes[chain_nets[i]].append((ref, "1", "", "passive"))
+        net_nodes[chain_nets[i + 1]].append((ref, "2", "", "passive"))
+    net_nodes["/RXD0"].append(("U2", "5", "RXD", "input"))
+    gnd_nodes = [("U2", "2", "VSS", "power_in")]
+    if divider_on is not None:
+        net_nodes[divider_on].append(("R_DIV", "1", "", "passive"))
+        gnd_nodes.append(("R_DIV", "2", "", "passive"))
+    nets = [("+5V", [("U1", "16", "VCC", "power_in")]), ("+3V3", [("U2", "1", "VDD", "power_in")]), ("GND", gnd_nodes), *net_nodes.items()]
+    return netlist(comps, nets, [(lib, part, pins) for (lib, part), pins in libparts.items()])
+
+
+def test_overdrive_through_ferrite_bead_and_resistor_is_found_and_names_both():
+    model = overdrive_chain([("FB1", "600R", "Device", "FerriteBead"), ("R1", "1k", "Device", "R")])
+    found = klc.check(model)
+    assert [f["rule"] for f in found] == ["input_overdriven"]
+    f = found[0]
+    assert "through FB1 (600R) and R1 (1k) from net /TXD to /RXD0" in f["message"]
+    assert "limits the clamp current" in f["why"]
+    assert f["components"] == ["U1", "U2", "FB1", "R1"]
+    assert {(c["ref"], c["pin"], c["net"]) for c in f["connections"]} == {
+        ("U1", "2", "/TXD"), ("FB1", "1", "/TXD"), ("R1", "1", "/N1"), ("U2", "5", "/RXD0")}
+
+    bead_only = klc.check(overdrive_chain([("FB1", "600R", "Device", "FerriteBead")]))
+    assert [x["rule"] for x in bead_only] == ["input_overdriven"]
+    assert "through FB1 (600R)" in bead_only[0]["message"]
+    assert "limits the clamp current" not in bead_only[0]["why"]
+
+
+def test_a_capacitor_on_the_path_stops_the_walk():
+    assert klc.check(overdrive_chain([("C1", "100n", "Device", "C")])) == []
+    assert klc.check(overdrive_chain([("R1", "1k", "Device", "R"), ("C1", "100n", "Device", "C")])) == []
+
+
+def test_a_divider_resistor_to_gnd_on_an_intermediate_net_stops_the_walk():
+    assert klc.check(overdrive_chain([("R1", "10k", "Device", "R"), ("FB1", "600R", "Device", "FerriteBead")], divider_on="/N1")) == []
+    assert klc.check(overdrive_chain([("R1", "10k", "Device", "R")], divider_on="/RXD0")) == []
+
+
+def test_walk_follows_three_hops_and_stops_before_a_fourth():
+    three = klc.check(overdrive_chain([("R1", "33R", "Device", "R"), ("FB1", "600R", "Device", "FerriteBead"), ("JP1", "", "Jumper", "Jumper_2_Open")]))
+    assert [f["rule"] for f in three] == ["input_overdriven"]
+    assert "through R1 (33R), FB1 (600R) and JP1 from net /TXD to /RXD0" in three[0]["message"]
+
+    four = klc.check(overdrive_chain([
+        ("R1", "33R", "Device", "R"), ("FB1", "600R", "Device", "FerriteBead"),
+        ("JP1", "", "Jumper", "Jumper_2_Open"), ("R2", "33R", "Device", "R")]))
+    assert four == []
+
+
+def test_logic_input_high_unreachable_through_a_series_resistor_is_found():
+    model = netlist(
+        [("U1", "STM32G0", "MCU", "STM32G0"), ("U2", "74HC14", "74xx", "74HC14"), ("R1", "33R", "Device", "R")],
+        [("+3V3", [("U1", "1", "VDD", "power_in")]), ("+5V", [("U2", "5", "VCC", "power_in")]),
+         ("GND", [("U1", "2", "VSS", "power_in"), ("U2", "3", "GND", "power_in")]),
+         ("/LED", [("U1", "3", "PA1", "bidirectional"), ("R1", "1", "", "passive")]),
+         ("/LED_GATE", [("R1", "2", "", "passive"), ("U2", "1", "A", "input")])],
+        [("MCU", "STM32G0", MCU_PINS), ("74xx", "74HC14", GATE_PINS), ("Device", "R", TWO_PINS)])
+    found = klc.check(model)
+    assert [f["rule"] for f in found] == ["logic_input_high_unreachable"]
+    f = found[0]
+    assert "through R1 (33R) from net /LED to /LED_GATE" in f["message"]
+    assert f["components"] == ["U2", "U1", "R1"]
+    assert {(c["ref"], c["pin"], c["net"]) for c in f["connections"]} == {
+        ("U2", "1", "/LED_GATE"), ("R1", "1", "/LED"), ("U1", "3", "/LED")}
+
+
+def test_logic_input_high_unreachable_is_not_stopped_by_a_pulldown_resistor():
+    model = netlist(
+        [("U1", "STM32G0", "MCU", "STM32G0"), ("U2", "74HC14", "74xx", "74HC14"),
+         ("R1", "1k", "Device", "R"), ("R2", "10k", "Device", "R")],
+        [("+3V3", [("U1", "1", "VDD", "power_in")]), ("+5V", [("U2", "5", "VCC", "power_in")]),
+         ("GND", [("U1", "2", "VSS", "power_in"), ("U2", "3", "GND", "power_in"), ("R2", "2", "", "passive")]),
+         ("/DRV", [("U1", "3", "PA1", "bidirectional"), ("R1", "1", "", "passive")]),
+         ("/SIG", [("R1", "2", "", "passive"), ("R2", "1", "", "passive"), ("U2", "1", "A", "input")])],
+        [("MCU", "STM32G0", MCU_PINS), ("74xx", "74HC14", GATE_PINS), ("Device", "R", TWO_PINS)])
+    found = klc.check(model)
+    assert [f["rule"] for f in found] == ["logic_input_high_unreachable"]
+    assert "through R1 (1k) from net /DRV to /SIG" in found[0]["message"]
+
+
+def test_pulldown_after_non_resistive_hops_does_not_act_as_a_divider():
+    for hop in [("FB1", "600R", "Device", "FerriteBead"), ("R1", "0R", "Device", "R"), ("JP1", "", "Jumper", "Jumper_2_Open")]:
+        found = klc.check(overdrive_chain([hop], divider_on="/RXD0"))
+        assert [f["rule"] for f in found] == ["input_overdriven"]
+        assert "limits the clamp current" not in found[0]["why"]
+
+    # A pull-down before any real series resistor does not divide the level before a downstream series resistor either.
+    before_r = klc.check(overdrive_chain([("FB1", "600R", "Device", "FerriteBead"), ("R1", "1k", "Device", "R")], divider_on="/N1"))
+    assert [f["rule"] for f in before_r] == ["input_overdriven"]
+    assert "limits the clamp current" in before_r[0]["why"]
+
+    # Once a real series resistor has been crossed, a pull-down downstream divides the level and stops the walk.
+    assert klc.check(overdrive_chain([("FB1", "600R", "Device", "FerriteBead"), ("R1", "1k", "Device", "R")], divider_on="/RXD0")) == []
+    assert klc.check(overdrive_chain([("R1", "1k", "Device", "R"), ("FB1", "600R", "Device", "FerriteBead")], divider_on="/RXD0")) == []
+
+
+def test_zero_ohm_fallback_ignores_non_resistor_parts_whose_value_is_zero():
+    for ref, lib, part in [
+        ("J1", "Connector", "Conn_01x02"),
+        ("P1", "Connector", "PinHeader_1x02"),
+        ("CN1", "Connector", "Conn_01x02"),
+        ("SW1", "Switch", "SW_SPST"),
+        ("BT1", "Device", "Battery_Cell"),
+    ]:
+        assert klc.check(overdrive_chain([(ref, "0", lib, part)])) == []
+
+    # A resistor-like or net-tie ref with a zero-ohm value in a custom symbol still passes DC.
+    assert [f["rule"] for f in klc.check(overdrive_chain([("R1", "R_0R", "Custom", "ZeroLink")]))] == ["input_overdriven"]
+    assert [f["rule"] for f in klc.check(overdrive_chain([("NT1", "0", "Custom", "Tie")]))] == ["input_overdriven"]
+
+
+def test_zero_ohm_resistor_does_not_add_clamp_current_note():
+    for val in ("0", "0R", "0.0", "0Ω", "0 ohm"):
+        found = klc.check(overdrive_chain([("R1", val, "Device", "R")]))
+        assert [f["rule"] for f in found] == ["input_overdriven"]
+        assert f"through R1 ({val})" in found[0]["message"]
+        assert "limits the clamp current" not in found[0]["why"]
+
+    with_real = klc.check(overdrive_chain([("R1", "0R", "Device", "R"), ("R2", "33R", "Device", "R")]))
+    assert [f["rule"] for f in with_real] == ["input_overdriven"]
+    assert "limits the clamp current" in with_real[0]["why"]

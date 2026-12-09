@@ -6,9 +6,10 @@ mistakes need no judgement to find, only each part's supply rail and its pin typ
 them to the same checks as the model's findings (board check, evidence settling):
 
 * ``logic_input_high_unreachable``: a CMOS logic part (74HC, 74LVC, 74AHC, 74AC, CD4000) on a 4.5 V or higher supply whose input
-  is driven by a part on a 3.6 V or lower supply. Its input-high threshold is 0.7 x VCC (3.15 V at 4.5 V, 3.5 V at 5 V),
-  which a 3.3 V output cannot be relied on to reach. TTL-input families (HCT, AHCT, ACT, LVT) are exempt.
-* ``input_overdriven``: an output on a 4.5 V or higher supply that reaches, directly or through one series resistor, the input of an
+  is driven, directly or through series passives, by a part on a 3.6 V or lower supply. Its input-high threshold is 0.7 x VCC
+  (3.15 V at 4.5 V, 3.5 V at 5 V), which a 3.3 V output cannot be relied on to reach. TTL-input families (HCT, AHCT, ACT, LVT)
+  are exempt.
+* ``input_overdriven``: an output on a 4.5 V or higher supply that reaches, directly or through series passives, the input of an
   IC on a 3.6 V or lower supply. A CMOS input's absolute maximum is typically its own supply + 0.3 V; parts whose inputs are
   rated 5 V tolerant (74LVC, 74AHC, 74LVT and others listed in ``TOLERANT``) are exempt.
 * ``input_left_open``: an input with nothing on it, of a part with no internal pulls: CMOS logic (74xx, 4000 series) or a
@@ -25,8 +26,9 @@ the parts' datasheets afterwards. A bus transceiver whose DIR pin is tied to a r
 """
 from __future__ import annotations
 
+from collections import deque
 import re
-from typing import Any
+from typing import Any, NamedTuple
 
 from .kicad_design_review import _is_connector, _kind, rail_voltage
 
@@ -57,6 +59,54 @@ GPIO = re.compile(r"^(GPIO\d+|GP\d+|IO\d+|P[A-K]\d+|P\d_\d+|G\d+|D\d+)(\b|/|$)",
 # A module's own regulated output, typed as an output or, in hand-drawn symbols, as anything but an input.
 OWN_RAIL = re.compile(r"^\+?(3V3|3\.3V)(_?OUT)?$", re.I)
 HIGH, LOW = 4.5, 3.6
+MAX_HOPS = 3
+# Two-terminal passives that pass DC levels vs parts that block DC or rectify/switch.
+_NON_SERIES_REF = re.compile(r"^(?:C|CAP|D|CR|ZD|TVS|LED|Q)\d", re.I)
+_NON_SERIES_PART = re.compile(
+    r"^(?:Device|Capacitor\w*|Diode|LED|Transistor\w*):(?:C|CP|C_Small|C_Polarized|D|D_Small|D_Schottky|LED|Q_\w+)(?:$|_)"
+    r"|(?:^|[:_ ])(?:cap|capacitor|diode|transistor|mosfet|bjt|npn|pnp)(?:$|[:_ ])",
+    re.I,
+)
+_RESISTOR_REF = re.compile(r"^R\d", re.I)
+_INDUCTOR_REF = re.compile(r"^(?:FB|L)\d", re.I)
+_JUMPER_REF = re.compile(r"^(?:JP|SJ|NT)\d", re.I)
+_JUMPER_PART = re.compile(r"jumper|net_?tie", re.I)
+_ZERO_OHM = re.compile(r"^(?:0(?:\.0+)?\s*(?:[Rr]0*|Ω|ohms?)?|R_0R\w*)$", re.I)
+
+
+class _Hop(NamedTuple):
+    ref: str
+    value: str
+    pin: str
+    net: str
+    is_resistor: bool
+
+
+def _series_passive(ref: str, comp: dict[str, Any]) -> bool:
+    """True for a two-pin passive that passes DC (resistor, ferrite/inductor, jumper/net tie, or 0 ohm link)."""
+    if len(comp.get("pins", [])) != 2:
+        return False
+    # Never cross capacitors (they block DC), diodes, or transistors even if drawn with a generic value.
+    if _NON_SERIES_REF.match(ref) or _kind(comp, ref) in ("pmos", "nmos"):
+        return False
+    lib, part = comp.get("lib", ""), comp.get("part", "")
+    if _NON_SERIES_PART.search(f"{lib}:{part}"):
+        return False
+    if _kind(comp, ref) == "resistor" or _INDUCTOR_REF.match(ref) or _JUMPER_REF.match(ref):
+        return True
+    if _JUMPER_PART.search(f"{lib} {part}"):
+        return True
+    if _RESISTOR_REF.match(ref) or _JUMPER_REF.match(ref):
+        return bool(_ZERO_OHM.match(str(comp.get("value", "")).strip()))
+    return False
+
+
+def _format_path(path: tuple[_Hop, ...], start_net: str, end_net: str) -> str:
+    if not path:
+        return f"on net {start_net}"
+    steps = [f"{h.ref} ({h.value})" if h.value else h.ref for h in path]
+    joined = steps[0] if len(steps) == 1 else ", ".join(steps[:-1]) + f" and {steps[-1]}"
+    return f"through {joined} from net {start_net} to {end_net}"
 
 
 def _ic(ref: str, comp: dict[str, Any]) -> bool:
@@ -167,79 +217,110 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
     def ic_nodes(net: str) -> list[dict[str, str]]:
         return [n for n in nets.get(net, []) if n["ref"] in fitted and _ic(n["ref"], comps[n["ref"]]) and n["ref"] in volts]
 
-    def through_resistor(net: str) -> list[tuple[str, str, str]]:
-        """(resistor ref, its value, the net on its far side) for each fitted two-pin resistor on ``net``."""
-        out = []
-        for n in nets.get(net, []):
-            comp = comps.get(n["ref"], {})
-            if n["ref"] not in fitted or _kind(comp, n["ref"]) != "resistor" or len(comp.get("pins", [])) != 2:
+    def has_divider_resistor(target_net: str, driver_v: float, crossed_ref: str) -> bool:
+        """True when ``target_net`` has a fitted resistor to ground or a rail below ``driver_v`` (a divider)."""
+        for n in nets.get(target_net, []):
+            ref = n["ref"]
+            if ref == crossed_ref or ref not in fitted:
+                continue
+            comp = comps.get(ref, {})
+            if _kind(comp, ref) != "resistor" or len(comp.get("pins", [])) != 2:
                 continue
             other = next((p["num"] for p in comp["pins"] if p["num"] != n["pin"]), None)
-            far = pin_net.get((n["ref"], other)) if other else None
-            if far and _rail(far) is None:
-                out.append((n["ref"], str(comp.get("value", "")), far))
+            far = pin_net.get((ref, other)) if other else None
+            if far and (v := _rail(far)) is not None and v < driver_v:
+                return True
+        return False
+
+    def walk(start_net: str, driver_v: float | None = None) -> list[tuple[str, tuple[_Hop, ...]]]:
+        """Nets reachable from ``start_net`` in 0..MAX_HOPS across series passives, stopping at rails and (for overdrive) dividers."""
+        visited = {start_net}
+        queue: deque[tuple[str, tuple[_Hop, ...]]] = deque([(start_net, ())])
+        out: list[tuple[str, tuple[_Hop, ...]]] = []
+        while queue:
+            cur_net, path = queue.popleft()
+            out.append((cur_net, path))
+            if len(path) >= MAX_HOPS:
+                continue
+            for n in nets.get(cur_net, []):
+                ref = n["ref"]
+                comp = comps.get(ref, {})
+                if ref not in fitted or not _series_passive(ref, comp):
+                    continue
+                other = next((p["num"] for p in comp["pins"] if p["num"] != n["pin"]), None)
+                far = pin_net.get((ref, other)) if other else None
+                if not far or far in visited or len(nets.get(far, [])) < 2 or _rail(far) is not None:
+                    continue
+                val = str(comp.get("value", "")).strip()
+                # Only a non-zero resistor divides voltage with a pull-down or limits clamp current; 0R links do neither.
+                is_resistor = _kind(comp, ref) == "resistor" and not _ZERO_OHM.match(val)
+                if driver_v is not None and (is_resistor or any(h.is_resistor for h in path)) and has_divider_resistor(far, driver_v, ref):
+                    continue
+                visited.add(far)
+                hop = _Hop(ref, "" if val == "~" else val, n["pin"], cur_net, is_resistor)
+                queue.append((far, (*path, hop)))
         return out
 
     for net, nodes in nets.items():
         if _rail(net) is not None:
             continue
         here = ic_nodes(net)
-        # input_high_unreachable: a low-supply driver on a high-supply CMOS logic input.
-        for rx in here:
-            comp = comps[rx["ref"]]
-            m = LOGIC.search(_part_text(comp))
-            if not m or (m.group("fam") or "").upper() in TTL_INPUT or role(rx) != "receives" or volts[rx["ref"]] < HIGH:
+        # input_high_unreachable: a low-supply driver on a high-supply CMOS logic input, directly or through series passives.
+        for tx in here:
+            if role(tx) not in ("drives", "both") or volts[tx["ref"]] > LOW:
                 continue
-            for tx in here:
-                if tx["ref"] == rx["ref"] or role(tx) not in ("drives", "both") or volts[tx["ref"]] > LOW:
-                    continue
-                key = ("high", rx["ref"], rx["pin"])
-                if key in seen:
-                    continue
-                seen.add(key)
-                vcc = volts[rx["ref"]]
-                findings.append({
-                    "rule": "logic_input_high_unreachable", "severity": "warning", "confidence": "medium",
-                    "title": f"{rx['ref']} ({comp.get('value')}) on {vcc:g} V is driven by {tx['ref']} on {volts[tx['ref']]:g} V",
-                    "message": f"{rx['ref']} pin {rx['pin']} ({rx['function'] or 'input'}) is a CMOS logic input on a {vcc:g} V supply, driven on net {net} "
-                               f"by {tx['ref']} pin {tx['pin']} ({tx['function'] or 'output'}), whose supply is {volts[tx['ref']]:g} V.",
-                    "why": f"A CMOS logic input's guaranteed high threshold is 0.7 x VCC, {0.7 * vcc:.2f} V here, above what a {volts[tx['ref']]:g} V "
-                           "output can be relied on to reach; it may read high on most parts and fail on some.",
-                    "fix": "Use the HCT (TTL-input) version, power the part from the lower rail, or add a level shifter.",
-                    "components": [rx["ref"], tx["ref"]], "connections": [_conn(rx, net), _conn(tx, net)],
-                    "basis": "rule check: each part's supply from its power pins' rail names; pin types from KiCad's symbols"})
-        # input_overdriven: a high-supply output into a low-supply input, directly or through one series resistor.
-        reached = [(n, net, None) for n in here] + [
-            (n, far, (r, value)) for r, value, far in through_resistor(net) for n in ic_nodes(far)]
+            for rx_net, path in walk(net):
+                for rx in ic_nodes(rx_net):
+                    comp = comps[rx["ref"]]
+                    m = LOGIC.search(_part_text(comp))
+                    if rx["ref"] == tx["ref"] or not m or (m.group("fam") or "").upper() in TTL_INPUT or role(rx) != "receives" or volts[rx["ref"]] < HIGH:
+                        continue
+                    key = ("high", rx["ref"], rx["pin"])
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    vcc = volts[rx["ref"]]
+                    conns = [_conn(rx, rx_net), *({"ref": h.ref, "pin": h.pin, "net": h.net} for h in path), _conn(tx, net)]
+                    findings.append({
+                        "rule": "logic_input_high_unreachable", "severity": "warning", "confidence": "medium",
+                        "title": f"{rx['ref']} ({comp.get('value')}) on {vcc:g} V is driven by {tx['ref']} on {volts[tx['ref']]:g} V",
+                        "message": f"{rx['ref']} pin {rx['pin']} ({rx['function'] or 'input'}) is a CMOS logic input on a {vcc:g} V supply, "
+                                   f"driven {_format_path(path, net, rx_net)} "
+                                   f"by {tx['ref']} pin {tx['pin']} ({tx['function'] or 'output'}), whose supply is {volts[tx['ref']]:g} V.",
+                        "why": f"A CMOS logic input's guaranteed high threshold is 0.7 x VCC, {0.7 * vcc:.2f} V here, above what a {volts[tx['ref']]:g} V "
+                               "output can be relied on to reach; it may read high on most parts and fail on some.",
+                        "fix": "Use the HCT (TTL-input) version, power the part from the lower rail, or add a level shifter.",
+                        "components": [rx["ref"], tx["ref"], *(h.ref for h in path)], "connections": conns,
+                        "basis": "rule check: each part's supply from its power pins' rail names; pin types from KiCad's symbols"})
+        # input_overdriven: a high-supply output into a low-supply input, directly or through series passives.
         for tx in here:
             ctx = comps[tx["ref"]]
             # A bidirectional pin may be the one listening, so only a pin that is an output by type or name counts as the driver here.
             if (role(tx) != "drives" or volts[tx["ref"]] < HIGH or NOT_PUSH_PULL.search(tx["function"] or "")
                     or PASS_THROUGH.search(_part_text(ctx)) or any(str(p.get("name", "")) in ("+", "-", "IN+", "IN-", "V+", "V-") for p in ctx.get("pins", []))):
                 continue
-            for rx, rx_net, via in reached:
-                if rx["ref"] == tx["ref"] or role(rx) not in ("receives", "both") or volts[rx["ref"]] > LOW:
-                    continue
-                if TOLERANT.search(_part_text(comps[rx["ref"]])) or PASS_THROUGH.search(_part_text(comps[rx["ref"]])):
-                    continue
-                key = ("over", rx["ref"], rx["pin"])
-                if key in seen:
-                    continue
-                seen.add(key)
-                conns = [_conn(tx, net), _conn(rx, rx_net)]
-                path = f"on net {net}" if via is None else f"through {via[0]} ({via[1]}) from net {net} to {rx_net}"
-                if via is not None:
-                    conns.insert(1, {"ref": via[0], "pin": next(n["pin"] for n in nets[net] if n["ref"] == via[0]), "net": net})
-                findings.append({
-                    "rule": "input_overdriven", "severity": "warning", "confidence": "medium",
-                    "title": f"{tx['ref']} on {volts[tx['ref']]:g} V drives {rx['ref']} on {volts[rx['ref']]:g} V",
-                    "message": f"{tx['ref']} pin {tx['pin']} ({tx['function'] or 'output'}), supplied from {volts[tx['ref']]:g} V, reaches {rx['ref']} pin {rx['pin']} "
-                               f"({rx['function'] or 'input'}), supplied from {volts[rx['ref']]:g} V, {path}.",
-                    "why": f"A CMOS input's absolute maximum is usually its supply + 0.3 V ({volts[rx['ref']] + 0.3:.1f} V here); a {volts[tx['ref']]:g} V high exceeds it "
-                           "unless the input is rated tolerant" + ("; the series resistor limits the clamp current but does not remove it." if via else "."),
-                    "fix": "Add a level shifter or divider, or power the driver from the lower rail.",
-                    "components": [tx["ref"], rx["ref"]] + ([via[0]] if via else []), "connections": conns,
-                    "basis": "rule check: each part's supply from its power pins' rail names; pin types from KiCad's symbols"})
+            for rx_net, path in walk(net, volts[tx["ref"]]):
+                for rx in ic_nodes(rx_net):
+                    if rx["ref"] == tx["ref"] or role(rx) not in ("receives", "both") or volts[rx["ref"]] > LOW:
+                        continue
+                    if TOLERANT.search(_part_text(comps[rx["ref"]])) or PASS_THROUGH.search(_part_text(comps[rx["ref"]])):
+                        continue
+                    key = ("over", rx["ref"], rx["pin"])
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    conns = [_conn(tx, net), *({"ref": h.ref, "pin": h.pin, "net": h.net} for h in path), _conn(rx, rx_net)]
+                    resistor_note = "; the series resistor limits the clamp current but does not remove it." if any(h.is_resistor for h in path) else "."
+                    findings.append({
+                        "rule": "input_overdriven", "severity": "warning", "confidence": "medium",
+                        "title": f"{tx['ref']} on {volts[tx['ref']]:g} V drives {rx['ref']} on {volts[rx['ref']]:g} V",
+                        "message": f"{tx['ref']} pin {tx['pin']} ({tx['function'] or 'output'}), supplied from {volts[tx['ref']]:g} V, reaches {rx['ref']} pin {rx['pin']} "
+                                   f"({rx['function'] or 'input'}), supplied from {volts[rx['ref']]:g} V, {_format_path(path, net, rx_net)}.",
+                        "why": f"A CMOS input's absolute maximum is usually its supply + 0.3 V ({volts[rx['ref']] + 0.3:.1f} V here); a {volts[tx['ref']]:g} V high exceeds it "
+                               "unless the input is rated tolerant" + resistor_note,
+                        "fix": "Add a level shifter or divider, or power the driver from the lower rail.",
+                        "components": [tx["ref"], rx["ref"], *(h.ref for h in path)], "connections": conns,
+                        "basis": "rule check: each part's supply from its power pins' rail names; pin types from KiCad's symbols"})
 
     # input_left_open: an input of a part with no internal pulls (CMOS logic, a classic 6502/Z80-era CPU) with nothing on it.
     for net, nodes in nets.items():
