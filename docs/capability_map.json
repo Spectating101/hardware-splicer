@@ -1,8 +1,8 @@
 {
  "schema": "hardware_splicer.capability_map.v2",
- "modules": 657,
- "lines": 193411,
- "tested": 569,
+ "modules": 658,
+ "lines": 193977,
+ "tested": 570,
  "in_toolbelt": 57,
  "status": {
   "product": {
@@ -18,8 +18,8 @@
    "lines": 1475
   },
   "runnable": {
-   "modules": 0,
-   "lines": 0
+   "modules": 1,
+   "lines": 566
   },
   "tests-only": {
    "modules": 3,
@@ -145,10 +145,10 @@
    "in_toolbelt": 17
   },
   "salvage, donors, repair": {
-   "modules": 117,
+   "modules": 118,
    "capability_modules": 106,
-   "lines": 30134,
-   "tested": 111,
+   "lines": 30700,
+   "tested": 112,
    "product": 56,
    "in_toolbelt": 7
   },
@@ -1435,6 +1435,7 @@
 {"module":"source_project_editing","area":"circuit boards and electronics","lines":301,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_source_project_editing.py"],"importers":["ai_project_tool_executor","ai_project_tool_executor_api","sdk","source_project_editing_api"],"imports":["artifact_retention","build_files_security","kicad_diff","machine_project","project_candidates","project_store","source_revision_impact","stored_source_parser"],"scripts":[],"about":"Promote retained upload bytes into an editable native KiCad workspace."},
 {"module":"source_project_editing_api","area":"robots, arms and motion","lines":70,"plumbing":true,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_source_project_editing.py"],"importers":["product_api"],"imports":["project_api","project_candidates_api","project_store","source_project_editing"],"scripts":[],"about":"Project source promotion; no user paths, shell commands or design approval."},
 {"module":"source_revision_impact","area":"parts, BOM and sourcing","lines":69,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_source_project_editing.py"],"importers":["project_candidates","project_part_substitutions","source_project_editing"],"imports":["evidence_impact"],"scripts":[],"about":"Invalidate inherited outputs when a native design source changes."},
+{"module":"source_router","area":"salvage, donors, repair","lines":566,"plumbing":true,"status":"runnable","research_line":null,"direct":false,"tool":false,"runnable":true,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":1,"test_files":["test_source_router.py"],"importers":[],"imports":[],"scripts":[],"about":"Catalogue source router for Hardware Splicer. Matches an engineer's natural-language need (part ratings, pin thresholds, footprints, prior-art schematics, teardown/salvage notes, or 3D CAD models) to the candidate catalogue sources in ``data/data_sources.json``. Supported routing methods: - ``bm25``: pure-Python Okapi BM25 (k1=1.5, b=0.75) with mixed-token splitting. - ``embed``: Ollama ``/api/emb"},
 {"module":"source_storage_operations","area":"parts, BOM and sourcing","lines":441,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_source_storage_operations.py"],"importers":["source_storage_operations_api"],"imports":["project_store","source_upload_session"],"scripts":[".github/workflows/source-storage-operations.yml"],"about":"Project-scoped audit and explicit cleanup for source blobs and upload sessions."},
 {"module":"source_storage_operations_api","area":"parts, BOM and sourcing","lines":128,"plumbing":true,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_source_storage_operations.py"],"importers":["product_api"],"imports":["project_store","source_storage_operations"],"scripts":[".github/workflows/source-storage-operations.yml"],"about":"Project-scoped API for source storage audit and explicit cleanup."},
 {"module":"source_upload_session","area":"parts, BOM and sourcing","lines":527,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_source_storage_operations.py","test_source_upload_sessions.py"],"importers":["source_storage_operations","source_upload_session_api"],"imports":["engineering_source_ingestion","file_integrity","machine_project","project_store"],"scripts":[".github/workflows/resumable-source-uploads.yml"],"about":"Project-scoped resumable upload sessions for bounded engineering sources."},
