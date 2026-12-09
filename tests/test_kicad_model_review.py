@@ -394,3 +394,14 @@ def test_a_failed_power_path_read_keeps_the_first_read_and_says_so():
 
     res = kmr.review(board(), ask=ask)
     assert len(res["findings"]) == 2 and "power-path read gave no usable answer" in res["power_note"]
+
+
+def test_a_fitted_part_with_no_footprint_on_the_board_is_reported_once_for_settling(monkeypatch):
+    from hardware_splicer import kicad_board_check
+
+    monkeypatch.setattr(kicad_board_check, "BOARD_COMPLETE", 0.5)  # this three-part board misses one part in three
+    board_without_r1 = {"source": "board.kicad_pcb", "refs": {"U1": {"pads": {}}, "U2": {"pads": {}}}}
+    res = kmr.review(board(), ask=answer([]), board=board_without_r1)
+    absent = [f for f in res["findings"] if f["rule"] == "missing_from_board"]
+    assert len(absent) == 1 and absent[0]["components"] == ["R1"] and absent[0]["standing"] == "upheld"
+    assert "board_check" not in absent[0] and "no footprint" in absent[0]["message"]

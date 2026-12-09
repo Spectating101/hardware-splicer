@@ -283,3 +283,18 @@ def test_an_empty_or_unfinished_layout_cannot_show_a_part_is_left_off():
     # a drawn board still retires a finding whose part it leaves off
     small_sch = {"U1": {}, "R1": {}, "U5": {}, "J1": {}}
     assert kbc.check_finding(finding, small_sch, partial)["status"] == "not on the board"
+
+
+def test_missing_parts_lists_fitted_wired_electrical_parts_the_board_has_no_footprint_for():
+    from hardware_splicer.kicad_board_check import missing_parts
+
+    comps = {r: {"value": v, "not_fitted": dnp} for r, v, dnp in [
+        ("U1", "TPS546", False), ("C155", "180uF", False), ("C9", "100n DNP", False), ("C10", "10u", True),
+        ("TP1", "TestPoint", False), ("C11", "1u", False), ("R1", "10k", False)]}
+    nets = {"VDD": [{"ref": "U1", "pin": "1"}, {"ref": "C155", "pin": "1"}, {"ref": "C9", "pin": "1"}, {"ref": "C10", "pin": "1"},
+                    {"ref": "TP1", "pin": "1"}, {"ref": "R1", "pin": "1"}],
+            "unconnected-(C11-Pad1)": [{"ref": "C11", "pin": "1"}]}
+    board = {"refs": {r: {} for r in ("U1", "R1", "C9", "C10", "TP1")}}
+    # C155 is wired and fitted with no footprint; C9 is marked DNP by value, C10 not fitted, TP1 a test point, C11 unwired.
+    assert missing_parts(comps, nets, board) == ["C155"]
+    assert missing_parts(comps, nets, {"refs": {"U1": {}}}) == []  # a board far from complete shows nothing
