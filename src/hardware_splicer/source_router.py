@@ -10,6 +10,12 @@ Supported routing methods:
   - ``hybrid``: reciprocal rank fusion (k=60) of the BM25 and embedding rankings,
     falling back to BM25 (and setting ``fallback=True``) if embeddings fail.
 
+Each source also carries its typical needs, in the words people search with (``data/data_sources_use_for.json``).
+Measured on 60 labelled needs and a separately written held-out set of 50 (``examples/source_router/``), these lifted
+the right source into the top three from 82% to 93% and from 90% to 100% for BM25. Hybrid with nomic-embed-text ranks
+the right source first most often (75% and 82%). Both sets and the needs text were written by one model family, so
+shared wording may flatter these figures.
+
 Boundary: this module routes queries to candidate source metadata and access
 terms only. It never fetches, scrapes, or queries data from external sources.
 """
@@ -51,6 +57,12 @@ def load_catalogue(path: Path | str | None = None) -> list[dict[str, Any]]:
     data = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(data, list):
         raise ValueError(f"Expected list in catalogue JSON at {target}")
+    # Each source's typical needs, in the words people search with (data_sources_use_for.json), widen the text both
+    # rankings match on; HARDWARE_SPLICER_ROUTER_ENRICH=0 leaves them out (used to measure their effect).
+    use_for_path = target.with_name("data_sources_use_for.json")
+    if os.environ.get("HARDWARE_SPLICER_ROUTER_ENRICH", "1") != "0" and use_for_path.is_file():
+        use_for = json.loads(use_for_path.read_text(encoding="utf-8"))
+        data = [{**entry, "use_for": use_for.get(entry.get("name", ""), "")} for entry in data]
     return data
 
 
@@ -64,6 +76,7 @@ def document_text(source: dict[str, Any]) -> str:
         source.get("access", ""),
         source.get("automated_use", ""),
         source.get("licence", ""),
+        source.get("use_for", ""),
     )
     return " ".join(str(part).strip() for part in parts if str(part).strip())
 

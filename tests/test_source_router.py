@@ -100,7 +100,8 @@ def test_committed_json_matches_markdown_and_covers_eval_names() -> None:
     builder = _load_builder_module()
     parsed = builder.parse_data_sources_markdown(DATA_SOURCES_MD_PATH.read_text(encoding="utf-8"))
     committed = source_router.load_catalogue(COMMITTED_JSON_PATH)
-    assert committed == parsed
+    # load_catalogue adds each source's typical needs from data_sources_use_for.json; the markdown has none.
+    assert [{k: v for k, v in entry.items() if k != "use_for"} for entry in committed] == parsed
     builder.verify_eval_names(committed, EVAL_PATH)
 
     with pytest.raises(ValueError, match="not found"):
@@ -323,3 +324,23 @@ def test_cli_route_and_eval_offline(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert "recall@5=1.000" in stdout
     assert "MRR=1.000" in stdout
 
+
+def test_each_source_carries_its_typical_needs_unless_turned_off(monkeypatch):
+    from hardware_splicer import source_router as sr
+
+    enriched = sr.load_catalogue()
+    assert all(entry.get("use_for") for entry in enriched)
+    assert enriched[0]["use_for"] in sr.document_text(enriched[0])
+    monkeypatch.setenv("HARDWARE_SPLICER_ROUTER_ENRICH", "0")
+    assert not any(entry.get("use_for") for entry in sr.load_catalogue())
+
+
+def test_heldout_eval_names_exist_in_the_catalogue():
+    import json
+    from pathlib import Path
+    from hardware_splicer import source_router as sr
+
+    names = {entry["name"] for entry in sr.load_catalogue()}
+    path = Path(__file__).resolve().parents[1] / "examples" / "source_router" / "eval_queries_heldout_20261210.json"
+    queries = json.loads(path.read_text(encoding="utf-8"))
+    assert {n for q in queries for n in q["relevant"] + [q["best"]]} <= names
