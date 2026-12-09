@@ -298,3 +298,13 @@ def test_missing_parts_lists_fitted_wired_electrical_parts_the_board_has_no_foot
     # C155 is wired and fitted with no footprint; C9 is marked DNP by value, C10 not fitted, TP1 a test point, C11 unwired.
     assert missing_parts(comps, nets, board) == ["C155"]
     assert missing_parts(comps, nets, {"refs": {"U1": {}}}) == []  # a board far from complete shows nothing
+
+
+def test_a_layout_numbered_differently_from_its_schematic_reports_no_missing_parts():
+    from hardware_splicer.kicad_board_check import missing_parts
+
+    comps = {f"R{i}": {"value": "10k", "not_fitted": False} for i in range(1, 11)}  # five or more, and over 15%
+    nets = {"N": [{"ref": r, "pin": "1"} for r in comps]}
+    # The PCB holds ten footprints too, under other designators: eight "missing" of ten is a renumbering.
+    board = {"refs": {**{f"R{i}": {} for i in (1, 2)}, **{f"R{i}": {} for i in range(101, 109)}}}
+    assert missing_parts(comps, nets, board) == []
