@@ -28,7 +28,8 @@ from typing import Any, Callable
 SCHEMA = "hardware_splicer.distributor_check.v1"
 LCSC_URL = "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode={code}"
 CODE = re.compile(r"^C\d{1,9}$")
-CODE_FIELDS = re.compile(r"^(lcsc|lcsc[ _#-]?(part|pn|no|number)?|jlc(pcb)?[ _#-]?(part|pn|no)?)$", re.I)
+# LCSC, LCSC Part, LCSC Part #, LCSC_PN, JLCPCB Part No. ... (icepi-zero names it "LCSC Part #").
+CODE_FIELDS = re.compile(r"^(lcsc|jlc(pcb)?)([ _#-]*(part|pn|no|number|code))*[ _#.:-]*$", re.I)
 MPN_FIELDS = re.compile(r"^(mpn|partno|part ?number|manufacturer[ _]?part[ _]?(number|no)?|mfr[ _]?(pn|part))$", re.I)
 IMPERIAL = ("01005", "0201", "0402", "0603", "0805", "1206", "1210", "1812", "2010", "2512")
 FAMILIES = re.compile(r"\b(SOT-?23(?:-\d)?L?|SOT-?223|SOT-?89(?:-\d)?|SOT-?323|SOT-?363|SC-?70(?:-\d)?|SC-?88|SOD-?\d{3}F?|SOIC-?\d+|SOP-?\d+|TSSOP-?\d+|MSOP-?\d+|"
