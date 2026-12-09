@@ -329,12 +329,14 @@ def second_look(model: dict[str, Any], findings: list[dict[str, Any]], ask: Call
 
 
 def _with_rules(model: dict[str, Any], kept: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Add ``kicad_level_check``'s findings the model did not make. A model finding citing a pin a rule finding cites on the
-    same part is the same mistake: it is kept, and marked with the rule that agrees."""
-    from .kicad_level_check import check
+    """Add ``kicad_level_check``'s and ``part_ratings_check``'s findings the model did not make. A model finding citing a pin
+    a rule finding cites on the same part is the same mistake: it is kept, and marked with the rule that agrees."""
+    from .kicad_level_check import check as level_check
+    from .part_ratings_check import EXCEEDED, check as ratings_check
 
     added: list[dict[str, Any]] = []
-    for r in check(model):
+    # Only a rating exceeded goes to the review: each finding is settled with a model call, and a margin is a note, not a stop.
+    for r in level_check(model) + [f for f in ratings_check(model) if f["rule"] in EXCEEDED]:
         cited = {(c["ref"], c["pin"]) for c in r["connections"]}
         same = [f for f in kept if cited & {(c["ref"], c["pin"]) for c in f.get("connections", [])}]
         for f in same:
