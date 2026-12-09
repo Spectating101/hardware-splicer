@@ -68,6 +68,7 @@ def test_open_drain_analog_and_tolerant_inputs_are_not_overdriven():
              ("MCU", receiver, MCU_PINS)])
     assert len(klc.check(board("OUT1"))) == 1
     assert klc.check(board("~{FAULT}")) == []  # open drain: pulls low only
+    assert klc.check(board("STAT")) == [] and klc.check(board("~{CHRG}")) == []  # a charger's status pins
     assert klc.check(board("SDA")) == []
     assert klc.check(board("IPROPI")) == []  # an analog current output
     assert klc.check(board("OUT1", receiver="SN74LVC1G125")) == []  # 5 V tolerant input

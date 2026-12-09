@@ -44,7 +44,7 @@ REG_OUT = re.compile(r"(^|_)(\d?V\d+_?OUT|\dV\d+OUT|VREG_?OUT|VREGO?|VCAP\w*|VDD
 # Boards whose logic level is not their regulator's output (an Arduino Uno or Micro runs its I/O at 5 V and also puts out 3.3 V).
 MODULE = re.compile(r"arduino|raspberry|\bcm[345]\b", re.I)
 # Outputs that only pull low (open drain), analog outputs and differential pins carry no logic-high level of their own.
-NOT_PUSH_PULL = re.compile(r"SDA|SCL|FAULT|FLT|~?\{?N?FAULT|PG\b|PGOOD|P?GOOD|POWER_?GOOD|\bINT\b|~?\{?INT|ALERT|IRQ|OCP|\bOC\b|OD\b|OPEN|"
+NOT_PUSH_PULL = re.compile(r"~?\{?(STAT\d?|CHRG|STDBY|DONE|PG)\}?$|SDA|SCL|FAULT|FLT|~?\{?N?FAULT|PG\b|PGOOD|P?GOOD|POWER_?GOOD|\bINT\b|~?\{?INT|ALERT|IRQ|OCP|\bOC\b|OD\b|OPEN|"
                            r"IPROPI|ISEN|IMON|IOUT|VOUT|VREF|SENSE|\bFB\b|D[+-]|DP\b|DM\b|USB|\bOUT[+-]|\+|-$|^IN|ADC|AIN|DAC", re.I)
 # Parts that pass a level through rather than drive one: translators, analog switches, multiplexers.
 PASS_THROUGH = re.compile(r"\bLSF\d|\bTXS\d|\bTXB\d|\bTXU\d|BL15\d\d|PCA9306|NVT20|GTL20|TS3\w*|TS5A\d|\bCBT|74\w*(4066|4051|4052|4053|3253|3257|1T45|2T45)|"
