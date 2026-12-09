@@ -41,6 +41,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `discrete_electronics_truth` | 431 | 1 | research | - | Datasheet-backed truth contracts for discrete electronic designs. This is intentionally separate from the historical module catalog. A model may select exact parts and propose a circuit only from pers... |
 | `pcb.safety_rules` | 419 | 15 | product | TMRC | Electrical safety/correctness checks for build graphs (Python engine port). |
 | `preflight` | 407 | 2 | product | C | One command before a board or a harness is built: every check HS can run on a KiCad project or harness, in one report. hs-preflight [PROJECT / BOARD.kicad_sch / BOARD.kicad_pro] [--harness FILE] [--mo... |
+| `kicad_level_check` | 401 | 1 | product | TMRC | Exact checks a model reading the netlist misses on one board and catches on the next. On the fourth blind board set (8 December 2026) the model read flagged a 3.3 V output driving a 5 V logic input on... |
 | `build_files` | 391 | 1 | product | TMRC | Safe read/list of KiCad artifacts under a build directory (for UI preview). |
 | `jarvis_build` | 389 | 3 | product | TMRC | Unified LLM-aware electrical build: goal (+ optional parts) → compile → trust → JARVIS narrative. |
 | `mechanical_fixture_handoff` | 367 | 1 | research | - | Source-bound mechanical fixture strategy and digital CAD evidence. An independent, reusable HS mechanical-design adapter. This is deliberately NOT the registered four-hole PCB nest and cannot confer p... |
@@ -53,7 +54,6 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.circuit_json_import` | 337 | 3 | product | MRC | Import upstream tscircuit Circuit JSON into Hardware Splicer netlist IR. The importer accepts the real source graph used by Circuit JSON: - ``source_component`` defines component identity and source p... |
 | `circuit_synthesis.sensor_interface_planner` | 333 | 0 | product | TMRC | Bounded sensor/interface hookup planner. |
 | `electrical_interchange` | 327 | 1 | product | MRC | Deterministic identity projection from interchange netlists to electrical truth. Circuit JSON import produces source-graph/netlist truth. This module projects that truth into the canonical :mod:`elect... |
-| `kicad_level_check` | 320 | 1 | product | TMRC | Exact checks a model reading the netlist misses on one board and catches on the next. On the fourth blind board set (8 December 2026) the model read flagged a 3.3 V output driving a 5 V logic input on... |
 | `component_board_pipeline` | 304 | 3 | product | TMRC | Any component-level board, from a JSON design to checked KiCad files and fab outputs. The pipeline HS-BUS-A proved, for any design an agent writes: schematic symbols from the KiCad libraries, pin cove... |
 | `source_project_editing` | 301 | 1 | product | TMRC | Promote retained upload bytes into an editable native KiCad workspace. |
 | `_pcbnew_helpers.place_free_footprints` | 300 | 1 | product | TMRC | Constructive placement of a board's free footprints (pcbnew, KiCad 9/10), for HS's component-board pipeline. python3 place.py BOARD_IN BOARD_OUT --locked REF,REF,... [--hints hints.json] [--gap 0.5] [... |
