@@ -1,24 +1,29 @@
-"""Exact part-rating checks for capacitors and resistors wired directly across named rails.
+"""Exact part-rating checks for capacitors and resistors across named rails, and inductors on switching-regulator switch nets.
 
 A schematic netlist often carries a capacitor's rated voltage in its value or fields ("100uF 63V", "10u/25V",
 "Voltage" = "50V") and a resistor's power rating in a "Power" field or its SMD footprint size (0402 = 62.5 mW,
-0603 = 100 mW, ...). When the part sits directly across two rails (or a rail and ground) whose voltages are in the
-net names, whether its rating is exceeded or closely approached needs no judgement:
+0603 = 100 mW, ...). When distributor (LCSC) records are passed in, missing capacitor voltages and resistor power
+ratings (preferred over the footprint size) are read from the record params, as are inductor and regulator currents:
 
 * ``capacitor_voltage_exceeded`` / ``capacitor_voltage_margin``: a fitted capacitor (``C<n>``) across two rails
   (or a rail and ground) whose voltage difference exceeds its rated voltage (warning), or is above 80% of it (info).
 * ``resistor_power_exceeded`` / ``resistor_power_margin``: a fitted resistor (``R<n>``) directly between two
   rails (or a rail and ground) whose dissipated power ``dV^2 / R`` exceeds its rated power (warning), or is above
   60% of it (info). ``0R`` links are skipped.
+* ``inductor_current_below_regulator``: a fitted inductor (``L<n>`` only; ``FB<n>`` excluded) with a pin on a net
+  that also holds a switching regulator's switch pin (``SW``, ``SW1``, ``SW2``, ``LX``, ``PH``, ``VSW``, ``SW_x``)
+  whose LCSC rated/saturation current (smaller of the two when both are present) is below the regulator's LCSC
+  output current (warning).
 
-Only fitted parts whose rating can be read from the netlist are checked; each finding cites the part's two pins
-with their nets, and gives the computed figure and the rating in the message.
+Only fitted parts whose rating can be read from the netlist or LCSC record are checked; each finding cites the
+connections it rests on, and gives the computed or rated figures in the message.
 """
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Callable
 
+from .distributor_check import CODE, CODE_FIELDS
 from .kicad_design_review import _kind
 from .kicad_level_check import _rail
 
@@ -41,8 +46,15 @@ _FP_SIZE = re.compile(r"(?<!\d)(" + "|".join(FOOTPRINT_WATTS) + r")(?!\d|_?Metri
 
 _CAP_REF = re.compile(r"C\d+")
 _RES_REF = re.compile(r"R\d+")
+_IND_REF = re.compile(r"L\d+")
+_SWITCH_PIN = re.compile(r"^(SW(?:\d+|_[A-Za-z0-9_]+)?|LX\d*|PH\d*|VSW\d*)$", re.I)
 _VOLTAGE_FIELD = re.compile(r"volt|v_?max|v_?rat", re.I)
 _POWER_FIELD = re.compile(r"^(power([\s_]?rating)?|rated[\s_]?power|wattage|p_?max)$", re.I)
+_CAP_RECORD_PARAMS = ("Voltage Rating", "Voltage Rated", "Rated Voltage")
+_RES_RECORD_PARAMS = ("Power(Watts)", "Power")
+_IND_RATED_PARAMS = ("Rated Current", "Current Rating")
+_IND_SAT_PARAMS = ("Saturation Current (Isat)", "Current - Saturation (Isat)")
+_REG_CURRENT_PARAMS = ("Output Current", "Current - Output", "Output Current(Max)")
 _IGNORE_FIELDS = {
     "reference", "footprint", "datasheet", "dnp", "exclude_from_board", "exclude_from_bom",
     "exclude_from_sim", "ki_keywords", "ki_fp_filters", "sheetname", "sheetfile",
@@ -60,6 +72,27 @@ _OHMS_PLAIN = re.compile(r"^(\d+(?:\.\d+)?)\s*([Mm][Ee][Gg]|[KkMRr]|mR|m)?\s*(?:
 
 _PWR_FRAC = re.compile(r"^(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s*(m)?W?$", re.I)
 _PWR_UNIT = re.compile(r"^(\d+(?:\.\d+)?)\s*(m)?W$", re.I)
+_PWR_FRAC_SEARCH = re.compile(r"(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s*(m)?W(?![A-Za-z0-9])", re.I)
+_PWR_UNIT_SEARCH = re.compile(r"(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)\s*(m)?W(?![A-Za-z0-9])", re.I)
+_CURR_UNIT = re.compile(r"(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)\s*(m|u|µ|μ)?A(?![A-Za-z0-9])", re.I)
+
+
+def _record_params(record: dict[str, Any] | None) -> dict[str, Any]:
+    if not isinstance(record, dict) or record.get("found") is False:
+        return {}
+    params = record.get("params")
+    return params if isinstance(params, dict) else {}
+
+
+def _first_parsed(params: dict[str, Any], names: tuple[str, ...], parser: Callable[..., float | None]) -> float | None:
+    lowered = {str(k).strip().lower(): v for k, v in params.items()}
+    for name in names:
+        raw = params[name] if name in params else lowered.get(name.lower())
+        if raw not in (None, ""):
+            parsed = parser(str(raw), allow_bare=True)
+            if parsed is not None:
+                return parsed
+    return None
 
 
 def _parse_voltage(text: str, *, allow_bare: bool = False) -> float | None:
@@ -78,7 +111,7 @@ def _parse_voltage(text: str, *, allow_bare: bool = False) -> float | None:
     return None
 
 
-def _cap_voltage(comp: dict[str, Any]) -> float | None:
+def _cap_voltage(comp: dict[str, Any], record: dict[str, Any] | None = None) -> float | None:
     fields = comp.get("fields") or {}
     for key, val in fields.items():
         if _VOLTAGE_FIELD.search(key):
@@ -94,7 +127,7 @@ def _cap_voltage(comp: dict[str, Any]) -> float | None:
         v = _parse_voltage(str(val))
         if v is not None:
             return v
-    return None
+    return _first_parsed(_record_params(record), _CAP_RECORD_PARAMS, _parse_voltage)
 
 
 def _res_ohms(value: str) -> float | None:
@@ -120,13 +153,13 @@ def _parse_power(text: str, *, allow_bare: bool = False) -> float | None:
     s = str(text or "").strip()
     if not s:
         return None
-    if m := _PWR_FRAC.fullmatch(s):
+    if m := _PWR_FRAC.fullmatch(s) or _PWR_FRAC_SEARCH.search(s):
         denom = float(m.group(2))
         if denom <= 0:
             return None
         w = (float(m.group(1)) / denom) * (1e-3 if m.group(3) else 1.0)
         return w if w > 0 else None
-    if m := _PWR_UNIT.fullmatch(s):
+    if m := _PWR_UNIT.fullmatch(s) or _PWR_UNIT_SEARCH.search(s):
         w = float(m.group(1)) * (1e-3 if m.group(2) else 1.0)
         return w if w > 0 else None
     if allow_bare and _BARE_NUM.fullmatch(s):
@@ -135,18 +168,54 @@ def _parse_power(text: str, *, allow_bare: bool = False) -> float | None:
     return None
 
 
-def _res_power(comp: dict[str, Any]) -> tuple[float | None, str | None]:
+def _res_power(comp: dict[str, Any], record: dict[str, Any] | None = None) -> tuple[float | None, str | None]:
     fields = comp.get("fields") or {}
     for key, val in fields.items():
         if _POWER_FIELD.match(key.strip()):
             w = _parse_power(str(val), allow_bare=True)
             if w is not None:
                 return w, f"{key} field"
+    # LCSC's measured/listed wattage is more specific than a generic imperial footprint assumption.
+    w = _first_parsed(_record_params(record), _RES_RECORD_PARAMS, _parse_power)
+    if w is not None:
+        return w, "LCSC record"
     fp = str(comp.get("footprint") or fields.get("Footprint") or "")
     if m := _FP_SIZE.search(fp):
         code = m.group(1)
         return FOOTPRINT_WATTS[code], f"{code} footprint"
     return None, None
+
+
+def _parse_current(text: str, *, allow_bare: bool = False) -> float | None:
+    s = str(text or "").strip()
+    if not s:
+        return None
+    if m := _CURR_UNIT.search(s):
+        prefix = (m.group(2) or "").lower()
+        mult = 1e-3 if prefix == "m" else (1e-6 if prefix in ("u", "µ", "μ") else 1.0)
+        a = float(m.group(1)) * mult
+        return a if a > 0 else None
+    if allow_bare and _BARE_NUM.fullmatch(s):
+        a = float(s)
+        return a if a > 0 else None
+    return None
+
+
+def _inductor_current(record: dict[str, Any] | None) -> float | None:
+    params = _record_params(record)
+    rated = _first_parsed(params, _IND_RATED_PARAMS, _parse_current)
+    sat = _first_parsed(params, _IND_SAT_PARAMS, _parse_current)
+    # Whichever limit (thermal rated or saturation) is lower bounds usable switch current.
+    vals = [v for v in (rated, sat) if v is not None]
+    return min(vals) if vals else None
+
+
+def _regulator_current(record: dict[str, Any] | None) -> float | None:
+    return _first_parsed(_record_params(record), _REG_CURRENT_PARAMS, _parse_current)
+
+
+def _fmt_amps(a: float) -> str:
+    return f"{a * 1e3:g} mA" if a < 1.0 else f"{a:g} A"
 
 
 def _fmt_watts(w: float) -> str:
@@ -177,10 +246,99 @@ def _supply(net: str) -> float | None:
     return v if v == 0 or _WHOLE_RAIL.match(net.split("/")[-1]) else None
 
 
-EXCEEDED = ("capacitor_voltage_exceeded", "resistor_power_exceeded")
+EXCEEDED = ("capacitor_voltage_exceeded", "resistor_power_exceeded", "inductor_current_below_regulator")
 
 
-def check(model: dict[str, Any]) -> list[dict[str, Any]]:
+def records_for(model: dict[str, Any], fetch: Callable[[str], dict[str, Any] | None]) -> dict[str, dict[str, Any]]:
+    """Fetch distributor records for fitted parts whose fields hold a valid LCSC code, keeping only found records."""
+    out: dict[str, dict[str, Any]] = {}
+    for ref, comp in model["components"].items():
+        if comp.get("not_fitted"):
+            continue
+        fields = comp.get("fields") or {}
+        code = next(
+            (str(v or "").strip() for k, v in fields.items()
+             if CODE_FIELDS.match(str(k).strip()) and CODE.match(str(v or "").strip())),
+            None,
+        )
+        if code is None:
+            continue
+        record = fetch(code)
+        if record and record.get("found"):
+            out[ref] = record
+    return out
+
+
+def _pin_function(node: dict[str, str], comp: dict[str, Any]) -> str:
+    fn = str(node.get("function") or "").strip()
+    if fn:
+        return fn
+    pin = str(node.get("pin") or "")
+    for p in comp.get("pins") or []:
+        if str(p.get("num") or "") == pin:
+            return str(p.get("name") or "").strip()
+    return ""
+
+
+def _inductor_findings(comps: dict[str, Any], nets: dict[str, list[dict[str, str]]],
+                       records: dict[str, dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """Report fitted L<n> inductors whose rated/saturation current is below a switching regulator's output current on the same switch net."""
+    if not records:
+        return []
+    findings: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, str]] = set()
+    for net, nodes in nets.items():
+        if len(nodes) < 2 or net.lower().startswith("unconnected-("):
+            continue
+        inductors = [
+            n for n in nodes
+            if _IND_REF.fullmatch(n["ref"]) and n["ref"] in comps and not comps[n["ref"]].get("not_fitted")
+        ]
+        if not inductors:
+            continue
+        regulators = [
+            (n, fn) for n in nodes
+            if n["ref"] in comps and not comps[n["ref"]].get("not_fitted")
+            and not _IND_REF.fullmatch(n["ref"])
+            and _SWITCH_PIN.match(fn := _pin_function(n, comps[n["ref"]]))
+        ]
+        if not regulators:
+            continue
+        for ind_node in inductors:
+            ind_ref = ind_node["ref"]
+            ind_i = _inductor_current(records.get(ind_ref))
+            if ind_i is None:
+                continue
+            ind_val = comps[ind_ref].get("value", "")
+            for reg_node, reg_fn in regulators:
+                reg_ref = reg_node["ref"]
+                key = (ind_ref, reg_ref, net)
+                if key in seen:
+                    continue
+                reg_i = _regulator_current(records.get(reg_ref))
+                if reg_i is None or ind_i >= reg_i:
+                    continue
+                seen.add(key)
+                reg_val = comps[reg_ref].get("value", "")
+                findings.append({
+                    "rule": "inductor_current_below_regulator", "severity": "warning", "confidence": "medium",
+                    "title": f"{ind_ref} ({ind_val}) rated {_fmt_amps(ind_i)} on {net}, below {reg_ref} ({reg_val}) {_fmt_amps(reg_i)} output",
+                    "message": f"{ind_ref} ({ind_val}) pin {ind_node['pin']} is on switch net {net} with {reg_ref} ({reg_val}) "
+                               f"pin {reg_node['pin']} ({reg_fn}); {ind_ref} is rated for {_fmt_amps(ind_i)}, below "
+                               f"{reg_ref}'s {_fmt_amps(reg_i)} output current.",
+                    "why": "An inductor whose rated or saturation current is below the switching regulator's output current saturates or overheats under load.",
+                    "fix": "Use an inductor whose rated and saturation currents exceed the regulator's peak switch current.",
+                    "components": [ind_ref, reg_ref],
+                    "connections": [
+                        {"ref": ind_ref, "pin": ind_node["pin"], "net": net},
+                        {"ref": reg_ref, "pin": reg_node["pin"], "net": net},
+                    ],
+                    "basis": "rule check: inductor and switching regulator ratings from LCSC records; switch net from KiCad pin functions",
+                })
+    return findings
+
+
+def check(model: dict[str, Any], records: dict[str, dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     comps, nets = model["components"], model["nets"]
     by_ref: dict[str, dict[str, str]] = {}
     for net, nodes in nets.items():
@@ -212,9 +370,10 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         conns = [{"ref": ref, "pin": p1, "net": n1}, {"ref": ref, "pin": p2, "net": n2}]
         val = comp.get("value", "")
+        rec = records.get(ref) if records else None
 
         if _CAP_REF.fullmatch(ref):
-            rated_v = _cap_voltage(comp)
+            rated_v = _cap_voltage(comp, rec)
             if rated_v is None:
                 continue
             if dv > rated_v:
@@ -226,7 +385,7 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
                     "why": "Operating a capacitor above its rated voltage risks dielectric breakdown, high leakage, or failure.",
                     "fix": "Use a capacitor with a higher voltage rating.",
                     "components": [ref], "connections": conns,
-                    "basis": "rule check: rail voltages from net names; capacitor voltage rating from value or fields",
+                    "basis": "rule check: rail voltages from net names; capacitor voltage rating from value, fields, or LCSC record",
                 })
             elif dv > CAP_MARGIN * rated_v:
                 findings.append({
@@ -237,13 +396,13 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
                     "why": "Capacitors (including MLCCs with DC bias derating and electrolytics for lifetime) are usually derated below 80% of rated voltage.",
                     "fix": "Consider a higher voltage rating for DC-bias and lifetime margin.",
                     "components": [ref], "connections": conns,
-                    "basis": "rule check: rail voltages from net names; capacitor voltage rating from value or fields",
+                    "basis": "rule check: rail voltages from net names; capacitor voltage rating from value, fields, or LCSC record",
                 })
         elif _RES_REF.fullmatch(ref) and _kind(comp, ref) == "resistor":
             ohms = _res_ohms(val)
             if ohms is None or ohms <= 0:
                 continue
-            rated_p, source = _res_power(comp)
+            rated_p, source = _res_power(comp, rec)
             if rated_p is None or source is None:
                 continue
             power = dv * dv / ohms
@@ -256,7 +415,7 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
                     "why": "Dissipating more than a resistor's rated power overheats the part and risks drift, board scorching, or failure.",
                     "fix": "Increase the resistance, use a larger package or higher-power resistor, or confirm the rail difference is not continuous.",
                     "components": [ref], "connections": conns,
-                    "basis": "rule check: rail voltages from net names; resistance from value and power rating from field or footprint",
+                    "basis": "rule check: rail voltages from net names; resistance from value and power rating from field, LCSC record, or footprint",
                 })
             elif power > RES_MARGIN * rated_p:
                 findings.append({
@@ -267,6 +426,7 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
                     "why": "Running a resistor above 60% of its rated power leaves little thermal margin at elevated ambient temperatures.",
                     "fix": "Consider a larger package or higher power rating for thermal margin.",
                     "components": [ref], "connections": conns,
-                    "basis": "rule check: rail voltages from net names; resistance from value and power rating from field or footprint",
+                    "basis": "rule check: rail voltages from net names; resistance from value and power rating from field, LCSC record, or footprint",
                 })
+    findings.extend(_inductor_findings(comps, nets, records))
     return findings
