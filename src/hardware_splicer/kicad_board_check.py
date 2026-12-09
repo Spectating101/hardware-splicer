@@ -373,6 +373,25 @@ def _compare_members(cited: str, board_net: str, schematic_nets: dict[str, list[
     return f"only in the schematic: {', '.join(only_sch) or 'none'}; only on the board: {', '.join(only_board) or 'none'}"
 
 
+# Parts whose absence changes the circuit: resistors, capacitors, inductors, ferrites, diodes, transistors, ICs, fuses,
+# crystals. Test points, jumpers, net ties, connectors, switches and plug-in modules are often left off a layout on purpose.
+ELECTRICAL_REF = re.compile(r"^(R|C|L|FB|D|Q|U|IC|F|Y|X)\d+$", re.I)
+OPTIONAL_VALUE = re.compile(r"\bDNP\b|\bDNF\b|\bNC\b|\bN/?F\b|do not (fit|place|populate)|net.?tie|\btest.?point\b", re.I)
+
+
+def missing_parts(schematic_components: dict[str, dict[str, Any]], schematic_nets: dict[str, list[dict[str, str]]],
+                  board: dict[str, Any]) -> list[str]:
+    """Fitted, wired electrical parts of the schematic that have no footprint on a drawn board. A board made from the
+    PCB file is built without them. Empty when the PCB file is a stub or far from complete (it shows nothing then)."""
+    on = board.get("refs") or {}
+    fitted = [r for r, c in schematic_components.items() if not (c or {}).get("not_fitted")]
+    if not on or len(on) < BOARD_COMPLETE * len(fitted):
+        return []
+    wired = {n["ref"] for nodes in schematic_nets.values() if len(nodes) > 1 for n in nodes}
+    return sorted(r for r in fitted if r in wired and r not in on and ELECTRICAL_REF.match(r)
+                  and not OPTIONAL_VALUE.search(str((schematic_components[r] or {}).get("value", ""))))
+
+
 def _footprint_name(lib_id: str) -> str:
     return lib_id.rpartition(":")[2].strip()
 

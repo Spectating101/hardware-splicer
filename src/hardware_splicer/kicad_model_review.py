@@ -101,7 +101,7 @@ NETLIST
 """
 
 
-POWER_FINDINGS = 4
+POWER_FINDINGS = 5
 POWER_PROMPT = """Below is the netlist of a KiCad schematic, written part by part, in the same form as before: each pin line
 reads <pin number> <pin name> [<electrical type>] -> <net name>, a part marked NOT FITTED (DNP) is not on the built
 board, "(unconnected)" means the pin is on a net by itself, and the NETS section lists every net's pins.
@@ -119,6 +119,11 @@ a part, drain or damage a battery, or stop the board powering up or off. Among a
   states;
 - a pull-up, interrupt or I/O line tied to a rail above the part's own supply, or kept powered while that part is
   unpowered;
+- a part's supply, enable or input pin outside its rated range anywhere across its source's range: batteries from fresh
+  to flat (alkaline 1.6 to 0.9 V a cell, Li-ion 4.2 to 3.0 V, LiFePO4 3.6 to 2.5 V, LTO 2.8 to 1.8 V), USB 4.75 to
+  5.5 V, a DC input across the range the parts allow. Work it out from the cells or divider the netlist shows;
+- a signal or analog pin driven, or fed through a divider, from a rail that stays live while that part's own supply is
+  off, or above that supply (most CMOS pins' absolute maximum is their supply + 0.3 V);
 - a regulator, charger or protection part wired against its datasheet (feedback, enable, sense, bootstrap or battery
   pins).
 
@@ -339,6 +344,31 @@ def _with_rules(model: dict[str, Any], kept: list[dict[str, Any]]) -> list[dict[
     return kept + added
 
 
+def _missing_from_board(model: dict[str, Any], board: dict[str, Any]) -> dict[str, Any] | None:
+    """One finding for the fitted, wired electrical parts the PCB file has no footprint for (a Bitaxe's Vcore bulk
+    capacitors drawn in the schematic and never placed). It is read from the board file, so it is not second-looked or
+    board-checked; settling decides whether the circuit needs the parts."""
+    from .kicad_board_check import missing_parts
+
+    refs = missing_parts(model["components"], model["nets"], board)
+    if not refs:
+        return None
+    first = {r: next(((n["pin"], net) for net, nodes in model["nets"].items() if len(nodes) > 1
+                      for n in nodes if n["ref"] == r), None) for r in refs}
+    named = ", ".join(f"{r} ({model['components'][r].get('value', '')})" for r in refs[:12])
+    return {"severity": "warning", "rule": "missing_from_board", "confidence": "high",
+            "title": f"{len(refs)} fitted part{'s' if len(refs) > 1 else ''} in the schematic with no footprint on the PCB",
+            "message": f"{named} {'are' if len(refs) > 1 else 'is'} fitted and wired in the schematic, but the PCB file has no "
+                       "footprint for "+("them" if len(refs) > 1 else "it")+", so a board made from it is built without "
+                       + ("them." if len(refs) > 1 else "it."),
+            "why": "The circuit as drawn relies on these parts; unless they are fitted by hand or are optional, the built board "
+                   "runs without them.",
+            "fix": "Place the footprints on the PCB, or mark the parts DNP in the schematic if they are optional.",
+            "components": refs, "connections": [{"ref": r, "pin": pn[0], "net": pn[1]} for r, pn in first.items() if pn],
+            "basis": "board file: the schematic's fitted parts compared with the PCB's footprints",
+            "standing": "upheld", "second_look": "not second-looked: read from the board file"}
+
+
 def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None = None, model_name: str | None = None,
            timeout_s: int = 420, second: bool = True, board: dict[str, Any] | None = None, rules: bool = True,
            power: bool = True) -> dict[str, Any]:
@@ -399,6 +429,9 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
             f["board_check"] = bc
             if bc["status"] in ("board differs", "not on the board"):
                 f["standing"] = "schematic only"
+        absent = _missing_from_board(model, board)
+        if absent:
+            kept.append(absent)
     counts = {"reported": len(kept), "upheld": sum(f["standing"] == "upheld" for f in kept),
               "disputed": sum(f["standing"] == "disputed" for f in kept),
               **({"schematic_only": sum(f["standing"] == "schematic only" for f in kept)} if board is not None else {}),
