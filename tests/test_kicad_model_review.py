@@ -31,9 +31,12 @@ def board():
          ("Device", "R", [("1", "~", "passive"), ("2", "~", "passive")])])
 
 
-def answer(findings, verdicts=None):
-    """A stand-in model: the first read returns ``findings``; the second look upholds all of them unless ``verdicts`` says otherwise."""
+def answer(findings, verdicts=None, power=()):
+    """A stand-in model: the first read returns ``findings``, the power-path read ``power``; the second look upholds all of
+    them unless ``verdicts`` says otherwise."""
     def ask(prompt):
+        if "Look only at the power paths" in prompt:
+            return {"ok": True, "content": json.dumps({"findings": list(power)})}
         if prompt.startswith("Another engineer reviewed"):
             rows = verdicts if verdicts is not None else [{"n": i, "verdict": "upheld", "reason": "as stated"} for i in range(1, 41)]
             return {"ok": True, "content": json.dumps({"verdicts": rows})}
@@ -125,7 +128,7 @@ def test_without_the_second_look_every_verified_finding_is_reported():
         calls.append(prompt[:20])
         return {"ok": True, "content": json.dumps({"findings": TWO})}
 
-    res = kmr.review(board(), ask=ask, second=False)
+    res = kmr.review(board(), ask=ask, second=False, power=False)
     assert len(res["findings"]) == 2 and len(calls) == 1
 
 
@@ -150,7 +153,7 @@ def test_the_prompt_holds_the_digest_and_asks_for_connections():
     seen = {}
 
     def ask(prompt):
-        seen["p"] = prompt
+        seen.setdefault("p", prompt)
         return {"ok": True, "content": '{"findings": []}'}
 
     kmr.review(board(), ask=ask)
@@ -364,3 +367,30 @@ def test_a_model_finding_on_the_same_pin_is_kept_and_marked_with_the_rule_that_a
     res = kmr.review(mixed_levels(), ask=answer(said))
     assert [f["rule"] for f in res["findings"]] == ["model_read"]
     assert res["findings"][0]["rules_agree"] == ["logic_input_high_unreachable"]
+
+
+POWER = [{"title": "Regulator output joined to USB VBUS", "defect": "U2 VCC rail is fed back", "why": "back-feed", "fix": "diode",
+          "confidence": "medium", "connections": [{"ref": "U2", "pin": "8", "net": "+3V3"}]}]
+
+
+def test_a_separate_power_path_read_adds_its_findings_marked_as_such():
+    res = kmr.review(board(), ask=answer([], power=POWER))
+    assert [f["title"] for f in res["findings"]] == ["Regulator output joined to USB VBUS"]
+    assert res["findings"][0]["pass"] == "power" and res["findings"][0]["standing"] == "upheld"
+    assert kmr.review(board(), ask=answer([], power=POWER), power=False)["findings"] == []
+
+
+def test_a_power_path_finding_on_a_pin_the_first_read_cited_is_not_added_twice():
+    first = [{**POWER[0], "title": "Same pin, first read"}]
+    res = kmr.review(board(), ask=answer(first, power=POWER))
+    assert [f["title"] for f in res["findings"]] == ["Same pin, first read"]
+
+
+def test_a_failed_power_path_read_keeps_the_first_read_and_says_so():
+    def ask(prompt):
+        if "Look only at the power paths" in prompt:
+            return {"ok": False, "error": "claude_cli_usage_limit"}
+        return answer(TWO)(prompt)
+
+    res = kmr.review(board(), ask=ask)
+    assert len(res["findings"]) == 2 and "power-path read gave no usable answer" in res["power_note"]
