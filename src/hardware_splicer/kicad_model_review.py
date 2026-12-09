@@ -101,7 +101,7 @@ NETLIST
 """
 
 
-POWER_FINDINGS = 4
+POWER_FINDINGS = 5
 POWER_PROMPT = """Below is the netlist of a KiCad schematic, written part by part, in the same form as before: each pin line
 reads <pin number> <pin name> [<electrical type>] -> <net name>, a part marked NOT FITTED (DNP) is not on the built
 board, "(unconnected)" means the pin is on a net by itself, and the NETS section lists every net's pins.
@@ -119,6 +119,11 @@ a part, drain or damage a battery, or stop the board powering up or off. Among a
   states;
 - a pull-up, interrupt or I/O line tied to a rail above the part's own supply, or kept powered while that part is
   unpowered;
+- a part's supply, enable or input pin outside its rated range anywhere across its source's range: batteries from fresh
+  to flat (alkaline 1.6 to 0.9 V a cell, Li-ion 4.2 to 3.0 V, LiFePO4 3.6 to 2.5 V, LTO 2.8 to 1.8 V), USB 4.75 to
+  5.5 V, a DC input across the range the parts allow. Work it out from the cells or divider the netlist shows;
+- a signal or analog pin driven, or fed through a divider, from a rail that stays live while that part's own supply is
+  off, or above that supply (most CMOS pins' absolute maximum is their supply + 0.3 V);
 - a regulator, charger or protection part wired against its datasheet (feedback, enable, sense, bootstrap or battery
   pins).
 
