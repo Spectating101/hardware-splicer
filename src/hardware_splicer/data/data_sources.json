@@ -1,0 +1,1062 @@
+[
+  {
+    "name": "jlcparts",
+    "cell": "✓ jlcparts (github.com/yaqwsx/jlcparts)",
+    "group": "1. Electrical part data",
+    "subgroup": "Open or bulk",
+    "gives": "JLCPCB/LCSC catalogue with parsed parameters",
+    "scale": "~500k parts",
+    "access": "Bulk SQLite/JSON, updated daily",
+    "automated_use": "allowed",
+    "licence": "code MIT; data from LCSC/JLCPCB",
+    "checked": true,
+    "urls": [
+      "github.com/yaqwsx/jlcparts"
+    ]
+  },
+  {
+    "name": "Kitspace PartInfo",
+    "cell": "✓ Kitspace PartInfo (github.com/kitspace/partinfo)",
+    "group": "1. Electrical part data",
+    "subgroup": "Open or bulk",
+    "gives": "Self-hosted GraphQL aggregator over distributor APIs",
+    "scale": "depends on keys",
+    "access": "Self-hosted",
+    "automated_use": "inherits upstream terms",
+    "licence": "open source",
+    "checked": true,
+    "urls": [
+      "github.com/kitspace/partinfo"
+    ]
+  },
+  {
+    "name": "Digi-Key Product Information API v4",
+    "cell": "Digi-Key Product Information API v4 (developer.digikey.com)",
+    "group": "1. Electrical part data",
+    "subgroup": "Distributor APIs, used with the user's own key",
+    "gives": "Normalised parameters, datasheet URLs, lifecycle",
+    "scale": "~15M SKUs",
+    "access": "Free developer account",
+    "automated_use": "own key; no redistributed database",
+    "licence": "",
+    "checked": false,
+    "urls": [
+      "developer.digikey.com"
+    ]
+  },
+  {
+    "name": "Mouser Search API",
+    "cell": "Mouser Search API (mouser.com/api-hub)",
+    "group": "1. Electrical part data",
+    "subgroup": "Distributor APIs, used with the user's own key",
+    "gives": "Attributes, datasheets, lifecycle",
+    "scale": "~6.8M",
+    "access": "Free key, about 1k calls a day",
+    "automated_use": "own key; no aggregation or caching",
+    "licence": "",
+    "checked": false,
+    "urls": [
+      "mouser.com/api-hub"
+    ]
+  },
+  {
+    "name": "Farnell / Newark / element14 API",
+    "cell": "Farnell / Newark / element14 API (partner.element14.com)",
+    "group": "1. Electrical part data",
+    "subgroup": "Distributor APIs, used with the user's own key",
+    "gives": "Parameters, datasheets",
+    "scale": "~900k",
+    "access": "Free key",
+    "automated_use": "own key; no derived databases",
+    "licence": "",
+    "checked": false,
+    "urls": [
+      "partner.element14.com"
+    ]
+  },
+  {
+    "name": "TME API",
+    "cell": "TME API (developers.tme.eu)",
+    "group": "1. Electrical part data",
+    "subgroup": "Distributor APIs, used with the user's own key",
+    "gives": "Parameters (GetParameters), datasheets",
+    "scale": "~700k",
+    "access": "Customer and developer account",
+    "automated_use": "own key",
+    "licence": "",
+    "checked": false,
+    "urls": [
+      "developers.tme.eu"
+    ]
+  },
+  {
+    "name": "Arrow, Avnet, Future, RS, Rutronik24",
+    "cell": "Arrow, Avnet, Future, RS, Rutronik24",
+    "group": "1. Electrical part data",
+    "subgroup": "Distributor APIs, used with the user's own key",
+    "gives": "Parameters, stock, datasheets",
+    "scale": "millions",
+    "access": "Web or partner API",
+    "automated_use": "restricted",
+    "licence": "",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "LCSC / szlcsc / JLCPCB official API",
+    "cell": "LCSC / szlcsc / JLCPCB official API (api.jlcpcb.com)",
+    "group": "1. Electrical part data",
+    "subgroup": "Distributor APIs, used with the user's own key",
+    "gives": "Parameters, EasyEDA symbol links",
+    "scale": "~500k+",
+    "access": "Approved account",
+    "automated_use": "restricted",
+    "licence": "",
+    "checked": false,
+    "urls": [
+      "api.jlcpcb.com"
+    ]
+  },
+  {
+    "name": "Chip1Stop, Akizuki, DeviceMart, ICbanQ, HQEW, ICKEY",
+    "cell": "Chip1Stop, Akizuki, DeviceMart, ICbanQ, HQEW, ICKEY",
+    "group": "1. Electrical part data",
+    "subgroup": "Distributor APIs, used with the user's own key",
+    "gives": "Regional catalogues (Japan, Korea, China)",
+    "scale": "various",
+    "access": "Web, login",
+    "automated_use": "restricted or unknown",
+    "licence": "",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Octopart / Nexar",
+    "cell": "Octopart / Nexar (nexar.com)",
+    "group": "1. Electrical part data",
+    "subgroup": "Paid aggregators",
+    "gives": "Aggregated parameters across 280+ distributors, CAD links",
+    "scale": "",
+    "access": "GraphQL; free tier 100 matched parts, then paid",
+    "automated_use": "restricted (24-hour cache limit)",
+    "licence": "",
+    "checked": false,
+    "urls": [
+      "nexar.com"
+    ]
+  },
+  {
+    "name": "FindChips, Parts.io, TrustedParts, OEMsecrets",
+    "cell": "FindChips, Parts.io, TrustedParts, OEMsecrets",
+    "group": "1. Electrical part data",
+    "subgroup": "Paid aggregators",
+    "gives": "Price and stock aggregation, cross-references",
+    "scale": "",
+    "access": "Web or paid API",
+    "automated_use": "restricted",
+    "licence": "",
+    "checked": false,
+    "urls": [
+      "Parts.io"
+    ]
+  },
+  {
+    "name": "SiliconExpert, Z2Data",
+    "cell": "SiliconExpert, Z2Data",
+    "group": "1. Electrical part data",
+    "subgroup": "Paid aggregators",
+    "gives": "Lifecycle, cross-references, compliance",
+    "scale": "",
+    "access": "Enterprise, paid",
+    "automated_use": "restricted",
+    "licence": "",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Rochester Electronics",
+    "cell": "Rochester Electronics",
+    "group": "1. Electrical part data",
+    "subgroup": "Paid aggregators",
+    "gives": "End-of-life and obsolete parts, archived datasheets",
+    "scale": "",
+    "access": "Web",
+    "automated_use": "restricted",
+    "licence": "",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "AllDatasheet, DatasheetArchive, Datasheet4U, DataSheetCatalog, DatasheetCafe",
+    "cell": "AllDatasheet, DatasheetArchive, Datasheet4U, DataSheetCatalog, DatasheetCafe",
+    "group": "1. Electrical part data",
+    "subgroup": "Datasheet archives",
+    "gives": "PDF datasheets by part number",
+    "scale": "",
+    "access": "",
+    "automated_use": "restricted or unknown",
+    "licence": "",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "IBIS models; directory at ibis.org/models",
+    "cell": "✓ IBIS models; directory at ibis.org/models",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "Per pin: input thresholds (Vinl/Vinh), supply range, output type (open drain, 3-state), clamps (5 V tolerance)",
+    "scale": "tens of thousands of ICs",
+    "access": "Per part from vendor pages, some behind a login",
+    "automated_use": "restricted (no bulk crawling)",
+    "licence": "open format ANSI/EIA-656; files per vendor",
+    "checked": true,
+    "urls": [
+      "ibis.org/models"
+    ]
+  },
+  {
+    "name": "BSDL archive",
+    "cell": "✓ BSDL archive (bsdl.info)",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "Pin lists and port directions for JTAG parts",
+    "scale": "~10k+ files",
+    "access": "Web with captcha",
+    "automated_use": "restricted",
+    "licence": "unknown",
+    "checked": true,
+    "urls": [
+      "bsdl.info"
+    ]
+  },
+  {
+    "name": "XJTAG and Corelis BSDL resources",
+    "cell": "XJTAG and Corelis BSDL resources",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "Vendor BSDL links",
+    "scale": "",
+    "access": "Web",
+    "automated_use": "unknown",
+    "licence": "",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "STM32_open_pin_data",
+    "cell": "✓ STM32_open_pin_data (ST, BSD-3)",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "Per pin: type, 5 V-tolerant flags (FT/TT), boot and reset pins, alternate functions",
+    "scale": "1,000+ MCU files",
+    "access": "Git clone",
+    "automated_use": "allowed",
+    "licence": "BSD-3-Clause",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "Microchip device packs",
+    "cell": "Microchip device packs (packs.download.microchip.com)",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "ATDF/PIC XML: pinouts, VDD range",
+    "scale": "~1,700 pack versions",
+    "access": "Direct HTTPS download",
+    "automated_use": "allowed (check each pack's licence)",
+    "licence": "Microchip/Apache",
+    "checked": false,
+    "urls": [
+      "packs.download.microchip.com"
+    ]
+  },
+  {
+    "name": "modm-devices",
+    "cell": "✓ modm-devices (github.com/modm-io/modm-devices)",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "Device XML (pins, peripherals) parsed from ST, Microchip and NXP",
+    "scale": "~2,500 devices",
+    "access": "Git clone",
+    "automated_use": "allowed",
+    "licence": "MPL-2.0",
+    "checked": true,
+    "urls": [
+      "github.com/modm-io/modm-devices"
+    ]
+  },
+  {
+    "name": "cmsis-svd-data and ✓ Open-CMSIS-Pack",
+    "cell": "✓ cmsis-svd-data and ✓ Open-CMSIS-Pack",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "SVD register descriptions for Cortex-M parts",
+    "scale": "~1,000+ SVD files",
+    "access": "Git clone",
+    "automated_use": "allowed",
+    "licence": "Apache-2.0 / vendor",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "Espressif ESP-IDF",
+    "cell": "✓ Espressif ESP-IDF",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "ESP32 GPIO matrix, strapping pins",
+    "scale": "~10 SoC families",
+    "access": "Git clone",
+    "automated_use": "allowed",
+    "licence": "Apache-2.0",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "Nordic nrfx",
+    "cell": "✓ Nordic nrfx",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "nRF register definitions and pin maps",
+    "scale": "~20 SoCs",
+    "access": "Git clone",
+    "automated_use": "allowed",
+    "licence": "BSD-3-Clause",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "Raspberry Pi datasheets",
+    "cell": "✓ Raspberry Pi datasheets (datasheets.raspberrypi.com)",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "RP2040/RP2350 datasheets and design guides",
+    "scale": "",
+    "access": "Download",
+    "automated_use": "allowed",
+    "licence": "per document",
+    "checked": true,
+    "urls": [
+      "datasheets.raspberrypi.com"
+    ]
+  },
+  {
+    "name": "NXP MCUXpresso config data",
+    "cell": "NXP MCUXpresso config data (mcuxpresso.nxp.com)",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "Pin and clock XML for i.MX, LPC, Kinetis",
+    "scale": "",
+    "access": "Login",
+    "automated_use": "restricted",
+    "licence": "",
+    "checked": false,
+    "urls": [
+      "mcuxpresso.nxp.com"
+    ]
+  },
+  {
+    "name": "SPICE models: TI, ADI/LTspice, Infineon, onsemi, Vishay, Würth, Murata SimSurfing, TDK, Wolfspeed",
+    "cell": "SPICE models: TI, ADI/LTspice, Infineon, onsemi, Vishay, Würth, Murata SimSurfing, TDK, Wolfspeed",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "Behavioural models; MOSFET thresholds; regulator references",
+    "scale": "thousands",
+    "access": "Per part, some with a login",
+    "automated_use": "restricted (free for design use, no redistribution)",
+    "licence": "proprietary",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "LTwiki",
+    "cell": "✓ LTwiki (ltwiki.org)",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "Community LTspice models and documentation",
+    "scale": "",
+    "access": "Web",
+    "automated_use": "allowed",
+    "licence": "unknown",
+    "checked": true,
+    "urls": [
+      "ltwiki.org"
+    ]
+  },
+  {
+    "name": "ngspice",
+    "cell": "ngspice (ngspice.sourceforge.io)",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "Open simulator and model examples",
+    "scale": "",
+    "access": "Download",
+    "automated_use": "allowed",
+    "licence": "BSD",
+    "checked": false,
+    "urls": [
+      "ngspice.sourceforge.io"
+    ]
+  },
+  {
+    "name": "JEDEC digital datasheets",
+    "cell": "JEDEC digital datasheets (JEP30; edatasheets on GitHub, Apache-2.0)",
+    "group": "2. Machine-readable manufacturer models",
+    "subgroup": "",
+    "gives": "JSON schema for ratings and operating conditions",
+    "scale": "schema only",
+    "access": "Git / free registration",
+    "automated_use": "allowed (schema)",
+    "licence": "Apache-2.0 / JEDEC",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "KiCad symbols",
+    "cell": "✓ KiCad symbols (gitlab.com/kicad/libraries/kicad-symbols). The GitHub copy is a stale KiCad 5 mirror",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "Pin types, datasheet links",
+    "scale": "~15k+ symbols",
+    "access": "Git",
+    "automated_use": "allowed",
+    "licence": "CC BY-SA 4.0 with design exception",
+    "checked": true,
+    "urls": [
+      "gitlab.com/kicad/libraries/kicad-symbols"
+    ]
+  },
+  {
+    "name": "KiCad footprints",
+    "cell": "✓ KiCad footprints (gitlab.com/kicad/libraries/kicad-footprints)",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "IPC footprints",
+    "scale": "~13k+",
+    "access": "Git",
+    "automated_use": "allowed",
+    "licence": "CC BY-SA 4.0",
+    "checked": true,
+    "urls": [
+      "gitlab.com/kicad/libraries/kicad-footprints"
+    ]
+  },
+  {
+    "name": "LibrePCB libraries",
+    "cell": "✓ LibrePCB libraries (github.com/LibrePCB-Libraries)",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "Components, pin-to-pad maps",
+    "scale": "~3k+",
+    "access": "Git",
+    "automated_use": "allowed",
+    "licence": "CC0 / CC BY-SA",
+    "checked": true,
+    "urls": [
+      "github.com/LibrePCB-Libraries"
+    ]
+  },
+  {
+    "name": "Horizon EDA pool",
+    "cell": "Horizon EDA pool (github.com/horizon-eda/horizon-pool)",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "Entities with pin directions; parts with parameters",
+    "scale": "~2k+ parts",
+    "access": "Git",
+    "automated_use": "allowed",
+    "licence": "CC0 / CC BY-SA",
+    "checked": false,
+    "urls": [
+      "github.com/horizon-eda/horizon-pool"
+    ]
+  },
+  {
+    "name": "easyeda2kicad.py",
+    "cell": "✓ easyeda2kicad.py (github.com/uPesy/easyeda2kicad.py)",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "Fetches LCSC/EasyEDA symbols, footprints and 3D models per part",
+    "scale": "LCSC range",
+    "access": "Per part",
+    "automated_use": "depends on EasyEDA terms",
+    "licence": "MIT (tool)",
+    "checked": true,
+    "urls": [
+      "github.com/uPesy/easyeda2kicad.py"
+    ]
+  },
+  {
+    "name": "SparkFun KiCad and Eagle libraries",
+    "cell": "✓ SparkFun KiCad and Eagle libraries",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "Symbols and footprints",
+    "scale": "~1k+",
+    "access": "Git",
+    "automated_use": "allowed",
+    "licence": "CC BY-SA 4.0",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "Adafruit Eagle library",
+    "cell": "Adafruit Eagle library (github.com/adafruit/Adafruit-Eagle-Library). The suggested Adafruit KiCad library URL did not resolve",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "Symbols and footprints",
+    "scale": "~1k+",
+    "access": "Git",
+    "automated_use": "allowed",
+    "licence": "CC BY-SA",
+    "checked": false,
+    "urls": [
+      "github.com/adafruit/Adafruit-Eagle-Library"
+    ]
+  },
+  {
+    "name": "Digi-Key KiCad library",
+    "cell": "✓ Digi-Key KiCad library",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "Symbols and footprints",
+    "scale": "~1k+",
+    "access": "Git",
+    "automated_use": "allowed",
+    "licence": "CC BY-SA 4.0",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "Olimex KiCad library",
+    "cell": "Olimex KiCad library (github.com/OLIMEX/KiCAD)",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "Symbols and footprints",
+    "scale": "",
+    "access": "Git",
+    "automated_use": "allowed",
+    "licence": "per repository",
+    "checked": false,
+    "urls": [
+      "github.com/OLIMEX/KiCAD"
+    ]
+  },
+  {
+    "name": "ai03 Type-C.pretty",
+    "cell": "✓ ai03 Type-C.pretty",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "USB-C receptacle footprints",
+    "scale": "~20",
+    "access": "Git",
+    "automated_use": "allowed",
+    "licence": "MIT",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "SnapMagic, Ultra Librarian, Component Search Engine",
+    "cell": "SnapMagic, Ultra Librarian, Component Search Engine",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "Symbols, footprints and 3D models",
+    "scale": "millions",
+    "access": "Per part, login",
+    "automated_use": "forbidden for indexing; per-part use only",
+    "licence": "free for design use",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "EasyEDA / LCSC cloud library",
+    "cell": "EasyEDA / LCSC cloud library",
+    "group": "3. Symbol, footprint and 3D package libraries",
+    "subgroup": "",
+    "gives": "User and LCSC symbols",
+    "scale": "~1M+",
+    "access": "Web, internal API",
+    "automated_use": "restricted",
+    "licence": "unknown",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "BoardRepo",
+    "cell": "✓ BoardRepo (boardrepo.com)",
+    "group": "4. Open hardware designs as prior art and usage data",
+    "subgroup": "",
+    "gives": "Searchable open-hardware board hub; boards readable as `boardrepo.com/{handle}/{slug}.md`",
+    "scale": "",
+    "access": "Web, no account",
+    "automated_use": "check terms",
+    "licence": "per board",
+    "checked": true,
+    "urls": [
+      "boardrepo.com"
+    ]
+  },
+  {
+    "name": "Kitspace",
+    "cell": "Kitspace (kitspace.org; did not respond to the check)",
+    "group": "4. Open hardware designs as prior art and usage data",
+    "subgroup": "",
+    "gives": "Project registry with BOMs and Gerbers",
+    "scale": "~1k+",
+    "access": "Web",
+    "automated_use": "allowed",
+    "licence": "per project",
+    "checked": false,
+    "urls": [
+      "kitspace.org"
+    ]
+  },
+  {
+    "name": "OSHWA certification directory",
+    "cell": "✓ OSHWA certification directory (certification.oshwa.org)",
+    "group": "4. Open hardware designs as prior art and usage data",
+    "subgroup": "",
+    "gives": "Certified projects with licence and repository links",
+    "scale": "~2.8k",
+    "access": "Web / API",
+    "automated_use": "allowed",
+    "licence": "directory CC BY-SA",
+    "checked": true,
+    "urls": [
+      "certification.oshwa.org"
+    ]
+  },
+  {
+    "name": "CERN Open Hardware Repository",
+    "cell": "✓ CERN Open Hardware Repository (ohwr.org)",
+    "group": "4. Open hardware designs as prior art and usage data",
+    "subgroup": "",
+    "gives": "Scientific and industrial designs",
+    "scale": "~400",
+    "access": "GitLab",
+    "automated_use": "allowed",
+    "licence": "CERN-OHL",
+    "checked": true,
+    "urls": [
+      "ohwr.org"
+    ]
+  },
+  {
+    "name": "Hackaday.io",
+    "cell": "Hackaday.io",
+    "group": "4. Open hardware designs as prior art and usage data",
+    "subgroup": "",
+    "gives": "Projects, schematics, build logs",
+    "scale": "~40k",
+    "access": "Web / API",
+    "automated_use": "restricted",
+    "licence": "per project",
+    "checked": false,
+    "urls": [
+      "Hackaday.io"
+    ]
+  },
+  {
+    "name": "GitHub / GitLab code search",
+    "cell": "GitHub / GitLab code search",
+    "group": "4. Open hardware designs as prior art and usage data",
+    "subgroup": "",
+    "gives": "KiCad and Eagle repositories by file extension",
+    "scale": "100k+ repos",
+    "access": "API with rate limits",
+    "automated_use": "restricted",
+    "licence": "per repository",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "KiCad \"made with KiCad\"",
+    "cell": "KiCad \"made with KiCad\"",
+    "group": "4. Open hardware designs as prior art and usage data",
+    "subgroup": "",
+    "gives": "Curated product showcase",
+    "scale": "~200",
+    "access": "Web",
+    "automated_use": "allowed",
+    "licence": "per project",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Hugging Face datasets",
+    "cell": "Hugging Face datasets (e.g. microsoft/SchGen_dataset)",
+    "group": "4. Open hardware designs as prior art and usage data",
+    "subgroup": "",
+    "gives": "KiCad schematics for ML",
+    "scale": "~15k schematics",
+    "access": "Download",
+    "automated_use": "allowed",
+    "licence": "per dataset",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Olimex, SparkFun, Adafruit, LibreSolar, BeagleBoard, Arduino",
+    "cell": "Olimex, SparkFun, Adafruit, LibreSolar, BeagleBoard, Arduino",
+    "group": "4. Open hardware designs as prior art and usage data",
+    "subgroup": "",
+    "gives": "Full sources of shipped boards",
+    "scale": "thousands of repos",
+    "access": "Git / download",
+    "automated_use": "allowed",
+    "licence": "CERN-OHL / CC BY-SA",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "OSHPark shared projects",
+    "cell": "OSHPark shared projects",
+    "group": "4. Open hardware designs as prior art and usage data",
+    "subgroup": "",
+    "gives": "Shared board files",
+    "scale": "~50k",
+    "access": "Web",
+    "automated_use": "restricted",
+    "licence": "per project",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Open Compute Project",
+    "cell": "Open Compute Project",
+    "group": "4. Open hardware designs as prior art and usage data",
+    "subgroup": "",
+    "gives": "Server and power hardware specifications",
+    "scale": "~300",
+    "access": "Web",
+    "automated_use": "restricted",
+    "licence": "OCP licence",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "iFixit API",
+    "cell": "✓ iFixit API (ifixit.com/api/2.0/doc)",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "Teardowns, chip callouts, part lists, repair steps",
+    "scale": "~100k guides",
+    "access": "REST API",
+    "automated_use": "allowed with attribution",
+    "licence": "CC BY-NC-SA 3.0 (non-commercial)",
+    "checked": true,
+    "urls": [
+      "ifixit.com/api/2.0/doc"
+    ]
+  },
+  {
+    "name": "repair.wiki",
+    "cell": "repair.wiki (bot-protected)",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "Board-level repair notes, common IC failures",
+    "scale": "~2k pages",
+    "access": "MediaWiki",
+    "automated_use": "allowed",
+    "licence": "CC BY-SA 4.0",
+    "checked": false,
+    "urls": [
+      "repair.wiki"
+    ]
+  },
+  {
+    "name": "OpenBoardView",
+    "cell": "✓ OpenBoardView (openboardview.org)",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "Boardview file formats and viewer",
+    "scale": "",
+    "access": "Download",
+    "automated_use": "allowed",
+    "licence": "MIT",
+    "checked": true,
+    "urls": [
+      "openboardview.org"
+    ]
+  },
+  {
+    "name": "Badcaps, Elvikom, Vlab.su, Vinafix",
+    "cell": "Badcaps, Elvikom, Vlab.su, Vinafix",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "Laptop/PSU schematics and boardviews",
+    "scale": "",
+    "access": "Forums, login; Vinafix paid",
+    "automated_use": "restricted; Vinafix forbidden",
+    "licence": "unknown",
+    "checked": false,
+    "urls": [
+      "Vlab.su"
+    ]
+  },
+  {
+    "name": "Console5 tech wiki",
+    "cell": "✓ Console5 tech wiki",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "Console schematics, capacitor lists, pinouts",
+    "scale": "~200 consoles",
+    "access": "Web",
+    "automated_use": "unknown",
+    "licence": "unknown",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "Bitsavers",
+    "cell": "✓ Bitsavers",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "Vintage databooks, schematics, service manuals",
+    "scale": "~100k PDFs",
+    "access": "Bulk download",
+    "automated_use": "allowed",
+    "licence": "historical archive",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "Elektrotanya",
+    "cell": "Elektrotanya",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "Consumer electronics service manuals",
+    "scale": "~300k",
+    "access": "Login",
+    "automated_use": "restricted",
+    "licence": "unknown",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Lygte-info",
+    "cell": "✓ Lygte-info (HKJ)",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "Measured discharge curves and internal resistance of 18650/21700 cells and chargers",
+    "scale": "~1k",
+    "access": "Web",
+    "automated_use": "unknown",
+    "licence": "proprietary",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "Second Life Storage",
+    "cell": "✓ Second Life Storage",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "Crowdsourced cell identification (wrapper, brand)",
+    "scale": "~1k",
+    "access": "Web",
+    "automated_use": "unknown",
+    "licence": "unknown",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "s-manuals SMD codes; AllTransistors; Hotenda; Turuta",
+    "cell": "✓ s-manuals SMD codes; AllTransistors; Hotenda; Turuta",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "SMD marking code to part number and package",
+    "scale": "10k–200k codes",
+    "access": "Web; Turuta paid",
+    "automated_use": "unknown or restricted",
+    "licence": "proprietary",
+    "checked": true,
+    "urls": []
+  },
+  {
+    "name": "pinout.xyz",
+    "cell": "✓ pinout.xyz",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "Raspberry Pi header and HAT pinouts",
+    "scale": "~100",
+    "access": "Web / GitHub",
+    "automated_use": "allowed",
+    "licence": "MIT",
+    "checked": true,
+    "urls": [
+      "pinout.xyz"
+    ]
+  },
+  {
+    "name": "AllPinouts; pinouts.ru",
+    "cell": "✓ AllPinouts; pinouts.ru",
+    "group": "5. Salvage, teardown and repair data",
+    "subgroup": "",
+    "gives": "Connector and cable pinouts",
+    "scale": "1k–2k",
+    "access": "Web",
+    "automated_use": "unknown or restricted",
+    "licence": "CC BY-SA / proprietary",
+    "checked": true,
+    "urls": [
+      "pinouts.ru"
+    ]
+  },
+  {
+    "name": "Thingiverse",
+    "cell": "Thingiverse (bot-protected)",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "Printable models: enclosures, mounts",
+    "scale": "~2M",
+    "access": "Official API with token",
+    "automated_use": "allowed through the API",
+    "licence": "per model (Creative Commons)",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Printables",
+    "cell": "Printables (bot-protected)",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "Printable models, some STEP",
+    "scale": "~800k",
+    "access": "Web, login",
+    "automated_use": "restricted",
+    "licence": "per model",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "MakerWorld",
+    "cell": "MakerWorld",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "Printable and parametric models",
+    "scale": "~500k",
+    "access": "Web, login",
+    "automated_use": "restricted",
+    "licence": "per model",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Thangs",
+    "cell": "Thangs (bot-protected)",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "Geometric search across sites",
+    "scale": "~15M indexed",
+    "access": "Web, login",
+    "automated_use": "restricted",
+    "licence": "per model",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Cults3D, MyMiniFactory",
+    "cell": "Cults3D, MyMiniFactory",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "Printable models",
+    "scale": "200k–1M",
+    "access": "Web, login, some paid",
+    "automated_use": "restricted",
+    "licence": "per model",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "GrabCAD library",
+    "cell": "GrabCAD library",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "Engineering CAD, STEP assemblies",
+    "scale": "~5.8M",
+    "access": "Web, login",
+    "automated_use": "restricted",
+    "licence": "per model",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Onshape public documents",
+    "cell": "Onshape public documents",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "Parametric CAD, STEP export",
+    "scale": "~1M",
+    "access": "API with login",
+    "automated_use": "restricted",
+    "licence": "per document",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "KiCad 3D packages",
+    "cell": "✓ KiCad 3D packages (gitlab.com/kicad/libraries/kicad-packages3D)",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "STEP/WRL matched to KiCad footprints",
+    "scale": "~10k",
+    "access": "Git",
+    "automated_use": "allowed",
+    "licence": "CC BY-SA 4.0",
+    "checked": true,
+    "urls": [
+      "gitlab.com/kicad/libraries/kicad-packages3D"
+    ]
+  },
+  {
+    "name": "TraceParts, 3D ContentCentral, PARTcommunity",
+    "cell": "TraceParts, 3D ContentCentral, PARTcommunity (CADENAS), Misumi",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "Supplier component CAD",
+    "scale": "millions",
+    "access": "Web, login",
+    "automated_use": "restricted",
+    "licence": "free for design use",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "McMaster-Carr",
+    "cell": "McMaster-Carr",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "Hardware CAD (fasteners, standoffs)",
+    "scale": "~500k",
+    "access": "Web",
+    "automated_use": "forbidden (no automated access)",
+    "licence": "free for design use",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Samtec, Molex, TE, Amphenol, Würth",
+    "cell": "Samtec, Molex, TE, Amphenol, Würth",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "Connector and component STEP models",
+    "scale": "50k–500k each",
+    "access": "Web",
+    "automated_use": "restricted (design use)",
+    "licence": "proprietary",
+    "checked": false,
+    "urls": []
+  },
+  {
+    "name": "Hammond, Polycase",
+    "cell": "Hammond, Polycase",
+    "group": "6. Mechanical and 3D model sources",
+    "subgroup": "",
+    "gives": "Enclosure STEP and drawings",
+    "scale": "2k–5k",
+    "access": "Web",
+    "automated_use": "allowed for design use",
+    "licence": "proprietary",
+    "checked": false,
+    "urls": []
+  }
+]
