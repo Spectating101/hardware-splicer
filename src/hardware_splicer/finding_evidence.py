@@ -17,6 +17,8 @@ Final verdicts, decided by rule:
 * ``reduced margin``: the agent says the board misses only a recommendation (a recommended operating condition, a
   typical application value), with no absolute maximum rating exceeded and the function intact, a manufacturer quote is
   verified, and the entailment check proves the rule missed is a recommendation. Unproven, it stays a confirmed defect.
+  A part's own supply outside its recommended operating range is never a margin: the datasheet guarantees none of the
+  part's behaviour there, so the entailment check must also show the supply is inside it.
 * ``decide on the bench``: the agent says the wiring claim is right but whether it harms depends on something the files
   cannot settle (power-up timing, a part's real value or tolerance, the load, the device on the other end), and a
   source it rests on is verified.
@@ -119,10 +121,13 @@ Do this:
 3. Decide one verdict. The board's parts may be salvaged, second-hand or substitutes, so sort a problem by which rule
    it misses rather than flagging every departure from the datasheet:
    - "real defect": the claim is right about the part, and as built the circuit cannot do its job, an absolute maximum
-     rating is exceeded, or the datasheet requires what is missing (must, required, shall) for the function.
+     rating is exceeded, the datasheet requires what is missing (must, required, shall) for the function, or the part's
+     own supply voltage is outside its recommended operating range (the datasheet guarantees nothing about the part
+     there, even below the absolute maximum).
    - "reduced margin": the claim is right, but what the board misses is a recommendation (a recommended operating
      condition, a typical application value, "should", "recommended"); no absolute maximum rating is exceeded and the
-     circuit still does its job, with less margin. Quote the recommendation, and the absolute limit if there is one.
+     circuit still does its job, with less margin; the part's own supply stays inside its recommended operating
+     range. Quote the recommendation, and the absolute limit if there is one.
    - "depends on conditions": the claim is right about the wiring, but whether it does harm depends on something these
      files cannot settle: power-up or reset timing, a part's real value or tolerance (a used part may have drifted),
      the load, the device on the other end, or firmware.
@@ -388,8 +393,8 @@ Return one JSON object: {{"facts": [{{"fact": "<one sentence>", "established_by"
 
 CONCLUSIONS = {"real defect": "as built, this is a defect (the circuit misbehaves or a part is overstressed)",
                "reduced margin": "the board misses a recommendation, not a requirement and not an absolute maximum rating: "
-                                 "the rule it misses is stated as recommended or typical, and no quoted absolute limit is "
-                                 "exceeded",
+                                 "the rule it misses is stated as recommended or typical, no quoted absolute limit is "
+                                 "exceeded, and the part's own supply voltage is inside its recommended operating range",
                "harmless by design": "the condition exists but does no harm on this board, at every time it could matter",
                "not a defect": "the claim is wrong: as built, the circuit does what it should and no part is overstressed",
                "schematic only": "what is built does not have this problem: the built board or the fitted part differs from "
