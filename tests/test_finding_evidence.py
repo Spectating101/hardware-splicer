@@ -198,6 +198,17 @@ def test_reduced_margin_needs_proof_that_only_a_recommendation_is_missed():
     assert held["verdict"] == "confirmed defect" and fe.stops(held)
     assert "could not prove the rule missed is only a recommendation" in held["why"]
     assert "recommendation, not a requirement" in unproven.prompt
+
+
+def test_a_part_run_outside_its_own_supply_range_is_a_defect_not_a_margin():
+    # Tiliqua, fifth blind set: a 74AUC1G79 (0.8-2.7 V operating) on 3.3 V, below its 3.6 V absolute maximum, was settled
+    # as reduced margin; the judge called it a defect. The agent is told so, and softening must prove the supply in range.
+    ask = margin_agent("reduced margin", [MAKER], margin=MARGIN, check=CHECK)
+    unproven.prompt = ""
+    held = fe.settle(FINDING, board_check=AGREES, ask=ask, fetch=fetch, entail=unproven)
+    assert "own supply voltage is outside its recommended operating range" in ask.prompt
+    assert "supply voltage is inside its recommended operating range" in unproven.prompt
+    assert held["verdict"] == "confirmed defect"
     no_maker = fe.settle(FINDING, board_check=AGREES, ask=margin_agent("reduced margin", [BOM]), fetch=fetch, entail=proven)
     assert no_maker["verdict"] == "unconfirmed"
 
