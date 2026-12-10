@@ -27,6 +27,7 @@ What survives is a reason to look: the connections are verified, the engineering
 Nothing here approves a design, and a clean result is not a statement that the schematic is right.
 
     PYTHONPATH=src python -m hardware_splicer.kicad_model_review board.kicad_sch   # or a .net file
+    PYTHONPATH=src python -m hardware_splicer.kicad_model_review board.kicad_sch --datasheets
 """
 from __future__ import annotations
 
@@ -142,6 +143,41 @@ Return one JSON object:
 
 NETLIST
 {digest}
+"""
+
+
+DATASHEET_PARTS = 10
+DATASHEET_FINDINGS = 3
+DATASHEET_PROMPT = """Below are the pin connections of one part on the board, followed by excerpts from its datasheet
+({url}). Each pin line shows the net it is on (with its rail voltage when known) and the other parts on that net, or
+"not connected" when the pin is open.
+
+PART CONNECTIONS
+{part}
+
+DATASHEET EXCERPTS
+{excerpt}
+
+Report only defects where this board's wiring of this part breaks something the excerpt states:
+- a pin's voltage above its absolute maximum rating or outside its recommended operating range (use the rail voltages
+  given);
+- a required external part (such as a capacitor value, pull-up, or resistor) absent from the pin's net;
+- a pin tied or left open against what the excerpt says.
+
+Rules for your answer:
+- Quote the datasheet line the finding rests on in "why". If the excerpt does not state it, do not report it.
+- Judge only this part against its own datasheet. Do not judge another part's polarity, orientation or pin numbering
+  where the netlist gives that part's pins no names.
+- Copy each cited connection (ref, pin, net) from the part connections above; for "not connected" pins use "(unconnected)"
+  as the net.
+- "No defects" is a valid answer: if nothing in the excerpt is broken, return an empty list.
+- At most {max_findings} findings, the most serious first.
+
+Return one JSON object:
+{{"findings": [{{"title": "<one line>", "defect": "<what is wrong, in one or two sentences>",
+  "why": "<exact datasheet line it rests on>", "fix": "<what to change>",
+  "confidence": "high|medium|low",
+  "connections": [{{"ref": "U1", "pin": "3", "net": "+5V"}}]}}]}}
 """
 
 
@@ -375,7 +411,8 @@ def _missing_from_board(model: dict[str, Any], board: dict[str, Any]) -> dict[st
 
 def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None = None, model_name: str | None = None,
            timeout_s: int = 420, second: bool = True, board: dict[str, Any] | None = None, rules: bool = True,
-           power: bool = True, parts: Callable[[str], dict[str, Any] | None] | None = None) -> dict[str, Any]:
+           power: bool = True, parts: Callable[[str], dict[str, Any] | None] | None = None,
+           datasheets: Callable[[dict[str, Any], str], dict[str, Any] | None] | None = None) -> dict[str, Any]:
     """Review a parsed netlist. ``ask`` takes the prompt and returns ``{ok, content, model?}``; the default is HS's text model chain.
     ``second`` runs the adversarial second look; without it every verified finding of the first read is reported.
     ``rules`` adds the exact checks of ``kicad_level_check`` (logic levels, open regulator outputs) the model did not make;
@@ -384,6 +421,9 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
     second-looked and board-checked the same way, and marked ``"pass": "power"``.
     When ``parts`` (a fetcher like ``distributor_check.lcsc_fetcher``) is given, ``part_ratings_check`` also reads missing
     capacitor/resistor/inductor/regulator ratings from those records; the default ``None`` makes no lookup.
+    When ``datasheets`` (a reader like ``datasheet_read.datasheet_reader()``) is given, each fitted IC's datasheet excerpt
+    is fetched and checked against its pin connections before rule checks; findings are verified, marked
+    ``"pass": "datasheet"`` with ``"datasheet": url``, and merged.
     When ``board`` (from ``kicad_board_check.board_view``) is given, each reported finding is checked against the PCB."""
     text = digest(model)
     prompt = PROMPT.format(digest=text, max_findings=MAX_FINDINGS)
@@ -418,6 +458,42 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
             dropped += [{**d, "pass": "power"} for d in more_dropped]
         else:
             power_note = f"the power-path read gave no usable answer ({extra.get('error') or 'unreadable reply'})"
+    ds_stats: dict[str, int] | None = None
+    if datasheets is not None:
+        from . import datasheet_read
+
+        parts_asked = 0
+        parts_with_datasheet = 0
+        unusable_replies = 0
+        for ref in datasheet_read.targets(model, DATASHEET_PARTS):
+            ds = datasheets(model, ref)
+            if ds is None:
+                continue
+            parts_with_datasheet += 1
+            url = str(ds.get("url") or "")
+            ds_excerpt = str(ds.get("excerpt") or "")
+            if not ds_excerpt:
+                continue
+            parts_asked += 1
+            ds_prompt = DATASHEET_PROMPT.format(
+                part=datasheet_read.part_view(model, ref),
+                excerpt=ds_excerpt,
+                url=url,
+                max_findings=DATASHEET_FINDINGS,
+            )
+            ds_reply = ask(ds_prompt)
+            ds_data = _loads(str(ds_reply.get("content") or "")) if ds_reply.get("ok") else None
+            if ds_data is not None and isinstance(ds_data.get("findings"), list):
+                more, more_dropped = verify(model, ds_data["findings"][:DATASHEET_FINDINGS * 2])
+                kept = _add_new(kept, [{**f, "pass": "datasheet", "datasheet": url} for f in more[:DATASHEET_FINDINGS]])
+                dropped += [{**d, "pass": "datasheet", "datasheet": url} for d in more_dropped]
+            else:
+                unusable_replies += 1
+        ds_stats = {
+            "parts_asked": parts_asked,
+            "parts_with_datasheet": parts_with_datasheet,
+            "unusable_replies": unusable_replies,
+        }
     if rules:
         kept = _with_rules(model, kept, parts=parts)
     second_note = None
@@ -445,7 +521,8 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
               **{c: sum(f["confidence"] == c for f in kept) for c in CONFIDENCE}}
     return {**base, "ran": True, "model": reply.get("model"), "provider": reply.get("provider"), "findings": kept,
             "dropped": dropped, **({"second_look_note": second_note} if second_note else {}),
-            **({"power_note": power_note} if power_note else {}), "counts": counts}
+            **({"power_note": power_note} if power_note else {}),
+            **({"datasheet_read": ds_stats} if ds_stats is not None else {}), "counts": counts}
 
 
 def _project_source(path: Path) -> tuple[str | None, str | None]:
@@ -505,11 +582,18 @@ def review_schematic(path: Path, board_path: Path | str | None = None, *, settle
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    if len(args) != 1:
+    use_datasheets = "--datasheets" in args
+    positional = [a for a in args if a != "--datasheets"]
+    if len(positional) != 1 or any(a.startswith("-") for a in positional):
         print(__doc__, file=sys.stderr)
         return 2
+    kwargs: dict[str, Any] = {}
+    if use_datasheets:
+        from . import datasheet_read
+
+        kwargs["datasheets"] = datasheet_read.datasheet_reader()
     try:
-        print(json.dumps(review_schematic(Path(args[0])), indent=2))
+        print(json.dumps(review_schematic(Path(positional[0]), **kwargs), indent=2))
     except (KicadReviewError, OSError, subprocess.SubprocessError) as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 2
