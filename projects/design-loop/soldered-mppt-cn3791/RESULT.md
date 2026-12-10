@@ -32,7 +32,7 @@ The reference is Soldered's CN3791 charger at 1f21d672, which HS reviewed in bli
 | MOSFET | AOD4185, DPAK | first draft chose the same part; revision uses DMP4015SSS, SO-8, to fit |
 | Compensation, gate capacitor | 120 Ohm + 220 nF, 100 nF VG to VCC | the same |
 | Input protection | none | TVS on the panel input and on the battery |
-| Connectors | spring terminals, JST, | screw terminals (the revision dropped the spring type the brief asks for), JST PH, 1x05 header |
+| Connectors | spring terminals, JST | WAGO spring terminals (after the brief check sent the first revision's screw terminals back), JST PH, 1x05 header |
 | Power LED | yes | no |
 
 ## What this shows
@@ -65,6 +65,14 @@ and judges it against the design; HS drops requirements whose words are not in t
 On this design: 18 met, 3 not met, 3 not tellable, none dropped. The three not met are the ones found by hand:
 screw terminals for the panel and for the battery where the brief asks for spring-lever terminals, and 2 A where the
 product lists 4 A.
+
+The two terminal rows were sent back to the designer as they stood. One round (2 minutes, 0.16 M tokens) replaced both
+with WAGO 804-102 spring terminals; the design lints at 44% fill, builds DRC-clean on the first routing attempt, and
+the re-run brief check reads 25 met, 2 not met, 1 not tellable. The two left are the brief's own loose ends, and the
+real board shares both: 2 A against the product table's "4 A maximum" (the brief says to choose the current; the real
+board is set to 3 A), and the 4.5 V bottom of the supply range against a lowest tracking point of 6 V (the real board's
+is also 6.0 V). The second row was not raised on the first run: the check is a sampled model read, and its rows vary
+between runs.
 
 **Placement.** Three changes to the placer were tried on this board, each built and routed, measured by the farthest
 two pads of each power node and the nearest capacitor to each controller supply pin (mm):

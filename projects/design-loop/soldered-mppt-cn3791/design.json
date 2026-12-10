@@ -270,18 +270,18 @@
    "ref": "J1",
    "lib_id": "Connector_Generic:Conn_01x02",
    "value": "PANEL_IN",
-   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "footprint": "TerminalBlock_WAGO:TerminalBlock_WAGO_804-102_1x02_P5.00mm_45Degree",
    "fields": {
-    "MPN": "1715721"
+    "MPN": "804-102"
    }
   },
   {
    "ref": "J2",
    "lib_id": "Connector_Generic:Conn_01x02",
    "value": "BAT_TERM",
-   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "footprint": "TerminalBlock_WAGO:TerminalBlock_WAGO_804-102_1x02_P5.00mm_45Degree",
    "fields": {
-    "MPN": "1715721"
+    "MPN": "804-102"
    }
   },
   {

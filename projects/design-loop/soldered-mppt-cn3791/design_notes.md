@@ -72,7 +72,7 @@ With $L = 22\ \mu\text{H}$ at 28 V input:
   - `D6` (green LED) + `R9` (**4.7 kΩ, 1206, 0.25 W**) on open-drain `~{DONE}` (`U1.4`) indicates charge termination.
   - At 28 V input, LED sink current is $(28 - 2.3)/4.7\text{ k}\Omega = 5.47\text{ mA}$ (within CN3791's 7 mA minimum sink rating) and resistor power is $0.141\text{ W} < 0.25\text{ W}$ (1206 rating). Both `CHRG` and `DONE` are also brought out to the 2.54 mm breadboard header `J4` (note: because the LEDs pull up to `VIN`, external logic monitoring `J4.3`/`J4.4` should account for `VIN`-level open-drain pull-up).
 - **Connectors & Mechanical:**
-  - `J1` (2-way screw terminal, Phoenix Contact `MKDS 1,5/ 2-5,08`, MPN `1715721`, 5.08 mm pitch, rated 17.5 A / 400 V) for solar panel `+/-`.
-  - `J2` (2-way screw terminal, Phoenix Contact `MKDS 1,5/ 2-5,08`, MPN `1715721`, 5.08 mm pitch, rated 17.5 A / 400 V) in parallel with `J3` (2-pin JST-PH `B2B-PH-K-S`, rated 2.0 A) for the 1S Li-ion battery.
+  - `J1` (2-way push-in spring-clamp terminal with push-button, WAGO `804-102`, MPN `804-102`, 5.00 mm pitch, rated 24 A / 320 V) for solar panel `+/-`.
+  - `J2` (2-way push-in spring-clamp terminal with push-button, WAGO `804-102`, MPN `804-102`, 5.00 mm pitch, rated 24 A / 320 V) in parallel with `J3` (2-pin JST-PH `B2B-PH-K-S`, rated 2.0 A) for the 1S Li-ion battery.
   - `J4` (1x5, 2.54 mm vertical header pads, supplied unsoldered) exposing `VIN`, `GND`, `CHRG`, `DONE`, and `VBAT` along one row for breadboard use.
   - Board outline: **54 mm × 38 mm**, 2 layers with top/bottom `GND` pours and via stitching.
