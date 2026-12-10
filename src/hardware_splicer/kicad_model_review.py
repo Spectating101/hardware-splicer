@@ -146,7 +146,7 @@ NETLIST
 """
 
 
-DATASHEET_PARTS = 10
+DATASHEET_PARTS = 16
 DATASHEET_FINDINGS = 3
 DATASHEET_PROMPT = """Below are the pin connections of one part on the board, followed by excerpts from its datasheet
 ({url}). Each pin line shows the net it is on (with its rail voltage when known) and the other parts on that net, or
@@ -465,7 +465,7 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
         parts_asked = 0
         parts_with_datasheet = 0
         unusable_replies = 0
-        for ref in datasheet_read.targets(model, DATASHEET_PARTS):
+        for ref in datasheet_read.targets(model, DATASHEET_PARTS, voltages=None):
             ds = datasheets(model, ref)
             if ds is None:
                 continue
@@ -476,7 +476,7 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
                 continue
             parts_asked += 1
             ds_prompt = DATASHEET_PROMPT.format(
-                part=datasheet_read.part_view(model, ref),
+                part=datasheet_read.part_view(model, ref, voltages=None),
                 excerpt=ds_excerpt,
                 url=url,
                 max_findings=DATASHEET_FINDINGS,
