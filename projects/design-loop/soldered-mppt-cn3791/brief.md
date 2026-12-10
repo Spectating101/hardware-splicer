@@ -6,7 +6,7 @@ not see that board's schematic.
 ## What the board must do
 
 - Charge a single Li-ion cell (4.2 V full) from a solar panel, tracking the panel's maximum power point.
-- Be built around the CN3791 charge controller (symbol `HS_DesignLoop:CN3791`, datasheet text in `cn3791_datasheet.txt`).
+- Be built around the CN3791 charge controller (symbol `HS_DesignLoop:CN3791`, datasheet: Consonance DSE-CN3791, Rev 1.0; its text is given to the designer, not kept here).
 - Accept panels sold as 6 V, 9 V, 12 V and 18 V. The stated supply range is 4.5 V to 28 V.
   The user must be able to set the board for each of those four panel voltages without a soldering iron rework of
   SMD resistors (solder jumpers or similar are fine).
