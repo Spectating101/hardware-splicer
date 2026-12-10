@@ -15,7 +15,11 @@ Design JSON::
       "fields": {"MPN": "...", "LCSC": "C25804"}}],
      "nets": {"VIN": ["J1.1", "R1.1"]}, "unused": ["U1.7"], "power_flag_nets": ["VIN", "GND"],
      "board": {"outline_mm": [100, 100, 150, 140], "rules": {...}, "netclasses": [...], "gnd_net": "GND",
-               "net_currents_a": {"*VIN_12V": 5}}}
+               "net_currents_a": {"*VIN_12V": 5}},
+     "symbol_libs": {"My_Parts": "path/to/My_Parts.kicad_sym"}}
+
+``symbol_libs`` names the design's own symbol libraries, for parts KiCad's libraries lack; a ``lib_id`` then uses the
+name (``My_Parts:CN3791``). Paths are relative to the working directory.
 
 ``board.net_currents_a`` (amperes by net name or KiCad pattern) adds a net class per current, wide enough by IPC-2221 for a
 10 C rise, before routing; after routing the narrowest track on each of those nets is checked (``trace_capacity``).
@@ -46,6 +50,8 @@ DEFAULT_RULES = {"clearance": 0.15, "track": 0.2, "min_track": 0.2, "via_d": 0.6
 
 
 def design_from_json(spec: dict[str, Any]) -> kb.Design:
+    for name, path in (spec.get("symbol_libs") or {}).items():
+        kb.register_symbol_library(name, path)
     parts = [kb.Part(ref=p["ref"], lib_id=p["lib_id"], value=str(p.get("value", "")), footprint=p.get("footprint", ""),
                      sch_xy=tuple(p.get("sch_xy") or (0, 0)), pcb_xy=tuple(p["pcb_xy"]) if p.get("pcb_xy") else None,
                      pcb_rot=float(p.get("pcb_rot", 0)), fields=dict(p.get("fields") or {}))
@@ -59,7 +65,7 @@ def _lib_tables(out: Path, design: kb.Design) -> None:
     syms = sorted({p.lib_id.split(":")[0] for p in design.parts} | {"power"})
     fps = sorted({p.footprint.split(":")[0] for p in design.parts if p.footprint})
     (out / "sym-lib-table").write_text("(sym_lib_table\n  (version 7)\n" + "".join(
-        f'  (lib (name "{n}")(type "KiCad")(uri "{kb.symbol_dir()}/{n}.kicad_sym")(options "")(descr ""))\n' for n in syms) + ")\n")
+        f'  (lib (name "{n}")(type "KiCad")(uri "{kb.library_path(n)}")(options "")(descr ""))\n' for n in syms) + ")\n")
     (out / "fp-lib-table").write_text("(fp_lib_table\n  (version 7)\n" + "".join(
         f'  (lib (name "{n}")(type "KiCad")(uri "{kb.footprint_dir()}/{n}.pretty")(options "")(descr ""))\n' for n in fps) + ")\n")
 

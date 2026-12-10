@@ -92,11 +92,25 @@ def _children(node: list, key: str) -> list[list]:
 
 
 _LIB_CACHE: dict[str, dict[str, list]] = {}
+_EXTRA_LIBS: dict[str, Path] = {}
+
+
+def register_symbol_library(name: str, path: Path | str) -> None:
+    """A project's own symbol library (a part KiCad's libraries lack), used wherever a ``lib_id`` names it."""
+    path = Path(path).resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"symbol library {name}: {path} not found")
+    _EXTRA_LIBS[name] = path
+    _LIB_CACHE.pop(name, None)
+
+
+def library_path(lib: str) -> Path:
+    return _EXTRA_LIBS.get(lib) or symbol_dir() / f"{lib}.kicad_sym"
 
 
 def _library(lib: str) -> dict[str, list]:
     if lib not in _LIB_CACHE:
-        path = symbol_dir() / f"{lib}.kicad_sym"
+        path = library_path(lib)
         tree = parse_sexpr(path.read_text(encoding="utf-8"))
         _LIB_CACHE[lib] = {str(s[1]): s for s in _children(tree, "symbol")}
     return _LIB_CACHE[lib]
