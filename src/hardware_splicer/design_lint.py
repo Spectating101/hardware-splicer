@@ -78,6 +78,47 @@ def _pad_problem(footprint: str, pins: dict[str, str]) -> str | None:
             f"(pads: {', '.join(sorted(pads - {''}, key=lambda n: (len(n), n)))}); use a symbol whose pin numbers match the package")
 
 
+MAX_FILL = 0.45  # HS's rule of thumb for its own placer and a two-layer route, not a fabrication limit
+
+
+def courtyard_mm(footprint: str) -> tuple[float, float] | None:
+    """Width and height of the footprint's courtyard (either side), from the library file."""
+    lib, _, name = footprint.partition(":")
+    tree = kb.parse_sexpr((kb.footprint_dir() / f"{lib}.pretty" / f"{name}.kicad_mod").read_text(encoding="utf-8"))
+    xs: list[float] = []
+    ys: list[float] = []
+    for node in tree:
+        if not isinstance(node, list) or not str(node[0]).startswith("fp_"):
+            continue
+        layer = next((c for c in node if isinstance(c, list) and c and c[0] == "layer"), None)
+        if not layer or not str(layer[1]).endswith(".CrtYd"):
+            continue
+        radius = 0.0
+        points = [c for c in node if isinstance(c, list) and c and c[0] in ("start", "end", "center", "mid")]
+        points += [xy for c in node if isinstance(c, list) and c and c[0] == "pts" for xy in c[1:] if isinstance(xy, list)]
+        if node[0] == "fp_circle" and len(points) == 2:
+            (_, cx, cy), (_, ex, ey) = points[0][:3], points[1][:3]
+            radius = ((float(ex) - float(cx)) ** 2 + (float(ey) - float(cy)) ** 2) ** 0.5
+            points = [points[0]]
+        for point in points:
+            xs += [float(point[1]) - radius, float(point[1]) + radius]
+            ys += [float(point[2]) - radius, float(point[2]) + radius]
+    return (max(xs) - min(xs), max(ys) - min(ys)) if xs else None
+
+
+def fit(spec: dict[str, Any]) -> dict[str, Any] | None:
+    """Courtyard area of every part against the board outline; None when the design gives no outline."""
+    outline = (spec.get("board") or {}).get("outline_mm")
+    if not outline:
+        return None
+    board = (outline[2] - outline[0]) * (outline[3] - outline[1])
+    sizes = {p["ref"]: courtyard_mm(p["footprint"]) for p in spec["parts"]}
+    area = sum(w * h for w, h in filter(None, sizes.values()))
+    largest = sorted(((r, s) for r, s in sizes.items() if s), key=lambda rs: -rs[1][0] * rs[1][1])[:8]
+    return {"board_mm2": round(board), "parts_mm2": round(area), "fill": round(area / board, 2), "max_fill": MAX_FILL,
+            "largest": [f"{r} {w:.1f}x{h:.1f} mm" for r, (w, h) in largest]}
+
+
 def lint(spec: dict[str, Any], out: Path | None = None) -> dict[str, Any]:
     problems: list[str] = []
     for key in ("name", "parts", "nets"):
@@ -121,8 +162,18 @@ def lint(spec: dict[str, Any], out: Path | None = None) -> dict[str, Any]:
     with tempfile.TemporaryDirectory() as tmp:
         stage = cbp.schematic_stage(cbp.design_from_json(grid_schematic(spec)), Path(out or tmp))
     stage.pop("readback", None)
-    return {"ok": stage["ok"], "stage": "schematic", "problems": stage["problems"], "erc": stage.get("erc"),
-            "pins": (stage.get("coverage") or {}).get("pins")}
+    result = {"ok": stage["ok"], "stage": "schematic", "problems": stage["problems"], "erc": stage.get("erc"),
+              "pins": (stage.get("coverage") or {}).get("pins")}
+    room = fit(spec)
+    if room:
+        result["fit"] = room
+        if room["fill"] > MAX_FILL:
+            result["ok"] = False
+            result["problems"] = result["problems"] + [
+                f"parts' courtyards cover {room['fill']:.0%} of the board ({room['parts_mm2']} of {room['board_mm2']} mm2); "
+                f"over {MAX_FILL:.0%} HS cannot place and route them on one side. Choose smaller packages for the largest: "
+                + ", ".join(room["largest"])]
+    return result
 
 
 def main(argv: list[str] | None = None) -> int:
