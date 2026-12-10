@@ -1,0 +1,56 @@
+"""Design lint: wrong names come back with the real ones, and a design's own symbol library is used."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from hardware_splicer import design_lint
+from hardware_splicer import kicad_component_board as kb
+
+ROOT = Path(__file__).resolve().parents[1]
+LIB = ROOT / "projects" / "design-loop" / "parts" / "HS_DesignLoop.kicad_sym"
+
+pytestmark = pytest.mark.skipif(not (kb.symbol_dir() / "Device.kicad_sym").is_file(), reason="needs KiCad's symbol libraries")
+
+
+def _spec(**over):
+    spec = {"name": "t", "symbol_libs": {"HS_DesignLoop": str(LIB)},
+            "parts": [{"ref": "U1", "lib_id": "HS_DesignLoop:CN3791", "footprint": "Package_SO:SSOP-10_3.9x4.9mm_P1.00mm"},
+                      {"ref": "D1", "lib_id": "Device:D_Schottky", "footprint": "Diode_SMD:D_SMA"}],
+            "nets": {"VIN": ["U1.9", "D1.1"], "GND": ["U1.2", "D1.2"]}}
+    return {**spec, **over}
+
+
+def test_a_design_library_supplies_a_part_kicad_lacks():
+    kb.register_symbol_library("HS_DesignLoop", LIB)
+    pins = {p.number: p.name for p in kb.symbol_pins(kb.library_symbol("HS_DesignLoop:CN3791"))}
+    assert pins["9"] == "VCC" and pins["10"] == "DRV" and len(pins) == 10
+    assert kb.library_path("HS_DesignLoop") == LIB.resolve()
+    assert kb.library_path("Device") == kb.symbol_dir() / "Device.kicad_sym"
+
+
+def test_a_missing_design_library_is_reported_not_raised():
+    result = design_lint.lint(_spec(symbol_libs={"Nope": "no/such/file.kicad_sym"}))
+    assert not result["ok"] and any("not found" in p for p in result["problems"])
+
+
+def test_wrong_symbol_footprint_and_pin_names_all_come_back_with_the_real_ones():
+    spec = _spec()
+    spec["parts"] += [{"ref": "R1", "lib_id": "Device:Resistor", "footprint": "Resistor_SMD:R_0603_1608Metric"},
+                      {"ref": "C1", "lib_id": "Device:C", "footprint": "Capacitor_SMD:C_0603"}]
+    spec["nets"] = {"VIN": ["U1.VCC", "D1.K", "C1.1"], "GND": ["U1.2", "D1.2", "C1.2", "Q9.1"]}
+    result = design_lint.lint(spec)
+    text = "\n".join(result["problems"])
+    assert not result["ok"] and result["stage"] == "names"
+    assert "R1: symbol 'Resistor' is not in library 'Device'" in text
+    assert "C_0603_1608Metric" in text  # the nearest real footprint
+    assert "U1: no such pin: U1.VCC" in text and "9=VCC" in text
+    assert "D1: no such pin: D1.K" in text and "1=K" in text
+    assert "Q9.1 names a part that is not in 'parts'" in text
+
+
+def test_parts_without_a_schematic_position_go_on_a_grid_clear_of_placed_ones():
+    spec = design_lint.grid_schematic({"parts": [{"ref": "A", "sch_xy": [50.8, 101.6]}, {"ref": "B"}, {"ref": "C"}]})
+    a, b, c = (p["sch_xy"] for p in spec["parts"])
+    assert a == [50.8, 101.6] and b[1] > a[1] and c[0] - b[0] >= 25
