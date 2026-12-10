@@ -81,8 +81,8 @@ def _pad_problem(footprint: str, pins: dict[str, str]) -> str | None:
 MAX_FILL = 0.45  # HS's rule of thumb for its own placer and a two-layer route, not a fabrication limit
 
 
-def courtyard_mm(footprint: str) -> tuple[float, float] | None:
-    """Width and height of the footprint's courtyard (either side), from the library file."""
+def courtyard_box(footprint: str) -> tuple[float, float, float, float] | None:
+    """The footprint's courtyard (either side) as x0, y0, x1, y1 about its origin, from the library file."""
     lib, _, name = footprint.partition(":")
     tree = kb.parse_sexpr((kb.footprint_dir() / f"{lib}.pretty" / f"{name}.kicad_mod").read_text(encoding="utf-8"))
     xs: list[float] = []
@@ -103,7 +103,49 @@ def courtyard_mm(footprint: str) -> tuple[float, float] | None:
         for point in points:
             xs += [float(point[1]) - radius, float(point[1]) + radius]
             ys += [float(point[2]) - radius, float(point[2]) + radius]
-    return (max(xs) - min(xs), max(ys) - min(ys)) if xs else None
+    return (min(xs), min(ys), max(xs), max(ys)) if xs else None
+
+
+def courtyard_mm(footprint: str) -> tuple[float, float] | None:
+    """Width and height of the footprint's courtyard."""
+    box = courtyard_box(footprint)
+    return (box[2] - box[0], box[3] - box[1]) if box else None
+
+
+def fixed_placement(spec: dict[str, Any], gap: float = 0.3, edge: float = 0.5) -> list[str]:
+    """Problems with the positions the design fixes itself (``pcb_xy``, ``pcb_rot`` in quarter turns): a courtyard off
+    the board or two courtyards closer than ``gap``. Parts without a position are HS's to place and are not judged."""
+    outline = (spec.get("board") or {}).get("outline_mm")
+    boxes: dict[str, tuple[float, float, float, float]] = {}
+    problems: list[str] = []
+    for part in spec["parts"]:
+        if not part.get("pcb_xy"):
+            continue
+        box = courtyard_box(part["footprint"])
+        if not box:
+            continue
+        rot = float(part.get("pcb_rot", 0)) % 360
+        if rot % 90:
+            problems.append(f"{part['ref']}: pcb_rot {rot:g} is not a quarter turn")
+            continue
+        x0, y0, x1, y1 = box
+        for _ in range(int(rot // 90)):  # KiCad turns anticlockwise on a board whose y axis points down
+            x0, y0, x1, y1 = y0, -x1, y1, -x0
+        x, y = part["pcb_xy"]
+        boxes[part["ref"]] = (x + x0, y + y0, x + x1, y + y1)
+    refs = list(boxes)
+    for ref, (x0, y0, x1, y1) in boxes.items():
+        if outline and (x0 < outline[0] + edge or y0 < outline[1] + edge or x1 > outline[2] - edge or y1 > outline[3] - edge):
+            problems.append(f"{ref}: its courtyard ({x0:.1f}, {y0:.1f}) to ({x1:.1f}, {y1:.1f}) is not {edge} mm inside the "
+                            f"outline {outline}")
+    for i, a in enumerate(refs):
+        for b in refs[i + 1:]:
+            ax0, ay0, ax1, ay1 = boxes[a]
+            bx0, by0, bx1, by1 = boxes[b]
+            if ax0 < bx1 + gap and bx0 < ax1 + gap and ay0 < by1 + gap and by0 < ay1 + gap:
+                problems.append(f"{a} and {b}: courtyards overlap or are closer than {gap} mm "
+                                f"({a} {ax0:.1f},{ay0:.1f}..{ax1:.1f},{ay1:.1f}; {b} {bx0:.1f},{by0:.1f}..{bx1:.1f},{by1:.1f})")
+    return problems
 
 
 def fit(spec: dict[str, Any]) -> dict[str, Any] | None:
@@ -164,6 +206,10 @@ def lint(spec: dict[str, Any], out: Path | None = None) -> dict[str, Any]:
     stage.pop("readback", None)
     result = {"ok": stage["ok"], "stage": "schematic", "problems": stage["problems"], "erc": stage.get("erc"),
               "pins": (stage.get("coverage") or {}).get("pins")}
+    placed = fixed_placement(spec)
+    if placed:
+        result["ok"] = False
+        result["problems"] = result["problems"] + placed
     room = fit(spec)
     if room:
         result["fit"] = room

@@ -72,3 +72,19 @@ def test_board_fill_is_measured_from_the_footprints_courtyards():
     width, height = design_lint.courtyard_mm("Diode_SMD:D_SMA")
     assert 6 < width < 8 and 2.5 < height < 4.5
     assert design_lint.fit(_spec()) is None  # no outline, no claim
+
+
+def test_fixed_positions_must_be_on_the_board_and_clear_of_each_other():
+    spec = _spec(board={"outline_mm": [100, 100, 154, 138]})
+    spec["parts"][0].update(pcb_xy=[120, 120])
+    spec["parts"][1].update(pcb_xy=[121, 120], pcb_rot=90)
+    problems = design_lint.fixed_placement(spec)
+    assert len(problems) == 1 and problems[0].startswith("U1 and D1: courtyards overlap")
+    spec["parts"][1].update(pcb_xy=[101, 120])
+    assert any(p.startswith("D1: its courtyard") for p in design_lint.fixed_placement(spec))
+    spec["parts"][1].update(pcb_xy=[140, 120], pcb_rot=45)
+    assert design_lint.fixed_placement(spec) == ["D1: pcb_rot 45 is not a quarter turn"]
+    spec["parts"][1].update(pcb_rot=90)
+    assert design_lint.fixed_placement(spec) == []
+    wide, tall = design_lint.courtyard_mm("Diode_SMD:D_SMA")
+    assert wide > tall  # and a quarter turn swaps them, which the overlap test above relies on
