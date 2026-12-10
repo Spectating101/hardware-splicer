@@ -694,7 +694,8 @@ def part_view(
                 continue
             if IC_REF.match(n_ref):
                 v = ic_supply.get(n_ref)
-                out.append(f"{n_ref}.{n_pin}({str(node.get('function') or '-').strip()})" + (f" supply {v:g} V" if v is not None else ""))
+                n_fn = str(node.get("function") or "").strip()
+                out.append(f"{n_ref}.{n_pin}" + (f"({n_fn})" if n_fn and n_fn != "~" else "") + (f" supply {v:g} V" if v is not None else ""))
                 continue
             rest = [p for p in pins_of.get(n_ref, ()) if p != n_pin]
             if len(pins_of.get(n_ref, ())) == 2 and rest:
@@ -714,7 +715,8 @@ def part_view(
     header = f"{ref} {comp.get('value') or ''} footprint {comp.get('footprint') or ''}".strip()
     lines = [header]
     for num, fn, _pt in shown_rows:
-        fn_label = fn if fn and fn != "~" else "-"
+        # No placeholder for an unnamed pin: a "(-)" reads as a negative terminal.
+        fn_label = fn if fn and fn != "~" else "unnamed"
         net = pin_net.get(num)
         if net is None or _UNCONNECTED.match(net):
             lines.append(f"pin {num} ({fn_label}) -> not connected")
@@ -729,9 +731,9 @@ def part_view(
         for o in others[:max_others]:
             o_ref = str(o.get("ref") or "")
             o_pin = str(o.get("pin") or "")
-            o_fn = str(o.get("function") or "").strip() or "-"
+            o_fn = str(o.get("function") or "").strip()
             o_val = str((comps.get(o_ref) or {}).get("value") or "").strip()
-            shown.append(f"{o_ref}.{o_pin}({o_fn}) {o_val}".rstrip() + _far(o_ref, o_pin))
+            shown.append(f"{o_ref}.{o_pin}" + (f"({o_fn})" if o_fn and o_fn != "~" else "") + f" {o_val}".rstrip() + _far(o_ref, o_pin))
         if len(others) > max_others:
             shown.append(f"+{len(others) - max_others} more")
         lines.append(f"pin {num} ({fn_label}) -> {net}{rail_tag}: {', '.join(shown)}")

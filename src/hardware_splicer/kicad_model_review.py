@@ -166,8 +166,7 @@ Report only defects where this board's wiring of this part breaks something the 
 
 Rules for your answer:
 - Quote the datasheet line the finding rests on in "why". If the excerpt does not state it, do not report it.
-- Judge only this part against its own datasheet. Do not judge another part's polarity, orientation or pin numbering
-  where the netlist gives that part's pins no names.
+- Do not report a capacitor's or diode's polarity or orientation where the netlist gives its pins no names.
 - Copy each cited connection (ref, pin, net) from the part connections above; for "not connected" pins use "(unconnected)"
   as the net.
 - "No defects" is a valid answer: if nothing in the excerpt is broken, return an empty list.

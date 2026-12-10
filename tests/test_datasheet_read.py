@@ -663,7 +663,7 @@ def test_part_view_large_part_shows_risky_supply_omitted_line_and_voltage_tags(t
     assert "pin 1 (GND) -> GND" in view
     assert "pin 2 (VCC) -> +3V3 (rail 3.3 V)" in view
     assert "pin 3 (AIN) -> /DIV (about 1.65 V: R5 10k to +3V3, R6 10k to GND)" in view
-    assert "pin 4 (SER) -> /SER: R7.2(~) 1k [other end /DIV (about 1.65 V: R5 10k to +3V3, R6 10k to GND)" in view
+    assert "pin 4 (SER) -> /SER: R7.2 1k [other end /DIV (about 1.65 V: R5 10k to +3V3, R6 10k to GND)" in view
     assert "R8 10k to /REF (about 2.5 V: U3 VREF)" in view
     assert "GPIO50" not in view
     assert "60 other pins omitted (signal pins on nets shared with parts on the same supply)" in view
