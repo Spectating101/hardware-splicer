@@ -3,7 +3,8 @@
     python3 place.py BOARD_IN BOARD_OUT --locked REF,REF,... [--hints hints.json] [--gap 0.5] [--passes 2]
 
 Places each free footprint, one at a time, where its pads are nearest the already placed pads they connect to:
-* the order follows connectivity: the free part with the most connections to placed pads goes next;
+* large parts go first, largest first; then the order follows connectivity: the free part with the most connections
+  to placed pads goes next;
 * a decoupling capacitor (two pads: a supply and ground) is tied to one IC supply pin of that supply, spread one
   capacitor per pin where it can be, and held close to it with the capacitor's ground near the IC's ground pin;
 * supply and ground nets reach everywhere, so they pull weakly; signal nets pull fully;
@@ -263,11 +264,15 @@ class Placer:
         def big(r):
             x0, y0, x1, y1 = self.geo[r][0]["box"]
             return (x1 - x0) * (y1 - y0) >= 30 or len(self.geo[r][0]["pads"]) >= 5
+        def area(r):
+            x0, y0, x1, y1 = self.geo[r][0]["box"]
+            return round((x1 - x0) * (y1 - y0))
         for phase in ([r for r in self.free if big(r)], [r for r in self.free if not big(r)]):
             pending = list(phase)
             while pending:
                 ready = [r for r in pending if self._ready(r)] or pending
-                ref = max(ready, key=self._pull)
+                # large parts go largest first (a late large part finds the board cut into gaps too small for it)
+                ref = max(ready, key=(lambda r: (area(r), self._pull(r))) if phase and big(phase[0]) else self._pull)
                 self.place(ref); pending.remove(ref)
         for _ in range(passes):
             for ref in sorted(self.free, key=lambda r: -len(self.geo[r][0]["pads"])):
@@ -290,7 +295,7 @@ def main():
     a = ap.parse_args()
     b = pcbnew.LoadBoard(a.board)
     hints = json.load(open(a.hints)) if a.hints else {}
-    res = Placer(b, a.locked.split(","), hints, a.gap).run(a.passes)
+    res = Placer(b, [r for r in a.locked.split(",") if r], hints, a.gap).run(a.passes)
     pcbnew.SaveBoard(a.out, b)
     json.dump(res, open(a.out + ".placement.json", "w"), indent=1)
     print(json.dumps({"placed": len(res["placed"]), "decoupling": res["decoupling"]}))
