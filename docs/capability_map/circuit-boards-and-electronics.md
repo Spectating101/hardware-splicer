@@ -92,6 +92,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `pcb.kicad_cli_drc` | 169 | 3 | product | TMRC | Run KiCad CLI DRC on emitted .kicad_pcb files (Flux-class fab gate). |
 | `integrations.freerouting_bridge` | 163 | 3 | product | TMRC | FreeRouting autorouter bridge via KiCad Specctra DSN/SES (pcbnew subprocess). |
 | `pcb.kicad_serializer` | 161 | 1 | product | TMRC | BuildGraph + PcbGeometry → .kicad_pcb serializer (Python engine port). |
+| `brief_check` | 159 | 1 | product | TMRC | Is a board design what its brief asked for? A model reads both, and HS checks what it cites. The schematic review asks whether a circuit would work. It cannot say whether it is the circuit that was as... |
 | `netlist.compile` | 157 | 4 | product | TMRC | Netlist-first compile path (general engine entry). |
 | `pcb.kicad_cli_erc` | 157 | 3 | product | TMRC | KiCad CLI ERC on emitted schematics. |
 | `integrations.tscircuit_autorouter_bridge` | 147 | 1 | product | MRC | tscircuit capacity-autorouter glue — opt-in MIT autoroute alternative. |

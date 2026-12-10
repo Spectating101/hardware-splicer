@@ -690,6 +690,19 @@ def _lint_board_design(args, project):
                               "circuit: review the built schematic with hs_component_board's review option.")
 
 
+def _check_design_brief(args, project):
+    from . import brief_check
+    res = brief_check.check(args["brief"], args["design"], notes=args.get("notes") or "")
+    if not res.get("ran"):
+        return _envelope(False, f"brief check did not run: {res.get('why')}", res, problems=[str(res.get("why"))],
+                         boundary=res["claim_boundary"])
+    c = res["counts"]
+    open_rows = [f"{r['status'].replace('_', ' ')}: {r['requirement']} ({r['why']})" for r in res["requirements"]
+                 if r["status"] == "not_met"]
+    return _envelope(res["ok"], f"{c['met']} requirement(s) met, {c['not_met']} not met, {c['cannot_tell']} cannot be told "
+                     f"from the design", res, problems=open_rows, boundary=res["claim_boundary"])
+
+
 def _component_board(args, project):
     from . import component_board_pipeline as cbp
     spec = args["design"]
@@ -2097,6 +2110,13 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "in the footprint, then pin coverage, read-back parity, ERC and how much of the board the parts cover.",
              _obj({"design": {"type": "object"}}, ["design"]), _lint_board_design,
              check_key=lambda a: f"board_lint:{(a.get('design') or {}).get('name')}"),
+    ToolSpec("hs_check_design_brief", "Check a component-level JSON design against the brief it was made from: every stated "
+             "requirement, in the brief's own words, judged met, not met or not tellable from the design, with the parts cited. "
+             "HS drops requirements whose words are not in the brief and parts that are not in the design.",
+             _obj({"brief": {"type": "string"}, "design": {"type": "object"},
+                   "notes": {"type": "string", "description": "the designer's own account (chosen current, ratings)"}},
+                  ["brief", "design"]), _check_design_brief,
+             check_key=lambda a: f"brief:{(a.get('design') or {}).get('name')}"),
     ToolSpec("hs_component_board", "Build a board from a component-level JSON design: schematic from the KiCad libraries with "
              "read-back parity and ERC; optionally the PCB (parts without pcb_xy are placed by HS by connectivity, steered by "
              "board.placement_hints; FreeRouted, re-routed until DRC and schematic parity pass, up to 6 tries), and fab files.",
