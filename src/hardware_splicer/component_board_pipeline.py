@@ -99,7 +99,8 @@ def clear_silk_labels(board_path: Path, refs: tuple[str, ...] = ()) -> dict[str,
     return json.loads(run.stdout)
 
 
-def _place_free(board_path: Path, locked: list[str], hints: dict[str, Any] | None) -> dict[str, Any]:
+def _place_free(board_path: Path, locked: list[str], hints: dict[str, Any] | None,
+                currents: dict[str, float] | None = None) -> dict[str, Any]:
     """Run the placer on the built board in place; the design's own positions are locked."""
     python = resolve_kicad_python() or "/usr/bin/python3"
     out = board_path.with_name("free_placed.kicad_pcb")
@@ -108,15 +109,20 @@ def _place_free(board_path: Path, locked: list[str], hints: dict[str, Any] | Non
         hints_path = board_path.with_name("placement_hints.json")
         hints_path.write_text(json.dumps(hints))
         argv += ["--hints", str(hints_path)]
+    if currents:
+        currents_path = board_path.with_name("placement_currents.json")
+        currents_path.write_text(json.dumps(currents))
+        argv += ["--currents", str(currents_path)]
     run = subprocess.run(argv, capture_output=True, text=True, timeout=900)
     if run.returncode != 0:
         raise RuntimeError(f"placer failed: {run.stderr[-1500:]}")
     report_path = Path(str(out) + ".placement.json")
     report = json.loads(report_path.read_text()) if report_path.is_file() else {}
     out.replace(board_path)
-    for tmp in (report_path, board_path.with_name("placement_hints.json")):
+    for tmp in (report_path, board_path.with_name("placement_hints.json"), board_path.with_name("placement_currents.json")):
         tmp.unlink(missing_ok=True)
-    return {"placed_by_hs": sorted(report.get("placed") or []), "decoupling": report.get("decoupling"), "locked": locked}
+    return {"placed_by_hs": sorted(report.get("placed") or []), "decoupling": report.get("decoupling"), "locked": locked,
+            "power_net_span_mm": report.get("power_net_span_mm") or {}}
 
 
 def _netname(readback: dict, plain: str) -> str:
@@ -182,7 +188,8 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
     spec_path.write_text(json.dumps(spec, indent=1))
     placed = out / "placed.kicad_pcb"
     _pcbnew(str(spec_path), str(placed))
-    placement = _place_free(placed, [p.ref for p in design.parts if p.ref not in free], board.get("placement_hints")) if free else None
+    placement = _place_free(placed, [p.ref for p in design.parts if p.ref not in free], board.get("placement_hints"),
+                            board.get("net_currents_a")) if free else None
     routed_path = out / "routed.kicad_pcb"
     pcb = out / f"{design.name}.kicad_pcb"
     attempts = []
@@ -250,6 +257,9 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
     return {"ok": not problems, "stage": "pcb", "pcb": str(pcb), "routing": routing_stats, "placement": placement,
             "krt": krt, "copper": copper, "decoupling": decoupling, "trace_current": trace_current, "silk_labels": labels,
             "trace_current_warnings": [f["message"] for f in (trace_current or {}).get("findings", []) if f["severity"] == "warning"],
+            # HS's rule of thumb, as with decoupling: a current-carrying node spread over more than 10 mm is a long loop
+            "power_loop_warnings": [f"{net}: its pads are spread over {span} mm; keep a current-carrying node's parts together"
+                                    for net, span in ((placement or {}).get("power_net_span_mm") or {}).items() if span > 10],
             "decoupling_warnings": [f"{r['ic']} pad {r['pad']} ({r['net']}): nearest capacitor {r['nearest_cap']} is {r['distance_mm']} mm away"
                                     for r in far],
             "route_attempts": attempts,

@@ -17,6 +17,7 @@ free parts are hidden (the task allows it), so no label lands on a pad.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import math
 import re
@@ -71,7 +72,7 @@ def footprint_geometry(fp):
 
 
 class Placer:
-    def __init__(self, board, locked, hints, gap):
+    def __init__(self, board, locked, hints, gap, currents=None):
         self.b = board; self.gap = gap
         # a region may be given bare ({"U2": [x0, y0, x1, y1]}, as the pipeline documents) or inside a list of hints
         self.hints = {r: [h] if len(h) == 4 and all(isinstance(v, (int, float)) for v in h) else h
@@ -96,6 +97,21 @@ class Placer:
             for p in fp.Pads():
                 self.net_pads.setdefault(p.GetNetname(), []).append((mm(p.GetPosition().x), mm(p.GetPosition().y), r))
         self.decap = self._decoupling()
+        self.currents = currents or {}
+
+    def _amps(self, net):
+        plain = net.rsplit("/", 1)[-1]
+        return max((float(a) for pat, a in self.currents.items() if fnmatch.fnmatch(net, pat) or fnmatch.fnmatch(plain, pat)), default=0.0)
+
+    def power_net_spans(self):
+        """Farthest two pads, in mm, of each net of two to six pads that carries a stated current: how spread out the
+        placement left each power loop node. Reported, not acted on."""
+        pads = {}
+        for fp in self.fps.values():
+            for p in fp.Pads():
+                pads.setdefault(p.GetNetname(), []).append((mm(p.GetPosition().x), mm(p.GetPosition().y)))
+        return {n: round(max(math.dist(a, b) for a in v for b in v), 1) for n, v in pads.items()
+                if n and 2 <= len(v) <= 6 and self._amps(n)}
 
     # -------------------------------------------------------------- occupancy
     def _cells(self, x0, y0, x1, y1):
@@ -294,18 +310,21 @@ class Placer:
                     self._put(ref, old[0], old[1], old[2], inflate)
         for r in self.free:
             fp = self.fps[r]; fp.Reference().SetVisible(False); fp.Value().SetVisible(False)
-        return {"placed": {r: self.where[r] for r in self.free}, "decoupling": self.decap}
+        return {"placed": {r: self.where[r] for r in self.free}, "decoupling": self.decap,
+                "power_net_span_mm": self.power_net_spans()}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("board"); ap.add_argument("out")
     ap.add_argument("--locked", required=True); ap.add_argument("--hints")
+    ap.add_argument("--currents", help="JSON file: amperes by net name or pattern, for the power-net span report")
     ap.add_argument("--gap", type=float, default=0.5); ap.add_argument("--passes", type=int, default=2)
     a = ap.parse_args()
     b = pcbnew.LoadBoard(a.board)
     hints = json.load(open(a.hints)) if a.hints else {}
-    res = Placer(b, [r for r in a.locked.split(",") if r], hints, a.gap).run(a.passes)
+    res = Placer(b, [r for r in a.locked.split(",") if r], hints, a.gap,
+                 json.load(open(a.currents)) if a.currents else None).run(a.passes)
     pcbnew.SaveBoard(a.out, b)
     json.dump(res, open(a.out + ".placement.json", "w"), indent=1)
     print(json.dumps({"placed": len(res["placed"]), "decoupling": res["decoupling"]}))

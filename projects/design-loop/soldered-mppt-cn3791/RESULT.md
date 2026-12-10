@@ -58,10 +58,32 @@ The reference is Soldered's CN3791 charger at 1f21d672, which HS reviewed in bli
   capacitors were never pulled to their IC on pipeline boards; and positions are written as exact hundredths of a
   millimetre, because pcbnew's `FromMM` truncates and the routing check then read the router's rewrite as a moved part.
 
+## After the pilot: brief check, and a placement experiment that did not pay
+
+**Brief check (`brief_check`, tool `hs_check_design_brief`).** A model lists every requirement in the brief's own words
+and judges it against the design; HS drops requirements whose words are not in the brief and parts not in the design.
+On this design: 18 met, 3 not met, 3 not tellable, none dropped. The three not met are the ones found by hand:
+screw terminals for the panel and for the battery where the brief asks for spring-lever terminals, and 2 A where the
+product lists 4 A.
+
+**Placement.** Three changes to the placer were tried on this board, each built and routed, measured by the farthest
+two pads of each power node and the nearest capacitor to each controller supply pin (mm):
+
+| Placer | SW | SW_FET | CSP | DRV | cap to VG / VIN / VBAT pin | route attempts |
+|---|---|---|---|---|---|---|
+| as merged in this branch | 22.4 | 6.1 | 11.6 | 17.0 | 9.0 / 9.6 / 5.8 | 1 |
+| nets weighted by size and current, search centre weighted | 11.2 | 15.8 | 13.4 | 13.7 | 7.4 / 8.5 / 9.2 | 4 |
+| the same, plus each large part's small parts placed with it | 22.0 | 6.2 | 15.0 | 19.1 | 6.7 / 6.8 / 4.1 | 1 |
+
+No version is better overall; each moves the spread from one node to another. The changes were not kept. What was kept
+is the measurement: the build now reports `power_net_span_mm` and a `power_loop_warnings` line for any current-carrying
+node spread over more than 10 mm, so a poor power layout is stated rather than hidden behind a clean DRC. A greedy,
+one-part-at-a-time placer does not make a converter layout; that needs either the designer's positions for the power
+stage (`pcb_xy`) or a placer that treats a loop as one object.
+
 ## Open before scaling to the other four boards
 
-1. A brief check: each stated requirement against the design, so a dropped requirement is reported.
-2. Converter-aware placement (input capacitor, switch, diode and inductor as one tight group), or the layout stays a
-   DRC-clean draft.
+1. Done: the brief check above. Feed its "not met" rows back to the designer as lint problems are.
+2. Power-stage placement, as above. Until then a converter board from this loop is a DRC-clean draft.
 3. The first-draft fixes were made by hand; give the designer the pad-mismatch answer in the same loop (the lint now
    does) and measure how many rounds a board takes without help.
