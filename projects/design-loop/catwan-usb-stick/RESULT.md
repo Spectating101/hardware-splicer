@@ -21,8 +21,17 @@ HS's blind review of the real board raised nothing; nor did the review of the dr
 
 ## Not a board to fabricate as is
 
-- Placement: the build's own report puts the nearest capacitor 25 mm from the SAMD21's VDDCORE pin and 22 mm from the
-  radio's supply pin. The outline the designer chose is 92 x 25 mm, long for a USB stick, and too narrow for a
-  capacitor to sit above or below the radio module.
 - Nothing checks the RF trace from the radio to the antenna connector (impedance, length).
 - No seeded defect was run on this board. The clean result rests on three independent reads that agree (HS's review and two hunters), not on a control.
+
+## Layout by the designer (later on 11 December)
+
+Asked to fix positions itself (one Hydrogen job, 5 minutes, 0.30 M tokens, no hand fixes), the designer positioned all
+28 parts and shortened the board from 92 to 85 mm; nothing else in the design changed.
+
+| | HS placement | Designer's positions |
+|---|---|---|
+| Worst capacitor distances | 25.4 mm (VDDCORE), 21.9 mm (radio supply), 12.7 mm (MCU supply) | every one under the 5 mm warning limit |
+| Decoupling warnings | 7 | 0 |
+| Routing | clean on the third attempt | clean on the first |
+| DRC | 0 errors, 1 warning | 0 errors, 6 warnings (5 silkscreen overlaps, 1 footprint differing from its library copy on J2) |
