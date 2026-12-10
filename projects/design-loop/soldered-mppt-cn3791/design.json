@@ -7,6 +7,11 @@
    "lib_id": "HS_DesignLoop:CN3791",
    "value": "CN3791",
    "footprint": "Package_SO:SSOP-10_3.9x4.9mm_P1.00mm",
+   "pcb_xy": [
+    123.5,
+    119.0
+   ],
+   "pcb_rot": 0,
    "fields": {
     "MPN": "CN3791"
    }
@@ -16,6 +21,11 @@
    "lib_id": "Transistor_FET:IRF7404",
    "value": "DMP4015SSS",
    "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "pcb_xy": [
+    124.1,
+    104.5
+   ],
+   "pcb_rot": 0,
    "fields": {
     "MPN": "DMP4015SSS-13"
    }
@@ -25,6 +35,11 @@
    "lib_id": "Device:D_Schottky",
    "value": "SS36",
    "footprint": "Diode_SMD:D_SMA",
+   "pcb_xy": [
+    131.5,
+    105.0
+   ],
+   "pcb_rot": 90,
    "fields": {
     "MPN": "SS36"
    }
@@ -34,6 +49,11 @@
    "lib_id": "Device:D_Schottky",
    "value": "SS36",
    "footprint": "Diode_SMD:D_SMA",
+   "pcb_xy": [
+    124.2,
+    111.5
+   ],
+   "pcb_rot": 180,
    "fields": {
     "MPN": "SS36"
    }
@@ -61,6 +81,11 @@
    "lib_id": "Device:L",
    "value": "22uH",
    "footprint": "Inductor_SMD:L_Bourns_SRP6060FA",
+   "pcb_xy": [
+    132.8,
+    113.5
+   ],
+   "pcb_rot": 270,
    "fields": {
     "MPN": "SRP6060FA-220M"
    }
@@ -70,6 +95,11 @@
    "lib_id": "Device:R",
    "value": "0.06",
    "footprint": "Resistor_SMD:R_1206_3216Metric",
+   "pcb_xy": [
+    132.5,
+    120.5
+   ],
+   "pcb_rot": 0,
    "fields": {
     "MPN": "WSLP1206R0600FEA",
     "Power": "1W"
@@ -80,6 +110,11 @@
    "lib_id": "Device:C_Polarized",
    "value": "47uF 50V",
    "footprint": "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm",
+   "pcb_xy": [
+    113.9,
+    104.5
+   ],
+   "pcb_rot": 180,
    "fields": {
     "MPN": "EEU-FR1H470"
    }
@@ -89,6 +124,11 @@
    "lib_id": "Device:C",
    "value": "10uF 50V",
    "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "pcb_xy": [
+    118.2,
+    104.5
+   ],
+   "pcb_rot": 270,
    "fields": {
     "MPN": "CL31A106KBHNNNE"
    }
@@ -98,6 +138,11 @@
    "lib_id": "Device:C",
    "value": "100nF 50V",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    128.0,
+    117.5
+   ],
+   "pcb_rot": 90,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
    }
@@ -107,6 +152,11 @@
    "lib_id": "Device:C_Polarized",
    "value": "22uF 16V",
    "footprint": "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B",
+   "pcb_xy": [
+    139.5,
+    123.5
+   ],
+   "pcb_rot": 0,
    "fields": {
     "MPN": "T520B226M016ATE070"
    }
@@ -116,6 +166,11 @@
    "lib_id": "Device:C",
    "value": "10uF 25V",
    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "pcb_xy": [
+    138.5,
+    118.5
+   ],
+   "pcb_rot": 90,
    "fields": {
     "MPN": "CL21A106KAYNNNE"
    }
@@ -125,6 +180,11 @@
    "lib_id": "Device:C",
    "value": "100nF 50V",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    128.0,
+    121.1
+   ],
+   "pcb_rot": 270,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
    }
@@ -134,6 +194,11 @@
    "lib_id": "Device:C",
    "value": "100nF 50V",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    124.05,
+    115.25
+   ],
+   "pcb_rot": 0,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
    }
@@ -143,6 +208,11 @@
    "lib_id": "Device:R",
    "value": "120",
    "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [
+    119.05,
+    121.0
+   ],
+   "pcb_rot": 270,
    "fields": {
     "MPN": "RC0603FR-07120RL"
    }
@@ -152,6 +222,11 @@
    "lib_id": "Device:C",
    "value": "220nF 25V",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    121.6,
+    123.3
+   ],
+   "pcb_rot": 0,
    "fields": {
     "MPN": "CL10B224KA8NNNC"
    }
@@ -271,6 +346,11 @@
    "lib_id": "Connector_Generic:Conn_01x02",
    "value": "PANEL_IN",
    "footprint": "TerminalBlock_WAGO:TerminalBlock_WAGO_804-102_1x02_P5.00mm_45Degree",
+   "pcb_xy": [
+    107.75,
+    114.0
+   ],
+   "pcb_rot": 270,
    "fields": {
     "MPN": "804-102"
    }
@@ -280,6 +360,11 @@
    "lib_id": "Connector_Generic:Conn_01x02",
    "value": "BAT_TERM",
    "footprint": "TerminalBlock_WAGO:TerminalBlock_WAGO_804-102_1x02_P5.00mm_45Degree",
+   "pcb_xy": [
+    146.3,
+    110.0
+   ],
+   "pcb_rot": 90,
    "fields": {
     "MPN": "804-102"
    }
@@ -289,6 +374,11 @@
    "lib_id": "Connector_Generic:Conn_01x02",
    "value": "BAT_JST",
    "footprint": "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",
+   "pcb_xy": [
+    150.75,
+    118.5
+   ],
+   "pcb_rot": 270,
    "fields": {
     "MPN": "B2B-PH-K-S"
    }
@@ -298,6 +388,11 @@
    "lib_id": "Connector_Generic:Conn_01x05",
    "value": "BB_HEADER",
    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "pcb_xy": [
+    120.0,
+    135.5
+   ],
+   "pcb_rot": 90,
    "fields": {
     "MPN": "PinHeader_1x05_P2.54mm_Unsoldered"
    }
@@ -445,50 +540,7 @@
    "CSP": 2.0,
    "VBAT": 2.0
   },
-  "placement_hints": {
-   "J1": [
-    100,
-    100,
-    112,
-    138
-   ],
-   "J2": [
-    142,
-    100,
-    154,
-    119
-   ],
-   "J3": [
-    142,
-    119,
-    154,
-    138
-   ],
-   "J4": [
-    110,
-    130,
-    145,
-    138
-   ],
-   "C7": [
-    "U1"
-   ],
-   "C8": [
-    "U1"
-   ],
-   "R2": [
-    "U1"
-   ],
-   "D2": [
-    "L1"
-   ],
-   "D1": [
-    "Q1"
-   ],
-   "R1": [
-    "L1"
-   ]
-  }
+  "placement_hints": {}
  },
  "symbol_libs": {
   "HS_DesignLoop": "projects/design-loop/parts/HS_DesignLoop.kicad_sym"

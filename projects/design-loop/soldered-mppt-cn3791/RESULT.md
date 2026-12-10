@@ -95,3 +95,23 @@ stage (`pcb_xy`) or a placer that treats a loop as one object.
 2. Power-stage placement, as above. Until then a converter board from this loop is a DRC-clean draft.
 3. The first-draft fixes were made by hand; give the designer the pad-mismatch answer in the same loop (the lint now
    does) and measure how many rounds a board takes without help.
+
+## Layout by the designer (later on 11 December)
+
+The placer changes above did not fix the power stage, so the designer was asked to fix positions itself: one job
+(Hydrogen, 5 minutes, 0.43 M tokens, no hand fixes) added `pcb_xy` and `pcb_rot` to 19 parts (connectors, the
+switching loop, the controller and its capacitors) and changed nothing else. The linter checks those positions for
+overlap and the board edge (`design_lint.fixed_placement`); HS placed the remaining 14 parts around them.
+
+| | HS placement | Designer's positions |
+|---|---|---|
+| Switch node spread | 25.1 mm | 7.0 mm |
+| Sense node spread | 15.2 mm | 7.6 mm |
+| Capacitor to controller pin 1 / 9 / 7 | 15.6 / 7.5 / 6.7 mm | 2.9 / 2.0 / 2.0 mm |
+| Power-loop and decoupling warnings | 2 and 3 | 0 and 0 |
+| Routing | clean, first attempt | clean, first attempt |
+| DRC | 0 errors, 0 warnings | 0 errors, 7 silkscreen warnings (labels overlapping near the controller) |
+| Narrow track on a 2 A net | 0.51 mm on two nets | 0.51 mm on one net (needs 0.55 mm) |
+
+Still open: the one narrow track, the silkscreen overlaps, and nothing here checks the loop area or thermal copper,
+so this is a better layout by HS's own measures, not a reviewed converter layout.
