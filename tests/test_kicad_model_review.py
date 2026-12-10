@@ -405,3 +405,28 @@ def test_a_fitted_part_with_no_footprint_on_the_board_is_reported_once_for_settl
     absent = [f for f in res["findings"] if f["rule"] == "missing_from_board"]
     assert len(absent) == 1 and absent[0]["components"] == ["R1"] and absent[0]["standing"] == "upheld"
     assert "board_check" not in absent[0] and "no footprint" in absent[0]["message"]
+
+
+def test_digest_lists_computed_voltages_first():
+    model = {
+        "components": {
+            "U1": {"value": "LMV7219", "lib": "x", "part": "y", "pins": [{"num": "1", "name": "IN+", "type": "input"}]},
+            "R1": {"value": "10k", "lib": "Device", "part": "R", "pins": []},
+            "R2": {"value": "10k", "lib": "Device", "part": "R", "pins": []},
+        },
+        "nets": {
+            "+3V3": [{"ref": "R1", "pin": "1", "function": "", "type": "passive"}, {"ref": "X", "pin": "1", "function": "", "type": "passive"}],
+            "GND": [{"ref": "R2", "pin": "2", "function": "", "type": "passive"}, {"ref": "X", "pin": "2", "function": "", "type": "passive"}],
+            "BIAS": [{"ref": "R1", "pin": "2", "function": "", "type": "passive"}, {"ref": "R2", "pin": "1", "function": "", "type": "passive"},
+                     {"ref": "U1", "pin": "1", "function": "IN+", "type": "input"}],
+        },
+    }
+    from hardware_splicer import kicad_model_review as kmr
+
+    voltages = {"BIAS": {"v": 1.65, "max": None, "kind": "divider", "basis": "R1 10k to +3V3, R2 10k to GND"},
+                "+3V3": {"v": 3.3, "max": None, "kind": "rail", "basis": "net name"}}
+    text = kmr.digest(model, voltages=voltages)
+    assert text.startswith("COMPUTED VOLTAGES")
+    assert "BIAS: about 1.65 V (divider: R1 10k to +3V3, R2 10k to GND)" in text
+    assert "+3V3: " not in text.split("PARTS")[0]
+    assert kmr.digest(model).startswith("PARTS")

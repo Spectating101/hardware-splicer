@@ -146,7 +146,7 @@ NETLIST
 """
 
 
-DATASHEET_PARTS = 10
+DATASHEET_PARTS = 16
 DATASHEET_FINDINGS = 3
 DATASHEET_PROMPT = """Below are the pin connections of one part on the board, followed by excerpts from its datasheet
 ({url}). Each pin line shows the net it is on (with its rail voltage when known) and the other parts on that net, or
@@ -160,14 +160,13 @@ DATASHEET EXCERPTS
 
 Report only defects where this board's wiring of this part breaks something the excerpt states:
 - a pin's voltage above its absolute maximum rating or outside its recommended operating range (use the rail voltages
-  given);
+  and the computed "about" voltages given);
 - a required external part (such as a capacitor value, pull-up, or resistor) absent from the pin's net;
 - a pin tied or left open against what the excerpt says.
 
 Rules for your answer:
 - Quote the datasheet line the finding rests on in "why". If the excerpt does not state it, do not report it.
-- Judge only this part against its own datasheet. Do not judge another part's polarity, orientation or pin numbering
-  where the netlist gives that part's pins no names.
+- Do not report a capacitor's or diode's polarity or orientation where the netlist gives its pins no names.
 - Copy each cited connection (ref, pin, net) from the part connections above; for "not connected" pins use "(unconnected)"
   as the net.
 - "No defects" is a valid answer: if nothing in the excerpt is broken, return an empty list.
@@ -181,14 +180,32 @@ Return one JSON object:
 """
 
 
+def _read_datasheet(datasheets: Callable[..., dict[str, Any] | None], model: dict[str, Any], ref: str,
+                    voltages: dict[str, dict[str, Any]] | None) -> dict[str, Any] | None:
+    """Call a datasheet reader with the voltages when it takes them (``datasheet_reader``'s does); older two-argument
+    readers are called as before."""
+    import inspect
+
+    try:
+        takes = len(inspect.signature(datasheets).parameters) >= 3
+    except (TypeError, ValueError):
+        takes = False
+    return datasheets(model, ref, voltages) if takes else datasheets(model, ref)
+
+
 def _add_new(kept: list[dict[str, Any]], more: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Add findings that cite no pin a kept finding already cites: the same pin is the same mistake."""
     seen = {(c["ref"], c["pin"]) for f in kept for c in f.get("connections", [])}
     return kept + [f for f in more if not seen & {(c["ref"], c["pin"]) for c in f.get("connections", [])}]
 
 
-def digest(model: dict[str, Any], max_chars: int = MAX_DIGEST_CHARS) -> str:
-    """The netlist as text a reader can follow: parts with their pins, then nets with their pins."""
+VOLTAGE_LINES = 80
+
+
+def digest(model: dict[str, Any], max_chars: int = MAX_DIGEST_CHARS,
+           voltages: dict[str, dict[str, Any]] | None = None) -> str:
+    """The netlist as text a reader can follow: parts with their pins, then nets with their pins. With ``voltages``
+    (from ``net_voltages.infer``), a first block gives the DC voltage HS worked out for nets whose names do not say it."""
     comps, nets = model["components"], model["nets"]
     pin_net: dict[tuple[str, str], str] = {}
     for name, nodes in nets.items():
@@ -205,7 +222,21 @@ def digest(model: dict[str, Any], max_chars: int = MAX_DIGEST_CHARS) -> str:
         m = re.match(r"([A-Za-z_]+)(\d+)", ref)
         return (1 if _PASSIVE_REF.match(ref) else 0, m.group(1) if m else ref, int(m.group(2)) if m else 0)
 
-    lines: list[str] = ["PARTS"]
+    lines: list[str] = []
+    if voltages:
+        from .net_voltages import describe
+
+        # First, so a cut netlist never loses it; bounded, so it does not crowd the read.
+        shown = [(net, describe(model, net, voltages)) for net in sorted(voltages)]
+        shown = [(net, d) for net, d in shown if d and not _UNCONNECTED.match(net)]
+        if shown:
+            lines.append("COMPUTED VOLTAGES (worked out by HS from resistor dividers and pull-ups, fixed regulator outputs and "
+                         "battery packs; DC with no load; 'up to' is a full battery). Use them where a net name gives no voltage.")
+            lines += [f"{net}: {d}" for net, d in shown[:VOLTAGE_LINES]]
+            if len(shown) > VOLTAGE_LINES:
+                lines.append(f"[{len(shown) - VOLTAGE_LINES} more nets with computed voltages not listed]")
+            lines.append("")
+    lines.append("PARTS")
     for ref in sorted(comps, key=sort_key):
         comp = comps[ref]
         head = f"{ref}  value={comp['value']!r}  symbol={comp['lib']}:{comp['part']}"
@@ -412,7 +443,7 @@ def _missing_from_board(model: dict[str, Any], board: dict[str, Any]) -> dict[st
 def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None = None, model_name: str | None = None,
            timeout_s: int = 420, second: bool = True, board: dict[str, Any] | None = None, rules: bool = True,
            power: bool = True, parts: Callable[[str], dict[str, Any] | None] | None = None,
-           datasheets: Callable[[dict[str, Any], str], dict[str, Any] | None] | None = None) -> dict[str, Any]:
+           datasheets: Callable[..., dict[str, Any] | None] | None = None, net_voltages: bool = True) -> dict[str, Any]:
     """Review a parsed netlist. ``ask`` takes the prompt and returns ``{ok, content, model?}``; the default is HS's text model chain.
     ``second`` runs the adversarial second look; without it every verified finding of the first read is reported.
     ``rules`` adds the exact checks of ``kicad_level_check`` (logic levels, open regulator outputs) the model did not make;
@@ -424,8 +455,15 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
     When ``datasheets`` (a reader like ``datasheet_read.datasheet_reader()``) is given, each fitted IC's datasheet excerpt
     is fetched and checked against its pin connections before rule checks; findings are verified, marked
     ``"pass": "datasheet"`` with ``"datasheet": url``, and merged.
+    ``net_voltages`` gives every read the DC voltages ``net_voltages.infer`` works out for nets whose names do not say
+    them (dividers, pull-ups, fixed regulator outputs, battery packs), and the datasheet pass uses them to pick and show parts.
     When ``board`` (from ``kicad_board_check.board_view``) is given, each reported finding is checked against the PCB."""
-    text = digest(model)
+    from .net_voltages import infer as infer_voltages
+    from .part_ratings_check import records_for
+
+    # Regulator outputs read from distributor records only when the caller allows lookups.
+    voltages = infer_voltages(model, records_for(model, parts) if parts is not None else None) if net_voltages else None
+    text = digest(model, voltages=voltages)
     prompt = PROMPT.format(digest=text, max_findings=MAX_FINDINGS)
     if ask is None:
         from .integrations.llm_text_client import call_llm_chat
@@ -465,8 +503,8 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
         parts_asked = 0
         parts_with_datasheet = 0
         unusable_replies = 0
-        for ref in datasheet_read.targets(model, DATASHEET_PARTS):
-            ds = datasheets(model, ref)
+        for ref in datasheet_read.targets(model, DATASHEET_PARTS, voltages=voltages):
+            ds = _read_datasheet(datasheets, model, ref, voltages)
             if ds is None:
                 continue
             parts_with_datasheet += 1
@@ -476,7 +514,7 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
                 continue
             parts_asked += 1
             ds_prompt = DATASHEET_PROMPT.format(
-                part=datasheet_read.part_view(model, ref),
+                part=datasheet_read.part_view(model, ref, voltages=voltages),
                 excerpt=ds_excerpt,
                 url=url,
                 max_findings=DATASHEET_FINDINGS,
