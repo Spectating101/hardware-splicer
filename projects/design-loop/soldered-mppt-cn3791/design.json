@@ -1,0 +1,473 @@
+{
+ "name": "mppt_cn3791",
+ "title": "Solar MPPT Single-Cell Li-Ion Charger (CN3791, 4.5-28 V, 2.0 A)",
+ "parts": [
+  {
+   "ref": "U1",
+   "lib_id": "HS_DesignLoop:CN3791",
+   "value": "CN3791",
+   "footprint": "Package_SO:SSOP-10_3.9x4.9mm_P1.00mm",
+   "fields": {
+    "MPN": "CN3791"
+   }
+  },
+  {
+   "ref": "Q1",
+   "lib_id": "Transistor_FET:SUD50P04-08",
+   "value": "AOD4185",
+   "footprint": "Package_TO_SOT_SMD:TO-252-2",
+   "fields": {
+    "MPN": "AOD4185"
+   }
+  },
+  {
+   "ref": "D1",
+   "lib_id": "Device:D_Schottky",
+   "value": "SS56",
+   "footprint": "Diode_SMD:D_SMC",
+   "fields": {
+    "MPN": "SS56"
+   }
+  },
+  {
+   "ref": "D2",
+   "lib_id": "Device:D_Schottky",
+   "value": "SS56",
+   "footprint": "Diode_SMD:D_SMC",
+   "fields": {
+    "MPN": "SS56"
+   }
+  },
+  {
+   "ref": "D3",
+   "lib_id": "Device:D_TVS",
+   "value": "SMBJ28CA",
+   "footprint": "Diode_SMD:D_SMB",
+   "fields": {
+    "MPN": "SMBJ28CA"
+   }
+  },
+  {
+   "ref": "D4",
+   "lib_id": "Device:D_TVS",
+   "value": "SMBJ5.0CA",
+   "footprint": "Diode_SMD:D_SMB",
+   "fields": {
+    "MPN": "SMBJ5.0CA"
+   }
+  },
+  {
+   "ref": "L1",
+   "lib_id": "Device:L",
+   "value": "22uH",
+   "footprint": "Inductor_SMD:L_Bourns_SRP1245A",
+   "fields": {
+    "MPN": "SRP1245A-220M"
+   }
+  },
+  {
+   "ref": "R1",
+   "lib_id": "Device:R",
+   "value": "0.06",
+   "footprint": "Resistor_SMD:R_2512_6332Metric",
+   "fields": {
+    "MPN": "WSL2512R0600FEA",
+    "Power": "1W"
+   }
+  },
+  {
+   "ref": "C1",
+   "lib_id": "Device:C_Polarized",
+   "value": "100uF 50V",
+   "footprint": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm",
+   "fields": {
+    "MPN": "ECA-1HM101"
+   }
+  },
+  {
+   "ref": "C2",
+   "lib_id": "Device:C",
+   "value": "10uF 50V",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "fields": {
+    "MPN": "CL31A106KBHNNNE"
+   }
+  },
+  {
+   "ref": "C3",
+   "lib_id": "Device:C",
+   "value": "100nF 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "C4",
+   "lib_id": "Device:C_Polarized",
+   "value": "22uF 25V",
+   "footprint": "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm",
+   "fields": {
+    "MPN": "ECA-1EM220"
+   }
+  },
+  {
+   "ref": "C5",
+   "lib_id": "Device:C",
+   "value": "10uF 25V",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "fields": {
+    "MPN": "CL21A106KAYNNNE"
+   }
+  },
+  {
+   "ref": "C6",
+   "lib_id": "Device:C",
+   "value": "100nF 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "C7",
+   "lib_id": "Device:C",
+   "value": "100nF 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "R2",
+   "lib_id": "Device:R",
+   "value": "120",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-07120RL"
+   }
+  },
+  {
+   "ref": "C8",
+   "lib_id": "Device:C",
+   "value": "220nF 25V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "fields": {
+    "MPN": "CL10B224KA8NNNC"
+   }
+  },
+  {
+   "ref": "R3",
+   "lib_id": "Device:R",
+   "value": "120k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-07120KL"
+   }
+  },
+  {
+   "ref": "R4",
+   "lib_id": "Device:R",
+   "value": "30k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0730KL"
+   }
+  },
+  {
+   "ref": "JP1",
+   "lib_id": "Jumper:SolderJumper_2_Open",
+   "value": "MPPT_9V",
+   "footprint": "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm",
+   "fields": {
+    "MPN": "SolderJumper_9V"
+   }
+  },
+  {
+   "ref": "R5",
+   "lib_id": "Device:R",
+   "value": "48.7k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0748K7L"
+   }
+  },
+  {
+   "ref": "JP2",
+   "lib_id": "Jumper:SolderJumper_2_Open",
+   "value": "MPPT_12V",
+   "footprint": "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm",
+   "fields": {
+    "MPN": "SolderJumper_12V"
+   }
+  },
+  {
+   "ref": "R6",
+   "lib_id": "Device:R",
+   "value": "24.3k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0724K3L"
+   }
+  },
+  {
+   "ref": "JP3",
+   "lib_id": "Jumper:SolderJumper_2_Open",
+   "value": "MPPT_18V",
+   "footprint": "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm",
+   "fields": {
+    "MPN": "SolderJumper_18V"
+   }
+  },
+  {
+   "ref": "R7",
+   "lib_id": "Device:R",
+   "value": "12.1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "fields": {
+    "MPN": "RC0603FR-0712K1L"
+   }
+  },
+  {
+   "ref": "R8",
+   "lib_id": "Device:R",
+   "value": "4.7k",
+   "footprint": "Resistor_SMD:R_1206_3216Metric",
+   "fields": {
+    "MPN": "RC1206FR-074K7L",
+    "Power": "0.25W"
+   }
+  },
+  {
+   "ref": "D5",
+   "lib_id": "Device:LED",
+   "value": "CHRG red",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "fields": {
+    "MPN": "KT-0603R"
+   }
+  },
+  {
+   "ref": "R9",
+   "lib_id": "Device:R",
+   "value": "4.7k",
+   "footprint": "Resistor_SMD:R_1206_3216Metric",
+   "fields": {
+    "MPN": "RC1206FR-074K7L",
+    "Power": "0.25W"
+   }
+  },
+  {
+   "ref": "D6",
+   "lib_id": "Device:LED",
+   "value": "DONE green",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "fields": {
+    "MPN": "KT-0603G"
+   }
+  },
+  {
+   "ref": "J1",
+   "lib_id": "Connector_Generic:Conn_01x02",
+   "value": "PANEL_IN",
+   "footprint": "TerminalBlock_WAGO:TerminalBlock_WAGO_236-402_1x02_P5.00mm_45Degree",
+   "fields": {
+    "MPN": "236-402"
+   }
+  },
+  {
+   "ref": "J2",
+   "lib_id": "Connector_Generic:Conn_01x02",
+   "value": "BAT_TERM",
+   "footprint": "TerminalBlock_WAGO:TerminalBlock_WAGO_236-402_1x02_P5.00mm_45Degree",
+   "fields": {
+    "MPN": "236-402"
+   }
+  },
+  {
+   "ref": "J3",
+   "lib_id": "Connector_Generic:Conn_01x02",
+   "value": "BAT_JST",
+   "footprint": "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",
+   "fields": {
+    "MPN": "B2B-PH-K-S"
+   }
+  },
+  {
+   "ref": "J4",
+   "lib_id": "Connector_Generic:Conn_01x05",
+   "value": "BB_HEADER",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "fields": {
+    "MPN": "PinHeader_1x05_P2.54mm_Unsoldered"
+   }
+  }
+ ],
+ "nets": {
+  "VIN": [
+   "J1.1",
+   "J4.1",
+   "D3.1",
+   "C1.1",
+   "C2.1",
+   "C3.1",
+   "Q1.3",
+   "U1.9",
+   "C7.2",
+   "R3.1",
+   "R8.1",
+   "R9.1"
+  ],
+  "GND": [
+   "U1.2",
+   "J1.2",
+   "J2.2",
+   "J3.2",
+   "J4.2",
+   "D2.2",
+   "D3.2",
+   "D4.2",
+   "C1.2",
+   "C2.2",
+   "C3.2",
+   "C4.2",
+   "C5.2",
+   "C6.2",
+   "C8.2",
+   "R4.2",
+   "R5.2",
+   "R6.2",
+   "R7.2"
+  ],
+  "VG": [
+   "U1.1",
+   "C7.1"
+  ],
+  "DRV": [
+   "U1.10",
+   "Q1.1"
+  ],
+  "SW_FET": [
+   "Q1.2",
+   "D1.2"
+  ],
+  "SW": [
+   "D1.1",
+   "D2.1",
+   "L1.1"
+  ],
+  "CSP": [
+   "L1.2",
+   "R1.1",
+   "U1.8"
+  ],
+  "VBAT": [
+   "R1.2",
+   "U1.7",
+   "C4.1",
+   "C5.1",
+   "C6.1",
+   "D4.1",
+   "J2.1",
+   "J3.1",
+   "J4.5"
+  ],
+  "COM": [
+   "U1.5",
+   "R2.1"
+  ],
+  "COM_RC": [
+   "R2.2",
+   "C8.1"
+  ],
+  "MPPT": [
+   "U1.6",
+   "R3.2",
+   "R4.1",
+   "JP1.1",
+   "JP2.1",
+   "JP3.1"
+  ],
+  "MPPT_9V_R": [
+   "JP1.2",
+   "R5.1"
+  ],
+  "MPPT_12V_R": [
+   "JP2.2",
+   "R6.1"
+  ],
+  "MPPT_18V_R": [
+   "JP3.2",
+   "R7.1"
+  ],
+  "CHRG": [
+   "U1.3",
+   "D5.1",
+   "J4.3"
+  ],
+  "CHRG_LED_A": [
+   "R8.2",
+   "D5.2"
+  ],
+  "DONE": [
+   "U1.4",
+   "D6.1",
+   "J4.4"
+  ],
+  "DONE_LED_A": [
+   "R9.2",
+   "D6.2"
+  ]
+ },
+ "unused": [],
+ "power_flag_nets": [
+  "VIN",
+  "VBAT",
+  "GND"
+ ],
+ "board": {
+  "outline_mm": [
+   100,
+   100,
+   154,
+   138
+  ],
+  "gnd_net": "GND",
+  "net_currents_a": {
+   "VIN": 2.0,
+   "SW_FET": 2.0,
+   "SW": 2.0,
+   "CSP": 2.0,
+   "VBAT": 2.0
+  },
+  "placement_hints": {
+   "J1": [
+    100,
+    100,
+    112,
+    138
+   ],
+   "J2": [
+    142,
+    100,
+    154,
+    120
+   ],
+   "J3": [
+    142,
+    118,
+    154,
+    138
+   ],
+   "J4": [
+    110,
+    130,
+    145,
+    138
+   ]
+  }
+ },
+ "symbol_libs": {
+  "HS_DesignLoop": "projects/design-loop/parts/HS_DesignLoop.kicad_sym"
+ }
+}
