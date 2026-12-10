@@ -54,3 +54,12 @@ def test_parts_without_a_schematic_position_go_on_a_grid_clear_of_placed_ones():
     spec = design_lint.grid_schematic({"parts": [{"ref": "A", "sch_xy": [50.8, 101.6]}, {"ref": "B"}, {"ref": "C"}]})
     a, b, c = (p["sch_xy"] for p in spec["parts"])
     assert a == [50.8, 101.6] and b[1] > a[1] and c[0] - b[0] >= 25
+
+
+def test_a_symbol_whose_pin_numbers_the_footprint_lacks_is_reported():
+    spec = _spec()
+    spec["parts"].append({"ref": "Q1", "lib_id": "Device:Q_PMOS", "footprint": "Package_TO_SOT_SMD:TO-252-2"})
+    spec["nets"] = {"VIN": ["U1.9", "D1.1", "Q1.S"], "GND": ["U1.2", "D1.2", "Q1.D"], "G": ["Q1.G"]}
+    result = design_lint.lint(spec)
+    assert not result["ok"] and any(p.startswith("Q1: symbol pins D=D, G=G, S=S have no pad") and "pads: 1, 2, 3" in p
+                                    for p in result["problems"])

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -65,6 +66,18 @@ def _footprint_problem(footprint: str) -> str | None:
     return None
 
 
+def _pad_problem(footprint: str, pins: dict[str, str]) -> str | None:
+    """Symbol pin numbers the footprint has no pad for: the part would be built with those pins unconnected."""
+    lib, _, name = footprint.partition(":")
+    text = (kb.footprint_dir() / f"{lib}.pretty" / f"{name}.kicad_mod").read_text(encoding="utf-8")
+    pads = set(re.findall(r'\(pad\s+"?([^"\s)]*)"?\s', text))
+    missing = sorted(set(pins) - pads, key=lambda n: (len(n), n))
+    if not missing:
+        return None
+    return (f"symbol pins {', '.join(f'{n}={pins[n]}' for n in missing)} have no pad in footprint '{name}' "
+            f"(pads: {', '.join(sorted(pads - {''}, key=lambda n: (len(n), n)))}); use a symbol whose pin numbers match the package")
+
+
 def lint(spec: dict[str, Any], out: Path | None = None) -> dict[str, Any]:
     problems: list[str] = []
     for key in ("name", "parts", "nets"):
@@ -89,7 +102,7 @@ def lint(spec: dict[str, Any], out: Path | None = None) -> dict[str, Any]:
         refs[ref] = {p.number: p.name for p in kb.symbol_pins(kb.library_symbol(part["lib_id"]))}
         if not part.get("footprint"):
             problems.append(f"{ref}: no footprint")
-        elif bad := _footprint_problem(part["footprint"]):
+        elif bad := _footprint_problem(part["footprint"]) or _pad_problem(part["footprint"], refs[ref]):
             problems.append(f"{ref}: {bad}")
     wrong: dict[str, list[str]] = {}
     for net, ends in list(spec["nets"].items()) + [("(unused)", spec.get("unused") or [])]:
