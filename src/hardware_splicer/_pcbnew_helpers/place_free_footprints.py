@@ -29,12 +29,15 @@ RES = 0.25          # occupancy grid, mm
 STEP = 0.5          # candidate centre spacing, mm
 EDGE = 1.05         # courtyard to board edge, mm
 GND_RE = re.compile(r"(^|[^A-Z])(GND|GNDA|GNDD|AGND|DGND|PGND|VSS)([^A-Z]|$)", re.I)
-SUPPLY_RE = re.compile(r"^[+]?\d+V\d*$|^\+\d+V|^V(CC|DD|BUS|SYS)|^\+?3V3$|^\+?5V$|^\+?12V$", re.I)
+SUPPLY_RE = re.compile(r"^[+]?\d+V\d*$|^\+\d+V|^V(CC|DD|BUS|SYS|IN|BAT|OUT)|^\+?3V3$|^\+?5V$|^\+?12V$", re.I)
 mm = pcbnew.ToMM
 
 
 def is_gnd(n): return bool(GND_RE.search(n or ""))
-def is_supply(n): return bool(n) and not is_gnd(n) and bool(SUPPLY_RE.search(n))
+def is_supply(n):
+    """By name; KiCad writes a labelled net as ``/VCC`` (with its sheet path), so the name is the last part."""
+    n = (n or "").rsplit("/", 1)[-1]
+    return bool(n) and not is_gnd(n) and bool(SUPPLY_RE.search(n))
 
 
 def keep_clear_box(fp):
@@ -69,7 +72,10 @@ def footprint_geometry(fp):
 
 class Placer:
     def __init__(self, board, locked, hints, gap):
-        self.b = board; self.gap = gap; self.hints = hints or {}
+        self.b = board; self.gap = gap
+        # a region may be given bare ({"U2": [x0, y0, x1, y1]}, as the pipeline documents) or inside a list of hints
+        self.hints = {r: [h] if len(h) == 4 and all(isinstance(v, (int, float)) for v in h) else h
+                      for r, h in (hints or {}).items()}
         bb = board.GetBoardEdgesBoundingBox()
         self.ox, self.oy = mm(bb.GetX()), mm(bb.GetY())
         self.W, self.H = mm(bb.GetWidth()), mm(bb.GetHeight())
@@ -249,7 +255,11 @@ class Placer:
 
     def _put(self, ref, x, y, rot, inflate):
         fp = self.fps[ref]
-        fp.SetOrientationDegrees(rot); fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y)))
+        # whole hundredths of a millimetre: a router that rewrites the board rounds finer positions by a micron, and
+        # the routing check then reads that as a moved part
+        x, y = round(x, 2), round(y, 2)
+        fp.SetOrientationDegrees(rot)
+        fp.SetPosition(pcbnew.VECTOR2I(int(round(x * 100)) * 10000, int(round(y * 100)) * 10000))  # FromMM truncates
         self._mark_fp(ref, fp, inflate)
         self.where[ref] = (x, y, rot)
         for p in fp.Pads():

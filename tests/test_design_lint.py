@@ -63,3 +63,12 @@ def test_a_symbol_whose_pin_numbers_the_footprint_lacks_is_reported():
     result = design_lint.lint(spec)
     assert not result["ok"] and any(p.startswith("Q1: symbol pins D=D, G=G, S=S have no pad") and "pads: 1, 2, 3" in p
                                     for p in result["problems"])
+
+
+def test_board_fill_is_measured_from_the_footprints_courtyards():
+    spec = _spec(board={"outline_mm": [0, 0, 10, 8]})
+    room = design_lint.fit(spec)
+    assert room["board_mm2"] == 80 and room["fill"] > design_lint.MAX_FILL
+    width, height = design_lint.courtyard_mm("Diode_SMD:D_SMA")
+    assert 6 < width < 8 and 2.5 < height < 4.5
+    assert design_lint.fit(_spec()) is None  # no outline, no claim

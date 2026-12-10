@@ -678,6 +678,18 @@ def _review_schematic(args, project):
     return _envelope(True, "; ".join(parts), res, problems=problems)
 
 
+def _lint_board_design(args, project):
+    from . import design_lint
+    res = design_lint.lint(args["design"])
+    room = res.get("fit") or {}
+    summary = (f"{args['design'].get('name', 'design')}: " + ("ready for hs_component_board" if res["ok"] else
+               f"{len(res['problems'])} problem(s) at the {res.get('stage', 'design')} stage")
+               + (f"; parts cover {room['fill']:.0%} of the board" if room else ""))
+    return _envelope(res["ok"], summary, res, problems=list(res["problems"]),
+                     boundary="Names, pins, pads, KiCad's read-back netlist, ERC and board fill only. It does not judge the "
+                              "circuit: review the built schematic with hs_component_board's review option.")
+
+
 def _component_board(args, project):
     from . import component_board_pipeline as cbp
     spec = args["design"]
@@ -2080,6 +2092,11 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                                                          "enum": ["kicad_erc", "kicad_happy", "model_read", "settle"]}}},
                   ["schematic"]),
              _review_schematic),
+    ToolSpec("hs_lint_board_design", "Check a component-level JSON design before hs_component_board: every wrong symbol, "
+             "footprint or pin comes back with the nearest real names or the symbol's actual pins, symbol pins with no pad "
+             "in the footprint, then pin coverage, read-back parity, ERC and how much of the board the parts cover.",
+             _obj({"design": {"type": "object"}}, ["design"]), _lint_board_design,
+             check_key=lambda a: f"board_lint:{(a.get('design') or {}).get('name')}"),
     ToolSpec("hs_component_board", "Build a board from a component-level JSON design: schematic from the KiCad libraries with "
              "read-back parity and ERC; optionally the PCB (parts without pcb_xy are placed by HS by connectivity, steered by "
              "board.placement_hints; FreeRouted, re-routed until DRC and schematic parity pass, up to 6 tries), and fab files.",

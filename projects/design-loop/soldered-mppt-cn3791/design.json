@@ -13,75 +13,75 @@
   },
   {
    "ref": "Q1",
-   "lib_id": "Transistor_FET:SUD50P04-08",
-   "value": "AOD4185",
-   "footprint": "Package_TO_SOT_SMD:TO-252-2",
+   "lib_id": "Transistor_FET:IRF7404",
+   "value": "DMP4015SSS",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
    "fields": {
-    "MPN": "AOD4185"
+    "MPN": "DMP4015SSS-13"
    }
   },
   {
    "ref": "D1",
    "lib_id": "Device:D_Schottky",
-   "value": "SS56",
-   "footprint": "Diode_SMD:D_SMC",
+   "value": "SS36",
+   "footprint": "Diode_SMD:D_SMA",
    "fields": {
-    "MPN": "SS56"
+    "MPN": "SS36"
    }
   },
   {
    "ref": "D2",
    "lib_id": "Device:D_Schottky",
-   "value": "SS56",
-   "footprint": "Diode_SMD:D_SMC",
+   "value": "SS36",
+   "footprint": "Diode_SMD:D_SMA",
    "fields": {
-    "MPN": "SS56"
+    "MPN": "SS36"
    }
   },
   {
    "ref": "D3",
    "lib_id": "Device:D_TVS",
-   "value": "SMBJ28CA",
-   "footprint": "Diode_SMD:D_SMB",
+   "value": "SMAJ28CA",
+   "footprint": "Diode_SMD:D_SMA",
    "fields": {
-    "MPN": "SMBJ28CA"
+    "MPN": "SMAJ28CA"
    }
   },
   {
    "ref": "D4",
    "lib_id": "Device:D_TVS",
-   "value": "SMBJ5.0CA",
-   "footprint": "Diode_SMD:D_SMB",
+   "value": "SMAJ5.0CA",
+   "footprint": "Diode_SMD:D_SMA",
    "fields": {
-    "MPN": "SMBJ5.0CA"
+    "MPN": "SMAJ5.0CA"
    }
   },
   {
    "ref": "L1",
    "lib_id": "Device:L",
    "value": "22uH",
-   "footprint": "Inductor_SMD:L_Bourns_SRP1245A",
+   "footprint": "Inductor_SMD:L_Bourns_SRP6060FA",
    "fields": {
-    "MPN": "SRP1245A-220M"
+    "MPN": "SRP6060FA-220M"
    }
   },
   {
    "ref": "R1",
    "lib_id": "Device:R",
    "value": "0.06",
-   "footprint": "Resistor_SMD:R_2512_6332Metric",
+   "footprint": "Resistor_SMD:R_1206_3216Metric",
    "fields": {
-    "MPN": "WSL2512R0600FEA",
+    "MPN": "WSLP1206R0600FEA",
     "Power": "1W"
    }
   },
   {
    "ref": "C1",
    "lib_id": "Device:C_Polarized",
-   "value": "100uF 50V",
-   "footprint": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm",
+   "value": "47uF 50V",
+   "footprint": "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm",
    "fields": {
-    "MPN": "ECA-1HM101"
+    "MPN": "EEU-FR1H470"
    }
   },
   {
@@ -105,10 +105,10 @@
   {
    "ref": "C4",
    "lib_id": "Device:C_Polarized",
-   "value": "22uF 25V",
-   "footprint": "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm",
+   "value": "22uF 16V",
+   "footprint": "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B",
    "fields": {
-    "MPN": "ECA-1EM220"
+    "MPN": "T520B226M016ATE070"
    }
   },
   {
@@ -270,18 +270,18 @@
    "ref": "J1",
    "lib_id": "Connector_Generic:Conn_01x02",
    "value": "PANEL_IN",
-   "footprint": "TerminalBlock_WAGO:TerminalBlock_WAGO_236-402_1x02_P5.00mm_45Degree",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
    "fields": {
-    "MPN": "236-402"
+    "MPN": "1715721"
    }
   },
   {
    "ref": "J2",
    "lib_id": "Connector_Generic:Conn_01x02",
    "value": "BAT_TERM",
-   "footprint": "TerminalBlock_WAGO:TerminalBlock_WAGO_236-402_1x02_P5.00mm_45Degree",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
    "fields": {
-    "MPN": "236-402"
+    "MPN": "1715721"
    }
   },
   {
@@ -311,6 +311,8 @@
    "C1.1",
    "C2.1",
    "C3.1",
+   "Q1.1",
+   "Q1.2",
    "Q1.3",
    "U1.9",
    "C7.2",
@@ -345,10 +347,13 @@
   ],
   "DRV": [
    "U1.10",
-   "Q1.1"
+   "Q1.4"
   ],
   "SW_FET": [
-   "Q1.2",
+   "Q1.5",
+   "Q1.6",
+   "Q1.7",
+   "Q1.8",
    "D1.2"
   ],
   "SW": [
@@ -451,11 +456,11 @@
     142,
     100,
     154,
-    120
+    119
    ],
    "J3": [
     142,
-    118,
+    119,
     154,
     138
    ],
@@ -464,6 +469,24 @@
     130,
     145,
     138
+   ],
+   "C7": [
+    "U1"
+   ],
+   "C8": [
+    "U1"
+   ],
+   "R2": [
+    "U1"
+   ],
+   "D2": [
+    "L1"
+   ],
+   "D1": [
+    "Q1"
+   ],
+   "R1": [
+    "L1"
    ]
   }
  },
