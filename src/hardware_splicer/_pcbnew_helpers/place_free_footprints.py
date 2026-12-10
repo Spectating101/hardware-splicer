@@ -84,7 +84,10 @@ class Placer:
         self.occ = np.zeros((self.ny, self.nx), dtype=np.int32)
         e = int(math.ceil(EDGE / RES))
         self.occ[:e, :] = 1; self.occ[-e:, :] = 1; self.occ[:, :e] = 1; self.occ[:, -e:] = 1
-        self.fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+        # by reference, not in the board file's order: KiCad keeps footprints by their random ids, and the order parts
+        # are considered in decides ties, so the same design placed differently on every build
+        def natural(ref): return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", ref)]
+        self.fps = {fp.GetReference(): fp for fp in sorted(board.GetFootprints(), key=lambda f: natural(f.GetReference()))}
         self.locked = set(locked)
         self.free = [r for r in self.fps if r not in self.locked]
         self.geo = {r: footprint_geometry(self.fps[r]) for r in self.free}
