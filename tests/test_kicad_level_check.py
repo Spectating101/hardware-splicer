@@ -85,6 +85,17 @@ def test_a_module_fed_5v_is_read_at_the_3v3_its_own_regulator_makes():
     assert [f["rule"] for f in klc.check(model)] == ["logic_input_high_unreachable"]
 
 
+def test_a_module_whose_own_3v3_pin_is_left_open_is_still_read_at_3v3():
+    model = netlist(
+        [("RP1", "D1Mini", "Lib", "D1Mini"), ("U2", "74HC32", "74xx", "74HC14")],
+        [("+5V", [("RP1", "40", "5V", "power_in")]), ("unconnected-(RP1-3V3-Pad36)", [("RP1", "36", "3V3", "power_out+no_connect")]),
+         ("+3V3", [("U2", "5", "VCC", "power_in")]), ("/TX", [("RP1", "32", "TX", "output"), ("U2", "1", "A", "input")])],
+        [("Lib", "D1Mini", [(str(i), f"G{i}", "bidirectional") for i in range(20, 32)] + [("32", "TX", "output"), ("36", "3V3", "power_out"), ("40", "5V", "power_in")]),
+         ("74xx", "74HC14", GATE_PINS)])
+    assert klc.supplies(model["components"], model["nets"]) == {"RP1": 3.3, "U2": 3.3}
+    assert not [f for f in klc.check(model) if f["rule"] == "input_overdriven"]
+
+
 def test_a_part_whose_symbol_types_every_pin_passive_is_read_from_its_pin_names():
     pins = [("1", "1A", "passive"), ("2", "GND", "passive"), ("3", "2A", "passive"), ("4", "2Y", "passive"), ("5", "VCC", "passive"), ("6", "1Y", "passive")]
     model = netlist(
