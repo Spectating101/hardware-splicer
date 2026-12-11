@@ -66,6 +66,118 @@ def _record(lcsc: str, shard: str) -> dict[str, Any] | None:
     return None
 
 
+_UNITS = {"voltage": "V", "current": "A", "power": "W"}
+_LUT: list[Any] | None = None
+_SHARDS: dict[str, dict[str, list[Any]]] = {}
+
+
+def _norm(text: Any) -> str:
+    return "".join(ch for ch in str(text or "").upper() if ch.isalnum())
+
+
+def params_of(attribute_ids: Iterable[int]) -> dict[str, str]:
+    """A record's attributes by name, as text the rating checks parse ("5.5V", "0.6A"). Where the catalogue gives a
+    range or several figures, the name carries the largest and ``name (min)`` the smallest."""
+    global _LUT
+    if _LUT is None:
+        with gzip.open(_get(manifest()["attributesLut"]), "rt", encoding="utf-8") as fh:
+            _LUT = json.load(fh)
+    out: dict[str, str] = {}
+    for i in attribute_ids or []:
+        try:
+            name, spec = _LUT[i]
+            values = list(spec["values"].values())
+        except (IndexError, KeyError, TypeError, ValueError):
+            continue
+        kinds = {v[1] for v in values}
+        numbers = [v[0] for v in values if isinstance(v[0], (int, float))]
+        if len(kinds) == 1 and next(iter(kinds)) in _UNITS and len(numbers) == len(values):
+            unit = _UNITS[next(iter(kinds))]
+            out[name] = f"{max(numbers):.6g}{unit}"
+            if len(numbers) > 1:
+                out[f"{name} (min)"] = f"{min(numbers):.6g}{unit}"
+        elif values:
+            first = spec["values"].get(spec.get("primary"), values[0])[0]
+            out[name] = str(first)
+    return out
+
+
+def part_index(refresh: bool = False) -> dict[str, Any]:
+    """LCSC code and exact part number to the shard that holds the record, built once per catalogue date (reading the
+    half-million-line search index takes most of a minute; the saved index loads in about a second)."""
+    import pickle
+
+    created = manifest(refresh)["created"]
+    path = cache_dir() / "part-index.pickle"
+    if path.is_file() and not refresh:
+        try:
+            with path.open("rb") as fh:
+                index = pickle.load(fh)  # noqa: S301 - our own cache file
+            if index.get("created") == created:
+                return index
+        except (OSError, pickle.PickleError, EOFError, AttributeError):
+            pass
+    shards: list[str] = []
+    seen: dict[str, int] = {}
+    codes: dict[str, int] = {}
+    parts: dict[str, tuple[str, int]] = {}
+    for lcsc, shard, text in _index_rows(refresh):
+        n = seen.setdefault(shard, len(shards))
+        if n == len(shards):
+            shards.append(shard)
+        code = lcsc.upper()
+        codes[code] = n
+        words = text.split(None, 2)
+        if len(words) > 1:
+            key = _norm(words[1])
+            if len(key) >= 5:
+                parts.setdefault(key, (code, n))
+    index = {"created": created, "shards": shards, "codes": codes, "parts": parts}
+    tmp = path.with_suffix(".part")
+    with tmp.open("wb") as fh:
+        pickle.dump(index, fh)
+    tmp.replace(path)
+    return index
+
+
+def _shard_rows(shard: str) -> dict[str, list[Any]]:
+    if shard not in _SHARDS:
+        rows: dict[str, list[Any]] = {}
+        with gzip.open(_get(shard), "rt", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith('["C'):
+                    row = json.loads(line)
+                    rows[row[0]] = row
+        _SHARDS[shard] = rows
+    return _SHARDS[shard]
+
+
+def offline_fetcher() -> Any:
+    """A part fetcher for the rating checks that reads the downloaded catalogue: ``fetch("C7554")`` by LCSC code, and
+    ``fetch.by_part("LM4871MX/NOPB")`` by exact part number (punctuation and case aside). The record has the shape
+    ``distributor_check.lcsc_fetcher`` returns: ``found``, ``mpn``, ``description`` and ``params``."""
+    index = part_index()
+
+    def record(code: str, shard_n: int, matched_by: str) -> dict[str, Any] | None:
+        row = _shard_rows(index["shards"][shard_n]).get(code)
+        if row is None:
+            return None
+        return {"found": True, "lcsc": row[0], "mpn": row[1], "description": row[3], "datasheet": row[4],
+                "params": params_of(row[8] if len(row) > 8 else []), "matched_by": matched_by,
+                "source": f"{SOURCE}, list of {index['created'][:10]}"}
+
+    def fetch(code: str) -> dict[str, Any] | None:
+        code = str(code or "").strip().upper()
+        return record(code, index["codes"][code], "LCSC code") if code in index["codes"] else None
+
+    def by_part(number: str) -> dict[str, Any] | None:
+        hit = index["parts"].get(_norm(number))
+        return record(hit[0], hit[1], "part number") if hit else None
+
+    fetch.by_part = by_part  # type: ignore[attr-defined]
+    return fetch
+
+
 def unit_price(tiers: list[dict[str, Any]], qty: int) -> float | None:
     for t in tiers:
         if t["qFrom"] <= qty and (t["qTo"] is None or qty <= t["qTo"]):

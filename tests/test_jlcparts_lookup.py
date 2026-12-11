@@ -44,3 +44,16 @@ def test_price_bom_totals_lines_and_reports_misses(monkeypatch) -> None:
     assert [m["refs"] for m in bom["not_found"]] == [["X1"]]
     assert [line["match"] for line in bom["lines"]] == ["lcsc_code", "keyword, check the description"]
     assert bom["prices_as_of"].startswith("2026-11-26")
+
+
+def test_attributes_become_text_the_rating_checks_parse(monkeypatch):
+    from hardware_splicer import jlcparts_lookup as j
+
+    monkeypatch.setattr(j, "_LUT", [
+        ["Supply Voltage", {"format": "${voltage}", "primary": "voltage", "values": {"voltage": [5.5, "voltage"]}}],
+        ["Input Voltage", {"format": "${a} ~ ${b}", "primary": "a",
+                           "values": {"a": [4.5, "voltage"], "b": [28.0, "voltage"]}}],
+        ["Package", {"format": "${identifier}", "primary": "identifier", "values": {"identifier": ["SOIC-8", "identifier"]}}],
+    ])
+    assert j.params_of([0, 1, 2, 99]) == {"Supply Voltage": "5.5V", "Input Voltage": "28V", "Input Voltage (min)": "4.5V",
+                                          "Package": "SOIC-8"}
