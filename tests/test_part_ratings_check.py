@@ -291,3 +291,66 @@ def test_model_review_wires_parts_fetcher_and_defaults_to_no_lookup():
     res = kmr.review(model, ask=answer([]), parts=catalog.get)
     assert [f["rule"] for f in res["findings"]] == ["inductor_current_below_regulator"]
     assert res["findings"][0]["standing"] == "upheld"
+
+
+def catalogue(by_number):
+    """A stand-in for ``jlcparts_lookup.offline_fetcher``: no LCSC codes, records by exact part number."""
+    def fetch(code):
+        return None
+
+    def by_part(number):
+        params = by_number.get(number)
+        return {"found": True, "mpn": number, "params": params, "matched_by": "part number",
+                "source": "test list"} if params else None
+
+    fetch.by_part = by_part
+    return fetch
+
+
+def chip_board(rail, value="TPA2005D1", pin=("6", "VDD", "power_in")):
+    return netlist(
+        [("U1", value, "Amp", "A"), ("D1", "B5819W", "Device", "D"), ("Q1", "DMN62D0UW", "Device", "Q"),
+         ("Q2", "NOSUCHFET", "Device", "Q")],
+        [(rail, [("U1", *pin), ("D1", "1", "K", "passive"), ("Q1", "3", "D", "passive"), ("Q2", "3", "D", "passive")]),
+         ("GND", [("U1", "7", "GND", "power_in"), ("D1", "2", "A", "passive"), ("Q1", "2", "S", "passive"),
+                  ("Q2", "2", "S", "passive")])],
+        libparts=[("Device", "D", [("1", "K", "passive"), ("2", "A", "passive")])])
+
+
+LIST = {"TPA2005D1": {"Supply Voltage": "5.5V"}, "B5819W": {"Reverse Voltage (Vr)": "40V"},
+        "DMN62D0UW": {"Drain to Source Voltage": "60V"}}
+
+
+def exceeded(model, fetch):
+    return sorted(f["rule"] for f in prc.check(model, prc.records_for(model, fetch)) if f["rule"] in prc.EXCEEDED)
+
+
+def test_catalogue_ratings_by_part_number_raise_supply_diode_and_transistor_findings():
+    assert exceeded(chip_board("+5V"), catalogue(LIST)) == []
+    assert exceeded(chip_board("+12V"), catalogue(LIST)) == ["supply_voltage_above_rated"]
+    assert exceeded(chip_board("+48V"), catalogue(LIST)) == ["diode_reverse_voltage_exceeded", "supply_voltage_above_rated"]
+    assert exceeded(chip_board("+72V"), catalogue(LIST)) == [
+        "diode_reverse_voltage_exceeded", "supply_voltage_above_rated", "transistor_voltage_exceeded"]
+    found = [f for f in prc.check(chip_board("+12V"), prc.records_for(chip_board("+12V"), catalogue(LIST)))
+             if f["rule"] == "supply_voltage_above_rated"][0]
+    assert "matched by part number" in found["message"] and "not the datasheet" in found["basis"]
+    assert found["connections"] == [{"ref": "U1", "pin": "6", "net": "+12V"}]
+
+
+def test_catalogue_ratings_need_a_record_a_supply_pin_and_a_rail_clearly_above():
+    assert exceeded(chip_board("+12V"), catalogue({})) == []  # no record, nothing to compare
+    assert prc.check(chip_board("+12V"), None) == []
+    # a 5.5 V part on a rail named 5V5 is at its limit, not over it; an enable pin on a high rail is not a supply pin
+    assert exceeded(chip_board("+5V5"), catalogue(LIST)) == []
+    assert exceeded(chip_board("+12V", pin=("1", "EN", "input")), catalogue(LIST)) == []
+    assert exceeded(chip_board("+12V", pin=("6", "VBUS", "power_in")), catalogue(LIST)) == []
+    # a live LCSC fetcher has no by_part: parts without a code are left alone, as before
+    assert prc.records_for(chip_board("+12V"), lambda code: None) == {}
+
+
+def test_a_chip_with_two_supplies_is_not_judged_on_the_catalogue_single_figure():
+    model = netlist(
+        [("U1", "DRV8837", "Driver", "M")],
+        [("+10V", [("U1", "1", "VM", "power_in")]), ("+3V3", [("U1", "8", "VCC", "power_in")]),
+         ("GND", [("U1", "4", "GND", "power_in")])])
+    assert exceeded(model, catalogue({"DRV8837": {"Supply Voltage": "7V"}})) == []

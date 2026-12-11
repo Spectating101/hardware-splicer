@@ -246,7 +246,19 @@ def _supply(net: str) -> float | None:
     return v if v == 0 or _WHOLE_RAIL.match(net.split("/")[-1]) else None
 
 
-EXCEEDED = ("capacitor_voltage_exceeded", "resistor_power_exceeded", "inductor_current_below_regulator")
+EXCEEDED = ("capacitor_voltage_exceeded", "resistor_power_exceeded", "inductor_current_below_regulator",
+            "supply_voltage_above_rated", "diode_reverse_voltage_exceeded", "transistor_voltage_exceeded")
+_NAMED_PART_REF = re.compile(r"(?:U|IC|Q|D|L)\d+")
+_PART_NUMBER_FIELDS = re.compile(r"^(mpn|mfr[ ._#-]*(part|p/?n|no)\w*|manf#|part[ _-]*(number|no)|manufacturer[ _]*part\w*)[ .:#]*$", re.I)
+_DIODE_REF = re.compile(r"D\d+")
+_TRANSISTOR_REF = re.compile(r"Q\d+")
+_IC_REF = re.compile(r"(?:U|IC)\d+")
+_SUPPLY_PIN = re.compile(r"^(?:[ADP]?V(?:CC|DD)\w{0,4}|VIN\d?|V\+|VS|VM|IN)$", re.I)
+_SUPPLY_PARAMS = ("Supply Voltage", "Operating Voltage", "Input Voltage", "Voltage - Input(DC)", "Voltage - Supply")
+_DIODE_PARAMS = ("Reverse Voltage (Vr)", "Reverse Stand-Off Voltage (VRWM)", "Voltage - DC Reverse(Vr)")
+_TRANSISTOR_PARAMS = ("Drain to Source Voltage", "Drain Source Voltage (Vdss)", "Collector-Emitter Voltage (VCEO)",
+                      "Collector - Emitter Voltage VCEO", "Collector-Emitter Breakdown Voltage (VCES)")
+SUPPLY_TOLERANCE = 1.05  # a rail named 5 V on a part listed to 5 V is not a finding
 
 
 def records_for(model: dict[str, Any], fetch: Callable[[str], dict[str, Any] | None]) -> dict[str, dict[str, Any]]:
@@ -262,6 +274,14 @@ def records_for(model: dict[str, Any], fetch: Callable[[str], dict[str, Any] | N
             None,
         )
         if code is None:
+            # a catalogue held on disk can also be asked by exact part number (``jlcparts_lookup.offline_fetcher``)
+            by_part = getattr(fetch, "by_part", None)
+            if by_part is None or not _NAMED_PART_REF.fullmatch(ref):
+                continue
+            names = [comp.get("value")] + [v for k, v in fields.items() if _PART_NUMBER_FIELDS.match(str(k).strip())]
+            record = next((r for r in (by_part(str(n)) for n in names if n) if r), None)
+            if record and record.get("found"):
+                out[ref] = record
             continue
         record = fetch(code)
         if record and record.get("found"):
@@ -338,6 +358,78 @@ def _inductor_findings(comps: dict[str, Any], nets: dict[str, list[dict[str, str
     return findings
 
 
+def _how_known(record: dict[str, Any]) -> str:
+    return (f"{record.get('mpn') or 'the part'} in {record.get('source') or 'the distributor record'}, "
+            f"matched by {record.get('matched_by') or 'LCSC code'}")
+
+
+def _largest(params: dict[str, Any], names: tuple[str, ...]) -> float | None:
+    found = [v for v in (_first_parsed(params, (n,), _parse_voltage) for n in names) if v is not None]
+    return max(found) if found else None
+
+
+def _semiconductor_findings(comps: dict[str, Any], nets: dict[str, list[dict[str, str]]],
+                            records: dict[str, dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """A chip's supply pin on a rail above the part's listed supply voltage, and a transistor with a rail above its
+    listed drain-source or collector-emitter voltage. Only whole named rails count, and only parts with a record."""
+    if not records:
+        return []
+    pins: dict[str, list[tuple[dict[str, str], str, float]]] = {}
+    for net, nodes in nets.items():
+        volts = _supply(net)
+        if volts is None or volts <= 0:
+            continue
+        for node in nodes:
+            if node["ref"] in records and not comps.get(node["ref"], {}).get("not_fitted"):
+                pins.setdefault(node["ref"], []).append((node, net, volts))
+    findings: list[dict[str, Any]] = []
+    for ref, on_rails in pins.items():
+        comp, record = comps[ref], records[ref]
+        params = _record_params(record)
+        val = comp.get("value", "")
+        if _IC_REF.fullmatch(ref):
+            limit = _largest(params, _SUPPLY_PARAMS)
+            if limit is None:
+                continue
+            # The catalogue gives one supply figure per part. On a chip with several supplies (a core and an I/O rail,
+            # a logic and a motor supply) that figure belongs to one of them and says nothing about the others, so only
+            # a chip whose supply pins all share one name and one rail is judged.
+            supplies = {(_pin_function(node, comp).upper(), net) for node, net, _ in on_rails
+                        if node.get("type") == "power_in"}
+            if len(supplies) != 1:
+                continue
+            for node, net, volts in on_rails:
+                fn = _pin_function(node, comp)
+                if node.get("type") != "power_in" or not _SUPPLY_PIN.match(fn) or volts <= limit * SUPPLY_TOLERANCE:
+                    continue
+                findings.append({
+                    "rule": "supply_voltage_above_rated", "severity": "warning", "confidence": "medium",
+                    "title": f"{ref} ({val}) supply pin {fn} is on {net} ({volts:g} V), above the part's listed {limit:g} V",
+                    "message": f"{ref} ({val}) pin {node['pin']} ({fn}) is on {net} ({volts:g} V). The catalogue lists "
+                               f"{limit:g} V as the highest supply or input voltage for {_how_known(record)}.",
+                    "why": "A supply above the part's operating range can destroy it or make it misbehave.",
+                    "fix": "Check the part number and the datasheet's supply range; power the part from a lower rail or fit a part rated for this one.",
+                    "components": [ref], "connections": [{"ref": ref, "pin": node["pin"], "net": net}],
+                    "basis": "rule check: rail voltage from the net name; supply rating from the parts catalogue (a listed figure, not the datasheet)",
+                })
+        elif _TRANSISTOR_REF.fullmatch(ref):
+            limit = _largest(params, _TRANSISTOR_PARAMS)
+            node, net, volts = max(on_rails, key=lambda t: t[2])
+            if limit is None or volts <= limit:
+                continue
+            findings.append({
+                "rule": "transistor_voltage_exceeded", "severity": "warning", "confidence": "medium",
+                "title": f"{ref} ({val}) is on {net} ({volts:g} V), above its listed {limit:g} V rating",
+                "message": f"{ref} ({val}) pin {node['pin']} is on {net} ({volts:g} V). The catalogue lists {limit:g} V as "
+                           f"the drain-source or collector-emitter voltage for {_how_known(record)}.",
+                "why": "A transistor that blocks more than its rated voltage breaks down.",
+                "fix": "Check the part number; fit a transistor rated above the rail with margin.",
+                "components": [ref], "connections": [{"ref": ref, "pin": node["pin"], "net": net}],
+                "basis": "rule check: rail voltage from the net name; voltage rating from the parts catalogue (a listed figure, not the datasheet)",
+            })
+    return findings
+
+
 def check(model: dict[str, Any], records: dict[str, dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     comps, nets = model["components"], model["nets"]
     by_ref: dict[str, dict[str, str]] = {}
@@ -372,7 +464,21 @@ def check(model: dict[str, Any], records: dict[str, dict[str, Any]] | None = Non
         val = comp.get("value", "")
         rec = records.get(ref) if records else None
 
-        if _CAP_REF.fullmatch(ref):
+        if _DIODE_REF.fullmatch(ref):
+            rated_v = _largest(_record_params(rec), _DIODE_PARAMS)
+            if rated_v is not None and dv > rated_v:
+                findings.append({
+                    "rule": "diode_reverse_voltage_exceeded", "severity": "warning", "confidence": "medium",
+                    "title": f"{ref} ({val}) sits across {dv:g} V ({n1}/{n2}), above its listed {rated_v:g} V",
+                    "message": f"{ref} ({val}) is connected between {n1} ({v1:g} V) and {n2} ({v2:g} V) (pins {p1} and {p2}). "
+                               f"The catalogue lists {rated_v:g} V as the reverse or stand-off voltage for {_how_known(rec)}.",
+                    "why": "A diode across more than its reverse rating breaks down; a protection diode whose stand-off "
+                           "voltage is below the rail conducts all the time.",
+                    "fix": "Check the part number; fit a diode whose reverse or stand-off voltage is above the rail.",
+                    "components": [ref], "connections": conns,
+                    "basis": "rule check: rail voltages from net names; diode rating from the parts catalogue (a listed figure, not the datasheet)",
+                })
+        elif _CAP_REF.fullmatch(ref):
             rated_v = _cap_voltage(comp, rec)
             if rated_v is None:
                 continue
@@ -429,4 +535,5 @@ def check(model: dict[str, Any], records: dict[str, dict[str, Any]] | None = Non
                     "basis": "rule check: rail voltages from net names; resistance from value and power rating from field, LCSC record, or footprint",
                 })
     findings.extend(_inductor_findings(comps, nets, records))
+    findings.extend(_semiconductor_findings(comps, nets, records))
     return findings
