@@ -18,10 +18,11 @@ Hydrogen used about 1.5 M tokens over the three jobs (flat subscription). No pai
 
 ## The 5 A path
 
-HS does not measure a pour's narrowest width; the current check on a poured net is reported as a note. By hand, from
-each rectangle's shorter side and the same IPC-2221 fit: VBUS 5.7 mm (3 C rise), VSW_MID 3.7 mm (6 C), VOUT 2.5 mm
-(12 C) and 4.6 mm (4 C). The 1.6 mm VSW_MID strip runs only to the gate resistor R22 and carries no load current.
-This arithmetic ignores the copper lost around pads inside a pour.
+HS now measures each pour: the narrowest width of the filled copper between the parts that carry the net's current
+(`trace_capacity.pour_widths`; the last 1 mm into each pad is not judged). On the final build: VBUS 2.44 mm (12 C rise
+at 5 A), VOUT 3.65 mm (6 C), and VSW_MID 1.64 mm between the two FETs' source pins (24 C), which the build reports as
+`pour_too_narrow_for_current` (1.85 mm keeps it under 20 C). The same pour measured 2.44 mm on the previous build:
+the routing differs between runs and a track took some of its room. Not sent back to the designer yet.
 
 ## Against the real board
 
@@ -38,6 +39,6 @@ Neither HS check raised either point.
 
 ## Not a board to fabricate as is
 
-- Pour widths are hand arithmetic, not an HS check, and nothing checks the receptacle's and FETs' pad current.
+- The VSW_MID pour is 1.64 mm at its narrowest (warning above); nothing checks the receptacle's and FETs' pad current.
 - The gate-voltage margin and the exact-voltage behaviour above are unreviewed design choices.
 - 13 silkscreen warnings; two ground stitching vias left dangling.
