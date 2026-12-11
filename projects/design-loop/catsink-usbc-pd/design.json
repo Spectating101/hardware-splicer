@@ -1,0 +1,667 @@
+{
+ "name": "catsink_usbc_pd",
+ "title": "Cat-Sink USB-C PD 3.0 Sink (CYPD3177, up to 20 V 5 A)",
+ "parts": [
+  {
+   "ref": "U1",
+   "lib_id": "HS_DesignLoop:CYPD3177-24LQXQ",
+   "value": "CYPD3177-24LQXQ",
+   "footprint": "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm",
+   "pcb_xy": [115.0, 127.0],
+   "pcb_rot": 180,
+   "fields": {
+    "MPN": "CYPD3177-24LQXQ"
+   }
+  },
+  {
+   "ref": "J1",
+   "lib_id": "Connector:USB_C_Receptacle_USB2.0_16P",
+   "value": "USB_C_PD_IN",
+   "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+   "pcb_xy": [105.5, 117.0],
+   "pcb_rot": 270,
+   "fields": {
+    "MPN": "USB4105-GF-A"
+   }
+  },
+  {
+   "ref": "J2",
+   "lib_id": "Connector:Screw_Terminal_01x02",
+   "value": "VOUT_TERM",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "pcb_xy": [149.8, 119.5],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "1715721"
+   }
+  },
+  {
+   "ref": "Q1",
+   "lib_id": "Transistor_FET:IRF7404",
+   "value": "FDS6675BZ",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "pcb_xy": [124.0, 116.5],
+   "pcb_rot": 180,
+   "fields": {
+    "MPN": "FDS6675BZ"
+   }
+  },
+  {
+   "ref": "Q2",
+   "lib_id": "Transistor_FET:IRF7404",
+   "value": "FDS6675BZ",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "pcb_xy": [133.0, 116.5],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "FDS6675BZ"
+   }
+  },
+  {
+   "ref": "SW1",
+   "lib_id": "Switch:SW_DIP_x04",
+   "value": "VSEL_9_12_15_20V",
+   "footprint": "Button_Switch_SMD:SW_DIP_SPSTx04_Slide_Copal_CHS-04B_W7.62mm_P1.27mm",
+   "pcb_xy": [106.5, 105.5],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "CHS-04B"
+   }
+  },
+  {
+   "ref": "SW2",
+   "lib_id": "Switch:SW_DIP_x04",
+   "value": "ISEL_2_3_4_5A",
+   "footprint": "Button_Switch_SMD:SW_DIP_SPSTx04_Slide_Copal_CHS-04B_W7.62mm_P1.27mm",
+   "pcb_xy": [137.5, 129.8],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "CHS-04B"
+   }
+  },
+  {
+   "ref": "D1",
+   "lib_id": "Device:D_TVS",
+   "value": "SMAJ22CA",
+   "footprint": "Diode_SMD:D_SMA",
+   "pcb_xy": [116.6, 116.5],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "SMAJ22CA"
+   }
+  },
+  {
+   "ref": "D2",
+   "lib_id": "Device:LED",
+   "value": "FAULT red",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "pcb_xy": [104.5, 133.0],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "KT-0603R"
+   }
+  },
+  {
+   "ref": "D3",
+   "lib_id": "Device:LED",
+   "value": "VOUT green",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "pcb_xy": [148.0, 108.5],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "KT-0603G"
+   }
+  },
+  {
+   "ref": "C1",
+   "lib_id": "Device:C",
+   "value": "1uF 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [114.2, 131.5],
+   "pcb_rot": 270,
+   "fields": {
+    "MPN": "CL10A105KB8NNNC"
+   }
+  },
+  {
+   "ref": "C2",
+   "lib_id": "Device:C",
+   "value": "100nF 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [112.0, 131.5],
+   "pcb_rot": 270,
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "C3",
+   "lib_id": "Device:C",
+   "value": "100nF 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [118.6, 131.5],
+   "pcb_rot": 270,
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "C4",
+   "lib_id": "Device:C",
+   "value": "100nF 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [110.2, 128.0],
+   "pcb_rot": 180,
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "C5",
+   "lib_id": "Device:C",
+   "value": "1uF 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [116.4, 131.5],
+   "pcb_rot": 270,
+   "fields": {
+    "MPN": "CL10A105KB8NNNC"
+   }
+  },
+  {
+   "ref": "C6",
+   "lib_id": "Device:C",
+   "value": "10uF 50V",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "pcb_xy": [112.8, 116.5],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "CL31A106KBHNNNE"
+   }
+  },
+  {
+   "ref": "C7",
+   "lib_id": "Device:C",
+   "value": "10uF 50V",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "pcb_xy": [139.0, 116.5],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "CL31A106KBHNNNE"
+   }
+  },
+  {
+   "ref": "C8",
+   "lib_id": "Device:C",
+   "value": "100nF 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [141.6, 116.5],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "R1",
+   "lib_id": "Device:R",
+   "value": "0",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [118.5, 106.4],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603JR-070RL"
+   }
+  },
+  {
+   "ref": "R2",
+   "lib_id": "Device:R",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [118.5, 108.6],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-07100KL"
+   }
+  },
+  {
+   "ref": "R3",
+   "lib_id": "Device:R",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [118.5, 104.2],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-0710KL"
+   }
+  },
+  {
+   "ref": "R4",
+   "lib_id": "Device:R",
+   "value": "51k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [114.0, 102.0],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-0751KL"
+   }
+  },
+  {
+   "ref": "R5",
+   "lib_id": "Device:R",
+   "value": "21.5k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [114.0, 104.2],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-0721K5L"
+   }
+  },
+  {
+   "ref": "R6",
+   "lib_id": "Device:R",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [114.0, 106.4],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-0710KL"
+   }
+  },
+  {
+   "ref": "R7",
+   "lib_id": "Device:R",
+   "value": "0",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [114.0, 108.6],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603JR-070RL"
+   }
+  },
+  {
+   "ref": "R8",
+   "lib_id": "Device:R",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [124.0, 110.5],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-071KL"
+   }
+  },
+  {
+   "ref": "R9",
+   "lib_id": "Device:R",
+   "value": "10.2k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [123.5, 126.5],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-0710K2L"
+   }
+  },
+  {
+   "ref": "R10",
+   "lib_id": "Device:R",
+   "value": "2.0k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [123.5, 128.7],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-072KL"
+   }
+  },
+  {
+   "ref": "R11",
+   "lib_id": "Device:R",
+   "value": "7.32k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [128.0, 126.5],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-077K32L"
+   }
+  },
+  {
+   "ref": "R12",
+   "lib_id": "Device:R",
+   "value": "2.49k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [128.0, 128.7],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-072K49L"
+   }
+  },
+  {
+   "ref": "R13",
+   "lib_id": "Device:R",
+   "value": "1.13k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [128.0, 130.9],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-071K13L"
+   }
+  },
+  {
+   "ref": "R14",
+   "lib_id": "Device:R",
+   "value": "0",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [128.0, 133.1],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603JR-070RL"
+   }
+  },
+  {
+   "ref": "R15",
+   "lib_id": "Device:R",
+   "value": "0",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [123.5, 130.9],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603JR-070RL"
+   }
+  },
+  {
+   "ref": "R16",
+   "lib_id": "Device:R",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [123.5, 133.1],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-07100KL"
+   }
+  },
+  {
+   "ref": "R17",
+   "lib_id": "Device:R",
+   "value": "51k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [104.5, 128.0],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-0751KL"
+   }
+  },
+  {
+   "ref": "R18",
+   "lib_id": "Device:R",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [104.5, 130.5],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-071KL"
+   }
+  },
+  {
+   "ref": "R19",
+   "lib_id": "Device:R",
+   "value": "0",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [108.5, 125.0],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "RC0603JR-070RL"
+   }
+  },
+  {
+   "ref": "R20",
+   "lib_id": "Device:R",
+   "value": "0",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [136.0, 110.5],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "RC0603JR-070RL"
+   }
+  },
+  {
+   "ref": "R21",
+   "lib_id": "Device:R",
+   "value": "3.3k",
+   "footprint": "Resistor_SMD:R_1206_3216Metric",
+   "pcb_xy": [143.0, 108.5],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC1206FR-073K3L",
+    "Power": "0.25W"
+   }
+  },
+  {
+   "ref": "R22",
+   "lib_id": "Device:R",
+   "value": "49.9k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [128.5, 110.5],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-0749K9L"
+   }
+  }
+ ],
+ "nets": {
+  "VBUS": [
+   "J1.A4",
+   "J1.A9",
+   "J1.B4",
+   "J1.B9",
+   "D1.1",
+   "C6.1",
+   "R19.1",
+   "Q1.5",
+   "Q1.6",
+   "Q1.7",
+   "Q1.8"
+  ],
+  "VBUS_IC": [
+   "R19.2",
+   "C4.1",
+   "U1.18"
+  ],
+  "VSW_MID": [
+   "Q1.1",
+   "Q1.2",
+   "Q1.3",
+   "Q2.1",
+   "Q2.2",
+   "Q2.3",
+   "R22.1"
+  ],
+  "VOUT": [
+   "Q2.5",
+   "Q2.6",
+   "Q2.7",
+   "Q2.8",
+   "C7.1",
+   "C8.1",
+   "R20.1",
+   "R21.1",
+   "J2.1"
+  ],
+  "VDC_MON": [
+   "R20.2",
+   "U1.11"
+  ],
+  "GND": [
+   "J1.A1",
+   "J1.A12",
+   "J1.B1",
+   "J1.B12",
+   "J1.S1",
+   "D1.2",
+   "C6.2",
+   "C4.2",
+   "U1.19",
+   "U1.22",
+   "U1.25",
+   "C1.2",
+   "C2.2",
+   "C3.2",
+   "C5.2",
+   "R2.2",
+   "R3.2",
+   "R10.2",
+   "R15.2",
+   "D2.1",
+   "C7.2",
+   "C8.2",
+   "D3.1",
+   "J2.2"
+  ],
+  "VDDD": [
+   "U1.23",
+   "C1.1",
+   "C2.1",
+   "C3.1",
+   "R1.1",
+   "R9.1",
+   "R16.1",
+   "R17.1",
+   "SW1.1",
+   "SW1.2",
+   "SW1.3",
+   "SW1.4",
+   "SW2.1",
+   "SW2.2",
+   "SW2.3",
+   "SW2.4"
+  ],
+  "VCCD": [
+   "U1.24",
+   "C5.1"
+  ],
+  "CC1": [
+   "J1.A5",
+   "U1.15"
+  ],
+  "CC2": [
+   "J1.B5",
+   "U1.14"
+  ],
+  "VBUS_FET_EN": [
+   "U1.3",
+   "R8.1"
+  ],
+  "FET_GATE": [
+   "R8.2",
+   "R22.2",
+   "Q1.4",
+   "Q2.4"
+  ],
+  "VBUS_MIN": [
+   "U1.1",
+   "R1.2",
+   "R2.1"
+  ],
+  "VBUS_MAX": [
+   "U1.2",
+   "R3.1",
+   "R4.2",
+   "R5.2",
+   "R6.2",
+   "R7.2"
+  ],
+  "VSEL_9V_N": [
+   "SW1.8",
+   "R4.1"
+  ],
+  "VSEL_12V_N": [
+   "SW1.7",
+   "R5.1"
+  ],
+  "VSEL_15V_N": [
+   "SW1.6",
+   "R6.1"
+  ],
+  "VSEL_20V_N": [
+   "SW1.5",
+   "R7.1"
+  ],
+  "ISNK_COARSE": [
+   "U1.5",
+   "R9.2",
+   "R10.1",
+   "R11.2",
+   "R12.2",
+   "R13.2",
+   "R14.2"
+  ],
+  "ISEL_2A_N": [
+   "SW2.8",
+   "R11.1"
+  ],
+  "ISEL_3A_N": [
+   "SW2.7",
+   "R12.1"
+  ],
+  "ISEL_4A_N": [
+   "SW2.6",
+   "R13.1"
+  ],
+  "ISEL_5A_N": [
+   "SW2.5",
+   "R14.1"
+  ],
+  "ISNK_FINE": [
+   "U1.6",
+   "R15.1",
+   "R16.2"
+  ],
+  "FLIP": [
+   "U1.10",
+   "R17.2"
+  ],
+  "FAULT": [
+   "U1.9",
+   "R18.1"
+  ],
+  "FAULT_LED_A": [
+   "R18.2",
+   "D2.2"
+  ],
+  "VOUT_LED_A": [
+   "R21.2",
+   "D3.2"
+  ]
+ },
+ "unused": [
+  "J1.A6",
+  "J1.B6",
+  "J1.A7",
+  "J1.B7",
+  "J1.A8",
+  "J1.B8",
+  "U1.4",
+  "U1.7",
+  "U1.8",
+  "U1.12",
+  "U1.13",
+  "U1.16",
+  "U1.17",
+  "U1.20",
+  "U1.21"
+ ],
+ "power_flag_nets": [
+  "VBUS",
+  "VBUS_IC",
+  "GND"
+ ],
+ "board": {
+  "outline_mm": [100, 100, 156, 138],
+  "gnd_net": "GND",
+  "net_currents_a": {
+   "VBUS": 5,
+   "VSW_MID": 5,
+   "VOUT": 5
+  },
+  "placement_hints": {}
+ },
+ "symbol_libs": {
+  "HS_DesignLoop": "projects/design-loop/parts/HS_DesignLoop.kicad_sym"
+ }
+}
