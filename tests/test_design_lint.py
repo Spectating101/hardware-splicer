@@ -144,3 +144,12 @@ def test_a_poured_net_gets_thin_tracks_and_a_zone_over_the_ground_pour():
     assert classes["*VBUS"]["track"] == cbp.POUR_TRACK_MM and classes["*VOUT"]["track"] > 2
     zone = cbp.pour_zones(board, {"nets": {"/VBUS": [], "/GND": []}})[0]
     assert zone["net"] == "/VBUS" and zone["priority"] == 2 and zone["layer"] == "F.Cu"
+
+
+def test_a_pin_common_to_every_unit_is_wired_on_each_unit(tmp_path):
+    from hardware_splicer import kicad_component_board as kb
+
+    pins = [kb.Pin("1", "A", "input", -5.08, 0, 0, 1, False), kb.Pin("2", "B", "input", -5.08, 0, 0, 2, False),
+            kb.Pin("3", "EN", "input", 5.08, 0, 180, 0, False)]
+    assert kb.symbol_units(pins) == [1, 2]
+    assert kb.unit_xy((10, 10), 2, [1, 2]) == (10, 10 + kb.UNIT_PITCH) and kb.unit_xy((10, 10), 0, [1, 2]) == (10, 10)

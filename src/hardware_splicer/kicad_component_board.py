@@ -314,9 +314,12 @@ def write_schematic(design: Design, path: Path, symbol_uuids: dict[str, str] | N
         units = symbol_units(pins_of[part.lib_id])
         for unit in units:
             place(part.ref, part.lib_id, part.value, unit_xy(part.sch_xy, unit, units), part.footprint, part.fields, unit=unit)
-        for pin in pins_of[part.lib_id]:
+        # a pin common to every unit (unit 0) is drawn on each of them, so it is wired or marked on each
+        drawn = [(pin, unit) for pin in pins_of[part.lib_id]
+                 for unit in (units if pin.unit == 0 and len(units) > 1 else [pin.unit])]
+        for pin, unit in drawn:
             end = f"{part.ref}.{pin.number}"
-            px, py = _pin_point(unit_xy(part.sch_xy, pin.unit, units), pin)
+            px, py = _pin_point(unit_xy(part.sch_xy, unit, units), pin)
             if end in design.unused:
                 body.append(["no_connect", ["at", px, py], ["uuid", _uid()]])
                 continue
