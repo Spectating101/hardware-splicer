@@ -9,6 +9,7 @@ pcbnew-capable interpreter.
 from __future__ import annotations
 
 import json
+import os
 import sys
 
 import pcbnew
@@ -45,6 +46,8 @@ def _rules(board, spec) -> None:
     ds.m_ViasMinSize = MM(r["via_d"])
     ds.m_MinThroughDrill = MM(r["via_drill"])
     ds.m_CopperEdgeClearance = MM(r["edge_clearance"])
+    if r.get("hole_clearance") is not None:  # some connector footprints put a locating hole nearer a pad than KiCad's 0.25
+        ds.m_HoleClearance = MM(r["hole_clearance"])
     ns = ds.m_NetSettings
     default = ns.GetDefaultNetclass()
     default.SetClearance(MM(r["clearance"]))
@@ -328,8 +331,23 @@ def finish(spec_path: str, src: str, out: str) -> None:
     _tracks(board, spec.get("late_tracks", []))
     if spec.get("stitch"):
         _stitch(board, spec["stitch"], spec["rules"], spec["outline_mm"])
-    # Last of the item edits: after a removal KiCad's Python API no longer lists the board's items.
-    print(f"dangling segments removed: {_remove_dangling(board)}")
+    # Last of the item edits: after a removal KiCad's Python API no longer lists the board's items, and hands back
+    # untyped objects for the rest of the process (a new zone's outline could not be drawn, listing zones crashed, a
+    # reloaded board had no methods). So the zones are poured by a fresh process.
+    removed = _remove_dangling(board)
+    print(f"dangling segments removed: {removed}")
+    if removed:
+        pcbnew.SaveBoard(out, board)
+        sys.stdout.flush()
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), "--pour", spec_path, out])
+    pour(spec_path, board, out)
+
+
+def pour(spec_path: str, board, out: str) -> None:
+    spec = json.load(open(spec_path))
+    if isinstance(board, str):
+        board = pcbnew.LoadBoard(board)
+        _rules(board, spec)
     _zones(board, spec.get("zones", []))
     board.BuildConnectivity()
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
@@ -340,6 +358,8 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if args and args[0] == "--finish":
         finish(*args[1:4])
+    elif args and args[0] == "--pour":
+        pour(args[1], args[2], args[2])
     elif args and args[0] == "--tidy":
         tidy(*args[1:3])
     else:
