@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 
 import pcbnew
@@ -339,7 +340,7 @@ def finish(spec_path: str, src: str, out: str) -> None:
     if removed:
         pcbnew.SaveBoard(out, board)
         sys.stdout.flush()
-        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), "--pour", spec_path, out])
+        sys.exit(subprocess.run([sys.executable, os.path.abspath(__file__), "--pour", spec_path, out]).returncode)
     pour(spec_path, board, out)
 
 
