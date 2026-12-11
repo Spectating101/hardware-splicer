@@ -51,7 +51,7 @@
    "lib_id": "Transistor_FET:IRF7404",
    "value": "FDS6675BZ",
    "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
-   "pcb_xy": [133.0, 116.5],
+   "pcb_xy": [134.0, 117.77],
    "pcb_rot": 0,
    "fields": {
     "MPN": "FDS6675BZ"
@@ -84,7 +84,7 @@
    "lib_id": "Device:D_TVS",
    "value": "SMAJ22CA",
    "footprint": "Diode_SMD:D_SMA",
-   "pcb_xy": [116.6, 116.5],
+   "pcb_xy": [116.5, 113.7],
    "pcb_rot": 90,
    "fields": {
     "MPN": "SMAJ22CA"
@@ -106,7 +106,7 @@
    "lib_id": "Device:LED",
    "value": "VOUT green",
    "footprint": "LED_SMD:LED_0603_1608Metric",
-   "pcb_xy": [148.0, 108.5],
+   "pcb_xy": [148.5, 125.0],
    "pcb_rot": 0,
    "fields": {
     "MPN": "KT-0603G"
@@ -172,7 +172,7 @@
    "lib_id": "Device:C",
    "value": "10uF 50V",
    "footprint": "Capacitor_SMD:C_1206_3216Metric",
-   "pcb_xy": [112.8, 116.5],
+   "pcb_xy": [112.8, 113.3],
    "pcb_rot": 90,
    "fields": {
     "MPN": "CL31A106KBHNNNE"
@@ -183,7 +183,7 @@
    "lib_id": "Device:C",
    "value": "10uF 50V",
    "footprint": "Capacitor_SMD:C_1206_3216Metric",
-   "pcb_xy": [139.0, 116.5],
+   "pcb_xy": [139.8, 116.5],
    "pcb_rot": 90,
    "fields": {
     "MPN": "CL31A106KBHNNNE"
@@ -194,7 +194,7 @@
    "lib_id": "Device:C",
    "value": "100nF 50V",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [141.6, 116.5],
+   "pcb_xy": [142.4, 116.5],
    "pcb_rot": 90,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
@@ -403,8 +403,8 @@
    "lib_id": "Device:R",
    "value": "0",
    "footprint": "Resistor_SMD:R_0603_1608Metric",
-   "pcb_xy": [108.5, 125.0],
-   "pcb_rot": 90,
+   "pcb_xy": [113.5, 120.0],
+   "pcb_rot": 270,
    "fields": {
     "MPN": "RC0603JR-070RL"
    }
@@ -414,8 +414,8 @@
    "lib_id": "Device:R",
    "value": "0",
    "footprint": "Resistor_SMD:R_0603_1608Metric",
-   "pcb_xy": [136.0, 110.5],
-   "pcb_rot": 90,
+   "pcb_xy": [139.5, 121.3],
+   "pcb_rot": 270,
    "fields": {
     "MPN": "RC0603JR-070RL"
    }
@@ -425,8 +425,8 @@
    "lib_id": "Device:R",
    "value": "3.3k",
    "footprint": "Resistor_SMD:R_1206_3216Metric",
-   "pcb_xy": [143.0, 108.5],
-   "pcb_rot": 0,
+   "pcb_xy": [142.4, 121.8],
+   "pcb_rot": 270,
    "fields": {
     "MPN": "RC1206FR-073K3L",
     "Power": "0.25W"
@@ -437,8 +437,8 @@
    "lib_id": "Device:R",
    "value": "49.9k",
    "footprint": "Resistor_SMD:R_0603_1608Metric",
-   "pcb_xy": [128.5, 110.5],
-   "pcb_rot": 0,
+   "pcb_xy": [129.0, 111.7],
+   "pcb_rot": 90,
    "fields": {
     "MPN": "RC0603FR-0749K9L"
    }
@@ -654,6 +654,17 @@
  "board": {
   "outline_mm": [100, 100, 156, 138],
   "gnd_net": "GND",
+  "rules": {
+   "hole_clearance": 0.15
+  },
+  "edge_parts": ["J1"],
+  "pours": [
+   {"net": "VBUS", "layer": "F.Cu", "rect": [107.6, 114.15, 122.3, 119.85]},
+   {"net": "VSW_MID", "layer": "F.Cu", "rect": [125.8, 115.3, 132.2, 119.0]},
+   {"net": "VSW_MID", "layer": "F.Cu", "rect": [128.2, 111.8, 129.8, 116.0]},
+   {"net": "VOUT", "layer": "F.Cu", "rect": [135.7, 115.3, 138.2, 120.2]},
+   {"net": "VOUT", "layer": "F.Cu", "rect": [137.5, 116.6, 151.5, 121.2]}
+  ],
   "net_currents_a": {
    "VBUS": 5,
    "VSW_MID": 5,
