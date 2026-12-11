@@ -93,7 +93,8 @@ def params_of(attribute_ids: Iterable[int]) -> dict[str, str]:
         numbers = [v[0] for v in values if isinstance(v[0], (int, float))]
         if len(kinds) == 1 and next(iter(kinds)) in _UNITS and len(numbers) == len(values):
             unit = _UNITS[next(iter(kinds))]
-            out[name] = f"{max(numbers):.6g}{unit}"
+            # by size, so a part listed for -12 V to 12 V or for -20 V reads as 12 V and 20 V
+            out[name] = f"{max(abs(n) for n in numbers):.6g}{unit}"
             if len(numbers) > 1:
                 out[f"{name} (min)"] = f"{min(numbers):.6g}{unit}"
         elif values:
@@ -105,17 +106,14 @@ def params_of(attribute_ids: Iterable[int]) -> dict[str, str]:
 def part_index(refresh: bool = False) -> dict[str, Any]:
     """LCSC code and exact part number to the shard that holds the record, built once per catalogue date (reading the
     half-million-line search index takes most of a minute; the saved index loads in about a second)."""
-    import pickle
-
     created = manifest(refresh)["created"]
-    path = cache_dir() / "part-index.pickle"
+    path = cache_dir() / "part-index.json"
     if path.is_file() and not refresh:
         try:
-            with path.open("rb") as fh:
-                index = pickle.load(fh)  # noqa: S301 - our own cache file
+            index = json.loads(path.read_text(encoding="utf-8"))
             if index.get("created") == created:
                 return index
-        except (OSError, pickle.PickleError, EOFError, AttributeError):
+        except (OSError, ValueError):
             pass
     shards: list[str] = []
     seen: dict[str, int] = {}
@@ -131,11 +129,10 @@ def part_index(refresh: bool = False) -> dict[str, Any]:
         if len(words) > 1:
             key = _norm(words[1])
             if len(key) >= 5:
-                parts.setdefault(key, (code, n))
+                parts.setdefault(key, [code, n])
     index = {"created": created, "shards": shards, "codes": codes, "parts": parts}
     tmp = path.with_suffix(".part")
-    with tmp.open("wb") as fh:
-        pickle.dump(index, fh)
+    tmp.write_text(json.dumps(index, separators=(",", ":")), encoding="utf-8")
     tmp.replace(path)
     return index
 
@@ -171,8 +168,11 @@ def offline_fetcher() -> Any:
         return record(code, index["codes"][code], "LCSC code") if code in index["codes"] else None
 
     def by_part(number: str) -> dict[str, Any] | None:
-        hit = index["parts"].get(_norm(number))
-        return record(hit[0], hit[1], "part number") if hit else None
+        key = _norm(number)
+        hit = index["parts"].get(key)
+        found = record(hit[0], hit[1], "part number") if hit else None
+        # the index is built from search text; only the record's own part number settles that this is the part
+        return found if found and _norm(found["mpn"]) == key else None
 
     fetch.by_part = by_part  # type: ignore[attr-defined]
     return fetch

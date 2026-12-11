@@ -351,6 +351,16 @@ def test_catalogue_ratings_need_a_record_a_supply_pin_and_a_rail_clearly_above()
 def test_a_chip_with_two_supplies_is_not_judged_on_the_catalogue_single_figure():
     model = netlist(
         [("U1", "DRV8837", "Driver", "M")],
-        [("+10V", [("U1", "1", "VM", "power_in")]), ("+3V3", [("U1", "8", "VCC", "power_in")]),
+        [("+10V", [("U1", "1", "VM", "power_in")]), ("Net-(U1-VCC)", [("U1", "8", "VCC", "power_in")]),
          ("GND", [("U1", "4", "GND", "power_in")])])
     assert exceeded(model, catalogue({"DRV8837": {"Supply Voltage": "7V"}})) == []
+
+
+def test_a_part_number_field_is_asked_before_the_value():
+    model = netlist([("U1", "LM358", "Amp", "A", "", {"MPN": "LM358DR2G"})],
+                    [("+5V", [("U1", "8", "V+", "power_in")]), ("GND", [("U1", "4", "V-", "power_in")])])
+    asked = []
+    fetch = catalogue({"LM358": {"Supply Voltage": "32V"}, "LM358DR2G": {"Supply Voltage": "32V"}})
+    by_part = fetch.by_part
+    fetch.by_part = lambda n: asked.append(n) or by_part(n)
+    assert prc.records_for(model, fetch)["U1"]["mpn"] == "LM358DR2G" and asked == ["LM358DR2G"]

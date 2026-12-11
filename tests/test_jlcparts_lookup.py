@@ -53,7 +53,9 @@ def test_attributes_become_text_the_rating_checks_parse(monkeypatch):
         ["Supply Voltage", {"format": "${voltage}", "primary": "voltage", "values": {"voltage": [5.5, "voltage"]}}],
         ["Input Voltage", {"format": "${a} ~ ${b}", "primary": "a",
                            "values": {"a": [4.5, "voltage"], "b": [28.0, "voltage"]}}],
+        ["Supply Voltage", {"format": "${a} ~ ${b}", "primary": "a", "values": {"a": [-12.0, "voltage"], "b": [-5.0, "voltage"]}}],
         ["Package", {"format": "${identifier}", "primary": "identifier", "values": {"identifier": ["SOIC-8", "identifier"]}}],
     ])
-    assert j.params_of([0, 1, 2, 99]) == {"Supply Voltage": "5.5V", "Input Voltage": "28V", "Input Voltage (min)": "4.5V",
+    assert j.params_of([0, 1, 3, 99]) == {"Supply Voltage": "5.5V", "Input Voltage": "28V", "Input Voltage (min)": "4.5V",
                                           "Package": "SOIC-8"}
+    assert j.params_of([2]) == {"Supply Voltage": "12V", "Supply Voltage (min)": "-12V"}

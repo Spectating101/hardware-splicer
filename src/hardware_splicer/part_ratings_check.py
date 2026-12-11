@@ -278,7 +278,8 @@ def records_for(model: dict[str, Any], fetch: Callable[[str], dict[str, Any] | N
             by_part = getattr(fetch, "by_part", None)
             if by_part is None or not _NAMED_PART_REF.fullmatch(ref):
                 continue
-            names = [comp.get("value")] + [v for k, v in fields.items() if _PART_NUMBER_FIELDS.match(str(k).strip())]
+            # a part-number field says more than the value, which is often the family name ("LM358")
+            names = [v for k, v in fields.items() if _PART_NUMBER_FIELDS.match(str(k).strip())] + [comp.get("value")]
             record = next((r for r in (by_part(str(n)) for n in names if n) if r), None)
             if record and record.get("found"):
                 out[ref] = record
@@ -375,8 +376,13 @@ def _semiconductor_findings(comps: dict[str, Any], nets: dict[str, list[dict[str
     if not records:
         return []
     pins: dict[str, list[tuple[dict[str, str], str, float]]] = {}
+    supplies: dict[str, set[tuple[str, str]]] = {}
     for net, nodes in nets.items():
         volts = _supply(net)
+        if volts != 0:
+            for node in nodes:
+                if node.get("type") == "power_in" and node["ref"] in records:
+                    supplies.setdefault(node["ref"], set()).add((_pin_function(node, comps.get(node["ref"], {})).upper(), net))
         if volts is None or volts <= 0:
             continue
         for node in nodes:
@@ -393,10 +399,9 @@ def _semiconductor_findings(comps: dict[str, Any], nets: dict[str, list[dict[str
                 continue
             # The catalogue gives one supply figure per part. On a chip with several supplies (a core and an I/O rail,
             # a logic and a motor supply) that figure belongs to one of them and says nothing about the others, so only
-            # a chip whose supply pins all share one name and one rail is judged.
-            supplies = {(_pin_function(node, comp).upper(), net) for node, net, _ in on_rails
-                        if node.get("type") == "power_in"}
-            if len(supplies) != 1:
+            # a chip whose supply pins all share one name and one net is judged (every supply pin counts, on a
+            # named rail or not).
+            if len(supplies.get(ref, ())) != 1:
                 continue
             for node, net, volts in on_rails:
                 fn = _pin_function(node, comp)
