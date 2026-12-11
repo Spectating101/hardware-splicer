@@ -188,10 +188,29 @@ def _trace_current(pcb: Path | str, board: dict[str, Any]) -> dict[str, Any] | N
 
     report = trace_capacity.check_routed(Path(pcb), board["net_currents_a"])
     poured = {str(p["net"]).lstrip("/") for p in board.get("pours") or []}
-    for finding in report["findings"]:  # the pour shares the current; its own width is not measured
-        if str(finding.get("net", "")).lstrip("/") in poured:
+    widths = trace_capacity.pour_widths(Path(pcb)) if poured else None
+    report["pours"] = widths
+    for finding in report["findings"]:  # a poured net's tracks only tie pads in: judge the pour, when it can be measured
+        net = str(finding.get("net", ""))
+        if net.lstrip("/") not in poured:
+            continue
+        amps = float(next(a for pat, a in board["net_currents_a"].items() if pat.lstrip("*/") == net.lstrip("/")))
+        width = ((widths or {}).get(net) or {}).get("pour_min_mm")
+        if width is None:
+            finding["message"] += (" The net has a pour, which could not be measured"
+                                   + (" (shapely is not installed)." if widths is None else " (it joins fewer than two current-carrying parts)."))
+            continue
+        rise = trace_capacity.temperature_rise(amps, width, report["copper_um"], True)
+        if rise <= report["max_rise_c"]:
             finding["severity"] = "info"
-            finding["message"] += " A pour on this net carries current too; the pour's narrowest width is not checked."
+            finding["message"] = (f"{net}: carried by a pour whose narrowest width between the parts on the current path is "
+                                  f"{width:g} mm ({rise:.0f} C rise at {amps:g} A); its 0.3 mm tracks only tie pads in. The last "
+                                  f"{trace_capacity.ENTRY_MM:g} mm into each pad is not judged.")
+        else:
+            need = trace_capacity.width_for_current(amps, report["max_rise_c"], report["copper_um"])
+            finding.update(rule="pour_too_narrow_for_current",
+                           message=f"{net}: the pour narrows to {width:g} mm between the parts on the current path, which would "
+                                   f"rise {rise:.0f} C at {amps:g} A; at least {need:.2f} mm keeps it under {report['max_rise_c']:g} C.")
     return report
 
 
