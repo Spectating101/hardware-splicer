@@ -95,6 +95,8 @@ def test_an_edge_part_may_hang_over_one_side_only():
     spec["parts"][0].update(pcb_xy=[130, 120])
     spec["parts"][1].update(pcb_xy=[101, 120], pcb_rot=90)
     assert design_lint.fixed_placement(spec) == []
+    spec["parts"][1].update(pcb_xy=[120, 130])  # set back from every side
+    assert "must reach a side" in design_lint.fixed_placement(spec)[0]
     spec["parts"][1].update(pcb_xy=[101, 101])  # a corner: two sides
     assert design_lint.fixed_placement(spec)[0].startswith("D1: an edge part may cross one side")
     spec["parts"][1].update(pcb_xy=[99, 120])  # origin off the board

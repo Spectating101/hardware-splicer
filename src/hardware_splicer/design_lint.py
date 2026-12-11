@@ -172,7 +172,10 @@ def fixed_placement(spec: dict[str, Any], gap: float = 0.3, edge: float = 0.5) -
         over = [x0 < outline[0] + edge, y0 < outline[1] + edge, x1 > outline[2] - edge, y1 > outline[3] - edge]
         if ref in overhang:  # an edge connector's body hangs over one side; its origin (its pins) stays on the board
             x, y = origin[ref]
-            if sum(over) > 1 or not (outline[0] < x < outline[2] and outline[1] < y < outline[3]):
+            if not any(over):  # named as an edge part but set back from every side: a plug could not reach it
+                problems.append(f"{ref}: an edge part must reach a side of the outline {outline} (its courtyard within "
+                                f"{edge} mm of it, or over it); its courtyard is ({x0:.1f}, {y0:.1f}) to ({x1:.1f}, {y1:.1f})")
+            elif sum(over) > 1 or not (outline[0] < x < outline[2] and outline[1] < y < outline[3]):
                 problems.append(f"{ref}: an edge part may cross one side of the outline {outline} with its origin on the "
                                 f"board; its courtyard is ({x0:.1f}, {y0:.1f}) to ({x1:.1f}, {y1:.1f})")
         elif any(over):
