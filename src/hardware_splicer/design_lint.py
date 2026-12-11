@@ -127,7 +127,8 @@ def courtyard_mm(footprint: str) -> tuple[float, float] | None:
 
 def fixed_placement(spec: dict[str, Any], gap: float = 0.3, edge: float = 0.5) -> list[str]:
     """Problems with the positions the design fixes itself (``pcb_xy``, ``pcb_rot`` in quarter turns): a courtyard off
-    the board or two courtyards closer than ``gap``. Parts without a position are HS's to place and are not judged."""
+    the board or two courtyards closer than ``gap``. A part named in ``board.edge_parts`` (a right-angle connector) may
+    hang over one side. Parts without a position are HS's to place and are not judged."""
     outline = (spec.get("board") or {}).get("outline_mm")
     boxes: dict[str, tuple[float, float, float, float]] = {}
     problems: list[str] = []
@@ -147,8 +148,18 @@ def fixed_placement(spec: dict[str, Any], gap: float = 0.3, edge: float = 0.5) -
         x, y = part["pcb_xy"]
         boxes[part["ref"]] = (x + x0, y + y0, x + x1, y + y1)
     refs = list(boxes)
+    overhang = set((spec.get("board") or {}).get("edge_parts") or [])
+    origin = {p["ref"]: p["pcb_xy"] for p in spec["parts"] if p.get("pcb_xy")}
     for ref, (x0, y0, x1, y1) in boxes.items():
-        if outline and (x0 < outline[0] + edge or y0 < outline[1] + edge or x1 > outline[2] - edge or y1 > outline[3] - edge):
+        if not outline:
+            continue
+        over = [x0 < outline[0] + edge, y0 < outline[1] + edge, x1 > outline[2] - edge, y1 > outline[3] - edge]
+        if ref in overhang:  # an edge connector's body hangs over one side; its origin (its pins) stays on the board
+            x, y = origin[ref]
+            if sum(over) > 1 or not (outline[0] < x < outline[2] and outline[1] < y < outline[3]):
+                problems.append(f"{ref}: an edge part may cross one side of the outline {outline} with its origin on the "
+                                f"board; its courtyard is ({x0:.1f}, {y0:.1f}) to ({x1:.1f}, {y1:.1f})")
+        elif any(over):
             problems.append(f"{ref}: its courtyard ({x0:.1f}, {y0:.1f}) to ({x1:.1f}, {y1:.1f}) is not {edge} mm inside the "
                             f"outline {outline}")
     for i, a in enumerate(refs):

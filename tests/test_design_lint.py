@@ -90,6 +90,17 @@ def test_fixed_positions_must_be_on_the_board_and_clear_of_each_other():
     assert wide > tall  # and a quarter turn swaps them, which the overlap test above relies on
 
 
+def test_an_edge_part_may_hang_over_one_side_only():
+    spec = _spec(board={"outline_mm": [100, 100, 154, 138], "edge_parts": ["D1"]})
+    spec["parts"][0].update(pcb_xy=[130, 120])
+    spec["parts"][1].update(pcb_xy=[101, 120], pcb_rot=90)
+    assert design_lint.fixed_placement(spec) == []
+    spec["parts"][1].update(pcb_xy=[101, 101])  # a corner: two sides
+    assert design_lint.fixed_placement(spec)[0].startswith("D1: an edge part may cross one side")
+    spec["parts"][1].update(pcb_xy=[99, 120])  # origin off the board
+    assert design_lint.fixed_placement(spec)[0].startswith("D1: an edge part may cross one side")
+
+
 def test_a_symbol_drawn_as_several_units_gets_each_unit_on_the_sheet(tmp_path):
     from hardware_splicer import kicad_component_board as kb
 
