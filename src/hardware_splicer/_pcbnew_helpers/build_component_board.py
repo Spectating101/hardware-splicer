@@ -13,7 +13,12 @@ import sys
 
 import pcbnew
 
-MM = pcbnew.FromMM
+
+
+def MM(mm: float) -> int:
+    """Millimetres to board units, rounded: pcbnew.FromMM truncates, so 130.2 became 130.199999 and a router that
+    rewrote it as 130.2 looked as if it had moved the part."""
+    return int(round(float(mm) * 1e6))
 
 
 def _vec(x: float, y: float) -> "pcbnew.VECTOR2I":
