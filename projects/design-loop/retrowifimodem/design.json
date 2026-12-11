@@ -7,7 +7,7 @@
    "lib_id": "RF_Module:WEMOS_D1_mini",
    "value": "WEMOS_D1_mini",
    "footprint": "RF_Module:WEMOS_D1_mini_light",
-   "pcb_xy": [145.0, 123.0],
+   "pcb_xy": [145.0, 125.0],
    "pcb_rot": 0,
    "fields": {
     "MPN": "WEMOS_D1_MINI_V3"
@@ -29,7 +29,7 @@
    "lib_id": "Regulator_Linear:MCP1700x-330xxTO",
    "value": "MCP1700-3302E",
    "footprint": "Package_TO_SOT_THT:TO-92_Inline",
-   "pcb_xy": [155.0, 104.5],
+   "pcb_xy": [160.0, 105.0],
    "pcb_rot": 0,
    "fields": {
     "MPN": "MCP1700-3302E/TO"
@@ -40,7 +40,7 @@
    "lib_id": "HS_DesignLoop:MAX3237",
    "value": "MAX3237",
    "footprint": "Package_SO:SSOP-28_5.3x10.2mm_P0.65mm",
-   "pcb_xy": [123.5, 126.0],
+   "pcb_xy": [123.5, 125.0],
    "pcb_rot": 270,
    "fields": {
     "MPN": "MAX3237ECAI+"
@@ -62,8 +62,8 @@
    "lib_id": "Connector:Barrel_Jack",
    "value": "5V_DC_IN",
    "footprint": "Connector_BarrelJack:BarrelJack_CUI_PJ-102AH_Horizontal",
-   "pcb_xy": [181.5, 113.5],
-   "pcb_rot": 270,
+   "pcb_xy": [182.0, 115.0],
+   "pcb_rot": 180,
    "fields": {
     "MPN": "PJ-102AH"
    }
@@ -73,7 +73,7 @@
    "lib_id": "Connector:DE9_Socket_MountingHoles",
    "value": "RS232_DCE",
    "footprint": "Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm",
-   "pcb_xy": [129.0, 115.0],
+   "pcb_xy": [119.0, 115.5],
    "pcb_rot": 180,
    "fields": {
     "MPN": "1734354-1"
@@ -139,7 +139,7 @@
    "lib_id": "Device:R",
    "value": "1k",
    "footprint": "Resistor_SMD:R_0603_1608Metric",
-   "pcb_xy": [172.5, 132.5],
+   "pcb_xy": [173.5, 132.5],
    "pcb_rot": 90,
    "fields": {
     "MPN": "RC0603FR-071KL"
@@ -238,7 +238,7 @@
    "lib_id": "Device:C_Polarized",
    "value": "100uF 16V",
    "footprint": "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm",
-   "pcb_xy": [167.5, 105.0],
+   "pcb_xy": [175.0, 122.0],
    "pcb_rot": 0,
    "fields": {
     "MPN": "ECA-1CM101"
@@ -249,7 +249,7 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [171.0, 110.0],
+   "pcb_xy": [182.0, 118.0],
    "pcb_rot": 0,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
@@ -260,8 +260,8 @@
    "lib_id": "Device:C",
    "value": "1uF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [150.0, 105.0],
-   "pcb_rot": 90,
+   "pcb_xy": [160.0, 108.2],
+   "pcb_rot": 0,
    "fields": {
     "MPN": "CL10A105KB8NNNC"
    }
@@ -271,7 +271,7 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [147.5, 105.0],
+   "pcb_xy": [157.3, 105.0],
    "pcb_rot": 90,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
@@ -282,7 +282,7 @@
    "lib_id": "Device:C",
    "value": "1uF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [160.0, 105.0],
+   "pcb_xy": [165.2, 105.0],
    "pcb_rot": 90,
    "fields": {
     "MPN": "CL10A105KB8NNNC"
@@ -293,8 +293,8 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [162.5, 105.0],
-   "pcb_rot": 90,
+   "pcb_xy": [163.5, 108.2],
+   "pcb_rot": 0,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
    }
@@ -304,7 +304,7 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [171.5, 141.0],
+   "pcb_xy": [170.7, 142.8],
    "pcb_rot": 90,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
@@ -315,7 +315,7 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [138.0, 119.8],
+   "pcb_xy": [139.0, 119.8],
    "pcb_rot": 0,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
@@ -326,7 +326,7 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [130.5, 128.0],
+   "pcb_xy": [130.2, 127.0],
    "pcb_rot": 90,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
@@ -337,7 +337,7 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [127.5, 120.4],
+   "pcb_xy": [127.5, 119.0],
    "pcb_rot": 0,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
@@ -348,7 +348,7 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [127.5, 131.6],
+   "pcb_xy": [127.5, 131.0],
    "pcb_rot": 0,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
@@ -359,7 +359,7 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [123.5, 120.4],
+   "pcb_xy": [124.0, 119.0],
    "pcb_rot": 0,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
@@ -370,7 +370,7 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [123.5, 131.6],
+   "pcb_xy": [124.0, 131.0],
    "pcb_rot": 0,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
@@ -392,7 +392,7 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_SMD:C_0603_1608Metric",
-   "pcb_xy": [172.5, 129.0],
+   "pcb_xy": [173.5, 129.0],
    "pcb_rot": 90,
    "fields": {
     "MPN": "CL10B104KB8NNNC"
