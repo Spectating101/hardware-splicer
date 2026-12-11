@@ -162,7 +162,7 @@ def current_netclasses(board: dict[str, Any], rules: dict[str, Any]) -> list[dic
     taken = {p for nc in explicit for p in nc.get("patterns", [])}
     generated = trace_capacity.netclasses_for_currents(board.get("net_currents_a") or {}, min_track_mm=float(rules.get("track", 0.2)),
                                                        clearance_mm=max(0.2, float(rules.get("clearance", 0.15))))
-    poured = {str(p["net"]) for p in board.get("pours") or []}
+    poured = {str(p["net"]).lstrip("/") for p in board.get("pours") or []}
     for nc in generated:  # a poured net's current is carried by the pour; its tracks only tie pads in, and a track as
         if any(pat.lstrip("*/") in poured for pat in nc["patterns"]):  # wide as the current asks cannot enter fine pads
             nc.update(track=min(float(nc["track"]), POUR_TRACK_MM), via_d=0.8, via_drill=0.4,
@@ -175,7 +175,7 @@ def pour_zones(board: dict[str, Any], readback: dict) -> list[dict[str, Any]]:
     zones = []
     for n, pour in enumerate(board.get("pours") or []):
         x0, y0, x1, y1 = pour["rect"]
-        zones.append({"net": _netname(readback, str(pour["net"])), "layer": pour.get("layer", "F.Cu"),
+        zones.append({"net": _netname(readback, str(pour["net"]).lstrip("/")), "layer": pour.get("layer", "F.Cu"),
                       "polygon": [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "priority": 2, "clearance": 0.25,
                       "solid_pads": True, "name": f"{pour['net']} pour {n + 1}"})
     return zones
@@ -187,7 +187,7 @@ def _trace_current(pcb: Path | str, board: dict[str, Any]) -> dict[str, Any] | N
     from . import trace_capacity
 
     report = trace_capacity.check_routed(Path(pcb), board["net_currents_a"])
-    poured = {str(p["net"]) for p in board.get("pours") or []}
+    poured = {str(p["net"]).lstrip("/") for p in board.get("pours") or []}
     for finding in report["findings"]:  # the pour shares the current; its own width is not measured
         if str(finding.get("net", "")).lstrip("/") in poured:
             finding["severity"] = "info"

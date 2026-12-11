@@ -149,8 +149,10 @@ def fixed_placement(spec: dict[str, Any], gap: float = 0.3, edge: float = 0.5) -
         boxes[part["ref"]] = (x + x0, y + y0, x + x1, y + y1)
     for n, pour in enumerate((spec.get("board") or {}).get("pours") or [], start=1):
         rect = pour.get("rect") or []
-        if pour.get("net") not in spec.get("nets", {}):
+        if str(pour.get("net", "")).lstrip("/") not in spec.get("nets", {}):
             problems.append(f"pour {n}: net {pour.get('net')!r} is not a net of the design")
+        if pour.get("layer", "F.Cu") not in ("F.Cu", "B.Cu"):
+            problems.append(f"pour {n}: layer must be F.Cu or B.Cu, not {pour.get('layer')!r}")
         if len(rect) != 4 or rect[0] >= rect[2] or rect[1] >= rect[3]:
             problems.append(f"pour {n}: rect must be [x0, y0, x1, y1] with x0 < x1 and y0 < y1")
         elif outline and (rect[0] < outline[0] + edge or rect[1] < outline[1] + edge or rect[2] > outline[2] - edge
@@ -175,7 +177,7 @@ def fixed_placement(spec: dict[str, Any], gap: float = 0.3, edge: float = 0.5) -
             if not any(over):  # named as an edge part but set back from every side: a plug could not reach it
                 problems.append(f"{ref}: an edge part must reach a side of the outline {outline} (its courtyard within "
                                 f"{edge} mm of it, or over it); its courtyard is ({x0:.1f}, {y0:.1f}) to ({x1:.1f}, {y1:.1f})")
-            elif sum(over) > 1 or not (outline[0] < x < outline[2] and outline[1] < y < outline[3]):
+            elif sum(over) > 1 or not (outline[0] <= x <= outline[2] and outline[1] <= y <= outline[3]):
                 problems.append(f"{ref}: an edge part may cross one side of the outline {outline} with its origin on the "
                                 f"board; its courtyard is ({x0:.1f}, {y0:.1f}) to ({x1:.1f}, {y1:.1f})")
         elif any(over):
