@@ -26,14 +26,27 @@ from . import kicad_component_board as kb
 
 def grid_schematic(spec: dict[str, Any], pitch: float = 38.1, columns: int = 6) -> dict[str, Any]:
     """The same design with every part that has no ``sch_xy`` put on a grid clear of the placed ones."""
-    parts, free = [], 0
+    parts, free, tall = [], 0, []
     top = max((p["sch_xy"][1] for p in spec["parts"] if p.get("sch_xy")), default=0) + pitch
     for part in spec["parts"]:
         if not part.get("sch_xy"):
+            if _unit_count(part.get("lib_id", "")) > 1:  # its units go in a column: below the grid, one column each
+                tall.append(part)
+                continue
             part = {**part, "sch_xy": [50.8 + (free % columns) * pitch, top + (free // columns) * pitch]}
             free += 1
         parts.append(part)
-    return {**spec, "parts": parts}
+    below = top + (-(-free // columns)) * pitch
+    by_ref = {p["ref"]: {**p, "sch_xy": [50.8 + n * pitch, below]} for n, p in enumerate(tall)}
+    order = [p["ref"] for p in spec["parts"]]
+    return {**spec, "parts": sorted(parts + list(by_ref.values()), key=lambda p: order.index(p["ref"]))}
+
+
+def _unit_count(lib_id: str) -> int:
+    try:
+        return len(kb.symbol_units(kb.symbol_pins(kb.library_symbol(lib_id))))
+    except Exception:  # an unknown symbol is reported by the lint itself
+        return 1
 
 
 def _near(name: str, names: list[str], n: int = 6) -> list[str]:

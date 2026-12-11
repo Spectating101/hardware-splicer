@@ -88,3 +88,24 @@ def test_fixed_positions_must_be_on_the_board_and_clear_of_each_other():
     assert design_lint.fixed_placement(spec) == []
     wide, tall = design_lint.courtyard_mm("Diode_SMD:D_SMA")
     assert wide > tall  # and a quarter turn swaps them, which the overlap test above relies on
+
+
+def test_a_symbol_drawn_as_several_units_gets_each_unit_on_the_sheet(tmp_path):
+    from hardware_splicer import kicad_component_board as kb
+
+    pins = kb.symbol_pins(kb.library_symbol("74xx:74LS32"))
+    assert sorted(p.number for p in pins) == sorted(str(n) for n in range(1, 15))  # no alternate-drawing repeats
+    assert kb.symbol_units(pins) == [1, 2, 3, 4, 5]
+    spec = {"name": "gate", "title": "gate", "parts": [
+        {"ref": "U1", "lib_id": "74xx:74LS32", "value": "74HC32", "footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"},
+        {"ref": "R1", "lib_id": "Device:R", "value": "10k", "footprint": "Resistor_SMD:R_0603_1608Metric"}],
+        "nets": {"A": ["U1.1", "U1.2", "U1.4", "U1.5", "U1.9", "U1.10", "U1.12", "U1.13", "R1.1"], "VCC": ["U1.14", "R1.2"],
+                 "GND": ["U1.7"]},
+        "unused": ["U1.3", "U1.6", "U1.8", "U1.11"], "power_flag_nets": ["VCC", "GND", "A"],
+        "board": {"outline_mm": [100, 100, 130, 120], "gnd_net": "GND"}}
+    laid = design_lint.grid_schematic(spec)
+    assert [p["ref"] for p in laid["parts"]] == ["U1", "R1"]
+    result = design_lint.lint(spec, tmp_path)
+    assert result["stage"] != "design" and result["erc"]["errors"] == 0, result
+    text = next(tmp_path.rglob("*.kicad_sch")).read_text()
+    assert all(f"(unit {n})" in text for n in range(1, 6))
