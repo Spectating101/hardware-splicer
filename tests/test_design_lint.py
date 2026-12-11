@@ -120,3 +120,25 @@ def test_a_symbol_drawn_as_several_units_gets_each_unit_on_the_sheet(tmp_path):
     assert result["stage"] != "design" and result["erc"]["errors"] == 0, result
     text = next(tmp_path.rglob("*.kicad_sch")).read_text()
     assert all(f"(unit {n})" in text for n in range(1, 6))
+
+
+def test_pours_must_name_a_net_stay_on_the_board_and_not_overlap_another_net():
+    spec = _spec(board={"outline_mm": [100, 100, 154, 138], "pours": [
+        {"net": "NOPE", "rect": [110, 110, 120, 120]}, {"net": "GND", "rect": [99, 110, 105, 120]}]})
+    problems = design_lint.fixed_placement(spec)
+    assert any("NOPE" in p and "not a net" in p for p in problems) and any("pour 2" in p and "inside the outline" in p for p in problems)
+    nets = list(spec["nets"])
+    spec["board"]["pours"] = [{"net": nets[0], "rect": [110, 110, 120, 120]}, {"net": nets[1], "rect": [118, 110, 130, 120]}]
+    assert any(p.startswith("pours 1") and "overlap" in p for p in design_lint.fixed_placement(spec))
+    spec["board"]["pours"][1]["rect"] = [121, 110, 130, 120]
+    assert not [p for p in design_lint.fixed_placement(spec) if "pour" in p]
+
+
+def test_a_poured_net_gets_thin_tracks_and_a_zone_over_the_ground_pour():
+    from hardware_splicer import component_board_pipeline as cbp
+
+    board = {"net_currents_a": {"VBUS": 5, "VOUT": 5}, "pours": [{"net": "VBUS", "rect": [101, 101, 110, 110]}]}
+    classes = {nc["patterns"][0]: nc for nc in cbp.current_netclasses(board, cbp.DEFAULT_RULES)}
+    assert classes["*VBUS"]["track"] == cbp.POUR_TRACK_MM and classes["*VOUT"]["track"] > 2
+    zone = cbp.pour_zones(board, {"nets": {"/VBUS": [], "/GND": []}})[0]
+    assert zone["net"] == "/VBUS" and zone["priority"] == 2 and zone["layer"] == "F.Cu"

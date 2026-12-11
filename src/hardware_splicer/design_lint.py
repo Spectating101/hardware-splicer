@@ -147,6 +147,22 @@ def fixed_placement(spec: dict[str, Any], gap: float = 0.3, edge: float = 0.5) -
             x0, y0, x1, y1 = y0, -x1, y1, -x0
         x, y = part["pcb_xy"]
         boxes[part["ref"]] = (x + x0, y + y0, x + x1, y + y1)
+    for n, pour in enumerate((spec.get("board") or {}).get("pours") or [], start=1):
+        rect = pour.get("rect") or []
+        if pour.get("net") not in spec.get("nets", {}):
+            problems.append(f"pour {n}: net {pour.get('net')!r} is not a net of the design")
+        if len(rect) != 4 or rect[0] >= rect[2] or rect[1] >= rect[3]:
+            problems.append(f"pour {n}: rect must be [x0, y0, x1, y1] with x0 < x1 and y0 < y1")
+        elif outline and (rect[0] < outline[0] + edge or rect[1] < outline[1] + edge or rect[2] > outline[2] - edge
+                          or rect[3] > outline[3] - edge):
+            problems.append(f"pour {n} ({pour.get('net')}): rect {rect} is not {edge} mm inside the outline {outline}")
+    pours = [(n, p) for n, p in enumerate((spec.get("board") or {}).get("pours") or [], start=1) if len(p.get("rect") or []) == 4]
+    for i, (n, a) in enumerate(pours):
+        for m, b in pours[i + 1:]:
+            ra, rb = a["rect"], b["rect"]
+            if a.get("net") != b.get("net") and a.get("layer", "F.Cu") == b.get("layer", "F.Cu") \
+                    and ra[0] < rb[2] and rb[0] < ra[2] and ra[1] < rb[3] and rb[1] < ra[3]:
+                problems.append(f"pours {n} ({a.get('net')}) and {m} ({b.get('net')}) overlap on {a.get('layer', 'F.Cu')}")
     refs = list(boxes)
     overhang = set((spec.get("board") or {}).get("edge_parts") or [])
     origin = {p["ref"]: p["pcb_xy"] for p in spec["parts"] if p.get("pcb_xy")}

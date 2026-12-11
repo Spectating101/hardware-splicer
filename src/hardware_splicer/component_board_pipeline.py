@@ -21,6 +21,10 @@ Design JSON::
 ``symbol_libs`` names the design's own symbol libraries, for parts KiCad's libraries lack; a ``lib_id`` then uses the
 name (``My_Parts:CN3791``). Paths are relative to the working directory.
 
+``board.pours`` ([{"net": "VBUS", "rect": [x0, y0, x1, y1], "layer": "F.Cu"}]) fills a rectangle with a net's copper,
+over the ground pour: the way to carry amperes into fine-pitch pads that a wide track cannot enter. A poured net's
+tracks are held to 0.3 mm. ``board.rules.hole_clearance`` overrides KiCad's 0.25 mm hole-to-copper rule.
+
 ``board.net_currents_a`` (amperes by net name or KiCad pattern) adds a net class per current, wide enough by IPC-2221 for a
 10 C rise, before routing; after routing the narrowest track on each of those nets is checked (``trace_capacity``).
 An explicit net class with the same pattern wins over the generated one.
@@ -46,6 +50,7 @@ from .routing_engine import resolve_kicad_python, route_pcb
 
 HELPER = Path(__file__).resolve().parent / "_pcbnew_helpers" / "build_component_board.py"
 PLACER = Path(__file__).resolve().parent / "_pcbnew_helpers" / "place_free_footprints.py"
+POUR_TRACK_MM = 0.3
 DEFAULT_RULES = {"clearance": 0.15, "track": 0.2, "min_track": 0.2, "via_d": 0.6, "via_drill": 0.3, "edge_clearance": 0.3}
 
 
@@ -157,7 +162,23 @@ def current_netclasses(board: dict[str, Any], rules: dict[str, Any]) -> list[dic
     taken = {p for nc in explicit for p in nc.get("patterns", [])}
     generated = trace_capacity.netclasses_for_currents(board.get("net_currents_a") or {}, min_track_mm=float(rules.get("track", 0.2)),
                                                        clearance_mm=max(0.2, float(rules.get("clearance", 0.15))))
+    poured = {str(p["net"]) for p in board.get("pours") or []}
+    for nc in generated:  # a poured net's current is carried by the pour; its tracks only tie pads in, and a track as
+        if any(pat.lstrip("*/") in poured for pat in nc["patterns"]):  # wide as the current asks cannot enter fine pads
+            nc.update(track=min(float(nc["track"]), POUR_TRACK_MM), via_d=0.8, via_drill=0.4,
+                      basis=nc.get("basis", "") + f"; the net has a pour, so tracks are held to {POUR_TRACK_MM} mm")
     return explicit + [nc for nc in generated if not set(nc["patterns"]) & taken]
+
+
+def pour_zones(board: dict[str, Any], readback: dict) -> list[dict[str, Any]]:
+    """``board.pours`` ([{"net", "rect": [x0, y0, x1, y1], "layer"}]) as zones that win over the ground pour."""
+    zones = []
+    for n, pour in enumerate(board.get("pours") or []):
+        x0, y0, x1, y1 = pour["rect"]
+        zones.append({"net": _netname(readback, str(pour["net"])), "layer": pour.get("layer", "F.Cu"),
+                      "polygon": [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "priority": 2, "clearance": 0.25,
+                      "solid_pads": True, "name": f"{pour['net']} pour {n + 1}"})
+    return zones
 
 
 def _trace_current(pcb: Path | str, board: dict[str, Any]) -> dict[str, Any] | None:
@@ -165,7 +186,13 @@ def _trace_current(pcb: Path | str, board: dict[str, Any]) -> dict[str, Any] | N
         return None
     from . import trace_capacity
 
-    return trace_capacity.check_routed(Path(pcb), board["net_currents_a"])
+    report = trace_capacity.check_routed(Path(pcb), board["net_currents_a"])
+    poured = {str(p["net"]) for p in board.get("pours") or []}
+    for finding in report["findings"]:  # the pour shares the current; its own width is not measured
+        if str(finding.get("net", "")).lstrip("/") in poured:
+            finding["severity"] = "info"
+            finding["message"] += " A pour on this net carries current too; the pour's narrowest width is not checked."
+    return report
 
 
 def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any], *, route_timeout_s: int = 600,
@@ -184,6 +211,7 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
         spec["stitch"] = {"net": gnd, "pitch": 4.0, "d": 0.6, "drill": 0.3, "avoid": []}
         spec["zones"] = [{"net": gnd, "layer": layer, "polygon": poly, "priority": 1, "clearance": 0.3, "solid_pads": True,
                           "name": f"GND {layer}"} for layer in ("F.Cu", "B.Cu")]
+    spec["zones"] = list(spec.get("zones") or []) + pour_zones(board, readback)
     spec_path = out / "pcb_spec.json"
     spec_path.write_text(json.dumps(spec, indent=1))
     placed = out / "placed.kicad_pcb"
