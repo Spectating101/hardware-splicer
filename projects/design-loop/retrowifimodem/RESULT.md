@@ -25,9 +25,15 @@ GPIO. It uses an L4931 regulator where the draft uses an MCP1700.
 
 ## Not a board to fabricate as is
 
-- The DE-9 sits inside the board edge. The layout linter requires every courtyard inside the outline, which is wrong
-  for a right-angle edge connector that must overhang; HS has no rule for edge connectors.
 - Case fit is unchecked: no Hammond 1593N dimensions, column cutouts or standoff positions are in the design.
 - Two of the four decoupling warnings are false (they count /SHDN and DIR, control pins tied to a rail, as supply
   pins); the other two are 6.0 mm and 5.0 mm against a 5 mm limit.
-- The review gate's remaining finding is a known false alarm of the supply-domain rule on modules with their own regulator.
+- The review gate's remaining finding was a false alarm of the supply-domain rule; the rule now reads a module's logic
+  level from its own 3V3 pin even when that pin is left open, and no longer fires on this board.
+
+## Connectors at the edge (later on 11 December)
+
+The layout lint used to require every courtyard inside the outline, which pushed the DE-9 inward. With `board.edge_parts`
+the designer moved the DE-9 and the barrel jack to hang over the rear edge (one job, one round, 13 minutes, 0.49 M
+tokens). Rebuilt: routed on the first attempt, DRC 0 errors, 2 warnings (the barrel jack's silkscreen at the board
+edge), parity 0. Whether the overhang matches the case wall is unchecked.

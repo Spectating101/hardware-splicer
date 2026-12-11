@@ -62,7 +62,7 @@
    "lib_id": "Connector:Barrel_Jack",
    "value": "5V_DC_IN",
    "footprint": "Connector_BarrelJack:BarrelJack_CUI_PJ-102AH_Horizontal",
-   "pcb_xy": [182.0, 115.0],
+   "pcb_xy": [182.0, 111.0],
    "pcb_rot": 180,
    "fields": {
     "MPN": "PJ-102AH"
@@ -73,7 +73,7 @@
    "lib_id": "Connector:DE9_Socket_MountingHoles",
    "value": "RS232_DCE",
    "footprint": "Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset4.94mm",
-   "pcb_xy": [119.0, 115.5],
+   "pcb_xy": [119.0, 110.5],
    "pcb_rot": 180,
    "fields": {
     "MPN": "1734354-1"
@@ -238,7 +238,7 @@
    "lib_id": "Device:C_Polarized",
    "value": "100uF 16V",
    "footprint": "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm",
-   "pcb_xy": [175.0, 122.0],
+   "pcb_xy": [175.0, 118.0],
    "pcb_rot": 0,
    "fields": {
     "MPN": "ECA-1CM101"
@@ -249,7 +249,7 @@
    "lib_id": "Device:C",
    "value": "100nF",
    "footprint": "Capacitor_THT:C_Disc_D3.0mm_W1.6mm_P2.50mm",
-   "pcb_xy": [181.5, 120.5],
+   "pcb_xy": [181.5, 116.5],
    "pcb_rot": 0,
    "fields": {
     "MPN": "C315C104K5R5TA"
@@ -574,6 +574,7 @@
  ],
  "board": {
   "outline_mm": [100, 100, 200, 160],
+  "edge_parts": ["J2", "J1"],
   "gnd_net": "GND",
   "net_currents_a": {
    "+5V": 1.0,
