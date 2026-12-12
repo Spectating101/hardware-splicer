@@ -127,10 +127,29 @@ An independent read by Gemini Hydrogen (web) raised four points; each was checke
   0.9 W. The loss figure is an estimate, not a measurement or simulation. A revision to the DPAK part was tried
   (Claude Sonnet 5.5 through the API, three rounds, US$0.35): it fits under HS's 45% courtyard limit only by replacing
   the battery's spring terminal with a screw terminal, which the brief rules out, so it was discarded. The designer
-  had moved from DPAK to SO-8 for the same reason. Open: a lower-charge 40 V P-FET in SO-8, or a larger board.
+  had moved from DPAK to SO-8 for the same reason. Fixed below.
 - **Surge diodes clamp above the chip's limits: true, and inherent.** CN3791 absolute maximum is 30 V on VCC and 6.5 V
   on BAT. A diode that stands off the 28 V working input cannot break down below 30 V, so the input diode protects the
   FET and capacitors more than the chip. The reference board fits no surge diodes.
 - **JST polarity: false.** Pin 1 positive, pin 2 ground is the SparkFun convention, which is what the design has.
   There is no formal standard; Adafruit-style packs are reported to match.
 - **Reverse battery: not in the brief.** Nothing protects against a reversed cell, on this design or the reference.
+
+## The switch FET, checked and changed (12 December)
+
+HS now estimates this itself (`fet_switching_loss`, `board.switching_fets`, tool `hs_fet_switching_loss`): edge time from
+the gate charge and the driver's rated edge, transition and conduction loss, junction temperature; the lint refuses a
+part within 25 C of its limit in 40 C air. On this board:
+
+| Part | Package | Edge | Loss at 28 V, 2 A | Junction in 40 C air |
+|---|---|---|---|---|
+| DMP4015SSS (the revision's) | SO-8, 88 C/W | 65 ns | 1.11 W | 137 C of 150 C: refused |
+| AOD4185 (the reference board's) | DPAK, 50 C/W | 38 ns | 0.66 W | 73 C of 175 C |
+| FDS4685 (now fitted) | SO-8, 125 C/W on minimum pad | 28 ns | 0.50 W | 102 C of 150 C |
+
+Asked for a part that passes in the same footprint, the designer (Claude Sonnet 5.5, API) named FDS4685 as a candidate
+but declined to enter figures it could not vouch for and returned the file unchanged (US$0.39, three of the four rounds
+wasted by the harness repeating the question). The figures were then read from onsemi's datasheet and the swap made by
+hand: value, MPN and the `switching_fets` figures only; footprint, nets and positions are unchanged, so the board was
+not rebuilt. The estimate is first-order (within about a factor of 1.5), not a simulation or a measurement. The
+design notes still describe the DMP4015SSS.
