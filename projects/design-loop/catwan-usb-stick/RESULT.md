@@ -35,3 +35,17 @@ Asked to fix positions itself (one Hydrogen job, 5 minutes, 0.30 M tokens, no ha
 | Decoupling warnings | 7 | 0 |
 | Routing | clean on the third attempt | clean on the first |
 | DRC | 0 errors, 1 warning | 0 errors, 6 warnings (5 silkscreen overlaps, 1 footprint differing from its library copy on J2) |
+
+## Plug pointed into the board (found 12 December)
+
+An independent read of the design by Gemini Hydrogen (web) found that the USB-A plug sat at x = 112 with rotation 0:
+8 mm inside the board, pointing inward, so the stick could not be plugged in. Checked against the KiCad footprint and
+true. The board had built DRC-clean and every HS check had passed; nothing in HS looked at which way a connector faces.
+
+- HS now refuses it: a connector whose footprint marks its board edge must sit with that line on the outline, and
+  every pad must be on the board (`design_lint.fixed_placement`).
+- The fix here was made by hand, not by the designer (both accounts' designer quota was used up): J1 turned 180 degrees
+  to [96.2, 112.5] and named in `board.edge_parts`. Rebuilt: routed on the first attempt, DRC 0 errors, 7 warnings,
+  parity 0.
+- The design notes gave a 92 mm outline where the design has 85 mm; notes corrected.
+- The same read said the 100 nF reset capacitor is too large for SWD; not verified, not changed.

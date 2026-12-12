@@ -64,10 +64,10 @@
    "value": "USB_A_Plug",
    "footprint": "Connector_USB:USB_A_CNCTech_1001-011-01101_Horizontal",
    "pcb_xy": [
-    112.0,
+    96.2,
     112.5
    ],
-   "pcb_rot": 0,
+   "pcb_rot": 180,
    "fields": {
     "MPN": "1001-011-01101"
    }
@@ -576,6 +576,9 @@
    "VBUS": 0.25,
    "3V3": 0.25
   },
-  "placement_hints": {}
+  "placement_hints": {},
+  "edge_parts": [
+   "J1"
+  ]
  }
 }

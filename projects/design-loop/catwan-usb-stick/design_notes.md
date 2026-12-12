@@ -55,7 +55,7 @@
 
 ## 6. Mechanical & Pin Mapping As Built
 
-- **Board Outline:** **92 mm × 25 mm** (`board.outline_mm = [100, 100, 192, 125]`), 2 copper layers with stitched `GND` pours on `F.Cu` and `B.Cu`, USB plug `J1` at `x = 100` and U.FL antenna connector `J2` at `x = 192`.
+- **Board Outline:** **85 mm × 25 mm** (`board.outline_mm = [100, 100, 185, 125]`), 2 copper layers with stitched `GND` pours on `F.Cu` and `B.Cu`, USB plug `J1` at `x = 100` and U.FL antenna connector `J2` at `x = 192`.
 - **Pin Table As Built (`U1` = `ATSAMD21E18A-A`, `U2` = `RFM95W-868S2`, `D2` = RX LED):**
 
 | SAMD21 Signal | SAMD21 Pin | Net | Destination | Destination Pin |
