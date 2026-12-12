@@ -98,9 +98,9 @@ def test_an_edge_part_may_hang_over_one_side_only():
     spec["parts"][1].update(pcb_xy=[120, 130])  # set back from every side
     assert "must reach a side" in design_lint.fixed_placement(spec)[0]
     spec["parts"][1].update(pcb_xy=[101, 101])  # a corner: two sides
-    assert design_lint.fixed_placement(spec)[0].startswith("D1: an edge part may cross one side")
-    spec["parts"][1].update(pcb_xy=[99, 120])  # origin off the board
-    assert design_lint.fixed_placement(spec)[0].startswith("D1: an edge part may cross one side")
+    assert any(p.startswith("D1: an edge part may cross one side") for p in design_lint.fixed_placement(spec))
+    spec["parts"][1].update(pcb_xy=[99, 120])  # a pad off the board
+    assert any("outside the outline" in p for p in design_lint.fixed_placement(spec))
 
 
 def test_a_symbol_drawn_as_several_units_gets_each_unit_on_the_sheet(tmp_path):
@@ -153,3 +153,18 @@ def test_a_pin_common_to_every_unit_is_wired_on_each_unit(tmp_path):
             kb.Pin("3", "EN", "input", 5.08, 0, 180, 0, False)]
     assert kb.symbol_units(pins) == [1, 2]
     assert kb.unit_xy((10, 10), 2, [1, 2]) == (10, 10 + kb.UNIT_PITCH) and kb.unit_xy((10, 10), 0, [1, 2]) == (10, 10)
+
+
+def _usb_plug(xy, rot, edge_parts=("J1",)):
+    return {"parts": [{"ref": "J1", "footprint": "Connector_USB:USB_A_CNCTech_1001-011-01101_Horizontal", "pcb_xy": xy, "pcb_rot": rot}],
+            "nets": {}, "board": {"outline_mm": [100, 100, 185, 125], "edge_parts": list(edge_parts)}}
+
+
+def test_a_plug_must_sit_with_its_marked_board_edge_on_the_outline_and_its_pads_on_the_board():
+    """CatWAN USB stick, 2026-12-12: the designer set the USB-A plug 8 mm inside the board pointing inward; the board built
+    clean and nothing said the stick could not be plugged in."""
+    inward = design_lint.fixed_placement(_usb_plug([112.0, 112.5], 0))
+    assert any("marks its board edge" in p for p in inward)
+    assert design_lint.fixed_placement(_usb_plug([96.2, 112.5], 180)) == []  # edge line on x = 100, plug off the board
+    flipped = design_lint.fixed_placement(_usb_plug([103.8, 112.5], 0))  # edge line on x = 100 but the pads hang off
+    assert any("outside the outline" in p for p in flipped)

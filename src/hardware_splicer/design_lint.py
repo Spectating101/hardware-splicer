@@ -119,6 +119,44 @@ def courtyard_box(footprint: str) -> tuple[float, float, float, float] | None:
     return (min(xs), min(ys), max(xs), max(ys)) if xs else None
 
 
+def board_edge_line(footprint: str) -> tuple[float, float, float, float] | None:
+    """The line a footprint draws for the board edge (KiCad marks it with the text 'PCB Edge' on a drawing layer), as
+    x0, y0, x1, y1 about the footprint's origin; None when the footprint has no such mark."""
+    lib, _, name = footprint.partition(":")
+    tree = kb.parse_sexpr((kb.footprint_dir() / f"{lib}.pretty" / f"{name}.kicad_mod").read_text(encoding="utf-8"))
+    kid = lambda node, tag: next((c for c in node if isinstance(c, list) and c and c[0] == tag), None)
+    mark = next((n for n in tree if isinstance(n, list) and n and n[0] == "fp_text" and len(n) > 2
+                 and re.search(r"(pcb|board)\s*edge", str(n[2]), re.I)), None)
+    if mark is None or not kid(mark, "at"):
+        return None
+    tx, ty = float(kid(mark, "at")[1]), float(kid(mark, "at")[2])
+    best: tuple[float, tuple[float, float, float, float]] | None = None
+    for node in tree:
+        if not isinstance(node, list) or not node or node[0] != "fp_line" or kid(node, "layer")[1] != kid(mark, "layer")[1]:
+            continue
+        x0, y0, x1, y1 = (float(v) for v in (*kid(node, "start")[1:3], *kid(node, "end")[1:3]))
+        length = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
+        if length < 2.0:
+            continue
+        away = abs((x1 - x0) * (y0 - ty) - (x0 - tx) * (y1 - y0)) / length
+        if best is None or away < best[0]:
+            best = (away, (x0, y0, x1, y1))
+    return best[1] if best and best[0] <= 3.0 else None
+
+
+def pad_points(footprint: str) -> list[tuple[str, float, float]]:
+    """Each pad's number and centre about the footprint's origin."""
+    lib, _, name = footprint.partition(":")
+    tree = kb.parse_sexpr((kb.footprint_dir() / f"{lib}.pretty" / f"{name}.kicad_mod").read_text(encoding="utf-8"))
+    out = []
+    for node in tree:
+        if isinstance(node, list) and node and node[0] == "pad":
+            at = next((c for c in node if isinstance(c, list) and c and c[0] == "at"), None)
+            if at:
+                out.append((str(node[1]), float(at[1]), float(at[2])))
+    return out
+
+
 def courtyard_mm(footprint: str) -> tuple[float, float] | None:
     """Width and height of the footprint's courtyard."""
     box = courtyard_box(footprint)
@@ -147,6 +185,27 @@ def fixed_placement(spec: dict[str, Any], gap: float = 0.3, edge: float = 0.5) -
             x0, y0, x1, y1 = y0, -x1, y1, -x0
         x, y = part["pcb_xy"]
         boxes[part["ref"]] = (x + x0, y + y0, x + x1, y + y1)
+        off = []
+        for number, px, py in (pad_points(part["footprint"]) if outline else []):
+            for _ in range(int(rot // 90)):
+                px, py = py, -px
+            if not (outline[0] <= x + px <= outline[2] and outline[1] <= y + py <= outline[3]):
+                off.append(number)
+        if off:
+            problems.append(f"{part['ref']}: pad(s) {', '.join(sorted(set(off)))} lie outside the outline {outline}")
+        line = board_edge_line(part["footprint"]) if outline else None
+        if line:  # the footprint says where the board edge runs: a plug or socket set anywhere else cannot be mated
+            ex0, ey0, ex1, ey1 = line
+            for _ in range(int(rot // 90)):
+                ex0, ey0, ex1, ey1 = ey0, -ex0, ey1, -ex1
+            ex0, ey0, ex1, ey1 = x + ex0, y + ey0, x + ex1, y + ey1
+            sides = ([outline[0], outline[2]] if abs(ex0 - ex1) < 1e-6 else []) + ([outline[1], outline[3]] if abs(ey0 - ey1) < 1e-6 else [])
+            at = ex0 if abs(ex0 - ex1) < 1e-6 else ey0
+            axis = "x" if abs(ex0 - ex1) < 1e-6 else "y"
+            if not any(abs(at - side) <= edge for side in sides):
+                problems.append(f"{part['ref']}: the footprint marks its board edge, which now runs along {axis} = {at:.2f}; that "
+                                f"line must lie on a side of the outline {outline} (within {edge} mm) with the connector's "
+                                f"mating end outside the board. Move or turn the part and name it in board.edge_parts.")
     for n, pour in enumerate((spec.get("board") or {}).get("pours") or [], start=1):
         rect = pour.get("rect") or []
         if str(pour.get("net", "")).lstrip("/") not in spec.get("nets", {}):
@@ -167,19 +226,17 @@ def fixed_placement(spec: dict[str, Any], gap: float = 0.3, edge: float = 0.5) -
                 problems.append(f"pours {n} ({a.get('net')}) and {m} ({b.get('net')}) overlap on {a.get('layer', 'F.Cu')}")
     refs = list(boxes)
     overhang = set((spec.get("board") or {}).get("edge_parts") or [])
-    origin = {p["ref"]: p["pcb_xy"] for p in spec["parts"] if p.get("pcb_xy")}
     for ref, (x0, y0, x1, y1) in boxes.items():
         if not outline:
             continue
         over = [x0 < outline[0] + edge, y0 < outline[1] + edge, x1 > outline[2] - edge, y1 > outline[3] - edge]
-        if ref in overhang:  # an edge connector's body hangs over one side; its origin (its pins) stays on the board
-            x, y = origin[ref]
+        if ref in overhang:  # an edge connector's body hangs over one side; its pads stay on the board (checked above)
             if not any(over):  # named as an edge part but set back from every side: a plug could not reach it
                 problems.append(f"{ref}: an edge part must reach a side of the outline {outline} (its courtyard within "
                                 f"{edge} mm of it, or over it); its courtyard is ({x0:.1f}, {y0:.1f}) to ({x1:.1f}, {y1:.1f})")
-            elif sum(over) > 1 or not (outline[0] <= x <= outline[2] and outline[1] <= y <= outline[3]):
-                problems.append(f"{ref}: an edge part may cross one side of the outline {outline} with its origin on the "
-                                f"board; its courtyard is ({x0:.1f}, {y0:.1f}) to ({x1:.1f}, {y1:.1f})")
+            elif sum(over) > 1:
+                problems.append(f"{ref}: an edge part may cross one side of the outline {outline}; its courtyard is "
+                                f"({x0:.1f}, {y0:.1f}) to ({x1:.1f}, {y1:.1f})")
         elif any(over):
             problems.append(f"{ref}: its courtyard ({x0:.1f}, {y0:.1f}) to ({x1:.1f}, {y1:.1f}) is not {edge} mm inside the "
                             f"outline {outline}")
