@@ -660,8 +660,7 @@
   "edge_parts": ["J1"],
   "pours": [
    {"net": "VBUS", "layer": "F.Cu", "rect": [105.6, 114.15, 122.3, 119.85]},
-   {"net": "VSW_MID", "layer": "F.Cu", "rect": [125.8, 115.3, 132.2, 119.0]},
-   {"net": "VSW_MID", "layer": "F.Cu", "rect": [128.2, 111.8, 129.8, 116.0]},
+   {"net": "VSW_MID", "layer": "F.Cu", "rect": [125.6, 111.8, 132.4, 124.0]},
    {"net": "VOUT", "layer": "F.Cu", "rect": [135.7, 115.3, 138.2, 120.2]},
    {"net": "VOUT", "layer": "F.Cu", "rect": [137.5, 116.6, 151.5, 121.2]}
   ],

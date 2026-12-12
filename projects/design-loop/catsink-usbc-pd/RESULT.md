@@ -22,7 +22,10 @@ HS now measures each pour: the narrowest width of the filled copper between the 
 (`trace_capacity.pour_widths`; the last 1 mm into each pad is not judged). On the final build: VBUS 2.44 mm (12 C rise
 at 5 A), VOUT 3.65 mm (6 C), and VSW_MID 1.64 mm between the two FETs' source pins (24 C), which the build reports as
 `pour_too_narrow_for_current` (1.85 mm keeps it under 20 C). The same pour measured 2.44 mm on the previous build:
-the routing differs between runs and a track took some of its room. Not sent back to the designer yet.
+the routing differs between runs and a track took some of its room. 
+Sent back to the designer with that finding (one job, one round, 4 minutes, 0.27 M tokens): it merged the two VSW_MID
+rects into one 6.8 x 12.2 mm pour. Rebuilt: routed on the first attempt, DRC 0 errors, 13 warnings, parity 0, no
+decoupling warnings; pours now VSW_MID 5.27 mm (3 C), VBUS 2.71 mm (10 C), VOUT 3.65 mm (6 C).
 
 ## Against the real board
 
@@ -39,6 +42,6 @@ Neither HS check raised either point.
 
 ## Not a board to fabricate as is
 
-- The VSW_MID pour is 1.64 mm at its narrowest (warning above); nothing checks the receptacle's and FETs' pad current.
+- Nothing checks the receptacle's and FETs' pad current, or the last 1 mm of copper into each pad.
 - The gate-voltage margin and the exact-voltage behaviour above are unreviewed design choices.
 - 13 silkscreen warnings; two ground stitching vias left dangling.
