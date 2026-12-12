@@ -100,3 +100,12 @@ def test_control_pins_tied_to_a_rail_are_not_judged_as_supply_pads():
     skip = cbp._non_supply_ic_pads(design)
     assert ("U1", "1") in skip and ("U1", "19") in skip  # DIR and the output enable
     assert ("U1", "20") not in skip and ("U1", "10") not in skip  # VCC and GND
+
+
+def test_ground_stitching_keeps_clear_of_power_pours():
+    from hardware_splicer import component_board_pipeline as cbp
+
+    pours = [{"net": "/VBUS", "polygon": [(110, 110), (120, 110), (120, 115), (110, 115)], "clearance": 0.25},
+             {"net": "/GND", "polygon": [(100, 100), (150, 100), (150, 140), (100, 140)]}]
+    avoid = cbp.stitch_avoid_for_pours(pours, "/GND")
+    assert len(avoid) == 1 and avoid[0][0] == pytest.approx((109.35, 109.35)) and avoid[0][2] == pytest.approx((120.65, 115.65))

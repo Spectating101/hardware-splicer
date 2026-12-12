@@ -248,6 +248,24 @@ def _trace_current(pcb: Path | str, board: dict[str, Any]) -> dict[str, Any] | N
     return report
 
 
+def stitch_avoid_for_pours(pours: list[dict[str, Any]], gnd_net: str, *, via_d: float = 0.6) -> list[list[tuple[float, float]]]:
+    """Expanded polygons around non-ground pours so ground stitching vias neither cut necks into power pours nor sit
+    unconnected on a pour's layer."""
+    avoid: list[list[tuple[float, float]]] = []
+    for z in pours:
+        if z.get("net") == gnd_net:
+            continue
+        poly = z.get("polygon") or []
+        if not poly:
+            continue
+        pad = via_d / 2 + float(z.get("clearance", 0.25)) + 0.1
+        xs = [float(p[0]) for p in poly]
+        ys = [float(p[1]) for p in poly]
+        x0, x1, y0, y1 = min(xs) - pad, max(xs) + pad, min(ys) - pad, max(ys) + pad
+        avoid.append([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    return avoid
+
+
 def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any], *, route_timeout_s: int = 600,
               route_attempts: int = 6) -> dict[str, Any]:
     rules = {**DEFAULT_RULES, **(board.get("rules") or {})}
@@ -262,7 +280,7 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
     if gnd:
         x0, y0, x1, y1 = outline
         poly = [(x0 + 0.4, y0 + 0.4), (x1 - 0.4, y0 + 0.4), (x1 - 0.4, y1 - 0.4), (x0 + 0.4, y1 - 0.4)]
-        spec["stitch"] = {"net": gnd, "pitch": 4.0, "d": 0.6, "drill": 0.3, "avoid": []}
+        spec["stitch"] = {"net": gnd, "pitch": 4.0, "d": 0.6, "drill": 0.3, "avoid": stitch_avoid_for_pours(pours, gnd)}
         spec["zones"] = [{"net": gnd, "layer": layer, "polygon": poly, "priority": 1, "clearance": 0.3, "solid_pads": True,
                           "name": f"GND {layer}"} for layer in ("F.Cu", "B.Cu")]
     spec["zones"] = list(spec.get("zones") or []) + pours
