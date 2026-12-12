@@ -91,3 +91,12 @@ def test_copper_is_not_called_when_freerouting_comes_back_clean(monkeypatch, tmp
     design, calls = _stub_stage(monkeypatch, tmp_path, drc_errors=0)
     res = cbp.pcb_stage(design, {}, tmp_path, {"outline_mm": [0, 0, 50, 40]}, route_attempts=2)
     assert res["ok"] and res["route_attempts"] == [0] and calls == [] and res.get("kicad_format") is None
+
+
+def test_control_pins_tied_to_a_rail_are_not_judged_as_supply_pads():
+    from hardware_splicer import component_board_pipeline as cbp, kicad_component_board as kb
+
+    design = kb.Design(name="t", title="t", parts=[kb.Part(ref="U1", lib_id="74xx:74HC245", value="74HCT245", footprint="")], nets={})
+    skip = cbp._non_supply_ic_pads(design)
+    assert ("U1", "1") in skip and ("U1", "19") in skip  # DIR and the output enable
+    assert ("U1", "20") not in skip and ("U1", "10") not in skip  # VCC and GND

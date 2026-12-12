@@ -39,6 +39,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 from dataclasses import replace
@@ -83,15 +84,48 @@ def _pcbnew(*args: str) -> str:
     return run.stdout
 
 
-def decoupling_report(board_path: Path, max_mm: float = 5.0) -> dict[str, Any] | None:
+_SUPPLY_PIN_NAME = re.compile(
+    r"^(?:[ADPI]?V(?:CC|DD|IN|OUT|BUS|BAT|SYS|REG|CORE|CAP|G)(?:_?(?:IN|OUT|IO|ANA|DIG|CORE|\d))?|V[+-]|BAT|3V3|3\.3V|5V|1V8|1\.8V)$",
+    re.I,
+)
+
+
+def _non_supply_ic_pads(design: kb.Design) -> set[tuple[str, str]]:
+    """IC pins whose schematic electrical type is signal/control (input, output, bidirectional, etc.), not supply,
+    unless the pin name itself explicitly names a supply/battery pin. Prevents control straps tied to a rail (such as
+    /SHDN, DIR, EN) or crystal/reset pins from triggering decoupling-capacitor distance warnings."""
+    skip: set[tuple[str, str]] = set()
+    for part in design.parts:
+        if not re.match(r"^(U|IC)\d", part.ref):
+            continue
+        try:
+            pins = kb.symbol_pins(kb.library_symbol(part.lib_id))
+        except (KeyError, FileNotFoundError):
+            continue
+        for pin in pins:
+            if pin.etype in ("power_in", "power_out", "passive", "unspecified"):
+                continue
+            if _SUPPLY_PIN_NAME.match(pin.name.strip()):
+                continue
+            skip.add((part.ref, str(pin.number)))
+    return skip
+
+
+def decoupling_report(board_path: Path, max_mm: float = 5.0, *, design: kb.Design | None = None) -> dict[str, Any] | None:
     """Nearest 1 uF-or-smaller capacitor to every IC supply pad (pcbnew). Over ``max_mm`` is HS's rule of thumb, not a
-    datasheet figure: makers ask for the capacitor 'as close as possible' to the pin."""
+    datasheet figure: makers ask for the capacitor 'as close as possible' to the pin. When ``design`` is given, signal
+    and control pins tied to a supply rail are excluded using the schematic symbol's pin types."""
     python = resolve_kicad_python() or "/usr/bin/python3"
     run = subprocess.run([python, str(HELPER.parent / "decoupling_report.py"), str(board_path), "--max-mm", str(max_mm)],
                          capture_output=True, text=True, timeout=300)
     if run.returncode != 0:
         return None
-    return json.loads(run.stdout)
+    report = json.loads(run.stdout)
+    if design is not None and report and "pads" in report:
+        skip = _non_supply_ic_pads(design)
+        if skip:
+            report["pads"] = [r for r in report["pads"] if (r["ic"], str(r["pad"])) not in skip]
+    return report
 
 
 def clear_silk_labels(board_path: Path, refs: tuple[str, ...] = ()) -> dict[str, Any] | None:
@@ -224,13 +258,14 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
         design = replace(design, parts=[replace(p, pcb_xy=centre) if p.pcb_xy is None else p for p in design.parts])
     spec = kb.pcb_spec(design, readback, outline_mm=outline, rules=rules, netclasses=current_netclasses(board, rules))
     gnd = _netname(readback, board.get("gnd_net", "GND")) if board.get("gnd_net", "GND") else None
+    pours = pour_zones(board, readback)
     if gnd:
         x0, y0, x1, y1 = outline
         poly = [(x0 + 0.4, y0 + 0.4), (x1 - 0.4, y0 + 0.4), (x1 - 0.4, y1 - 0.4), (x0 + 0.4, y1 - 0.4)]
         spec["stitch"] = {"net": gnd, "pitch": 4.0, "d": 0.6, "drill": 0.3, "avoid": []}
         spec["zones"] = [{"net": gnd, "layer": layer, "polygon": poly, "priority": 1, "clearance": 0.3, "solid_pads": True,
                           "name": f"GND {layer}"} for layer in ("F.Cu", "B.Cu")]
-    spec["zones"] = list(spec.get("zones") or []) + pour_zones(board, readback)
+    spec["zones"] = list(spec.get("zones") or []) + pours
     spec_path = out / "pcb_spec.json"
     spec_path.write_text(json.dumps(spec, indent=1))
     placed = out / "placed.kicad_pcb"
@@ -298,7 +333,7 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
                 "trace_current": _trace_current(copper["routed_board"], board),
                 "note": (f"FreeRouting left DRC errors in all {len(attempts)} attempts; Copper routed the same placement clean. "
                          "Its board is KiCad 10: export fabrication files with a KiCad 10 kicad-cli.")}
-    decoupling = decoupling_report(pcb)
+    decoupling = decoupling_report(pcb, design=design)
     far = [r for r in (decoupling or {}).get("pads", []) if r["over_limit"]]
     trace_current = _trace_current(pcb, board)
     return {"ok": not problems, "stage": "pcb", "pcb": str(pcb), "routing": routing_stats, "placement": placement,
