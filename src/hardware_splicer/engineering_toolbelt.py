@@ -544,6 +544,14 @@ def _trace_current(args, project):
     return _envelope(not problems, summary, res, problems=problems, boundary=res["claim_boundary"])
 
 
+def _fet_switching_loss(args, _project):
+    from . import fet_switching_loss
+    res = fet_switching_loss.estimate(args["fet"], args["driver"], vin_v=float(args["vin_v"]), current_a=float(args["current_a"]),
+                                      f_khz=float(args["f_khz"]), vout_v=args.get("vout_v"), ambient_c=float(args.get("ambient_c", 40)))
+    problems = [res["message"]] + res["notes"] if res["verdict"] != "ok" else []
+    return _envelope(res["verdict"] == "ok", res["message"], res, problems=problems, boundary=res["claim_boundary"])
+
+
 def _prism_route_metrics(args, project):
     from . import prism_route_metrics as prm
     proj_path = _readable(str(args["project"]), project)
@@ -2060,6 +2068,12 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "chart fit): temperature rise per net, and the width that keeps it under max_rise_c (default 20 C).",
              _obj({"pcb": {"type": "string"}, "net_currents_a": {"type": "object"}, "max_rise_c": {"type": "number"},
                    "copper_um": {"type": "number"}}, ["pcb", "net_currents_a"]), _trace_current),
+    ToolSpec("hs_fet_switching_loss", "Estimate a hard-switched power MOSFET's transition and conduction loss and junction "
+             "temperature from datasheet figures: fet {qgd_nc, qgs_nc, ciss_pf, rds_on_mohm, rth_ja_c_w, tj_max_c}, driver "
+             "{drive_current_a} or {rated_time_ns, rated_load_pf, swing_v}. First-order; flags a part within 25 C of its limit.",
+             _obj({"fet": {"type": "object"}, "driver": {"type": "object"}, "vin_v": {"type": "number"}, "current_a": {"type": "number"},
+                   "f_khz": {"type": "number"}, "vout_v": {"type": "number"}, "ambient_c": {"type": "number"}},
+                  ["fet", "driver", "vin_v", "current_a", "f_khz"]), _fet_switching_loss),
     ToolSpec("hs_prism_route_metrics", "Read-only per-net copper length, via spans, stackup, and differential-pair length skew "
              "via KiCAD-Prism's standalone Rust CLI (prism-kicad, Apache-2.0; zero KiCad dependency). The skew limit depends on the "
              "interface: pass interface_class (usb_high_speed 3.81 mm; usb_full_speed has no sourced length limit) for every pair, "

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from . import component_board_pipeline as cbp
+from . import fet_switching_loss
 from . import kicad_component_board as kb
 
 
@@ -321,6 +322,15 @@ def lint(spec: dict[str, Any], out: Path | None = None) -> dict[str, Any]:
                 f"parts' courtyards cover {room['fill']:.0%} of the board ({room['parts_mm2']} of {room['board_mm2']} mm2); "
                 f"over {MAX_FILL:.0%} HS cannot place and route them on one side. Choose smaller packages for the largest: "
                 + ", ".join(room["largest"])]
+    switching = fet_switching_loss.check_design(spec)
+    if switching:
+        result["switching_fets"] = switching
+        bad = [r["message"] + (". " + "; ".join(r["notes"]) if r.get("notes") else "") for r in switching if r["verdict"] in ("over", "marginal", "error")]
+        if bad:
+            result["ok"] = False
+            result["problems"] = result["problems"] + [
+                b + ". Choose a part with less gate charge or a package with lower thermal resistance, or lower the frequency."
+                if "not a part" not in b and "missing" not in b else b for b in bad]
     return result
 
 
