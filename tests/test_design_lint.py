@@ -178,3 +178,26 @@ def test_fill_counts_the_on_board_part_of_a_placed_courtyard_and_allows_more_whe
     loose = _usb_plug([140.0, 112.5], 180)
     loose["parts"].append({"ref": "R1", "footprint": "Resistor_SMD:R_0603_1608Metric"})
     assert design_lint.fit(loose)["max_fill"] == design_lint.MAX_FILL
+
+
+def test_a_symbol_taller_than_a_grid_cell_gets_the_room_its_pins_need():
+    """I2C expander Pmod, 2026-12-12: a 32-pin symbol 63 mm tall sat on a 38.1 mm grid, its pins landed on the parts
+    above and below, and KiCad read supply and ground back as one net."""
+    spec = {"name": "t", "nets": {}, "parts": [{"ref": f"R{n}", "lib_id": "Device:R"} for n in range(1, 7)]
+            + [{"ref": "J1", "lib_id": "Connector_Generic:Conn_01x40"}] + [{"ref": f"C{n}", "lib_id": "Device:C"} for n in range(1, 8)]}
+    at = {p["ref"]: p["sch_xy"] for p in design_lint.grid_schematic(spec)["parts"]}
+    assert at["R1"] == [50.8, 38.1] and at["R2"] == [88.9, 38.1]  # small symbols keep the old grid
+    assert at["J1"][1] - at["R1"][1] > 19.05 + 50.8 and at["C6"][1] - at["J1"][1] > 19.05 + 50.8  # 40 pins reach 50.8 mm each way
+    assert at["C1"][1] == at["J1"][1] and all(round(v / 1.27, 6) == round(v / 1.27) for xy in at.values() for v in xy)
+
+
+def test_supply_and_ground_on_neighbouring_connector_pins_stay_two_nets():
+    """I2C expander Pmod, 2026-12-12: GND and VCC are pins 5 and 6 of the Pmod header and both are fed from off the board;
+    the two power flags' stubs overlapped and KiCad read the supply and ground back as one net."""
+    spec = {"name": "t", "title": "t", "power_flag_nets": ["VCC", "GND"], "unused": ["J1.1", "J1.2", "J1.3", "J1.4"],
+            "parts": [{"ref": "J1", "lib_id": "Connector_Generic:Conn_01x06", "value": "PMOD",
+                       "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical"},
+                      {"ref": "C1", "lib_id": "Device:C", "value": "100nF", "footprint": "Capacitor_SMD:C_0402_1005Metric"}],
+            "nets": {"GND": ["J1.5", "C1.2"], "VCC": ["J1.6", "C1.1"]}}
+    result = design_lint.lint(spec)
+    assert result["ok"], result["problems"]

@@ -26,21 +26,49 @@ from . import kicad_component_board as kb
 
 
 def grid_schematic(spec: dict[str, Any], pitch: float = 38.1, columns: int = 6) -> dict[str, Any]:
-    """The same design with every part that has no ``sch_xy`` put on a grid clear of the placed ones."""
-    parts, free, tall = [], 0, []
+    """The same design with every part that has no ``sch_xy`` put on a grid clear of the placed ones. A symbol larger
+    than a grid cell (a 32-pin chip, a long connector) gets a cell as wide and as tall as its pins need, so its pins
+    never land on a neighbour's."""
+    parts, tall = [], []
     top = max((p["sch_xy"][1] for p in spec["parts"] if p.get("sch_xy")), default=0) + pitch
+    x, column, row_top, row_height = 50.8 - pitch / 2, 0, top - pitch / 2, pitch
     for part in spec["parts"]:
         if not part.get("sch_xy"):
             if _unit_count(part.get("lib_id", "")) > 1:  # its units go in a column: below the grid, one column each
                 tall.append(part)
                 continue
-            part = {**part, "sch_xy": [50.8 + (free % columns) * pitch, top + (free // columns) * pitch]}
-            free += 1
+            width, height = _cell(part.get("lib_id", ""), pitch)
+            if column == columns:
+                x, column, row_top, row_height = 50.8 - pitch / 2, 0, row_top + row_height, pitch
+            row_height = max(row_height, height)
+            part = {**part, "sch_xy": [round(x + width / 2, 2), None], "_row": row_top, "_height": height}
+            x, column = x + width, column + 1
         parts.append(part)
-    below = top + (-(-free // columns)) * pitch
+    rows: dict[float, float] = {}
+    for part in parts:
+        if "_row" in part:
+            rows[part["_row"]] = max(rows.get(part["_row"], pitch), part["_height"])
+    y, row_y = top - pitch / 2, {}
+    for row in sorted(rows):  # a tall symbol makes its whole row tall, and pushes the rows below it down
+        row_y[row] = round(y + rows[row] / 2, 2)
+        y += rows[row]
+    parts = [{**{k: v for k, v in p.items() if k not in ("_row", "_height")}, "sch_xy": [p["sch_xy"][0], row_y[p["_row"]]]}
+             if "_row" in p else p for p in parts]
+    below = y + pitch / 2
     by_ref = {p["ref"]: {**p, "sch_xy": [50.8 + n * pitch, below]} for n, p in enumerate(tall)}
     order = [p["ref"] for p in spec["parts"]]
     return {**spec, "parts": sorted(parts + list(by_ref.values()), key=lambda p: order.index(p["ref"]))}
+
+
+def _cell(lib_id: str, pitch: float, margin: float = 12.7) -> tuple[float, float]:
+    """Width and height of the grid cell a symbol needs: its pins' extent plus room for the net labels, in whole
+    100-mil pairs so the symbol's origin stays on the grid, and never less than one ``pitch``."""
+    try:
+        pins = kb.symbol_pins(kb.library_symbol(lib_id))
+    except Exception:  # an unknown symbol is reported by the lint itself
+        return pitch, pitch
+    need = lambda reach: max(pitch, -(-(2 * (reach + margin)) // 5.08) * 5.08)
+    return need(max((abs(pin.x) for pin in pins), default=0.0)), need(max((abs(pin.y) for pin in pins), default=0.0))
 
 
 def _unit_count(lib_id: str) -> int:
