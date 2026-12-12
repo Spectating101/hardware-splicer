@@ -201,25 +201,14 @@
    }
   },
   {
-   "ref": "R1",
-   "lib_id": "Device:R",
-   "value": "0",
-   "footprint": "Resistor_SMD:R_0603_1608Metric",
-   "pcb_xy": [118.5, 106.4],
-   "pcb_rot": 0,
-   "fields": {
-    "MPN": "RC0603JR-070RL"
-   }
-  },
-  {
    "ref": "R2",
    "lib_id": "Device:R",
-   "value": "100k",
+   "value": "5.1k",
    "footprint": "Resistor_SMD:R_0603_1608Metric",
    "pcb_xy": [118.5, 108.6],
    "pcb_rot": 0,
    "fields": {
-    "MPN": "RC0603FR-07100KL"
+    "MPN": "RC0603FR-075K1L"
    }
   },
   {
@@ -280,12 +269,12 @@
   {
    "ref": "R8",
    "lib_id": "Device:R",
-   "value": "1k",
+   "value": "10k",
    "footprint": "Resistor_SMD:R_0603_1608Metric",
    "pcb_xy": [124.0, 110.5],
    "pcb_rot": 0,
    "fields": {
-    "MPN": "RC0603FR-071KL"
+    "MPN": "RC0603FR-0710KL"
    }
   },
   {
@@ -442,6 +431,17 @@
    "fields": {
     "MPN": "RC0603FR-0749K9L"
    }
+  },
+  {
+   "ref": "D4",
+   "lib_id": "Device:D_Zener",
+   "value": "BZT52C10",
+   "footprint": "Diode_SMD:D_SOD-123",
+   "pcb_xy": [127.35, 108.0],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "BZT52C10-7-F"
+   }
   }
  ],
  "nets": {
@@ -470,7 +470,8 @@
    "Q2.1",
    "Q2.2",
    "Q2.3",
-   "R22.1"
+   "R22.1",
+   "D4.1"
   ],
   "VOUT": [
    "Q2.5",
@@ -518,7 +519,6 @@
    "C1.1",
    "C2.1",
    "C3.1",
-   "R1.1",
    "R9.1",
    "R16.1",
    "R17.1",
@@ -551,11 +551,11 @@
    "R8.2",
    "R22.2",
    "Q1.4",
-   "Q2.4"
+   "Q2.4",
+   "D4.2"
   ],
   "VBUS_MIN": [
    "U1.1",
-   "R1.2",
    "R2.1"
   ],
   "VBUS_MAX": [

@@ -45,3 +45,17 @@ Neither HS check raised either point.
 - Nothing checks the receptacle's and FETs' pad current, or the last 1 mm of copper into each pad.
 - The gate-voltage margin and the exact-voltage behaviour above are unreviewed design choices.
 - 13 silkscreen warnings; two ground stitching vias left dangling.
+
+## Outside read and second revision (12 December)
+
+An independent read by Gemini Hydrogen (web) raised four points. Two hold and were sent back: VBUS_MIN strapped above
+VBUS_MAX makes the sink accept only the exact switch voltage (datasheet Table 2 note 1; HS's gate had rated this
+"probably fine"), and the FET gates had no clamp against the full bus voltage. Both are what the real board does
+differently. One was false (pours trapping the CC and gate pads: the board routes with nothing unconnected) and one is
+outside the brief (no overcurrent protection).
+
+The designer for this revision was Claude Sonnet 5.5 through the API, because the Gemini designer quota was used up:
+one round, US$0.135 (an earlier run was lost to a harness fault, US$0.48). It removed R1, set R2 to 5.1k to GND, added
+a 10 V Zener D4 from VSW_MID to FET_GATE and raised R8 to 10k; nothing else changed. Rebuilt: routed on the first
+attempt, DRC 0 errors, 11 warnings, parity 0; pours VSW_MID 5.27 mm, VBUS 2.70 mm, VOUT 3.71 mm. The FET's gate
+rating was taken from the reviewer, not read from its datasheet.
