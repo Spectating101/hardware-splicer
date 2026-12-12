@@ -48,4 +48,4 @@ true. The board had built DRC-clean and every HS check had passed; nothing in HS
   to [96.2, 112.5] and named in `board.edge_parts`. Rebuilt: routed on the first attempt, DRC 0 errors, 7 warnings,
   parity 0.
 - The design notes gave a 92 mm outline where the design has 85 mm; notes corrected.
-- The same read said the 100 nF reset capacitor is too large for SWD; not verified, not changed.
+- The same read said the 100 nF reset capacitor is too large for SWD. Microchip's schematic checklists for the sibling SAM L22 and SAM R30 give 100 nF with a 10 k pull-up as the typical reset circuit; the SAM D21's own checklist was not read. Not changed.

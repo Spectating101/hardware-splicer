@@ -115,3 +115,22 @@ overlap and the board edge (`design_lint.fixed_placement`); HS placed the remain
 
 Still open: the one narrow track, the silkscreen overlaps, and nothing here checks the loop area or thermal copper,
 so this is a better layout by HS's own measures, not a reviewed converter layout.
+
+## Outside read (12 December)
+
+An independent read by Gemini Hydrogen (web) raised four points; each was checked against the datasheets.
+
+- **Switch FET runs hot at the top of the input range: holds, not fixed.** The revision's DMP4015SSS (SO-8) has Ciss
+  4234 pF, Qgd 13.5 nC, 1.45 W at 88 C/W (Diodes DS35416). The CN3791 rates its driver at 40 ns into 2000 pF with a
+  6.3 V swing. The reference board's AOD4185 (DPAK) has Ciss 2550 pF, Qgd 8.6 nC, 50 C/W. Estimated transition loss
+  at 28 V, 2 A, 300 kHz with about 80 ns edges is 1.3 W, near the SO-8's limit in a 25 C room; at an 18 V panel about
+  0.9 W. The loss figure is an estimate, not a measurement or simulation. A revision to the DPAK part was tried
+  (Claude Sonnet 5.5 through the API, three rounds, US$0.35): it fits under HS's 45% courtyard limit only by replacing
+  the battery's spring terminal with a screw terminal, which the brief rules out, so it was discarded. The designer
+  had moved from DPAK to SO-8 for the same reason. Open: a lower-charge 40 V P-FET in SO-8, or a larger board.
+- **Surge diodes clamp above the chip's limits: true, and inherent.** CN3791 absolute maximum is 30 V on VCC and 6.5 V
+  on BAT. A diode that stands off the 28 V working input cannot break down below 30 V, so the input diode protects the
+  FET and capacitors more than the chip. The reference board fits no surge diodes.
+- **JST polarity: false.** Pin 1 positive, pin 2 ground is the SparkFun convention, which is what the design has.
+  There is no formal standard; Adafruit-style packs are reported to match.
+- **Reverse battery: not in the brief.** Nothing protects against a reversed cell, on this design or the reference.
