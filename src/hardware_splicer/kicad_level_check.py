@@ -166,6 +166,14 @@ def supplies(comps: dict[str, Any], nets: dict[str, list[dict[str, str]]]) -> di
     for net, nodes in nets.items():
         v = _rail(net)
         if v is None or v <= 0:
+            # A module's own rail pin left open or on an unnamed net (a D1 mini's 3V3 pin with nothing on it) still says
+            # what the module makes: the pin's own name gives the voltage.
+            for n in nodes:
+                named = _rail(n["function"] or "")
+                kind = n["type"].split("+")[0]
+                if named and (kind == "power_out" or (kind in ("bidirectional", "passive", "power_in")
+                                                           and OWN_RAIL.match(n["function"] or ""))):
+                    made.setdefault(n["ref"], set()).add(named)
             continue
         for n in nodes:
             if n["type"] == "power_in" or (n["type"] == "passive" and SUPPLY_PIN.match(n["function"] or "")):

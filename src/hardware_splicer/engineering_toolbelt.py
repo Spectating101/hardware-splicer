@@ -544,6 +544,14 @@ def _trace_current(args, project):
     return _envelope(not problems, summary, res, problems=problems, boundary=res["claim_boundary"])
 
 
+def _fet_switching_loss(args, _project):
+    from . import fet_switching_loss
+    res = fet_switching_loss.estimate(args["fet"], args["driver"], vin_v=float(args["vin_v"]), current_a=float(args["current_a"]),
+                                      f_khz=float(args["f_khz"]), vout_v=args.get("vout_v"), ambient_c=float(args.get("ambient_c", 40)))
+    problems = [res["message"]] + res["notes"] if res["verdict"] != "ok" else []
+    return _envelope(res["verdict"] == "ok", res["message"], res, problems=problems, boundary=res["claim_boundary"])
+
+
 def _prism_route_metrics(args, project):
     from . import prism_route_metrics as prm
     proj_path = _readable(str(args["project"]), project)
@@ -676,6 +684,31 @@ def _review_schematic(args, project):
         problems += [f"{label} {f.get('rule') or f.get('type')}: {f.get('message')}" for f in other.get("findings", [])
                      if f.get("severity") == "error"]
     return _envelope(True, "; ".join(parts), res, problems=problems)
+
+
+def _lint_board_design(args, project):
+    from . import design_lint
+    res = design_lint.lint(args["design"])
+    room = res.get("fit") or {}
+    summary = (f"{args['design'].get('name', 'design')}: " + ("ready for hs_component_board" if res["ok"] else
+               f"{len(res['problems'])} problem(s) at the {res.get('stage', 'design')} stage")
+               + (f"; parts cover {room['fill']:.0%} of the board" if room else ""))
+    return _envelope(res["ok"], summary, res, problems=list(res["problems"]),
+                     boundary="Names, pins, pads, KiCad's read-back netlist, ERC and board fill only. It does not judge the "
+                              "circuit: review the built schematic with hs_component_board's review option.")
+
+
+def _check_design_brief(args, project):
+    from . import brief_check
+    res = brief_check.check(args["brief"], args["design"], notes=args.get("notes") or "")
+    if not res.get("ran"):
+        return _envelope(False, f"brief check did not run: {res.get('why')}", res, problems=[str(res.get("why"))],
+                         boundary=res["claim_boundary"])
+    c = res["counts"]
+    open_rows = [f"{r['status'].replace('_', ' ')}: {r['requirement']} ({r['why']})" for r in res["requirements"]
+                 if r["status"] == "not_met"]
+    return _envelope(res["ok"], f"{c['met']} requirement(s) met, {c['not_met']} not met, {c['cannot_tell']} cannot be told "
+                     f"from the design", res, problems=open_rows, boundary=res["claim_boundary"])
 
 
 def _component_board(args, project):
@@ -2035,6 +2068,12 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "chart fit): temperature rise per net, and the width that keeps it under max_rise_c (default 20 C).",
              _obj({"pcb": {"type": "string"}, "net_currents_a": {"type": "object"}, "max_rise_c": {"type": "number"},
                    "copper_um": {"type": "number"}}, ["pcb", "net_currents_a"]), _trace_current),
+    ToolSpec("hs_fet_switching_loss", "Estimate a hard-switched power MOSFET's transition and conduction loss and junction "
+             "temperature from datasheet figures: fet {qgd_nc, qgs_nc, ciss_pf, rds_on_mohm, rth_ja_c_w, tj_max_c}, driver "
+             "{drive_current_a} or {rated_time_ns, rated_load_pf, swing_v}. First-order; flags a part within 25 C of its limit.",
+             _obj({"fet": {"type": "object"}, "driver": {"type": "object"}, "vin_v": {"type": "number"}, "current_a": {"type": "number"},
+                   "f_khz": {"type": "number"}, "vout_v": {"type": "number"}, "ambient_c": {"type": "number"}},
+                  ["fet", "driver", "vin_v", "current_a", "f_khz"]), _fet_switching_loss),
     ToolSpec("hs_prism_route_metrics", "Read-only per-net copper length, via spans, stackup, and differential-pair length skew "
              "via KiCAD-Prism's standalone Rust CLI (prism-kicad, Apache-2.0; zero KiCad dependency). The skew limit depends on the "
              "interface: pass interface_class (usb_high_speed 3.81 mm; usb_full_speed has no sourced length limit) for every pair, "
@@ -2080,6 +2119,18 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                                                          "enum": ["kicad_erc", "kicad_happy", "model_read", "settle"]}}},
                   ["schematic"]),
              _review_schematic),
+    ToolSpec("hs_lint_board_design", "Check a component-level JSON design before hs_component_board: every wrong symbol, "
+             "footprint or pin comes back with the nearest real names or the symbol's actual pins, symbol pins with no pad "
+             "in the footprint, then pin coverage, read-back parity, ERC and how much of the board the parts cover.",
+             _obj({"design": {"type": "object"}}, ["design"]), _lint_board_design,
+             check_key=lambda a: f"board_lint:{(a.get('design') or {}).get('name')}"),
+    ToolSpec("hs_check_design_brief", "Check a component-level JSON design against the brief it was made from: every stated "
+             "requirement, in the brief's own words, judged met, not met or not tellable from the design, with the parts cited. "
+             "HS drops requirements whose words are not in the brief and parts that are not in the design.",
+             _obj({"brief": {"type": "string"}, "design": {"type": "object"},
+                   "notes": {"type": "string", "description": "the designer's own account (chosen current, ratings)"}},
+                  ["brief", "design"]), _check_design_brief,
+             check_key=lambda a: f"brief:{(a.get('design') or {}).get('name')}"),
     ToolSpec("hs_component_board", "Build a board from a component-level JSON design: schematic from the KiCad libraries with "
              "read-back parity and ERC; optionally the PCB (parts without pcb_xy are placed by HS by connectivity, steered by "
              "board.placement_hints; FreeRouted, re-routed until DRC and schematic parity pass, up to 6 tries), and fab files.",

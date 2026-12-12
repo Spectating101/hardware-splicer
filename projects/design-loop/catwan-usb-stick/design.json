@@ -1,0 +1,584 @@
+{
+ "name": "catwan_usb_stick",
+ "title": "CatWAN USB-Stick LoRa Sniffer and Transceiver (SAMD21E18A + RFM95W)",
+ "parts": [
+  {
+   "ref": "U1",
+   "lib_id": "MCU_Microchip_SAMD:ATSAMD21E18A-A",
+   "value": "ATSAMD21E18A-A",
+   "footprint": "Package_QFP:TQFP-32_7x7mm_P0.8mm",
+   "pcb_xy": [
+    141.0,
+    112.5
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "ATSAMD21E18A-AU"
+   }
+  },
+  {
+   "ref": "U2",
+   "lib_id": "RF_Module:RFM95W-868S2",
+   "value": "RFM95W-868S2",
+   "footprint": "RF_Module:HOPERF_RFM9XW_SMD",
+   "pcb_xy": [
+    167.7,
+    112.5
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RFM95W-868S2"
+   }
+  },
+  {
+   "ref": "U3",
+   "lib_id": "Regulator_Linear:AP2112K-3.3",
+   "value": "AP2112K-3.3",
+   "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+   "pcb_xy": [
+    128.0,
+    117.5
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "AP2112K-3.3TRG1"
+   }
+  },
+  {
+   "ref": "U4",
+   "lib_id": "Power_Protection:USBLC6-2SC6",
+   "value": "USBLC6-2SC6",
+   "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+   "pcb_xy": [
+    126.0,
+    108.5
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "USBLC6-2SC6"
+   }
+  },
+  {
+   "ref": "J1",
+   "lib_id": "Connector:USB_A",
+   "value": "USB_A_Plug",
+   "footprint": "Connector_USB:USB_A_CNCTech_1001-011-01101_Horizontal",
+   "pcb_xy": [
+    96.2,
+    112.5
+   ],
+   "pcb_rot": 180,
+   "fields": {
+    "MPN": "1001-011-01101"
+   }
+  },
+  {
+   "ref": "J2",
+   "lib_id": "Connector:Conn_Coaxial",
+   "value": "U.FL_RF",
+   "footprint": "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical",
+   "pcb_xy": [
+    182.2,
+    119.5
+   ],
+   "pcb_rot": 180,
+   "fields": {
+    "MPN": "U.FL-R-SMT-1(10)"
+   }
+  },
+  {
+   "ref": "J3",
+   "lib_id": "Connector_Generic:Conn_01x05",
+   "value": "SWD_HEADER",
+   "footprint": "Connector_PinHeader_1.27mm:PinHeader_1x05_P1.27mm_Vertical",
+   "pcb_xy": [
+    146.0,
+    102.5
+   ],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "M50-3500542"
+   }
+  },
+  {
+   "ref": "SW1",
+   "lib_id": "Switch:SW_Push",
+   "value": "RESET",
+   "footprint": "Button_Switch_SMD:SW_SPST_B3U-1000P",
+   "pcb_xy": [
+    155.5,
+    103.0
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "B3U-1000P"
+   }
+  },
+  {
+   "ref": "Y1",
+   "lib_id": "Device:Crystal",
+   "value": "32.768kHz",
+   "footprint": "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm",
+   "pcb_xy": [
+    134.3,
+    110.1
+   ],
+   "pcb_rot": 270,
+   "fields": {
+    "MPN": "FC-135 32.7680KA-A3"
+   }
+  },
+  {
+   "ref": "C1",
+   "lib_id": "Device:C",
+   "value": "18pF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    133.9,
+    106.9
+   ],
+   "pcb_rot": 180,
+   "fields": {
+    "MPN": "CL10C180JB8NNNC"
+   }
+  },
+  {
+   "ref": "C2",
+   "lib_id": "Device:C",
+   "value": "18pF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    133.9,
+    113.3
+   ],
+   "pcb_rot": 180,
+   "fields": {
+    "MPN": "CL10C180JB8NNNC"
+   }
+  },
+  {
+   "ref": "C3",
+   "lib_id": "Device:C",
+   "value": "4.7uF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    126.5,
+    114.6
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "CL10A475KP8NNNC"
+   }
+  },
+  {
+   "ref": "C4",
+   "lib_id": "Device:C",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    124.9,
+    117.5
+   ],
+   "pcb_rot": 270,
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "C5",
+   "lib_id": "Device:C",
+   "value": "4.7uF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    130.0,
+    114.6
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "CL10A475KP8NNNC"
+   }
+  },
+  {
+   "ref": "C6",
+   "lib_id": "Device:C",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    131.1,
+    117.5
+   ],
+   "pcb_rot": 270,
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "C7",
+   "lib_id": "Device:C",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    138.6,
+    118.8
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "C8",
+   "lib_id": "Device:C",
+   "value": "1uF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    141.0,
+    105.4
+   ],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "CL10A105KB8NNNC"
+   }
+  },
+  {
+   "ref": "C9",
+   "lib_id": "Device:C",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    178.0,
+    110.1
+   ],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "C10",
+   "lib_id": "Device:C",
+   "value": "10uF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    178.0,
+    113.5
+   ],
+   "pcb_rot": 270,
+   "fields": {
+    "MPN": "CL10A106KP8NNNC"
+   }
+  },
+  {
+   "ref": "C11",
+   "lib_id": "Device:C",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    142.8,
+    105.4
+   ],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "C12",
+   "lib_id": "Device:C",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    139.2,
+    105.4
+   ],
+   "pcb_rot": 90,
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "C13",
+   "lib_id": "Device:C",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "pcb_xy": [
+    126.3,
+    105.7
+   ],
+   "pcb_rot": 180,
+   "fields": {
+    "MPN": "CL10B104KB8NNNC"
+   }
+  },
+  {
+   "ref": "R1",
+   "lib_id": "Device:R",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [
+    146.0,
+    105.6
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-0710KL"
+   }
+  },
+  {
+   "ref": "R2",
+   "lib_id": "Device:R",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [
+    155.5,
+    117.2
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-0710KL"
+   }
+  },
+  {
+   "ref": "R3",
+   "lib_id": "Device:R",
+   "value": "470",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [
+    143.5,
+    122.0
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-07470RL"
+   }
+  },
+  {
+   "ref": "D1",
+   "lib_id": "Device:LED",
+   "value": "PWR green",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "pcb_xy": [
+    148.0,
+    122.0
+   ],
+   "pcb_rot": 180,
+   "fields": {
+    "MPN": "KT-0603G"
+   }
+  },
+  {
+   "ref": "R4",
+   "lib_id": "Device:R",
+   "value": "680",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "pcb_xy": [
+    143.5,
+    119.2
+   ],
+   "pcb_rot": 0,
+   "fields": {
+    "MPN": "RC0603FR-07680RL"
+   }
+  },
+  {
+   "ref": "D2",
+   "lib_id": "Device:LED",
+   "value": "RX red",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "pcb_xy": [
+    148.0,
+    119.2
+   ],
+   "pcb_rot": 180,
+   "fields": {
+    "MPN": "KT-0603R"
+   }
+  }
+ ],
+ "nets": {
+  "VBUS": [
+   "J1.1",
+   "U3.1",
+   "U3.3",
+   "U4.5",
+   "C3.1",
+   "C4.1",
+   "C13.1"
+  ],
+  "3V3": [
+   "U3.5",
+   "U1.9",
+   "U1.30",
+   "U2.13",
+   "J3.1",
+   "R1.1",
+   "R2.1",
+   "R3.1",
+   "C5.1",
+   "C6.1",
+   "C7.1",
+   "C9.1",
+   "C10.1",
+   "C12.1"
+  ],
+  "GND": [
+   "J1.4",
+   "J1.5",
+   "U3.2",
+   "U4.2",
+   "U1.10",
+   "U1.28",
+   "U2.1",
+   "U2.8",
+   "U2.10",
+   "J2.2",
+   "J3.4",
+   "SW1.2",
+   "C1.2",
+   "C2.2",
+   "C3.2",
+   "C4.2",
+   "C5.2",
+   "C6.2",
+   "C7.2",
+   "C8.2",
+   "C9.2",
+   "C10.2",
+   "C11.2",
+   "C12.2",
+   "C13.2",
+   "D1.1",
+   "D2.1"
+  ],
+  "VDDCORE": [
+   "U1.29",
+   "C8.1"
+  ],
+  "USB_DM": [
+   "J1.2",
+   "U4.1",
+   "U4.6",
+   "U1.23"
+  ],
+  "USB_DP": [
+   "J1.3",
+   "U4.3",
+   "U4.4",
+   "U1.24"
+  ],
+  "XIN32": [
+   "U1.1",
+   "Y1.1",
+   "C1.1"
+  ],
+  "XOUT32": [
+   "U1.2",
+   "Y1.2",
+   "C2.1"
+  ],
+  "MCU_RESET": [
+   "U1.26",
+   "R1.2",
+   "C11.1",
+   "SW1.1",
+   "J3.5"
+  ],
+  "SWDIO": [
+   "U1.32",
+   "J3.2"
+  ],
+  "SWCLK": [
+   "U1.31",
+   "J3.3"
+  ],
+  "RFM_DIO0": [
+   "U1.5",
+   "U2.14"
+  ],
+  "RFM_DIO1": [
+   "U1.22",
+   "U2.15"
+  ],
+  "RFM_DIO2": [
+   "U1.25",
+   "U2.16"
+  ],
+  "RFM_DIO5": [
+   "U1.16",
+   "U2.7"
+  ],
+  "RFM_MISO": [
+   "U1.21",
+   "U2.2"
+  ],
+  "RFM_MOSI": [
+   "U1.19",
+   "U2.3"
+  ],
+  "RFM_SCK": [
+   "U1.20",
+   "U2.4"
+  ],
+  "RFM_SS": [
+   "U1.18",
+   "U2.5"
+  ],
+  "RFM_RESET": [
+   "U1.7",
+   "U2.6",
+   "R2.2"
+  ],
+  "RF_ANT": [
+   "U2.9",
+   "J2.1"
+  ],
+  "RX_LED": [
+   "U1.15",
+   "R4.1"
+  ],
+  "RX_LED_A": [
+   "R4.2",
+   "D2.2"
+  ],
+  "PWR_LED_A": [
+   "R3.2",
+   "D1.2"
+  ]
+ },
+ "unused": [
+  "U1.3",
+  "U1.4",
+  "U1.6",
+  "U1.8",
+  "U1.11",
+  "U1.12",
+  "U1.13",
+  "U1.14",
+  "U1.17",
+  "U1.27",
+  "U2.11",
+  "U2.12",
+  "U3.4"
+ ],
+ "power_flag_nets": [
+  "VBUS",
+  "GND"
+ ],
+ "board": {
+  "outline_mm": [
+   100,
+   100,
+   185,
+   125
+  ],
+  "gnd_net": "GND",
+  "net_currents_a": {
+   "VBUS": 0.25,
+   "3V3": 0.25
+  },
+  "placement_hints": {},
+  "edge_parts": [
+   "J1"
+  ]
+ }
+}

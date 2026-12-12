@@ -92,11 +92,25 @@ def _children(node: list, key: str) -> list[list]:
 
 
 _LIB_CACHE: dict[str, dict[str, list]] = {}
+_EXTRA_LIBS: dict[str, Path] = {}
+
+
+def register_symbol_library(name: str, path: Path | str) -> None:
+    """A project's own symbol library (a part KiCad's libraries lack), used wherever a ``lib_id`` names it."""
+    path = Path(path).resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"symbol library {name}: {path} not found")
+    _EXTRA_LIBS[name] = path
+    _LIB_CACHE.pop(name, None)
+
+
+def library_path(lib: str) -> Path:
+    return _EXTRA_LIBS.get(lib) or symbol_dir() / f"{lib}.kicad_sym"
 
 
 def _library(lib: str) -> dict[str, list]:
     if lib not in _LIB_CACHE:
-        path = symbol_dir() / f"{lib}.kicad_sym"
+        path = library_path(lib)
         tree = parse_sexpr(path.read_text(encoding="utf-8"))
         _LIB_CACHE[lib] = {str(s[1]): s for s in _children(tree, "symbol")}
     return _LIB_CACHE[lib]
@@ -144,7 +158,9 @@ class Pin:
 def symbol_pins(symbol: list) -> list[Pin]:
     pins = []
     for sub in _children(symbol, "symbol"):
-        unit = int(str(sub[1]).rsplit("_", 2)[1])
+        unit, style = (int(x) for x in str(sub[1]).rsplit("_", 2)[1:])
+        if style > 1:  # the alternate (De Morgan) drawing repeats the same pins
+            continue
         for pin in _children(sub, "pin"):
             at = _child(pin, "at")
             hidden = "hide" in pin or bool(_child(pin, "hide") and _child(pin, "hide")[1] == "yes")
@@ -240,6 +256,19 @@ def _pin_point(part_xy: tuple[float, float], pin: Pin) -> tuple[float, float]:
     return (_snap(part_xy[0] + pin.x), _snap(part_xy[1] - pin.y))
 
 
+UNIT_PITCH = 25.4
+
+
+def symbol_units(pins: Sequence[Pin]) -> list[int]:
+    """The units of a symbol that are drawn separately (a quad gate's four gates and its supply unit)."""
+    return sorted({p.unit for p in pins if p.unit}) or [1]
+
+
+def unit_xy(xy: tuple[float, float], unit: int, units: Sequence[int]) -> tuple[float, float]:
+    """Where a unit is drawn: the units of one part go in a column below the part's position."""
+    return (xy[0], xy[1] + (units.index(unit) * UNIT_PITCH if unit in units else 0.0))
+
+
 def _outward(pin: Pin) -> tuple[float, float, int]:
     """Unit vector on the sheet pointing away from the symbol body, and the label angle for it."""
     a = int(round(pin.angle)) % 360
@@ -258,32 +287,39 @@ def write_schematic(design: Design, path: Path, symbol_uuids: dict[str, str] | N
     endpoints: dict[tuple[float, float], str] = {}
 
     def place(ref: str, lib_id: str, value: str, xy: tuple[float, float], footprint: str, fields: Mapping[str, str],
-              power: bool = False) -> None:
-        sym_uuid = symbol_uuids.setdefault(ref, str(uuid.uuid4()))
+              power: bool = False, unit: int = 1) -> None:
+        units = symbol_units(pins_of[lib_id])
+        sym_uuid = symbol_uuids.setdefault(ref, str(uuid.uuid4())) if unit == units[0] else str(uuid.uuid4())
+        pins = [p for p in pins_of[lib_id] if p.unit in (0, unit)] if len(units) > 1 else pins_of[lib_id]
         x, y = _snap(xy[0]), _snap(xy[1])
         flags = {n[0]: n[1] for n in embedded[lib_id] if isinstance(n, list) and n and n[0] in ("in_bom", "on_board")}
-        node: list = ["symbol", ["lib_id", Q(lib_id)], ["at", x, y, 0], ["unit", 1], ["exclude_from_sim", "no"],
+        node: list = ["symbol", ["lib_id", Q(lib_id)], ["at", x, y, 0], ["unit", unit], ["exclude_from_sim", "no"],
                       ["in_bom", "no" if power else flags.get("in_bom", "yes")],
                       ["on_board", "no" if power else flags.get("on_board", "yes")],
                       ["dnp", "no"], ["uuid", Q(sym_uuid)],
-                      *_name_fields(ref, value, x, y, pins_of[lib_id], power),
+                      *_name_fields(ref, value, x, y, pins, power),
                       ["property", Q("Footprint"), Q(footprint), ["at", x, y, 0], _effects(hide=True)],
                       ["property", Q("Datasheet"), Q(fields.get("Datasheet", "")), ["at", x, y, 0], _effects(hide=True)]]
         for key, val in fields.items():
             if key != "Datasheet":
                 node.append(["property", Q(key), Q(val), ["at", x, y, 0], _effects(hide=True)])
-        for pin in pins_of[lib_id]:
+        for pin in pins:
             node.append(["pin", Q(pin.number), ["uuid", _uid()]])
-        node.append(["instances", ["project", Q(design.name), ["path", Q("/" + root), ["reference", Q(ref)], ["unit", 1]]]])
+        node.append(["instances", ["project", Q(design.name), ["path", Q("/" + root), ["reference", Q(ref)], ["unit", unit]]]])
         body.append(node)
 
     for part in design.parts:
         if part.board_only:
             continue
-        place(part.ref, part.lib_id, part.value, part.sch_xy, part.footprint, part.fields)
-        for pin in pins_of[part.lib_id]:
+        units = symbol_units(pins_of[part.lib_id])
+        for unit in units:
+            place(part.ref, part.lib_id, part.value, unit_xy(part.sch_xy, unit, units), part.footprint, part.fields, unit=unit)
+        # a pin common to every unit (unit 0) is drawn on each of them, so it is wired or marked on each
+        drawn = [(pin, unit) for pin in pins_of[part.lib_id]
+                 for unit in (units if pin.unit == 0 and len(units) > 1 else [pin.unit])]
+        for pin, unit in drawn:
             end = f"{part.ref}.{pin.number}"
-            px, py = _pin_point(part.sch_xy, pin)
+            px, py = _pin_point(unit_xy(part.sch_xy, unit, units), pin)
             if end in design.unused:
                 body.append(["no_connect", ["at", px, py], ["uuid", _uid()]])
                 continue
@@ -308,7 +344,7 @@ def write_schematic(design: Design, path: Path, symbol_uuids: dict[str, str] | N
         ref, _, pin_no = first.partition(".")
         part = design.part(ref)
         pin = next(p for p in pins_of[part.lib_id] if p.number == pin_no)
-        px, py = _pin_point(part.sch_xy, pin)
+        px, py = _pin_point(unit_xy(part.sch_xy, pin.unit, symbol_units(pins_of[part.lib_id])), pin)
         dx, dy, _ = _outward(pin)
         fx, fy = _snap(px + dx * STUB * 2 + (0 if dx else 2 * STUB)), _snap(py + dy * STUB * 2 + (0 if dy else -2 * STUB))
         place(f"#FLG{n:02d}", "power:PWR_FLAG", "PWR_FLAG", (fx, fy), "", {}, power=True)
