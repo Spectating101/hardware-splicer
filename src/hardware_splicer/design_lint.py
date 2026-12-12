@@ -93,6 +93,7 @@ def _pad_problem(footprint: str, pins: dict[str, str]) -> str | None:
 
 
 MAX_FILL = 0.45  # HS's rule of thumb for its own placer and a two-layer route, not a fabrication limit
+MAX_FILL_PLACED = 0.65  # when the design fixes every part's position the placer is not used; the router is the judge
 
 
 def courtyard_box(footprint: str) -> tuple[float, float, float, float] | None:
@@ -252,15 +253,35 @@ def fixed_placement(spec: dict[str, Any], gap: float = 0.3, edge: float = 0.5) -
 
 
 def fit(spec: dict[str, Any]) -> dict[str, Any] | None:
-    """Courtyard area of every part against the board outline; None when the design gives no outline."""
+    """Courtyard area of every part against the board outline; None when the design gives no outline. A part the design
+    places counts only the part of its courtyard that is on the board (an edge connector hangs over the side). The limit
+    is ``MAX_FILL`` while HS has parts to place, ``MAX_FILL_PLACED`` when the design places them all."""
     outline = (spec.get("board") or {}).get("outline_mm")
     if not outline:
         return None
     board = (outline[2] - outline[0]) * (outline[3] - outline[1])
     sizes = {p["ref"]: courtyard_mm(p["footprint"]) for p in spec["parts"]}
-    area = sum(w * h for w, h in filter(None, sizes.values()))
+    area = 0.0
+    for part in spec["parts"]:
+        size = sizes[part["ref"]]
+        if not size:
+            continue
+        box = courtyard_box(part["footprint"])
+        rot = float(part.get("pcb_rot", 0)) % 360
+        if part.get("pcb_xy") and not rot % 90:
+            x0, y0, x1, y1 = box
+            for _ in range(int(rot // 90)):
+                x0, y0, x1, y1 = y0, -x1, y1, -x0
+            x, y = part["pcb_xy"]
+            w = min(x + x1, outline[2]) - max(x + x0, outline[0])
+            h = min(y + y1, outline[3]) - max(y + y0, outline[1])
+            area += max(w, 0.0) * max(h, 0.0)
+        else:
+            area += size[0] * size[1]
+    placed = bool(spec["parts"]) and all(p.get("pcb_xy") for p in spec["parts"])
     largest = sorted(((r, s) for r, s in sizes.items() if s), key=lambda rs: -rs[1][0] * rs[1][1])[:8]
-    return {"board_mm2": round(board), "parts_mm2": round(area), "fill": round(area / board, 2), "max_fill": MAX_FILL,
+    return {"board_mm2": round(board), "parts_mm2": round(area), "fill": round(area / board, 2),
+            "max_fill": MAX_FILL_PLACED if placed else MAX_FILL, "all_placed": placed,
             "largest": [f"{r} {w:.1f}x{h:.1f} mm" for r, (w, h) in largest]}
 
 
@@ -316,11 +337,12 @@ def lint(spec: dict[str, Any], out: Path | None = None) -> dict[str, Any]:
     room = fit(spec)
     if room:
         result["fit"] = room
-        if room["fill"] > MAX_FILL:
+        if room["fill"] > room["max_fill"]:
             result["ok"] = False
             result["problems"] = result["problems"] + [
                 f"parts' courtyards cover {room['fill']:.0%} of the board ({room['parts_mm2']} of {room['board_mm2']} mm2); "
-                f"over {MAX_FILL:.0%} HS cannot place and route them on one side. Choose smaller packages for the largest: "
+                f"over {room['max_fill']:.0%} HS cannot " + ("route them on two layers" if room["all_placed"] else "place and route them on one side "
+                "(the limit is 65% when the design gives every part a pcb_xy)") + ". Choose smaller packages for the largest: "
                 + ", ".join(room["largest"])]
     switching = fet_switching_loss.check_design(spec)
     if switching:

@@ -168,3 +168,13 @@ def test_a_plug_must_sit_with_its_marked_board_edge_on_the_outline_and_its_pads_
     assert design_lint.fixed_placement(_usb_plug([96.2, 112.5], 180)) == []  # edge line on x = 100, plug off the board
     flipped = design_lint.fixed_placement(_usb_plug([103.8, 112.5], 0))  # edge line on x = 100 but the pads hang off
     assert any("outside the outline" in p for p in flipped)
+
+
+def test_fill_counts_the_on_board_part_of_a_placed_courtyard_and_allows_more_when_every_part_is_placed():
+    """The 45% limit is for HS's own placer. It pushed two designers from a DPAK to a hotter SO-8 on the solar charger."""
+    hanging = design_lint.fit(_usb_plug([96.2, 112.5], 180))
+    inside = design_lint.fit(_usb_plug([140.0, 112.5], 180))
+    assert hanging["parts_mm2"] < inside["parts_mm2"] and hanging["all_placed"] and hanging["max_fill"] == design_lint.MAX_FILL_PLACED
+    loose = _usb_plug([140.0, 112.5], 180)
+    loose["parts"].append({"ref": "R1", "footprint": "Resistor_SMD:R_0603_1608Metric"})
+    assert design_lint.fit(loose)["max_fill"] == design_lint.MAX_FILL
