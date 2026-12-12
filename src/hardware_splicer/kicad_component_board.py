@@ -347,9 +347,16 @@ def write_schematic(design: Design, path: Path, symbol_uuids: dict[str, str] | N
         px, py = _pin_point(unit_xy(part.sch_xy, pin.unit, symbol_units(pins_of[part.lib_id])), pin)
         dx, dy, _ = _outward(pin)
         fx, fy = _snap(px + dx * STUB * 2 + (0 if dx else 2 * STUB)), _snap(py + dy * STUB * 2 + (0 if dy else -2 * STUB))
-        place(f"#FLG{n:02d}", "power:PWR_FLAG", "PWR_FLAG", (fx, fy), "", {}, power=True)
         lx, ly = _pin_point((fx, fy), flag_pin)
         sx, sy = lx, _snap(ly + STUB)
+        # Two flagged nets on neighbouring pins of one connector (a Pmod's GND and VCC) would put the flags' stubs on
+        # top of each other and join the nets: step the flag sideways until its stub touches no other net.
+        while any(endpoints.get(point, net) != net for point in ((lx, ly), (sx, sy))):
+            fx = _snap(fx + 4 * STUB)
+            lx, ly = _pin_point((fx, fy), flag_pin)
+            sx, sy = lx, _snap(ly + STUB)
+        endpoints[(lx, ly)] = endpoints[(sx, sy)] = net
+        place(f"#FLG{n:02d}", "power:PWR_FLAG", "PWR_FLAG", (fx, fy), "", {}, power=True)
         body.append(["wire", ["pts", ["xy", lx, ly], ["xy", sx, sy]], ["stroke", ["width", 0], ["type", "default"]], ["uuid", _uid()]])
         body.append(["label", Q(net), ["at", sx, sy, 0], ["fields_autoplaced", "yes"], _effects(justify="left bottom"), ["uuid", _uid()]])
 
