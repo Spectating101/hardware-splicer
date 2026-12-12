@@ -19,7 +19,7 @@
   {
    "ref": "Q1",
    "lib_id": "Transistor_FET:IRF7404",
-   "value": "DMP4015SSS",
+   "value": "FDS4685",
    "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
    "pcb_xy": [
     124.1,
@@ -27,7 +27,7 @@
    ],
    "pcb_rot": 0,
    "fields": {
-    "MPN": "DMP4015SSS-13"
+    "MPN": "FDS4685"
    }
   },
   {
@@ -540,7 +540,31 @@
    "CSP": 2.0,
    "VBAT": 2.0
   },
-  "placement_hints": {}
+  "placement_hints": {},
+  "switching_fets": [
+   {
+    "ref": "Q1",
+    "vin_v": 28,
+    "current_a": 2.0,
+    "f_khz": 300,
+    "vout_v": 4.2,
+    "driver": {
+     "rated_time_ns": 40,
+     "rated_load_pf": 2000,
+     "swing_v": 6.3,
+     "source": "CN3791 Rev 1.0: rise/fall 40 ns typ into 2 nF, gate drive 6.3 V typ"
+    },
+    "fet": {
+     "qgd_nc": 6.1,
+     "qgs_nc": 5.6,
+     "ciss_pf": 1872,
+     "rds_on_mohm": 35,
+     "rth_ja_c_w": 125,
+     "tj_max_c": 150,
+     "source": "onsemi FDS4685 datasheet: -40 V, Qgd 6.1 nC, Qgs 5.6 nC, Ciss 1872 pF typ; RDS(on) 35 mOhm max at -4.5 V; RthJA 125 C/W on minimum pad (50 C/W on 1 in2)"
+    }
+   }
+  ]
  },
  "symbol_libs": {
   "HS_DesignLoop": "projects/design-loop/parts/HS_DesignLoop.kicad_sym"
