@@ -95,6 +95,13 @@ def _available_torque(motor: dict[str, Any], current_a: float, full_steps_per_s:
             "electrical_hz": round(f_e, 1)}
 
 
+def available_torque(motor: dict[str, Any], current_a: float, full_steps_per_s: float, supply_v: float | None,
+                     basis: str = "microstep") -> dict:
+    """Motor torque at a driver current and full-step rate (maker pull-out curve if given, else the L/R model): the
+    same model the axis sizing uses, for any stepper-driven joint."""
+    return _available_torque(motor, current_a, full_steps_per_s, supply_v, basis)
+
+
 def size(spec: dict[str, Any]) -> dict[str, Any]:
     """Check one axis. ``spec`` keys:
 
