@@ -1,0 +1,78 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s1/fschroer_steam-pigeon-locator-hardware_eab4208a/after/netlist.net",
+ "seconds": 60.9,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:55:24+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 118,
+  "nets": 124,
+  "digest_chars": 29453,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Deploy load-switch ON inputs (D1-D4) have no pull-down and float while the MCU is in reset",
+    "message": "Nets D1, D2, D3 and D4 each connect only to a TPS22950 ON pin, a 100 ohm gate resistor and an STM32 GPIO. None has a pull-down, so the ON inputs float while the STM32 pins are high-impedance (reset or boot). The MOSFET gates on the same nets are held low by R49-R52, but the load-switch inputs are not.",
+    "why": "The TPS22950 ON pin is a logic input that must be driven or tied to a defined level. A floating ON input can turn the switch on at an undefined time. Here the DPWR rail is gated by U13, whose gate pull-up R20 and the R41 pull-down on DARM keep it off at reset, so the risk is reduced. That is why confidence is low.",
+    "fix": "Add a 100K pull-down from each of D1, D2, D3 and D4 to GND, matching R49-R52 on the MOSFET gates.",
+    "confidence": "low",
+    "components": [
+     "U1",
+     "U15",
+     "U5",
+     "U6",
+     "U9"
+    ],
+    "connections": [
+     {
+      "ref": "U15",
+      "pin": "A1",
+      "net": "D1"
+     },
+     {
+      "ref": "U6",
+      "pin": "A1",
+      "net": "D2"
+     },
+     {
+      "ref": "U1",
+      "pin": "A1",
+      "net": "D3"
+     },
+     {
+      "ref": "U9",
+      "pin": "A1",
+      "net": "D4"
+     },
+     {
+      "ref": "U5",
+      "pin": "50",
+      "net": "D1"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "Each D1-D4 net connects through its 100 ohm resistor (R45-R48) to a MOSFET gate that has a 100K pull-down (R49-R52), so the TPS22950 ON pins are pulled low while the MCU pins are high-impedance."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 1,
+   "upheld": 0,
+   "disputed": 1,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 0,
+   "low": 1
+  }
+ },
+ "stderr_tail": ""
+}

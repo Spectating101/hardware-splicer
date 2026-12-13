@@ -1,0 +1,138 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s2/wildcircuits_Cobble_bd72b473/after/netlist.net",
+ "seconds": 40.7,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:02:46+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 19,
+  "nets": 43,
+  "digest_chars": 7544,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Battery slide switch SW4 is wired so it can never switch the battery off",
+    "message": "SW4 pins 1 (A) and 2 (B) are both on VBatt_SW, which shorts that pole's common to one of its throws. Pole 2's common (pin 5, B) is also on VBatt_SW. The battery net Net-(J2-Pin_1) lands on pin 3 (C) of pole 1 and pin 4 (A) of pole 2. In either slide position one pole connects the battery to VBatt_SW, so U1 B+ is always powered.",
+    "why": "A DPDT slide switch's commons (the B pins) must be the only connection between the A and C throws. Tying a throw to the common bypasses the switch. Here each position joins the battery to VBatt_SW through one pole or the other, so there is no OFF position.",
+    "fix": "Use one pole only: battery on one throw (e.g. pin 1 A or pin 3 C), VBatt_SW on the common (pin 2 B), and the other throw left open. Remove the VBatt_SW connection from pins 1 and 5, and the battery connection from the second pole, or wire the second pole to a genuinely separate function.",
+    "confidence": "medium",
+    "components": [
+     "SW4",
+     "U1"
+    ],
+    "connections": [
+     {
+      "ref": "SW4",
+      "pin": "1",
+      "net": "VBatt_SW"
+     },
+     {
+      "ref": "SW4",
+      "pin": "2",
+      "net": "VBatt_SW"
+     },
+     {
+      "ref": "SW4",
+      "pin": "5",
+      "net": "VBatt_SW"
+     },
+     {
+      "ref": "SW4",
+      "pin": "3",
+      "net": "Net-(J2-Pin_1)"
+     },
+     {
+      "ref": "SW4",
+      "pin": "4",
+      "net": "Net-(J2-Pin_1)"
+     },
+     {
+      "ref": "U1",
+      "pin": "39",
+      "net": "VBatt_SW"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "Both poles have their commons on VBatt_SW, but pole 1 (pins 1-2-3) takes the battery on its C throw and pole 2 (pins 4-5-6) takes it on its A throw, so each slide position connects the battery through one pole and there is no OFF position (the finding's 'shorted throw' explanation is imprecise, but "
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Stemma and Grove connector pinouts are swapped between J3 and J4",
+    "message": "J3 is labelled 'Stemma PH' but carries the Grove I2C order (1 SCL, 2 SDA, 3 3V3, 4 GND). J4 is labelled 'Grove' but carries the Stemma QT order (1 GND, 2 3V3, 3 SDA, 4 SCL). A module plugged into either connector gets power and signals on the wrong pins.",
+    "why": "Grove I2C is pin 1 SCL, 2 SDA, 3 VCC, 4 GND. Stemma QT / Qwiic is pin 1 GND, 2 3V3, 3 SDA, 4 SCL. Plugging in a standard cable swaps supply with the signals, which can damage the module or the ESP32.",
+    "fix": "Swap the net assignments on J3 and J4, or swap the labels and footprints, so each connector matches the pinout of the module it is named for.",
+    "confidence": "medium",
+    "components": [
+     "J3",
+     "J4"
+    ],
+    "connections": [
+     {
+      "ref": "J3",
+      "pin": "1",
+      "net": "SCL"
+     },
+     {
+      "ref": "J3",
+      "pin": "2",
+      "net": "SDA"
+     },
+     {
+      "ref": "J3",
+      "pin": "3",
+      "net": "3V3"
+     },
+     {
+      "ref": "J3",
+      "pin": "4",
+      "net": "GND"
+     },
+     {
+      "ref": "J4",
+      "pin": "1",
+      "net": "GND"
+     },
+     {
+      "ref": "J4",
+      "pin": "2",
+      "net": "3V3"
+     },
+     {
+      "ref": "J4",
+      "pin": "3",
+      "net": "SDA"
+     },
+     {
+      "ref": "J4",
+      "pin": "4",
+      "net": "SCL"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The connector labels and the footprint name are loose, and which cable or module standard the owner intends depends on off-board parts; the netlist only shows a consistent I2C pinout on each connector, with no electrical error."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 2,
+   "upheld": 1,
+   "disputed": 1,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 2,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

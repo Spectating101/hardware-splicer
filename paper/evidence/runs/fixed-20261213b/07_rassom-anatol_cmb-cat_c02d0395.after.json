@@ -1,0 +1,182 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s1/rassom-anatol_cmb-cat_c02d0395/after/netlist.net",
+ "seconds": 87.6,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:31:30+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 192,
+  "nets": 282,
+  "digest_chars": 63437,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "No pull-ups on the shared I2C bus SDA0/SCL0",
+    "message": "SDA0 and SCL0 connect to Module1 and to four I2C devices (U10, U11, U20, U6), but no resistor to a supply is on either net. The pull-ups in the netlist (R14, R16-R20, R35, R47, R48, R51, R58, R68, R69) are all on other nets.",
+    "why": "I2C lines are open-drain and need pull-ups. The CM4 module has none on pins 80/82, so the bus will not work as built.",
+    "fix": "Add pull-ups (about 1.8k-4.7k) from SDA0 and SCL0 to +3.3V.",
+    "confidence": "high",
+    "components": [
+     "Module1",
+     "U10",
+     "U11",
+     "U20"
+    ],
+    "connections": [
+     {
+      "ref": "Module1",
+      "pin": "80",
+      "net": "/CM4_GPIO ( Ethernet, GPIO)/SCL0"
+     },
+     {
+      "ref": "Module1",
+      "pin": "82",
+      "net": "/CM4_GPIO ( Ethernet, GPIO)/SDA0"
+     },
+     {
+      "ref": "U11",
+      "pin": "13",
+      "net": "/CM4_GPIO ( Ethernet, GPIO)/SDA0"
+     },
+     {
+      "ref": "U11",
+      "pin": "12",
+      "net": "/CM4_GPIO ( Ethernet, GPIO)/SCL0"
+     },
+     {
+      "ref": "U10",
+      "pin": "5",
+      "net": "/CM4_GPIO ( Ethernet, GPIO)/SDA0"
+     },
+     {
+      "ref": "U20",
+      "pin": "6",
+      "net": "/CM4_GPIO ( Ethernet, GPIO)/SCL0"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The netlist does show no pull-ups on SDA0/SCL0, but whether the CM4 module itself pulls up pins 80/82 cannot be settled from the netlist, so a missing pull-up is not proven."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "LAN9252 OSCVDD12 left unconnected",
+    "message": "U16 pin 3 (OSCVDD12), the 1.2 V supply for the oscillator, is not connected to anything. The VDDCR net exists at pins 6, 24 and 38.",
+    "why": "As I recall the LAN9252 datasheet, OSCVDD12 must be tied to the 1.2 V core rail (VDDCR). Without it the oscillator may not run and the chip may not come up. I am not fully certain of the exact requirement.",
+    "fix": "Connect U16 pin 3 to /EtherCAT/VDDCR, with decoupling as the datasheet's reference design shows.",
+    "confidence": "medium",
+    "components": [
+     "U16"
+    ],
+    "connections": [
+     {
+      "ref": "U16",
+      "pin": "3",
+      "net": "(unconnected)"
+     },
+     {
+      "ref": "U16",
+      "pin": "6",
+      "net": "/EtherCAT/VDDCR"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The reviewer is unsure of the datasheet requirement for OSCVDD12, and the netlist cannot show that this pin must be tied to VDDCR."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "3.3 V LAN9252 output drives 1.8 V-only CM4 SYNC_IN pin",
+    "message": "U16 SYNC1 is a 3.3 V push-pull I/O. It connects through the 0R resistor R55 to Module1 pin 16, whose name marks it as a 1.8 V pin (Ethernet_SYNC_IN(1.8v)).",
+    "why": "CM4 SYNC_IN is a 1.8 V domain pin and is not 3.3 V tolerant, so driving it at 3.3 V can damage the SoC.",
+    "fix": "Add a level shifter or a resistor divider, or leave R55 unpopulated if SYNC1 is not needed.",
+    "confidence": "medium",
+    "components": [
+     "Module1",
+     "R55",
+     "U16"
+    ],
+    "connections": [
+     {
+      "ref": "U16",
+      "pin": "18",
+      "net": "/EtherCAT/ECAT_SYNC1"
+     },
+     {
+      "ref": "R55",
+      "pin": "1",
+      "net": "/EtherCAT/ECAT_SYNC1"
+     },
+     {
+      "ref": "R55",
+      "pin": "2",
+      "net": "/SYNC_IN"
+     },
+     {
+      "ref": "Module1",
+      "pin": "16",
+      "net": "/SYNC_IN"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "R55 is a 0R link that may be left unpopulated, and whether SYNC1 is configured as a driven output depends on firmware, so damage to the CM4 is not shown."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Two 3.3 V sources can be tied together",
+    "message": "The CM4 +3.3v output pins 84 and 86 join the +3.3V rail through R72 (0R). That rail is already driven by the U7 regulator output (VOUT, pin 4).",
+    "why": "Paralleling two independent regulators with no sharing arrangement causes contention and back-driving. The CM4 3.3 V output is not meant to be shorted to another source.",
+    "fix": "Leave R72 unpopulated, or remove it, so only one source drives +3.3V.",
+    "confidence": "low",
+    "components": [
+     "Module1",
+     "R72",
+     "U7"
+    ],
+    "connections": [
+     {
+      "ref": "R72",
+      "pin": "2",
+      "net": "Net-(Module1A-+3.3v_(Output)-Pad84)"
+     },
+     {
+      "ref": "Module1",
+      "pin": "84",
+      "net": "Net-(Module1A-+3.3v_(Output)-Pad84)"
+     },
+     {
+      "ref": "U7",
+      "pin": "4",
+      "net": "+3.3V"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "R72 is a 0R option link that can be left unpopulated to choose the CM4 or U7 as the 3.3 V source, so this is a populate-one choice and not a certain fault."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 4,
+   "upheld": 0,
+   "disputed": 4,
+   "dropped_unverified": 0,
+   "high": 1,
+   "medium": 2,
+   "low": 1
+  }
+ },
+ "stderr_tail": ""
+}

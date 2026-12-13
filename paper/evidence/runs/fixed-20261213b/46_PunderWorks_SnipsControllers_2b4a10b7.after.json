@@ -1,0 +1,176 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s3/PunderWorks_SnipsControllers_2b4a10b7/after/netlist.net",
+ "seconds": 47.6,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:58:38+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 77,
+  "nets": 72,
+  "digest_chars": 25141,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Power latch is held on permanently, so the power button cannot switch the board on or off",
+    "message": "PWR_BTN_SENSE is pulled up to VSYS through R_BTN_PU1 (100k) and down through R_PWR_SENSE1 (100k), so it idles at about VSYS/2. SW_PWR1 shorts it to GND when pressed. D_OR1 (anode on PWR_BTN_SENSE, cathode on PWR_LATCH_G) passes that idle level to Q_LATCH1's gate. Q_LATCH1 then pulls PWR_GATE low, Q_PWR1 turns on and the buck is enabled as soon as VSYS exists. The button only pulls the gate down, so it cannot turn the board on, and releasing PWR_HOLD cannot turn it off.",
+    "why": "An OR-diode latch needs the button input to idle low and go high when pressed. An active-low button with a pull-up to VSYS inverts this, and VSYS/2 (about 2.1 to 2.5 V) is already above or near the 2N7002 gate threshold. The same divider also puts voltage on ESP32 GPIO2 while 3V3 is off, which back-powers the module through its ESD diodes.",
+    "fix": "Make the idle level of the sense node low and the pressed level high. Use a pull-down only and switch the button to a supply, or drive the latch gate from an inverted or separate button node. Keep GPIO2 from being fed from VSYS when 3V3 is off.",
+    "confidence": "medium",
+    "components": [
+     "D_OR1",
+     "Q_LATCH1",
+     "Q_PWR1",
+     "R_BTN_PU1",
+     "R_PWR_SENSE1",
+     "SW_PWR1"
+    ],
+    "connections": [
+     {
+      "ref": "R_BTN_PU1",
+      "pin": "1",
+      "net": "VSYS"
+     },
+     {
+      "ref": "R_BTN_PU1",
+      "pin": "2",
+      "net": "/MCU_Core/PWR_BTN_SENSE"
+     },
+     {
+      "ref": "R_PWR_SENSE1",
+      "pin": "1",
+      "net": "/MCU_Core/PWR_BTN_SENSE"
+     },
+     {
+      "ref": "SW_PWR1",
+      "pin": "1",
+      "net": "/MCU_Core/PWR_BTN_SENSE"
+     },
+     {
+      "ref": "D_OR1",
+      "pin": "2",
+      "net": "/MCU_Core/PWR_BTN_SENSE"
+     },
+     {
+      "ref": "D_OR1",
+      "pin": "1",
+      "net": "/Power_Control/PWR_LATCH_G"
+     },
+     {
+      "ref": "Q_LATCH1",
+      "pin": "1",
+      "net": "/Power_Control/PWR_LATCH_G"
+     },
+     {
+      "ref": "Q_LATCH1",
+      "pin": "3",
+      "net": "/Power_Control/PWR_GATE"
+     },
+     {
+      "ref": "Q_PWR1",
+      "pin": "1",
+      "net": "/Power_Control/PWR_GATE"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The claimed mechanism is wrong: D_OR1 feeds the gate through a 100k/100k divider (about 50k source, minus a diode drop) into the 10k R_LATCH_G1 pulldown, so the gate sits near 0.2 V, well below the 2N7002 threshold, and the latch is not held on at idle."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "I2C bus has no pull-up resistors",
+    "message": "SDA and SCL connect only the ESP32, the QMA6100P and the OLED connector. No resistor from either net to 3V3 appears in the netlist.",
+    "why": "I2C lines are open-drain and need pull-ups. The ESP32 internal pull-ups (about 45k) are too weak for a reliable bus. A bare OLED module may or may not carry its own pull-ups.",
+    "fix": "Add 2.2k to 4.7k pull-ups from /Accelerometer/I2C_SDA and /Accelerometer/I2C_SCL to 3V3.",
+    "confidence": "medium",
+    "components": [
+     "U_ACCEL1",
+     "U_MCU1",
+     "U_OLED1"
+    ],
+    "connections": [
+     {
+      "ref": "U_MCU1",
+      "pin": "12",
+      "net": "/Accelerometer/I2C_SDA"
+     },
+     {
+      "ref": "U_ACCEL1",
+      "pin": "2",
+      "net": "/Accelerometer/I2C_SDA"
+     },
+     {
+      "ref": "U_OLED1",
+      "pin": "3",
+      "net": "/Accelerometer/I2C_SDA"
+     },
+     {
+      "ref": "U_MCU1",
+      "pin": "17",
+      "net": "/Accelerometer/I2C_SCL"
+     },
+     {
+      "ref": "U_ACCEL1",
+      "pin": "12",
+      "net": "/Accelerometer/I2C_SCL"
+     },
+     {
+      "ref": "U_OLED1",
+      "pin": "4",
+      "net": "/Accelerometer/I2C_SCL"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "the second look gave no verdict"
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Accelerometer interrupt driven onto the GPIO46 strapping pin",
+    "message": "The QMA6100P INT1 output is wired to GPIO46, which the ESP32-S3 samples at reset as a strapping pin (ROM log / boot mode).",
+    "why": "Strapping pins must sit at their intended level at reset. GPIO46 defaults to pull-down, so a push-pull INT1 held high at reset could change boot behaviour.",
+    "fix": "Move the interrupt to a non-strapping GPIO, or make sure INT1 is low or high-impedance at reset.",
+    "confidence": "low",
+    "components": [
+     "U_ACCEL1",
+     "U_MCU1"
+    ],
+    "connections": [
+     {
+      "ref": "U_ACCEL1",
+      "pin": "5",
+      "net": "ACCEL_INT1"
+     },
+     {
+      "ref": "U_MCU1",
+      "pin": "16",
+      "net": "ACCEL_INT1"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "the second look gave no verdict"
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 3,
+   "upheld": 0,
+   "disputed": 3,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 2,
+   "low": 1
+  }
+ },
+ "stderr_tail": ""
+}

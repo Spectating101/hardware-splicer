@@ -1,0 +1,134 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s3/daharoni_photodiode-lvds-receiver_f3ab8ddb/after/netlist.net",
+ "seconds": 77.4,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:46:26+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 221,
+  "nets": 131,
+  "digest_chars": 57516,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "BIAS pin strapped to both GND and 5V_HVIN through two 0R resistors",
+    "message": "R28 (0R) ties /Power/BIAS to GND and R29 (0R) ties /Power/BIAS to /Power/5V_HVIN. If both are fitted, as the 0R values say, they short the converter input rail to ground through two zero-ohm resistors.",
+    "why": "These are normally alternative options, only one of which is fitted: BIAS to ground, or BIAS to a supply of at least 3.2 V when VIN is low. Fitting both shorts the 5V_HVIN rail, and the 5 V supply behind it, to ground.",
+    "fix": "Fit only one of R28 and R29, and mark the other DNP in the BOM. Alternatively, replace the pair with a single 3-pad jumper.",
+    "confidence": "medium",
+    "components": [
+     "R28",
+     "R29",
+     "U3"
+    ],
+    "connections": [
+     {
+      "ref": "R28",
+      "pin": "1",
+      "net": "/Power/BIAS"
+     },
+     {
+      "ref": "R28",
+      "pin": "2",
+      "net": "GND"
+     },
+     {
+      "ref": "R29",
+      "pin": "1",
+      "net": "/Power/BIAS"
+     },
+     {
+      "ref": "R29",
+      "pin": "2",
+      "net": "/Power/5V_HVIN"
+     },
+     {
+      "ref": "U3",
+      "pin": "7",
+      "net": "/Power/BIAS"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "R28 and R29 are 0R option resistors for BIAS strapping (to GND or to 5V_HVIN), only one of which is meant to be fitted, so the netlist does not show a short."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "LVDS pair polarity inverted at the USB-C TX pins",
+    "message": "The P-side nets from U50 land on the connector's N pins and the N-side nets on the P pins. J50 A2 (SSTXP1) is on LVDS_OUT2_N and A3 (SSTXN1) is on LVDS_OUT2_P. J50 B2 (SSTXP2) is on LVDS_OUT1_N and B3 (SSTXN2) is on LVDS_OUT1_P. The pairs therefore reach the receiver inverted.",
+    "why": "The USB-C SSTXPn pin is the positive leg of its pair and SSTXNn is the negative leg. U50 drives 1Y/2Y as the positive output and 1Z/2Z as the negative output, so they should go to the P and N pins respectively.",
+    "fix": "Swap the P and N nets on J50 A2/A3 and B2/B3. If the inversion is intentional, document it and invert the data at the receiver.",
+    "confidence": "low",
+    "components": [
+     "J50",
+     "U50"
+    ],
+    "connections": [
+     {
+      "ref": "J50",
+      "pin": "A2",
+      "net": "/Connector/LVDS_OUT2_N"
+     },
+     {
+      "ref": "J50",
+      "pin": "A3",
+      "net": "/Connector/LVDS_OUT2_P"
+     },
+     {
+      "ref": "J50",
+      "pin": "B2",
+      "net": "/Connector/LVDS_OUT1_N"
+     },
+     {
+      "ref": "J50",
+      "pin": "B3",
+      "net": "/Connector/LVDS_OUT1_P"
+     },
+     {
+      "ref": "U50",
+      "pin": "14",
+      "net": "/Connector/LVDS_OUT2_P"
+     },
+     {
+      "ref": "U50",
+      "pin": "13",
+      "net": "/Connector/LVDS_OUT2_N"
+     },
+     {
+      "ref": "U50",
+      "pin": "16",
+      "net": "/Connector/LVDS_OUT1_P"
+     },
+     {
+      "ref": "U50",
+      "pin": "15",
+      "net": "/Connector/LVDS_OUT1_N"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The swap is likely deliberate: the netlist names LVDS_OUT*_N on SSTXP and the symbol pin naming/USB-C TX lane flip and polarity convention can't be established from the netlist, and an LVDS polarity swap is a firmware/receiver-side matter that does not damage or stop the board."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 2,
+   "upheld": 0,
+   "disputed": 2,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 1,
+   "low": 1
+  }
+ },
+ "stderr_tail": ""
+}

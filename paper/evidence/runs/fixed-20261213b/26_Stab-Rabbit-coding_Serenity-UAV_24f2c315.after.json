@@ -1,0 +1,460 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s2/Stab-Rabbit-coding_Serenity-UAV_24f2c315/after/netlist.net",
+ "seconds": 113.7,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:43:26+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 84,
+  "nets": 136,
+  "digest_chars": 25842,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "RFD900ux supply pin is not connected to any supply",
+    "message": "SIK_VCC reaches only SIK.19 and the two bypass capacitors. Nothing connects it to +5V, +5V_FILT or +3V3, so the radio module is unpowered.",
+    "why": "The RFD900ux VCC pin needs a supply rail (about 5V). A net holding only the module VCC pin and its capacitors has no source.",
+    "fix": "Connect SIK_VCC to the +5V_FILT (or +5V) rail, with a ferrite bead or direct link, sized for the module's TX current.",
+    "confidence": "high",
+    "components": [
+     "C-SIK1",
+     "C-SIK2",
+     "SIK"
+    ],
+    "connections": [
+     {
+      "ref": "SIK",
+      "pin": "19",
+      "net": "SIK_VCC"
+     },
+     {
+      "ref": "C-SIK1",
+      "pin": "1",
+      "net": "SIK_VCC"
+     },
+     {
+      "ref": "C-SIK2",
+      "pin": "1",
+      "net": "SIK_VCC"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "SIK_VCC contains only SIK pin 19 and its two bypass caps, so the RFD900ux has no supply source."
+   },
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Final PA transistor collector has no DC supply path",
+    "message": "The collector of PA 100mW (RF_TX) connects only to ANT TVS, L1 and the 1nF bypass to ground. No RF choke or feed from +5V_FILT reaches it, so the final stage cannot conduct and the output stage does not work.",
+    "why": "A Class-AB RF NPN stage needs a DC collector feed, usually an RF choke from the supply. The 100 ohm Rc1 feeds only the driver collector/PA base node PA_INT.",
+    "fix": "Add an RF choke from +5V_FILT to the PA collector (RF_TX), with proper RF decoupling. Do not rely on L1, which leads into the LPF.",
+    "confidence": "medium",
+    "components": [
+     "L1 100n",
+     "PA 100mW",
+     "PA By2",
+     "PA Rc1"
+    ],
+    "connections": [
+     {
+      "ref": "PA 100mW",
+      "pin": "3",
+      "net": "RF_TX"
+     },
+     {
+      "ref": "PA By2",
+      "pin": "1",
+      "net": "RF_TX"
+     },
+     {
+      "ref": "L1 100n",
+      "pin": "1",
+      "net": "RF_TX"
+     },
+     {
+      "ref": "PA Rc1",
+      "pin": "2",
+      "net": "PA_INT"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "RF_TX (the 2N3866 collector) connects only to the LPF, the TVS and a bypass cap, with no DC feed from +5V_FILT, so the final stage cannot conduct."
+   },
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "PA Rb2 base bias resistor shorted out",
+    "message": "Both pins of PA Rb2 (1k) are on PA_INT, so the resistor does nothing. The PA base is tied straight to the driver collector and to +5V_FILT via the 100 ohm Rc1, with no base bias network. PA Cb2 also puts 100pF from this node to ground.",
+    "why": "A resistor with both ends on one net is shorted. The base needs a defined bias, not 5V through 100 ohm.",
+    "fix": "Connect the second pin of PA Rb2 to a bias node (for example ground or a bias divider). Add a coupling capacitor between the driver collector and the PA base.",
+    "confidence": "medium",
+    "components": [
+     "PA 100mW",
+     "PA Rb2",
+     "PA Rc1"
+    ],
+    "connections": [
+     {
+      "ref": "PA Rb2",
+      "pin": "1",
+      "net": "PA_INT"
+     },
+     {
+      "ref": "PA Rb2",
+      "pin": "2",
+      "net": "PA_INT"
+     },
+     {
+      "ref": "PA Rc1",
+      "pin": "2",
+      "net": "PA_INT"
+     },
+     {
+      "ref": "PA 100mW",
+      "pin": "1",
+      "net": "PA_INT"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "Both PA Rb2 pins are on PA_INT, so it is shorted out and the PA base is biased only by 5V through the 100 ohm Rc1 and the driver collector, which is an evident miswire."
+   },
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Ethernet PHY supply and ground nets are isolated",
+    "message": "VCC2_ETH (PHY pins 7, 8, 9, 40, 41) and GND2_ETH (pins 21, 22, 25, 34, 36) each contain only ETH-PHY pins. Neither connects to +3V3 or GND, so the PHY has no power and several of its grounds float.",
+    "why": "The ADIN1300 needs all VDD and ground pins supplied. Nets with only the PHY's own pins have no source or return.",
+    "fix": "Connect VCC2_ETH to the correct supply rail(s) with decoupling, and tie GND2_ETH to GND.",
+    "confidence": "medium",
+    "components": [
+     "ETH-PHY"
+    ],
+    "connections": [
+     {
+      "ref": "ETH-PHY",
+      "pin": "7",
+      "net": "VCC2_ETH"
+     },
+     {
+      "ref": "ETH-PHY",
+      "pin": "40",
+      "net": "VCC2_ETH"
+     },
+     {
+      "ref": "ETH-PHY",
+      "pin": "21",
+      "net": "GND2_ETH"
+     },
+     {
+      "ref": "ETH-PHY",
+      "pin": "36",
+      "net": "GND2_ETH"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "VCC2_ETH has only PHY pins and no source or bypass, so the PHY supply pins are unpowered."
+   },
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "MCP4921 VOUT and AVSS appear swapped",
+    "message": "The DAC output net AFSK_OUT is on pin 7, and pin 8 is on GND. The DAC output would be grounded and the analog ground pin used as the output.",
+    "why": "The MCP4921 8-pin pinout is 7 = AVSS and 8 = VOUT.",
+    "fix": "Put pin 7 on GND and take AFSK_OUT from pin 8, or correct the symbol if it deliberately uses a different order.",
+    "confidence": "medium",
+    "components": [
+     "TX DAC"
+    ],
+    "connections": [
+     {
+      "ref": "TX DAC",
+      "pin": "7",
+      "net": "AFSK_OUT"
+     },
+     {
+      "ref": "TX DAC",
+      "pin": "8",
+      "net": "GND"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "The rest of the pinout matches the real MCP4921 (VDD, CS, SCK, SDI, LDAC, VREF), and there pin 7 is AVSS and pin 8 is VOUT, so AFSK_OUT on pin 7 and GND on pin 8 are swapped."
+   },
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Si5351 control lines tied to the DAC SPI lines and not connected to the host or pulled up",
+    "message": "DDS_CLK and DDS_DAT join the Si5351 pins 6 and 7 to the MCP4921 SCK and SDI pins. The host's I2C0_SDA and I2C0_SCL pins on PB2-P1 are unconnected, and there are no pull-ups.",
+    "why": "The Si5351 is an I2C device that needs SDA/SCL pull-ups and an I2C master. Sharing nets with SPI lines of another device corrupts both and leaves the synthesiser uncontrollable.",
+    "fix": "Connect Si5351 SDA/SCL to the host I2C0 pins with pull-ups. Give the DAC its own SPI clock and data nets.",
+    "confidence": "medium",
+    "components": [
+     "49M DDS",
+     "PB2-P1",
+     "TX DAC"
+    ],
+    "connections": [
+     {
+      "ref": "49M DDS",
+      "pin": "6",
+      "net": "DDS_CLK"
+     },
+     {
+      "ref": "49M DDS",
+      "pin": "7",
+      "net": "DDS_DAT"
+     },
+     {
+      "ref": "TX DAC",
+      "pin": "3",
+      "net": "DDS_CLK"
+     },
+     {
+      "ref": "TX DAC",
+      "pin": "4",
+      "net": "DDS_DAT"
+     },
+     {
+      "ref": "PB2-P1",
+      "pin": "3",
+      "net": "(unconnected)"
+     },
+     {
+      "ref": "PB2-P1",
+      "pin": "4",
+      "net": "(unconnected)"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "DDS_CLK and DDS_DAT connect only the Si5351 and the DAC with no host driver, the host I2C pins are unconnected and there are no pull-ups, so the synthesiser cannot be controlled."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "LMV331 supply pins wrong: V- on +3V3, V+ on the output net",
+    "message": "RSSI_CMP pin 2 (V-) is on +3V3. Pin 4 is on GND, and pin 5 (V+) is on the RSSI_DCD net, which is the output net going to the host. Supply and output are swapped, and the device is wired with inverted supply.",
+    "why": "The LMV331 5-pin package has V- on pin 2 and V+ on pin 5. It needs V+ on the positive rail and V- on ground. The output is pin 1 or 4 depending on package.",
+    "fix": "Put pin 2 on GND and pin 5 on +3V3. Put the output pin on RSSI_DCD and the inputs on RSSI_ANA/RSSI_REF according to the package pinout. Correct the symbol.",
+    "confidence": "medium",
+    "components": [
+     "RSSI_CMP"
+    ],
+    "connections": [
+     {
+      "ref": "RSSI_CMP",
+      "pin": "2",
+      "net": "+3V3"
+     },
+     {
+      "ref": "RSSI_CMP",
+      "pin": "4",
+      "net": "GND"
+     },
+     {
+      "ref": "RSSI_CMP",
+      "pin": "5",
+      "net": "RSSI_DCD"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The symbol is a generic abstract one whose pin numbering doesn't follow the real LMV331 SOT-23-5 pinout, so the netlist can't prove which pins are V-, V+ or output."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Driver base wired directly to the Si5351 output and pulled to 5V; Cb1 feeds back from base to collector",
+    "message": "The Si5351 output (DDS_RF) connects directly to the driver base and to a 10k pull-up to +5V_FILT. The 3.3V CMOS output is pulled toward 5V with no series capacitor. PA Cb1 joins DDS_RF to PA_INT, which is the driver collector, creating base-to-collector feedback.",
+    "why": "The DDS output should be AC-coupled into the base, and the interstage coupling capacitor should go from the driver collector to the final PA base. A 5V pull-up on a 3.3V-supplied clock output is not allowed.",
+    "fix": "Add a coupling capacitor between the DDS output and the driver base, with the bias network on the base side. Move the interstage coupling so it does not feed PA_INT back to the driver base.",
+    "confidence": "medium",
+    "components": [
+     "49M DDS",
+     "PA Cb1",
+     "PA Drvr",
+     "PA Rb1"
+    ],
+    "connections": [
+     {
+      "ref": "49M DDS",
+      "pin": "3",
+      "net": "DDS_RF"
+     },
+     {
+      "ref": "PA Drvr",
+      "pin": "1",
+      "net": "DDS_RF"
+     },
+     {
+      "ref": "PA Rb1",
+      "pin": "1",
+      "net": "+5V_FILT"
+     },
+     {
+      "ref": "PA Rb1",
+      "pin": "2",
+      "net": "DDS_RF"
+     },
+     {
+      "ref": "PA Cb1",
+      "pin": "1",
+      "net": "DDS_RF"
+     },
+     {
+      "ref": "PA Cb1",
+      "pin": "2",
+      "net": "PA_INT"
+     },
+     {
+      "ref": "PA Drvr",
+      "pin": "3",
+      "net": "PA_INT"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The base-emitter junction clamps DDS_RF near 0.7V, so the 10k pull-up does not overvoltage the Si5351, and the coupling and bias topology is an unusual choice rather than a proven fault."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Comparator threshold divider is across the supply and the reference input is missing",
+    "message": "Th Hi runs from +3V3 to GND, so it forms no divider with Th Lo. Th Lo connects COMP_IN to GND. The demodulator comparator's second input is not connected to any reference, and pin 5 is on GND.",
+    "why": "A comparator needs both inputs driven. A resistor from +3V3 to GND only wastes current and sets no threshold.",
+    "fix": "Connect Th Hi and Th Lo as a divider to the reference input pin. Connect the comparator pins per its pinout, including a pull-up on the open-collector output.",
+    "confidence": "medium",
+    "components": [
+     "RX Demod",
+     "Th Hi",
+     "Th Lo"
+    ],
+    "connections": [
+     {
+      "ref": "Th Hi",
+      "pin": "1",
+      "net": "+3V3"
+     },
+     {
+      "ref": "Th Hi",
+      "pin": "2",
+      "net": "GND"
+     },
+     {
+      "ref": "Th Lo",
+      "pin": "1",
+      "net": "COMP_IN"
+     },
+     {
+      "ref": "RX Demod",
+      "pin": "3",
+      "net": "COMP_IN"
+     },
+     {
+      "ref": "RX Demod",
+      "pin": "5",
+      "net": "GND"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The comparator uses an abstract symbol whose pin roles are unclear, and pin 5 tied to GND may be a deliberate zero reference, so the netlist can't show the demodulator fails."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "T/R switch has no supply pin connected",
+    "message": "T/R Sw pins are ANT, GND, RF_RX, PTT_N, RF_FILT and GND. No pin is on +3V3, although a bypass capacitor 'SW By' for the switch sits on +3V3. The switch has no VDD connection.",
+    "why": "The PE4259 needs a VDD supply in addition to its control pin and RF ports (pinout recalled from memory, not verified).",
+    "fix": "Check the PE4259 pinout and tie its VDD pin to +3V3, and confirm which pin is the common RF port.",
+    "confidence": "low",
+    "components": [
+     "SW By",
+     "T/R Sw"
+    ],
+    "connections": [
+     {
+      "ref": "T/R Sw",
+      "pin": "6",
+      "net": "GND"
+     },
+     {
+      "ref": "T/R Sw",
+      "pin": "4",
+      "net": "PTT_N"
+     },
+     {
+      "ref": "T/R Sw",
+      "pin": "1",
+      "net": "ANT"
+     },
+     {
+      "ref": "SW By",
+      "pin": "1",
+      "net": "+3V3"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The reviewer admits the PE4259 pinout is recalled from memory, and the generic symbol's pin numbering can't confirm that a VDD pin is missing."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Two sources drive the +3V3 rail",
+    "message": "The +3V3 net joins the LDO 3V3 outputs (pins 3 and 4) to the host header pins PB2-P1.33 and 34. If the host also supplies 3.3V, the two regulators are tied together.",
+    "why": "Two regulator outputs on one rail without isolation cause current fighting or backfeed.",
+    "fix": "Use only one source: isolate the header 3V3 pins, or omit the LDO, or add an OR-ing device.",
+    "confidence": "low",
+    "components": [
+     "LDO 3V3",
+     "PB2-P1"
+    ],
+    "connections": [
+     {
+      "ref": "LDO 3V3",
+      "pin": "3",
+      "net": "+3V3"
+     },
+     {
+      "ref": "PB2-P1",
+      "pin": "33",
+      "net": "+3V3"
+     },
+     {
+      "ref": "PB2-P1",
+      "pin": "34",
+      "net": "+3V3"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "It is speculative, since the host header's 3.3V pins may be outputs or simply loads, and the netlist cannot show two sources are fighting."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 11,
+   "upheld": 6,
+   "disputed": 5,
+   "dropped_unverified": 0,
+   "high": 1,
+   "medium": 8,
+   "low": 2
+  }
+ },
+ "stderr_tail": ""
+}

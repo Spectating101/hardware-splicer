@@ -1,0 +1,585 @@
+{
+ "summary": {
+  "fixed_boards_reviewed": 61,
+  "of": 61,
+  "boards_with_any_finding": 39,
+  "boards_with_upheld_finding": 20,
+  "total_findings": 101,
+  "total_upheld": 47,
+  "by_group": {
+   "caught": {
+    "boards": 29,
+    "with_upheld": 13,
+    "upheld": 34
+   },
+   "missed": {
+    "boards": 32,
+    "with_upheld": 7,
+    "upheld": 13
+   }
+  },
+  "repeat_runs": {
+   "repeat1-20261213": 1,
+   "repeat2-20261213": 0
+  }
+ },
+ "fixed_rows": [
+  {
+   "case": 0,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 2,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 1,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 2,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 1,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 3,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 1,
+   "upheld": 1,
+   "high": 1,
+   "model": "sonnet"
+  },
+  {
+   "case": 4,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 5,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 1,
+   "upheld": 1,
+   "high": 1,
+   "model": "sonnet"
+  },
+  {
+   "case": 6,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 3,
+   "upheld": 3,
+   "high": 2,
+   "model": "sonnet"
+  },
+  {
+   "case": 7,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 4,
+   "upheld": 0,
+   "high": 1,
+   "model": "sonnet"
+  },
+  {
+   "case": 8,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 9,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 10,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 11,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 12,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 1,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 13,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 1,
+   "upheld": 1,
+   "high": 1,
+   "model": "sonnet"
+  },
+  {
+   "case": 14,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 15,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 16,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 17,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 1,
+   "upheld": 1,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 18,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 2,
+   "upheld": 1,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 19,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 3,
+   "upheld": 1,
+   "high": 1,
+   "model": "sonnet"
+  },
+  {
+   "case": 20,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 1,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 21,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 2,
+   "upheld": 0,
+   "high": 1,
+   "model": "sonnet"
+  },
+  {
+   "case": 22,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 2,
+   "upheld": 2,
+   "high": 1,
+   "model": "sonnet"
+  },
+  {
+   "case": 23,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 3,
+   "upheld": 2,
+   "high": 1,
+   "model": "sonnet"
+  },
+  {
+   "case": 24,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 8,
+   "upheld": 6,
+   "high": 5,
+   "model": "sonnet"
+  },
+  {
+   "case": 25,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 26,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 11,
+   "upheld": 6,
+   "high": 1,
+   "model": "sonnet"
+  },
+  {
+   "case": 27,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 2,
+   "upheld": 1,
+   "high": 1,
+   "model": "sonnet"
+  },
+  {
+   "case": 28,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 1,
+   "upheld": 1,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 29,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 2,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 30,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 31,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 1,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 32,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 33,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 34,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 1,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 35,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 36,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 1,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 37,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 1,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 38,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 2,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 39,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 40,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 1,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 41,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 42,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 3,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 43,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 2,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 44,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 45,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 46,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 3,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 47,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 48,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 1,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 49,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 1,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 50,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 3,
+   "upheld": 1,
+   "high": 1,
+   "model": "sonnet"
+  },
+  {
+   "case": 51,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 6,
+   "upheld": 2,
+   "high": 3,
+   "model": "sonnet"
+  },
+  {
+   "case": 52,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 2,
+   "upheld": 2,
+   "high": 2,
+   "model": "sonnet"
+  },
+  {
+   "case": 53,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 2,
+   "upheld": 1,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 54,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 55,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 1,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 56,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 57,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 4,
+   "upheld": 2,
+   "high": 2,
+   "model": "sonnet"
+  },
+  {
+   "case": 58,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 12,
+   "upheld": 11,
+   "high": 9,
+   "model": "sonnet"
+  },
+  {
+   "case": 59,
+   "caught_on_6_dec": false,
+   "reviewed": "13 Dec",
+   "findings": 0,
+   "upheld": 0,
+   "high": 0,
+   "model": "sonnet"
+  },
+  {
+   "case": 60,
+   "caught_on_6_dec": true,
+   "reviewed": "6 Dec",
+   "findings": 2,
+   "upheld": 1,
+   "high": 1,
+   "model": "sonnet"
+  }
+ ],
+ "repeat_titles": {
+  "repeat1-20261213": {
+   "0": [
+    "WS2812B on 5V driven directly by 3.3V MCU output"
+   ]
+  },
+  "repeat2-20261213": {}
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s1/coroiu_pico-link-hw_86ee54d3/after/netlist.net",
+ "seconds": 38.5,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:01:45+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 69,
+  "nets": 106,
+  "digest_chars": 21310,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "No series termination resistors on USB D+/D- between the connector and RP2350B",
+    "message": "USB_DP and USB_DM run straight from the USB-C receptacle to the RP2350B USB pins. No series resistor is in either line.",
+    "why": "The RP2350 hardware design guide calls for about 27 ohm series resistors on USB_DP and USB_DM, because the internal USB PHY drivers need external series matching to meet USB impedance and signal-integrity requirements. I am relying on memory of that guide, not the datasheet text.",
+    "fix": "Insert a 27 ohm (about 22 to 33 ohm) resistor in each of USB_DP and USB_DM between J401 and U101 pins 66 and 67.",
+    "confidence": "medium",
+    "components": [
+     "J401",
+     "U101"
+    ],
+    "connections": [
+     {
+      "ref": "U101",
+      "pin": "67",
+      "net": "USB_DP"
+     },
+     {
+      "ref": "U101",
+      "pin": "66",
+      "net": "USB_DM"
+     },
+     {
+      "ref": "J401",
+      "pin": "A6",
+      "net": "USB_DP"
+     },
+     {
+      "ref": "J401",
+      "pin": "A7",
+      "net": "USB_DM"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The netlist does show D+/D- going straight from J401 to U101 with no series resistor, but the 27 ohm requirement rests on the reviewer's memory of the guide, and omitting it is a signal-integrity and margin issue that usually still enumerates, so I cannot confirm a malfunction from the netlist."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 1,
+   "upheld": 0,
+   "disputed": 1,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 1,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

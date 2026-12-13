@@ -1,0 +1,96 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s0/adrianmihaipopescu2005_Licenta-2026-2027---HAIP_794c5064/after/netlist.net",
+ "seconds": 31.4,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:52:25+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 33,
+  "nets": 71,
+  "digest_chars": 13322,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "BME280 second ground pin (pin 7) left open",
+    "message": "U1 pin 7 (GND) is unconnected while pin 1 is the only GND pin tied to the ground net.",
+    "why": "The BME280 LGA-8 has two GND pins (1 and 7), and the datasheet requires both to be connected to ground. Leaving one open can degrade the measurements.",
+    "fix": "Connect U1 pin 7 to GND.",
+    "confidence": "medium",
+    "components": [
+     "U1"
+    ],
+    "connections": [
+     {
+      "ref": "U1",
+      "pin": "7",
+      "net": "(unconnected)"
+     },
+     {
+      "ref": "U1",
+      "pin": "1",
+      "net": "GND"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "Pin 1 is grounded and the two GND pins share the same internal ground, so the sensor works with pin 7 open; connecting both is good practice, not a malfunction the netlist proves."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "RFM95W ground pins 8 and 10 not grounded",
+    "message": "U4 pins 8 and 10 (GND) are unconnected, and only pin 1 is on GND. Pin 10 sits next to the ANT pin (pin 9).",
+    "why": "The RFM95W has several GND pads, and the ones beside ANT are the RF return path. Leaving them open degrades the RF ground and the 868 MHz matching and range.",
+    "fix": "Connect U4 pins 8 and 10 to GND.",
+    "confidence": "medium",
+    "components": [
+     "U4"
+    ],
+    "connections": [
+     {
+      "ref": "U4",
+      "pin": "8",
+      "net": "(unconnected)"
+     },
+     {
+      "ref": "U4",
+      "pin": "10",
+      "net": "(unconnected)"
+     },
+     {
+      "ref": "U4",
+      "pin": "1",
+      "net": "GND"
+     },
+     {
+      "ref": "U4",
+      "pin": "9",
+      "net": "Net-(J4-In)"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The module's GND pads share one internal ground plane and pin 1 is grounded, so leaving 8 and 10 open is at most a layout or RF-performance concern the netlist cannot show as a failure."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 2,
+   "upheld": 0,
+   "disputed": 2,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 2,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

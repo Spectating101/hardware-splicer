@@ -1,0 +1,70 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s3/Guiimartinho_gnss-bike-computer_c8e63ddc/after/netlist.net",
+ "seconds": 50.4,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:49:01+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 151,
+  "nets": 149,
+  "digest_chars": 42489,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "GNSS reset driven at 3.0 V into a 1.8 V receiver pin with no level shifter",
+    "message": "The MCU pin P1.06 (3V0_MOD domain) is wired straight to the ~RESET input of the u-blox MAX-F10S. The receiver runs from the 1V8_GNSS rail, and every other GNSS signal goes through the TXU0204 translator, but this one bypasses it.",
+    "why": "With VIO_SEL tied to GND the receiver's V_IO domain is 1.8 V with an absolute maximum of about 1.98 V, as the schematic's own note on U301 says. A push-pull 3.0 V high on ~RESET therefore exceeds the pin rating and can damage it or back-feed the 1.8 V rail through the pin's protection diode.",
+    "fix": "Route GNSS_RESET_N through a spare level-shifter channel, or drive it open-drain (low or high-Z) with a pull-up to 1V8_GNSS. Alternatively use a series resistor plus a clamp, with the MCU pin configured as open-drain.",
+    "confidence": "medium",
+    "components": [
+     "U201",
+     "U301"
+    ],
+    "connections": [
+     {
+      "ref": "U201",
+      "pin": "A6",
+      "net": "/2 MCU e depuracao/GNSS_RESET_N"
+     },
+     {
+      "ref": "U301",
+      "pin": "9",
+      "net": "/2 MCU e depuracao/GNSS_RESET_N"
+     },
+     {
+      "ref": "U301",
+      "pin": "15",
+      "net": "GND"
+     },
+     {
+      "ref": "U301",
+      "pin": "8",
+      "net": "1V8_GNSS"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The netlist does not show that P1.06 is driven push-pull high: ~RESET has an internal pull-up and is normally driven low only, so an open-drain or high-Z GPIO setting (firmware) works; the pin's absolute maximum cannot be confirmed from the netlist."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 1,
+   "upheld": 0,
+   "disputed": 1,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 1,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

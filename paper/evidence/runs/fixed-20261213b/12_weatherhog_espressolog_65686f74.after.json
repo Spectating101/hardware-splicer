@@ -1,0 +1,82 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s0/weatherhog_espressolog_65686f74/after/netlist.net",
+ "seconds": 42.7,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:33:27+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 91,
+  "nets": 99,
+  "digest_chars": 20662,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "One-shot CLR inputs held low by R25 when U3 is not fitted",
+    "message": "/ARM drives the ~{1R} and ~{2R} clear pins of U1 and U2. Its only drivers are U3.13 (1Q) and R36 to IO9. U3 is annotated 'chip OUT', so R25 pulls ARM to GND and U1/U2 are held in clear permanently. Their Q outputs can never pulse, so the SSR drive is dead unless U3 is fitted.",
+    "why": "On the 74HC221 a low on ~{CLR} forces Q low and blocks triggering. R25 pulls ARM low and U3's 1Q is the only active driver. R36 is marked 'fit ONLY with U3', so no other source can raise ARM. This is only a defect if the board is meant to work without U3. If a disarmed default is intended, it is not.",
+    "fix": "If the board must work without U3, add a way to tie ARM to +3V3 when U3 is absent, such as a jumper or a pull-up option. Otherwise document that U3 is mandatory for any operation.",
+    "confidence": "low",
+    "components": [
+     "R25",
+     "U1",
+     "U2",
+     "U3"
+    ],
+    "connections": [
+     {
+      "ref": "R25",
+      "pin": "1",
+      "net": "/ARM"
+     },
+     {
+      "ref": "U1",
+      "pin": "3",
+      "net": "/ARM"
+     },
+     {
+      "ref": "U1",
+      "pin": "11",
+      "net": "/ARM"
+     },
+     {
+      "ref": "U2",
+      "pin": "3",
+      "net": "/ARM"
+     },
+     {
+      "ref": "U2",
+      "pin": "11",
+      "net": "/ARM"
+     },
+     {
+      "ref": "U3",
+      "pin": "13",
+      "net": "/ARM"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The netlist shows ARM is pulled low by R25 and U3 (marked 'chip OUT', proposed) is its only driver, but the drive legs JP1/JP2 are open in Phase 0 and R36 is 'fit ONLY with U3', so a disarmed default with the gate chip out looks intentional and the netlist cannot show otherwise."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 1,
+   "upheld": 0,
+   "disputed": 1,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 0,
+   "low": 1
+  }
+ },
+ "stderr_tail": ""
+}

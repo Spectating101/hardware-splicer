@@ -1,0 +1,140 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s0/felixfelix-bot_balloon-fresh_57d1ee1f/after/netlist.net",
+ "seconds": 37.0,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:38:56+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 59,
+  "nets": 59,
+  "digest_chars": 19855,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "MS5611 interface-select pin PS strapped to GND while the part is wired as I2C",
+    "message": "U6 PS (pin 2) is tied to GND, which selects SPI mode, but the part's SDI/SDA and SCLK pins go to the ESP32 I2C nets, with CSB tied high.",
+    "why": "On the MS5611, PS high selects I2C and PS low selects SPI. In SPI mode with CSB held high the chip is never selected, so it will not answer on I2C.",
+    "fix": "Connect U6 PS (pin 2) to +3V3 for I2C. Keep CSB high, and set SDO deliberately for the address.",
+    "confidence": "high",
+    "components": [
+     "U6"
+    ],
+    "connections": [
+     {
+      "ref": "U6",
+      "pin": "2",
+      "net": "GND"
+     },
+     {
+      "ref": "U6",
+      "pin": "7",
+      "net": "/I2C_SDA"
+     },
+     {
+      "ref": "U6",
+      "pin": "8",
+      "net": "/I2C_SCL"
+     },
+     {
+      "ref": "U6",
+      "pin": "4",
+      "net": "+3V3"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "The MS5611 PS pin high selects I2C and low selects SPI, so with PS on GND and CSB high the part is in SPI mode, deselected, and will not respond on the I2C nets."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "No pull-ups on the I2C bus",
+    "message": "/I2C_SDA and /I2C_SCL connect only U1 IO1, U1 IO2 and U6. No pull-up resistors are attached to either net.",
+    "why": "I2C lines are open-drain and need external pull-ups to the supply. The ESP32-S3 has no usable internal pull-ups for a reliable bus.",
+    "fix": "Add 4.7k pull-ups from SDA and SCL to +3V3.",
+    "confidence": "medium",
+    "components": [
+     "U1",
+     "U6"
+    ],
+    "connections": [
+     {
+      "ref": "U1",
+      "pin": "39",
+      "net": "/I2C_SDA"
+     },
+     {
+      "ref": "U6",
+      "pin": "7",
+      "net": "/I2C_SDA"
+     },
+     {
+      "ref": "U1",
+      "pin": "38",
+      "net": "/I2C_SCL"
+     },
+     {
+      "ref": "U6",
+      "pin": "8",
+      "net": "/I2C_SCL"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The ESP32-S3 has configurable internal pull-ups that firmware can enable, so a low-speed bus can work and the netlist cannot show that it fails."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Supercap voltage divider output reaches no ADC pin",
+    "message": "The /SCAP_ADC divider midpoint connects only R_DIV1 and R_DIV2. It is not connected to any ESP32 pin, so the supercap voltage cannot be measured.",
+    "why": "A divider named SCAP_ADC exists to feed an ADC input. Without that connection the net is a dead end and the 2M divider only wastes current.",
+    "fix": "Route /SCAP_ADC to a free ESP32 ADC-capable GPIO, or delete the divider if it is unused.",
+    "confidence": "medium",
+    "components": [
+     "R_DIV1",
+     "R_DIV2"
+    ],
+    "connections": [
+     {
+      "ref": "R_DIV1",
+      "pin": "2",
+      "net": "/SCAP_ADC"
+     },
+     {
+      "ref": "R_DIV2",
+      "pin": "1",
+      "net": "/SCAP_ADC"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The SCAP_ADC divider does dead-end, but this only loses a monitoring option and does not cause a malfunction or damage, and the F33_VSENSE divider already goes to an ADC pin."
+   }
+  ],
+  "dropped": [
+   {
+    "title": "ESP32-S3 EN pin left unconnected",
+    "why_dropped": "cites U1 pin 3, which is not in the netlist"
+   }
+  ],
+  "counts": {
+   "reported": 3,
+   "upheld": 1,
+   "disputed": 2,
+   "dropped_unverified": 1,
+   "high": 1,
+   "medium": 2,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

@@ -1,0 +1,116 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s3/jernejsk_sbc-uart-hub_459dd5fb/after/netlist.net",
+ "seconds": 77.3,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:37:59+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 294,
+  "nets": 308,
+  "digest_chars": 74635,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "USB2514B CRFILT and PLLFILT capacitors may be too small",
+    "message": "Both CRFILT (U3.14) and PLLFILT (U3.34) have only 100n to GND (C13, C14).",
+    "why": "As I recall the USB2514B datasheet, the CRFILT and PLLFILT pins need larger filter capacitors, around 1uF with low ESR, to keep the internal core regulator and PLL stable. I am not certain of the exact values.",
+    "fix": "Check the USB2514B datasheet for the required CRFILT and PLLFILT values and fit them (likely 1uF).",
+    "confidence": "low",
+    "components": [
+     "C13",
+     "C14",
+     "U3"
+    ],
+    "connections": [
+     {
+      "ref": "U3",
+      "pin": "14",
+      "net": "/Hub/HUB_CRFILT"
+     },
+     {
+      "ref": "C13",
+      "pin": "1",
+      "net": "/Hub/HUB_CRFILT"
+     },
+     {
+      "ref": "U3",
+      "pin": "34",
+      "net": "/Hub/HUB_PLLFILT"
+     },
+     {
+      "ref": "C14",
+      "pin": "1",
+      "net": "/Hub/HUB_PLLFILT"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "As I recall the USB2514B datasheet, CRFILT and PLLFILT each need a 1.0 uF low-ESR capacitor to keep the core regulator and PLL stable, and 100n on each is undersized, so the hub may not start reliably."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "TX buffer output enables are driven by the DTR# lines, so the TX outputs float whenever DTR is deasserted",
+    "message": "Each 74LVC125 TX buffer has its active-low OE pin on the same net as the FT4232H ADBUS4 (DTR#) pin, which has a 10k pull-up to +3V3. The channel TX output (U6.3 into R24 and on to CH01_TX) is high-Z whenever DTR# is high, which is the idle state. All 16 channels have the same arrangement. The RX buffers have OE tied to GND, so only TX is affected.",
+    "why": "The 74LVC125 output is high-Z when OE is high. The FT4232H DTR# pin idles high and is asserted only when the host sets DTR. So with this wiring the TX line floats unless the host asserts DTR on that channel.",
+    "fix": "If always-on TX is intended, tie the buffer OE pins (U6 pins 1 and 4, U7 pins 1 and 4, and the same pins on the other buffers) to GND and use a separate pin for the LED. If DTR gating is intended, add a pull-up or pull-down on the TXO side so the line does not float.",
+    "confidence": "low",
+    "components": [
+     "R24",
+     "R27",
+     "U4",
+     "U6"
+    ],
+    "connections": [
+     {
+      "ref": "U6",
+      "pin": "1",
+      "net": "/FT1/FT1_A_DTR_N"
+     },
+     {
+      "ref": "U4",
+      "pin": "21",
+      "net": "/FT1/FT1_A_DTR_N"
+     },
+     {
+      "ref": "R27",
+      "pin": "2",
+      "net": "/FT1/FT1_A_DTR_N"
+     },
+     {
+      "ref": "U6",
+      "pin": "3",
+      "net": "/FT1/FT1_A_TXO"
+     },
+     {
+      "ref": "R24",
+      "pin": "1",
+      "net": "/FT1/FT1_A_TXO"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "Gating each TX buffer's OE with DTR# is unusual, but the netlist shows it on all 16 channels with a matching DTR LED, so it reads as a deliberate design choice that works once the host asserts DTR, not a clear malfunction."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 2,
+   "upheld": 1,
+   "disputed": 1,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 0,
+   "low": 2
+  }
+ },
+ "stderr_tail": ""
+}

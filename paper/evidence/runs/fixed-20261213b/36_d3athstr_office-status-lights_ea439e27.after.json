@@ -1,0 +1,87 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s0/d3athstr_office-status-lights_ea439e27/after/netlist.net",
+ "seconds": 25.2,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:51:34+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 15,
+  "nets": 19,
+  "digest_chars": 2526,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "3.3 V GPIO drives WS2812B DIN with no level shifting while the ring is supplied from the ~4.6 V VLED rail",
+    "message": "The ring's VCC is fed from VLED, which is about 4.5 to 4.7 V when D1 conducts from +5V. DIN is driven directly from a 3.3 V XIAO GPIO through R1 (330R). The WS2812B high-level threshold is 0.7*VDD, about 3.2 to 3.5 V, so the logic-high margin is zero or negative.",
+    "why": "The WS2812B datasheet specifies VIH = 0.7*VDD (3.5 V at VDD = 5 V). The ESP32-C6 GPIO VOH is at most 3.3 V and is lower under load, so the data signal can be unreliable on USB power.",
+    "fix": "Add a 3.3 V to 5 V level shifter (e.g. a 74AHCT1G125 powered from VLED) in the DIN path. Alternatively drop VLED to about 4.0 V or less.",
+    "confidence": "low",
+    "components": [
+     "D1",
+     "J1",
+     "R1",
+     "U1"
+    ],
+    "connections": [
+     {
+      "ref": "J1",
+      "pin": "1",
+      "net": "/VLED"
+     },
+     {
+      "ref": "J1",
+      "pin": "2",
+      "net": "/RING_DIN"
+     },
+     {
+      "ref": "R1",
+      "pin": "1",
+      "net": "/DIN_MCU"
+     },
+     {
+      "ref": "R1",
+      "pin": "2",
+      "net": "/RING_DIN"
+     },
+     {
+      "ref": "U1",
+      "pin": "2",
+      "net": "/DIN_MCU"
+     },
+     {
+      "ref": "D1",
+      "pin": "1",
+      "net": "/VLED"
+     },
+     {
+      "ref": "D1",
+      "pin": "2",
+      "net": "/+5V"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "With VLED about 4.6 V the 0.7*VDD threshold is about 3.2 V, which a 3.3 V GPIO still exceeds, and a Schottky-dropped supply driven from 3.3 V is a widely working practice, so this is a marginal-tolerance concern rather than a demonstrable defect."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 1,
+   "upheld": 0,
+   "disputed": 1,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 0,
+   "low": 1
+  }
+ },
+ "stderr_tail": ""
+}

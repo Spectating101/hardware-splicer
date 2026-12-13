@@ -1,0 +1,97 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s1/gallicchio_AMOD-and-RFMOD_5b587608/after/netlist.net",
+ "seconds": 51.2,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T20:41:12+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 186,
+  "nets": 136,
+  "digest_chars": 38417,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "LM2664 SD pin tied to V+ holds the inverter in shutdown",
+    "message": "U101 SD (pin 4) is wired to +5V, the same net as V+ (pin 5). On the LM2664, SD is an active-high shutdown input, so the -5V rail would never be generated.",
+    "why": "The LM2664 datasheet says to tie SD to ground for normal operation. Driving it high puts the part in shutdown with the output off. Every op amp V- pin, the LM2664-fed LED and U901 VEE depend on the -5V rail.",
+    "fix": "Connect U101 pin 4 (SD) to GND instead of +5V.",
+    "confidence": "medium",
+    "components": [
+     "U101"
+    ],
+    "connections": [
+     {
+      "ref": "U101",
+      "pin": "4",
+      "net": "+5V"
+     },
+     {
+      "ref": "U101",
+      "pin": "5",
+      "net": "+5V"
+     },
+     {
+      "ref": "U101",
+      "pin": "2",
+      "net": "-5V"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "The LM2664 SD pin is active-high and must be tied to ground for normal operation, so U101 pin 4 on +5V holds the inverter in shutdown and no -5V rail is generated."
+   },
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Microphone op-amp non-inverting input has no DC bias path",
+    "message": "U1202 +IN (pin 3) connects only to C1207 pin 2 on net /A12_IN. C1207 blocks DC, and no resistor on that net ties the input to ground or a mid-rail bias, so the input floats.",
+    "why": "An op-amp input needs a DC return path for its bias current. With none, the input drifts toward a supply rail and saturates the gain-of-101 stage, so the audio path does not work.",
+    "fix": "Add a bias resistor (for example 100k) from /A12_IN to GND, or to a mid-rail reference, on U1202 pin 3.",
+    "confidence": "high",
+    "components": [
+     "C1207",
+     "U1202"
+    ],
+    "connections": [
+     {
+      "ref": "U1202",
+      "pin": "3",
+      "net": "/A12_IN"
+     },
+     {
+      "ref": "C1207",
+      "pin": "2",
+      "net": "/A12_IN"
+     },
+     {
+      "ref": "C1207",
+      "pin": "1",
+      "net": "/A12_MICP"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "The net /A12_IN contains only C1207 pin 2 and U1202 +IN, so the input has no DC return or bias path and floats, which will drift and saturate the stage."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 2,
+   "upheld": 2,
+   "disputed": 0,
+   "dropped_unverified": 0,
+   "high": 1,
+   "medium": 1,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}
