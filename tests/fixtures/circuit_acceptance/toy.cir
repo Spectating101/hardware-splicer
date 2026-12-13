@@ -1,6 +1,6 @@
 * toy design: 12 V supply; door contact drives a relay that runs the fan; one motor slot behind a PTC
 .subckt TOY l n door_a door_b fan_a fan_k m_a m_k
-XPSU l n vp 0 PSU_12V_5A
+XPSU l n vp 0 PSU_12V_30A
 Rdoor vp door_a 0.001
 XK1 door_b 0 vp fan_a nc1 RLY_12VDC_10A
 Rfk fan_k 0 0.001

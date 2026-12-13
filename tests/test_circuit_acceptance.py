@@ -58,7 +58,7 @@ def test_a_broken_design_reports_what_failed_and_a_contact_over_its_rating(tmp_p
     bad = tmp_path / "bad.cir"
     # the door relay now feeds the motor slot directly, unfused: a short passes the full supply through its contact
     bad.write_text((FIX / "toy.cir").read_text().replace("XF1 vp m_a PTC_HOLD_2A5", "Rf vp m_a 0.001")
-                   .replace("PSU_12V_5A", "PSU_12V_50A"))
+                   .replace("PSU_12V_30A", "PSU_12V_50A"))
     spec = json.loads((FIX / "toy_spec.json").read_text())
     out = ca.run(bad, spec["scenarios"], rules=[{"match": r"vsout", "max_abs": 20, "what": "supply"}])
     assert not out["ok"]
@@ -72,3 +72,24 @@ def test_a_netlist_that_does_not_parse_is_reported(tmp_path):
     bad.write_text(".subckt TOY a b\nXQ a b NO_SUCH_PART\n.ends\n")
     out = ca.run(bad, [{"name": "s", "bench": ["V1 a 0 1", "XD a 0 TOY"], "tran": {"stop": 0.01}}])
     assert not out["ok"] and out["results"][0]["ran"] is False
+
+
+@pytest.mark.skipif(ca.ngspice_path() is None, reason="ngspice not installed")
+def test_a_supply_too_weak_to_trip_the_fuse_leaves_the_short_alive(tmp_path):
+    """A 5 A supply holds a short at 5.25 A, under the 2.5 A PTC's quick-trip level: the short is not cleared in time."""
+    weak = tmp_path / "weak.cir"
+    weak.write_text((FIX / "toy.cir").read_text().replace("PSU_12V_30A", "PSU_12V_5A"))
+    spec = json.loads((FIX / "toy_spec.json").read_text())
+    out = ca.run(weak, spec["scenarios"][1:])
+    assert not out["ok"] and out["results"][0]["checks"][0]["measured"] > 5
+
+
+@pytest.mark.skipif(ca.ngspice_path() is None, reason="ngspice not installed")
+def test_the_motor_model_draws_its_start_current_then_settles(tmp_path):
+    d = tmp_path / "m.cir"
+    d.write_text(".subckt BARE a\nR1 a a2 0.001\n.ends\n")
+    out = ca.run(d, [{"name": "start", "tran": {"step": "0.2m", "stop": 0.8},
+                      "bench": ["V1 a 0 12", "XD a BARE", "Vm a ma 0", "XM ma 0 MOTOR_DC12_2A"],
+                      "expect": [{"vector": "i(vm)", "at_s": 0.001, "above": 5.0, "why": "start"},
+                                 {"vector": "i(vm)", "at_s": 0.7, "above": 1.9, "below": 2.1, "why": "running"}]}])
+    assert out["ok"], out["problems"]

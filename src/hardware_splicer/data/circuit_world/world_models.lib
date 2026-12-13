@@ -101,12 +101,13 @@ Cout vp vn 470u
 .ends
 
 * ---------------------------------------------------------------- protection
-* Resettable PTC fuse: trips when the current stays above I_trip (about 2x hold within tens of ms at a short),
+* Resettable PTC fuse: trips when the current stays above I_trip (2x hold): in milliseconds at a short, after about
+* 0.6 s at 2.4x hold, never at a motor's 0.1 s start;
 * stays tripped while more than 1 V is across it, resets when the supply is removed. Current: i(v.<path>.vs).
 .subckt PTC_HOLD_2A5 a b
 Vs a m 0
 Bheat 0 th I = i(Vs)*i(Vs)
-Cth th 0 4m
+Cth th 0 0.5
 Rth th 0 1
 Btrip tr 0 V = (v(th) > 25 || (v(trm) > 0.5 && abs(v(a,b)) > 1)) ? 1 : 0
 Rtr tr trm 1k
@@ -117,7 +118,7 @@ Sp m b trm 0 HS_SW_PTC
 .subckt PTC_HOLD_3A a b
 Vs a m 0
 Bheat 0 th I = i(Vs)*i(Vs)
-Cth th 0 4m
+Cth th 0 0.5
 Rth th 0 1
 Btrip tr 0 V = (v(th) > 36 || (v(trm) > 0.5 && abs(v(a,b)) > 1)) ? 1 : 0
 Rtr tr trm 1k
@@ -129,7 +130,7 @@ Sp m b trm 0 HS_SW_PTC
 .subckt FUSE_3A a b
 Vs a m 0
 Bheat 0 th I = i(Vs)*i(Vs)
-Cth th 0 4m
+Cth th 0 0.5
 Rth th 0 1
 Btrip tr 0 V = (v(th) > 36 || v(trm) > 0.5) ? 1 : 0
 Rtr tr trm 1k
@@ -140,7 +141,7 @@ Sp m b trm 0 HS_SW_FUSE
 .subckt FUSE_50A a b
 Vs a m 0
 Bheat 0 th I = i(Vs)*i(Vs)
-Cth th 0 4m
+Cth th 0 0.5
 Rth th 0 1
 Btrip tr 0 V = (v(th) > 10000 || v(trm) > 0.5) ? 1 : 0
 Rtr tr trm 1k
@@ -182,10 +183,16 @@ S1 m b ctlm 0 HS_SW_LOGIC
 .ends
 
 * ---------------------------------------------------------------- loads the scenarios attach (used by the bench)
-* 12 V 2 A DC motor, running: 6 ohm with a little inductance
+* 12 V 2 A DC motor: armature 2 ohm, back-EMF from a speed state, so it draws about 6 A at standstill and settles
+* at 2 A running (mechanical time constant about 0.1 s)
 .subckt MOTOR_DC12_2A a k
-R1 a m 5.8
-L1 m k 1m
+R1 a m 2
+L1 m e 1m
+Vsi e e2 0
+Be e2 k V = v(w)
+Bt 0 w I = i(Vsi) - 0.25*v(w)
+Cj w 0 0.075
+Rleak w 0 1meg
 .ends
 * 12 V panel LED indicator, about 18 mA at 12 V, polarity a -> k
 .subckt LAMP_LED12 a k
