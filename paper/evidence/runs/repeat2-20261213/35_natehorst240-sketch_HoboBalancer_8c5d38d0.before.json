@@ -1,0 +1,97 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s0/natehorst240-sketch_HoboBalancer_8c5d38d0/before/netlist.net",
+ "seconds": 49.0,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:42:59+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 72,
+  "nets": 81,
+  "digest_chars": 18405,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "LM1815 powered from 3.3 V",
+    "message": "U3 (LM1815) VCC is fed from the regulated 3.3 V rail, /+3V3.",
+    "why": "As I recall, the LM1815 datasheet specifies a minimum supply of about 4 V (typically run from 5 V). At 3.3 V the sense amplifier thresholds, the pulse output and the timing may be out of specification. I am not certain of the exact limit.",
+    "fix": "Check the LM1815 minimum VCC in the datasheet. If it is above 3.3 V, power it from a higher rail such as /SYS_SW, or use a part rated for 3.3 V. The open-collector output pulled to 3V3 through R15 is fine either way.",
+    "confidence": "low",
+    "components": [
+     "U3"
+    ],
+    "connections": [
+     {
+      "ref": "U3",
+      "pin": "8",
+      "net": "/+3V3"
+     },
+     {
+      "ref": "U3",
+      "pin": "12",
+      "net": "/MAG_TACH"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "The LM1815 datasheet specifies a 4 V to 12 V supply, and U3 VCC sits on the 3.3 V rail, which is below that minimum, so the sense amplifier thresholds and the pulse output are out of spec."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "BQ24075 EN1/EN2 are driven only by ESP32 GPIOs with no pull-down or pull-up",
+    "message": "U5 EN1 (pin 6) and EN2 (pin 5) connect only to ESP32 GPIO5 and GPIO18. Both GPIOs are high-impedance during reset and boot, so the charger's input current limit mode is undefined at power-up.",
+    "why": "The BQ24075 EN1/EN2 inputs select the USB input current limit (100 mA, 500 mA, ILIM-set, or standby). They have no internal bias and must be held at a defined level. Until firmware runs, the limit can be random or toggling, and could draw more than a USB host allows or leave the charger in standby.",
+    "fix": "Add pull-ups or pull-downs on /CHG_EN1 and /CHG_EN2 for the desired default mode, or tie them to 3V3 or GND if they never need to change.",
+    "confidence": "low",
+    "components": [
+     "U1",
+     "U5"
+    ],
+    "connections": [
+     {
+      "ref": "U5",
+      "pin": "6",
+      "net": "/CHG_EN1"
+     },
+     {
+      "ref": "U1",
+      "pin": "9",
+      "net": "/CHG_EN1"
+     },
+     {
+      "ref": "U5",
+      "pin": "5",
+      "net": "/CHG_EN2"
+     },
+     {
+      "ref": "U1",
+      "pin": "22",
+      "net": "/CHG_EN2"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The EN1/EN2 pins float only briefly during reset and boot, and every combination is a valid BQ24075 input-limit mode (100 mA, 500 mA, ILIM-set or standby), so nothing is damaged or fails to start, and the netlist cannot show the resulting behaviour."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 2,
+   "upheld": 1,
+   "disputed": 1,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 0,
+   "low": 2
+  }
+ },
+ "stderr_tail": ""
+}

@@ -1,0 +1,171 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s2/wildcircuits_Cobble_bd72b473/before/netlist.net",
+ "seconds": 34.1,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:48:58+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 17,
+  "nets": 44,
+  "digest_chars": 7027,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Power slide switch SW4 is wired so the battery stays connected in both positions",
+    "message": "SW4 pole 1 has A (pin 1) and the common B (pin 2) both on VBatt_SW. The other throw, C (pin 3), is on the battery net Net-(J2-Pin_1). Pole 2 has A (pin 4) on the battery net and B (pin 5) on VBatt_SW. In one position pole 1 joins B to C. In the other position pole 2 joins A to B. Either way the battery reaches VBatt_SW, so the switch cannot turn the board off.",
+    "why": "On a DPDT slide switch the middle pin (B) is the common, and it should connect to A in one position and to C in the other. With both poles feeding the same two nets, every position closes the same path. Pins 1 and 2 are also shorted to each other.",
+    "fix": "Use one pole as an SPST power switch: battery to the common, VBatt_SW to one throw, and the other throw unconnected. Remove the VBatt_SW tie from SW4 pin 1.",
+    "confidence": "medium",
+    "components": [
+     "SW4"
+    ],
+    "connections": [
+     {
+      "ref": "SW4",
+      "pin": "1",
+      "net": "VBatt_SW"
+     },
+     {
+      "ref": "SW4",
+      "pin": "2",
+      "net": "VBatt_SW"
+     },
+     {
+      "ref": "SW4",
+      "pin": "3",
+      "net": "Net-(J2-Pin_1)"
+     },
+     {
+      "ref": "SW4",
+      "pin": "4",
+      "net": "Net-(J2-Pin_1)"
+     },
+     {
+      "ref": "SW4",
+      "pin": "5",
+      "net": "VBatt_SW"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "With B common on both poles, one position closes pole 1 B-C (battery to VBatt_SW) and the other closes pole 2 A-B (battery to VBatt_SW), so the battery is connected in every position and the switch never turns the board off."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Stemma and Grove connector pinouts are swapped",
+    "message": "J3 is labelled Stemma and has the Grove order: SCL, SDA, 3V3, GND. J4 is labelled Grove and has the Stemma order: GND, 3V3, SDA, SCL. A cable or module plugged into either one would have its supply and ground, and its SDA and SCL, crossed.",
+    "why": "Grove I2C is pin 1 SCL, 2 SDA, 3 VCC, 4 GND. Stemma (JST PH 4-pin) is pin 1 GND, 2 V+, 3 SDA, 4 SCL. Reversed power and ground can damage a plugged-in module.",
+    "fix": "Swap the pin assignments of J3 and J4, or swap their labels and footprints so each connector matches its standard.",
+    "confidence": "medium",
+    "components": [
+     "J3",
+     "J4"
+    ],
+    "connections": [
+     {
+      "ref": "J3",
+      "pin": "1",
+      "net": "SCL"
+     },
+     {
+      "ref": "J3",
+      "pin": "3",
+      "net": "3V3"
+     },
+     {
+      "ref": "J3",
+      "pin": "4",
+      "net": "GND"
+     },
+     {
+      "ref": "J4",
+      "pin": "1",
+      "net": "GND"
+     },
+     {
+      "ref": "J4",
+      "pin": "2",
+      "net": "3V3"
+     },
+     {
+      "ref": "J4",
+      "pin": "4",
+      "net": "SCL"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "Both connectors share one footprint and the netlist cannot show pin-1 orientation or cable keying, so a swap cannot be confirmed from the labels alone."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "I2C bus has no pull-up resistors",
+    "message": "SDA and SCL go from U1 GPIO7 and GPIO6 to J3 and J4 only. Neither net has a pull-up to 3V3, and no resistor in the netlist connects to them.",
+    "why": "I2C lines are open-drain and need pull-ups, typically 2.2k to 10k to 3V3. The ESP32 internal pull-ups are too weak (about 45k) for a reliable bus.",
+    "fix": "Add 4.7k pull-ups from SDA and SCL to 3V3, unless every module plugged into J3 or J4 is guaranteed to provide them.",
+    "confidence": "low",
+    "components": [
+     "J3",
+     "J4",
+     "U1"
+    ],
+    "connections": [
+     {
+      "ref": "U1",
+      "pin": "8",
+      "net": "SCL"
+     },
+     {
+      "ref": "U1",
+      "pin": "9",
+      "net": "SDA"
+     },
+     {
+      "ref": "J3",
+      "pin": "1",
+      "net": "SCL"
+     },
+     {
+      "ref": "J3",
+      "pin": "2",
+      "net": "SDA"
+     },
+     {
+      "ref": "J4",
+      "pin": "3",
+      "net": "SDA"
+     },
+     {
+      "ref": "J4",
+      "pin": "4",
+      "net": "SCL"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The bus only goes to Stemma/Grove sensor connectors, and breakout modules normally carry their own I2C pull-ups, so the missing on-board pull-ups are a design choice that depends on off-board parts."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 3,
+   "upheld": 1,
+   "disputed": 2,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 2,
+   "low": 1
+  }
+ },
+ "stderr_tail": ""
+}

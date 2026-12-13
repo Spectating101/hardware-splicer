@@ -1,0 +1,121 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s3/strawbot_ActiveRobot_3266e397/before/netlist.net",
+ "seconds": 52.3,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:08:06+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 37,
+  "nets": 56,
+  "digest_chars": 10571,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Boost catch diode D1 is reversed",
+    "message": "D1 has its cathode (pin 1) on the MT3608 SW node and its anode (pin 2) on the 5 V output net. The diode therefore blocks the inductor energy from reaching SYS_5V. The boost converter cannot deliver output, and SYS_5V (Nano VIN) is never powered.",
+    "why": "In a boost converter the Schottky anode goes to the switch node and the cathode to the output capacitor. With the diode reversed, the output sits only at whatever leaks through, and the diode is back-biased whenever it should conduct.",
+    "fix": "Swap the diode: anode (pin 2) to Net-(D1-K) (the SW node), cathode (pin 1) to /SYS_5V.",
+    "confidence": "high",
+    "components": [
+     "C2",
+     "D1",
+     "U3"
+    ],
+    "connections": [
+     {
+      "ref": "D1",
+      "pin": "1",
+      "net": "Net-(D1-K)"
+     },
+     {
+      "ref": "D1",
+      "pin": "2",
+      "net": "/SYS_5V"
+     },
+     {
+      "ref": "U3",
+      "pin": "1",
+      "net": "Net-(D1-K)"
+     },
+     {
+      "ref": "C2",
+      "pin": "1",
+      "net": "/SYS_5V"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "The netlist puts D1 pin 1 (K) on the SW node and pin 2 (A) on SYS_5V, which is reversed for a boost catch diode, so the inductor energy cannot reach the output."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Motor driver ground is not connected to the logic/pack ground",
+    "message": "The DRV8833 GND, its current-sense pins, the SLEEP pulldown and the VINT capacitor all sit on /MOTOR_GND_RET. The Nano, battery, charger and boost converter use /PACK_GND. The only link between the two grounds is J1 pins 2 and 3, which is the barrel jack's internal switch contact. With a plug inserted that contact normally opens, and with no plug the link depends on the jack's switch wiring. The Nano's logic signals and the driver's supply return therefore have no reliable common reference.",
+    "why": "A motor driver's inputs must share a ground with the MCU driving them. The DRV8833 VM supply (SYS_PWR) is returned to PACK_GND, but the driver's own GND is not. Without a permanent connection the driver and motors do not work, and the return current may be forced through the wrong path.",
+    "fix": "Join /MOTOR_GND_RET to /PACK_GND permanently, for example with a net tie or a 0 \u03a9 link, and do not rely on the jack switch contact.",
+    "confidence": "medium",
+    "components": [
+     "C1",
+     "J1",
+     "J2",
+     "U4"
+    ],
+    "connections": [
+     {
+      "ref": "U4",
+      "pin": "13",
+      "net": "/MOTOR_GND_RET"
+     },
+     {
+      "ref": "J1",
+      "pin": "3",
+      "net": "/MOTOR_GND_RET"
+     },
+     {
+      "ref": "J1",
+      "pin": "2",
+      "net": "/PACK_GND"
+     },
+     {
+      "ref": "J2",
+      "pin": "4",
+      "net": "/PACK_GND"
+     },
+     {
+      "ref": "U4",
+      "pin": "12",
+      "net": "/SYS_PWR"
+     },
+     {
+      "ref": "C1",
+      "pin": "2",
+      "net": "/PACK_GND"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "Linking MOTOR_GND_RET to PACK_GND through the barrel jack's switch contact looks deliberate, as a motor lockout while the plug is inserted, and the switch's actual wiring depends on the jack, which the netlist cannot show."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 2,
+   "upheld": 1,
+   "disputed": 1,
+   "dropped_unverified": 0,
+   "high": 1,
+   "medium": 1,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

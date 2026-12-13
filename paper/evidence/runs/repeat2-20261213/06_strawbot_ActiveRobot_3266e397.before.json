@@ -1,0 +1,147 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s3/strawbot_ActiveRobot_3266e397/before/netlist.net",
+ "seconds": 62.0,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:32:28+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 37,
+  "nets": 56,
+  "digest_chars": 10571,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Boost converter Schottky diode D1 is reversed",
+    "message": "D1's cathode (pin 1) is on the SW node (Net-(D1-K), with L1.2 and U3.1) and its anode (pin 2) is on /SYS_5V. The diode therefore blocks the inductor energy from reaching the output.",
+    "why": "In a boost converter the catch diode must have its anode on the switch node and its cathode on the output. As drawn, /SYS_5V can never be charged above ground, so there is no 5V rail. The diode also conducts from /SYS_5V back into the SW node, which would damage the boost stage.",
+    "fix": "Swap D1 so the anode (pin 2) is on Net-(D1-K) and the cathode (pin 1) is on /SYS_5V.",
+    "confidence": "high",
+    "components": [
+     "D1",
+     "L1",
+     "U3"
+    ],
+    "connections": [
+     {
+      "ref": "D1",
+      "pin": "1",
+      "net": "Net-(D1-K)"
+     },
+     {
+      "ref": "D1",
+      "pin": "2",
+      "net": "/SYS_5V"
+     },
+     {
+      "ref": "U3",
+      "pin": "1",
+      "net": "Net-(D1-K)"
+     },
+     {
+      "ref": "L1",
+      "pin": "2",
+      "net": "Net-(D1-K)"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "The netlist puts D1's cathode (pin 1) on the SW node with L1 and U3, and its anode (pin 2) on /SYS_5V, so the boost catch diode is reversed and no output rail can form."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Barrel jack switch contact breaks motor driver ground when a plug is inserted",
+    "message": "J1 pin 2 (sleeve) is on /PACK_GND and pin 3 (the jack's internal switch contact) is on /MOTOR_GND_RET. U4 GND, the AISEN/BISEN pins, R5 and C4 all sit on /MOTOR_GND_RET, and no other connection joins it to /PACK_GND.",
+    "why": "On a Barrel_Jack_Switch the pin 3 contact is normally closed to the sleeve and opens when a plug is inserted. With the charger plugged in, the DRV8833 ground and its sense pins float relative to the Nano and the battery. The motor driver stops working and its logic inputs are referenced to the wrong ground.",
+    "fix": "Tie /MOTOR_GND_RET directly to /PACK_GND, for example with a net tie or by using the same ground net. Use J1 pin 3 only if you want a plug-detect signal.",
+    "confidence": "medium",
+    "components": [
+     "J1",
+     "R5",
+     "U4"
+    ],
+    "connections": [
+     {
+      "ref": "J1",
+      "pin": "2",
+      "net": "/PACK_GND"
+     },
+     {
+      "ref": "J1",
+      "pin": "3",
+      "net": "/MOTOR_GND_RET"
+     },
+     {
+      "ref": "U4",
+      "pin": "13",
+      "net": "/MOTOR_GND_RET"
+     },
+     {
+      "ref": "R5",
+      "pin": "2",
+      "net": "/MOTOR_GND_RET"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "Isolating the motor driver ground through the jack's normally-closed switch contact when a plug is inserted looks like a deliberate way to disable the motors while charging, and the netlist cannot show how the footprint wires that contact."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Nano RP2040 Connect power pins do not match the Nano pinout",
+    "message": "Ground is on J2 pins 4 and 29, 3V3 is on pin 17, and the 5V supply (/SYS_5V) is on pin 30. In the standard Nano pinout (ABX00053), 4 is A0, 17 is RX0, 29 is D11 and 30 is D12. The real power pins are 3V3 on 2, 5V on 12, VIN on 15 and GND on 14 and 19.",
+    "why": "The Nano header numbering puts GND on pins 14 and 19, 3V3 on pin 2, VUSB/5V on pin 12 and VIN on pin 15. As wired, ground shorts a GPIO, 5V is driven into a 3.3V GPIO, and the module gets no real supply. This holds only if the local footprint uses standard Nano pin numbers. If it uses a custom odd/even mapping, the finding does not apply.",
+    "fix": "Re-map the J2 supply and ground connections to the actual Nano pins, and check the local Arduino_Nano_SMD footprint numbering against the ABX00053 datasheet.",
+    "confidence": "low",
+    "components": [
+     "J2"
+    ],
+    "connections": [
+     {
+      "ref": "J2",
+      "pin": "4",
+      "net": "/PACK_GND"
+     },
+     {
+      "ref": "J2",
+      "pin": "17",
+      "net": "/NANO_3V3"
+     },
+     {
+      "ref": "J2",
+      "pin": "29",
+      "net": "/PACK_GND"
+     },
+     {
+      "ref": "J2",
+      "pin": "30",
+      "net": "/SYS_5V"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "J2 is a generic 2x15 odd/even connector with a local footprint whose pin mapping is unknown, and the finding itself concedes it does not apply under a custom mapping, so the netlist cannot decide it."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 3,
+   "upheld": 1,
+   "disputed": 2,
+   "dropped_unverified": 0,
+   "high": 1,
+   "medium": 1,
+   "low": 1
+  }
+ },
+ "stderr_tail": ""
+}

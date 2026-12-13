@@ -1,0 +1,176 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s0/nandfarm_PowerRiser_83312f67/before/netlist.net",
+ "seconds": 55.1,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:44:14+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 20,
+  "nets": 101,
+  "digest_chars": 18801,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "PERST# and CLKREQ# are on the wrong M.2 pins",
+    "message": "~{PCIE_RESET} goes to U1 pin 48 and ~{CLK_REQ_NVME} goes to U1 pin 50. Each signal is two pins off from its M.2 position, so the SSD receives no reset on PERST# and the CLKREQ# line is on the wrong pin.",
+    "why": "In M.2 Key M, pin 50 is PERST#, pin 52 is CLKREQ#, pin 54 is PEWAKE#, and pin 48 is reserved/NC.",
+    "fix": "Move ~{PCIE_RESET} to U1 pin 50 and ~{CLK_REQ_NVME} to U1 pin 52. Check the socket's pin numbering against its datasheet.",
+    "confidence": "medium",
+    "components": [
+     "U1"
+    ],
+    "connections": [
+     {
+      "ref": "U1",
+      "pin": "48",
+      "net": "~{PCIE_RESET}"
+     },
+     {
+      "ref": "U1",
+      "pin": "50",
+      "net": "~{CLK_REQ_NVME}"
+     },
+     {
+      "ref": "U1",
+      "pin": "52",
+      "net": "(unconnected)"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "U1's pin numbers match the M.2 Key M pinout (pin 10 LED, pin 69 PEDET, pins 41/43 PER0), where pin 50 is PERST# and pin 52 is CLKREQ#, so PERST# on pin 48 (reserved) and CLKREQ# on pin 50 is miswired with pin 52 left unconnected."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "M.2 lane TX/RX pairs are swapped on all four NVMe lanes",
+    "message": "The platform-side NVME_PRX_DTX nets (platform RX, device TX) go to the M.2 socket's PERn/PERp receive pins (5/7, 17/19, 29/31, 41/43). The NVME_PTX_DRX nets (platform TX, device RX) go to the PETn/PETp transmit pins (11/13, 23/25, 35/37, 47/49). The SSD's transmitter would face the host transmitter and the link would not train.",
+    "why": "In the M.2 Key M pinout, pins 41/43 (and 29/31, 17/19, 5/7) are PERn/PERp, the module receivers. Pins 47/49 (and 35/37, 23/25, 11/13) are PETn/PETp, the module transmitters. The module's transmit pins must connect to the platform's RX nets.",
+    "fix": "Swap the NVME_PTX_DRX_x and NVME_PRX_DTX_x connections at U1 for lanes 0-3, or swap them at Conn1.",
+    "confidence": "medium",
+    "components": [
+     "Conn1",
+     "U1"
+    ],
+    "connections": [
+     {
+      "ref": "U1",
+      "pin": "41",
+      "net": "NVME_PRX_DTX_0-"
+     },
+     {
+      "ref": "U1",
+      "pin": "43",
+      "net": "NVME_PRX_DTX_0+"
+     },
+     {
+      "ref": "U1",
+      "pin": "47",
+      "net": "NVME_PTX_DRX_0-"
+     },
+     {
+      "ref": "U1",
+      "pin": "49",
+      "net": "NVME_PTX_DRX_0+"
+     },
+     {
+      "ref": "U1",
+      "pin": "5",
+      "net": "NVME_PRX_DTX_3-"
+     },
+     {
+      "ref": "U1",
+      "pin": "11",
+      "net": "NVME_PTX_DRX_3-"
+     },
+     {
+      "ref": "Conn1",
+      "pin": "B11",
+      "net": "NVME_PRX_DTX_0-"
+     },
+     {
+      "ref": "Conn1",
+      "pin": "B5",
+      "net": "NVME_PTX_DRX_0-"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The PRX/PTX net names are the author's labels and the Conn1 host-side pin orientation is not shown, so the netlist cannot show that the lane directions are actually reversed."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "PRSNT2 net is not connected to ground and the 0R resistors are shorted on both ends",
+    "message": "J1 PRSNT1 (A1) is on GND. All the PRSNT2 pins (J1.B17, B31, B48 and Conn1.B28, B41) sit on one net, ~{~{PCIE_PRSNT}}, with no path to GND. R1, R2 and R3 each have both pins on that same net, so they connect nothing, and the host never sees a card present.",
+    "why": "A PCIe card or riser must tie PRSNT1 to the PRSNT2 pins so the host's pull-up on PRSNT# is pulled low to signal presence. The double-overbar net name looks like a labelling error, and the resistors were probably meant to link this net to GND.",
+    "fix": "Connect the PRSNT2 net to GND (or to PRSNT1) through R1-R3. Rename the net so it is not double-negated.",
+    "confidence": "medium",
+    "components": [
+     "Conn1",
+     "J1",
+     "R1"
+    ],
+    "connections": [
+     {
+      "ref": "J1",
+      "pin": "A1",
+      "net": "GND"
+     },
+     {
+      "ref": "J1",
+      "pin": "B17",
+      "net": "~{~{PCIE_PRSNT}}"
+     },
+     {
+      "ref": "J1",
+      "pin": "B31",
+      "net": "~{~{PCIE_PRSNT}}"
+     },
+     {
+      "ref": "J1",
+      "pin": "B48",
+      "net": "~{~{PCIE_PRSNT}}"
+     },
+     {
+      "ref": "R1",
+      "pin": "1",
+      "net": "~{~{PCIE_PRSNT}}"
+     },
+     {
+      "ref": "R1",
+      "pin": "2",
+      "net": "~{~{PCIE_PRSNT}}"
+     },
+     {
+      "ref": "Conn1",
+      "pin": "B28",
+      "net": "~{~{PCIE_PRSNT}}"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "J1 is the slot, with PRSNT1 on GND as the host side requires, and the inserted card shorts PRSNT1 to PRSNT2, so passing PRSNT2 through to the host (which pulls it up) is correct and no GND tie is needed."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 3,
+   "upheld": 1,
+   "disputed": 2,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 3,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

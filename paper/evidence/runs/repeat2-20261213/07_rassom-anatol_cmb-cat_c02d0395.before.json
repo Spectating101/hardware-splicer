@@ -1,0 +1,165 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s1/rassom-anatol_cmb-cat_c02d0395/before/netlist.net",
+ "seconds": 79.3,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:34:07+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 191,
+  "nets": 282,
+  "digest_chars": 63312,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "LAN9252 SYNC1 (3.3 V) drives CM4 Ethernet_SYNC_IN, a 1.8 V input",
+    "message": "U16 pin 18 (SYNC1/LATCH1, a 3.3 V VDDIO bidirectional pin) is joined through a 0R link (R55) to Module1 pin 16, the CM4 Ethernet_SYNC_IN(1.8v) input. There is no level shifter or divider between them.",
+    "why": "The CM4 SYNC_IN pin is a 1.8 V-domain pin, so a 3.3 V output on it exceeds its absolute maximum and can damage the SoC pin. LAN9252 SYNC outputs swing to VDDIO (3.3 V here).",
+    "fix": "Add a level shifter or a resistive divider/clamp for SYNC1 to SYNC_IN, or do not populate R55 and do not drive the pin from SYNC1.",
+    "confidence": "medium",
+    "components": [
+     "Module1",
+     "R55",
+     "U16"
+    ],
+    "connections": [
+     {
+      "ref": "U16",
+      "pin": "18",
+      "net": "/EtherCAT/ECAT_SYNC1"
+     },
+     {
+      "ref": "R55",
+      "pin": "1",
+      "net": "/EtherCAT/ECAT_SYNC1"
+     },
+     {
+      "ref": "R55",
+      "pin": "2",
+      "net": "/SYNC_IN"
+     },
+     {
+      "ref": "Module1",
+      "pin": "16",
+      "net": "/SYNC_IN"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "R55 is a 0R option link that may be unfitted, and whether SYNC1 actually drives 3.3 V into the CM4 pin depends on LAN9252 configuration and firmware, which the netlist cannot show."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "LAN9252 OSCVDD12 left unconnected",
+    "message": "U16 pin 3 (OSCVDD12) is unconnected. The other 1.2 V core pins (VDDCR 6, 24 and 38) are on /EtherCAT/VDDCR.",
+    "why": "As I recall the LAN9252 datasheet and reference designs, OSCVDD12 is the oscillator's 1.2 V supply and must be tied to the VDDCR 1.2 V rail. Left open, the oscillator may not be powered. I am not fully certain of the pin requirement.",
+    "fix": "Connect U16 pin 3 to /EtherCAT/VDDCR, as in the Microchip reference design.",
+    "confidence": "medium",
+    "components": [
+     "U16"
+    ],
+    "connections": [
+     {
+      "ref": "U16",
+      "pin": "3",
+      "net": "(unconnected)"
+     },
+     {
+      "ref": "U16",
+      "pin": "6",
+      "net": "/EtherCAT/VDDCR"
+     },
+     {
+      "ref": "U16",
+      "pin": "24",
+      "net": "/EtherCAT/VDDCR"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The reviewer admits uncertainty about the OSCVDD12 pin requirement, and the netlist alone cannot confirm that leaving it open breaks the oscillator."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "TPS2121 GND pin lifted from board ground through a Schottky diode",
+    "message": "U13 pin 12 (GND) connects only to D4's anode (Net-(D4-A)). D4's cathode is on GND, so the IC ground sits about one diode drop above board ground. The PR1, OV1, OV2, CP2 and ILM resistors and the SS capacitor all reference true GND.",
+    "why": "The TPS2121 compares its PR/OV/CP thresholds against its own GND pin. A 0.2\u20130.4 V offset shifts the thresholds and the current-limit setting relative to the dividers, and the offset varies with load current.",
+    "fix": "Tie U13 pin 12 directly to GND. If reverse-current protection was intended, place the diode elsewhere.",
+    "confidence": "low",
+    "components": [
+     "D4",
+     "U13"
+    ],
+    "connections": [
+     {
+      "ref": "U13",
+      "pin": "12",
+      "net": "Net-(D4-A)"
+     },
+     {
+      "ref": "D4",
+      "pin": "2",
+      "net": "Net-(D4-A)"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "Putting a Schottky in the IC ground path is an unusual choice but not a demonstrated malfunction, and the reviewer gives no datasheet-backed evidence that the threshold shift breaks operation."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "CM4 module 3.3 V output tied to the board +3.3V rail, which U7 also drives",
+    "message": "Module1 pins 84 and 86 (+3.3v output) connect through R72 (0R) to +3.3V. U7 pin 4 (VOUT) also drives +3.3V, so two regulators are paralleled if R72 is fitted.",
+    "why": "The CM4's on-module 3.3 V output is not meant to be paralleled with an external regulator. Two regulators in parallel fight over the rail and can cause current sharing problems or backfeed.",
+    "fix": "Leave R72 unpopulated (DNP), or remove the U7 supply, so only one source drives +3.3V.",
+    "confidence": "low",
+    "components": [
+     "Module1",
+     "R72",
+     "U7"
+    ],
+    "connections": [
+     {
+      "ref": "R72",
+      "pin": "2",
+      "net": "Net-(Module1A-+3.3v_(Output)-Pad84)"
+     },
+     {
+      "ref": "Module1",
+      "pin": "84",
+      "net": "Net-(Module1A-+3.3v_(Output)-Pad84)"
+     },
+     {
+      "ref": "U7",
+      "pin": "4",
+      "net": "+3.3V"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "R72 is a 0R option link that the finding itself says only matters if fitted, so it is a population choice and not a wiring defect."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 4,
+   "upheld": 0,
+   "disputed": 4,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 2,
+   "low": 2
+  }
+ },
+ "stderr_tail": ""
+}

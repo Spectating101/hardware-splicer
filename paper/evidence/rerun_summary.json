@@ -19,8 +19,8 @@
    }
   },
   "repeat_runs": {
-   "repeat1-20261213": 1,
-   "repeat2-20261213": 0
+   "repeat1-20261213": 20,
+   "repeat2-20261213": 20
   }
  },
  "fixed_rows": [
@@ -576,10 +576,143 @@
  ],
  "repeat_titles": {
   "repeat1-20261213": {
+   "39": [],
+   "1": [
+    "U5 buffer op-amp has its inverting input grounded, so VREF is not a buffered 2.5 V",
+    "I2C bus has no pull-up resistors"
+   ],
+   "33": [],
+   "20": [
+    "Pi 5V header pins tied to the on-board 5V buck output",
+    "I2C bus on the aux header has no pull-ups"
+   ],
+   "24": [
+    "D_USB blocking diode is reversed, so VBUS cannot power the board and the barrel jack back-feeds the USB port",
+    "Supply-rail ESD diodes D4-D9 are oriented as forward-biased clamps to GND",
+    "ADF4351 RF output has no DC bias path to VVCO"
+   ],
+   "42": [
+    "MAX17048 open-drain ALRT has no external pull-up"
+   ],
    "0": [
     "WS2812B on 5V driven directly by 3.3V MCU output"
-   ]
+   ],
+   "15": [],
+   "2": [
+    "12 V LM5145 feedback divider sets about 18 V, not 12 V (both rails)"
+   ],
+   "54": [],
+   "53": [
+    "Power slide switch SW4 never disconnects the battery",
+    "Grove connector J4 pinout reversed from the Grove standard",
+    "No pull-up resistors on the I2C bus"
+   ],
+   "35": [
+    "LM1815 (U3) powered from 3.3 V, below its minimum supply"
+   ],
+   "37": [
+    "M.2 PERST# and CLKREQ# appear on the wrong socket pins",
+    "PCIe presence-detect loop is never closed: PRSNT2 pins are not tied to PRSNT1 (GND)"
+   ],
+   "45": [
+    "All four SK6812MINI LEDs have no ground connection"
+   ],
+   "7": [
+    "LAN9252 OSCVDD12 (oscillator 1.2 V supply) left unconnected",
+    "Two 3.3 V sources tied together (U7 output and CM4 3.3 V output)",
+    "No I2C pull-ups on SDA0/SCL0 bus",
+    "3.3 V LAN9252 SYNC1 output drives the CM4's 1.8 V SYNC_IN pin"
+   ],
+   "6": [
+    "Boost catch diode D1 is reversed",
+    "Motor driver ground is not connected to the logic/pack ground"
+   ],
+   "32": [
+    "Q1 P-MOSFET gate is on 5V_USB, so the CN105 5V switch never turns on"
+   ],
+   "60": [
+    "Key matrix switches are not connected to their diodes, so 8 of 9 positions never reach a row"
+   ],
+   "19": [
+    "SX1280 (U4) signals landed on the wrong pins, shifted by about one position",
+    "MS5611 is strapped to SPI mode but wired as I2C",
+    "I2C bus has no pull-ups"
+   ],
+   "41": []
   },
-  "repeat2-20261213": {}
+  "repeat2-20261213": {
+   "39": [],
+   "1": [
+    "U5 reference buffer has its inverting input grounded instead of fed back from its output",
+    "I2C lines have no pull-up resistors on this board"
+   ],
+   "33": [
+    "Power switch SW10 shorts /VHI to GND in one position and leaves the regulator EN floating"
+   ],
+   "20": [
+    "AUX I2C bus has no pull-ups"
+   ],
+   "24": [
+    "LM358 supply pins swapped: VCC on pin 4, GND on pin 8",
+    "D_USB blocks USB VBUS and lets barrel 5V back-feed VBUS",
+    "ESD diodes oriented with anode on the protected rail and cathode on GND"
+   ],
+   "42": [],
+   "0": [
+    "I2C bus lines routed to pins with no I2C function and no pull-ups on the bus",
+    "WS2812B on 5V driven directly from a 3.3V MCU pin",
+    "5V regulator output fed into the Nucleo +5V pin with VIN unused"
+   ],
+   "15": [],
+   "2": [
+    "12 V rails feedback divider sets about 18 V, not 12 V",
+    "LM5177 IMONOUT output tied to VCC",
+    "Q102 symbol has a source pin 3 but footprint is TO-263-2"
+   ],
+   "54": [
+    "D8 BAT54 on VIN_MON is reversed and clamps the 12 V sense node to about 0.3 V"
+   ],
+   "53": [
+    "Power slide switch SW4 is wired so the battery stays connected in both positions",
+    "Stemma and Grove connector pinouts are swapped",
+    "I2C bus has no pull-up resistors"
+   ],
+   "35": [
+    "LM1815 powered from 3.3 V",
+    "BQ24075 EN1/EN2 are driven only by ESP32 GPIOs with no pull-down or pull-up"
+   ],
+   "37": [
+    "PERST# and CLKREQ# are on the wrong M.2 pins",
+    "M.2 lane TX/RX pairs are swapped on all four NVMe lanes",
+    "PRSNT2 net is not connected to ground and the 0R resistors are shorted on both ends"
+   ],
+   "45": [
+    "All four SK6812MINI LEDs have VSS (ground) unconnected",
+    "EPD FPC pin 2 (current-sense return) tied to gate-drive net instead of /EPD_SNS"
+   ],
+   "7": [
+    "LAN9252 SYNC1 (3.3 V) drives CM4 Ethernet_SYNC_IN, a 1.8 V input",
+    "LAN9252 OSCVDD12 left unconnected",
+    "TPS2121 GND pin lifted from board ground through a Schottky diode",
+    "CM4 module 3.3 V output tied to the board +3.3V rail, which U7 also drives"
+   ],
+   "6": [
+    "Boost converter Schottky diode D1 is reversed",
+    "Barrel jack switch contact breaks motor driver ground when a plug is inserted",
+    "Nano RP2040 Connect power pins do not match the Nano pinout"
+   ],
+   "32": [
+    "Q1 high-side switch has positive Vgs and can never turn on, so CN105 never gets 5V"
+   ],
+   "60": [
+    "Key matrix switches are not connected to their diodes"
+   ],
+   "19": [
+    "SX1280 (U4) signals landed on the wrong pins, including supply, ground and crystal pins",
+    "MS5611 interface-select pin set to SPI while the bus is I2C",
+    "No pull-ups on the I2C bus"
+   ],
+   "41": []
+  }
  }
 }

@@ -1,0 +1,74 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s0/feastorg_Slice_TEMP_NUCL_L4L_11e08255/before/netlist.net",
+ "seconds": 24.3,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:04:51+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 21,
+  "nets": 39,
+  "digest_chars": 5988,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "WS2812B on 5V driven directly by 3.3V MCU output",
+    "message": "D1 DIN is driven directly from PA7, a 3.3V output, while D1 VDD is on +5VD.",
+    "why": "The WS2812B-4020 needs VIH of about 0.7\u00d7VDD, which is 3.5V at 5V supply. A 3.3V output does not meet this, so the LED may not respond reliably.",
+    "fix": "Add a level shifter or buffer, or power the LED from a lower rail.",
+    "confidence": "low",
+    "components": [
+     "D1",
+     "U2"
+    ],
+    "connections": [
+     {
+      "ref": "D1",
+      "pin": "1",
+      "net": "/LED"
+     },
+     {
+      "ref": "U2",
+      "pin": "CN4_6",
+      "net": "/LED"
+     },
+     {
+      "ref": "D1",
+      "pin": "2",
+      "net": "+5VD"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The wiring is as described (3.3V PA7 to DIN, VDD on 5V), but a 3.3V drive against the nominal 3.5V VIH is a margin issue; such LEDs commonly work in practice, and the netlist cannot show that it would fail."
+   }
+  ],
+  "dropped": [
+   {
+    "title": "I2C CLK/DAT routed to MCU pins with no I2C peripheral (PA6/PA5)",
+    "why_dropped": "cites J1 pin Pin_3, which is not in the netlist"
+   },
+   {
+    "title": "No pull-ups on I2C lines",
+    "why_dropped": "cites J1 pin Pin_3, which is not in the netlist"
+   }
+  ],
+  "counts": {
+   "reported": 1,
+   "upheld": 0,
+   "disputed": 1,
+   "dropped_unverified": 2,
+   "high": 0,
+   "medium": 0,
+   "low": 1
+  }
+ },
+ "stderr_tail": ""
+}

@@ -1,0 +1,108 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s2/feastorg_Slice_VCDC_cfdd0959/before/netlist.net",
+ "seconds": 27.3,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:29:15+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 56,
+  "nets": 63,
+  "digest_chars": 15226,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "U5 reference buffer has its inverting input grounded instead of fed back from its output",
+    "message": "U5 is meant to buffer the 2.5V divider (R7/R8) into VREF, but its inverting input (pin 3) is tied to GND and its output (pin 4) is not fed back. It is an open-loop comparator with + at about 2.5V against - at 0V, so VREF saturates near +5V instead of 2.5V.",
+    "why": "An op-amp buffer needs the output connected to the inverting input. Without feedback the output goes to the rail. A VREF at the rail breaks the U6 difference-amplifier offset and makes the /VOLT1 output wrong or clipped. It also loads the output with R6.",
+    "fix": "Connect U5 pin 3 (-) to U5 pin 4 (output, VREF) and remove it from GND.",
+    "confidence": "high",
+    "components": [
+     "R6",
+     "U5"
+    ],
+    "connections": [
+     {
+      "ref": "U5",
+      "pin": "3",
+      "net": "GND"
+     },
+     {
+      "ref": "U5",
+      "pin": "1",
+      "net": "Net-(U5-+)"
+     },
+     {
+      "ref": "U5",
+      "pin": "4",
+      "net": "/Isolated DC Voltage Sensor1/VREF"
+     },
+     {
+      "ref": "R6",
+      "pin": "2",
+      "net": "/Isolated DC Voltage Sensor1/VREF"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "U5 pin 3 (-IN) is on GND and output pin 4 (VREF net) goes only to C16 and R6, with no feedback to pin 3, so with + at about 2.5V the op-amp saturates near 5V instead of buffering 2.5V."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "I2C lines have no pull-up resistors on this board",
+    "message": "/I2C_DAT and /I2C_CLK go only to the Nano A4/A5 pins and connector J1 pins 4 and 3. No pull-up resistors to +5V are on these nets.",
+    "why": "I2C is open-drain and needs external pull-ups of about 2.2k to 10k. The Nano's internal pull-ups are weak (20-50k) and may not be enabled. The pull-ups may exist on the device plugged into J1, which this netlist cannot show.",
+    "fix": "Add 4.7k pull-ups from /I2C_DAT and /I2C_CLK to +5V, unless the device plugged into J1 already provides them.",
+    "confidence": "low",
+    "components": [
+     "A1",
+     "J1"
+    ],
+    "connections": [
+     {
+      "ref": "A1",
+      "pin": "23",
+      "net": "/I2C_DAT"
+     },
+     {
+      "ref": "A1",
+      "pin": "24",
+      "net": "/I2C_CLK"
+     },
+     {
+      "ref": "J1",
+      "pin": "4",
+      "net": "/I2C_DAT"
+     },
+     {
+      "ref": "J1",
+      "pin": "3",
+      "net": "/I2C_CLK"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "J1 is an off-board bus connector and the pull-ups may sit on the other device or backplane, so the netlist cannot show a defect; the finding itself concedes this."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 2,
+   "upheld": 1,
+   "disputed": 1,
+   "dropped_unverified": 0,
+   "high": 1,
+   "medium": 0,
+   "low": 1
+  }
+ },
+ "stderr_tail": ""
+}

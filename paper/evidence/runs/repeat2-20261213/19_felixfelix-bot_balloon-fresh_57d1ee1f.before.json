@@ -1,0 +1,155 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s0/felixfelix-bot_balloon-fresh_57d1ee1f/before/netlist.net",
+ "seconds": 34.3,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:36:00+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 44,
+  "nets": 50,
+  "digest_chars": 17358,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "SX1280 (U4) signals landed on the wrong pins, including supply, ground and crystal pins",
+    "message": "The MCU lines are wired to the wrong U4 pins: SX1280_RESET_N is on VDD_IN (pin 2), SX1280_CS_N on NRESET (pin 3), SX1280_MOSI on XTA (pin 4), SX1280_DIO1 on a GND pin (pin 5) and SX1280_DIO3 on XTB (pin 6). VDD_IN gets no supply. The pin 5 GND is driven by an MCU output, and the crystal pins are loaded by SPI and GPIO signals. The BUSY, DIO and SPI pins (7-10, 16-19) are all unconnected.",
+    "why": "The SX1280 needs VDD_IN/VBAT supplied, GND pins grounded, XTA/XTB left for the crystal, and NRESET, NSS, MOSI, SCK and BUSY on their own pins. The symbol pin-to-net mapping looks shifted by several pins, so the radio cannot start up and its pins are shorted to MCU GPIOs.",
+    "fix": "Re-map U4 so VDD_IN/VBAT go to +3V3, all GND pins to GND, NRESET to SX1280_RESET_N, NSS to CS, MOSI/MISO/SCK to SPI, BUSY and DIO1/DIO3 to their MCU nets. Leave XTA/XTB for the crystal.",
+    "confidence": "high",
+    "components": [
+     "U1",
+     "U4"
+    ],
+    "connections": [
+     {
+      "ref": "U4",
+      "pin": "2",
+      "net": "/SX1280_RESET_N"
+     },
+     {
+      "ref": "U4",
+      "pin": "3",
+      "net": "/SX1280_CS_N"
+     },
+     {
+      "ref": "U4",
+      "pin": "4",
+      "net": "/SX1280_MOSI"
+     },
+     {
+      "ref": "U4",
+      "pin": "5",
+      "net": "/SX1280_DIO1"
+     },
+     {
+      "ref": "U4",
+      "pin": "6",
+      "net": "/SX1280_DIO3"
+     },
+     {
+      "ref": "U1",
+      "pin": "32",
+      "net": "/SX1280_RESET_N"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "As wired, U4 VDD_IN/VBAT carry no supply (pin 2 sits on the MCU reset net, VBAT pins 11 and 15 are unconnected), pin 5 (GND) is driven by an MCU GPIO, and XTA/XTB sit on SPI/GPIO nets, so the radio cannot work."
+   },
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "MS5611 interface-select pin set to SPI while the bus is I2C",
+    "message": "U6 PS (pin 2) is tied to GND, but SDA/SCL are wired to the ESP32 I2C nets.",
+    "why": "The MS5611 selects I2C when PS is high and SPI when PS is low. With PS low the part will not respond on I2C.",
+    "fix": "Tie U6 pin 2 (PS) to +3V3. Also check the SDO/address pin (pin 6) against the I2C address you want.",
+    "confidence": "high",
+    "components": [
+     "U6"
+    ],
+    "connections": [
+     {
+      "ref": "U6",
+      "pin": "2",
+      "net": "GND"
+     },
+     {
+      "ref": "U6",
+      "pin": "7",
+      "net": "/I2C_SDA"
+     },
+     {
+      "ref": "U6",
+      "pin": "8",
+      "net": "/I2C_SCL"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "The MS5611 datasheet selects I2C with PS high and SPI with PS low, and PS is tied to GND while SDA/SCL are used as I2C, so the part will not respond on I2C."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "No pull-ups on the I2C bus",
+    "message": "/I2C_SDA and /I2C_SCL connect only U1 IO1/IO2 and U6 pins 7/8. No resistor to +3V3 exists on either net.",
+    "why": "I2C lines are open-drain and need external pull-ups to idle high. The ESP32 internal pull-ups are too weak and not guaranteed for I2C.",
+    "fix": "Add pull-ups of about 4.7k from /I2C_SDA and /I2C_SCL to +3V3.",
+    "confidence": "high",
+    "components": [
+     "U1",
+     "U6"
+    ],
+    "connections": [
+     {
+      "ref": "U1",
+      "pin": "39",
+      "net": "/I2C_SDA"
+     },
+     {
+      "ref": "U6",
+      "pin": "7",
+      "net": "/I2C_SDA"
+     },
+     {
+      "ref": "U1",
+      "pin": "38",
+      "net": "/I2C_SCL"
+     },
+     {
+      "ref": "U6",
+      "pin": "8",
+      "net": "/I2C_SCL"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The ESP32 has internal pull-ups that firmware can enable, which is workable for a single short-bus sensor, so the netlist alone cannot show the bus will fail."
+   }
+  ],
+  "dropped": [
+   {
+    "title": "ESP32-S3 EN pin floating",
+    "why_dropped": "cites U1 pin 3, which is not in the netlist"
+   }
+  ],
+  "counts": {
+   "reported": 3,
+   "upheld": 2,
+   "disputed": 1,
+   "dropped_unverified": 1,
+   "high": 3,
+   "medium": 0,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

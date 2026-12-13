@@ -1,0 +1,31 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s2/Norman0406_ClimaSense_e8b8ee3a/before/netlist.net",
+ "seconds": 38.1,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:35:05+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 78,
+  "nets": 60,
+  "digest_chars": 17847,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [],
+  "dropped": [],
+  "counts": {
+   "reported": 0,
+   "upheld": 0,
+   "disputed": 0,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 0,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

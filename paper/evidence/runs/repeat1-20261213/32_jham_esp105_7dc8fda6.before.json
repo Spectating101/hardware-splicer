@@ -1,0 +1,81 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s3/jham_esp105_7dc8fda6/before/netlist.net",
+ "seconds": 23.8,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:14:25+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 32,
+  "nets": 46,
+  "digest_chars": 8619,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Q1 P-MOSFET gate is on 5V_USB, so the CN105 5V switch never turns on",
+    "message": "Q1 (AO3401A) has its gate on 5V_USB, its source on +5V, and its drain on 5V_CN105. +5V comes only from 5V_USB through D1 (A=5V_USB, K=+5V). When USB is present, the gate sits at about 5V and the source at about 4.6V, so Vgs is positive and the FET is off. When USB is absent, +5V has no source and R10 pulls the gate low, so the FET is still off. 5V_CN105 (CN105 pin 3) is therefore never powered. The body diode (drain to source) is also reverse-biased.",
+    "why": "A P-channel high-side switch needs Vgs well below 0 (about -2.5V or lower) to conduct. The gate must be pulled low when the load should be on, not tied to the same rail as the source.",
+    "fix": "Drive the gate low to enable the switch: tie it to GND through a resistor, or to a GPIO with a pull-down. If the intent is an always-on connection, connect the gate to GND. Alternatively, drop Q1 and feed CN105 from +5V directly.",
+    "confidence": "medium",
+    "components": [
+     "CN105",
+     "D1",
+     "Q1"
+    ],
+    "connections": [
+     {
+      "ref": "Q1",
+      "pin": "1",
+      "net": "5V_USB"
+     },
+     {
+      "ref": "Q1",
+      "pin": "2",
+      "net": "+5V"
+     },
+     {
+      "ref": "Q1",
+      "pin": "3",
+      "net": "5V_CN105"
+     },
+     {
+      "ref": "D1",
+      "pin": "2",
+      "net": "5V_USB"
+     },
+     {
+      "ref": "D1",
+      "pin": "1",
+      "net": "+5V"
+     },
+     {
+      "ref": "CN105",
+      "pin": "3",
+      "net": "5V_CN105"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "Q1's gate is on 5V_USB while its source is on +5V, one Schottky drop below 5V_USB through D1, so Vgs is about +0.3V and the P-FET is off; with USB absent nothing powers either pin, and the body diode (anode drain, cathode source) is reverse-biased, so 5V_CN105 never receives power."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 1,
+   "upheld": 1,
+   "disputed": 0,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 1,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

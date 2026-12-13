@@ -1,0 +1,186 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s2/wildcircuits_Cobble_bd72b473/before/netlist.net",
+ "seconds": 45.9,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:22:21+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 17,
+  "nets": 44,
+  "digest_chars": 7027,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Power slide switch SW4 never disconnects the battery",
+    "message": "Both poles of SW4 connect the battery net to VBatt_SW, one in each slide position. Pole 1 has pins 1 and 2 shorted together on VBatt_SW, with pin 3 on the battery net. Pole 2 has pin 4 on the battery net, pin 5 on VBatt_SW and pin 6 open. With the usual pin 2 and pin 5 commons, one position closes 2-3 and the other closes 5-4, so the battery reaches U1 B+ in both.",
+    "why": "A DPDT slide switch has pins 1/2/3 and 4/5/6 as two independent poles, with the middle pin as common. Wiring the two poles in parallel this way, with each pole's open side on the live net, makes an always-on switch.",
+    "fix": "Use one pole as the power switch: battery net to one end, VBatt_SW to the common, the other end open. Remove the second pole's connection or wire it identically so both poles open together.",
+    "confidence": "medium",
+    "components": [
+     "SW4"
+    ],
+    "connections": [
+     {
+      "ref": "SW4",
+      "pin": "1",
+      "net": "VBatt_SW"
+     },
+     {
+      "ref": "SW4",
+      "pin": "2",
+      "net": "VBatt_SW"
+     },
+     {
+      "ref": "SW4",
+      "pin": "3",
+      "net": "Net-(J2-Pin_1)"
+     },
+     {
+      "ref": "SW4",
+      "pin": "4",
+      "net": "Net-(J2-Pin_1)"
+     },
+     {
+      "ref": "SW4",
+      "pin": "5",
+      "net": "VBatt_SW"
+     },
+     {
+      "ref": "SW4",
+      "pin": "6",
+      "net": "(unconnected)"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "Pole 1 has common B (pin 2) on VBatt_SW with throw C (pin 3) on the battery, and pole 2 has common pin 5 on VBatt_SW with throw A (pin 4) on the battery, so the battery reaches VBatt_SW in both slide positions and the switch never turns the board off."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Grove connector J4 pinout reversed from the Grove standard",
+    "message": "J4 'Grove' has GND on pin 1, 3V3 on pin 2, SDA on pin 3 and SCL on pin 4. The Grove I2C standard is SCL, SDA, VCC, GND. The Stemma connector J3 has the Grove order and J4 has the Stemma order, so the two appear swapped.",
+    "why": "Grove I2C cables carry pin 1 SCL, pin 2 SDA, pin 3 VCC and pin 4 GND. Plugging a standard Grove module into J4 puts GND on the module's SCL pin and SCL on its GND pin, and swaps SDA with VCC. That can damage the module or the I2C bus. Stemma/Qwiic order is GND, VCC, SDA, SCL, which does not match J3 either.",
+    "fix": "Reorder J4 to SCL, SDA, 3V3, GND. Reorder J3 to GND, 3V3, SDA, SCL if it is meant to be Stemma. Alternatively swap the connector labels, keeping each on its standard order.",
+    "confidence": "medium",
+    "components": [
+     "J3",
+     "J4"
+    ],
+    "connections": [
+     {
+      "ref": "J4",
+      "pin": "1",
+      "net": "GND"
+     },
+     {
+      "ref": "J4",
+      "pin": "2",
+      "net": "3V3"
+     },
+     {
+      "ref": "J4",
+      "pin": "3",
+      "net": "SDA"
+     },
+     {
+      "ref": "J4",
+      "pin": "4",
+      "net": "SCL"
+     },
+     {
+      "ref": "J3",
+      "pin": "1",
+      "net": "SCL"
+     },
+     {
+      "ref": "J3",
+      "pin": "2",
+      "net": "SDA"
+     },
+     {
+      "ref": "J3",
+      "pin": "3",
+      "net": "3V3"
+     },
+     {
+      "ref": "J3",
+      "pin": "4",
+      "net": "GND"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "J3 and J4 share one footprint, and the physical pin order and cable orientation are not visible in the netlist. The labels may simply be swapped, and a mirrored cable or module pinout can make it work, so a reversal cannot be confirmed."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "No pull-up resistors on the I2C bus",
+    "message": "SDA and SCL go to U1 GPIO7 and GPIO6 and to the J3 and J4 connectors, with no resistor to 3V3 on either net.",
+    "why": "I2C lines are open-drain and need external pull-ups, typically 2.2k-10k to 3V3. The ESP32 internal pull-ups are too weak for reliable operation, and external modules may not include their own.",
+    "fix": "Add 4.7k pull-ups from SDA and SCL to 3V3.",
+    "confidence": "medium",
+    "components": [
+     "J3",
+     "J4",
+     "U1"
+    ],
+    "connections": [
+     {
+      "ref": "U1",
+      "pin": "8",
+      "net": "SCL"
+     },
+     {
+      "ref": "U1",
+      "pin": "9",
+      "net": "SDA"
+     },
+     {
+      "ref": "J3",
+      "pin": "1",
+      "net": "SCL"
+     },
+     {
+      "ref": "J3",
+      "pin": "2",
+      "net": "SDA"
+     },
+     {
+      "ref": "J4",
+      "pin": "4",
+      "net": "SCL"
+     },
+     {
+      "ref": "J4",
+      "pin": "3",
+      "net": "SDA"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "Pull-ups are commonly on the off-board Stemma/Grove modules, and the ESP32 internal pull-ups can be enabled in firmware for low-speed I2C. The netlist cannot show that the bus will fail."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 3,
+   "upheld": 1,
+   "disputed": 2,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 3,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

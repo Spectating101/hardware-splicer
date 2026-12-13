@@ -1,0 +1,161 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s2/VABISMO_QSSC_666ed210/before/netlist.net",
+ "seconds": 53.1,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:13:41+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 134,
+  "nets": 182,
+  "digest_chars": 37360,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "D_USB blocking diode is reversed, so VBUS cannot power the board and the barrel jack back-feeds the USB port",
+    "message": "D_USB has its cathode on /VBUS_USB and its anode on /+5V_IN. Current can only flow from the barrel jack and F1 side into the USB VBUS net, not from USB VBUS into the board.",
+    "why": "An ORing or blocking diode must have its anode on the source (VBUS) and its cathode on the load rail (+5V_IN). As drawn, USB power cannot reach F1 or +5V, and the 5V barrel supply drives VBUS on the USB-C connector.",
+    "fix": "Swap the diode so the anode (pin 2) is on /VBUS_USB and the cathode (pin 1) is on /+5V_IN.",
+    "confidence": "high",
+    "components": [
+     "D_USB",
+     "F1",
+     "J10"
+    ],
+    "connections": [
+     {
+      "ref": "D_USB",
+      "pin": "1",
+      "net": "/VBUS_USB"
+     },
+     {
+      "ref": "D_USB",
+      "pin": "2",
+      "net": "/+5V_IN"
+     },
+     {
+      "ref": "J10",
+      "pin": "A4",
+      "net": "/VBUS_USB"
+     },
+     {
+      "ref": "F1",
+      "pin": "1",
+      "net": "/+5V_IN"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "D_USB pin 1 (K) is on /VBUS_USB and pin 2 (A) on /+5V_IN, so USB VBUS cannot feed F1 or +5V, and the barrel supply drives the host's VBUS through the diode."
+   },
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Supply-rail ESD diodes D4-D9 are oriented as forward-biased clamps to GND",
+    "message": "D4, D5, D6, D7, D8 and D9 have their anode (pin 2) on a positive supply rail (+5V_IN, +5V, +3V3, +1V8, +1V0, +5V_RF). The other end is on /GND, which pin 1 is on, as D_USB shows pin 1 is the cathode. Each rail is therefore clamped to about 0.7 V through a forward-biased diode.",
+    "why": "A unidirectional TVS/ESD diode (ESD5V0) must have its cathode on the positive rail and its anode on GND so it stays reverse-biased in normal operation. Reversed, it conducts as an ordinary diode and shorts every rail to ground.",
+    "fix": "Flip D4-D9 so the cathode is on the rail and the anode is on GND. Check D1, D2, D3 and D10 on the signal lines for the same orientation.",
+    "confidence": "high",
+    "components": [
+     "D4",
+     "D5",
+     "D6",
+     "D7",
+     "D8",
+     "D9"
+    ],
+    "connections": [
+     {
+      "ref": "D4",
+      "pin": "2",
+      "net": "/+5V_IN"
+     },
+     {
+      "ref": "D5",
+      "pin": "2",
+      "net": "/+5V"
+     },
+     {
+      "ref": "D6",
+      "pin": "2",
+      "net": "/+3V3"
+     },
+     {
+      "ref": "D7",
+      "pin": "2",
+      "net": "/+1V8"
+     },
+     {
+      "ref": "D8",
+      "pin": "2",
+      "net": "/+1V0"
+     },
+     {
+      "ref": "D9",
+      "pin": "2",
+      "net": "/+5V_RF"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "The nets list D4-D9 with pin 2 (A) on each positive rail and pin 1 (K) on GND, so each diode is forward-biased from rail to ground and clamps the rail to about 0.7 V."
+   },
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "ADF4351 RF output has no DC bias path to VVCO",
+    "message": "RF_OUT_A+ (pin 12) goes only to the series capacitor C34 and then to the amplifier input. There is no inductor or resistor from RF_OUT_A+ to the supply. RF_OUT_A- (pin 13) is left open.",
+    "why": "The ADF4351 RF outputs are open-collector and need a DC pull-up to VVCO through an RF choke or resistor. Without it the output stage has no collector bias and delivers no RF power.",
+    "fix": "Add a bias inductor or resistor from RF_OUT_A+ to +3V3 (VVCO) ahead of the DC-blocking capacitor. Terminate RF_OUT_A- the same way, or into a load, with its own pull-up.",
+    "confidence": "medium",
+    "components": [
+     "C34",
+     "U3"
+    ],
+    "connections": [
+     {
+      "ref": "U3",
+      "pin": "12",
+      "net": "/RF_OUT"
+     },
+     {
+      "ref": "U3",
+      "pin": "13",
+      "net": "(unconnected)"
+     },
+     {
+      "ref": "C34",
+      "pin": "1",
+      "net": "/RF_OUT"
+     },
+     {
+      "ref": "U3",
+      "pin": "16",
+      "net": "/+3V3"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "The ADF4351 RF outputs are open-collector and need a DC pull-up to VVCO, but /RF_OUT contains only U3.12 and C34.1, so the output has no bias path and delivers no RF."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 3,
+   "upheld": 3,
+   "disputed": 0,
+   "dropped_unverified": 0,
+   "high": 2,
+   "medium": 1,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

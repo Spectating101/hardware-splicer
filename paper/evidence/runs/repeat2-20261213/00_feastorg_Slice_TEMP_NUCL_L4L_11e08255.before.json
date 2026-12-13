@@ -1,0 +1,148 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s0/feastorg_Slice_TEMP_NUCL_L4L_11e08255/before/netlist.net",
+ "seconds": 28.1,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:28:28+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 21,
+  "nets": 39,
+  "digest_chars": 5988,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "I2C bus lines routed to pins with no I2C function and no pull-ups on the bus",
+    "message": "The bus link jumpers connect J1 I2C_CLK (Pin_3) to PA6 (CN4_7) and I2C_DAT (Pin_4) to PA5 (CN4_8). On the STM32L432 these are SPI1 MISO and SCK pins, not I2C SCL/SDA. No pull-up resistor to a supply appears on either net in this netlist.",
+    "why": "The L432KC's I2C peripherals sit on PB6/PB7, PA7/PB4 and similar pins, and PA5/PA6 have no I2C alternate function. I2C is open-drain and needs pull-ups on SCL and SDA. Without a hardware I2C peripheral the bus would have to be bit-banged. If this board is meant to be the bus master or to supply the pull-ups, the bus will not work.",
+    "fix": "Route SCL/SDA to I2C-capable pins (for example PB6/PB7 on CN3_8/CN3_7). Fit pull-ups to 3V3 on this board unless the backplane provides them.",
+    "confidence": "low",
+    "components": [
+     "J1",
+     "JP1",
+     "JP2",
+     "U2"
+    ],
+    "connections": [
+     {
+      "ref": "J1",
+      "pin": "3",
+      "net": "/I2C_CLK"
+     },
+     {
+      "ref": "JP1",
+      "pin": "2",
+      "net": "/PA6"
+     },
+     {
+      "ref": "U2",
+      "pin": "CN4_7",
+      "net": "/PA6"
+     },
+     {
+      "ref": "J1",
+      "pin": "4",
+      "net": "/I2C_DAT"
+     },
+     {
+      "ref": "JP2",
+      "pin": "2",
+      "net": "/PA5"
+     },
+     {
+      "ref": "U2",
+      "pin": "CN4_8",
+      "net": "/PA5"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The links are bridged solder jumpers to a bus whose pull-ups may sit on the backplane, and the pins could be used as GPIO or bit-banged, so the netlist cannot show the bus will fail."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "WS2812B on 5V driven directly from a 3.3V MCU pin",
+    "message": "D1 DIN is driven directly from PA7 (3.3V logic) while D1 VDD is on the 5V rail (+5VD), with no level shifter.",
+    "why": "The WS2812B datasheet gives VIH = 0.7*VDD, which is 3.5V at 5V supply. A 3.3V output is below that threshold, so the LED may not respond reliably.",
+    "fix": "Add a 3.3V-to-5V level shifter or buffer on DIN, or power the LED from a lower voltage.",
+    "confidence": "low",
+    "components": [
+     "D1",
+     "U2"
+    ],
+    "connections": [
+     {
+      "ref": "D1",
+      "pin": "1",
+      "net": "/LED"
+     },
+     {
+      "ref": "U2",
+      "pin": "CN4_6",
+      "net": "/LED"
+     },
+     {
+      "ref": "D1",
+      "pin": "2",
+      "net": "+5VD"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "Driving a 5V WS2812B from a 3.3V GPIO is a common marginal-margin choice that usually works, and it is not a definite defect from the netlist."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "5V regulator output fed into the Nucleo +5V pin with VIN unused",
+    "message": "U1 output (+5VD) is connected to the Nucleo CN4_4 (+5V) pin, while CN4_1 (VIN) is unconnected.",
+    "why": "On Nucleo-32 boards the +5V pin is an output of the on-board regulator unless the board is configured for external 5V (E5V) supply through its solder-bridge setting. If it is not configured this way, two supplies would be tied together.",
+    "fix": "Confirm the Nucleo power-source jumper or solder-bridge is set for E5V. Otherwise supply the board through VIN, or isolate the +5V pin.",
+    "confidence": "low",
+    "components": [
+     "U1",
+     "U2"
+    ],
+    "connections": [
+     {
+      "ref": "U2",
+      "pin": "CN4_4",
+      "net": "+5VD"
+     },
+     {
+      "ref": "U1",
+      "pin": "1",
+      "net": "+5VD"
+     },
+     {
+      "ref": "U2",
+      "pin": "CN4_1",
+      "net": "(unconnected)"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "Feeding the Nucleo-32 +5V pin from an external 5V supply is a supported power option, and whether it conflicts with USB power depends on how the board is used and configured, which the netlist does not show."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 3,
+   "upheld": 0,
+   "disputed": 3,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 0,
+   "low": 3
+  }
+ },
+ "stderr_tail": ""
+}

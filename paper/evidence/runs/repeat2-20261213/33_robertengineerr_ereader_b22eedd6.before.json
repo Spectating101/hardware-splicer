@@ -1,0 +1,75 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s3/robertengineerr_ereader_b22eedd6/before/netlist.net",
+ "seconds": 34.4,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:41:50+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 62,
+  "nets": 57,
+  "digest_chars": 22015,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "Power switch SW10 shorts /VHI to GND in one position and leaves the regulator EN floating",
+    "message": "SW10 has its common pin (C) on the /VHI power rail, with the throws on /EN (B) and GND (A). Sliding to A connects /VHI straight to GND, shorting the USB supply through D2 and the battery through Q3. In that position U2 EN (/EN) is also left floating, because nothing else is on that net.",
+    "why": "An SPDT on/off switch for a regulator must have the common pin on EN, switching between the supply and GND. With the common on the supply rail, one throw is a dead short of the rail. The SS54 and the P-FET would carry the fault current, and the battery path only has the 1A polyfuse behind Q4.",
+    "fix": "Put SW10 common on /EN with the throws on /VHI and GND. Or use only the C-B contacts as an on/off switch and add a pull-down from /EN to GND. Check the pin assignment against the CAS-120A1 footprint.",
+    "confidence": "medium",
+    "components": [
+     "SW10",
+     "U2"
+    ],
+    "connections": [
+     {
+      "ref": "SW10",
+      "pin": "1",
+      "net": "/VHI"
+     },
+     {
+      "ref": "SW10",
+      "pin": "2",
+      "net": "/EN"
+     },
+     {
+      "ref": "SW10",
+      "pin": "3",
+      "net": "GND"
+     },
+     {
+      "ref": "U2",
+      "pin": "3",
+      "net": "/EN"
+     },
+     {
+      "ref": "U2",
+      "pin": "1",
+      "net": "/VHI"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "SW10 common pin C is on /VHI with throws on /EN (B) and GND (A), so the A position ties the /VHI rail directly to GND, shorting the USB supply via D2 and the battery via Q3, and also leaving U2 EN floating."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 1,
+   "upheld": 1,
+   "disputed": 0,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 1,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

@@ -1,0 +1,186 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s1/rassom-anatol_cmb-cat_c02d0395/before/netlist.net",
+ "seconds": 77.6,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:09:44+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 191,
+  "nets": 282,
+  "digest_chars": 63312,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "LAN9252 OSCVDD12 (oscillator 1.2 V supply) left unconnected",
+    "message": "U16 pin 3 OSCVDD12 is a power_in pin with no connection, while the other 1.2 V pins (VDDCR 6/24/38 and VDD12TX 56/59) are fed from the internal regulator net /EtherCAT/VDDCR. The crystal oscillator core therefore has no supply.",
+    "why": "On the LAN9252 the OSCVDD12 pin supplies the 1.2 V crystal oscillator and is meant to be tied to the 1.2 V core rail (VDDCR), usually through a filter. Left open, the oscillator may not start, so the chip would not run.",
+    "fix": "Connect U16 pin 3 to /EtherCAT/VDDCR (via a ferrite or directly) and add the recommended local bypass.",
+    "confidence": "medium",
+    "components": [
+     "U16"
+    ],
+    "connections": [
+     {
+      "ref": "U16",
+      "pin": "3",
+      "net": "(unconnected)"
+     },
+     {
+      "ref": "U16",
+      "pin": "6",
+      "net": "/EtherCAT/VDDCR"
+     },
+     {
+      "ref": "U16",
+      "pin": "4",
+      "net": "GND"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "U16 pin 3 OSCVDD12 is a 1.2 V power input on the LAN9252 that is expected to be tied to the VDDCR 1.2 V rail, and the netlist leaves it open, so the oscillator core is unpowered."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "Two 3.3 V sources tied together (U7 output and CM4 3.3 V output)",
+    "message": "The CM4 +3.3v_(Output) pins 84 and 86 are joined to the +3.3V rail through R72 (0R), while U7 VOUT also drives that same +3.3V rail. Two regulators are paralleled on one rail.",
+    "why": "Regulator outputs must not be tied together. They fight each other and can cause current sharing problems, back-driving, or start-up faults. The CM4 3.3 V output is a power_out intended to feed its own loads.",
+    "fix": "Remove the U7 buck or leave R72 unpopulated (DNP). Use only one 3.3 V source for the rail.",
+    "confidence": "medium",
+    "components": [
+     "Module1",
+     "R72",
+     "U7"
+    ],
+    "connections": [
+     {
+      "ref": "R72",
+      "pin": "1",
+      "net": "+3.3V"
+     },
+     {
+      "ref": "R72",
+      "pin": "2",
+      "net": "Net-(Module1A-+3.3v_(Output)-Pad84)"
+     },
+     {
+      "ref": "Module1",
+      "pin": "84",
+      "net": "Net-(Module1A-+3.3v_(Output)-Pad84)"
+     },
+     {
+      "ref": "U7",
+      "pin": "4",
+      "net": "+3.3V"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "R72 is a 0R link that works as an option or jumper, and the CM4 3.3 V output is designed to feed external loads, so this does not show a definite fault."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "No I2C pull-ups on SDA0/SCL0 bus",
+    "message": "The SDA0/SCL0 net connects Module1 pins 80/82, U10, U11, U20, U6, J21 and J8, and the netlist shows no resistor to +3.3V on either net. The CM4 pins SCL0/SDA0 are passive and the module does not guarantee pull-ups on them. U6 INT and the EEPROM, expander and RTC are all open-drain bus devices.",
+    "why": "I2C requires pull-up resistors on SDA and SCL. Without them the bus cannot rise to a logic high and every device on it fails.",
+    "fix": "Add pull-ups (about 2.2k to 4.7k) from SDA0 and SCL0 to +3.3V.",
+    "confidence": "medium",
+    "components": [
+     "Module1",
+     "U11",
+     "U20"
+    ],
+    "connections": [
+     {
+      "ref": "Module1",
+      "pin": "82",
+      "net": "/CM4_GPIO ( Ethernet, GPIO)/SDA0"
+     },
+     {
+      "ref": "Module1",
+      "pin": "80",
+      "net": "/CM4_GPIO ( Ethernet, GPIO)/SCL0"
+     },
+     {
+      "ref": "U11",
+      "pin": "13",
+      "net": "/CM4_GPIO ( Ethernet, GPIO)/SDA0"
+     },
+     {
+      "ref": "U11",
+      "pin": "12",
+      "net": "/CM4_GPIO ( Ethernet, GPIO)/SCL0"
+     },
+     {
+      "ref": "U20",
+      "pin": "5",
+      "net": "/CM4_GPIO ( Ethernet, GPIO)/SDA0"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "The CM4 module carries its own pull-ups on SDA0/SCL0 (GPIO0/1) to 3.3 V, so the bus is pulled up even though the carrier has no resistors."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "3.3 V LAN9252 SYNC1 output drives the CM4's 1.8 V SYNC_IN pin",
+    "message": "The CM4 Ethernet_SYNC_IN(1.8v) pin 16 connects through R55 (0R) to LAN9252 SYNC1 (pin 18), which runs from the 3.3 V VDDIO rail. A 3.3 V signal can reach a 1.8 V-rated input with no level shifting.",
+    "why": "The pin is named as a 1.8 V domain input. Driving it to 3.3 V exceeds its rating and can damage the module.",
+    "fix": "Add a level shifter or divider, or leave R55 unpopulated if SYNC_IN is not needed.",
+    "confidence": "low",
+    "components": [
+     "Module1",
+     "R55",
+     "U16"
+    ],
+    "connections": [
+     {
+      "ref": "Module1",
+      "pin": "16",
+      "net": "/SYNC_IN"
+     },
+     {
+      "ref": "R55",
+      "pin": "2",
+      "net": "/SYNC_IN"
+     },
+     {
+      "ref": "R55",
+      "pin": "1",
+      "net": "/EtherCAT/ECAT_SYNC1"
+     },
+     {
+      "ref": "U16",
+      "pin": "18",
+      "net": "/EtherCAT/ECAT_SYNC1"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "R55 is a 0R option in the path, and whether SYNC1 ever drives a high level into the 1.8 V pin depends on firmware, which the netlist cannot show."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 4,
+   "upheld": 1,
+   "disputed": 3,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 3,
+   "low": 1
+  }
+ },
+ "stderr_tail": ""
+}

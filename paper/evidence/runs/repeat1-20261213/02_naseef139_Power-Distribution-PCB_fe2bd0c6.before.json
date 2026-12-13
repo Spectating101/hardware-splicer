@@ -1,0 +1,89 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out1_s0/naseef139_Power-Distribution-PCB_fe2bd0c6/before/netlist.net",
+ "seconds": 49.7,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:06:54+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 341,
+  "nets": 278,
+  "digest_chars": 101558,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "12 V LM5145 feedback divider sets about 18 V, not 12 V (both rails)",
+    "message": "R404 33.2k and R405 2.37k divide the output to the FB pin with a ratio of about 15:1. With the LM5145's 1.2 V FB reference that gives roughly 18 V on VOUT_12VD_PRE, not 12 V. U501 uses the same 33.2k/2.37k divider and gives the same result on VOUT_12VS_PRE.",
+    "why": "LM5145 VFB is 1.2 V, so Vout = 1.2 V x (1 + RFB1/RFB2) = 1.2 x (1 + 14.0) = 18 V. A 12 V output needs RFB1/RFB2 of about 9, for example 33.2k with 4.12k. At 18 V the SMBJ14A clamps D401 and D501 would conduct and the 12 V loads would be over-volted. The 12 V sensor rail also feeds the fan eFuse U721, whose OVP is set for 12 V.",
+    "fix": "Change RFB2 (R405 and R505) to about 4.12k to 4.17k, or change RFB1, so the output regulates at 12 V.",
+    "confidence": "medium",
+    "components": [
+     "R404",
+     "R405",
+     "R504",
+     "R505",
+     "U401",
+     "U501"
+    ],
+    "connections": [
+     {
+      "ref": "R404",
+      "pin": "1",
+      "net": "VOUT_12VD_PRE"
+     },
+     {
+      "ref": "R404",
+      "pin": "2",
+      "net": "/12 V display rail (LM5145)/12VD_FB"
+     },
+     {
+      "ref": "R405",
+      "pin": "1",
+      "net": "/12 V display rail (LM5145)/12VD_FB"
+     },
+     {
+      "ref": "U401",
+      "pin": "5",
+      "net": "/12 V display rail (LM5145)/12VD_FB"
+     },
+     {
+      "ref": "R504",
+      "pin": "2",
+      "net": "/12 V sensor rail (LM5145)/12VS_FB"
+     },
+     {
+      "ref": "R505",
+      "pin": "1",
+      "net": "/12 V sensor rail (LM5145)/12VS_FB"
+     },
+     {
+      "ref": "U501",
+      "pin": "5",
+      "net": "/12 V sensor rail (LM5145)/12VS_FB"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "C404 blocks DC, so the DC divider is R404 33.2k over R405 2.37k, a ratio of 1+14.0; with the LM5145's 1.2 V FB reference that gives about 18 V instead of 12 V, which would drive the SMBJ14A clamps (D401, D501) into conduction and over-volt the 12 V loads, in both the display and sensor rails."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 1,
+   "upheld": 1,
+   "disputed": 0,
+   "dropped_unverified": 0,
+   "high": 0,
+   "medium": 1,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}

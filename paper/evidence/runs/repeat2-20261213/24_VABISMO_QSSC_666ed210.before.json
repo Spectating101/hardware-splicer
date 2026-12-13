@@ -1,0 +1,126 @@
+{
+ "schematic": "/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3/out2_s2/VABISMO_QSSC_666ed210/before/netlist.net",
+ "seconds": 116.1,
+ "exit": 0,
+ "hs_code": "60a7e154 kicad_model_review.py (frozen)",
+ "ran_at": "2026-12-13T21:40:10+0800",
+ "claude_home": "/home/phyrexian/.claude-home/main",
+ "review": {
+  "schema_version": "hardware_splicer.kicad_model_review.v1",
+  "claim_boundary": "A language model's reading of the netlist. HS checked that every connection a finding cites exists in the netlist; it did not check the engineering judgement. A reason to look, never a verdict; nothing is approved.",
+  "components": 134,
+  "nets": 182,
+  "digest_chars": 37360,
+  "digest_cut": false,
+  "ran": true,
+  "model": "sonnet",
+  "provider": "claude_cli",
+  "findings": [
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "LM358 supply pins swapped: VCC on pin 4, GND on pin 8",
+    "message": "Udrv (LM358, SOIC-8) has pin 4 on /+5V and pin 8 on /GND. On the LM358 pin 4 is GND and pin 8 is V+, so the supply is applied reversed.",
+    "why": "The standard LM358 SOIC-8 pinout is 1 OUTA, 2 INA-, 3 INA+, 4 GND, 5 INB+, 6 INB-, 7 OUTB, 8 V+. Reversed supply forward-biases the substrate/ESD structures, the part will not work as an amplifier and may be damaged. The gradient-coil driver would not function.",
+    "fix": "Fix the symbol/footprint pin mapping so that pin 8 connects to /+5V and pin 4 to /GND. Check that the other pins are still wired as intended.",
+    "confidence": "high",
+    "components": [
+     "Udrv"
+    ],
+    "connections": [
+     {
+      "ref": "Udrv",
+      "pin": "4",
+      "net": "/+5V"
+     },
+     {
+      "ref": "Udrv",
+      "pin": "8",
+      "net": "/GND"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "The LM358 SOIC-8 has GND on pin 4 and V+ on pin 8, and the netlist puts /+5V on pin 4 and /GND on pin 8, so the supply is reversed."
+   },
+   {
+    "severity": "warning",
+    "rule": "model_read",
+    "title": "D_USB blocks USB VBUS and lets barrel 5V back-feed VBUS",
+    "message": "D_USB has its cathode (K) on /VBUS_USB and its anode (A) on /+5V_IN. Current can flow from the 5V_IN rail into VBUS but not from USB into the board.",
+    "why": "An OR-ing/protection diode must have its anode on the source (VBUS) and its cathode on the load rail. As drawn, USB power cannot reach the board, so the FT232 and the rest of the 5V board are unpowered from USB. The barrel jack also drives the host's VBUS.",
+    "fix": "Swap the diode: anode to /VBUS_USB, cathode to /+5V_IN.",
+    "confidence": "high",
+    "components": [
+     "D_USB"
+    ],
+    "connections": [
+     {
+      "ref": "D_USB",
+      "pin": "1",
+      "net": "/VBUS_USB"
+     },
+     {
+      "ref": "D_USB",
+      "pin": "2",
+      "net": "/+5V_IN"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "upheld",
+    "second_look": "D_USB has its cathode on /VBUS_USB and its anode on /+5V_IN, so USB VBUS cannot feed the board and the barrel 5V is driven back into the host VBUS through the diode."
+   },
+   {
+    "severity": "info",
+    "rule": "model_read",
+    "title": "ESD diodes oriented with anode on the protected rail and cathode on GND",
+    "message": "The ESD5V0 diodes have the anode (pin 2) on the protected nets (/+5V_IN, /+5V, /+3V3, /USB_DP and so on) and the cathode on /GND. If these are unidirectional diodes or TVS, they are forward biased by any positive voltage.",
+    "why": "A unidirectional TVS or ESD diode must have its cathode on the positive line and its anode on GND. As drawn, each one conducts at about 0.7 V. That clamps the supply rails and USB data lines near 0.7 V, or shorts them through the diode to ground.",
+    "fix": "Swap the polarity so that the cathode (pin 1) goes to the protected net and the anode goes to GND, or use bidirectional TVS parts.",
+    "confidence": "medium",
+    "components": [
+     "D1",
+     "D4",
+     "D5",
+     "D6"
+    ],
+    "connections": [
+     {
+      "ref": "D4",
+      "pin": "2",
+      "net": "/+5V_IN"
+     },
+     {
+      "ref": "D5",
+      "pin": "2",
+      "net": "/+5V"
+     },
+     {
+      "ref": "D6",
+      "pin": "2",
+      "net": "/+3V3"
+     },
+     {
+      "ref": "D1",
+      "pin": "2",
+      "net": "/USB_DP"
+     }
+    ],
+    "basis": "model reading; cited connections checked against the netlist, the judgement not checked",
+    "standing": "disputed",
+    "second_look": "'ESD5V0' is only a generic value and could be a bidirectional ESD part, so the netlist cannot show that the diode orientation is wrong."
+   }
+  ],
+  "dropped": [],
+  "counts": {
+   "reported": 3,
+   "upheld": 2,
+   "disputed": 1,
+   "dropped_unverified": 0,
+   "high": 2,
+   "medium": 1,
+   "low": 0
+  }
+ },
+ "stderr_tail": ""
+}
