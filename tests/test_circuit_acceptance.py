@@ -130,3 +130,14 @@ def test_mains_switchgear_latches_holds_through_zero_crossings_and_trips(tmp_pat
                                  {"vector": "v(out)", "from_s": 0.7, "to_s": 1.2, "abs_below": 5, "why": "stays off after release"},
                                  {"vector": "i(vh)", "from_s": 0.05, "to_s": 1.2, "abs_below": 0.5, "why": "a short on a 10 A breaker clears at once"}]}])
     assert out["ok"], out["problems"]
+
+
+def test_an_rms_rating_ignores_a_short_pulse_but_not_a_held_overload():
+    t = [i * 1e-3 for i in range(1001)]
+    pulse = [20.0 if 0.5 <= x < 0.502 else 1.0 for x in t]          # 2 ms at 20 A on a 5 A part: 4.1 A rms
+    held = [7.0 if x >= 0.5 else 1.0 for x in t]                      # 7 A from 0.5 s on
+    sine = [7.0 * __import__("math").sin(2 * 3.14159265 * 60 * x) for x in t]  # 4.95 A rms
+    data = {"time": t, "i(a)": pulse, "i(b)": held, "i(c)": sine}
+    rule = [{"match": r"^i\(", "max_rms": 5.0, "rms_over_s": 0.05}]
+    broken = {b["vector"]: b["rms"] for b in ca.apply_rules(data, rule)}
+    assert set(broken) == {"i(b)"} and broken["i(b)"] == pytest.approx(7.0, rel=0.01)

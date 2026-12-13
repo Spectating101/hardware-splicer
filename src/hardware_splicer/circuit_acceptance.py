@@ -108,15 +108,43 @@ def check(data: dict[str, list[float]], expect: dict[str, Any]) -> dict[str, Any
     return out
 
 
+def _worst_rms(time: list[float], values: list[float], lo: float, hi: float, span: float) -> float:
+    """Highest RMS over any ``span``-second stretch between lo and hi (trapezoidal on the solver's time grid)."""
+    pts = [(t, v) for t, v in zip(time, values) if lo <= t <= hi]
+    if len(pts) < 2:
+        return abs(pts[0][1]) if pts else 0.0
+    cum = [0.0]
+    for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+        cum.append(cum[-1] + (v0 * v0 + v1 * v1) / 2 * (t1 - t0))
+    worst, j = 0.0, 0
+    for i in range(len(pts)):
+        while j < len(pts) - 1 and pts[j][0] - pts[i][0] < span:
+            j += 1
+        dt = pts[j][0] - pts[i][0]
+        if dt >= span * 0.999:
+            worst = max(worst, ((cum[j] - cum[i]) / dt) ** 0.5)
+    if worst == 0.0:  # window shorter than the span
+        worst = ((cum[-1]) / max(pts[-1][0] - pts[0][0], 1e-12)) ** 0.5
+    return worst
+
+
 def apply_rules(data: dict[str, list[float]], rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Every vector whose name matches a rule's ``match`` (a regular expression) must stay under ``max_abs``, over
-    the whole run or between ``from_s`` and ``to_s`` (a steady rating, after a start's surge)."""
+    the whole run or between ``from_s`` and ``to_s`` (a steady rating, after a start's surge). A thermal rating is
+    better given as ``max_rms`` with ``rms_over_s``: the RMS over any stretch of that length (an AC or DC current
+    held above a part's rating), so a capacitor's charging pulse or a coil's inrush is not read as an overload."""
     broken = []
     for rule in rules:
         pattern = re.compile(rule["match"], re.I)
         lo, hi = float(rule.get("from_s", 0)), float(rule.get("to_s", data["time"][-1]))
         for name, values in data.items():
             if name == "time" or not pattern.search(name):
+                continue
+            if "max_rms" in rule:
+                rms = _worst_rms(data["time"], values, lo, hi, float(rule.get("rms_over_s", 0.05)))
+                if rms > float(rule["max_rms"]):
+                    broken.append({"vector": name, "rms": round(rms, 4), "max_rms": rule["max_rms"],
+                                   "what": rule.get("what", "")})
                 continue
             peak = max(abs(v) for v in _window(data["time"], values, lo, hi))
             if peak > float(rule["max_abs"]):
@@ -192,8 +220,9 @@ def run_scenario(design: Path | str, scenario: dict[str, Any], *, rules: list[di
     failed = [r for r in results if not r["ok"] and r.get("required", True)]
     missed = [r for r in results if not r["ok"] and not r.get("required", True)]
     problems = [f"{r.get('why', r['vector'])}: expected {_expect_text(r)}, measured {r['measured']}" for r in failed]
-    problems += [f"{b['vector']} peaks at {b['peak']} (limit {b['max_abs']}{', ' + b['what'] if b['what'] else ''})"
-                 for b in broken]
+    problems += [(f"{b['vector']} peaks at {b['peak']} (limit {b['max_abs']}" if "peak" in b else
+                  f"{b['vector']} carries {b['rms']} rms (limit {b['max_rms']}")
+                 + f"{', ' + b['what'] if b['what'] else ''})" for b in broken]
     notes = [f"(not required) {r.get('why', r['vector'])}: expected {_expect_text(r)}, measured {r['measured']}"
              for r in missed]
     return {"name": scenario["name"], "ok": not problems, "ran": True, "checks": results, "rules_broken": broken,
