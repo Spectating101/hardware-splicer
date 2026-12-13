@@ -31,6 +31,9 @@ Stroke 200 cm. Motor-driven, electrically controlled. Fall protection (power los
   carriage guides (rollers or linear-guide blocks) take the moment as a couple between their upper and lower levels,
   each at most half its rating. The base anchors hold the overturning moment: each tension bolt under half its tensile
   strength and the concrete anchor rated at least twice its load.
+  The cantilever arms that carry the load from its centre (1 m from the mast centreline) back to the carriage stay
+  under 0.6x yield at the root, their root fillet welds under 147 MPa on the throat, and they deflect no more than
+  5 mm at the load centre.
 
 **Control** (ngspice, HS's world parts, on a 3-phase 220 V 60 Hz supply; HS attaches the motor and a 24 V brake coil):
 
@@ -83,6 +86,8 @@ In `design/`:
   - `mast`: `{"count", "section": {"kind": "h_beam", "h", "b", "tw", "tf"} or {"kind": "rect_tube", "b", "h", "t"},
     "material": "SS400"|"A36"|"S275"|"SM490"|"S355"|"STKR400"|"STKR490", "height_mm", "load_height_mm"}`
   - `carriage_guide`: `{"kind", "spacing_mm", "per_level", "rating_n", "rating_source"}`
+  - `carriage_arms`: `{"count", "section": {...as for the mast}, "material", "root_to_load_mm", "weld_leg_mm",
+    "weld_sides": 1|2}` (welds along each flange at the arm root)
   - `base`: `{"bolts_in_tension", "lever_mm", "bolt_size": "M12".."M30", "grade": "8.8"|"10.9", "anchor_rating_n",
     "anchor_source"}`
   - `bom` (part, maker and part number, qty, unit_price_ntd, Taiwan source), `quote` (`total_ntd` and its breakdown)

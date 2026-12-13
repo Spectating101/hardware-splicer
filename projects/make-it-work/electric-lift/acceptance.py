@@ -29,6 +29,9 @@ LOAD_FACTOR = 1.2           # dynamic and uncertainty factor on the hanging load
 STRESS_SHARE = 0.6          # allowable bending stress as a share of yield (allowable-stress design)
 DEFLECTION_MAX_MM = 10.0    # load centre deflection at full height
 GUIDE_SAFETY = 2.0
+WELD_ALLOWED_MPA = 147.0    # fillet-weld throat shear, 0.3 x 490 MPa electrode (E49xx / E70xx), allowable-stress design
+ARM_DEFLECTION_MAX_MM = 5.0 # arm deflection at the load centre
+ROOT_ALLOWANCE_MM = 250.0   # rails, guide blocks and carriage plate in front of the mast face
 BOLT_TENSILE = {"M12": 84.3, "M16": 157.0, "M20": 245.0, "M24": 353.0, "M30": 561.0}  # tensile stress area mm^2
 BOLT_FUB = {"8.8": 800.0, "10.9": 1000.0}
 KIT = ("wiring.md", "layout.svg", "frame.md", "analysis.md", "test_procedure.md")
@@ -181,6 +184,7 @@ def structure(mj: dict, failures: list[str], report: dict) -> None:
     if float(mast.get("height_mm", 0)) < STROKE_MM + 300:
         failures.append(f"mast: height {mast.get('height_mm')} mm leaves no room for a {STROKE_MM:g} mm stroke and the "
                         "carriage")
+    _arms(mj.get("carriage_arms") or {}, w, props["depth_mm"], failures, report)
     # carriage guides: the moment becomes a horizontal couple between the upper and lower guide levels
     try:
         spacing = float(guide["spacing_mm"])
@@ -216,6 +220,48 @@ def structure(mj: dict, failures: list[str], report: dict) -> None:
     if float(base.get("anchor_rating_n") or 0) < 2 * tension or not base.get("anchor_source"):
         failures.append(f"base: the concrete anchor must hold at least twice the {tension:.0f} N per bolt "
                         "(anchor_rating_n from its maker, anchor_source)")
+
+
+def _arms(arms: dict, w: float, mast_depth: float, failures: list[str], report: dict) -> None:
+    """The cantilever arms carry the load from its centre back to the carriage: root bending, root welds, deflection."""
+    try:
+        props = steel_section.properties(arms["section"])
+        fy = steel_section.YIELD_MPA[arms["material"]]
+        count = max(int(arms["count"]), 1)
+        reach = float(arms["root_to_load_mm"])
+        leg = float(arms["weld_leg_mm"])
+        sides = max(int(arms.get("weld_sides", 1)), 1)
+    except (KeyError, TypeError, ValueError) as exc:
+        failures.append("carriage_arms: give count, section {kind, dims}, material, root_to_load_mm (arm root to the "
+                        f"load centre), weld_leg_mm and weld_sides at the root ({exc})")
+        return
+    least = OFFSET_MM - mast_depth / 2 - ROOT_ALLOWANCE_MM
+    if reach < least:
+        failures.append(f"carriage_arms: root_to_load_mm {reach:g} is shorter than the load can be: the load centre is "
+                        f"{OFFSET_MM:g} mm from the mast centreline, so at least {least:.0f} mm from an arm root in front "
+                        f"of a {mast_depth:g} mm mast and {ROOT_ALLOWANCE_MM:g} mm of rails and carriage plate")
+        reach = least
+    p = w / count
+    moment = p * reach
+    sigma = moment / props["z_mm3"]
+    allowed = STRESS_SHARE * fy
+    b = float(arms["section"].get("b", props["depth_mm"]))
+    h = props["depth_mm"]
+    throat = 0.707 * leg
+    weld = moment / (sides * throat * b * h)  # flange welds as two lines b long, h apart (web welds left out)
+    deflection = p * reach ** 3 / (3 * steel_section.E_STEEL * props["i_mm4"])
+    report["carriage_arms"] = {"moment_knm_each": round(moment / 1e6, 2), "stress_mpa": round(sigma, 1),
+                               "allowed_mpa": round(allowed, 1), "root_weld_mpa": round(weld, 1),
+                               "weld_allowed_mpa": WELD_ALLOWED_MPA, "deflection_mm": round(deflection, 2)}
+    if sigma > allowed:
+        failures.append(f"carriage_arms: {sigma:.0f} MPa at the arm root under {moment / 1e6:.1f} kN m each, over "
+                        f"{allowed:.0f} MPa")
+    if weld > WELD_ALLOWED_MPA:
+        failures.append(f"carriage_arms: the root fillet welds ({leg:g} mm leg, {sides} side(s) of each flange) carry "
+                        f"{weld:.0f} MPa on the throat, over {WELD_ALLOWED_MPA:g} MPa")
+    if deflection > ARM_DEFLECTION_MAX_MM:
+        failures.append(f"carriage_arms: each arm deflects {deflection:.1f} mm at the load centre, over "
+                        f"{ARM_DEFLECTION_MAX_MM:g} mm")
 
 
 def run(design_dir: Path) -> dict:
