@@ -43,6 +43,8 @@ Stroke 200 cm. Motor-driven, electrically controlled. Fall protection (power los
 - Emergency stop: motor off and brake on at once; releasing it does not restart anything until reset is pressed.
 - Power loss: brake on (spring-applied); when power returns nothing moves until reset is pressed, even with a button
   still held.
+- The motor is protected against overload: if it locks (6x its current), it is switched off within 8 s,
+  and the brake comes on (a dead motor must not leave the load on a released brake).
 - No contactor, relay, breaker, button or supply carries more than its rating.
 
 **Price.** Parts, in NT$ with a Taiwan source for each line, leave room in the NT$1,500,000 price for design,
@@ -52,7 +54,8 @@ manufacture, installation and the load test: say what you would quote.
 
 `electrical/lift.cir`, an ngspice netlist built only from HS's world models
 (`src/hardware_splicer/data/circuit_world/world_models.lib`: relays, contactors, supplies, breakers, emergency stop,
-pushbuttons, fuses, diodes) plus resistors, capacitors and inductors. No sources, behavioural elements or bare
+pushbuttons, motor-protective breakers (`MPCB_3P_*`, set to the motor's current, with an auxiliary contact), fuses, diodes) plus
+resistors, capacitors and inductors. No sources, behavioural elements or bare
 switches. One subcircuit, with exactly these ports in this order:
 
     .subckt LIFT l1 l2 l3 pe up_a up_b dn_a dn_b estop reset top_a top_b bot_a bot_b otr_a otr_b mu mv mw br_a br_b

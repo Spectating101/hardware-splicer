@@ -58,7 +58,7 @@ def _pwl(*pairs: tuple[float, float]) -> str:
 
 
 def bench(motor_w: float, *, up=((0, 0),), dn=((0, 0),), top=((0, 1),), bot=((0, 1),), otr=((0, 1),),
-          estop=((0, 0),), reset=((0, 0), (0.1, 1), (0.2, 0)), mains=((0, 1),)) -> list[str]:
+          estop=((0, 0),), reset=((0, 0), (0.1, 1), (0.2, 0)), mains=((0, 1),), locked: float | None = None) -> list[str]:
     i_ph = motor_w / (math.sqrt(3) * 220 * 0.8 * 0.85)
     r_ph = (220 / math.sqrt(3)) / i_ph
     lines = [f"Vmains mains 0 PWL({_pwl(*mains)})"]
@@ -72,6 +72,10 @@ def bench(motor_w: float, *, up=((0, 0),), dn=((0, 0),), top=((0, 1),), bot=((0,
     lines += [f"Vest estop 0 PWL({_pwl(*estop)})", f"Vrst reset 0 PWL({_pwl(*reset)})"]
     for ph in ("u", "v", "w"):
         lines += [f"Vm{ph} m{ph} m{ph}1 0", f"Rm{ph} m{ph}1 star {r_ph:.3f}"]
+        if locked is not None:  # the rotor locks: the motor draws 6x its current
+            lines += [f"XLK{ph} m{ph}1 lk{ph} lkc WORLD_CONTACT", f"Rlk{ph} lk{ph} star {r_ph / 5:.3f}"]
+    if locked is not None:
+        lines.append(f"Vlkc lkc 0 PWL({_pwl((0, 0), (locked, 1))})")
     lines += ["Rstar star 0 1meg", "Vbr br_a bra1 0", "Rbr bra1 br_b 24", "Rbrref br_b 0 1meg",
               f"XDUT {PORTS} LIFT"]
     return lines + WORLD
@@ -116,6 +120,9 @@ def scenarios(motor_w: float) -> list[dict]:
                         reset=((0, 0), (0.1, 1), (0.2, 0), (2.0, 1), (2.1, 0))),
          "expect": _moves("up", 0.6, 0.99, "up") + _stopped(1.1, 1.4, "E-stop pressed")
          + _stopped(1.5, 1.99, "E-stop released, up still held, no reset")},
+        {"name": "motor locked: overload protection stops it", "tran": {"step": "0.2m", "stop": 9.2},
+         "bench": bench(motor_w, up=((0, 0), (0.4, 1)), locked=0.8),
+         "expect": _moves("up", 0.5, 0.79, "up") + _stopped(8.8, 9.2, "locked rotor, 6x current for 8 s")},
         {"name": "power loss: brake holds, no restart when power returns", "tran": {**t, "stop": 2.2},
          "bench": bench(motor_w, up=((0, 0), (0.4, 1)), mains=((0, 1), (1.0, 0), (1.4, 1))),
          "expect": _moves("up", 0.6, 0.99, "up") + _stopped(1.1, 1.4, "power lost")
@@ -124,13 +131,14 @@ def scenarios(motor_w: float) -> list[dict]:
 
 
 def rating_rules(netlist: str, motor_peak: float) -> list[dict]:
-    rules = [{"match": r"^i\(vl[123]\)$", "max_abs": 3 * motor_peak, "from_s": 0.3,
+    rules = [{"match": r"^i\(vl[123]\)$", "max_abs": 8 * motor_peak, "from_s": 0.3,
               "what": "supply line: no short between phases (never both direction contactors at once)"}]
     for line in netlist.splitlines():
         w = line.split()
         if not w or w[0][0].upper() != "X":
             continue
         r = _rating(w[-1])
+        # an MPCB is left out: carrying an overload until it trips is its job
         if r is None or not w[-1].upper().startswith(("RLY_", "CONTACTOR_", "PSU_", "BREAKER_", "ESTOP_", "PB_")):
             continue
         rules.append({"match": rf"\.{re.escape(w[0].lower())}\.vs\w*\)", "max_rms": r, "rms_over_s": 0.05,
