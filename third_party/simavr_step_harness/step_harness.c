@@ -7,9 +7,12 @@
  * version. It links simavr (GPL-3.0, https://github.com/buserror/simavr) and is a separate program from Hardware
  * Splicer, which only runs it as a subprocess.
  *
- * Usage: step_harness <firmware.elf> <mcu> <hz> <seconds> <script> <pins>
+ * Usage: step_harness <firmware.elf> <mcu> <hz> <seconds> <script> <pins> [axes] [inputs]
  *   script: text file, one "<time_s> <command line>" per line (the line is sent followed by '\n')
  *   pins:   comma list of name=PORTpin, e.g. step0=D2,step1=D3,dir0=D5,en=B0
+ *   axes:   ';' list of name:STEP:DIR:steps_per_mm:start_mm[:ENDSTOP:endstop_at_mm:active_level], e.g.
+ *           x:D2:D5:80:30:D9:0:0 (a step on D2 moves x by 1/80 mm, + when D5 is high; D9 reads 0 while x <= 0 mm)
+ *   inputs: ';' list of PORTpin:t0=v0/t1=v1/..., levels a sensor or button drives onto an input pin from each time
  * Output (stdout, JSON): {"uart": "...", "pins": {name: {"rises": [t_s...] (capped), "rise_count": n,
  *                         "states": [[t_s, level]...] (capped)}}, "seconds": s}
  */
@@ -28,6 +31,29 @@
 #define MAX_STATES 4000
 #define MAX_LINES 256
 #define MAX_UART 65536
+#define MAX_AXES 6
+#define MAX_TRACE 20000
+#define MAX_INPUTS 8
+#define MAX_EVENTS 32
+
+typedef struct {
+	char name[16];
+	char step_port, dir_port, end_port;
+	int step_bit, dir_bit, end_bit, end_active, has_end, dir_level, step_level, end_state;
+	double steps_per_mm, pos_mm, end_at;
+	long steps, n_trace;
+	double trace_t[MAX_TRACE], trace_mm[MAX_TRACE], last_mm;
+	int last_dir;
+	avr_irq_t *end_irq;
+} axis_t;
+
+typedef struct {
+	char port;
+	int bit, n, next;
+	double t[MAX_EVENTS];
+	int v[MAX_EVENTS];
+	avr_irq_t *irq;
+} input_t;
 
 typedef struct {
 	char name[24];
@@ -51,6 +77,10 @@ static double line_t[MAX_LINES];
 static char *line_s[MAX_LINES];
 static int n_lines, cur_line, cur_char;
 static avr_irq_t *uart_in;
+static axis_t axes[MAX_AXES];
+static int n_axes;
+static input_t inputs[MAX_INPUTS];
+static int n_inputs;
 
 static double now_s(void) { return (double)avr->cycle / (double)avr->frequency; }
 
@@ -76,6 +106,60 @@ static void uart_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 {
 	if (uart_len < MAX_UART - 1)
 		uart_out[uart_len++] = (char)value;
+}
+
+static void trace(axis_t *a, int force)
+{
+	int dir = a->dir_level;
+	if (a->n_trace < MAX_TRACE && (force || dir != a->last_dir || a->pos_mm - a->last_mm > 0.1 || a->last_mm - a->pos_mm > 0.1)) {
+		a->trace_t[a->n_trace] = now_s();
+		a->trace_mm[a->n_trace++] = a->pos_mm;
+		a->last_mm = a->pos_mm;
+		a->last_dir = dir;
+	}
+}
+
+static void endstop(axis_t *a)
+{
+	if (!a->has_end)
+		return;
+	int hit = a->pos_mm <= a->end_at;
+	int level = hit ? a->end_active : !a->end_active;
+	if (level != a->end_state) {
+		a->end_state = level;
+		avr_raise_irq(a->end_irq, level);
+	}
+}
+
+static void axis_dir_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	axis_t *a = (axis_t *)param;
+	a->dir_level = value ? 1 : 0;
+}
+
+static void axis_step_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	axis_t *a = (axis_t *)param;
+	int v = value ? 1 : 0;
+	if (v && !a->step_level) {
+		a->steps++;
+		a->pos_mm += (a->dir_level ? 1.0 : -1.0) / a->steps_per_mm;
+		trace(a, 0);
+		endstop(a);
+	}
+	a->step_level = v;
+}
+
+static avr_cycle_count_t drive_inputs(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	for (int i = 0; i < n_inputs; i++) {
+		input_t *in = &inputs[i];
+		while (in->next < in->n && now_s() >= in->t[in->next]) {
+			avr_raise_irq(in->irq, in->v[in->next]);
+			in->next++;
+		}
+	}
+	return when + av->frequency / 2000;
 }
 
 /* Send the script one byte at a time, about one byte time apart at 115200 baud, once each line's time has come. */
@@ -167,6 +251,54 @@ int main(int argc, char **argv)
 		avr_irq_register_notify(irq, pin_hook, p);
 	}
 
+	if (argc > 7 && argv[7][0]) {
+		char *aspec = strdup(argv[7]);
+		char *save = NULL;
+		for (char *tok = strtok_r(aspec, ";", &save); tok && n_axes < MAX_AXES; tok = strtok_r(NULL, ";", &save)) {
+			axis_t *a = &axes[n_axes];
+			char name[16] = {0}, sp[4] = {0}, dp[4] = {0}, ep[4] = {0};
+			double spm = 0, start = 0, at = 0;
+			int act = 0;
+			int got = sscanf(tok, "%15[^:]:%3[^:]:%3[^:]:%lf:%lf:%3[^:]:%lf:%d", name, sp, dp, &spm, &start, ep, &at, &act);
+			if (got < 5 || spm <= 0) {
+				fprintf(stderr, "bad axis spec %s\n", tok);
+				return 2;
+			}
+			n_axes++;
+			strncpy(a->name, name, sizeof(a->name) - 1);
+			a->step_port = sp[0]; a->step_bit = atoi(sp + 1);
+			a->dir_port = dp[0]; a->dir_bit = atoi(dp + 1);
+			a->steps_per_mm = spm; a->pos_mm = start; a->last_mm = start; a->last_dir = -1;
+			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(a->step_port), a->step_bit), axis_step_hook, a);
+			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(a->dir_port), a->dir_bit), axis_dir_hook, a);
+			if (got >= 8) {
+				a->has_end = 1; a->end_port = ep[0]; a->end_bit = atoi(ep + 1); a->end_at = at; a->end_active = act;
+				a->end_irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(a->end_port), a->end_bit);
+				a->end_state = -1;
+				endstop(a);
+			}
+			trace(a, 1);
+		}
+	}
+	if (argc > 8 && argv[8][0]) {
+		char *ispec = strdup(argv[8]);
+		char *save = NULL;
+		for (char *tok = strtok_r(ispec, ";", &save); tok && n_inputs < MAX_INPUTS; tok = strtok_r(NULL, ";", &save)) {
+			input_t *in = &inputs[n_inputs++];
+			char *colon = strchr(tok, ':');
+			if (!colon) { fprintf(stderr, "bad input spec %s\n", tok); return 2; }
+			*colon = 0;
+			in->port = tok[0]; in->bit = atoi(tok + 1);
+			in->irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(in->port), in->bit);
+			char *save2 = NULL;
+			for (char *ev = strtok_r(colon + 1, "/", &save2); ev && in->n < MAX_EVENTS; ev = strtok_r(NULL, "/", &save2)) {
+				double t; int v;
+				if (sscanf(ev, "%lf=%d", &t, &v) == 2) { in->t[in->n] = t; in->v[in->n++] = v; }
+			}
+		}
+		avr_cycle_timer_register(avr, 1, drive_inputs, NULL);
+	}
+
 	uint32_t flags = 0;
 	avr_ioctl(avr, AVR_IOCTL_UART_GET_FLAGS('0'), &flags);
 	flags &= ~AVR_UART_FLAG_STDIO;
@@ -194,6 +326,16 @@ int main(int argc, char **argv)
 		for (long k = 0; k < p->n_states; k++)
 			printf("%s[%.7f,%d]", k ? "," : "", p->states_t[k], p->states_v[k]);
 		printf("], \"final\": %d}", p->level);
+	}
+	printf("}, \"axes\": {");
+	for (int i = 0; i < n_axes; i++) {
+		axis_t *a = &axes[i];
+		trace(a, 1);
+		printf("%s\"%s\": {\"steps\": %ld, \"final_mm\": %.5f, \"trace_capped\": %s, \"trace\": [", i ? ", " : "",
+		       a->name, a->steps, a->pos_mm, a->n_trace >= MAX_TRACE ? "true" : "false");
+		for (long k = 0; k < a->n_trace; k++)
+			printf("%s[%.6f,%.4f]", k ? "," : "", a->trace_t[k], a->trace_mm[k]);
+		printf("]}");
 	}
 	printf("}}\n");
 	return 0;

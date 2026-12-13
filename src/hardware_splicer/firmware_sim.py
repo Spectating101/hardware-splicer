@@ -18,6 +18,17 @@ The harness sends each script line over the simulated UART at its time and recor
 
 ``min_high_us`` checks every recorded pulse on a pin is at least that long (a driver's minimum step pulse).
 
+A machine's axes can be modelled too (``axes``): each step pulse moves the axis by 1/steps_per_mm in the direction its
+DIR pin gives, and an endstop pin reads active while the axis is at or below its position, so homing runs as on the
+machine. ``inputs`` drive levels onto input pins from set times (a start button, a part sensor, a tester's verdict).
+Their checks:
+
+* ``{"axis": "x", "at_s": 2.0, "mm": 120, "tol": 0.2}``: where the axis is at a time;
+* ``{"at_pin_change": "grip", "to": 1, "nth": 1, "axes_mm": {"x": 120, "z": 8}, "tol": 0.3}``: where the axes are
+  when a pin changes (the gripper closes over the pick point);
+* ``{"axis": "x", "within_mm": [0, 300]}``: the axis never leaves its travel;
+* ``{"axis": "x", "max_speed_mm_s": 150}``: no faster than the drive can go.
+
 The simulator models the CPU, timers, ports and UART of the chip, not the board around it: a passing run says the
 firmware drives its pins as intended, not that the motor turns.
 """
@@ -79,13 +90,69 @@ def _level_at(states: list[list[float]], t: float, initial: int = 0) -> int:
     return level
 
 
+def _axis_at(trace: list[list[float]], t: float) -> float:
+    """Axis position at time t from its trace (samples at least every 0.1 mm of travel and at each reversal)."""
+    pos = trace[0][1] if trace else 0.0
+    for when, mm in trace:
+        if when > t:
+            break
+        pos = mm
+    return pos
+
+
+def _pin_change(states: list[list[float]], to: int, nth: int) -> float | None:
+    hits = [t for t, v in states if int(v) == int(to)]
+    return hits[nth - 1] if len(hits) >= nth else None
+
+
+def _check_axis(run: dict[str, Any], e: dict[str, Any], row: dict[str, Any]) -> None:
+    axes = run.get("axes", {})
+    if "at_pin_change" in e:
+        states = run.get("pins", {}).get(e["at_pin_change"], {}).get("states")
+        if states is None:
+            row.update(ok=False, measured=f"pin {e['at_pin_change']} was not recorded")
+            return
+        t = _pin_change(states, int(e.get("to", 1)), int(e.get("nth", 1)))
+        if t is None:
+            row.update(ok=False, measured=f"{e['at_pin_change']} never went to {e.get('to', 1)} that many times")
+            return
+        tol = float(e.get("tol", 0.2))
+        where = {a: round(_axis_at(axes[a]["trace"], t), 3) for a in e["axes_mm"] if a in axes}
+        missing = [a for a in e["axes_mm"] if a not in axes]
+        row.update(at_s=round(t, 4), measured=where,
+                   ok=not missing and all(abs(where[a] - float(v)) <= tol + 0.1 for a, v in e["axes_mm"].items()))
+        return
+    a = axes.get(e["axis"])
+    if a is None:
+        row.update(ok=False, measured=f"axis {e['axis']} was not modelled")
+        return
+    trace = a["trace"]
+    if "at_s" in e:
+        mm = _axis_at(trace, float(e["at_s"]))
+        row.update(measured=round(mm, 3), ok=abs(mm - float(e["mm"])) <= float(e.get("tol", 0.2)) + 0.1)
+    elif "within_mm" in e:
+        lo, hi = (float(v) for v in e["within_mm"])
+        span = [min(mm for _, mm in trace), max(mm for _, mm in trace)]
+        row.update(measured=[round(v, 3) for v in span], ok=span[0] >= lo - 0.1 and span[1] <= hi + 0.1)
+    elif "max_speed_mm_s" in e:
+        fastest = 0.0
+        for (t0, m0), (t1, m1) in zip(trace, trace[1:]):
+            if t1 - t0 > 1e-4 and abs(m1 - m0) >= 0.09:
+                fastest = max(fastest, abs(m1 - m0) / (t1 - t0))
+        row.update(measured=round(fastest, 1), ok=fastest <= float(e["max_speed_mm_s"]) * 1.02)
+    else:
+        row.update(ok=False, measured="unknown axis expectation")
+
+
 def check(run: dict[str, Any], expect: list[dict[str, Any]], min_high_us: dict[str, float] | None = None) -> list[dict]:
     """Compare a harness run with expectations; each row comes back with ``ok`` and what was measured."""
     rows = []
     pins = run.get("pins", {})
     for e in expect:
         row = dict(e)
-        if "uart_contains" in e:
+        if "axis" in e or "at_pin_change" in e:
+            _check_axis(run, e, row)
+        elif "uart_contains" in e:
             row["ok"] = e["uart_contains"] in run.get("uart", "")
         elif "pin" in e and e["pin"] not in pins:
             row.update(ok=False, measured=f"pin {e['pin']} was not recorded")
@@ -118,7 +185,8 @@ def check(run: dict[str, Any], expect: list[dict[str, Any]], min_high_us: dict[s
 
 
 def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
-    """``spec``: sketch, fqbn, seconds, script [[t_s, "line"], ...], pins {name: "D2"}, expect [...], min_high_us {}."""
+    """``spec``: sketch, fqbn, seconds, script [[t_s, "line"], ...], pins {name: "D2"}, expect [...], min_high_us {},
+    axes {name: {step, dir, steps_per_mm, start_mm, endstop?, endstop_at_mm?, endstop_active?}}, inputs {pin: [[t, level]]}."""
     base = base or Path.cwd()
     harness = harness_path()
     if harness is None:
@@ -134,6 +202,22 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     bad = [f"{n}={p}" for n, p in pins.items() if not PIN_RE.match(str(p)) or not re.match(r"^\w+$", n)]
     if bad:
         return {"schema": SCHEMA, "ok": False, "problems": [f"pins must be name=PORTbit like step0=D2: {', '.join(bad)}"]}
+    axes = dict(spec.get("axes") or {})
+    axis_specs = []
+    for name, a in axes.items():
+        pins_used = [a.get("step"), a.get("dir")] + ([a["endstop"]] if a.get("endstop") else [])
+        if not re.match(r"^\w{1,15}$", name) or not all(PIN_RE.match(str(p or "")) for p in pins_used) \
+                or float(a.get("steps_per_mm", 0)) <= 0:
+            return {"schema": SCHEMA, "ok": False, "problems": [f"axis {name}: give step, dir (like D2), steps_per_mm > 0"]}
+        row = f"{name}:{a['step']}:{a['dir']}:{float(a['steps_per_mm'])}:{float(a.get('start_mm', 0))}"
+        if a.get("endstop"):
+            row += f":{a['endstop']}:{float(a.get('endstop_at_mm', 0))}:{int(a.get('endstop_active', 0))}"
+        axis_specs.append(row)
+    input_specs = []
+    for pin, events in (spec.get("inputs") or {}).items():
+        if not PIN_RE.match(str(pin)):
+            return {"schema": SCHEMA, "ok": False, "problems": [f"input pin {pin} must be like B2"]}
+        input_specs.append(f"{pin}:" + "/".join(f"{float(t)}={int(v)}" for t, v in events))
     sketch = Path(spec["sketch"])
     sketch = sketch if sketch.is_absolute() else base / sketch
     seconds = float(spec.get("seconds", 5))
@@ -144,18 +228,23 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
         script = Path(tmp) / "script.txt"
         script.write_text("".join(f"{float(t):.6f} {str(line).strip()}\n" for t, line in spec.get("script", [])))
         proc = subprocess.run([str(harness), str(elf), mcu, str(hz), f"{seconds}", str(script),
-                               ",".join(f"{n}={p}" for n, p in pins.items())],
+                               ",".join(f"{n}={p}" for n, p in pins.items()), ";".join(axis_specs),
+                               ";".join(input_specs)],
                               capture_output=True, text=True, timeout=max(120, int(seconds * 60)))
     if proc.returncode != 0:
         return {"schema": SCHEMA, "ok": False, "problems": [f"simulator failed: {proc.stderr.strip()[-300:]}"]}
     run = json.loads(proc.stdout)
     rows = check(run, spec.get("expect", []), spec.get("min_high_us"))
     summary_pins = {n: {"rise_count": p["rise_count"], "final": p["final"]} for n, p in run["pins"].items()}
+    summary_axes = {n: {"steps": a["steps"], "final_mm": a["final_mm"],
+                        "range_mm": [min(m for _, m in a["trace"]), max(m for _, m in a["trace"])]}
+                    for n, a in run.get("axes", {}).items()}
     failed = [r for r in rows if not r["ok"]]
     return {"schema": SCHEMA, "fqbn": fqbn, "mcu": mcu, "hz": hz, "seconds": run["seconds"], "uart": run["uart"],
-            "pins": summary_pins, "checks": rows, "ok": not failed,
+            "pins": summary_pins, "axes": summary_axes, "checks": rows, "ok": not failed,
             "problems": [f"expected {json.dumps({k: v for k, v in r.items() if k not in ('ok',)})}" for r in failed],
-            "claim_boundary": "Simulated chip (CPU, timers, ports, UART); the board, driver and motor are not modelled."}
+            "claim_boundary": "Simulated chip (CPU, timers, ports, UART); axes follow the step pulses exactly (no missed "
+                              "steps, inertia or load); the board, drivers and motors are not modelled."}
 
 
 def main(argv: list[str] | None = None) -> int:

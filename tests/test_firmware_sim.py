@@ -55,3 +55,47 @@ def test_pins_must_name_a_port_and_bit(tmp_path):
     spec["pins"] = {"step": "pin2"}
     res = firmware_sim.simulate(spec) if firmware_sim.harness_path() else {"ok": False, "problems": ["pins must be"]}
     assert not res["ok"] and ("pins must be" in res["problems"][0] or "harness" in res["problems"][0])
+
+
+HOMING = r"""
+// home x to its endstop, back off 10 mm, wait for a start button, move +20 mm and close the gripper
+const int STEP=2, DIR=5, ENDSTOP=9, START=10, GRIP=13;
+const long SPMM=80;
+void stepOnce(){ digitalWrite(STEP,HIGH); delayMicroseconds(5); digitalWrite(STEP,LOW); delayMicroseconds(300); }
+void moveMm(long mm){ digitalWrite(DIR, mm>0?HIGH:LOW); long n=(mm>0?mm:-mm)*SPMM; for(long i=0;i<n;i++) stepOnce(); }
+void setup(){
+  pinMode(STEP,OUTPUT); pinMode(DIR,OUTPUT); pinMode(GRIP,OUTPUT); pinMode(ENDSTOP,INPUT_PULLUP); pinMode(START,INPUT);
+  Serial.begin(115200);
+  digitalWrite(DIR,LOW); while(digitalRead(ENDSTOP)==HIGH) stepOnce();
+  Serial.println("HOMED");
+  moveMm(10);
+  while(digitalRead(START)==LOW) {}
+  moveMm(20); digitalWrite(GRIP,HIGH); Serial.println("GRIPPED");
+}
+void loop(){}
+"""
+
+
+@needs_tools
+def test_an_axis_homes_on_its_endstop_waits_for_a_button_and_grips_at_the_right_place(tmp_path):
+    d = tmp_path / "homing"
+    d.mkdir()
+    (d / "homing.ino").write_text(HOMING)
+    spec = {"sketch": str(d / "homing.ino"), "fqbn": "arduino:avr:uno", "seconds": 1.8, "pins": {"grip": "B5"},
+            "axes": {"x": {"step": "D2", "dir": "D5", "steps_per_mm": 80, "start_mm": 30, "endstop": "B1",
+                           "endstop_at_mm": 0, "endstop_active": 0}},
+            "inputs": {"B2": [[0, 0], [1.2, 1]]},
+            "expect": [{"uart_contains": "HOMED"},
+                       {"axis": "x", "at_s": 1.1, "mm": 10, "tol": 0.1},  # backed off, waiting for the button
+                       {"at_pin_change": "grip", "to": 1, "axes_mm": {"x": 30}, "tol": 0.1},
+                       {"axis": "x", "within_mm": [0, 30]},
+                       {"axis": "x", "max_speed_mm_s": 50}]}
+    out = firmware_sim.simulate(spec)
+    assert out["ok"], out["problems"]
+    grip = next(c for c in out["checks"] if "at_pin_change" in c)
+    assert grip["at_s"] > 1.2  # not before the button
+    assert out["axes"]["x"]["range_mm"][0] <= 0.0 and abs(out["axes"]["x"]["final_mm"] - 30) < 0.1
+    # without the button the gripper never closes
+    spec["inputs"] = {"B2": [[0, 0]]}
+    late = firmware_sim.simulate(spec)
+    assert not late["ok"] and any("never went to 1" in str(c.get("measured")) for c in late["checks"])
