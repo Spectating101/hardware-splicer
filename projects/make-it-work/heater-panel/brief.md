@@ -79,7 +79,8 @@ in for the controller: it switches your output terminals to your 24 V supply and
 - in steady running every breaker carries at most 80% of its rating (continuous load) and no contactor, relay
   contact, sensor contact or supply carries more than its rating.
 
-Then the parts list and quote, within the client's NT$150,000 including tax, with a warranty period.
+Then the parts list and quote, within the client's NT$150,000 including tax, with a warranty period; the quote
+covers the parts plus at least 60 hours of labour at NT$600 an hour (NT$36,000) for panel building, programming, and the licensed electrician's installation and commissioning.
 
 ## What to deliver, in design/
 

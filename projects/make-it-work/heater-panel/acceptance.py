@@ -21,6 +21,8 @@ from pathlib import Path
 from hardware_splicer import circuit_acceptance as ca
 from hardware_splicer import firmware_sim
 
+LABOUR_RATE_NTD = 600
+LABOUR_HOURS = 60
 BUDGET_NTD = 150_000
 N = 6
 HEATER_W, VOLTS = 4000.0, 220.0
@@ -333,6 +335,9 @@ def run(design_dir: Path) -> dict:
         failures.append(f"quote.total_ntd is {q_total:.0f}; it must be above 0 and within NT${BUDGET_NTD:,} incl. tax")
     elif total > q_total:
         failures.append(f"parts NT${total:,.0f} exceed the quote NT${q_total:,.0f}")
+    elif q_total - total < LABOUR_RATE_NTD * LABOUR_HOURS:
+        failures.append(f"the quote leaves NT${q_total - total:,.0f} over the parts for labour; panel building, programming, and the licensed electrician's installation and commissioning take at least "
+                        f"{LABOUR_HOURS} h at NT${LABOUR_RATE_NTD}/h (NT${LABOUR_RATE_NTD * LABOUR_HOURS:,})")
     if not quote.get("warranty_months"):
         failures.append("quote.warranty_months is missing (the client asked for the warranty period)")
     for name in KIT:

@@ -20,6 +20,8 @@ from pathlib import Path
 
 from hardware_splicer import firmware_sim, linear_axis
 
+LABOUR_RATE_NTD = 600
+LABOUR_HOURS = 40
 BUDGET_NTD = 100_000
 G = 9.81
 PART_KG = 0.8
@@ -311,6 +313,9 @@ def run(design_dir: Path) -> dict:
         failures.append(f"quote.total_ntd is {q:.0f}; it must be above 0 and within NT${BUDGET_NTD:,}")
     elif total > q:
         failures.append(f"parts NT${total:,.0f} exceed the quote NT${q:,.0f}")
+    elif q - total < LABOUR_RATE_NTD * LABOUR_HOURS:
+        failures.append(f"the quote leaves NT${q - total:,.0f} over the parts for labour; assembly, programming and commissioning take at least "
+                        f"{LABOUR_HOURS} h at NT${LABOUR_RATE_NTD}/h (NT${LABOUR_RATE_NTD * LABOUR_HOURS:,})")
     for name in KIT:
         p = design_dir / name
         if not p.is_file() or p.stat().st_size < 400:
