@@ -141,3 +141,16 @@ def test_an_rms_rating_ignores_a_short_pulse_but_not_a_held_overload():
     rule = [{"match": r"^i\(", "max_rms": 5.0, "rms_over_s": 0.05}]
     broken = {b["vector"]: b["rms"] for b in ca.apply_rules(data, rule)}
     assert set(broken) == {"i(b)"} and broken["i(b)"] == pytest.approx(7.0, rel=0.01)
+
+
+@pytest.mark.skipif(ca.ngspice_path() is None, reason="ngspice not installed")
+def test_the_toolbelt_tool_runs_scenarios_and_refuses_ideal_sources(tmp_path):
+    from hardware_splicer import engineering_toolbelt as tb
+    spec = json.loads((FIX / "toy_spec.json").read_text())
+    env = tb.call("hs_circuit_acceptance", {"design": str(FIX / "toy.cir"), "scenarios": spec["scenarios"],
+                                            "rules": spec["rules"]})
+    assert env["ok"] is True, env["summary"]
+    cheat = tmp_path / "cheat.cir"
+    cheat.write_text((FIX / "toy.cir").read_text() + "\nVcheat x 0 12\n")
+    assert tb.call("hs_circuit_acceptance", {"design": str(cheat), "scenarios": spec["scenarios"]})["ok"] is False
+    assert tb.call("hs_circuit_acceptance", {"design": str(tmp_path / "none.cir"), "scenarios": []})["ok"] is False

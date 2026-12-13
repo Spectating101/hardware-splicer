@@ -597,6 +597,54 @@ def _linear_axis(args, _project):
                      boundary="First-order power-screw and stepper model; friction and torque curve are inputs, not measured.")
 
 
+def _screw_drive(args, _project):
+    from . import screw_drive
+    try:
+        res = screw_drive.size(args)
+    except (KeyError, ValueError, TypeError) as exc:
+        msg = f"screw drive spec: {exc}"
+        return _envelope(False, msg, {"error": msg}, problems=[msg])
+    if res["ok"]:
+        summary = f"screw drive holds: {len(res['warnings'])} warnings"
+    else:
+        summary = res["problems"][0]
+    return _envelope(res["ok"], summary, res, problems=res["problems"] + res["warnings"],
+                     boundary="Handbook formulas (Euler buckling, whirl, L10 nut life, nut pressure, motor and brake "
+                              "torque); the catalogue ratings are inputs, not checked against the vendor.")
+
+
+def _steel_section(args, _project):
+    from . import steel_section
+    try:
+        res = steel_section.properties(args)
+    except (KeyError, ValueError, TypeError) as exc:
+        msg = f"steel section: {exc}"
+        return _envelope(False, msg, {"error": msg}, problems=[msg])
+    summary = (f"{args.get('kind')}: A {res['area_mm2']:g} mm2, I {res['i_mm4']:g} mm4, Z {res['z_mm3']:g} mm3, "
+               f"{res['kg_per_m']:g} kg/m")
+    return _envelope(True, summary, res, boundary="Thin-wall section formulas from the stated dimensions; root radii "
+                                                  "and corner radii ignored (slightly conservative).")
+
+
+def _circuit_acceptance(args, project):
+    from . import circuit_acceptance
+    base = project.root if project else REPO
+    design = Path(args["design"])
+    if not design.is_absolute():
+        design = base / design
+    if not design.is_file():
+        msg = f"no netlist at {design}"
+        return _envelope(False, msg, {"error": msg}, problems=[msg])
+    lint = circuit_acceptance.lint_design(design.read_text(encoding="utf-8", errors="replace"))
+    if lint:
+        return _envelope(False, lint[0], {"lint": lint}, problems=lint)
+    res = circuit_acceptance.run(design, args["scenarios"], rules=args.get("rules"),
+                                 timeout_s=int(args.get("timeout_s", circuit_acceptance.DEFAULT_TIMEOUT_S)))
+    return _envelope(res["ok"], res["summary"], res, problems=res["problems"],
+                     boundary="ngspice transient with HS's behavioural world parts (relays, contactors, breakers, "
+                              "supplies, loads); not a substitute for a wired bench test.")
+
+
 def _prism_route_metrics(args, project):
     from . import prism_route_metrics as prm
     proj_path = _readable(str(args["project"]), project)
@@ -2130,6 +2178,20 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "script": {"type": "array"}, "pins": {"type": "object"}, "expect": {"type": "array"},
                    "min_high_us": {"type": "object"}, "mcu": {"type": "string"}, "hz": {"type": "integer"}},
                   ["sketch", "fqbn", "pins"]), _firmware_sim),
+    ToolSpec("hs_screw_drive", "Size a heavy screw drive (ball or trapezoidal screw, gear motor, brake) for a lift or "
+             "press: Euler buckling, critical speed, ball-nut life and static safety or bronze-nut pressure, "
+             "self-locking, motor torque and power, and whether the brake holds the back-driving load.",
+             _obj({"load_n": {"type": "number"}, "speed_mm_s": {"type": "number"}, "screw": {"type": "object"},
+                   "gear_motor": {"type": "object"}, "duty": {"type": "object"}, "stroke_mm": {"type": "number"}},
+                  ["load_n", "speed_mm_s", "screw", "gear_motor"]), _screw_drive),
+    ToolSpec("hs_steel_section", "Area, second moment, section modulus and weight of a steel section from its "
+             "dimensions (kind rect_tube {b,h,t}, h_beam {h,b,tw,tf}, round_tube {d,t}, solid_rect {b,h}; mm).",
+             _obj({"kind": {"type": "string"}}, ["kind"]), _steel_section),
+    ToolSpec("hs_circuit_acceptance", "Run a control or power circuit (SPICE subcircuit built from HS's world parts: "
+             "relays, contactors, breakers, E-stops, supplies, motor loads) through acceptance scenarios in ngspice: "
+             "each scenario has a bench, expectations on node voltages and branch currents, and rating rules.",
+             _obj({"design": {"type": "string"}, "scenarios": {"type": "array"}, "rules": {"type": "array"},
+                   "timeout_s": {"type": "integer"}}, ["design", "scenarios"]), _circuit_acceptance),
     ToolSpec("hs_linear_axis", "Size a stepper-driven linear axis (lead screw or belt): screw efficiency and self-locking, "
              "travel and volume per microstep, force at full current, the driver current that stalls at a force limit "
              "(flags a limit that rests on the current setting alone), and top speed with the torque left there.",

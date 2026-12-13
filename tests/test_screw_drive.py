@@ -55,3 +55,15 @@ def test_ball_nut_life_counts_both_directions_of_every_cycle():
     # (60000 / (1.2 x 22600))^3 x 1e6 rev; 5 cycles x 2 x 2000 mm / 10 mm = 2000 rev a day
     assert out["life"]["revolutions"] == pytest.approx(10.83e6, rel=0.01)
     assert out["life"]["years_at_duty"] == pytest.approx(14.8, abs=0.2)
+
+
+def test_the_toolbelt_tool_reports_a_missing_brake_and_section_properties():
+    from hardware_splicer import engineering_toolbelt as tb
+    spec = _ball()
+    spec["gear_motor"].pop("brake_torque_nm")
+    env = tb.call("hs_screw_drive", spec)
+    assert env["ok"] is False and "back-drives" in env["summary"]
+    assert tb.call("hs_screw_drive", _ball())["ok"] is True
+    sec = tb.call("hs_steel_section", {"kind": "h_beam", "h": 300, "b": 300, "tw": 10, "tf": 15})
+    assert sec["ok"] is True and "kg/m" in sec["summary"]
+    assert tb.call("hs_steel_section", {"kind": "h_beam", "h": 300})["ok"] is False
