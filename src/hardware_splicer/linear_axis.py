@@ -11,10 +11,14 @@ questions a designer has to settle with numbers:
   screw holds its load without power (not back-drivable) when ``lambda < phi``. A belt or rack is given its own
   efficiency.
 * **Torque for a force**: ``T = F lead / (2 pi eta)``; and the reverse, the force the motor can push at full current.
-* **A force limit set by driver current.** Stepper torque near standstill is roughly proportional to phase current,
-  so the current that makes the motor stall at a chosen force is ``I = I_rated * T_needed / T_hold``. The module
-  reports that current and the share of the rated current it is, and flags a limit that rests on the current setting
-  alone (full-current force far above the limit).
+* **A force limit set by driver current.** Stepper torque near standstill is roughly proportional to phase current.
+  A maker's holding torque is measured with both phases at the rated current (a current vector of ``sqrt(2) I_rated``),
+  while a chopper driver (DRV8825, A4988, TMC parts) sets the *peak* coil current of its microstep sine, whose vector
+  is the peak itself. So under microstepping ``T = T_hold * I_peak / (sqrt(2) I_rated)`` and the peak current that
+  stalls at a chosen force is ``I_peak = sqrt(2) I_rated T_needed / T_hold``. Set ``torque_basis`` to
+  ``"two_phase_on"`` for full-step drive with both phases on, where ``T = T_hold * I / I_rated``. The module reports
+  that current and its share of the rated current, and flags a limit that rests on the current setting alone
+  (full-current force far above the limit).
 * **Resolution**: travel per microstep ``lead / (steps_per_rev * microsteps)``, and volume per step when a piston area
   is given (a syringe).
 * **Speed**: travel speed at the highest step rate the controller can produce, and the torque left at that speed by a
@@ -54,9 +58,19 @@ def screw_efficiency(lead_mm: float, pitch_diameter_mm: float, friction: float =
             "inputs": {"lead_mm": lead_mm, "pitch_diameter_mm": pitch_diameter_mm, "friction": friction, "thread": thread}}
 
 
-def _available_torque(motor: dict[str, Any], current_a: float, full_steps_per_s: float, supply_v: float | None) -> dict:
+def _torque_per_amp(motor: dict[str, Any], basis: str) -> float:
+    """Standstill torque per amp of set current: holding torque over rated current, over sqrt(2) when microstepping."""
+    if basis not in ("microstep", "two_phase_on"):
+        raise ValueError("torque_basis must be 'microstep' or 'two_phase_on'")
+    k = float(motor["holding_torque_nm"]) / float(motor["rated_current_a"])
+    return k / math.sqrt(2) if basis == "microstep" else k
+
+
+def _available_torque(motor: dict[str, Any], current_a: float, full_steps_per_s: float, supply_v: float | None,
+                      basis: str = "microstep") -> dict:
     """Torque the motor gives at ``current_a`` and a full-step rate: the pull-out curve if given, else the L/R model."""
-    hold = float(motor["holding_torque_nm"]) * min(1.0, current_a / float(motor["rated_current_a"]))
+    i_max = float(motor["rated_current_a"]) * (math.sqrt(2) if basis == "microstep" else 1.0)
+    hold = _torque_per_amp(motor, basis) * min(current_a, i_max)
     curve = motor.get("pullout_curve")  # [[full_steps_per_s, torque_nm], ...] at the rated current
     if curve:
         pts = sorted((float(f), float(t)) for f, t in curve)
@@ -87,6 +101,7 @@ def size(spec: dict[str, Any]) -> dict[str, Any]:
     transmission: {"kind": "screw", "lead_mm", "pitch_diameter_mm", "thread", "friction"?} or
                   {"kind": "belt", "travel_per_rev_mm", "efficiency"?}
     motor: {"holding_torque_nm", "rated_current_a", "steps_per_rev", "inductance_mh"?, "pullout_curve"?}
+    torque_basis? ("microstep", default: driver_current_a is the chopper's peak; or "two_phase_on")
     microsteps, driver_current_a?, supply_v?, max_step_rate_hz? (microsteps per second the controller can issue)
     force_limit_n? (the force at which the drive should stall, e.g. a pressure limit), working_force_n?,
     piston_area_mm2? or bore_mm? (volume per step), required_speed_mm_s? (fastest travel the design claims)
@@ -107,7 +122,11 @@ def size(spec: dict[str, Any]) -> dict[str, Any]:
     steps = int(motor["steps_per_rev"]) * int(spec.get("microsteps", 1))
     per_step_um = travel_rev / steps * 1000
     rated = float(motor["rated_current_a"])
-    hold = float(motor["holding_torque_nm"])
+    basis = spec.get("torque_basis", "microstep")
+    k_t = _torque_per_amp(motor, basis)
+    # the most current the winding takes: its rating per phase, which as a microstep peak is sqrt(2) times higher
+    i_max = rated * (math.sqrt(2) if basis == "microstep" else 1.0)
+    hold = k_t * i_max
 
     def torque_for(force_n: float) -> float:
         return force_n * travel_rev * 1e-3 / (2 * math.pi * eta)
@@ -117,6 +136,7 @@ def size(spec: dict[str, Any]) -> dict[str, Any]:
 
     full_force = force_for(hold)
     result: dict[str, Any] = {"schema": SCHEMA, "transmission": eff, "travel_per_rev_mm": travel_rev,
+                              "full_current_a": round(i_max, 3), "torque_basis": basis,
                               "steps_per_rev_total": steps, "travel_per_step_um": round(per_step_um, 5),
                               "force_at_full_current_n": round(full_force, 1)}
     area = spec.get("piston_area_mm2")
@@ -128,24 +148,24 @@ def size(spec: dict[str, Any]) -> dict[str, Any]:
     limit = spec.get("force_limit_n")
     if limit:
         t_needed = torque_for(float(limit))
-        current = rated * t_needed / hold
-        result["force_limit"] = {"force_n": float(limit), "torque_nm": round(t_needed, 4),
-                                 "driver_current_a": round(current, 3), "share_of_rated_current": round(current / rated, 3),
+        current = t_needed / k_t
+        result["force_limit"] = {"force_n": float(limit), "torque_nm": round(t_needed, 4), "torque_basis": basis,
+                                 "driver_current_a": round(current, 3), "share_of_rated_current": round(current / i_max, 3),
                                  "full_current_force_ratio": round(full_force / float(limit), 1)}
         if full_force > LIMIT_RATIO_WARN * float(limit):
             warnings.append(f"the drive pushes {full_force:.0f} N at full current, {full_force / float(limit):.1f}x the "
                             f"{float(limit):.0f} N limit: the limit rests on setting the driver to {current:.2f} A "
-                            f"({current / rated:.0%} of rated) and nothing else; a wrong setting or a swapped driver "
+                            f"({current / i_max:.0%} of full) and nothing else; a wrong setting or a swapped driver "
                             "removes it. Consider a mechanical limit (slip clutch, spring, load cell or stall detection) "
                             "or a transmission that cannot reach that force.")
         if spec.get("driver_current_a") is not None:
-            set_force = force_for(hold * min(1.0, float(spec["driver_current_a"]) / rated))
+            set_force = force_for(k_t * min(float(spec["driver_current_a"]), i_max))
             result["force_limit"]["force_at_set_current_n"] = round(set_force, 1)
             if set_force > 1.15 * float(limit):
                 problems.append(f"at the stated driver current {spec['driver_current_a']} A the drive pushes "
                                 f"{set_force:.0f} N, over the {float(limit):.0f} N limit")
     working = spec.get("working_force_n")
-    current_set = float(spec.get("driver_current_a") or rated)
+    current_set = float(spec.get("driver_current_a") or i_max)
     if working is not None:
         t_work = torque_for(float(working))
         result["working"] = {"force_n": float(working), "torque_nm": round(t_work, 4)}
@@ -153,7 +173,7 @@ def size(spec: dict[str, Any]) -> dict[str, Any]:
     if max_rate:
         speed = float(max_rate) / steps * travel_rev
         full_steps = float(max_rate) / int(spec.get("microsteps", 1))
-        avail = _available_torque(motor, current_set, full_steps, spec.get("supply_v"))
+        avail = _available_torque(motor, current_set, full_steps, spec.get("supply_v"), basis)
         result["top_speed"] = {"step_rate_hz": float(max_rate), "speed_mm_s": round(speed, 3), **avail}
         if working is not None:
             margin = avail["torque_nm"] / max(torque_for(float(working)), 1e-9)

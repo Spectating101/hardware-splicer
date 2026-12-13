@@ -68,3 +68,10 @@ def test_the_toolbelt_tool_reports_the_current_set_limit_as_a_problem():
                                      "bore_mm": 4.78})
     assert env["ok"] is False
     assert "nL a step" in env["summary"]
+
+
+def test_microstepping_needs_root_two_more_peak_current_than_two_phase_on_for_the_same_force():
+    micro = size({"transmission": M5, "motor": NEMA17, "microsteps": 32, "force_limit_n": 72})
+    full = size({"transmission": M5, "motor": NEMA17, "microsteps": 1, "force_limit_n": 72, "torque_basis": "two_phase_on"})
+    assert micro["force_limit"]["driver_current_a"] == pytest.approx(full["force_limit"]["driver_current_a"] * math.sqrt(2), rel=1e-2)
+    assert micro["force_at_full_current_n"] == pytest.approx(full["force_at_full_current_n"], rel=1e-3)
