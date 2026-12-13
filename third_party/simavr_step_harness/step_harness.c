@@ -13,6 +13,9 @@
  *   axes:   ';' list of name:STEP:DIR:steps_per_mm:start_mm[:ENDSTOP:endstop_at_mm:active_level], e.g.
  *           x:D2:D5:80:30:D9:0:0 (a step on D2 moves x by 1/80 mm, + when D5 is high; D9 reads 0 while x <= 0 mm)
  *   inputs: ';' list of PORTpin:t0=v0/t1=v1/..., levels a sensor or button drives onto an input pin from each time
+ *   reactions: ';' list of IN<OUT:delay_s:v1/v2/..., another device answering the firmware: each time output pin OUT
+ *           rises, input pin IN takes the next value of the list after delay_s (the last value repeats), and goes back
+ *           to 0 when OUT falls (a tester's PASS line answering a START line)
  * Output (stdout, JSON): {"uart": "...", "pins": {name: {"rises": [t_s...] (capped), "rise_count": n,
  *                         "states": [[t_s, level]...] (capped)}}, "seconds": s}
  */
@@ -32,7 +35,8 @@
 #define MAX_LINES 256
 #define MAX_UART 65536
 #define MAX_AXES 6
-#define MAX_TRACE 20000
+#define MAX_TRACE 100000
+#define MAX_REACT 8
 #define MAX_INPUTS 8
 #define MAX_EVENTS 32
 
@@ -80,6 +84,16 @@ static avr_irq_t *uart_in;
 static axis_t axes[MAX_AXES];
 static int n_axes;
 static input_t inputs[MAX_INPUTS];
+
+typedef struct {
+	char in_port, out_port;
+	int in_bit, out_bit, n, k, out_level;
+	double delay;
+	int v[MAX_EVENTS];
+	avr_irq_t *in_irq;
+} react_t;
+static react_t reacts[MAX_REACT];
+static int n_reacts;
 static int n_inputs;
 
 static double now_s(void) { return (double)avr->cycle / (double)avr->frequency; }
@@ -160,6 +174,32 @@ static avr_cycle_count_t drive_inputs(struct avr_t *av, avr_cycle_count_t when, 
 		}
 	}
 	return when + av->frequency / 2000;
+}
+
+static avr_cycle_count_t react_fire(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	react_t *r = (react_t *)param;
+	if (r->out_level) {
+		int idx = r->k < r->n ? r->k : r->n - 1;
+		avr_raise_irq(r->in_irq, r->v[idx]);
+		r->k++;
+	}
+	return 0;
+}
+
+static void react_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	react_t *r = (react_t *)param;
+	int v = value ? 1 : 0;
+	if (v == r->out_level)
+		return;
+	r->out_level = v;
+	if (v)
+		avr_cycle_timer_register(avr, (avr_cycle_count_t)(r->delay * avr->frequency) + 1, react_fire, r);
+	else {
+		avr_cycle_timer_cancel(avr, react_fire, r);
+		avr_raise_irq(r->in_irq, 0);
+	}
 }
 
 /* Send the script one byte at a time, about one byte time apart at 115200 baud, once each line's time has come. */
@@ -297,6 +337,27 @@ int main(int argc, char **argv)
 			}
 		}
 		avr_cycle_timer_register(avr, 1, drive_inputs, NULL);
+	}
+
+	if (argc > 9 && argv[9][0]) {
+		char *rspec = strdup(argv[9]);
+		char *save = NULL;
+		for (char *tok = strtok_r(rspec, ";", &save); tok && n_reacts < MAX_REACT; tok = strtok_r(NULL, ";", &save)) {
+			react_t *r = &reacts[n_reacts];
+			char in[4] = {0}, out[4] = {0}, vals[256] = {0};
+			if (sscanf(tok, "%3[^<]<%3[^:]:%lf:%255s", in, out, &r->delay, vals) != 4) {
+				fprintf(stderr, "bad reaction spec %s\n", tok);
+				return 2;
+			}
+			n_reacts++;
+			r->in_port = in[0]; r->in_bit = atoi(in + 1); r->out_port = out[0]; r->out_bit = atoi(out + 1);
+			char *save2 = NULL;
+			for (char *v = strtok_r(vals, "/", &save2); v && r->n < MAX_EVENTS; v = strtok_r(NULL, "/", &save2))
+				r->v[r->n++] = atoi(v);
+			r->in_irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(r->in_port), r->in_bit);
+			avr_raise_irq(r->in_irq, 0);
+			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(r->out_port), r->out_bit), react_hook, r);
+		}
 	}
 
 	uint32_t flags = 0;

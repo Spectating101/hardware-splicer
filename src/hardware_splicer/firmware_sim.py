@@ -20,7 +20,10 @@ The harness sends each script line over the simulated UART at its time and recor
 
 A machine's axes can be modelled too (``axes``): each step pulse moves the axis by 1/steps_per_mm in the direction its
 DIR pin gives, and an endstop pin reads active while the axis is at or below its position, so homing runs as on the
-machine. ``inputs`` drive levels onto input pins from set times (a start button, a part sensor, a tester's verdict).
+machine. ``inputs`` drive levels onto input pins from set times (a start button, a part sensor). ``reactions`` model
+another device answering the firmware: ``{"in": "C1", "out": "C0", "delay_s": 0.5, "values": [1, 0, 1]}`` means each
+time the firmware raises C0, C1 takes the next value after 0.5 s and drops back to 0 when C0 falls (a tester's PASS line
+answering START; the last value repeats).
 Their checks:
 
 * ``{"axis": "x", "at_s": 2.0, "mm": 120, "tol": 0.2}``: where the axis is at a time;
@@ -218,6 +221,12 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
         if not PIN_RE.match(str(pin)):
             return {"schema": SCHEMA, "ok": False, "problems": [f"input pin {pin} must be like B2"]}
         input_specs.append(f"{pin}:" + "/".join(f"{float(t)}={int(v)}" for t, v in events))
+    react_specs = []
+    for r in spec.get("reactions") or []:
+        vals = [int(v) for v in r.get("values", [1])] or [1]
+        if not PIN_RE.match(str(r.get("in", ""))) or not PIN_RE.match(str(r.get("out", ""))):
+            return {"schema": SCHEMA, "ok": False, "problems": ["reaction pins must be like C0"]}
+        react_specs.append(f"{r['in']}<{r['out']}:{float(r.get('delay_s', 0))}:" + "/".join(str(v) for v in vals))
     sketch = Path(spec["sketch"])
     sketch = sketch if sketch.is_absolute() else base / sketch
     seconds = float(spec.get("seconds", 5))
@@ -229,7 +238,7 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
         script.write_text("".join(f"{float(t):.6f} {str(line).strip()}\n" for t, line in spec.get("script", [])))
         proc = subprocess.run([str(harness), str(elf), mcu, str(hz), f"{seconds}", str(script),
                                ",".join(f"{n}={p}" for n, p in pins.items()), ";".join(axis_specs),
-                               ";".join(input_specs)],
+                               ";".join(input_specs), ";".join(react_specs)],
                               capture_output=True, text=True, timeout=max(120, int(seconds * 60)))
     if proc.returncode != 0:
         return {"schema": SCHEMA, "ok": False, "problems": [f"simulator failed: {proc.stderr.strip()[-300:]}"]}

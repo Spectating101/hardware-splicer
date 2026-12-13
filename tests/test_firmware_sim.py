@@ -99,3 +99,34 @@ def test_an_axis_homes_on_its_endstop_waits_for_a_button_and_grips_at_the_right_
     spec["inputs"] = {"B2": [[0, 0]]}
     late = firmware_sim.simulate(spec)
     assert not late["ok"] and any("never went to 1" in str(c.get("measured")) for c in late["checks"])
+
+
+TESTER = r"""
+// for each of 3 modules: raise START, wait for DONE (C2) then read PASS (C1); count passes and fails
+const int START=A0, PASS=A1, DONE=A2;
+void setup(){
+  pinMode(START,OUTPUT); pinMode(PASS,INPUT); pinMode(DONE,INPUT); Serial.begin(115200);
+  int pass=0, fail=0;
+  for(int i=0;i<3;i++){
+    digitalWrite(START,HIGH);
+    while(digitalRead(DONE)==LOW){}
+    if(digitalRead(PASS)==HIGH) pass++; else fail++;
+    digitalWrite(START,LOW); delay(20);
+  }
+  Serial.print("PASS "); Serial.print(pass); Serial.print(" FAIL "); Serial.println(fail);
+}
+void loop(){}
+"""
+
+
+@needs_tools
+def test_a_simulated_tester_answers_each_start_with_its_next_verdict(tmp_path):
+    d = tmp_path / "tester"
+    d.mkdir()
+    (d / "tester.ino").write_text(TESTER)
+    spec = {"sketch": str(d / "tester.ino"), "fqbn": "arduino:avr:uno", "seconds": 1.0, "pins": {"start": "C0"},
+            "reactions": [{"in": "C1", "out": "C0", "delay_s": 0.05, "values": [1, 0, 1]},
+                          {"in": "C2", "out": "C0", "delay_s": 0.06, "values": [1]}],
+            "expect": [{"uart_contains": "PASS 2 FAIL 1"}, {"pin": "start", "from_s": 0, "to_s": 1, "rises": 3, "slack": 0}]}
+    out = firmware_sim.simulate(spec)
+    assert out["ok"], (out["problems"], out.get("uart"))
