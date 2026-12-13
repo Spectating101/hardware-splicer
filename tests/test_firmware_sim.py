@@ -130,3 +130,12 @@ def test_a_simulated_tester_answers_each_start_with_its_next_verdict(tmp_path):
             "expect": [{"uart_contains": "PASS 2 FAIL 1"}, {"pin": "start", "from_s": 0, "to_s": 1, "rises": 3, "slack": 0}]}
     out = firmware_sim.simulate(spec)
     assert out["ok"], (out["problems"], out.get("uart"))
+
+
+def test_arduino_pin_numbers_map_to_the_chip_ports():
+    assert firmware_sim.arduino_port("arduino:avr:mega", 22) == "A0"
+    assert firmware_sim.arduino_port("arduino:avr:mega", 13) == "B7"
+    assert firmware_sim.arduino_port("arduino:avr:mega", "A8") == "K0"
+    assert firmware_sim.arduino_port("arduino:avr:uno", 13) == "B5"
+    assert firmware_sim.arduino_port("arduino:avr:uno", "A2") == "C2"
+    assert firmware_sim.arduino_port("arduino:avr:uno", 20) is None

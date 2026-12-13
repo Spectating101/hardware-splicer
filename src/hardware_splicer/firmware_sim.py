@@ -54,6 +54,23 @@ SCHEMA = "hardware_splicer.firmware_sim.v1"
 BOARDS = {"arduino:avr:uno": ("atmega328p", 16_000_000), "arduino:avr:nano": ("atmega328p", 16_000_000),
           "arduino:avr:mega": ("atmega2560", 16_000_000), "arduino:avr:leonardo": ("atmega32u4", 16_000_000)}
 PIN_RE = re.compile(r"^[A-L][0-7]$")
+# Arduino pin numbers (and A0.. analog names) to the chip's PORTbit, for the boards in BOARDS
+_UNO = {**{n: f"D{n}" for n in range(8)}, **{n: f"B{n - 8}" for n in range(8, 14)}, **{n: f"C{n - 14}" for n in range(14, 20)}}
+_MEGA = dict(enumerate("E0 E1 E4 E5 G5 E3 H3 H4 H5 H6 B4 B5 B6 B7 J1 J0 H1 H0 D3 D2 D1 D0 A0 A1 A2 A3 A4 A5 A6 A7 "
+                       "C7 C6 C5 C4 C3 C2 C1 C0 D7 G2 G1 G0 L7 L6 L5 L4 L3 L2 L1 L0 B3 B2 B1 B0".split()))
+_MEGA.update({54 + i: f"F{i}" for i in range(8)} | {62 + i: f"K{i}" for i in range(8)})
+ARDUINO_PINS = {"arduino:avr:uno": (_UNO, 14), "arduino:avr:nano": (_UNO, 14), "arduino:avr:mega": (_MEGA, 54)}
+
+
+def arduino_port(fqbn: str, pin: int | str) -> str | None:
+    """The PORTbit (like "A0") behind an Arduino pin number (22) or analog name ("A3"); None when the board has no such pin."""
+    table, analog0 = ARDUINO_PINS.get(fqbn, ({}, 0))
+    text = str(pin).strip().upper()
+    if re.fullmatch(r"A\d{1,2}", text):
+        return table.get(analog0 + int(text[1:]))
+    if text.isdigit():
+        return table.get(int(text))
+    return None
 
 
 def harness_path() -> Path | None:
@@ -251,6 +268,7 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     failed = [r for r in rows if not r["ok"]]
     return {"schema": SCHEMA, "fqbn": fqbn, "mcu": mcu, "hz": hz, "seconds": run["seconds"], "uart": run["uart"],
             "pins": summary_pins, "axes": summary_axes, "checks": rows, "ok": not failed,
+            **({"run": run} if spec.get("keep_run") else {}),
             "problems": [f"expected {json.dumps({k: v for k, v in r.items() if k not in ('ok',)})}" for r in failed],
             "claim_boundary": "Simulated chip (CPU, timers, ports, UART); axes follow the step pulses exactly (no missed "
                               "steps, inertia or load); the board, drivers and motors are not modelled."}
