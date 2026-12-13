@@ -64,6 +64,32 @@ Vsno3 l3 a3 0
 S3 a3 t3 ctlm 0 HS_SW_LOGIC
 .ends
 
+.subckt CONTACTOR_2P_24VDC_25A cp cn l1 t1 l2 t2
+* Two-pole contactor for resistive loads (AC-1 25 A), 24 VDC coil (about 3 W): pulls in above 18 V, drops below 7.2 V.
+Rcoil cp cn 190
+Bpull ctl 0 V = abs(v(cp,cn)) > 18 ? 1 : (abs(v(cp,cn)) < 7.2 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno l1 a1 0
+S1 a1 t1 ctlm 0 HS_SW_LOGIC
+Vsno2 l2 a2 0
+S2 a2 t2 ctlm 0 HS_SW_LOGIC
+.ends
+* Current-sensing relay on one wire of an AC load (a current transformer with a relay output): the load current runs
+* a to b; the NO output contact c-d (rated 1 A, 24 V) closes when the current exceeds 2 A rms and opens below 1.5 A,
+* about 0.2 s after the change. Feed it a controller input.
+.subckt CTR_AC_2A a b c d
+Vs a b 0
+Bsq sq 0 V = i(Vs)*i(Vs)
+Rf sq sqf 1k
+Cf sqf 0 100u
+Bon ctl 0 V = v(sqf) > 4 ? 1 : (v(sqf) < 2.25 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 50u
+Vso c c1 0
+S1 c1 d ctlm 0 HS_SW_LOGIC
+.ends
+
 * ---------------------------------------------------------------- power supplies
 * Enclosed AC-DC supply: input L N (220 V or 110 V AC, drawn as a light load), output +V -V with a current limit
 * at 105% of rating (the output voltage folds back past it). Output current: i(v.<path>.vsout).
@@ -257,6 +283,42 @@ Bheat 0 th I = i(Vsl)*i(Vsl)
 Cth th 0 5
 Rth th 0 1
 Btrip tr 0 V = (v(th) > 2153 || abs(i(Vsl)) > 317 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a lo trm 0 HS_SW_OPENS
+S2 b no trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_2P_25A li ni lo no
+Vsl li a 0
+Vsn ni b 0
+Bheat 0 th I = i(Vsl)*i(Vsl)
+Cth th 0 5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 1314 || abs(i(Vsl)) > 247 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a lo trm 0 HS_SW_OPENS
+S2 b no trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_2P_40A li ni lo no
+Vsl li a 0
+Vsn ni b 0
+Bheat 0 th I = i(Vsl)*i(Vsl)
+Cth th 0 5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 3364 || abs(i(Vsl)) > 396 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a lo trm 0 HS_SW_OPENS
+S2 b no trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_2P_50A li ni lo no
+Vsl li a 0
+Vsn ni b 0
+Bheat 0 th I = i(Vsl)*i(Vsl)
+Cth th 0 5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 5256 || abs(i(Vsl)) > 495 || v(trm) > 0.5) ? 1 : 0
 Rtr tr trm 1k
 Ctr trm 0 1u
 S1 a lo trm 0 HS_SW_OPENS
