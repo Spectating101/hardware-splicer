@@ -227,3 +227,37 @@ Rf4a vent_fan_l f4a 10m
 Rf4k f4k n 10m
 
 .ends VENT
+
+
+.subckt MAINS l_in n_in pe estop reset t1l t1n t2l t2n t3l t3n t4l t4n t5l t5n vl vn
+
+* Incoming 2P 20A main circuit breaker (NFB-MAIN: Shihlin Electric BH2P-20A)
+Xmcb_main l_in n_in l_main n_main BREAKER_2P_20A
+R_pe_ref pe 0 1meg
+
+* Control loop fuse (3A: Littelfuse 0217003.HXP in Dinkle DK4N-TF DIN holder)
+Xf_ctl l_main l_ctl FUSE_3A
+
+* E-Stop NC (IDEC XW1E-BV402M-R) + Reset NO (IDEC YW1B-M1E10G) + 220VAC latch relay (Omron MY2N-GS-R AC220/240)
+* Drives 3-pole 25A safety contactor (Schneider Electric LC1D25M7); E-stop drops coil in ~25 ms and stays latched off until reset
+Xestop l_ctl es_out estop ESTOP_NC_10A
+Xpb_reset es_out latch_coil reset PB_NO_10A
+Xrl_latch latch_coil n_main es_out latch_coil rl_latch_nc RLY_220VAC_10A
+R_latch_nc rl_latch_nc n_main 10meg
+Xk_mains latch_coil n_main l_main bus_l1 l_main bus_l2 l_main bus_l3 CONTACTOR_220VAC_25A
+
+* Bleed paths so switched AC buses remain well-conditioned when main contactor is open
+R_bus1 bus_l1 n_main 10meg
+R_bus2 bus_l2 n_main 10meg
+R_bus3 bus_l3 n_main 10meg
+
+* Dedicated 2P 10A branch breakers (NFB-B1..B5, NFB-VENT: Shihlin Electric BH2P-10A)
+* Pole 1 feeds Tiers 1 & 2; Pole 2 feeds Tiers 3 & 4; Pole 3 feeds Tier 5 & Vent
+Xmcb_t1 bus_l1 n_main t1l t1n BREAKER_2P_10A
+Xmcb_t2 bus_l1 n_main t2l t2n BREAKER_2P_10A
+Xmcb_t3 bus_l2 n_main t3l t3n BREAKER_2P_10A
+Xmcb_t4 bus_l2 n_main t4l t4n BREAKER_2P_10A
+Xmcb_t5 bus_l3 n_main t5l t5n BREAKER_2P_10A
+Xmcb_vent bus_l3 n_main vl vn BREAKER_2P_10A
+
+.ends MAINS

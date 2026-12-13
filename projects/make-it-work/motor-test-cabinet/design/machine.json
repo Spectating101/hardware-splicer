@@ -34,8 +34,8 @@
       "how_met": "Each slot fixture integrates an Omron SS-5GL microswitch depressed by the 50x60 mm motor body. Powered by the tier's always-on Mean Well LRS-75-12 auxiliary supply, the microswitch drives an Omron MY2N-GS-R DC12 changeover relay whose NO contact lights the 12V Green LED and NC contact lights the 12V Red LED."
     },
     {
-      "requirement": "Site power 110V or 220V available; single-circuit mains current <= 16 A at 220V",
-      "how_met": "Wired for 220 VAC 60 Hz single-phase (one 20 A circuit protected by Shihlin BH2P-20A main NFB). Active PFC (PF > 0.97, 87% eff) on all 5 RSP-750-12 supplies keeps total steady cabinet current at ~14.2 A actual (<= 14.9 A even at 0.3 A model fan allowance), comfortably under 16 A."
+      "requirement": "Site power 110V or 220V available; single-circuit mains current <= 16 A at 220V; E-stop & reset latch",
+      "how_met": "Wired for 220 VAC 60 Hz single-phase (one 20 A circuit protected by Shihlin BH2P-20A main NFB). Pressing the green reset pushbutton (IDEC YW1B-M1E10G) seals in a 220 VAC latch relay (Omron MY2N-GS-R AC220/240) and 3-pole 25 A safety contactor (Schneider LC1D25M7) feeding all 6 branch breakers. Pressing E-stop (IDEC XW1E-BV402M-R) opens the coil loop (~25 ms dropout) and stays off after release until reset is pressed again. Active PFC (PF > 0.97, 87% eff) on all 5 RSP-750-12 supplies keeps total steady cabinet current at ~14.2 A actual (<= 14.9 A even at 0.3 A model fan allowance), comfortably under 16 A."
     },
     {
       "requirement": "Internal cabinet air rise <= 15 K above room air at 70% rated fan free-air flow",
@@ -43,6 +43,8 @@
     }
   ],
   "electrical": {
+    "psu_efficiency": 0.87,
+    "mains_circuits": 1,
     "mains": {
       "nominal_voltage_v": 220,
       "frequency_hz": 60,
@@ -96,6 +98,11 @@
     },
     "protection": {
       "main_breaker": "Shihlin BH2P-20A (2P 20A)",
+      "mains_safety_contactor": "Schneider Electric LC1D25M7 (3P 25A AC-3 / 40A AC-1, 220VAC coil; Pole 1 -> Tiers 1-2, Pole 2 -> Tiers 3-4, Pole 3 -> Tier 5 + Vent)",
+      "mains_latch_relay": "Omron MY2N-GS-R AC220/240 in PYF08A socket (10A DPDT seal-in relay, 220VAC coil)",
+      "estop_button": "IDEC XW1E-BV402M-R (NC mushroom E-stop, 10A Ith, in 220VAC control coil loop)",
+      "reset_button": "IDEC YW1B-M1E10G (NO green momentary reset pushbutton, 10A Ith, in 220VAC control coil loop)",
+      "control_fuse": "Littelfuse 0217003.HXP (5x20mm 3A 250VAC glass fuse) in Dinkle DK4N-TF DIN fuse terminal",
       "branch_breakers": "6x Shihlin BH2P-10A (5 tier + 1 vent)",
       "per_slot_overcurrent": "Bourns MF-R250 resettable PPTC (2.5 A hold, 5.0 A trip; clears short in <10 ms to 0.06 A without dropping healthy slots)",
       "per_tier_overtemp": "KSD301 70 degC NC bimetal thermostat in 12 VDC contactor coil loop (recloses at ~60 degC)",
@@ -157,6 +164,11 @@
     },
     "protection": {
       "main_breaker": "Shihlin BH2P-20A (2P 20A)",
+      "mains_safety_contactor": "Schneider Electric LC1D25M7 (3P 25A AC-3 / 40A AC-1, 220VAC coil; Pole 1 -> Tiers 1-2, Pole 2 -> Tiers 3-4, Pole 3 -> Tier 5 + Vent)",
+      "mains_latch_relay": "Omron MY2N-GS-R AC220/240 in PYF08A socket (10A DPDT seal-in relay, 220VAC coil)",
+      "estop_button": "IDEC XW1E-BV402M-R (NC mushroom E-stop, 10A Ith, in 220VAC control coil loop)",
+      "reset_button": "IDEC YW1B-M1E10G (NO green momentary reset pushbutton, 10A Ith, in 220VAC control coil loop)",
+      "control_fuse": "Littelfuse 0217003.HXP (5x20mm 3A 250VAC glass fuse) in Dinkle DK4N-TF DIN fuse terminal",
       "branch_breakers": "6x Shihlin BH2P-10A (5 tier + 1 vent)",
       "per_slot_overcurrent": "Bourns MF-R250 resettable PPTC (2.5 A hold, 5.0 A trip; clears short in <10 ms to 0.06 A without dropping healthy slots)",
       "per_tier_overtemp": "KSD301 70 degC NC bimetal thermostat in 12 VDC contactor coil loop (recloses at ~60 degC)",
@@ -168,7 +180,14 @@
     "PSU_12V_50A": "Mean Well RSP-750-12 (12 VDC 62.5 A 750 W enclosed PSU with active PFC)",
     "PSU_12V_5A": "Mean Well LRS-75-12 (12 VDC 6.0 A 75 W enclosed PSU)",
     "CONTACTOR_12VDC_50A": "Schneider Electric LC1D50AJD (TeSys D 3-pole 50 A AC-3 / 80 A AC-1 contactor, 12 VDC coil)",
+    "CONTACTOR_220VAC_25A": "Schneider Electric LC1D25M7 (TeSys D 3-pole 25 A AC-3 / 40 A AC-1 contactor, 220 VAC coil)",
     "RLY_12VDC_10A": "Omron MY2N-GS-R DC12 with PYF08A DIN-rail socket (10 A SPDT/DPDT changeover relay, 12 VDC coil)",
+    "RLY_220VAC_10A": "Omron MY2N-GS-R AC220/240 with PYF08A DIN-rail socket (10 A DPDT changeover relay, 220/240 VAC coil)",
+    "BREAKER_2P_20A": "Shihlin Electric BH2P-20A (2P 20 A C-curve miniature circuit breaker / NFB)",
+    "BREAKER_2P_10A": "Shihlin Electric BH2P-10A (2P 10 A C-curve miniature circuit breaker / NFB)",
+    "FUSE_3A": "Littelfuse 0217003.HXP (5x20 mm 3 A 250 VAC glass fuse) in Dinkle DK4N-TF DIN fuse terminal",
+    "ESTOP_NC_10A": "IDEC XW1E-BV402M-R (22 mm emergency stop mushroom pushbutton, NC contact, 10 A Ith)",
+    "PB_NO_10A": "IDEC YW1B-M1E10G (22 mm green momentary reset pushbutton, 1NO contact, 10 A Ith)",
     "PTC_HOLD_2A5": "Bourns MF-R250 (radial resettable PPTC fuse, 2.5 A hold, 5.0 A trip, 30 VDC)",
     "TSW_NC_70C": "KSD301-70C-NC (70 degC normally-closed snap-action bimetal thermostat, 10 A 250 VAC)",
     "DIODE_1N4007": "Vishay / TSC 1N4007 (1000 V 1 A rectifier diode)",
@@ -328,6 +347,38 @@
       "source": "IDEC Taiwan distributor"
     },
     {
+      "part": "Mains reset green momentary pushbutton (22mm, 1NO)",
+      "maker_part_number": "IDEC YW1B-M1E10G",
+      "qty": 1,
+      "unit_price_ntd": 90,
+      "subtotal_ntd": 90,
+      "source": "IDEC Taiwan / CPU Electronics (光華商場)"
+    },
+    {
+      "part": "3-pole 25A AC safety contactor, 220VAC coil",
+      "maker_part_number": "Schneider Electric LC1D25M7",
+      "qty": 1,
+      "unit_price_ntd": 1250,
+      "subtotal_ntd": 1250,
+      "source": "Schneider Electric Taiwan / Yu-Chen Tech (宇辰科技)"
+    },
+    {
+      "part": "10A 220VAC safety latch relay + DIN socket",
+      "maker_part_number": "Omron MY2N-GS-R AC220/240 + PYF08A",
+      "qty": 1,
+      "unit_price_ntd": 145,
+      "subtotal_ntd": 145,
+      "source": "Omron Taiwan / Jin-Hua Electronics"
+    },
+    {
+      "part": "Control loop 3A 250V glass fuse + DIN fuse terminal",
+      "maker_part_number": "Littelfuse 0217003.HXP + Dinkle DK4N-TF",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "subtotal_ntd": 65,
+      "source": "Dinkle Taiwan / Jin-Hua Electronics"
+    },
+    {
       "part": "Motor slot quick-connect lever clamp harness kit",
       "maker_part_number": "WAGO 221-412 + 16AWG Silicone Lead",
       "qty": 100,
@@ -347,12 +398,12 @@
   "quote": {
     "currency": "NTD",
     "total_ntd": 383250,
-    "parts_and_enclosure_subtotal": 161612,
+    "parts_and_enclosure_subtotal": 163162,
     "engineering_and_documentation": 35000,
     "panel_assembly_and_wiring_labor": 95000,
     "factory_qa_and_burn_in_testing": 28000,
     "taoyuan_delivery_and_onsite_commissioning": 25000,
-    "warranty_and_contingency": 20388,
+    "warranty_and_contingency": 18838,
     "total_quote_ex_tax": 365000,
     "total_quote_incl_5pct_vat": 383250,
     "client_budget": 395000,

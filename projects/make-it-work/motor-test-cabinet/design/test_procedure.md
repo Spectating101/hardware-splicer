@@ -16,11 +16,13 @@
 
 ---
 
-## 2. Indicator Lamp & Presence Microswitch Check (All Tiers OFF)
+## 2. Mains Reset Latch & Indicator Lamp Check (All Tiers OFF)
 
 1. Switch ON `NFB-MAIN` and `NFB-B1..B5` (keep `SW-T1..T5` **OFF**).
-2. **Empty-Slot Check:** With all 100 slots empty, confirm all **100 Red LEDs** are illuminated and all **100 Green LEDs** are dark.
-3. **Motor Insertion Check:** Seat a 50×60 mm motor into each slot (or walk a sample motor across all 100 slots `T1-S01` through `T5-S20`):
+2. **Pre-Reset Safety Check:** Before pressing `PB-RESET`, confirm all LEDs remain dark and `K-MAINS` (`LC1D25M7`) is open (no downstream power to tiers or fans).
+3. Press the green **`PB-RESET`** pushbutton (`YW1B-M1E10G`) momentarily: confirm `RY-LATCH` and `K-MAINS` pull in and stay latched.
+4. **Empty-Slot Check:** With all 100 slots empty, confirm all **100 Red LEDs** are illuminated and all **100 Green LEDs** are dark.
+5. **Motor Insertion Check:** Seat a 50×60 mm motor into each slot (or walk a sample motor across all 100 slots `T1-S01` through `T5-S20`):
    - Confirm the **Green LED** turns ON and the **Red LED** turns OFF immediately upon full seating.
    - Confirm pulling the motor out turns the slot back to **Red** immediately.
    - Confirm the motor leads have **0 VDC** while `SW-T{1..5}` is OFF.
@@ -43,8 +45,10 @@
    - Measure DC voltage across `T1-S01`, `T1-S10`, and `T1-S20` WAGO terminals: verify **12.0 VDC ± 0.25 V**.
    - Confirm Tiers 2–5 remain at **0 VDC**.
    - Repeat individually for `SW-T2`, `SW-T3`, `SW-T4`, and `SW-T5`.
-2. **Emergency Stop Test:** With `SW-T1` ON, press `ES1`:
-   - Confirm all tiers de-energize immediately. Reset `ES1` and return `SW-T1` to OFF.
+2. **Emergency Stop & No-Auto-Restart Test:** With `SW-T1` ON, press `ES1`:
+   - Confirm `K-MAINS` drops out within **< 0.15 s** (`~25 ms`) and all tiers de-energize immediately.
+   - Release (twist-reset) `ES1` **without** pressing `PB-RESET`: confirm all tiers **stay OFF** (no automatic restart).
+   - Press **`PB-RESET`** momentarily: confirm power returns cleanly, then return `SW-T1` to OFF.
 
 ---
 

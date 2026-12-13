@@ -450,22 +450,26 @@
     <text x="92.5" y="50" fill="#334155">6x LRS-75-12 (12V 6A Aux/Vent)</text>
     <text x="92.5" y="66" fill="#334155">5x LC1D50AJD (50A 3P Contactor)</text>
     <text x="92.5" y="82" fill="#334155">100x MF-R250 PPTC + 101x MY2N</text>
-    <text x="92.5" y="104" font-weight="bold" fill="#0f172a">BREAKERS (NFB)</text>
+    <text x="92.5" y="104" font-weight="bold" fill="#0f172a">MAINS &amp; BREAKERS</text>
     <text x="92.5" y="120" fill="#334155">1x BH2P-20A + 6x BH2P-10A</text>
+    <text x="92.5" y="132" font-size="8" fill="#334155">LC1D25M7 + MY2N-AC220 + 3A</text>
 
-    <!-- E-Stop & Mains Entry -->
+    <!-- E-Stop, Reset & Mains Entry -->
     <rect x="198" y="0" width="265" height="136" rx="3" fill="#ffffff" stroke="#475569"/>
-    <circle cx="260" cy="54" r="24" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
-    <circle cx="260" cy="54" r="16" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
-    <text x="260" y="92" font-weight="bold" fill="#991b1b">E-STOP (ES1)</text>
-    <text x="260" y="106" font-size="8.5" fill="#475569">IDEC XW1E-BV402M-R</text>
+    <circle cx="240" cy="48" r="22" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+    <circle cx="240" cy="48" r="14" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
+    <text x="240" y="84" font-weight="bold" fill="#991b1b">E-STOP (ES1)</text>
+    <text x="240" y="96" font-size="8" fill="#475569">XW1E-BV402M-R</text>
+    <circle cx="300" cy="48" r="14" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+    <text x="300" y="84" font-weight="bold" fill="#15803d">RESET</text>
+    <text x="300" y="96" font-size="8" fill="#475569">YW1B-M1E10G</text>
 
-    <rect x="330" y="18" width="120" height="100" rx="3" fill="#f1f5f9" stroke="#64748b"/>
-    <text x="390" y="38" font-weight="bold" fill="#0f172a">MAINS ENTRY</text>
-    <text x="390" y="55" fill="#334155">220 VAC 60 Hz</text>
-    <text x="390" y="70" fill="#334155">L / N / PE (20 A)</text>
-    <text x="390" y="88" fill="#15803d" font-weight="bold">Steady: 14.2 A</text>
-    <text x="390" y="103" fill="#475569">(&lt;= 16 A Limit)</text>
+    <rect x="342" y="18" width="112" height="100" rx="3" fill="#f1f5f9" stroke="#64748b"/>
+    <text x="398" y="38" font-weight="bold" fill="#0f172a">MAINS ENTRY</text>
+    <text x="398" y="55" fill="#334155">220 VAC 60 Hz</text>
+    <text x="398" y="70" fill="#334155">L / N / PE (20 A)</text>
+    <text x="398" y="88" fill="#15803d" font-weight="bold">Steady: 14.2 A</text>
+    <text x="398" y="103" fill="#475569">(&lt;= 16 A Limit)</text>
   </g>
 
   <!-- Right-side Callouts -->

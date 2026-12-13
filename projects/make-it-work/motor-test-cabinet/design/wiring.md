@@ -37,11 +37,20 @@ Located in the lower electrical bay (below Tier 5, behind the lockable service a
 | Site Earth | `PE` | 10 AWG Grn/Yel | `PE-BAR` | `Stud 1` | Brass main earth bar bonded to cabinet frame & doors |
 | `TB-MAIN` | `1 (L_IN)` | 10 AWG Black | `NFB-MAIN` (BH2P-20A) | `1 (Line L)` | Main 2P 20A disconnect |
 | `TB-MAIN` | `2 (N_IN)` | 10 AWG White | `NFB-MAIN` (BH2P-20A) | `3 (Line N)` | |
-| `NFB-MAIN` | `2 (Load L)` | 10 AWG Black | `ES1` (E-Stop NC) | `1` -> `2` | Emergency stop mushroom button (front control panel) |
-| `ES1` | `2` | 10 AWG Black | `TB-AC-DIST-L` | `Com Bus` | 6-way insulated comb busbar |
-| `NFB-MAIN` | `4 (Load N)` | 10 AWG White | `TB-AC-DIST-N` | `Com Bus` | 6-way insulated comb busbar |
-| `TB-AC-DIST-L/N` | `Out 1..5` | 14 AWG Blk/Wht | `NFB-B1..B5` (BH2P-10A) | `1 (L), 3 (N)` | One 2P 10A breaker per tier (`T1..T5`) |
-| `TB-AC-DIST-L/N` | `Out 6` | 14 AWG Blk/Wht | `NFB-VENT` (BH2P-10A) | `1 (L), 3 (N)` | Dedicated 2P 10A breaker for exhaust fans |
+| `NFB-MAIN` | `2 (Load L)` | 10 AWG Black | `K-MAINS` (LC1D25M7) | `1/L1, 3/L2, 5/L3` | 3-pole jumper/comb feeds main safety contactor |
+| `NFB-MAIN` | `2 (Load L)` | 18 AWG Black | `F-CTL` (DK4N-TF, 3A) | `In` -> `Out` | 3 A fuse for E-stop / reset / latch coil loop |
+| `F-CTL` | `Out` | 18 AWG Black | `ES1` (XW1E-BV402M-R) | `1 (NC)` -> `2 (NC)` | Emergency stop mushroom button (front control panel, <=0.1 A coil current) |
+| `ES1` | `2 (NC)` | 18 AWG Yellow | `PB-RESET` (YW1B-M1E10G) | `3 (NO)` | Also jumper `ES1:2` to `RY-LATCH:9 (COM)` |
+| `PB-RESET` | `4 (NO)` | 18 AWG Yellow | `RY-LATCH` (MY2N-GS-R AC220) | `13 (Coil)` | Momentary reset energizes latch & contactor coils |
+| `RY-LATCH` | `5 (NO)` | 18 AWG Yellow | `RY-LATCH` | `13 (Coil)` | Seal-in latch contact (stays off after E-stop release until reset) |
+| `RY-LATCH` | `13 (Coil)` | 18 AWG Yellow | `K-MAINS` (LC1D25M7) | `A1` | 220 VAC contactor coil hot |
+| `RY-LATCH` & `K-MAINS` | `14 (Coil)` & `A2` | 18 AWG White | `TB-AC-DIST-N` | `Com Bus` | 220 VAC coil neutral return |
+| `K-MAINS` | `2/T1` | 14 AWG Black | `NFB-B1`, `NFB-B2` (BH2P-10A) | `1 (Line L)` | Pole 1 feeds Tiers 1 & 2 |
+| `K-MAINS` | `4/T2` | 14 AWG Black | `NFB-B3`, `NFB-B4` (BH2P-10A) | `1 (Line L)` | Pole 2 feeds Tiers 3 & 4 |
+| `K-MAINS` | `6/T3` | 14 AWG Black | `NFB-B5`, `NFB-VENT` (BH2P-10A) | `1 (Line L)` | Pole 3 feeds Tier 5 & Vent |
+| `NFB-MAIN` | `4 (Load N)` | 10 AWG White | `TB-AC-DIST-N` | `Com Bus` | 6-way insulated neutral comb busbar |
+| `TB-AC-DIST-N` | `Out 1..5` | 14 AWG White | `NFB-B1..B5` (BH2P-10A) | `3 (Line N)` | Dedicated 2P 10A breaker neutral per tier (`T1..T5`) |
+| `TB-AC-DIST-N` | `Out 6` | 14 AWG White | `NFB-VENT` (BH2P-10A) | `3 (Line N)` | Dedicated 2P 10A breaker neutral for exhaust fans |
 
 ---
 
