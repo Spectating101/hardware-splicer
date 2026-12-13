@@ -30,7 +30,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
-| `machine_loop` | 220 | 1 | runnable | - | Drive a design to working: a designer writes it, the job's acceptance suite runs it, the failures go back, repeat. HS runs the loop itself. Each round the designer (a model with file tools and nothing... |
+| `machine_loop` | 222 | 1 | research | - | Drive a design to working: a designer writes it, the job's acceptance suite runs it, the failures go back, repeat. HS runs the loop itself. Each round the designer (a model with file tools and nothing... |
 | `design_quality` | 211 | 11 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
 | `schemas` | 205 | 5 | product | TMRC | (no description) |
@@ -55,7 +55,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.kikit_bridge` | 66 | 2 | product | MRC | KiKit glue — opt-in manufacturer fab preset export. |
 | `hypothesis_discrimination` | 57 | 1 | research | - | Quantify which proposed diagnostic inspection splits competing fault causes. Outcome matrices are authored ground truth for synthetic fixtures only. No physical observation is inferred from a test rec... |
 | `geometry_snapshot` | 56 | 1 | research | - | Golden geometry snapshot helpers (gate 5.4). |
-| `steel_section` | 55 | 1 | script | - | Section properties of common structural steel shapes, from their dimensions (mm). A column, mast or beam is checked with its area, second moment of area and section modulus. A designer states the shap... |
+| `steel_section` | 55 | 1 | product | TMRC | Section properties of common structural steel shapes, from their dimensions (mm). A column, mast or beam is checked with its area, second moment of area and section modulus. A designer states the shap... |
 | `backends.kibot` | 53 | 0 | product | TMRC | (no description) |
 | `scoring_summary` | 52 | 1 | research | - | (no description) |
 | `env_local` | 44 | 1 | product | TMRC | Load the repo's .env.local and the owner's private keys file into os.environ (never log values). |

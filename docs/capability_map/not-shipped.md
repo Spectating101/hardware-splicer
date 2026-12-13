@@ -5,7 +5,3 @@ line claims them: wire, declare or delete each. Status meanings: [CAPABILITY_MAP
 
 | Module | Status | Area | Lines | Tests | Reached from | What it says it does |
 |---|---|---|---|---|---|---|
-| `circuit_acceptance` | script | circuit boards and electronics | 262 | 1 | projects/make-it-work/electric-lift/acceptance.py, projects/make-it-work/motor-test-cabinet/acceptance.py | Run a design's control and power circuit against acceptance scenarios in ngspice, and say whether it does its job. A mac... |
-| `machine_loop` | runnable | other | 220 | 1 | - | Drive a design to working: a designer writes it, the job's acceptance suite runs it, the failures go back, repeat. HS ru... |
-| `screw_drive` | script | drones, propulsion and power | 205 | 1 | projects/make-it-work/electric-lift/acceptance.py | Size a motor-driven power-screw lift or press: screw, nut, gear motor, brake, and what happens when power goes. python -... |
-| `steel_section` | script | other | 55 | 1 | projects/make-it-work/electric-lift/acceptance.py | Section properties of common structural steel shapes, from their dimensions (mm). A column, mast or beam is checked with... |
