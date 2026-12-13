@@ -14,7 +14,7 @@
 
 1. **Insulation & Continuity:** With mains isolated (`L1, L2, L3` OFF), verify PE continuity (`< 0.1 Ω`) from mains PE terminal to mast, carriage, motor housing, and `0V` bus. Megger motor phases to PE (`> 10 MΩ` at `500 VDC`).
 2. **Power-On & Reset Lockout:**
-   - Close `XCB_CTL` and main `XCB_M1..M3`. Verify `24.0 ± 0.5 VDC` on `PSU` output.
+   - Close `XCB_CTL` and motor-protective breaker `XCB_M` (`MR-32S-6.3`). Verify `24.0 ± 0.5 VDC` on `PSU` output.
    - Hold `UP` or `DOWN` **before** pressing `RESET`: verify motor stays OFF and brake stays ON (`0 V` across `br_a–br_b`).
    - Release buttons, press `RESET`: verify `XK_SAFE` and `XKM_MAIN` pull in; motor remains OFF and brake ON.
 3. **Hold-to-Run & Phase Direction Check:**
@@ -30,6 +30,7 @@
 6. **Emergency Stop & Power-Loss Latch Tests:**
    - While moving `DOWN`, strike `ESTOP`: verify instantaneous motor cut-off and brake clamp. Pull/twist `ESTOP` to release: verify nothing moves (even with `UP`/`DOWN` held) until `RESET` is pressed.
    - While moving `UP`, switch OFF mains supply (`L1, L2, L3`), keep `UP` held, then restore mains: verify brake clamps immediately on power loss and nothing moves when power returns until `RESET` is pressed.
+   - **Motor Overload Trip Verification:** Confirm `XCB_M` dial is set to motor full-load current (`5.7–6.3 A`) and verify pressing the `XCB_M` test-trip button opens all 3 motor poles AND opens auxiliary contact `x1–x2`, dropping `XK_SAFE`, `XKM_MAIN`, and `XK_BRK` (`0 V` across `br_a–br_b`).
 
 ---
 

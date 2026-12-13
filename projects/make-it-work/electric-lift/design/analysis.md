@@ -129,12 +129,13 @@ This document presents the complete mechanical, structural, electrical, and cost
 
 ## 8. Electrical Control Verification
 
-- **Supply & Protection:** 3-phase 220 VAC 60 Hz (`L1, L2, L3`), motor branch protected by 20 A C-curve thermal-magnetic breakers (`BREAKER_2P_20A`) on all 3 phases; 24 VDC control PSU (`PSU_24V_5A`) protected by 10 A primary breaker and 3 A secondary fuse (`FUSE_3A`).
+- **Supply & Protection:** 3-phase 220 VAC 60 Hz (`L1, L2, L3`), motor branch protected by a 3-pole Class 10 motor-protective circuit breaker (`MPCB_3P_6A3`, Shihlin `MR-32S-6.3` set to `6.3 A`, with `MR-AE-11` auxiliary NO contact in the safety latch chain); 24 VDC control PSU (`PSU_24V_5A`) protected by 10 A primary breaker and 3 A secondary fuse (`FUSE_3A`).
 - **Peak Current Audit:**
-  - Motor steady current ($1.5\text{ kW}$, $220\text{ V}$ 3-ph, $\eta = 0.865, \text{pf} = 0.80$): $I_{\text{FL}} = 5.69\text{ A} \ll 20\text{ A}$ breakers & $50\text{ A}$ contactors (`CONTACTOR_24VDC_50A`).
+  - Motor steady current ($1.5\text{ kW}$, $220\text{ V}$ 3-ph, $\eta = 0.865, \text{pf} = 0.80$): $I_{\text{FL}} = 5.69\text{ A} < 6.3\text{ A}$ MPCB setting $\ll 50\text{ A}$ contactors (`CONTACTOR_24VDC_50A`).
+  - Locked-rotor overload protection ($6 \times I_{\text{FL}} \approx 34.6\text{ A}$): `MPCB_3P_6A3` thermal integrator trips in $t = -120 \ln(1 - 57.15 / 34.6^2) \approx 5.9\text{ s} < 8.0\text{ s}$, cutting all 3 motor phases and opening auxiliary contact `x1–x2` (`10 A` rated, carrying $1.475\text{ A}$) so `XK_SAFE` and `XK_BRK` drop out and the spring-applied brake clamps immediately.
   - Peak 24 VDC current (`K_SAFE` $15\text{ mA}$ + `KM_MAIN` $200\text{ mA}$ + `K_CMD/INH` $30\text{ mA}$ + `KM_UP/DN` $200\text{ mA}$ + `K_IL` $15\text{ mA}$ + `K_BRK` $15\text{ mA}$ + brake coil $1{,}000\text{ mA}$): $1.475\text{ A} < 3.0\text{ A}$ fuse $< 5.0\text{ A}$ PSU.
   - All relay/switch contacts (`10 A` rated) carry $\le 1.475\text{ A}$ (`< 15%` of rating).
 - **Safety Logic:**
-  - `XK_SAFE` self-latch drops on power loss (`XK_PWR` + `PSU`), `ESTOP`, or `OTR`, locking out motion on power return until `reset` is pressed.
+  - `XK_SAFE` self-latch drops on power loss (`XK_PWR` + `PSU`), MPCB overload trip (`XCB_M` aux `x1–x2`), `ESTOP`, or `OTR`, locking out motion on fault/power return until `reset` is pressed.
   - Cross-wired `XK_CMD_*` + `XK_INH_*` relays inhibit both reversing contactors if both UP and DOWN buttons are held simultaneously; `XK_IL_UP`/`XK_IL_DN` (`~8.8 ms` RC hold) guarantee break-before-make phase isolation.
   - `XK_BRK` releases the 24 VDC brake **only** when `XKM_UP` or `XKM_DN` coil is energized; `47 Ω` + `1N4007` snubber ensures sub-millisecond clamping on stop.

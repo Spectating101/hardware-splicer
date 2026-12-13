@@ -189,11 +189,19 @@
       "source": "Omron Taiwan (台灣歐姆龍), Taipei, Taiwan"
     },
     {
-      "part": "Miniature circuit breakers (3x 2P 20A C-curve, 1x 2P 10A C-curve) & 3A DIN fuse holder",
+      "part": "Motor-protective circuit breaker (3P, 4.0-6.3 A adjustable, Class 10) with 1NO+1NC auxiliary contact",
       "maker": "Shihlin Electric",
-      "part_number": "BHA-2P-20A-10A-FUSE3A",
+      "part_number": "MR-32S-6.3 + MR-AE-11",
       "qty": 1,
-      "unit_price_ntd": 2800,
+      "unit_price_ntd": 1350,
+      "source": "Shihlin Electric (士林電機), Taipei, Taiwan"
+    },
+    {
+      "part": "Control circuit miniature breaker (2P 10 A C-curve) & 3 A DIN fuse holder",
+      "maker": "Shihlin Electric",
+      "part_number": "BHA-2P-10A-FUSE3A",
+      "qty": 1,
+      "unit_price_ntd": 1450,
       "source": "Shihlin Electric (士林電機), Taipei, Taiwan"
     },
     {

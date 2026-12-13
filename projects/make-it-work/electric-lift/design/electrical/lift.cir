@@ -5,11 +5,11 @@
 .subckt LIFT l1 l2 l3 pe up_a up_b dn_a dn_b estop reset top_a top_b bot_a bot_b otr_a otr_b mu mv mw br_a br_b
 
 * ----------------------------------------------------------------
-* 1. Main 3-Phase Protection (all 3 phases sensed & switched at 20 A)
+* 1. Main 3-Phase Motor-Protective Circuit Breaker (6.3 A MPCB, Class 10 overload + aux contact)
 * ----------------------------------------------------------------
-XCB_M1 l1 l2 l1_b1 l2_b1 BREAKER_2P_20A
-XCB_M2 l3 l2_b1 l3_m l2_b2 BREAKER_2P_20A
-XCB_M3 l2_b2 l1_b1 l2_m l1_m BREAKER_2P_20A
+XCB_M l1 l2 l3 l1_m l2_m l3_m k_pwr_no mpcb_ok MPCB_3P_6A3
+R_BLEED_KPWR k_pwr_no pe 100k
+R_BLEED_MPCB mpcb_ok pe 100k
 
 * ----------------------------------------------------------------
 * 2. 24 VDC Control Supply (220 VAC L1-L2 -> 10 A MCB -> PSU_24V_5A -> 3 A Fuse)
@@ -25,9 +25,9 @@ XK_PWR l1_c l2_c v24 k_pwr_no k_pwr_nc RLY_220VAC_10A
 R_NC_PWR k_pwr_nc pe 1meg
 
 * ----------------------------------------------------------------
-* 4. Safety Chain & Latch (Mains OK -> E-Stop NC -> Over-travel NC -> Reset NO || K_SAFE NO)
+* 4. Safety Chain & Latch (Mains OK -> MPCB Aux NO -> E-Stop NC -> Over-travel NC -> Reset NO || K_SAFE NO)
 * ----------------------------------------------------------------
-XESTOP k_pwr_no otr_a estop ESTOP_NC_10A
+XESTOP mpcb_ok otr_a estop ESTOP_NC_10A
 R_BLEED_OTRA otr_a pe 100k
 R_BLEED_OTRB otr_b pe 100k
 

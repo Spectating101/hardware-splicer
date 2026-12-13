@@ -11,7 +11,7 @@ Reference schematic/netlist: [lift.cir](file:///home/phyrexian/.cache/tmp/hs_loo
 
 | Ref | Function | HS World Model / Commercial Part | Rating | Max Operating Load |
 | --- | --- | --- | --- | --- |
-| `XCB_M1..M3` | 3-Phase Motor Branch Protection | `BREAKER_2P_20A` (Panel: Shihlin BHA 3P 20A C-curve) | 20 A | 5.7 A FL (35 A 0.1 s start) |
+| `XCB_M` | 3-Phase Motor-Protective Breaker | `MPCB_3P_6A3` (Panel: Shihlin `MR-32S-6.3` + `MR-AE-11` aux) | 6.3 A (aux 10 A) | 5.7 A FL (trips < 6 s at 6x) |
 | `XCB_CTL` | Control Supply Breaker | `BREAKER_2P_10A` (Shihlin BHA 2P 10A C-curve) | 10 A | < 0.3 A AC |
 | `XPSU` | 24 VDC Control PSU | `PSU_24V_5A` (Mean Well NDR-120-24) | 24 V, 5.0 A | 1.475 A peak |
 | `XF_CTL` | 24 VDC Output Fuse | `FUSE_3A` (3 A DIN glass fuse) | 3.0 A | 1.475 A peak |
@@ -32,9 +32,9 @@ Reference schematic/netlist: [lift.cir](file:///home/phyrexian/.cache/tmp/hs_loo
 Mount all breakers, PSU, relays, contactors, and DIN terminal blocks inside the `600 × 500 × 250 mm` IP54 enclosure bolted to the rear/side of the mast (or floor pedestal).
 
 ### Terminal Block `TB1` (Power & Motor — 600 V, 35 A DIN Terminals, Wire Size 3.5 mm² XLPE/PVC)
-- `TB1-1`: Mains `L1` (Black/Brown) -> `XCB_M1(li)` & `XCB_CTL(li)`
-- `TB1-2`: Mains `L2` (Red/Black) -> `XCB_M1(ni)` & `XCB_CTL(ni)`
-- `TB1-3`: Mains `L3` (Blue/Grey) -> `XCB_M2(li)`
+- `TB1-1`: Mains `L1` (Black/Brown) -> `XCB_M(l1)` & `XCB_CTL(li)`
+- `TB1-2`: Mains `L2` (Red/Black) -> `XCB_M(l2)` & `XCB_CTL(ni)`
+- `TB1-3`: Mains `L3` (Blue/Grey) -> `XCB_M(l3)`
 - `TB1-4`: Mains `PE` (Green/Yellow, bonded directly to enclosure ground bar, `XPSU vn`, and mast frame)
 - `TB1-5`: Motor `U (mu)` <- `XKM_UP(t1)` (`L1_s`) & `XKM_DN(t1)` (`L3_s`)
 - `TB1-6`: Motor `V (mv)` <- `XKM_UP(t2)` & `XKM_DN(t2)` (`L2_s`)
@@ -61,7 +61,7 @@ Mount all breakers, PSU, relays, contactors, and DIN terminal blocks inside the 
 ## 3. Point-to-Point Wiring Instructions
 
 ### 3.1 Main 3-Phase Power Wiring (`3.5 mm²` Copper, Ferruled)
-1. Wire `L1, L2, L3` from `TB1-1..3` through the 20 A main breaker bank (`XCB_M1, XCB_M2, XCB_M3` in `lift.cir`; physically a 3-pole 20 A C-curve MCB) to outputs `l1_m, l2_m, l3_m`.
+1. Wire `L1, L2, L3` from `TB1-1..3` through the 6.3 A motor-protective circuit breaker `XCB_M` (`MPCB_3P_6A3`, Shihlin `MR-32S-6.3` set to motor FLA) to outputs `l1_m, l2_m, l3_m`.
 2. Wire `l1_m, l2_m, l3_m` to the input poles (`l1, l2, l3`) of Main Safety Contactor `XKM_MAIN`.
 3. Wire `XKM_MAIN` output poles (`l1_s, l2_s, l3_s`) in parallel to the line poles of BOTH `XKM_UP` and `XKM_DN`.
 4. Wire `XKM_UP` load poles directly to `TB1-5..7` (`mu=L1_s, mv=L2_s, mw=L3_s`).
@@ -73,10 +73,10 @@ Mount all breakers, PSU, relays, contactors, and DIN terminal blocks inside the 
 2. Connect `l1_c, l2_c` to `XPSU` (`Mean Well NDR-120-24` L/N) and `XK_PWR` (`220 VAC` relay coil).
 3. Bond `XPSU (-V)` (`vn`) to `PE` ground bus.
 4. Wire `XPSU (+V)` through `XF_CTL` (`3 A` fuse) to `v24` bus -> `XK_PWR(COM)`.
-5. Wire `XK_PWR(NO)` (`k_pwr_no`) -> `XESTOP` NC contact -> `TB2-11` (`otr_a`).
+5. Wire `XK_PWR(NO)` (`k_pwr_no`) -> `XCB_M` auxiliary NO contact (`x1-x2`, `MR-AE-11`, closed when MPCB is ON) -> `mpcb_ok` -> `XESTOP` NC contact -> `TB2-11` (`otr_a`).
 6. Wire `TB2-12` (`otr_b`) to BOTH `XPB_RST` (`NO` contact) AND `XK_SAFE(COM)`.
 7. Wire `XPB_RST` output and `XK_SAFE(NO)` together to `safe_24v`, and connect `safe_24v` to `XK_SAFE` coil (`+`) and `XKM_MAIN` coil (`+`). Tie all `-` coil terminals (`cn`) to `0V/PE`.
-   - **Result:** Any loss of mains power, opening of E-Stop, or tripping of Over-Travel unlatches `XK_SAFE`, drops `XKM_MAIN` and all motion contactors, and prevents auto-restart until `XPB_RST` is pressed.
+   - **Result:** Any loss of mains power, MPCB thermal/magnetic overload trip (`XCB_M`), opening of E-Stop, or tripping of Over-Travel unlatches `XK_SAFE`, drops `XKM_MAIN`, all motion contactors, and `XK_BRK` (applying the spring brake immediately), and prevents auto-restart until the fault is cleared and `XPB_RST` is pressed.
 
 ### 3.3 Hold-to-Run, Simultaneous-Button Lockout & Reversing Interlock
 1. Feed `TB2-3` (`up_a`) and `TB2-5` (`dn_a`) from `safe_24v`.
