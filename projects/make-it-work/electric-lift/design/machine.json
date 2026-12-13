@@ -59,6 +59,20 @@
     "rating_n": 103800,
     "rating_source": "HIWIN HG Series Linear Guideway Catalog (HGH45CA basic dynamic load rating C = 103.8 kN; basic static load rating C0 = 146.71 kN)"
   },
+  "carriage_arms": {
+    "count": 2,
+    "section": {
+      "kind": "h_beam",
+      "h": 200,
+      "b": 100,
+      "tw": 5.5,
+      "tf": 8
+    },
+    "material": "SM490",
+    "root_to_load_mm": 735,
+    "weld_leg_mm": 8,
+    "weld_sides": 2
+  },
   "base": {
     "bolts_in_tension": 4,
     "lever_mm": 900,

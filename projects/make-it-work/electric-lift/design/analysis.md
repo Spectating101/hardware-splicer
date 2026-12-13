@@ -113,6 +113,26 @@ This document presents the complete mechanical, structural, electrical, and cost
 
 ---
 
+## 6A. Carriage Cantilever Arms & Root Welds (`2 × SM490 H200×100×5.5×8`)
+
+- **Section:** $2$ parallel arms, $h = 200\text{ mm}$, $b = 100\text{ mm}$, $t_w = 5.5\text{ mm}$, $t_f = 8\text{ mm}$ (`SM490`, $\sigma_y = 325\text{ MPa}$ for $t \le 16\text{ mm}$, $\sigma_{\text{allow}} = 0.6 \times 325 = 195.0\text{ MPa}$).
+- **Computed Section Properties per Arm (rectangle subtraction):**
+  $$A = 2(100)(8) + (184)(5.5) = 2{,}612\text{ mm}^2$$
+  $$I_x = \frac{100(200)^3 - 94.5(184)^3}{12} = 17{,}609{,}323\text{ mm}^4, \qquad W_x = \frac{I_x}{100} = 176{,}093\text{ mm}^3$$
+- **Cantilever Span & Root Moment** (arm root at front face of `C-01`, $x_{\text{root}} = 150 + 20 + 70 + 25 = 265\text{ mm}$; DUT center at $x = 1{,}000\text{ mm} \implies L_{\text{arm}} = 735\text{ mm}$; conservatively carrying $100\%$ of $F_{\text{design}} = 27{,}075.6\text{ N}$ across 2 arms without crediting `C-03` gussets):
+  $$F_{\text{arm}} = \frac{27{,}075.6}{2} = 13{,}537.8\text{ N}, \qquad M_{\text{arm}} = 13{,}537.8 \times 735 = 9{,}950{,}283\text{ N}\cdot\text{mm} \quad (9.95\text{ kN}\cdot\text{m})$$
+- **Root Bending Stress:**
+  $$\sigma_{\text{arm}} = \frac{M_{\text{arm}}}{W_x} = \frac{9{,}950{,}283}{176{,}093} = 56.51\text{ MPa} \le 195.0\text{ MPa} \quad (29.0\%\text{ of allowable})$$
+- **Load-Center Deflection** ($E = 205{,}000\text{ MPa}$):
+  $$\delta_{\text{arm}} = \frac{F_{\text{arm}} \cdot L_{\text{arm}}^3}{3 E I_x} = \frac{13{,}537.8 \times 735^3}{3 \times 205{,}000 \times 17{,}609{,}323} = 0.50\text{ mm} \le 5.0\text{ mm} \quad (10\times\text{ margin})$$
+- **Root Fillet Welds** (`weld_leg_mm = 8`, `weld_sides = 2`, continuous double-sided fillet welds along each flange, ER70S-6 / E7018, allowable throat stress $147\text{ MPa}$):
+  - Throat thickness $a = 0.7071 \times 8 = 5.657\text{ mm}$; flange couple force $F_f = \frac{9{,}950{,}283}{200 - 8} = 51{,}824\text{ N}$.
+  - Effective weld length per flange (outer $100\text{ mm}$ + inner $100 - 5.5 = 94.5\text{ mm}$): $L_w = 194.5\text{ mm}$, throat area $A_w = 194.5 \times 5.657 = 1{,}100\text{ mm}^2$.
+  - Combined throat stress (bending couple + direct vertical shear $\tau_v = 13{,}538 / (2 \times 1{,}100) = 6.2\text{ MPa}$, conservatively neglecting web welds):
+    $$\tau_{\text{weld}} = \sqrt{\left(\frac{51{,}824}{1{,}100}\right)^2 + 6.2^2} = \sqrt{47.1^2 + 6.2^2} = 47.5\text{ MPa} \le 147\text{ MPa} \quad (32.3\%\text{ of allowable})$$
+
+---
+
 ## 7. Base Plate & Concrete Anchors (`Hilti HIT-RE 500 V3 + HAS-U 8.8 M20`)
 
 - **Source:** Hilti ETA-16/0143 (`HIT-RE 500 V3` + `HAS-U 8.8 M20`, $h_{\text{ef}} = 170\text{ mm}$ in cracked C20/25 concrete: $N_{Rk} = 79.8\text{ kN}$, $N_{Rd} = 53.2\text{ kN}$; uncracked $N_{Rd} = 72.7\text{ kN}$).

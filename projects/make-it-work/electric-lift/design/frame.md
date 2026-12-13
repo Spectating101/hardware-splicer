@@ -6,7 +6,9 @@ Reference dimensions and layout: [layout.svg](file:///home/phyrexian/.cache/tmp/
 
 ## 1. Coordinate Convention & Overview
 
-- **X-axis:** Forward toward the DUT (`+X` = front / cantilever side, `x = 0` = mast centerline). DUT center of gravity sits at `x = +1,000 mm`.
+- **X-axis:** Forward toward the DUT (`+X` = front / cantilever side, `x = 0` = mast centerline).
+  - Mast front flange: `x = +150 mm`; rail backing plate (`20 mm`): `x = +170 mm`; `HGR45R` + `HGH45CA` stack (`70 mm`): `x = +240 mm`; carriage backplate `C-01` (`25 mm`): `x = +265 mm` (cantilever arm root).
+  - DUT center of gravity sits at `x = +1,000 mm` (`root_to_load_mm = 735 mm` from arm root to DUT center).
 - **Y-axis:** Lateral width (`y = 0` = mast centerline).
 - **Z-axis:** Vertical elevation (`z = 0` = finished concrete floor).
   - Base plate top: `z = 30 mm`
@@ -54,7 +56,7 @@ All structural plates and beams are **CNS SM490** (`f_y >= 315 MPa` for `16 < t 
    - Use **ER70S-6 / AWS E7018** low-hydrogen electrodes matched to SM490 (`490 MPa` UTS).
    - **Mast-to-Base Plate (`M-01` to `M-02`):** Full-penetration bevel groove weld (`10 mm` web, `15 mm` flanges) all around + `10 mm` fillet overlay; base gussets `M-04/M-05/M-06` welded with continuous `10 mm` double-sided fillet welds.
    - **Rail Backing Plate (`M-03` to `M-01`):** Stitch-welded along both sides (`100 mm` weld / `150 mm` skip, `8 mm` fillet) plus continuous top/bottom seal welds to minimize thermal distortion.
-   - **Carriage (`C-01` to `C-02/C-03/C-04/C-05`):** Continuous `10 mm` double-sided fillets on cantilever arm roots and gussets; `100%` visual + magnetic particle (MT) inspection on mast base and carriage arm root welds.
+   - **Carriage (`C-01` to `C-02/C-03/C-04/C-05`):** Continuous `8 mm` double-sided fillet welds (`weld_leg_mm = 8`, `weld_sides = 2`) along both top and bottom flanges and web at the `C-02` cantilever arm roots (matching the `8 mm` flange thickness), plus continuous `10 mm` double-sided fillets on `C-03` gussets, `C-04` platen, and `C-05` nut collar; `100%` visual + magnetic particle (MT) inspection on mast base and carriage arm root welds.
 2. **Post-Weld Stress Relief & Machining:**
    - Perform thermal stress-relief annealing (or vibratory stress relief) on the mast weldment and carriage weldment prior to finish machining.
    - **Mast Front Plate (`M-03`):** CNC mill & surface-grind the two `HGR45R` rail mounting pads (spaced `240.0 ± 0.05 mm` center-to-center, `y = ±120 mm`) with `3 mm` reference shoulders (`Ra 1.6 µm`, straightness `<= 0.05 mm / 1,000 mm`, coplanarity `<= 0.03 mm`). Drill & tap `2 × 28` M12 × 1.75 mounting holes at `105 mm` pitch.
