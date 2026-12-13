@@ -1,0 +1,107 @@
+* Electric Lifting Mechanism (2,000 kg DUT, 1.5 kW 3-phase 220 V 60 Hz + 24 VDC Brake)
+* Control & Power Subcircuit built strictly from HS world_models.lib + R/C passives.
+* Ports: l1 l2 l3 pe up_a up_b dn_a dn_b estop reset top_a top_b bot_a bot_b otr_a otr_b mu mv mw br_a br_b
+
+.subckt LIFT l1 l2 l3 pe up_a up_b dn_a dn_b estop reset top_a top_b bot_a bot_b otr_a otr_b mu mv mw br_a br_b
+
+* ----------------------------------------------------------------
+* 1. Main 3-Phase Protection (all 3 phases sensed & switched at 20 A)
+* ----------------------------------------------------------------
+XCB_M1 l1 l2 l1_b1 l2_b1 BREAKER_2P_20A
+XCB_M2 l3 l2_b1 l3_m l2_b2 BREAKER_2P_20A
+XCB_M3 l2_b2 l1_b1 l2_m l1_m BREAKER_2P_20A
+
+* ----------------------------------------------------------------
+* 2. 24 VDC Control Supply (220 VAC L1-L2 -> 10 A MCB -> PSU_24V_5A -> 3 A Fuse)
+* ----------------------------------------------------------------
+XCB_CTL l1 l2 l1_c l2_c BREAKER_2P_10A
+XPSU l1_c l2_c v24_raw pe PSU_24V_5A
+XF_CTL v24_raw v24 FUSE_3A
+
+* ----------------------------------------------------------------
+* 3. Mains Voltage Supervision Relay (drops safety latch immediately on power loss)
+* ----------------------------------------------------------------
+XK_PWR l1_c l2_c v24 k_pwr_no k_pwr_nc RLY_220VAC_10A
+R_NC_PWR k_pwr_nc pe 1meg
+
+* ----------------------------------------------------------------
+* 4. Safety Chain & Latch (Mains OK -> E-Stop NC -> Over-travel NC -> Reset NO || K_SAFE NO)
+* ----------------------------------------------------------------
+XESTOP k_pwr_no otr_a estop ESTOP_NC_10A
+R_BLEED_OTRA otr_a pe 100k
+R_BLEED_OTRB otr_b pe 100k
+
+XPB_RST otr_b safe_24v reset PB_NO_10A
+XK_SAFE safe_24v pe otr_b safe_24v k_safe_nc RLY_24VDC_10A
+R_BLEED_S24 safe_24v pe 100k
+R_NC_SAFE k_safe_nc pe 1meg
+
+* ----------------------------------------------------------------
+* 5. Main Safety Contactor (isolates all 3 phases unless safety chain is latched)
+* ----------------------------------------------------------------
+XKM_MAIN safe_24v pe l1_m l1_s l2_m l2_s l3_m l3_s CONTACTOR_24VDC_50A
+
+* ----------------------------------------------------------------
+* 6. Hold-to-Run Command & Simultaneous-Press Inhibition (both buttons -> neither runs)
+* ----------------------------------------------------------------
+R_TIE_UPA safe_24v up_a 1m
+R_TIE_DNA safe_24v dn_a 1m
+
+XK_CMD_UP up_b pe safe_24v up_cmd_v up_cmd_nc RLY_24VDC_10A
+XK_INH_UP up_b pe dn_cmd_v dn_inh_no dn_il_1 RLY_24VDC_10A
+
+XK_CMD_DN dn_b pe safe_24v dn_cmd_v dn_cmd_nc RLY_24VDC_10A
+XK_INH_DN dn_b pe up_cmd_v up_inh_no up_il_1 RLY_24VDC_10A
+
+R_BLEED_UCMD up_cmd_v pe 100k
+R_BLEED_DCMD dn_cmd_v pe 100k
+R_BLEED_UIL1 up_il_1 pe 100k
+R_BLEED_DIL1 dn_il_1 pe 100k
+R_NC_UCMD up_cmd_nc pe 1meg
+R_NC_DCMD dn_cmd_nc pe 1meg
+R_NO_UINH up_inh_no pe 1meg
+R_NO_DINH dn_inh_no pe 1meg
+
+* ----------------------------------------------------------------
+* 7. Contactor Mirror Interlocks (break-before-make ~8 ms guard prevents phase short)
+* ----------------------------------------------------------------
+XD_IL_UP top_b il_up_chg DIODE_1N4007
+R_CHG_ILU il_up_chg il_up_coil 22
+C_IL_UP il_up_coil pe 4.7u
+XK_IL_UP il_up_coil pe dn_il_1 dn_il_no dn_perm RLY_24VDC_10A
+
+XD_IL_DN bot_b il_dn_chg DIODE_1N4007
+R_CHG_ILD il_dn_chg il_dn_coil 22
+C_IL_DN il_dn_coil pe 4.7u
+XK_IL_DN il_dn_coil pe up_il_1 up_il_no up_perm RLY_24VDC_10A
+
+R_BLEED_UPRM up_perm pe 100k
+R_BLEED_DPRM dn_perm pe 100k
+R_NO_ILU dn_il_no pe 1meg
+R_NO_ILD up_il_no pe 1meg
+
+* ----------------------------------------------------------------
+* 8. Directional Limit Switches & Reversing Contactors
+*    UP: mu=L1, mv=L2, mw=L3; DOWN: mu=L3, mv=L2, mw=L1 (U and W swapped)
+* ----------------------------------------------------------------
+R_TIE_TOPA up_perm top_a 1m
+XKM_UP top_b pe l1_s mu l2_s mv l3_s mw CONTACTOR_24VDC_50A
+
+R_TIE_BOTA dn_perm bot_a 1m
+XKM_DN bot_b pe l3_s mu l2_s mv l1_s mw CONTACTOR_24VDC_50A
+
+* ----------------------------------------------------------------
+* 9. Spring-Applied 24 VDC Brake Release Control (released ONLY while KM_UP or KM_DN runs)
+* ----------------------------------------------------------------
+XD_BRK_UP top_b brk_coil DIODE_1N4007
+XD_BRK_DN bot_b brk_coil DIODE_1N4007
+XK_BRK brk_coil pe safe_24v br_a brk_nc RLY_24VDC_10A
+R_TIE_BRKB br_b pe 1m
+R_BLEED_BRKA br_a pe 100k
+R_NC_BRK brk_nc pe 1meg
+
+* Fast-drop flyback clamp across brake coil (reverse-biased in normal operation)
+R_BRK_SNUB br_a br_snub 47
+XD_BRK_FLY br_b br_snub DIODE_1N4007
+
+.ends LIFT
