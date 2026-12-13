@@ -552,6 +552,20 @@ def _fet_switching_loss(args, _project):
     return _envelope(res["verdict"] == "ok", res["message"], res, problems=problems, boundary=res["claim_boundary"])
 
 
+def _linear_axis(args, _project):
+    from . import linear_axis
+    try:
+        res = linear_axis.size(args)
+    except (KeyError, ValueError) as exc:
+        msg = f"linear axis spec: {exc}"
+        return _envelope(False, msg, {"error": msg}, problems=[msg])
+    summary = (f"{res['travel_per_step_um']:g} um a step, {res['force_at_full_current_n']:g} N at full current"
+               + (f", {res['volume_per_step_nl']:g} nL a step" if "volume_per_step_nl" in res else "")
+               + (f"; stall limit needs {res['force_limit']['driver_current_a']:g} A" if "force_limit" in res else ""))
+    return _envelope(res["ok"], summary, res, problems=res["problems"] + res["warnings"],
+                     boundary="First-order power-screw and stepper model; friction and torque curve are inputs, not measured.")
+
+
 def _prism_route_metrics(args, project):
     from . import prism_route_metrics as prm
     proj_path = _readable(str(args["project"]), project)
@@ -2068,6 +2082,14 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "chart fit): temperature rise per net, and the width that keeps it under max_rise_c (default 20 C).",
              _obj({"pcb": {"type": "string"}, "net_currents_a": {"type": "object"}, "max_rise_c": {"type": "number"},
                    "copper_um": {"type": "number"}}, ["pcb", "net_currents_a"]), _trace_current),
+    ToolSpec("hs_linear_axis", "Size a stepper-driven linear axis (lead screw or belt): screw efficiency and self-locking, "
+             "travel and volume per microstep, force at full current, the driver current that stalls at a force limit "
+             "(flags a limit that rests on the current setting alone), and top speed with the torque left there.",
+             _obj({"transmission": {"type": "object"}, "motor": {"type": "object"}, "microsteps": {"type": "integer"},
+                   "driver_current_a": {"type": "number"}, "supply_v": {"type": "number"}, "max_step_rate_hz": {"type": "number"},
+                   "force_limit_n": {"type": "number"}, "working_force_n": {"type": "number"}, "bore_mm": {"type": "number"},
+                   "piston_area_mm2": {"type": "number"}, "required_speed_mm_s": {"type": "number"}},
+                  ["transmission", "motor"]), _linear_axis),
     ToolSpec("hs_fet_switching_loss", "Estimate a hard-switched power MOSFET's transition and conduction loss and junction "
              "temperature from datasheet figures: fet {qgd_nc, qgs_nc, ciss_pf, rds_on_mohm, rth_ja_c_w, tj_max_c}, driver "
              "{drive_current_a} or {rated_time_ns, rated_load_pf, swing_v}. First-order; flags a part within 25 C of its limit.",
