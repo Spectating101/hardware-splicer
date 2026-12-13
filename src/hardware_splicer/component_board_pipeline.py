@@ -353,7 +353,7 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
         tmp.unlink(missing_ok=True)
     if copper and copper.get("complete"):
         return {"ok": True, "stage": "pcb", "pcb": copper["routed_board"], "kicad_format": "KiCad 10", "router": copper["router"],
-                "placement": placement, "route_attempts": attempts, "freerouting_board": str(pcb),
+                "placement": placement, "route_attempts": attempts, "router_error": router_error, "freerouting_board": str(pcb),
                 "drc": {"errors": copper["drc_errors"], "unconnected": copper["drc_unconnected"], "warnings": copper["drc_warnings"]},
                 "problems": [], "copper": {k: v for k, v in copper.items() if k not in ("rounds", "elegance")},
                 "trace_current": _trace_current(copper["routed_board"], board),
@@ -385,35 +385,40 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
                     "attempt's DRC error count."}
 
 
-def fab_stage(design: kb.Design, out: Path, models_dir: str | None = None) -> dict[str, Any]:
-    pcb, sch = out / f"{design.name}.kicad_pcb", out / f"{design.name}.kicad_sch"
+def fab_stage(design: kb.Design, out: Path, models_dir: str | None = None, *, pcb: Path | None = None,
+              pcb_cli: list[str] | None = None) -> dict[str, Any]:
+    """Fabrication files for the board that passed DRC: ``pcb`` (default ``<out>/<name>.kicad_pcb``), exported with
+    ``pcb_cli`` (default the local KiCad 9 kicad-cli). The schematic exports always use the local kicad-cli."""
+    out = Path(out).resolve()
+    pcb, sch = Path(pcb).resolve() if pcb else out / f"{design.name}.kicad_pcb", out / f"{design.name}.kicad_sch"
     fab = out / "fab"
     if fab.exists():
         shutil.rmtree(fab)
     gerbers = fab / "gerbers"
     gerbers.mkdir(parents=True)
 
-    def cli(*args: str) -> None:
-        run = subprocess.run([kb.kicad_cli(), *args], capture_output=True, text=True, timeout=600)
+    def cli(*args: str, board: bool = False) -> None:
+        cmd = [*(pcb_cli if board and pcb_cli else [kb.kicad_cli()]), *args]
+        run = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
         if run.returncode != 0:
             raise RuntimeError(f"kicad-cli {' '.join(args[:3])} failed: {run.stderr[-800:]}")
 
     cli("pcb", "export", "gerbers", "--layers", "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts",
-        "--subtract-soldermask", "-o", str(gerbers) + "/", str(pcb))
-    cli("pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th", "-o", str(gerbers) + "/", str(pcb))
+        "--subtract-soldermask", "-o", str(gerbers) + "/", str(pcb), board=True)
+    cli("pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th", "-o", str(gerbers) + "/", str(pcb), board=True)
     shutil.make_archive(str(fab / f"{design.name}_gerbers"), "zip", gerbers)
     cli("pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both", "--exclude-fp-th",
-        "-o", str(fab / f"{design.name}_pos.csv"), str(pcb))
+        "-o", str(fab / f"{design.name}_pos.csv"), str(pcb), board=True)
     cli("sch", "export", "bom", "--fields", "Reference,Value,Footprint,MPN,LCSC,${QUANTITY}",
         "--labels", "Refs,Value,Footprint,MPN,LCSC,Qty", "--group-by", "Value,Footprint,MPN,LCSC",
         "-o", str(fab / f"{design.name}_bom.csv"), str(sch))
     cli("sch", "export", "pdf", "-o", str(fab / f"{design.name}_schematic.pdf"), str(sch))
     models = models_dir or os.environ.get("KICAD9_3DMODEL_DIR")
     render = fab / f"{design.name}_iso.png"
-    cli("pcb", "render", *(["-D", f"KICAD9_3DMODEL_DIR={models}"] if models else []), "--output", str(render), "--quality", "high",
-        "--rotate", "'-40,0,-25'", "--perspective", "--width", "1600", "--height", "1000", str(pcb))
+    cli("pcb", "render", *(["-D", f"KICAD9_3DMODEL_DIR={models}"] if models and not pcb_cli else []), "--output", str(render),
+        "--quality", "high", "--rotate", "'-40,0,-25'", "--perspective", "--width", "1600", "--height", "1000", str(pcb), board=True)
     zip_path = fab / f"{design.name}_gerbers.zip"
-    return {"ok": True, "stage": "fab", "files": sorted(str(p.relative_to(out)) for p in fab.rglob("*") if p.is_file()),
+    return {"ok": True, "stage": "fab", "pcb": str(pcb), "files": sorted(str(p.relative_to(out)) for p in fab.rglob("*") if p.is_file()),
             "gerbers_zip_sha256": hashlib.sha256(zip_path.read_bytes()).hexdigest(), "render": str(render), "problems": []}
 
 
@@ -429,6 +434,12 @@ def run(spec: dict[str, Any], out: Path, *, stages: tuple[str, ...] = ("schemati
     result["stages"]["pcb"] = pcb
     if not pcb["ok"] or "fab" not in stages:
         return {**result, "ok": pcb["ok"], "problems": pcb["problems"]}
-    fab = fab_stage(design, out)
+    if pcb.get("kicad_format") == "KiCad 10":
+        # Copper's board passed DRC, not the KiCad 9 board FreeRouting left behind: export that one, with KiCad 10
+        from .copper_route import kicad10_cli
+        board = Path(pcb["pcb"]).resolve()
+        fab = fab_stage(design, out, pcb=board, pcb_cli=kicad10_cli(Path(out), board.parent))
+    else:
+        fab = fab_stage(design, out)
     result["stages"]["fab"] = fab
     return {**result, "ok": True, "problems": []}

@@ -133,3 +133,37 @@ def test_ground_stitching_keeps_clear_of_power_pours():
              {"net": "/GND", "polygon": [(100, 100), (150, 100), (150, 140), (100, 140)]}]
     avoid = cbp.stitch_avoid_for_pours(pours, "/GND")
     assert len(avoid) == 1 and avoid[0][0] == pytest.approx((109.35, 109.35)) and avoid[0][2] == pytest.approx((120.65, 115.65))
+
+
+def test_a_board_copper_routed_is_the_one_exported_for_fabrication(monkeypatch, tmp_path):
+    from hardware_splicer import copper_route
+    copper_board = tmp_path / "copper" / "copper_project" / "board.kicad_pcb"
+    monkeypatch.setattr(cbp, "schematic_stage", lambda design, out: {"ok": True, "problems": [], "readback": {}})
+    monkeypatch.setattr(cbp, "pcb_stage", lambda *a, **k: {"ok": True, "problems": [], "kicad_format": "KiCad 10",
+                                                            "pcb": str(copper_board)})
+    monkeypatch.setattr(copper_route, "kicad10_cli", lambda *mounts: ["k10", *map(str, mounts)])
+    seen = {}
+    monkeypatch.setattr(cbp, "fab_stage", lambda design, out, **kw: seen.update(kw) or {"ok": True})
+    spec = {"name": "x", "parts": [{"ref": "R1", "lib_id": "Device:R", "pcb_xy": [1, 2]}], "nets": {}, "board": {}}
+    assert cbp.run(spec, tmp_path)["ok"]
+    assert seen["pcb"] == copper_board.resolve() and seen["pcb_cli"][0] == "k10"
+
+
+def test_fab_sends_board_exports_through_the_given_cli_and_schematic_exports_to_the_local_one(monkeypatch, tmp_path):
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        if "--output" in cmd:
+            Path(cmd[cmd.index("--output") + 1]).write_text("png")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    monkeypatch.setattr(cbp.subprocess, "run", fake_run)
+    monkeypatch.setattr(cbp.kb, "kicad_cli", lambda: "kicad9-cli")
+    design = cbp.design_from_json({"name": "x", "parts": [{"ref": "R1", "lib_id": "Device:R"}], "nets": {}})
+    board = tmp_path / "copper" / "board.kicad_pcb"
+    res = cbp.fab_stage(design, tmp_path, pcb=board, pcb_cli=["k10-cli"])
+    board_cmds = [c for c in calls if c[1] == "pcb"]
+    sch_cmds = [c for c in calls if c[1] == "sch"]
+    assert board_cmds and all(c[0] == "k10-cli" and str(board.resolve()) in c for c in board_cmds)
+    assert sch_cmds and all(c[0] == "kicad9-cli" for c in sch_cmds)
+    assert res["pcb"] == str(board.resolve())
