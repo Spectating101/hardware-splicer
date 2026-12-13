@@ -1,0 +1,49 @@
+[
+  {
+    "board": "c3-27-epaper-touch",
+    "title": "CP2102N VDD/VIO regulator output has no bypass capacitor",
+    "parts": ["U2"],
+    "nets": ["Net-(U2-VDD)"],
+    "what": "Net Net-(U2-VDD) contains only U2.5 (VIO) and U2.6 (VDD); no capacitor or other part is on it (board.kicad_pcb net 47 'Net-(U2-Pad5)' has just those two pads). On the CP2102N pin 6 VDD is the 3.3 V output of the internal regulator (VREGIN U2.7 is fed from VBUS, which has C13 100 nF and C14 10 uF). The Silicon Labs datasheet requires 4.7 uF and 0.1 uF bypass on each power pin. C5, C12, C15, C16 are on the ESP32 +3V3 rail, not on this net. The later revision of the same board (martinberlin/bistable-smart-switch, Hardware/C3-27-epaper-touch, exported with kicad-cli) puts C13 4.7 uF and R13 on Net-(U2-VDD) and C19 on VBUS, i.e. the missing capacitor was added there.",
+    "impact": "unreliable or out of rating",
+    "on_board": "yes",
+    "evidence": [
+      {"url": "https://cdn.sparkfun.com/assets/e/3/c/6/b/cp2102n-datasheet.pdf", "quote": "4.7 µF and 0.1 µF bypass capacitors required for each power pin placed as close to the pins as possible."},
+      {"url": "https://github.com/martinberlin/bistable-smart-switch/tree/master/Hardware/C3-27-epaper-touch", "quote": "Net-(U2-VDD) C13.1 R13.1 U2.6(VDD) (netlist exported from the later schematic; not a literal page quote)"}
+    ],
+    "confidence": "high",
+    "how_known": "datasheet"
+  },
+  {
+    "board": "c3-27-epaper-touch",
+    "title": "MCP1700 (250 mA) feeds ESP32-C3-WROOM-02 that needs a 0.5 A supply",
+    "parts": ["U3", "U1", "C16"],
+    "nets": ["+3V3", "VBUS"],
+    "what": "U3 is MCP1700-3302E (pins 1 GND, 2 VO, 3 VI, VI on VBUS) and is the only 3.3 V source for U1 ESP32-C3-WROOM-02-N4, the e-paper panel (via J1.9/J1.10), the DS3231, touch and J3/J4/J5. The ESP32-C3-WROOM-02 datasheet specifies 'Current delivered by external power supply' min 0.5 A; the MCP1700 is a 250 mA part. The author states in the issue tracker that the 100 uF C16 exists only to ride through WiFi/BLE bursts on a 250 mA LDO, and the later revision of this board (bistable-smart-switch) replaces U3 with RT9013-33GB (500 mA class). C16 100 uF is on the +3V3 net in this netlist, confirming the workaround.",
+    "impact": "unreliable or out of rating",
+    "on_board": "yes",
+    "evidence": [
+      {"url": "https://github.com/martinberlin/H-spi-adapters/issues/9", "quote": "C16 is there only because max. output power of the MCP1700-33 is 250 mA."},
+      {"url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-wroom-02_datasheet_en.pdf", "quote": "Current delivered by external power supply 0.5 (A, min)"},
+      {"url": "https://github.com/martinberlin/bistable-smart-switch/tree/master/Hardware/C3-27-epaper-touch", "quote": "U3 value RT9013-33GB (later schematic; not a literal page quote)"}
+    ],
+    "confidence": "medium",
+    "how_known": "later fix upstream"
+  },
+  {"board": "c3-27-epaper-touch", "checked": "ESP32-C3 power/EN/strapping (IO2 pull-up R12, IO8 3.6k, IO9 via Q3), DTR/RTS auto-reset polarity (Q2/Q3 correct for active-low CP2102N outputs), CP2102N pinout and USB-C CC/D+/D-, MCP1700 pinout, e-paper 24-pin FPC mapping (reversed order) and boost/charge-pump (L1, Q1, D1-D3, C9-C11) orientation, DS3231MZ pinout/VBAT/pull-ups, I2C/touch/Groove connectors", "defects": 2},
+  {"board": "c3-27-epaper-touch", "suspected": "EN has only a 10k pull-up and no RC delay capacitor (ESP32-C3 guideline says 'advised', not required); CP2102N RSTb floating without the 1k pull-up the datasheet recommends (CP2102N has an internal pull-up, so left as suspicion)."},
+
+  {"board": "sent-to-usb-1ch", "checked": "STM32F042G6U6 UFQFPN28 pin-by-pin against ST datasheet Table 13 (VDD 17, VDDIO2 18, VDDA 5, VSS 16, PA2 8 TIM2_CH3, PB0 14 TIM3_CH3, USB on pins 19/20 via PA11/PA12 remap), USB-C 16P pinout/CC 5.1k/USBLC6 orientation, XC6206 SOT-23 pinout (Torex: 1 VSS, 2 VOUT, 3 VIN, matches), SWD header, footprint pad span (4x4 body despite '3x3' name, pads are correct), SENT RX/TX conditioning, AO3400A pinout", "defects": 0},
+  {"board": "sent-to-usb-1ch", "suspected": "BOOT0 (U4.1, net SENT_RX2) is left floating on a BOOT0/PB8 pin with no pull-down, but firmware (Core/Src/main.c) programs option bytes USER=0x7F (BOOT_SEL=0) so the pin is ignored after first run; a virgin chip is only exposed until then."},
+  {"board": "sent-to-usb-1ch", "suspected": "PA2 (TTa pin, recommended max VDDA+0.3 V) sees about 0.79 x sensor high level through Rtau1/Rf1/Rv1 (3.96 V for a 5 V push-pull sensor); within the 4.0 V absolute maximum and injection current is microamps, so not claimed."},
+
+  {"board": "isa8-ethernet", "checked": "RTL8019AS power/ground pins vs datasheet (VDD 6,17,47,57,70,89; GND 14,28,44,52,83,86), ISA 62-pin edge connector mapping (B1-B31, A1-A31) against SA/SD/IRQ/IOR/IOW/AEN/IOCHRDY/RSTDRV, config-pin latch network (internal 100k pull-down confirmed in datasheet, RN1/RN2 DIP pull-ups match README switch tables), IOCS16B 27k pull-down (8-bit slot), AUI pin, 93LC46C wiring/ORG, crystal, RJ45 magjack pins and LED polarity; compared net-by-net with the upstream skiselev/isa8_eth design this is a low-profile fork of (same TP, center-tap, LED and config nets)", "defects": 0},
+  {"board": "isa8-ethernet", "suspected": "TX center tap (J1.R4 TCT) has only a 0.01 uF to GND and no supply; identical to the upstream working design, so not claimed."},
+
+  {"board": "boatopenio-v2", "checked": "AMS1117 pinout (1 GND, 2 VO, 3 VI) and 5 V/3.3 V routing to the VCC board, I2C/MUX-select mapping through the J33/J34 and J29/J30 ribbon connectors to GY-521, ADS1115 module and SparkFun BOB-09056 (JP3 order GND,VCC,EN,S0-S3,COM matches the SparkFun schematic; EN has a 10k pull-down on the breakout so left open is fine), ESP32 DevKitC GPIO use vs strapping pins, input-board clamp orientation (zener cathode on signal, anode GND), channel reversal (documented, firmware MUX_MIRROR)", "defects": 0},
+  {"board": "boatopenio-v2", "suspected": "Input-protection part is unspecified in the netlist (16 generic D_Zener in SOD-123, no voltage in the BOM) while README still describes 'SP0503BAHTG (Zener array, 3.3V)'; the SP0503BAHTG datasheet gives 5.5 V standoff and 6.0-8.5 V clamp, which would not protect the 3.6 V-max ADS1115/MUX inputs, and the root board.kicad_pcb in this copy still carries SP0503BAHTG footprints. Which part is actually fitted could not be shown."},
+  {"board": "boatopenio-v2", "suspected": "ESP32 DevKit 3V3 pin (U1.1) is tied through the 16-pin ribbon to the AMS1117 output rail (J33.1-J34.1), so two regulators parallel when USB is connected; ADS1115 ADDR (U3.6) is left open and relies on the breakout's on-board pull-down."},
+
+  {"board": "gamebub-handheld-rev4-1", "checked": "BQ25616 pins (OTG and CE to GND, ILIM 330R = 1.45 A, ICHG 680R = 1.0 A, VSET 10k = 4.10 V, TS 10k/10k, REGN 4.7u, PMID 10u, PG/STAT usage) and BQ27427 (BAT/SRX/BIN/VDD/GPOUT per datasheet, SRX on charger BAT node is the intended integrated-sense topology), power-path P-FET orientation, TLV62585 x3 dividers (1.0/1.8/3.3 V computed from 0.6 V VFB) and sequencing 1V0 -> 1V8 -> 3V3_FPGA, TPS61023 5 V divider (4.96 V), TPS61169, AP2191W pinout, DRV8837C, PCF8563, LSM6DS3TR-C, TLV320DAC3101 power pins, ESP32-S3-MINI strapping (GPIO0/3/45/46) and EN, USB-C HDMI alt-mode lane/polarity mapping (matches the HDMI Alt Mode table), FPGA XC7A100T power/config pins (M[2:0]=111, CFGBVS, VCCADC), 74LVC16T245/1T45 supply and DIR wiring, SDRAM/SRAM control and power pins", "defects": 0},
+  {"board": "gamebub-handheld-rev4-1", "suspected": "L201 is 1 uH on the BQ25616 (datasheet example uses larger values); ripple about 0.6 A at 5 V in / 3.8 V out is above the 20-40% of ICHG guideline but within what the part tolerates. VCCO_16 of the FPGA (B10) sits on a net with only unused bank-16 I/O pins and no supply; harmless for an unused bank. Remaining FPGA I/O, LCD FPC pinout (J1301) and audio analog stage were not checked pin-by-pin against the panel/codec documentation."}
+]

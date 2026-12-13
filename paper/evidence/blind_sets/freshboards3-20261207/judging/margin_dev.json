@@ -1,0 +1,458 @@
+{
+ "s3:H01": {
+  "title": "Audio jacks J2, J3, J5, J6 have ground on the ring and a signal on the sleeve",
+  "judge": "not a defect",
+  "old": "probably fine, unproven",
+  "new": "unconfirmed",
+  "agent": "cannot verify",
+  "margin": null,
+  "bench_check": {
+   "setup": "Leave the board unpowered and fully insert a 3.5 mm TRS plug, wired to a breakout or with bare leads identified as tip, ring and sleeve, into each of J2, J3, J5 and J6.",
+   "measure": "With a multimeter on continuity, check from each plug conductor to board GND (for example U1 pin 2). Also check from plug tip and ring to the jack's pad T and pad S.",
+   "pass_if": "On all four jacks only the plug sleeve is shorted to GND (pad R), plug tip reaches pad T and plug ring reaches pad S. If the plug ring is shorted to GND and the sleeve reaches pad S, the finding holds.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "5 of 5 quoted sources verified by HS"
+ },
+ "s3:H02": {
+  "title": "Unused digital inputs SDIN2 and SI of the AK4619VN are left floating",
+  "judge": "harmless by design",
+  "old": "probably fine, unproven",
+  "new": "confirmed defect",
+  "agent": "real defect",
+  "margin": {
+   "board_value": "U2 pin 2 (SDIN2) and pin 29 (SI) unconnected (floating)",
+   "recommended": "Both connected to VSS2 (GND), stated as a requirement (\"must\")",
+   "cost": "The input levels are undefined, which risks extra TVDD current and noise pickup, although no functional failure is expected in TDM and I2C operation."
+  },
+  "bench_check": {
+   "setup": "Power the module from 5 V, run the README initialization with TDM clocks applied, and play a tone to DAC1 and DAC2 with the ADC inputs terminated.",
+   "measure": "Scope pins 2 and 29 with a 10x probe, and record the 3.3 V supply current and output noise. Then tie both pins to GND with short bodge wires and repeat, keeping in mind that the probe itself loads a floating pin.",
+   "pass_if": "The requirement is met only with both pins at 0 V (tied to VSS2). The omission has no measurable effect on this unit if supply current and output noise are the same before and after the bodge and I2C and audio work in both states.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "6 of 6 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote shows that the codec is configured for I2C so that SI is unused. The netlist shows SCL and SDA on nets named I2C2, but no quote gives the pin condition that selects the interface.; No quote shows that SDIN2 is unused in the operating mode. Quote 5 says its input data is ignored in some case but does not give the condition, and the audio mode is set by firmware or registers.; No quote states any consequence of leaving SDIN2 or SI open, such as misbehaviour, noise, excess current or overstress. The evidence shows a departure from the manufacturer's unused-pin instruction, not that the circuit as built misbehaves."
+ },
+ "s3:H03": {
+  "title": "Crystal footprint names a 16 MHz part, but RP2040 USB boot needs 12 MHz",
+  "judge": "not a defect",
+  "old": "probably fine, unproven",
+  "new": "probably fine, unproven",
+  "agent": "schematic only",
+  "margin": null,
+  "bench_check": null,
+  "why": "the agent says schematic only, but HS clears a finding only on proof; 4 of 4 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote ties the 'JLCPCB P/N C9002' property to Y201. The quoted line gives only a property value and its position, with no reference designator.; No quote from a BOM, assembly order or inspection of the built board shows that the 12 MHz part C9002 is what was actually fitted at Y201."
+ },
+ "s3:H04": {
+  "title": "CP2102N VBUS sense pin tied directly to 5 V VBUS without a divider",
+  "judge": "not a defect",
+  "old": "confirmed defect",
+  "new": "confirmed defect",
+  "agent": "real defect",
+  "margin": {
+   "board_value": "USB VBUS, nominally 5 V, applied directly to U2 pin 8, including while VIO is at or near 0 V",
+   "recommended": "22.1 k\u03a9 from VBUS to pin 8 and 47.5 k\u03a9 from pin 8 to GND, which gives about 3.41 V at 5 V in",
+   "absolute_limit": "VIO + 2.5 V when VIO < 3.3 V (2.5 V at VIO = 0); 5.8 V when VIO is above 3.3 V",
+   "cost": "Each plug-in overstresses the pin by up to about 2.5 V with no series resistance to limit current, risking damage or reduced lifetime of the USB bridge, even if the board appears to work."
+  },
+  "bench_check": {
+   "setup": "Power the board through J2 from a USB source. Put one scope channel on U2 pin 8 and another on U2 pins 5/6 (VIO/VDD), referenced to GND, and trigger single-shot on the rising edge of VBUS. Repeat over several hot plug-ins.",
+   "measure": "Pin 8 voltage minus VIO throughout the ramp, and the peak voltage on pin 8, including any hot-plug ringing.",
+   "pass_if": "Pin 8 never exceeds VIO + 2.5 V while VIO is below 3.3 V, and never exceeds 5.8 V. The as-built direct connection is expected to fail; with the divider fitted it should pass.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "4 of 4 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote or standing fact establishes that VBUS is about 5 V, since the supply is off the board.; No quote establishes that VDD/VIO is the output of U2's internal regulator or that it is 3.3 V.; No evidence shows the limit is exceeded in steady state; at the claimed 5 V and 3.3 V, the pin is below the 5.8 V limit.; No quote covers VIO ramp behaviour relative to VBUS at plug-in or power-up, so a transient overstress is not shown. Quote 1 shows that the design departs from the datasheet requirement, but not by itself that the circuit misbehaves or the pin is overstressed."
+ },
+ "s3:H05": {
+  "title": "Unidirectional ESD diodes clip the AC-coupled headphone signals",
+  "judge": "real defect",
+  "old": "unconfirmed",
+  "new": "decide on the bench",
+  "agent": "depends on conditions",
+  "margin": null,
+  "bench_check": {
+   "setup": "Connect 32 \u03a9 resistors (repeat with 16 \u03a9) from the jack's Tip and R1 contacts to its R2 ground contact. Play a 0 dBFS 1 kHz sine with the firmware at maximum volume and headphone output enabled.",
+   "measure": "Scope Tip and R1 against GND, DC-coupled, and note the positive and negative peaks, any flattening of the troughs and any upward DC shift. If an FFT is available, compare harmonics with D1701 removed, and repeat at lower volume steps to find where distortion starts.",
+   "pass_if": "At maximum volume both channels stay sinusoidal with symmetric peaks and no flattened troughs, and distortion is essentially the same with D1701 fitted or removed. Flattening near -0.6 to -1 V that disappears with D1701 removed confirms the finding.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "4 of 5 quoted sources verified by HS"
+ },
+ "s3:H06": {
+  "title": "Cartridge level shifter ~OE has no pull-up while FPGA I/O float",
+  "judge": "harmless by design",
+  "old": "probably fine, unproven",
+  "new": "probably fine, unproven",
+  "agent": "harmless by design",
+  "margin": null,
+  "bench_check": {
+   "setup": "Built rev 4.1 board with a cartridge, or a 1 k\u03a9 to 10 k\u03a9 dummy load from a cartridge data line to GND. Scope V_Cart (U1902 pin 7), GB_Cart_~{OE} and one or two cartridge-side lines such as Cart_~{RD} and Cart_AD0.",
+   "measure": "Capture cold power-on, launching a cartridge game, exiting it to the menu (FPGA reprogram) and powering off. Record V_Cart and any activity on the cartridge lines whenever the FPGA DONE signal is low.",
+   "pass_if": "V_Cart is near 0 V (below about 0.1 V) during every unconfigured interval, including after exiting a game, and the cartridge lines show no driven levels or pulses then.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "the agent says harmless by design, but HS clears a finding only on proof; 5 of 6 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote states that the Artix-7 I/O float without pull-ups during configuration when PUDC_B is high, so the existence of the floating condition is not established by this evidence.; Nothing shows what supplies V_Cart or that GPIO15 controls it; the V_Cart net members are not listed and quote 3 only assigns a pin variable.; The default state of the cart power control during power-up, reset and programming, before firmware drives it, is not established.; V_Cart being at GND when disabled, which quote 1 requires for isolation, is not established, including possible back-feed or residual charge."
+ },
+ "s3:H07": {
+  "title": "Buzzer BZ1 is drawn with reversed polarity",
+  "judge": "harmless by design",
+  "old": "probably fine, unproven",
+  "new": "probably fine, unproven",
+  "agent": "harmless by design",
+  "margin": null,
+  "bench_check": {
+   "setup": "Fit the GT-0603A-2 as the board is drawn, power the board and trigger the terminal bell (send BEL, 0x07, over serial). For comparison, temporarily connect the buzzer with its leads swapped.",
+   "measure": "Scope RB3 (U2 pin 7) during the beep for frequency and high and low levels, and compare loudness in both orientations by ear or with a phone sound meter at 10 cm. For the separate current concern, measure the average current in series with the buzzer or across a 1 ohm series resistor.",
+   "pass_if": "The buzzer sounds clearly at about 3 kHz as drawn, with no marked loudness difference from the swapped orientation. The current reading should be compared with the PIC32 datasheet's I/O pin limit and is not settled by the polarity test.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "the agent says harmless by design, but HS clears a finding only on proof; 4 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: Nothing shows that the Sobertone GT-0603A-2 listed in the BOM is passive. Quote 4 is a Kingstate page that does not name this part; the Kingstate name on the board is only the footprint. Quote 3 is a firmware comment that calls for a passive piezo buzzer, which does not establish the characteristics of the listed part.; No manufacturer statement shows that the fitted buzzer tolerates reversed polarity, still sounds adequately and is not damaged.; Quote 2 gives only a frequency constant. It does not show the actual waveform on RB3, its duty cycle, or that the pin is never held high.; No quote covers the state of RB3 or its effect on BZ1 during reset, power-up or programming."
+ },
+ "s3:H08": {
+  "title": "ESP32-S3 has no flash: all SPI flash pins are unconnected",
+  "judge": "not a defect",
+  "old": "schematic only",
+  "new": "probably fine, unproven",
+  "agent": "schematic only",
+  "margin": null,
+  "bench_check": null,
+  "why": "the agent says schematic only, but HS clears a finding only on proof; 4 of 4 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote states that the ESP32-S3FN8's 8 MB is in-package flash. Quote 4 is a table row without column headings, from RIOT OS documentation rather than the manufacturer. A manufacturer datasheet line giving the ESP32-S3FN8's in-package flash would close this gap."
+ },
+ "s3:H09": {
+  "title": "I2C2 bus between the ESP32-S3 and XU316 has no pull-up resistors",
+  "judge": "harmless by design",
+  "old": "probably fine, unproven",
+  "new": "probably fine, unproven",
+  "agent": "harmless by design",
+  "margin": null,
+  "bench_check": {
+   "setup": "Power a built board running the project's ESPHome firmware and the intended XMOS firmware, and probe I2C2_SDA (U6 pin 43 / U8 pin 54) and I2C2_SCL (U6 pin 44 / U8 pin 40) through boot and a voice interaction. Vias or the IC pins may be needed because the netlist shows no test points on these nets.",
+   "measure": "Use a 10x scope probe to look for clocking or data activity on both lines. Also confirm in the ESPHome log that voice_kit initialises and that the audio functions work.",
+   "pass_if": "Neither line carries I2C transactions (static level or only noise on an undriven line), and voice_kit does not report failure, with its communication running on GPIO5/GPIO6.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "the agent says harmless by design, but HS clears a finding only on proof; 3 of 3 quoted sources verified by HS; open links the quotes and netlist do not establish: The quoted configuration excerpts do not show that the ESP32-S3 firmware leaves GPIO38 and MTCK (GPIO39) unused; showing that internal_i2c is on GPIO5/6 does not rule out a second bus or another use.; Nothing establishes that the XU316 firmware leaves X0D29 and X0D30 unused or does not need pull-ups on them.; Nothing covers how either chip treats these pins during power-up, reset, boot or programming.; Nothing establishes that floating or undefined levels on these lines are harmless to either chip."
+ },
+ "s3:H10": {
+  "title": "MPR121 REXT resistor is 200k instead of the specified 75k",
+  "judge": "harmless by design",
+  "old": "confirmed defect",
+  "new": "decide on the bench",
+  "agent": "depends on conditions",
+  "margin": null,
+  "bench_check": {
+   "setup": "Power a built board in its enclosure with the project firmware, with logging that can read MPR121 registers: filtered data (0x04 onward), baseline (0x1E onward), status 0x01 and the charge settings 0x5C/0x5D. Repeat on the same board with R2 replaced by 75 k\u03a9 1%.",
+   "measure": "For ELE0 to ELE2, record untouched counts, peak-to-peak noise over about a minute, and the count drop with a light finger touch through the enclosure, for both resistor values. Check that OVCF (bit 7 of register 0x01) is clear, and measure R2 and the DC voltage on REXT.",
+   "pass_if": "With 200 k\u03a9, OVCF stays clear, every pad's touch drop is comfortably above the threshold of 12 (for example at least 2\u00d7), release falls below 6, noise stays well under 6 counts, and there are no missed or false touches over repeated trials, including after power cycles.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "1 of 5 quoted sources verified by HS"
+ },
+ "s3:H11": {
+  "title": "FUSB302B INT_N has no external pull-up",
+  "judge": "harmless by design",
+  "old": "probably fine, unproven",
+  "new": "probably fine, unproven",
+  "agent": "harmless by design",
+  "margin": null,
+  "bench_check": {
+   "setup": "Flash the project's USB-PD firmware, power the board from a USB-PD source, and probe INT_N at J3 pin 4 with a 10 M\u03a9 scope probe. Repeat while plugging and unplugging the source and while requesting new voltages with the button.",
+   "measure": "The INT_N idle voltage, low level, rise time after each release, and any spurious low pulses with no interrupt pending, including with any wiring or shield normally attached to J3.",
+   "pass_if": "INT_N idles close to 3.3 V, pulls cleanly to 0.4 V or less when asserted, returns high after the interrupt registers are read, shows no spurious lows, and PD negotiation succeeds every time.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "the agent says harmless by design, but HS clears a finding only on proof; 5 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote shows that this board runs the USB-PD-Firmware code with the PD_BUDDY_SINK board definition. Quote 2 only says the OtterPill project has a working ChibiOS USB-PD example, without naming that code or board file, and the netlist does not identify this board.; No quote gives the STM32F072 internal pull-up value or shows that it gives a valid high level on this net.; Nothing covers INT_N while the pull-up is not yet or not at all enabled (power-up, reset, bootloader, programming, other firmware), or shows that a floating line is harmless then.; Nothing establishes what is connected to J3 pin 4 off the board, or that it cannot affect INT_N or be affected by its floating."
+ },
+ "s3:H12": {
+  "skipped": "schematic only",
+  "judge": "schematic only"
+ },
+ "s3:H13": {
+  "title": "NCN5121 VFILT and V20V pins are shorted together",
+  "judge": "harmless by design",
+  "old": "unconfirmed",
+  "new": "probably fine, unproven",
+  "agent": "not a defect",
+  "margin": null,
+  "bench_check": null,
+  "why": "the agent says not a defect, but HS clears a finding only on proof; 3 of 3 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote says what \"in this case\" in quote 1 refers to, so it is not shown that tying V20V to VFILT is the prescribed connection when the V20V regulator is unused. Quote 2 mentions that case but does not mention tying the pins.; No quote shows whether leaving the regulator unused requires any further pin, register or power-up condition.; No quote gives the permitted or required capacitance on VFILT, so the 100 uF value of C15 is not shown to be acceptable.; No quote gives the VFILT voltage or the voltage ratings of U2 pins 9 and 10 in this configuration."
+ },
+ "s3:H14": {
+  "title": "TPS54331 bootstrap capacitor is 10 nF instead of 100 nF",
+  "judge": "harmless by design",
+  "old": "confirmed defect",
+  "new": "confirmed defect",
+  "agent": "real defect",
+  "margin": {
+   "board_value": "10 nF (X7R, 50 V, LCSC C57112)",
+   "recommended": "0.1 \u00b5F ceramic, X7R or X5R (stated by TI as required)",
+   "cost": "The capacitor stores one tenth of the specified charge, so BOOT-PH ripple per switching cycle is larger, with a risk of weak high-side drive or forced refresh and output disturbance, particularly in dropout, at start-up or across load and temperature."
+  },
+  "bench_check": {
+   "setup": "Power the mainboard from a 24 V bench supply and test the 5 V rail at no load, light load and the highest expected load, including repeated power-ups. Use a differential probe, or two ground-referenced scope channels with math subtraction, across C2.",
+   "measure": "BOOT-to-PH voltage (minimum value and droop during each high-side on-time), the PH waveform, and 5 V output voltage and ripple. Repeat with C2 replaced by 100 nF for comparison.",
+   "pass_if": "BOOT-PH stays well above the roughly 2.1 V typical BOOT UVLO, PH shows no unexplained skipped or truncated pulses under load, and 5 V stays in regulation. A pass on one board does not make 10 nF compliant, so fit 100 nF.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "4 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote says that a 10 nF bootstrap capacitor causes the high-side gate drive to droop or be insufficient. The quotes state the 0.1 \u03bcF requirement but not what happens when it is not met, and give no boot charge or current figures to calculate it from.; No evidence shows that the converter actually switches unreliably, that its output misbehaves under any load, or that any part is overstressed. What is proven is a departure from a mandatory datasheet requirement."
+ },
+ "s3:H15": {
+  "title": "Video output coupling capacitor C38 is installed with reversed polarity",
+  "judge": "real defect",
+  "old": "confirmed defect",
+  "new": "confirmed defect",
+  "agent": "real defect",
+  "margin": {
+   "board_value": "Reverse DC bias on C38 equal to the average voltage at Net-(C38-Pad2) minus that at J1; not measured, and expected to be of the order of a volt (estimate).",
+   "recommended": "No reverse voltage: C38's positive terminal should be on Net-(C38-Pad2) and its negative terminal on J1.",
+   "absolute_limit": "No reverse voltage allowed according to Murata's polymer cautions; a KEMET A750 figure could not be retrieved.",
+   "cost": "Risk of higher leakage, loss of capacitance and shortened life or failure of C38, which would degrade or lose the video output."
+  },
+  "bench_check": {
+   "setup": "Power the board with C38 fitted as drawn, connect the usual monitor (or a 75 ohm resistor from J1 centre to ground), and display both a mostly dark and a mostly bright screen.",
+   "measure": "With a multimeter on DC, or a DC-coupled scope, measure from C38 pin 1 (red lead, marked +) to C38 pin 2 (black lead); also check that the fitted capacitor's polarity marking matches the schematic.",
+   "pass_if": "The reading stays at 0 V or positive at all times; a steady negative reading confirms reverse bias, and the fix is to fit C38 the other way round.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "4 of 4 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote or netlist line states that pin 1 of C38 (Device:C_Polarized_US, or its footprint) is the positive terminal.; The DC voltage on Net-(C38-Pad2) is not established: VCC, the values of R3, R5, R9 and R10, the base drive and Q1's behaviour are not given or quoted.; The DC voltage on the J1 side is not established, because it depends on the off-board load or cable.; Nothing ties the README's '47 uF, 25V, Electrolytic or Organic Polymer' line to C38 or identifies the actual part fitted."
+ },
+ "s3:H16": {
+  "title": "BOOT0 (PB8) of the STM32F042 is left floating",
+  "judge": "harmless by design",
+  "old": "probably fine, unproven",
+  "new": "probably fine, unproven",
+  "agent": "harmless by design",
+  "margin": null,
+  "bench_check": {
+   "setup": "Program a built board with the project firmware and let it run once. Connect an ST-Link to P2 (SWDIO, SWCLK, NRST, GND, 3V3).",
+   "measure": "Read the user option byte with STM32CubeProgrammer. Then power-cycle at least 20 times, including some with a 10 k\u03a9 resistor temporarily pulling U4 pin 1 to 3V3, and check which USB device enumerates.",
+   "pass_if": "BOOT_SEL reads 0 and nBOOT0 reads 1, and every power-up, including those with pin 1 pulled high, enumerates as the CDC virtual COM port rather than the STM32 DFU device.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "the agent says harmless by design, but HS clears a finding only on proof; 4 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: Which option-bit values disable the BOOT0 pin and select user flash. The header defines only give names and bit values, and quote 1 does not say which state disables the pin.; That this board's U4 has its option bytes programmed that way, by firmware or a production step. No quote shows any code or procedure that does so.; That the floating pin does no harm at first power-up and during programming, with the factory option bytes, before any change takes effect.; That the setting persists at every later reset, including the `boot` command reset and after reflashing or a mass erase."
+ },
+ "s3:H17": {
+  "title": "Q1 gate has no pull-down while PB0 is high-impedance",
+  "judge": "harmless by design",
+  "old": "confirmed defect",
+  "new": "decide on the bench",
+  "agent": "depends on conditions",
+  "margin": null,
+  "bench_check": {
+   "setup": "Power a built board with SENT_TX_OUT (J1 pin 1) pulled up to 3.3 V or 5 V through about 10 k\u03a9, unless the board's own pull-up is already connected. Test four cases: cold plug-in, NRST held low, USB DFU bootloader mode, and NRST asserted repeatedly while the firmware is transmitting SENT.",
+   "measure": "Scope SENT_TX_OUT, triggering on any fall, and hold each static state for at least 60 s, also touching the board and switching nearby loads. Check the gate voltage only with a 10x probe or higher impedance, remembering that a 10 M\u03a9 probe itself discharges the floating gate.",
+   "pass_if": "SENT_TX_OUT stays at the pull-up voltage in all four cases, with no dips or sustained low while PB0 is undriven. A low level in any case confirms the problem, and a pull-down of about 100 k\u03a9 from gate to GND should remove it.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "5 of 5 quoted sources verified by HS"
+ },
+ "s3:H18": {
+  "title": "TP4056 TEMP pin is left floating (wired only to header K4)",
+  "judge": "cannot tell",
+  "old": "confirmed defect",
+  "new": "decide on the bench",
+  "agent": "depends on conditions",
+  "margin": null,
+  "bench_check": {
+   "setup": "Take a V1.2.0 board with nothing on K4, connect a partly discharged single Li-ion cell (about 3.7 V) to the battery connector, and power it from 5 V with a current meter in the supply lead. Repeat at both ends of the supply range (4.5 V and 5.5 V), after handling or touching K4, and then with K4 jumpered to GND.",
+   "measure": "Input or battery charge current, the red CHRG LED, and the TEMP voltage relative to VCC using a high-impedance probe (the probe itself can pull a floating pin, so judge mainly by current and LED).",
+   "pass_if": "With K4 open, the board charges steadily at about the programmed current (500 mA by default) in every trial, as it does with K4 grounded. Any absent, intermittent or touch-sensitive charging with K4 open that grounding cures confirms the defect.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "4 of 5 quoted sources verified by HS"
+ },
+ "s3:H19": {
+  "title": "SW3 and R7 are wired to GPIO33, which the ESP32-S3R8 uses for its in-package octal PSRAM",
+  "judge": "real defect",
+  "old": "confirmed defect",
+  "new": "confirmed defect",
+  "agent": "real defect",
+  "margin": {
+   "board_value": "SW3 shorts GPIO33 (SPIIO4) directly to GND when pressed, with a 10k pull-up (R7) to +3V3",
+   "recommended": "No external circuit on GPIO33 with ESP32-S3R8; move SW3 and R7 to a free GPIO (GPIO21, pin 27, matches current firmware)",
+   "cost": "The button is unusable with PSRAM enabled (current firmware reads GPIO21 instead), and pressing it risks corrupted PSRAM data, crashes and contention current on the data line."
+  },
+  "bench_check": {
+   "setup": "Power a built board over USB and flash a test sketch with PSRAM set to OPI PSRAM that continuously writes and verifies a large PSRAM buffer, without calling pinMode on GPIO33, and reports errors over USB serial.",
+   "measure": "Scope GPIO33 at SW3 pin 2 to see PSRAM bus activity, then press SW3 repeatedly while watching the error count and for resets. Separately, run current firmware and check whether pressing SW3 does anything.",
+   "pass_if": "The finding is refuted only if GPIO33 shows no memory activity, there are no data errors or resets while SW3 is pressed or held, and the firmware can read the button; bus toggling with errors or crashes on pressing confirms it.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "4 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: The firmware running on this board enables and uses the in-package octal PSRAM.; With PSRAM in use, IC1 actively drives GPIO33 as SPIIO4 at times when SW3 could be pressed.; Pressing SW3 during PSRAM traffic corrupts data, crashes the firmware or overstresses the pin driver.; With PSRAM in use, SW3 cannot be read as a user input on GPIO33."
+ },
+ "s3:H20": {
+  "title": "U2 (4.6 V buck) enable floats while GPIO1 is not driven",
+  "judge": "harmless by design",
+  "old": "confirmed defect",
+  "new": "decide on the bench",
+  "agent": "depends on conditions",
+  "margin": null,
+  "bench_check": {
+   "setup": "Power the built board from a current-limited 5 V supply. Put 10x scope probes on the U2 output (after L5) and on GPIO1 at R11, and avoid probing EN directly because the probe's 10 Mohm would bias the floating node. Capture cold power-up, then hold SW1 (reset), and also enter download mode so that firmware never drives GPIO1.",
+   "measure": "The U2 output voltage against time during power-up, while reset is held and in download mode, compared with the moment GPIO1 goes high. Repeat several times, including while touching near R11 and warming the board.",
+   "pass_if": "The output stays near 0 V until GPIO1 is driven high, then rises once and cleanly to about 4.6 V, with no partial turn-on or chatter in any run. A pass covers only the boards and conditions tested; a pull-down on EN would remove the dependence.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "5 of 5 quoted sources verified by HS"
+ },
+ "s3:H21": {
+  "title": "Three of the four USB-C ground pins are not connected to GND",
+  "judge": "harmless by design",
+  "old": "confirmed defect",
+  "new": "confirmed defect",
+  "agent": "reduced margin",
+  "margin": {
+   "board_value": "1 of 4 receptacle ground contacts (A1) on GND, plus the shield (S1)",
+   "recommended": "All 4 ground contacts (A1, A12, B1, B12) on GND, per the standard Type-C pinout; exact specification wording not verified",
+   "cost": "A1 and the shell carry the whole return current, which can mean more contact heating and voltage drop at high load and a poorer USB and EMI return path."
+  },
+  "bench_check": {
+   "setup": "With power off, check continuity from A12, B1 and B12 to GND. Then power the board through a USB-C cable and run the heaviest load (display at full brightness, Wi-Fi transmitting, microSD active), repeating with the plug flipped.",
+   "measure": "Input current with an inline USB-C meter; voltage drop from the source-end ground to board GND; connector temperature after 15 minutes; USB enumeration and a sustained data transfer in both orientations.",
+   "pass_if": "Continuity confirms only whether the three pins are open (a fix makes all read about 0 ohm). The as-built board is acceptable if input current stays below about 1 A (a conservative engineering threshold, not a quoted rating), ground drop stays below 0.25 V, the connector rises less than 30 \u00b0C, and USB runs without disconnects or errors.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "the agent calls this reduced margin, but HS could not prove the rule missed is only a recommendation, so it stays a defect; 5 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote states a rule for how the receptacle's four ground pins must or should connect to board ground. Quote 5 concerns connecting ground pins together within a USB Type-C plug, and quotes 3 and 4 only list pin names or numbers.; No quote words the missed rule as recommended or typical. The only normative wording quoted is \"shall\" (quote 5), which is mandatory language and applies to the plug, so it does not show that the board misses only a recommendation."
+ },
+ "s2:G05": {
+  "title": "ATmega328P AVCC (pin 18) is not connected",
+  "judge": "real defect",
+  "old": null,
+  "new": "confirmed defect",
+  "agent": "real defect",
+  "margin": {
+   "board_value": "AVCC open: no external supply (voltage undefined)",
+   "recommended": "AVCC connected to VCC (+5V), through a low-pass filter when the ADC is used",
+   "cost": "Pot readings may be wrong, noisy, drifting or different from chip to chip, and PC0-PC3 are left without their intended supply."
+  },
+  "bench_check": {
+   "setup": "Power an unmodified board from USB (5 V) with the firmware flashed, and connect a MIDI monitor to the MIDI output.",
+   "measure": "With a multimeter, measure U1 pin 18 and pin 4 to GND, and pin 20 (AREF) while the pots are being read. Sweep each pot end to end and log the CC values, then bridge pin 18 to +5V (ideally with 100 nF from pin 18 to GND) and repeat.",
+   "pass_if": "The as-built board passes only if pin 18 is within 0.3 V of pin 4 and every pot sweeps smoothly and stably from 0 to 127. A floating or low pin 18, or readings that change after the bridge is added, confirms the defect.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "4 of 5 quoted sources verified by HS"
+ },
+ "s2:G06": {
+  "title": "USB-C power input has no CC pull-down resistors",
+  "judge": "real defect",
+  "old": null,
+  "new": "confirmed defect",
+  "agent": "real defect",
+  "margin": {
+   "board_value": "CC1 (A5) and CC2 (B5) open; no Rd",
+   "recommended": "A separate 5.1 k\u03a9 resistor from each of CC1 and CC2 to GND",
+   "cost": "The board does not start from a compliant USB-C source over a C-to-C cable and works only from sources that drive VBUS without detecting Rd, such as a USB-A port with an A-to-C cable."
+  },
+  "bench_check": {
+   "setup": "With the board unpowered, check resistance from A5 and from B5 to GND (at the pads or through a Type-C breakout). Then connect it to a USB-C charger with a C-to-C cable, in both plug orientations, and repeat with an A-to-C cable as a control.",
+   "measure": "CC-to-GND resistance on each pin, and DC voltage between +5V (for example J2 pin 2) and GND with each cable.",
+   "pass_if": "Each CC pin reads about 5.1 k\u03a9 to GND and +5V reads about 5 V with the C-to-C cable in both orientations. The finding is confirmed if the CC pins read open and +5V stays near 0 V on C-to-C but reads about 5 V on A-to-C.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "4 of 5 quoted sources verified by HS"
+ },
+ "s2:G12": {
+  "title": "Magnetic buzzer switched by Q5 has no flyback diode",
+  "judge": "real defect",
+  "old": null,
+  "new": "decide on the bench",
+  "agent": "depends on conditions",
+  "margin": null,
+  "bench_check": {
+   "setup": "Power a built board normally and drive BUZZER_PWM with the firmware's buzzer tone, or a 3.3 V, 2.7 kHz, 50% square wave with IO35 not also driving the net. Put a 10x scope probe on Q5 drain (pin 3) with a short ground spring to Q5 source, with scope bandwidth at least 100 MHz.",
+   "measure": "Peak drain voltage and ringing at each turn-off, including the first and last cycles of a tone and a supply of 3.3 V at the highest duty cycle the firmware uses. Look for a flat-topped clamp, which indicates avalanche.",
+   "pass_if": "The peak stays below 30 V (preferably below about 24 V) with no flat-topped avalanche clamp. A peak at or above 30 V or a clamped top fails, and a diode such as the 1N5819WS already in the BOM should be added across BUZ1 with its cathode to +3V3.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "5 of 5 quoted sources verified by HS"
+ },
+ "s2:G13": {
+  "title": "Buzzer MOSFET gate floats while the ESP32 is in reset",
+  "judge": "real defect",
+  "old": null,
+  "new": "unconfirmed",
+  "agent": null,
+  "margin": null,
+  "bench_check": null,
+  "why": "the research agent gave no usable answer (claude_cli_usage_limit)"
+ },
+ "s2:G14": {
+  "title": "RTC powered from VSYS while its I2C bus is pulled up only to 3.3 V",
+  "judge": "real defect",
+  "old": null,
+  "new": "decide on the bench",
+  "agent": "depends on conditions",
+  "margin": null,
+  "bench_check": {
+   "setup": "Power the board from USB, including a source at the high end of the USB voltage range (or a bench supply on VBUS at 5.25 V) with light load, then repeat on battery only. Run firmware or a test sketch that repeatedly writes and reads back PCF8563 registers at address 0x51.",
+   "measure": "With a multimeter, measure VSYS at U5 pin 8; with a scope, measure the SDA and SCL high levels at U5 pins 5 and 6. Count NACKs and read-back errors over several thousand transfers, ideally also warm and cold.",
+   "pass_if": "The design meets the datasheet only if the bus high level is at least 0.7 \u00d7 the measured VSYS (for 3.27 V, VSYS no higher than about 4.67 V). Error-free transfers above that show this one unit works, but not that every part is guaranteed to.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "5 of 5 quoted sources verified by HS"
+ },
+ "s2:G23": {
+  "title": "CH340E V3 is driven by the external 3.3 V regulator when VCC is switched to 5 V",
+  "judge": "real defect",
+  "old": null,
+  "new": "confirmed defect",
+  "agent": "reduced margin",
+  "margin": {
+   "board_value": "In 5 V mode, V3 is tied through 0R to the AP2112K-3.3 output (nominal 3.3 V) while VCC is 5 V.",
+   "recommended": "V3 connected only to a 0.1 uF decoupling capacitor when VCC is 5 V.",
+   "absolute_limit": "No V3-specific rating found; pin voltage row VIO is -0.5 V to VCC+0.5 V, and VCC is -0.5 V to 6.0 V.",
+   "cost": "Any mismatch between the CH340's internal regulator and the LDO can cause an unspecified current into or out of V3, adding some heat and putting the chip outside its documented 5 V configuration."
+  },
+  "bench_check": {
+   "setup": "Set SW1 to 5 V and power from USB. First remove R4 and read V3 (U1 pin 10) and VREG1 output (/VOUT) separately; then fit a milliammeter or a 1 ohm sense resistor in place of R4. D2 also hangs on +3V3, so lift it or account for its current, since with R4 removed it loads V3.",
+   "measure": "The free V3 voltage with D2 lifted, the LDO output voltage, and the current through the R4 position both idle and during continuous serial transfer.",
+   "pass_if": "The current attributable to V3 (excluding D2) is only a few mA or less, V3 stays near 3.3 V, U1 does not warm noticeably, and USB enumeration and UPDI programming work. The few-mA threshold is an engineering judgement, not a datasheet limit.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "the agent calls this reduced margin, but HS could not prove the rule missed is only a recommendation, so it stays a defect; 4 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote states that the V3 connection rule is only recommended or typical. Quote 1 says \"should connect\", and the pin description in quote 2 gives a direct instruction (\"connect to 0.1uF decoupling capacitor when VCC is 5V\"). Neither labels it as optional, recommended or typical, so the evidence does not show that it is not a requirement."
+ },
+ "s2:G26": {
+  "title": "MCP3008 runs from 5 V, so DOUT drives 5 V into the Raspberry Pi MISO pin",
+  "judge": "real defect",
+  "old": null,
+  "new": "confirmed defect",
+  "agent": "real defect",
+  "margin": {
+   "board_value": "U1 VDD and VREF at +5 V; DOUT high of at least 4.1 V, expected near 5 V into a high-impedance input, applied directly to GPIO9",
+   "recommended": "3.3 V logic at GPIO9, by a divider or level shifter on D_OUT, or by running U1 VDD from 3.3 V (VREF and the analog input scaling would then need revisiting, since the pots and CV clamps use +5 V)",
+   "absolute_limit": "Raspberry Pi documentation says GPIO pins are not 5 V tolerant; I found no numeric GPIO absolute maximum in a Raspberry Pi source",
+   "cost": "The SoC input is overdriven whenever DOUT is high, risking permanent damage to GPIO9 or the Raspberry Pi even if the board appears to work at first."
+  },
+  "bench_check": {
+   "setup": "Leave the Pi unplugged from J8. Power the board's +5V and GND from a current-limited 5 V bench supply. Drive CS, CLK and D_IN with 3.3 V signals from a spare microcontroller or signal source to run repeated MCP3008 conversions, with one analog channel turned to full scale. Load D_OUT only with the scope probe. If U1 does not respond to 3.3 V inputs at a 5 V supply, drive them through a level shift",
+   "measure": "Scope the high level of D_OUT at J8 pin 21 during the data bits, and also measure the +5V rail.",
+   "pass_if": "D_OUT never exceeds 3.3 V. A reading near the 5 V rail confirms the defect.",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "3 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote gives the Raspberry Pi GPIO input voltage limit or says it is not 5 V tolerant, so overstress is not shown.; No quote or standing fact establishes that the +5V net actually carries about 5 V, since its source is off the board; this rests only on the net and pin names.; No quote covers the firmware or software that selects and clocks the ADC so that Dout is driven high.; No quote shows that the Pi side of header pin 21 lacks protection that would make the drive level safe."
+ },
+ "s2:G28": {
+  "skipped": "schematic only",
+  "judge": "real defect"
+ },
+ "s2:G30": {
+  "title": "U10 unused select input S2 is left floating",
+  "judge": "real defect",
+  "old": null,
+  "new": "probably fine, unproven",
+  "agent": "harmless by design",
+  "margin": null,
+  "bench_check": {
+   "setup": "Power a built board at 3.3 V with audio on the jack. On a part-built or rework board, put a microammeter in series with U10 pin 10 (VCC).",
+   "measure": "Record U10 supply current with S2 (pin 7) floating, then with pin 7 temporarily tied to GND. In both states, toggle MIC_LINE_SELECT and check the signal path from the jack to ADC_IN or MIC_AMP_IN with a scope, including while touching near pin 7.",
+   "pass_if": "Channel 1 switches correctly with no added noise or clicks, and floating S2 changes the supply current by no more than a few tens of \u00b5A (a practical threshold chosen here, not a datasheet limit).",
+   "status": "proposed by the agent; not run"
+  },
+  "why": "the agent says harmless by design, but HS clears a finding only on proof; 2 of 4 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote states that S2 controls only channel 2 and is independent of channel 1. Quote 1 describes nB0/nB1 connections but not which select pin controls which channel.; No quote shows that S2 has an internal pull resistor or otherwise cannot float to mid-level, or that the extra supply current at a mid-level input is harmlessly small at 3.3 V.; No quote shows that random or slow transitions on S2 cannot couple into channel 1 or harm the device. Quote 2 gives a SEL frequency and edge-rate limit for 4.5 V operation only and says nothing about the effect of a floating input at 3.3 V."
+ },
+ "s2:G32": {
+  "skipped": "schematic only",
+  "judge": "real defect"
+ }
+}

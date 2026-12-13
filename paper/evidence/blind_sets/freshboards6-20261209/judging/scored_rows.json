@@ -1,0 +1,466 @@
+[
+ {
+  "id": "F01",
+  "group": "A",
+  "board": "bitaxe-hex",
+  "pass": "model_read",
+  "title": "Level shifter DIR4 input floating",
+  "hs": "confirmed defect",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F02",
+  "group": "A",
+  "board": "bitaxe-hex",
+  "pass": "model_read",
+  "title": "TPS546D24 DRTN pin not connected to AGND",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F03",
+  "group": "A",
+  "board": "bitaxe-hex",
+  "pass": "model_read",
+  "title": "SMBALERT# has no pull-up",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F04",
+  "group": "A",
+  "board": "bitaxe-hex",
+  "pass": "power",
+  "title": "U3 EN/UVLO divider may hold the core converter off at a 12 V input",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F05",
+  "group": "A",
+  "board": "duet3-expansion-1hcl",
+  "pass": "model_read",
+  "title": "U6 buck converter EN_SYNC pin left unconnected",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F06",
+  "group": "A",
+  "board": "duet3-mainboard-6hc",
+  "pass": "model_read",
+  "title": "U19 SPI/DATA_RDY level buffer is powered from 5V_INT but sits between 3.3V logic and the SBC connector",
+  "hs": "cleared: schematic only",
+  "judge": "schematic only"
+ },
+ {
+  "id": "F07",
+  "group": "A",
+  "board": "duet3-mainboard-6hc",
+  "pass": "model_read",
+  "title": "Ethernet jack yellow LED anode is on the PHY reset net",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F08",
+  "group": "A",
+  "board": "duet3-mainboard-6hc",
+  "pass": "model_read",
+  "title": "5V buck converter U14 EN_SYNC pin left unconnected",
+  "hs": "unconfirmed",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F09",
+  "group": "A",
+  "board": "faultycat",
+  "pass": "power",
+  "title": "U4 VCCA (/VREFOUT) is not connected to any supply and is not what SW7 routes the 1V8/3V3 rails to",
+  "hs": "decide on the bench",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F10",
+  "group": "B",
+  "board": "imagescribbler",
+  "pass": "model_read",
+  "title": "W65C02 BE input has no tie unless JP4 is bridged",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F11",
+  "group": "B",
+  "board": "imagescribbler",
+  "pass": "model_read",
+  "title": "RAM A11 is not connected to the address bus unless JP2 is bridged",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F12",
+  "group": "A",
+  "board": "inkplate-10",
+  "pass": "model_read",
+  "title": "ESP32 strapping pin IO12 (MTDI) is pulled up through the SD-card MISO pull-up",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F13",
+  "group": "A",
+  "board": "inkplate-10",
+  "pass": "power",
+  "title": "CH340C TXD (5 V domain) drives the ESP32 RXD0 pin directly, including while 3V3 is off",
+  "hs": "unconfirmed",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F14",
+  "group": "A",
+  "board": "ldo-leviathan-v13",
+  "pass": "model_read",
+  "title": "TMC5160 12VOUT regulators paralleled with each other and with PS2's 12V output",
+  "hs": "unconfirmed",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F15",
+  "group": "A",
+  "board": "ldo-leviathan-v13",
+  "pass": "model_read",
+  "title": "TMC2209 VREF pins left floating on all five drivers",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F16",
+  "group": "A",
+  "board": "ldo-leviathan-v13",
+  "pass": "model_read",
+  "title": "NeoPixel buffer driven from 3.3V logic while powered at 5V",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F17",
+  "group": "A",
+  "board": "ldo-leviathan-v13",
+  "pass": "power",
+  "title": "Fan indicator LED resistor overloaded when the fan header is set to 24 V",
+  "hs": "unconfirmed",
+  "judge": "real defect"
+ },
+ {
+  "id": "F18",
+  "group": "A",
+  "board": "mch2022-badge",
+  "pass": "input_overdriven",
+  "title": "U13 on 5 V drives U3 on 3.3 V",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F19",
+  "group": "B",
+  "board": "megacd-837-8952",
+  "pass": "model_read",
+  "title": "Edge-connector supply VCC is not connected to the VCC2 rail that powers the board",
+  "hs": "decide on the bench",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F20",
+  "group": "B",
+  "board": "megacd-837-8952",
+  "pass": "model_read",
+  "title": "Two outputs drive ~{RAS2} (IC2 and IC17 Q), joined to the connector net by R10",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F21",
+  "group": "B",
+  "board": "megacd-837-8952",
+  "pass": "model_read",
+  "title": "50 MHz oscillator enable pin left floating",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F22",
+  "group": "B",
+  "board": "megacd-837-8952",
+  "pass": "power",
+  "title": "MB3790 charges BT1, whose value 'AL2032' may not be a rechargeable cell",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F23",
+  "group": "A",
+  "board": "mlab-lion2cell02",
+  "pass": "model_read",
+  "title": "Buck feedback divider sets about 4.07 V on the rail named +3.3V",
+  "hs": "decide on the bench",
+  "judge": "real defect"
+ },
+ {
+  "id": "F24",
+  "group": "A",
+  "board": "mlab-lion2cell02",
+  "pass": "model_read",
+  "title": "LEDs on the bq40z50 LED pins have no current-limit resistors",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F25",
+  "group": "A",
+  "board": "mlab-solarminibat01",
+  "pass": "model_read",
+  "title": "Battery NTC network has no path to ground, so the TS pin cannot sense temperature",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F26",
+  "group": "B",
+  "board": "opentendo-toploader",
+  "pass": "model_read",
+  "title": "C3 audio coupling capacitor appears to be fitted backwards",
+  "hs": "cleared: schematic only",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F27",
+  "group": "B",
+  "board": "pc-engine-duo",
+  "pass": "power",
+  "title": "DATA2 is driven from +5VD into IC201, which runs from the lower +5VL rail",
+  "hs": "unconfirmed",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F28",
+  "group": "B",
+  "board": "scopetrex",
+  "pass": "model_read",
+  "title": "CPU clock outputs E and Q driven against the 74LS112 outputs",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F29",
+  "group": "B",
+  "board": "scopetrex",
+  "pass": "model_read",
+  "title": "C104 470uF electrolytic reversed on the negative converter output",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F30",
+  "group": "B",
+  "board": "scopetrex",
+  "pass": "model_read",
+  "title": "C122 220uF electrolytic polarity wrong on -12VA",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F31",
+  "group": "B",
+  "board": "scopetrex",
+  "pass": "model_read",
+  "title": "C213 100uF electrolytic polarity on -5VA",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F32",
+  "group": "B",
+  "board": "scopetrex",
+  "pass": "model_read",
+  "title": "AY-3-8910 and AY-3-8912 both wired to the same buses and outputs",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F33",
+  "group": "B",
+  "board": "scopetrex",
+  "pass": "input_left_open",
+  "title": "U207 (W65C22S6TPG) input CB1 is left open",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F34",
+  "group": "B",
+  "board": "sgb-plus-mbc5",
+  "pass": "model_read",
+  "title": "X2 clock oscillator has no power or ground connection",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F35",
+  "group": "B",
+  "board": "sgb-plus-mbc5",
+  "pass": "model_read",
+  "title": "Two CIC lock-out chips drive the same cartridge CIC lines",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F36",
+  "group": "B",
+  "board": "sgb-plus-mbc5",
+  "pass": "model_read",
+  "title": "74LVC1G332 pin assignment may not match the SC-70-6 package pinout",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F37",
+  "group": "A",
+  "board": "smartknob-view-base",
+  "pass": "model_read",
+  "title": "Two 3.3V regulators with outputs tied together on +3V3",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F38",
+  "group": "A",
+  "board": "smartknob-view-base",
+  "pass": "model_read",
+  "title": "U6 AP2114H pin mapping probably wrong (symbol is AP7361C: VI/GND/VO)",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F39",
+  "group": "A",
+  "board": "sparkfun-gnssdo",
+  "pass": "power",
+  "title": "PoE dummy-load resistor R36 (49.9 ohm, 1206) dissipates about 0.5 W continuously",
+  "hs": "unconfirmed",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F40",
+  "group": "A",
+  "board": "sparkfun-gnssdo",
+  "pass": "power",
+  "title": "PCA9306 VREF2 is tied to VCCIO, which equals VREF1 when SW4 selects 3.3 V",
+  "hs": "confirmed defect",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F41",
+  "group": "A",
+  "board": "sparkfun-gnssdo",
+  "pass": "power",
+  "title": "mosaic-T 2V8_IN left unconnected while 2V8_OUT feeds only external loads",
+  "hs": "unconfirmed",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "K02",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K03",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K04",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K05",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K07",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K08",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K09",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K12",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K14",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K15",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K16",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K17",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K18",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K19",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K20",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K21",
+  "kind": "hunter-only",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "K22",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K23",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K24",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ }
+]

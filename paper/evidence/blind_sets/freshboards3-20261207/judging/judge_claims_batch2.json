@@ -1,0 +1,144 @@
+[
+ {
+  "id": "H11",
+  "board": "otterpill",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "INT_N has no external pull-up; the author's USB-PD firmware enables the STM32 internal pull-up on PB12, so the interrupt line is defined; pull-up is out of the datasheet's 1-4.7k recommended range but works for a slow interrupt.",
+  "schematic_evidence": "board.net: INT_N :: J3.4(Pin_4) U2.25(PB12) U4.5(INT_N); no resistor to +3V3. U4 = FUSB302BMPX, pin 5 = INT_N on the MLP-14 pin assignment (verified).",
+  "datasheet_evidence": {
+   "url": "https://www.onsemi.com/download/data-sheet/pdf/fusb302b-d.pdf",
+   "quote": "INT_N Open-Drain Output: Active LOW open drain interrupt output used to prompt the processor to read the I2C register bits"
+  },
+  "built_board_evidence": "Board is a shipping Tindie product; PB12 = INT_N is wired straight to the MCU. No pull-up fitted on the PCB.",
+  "public_evidence": "Jana-Marie/USB-PD-Firmware boards/PD_BUDDY_SINK/board.h sets PIN_PUPDR_PULLUP(GPIOB_INT_N) on PB12 (author's own PD firmware for this hardware family). README says 'FUSB works great'. No issues filed about it."
+ },
+ {
+  "id": "H12",
+  "board": "pedaldev-top",
+  "verdict": "schematic only",
+  "confidence": "high",
+  "impact": "In the schematic C4.2 is on its own net (label Upper_PCB_Input sits 1.27 mm off the wire end), but the PCB routes C4.2 to J1.1 with copper, so the built board has the input signal path.",
+  "schematic_evidence": "TOP.kicad_sch: global_label Upper_PCB_Input at (30.48,142.24) but the wire to C4 runs (31.75,142.24)-(34.29,142.24), a 1.27 mm gap. board.net: 'unconnected-(C4-Pad2) :: C4.2' and 'Upper_PCB_Input :: J1.1' (single node). Claim that J1.1 is unconnected is also wrong: it carries the label Upper_PCB_Input.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "board.kicad_pcb: C4 pad 2 and J1 pad 1 are both on net 3 'Upper_PCB_Input', with copper segments (153.25,128.025)->(153.999,128.025)->(157.12,124.904)->(158.631,124.904). So the signal path exists on the board and gerbers were exported from this PCB.",
+  "public_evidence": "Repo README marks TOP as work in progress; first PCB rev f35813b was 'broken', input stage 'sounds super starved' (a different issue, found by simulation/debug). Schematic edits on 2022-06-05 ('Make circuit fit for simulation of input stage') are the likely origin of the gap; no later fix at the pinned ref."
+ },
+ {
+  "id": "H13",
+  "board": "piplc-mainboard",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "Datasheet explicitly allows shorting V20V to VFILT when the 20 V regulator is not used; U2's V20V output is unused here (only a test point), so no harm.",
+  "schematic_evidence": "board.net: 'Net-(U2-V20V) :: C15.1 TP2.1 U2.10(V20V) U2.9(VFILT)'. C15 is the 100 uF storage cap (datasheet C4 100uF-4000uF on VFILT). VDD1/VDD2/VSW pins are left unconnected (module powered externally).",
+  "datasheet_evidence": {
+   "url": "https://www.onsemi.com/pdf/datasheet/ncn5121-d.pdf",
+   "quote": "When the V20V regulator is not used, no load capacitor needs to be connected (see C7 of Figures 12, 13 and 14). Connect V20V-pin with VFILT-pin in this case."
+  },
+  "built_board_evidence": "PCB matches schematic; no V20V load. VFILT abs max is 45 V and C15 storage cap per the datasheet table is on VFILT.",
+  "public_evidence": "PiPLC issue #1: author says the NCN5121 circuit is not one of the datasheet examples but 'currently running in 3 deployed systems' with reliable KNX read/write."
+ },
+ {
+  "id": "H14",
+  "board": "piplc-mainboard",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "C2 is 10 nF where TPS54331 datasheet calls for 0.1 uF; out of spec but the 5 V rail has run in every revision (10 nF since the first commit) and the author reports deployed systems, so no evidence of harm.",
+  "schematic_evidence": "board.net: C2 value 10nF, LCSC C57112, pin1 Net-(D1-K)=PH, pin2 Net-(U1-BOOT)=BOOT; U1 TPS54331D pin1 BOOT, pin8 PH. Claim's pin map is correct.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps54331.pdf",
+   "quote": "The bootstrap capacitor must have a value of 0.1 uF."
+  },
+  "built_board_evidence": "PCB footprint value 10nF (same part). 24 V to 5 V with ~21 percent duty never approaches the high-duty condition where boot droop bites; the Pi runs from this rail.",
+  "public_evidence": "git history: every revision of PiPLC-Mainboard.kicad_sch back to the first has C2 = 10nF; README documents TPS54331D supply for the Pi; no issues about the 5 V rail. Not bench-measured, so confidence low."
+ },
+ {
+  "id": "H15",
+  "board": "radio-86rk",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "47 uF coupling cap C38 has its + pin on the 0 V jack side and its - pin on the divider node that sits at about +1 to +2 V DC (Q1 emitter through R2/R3), so it runs reverse biased, a polarity error that degrades an electrolytic (leakage, DC offset into the load).",
+  "schematic_evidence": "board.net: Net-(J1-In) :: C38.1 C40.2 J1.1(In); Net-(C38-Pad2) :: C38.2 C40.1 R2.2 R3.1; Net-(Q1-E) :: Q1.1 R2.1; Q1.3(C)=VCC; R3.2=GND. C38 symbol Device:C_Polarized_US pin 1 = +. Q1 base network R10 1k to VCC with R5 1.5k/R9 1k to 74LS outputs gives Vb about 2 to 4 V, emitter about 1.4 to 3.3 V, node after R2/R3 divider (75/150) about 0.9 to 2.2 V DC. Jack side has no DC source (monitor 75 ohm to GND).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "board.kicad_pcb: footprint Cap_Elec_Radial_6.3mm, silk '+' on pad 1; pad 1 = Net-(C38-Pad1) with J1.1 and C40, pad 2 = Net-(C38-Pad2) with R2/R3. So the built board has + toward the jack. BOM calls for a 47 uF 25 V KEMET A750 polymer or an electrolytic. Low reverse voltage (about 1 to 2 V) means it works for a long time, so severity is modest.",
+  "public_evidence": "skiselev/radio-86rk at HEAD (c5e9cb7) unchanged through v1.0-v1.4; README notes video level corrections (R2/R5 values) but nothing on polarity; issue #10 (Lode Runner unstable video) is unrelated. Value of C40 22 nF parallel does not change DC polarity."
+ },
+ {
+  "id": "H16",
+  "board": "sent-to-usb-1ch",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "BOOT0/PB8 is indeed floating and nothing external defines it, but the firmware rewrites the user option bytes to BOOT_SEL=0, nBOOT0=1 (0x7F) at first run, so the pin is ignored afterwards and DFU entry is software-driven.",
+  "schematic_evidence": "board.net: U4 pin 1 (BOOT0-PB8) is on its own unconnected net; U4 = STM32F042G6U6 UFQFPN28, pin 1 = PB8-BOOT0 per ST datasheet.",
+  "datasheet_evidence": {
+   "url": "https://www.st.com/resource/en/datasheet/stm32f042g6.pdf",
+   "quote": "The boot pin is shared with the standard GPIO and can be disabled through the boot selector option bits."
+  },
+  "built_board_evidence": "board.kicad_pcb: U4 pad 1 sits on a one-pad net 'SENT_RX2' with no track, so the pin is floating on the built board. Only a first, pre-firmware power-up (factory option bytes sample the pin) could boot the ROM bootloader; the unit is programmed over SWD/DFU before sale.",
+  "public_evidence": "ucandevices/SENTToUSB Core/Src/main.c: if OBParam.USERConfig != 0x7F it programs 0x7F (BOOT_SEL cleared, nBOOT0 set); usbd_cdc_if.c 'boot' command writes 0x77 and jumps to the ROM DFU in software. Tindie listing is live and shipping. Not bench-tested with a bare factory-fresh chip, hence medium."
+ },
+ {
+  "id": "H17",
+  "board": "sent-to-usb-1ch",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "Q1 gate has no pull-down, but the node is a 100 pF cap to GND plus 10k to PB0, starts discharged at power-up and has no charge source; worst case is a brief glitch on the bench-test SENT TX output during reset, with no damage.",
+  "schematic_evidence": "board.net: Net-(Q1-G) :: C1.1 Q1.1(G) R5.1; C1 100p to GND; R5 10k to SENT_TX = U4.14 PB0; Q1 AO3400A N-FET S=GND, D=/SENT_TX_OUT (J1.1, J6.2). Claim's connections are accurate.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB netlist matches. TX only used when the host starts TX mode; the line is the output of an optional SENT emulator.",
+  "public_evidence": "README documents the 10k gate resistor and TX mode as a bench-test feature; no issues filed; Tindie listing live. No measurement of reset-time behaviour, so low confidence."
+ },
+ {
+  "id": "H18",
+  "board": "soldered-liion-charger",
+  "verdict": "cannot tell",
+  "confidence": "low",
+  "impact": "TEMP (TP4056M pin 1) goes only to single-pin header K4 and floats unless the user fits an NTC or jumper; datasheet only says grounding disables sensing and does not define the floating case. Whether it charges unreliably is not established.",
+  "schematic_evidence": "board.net: TEMP :: K4.1 U1.1(TEMP). No tie to GND, no divider. STDBY (pin 6) is also unconnected, normal for this part.",
+  "datasheet_evidence": {
+   "url": "https://pdf.direnc.net/upload/tp4056-42-smd-sop8-kontrol-entegresi-datasheet.pdf",
+   "quote": "The temperature sense function can be disabled by grounding the TEMP pin."
+  },
+  "built_board_evidence": "PCB TEMP net contains only U1 pin 1 and the K4 pad. Revision V1.3.0 (OUTPUTS/V1.3.0 schematic) still has the same K4 TEMP header, so the shipped design has been unchanged across four revisions.",
+  "public_evidence": "No GitHub issues on the repo. Product has shipped since V1.0.0 with this topology, which suggests it charges, but I found no measurement or complaint either way. Missing: a bench test of a V1.2/V1.3 unit with K4 open, or Soldered's own statement of the TEMP behaviour."
+ },
+ {
+  "id": "H19",
+  "board": "webscreen",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "SW3 (fitted) plus R7 10k pull-up sit on GPIO33, which is the DQ4 data line of the in-package octal PSRAM on ESP32-S3R8; pressing SW3 shorts a driven PSRAM bus line to ground and corrupts memory or crashes, and the datasheet says not to use these pins. Firmware does not read SW3, so it only bites when pressed.",
+  "schematic_evidence": "board.net: /MCU/GPIO33 :: IC1.38(GPIO33) R7.2 SW3.2; SW3.1 = GND. IC1 value ESP32-S3R8 (BOM C2913194, 8 MB Octal SPI PSRAM).",
+  "datasheet_evidence": {
+   "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
+   "quote": "Notice: Do not use the pins connected to in-package flash/PSRAM for any other purposes."
+  },
+  "built_board_evidence": "Fabrication bom.csv fits SW1, SW2, SW3 (B3U-1000P) and R7 (10k). Datasheet Table 2-14 maps GPIO33 to Octal SPI PSRAM DQ4 (pin 38). GPIO21 (the button the firmware expects) is not wired on this PCB.",
+  "public_evidence": "WebScreen-Software pins_config.h: 'GPIO 33-37 belong to octal PSRAM; the user button is on GPIO 21' and webscreen_config.h 'Never use GPIO 33-37: octal-PSRAM bus, pinMode() on them kills PSRAM', so the maintainers know this pin cannot be a button; firmware uses GPIO0/GPIO21 instead. I could not confirm that shipped units use a later PCB."
+ },
+ {
+  "id": "H20",
+  "board": "webscreen",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "U2's EN is driven only by GPIO1 through 100k, so the display rail is undefined until firmware drives it; the firmware drives GPIO1 HIGH as its first action in setup(), so this only affects the first moments of boot and deep sleep when the display is not in use.",
+  "schematic_evidence": "board.net: Net-(U2-EN) :: R11.1 U2.1(EN); /MCU/GPIO1 :: IC1.6 R11.2 R15.2; R15 (1k) leads to DS1 anode, DS1 to GND. No other pull on EN. Claim's connections accurate.",
+  "datasheet_evidence": {
+   "url": "https://www.silergy.com/download/downloadFile?id=3756&type=product&ftype=note",
+   "quote": "Pull high to turn on. Do not leave it floating."
+  },
+  "built_board_evidence": "Fabrication bom.csv: R15 and DS1 are not fitted (only DS2, DS3). R11 100k fitted. U4 (3.3 V) EN is pulled to VCC by R13, so only the 4.6 V display rail depends on GPIO1.",
+  "public_evidence": "WebScreen-Software webscreen.ino setup(): pinMode(OUTPUT_PIN=1, OUTPUT); digitalWrite(OUTPUT_PIN, HIGH). Silergy SY8089 datasheet text says 'Pull high to turn on. Do not leave it floating' and recommends a 1M pull-down for hi-Z drivers; product shipped (Crowd Supply/Mouser 2026) with this topology. No evidence of a problem."
+ },
+ {
+  "id": "H21",
+  "board": "webscreen",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Three of four USB-C GND pins are not on board GND on the built board, which breaks the USB Type-C requirement, but a USB 2.0 device drawing well under 1 A returns through A1 plus the grounded shell and the cable plug ties its own A1/B12, so function is not affected.",
+  "schematic_evidence": "board.net: Net-(J2-GND-PadA12) :: J2.A12 J2.B1 J2.B12; GND :: J2.A1 J2.S1. Claim accurate.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Fab IPC netlist (Fabrication_Files/netlist.ipc) confirms A1 on GND and A12, B1, B12 on the isolated net 'J2-GND-PADA12'. Part HCTL HC019-1E1H1A103-0HR (24-pin, LCSC C2894918). A single contact is rated about 1.25 A in the Type-C spec; board load is an ESP32-S3 plus AMOLED, below that. Internal bonding of the four GND contacts in this receptacle not verified.",
+  "public_evidence": "Repo issue #1 and README mention a 'USB differential fix' revision but nothing about GND pins; same netlist in every revision of the PCB. Product shipped and works over USB."
+ }
+]

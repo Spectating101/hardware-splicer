@@ -1,0 +1,576 @@
+[
+ {
+  "id": "F10",
+  "board": "eez-dib-mio168",
+  "repo": "eez-open/dib-mio168",
+  "ref": "8738bf03b0f1ef3b6768d0cdec5451f3b1e24c08",
+  "root_schematic": "EDA files/KiCad/EEZ DIB MIO168.kicad_sch",
+  "root_pcb": "EDA files/KiCad/EEZ DIB MIO168.kicad_pcb",
+  "claim": {
+   "title": "Bias output TVS diodes ZD1 and ZD2 are reversed and forward-conduct in normal operation",
+   "message": "ZD1 (unidirectional SMAJ16A) has its anode on the positive current-source output and its cathode on GND. ZD2 has its anode on GND and its cathode on the negative current-sink output. Both are forward biased whenever the bias is active.",
+   "why": "Q9 sources from +15V_ISO through D25, and Q10 sinks to -15V_ISO through D26. A unidirectional TVS must stand off the working polarity, but here each one clamps its output to about 0.7 V from GND and takes the limited bias current.",
+   "components": [
+    "D25",
+    "D26",
+    "ZD1",
+    "ZD2"
+   ],
+   "connections": [
+    {
+     "ref": "ZD1",
+     "pin": "A",
+     "net": "Net-(JP2-Pin_3)"
+    },
+    {
+     "ref": "ZD1",
+     "pin": "C",
+     "net": "GND"
+    },
+    {
+     "ref": "ZD2",
+     "pin": "A",
+     "net": "GND"
+    },
+    {
+     "ref": "ZD2",
+     "pin": "C",
+     "net": "Net-(JP3-Pin_3)"
+    },
+    {
+     "ref": "D25",
+     "pin": "C",
+     "net": "Net-(JP2-Pin_3)"
+    },
+    {
+     "ref": "D26",
+     "pin": "A",
+     "net": "Net-(JP3-Pin_3)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F11",
+  "board": "eez-dib-mio168",
+  "repo": "eez-open/dib-mio168",
+  "ref": "8738bf03b0f1ef3b6768d0cdec5451f3b1e24c08",
+  "root_schematic": "EDA files/KiCad/EEZ DIB MIO168.kicad_sch",
+  "root_pcb": "EDA files/KiCad/EEZ DIB MIO168.kicad_pcb",
+  "claim": {
+   "title": "Q9 gate-source voltage exceeds the IRLML2246 rating when the bias is enabled",
+   "message": "With Q8 on, R57 (100K to Q9 source) and R59 (10K to ground through Q8) put Q9's gate at about 1.4 V while its source is near +15 V. This gives VGS of about -13.6 V whenever the load draws less than the current limit.",
+   "why": "The IRLML2246 absolute maximum VGS is \u00b112 V. Q6 only reduces VGS once the current through R54 reaches about 14 mA, so an open or light load leaves the gate overstressed.",
+   "components": [
+    "Q8",
+    "Q9",
+    "R54",
+    "R57",
+    "R59"
+   ],
+   "connections": [
+    {
+     "ref": "Q9",
+     "pin": "1",
+     "net": "Net-(Q9-G)"
+    },
+    {
+     "ref": "Q9",
+     "pin": "2",
+     "net": "Net-(Q9-S)"
+    },
+    {
+     "ref": "R54",
+     "pin": "1",
+     "net": "+15V_ISO"
+    },
+    {
+     "ref": "R57",
+     "pin": "2",
+     "net": "Net-(Q9-G)"
+    },
+    {
+     "ref": "R59",
+     "pin": "1",
+     "net": "Net-(Q9-G)"
+    },
+    {
+     "ref": "Q8",
+     "pin": "C",
+     "net": "Net-(Q11-G)"
+    },
+    {
+     "ref": "Q8",
+     "pin": "E",
+     "net": "GND"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F12",
+  "board": "eez-dib-mio168",
+  "repo": "eez-open/dib-mio168",
+  "ref": "8738bf03b0f1ef3b6768d0cdec5451f3b1e24c08",
+  "root_schematic": "EDA files/KiCad/EEZ DIB MIO168.kicad_sch",
+  "root_pcb": "EDA files/KiCad/EEZ DIB MIO168.kicad_pcb",
+  "claim": {
+   "title": "Digital input level-select controls are swapped between DIN0-3 and DIN4-7",
+   "message": "LEVEL_DIN4_7 drives Q1 and Q2, which switch the resistors on DIN0 to DIN3. LEVEL_DIN0_3 drives Q3 and Q4, which switch DIN4 to DIN7.",
+   "why": "The net names state which input group each MCU pin (PB8, PB9) controls. With this wiring, changing the threshold for one group changes the other.",
+   "components": [
+    "IC8",
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4"
+   ],
+   "connections": [
+    {
+     "ref": "Q1",
+     "pin": "2",
+     "net": "LEVEL_DIN4_7"
+    },
+    {
+     "ref": "Q1",
+     "pin": "6",
+     "net": "Net-(Q1A-D)"
+    },
+    {
+     "ref": "Q2",
+     "pin": "2",
+     "net": "LEVEL_DIN4_7"
+    },
+    {
+     "ref": "Q3",
+     "pin": "2",
+     "net": "LEVEL_DIN0_3"
+    },
+    {
+     "ref": "Q3",
+     "pin": "6",
+     "net": "Net-(Q3A-D)"
+    },
+    {
+     "ref": "Q4",
+     "pin": "2",
+     "net": "LEVEL_DIN0_3"
+    },
+    {
+     "ref": "IC8",
+     "pin": "139",
+     "net": "LEVEL_DIN0_3"
+    },
+    {
+     "ref": "IC8",
+     "pin": "140",
+     "net": "LEVEL_DIN4_7"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F13",
+  "board": "eez-dib-mio168",
+  "repo": "eez-open/dib-mio168",
+  "ref": "8738bf03b0f1ef3b6768d0cdec5451f3b1e24c08",
+  "root_schematic": "EDA files/KiCad/EEZ DIB MIO168.kicad_sch",
+  "root_pcb": "EDA files/KiCad/EEZ DIB MIO168.kicad_pcb",
+  "claim": {
+   "title": "BOOT1 (PB2) is driven by the ADC data-ready signal",
+   "message": "PB2/BOOT1 is connected to ~{ADC_DRDY} from the plug-in ADC board. If that active-low output is high when the MCU leaves reset with BOOT0 high, the system bootloader is not selected.",
+   "why": "On the STM32F446, system-memory boot requires BOOT0=1 and BOOT1=0, while BOOT0=1 with BOOT1=1 boots from SRAM. A data-ready output normally idles high, though this depends on the ADC board, which is not in this netlist.",
+   "components": [
+    "IC7",
+    "IC8",
+    "X6"
+   ],
+   "connections": [
+    {
+     "ref": "IC8",
+     "pin": "48",
+     "net": "~{ADC_DRDY}"
+    },
+    {
+     "ref": "X6",
+     "pin": "7",
+     "net": "~{ADC_DRDY}"
+    },
+    {
+     "ref": "IC8",
+     "pin": "138",
+     "net": "BOOT0"
+    },
+    {
+     "ref": "IC7",
+     "pin": "13",
+     "net": "BOOT0"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F14",
+  "board": "eez-dib-mio168",
+  "repo": "eez-open/dib-mio168",
+  "ref": "8738bf03b0f1ef3b6768d0cdec5451f3b1e24c08",
+  "root_schematic": "EDA files/KiCad/EEZ DIB MIO168.kicad_sch",
+  "root_pcb": "EDA files/KiCad/EEZ DIB MIO168.kicad_pcb",
+  "claim": {
+   "title": "Push-pull isolator output drives the NRST net directly",
+   "message": "IC7 B3 is a push-pull output tied straight to ~{RESET}, which is also pulled low by the SWD probe and by the STM32's internal reset driver. When IC7 is driving high, these sources contend with it.",
+   "why": "NRST is a bidirectional open-drain style line, and the Si8641 outputs actively drive both levels. External or debugger reset may not reach a valid low.",
+   "components": [
+    "IC7",
+    "IC8",
+    "R5",
+    "X2"
+   ],
+   "connections": [
+    {
+     "ref": "IC7",
+     "pin": "12",
+     "net": "~{RESET}"
+    },
+    {
+     "ref": "IC8",
+     "pin": "25",
+     "net": "~{RESET}"
+    },
+    {
+     "ref": "X2",
+     "pin": "3",
+     "net": "~{RESET}"
+    },
+    {
+     "ref": "R5",
+     "pin": "2",
+     "net": "~{RESET}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F17",
+  "board": "inkplate-6-motion",
+  "repo": "SolderedElectronics/Soldered-Inkplate-6-MOTION-hardware-design",
+  "ref": "01524cd35771b41a376c453546884d740e3c9159",
+  "root_schematic": "CAD/V2.1.0/Soldered Inkplate 6 MOTION.kicad_sch",
+  "root_pcb": "CAD/V2.1.0/Soldered Inkplate 6 MOTION.kicad_pcb",
+  "claim": {
+   "title": "Push-pull reset supervisor drives the NRST line directly",
+   "message": "U8 is a TPS3840PL, which has a push-pull active-low output, and it is wired straight to the adapter's NRST pin. When the MCU module or a debugger pulls NRST low while 3V3 is good, U8 is still driving it high.",
+   "why": "TPS3840 'PL' is push-pull and 'DL' is open-drain. The NRST name indicates an STM32-style bidirectional, open-drain reset that the MCU itself pulls low on software or watchdog reset, and that SWD probes also pull low. The contention can stop those resets and overstresses both drivers.",
+   "components": [
+    "K35",
+    "U15",
+    "U8"
+   ],
+   "connections": [
+    {
+     "ref": "U8",
+     "pin": "1",
+     "net": "/RESET"
+    },
+    {
+     "ref": "K35",
+     "pin": "101",
+     "net": "/RESET"
+    },
+    {
+     "ref": "U15",
+     "pin": "24",
+     "net": "/RESET"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F18",
+  "board": "inkplate-6-motion",
+  "repo": "SolderedElectronics/Soldered-Inkplate-6-MOTION-hardware-design",
+  "ref": "01524cd35771b41a376c453546884d740e3c9159",
+  "root_schematic": "CAD/V2.1.0/Soldered Inkplate 6 MOTION.kicad_sch",
+  "root_pcb": "CAD/V2.1.0/Soldered Inkplate 6 MOTION.kicad_pcb",
+  "claim": {
+   "title": "Unused buffer inputs 4A2 and 4A3 on U2 are left floating",
+   "message": "U2 pins 26 (4A3) and 27 (4A2) are unconnected, although U2 is powered and bank 4 is in use for E-CKV and E-OE.",
+   "why": "The SN74LVC16244A datasheet requires all unused inputs to be held at VCC or GND. Floating CMOS inputs can sit near threshold, causing extra supply current and output oscillation.",
+   "components": [
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "26",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U2",
+     "pin": "27",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U2",
+     "pin": "24",
+     "net": "/EPD-BUFF-EN"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F32",
+  "board": "tiliqua-motherboard",
+  "repo": "apfaudio/tiliqua-hardware",
+  "ref": "4ee5878ae821a6b7096f6aed6795dc1349475cb5",
+  "root_schematic": "hardware/tiliqua-motherboard/tiliqua-motherboard.kicad_sch",
+  "root_pcb": "hardware/tiliqua-motherboard/tiliqua-motherboard.kicad_pcb",
+  "claim": {
+   "title": "74AUC1G79 flip-flop is powered from 3.3 V, above its supply range",
+   "message": "U6 is an AUC-family part with VCC on +3V3. It drives the audio PDN line from this rail.",
+   "why": "The SN74AUC1G79 recommended VCC is 0.8 V to 2.7 V (absolute maximum 3.6 V), so 3.3 V is outside the operating specification and leaves little margin to damage.",
+   "components": [
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "U6",
+     "pin": "5",
+     "net": "+3V3"
+    },
+    {
+     "ref": "U6",
+     "pin": "4",
+     "net": "/pmod_audio/PDN"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F33",
+  "board": "tiliqua-motherboard",
+  "repo": "apfaudio/tiliqua-hardware",
+  "ref": "4ee5878ae821a6b7096f6aed6795dc1349475cb5",
+  "root_schematic": "hardware/tiliqua-motherboard/tiliqua-motherboard.kicad_sch",
+  "root_pcb": "hardware/tiliqua-motherboard/tiliqua-motherboard.kicad_pcb",
+  "claim": {
+   "title": "HDMI data lanes 0 and 2 are crossed between the source nets and the connector",
+   "message": "GPDI_D2 enters U13 channel D2, which drives the connector's D0 pair. GPDI_D0 enters channel D0, which drives the connector's D2 pair. The P/N inversions at input and output cancel, but the lane swap does not.",
+   "why": "HDMI carries blue and sync on TMDS lane 0 and red on lane 2. Unless the FPGA gateware deliberately remaps the lanes, the sink gets sync on the wrong channel and will not show a correct picture.",
+   "components": [
+    "C46",
+    "C50",
+    "J10",
+    "U13"
+   ],
+   "connections": [
+    {
+     "ref": "C46",
+     "pin": "1",
+     "net": "GPDI_D2+"
+    },
+    {
+     "ref": "U13",
+     "pin": "20",
+     "net": "/gpdi/CONN_D0-"
+    },
+    {
+     "ref": "J10",
+     "pin": "9",
+     "net": "/gpdi/CONN_D0-"
+    },
+    {
+     "ref": "C50",
+     "pin": "1",
+     "net": "GPDI_D0+"
+    },
+    {
+     "ref": "U13",
+     "pin": "26",
+     "net": "/gpdi/CONN_D2+"
+    },
+    {
+     "ref": "J10",
+     "pin": "1",
+     "net": "/gpdi/CONN_D2+"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F08",
+  "board": "bmw-e30-si-board-v2",
+  "repo": "FabianGmeiner/BMW_E30_SI_Board",
+  "ref": "98db8b98af4f9d29e61e9add1e4ce9707e18e0b4",
+  "root_schematic": "KiCad Projects/BMW E30 VFL SI Board V2/BMW E30 VFL SI Board V2.kicad_sch",
+  "root_pcb": "KiCad Projects/BMW E30 VFL SI Board V2/BMW E30 VFL SI Board V2.kicad_pcb",
+  "claim": {
+   "title": "JP10 is drawn as a bridged jumper but has an open solder-jumper footprint, leaving the battery series link open",
+   "message": "JP10 is the only link between BT1's negative terminal and BT2's positive terminal. Its symbol is Jumper_2_Bridged, but its footprint is SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm, so the fabricated board has no copper between the two pads.",
+   "why": "An _Open solder-jumper footprint has separated pads. Until they are soldered together the two NiCd cells are not in series, and -BATT (U1 pin 25, R16, R21) is disconnected from the +BATT side of the pack.",
+   "components": [
+    "BT1",
+    "BT2",
+    "JP10"
+   ],
+   "connections": [
+    {
+     "ref": "JP10",
+     "pin": "1",
+     "net": "Net-(BT1-N2)"
+    },
+    {
+     "ref": "JP10",
+     "pin": "2",
+     "net": "Net-(BT2-P1)"
+    },
+    {
+     "ref": "BT1",
+     "pin": "2",
+     "net": "Net-(BT1-N2)"
+    },
+    {
+     "ref": "BT2",
+     "pin": "3",
+     "net": "Net-(BT2-P1)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F15",
+  "board": "farm-pump-monitor",
+  "repo": "jgOhYeah/Farm-PJON-LoRa-network",
+  "ref": "eb194ef939e227fc3a01dd34fdc848cecec2bb60",
+  "root_schematic": "PumpMonitor/PumpMonitorVeroboardLayout/PumpMonitor.kicad_sch",
+  "root_pcb": "PumpMonitor/PumpMonitorVeroboardLayout/PumpMonitor.kicad_pcb",
+  "claim": {
+   "title": "EEPROM write-protect pin (U2 WP) left floating",
+   "message": "U2 pin 7 (WP) is unconnected, so the write-protect state is not defined by the circuit. If the pin reads high, writes to the EEPROM are blocked.",
+   "why": "The Microchip 24LC16B datasheet says WP must be connected to either VSS (writes enabled) or VCC (writes protected). A0 to A2 are not used internally on this part and may be left open, but WP may not.",
+   "components": [
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "7",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F28",
+  "board": "neotron-pico",
+  "repo": "Neotron-Compute/Neotron-Pico",
+  "ref": "f078d9977104968c83bb603bdcde0fd8731324a7",
+  "root_schematic": "Kicad/neotron-pico.kicad_sch",
+  "root_pcb": "Kicad/neotron-pico.kicad_pcb",
+  "claim": {
+   "title": "No pull-ups on the BMC side of the VGA DDC I2C bus",
+   "message": "/Slots and Peripherals/BMC_SCL and BMC_SDA connect only the STM32 (PB6/PB7), the TPD7S019 DDC_IN pins and open solder jumpers. The only DDC pull-ups (R405, R406) are on the monitor side of the level shifter.",
+   "why": "I2C lines are open-drain, and the TPD7S019 DDC level shifter is a pass FET that needs a pull-up on each side. Without one the host-side lines have no defined high level, unless firmware relies on the STM32's weak internal pull-ups (about 40k).",
+   "components": [
+    "R405",
+    "R406",
+    "U1001",
+    "U402"
+   ],
+   "connections": [
+    {
+     "ref": "U1001",
+     "pin": "29",
+     "net": "/Slots and Peripherals/BMC_SCL"
+    },
+    {
+     "ref": "U1001",
+     "pin": "30",
+     "net": "/Slots and Peripherals/BMC_SDA"
+    },
+    {
+     "ref": "U402",
+     "pin": "11",
+     "net": "/Slots and Peripherals/BMC_SCL"
+    },
+    {
+     "ref": "U402",
+     "pin": "10",
+     "net": "/Slots and Peripherals/BMC_SDA"
+    },
+    {
+     "ref": "R406",
+     "pin": "2",
+     "net": "/Video/VGA_DDC_SCL"
+    },
+    {
+     "ref": "R405",
+     "pin": "2",
+     "net": "/Video/VGA_DDC_SDA"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F31",
+  "board": "supercon-2025-communicator",
+  "repo": "Hack-a-Day/2025-Communicator_Badge",
+  "ref": "6e923e9074f1adc785d507fd2b0db4c1b633636b",
+  "root_schematic": "hardware/communicator_pcb/communicator_pcb.kicad_sch",
+  "root_pcb": "hardware/communicator_pcb/communicator_pcb.kicad_pcb",
+  "claim": {
+   "title": "Closing the attenuator bypass jumper leaves both 50 \u03a9 shunt resistors across the RF line",
+   "message": "JP1 shorts only the 1.2 k\u03a9 series resistor R4. R6 and R16 (50 \u03a9 each) stay connected from the RF path to ground, so the \"bypassed\" path has about 25 \u03a9 in shunt between the radio's ANT pin and the SMA.",
+   "why": "With a 50 \u03a9 antenna, the module would see about 16.7 \u03a9 (return loss about 6 dB), and only about 25% of the available power would reach the antenna, roughly 6 dB of loss in both transmit and receive.",
+   "components": [
+    "J3",
+    "JP1",
+    "M1",
+    "R16",
+    "R6"
+   ],
+   "connections": [
+    {
+     "ref": "JP1",
+     "pin": "1",
+     "net": "Net-(JP1-A)"
+    },
+    {
+     "ref": "JP1",
+     "pin": "2",
+     "net": "Net-(JP1-B)"
+    },
+    {
+     "ref": "R6",
+     "pin": "1",
+     "net": "Net-(JP1-A)"
+    },
+    {
+     "ref": "R6",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "R16",
+     "pin": "2",
+     "net": "Net-(JP1-B)"
+    },
+    {
+     "ref": "R16",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "M1",
+     "pin": "9",
+     "net": "Net-(JP1-A)"
+    },
+    {
+     "ref": "J3",
+     "pin": "1",
+     "net": "Net-(JP1-B)"
+    }
+   ]
+  }
+ }
+]

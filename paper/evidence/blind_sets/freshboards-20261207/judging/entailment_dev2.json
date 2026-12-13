@@ -1,0 +1,157 @@
+[
+ {
+  "board": "glider-mainboard",
+  "title": "DisplayPort AUX is hard-wired to SBU1/SBU2 with no orientation switching",
+  "before": "harmless by design",
+  "after": "unconfirmed",
+  "judge": "not a defect",
+  "missing": [
+   "In one plug orientation the AUX pair arrives at U19 reversed (the USB-C DP Alt Mode SBU mapping is not quoted).",
+   "A datasheet statement that PTN3460 register 0x80 value 0x02 reverses AUX polarity and that this fully corrects swapped AUX wiring.",
+   "Evidence that the quoted firmware runs on U3 and that the polarity functions are called on every attach and orientation change."
+  ]
+ },
+ {
+  "board": "glider-mainboard",
+  "title": "VCOM switch control Q7 has a floating gate while the MCU is in reset",
+  "before": "harmless by design",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "No quote shows when PA3 is first driven high relative to reset, power-up or programming. Quote 3 shows only that a write exists, not its timing or the pin's configuration as an output.",
+   "Nothing covers the time the MCU is held in reset or being programmed, when firmware cannot drive PA3.",
+   "Nothing shows that Q7 stays off with a floating gate."
+  ]
+ },
+ {
+  "board": "glider-mainboard",
+  "title": "EPD power enables float during MCU reset",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "No quote explicitly places PE11 and PE12 among the I/O ports that are high-impedance during and after reset.",
+   "Quote 1 does not itself identify the TPS22914 ON pin as the pin that cannot be left floating.",
+   "Nothing states the MT9700 EN pin's polarity, thresholds, internal pull resistor or floating behaviour."
+  ]
+ },
+ {
+  "board": "healthypi-move-main",
+  "title": "Q2 body diode bypasses the switch, so VUSB2 on the gate cannot turn off the PPG_POWER to SBU path",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "could not verify",
+  "missing": [
+   "The direction of Q2's body diode (drain to source): the quotes show that a diode exists but do not explicitly state its orientation.",
+   "That PPG_POWER is actually powered when the path should be off. Its only other connection is J3 pin 19, and the evidence does not say what is on the other side.",
+   "That VUSB2 is about 5 V in the relevant condition, since this depends on the external USB supply."
+  ]
+ },
+ {
+  "board": "healthypi-move-main",
+  "title": "RTC CLKOE input floats because both strap resistors are DNP",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "could not verify",
+  "missing": [
+   "Quote 1 does not itself identify CLKOE as the pin that should not be left floating.",
+   "No quote shows that a floating CLKOE increases supply or backup current, causes malfunction or overstresses the part. CLKOUT is unconnected, so toggling it has no shown functional effect on other circuitry.",
+   "No quote shows what level a floating CLKOE takes or whether the part has an internal pull resistor."
+  ]
+ },
+ {
+  "board": "librevna",
+  "title": "FPGA_RESET is wired to the reserved CMPCS_B pin, not a user I/O",
+  "before": "harmless by design",
+  "after": "unconfirmed",
+  "judge": "not a defect",
+  "missing": [
+   "No quote shows that the firmware actually configures and drives PB5 as the FPGA reset; the quotes only define the pin names.",
+   "No evidence shows that this board runs the v1.6.5 firmware and bitstream, or others with the same reset pin assignment.",
+   "No evidence shows that nothing relies on PB7 or pin 72, since the header definitions and one constraint line do not show how PB7 is otherwise used."
+  ]
+ },
+ {
+  "board": "open-book-c1",
+  "title": "J3 (JST SH 4-pin, Qwiic/STEMMA QT footprint) has its pin order reversed",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "could not verify",
+  "missing": [
+   "No quote says which JST pin number carries GND in the Qwiic/STEMMA QT convention. Quote 2 gives only the sequence GND / 3.3V / SDA / SCL, and J3 read from pin 4 to pin 1 matches that sequence exactly. A datasheet, drawing or reference footprint tying GND to pin 1 of this JST SH connector is needed.",
+   "Because that pin-1 mapping is unproven, it is also unproven that a standard cable and module would land their GND, 3V3, SDA and SCL on the wrong nets of this board."
+  ]
+ },
+ {
+  "board": "pslab-v6",
+  "title": "ESP-01 TXD contends with the ICSP clock PGC2",
+  "before": "harmless by design",
+  "after": "unconfirmed",
+  "judge": "harmless by design",
+  "missing": [
+   "No quote shows that ESP-01 TXD stops driving during PIC ICSP programming, reset or boot.",
+   "No quote shows that the module must be or always is unplugged during ICSP. Quote 4 is an instruction about plugging in the module after flashing, and does not say it must be removed for later PIC programming through J10.",
+   "No quote shows that ICSP programming still succeeds with TXD driving through 18 ohms."
+  ]
+ },
+ {
+  "board": "storper",
+  "title": "Motor input resistors R1\u2013R8 pull the Pico GPIOs up to the motor/VSYS supply instead of down to GND",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "The voltage on VSS: no quote gives the output of a USB pack or cell, or D1's forward drop.",
+   "That quote 1's absolute maximum belongs to the RP2040 or the module used as U5; the quote names neither.",
+   "That gp8\u2013gp15 are direct chip IO pins and that IOVDD is about 3.3 V from the module's 3V3 rail."
+  ]
+ },
+ {
+  "board": "unijoysticle2-c64",
+  "title": "74HC05 buffers powered from 5 V are driven by 3.3 V ESP32 outputs",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "The actual voltage of the +3V3 rail is not established by any quote.",
+   "The actual voltage of the +5V rail, which depends on a supply whose behaviour is not quoted, is not established.",
+   "The input-high minimum at VCC = 5 V is not quoted."
+  ]
+ },
+ {
+  "board": "unijoysticle2-c64",
+  "title": "Unused 74HC05 inputs are left floating",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "No quote or project file establishes that the fitted 74HC05 is the TI SN74HC05 or shares its unused-input requirement. The BOM gives only the generic value and a link naming sn74LS05.",
+   "No quote states that an open input on this part floats to mid-rail or sees slow transitions. Quote 2 addresses slow input edges, not unconnected pins.",
+   "No evidence shows that these open inputs cause misbehaviour or overstress. Quote 1 shows that a datasheet design rule is broken, but does not state the consequence of breaking it."
+  ]
+ },
+ {
+  "board": "upduino-v3-01",
+  "title": "FT232H VCCD (pin 39), the internal 3.3 V regulator output, is left open",
+  "before": "harmless by design",
+  "after": "unconfirmed",
+  "judge": "not a defect",
+  "missing": [
+   "FB1 and FB2 pass DC from +3V3 to VPHY and VPLL; no quote or standing fact states what these parts do.",
+   "The internal LDO stays stable, or any instability is harmless, with no capacitor and no load on VCCD, including at power-up.",
+   "No other function inside the FT232H, such as the VCCCORE or VCCA supplies, depends on VCCD being decoupled or connected."
+  ]
+ },
+ {
+  "board": "upico",
+  "title": "GPIO26 and GPIO27 are swapped on the uPico Connect header nets",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "No quote or netlist line maps the published pinout's position numbers to J2's pin numbers. Read directly, its positions 15 and 17 are J2 pins that carry /PICO_IO29 and /PICO_IO28, so a mirrored numbering would have to be shown.",
+   "Nothing shows that the physical header positions wired to J2 pins 16 and 18 are marked or documented as IO27 and IO26. A net name alone does not establish what a user is told.",
+   "Nothing shows that any firmware or plug-in board misbehaves because of the swap. Quote 6 only shows that gpio26 is set up as an ADC pin, not which header position it is expected to appear on."
+  ]
+ }
+]

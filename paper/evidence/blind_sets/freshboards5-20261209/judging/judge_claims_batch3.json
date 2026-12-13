@@ -1,0 +1,146 @@
+[
+ {
+  "id": "F19",
+  "board": "leako",
+  "verdict": "schematic only",
+  "confidence": "high",
+  "impact": "Only the symbol/value is a JFET; the BOM part is an N-channel enhancement MOSFET (DMN2046U-7, Vth 0.4-1.4 V) in a correct low-side return-path switch, so the built board switches on and off as intended.",
+  "schematic_evidence": "Q2 value 'Q_NJFET_GSD' (lib Device:Q_NJFET_GSD) but field DigiKey 'DMN2046U-7DICT-ND' and datasheet link DMN6075S (both N-MOSFETs), SOT-23. Q2.1 G -> /Power/Gate (R12.1 330R); Q2.2 S -> /Power/Source (J3.4 USB GND, C12.2, R13.2); Q2.3 D -> GND (board logic ground). SW1.1 VCC, SW1.2 -> Net-(R12-Pad2) = R12.2/R13.1. Switch closed: Vgs = 5 V x 10k/10.33k = 4.8 V (on); open: gate tied to source through R12+R13 (off). Drain on load side, source on supply return, so the body diode blocks.",
+  "datasheet_evidence": {
+   "url": "https://www.diodes.com/assets/Datasheets/DMN2046U.pdf",
+   "quote": "N-CHANNEL ENHANCEMENT MODE MOSFET"
+  },
+  "built_board_evidence": "PCB Q2 is an SOT-23 SMD footprint: pad1 /Power/Gate, pad2 /Power/Source, pad3 GND, which matches the SOT-23 MOSFET order G-S-D. The fitted part is the DigiKey MOSFET.",
+  "public_evidence": "Author blog part 2 (leadedsolder.com 2020-07-10): the FET pin order 'did not line up with the default (DGS)' and was corrected, and the v0.5 fix 'Hook up switched ground to logic ground, so the console will actually turn on'. The README 'Always On' known issue (USB ground returning through the video ground bypasses the switch) confirms the switch is a working low-side switch. The README lists games that run on the built board."
+ },
+ {
+  "id": "F20",
+  "board": "leako",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Faithful to the original ColecoVision, where the CPU never resets the VDP. The BIOS writes every VDP register at start-up, so the console works, as the built boards running games show. The only cost is undefined VDP register contents for the few microseconds before the BIOS writes them.",
+  "schematic_evidence": "Net-(U5-~{RESET}): R15.2 (4.7k to VCC) and U5.34 ~RESET only. !RESET (U1.30 Z80 /RESET, U18.10, R20, R21, TP14) does not reach U5.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB U5 pad34 is on Net-(R15-Pad2) with R15 pad2 only. Matches the schematic, and the part is fitted (DIP-40 socket).",
+  "public_evidence": "Author blog part 1 (leadedsolder.com 2020-02-16): 'It was a little weird for me to discover that the TMS99x8 is not reset by the CPU... If you don't have an expansion device (e.g. an ADAM) to reset it for you, it ain't getting reset!' The figure caption says it 'doesn't connect to anything but a pullup and the expansion bus pin EXT_VDP_RST'. The README game compatibility table shows built boards running games."
+ },
+ {
+  "id": "F21",
+  "board": "leako",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "The README specifies a 27C512-compatible EPROM, whose pin 1 is A15 and is meant to be grounded. The author's own build used SST 27SF256/W27C257 parts, and the SST datasheet allows VPP at VSS in read mode. Only a classic 27C256 whose datasheet requires VPP=VCC (e.g. Atmel AT27C256R) would be outside its mode table, and such parts normally still read with VPP at 0 V.",
+  "schematic_evidence": "U3 value 'BIOS ROM 27C256' (DigiKey field 2057-ICS-628-T-ND is a 28-pin socket, not an EPROM): U3.1 VPP -> GND, U3.26 A13 -> GND, U3.27 A14 -> GND, U3.28 VCC -> VCC, U3.20 ~CE and U3.22 ~OE -> !BIOS_CE.",
+  "datasheet_evidence": {
+   "url": "https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/SST/SST27SF256.pdf",
+   "quote": "The VPP pin must be VCC or VSS during read operation."
+  },
+  "built_board_evidence": "PCB U3 is a DIP-28 socket footprint, pad1 GND and pad28 VCC. The EPROM is chosen by the builder: a 27C512 per the README, or a 27SF256/W27C257 in the author's blog build.",
+  "public_evidence": "README: 'A 27c512-compatible EPROM (a 27c256 may also work but has not been tested)'. Blog part 2: the board was designed around 27SF256 parts, a 'flashable version of the 27C256', and the TL866 read the chip as a W27C257. Counter-evidence: the cited Atmel AT27C256R datasheet (doc0014) Table 5-1 lists Read mode with VPP = VCC."
+ },
+ {
+  "id": "F22",
+  "board": "leako",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "With a typical LS138 the enable sits at about 0.6-0.7 V, which works, as the built boards show. At the datasheet worst case (IIL -0.4 mA on the enable inputs) the pin could reach about 1.1-1.3 V, above the guaranteed VIL of 0.8 V. A hot unit, or a salvaged or other-brand LS138 near the IIL limit, could intermittently disable the whole I/O decoder (VDP, sound and controller strobes). Tying E2 straight to GND, using 1k or less, or fitting a 74HCT138 removes the risk.",
+  "schematic_evidence": "EXT_IO_STUB: R9.2 (3.3k, R9.1 -> GND) and U13.5 (E2, active-low enable) only. U13 = 74LS138 (DigiKey 296-14883-2-ND = SN74LS138DR). E1 U13.4 = !IOREQ, E3 U13.6 = A7.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74ls138.pdf",
+   "quote": "IIL VCC = MAX, VI = 0.4 V: Enable -0.4 mA, A,B,C -0.2 mA; VIL 0.8 V max (OCR of scanned TI page)"
+  },
+  "built_board_evidence": "PCB R9 pad1 GND, pad2 EXT_IO_STUB; U13 pad5 EXT_IO_STUB. Fitted as drawn.",
+  "public_evidence": "Blog part 2: the stub was first pulled high, which disabled the decoder ('pulling E2 high just turns the damn decoder off'), and was bodged so that 'E2 would always be low'. The later revision pulls it low through 3.3k instead of a direct ground. No issue reports about it; the README lists many games working on built boards."
+ },
+ {
+  "id": "F05",
+  "board": "amiga2000-kicad",
+  "verdict": "schematic only",
+  "confidence": "high",
+  "impact": "The KiCad 7 schematic netlist merges _SEL1 into _DKRD, but the PCB keeps _SEL1 as its own routed net from CIA-B PB4 to floppy header pin 12. The built board has the correct A2000 wiring.",
+  "schematic_evidence": "Netlist _DKRD: CN303.12, CN303.30, EMI323.1, R301.2, U200.37 (Paula DKRD), U301.14 (8520 PB4), U900.5. No _SEL1 net exists, although the serial.kicad_sch and parallel.kicad_sch sheets carry global labels '_SEL1'. U301.13 PB3 -> _SEL0 (CN303.10, U102.16).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "board.kicad_pcb: U301 pad13 _SEL0, pad14 _SEL1; CN303 pad10 _SEL0, pad12 _SEL1, pad30 _DKRD. Net _SEL1 (code 354) has its own 23 track segments, and _DKRD (code 362) is separate.",
+  "public_evidence": "README TODO: 'Check if there is no useless local labels that could have generated spurious nets connected in the PCB' (the KiCad 7 conversion was added in commit d52f48a, 2023-04-24). README: floppy is listed under 'Left to test'. No issue about SEL1."
+ },
+ {
+  "id": "F06",
+  "board": "amiga2000-kicad",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "/MEMR (C9) and /MEMW (C10) are one copper net on the 16-bit ISA extension, and B12 is on it too. A bridgeboard (A2088/A2286/A2386) driving the ISA bus would short its memory read and write strobes together, and 16-bit memory cards would see every write as a read. The slots are dormant without a bridgeboard, which is why the prototype's tests did not show it.",
+  "schematic_evidence": "/pc slots/_MEMR: CN700-703.23 (B12), CN704-707.18 (C9) and .20 (C10), RP705.2/.3/.6. /pc slots/_MEMW: CN700-703.21 (B11), RP705.7 only. In pc slots.kicad_sch, labels '_MEMR' sit at both the C9 (y 297.18) and C10 (y 302.26) positions.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "board.kicad_pcb: CN704, CN706 and CN707 pads 18 and 20 are both on /pc slots/_MEMR, a single net of 47 segments. CN704 and CN705 carry DoNotPopulate=yes in the schematic, but CN706 and CN707 are fitted.",
+  "public_evidence": "Open issue rhaamo/kicad-amiga2000#1 (2026-02-11), 'ISA Extended bus has _MEMR and _MEMW joined': 'C9 is _MEMR, C10 is _MEMW, these are pins 18 and 20 on the extended portion of the ISA slot (CN704 through to CN707)'. It traces the error to an A2000 schematic label typo and also notes that 8-bit and 16-bit MEMR are joined. Not fixed at the ref."
+ },
+ {
+  "id": "F07",
+  "board": "amiga2000-kicad",
+  "verdict": "not a defect",
+  "confidence": "medium",
+  "impact": "The pad assignment is an exact mirror of the standard A2000 pinout (1<->3, 4<->5, 2 centre). This is consistent with a custom footprint numbered from the other face of the DIN, and the author reports the keyboard working on the built prototype.",
+  "schematic_evidence": "CN300 (KEYBOARD, footprint d_amiga:DIN_5_KBD): pad1 unconnected, pad2 /parallel/_KBDATA, pad3 _KBCLK, pad4 Net-(C259-Pad1) (C259, C912, FB301 = filtered +5V), pad5 GND. The standard A2000 pinout is 1 KCLK, 2 KDAT, 3 NC, 4 GND, 5 +5V, so the mapping 3<->1 and 4<->5 is a pure mirror about the centre pin 2.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB footprint 'DIN 5 Amiga keyboard connector; Fits original and midi type connector': pads 1/2/3 at x=-7.62/0/+7.62, pads 4/5 at x=-5.08/+5.08, y=-2.54. The layout is symmetric, so the pad numbering alone decides the orientation; pad nets match the schematic.",
+  "public_evidence": "README Testing: 'Working: mouse, ... serial (out at least), one audio ch ..., keyboard.' README: 'The keyboard connector footprint have been modified to handle either the original one, or a standard MIDI one'. A reversed supply or a missing clock would not give a working keyboard. No issue filed."
+ },
+ {
+  "id": "F34",
+  "board": "tinta-l2",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "The firmware enables the RP2040 internal pull-ups on the button pins and waits for the 100 nF RC to charge, so the inputs do not float.",
+  "schematic_evidence": "R8-R11 (10k to 3V3) -> GP0-GP3 only (Net-(pico1-GP0..3), 2 nodes each). Buttons: J6.1-4 -> D7/D5/D3/D1 K (BAT54J) -> anode RC node (R13-R16 1k + C2-C5 to GND) -> PB1..PB4_GPIO = GP7, GP6, GP5, GP4. No external pull-up on PBx_GPIO; D2/D4/D6/D8 also pull WAKE low for power-on.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB: R8 pad1 3V3, pad2 Net-(pico1-GP0); R13 pad2 PB1_GPIO, C2 on Net-(D1-A). Fitted as drawn.",
+  "public_evidence": "Firmware at ref, firmware/c/boot_input.c: gpio_init(pin); gpio_set_dir(pin, GPIO_IN); gpio_pull_up(pin), with the comment 'The 100 nF on each button pin starts at 0 V and charges through the internal pull-up (tau 5-8 ms)' and BUTTON_SETTLE_MS 12. default_config.c sets pushbutton1/2/3_pin = 7/6/5 and num_pushbuttons = 3. Shipped product (Crowd Supply)."
+ },
+ {
+  "id": "F35",
+  "board": "tinta-l2",
+  "verdict": "cannot tell",
+  "confidence": "low",
+  "impact": "EVI is floating on the built board, but the firmware leaves the RTC's event interrupt and timestamp at their power-on disabled state, so a floating EVI cannot pull INT/WAKE. What remains is a possible extra backup current from a floating CMOS input, which could not be checked: the RV-3028-C7 App Manual's EVI guidance could not be retrieved.",
+  "schematic_evidence": "U4 RV-3028 pin8 EVI -> unconnected-(U4-EVI-Pad8), with a no-connect flag (pintype input+no_connect). U4.2 ~INT -> WAKE (Q1 gate, power latch); U4.6 VBACKUP -> RTC_VBAT; U4.7 VDD -> 3V3.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB U4 pad8 has net unconnected-(U4-EVI-Pad8), with no trace or pull.",
+  "public_evidence": "Firmware firmware/c/rv3028.c at the ref touches only the status alarm flag, Control1/Control2 and EEPROM; there is no EVI/EIE/TSE configuration, so the power-on defaults (event interrupt off) apply. No issue. microcrystal.com timed out, the archive.org copy was rate-limited, and the web tools hit their limit, so the claimed manual sentence ('must not be left floating') is unverified."
+ },
+ {
+  "id": "F09",
+  "board": "dragon32-issue2",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "Five MC6809E outputs are tied to ground, and the PCB carries the same connections: AVMA, LIC and BUSY toggle high on most cycles, and BS goes high on every interrupt-vector fetch (the 50 Hz FS IRQ). Each high is a sustained output-to-ground short. NMOS pull-ups are current-limited, so the board runs, but it adds heat and stress to an irreplaceable donor CPU. Only TSC (pin 39, an input) should be grounded.",
+  "schematic_evidence": "IC19 MC6809E (field Note 'donor'): pins 5 BS, 6 BA, 33 BUSY, 36 AVMA and 38 LIC -> GND, and pin 39 TSC -> GND. In mpu.kicad_sch, power:GND symbols sit directly on the pin ends at x=180.848, y=106.934/109.474/114.554/117.094/119.634/122.174. The symbol pin numbers match the standard 6809E pinout (5 BS, 6 BA, 33 BUSY, 36 AVMA, 38 LIC, 39 TSC).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB IC19 (DIP-40, through-hole) pads 5, 6, 33, 36, 38 and 39 are all on net GND.",
+  "public_evidence": "README: rev 2.3 'basic operation is tested working on CPU, RAM, Keyboard, Joystick and Video', which is consistent with the outputs being unused and current-limited. No issue or commit addresses these pins (issues #1-#17 reviewed by title). The Motorola datasheet could not be fetched (host DNS failure, web tool limit); the pin functions are from the standard 6809E pinout."
+ },
+ {
+  "id": "F27",
+  "board": "mouse-v1",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "The dongle's USB D+ and D- are crossed on the PCB (SAMD11 DM to connector D+), so the receiver cannot enumerate. It was never exercised: the dongle firmware is an empty stub, and the working mouse uses its own correctly wired USB-C path.",
+  "schematic_evidence": "U7 ATSAMD11C14A-SS (SOIC-14): pin9 PA24 (USB DM) -> Net-(D5-AIN) -> D5.3 AIN; D5.1 AOUT -> Net-(D5-AOUT) -> J4.3 D+. Pin10 PA25 (USB DP) -> D5.4 BIN; D5.6 BOUT -> J4.2 D-. Cross-check on the working wired mouse: U2 USB D- -> D4.3 AIN -> D4.1 AOUT -> J2.A7/B7 (D-), and USB D+ -> D4.4 BIN -> D4.6 BOUT -> J2.A6/B6 (D+). So the CM1231 pairs AIN with AOUT and BIN with BOUT, and D5 swaps the polarity. SAM D11 SOIC-14 pin 9 = PA24 (USB DM) and pin 10 = PA25 (USB DP), as the netlist pin functions show. The datasheet was not fetched this session (web tools rate-limited).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB: U7 pad9 Net-(D5-Pad3), pad10 Net-(D5-Pad4); D5 pad1 -> J4 pad3, pad6 -> J4 pad2. The crossing is in copper. D5 and U7 appear in the JLC assembly BOM/POS.",
+  "public_evidence": "dongle/README.md: 'When the wireless protocal is implemented, this folder will serve as the source code for the dongle'. dongle/src/main.rs is an empty loop. Main README: the immediate goal is 'to implement the wireless protocol', so the dongle USB was never tested. No later commits or issues."
+ },
+ {
+  "id": "F30",
+  "board": "olimex-gatemate-a1-evb-rev-c",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "I2C on the UEXT connector is unreliable or broken. The TXB0108's weak (about 4 kOhm) auto-direction drivers fight the 2.2k pull-ups and open-drain devices, and a user reports mangled SCL/SDA through the shifter that works when bypassed. Rev C keeps the same circuit.",
+  "schematic_evidence": "U5 TXB0108PWR, OE (pin10) tied to +2V5 (always on): pin17 B3 -> /UEXT_SCL (R26 2.2k to +3V3, UEXT1.5); pin16 B4 -> /UEXT_SDA (R27 2.2k to +3V3, UEXT1.6). The matching A-side pins are pin4 A3 = /EA_A1 and pin5 A4 = /EA_B1. The claim's A-side pins (6/8 = /EA_A2, /EA_A3) are the wrong channel pairing, but this does not change the finding.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/txb0108.pdf",
+   "quote": "their values must be kept higher than 50 kΩ to ensure that they do not contend with the output drivers"
+  },
+  "built_board_evidence": "PCB R26/R27 are fitted SMD 0402 '2.2k/R0402' from +3V3 to /UEXT_SCL and /UEXT_SDA; U5 pads 16/17 are on /UEXT_SDA and /UEXT_SCL.",
+  "public_evidence": "Open issue OLIMEX/GateMateA1-EVB#5 (2025-02-16, Rev A board): 'routing and measuring them via the dedicated UEXT_{SCL,SDA} pins ... fails and results in completely mangled signals', while the same I2C on pins without the level shifter works. It cites TXB0108 section 7.3.5 and R26/R27 = 2.2k. No Olimex reply or fix; Rev C at the ref is unchanged."
+ }
+]

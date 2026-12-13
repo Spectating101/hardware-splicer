@@ -1,0 +1,242 @@
+[
+ {
+  "id": "G01",
+  "board": "4dapter",
+  "verdict": "harmless by design",
+  "impact": "Spec-recommended 1k pull-up is absent, but OEM N64 controllers carry their own pull-up and the shipped adapter lists them as tested.",
+  "schematic_evidence": "board.net: net 'Net-(U1-(10)B6)' = U1 pin 13 (B6) + U3 pin 2 (DATA) only; U3 pin 1 3V3 on Net-(J4-Pin_5). No resistor in the 11-part netlist.",
+  "datasheet_evidence": {
+   "url": "https://github.com/SukkoPera/N64PadForArduino",
+   "quote": "Controllers seem to have this pull-up resistor internally, but you might want/need to add an external one"
+  },
+  "built_board_evidence": "board.kicad_pcb has no resistor footprint; N64 daughter board (separate PCB, repo '4dapter N64Board KiCad') holds only socket U3 + 3-pin header, no resistor; README BOM lists no resistors. Firmware N64_Controller.h comment says 'external 1K pull-up to the 3.3V rail' and N64_init() sets pin input with PORT low (no internal pull-up). README lists 'OEM N64 Controller' as tested; MickMad N64-To-USB (code origin) README wires 3.3V/GND/DATA with no resistor.",
+  "public_evidence": "Issues #3, #21, #23 concern mapping/axis scaling, none report N64 not reading; no commit adds a pull-up (head f66d5fb5, 2026-02-15).",
+  "confidence": "medium",
+  "notes": "Not bench-verified. Third-party N64-style controllers without an internal pull-up may be unreliable. Protocol literature (brownan, sanni) calls for 1k to 3.3V when the host emulates the console, so the checker's premise is right in general but the real controller supplies the pull-up."
+ },
+ {
+  "id": "G02",
+  "board": "4dapter",
+  "verdict": "harmless by design",
+  "impact": "None: the GameCube path is an unpopulated future-use header; no GameCube socket, no firmware.",
+  "schematic_evidence": "board.net: net 'Net-(J4-Pin_2)' = J4 pin 2 + U1 pin 7 (D4) only; J4 is a 1x5 'Gamecube Pinout' PinHeader, pin 5 = 3V3, pin 1 = 5V, pins 3,4 GND.",
+  "datasheet_evidence": {
+   "url": "https://github.com/brownan/Gamecube-N64-Controller",
+   "quote": "This will keep the line at 3.3V unless the Arduino or the controller pulls it down to ground."
+  },
+  "built_board_evidence": "PCB matches netlist; J4 is a bare 2.54 mm pin header (no GameCube connector fitted, not in README BOM). Firmware 4dapter_FW-HID.ino only sets PD4 as input with internal pull-up and contains no GameCube protocol; README tested-controller list has no GameCube.",
+  "public_evidence": "Issue #6 (Gamecube controller support), owner reply: ports 'exposed ... mostly for future use/experimentation'; 'no plans on officially supporting it'; data line 'would likely need a level shifter'.",
+  "confidence": "high",
+  "notes": "Claim is literally true of the schematic, but the line is not used by any shipped firmware or socket."
+ },
+ {
+  "id": "G03",
+  "board": "ataboy-rev6",
+  "verdict": "harmless by design",
+  "impact": "Spec deviation on DD7 (pull-up instead of 10k pull-down), compensated in firmware, which treats status 0xFF as 'no device'; no hang.",
+  "schematic_evidence": "board.net: net '/DD7' = J1 pin 3 + R31 pin 1 + U1 pin 11; R31 (10k, LCSC C25744) pin 2 on '+5V'. Same 10k-to-+5V on all of DD0-DD6, DD8-DD15 (R16-R20, R24-R31).",
+  "datasheet_evidence": {
+   "url": "https://pdos.csail.mit.edu/6.828/2004/readings/hardware/ATA-d1410r3a.pdf",
+   "quote": "The host shall have a 10 k\u03a9 pull-down resistor and not a pull-up resistor on DD7"
+  },
+  "built_board_evidence": "board.kicad_pcb: R31 R_0402 pad 1 /DD7, pad 2 +5V, smd, not DNP. Firmware FW source/v.6f3/ide.c: 'Floating bus filter: 0xFF means no device (bus floats high)' -> st==0xFF is skipped before waiting on BSY, so an absent device does not stall detection.",
+  "public_evidence": "Repo head 5383f2ab (2026-05-29). Issue #5 'Timeout: Drive BSY' was a Maxtor master/single jumper problem fixed in firmware, not DD7 pull-up. No hardware change to R31 found.",
+  "confidence": "high",
+  "notes": "Design is deliberate: pull-ups on the whole data bus, firmware keyed to 0xFF. A drive that is present is unaffected. Could matter only for an unmodified host stack, not this firmware."
+ },
+ {
+  "id": "G04",
+  "board": "bombercat",
+  "verdict": "not a defect",
+  "impact": null,
+  "schematic_evidence": "board.net: Net-(P1-CC)=P1 A5 + R4 pin 2; Net-(P1-VCONN)=P1 B5 + R5 pin 2; R4,R5 5k1 to GND (PCB confirms). True as wiring, but the symbol is mislabelled 'USB_C_Plug'.",
+  "datasheet_evidence": {
+   "url": "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C393939",
+   "quote": "CONN RCPT USB 3.1 Type-C 16POS SMD R/A"
+  },
+  "built_board_evidence": "P1 is LCSC C393939 (BOM + CPL), parameter 'Gender: Female', i.e. a Type-C receptacle; the PCB footprint carries 3D models 'HRO TYPE-C-31-M-12' and 'USB4105-GF-A', both receptacles. On a receptacle A5=CC1 and B5=CC2 (GCT USB4105 pin table), so 5.1k Rd on each is the correct sink termination, not a debug-accessory condition. A8/B8 (SBU) unnetted.",
+  "public_evidence": "No issue or commit about USB-C CC in ElectronicCats/BomberCat (head 7a84ce25).",
+  "confidence": "high",
+  "notes": "Claim's premise (P1 is a plug) is wrong. Plug symbol with VCONN label is a library mislabel; 'sink needs Rd on both CC pins of a receptacle' per https://hackaday.com/2023/01/04/all-about-usb-c-resistors-and-emarkers/ ('A USB-C port that wants to receive power needs to have a pulldown')."
+ },
+ {
+  "id": "G05",
+  "board": "card-sized-midi-controller",
+  "verdict": "real defect",
+  "impact": "ADC/analog-port supply is undefined, so the six pot readings can be noisy or unreliable; firmware median filtering and a dead-band partly mask it. Board is sold and used, so it works to a degree.",
+  "schematic_evidence": "board.net: 'unconnected-(U1-AVCC-Pad18)' contains only U1 pin 18; U1 = ATmega328P-AU TQFP-32, pots on PC0-PC5 (A0..A5); VCC pins 4 and 6 on +5V.",
+  "datasheet_evidence": {
+   "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/ATmega48A-PA-88A-PA-168A-PA-328-P-DS-DS40002061B.pdf",
+   "quote": "It should be externally connected to VCC, even if the ADC is not used."
+  },
+  "built_board_evidence": "board.kicad_pcb: U1 pad 18 AVCC net 'unconnected-(U1-AVCC-Pad18)' (no copper); AREF pad 20 also unconnected (acceptable for internal/AVCC reference only if AVCC exists). No DNP.",
+  "public_evidence": "No commit or issue touches AVCC (head 697c9323, 2024-12-26; last commit 'added new pot median method' is a firmware filter). Production zip not unpacked.",
+  "confidence": "high",
+  "notes": "Datasheet text also covers PC3:0 and ADC7:6 as AVCC-powered; PC4/PC5 digital use VCC but the ADC itself (all six channels) needs AVCC. Impact severity not bench-measured."
+ },
+ {
+  "id": "G06",
+  "board": "card-sized-midi-controller",
+  "verdict": "real defect",
+  "impact": "A Type-C source (C-to-C cable, USB-C laptop/charger) will not apply VBUS, so the board only powers from a USB-A-to-C cable.",
+  "schematic_evidence": "board.net: unconnected-(P1-CC-PadA5) and unconnected-(P1-VCONN-PadB5); P1 symbol 'USB_C_Plug_USB2.0', footprint USB_C_Receptacle_GCT_USB4105-xx-A_16P; VBUS pins on +5V, D+/D- also unconnected (power-only by design).",
+  "datasheet_evidence": {
+   "url": "https://hackaday.com/2023/01/04/all-about-usb-c-resistors-and-emarkers/",
+   "quote": "USB-C power supply expects to sense a certain value pulldown on the CC line before it provides 5 V on VBUS"
+  },
+  "built_board_evidence": "board.kicad_pcb: P1 pads A5 'CC' and B5 'VCONN' both on unconnected nets; no resistor on CC1/CC2 anywhere (40-component netlist). GCT USB4105 datasheet pin table: A5 = CC1, B5 = CC2 (https://gct.co/files/drawings/usb4105.pdf).",
+  "public_evidence": "Tindie page says 'powered by USB-C'; reviews (2021, 2024) do not mention power problems. No issue or commit adds Rd (head 697c9323).",
+  "confidence": "high",
+  "notes": "Works with USB-A-to-C cables, which is probably what buyers use. Spec: sink must present Rd on CC; absent Rd a Type-C source keeps VBUS off."
+ },
+ {
+  "id": "G07",
+  "board": "catsniffer",
+  "verdict": "schematic only",
+  "impact": "None on the built board: the exposed pad is on GND in the PCB; only the schematic symbol leaves pin 25 'EXP' unconnected.",
+  "schematic_evidence": "board.net: net 'unconnected-(U7-EXP-Pad25)' = U7 pin 25 only (QFN-24-1EP symbol).",
+  "datasheet_evidence": {
+   "url": "https://cdn.sparkfun.com/assets/6/b/5/1/4/SX1262_datasheet.pdf",
+   "quote": "0 GND - Exposed Ground pad"
+  },
+  "built_board_evidence": "board.kicad_pcb U7 (QFN-24-1EP_4x4mm_EP2.65x2.65): the 2.65x2.65 centre pad is numbered '2' and carries net GND (pinfunction GND), so it is tied to ground on copper; there is no pad numbered 25.",
+  "public_evidence": "Not changed in later commits (repo head f7af615e). Epxosed pad appears GND-connected in layout; netlist/footprint pad-number mismatch is a library quirk.",
+  "confidence": "high",
+  "notes": "Checker read the schematic netlist; the PCB footprint EP is merged with pad 2 (GND). Verified from the PCB pad record (net 1 'GND')."
+ },
+ {
+  "id": "G08",
+  "board": "catsniffer",
+  "verdict": "not a defect",
+  "impact": null,
+  "schematic_evidence": "board.net: Net-(P1-CC)=P1 A5 + R1/R2 side, Net-(P1-VCONN)=P1 B5, each 5k1 to GND. Wiring as described, but P1 is mislabelled as a plug.",
+  "datasheet_evidence": {
+   "url": "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C393939",
+   "quote": "CONN RCPT USB 3.1 Type-C 16POS SMD R/A"
+  },
+  "built_board_evidence": "board.kicad_pcb P1 footprint 'Connectors:C393939' (same receptacle as BomberCat, LCSC C393939, Gender Female). On a receptacle A5/B5 are CC1/CC2; Rd on both is the standard sink termination.",
+  "public_evidence": "No USB-C CC issue in ElectronicCats/CatSniffer; Hackaday write-up cited for sink needing Rd.",
+  "confidence": "high",
+  "notes": "Same library mislabel as BomberCat. Checker's premise that the part is a plug is false."
+ },
+ {
+  "id": "G09",
+  "board": "catsniffer",
+  "verdict": "could not verify",
+  "impact": null,
+  "schematic_evidence": "U2 RFSW8006QTR7 symbol has 8 pins (VDD, ANT, CRF1, RF1, RF3, CRF3, CRF2, RF2), no GND pin; footprint SON50P200X200X90-9N has a 9th centre pad. Confirmed.",
+  "datasheet_evidence": {
+   "url": "https://www.mouser.com/datasheet/2/412/RFSW8000_Data_Sheet-1314926.pdf",
+   "quote": "Pkg Base GND Ground connection. The back side of the package should be connected to the ground plane"
+  },
+  "built_board_evidence": "board.kicad_pcb U2 pad 9 (0.65x1.25 at the part centre) has no net; nearest GND via is 1.5 mm away; no copper tie found. So the centre pad is floating on the built board. U2 is fitted (no DNP).",
+  "public_evidence": "Issue #95 reports RFSW8006Q EOL and V3.3 changes the switch to SKY13317; no mention of the paddle. Field use of the RF switch is widespread but not evidence either way.",
+  "confidence": "low",
+  "notes": "Missing: the RFSW8006Q datasheet statement that the paddle is ground (Qorvo and Mouser copies blocked or image-only). The 8 pins have no ground, and the sibling RFSW8000 is explicit, so a defect is likely, but a real device of this kind works poorly rather than never, and I did not see the line for this part."
+ },
+ {
+  "id": "G10",
+  "board": "catsniffer",
+  "verdict": "not a defect",
+  "impact": null,
+  "schematic_evidence": "board.net: /X48M_P = C18 pin 1 + U8 pin 47 + Y1 pin 1; /X48M_N = C19 pin 1 + U8 pin 46 + Y1 pin 3; C18, C19 22pF to GND. Confirmed.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/cc1352p.pdf",
+   "quote": "External load capacitors are required for systems targeting compliance with certain regulations."
+  },
+  "built_board_evidence": "PCB: C18, C19 fitted 22pF 0603 (not DNP). Y1 = LCSC C389928, 48 MHz, load capacitance 16pF: 22pF||22pF = 11pF plus board/pin capacitance is the normal way to load a 16pF crystal. TI's own LAUNCHXL-CC1352P-2 schematic (in the repo at hardware/Datasheet) uses external 7.5pF caps on the 48 MHz crystal, contradicting 'no external capacitors'.",
+  "public_evidence": "No frequency-accuracy issues found in ElectronicCats/CatSniffer issues.",
+  "confidence": "medium",
+  "notes": "Datasheet range CL 5-9 pF refers to the crystal electrical spec with adjustable internal caps, with external caps allowed. Actual frequency error not measured."
+ },
+ {
+  "id": "G11",
+  "board": "freeeeg32",
+  "verdict": "not a defect",
+  "impact": null,
+  "schematic_evidence": "board.net (root sheet only; MCU/AVDD sub-sheets not exported, no ICs in the netlist): ACC_12_CS = J83 pin 1, J85 pin 1, J87 pin 2, SW1 pin 1; MCU_138_BOOT0 = J83 pin 3, R108 pin 1, SW1 pin 2. Literal reading matches the claim.",
+  "datasheet_evidence": {
+   "url": "https://www.st.com/resource/en/datasheet/stm32h743zi.pdf",
+   "quote": "At startup, the boot memory space is selected by the BOOT pin and BOOT_ADDx option bytes"
+  },
+  "built_board_evidence": "board.kicad_pcb: net ACC_12_CS contains U10 pin 5 (LP5907 OUT), U9 (STM32H743) VDD pins 17/30/39/52/62/72/84/108/121/131/144 and VBAT, U11 (LSM6DS3) VDDIO/VDD/CS and many decoupling caps. It is the 3.3 V digital rail (named after the LSM6DS3 CS pin). SW1 therefore ties BOOT0 to 3V3, R108 4k7 to GND is the default.",
+  "public_evidence": "Not applicable; netlist incompleteness explains the finding (sub-sheets MCU.kicad_sch, AVDD.kicad_sch).",
+  "confidence": "high",
+  "notes": "Claim is an artefact of a root-sheet-only netlist plus a misleading net name."
+ },
+ {
+  "id": "G12",
+  "board": "hacker-pager",
+  "verdict": "real defect",
+  "impact": "Unclamped inductive turn-off spike on the AO3400A drain on every buzzer cycle; low severity (16 ohm coil, ~0.2 A at 3.3 V, 30 V FET), a reliability rather than function issue.",
+  "schematic_evidence": "board.net: Net-(BUZ1--) = BUZ1 pin 2 + Q5 pin 3 only; BUZ1 pin 1 on +3V3; Q5 = AO3400A (LCSC C20917). No diode in netlist.",
+  "datasheet_evidence": {
+   "url": "https://datasheet.lcsc.com/datasheet/pdf/e9a68beac8a22075fb0e6a2bf24eb274.pdf?productCode=C95299",
+   "quote": "Coil Resistance 16\u00b13\u03a9"
+  },
+  "built_board_evidence": "PCB: BUZ1 pad 2 and Q5 pad 3 only on that net; no diode footprint. Both fitted: fabrication BOM and bottom.pos list BUZ1 MLT-7525 and Q5. Firmware buzzer_manager.cpp uses pin 35 to play songs, so the buzzer is used.",
+  "public_evidence": "Repo has only 3 commits (head 618a7643); no issue about the buzzer.",
+  "confidence": "high",
+  "notes": "Datasheet recommended circuit is a drawing (verified by rendering page 2); the text quote is the coil spec. Spike not measured."
+ },
+ {
+  "id": "G13",
+  "board": "hacker-pager",
+  "verdict": "real defect",
+  "impact": "Q5 gate floats from reset until firmware init sets pin 35 as output; a few hundred ms of possible partial buzzer drive at power-up, usually inaudible.",
+  "schematic_evidence": "board.net: BUZZER_PWM = Q5 pin 1 (G) + U12 pin 28 only. No pull-down.",
+  "datasheet_evidence": {
+   "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
+   "quote": "40 GPIO35 IO VDD_SPI/VDD3P3_CPU IE IO MUX (At Reset: none; After Reset: IE)"
+  },
+  "built_board_evidence": "PCB net BUZZER_PWM = Q5 G + module pad for IO35 only; Q5 AO3400A fitted. Firmware buzzer_manager.cpp: kBuzzerPin = 35; pinMode(OUTPUT) runs in init() later in boot, no earlier drive.",
+  "public_evidence": "No issue on floating buzzer; repo head 618a7643.",
+  "confidence": "medium",
+  "notes": "Table 2-? of ESP32-S3 datasheet shows no WPU/WPD for GPIO35 at or after reset. Effect depends on gate leakage; not observed on hardware by me."
+ },
+ {
+  "id": "G14",
+  "board": "hacker-pager",
+  "verdict": "real defect",
+  "impact": "RTC I2C high level sits at about 0.7*VDD or below on USB power at light load; likely still works in practice, a margin issue.",
+  "schematic_evidence": "board.net: U5 (PCF8563T) pin 8 on VSYS; SDA = R7 pin1 + R9 pin2 (1M to GND) + U5/others; R7 10k pin 2 on +3V3; same for SCL with R8/R10. High level = 3.3*1M/(1M+10k) = 3.27 V. VSYS = VBUS through D2 (1N5819WS) when USB present, battery via Q1 otherwise.",
+  "datasheet_evidence": {
+   "url": "https://www.nxp.com/docs/en/data-sheet/PCF8563.pdf",
+   "quote": "VIH HIGH-level input voltage 0.7VDD - 5.5 V"
+  },
+  "built_board_evidence": "PCB and pos files match (U5, R7-R10 fitted). Numbers: VDD=4.67 V gives VIH 3.27 V; VDD 4.5-4.9 V (USB 5 V less Schottky drop 0.1-0.5 V) gives 3.15-3.43 V, so at typical USB loads the margin is about zero and negative at upper USB voltage.",
+  "public_evidence": "Only RTC firmware issue is #7 'Fix RTC race condition' (unrelated).",
+  "confidence": "low",
+  "notes": "Datasheet quote verified from Rev 11.1. Diode drop at the pager's actual load not measured, so severity uncertain; on battery (<=4.2 V) the check passes."
+ },
+ {
+  "id": "G15",
+  "board": "lattice-featherwing",
+  "verdict": "could not verify",
+  "impact": null,
+  "schematic_evidence": "board.net: U2 and U3 both value 'TLV75533PDBVRDBV5_TEX-L'; U2 pin 5 = /VCC1_2V (U1 pins 5,29,30), U3 pin 5 = VCC2_5V (U1 pin 24); both inputs on /VCC. Production bom.csv also lists 'U2, U3 ... TLV75533PDBVRDBV5_TEX-L' x2.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tlv755p.pdf",
+   "quote": "the device is offered in fixed output voltages ranging from 0.6V to 5V"
+  },
+  "built_board_evidence": "Same placeholder value on both regulators, although README says '2.5V provided for NVCM programming', which a 3.3 V part cannot give. Sibling board IcyBlue reuses the same library symbol with other real values (e.g. 'TPS8225DDCR'). So the value is probably a library placeholder, but no file names the fitted parts (BOM LCSC column empty, gerbers carry no part text).",
+  "public_evidence": "No issues in the repo; examples (RGB PWM via IcePython/FT232H) imply working boards.",
+  "confidence": "low",
+  "notes": "Missing: actual fitted regulator part numbers for U2/U3 (Tindie order BOM). If the BOM were literally built, the 1.2 V core and PLL would see 3.3 V (abs max 1.42 V) which would destroy U1, but the sold boards work per README/examples. Core-rail abs max was read from the iCE40 UltraPlus family datasheet, not an iCE5LP-titled copy."
+ },
+ {
+  "id": "G16",
+  "board": "lattice-featherwing",
+  "verdict": "harmless by design",
+  "impact": "No external pull-up on CRESET_B; floats only while the Feather pin is high-impedance (before host firmware runs), and configuration is host-driven so no effect in intended use.",
+  "schematic_evidence": "board.net: /CRESET_B = S1 pin 2 + U$1 (Feather) A4 + U1 pin 8 only; R1 10k pulls CSN, R2 10k pulls CDONE. Confirmed.",
+  "datasheet_evidence": {
+   "url": "https://www.latticesemi.com/view_document?document_id=51968",
+   "quote": "CRESET_B: No internal pull-up resistor. Either actively driven externally or connect a 10 k\u03a9 pull-up to SPI_VCCIO1."
+  },
+  "built_board_evidence": "PCB net matches; no resistor on CRESET_B. Host library oakdevtech_icepython sets the A4 pin as a push-pull output (value True at init) and pulses it low to reset/program, so the line is actively driven as the datasheet allows. No SPI flash on board (SRAM load from the host).",
+  "public_evidence": "No issues; repo head 683703c8 (2024-05-26).",
+  "confidence": "medium",
+  "notes": "Datasheet says either actively driven or pulled up, so the claim's 'requires external pull-up' is overstated. Standalone NVCM boot with an undriven Feather pin is the one corner not covered."
+ }
+]

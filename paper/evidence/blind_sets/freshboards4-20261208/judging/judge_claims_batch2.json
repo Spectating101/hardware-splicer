@@ -1,0 +1,133 @@
+[
+ {
+  "id": "F17",
+  "board": "lumenpnp-mobo",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "A 3.3 V high from PC7/PC8 sits 0.2 V below the guaranteed VIH (3.5 V at VCC=5 V) of the 74LVC2G34 that buffers the ring-light data. The real threshold is typically near half of VCC, so it works on shipped boards, but nothing guarantees it at 5.5 V, at cold or on a clone part. If the threshold is missed, the LED data is corrupted (flicker or wrong colours); nothing is damaged. A worn or salvaged genuine LVC part will not move its threshold much, but an off-brand substitute could. A 74AHCT/HCT1G or LV1T34 buffer (VIH about 2 V) would remove the gap.",
+  "schematic_evidence": "U18 SN74LVC2G34 (SOT-23-6, LCSC C347589): pin5 VCC -> +5V; pin1 1A -> TOP_LIGHT [U18.1, U5.65 PC8]; pin3 2A -> /Lighting/BTM_LIGHT [U18.3, U5.64 PC7]; pin6 1Y -> J9.1/TP22/U22(PESD5V2S2UT); pin4 2Y -> J8.1/TP23/U22. U5 VDD pins on +3.3V.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74lvc2g34.pdf",
+   "quote": "VIH High-level input voltage ... VCC = 4.5V to 5.5V 0.7 × VCC (5.3 Recommended Operating Conditions)"
+  },
+  "built_board_evidence": "In the PCB, U18 is fitted (attr smd, not DNP) and its pads carry TOP_LIGHT, BTM_LIGHT, +5V and J8/J9 pin 1. The ref is the head of main for src/PCB/mobo (rev 005).",
+  "public_evidence": "Issue #631 raised the same VIH-at-5V concern for the ring-light's SN74AHCT1G32 and was closed after a maintainer noted that AHCT is rated for 3.3 to 5 V translation. Issue #723 (open, Feb 2026 comment) says both the mobo and the ring lights still level-shift, so the AHCT buffer on the ring light re-buffers this signal. No issue reports LED faults caused by U18, and no later revision changes U18."
+ },
+ {
+  "id": "F18",
+  "board": "lumenpnp-mobo",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "True: the Q5 (buzzer) and Q6 (fan) AO3400A gates have no pull-down, unlike Q1-Q4, which have 10k. Through reset, in the ROM/DFU bootloader, and for as long as firmware leaves PA7 or PE2 unconfigured, the gates float. Stock Marlin's REV4 pin map names PA7 only as LUMEN_AUX2_PWM2 and defines no beeper, so PA7 may stay floating. The result is a fan blip or a partly-on buzzer, not damage: currents are a few hundred mA at most, well inside AO3400A ratings. A buzzer held on at DC passes about 5 V / 30 ohm, roughly 170 mA, which is above its 90 mA square-wave rating and heats the coil if it lasts. A FET with low Vth or leaky gate (worn or salvaged) makes a spurious turn-on more likely. The fix is a 10k gate pull-down, as on Q1-Q4.",
+  "schematic_evidence": "Net-(Q5-G) [Q5.1 G, R53.2] only; R53 1k: pin1 /Microcontroller/BUZZER [R53.1, U5.32 PA7]. Net-(Q6-G) [Q6.1 G, R71.2] only; R71 1k: pin1 /Microcontroller/FAN [R71.1, U5.1 PE2]. Compare Net-(Q1-G) [Q1.1, R41.1 (1k), R42.2 (10k to GND)].",
+  "datasheet_evidence": {
+   "url": "https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf",
+   "quote": "During and just after reset, the alternate functions are not active and the I/O ports are configured in input floating mode."
+  },
+  "built_board_evidence": "In the PCB, Q5 and Q6 are fitted and each gate pad's net has only two pads (FET gate and the 1k). There is no pull-down footprint on the board.",
+  "public_evidence": "No issue mentions the buzzer or fan switching on at boot; issue #109 only added the buzzer. The Marlin pins_OPULO_LUMEN_REV4.h maps FAN0_PIN to PE2 and PA7 to LUMEN_AUX2_PWM2, with no BEEPER_PIN. No later revision exists, since the ref is the head of main."
+ },
+ {
+  "id": "F19",
+  "board": "lumenpnp-mobo",
+  "verdict": "not a defect",
+  "confidence": "medium",
+  "impact": "None. The claim reads the generic Device:Buzzer symbol's pin names. By pad number, the CMT-8504 footprint puts its '+' polarity mark (silk and fab text) at pad 1, and pad 1 is on +5V. Pad 2, the unmarked '-' pad, is on the Q5 drain with flyback D8. The physical part, assembled to the footprint mark, therefore has + on the supply. The fitted part (HYDZ HYG-8503A-5027) is a passive electromagnetic transducer driven by a square wave, so polarity would only slightly change loudness even if it were reversed.",
+  "schematic_evidence": "BZ1 footprint Buzzer_Beeper:MagneticBuzzer_CUI_CMT-8504-100-SMT, LCSC C18623826: pin1 (symbol name '-') -> +5V; pin2 (symbol name '+') -> Net-(BZ1-+) [BZ1.2, D8.2 A, Q5.3 D]; D8.1 K -> +5V.",
+  "datasheet_evidence": {
+   "url": "https://datasheet.lcsc.com/datasheet/pdf/98433d42a21019701e1f26bc36c9f9da.pdf?productCode=C18623826",
+   "quote": "Vp-p=1/2duty , square wave (HYG-8503A, external drive; drawing marks +POLARITY / -POLARITY pins)"
+  },
+  "built_board_evidence": "In the PCB, the BZ1 footprint has fp_text \"+\" on F.SilkS at (-5.1,-1.6) and on F.Fab at (-2.75,-2.75). Both sit next to pad 1 at (-3.5,-3.5), net +5V. Pad 2 at (-3.5,3.5) is on Net-(BZ1-+). Pads 3 and 4 are mechanical. LCSC lists C18623826 as 'Passive (Externally Driven)', Electromagnetic.",
+  "public_evidence": "No issue reports a quiet or reversed buzzer. Issue #109 only added it."
+ },
+ {
+  "id": "F01",
+  "board": "antminer-s9-hat",
+  "verdict": "schematic only",
+  "confidence": "medium",
+  "impact": "The netlist is as claimed: CC1 and CC2 are tied to the USB3315C ID pin with no Rp or Rd. On the documented build, though, the USB-C receptacle J14 is not fitted, and USB runs through the USB-A J15, so the fault never comes into play. Anyone who fits J14 gets a non-compliant port: a C-to-C host or charger will not detect a sink, so device mode over C-to-C fails. A sink's Rd would pull ID low, so host mode may half-work, and a C-to-A legacy cable would work.",
+  "schematic_evidence": "Net-(D1-LINE-2) = [J14.A5 CC1, J14.B5 CC2, IC1.1 ID (USB3315C), D1.1, D1.2, D1.9, D1.10 (CDDFN10-0524P)]; no resistor on the net. J14 VBUS shares /Usb connection/V_BUS with J15.4 and IC2 (LM3525) OUT.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "The PCB carries the J14 footprint (USB4105, attr smd) with A5 and B5 on net 144 Net-(D1-LINE-2), and no resistor pad on that net. In Images/Assembled_view.jpg (the board marked 'KCC Tech S9 Board hat 2025 v1.1'), the J14 footprint is empty (bare pads); D1 and the horizontal USB-A J15 are fitted.",
+  "public_evidence": "The README's USB test used a flash drive ('files larger than 100 MB can be read and written from a USB flash drive'), which fits use of J15. The repo has no issues, and no later commit touches the CC wiring; the ref is HEAD, 2025-11-05."
+ },
+ {
+  "id": "F02",
+  "board": "antminer-s9-hat",
+  "verdict": "not a defect",
+  "confidence": "medium",
+  "impact": "None found. J15 is a Molex 48204-0001, an 'USB A TYPE UP-RIGHT REVERSE CONNECTOR', and Molex numbers its circuits by position (PIN 1 to PIN 4 on the drawing), not by USB contact function. The SamacSys symbol's GND/D+/D-/VBUS on 1-4 is consistent with the reverse-mount part. The built board's only fitted USB connector is J15, and the README reports reliable flash-drive reads and writes. With VBUS/GND reversed and D+/D- swapped, that test could not have passed. The Molex drawing does not print signal names, so this rests on the functional evidence.",
+  "schematic_evidence": "J15 48204-0001 (footprint 482040001, SamacSys): pin1 GND -> GND; pin2 D+ -> /Usb connection/USB_D+; pin3 D- -> /Usb connection/USB_D-; pin4 V_BUS -> /Usb connection/V_BUS; pins5-8 shield -> Net-(J14-SHIELD).",
+  "datasheet_evidence": {
+   "url": "https://extranet.mandieselturbo.com/electronics/datasheets/Molex/48204%20Series/482040001_sd.pdf",
+   "quote": "USB A TYPE UP-RIGHT REVERSE CONNECTOR (SD-48204-001; pins labelled PIN 1 ... PIN 4 by position only)"
+  },
+  "built_board_evidence": "In the PCB, J15 (attr through_hole) has pads 1-4 in a row at 2.0 mm pitch carrying GND, D+, D-, V_BUS. Assembled_view.jpg shows J15 fitted and J14 (USB-C) not fitted, so J15 is the only USB path.",
+  "public_evidence": "The README states 'Testing confirmed that the USB 2.0 interface operates reliably and stably: files larger than 100 MB can be read and written from a USB flash drive without errors.' The repo has no issues."
+ },
+ {
+  "id": "F09",
+  "board": "duet3-expansion-3hc",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None. The open pins are a netlist artifact. The root sheet references 'Stepper Driver & Endstops' (Stepper_Drv.kicad_sch), and that file is not published in Expansion_3HC_v1.02/CAD, so the IO_n_IN input conditioning in that sheet is missing from the netlist. On the PCB, every IO connector pin 2 runs through 10k and 27k resistors to the MCU IO_n nets.",
+  "schematic_evidence": "board.net: J19.2 -> IO_0_IN (1 node), J16.2 -> IO_3_IN (1 node); IO_0 = [U6.19 PA6, U6.53 PA17]. Root Duet3_Exp_3HC.kicad_sch: (sheet ... \"Sheet name\" \"Stepper Driver & Endstops\" ... \"Sheet file\" \"Stepper_Drv.kicad_sch\"). That file is absent from the repo tree at fa3d6b3d (only Headers, Htr_Fan, Power, Processor and root exist).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB nets: IO_0_IN = [R22.2 10K, R23.1 27K, J19.2, JP1.2]; IO_0 = [R22.1, D1.1 BAT54C, U6.19, U6.53, R97.1 470R]; IO_3_IN = [R1.2 10K, R2.1 27K, J16.2]; IO_3 = [D1.2 BAT54C, R1.1, U6.60].",
+  "public_evidence": "Commit da3e11db '1.02' (2023-09-28) uploaded the v1.02 KiCad files without Stepper_Drv.kicad_sch; v1.0 has Stepper_Drv.sch. The repo has no issues. The board ships with working IO ports (Duet3D product)."
+ },
+ {
+  "id": "F10",
+  "board": "duet3-expansion-3hc",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None. The three TMC2160 drivers and their H-bridge MOSFETs live in the unpublished Stepper_Drv.kicad_sch sheet, which the root references but the v1.02 folder lacks, so the netlist shows no driver. The PCB has U1-U3 TMC2160 wired to the motor connectors and MCU signals.",
+  "schematic_evidence": "board.net: J24.1-4 -> DRIVER_0_A+/A-/B+/B- (1 node each); no TMC2160 among the 267 components; the root sheet references the missing Stepper_Drv.kicad_sch.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB nets: DRIVER_0_A+ = [U1.37 TMC2160, C8.1 220n, J24.1, C12.2 1n, Q2.2/Q2.6 DMT6018LDR]; DRIVER_0_STEP = [TP1, R91 4K7, U1.17 TMC2160, U6.75]; SPI0_MOSI = [U1.15 TMC2160, U6.80, TP17]. The PCB holds three TMC2160 footprints.",
+  "public_evidence": "The product page sells it as three TMC2160 drivers. Commit da3e11db (v1.02 upload) omitted the driver sheet; v1.0/CAD/Stepper_Drv.sch exists."
+ },
+ {
+  "id": "F23",
+  "board": "minino",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None. P1 is drawn with the USB_C_Plug symbol, which names B5 'VCONN', but the fitted part is a 16-pin Type-C receptacle (female). On a receptacle, A5 and B5 are CC1 and CC2, so a 5.1k Rd on each is the required sink termination, not a Debug Accessory.",
+  "schematic_evidence": "P1 value USB_C_Plug_USB2.0, footprint Footprint:C393939, manf# TYPE-C-31-M-31, LCSC C393939: A5 -> Net-(P1-CC) [P1.A5, R10.2 5k1]; B5 -> Net-(P1-VCONN) [P1.B5, R11.2 5k1]; R10.1 and R11.1 -> GND.",
+  "datasheet_evidence": {
+   "url": "https://www.lcsc.com/product-detail/C393939.html",
+   "quote": "CONN RCPT USB 3.1 Type-C 16POS SMD R/A ... Gender Female"
+  },
+  "built_board_evidence": "The PCB P1 footprint is a standard 16P receptacle land pattern (A1/B12, A4/B9, B8, A5, B7/A6, A7/B6, A8, B5, A9/B4, B1/A12 pads in one row, with 4 S1 shell legs). A5 at x=-1.25 is on Net-(P1-CC) and B5 at x=+1.75 is on Net-(P1-VCONN).",
+  "public_evidence": "The product is sold as the Minino by Electronic Cats and is powered and programmed over USB-C; no issue was found on CC detection. LCSC lists C2760486 (TYPE-C-31-M-31) as 'CONN RCPT Type-C 16POS'."
+ },
+ {
+  "id": "F24",
+  "board": "minino",
+  "verdict": "not a defect",
+  "confidence": "medium",
+  "impact": "None. The claim uses the symbol's pin names. By pad, the custom Buzzer4x4 footprint has its polarity chamfer at the pad-1 corner, and pad 1 is on +3V3. The KELIKING KLJ-4020 drawing puts its + mark on that same side, so + sits on the supply and - on the Q2 collector. The part is a passive magnetic transducer (4 kHz square-wave drive, 12 ohm coil), not an active buzzer, so even reversed it would still sound.",
+  "schematic_evidence": "BZ1 footprint Footprint:Buzzer4x4, LCSC C556936 (KLJ-4020): pin1 (symbol name '-') -> +3V3; pin2 (symbol name '+') -> Net-(BZ1-+) [BZ1.2, Q2.3 C (MMBT2222A), third node]; Q2.2 E -> GND.",
+  "datasheet_evidence": {
+   "url": "https://datasheet.lcsc.com/datasheet/pdf/0e07edca7c54ef242f28170572f88449.pdf?productCode=C556936",
+   "quote": "This specification applies magnetic buzzer.KLJ-4020"
+  },
+  "built_board_evidence": "In the PCB, the BZ1 pad 1 at (+1.75,0.02) is on +3V3 and pad 2 at (-1.75,0.02) on Net-(BZ1-+). The silkscreen outline has a chamfer from (1.44,-2.18) to (2.18,-1.44), on the pad-1 side. In the datasheet top view the + mark is near the right edge.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "F29",
+  "board": "sparkfun-openscale-iot",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "With VCC on 5 V, the CH340C drives TXD to at least VCC-0.6 (4.4 V) and idles high while USB is attached. That puts about 5 V straight onto ESP32-PICO-V3-02 RXD0 (IO3), whose VIH maximum is VDD+0.3 (3.6 V). The excess is clamped by the ESP32's ESD diode, which injects current into the 3.3 V rail and can back-power the ESP32 when PWR_EN has the regulator off. It usually works in practice, but it is outside the rating and a latent reliability risk. The CH340 datasheet says to run it at 3.3 V (V3 tied to VCC) when the logic it talks to is 3.3 V, or to add a series diode or resistor. The RX LED D1 (anode via 1k and a jumper to 3.3 V) does not clamp the high level.",
+  "schematic_evidence": "U5 CH340C: pin16 VCC -> 5V; pin4 V3 -> Net-(U5-V3) [U5.4, C15 10nF to GND]; pin2 TXD -> ESP3{slash}RX0 [D1.1 K (green LED), U5.2, U6.30 RXD0/IO3]; pin3 RXD -> ESP1{slash}TX0 [D2.1 K, U5.3, U6.31]. U6 pin3 VDD -> 3.3V (from U4 RT9080-3.3, EN = PWR_EN).",
+  "datasheet_evidence": {
+   "url": "https://www.espressif.com/sites/default/files/documentation/esp32-pico_series_datasheet_en.pdf",
+   "quote": "VIH High-level input voltage 0.75 × VDD1 — VDD1 + 0.3 V"
+  },
+  "built_board_evidence": "In the PCB, U5 is fitted (attr smd), and the ESP3{slash}RX0 copper net joins only D1.1, U6.30 and U5.2, with no series resistor or diode. U5.16 is on the 5V net (USB VBUS via F2).",
+  "public_evidence": "The CH340 datasheet (https://datasheet.lcsc.com/datasheet/pdf/e2f14e51aaa60c793f1f0cbc8a5d5faa.pdf?productCode=C84681) says: 'When using a 3.3V working voltage, the V3 pin ... connected to the VCC pin ... the working voltage of other circuits connected to the CH340 chip should not exceed 3.3V'. Its 5 V table gives VOH = VCC-0.6. The repo issues (#1-#5) are firmware only, and no hardware revision changes this; the ref is HEAD, 2026-06."
+ }
+]

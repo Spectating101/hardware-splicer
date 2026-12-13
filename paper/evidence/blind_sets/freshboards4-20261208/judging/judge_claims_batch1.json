@@ -1,0 +1,127 @@
+[
+ {
+  "id": "F03",
+  "board": "butterstick-r1-0",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "Q4 is reversed, so its body diode conducts from the 5 V side back to J7. The LM74700 then gives neither reverse-polarity nor reverse-current blocking on the J7 input. A reversed supply on J7 pulls the rail negative through the diode, and USB VBUS can backfeed an external J7 source. Forward operation still works. J7 is a DNP header, so this only matters when a user fits it, but Q4 and U19 are on every board.",
+  "schematic_evidence": "Net-(J7-Pin_1): C166.1 C167.1 J7.1 Q4.3(D) U19.3(EN) U19.6(ANODE); Net-(Q4-S): C143.1 Q4.2(S) R95.2 U18.2(IN2) U19.4(CATHODE); Net-(Q4-G): Q4.1(G) U19.5(GATE). Q4 PN DMN6013LFG-7 (N-MOSFET).",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm74700-q1.pdf",
+   "quote": "Anode of the diode and input power. Connect to the source of the external N-channel MOSFET"
+  },
+  "built_board_evidence": "PCB: the Q4 drain (large pad 3) is on Net-(C166-Pad1), the J7/ANODE net, and the source pads (3x pad 2) are on Net-(C143-Pad1), the CATHODE/IN2 net. So the board matches the schematic. J7 has PN=DNP and exclude_from_bom. ECN_001 (Aug 2021) replaces U18 TPS2121 with a 0R across U18 pins 1-2 and 7-8. That ties the Q4 source node, +5V and VBUS_USB together on built boards, which removes the TPS2121's own reverse blocking.",
+  "public_evidence": "r1.0 is the last revision and the pinned ref is HEAD (2023). No issue reports it. Issue #3 'Input Protection has invalid configuration' concerns the r0.x LTC4367 divider, not this. hardware/ButterStick_r1.0/Production/ECN/ECN_001/ECN_001.md documents the U18 bypass."
+ },
+ {
+  "id": "F04",
+  "board": "butterstick-r1-0",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None. The footprint was customised, with pad 1 as gate, three pads numbered 2 as source and pad 3 as the drain tab. These land on the DMN6013LFG pins: S on 1-3, G on 4, D on 5-8 plus the tab.",
+  "schematic_evidence": "Q4 value Q_NMOS_GSD, footprint Package_SON:Diodes_PowerDI3333-8, PN DMN6013LFG-7; Q4.1(G)=Net-(Q4-G), Q4.2(S)=Net-(Q4-S), Q4.3(D)=Net-(J7-Pin_1).",
+  "datasheet_evidence": {
+   "url": "https://www.diodes.com/assets/Datasheets/DMN6013LFG.pdf",
+   "quote": "PowerDI3333-8 ... S Pin 1 / S / S / G ... D D D D"
+  },
+  "built_board_evidence": "In board.kicad_pcb Q4 is on B.Cu. Pad '1' (G) is at (-1.5,-0.975). Three pads '2' (S) are at (-1.5,-0.325), (-1.5,0.325) and (-1.5,0.975). Pad '3' (D) is a custom 1.71x2.37 drain pad, and the right-side x=+1.5 pads are paste-only. Back-side local Y is mirrored, which U19 SOT-23-6 confirms (pad 1 at y=+0.95). Unmirrored, the gate is at the pin-4 position and the sources are at pins 1-3, which matches the part.",
+  "public_evidence": "None. No issue raised, and the shipped boards on GroupGets work."
+ },
+ {
+  "id": "F05",
+  "board": "butterstick-r1-0",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "The SYZYGY I2C bus (pod DNA / SmartVIO addressing) has no carrier pull-ups, which the SYZYGY spec requires. The bus only rises through the ECP5's weak internal pull-ups, if gateware enables them, of roughly tens of uA. That is too slow for 100 kHz across three ports and pods, so it works only at a reduced clock. Nothing else on the board uses it: the LiteX platform does not even define these pins.",
+  "schematic_evidence": "/FPGA-MISC/I2C0.SCL: J3.1 J4.1 J5.1 U4.E14(PT85B); /FPGA-MISC/I2C0.SDA: J3.3 J4.3 J5.3 U4.C14(PT83B). No resistor on either net.",
+  "datasheet_evidence": {
+   "url": "https://syzygyfpga.io/wp-content/uploads/2023/09/Syzygy-Specification-V1p1p1.pdf",
+   "quote": "Pull-up resistors for the SDA and SCL signals must be present on the carrier."
+  },
+  "built_board_evidence": "PCB pads on nets 108/109 are only U4, J3, J4 and J5, with no resistor footprint. The connectors and FPGA are fitted.",
+  "public_evidence": "There is no later revision (r1.0 is HEAD) and no issue about it. The litex-boards gsd_butterstick.py platform defines no I2C resource for E14/C14."
+ },
+ {
+  "id": "F25",
+  "board": "openevse-plus-v6-5-1",
+  "verdict": "schematic only",
+  "confidence": "medium",
+  "impact": "The FB-unconnected break exists only in the KiCad (Eagle-import) schematic. The PCB and the original Eagle schematic both tie U1 FB to +5V. The 'AP63203 = 3.3 V' point is a library value label. I could not confirm the fitted part, but a 3.3 V '+5V' rail is unlikely on a shipping product whose connectors are labelled +5 V (the 16 MHz ATmega328P is the main load).",
+  "schematic_evidence": "unconnected-(U1-FB-Pad1): U1.1(FB) only; Net-(L2-1): L2.P$1 U1.5(SW); +5V includes L2.P$2; U1 value AP63203 (SparkFun-IC-Power library part).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "In board.kicad_pcb U1 pad 1 (FB) is on +5V, pads 2/3 on +12V, pad 5 on N$16 (L2.P$1), and L2.P$2 on +5V. The original Eagle OpenEVSE_PLUS_v6.5.1.sch net +5V contains ('U1','FB'). The U1 value is AP63203 in both, and no BOM is published.",
+  "public_evidence": "The repo's v6.5.1 Eagle files (commit 1d71dfe, 2025-03) show FB on +5V. The KiCad 6-layer files (36abfe2, 2026-10) are an Eagle import that dropped the wire. No issues mention it."
+ },
+ {
+  "id": "F26",
+  "board": "openevse-plus-v6-5-1",
+  "verdict": "schematic only",
+  "confidence": "medium",
+  "impact": "An LMV358 at +/-12 V would be destroyed. OpenEVSE has always placed this SparkFun 'LMV358' symbol with an LF353 (+/-18 V capable) as the fitted part. The v6.5.1 value just shows the symbol name, and a shipping $130 controller with a working +/-12 V pilot cannot carry an LMV358.",
+  "schematic_evidence": "+12V includes IC1.8(P$V+); Net-(IC1C-P$V-): C26.2 C5.1 IC1.4(P$V-) IC4.5(VOUT of TC1044S inverter); IC1 value LMV358 libsource LMV358SOIC.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "In the PCB, IC1 pad 8 is on +12V and pad 4 on -12V1 (IC4 VOUT), so it is supplied with +/-12 V. The value field says LMV358 and no BOM is published.",
+  "public_evidence": "The same repo's v4, v5 and v5.5 Eagle schematics use deviceset LMV358 with value=\"LF353\". The DIY_OpenEVSE_PLUS boards place LF353. In the OpenEVSE Google Group thread 'Incorrect pilot voltage', the designer says OpenEVSE has shipped >20,000 units with LF353. No v6.5 BOM is public."
+ },
+ {
+  "id": "F27",
+  "board": "openevse-plus-v6-5-1",
+  "verdict": "schematic only",
+  "confidence": "high",
+  "impact": "None on built boards. The fitted module is a Mean Well IRM-10-12 (12 V), and only the value and footprint name say IRM-10-5.",
+  "schematic_evidence": "PS1 value IRM-10-5, footprint OpenEVSE_PLUS_v6.5RC2:IRM-10-5; +12V includes PS1.V+ U1.3(VIN) DC_RELAY0.2 IC1.8 IC4.8.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "The repo photo OpenEVSE_PLUS_v6.5.1/OpenEVSE_PLUS_V6.5.1.png of an assembled v6.5 board shows the module printed 'IRM-10-12 ... OUTPUT 12V 0.85A'. IRM-10-5 and IRM-10-12 share a footprint.",
+  "public_evidence": "The README says v6.5 has a 'New more powerfull 10 watt Power supply'. No issue was raised."
+ },
+ {
+  "id": "F15",
+  "board": "lm386-audio-amp",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None. J5 pin 1 goes to the off-board TP4056 module M1's GND, which is wired to board GND. M1 is on_board=no, so the netlist export drops that path. The assembled unit works.",
+  "schematic_evidence": "Net-(J5-Pin_1): J5.1 only; Net-(D2-A): D2.2 J5.2 Q1.1 R5.1. In the sheet, J5 pin 1 wires to M1 (TP4056_MODULE_RAW) GND, and M1's output GND wires to the GND symbol. M1 has (in_bom yes)(on_board no) and J5 has no footprint.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "The PCB has no J5 footprint. The README says 'The charging module and USB socket are not shown on PCB. I had a USB micro socket breakout that I screw directly to the top right corner.' The input net has a 2 mm wire via (net Net-(D2-A)).",
+  "public_evidence": "The README's schematic.png shows J5.1 -> M1 GND -> GND, and assembly.jpg shows the finished, powered unit. There are no issues and only 4 commits."
+ },
+ {
+  "id": "F16",
+  "board": "lm386-audio-amp",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None. This is the standard TP4056 load-sharing switch, not an ideal-diode stage. USB VIN drives the gate (100k R5 pull-down) and the drain goes to the off-board module V_OUT (battery). With USB present the PFET is off and the load runs through Schottky D2. With USB absent R5 turns the PFET on and the battery feeds the load.",
+  "schematic_evidence": "Net-(Q1-D): Q1.3 only (in the sheet, Q1 pin 3 wires to M1 V_OUT, but M1 is on_board=no); Q1.1(G) on Net-(D2-A) with R5 100k to GND; Q1.2(S) on Net-(D2-K) with D2.K and U2.1(Vin). Sheet note: 'Standard module is modified to add load sharing' with a forum.arduino.cc link.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "In the PCB, Q1 (AO3407, SOT-23) pad 3 is on Net-(Q1-D), which is routed to a 2 mm / 0.8 mm-drill wire-landing via for the off-board module V_OUT wire. Pad 1 is on Net-(D2-A) and pad 2 on Net-(D2-K).",
+  "public_evidence": "The README says 'The standard PCB was modified for load sharing i.e. when USB power is available, it powers the amplifier directly, bypassing the battery.' assembly.jpg shows the working build."
+ },
+ {
+  "id": "F11",
+  "board": "framework-led-matrix",
+  "verdict": "schematic only",
+  "confidence": "high",
+  "impact": "The claim is true of the KiCad files: W25Q80DVUXIE is the USON-8 2x3 mm part, and the symbol keeps the W25Q128JVS SOIC-8 208-mil footprint. But no board is built from this KiCad project, whose PCB file is empty. Framework calls it reference-only, and the shipping unit comes from a different (Atemitech-based) design.",
+  "schematic_evidence": "U1 value W25Q80DVUXIE, footprint Package_SO:SOIC-8_5.23x5.23mm_P1.27mm, libsource Memory_Flash:W25Q128JVS; U1.1=/QSPI_SS, U1.4=GND, U1.8=+3V3.",
+  "datasheet_evidence": {
+   "url": "https://www.digikey.com/en/products/detail/winbond-electronics/W25Q80DVUXIE-TR/5155060",
+   "quote": "FLASH - NOR Memory IC 8Mbit SPI - Quad I/O 104 MHz 8-USON (2x3)"
+  },
+  "built_board_evidence": "board.kicad_pcb (LEDMatrix.kicad_pcb) is a 1.9 KB empty layout with no footprints. The Atemitech LED Matrix.pdf prototype schematic also names W25Q80DVUXIE.",
+  "public_evidence": "Electrical/LEDMatrix/README.md: 'the KiCAD version of this project is incomplete and untested, and is only provided as a reference' and the Atemitech prototype 'is not the version that is shipping to customers.'"
+ },
+ {
+  "id": "F28",
+  "board": "soldered-mppt-cn3791",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "The claim is true: with no input, BAT backfeeds VCC/K1 through L1 and the AOD4185 body diode. But the CN3791 datasheet makes the blocking diode D1 optional, citing only about 30 uA of drain. On this board the backfed VCC also feeds the MPPT divider (375k, about 10 uA) and the purple PWR LED D5 through JP1 and 4.4k. I estimate, without measuring, that the LED adds about 0.1-0.2 mA overnight, which can be removed by cutting JP1. That is negligible with daily solar charging and only matters for long unattended storage on a small cell.",
+  "schematic_evidence": "Net-(D3-D): D3.2(D) D4.1(C) L1.1; VCC: C1 C2 C3 C4 D3.3(S) JP1.1 K1.2 R1 R5 U1.9(VCC); Net-(U1-CSP): L1.2 R8.1 U1.8; BAT: R8.2 U1.7 K3.1 K6.1 C6 C7; JP1.2 -> R10 -> R9 -> D5 (PWR LED) -> GND.",
+  "datasheet_evidence": {
+   "url": "https://www.laskakit.cz/user/related_files/dse-cn3791.pdf",
+   "quote": "diode D1 can be removed if the 30uA battery current is not a consideration."
+  },
+  "built_board_evidence": "In the PCB, D3 (DPAK) pad 2 is on Net-(D3-Pad2) = L1 pad 1 and pad 3 is on VCC, so there is no series diode on the board. The V1.2.1 BOM lists D3 AOD4185 and D4 RBR5LAM30A (catch diode) only. JP1 is a connected-trace jumper, fitted closed.",
+  "public_evidence": "There are no issues. The change log has only the v1.0.0 entry, and V1.0.0 and V1.2.1 were both shipped without D1."
+ }
+]

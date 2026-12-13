@@ -1,0 +1,231 @@
+[
+ {
+  "id": "K02",
+  "board": "rcbus-68000-cpu",
+  "repo": "MarkD833/RCBUS-68xxx",
+  "ref": "0543d22803c05f1e0c09b91e3d9e8596d7d59a11",
+  "root_schematic": "boards/RC101_68000_CPU_Board/68000_CPU_Board.kicad_sch",
+  "root_pcb": "boards/RC101_68000_CPU_Board/68000_CPU_Board.kicad_pcb",
+  "claim": {
+   "title": "No pull-up on the RCBus ~M1 line",
+   "message": "The 68000 never drives RCBus ~M1, and nothing on this card terminates it: J2 pin 19 (~M1) is marked no-connect (net unconnected-(J2-~{M1}-Pad19)), while RN1 (4K7 SIP) has three spare resistors (pins 7, 8 and 9 are unconnected). On the backplane, ~M1 floats. Z80-family I/O boards treat ~M1 low together with ~IORQ low as an interrupt acknowledge, so a floating M1 can block or corrupt I/O cycles. The author's errata lists this pull-up as missing and gives a wire fix to a spare RN1 pin.",
+   "components": [
+    "J2",
+    "RN1"
+   ],
+   "nets": [
+    "unconnected-(J2-~{M1}-Pad19)",
+    "unconnected-(RN1-R6-Pad7)"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/MarkD833/RCBUS-68xxx/blob/0543d22803c05f1e0c09b91e3d9e8596d7d59a11/boards/RC101_68000_CPU_Board/README.md",
+     "quote": "Missing 4K7 pullup on the M1 signal - wire link M1 to a spare pin on RN1."
+    },
+    {
+     "url": "https://github.com/MarkD833/RCBUS-68xxx/blob/0543d22803c05f1e0c09b91e3d9e8596d7d59a11/boards/RC101_68000_CPU_Board/README.md",
+     "quote": "The M1 signal isn't used and should have a 4K7 pullup resistor (manually added as I forgot it in my release 2.0 board!)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K03",
+  "board": "rcbus-68000-cpu",
+  "repo": "MarkD833/RCBUS-68xxx",
+  "ref": "0543d22803c05f1e0c09b91e3d9e8596d7d59a11",
+  "root_schematic": "boards/RC101_68000_CPU_Board/68000_CPU_Board.kicad_sch",
+  "root_pcb": "boards/RC101_68000_CPU_Board/68000_CPU_Board.kicad_pcb",
+  "claim": {
+   "title": "~DTACK pull-up (4K7) too weak for the bus",
+   "message": "/~{DTACK} (U1.10 DTACK, J2.62, and the U2.3 74LS125 tri-state output from the wait-state generator) is pulled up only by RN1 pin 2, one 4K7 element of RN1. When U2 and the other cards release the line, 4K7 against backplane capacitance gives a slow rise, so DTACK can still look asserted at the start of the next bus cycle. The author's errata says the 4K7 is not strong enough and adds a 1K3 in parallel (about 1K total).",
+   "components": [
+    "RN1",
+    "U2",
+    "U1"
+   ],
+   "nets": [
+    "/~{DTACK}"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/MarkD833/RCBUS-68xxx/blob/0543d22803c05f1e0c09b91e3d9e8596d7d59a11/boards/RC101_68000_CPU_Board/README.md",
+     "quote": "The 4K7 pullup on /DTACK isn't strong enough - solder a 1K3 between RN1 pin 1 & pin 2 to create approx 1K pullup."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K04",
+  "board": "olimex-esp32-poe2",
+  "repo": "OLIMEX/ESP32-POE2",
+  "ref": "2298e609769a2bdc516b0e3894ee2901db9fcbaa",
+  "root_schematic": "HARDWARE/ESP32-PoE2_Rev_B/ESP32-PoE2_Rev_B.kicad_sch",
+  "root_pcb": "HARDWARE/ESP32-PoE2_Rev_B/ESP32-PoE2_Rev_B.kicad_pcb",
+  "claim": {
+   "title": "PoE input bulk capacitor rated 63 V on a 57 V PoE rail",
+   "message": "C16 (100uF/63V electrolytic) sits from PoE VDD (net Spare1: LAN_CON1.9 PW+, U6.1 TPS2378 VDD, U5.3/U8.3 buck Vin) to RTN/GND. 802.3at PSEs deliver up to 57 V, which leaves under 10% margin. The TVS across the input, D3 SMAJ58A, does not start conducting until about 64 V, so surges pass above 63 V before it clamps. Olimex's own hardware revision B2 replaces C16 with a 100 V part, citing customer problems; the Rev B schematic in the repo still has the 63 V part.",
+   "components": [
+    "C16",
+    "D3",
+    "U6"
+   ],
+   "nets": [
+    "Spare1",
+    "GND"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/OLIMEX/ESP32-POE2/blob/2298e609769a2bdc516b0e3894ee2901db9fcbaa/HARDWARE/Hardware-revision-changes.txt",
+     "quote": "Changed a couple of capacitors due to customer feedback problems:"
+    },
+    {
+     "url": "https://github.com/OLIMEX/ESP32-POE2/blob/2298e609769a2bdc516b0e3894ee2901db9fcbaa/HARDWARE/Hardware-revision-changes.txt",
+     "quote": "c16 changed to 100uF/100V/20%/10x12MM/Ymin;"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K05",
+  "board": "ldo-leviathan-v13",
+  "repo": "MotorDynamicsLab/Leviathan",
+  "ref": "878c3c4893ea353552c957f574509f9890e1e37a",
+  "root_schematic": "KiCad/V1.3/Leviathan_V1.3.kicad_sch",
+  "root_pcb": "KiCad/V1.3/Leviathan_V1.3.kicad_pcb",
+  "claim": {
+   "title": "+5V rail fed through series Schottky D20, sits about 0.3 V below 5 V",
+   "message": "PS3 (K7805-2000R3) pin 3 OUT drives Net-(D20-A); D20 (BAT60A) pin 2 A = Net-(D20-A), pin 1 K = +5V. Every +5V load (U12 TJA1057 VCC pin 3, U15 74LVC1G17 VCC pin 5, U11 AP2112K IN, fan-voltage jumpers J13-J16 pin 3, J20, J28 neopixel, EXP1.10) gets the 5 V module output minus the BAT60A drop (0.3 V typ / 0.37 V max at 1 A per Infineon datasheet), i.e. about 4.6-4.7 V under load. D20 only ORs against USB VBUS (D10), so the regulated module output never reaches the rail directly. Reported in issue #22 against V1.2 and still present unchanged in V1.3.",
+   "components": [
+    "PS3",
+    "D20",
+    "U12",
+    "U15"
+   ],
+   "nets": [
+    "Net-(D20-A)",
+    "+5V"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/MotorDynamicsLab/Leviathan/issues/22",
+     "quote": "There are reports of 5 V fan and accessory rail (+5V net) outputting around 4,7 V."
+    },
+    {
+     "url": "https://github.com/MotorDynamicsLab/Leviathan/issues/22",
+     "quote": "it has to go through a BAT60A (D20) diode"
+    },
+    {
+     "url": "https://www.infineon.com/dgdl/Infineon-BAT60ASERIES-DS-v01_01-en.pdf?fileId=db3a304313d846880113def70c9304a9",
+     "quote": "IF = 1000 mA"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K07",
+  "board": "mlab-lion2cell02",
+  "repo": "mlab-modules/LION2CELL02",
+  "ref": "120892ea2abc6267107c93906babf07e167cc145",
+  "root_schematic": "hw/sch_pcb/LION2CELL02.kicad_sch",
+  "root_pcb": "hw/sch_pcb/LION2CELL02.kicad_pcb",
+  "claim": {
+   "title": "NTC fitted in the bq40z50 safety-PTC position, so the FET overtemperature trip can never fire",
+   "message": "U3 BQ40Z50-R2 PTCEN (pin 24) is tied to /Fuel Gauge/BAT, so the safety-PTC function is enabled, and TH4 sits between PTC (pin 23, Net-(U3-PTC)) and BAT as the datasheet shows. But TH4 is NCP21XV103J03RA, a 10 k NTC (BOM: 'negative temperature coefficient'). The PTC input trips only when the resistance exceeds RPTC(TRIP) 1.2-3.95 Mohm. A 10 k NTC falls as it heats and stays far below that over the whole temperature range, so the hardware FET overtemperature protection the schematic note places by the switching FETs is lost.",
+   "components": [
+    "TH4",
+    "U3"
+   ],
+   "nets": [
+    "Net-(U3-PTC)",
+    "/Fuel Gauge/BAT"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/bq40z50-r2.pdf",
+     "quote": "The PTC thermistor is connected between the PTC and BAT pins."
+    },
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/bq40z50-r2.pdf",
+     "quote": "will trip if the thermistor resistance exceeds the defined threshold"
+    },
+    {
+     "url": "https://github.com/mlab-modules/LION2CELL02/blob/120892ea2abc6267107c93906babf07e167cc145/hw/cam_profi/assembly/LION2CELL02-bom.csv",
+     "quote": "Temperature dependent resistor, negative temperature coefficient"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K08",
+  "board": "bitaxe-hex",
+  "repo": "bitaxeorg/ultraHex",
+  "ref": "e5909785f64ac11794c1a3ce7a91cc48778312b3",
+  "root_schematic": "bitaxeHex.kicad_sch",
+  "root_pcb": "bitaxeHex.kicad_pcb",
+  "claim": {
+   "title": "Vcore (TPS546D24A output) lacks bulk capacitance on the PCB; the fix capacitors exist only as footprint-less rework parts",
+   "message": "/VDD (L2.2 output of U3 TPS546D24A, top of the 3-domain ASIC stack) is decoupled on the board only by ceramics C27/C28/C29 47uF, C30/C151 100uF and C140 330uF (VDD to VDD2). The netlist also lists C155 and C156 (180uF, 16SVPF180M, Device:C_Polarized_US) on /VDD, but both have an empty footprint field and neither is present in board.kicad_pcb. Upstream states v304 regulator is unstable without these added by hand as wire-lead parts across the output ceramics, so the laid-out board as fabricated does not have them.",
+   "components": [
+    "U3",
+    "L2",
+    "C155",
+    "C156",
+    "C27",
+    "C28",
+    "C29",
+    "C30",
+    "C151"
+   ],
+   "nets": [
+    "/VDD"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/bitaxeorg/ultraHex/blob/e5909785f64ac11794c1a3ce7a91cc48778312b3/readme.md",
+     "quote": "The Vcore regulator output doesn't have enough bulk capacitance, and the regulator won't run in a stable mode."
+    },
+    {
+     "url": "https://github.com/bitaxeorg/ultraHex/blob/e5909785f64ac11794c1a3ce7a91cc48778312b3/readme.md",
+     "quote": "v304 is the latest revision but it has a known problem with the Vcore regulator."
+    },
+    {
+     "url": "https://github.com/bitaxeorg/ultraHex/pull/50",
+     "quote": "The two external Capacitor will no longer draw in PCB"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K09",
+  "board": "bitaxe-hex",
+  "repo": "bitaxeorg/ultraHex",
+  "ref": "e5909785f64ac11794c1a3ce7a91cc48778312b3",
+  "root_schematic": "bitaxeHex.kicad_sch",
+  "root_pcb": "bitaxeHex.kicad_pcb",
+  "claim": {
+   "title": "RI input of the last ASIC in the chain (U25) left floating, no pull-up",
+   "message": "U25 (BM1366, last chip of domain 3 and of the whole chain) pin 22 RI is on net /BM1366-3/RI3 whose only other node is TP61. Every other RI in the chain is driven (U12.22 by U13.7, U13.22 via R55 from the U15D shifter, U18.22 via R77 from U21D, U22.22 by U25.7). The design relies on the ASIC's internal pull-up; a contributor reports that pull-up is not working on certain chip batches (e.g. BM1366AB), making the chain unresponsive, and submitted a 10k pull-up (R80) as the fix (open PR, not merged).",
+   "components": [
+    "U25"
+   ],
+   "nets": [
+    "/BM1366-3/RI3"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/bitaxeorg/ultraHex/pull/50",
+     "quote": "Add a pull-up resistor to the RI pin at the end of the chip chain.This is to prevent the board from being unresponsive due to the internal pull-up on certain batches of chips not working."
+    },
+    {
+     "url": "https://github.com/bitaxeorg/ultraHex/pull/52",
+     "quote": "only fixes the issue related to the RI pin pull-up resistor of the chip at the end of the communication chain"
+    },
+    {
+     "url": "https://github.com/bitaxeorg/ultraHex/issues/51",
+     "quote": "The communication link failure caused by issues with a specific batch of chips like BM1366AB has been submitted as a PR."
+    }
+   ]
+  }
+ }
+]

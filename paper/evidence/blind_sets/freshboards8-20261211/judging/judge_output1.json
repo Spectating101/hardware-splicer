@@ -1,0 +1,405 @@
+[
+ {
+  "id": "C002",
+  "board": "maxi030",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "C13 sees about 5 V and C14 about 10 V in reverse (V+ is ~+10 V, i.e. +5 V above VCC; V- is ~-10 V, 10 V below GND). A 1 uF 3216 tantalum is rated for roughly 10 percent of rated voltage (about 1 V) of reverse bias, so both exceed it: leaky, can fail short, which would collapse the RS-232 supply. README says the UART login works, so the pump copes for now (could not confirm how the parts were actually oriented when assembled).",
+  "schematic_evidence": "C13 pin1 on +5VD, pin2 on Net-(U3-V+) with U3.11; C14 pin1 on Net-(U3-V-) with U3.15, pin2 on GNDA; U3=MAX238, C=CP 1.0u",
+  "datasheet_evidence": {
+   "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX220-MAX249.pdf",
+   "quote": "The first converter uses capacitor C1 to double the +5V input to +10V on C3 at the V+ output. The second converter uses capacitor C2 to invert +10V to -10V on C4 at the V- output."
+  },
+  "built_board_evidence": "Footprint Capacitor_Tantalum_SMD:CP_EIA-3216-18_Kemet-A, symbol Device:CP (pin 1 = +). PCB pads: C13.1=+5VD, C13.2=V+ node (U3.11); C14.1=V- node (U3.15), C14.2=GNDA, so the anode (pad 1, silk-marked side) is on the lower-potential side of both caps. Same polarity in schematic and PCB.",
+  "public_evidence": "README.md lists no errata; issues are only #1 (FPGA alternate) and #2 (/AS pull-up). No fix in history (pinned commit is HEAD)."
+ },
+ {
+  "id": "C003",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "U13 (74HCT245). 5 V logic drives FLEX 10KE inputs powered from VCCIO=3.3 V; the MultiVolt I/O interface accepts 5.0 V inputs and the clamp diode that would forbid it is not enabled, so no overstress.",
+  "schematic_evidence": "U13.16=D17/U35.106; U13.13=D18/U35.107,108,109; U13.11=D21/U35.110,111,38 (U13 = 74HCT245, +5VD)",
+  "datasheet_evidence": {
+   "url": "https://www.rxelectronics.com/datasheet/a0/epf81500aqc240-2n.pdf",
+   "quote": "FLEX 10KA 3.3 3.3 2.5, 3.3, or 5.0 3.3 or 5.0 (Table 12, FLEX 10K family data sheet; the FLEX 10KE data sheet Table 14 (Mouser dsf10ke) could not be downloaded, search excerpts say 10KE input buffers accept 2.5/3.3/5.0 V, with the optional PCI clamp diode off)"
+  },
+  "built_board_evidence": "U35 = EPF10K130EQC240 (FLEX 10KE, VCCINT +2V5, 10 VCCIO pins on +3V3). Quartus qsf: FLEX10K_DEVICE_IO_STANDARD LVTTL/LVCMOS and no clamping-diode assignment (the PCI pull-up clamp is off by default), so the pins are 5 V tolerant. Drivers are 74HCT245 / 68030 / 74LS21 outputs at 5 V logic; the board is built and runs Linux per README.",
+  "public_evidence": "README: FPGA is EPF10K130EQC240-1 glue; built boards run Linux; no issue about 5 V levels."
+ },
+ {
+  "id": "C006",
+  "board": "micro-pico",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "The netlist matches the LT3467A TSOT-23-6 pinout (pin 5 SS, pin 6 VIN); the claim has the pin names reversed, so VIN gets the supply and SS gets the soft-start cap.",
+  "schematic_evidence": "U1401.5 (SS) = Net-(U1401-SS) with C1402 to GND; U1401.6 (Vin) = Net-(U1401-Vin) with L1401.1, C1401, FB1401, and U1401.4 (SHDN)",
+  "datasheet_evidence": {
+   "url": "https://www.farnell.com/datasheets/85284.pdf",
+   "quote": "VIN (Pin 6/Pin 6): Input Supply Pin. ... SS (Pin 7/Pin 5): Soft-Start Pin."
+  },
+  "built_board_evidence": "Footprint Package_TO_SOT_SMD:TSOT-23-6 matches the S6 package (SW 1, GND 2, FB 3, SHDN 4, SS 5, VIN 6).",
+  "public_evidence": "none"
+ },
+ {
+  "id": "C008",
+  "board": "maxi030",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "Netlist export collapses distinct data bits into one net name; the PCB and FPGA pin map keep them separate, so no short exists. D25 and D27 (U4.N4/M4).",
+  "schematic_evidence": "board.net net D28 holds U4.M4(D27) U4.N4(D25) U5.37(D27) U5.39(D25) plus U2/U20/U25 bits D1,D3 etc.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB pad nets are separate: U4 N4=D25, M4=D27, N2=D28 etc. (checked with the pad list); FPGA qsf maps data[25]=PIN_39, data[27]=PIN_41, data[24]=PIN_38, so the firmware treats them as distinct bits and the board runs Linux.",
+  "public_evidence": "README reports a working Linux system on built boards; the merge exists only in board.net (cause not established, probably the bus-label export)."
+ },
+ {
+  "id": "C009",
+  "board": "maxi030",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "Netlist export collapses distinct data bits into one net name; the PCB and FPGA pin map keep them separate, so no short exists. D19/D20/D21 (U4.N7/M7/N6).",
+  "schematic_evidence": "board.net net D18 holds U4.M7(D20) U4.N6(D21) U4.N7(D19) with U5.45/46/47 and U13.13/14/15",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB pad nets are separate: U4 N4=D25, M4=D27, N2=D28 etc. (checked with the pad list); FPGA qsf maps data[25]=PIN_39, data[27]=PIN_41, data[24]=PIN_38, so the firmware treats them as distinct bits and the board runs Linux.",
+  "public_evidence": "README reports a working Linux system on built boards; the merge exists only in board.net (cause not established, probably the bus-label export)."
+ },
+ {
+  "id": "C011",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "U31 (74HCT245). 5 V logic drives FLEX 10KE inputs powered from VCCIO=3.3 V; the MultiVolt I/O interface accepts 5.0 V inputs and the clamp diode that would forbid it is not enabled, so no overstress.",
+  "schematic_evidence": "U31.18..15 = ~{INTE0..3} to U35.231..228 (U31 = 74HCT245)",
+  "datasheet_evidence": {
+   "url": "https://www.rxelectronics.com/datasheet/a0/epf81500aqc240-2n.pdf",
+   "quote": "FLEX 10KA 3.3 3.3 2.5, 3.3, or 5.0 3.3 or 5.0 (Table 12, FLEX 10K family data sheet; the FLEX 10KE data sheet Table 14 (Mouser dsf10ke) could not be downloaded, search excerpts say 10KE input buffers accept 2.5/3.3/5.0 V, with the optional PCI clamp diode off)"
+  },
+  "built_board_evidence": "U35 = EPF10K130EQC240 (FLEX 10KE, VCCINT +2V5, 10 VCCIO pins on +3V3). Quartus qsf: FLEX10K_DEVICE_IO_STANDARD LVTTL/LVCMOS and no clamping-diode assignment (the PCI pull-up clamp is off by default), so the pins are 5 V tolerant. Drivers are 74HCT245 / 68030 / 74LS21 outputs at 5 V logic; the board is built and runs Linux per README.",
+  "public_evidence": "README: FPGA is EPF10K130EQC240-1 glue; built boards run Linux; no issue about 5 V levels."
+ },
+ {
+  "id": "C014",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "LM75A O.S. (open-drain) has no pull-up, but the FPGA never reads temp_alert: the pin is only declared as a port, the RTC and temperature sensor are polled over I2C.",
+  "schematic_evidence": "TEMPALERT = U16.3 (O.S.), U35.133 (IO); no resistor",
+  "datasheet_evidence": "LM75A data sheet: O.S. is an open-drain output (not re-fetched); firmware check below is the deciding evidence.",
+  "built_board_evidence": "PCB net TEMPALERT has only those two pads. MAXI030Core/maxi030_core.vhd: temp_alert appears only in the port declaration (line 321); no logic uses it.",
+  "public_evidence": "README: temperature sensor read by I2C bus driver."
+ },
+ {
+  "id": "C016",
+  "board": "moco-od501",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "PA11 (FDCAN1_RX) is a 5 V tolerant pad (FT_u) and the TJA1050 RXD swing of 5 V is permitted, so no overstress.",
+  "schematic_evidence": "/CAN_RX: U5.4 (TJA1050 RXD, VCC 5 V), U4.33 (STM32G431 PA11)",
+  "datasheet_evidence": {
+   "url": "https://www.st.com/resource/en/datasheet/stm32g431cb.pdf",
+   "quote": "PA11 ... I/O FT_u ... FT 5 V tolerant I/O"
+  },
+  "built_board_evidence": "PCB nets U4.33 and U5.4 both /CAN_RX; PA11 table row shows structure FT_u.",
+  "public_evidence": "none (repo has no issues about this)."
+ },
+ {
+  "id": "C021",
+  "board": "micro-pico",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "R507 limits CV current into only one SSI2162 control port, leaving the other fed directly from the op amp output; at maximum attenuation U4B swings positive and the SSI2162 dissipates more than necessary. The maintainer says build existing boards as they are. Worn or salvaged SSI2162 would just run warmer; no function loss.",
+  "schematic_evidence": "U4.7 (Net-(C501-Pad1)) -> U9.8 (VC2) directly; Net-(C501-Pad1) -> R507 (4k7) -> U9.3 (VC1)",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Board built as drawn; no PCB difference.",
+  "public_evidence": "JordanAceto/micro-pico#5 (open): 'R507 is in the wrong place ... The job of this resistor is to limit the power dissipated in the SSI2162 at maximum attenuation.' Maintainer: 'it's ok to leave it as it is ... Don't scrap any existing boards'."
+ },
+ {
+  "id": "C022",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "U11 (74HCT245). 5 V logic drives FLEX 10KE inputs powered from VCCIO=3.3 V; the MultiVolt I/O interface accepts 5.0 V inputs and the clamp diode that would forbid it is not enabled, so no overstress.",
+  "schematic_evidence": "U11.18..11 = D0..D7 to U35.80..88 (U11 = 74HCT245)",
+  "datasheet_evidence": {
+   "url": "https://www.rxelectronics.com/datasheet/a0/epf81500aqc240-2n.pdf",
+   "quote": "FLEX 10KA 3.3 3.3 2.5, 3.3, or 5.0 3.3 or 5.0 (Table 12, FLEX 10K family data sheet; the FLEX 10KE data sheet Table 14 (Mouser dsf10ke) could not be downloaded, search excerpts say 10KE input buffers accept 2.5/3.3/5.0 V, with the optional PCI clamp diode off)"
+  },
+  "built_board_evidence": "U35 = EPF10K130EQC240 (FLEX 10KE, VCCINT +2V5, 10 VCCIO pins on +3V3). Quartus qsf: FLEX10K_DEVICE_IO_STANDARD LVTTL/LVCMOS and no clamping-diode assignment (the PCI pull-up clamp is off by default), so the pins are 5 V tolerant. Drivers are 74HCT245 / 68030 / 74LS21 outputs at 5 V logic; the board is built and runs Linux per README.",
+  "public_evidence": "README: FPGA is EPF10K130EQC240-1 glue; built boards run Linux; no issue about 5 V levels."
+ },
+ {
+  "id": "C024",
+  "board": "maxi030",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "Netlist export collapses distinct data bits into one net name; the PCB and FPGA pin map keep them separate, so no short exists. D22/D23/D24 (U4.M6/N5/M5).",
+  "schematic_evidence": "board.net net D21 holds U4.M5(D24) U4.M6(D22) U4.N5(D23), U5.40/42/44",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB pad nets are separate: U4 N4=D25, M4=D27, N2=D28 etc. (checked with the pad list); FPGA qsf maps data[25]=PIN_39, data[27]=PIN_41, data[24]=PIN_38, so the firmware treats them as distinct bits and the board runs Linux.",
+  "public_evidence": "README reports a working Linux system on built boards; the merge exists only in board.net (cause not established, probably the bus-label export)."
+ },
+ {
+  "id": "C026",
+  "board": "moco-od501",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "As built (SB1 pads 1-2 bridged by the footprint's copper strip) the DRV8323H VREF pin is only connected to C7, so the three current-sense amplifiers have no supply; the other jumper position gives at most the MCU VREF+ (2.9 V max from VREFBUF, below the 3 V minimum), so only a three-way bridge works. Current sensing for FOC does not work as shipped.",
+  "schematic_evidence": "/MCU/VREF = SB1.3, U3.24, C7.2; Net-(SB1-C) = SB1.2, U4.20 (VREF+), C27, C28; SB1.1 = +3.3V",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/drv8323.pdf",
+   "quote": "Current sense amplifier power supply input and reference (VREF)  3  5.5  V"
+  },
+  "built_board_evidence": "PCB: SB1 (Jumper:SolderJumper-3_P1.3mm_Bridged12) pad1=+3.3V, pad2=Net-(SB1-C), pad3=/MCU/VREF; footprint descr 'pads 1-2 bridged with 1 copper strip'; U3.24 on /MCU/VREF.",
+  "public_evidence": "No fix in repo history (pinned commit is HEAD of the od501 folder); README: 'None of the boards here are guaranteed to work.'"
+ },
+ {
+  "id": "C029",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "IOCS16B low selects the RTL8019AS 8-bit slot mode; the maintainer states Ethernet runs on an 8-bit port, so the pull-down is intentional and D8-D15 being wired is harmless.",
+  "schematic_evidence": "U33.96 IOCS16B = Net-(U33A-IOCS16B) = R17.2 (27K to GND via R17.1=GNDA)",
+  "datasheet_evidence": null,
+  "built_board_evidence": "R17 27K to GNDA on the IOCS16B net as drawn.",
+  "public_evidence": "README: 'Ethernet - works well, though the transfers are on an 8 bit port'."
+ },
+ {
+  "id": "C031",
+  "board": "micro-pico",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "U14 and U17 (CD4052B) leave channel (A=1,B=0) unwired (X1/Y1 pins 14 and 5 open), and that state is reachable when the gate falls while the TLC555 output is still high, so the envelope capacitor can be left open and the ADSR sticks. Reproduced on the maintainer's own build; no fix at the pinned commit.",
+  "schematic_evidence": "U14.14 = unconnected-(U14-X1-Pad14); U14.5 = unconnected-(U14-Y1-Pad5); U14.10 (A) = Net-(U13-Q); U14.9 (B) = /CV_generators/VCA_env/GATE; U13.4 (R) also on GATE; same on U17/U16",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Netlist identical in the PCB (open pins unrouted).",
+  "public_evidence": "JordanAceto/micro-pico#6 (open): 'I have managed to occasionally lock up the envelopes with attack times that are longer than the incoming gate'; proposed fix: short 14-15 and 1-5."
+ },
+ {
+  "id": "C032",
+  "board": "maxi030",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "Netlist export collapses distinct data bits into one net name; the PCB and FPGA pin map keep them separate, so no short exists. D28..D31 (U4.N2/M3/L4/N1).",
+  "schematic_evidence": "board.net net D31 holds U4.L4(D30) U4.M3(D29) U4.N1(D31) U4.N2(D28), U5.33..36, U20.18..21, U2.9..12",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB pad nets are separate: U4 N4=D25, M4=D27, N2=D28 etc. (checked with the pad list); FPGA qsf maps data[25]=PIN_39, data[27]=PIN_41, data[24]=PIN_38, so the firmware treats them as distinct bits and the board runs Linux.",
+  "public_evidence": "README reports a working Linux system on built boards; the merge exists only in board.net (cause not established, probably the bus-label export)."
+ },
+ {
+  "id": "C033",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "PCA9544A downstream channels have no pull-ups on the backplane, so a card on a channel needs its own; no card in the repo uses I2C (the Video+Sound sheets contain no SCL/SDA, the Printer+Sticks and TestSRAM cards were not found to use channels), and empty slots need none. Would break only for a future I2C card that assumes backplane pull-ups.",
+  "schematic_evidence": "EXPSDAE0 = J7.a10, U17.5; EXPSCLE0 = J7.a9, U17.6; same for E1..E3; main SCL/SDA have R9/R10 pull-ups",
+  "datasheet_evidence": null,
+  "built_board_evidence": "No pull-up on the downstream nets in the PCB pad list.",
+  "public_evidence": "Not documented in README; no issue filed."
+ },
+ {
+  "id": "C035",
+  "board": "one-rom-fire-28-a4",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "USB D+/D- skip the 27 ohm series resistors: signal is out of the USB impedance specification and edge control is worse, but USB boot/DFU typically still enumerates. Used for programming only; a worn connector or long cable would show more signal-integrity trouble.",
+  "schematic_evidence": "D+ = U1.52, U4.1; D- = U1.51, U4.3; U4=USBLC6-2P6; U4.6/U4.4 go to J1 A6/A7; no 27R part in the BOM (R4 33R is elsewhere)",
+  "datasheet_evidence": {
+   "url": "https://datasheets.raspberrypi.com/rp2350/hardware-design-with-rp2350.pdf",
+   "quote": "these I/Os do require 27 Ω series termination resistors (R7 and R8 in Figure 11), placed close to the chip, in order to meet the USB impedance specification."
+  },
+  "built_board_evidence": "BOM has R1-R10 only (10K, 1K, 33R, 5K1); no resistor on the USB nets in the PCB.",
+  "public_evidence": "No issue found in piersfinlayson/one-rom about USB."
+ },
+ {
+  "id": "C038",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "~{QUARTDTACK} is not used by the FPGA design: n_quart_dtack is assigned a pin in the qsf (PIN_212) but never appears in maxi030_core.vhd; DSACK for the QUART is generated inside the FPGA, so a floating or undriven level has no effect.",
+  "schematic_evidence": "~{QUARTDTACK} = U2.5 (SC26C94 DACK), U35.212 (IN)",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Net has only those two pads, no pull-up.",
+  "public_evidence": "maxi030_core.vhd has no reference to n_quart_dtack (only a 'dtack generator' block). I did not retrieve the SC26C94 data sheet to confirm DACKN is open-drain; irrelevant while the input is unused."
+ },
+ {
+  "id": "C039",
+  "board": "maxi030",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "C14 (V-, about -10 V) has its + pad on V- and its - pad on GND: roughly 10 V of reverse bias on a 1 uF tantalum; likely leaky or short-prone, V- would sag and RS-232 output levels degrade. Same root cause as C002 (C13 also reversed).",
+  "schematic_evidence": "C14 pin1 (+, CP) = Net-(U3-V-) with U3.15; C14 pin2 = GNDA",
+  "datasheet_evidence": {
+   "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX220-MAX249.pdf",
+   "quote": "The first converter uses capacitor C1 to double the +5V input to +10V on C3 at the V+ output. The second converter uses capacitor C2 to invert +10V to -10V on C4 at the V- output."
+  },
+  "built_board_evidence": "Footprint Capacitor_Tantalum_SMD:CP_EIA-3216-18_Kemet-A, symbol Device:CP (pin 1 = +). PCB pads: C13.1=+5VD, C13.2=V+ node (U3.11); C14.1=V- node (U3.15), C14.2=GNDA, so the anode (pad 1, silk-marked side) is on the lower-potential side of both caps. Same polarity in schematic and PCB.",
+  "public_evidence": "README.md lists no errata; issues are only #1 (FPGA alternate) and #2 (/AS pull-up). No fix in history (pinned commit is HEAD)."
+ },
+ {
+  "id": "C041",
+  "board": "moco-od501",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "PB8/BOOT0 is not connected and the net has no pull-down. With the factory option bytes (FLASH_OPTR 0xFFEFF8AA, nSWBOOT0=1) BOOT0 is read from the floating pin at reset and the GPIO has no pull (GPIOB_PUPDR reset 0x00000100 is PB4 only), so boot mode can be random (system bootloader instead of flash) unless the option bytes are changed. Fix is one pull-down or setting nSWBOOT0=0.",
+  "schematic_evidence": "/BOOT0 = U4.46 (PB8) only (sheet pin BOOT0 at root, no component on it)",
+  "datasheet_evidence": {
+   "url": "https://www.st.com/resource/en/reference_manual/rm0440-stm32g4-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf",
+   "quote": "Input mode during the complete reset phase if the option bit nSWBOOT0 is set into the FLASH_OPTR register ... (BOOT0 pin)."
+  },
+  "built_board_evidence": "PCB: U4.46 on net /BOOT0, no other pad. The datasheet footnote 'if the pin is left unconnected' only concerns consumption after startup.",
+  "public_evidence": "No firmware for od501 in repo that changes option bytes (firmware dir has sc1, bkd8316 and simpleFOC only)."
+ },
+ {
+  "id": "C043",
+  "board": "moco-od501",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "Same defect as C026: with SB1 bridged 1-2 as drawn and as laid out, DRV8323H VREF (the supply of the SOA/SOB/SOC amplifiers) floats; moving the bridge to 2-3 only passes the MCU VREF+.",
+  "schematic_evidence": "SB1.1=+3.3V; SB1.2=Net-(SB1-C); SB1.3=/MCU/VREF; U3.24=/MCU/VREF; U4.20=Net-(SB1-C)",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/drv8323.pdf",
+   "quote": "Current sense amplifier power supply input and reference. Connect an X5R or X7R, 0.1µF, 6.3V ceramic capacitor between the VREF and AGND pins."
+  },
+  "built_board_evidence": "PCB nets match the schematic; footprint bridges pads 1-2 only.",
+  "public_evidence": "none found"
+ },
+ {
+  "id": "C045",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "U14 (74HCT245). 5 V logic drives FLEX 10KE inputs powered from VCCIO=3.3 V; the MultiVolt I/O interface accepts 5.0 V inputs and the clamp diode that would forbid it is not enabled, so no overstress.",
+  "schematic_evidence": "U14.16=D25/U35.40; U14.15=D28/U35.39,41; U14.11=D31/U35.43..46 (U14 = 74HCT245)",
+  "datasheet_evidence": {
+   "url": "https://www.rxelectronics.com/datasheet/a0/epf81500aqc240-2n.pdf",
+   "quote": "FLEX 10KA 3.3 3.3 2.5, 3.3, or 5.0 3.3 or 5.0 (Table 12, FLEX 10K family data sheet; the FLEX 10KE data sheet Table 14 (Mouser dsf10ke) could not be downloaded, search excerpts say 10KE input buffers accept 2.5/3.3/5.0 V, with the optional PCI clamp diode off)"
+  },
+  "built_board_evidence": "U35 = EPF10K130EQC240 (FLEX 10KE, VCCINT +2V5, 10 VCCIO pins on +3V3). Quartus qsf: FLEX10K_DEVICE_IO_STANDARD LVTTL/LVCMOS and no clamping-diode assignment (the PCI pull-up clamp is off by default), so the pins are 5 V tolerant. Drivers are 74HCT245 / 68030 / 74LS21 outputs at 5 V logic; the board is built and runs Linux per README.",
+  "public_evidence": "README: FPGA is EPF10K130EQC240-1 glue; built boards run Linux; no issue about 5 V levels."
+ },
+ {
+  "id": "C048",
+  "board": "maxi030",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "No pull-up on the 68030 /AS means /AS is undefined whenever the 68030 releases the bus, so the FPGA cannot see the bus is free after asserting /BR; DMA/bus mastering needs a 1k pull-up bodge. Shipped function is unaffected because the firmware ties n_br and n_bgack high and never masters the bus.",
+  "schematic_evidence": "~{AS} = U30.7, U35.119, U4.J2, U5.21; no resistor on net",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Net ~{AS} has the same four pads in the PCB; no pull-up fitted at the pinned commit.",
+  "public_evidence": "Maintainer's own issue aslak3/MAXI030#2 (open): 'there is no pull-up on the processor /AS pin. This makes it impossible for the FPGA to determine that it's safe to claim the bus after asserting /BR'; workaround 1k 0805 between /AS and Vcc. maxi030_core.vhd line 984: n_br <= '1'."
+ },
+ {
+  "id": "C051",
+  "board": "maxi030",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "Netlist export collapses distinct data bits into one net name; the PCB and FPGA pin map keep them separate, so no short exists. D15/D16/D17 (U4.N10/N9/M8).",
+  "schematic_evidence": "board.net net D15 holds U4.M8(D17) U4.N10(D15) U4.N9(D16), U5.49/50/54",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB pad nets are separate: U4 N4=D25, M4=D27, N2=D28 etc. (checked with the pad list); FPGA qsf maps data[25]=PIN_39, data[27]=PIN_41, data[24]=PIN_38, so the firmware treats them as distinct bits and the board runs Linux.",
+  "public_evidence": "README reports a working Linux system on built boards; the merge exists only in board.net (cause not established, probably the bus-label export)."
+ },
+ {
+  "id": "C053",
+  "board": "nudac",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "The NAU88L25 has internal 2 kOhm resistors from MICBIAS to JKSLV and to JKR2 (REG 0x74 bits 14 and 12), so a headset mic is biased through the codec; no external bias resistor is needed. Disabled by default, so the driver must set the bit.",
+  "schematic_evidence": "U5.2 MICBIAS = Net-(U5-MICBIAS) with C24 only; U5.28 JKSLV and U5.30 JKR2 = /Codec/JKSLV, /Codec/JKR2 to jack CN1 and C25/C26 to MIC+/MIC-",
+  "datasheet_evidence": {
+   "url": "https://www.nuvoton.com/export/resource-files/en-us--DS_NAU88L25B_DataSheet_EN_Rev3.0.pdf",
+   "quote": "There are internal 2 KOhm resistors for connecting the microphone."
+  },
+  "built_board_evidence": "Netlist only, no PCB differences found; part is NAU88L25YGB (non-B) but the B data sheet is the available one.",
+  "public_evidence": "Repo firmware is in a submodule-based BSP; I did not confirm that NAU88L25_Setup enables INT2KB."
+ },
+ {
+  "id": "C057",
+  "board": "moco-od501",
+  "verdict": "reduced margin",
+  "confidence": "low",
+  "impact": "The 40 V SS34 catch diode is the lowest-rated part on the Vdrive rail (50 V caps, 60 V FETs, 60 V LMR16006X). It is fine up to roughly 36 V; a 12S/14S pack or regen spike above 40 V would kill it. No intended voltage range is documented, so the shortfall may be irrelevant for the intended supply.",
+  "schematic_evidence": "D1.1 (K) = Net-(D1-K) = U1.6 (SW); U1.5 (VIN) = Vdrive = J3.1; D1 = SS34",
+  "datasheet_evidence": null,
+  "built_board_evidence": "D1 SMA SS34 (40 V) as in schematic; Q1-Q3 CSD18540Q5B 60 V; C2 1uF/50V, C12 10uF/50V.",
+  "public_evidence": "No documented voltage rating in the repo; README disclaimer only."
+ },
+ {
+  "id": "C069",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "U32 (74LS21, TTL high level below 5 V). 5 V logic drives FLEX 10KE inputs powered from VCCIO=3.3 V; the MultiVolt I/O interface accepts 5.0 V inputs and the clamp diode that would forbid it is not enabled, so no overstress.",
+  "schematic_evidence": "U32.8=~{BERRE}/U35.235; U32.6=~{WAITE}/U35.234 (U32 = 74LS21, TTL levels, at most about 3.4-4 V high)",
+  "datasheet_evidence": {
+   "url": "https://www.rxelectronics.com/datasheet/a0/epf81500aqc240-2n.pdf",
+   "quote": "FLEX 10KA 3.3 3.3 2.5, 3.3, or 5.0 3.3 or 5.0 (Table 12, FLEX 10K family data sheet; the FLEX 10KE data sheet Table 14 (Mouser dsf10ke) could not be downloaded, search excerpts say 10KE input buffers accept 2.5/3.3/5.0 V, with the optional PCI clamp diode off)"
+  },
+  "built_board_evidence": "U35 = EPF10K130EQC240 (FLEX 10KE, VCCINT +2V5, 10 VCCIO pins on +3V3). Quartus qsf: FLEX10K_DEVICE_IO_STANDARD LVTTL/LVCMOS and no clamping-diode assignment (the PCI pull-up clamp is off by default), so the pins are 5 V tolerant. Drivers are 74HCT245 / 68030 / 74LS21 outputs at 5 V logic; the board is built and runs Linux per README.",
+  "public_evidence": "README: FPGA is EPF10K130EQC240-1 glue; built boards run Linux; no issue about 5 V levels."
+ },
+ {
+  "id": "C079",
+  "board": "one-rom-fire-28-a4",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "Same as C035: no 27 ohm series resistors on RP2350 USB_DP/USB_DM; out-of-spec edge/impedance, function normally retained.",
+  "schematic_evidence": "D+ = U1.52, U4.1; D- = U1.51, U4.3; U4=USBLC6-2P6; U4.6/U4.4 go to J1 A6/A7; no 27R part in the BOM (R4 33R is elsewhere)",
+  "datasheet_evidence": {
+   "url": "https://datasheets.raspberrypi.com/rp2350/hardware-design-with-rp2350.pdf",
+   "quote": "these I/Os do require 27 Ω series termination resistors (R7 and R8 in Figure 11), placed close to the chip, in order to meet the USB impedance specification."
+  },
+  "built_board_evidence": "BOM has R1-R10 only (10K, 1K, 33R, 5K1); no resistor on the USB nets in the PCB.",
+  "public_evidence": "No issue found in piersfinlayson/one-rom about USB."
+ },
+ {
+  "id": "C085",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "The FPGA does not use IORDY (n_ide_ready is only a declared port in maxi030_core.vhd; IDE cycles are timed in firmware), so the missing host pull-up cannot stall cycles. ATA formally has the host pull IORDY up, so a design that starts using it would need one.",
+  "schematic_evidence": "~{IDEREADY} = P2.27, U35.210 (IN), no resistor",
+  "datasheet_evidence": null,
+  "built_board_evidence": "IDE header P2 pin 27 to FPGA pin 210 only.",
+  "public_evidence": "maxi030_core.vhd line 309 only (port declaration). README: IDE works, no DMA/interrupt mode."
+ },
+ {
+  "id": "C087",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "U12 (74HCT245). 5 V logic drives FLEX 10KE inputs powered from VCCIO=3.3 V; the MultiVolt I/O interface accepts 5.0 V inputs and the clamp diode that would forbid it is not enabled, so no overstress.",
+  "schematic_evidence": "U12.18..11 = D8..D15 to U35.48..56,103,105 (U12 = 74HCT245)",
+  "datasheet_evidence": {
+   "url": "https://www.rxelectronics.com/datasheet/a0/epf81500aqc240-2n.pdf",
+   "quote": "FLEX 10KA 3.3 3.3 2.5, 3.3, or 5.0 3.3 or 5.0 (Table 12, FLEX 10K family data sheet; the FLEX 10KE data sheet Table 14 (Mouser dsf10ke) could not be downloaded, search excerpts say 10KE input buffers accept 2.5/3.3/5.0 V, with the optional PCI clamp diode off)"
+  },
+  "built_board_evidence": "U35 = EPF10K130EQC240 (FLEX 10KE, VCCINT +2V5, 10 VCCIO pins on +3V3). Quartus qsf: FLEX10K_DEVICE_IO_STANDARD LVTTL/LVCMOS and no clamping-diode assignment (the PCI pull-up clamp is off by default), so the pins are 5 V tolerant. Drivers are 74HCT245 / 68030 / 74LS21 outputs at 5 V logic; the board is built and runs Linux per README.",
+  "public_evidence": "README: FPGA is EPF10K130EQC240-1 glue; built boards run Linux; no issue about 5 V levels."
+ },
+ {
+  "id": "C092",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Expansion interrupt inputs float on empty slots but n_inte is never used by the FPGA logic (declared at maxi030_core.vhd line 298 only; interrupt routing covers PS/2, Ethernet, QUART and timer), so the floating HCT inputs have no functional effect; they would matter once an expansion card interrupt is wired into the firmware.",
+  "schematic_evidence": "~{EXPINTE0..3} = U31.2..5 (74HCT245 A inputs, DIR tied to +5VD), one J7..J10 slot pin each; no resistor",
+  "datasheet_evidence": null,
+  "built_board_evidence": "No pull-up pads on the four nets.",
+  "public_evidence": "README/ MAXI030Core README: 'Simplistic interrupt routing', five sources, none from expansion slots."
+ },
+ {
+  "id": "C096",
+  "board": "maxi030",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "U4 (MC68030, 5 V). 5 V logic drives FLEX 10KE inputs powered from VCCIO=3.3 V; the MultiVolt I/O interface accepts 5.0 V inputs and the clamp diode that would forbid it is not enabled, so no overstress.",
+  "schematic_evidence": "U4 (MC68030) A0..A31, FC, SIZ, /AS, /DS etc. to U35 IO pins directly (44 connections)",
+  "datasheet_evidence": {
+   "url": "https://www.rxelectronics.com/datasheet/a0/epf81500aqc240-2n.pdf",
+   "quote": "FLEX 10KA 3.3 3.3 2.5, 3.3, or 5.0 3.3 or 5.0 (Table 12, FLEX 10K family data sheet; the FLEX 10KE data sheet Table 14 (Mouser dsf10ke) could not be downloaded, search excerpts say 10KE input buffers accept 2.5/3.3/5.0 V, with the optional PCI clamp diode off)"
+  },
+  "built_board_evidence": "U35 = EPF10K130EQC240 (FLEX 10KE, VCCINT +2V5, 10 VCCIO pins on +3V3). Quartus qsf: FLEX10K_DEVICE_IO_STANDARD LVTTL/LVCMOS and no clamping-diode assignment (the PCI pull-up clamp is off by default), so the pins are 5 V tolerant. Drivers are 74HCT245 / 68030 / 74LS21 outputs at 5 V logic; the board is built and runs Linux per README.",
+  "public_evidence": "README: FPGA is EPF10K130EQC240-1 glue; built boards run Linux; no issue about 5 V levels."
+ }
+]

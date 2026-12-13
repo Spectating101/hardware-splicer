@@ -1,0 +1,269 @@
+[
+ {
+  "board": "lamp-control",
+  "title": "LED+ terminal (J5.1) is not connected to the 12 V supply; lamp LED can never be powered",
+  "parts": [
+   "J5",
+   "Q2",
+   "J4",
+   "D1"
+  ],
+  "nets": [
+   "LED+",
+   "LED-",
+   "VIN"
+  ],
+  "what": "Net LED+ contains only J5 pin 1 (no other node). The lamp LED is switched low-side by Q2 (BSS138, pin 3 D -> LED-, J5.2), so its anode must go to the 12 V input (VIN, J4.1/D1.2). The global label LED+ is placed once in the schematic and never tied to VIN; the PCB has no track or zone on net LED+. The previous revision (Rev D, b85c115) had the LED connector pin 1 on +12V; the 'Simplify design' rework lost that connection.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/Indemnity83/lamp-control/blob/a13162a99fe62300566db2bb241e0a9c3831e382/README.md",
+    "quote": "Handles low‑side PWM dimming of the 12V lamp load"
+   },
+   {
+    "url": "https://github.com/Indemnity83/lamp-control/blob/b85c1159ae93007b4ddb9ad7630c03b4fa6ba5ec/Lamp%20Circuit.kicad_pcb",
+    "quote": "(net 2 \"+12V\")"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "lamp-control",
+  "checked": "12V input/SS14/AMS1117 rail and caps, ESP-12E EN/RST/GPIO0/GPIO2/GPIO15 straps, flash/UART headers, TTP223 (AHLB/TOG internal pull-low verified), BSS138 LED switch and J5 output, compared with Rev D history",
+  "defects": 1
+ },
+ {
+  "board": "lamp-control",
+  "suspected": "AMS1117-3.3 drops 12 V (minus SS14) to 3.3 V for an ESP8266: ~0.6 W average, >2 W on TX peaks in a closed lamp base; and BSS138 (0.22 A rating) switching an unspecified 12 V lamp LED current; cannot show either exceeds limits without load data"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "title": "USB3315C RESETB left floating in the reference build (no pull-up)",
+  "parts": [
+   "IC1",
+   "J11"
+  ],
+  "nets": [
+   "RST"
+  ],
+  "what": "IC1 (USB3315C) pin 22 RESETB is on net RST, whose only other node is J11 pin 2. There is no pull-up to VDDIO. The README says J11 pin 2 RESET is 'not used in the reference build', so RESETB floats. The datasheet states RESETB has no internal resistor and must be driven at all times or tied to VDDIO; when low the PHY is suspended with I/O tri-stated.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/3315.pdf",
+    "quote": "A pull-down resistor is not present on the RESETB pin and therefore the Link must drive the RESETB pin to the desired state at all times"
+   },
+   {
+    "url": "https://github.com/Kcctech-git/Antimner_S9_HatBoard/blob/9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797/README.md",
+    "quote": "Optional; not used in the reference build"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "title": "HDMI source does not supply +5V on connector pin 18",
+  "parts": [
+   "J13",
+   "TP6"
+  ],
+  "nets": [
+   "Net-(J13-+5V)",
+   "Net-(J13-HPD)"
+  ],
+  "what": "J13 (HDMI-A) pin 18 (+5V) is on Net-(J13-+5V), whose only other node is test point TP6; no 5 V source feeds it (+5V from U1 is available on the board). An HDMI source must provide +5V power; sinks use it to detect the source, power the EDID and pull HPD high. Without it many displays will not detect the input. HPD/DDC also go only to test points.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/document-viewer/lit/html/SNLS458B/hot-plug-detect-hpd-snls4523877",
+    "quote": "The source initiates the connection by first providing the 5-V power signal through the HDMI interface."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "title": "USB-C receptacle CC1/CC2 shorted together with no Rd/Rp; device mode over USB-C cannot attach",
+  "parts": [
+   "J14",
+   "IC1",
+   "D1"
+  ],
+  "nets": [
+   "Net-(D1-LINE-2)"
+  ],
+  "what": "J14 A5 (CC1) and B5 (CC2) are tied together and only to IC1 pin 1 (ID) and TVS D1 pins 1/2; no 5.1k Rd or Rp resistor exists. The README advertises USB host/device. A Type-C host (C-to-C cable) only sources VBUS after it detects Rd on CC, so the board can never be powered/enumerated as a device from a Type-C host; ID's internal 100k pull-up is not a valid Rp either.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/document-viewer/lit/html/SLVSE24C/detecting-a-connection-slvscr16609",
+    "quote": "A Sink advertises Rd on both its CC pins (CC1 and CC2)."
+   },
+   {
+    "url": "https://github.com/Kcctech-git/Antimner_S9_HatBoard/blob/9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797/README.md",
+    "quote": "Utilize USB host/device support through the PS-side ULPI PHY"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "title": "CDDFN10-0524P second ground pin (pin 8) has no pad/connection",
+  "parts": [
+   "D1",
+   "D6",
+   "D7"
+  ],
+  "nets": [
+   "GND"
+  ],
+  "what": "Bourns CDDFN10-0524P has two ground pins (3 and 8). The symbol/footprint used for D1, D6, D7 has pads 1-7, 9, 10 only; pin 8 is absent from the netlist and the PCB footprint, so only pin 3 grounds each array, raising ground impedance of the ESD return path on the TMDS and USB lines.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.bourns.com/docs/Product-Datasheets/CDDFN10-0524P.pdf",
+    "quote": "24 = 2 Ground / 4 Data Lines"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "checked": "12V->L7805->5V, LM1117-1.8 from 3.3V, LM3525-H VBUS switch/FLAG, USB3315C supplies (VBAT/VDD3.3 tied at 3.3V allowed, external VDD1.8 input, VDDIO 2.5V), RBIAS 8.06k, RVBUS 820R, 24MHz REFCLK level, CPEN/EN polarity, ULPI wiring, HDMI pairs/polarity and TVS mapping, USB-C/USB-A connectors, upstream history",
+  "defects": 4
+ },
+ {
+  "board": "antminer-s9-hat",
+  "suspected": "LM1117DT-1.8 output cap C24 is a 10uF 1206 (MLCC footprint); TI LM1117 needs output ESR 0.3-22 ohm, so it may oscillate; BOM not published to confirm dielectric"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "suspected": "L7805 (TO-220 flat, no heatsink) drops 7 V: at a 500 mA USB host load ~3.5 W, likely thermal shutdown"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "suspected": "VBUS has 100uF (C7) plus 100uF behind D4: above the USB device/OTG limits (10uF/6.5uF) and below host 120uF; and 49.9 ohm source pull-ups RN1/RN2 double-terminate TMDS (author reports it works)"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "suspected": "J2/J3/J7/J9 pin 16 tied to +3.3V while J1/J4/J5/J6/J8 pin 16 open; could not verify the S9 hash-board connector pinout"
+ },
+ {
+  "board": "diybms-v4-controller",
+  "title": "TCA6416A P-port sources ~15 mA into SSR LEDs, above 10 mA recommended IOH",
+  "parts": [
+   "U3",
+   "R18",
+   "U9",
+   "R25",
+   "U12"
+  ],
+  "nets": [
+   "/RELAY3_SSR",
+   "/RELAY4_SSR",
+   "Net-(R18-Pad1)",
+   "Net-(R25-Pad1)"
+  ],
+  "what": "U3 P6 (pin 10) /RELAY3_SSR and P7 (pin 11) /RELAY4_SSR drive the LT219-1 SSR input LEDs (U9/U12 pin1, pin2 GND) through only R18/R25 = 220 ohm, with VCCP = FUSED5V. (5 V - 1.2 V LED Vf - ~0.5 V output drop)/220 = ~15 mA, above the TCA6416A recommended IOH max of 10 mA per P-port.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tca6416a.pdf",
+    "quote": "High-level output current"
+   },
+   {
+    "url": "https://www.lcsc.com/product-detail/C2691601.html",
+    "quote": "Forward voltage: 1.2 V"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "diybms-v4-controller",
+  "checked": "5V entry (PTC + AO3401 reverse protection), AMS1117 + tantalum caps, ESP32 DevKitC straps (IO0/IO2/IO5/IO12/IO15), TCA6416A supplies/ADDR/RESET/INT/I2C pull-ups and port loads, relays/flyback/LED, SSRs, opto, RS485 SN65HVD75, CAN SN65HVD1050 + TXS0102 + termination, INA229 shunt/SPI/alert, SD/LCD/touch SPI sharing; no later upstream commits or issues on this circuit",
+  "defects": 1
+ },
+ {
+  "board": "diybms-v4-controller",
+  "suspected": "IO12 (MTDI strap, must be low for 3.3V flash) is wired to the LCD's MISO with the LCD CS tied to GND; if the module drives SDO high during reset the ESP32 will not boot; not shown"
+ },
+ {
+  "board": "diybms-v4-controller",
+  "suspected": "Touch T_IRQ goes to IO36 (no internal pull-up on ESP32 input-only pins) with no board pull-up; depends on the LCD module"
+ },
+ {
+  "board": "diybms-v4-controller",
+  "suspected": "RGB LED D1 anodes (pins 4-6 per symbol) tied to GND with cathodes driven from TCA outputs; colours are remapped, so the physical C219409 pinout probably differs from the symbol; could not get its datasheet"
+ },
+ {
+  "board": "abn6502-sbc",
+  "title": "6502 SO (Set Overflow) input pin 38 left floating",
+  "parts": [
+   "U2"
+  ],
+  "nets": [
+   "unconnected-(U2-~{SO}-Pad38)"
+  ],
+  "what": "U2 (R6502) pin 38 ~SO is unconnected (no pull-up). A falling edge on SO sets the V flag, so a floating SO can corrupt the overflow flag and BVC/BVS branches. WDC's NMOS/CMOS comparison states unused input-only pins must be tied to VDD for both NMOS 6502 and 65C02; RDY/IRQ/NMI on this board are pulled up but SO is not.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.westerndesigncenter.com/wdc/documentation/w65c02s.pdf",
+    "quote": "Must be tied to VDD."
+   },
+   {
+    "url": "https://www.westerndesigncenter.com/wdc/documentation/w65c02s.pdf",
+    "quote": "The following inputs, if not used, must be pulled to the high state: RDY, IRQB, NMIB, BE and SOB."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "abn6502-sbc",
+  "checked": "5V/USB-C entry (5.1k Rd OK), MIC5504 3.3V + nRF24, clock osc/74x161 divider, reset Schmitt circuit, 6502/6522 control-pin pull-ups and chip selects, address decode, ROM/RAM/char-ROM pinouts and enables, '245 bus buffers and VRAM jumpers, '273 control latch, video counters/sync/shift register, VGA connector pinout, PS/2-over-USB-A, decoupling; checked against firmware CTRL usage and repo history",
+  "defects": 1
+ },
+ {
+  "board": "abn6502-sbc",
+  "suspected": "U19 is specified 74LS161 but drives HC clock inputs (U6/U7/U12/U13/U17); LS VOH min 2.7 V < HC VIH 3.5 V at 5 V; works only if an HC part or typical levels"
+ },
+ {
+  "board": "abn6502-sbc",
+  "suspected": "C19 100nF sits from U20 ~CE (pin 15, driven by U14) to GND, next to U20 pin 16 VCC; looks like a misplaced decoupling cap; effect small since VEN is static"
+ },
+ {
+  "board": "abn6502-sbc",
+  "suspected": "R7 150 ohm from 74HC165 to VGA green gives ~1.3-1.6 V into 75 ohm vs 0.7 V full scale (R1 used 300 ohm); deliberate brightness choice"
+ },
+ {
+  "board": "abn6502-sbc",
+  "suspected": "VRAM bank lines: CTRL5/CTRL6 drive RAM A13/A14 through 2k2 against 2k2 pull-downs (R14/R24, R13/R23), giving 2.5 V into U21 74HC00 pins 9/10; stock firmware never sets CTRL5/6"
+ },
+ {
+  "board": "abn6502-sbc",
+  "suspected": "'273 control-latch clock (U8 pin 6) is decoded from address/RW only, not qualified by PHI2, so it rises after the address changes; data hold may be violated (race)"
+ },
+ {
+  "board": "duet3-expansion-3hc",
+  "checked": "Power (MAX25207 12V buck: FB 27k/1.6k = 12.5V, CS, BST, SIZ250; TS30041 5V buck FB 0.9V ref, EN internal pull-up; AP2127 3.3V int/ext dividers; ORing diodes), SAME51 supplies/VDDCORE/VDDANA/crystal/RESET/SWD, CAN (MCP2542, split termination, CM choke), heater/fan MOSFET outputs via 74HCT365, thermistor/VREF/monitor dividers, connectors. Stepper_Drv sheet (TMC2160 drivers, endstop/IO input conditioning, tacho inputs) is not published in v1.02, so the netlist leaves IO_x_IN/IO_x and OUT_x_TACHO/out_x_tach unjoined; the PCB has the bridging parts, so these are not defects and the driver section was not checked",
+  "defects": 0
+ },
+ {
+  "board": "duet3-expansion-3hc",
+  "suspected": "Driver section (U1-U3 TMC2160, sense resistors, MOSFETs) cannot be reviewed: Stepper_Drv.kicad_sch is absent at the pinned SHA"
+ }
+]

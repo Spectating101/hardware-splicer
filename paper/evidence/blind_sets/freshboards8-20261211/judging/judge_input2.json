@@ -1,0 +1,1249 @@
+[
+ {
+  "id": "C007",
+  "board": "thetick",
+  "repo": "jkramarz/TheTick",
+  "ref": "74d8d6b81eab4fd260727502a72f293ef94791cf",
+  "root_schematic": "hardware/Tick.kicad_sch",
+  "root_pcb": "hardware/Tick.kicad_pcb",
+  "claim": {
+   "title": "TPS54202 EN divider starts the converter near 7.7 V, not the 6.4 V the README and the 7-24 V note claim",
+   "message": "EN (U1.5) is set by R2 120k (VIN to EN) and R8 22k (EN to GND). TPS54202 rising EN threshold is 1.21 V typ / 1.28 V max, so start-up is at about 1.21*(1+120/22)-0.7uA*120k = 7.7 V typ (up to ~8.3 V), and shut-off near 7.5 V. The schematic text says '7V - 24V' and the README says the converter 'turn[s] off at approximately at 6V and start[s] at 6.4V' (resistor values were chosen for the LMR51430 of rev 0.1/0.2A). A 2S pack or 7-7.7 V supply will not start the board and the claimed over-discharge cutoff is wrong.",
+   "components": [
+    "U1",
+    "R2",
+    "R8"
+   ],
+   "nets": [
+    "Net-(U1-EN)",
+    "Net-(U1-VIN)"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/tps54202.pdf",
+     "quote": "V(EN_RISING) Rising 1.21 1.28"
+    },
+    {
+     "url": "https://github.com/jkramarz/TheTick",
+     "quote": "configured to turn off at approximately at 6V and start at 6.4V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C010",
+  "board": "duodyne-io-multi",
+  "repo": "lynchaj/duodyne",
+  "ref": "2dacb4d98722849ff741739808f9640ad794b1ef",
+  "root_schematic": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_sch",
+  "root_pcb": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_pcb",
+  "claim": {
+   "title": "CH376S 12 MHz crystal Y1 has no load capacitors",
+   "message": "Y1 connects only between U27 XI and XO, and neither net has a capacitor to GND. The oscillator may fail to start or run off frequency, which would break USB and SD operation through U27.",
+   "why": "The WCH CH376 datasheet application circuit calls for a 12 MHz crystal across XI and XO, with an oscillation capacitor (about 22 pF) from each pin to ground. I am relying on recall of that datasheet; some CH376 revisions or modules may differ.",
+   "components": [
+    "U27",
+    "Y1"
+   ],
+   "connections": [
+    {
+     "ref": "U27",
+     "pin": "13",
+     "net": "Net-(U27-XI)"
+    },
+    {
+     "ref": "U27",
+     "pin": "14",
+     "net": "Net-(U27-XO)"
+    },
+    {
+     "ref": "Y1",
+     "pin": "1",
+     "net": "Net-(U27-XI)"
+    },
+    {
+     "ref": "Y1",
+     "pin": "2",
+     "net": "Net-(U27-XO)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C015",
+  "board": "duodyne-io-multi",
+  "repo": "lynchaj/duodyne",
+  "ref": "2dacb4d98722849ff741739808f9640ad794b1ef",
+  "root_schematic": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_sch",
+  "root_pcb": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_pcb",
+  "claim": {
+   "title": "Open-collector outputs 2Y and 3Y have no pull-up on /DUART/~{INTB} and /DUART/~{INTA}",
+   "message": "U1 pins 4 and 6 drive nets that contain only J13/J1 header pins and a 74LS08 input (U10.10, U10.9), with no pull-up resistor. When the output is off, nothing on the board drives the net to a valid high level, so the AND gate input floats.",
+   "why": "9.1: \"The open-collector device is suitable for high-drive and high-voltage translation applications.\" The 9.2 Figure 3 application schematic shows a 1k pull-up from the output to Vpu.",
+   "components": [
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "4",
+     "net": "/DUART/~{INTB}"
+    },
+    {
+     "ref": "U1",
+     "pin": "6",
+     "net": "/DUART/~{INTA}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C017",
+  "board": "thetick",
+  "repo": "jkramarz/TheTick",
+  "ref": "74d8d6b81eab4fd260727502a72f293ef94791cf",
+  "root_schematic": "hardware/Tick.kicad_sch",
+  "root_pcb": "hardware/Tick.kicad_pcb",
+  "claim": {
+   "title": "Buck output is joined to the ESP32 module's own 3.3 V regulator output through bridged JP7",
+   "message": "U1's output reaches +3.3V through L1 and JP7, and +3.3V is also U3's 3V3 pin. With USB connected, the module's regulator and the buck drive the same rail. With DC absent, the module back-feeds U1's SW pin and, through it, VIN.",
+   "why": "The ESP32-C3 SuperMini has an onboard regulator from 5V to its 3V3 pin. Tying it to a second regulator output makes them fight, and a synchronous buck's high-side body diode conducts from SW to VIN when its output is driven externally.",
+   "components": [
+    "JP7",
+    "L1",
+    "U1",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "L1",
+     "pin": "1",
+     "net": "Net-(JP7-A)"
+    },
+    {
+     "ref": "JP7",
+     "pin": "1",
+     "net": "Net-(JP7-A)"
+    },
+    {
+     "ref": "JP7",
+     "pin": "2",
+     "net": "+3.3V"
+    },
+    {
+     "ref": "U3",
+     "pin": "3.3",
+     "net": "+3.3V"
+    },
+    {
+     "ref": "U3",
+     "pin": "5V",
+     "net": "+5V"
+    },
+    {
+     "ref": "U1",
+     "pin": "2",
+     "net": "Net-(U1-SW)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C018",
+  "board": "duodyne-io-multi",
+  "repo": "lynchaj/duodyne",
+  "ref": "2dacb4d98722849ff741739808f9640ad794b1ef",
+  "root_schematic": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_sch",
+  "root_pcb": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_pcb",
+  "claim": {
+   "title": "MAX232 charge-pump and storage capacitors are 0.1 \u00b5F instead of 1 \u00b5F",
+   "message": "All four charge-pump and storage capacitors on U8 (C2, C3, C6, C10) are 0.1 \u00b5F, a tenth of the 1 \u00b5F the MAX232 is specified with. The VS+ and VS- rails may sag or ripple under load, and the RS-232 output levels on T1OUT and T2OUT are then not assured.",
+   "why": "\"Test conditions are C1\u2013C4 = 1\u03bcF at VCC = 5V \u00b1 0.5V\" (the typical application likewise shows C1 = 1 \u00b5F and C3 = 1 \u00b5F, under \"For proper operation add capacitors as\" shown).",
+   "components": [
+    "U8"
+   ],
+   "connections": [
+    {
+     "ref": "U8",
+     "pin": "1",
+     "net": "Net-(U8-C1+)"
+    },
+    {
+     "ref": "U8",
+     "pin": "4",
+     "net": "Net-(U8-C2+)"
+    },
+    {
+     "ref": "U8",
+     "pin": "2",
+     "net": "Net-(U8-VS+)"
+    },
+    {
+     "ref": "U8",
+     "pin": "6",
+     "net": "Net-(U8-VS-)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C019",
+  "board": "icesio",
+  "repo": "icelord75/icesio",
+  "ref": "a1025f1b25f5bf7466c9f85b8620bd4373eeb273",
+  "root_schematic": "hardware/icesio_V2/icesio_V2/icesio_V2.kicad_sch",
+  "root_pcb": "hardware/icesio_V2/icesio_V2/icesio_V2.kicad_pcb",
+  "claim": {
+   "title": "MMA8451Q BYP capacitor is 10 nF, datasheet requires 75-470 nF (0.1 uF)",
+   "message": "AC1 pin 2 (BYP) goes to C4 (value 10n) to GND. MMA8451Q pin table specifies 'Bypass capacitor (0.1 uF)' and the electrical table gives the allowed capacitor on BYP as 75 nF min, 100 nF typ, 470 nF max. 10 nF is about 7x below the minimum, which risks unstable internal regulator / boot sequence failure.",
+   "components": [
+    "AC1",
+    "C4"
+   ],
+   "nets": [
+    "Net-(AC1-BYP)",
+    "GND"
+   ],
+   "evidence": [
+    {
+     "url": "https://cdn-shop.adafruit.com/datasheets/Freescale_MMA8451QR1.pdf",
+     "quote": "Bypass capacitor (0.1 \u03bcF)"
+    },
+    {
+     "url": "https://cdn-shop.adafruit.com/datasheets/Freescale_MMA8451QR1.pdf",
+     "quote": "Value of Capacitor on BYP Pin"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C023",
+  "board": "thetick",
+  "repo": "jkramarz/TheTick",
+  "ref": "74d8d6b81eab4fd260727502a72f293ef94791cf",
+  "root_schematic": "hardware/Tick.kicad_sch",
+  "root_pcb": "hardware/Tick.kicad_pcb",
+  "claim": {
+   "title": "Q1 reverse-polarity FET gate has no drive path to a positive node",
+   "message": "Q1 (2N7002) is the low-side reverse-polarity switch between GND (Q1.2 source) and GNDPWR (Q1.3 drain). Its gate Q1.1 sits on Net-(Q1-G) with only R5.2. R5.1 goes to Net-(D5-Pad1) which holds only D5.1 (anode of one BAT54C diode; common cathode D5.3 is Net-(U1-VIN)). A diode anode cannot pull the gate up from VIN, so the gate has no path to any positive rail (the v0.2A Zener D1 across the gate was dropped in v0.2B, leaving nothing). Q1 is never enhanced and the whole board return current flows through the 2N7002 body diode (rated ~115-300 mA), with a diode drop; with USB 5V backfeeding the reader supply through D5 the reader return would need channel conduction in the reverse direction, which a gate-off FET cannot give. Upstream issue #22 reports Q1 failing with ~2 V drop at 9 V.",
+   "components": [
+    "Q1",
+    "R5",
+    "D5"
+   ],
+   "nets": [
+    "Net-(Q1-G)",
+    "Net-(D5-Pad1)",
+    "Net-(U1-VIN)",
+    "GND",
+    "GNDPWR"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/jkramarz/TheTick/issues/22",
+     "quote": "Q1 (2N7002) goes bad (for VCC=9V, source-drain voltage becomes 2V)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C025",
+  "board": "thetick",
+  "repo": "jkramarz/TheTick",
+  "ref": "74d8d6b81eab4fd260727502a72f293ef94791cf",
+  "root_schematic": "hardware/Tick.kicad_sch",
+  "root_pcb": "hardware/Tick.kicad_pcb",
+  "claim": {
+   "title": "Q1 gate has no drive source because R5 goes to a D5 anode",
+   "message": "The gate of Q1, the MOSFET in the input ground return, connects only through R5 to D5 pin 1. D5 pin 1 is an anode whose only path is toward the common cathode on VIN, so nothing can charge the gate positive and Q1 is never turned on.",
+   "why": "BAT54C is a common-cathode dual Schottky: pins 1 and 2 are anodes and pin 3 is the cathode. An N-channel 2N7002 needs a positive Vgs to conduct. With the gate undriven, the board's whole return current from GND to GNDPWR goes through Q1's body diode (or a partly, unpredictably biased channel), which adds a voltage drop and heats a small SOT-23 part.",
+   "components": [
+    "D5",
+    "Q1",
+    "R5"
+   ],
+   "connections": [
+    {
+     "ref": "Q1",
+     "pin": "1",
+     "net": "Net-(Q1-G)"
+    },
+    {
+     "ref": "R5",
+     "pin": "2",
+     "net": "Net-(Q1-G)"
+    },
+    {
+     "ref": "R5",
+     "pin": "1",
+     "net": "Net-(D5-Pad1)"
+    },
+    {
+     "ref": "D5",
+     "pin": "1",
+     "net": "Net-(D5-Pad1)"
+    },
+    {
+     "ref": "D5",
+     "pin": "3",
+     "net": "Net-(U1-VIN)"
+    },
+    {
+     "ref": "Q1",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "Q1",
+     "pin": "3",
+     "net": "GNDPWR"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C027",
+  "board": "vstcm-v3",
+  "repo": "english1234/vstcm",
+  "ref": "5f319e3d8cb7b264f6d719791d181adf9651251c",
+  "root_schematic": "Kicad schematic and PCB/vstcm V3_0FC/vstcm V3_0FC.kicad_sch",
+  "root_pcb": "Kicad schematic and PCB/vstcm V3_0FC/vstcm V3_0FC.kicad_pcb",
+  "claim": {
+   "title": "5 V DC/DC converter and 5 V linear regulator share one input rail",
+   "message": "/Pwr_In from J6 feeds both IC2 (RB-0512D, a 5 V-input converter) and the input of U5 (LM2940T-5.0, a 5 V output regulator). No input voltage properly satisfies both parts.",
+   "why": "RECOM RB-05xx parts accept about 4.5-5.5 V. The LM2940-5.0 needs its input above 5 V by its dropout voltage, and its datasheet operating range starts at about 6 V. At 5 V in, U5 is in dropout and Teensy VIN sits below 5 V. At 6 V or more, IC2 is over its input rating and its unregulated \u00b112 V rails rise with it.",
+   "components": [
+    "IC2",
+    "J6",
+    "U1",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "J6",
+     "pin": "1",
+     "net": "/Pwr_In"
+    },
+    {
+     "ref": "IC2",
+     "pin": "1",
+     "net": "/Pwr_In"
+    },
+    {
+     "ref": "U5",
+     "pin": "1",
+     "net": "/Pwr_In"
+    },
+    {
+     "ref": "U5",
+     "pin": "3",
+     "net": "Net-(J3-Pin_24)"
+    },
+    {
+     "ref": "U1",
+     "pin": "48",
+     "net": "Net-(J3-Pin_24)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C040",
+  "board": "icesio",
+  "repo": "icelord75/icesio",
+  "ref": "a1025f1b25f5bf7466c9f85b8620bd4373eeb273",
+  "root_schematic": "hardware/icesio_V2/icesio_V2/icesio_V2.kicad_sch",
+  "root_pcb": "hardware/icesio_V2/icesio_V2/icesio_V2.kicad_pcb",
+  "claim": {
+   "title": "MMA8451Q SA0 (pin 7) left floating, I2C address undefined",
+   "message": "AC1.7 (SA0) is on its own unconnected net. SA0 selects the I2C address (0x1C when low, 0x1D when high); the datasheet lists it as a plain Input with no internal pull and says the address 'selection is made by the high and low logic level of the SA0 (pin 7) input'. A floating CMOS input gives an undefined address, so the accelerometer may answer at either address or drift with leakage and noise.",
+   "components": [
+    "AC1"
+   ],
+   "nets": [
+    "unconnected-(AC1-SA0-Pad7)",
+    "/SDA",
+    "/SCL"
+   ],
+   "evidence": [
+    {
+     "url": "https://cdn-shop.adafruit.com/datasheets/Freescale_MMA8451QR1.pdf",
+     "quote": "selection is made by the high and low logic level of the SA0 (pin 7) input"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C050",
+  "board": "ide-ssd-2.5",
+  "repo": "dosdude1/2.5-inch-ide-ssd",
+  "ref": "2714fbe7db134d8f33bcd05dadea32879006593a",
+  "root_schematic": "PCB/2.5in-IDE-SSD.kicad_sch",
+  "root_pcb": "PCB/2.5in-IDE-SSD.kicad_pcb",
+  "claim": {
+   "title": "/HD_CSEL# is driven only by an open collector, with no external pull-up",
+   "message": "The only things on /HD_CSEL# are Q1's collector C1 and U1.H10. When that transistor is off (J2 1-2 jumpered, or CSEL selection giving a high level), nothing on the board drives the net high.",
+   "why": "An open-collector output needs a pull-up to produce a high level. This is a defect unless the SM2236 has an internal pull-up on this pin, which I cannot confirm.",
+   "components": [
+    "J2",
+    "Q1",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "Q1",
+     "pin": "6",
+     "net": "/HD_CSEL#"
+    },
+    {
+     "ref": "U1",
+     "pin": "H10",
+     "net": "/HD_CSEL#"
+    },
+    {
+     "ref": "Q1",
+     "pin": "2",
+     "net": "Net-(J2-Pin_2)"
+    },
+    {
+     "ref": "J2",
+     "pin": "1",
+     "net": "GND"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C052",
+  "board": "envpicolipo",
+  "repo": "Envious-Data/EnvOpenPico",
+  "ref": "a88e551b400957efdab86bd4c97ebabbf63c78fd",
+  "root_schematic": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_sch",
+  "root_pcb": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_pcb",
+  "claim": {
+   "title": "1N4002W rectifier in the VBUS-to-charger-IN path drops IN below BQ24072 minimum and VIN-DPM threshold",
+   "message": "VBUS goes through D1 (value 1n4002W, a ~0.7-1 V silicon rectifier; symbol is Schottky but the BOM/PCB value is 1n4002) to the VSYS net, which is the BQ24072 IN pin (U1.13). IN will be about 4.0-4.3 V at USB 5 V and falls with load. The BQ24072 requires IN of 4.35-6.4 V, and with EN2=LO the VIN-DPM loop reduces input current when IN drops to 4.35-4.63 V (4.5 V typ), so the charger throttles the input current to almost nothing; USB charging and USB powering of the system are very weak or fail. A Schottky (0.3 V) would be needed.",
+   "components": [
+    "D1",
+    "U1"
+   ],
+   "nets": [
+    "VBUS",
+    "VSYS"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/bq24072.pdf",
+     "quote": "Input voltage threshold when input current is reduced"
+    },
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/bq24072.pdf",
+     "quote": "IN voltage range 4.35"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C054",
+  "board": "eternal-keypad",
+  "repo": "duckyb/eternal-keypad",
+  "ref": "bf11c1d50ead127c25401d262d73834e8438f3ca",
+  "root_schematic": "pcb-kicad/eternal-keypad.kicad_sch",
+  "root_pcb": "pcb-kicad/eternal-keypad.kicad_pcb",
+  "claim": {
+   "title": "WS2812B LEDs can be under-supplied when running from the battery",
+   "message": "The battery feeds the module's regulator through RAW, and all eight WS2812B LEDs run from that regulator's VCC output through the bridged JP1. On a 3.3 V module, or with a single Li-ion cell near discharge on any module, VCC is below the LEDs' rated supply.",
+   "why": "WS2812B is specified for about 3.5-5.3 V (3.7 V minimum on some revisions). The Pro Micro regulator cannot boost, so VCC is at most 3.3 V on the 3.3 V variant, and on the 5 V variant it is the battery voltage minus dropout. The variant and battery are not stated in the netlist.",
+   "components": [
+    "JP1",
+    "LED1",
+    "ProMicro1"
+   ],
+   "connections": [
+    {
+     "ref": "ProMicro1",
+     "pin": "24",
+     "net": "RAW"
+    },
+    {
+     "ref": "ProMicro1",
+     "pin": "21",
+     "net": "VCC"
+    },
+    {
+     "ref": "JP1",
+     "pin": "1",
+     "net": "VCC"
+    },
+    {
+     "ref": "JP1",
+     "pin": "2",
+     "net": "RGB VCC"
+    },
+    {
+     "ref": "LED1",
+     "pin": "1",
+     "net": "RGB VCC"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C055",
+  "board": "vstcm-v3",
+  "repo": "english1234/vstcm",
+  "ref": "5f319e3d8cb7b264f6d719791d181adf9651251c",
+  "root_schematic": "Kicad schematic and PCB/vstcm V3_0FC/vstcm V3_0FC.kicad_sch",
+  "root_pcb": "Kicad schematic and PCB/vstcm V3_0FC/vstcm V3_0FC.kicad_pcb",
+  "claim": {
+   "title": "Teensy can drive the DAC SPI inputs while the DACs are unpowered (USB-only power)",
+   "message": "The DAC VDD comes only from J6, through IC2, +12V and U3. The Teensy can run from USB alone and then drive SCK, SDI and CS into IC3, IC4 and IC5 while their VDD is 0 V.",
+   "why": "The MCP4922 absolute maximum on its inputs is VDD + 0.3 V. 3.3 V logic into an unpowered DAC forward-biases its input protection and can back-power the DAC rail.",
+   "components": [
+    "IC3",
+    "IC4",
+    "IC5",
+    "U1",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "13",
+     "net": "/MOSI"
+    },
+    {
+     "ref": "IC3",
+     "pin": "5",
+     "net": "/MOSI"
+    },
+    {
+     "ref": "U1",
+     "pin": "35",
+     "net": "/SCK"
+    },
+    {
+     "ref": "IC4",
+     "pin": "4",
+     "net": "/SCK"
+    },
+    {
+     "ref": "U1",
+     "pin": "18",
+     "net": "/MOSI1"
+    },
+    {
+     "ref": "IC5",
+     "pin": "5",
+     "net": "/MOSI1"
+    },
+    {
+     "ref": "IC3",
+     "pin": "1",
+     "net": "Net-(IC3-VDD)"
+    },
+    {
+     "ref": "U3",
+     "pin": "3",
+     "net": "+12V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C058",
+  "board": "thetick",
+  "repo": "jkramarz/TheTick",
+  "ref": "74d8d6b81eab4fd260727502a72f293ef94791cf",
+  "root_schematic": "hardware/Tick.kicad_sch",
+  "root_pcb": "hardware/Tick.kicad_pcb",
+  "claim": {
+   "title": "L1 (10uH) rated 1.6 A on Net-(U1-SW), below U1 (TPS54202DDC) 2 A output",
+   "message": "L1 (10uH) pin 2 is on switch net Net-(U1-SW) with U1 (TPS54202DDC) pin 2 (SW); L1 is rated for 1.6 A, below U1's 2 A output current.",
+   "why": "An inductor whose rated or saturation current is below the switching regulator's output current saturates or overheats under load.",
+   "components": [
+    "L1",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "L1",
+     "pin": "2",
+     "net": "Net-(U1-SW)"
+    },
+    {
+     "ref": "U1",
+     "pin": "2",
+     "net": "Net-(U1-SW)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C059",
+  "board": "envpicolipo",
+  "repo": "Envious-Data/EnvOpenPico",
+  "ref": "a88e551b400957efdab86bd4c97ebabbf63c78fd",
+  "root_schematic": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_sch",
+  "root_pcb": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_pcb",
+  "claim": {
+   "title": "ADC_AVDD is tied straight to +3V3 and is not connected to ADC_VREF",
+   "message": "U3 ADC_AVDD sits directly on +3V3, while the ADC_VREF net reaches only the header and R5 and R8, which are in parallel back to +3V3. The reference filter does not feed the ADC, and a voltage applied on J3 pin 6 cannot set the ADC reference.",
+   "why": "The RP2040 ADC uses ADC_AVDD as its reference. In the Pico arrangement this design follows, ADC_AVDD is fed from the filtered ADC_VREF node (200 R from 3V3, then 1 R to ADC_AVDD, with capacitors).",
+   "components": [
+    "J3",
+    "R5",
+    "R8",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U3",
+     "pin": "43",
+     "net": "+3V3"
+    },
+    {
+     "ref": "R5",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "R5",
+     "pin": "2",
+     "net": "/ADC_VREF"
+    },
+    {
+     "ref": "R8",
+     "pin": "1",
+     "net": "/ADC_VREF"
+    },
+    {
+     "ref": "R8",
+     "pin": "2",
+     "net": "+3V3"
+    },
+    {
+     "ref": "J3",
+     "pin": "6",
+     "net": "/ADC_VREF"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C060",
+  "board": "icesio",
+  "repo": "icelord75/icesio",
+  "ref": "a1025f1b25f5bf7466c9f85b8620bd4373eeb273",
+  "root_schematic": "hardware/icesio_V2/icesio_V2/icesio_V2.kicad_sch",
+  "root_pcb": "hardware/icesio_V2/icesio_V2/icesio_V2.kicad_pcb",
+  "claim": {
+   "title": "NCP5623C LED driver runs from the watch module's /VCC, which leaves little or no margin above its 2.7 V minimum",
+   "message": "IC3 VBAT is wired directly to /VCC, the watch module's supply, with no boost or regulator. If that supply is a 3 V lithium coin cell, as I assume for a Casio module, IC3 falls below its rated input range when the cell sags under load or ages, while the PIC and EEPROM on the same rail are still within range.",
+   "why": "The NCP5623 is specified for a 2.7 V to 5.5 V input. A 3 V coin cell can drop below 2.7 V, especially under LED charge-pump current. The netlist does not show the cell, so its type and discharge range are an assumption. HMC5883L (IC2, VDD minimum 2.16 V) and MMA8451Q (AC1, minimum 1.95 V) on the same rail would also drop out near the end of the cell's life.",
+   "components": [
+    "AC1",
+    "IC2",
+    "IC3",
+    "U$1"
+   ],
+   "connections": [
+    {
+     "ref": "IC3",
+     "pin": "11",
+     "net": "/VCC"
+    },
+    {
+     "ref": "U$1",
+     "pin": "VCC",
+     "net": "/VCC"
+    },
+    {
+     "ref": "IC2",
+     "pin": "2",
+     "net": "/VCC"
+    },
+    {
+     "ref": "AC1",
+     "pin": "14",
+     "net": "/VCC"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C061",
+  "board": "eternal-keypad",
+  "repo": "duckyb/eternal-keypad",
+  "ref": "bf11c1d50ead127c25401d262d73834e8438f3ca",
+  "root_schematic": "pcb-kicad/eternal-keypad.kicad_sch",
+  "root_pcb": "pcb-kicad/eternal-keypad.kicad_pcb",
+  "claim": {
+   "title": "Battery is switched straight onto RAW, which a standard ATmega32U4 Pro Micro also feeds from USB 5 V",
+   "message": "B+ connects through POWER1 directly to the module's RAW pin with no charger or blocking element on this board. If the fitted module is a classic ATmega32U4 Pro Micro and the cell is a Li-ion/LiPo, plugging in USB with the switch on pushes about 5 V (less any series drop) into the cell. This does not apply if the module is a wireless drop-in with its own charger on this pin.",
+   "why": "On SparkFun-style Pro Micro boards, RAW is tied to USB VBUS through at most a fuse or diode, and there is no Li-ion charge control. A Li-ion cell must be charged with a regulated 4.2 V limit. The netlist does not state the module variant or battery type.",
+   "components": [
+    "Batt+1",
+    "POWER1",
+    "ProMicro1"
+   ],
+   "connections": [
+    {
+     "ref": "Batt+1",
+     "pin": "1",
+     "net": "B+"
+    },
+    {
+     "ref": "POWER1",
+     "pin": "2",
+     "net": "B+"
+    },
+    {
+     "ref": "POWER1",
+     "pin": "3",
+     "net": "RAW"
+    },
+    {
+     "ref": "ProMicro1",
+     "pin": "24",
+     "net": "RAW"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C064",
+  "board": "ide-ssd-2.5",
+  "repo": "dosdude1/2.5-inch-ide-ssd",
+  "ref": "2714fbe7db134d8f33bcd05dadea32879006593a",
+  "root_schematic": "PCB/2.5in-IDE-SSD.kicad_sch",
+  "root_pcb": "PCB/2.5in-IDE-SSD.kicad_pcb",
+  "claim": {
+   "title": "R13 and R25 are both fitted, tying the 1.8 V regulator output to +3V3",
+   "message": "R25 powers U7 (1.8 V LDO) from +3V3 while the 0 \u03a9 R13 also connects +3V3 directly to U7's output rail +VCCFQ. The two look like alternative VCCQ options (3.3 V or 1.8 V), but neither is marked DNP.",
+   "why": "U7's 1.8 V output is forced to 3.3 V, above its regulation point and equal to its input. The flash VCCQ pins and controller VCCFQ pins therefore run at 3.3 V instead of the intended 1.8 V, which can damage them if the flash or the controller's setting expects 1.8 V.",
+   "components": [
+    "R13",
+    "R25",
+    "U7"
+   ],
+   "connections": [
+    {
+     "ref": "R13",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "R13",
+     "pin": "2",
+     "net": "+VCCFQ"
+    },
+    {
+     "ref": "R25",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "R25",
+     "pin": "2",
+     "net": "Net-(U7-EN)"
+    },
+    {
+     "ref": "U7",
+     "pin": "1",
+     "net": "+VCCFQ"
+    },
+    {
+     "ref": "U7",
+     "pin": "6",
+     "net": "Net-(U7-EN)"
+    },
+    {
+     "ref": "U7",
+     "pin": "4",
+     "net": "Net-(U7-EN)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C066",
+  "board": "duodyne-io-multi",
+  "repo": "lynchaj/duodyne",
+  "ref": "2dacb4d98722849ff741739808f9640ad794b1ef",
+  "root_schematic": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_sch",
+  "root_pcb": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_pcb",
+  "claim": {
+   "title": "Unused input 1A (pin 1) is left floating",
+   "message": "U1 pin 1, the input of the unused first inverter, is not connected to VCC or GND.",
+   "why": "6.3 note (1): \"All unused inputs of the device must be held at VCC or GND to ensure proper device operation.\"",
+   "components": [
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "1",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C068",
+  "board": "icesio",
+  "repo": "icelord75/icesio",
+  "ref": "a1025f1b25f5bf7466c9f85b8620bd4373eeb273",
+  "root_schematic": "hardware/icesio_V2/icesio_V2/icesio_V2.kicad_sch",
+  "root_pcb": "hardware/icesio_V2/icesio_V2/icesio_V2.kicad_pcb",
+  "claim": {
+   "title": "MMA8451Q SA0 address pin is left floating",
+   "message": "AC1 pin 7 (SA0) connects to nothing, so the accelerometer's I2C address is not set by the board. It could read as either 0x1C or 0x1D, or change between power-ups.",
+   "why": "SA0 is the input that selects the LSB of the MMA8451Q I2C address (low = 0x1C, high = 0x1D) and should be tied to a defined level. I am not certain from memory whether the die has an internal pull on this pin; if it does, the address is fixed and this is harmless.",
+   "components": [
+    "AC1"
+   ],
+   "connections": [
+    {
+     "ref": "AC1",
+     "pin": "7",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C070",
+  "board": "duodyne-io-multi",
+  "repo": "lynchaj/duodyne",
+  "ref": "2dacb4d98722849ff741739808f9640ad794b1ef",
+  "root_schematic": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_sch",
+  "root_pcb": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_pcb",
+  "claim": {
+   "title": "MicroSD module's 3V regulator output is tied to U32's 3.3 V output",
+   "message": "J9 feeds the Adafruit MicroSD module from VCC on pin 1, which powers the module's own 3.3 V regulator, while J9 pin 2 (the module's 3V pin) is wired to VDD1, the output of U32. With the module fitted, two regulator outputs are joined.",
+   "why": "On the Adafruit MicroSD breakout the pins are 5V, 3V, GND, CLK, DO, DI, CS, CD, and 3V is the output of the on-board 3.3 V regulator. Paralleled fixed regulators fight over the setpoint: the higher one takes the load (including U27 and the J8 card) and can back-drive the other's output.",
+   "components": [
+    "J9",
+    "U32"
+   ],
+   "connections": [
+    {
+     "ref": "J9",
+     "pin": "1",
+     "net": "VCC"
+    },
+    {
+     "ref": "J9",
+     "pin": "2",
+     "net": "VDD1"
+    },
+    {
+     "ref": "U32",
+     "pin": "1",
+     "net": "VDD1"
+    },
+    {
+     "ref": "U32",
+     "pin": "3",
+     "net": "VCC"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C072",
+  "board": "icesio",
+  "repo": "icelord75/icesio",
+  "ref": "a1025f1b25f5bf7466c9f85b8620bd4373eeb273",
+  "root_schematic": "hardware/icesio_V2/icesio_V2/icesio_V2.kicad_sch",
+  "root_pcb": "hardware/icesio_V2/icesio_V2/icesio_V2.kicad_pcb",
+  "claim": {
+   "title": "No 1 uF-class ceramic on VCC at NCP5623C VBAT (and no 4.7 uF bulk for MMA8451Q) on a coin-cell rail",
+   "message": "The only capacitors on /VCC to GND are C1, C5, C8, C9, C12 (all ~100 nF). The 1 uF parts C11/C15 are on VOUT and the PIC CFLY, and C6 4.7 uF is on the HMC5883L C1 pin. NCP5623B/C datasheet: VBAT 'must be decoupled to ground by a 1 uF or higher ceramic capacitor' (charge-pump input, low-ESR X5R mandatory); MMA8451Q: '100 nF ceramic plus 4.7 uF bulk, or a single 4.7 uF ceramic' near pins 1 and 14. With a high-ESR watch cell feeding a charge pump this gives supply ripple and brown-out risk.",
+   "components": [
+    "IC3",
+    "AC1",
+    "C1",
+    "C5",
+    "C8",
+    "C9",
+    "C12"
+   ],
+   "nets": [
+    "/VCC",
+    "GND"
+   ],
+   "evidence": [
+    {
+     "url": "https://download.mikroe.com/documents/datasheets/NCP5623B-D.PDF",
+     "quote": "decoupled to ground by a 1mF or higher ceramic capacitor"
+    },
+    {
+     "url": "https://cdn-shop.adafruit.com/datasheets/Freescale_MMA8451QR1.pdf",
+     "quote": "100 nF ceramic plus 4.7 \u00b5F bulk, or a single 4.7 \u00b5F ceramic"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C075",
+  "board": "duodyne-io-multi",
+  "repo": "lynchaj/duodyne",
+  "ref": "2dacb4d98722849ff741739808f9640ad794b1ef",
+  "root_schematic": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_sch",
+  "root_pcb": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_pcb",
+  "claim": {
+   "title": "CH376S powered at 3.3 V but its parallel-bus pins (D0-D7, A0, RD#, WR#, PCS#, RSTI) connect to 5 V TTL logic",
+   "message": "U27 CH376S pin 28 VCC is on VDD2 (tied to VDD1 by net-tie NT6) and pin 9 V3 is on VDD1, i.e. the LP2950-3.3 output U32.1: the CH376S runs at 3.3 V (V3 tied to VCC). Its parallel interface pins are driven from the 5 V bus side: D0-D7 (U27.15-22) reach bD0-bD7 only through 1K series resistors R1/R13/R3/R14/R4/R15/R6/R16 (bD nets are shared with U5 74LS245, U18/U20 74LS374, U4 TL16C2552 and U26 VT82C42 on a 5 V rail), A0 (U27.8) via R7 from bA0, RD# (U27.4) via R21 from ~{bRD}, WR# (U27.3) via R10 from ~{bWR}, PCS# (U27.27) via R22 from ~{CS_US} (GAL output), and RSTI (U27.2) via R11 (1K) and R36 (4.7K to GND) from bRESET (U16.4, 74LS04 output). The CH376 datasheet states that with a 3.3 V supply 'other circuit voltage which connected with CH376 can not be more than 3.3V' and gives an absolute maximum of VCC+0.5 V (3.8 V) on any input or output pin. CMOS drivers on the same data lines (U4, U26) swing to about 4.5-5 V, so the CH376 inputs are taken above the absolute maximum with only the 1K series resistor limiting clamp current; no level translator is fitted. The pull-ups RN1/RN4 are tied to 3.3 V (VDD1), confirming the designer treats the CH376 side as 3.3 V.",
+   "components": [
+    "U27",
+    "U32",
+    "R1",
+    "R3",
+    "R4",
+    "R6",
+    "R13",
+    "R14",
+    "R15",
+    "R16",
+    "R7",
+    "R21",
+    "R10",
+    "R22",
+    "R11",
+    "R36",
+    "RN1",
+    "RN4"
+   ],
+   "nets": [
+    "VDD1",
+    "VDD2",
+    "bD0",
+    "bD1",
+    "bD2",
+    "bD3",
+    "bD4",
+    "bD5",
+    "bD6",
+    "bD7",
+    "bA0",
+    "~{bRD}",
+    "~{bWR}",
+    "~{CS_US}",
+    "bRESET",
+    "/USB-SD/RST"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/lynchaj/duodyne/blob/2dacb4d98722849ff741739808f9640ad794b1ef/!Development/06%20input-output.Multi,%20V1.1/ch376ds1.pdf",
+     "quote": "other circuit voltage which connected with CH376 can not be more than 3.3V"
+    },
+    {
+     "url": "https://github.com/lynchaj/duodyne/blob/2dacb4d98722849ff741739808f9640ad794b1ef/!Development/06%20input-output.Multi,%20V1.1/ch376ds1.pdf",
+     "quote": "VIO The voltage of input or output pin -0.5 VCC+0.5 V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C077",
+  "board": "duodyne-io-multi",
+  "repo": "lynchaj/duodyne",
+  "ref": "2dacb4d98722849ff741739808f9640ad794b1ef",
+  "root_schematic": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_sch",
+  "root_pcb": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_pcb",
+  "claim": {
+   "title": "Open-collector output U19 pin 6 (strobe) has no pull-up",
+   "message": "U19 pin 6 drives /parallel/~{STROBE} through R28 (27 \u03a9), but the listed parts on both nets are only R28, C20 (2.2 nF) and the input U16.9, with no pull-up resistor. When the output turns off, nothing actively drives the line to a defined high level, so C20 and U16.9 are left to the input's weak internal current.",
+   "why": "\"The open-collector device is suitable for high-drive and high-voltage translation applications.\" The output is open-collector (IOH is only an off-state leakage), and the 9.2 Typical Application shows an external 1k pull-up on the output.",
+   "components": [
+    "U19"
+   ],
+   "connections": [
+    {
+     "ref": "U19",
+     "pin": "6",
+     "net": "Net-(R28-Pad2)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C080",
+  "board": "duodyne-io-multi",
+  "repo": "lynchaj/duodyne",
+  "ref": "2dacb4d98722849ff741739808f9640ad794b1ef",
+  "root_schematic": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_sch",
+  "root_pcb": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_pcb",
+  "claim": {
+   "title": "MAX232 charge-pump capacitors are 0.1 \u00b5F instead of 1 \u00b5F",
+   "message": "All four charge-pump capacitors on U9 (C4, C5, C8, C11) are 0.1 \u00b5F, one tenth of the 1 \u00b5F the MAX232 is specified with. This risks insufficient VS+/VS- and RS-232 output levels below specification under load.",
+   "why": "\"Test conditions are C1\u2013C4 = 1\u03bcF at VCC = 5V \u00b1 0.5V\"; the 8.2 Typical Application also shows C1 and C3\u2020 as 1 \u00b5F.",
+   "components": [
+    "U9"
+   ],
+   "connections": [
+    {
+     "ref": "U9",
+     "pin": "1",
+     "net": "Net-(U9-C1+)"
+    },
+    {
+     "ref": "U9",
+     "pin": "4",
+     "net": "Net-(U9-C2+)"
+    },
+    {
+     "ref": "U9",
+     "pin": "2",
+     "net": "Net-(U9-VS+)"
+    },
+    {
+     "ref": "U9",
+     "pin": "6",
+     "net": "Net-(U9-VS-)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C081",
+  "board": "duodyne-io-multi",
+  "repo": "lynchaj/duodyne",
+  "ref": "2dacb4d98722849ff741739808f9640ad794b1ef",
+  "root_schematic": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_sch",
+  "root_pcb": "!Development/06 input-output.Multi, V1.1/input-output.Multi.kicad_pcb",
+  "claim": {
+   "title": "1k series and 4.7k pull-up divider raises the CH376S input low level above its limit",
+   "message": "Each CH376S data and strobe line has a 1k series resistor to the 5 V bus and a 4.7k pull-up to 3.3 V on the chip side. A TTL low of about 0.35 V therefore reaches the chip as about 0.87 V. D0 and WR# are cited here; the other data lines, RD#, A0 and PCS# are wired the same way.",
+   "why": "The divider gives VOL + (3.3 V - VOL) x 1k/5.7k. I recall the CH376 VIL maximum at 3.3 V as about 0.7 to 0.8 V, so there is no guaranteed low-level margin.",
+   "components": [
+    "R1",
+    "R10",
+    "RN1",
+    "RN4",
+    "U27"
+   ],
+   "connections": [
+    {
+     "ref": "R1",
+     "pin": "1",
+     "net": "Net-(RN1-R8)"
+    },
+    {
+     "ref": "R1",
+     "pin": "2",
+     "net": "bD0"
+    },
+    {
+     "ref": "RN1",
+     "pin": "9",
+     "net": "Net-(RN1-R8)"
+    },
+    {
+     "ref": "RN1",
+     "pin": "1",
+     "net": "VDD1"
+    },
+    {
+     "ref": "U27",
+     "pin": "15",
+     "net": "Net-(RN1-R8)"
+    },
+    {
+     "ref": "R10",
+     "pin": "2",
+     "net": "~{bWR}"
+    },
+    {
+     "ref": "RN4",
+     "pin": "4",
+     "net": "Net-(RN4-R3)"
+    },
+    {
+     "ref": "U27",
+     "pin": "3",
+     "net": "Net-(RN4-R3)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C082",
+  "board": "envpicolipo",
+  "repo": "Envious-Data/EnvOpenPico",
+  "ref": "a88e551b400957efdab86bd4c97ebabbf63c78fd",
+  "root_schematic": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_sch",
+  "root_pcb": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_pcb",
+  "claim": {
+   "title": "D1 is a silicon rectifier (1N4002W) in series with the charger input",
+   "message": "All USB power reaches U1 IN through D1, which is valued 1n4002W, a standard silicon rectifier, although the symbol is a Schottky. Its forward drop leaves IN at about 4.0-4.3 V from a 5 V port.",
+   "why": "The BQ24072 in USB100/USB500 mode (here EN2=0, EN1=1) has input-voltage dynamic power management at about 4.5 V and cuts input current when IN falls below it. A 1N4002 drops roughly 0.8-1 V at a few hundred mA, so charging and system power would be severely limited.",
+   "components": [
+    "D1",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "D1",
+     "pin": "2",
+     "net": "VBUS"
+    },
+    {
+     "ref": "D1",
+     "pin": "1",
+     "net": "VSYS"
+    },
+    {
+     "ref": "U1",
+     "pin": "13",
+     "net": "VSYS"
+    },
+    {
+     "ref": "U1",
+     "pin": "6",
+     "net": "VBAT"
+    },
+    {
+     "ref": "U1",
+     "pin": "5",
+     "net": "GND"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C083",
+  "board": "envpicolipo",
+  "repo": "Envious-Data/EnvOpenPico",
+  "ref": "a88e551b400957efdab86bd4c97ebabbf63c78fd",
+  "root_schematic": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_sch",
+  "root_pcb": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_pcb",
+  "claim": {
+   "title": "ISET resistor 10k is above the BQ24072 allowed 590 ohm - 8.9 kohm range",
+   "message": "R7 (10K) from ISET (U1.16) to GND programs ICHG = 890/R = ~89 mA. The datasheet's recommended operating conditions limit RISET to 590 ohm - 8.9 kohm (ICHG 100 mA - 1.5 A), so the programmed fast-charge current is below the specified range (accuracy and termination threshold, 10 percent of ICHG, not specified).",
+   "components": [
+    "R7",
+    "U1"
+   ],
+   "nets": [
+    "Net-(U1-ISET)",
+    "GND"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/bq24072.pdf",
+     "quote": "Connect a 590-\u03a9 to 8.9-k\u03a9 resistor from ISET to VSS to program the fast charge current level"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C086",
+  "board": "envpicolipo",
+  "repo": "Envious-Data/EnvOpenPico",
+  "ref": "a88e551b400957efdab86bd4c97ebabbf63c78fd",
+  "root_schematic": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_sch",
+  "root_pcb": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_pcb",
+  "claim": {
+   "title": "BQ24072 ILIM pin left open",
+   "message": "U1 ILIM has no resistor to ground.",
+   "why": "The BQ2407x pin description calls for 1.1k to 8k from ILIM to VSS and, as I recall, states that leaving ILIM unconnected disables charging. This applies even though the selected USB500 mode does not use ILIM to set the limit. Verify against the current datasheet.",
+   "components": [
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "12",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U1",
+     "pin": "5",
+     "net": "GND"
+    },
+    {
+     "ref": "U1",
+     "pin": "6",
+     "net": "VBAT"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C090",
+  "board": "envpicolipo",
+  "repo": "Envious-Data/EnvOpenPico",
+  "ref": "a88e551b400957efdab86bd4c97ebabbf63c78fd",
+  "root_schematic": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_sch",
+  "root_pcb": "RP2040/EnvPicoLiPo/EnvPicoLiPo.kicad_pcb",
+  "claim": {
+   "title": "ISET resistor of 10 k is above the BQ24072's allowed range",
+   "message": "R7 on ISET is 10 k, which programs about 89 mA of charge current and is outside the specified resistor range.",
+   "why": "The BQ24072 datasheet specifies RISET from 590 \u03a9 to 8.9 k\u03a9 (ICHG = 890 A\u03a9 / RISET, 100 mA minimum). Outside that range, charge current and termination accuracy are not guaranteed.",
+   "components": [
+    "R7",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "16",
+     "net": "Net-(U1-ISET)"
+    },
+    {
+     "ref": "R7",
+     "pin": "1",
+     "net": "Net-(U1-ISET)"
+    },
+    {
+     "ref": "R7",
+     "pin": "2",
+     "net": "GND"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C093",
+  "board": "ide-ssd-2.5",
+  "repo": "dosdude1/2.5-inch-ide-ssd",
+  "ref": "2714fbe7db134d8f33bcd05dadea32879006593a",
+  "root_schematic": "PCB/2.5in-IDE-SSD.kicad_sch",
+  "root_pcb": "PCB/2.5in-IDE-SSD.kicad_pcb",
+  "claim": {
+   "title": "PDIAG#/CBLID# is hard-shorted to GND through 0 \u03a9 R4",
+   "message": "R4 permanently grounds the PDIAG# line, which runs to connector pin 34 and to the controller.",
+   "why": "ATA uses PDIAG-:CBLID- as a released or asserted handshake between device 1 and device 0, and the host also uses it for cable-type detection. A permanent low falsely reports diagnostics passed and an 80-conductor cable, and prevents either device from signalling on the line.",
+   "components": [
+    "J1",
+    "R4",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "R4",
+     "pin": "1",
+     "net": "/HD_PDIAG#"
+    },
+    {
+     "ref": "R4",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "J1",
+     "pin": "34",
+     "net": "/HD_PDIAG#"
+    },
+    {
+     "ref": "U1",
+     "pin": "L10",
+     "net": "/HD_PDIAG#"
+    }
+   ]
+  }
+ }
+]

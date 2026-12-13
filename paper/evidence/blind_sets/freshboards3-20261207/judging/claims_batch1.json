@@ -1,0 +1,429 @@
+[
+ {
+  "id": "H01",
+  "board": "ak4619-codec-module",
+  "repo": "YamamotoWorksDev/AK4619_Module",
+  "ref": "516a69de74d0e167ecbf3c3fb6360e562255ea64",
+  "root_schematic": "AK4619_Module/AK4619_Module.kicad_sch",
+  "root_pcb": "AK4619_Module/AK4619_Module.kicad_pcb",
+  "claim": {
+   "title": "Audio jacks J2, J3, J5, J6 have ground on the ring and a signal on the sleeve",
+   "message": "All four 3.5 mm jacks connect pad R to GND and carry one audio channel on pad S and the other on pad T. If the pad letters follow the usual Tip/Ring/Sleeve meaning, the sleeve and ring connections are swapped.",
+   "why": "A TRS plug uses tip for left, ring for right and sleeve for ground. With this wiring the cable shield carries the left signal and the right-channel ring conductor is shorted to ground. This assumes the custom footprint's pad S is the physical sleeve, so check it against the PJ366ST drawing.",
+   "components": [
+    "J2",
+    "J3",
+    "J5",
+    "J6"
+   ],
+   "connections": [
+    {
+     "ref": "J2",
+     "pin": "R",
+     "net": "GND"
+    },
+    {
+     "ref": "J2",
+     "pin": "S",
+     "net": "/AIN3S"
+    },
+    {
+     "ref": "J2",
+     "pin": "T",
+     "net": "/AIN3T"
+    },
+    {
+     "ref": "J3",
+     "pin": "R",
+     "net": "GND"
+    },
+    {
+     "ref": "J3",
+     "pin": "S",
+     "net": "/AIN6S"
+    },
+    {
+     "ref": "J5",
+     "pin": "R",
+     "net": "GND"
+    },
+    {
+     "ref": "J5",
+     "pin": "S",
+     "net": "Net-(J5-PadS)"
+    },
+    {
+     "ref": "J6",
+     "pin": "R",
+     "net": "GND"
+    },
+    {
+     "ref": "J6",
+     "pin": "S",
+     "net": "Net-(J6-PadS)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H02",
+  "board": "ak4619-codec-module",
+  "repo": "YamamotoWorksDev/AK4619_Module",
+  "ref": "516a69de74d0e167ecbf3c3fb6360e562255ea64",
+  "root_schematic": "AK4619_Module/AK4619_Module.kicad_sch",
+  "root_pcb": "AK4619_Module/AK4619_Module.kicad_pcb",
+  "claim": {
+   "title": "Unused digital inputs SDIN2 and SI of the AK4619VN are left floating",
+   "message": "U2 pin 2 (SDIN2) and pin 29 (SI) are unconnected. The codec is wired for I2C control, so SI is unused.",
+   "why": "These are CMOS inputs, and AKM's unused-pin handling, as I recall it, calls for tying unused digital inputs to VSS2. Floating inputs can sit at an undefined level and pick up noise.",
+   "components": [
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U2",
+     "pin": "29",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H03",
+  "board": "breadstick-rp2040-devboard",
+  "repo": "Breadstick-Innovations/22008-RP2040-Dev-Board",
+  "ref": "0bdbe5b06de8cbf6e3b8ecb8fc6b1e8c53017cbf",
+  "root_schematic": "RP2040 Dev Board.kicad_sch",
+  "root_pcb": "RP2040 Dev Board.kicad_pcb",
+  "claim": {
+   "title": "Crystal footprint names a 16 MHz part, but RP2040 USB boot needs 12 MHz",
+   "message": "Y201 on XIN/XOUT uses the footprint X322516MLB4SI, which is the part number of a 16 MHz 3225 crystal. The symbol value ('Crystal_GND24') gives no frequency to override it.",
+   "why": "The RP2040 boot ROM assumes a 12 MHz crystal for USB mass-storage and PICOBOOT. With 16 MHz the USB PLL is wrong and BOOTSEL programming over USB will not enumerate, and standard SDK builds also assume 12 MHz. This rests on reading the part number in the footprint name, so check the BOM part actually ordered.",
+   "components": [
+    "U202",
+    "Y201"
+   ],
+   "connections": [
+    {
+     "ref": "Y201",
+     "pin": "1",
+     "net": "Net-(U202-XIN)"
+    },
+    {
+     "ref": "Y201",
+     "pin": "3",
+     "net": "Net-(C206-Pad1)"
+    },
+    {
+     "ref": "U202",
+     "pin": "20",
+     "net": "Net-(U202-XIN)"
+    },
+    {
+     "ref": "U202",
+     "pin": "21",
+     "net": "Net-(U202-XOUT)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H04",
+  "board": "c3-27-epaper-touch",
+  "repo": "martinberlin/H-spi-adapters",
+  "ref": "499291c93452c50fff1d1fb13a134b69d1306bc9",
+  "root_schematic": "C3-27-epaper-touch/C3-27-epaper-touch.kicad_sch",
+  "root_pcb": "C3-27-epaper-touch/C3-27-epaper-touch.kicad_pcb",
+  "claim": {
+   "title": "CP2102N VBUS sense pin tied directly to 5 V VBUS without a divider",
+   "message": "U2 pin 8 (VBUS sense) is connected straight to the USB VBUS rail. VIO and VDD are the chip's own 3.3 V regulator output, so the pin sees about 5 V with no divider.",
+   "why": "The CP2102N datasheet requires a divider on VBUS (typically 22.1 k\u03a9 in series and 47.5 k\u03a9 to GND) and limits the pin to VIO + 2.5 V, about 5.8 V at 3.3 V and lower while VIO is still ramping. A direct connection violates this during plug-in and can damage the pin.",
+   "components": [
+    "J2",
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "8",
+     "net": "VBUS"
+    },
+    {
+     "ref": "U2",
+     "pin": "7",
+     "net": "VBUS"
+    },
+    {
+     "ref": "U2",
+     "pin": "5",
+     "net": "Net-(U2-VDD)"
+    },
+    {
+     "ref": "U2",
+     "pin": "6",
+     "net": "Net-(U2-VDD)"
+    },
+    {
+     "ref": "J2",
+     "pin": "A4",
+     "net": "VBUS"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H05",
+  "board": "gamebub-handheld-rev4-1",
+  "repo": "gamebub/gamebub-pcb",
+  "ref": "88f578a1a4c4096a33ab038eae82348cafab1229",
+  "root_schematic": "handheld_rev4_1/handheld.kicad_sch",
+  "root_pcb": "handheld_rev4_1/handheld.kicad_pcb",
+  "claim": {
+   "title": "Unidirectional ESD diodes clip the AC-coupled headphone signals",
+   "message": "D1701, a unidirectional ESD array with its anodes at GND, sits on the jack side of the 100 uF coupling capacitors. There the left and right audio swing both above and below ground, so negative half-waves beyond about one diode drop are clipped.",
+   "why": "A unidirectional TVS conducts in the forward direction at roughly -0.6 to -1 V. An AC-coupled headphone output from a 3.3 V HPVDD can exceed that on negative peaks at high volume.",
+   "components": [
+    "C1713",
+    "C1714",
+    "D1701"
+   ],
+   "connections": [
+    {
+     "ref": "D1701",
+     "pin": "1",
+     "net": "/Audio/HeadphoneJack_R"
+    },
+    {
+     "ref": "D1701",
+     "pin": "5",
+     "net": "/Audio/HeadphoneJack_Tip"
+    },
+    {
+     "ref": "D1701",
+     "pin": "3",
+     "net": "GND"
+    },
+    {
+     "ref": "C1713",
+     "pin": "2",
+     "net": "/Audio/HeadphoneJack_R"
+    },
+    {
+     "ref": "C1714",
+     "pin": "2",
+     "net": "/Audio/HeadphoneJack_Tip"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H06",
+  "board": "gamebub-handheld-rev4-1",
+  "repo": "gamebub/gamebub-pcb",
+  "ref": "88f578a1a4c4096a33ab038eae82348cafab1229",
+  "root_schematic": "handheld_rev4_1/handheld.kicad_sch",
+  "root_pcb": "handheld_rev4_1/handheld.kicad_pcb",
+  "claim": {
+   "title": "Cartridge level shifter ~OE has no pull-up while FPGA I/O float",
+   "message": "GB_Cart_~{OE} connects only the four output-enable pins of U1902/U1904 and an FPGA I/O. PUDC_B is tied high, which disables the FPGA pull-ups, so ~OE and the DIR lines float until the FPGA is configured. The transceivers can then enable in an arbitrary direction and drive the cartridge bus.",
+   "why": "The SN74LVC16T245 datasheet calls for ~OE to be pulled up to VCCA to keep the outputs high-impedance during power-up and power-down. On Artix-7, PUDC_B high leaves user I/O 3-stated without pull-ups during configuration.",
+   "components": [
+    "U1902",
+    "U1904",
+    "U601"
+   ],
+   "connections": [
+    {
+     "ref": "U601",
+     "pin": "A5",
+     "net": "GB_Cart_~{OE}"
+    },
+    {
+     "ref": "U601",
+     "pin": "L15",
+     "net": "+3V3_FPGA"
+    },
+    {
+     "ref": "U1902",
+     "pin": "48",
+     "net": "GB_Cart_~{OE}"
+    },
+    {
+     "ref": "U1902",
+     "pin": "25",
+     "net": "GB_Cart_~{OE}"
+    },
+    {
+     "ref": "U1904",
+     "pin": "48",
+     "net": "GB_Cart_~{OE}"
+    },
+    {
+     "ref": "U1904",
+     "pin": "25",
+     "net": "GB_Cart_~{OE}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H07",
+  "board": "geoffs-vt100-terminal",
+  "repo": "petrohi/terminal",
+  "ref": "318e65eca4e691a4f331d4c56eef981b2ddbf084",
+  "root_schematic": "kicad/terminal/terminal.kicad_sch",
+  "root_pcb": "kicad/terminal/terminal.kicad_pcb",
+  "claim": {
+   "title": "Buzzer BZ1 is drawn with reversed polarity",
+   "message": "BZ1's + terminal (pin 2) is tied to GND and its - terminal (pin 1) is driven by the RB3 output on BUZZER, so the buzzer sees reverse polarity whenever the pin is high.",
+   "why": "The symbol is a polarized buzzer, so + should be at the higher potential. A self-oscillating (active) buzzer will not sound, or may be damaged, when reversed. A passive magnetic transducer driven with a square wave would be much less affected.",
+   "components": [
+    "BZ1",
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "BZ1",
+     "pin": "1",
+     "net": "BUZZER"
+    },
+    {
+     "ref": "BZ1",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "U2",
+     "pin": "7",
+     "net": "BUZZER"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H08",
+  "board": "melbourne-live-train-map",
+  "repo": "CDFER/Melbourne-Live-Train-Map",
+  "ref": "f628db0917e4a076e77e99ff934c330375196ae1",
+  "root_schematic": "PCB/Melbourne-Live-Train-Map.kicad_sch",
+  "root_pcb": "PCB/Melbourne-Live-Train-Map.kicad_pcb",
+  "claim": {
+   "title": "ESP32-S3 has no flash: all SPI flash pins are unconnected",
+   "message": "U1's SPI flash interface (SPICS0, SPICLK, SPID, SPIQ, SPIWP, SPIHD) is entirely unconnected, so no external flash is wired to the MCU. VDD_SPI carries only a capacitor (C6 is the one visible on that net).",
+   "why": "A bare ESP32-S3 has no internal flash and cannot store or boot an application without an external SPI flash. Only in-package-flash variants (such as ESP32-S3FN8 or FH4R2) work with these pins left open, and the value given is plain 'ESP32-S3'.",
+   "components": [
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "32",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U1",
+     "pin": "33",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U1",
+     "pin": "34",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U1",
+     "pin": "35",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U1",
+     "pin": "30",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U1",
+     "pin": "31",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U1",
+     "pin": "29",
+     "net": "Net-(U1-VDD_SPI)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H09",
+  "board": "micimike-home-mini",
+  "repo": "iMike78/home-mini-v1-drop-in-pcb",
+  "ref": "f9f82f76bf238d800b2320e42e363fa717c7e465",
+  "root_schematic": "home-mini-DiP-v1.kicad_sch",
+  "root_pcb": "home-mini-DiP-v1.kicad_pcb",
+  "claim": {
+   "title": "I2C2 bus between the ESP32-S3 and XU316 has no pull-up resistors",
+   "message": "I2C2_SDA and I2C2_SCL each connect only an ESP32-S3 pin to an XU316 pin. No resistor pulls either line up, unlike the main I2C bus, which has R24 and R25.",
+   "why": "I2C lines are open-drain and the bus standard requires pull-ups. Without them the lines never reach a defined high unless firmware enables weak internal pulls, which are too weak for reliable operation.",
+   "components": [
+    "U6",
+    "U8"
+   ],
+   "connections": [
+    {
+     "ref": "U6",
+     "pin": "43",
+     "net": "I2C2_SDA"
+    },
+    {
+     "ref": "U8",
+     "pin": "54",
+     "net": "I2C2_SDA"
+    },
+    {
+     "ref": "U6",
+     "pin": "44",
+     "net": "I2C2_SCL"
+    },
+    {
+     "ref": "U8",
+     "pin": "40",
+     "net": "I2C2_SCL"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H10",
+  "board": "micimike-home-mini",
+  "repo": "iMike78/home-mini-v1-drop-in-pcb",
+  "ref": "f9f82f76bf238d800b2320e42e363fa717c7e465",
+  "root_schematic": "home-mini-DiP-v1.kicad_sch",
+  "root_pcb": "home-mini-DiP-v1.kicad_pcb",
+  "claim": {
+   "title": "MPR121 REXT resistor is 200k instead of the specified 75k",
+   "message": "R2, from U2 REXT to GND, is 200k.",
+   "why": "The MPR121 datasheet specifies a 75k 1% resistor from REXT to VSS to set the internal reference current. A different value shifts the electrode charge currents and timing away from their specified values.",
+   "components": [
+    "R2",
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "7",
+     "net": "Net-(U2-REXT)"
+    },
+    {
+     "ref": "R2",
+     "pin": "2",
+     "net": "Net-(U2-REXT)"
+    }
+   ]
+  }
+ }
+]

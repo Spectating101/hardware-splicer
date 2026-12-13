@@ -1,0 +1,184 @@
+[
+ {
+  "board": "bitaxe-hex",
+  "title": "Vcore (TPS546D24A output) lacks bulk capacitance on the PCB; the fix capacitors exist only as footprint-less rework parts",
+  "parts": [
+   "U3",
+   "L2",
+   "C155",
+   "C156",
+   "C27",
+   "C28",
+   "C29",
+   "C30",
+   "C151"
+  ],
+  "nets": [
+   "/VDD"
+  ],
+  "what": "/VDD (L2.2 output of U3 TPS546D24A, top of the 3-domain ASIC stack) is decoupled on the board only by ceramics C27/C28/C29 47uF, C30/C151 100uF and C140 330uF (VDD to VDD2). The netlist also lists C155 and C156 (180uF, 16SVPF180M, Device:C_Polarized_US) on /VDD, but both have an empty footprint field and neither is present in board.kicad_pcb. Upstream states v304 regulator is unstable without these added by hand as wire-lead parts across the output ceramics, so the laid-out board as fabricated does not have them.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/blob/e5909785f64ac11794c1a3ce7a91cc48778312b3/readme.md",
+    "quote": "The Vcore regulator output doesn't have enough bulk capacitance, and the regulator won't run in a stable mode."
+   },
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/blob/e5909785f64ac11794c1a3ce7a91cc48778312b3/readme.md",
+    "quote": "v304 is the latest revision but it has a known problem with the Vcore regulator."
+   },
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/pull/50",
+    "quote": "The two external Capacitor will no longer draw in PCB"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "later fix upstream"
+ },
+ {
+  "board": "bitaxe-hex",
+  "title": "RI input of the last ASIC in the chain (U25) left floating, no pull-up",
+  "parts": [
+   "U25"
+  ],
+  "nets": [
+   "/BM1366-3/RI3"
+  ],
+  "what": "U25 (BM1366, last chip of domain 3 and of the whole chain) pin 22 RI is on net /BM1366-3/RI3 whose only other node is TP61. Every other RI in the chain is driven (U12.22 by U13.7, U13.22 via R55 from the U15D shifter, U18.22 via R77 from U21D, U22.22 by U25.7). The design relies on the ASIC's internal pull-up; a contributor reports that pull-up is not working on certain chip batches (e.g. BM1366AB), making the chain unresponsive, and submitted a 10k pull-up (R80) as the fix (open PR, not merged).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/pull/50",
+    "quote": "Add a pull-up resistor to the RI pin at the end of the chip chain.This is to prevent the board from being unresponsive due to the internal pull-up on certain batches of chips not working."
+   },
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/pull/52",
+    "quote": "only fixes the issue related to the RI pin pull-up resistor of the chip at the end of the communication chain"
+   },
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/issues/51",
+    "quote": "The communication link failure caused by issues with a specific batch of chips like BM1366AB has been submitted as a PR."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "issue tracker"
+ },
+ {
+  "board": "bitaxe-hex",
+  "title": "SN74AVC4T774 channel 4 unused but DIR4 and its data inputs left floating",
+  "parts": [
+   "U5"
+  ],
+  "nets": [
+   "Net-(U5-DIR4)",
+   "Net-(U5-A4)",
+   "Net-(U5-B4)"
+  ],
+  "what": "U5 pin 8 DIR4 connects only to TP23, pin 6 A4 only to TP11, pin 11 B4 only to TP22. With DIR4 floating the channel direction is undefined and whichever of A4/B4 is the input floats. TI requires unused data inputs held at VCCI or GND (and DIR is a CMOS control input). Effect is extra supply current / possible oscillation on an unused channel; the used channels 1-3 are wired correctly (DIR1=3V3 A->B for RO, DIR2/DIR3=GND B->A for CI and NRSTI, OE pulled low by R21).",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74avc4t774.pdf",
+    "quote": "All unused data inputs of the device must be held at VCCI or GND to ensure proper device operation."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "inkplate-10",
+  "title": "CH340C run from 5 V USB drives 5 V UART levels into the 3.3 V ESP32 RXD0",
+  "parts": [
+   "U3",
+   "R24",
+   "U10"
+  ],
+  "nets": [
+   "VUSB",
+   "/CTRL & COMS/CH_TXD",
+   "RXD",
+   "Net-(U3-V3)"
+  ],
+  "what": "U3 CH340C pin 16 VCC is on VUSB (5 V from K2 via F1) and pin 4 V3 goes only to C22 100n, i.e. the 5 V supply configuration, so its outputs swing to VCC (VOH min VCC-0.5 = 4.5 V). U3 pin 2 TXD (/CTRL & COMS/CH_TXD) reaches U10 ESP32-WROVER pin 34 RXD0 (net RXD) through R24 1k only; the ESP32 input maximum is VDD+0.3 = 3.6 V. The 1k limits clamp-diode current to about 1.4 mA but the input is out of rating, and while USB is connected with the board switched off (Q9 off, 3V3 down) the idle-high TXD back-feeds the unpowered ESP32 through R24. The WCH datasheet calls for 3.3 V supply (V3 tied to VCC) when the connected circuit is 3.3 V.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/datasheets/Dev/Arduino/Other/CH340DS1.PDF",
+    "quote": "When using 3.3V power voltage, connects V3 with VCC, and input 3.3V power voltage. And the other circuit voltage which is connected with CH340 is no more than 3.3V."
+   },
+   {
+    "url": "https://cdn.sparkfun.com/datasheets/Dev/Arduino/Other/CH340DS1.PDF",
+    "quote": "Output Voltage HIGH (output 3mA current) VOH VCC-0.5"
+   },
+   {
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32-wrover-e_esp32-wrover-ie_datasheet_en.pdf",
+    "quote": "VIH High-level input voltage 0.75×VDD - VDD +0.3 V"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "inkplate-10",
+  "title": "MCP73831 VBAT output capacitance 2.2 uF, below the 4.7 uF minimum recommended",
+  "parts": [
+   "U4",
+   "C25",
+   "C24"
+  ],
+  "nets": [
+   "VBAT"
+  ],
+  "what": "U4 MCP73831 pin 3 VBAT is on net VBAT whose only capacitors are C25 2u2 and C24 (value DNP, not fitted). Microchip recommends a minimum 4.7 uF on VBAT for constant-voltage-mode stability, especially with no battery attached; the DNP footprint C24 suggests the extra capacitance was planned.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+    "quote": "a minimum capacitance of 4.7 µF is recommended to bypass the VBAT pin to VSS"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "bitaxe-hex",
+  "checked": "Power entry (XT30, LMR54410 5V buck FB 0.8V ref -> 4.96V, RT9080 3V3, MIC5504 1V8), TPS546D24A every pin incl. pin-strap tables (VSEL/MSEL1/MSEL2/ADRSEL float=EEPROM addr valid, DRTN, AVIN RC, VDD5/BP1V5 caps, EN/UVLO ~10.8V on), 3 stacked ASIC domains (domain-referenced SGM2036 LDOs and oscillators, TLV3544 level-shift math for CI/BI/NRST/RO both directions, PIN_MODE mode0/mode1), ESP32-S3 straps/EN/USB-C CC/I2C pull-ups/ADC dividers, SN74AVC4T774 pinout and DIR levels, EMC2302/TMP1075 pinouts/addresses, fan headers, upstream README, issues and PRs",
+  "defects": 3
+ },
+ {
+  "board": "inkplate-10",
+  "checked": "USB-C CC/D+/D-, fuse, MCP73831 charger, battery/USB ideal-diode PMOS, MC14093 soft-latch power switch, TPS7A2633 LDO pins, TPS65186 every pin vs TI pin table (boost/inverting/charge pumps/BAT54S orientation, PBKG/PowerPad to VN, TS NTC), panel connector supplies, ESP32-WROVER pinout and strapping (IO0/2/5/12/15), auto-reset NPN pair and TPS3840 reset, CH340C, PCAL6416A x2 pinout/addresses, PCF85063A RTC and backup diodes, microSD switched rail, battery-sense divider, change log",
+  "defects": 2
+ },
+ {
+  "board": "faultycat",
+  "checked": "USB-C receptacle (C393939 16-pin: both CC 5.1k and both D+/D- pairs reach pads), VBUS/battery power path (J6 battery DNP), AP2112K and TLV75718 LDOs, RP2040 every pin (QSPI, crystal, RUN, USB 27R, VREG/DVDD), W25Q16 USON pinout, TXS0108E and SN74LVC1T45 pinouts/direction/OE, SP3T VREF selector (ALPS SSSS213800 common=3 matches symbol), HV section compared to PicoEMP rev04 (flyback drivers, opto charge sense, pulse-transformer gate drive); RGT16BM65D IGBT footprint pad numbering is non-standard (tab named 3) but copper puts collector on the coil and emitter on HV return, i.e. correct; crowbar MOSFETs Q7/Q8 pinouts",
+  "defects": 0
+ },
+ {
+  "board": "as5600-i2c-expander",
+  "checked": "TCA9548A TSSOP-24 pinout for all three muxes, VCC decoupling, RESET pull-ups and button, A0-A2 pull-downs with jumpers (distinct addresses), upstream SDA/SCL pull-ups, 24 sensor JST pinouts against the companion AS5600 sensor board netlist (which carries SDA/SCL resistors R2/R3, so downstream channels have pull-ups); README silkscreen swap of U2/U3 A0/A2 headers is silkscreen-only, not electrical",
+  "defects": 0
+ },
+ {
+  "board": "inkplate-10",
+  "suspected": "PCF85063A (U7) has internal oscillator load capacitors, yet X1 also has external 12 pF C34/C35 to GND; likely pulls the 32.768 kHz clock slow unless firmware selects the 7 pF internal setting - not shown."
+ },
+ {
+  "board": "inkplate-10",
+  "suspected": "ESP32 strap IO12/MTDI (SPI_MISO) has R45 100k pull-up to the switched 3V3_MICROSD rail; if firmware leaves the SD rail on across a soft reset or deep-sleep wake (PCAL6416A not reset), MTDI may sample high and select 1.8 V flash - depends on firmware, not shown."
+ },
+ {
+  "board": "bitaxe-hex",
+  "suspected": "Domain voltage-sense dividers VDD1_SAMPLE/VDD2_SAMPLE go to ESP32-S3 GPIO14/GPIO12, which are ADC2 channels shared with Wi-Fi, so these readings can fail while Wi-Fi is active (VDD3_SAMPLE is on ADC1 GPIO2) - firmware-dependent."
+ },
+ {
+  "board": "faultycat",
+  "suspected": "Flyback transformer primaries (T1/T2 via D1, R1, R3) are fed from the 600 mA AP2112K +3V3 rail that also powers the RP2040; charging pulses may droop the MCU rail or limit HV charge rate - not shown."
+ }
+]

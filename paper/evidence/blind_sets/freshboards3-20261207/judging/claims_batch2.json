@@ -1,0 +1,406 @@
+[
+ {
+  "id": "H11",
+  "board": "otterpill",
+  "repo": "Jana-Marie/OtterPill",
+  "ref": "f0e7371ea88523a160302d86425b684c089768ad",
+  "root_schematic": "HW v1.4/OtterPill.kicad_sch",
+  "root_pcb": "HW v1.4/OtterPill.kicad_pcb",
+  "claim": {
+   "title": "FUSB302B INT_N has no external pull-up",
+   "message": "The open-drain INT_N output of U4 connects only to U2 PB12 and header J3 pin 4, with no resistor to +3V3. The line floats when released unless firmware enables the STM32 internal pull-up on PB12.",
+   "why": "The FUSB302B INT_N pin is an active-low open-drain output, and the datasheet application circuit requires a pull-up to the I/O supply.",
+   "components": [
+    "J3",
+    "U2",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "5",
+     "net": "INT_N"
+    },
+    {
+     "ref": "U2",
+     "pin": "25",
+     "net": "INT_N"
+    },
+    {
+     "ref": "J3",
+     "pin": "4",
+     "net": "INT_N"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H12",
+  "board": "pedaldev-top",
+  "repo": "Chrismettal/PedalDev",
+  "ref": "89d26d738a10c4103f307d0b5762df5b49669ba6",
+  "root_schematic": "pcb/TOP/TOP.kicad_sch",
+  "root_pcb": "pcb/TOP/TOP.kicad_pcb",
+  "claim": {
+   "title": "Input coupling capacitor C4 is open on one side, so no signal can reach the first JFET stage",
+   "message": "C4 connects to the Q1 gate on one side, and its other pin is on a net by itself. J1 pin 1, the only unused pin on the board connector, is also unconnected, so the input signal has no way onto the board.",
+   "why": "C4 with R2 (1M to GND) is the AC-coupled gate input of the QA1/QB1 stage. With C4 pin 2 floating, nothing drives that stage or anything after it.",
+   "components": [
+    "C4",
+    "J1",
+    "R2"
+   ],
+   "connections": [
+    {
+     "ref": "C4",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "C4",
+     "pin": "1",
+     "net": "Q1G"
+    },
+    {
+     "ref": "J1",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "R2",
+     "pin": "1",
+     "net": "Q1G"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H13",
+  "board": "piplc-mainboard",
+  "repo": "Chrismettal/PiPLC",
+  "ref": "568b9326d6180237696733a683f49550909fe949",
+  "root_schematic": "pcb/PiPLC-Mainboard/PiPLC-Mainboard.kicad_sch",
+  "root_pcb": "pcb/PiPLC-Mainboard/PiPLC-Mainboard.kicad_pcb",
+  "claim": {
+   "title": "NCN5121 VFILT and V20V pins are shorted together",
+   "message": "U2 pin 9 (VFILT) and pin 10 (V20V) are on one net with the 100 uF storage capacitor C15. This ties the filtered bus supply directly to the output of the internal 20 V regulator.",
+   "why": "As I understand the NCN5121 datasheet, VFILT (filtered bus voltage, which can be well above 20 V) and V20V (20 V regulator output) are separate nodes, each with its own capacitor in the reference circuit. Verify this against the datasheet's application schematic before ordering.",
+   "components": [
+    "C15",
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "9",
+     "net": "Net-(U2-V20V)"
+    },
+    {
+     "ref": "U2",
+     "pin": "10",
+     "net": "Net-(U2-V20V)"
+    },
+    {
+     "ref": "C15",
+     "pin": "1",
+     "net": "Net-(U2-V20V)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H14",
+  "board": "piplc-mainboard",
+  "repo": "Chrismettal/PiPLC",
+  "ref": "568b9326d6180237696733a683f49550909fe949",
+  "root_schematic": "pcb/PiPLC-Mainboard/PiPLC-Mainboard.kicad_sch",
+  "root_pcb": "pcb/PiPLC-Mainboard/PiPLC-Mainboard.kicad_pcb",
+  "claim": {
+   "title": "TPS54331 bootstrap capacitor is 10 nF instead of 100 nF",
+   "message": "C2 between BOOT and PH is 10 nF, one tenth of the required value. The high-side gate drive can droop, causing unreliable switching of the 5 V rail, especially under load.",
+   "why": "The TPS54331 datasheet specifies a 0.1 uF low-ESR ceramic capacitor between BOOT and PH.",
+   "components": [
+    "C2",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "C2",
+     "pin": "1",
+     "net": "Net-(D1-K)"
+    },
+    {
+     "ref": "C2",
+     "pin": "2",
+     "net": "Net-(U1-BOOT)"
+    },
+    {
+     "ref": "U1",
+     "pin": "1",
+     "net": "Net-(U1-BOOT)"
+    },
+    {
+     "ref": "U1",
+     "pin": "8",
+     "net": "Net-(D1-K)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H15",
+  "board": "radio-86rk",
+  "repo": "skiselev/radio-86rk",
+  "ref": "c5e9cb7950deacb87d65b59b0dfdf96159d4b98c",
+  "root_schematic": "KiCad/Radio-86RK.kicad_sch",
+  "root_pcb": "KiCad/Radio-86RK.kicad_pcb",
+  "claim": {
+   "title": "Video output coupling capacitor C38 is installed with reversed polarity",
+   "message": "C38 (47 \u00b5F polarized) has its positive pin 1 on the video jack J1 and its negative pin 2 on the divider node fed by emitter follower Q1 through R2. That node carries a positive DC level, while the jack side sits at or near 0 V, so the electrolytic is reverse biased.",
+   "why": "On Device:C_Polarized_US, pin 1 is the positive terminal. An aluminium electrolytic needs its positive terminal on the side with the higher DC potential, and sustained reverse bias causes leakage and degradation.",
+   "components": [
+    "C38",
+    "J1",
+    "Q1",
+    "R2"
+   ],
+   "connections": [
+    {
+     "ref": "C38",
+     "pin": "1",
+     "net": "Net-(J1-In)"
+    },
+    {
+     "ref": "C38",
+     "pin": "2",
+     "net": "Net-(C38-Pad2)"
+    },
+    {
+     "ref": "R2",
+     "pin": "2",
+     "net": "Net-(C38-Pad2)"
+    },
+    {
+     "ref": "R2",
+     "pin": "1",
+     "net": "Net-(Q1-E)"
+    },
+    {
+     "ref": "Q1",
+     "pin": "3",
+     "net": "VCC"
+    },
+    {
+     "ref": "J1",
+     "pin": "1",
+     "net": "Net-(J1-In)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H16",
+  "board": "sent-to-usb-1ch",
+  "repo": "ucandevices/SENTToUSB",
+  "ref": "5f445e42a6ce6a295345cffbc633a87c1fde25cc",
+  "root_schematic": "hardware/1ch/sent_pcb.kicad_sch",
+  "root_pcb": "hardware/1ch/sent_pcb.kicad_pcb",
+  "claim": {
+   "title": "BOOT0 (PB8) of the STM32F042 is left floating",
+   "message": "U4 pin 1 (BOOT0-PB8) is unconnected, with no pull-down, so the boot source is undefined at reset. The board may start in the system bootloader instead of the user firmware.",
+   "why": "On STM32F042 the factory option bytes (BOOT_SEL = 1) take BOOT0 from the pin, which is sampled at reset and must be driven to a defined level.",
+   "components": [
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "1",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H17",
+  "board": "sent-to-usb-1ch",
+  "repo": "ucandevices/SENTToUSB",
+  "ref": "5f445e42a6ce6a295345cffbc633a87c1fde25cc",
+  "root_schematic": "hardware/1ch/sent_pcb.kicad_sch",
+  "root_pcb": "hardware/1ch/sent_pcb.kicad_pcb",
+  "claim": {
+   "title": "Q1 gate has no pull-down while PB0 is high-impedance",
+   "message": "The gate of Q1 connects only to C1 and, through R5, to PB0, with no DC path to GND. During reset, programming or bootloader operation the gate floats and Q1 can turn on, pulling SENT_TX_OUT low.",
+   "why": "STM32F0 GPIOs are floating inputs at reset, so a MOSFET gate driven by one needs a pull-down to stay off.",
+   "components": [
+    "Q1",
+    "R5",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "Q1",
+     "pin": "1",
+     "net": "Net-(Q1-G)"
+    },
+    {
+     "ref": "R5",
+     "pin": "1",
+     "net": "Net-(Q1-G)"
+    },
+    {
+     "ref": "R5",
+     "pin": "2",
+     "net": "SENT_TX"
+    },
+    {
+     "ref": "U4",
+     "pin": "14",
+     "net": "SENT_TX"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H18",
+  "board": "soldered-liion-charger",
+  "repo": "SolderedElectronics/Li-ion-charger-with-protection-hardware-design",
+  "ref": "6a5b7aff4dfdb15612807bc26a0244e08de74908",
+  "root_schematic": "CAD/V1.2.0/Li-ion charger with protection.kicad_sch",
+  "root_pcb": "CAD/V1.2.0/Li-ion charger with protection.kicad_pcb",
+  "claim": {
+   "title": "TP4056 TEMP pin is left floating (wired only to header K4)",
+   "message": "U1 TEMP goes only to the single-pin header K4, with no tie to GND and no NTC divider on the board. With nothing attached to K4, the pin floats.",
+   "why": "The TP4056 datasheet says to connect TEMP to GND when battery temperature sensing is not used. Otherwise a TEMP voltage below about 45% or above about 80% of VCC suspends charging, so a floating pin can leave charging unreliable or disabled.",
+   "components": [
+    "K4",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "1",
+     "net": "TEMP"
+    },
+    {
+     "ref": "K4",
+     "pin": "1",
+     "net": "TEMP"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H19",
+  "board": "webscreen",
+  "repo": "HW-Lab-Hardware-Design-Agency/WebScreen-PCB",
+  "ref": "694446fd6ee314607c0787dbf183cb6c409679c9",
+  "root_schematic": "kicad_project/Display_pcb.kicad_sch",
+  "root_pcb": "kicad_project/Display_pcb.kicad_pcb",
+  "claim": {
+   "title": "SW3 and R7 are wired to GPIO33, which the ESP32-S3R8 uses for its in-package octal PSRAM",
+   "message": "IC1 pin 38 (GPIO33) has a 10k pull-up (R7) and a push button to ground (SW3). On the ESP32-S3R8 this pin is the PSRAM data line SPIIO4.",
+   "why": "The ESP32-S3 datasheet states that on variants with octal PSRAM (R8), GPIO33 to GPIO37 are connected to the PSRAM and are not available for other use. With PSRAM enabled the button does not work as an input, and pressing it shorts a driven data line to ground, corrupting memory and possibly crashing the firmware.",
+   "components": [
+    "IC1",
+    "R7",
+    "SW3"
+   ],
+   "connections": [
+    {
+     "ref": "IC1",
+     "pin": "38",
+     "net": "/MCU/GPIO33"
+    },
+    {
+     "ref": "SW3",
+     "pin": "2",
+     "net": "/MCU/GPIO33"
+    },
+    {
+     "ref": "R7",
+     "pin": "2",
+     "net": "/MCU/GPIO33"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H20",
+  "board": "webscreen",
+  "repo": "HW-Lab-Hardware-Design-Agency/WebScreen-PCB",
+  "ref": "694446fd6ee314607c0787dbf183cb6c409679c9",
+  "root_schematic": "kicad_project/Display_pcb.kicad_sch",
+  "root_pcb": "kicad_project/Display_pcb.kicad_pcb",
+  "claim": {
+   "title": "U2 (4.6 V buck) enable floats while GPIO1 is not driven",
+   "message": "U2 EN connects only through R11 (100k) to GPIO1, and no fitted part pulls that net high or low. R15 and DS1, the only other path on GPIO1, are not fitted.",
+   "why": "The SY8089 EN input must not be left floating. GPIO1 is high impedance during reset and boot, so the 4.6 V display supply can turn on, off or chatter unpredictably.",
+   "components": [
+    "IC1",
+    "R11",
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "1",
+     "net": "Net-(U2-EN)"
+    },
+    {
+     "ref": "R11",
+     "pin": "1",
+     "net": "Net-(U2-EN)"
+    },
+    {
+     "ref": "R11",
+     "pin": "2",
+     "net": "/MCU/GPIO1"
+    },
+    {
+     "ref": "IC1",
+     "pin": "6",
+     "net": "/MCU/GPIO1"
+    }
+   ]
+  }
+ },
+ {
+  "id": "H21",
+  "board": "webscreen",
+  "repo": "HW-Lab-Hardware-Design-Agency/WebScreen-PCB",
+  "ref": "694446fd6ee314607c0787dbf183cb6c409679c9",
+  "root_schematic": "kicad_project/Display_pcb.kicad_sch",
+  "root_pcb": "kicad_project/Display_pcb.kicad_pcb",
+  "claim": {
+   "title": "Three of the four USB-C ground pins are not connected to GND",
+   "message": "J2 pins A12, B1 and B12 are tied only to each other on an isolated net. A1 is the only signal ground pin on board GND.",
+   "why": "USB Type-C requires A1, A12, B1 and B12 all to be connected to ground. With one pin, the whole VBUS return current goes through a single contact (plus the shield), exceeding its share of the rating and degrading the USB signal return.",
+   "components": [
+    "J2"
+   ],
+   "connections": [
+    {
+     "ref": "J2",
+     "pin": "A12",
+     "net": "Net-(J2-GND-PadA12)"
+    },
+    {
+     "ref": "J2",
+     "pin": "B1",
+     "net": "Net-(J2-GND-PadA12)"
+    },
+    {
+     "ref": "J2",
+     "pin": "B12",
+     "net": "Net-(J2-GND-PadA12)"
+    },
+    {
+     "ref": "J2",
+     "pin": "A1",
+     "net": "GND"
+    }
+   ]
+  }
+ }
+]

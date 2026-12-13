@@ -1,0 +1,175 @@
+[
+ {
+  "id": "F14",
+  "board": "ldo-leviathan-v13",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "None. The TMC5160 datasheet's own external gate-supply wiring ties VSA and 12VOUT to an external 12 V rail. That disables the internal 11.5 V regulator, so there are no two LDOs fighting. PS2 (K7812, 12 V) is inside the 10-13 V range allowed for the bridged VSA/12VOUT supply.",
+  "schematic_evidence": "+12V: PS2.3 OUT (K7812-2000R3), U6.4 12VOUT, U6.5 VSA, U10.4 12VOUT, U10.5 VSA, C85/C123 2u2, C86/C97/C118 10u, U7/U8 MCP1416 Vdd. U6/U10 VS (pin 33) are on VMOT_1, a separate rail.",
+  "datasheet_evidence": {
+   "url": "https://www.farnell.com/datasheets/3740612.pdf",
+   "quote": "In case an external gate voltage supply is available, tie VSA and 12VOUT to the external supply."
+  },
+  "built_board_evidence": "The PCB matches the netlist: U6 pads 4 and 5 are on +12V, and PS2 pad 3 is on +12V. Datasheet sec. 3.2 says 'The internal gate voltage regulator becomes disabled in this constellation. 12V +/-1V are recommended', and the operating table gives 'Supply voltage for VSA and 12OUT (internal gate voltage regulator bridged)' as 10 to 13 V.",
+  "public_evidence": "The same wiring is in V1.2 and V1.3 of a board that has shipped since 2024. No issue in MotorDynamicsLab/Leviathan reports driver heating or 12 V faults."
+ },
+ {
+  "id": "F15",
+  "board": "ldo-leviathan-v13",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Pin 17 (VREF) is floating on the built board, but the motor never runs on it. ENN is held high (driver disabled) by a 10k pull-up until the MCU enables the driver. The board is UART-only (Klipper config), and Klipper writes the whole GCONF with i_scale_analog=0, so the internal 5VOUT reference is used. The residual risk is a firmware that enables the drivers without ever writing GCONF over UART.",
+  "schematic_evidence": "U1..U5 pin 17 VREF -> unconnected-(Ux-VREF-Pad17). U1 pin 2 ENN -> EN_DRV0 = {R1 10k to +3V3, U9 PD7}; the other drivers likewise (EN_DRV1 has R2 10k). U1 pin 14 PDN_UART -> UART_DRV0, and MS1/MS2 go to GND (UART address 0).",
+  "datasheet_evidence": {
+   "url": "https://raw.githubusercontent.com/janelia-arduino/TMC2209/main/datasheet/TMC2209_datasheet_rev1.09.pdf",
+   "quote": "0 I_scale_analog (Reset default=1) 0: Use internal reference derived from 5VOUT"
+  },
+  "built_board_evidence": "The PCB matches: U1 pad 17 is unconnected-(U1-VREF-Pad17) and pad 2 is EN_DRV0. Leviathan Klipper_config/trident_leviathan.cfg uses [tmc2209 stepper_z] with uart_pin: PD5. In Klipper tmc.py, FieldHelper.set_field starts from reg_value 0, and tmc2208/2209 never set i_scale_analog, so GCONF is written with bit 0 = 0.",
+  "public_evidence": "V1.2 has the same VREF float. No issue in the repo reports wrong motor current."
+ },
+ {
+  "id": "F16",
+  "board": "ldo-leviathan-v13",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None. U15 is a Schmitt-trigger buffer, so the switching point is VT+, not 0.7*VCC. Nexperia gives VT+ max 2.36 V at VCC=4.5 V and 2.79 V at 5.5 V, and an STM32H7 3.3 V output clears that with at least 0.5 V to spare. The +5V rail actually sits near 4.7 V (issue #22), which lowers the threshold further. This is the standard 3.3-to-5 V NeoPixel translator use that the datasheet advertises.",
+  "schematic_evidence": "U15 74LVC1G17GW (LCSC C426705 = Nexperia 74LVC1G17GW,125): pin 5 VCC +5V, pin 2 input Din = R101 100R to Net-(U9-PF10), pin 4 output to J28 pin 3 (Neopixel).",
+  "datasheet_evidence": {
+   "url": "https://static.chipdip.ru/lib/933/DOC011933122.pdf",
+   "quote": "VT+ positive-going threshold voltage ... VCC = 5.5 V 2.19 2.5 2.79 ... V; The input can be driven from either 3.3 V or 5 V devices."
+  },
+  "built_board_evidence": "The PCB matches: U15 pad 5 is on +5V and pad 2 on Din.",
+  "public_evidence": "Issue #22 shows +5V measured around 4.7 V because of the BAT60A diode, which makes the threshold easier to reach. No issue reports NeoPixel data problems."
+ },
+ {
+  "id": "F17",
+  "board": "ldo-leviathan-v13",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "With the documented 24 V fan-voltage jumper setting and the fan output on, R83 (and R84-R86 on the other fan channels) carries about 22 mA and dissipates about 0.48 W. The part is a 0.1 W RC0603 resistor, so it runs at about 4.8 times its rating. Expect it to overheat (scorched board, resistor drift, then open circuit, which loses the LED). The 22 mA also exceeds the LED's 20 mA rating. The fan itself keeps working. At the 5 V setting it is fine (about 3 mA). A worn or reused resistor fails sooner.",
+  "schematic_evidence": "J13 FAN_V: pin1 +24V, pin2 Net-(D25-K), pin3 +5V. Net-(D25-K) = {J13.2, J22.1 FAN_0+, D25 K, R83.2}. R83 1k RC0603JR-071KL, pin 1 -> Net-(D16-A). D16 red 0603 (C434419), K -> Net-(D16-K) = {Q13 D (SQ2348ES), D25 A, J22.2}. The same pattern repeats for J14-J16 / R84-R86.",
+  "datasheet_evidence": {
+   "url": "https://cdn.sparkfun.com/assets/f/9/4/2/a/25168-resistor.pdf",
+   "quote": "07 = 7 inch dia. Reel & Standard power ... RC0603 ... 1/10 W"
+  },
+  "built_board_evidence": "The PCB matches: R83 is a 1k 0603 on Net-(D16-A)/Net-(D25-K), and J13 pad 1 is +24V. The V1.3 manual lists '4x Fan outputs (with tacho signal support, 5/24V via jumpers)' and tells users with shared-24 V toolheads to 'set jumpers to 24V'. LCSC lists C434419 (SZYY0603R) at IF 20 mA.",
+  "public_evidence": "V1.2 has the identical circuit (R83 1k from the fan-voltage net to D16). No issue or later revision addresses it."
+ },
+ {
+  "id": "F06",
+  "board": "duet3-mainboard-6hc",
+  "verdict": "schematic only",
+  "confidence": "high",
+  "impact": "None on the built board. On the PCB, U19 VCC (pad 5) is on SBC_3.3V, the Raspberry Pi's own 3.3 V from J48 pin 17, so U19's inputs and outputs are 3.3 V and nothing over-voltages the Pi GPIO. The 5V_INT connection comes from how the schematic data is netlisted: unit 2's duplicate hidden VCC pin is left unwired and merges into 5V_INT. Unit 1's VCC pin is wired to the SBC_3.3V label.",
+  "schematic_evidence": "Netlist (and a fresh kicad-cli export at the ref): U19 74LVC2G34GW,125 pin 5 VCC -> 5V_INT. Comms.kicad_sch draws a wire from (361.95,168.91) (unit-1 hidden VCC pin, length 0 at +2.54) to the global label SBC_3.3V at (361.95,156.845). Unit 2 sits at y=182.88 with its VCC pin unwired. In the netlist, net SBC_3.3V holds only J48.17.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "board.kicad_pcb (identical to the repo PCB): U19 pad 5 = SBC_3.3V, pad 1 = SPI1_MISO, pad 6 = SPI1_MISO_BUFF, pad 4 = SPI1_DATA_RDY_BUFF. J48 pad 17 = SBC_3.3V.",
+  "public_evidence": "The shipped v1.02 board and the repo PCB/ibom agree on SBC_3.3V. No issue found."
+ },
+ {
+  "id": "F07",
+  "board": "duet3-mainboard-6hc",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "This is intentional. The jack's yellow LED is a 'PHY enabled / out of reset' indicator: anode on PHY_RESET, cathode through R188 470R to GND. It lights when the SAME70 drives PD11 high to release the KSZ8081 from reset, and goes dark while R135 4k7 holds the PHY in reset. The load is about 2.5-3 mA, and the LED clamps itself, so the reset level stays well above KSZ8081 VIH (about 2.0 V). The claim's 'can never light' is wrong.",
+  "schematic_evidence": "PHY_RESET = {J46.12 LEDY_A, R135 4K7 to GND, U11.98 PD11, U16.24 ~RST}. /Comms/LEDY_K = {J46.11, R188 470R}; R188.2 -> GND. Green LED: /Comms/LEDG_A = {J46.9, R150 470R from +3.3V}, /Comms/LED0 = {J46.10 LEDG_K, U16.23 LED0, R151 10K}.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "The PCB matches: J46 (HR911105A) pad 12 = PHY_RESET, pad 11 = /Comms/LEDY_K, and R135 pad 1 = PHY_RESET.",
+  "public_evidence": "On the Duet forum (post 353013), a 6HC user reports a solid yellow light with Ethernet enabled (M552) and no link, which fits a 'PHY enabled' indicator rather than link/activity. No issue or later revision changes it."
+ },
+ {
+  "id": "F08",
+  "board": "duet3-mainboard-6hc",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "None. The TS30041 EN/SYNC pin has an internal pull-up, so the pin left open enables the converter. The symbol pin is marked no-connect on purpose.",
+  "schematic_evidence": "U14 TS30041-M000QFNR pin 9 EN_SYNC (type input+no_connect) -> unconnected-(U14-EN_SYNC-Pad9). PG pin 8 is also no-connect.",
+  "datasheet_evidence": {
+   "url": "https://www.farnell.com/datasheets/2735927.pdf",
+   "quote": "It also has an internal pull-up to ensure a stable state if the pin is disconnected."
+  },
+  "built_board_evidence": "PCB U14 pad 9 = unconnected-(U14-Pad9). The board ships, and its 5 V rail powers the board.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "F39",
+  "board": "sparkfun-gnssdo",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "The claim's premise is wrong: R36 is specified as a 0.5 W part (Wattage 0.5W, SEI/Stackpole RNCP1206 datasheet), not a 0.25 W generic 1206, so it is not overloaded. But 5 V across 49.9 ohm is 0.50 W, 100% of the rating at 70 C with no derating. The rating also requires terminal temperature <=105 C, which is hard to hold next to the PoE module inside an enclosure. An Ag9905M output slightly above 5 V, or high ambient, puts it over. The load is intentional (the PoE module has a 200 mA minimum load) and can be cut at JP7.",
+  "schematic_evidence": "R36 49.9, 1206, Wattage 0.5W, PROD_ID RES-16252, Datasheet sei-rncp.pdf. R36.1 GND, R36.2 Net-(JP7-A). JP7 Jumper_2_NC_Trace (closed by default) to Net-(JP7-B) = U7 Ag9905M VOUT+ pins 1,2, plus C36, C37, L4. The U7 symbol property is 'Minimum Load (mA)' 200.",
+  "datasheet_evidence": {
+   "url": "https://www.mouser.com/datasheet/2/385/SEI_rncp-3077653.pdf",
+   "quote": "RNCP1206 0.5 200 400"
+  },
+  "built_board_evidence": "The PCB has R36 fitted (1206, 49.9) and JP7 as a closed trace jumper. SparkFun docs say: 'The PoE module has a minimum load of 200mA. We included the 50Ω load to ensure this is met.'",
+  "public_evidence": "The SparkFun GNSSDO hardware overview documents the 50 ohm load and the jumper that disconnects it. No issue found."
+ },
+ {
+  "id": "F40",
+  "board": "sparkfun-gnssdo",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "None in function. When SW4 selects 3.3 V (the documented default), VREF1 = VREF2 = 3.3 V. No translation is then needed, and the PCA9306 acts as a plain pass switch. EN/gate sits at 3.3 V through the 200k, so the pass FET is fully on whenever either side is pulled low, and each side's 2.2k pull-up (both on 3.3 V) restores the high level. The datasheet's VREF2 >= VREF1 + 0.6 V condition applies only to translation. The claim that the gate 'has no drive and stays off' is wrong.",
+  "schematic_evidence": "U18 PCA9306: pin 2 VREF1 3.3V_P; pins 7 VREF2 and 8 EN on Net-(U18-EN) through R53 200k to VCCIO. SW4 switches VCCIO between 3.3V_P and 5V. Side 1: ESP18/SDA2 has R31 2.2k (via JP14). Side 2: SDA2_IO/SCL2_IO have R54/R55 2.2k via JP22 to VCCIO.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/pca9306.pdf",
+   "quote": "The SCL switch conducts if EN is ≥ 0.6 V higher than SCL1 or SCL2. The same is true of SDA."
+  },
+  "built_board_evidence": "The PCB carries the same nets. SparkFun docs say 'The I/O voltage can be set to 3.3V (default) or 5V', so the 3.3 V case is the shipped default.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "F41",
+  "board": "sparkfun-gnssdo",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "None for the claimed issue. On the mosaic, 2V8_IN only powers the internal TCXO. This board feeds an external 10 MHz reference to REF_IN, and for that mode the hardware manual says 2V8_IN must be left unconnected or grounded. Separately, 2V8_OUT also powers U17 (LMV7219), and the manual says not to use it for any external device. That is a different, unclaimed question.",
+  "schematic_evidence": "U2 mosaic-T: M23 2V8_IN -> unconnected; N23 2V8_OUT -> 2.8V = {U17 LMV7219 V+, D16 BAS16J, C70-C74, TP41, jumpers K/N/S}; AC17 REF_IN -> REF_IN; AC16 REF_OUT unconnected.",
+  "datasheet_evidence": {
+   "url": "https://cdn.sparkfun.com/assets/0/8/6/9/1/mosaic_hardware_manual_v1.9.0.pdf",
+   "quote": "To use an external frequency reference: • 2V8_IN must be left unconnected or tied to ground."
+  },
+  "built_board_evidence": "The PCB matches: mosaic-T 2V8_IN pad unconnected, REF_IN driven by the board's 10 MHz path.",
+  "public_evidence": "The SparkFun GNSSDO docs describe the mosaic-T running on the board's external 10 MHz oscillator."
+ },
+ {
+  "id": "F37",
+  "board": "smartknob-view-base",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "None. U6 and U9 are alternative footprints for the same 3.3 V regulator, because they have different pinouts. Only one is populated, so the two outputs are never paralleled on a built board.",
+  "schematic_evidence": "U6 AP2114HA-3.3 (1 +5V, 2 GND, 3 +3V3) and U9 TS1117BCW33 (1 GND, 2 +3V3, 3 +5V) both carry the property Note = 'Populate either U6 or U9 - depending on pinout - but not both!'.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB footprints U6 at (123.5,135.5) and U9 at (112,135.5) both carry the same Note. The ibom (kibot extra_fields include Note) shows the instruction to builders.",
+  "public_evidence": "scottbez1/smartknob PR #98 'Adding second footprint for 3V3 voltage regulator': 'a second footprint was added ... for an alternative regulator that has a different pinout. Important to note that only one regulator should be used.' Commit 04475a88 'Add BOM entries and note for new LDO'."
+ },
+ {
+  "id": "F38",
+  "board": "smartknob-view-base",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None. The fitted part is the AP2114HA (HA suffix), whose SOT-223 pinout is 1 = VIN, 2 = GND (tab), 3 = VOUT. That matches the wiring and the custom InGndOut footprint exactly. The 1=GND/2=VOUT/3=VIN pinout the claim recalls belongs to the AP2114H (no A).",
+  "schematic_evidence": "U6 AP2114HA-3.3 (LCSC C460314, Mouser 621-AP2114HA-3.3TRG1): pin 1 VI -> +5V, pin 2 GND -> GND, pin 3 VO -> +3V3. Footprint Modified:SOT-223-3_TabPin2_InGndOut.",
+  "datasheet_evidence": {
+   "url": "https://www.diodes.com/assets/Datasheets/AP2114.pdf",
+   "quote": "Pin Number SOT-223 (H) | SOT-223 (HA): 1 | 2 GND Ground; 2 | 3 VOUT Regulated Output; 3 | 1 VIN Input Voltage Pin"
+  },
+  "built_board_evidence": "PCB U6 pads: 1 = +5V, 2 (and tab) = GND, 3 = +3V3.",
+  "public_evidence": "PR #98 added U9 because the original regulator had a 'different pinout', which confirms the U6 footprint was drawn for the HA pinout."
+ },
+ {
+  "id": "F25",
+  "board": "mlab-solarminibat01",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None. On the bq34z100 the thermistor goes from REG25 (bias) to TS, and the pull-down is inside the chip. R4 (10k NTC) between REG25 and TS is exactly the datasheet circuit, so no external ground leg is needed.",
+  "schematic_evidence": "R4 '10K NTC' 0805: pin 1 /battery_pack/NTC2 = {U1.7 REG25, C2 1uF to GND, R5 1k, BT1.6}; pin 2 /battery_pack/NTC1 = {U1.11 P6/TS, BT1.5}.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/bq34z100.pdf",
+   "quote": "REG25 (pin 7) is used to bias the thermistor and TS (pin 11) is used to measure the thermistor voltage (a pull-down circuit is implemented inside the device)."
+  },
+  "built_board_evidence": "The PCB matches: R4 pads are on NTC2/NTC1, U1 pad 7 is on NTC2 and pad 11 on NTC1.",
+  "public_evidence": "none"
+ }
+]

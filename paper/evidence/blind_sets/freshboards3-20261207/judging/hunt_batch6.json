@@ -1,0 +1,53 @@
+[
+ {"board": "genesis-engine",
+  "title": "YM2612 analog outputs MOL/MOR have no DC load resistor to ground",
+  "parts": ["U1", "C5", "C6", "R5", "R6"],
+  "nets": ["Net-(U1-MOL)", "Net-(U1-MOR)"],
+  "what": "The YM2612 DAC outputs are source-only and need an external load (about 2.2k) to ground. In the netlist, U1.21 (MOL) is on net Net-(U1-MOL) with only C5.1 (10uF series coupling cap), and U1.20 (MOR) is on Net-(U1-MOR) with only C6.1. There is no resistor from either pin to GND; the first resistor (R5/R6 2.2k) sits after the coupling cap and goes to the op-amp virtual ground, so it gives no DC path. The output pin can therefore only charge the coupling cap upwards and cannot discharge it, so the signal is distorted or rectified. Community sources also report that too little or no load can damage the YM2612 output stage.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {"url": "https://gendev.spritesmind.net/forum/viewtopic.php?t=1136", "quote": "you do have to use a load resistor (something like 2.2k) on the analog output of the chip!"},
+   {"url": "https://gendev.spritesmind.net/forum/viewtopic.php?t=1136", "quote": "it does not sink current"},
+   {"url": "http://www.midibox.org/dokuwiki/doku.php?id=mbhp_genesis", "quote": "For a YM2612, the audio outputs require a known load to perform to spec"}
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"},
+ {"board": "genesis-engine", "checked": "Full netlist: YM2612/SN76489/74HCT164 pinouts by pin number, shift-register to data bus (PSG bit reversal is handled in firmware GenesisBoard.cpp), 74HCU04 crystal oscillator, op-amp TLV2462 pinout and mixer, clocks, decoupling, 3.3V MCU levels into TTL-input chips, RD/CS/IRQ/TEST/READY tie-offs.", "defects": 1},
+ {"board": "genesis-engine", "suspected": "Op-amp outputs A_L_OUT/A_R_OUT (U4.1/U4.7) go straight to J2 with no output coupling cap, so J2 carries about 2.5 V DC mid-rail offset into whatever line input is attached; could not show it is out of spec because the load is undefined."},
+
+ {"board": "piplc-mainboard",
+  "title": "TPS54331 BOOT-PH capacitor is 10 nF, datasheet requires 0.1 uF",
+  "parts": ["U1", "C2"],
+  "nets": ["Net-(U1-BOOT)", "Net-(D1-K)"],
+  "what": "C2 (10nF, LCSC C57112) is connected between U1.1 (BOOT) and the PH node (U1.8, Net-(D1-K)). The TPS54331 datasheet states the part requires a 0.1 uF ceramic between BOOT and PH to power the high-side gate driver and to hold the 2.1 V BOOT-PH UVLO margin. 10 nF gives a tenfold smaller reservoir (the 10 nF value belongs to the older TPS5430), risking gate-drive droop, especially near dropout or at light load. Value is the same in board.kicad_pcb, so it is fitted.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {"url": "https://www.ti.com/lit/ds/symlink/tps54331.pdf", "quote": "requires a 0.1-μF ceramic capacitor between the BOOT and PH pins"}
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"},
+ {"board": "piplc-mainboard",
+  "title": "TPS54331 VIN has no 10 uF ceramic bypass (only 10 nF ceramic plus 2x100 uF electrolytic)",
+  "parts": ["U1", "C1", "C16", "C17"],
+  "nets": ["+24V"],
+  "what": "On the +24V net at U1.2 (VIN) the only parts are C1 10nF (ceramic) and C16/C17 100uF/35V aluminium electrolytics (Nichicon UCD1V101, LCSC C134220). The datasheet says the VIN pin must be bypassed with a low-ESR ceramic, typically 10 uF X5R/X7R, placed at the VIN pin and catch-diode anode, with electrolytic only as additional bulk. No such ceramic is present, so the switching-edge input ripple is carried by electrolytics.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {"url": "https://www.ti.com/lit/ds/symlink/tps54331.pdf", "quote": "The VIN pin must be bypassed to ground with a low-ESR ceramic bypass capacitor."}
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"},
+ {"board": "piplc-mainboard", "checked": "Full netlist: TPS54331 pinout/divider/compensation vs its Table 7-1, NCN5121 pinout, UART mode strapping, V20V=VFILT tie, external parts vs Table 6, KNX diode/TVS/27R, ISO1540 and ISO3082 pinouts and supplies, PCF8523, 8 relay low-side drivers and flyback diodes, 8 EL817 inputs, Pi header GPIO mapping vs README, J17 LED header; issue tracker (#1 NCN5121, #2) read; no later commits exist after the pinned SHA.", "defects": 2},
+ {"board": "piplc-mainboard", "suspected": "JP2/JP3/JP4 are open solder jumpers, so U12.4 (RE-bar) and U12.5 (DE) float by default and Modbus only works once the user bridges JP4; JP4 is labelled GPIO23_DE/NRE but is wired to GPIO6 (J99.31). Could not show whether assembled boards ship bridged. Also 24 V +20% (28.8 V) exceeds the TPS54331 28 V operating maximum; README only says supply 24 V."},
+
+ {"board": "pi-tin", "checked": "Full netlist: USB-C CC/VBUS, MCP73833 pinout/PROG/THERM, battery isolation PFET Q101 and soft-latch Q102/Q103/D105-107 against the sheet's own power-sequencing note, PAM2401 pinout/FB divider/RSET (floating RSET = 3 A limit per datasheet), LMV393 comparators, MAX98357A pinout, SD_MODE (750k to 5V gives 0.59 V, in the mono band) and GAIN_SLOT, I2S pins, Pi header GPIO mapping, display FPC pinout against the display board schematic; DNP/bridged parts checked in the PCB; issue tracker read (no schematic defects).", "defects": 0},
+ {"board": "pi-tin", "suspected": "F101 (1 A fuse on the battery path) may trip under full Pi Zero 2 W load at low battery (boost input about 2 A at 3.3 V); no evidence of actual trips in the issue tracker."},
+
+ {"board": "hw-microdiff", "checked": "Full netlist: AMS1117 pinouts and input range vs README (6.5-12 V), SP3485 pinout/supply, DE/RE pull-down, bias and termination jumpers polarity vs SP3485 receiver threshold, RJ45 pair and PoE pins, protection diode/fuse order, LED resistor; upstream issues (none) and README.", "defects": 0},
+ {"board": "hw-microdiff", "suspected": "AMS1117-5.0 dropout (about 1.3 V at 1 A) leaves about 0.1 V negative margin at the stated 6.5 V minimum input after the SS Schottky and fuse; also ceramic-only 22 uF outputs on AMS1117 can oscillate because the part relies on output ESR. Neither shown on this board."},
+
+ {"board": "tiny-picoprobe", "checked": "Full netlist (4 parts): Pico SWCLK/SWDIO on GP2/GP3 and UART on GP4/GP5 match the Raspberry Pi picoprobe wiring, header pinout, power LED resistor, VBUS/VSYS exposure, upstream README and issues.", "defects": 0}
+]

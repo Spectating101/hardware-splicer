@@ -1,0 +1,115 @@
+[
+ {
+  "board": "micro-pico",
+  "title": "ADSR CD4052 analog switches leave the (A=1,B=0) channel unconnected so the envelope capacitor can float and the envelope can stick",
+  "parts": [
+   "U14",
+   "U17",
+   "U13",
+   "U16"
+  ],
+  "nets": [
+   "unconnected-(U14-X1-Pad14)",
+   "unconnected-(U14-Y1-Pad5)",
+   "unconnected-(U17-X1-Pad14)",
+   "unconnected-(U17-Y1-Pad5)",
+   "/CV_generators/VCA_env/GATE",
+   "Net-(U13-Q)",
+   "Net-(U16-Q)"
+  ],
+  "what": "U14 and U17 (CD4052B) steer the ADSR charge/discharge path. Select pin 10 (A) is the TLC555 output (Net-(U13-Q) / Net-(U16-Q)) and pin 9 (B) is /CV_generators/VCA_env/GATE. Channel 1 of each switch (A=1,B=0) is X1 pin 14 and Y1 pin 5, both on single-pin unconnected nets, and Y3 pin 4 is also open. X0 pin 12 and X2 pin 15 are tied to the same net (Net-(U14-X0)). If the switch ever sees A=1 with B=0 (for example gate falling through the CD4052 threshold while the 555 reset pin has not yet cleared Q) the timing capacitor node is left open and holds its charge, so the envelope can stick. The author's own issue proposes shorting 14 to 15 and 1 to 5 so the undefined state falls into the release phase. Still unfixed at the pinned commit (issue open).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/JordanAceto/micro-pico/issues/6",
+    "quote": "if the switch ever goes into the `(1, 0)` state the charging capacitor is left open, holding whatever charge is stored in it"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "issue tracker"
+ },
+ {
+  "board": "micro-pico",
+  "title": "VCA CV series resistor R507 feeds only one SSI2162 control port; the other port is driven directly by the CV op amp",
+  "parts": [
+   "R507",
+   "U9",
+   "U4"
+  ],
+  "nets": [
+   "Net-(C501-Pad1)",
+   "Net-(R507-Pad2)"
+  ],
+  "what": "U4B pin 7 output (net Net-(C501-Pad1)) goes directly to U9 pin 8 (VC2) and, through R507 4k7, to U9 pin 3 (VC1) via Net-(R507-Pad2). U9 pin 7 (IOUT2) sits on U4B's inverting node, so channel 2 is the feedback/linearising element and channel 1 is the audio VCA; the two control ports are therefore not driven identically (R507 forms a divider with the 5k control port impedance on VC1 only). The maintainer says R507 should sit between U4B and both CV inputs to limit the power dissipated in the SSI2162 at maximum attenuation. Maintainer rates it minor and leaves boards as is.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/JordanAceto/micro-pico/issues/5",
+    "quote": "The job of this resistor is to limit the power dissipated in the SSI2162 at maximum attenuation."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "issue tracker"
+ },
+ {
+  "board": "micro-pico",
+  "checked": "Power entry (barrel polarity vs README centre-negative, series Schottky, LT3467A divider 114k/13k3 = 12.0 V, L78L05), both SSI2130 VCOs pin by pin vs datasheet (VREF, EXPO/LIN scale, BW comp, TCAP, sine, sync, mix pins, TIME REVERSE open), SSI2162 VCAs, CD4052/4053 supply and pinouts, TLC555 ADSRs, LF398 pinout, gate conditioner, jacks and normalling, netlist vs PCB net consistency",
+  "defects": 2
+ },
+ {
+  "board": "micro-pico",
+  "suspected": "R201/C201 (and R301/C301): 10 uF from +5V through 10 k into the SSI2130 HARD SYNC node on both VCOs, so the +5V rail edge is coupled into a hard-sync input; looks like a deliberate power-on kick but I could not find a datasheet or commit note that confirms it, so not claimed."
+ },
+ {
+  "board": "maxi030",
+  "title": "No pull-up on MC68030 /AS, so the FPGA cannot tell the bus is free after asserting /BR",
+  "parts": [
+   "U4",
+   "U35",
+   "U5",
+   "U30"
+  ],
+  "nets": [
+   "~{AS}"
+  ],
+  "what": "Net ~{AS} has exactly four pins: U4.J2 (MC68030 /AS, tri-state), U35.119 (FPGA I/O), U5.21 (MC68882 /AS) and U30.7 (74HCT245 buffer A5). No resistor is on the net in the netlist or in the PCB pad list. /AS floats once the 68030 releases the bus, so a bus-mastering FPGA (the board advertises 32-bit address/data wired to the FPGA for DMA) cannot detect that it is safe to take the bus after /BR. /BR, /BGACK, /RESET, /BERR, /HALT, /STERM, /DSACKx do have pull-ups (R35, R36, R5, RN4, R29). /DS (U4.K2) is also unpulled but the report only names /AS. Maintainer confirms and gives a 1k 0805 to Vcc as the workaround; the pinned commit is unfixed (issue open).",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/aslak3/MAXI030/issues/2",
+    "quote": "there is no pull-up on the processor /AS pin. This makes it impossible for the FPGA to determine that it's safe to claim the bus after asserting /BR."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "issue tracker"
+ },
+ {
+  "board": "maxi030",
+  "checked": "68030 and 68882 pin by pin (power, clock, resets, bus-arbitration and DSACK/BERR/HALT/IPL pull-ups, cache/MMU jumpers), FPGA power/config/JTAG/MSEL pins and EPC2 cascade wiring, 74HCT245 direction and enable on IDE and SIMM buffers, IDE connector, I2C bus (pull-ups, DS1307, LM75A, PCA9544A), regulators and decoupling, RS-232 MAX238 wiring, RTL8019AS strapping and magnetics, netlist vs PCB net consistency (D16-D31 groups only)",
+  "defects": 1
+ },
+ {
+  "board": "maxi030",
+  "suspected": "IMPORTANT for scoring: in board.net the 32-bit data bus nets are merged in groups (D15+D16+D17 on net 'D15', D18-D21 on 'D18', D22-D24 on 'D21', D25+D27 on 'D28', D28-D31 on 'D31'); the PCB file and the schematic labels (e.g. Ethernet.kicad_sch D16..D23 on separate labels) keep them separate, so this is an export artifact of the legacy KiCad 5 schematic, not a real short; any checker finding based on those merged nets should be discounted."
+ },
+ {
+  "board": "maxi030",
+  "suspected": "nSTATUS, CONF_DONE and nCONFIG (nets CFSTATUS, CFDONE, CFCONFIG) have no external 1k pull-ups; EPC2 configuration devices have programmable internal pull-ups on OE and nCS and the author reports a working board, so not claimed."
+ },
+ {
+  "board": "maxi030",
+  "suspected": "U23 is listed as R-78B5.0-2.0 on an R-78E footprint (pins 1 Vin, 2 GND, 3 Vout), but the README says the 2A P7805-2000-S it originally targeted has reversed pinout and must hang off the board; a part-versus-footprint note, not an electrical schematic error for the fitted value."
+ },
+ {
+  "board": "thatmicpre-v2",
+  "checked": "Whole schematic against THAT1510/1512 datasheet Figure 5 (pinout by pin number, T-bias R1/R2/R7, 6k8 phantom with 10R R3/R4, 1N4004 clamps to rails, 1N4148 D5/D6 orientation, 22u/47u bipolar coupling, CG 3300u, 1512 gain ladder values vs 0.5+5k/Rg formula), phantom switch and LED wiring, capacitor-multiplier supplies (48 V, 2x16 V zener rail, 16 V ref), polyfuse/reverse diode, capacitor and zener ratings, output stage polarity; netlist vs PCB consistent; upstream issues and measured CMRR plot reviewed",
+  "defects": 0
+ },
+ {
+  "board": "thatmicpre-v2",
+  "suspected": "Ref pin 5 is driven from a 16 V zener through 4k7 with 22u/220u caps, not the under-1 ohm source the THAT datasheet asks for; the repo's measured CMRR plot (cmrr_vs_gain_1512.png) shows no low-frequency droop, so not claimed."
+ }
+]

@@ -1,0 +1,414 @@
+[
+ {
+  "id": "C007",
+  "board": "thetick",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "TPS54202 only starts at about 7.7 V typ (up to ~8.3 V) and stops near 7.5 V, so the documented 7 V minimum and the 6.4 V / 6 V battery start/stop in the README do not hold; a 2S pack near nominal 7.4 V will not run the board. 12-24 V use is unaffected.",
+  "schematic_evidence": "Net-(U1-EN): R2.1 (120k), R8.2 (22k), U1.5 EN; R2.2 on Net-(U1-VIN), R8.1 on GND. Start = 1.21*(1+120/22) - 0.7uA*120k = 7.7 V; at the 1.28 V max threshold ~8.2 V.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps54202.pdf",
+   "quote": "V(EN_RISING) Rising 1.21 1.28"
+  },
+  "built_board_evidence": "PCB nets match netlist (R2, R8, U1 pads). Values are the fitted LCSC parts C25808 / C31850. Part is TPS54202DDC (C191884), i.e. the 0.2B parts, not the LMR51430 the divider was sized for.",
+  "public_evidence": "README (Battery operation) says converter turns off at ~6 V and starts at 6.4 V, and that revisions 0.1/0.2A used LMR51430; 0.2B uses TPS54202 with the same resistors. No fix in history."
+ },
+ {
+  "id": "C010",
+  "board": "duodyne-io-multi",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Y1 runs with no external load capacitors, exactly as in the maker's own reference circuit; oscillator expected to start. A frequency pull error is possible but not shown.",
+  "schematic_evidence": "Net-(U27-XI): U27.13, Y1.1 only; Net-(U27-XO): U27.14, Y1.2 only.",
+  "datasheet_evidence": {
+   "url": "https://www.wch-ic.com/downloads/CH376DS1_PDF.html (copy in repo: !Development/06 input-output.Multi, V1.1/ch376ds1.pdf)",
+   "quote": "Input of crystal oscillator, attachment of 12MHz crystal outside"
+  },
+  "built_board_evidence": "PCB has only Y1 on those two nets. V1.1 also allows a CH376S-EVT board (which carries its own crystal parts) in the same socket instead of the bare chip.",
+  "public_evidence": "Repo includes CH376 datasheet; schematic note 'SEE CH376S DATASHEET PARAGRAPH 8.2'. Build/test list shows no CH376 oscillator problem (not proof of a test). V1.1 is under !Development; V1.0 has the same crystal wiring."
+ },
+ {
+  "id": "C015",
+  "board": "duodyne-io-multi",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "With no jumper fitted ~INTA/~INTB float; with a J1/J13 jumper they join an EIRQ bus line that the processor board pulls up. This is documented on the sheet; only a cosmetic always-on interrupt LED without the jumper.",
+  "schematic_evidence": "/DUART/~{INTA}: J1 pins, U1.6, U10.9; /DUART/~{INTB}: J13 pins, U1.4, U10.10. J1/J13 even pins go to ~{EIRQ0-7}.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Schematic DUART.kicad_sch carries notes: 'NOTE: ~{INTB} RELIES ON 4700 OHM PULL UP RESISTOR ON PROCESSOR' (same for INTA). Processor Z80 V1.1 IM2 sheet has RN2 4700 network on the EIRQ lines.",
+  "public_evidence": "!Initial Build and Test: 'Multi IO add jumpers on J1 and J13 (any) to prevent always on INT LED (fixed 1.1)'."
+ },
+ {
+  "id": "C017",
+  "board": "thetick",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Buck and the SuperMini LDO both feed +3.3V only when DC and USB are present together; both regulate to ~3.3 V so the LDO simply idles. On USB alone VIN is ~4.7 V, EN sits at 0.7 V so the buck is off and cannot be back-fed through SW (VIN stays above 3.3 V).",
+  "schematic_evidence": "Net-(JP7-A): L1.1, JP7.1; +3.3V: JP7.2, U3.3V ... ; +5V: D5.2, U3.5V; D5.3 on Net-(U1-VIN). VIN from USB = 5 V - Schottky drop.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps54202.pdf",
+   "quote": "V(EN_RISING) Rising 1.21 1.28"
+  },
+  "built_board_evidence": "JP7 is a bridged solder jumper (PCB net matches).",
+  "public_evidence": "README: 'when operating a board with fully populated DC-DC converter, solder bridges JP2 and JP7 should be closed'; issue #2 shows author worked backpower."
+ },
+ {
+  "id": "C018",
+  "board": "duodyne-io-multi",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "0.1 uF caps are the right value for the MAX232A / HIN232 the sheet says to fit; a plain MAX232 (1 uF) would run with reduced swing.",
+  "schematic_evidence": "U8 is value MAX232 with C2, C3, C6, C10 = 0.1u (U9: C4, C5, C8, C11).",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/max232.pdf",
+   "quote": "Test conditions are C1\u2013C4 = 1\u03bcF at VCC = 5V \u00b1 0.5V"
+  },
+  "built_board_evidence": "PCB footprints DIP-16, caps 5 mm discs. Part fitted is a builder choice per the sheet note.",
+  "public_evidence": "DUART.kicad_sch (V1.1 src) text: 'NOTE: USE MAX232A OR HIN232CPZ FOR RS-232 LEVEL SHIFTERS DUE TO 0.1uF STORAGE CAPS'."
+ },
+ {
+  "id": "C019",
+  "board": "icesio",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "BYP at 10 nF is 7.5x under the specified 75-470 nF range: internal reference noise and power-up time differ from specified, accelerometer may be noisier or start oddly; no evidence it fails outright.",
+  "schematic_evidence": "Net-(AC1-BYP): AC1.2, C4.1; C4.2 on GND; C4 value 10n.",
+  "datasheet_evidence": {
+   "url": "https://www.nxp.com/docs/en/data-sheet/MMA8451Q.pdf",
+   "quote": "Value of Capacitor on BYP Pin ... Cap 75 100 470 nF"
+  },
+  "built_board_evidence": "PCB C4 value 10n (0402) on BYP/GND, matches netlist. README says sensors work over I2C but does not report an MMA8451 test.",
+  "public_evidence": "No issues or later commits change C4. Firmware is WIP (README)."
+ },
+ {
+  "id": "C023",
+  "board": "thetick",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "Q1 gate has no positive drive, so the ground-return reverse-polarity FET never enhances; all board return current goes through the 2N7002 body diode (0.6-0.7 V drop, 115 mA-class rating) and the USB-to-reader backfeed return cannot use the channel. Author reports Q1 failing on v0.2B boards.",
+  "schematic_evidence": "Net-(Q1-G): Q1.1, R5.2. Net-(D5-Pad1): D5.1, R5.1 only. D5.3 (common cathode) on Net-(U1-VIN); D5.2 on +5V. BAT54C pins 1,2 are anodes, 3 cathode, so D5.1 cannot raise the gate.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB pads: Q1 1=Net-(Q1-G), 2=GND, 3=GNDPWR; D5 1=Net-(D5-Pad1), 2=+5V, 3=Net-(U1-VIN); R5 between them. Matches netlist; no gate pull-up anywhere.",
+  "public_evidence": "Upstream issue #22 (open, by maintainer, 2025-09-06): 'In design v0.2B for some reason Q1 (2N7002) goes bad (for VCC=9V, source-drain voltage becomes 2V)'; v0.2A had a Zener across the gate that v0.2B dropped. No later hardware commit (ref is repo tip)."
+ },
+ {
+  "id": "C025",
+  "board": "thetick",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "Same fault as C023: R5 ends at a diode anode, nothing drives Q1's gate, so the reverse-polarity FET is never on.",
+  "schematic_evidence": "R5.1 on Net-(D5-Pad1) with D5.1 only; R5.2 on Net-(Q1-G) with Q1.1 only; D5.3 on Net-(U1-VIN).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB identical to netlist (gate net has only R5.2 and Q1.1).",
+  "public_evidence": "Upstream issue #22 (open, by maintainer, 2025-09-06): 'In design v0.2B for some reason Q1 (2N7002) goes bad (for VCC=9V, source-drain voltage becomes 2V)'; v0.2A had a Zener across the gate that v0.2B dropped. No later hardware commit (ref is repo tip)."
+ },
+ {
+  "id": "C027",
+  "board": "vstcm-v3",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "Not a build-time conflict: the README power table fits IC2 as RB-0512D with U5 absent (5 V), or RB-0912D/RB-1212D with U5 present (9-12 V). The schematic value RB-0512D is just the default part.",
+  "schematic_evidence": "/Pwr_In: IC2.1 +VIN, J6.1, U5.1 VI, C3, C4, C19. U5.3 VO on Net-(J3-Pin_24) with Teensy VIN (U1.48).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Footprints for IC2 (RECOM_0512D) is the pin-compatible RB-xx12D family; U5 TO-220 is optional.",
+  "public_evidence": "README Power options table: option 3/4 use RB-0912D/RB-1212D with U5/C19/C20 present; option 1/2 RB-0512D with U5 absent; 'A 5V supply won't work [with LM2940]'."
+ },
+ {
+  "id": "C040",
+  "board": "icesio",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "SA0 floats on the board, so the I2C address (0x1C or 0x1D) is not defined; firmware hard-codes 0x1C, so the accelerometer may not answer.",
+  "schematic_evidence": "unconnected-(AC1-SA0-Pad7): AC1.7 only.",
+  "datasheet_evidence": {
+   "url": "https://www.nxp.com/docs/en/data-sheet/MMA8451Q.pdf",
+   "quote": "The selection is made by the high and low logic level of the SA0 (pin 7) input respectively"
+  },
+  "built_board_evidence": "PCB: pad 7 of AC1 has no net (pads 1,2,4,5,6,9,10,11,12,14 do).",
+  "public_evidence": "Firmware mma8451.c uses address 0x1C. README: WIP, MMA8451 driver listed but no test result. No later fix."
+ },
+ {
+  "id": "C050",
+  "board": "ide-ssd-2.5",
+  "verdict": "cannot tell",
+  "confidence": "low",
+  "impact": "If the SM2236 CSEL input has no internal pull-up, slave and some cable-select states leave it floating; if it has one (as many IDE controllers do), the design is as intended. SM2236 datasheet is not public.",
+  "schematic_evidence": "/HD_CSEL#: Q1.6 (C1) and U1.H10 only; Q1.2 base via R28 10k to +3V3; J2 selects master/slave/CSEL.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "R27/R28 10k are pull-ups on the transistor bases only; no pull-up on the controller side. Schematic notes 'Unsure of R16 function'.",
+  "public_evidence": "README: 'SM2236 PINOUT AND IMPLEMENTATION HAVE BEEN REVERSE ENGINEERED... DO NOT EXPECT THIS TO BE CORRECT'. Hackaday comment claims the SM2236 datasheet wants the select line pulled up in slave mode (unverified). Last commit flipped master/slave logic."
+ },
+ {
+  "id": "C052",
+  "board": "envpicolipo",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "A 1N4002-class silicon diode in series leaves IN near 4.0-4.3 V from 5 V USB, below the 4.35 V minimum and below VIN-DPM (4.35-4.63 V), so the charger throttles input current to almost nothing; USB charging/powering is very weak or fails.",
+  "schematic_evidence": "VBUS: D1.2 (anode); VSYS: D1.1 (cathode), U1.13 IN, C1.1. D1 value 1n4002W; EN2 (U1.5) on GND.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/bq24072.pdf",
+   "quote": "VIN-DPM Input voltage threshold when input current is reduced EN2 = LO, EN1 = X 4.35 4.5 4.63 V"
+  },
+  "built_board_evidence": "PCB D1 is SOD-123 footprint with value 1n4002W; symbol is a Schottky but the part value is a rectifier (older CSV also lists '1n4002').",
+  "public_evidence": "README for PicoLiPo: 'alike most things on my github im learning as I go'; maker says only the plain EnvOpenPico was manufactured, so LiPo is untested."
+ },
+ {
+  "id": "C054",
+  "board": "eternal-keypad",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "On a 3.3 V module (nice!nano) the WS2812B run below their 3.5 V minimum; they usually light but dimmer/colour-shifted, and worse as a LiPo drops. On a 5 V Pro Micro they are fine.",
+  "schematic_evidence": "RGB VCC: JP1.2, LED1-8 VDD; VCC: JP1.1, ProMicro1.21 VCC.",
+  "datasheet_evidence": {
+   "url": "https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf",
+   "quote": "Power supply voltage VDD +3.5~+5.3 V"
+  },
+  "built_board_evidence": "JP1 is a bridged solder jumper (cut to disconnect LEDs).",
+  "public_evidence": "README lists Bluetooth/nice!nano/battery version and RGB underglow; no issue reports."
+ },
+ {
+  "id": "C055",
+  "board": "vstcm-v3",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "With USB-only the Teensy drives a few mA into the DAC ESD diodes, back-powering the DAC rail partly; this is a state the README option 2 supports and was tested; no damage path found (draw is small, no series R but low-current).",
+  "schematic_evidence": "IC3/4/5 SCK, SDI, CS directly to U1 pins (/SCK, /MOSI, /MOSI1, /SCK1, CS nets); VDD net: U3.1 (LP2950 from +12V from IC2), L1 to +3V3 (VREF only). (MCP4922 abs-max input range not fetched.)",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Same as netlist.",
+  "public_evidence": "README power table: option 2 (USB for Teensy + external 5 V for rest) 'Tested: Yes'; option 5 also tested."
+ },
+ {
+  "id": "C058",
+  "board": "thetick",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "1.6 A is the inductor rating, but the load is a ~0.35 A ESP32-C3 module; the 2 A is the converter capability, not the load. Only a rail short would reach the current limit.",
+  "schematic_evidence": "L1 pin 2 on Net-(U1-SW) with U1.2.",
+  "datasheet_evidence": {
+   "url": "https://www.lcsc.com/product-detail/C177242.html",
+   "quote": "1.6A 10uH 2.2A 282mOhm Molded Inductor (rated / saturation)"
+  },
+  "built_board_evidence": "L1 is cjiang FXL0420-100-M (C177242); 3.3 V rail loads: U3 ESP32-C3 SuperMini, U2 transceiver, level shifters.",
+  "public_evidence": "README: reader is powered from VDC directly, not from the 3.3 V buck."
+ },
+ {
+  "id": "C059",
+  "board": "envpicolipo",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "ADC_AVDD (reference) is the raw digital 3.3 V from a switching regulator with no filter, so ADC noise is higher; the ADC_VREF header is only a copy of 3.3 V and cannot supply an external reference.",
+  "schematic_evidence": "+3V3: U3.43 ADC_AVDD, R5.1, R8.2; /ADC_VREF: J3.6, R5.2, R8.1 (R5 200R, R8 1R in parallel back to +3V3).",
+  "datasheet_evidence": {
+   "url": "https://pip-assets.raspberrypi.com/categories/814-rp2040/documents/RP-008279-DS-2-hardware-design-with-rp2040.pdf",
+   "quote": "There is also an ADC_VREF pin, which can be optionally used to supply a clean and stable reference as an alternative to the Raspberry Pi Pico onboard 3.3V supply"
+  },
+  "built_board_evidence": "Netlist matches PCB nets.",
+  "public_evidence": "README: LiPo variant never manufactured; copied from Pico-style layout."
+ },
+ {
+  "id": "C060",
+  "board": "icesio",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "NCP5623C runs from a CR2016 (3.0 V nominal, high ESR); any LED load sags the cell toward 2.7 V so the driver drops out, and a worn cell does so sooner while the 1.8 V-capable PIC keeps running.",
+  "schematic_evidence": "/VCC: IC3.11 VBAT, AC1, IC1, IC2 etc. on the coin-cell rail; R1 62k sets ILED about 23 mA max per channel.",
+  "datasheet_evidence": {
+   "url": "https://www.onsemi.com/download/data-sheet/pdf/ncp5623-d.pdf",
+   "quote": "2.7 to 5.5 V Input Voltage Range"
+  },
+  "built_board_evidence": "Battery per README: CR2016 (CR2020/2025/2320 might fit).",
+  "public_evidence": "No issues; README: hardware V2 done, firmware WIP."
+ },
+ {
+  "id": "C061",
+  "board": "eternal-keypad",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Only a hazard if a plain ATmega32U4 Pro Micro is fitted together with a LiPo; the documented wireless build uses nice!nano (own charger on that pin).",
+  "schematic_evidence": "B+: Batt+1.1, POWER1.2; RAW: POWER1.3, ProMicro1.24.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "POWER1 SPDT slider; ProMicro footprint shared by wired and wireless builds.",
+  "public_evidence": "README parts list: slider switch and LiPo 'for wireless'; 'Bluetooth support (nice!nano, battery, ZMK, power switch)'."
+ },
+ {
+  "id": "C064",
+  "board": "ide-ssd-2.5",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "R13 (3.3 V NAND) and R25 (1.8 V NAND) are mutually exclusive options, marked on the sheet; the BOM fits R25 only, so the rails are not tied.",
+  "schematic_evidence": "+VCCFQ: R13.2, U1 VCCFQ pads, U3 VCCQ; R25.2 on Net-(U7-EN) with U7.6 IN; R13.1 and R25.1 on +3V3.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "BOM csv lists R25 only (no R13).",
+  "public_evidence": "Schematic note: 'Stuff R13 for 3.3V NAND / Stuff R25 for 1.8V NAND'; README says to populate the correct resistor."
+ },
+ {
+  "id": "C066",
+  "board": "duodyne-io-multi",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "U1 pin 1 is an unused 74LS06 input and its output is unconnected; a floating LS input just reads high and drives nothing.",
+  "schematic_evidence": "unconnected-(U1-Pad1) and -(U1-Pad2).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Same on PCB.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "C068",
+  "board": "icesio",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "Same as C040: SA0 left unconnected, address undefined.",
+  "schematic_evidence": "unconnected-(AC1-SA0-Pad7): AC1.7 only.",
+  "datasheet_evidence": {
+   "url": "https://www.nxp.com/docs/en/data-sheet/MMA8451Q.pdf",
+   "quote": "The selection is made by the high and low logic level of the SA0 (pin 7) input respectively"
+  },
+  "built_board_evidence": "PCB pad 7 has no net.",
+  "public_evidence": "Firmware assumes 0x1C; no fix in history."
+ },
+ {
+  "id": "C070",
+  "board": "duodyne-io-multi",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "Module regulator and LP2950 both drive VDD1 when J9 is fitted; two small LDOs paralleled share load unevenly but do not damage each other. Probably the CH376S-EVT/Adafruit alternative path.",
+  "schematic_evidence": "VDD1: J9.2, U32.1 VO, U27.9 V3, NT6; J9.1 on VCC.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "U32 is a TO-92 LP2950-3.3; J9 is an alternative to the on-board SD slot J8.",
+  "public_evidence": "Initial build notes mention the CH376S-EVT alternate in 1.1."
+ },
+ {
+  "id": "C072",
+  "board": "icesio",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "NCP5623C VBAT has only 100 nF locally instead of the required 1 uF ceramic, on a high-ESR coin cell: more supply ripple and brown-out risk when the backlight pump runs; worn cell makes it worse.",
+  "schematic_evidence": "/VCC: C1, C5, C8, C9, C12 (100 nF) plus IC3.11 VBAT; C11 (1 uF) on VOUT; C6 4.7 uF on compass C1.",
+  "datasheet_evidence": {
+   "url": "https://www.onsemi.com/download/data-sheet/pdf/ncp5623-d.pdf",
+   "quote": "The pin must be decoupled to ground by a 1 mF or higher ceramic capacitor"
+  },
+  "built_board_evidence": "Same on PCB.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "C075",
+  "board": "duodyne-io-multi",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "CH376S at 3.3 V sees bus-high at ~4.7 V through 1k + 4.7k to 3.3 V; input clamps hold it near VCC+0.6 V, injecting about 1 mA per line into the 3.3 V rail. Over the stated 'not more than 3.3 V' guidance and VIO max, but current is limited.",
+  "schematic_evidence": "VDD1 = U32 output; D0-D7 (U27.15-22) via R1/R13/R3/R14/R4/R15/R6/R16 to bD0-7 with RN1 4.7k to VDD1; RN4 for A0/RD/WR/PCS.",
+  "datasheet_evidence": {
+   "url": "https://www.wch-ic.com/downloads/CH376DS1_PDF.html (copy in repo: !Development/06 input-output.Multi, V1.1/ch376ds1.pdf)",
+   "quote": "other circuit voltage which connected with CH376 can not be more than 3.3V"
+  },
+  "built_board_evidence": "V1.0 (built release) uses the same wiring with 1k networks.",
+  "public_evidence": "No reported failures; V1.1 is development."
+ },
+ {
+  "id": "C077",
+  "board": "duodyne-io-multi",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "There is a pull-up: RN7 (4.7k, common on VCC) R1 is on ~STROBE, so the output has a defined high.",
+  "schematic_evidence": "/parallel/~{STROBE}: C20.1, P6.1, R28.1, RN7.2 (R1), U16.9; RN7.1 common on VCC.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Same on PCB.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "C080",
+  "board": "duodyne-io-multi",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "Same as C018 for U9: 0.1 uF is right for MAX232A/HIN232.",
+  "schematic_evidence": "U9 caps C4, C5, C8, C11 = 0.1u.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/max232.pdf",
+   "quote": "Test conditions are C1\u2013C4 = 1\u03bcF at VCC = 5V \u00b1 0.5V"
+  },
+  "built_board_evidence": "Same as netlist.",
+  "public_evidence": "Sheet note: 'USE MAX232A OR HIN232CPZ ... DUE TO 0.1uF STORAGE CAPS'."
+ },
+ {
+  "id": "C081",
+  "board": "duodyne-io-multi",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "1k series + 4.7k pull-up to 3.3 V lifts a TTL low (0.25-0.4 V) to ~0.8-0.9 V at the chip, above the 0.7 V VIL max; works only if the real threshold is higher; a weak LS output or a worn chip tips it into data errors.",
+  "schematic_evidence": "R1 (1k) from bD0 to U27.15; RN1.9 (4.7k) to VDD1; same for R10/RN4.4 on WR#.",
+  "datasheet_evidence": {
+   "url": "https://www.wch-ic.com/downloads/CH376DS1_PDF.html (copy in repo: !Development/06 input-output.Multi, V1.1/ch376ds1.pdf)",
+   "quote": "VIL Input Voltage LOW -0.5 ... 0.7 V"
+  },
+  "built_board_evidence": "V1.0 built wiring identical.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "C082",
+  "board": "envpicolipo",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "Series 1N4002W in the charger input path: IN is about 4.0-4.3 V on a 5 V port, outside the 4.35-6.4 V input range.",
+  "schematic_evidence": "VBUS D1.2 anode; VSYS D1.1 cathode with U1.13 IN; value 1n4002W.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/bq24072.pdf",
+   "quote": "VI IN voltage range 4.35 6.4 V"
+  },
+  "built_board_evidence": "PCB D1 value 1n4002W, SOD-123.",
+  "public_evidence": "README: LiPo variant never manufactured."
+ },
+ {
+  "id": "C083",
+  "board": "envpicolipo",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "RISET 10k is outside the 590 ohm-8.9 kohm recommended range: charge current about 89 mA, precharge/termination accuracy not specified; charges slowly rather than failing.",
+  "schematic_evidence": "Net-(U1-ISET): R7.1 (10K), U1.16 ISET; R7.2 on GND.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/bq24072.pdf",
+   "quote": "RISET Fast-charge current programming resistor 590 8900 Ohm"
+  },
+  "built_board_evidence": "Same on PCB.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "C086",
+  "board": "envpicolipo",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "EN2=LO, EN1=VBAT selects the 100/500 mA USB modes where ILIM is ignored; ILIM is only used with EN2=HI, EN1=LO.",
+  "schematic_evidence": "unconnected-(U1-ILIM-Pad12); EN2 (U1.5) on GND; EN1 (U1.6) on VBAT.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/bq24072.pdf",
+   "quote": "maximum input current (EN2=1, EN1=0). ... Leaving ILIM unconnected disables all charging"
+  },
+  "built_board_evidence": "Same on PCB.",
+  "public_evidence": "TI app note SLUA947: in USB500 mode the ILIM setting is ignored; datasheet pin text is ambiguous."
+ },
+ {
+  "id": "C090",
+  "board": "envpicolipo",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "Same as C083: R7 10k outside the allowed RISET range, ~89 mA charge.",
+  "schematic_evidence": "R7 10K on ISET to GND.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/bq24072.pdf",
+   "quote": "RISET Fast-charge current programming resistor 590 8900 Ohm"
+  },
+  "built_board_evidence": "Same on PCB.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "C093",
+  "board": "ide-ssd-2.5",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "R4 is marked NO STUFF, so PDIAG# is not grounded on the board as built.",
+  "schematic_evidence": "/HD_PDIAG#: J1.34, R4.1, U1.L10; R4.2 on GND; R4 field Info = 'NO STUFF'.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "R4 absent from the BOM csv; netlist field Info 'NO STUFF'.",
+  "public_evidence": "none"
+ }
+]

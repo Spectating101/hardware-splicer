@@ -1,0 +1,400 @@
+[
+ {
+  "id": "F19",
+  "board": "speak-to-me",
+  "repo": "wntrblm/Speak_to_Me",
+  "ref": "65988dcd5a19b44e108c3354ebba78de457fe5e2",
+  "root_schematic": "hardware/board/board.kicad_sch",
+  "root_pcb": "hardware/board/board.kicad_pcb",
+  "claim": {
+   "title": "Speaker amplifier U4 has no feedback resistor",
+   "message": "U4's inverting input net contains only the two 10k input resistors (R7, R9) and the IN- pin. No resistor runs from IN- to the amplifier output, so the amplifier is open loop.",
+   "why": "The MAX9716/MAX9717 family sets its gain with an external input resistor and an external feedback resistor (A_VD = 2 \u00d7 RF/RIN). Without RF the output saturates and the speaker gets a clipped, heavily distorted signal.",
+   "components": [
+    "R7",
+    "R9",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "4",
+     "net": "Net-(U4-IN-)"
+    },
+    {
+     "ref": "R7",
+     "pin": "1",
+     "net": "Net-(U4-IN-)"
+    },
+    {
+     "ref": "R9",
+     "pin": "1",
+     "net": "Net-(U4-IN-)"
+    },
+    {
+     "ref": "U4",
+     "pin": "5",
+     "net": "/Speaker amplifier/SPEAKER+"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F20",
+  "board": "storper",
+  "repo": "concretedog/stoRPer",
+  "ref": "1987bed2c680afae405bfb9ee430e57787470580",
+  "root_schematic": "storper_v0.2/storper_v0.2.kicad_sch",
+  "root_pcb": "storper_v0.2/storper_v0.2.kicad_pcb",
+  "claim": {
+   "title": "Motor input resistors R1\u2013R8 pull the Pico GPIOs up to the motor/VSYS supply instead of down to GND",
+   "message": "All eight 10k resistors on the L9110 inputs return to VSS, which is the positive supply rail (D1 cathode, L9110 VCC, Pico VSYS), not ground. Each GPIO on gp8\u2013gp15 is therefore pulled toward the battery voltage whenever it is not actively driven.",
+   "why": "RP2040 GPIOs are not 5 V tolerant (absolute maximum IOVDD+0.3 V, about 3.6 V). A 10k pull-up to a rail of up to about 5 V overpowers the internal reset pull-down and pushes current into the pins, including while the 3V3 rail is off or disabled. It also holds every L9110 IA/IB high at reset instead of the low idle state.",
+   "components": [
+    "D1",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "R1",
+     "pin": "1",
+     "net": "VSS"
+    },
+    {
+     "ref": "R1",
+     "pin": "2",
+     "net": "/B1"
+    },
+    {
+     "ref": "R2",
+     "pin": "1",
+     "net": "/A1"
+    },
+    {
+     "ref": "R2",
+     "pin": "2",
+     "net": "VSS"
+    },
+    {
+     "ref": "R3",
+     "pin": "1",
+     "net": "VSS"
+    },
+    {
+     "ref": "R4",
+     "pin": "2",
+     "net": "VSS"
+    },
+    {
+     "ref": "R5",
+     "pin": "1",
+     "net": "VSS"
+    },
+    {
+     "ref": "R6",
+     "pin": "2",
+     "net": "VSS"
+    },
+    {
+     "ref": "R7",
+     "pin": "1",
+     "net": "VSS"
+    },
+    {
+     "ref": "R8",
+     "pin": "2",
+     "net": "VSS"
+    },
+    {
+     "ref": "D1",
+     "pin": "1",
+     "net": "VSS"
+    },
+    {
+     "ref": "U5",
+     "pin": "39",
+     "net": "VSS"
+    },
+    {
+     "ref": "U5",
+     "pin": "11",
+     "net": "/A1"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F21",
+  "board": "tokay-lite-rev3-2",
+  "repo": "maxlab-io/tokay-lite-pcb",
+  "ref": "fd04d94a332d745ad4c09e4e2da0fbb61fde3218",
+  "root_schematic": "ai-camera-rev3.2/ai-camera-rev3.2.kicad_sch",
+  "root_pcb": "ai-camera-rev3.2/ai-camera-rev3.2.kicad_pcb",
+  "claim": {
+   "title": "GPIO0/BOOT has the same RC delay as EN, so the ESP32-S3 can start in download mode",
+   "message": "ESP_BOOT has a 10k pull-up (R26) and a capacitor C21 to GND, identical to the EN network (R27 and C22). GPIO0 therefore rises no faster than about the same rate as EN and may not be a valid high when the strapping pins are sampled at power-up.",
+   "why": "The ESP32-S3 latches GPIO0 as EN is released, and a low level with GPIO46 low selects download boot. Espressif's hardware design guidelines warn against adding a large capacitor on GPIO0. The weak internal pull-up only slightly shortens the delay, leaving little or no margin.",
+   "components": [
+    "C21",
+    "C22",
+    "R26",
+    "R27",
+    "U10"
+   ],
+   "connections": [
+    {
+     "ref": "C21",
+     "pin": "2",
+     "net": "/ESP_BOOT"
+    },
+    {
+     "ref": "R26",
+     "pin": "1",
+     "net": "/ESP_BOOT"
+    },
+    {
+     "ref": "U10",
+     "pin": "27",
+     "net": "/ESP_BOOT"
+    },
+    {
+     "ref": "C22",
+     "pin": "2",
+     "net": "/ESP_EN"
+    },
+    {
+     "ref": "R27",
+     "pin": "1",
+     "net": "/ESP_EN"
+    },
+    {
+     "ref": "U10",
+     "pin": "3",
+     "net": "/ESP_EN"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F22",
+  "board": "ulx3s",
+  "repo": "ulx3s/ulx3s",
+  "ref": "5cfa41fa7fa51ea2de396dafb3b81ff3fe69b0d5",
+  "root_schematic": "ulx3s.kicad_sch",
+  "root_pcb": "ulx3s.kicad_pcb",
+  "claim": {
+   "title": "2.5 V regulator output never reaches the +2V5 rail",
+   "message": "The output jumper RP2 of the 2.5 V buck (U4/L2) goes to Net-(C19-Pad1), which connects only to C19. The +2V5 net, which feeds the FPGA VCCAUX and VCCAUXA pins, U11 VCC1 and the R22/R23 pull-ups, has no source.",
+   "why": "ECP5 requires VCCAUX at 2.5 V to leave power-on reset and configure. The parallel rails connect through RP1.2 to +1V1 and RP3.2 to +3V3, but RP2.2 does not connect to +2V5.",
+   "components": [
+    "C19",
+    "RP2",
+    "U1",
+    "U11"
+   ],
+   "connections": [
+    {
+     "ref": "RP2",
+     "pin": "1",
+     "net": "/power/P2V5"
+    },
+    {
+     "ref": "RP2",
+     "pin": "2",
+     "net": "Net-(C19-Pad1)"
+    },
+    {
+     "ref": "C19",
+     "pin": "1",
+     "net": "Net-(C19-Pad1)"
+    },
+    {
+     "ref": "U1",
+     "pin": "F6",
+     "net": "+2V5"
+    },
+    {
+     "ref": "U1",
+     "pin": "P6",
+     "net": "+2V5"
+    },
+    {
+     "ref": "U11",
+     "pin": "2",
+     "net": "+2V5"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F23",
+  "board": "unijoysticle2-c64",
+  "repo": "ricardoquesada/unijoysticle2",
+  "ref": "4e585ca86ef1cdaa2f71ae03356e02fc1ff4332d",
+  "root_schematic": "board/unijoysticle2_c64/unijoysticle2_c64.kicad_sch",
+  "root_pcb": "board/unijoysticle2_c64/unijoysticle2_c64.kicad_pcb",
+  "claim": {
+   "title": "74HC05 buffers powered from 5 V are driven by 3.3 V ESP32 outputs",
+   "message": "U4, U5 and U6 are HC-family parts with VCC on +5V, but all their inputs come straight from 3.3 V GPIOs. The guaranteed high level is therefore not met.",
+   "why": "74HC VIH(min) is 0.7 \u00d7 VCC: 3.15 V at 4.5 V and 3.5 V at 5 V. ESP32 VOH is only guaranteed to be at least 0.8 \u00d7 3.3 V = 2.64 V. Typical parts will probably switch, but there is no guaranteed margin.",
+   "components": [
+    "U1",
+    "U4",
+    "U5",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "14",
+     "net": "+5V"
+    },
+    {
+     "ref": "U4",
+     "pin": "1",
+     "net": "GPIO_J1_UP"
+    },
+    {
+     "ref": "U5",
+     "pin": "14",
+     "net": "+5V"
+    },
+    {
+     "ref": "U5",
+     "pin": "1",
+     "net": "GPIO_J2_UP"
+    },
+    {
+     "ref": "U6",
+     "pin": "14",
+     "net": "+5V"
+    },
+    {
+     "ref": "U6",
+     "pin": "1",
+     "net": "GPIO_J1_POTX"
+    },
+    {
+     "ref": "U1",
+     "pin": "11",
+     "net": "GPIO_J1_UP"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F24",
+  "board": "unijoysticle2-c64",
+  "repo": "ricardoquesada/unijoysticle2",
+  "ref": "4e585ca86ef1cdaa2f71ae03356e02fc1ff4332d",
+  "root_schematic": "board/unijoysticle2_c64/unijoysticle2_c64.kicad_sch",
+  "root_pcb": "board/unijoysticle2_c64/unijoysticle2_c64.kicad_pcb",
+  "claim": {
+   "title": "Unused 74HC05 inputs are left floating",
+   "message": "The unused inverter inputs U4 pin 13, U5 pin 13 and U6 pins 5 and 9 are not tied to any level.",
+   "why": "HC CMOS datasheets require all unused inputs to be tied to VCC or GND. A floating input can sit mid-rail or oscillate, drawing excess supply current and adding noise.",
+   "components": [
+    "U4",
+    "U5",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "13",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U5",
+     "pin": "13",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U6",
+     "pin": "5",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U6",
+     "pin": "9",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F25",
+  "board": "upduino-v3-01",
+  "repo": "tinyvision-ai-inc/UPduino-v3.0",
+  "ref": "e2b944b45849d28b6c6c953b7a9a5667797935a0",
+  "root_schematic": "Board/v3.01/UPduino_v3.01.kicad_sch",
+  "root_pcb": "Board/v3.01/UPduino_v3.01.kicad_pcb",
+  "claim": {
+   "title": "FT232H VCCD (pin 39), the internal 3.3 V regulator output, is left open",
+   "message": "VREGIN is fed from +5VD, so the FT232H's internal regulator is in use, but its VCCD pin connects to nothing, not even the regulator's output capacitor.",
+   "why": "As I recall the FT232H datasheet, with 5 V on VREGIN, VCCD is the 3.3 V LDO output (despite the symbol typing it power_in) and the reference designs decouple it to ground. An unloaded LDO without its capacitor may be unstable.",
+   "components": [
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U3",
+     "pin": "39",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U3",
+     "pin": "40",
+     "net": "+5VD"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F26",
+  "board": "upico",
+  "repo": "dotcypress/upico",
+  "ref": "0.2.1",
+  "root_schematic": "pcb/upico.kicad_sch",
+  "root_pcb": "pcb/upico.kicad_pcb",
+  "claim": {
+   "title": "GPIO26 and GPIO27 are swapped on the uPico Connect header nets",
+   "message": "RP2040 GPIO26 (pin 38) drives net /PICO_IO27, and GPIO27 (pin 39) drives net /PICO_IO26. J2 therefore gets GPIO26 on the position labelled IO27 and GPIO27 on the position labelled IO26.",
+   "why": "On the RP2040, pin 38 is GPIO26/ADC0 and pin 39 is GPIO27/ADC1. Every other /PICO_IOn net matches its GPIO number, so a plug-in board or firmware relying on the header labels would get the wrong ADC and I2C1 SDA/SCL functions.",
+   "components": [
+    "J2",
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "38",
+     "net": "/PICO_IO27"
+    },
+    {
+     "ref": "U2",
+     "pin": "39",
+     "net": "/PICO_IO26"
+    },
+    {
+     "ref": "J2",
+     "pin": "16",
+     "net": "/PICO_IO27"
+    },
+    {
+     "ref": "J2",
+     "pin": "18",
+     "net": "/PICO_IO26"
+    }
+   ]
+  }
+ }
+]

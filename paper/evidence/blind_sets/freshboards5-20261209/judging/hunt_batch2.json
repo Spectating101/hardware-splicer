@@ -1,0 +1,397 @@
+[
+ {
+  "board": "mnt-reform2-motherboard30",
+  "title": "LPC firmware USB-C port J8 has no Rd pull-downs on CC1/CC2",
+  "parts": [
+   "J8",
+   "U18",
+   "R71"
+  ],
+  "nets": [
+   "unconnected-(J8-CC1-PadA5)",
+   "unconnected-(J8-CC2-PadB5)",
+   "/Reform 2 Power/Reform 2 LPC/LPCUSB_VBUS",
+   "Net-(J8-D+-PadA6)"
+  ],
+  "what": "J8 (HRO TYPE-C-31-M-12 USB-C receptacle, fitted) is the USB device port of the LPC11U24 system controller U18 (D+/D- via R70/R72 to U18.20/U18.19, 1.5k D+ pull-up R71). J8.A5 CC1 and J8.B5 CC2 are no-connect (nets unconnected-(J8-CC1-PadA5), unconnected-(J8-CC2-PadB5)), so there is no 5.1k Rd to GND; J8 VBUS only goes to TP4. A USB-C source/host never detects attach, so the port does not work with a C-to-C cable (only legacy A-to-C). Same omission on mb2.5.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://onlinedocs.microchip.com/oxy/GUID-DAF68E19-EB64-4E93-83DB-9E883647B776-en-US-1/GUID-02E3AD6F-2676-4B83-9D2E-31D93E162FA3.html",
+    "quote": "a 5.1 kΩ resistor is usually connected between each CC line and GND to indicate that a device is plugged in and connected."
+   },
+   {
+    "url": "https://onlinedocs.microchip.com/oxy/GUID-DAF68E19-EB64-4E93-83DB-9E883647B776-en-US-1/GUID-02E3AD6F-2676-4B83-9D2E-31D93E162FA3.html",
+    "quote": "The host may not detect a plugged-in device and thus not provide power if the CC lines are configured incorrectly."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "mnt-reform2-motherboard30",
+  "title": "Direct power header J1 documented for up to 24 V but feeds TPS25730 PPHV rated 22 V",
+  "parts": [
+   "J1",
+   "U24"
+  ],
+  "nets": [
+   "VIN"
+  ],
+  "what": "J1 pin 1 (JST PH, fitted) is directly on net VIN; the schematic note beside it reads 'Generic Power Header (Skips USB-C PD) ~5V-24V MAX'. VIN is also the PPHV sink path of PD controller U24 TPS25730D (pins 20, 21, 22, 41), whose recommended operating maximum on PPHV is 22 V (abs max 28 V). A 24 V input as the note permits holds U24 PPHV above its recommended operating range.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tps25730.pdf",
+    "quote": "PPHV 0 22"
+   },
+   {
+    "url": "https://source.mnt.re/reform/reform/src/commit/73c561875a542665881ee8266c7242f327388084/reform2-motherboard30-pcb/reform2-usb-c.kicad_sch",
+    "quote": "~5V-24V MAX"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "mnt-reform2-motherboard30",
+  "suspected": "TUSB8041 U15 upstream SuperSpeed TX (pins 55/56, USB1_RX_P/N) has no 0.1 uF AC-coupling caps on the carrier (TI reference shows them); may be on the SoM; same on mb2.5."
+ },
+ {
+  "board": "mnt-reform2-motherboard30",
+  "suspected": "5V41236 U23 CLKD (PCIE2_CLK_P/N) has no 50 ohm HCSL terminations unlike CLKC (R198/R199) and PCIE1 (R123/R148); may be terminated on the SoM; same on mb2.5."
+ },
+ {
+  "board": "mnt-reform2-motherboard30",
+  "suspected": "SD2_CD pulled to the 3.3 V card VDD (R42 1.5k) while the other SD2 signals are level-shifted to 1.8 V; overdrive if the SoM SD2_CD pad is 1.8 V-domain; SoM pad domain not confirmed."
+ },
+ {
+  "board": "mnt-reform2-motherboard30",
+  "suspected": "LPC USB D+ pull-up R71 goes permanently to LPC_VCC regardless of J8 VBUS (VBUS only to TP4), back-driving D+ with no host VBUS (USB 2.0 back-drive rule)."
+ },
+ {
+  "board": "mnt-reform2-motherboard30",
+  "checked": "Power entry (TPS25730 ADCIN straps, CC caps, LDO caps, J1, TVS), LTC4020 charger pin use, LTC6803/INA233/PCF8523, LM62460 x2 and LMR16006 x2 and TLV62568 x2 and TPS70918 regulators (FB dividers, EN, RT, MODE), TUSB8041 hub (straps, VBUS divider, crystal), TPD6E05U06/TPD12S521 pinouts, CY7C65215, LPC11U24, SN65DSI86, WM8960, SD level shifters, 5V41236 clock straps, M.2/mPCIe pinouts, RJ45; compared against the mb2.5 netlist; pinned SHA is upstream HEAD; no mb3.0 issues found. LTC4020/LTC6803 datasheet pages could not be fetched (analog.com timed out); SoM side not available.",
+  "defects": 2
+ },
+ {
+  "board": "dragon32-issue2",
+  "title": "6809E status outputs BS, BA, BUSY, AVMA, LIC tied to GND",
+  "parts": [
+   "IC19"
+  ],
+  "nets": [
+   "GND"
+  ],
+  "what": "IC19 (MC6809E) pins 5 BS, 6 BA, 33 BUSY, 36 AVMA and 38 LIC are on net GND in board.net (only pin 39 TSC, an input, should be grounded). These are CPU outputs; each time the CPU drives one high (AVMA most cycles, LIC every instruction fetch, BUSY in read-modify-write, BS on vector fetch, BA in HALT/SYNC) it drives into ground. In mpu.kicad_sch a GND symbol sits on each pin and the PCB pads carry GND with tracks. The original SA2120 does not ground them. NMOS parts survive on weak pull-ups; the CMOS HD63C09E the README allows drives much harder.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://archive.org/download/bitsavers_motorolada_2239908/6809E.pdf",
+    "quote": "AVMA is the advanced VMA signal and indicates that the"
+   },
+   {
+    "url": "https://archive.org/download/bitsavers_motorolada_2239908/6809E.pdf",
+    "quote": "BUSY will be high for the read and modify cycles"
+   },
+   {
+    "url": "https://github.com/jimbro1000/Dragon32Issue2/blob/c3774bcfec5d7b62e122822b9ec7adf3921a0b5f/build.md",
+    "quote": "same again for halt, mrdy, extal, xtal, bs and ba pins"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "dragon32-issue2",
+  "title": "Cassette motor relay specified with a 5 V coil but driven from +12 V",
+  "parts": [
+   "RL1",
+   "TR1",
+   "D1"
+  ],
+  "nets": [
+   "+12V",
+   "Net-(D1-A)"
+  ],
+  "what": "RL1 coil pin 6 is on +12V and pin 1 on Net-(D1-A) (TR1 collector, emitter to GND; D1 flyback). RL1's DigiKey field is 41-OJS-SH-105HMF,00000-ND, the TE OJS 5 VDC coil (about 125 ohm). With TR1 on the coil sees ~11.8 V: ~94 mA / ~1.1 W against ~40 mA / 0.2 W rated, for as long as the motor runs. The original SA2120 relay is a 12 V coil.",
+  "impact": "unreliable or out of rating",
+  "on_board": "cannot tell",
+  "evidence": [
+   {
+    "url": "https://www.digikey.com.br/en/products/detail/te-connectivity-potter-brumfield-relays/OJS-SH-105HMF-00000/14544477",
+    "quote": "5VDC"
+   },
+   {
+    "url": "https://my.element14.com/potter-brumfield-te-connectivity/ojs-sh-105hmf-00000/power-relay-spst-no-5vdc-10a-tht/dp/3776346",
+    "quote": "power-relay-spst-no-5vdc-10a-tht"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "dragon32-issue2",
+  "title": "IC10 specified alternate MCP6281 runs on +/-5 V (10 V), above its 7 V absolute maximum",
+  "parts": [
+   "IC10"
+  ],
+  "nets": [
+   "+5V",
+   "-5V"
+  ],
+  "what": "IC10 (value 2318, SFC2318 socket) has pin 7 V+ = +5V and pin 4 V- = -5V (10 V across). Its fields name the part to fit: DigiKey 'MCP6281-E/P-ND', Note 'donor only but MCP6281E is alt'. MCP6281 operates at 2.2-6.0 V with 7.0 V absolute maximum VDD-VSS, so fitting the specified alternate overstresses it and loses the PAL chroma delay-line path through IC10/IC11.",
+  "impact": "breaks function",
+  "on_board": "cannot tell",
+  "evidence": [
+   {
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/20001811F.pdf",
+    "quote": "Supply Voltage: 2.2V to 6.0V"
+   },
+   {
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/20001811F.pdf",
+    "quote": "VDD – VSS"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "dragon32-issue2",
+  "title": "NTSC jumper option leaves PIA1 CA1 (horizontal sync) undriven",
+  "parts": [
+   "JP17/18",
+   "IC26",
+   "IC14",
+   "IC15"
+  ],
+  "nets": [
+   "~{NHS}",
+   "~{HS}",
+   "Net-(IC15-~{HS})"
+  ],
+  "what": "JP17/18 common pin 2 feeds the SAM HS input (IC15 pin 9); pin 1 = ~{NHS}, driven only by IC14 pin 6 (74LS86) and also feeding IC26 pin 40 (PIA CA1) and IC21 pin 2; pin 3 = ~{HS} from VDG IC12 pin 38. For NTSC the README says to move the jumpers to B and omit IC14, so the SAM gets VDG HS but PIA1 CA1 stays on ~{NHS}, which then has no driver and floats.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/jimbro1000/Dragon32Issue2/blob/c3774bcfec5d7b62e122822b9ec7adf3921a0b5f/README.md",
+    "quote": "The jumpers are JP15/16 and JP17/18"
+   },
+   {
+    "url": "https://github.com/jimbro1000/Dragon32Issue2/blob/c3774bcfec5d7b62e122822b9ec7adf3921a0b5f/README.md",
+    "quote": "In this configuration there is no need to fit a number of components"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "dragon32-issue2",
+  "title": "Motor-contact suppressor D2/D3 are 1N914 instead of the original 16 V zeners",
+  "parts": [
+   "D2",
+   "D3",
+   "RL1",
+   "C27"
+  ],
+  "nets": [
+   "MOTOR1",
+   "MOTOR2",
+   "Net-(D2-A)"
+  ],
+  "what": "D2 (K = MOTOR1) and D3 (K = MOTOR2) have anodes joined only to each other (Net-(D2-A), 2 nodes): a back-to-back pair across the RL1 contacts and C27. The original SA2120 marks them '16V' zeners; here they are 1N914, which cannot conduct until ~100 V reverse breakdown, so the clamp never acts.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "http://dragondata.co.uk/tech/circuit-diag/D32/SA/D32-SA21202-IO.gif",
+    "quote": "D3 16V"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "dragon32-issue2",
+  "suspected": "In NTSC mode (JP15/16 to B) the VCLK net feeding reset diode D4 has no driver (IC22/IC14 omitted), so the reset button may not reset the SAM through VClk; MC6883 behaviour not confirmed."
+ },
+ {
+  "board": "dragon32-issue2",
+  "suspected": "RV3 value 470R but its DigiKey P/N 3386H-103LF is a 10K trimmer, making the cassette-level rheostat into R46 220R very coarse."
+ },
+ {
+  "board": "dragon32-issue2",
+  "suspected": "RL1 custom footprint 'Dragon:OJS HM 10A Relay' pin assignment could not be checked against the TE OJS datasheet."
+ },
+ {
+  "board": "dragon32-issue2",
+  "checked": "Every IC pin by number against its pinout (6809E, MC6883 SAM, MC6847, both 6821, ROMs, 4116 DRAM and RAM-voltage jumpers, LS logic, 4050/4053/4529, LM393, LM1889, 2318), reset network, clocks, pull-ups, DAC ladder, cassette/joystick/printer/cartridge/power connectors vs original SA2120 sheets, PAL/NTSC and 32K/64K jumper options, BOM substitutes vs datasheets, upstream errata files (pinned SHA is repo head; issue #10 closed). Floating unused TTL inputs on IC21/IC30/IC32 drive nothing used and were not listed.",
+  "defects": 5
+ },
+ {
+  "board": "matterhorn-64-core",
+  "suspected": "U6 (video MX8330) FSEL pin 7 connects only through the two solder jumpers NTSC (to the reset-RC FSEL net) and PAL (to GND), both open on the PCB and not mentioned in the README; if the builder bridges neither, FSEL floats (on the original NUS-CPU both MX8330 FSEL pins share the RC net)."
+ },
+ {
+  "board": "matterhorn-64-core",
+  "suspected": "PIF RC timing parts differ from the original NUS-CPU-03 (RC_Cold R8 47k / C23 1 uF vs 30k / 10 uF, RC_Rand R9 47k / C21 1 uF vs 68k / 450 nF); effect on cold-reset timing not shown. README 'known issue' (works only when warm) is attributed by the author to CPU heat damage."
+ },
+ {
+  "board": "matterhorn-64-core",
+  "checked": "Pin-by-pin comparison of every IC (CPU-NUS, RCP-NUS, PIF-NUS, 2x RDRAM18, 2x MX8330, 74LVC125, PST9128, Sharp 7VZ5) against a netlist exported from the RWeick NUS-CPU-03 KiCad recreation: all signal pins match; checked VTerm (316/301 -> 2.56 V) and Vref (130/390) dividers, RDRAM termination to VTerm replacing the Jumper Pak, TXCLK drive via R28, SIN/SOUT chain, CPU DivMode/INT/JTAG/Reset straps, VDDP/VSSP filters, joybus pull-ups, cart FFC J1; repo history after pinned SHA (none) and issues (none).",
+  "defects": 0
+ },
+ {
+  "board": "tinta-l2",
+  "title": "USB back-feeds the AA/AAA pack through the Q1 power switch (no diode in the VSYS path)",
+  "parts": [
+   "Q1",
+   "pico1",
+   "J3",
+   "Q2",
+   "R2"
+  ],
+  "nets": [
+   "BAT_RAW",
+   "Net-(Q1-D)",
+   "WAKE",
+   "unconnected-(pico1-VBUS-Pad40)"
+  ],
+  "what": "The battery pack (J3.2 BAT_RAW) reaches the Pico W VSYS (pico1.39, net Net-(Q1-D)) only through P-FET Q1 (Q1.2 S = BAT_RAW, Q1.3 D = Net-(Q1-D), Q1.1 G = WAKE). There is no Schottky diode or reverse-blocking element between VSYS and the cells. When USB is plugged into the Pico W, VBUS feeds VSYS through the module's own Schottky (~4.7 V); Q1's body diode (drain to source) then conducts into BAT_RAW whenever the cells are ~0.6 V below that, and as soon as firmware runs it drives GP22 (pico1.29 -> R2 -> Q2 base, Q2.3 on WAKE) which turns Q1 fully on, tying USB-powered VSYS straight to the 3xAA/AAA primary cells with only the module Schottky in series. Firmware power_hold() asserts the gate pin unconditionally at boot, so this happens on every USB connection with cells fitted (e.g. firmware flashing, serial log). The Pico W datasheet says a second source on VSYS needs its own Schottky diode (or P-FET oriented as ideal diode) so neither supply back-powers the other, and names three AA cells as the example.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+    "quote": "with the diodes preventing either supply from back-powering the other"
+   },
+   {
+    "url": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+    "quote": "will three AA series cells (~3.0 V to ~4.8 V)"
+   },
+   {
+    "url": "https://github.com/c0de111/tinta/blob/1ec4a5badc6d593cf019ad99f08d422a7f61d101/firmware/c/power.c",
+    "quote": "gpio_put(GATE_PIN, 1);"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "tinta-l2",
+  "title": "RV-3028 EVI input (U4 pin 8) left floating",
+  "parts": [
+   "U4"
+  ],
+  "nets": [
+   "unconnected-(U4-EVI-Pad8)"
+  ],
+  "what": "U4 (RV-3028-C7) pin 8 EVI is on net unconnected-(U4-EVI-Pad8) with no pull-up or pull-down; the pad is also unconnected on the PCB. The manufacturer requires EVI not to be left floating (it stays active in VBACKUP state); a floating CMOS input can add leakage/shoot-through current in a design whose whole point is a few-uA sleep current, and can set the EVF event flag spuriously.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.microcrystal.com/fileadmin/Media/Products/RTC/App.Manual/RV-3028-C7_App-Manual.pdf",
+    "quote": "This pin should not be left floating."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "tinta-l2",
+  "title": "RV-3028 open-drain INT pulled up to the raw battery, above its VDD+0.3 V output rating",
+  "parts": [
+   "U4",
+   "R1"
+  ],
+  "nets": [
+   "WAKE",
+   "BAT_RAW",
+   "3V3"
+  ],
+  "what": "U4.2 (~INT, open-drain output) sits directly on net WAKE, which R1 (1M, R1.1 BAT_RAW / R1.2 WAKE) pulls to the 3xAA/AAA pack (up to ~4.8 V fresh). U4.7 VDD is on 3V3 (3.3 V when the Pico runs, 0 V while the Pico is switched off; the chip then runs from VBACKUP = RTC_VBAT ~ BAT_RAW minus a 1N4148 drop). The RV-3028 absolute maximum for an output pin is VDD + 0.3 V, so the idle-high INT pin sees roughly 1.2 V or more beyond its rating whenever the device is running, and more while VDD is off. The other wake sources (buttons, ST25 GPO) are isolated by BAT54J diodes; the RTC INT is not. With the 1M pull-up the clamp current is small, which is why units work, but the pin is outside its absolute rating continuously.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.microcrystal.com/fileadmin/Media/Products/RTC/App.Manual/RV-3028-C7_App-Manual.pdf",
+    "quote": "Interrupt Output; open-drain; active LOW; requires pull-up resistor when used"
+   },
+   {
+    "url": "https://www.microcrystal.com/fileadmin/Media/Products/RTC/App.Manual/RV-3028-C7_App-Manual.pdf",
+    "quote": "VDD +0.3"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "tinta-l2",
+  "suspected": "U2 BMP581 (DNP, optional sheet) has its INT output pin 7 tied directly to GND; if the part is fitted and INT is enabled in push-pull mode it drives into ground. Not listed because the part is DNP."
+ },
+ {
+  "board": "tinta-l2",
+  "checked": "Power path (J3 BAT_RAW -> Q1 -> Pico W VSYS), WAKE OR-ing (R1, C1, Q2 latch, button and ST25 diodes, RTC INT), RTC VBACKUP diode-OR (D11/D12/R20, BT1), Q3/Q4 coin-cell ADC switch and both ADC dividers, ST25DV04KC (VCC from GP18, V_EH, GPO via D10, antenna J2/C11/C12), RV-3028 pins vs app manual, I2C pull-ups, e-paper header, strap resistors, Q1/Q2/Q4/D1-D12 SOT pinouts, PCB pad nets for U4/Q1/pico1; firmware power_hold and upstream history (pinned SHA is repo HEAD).",
+  "defects": 3
+ },
+ {
+  "board": "supercon-2025-communicator",
+  "title": "MCP73831 charger VDD has no input bypass capacitor",
+  "parts": [
+   "U2",
+   "J1",
+   "D3"
+  ],
+  "nets": [
+   "VBUS"
+  ],
+  "what": "U2 (MCP73831-2-OT) pin 4 VDD is on net VBUS, whose only nodes are J1.A4_B9, J1.B4_A9, D3.2, Q2.1 (gate), R9.2 and R10.1 (100k). There is no capacitor anywhere on VBUS (C5 sits behind Schottky D3 on Net-(D3-K) and cannot bypass VBUS). The MCP73831 datasheet requires VDD to be bypassed to VSS with at least 4.7 uF; without it the charger's input sees the USB cable inductance directly (hot-plug ringing toward its 7 V absolute maximum, and loop stability during the 500 mA fast charge set by R8 2k).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/Hack-a-Day/2025-Communicator_Badge/blob/6e923e9074f1adc785d507fd2b0db4c1b633636b/documentation/datasheets/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+    "quote": "Bypass to VSS with a minimum of 4.7 µF."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "supercon-2025-communicator",
+  "title": "ESP32-S3 EN has pull-up only, no RC power-on delay capacitor",
+  "parts": [
+   "U1",
+   "R17",
+   "SW2"
+  ],
+  "nets": [
+   "Net-(SW2-B)"
+  ],
+  "what": "U1 (ESP32-S3-WROOM-1) pin 3 EN is on Net-(SW2-B) with only R17 (5.1k to +3V3) and the reset button SW2 to GND; there is no capacitor to GND on EN. Espressif's module datasheet advises an RC delay on EN (typically 10 kOhm / 1 uF) so the chip comes out of reset only after the supply is stable; the 3V3 rail here comes from AP2112K U3 switched by slide switch SW3 and from a battery that can be near dropout.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/Hack-a-Day/2025-Communicator_Badge/blob/6e923e9074f1adc785d507fd2b0db4c1b633636b/documentation/datasheets/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf",
+    "quote": "RC delay circuit at the EN pin"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "supercon-2025-communicator",
+  "suspected": "Pi attenuator R6/R4/R16 (50/1.2k/50 Ohm, 0603) on the LoRa output: at the SX1262's +22 dBm maximum R6 would dissipate ~150 mW, over a typical 0603 rating, but shipped firmware defaults to 9 dBm (badge.py radio_tx_power b'9'), so only a firmware change would overload it."
+ },
+ {
+  "board": "supercon-2025-communicator",
+  "checked": "USB-C (CC 5.1k pull-downs, D+/D- both rows), MCP73831 pinout/PROG/STAT/caps, DMG2305 load-sharing switch, AP2112K pinout/EN/switch/caps, ESP32-S3 module power, EN, strapping pins (IO0/3/45/46), USB pins, Wio-SX1262-N pinout vs Seeed datasheet, RF attenuator/JP1/SMA, TCA8418 RTW pinout/reset/INT/I2C pull-ups vs TI datasheet, LCD FPC pin order vs ER-TFT2.79-1 and backlight current via BC849, SAO and LED; upstream issues (#74 brightness is firmware) and later commits (none touch the PCB).",
+  "defects": 2
+ }
+]

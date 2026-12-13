@@ -1,0 +1,463 @@
+{
+ "seed": 20261213,
+ "pools": {
+  "model_only_caught": 16,
+  "model_and_others_caught": 13,
+  "nobody_caught": 25,
+  "others_only_caught": 7,
+  "ai_judge_real": 81,
+  "model_says_defect_ai_judge_no": 12
+ },
+ "rows": [
+  {
+   "sample": 1,
+   "source": "held-out 3",
+   "group": "model_only_caught",
+   "case": 3,
+   "repo": "electron-rare/Batterie_parallelator-power6tm",
+   "fix_commit": "725672f7d751ce9c4b1d56409c24ede4502ece93",
+   "parent": "e3f568cfef1ce5ccac93d83e8f302b0c06246481",
+   "schematic": "hardware/BMU-v2-48v/BMU_v2_48v.kicad_sch",
+   "bug_as_fixed": "I2C connector pins 3 and 4 had SDA and SCL swapped",
+   "model_findings_on_buggy_board": [
+    "SDA and SCL are on opposite RJ45 pins at J1 and J2",
+    "TCA9517A B side is connected directly to ISO1540 side 1, and both use offset low levels"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 2,
+   "source": "held-out 3",
+   "group": "model_only_caught",
+   "case": 20,
+   "repo": "bgautrea/coin_sorter",
+   "fix_commit": "2fd7bd30ef347c5b57989b55acabc37a41f9d41f",
+   "parent": "8ab6e9f6de91b8f7d1cfcd9bcf962e036099f4ba",
+   "schematic": "hardware/coin_hat/coin_hat.kicad_sch",
+   "bug_as_fixed": "diodes fitted with reversed polarity (flyback and protection diodes) and StepStick pinout",
+   "model_findings_on_buggy_board": [
+    "D3 flyback diode is reversed on the light output",
+    "D4 flyback diode is reversed on the aux output",
+    "D1 pin numbering is opposite to the SMA footprint, so the Pico gets no 5 V",
+    "D5 LED pin numbering is opposite to the 0603 LED footprint"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 3,
+   "source": "held-out 3",
+   "group": "model_only_caught",
+   "case": 23,
+   "repo": "visweshvaras/MotoPulse",
+   "fix_commit": "1919e34b2082265520fab72282cec88df4ad8cb0",
+   "parent": "401a04a188acbd6821ed8188c7584b8095510b3a",
+   "schematic": "motopulse_kicad/motopulse.kicad_sch",
+   "bug_as_fixed": "dev-board symbol pin numbers did not match the module (signals and grounds on the wrong module pins)",
+   "model_findings_on_buggy_board": [
+    "U1 header numbering is wrong: PIEZO_IN lands on the UART0 TX pin, not GPIO1",
+    "GND is wired to the positions of GPIO20 and GPIO19 (native USB D+/D-)",
+    "I2C lands on GPIO2 and GPIO42 instead of GPIO41 and GPIO40",
+    "Piezo drives the ESP32 input with no voltage clamp or series resistor"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 4,
+   "source": "held-out 3",
+   "group": "model_only_caught",
+   "case": 35,
+   "repo": "natehorst240-sketch/HoboBalancer",
+   "fix_commit": "8c5d38d07348067809c75e2f9dbda43fe539ca92",
+   "parent": "2e906eb7372cc9d9c0f4a271a96af268c694e6b6",
+   "schematic": "BalancerREF/BalancerREF.kicad_sch",
+   "bug_as_fixed": "USB ESD diode array D3 fitted reversed (its two pins swapped between GND and VBUS) and USB data lines not routed through the protection part",
+   "model_findings_on_buggy_board": [
+    "D3 TVS on USB VBUS appears to be reversed"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 5,
+   "source": "held-out 3",
+   "group": "model_only_caught",
+   "case": 43,
+   "repo": "jgazeley/accord",
+   "fix_commit": "c66fba639021ca82444e5e620f5318b29ebf9cab",
+   "parent": "9e8c2fddb6b81f1a54ffc5e9f44f3ff0500d7f25",
+   "schematic": "logger/hardware/kicad/accord-logger.kicad_sch",
+   "bug_as_fixed": "input TVS diode fitted reversed (anode on the supply rail, cathode on ground)",
+   "model_findings_on_buggy_board": [
+    "D111 (unidirectional 1.5KE30A) is oriented with its cathode pad on ground",
+    "MAX_ON inhibit output HOLD_N does not act on the HOLD path",
+    "A5 rail has no visible source",
+    "Ignition optocoupler LED current returns through analog ground"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 6,
+   "source": "held-out 3",
+   "group": "model_only_caught",
+   "case": 45,
+   "repo": "Riyu-D1/PCB-Keychain",
+   "fix_commit": "0e4c12e523bc01769327eac09f9def34610fe001",
+   "parent": "e5e81a428086bb3d8df7aafe0410206ab60a8e58",
+   "schematic": "kicad/keychain.kicad_sch",
+   "bug_as_fixed": "addressable LED ground pins unconnected and e-paper driver nets mis-wired (netlist-review bugs)",
+   "model_findings_on_buggy_board": [
+    "VSS of all four SK6812MINI LEDs is not connected to ground",
+    "Negative charge pump diode D2 does not return to ground",
+    "Panel current-sense pin is tied to the gate drive instead of the sense resistor",
+    "Strapping pin IO8 left floating",
+    "Display power switch is coupled to the panel reset line"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 7,
+   "source": "held-out 3",
+   "group": "model_only_caught",
+   "case": 54,
+   "repo": "fl4p/o2-probe",
+   "fix_commit": "006d2799ec2c1e342e6a43668b4c9864024275eb",
+   "parent": "9afeae6add5e4a29bffa052719b2cb30e79c15e4",
+   "schematic": "hw/o2-probe.kicad_sch",
+   "bug_as_fixed": "clamp diode fitted reversed",
+   "model_findings_on_buggy_board": [
+    "D8 (BAT54) is reversed and clamps the VIN_MON divider to ground"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 8,
+   "source": "held-out 3",
+   "group": "model_only_caught",
+   "case": 60,
+   "repo": "mburger89/SMK_test_board",
+   "fix_commit": "1949c93beca23430d55e36aa6c0c6d1cfe1024ea",
+   "parent": "9ecd071d796f6fd7123c5e91dcebef61e276ab7c",
+   "schematic": "smk_test_board/smk_test_board.kicad_sch",
+   "bug_as_fixed": "key-matrix diodes fitted reversed and level-shifter output-enable left unconnected",
+   "model_findings_on_buggy_board": [
+    "LED level shifter U2 is an unfinished placeholder with no supply, ground or enable",
+    "Battery connector footprint is JST SH but the part is specified as JST PH"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 9,
+   "source": "held-out 3",
+   "group": "model_and_others_caught",
+   "case": 5,
+   "repo": "strawbot/ActiveRobot",
+   "fix_commit": "c3949e3b7e058933b5165ee54bd816912e9a6837",
+   "parent": "d82be3281d6bcdd52dd15024a87d4b6e081503e6",
+   "schematic": "board-NanoRP2040/PCB/rc_car.kicad_sch",
+   "bug_as_fixed": "dual MOSFET FS8205A symbol pinout wrong (source, gate and drain pins mapped to the wrong terminals)",
+   "model_findings_on_buggy_board": [
+    "Q1 symbol pinout does not match the FS8205A in SOT-23-6",
+    "Protection FETs are wired common-source instead of with sources at B- and P-",
+    "MCP73831 STAT drives the charger input voltage into an RP2040 GPIO"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 10,
+   "source": "held-out 3",
+   "group": "model_and_others_caught",
+   "case": 13,
+   "repo": "rmackay9/JapanDrones-OpenHardwareDesigns",
+   "fix_commit": "4a146865bdc0f1e15d80d47d43c76f271e291a67",
+   "parent": "9abf54e062ba9a9fc67d382cf9f3cbacc9b3d0ee",
+   "schematic": "basic-carrier/JapanDrones_BasicCarrierBoard_v0.10.kicad_sch",
+   "bug_as_fixed": "v0.10 board bugs: CAN H/L swapped on the second CAN bus, fan connector powered from 5.2 V instead of battery, MOSFET gates without pull-downs",
+   "model_findings_on_buggy_board": [
+    "INA180 current-sense amplifiers are wired to the wrong pinout (VBATT on the OUT pin)",
+    "CANH and CANL are swapped on all four ESC CAN transceivers",
+    "Fan and buzzer MOSFET gates have no pull-down"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 11,
+   "source": "held-out 3",
+   "group": "model_and_others_caught",
+   "case": 24,
+   "repo": "VABISMO/QSSC",
+   "fix_commit": "666ed2105a8181c734d75f9432004cf3c0eda1ae",
+   "parent": "e38a63e098cdd0841c8eac539037b463682edc20",
+   "schematic": "hardware/pcb/qssc-grad.kicad_sch",
+   "bug_as_fixed": "op-amp supply pins swapped (V+ on ground, V- on +5V)",
+   "model_findings_on_buggy_board": [
+    "All ESD diodes are reversed: anode on the signal or rail, cathode on GND",
+    "LM358 supply pins are swapped",
+    "USB power Schottky D_USB is reversed",
+    "ADF4351 RF output has no DC bias",
+    "PLL loop filter takes VTUNE from the wrong node, losing the stabilising zero",
+    "3.3 V FPGA signals drive a 5 V-powered MCP4921 below its VIH"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 12,
+   "source": "held-out 3",
+   "group": "nobody_caught",
+   "case": 2,
+   "repo": "naseef139/Power-Distribution-PCB",
+   "fix_commit": "fe2bd0c645fe9360da172d23a3865bc30b665c31",
+   "parent": "ec634c51d95b190b5a821ce0fd30cfe613380a1a",
+   "schematic": "manriix-power.kicad_sch",
+   "bug_as_fixed": "output connector polarity reversed (positive and ground pins swapped)",
+   "model_findings_on_buggy_board": [
+    "AUX eFuse 100k pull-downs may not hold SHDN low for the intended default-OFF state",
+    "PG_5V has no driver and always reads power-good"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 13,
+   "source": "held-out 3",
+   "group": "nobody_caught",
+   "case": 11,
+   "repo": "RetroCoreLabs/LOKI",
+   "fix_commit": "8302b156171cc4eedd1e4150bb00941be094c531",
+   "parent": "7010871d46bacf6209f0f7a1b669d0e05a6be8a4",
+   "schematic": "hardware/kicad/rev1/LOKI.kicad_sch",
+   "bug_as_fixed": "two signals assigned to the wrong GPIO pins (LE_INT and BERROR_IN swapped) so one PIO block could not reach the bus",
+   "model_findings_on_buggy_board": [],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 14,
+   "source": "held-out 3",
+   "group": "nobody_caught",
+   "case": 26,
+   "repo": "Stab-Rabbit-coding/Serenity-UAV",
+   "fix_commit": "24f2c31532e26c1468644299726460f60c5633db",
+   "parent": "977b2f9608c135eb83bddd45aec4139113a448c6",
+   "schematic": "avionics/kicad/Commo/kicads/Commo.kicad_sch",
+   "bug_as_fixed": "dual TVS (PRTR5V0U2X) symbol pinout wrong on every instance (signal pin on ground, ground pin on signal)",
+   "model_findings_on_buggy_board": [
+    "Si5351A (49M DDS) is wired with the wrong pinout",
+    "PE4259 T/R switch: antenna is not on the common port and VDD is grounded",
+    "PA has no collector supply and its interstage and bias network is miswired",
+    "MGA-82563 LNA pins are wrong: RF output grounded and supply on a ground pin",
+    "MCP4921 DAC output is grounded and AVSS is used as the output",
+    "SN74LVC1G04 inverter pinout is wrong: output tied to +3V3 and VCC open",
+    "LMV331 carrier-detect comparator has supply and output pins wrong",
+    "LM393 demodulator is miswired, unpowered and has a broken threshold divider",
+    "49 MHz UART data nets lead nowhere",
+    "RFD900ux radio supply net SIK_VCC has no source",
+    "Ethernet PHY supply is unsourced and its GND2_ETH pins float",
+    "DAC and synthesiser clock and data nets reach no controller"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 15,
+   "source": "held-out 3",
+   "group": "nobody_caught",
+   "case": 40,
+   "repo": "fschroer/steam-pigeon-locator-hardware",
+   "fix_commit": "eab4208ad250bfcf841b75ecea88d44cc0e0fa63",
+   "parent": "cee113f3768c91753f36e68c6c73437309140756",
+   "schematic": "RocketLocator.kicad_sch",
+   "bug_as_fixed": "deploy connector pinout swapped (deploy output and sense signal on each other's pins)",
+   "model_findings_on_buggy_board": [],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 16,
+   "source": "held-out 3",
+   "group": "others_only_caught",
+   "case": 7,
+   "repo": "rassom-anatol/cmb-cat",
+   "fix_commit": "c02d03950f09ebf9f91ac2caca2e1a63d85ca3ee",
+   "parent": "f31ab97385ede3236c7b48dc53dac1f12c4369b2",
+   "schematic": "cmb-cat.kicad_sch",
+   "bug_as_fixed": "USB OTG ID pin left floating on a fixed-host port",
+   "model_findings_on_buggy_board": [
+    "LAN9252 OSCVDD12 (pin 3) has no supply",
+    "R72 0R parallels the CM4 3.3 V output with the U7 regulator output",
+    "TPS2121 overvoltage dividers trip at about 5.03 V on both 5 V inputs",
+    "3.3 V LAN9252 SYNC1 output drives the CM4 SYNC_IN pin marked 1.8 V"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 17,
+   "source": "held-out 3",
+   "group": "others_only_caught",
+   "case": 53,
+   "repo": "wildcircuits/Cobble",
+   "fix_commit": "bd72b4739ce2d8cf979b1d26235ba040000381e3",
+   "parent": "47072949ecd7f1af07682b81ec44b10b922d5f8b",
+   "schematic": "Cobble-board/Cobble-board.kicad_sch",
+   "bug_as_fixed": "I2C bus without pull-ups, ESP32 UART RX/TX and header pins mapped to the wrong signals, charge-boost pins unconnected",
+   "model_findings_on_buggy_board": [
+    "Power slide switch SW4 connects the battery in both positions",
+    "Light sensor is on GPIO39, which has no ADC",
+    "No flyback diode across the magnetic buzzer",
+    "Grove connector J4 pin order is reversed relative to the Grove standard",
+    "Buzzer supply VBUS is probably dead on battery power"
+   ],
+   "check": "Is the fix a real wiring defect? Does any model finding name it?"
+  },
+  {
+   "sample": 18,
+   "source": "blind set",
+   "group": "ai_judge_real",
+   "set": "freshboards2-20261207",
+   "board": "hacker-pager",
+   "finding_id": "G12",
+   "finding": "Magnetic buzzer switched by Q5 has no flyback diode",
+   "hs_said": "confirmed defect",
+   "ai_judge_said": "real defect",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 19,
+   "source": "blind set",
+   "group": "ai_judge_real",
+   "set": "freshboards4-20261208",
+   "board": "imac-g3-ivad-j20-adapter",
+   "finding_id": "F12",
+   "finding": "FT231XS VCCIO is unpowered",
+   "hs_said": "unconfirmed",
+   "ai_judge_said": "real defect",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 20,
+   "source": "blind set",
+   "group": "ai_judge_real",
+   "set": "freshboards5-20261209",
+   "board": "eez-dib-mio168",
+   "finding_id": "F12",
+   "finding": "Digital input level-select controls are swapped between DIN0-3 and DIN4-7",
+   "hs_said": "decide on the bench",
+   "ai_judge_said": "real defect",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 21,
+   "source": "blind set",
+   "group": "ai_judge_real",
+   "set": "freshboards6-20261209",
+   "board": null,
+   "finding_id": "K08",
+   "finding": null,
+   "hs_said": null,
+   "ai_judge_said": "real defect",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 22,
+   "source": "blind set",
+   "group": "ai_judge_real",
+   "set": "freshboards-20261207",
+   "board": "pslab-v6",
+   "finding_id": "F16",
+   "finding": "74HC126 powered from 5 V is driven by 3.3 V PIC outputs",
+   "hs_said": "disputed",
+   "ai_judge_said": "real defect",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 23,
+   "source": "blind set",
+   "group": "ai_judge_real",
+   "set": "freshboards4-20261208",
+   "board": null,
+   "finding_id": "K18",
+   "finding": null,
+   "hs_said": null,
+   "ai_judge_said": "real defect",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 24,
+   "source": "blind set",
+   "group": "ai_judge_real",
+   "set": "freshboards-20261207",
+   "board": "unijoysticle2-c64",
+   "finding_id": "F23",
+   "finding": "74HC05 buffers powered from 5 V are driven by 3.3 V ESP32 outputs",
+   "hs_said": "disputed",
+   "ai_judge_said": "real defect",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 25,
+   "source": "blind set",
+   "group": "model_says_defect_ai_judge_no",
+   "set": "freshboards2-20261207",
+   "board": "lattice-featherwing",
+   "finding_id": "G16",
+   "finding": "CRESET_B has no pull-up resistor",
+   "hs_said": "confirmed defect",
+   "ai_judge_said": "harmless by design",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 26,
+   "source": "blind set",
+   "group": "model_says_defect_ai_judge_no",
+   "set": "freshboards2-20261207",
+   "board": "bombercat",
+   "finding_id": "G04",
+   "finding": "USB-C plug has a 5.1k pull-down on VCONN as well as on CC",
+   "hs_said": "confirmed defect",
+   "ai_judge_said": "not a defect",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 27,
+   "source": "blind set",
+   "group": "model_says_defect_ai_judge_no",
+   "set": "freshboards3-20261207",
+   "board": "webscreen",
+   "finding_id": "H21",
+   "finding": "Three of the four USB-C ground pins are not connected to GND",
+   "hs_said": "confirmed defect",
+   "ai_judge_said": "harmless by design",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 28,
+   "source": "blind set",
+   "group": "model_says_defect_ai_judge_no",
+   "set": "freshboards3-20261207",
+   "board": "sent-to-usb-1ch",
+   "finding_id": "H17",
+   "finding": "Q1 gate has no pull-down while PB0 is high-impedance",
+   "hs_said": "confirmed defect",
+   "ai_judge_said": "harmless by design",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 29,
+   "source": "blind set",
+   "group": "model_says_defect_ai_judge_no",
+   "set": "freshboards2-20261207",
+   "board": "catsniffer",
+   "finding_id": "G08",
+   "finding": "Rd fitted on VCONN as well as CC of the USB-C plug",
+   "hs_said": "confirmed defect",
+   "ai_judge_said": "not a defect",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  },
+  {
+   "sample": 30,
+   "source": "blind set",
+   "group": "model_says_defect_ai_judge_no",
+   "set": "freshboards6-20261209",
+   "board": "sparkfun-gnssdo",
+   "finding_id": "F40",
+   "finding": "PCA9306 VREF2 is tied to VCCIO, which equals VREF1 when SW4 selects 3.3 V",
+   "hs_said": "confirmed defect",
+   "ai_judge_said": "harmless by design",
+   "check": "Real defect, harmless, or can't tell from the schematic?"
+  }
+ ]
+}

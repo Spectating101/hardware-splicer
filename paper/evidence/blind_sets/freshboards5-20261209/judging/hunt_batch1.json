@@ -1,0 +1,189 @@
+[
+ {
+  "board": "amiga2000-kicad",
+  "title": "16-bit ISA slots: MEMR# (C9) and MEMW# (C10) shorted together and to the 8-bit SMEMR# line",
+  "parts": [
+   "CN704",
+   "CN705",
+   "CN706",
+   "CN707",
+   "CN700",
+   "CN701",
+   "CN702",
+   "CN703",
+   "RP705"
+  ],
+  "nets": [
+   "/pc slots/_MEMR",
+   "/pc slots/_MEMW"
+  ],
+  "what": "Net /pc slots/_MEMR contains CN704/CN705/CN706/CN707 pin 18 (C9) AND pin 20 (C10), plus CN700-CN703 pin 23 (B12) and RP705 pins 2,3,6. On the ISA AT connector C9 is -MEMR and C10 is -MEMW, and B12 is -SMEMR, a separate signal on the 8-bit part. Net /pc slots/_MEMW holds only CN700-CN703 pin 21 (B11) and RP705 pin 7. A bridgeboard or 16-bit card that drives -MEMW also drives -MEMR (and -SMEMR), so a write strobe is also a read strobe and the two outputs fight. The original A2000 keeps these lines separate. The copper has the same short: board.kicad_pcb puts CN704 pads 18 and 20 both on '/pc slots/_MEMR'.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/rhaamo/kicad-amiga2000/issues/1",
+    "quote": "the 16 bit extended part of the ISA bus has _MEMR and _MEMW incorrectly joined"
+   },
+   {
+    "url": "https://pdos.csail.mit.edu/6.1810/2017/readings/hardware/vgadoc/PINOUT.TXT",
+    "quote": "-MEMW"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "issue tracker"
+ },
+ {
+  "board": "amiga2000-kicad",
+  "title": "CIA-B drive select _SEL1 merged into the floppy read-data net _DKRD in the schematic",
+  "parts": [
+   "U301",
+   "U900",
+   "CN303",
+   "U200",
+   "R301",
+   "EMI323"
+  ],
+  "nets": [
+   "_DKRD"
+  ],
+  "what": "The netlist has no _SEL1 net. Net _DKRD contains U301 pin 14 (8520 CIA-B PB4, the DF1 select output; global label _SEL1 in the serial sheet), U900 pin 5 (the NAND that clocks the DF1 motor latch U108 pin 11; this is _SEL1 in the A2000 rev 6 schematic) and CN303 pin 12 (internal floppy SEL1). The same net also holds U200 pin 37 (Paula _DKRD disk read data input), CN303 pin 30 (read data), EMI323 (external floppy RDATA) and the R301 pull-up. The cause is in parallel.kicad_sch: a local label '_DKRD' at (387.35,152.4) sits on the same wire network as global label '_SEL1' at (397.51,234.95). The CIA output drives the read-data line, so disk reads are corrupted and DF1 select and the motor latch follow the read data. The PCB still has these as two nets: board.kicad_pcb puts U301 pad 14, U900 pad 5 and CN303 pad 12 on net '_SEL1', and CN303 pad 30 and U200 pad 37 on '_DKRD'. So the error exists only in the current (KiCad 7) schematic, and the next PCB update from it would short them.",
+  "impact": "breaks function",
+  "on_board": "no",
+  "evidence": [
+   {
+    "url": "https://discmaster.textfiles.com/file/18/Amiga Developer CD v2.1.iso/Reference/HTML/Hardware_Manual_guide/node018F.html?html=true",
+    "quote": "Select drive 1 (active low)."
+   },
+   {
+    "url": "https://github.com/rhaamo/kicad-amiga2000/blob/6942ca4427a91b5769a3da3eabb28740eff7665f/README.md",
+    "quote": "Check if there is no useless local labels that could have generated spurious nets connected in the PCB"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "amiga2000-kicad",
+  "checked": "Ran an automated comparison of every schematic pin net against every PCB pad net; the only mismatch is _SEL1/_DKRD. Checked all ICs' power and ground pins. Compared against the scanned Commodore A2000 rev 6 schematic: floppy section (CN303, CIA-B PB0-7, U108 motor latch, U203/U900, Q301), parallel and serial DB25 ports and the 1488/1489 drivers, the reset comparators U805/U1, the RTC (MSM6242 pinout, battery charge path), the audio filter (U204/Q200-Q202), the interrupt encoder U802/U803/U804 and the ISA slots. Checked electrolytic polarity on the ±12 V and ±5 V rails and read the issue tracker. Zorro, CPU-slot and Agnus/Gary/Buster pin maps were not compared pin by pin.",
+  "defects": 2
+ },
+ {
+  "board": "amiga2000-kicad",
+  "suspected": "CN300 keyboard DIN: schematic pin 1 is NC, pin 2 KBDATA, pin 3 KBCLK, pin 4 +5V, pin 5 GND, which differs from the usual Amiga DIN numbering. The README says the keyboard works, so this is probably the footprint's numbering convention; not verified."
+ },
+ {
+  "board": "wee-wii",
+  "checked": "PCB and schematic connectivity match (the usb-skinny pads exist only in the PCB). Checked NAND1 against the ONFI TSOP-48 x8 pinout; U10 against the Rohm BD45302G datasheet (ER/SUB/GND/VOUT/VDD); the 27 MHz crystal network U5/R188/R192/C29/C30; the GDDR3 VREF dividers (0.7 VDDQ), ZQ, MF/SEN; the AVE power pins and RESET RC; MX1 power and crystal; and the WiFi header. Reviewed the repo history (C160 and ZQ fixes are already in this revision). Hollywood/Broadway/GDDR3 BGA ball maps could not be checked: there is no public reference netlist.",
+  "defects": 0
+ },
+ {
+  "board": "wee-wii",
+  "suspected": "U10 (BD45302G, open-drain VOUT pin 4) drives net Delay_Enable (Hollywood C15/D15) with no pull-up resistor on the board, although the datasheet calls for RL. Also, MX1 pin 24 (~BUSOFF/U10) is tied straight to 3.3V, while WiiBrew notes this MX pin 'connects to U10' on the Wii. The board is reported working, so Hollywood may have an internal pull-up; not shown."
+ },
+ {
+  "board": "wee-wii",
+  "suspected": "D31 (RTC backup diode feeding MX1 VCC_BAT) has value '?' in both the schematic and the BOM, so no part is specified."
+ },
+ {
+  "board": "tildagon-base",
+  "checked": "PCB and schematic connectivity match. Checked the ESP32-S3-PICO-1 pin map against its datasheet (pins 1-57, N8R2 SPICS1 left NC, VDD_SPI output NC). Strapping: GPIO0 is pulled up; GPIO45/46 pull-ups go to GPIO9, so they are not pulled high at reset. Checked BQ25895 (CE, ILIM 261R, TS 10k/10k, BTST 47nF, REGN, OTG), TLV62595 pinout and FB divider (3.32 V), both FUSB302s, the TS3USB221A swap (consistent), the TCA9548A address and channel map, AW9523B addresses (0x58/59/5A), the BMI270 on the LSM6DS3 footprint (pin-compatible per the BMI270 table), I2C pull-ups (hexpansion ports have none by design per the hexpansion docs), INT_SYS pull-up, CHIP_PU RC, load-switch enables via the DET inverters, and the LED buffer. Read the issue tracker (nothing electrical).",
+  "defects": 0
+ },
+ {
+  "board": "tildagon-base",
+  "suspected": "U7 has value SC7A20 but uses the KX022-1020 symbol/footprint pin map. The SC7A20's LIS2DH-style pinout would put its VDD on GND and SCL/SDA on GND/CS if fitted. U7 is DNP in this revision, so it is not a defect as built."
+ },
+ {
+  "board": "rp2xxx-stamp-carrier-xl",
+  "title": "USB-C VBUS P-FET (Q1) stays on at the low end of the 7-12 V DC-jack range, back-feeding the buck's 5 V into USB-C VBUS",
+  "parts": [
+   "Q1",
+   "R6",
+   "R7",
+   "D2",
+   "U1",
+   "J5",
+   "J17"
+  ],
+  "nets": [
+   "Net-(Q1-G)",
+   "VIN",
+   "+5V",
+   "VBUS"
+  ],
+  "what": "Q1 (DMG3415U-7, P-channel) has S pin 2 on +5V and D pin 3 on VBUS (J17 A4/A9/B4/B9). Its gate (pin 1, Net-(Q1-G)) sits at VIN/2 via R6 100k from VIN and R7 100k to GND. Q1 turns off only when Vg > 5 V - |Vth|. The README rates the DC jack at 7-12 V. At 7 V, VIN = 7 V minus the D2 1N5819W drop, about 6.6 V, so Vg is about 3.3 V and Vgs about -1.7 V. That is past the -1.0 V maximum threshold, so Q1 is fully on (Rds(on) 71 mOhm at -1.8 V). It stays partly on up to roughly 8.6-10 V input. While on, the XL1509 output (+5V) drives the USB-C VBUS pins: VBUS is live with no cable, and if a host or charger is plugged in, the board pushes current back into that host's VBUS (a USB sink must not source VBUS). At 12 V input Q1 does turn off.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.diodes.com/datasheet/download/DMG3415U.pdf",
+    "quote": "71mΩ @ VGS = -1.8V"
+   },
+   {
+    "url": "https://github.com/solderparty/rp2xxx_stamp_carrier_xl_hw/blob/d8cbb98b8ec6bee4f581e2ebccfec0564cdb3208/README.md",
+    "quote": "supports voltages in the range of 7-12V"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "rp2xxx-stamp-carrier-xl",
+  "checked": "PCB and schematic connectivity match except J11 pad 10. Checked XL1509-5.0 pinout and EN polarity (low = on), D2/D3, the Q1 power path against the DMG3415U datasheet, USB-C CC 5k1, the MSUSB30 switch (OE low, S via SW3/R11), micro-HDMI type D pinout and HSTX pins 12-19 with 270R, the Qwiic/SWD/UART JST pinouts against the Pi debug spec, microSD SPI1 mapping, the Uno/Mega header map (IOREF/AREF), the battery divider, LEDs and buttons. Read all 5 revision commits.",
+  "defects": 1
+ },
+ {
+  "board": "rp2xxx-stamp-carrier-xl",
+  "suspected": "J11 schematic pin 10 (DET_A, tied to GND) has no pad in the XUNPU TF-123-ARP9 footprint, so card detect works only if the socket's detect switch closes to the shell (GND pads 11). Not verified against the socket datasheet."
+ },
+ {
+  "board": "mist-maker-v1-4",
+  "title": "Battery is fed into the XIAO 5V pin through D2, so on battery the XIAO LDO and the boost input share a sagging ~3.4-3.9 V node (mist fails on battery)",
+  "parts": [
+   "D2",
+   "J1",
+   "J6",
+   "U1",
+   "D5",
+   "IC1"
+  ],
+  "nets": [
+   "BATT+",
+   "XIAO5V",
+   "XIAO5V_DIO"
+  ],
+  "what": "D2 (MBR120) has A on BATT+ (J6 pin 1, U1 pin 3) and K on XIAO5V, which is J1 pin 14 (the XIAO '5V' pin, its USB VBUS input), U1 pin 4 VDD, and through D5 the TPS61023 VIN (IC1 pin 3, XIAO5V_DIO). Without USB, the XIAO's own 3.3 V regulator therefore runs from VBAT - Vf(D2), about 3.4-3.9 V, which is at or below its dropout. The mist boost IC1 draws its large input current from the same node through a second diode, D5, so the 3.3 V rail browns out when misting starts. The battery also back-powers the XIAO VBUS pin, which upstream ties to USB serial not enumerating when the battery is connected before USB. Upstream documents both as V1.4 faults; the later V0.x boards replace this with a TPS2116 power mux.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/Dav1dyang/Programmable-Mist-Maker/blob/e42d52dd4440fee19dece5587ad278ded78be36d/docs/boards/legacy-v1-4.md",
+    "quote": "the onboard regulator handles USB fine but not battery"
+   },
+   {
+    "url": "https://github.com/Dav1dyang/Programmable-Mist-Maker/blob/e42d52dd4440fee19dece5587ad278ded78be36d/docs/boards/legacy-v1-4.md",
+    "quote": "the serial port may not enumerate"
+   },
+   {
+    "url": "https://github.com/Dav1dyang/Programmable-Mist-Maker/blob/e42d52dd4440fee19dece5587ad278ded78be36d/docs/how-it-works.md",
+    "quote": "cleanly separates USB and battery paths"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "later fix upstream"
+ },
+ {
+  "board": "mist-maker-v1-4",
+  "checked": "PCB and schematic connectivity match. Checked TPS61023 pins, EN pull-down and FB divider; MCP73831 pins and PROG (2k = 500 mA); the D2/D5/D7 power paths; the BSS138 level shifter; the AO3400A low-side drive with C4/R6/D3 (AC coupling plus clamp); TVS ratings; LED and button wiring; and the XIAO socket pins. Read the upstream 'Known quirks' page and the later-variant PCB reviews.",
+  "defects": 1
+ },
+ {
+  "board": "mist-maker-v1-4",
+  "suspected": "The gate drive for Q2 (AO3400A) at 108.7 kHz comes from a BSS138 level shifter: R5 10k pull-up, AC-coupled through C4 100nF. The rising edge is RC-limited, and R4 pulls the PWM line high whenever the MCU pin is Hi-Z (reset or upload). Upstream later moved to a UCC27511 driver 'for clean edges' and lists 'Add a pull-down to the MOSFET gate' as a V1.4 upload fix. No datasheet violation shown."
+ },
+ {
+  "board": "mist-maker-v1-4",
+  "suspected": "The TPS61023 FB divider R2 732k / R3 100k with VREF 0.595 V sets about 4.95 V on the net named 5V5, so it may not be the intended 5.5 V. It works either way; not shown to be a defect."
+ }
+]

@@ -1,0 +1,299 @@
+[
+ {
+  "id": "K03",
+  "board": "rp2xxx-stamp-carrier-xl",
+  "repo": "solderparty/rp2xxx_stamp_carrier_xl_hw",
+  "ref": "d8cbb98b8ec6bee4f581e2ebccfec0564cdb3208",
+  "root_schematic": "rp2xxx_stamp_carrier.kicad_sch",
+  "root_pcb": "rp2xxx_stamp_carrier.kicad_pcb",
+  "claim": {
+   "title": "USB-C VBUS P-FET (Q1) stays on at the low end of the 7-12 V DC-jack range, back-feeding the buck's 5 V into USB-C VBUS",
+   "message": "Q1 (DMG3415U-7, P-channel) has S pin 2 on +5V and D pin 3 on VBUS (J17 A4/A9/B4/B9). Its gate (pin 1, Net-(Q1-G)) sits at VIN/2 via R6 100k from VIN and R7 100k to GND. Q1 turns off only when Vg > 5 V - |Vth|. The README rates the DC jack at 7-12 V. At 7 V, VIN = 7 V minus the D2 1N5819W drop, about 6.6 V, so Vg is about 3.3 V and Vgs about -1.7 V. That is past the -1.0 V maximum threshold, so Q1 is fully on (Rds(on) 71 mOhm at -1.8 V). It stays partly on up to roughly 8.6-10 V input. While on, the XL1509 output (+5V) drives the USB-C VBUS pins: VBUS is live with no cable, and if a host or charger is plugged in, the board pushes current back into that host's VBUS (a USB sink must not source VBUS). At 12 V input Q1 does turn off.",
+   "components": [
+    "Q1",
+    "R6",
+    "R7",
+    "D2",
+    "U1",
+    "J5",
+    "J17"
+   ],
+   "nets": [
+    "Net-(Q1-G)",
+    "VIN",
+    "+5V",
+    "VBUS"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.diodes.com/datasheet/download/DMG3415U.pdf",
+     "quote": "71m\u03a9 @ VGS = -1.8V"
+    },
+    {
+     "url": "https://github.com/solderparty/rp2xxx_stamp_carrier_xl_hw/blob/d8cbb98b8ec6bee4f581e2ebccfec0564cdb3208/README.md",
+     "quote": "supports voltages in the range of 7-12V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K04",
+  "board": "mist-maker-v1-4",
+  "repo": "Dav1dyang/Programmable-Mist-Maker",
+  "ref": "e42d52dd4440fee19dece5587ad278ded78be36d",
+  "root_schematic": "legacy/v1-4/hardware/MistMakerV1-4.kicad_sch",
+  "root_pcb": "legacy/v1-4/hardware/MistMakerV1-4.kicad_pcb",
+  "claim": {
+   "title": "Battery is fed into the XIAO 5V pin through D2, so on battery the XIAO LDO and the boost input share a sagging ~3.4-3.9 V node (mist fails on battery)",
+   "message": "D2 (MBR120) has A on BATT+ (J6 pin 1, U1 pin 3) and K on XIAO5V, which is J1 pin 14 (the XIAO '5V' pin, its USB VBUS input), U1 pin 4 VDD, and through D5 the TPS61023 VIN (IC1 pin 3, XIAO5V_DIO). Without USB, the XIAO's own 3.3 V regulator therefore runs from VBAT - Vf(D2), about 3.4-3.9 V, which is at or below its dropout. The mist boost IC1 draws its large input current from the same node through a second diode, D5, so the 3.3 V rail browns out when misting starts. The battery also back-powers the XIAO VBUS pin, which upstream ties to USB serial not enumerating when the battery is connected before USB. Upstream documents both as V1.4 faults; the later V0.x boards replace this with a TPS2116 power mux.",
+   "components": [
+    "D2",
+    "J1",
+    "J6",
+    "U1",
+    "D5",
+    "IC1"
+   ],
+   "nets": [
+    "BATT+",
+    "XIAO5V",
+    "XIAO5V_DIO"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/Dav1dyang/Programmable-Mist-Maker/blob/e42d52dd4440fee19dece5587ad278ded78be36d/docs/boards/legacy-v1-4.md",
+     "quote": "the onboard regulator handles USB fine but not battery"
+    },
+    {
+     "url": "https://github.com/Dav1dyang/Programmable-Mist-Maker/blob/e42d52dd4440fee19dece5587ad278ded78be36d/docs/boards/legacy-v1-4.md",
+     "quote": "the serial port may not enumerate"
+    },
+    {
+     "url": "https://github.com/Dav1dyang/Programmable-Mist-Maker/blob/e42d52dd4440fee19dece5587ad278ded78be36d/docs/how-it-works.md",
+     "quote": "cleanly separates USB and battery paths"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K06",
+  "board": "mnt-reform2-motherboard30",
+  "repo": "source.mnt.re/reform/reform",
+  "ref": "73c561875a542665881ee8266c7242f327388084",
+  "root_schematic": "reform2-motherboard30-pcb/reform2-motherboard30.kicad_sch",
+  "root_pcb": "reform2-motherboard30-pcb/reform2-motherboard30.kicad_pcb",
+  "claim": {
+   "title": "Direct power header J1 documented for up to 24 V but feeds TPS25730 PPHV rated 22 V",
+   "message": "J1 pin 1 (JST PH, fitted) is directly on net VIN; the schematic note beside it reads 'Generic Power Header (Skips USB-C PD) ~5V-24V MAX'. VIN is also the PPHV sink path of PD controller U24 TPS25730D (pins 20, 21, 22, 41), whose recommended operating maximum on PPHV is 22 V (abs max 28 V). A 24 V input as the note permits holds U24 PPHV above its recommended operating range.",
+   "components": [
+    "J1",
+    "U24"
+   ],
+   "nets": [
+    "VIN"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/tps25730.pdf",
+     "quote": "PPHV 0 22"
+    },
+    {
+     "url": "https://source.mnt.re/reform/reform/src/commit/73c561875a542665881ee8266c7242f327388084/reform2-motherboard30-pcb/reform2-usb-c.kicad_sch",
+     "quote": "~5V-24V MAX"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K08",
+  "board": "dragon32-issue2",
+  "repo": "jimbro1000/Dragon32Issue2",
+  "ref": "c3774bcfec5d7b62e122822b9ec7adf3921a0b5f",
+  "root_schematic": "Dragon32.kicad_sch",
+  "root_pcb": "Dragon32.kicad_pcb",
+  "claim": {
+   "title": "Cassette motor relay specified with a 5 V coil but driven from +12 V",
+   "message": "RL1 coil pin 6 is on +12V and pin 1 on Net-(D1-A) (TR1 collector, emitter to GND; D1 flyback). RL1's DigiKey field is 41-OJS-SH-105HMF,00000-ND, the TE OJS 5 VDC coil (about 125 ohm). With TR1 on the coil sees ~11.8 V: ~94 mA / ~1.1 W against ~40 mA / 0.2 W rated, for as long as the motor runs. The original SA2120 relay is a 12 V coil.",
+   "components": [
+    "RL1",
+    "TR1",
+    "D1"
+   ],
+   "nets": [
+    "+12V",
+    "Net-(D1-A)"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.digikey.com.br/en/products/detail/te-connectivity-potter-brumfield-relays/OJS-SH-105HMF-00000/14544477",
+     "quote": "5VDC"
+    },
+    {
+     "url": "https://my.element14.com/potter-brumfield-te-connectivity/ojs-sh-105hmf-00000/power-relay-spst-no-5vdc-10a-tht/dp/3776346",
+     "quote": "power-relay-spst-no-5vdc-10a-tht"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K09",
+  "board": "dragon32-issue2",
+  "repo": "jimbro1000/Dragon32Issue2",
+  "ref": "c3774bcfec5d7b62e122822b9ec7adf3921a0b5f",
+  "root_schematic": "Dragon32.kicad_sch",
+  "root_pcb": "Dragon32.kicad_pcb",
+  "claim": {
+   "title": "IC10 specified alternate MCP6281 runs on +/-5 V (10 V), above its 7 V absolute maximum",
+   "message": "IC10 (value 2318, SFC2318 socket) has pin 7 V+ = +5V and pin 4 V- = -5V (10 V across). Its fields name the part to fit: DigiKey 'MCP6281-E/P-ND', Note 'donor only but MCP6281E is alt'. MCP6281 operates at 2.2-6.0 V with 7.0 V absolute maximum VDD-VSS, so fitting the specified alternate overstresses it and loses the PAL chroma delay-line path through IC10/IC11.",
+   "components": [
+    "IC10"
+   ],
+   "nets": [
+    "+5V",
+    "-5V"
+   ],
+   "evidence": [
+    {
+     "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/20001811F.pdf",
+     "quote": "Supply Voltage: 2.2V to 6.0V"
+    },
+    {
+     "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/20001811F.pdf",
+     "quote": "VDD \u2013 VSS"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K10",
+  "board": "dragon32-issue2",
+  "repo": "jimbro1000/Dragon32Issue2",
+  "ref": "c3774bcfec5d7b62e122822b9ec7adf3921a0b5f",
+  "root_schematic": "Dragon32.kicad_sch",
+  "root_pcb": "Dragon32.kicad_pcb",
+  "claim": {
+   "title": "NTSC jumper option leaves PIA1 CA1 (horizontal sync) undriven",
+   "message": "JP17/18 common pin 2 feeds the SAM HS input (IC15 pin 9); pin 1 = ~{NHS}, driven only by IC14 pin 6 (74LS86) and also feeding IC26 pin 40 (PIA CA1) and IC21 pin 2; pin 3 = ~{HS} from VDG IC12 pin 38. For NTSC the README says to move the jumpers to B and omit IC14, so the SAM gets VDG HS but PIA1 CA1 stays on ~{NHS}, which then has no driver and floats.",
+   "components": [
+    "JP17/18",
+    "IC26",
+    "IC14",
+    "IC15"
+   ],
+   "nets": [
+    "~{NHS}",
+    "~{HS}",
+    "Net-(IC15-~{HS})"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/jimbro1000/Dragon32Issue2/blob/c3774bcfec5d7b62e122822b9ec7adf3921a0b5f/README.md",
+     "quote": "The jumpers are JP15/16 and JP17/18"
+    },
+    {
+     "url": "https://github.com/jimbro1000/Dragon32Issue2/blob/c3774bcfec5d7b62e122822b9ec7adf3921a0b5f/README.md",
+     "quote": "In this configuration there is no need to fit a number of components"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K11",
+  "board": "dragon32-issue2",
+  "repo": "jimbro1000/Dragon32Issue2",
+  "ref": "c3774bcfec5d7b62e122822b9ec7adf3921a0b5f",
+  "root_schematic": "Dragon32.kicad_sch",
+  "root_pcb": "Dragon32.kicad_pcb",
+  "claim": {
+   "title": "Motor-contact suppressor D2/D3 are 1N914 instead of the original 16 V zeners",
+   "message": "D2 (K = MOTOR1) and D3 (K = MOTOR2) have anodes joined only to each other (Net-(D2-A), 2 nodes): a back-to-back pair across the RL1 contacts and C27. The original SA2120 marks them '16V' zeners; here they are 1N914, which cannot conduct until ~100 V reverse breakdown, so the clamp never acts.",
+   "components": [
+    "D2",
+    "D3",
+    "RL1",
+    "C27"
+   ],
+   "nets": [
+    "MOTOR1",
+    "MOTOR2",
+    "Net-(D2-A)"
+   ],
+   "evidence": [
+    {
+     "url": "http://dragondata.co.uk/tech/circuit-diag/D32/SA/D32-SA21202-IO.gif",
+     "quote": "D3 16V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K12",
+  "board": "tinta-l2",
+  "repo": "c0de111/tinta",
+  "ref": "1ec4a5badc6d593cf019ad99f08d422a7f61d101",
+  "root_schematic": "hardware/circuit/tinta_l2.kicad_sch",
+  "root_pcb": "hardware/circuit/tinta_l2.kicad_pcb",
+  "claim": {
+   "title": "USB back-feeds the AA/AAA pack through the Q1 power switch (no diode in the VSYS path)",
+   "message": "The battery pack (J3.2 BAT_RAW) reaches the Pico W VSYS (pico1.39, net Net-(Q1-D)) only through P-FET Q1 (Q1.2 S = BAT_RAW, Q1.3 D = Net-(Q1-D), Q1.1 G = WAKE). There is no Schottky diode or reverse-blocking element between VSYS and the cells. When USB is plugged into the Pico W, VBUS feeds VSYS through the module's own Schottky (~4.7 V); Q1's body diode (drain to source) then conducts into BAT_RAW whenever the cells are ~0.6 V below that, and as soon as firmware runs it drives GP22 (pico1.29 -> R2 -> Q2 base, Q2.3 on WAKE) which turns Q1 fully on, tying USB-powered VSYS straight to the 3xAA/AAA primary cells with only the module Schottky in series. Firmware power_hold() asserts the gate pin unconditionally at boot, so this happens on every USB connection with cells fitted (e.g. firmware flashing, serial log). The Pico W datasheet says a second source on VSYS needs its own Schottky diode (or P-FET oriented as ideal diode) so neither supply back-powers the other, and names three AA cells as the example.",
+   "components": [
+    "Q1",
+    "pico1",
+    "J3",
+    "Q2",
+    "R2"
+   ],
+   "nets": [
+    "BAT_RAW",
+    "Net-(Q1-D)",
+    "WAKE",
+    "unconnected-(pico1-VBUS-Pad40)"
+   ],
+   "evidence": [
+    {
+     "url": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+     "quote": "with the diodes preventing either supply from back-powering the other"
+    },
+    {
+     "url": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+     "quote": "will three AA series cells (~3.0 V to ~4.8 V)"
+    },
+    {
+     "url": "https://github.com/c0de111/tinta/blob/1ec4a5badc6d593cf019ad99f08d422a7f61d101/firmware/c/power.c",
+     "quote": "gpio_put(GATE_PIN, 1);"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K14",
+  "board": "tinta-l2",
+  "repo": "c0de111/tinta",
+  "ref": "1ec4a5badc6d593cf019ad99f08d422a7f61d101",
+  "root_schematic": "hardware/circuit/tinta_l2.kicad_sch",
+  "root_pcb": "hardware/circuit/tinta_l2.kicad_pcb",
+  "claim": {
+   "title": "RV-3028 open-drain INT pulled up to the raw battery, above its VDD+0.3 V output rating",
+   "message": "U4.2 (~INT, open-drain output) sits directly on net WAKE, which R1 (1M, R1.1 BAT_RAW / R1.2 WAKE) pulls to the 3xAA/AAA pack (up to ~4.8 V fresh). U4.7 VDD is on 3V3 (3.3 V when the Pico runs, 0 V while the Pico is switched off; the chip then runs from VBACKUP = RTC_VBAT ~ BAT_RAW minus a 1N4148 drop). The RV-3028 absolute maximum for an output pin is VDD + 0.3 V, so the idle-high INT pin sees roughly 1.2 V or more beyond its rating whenever the device is running, and more while VDD is off. The other wake sources (buttons, ST25 GPO) are isolated by BAT54J diodes; the RTC INT is not. With the 1M pull-up the clamp current is small, which is why units work, but the pin is outside its absolute rating continuously.",
+   "components": [
+    "U4",
+    "R1"
+   ],
+   "nets": [
+    "WAKE",
+    "BAT_RAW",
+    "3V3"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.microcrystal.com/fileadmin/Media/Products/RTC/App.Manual/RV-3028-C7_App-Manual.pdf",
+     "quote": "Interrupt Output; open-drain; active LOW; requires pull-up resistor when used"
+    },
+    {
+     "url": "https://www.microcrystal.com/fileadmin/Media/Products/RTC/App.Manual/RV-3028-C7_App-Manual.pdf",
+     "quote": "VDD +0.3"
+    }
+   ]
+  }
+ }
+]

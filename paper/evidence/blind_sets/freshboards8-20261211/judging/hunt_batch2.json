@@ -1,0 +1,160 @@
+[
+ {
+  "board": "mwgen-g1",
+  "title": "XC6204 (SOT-89-5) wired with SOT-25 pinout: VIN on NC pad, VIN pad floating, on all three 3.3 V regulators",
+  "parts": [
+   "U405",
+   "U302",
+   "U202"
+  ],
+  "nets": [
+   "+5V",
+   "/MCU/VCC_MCU",
+   "/PLL/VCC_PLL",
+   "VCC_fREF",
+   "unconnected-(U405-NC-Pad4)",
+   "unconnected-(U302-NC-Pad4)",
+   "unconnected-(U202-NC-Pad4)"
+  ],
+  "what": "U405, U302 and U202 are XC6204 LDOs in SOT-89-5_Handsoldering. The netlist wires pin 1 as VIN on net +5V and leaves pin 4 as NC (unconnected-(U405-NC-Pad4) etc.), VSS pin 2, CE pin 3, VOUT pin 5. That is the SOT-25 numbering. Torex's pin table for SOT-89-5 is VIN = pin 4, NC = pin 1 (SOT-25: VIN 1, NC 4). So the 5 V rail lands on the NC pad and the real VIN pad floats: U405 (3.3 V for MCU, TCA9535, RS485), U202 (3.3 V for the Si53301/clock-reference rail) and U302 (one of the two LDOs on the LMX2572 3.3 V rail) get no input. The MCU rail is dead, so the board cannot run. The PCB confirms it reached copper: pad 1 of each footprint is on net +5V with pinfunction VIN, pad 4 is on an unconnected-* net.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://static.chipdip.ru/lib/819/DOC011819108.pdf",
+    "quote": "1 4 1 VIN Input (columns SOT-25, SOT-89-5, USP-6B); 4 1 2,4 NC No Connection"
+   },
+   {
+    "url": "https://store.comet.bg/download-file.php?id=8294",
+    "quote": "SOT-25 SOT-89-5 USP-6B: VIN 1/4/1, NC 4/1/2,4"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "gas-sensor-rs485",
+  "title": "LT1785 RS485 transceiver powered from 3.3 V; datasheet requires 4.75-5.25 V",
+  "parts": [
+   "U7"
+  ],
+  "nets": [
+   "+3.3V",
+   "RS485-A",
+   "RS485-B",
+   "UART_TX",
+   "UART_RX"
+  ],
+  "what": "U7 LT1785xS8 pin 8 (VCC) is on net +3.3V (netlist: net '+3.3V' contains U7.8(VCC)). The LT1785 datasheet gives the supply pin spec as 4.75 V <= VCC <= 5.25 V and all its limits (driver VOD, receiver thresholds, VOH 3.5 V) are at VCC = 5 V. A +5V rail exists on the board (U4 OKI-78SR output, feeds U5), so it could have been used. At 3.3 V the driver differential output and receiver are outside the specified range, so RS-485 levels and noise margin are not guaranteed.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://extranet.mandieselturbo.com/electronics/datasheets/Linear%20Technology/LT1785/Old/178591is.pdf",
+    "quote": "For RS422 or RS485 operation 4.75V ≤ VCC ≤ 5.25V."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "gas-sensor-rs485",
+  "title": "AD8676 on single 24 V supply with 0-3.3 V inputs, below its input voltage range",
+  "parts": [
+   "U9",
+   "R17",
+   "R15",
+   "R19",
+   "R20",
+   "R16",
+   "R18"
+  ],
+  "nets": [
+   "+24V",
+   "Net-(U9A-+)",
+   "Net-(U9B-+)",
+   "U_Out_CO",
+   "U_Out_NO",
+   "analog_PWM_CO",
+   "analog_PWM_NO"
+  ],
+  "what": "U9 AD8676 has V+ on +24V (U9.8) and V- on GND (U9.4). Both channels are non-inverting x3.2 stages (R19 2.2k / R20 1k, R16 2.2k / R18 1k) driven by the filtered MCU PWM, 0 to 3.3 V, i.e. inputs at 0 V up to 3.3 V and feedback node at Vout/3.2. The AD8676 is not a rail-to-rail-input part: its guaranteed Input Voltage Range is +-3.0 V at +-5 V supplies and +-12.5 V at +-15 V, about 2 to 2.5 V short of each rail. With V- = 0 V the inputs must therefore stay above roughly 2 to 2.5 V, so most of the 0-3.3 V PWM range (and the 0-10 V output span it is meant to produce) is outside the guaranteed range, with no linearity or CMRR guarantee. Inferred from the datasheet table; not bench-measured.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.omo-ic.com/pdf/745428/AD8676BRZ/P4-P6.html",
+    "quote": "Input Voltage Range −12.5 +12.5 V (VS = ±15 V); −3.0 +3.0 V (VS = ±5 V)"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "gas-sensor-rs485",
+  "title": "Status LED D2 is a 940 nm infrared emitter, invisible to the eye",
+  "parts": [
+   "D2",
+   "R13"
+  ],
+  "nets": [
+   "LED",
+   "Net-(D2-A)"
+  ],
+  "what": "D2 is IR26-21C_L110_TR8 (netlist value; the schematic symbol's description is '940nm, 20 deg, Infrared LED, 1206'), driven from MCU PC6 through R13 100R. The README says 'a single LED used for showing communication or error state' for the user, which an IR emitter cannot do visibly (it is visible only on a phone camera). The electrical drive is fine (about 20 mA); the part is the wrong type for a status indicator.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.digikey.ca/en/products/detail/everlight-electronics-co-ltd/IR26-21C-L110-TR8/2675848",
+    "quote": "Infrared (IR) Emitter 940nm 1.2V 65mA 1mW/sr @ 20mA 20° 1206 (3216 Metric)"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "mwgen-g1",
+  "checked": "All 378 parts reviewed by net: power entry (5 V, polyfuse/TVS), 3 XC6204 + AP2112K + LT1461 regulators, LMX2572 pins 1-40 against TI pin table and decoupling, Si53301 pins 1-33 against datasheet (bank VDDO, LOS polarity, OE/CLK_SEL pulls, SFOUT), TCA9535RTW pins, EFM32PG22 supply/DCDC (2.2 uH + 4.7 uF matches reference), SWD 10-pin header, RS485, TC2-1T+ footprint pad mapping (custom footprint, consistent), TSV914, 74LVC1G66; loop filter, ferrite, fuse and RF bias parts are 'TODO' placeholders so not judged",
+  "defects": 1
+ },
+ {
+  "board": "nudac",
+  "checked": "Full netlist: USB-C CC/D+/D-/VBUS, TPS2065C switch, both MCP1812 LDOs (pin 4 NC is per datasheet), M482 power/reset/USB/I2S/I2C pins, NAU88L25 all 32 pins vs datasheet table (duplicate CPOUTN pin 14 is real), supply ranges (VDDMIC 2.5-5 V, VDDB <=3.6 V, VDDA 1.8 V), jack wiring, level shifter, VDDIO jumper (intentional PA0-PA3 domain)",
+  "defects": 0
+ },
+ {
+  "board": "gas-sensor-rs485",
+  "checked": "Full netlist: 24 V to 5 V (OKI-78SR) to 3.3 V (AP2127 pinout verified), STM32G031 LQFP32 pins, both MCP6002 potentiostat stages, AD8676 output stages, LT1785 pins and supply, SM712 TVS, SHT4x pinout and I2C pull-ups, DIP/pot inputs, SWD header, PCB check that parts are on copper",
+  "defects": 3
+ },
+ {
+  "board": "eternal-keypad",
+  "checked": "Full netlist: Pro Micro pin map vs matrix (rows 0-4, cols 0-7, no duplicate switch positions), 36 diode orientations (COL2ROW), WS2812B pinout and chain, reset switch, battery/power switch to RAW, bridged RGB jumper",
+  "defects": 0
+ },
+ {
+  "board": "mwgen-g1",
+  "suspected": "U302 (XC6204) and U303 (AP2112K) outputs are tied together on /PLL/VCC_PLL with no ballast, both enabled by PLL_CE; parallel LDOs share current poorly (reduced margin, not shown to fail)"
+ },
+ {
+  "board": "mwgen-g1",
+  "suspected": "U404 value field is 'SN75176AD' (5 V-only part) while symbol/datasheet field is SN75HVD11 (3.3 V) and it sits on the 3.3 V /MCU/VCC_MCU rail; if the BOM follows the value field the RS485 transceiver would be out of its supply range"
+ },
+ {
+  "board": "mwgen-g1",
+  "suspected": "Q501/Q502 are named BFP181 (SOT-143 package) but use a 3-pin SOT-23 footprint with B-E-C pinout (the BFR181 pinout); they are used as diode-connected limiter pairs on the REFIN secondary, so a wrong-package part would not mount"
+ },
+ {
+  "board": "nudac",
+  "suspected": "D1 APA-104-2020-5mA pin order (1 DIN, 2 VDD, 3 DOUT, 4 VSS) could not be checked: no datasheet for this exact part was found; the firmware in the repo drives it, which suggests it was tested"
+ },
+ {
+  "board": "gas-sensor-rs485",
+  "suspected": "RS485 has no bias network; plain LT1785 receiver threshold is +-200 mV (only the 'A' grade guarantees fail-safe), BOM does not say which grade; idle-bus output state may be undefined"
+ },
+ {
+  "board": "eternal-keypad",
+  "suspected": "WS2812B VDD comes from the controller VCC; on a 3.3 V controller (nice!nano) that is below the part's 3.7 V minimum, but a JP1 cut-off jumper exists and this is common practice, so not listed as a defect"
+ }
+]

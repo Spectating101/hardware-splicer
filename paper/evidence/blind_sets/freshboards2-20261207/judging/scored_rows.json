@@ -1,0 +1,367 @@
+[
+ {
+  "id": "G01",
+  "board": "4dapter",
+  "title": "N64 data line has no pull-up to 3.3 V",
+  "standing": "disputed",
+  "hs": "not a defect",
+  "judge": "harmless by design",
+  "conf": "medium",
+  "open": null
+ },
+ {
+  "id": "G02",
+  "board": "4dapter",
+  "title": "GameCube data line has no pull-up to 3.3 V",
+  "standing": "disputed",
+  "hs": "harmless by design",
+  "judge": "harmless by design",
+  "conf": "high",
+  "open": [
+   "No quote shows that GameCube support is unused. Quote 1 lists other consoles but does not exclude GameCube, and quote 3 only gives the N64 pin.",
+   "No quote shows that J4 is left unconnected, or that external wiring provides the pull-up to 3.3 V. Quote 2 concerns a 1x3 header and does not establish anything about the 5-pin J4."
+  ]
+ },
+ {
+  "id": "G03",
+  "board": "ataboy-rev6",
+  "title": "DD7 is pulled up to +5V, but ATA requires a host pull-down on DD7",
+  "standing": "disputed",
+  "hs": "harmless by design",
+  "judge": "harmless by design",
+  "conf": "high",
+  "open": [
+   "No evidence shows that an undriven bus reaches the controller as 0xFF through U1 and R32 to R39, including U1's direction and enable control at read time.",
+   "No evidence shows that the quoted firmware version is the one running on this board."
+  ]
+ },
+ {
+  "id": "G04",
+  "board": "bombercat",
+  "title": "USB-C plug has a 5.1k pull-down on VCONN as well as on CC",
+  "standing": "upheld",
+  "hs": "confirmed defect",
+  "judge": "not a defect",
+  "conf": "high",
+  "open": [
+   "No quote states that 5.1k to GND is the Rd value.",
+   "No quote or netlist line shows that the plug's CC and VCONN contacts mate with the receptacle's CC1 and CC2, so that the host sees Rd on both."
+  ]
+ },
+ {
+  "id": "G05",
+  "board": "card-sized-midi-controller",
+  "title": "ATmega328P AVCC (pin 18) is not connected",
+  "standing": "upheld",
+  "hs": "unconfirmed",
+  "judge": "real defect",
+  "conf": "high",
+  "open": null
+ },
+ {
+  "id": "G06",
+  "board": "card-sized-midi-controller",
+  "title": "USB-C power input has no CC pull-down resistors",
+  "standing": "upheld",
+  "hs": "confirmed defect",
+  "judge": "real defect",
+  "conf": "high",
+  "open": []
+ },
+ {
+  "id": "G07",
+  "board": "catsniffer",
+  "title": "SX1262 exposed pad (ground) is not connected",
+  "standing": "upheld",
+  "hs": "schematic only",
+  "judge": "schematic only",
+  "conf": "high",
+  "open": null
+ },
+ {
+  "id": "G08",
+  "board": "catsniffer",
+  "title": "Rd fitted on VCONN as well as CC of the USB-C plug",
+  "standing": "upheld",
+  "hs": "confirmed defect",
+  "judge": "not a defect",
+  "conf": "high",
+  "open": [
+   "R1 pin 1 and R2 pin 1 are not shown on GND. The GND member list is truncated ('and 62 more').",
+   "The values and fitted status of R1 and R2 are not shown, because their component lines are not included."
+  ]
+ },
+ {
+  "id": "G09",
+  "board": "catsniffer",
+  "title": "RF switch U2 has no connection for its ground paddle",
+  "standing": "upheld",
+  "hs": "unconfirmed",
+  "judge": "could not verify",
+  "conf": "low",
+  "open": null
+ },
+ {
+  "id": "G10",
+  "board": "catsniffer",
+  "title": "External 22 pF load capacitors on the CC1352 48 MHz crystal",
+  "standing": "disputed",
+  "hs": "not a defect",
+  "judge": "not a defect",
+  "conf": "medium",
+  "open": null
+ },
+ {
+  "id": "G11",
+  "board": "freeeeg32",
+  "title": "BOOT0 button SW1 connects to ACC_12_CS, which has no supply on this board",
+  "standing": "schematic only",
+  "hs": "schematic only",
+  "judge": "not a defect",
+  "conf": "high",
+  "open": null
+ },
+ {
+  "id": "G12",
+  "board": "hacker-pager",
+  "title": "Magnetic buzzer switched by Q5 has no flyback diode",
+  "standing": "upheld",
+  "hs": "confirmed defect",
+  "judge": "real defect",
+  "conf": "high",
+  "open": [
+   "That firmware or any other source actually switches Q5; the net name BUZZER_PWM does not establish this behaviour.",
+   "The identity and datasheet ratings of the fitted Q5, including maximum drain-source voltage and avalanche capability (the BOM gives only a generic value and the code C20917)."
+  ]
+ },
+ {
+  "id": "G13",
+  "board": "hacker-pager",
+  "title": "Buzzer MOSFET gate floats while the ESP32 is in reset",
+  "standing": "disputed",
+  "hs": "confirmed defect",
+  "judge": "real defect",
+  "conf": "medium",
+  "open": [
+   "A statement that IO35 is high-impedance with no internal pull during reset (quote 1 lacks column headers and any explanation).",
+   "The state of IO35 after reset and before firmware configures it."
+  ]
+ },
+ {
+  "id": "G14",
+  "board": "hacker-pager",
+  "title": "RTC powered from VSYS while its I2C bus is pulled up only to 3.3 V",
+  "standing": "disputed",
+  "hs": "unconfirmed",
+  "judge": "real defect",
+  "conf": "low",
+  "open": null
+ },
+ {
+  "id": "G15",
+  "board": "lattice-featherwing",
+  "title": "U2 is a 3.3 V regulator feeding the FPGA's 1.2 V core and PLL rail",
+  "standing": "upheld",
+  "hs": "confirmed defect",
+  "judge": "could not verify",
+  "conf": "low",
+  "open": [
+   "The voltage on /VCC: it is supplied from off the board, and no quote states it.",
+   "U2's behaviour when its input is below or near its set output (dropout figure or output tracking the input), so the actual voltage on /VCC1_2V is not established."
+  ]
+ },
+ {
+  "id": "G16",
+  "board": "lattice-featherwing",
+  "title": "CRESET_B has no pull-up resistor",
+  "standing": "disputed",
+  "hs": "confirmed defect",
+  "judge": "harmless by design",
+  "conf": "medium",
+  "open": [
+   "No quote shows that the iCE40 Ultra document covers the ICE5LP1K-SG48ITR.",
+   "Nothing shows that the off-board host or its firmware leaves A4 undriven or high-impedance at power-up, reset or configuration. Quote 1 allows active external drive instead of a pull-up."
+  ]
+ },
+ {
+  "id": "G17",
+  "board": "nabucasa-yellow",
+  "title": "R54 (0R) bridges the USB power-enable inverter, so the USB-A power switch cannot be enabled",
+  "standing": "upheld",
+  "hs": "unconfirmed",
+  "judge": "harmless by design",
+  "conf": "medium",
+  "open": null
+ },
+ {
+  "id": "G18",
+  "board": "nabucasa-yellow",
+  "title": "PoE input negative (VSS) is the same net as the isolated secondary ground",
+  "standing": "schematic only",
+  "hs": "schematic only",
+  "judge": "not a defect",
+  "conf": "high",
+  "open": null
+ },
+ {
+  "id": "G19",
+  "board": "nabucasa-yellow",
+  "title": "No pull-up resistors on the I2C bus (/SDA, /SCL)",
+  "standing": "disputed",
+  "hs": "harmless by design",
+  "judge": "harmless by design",
+  "conf": "medium",
+  "open": [
+   "Quotes 1 and 2 are not shown to be in the same pin configuration node, so it is not proven that the pull-up applies to GPIO22/23.",
+   "It is not proven that the I2C bus driver references and applies this pin configuration."
+  ]
+ },
+ {
+  "id": "G20",
+  "board": "nabucasa-yellow",
+  "title": "PoE output back-feeds the DC-jack sense optocoupler through Q1, disabling the PoE converter",
+  "standing": "disputed",
+  "hs": "schematic only",
+  "judge": "harmless by design",
+  "conf": "medium",
+  "open": null
+ },
+ {
+  "id": "G21",
+  "board": "nabucasa-yellow",
+  "title": "Two RTCs are both fitted on the same crystal and I2C address",
+  "standing": "disputed",
+  "hs": "harmless by design",
+  "judge": "harmless by design",
+  "conf": "high",
+  "open": [
+   "Nothing ties the 'Only assemble one!' note to U21 and U25.",
+   "Nothing shows that either U21 or U25 is DNP. Quote 2 does not identify its part, and under the standing facts both parts are fitted."
+  ]
+ },
+ {
+  "id": "G22",
+  "board": "nabucasa-yellow",
+  "title": "Hub over-current inputs for ports 2 to 4 are tied low (asserted)",
+  "standing": "disputed",
+  "hs": "not a defect",
+  "judge": "not a defect",
+  "conf": "high",
+  "open": null
+ },
+ {
+  "id": "G23",
+  "board": "nanoupdi",
+  "title": "CH340E V3 is driven by the external 3.3 V regulator when VCC is switched to 5 V",
+  "standing": "disputed",
+  "hs": "unconfirmed",
+  "judge": "real defect",
+  "conf": "medium",
+  "open": null
+ },
+ {
+  "id": "G24",
+  "board": "oneincheye",
+  "title": "IMX283 XCLR is released by a bare pull-up to +1V8 before the +2V9 analog rail is up",
+  "standing": "disputed",
+  "hs": "unconfirmed",
+  "judge": "could not verify",
+  "conf": "low",
+  "open": null
+ },
+ {
+  "id": "G25",
+  "board": "pocketmage-v36-keyboard",
+  "title": "Battery connector U6 is wired opposite to its pin names (reverse battery polarity)",
+  "standing": "disputed",
+  "hs": "unconfirmed",
+  "judge": "could not verify",
+  "conf": "medium",
+  "open": null
+ },
+ {
+  "id": "G26",
+  "board": "recurboy",
+  "title": "MCP3008 runs from 5 V, so DOUT drives 5 V into the Raspberry Pi MISO pin",
+  "standing": "upheld",
+  "hs": "confirmed defect",
+  "judge": "real defect",
+  "conf": "high",
+  "open": [
+   "No quote gives the Raspberry Pi GPIO absolute maximum input voltage or says the pins are not 5 V tolerant, so overstress is not shown.",
+   "No quote establishes that the off-board source on the +5V net (such as the Pi through J8 pin 2) actually supplies about 5 V. The net and pin names only indicate it."
+  ]
+ },
+ {
+  "id": "G27",
+  "board": "recurboy",
+  "title": "SW1 is on GPIO7 (SPI0 CE1), which the SPI0 bus used by the ADC claims by default",
+  "standing": "disputed",
+  "hs": "harmless by design",
+  "judge": "could not verify",
+  "conf": "low",
+  "open": [
+   "No quote shows that the quoted software is what runs on this board or that the GPIO7 setup call is executed. The pin list in quote 2 does not say what is done with those pins.",
+   "No quote shows that setting GPIO7 as an input overrides or releases the SPI0 CE1 claim, or that the claim is not reapplied later, for example when spidev0.0 is opened or used."
+  ]
+ },
+ {
+  "id": "G28",
+  "board": "sonatino",
+  "title": "Q5 gate (/VIN) floats on the built board, so the USB input P-FET is not turned on",
+  "standing": "schematic only",
+  "hs": "schematic only",
+  "judge": "real defect",
+  "conf": "medium",
+  "open": null
+ },
+ {
+  "id": "G29",
+  "board": "sonatino",
+  "title": "WM8782 left and right input op-amp outputs are tied together",
+  "standing": "upheld",
+  "hs": "confirmed defect",
+  "judge": "could not verify",
+  "conf": "low",
+  "open": [
+   "No WM8782 datasheet quote shows that AINOPL and AINOPR are separate op-amp outputs, or that AINL and AINR are their summing inputs. The netlist types these pins only as passive or input.",
+   "Nothing shows that both internal op-amps are active and driving in this board's configuration."
+  ]
+ },
+ {
+  "id": "G30",
+  "board": "sonatino",
+  "title": "U10 unused select input S2 is left floating",
+  "standing": "disputed",
+  "hs": "harmless by design",
+  "judge": "real defect",
+  "conf": "medium",
+  "open": [
+   "No quote shows that S2 controls only channel 2 and is independent of the channel 1 path. Quote 1 describes nB0/nA connection and termination without saying how S1 or S2 selects it, and pin names alone do not establish this.",
+   "No quote shows that toggling of the unused channel 2 cannot couple into or disturb channel 1."
+  ]
+ },
+ {
+  "id": "G31",
+  "board": "system76-launch",
+  "title": "USB 2.0 D+/D- are crossed between the hub and both Type-A ports (J2, J3) unless PortSwap is configured",
+  "standing": "disputed",
+  "hs": "harmless by design",
+  "judge": "harmless by design",
+  "conf": "high",
+  "open": [
+   "U5 and U8 internally connect pin 3 to pin 4 and pin 1 to pin 6.",
+   "The launch_3 firmware applies to this board and revision and is programmed into U1."
+  ]
+ },
+ {
+  "id": "G32",
+  "board": "universal-serial-adapter",
+  "title": "CH340G V3 capacitor C9 is not fitted, leaving V3 open in the default 5 V configuration",
+  "standing": "schematic only",
+  "hs": "schematic only",
+  "judge": "real defect",
+  "conf": "medium",
+  "open": null
+ }
+]

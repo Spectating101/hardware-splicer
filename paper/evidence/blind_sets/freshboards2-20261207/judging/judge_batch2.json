@@ -1,0 +1,242 @@
+[
+ {
+  "id": "G17",
+  "board": "nabucasa-yellow",
+  "verdict": "harmless by design",
+  "impact": null,
+  "schematic_evidence": "board.net: R54 pins \"Net-(Q4-C)\" and \"/USB/USB_PWR_EN\"; U9 pin 4 EN on Net-(Q4-C); Q4 pin 3 C on Net-(Q4-C); R55 pin 2 and U7 pin 47 ~{PWRB[1]} on /USB/USB_PWR_EN. Wiring as claimed. Component property Config: R54 \"+AP2181\", Q4 \"+AP2191\", R55 \"+AP2191\", R61 (10k EN pull-up to +5V) \"+AP2191\"; U9 value AP2191W, PartNumber AP2191WG-7.",
+  "datasheet_evidence": {
+   "url": "https://static.chipdip.ru/lib/349/DOC012349064.pdf",
+   "quote": "Active Low (AP2181) or Active High (AP2191) Enable"
+  },
+  "built_board_evidence": "PCB nets match board.net (R54 1=Net-(Q4-C), 2=/USB/USB_PWR_EN). PCB footprints carry no dnp attribute, so fitted/unfitted is decided only by the schematic Config tag. The fitted switch is AP2191WG-7 (active-high EN), so the Q4+R55+R61 inverter is the intended path and R54 is the alternative for an AP2181 (active-low EN) variant. No BOM or pick-and-place file in the repo to confirm R54 is empty.",
+  "public_evidence": "No commit or issue in NabuCasa/yellow touches R54/Q4. Shipped Yellow USB-A ports work, which would not be true with R54 fitted beside Q4.",
+  "confidence": "medium",
+  "notes": "The checker treated variant-exclusive parts as simultaneously fitted. The Config property (+AP2181 vs +AP2191) is the project's variant selector; R54 and the Q4/R55/R61 inverter are mutually exclusive. Confidence is medium because the fitted state of R54 is inferred from the Config tag and part number, not from a BOM."
+ },
+ {
+  "id": "G18",
+  "board": "nabucasa-yellow",
+  "verdict": "not a defect",
+  "impact": null,
+  "schematic_evidence": "board.net lists U23 pins 23/24 (VSS) and FB2 pin 2 on net \"GND\", but the schematic uses a separate power:GNDS symbol on the PoE sheet (src/PoE.kicad_sch lines ~3595, 5115, 5835, 6332, 6641 place power:GNDS). board.net contains zero occurrences of \"GNDS\", so the netlist export folded GNDS into GND. Intended topology: GNDS = PoE input negative (VSS), GND1 = primary ground (MP8008 RTN/GND pins 9,20,21; T1 pin 2; U28 pin 3; U24 pin 3), GND = isolated secondary (T1 pin 6, U29 pin 3).",
+  "datasheet_evidence": {
+   "url": "https://www.farnell.com/datasheets/2914991.pdf",
+   "quote": "VSS: Negative power supply terminal from PoE input power rail."
+  },
+  "built_board_evidence": "board.kicad_pcb has a distinct net GNDS (net 347) holding only PoE-input pads: U23 pads 23/24/25, FB2 pad 2, C76/C79 pad 1, R24 pad 1, R42 pad 1, D18 pad 2. U23 pads 4,9,12,14-17,20-22,28,29 are on GND1 (net 20), T1 pin 6 and U29 pin 3 on GND. C114/C115 bridge GND1 to GND (isolation capacitors). No pad is shared between GNDS/GND1 and GND.",
+  "public_evidence": "Schematic text labels '1.5kV Isolation' on PoE.kicad_sch (line 3379) and Yellow.kicad_sch. Commit 63315776 'Adjust GND/GND1 planes' confirms the two-plane intent. No issue reports a PoE isolation failure.",
+  "confidence": "high",
+  "notes": "False positive caused by the netlist export merging GNDS into GND. On the real schematic and PCB, VSS sits on GNDS (reaches GND1 through the MP8008 internal hot-swap), and the secondary GND is isolated by T1 and the TCMT1107 optocouplers."
+ },
+ {
+  "id": "G19",
+  "board": "nabucasa-yellow",
+  "verdict": "harmless by design",
+  "impact": "Bus has no external pull-ups; rise time relies on 33-73 kohm SoC pull-ups, slower than the 1 us I2C standard-mode limit, but the bus works at 100 kHz with short traces.",
+  "schematic_evidence": "board.net: /SDA = U1 pin 46 (GPIO22), U12 pin 11, U20 pin 8, U21 pin 5, U25 pin 5, TP12; /SCL = U1 pin 47 (GPIO23), U12 pin 12, U20 pin 9, U21 pin 6, U25 pin 6, TP11. No resistor on either net. Claim true.",
+  "datasheet_evidence": {
+   "url": "https://pip.raspberrypi.com/documents/RP-008168-DS-cm4-datasheet.pdf",
+   "quote": "GPIO2 and GPIO3 have 1.8kΩ pull up resistors."
+  },
+  "built_board_evidence": "PCB nets identical; no resistor pad on net 257 (/SDA) or 256 (/SCL). Firmware compensates: Home Assistant OS Yellow device tree (home-assistant/operating-system, board/raspberrypi/yellow/patches/linux/0001-...) sets i2c6_pins: brcm,pins <22 23>; brcm,function ALT5; brcm,pull <BCM2835_PUD_UP>, and i2c6 hosts the PCM5121 at 0x4c. CM4 datasheet table gives internal pull-up RPU 33/47/73 kohm min/typ/max.",
+  "public_evidence": "No Yellow issue or commit adds I2C pull-ups.",
+  "confidence": "medium",
+  "notes": "Missing external pull-ups are real, but the shipped OS enables the SoC pull-up on GPIO22/23. Spec-wise an internal 47 kohm pull-up gives about 2 us rise at 50 pF (I2C standard mode allows 1 us), so it is marginal but it works in the field."
+ },
+ {
+  "id": "G20",
+  "board": "nabucasa-yellow",
+  "verdict": "harmless by design",
+  "impact": null,
+  "schematic_evidence": "board.net: Q1 pin 1 +12V, pin 5 /Power/DC_IN_F, pin 4 Net-(D3-A); R26 pin 1 Net-(D3-A); U24 pin 1 /Power/DC_IN_F, pin 4 Net-(R47-Pad1); R47 pin 2 /PoE/POE_EN. Wiring as claimed. But Config tags: Q1 \"-PoE\", R26 \"-PoE\", D3 \"-PoE\", C52 \"-PoE\" versus U24, U23, D2 (B340LB, DC_IN_F to +12V) \"+PoE\". The two sets are alternatives.",
+  "datasheet_evidence": {
+   "url": null,
+   "quote": null
+  },
+  "built_board_evidence": "PCB footprints for Q1, R26, D3 have 3D model 'hide' set (commit 1227b647 'Set 3D visibility for PoE variant'), U24/D2 do not. In the PoE build the DC jack reaches +12V through diode D2, not Q1, so +12V cannot back-feed DC_IN_F or light U24 through a MOSFET. In the non-PoE build U24 and the MP8008 are not fitted.",
+  "public_evidence": "Commit 1227b647 (2023-04-06) set 3D visibility per variant. README: 'Gigabit Ethernet with assembly option for PoE+'.",
+  "confidence": "medium",
+  "notes": "Claim assumes Q1 and U24 are fitted together; the project's Config variant system makes them mutually exclusive. No part rating is involved, so no datasheet quote applies. Medium because fitted state is inferred from Config tags."
+ },
+ {
+  "id": "G21",
+  "board": "nabucasa-yellow",
+  "verdict": "harmless by design",
+  "impact": null,
+  "schematic_evidence": "board.net: U21 and U25 both on Net-(U21-OSCI)/Net-(U21-OSCO), /SDA, /SCL, Net-(U21-VDD). Component data: U21 PCF85063AT with no Config tag (fitted); U25 PCF8563TS with property Config = DNP (ControlRTC.kicad_sch line ~4735).",
+  "datasheet_evidence": {
+   "url": "https://people.ece.cornell.edu/land/courses/ece4760/FinalProjects/s2012/aab85_tz54/aab85_tz54/datasheets/PCF8563.pdf",
+   "quote": "Read: A3h (10100011) Write: A2h (10100010)"
+  },
+  "built_board_evidence": "PCB: U25 footprint has the 3D model hidden (same marker as other unfitted parts); U21 shown. Both pads wired as in the netlist, so U25 is an unpopulated alternate footprint.",
+  "public_evidence": "No issue or commit reports an RTC address clash.",
+  "confidence": "high",
+  "notes": "U25 is explicitly marked DNP in its Config field. PCF8563 address 0x51 confirmed (A2h/A3h); I could not retrieve the PCF85063A datasheet to confirm its address, but it is not needed because only one RTC is fitted."
+ },
+ {
+  "id": "G22",
+  "board": "nabucasa-yellow",
+  "verdict": "not a defect",
+  "impact": null,
+  "schematic_evidence": "board.net U7 (FE1.1): pin 1 ~{OVCB[2]} GND, pin 5 ~{OVCB[3]} GND, pin 7 ~{OVCB[4]} GND, pin 8 ~{PWRB[4]} GND, pins 2/4 ~{PWRB[2]}/~{PWRB[3]} unconnected, pin 47 ~{PWRB[1]} to USB_PWR_EN, pin 48 ~{OVCB[1]} to ~{USB_OC}. J4 stacked USB-A uses hub ports 1 and 2 with one shared VBUS_OUT from U9.",
+  "datasheet_evidence": {
+   "url": "https://atta.szlcsc.com/upload/public/pdf/source/20260126/C0F9BB51662521C94637C740F6B04B61.pdf",
+   "quote": "only OVCB[1] is functional, and all the other pins (OVCB[4:2]) should be tied to ground."
+  },
+  "built_board_evidence": "PCB nets identical (pad 8 PWRB[4] on GND).",
+  "public_evidence": "Datasheet section: with PWRB[4] tied to ground the hub selects Ganged Power Control and Global Over-Current Protection; OVCB[4:2] must be grounded and PWRB[3:2] left unconnected. Yellow is wired exactly this way.",
+  "confidence": "high",
+  "notes": "The wiring the checker flagged is the datasheet's prescribed ganged-mode configuration, not a fault."
+ },
+ {
+  "id": "G23",
+  "board": "nanoupdi",
+  "verdict": "real defect",
+  "impact": "Off-datasheet V3 connection in 5 V mode (two 3.3 V sources joined); no failure reported and the product works, so low impact.",
+  "schematic_evidence": "board.net: U1 pin 10 (V3) on +3V3; R4 0R pins on +3V3 and /VOUT; VREG1 (AP2112K-3.3) pin 5 VOUT on /VOUT, VIN on +5V; SW1 pin 2 (common) on VCC, pin 1 on +3V3, pin 3 on +5V; U1 pin 7 VCC on VCC. In the 5 V switch position VCC=+5V and V3 is driven by the external LDO.",
+  "datasheet_evidence": {
+   "url": "https://www.wch-ic.com/download/file?id=79",
+   "quote": "the V3 pin should be connected to an external power supply decoupling capacitor with a capacity of 0.1μF"
+  },
+  "built_board_evidence": "PCB nets match. R4 is fitted: README BOM lists R4 0R 1% 0603 (LCSC C21189), not marked DNP; board has C5 100 nF on +3V3. Datasheet states: with VCC 3.3 V, V3 connects to VCC; with VCC 5 V, V3 gets only a 0.1 uF capacitor.",
+  "public_evidence": "No issues in umbertoragone/nanoupdi (commit list to 2026-04-28 shows no change to this).",
+  "confidence": "medium",
+  "notes": "True deviation from the CH340 connection rules, present on the sold board. Whether it ever misbehaves is unknown; the internal and external regulators both target about 3.3 V."
+ },
+ {
+  "id": "G24",
+  "board": "oneincheye",
+  "verdict": "could not verify",
+  "impact": null,
+  "schematic_evidence": "board.net: RST_1V8 = R1 pin 2, TP1, U3 pin K9 (XCLR); R1 (10K) pin 1 on +1V8. U1 (LP5907-1.8) EN and U2 (TPS7A90, +2V9) EN both on CAM_EN. U2 pin 8 NR/SS to C45 (1 uF); U2 SS_CTRL (pin 6) on the same net as IN (pins 9,10). Wiring true.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps7a90.pdf",
+   "quote": "when this pin connects to IN, the charging current for the NR/SS pin is increased to 100µA (typical)"
+  },
+  "built_board_evidence": "PCB nets identical. Calculation: 0.8 V reference x 1 uF / 100 uA = about 8 ms for +2V9 to ramp, versus about 100 us for +1V8. The Raspberry Pi imx283 driver and overlay (rpi-6.12.y) enable all supplies, wait startup-delay-us = 200000 on the camera regulator, then release XCLR with a 1 ms wait, so software never talks to the sensor before supplies settle.",
+  "public_evidence": "Issue #48 'Power ON and OFF sequencing' in will127534/OneInchEye asks the same question; no reply in the thread. Board ships (v2.1) and works with the mainline driver.",
+  "confidence": "low",
+  "notes": "The IMX283 datasheet is under NDA (issue #21), so the requirement that XCLR stay low until all rails are up could not be verified from Sony. The circuit timing facts are verified."
+ },
+ {
+  "id": "G25",
+  "board": "pocketmage-v36-keyboard",
+  "verdict": "could not verify",
+  "impact": null,
+  "schematic_evidence": "board.net: U6 pin 1 (symbol name BATT-) on BAT+, pin 3 (BATT+) on GND, pin 2 NC; BAT+ goes to MP2722 BATT/BATTSNS (U9 pins 14, 12). Wiring as claimed.",
+  "datasheet_evidence": {
+   "url": null,
+   "quote": null
+  },
+  "built_board_evidence": "PCB: U6 footprint CONN-SMD_532610271 pad 1 net BAT+, pad 3 net GND, mounting pads 2. Pin names come from a reused library symbol 'BC-4-3PD' (src einkPDA_keyboard.kicad_sch lines ~180-280: pin 1 BATT-, pin 2 NC, pin 3 BATT+), originally a coin-cell holder, so the labels are not evidence for this 1.25 mm connector. The mating battery cable polarity is not documented in the repo; BOM lists LCSC C2764211 only.",
+  "public_evidence": "Commit 047af07f (2026-08-16) 'Change battery connector on PCB' replaced the earlier JST PH footprint (V3.5 BOM) with this one. No polarity issue found.",
+  "confidence": "medium",
+  "notes": "Needs the physical connector pin-1 definition and the battery lead pinout, neither available. I could not decide whether the symbol label or the PCB net assignment reflects the real battery."
+ },
+ {
+  "id": "G26",
+  "board": "recurboy",
+  "verdict": "real defect",
+  "impact": "The Pi Zero GPIO9 (MISO) input is driven to about 5 V on each ADC read; works until the SoC input clamp or pad degrades, with possible permanent damage.",
+  "schematic_evidence": "board.net: U1 (MCP3008) pin 16 Vdd and pin 15 Vref on +5V; pin 12 Dout on D_OUT; J8 pin 21 (MISO0/GPIO9) on D_OUT. D_OUT has only these two nodes (no divider or level shifter).",
+  "datasheet_evidence": {
+   "url": "https://cdn-shop.adafruit.com/datasheets/MCP3008.pdf",
+   "quote": "High Level Output Voltage VOH 4.1 IOH = -1 mA, VDD = 4.5V"
+  },
+  "built_board_evidence": "PCB: D_OUT net holds only U1 pad 12 and J8 pad 21. +5V comes from Pi header pin 2. Raspberry Pi CM4 datasheet DC table: VIH(gpio) max = VGPIO_VREF (3.3 V). The project README says pots run between +5V and GND and CV inputs are clamped to +5V.",
+  "public_evidence": "No issue or commit changes it; README documents a 5 V ADC design.",
+  "confidence": "high",
+  "notes": "Datasheet comparison: MCP3008 VOH min 4.1 V at VDD 4.5 V versus a 3.3 V GPIO that is not 5 V tolerant. Impact is limited because DOUT is only active during a read, but it is a continuous overvoltage pattern."
+ },
+ {
+  "id": "G27",
+  "board": "recurboy",
+  "verdict": "could not verify",
+  "impact": null,
+  "schematic_evidence": "board.net: J8 pin 24 (CE0/GPIO8) on CS to U1 pin 10; J8 pin 26 (CE1/GPIO7) on BUTTON_IN_1 with SW1 pin 2; SW1 pin 1 on GND. True.",
+  "datasheet_evidence": {
+   "url": "https://raw.githubusercontent.com/raspberrypi/linux/rpi-6.12.y/arch/arm/boot/dts/overlays/README",
+   "quote": "cs1_pin GPIO pin for CS1 (default 7)"
+  },
+  "built_board_evidence": "PCB nets identical. software/ofRecurBoy/bin/data/actionMap.json maps GPIO 7 to playSwitch. The setup guide copies r_e_c_u_r dotfiles/config.txt, which has dtparam=spi=on (both CE0 and CE1 claimed), plus dtoverlay=spi1-3cs for the display. The ADC reading code (incur.h, not in the repo) and the shipped SD image are not available, so I cannot tell whether GPIO7 is read through a path that conflicts.",
+  "public_evidence": "No issue or commit addresses it. Underscores ships assembled units whose README says the play/pause button works.",
+  "confidence": "low",
+  "notes": "The Pi-side fact (default spi=on reserves CE1/GPIO7) is true, but the conflict depends on software configuration not in the repository."
+ },
+ {
+  "id": "G28",
+  "board": "sonatino",
+  "verdict": "real defect",
+  "impact": "P-FET Q5 never turns on, so USB current flows through its body diode with up to about 0.9 V drop and loss of about 0.4 W at the 0.5 A charge current set by R16 (2.4k); board still charges.",
+  "schematic_evidence": "board.net: /VIN = Q5 pin 1 (G), D3 pin 2 (A), J2 pin 3 only; Net-(D2-A) = Q5 pin 2 (S), D3 cathode, D2, U4 (TP4056) pin 4 VCC; Net-(Q5-D) = J3 VBUS pins and Q5 pin 3. No resistor on /VIN.",
+  "datasheet_evidence": {
+   "url": "https://www.diodes.com/datasheet/download/DMP2104LP.pdf",
+   "quote": "Diode Forward Voltage VSD -0.9 V VGS = 0V, IS = -360mA"
+  },
+  "built_board_evidence": "PCB: J2 footprint has attr dnp and exclude_from_bom, so /VIN has no driver; Q5 is fitted. Q5 gate net 7 contains only Q5 G, D3 A, J2 pin 3. DMP2104LP Vgs(th) -0.45 to -1.0 V, so a floating gate is not held on.",
+  "public_evidence": "luminationlabs/Sonatino has 2 commits and no issues.",
+  "confidence": "medium",
+  "notes": "Schottky leakage of D3 pulls the floating gate toward the source side, keeping Q5 off. The intended ideal-diode low-drop path is lost; the body diode still conducts, so function is degraded, not broken."
+ },
+ {
+  "id": "G29",
+  "board": "sonatino",
+  "verdict": "could not verify",
+  "impact": null,
+  "schematic_evidence": "board.net: U15 pins 15 (AINOPR) and 18 (AINOPL) on Net-(U15-AINOPL); pins 16 (AINR) and 19 (AINL) on Net-(U15-AINL); R29 10K input and R30 5.1K feedback on that node. True.",
+  "datasheet_evidence": {
+   "url": "https://static.datasheets.com/doc/18560266-cirrus-logic-wm8782seds-ds.pdf",
+   "quote": "AINOPL Analogue Output Left Channel Internal Op-Amp Output"
+  },
+  "built_board_evidence": "PCB nets identical (nets 103 and 104). README lists the ADC as 'WM8782, mono', so merging both channels is intentional. The only WM8782 datasheet I could get is the 2004 preview (pins 15 AINOPR, 16 AINR, 18 AINOPL, 19 AINL, matching), which neither allows nor forbids paralleling.",
+  "public_evidence": "No issues in repo.",
+  "confidence": "low",
+  "notes": "Two op-amps in parallel on one inverting node can circulate offset-driven current, but the size is unknown without measurement; no datasheet statement or test result found."
+ },
+ {
+  "id": "G30",
+  "board": "sonatino",
+  "verdict": "real defect",
+  "impact": "Floating select input on an unused switch adds a few microamps of supply current at worst (datasheet ICCT up to 15 uA); the unused channel has no connected terminals, so no signal effect.",
+  "schematic_evidence": "board.net: U10 (FSA2269) pin 7 S2 net \"unconnected-(U10-S2-Pad7)\"; pin 10 VCC on +3.3V; pins 3, 4, 6 (2B0, 2B1, 2A) unconnected; S1 on /MIC_LINE_SELECT. True.",
+  "datasheet_evidence": {
+   "url": "https://static.datasheets.com/doc/7094983-fairchild-fsa2269umx-ds.pdf",
+   "quote": "Increase in ICC per Input: Input at 1.8V 7.0 typ, 15.0 max µA"
+  },
+  "built_board_evidence": "PCB pad 7 is an unconnected net; U10 fitted. Datasheet: control input range 0 V to VCC and 'Low-ICCT current over an expanded control input range', but no statement that unused S inputs may float.",
+  "public_evidence": "No issues in repo.",
+  "confidence": "medium",
+  "notes": "Valid CMOS hygiene finding with negligible consequence. I classify it as defect (low impact) because nothing in the project makes the floating input deliberate."
+ },
+ {
+  "id": "G31",
+  "board": "system76-launch",
+  "verdict": "harmless by design",
+  "impact": null,
+  "schematic_evidence": "board.net: U2 (USB7206) pin 14 USB2DN_DP2 on /USB/AR_D-, pin 15 USB2DN_DM2 on /USB/AR_D+; pin 27 DP3 on /USB/AL_D-, pin 28 DM3 on /USB/AL_D+. U5/U8 and J2/J3 pass D-/D+ straight. Ports 1 and 4 (pins 5/6, 34/35) are straight. Crossing confirmed for ports 2 and 3.",
+  "datasheet_evidence": {
+   "url": "https://github.com/system76/launch/blob/04dc963adad49b6c8c81e77382fb644e48d4f98b/pcb/docs/USB7206.pdf",
+   "quote": "PortSwap, which adds per-port programmability to USB differential-pair pin locations."
+  },
+  "built_board_evidence": "PCB nets identical (U2 pad 14 AR_D-, pad 15 AR_D+, pad 27 AL_D-, pad 28 AL_D+). Firmware in system76/qmk_firmware keyboards/system76/launch_1/launch_1.c (submodule commit 30dc4c74): '// DM and DP are swapped on ports 2 and 3' then usb7206_write_reg_8(self, REG_PRT_SWAP, 0x0C) with REG_PRT_SWAP 0xBF8030FA. AN2935 Table 73: PRT_SWAP '1' = D+ associated with the DM pin.",
+  "public_evidence": "pcb/I2C.md in the launch repo: the hub waits for I2C configuration before becoming active, so the swap is applied before enumeration.",
+  "confidence": "high",
+  "notes": "Intentional routing swap compensated by PortSwap bits 2 and 3 (0x0C), set by firmware on every boot before the hub attaches."
+ },
+ {
+  "id": "G32",
+  "board": "universal-serial-adapter",
+  "verdict": "real defect",
+  "impact": "V3 floats (regulator output with no capacitor) in the default 5 V configuration; the CH340G may enumerate unreliably, though the author sells the board and no failure is reported.",
+  "schematic_evidence": "board.net: U1 pin 4 (V3) on Net-(JP24-A) with C9 pin 1 and JP24 pin 1; JP24 pin 2 on VCC; U1 pin 16 on VCC; JP1 pin 1 on +5V, pin 2 on VCC. JP1 is a bridged solder jumper, JP24 an open one (footprint SolderJumper-2 Open).",
+  "datasheet_evidence": {
+   "url": "https://www.wch-ic.com/download/file?id=79",
+   "quote": "the V3 pin should be connected to an external power supply decoupling capacitor with a capacity of 0.1μF"
+  },
+  "built_board_evidence": "PCB: C9 has attr dnp and is absent from hardware/production/bom.csv (only U1 and U5 listed); JP24 footprint is Open, JP1 Bridged. So V3 has no connection on the built board.",
+  "public_evidence": "Issue #2 'More correct application of 3V3' (open, opened 2024-12-21) in AndersBNielsen/Universal-Serial-Adapter describes V3 floating; owner replied he had not dared make the untested production run with V3 tied. Rev 1 (2026-03-18) still DNP.",
+  "confidence": "medium",
+  "notes": "Datasheet requires a V3 decoupling capacitor in 5 V operation (older CH340DS1 says 4700 pF or 0.01 uF). Owner acknowledges and has not closed the issue. Whether this actually fails in use is unreported."
+ }
+]

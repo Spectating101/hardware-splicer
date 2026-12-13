@@ -1,0 +1,265 @@
+[
+ {
+  "board": "thetick",
+  "title": "Q1 reverse-polarity FET gate has no drive path to a positive node",
+  "parts": [
+   "Q1",
+   "R5",
+   "D5"
+  ],
+  "nets": [
+   "Net-(Q1-G)",
+   "Net-(D5-Pad1)",
+   "Net-(U1-VIN)",
+   "GND",
+   "GNDPWR"
+  ],
+  "what": "Q1 (2N7002) is the low-side reverse-polarity switch between GND (Q1.2 source) and GNDPWR (Q1.3 drain). Its gate Q1.1 sits on Net-(Q1-G) with only R5.2. R5.1 goes to Net-(D5-Pad1) which holds only D5.1 (anode of one BAT54C diode; common cathode D5.3 is Net-(U1-VIN)). A diode anode cannot pull the gate up from VIN, so the gate has no path to any positive rail (the v0.2A Zener D1 across the gate was dropped in v0.2B, leaving nothing). Q1 is never enhanced and the whole board return current flows through the 2N7002 body diode (rated ~115-300 mA), with a diode drop; with USB 5V backfeeding the reader supply through D5 the reader return would need channel conduction in the reverse direction, which a gate-off FET cannot give. Upstream issue #22 reports Q1 failing with ~2 V drop at 9 V.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/jkramarz/TheTick/issues/22",
+    "quote": "Q1 (2N7002) goes bad (for VCC=9V, source-drain voltage becomes 2V)"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "issue tracker"
+ },
+ {
+  "board": "thetick",
+  "title": "TPS54202 EN divider starts the converter near 7.7 V, not the 6.4 V the README and the 7-24 V note claim",
+  "parts": [
+   "U1",
+   "R2",
+   "R8"
+  ],
+  "nets": [
+   "Net-(U1-EN)",
+   "Net-(U1-VIN)"
+  ],
+  "what": "EN (U1.5) is set by R2 120k (VIN to EN) and R8 22k (EN to GND). TPS54202 rising EN threshold is 1.21 V typ / 1.28 V max, so start-up is at about 1.21*(1+120/22)-0.7uA*120k = 7.7 V typ (up to ~8.3 V), and shut-off near 7.5 V. The schematic text says '7V - 24V' and the README says the converter 'turn[s] off at approximately at 6V and start[s] at 6.4V' (resistor values were chosen for the LMR51430 of rev 0.1/0.2A). A 2S pack or 7-7.7 V supply will not start the board and the claimed over-discharge cutoff is wrong.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tps54202.pdf",
+    "quote": "V(EN_RISING) Rising 1.21 1.28"
+   },
+   {
+    "url": "https://github.com/jkramarz/TheTick",
+    "quote": "configured to turn off at approximately at 6V and start at 6.4V"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "thetick",
+  "checked": "Power entry (F1, D5 OR-ing, Q1 reverse protection, TPS54202 pins/FB/EN/BOOT/caps, JP7), THVD1410 pinout/DE/RE, 2N7002 AN97055 level shifters, NUP2105L, V_SENSE divider, J3 OLED pinout, ESP32-C3 SuperMini strapping use, R13 termination (DNP, README says optional); read upstream issues and history (hardware pinned at latest hardware commit).",
+  "defects": 2
+ },
+ {
+  "board": "thetick",
+  "suspected": "C5/C3/C4 are 25 V X5R 22 uF (LCSC C45783) on a rail the schematic says runs to 24 V (reader supply), no TVS; DC-bias derating and hot-plug ringing leave almost no voltage margin, but not shown to fail."
+ },
+ {
+  "board": "icesio",
+  "title": "MMA8451Q BYP capacitor is 10 nF, datasheet requires 75-470 nF (0.1 uF)",
+  "parts": [
+   "AC1",
+   "C4"
+  ],
+  "nets": [
+   "Net-(AC1-BYP)",
+   "GND"
+  ],
+  "what": "AC1 pin 2 (BYP) goes to C4 (value 10n) to GND. MMA8451Q pin table specifies 'Bypass capacitor (0.1 uF)' and the electrical table gives the allowed capacitor on BYP as 75 nF min, 100 nF typ, 470 nF max. 10 nF is about 7x below the minimum, which risks unstable internal regulator / boot sequence failure.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn-shop.adafruit.com/datasheets/Freescale_MMA8451QR1.pdf",
+    "quote": "Bypass capacitor (0.1 μF)"
+   },
+   {
+    "url": "https://cdn-shop.adafruit.com/datasheets/Freescale_MMA8451QR1.pdf",
+    "quote": "Value of Capacitor on BYP Pin"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "icesio",
+  "title": "MMA8451Q SA0 (pin 7) left floating, I2C address undefined",
+  "parts": [
+   "AC1"
+  ],
+  "nets": [
+   "unconnected-(AC1-SA0-Pad7)",
+   "/SDA",
+   "/SCL"
+  ],
+  "what": "AC1.7 (SA0) is on its own unconnected net. SA0 selects the I2C address (0x1C when low, 0x1D when high); the datasheet lists it as a plain Input with no internal pull and says the address 'selection is made by the high and low logic level of the SA0 (pin 7) input'. A floating CMOS input gives an undefined address, so the accelerometer may answer at either address or drift with leakage and noise.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn-shop.adafruit.com/datasheets/Freescale_MMA8451QR1.pdf",
+    "quote": "selection is made by the high and low logic level of the SA0 (pin 7) input"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "icesio",
+  "title": "No 1 uF-class ceramic on VCC at NCP5623C VBAT (and no 4.7 uF bulk for MMA8451Q) on a coin-cell rail",
+  "parts": [
+   "IC3",
+   "AC1",
+   "C1",
+   "C5",
+   "C8",
+   "C9",
+   "C12"
+  ],
+  "nets": [
+   "/VCC",
+   "GND"
+  ],
+  "what": "The only capacitors on /VCC to GND are C1, C5, C8, C9, C12 (all ~100 nF). The 1 uF parts C11/C15 are on VOUT and the PIC CFLY, and C6 4.7 uF is on the HMC5883L C1 pin. NCP5623B/C datasheet: VBAT 'must be decoupled to ground by a 1 uF or higher ceramic capacitor' (charge-pump input, low-ESR X5R mandatory); MMA8451Q: '100 nF ceramic plus 4.7 uF bulk, or a single 4.7 uF ceramic' near pins 1 and 14. With a high-ESR watch cell feeding a charge pump this gives supply ripple and brown-out risk.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://download.mikroe.com/documents/datasheets/NCP5623B-D.PDF",
+    "quote": "decoupled to ground by a 1mF or higher ceramic capacitor"
+   },
+   {
+    "url": "https://cdn-shop.adafruit.com/datasheets/Freescale_MMA8451QR1.pdf",
+    "quote": "100 nF ceramic plus 4.7 µF bulk, or a single 4.7 µF ceramic"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "icesio",
+  "checked": "MMA8451Q, HMC5883L (pins, SETC/SETP cap, C1 4.7 uF, S1), BME280 (I2C mode, SDO address), NCP5623C pin map vs NCP5623B datasheet (CFLY 0.22 uF, VOUT 1 uF, IREF 62k, common-anode RGB to VOUT), I2C pull-ups, PIC16F19197 supply/VSS/EP pins, MCLR/ICSP, T1 buzzer drive, EEPROM; PIC LCD bias cap values and CASIO3208 module pinout not verifiable.",
+  "defects": 3
+ },
+ {
+  "board": "icesio",
+  "suspected": "PIC16F19197 LCD bias/charge-pump capacitors (C3, C13, C14 0.27 uF; C15 1 uF) could not be compared against the PIC datasheet (download failed); K1 of the CASIO3208 module is unconnected, purpose unknown."
+ },
+ {
+  "board": "one-rom-fire-28-a4",
+  "title": "No 27 ohm series resistors on RP2350 USB_DP/USB_DM",
+  "parts": [
+   "U1",
+   "U4",
+   "J1"
+  ],
+  "nets": [
+   "D+",
+   "D-",
+   "Net-(J1-D+-PadA6)",
+   "Net-(J1-D--PadA7)"
+  ],
+  "what": "RP2350 USB_DP (U1.52) and USB_DM (U1.51) run through the USBLC6-2P6 (U4) straight to the connector with no series resistor (nets D+ / D- hold only U1 and U4; no 27 ohm part in the BOM). Raspberry Pi's RP2350 hardware design guide states these I/Os require 27 ohm series termination placed close to the chip to meet the USB impedance specification. USB boot/programming normally still works, but edges/eye and compliance margin are missed; the same omission is in other One ROM Fire revisions.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://datasheets.raspberrypi.com/rp2350/hardware-design-with-rp2350.pdf",
+    "quote": "these I/Os do require 27 Ω series termination resistors"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "one-rom-fire-28-a4",
+  "checked": "RP2350A QFN-60 pin map, VREG (3.3uH, 33R+4.7uF on VREG_AVDD, FB to 1V1), IOVDD/QSPI/USB_OTP/ADC supplies, crystal+1k, flash pinout, AP2112K LDO and OR-ed 5V (D2/D3 Schottky), USBLC6 wiring, CC 5.1k, 28-pin ROM socket pinout (27512) vs address/data/CE/OE nets, ADC pins 3.3V-only use (VBUS_DET divider, LED, SEL), BOOT/RUN/SWD header; read the repo voltage-level doc.",
+  "defects": 1
+ },
+ {
+  "board": "bad-thing-of-the-edge",
+  "checked": "Pico (all 40 pins vs nets, VBUS/GND, 3V3_EN/RUN unused), 20 direct key switches to GNDREF on distinct GPIOs, four BSS138 low-side LED drivers with 100R gate series and 10k pull-downs, 47R+two 2-LED strings per driver from VBUS (checked per-string polarity), mounting holes on GNDREF.",
+  "defects": 0
+ },
+ {
+  "board": "bad-thing-of-the-edge",
+  "suspected": "LED colour/Vf not stated (value 'LED'); if blue/white two in series from 5 V VBUS through 47R would not light, not shown."
+ },
+ {
+  "board": "envpicolipo",
+  "title": "1N4002W rectifier in the VBUS-to-charger-IN path drops IN below BQ24072 minimum and VIN-DPM threshold",
+  "parts": [
+   "D1",
+   "U1"
+  ],
+  "nets": [
+   "VBUS",
+   "VSYS"
+  ],
+  "what": "VBUS goes through D1 (value 1n4002W, a ~0.7-1 V silicon rectifier; symbol is Schottky but the BOM/PCB value is 1n4002) to the VSYS net, which is the BQ24072 IN pin (U1.13). IN will be about 4.0-4.3 V at USB 5 V and falls with load. The BQ24072 requires IN of 4.35-6.4 V, and with EN2=LO the VIN-DPM loop reduces input current when IN drops to 4.35-4.63 V (4.5 V typ), so the charger throttles the input current to almost nothing; USB charging and USB powering of the system are very weak or fail. A Schottky (0.3 V) would be needed.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/bq24072.pdf",
+    "quote": "Input voltage threshold when input current is reduced"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/bq24072.pdf",
+    "quote": "IN voltage range 4.35"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "envpicolipo",
+  "title": "ISET resistor 10k is above the BQ24072 allowed 590 ohm - 8.9 kohm range",
+  "parts": [
+   "R7",
+   "U1"
+  ],
+  "nets": [
+   "Net-(U1-ISET)",
+   "GND"
+  ],
+  "what": "R7 (10K) from ISET (U1.16) to GND programs ICHG = 890/R = ~89 mA. The datasheet's recommended operating conditions limit RISET to 590 ohm - 8.9 kohm (ICHG 100 mA - 1.5 A), so the programmed fast-charge current is below the specified range (accuracy and termination threshold, 10 percent of ICHG, not specified).",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/bq24072.pdf",
+    "quote": "Connect a 590-Ω to 8.9-kΩ resistor from ISET to VSS to program the fast charge current level"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "envpicolipo",
+  "checked": "BQ24072 pin map and EN1/EN2/CE/TD/TMR/TS/ISET/ILIM states, caps on IN/OUT/BAT, LM3671 3.3 V buck (EN, FB, L1, caps), RP2040 QFN-56 pin map, 1V1/IOVDD/USB_VDD/ADC supplies, crystal+1k, W25Q16 SON-8 pinout and 3.3 V (issue #2 already fixed), USB-C CC/DP/DM 27R, SWD, header pinout vs Pico; read upstream issues, no later commits.",
+  "defects": 2
+ },
+ {
+  "board": "envpicolipo",
+  "suspected": "BQ24072 ILIM (pin 12) is unconnected; datasheet pin text says 'Leaving ILIM unconnected disables all charging' but EN2=0/EN1=1 selects USB500 mode where ILIM is not the limit source, so I could not show it breaks charging. Header pin J3.2 'VSYS' is the post-diode USB node, not a system supply input like a real Pico VSYS."
+ },
+ {
+  "board": "saturn-va05-repro",
+  "checked": "Netlist-level checks of a hand-traced 419-part board: all IC supply/ground pins, single-pin nets, bus continuity (CA/CD/ECA/ECD/AA/BD/VRAM buses, no gaps or stray pin counts), SDRAM x6 and VRAM SDRAM pin maps and CKE/CLK, 68EC000 pins (UDS/LDS verified correct against a datasheet-derived symbol though the repro symbol labels them swapped), 74xx 245/157/04 control pins, backup-battery/reset/regulator network, boot ROM/SRAM pin maps; custom ASIC pinouts (SH-2, SCU, VDP1/2, SCSP, SMPC) cannot be checked without the original Saturn schematic.",
+  "defects": 0
+ },
+ {
+  "board": "saturn-va05-repro",
+  "suspected": "Slave SH-2 IC2 ~CKE and ~IVECF unconnected while master IC1 drives them (looks intentional in the original); transistor symbol pin order (SS8050 symbol used for 2SC2214K, 2SA812 as BEC) may not match the real pinout, unverified. Board is untested per README."
+ }
+]

@@ -1,0 +1,195 @@
+[
+ {
+  "board": "micimike-home-mini",
+  "title": "Q3 BC847B collector and emitter swapped (symbol Q_NPN_BCE used for a B-E-C part)",
+  "parts": [
+   "Q3",
+   "R52",
+   "R53",
+   "U11"
+  ],
+  "nets": [
+   "Net-(Q3-C)",
+   "GND",
+   "Net-(Q3-B)"
+  ],
+  "what": "Q3 is a BC847B in SOT-23 but is drawn with the KiCad symbol Transistor_BJT:Q_NPN_BCE (pin 1 B, pin 2 C, pin 3 E). board.net wires Q3 pin 2 to Net-(Q3-C) (R53.1, U11.3 EN) and pin 3 to GND. The BC847 SOT-23 pinout is pin 1 base, pin 2 emitter, pin 3 collector, so the real emitter sits on the U11 EN / R53 pull-up node and the real collector is on GND. The mic-LDO mute switch therefore runs in inverse-active mode (low reverse hFE, base-emitter junction reverse-biased by about 4.7 V whenever the mics are enabled and EN sits at 5 V). The PCB copper has the same pad assignment (pad 2 on Net-(Q3-C), pad 3 on GND).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.rhydolabz.com/documents/00/BC847_SER.pdf",
+    "quote": "2 E emitter"
+   },
+   {
+    "url": "https://www.rhydolabz.com/documents/00/BC847_SER.pdf",
+    "quote": "3 C collector"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "micimike-home-mini",
+  "title": "SK6812MINI-E WS2812 data driven at 3.3 V directly from ESP32-S3 while LEDs run from 5 V (VIH 0.7*VDD)",
+  "parts": [
+   "LED1",
+   "U6",
+   "U1"
+  ],
+  "nets": [
+   "ESP_WS2812",
+   "+5V"
+  ],
+  "what": "U6.27 (GPIO21) net ESP_WS2812 goes straight to LED1.4 (DIN); LED1..LED4 VDD pin 1 are on +5V (AP22802 output). The SK6812MINI-E datasheet requires input high of 0.7*VDD, i.e. about 3.4-3.5 V at 4.9-5.0 V supply, above the 3.3 V logic high of the ESP32-S3. There is no level shifter or series buffer on this net (XU316_WS2812 is a dangling net, not connected to the LEDs).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf",
+    "quote": "VIH 0.7*VDD"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "micimike-home-mini",
+  "title": "MPR121 REXT resistor is 200 k, datasheet requires 75 k 1%",
+  "parts": [
+   "U2",
+   "R2"
+  ],
+  "nets": [
+   "Net-(U2-REXT)",
+   "GND"
+  ],
+  "what": "U2 (MPR121QR2) pin 7 REXT goes through R2 (200k, 1%) to GND (Net-(U2-REXT): R2.2, U2.7). The NXP MPR121 datasheet (Rev. 4) says to connect a 75 kohm 1% resistor from REXT to VSS to set the internal reference current; 200k scales every charge/discharge current and the over-current detect on REXT by about 0.375x. Firmware compensates with CDC=40 uA, which hides it but is outside the documented operating point.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn-shop.adafruit.com/datasheets/MPR121.pdf",
+    "quote": "Connect a 75 kΩ 1% resistor to VSS to set internal reference current"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "micimike-home-mini",
+  "checked": "Power tree (AP22802 switch, TPS62827 3V3, TPS62065 0V9, ME6211 1V8, TLV73333 mic LDO, ferrites), XU316 pins/supplies/QSPI/crystal vs XMOS datasheet pin table, ESP32-S3R8 pin map/strapping/flash/USB, AIC3204+TPA6211 wiring and pin numbers, MPR121, PDM mics and mute path, FPC J1 vs photographed original pinout, firmware GPIO use, all transistor/diode/regulator pinouts by pin number",
+  "defects": 3
+ },
+ {
+  "board": "micimike-home-mini",
+  "suspected": "I2C2 (ESP GPIO38/39 to XU316 X0D29/X0D30) has no pull-ups anywhere in board.net; TOUCH_IRQ (MPR121 open-drain IRQ to GPIO2) has no external pull-up (firmware polls, so latent); 0R R23 ties I2S2_MCLK (X0D36/GPIO12) to I2S_MCLK (X1D11/AIC3204 MCLK) so two XU316 pins could contend if X0D36 is driven"
+ },
+ {
+  "board": "pedaldev-top",
+  "title": "Input coupling cap C4 pad 2 is unconnected: Upper_PCB_Input global label does not touch its wire",
+  "parts": [
+   "C4",
+   "J1"
+  ],
+  "nets": [
+   "Upper_PCB_Input",
+   "unconnected-(C4-Pad2)",
+   "Q1G"
+  ],
+  "what": "In board.net C4 pin 2 is on net unconnected-(C4-Pad2) and net Upper_PCB_Input contains only J1.1, so the guitar input never reaches the JFET gate stage (Q1G: C4.1, R2.1, QA1.3, QB1.3). In TOP.kicad_sch the global label Upper_PCB_Input sits at (30.48,142.24) but the wire to C4 starts at (31.75,142.24) (wire (xy 31.75 142.24)(xy 34.29 142.24)), a 1.27 mm gap, so the label is not connected. The PCB file still has C4 pad 2 and J1 pad 1 on net Upper_PCB_Input with a routed track, so the copper is right but the schematic netlist disagrees with it and a PCB update from the schematic would cut the input.",
+  "impact": "breaks function",
+  "on_board": "no",
+  "evidence": [
+   {
+    "url": "https://github.com/Chrismettal/PedalDev/blob/89d26d738a10c4103f307d0b5762df5b49669ba6/pcb/TOP/TOP.kicad_sch",
+    "quote": "(wire (pts (xy 31.75 142.24) (xy 34.29 142.24))"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "pedaldev-top",
+  "title": "ICL7660S VOUT (pin 5) floats by default in the voltage-doubler; datasheet doubler grounds it",
+  "parts": [
+   "U1",
+   "VOut-GND1",
+   "7660S_Boost1"
+  ],
+  "nets": [
+   "Net-(U1-VOUT)",
+   "GND"
+  ],
+  "what": "U1 is used as the positive doubler (D1/D2/C1, CAP- pin 4 unconnected). The ICL7660S/A datasheet Figure 18 (Positive Voltage Doubler) ties pin 5 VOUT to ground. Here pin 5 is on Net-(U1-VOUT) with only the open solder jumper VOut-GND1 (footprint SolderJumper-2 Open) to GND, so by default VOUT is floating and the substrate-switching logic that senses VOUT has no defined level. The README for this exact revision says the power stage was being debugged: 'ICL7660 does not work when BOOST mode is set' and 'Two jumpers ... are for debugging the power stage around the 7660'.",
+  "impact": "unreliable or out of rating",
+  "on_board": "cannot tell",
+  "evidence": [
+   {
+    "url": "https://www.renesas.com/en/document/dst/icl7660s-icl7660a-datasheet",
+    "quote": "FIGURE 18. POSITIVE VOLTAGE DOUBLER"
+   },
+   {
+    "url": "https://github.com/Chrismettal/PedalDev/blob/89d26d738a10c4103f307d0b5762df5b49669ba6/README.md",
+    "quote": "ICL7660 does not work when BOOST mode is set"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "pedaldev-top",
+  "title": "Schematic out of sync with PCB: unannotated C? (Q2 drain decoupling) and footprint-less C2/C6/C14",
+  "parts": [
+   "C?",
+   "C2",
+   "C6",
+   "C14"
+  ],
+  "nets": [
+   "Q2D",
+   "Q1S",
+   "Net-(U4A-+)",
+   "Net-(16V_B1-Pad1)"
+  ],
+  "what": "board.net has a capacitor 'C?' (10uF, no footprint) on Q2D (with R10.1, R6.2, R7.1, QA2/QB2 drain) and C2 (22uF), C6 (2.2uF), C14 (22uF) with empty footprints. The PCB instead carries C9 on the Q2D net and C2 on +16V, C20/C22 on the 16V_B net, C13/C14 on the 14V_B net, none of which match the schematic. The Q2 stage supply filter and the source bypass would be lost or mis-connected on the next schematic-to-PCB update; README marks TOP as work in progress with low confidence in the schematic.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/Chrismettal/PedalDev/blob/89d26d738a10c4103f307d0b5762df5b49669ba6/README.md",
+    "quote": "input stage sounds super starved"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "pedaldev-top",
+  "checked": "Doubler/pump and L78L15 power chain, mid-rail bias dividers, OPA2604 and TL074 pin numbers and supplies, BF545A SOT-23 (S-D-G) vs BF245A TO-92 (D-S-G) dual footprints wired in parallel correctly, JFET bias network and source-follower DC point, tone-stack/filter DC biasing, J1 order vs Lower board connector, PCB vs netlist footprint list",
+  "defects": 3
+ },
+ {
+  "board": "pedaldev-top",
+  "suspected": "README admits first revision input stage 'sounds super starved' and simulation agrees; I solved the DC point by hand and Q1/Q2 stay in range, so not shown. 1N4004 pump diodes (D1/D2) are slow rectifiers for the ICL7660S oscillator and may explain the BOOST failure, not proven."
+ },
+ {
+  "board": "ubike-universal-bike-controller",
+  "checked": "LM2596S-5 buck (pinout, FB, ON/OFF open allowed, catch diode/inductor), LD1117S33 pinout and output cap, nRF52840 module pin numbers vs Raytac table, SWD Tag-Connect pinout, RS-485 SN65HVD08 pinout/TVS/termination, 4D 3.5in LCD 40-pin FPC vs 4D datasheet (SPI mode, CTP pins, backlight 68R per LED), BC847/MMBT3904 backlight driver, USB-A DCP D+/D- short, issues #1-#16",
+  "defects": 0
+ },
+ {
+  "board": "geoffs-vt100-terminal",
+  "checked": "PIC32MX270F256B power/VCAP/VUSB3V3/AVDD pins, MCLR pull-up, ICSP pinout (PGEC3/PGED3), crystal, MCP1700 TO-92 pinout, PS/2 5V pull-ups (RB7/RB8 are 5V tolerant per DS60001168 pin diagram), OC4 to SS2 pin 6/18 strap (firmware vga.c), passive piezo on RB3, USB-B pinout, VGA sync/video drive",
+  "defects": 0
+ },
+ {
+  "board": "aero-hand-open-left",
+  "checked": "Half-duplex Feetech bus: SN74LVC1G125/126 pinout and OE polarity, PNP auto-direction (MMBT2907A SOT-23 B-E-C), pull-ups, BAT54S SOT-23 series clamp polarity, PTC, XIAO ESP32-S3 3V3/5V pin use, servo connector order, DC6V rail caps",
+  "defects": 0
+ },
+ {
+  "board": "aero-hand-open-left",
+  "suspected": "None shown. Not verifiable from files: XT30PW-M polarity vs the plug, servo connector pin order vs Feetech harness, and 10k bus pull-up rise time at 1 Mbaud."
+ }
+]

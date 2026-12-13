@@ -1,0 +1,226 @@
+[
+ {
+  "board": "sparkfun-gnssdo",
+  "title": "Comparator U17 powered from mosaic-T 2V8_OUT, a pin reserved for the module's internal TCXO",
+  "parts": [
+   "U17",
+   "U2",
+   "C70",
+   "C71",
+   "C73",
+   "C74"
+  ],
+  "nets": [
+   "2.8V"
+  ],
+  "what": "U2 (mosaic-T) pin N23 2V8_OUT drives net 2.8V, which supplies U17 (LMV7219) pin 5 V+ (plus decoupling C70/C71/C73/C74 and NO jumpers K.1/N.1/S.1 that can put it on level-shifter VCCB rails). U2 pin M23 2V8_IN is unconnected, i.e. the module runs on the external SiT5358 reference, a mode in which the manual says 2V8_OUT must be left unconnected; in any mode it may not power external devices. The successor GNSSDO_Plus moves every LMV7219 V+ (U17/U20/U23/U24 pin 5) to 3.3V_A.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/assets/0/8/6/9/1/mosaic_hardware_manual_v1.9.0.pdf",
+    "quote": "REF_O and 2V8_OUT are not used and should be left unconnected."
+   },
+   {
+    "url": "https://cdn.sparkfun.com/assets/0/8/6/9/1/mosaic_hardware_manual_v1.9.0.pdf",
+    "quote": "Do not power any external device from"
+   },
+   {
+    "url": "https://github.com/sparkfun/SparkFun_GNSSDO/blob/c94c6482171485d5068008ab97b93c38da8b6605/Hardware/GNSSDO_Plus/SparkPNT_GNSSDO_Plus.kicad_pcb",
+    "quote": "(net 258 \"3.3V_A\")"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "sparkfun-gnssdo",
+  "title": "LMV7219 inputs biased at 1.8 V with a 2.8 V supply, above its common-mode range",
+  "parts": [
+   "U17",
+   "R56",
+   "R57"
+  ],
+  "nets": [
+   "Net-(U17--)",
+   "Net-(U17-+)",
+   "1.8V",
+   "2.8V"
+  ],
+  "what": "U17 (LMV7219M5) pin 5 V+ = 2.8V; pin 4 (-IN, Net-(U17--)) is biased through R56 1k to 1.8V and pin 3 (+IN, Net-(U17-+)) through R57 1k to 1.8V. The datasheet guarantees VCM only up to VCC-1.2 V (VCC-1.3 V over temperature), i.e. 1.6 V / 1.5 V here, typical VCC-1.0 V = 1.8 V. Both inputs sit at or beyond the limit, where TI says the output becomes unpredictable. This is the external 10 MHz input squarer. GNSSDO_Plus keeps the 1.8 V bias but raises the comparators' supply to 3.3V_A.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lmv7219.pdf",
+    "quote": "typical input common mode voltage range of −0.2 V below the ground to 1 V below Vcc"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lmv7219.pdf",
+    "quote": "When both inputs are outside the common mode voltage range, current saturation occurs in the input stage, and the output becomes unpredictable."
+   },
+   {
+    "url": "https://github.com/sparkfun/SparkFun_GNSSDO/blob/c94c6482171485d5068008ab97b93c38da8b6605/Hardware/GNSSDO_Plus/SparkPNT_GNSSDO_Plus.kicad_pcb",
+    "quote": "(net 258 \"3.3V_A\")"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "sparkfun-gnssdo",
+  "title": "Full-swing 1.8 V CMOS clock into mosaic REF_IN exceeds 1.7 Vp-p input limit",
+  "parts": [
+   "U14",
+   "R30",
+   "C55",
+   "SW5",
+   "U2"
+  ],
+  "nets": [
+   "Net-(U14-1B)",
+   "10MHz_1.8V",
+   "REF_IN"
+  ],
+  "what": "The on-board TCXO path: U14 (74LVC2T45, VCCB pin 8 = 1.8V) pin 7 1B -> R30 33R -> 10MHz_1.8V (C55 33pF to GND) -> SW5 pin 3/2 -> REF_IN -> U2 pin AC17 REF_IN. That is a rail-to-rail 0-1.8 V square wave (the 33R/33pF pole is ~146 MHz, so it barely attenuates 10 MHz), while the mosaic manual limits REF_I to 0.5-1.7 Vp-p. GNSSDO_Plus feeds REF_IN (net 10MHz_Mosaic) through a 1k/1k divider (R77/R78).",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/assets/0/8/6/9/1/mosaic_hardware_manual_v1.9.0.pdf",
+    "quote": "The level at the REF_I input has to be between 0.5 and"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "sparkfun-gnssdo",
+  "checked": "Power entry (DC 9-36 V REC15E with SK34A, Ag9905M PoE, 2x USB-C, BAT60A OR-ing, PTC, 2x AP7361C), mosaic-T power/strap/reset/SYNC/RTC/REF pins against manual v1.9.0, ESP32-WROVER strap/auto-reset, CH340C, KSZ8041NL RMII straps/REXT/1.8V/MDIO, SD pull-ups, USB CC, all 74LVC2T45 directions/VCC, PCA9306, SiT5358 pinout, 10 MHz in/out chain; GNSSDO_Plus board used as later revision",
+  "defects": 3
+ },
+ {
+  "board": "sparkfun-gnssdo",
+  "suspected": "U18 PCA9306: VREF2/EN pulled (R53 200k) to VCCIO, which SW4 can set to 3.3V_P = VREF1; TI footnote requires VREF2 >= VREF1 + 0.6 V for translation, but with equal rails it still works as a pass switch, so not counted"
+ },
+ {
+  "board": "sparkfun-gnssdo",
+  "suspected": "KSZ8041NL TX/RX pairs carry external 49.9R+49.9R terminations to a 0.1uF common node (R19-R22, C11/C12); could not confirm from the NL datasheet whether the PHY also terminates internally"
+ },
+ {
+  "board": "duet3-expansion-1hcl",
+  "title": "25 MHz crystal (CL 18 pF) fitted with 22 pF load capacitors",
+  "parts": [
+   "X1",
+   "C45",
+   "C46",
+   "U1"
+  ],
+  "nets": [
+   "/Processor/XIN",
+   "/Processor/XOUT"
+  ],
+  "what": "X1 TSX-3225 25.0000MF10P (BOM) is an 18 pF load-capacitance crystal; C46 (XIN, U1 pin 23 PA14) and C45 (XOUT, U1 pin 24 PA15) are 22 pF C0G. Effective load = 22*22/44 + stray (~3-5 pF) = ~14-16 pF, below 18 pF, so the crystal runs fast by more than its +/-10 ppm tolerance; about 27-30 pF caps would match. Raised in issue #1 and not disputed by Duet3D. CAN tolerance absorbs it, so the effect is small.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/Duet3D/Duet3-Expansion-1HCL/issues/1",
+    "quote": "this crystal has a load capacitance of 18pF"
+   },
+   {
+    "url": "https://www.digikey.ca/en/products/detail/epson/TSX-3225-25-0000MF10P-C3/5260878",
+    "quote": "25 MHz ±10ppm Crystal 18pF 40 Ohms"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "issue tracker"
+ },
+ {
+  "board": "duet3-expansion-1hcl",
+  "checked": "VIN fuse/diode, MAX15062C 12 V buck (C=adjustable, FB divider = 12.05 V), TS30041 5 V buck (0.9 V ref, EN internal pull-up, BST), AP7366 3.3 V ADJ divider, TMC2160 straps/5VOUT-VCC RC/charge pump/bootstrap/sense/gate diodes vs SiZ250DT bridges, SAME51 power/VDDCORE/VDDANA/reset/SERCOM and CAN pin mapping, MCP2542FD, IO/encoder clamps and pull-ups, thermistor/VREF, brake and fan outputs",
+  "defects": 1
+ },
+ {
+  "board": "sgb-plus-mbc5",
+  "title": "BOM-specified NCP161 3.3 V LDO has only 0.2 uF on its output (needs >=0.7 uF effective)",
+  "parts": [
+   "U11",
+   "C31",
+   "C32"
+  ],
+  "nets": [
+   "+3.3V"
+  ],
+  "what": "U11 (symbol TLV71333PDBV, but the README BOM specifies NCP161ASN330T1G for U11) pin 5 OUT drives +3.3V, whose only capacitors are C31 0.1u and C32 0.1u (0.2 uF total, less after DC bias). onsemi requires a ~1 uF output capacitor and at least 0.7 uF effective for stability. The TLV713 named in the symbol is cap-free stable, so the defect applies to the part builders are told to fit (Group C clock option).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.onsemi.com/pdf/datasheet/ncp161-d.pdf",
+    "quote": "remain stable with minimum effective capacitance of 0.7"
+   },
+   {
+    "url": "https://github.com/MouseBiteLabs/Super-Game-Boy-Plus/blob/05bacddee1f784c1c0deb7e53070b726eff7798b/SGB-MBC5/README.md",
+    "quote": "NCP161ASN330T1G"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "sgb-plus-mbc5",
+  "checked": "SGB CPU/ICD2/SRAM/mask-ROM LoROM address map, CIC (F411 and PIC12F629 SuperCIC) cart-edge pins, SNES cart edge pinout, audio RC + coupling, MBC5 + 29F160 (byte mode) + FM18W08 FRAM with 74LVC1G332 CS gating, clock-select jumpers, Si5351A/ATtiny85/ISP header/BSS138 I2C shifters, link port with BAV99S clamps (pin 3/6 names swapped vs Nexperia but both pairs tied identically, so harmless), X2 25 MHz crystal (ABM8G, crystal not oscillator, so floating pads 2/4 are fine)",
+  "defects": 1
+ },
+ {
+  "board": "sgb-plus-mbc5",
+  "suspected": "Si5351A CLK0 (3.3 V CMOS) drives the 5 V SGB CPU CK1 via SJ3 in the overclock option; CPU VIH unknown, so could not show a level problem"
+ },
+ {
+  "board": "sgb-plus-mbc5",
+  "suspected": "U14 PIC12F629 pin 4 (GP3, SuperCIC /pairing input) tied to SNES cart /IRQ (CN2 pin 18); looks deliberate (console holds it high) but could not confirm"
+ },
+ {
+  "board": "super-dmg-01",
+  "title": "LPW5209 load switch fed from 4xAA battery rail above its 6 V operating limit",
+  "parts": [
+   "U5",
+   "CN3",
+   "SW1"
+  ],
+  "nets": [
+   "+BATT",
+   "SW_OUT",
+   "PD_OUT"
+  ],
+  "what": "U5 (LPW5209B5F-21) pin 5 VIN = +BATT and pin 4 EN = SW_OUT (switched +BATT). +BATT comes from CN3 (DMG_BATTERY_PADS, the original 4xAA compartment), which gives about 6.2-6.4 V with fresh alkaline cells against the LPW5209's 2.5-6 V input range (7 V absolute maximum, so it is not destroyed). The optional 1S LiPo on CN4 is within range.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://uploadcdn.oneyac.com/upload/document/1693788208062_2131.pdf",
+    "quote": "2.5V to 6V Input Voltage"
+   },
+   {
+    "url": "https://en.wikipedia.org/wiki/Game_Boy",
+    "quote": "The original Game Boy was powered internally by four AA batteries."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "super-dmg-01",
+  "checked": "CPU/VRAM/WRAM bus and chip selects vs DMG, cart connector, link port (v1.9 flipped-footprint fix present), BAV99 clamps, reset RC, crystal, audio path/pot/amp, LPW5209 load switch (EN polarity, -21 ISET=NC), USB-C CC, power/battery headers, tantalum voltage (10 V T491 on 5 V); pinned SHA is repo HEAD, so no later fixes to compare",
+  "defects": 1
+ },
+ {
+  "board": "super-dmg-01",
+  "suspected": "U4 (DMG amp) pin 6 EN comes only from H3 pin 5 AMP_EN on the jack board; in the 'simple install' without the jack board it may float, but the DMG amp EN behaviour could not be checked"
+ },
+ {
+  "board": "super-dmg-01",
+  "suspected": "CN1 pin 2 (VLED) carries switched raw battery PD_OUT (up to ~6.4 V) to the LCD board; could not verify what an original DMG LCD board expects on that pin"
+ }
+]

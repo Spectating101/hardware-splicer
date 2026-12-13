@@ -1,0 +1,3529 @@
+[
+ {
+  "id": "F01",
+  "board": "antminer-s9-hat",
+  "repo": "Kcctech-git/Antimner_S9_HatBoard",
+  "ref": "9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797",
+  "root_schematic": "Antminer_hat_PCB.kicad_sch",
+  "root_pcb": "Antminer_hat_PCB.kicad_pcb",
+  "claim": {
+   "title": "USB-C CC1 and CC2 are shorted together and tied to the PHY ID pin, with no Rp or Rd",
+   "message": "J14 CC1 and CC2 share one net with IC1 ID and the ESD array D1. No CC resistor is fitted, so the Type-C port presents neither a source (Rp) nor a sink (Rd) termination.",
+   "why": "USB Type-C requires separate CC1 and CC2 terminations: Rp to advertise a host or Rd (5.1 k) for a device. CC is not the Micro-AB ID signal, and an e-marked cable's Ra could pull the shared node low. A compliant C-to-C partner will not detect attach or, as a source, will not supply VBUS.",
+   "components": [
+    "IC1",
+    "J14"
+   ],
+   "connections": [
+    {
+     "ref": "J14",
+     "pin": "A5",
+     "net": "Net-(D1-LINE-2)"
+    },
+    {
+     "ref": "J14",
+     "pin": "B5",
+     "net": "Net-(D1-LINE-2)"
+    },
+    {
+     "ref": "IC1",
+     "pin": "1",
+     "net": "Net-(D1-LINE-2)"
+    }
+   ]
+  },
+  "group": "B",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "USB-C CC1 and CC2 are shorted together and tied to the PHY ID pin, with no Rp or Rd",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "3 cited connections match and 2 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "confirmed defect",
+    "agent": {
+     "verdict": "real defect",
+     "reason": "J14's CC1 and CC2 share one net with no Rd, so a compliant Type-C source will not supply VBUS and the board cannot work as a USB device over a C-to-C cable, one of the host/device roles the README claims. Host use may still work (the README reports flash-drive transfers without naming the connector, and J15 is a USB-A receptacle on the same data lines); this rests on TI's descriptions of Type-C, as I could not read the USB-IF specification or extract the USB3315 ID-pin text."
+    },
+    "sources": [
+     {
+      "kind": "manufacturer",
+      "url": "https://ti.com/document-viewer/lit/html/SLVSDC2C/GUID-19569C44-123A-4718-B99E-4F94931E6C56",
+      "quote": "Type-C USB ports require a sink to present Rd on the CC pin before a USB Type-C source will provide a voltage on VBUS.",
+      "supports": "TI (TPS65981 datasheet, not the maker of a part on this board) states that without Rd a Type-C source gives no VBUS.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://ti.com/document-viewer/lit/html/SLVSFJ9/GUID-65012076-BD02-43F0-AF54-878DA4BF1136",
+      "quote": "a sink exposes independent Rd terminations on its CC1 and CC2 pins",
+      "supports": "TI (TPS25854-Q1 datasheet) shows that CC1 and CC2 need separate terminations, not one shared net.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://www.ti.com/document-viewer/lit/html/SLYY109B/GUID-4F2F65BB-B5A2-4AEF-A109-F2FFC34EEAB7",
+      "quote": "In the case of a DFP, the device presents Rp and monitors for a pulldown caused by Rd.",
+      "supports": "A Type-C host is expected to present Rp, which this board does not fit either.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://github.com/Kcctech-git/Antimner_S9_HatBoard/blob/9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797/README.md",
+      "quote": "Utilize USB host/device support through the PS-side ULPI PHY",
+      "supports": "The project intends the USB interface to work in device mode as well as host mode.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/Kcctech-git/Antimner_S9_HatBoard/9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797/usb_conn.kicad_sch",
+      "quote": "USB A Upright PCB Receptacle Right Angle",
+      "supports": "J15 is a USB-A receptacle, marked as fitted, which offers a host connection that does not depend on J14's CC wiring.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "No quote shows that IC1's ID pin has no internal termination that would act as Rd or Rp on the CC net.",
+      "No quote or netlist line shows what D1 is internally, so it is not established that D1 adds no termination to the net."
+     ],
+     "facts": [
+      {
+       "fact": "J14 CC1 (A5) and CC2 (B5) are on one net with IC1 pin 1 (ID) and D1, so the two CC pins are shorted together.",
+       "established_by": "netlist line Net-(D1-LINE-2)"
+      },
+      {
+       "fact": "No discrete Rp or Rd resistor is connected to the CC net.",
+       "established_by": "netlist line Net-(D1-LINE-2); given"
+      },
+      {
+       "fact": "J14, IC1 and the connections between them are on the board as drawn.",
+       "established_by": "given"
+      },
+      {
+       "fact": "IC1's ID pin presents no internal Rd or Rp, or equivalent termination, to the CC net.",
+       "established_by": "none"
+      },
+      {
+       "fact": "D1 presents no termination to the CC net that could serve as Rd or Rp.",
+       "established_by": "none"
+      },
+      {
+       "fact": "A Type-C sink must present Rd before a Type-C source will provide VBUS.",
+       "established_by": "quote 1"
+      },
+      {
+       "fact": "A sink exposes independent Rd terminations on CC1 and CC2, which two shorted pins cannot do.",
+       "established_by": "quote 2; netlist line Net-(D1-LINE-2)"
+      },
+      {
+       "fact": "A Type-C downstream-facing (host) port presents Rp and monitors for the pulldown caused by Rd.",
+       "established_by": "quote 3"
+      },
+      {
+       "fact": "The project intends the USB interface to support both host and device roles.",
+       "established_by": "quote 4"
+      }
+     ]
+    },
+    "why": "5 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote shows that IC1's ID pin has no internal termination that would act as Rd or Rp on the CC net.; No quote or netlist line shows what D1 is internally, so it is not established that D1 adds no termination to the net.",
+    "margin": {
+     "board_value": "No Rp or Rd; CC1 and CC2 shorted together and to IC1 ID",
+     "recommended": "Device: a separate 5.1 k\u03a9 Rd from each of CC1 and CC2 to GND. Host: a separate Rp on each CC pin.",
+     "cost": "A C-to-C host will not power or enumerate the board as a device, and host-mode behaviour with Type-C sinks or e-marked cables is not guaranteed."
+    },
+    "bench_check": {
+     "setup": "Power the board with the PHY configured for device mode and nothing in J15. Connect J14 to a Type-C-only host port with a C-to-C cable, in both plug orientations, then repeat with an A-to-C cable for comparison.",
+     "measure": "With a multimeter, measure J14 VBUS to GND and the shared CC/ID net to GND, and check whether the host enumerates the board. With power off, measure resistance from the CC net to GND.",
+     "pass_if": "VBUS reaches about 5 V and the board enumerates in both orientations over C-to-C. As drawn, VBUS is expected to stay near 0 V over C-to-C, which confirms the defect.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F02",
+  "board": "antminer-s9-hat",
+  "repo": "Kcctech-git/Antimner_S9_HatBoard",
+  "ref": "9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797",
+  "root_schematic": "Antminer_hat_PCB.kicad_sch",
+  "root_pcb": "Antminer_hat_PCB.kicad_pcb",
+  "claim": {
+   "title": "USB-A receptacle J15 pin numbering is the reverse of the USB standard",
+   "message": "J15 puts GND on pin 1, D+ on pin 2, D- on pin 3 and VBUS on pin 4. A USB Type-A receptacle is numbered 1 VBUS, 2 D-, 3 D+, 4 GND, so if footprint 482040001 follows the standard numbering, power is reversed and D+/D- are swapped.",
+   "why": "The USB 2.0 specification fixes the Type-A contact assignment as 1 VBUS, 2 D-, 3 D+, 4 GND. A reversed VBUS and GND would apply -5 V to any plugged-in device.",
+   "components": [
+    "J15"
+   ],
+   "connections": [
+    {
+     "ref": "J15",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "J15",
+     "pin": "2",
+     "net": "/Usb connection/USB_D+"
+    },
+    {
+     "ref": "J15",
+     "pin": "3",
+     "net": "/Usb connection/USB_D-"
+    },
+    {
+     "ref": "J15",
+     "pin": "4",
+     "net": "/Usb connection/V_BUS"
+    }
+   ]
+  },
+  "group": "B",
+  "hs": {
+   "severity": "info",
+   "standing": "disputed",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "USB-A receptacle J15 pin numbering is the reverse of the USB standard",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "4 cited connections match and 1 footprint matches on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "unconfirmed",
+    "agent": {
+     "verdict": "cannot verify",
+     "reason": "The USB contact order is standard, but I could not read any Molex 48204-0001 drawing showing which physical contact the footprint's pad 1 is, and distributor listings call this a reverse-type receptacle, so the standard order alone does not show that pads 1 to 4 are wrong. The README reports a working flash drive but does not say whether it was plugged into J15 or the USB-C connector J14."
+    },
+    "sources": [
+     {
+      "kind": "standard",
+      "url": "https://studfile.net/preview/305397/page:28/",
+      "quote": "Table 6-1 provides the standardized contact terminating assignments by number and electrical value for Series",
+      "supports": "A third-party copy of the USB 2.0 specification introduces Table 6-1, which assigns contact 1 VBUS, 2 D-, 3 D+ and 4 GND; it does not show how the 48204-0001 footprint's pads map to those contacts.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/Kcctech-git/Antimner_S9_HatBoard/9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797/README.md",
+      "quote": "files larger than 100 MB can be read and written from a USB flash drive without errors.",
+      "supports": "The makers report working USB on a built board, but do not say which of the two connectors was used.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     }
+    ],
+    "entailment": null,
+    "why": "2 of 2 quoted sources verified by HS",
+    "bench_check": {
+     "setup": "Leave the board unpowered with J15 fitted, and plug a USB-A plug breakout or a cut USB cable into J15. Identify the breakout's contacts by the USB standard numbers (1 VBUS, 2 D-, 3 D+, 4 GND), not by wire colour alone.",
+     "measure": "With a multimeter on continuity, check each plug contact against the board's GND, the V_BUS net (for example C6 pin 1), and J14's D- (A7) and D+ (A6). If all four match, power the board with no device attached and measure VBUS to GND at the breakout.",
+     "pass_if": "Contact 1 connects only to V_BUS, 2 to USB_D-, 3 to USB_D+ and 4 to GND, and the powered reading from contact 1 to contact 4 is about +5 V, not negative. Any reversed mapping confirms the finding.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F03",
+  "board": "butterstick-r1-0",
+  "repo": "butterstick-fpga/butterstick-hardware",
+  "ref": "0694ddfa9824a07f0c6c6981186e45f80187659c",
+  "root_schematic": "hardware/ButterStick_r1.0/ButterStick.kicad_sch",
+  "root_pcb": "hardware/ButterStick_r1.0/ButterStick.kicad_pcb",
+  "claim": {
+   "title": "Q4 is wired backwards for the LM74700 ideal diode (source and drain swapped)",
+   "message": "Q4's drain is on the J7 input and LM74700 ANODE, and its source is on the output and CATHODE. The N-FET body diode therefore points from the output back to the input.",
+   "why": "The LM74700 requires the external N-MOSFET source on ANODE (input) and drain on CATHODE (output). As drawn, a reversed supply on J7 is conducted through the body diode, so there is no reverse-polarity blocking and no reverse-current blocking from the rail back to J7.",
+   "components": [
+    "Q4",
+    "U18",
+    "U19"
+   ],
+   "connections": [
+    {
+     "ref": "Q4",
+     "pin": "3",
+     "net": "Net-(J7-Pin_1)"
+    },
+    {
+     "ref": "Q4",
+     "pin": "2",
+     "net": "Net-(Q4-S)"
+    },
+    {
+     "ref": "U19",
+     "pin": "6",
+     "net": "Net-(J7-Pin_1)"
+    },
+    {
+     "ref": "U19",
+     "pin": "4",
+     "net": "Net-(Q4-S)"
+    },
+    {
+     "ref": "U18",
+     "pin": "2",
+     "net": "Net-(Q4-S)"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Q4 is wired backwards for the LM74700 ideal diode (source and drain swapped)",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "5 cited connections match and 3 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "confirmed defect",
+    "agent": {
+     "verdict": "real defect",
+     "reason": "TI requires the MOSFET source on ANODE and drain on CATHODE, but the schematic puts Q4's drain on the J7/ANODE side and its source on CATHODE, so J7 gets no reverse blocking; ECN_001 also ties that CATHODE net to +5V in place of the TPS2121. If the board uses the KiCad library footprint's numbering, as I infer but could not check in the PCB file, pads 2 and 3 are both source pins of the DMN6013LFG, which would short J7 straight to the output rather than leave only a body-diode path."
+    },
+    "sources": [
+     {
+      "kind": "manufacturer",
+      "url": "https://www.ti.com/document-viewer/lit/html/SNOSD17G/GUID-09612342-F828-40B4-A5B9-7EFF65A0422F",
+      "quote": "Anode of the diode and input power. Connect to the source of the external N-channel MOSFET",
+      "supports": "ANODE (pin 6 on the fitted SOT-23-6 part) must connect to the MOSFET source.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://www.ti.com/document-viewer/lit/html/SNOSD17G/GUID-09612342-F828-40B4-A5B9-7EFF65A0422F",
+      "quote": "Cathode of the diode. Connect to the drain of the external N-channel MOSFET",
+      "supports": "CATHODE (pin 4) must connect to the MOSFET drain.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/butterstick-fpga/butterstick-hardware/0694ddfa9824a07f0c6c6981186e45f80187659c/hardware/ButterStick_r1.0/Production/ButterStick-r1.0a-bom.csv",
+      "quote": "\"Q4\",\"Q_NMOS_GSD\",\"Device:Q_NMOS_GSD\",\"Package_SON:Diodes_PowerDI3333-8\",\"~\",\"Diodes Incorporated\",\"DMN6013LFG-7\"",
+      "supports": "The fitted Q4 is a DMN6013LFG-7 in PowerDI3333-8, drawn with the generic gate-source-drain symbol.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/butterstick-fpga/butterstick-hardware/0694ddfa9824a07f0c6c6981186e45f80187659c/hardware/ButterStick_r1.0/Production/ECN/ECN_001/ECN_001.md",
+      "quote": "Install `U18` such that it shorts pins 1,2 and 7,8 of `U18`",
+      "supports": "On boards built to this change, Q4's output net (IN2, pin 2) is tied directly to +5V (OUT, pin 1), and USB VBUS is also tied to +5V.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "No quote states that Q4 (DMN6013LFG-7) has a body diode or which way it conducts, so the claimed conduction path from the rail to J7, or for a reversed supply, is not shown.",
+      "No quote or netlist line establishes that J7 is a supply input, or what is connected to it, beyond the ANODE pin being described as input power.",
+      "No quote shows what the LM74700 does with the swapped FET, such as its gate behaviour under reverse polarity or reverse current. The swap breaks the manufacturer's connection instruction, but the resulting misbehaviour or overstress is not demonstrated."
+     ],
+     "facts": [
+      {
+       "fact": "Q4 pin 3 (drain) is on Net-(J7-Pin_1) with J7.1, U19 ANODE and U19 EN.",
+       "established_by": "netlist line: Net-(J7-Pin_1)"
+      },
+      {
+       "fact": "Q4 pin 2 (source) is on Net-(Q4-S) with U19 CATHODE and U18 IN2.",
+       "established_by": "netlist line: Net-(Q4-S)"
+      },
+      {
+       "fact": "Q4's gate is driven by U19's GATE pin.",
+       "established_by": "netlist line: Net-(Q4-G)"
+      },
+      {
+       "fact": "Q4, U18 and U19 are not marked DNP in the schematic, so by the netlist they are fitted.",
+       "established_by": "given"
+      },
+      {
+       "fact": "The symbol's gate, source and drain pin numbers are taken to match the fitted DMN6013LFG-7's own pin numbering.",
+       "established_by": "given"
+      },
+      {
+       "fact": "The LM74700 ANODE pin is the input and is to be connected to the external N-channel MOSFET's source.",
+       "established_by": "quote 1"
+      },
+      {
+       "fact": "The LM74700 CATHODE pin is to be connected to the external N-channel MOSFET's drain.",
+       "established_by": "quote 2"
+      },
+      {
+       "fact": "As drawn, Q4's source and drain are swapped relative to the manufacturer's required connection.",
+       "established_by": "quotes 1 and 2, netlist lines for Q4 and U19"
+      },
+      {
+       "fact": "Q4 has an intrinsic body diode that conducts from source to drain, so here it points from Net-(Q4-S) toward J7.",
+       "established_by": "none"
+      },
+      {
+       "fact": "J7 is where an external supply enters the board, with power intended to flow from J7 through Q4 to U18 IN2.",
+       "established_by": "none"
+      },
+      {
+       "fact": "A reversed supply or reverse current can actually pass through Q4 as built, whatever state U19 holds the gate in, so the intended blocking is lost.",
+       "established_by": "none"
+      },
+      {
+       "fact": "ECN_001 calls for U18 to be installed so that pins 1-2 and 7-8 are shorted, which would tie Net-(Q4-S) and VBUS_USB to +5V on boards built to that change.",
+       "established_by": "quote 4, netlist line for U18"
+      }
+     ]
+    },
+    "why": "4 of 4 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote states that Q4 (DMN6013LFG-7) has a body diode or which way it conducts, so the claimed conduction path from the rail to J7, or for a reversed supply, is not shown.; No quote or netlist line establishes that J7 is a supply input, or what is connected to it, beyond the ANODE pin being described as input power.; No quote shows what the LM74700 does with the swapped FET, such as its gate behaviour under reverse polarity or reverse current. The swap breaks the manufacturer's connection instruction, but the resulting misbehaviour or overstress is not demonstrated.",
+    "margin": {
+     "board_value": "Q4 drain (symbol pin 3) on J7/ANODE and source (symbol pin 2) on CATHODE/output",
+     "recommended": "Source on ANODE (input), drain on CATHODE (output)",
+     "cost": "There is no reverse-polarity or reverse-current protection: a reversed supply can reach the +5V rail, and USB-derived 5 V can back-feed J7."
+    },
+    "bench_check": {
+     "setup": "Board unpowered with nothing on J7 or USB for the continuity test. Then feed +5 V from USB only, with J7 open. Do not apply a reversed supply to J7.",
+     "measure": "With a multimeter, measure resistance and diode drop both ways between J7 pin 1 and Q4 symbol pin 2 (the U19 CATHODE net). Check whether J7 pin 1 is also shorted to U19 GATE (pin 5). With USB powered, measure the voltage on J7 pin 1 with a 1 k\u03a9 resistor from it to ground.",
+     "pass_if": "There is no near-zero-ohm path from J7 to the output or to GATE, the diode conducts only from J7 toward the output, and J7 stays near 0 V when powered from USB. A short, or about 5 V appearing on J7, confirms the defect.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F04",
+  "board": "butterstick-r1-0",
+  "repo": "butterstick-fpga/butterstick-hardware",
+  "ref": "0694ddfa9824a07f0c6c6981186e45f80187659c",
+  "root_schematic": "hardware/ButterStick_r1.0/ButterStick.kicad_sch",
+  "root_pcb": "hardware/ButterStick_r1.0/ButterStick.kicad_pcb",
+  "claim": {
+   "title": "Q4 3-pin G/S/D symbol does not match its PowerDI3333-8 footprint",
+   "message": "Q4 uses pin numbers 1=G, 2=S, 3=D on a PowerDI3333-8 package, whose pads 1-3 are source, pad 4 is gate and pads 5-8 are drain. The gate drive, input and output nets would all land on source pads.",
+   "why": "On the standard PowerDI3333-8 MOSFET pinout, pads 1-3 are internally common. This would short J7 input, the output and the LM74700 GATE together, leaving the real gate and drain unconnected.",
+   "components": [
+    "Q4"
+   ],
+   "connections": [
+    {
+     "ref": "Q4",
+     "pin": "1",
+     "net": "Net-(Q4-G)"
+    },
+    {
+     "ref": "Q4",
+     "pin": "2",
+     "net": "Net-(Q4-S)"
+    },
+    {
+     "ref": "Q4",
+     "pin": "3",
+     "net": "Net-(J7-Pin_1)"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Q4 3-pin G/S/D symbol does not match its PowerDI3333-8 footprint",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "3 cited connections match and 1 footprint matches on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "unconfirmed",
+    "agent": {
+     "verdict": "real defect",
+     "reason": "The fitted DMN6013LFG-7 is S,S,S,G from pin 1 with a drain pad, but the board nets pads 1-3 as G, S, D, so GATE, the 5V rail side and the J7 aux input are shorted through the common source while the real gate and drain are unconnected (KiCad footprint pads 1-4 plus 5). The aux input's ideal-diode blocking therefore cannot work, and with ECN_001 shorting across U18, USB 5V can reach J7 and an aux supply can back-feed USB."
+    },
+    "sources": [
+     {
+      "kind": "manufacturer",
+      "url": "https://r.jina.ai/https://www.diodes.com/assets/Datasheets/DMN6013LFG.pdf",
+      "quote": "SSSGDDDDPin 1",
+      "supports": "Diodes' DMN6013LFG datasheet (text rendering of the maker's PDF) shows pins from pin 1 as three sources, then gate, then four drains.",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/butterstick-fpga/butterstick-hardware/0694ddfa9824a07f0c6c6981186e45f80187659c/hardware/ButterStick_r1.0/Production/ButterStick-r1.0a-bom.csv",
+      "quote": "\"\",\"\",\"Q4\",\"Q_NMOS_GSD\",\"Device:Q_NMOS_GSD\",\"Package_SON:Diodes_PowerDI3333-8\",\"~\",\"Diodes Incorporated\",\"DMN6013LFG-7\",\"\",\"\"",
+      "supports": "The production BOM fits a DMN6013LFG-7 at Q4 in the PowerDI3333-8 footprint.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/butterstick-fpga/butterstick-hardware/0694ddfa9824a07f0c6c6981186e45f80187659c/hardware/ButterStick_r1.0/ButterStick-cache.lib",
+      "quote": "X G 1 -200 0 100 R 50 50 1 1 I",
+      "supports": "The project's Q_NMOS_GSD symbol assigns the gate to pin number 1, which is a source pin on the fitted part.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/butterstick-fpga/butterstick-hardware/0694ddfa9824a07f0c6c6981186e45f80187659c/hardware/ButterStick_r1.0/Production/ECN/ECN_001/ECN_001.md",
+      "quote": "Install `U18` such that it shorts pins 1,2 and 7,8 of `U18`",
+      "supports": "The ECN replaces the U18 power mux with a short that includes pin 2 (IN2, on Q4's output net), leaving Q4 to provide the aux-input blocking.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/butterstick-fpga/butterstick-hardware/0694ddfa9824a07f0c6c6981186e45f80187659c/hardware/ButterStick_r1.0/README.md",
+      "quote": "Aux 5V power input.",
+      "supports": "The auxiliary 5 V input is an advertised feature of the board.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     }
+    ],
+    "entailment": null,
+    "why": "4 of 5 quoted sources verified by HS",
+    "margin": {
+     "board_value": "Pads 1, 2 and 3 (GATE net, Q4-S/5V net, J7 input) are common inside the MOSFET, giving a near 0 ohm path with no blocking; gate pad 4 and drain pad 5 are not connected to these nets.",
+     "recommended": "Gate on pad 4, source pads 1-3 and drain pad 5 each on their own net, so Q4 can block reverse current under U19's control.",
+     "cost": "Reverse-polarity and back-feed protection on the aux input is lost, although forward powering from J7 may still appear to work; when correcting it, also check source/drain orientation, since the symbol puts D on ANODE and S on CATHODE."
+    },
+    "bench_check": {
+     "setup": "Use a built board with Q4 fitted. First leave it unpowered; then power it from USB-C only, with nothing on J7 except a 10 kohm resistor from J7 pin 1 to ground.",
+     "measure": "Unpowered, measure resistance from J7 pin 1 to C143 pin 1 and to U19 pin 5 (GATE). Powered, measure the voltage on J7 pin 1.",
+     "pass_if": "Neither resistance reads near 0 ohm and J7 pin 1 stays near 0 V. Readings below about 1 ohm, or about 5 V on J7, confirm the defect (the voltage test applies to boards with the ECN_001 short at U18).",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F05",
+  "board": "butterstick-r1-0",
+  "repo": "butterstick-fpga/butterstick-hardware",
+  "ref": "0694ddfa9824a07f0c6c6981186e45f80187659c",
+  "root_schematic": "hardware/ButterStick_r1.0/ButterStick.kicad_sch",
+  "root_pcb": "hardware/ButterStick_r1.0/ButterStick.kicad_pcb",
+  "claim": {
+   "title": "SYZYGY I2C bus has no pull-up resistors",
+   "message": "I2C0.SCL and I2C0.SDA connect only the three SYZYGY connectors and FPGA pins. No pull-up resistor to a rail is fitted on either line.",
+   "why": "I2C is open-drain and needs pull-ups, and the SYZYGY specification expects the carrier to provide them. Weak FPGA internal pull-ups are not adequate for a three-port bus.",
+   "components": [
+    "J3",
+    "J4",
+    "J5",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "E14",
+     "net": "/FPGA-MISC/I2C0.SCL"
+    },
+    {
+     "ref": "U4",
+     "pin": "C14",
+     "net": "/FPGA-MISC/I2C0.SDA"
+    },
+    {
+     "ref": "J3",
+     "pin": "1",
+     "net": "/FPGA-MISC/I2C0.SCL"
+    },
+    {
+     "ref": "J3",
+     "pin": "3",
+     "net": "/FPGA-MISC/I2C0.SDA"
+    },
+    {
+     "ref": "J4",
+     "pin": "1",
+     "net": "/FPGA-MISC/I2C0.SCL"
+    },
+    {
+     "ref": "J5",
+     "pin": "3",
+     "net": "/FPGA-MISC/I2C0.SDA"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "info",
+   "standing": "disputed",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "SYZYGY I2C bus has no pull-up resistors",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "6 cited connections match and 4 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "confirmed defect",
+    "agent": {
+     "verdict": "real defect",
+     "reason": "The netlist shows only the three SYZYGY connectors and FPGA balls E14 and C14 on SCL and SDA, with no resistor to any rail, while Opal Kelly's SYZYGY design guide says the carrier must provide these pull-ups. FPGA weak pull-ups enabled in gateware might get a slow bus working, but I could not retrieve Lattice's pull-up current figures or find any project gateware that enables them, and they would not supply the resistors the requirement calls for."
+    },
+    "sources": [
+     {
+      "kind": "standard",
+      "url": "https://docs.opalkelly.com/resources/syzygy-design-guide/smartvio-design-guide/",
+      "quote": "Pull-up resistors for SDA and SCL must be provided on the carrier.",
+      "supports": "SYZYGY's author, in its design guide, makes the SDA and SCL pull-ups a mandatory carrier-side item.",
+      "verified": true,
+      "check": "quote found on the page (HTML)",
+      "section": "I2C Interface",
+      "section_verified": true,
+      "section_kind": "other"
+     },
+     {
+      "kind": "project",
+      "url": "https://github.com/butterstick-fpga/butterstick-hardware/tree/0694ddfa9824a07f0c6c6981186e45f80187659c",
+      "quote": "A compact Lattice ECP5 based development board with breakouts for lots of high-speed I/O and serdes.",
+      "supports": "The board is a carrier that breaks out I/O to expansion connectors, which its README identifies as SYZYGY ports, so the carrier requirement applies to it.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "No quote states that SDA and SCL are open-drain, or otherwise that the bus misbehaves without external pull-ups. Quote 1 states a design requirement, which shows non-compliance but not the resulting behaviour.",
+      "No quote covers the ECP5 internal pull-ups on balls E14 and C14: whether they exist, their strength, or whether they are enabled (which depends on the FPGA configuration).",
+      "Nothing establishes that attached peripheral modules lack their own pull-ups, since off-board behaviour is unproven."
+     ],
+     "facts": [
+      {
+       "fact": "I2C0.SCL connects only J3 pin 1, J4 pin 1, J5 pin 1 and U4 ball E14.",
+       "established_by": "netlist line /FPGA-MISC/I2C0.SCL"
+      },
+      {
+       "fact": "I2C0.SDA connects only J3 pin 3, J4 pin 3, J5 pin 3 and U4 ball C14.",
+       "established_by": "netlist line /FPGA-MISC/I2C0.SDA"
+      },
+      {
+       "fact": "No external pull-up resistor is fitted on either line.",
+       "established_by": "given (the netlist is the whole schematic, and neither net lists a resistor)"
+      },
+      {
+       "fact": "This board is the SYZYGY carrier for J3, J4 and J5.",
+       "established_by": "netlist lines for J3 and J4 (footprint SYZYGY_standard_carrier) and J3, J4, J5 (SYZYGY symbols, with their signals wired to U4)"
+      },
+      {
+       "fact": "SYZYGY requires the carrier to provide the SDA and SCL pull-up resistors.",
+       "established_by": "quote 1"
+      },
+      {
+       "fact": "The lines need a pull-up to reach a valid high level because the devices on the bus only pull them low (open-drain).",
+       "established_by": "none"
+      },
+      {
+       "fact": "The FPGA's internal pull-ups are absent, not enabled, or too weak to serve this three-connector bus.",
+       "established_by": "none"
+      },
+      {
+       "fact": "No attached peripheral module provides pull-ups that would make the bus work anyway.",
+       "established_by": "none"
+      }
+     ]
+    },
+    "why": "2 of 2 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote states that SDA and SCL are open-drain, or otherwise that the bus misbehaves without external pull-ups. Quote 1 states a design requirement, which shows non-compliance but not the resulting behaviour.; No quote covers the ECP5 internal pull-ups on balls E14 and C14: whether they exist, their strength, or whether they are enabled (which depends on the FPGA configuration).; Nothing establishes that attached peripheral modules lack their own pull-ups, since off-board behaviour is unproven.",
+    "margin": {
+     "board_value": "No external pull-up on I2C0.SCL or I2C0.SDA in the netlist; the BOM resistor list was reviewed, and the netlist places none of those resistors on either net.",
+     "recommended": "Pull-ups on both SDA and SCL on the carrier, to the 3.3 V rail. A value of a few kilohms is usual engineering practice, to be sized for bus capacitance; it is not a figure quoted from the SYZYGY guide.",
+     "cost": "Without gateware pull-ups the lines float and pod DNA cannot be read reliably; with only weak internal pull-ups, rise times with up to three pods may be too slow and the bus is undefined before the FPGA is configured."
+    },
+    "bench_check": {
+     "setup": "Power the board with no pods fitted and a bitstream that leaves E14 and C14 as inputs with PULLMODE=NONE. Repeat with PULLMODE=UP, then with pods fitted and the intended I2C master running at its target speed.",
+     "measure": "With power off, measure resistance from SCL and SDA (J3 pins 1 and 3) to +3V3. With power on, scope both lines for idle level and 30% to 70% rise time, and try to read each pod's DNA.",
+     "pass_if": "As specified, a pull-up resistor of finite, kilohm-order value reads from each line to +3V3, idle is near 3.3 V, rise time is under 1000 ns at 100 kHz (300 ns at 400 kHz), and all pods respond. An open circuit to +3V3 confirms the missing resistors, even if internal pull-ups happen to let the bus work.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F06",
+  "board": "cynthion",
+  "repo": "greatscottgadgets/cynthion-hardware",
+  "ref": "babfb2332e1cb94ea850381e27483d200ad8a1c9",
+  "root_schematic": "cynthion.kicad_sch",
+  "root_pcb": "cynthion.kicad_pcb",
+  "claim": {
+   "title": "R54 (0 \u03a9, fitted) shorts +3V3 to the 1.8 V VCCRAM rail",
+   "message": "R54 is a fitted 0 \u03a9 link between +3V3 and VCCRAM, and U15 (1.8 V regulator) also drives VCCRAM. The 3.3 V rail therefore back-drives U15's output and raises VCCRAM to 3.3 V.",
+   "why": "U15 is a MIC5504-1.8 and the HyperRAM symbol S27KS0641 is the 1.8 V variant, whose supply rating does not allow 3.3 V. FPGA bank 7 (VCCIO7) is on the same rail.",
+   "components": [
+    "IC1",
+    "R54",
+    "U10",
+    "U15"
+   ],
+   "connections": [
+    {
+     "ref": "R54",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "R54",
+     "pin": "2",
+     "net": "VCCRAM"
+    },
+    {
+     "ref": "U15",
+     "pin": "5",
+     "net": "VCCRAM"
+    },
+    {
+     "ref": "U10",
+     "pin": "B4",
+     "net": "VCCRAM"
+    },
+    {
+     "ref": "U10",
+     "pin": "D1",
+     "net": "VCCRAM"
+    },
+    {
+     "ref": "IC1",
+     "pin": "H6",
+     "net": "VCCRAM"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "schematic only",
+   "board_check": "not on the board",
+   "settled": null
+  }
+ },
+ {
+  "id": "F07",
+  "board": "cynthion",
+  "repo": "greatscottgadgets/cynthion-hardware",
+  "ref": "babfb2332e1cb94ea850381e27483d200ad8a1c9",
+  "root_schematic": "cynthion.kicad_sch",
+  "root_pcb": "cynthion.kicad_pcb",
+  "claim": {
+   "title": "R117 (0 \u03a9, fitted) ties ~{POWER_GOOD} permanently to GND",
+   "message": "R117 grounds ~{POWER_GOOD}, so the supervisor made of D30 and Q16 has no effect. The VBUS switch control transistors, whose emitters return to this net, are enabled whether or not +3V3 is good.",
+   "why": "Q16's collector with pull-up R43 is meant to pull this net low only once +3V3 exceeds the D30 threshold. A 0 \u03a9 link to GND overrides it, removing the power-good interlock on the VBUS switches.",
+   "components": [
+    "Q16",
+    "R112",
+    "R117",
+    "R43"
+   ],
+   "connections": [
+    {
+     "ref": "R117",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "R117",
+     "pin": "2",
+     "net": "/Power Distribution and Monitoring/~{POWER_GOOD}"
+    },
+    {
+     "ref": "Q16",
+     "pin": "6",
+     "net": "/Power Distribution and Monitoring/~{POWER_GOOD}"
+    },
+    {
+     "ref": "R43",
+     "pin": "2",
+     "net": "/Power Distribution and Monitoring/~{POWER_GOOD}"
+    },
+    {
+     "ref": "R112",
+     "pin": "2",
+     "net": "/Power Distribution and Monitoring/~{POWER_GOOD}"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "info",
+   "standing": "schematic only",
+   "board_check": "not on the board",
+   "settled": null
+  }
+ },
+ {
+  "id": "F08",
+  "board": "diybms-v4-controller",
+  "repo": "stuartpittaway/diyBMSv4",
+  "ref": "7cfd12425bcd6d37e57d97b2f2049c3cde93a5d6",
+  "root_schematic": "ControllerCircuit/ControllerCircuit.kicad_sch",
+  "root_pcb": "ControllerCircuit/ControllerCircuit.kicad_pcb",
+  "claim": {
+   "title": "RGB LED D1 is reversed: anodes are grounded and cathodes are driven by the port expander",
+   "message": "All three anodes of D1 are tied to GND, while the cathodes go through R1, R4 and R17 to U3 outputs. No output level between 0 V and 5 V can forward-bias the LEDs, so none of the colours can ever light.",
+   "why": "An LED conducts only when its anode is more positive than its cathode. With the anode at GND, the cathode would have to be driven below 0 V, which the TCA6416A outputs cannot do.",
+   "components": [
+    "D1",
+    "R1",
+    "R17",
+    "R4"
+   ],
+   "connections": [
+    {
+     "ref": "D1",
+     "pin": "4",
+     "net": "GND"
+    },
+    {
+     "ref": "D1",
+     "pin": "5",
+     "net": "GND"
+    },
+    {
+     "ref": "D1",
+     "pin": "6",
+     "net": "GND"
+    },
+    {
+     "ref": "D1",
+     "pin": "1",
+     "net": "Net-(D1-RK)"
+    },
+    {
+     "ref": "D1",
+     "pin": "2",
+     "net": "Net-(D1-GK)"
+    },
+    {
+     "ref": "D1",
+     "pin": "3",
+     "net": "Net-(D1-BK)"
+    },
+    {
+     "ref": "R17",
+     "pin": "2",
+     "net": "/GREEN_LED"
+    },
+    {
+     "ref": "R4",
+     "pin": "2",
+     "net": "/RED_LED"
+    },
+    {
+     "ref": "R1",
+     "pin": "2",
+     "net": "/BLUE_LED"
+    }
+   ]
+  },
+  "group": "B",
+  "hs": {
+   "severity": "info",
+   "standing": "disputed",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "RGB LED D1 is reversed: anodes are grounded and cathodes are driven by the port expander",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "9 cited connections match and 4 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "unconfirmed",
+    "agent": {
+     "verdict": "cannot verify",
+     "reason": "The finding takes its polarity from the generic Device:LED_RGB symbol names, but the BOM fits Hongli HL-AF-5060H271BU46FU79GC-S1-THL (C219409), whose pin diagram I could not read in any datasheet or listing I fetched. The firmware turns colours on by setting the expander bits, which suggests pins 1-3 are really the anodes and the finding is probably false, but that shows design intent and does not prove the part's pinout."
+    },
+    "sources": [
+     {
+      "kind": "project",
+      "url": "https://cdn.jsdelivr.net/gh/stuartpittaway/diyBMSv4@7cfd12425bcd6d37e57d97b2f2049c3cde93a5d6/ControllerCircuit/ComponentListBOM.md",
+      "quote": "| 6 | 1 | D1 | RGB | Device:LED_RGB | LED_SMD:LED_RGB_5050-6 |",
+      "supports": "D1 uses the generic KiCad RGB symbol; the same row (read from a jsDelivr mirror of the repository) links the Hongli datasheet and gives LCSC C219409.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://cdn.jsdelivr.net/gh/stuartpittaway/diyBMSv4ESP32@master/ESPController/src/HAL_ESP32.cpp",
+      "quote": "TCA9534APWR_Output_Pins = TCA9534APWR_Output_Pins | (bits & B00000111);",
+      "supports": "The firmware's Led() function turns colours on by setting output bits high (under the comment \"Set on\"); this is the master branch of the firmware repository, not a pinned revision.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://cdn.jsdelivr.net/gh/stuartpittaway/diyBMSv4ESP32@master/ESPController/src/HAL_ESP32.cpp",
+      "quote": "TCA6416_Output_Pins = ((uint16_t)TCA9534APWR_Output_Pins << 8) | TCA6408_Output_Pins;",
+      "supports": "Those three LED bits become TCA6416A port 1 bits P10-P12, which are the nets that drive D1 through its resistors.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://cdn.jsdelivr.net/gh/stuartpittaway/diyBMSv4ESP32@master/ESPController/include/defines.h",
+      "quote": "Green = B00000100, Cyan = B00000101, Yellow = B00000110, White = B00000111 };",
+      "supports": "Colours are encoded as active-high bits, with Green on bit 2 (P12, the /GREEN_LED net).",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     }
+    ],
+    "entailment": null,
+    "why": "4 of 4 quoted sources verified by HS",
+    "bench_check": {
+     "setup": "On a board with the specified D1 (C219409) fitted and U3 unpowered or not yet fitted, use a bench supply of 5 V with a 1 k\u03a9 series resistor, negative lead on GND. Apply the positive lead in turn to D1 pins 1, 2 and 3.",
+     "measure": "Note which colour lights, and measure the voltage from the driven D1 pin to GND with a multimeter. On a running board, also check that the firmware's Green, Red and Blue states light the matching colours.",
+     "pass_if": "Each of pins 1, 2 and 3 lights one colour with about 1.8-3.5 V across it, which means pins 1-3 are anodes and the finding is false. If none lights and the pin sits near 5 V, check D1 with the supply polarity reversed off-board; conduction only that way round confirms the finding.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F09",
+  "board": "duet3-expansion-3hc",
+  "repo": "Duet3D/Duet3-Expansion-3HC",
+  "ref": "fa3d6b3db98fd5e8c468fb43fb411be6d7b9cea4",
+  "root_schematic": "Expansion_3HC_v1.02/CAD/Duet3_Exp_3HC.kicad_sch",
+  "root_pcb": "Expansion_3HC_v1.02/CAD/Duet3_Exp_3HC.kicad_pcb",
+  "claim": {
+   "title": "IO_0 to IO_5 input pins are not connected to anything on the board",
+   "message": "Pin 2 of all six IO connectors (J16\u2013J21) is unconnected. The input nets IO_0, IO_1 and IO_2 join only two MCU pins each and never reach a connector, and there are no input nets at all for IO_3 to IO_5.",
+   "why": "These 5-pin IO headers are wired as 3.3V, input, GND, output, 5V, and the MCU nets IO_0 to IO_2 sit beside the matching IO_n_OUT pins. With pin 2 open, no endstop or sensor signal can reach the MCU, and the MCU inputs float.",
+   "components": [
+    "J16",
+    "J17",
+    "J18",
+    "J19",
+    "J20",
+    "J21",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "J19",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J20",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J21",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J16",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J17",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J18",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U6",
+     "pin": "19",
+     "net": "IO_0"
+    },
+    {
+     "ref": "U6",
+     "pin": "53",
+     "net": "IO_0"
+    },
+    {
+     "ref": "U6",
+     "pin": "65",
+     "net": "IO_1"
+    },
+    {
+     "ref": "U6",
+     "pin": "69",
+     "net": "IO_2"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "schematic only",
+   "board_check": "board differs",
+   "settled": null
+  }
+ },
+ {
+  "id": "F10",
+  "board": "duet3-expansion-3hc",
+  "repo": "Duet3D/Duet3-Expansion-3HC",
+  "ref": "fa3d6b3db98fd5e8c468fb43fb411be6d7b9cea4",
+  "root_schematic": "Expansion_3HC_v1.02/CAD/Duet3_Exp_3HC.kicad_sch",
+  "root_pcb": "Expansion_3HC_v1.02/CAD/Duet3_Exp_3HC.kicad_pcb",
+  "claim": {
+   "title": "Stepper motor connectors and driver control signals have no driver circuit",
+   "message": "All pins of the motor connectors J24, J25 and J26 are unconnected. The STEP, DIR, DIAG, chip-select, enable and SPI0 signals from the MCU end only at test points and pull resistors, and no stepper driver IC is on the netlist.",
+   "why": "Without driver devices between the MCU signals and the motor connectors, none of the three motor outputs can work. If this is an intentionally driverless variant, this finding does not apply.",
+   "components": [
+    "J24",
+    "J25",
+    "J26",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "J24",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J25",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J26",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U6",
+     "pin": "75",
+     "net": "DRIVER_0_STEP"
+    },
+    {
+     "ref": "U6",
+     "pin": "78",
+     "net": "DRIVER_CS"
+    },
+    {
+     "ref": "U6",
+     "pin": "80",
+     "net": "SPI0_MOSI"
+    },
+    {
+     "ref": "U6",
+     "pin": "83",
+     "net": "SPI0_MISO"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "schematic only",
+   "board_check": "board differs",
+   "settled": null
+  }
+ },
+ {
+  "id": "F11",
+  "board": "framework-led-matrix",
+  "repo": "FrameworkComputer/InputModules",
+  "ref": "8d101b479ea4700ed1b758fd7ba3bd6b5ed75317",
+  "root_schematic": "Electrical/LEDMatrix/LEDMatrix.kicad_sch",
+  "root_pcb": "Electrical/LEDMatrix/LEDMatrix.kicad_pcb",
+  "claim": {
+   "title": "Flash part number W25Q80DVUXIE does not match the SOIC-8 footprint",
+   "message": "U1's value is W25Q80DVUXIE, but its footprint is SOIC-8 5.23x5.23 mm, apparently carried over from the W25Q128JVS symbol. If the part named in the value is ordered, it cannot be soldered to these pads.",
+   "why": "In Winbond ordering codes, the 'UX' package suffix is the 8-pad USON 2x3 mm. The 208-mil SOIC-8 is 'SS'.",
+   "components": [
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "1",
+     "net": "/QSPI_SS"
+    },
+    {
+     "ref": "U1",
+     "pin": "4",
+     "net": "GND"
+    },
+    {
+     "ref": "U1",
+     "pin": "8",
+     "net": "+3V3"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "cannot tell",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Flash part number W25Q80DVUXIE does not match the SOIC-8 footprint",
+    "board_check": {
+     "status": "cannot tell",
+     "details": [
+      "the PCB file holds 0 footprints against 381 fitted parts in the schematic, so it cannot show that U1 is left off the board"
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "unconfirmed",
+    "agent": {
+     "verdict": "real defect",
+     "reason": "W25Q80DVUXIE is an 8-USON 2x3 mm part, so it cannot be soldered to U1's 5.23 mm SOIC-8 footprint; the value or the footprint must change (W25Q80DVSSIG is a 208-mil SOIC option). This is a design-data defect, not an observed board failure: the LEDMatrix PCB file is blank, its README calls the KiCad version incomplete and untested, and no BOM in the repository shows which part Framework fits (Winbond's own PDF text could not be read, so package data comes from distributor pages)."
+    },
+    "sources": [
+     {
+      "kind": "distributor",
+      "url": "https://www.digikey.ca/en/products/detail/winbond-electronics/W25Q80DVUXIE-TR/5155060",
+      "quote": "8-USON (2x3)",
+      "supports": "DigiKey's supplier device package for W25Q80DVUXIE (tape-and-reel listing) is a 2x3 mm USON, not an SOIC.",
+      "verified": false,
+      "check": "not verified: HTTP 403"
+     },
+     {
+      "kind": "distributor",
+      "url": "https://www.digikey.ca/en/products/detail/winbond-electronics/W25Q80DVSSIG/4836572",
+      "quote": "8-SOIC (0.209\", 5.30mm Width)",
+      "supports": "The SS-suffix sibling, W25Q80DVSSIG, is the 208-mil SOIC-8 that matches this kind of footprint.",
+      "verified": false,
+      "check": "not verified: HTTP 403"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/FrameworkComputer/InputModules/8d101b479ea4700ed1b758fd7ba3bd6b5ed75317/Electrical/LEDMatrix/LEDMatrix.kicad_sch",
+      "quote": "\"Footprint\" \"Package_SO:SOIC-8_5.23x5.23mm_P1.27mm\"",
+      "supports": "U1, whose value is W25Q80DVUXIE, is assigned the SOIC-8 5.23 mm footprint.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/FrameworkComputer/InputModules/8d101b479ea4700ed1b758fd7ba3bd6b5ed75317/Electrical/MicrocontrollerInputModule/MicrocontrollerInputModule.kicad_sch",
+      "quote": "\"Footprint\" \"InputModule:SON-8-1EP_3x2mm_P0.5mm_EP0.2x1.6mm\"",
+      "supports": "The sibling design pairs its UX-suffix flash (W25Q16JVUXIQ) with a 3x2 mm SON footprint, unlike the LEDMatrix U1.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/FrameworkComputer/InputModules/8d101b479ea4700ed1b758fd7ba3bd6b5ed75317/Electrical/LEDMatrix/README.md",
+      "quote": "Note that the KiCAD version of this project is incomplete and untested, and is only provided as a reference.",
+      "supports": "The KiCad files are a reference and do not establish what is fitted on the production board.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     }
+    ],
+    "entailment": null,
+    "why": "3 of 5 quoted sources verified by HS",
+    "margin": {
+     "board_value": "SOIC-8 land pattern, 5.23x5.23 mm body, 1.27 mm pitch",
+     "recommended": "For W25Q80DVUXIE, an 8-pad USON 2x3 mm land pattern; or keep the footprint and specify a 208-mil SOIC part such as W25Q80DVSSIG",
+     "cost": "The named part cannot be assembled on these pads, so the RP2040 would have no boot flash unless a different package is substituted."
+    },
+    "bench_check": {
+     "setup": "Take an unpowered bare or part-built board made from this design, or a 1:1 print of the U1 footprint, plus the flash part that would be ordered.",
+     "measure": "With calipers, check the part's body size and lead pitch against the U1 pads; after fitting, check continuity from U1 pins 1-8 to their nets and flash the board over USB.",
+     "pass_if": "The package sits on all eight pads (SOIC-8, 1.27 mm pitch, about 5.3 mm body width), each pin reaches its net with no shorts, and firmware boots after a power cycle.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F12",
+  "board": "imac-g3-ivad-j20-adapter",
+  "repo": "qbancoffee/imac_g3_ivad_board_init",
+  "ref": "af7c43ab8062c097aa8c219ddca78ca7661860ff",
+  "root_schematic": "schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_sch",
+  "root_pcb": "schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_pcb",
+  "claim": {
+   "title": "FT231XS VCCIO is unpowered",
+   "message": "U3 pin 3 (VCCIO) is unconnected, as is 3V3OUT, so the UART I/O bank (TXD, RXD, DTR#) has no supply. USB serial communication and DTR auto-reset will not work.",
+   "why": "VCCIO is the supply input for the FT231X I/O pins and is not connected to VCC or 3V3OUT internally. The datasheet requires it to be fed externally, normally from 3V3OUT.",
+   "components": [
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U3",
+     "pin": "3",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U3",
+     "pin": "13",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U3",
+     "pin": "20",
+     "net": "Net-(JP4-B)"
+    },
+    {
+     "ref": "U3",
+     "pin": "4",
+     "net": "Net-(JP5-B)"
+    }
+   ]
+  },
+  "group": "B",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "FT231XS VCCIO is unpowered",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "4 cited connections match and 1 footprint matches on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "unconfirmed",
+    "agent": {
+     "verdict": "cannot verify",
+     "reason": "The wiring is confirmed by the netlist and PCB check supplied with the finding, and the project intends to use this USB-serial port, but no FT231X datasheet page would load, so I have no quotable manufacturer text on VCCIO. Search summaries (not verbatim, not checked) say VCCIO is the power input for the I/O cells and can be fed from 3V3OUT, so the finding is likely a real defect."
+    },
+    "sources": [
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/qbancoffee/imac_g3_ivad_board_init/af7c43ab8062c097aa8c219ddca78ca7661860ff/schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_sch",
+      "quote": "This USB to serial converter can be used to load the firmware and it can be used to configure the iMac G3 with Oshimai's program",
+      "supports": "The project intends U3's UART to be used, so the feature is not an unused option.",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/qbancoffee/imac_g3_ivad_board_init/af7c43ab8062c097aa8c219ddca78ca7661860ff/schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_sch",
+      "quote": "Short JP1 or JP2 to program the MCU via the USB cable.",
+      "supports": "Programming the MCU relies on U3, with DTR# routed through JP1/JP2.",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (text)"
+     }
+    ],
+    "entailment": null,
+    "why": "0 of 2 quoted sources verified by HS",
+    "bench_check": {
+     "setup": "Plug a built board into a PC over USB so U3 pin 15 has 5 V, close the UART jumpers (JP4, JP5, and JP1 or JP2), and open the serial port. First check the datasheet's SSOP pin table for pin 3 (VCCIO) and pin 13 (3V3OUT), downloading it in a browser from ftdichip.com.",
+     "measure": "With a multimeter, measure pin 3 and pin 13 to GND. With a scope, watch TXD (pin 20) while sending 0x55 and DTR# (pin 1) while opening the port, then try a firmware upload. If it fails, power off, bridge pin 13 to pin 3 with a short wire (adding about 100 nF from that node to GND) and repeat.",
+     "pass_if": "As built, the finding is disproved if TXD and DTR# swing cleanly to valid logic levels and uploads work repeatedly. It is confirmed if pin 3 has no driven supply and those signals are missing or erratic, then work with pin 3 fed at about 3.3 V from pin 13. Never connect 5 V to pin 3.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F13",
+  "board": "imac-g3-ivad-j20-adapter",
+  "repo": "qbancoffee/imac_g3_ivad_board_init",
+  "ref": "af7c43ab8062c097aa8c219ddca78ca7661860ff",
+  "root_schematic": "schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_sch",
+  "root_pcb": "schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_pcb",
+  "claim": {
+   "title": "TX level divider on J5 pin 5 is wired on the wrong side of the series resistor",
+   "message": "R8 (to GND) sits directly on the ATmega TXD net rather than on the J5 side of R7. J5 pin 5 therefore gets the full 5 V swing through 10k with no division, and R8 only loads the TX output.",
+   "why": "A resistive divider needs its output tap at the junction of the series and ground resistors. This assumes R7/R8 are meant to level-shift TX for a 3.3 V receiver on J5.",
+   "components": [
+    "J5",
+    "R7",
+    "R8"
+   ],
+   "connections": [
+    {
+     "ref": "R7",
+     "pin": "1",
+     "net": "/SERIAL_TX"
+    },
+    {
+     "ref": "R7",
+     "pin": "2",
+     "net": "Net-(J5-Pin_5)"
+    },
+    {
+     "ref": "R8",
+     "pin": "1",
+     "net": "/SERIAL_TX"
+    },
+    {
+     "ref": "R8",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "J5",
+     "pin": "5",
+     "net": "Net-(J5-Pin_5)"
+    }
+   ]
+  },
+  "group": "B",
+  "hs": {
+   "severity": "info",
+   "standing": "disputed",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "TX level divider on J5 pin 5 is wired on the wrong side of the series resistor",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "5 cited connections match and 3 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "unconfirmed",
+    "agent": {
+     "verdict": "real defect",
+     "reason": "The project's schematic says R7/R8 are a divider so the MCU can drive a 3.3 V serial port such as a Raspberry Pi's, but R8 is on the TXD side of R7, so J5 pin 5 is not divided and idles near 5 V behind 10k (inferred from the netlist, not measured; the 10k limits current, so damage is not certain). Moving R8 alone is not enough: 10k series with 5.1k to ground gives about 1.69 V, so the values must also be swapped (5.1k series, 10k to ground, about 3.31 V)."
+    },
+    "sources": [
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/qbancoffee/imac_g3_ivad_board_init/af7c43ab8062c097aa8c219ddca78ca7661860ff/schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_sch",
+      "quote": "This voltage divider will allow the\\nMCU directly send serial data to\\na 3.3V serial port like on the Raspberry\\nPi.",
+      "supports": "R7/R8 are intended to level-shift the MCU's serial output for a 3.3 V receiver (the \\n marks are line breaks in the schematic file).",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+      "quote": "Raspberry Pi GPIO pins operate at 3.3 V and aren\u2019t 5 V tolerant.",
+      "supports": "The receiver named in the schematic note must not be treated as able to accept a 5 V logic level.",
+      "verified": false,
+      "check": "not verified: HTTP 403"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+      "quote": "Never apply 5 V directly to a GPIO pin because this can cause permanent damage to your Raspberry Pi\u2019s SoC.",
+      "supports": "5 V on a GPIO is a damage hazard, although this board applies it through 10k rather than directly.",
+      "verified": false,
+      "check": "not verified: HTTP 403"
+     }
+    ],
+    "entailment": null,
+    "why": "1 of 3 quoted sources verified by HS",
+    "margin": {
+     "board_value": "About 5 V high level at J5 pin 5 (open circuit or high-impedance input), through a 10k source resistance; calculated, not measured.",
+     "recommended": "3.3 V logic high. A corrected divider with 5.1k series and 10k to ground gives about 3.31 V from 5.0 V.",
+     "cost": "A 3.3 V input would be pushed into its protection structure on every high bit and idle period (roughly 0.1 to 0.2 mA if it clamps near 3.6 to 4 V), risking damage or back-powering an unpowered Pi."
+    },
+    "bench_check": {
+     "setup": "Power the board with nothing connected to J5, JP5 left as normally used, and the MCU's UART idle (TX high).",
+     "measure": "With a multimeter, measure J5 pin 5 to GND, then repeat with a 100k resistor from pin 5 to GND. Optionally scope pin 5 while the firmware sends serial data at 115200 baud.",
+     "pass_if": "The open-circuit high level is no more than 3.3 V (allowing for the 5 V rail's tolerance) and at least 2.0 V. As wired, expect about 5 V open and about 4.5 V with the 100k load, which fails.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F14",
+  "board": "lamp-control",
+  "repo": "Indemnity83/lamp-control",
+  "ref": "a13162a99fe62300566db2bb241e0a9c3831e382",
+  "root_schematic": "hardware/lamp-control.kicad_sch",
+  "root_pcb": "hardware/lamp-control.kicad_pcb",
+  "claim": {
+   "title": "LED connector J5 pin 1 is unconnected, so the LED has no positive supply",
+   "message": "J5 pin 2 is switched to ground by Q2 (low-side switch), but J5 pin 1 is on no net. An LED or LED strip wired across J5 has no current path and will never light.",
+   "why": "A low-side N-MOSFET switch only sinks current, so the other terminal of the load connector must be tied to a supply rail.",
+   "components": [
+    "J5",
+    "Q2"
+   ],
+   "connections": [
+    {
+     "ref": "J5",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J5",
+     "pin": "2",
+     "net": "LED-"
+    },
+    {
+     "ref": "Q2",
+     "pin": "3",
+     "net": "LED-"
+    },
+    {
+     "ref": "Q2",
+     "pin": "2",
+     "net": "GND"
+    }
+   ]
+  },
+  "group": "B",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "LED connector J5 pin 1 is unconnected, so the LED has no positive supply",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "4 cited connections match and 2 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "confirmed defect",
+    "agent": {
+     "verdict": "real defect",
+     "reason": "J5 pin 1 is on a net labelled LED+, but the label appears once in the schematic and I found no other pad, track or zone on that net in the PCB file, so it reaches no supply. Q2 is an N-channel low-side switch and cannot source current, so a lamp wired across J5 as intended cannot light unless an external wire supplies its positive lead."
+    },
+    "sources": [
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/Indemnity83/lamp-control/a13162a99fe62300566db2bb241e0a9c3831e382/hardware/lamp-control.kicad_pcb",
+      "quote": "(net 9 \"LED+\")",
+      "supports": "J5 pad 1 is assigned to net LED+, and my reading of the PCB file found no other item on that net.",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/Indemnity83/lamp-control/a13162a99fe62300566db2bb241e0a9c3831e382/hardware/lamp-control.kicad_sch",
+      "quote": "(global_label \"LED+\"",
+      "supports": "The schematic names J5 pin 1's wire LED+, and I found only this one instance of the label, so it joins nothing else.",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/Indemnity83/lamp-control/a13162a99fe62300566db2bb241e0a9c3831e382/README.md",
+      "quote": "Handles low\u2011side PWM dimming of the 12V lamp load in a safe, fully low\u2011voltage design (no mains switching).",
+      "supports": "The board is meant to switch only the low side of a 12 V lamp, so the lamp's other terminal needs 12 V.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/Indemnity83/lamp-control/a13162a99fe62300566db2bb241e0a9c3831e382/firmware/reading-lamp.yaml",
+      "quote": "# PWM output to drive the lamp (low-voltage side of the dimmer / LED driver).",
+      "supports": "The firmware uses this output to drive the lamp, so the feature is not unused.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://www.onsemi.com/pdf/datasheet/bss138-d.pdf",
+      "quote": "These N\u2212Channel enhancement mode field effect transistors are produced using onsemi's proprietary,",
+      "supports": "Q2 (BSS138) is an N-channel enhancement MOSFET, which here, with its source on GND, only sinks current from LED-.",
+      "verified": true,
+      "check": "quote found on the page (PDF)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "That the load's positive lead must get its supply through J5 pin 1. It could be wired off board straight to the 12V supply, with only the return switched through J5 pin 2, and no quote rules this out.",
+      "That the intended wiring places the LED or strip across J5 pins 1 and 2 with no other positive feed, so that it would never light as built."
+     ],
+     "facts": [
+      {
+       "fact": "J5 pin 1 is on no net, so the board supplies nothing to it.",
+       "established_by": "netlist line J5 pin 1 -> (unconnected); given"
+      },
+      {
+       "fact": "J5 pin 2 connects only to Q2 pin 3 (drain).",
+       "established_by": "netlist line LED-: J5.2, Q2.3"
+      },
+      {
+       "fact": "Q2's source is tied to ground.",
+       "established_by": "netlist line Q2 pin 2 S -> GND"
+      },
+      {
+       "fact": "Q2 is an N-channel enhancement-mode MOSFET, used here between the load terminal and ground as a low-side switch.",
+       "established_by": "quote 3 and netlist line Q2"
+      },
+      {
+       "fact": "J5 and Q2 are fitted.",
+       "established_by": "given"
+      },
+      {
+       "fact": "The project intends low-side PWM dimming of a 12V lamp load.",
+       "established_by": "quote 1"
+      },
+      {
+       "fact": "J5, labelled 'LED', is a two-pin terminal block intended for an LED load.",
+       "established_by": "netlist line J5 (value and footprint)"
+      },
+      {
+       "fact": "The load's positive terminal is meant to be fed from J5 pin 1, and is not wired directly to an external supply off the board.",
+       "established_by": "none"
+      },
+      {
+       "fact": "An LED wired as the design intends therefore has no current path and never lights.",
+       "established_by": "none"
+      }
+     ]
+    },
+    "why": "3 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: That the load's positive lead must get its supply through J5 pin 1. It could be wired off board straight to the 12V supply, with only the return switched through J5 pin 2, and no quote rules this out.; That the intended wiring places the LED or strip across J5 pins 1 and 2 with no other positive feed, so that it would never light as built.",
+    "margin": {
+     "board_value": "J5 pin 1 (LED+) has no connection to any supply (floating single-pin net).",
+     "recommended": "J5 pin 1 tied to the 12 V lamp supply, for example the rail after D1 or VIN.",
+     "absolute_limit": "BSS138: VDSS 50 V, continuous ID 0.22 A (relevant once pin 1 is powered; the lamp's current should be checked against it).",
+     "cost": "The lamp does not light from J5 as built; a bodge wire to the 12 V supply is needed."
+    },
+    "bench_check": {
+     "setup": "Power J4 with 12 V from a current-limited bench supply, leave the lamp disconnected, and turn the light on at full brightness in firmware.",
+     "measure": "With a multimeter, measure J5 pin 1 to GND, and check continuity from J5 pin 1 to J4 pin 1 and to both ends of D1 with power off. Then connect the lamp across J5 and measure its current.",
+     "pass_if": "J5 pin 1 reads about 12 V (or about 12 V less the D1 drop), the lamp lights, and its current is below 0.22 A. A floating or 0 V pin 1 with no continuity confirms the defect.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F15",
+  "board": "lm386-audio-amp",
+  "repo": "ikatkov/lm386-audio",
+  "ref": "48785aa0a3d8a57f0a354059bc484cd6126ab0bd",
+  "root_schematic": "kicad/lm386-audio.kicad_sch",
+  "root_pcb": "kicad/lm386-audio.kicad_pcb",
+  "claim": {
+   "title": "USB power connector J5 pin 1 (return) is not connected",
+   "message": "J5 has only Pin_2 connected, to the input net Net-(D2-A). Pin_1, the only other pin, is unconnected, so the board has no ground path back to the USB supply.",
+   "why": "A 2-pin power input needs both the supply and its return. GND here is reached only through U2, C11 and the jacks, never through J5, so no supply current can flow.",
+   "components": [
+    "J5"
+   ],
+   "connections": [
+    {
+     "ref": "J5",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J5",
+     "pin": "2",
+     "net": "Net-(D2-A)"
+    }
+   ]
+  },
+  "group": "B",
+  "hs": {
+   "severity": "warning",
+   "standing": "schematic only",
+   "board_check": "not on the board",
+   "settled": null
+  }
+ },
+ {
+  "id": "F16",
+  "board": "lm386-audio-amp",
+  "repo": "ikatkov/lm386-audio",
+  "ref": "48785aa0a3d8a57f0a354059bc484cd6126ab0bd",
+  "root_schematic": "kicad/lm386-audio.kicad_sch",
+  "root_pcb": "kicad/lm386-audio.kicad_pcb",
+  "claim": {
+   "title": "Q1 reverse-protection P-MOSFET drain is unconnected and the stage is mis-wired",
+   "message": "Q1 drain is left open, and the gate is on the input net Net-(D2-A) rather than on ground. The FET does nothing. The only conduction path is through Schottky D2, so there is a diode drop and no MOSFET protection.",
+   "why": "A P-channel ideal-diode stage needs the drain on the input and the source on the load, with the gate pulled low. Here the gate sits at the same potential as the source side, so the FET stays off, and the open drain makes it useless.",
+   "components": [
+    "Q1"
+   ],
+   "connections": [
+    {
+     "ref": "Q1",
+     "pin": "3",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "Q1",
+     "pin": "1",
+     "net": "Net-(D2-A)"
+    },
+    {
+     "ref": "Q1",
+     "pin": "2",
+     "net": "Net-(D2-K)"
+    }
+   ]
+  },
+  "group": "B",
+  "hs": {
+   "severity": "info",
+   "standing": "disputed",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Q1 reverse-protection P-MOSFET drain is unconnected and the stage is mis-wired",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "3 cited connections match and 1 footprint matches on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "unconfirmed",
+    "agent": {
+     "verdict": "not a defect",
+     "reason": "The drain is not left open: the schematic wires Q1 pin 3 to V_OUT of the off-board TP4056 module M1 (marked on_board no, so the netlist drops it), and the PCB routes pad 3 to a 2 mm via, apparently for that wire. Q1, D2 and R5 form a USB/battery load-sharing switch rather than reverse protection, so a gate on the USB input with the source on the load is intentional (the AO3407 pin numbering was not confirmed from a readable maker's datasheet)."
+    },
+    "sources": [
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/ikatkov/lm386-audio/48785aa0a3d8a57f0a354059bc484cd6126ab0bd/kicad/lm386-audio.kicad_sch",
+      "quote": "(wire (pts (xy 88.265 109.22) (xy 75.565 109.22))",
+      "supports": "A wire leaves Q1's drain pin position and, via (75.565 118.11), reaches M1's V_OUT pin, so the drain is connected in the schematic.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/ikatkov/lm386-audio/48785aa0a3d8a57f0a354059bc484cd6126ab0bd/kicad/lm386-audio.kicad_sch",
+      "quote": "(name \"V_OUT\"",
+      "supports": "The TP4056_MODULE_RAW symbol has a V_OUT pin (number 3), which sits at the end of the drain wire for M1 placed at (61.595 120.65).",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/ikatkov/lm386-audio/48785aa0a3d8a57f0a354059bc484cd6126ab0bd/kicad/lm386-audio.kicad_pcb",
+      "quote": "(net 20 \"Net-(Q1-D)\") (pinfunction \"D\") (pintype \"passive\")",
+      "supports": "On the board, Q1 pad 3 is assigned to a named net, Net-(Q1-D).",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/ikatkov/lm386-audio/48785aa0a3d8a57f0a354059bc484cd6126ab0bd/kicad/lm386-audio.kicad_pcb",
+      "quote": "(via (at 170.755093 32.025335) (size 2) (drill 0.8) (layers \"F.Cu\" \"B.Cu\") (net 20)",
+      "supports": "The drain net is routed to a large drilled via, consistent with a landing point for the wire to the off-board module.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/ikatkov/lm386-audio/48785aa0a3d8a57f0a354059bc484cd6126ab0bd/README.md",
+      "quote": "The standard PCB was modified for load sharing i.e. when USB power is available, it powers the amplifier directly",
+      "supports": "The intended function is load sharing between USB and battery, not reverse-polarity protection.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     }
+    ],
+    "entailment": null,
+    "why": "4 of 5 quoted sources verified by HS"
+   }
+  }
+ },
+ {
+  "id": "F17",
+  "board": "lumenpnp-mobo",
+  "repo": "opulo-inc/lumenpnp",
+  "ref": "64cf68d5b7980f095ef11913065e7f45a1e3e447",
+  "root_schematic": "src/PCB/mobo/mobo.kicad_sch",
+  "root_pcb": "src/PCB/mobo/mobo.kicad_pcb",
+  "claim": {
+   "title": "Light buffer U18 runs from 5 V but is driven by 3.3 V MCU outputs",
+   "message": "U18 (SN74LVC2G34) has VCC on +5V, while its inputs 1A and 2A come directly from STM32 pins PC8 and PC7, which swing to 3.3 V at most.",
+   "why": "SN74LVC2G34 specifies VIH(min) = 0.7 \u00d7 VCC for VCC from 4.5 V to 5.5 V, which is 3.5 V at 5 V. A 3.3 V high is not a guaranteed logic high, so the light outputs may not switch reliably.",
+   "components": [
+    "U18",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U18",
+     "pin": "5",
+     "net": "+5V"
+    },
+    {
+     "ref": "U18",
+     "pin": "1",
+     "net": "TOP_LIGHT"
+    },
+    {
+     "ref": "U18",
+     "pin": "3",
+     "net": "/Lighting/BTM_LIGHT"
+    },
+    {
+     "ref": "U5",
+     "pin": "65",
+     "net": "TOP_LIGHT"
+    },
+    {
+     "ref": "U5",
+     "pin": "64",
+     "net": "/Lighting/BTM_LIGHT"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "info",
+   "standing": "disputed",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Light buffer U18 runs from 5 V but is driven by 3.3 V MCU outputs",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "5 cited connections match and 2 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "confirmed defect",
+    "agent": {
+     "verdict": "reduced margin",
+     "reason": "The claim is right: at 5 V, VIH(min) is 0.7 \u00d7 VCC = 3.5 V, above the most a 3.3 V STM32 output can drive, and the firmware does use PC7 and PC8 for the NeoPixel light outputs. VIH is a recommended operating condition and no absolute maximum is exceeded; the buffer will typically still switch, but this is not guaranteed and I found no measured threshold for this part."
+    },
+    "sources": [
+     {
+      "kind": "manufacturer",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74lvc2g34.pdf",
+      "quote": "VCC = 4.5 V to 5.5 V 0.7 \u00d7 VCC",
+      "supports": "This is the high-level input voltage (VIH) minimum, 3.5 V at 5.0 V; my fetch returned compressed PDF data, so the row text comes from a search-tool extraction of TI's datasheet and the page number is not confirmed.",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (PDF)",
+      "section": "Recommended Operating Conditions",
+      "section_verified": false,
+      "section_kind": "recommendation"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74lvc2g34.pdf",
+      "quote": "Input voltage(2) \u20130.5 6.5 V",
+      "supports": "A 3.3 V input is well inside the absolute input rating; this row also comes from a search-tool extraction rather than a page I read directly.",
+      "verified": true,
+      "check": "quote found on the page (PDF)",
+      "section": "Absolute Maximum Ratings",
+      "section_verified": true,
+      "section_kind": "limit"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/sphawes/Marlin/rev05/Marlin/src/pins/stm32f4/pins_OPULO_LUMEN_REV5.h",
+      "quote": "#define NEOPIXEL_PIN                        PC7",
+      "supports": "The firmware drives PC7, which is U18 input 2A, as a NeoPixel data output, so the feature is used.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/sphawes/Marlin/rev05/Marlin/src/pins/stm32f4/pins_OPULO_LUMEN_REV5.h",
+      "quote": "#define NEOPIXEL2_PIN                       PC8",
+      "supports": "PC8, which is U18 input 1A, is the second NeoPixel data output.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://docs.opulo.io/guides/update-firmware/",
+      "quote": "Download the `rev05` branch in the `sphawes/Marlin` fork of Marlin",
+      "supports": "Opulo's own documentation names this fork and branch as the firmware source.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "No quote gives the high-level output voltage of the STM32F407 pins PC7 and PC8. The 3.3 V supply is shown, but the claim that the output swings to at most 3.3 V is not quoted.",
+      "No verified quote states the SN74LVC2G34 input-high minimum of 0.7 \u00d7 VCC at 4.5 V to 5.5 V. It appears only in the claim's own text.",
+      "No quote shows that the missed input-high rule sits under Recommended Operating Conditions or is otherwise stated as recommended or typical."
+     ],
+     "facts": [
+      {
+       "fact": "U18 is a fitted SN74LVC2G34 with its VCC pin 5 on +5V.",
+       "established_by": "netlist line: U18.5(VCC) -> +5V"
+      },
+      {
+       "fact": "U18 inputs 1A and 2A connect only to U5 pins PC8 (TOP_LIGHT) and PC7 (/Lighting/BTM_LIGHT).",
+       "established_by": "netlist lines: TOP_LIGHT: U18.1, U5.65; /Lighting/BTM_LIGHT: U18.3, U5.64"
+      },
+      {
+       "fact": "U5 is powered from +3.3V.",
+       "established_by": "netlist lines: U5 VDD pins 11, 19, 28, 50, 75, 100 -> +3.3V"
+      },
+      {
+       "fact": "The project firmware assigns PC7 and PC8 as NeoPixel signal pins, so U5 is intended to drive U18's inputs.",
+       "established_by": "quotes 2, 3 and 4"
+      },
+      {
+       "fact": "A high level from PC7 or PC8 reaches no more than about 3.3 V.",
+       "established_by": "none"
+      },
+      {
+       "fact": "SN74LVC2G34 requires a minimum input-high voltage of 0.7 \u00d7 VCC (3.5 V at 5 V) for VCC from 4.5 V to 5.5 V.",
+       "established_by": "none"
+      },
+      {
+       "fact": "That input-high rule is stated as a recommended or typical condition rather than a requirement or absolute limit.",
+       "established_by": "none"
+      },
+      {
+       "fact": "The absolute maximum input voltage of U18 is 6.5 V, which a signal of about 3.3 V does not exceed.",
+       "established_by": "quote 1"
+      }
+     ]
+    },
+    "why": "the agent calls this reduced margin, but HS could not prove the rule missed is only a recommendation, so it stays a defect; 4 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote gives the high-level output voltage of the STM32F407 pins PC7 and PC8. The 3.3 V supply is shown, but the claim that the output swings to at most 3.3 V is not quoted.; No verified quote states the SN74LVC2G34 input-high minimum of 0.7 \u00d7 VCC at 4.5 V to 5.5 V. It appears only in the claim's own text.; No quote shows that the missed input-high rule sits under Recommended Operating Conditions or is otherwise stated as recommended or typical.",
+    "margin": {
+     "board_value": "Input high of at most about 3.3 V with U18 VCC at +5 V (nominal)",
+     "recommended": "At least 0.7 \u00d7 VCC: 3.5 V at 5.0 V, and 3.85 V at 5.5 V",
+     "absolute_limit": "Input voltage \u22120.5 V to 6.5 V (not exceeded)",
+     "cost": "Noise margin is not guaranteed (at least 0.2 V short at 5.0 V), so some parts, temperatures or higher 5 V rails could give corrupted NeoPixel data, seen as flicker, wrong colours or lights not responding."
+    },
+    "bench_check": {
+     "setup": "Power the board with both ring lights connected. First send M150 commands to each strip repeatedly. Then, with the MCU pin isolated or U5 held so it cannot fight the source, drive U18 pin 1 and then pin 3 from an adjustable source through a 1 k\u03a9 resistor, with U18 VCC at the highest 5 V level expected.",
+     "measure": "Scope +5V at U18 pin 5, the high level at pins 1 and 3, and the outputs at pins 6 and 4. Sweep the input up and down to find the voltage at which each output switches, and repeat warm.",
+     "pass_if": "Both outputs switch high at an input comfortably below the measured MCU high level (for example, 0.3 V or more below it), and repeated colour changes show no flicker or wrong colours. A pass covers only the unit and conditions tested, not the datasheet guarantee.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F18",
+  "board": "lumenpnp-mobo",
+  "repo": "opulo-inc/lumenpnp",
+  "ref": "64cf68d5b7980f095ef11913065e7f45a1e3e447",
+  "root_schematic": "src/PCB/mobo/mobo.kicad_sch",
+  "root_pcb": "src/PCB/mobo/mobo.kicad_pcb",
+  "claim": {
+   "title": "Buzzer and fan MOSFET gates have no pull-down",
+   "message": "The gates of Q5 (buzzer) and Q6 (fan) connect only through 1k series resistors to MCU pins, with no resistor to GND. Q1 to Q4 each have a 10k pull-down.",
+   "why": "STM32F407 PA7 and PE2 are high-impedance inputs during and after reset, so these AO3400A gates float. The buzzer or fan can turn on, or the FET can sit partly on, until firmware drives the pin.",
+   "components": [
+    "Q5",
+    "Q6",
+    "R53",
+    "R71",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "Q5",
+     "pin": "1",
+     "net": "Net-(Q5-G)"
+    },
+    {
+     "ref": "R53",
+     "pin": "2",
+     "net": "Net-(Q5-G)"
+    },
+    {
+     "ref": "U5",
+     "pin": "32",
+     "net": "/Microcontroller/BUZZER"
+    },
+    {
+     "ref": "Q6",
+     "pin": "1",
+     "net": "Net-(Q6-G)"
+    },
+    {
+     "ref": "R71",
+     "pin": "2",
+     "net": "Net-(Q6-G)"
+    },
+    {
+     "ref": "U5",
+     "pin": "1",
+     "net": "/Microcontroller/FAN"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "info",
+   "standing": "disputed",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Buzzer and fan MOSFET gates have no pull-down",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "6 cited connections match and 5 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "decide on the bench",
+    "agent": {
+     "verdict": "depends on conditions",
+     "reason": "The wiring claim holds: the netlist shows no gate pull-down on Q5 or Q6, and ST's driver documentation says GPIO pins are floating inputs during and just after reset. Whether the buzzer or fan actually turns on depends on leftover or coupled gate charge, reset or bootloader duration and firmware (I could not fetch Opulo's REV05 pin file), and no datasheet requirement or rating I found is breached."
+    },
+    "sources": [
+     {
+      "kind": "manufacturer",
+      "url": "https://raw.githubusercontent.com/STMicroelectronics/stm32f4xx-hal-driver/master/Src/stm32f4xx_hal_gpio.c",
+      "quote": "During and just after reset, the alternate functions are not active and the GPIO pins are configured in input floating mode",
+      "supports": "ST's STM32F4 driver documentation shows that PA7 and PE2 do not drive the gate resistors during and just after reset; the RM0090 and datasheet PDFs could not be read.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "distributor",
+      "url": "https://www.embedr.app/datasheets/ds_bff4f2934fa629d3918d",
+      "quote": "Gate Threshold Voltage",
+      "supports": "This third-party reproduction of the AOS AO3400A datasheet gives the threshold row as 0.65 V min, 1.05 V typ, 1.45 V max at 250 \u00b5A, so a small stray gate voltage can start to turn the FET on.",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (HTML)",
+      "section": "Electrical Characteristics",
+      "section_verified": false,
+      "section_kind": "other"
+     },
+     {
+      "kind": "distributor",
+      "url": "https://www.embedr.app/datasheets/ds_bff4f2934fa629d3918d",
+      "quote": "Gate-Source Voltage",
+      "supports": "The same reproduction gives the gate-source rating as \u00b112 V, which a 3.3 V MCU drive stays well inside.",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (HTML)",
+      "section": "Absolute Maximum Ratings",
+      "section_verified": false,
+      "section_kind": "limit"
+     },
+     {
+      "kind": "project",
+      "url": "https://github.com/opulo-inc/lumenpnp/releases/",
+      "quote": "An optional fan port has been added, although not needed in operation",
+      "supports": "The fan output on the REV05 motherboard is optional, so a spurious fan state matters only if a fan is connected.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://github.com/opulo-inc/lumenpnp/releases/",
+      "quote": "A buzzer has been added",
+      "supports": "The buzzer is a real feature of the REV05 motherboard.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     }
+    ],
+    "entailment": null,
+    "why": "3 of 5 quoted sources verified by HS",
+    "bench_check": {
+     "setup": "Power a built board with a fan on J15. Hold NRST low (SW1) through several power cycles and also enter the bootloader with BOOT. To test sensitivity, briefly touch each gate or its MCU-side net with a finger or a 100k resistor to 3.3 V, then remove it.",
+     "measure": "Scope Q5 and Q6 gate and drain voltages with a 10 M\u03a9 probe during power-up, reset held and reset release, and listen to the buzzer and watch the fan. The probe itself discharges the gate, so repeat the observation with the probes removed.",
+     "pass_if": "Both gates stay below about 0.5 V, both drains show no conduction, and the buzzer and fan stay off in every state until firmware commands them. A gate that holds charge or drifts up with the output on confirms the need for a pull-down such as 10k.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F19",
+  "board": "lumenpnp-mobo",
+  "repo": "opulo-inc/lumenpnp",
+  "ref": "64cf68d5b7980f095ef11913065e7f45a1e3e447",
+  "root_schematic": "src/PCB/mobo/mobo.kicad_sch",
+  "root_pcb": "src/PCB/mobo/mobo.kicad_pcb",
+  "claim": {
+   "title": "Buzzer polarity is reversed",
+   "message": "BZ1's '-' pin is on +5V and its '+' pin is on the Q5 drain, which is the low-side switch.",
+   "why": "A polarised buzzer with a low-side switch needs '+' on the supply and '-' on the switched node. As drawn it is reverse biased when driven, which for a magnetic transducer weakens the sound output.",
+   "components": [
+    "BZ1",
+    "Q5"
+   ],
+   "connections": [
+    {
+     "ref": "BZ1",
+     "pin": "1",
+     "net": "+5V"
+    },
+    {
+     "ref": "BZ1",
+     "pin": "2",
+     "net": "Net-(BZ1-+)"
+    },
+    {
+     "ref": "Q5",
+     "pin": "3",
+     "net": "Net-(BZ1-+)"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "info",
+   "standing": "disputed",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Buzzer polarity is reversed",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "3 cited connections match and 2 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "unconfirmed",
+    "agent": {
+     "verdict": "cannot verify",
+     "reason": "The schematic does put the symbol's '-' (pad 1) on +5V and '+' (pad 2) on the Q5 drain, but those names come from the generic KiCad symbol, and I could not read which physical pads of the CMT-8504-100-SMT are + and -. The maker's site returned 403 and the other datasheet copies gave no readable drawing, so neither reversed polarity nor its effect on sound output is confirmed."
+    },
+    "sources": [
+     {
+      "kind": "distributor",
+      "url": "https://www.digikey.com/en/products/detail/same-sky-formerly-cui-devices/CMT-8504-100-SMT-TR/10326202",
+      "quote": "Buzzers Transducer, Externally Driven Magnetic 5 V 150mA 4kHz 100dB @ 5V, 10cm Surface Mount Solder Pads",
+      "supports": "The part named by the footprint is an externally driven 5 V magnetic transducer; this listing title does not give pad polarity.",
+      "verified": false,
+      "check": "not verified: HTTP 403"
+     },
+     {
+      "kind": "distributor",
+      "url": "https://gitlab.com/kicad/libraries/kicad-footprints/-/raw/master/Buzzer_Beeper.pretty/MagneticBuzzer_CUI_CMT-8504-100-SMT.kicad_mod",
+      "quote": "(pad \"1\" smd rect",
+      "supports": "The KiCad library footprint (a third-party library, current master rather than the project's copy) has numbered pads, four in all, so which of pads 1 and 2 is the maker's '+' must come from the maker's drawing.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/opulo-inc/lumenpnp/64cf68d5b7980f095ef11913065e7f45a1e3e447/src/PCB/mobo/mobo.kicad_pcb",
+      "quote": "\"Net-(BZ1-+)\"",
+      "supports": "The project's board file declares the switched net named after the symbol's '+' pin; the BZ1 footprint block itself was not read.",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (text)"
+     }
+    ],
+    "entailment": null,
+    "why": "1 of 3 quoted sources verified by HS",
+    "bench_check": {
+     "setup": "Open the CMT-8504-100-SMT datasheet in a PDF viewer and note which pad the mechanical drawing or application circuit marks '+'; compare it with the part's marking and its position on the board. On a built board, power it and drive the buzzer through Q5 with a square wave of about 4 kHz at 50% duty.",
+     "measure": "With a multimeter, find which BZ1 pad is on +5V and check it against the maker's '+' pad. Scope the Q5 drain, and compare loudness at a fixed 10 cm (sound level meter or phone app) with a second buzzer or the same one mounted with its polarity swapped.",
+     "pass_if": "The maker's '+' pad is on +5V, or failing a clear marking, the as-built orientation is no quieter than the swapped one (within about 3 dB) and the drain switches cleanly between near 0 V and about 5 V plus one diode drop.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F20",
+  "board": "millennium-payphone-v6",
+  "repo": "kmatzen/millennium",
+  "ref": "9e16d34bd07b841091315992c9829d00ae7aebd2",
+  "root_schematic": "pcb/phonev6.kicad_sch",
+  "root_pcb": "pcb/phonev6.kicad_pcb",
+  "claim": {
+   "title": "Reset LEDs stop the Pi from pulling either Arduino RESET low enough",
+   "message": "Each RESET net is fed from 5V through a 1k resistor and LED (R12/D10, R13/D11), while the Pi can only pull it down through another 1k (R4, R5). With the Pi pin low, RESET settles at roughly 1.5\u20132 V.",
+   "why": "With about 2 V across the yellow LED, the 1k/1k divider plus the module's reset pull-up leaves RESET near 1.7 V. The ATmega32U4 needs a much lower level (about 0.2\u00b7Vcc, roughly 1 V) to be sure of resetting.",
+   "components": [
+    "A1",
+    "A2",
+    "D10",
+    "D11",
+    "R12",
+    "R4",
+    "R5"
+   ],
+   "connections": [
+    {
+     "ref": "R12",
+     "pin": "2",
+     "net": "LED_RST1"
+    },
+    {
+     "ref": "D10",
+     "pin": "1",
+     "net": "RESET1"
+    },
+    {
+     "ref": "R4",
+     "pin": "2",
+     "net": "RESET1"
+    },
+    {
+     "ref": "A1",
+     "pin": "RST1",
+     "net": "RESET1"
+    },
+    {
+     "ref": "D11",
+     "pin": "1",
+     "net": "RESET2"
+    },
+    {
+     "ref": "R5",
+     "pin": "2",
+     "net": "RESET2"
+    },
+    {
+     "ref": "A2",
+     "pin": "RST1",
+     "net": "RESET2"
+    }
+   ]
+  },
+  "group": "B",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Reset LEDs stop the Pi from pulling either Arduino RESET low enough",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "7 cited connections match and 7 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "decide on the bench",
+    "agent": {
+     "verdict": "depends on conditions",
+     "reason": "The wiring leaves RESET at an estimated 1.5\u20131.8 V (my calculation, assuming about 2 V across the LED and an unverified 10k module pull-up), and I could not read the ATmega32U4 datasheet to quote its threshold; a search extract, not checked against the page, gave 0.2\u20130.85\u00b7VCC, which would make a reset at this level possible but not guaranteed. The project's issue #254 reports that pulsing GPIO17 did put the keypad Arduino into its bootloader, but it shows nothing for the display board, and the as-built record leaves the installed PCB revision unconfirmed."
+    },
+    "sources": [
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/kmatzen/millennium/9e16d34bd07b841091315992c9829d00ae7aebd2/Arduino/README.md",
+      "quote": "The Pi has direct GPIO reset connections to both Arduinos:",
+      "supports": "The Pi-driven reset is a feature the project uses, so it matters whether RESET goes low enough.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/kmatzen/millennium/9e16d34bd07b841091315992c9829d00ae7aebd2/Arduino/pi_flash.sh",
+      "quote": "raspi-gpio set \"$GPIO\" op dl; sleep 0.15; raspi-gpio set \"$GPIO\" ip",
+      "supports": "Firmware deployment resets a board by driving the Pi pin low for 150 ms and then releasing it.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://github.com/kmatzen/millennium/issues/254",
+      "quote": "Observed enumeration after pulsing GPIO17:",
+      "supports": "The issue records USB behaviour after a GPIO17 pulse on real hardware: the sketch device disappeared and the Arduino Micro bootloader appeared.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://github.com/kmatzen/millennium/issues/254",
+      "quote": "Verified: flashing Alpha now succeeds on the first attempt, 9908 bytes of flash verified.",
+      "supports": "Flashing the keypad Arduino through this reset path succeeded at least once.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/kmatzen/millennium/9e16d34bd07b841091315992c9829d00ae7aebd2/hardware/as-built/phone-001/record.md",
+      "quote": "Installed PCB revision: REQUIRED \u2014 physical inspection",
+      "supports": "The files do not establish that the hardware in the successful test is this PCB revision with D10, D11, R12 and R13 fitted.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     }
+    ],
+    "entailment": null,
+    "why": "5 of 5 quoted sources verified by HS",
+    "bench_check": {
+     "setup": "On a board with both Arduino Micros, D10/D11, R12/R13 and R4/R5 fitted, power from the normal 5 V supply and connect the Pi. Hold each reset line low in turn with `raspi-gpio set 17 op dl` (then GPIO27), releasing it with `raspi-gpio set <n> ip`.",
+     "measure": "With a multimeter, measure 5V_MAIN, RESET1 or RESET2 to GND while held low, and the voltage across D10 or D11. Then run the 150 ms pulse at least 20 times per board and watch `/dev/serial/by-id/` for the bootloader device.",
+     "pass_if": "RESET is below 0.2 \u00d7 the measured 5V_MAIN (about 1.0 V), pending confirmation of that limit in the datasheet's reset characteristics table. A reading of about 1.5\u20131.8 V with every pulse still entering the bootloader means it works on those chips but without guaranteed margin; any missed reset is a failure.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F21",
+  "board": "millennium-payphone-v6",
+  "repo": "kmatzen/millennium",
+  "ref": "9e16d34bd07b841091315992c9829d00ae7aebd2",
+  "root_schematic": "pcb/phonev6.kicad_sch",
+  "root_pcb": "pcb/phonev6.kicad_pcb",
+  "claim": {
+   "title": "5 V Arduino MISO drives the Pi's 3.3 V GPIO9 directly",
+   "message": "The Arduino Micro (powered at 5 V) connects its SPI MISO straight to Raspberry Pi GPIO9 with no level shifter or divider.",
+   "why": "Raspberry Pi GPIOs are not 5 V tolerant (absolute maximum about 3.3 V plus a small margin). When the Micro is the selected SPI slave, it drives MISO to 5 V.",
+   "components": [
+    "A1",
+    "A3"
+   ],
+   "connections": [
+    {
+     "ref": "A1",
+     "pin": "MISO",
+     "net": "miso"
+    },
+    {
+     "ref": "A3",
+     "pin": "21",
+     "net": "miso"
+    },
+    {
+     "ref": "A1",
+     "pin": "5V",
+     "net": "5V_MAIN"
+    }
+   ]
+  },
+  "group": "B",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "5 V Arduino MISO drives the Pi's 3.3 V GPIO9 directly",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "3 cited connections match and 2 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "probably fine, unproven",
+    "agent": {
+     "verdict": "harmless by design",
+     "reason": "The wiring is as described and the Pi pin is not 5 V tolerant, but A1 runs the keypad firmware, which in the lines retrieved includes no SPI library and assigns nothing to MISO (pin 14), and it is flashed over USB, so MISO should stay a high-impedance input. This rests on that firmware staying in place: ISP programming or SPI-slave firmware would put 5 V on GPIO9, and I could not fetch readable ATmega32U4 datasheet text to quote its reset and pin-direction behaviour."
+    },
+    "sources": [
+     {
+      "kind": "manufacturer",
+      "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+      "quote": "Raspberry Pi GPIO pins operate at 3.3 V and aren\u2019t 5 V tolerant.",
+      "supports": "A 5 V level driven onto GPIO9 would be outside what the Pi allows, so the claim about the Pi is correct.",
+      "verified": false,
+      "check": "not verified: HTTP 403"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/kmatzen/millennium/9e16d34bd07b841091315992c9829d00ae7aebd2/Arduino/sketches/keypad/keypad.ino",
+      "quote": "byte colPins[COLS] = {10, 11, 12, 13, 18, 19, 20};",
+      "supports": "The keypad firmware's pin assignments skip pin 14 (MISO); the other assignments are rows 6-9, hook 4, 5 and 21, and magstripe 22, 0 and 1, and no SPI include was found.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/kmatzen/millennium/9e16d34bd07b841091315992c9829d00ae7aebd2/Arduino/hardware/millennium/avr/boards.txt",
+      "quote": "millennium_alpha.upload.protocol=avr109",
+      "supports": "A1 (Millennium Alpha) is programmed through its serial bootloader over USB, not over the SPI lines.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/kmatzen/millennium/9e16d34bd07b841091315992c9829d00ae7aebd2/Arduino/PINOUT.md",
+      "quote": "since burning a bootloader is not part of any workflow here.",
+      "supports": "The project has no workflow that uses ISP over SPI to burn a bootloader, which would make the Micro drive MISO.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/kmatzen/millennium/9e16d34bd07b841091315992c9829d00ae7aebd2/Arduino/README.md",
+      "quote": "The deploy scripts assert reset via GPIO (open-drain: drive low, release to input), wait for",
+      "supports": "The Pi's only part in flashing over GPIO is pulsing reset; the upload then goes to the bootloader's serial port.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "No quote shows that 5 V on MISO is harmless to Pi GPIO9. No Pi voltage or current rating is quoted, and the netlist shows no protective part on the net.",
+      "No quote shows that the application firmware never drives MISO high. The colPins line says nothing about MISO or SPI, and one line of one sketch does not establish SPI or SS behaviour.",
+      "No quote covers the state of MISO during Micro reset or power-up.",
+      "No quote covers what the bootloader does with MISO. The avr109 setting and the GPIO reset description do not state it.",
+      "The PINOUT.md fragment says burning a bootloader is not part of any workflow, but it does not establish that MISO is never driven by ISP programming or any other use at any time."
+     ],
+     "facts": [
+      {
+       "fact": "The Arduino Micro socket A1 has its 5V and VIN pins on 5V_MAIN.",
+       "established_by": "netlist line: A1 5V -> 5V_MAIN, VIN -> 5V_MAIN"
+      },
+      {
+       "fact": "A1 MISO connects directly to Raspberry Pi GPIO9 (A3 pin 21), with no series part, divider or level shifter on the net.",
+       "established_by": "netlist line: miso: A1.MISO(SPI), A3.21(GPIO9/MISO)"
+      },
+      {
+       "fact": "A1 and A3 are fitted.",
+       "established_by": "given"
+      },
+      {
+       "fact": "The Micro's SS line is wired to Pi GPIO26, so the board provides a path for the Pi to drive the Micro's slave select.",
+       "established_by": "netlist line: ss: A1.SS(SPI_CS), A3.37(GPIO26)"
+      },
+      {
+       "fact": "The voltage the Micro can put on MISO is within what Pi GPIO9 can tolerate, or any resulting current is limited to a harmless level.",
+       "established_by": "none"
+      },
+      {
+       "fact": "The running application firmware never makes MISO an output driven high (SPI slave is unused, or SS is never asserted).",
+       "established_by": "none"
+      },
+      {
+       "fact": "The Micro does not drive MISO high during reset or power-up.",
+       "established_by": "none"
+      },
+      {
+       "fact": "The bootloader does not drive MISO high while it runs, including after the Pi-asserted reset and during avr109 uploads.",
+       "established_by": "none"
+      },
+      {
+       "fact": "No ISP programming or bootloader burning ever drives MISO while the Pi is connected.",
+       "established_by": "none"
+      }
+     ]
+    },
+    "why": "the agent says harmless by design, but HS clears a finding only on proof; 4 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote shows that 5 V on MISO is harmless to Pi GPIO9. No Pi voltage or current rating is quoted, and the netlist shows no protective part on the net.; No quote shows that the application firmware never drives MISO high. The colPins line says nothing about MISO or SPI, and one line of one sketch does not establish SPI or SS behaviour.; No quote covers the state of MISO during Micro reset or power-up.; No quote covers what the bootloader does with MISO. The avr109 setting and the GPIO reset description do not state it.",
+    "bench_check": {
+     "setup": "Power the assembled board with the shipped keypad firmware on A1. Put a 10 k\u03a9 resistor from the miso net to GND, then repeat with 10 k\u03a9 from miso to the Pi's 3.3 V.",
+     "measure": "Scope the miso net (A3 pin 21) through power-up, a reset pulse from GPIO17, a full pi_flash.sh keypad flash and normal key, hook and card use.",
+     "pass_if": "The net follows the resistor (near 0 V with the pull-down, near 3.3 V with the pull-up) and never rises above 3.3 V, showing the Micro is not driving it.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F22",
+  "board": "millennium-payphone-v6",
+  "repo": "kmatzen/millennium",
+  "ref": "9e16d34bd07b841091315992c9829d00ae7aebd2",
+  "root_schematic": "pcb/phonev6.kicad_sch",
+  "root_pcb": "pcb/phonev6.kicad_pcb",
+  "claim": {
+   "title": "Q1 reverse-polarity MOSFET is installed with source and drain swapped",
+   "message": "Q1's source is on the supply side (after F1) and its drain feeds the boost converter. Under reversed supply polarity, the body diode (drain to source) conducts and the protection does nothing.",
+   "why": "A P-channel high-side reverse-protection FET needs its drain toward the supply, its source toward the load and its gate to ground, so that the body diode blocks reverse current.",
+   "components": [
+    "F1",
+    "Q1"
+   ],
+   "connections": [
+    {
+     "ref": "Q1",
+     "pin": "2",
+     "net": "Net-(Q1-S)"
+    },
+    {
+     "ref": "F1",
+     "pin": "2",
+     "net": "Net-(Q1-S)"
+    },
+    {
+     "ref": "Q1",
+     "pin": "3",
+     "net": "BOOST_IN+"
+    },
+    {
+     "ref": "Q1",
+     "pin": "1",
+     "net": "GND"
+    }
+   ]
+  },
+  "group": "B",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Q1 reverse-polarity MOSFET is installed with source and drain swapped",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "4 cited connections match and 2 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "confirmed defect",
+    "agent": {
+     "verdict": "real defect",
+     "reason": "Q1's source faces the supply (5V_MAIN through F1) and its drain feeds U1, so its body diode conducts from drain to source under reversed polarity and cannot block; the pin numbering (1 G, 2 S, 3 D) comes from the netlist because I could not read the AOS pin drawing. Q1 also sits only in the U1 branch, not at the board's 5V entry as the project's README intends, so the other 5V_MAIN loads get no protection from it either way."
+    },
+    "sources": [
+     {
+      "kind": "manufacturer",
+      "url": "https://www.ti.com/document-viewer/lit/html/SLVAE57B/GUID-10AFF7A9-3DE5-47F3-B5FE-676A1A151BC7",
+      "quote": "The forward drop of the diode can be reduced by replacing the schottky diode with a P-channel MOSFET and its body diode oriented in the same direction as the schottky diode.",
+      "supports": "TI's application note (not Q1's maker) requires the body diode to point from supply to load like a series blocking diode, which for a P-channel FET puts the drain on the supply side.",
+      "verified": true,
+      "check": "quote found on the page (HTML)",
+      "section": "4.1 Reverse Battery Protection using P-Channel MOSFET",
+      "section_verified": true,
+      "section_kind": "other"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://www.aosmd.com/products/mosfets/p-channel-mosfets-8v-60v/ao3401a",
+      "quote": "30V P-Channel MOSFET",
+      "supports": "The fitted AO3401A is a P-channel MOSFET (30 V, not the 40 V in the schematic's description).",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/kmatzen/millennium/9e16d34bd07b841091315992c9829d00ae7aebd2/pcb/README.md",
+      "quote": "Q1 is placed on the power input *before* distribution and *before* feeding U1 IN+.",
+      "supports": "The design intends Q1 to protect the whole incoming supply, but the netlist places it between F1 (from 5V_MAIN) and U1 only.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/kmatzen/millennium/9e16d34bd07b841091315992c9829d00ae7aebd2/HARDWARE.md",
+      "quote": "The board is powered from an external 5V supply.",
+      "supports": "The board takes an external 5V supply, so a reversed connection is the case Q1 is meant to guard against.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "No quote gives the AO3401A body diode's direction (anode at drain, cathode at source). Quote 1 gives only the required orientation relative to a series diode, and quote 2 only identifies the part as P-channel.",
+      "No quote or netlist line says where the external 5V supply enters the board. Quote 3 says Q1 is on the power input before U1 IN+, but 5V_MAIN also connects directly to many other parts and connectors, and the entry point is not identified.",
+      "The conclusion that Q1 fails to block under reversed polarity depends on the unproven body diode direction and supply-side orientation."
+     ],
+     "facts": [
+      {
+       "fact": "Q1 is a P-channel MOSFET, value AO3401A, fitted on the board.",
+       "established_by": "netlist line Q1; quote 2; given"
+      },
+      {
+       "fact": "Q1's source (pin 2) connects through net Net-(Q1-S) to F1 pin 2, and F1 pin 1 is on 5V_MAIN.",
+       "established_by": "netlist lines F1 and Net-(Q1-S)"
+      },
+      {
+       "fact": "Q1's drain (pin 3) is on BOOST_IN+, which feeds U1 IN+.",
+       "established_by": "netlist line BOOST_IN+"
+      },
+      {
+       "fact": "Q1's gate (pin 1) is tied to GND.",
+       "established_by": "netlist line Q1"
+      },
+      {
+       "fact": "The board is powered from an external 5V supply.",
+       "established_by": "quote 4"
+      },
+      {
+       "fact": "The external supply reaches Q1 from the F1/source side, with the load (U1) on the drain side.",
+       "established_by": "none"
+      },
+      {
+       "fact": "In a P-channel reverse-protection circuit, the body diode must point in the same direction as a series protection diode, from supply to load.",
+       "established_by": "quote 1"
+      },
+      {
+       "fact": "The body diode of this P-channel MOSFET conducts from drain (anode) to source (cathode).",
+       "established_by": "none"
+      },
+      {
+       "fact": "With the supply reversed, Q1 as wired therefore fails to block reverse current to the load.",
+       "established_by": "none"
+      }
+     ]
+    },
+    "why": "4 of 4 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote gives the AO3401A body diode's direction (anode at drain, cathode at source). Quote 1 gives only the required orientation relative to a series diode, and quote 2 only identifies the part as P-channel.; No quote or netlist line says where the external 5V supply enters the board. Quote 3 says Q1 is on the power input before U1 IN+, but 5V_MAIN also connects directly to many other parts and connectors, and the entry point is not identified.; The conclusion that Q1 fails to block under reversed polarity depends on the unproven body diode direction and supply-side orientation.",
+    "margin": {
+     "board_value": "Source (pin 2) on the supply side via F1, drain (pin 3) on BOOST_IN+; body diode anode is on the load side",
+     "recommended": "Drain on the supply side, source on the load side, gate to GND, with Q1 in series at the 5V entry ahead of all 5V_MAIN loads",
+     "cost": "No reverse-polarity protection: a reversed supply drives current through Q1's body diode into the U1 branch and reaches the other 5V_MAIN loads directly, risking damage; normal-polarity operation is unaffected."
+    },
+    "bench_check": {
+     "setup": "With the board unpowered, lift F1 and leave Q1 and U1 fitted. Set a bench supply to 5 V with a 50 mA current limit, then connect its negative lead to the Q1 source side of F1's pad (F1 pin 2) and its positive lead to GND.",
+     "measure": "Supply current, and the voltage from BOOST_IN+ to GND. As a cross-check with power off, use the multimeter's diode test across Q1 pins 3 and 2.",
+     "pass_if": "Protection passes only if BOOST_IN+ stays near 0 V with essentially no current. The finding is confirmed if BOOST_IN+ goes negative or current flows, and the diode test conducts with the red probe on pin 3 (drain) and the black probe on pin 2 (source).",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F23",
+  "board": "minino",
+  "repo": "ElectronicCats/Minino",
+  "ref": "ed975e23355ac7a8a2617c174f613ee24491b4e1",
+  "root_schematic": "hardware/minino.kicad_sch",
+  "root_pcb": "hardware/minino.kicad_pcb",
+  "claim": {
+   "title": "Second 5.1k Rd on the USB-C plug's VCONN pin",
+   "message": "P1 is a USB-C plug, and both its CC pin and its VCONN pin have 5.1k to GND (R10, R11). A host or charger therefore sees Rd on both CC lines.",
+   "why": "USB Type-C treats Rd on both CC1 and CC2 as a Debug Accessory, not a normal sink. A C-to-C source without debug accessory support will not turn on VBUS, so the board gets no power or USB data from it. A directly attached device with a plug should present Rd on CC only.",
+   "components": [
+    "P1",
+    "R10",
+    "R11"
+   ],
+   "connections": [
+    {
+     "ref": "P1",
+     "pin": "A5",
+     "net": "Net-(P1-CC)"
+    },
+    {
+     "ref": "R10",
+     "pin": "2",
+     "net": "Net-(P1-CC)"
+    },
+    {
+     "ref": "P1",
+     "pin": "B5",
+     "net": "Net-(P1-VCONN)"
+    },
+    {
+     "ref": "R11",
+     "pin": "2",
+     "net": "Net-(P1-VCONN)"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Second 5.1k Rd on the USB-C plug's VCONN pin",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "4 cited connections match and 3 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "probably fine, unproven",
+    "agent": {
+     "verdict": "not a defect",
+     "reason": "P1 only borrows a plug symbol: the BOM and footprint identify a 16-pin USB-C receptacle (LCSC C393939, MPN TYPE-C-31-M-31), so pin B5 is CC2, not a plug's VCONN. A USB-C sink receptacle must have a separate Rd on each CC pin, which R10 and R11 provide."
+    },
+    "sources": [
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/ElectronicCats/Minino/ed975e23355ac7a8a2617c174f613ee24491b4e1/hardware/minino.csv",
+      "quote": "\"USB_C_Plug_USB2.0\",\"P1\",\"Footprint:C393939\",\"C393939\",\"1\",\"\",\"\",\"TYPE-C-31-M-31\"",
+      "supports": "The fitted P1 is LCSC C393939 with MPN TYPE-C-31-M-31, despite the plug symbol's value name.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "distributor",
+      "url": "https://www.lcsc.com/product-detail/C393939.html",
+      "quote": "CONN RCPT USB 3.1 Type-C 16POS SMD R/A",
+      "supports": "The BOM's supplier number C393939 (SHOU HAN TYPE-C16PIN) is a receptacle, not a plug.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "distributor",
+      "url": "https://www.lcsc.com/product-detail/C2760486.html",
+      "quote": "CONN RCPT Type-C 16POS SMD R/A",
+      "supports": "The BOM's MPN, Korean Hroparts TYPE-C-31-M-31, is also a receptacle.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/ElectronicCats/Minino/ed975e23355ac7a8a2617c174f613ee24491b4e1/hardware/Footprint/C393939.kicad_mod",
+      "quote": "(model \"${KICAD_EC_PCB}/Connectors.pretty/3D/HRO  TYPE-C-31-M-12.step\"",
+      "supports": "The footprint uses the 3D model of an HRO 16-pin receptacle, and its pads include A8 and B8, matching a receptacle layout.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "standard",
+      "url": "https://archive.org/stream/pdfy-F7-ARaJYlVWimycN/USB+Type-C+Specification+Release+1.0_djvu.txt",
+      "quote": "B5 CC2 Configuration Channel",
+      "supports": "On a USB 2.0 Type-C receptacle, pin B5 is CC2 (Release 1.0, about p. 51; the row is from OCR text, so its spacing may differ).",
+      "verified": true,
+      "check": "quote found on the page (HTML)",
+      "section": "Table 3-5 USB Type-C Receptacle Interface Pin Assignments for USB 2.0-only Support",
+      "section_verified": true,
+      "section_kind": "other"
+     },
+     {
+      "kind": "standard",
+      "url": "https://archive.org/stream/pdfy-F7-ARaJYlVWimycN/USB+Type-C+Specification+Release+1.0_djvu.txt",
+      "quote": "Both CC pins shall be independently terminated to ground through Rd.",
+      "supports": "A sink (UFP) is required to have its own Rd on each CC pin (section 4.5.2.2.3.1, Unattached.UFP Requirements).",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "No quote says A5 is CC1 on the receptacle. Quote 5 covers only B5.",
+      "Quote 6 comes with no heading or context, so it does not show that the both-CC-pins Rd rule applies to a sink with a receptacle.",
+      "No quote gives 5.1k as the Rd value. The claim assumes it, but the verified quotes do not state it.",
+      "No quote or netlist line establishes that the board is meant to act only as a power sink on P1. VBUS going to F1 does not show this by itself.",
+      "USB data in both orientations is not shown. P1's symbol has no B6 or B7 pins, so under the standing facts any such pins on a real receptacle are open. The evidence does not show that this is harmless.",
+      "No ratings or source-side figures are quoted to show that no part is overstressed.",
+      "Supporting note on part identity: quote 3 is for a different LCSC number (C2760486), and quote 4's 3D model names TYPE-C-31-M-12 while the parts list says TYPE-C-31-M-31. Neither quote adds proof about P1. The receptacle identification rests on quotes 1 and 2."
+     ],
+     "facts": [
+      {
+       "fact": "P1 pin A5 connects through R10 (5.1k) to GND.",
+       "established_by": "netlist: Net-(P1-CC) = P1.A5, R10.2; R10.1 on GND"
+      },
+      {
+       "fact": "P1 pin B5 connects through R11 (5.1k) to GND.",
+       "established_by": "netlist: Net-(P1-VCONN) = P1.B5, R11.2; R11.1 on GND"
+      },
+      {
+       "fact": "R10 and R11 are fitted with the value 5.1k.",
+       "established_by": "given"
+      },
+      {
+       "fact": "The project's parts list assigns P1 the LCSC number C393939, with the part name TYPE-C-31-M-31.",
+       "established_by": "quote 1"
+      },
+      {
+       "fact": "LCSC C393939 is a Type-C receptacle, not a plug, despite the schematic symbol's name.",
+       "established_by": "quote 2"
+      },
+      {
+       "fact": "On a USB 2.0 Type-C receptacle, pin B5 is CC2, so it is not a VCONN pin.",
+       "established_by": "quote 5"
+      },
+      {
+       "fact": "On that receptacle, pin A5 is the other Configuration Channel pin (CC1).",
+       "established_by": "none"
+      },
+      {
+       "fact": "The requirement to terminate both CC pins independently through Rd applies to this case, a power-sinking device with a receptacle.",
+       "established_by": "none"
+      },
+      {
+       "fact": "5.1k to GND is a valid Rd value.",
+       "established_by": "none"
+      },
+      {
+       "fact": "The board is a USB power sink on this connector.",
+       "established_by": "none"
+      },
+      {
+       "fact": "USB data works in both cable orientations with this receptacle, given that the schematic connects only A6 and A7 to D+ and D- and shows no B6 or B7 connection.",
+       "established_by": "none"
+      },
+      {
+       "fact": "No part on the CC pins is stressed beyond its ratings.",
+       "established_by": "none"
+      }
+     ]
+    },
+    "why": "the agent says not a defect, but HS clears a finding only on proof; 6 of 6 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote says A5 is CC1 on the receptacle. Quote 5 covers only B5.; Quote 6 comes with no heading or context, so it does not show that the both-CC-pins Rd rule applies to a sink with a receptacle.; No quote gives 5.1k as the Rd value. The claim assumes it, but the verified quotes do not state it.; No quote or netlist line establishes that the board is meant to act only as a power sink on P1. VBUS going to F1 does not show this by itself."
+   }
+  }
+ },
+ {
+  "id": "F24",
+  "board": "minino",
+  "repo": "ElectronicCats/Minino",
+  "ref": "ed975e23355ac7a8a2617c174f613ee24491b4e1",
+  "root_schematic": "hardware/minino.kicad_sch",
+  "root_pcb": "hardware/minino.kicad_pcb",
+  "claim": {
+   "title": "Buzzer polarity reversed",
+   "message": "BZ1's negative pin is on +3V3 and its positive pin is on Q2's collector, which is the low-side switch. When Q2 conducts, the buzzer is biased backwards.",
+   "why": "A polarized buzzer needs its + terminal on the supply and its - terminal on the low-side switch. An active buzzer will not sound when reversed and may be damaged; a purely passive transducer would be less affected.",
+   "components": [
+    "BZ1",
+    "Q2"
+   ],
+   "connections": [
+    {
+     "ref": "BZ1",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "BZ1",
+     "pin": "2",
+     "net": "Net-(BZ1-+)"
+    },
+    {
+     "ref": "Q2",
+     "pin": "3",
+     "net": "Net-(BZ1-+)"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "info",
+   "standing": "disputed",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Buzzer polarity reversed",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "3 cited connections match and 2 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "probably fine, unproven",
+    "agent": {
+     "verdict": "harmless by design",
+     "reason": "The schematic does put BZ1's '-' symbol pin on +3V3, but the BOM's manufacturer-number field (668-1489-1-ND, PUI SMT-0440-T-R) is an externally driven transducer, and the firmware drives it with a 4 kHz PWM tone, so the feared active-buzzer failure does not apply. The BOM also lists LCSC C556936 (KELIKING KLJ-4020), a different maker's part whose drive type and polarity I could not confirm from a readable datasheet."
+    },
+    "sources": [
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/ElectronicCats/Minino/ed975e23355ac7a8a2617c174f613ee24491b4e1/hardware/minino.csv",
+      "quote": "\"Buzzer\",\"BZ1\",\"Footprint:Buzzer4x4\",\"C556936\",\"1\",\"\",\"\",\"668-1489-1-ND\"",
+      "supports": "The BOM identifies the fitted buzzer by LCSC C556936 and DigiKey 668-1489-1-ND, and its DNP field is empty.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "distributor",
+      "url": "https://www.digikey.com/en/products/detail/pui-audio-inc/SMT-0440-T-R/5113608",
+      "quote": "Transducer, Externally Driven",
+      "supports": "DigiKey's listing for PUI SMT-0440-T-R (668-1489-1-ND) shows it has no internal oscillator; it is a passive transducer driven by an external signal.",
+      "verified": false,
+      "check": "not verified: HTTP 403"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/ElectronicCats/Minino/ed975e23355ac7a8a2617c174f613ee24491b4e1/firmware/components/buzzer/buzzer.c",
+      "quote": "#define BUZZER_DEFAULT_FREQUENCY_HZ (4000)",
+      "supports": "The firmware drives the buzzer with a PWM tone at 4 kHz, as an externally driven transducer needs, rather than with a steady DC level.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "No quote shows that the part identified as C556936 / 668-1489-1-ND is a passive or polarity-insensitive transducer.",
+      "No quote shows that the buzzer withstands reversed polarity at this board's voltage without damage.",
+      "No quote shows that the buzzer sounds as intended when connected reversed.",
+      "The 4000 Hz definition alone does not show how the firmware drives Q2 or that the buzzer is never held under continuous reverse DC.",
+      "No evidence covers the state of Q2's drive during reset, power-up or programming, or shows that it is harmless then."
+     ],
+     "facts": [
+      {
+       "fact": "BZ1 pin 1 (symbol '-') is wired to +3V3 and BZ1 pin 2 (symbol '+') is wired to Q2's collector, so the reversed-polarity condition exists in the schematic.",
+       "established_by": "netlist line: BZ1 pins 1 and 2; Net-(BZ1-+): BZ1.2(+), Q2.3(C)"
+      },
+      {
+       "fact": "Q2 is an NPN transistor with its emitter on GND and its collector on BZ1 pin 2, making it a low-side switch.",
+       "established_by": "netlist line: Q2 pins 2 and 3"
+      },
+      {
+       "fact": "The fitted buzzer is identified in the project's parts list by the codes C556936 and 668-1489-1-ND.",
+       "established_by": "quote 1"
+      },
+      {
+       "fact": "The part behind those codes is a passive transducer, or otherwise has no internal polarity-sensitive circuitry.",
+       "established_by": "none"
+      },
+      {
+       "fact": "The part tolerates the reverse-biased DC and drive voltage applied here without damage.",
+       "established_by": "none"
+      },
+      {
+       "fact": "The part produces its intended sound when driven with its terminals connected this way.",
+       "established_by": "none"
+      },
+      {
+       "fact": "The firmware source defines a default buzzer frequency of 4000 Hz.",
+       "established_by": "quote 2"
+      },
+      {
+       "fact": "The firmware actually drives Q2 with an alternating signal, and never holds it on in a way that would harm the buzzer, including during reset, power-up and programming.",
+       "established_by": "none"
+      }
+     ]
+    },
+    "why": "the agent says harmless by design, but HS clears a finding only on proof; 2 of 3 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote shows that the part identified as C556936 / 668-1489-1-ND is a passive or polarity-insensitive transducer.; No quote shows that the buzzer withstands reversed polarity at this board's voltage without damage.; No quote shows that the buzzer sounds as intended when connected reversed.; The 4000 Hz definition alone does not show how the firmware drives Q2 or that the buzzer is never held under continuous reverse DC.",
+    "bench_check": {
+     "setup": "Power a built board from its normal supply and trigger the buzzer from firmware (4 kHz tone). Check the fitted buzzer's marking to see which maker's part it is.",
+     "measure": "Scope Q2's collector (BZ1 pin 2) during the tone, and listen or compare loudness with a sound meter at 10 cm. If in doubt, swap the buzzer's orientation (if the footprint allows) and repeat. Also check supply current and buzzer temperature.",
+     "pass_if": "The collector switches at about 4 kHz between near 0 V and about 3.3 V plus one diode drop (D3 clamp), the tone is clearly audible, loudness does not change materially with orientation, and nothing overheats.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F25",
+  "board": "openevse-plus-v6-5-1",
+  "repo": "OpenEVSE/OpenEVSE_PLUS",
+  "ref": "36abfe2cfb95c7b80b22b3f91f8e871537d80b83",
+  "root_schematic": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_sch",
+  "root_pcb": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_pcb",
+  "claim": {
+   "title": "AP63203 buck has its FB pin unconnected, so there is no output feedback",
+   "message": "U1 pin 1 (FB) is left open while SW drives L2 into the +5V rail. The regulator cannot sense its output, so +5V is unregulated.",
+   "why": "The fixed-output AP63203/AP63205 still require FB to be wired directly to VOUT. The AP63203 is also the 3.3 V version (the AP63205 is the 5 V one), so wiring FB alone would give 3.3 V on the +5V rail.",
+   "components": [
+    "L2",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U1",
+     "pin": "5",
+     "net": "Net-(L2-1)"
+    },
+    {
+     "ref": "L2",
+     "pin": "P$2",
+     "net": "+5V"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "schematic only",
+   "board_check": "board differs",
+   "settled": null
+  }
+ },
+ {
+  "id": "F26",
+  "board": "openevse-plus-v6-5-1",
+  "repo": "OpenEVSE/OpenEVSE_PLUS",
+  "ref": "36abfe2cfb95c7b80b22b3f91f8e871537d80b83",
+  "root_schematic": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_sch",
+  "root_pcb": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_pcb",
+  "claim": {
+   "title": "LMV358 pilot op-amp is powered from +12V and the charge-pump negative rail",
+   "message": "IC1 has V+ on +12V and V- on the TC1044S inverted output, putting about 22-24 V across a low-voltage op-amp.",
+   "why": "The LMV358's recommended supply is 2.7-5.5 V, with an absolute maximum of about 5.5-6 V. It would be destroyed at power-up, and the J1772 pilot needs a swing of about \u00b112 V.",
+   "components": [
+    "IC1",
+    "IC4"
+   ],
+   "connections": [
+    {
+     "ref": "IC1",
+     "pin": "8",
+     "net": "+12V"
+    },
+    {
+     "ref": "IC1",
+     "pin": "4",
+     "net": "Net-(IC1C-P$V-)"
+    },
+    {
+     "ref": "IC4",
+     "pin": "5",
+     "net": "Net-(IC1C-P$V-)"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "LMV358 pilot op-amp is powered from +12V and the charge-pump negative rail",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "3 cited connections match and 2 footprints match on the board.",
+      "IC1 footprint differs: schematic has OpenEVSE_PLUS_v6.5RC2:SO08; board has OpenEVSE_PLUS_v6.5RC2:SO08_520",
+      "IC4 footprint differs: schematic has OpenEVSE_PLUS_v6.5RC2:SO-8; board has OpenEVSE_PLUS_v6.5RC2:SO08_520"
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "probably fine, unproven",
+    "agent": {
+     "verdict": "schematic only",
+     "reason": "The schematic does put an IC1 valued LMV358 across +12 V and the TC1044S -12 V output (about 24 V against a 5.5 V maximum), but the board maker's own posts name an LF353 as the pilot op-amp, so the LMV358 value appears to be a library label rather than the fitted part. This is an inference: those posts do not name this revision and I found no v6.5 BOM, so anyone ordering parts from the schematic value would fit a part that this circuit would destroy."
+    },
+    "sources": [
+     {
+      "kind": "manufacturer",
+      "url": "https://ti.com/document-viewer/LMV358/datasheet/GUID-6F01E1C6-C2DC-4A5E-9882-485B2F071D86",
+      "quote": "CAUTION: Supply voltages larger than 5.5 V can permanently damage the device (see the Absolute Maximum Ratings).",
+      "supports": "A real LMV358 on about \u00b112 V rails would be far beyond its limit, so the finding is right about the part named.",
+      "verified": true,
+      "check": "quote found on the page (HTML)",
+      "section": "8.2 Power Supply Recommendations",
+      "section_verified": true,
+      "section_kind": "other"
+     },
+     {
+      "kind": "project",
+      "url": "https://groups.google.com/g/OpenEVSE/c/WKm5j_GeP4w",
+      "quote": "Reduce the resistance of R1 - 1k to compensate for the internal resistance of the LF353 Opamp.",
+      "supports": "chris1howell of OpenEVSE treats the LF353 as the op-amp driving the pilot through R1; the post does not name a board revision.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://groups.google.com/g/openevse/c/fNZs3zswx_Y",
+      "quote": "IC3 is LM358 and IC 4 is LF353",
+      "supports": "Chris Howell's answer to a builder who saw LMV358 labels on an earlier PLUS board, where the designators differ from this one, says other parts are fitted.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/OpenEVSE/OpenEVSE_PLUS/36abfe2cfb95c7b80b22b3f91f8e871537d80b83/OpenEVSE_PLUS_v6.5.1/OpenEVSE_PLUS_v6.5.1.sch",
+      "quote": "<part name=\"IC3\" library=\"SparkFun\" deviceset=\"LMV358\" device=\"\" value=\"LM358\"/>",
+      "supports": "The project reuses the LMV358 library symbol for a different dual op-amp (IC3), although IC1's value field still reads LMV358.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://github.com/OpenEVSE/OpenEVSE_PLUS/blob/36abfe2cfb95c7b80b22b3f91f8e871537d80b83/README.md",
+      "quote": "Replaced DC/DC converter with a TC1044S invert chip to generate -12v from +12v.",
+      "supports": "The negative rail on IC1 pin 4 is intentionally about -12 V.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "No quote states that the part fitted at this schematic's IC1 position is something other than an LMV358. Quote 4 gives value LM358 to a part named IC3 in the v6.5.1 Eagle file, and quote 3 refers to IC3 and IC4 (LM358 and LF353), but nothing maps either designator to this netlist's IC1.",
+      "Quote 2 mentions an LF353 op-amp and R1 but does not state which board revision it refers to or that the LF353 is the part at this IC1 position.",
+      "No quote shows that the revision in this netlist is the same as, or built like, the v6.5.1 file or the boards discussed in the forum posts. The footprint differences in the board file check (SO08 vs SO08_520) do not show a different part.",
+      "No quote gives the supply rating of an LM358 or LF353, so it is not shown that a substitute would survive about 24 V."
+     ],
+     "facts": [
+      {
+       "fact": "In the schematic, IC1 pin 8 (V+) is wired to +12V.",
+       "established_by": "netlist line IC1 pin 8 -> +12V; board file check agrees"
+      },
+      {
+       "fact": "In the schematic, IC1 pin 4 (V-) is wired to IC4 pin 5 (VOUT).",
+       "established_by": "netlist line Net-(IC1C-P$V-); board file check agrees"
+      },
+      {
+       "fact": "IC4 (TC1044S) generates about -12 V from +12 V, so IC1 sees roughly 24 V across its supply pins.",
+       "established_by": "quote 5"
+      },
+      {
+       "fact": "An LMV358 can be permanently damaged by supply voltages above 5.5 V.",
+       "established_by": "quote 1"
+      },
+      {
+       "fact": "IC1 is fitted according to the schematic, with value LMV358.",
+       "established_by": "given"
+      },
+      {
+       "fact": "The part actually fitted at the IC1 position on the built board is not an LMV358 but a higher-voltage op-amp such as an LM358 or LF353.",
+       "established_by": "none"
+      },
+      {
+       "fact": "The project files or posts that name LM358 or LF353 use designators that correspond to this schematic's IC1, the pilot op-amp.",
+       "established_by": "none"
+      },
+      {
+       "fact": "Those substitution statements apply to this board revision (the one in this netlist) and to boards as actually built.",
+       "established_by": "none"
+      },
+      {
+       "fact": "The substituted part tolerates the roughly 24 V total supply across its pins.",
+       "established_by": "none"
+      }
+     ]
+    },
+    "why": "the agent says schematic only, but HS clears a finding only on proof; 5 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote states that the part fitted at this schematic's IC1 position is something other than an LMV358. Quote 4 gives value LM358 to a part named IC3 in the v6.5.1 Eagle file, and quote 3 refers to IC3 and IC4 (LM358 and LF353), but nothing maps either designator to this netlist's IC1.; Quote 2 mentions an LF353 op-amp and R1 but does not state which board revision it refers to or that the LF353 is the part at this IC1 position.; No quote shows that the revision in this netlist is the same as, or built like, the v6.5.1 file or the boards discussed in the forum posts. The footprint differences in the board file check (SO08 vs SO08_520) do not show a different part.; No quote gives the supply rating of an LM358 or LF353, so it is not shown that a substitute would survive about 24 V.",
+    "bench_check": {
+     "setup": "Before powering, read the top marking on IC1. Then power the board with no vehicle connected, using proper isolation and precautions because the board carries mains.",
+     "measure": "With a multimeter, measure IC1 pin 8 and pin 4 to GND. With a scope, measure the pilot output unloaded, then with the J1772 state B and C test loads while PWM is running.",
+     "pass_if": "IC1 is marked as an LF353 or another dual op-amp rated for at least 24 V total supply (not LMV358), and the pilot is within J1772 levels: about +12 V in state A, +9 V in B, +6 V in C, and -12 V on the PWM low half.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F27",
+  "board": "openevse-plus-v6-5-1",
+  "repo": "OpenEVSE/OpenEVSE_PLUS",
+  "ref": "36abfe2cfb95c7b80b22b3f91f8e871537d80b83",
+  "root_schematic": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_sch",
+  "root_pcb": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_pcb",
+  "claim": {
+   "title": "Power module is specified as IRM-10-5 (5 V) but supplies the +12V rail",
+   "message": "PS1 is valued IRM-10-5, a 5 V output module, yet its V+ drives +12V. That rail feeds the relays, op-amp, charge pump and the buck that makes +5V.",
+   "why": "Mean Well IRM-10-5 outputs 5 V and IRM-10-12 outputs 12 V. With 5 V in, 12 V relays will not pull in, the pilot cannot reach \u00b112 V and the buck cannot produce 5 V.",
+   "components": [
+    "DC_RELAY0",
+    "PS1",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "PS1",
+     "pin": "V+",
+     "net": "+12V"
+    },
+    {
+     "ref": "U1",
+     "pin": "3",
+     "net": "+12V"
+    },
+    {
+     "ref": "DC_RELAY0",
+     "pin": "2",
+     "net": "+12V"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "schematic only",
+   "board_check": "not on the board",
+   "settled": null
+  }
+ },
+ {
+  "id": "F28",
+  "board": "soldered-mppt-cn3791",
+  "repo": "SolderedElectronics/MPPT-Li-Ion-CN3791-charger-board-hardware-design",
+  "ref": "1f21d67218009081f0b3eb2fc96ddcd389d58bf0",
+  "root_schematic": "CAD/V1.2.1/MPPT Li-Ion CN3791 charger board.kicad_sch",
+  "root_pcb": "CAD/V1.2.1/MPPT Li-Ion CN3791 charger board.kicad_pcb",
+  "claim": {
+   "title": "No reverse-blocking diode: the battery back-feeds VCC through the P-MOSFET body diode",
+   "message": "D3's drain connects directly to L1, and its source connects directly to VCC. With the input or solar panel unpowered, BAT conducts through R8, L1 and the D3 body diode (drain to source) into VCC, the K1 terminal and everything on VCC.",
+   "why": "A P-channel MOSFET such as the AOD4185 has a body diode from drain (anode) to source (cathode). The CN3791 typical application circuit, as I recall it, adds a series Schottky between the MOSFET drain and the inductor/freewheel node to stop the battery discharging into the input.",
+   "components": [
+    "D3",
+    "K1",
+    "L1",
+    "R8"
+   ],
+   "connections": [
+    {
+     "ref": "D3",
+     "pin": "2",
+     "net": "Net-(D3-D)"
+    },
+    {
+     "ref": "D3",
+     "pin": "3",
+     "net": "VCC"
+    },
+    {
+     "ref": "L1",
+     "pin": "1",
+     "net": "Net-(D3-D)"
+    },
+    {
+     "ref": "L1",
+     "pin": "2",
+     "net": "Net-(U1-CSP)"
+    },
+    {
+     "ref": "R8",
+     "pin": "2",
+     "net": "BAT"
+    },
+    {
+     "ref": "K1",
+     "pin": "2",
+     "net": "VCC"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "No reverse-blocking diode: the battery back-feeds VCC through the P-MOSFET body diode",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "6 cited connections match and 4 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "confirmed defect",
+    "agent": {
+     "verdict": "reduced margin",
+     "reason": "The wiring claim holds: the board fits no series blocking diode, and the CN3791 datasheet says that without its D1 battery current reaches VCC through the inductor and the P-MOSFET body diode, though it allows D1 to be removed if that drain does not matter. Charging still works, but K1 sits near battery voltage and the drain is probably above the datasheet's 30 \u00b5A because this board also hangs a power LED and other parts on VCC (an inference, not measured)."
+    },
+    "sources": [
+     {
+      "kind": "manufacturer",
+      "url": "https://www.consonance-elec.com/en/static/upload/file/20220426/1650944536175148.pdf",
+      "quote": "Diode D1 in Figure 1 is used as block diode to prevent battery current from flowing back to VCC when input supply is absent.",
+      "supports": "The maker's application circuit uses D1 to block this back-feed; the wording came from search-tool text because the fetched PDF could not be decoded here.",
+      "verified": true,
+      "check": "quote found on the page (PDF)"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://www.consonance-elec.com/en/static/upload/file/20220426/1650944536175148.pdf",
+      "quote": "If diode D1 is not used, then the current flowing to VCC pin via inductor and body diode of P-channel MOSFET is about 21uA(VBAT\uff1d4.2V).",
+      "supports": "Confirms the back-feed path and gives the current into the IC's VCC pin alone; the wording came from search-tool text, and which datasheet copy it appears in should be checked.",
+      "verified": true,
+      "check": "quote found on the page (PDF)"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://www.consonance-elec.com/en/static/upload/file/20220426/1650944536175148.pdf",
+      "quote": "Even without D1, CN3791 consumes only about 30uA current from battery(VBAT\uff1d4.2V), so diode D1 can be removed if the 30uA battery current is not a consideration.",
+      "supports": "D1 is optional rather than required, so leaving it out is not a defect in the charger function; the wording also came from search-tool text.",
+      "verified": true,
+      "check": "quote found on the page (PDF)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/SolderedElectronics/MPPT-Li-Ion-CN3791-charger-board-hardware-design/1f21d67218009081f0b3eb2fc96ddcd389d58bf0/OUTPUTS/V1.2.1/MPPT%20Li-Ion%20CN3791%20charger%20board%20BOM.csv",
+      "quote": "15;\"D3\";\"DPAK\";1;\"AOD4185\";;;",
+      "supports": "The AOD4185 is the fitted D3; the BOM's only other diodes are the Schottky D4 and LEDs D1, D2 and D5, and the netlist shows none of them in series with D3.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/SolderedElectronics/MPPT-Li-Ion-CN3791-charger-board-hardware-design/1f21d67218009081f0b3eb2fc96ddcd389d58bf0/OUTPUTS/V1.2.1/MPPT%20Li-Ion%20CN3791%20charger%20board%20BOM.csv",
+      "quote": "18;\"R1\";\"4k7\"",
+      "supports": "R1, which the netlist puts on VCC, is 4k7 and fitted (the full row reads 18;\"R1\";\"0402R\";1;\"4k7\";;;); with the schematic's \"PWR LED\" note it is probably the power LED's resistor.",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (text)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "No netlist line or quote gives U1's value as CN3791. The project file name and matching pin names do not establish which part is fitted, so the datasheet quotes are not tied to this board.",
+      "No quote calls D1 recommended, or places Figure 1 under a typical application heading. Quote 3 shows only that D1 is optional, conditional on whether the roughly 30 uA battery drain matters."
+     ],
+     "facts": [
+      {
+       "fact": "D3's drain connects to L1, D3's source connects to VCC, and L1 reaches BAT through R8, with no series diode in that path.",
+       "established_by": "netlist lines NETS Net-(D3-D), VCC, Net-(U1-CSP) and BAT"
+      },
+      {
+       "fact": "K1 pin 2 is on VCC.",
+       "established_by": "netlist line K1 pin 2 -> VCC"
+      },
+      {
+       "fact": "D3 is fitted and is an AOD4185.",
+       "established_by": "given (no DNP mark), netlist line D3, quote 4"
+      },
+      {
+       "fact": "U1 is a CN3791, so the quoted datasheet statements apply to this circuit.",
+       "established_by": "none"
+      },
+      {
+       "fact": "In the CN3791 circuit, battery current flows back to VCC through the inductor and the P-channel MOSFET body diode when the blocking diode is omitted.",
+       "established_by": "quote 2"
+      },
+      {
+       "fact": "The datasheet's blocking diode D1 in Figure 1 serves to stop battery current flowing back to VCC when the input supply is absent.",
+       "established_by": "quote 1"
+      },
+      {
+       "fact": "The blocking diode is not mandatory, because it may be removed if about 30 uA of battery drain is acceptable.",
+       "established_by": "quote 3"
+      },
+      {
+       "fact": "The datasheet states the use of D1 as a recommendation or as part of a typical application.",
+       "established_by": "none"
+      },
+      {
+       "fact": "No quoted absolute maximum rating is exceeded.",
+       "established_by": "given (none of quotes 1 to 4 states an absolute maximum rating)"
+      }
+     ]
+    },
+    "why": "the agent calls this reduced margin, but HS could not prove the rule missed is only a recommendation, so it stays a defect; 4 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: No netlist line or quote gives U1's value as CN3791. The project file name and matching pin names do not establish which part is fitted, so the datasheet quotes are not tied to this board.; No quote calls D1 recommended, or places Figure 1 under a typical application heading. Quote 3 shows only that D1 is optional, conditional on whether the roughly 30 uA battery drain matters.",
+    "margin": {
+     "board_value": "No blocking diode. VCC is back-fed from BAT through R8, L1 and the D3 body diode, and also supplies K1, R5 and R1 (probably the power LED).",
+     "recommended": "Series blocking diode D1 as in the datasheet's Figure 1, which the datasheet says may be omitted if about 30 \u00b5A of battery drain is acceptable.",
+     "cost": "The battery drains while the panel is dark or disconnected (probably more than 30 \u00b5A because of the extra loads, and more with anything drawing from K1), and the input terminal stays live."
+    },
+    "bench_check": {
+     "setup": "Disconnect the panel and leave K1 open. Feed the battery terminal with a bench supply at 4.2 V (current limit about 50 mA) through a microammeter, and let it settle.",
+     "measure": "Battery current, the voltage on K1 to GND, and whether the purple LED glows. Repeat with the real dark panel connected to K1.",
+     "pass_if": "Current is about 30 \u00b5A or less with K1 near 0 V, meaning no meaningful back-feed. K1 at roughly 3.5 V or more confirms the back-feed, and the measured current, compared with the battery's allowed standby drain, shows what it costs.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F29",
+  "board": "sparkfun-openscale-iot",
+  "repo": "sparkfun/SparkFun_OpenScale_IoT",
+  "ref": "291b0caf62d066276d4d462e53c16f7ce82b064f",
+  "root_schematic": "Hardware/SparkFun_OpenScale-BT.kicad_sch",
+  "root_pcb": "Hardware/SparkFun_OpenScale-BT.kicad_pcb",
+  "claim": {
+   "title": "CH340C powered from 5V drives 5V logic into ESP32 RXD0",
+   "message": "U5 (CH340C) has VCC on 5V and V3 only decoupled to ground, so its TXD output swings to about 5V. TXD is wired directly to U6 RXD0/IO3, with no level shifter or series protection.",
+   "why": "A CH340 in 5V mode (VCC = 5V, V3 on a capacitor) uses 5V I/O levels. ESP32 GPIOs are not 5V tolerant, with a maximum input of about VDD + 0.3V (3.6V). The UART idles high, so the pin is overstressed whenever USB is connected.",
+   "components": [
+    "U5",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "U5",
+     "pin": "16",
+     "net": "5V"
+    },
+    {
+     "ref": "U5",
+     "pin": "4",
+     "net": "Net-(U5-V3)"
+    },
+    {
+     "ref": "U5",
+     "pin": "2",
+     "net": "ESP3{slash}RX0"
+    },
+    {
+     "ref": "U6",
+     "pin": "30",
+     "net": "ESP3{slash}RX0"
+    },
+    {
+     "ref": "U6",
+     "pin": "3",
+     "net": "3.3V"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "CH340C powered from 5V drives 5V logic into ESP32 RXD0",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "5 cited connections match and 2 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "confirmed defect",
+    "agent": {
+     "verdict": "real defect",
+     "reason": "U5 runs from 5V and TXD goes straight to RXD0 of a 3.3V ESP32, above Espressif's stated 3.6 V GPIO tolerance, and the firmware uses this UART. The TXD high level (at least VCC \u2212 0.6 V) comes from a third-party summary of WCH's datasheet, because I could not extract text from the WCH PDF or Espressif's ratings tables."
+    },
+    "sources": [
+     {
+      "kind": "manufacturer",
+      "url": "https://docs.espressif.com/projects/esp-faq/en/latest/hardware-related/hardware-design.html",
+      "quote": "The voltage tolerance of GPIO is 3.6 V.",
+      "supports": "Espressif's limit for voltage on an ESP chip GPIO, which includes RXD0/IO3.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://docs.espressif.com/projects/esp-faq/en/latest/hardware-related/hardware-design.html",
+      "quote": "If the voltage exceeds 3.6 V, please add a voltage divider to protect GPIO pins from damage.",
+      "supports": "Exceeding the limit risks damage, and this board has no divider or series part between TXD and RXD0.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "distributor",
+      "url": "https://pcbwiki.com/parts/ch340c",
+      "quote": "VCC = 5 V: VIL max 0.9 V, VIH min 2.3 V, VOL max 0.5 V @ 6 mA, VOH min VCC \u2212 0.6 V",
+      "supports": "With VCC at 5 V, a CH340C output high is at least VCC \u2212 0.6 V (about 4.4 V); this is a third-party summary citing CH340DS1, not WCH's own page.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/sparkfun/SparkFun_OpenScale_IoT/291b0caf62d066276d4d462e53c16f7ce82b064f/docs/hardware_overview.md",
+      "quote": "The board runs the module at 3.3V and firmware defaults to enable Bluetooth, WiFi as well as both the USB and serial UART ports.",
+      "supports": "The ESP32 is powered at 3.3 V and the USB serial port is enabled by default.",
+      "verified": true,
+      "check": "quote found on the page (text)"
+     },
+     {
+      "kind": "project",
+      "url": "https://raw.githubusercontent.com/sparkfun/SparkFun_OpenScale_IoT/291b0caf62d066276d4d462e53c16f7ce82b064f/Firmware/OpenScale-IoT/OpenScale-IoT.ino",
+      "quote": "Serial.begin(115200);",
+      "supports": "The firmware uses UART0, the port wired to the CH340C.",
+      "verified": false,
+      "check": "not verified: the quote is not on the page (text)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "D1's type, value and anode connection are not shown, so the evidence does not rule out that it clamps the TXD/RXD0 net (for example, as a Zener or TVS to ground). The GND net listing is truncated, so it cannot settle this. Showing D1's full netlist entry would close this gap."
+     ],
+     "facts": [
+      {
+       "fact": "U5 (CH340C) is fitted and its VCC pin 16 is on the net named 5V.",
+       "established_by": "netlist line U5.16 VCC -> 5V; given (fitted)"
+      },
+      {
+       "fact": "U5's V3 pin 4 connects only to capacitor C15.",
+       "established_by": "netlist line Net-(U5-V3): C15.1, U5.4"
+      },
+      {
+       "fact": "U5 TXD pin 2 is wired directly to U6 RXD0/IO3 pin 30, with no series element or level shifter between them.",
+       "established_by": "netlist line ESP3{slash}RX0: D1.1(K), U5.2(TXD), U6.30(RXD0/IO3)"
+      },
+      {
+       "fact": "With VCC at 5 V, a CH340C high output is at least VCC \u2212 0.6 V, or about 4.4 V (distributor figure).",
+       "established_by": "quote 3"
+      },
+      {
+       "fact": "TXD is a UART output, so it drives high while the serial link is in use.",
+       "established_by": "netlist line U5.2 TXD [output], symbol description 'USB serial converter, UART'"
+      },
+      {
+       "fact": "U6 is fitted and powered from 3.3 V.",
+       "established_by": "netlist line U6.3 VDD -> 3.3V; quote 4; given (fitted)"
+      },
+      {
+       "fact": "An Espressif GPIO tolerates at most 3.6 V, and higher voltages risk damage unless divided down.",
+       "established_by": "quote 1, quote 2"
+      },
+      {
+       "fact": "D1, whose cathode is on the TXD/RXD0 net, does not clamp the net to 3.6 V or below.",
+       "established_by": "none"
+      }
+     ]
+    },
+    "why": "4 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: D1's type, value and anode connection are not shown, so the evidence does not rule out that it clamps the TXD/RXD0 net (for example, as a Zener or TVS to ground). The GND net listing is truncated, so it cannot settle this. Showing D1's full netlist entry would close this gap.",
+    "margin": {
+     "board_value": "TXD high about 4.4 to 5 V into RXD0, with the 5V rail at nominal 5 V (calculated, not measured)",
+     "recommended": "No higher than the ESP32 supply plus 0.3 V (about 3.6 V at 3.3 V)",
+     "absolute_limit": "3.6 V (Espressif's stated GPIO voltage tolerance)",
+     "cost": "The idle-high UART can push current through the ESP32 input protection whenever U5 is powered, risking damage to RXD0 or the module over time and back-feeding the 3.3 V rail."
+    },
+    "bench_check": {
+     "setup": "Power the board from USB-C with the ESP32 fitted and no serial traffic from the host, so U5 TXD idles high. D1 is also on this net, so measure with the board as built.",
+     "measure": "With a multimeter or scope, measure U5 pin 2 (U6 pin 30) to GND, the 5V rail and the 3.3V rail. Scope the same node while the host sends data. If the voltage is clamped below 5 V, lift U5 pin 2 and measure the current through a meter between the pin and its pad.",
+     "pass_if": "The node never exceeds 3.6 V (or 3.3V rail + 0.3 V) and no significant current flows into RXD0 at idle. A reading of about 4 to 5 V, or a clamped node drawing milliamps, confirms the defect.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ },
+ {
+  "id": "F30",
+  "board": "sparkfun-wav-trigger-pro",
+  "repo": "sparkfun/SparkFun_Qwiic_WAV_Trigger_Pro",
+  "ref": "ce8ef7b833609faf070197b642c5425d435c425f",
+  "root_schematic": "Hardware/SparkFun_Qwiic_WAV_Trigger_Pro.kicad_sch",
+  "root_pcb": "Hardware/SparkFun_Qwiic_WAV_Trigger_Pro.kicad_pcb",
+  "claim": {
+   "title": "Audio output filter uses 10k series resistors, putting the low-pass corner inside the audio band",
+   "message": "R21 and R22 (10k) with C23 and C24 (2200pF) form output low-pass filters with a corner of about 7.2 kHz. Treble on both channels is attenuated, by roughly 9 dB at 20 kHz.",
+   "why": "The PCM510x datasheet's typical application uses 470 \u03a9 with 2.2 nF on OUTL and OUTR, giving a corner of about 154 kHz. f = 1/(2\u03c0\u00b710k\u00b72.2nF) \u2248 7.2 kHz.",
+   "components": [
+    "C23",
+    "C24",
+    "R21",
+    "R22"
+   ],
+   "connections": [
+    {
+     "ref": "R21",
+     "pin": "2",
+     "net": "Net-(U5-OUTL)"
+    },
+    {
+     "ref": "R21",
+     "pin": "1",
+     "net": "LOUT"
+    },
+    {
+     "ref": "C23",
+     "pin": "1",
+     "net": "LOUT"
+    },
+    {
+     "ref": "R22",
+     "pin": "2",
+     "net": "Net-(U5-OUTR)"
+    },
+    {
+     "ref": "R22",
+     "pin": "1",
+     "net": "ROUT"
+    },
+    {
+     "ref": "C24",
+     "pin": "1",
+     "net": "ROUT"
+    }
+   ]
+  },
+  "group": "A",
+  "hs": {
+   "severity": "warning",
+   "standing": "upheld",
+   "board_check": "board agrees",
+   "settled": {
+    "schema_version": "hardware_splicer.finding_evidence.v1",
+    "title": "Audio output filter uses 10k series resistors, putting the low-pass corner inside the audio band",
+    "board_check": {
+     "status": "board agrees",
+     "details": [
+      "6 cited connections match and 4 footprints match on the board."
+     ]
+    },
+    "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+    "verdict": "confirmed defect",
+    "agent": {
+     "verdict": "reduced margin",
+     "reason": "The 10 k\u03a9 and 2.2 nF values depart from TI's 470 \u03a9 and 2.2 nF output filter and give about -9.4 dB at 20 kHz unloaded (-8.6 dB into 100 k\u03a9, -4.6 dB relative into 10 k\u03a9), so the finding's figures hold for a high-impedance load. Audio still plays and I found no exceeded rating or mandatory requirement, but the treble loss is clearly significant for a player its makers call high-fidelity and is worth fixing."
+    },
+    "sources": [
+     {
+      "kind": "manufacturer",
+      "url": "https://www.ti.com/document-viewer/PCM5100A/datasheet/specifications",
+      "quote": "Output load is 10 k\u03a9, with 470-\u03a9 output resistor and a 2.2-nF shunt capacitor (see recommended output filter).",
+      "supports": "TI specifies the DAC's performance with 470 \u03a9 and 2.2 nF on the output, not 10 k\u03a9.",
+      "verified": true,
+      "check": "quote found on the page (HTML)",
+      "section": "Electrical Characteristics",
+      "section_verified": true,
+      "section_kind": "other"
+     },
+     {
+      "kind": "manufacturer",
+      "url": "https://www.ti.com/document-viewer/PCM5100A/datasheet/abstract",
+      "quote": "The integrated line driver surpasses all other charge-pump based line drivers by supporting loads down to 1 k\u03a9 per pin.",
+      "supports": "The DAC can drive loads far heavier than this network presents, so a 10 k\u03a9 series resistor is not needed to limit loading.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://github.com/sparkfun/SparkFun_Qwiic_WAV_Trigger_Pro/tree/ce8ef7b833609faf070197b642c5425d435c425f",
+      "quote": "The Qwiic WAV Trigger Pro is the latest evolution of the line of high-fidelity polyphonic audio players.",
+      "supports": "The board is intended for high-fidelity audio, so treble rolloff affects its purpose.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     },
+     {
+      "kind": "project",
+      "url": "https://docs.sparkfun.com/SparkFun_Qwiic_WAV_Trigger_Pro/single_page",
+      "quote": "The WAV Trigger Pro has two channel (stereo) output routed _only_ to PTH pins labeled **L**, **R**, and **G**.",
+      "supports": "The filtered LOUT and ROUT nets are the only audio outputs, so all listening goes through these RC networks.",
+      "verified": true,
+      "check": "quote found on the page (HTML)"
+     }
+    ],
+    "entailment": {
+     "proven": false,
+     "missing": [
+      "U5 is a PCM5100A or other PCM510x part: no netlist line gives U5's value or symbol, and no quote says this board uses that part, so the quoted recommendation is not shown to apply to this board."
+     ],
+     "facts": [
+      {
+       "fact": "R21 (10k, fitted) is in series between U5 pin 6 (OUTL) and the LOUT net.",
+       "established_by": "netlist line R21 and nets Net-(U5-OUTL), LOUT"
+      },
+      {
+       "fact": "R22 (10k, fitted) is in series between U5 pin 7 (OUTR) and the ROUT net.",
+       "established_by": "netlist line R22 and nets Net-(U5-OUTR), ROUT"
+      },
+      {
+       "fact": "C23 and C24 (2200pF, fitted) shunt LOUT and ROUT to GNDA.",
+       "established_by": "netlist lines C23 and C24"
+      },
+      {
+       "fact": "The resulting RC low-pass corner is about 7.2 kHz, with roughly 9 dB attenuation at 20 kHz when unloaded.",
+       "established_by": "given"
+      },
+      {
+       "fact": "U5 is a PCM5100A or another PCM510x part to which the quoted datasheet applies.",
+       "established_by": "none"
+      },
+      {
+       "fact": "The PCM5100A datasheet describes a 470 \u03a9 series resistor with a 2.2 nF shunt capacitor as the recommended output filter, not as a requirement.",
+       "established_by": "quote 1"
+      },
+      {
+       "fact": "The board's 10k series resistors differ from the 470 \u03a9 in that recommended filter.",
+       "established_by": "given"
+      },
+      {
+       "fact": "No quoted absolute limit is exceeded; the only quoted load bound is support for loads down to 1 k\u03a9 per pin, and the 10k series resistors keep each pin's load above that.",
+       "established_by": "quote 2"
+      }
+     ]
+    },
+    "why": "the agent calls this reduced margin, but HS could not prove the rule missed is only a recommendation, so it stays a defect; 4 of 4 quoted sources verified by HS; open links the quotes and netlist do not establish: U5 is a PCM5100A or other PCM510x part: no netlist line gives U5's value or symbol, and no quote says this board uses that part, so the quoted recommendation is not shown to apply to this board.",
+    "margin": {
+     "board_value": "10 k\u03a9 series with 2.2 nF: corner about 7.2 kHz unloaded, 8.0 kHz into 100 k\u03a9, 14.5 kHz into 10 k\u03a9 (calculated)",
+     "recommended": "470 \u03a9 series with 2.2 nF: corner about 154 kHz (calculated from TI's values)",
+     "cost": "Treble at 20 kHz is down about 9.4 dB unloaded, or 4.6 dB relative into 10 k\u03a9, where the 10 k\u03a9 resistor also costs about 6 dB of overall level."
+    },
+    "bench_check": {
+     "setup": "Put 44.1 kHz WAV files with 1 kHz and 20 kHz sine tones at equal digital level (about -6 dBFS) on the card. Power the board and connect nothing to L and R except a 10\u00d7 scope probe to G.",
+     "measure": "Measure the RMS amplitude at LOUT and ROUT for each tone, and optionally at the R21 and R22 pads on the DAC side. Repeat with a 10 k\u03a9 resistor from each output to G.",
+     "pass_if": "The 20 kHz level is within 1 dB of the 1 kHz level at LOUT and ROUT. The finding is confirmed if it is about 9 dB lower unloaded (about 4.5 dB lower with 10 k\u03a9) while the DAC-side pads stay essentially flat.",
+     "status": "proposed by the agent; not run"
+    }
+   }
+  }
+ }
+]

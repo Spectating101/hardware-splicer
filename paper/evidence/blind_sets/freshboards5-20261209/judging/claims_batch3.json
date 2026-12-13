@@ -1,0 +1,511 @@
+[
+ {
+  "id": "F19",
+  "board": "leako",
+  "repo": "barbeque/leako",
+  "ref": "10f17095319e50987e920cf7e21cdf39c934c567",
+  "root_schematic": "ColecoVision Clone.kicad_sch",
+  "root_pcb": "ColecoVision Clone.kicad_pcb",
+  "claim": {
+   "title": "Power switch transistor Q2 is specified as an N-channel JFET, but the circuit needs an enhancement N-MOSFET",
+   "message": "Q2 is a low-side switch whose gate is held at source potential by R13 when SW1 is open and driven to VCC when SW1 is closed. An N-JFET conducts at Vgs = 0, and its gate junction forward-biases when driven positive.",
+   "why": "JFETs are depletion-mode devices, so Vgs = 0 means on. A real JFET here could not switch the board off and could not reliably carry the board's supply current.",
+   "components": [
+    "Q2",
+    "R13",
+    "SW1"
+   ],
+   "connections": [
+    {
+     "ref": "Q2",
+     "pin": "1",
+     "net": "/Power/Gate"
+    },
+    {
+     "ref": "Q2",
+     "pin": "2",
+     "net": "/Power/Source"
+    },
+    {
+     "ref": "Q2",
+     "pin": "3",
+     "net": "GND"
+    },
+    {
+     "ref": "R13",
+     "pin": "2",
+     "net": "/Power/Source"
+    },
+    {
+     "ref": "SW1",
+     "pin": "2",
+     "net": "Net-(R12-Pad2)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F20",
+  "board": "leako",
+  "repo": "barbeque/leako",
+  "ref": "10f17095319e50987e920cf7e21cdf39c934c567",
+  "root_schematic": "ColecoVision Clone.kicad_sch",
+  "root_pcb": "ColecoVision Clone.kicad_pcb",
+  "claim": {
+   "title": "VDP reset pin is only pulled up and never gets a reset pulse",
+   "message": "U5 ~RESET connects only to pull-up R15. It has no capacitor and no link to the system !RESET net, so the VDP is not reset at power-up or by the Reset button.",
+   "why": "The TMS9918A requires ~RESET to be held low (at least a few microseconds) to initialise its internal state and registers.",
+   "components": [
+    "R15",
+    "U1",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U5",
+     "pin": "34",
+     "net": "Net-(U5-~{RESET})"
+    },
+    {
+     "ref": "R15",
+     "pin": "2",
+     "net": "Net-(U5-~{RESET})"
+    },
+    {
+     "ref": "U1",
+     "pin": "30",
+     "net": "!RESET"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F21",
+  "board": "leako",
+  "repo": "barbeque/leako",
+  "ref": "10f17095319e50987e920cf7e21cdf39c934c567",
+  "root_schematic": "ColecoVision Clone.kicad_sch",
+  "root_pcb": "ColecoVision Clone.kicad_pcb",
+  "claim": {
+   "title": "BIOS EPROM VPP is tied to GND",
+   "message": "U3 pin 1 (VPP) is connected to GND instead of VCC.",
+   "why": "27C256 datasheets specify VPP = VCC for read mode. Grounding it is outside the specified read conditions and some manufacturers' parts will not read correctly.",
+   "components": [
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U3",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "U3",
+     "pin": "28",
+     "net": "VCC"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F22",
+  "board": "leako",
+  "repo": "barbeque/leako",
+  "ref": "10f17095319e50987e920cf7e21cdf39c934c567",
+  "root_schematic": "ColecoVision Clone.kicad_sch",
+  "root_pcb": "ColecoVision Clone.kicad_pcb",
+  "claim": {
+   "title": "3.3 k\u03a9 pull-down on the I/O decoder enable is too weak for a 74LS input",
+   "message": "U13 pin 5, an active-low enable, is held low only through R9 (3.3 k\u03a9). The LS input current flowing through it can lift the pin above the logic-low limit.",
+   "why": "A 74LS138 input can source up to 0.4 mA (IIL), giving up to about 1.3 V across 3.3 k\u03a9, while VIL max is 0.8 V. The I/O decoder could then fail to enable.",
+   "components": [
+    "R9",
+    "U13"
+   ],
+   "connections": [
+    {
+     "ref": "U13",
+     "pin": "5",
+     "net": "EXT_IO_STUB"
+    },
+    {
+     "ref": "R9",
+     "pin": "2",
+     "net": "EXT_IO_STUB"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F05",
+  "board": "amiga2000-kicad",
+  "repo": "rhaamo/kicad-amiga2000",
+  "ref": "6942ca4427a91b5769a3da3eabb28740eff7665f",
+  "root_schematic": "amiga2000.kicad_sch",
+  "root_pcb": "amiga2000.kicad_pcb",
+  "claim": {
+   "title": "Drive-select 1 line is wired to disk read data (_DKRD)",
+   "message": "CIA-B PB4 and internal floppy header pin 12 are on _DKRD, the same net as Paula's read-data input and header pin 30. No _SEL1 signal appears at these points.",
+   "why": "On the Amiga, 8520 CIA-B PB3..PB6 are /SEL0../SEL3, and pin 12 of the 34-pin floppy interface is /SEL1, while pin 30 is /DKRD. As wired, a CIA push-pull output fights the drive's read data, and DF1 cannot be selected.",
+   "components": [
+    "CN303",
+    "U200",
+    "U301"
+   ],
+   "connections": [
+    {
+     "ref": "U301",
+     "pin": "14",
+     "net": "_DKRD"
+    },
+    {
+     "ref": "CN303",
+     "pin": "12",
+     "net": "_DKRD"
+    },
+    {
+     "ref": "CN303",
+     "pin": "30",
+     "net": "_DKRD"
+    },
+    {
+     "ref": "U200",
+     "pin": "37",
+     "net": "_DKRD"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F06",
+  "board": "amiga2000-kicad",
+  "repo": "rhaamo/kicad-amiga2000",
+  "ref": "6942ca4427a91b5769a3da3eabb28740eff7665f",
+  "root_schematic": "amiga2000.kicad_sch",
+  "root_pcb": "amiga2000.kicad_pcb",
+  "claim": {
+   "title": "ISA 16-bit slots: C10 (MEMW) is tied to the MEMR net",
+   "message": "On all four 16-bit extension connectors, both C9 and C10 are on /pc slots/_MEMR, so the memory read and write strobes are joined on C9/C10.",
+   "why": "In the ISA AT extension, C9 is /MEMR and C10 is /MEMW. A card or bridgeboard driving them separately would have two outputs shorted, and a write would look like a read.",
+   "components": [
+    "CN704",
+    "CN705",
+    "CN706",
+    "CN707"
+   ],
+   "connections": [
+    {
+     "ref": "CN704",
+     "pin": "18",
+     "net": "/pc slots/_MEMR"
+    },
+    {
+     "ref": "CN704",
+     "pin": "20",
+     "net": "/pc slots/_MEMR"
+    },
+    {
+     "ref": "CN705",
+     "pin": "20",
+     "net": "/pc slots/_MEMR"
+    },
+    {
+     "ref": "CN706",
+     "pin": "20",
+     "net": "/pc slots/_MEMR"
+    },
+    {
+     "ref": "CN707",
+     "pin": "20",
+     "net": "/pc slots/_MEMR"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F07",
+  "board": "amiga2000-kicad",
+  "repo": "rhaamo/kicad-amiga2000",
+  "ref": "6942ca4427a91b5769a3da3eabb28740eff7665f",
+  "root_schematic": "amiga2000.kicad_sch",
+  "root_pcb": "amiga2000.kicad_pcb",
+  "claim": {
+   "title": "Keyboard DIN connector pin order does not match the Amiga 2000 keyboard",
+   "message": "KBCLK is on pin 3 and pin 1 is open. GND is on pin 5, and pin 4 goes to a capacitor-filtered net that appears to be the keyboard supply.",
+   "why": "The A2000 5-pin DIN keyboard pinout is 1 KCLK, 2 KDAT, 3 NC, 4 GND, 5 +5V. As drawn, the keyboard gets no clock connection and may be powered in reverse. This depends on the custom footprint using standard DIN pad numbering.",
+   "components": [
+    "CN300"
+   ],
+   "connections": [
+    {
+     "ref": "CN300",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "CN300",
+     "pin": "3",
+     "net": "_KBCLK"
+    },
+    {
+     "ref": "CN300",
+     "pin": "4",
+     "net": "Net-(C259-Pad1)"
+    },
+    {
+     "ref": "CN300",
+     "pin": "5",
+     "net": "GND"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F34",
+  "board": "tinta-l2",
+  "repo": "c0de111/tinta",
+  "ref": "1ec4a5badc6d593cf019ad99f08d422a7f61d101",
+  "root_schematic": "hardware/circuit/tinta_l2.kicad_sch",
+  "root_pcb": "hardware/circuit/tinta_l2.kicad_pcb",
+  "claim": {
+   "title": "Button pull-ups R8-R11 sit on GP0-GP3, but the buttons are read on GP4-GP7",
+   "message": "The four 10k pull-ups connect only to GP0-GP3, which go nowhere else. The button input nets PB1_GPIO to PB4_GPIO and their diode/RC nodes have no external pull-up.",
+   "why": "A button press only pulls its line low through J6 and D1/D3/D5/D7, so the idle high level must come from a pull-up. Unless firmware enables the RP2040 internal pull-ups on GP4-GP7, these inputs float and read randomly.",
+   "components": [
+    "R10",
+    "R11",
+    "R8",
+    "R9",
+    "pico1"
+   ],
+   "connections": [
+    {
+     "ref": "R8",
+     "pin": "2",
+     "net": "Net-(pico1-GP0)"
+    },
+    {
+     "ref": "R9",
+     "pin": "2",
+     "net": "Net-(pico1-GP1)"
+    },
+    {
+     "ref": "R10",
+     "pin": "2",
+     "net": "Net-(pico1-GP2)"
+    },
+    {
+     "ref": "R11",
+     "pin": "2",
+     "net": "Net-(pico1-GP3)"
+    },
+    {
+     "ref": "pico1",
+     "pin": "10",
+     "net": "PB1_GPIO"
+    },
+    {
+     "ref": "pico1",
+     "pin": "9",
+     "net": "PB2_GPIO"
+    },
+    {
+     "ref": "pico1",
+     "pin": "7",
+     "net": "PB3_GPIO"
+    },
+    {
+     "ref": "pico1",
+     "pin": "6",
+     "net": "PB4_GPIO"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F35",
+  "board": "tinta-l2",
+  "repo": "c0de111/tinta",
+  "ref": "1ec4a5badc6d593cf019ad99f08d422a7f61d101",
+  "root_schematic": "hardware/circuit/tinta_l2.kicad_sch",
+  "root_pcb": "hardware/circuit/tinta_l2.kicad_pcb",
+  "claim": {
+   "title": "RV-3028 EVI input left floating",
+   "message": "U4 pin 8 (EVI) is unconnected, leaving a CMOS input floating on an RTC that stays powered from backup.",
+   "why": "The RV-3028-C7 application manual says EVI must not be left floating and should be tied to a defined level when unused. A floating input can cause spurious event detection and extra backup current.",
+   "components": [
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "8",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F09",
+  "board": "dragon32-issue2",
+  "repo": "jimbro1000/Dragon32Issue2",
+  "ref": "c3774bcfec5d7b62e122822b9ec7adf3921a0b5f",
+  "root_schematic": "Dragon32.kicad_sch",
+  "root_pcb": "Dragon32.kicad_pcb",
+  "claim": {
+   "title": "MC6809E status outputs BS, BA, BUSY, AVMA and LIC are shorted to GND",
+   "message": "Five CPU output pins (5, 6, 33, 36 and 38) are wired directly to ground. AVMA, LIC and BUSY go high during normal execution, and BA/BS go high on interrupt acknowledge, SYNC or HALT, so the outputs drive into a dead short.",
+   "why": "On the MC6809E, BS, BA, BUSY, AVMA and LIC are push-pull outputs. Only TSC (pin 39) is an input that should be grounded when unused.",
+   "components": [
+    "IC19"
+   ],
+   "connections": [
+    {
+     "ref": "IC19",
+     "pin": "5",
+     "net": "GND"
+    },
+    {
+     "ref": "IC19",
+     "pin": "6",
+     "net": "GND"
+    },
+    {
+     "ref": "IC19",
+     "pin": "33",
+     "net": "GND"
+    },
+    {
+     "ref": "IC19",
+     "pin": "36",
+     "net": "GND"
+    },
+    {
+     "ref": "IC19",
+     "pin": "38",
+     "net": "GND"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F27",
+  "board": "mouse-v1",
+  "repo": "great-houk/mouse-project",
+  "ref": "654df84fbd005cf948cb6de7a87c95007ea60ec0",
+  "root_schematic": "pcb/Mouse V1.kicad_sch",
+  "root_pcb": "pcb/Mouse V1.kicad_pcb",
+  "claim": {
+   "title": "USB D+ and D- are swapped between the dongle MCU (U7) and the USB-A plug (J4)",
+   "message": "U7 PA24, the USB D- pin, runs through D5 channel A to J4 pin 3 (D+). U7 PA25, the USB D+ pin, runs through D5 channel B to J4 pin 2 (D-).",
+   "why": "On the ATSAMD11, PA24 is fixed as USB DM and PA25 as USB DP. The USB peripheral cannot swap them, so the dongle will not enumerate.",
+   "components": [
+    "D5",
+    "J4",
+    "U7"
+   ],
+   "connections": [
+    {
+     "ref": "U7",
+     "pin": "9",
+     "net": "Net-(D5-AIN)"
+    },
+    {
+     "ref": "D5",
+     "pin": "3",
+     "net": "Net-(D5-AIN)"
+    },
+    {
+     "ref": "D5",
+     "pin": "1",
+     "net": "Net-(D5-AOUT)"
+    },
+    {
+     "ref": "J4",
+     "pin": "3",
+     "net": "Net-(D5-AOUT)"
+    },
+    {
+     "ref": "U7",
+     "pin": "10",
+     "net": "Net-(D5-BIN)"
+    },
+    {
+     "ref": "D5",
+     "pin": "4",
+     "net": "Net-(D5-BIN)"
+    },
+    {
+     "ref": "D5",
+     "pin": "6",
+     "net": "Net-(D5-BOUT)"
+    },
+    {
+     "ref": "J4",
+     "pin": "2",
+     "net": "Net-(D5-BOUT)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F30",
+  "board": "olimex-gatemate-a1-evb-rev-c",
+  "repo": "OLIMEX/GateMateA1-EVB",
+  "ref": "a2b3e4132a7db64adb5faff1b7263e4c48e14bc7",
+  "root_schematic": "HARDWARE/GateMateA1-EVB-Rev.C/GateMateA1-EVB_Rev_C.kicad_sch",
+  "root_pcb": "HARDWARE/GateMateA1-EVB-Rev.C/GateMateA1-EVB_Rev_C.kicad_pcb",
+  "claim": {
+   "title": "UEXT I2C goes through a TXB0108 translator with 2.2k pull-ups, so SDA and SCL cannot be pulled low properly",
+   "message": "UEXT_SCL and UEXT_SDA are translated by U5 (TXB0108, push-pull auto-direction) and have 2.2k pull-ups to +3V3 on the B side. A low driven from the FPGA side cannot overcome these pull-ups, so I2C on UEXT will not work.",
+   "why": "The TXB0108 holds its outputs through about 4 k\u03a9 of internal series resistance, and TI requires any external pull-up or pull-down to be larger than 50 k\u03a9. TI also says it is not for open-drain buses such as I2C. Against 2.2k to 3.3 V, a driven low would sit at about 2 V.",
+   "components": [
+    "R26",
+    "R27",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U5",
+     "pin": "17",
+     "net": "/UEXT_SCL"
+    },
+    {
+     "ref": "U5",
+     "pin": "16",
+     "net": "/UEXT_SDA"
+    },
+    {
+     "ref": "R26",
+     "pin": "2",
+     "net": "/UEXT_SCL"
+    },
+    {
+     "ref": "R27",
+     "pin": "2",
+     "net": "/UEXT_SDA"
+    },
+    {
+     "ref": "R26",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "R27",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "U5",
+     "pin": "6",
+     "net": "/EA_A2"
+    },
+    {
+     "ref": "U5",
+     "pin": "8",
+     "net": "/EA_A3"
+    }
+   ]
+  }
+ }
+]

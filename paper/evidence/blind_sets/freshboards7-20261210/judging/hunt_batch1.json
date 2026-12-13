@@ -1,0 +1,124 @@
+[
+ {
+  "board": "pc10-iii-rev6c",
+  "title": "U110B 74LS74 Q and /Q outputs shorted together onto INTFIX (also driven by FE2010 INT)",
+  "parts": [
+   "U110",
+   "U101"
+  ],
+  "nets": [
+   "INTFIX",
+   "16MHZ"
+  ],
+  "what": "board.net: net INTFIX = U101.10(INT) U110.2(D) U110.8(~Q) U110.9(Q). Pins 8 and 9 of the 74LS74 are the complementary outputs of flip-flop B, so they are tied to each other and to the FE2010 INT output (U101.10) and to the D input of flip-flop A. Unit B has /S (pin 10) on the 16MHZ clock and C (pin 11) on VCC, so /S is pulsed by the clock and Q/~Q are driven to opposite levels into the same node while the FE2010 also drives it. This is output contention on the interrupt path to the 8088 (U110A samples INTFIX to make INT). The schematic author annotates the spot '< WHAT? It's on the real board like this', i.e. it is a copied factory bodge, but electrically it is still two opposing totem-pole outputs shorted.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/Board-Folk/Commodore-PC10-III-Reproduction/blob/5a4ba4c39c66a2218ec524fd88d2b70dc6ad79e2/312628-REV-6C/sheets/CPU.kicad_sch",
+    "quote": "< WHAT? It's on the real board like this"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "pc10-iii-rev6c",
+  "title": "U110 74LS74 unit A /R (pin 1) and unit B D (pin 12) share an undriven net; unit B /R (pin 13) unconnected",
+  "parts": [
+   "U110"
+  ],
+  "nets": [
+   "Net-(U110A-~{R})"
+  ],
+  "what": "board.net: Net-(U110A-~{R}) = U110.1(~R) U110.12(D) only, no driver and no pull-up; U110.13(~R) is unconnected. U110A is the flip-flop that produces INT for the 8088 (U110.5 Q -> U102.18). Its asynchronous clear is left on a floating net; a floating LS-TTL input usually reads high but is not guaranteed, and if it settles low the interrupt flip-flop is held cleared and INT never asserts. Same area as the INTFIX bodge, added in Rev 6 (absent in Rev 5.7A).",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/Board-Folk/Commodore-PC10-III-Reproduction/blob/5a4ba4c39c66a2218ec524fd88d2b70dc6ad79e2/312628-REV-6C/sheets/CPU.kicad_sch",
+    "quote": "< WHAT? It's on the real board like this"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "pc10-iii-rev6c",
+  "checked": "Power/ground pins of all 55 U* ICs vs standard pinouts; 8088/8087 max-mode wiring; 8250/MC1488/MC1489/MSM6242B/DRAM pinouts; U110 INTFIX bodge against schematic PDF; Rev 5.7A vs 6C diff for RTC/battery; custom FE2010/PVC4/CSG5720/PPC1 interiors not checkable",
+  "defects": 2
+ },
+ {
+  "board": "pc10-iii-rev6c",
+  "suspected": "RTC U401 VCC (pin 18) and CS1/ALE are on the main VCC net; BT601 + only connects to R402 (470 ohm from VCC), D690 and JMP690, so the battery cannot back up the RTC and +12V feeds the VCC rail through R401 and CR401/CR402. Could not confirm against the original Commodore schematic (the repo PDFs are KiCad renders of the same netlist), so not listed as a defect. Also D690 value is just 'Zener' (issue #2 unanswered), and a Li cell is charged from 5V through 470 ohm with only that clamp."
+ },
+ {
+  "board": "ligra",
+  "title": "Q3 base shares the R5 pull-down node, so Q3 is always on and keeps Q2 (USB ideal-diode FET) off; USB current flows only through Q2's 2 A body diode",
+  "parts": [
+   "Q1",
+   "Q2",
+   "Q3",
+   "R4",
+   "R5",
+   "R6"
+  ],
+  "nets": [
+   "Net-(Q1-B)",
+   "Net-(Q2-G)",
+   "VBUS",
+   "Net-(J10-VBUS)"
+  ],
+  "what": "board.net: Net-(Q1-B) = Q1.1(B) Q3.1(B) R5.2, R5.1 on GND. Q3 (BC807 PNP) has E=VBUS (Q3.2), C=Net-(Q2-G) (Q3.3). With the base pulled to GND through 5.1k, Q3 conducts whenever VBUS is above about 1 V, which drives Q2.G (AO3401A, S=VBUS Q2.2, D=USB VBUS Q2.3) up to its source and holds Q2 off. When USB is the only source, VBUS is fed only through the body diode (drain->source), which is rated IS = -2 A, VSD -0.7 V at 1 A, while the LED stage (AL8843, 3 A class) can draw more from 5 V. Q1 (E on USB VBUS, C -> R4 -> GND) has no useful function. With XT60/terminal power and USB unplugged, Q1's emitter-base junction sees roughly VBUS-0.7 reverse against a VEBO of -5 V.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf",
+    "quote": "Maximum Body-Diode Continuous Current -2 A"
+   },
+   {
+    "url": "https://www.onsemi.com/pdf/datasheet/bc808-d.pdf",
+    "quote": "VEBO Emitter-Base Voltage -5 V"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "ligra",
+  "checked": "AL8843 pinout/sense topology/CTRL level, DRV8231 pinout, STM32F030F4 pin numbering, NRST/BOOT0/SWD, both NCP1117 pinouts and input ranges, USB-C CC resistors, power-OR Q1-Q3, jumper JP1; PCB nets match the netlist",
+  "defects": 1
+ },
+ {
+  "board": "ligra",
+  "suspected": "+12V is NCP1117-12 fed from VBUS, so from USB 5V it is about 3.8 V, below DRV8231 minimum VM 4.5 V (motor stage only works from a >=13.5 V source); L2 value text is '47uF' (should be uH); neither shown as a defect because the motor stage is optional and the inductor is a BOM label."
+ },
+ {
+  "board": "mackerel-10-v1",
+  "checked": "68010 pinout/power/pull-ups, both EPM7128S CPLDs (power, JTAG, global pins), 4x SIMM30 pinout and RAS/CAS/WE banking, SST39SF040 and AS6C4008 pinouts and address mapping, 74HC245 IDE buffers (DIR, byte-swap), IDE header pinout, XR68C681 PLCC44 pinout, DS1233 pinout, LM2576/AMS1117 wiring, FTDI headers; CPLD source in pld/ ignores DUART DTACK and IORDY",
+  "defects": 0
+ },
+ {
+  "board": "mackerel-10-v1",
+  "suspected": "IDE_RDY (IORDY) has a 4.7k pull-DOWN (R16) while the ATA/host guidance is a pull-up; harmless because system-controller.v ties DTACK2 to 0 and never reads IDE_RDY. SST39SF040 pin 31 (WE#) is tied to +5V, so the flash cannot be programmed in circuit (symbol is an EPROM PGM pin); likely by design."
+ },
+ {
+  "board": "seganomad-main",
+  "checked": "68000 PLCC pinout/pull-ups, Z80 QFP and ZRAM wiring, work RAM address/data order, SRES bypass (LM809, R26/R27/D1/C34), controller port DE9 mapping, cart slot power pins, README BOM vs values; custom 315-5xxx ASIC and VRAM interiors cannot be checked without the original schematic",
+  "defects": 0
+ },
+ {
+  "board": "seganomad-main",
+  "suspected": "R4 (220 ohm) is a pull-up from VCC to HSYNC (about 23 mA sink on an ASIC output) and net names /PB5_OUT and /PB6_OUT are attached to the opposite EMI filters; matches README BOM and DE9 pinout, so not shown to be wrong."
+ },
+ {
+  "board": "openfc-hvc-cpu-07",
+  "checked": "Root schematic netlist compared with Front.kicad_sch exported with kicad-cli (same circuit); 2A03, 2C02, 74139 decode, 74373 latch order, both 6116 SRAMs, 40H368 controller buffers, 60-pin cart pinout, power ribbon, oscillator and video transistors; PCB refs are renumbered relative to the root schematic so copper state is a different annotation",
+  "defects": 0
+ },
+ {
+  "board": "openfc-hvc-cpu-07",
+  "suspected": "Front.kicad_sch leaves C.A3, cart A.OUT to ribbon, R.A10, P.RW and the X1/TC1 node unconnected whereas the root schematic and the PCB have them; not a defect in the root schematic used for the netlist."
+ }
+]

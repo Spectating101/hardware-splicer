@@ -1,0 +1,227 @@
+[
+ {
+  "board": "thunderscope-rev5-3",
+  "title": "TPSM82913 S-CONF resistor 35.7k is not a valid configuration value (outside +/-4% of any table entry)",
+  "parts": [
+   "U11",
+   "R88"
+  ],
+  "nets": [
+   "Net-(U11-S-CONF)"
+  ],
+  "what": "U11 (TPSM82913, TS-PCIe +VUSB buck) pin 23 S-CONF -> Net-(U11-S-CONF) -> R88 35.7k to GND. The S-CONF pin decodes a fixed set of resistor values (..., 27.4k, 34k, 42.2k, ...) and the resistor must be within +/-4% of one of them. 35.7k is +5.0% from 34k and -15% from 42.2k, so the decoded mode (34k: 2.2 MHz, triangle spread spectrum, discharge on; or 42.2k: 2.2 MHz, random spread spectrum, discharge on) is not guaranteed. 35.7k matches the TPS61023 feedback resistor R110, which suggests BOM reuse rather than a deliberate setting. Both neighbouring codes are 2.2 MHz with spread spectrum and output discharge, so the practical effect is limited to which spread-spectrum pattern is used.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tpsm82913.pdf",
+    "quote": "S-CONF resistor step range accuracy"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tpsm82913.pdf",
+    "quote": "RS-CONF tolerance for all settings"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tpsm82913.pdf",
+    "quote": "This S-CONF pin configures the device based on the resistor value."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "thunderscope-rev5-3",
+  "title": "+3V3_ACQ LDO NCP161 (SOT-23-5) dissipates more than its datasheet maximum power at the measured load",
+  "parts": [
+   "U9",
+   "R89"
+  ],
+  "nets": [
+   "+3V3_ACQ",
+   "/ACQ and FE Voltage Regs/+VUSB_R_ACQ",
+   "+VUSB"
+  ],
+  "what": "U9 NCP161ASN330T1G pin 1 IN on /ACQ and FE Voltage Regs/+VUSB_R_ACQ (via R89 0.01R from +VUSB), pin 5 OUT on +3V3_ACQ (70 nodes: ADC OVDD U6.33, PLL U7 VDDH/VDDO/VDDIO, four ADA4930 U12_x Vs+). +VUSB is 5.36 V on TS-PCIe (TPSM82913, schematic note 'Vout = 5.36V') and USB VBUS (~5 V) on TS-USB4 (schematic note 'adaptor must be modified to give us VUSB instead of 3V3'). The designers measured 326-335 mA on +3V3_ACQ (issue #431), which drove ECO #434 to swap in the NCP161 for current rating only. Dissipation = (5.36-3.3)*0.335 = 0.69 W (PCIe) or (5.0-3.3)*0.335 = 0.57 W (USB4). The NCP161 SOT-23-5 thermal resistance is 218 C/W (JEDEC), and Fig. 54 gives PD(MAX) of only about 0.48 W at TA = 25 C even with 600 mm2 of 2 oz copper, with thermal shutdown at 160 C. Both variants exceed the datasheet PD(MAX) at room ambient. Inside a PC or enclosure the junction runs above the 125 C design limit, or the LDO cycles in thermal shutdown. The 6-layer board's internal planes lower the real theta-JA, which is why this is medium confidence.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/EEVengers/ThunderScope/issues/431",
+    "quote": "Current draw with above inputs and clock output into 50Z load: 335mA"
+   },
+   {
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/ncp161-d.pdf",
+    "quote": "The maximum power dissipation the NCP161 can handle"
+   },
+   {
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/ncp161-d.pdf",
+    "quote": "Figure 54. qJA and PD (MAX) vs. Copper Area (SOT23−5)"
+   },
+   {
+    "url": "https://github.com/EEVengers/ThunderScope/issues/434",
+    "quote": "I have chosen the low noise NCP161ASN330T1G over the TLV75533 to replace both TPS7A2033 regulators"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "thunderscope-rev5-3",
+  "checked": "Both BOM variants (TS-PCIe/TS-USB4 MP BOMs from the repo, used to decide which parts are fitted). Power tree: TPSM82913 (FB, EN, PG, S-CONF, PSNS), TPS61023, 4x TPS62A02, 3x TPS7A91, 2x NCP161, LM27761: all FB dividers recomputed, plus EN/PG sequencing against the Artix-7 order. XC7A50T: every VCC/VCCO/MGT/XADC pin, CFGBVS, M[2:0]=001, INIT_B/PROGRAM_B/DONE (UG470: internal DONE pull-up), PUDC_B, VCCBATT, QSPI flash, JTAG, MGTRREF, refclk, LVDS bank at 2.5 V. PCIe x4 edge (PRSNT, PERST#, CLKREQ# FET, 220 nF TX caps) and the mirrored-pinout M.2 against the IOCrest interposer (CLKREQ# grounded there). ZL30260 straps (TEST=1, AC=011, IF=00 is a datasheet-allowed no-autoconfig mode), inputs and outputs. LMH6518, BUF802 (clamps, aux), TMUX4053, OPA140, ADA4930, relays/flyback, MCP4728/MCP4452 I2C and level shifter, REF2025, FIN1019, RGB LED common cathode. Issues #418-#434: all Rev 5.3 ECOs are present in this netlist; the pinned SHA is repo HEAD, so there is no later fix to compare. Not checked against a datasheet (analog.com unreachable): HMCAD1520 pin numbers and VCM drive, ADA4930 VOCM loading.",
+  "defects": 2
+ },
+ {
+  "board": "thunderscope-rev5-3",
+  "suspected": "Unused bank 34 has all VCCO_34 pins (L6, M3, P7, R4, T1, V5) tied to GND. This is believed allowed for 7-series, but UG471/UG483 could not be fetched to confirm."
+ },
+ {
+  "board": "openevse-plus-v6-5-1",
+  "title": "AP63203 buck FB pin left unconnected in schematic",
+  "parts": [
+   "U1",
+   "L2"
+  ],
+  "nets": [
+   "unconnected-(U1-FB-Pad1)",
+   "+5V"
+  ],
+  "what": "U1 (AP63203) pin 1 FB is on net unconnected-(U1-FB-Pad1) with no other node, while its SW pin 5 drives L2 to +5V. The fixed-output AP6320x senses its output only through FB, so as drawn the regulator has no feedback. The original Eagle schematic at the same commit (OpenEVSE_PLUS_v6.5.1.sch, <pinref part=\"U1\" gate=\"G$1\" pin=\"FB\"/> on +5V) and the KiCad PCB (U1 pad 1 on net +5V) both connect FB to +5V, so the error is a KiCad schematic conversion loss that did not reach copper.",
+  "impact": "breaks function",
+  "on_board": "no",
+  "evidence": [
+   {
+    "url": "https://www.diodes.com/assets/Datasheets/AP63200-AP63201-AP63203-AP63205.pdf",
+    "quote": "Feedback sensing terminal for the output voltage."
+   },
+   {
+    "url": "https://github.com/OpenEVSE/OpenEVSE_PLUS/blob/36abfe2cfb95c7b80b22b3f91f8e871537d80b83/OpenEVSE_PLUS_v6.5.1/OpenEVSE_PLUS_v6.5.1.sch",
+    "quote": "<pinref part=\"U1\" gate=\"G$1\" pin=\"FB\"/>"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "openevse-plus-v6-5-1",
+  "title": "3.3 V fixed buck (AP63203) specified for the +5V rail",
+  "parts": [
+   "U1",
+   "IC2",
+   "R5",
+   "R6",
+   "R7"
+  ],
+  "nets": [
+   "+5V",
+   "/PILOTREAD",
+   "/AREF"
+  ],
+  "what": "U1 value AP63203 (fixed 3.3 V version; the 5 V version is AP63205) regulates the +5V net, which feeds IC2 ATmega328P AVCC (pin 18) and VCC (via L3/R27, /VCC), the AVR clocked by Q1 16 MHz, IC3 LM358 +V, IC8 HCPL-2731 VCC and the pilot-read divider R5 56k to +5V / R6 100k / R7 200k to /PILOT, whose +12 V pilot level maps to about 4.5 V only with a 5 V reference. At 3.3 V the +12 V state reads above AREF=AVCC and 16 MHz exceeds the ATmega328P speed grade at 3.3 V. The value is set explicitly in the Eagle source too, so the BOM as drawn builds a 3.3 V rail.",
+  "impact": "breaks function",
+  "on_board": "cannot tell",
+  "evidence": [
+   {
+    "url": "https://www.diodes.com/assets/Datasheets/AP63200-AP63201-AP63203-AP63205.pdf",
+    "quote": "3.3V: AP63203"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "openevse-plus-v6-5-1",
+  "title": "Pilot op-amp IC1 LMV358 powered from +12V/-12V (5.5 V max part)",
+  "parts": [
+   "IC1",
+   "IC4"
+  ],
+  "nets": [
+   "+12V",
+   "Net-(IC1C-P$V-)"
+  ],
+  "what": "IC1 value LMV358 has pin 8 (V+) on +12V and pin 4 (V-) on Net-(IC1C-P$V-), the -12 V output of IC4 TC1044S pin 5 (charge-pump inverter of +12V), so 24 V across a part whose absolute maximum supply is 5.5 V. IC1A (pins 1-3) is the J1772 pilot generator driving /PILOT through R1. The v5.5 board used an LF353 in this position; v6.5.1 sets the value to LMV358 (Eagle part IC1 deviceset LMV358 device SOIC).",
+  "impact": "breaks function",
+  "on_board": "cannot tell",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lmv358.pdf",
+    "quote": "low-voltage (2.7 V to 5.5 V)"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "openevse-plus-v6-5-1",
+  "checked": "Power entry (IRM module, fuse, MOVs, AP6320x buck, TC1044S inverter), ATmega328P power/AVCC/AREF/reset/crystal/ISP/serial pinout, J1772 pilot generator and read divider, PP inputs, GFCI amp and test winding, current CT burden/clamp, DC relay drivers and flyback, AQH triac and HCPL-2731 AC/weld detect; compared KiCad netlist with the KiCad PCB and with the original Eagle schematic at the same commit.",
+  "defects": 3
+ },
+ {
+  "board": "openevse-plus-v6-5-1",
+  "suspected": "PS1 value IRM-10-5 (5 V Mean Well module) feeds the +12V net that powers relay coils, IC1 and IC4; the Eagle value is unset (library device name), so the real module is probably IRM-10-12 - mislabel, not shown to be fitted."
+ },
+ {
+  "board": "openevse-plus-v6-5-1",
+  "suspected": "KiCad conversion moved FTDI0 pin 2 from +12V (Eagle v6.5.1) to +5V and left JP2 pin 2 (/Prox) floating where Eagle had GND; C9 (+5V 0.1uF) is in the schematic but absent from the PCB. Effect depends on the WiFi module/accessory, not shown."
+ },
+ {
+  "board": "openevse-plus-v6-5-1",
+  "suspected": "AC-detect dividers use two 1210 180k resistors in series (R32/R33 etc.); at the advertised 277 V AC each sees about 196 V peak in the conducting half-cycle, at the typical 200 V working-voltage limit of a 1210 chip resistor."
+ },
+ {
+  "board": "bluescsi-v2-desktop-50pin",
+  "title": "74HC14 on +5F driven by 2.85-3.3 V logic (VT+ not guaranteed)",
+  "parts": [
+   "U8",
+   "R23",
+   "RP1"
+  ],
+  "nets": [
+   "oBSY",
+   "+5F",
+   "!oBSY"
+  ],
+  "what": "U8 74HC14 (BOM: Nexperia 74HC14D) has VCC pin 14 on +5F (TERMPWR/floppy 5 V after diode and polyfuse) but its inputs pins 1, 3, 9 are on oBSY, driven by RP1 Pico GPIO27 (3.3 V) and pulled up by R23 4.7k to +2V8 only. The HC14 positive-going threshold is guaranteed only below 3.13 V at VCC 4.5 V (4.2 V at 6 V), so the 2.85 V idle level is below the guaranteed threshold and 3.3 V has little or no guaranteed margin at ~4.7-5 V. U8 pin 4 (!oBSY) enables the LVT125 receivers (U13.10/13, U14.13, U15.13, U16.13) and pins 2/8 drive the activity LEDs.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc14.pdf",
+    "quote": "Positive switching threshold"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "bluescsi-v2-desktop-50pin",
+  "checked": "TERMPWR/floppy power ORing, polyfuses, AMS1117-2.85 rail, Pico W power and pin map, 18-line active termination (U5/U6 LVTH245 + Q1/Q2 + 110R) and enable jumper, LVTH245 data path and DIR default, LVTH125 control-line drivers/receivers per SCSI signal, 50-pin header pinout, SD socket wiring, Qwiic I2C pull-ups, LED/HC14 logic, reset button; checked upstream history and issues.",
+  "defects": 1
+ },
+ {
+  "board": "bluescsi-v2-desktop-50pin",
+  "suspected": "SD card CMD/DAT0-3 have no external pull-ups (nets SD_CMD_MOSI, SD_D0_MISO.. have only RP1 and SD1); presumably RP2040 internal pull-ups are enabled in firmware, not verified."
+ },
+ {
+  "board": "minino",
+  "checked": "USB-C power (CC 5k1, fuse), battery/VBUS PMOS power path, XC6220 LDO pinout, ESP32-C6-WROOM-1U pinout/strapping/EN/USB/UART, GPS ATGM336H and AT2659 LNA pinouts and RF chain, SD card, OLED/I2C header, buttons, buzzer driver, LEDs; checked upstream history (pinned SHA is current) and issues.",
+  "defects": 0
+ },
+ {
+  "board": "minino",
+  "suspected": "R2 (only pull-up on GPIO8 strapping pin /GPS_ON) is DNP, so GPIO8 is held only by the GPS ON/OFF input; ESP32-C6 GPIO8 defaults floating and must be 1 for download boot. Whether ATGM336H ON/OFF has an internal pull-up is not documented."
+ },
+ {
+  "board": "minino",
+  "suspected": "EN RC is R12 10k / C11 0.1uF; Espressif recommends 10k / 1uF for the module (power-up timing dependent)."
+ },
+ {
+  "board": "picogus-2",
+  "checked": "ISA edge pinout (B/A rows), +5V to Pico VSYS via Schottky, RUN/reset logic, bus-enable latch (74LVC00/74LVC1G00/74AHC14), SN74CB3T3257 address/data mux and 74LVC244 control buffers, IOCHRDY and MIDI open-drain drivers, APS6404L PSRAM SPI pins, PCM5100A pins/caps/strap pins and GY-PCM5102 header, IRQ/DMA jumpers; checked upstream changelog and BOM.",
+  "defects": 0
+ },
+ {
+  "board": "picogus-2",
+  "suspected": "U3/U4 Manufacturer_Part_Number field says 74FST3257DR2G (onsemi, VCC 4.0-5.5 V, SOIC) while value/LCSC/BOM is SN74CB3T3257 TSSOP at 3.3 V; stale BOM field only."
+ }
+]

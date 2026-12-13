@@ -1,0 +1,122 @@
+[
+ {
+  "id": "K03",
+  "board": "rp2xxx-stamp-carrier-xl",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "Q1 is the USB-C power-path P-FET. Its gate is driven straight from VIN/2 with no comparator. Across most of the README's 7-12 V DC-jack range Q1 is partly or fully on (fully on at 7 V, threshold-dependent near 9 V, off only above about 9.7 V). The XL1509 5 V rail then drives USB-C VBUS: the receptacle is live with no cable, and a connected host gets back-driven, against USB rules for a sink.",
+  "schematic_evidence": "Q1 DMG3415U-7: pin2 S -> +5V, pin3 D -> VBUS (J17 A4/A9/B4/B9 only), pin1 G -> Net-(Q1-G); R6 100K VIN->Net-(Q1-G); R7 100K Net-(Q1-G)->GND; D2 1N5819W A=VDC (J5 pin1) K=VIN; VIN also on U1 XL1509 IN and J9 pin8; +5V = U1 FB/L1, J18 VBUS (USB-A host), U3 5V. At 7 V in: VIN~6.6 V, Vg~3.3 V, Vgs~-1.7 V.",
+  "datasheet_evidence": {
+   "url": "https://www.diodes.com/datasheet/download/DMG3415U.pdf",
+   "quote": "Gate Threshold Voltage VGS(TH) -0.3 -0.55 -1.0 V"
+  },
+  "built_board_evidence": "PCB: Q1 SOT-23 DMG3415U-7, R6/R7 100K fitted on F.Cu with the same pad nets (Q1 1=Net-(Q1-G), 2=+5V, 3=VBUS). J5 is shipped loose in the bag ('do not mount, place in bag') but is the documented DC input. No later revision exists: the ref d8cbb98 'Rev 3.1' is repo HEAD.",
+  "public_evidence": "The README and docs (solder.party/docs/rp2xxx-stamp-carrier-xl) give the DC jack as 'supports voltages in the range of 7-12V' and say nothing about USB and DC together. The repo has no issues and no later commits."
+ },
+ {
+  "id": "K04",
+  "board": "mist-maker-v1-4",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "On battery the XIAO ESP32-C6's 5V/VBUS input sits at VBAT minus a Schottky drop (about 3.4-3.9 V), so its 3.3 V regulator is in dropout. The TPS61023 mist boost draws from the same node through D5, so misting browns out the MCU. The battery also back-feeds VBUS, which breaks serial enumeration. Upstream documents both faults and redesigned around them (TPS2116 mux in V0.x).",
+  "schematic_evidence": "D2 MBR120: A -> BATT+ (J6.1, U1 MCP73831 pin3 VBAT), K -> XIAO5V; XIAO5V = J1.14 (XIAO 5V), U1.4 VDD, J3.7, D5 A; D5 MBRS1100 K -> XIAO5V_DIO = IC1 TPS61023 pin3 VIN, L1, C1.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB: D2 MBR120 (SOD-123F) and D5 MBRS1100 fitted on F.Cu with matching pad nets; J1 footprint is the XIAO-ESP32C6 socket. Upstream calls V1.4 'shipped at the Open Hardware Summit 2025 workshop, now frozen'.",
+  "public_evidence": "docs/boards/legacy-v1-4.md at e42d52d lists 'Mist fails on battery | ... the onboard regulator handles USB fine but not battery' and says to connect USB before battery or 'the serial port may not enumerate'. how-it-works.md says the V0.x TPS2116 power mux 'cleanly separates USB and battery paths'."
+ },
+ {
+  "id": "K06",
+  "board": "mnt-reform2-motherboard30",
+  "verdict": "reduced margin",
+  "confidence": "high",
+  "impact": "A 24 V input on J1, as the silkscreen note allows, puts the TPS25730 PPHV pins 2 V over their 22 V recommended maximum but under the 28 V absolute maximum. TI says operation there may not be fully functional and may cost reliability. There is no TVS on VIN, which TI's footnote recommends, so a supply that runs high (24 V +5%) or ringing when a 24 V supply is hot-plugged eats the remaining 4 V. Inputs of 22 V or less are fine. The other VIN parts (LTC4020 and 50 V caps) are rated for it.",
+  "schematic_evidence": "J1 (JST B2B-PH-K, dnp no, in_bom yes) pin1 -> VIN; VIN = U24 TPS25730DREFR pins 20/21/22/41 PPHV, U2 LTC4020 PVIN/SENSVIN, C160/C44 UMK107BBJ225KA (50 V), C161 100uF, R2, R34, R49. Sheet text in reform2-usb-c.kicad_sch: 'Generic Power Header (Skips USB-C PD) ~5V-24V MAX'.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps25730.pdf",
+   "quote": "PPHV 0 22"
+  },
+  "built_board_evidence": "PCB has J1 (through-hole, not DNP) and U24 fitted. The schematic symbol has dnp no / on_board yes. Absolute maximum per the same datasheet: 'Input voltage range PPHV -0.3 28 V'.",
+  "public_evidence": "Upstream main still carries the same '~5V-24V MAX' note. The latest commits on the sheet are 'mb3.0: clean up D-2 BOM' (2025-01-31) and the 'd-2 production snapshot'. No fix found."
+ },
+ {
+  "id": "K08",
+  "board": "dragon32-issue2",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "The specified relay has a 5 V coil (125 ohm, 200 mW, operative range class 2 = 80-110% of rated) but is wired across +12 V. While the motor relay is on, the coil takes about 94 mA and about 1.1 W, roughly 5.5 times its rating. Expect coil overheating and early failure. The original SA2120 used a 12 V coil on the same rail.",
+  "schematic_evidence": "RL1 'OJS HM FORM A', DigiKey 41-OJS-SH-105HMF,00000-ND: pin6 -> +12V (PL6.1 PSU, IC25.8, D1 K, PL7), pin1 -> Net-(D1-A) = TR1 (BC141/SS8050) collector, TR1 E -> GND; D1 1N914 flyback. Dragon32.csv BOM row: RL1 ... 41-OJS-SH-105HMF,00000-ND.",
+  "datasheet_evidence": {
+   "url": "https://static.chipdip.ru/lib/305/DOC013305095.pdf",
+   "quote": "05 5 3.75 0.25 125 200"
+  },
+  "built_board_evidence": "PCB footprint 'Dragon:OJS HM 10A Relay' fitted (pins 1,3,5,6 on Net-(D1-A), MOTOR2, MOTOR1, +12V). The repo BOM specifies only the 5 VDC part. The original SA2120 sheet 2 shows the relay coil on +12V with D1 914.",
+  "public_evidence": "README: 'The variable resistor (RV1) and motor relay (RL1) are adjusted for modern, available components'. The changelog only mentions RL1 footprint fixes, and there is no later commit (the ref is HEAD). TE OJS-HM coil table: the 12 V coil is OJS-SH-112HMF (720 ohm)."
+ },
+ {
+  "id": "K09",
+  "board": "dragon32-issue2",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "The BOM's orderable part for IC10 is MCP6281-E/P. It would run across 10 V (+5 V/-5 V), above its 7.0 V absolute maximum (VDD – VSS ... 7.0V), and fail, taking out the PAL alternate-line chroma mixing. Boards fitted with a donor SFC2318 or the README's suggested HA-5111 are unaffected.",
+  "schematic_evidence": "IC10 value '2318', DIP-8: pin7 V+ -> +5V, pin4 V- -> -5V (PL6.3), pin3 + -> CHB, pin2 - -> Net-(IC10--), pin6 -> Net-(IC11-Z0). Fields: DigiKey 'MCP6281-E/P-ND', Note 'donor only but MCP6281E is alt (ref on digikey)'. Dragon32.csv: IC10 2318 ... MCP6281-E/P-ND.",
+  "datasheet_evidence": {
+   "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/20001811F.pdf",
+   "quote": "Supply Voltage: 2.2V to 6.0V"
+  },
+  "built_board_evidence": "PCB IC10 DIP-8 socket position with pad 4 on -5V and pad 7 on +5V. The changelog rev 1.5 says 'Fix GND bias on IC10 to use -5V instead of 0V', so the split supply is intended. Which op-amp the author's tested 2.3 board carries is not documented.",
+  "public_evidence": "The README names a Harris HA-5111 as the likely substitute, not the MCP6281. build.md: 'The amplifier at IC10 needs -5V on the lower left pin and +5V on pin 7' and 'I've seen failures during testing'. Issue #10 (video errors) was traced to shorted bodge wires on IC10, not to the part."
+ },
+ {
+  "id": "K10",
+  "board": "dragon32-issue2",
+  "verdict": "schematic only",
+  "confidence": "medium",
+  "impact": "The claim is true only for the documented, untested NTSC option. If IC14 is omitted as the README says, ~NHS has no driver, so PIA1 CA1 (horizontal-sync flag and interrupt) and IC21 pin 2 float. The default PAL build, which is the tested configuration, has JP17/18 bridged 1-2 and IC14 fitted, so ~NHS is driven. The README's NTSC omit list also lists IC26, the keyboard PIA itself, so those instructions are unreliable either way.",
+  "schematic_evidence": "JP17/18 (SolderJumper-3 Bridged12): pin2 C -> Net-(IC15-~{HS}) (SAM pin9), pin1 A -> ~{NHS} = IC14 pin6 (74LS86 output, sole driver), IC21 pin2, IC26 pin40 CA1 (MC6821); pin3 B -> ~{HS} = IC12 pin38 (VDG), IC14 pin4, IC28 pin1. The original SA2120 also feeds NHS to IC26 CA1.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "The PCB jumper footprint is pre-bridged 1-2 (PAL). README status: tested working 'CPU, RAM, Keyboard, Joystick and Video' (PAL). The NTSC configuration also needs an unpublished NTSC adapter board on the VDG, so it is not part of the built board.",
+  "public_evidence": "README: 'In this configuration there is no need to fit ... IC14 ... IC26 ...'. build.md: 'The rest of this build assumes you are assembling for a PAL machine.' No issue or later commit about it."
+ },
+ {
+  "id": "K11",
+  "board": "dragon32-issue2",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "The original SA2120 has back-to-back 16 V zeners across the cassette-motor relay contacts. The repro fits 1N914s, which do not conduct below about 100 V, so the clamp is effectively gone. Only C27 snubs motor turn-off spikes. C27 is 0.1 uF here (10 times the original .01), which keeps a typical small cassette motor's kick to tens of volts, and the contacts are rated 10 A/250 VAC. Cost: no clamp for a higher-inductance motor or a worn, arcing one; spikes then reach C27's 50 V-class rating or avalanche the non-avalanche-rated 1N914s.",
+  "schematic_evidence": "D2 1N914 K -> MOTOR1, A -> Net-(D2-A); D3 1N914 K -> MOTOR2, A -> Net-(D2-A) (2 nodes only); C27 0.1uF MOTOR1-MOTOR2; RL1 contacts pin5 MOTOR1 / pin3 MOTOR2. Dragon32.csv: D1-D9 all 1N914.",
+  "datasheet_evidence": {
+   "url": "http://www.vishay.com/docs/85622/1n914.pdf",
+   "quote": "Breakdown voltage IR = 100 μA V(BR) 100 V"
+  },
+  "built_board_evidence": "PCB: D2, D3 (DO-35) and C27 (disc, BC1101CT-ND) fitted with the netlist's pad nets. Original SA2120 sheet 2 (dragondata.co.uk D32-SA21202-IO.gif) marks D2 and D3 '16V' zener symbols across RL A1 with C27 .01.",
+  "public_evidence": "No issue or commit about it. The README claims everything except modifications is taken from the SA2120 schematics, so the 16 V marking appears to have been missed."
+ },
+ {
+  "id": "K12",
+  "board": "tinta-l2",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "With cells fitted and USB plugged into the Pico W (flashing, serial log), VBUS goes through the module's Schottky to VSYS. That path back-feeds the 3xAA/AAA pack through Q1's body diode, and then fully through Q1 once firmware power_hold() asserts GP22. Primary alkaline cells get charged, limited only by cell resistance, the 1 A module diode and the host's current limit. That risks leaking cells, an overloaded module diode and host over-current. This is the case the Pico W datasheet says needs an OR-ing diode or a VBUS-controlled P-FET.",
+  "schematic_evidence": "Q1 (TSM260P02CX P-FET): S pin2 -> BAT_RAW (J3.2, R1, R20), D pin3 -> Net-(Q1-D) = pico1.39 VSYS, R4; G pin1 -> WAKE; Q2 MMBT3904 C -> WAKE, B via R2 1k <- GP22 (pico1.29). pico1 VBUS pad unconnected on the carrier (the module's own USB still feeds VSYS via its D1). No diode between VSYS and BAT_RAW.",
+  "datasheet_evidence": {
+   "url": "https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf",
+   "quote": "with the diodes preventing either supply from back-powering the other"
+  },
+  "built_board_evidence": "PCB: Q1 '2602' SOT-23 fitted on B.Cu (1=WAKE, 2=BAT_RAW, 3=Net-(Q1-D)); pico1 SC0918 (Pico W) dnp no; J3 battery connector dnp no. firmware/c/power.c at 1ec4a5b: power_hold() calls gpio_put(GATE_PIN, 1) unconditionally (GATE_PIN 22), with no VBUS check.",
+  "public_evidence": "No upstream warning to remove cells before USB. The firmware README tells users to plug the board into USB for UF2 flashing. The ref is v0.19.0 with one later commit. The issue tracker has nothing on it."
+ },
+ {
+  "id": "K14",
+  "board": "tinta-l2",
+  "verdict": "real defect",
+  "confidence": "low",
+  "impact": "The RV-3028 INT pin is pulled by R1 (1M) to raw battery voltage (up to about 4.8 V) and exceeds its VO <= VDD+0.3 V absolute maximum. The exposure is mainly in sleep, when VDD (Pico 3V3) is 0 V and the RTC runs on VBACKUP. The claim is wrong that this happens while the device runs, because Q2 holds WAKE low then. R1 limits any clamp current to about 4 uA, far below the 10 mA pin-current rating, so damage or latch-up is unlikely. The cost is out-of-rating stress plus a possible uA leak into the dead 3V3 rail. No field failures are reported.",
+  "schematic_evidence": "U4 RV-3028: pin2 ~INT -> WAKE; pin7 VDD -> 3V3 (pico1 3V3_OUT); pin6 VBACKUP -> RTC_VBAT (D12 1N4148 from BAT_RAW via R20 22R, D11 BAT54J from coin cell, Q3). R1 1M BAT_RAW -> WAKE. WAKE also on Q1 gate, Q2 collector, and BAT54J-isolated wake diodes D2/D4/D6/D8/D10.",
+  "datasheet_evidence": {
+   "url": "https://www.microcrystal.com/fileadmin/Media/Products/RTC/App.Manual/RV-3028-C7_App-Manual.pdf",
+   "quote": "VO Output voltage Output Pin -0.3 VDD +0.3 V"
+  },
+  "built_board_evidence": "PCB: U4 RV-3028 (C7 SON-8) fitted on B.Cu with pad2 = WAKE, pad7 = 3V3. R1 1M fitted. The schematic symbol U4 is dnp no. The manual also says 'Interrupt output also in VBACKUP Power state', so the pin is active while VDD = 0.",
+  "public_evidence": "The circuit README says the board supports 'DS3231 or RV-3028', and the DS3231 INT tolerates up to 6 V on any pin, which likely explains the battery pull-up. It reports about 5 uA idle and a 393-day field unit, without saying which RTC that unit had. No issue found."
+ }
+]

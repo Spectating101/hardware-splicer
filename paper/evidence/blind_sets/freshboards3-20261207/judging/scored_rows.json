@@ -1,0 +1,275 @@
+[
+ {
+  "id": "H01",
+  "board": "ak4619-codec-module",
+  "title": "Audio jacks J2, J3, J5, J6 have ground on the ring and a signal on the sleeve",
+  "hs": "probably fine, unproven",
+  "held_open": true,
+  "judge": "not a defect",
+  "judge_conf": "medium",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H02",
+  "board": "ak4619-codec-module",
+  "title": "Unused digital inputs SDIN2 and SI of the AK4619VN are left floating",
+  "hs": "probably fine, unproven",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "medium",
+  "hunter": [
+   "K03",
+   "minor"
+  ]
+ },
+ {
+  "id": "H03",
+  "board": "breadstick-rp2040-devboard",
+  "title": "Crystal footprint names a 16 MHz part, but RP2040 USB boot needs 12 MHz",
+  "hs": "probably fine, unproven",
+  "held_open": true,
+  "judge": "not a defect",
+  "judge_conf": "high",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H04",
+  "board": "c3-27-epaper-touch",
+  "title": "CP2102N VBUS sense pin tied directly to 5 V VBUS without a divider",
+  "hs": "confirmed defect",
+  "held_open": true,
+  "judge": "not a defect",
+  "judge_conf": "high",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H05",
+  "board": "gamebub-handheld-rev4-1",
+  "title": "Unidirectional ESD diodes clip the AC-coupled headphone signals",
+  "hs": "unconfirmed",
+  "held_open": true,
+  "judge": "real defect",
+  "judge_conf": "low",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H06",
+  "board": "gamebub-handheld-rev4-1",
+  "title": "Cartridge level shifter ~OE has no pull-up while FPGA I/O float",
+  "hs": "probably fine, unproven",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "medium",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H07",
+  "board": "geoffs-vt100-terminal",
+  "title": "Buzzer BZ1 is drawn with reversed polarity",
+  "hs": "probably fine, unproven",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "medium",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H08",
+  "board": "melbourne-live-train-map",
+  "title": "ESP32-S3 has no flash: all SPI flash pins are unconnected",
+  "hs": "schematic only",
+  "held_open": false,
+  "judge": "not a defect",
+  "judge_conf": "high",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H09",
+  "board": "micimike-home-mini",
+  "title": "I2C2 bus between the ESP32-S3 and XU316 has no pull-up resistors",
+  "hs": "probably fine, unproven",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "medium",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H10",
+  "board": "micimike-home-mini",
+  "title": "MPR121 REXT resistor is 200k instead of the specified 75k",
+  "hs": "confirmed defect",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "low",
+  "hunter": [
+   "K09",
+   "unreliable or out of rating"
+  ]
+ },
+ {
+  "id": "H11",
+  "board": "otterpill",
+  "title": "FUSB302B INT_N has no external pull-up",
+  "hs": "probably fine, unproven",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "medium",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H12",
+  "board": "pedaldev-top",
+  "title": "Input coupling capacitor C4 is open on one side, so no signal can reach the first JFET stage",
+  "hs": "schematic only",
+  "held_open": false,
+  "judge": "schematic only",
+  "judge_conf": "high",
+  "hunter": [
+   "K10",
+   "breaks function"
+  ]
+ },
+ {
+  "id": "H13",
+  "board": "piplc-mainboard",
+  "title": "NCN5121 VFILT and V20V pins are shorted together",
+  "hs": "unconfirmed",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "high",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H14",
+  "board": "piplc-mainboard",
+  "title": "TPS54331 bootstrap capacitor is 10 nF instead of 100 nF",
+  "hs": "confirmed defect",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "low",
+  "hunter": [
+   "K16",
+   "unreliable or out of rating"
+  ]
+ },
+ {
+  "id": "H15",
+  "board": "radio-86rk",
+  "title": "Video output coupling capacitor C38 is installed with reversed polarity",
+  "hs": "confirmed defect",
+  "held_open": true,
+  "judge": "real defect",
+  "judge_conf": "medium",
+  "hunter": [
+   "K14",
+   "unreliable or out of rating"
+  ]
+ },
+ {
+  "id": "H16",
+  "board": "sent-to-usb-1ch",
+  "title": "BOOT0 (PB8) of the STM32F042 is left floating",
+  "hs": "probably fine, unproven",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "medium",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H17",
+  "board": "sent-to-usb-1ch",
+  "title": "Q1 gate has no pull-down while PB0 is high-impedance",
+  "hs": "confirmed defect",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "low",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H18",
+  "board": "soldered-liion-charger",
+  "title": "TP4056 TEMP pin is left floating (wired only to header K4)",
+  "hs": "confirmed defect",
+  "held_open": true,
+  "judge": "cannot tell",
+  "judge_conf": "low",
+  "hunter": [
+   "K13",
+   "breaks function"
+  ]
+ },
+ {
+  "id": "H19",
+  "board": "webscreen",
+  "title": "SW3 and R7 are wired to GPIO33, which the ESP32-S3R8 uses for its in-package octal PSRAM",
+  "hs": "confirmed defect",
+  "held_open": true,
+  "judge": "real defect",
+  "judge_conf": "medium",
+  "hunter": [
+   "K01",
+   "breaks function"
+  ]
+ },
+ {
+  "id": "H20",
+  "board": "webscreen",
+  "title": "U2 (4.6 V buck) enable floats while GPIO1 is not driven",
+  "hs": "confirmed defect",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "low",
+  "hunter": [
+   null,
+   null
+  ]
+ },
+ {
+  "id": "H21",
+  "board": "webscreen",
+  "title": "Three of the four USB-C ground pins are not connected to GND",
+  "hs": "confirmed defect",
+  "held_open": true,
+  "judge": "harmless by design",
+  "judge_conf": "medium",
+  "hunter": [
+   "K02",
+   "minor"
+  ]
+ }
+]

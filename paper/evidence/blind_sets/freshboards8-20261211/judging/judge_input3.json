@@ -1,0 +1,1348 @@
+[
+ {
+  "id": "C001",
+  "board": "gas-sensor-rs485",
+  "repo": "Sarbf1/Gas-sens_Rs-485",
+  "ref": "afe06be26d6752c3e1de0a03119c75afb0dfb786",
+  "root_schematic": "PCB/RS485-Gassensor/RS485-Gassensor.kicad_sch",
+  "root_pcb": "PCB/RS485-Gassensor/RS485-Gassensor.kicad_pcb",
+  "claim": {
+   "title": "LT1785 RS-485 transceiver is a 5 V part but is powered from 3.3 V",
+   "message": "U7 VCC is connected to +3.3V, below the LT1785's operating supply range, so RS-485 communication is not guaranteed to work.",
+   "why": "The LT1785 is specified for a single 5 V supply (about 4.75 V to 5.25 V). It is not a 3.3 V transceiver.",
+   "components": [
+    "U4",
+    "U5",
+    "U7"
+   ],
+   "connections": [
+    {
+     "ref": "U7",
+     "pin": "8",
+     "net": "+3.3V"
+    },
+    {
+     "ref": "U7",
+     "pin": "1",
+     "net": "UART_RX"
+    },
+    {
+     "ref": "U5",
+     "pin": "2",
+     "net": "+3.3V"
+    },
+    {
+     "ref": "U4",
+     "pin": "3",
+     "net": "+5V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C004",
+  "board": "sega-cdx-repro",
+  "repo": "RGBeter/Sega_CDX_Reproduction",
+  "ref": "90ab9eb219aac02e6f7414816b503bd7183d4c5d",
+  "root_schematic": "CDX_Repro.kicad_sch",
+  "root_pcb": "CDX_Repro.kicad_pcb",
+  "claim": {
+   "title": "NTSC/PAL select net is left floating because both strap jumpers are DNP",
+   "message": "~{PAL}{slash}NTSC feeds the FC1004 NTSC input and the video encoder NTSC/~{PAL} input, but its only ties, J3 to GND and J4 to VCC, are both not fitted. Nothing on the built board sets the level.",
+   "why": "These are mode-select inputs, and nothing else on the net drives them. A floating level can give the wrong or an unstable video standard, and the VDP and encoder could disagree.",
+   "components": [
+    "IC5",
+    "IC8",
+    "J3",
+    "J4"
+   ],
+   "connections": [
+    {
+     "ref": "IC5",
+     "pin": "46",
+     "net": "~{PAL}{slash}NTSC"
+    },
+    {
+     "ref": "IC8",
+     "pin": "7",
+     "net": "~{PAL}{slash}NTSC"
+    },
+    {
+     "ref": "J3",
+     "pin": "2",
+     "net": "~{PAL}{slash}NTSC"
+    },
+    {
+     "ref": "J4",
+     "pin": "1",
+     "net": "~{PAL}{slash}NTSC"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C005",
+  "board": "bitaxe-ultra",
+  "repo": "skot/bitaxe",
+  "ref": "942bbd97aab09b12d826c6e82c64f3fb91246c4c",
+  "root_schematic": "bitaxeUltra.kicad_sch",
+  "root_pcb": "bitaxeUltra.kicad_pcb",
+  "claim": {
+   "title": "I2C bus (SDA/SCL) has no pull-up resistors on the board",
+   "message": "Neither /SDA nor /SCL has a pull-up resistor to /3V3. The nets reach only the ESP32, the EMC2101, the INA260, the DS4432U+ and the J9 header, so the bus is pulled up only if a module plugged into J9 provides the resistors.",
+   "why": "I2C and SMBus lines are open-drain and need external pull-ups. Without the J9 module, fan control, power monitoring and core-voltage setting would not communicate reliably, since the ESP32-S3's weak internal pull-ups (about 45 k\u03a9) are not an adequate substitute.",
+   "components": [
+    "J9",
+    "U10",
+    "U12",
+    "U7",
+    "U8"
+   ],
+   "connections": [
+    {
+     "ref": "U12",
+     "pin": "24",
+     "net": "/SDA"
+    },
+    {
+     "ref": "U12",
+     "pin": "25",
+     "net": "/SCL"
+    },
+    {
+     "ref": "U7",
+     "pin": "7",
+     "net": "/SDA"
+    },
+    {
+     "ref": "U7",
+     "pin": "8",
+     "net": "/SCL"
+    },
+    {
+     "ref": "U8",
+     "pin": "8",
+     "net": "/SDA"
+    },
+    {
+     "ref": "U8",
+     "pin": "9",
+     "net": "/SCL"
+    },
+    {
+     "ref": "U10",
+     "pin": "1",
+     "net": "/SDA"
+    },
+    {
+     "ref": "U10",
+     "pin": "2",
+     "net": "/SCL"
+    },
+    {
+     "ref": "J9",
+     "pin": "4",
+     "net": "/SDA"
+    },
+    {
+     "ref": "J9",
+     "pin": "3",
+     "net": "/SCL"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C012",
+  "board": "gas-sensor-rs485",
+  "repo": "Sarbf1/Gas-sens_Rs-485",
+  "ref": "afe06be26d6752c3e1de0a03119c75afb0dfb786",
+  "root_schematic": "PCB/RS485-Gassensor/RS485-Gassensor.kicad_sch",
+  "root_pcb": "PCB/RS485-Gassensor/RS485-Gassensor.kicad_pcb",
+  "claim": {
+   "title": "LT1785 RS485 transceiver powered from 3.3 V; datasheet requires 4.75-5.25 V",
+   "message": "U7 LT1785xS8 pin 8 (VCC) is on net +3.3V (netlist: net '+3.3V' contains U7.8(VCC)). The LT1785 datasheet gives the supply pin spec as 4.75 V <= VCC <= 5.25 V and all its limits (driver VOD, receiver thresholds, VOH 3.5 V) are at VCC = 5 V. A +5V rail exists on the board (U4 OKI-78SR output, feeds U5), so it could have been used. At 3.3 V the driver differential output and receiver are outside the specified range, so RS-485 levels and noise margin are not guaranteed.",
+   "components": [
+    "U7"
+   ],
+   "nets": [
+    "+3.3V",
+    "RS485-A",
+    "RS485-B",
+    "UART_TX",
+    "UART_RX"
+   ],
+   "evidence": [
+    {
+     "url": "https://extranet.mandieselturbo.com/electronics/datasheets/Linear%20Technology/LT1785/Old/178591is.pdf",
+     "quote": "For RS422 or RS485 operation 4.75V \u2264 VCC \u2264 5.25V."
+    }
+   ]
+  }
+ },
+ {
+  "id": "C013",
+  "board": "gas-sensor-rs485",
+  "repo": "Sarbf1/Gas-sens_Rs-485",
+  "ref": "afe06be26d6752c3e1de0a03119c75afb0dfb786",
+  "root_schematic": "PCB/RS485-Gassensor/RS485-Gassensor.kicad_sch",
+  "root_pcb": "PCB/RS485-Gassensor/RS485-Gassensor.kicad_pcb",
+  "claim": {
+   "title": "AD8676 output stage inputs go below the common-mode range with V- tied to GND",
+   "message": "U9 runs from +24V and GND, and its non-inverting inputs take the filtered 0 to 3.3 V PWM. At low PWM duty the inputs sit near 0 V, outside the amplifier's input range, so the low part of both voltage and current outputs is not controlled correctly.",
+   "why": "The AD8676 has rail-to-rail output only. Its input voltage range is specified as \u00b113.5 V on \u00b115 V supplies, about 1.5 V inside each rail. With a gain of 3.2, outputs below roughly 5 V correspond to inputs under 1.5 V.",
+   "components": [
+    "R15",
+    "R17",
+    "U9"
+   ],
+   "connections": [
+    {
+     "ref": "U9",
+     "pin": "4",
+     "net": "GND"
+    },
+    {
+     "ref": "U9",
+     "pin": "8",
+     "net": "+24V"
+    },
+    {
+     "ref": "U9",
+     "pin": "3",
+     "net": "Net-(U9A-+)"
+    },
+    {
+     "ref": "U9",
+     "pin": "5",
+     "net": "Net-(U9B-+)"
+    },
+    {
+     "ref": "R17",
+     "pin": "1",
+     "net": "analog_PWM_NO"
+    },
+    {
+     "ref": "R15",
+     "pin": "1",
+     "net": "analog_PWM_CO"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C020",
+  "board": "gas-sensor-rs485",
+  "repo": "Sarbf1/Gas-sens_Rs-485",
+  "ref": "afe06be26d6752c3e1de0a03119c75afb0dfb786",
+  "root_schematic": "PCB/RS485-Gassensor/RS485-Gassensor.kicad_sch",
+  "root_pcb": "PCB/RS485-Gassensor/RS485-Gassensor.kicad_pcb",
+  "claim": {
+   "title": "AD8676 on single 24 V supply with 0-3.3 V inputs, below its input voltage range",
+   "message": "U9 AD8676 has V+ on +24V (U9.8) and V- on GND (U9.4). Both channels are non-inverting x3.2 stages (R19 2.2k / R20 1k, R16 2.2k / R18 1k) driven by the filtered MCU PWM, 0 to 3.3 V, i.e. inputs at 0 V up to 3.3 V and feedback node at Vout/3.2. The AD8676 is not a rail-to-rail-input part: its guaranteed Input Voltage Range is +-3.0 V at +-5 V supplies and +-12.5 V at +-15 V, about 2 to 2.5 V short of each rail. With V- = 0 V the inputs must therefore stay above roughly 2 to 2.5 V, so most of the 0-3.3 V PWM range (and the 0-10 V output span it is meant to produce) is outside the guaranteed range, with no linearity or CMRR guarantee. Inferred from the datasheet table; not bench-measured.",
+   "components": [
+    "U9",
+    "R17",
+    "R15",
+    "R19",
+    "R20",
+    "R16",
+    "R18"
+   ],
+   "nets": [
+    "+24V",
+    "Net-(U9A-+)",
+    "Net-(U9B-+)",
+    "U_Out_CO",
+    "U_Out_NO",
+    "analog_PWM_CO",
+    "analog_PWM_NO"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.omo-ic.com/pdf/745428/AD8676BRZ/P4-P6.html",
+     "quote": "Input Voltage Range \u221212.5 +12.5 V (VS = \u00b115 V); \u22123.0 +3.0 V (VS = \u00b15 V)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C028",
+  "board": "mwgen-g1",
+  "repo": "MR-DOS/MWGEN-G1",
+  "ref": "2fc77c9068534ed38f275337907b41942ff4621d",
+  "root_schematic": "MWGEN-G1.kicad_sch",
+  "root_pcb": "MWGEN-G1.kicad_pcb",
+  "claim": {
+   "title": "Two LDO outputs are tied together on the PLL supply with both parts fitted",
+   "message": "U302 (XC6204F33) and U303 (AP2112K-3.3) share the input, the enable and the output /PLL/VCC_PLL, and neither is marked DNP. If they are meant as alternative footprints, one must not be populated.",
+   "why": "Paralleled fixed LDOs with no ballast do not share current. The one with the higher setpoint carries the load, and the other is back-driven at its output.",
+   "components": [
+    "U302",
+    "U303"
+   ],
+   "connections": [
+    {
+     "ref": "U302",
+     "pin": "5",
+     "net": "/PLL/VCC_PLL"
+    },
+    {
+     "ref": "U303",
+     "pin": "5",
+     "net": "/PLL/VCC_PLL"
+    },
+    {
+     "ref": "U302",
+     "pin": "3",
+     "net": "/PLL/PLL_CE"
+    },
+    {
+     "ref": "U303",
+     "pin": "3",
+     "net": "/PLL/PLL_CE"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C030",
+  "board": "saturn-va05-repro",
+  "repo": "RGBeter/Sega_Saturn_VA0.5_Reproduction",
+  "ref": "f20170d672fabfa4fef355055b71c47ffebdf3b1",
+  "root_schematic": "SegaSaturn_VA0_Repro.kicad_sch",
+  "root_pcb": "SegaSaturn_VA0_Repro.kicad_pcb",
+  "claim": {
+   "title": "TR2 (2SA812) symbol appears to have emitter and collector swapped",
+   "message": "TR2's symbol puts the collector on pin 2 and the emitter on pin 3, so the net meant as collector (feeding D5 and AVCC2) lands on physical pin 2.",
+   "why": "The 2SA812 in SOT-23 is, as I recall, 1 = base, 2 = emitter, 3 = collector, which also matches the symbol's own name, Q_PNP_BEC. As drawn, the transistor would operate reverse-active with very low gain.",
+   "components": [
+    "D5",
+    "TR2"
+   ],
+   "connections": [
+    {
+     "ref": "TR2",
+     "pin": "2",
+     "net": "Net-(TR2-C)"
+    },
+    {
+     "ref": "TR2",
+     "pin": "3",
+     "net": "Net-(TR2-E)"
+    },
+    {
+     "ref": "D5",
+     "pin": "2",
+     "net": "Net-(TR2-C)"
+    },
+    {
+     "ref": "D5",
+     "pin": "3",
+     "net": "AVCC2"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C034",
+  "board": "mwgen-g1",
+  "repo": "MR-DOS/MWGEN-G1",
+  "ref": "2fc77c9068534ed38f275337907b41942ff4621d",
+  "root_schematic": "MWGEN-G1.kicad_sch",
+  "root_pcb": "MWGEN-G1.kicad_pcb",
+  "claim": {
+   "title": "BFP181 is drawn with a 3-pin SOT-23 symbol and footprint",
+   "message": "Q501 and Q502 are valued BFP181 but use a three-pin SOT-23 footprint with pinout 1=B, 2=E, 3=C. That matches the BFR181, not the BFP181.",
+   "why": "Infineon's BFP181 is a four-pin SOT-143 device with two emitter pins. It will not fit this land pattern or pin mapping, so the clamp across the transformer secondary would be absent or miswired.",
+   "components": [
+    "Q501",
+    "Q502"
+   ],
+   "connections": [
+    {
+     "ref": "Q501",
+     "pin": "1",
+     "net": "Net-(JP502-A)"
+    },
+    {
+     "ref": "Q501",
+     "pin": "2",
+     "net": "Net-(JP501-A)"
+    },
+    {
+     "ref": "Q502",
+     "pin": "1",
+     "net": "Net-(JP501-A)"
+    },
+    {
+     "ref": "Q502",
+     "pin": "2",
+     "net": "Net-(JP502-A)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C036",
+  "board": "gpad",
+  "repo": "PubInv/general-purpose-alarm-device",
+  "ref": "ca6bbe0e0ea869cdbde086c217262be16721f3be",
+  "root_schematic": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_sch",
+  "root_pcb": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_pcb",
+  "claim": {
+   "title": "CH340E is powered only from VBus but its UART lines connect to the always-separate MCU supply",
+   "message": "On DC or controller power with USB unplugged, ControllerTX (idle high) drives the unpowered CH340E RXD through only 330R, back-feeding VBus. With USB plugged in and the board unpowered, TXD likewise feeds ControllerRX and so VccController and +5V.",
+   "why": "CMOS I/O must not exceed its supply by more than about 0.3 V. 330R allows roughly 13 mA into the clamp diode, which can partially power the unpowered side.",
+   "components": [
+    "R502",
+    "R503",
+    "U501"
+   ],
+   "connections": [
+    {
+     "ref": "U501",
+     "pin": "7",
+     "net": "VBus"
+    },
+    {
+     "ref": "U501",
+     "pin": "9",
+     "net": "Net-(U501-RXD)"
+    },
+    {
+     "ref": "R503",
+     "pin": "2",
+     "net": "Net-(U501-RXD)"
+    },
+    {
+     "ref": "R503",
+     "pin": "1",
+     "net": "ControllerTX"
+    },
+    {
+     "ref": "U501",
+     "pin": "8",
+     "net": "Net-(U501-TXD)"
+    },
+    {
+     "ref": "R502",
+     "pin": "1",
+     "net": "ControllerRX"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C037",
+  "board": "pmod-i2c24io",
+  "repo": "fm4dd/pmod-i2c24io",
+  "ref": "176afafd4f5580594da84823571c7f8839e32618",
+  "root_schematic": "kicad-t6/i2c24io.kicad_sch",
+  "root_pcb": "kicad-t6/i2c24io.kicad_pcb",
+  "claim": {
+   "title": "INT and RESET are swapped on the Pmod I2C connectors J1 and J2",
+   "message": "J1 and J2 put /RES on pin 1 and /INT on pin 2. The Pmod I2C pinout is the reverse. A standard host would drive its RESET output onto the TCA6424A's open-drain ~{INT} line, and would read ~{RESET} as the interrupt, so reset and interrupt would not work.",
+   "why": "The Digilent Pmod Interface Specification, I2C interface type, defines pin 1 = INT, pin 2 = RESET, pin 3 = SCL, pin 4 = SDA, pin 5 = GND, pin 6 = VCC. If a host drives RESET high while the expander pulls INT low, the two outputs also contend. This finding does not apply if the intended host uses a custom pin order.",
+   "components": [
+    "J1",
+    "J2",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "J1",
+     "pin": "1",
+     "net": "/RES"
+    },
+    {
+     "ref": "J1",
+     "pin": "2",
+     "net": "/INT"
+    },
+    {
+     "ref": "J2",
+     "pin": "1",
+     "net": "/RES"
+    },
+    {
+     "ref": "J2",
+     "pin": "2",
+     "net": "/INT"
+    },
+    {
+     "ref": "U1",
+     "pin": "28",
+     "net": "/RES"
+    },
+    {
+     "ref": "U1",
+     "pin": "32",
+     "net": "/INT"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C042",
+  "board": "gpad",
+  "repo": "PubInv/general-purpose-alarm-device",
+  "ref": "ca6bbe0e0ea869cdbde086c217262be16721f3be",
+  "root_schematic": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_sch",
+  "root_pcb": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_pcb",
+  "claim": {
+   "title": "No flyback diode across the magnetic buzzer switched by Q601",
+   "message": "The magnetic (inductive) buzzer is switched by Q601 with no diode from the drain side back to VccBuzzer. The only part drawn across that path is R506, which is not fitted.",
+   "why": "Turning off an inductive load drives the drain above the supply. Without a clamp, each tone cycle can push the BSS138 toward or past its 50 V Vds rating and into avalanche.",
+   "components": [
+    "BZ601",
+    "Q601",
+    "R506",
+    "R507"
+   ],
+   "connections": [
+    {
+     "ref": "Q601",
+     "pin": "3",
+     "net": "Net-(Q601-D)"
+    },
+    {
+     "ref": "R507",
+     "pin": "2",
+     "net": "Net-(Q601-D)"
+    },
+    {
+     "ref": "R507",
+     "pin": "1",
+     "net": "Net-(BZ601-+)"
+    },
+    {
+     "ref": "BZ601",
+     "pin": "2",
+     "net": "Net-(BZ601-+)"
+    },
+    {
+     "ref": "BZ601",
+     "pin": "1",
+     "net": "/AlarmAudio/VccBuzzer"
+    },
+    {
+     "ref": "R506",
+     "pin": "2",
+     "net": "/AlarmAudio/VccBuzzer"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C044",
+  "board": "gpad",
+  "repo": "PubInv/general-purpose-alarm-device",
+  "ref": "ca6bbe0e0ea869cdbde086c217262be16721f3be",
+  "root_schematic": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_sch",
+  "root_pcb": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_pcb",
+  "claim": {
+   "title": "U101 output is paralleled with the Arduino UNO's own 5 V rail",
+   "message": "When mated to an UNO, U101 VO is tied to the UNO's 5V pin while Vin is tied to its VIN. On DC power two 5 V regulators drive one node. On UNO USB power alone, +5V is driven while U101's input is unpowered.",
+   "why": "Linear regulator outputs should not be joined directly, and the UNO's 5V pin is already driven by its onboard regulator or by USB.",
+   "components": [
+    "A101",
+    "U101"
+   ],
+   "connections": [
+    {
+     "ref": "A101",
+     "pin": "5",
+     "net": "+5V"
+    },
+    {
+     "ref": "A101",
+     "pin": "8",
+     "net": "Vin"
+    },
+    {
+     "ref": "U101",
+     "pin": "3",
+     "net": "+5V"
+    },
+    {
+     "ref": "U101",
+     "pin": "1",
+     "net": "Vin"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C046",
+  "board": "mwgen-g1",
+  "repo": "MR-DOS/MWGEN-G1",
+  "ref": "2fc77c9068534ed38f275337907b41942ff4621d",
+  "root_schematic": "MWGEN-G1.kicad_sch",
+  "root_pcb": "MWGEN-G1.kicad_pcb",
+  "claim": {
+   "title": "SN75176A RS-485 transceiver is a 5 V part but is powered from the 3.3 V rail",
+   "message": "U404 has the value SN75176AD, and its VCC pin is on /MCU/VCC_MCU, the output of the 3.3 V regulator U405 (XC6204B33). The symbol is for the 3.3 V SN75HVD11D, so the value and the circuit disagree.",
+   "why": "The SN75176A datasheet requires VCC from 4.75 V to 5.25 V. At 3.3 V its driver and receiver are not specified to work.",
+   "components": [
+    "U404",
+    "U405"
+   ],
+   "connections": [
+    {
+     "ref": "U404",
+     "pin": "8",
+     "net": "/MCU/VCC_MCU"
+    },
+    {
+     "ref": "U405",
+     "pin": "5",
+     "net": "/MCU/VCC_MCU"
+    },
+    {
+     "ref": "U404",
+     "pin": "1",
+     "net": "/MCU/RS485_RX"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C047",
+  "board": "gas-sensor-rs485",
+  "repo": "Sarbf1/Gas-sens_Rs-485",
+  "ref": "afe06be26d6752c3e1de0a03119c75afb0dfb786",
+  "root_schematic": "PCB/RS485-Gassensor/RS485-Gassensor.kicad_sch",
+  "root_pcb": "PCB/RS485-Gassensor/RS485-Gassensor.kicad_pcb",
+  "claim": {
+   "title": "Status LED D2 is a 940 nm infrared emitter, invisible to the eye",
+   "message": "D2 is IR26-21C_L110_TR8 (netlist value; the schematic symbol's description is '940nm, 20 deg, Infrared LED, 1206'), driven from MCU PC6 through R13 100R. The README says 'a single LED used for showing communication or error state' for the user, which an IR emitter cannot do visibly (it is visible only on a phone camera). The electrical drive is fine (about 20 mA); the part is the wrong type for a status indicator.",
+   "components": [
+    "D2",
+    "R13"
+   ],
+   "nets": [
+    "LED",
+    "Net-(D2-A)"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.digikey.ca/en/products/detail/everlight-electronics-co-ltd/IR26-21C-L110-TR8/2675848",
+     "quote": "Infrared (IR) Emitter 940nm 1.2V 65mA 1mW/sr @ 20mA 20\u00b0 1206 (3216 Metric)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C049",
+  "board": "mwgen-g1",
+  "repo": "MR-DOS/MWGEN-G1",
+  "ref": "2fc77c9068534ed38f275337907b41942ff4621d",
+  "root_schematic": "MWGEN-G1.kicad_sch",
+  "root_pcb": "MWGEN-G1.kicad_pcb",
+  "claim": {
+   "title": "9 fitted parts in the schematic with no footprint on the PCB",
+   "message": "D405 (~), D406 (~), D407 (~), D408 (~), R430 (2k), R431 (2k), R432 (2k), R433 (2k), U303 (AP2112K-3.3) are fitted and wired in the schematic, but the PCB file has no footprint for them, so a board made from it is built without them.",
+   "why": "The circuit as drawn relies on these parts; unless they are fitted by hand or are optional, the built board runs without them.",
+   "components": [
+    "D405",
+    "D406",
+    "D407",
+    "D408",
+    "R430",
+    "R431",
+    "R432",
+    "R433",
+    "U303"
+   ],
+   "connections": [
+    {
+     "ref": "D405",
+     "pin": "2",
+     "net": "/MCU/AUX_IND0"
+    },
+    {
+     "ref": "D406",
+     "pin": "2",
+     "net": "/MCU/AUX_IND1"
+    },
+    {
+     "ref": "D407",
+     "pin": "2",
+     "net": "/MCU/AUX_IND2"
+    },
+    {
+     "ref": "D408",
+     "pin": "2",
+     "net": "/MCU/AUX_IND3"
+    },
+    {
+     "ref": "R430",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "R431",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "R432",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "R433",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "U303",
+     "pin": "1",
+     "net": "+5V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C056",
+  "board": "thatmicpre-v2",
+  "repo": "ojg/thatmicpre",
+  "ref": "c9735275db939b22bd7b8fc5899793add46f3683",
+  "root_schematic": "rack/thatmicpre_v2.kicad_sch",
+  "root_pcb": "rack/thatmicpre_v2.kicad_pcb",
+  "claim": {
+   "title": "Phantom power from the downstream input reverse-biases the polarised output capacitors C14 and C16",
+   "message": "J3 pins 2 and 3 reach the negative terminals of C14 and C16 through only 100 \u03a9. If the connected mixer or interface has 48 V phantom on, those terminals are pulled far above the positive terminals, which sit at about 16 V when powered and near 0 V when unpowered. This only happens with such a source connected.",
+   "why": "Polarised electrolytics tolerate only about 1 V of reverse voltage. With the standard 6.8 k\u03a9 phantom feed against the 47 k\u03a9 resistors R27 and R30, each output pin sits near 42 V, giving about 26 V reverse when powered and about 42 V when unpowered.",
+   "components": [
+    "C14",
+    "C16",
+    "J3",
+    "R26",
+    "R29"
+   ],
+   "connections": [
+    {
+     "ref": "J3",
+     "pin": "2",
+     "net": "Net-(C15-Pad1)"
+    },
+    {
+     "ref": "R26",
+     "pin": "1",
+     "net": "Net-(C15-Pad1)"
+    },
+    {
+     "ref": "C14",
+     "pin": "2",
+     "net": "Net-(C14-Pad2)"
+    },
+    {
+     "ref": "C14",
+     "pin": "1",
+     "net": "Net-(C14-Pad1)"
+    },
+    {
+     "ref": "J3",
+     "pin": "3",
+     "net": "Net-(C17-Pad1)"
+    },
+    {
+     "ref": "R29",
+     "pin": "1",
+     "net": "Net-(C17-Pad1)"
+    },
+    {
+     "ref": "C16",
+     "pin": "2",
+     "net": "Net-(C16-Pad2)"
+    },
+    {
+     "ref": "C16",
+     "pin": "1",
+     "net": "/V18P"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C062",
+  "board": "sega-cdx-repro",
+  "repo": "RGBeter/Sega_CDX_Reproduction",
+  "ref": "90ab9eb219aac02e6f7414816b503bd7183d4c5d",
+  "root_schematic": "CDX_Repro.kicad_sch",
+  "root_pcb": "CDX_Repro.kicad_pcb",
+  "claim": {
+   "title": "315-5619 (IC21) pins 56 and 58 are hard-wired to GND, which shorts VCC to GND through the chip on donor parts whose pins 56/58 are VCC",
+   "message": "board.net ties IC21.56 and IC21.58 (pinfunction '?') to GND, with IC21.24 on VCC. The repository README says 315-5619 has multiple pinouts, some with pins 56 and 58 at VCC and others at GND, and that with a VCC-type donor chip the builder must lift both pins and wire them to pin 24, otherwise there is 'a roughly 10 ohm short between VCC and GND' that can damage the chip. The schematic and copper hard-wire the GND option, so a board built as drawn is unsafe with one of the two known chip variants; the author mitigates only by a build warning.",
+   "components": [
+    "IC21"
+   ],
+   "nets": [
+    "GND",
+    "VCC"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/RGBeter/Sega_CDX_Reproduction/blob/90ab9eb219aac02e6f7414816b503bd7183d4c5d/README.md",
+     "quote": "Not doing this creates a roughly 10 ohm short between VCC and GND and could damage the 315-5619"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C063",
+  "board": "mwgen-g1",
+  "repo": "MR-DOS/MWGEN-G1",
+  "ref": "2fc77c9068534ed38f275337907b41942ff4621d",
+  "root_schematic": "MWGEN-G1.kicad_sch",
+  "root_pcb": "MWGEN-G1.kicad_pcb",
+  "claim": {
+   "title": "XC6204 regulators use SOT-25 pin numbering on a SOT-89-5 footprint",
+   "message": "U202, U302 and U405 are wired as 1=VIN, 2=VSS, 3=CE, 4=NC, 5=VOUT but are assigned SOT-89-5 footprints. As I recall the Torex table, the SOT-89-5 package has NC on pin 1 and VIN on pin 4, which would leave all three regulators without input power.",
+   "why": "Torex XC6204/XC6205 pin numbering differs between SOT-25 and SOT-89-5. This rests on my memory of the datasheet, so check it against the pin assignment table before ordering.",
+   "components": [
+    "U202",
+    "U302",
+    "U405"
+   ],
+   "connections": [
+    {
+     "ref": "U202",
+     "pin": "1",
+     "net": "+5V"
+    },
+    {
+     "ref": "U302",
+     "pin": "1",
+     "net": "+5V"
+    },
+    {
+     "ref": "U405",
+     "pin": "1",
+     "net": "+5V"
+    },
+    {
+     "ref": "U405",
+     "pin": "4",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C065",
+  "board": "gpad",
+  "repo": "PubInv/general-purpose-alarm-device",
+  "ref": "ca6bbe0e0ea869cdbde086c217262be16721f3be",
+  "root_schematic": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_sch",
+  "root_pcb": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_pcb",
+  "claim": {
+   "title": "Input PTC fuses F101 and F401 are 6 V DC parts on a documented 7-12 V supply path",
+   "message": "F101 (Littelfuse 0603L100SLYR, SMT-assembled per BOM fields) sits in series between barrel jack J101 (pins 1 and 4, net Net-(C101-Pad1)) and D101 anode (net Net-(D101-A)), feeding Vin and the LM7805 U101. F401 (same part) sits between RJ12 pin J401.5 (Net-(F401-Pad2)) and ControllerVcc, which reaches Vin through J103/D104. The repo's own manufacturing document states both inputs take 7-12 Vdc (12 V is used in the factory test), but the 0603L100SLYR is a 6 V DC-rated resettable fuse. A tripped PTC sees the full input voltage, so it is operated at up to twice its maximum voltage rating in the fault case it exists to handle.",
+   "components": [
+    "F101",
+    "F401",
+    "J101",
+    "J401",
+    "D101",
+    "D104",
+    "U101"
+   ],
+   "nets": [
+    "Net-(C101-Pad1)",
+    "Net-(D101-A)",
+    "Net-(F401-Pad2)",
+    "ControllerVcc",
+    "Vin"
+   ],
+   "evidence": [
+    {
+     "url": "https://au.element14.com/littelfuse/0603l100slyr/fuse-resettable-ptc-6vdc-1a-smd/dp/2545623",
+     "quote": "FUSE, RESETTABLE PTC, 6VDC"
+    },
+    {
+     "url": "https://github.com/PubInv/general-purpose-alarm-device/blob/ca6bbe0e0ea869cdbde086c217262be16721f3be/Hardware/Documentation/ManufacturingUnitTestTroubleshootingRev2.md",
+     "quote": "One is a barrel jack (2.1mm center positive) at 7-12Vdc, A second through the RJ12 connector from the Controller at 7-12Vdc"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C067",
+  "board": "sega-cdx-repro",
+  "repo": "RGBeter/Sega_CDX_Reproduction",
+  "ref": "90ab9eb219aac02e6f7414816b503bd7183d4c5d",
+  "root_schematic": "CDX_Repro.kicad_sch",
+  "root_pcb": "CDX_Repro.kicad_pcb",
+  "claim": {
+   "title": "CDC buffer SRAM pin 1 (drawn as A14) is tied to the write strobe",
+   "message": "IC20 pin 1, labelled A14, shares the ~{RWE} net with ~{WE}. If the fitted SRAM really has A14 there, writes land with A14 low and reads come from the half with A14 high.",
+   "why": "On a 32K x 8 28-pin SRAM, pin 1 is A14 and must not follow ~{WE}. This is harmless only if the part is a 16K x 8 device with pin 1 not connected. I have not confirmed which the KM78128 is.",
+   "components": [
+    "IC19",
+    "IC20"
+   ],
+   "connections": [
+    {
+     "ref": "IC20",
+     "pin": "1",
+     "net": "Net-(IC19-~{RWE})"
+    },
+    {
+     "ref": "IC20",
+     "pin": "27",
+     "net": "Net-(IC19-~{RWE})"
+    },
+    {
+     "ref": "IC19",
+     "pin": "20",
+     "net": "Net-(IC19-~{RWE})"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C071",
+  "board": "keyboard-286lt",
+  "repo": "hamar030/80-286_lt-kbd",
+  "ref": "5784dfdc845198c2bfd8c2af7c1254fd9c9593bf",
+  "root_schematic": "schematic_pcb/keyboard/keyboard.kicad_sch",
+  "root_pcb": "schematic_pcb/keyboard/keyboard.kicad_pcb",
+  "claim": {
+   "title": "All 83 matrix diodes have the cathode on the row side, opposite to the column-driven scan the repo's controller and firmware use",
+   "message": "In board.net every diode has pin 1 (K) on a Row_n net and pin 2 (A) on the switch that goes to Column_n (e.g. D1.1 on Row_0, D1.2 on Net-(D1-A) with SW_0,0.1). The PCB copper matches (D1 pad 1 = Row_0, pad 2 = Net-(D1-Pad2); footprint D_DO-35 pad 1 is the cathode). That is the QMK COL2ROW orientation (black mark toward the rows). The repo's own controller board (mcu_board, same FPC, pins mirrored) drives the 11 columns from two 74HC595 outputs (output-only, so columns cannot be read) and puts 10k pull-ups to 3V3 on the 8 rows (R1-R8). Both the repo Arduino sketch (columns driven low via data = ~colData[col], rows INPUT_PULLUP, key = !digitalRead(row)) and the QMK fork config (DIODE_DIRECTION ROW2COL) scan by pulling a column low and reading a pulled-up row. For that scan current must flow row -> switch -> column, i.e. diode anode on the row side. With the cathode on the row the diode is reverse-biased in the only direction the hardware can drive, so a pressed key never pulls its row low and no key registers once the diodes are fitted.",
+   "components": [
+    "D1",
+    "D2",
+    "D83",
+    "J1"
+   ],
+   "nets": [
+    "Row_0",
+    "Row_1",
+    "Row_2",
+    "Row_3",
+    "Row_4",
+    "Row_5",
+    "Row_6",
+    "Row_7",
+    "Column_0",
+    "Column_10"
+   ],
+   "evidence": [
+    {
+     "url": "https://raw.githubusercontent.com/qmk/qmk_firmware/master/docs/config_options.md",
+     "quote": "COL2ROW means the black mark on your diode is facing to the rows"
+    },
+    {
+     "url": "https://github.com/hamar030/qmk_firmware/blob/286_lt/keyboards/286_lt/config.h",
+     "quote": "#define DIODE_DIRECTION ROW2COL"
+    },
+    {
+     "url": "https://github.com/hamar030/80-286_lt-kbd/blob/5784dfdc845198c2bfd8c2af7c1254fd9c9593bf/stmduino_kbd/stmduino_kbd.ino",
+     "quote": "keysState[row][col] = !digitalRead(rowsPin[row]);"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C073",
+  "board": "gpad",
+  "repo": "PubInv/general-purpose-alarm-device",
+  "ref": "ca6bbe0e0ea869cdbde086c217262be16721f3be",
+  "root_schematic": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_sch",
+  "root_pcb": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_pcb",
+  "claim": {
+   "title": "J102 joins the 7805 output (+5V) directly to USB VBUS",
+   "message": "With a shunt on J102, U101's output and J501's VBUS are the same node with no diode or power switch. With DC power and USB both present they drive each other. With USB alone, VBUS also drives U101 VO while its input Vin is unpowered.",
+   "why": "A USB device must not source current into VBUS. A 7805 output is not meant to be paralleled with another supply or held above its input, and nothing here blocks either path.",
+   "components": [
+    "J102",
+    "J501",
+    "U101"
+   ],
+   "connections": [
+    {
+     "ref": "J102",
+     "pin": "1",
+     "net": "+5V"
+    },
+    {
+     "ref": "J102",
+     "pin": "2",
+     "net": "VBus"
+    },
+    {
+     "ref": "J501",
+     "pin": "1",
+     "net": "VBus"
+    },
+    {
+     "ref": "U101",
+     "pin": "3",
+     "net": "+5V"
+    },
+    {
+     "ref": "U101",
+     "pin": "1",
+     "net": "Vin"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C074",
+  "board": "mwgen-g1",
+  "repo": "MR-DOS/MWGEN-G1",
+  "ref": "2fc77c9068534ed38f275337907b41942ff4621d",
+  "root_schematic": "MWGEN-G1.kicad_sch",
+  "root_pcb": "MWGEN-G1.kicad_pcb",
+  "claim": {
+   "title": "XC6204 (SOT-89-5) wired with SOT-25 pinout: VIN on NC pad, VIN pad floating, on all three 3.3 V regulators",
+   "message": "U405, U302 and U202 are XC6204 LDOs in SOT-89-5_Handsoldering. The netlist wires pin 1 as VIN on net +5V and leaves pin 4 as NC (unconnected-(U405-NC-Pad4) etc.), VSS pin 2, CE pin 3, VOUT pin 5. That is the SOT-25 numbering. Torex's pin table for SOT-89-5 is VIN = pin 4, NC = pin 1 (SOT-25: VIN 1, NC 4). So the 5 V rail lands on the NC pad and the real VIN pad floats: U405 (3.3 V for MCU, TCA9535, RS485), U202 (3.3 V for the Si53301/clock-reference rail) and U302 (one of the two LDOs on the LMX2572 3.3 V rail) get no input. The MCU rail is dead, so the board cannot run. The PCB confirms it reached copper: pad 1 of each footprint is on net +5V with pinfunction VIN, pad 4 is on an unconnected-* net.",
+   "components": [
+    "U405",
+    "U302",
+    "U202"
+   ],
+   "nets": [
+    "+5V",
+    "/MCU/VCC_MCU",
+    "/PLL/VCC_PLL",
+    "VCC_fREF",
+    "unconnected-(U405-NC-Pad4)",
+    "unconnected-(U302-NC-Pad4)",
+    "unconnected-(U202-NC-Pad4)"
+   ],
+   "evidence": [
+    {
+     "url": "https://static.chipdip.ru/lib/819/DOC011819108.pdf",
+     "quote": "1 4 1 VIN Input (columns SOT-25, SOT-89-5, USP-6B); 4 1 2,4 NC No Connection"
+    },
+    {
+     "url": "https://store.comet.bg/download-file.php?id=8294",
+     "quote": "SOT-25 SOT-89-5 USP-6B: VIN 1/4/1, NC 4/1/2,4"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C076",
+  "board": "sega-cdx-repro",
+  "repo": "RGBeter/Sega_CDX_Reproduction",
+  "ref": "90ab9eb219aac02e6f7414816b503bd7183d4c5d",
+  "root_schematic": "CDX_Repro.kicad_sch",
+  "root_pcb": "CDX_Repro.kicad_pcb",
+  "claim": {
+   "title": "Main 68000 /RESET net (~{VRES}) has no pull-up",
+   "message": "~{VRES} joins only the main CPU /RESET, the FC1004 open-collector /RESET and the cartridge slot, with no resistor to VCC. The sub CPU's equivalent net does have a pull-up (R49).",
+   "why": "The MC68000 /RESET pin is open-drain bidirectional, and the FC1004 pin is typed open_collector, so neither drives the line high without a pull-up. The FC1004 may have an internal pull-up that the netlist does not show.",
+   "components": [
+    "CN1",
+    "IC1",
+    "IC5"
+   ],
+   "connections": [
+    {
+     "ref": "IC1",
+     "pin": "20",
+     "net": "~{VRES}"
+    },
+    {
+     "ref": "IC5",
+     "pin": "49",
+     "net": "~{VRES}"
+    },
+    {
+     "ref": "CN1",
+     "pin": "B27",
+     "net": "~{VRES}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C078",
+  "board": "sega-cdx-repro",
+  "repo": "RGBeter/Sega_CDX_Reproduction",
+  "ref": "90ab9eb219aac02e6f7414816b503bd7183d4c5d",
+  "root_schematic": "CDX_Repro.kicad_sch",
+  "root_pcb": "CDX_Repro.kicad_pcb",
+  "claim": {
+   "title": "Rechargeable ML2016 backup cell has no charging path",
+   "message": "Z1 (ML2016, a rechargeable lithium cell) connects only through the 0 \u03a9 link R78 to IC13 pin 5. No resistor or diode from VCC, VCC_STBY or VCC_BATT reaches the cell, so unless IC13 charges it internally, it only discharges while backing up BVCC.",
+   "why": "ML-series coin cells are secondary cells that need a controlled charge of about 3 V. To my knowledge the MB3790 is a backup switch that blocks current into its battery pin and is not a charger, so the cell would eventually run flat, lose the backup RAM and be left deeply discharged.",
+   "components": [
+    "IC13",
+    "R78",
+    "Z1"
+   ],
+   "connections": [
+    {
+     "ref": "Z1",
+     "pin": "1",
+     "net": "Net-(Z1-+)"
+    },
+    {
+     "ref": "R78",
+     "pin": "1",
+     "net": "Net-(Z1-+)"
+    },
+    {
+     "ref": "R78",
+     "pin": "2",
+     "net": "Net-(IC13-VBATT_2)"
+    },
+    {
+     "ref": "IC13",
+     "pin": "5",
+     "net": "Net-(IC13-VBATT_2)"
+    },
+    {
+     "ref": "IC13",
+     "pin": "13",
+     "net": "VCC"
+    },
+    {
+     "ref": "IC13",
+     "pin": "3",
+     "net": "BVCC"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C084",
+  "board": "sega-cdx-repro",
+  "repo": "RGBeter/Sega_CDX_Reproduction",
+  "ref": "90ab9eb219aac02e6f7414816b503bd7183d4c5d",
+  "root_schematic": "CDX_Repro.kicad_sch",
+  "root_pcb": "CDX_Repro.kicad_pcb",
+  "claim": {
+   "title": "Region strap (Japan/Export) is left floating because both jumpers are DNP",
+   "message": "The FC1004 /JAP pin connects only to J1 (to GND) and J2 (to VCC), and neither is fitted. The region setting is therefore undefined.",
+   "why": "/JAP is a configuration strap that software reads for the console region. Unless the FC1004 has an internal pull on it, which I cannot confirm, it needs a defined level.",
+   "components": [
+    "IC5",
+    "J1",
+    "J2"
+   ],
+   "connections": [
+    {
+     "ref": "IC5",
+     "pin": "107",
+     "net": "~{JPN}{slash}EXPORT"
+    },
+    {
+     "ref": "J1",
+     "pin": "2",
+     "net": "~{JPN}{slash}EXPORT"
+    },
+    {
+     "ref": "J2",
+     "pin": "1",
+     "net": "~{JPN}{slash}EXPORT"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C088",
+  "board": "keyboard-286lt",
+  "repo": "hamar030/80-286_lt-kbd",
+  "ref": "5784dfdc845198c2bfd8c2af7c1254fd9c9593bf",
+  "root_schematic": "schematic_pcb/keyboard/keyboard.kicad_sch",
+  "root_pcb": "schematic_pcb/keyboard/keyboard.kicad_pcb",
+  "claim": {
+   "title": "SW_7,1 connects Column_1 straight to Row_7 with no isolation diode",
+   "message": "SW_7,1 pin 2 goes directly to Row_7. Every other key reaches its row through a 1N4148 (anode on the switch, cathode on the row), with only the paralleled SW_6,3 and SW_6,3_1 sharing one.",
+   "why": "While SW_7,1 is held, Row_7 and Column_1 are tied in both directions. Another pressed key on Row_7 can then back-feed Column_1 and, through other keys in Column_1, register phantom key presses on other rows. It can also tie two scanned column drivers together through Row_7.",
+   "components": [
+    "J1",
+    "SW_7,1"
+   ],
+   "connections": [
+    {
+     "ref": "SW_7,1",
+     "pin": "2",
+     "net": "Row_7"
+    },
+    {
+     "ref": "SW_7,1",
+     "pin": "1",
+     "net": "Column_1"
+    },
+    {
+     "ref": "J1",
+     "pin": "3",
+     "net": "Row_7"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C089",
+  "board": "gpad",
+  "repo": "PubInv/general-purpose-alarm-device",
+  "ref": "ca6bbe0e0ea869cdbde086c217262be16721f3be",
+  "root_schematic": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_sch",
+  "root_pcb": "Hardware/GeneralPurposeAlarmDevicePCB/GeneralPurposeAlarmDevicePCB.kicad_pcb",
+  "claim": {
+   "title": "Buzzer BZ601 is wired with reversed polarity (J601 follows the same orientation)",
+   "message": "The buzzer's '-' pin is on the positive supply rail VccBuzzer. Its '+' pin goes to the low-side switch Q601 through R507.",
+   "why": "BZ601 is a polarized part. In a low-side drive, '+' must connect to the supply and '-' to the switched node. As drawn, current flows backwards through the buzzer, which can leave it silent or weak if it has internal drive electronics or polarity-sensitive construction.",
+   "components": [
+    "BZ601",
+    "R507",
+    "R601"
+   ],
+   "connections": [
+    {
+     "ref": "BZ601",
+     "pin": "1",
+     "net": "/AlarmAudio/VccBuzzer"
+    },
+    {
+     "ref": "BZ601",
+     "pin": "2",
+     "net": "Net-(BZ601-+)"
+    },
+    {
+     "ref": "R601",
+     "pin": "1",
+     "net": "/AlarmAudio/VccBuzzer"
+    },
+    {
+     "ref": "R507",
+     "pin": "1",
+     "net": "Net-(BZ601-+)"
+    },
+    {
+     "ref": "R507",
+     "pin": "2",
+     "net": "Net-(Q601-D)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C091",
+  "board": "pmod-i2c24io",
+  "repo": "fm4dd/pmod-i2c24io",
+  "ref": "176afafd4f5580594da84823571c7f8839e32618",
+  "root_schematic": "kicad-t6/i2c24io.kicad_sch",
+  "root_pcb": "kicad-t6/i2c24io.kicad_pcb",
+  "claim": {
+   "title": "Pmod Type 6 header has RESET and INT on swapped pins (pin 1 RESET, pin 2 INT) versus the Pmod spec (pin 1 INT, pin 2 RESET)",
+   "message": "board.net puts /RES on J1.1 and J2.1 (also R29.1, U1.28 RESET) and /INT on J1.2 and J2.2 (also R28.1, U1.32 ~INT). Digilent Pmod spec 1.2.0 Type 6 (I2C) defines pin 1 = INT (open-drain, slave to master) and pin 2 = RESET (active low, master to slave). The readme lists the same swapped order (1 Reset, 2 Int) while claiming Type-6 compatibility with the Pmod standard. A spec-conforming host drives its RESET output onto this module's INT pin (an open-drain output, so output contention when INT asserts) and reads its INT input from this module's RESET pin, so the interrupt never reaches the host and the module is held or released by whatever the host does with its INT pin. Schematic and PCB nets agree, so the swap is on the copper. The two pins are only unused/no-connect on hosts that leave the optional pins unwired.",
+   "components": [
+    "J1",
+    "J2",
+    "U1",
+    "R28",
+    "R29"
+   ],
+   "nets": [
+    "/RES",
+    "/INT"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.farnell.com/datasheets/2617615.pdf",
+     "quote": "INT \u2013 Open drain, active low, interrupt signal from slave to master."
+    },
+    {
+     "url": "https://www.farnell.com/datasheets/2617615.pdf",
+     "quote": "RESET \u2013 active low reset signal from master to slave. The system board is the master."
+    },
+    {
+     "url": "https://github.com/fm4dd/pmod-i2c24io/blob/176afafd4f5580594da84823571c7f8839e32618/readme.md",
+     "quote": "| 1   | Reset  | TCA6424A Reset Pin |"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C094",
+  "board": "saturn-va05-repro",
+  "repo": "RGBeter/Sega_Saturn_VA0.5_Reproduction",
+  "ref": "f20170d672fabfa4fef355055b71c47ffebdf3b1",
+  "root_schematic": "SegaSaturn_VA0_Repro.kicad_sch",
+  "root_pcb": "SegaSaturn_VA0_Repro.kicad_pcb",
+  "claim": {
+   "title": "SMPC output R61 is tied to A-bus data line AD1",
+   "message": "IC9 pin 62, an SMPC port output, sits on AD1, which is a bidirectional A-bus data line driven by the SCU, the CD connector and the cartridge. If the SMPC drives this port, it will fight the bus and corrupt bit 1.",
+   "why": "A push-pull port output must not share a bidirectional data line without tri-state control. This netlist shows none for pin 62. I do not know the 315-5744 port behaviour, so the original design may keep this pin as an input.",
+   "components": [
+    "CN1",
+    "CN4",
+    "IC5",
+    "IC9"
+   ],
+   "connections": [
+    {
+     "ref": "IC9",
+     "pin": "62",
+     "net": "AD1"
+    },
+    {
+     "ref": "IC5",
+     "pin": "205",
+     "net": "AD1"
+    },
+    {
+     "ref": "CN1",
+     "pin": "A56",
+     "net": "AD1"
+    },
+    {
+     "ref": "CN4",
+     "pin": "A15",
+     "net": "AD1"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C095",
+  "board": "saturn-va05-repro",
+  "repo": "RGBeter/Sega_Saturn_VA0.5_Reproduction",
+  "ref": "f20170d672fabfa4fef355055b71c47ffebdf3b1",
+  "root_schematic": "SegaSaturn_VA0_Repro.kicad_sch",
+  "root_pcb": "SegaSaturn_VA0_Repro.kicad_pcb",
+  "claim": {
+   "title": "Serial connector VCC filter EM11 has its supply-side pin open",
+   "message": "EM11 pin 3 goes to CN6 pin 2 (VCC), but EM11 pin 1, the other side of the filter, is unconnected, so nothing feeds the connector's supply through it. The netlist is truncated, so a separate feed onto Net-(CN6-VCC) from an unshown part cannot be fully ruled out.",
+   "why": "The same three-terminal EMI part is used elsewhere with pin 1 on VCC, pin 2 on GND and pin 3 to the connector's VCC (EM1, EM17, EM25).",
+   "components": [
+    "CN6",
+    "EM11",
+    "EM17"
+   ],
+   "connections": [
+    {
+     "ref": "EM11",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "EM11",
+     "pin": "3",
+     "net": "Net-(CN6-VCC)"
+    },
+    {
+     "ref": "CN6",
+     "pin": "2",
+     "net": "Net-(CN6-VCC)"
+    },
+    {
+     "ref": "EM17",
+     "pin": "1",
+     "net": "VCC"
+    }
+   ]
+  }
+ }
+]

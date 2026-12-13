@@ -1,0 +1,248 @@
+[
+ {
+  "id": "K17",
+  "board": "inkplate-2",
+  "repo": "SolderedElectronics/Soldered-Inkplate-2-hardware-design",
+  "ref": "57c5179a669f5237cbca6a0c0cbc7aa936c7b1df",
+  "root_schematic": "CAD/V1.2.3/Inkplate 2.kicad_sch",
+  "root_pcb": "CAD/V1.2.3/Inkplate 2.kicad_pcb",
+  "claim": {
+   "title": "MCP73831 VBAT output capacitor 2.2 uF, datasheet minimum 4.7 uF",
+   "message": "U3.3 VBAT (net VBAT) has only C7 2u2 (0603) to GND; the other nodes are PAD1 and the Q1 drain. The datasheet asks for at least 4.7 uF on VBAT for constant-voltage loop stability with the battery disconnected or connected through inductive leads. 2.2 uF X5R 0603 is less than half the minimum before DC-bias derating.",
+   "components": [
+    "U3",
+    "C7"
+   ],
+   "nets": [
+    "VBAT"
+   ],
+   "evidence": [
+    {
+     "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+     "quote": "Bypass to VSS with a minimum of 4.7 \u00b5F to ensure loop stability when the battery is disconnected."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K18",
+  "board": "millennium-payphone-v6",
+  "repo": "kmatzen/millennium",
+  "ref": "9e16d34bd07b841091315992c9829d00ae7aebd2",
+  "root_schematic": "pcb/phonev6.kicad_sch",
+  "root_pcb": "pcb/phonev6.kicad_pcb",
+  "claim": {
+   "title": "Raspberry Pi 3.3 V GPIO wired directly to 5 V Arduino Micro SPI/SS pins (no level shifting); A1 SS/PB0 is actively driven to 5 V",
+   "message": "Net ss joins A1 pin SS (Arduino Micro D17 = ATmega32U4 PB0) directly to A3 pin 37 (Pi GPIO26); nets mosi (A1 MOSI <-> A3 pin 19 GPIO10), miso (A1 MISO <-> A3 pin 21 GPIO9) and sck (A1 SCK <-> A3 pin 23 GPIO11) are also direct, with no series resistor or level shifter. A1 runs at 5 V (A1 5V and VIN on 5V_MAIN). PB0 is the Micro's RX LED pin: the Arduino core (variant arduino:micro, used by this project's boards.txt) sets PB0 as an output in TX_RX_LED_INIT and drives it high (RXLED1) whenever USB data is received, e.g. every time the Pi flashes the keypad Arduino over USB with pi_flash.sh. That puts a 5 V push-pull output straight onto Pi GPIO26, which nothing on the Pi uses (it stays an input). The MISO line likewise carries 5 V whenever the AVR drives it. The project's own DESIGN_OPTIONS.md says a Pi-to-Arduino link needs level shifting.",
+   "components": [
+    "A3",
+    "A1"
+   ],
+   "nets": [
+    "ss",
+    "mosi",
+    "miso",
+    "sck"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+     "quote": "Raspberry Pi GPIO pins operate at 3.3 V and aren\u2019t 5 V tolerant."
+    },
+    {
+     "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+     "quote": "Never apply 5 V directly to a GPIO pin because this can cause permanent damage to your Raspberry Pi\u2019s SoC."
+    },
+    {
+     "url": "https://github.com/arduino/ArduinoCore-avr/blob/master/variants/micro/pins_arduino.h",
+     "quote": "#define TX_RX_LED_INIT\tDDRD |= (1<<5), DDRB |= (1<<0), TXLED0, RXLED0"
+    },
+    {
+     "url": "https://github.com/arduino/ArduinoCore-avr/blob/master/variants/leonardo/pins_arduino.h",
+     "quote": "RXLED,SS/PCINT0"
+    },
+    {
+     "url": "https://github.com/kmatzen/millennium/blob/9e16d34bd07b841091315992c9829d00ae7aebd2/pcb/DESIGN_OPTIONS.md",
+     "quote": "Level shifting required: Pi = 3.3V, Arduino Micro = 5V."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K20",
+  "board": "cynthion",
+  "repo": "greatscottgadgets/cynthion-hardware",
+  "ref": "babfb2332e1cb94ea850381e27483d200ad8a1c9",
+  "root_schematic": "cynthion.kicad_sch",
+  "root_pcb": "cynthion.kicad_pcb",
+  "claim": {
+   "title": "FPGA core regulator U4 is a 1.15 V part whose tolerance exceeds the ECP5 VCC recommended maximum of 1.155 V",
+   "message": "U4 is TCR2EF115,LM(CT (1.15 V nominal). Its pin 5 VOUT drives +1V1, which feeds the IC1 LFE5U-12F core pins G6, G7, G9, L8, L9 and L10 (VCC). The Toshiba output tolerance below 1.8 V is \u00b118 mV, so the output can be 1.132 to 1.168 V. The ECP5 (non-5G) recommended VCC range is 1.045 to 1.155 V, so worst case is up to 13 mV over the recommended maximum. That is still far below the 1.32 V absolute maximum. A schematic note shows the 1.15 V choice is deliberate ('a compromise between performance and power consumption'), and a 1.10 V part, TCR2EF11, exists in the same series.",
+   "components": [
+    "U4",
+    "IC1"
+   ],
+   "nets": [
+    "+1V1"
+   ],
+   "evidence": [
+    {
+     "url": "https://toshiba.semicon-storage.com/info/docget.jsp?did=13794",
+     "quote": "VOUT < 1.8 V -18 \u2015 +18 mV"
+    },
+    {
+     "url": "https://www.latticesemi.com/view_document?document_id=50461",
+     "quote": "VCC2 Core Supply Voltage ECP5 1.045 1.155 V"
+    },
+    {
+     "url": "https://github.com/greatscottgadgets/cynthion-hardware/commit/02081f8e",
+     "quote": "Operating the +1V1 rail at 1.15 V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K25",
+  "board": "antminer-s9-hat",
+  "repo": "Kcctech-git/Antimner_S9_HatBoard",
+  "ref": "9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797",
+  "root_schematic": "Antminer_hat_PCB.kicad_sch",
+  "root_pcb": "Antminer_hat_PCB.kicad_pcb",
+  "claim": {
+   "title": "USB3315C RESETB left floating in the reference build (no pull-up)",
+   "message": "IC1 (USB3315C) pin 22 RESETB is on net RST, whose only other node is J11 pin 2. There is no pull-up to VDDIO. The README says J11 pin 2 RESET is 'not used in the reference build', so RESETB floats. The datasheet states RESETB has no internal resistor and must be driven at all times or tied to VDDIO; when low the PHY is suspended with I/O tri-stated.",
+   "components": [
+    "IC1",
+    "J11"
+   ],
+   "nets": [
+    "RST"
+   ],
+   "evidence": [
+    {
+     "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/3315.pdf",
+     "quote": "A pull-down resistor is not present on the RESETB pin and therefore the Link must drive the RESETB pin to the desired state at all times"
+    },
+    {
+     "url": "https://github.com/Kcctech-git/Antimner_S9_HatBoard/blob/9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797/README.md",
+     "quote": "Optional; not used in the reference build"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K26",
+  "board": "antminer-s9-hat",
+  "repo": "Kcctech-git/Antimner_S9_HatBoard",
+  "ref": "9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797",
+  "root_schematic": "Antminer_hat_PCB.kicad_sch",
+  "root_pcb": "Antminer_hat_PCB.kicad_pcb",
+  "claim": {
+   "title": "HDMI source does not supply +5V on connector pin 18",
+   "message": "J13 (HDMI-A) pin 18 (+5V) is on Net-(J13-+5V), whose only other node is test point TP6; no 5 V source feeds it (+5V from U1 is available on the board). An HDMI source must provide +5V power; sinks use it to detect the source, power the EDID and pull HPD high. Without it many displays will not detect the input. HPD/DDC also go only to test points.",
+   "components": [
+    "J13",
+    "TP6"
+   ],
+   "nets": [
+    "Net-(J13-+5V)",
+    "Net-(J13-HPD)"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/document-viewer/lit/html/SNLS458B/hot-plug-detect-hpd-snls4523877",
+     "quote": "The source initiates the connection by first providing the 5-V power signal through the HDMI interface."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K28",
+  "board": "antminer-s9-hat",
+  "repo": "Kcctech-git/Antimner_S9_HatBoard",
+  "ref": "9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797",
+  "root_schematic": "Antminer_hat_PCB.kicad_sch",
+  "root_pcb": "Antminer_hat_PCB.kicad_pcb",
+  "claim": {
+   "title": "CDDFN10-0524P second ground pin (pin 8) has no pad/connection",
+   "message": "Bourns CDDFN10-0524P has two ground pins (3 and 8). The symbol/footprint used for D1, D6, D7 has pads 1-7, 9, 10 only; pin 8 is absent from the netlist and the PCB footprint, so only pin 3 grounds each array, raising ground impedance of the ESD return path on the TMDS and USB lines.",
+   "components": [
+    "D1",
+    "D6",
+    "D7"
+   ],
+   "nets": [
+    "GND"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.bourns.com/docs/Product-Datasheets/CDDFN10-0524P.pdf",
+     "quote": "24 = 2 Ground / 4 Data Lines"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K29",
+  "board": "diybms-v4-controller",
+  "repo": "stuartpittaway/diyBMSv4",
+  "ref": "7cfd12425bcd6d37e57d97b2f2049c3cde93a5d6",
+  "root_schematic": "ControllerCircuit/ControllerCircuit.kicad_sch",
+  "root_pcb": "ControllerCircuit/ControllerCircuit.kicad_pcb",
+  "claim": {
+   "title": "TCA6416A P-port sources ~15 mA into SSR LEDs, above 10 mA recommended IOH",
+   "message": "U3 P6 (pin 10) /RELAY3_SSR and P7 (pin 11) /RELAY4_SSR drive the LT219-1 SSR input LEDs (U9/U12 pin1, pin2 GND) through only R18/R25 = 220 ohm, with VCCP = FUSED5V. (5 V - 1.2 V LED Vf - ~0.5 V output drop)/220 = ~15 mA, above the TCA6416A recommended IOH max of 10 mA per P-port.",
+   "components": [
+    "U3",
+    "R18",
+    "U9",
+    "R25",
+    "U12"
+   ],
+   "nets": [
+    "/RELAY3_SSR",
+    "/RELAY4_SSR",
+    "Net-(R18-Pad1)",
+    "Net-(R25-Pad1)"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/tca6416a.pdf",
+     "quote": "High-level output current"
+    },
+    {
+     "url": "https://www.lcsc.com/product-detail/C2691601.html",
+     "quote": "Forward voltage: 1.2 V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K30",
+  "board": "abn6502-sbc",
+  "repo": "AndersBNielsen/abn6502",
+  "ref": "9e423fc860cda6d890eb151f9918271609a90873",
+  "root_schematic": "hardware/6502.kicad_sch",
+  "root_pcb": "hardware/6502.kicad_pcb",
+  "claim": {
+   "title": "6502 SO (Set Overflow) input pin 38 left floating",
+   "message": "U2 (R6502) pin 38 ~SO is unconnected (no pull-up). A falling edge on SO sets the V flag, so a floating SO can corrupt the overflow flag and BVC/BVS branches. WDC's NMOS/CMOS comparison states unused input-only pins must be tied to VDD for both NMOS 6502 and 65C02; RDY/IRQ/NMI on this board are pulled up but SO is not.",
+   "components": [
+    "U2"
+   ],
+   "nets": [
+    "unconnected-(U2-~{SO}-Pad38)"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.westerndesigncenter.com/wdc/documentation/w65c02s.pdf",
+     "quote": "Must be tied to VDD."
+    },
+    {
+     "url": "https://www.westerndesigncenter.com/wdc/documentation/w65c02s.pdf",
+     "quote": "The following inputs, if not used, must be pulled to the high state: RDY, IRQB, NMIB, BE and SOB."
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,214 @@
+[
+ {
+  "board": "65uino",
+  "title": "CH340G V3 pin left floating with 5 V supply",
+  "parts": [
+   "U8"
+  ],
+  "nets": [
+   "unconnected-(U8-V3-Pad4)",
+   "+5V"
+  ],
+  "what": "U8 CH340G is powered from 5 V (U8.16 VCC on +5V) but U8.4 V3 sits alone on net unconnected-(U8-V3-Pad4); the board file confirms pad 4 has no copper connection and no capacitor. The CH340 datasheet requires V3 to be decoupled with 4700 pF-0.01 uF when VCC is 5 V (V3 is tied to VCC only at 3.3 V). The internal 3.3 V USB transceiver regulator runs without its required capacitor.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/datasheets/Dev/Arduino/Other/CH340DS1.PDF",
+    "quote": "When using 5V source power, the VCC input 5V power and the pin of V3 must connect with 4700pF or 0.01uF decoupling capacitance."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "65uino",
+  "title": "AMS1117-5.0 output tied straight to USB VBUS (back-drives the host)",
+  "parts": [
+   "U6",
+   "J4",
+   "D4",
+   "J1"
+  ],
+  "nets": [
+   "+5V",
+   "/VIN"
+  ],
+  "what": "U6 AMS1117-5.0 output U6.2 VO is on +5V, the same net as USB-C VBUS (J4.A4/A9/B4/B9) with no diode, switch or comparator between them. With a barrel supply on J1 (through D4 to /VIN) and USB plugged in, the regulator output is paralleled with the host's VBUS and sources current into the host port whenever its 5.0 V is above the host's VBUS; with USB only, host VBUS is forced backwards into the regulator output.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.beyondlogic.org/usbnutshell/usb2.shtml",
+    "quote": "No USB device, whether bus powered or self powered can drive the VBUS on its upstream facing port."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "65uino",
+  "title": "NMOS 6507 address outputs drive CMOS 74HC138 / 74LVC1G14 inputs (TTL VOH < CMOS VIH)",
+  "parts": [
+   "U1",
+   "U9",
+   "U7"
+  ],
+  "nets": [
+   "A10",
+   "A11",
+   "A12"
+  ],
+  "what": "U1 R6507 is NMOS with TTL-level outputs (VOH guaranteed only Vss+2.4 V). Its A10/A11/A12 lines drive U9 74HC138 inputs U9.1/U9.2/U9.3 (HC VIH min 3.15 V at VCC 4.5 V) and A12 drives U7 SN74LVC1G14 U7.2 (VT+ up to 2.74 V at 4.5 V, 3.33 V at 5.5 V), all powered from +5V. The guaranteed high level of the CPU is below the guaranteed input-high threshold of the HC decoder, so chip selects for the RIOT and ROM are not guaranteed; an HCT part is the datasheet-correct choice.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "http://archive.6502.org/datasheets/mos_6500_mpu_preliminary_may_1976.pdf",
+    "quote": "Vss + 2.4"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/cd74hc238.pdf",
+    "quote": "VIH                                                     4.5     3.15"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74lvc1g14.pdf",
+    "quote": "5.5 V 2.61 3.33"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "65uino",
+  "checked": "Power (USB-C CC, AMS1117, MIC5504), 6507/6532/27C512 pinouts, 74HC138 decode, LVC1G14 ROM OE, 74HC161 clock divider and jumpers, CH340G pins/crystal/auto-reset PNP, EEPROM and I2C pullups, OLED header; compared Rev1 vs Rev1.1 netlists from history",
+  "defects": 3
+ },
+ {
+  "board": "65uino",
+  "suspected": "Q1/JP16 DTR reset is DC-coupled: while a terminal holds DTR asserted the 6502 and RIOT stay in reset (RST pulled to ~0.7 V, close to the 0.8 V VIL limit); C1 was inserted in series with the C3 power-on-reset cap (Rev1 had C3 to GND), halving it to 50 nF"
+ },
+ {
+  "board": "65uino",
+  "suspected": "U2 74HC161 parallel inputs D0-D3 (pins 3-6) are left floating (PE tied high so harmless logically, but floating CMOS inputs); RIOT U3.39 clocked from PHI0 (CPU input clock) rather than the CPU's Phi2 output U1.28, which is left unconnected"
+ },
+ {
+  "board": "mouse-v1",
+  "title": "Receiver dongle USB D+ and D- swapped at the SAMD11",
+  "parts": [
+   "U7",
+   "D5",
+   "J4"
+  ],
+  "nets": [
+   "Net-(D5-AIN)",
+   "Net-(D5-AOUT)",
+   "Net-(D5-BIN)",
+   "Net-(D5-BOUT)"
+  ],
+  "what": "U7 ATSAMD11C14 pin 9 is PA24 (USB/DM) and pin 10 is PA25 (USB/DP). PA24 goes to D5.3 AIN, and channel A exits D5.1 AOUT to J4.3, which is USB-A D+; PA25 goes to D5.4 BIN -> D5.6 BOUT -> J4.2, USB-A D-. The CM1231 is a two-stage clamp (AIN inside, AOUT connector side of the same channel), so the swap reaches the connector. The board file has the same routing (J4 pad 3 on D5 pad 1, D5 pad 3 on U7 pad 9). The mouse side (U2 DM -> D4 AIN/AOUT -> J2 D-) is correct, so it is only the dongle. The dongle cannot enumerate.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/mattairtech/ArduinoCore-samd/blob/master/variants/Generic_D11C14A/README.md",
+    "quote": "7 | PA24 | USB_NEGATIVE | USB/DM"
+   },
+   {
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/cm1231-02so-d.pdf",
+    "quote": "AOUT     Bidirectional clamp to Connector"
+   },
+   {
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/cm1231-02so-d.pdf",
+    "quote": "Two-Stage Matched Clamp Architecture"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "mouse-v1",
+  "checked": "MAX8819 PMIC (pinout, FB dividers to 1.0 V ref, CEN, DLIM, EN123 pulldown, caps), S-1740 LDOs, MAX32625 supplies/USB/SWD, PMW3360 supplies and SPI, both SR1020 radios, CM1231 ESD on both USB ports, USB-C CC, SAMD11 dongle; copper checked for the dongle USB",
+  "defects": 1
+ },
+ {
+  "board": "mouse-v1",
+  "suspected": "MAX32625 32 kHz crystal Y1 has no external load capacitors and PMW3360 LED_P is fed from 1.8 V through 13 ohm; could not get the MAX32625/PMW3360 datasheets to confirm either is out of spec"
+ },
+ {
+  "board": "inkplate-4-tempera",
+  "title": "CH340C run from 5 V USB drives the ESP32 RXD0 at 5 V",
+  "parts": [
+   "U6",
+   "R35",
+   "U14"
+  ],
+  "nets": [
+   "VUSB",
+   "/CTRL & COMS/CH_TXD",
+   "RXD"
+  ],
+  "what": "U6 CH340C VCC (U6.16) is VUSB (5 V), so its TXD output U6.2 swings to 5 V; it reaches ESP32-WROVER U14.34 RXD0 through only R35 1k. The ESP32 input high limit is VDD+0.3 V (3.6 V), so the pin is driven about 1.4 V above rating and about 1 mA flows into its clamp diode. When the soft-power latch has VIN/3V3 off but USB is plugged in, the idle-high TXD back-powers the 3V3 rail through the ESP32 clamp.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+    "quote": "VIH High-level input voltage 0.75 × VDD — VDD + 0.3"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "inkplate-4-tempera",
+  "title": "BQ27441 BIN pull-up R25 goes to VSYS instead of the gauge's VDD",
+  "parts": [
+   "U5",
+   "R25",
+   "R28"
+  ],
+  "nets": [
+   "/CTRL & COMS/BIN",
+   "VSYS"
+  ],
+  "what": "U5 BQ27441 BIN (U5.10) is pulled up by R25 1M8 to VSYS (up to 4.35 V) and down by R28 10k. The datasheet says a BIN pull-up must go only to VDD (the 1.8 V regulator output, U5.5) and never to another rail; BIN is a push-pull-domain pin rated VDD+0.3 V. With R28 always fitted, BIN sits near 24 mV, so in practice it only misses the datasheet rule.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/bq27441-g1.pdf",
+    "quote": "any pullup resistor on the BIN pin must be connected only to VDD and not an external voltage rail."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "inkplate-4-tempera",
+  "checked": "USB-C, MCP73831, load-share PMOS, MC14093 soft-power latch, TPS7A26 LDO, TPS3840 reset/auto-reset, BQ27441 (pinout, sense resistor orientation, BIN/GPOUT), TPS65186 pin map against TI pin table, ESP32 strapping pins (IO0/2/5/12/15), PCAL6416 expanders, microSD switch, RTC/coin cell, TXS0104 touch translator, backlight boost and DAC, 555 buzzer with MCP4017, LSM6DS3, BME688",
+  "defects": 2
+ },
+ {
+  "board": "inkplate-4-tempera",
+  "suspected": "BQ27441 GPOUT (open-drain) has its only pull-up R26 marked DNP and goes to PCAL6416 P1_7, whose pull-ups default off; datasheet says GPOUT should not float (firmware could enable the expander pull-up)"
+ },
+ {
+  "board": "vape-light",
+  "checked": "LTC4054 charger pinout/PROG, DW01A+FS8205A protection (pin map, CS/VCC RC), JP1 ground option, LM27313 boost (pinout, FB ~15.4 V, 25 V output cap), AL8860 LED driver (pinout, sense jumpers), 74LVC2G14/1G175/1G02 toggle logic and supply, USB-A plug",
+  "defects": 0
+ },
+ {
+  "board": "vape-light",
+  "suspected": "U6 AL8860 VIN (Net-(D3-K)) has no local input capacitor; its only bulk cap C3 sits before series Schottky D5, against the datasheet's close VIN decoupling advice. JP1's silkscreen note says the default disables over-discharge protection, but the protection FETs stay in the charge path either way"
+ },
+ {
+  "board": "duet3-mini5plus-ethernet",
+  "checked": "TS30041 12 V/5 V bucks and AP7366 3.3 V LDOs, 5 V source diodes/jumpers, SAME54 power, crystal, USB, GMAC RMII and SDHC pin functions, KSZ8081RNA (clock from CLK_OUT, REXT 6K49, strap pulls, LED/reset), MCP2542 CAN and termination, CM1624 SD filter mapping, TMC2209 UART addresses/config pins, 74HCT365/LVC2G34 buffers and SBC header, IO/thermistor inputs and BAT54C clamps, fan/heater MOSFET outputs",
+  "defects": 0
+ },
+ {
+  "board": "duet3-mini5plus-ethernet",
+  "suspected": "J34 NeoPixel header pin 1 is on 5V_EXT_INPUT (the raw J9 external 5 V input), so it gets no power from the internal 5 V regulator unless an external 5 V supply is present; may be intentional"
+ }
+]

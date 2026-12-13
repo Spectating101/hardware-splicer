@@ -1,0 +1,473 @@
+[
+ {
+  "board": "webscreen",
+  "title": "User button SW3 and pull-up R7 sit on GPIO33, a data line of the ESP32-S3R8 octal PSRAM",
+  "parts": [
+   "IC1",
+   "SW3",
+   "R7"
+  ],
+  "nets": [
+   "/MCU/GPIO33"
+  ],
+  "what": "board.net net /MCU/GPIO33 = IC1.38(GPIO33) R7.2 SW3.2; R7.1 is on +3V3 and SW3.1 on GND. The fitted chip is ESP32-S3R8 (8 MB octal PSRAM). Per the ESP32-S3 datasheet Table 2-14 pin 38 GPIO33 is DQ4 of the octal flash/PSRAM bus, and the datasheet says pins connected to in-package flash/PSRAM must not be used for anything else. A 10k pull-up and a switch to ground on a PSRAM data line corrupt PSRAM traffic whenever the button is pressed and load the line otherwise. board.kicad_pcb has the same connection (SW3 pad 2 and R7 pad 2 on /MCU/GPIO33). The firmware authors measured the effect and had to change the button handling (power off on press).",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/HW-Lab-Hardware-Design-Agency/WebScreen-Software/pull/41",
+    "quote": "GPIO 33 is also data line D4 of the ESP32-S3R8's octal PSRAM, so a press grounds a PSRAM data line."
+   },
+   {
+    "url": "https://github.com/HW-Lab-Hardware-Design-Agency/WebScreen-Software/pull/41",
+    "quote": "Short taps | 165,000 to 1,030,000 bad bytes per pass"
+   },
+   {
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
+    "quote": "Do not use the pins connected to in-package flash/PSRAM for any other purposes."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "issue tracker",
+  "hid": "K01"
+ },
+ {
+  "board": "webscreen",
+  "title": "USB-C receptacle ground pins A12, B1, B12 are not tied to GND",
+  "parts": [
+   "J2"
+  ],
+  "nets": [
+   "Net-(J2-GND-PadA12)",
+   "GND"
+  ],
+  "what": "board.net: GND contains only J2.A1(GND) and J2.S1(SHIELD) of the USB-C receptacle. J2.A12, J2.B1 and J2.B12 (also GND pins on a Type-C receptacle) are on a separate net Net-(J2-GND-PadA12) that goes nowhere else. board.kicad_pcb has the same split (A12, B1, B12 on that net, A1 on GND). The return path still works through A1 and the shield with a normal cable, but three of the four ground contacts are floating, which reduces return-current capacity and is not what the Type-C receptacle pinout intends.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [],
+  "confidence": "medium",
+  "how_known": "netlist reasoning",
+  "hid": "K02"
+ },
+ {
+  "board": "ak4619-codec-module",
+  "title": "Unused digital inputs SDIN2 (pin 2) and SI (pin 29) of AK4619VN are left floating; datasheet requires them tied to VSS2",
+  "parts": [
+   "U2"
+  ],
+  "nets": [
+   "unconnected-(U2-SDIN2-Pad2)",
+   "unconnected-(U2-SI-Pad29)"
+  ],
+  "what": "board.net lists U2.2(SDIN2) and U2.29(SI) each alone on an unconnected- net. AK4619 datasheet section 5.3 'Handling of Unused Pins' says SDIN1, SDIN2, SI: connect to VSS2 (only analog inputs, AOUT and SDOUT may be left open). In TDM mode SDIN2 data is ignored (the board is used in TDM per its README), and in I2C mode SI is expected low (Table 26), so the effect in practice is floating CMOS inputs (extra current, noise coupling, undefined DAC2 source if stereo mode is used) rather than a proven malfunction. board.kicad_pcb has both pads on unconnected nets.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.akm.com/content/dam/documents/products/audio/audio-codec/ak4619vn/ak4619vn-en-datasheet.pdf",
+    "quote": "SDIN1, SDIN2, SI Connect to VSS2"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "hid": "K03"
+ },
+ {
+  "board": "melbourne-live-train-map",
+  "title": "No external I2C pull-ups on SDA/SCL to the open-drain LTR-303 light sensor",
+  "parts": [
+   "U3",
+   "U1"
+  ],
+  "nets": [
+   "/SDA",
+   "/SCL"
+  ],
+  "what": "board.net: /SDA = U1.21(GPIO15) U3.6(SDA) and /SCL = U1.22(GPIO16) U3.4(SCL); nothing else is on either net (the 5.1k resistors R1/R21 etc. go to LEDs and CC pins). LTR-303ALS-01 datasheet says SCL and SDA are open drain and lists pull-ups Rp of 1k to 10k in the recommended application circuit. The design relies on the ESP32 internal pull-ups; the firmware drops the bus to 50 kHz (Wire.begin(SDA_PIN, SCL_PIN, 50000)), which is consistent with weak pull-ups. It works in practice but is outside the recommended circuit and the bus margin depends on firmware.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/CDFER/Melbourne-Live-Train-Map/blob/main/PCB/Datasheets/LTR-303.pdf",
+    "quote": "Rp1, Rp2, Rp3 [1] 1 k to 10 k"
+   },
+   {
+    "url": "https://github.com/CDFER/Melbourne-Live-Train-Map/blob/main/PCB/Datasheets/LTR-303.pdf",
+    "quote": "This pin is an open drain input / output."
+   },
+   {
+    "url": "https://github.com/CDFER/LED-Rails-Firmware/blob/main/src/brightness.cpp",
+    "quote": "Wire.begin(SDA_PIN, SCL_PIN, 50000);"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "hid": "K04"
+ },
+ {
+  "board": "c3-27-epaper-touch",
+  "title": "CP2102N VDD/VIO regulator output has no bypass capacitor",
+  "parts": [
+   "U2"
+  ],
+  "nets": [
+   "Net-(U2-VDD)"
+  ],
+  "what": "Net Net-(U2-VDD) contains only U2.5 (VIO) and U2.6 (VDD); no capacitor or other part is on it (board.kicad_pcb net 47 'Net-(U2-Pad5)' has just those two pads). On the CP2102N pin 6 VDD is the 3.3 V output of the internal regulator (VREGIN U2.7 is fed from VBUS, which has C13 100 nF and C14 10 uF). The Silicon Labs datasheet requires 4.7 uF and 0.1 uF bypass on each power pin. C5, C12, C15, C16 are on the ESP32 +3V3 rail, not on this net. The later revision of the same board (martinberlin/bistable-smart-switch, Hardware/C3-27-epaper-touch, exported with kicad-cli) puts C13 4.7 uF and R13 on Net-(U2-VDD) and C19 on VBUS, i.e. the missing capacitor was added there.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/assets/e/3/c/6/b/cp2102n-datasheet.pdf",
+    "quote": "4.7 \u00b5F and 0.1 \u00b5F bypass capacitors required for each power pin placed as close to the pins as possible."
+   },
+   {
+    "url": "https://github.com/martinberlin/bistable-smart-switch/tree/master/Hardware/C3-27-epaper-touch",
+    "quote": "Net-(U2-VDD) C13.1 R13.1 U2.6(VDD) (netlist exported from the later schematic; not a literal page quote)"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "hid": "K05"
+ },
+ {
+  "board": "c3-27-epaper-touch",
+  "title": "MCP1700 (250 mA) feeds ESP32-C3-WROOM-02 that needs a 0.5 A supply",
+  "parts": [
+   "U3",
+   "U1",
+   "C16"
+  ],
+  "nets": [
+   "+3V3",
+   "VBUS"
+  ],
+  "what": "U3 is MCP1700-3302E (pins 1 GND, 2 VO, 3 VI, VI on VBUS) and is the only 3.3 V source for U1 ESP32-C3-WROOM-02-N4, the e-paper panel (via J1.9/J1.10), the DS3231, touch and J3/J4/J5. The ESP32-C3-WROOM-02 datasheet specifies 'Current delivered by external power supply' min 0.5 A; the MCP1700 is a 250 mA part. The author states in the issue tracker that the 100 uF C16 exists only to ride through WiFi/BLE bursts on a 250 mA LDO, and the later revision of this board (bistable-smart-switch) replaces U3 with RT9013-33GB (500 mA class). C16 100 uF is on the +3V3 net in this netlist, confirming the workaround.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/martinberlin/H-spi-adapters/issues/9",
+    "quote": "C16 is there only because max. output power of the MCP1700-33 is 250 mA."
+   },
+   {
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-wroom-02_datasheet_en.pdf",
+    "quote": "Current delivered by external power supply 0.5 (A, min)"
+   },
+   {
+    "url": "https://github.com/martinberlin/bistable-smart-switch/tree/master/Hardware/C3-27-epaper-touch",
+    "quote": "U3 value RT9013-33GB (later schematic; not a literal page quote)"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "later fix upstream",
+  "hid": "K06"
+ },
+ {
+  "board": "micimike-home-mini",
+  "title": "Q3 BC847B collector and emitter swapped (symbol Q_NPN_BCE used for a B-E-C part)",
+  "parts": [
+   "Q3",
+   "R52",
+   "R53",
+   "U11"
+  ],
+  "nets": [
+   "Net-(Q3-C)",
+   "GND",
+   "Net-(Q3-B)"
+  ],
+  "what": "Q3 is a BC847B in SOT-23 but is drawn with the KiCad symbol Transistor_BJT:Q_NPN_BCE (pin 1 B, pin 2 C, pin 3 E). board.net wires Q3 pin 2 to Net-(Q3-C) (R53.1, U11.3 EN) and pin 3 to GND. The BC847 SOT-23 pinout is pin 1 base, pin 2 emitter, pin 3 collector, so the real emitter sits on the U11 EN / R53 pull-up node and the real collector is on GND. The mic-LDO mute switch therefore runs in inverse-active mode (low reverse hFE, base-emitter junction reverse-biased by about 4.7 V whenever the mics are enabled and EN sits at 5 V). The PCB copper has the same pad assignment (pad 2 on Net-(Q3-C), pad 3 on GND).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.rhydolabz.com/documents/00/BC847_SER.pdf",
+    "quote": "2 E emitter"
+   },
+   {
+    "url": "https://www.rhydolabz.com/documents/00/BC847_SER.pdf",
+    "quote": "3 C collector"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "hid": "K07"
+ },
+ {
+  "board": "micimike-home-mini",
+  "title": "SK6812MINI-E WS2812 data driven at 3.3 V directly from ESP32-S3 while LEDs run from 5 V (VIH 0.7*VDD)",
+  "parts": [
+   "LED1",
+   "U6",
+   "U1"
+  ],
+  "nets": [
+   "ESP_WS2812",
+   "+5V"
+  ],
+  "what": "U6.27 (GPIO21) net ESP_WS2812 goes straight to LED1.4 (DIN); LED1..LED4 VDD pin 1 are on +5V (AP22802 output). The SK6812MINI-E datasheet requires input high of 0.7*VDD, i.e. about 3.4-3.5 V at 4.9-5.0 V supply, above the 3.3 V logic high of the ESP32-S3. There is no level shifter or series buffer on this net (XU316_WS2812 is a dangling net, not connected to the LEDs).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf",
+    "quote": "VIH 0.7*VDD"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "hid": "K08"
+ },
+ {
+  "board": "micimike-home-mini",
+  "title": "MPR121 REXT resistor is 200 k, datasheet requires 75 k 1%",
+  "parts": [
+   "U2",
+   "R2"
+  ],
+  "nets": [
+   "Net-(U2-REXT)",
+   "GND"
+  ],
+  "what": "U2 (MPR121QR2) pin 7 REXT goes through R2 (200k, 1%) to GND (Net-(U2-REXT): R2.2, U2.7). The NXP MPR121 datasheet (Rev. 4) says to connect a 75 kohm 1% resistor from REXT to VSS to set the internal reference current; 200k scales every charge/discharge current and the over-current detect on REXT by about 0.375x. Firmware compensates with CDC=40 uA, which hides it but is outside the documented operating point.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn-shop.adafruit.com/datasheets/MPR121.pdf",
+    "quote": "Connect a 75 k\u03a9 1% resistor to VSS to set internal reference current"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "hid": "K09"
+ },
+ {
+  "board": "pedaldev-top",
+  "title": "Input coupling cap C4 pad 2 is unconnected: Upper_PCB_Input global label does not touch its wire",
+  "parts": [
+   "C4",
+   "J1"
+  ],
+  "nets": [
+   "Upper_PCB_Input",
+   "unconnected-(C4-Pad2)",
+   "Q1G"
+  ],
+  "what": "In board.net C4 pin 2 is on net unconnected-(C4-Pad2) and net Upper_PCB_Input contains only J1.1, so the guitar input never reaches the JFET gate stage (Q1G: C4.1, R2.1, QA1.3, QB1.3). In TOP.kicad_sch the global label Upper_PCB_Input sits at (30.48,142.24) but the wire to C4 starts at (31.75,142.24) (wire (xy 31.75 142.24)(xy 34.29 142.24)), a 1.27 mm gap, so the label is not connected. The PCB file still has C4 pad 2 and J1 pad 1 on net Upper_PCB_Input with a routed track, so the copper is right but the schematic netlist disagrees with it and a PCB update from the schematic would cut the input.",
+  "impact": "breaks function",
+  "on_board": "no",
+  "evidence": [
+   {
+    "url": "https://github.com/Chrismettal/PedalDev/blob/89d26d738a10c4103f307d0b5762df5b49669ba6/pcb/TOP/TOP.kicad_sch",
+    "quote": "(wire (pts (xy 31.75 142.24) (xy 34.29 142.24))"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "netlist reasoning",
+  "hid": "K10"
+ },
+ {
+  "board": "pedaldev-top",
+  "title": "ICL7660S VOUT (pin 5) floats by default in the voltage-doubler; datasheet doubler grounds it",
+  "parts": [
+   "U1",
+   "VOut-GND1",
+   "7660S_Boost1"
+  ],
+  "nets": [
+   "Net-(U1-VOUT)",
+   "GND"
+  ],
+  "what": "U1 is used as the positive doubler (D1/D2/C1, CAP- pin 4 unconnected). The ICL7660S/A datasheet Figure 18 (Positive Voltage Doubler) ties pin 5 VOUT to ground. Here pin 5 is on Net-(U1-VOUT) with only the open solder jumper VOut-GND1 (footprint SolderJumper-2 Open) to GND, so by default VOUT is floating and the substrate-switching logic that senses VOUT has no defined level. The README for this exact revision says the power stage was being debugged: 'ICL7660 does not work when BOOST mode is set' and 'Two jumpers ... are for debugging the power stage around the 7660'.",
+  "impact": "unreliable or out of rating",
+  "on_board": "cannot tell",
+  "evidence": [
+   {
+    "url": "https://www.renesas.com/en/document/dst/icl7660s-icl7660a-datasheet",
+    "quote": "FIGURE 18. POSITIVE VOLTAGE DOUBLER"
+   },
+   {
+    "url": "https://github.com/Chrismettal/PedalDev/blob/89d26d738a10c4103f307d0b5762df5b49669ba6/README.md",
+    "quote": "ICL7660 does not work when BOOST mode is set"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "hid": "K11"
+ },
+ {
+  "board": "pedaldev-top",
+  "title": "Schematic out of sync with PCB: unannotated C? (Q2 drain decoupling) and footprint-less C2/C6/C14",
+  "parts": [
+   "C?",
+   "C2",
+   "C6",
+   "C14"
+  ],
+  "nets": [
+   "Q2D",
+   "Q1S",
+   "Net-(U4A-+)",
+   "Net-(16V_B1-Pad1)"
+  ],
+  "what": "board.net has a capacitor 'C?' (10uF, no footprint) on Q2D (with R10.1, R6.2, R7.1, QA2/QB2 drain) and C2 (22uF), C6 (2.2uF), C14 (22uF) with empty footprints. The PCB instead carries C9 on the Q2D net and C2 on +16V, C20/C22 on the 16V_B net, C13/C14 on the 14V_B net, none of which match the schematic. The Q2 stage supply filter and the source bypass would be lost or mis-connected on the next schematic-to-PCB update; README marks TOP as work in progress with low confidence in the schematic.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/Chrismettal/PedalDev/blob/89d26d738a10c4103f307d0b5762df5b49669ba6/README.md",
+    "quote": "input stage sounds super starved"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning",
+  "hid": "K12"
+ },
+ {
+  "board": "soldered-liion-charger",
+  "title": "TP4056 TEMP pin left floating (no NTC, no pull-down); vendor says older boards need TEMP tied to GND to start charging",
+  "parts": [
+   "U1",
+   "K4"
+  ],
+  "nets": [
+   "TEMP"
+  ],
+  "what": "board.net net TEMP contains only U1.1 (TP4056M TEMP, pin 1) and K4.1 (a bare 1x1 header pad). Nothing else (no NTC, no resistor, no jumper) is on the net, and the PCB copper has the same two pads only. The TP4056 datasheet says TEMP is a window comparator input (charging suspended if TEMP is below 45% or above 80% of VCC) and that the function is disabled by grounding the pin; the chip has no stated internal bias, so a floating pin leaves the charge-enable decision undefined. Soldered's own product page says: older boards need TEMP connected to GND to initiate charging. The later V1.3.0 release in the same repo adds R9 10k to the BOM (absent in V1.2.0), consistent with a fix.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://solde.red/333014",
+    "quote": "For older Li-ion charger with protection boards, connect the TEMP pin to GND to initiate charging."
+   },
+   {
+    "url": "https://www.hestore.hu/prod_getfile.php?id=13203",
+    "quote": "The temperature sense function can be disabled by grounding the TEMP pin."
+   },
+   {
+    "url": "https://github.com/SolderedElectronics/Li-ion-charger-with-protection-hardware-design/blob/6a5b7aff4dfdb15612807bc26a0244e08de74908/OUTPUTS/V1.3.0/Li-ion%20charger%20with%20protection%20BOM.csv",
+    "quote": "\"R9\",\"10k\""
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "later fix upstream",
+  "hid": "K13"
+ },
+ {
+  "board": "radio-86rk",
+  "title": "Video output coupling electrolytic C38 is fitted with its + terminal on the load side (reverse-biased)",
+  "parts": [
+   "C38",
+   "C40",
+   "R2",
+   "R3",
+   "Q1",
+   "J1"
+  ],
+  "nets": [
+   "Net-(J1-In)",
+   "Net-(C38-Pad2)",
+   "Net-(Q1-E)",
+   "GND"
+  ],
+  "what": "C38 (47uF polarized, symbol C_Polarized_US, pad 1 = + = square pad with silkscreen '+') has pin 1 on net Net-(J1-In) (C38.1, C40.2, J1.1 In) and pin 2 on Net-(C38-Pad2) (C38.2, C40.1, R2.2, R3.1). Net-(J1-In) is the video connector tip, which is DC-terminated at 0 V by the monitor's 75 ohm input. Net-(C38-Pad2) is the emitter-follower output node: Q1.E -> R2 (75R) -> node -> R3 (150R) -> GND, with Q1.B biased by R10 (1k to VCC) plus R5/R9 from LS04/LS86 outputs, so Vb is about 2 V to 4 V, Ve about 1.4 V to 3.3 V and the node about 0.9 V to 2.2 V DC. The electrolytic's negative lead therefore sits about 1 to 2 V above its positive lead continuously (reverse bias). The README BOM calls C33-C38 '47 uF, 25V, Electrolytic or Organic Polymer'. The cap still passes the video AC, so it works, but a polarized capacitor held reverse-biased above roughly 1 V leaks and ages. The PCB copper has the same nets (J1 pad 1 and C38 pad 1 on Net-(C38-Pad1), R2.2/R3.1/C38.2/C40.1 on Net-(C38-Pad2)).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/skiselev/radio-86rk/blob/c5e9cb7950deacb87d65b59b0dfdf96159d4b98c/README.md",
+    "quote": "47 uF, 25V, Electrolytic or Organic Polymer"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning",
+  "hid": "K14"
+ },
+ {
+  "board": "genesis-engine",
+  "title": "YM2612 analog outputs MOL/MOR have no DC load resistor to ground",
+  "parts": [
+   "U1",
+   "C5",
+   "C6",
+   "R5",
+   "R6"
+  ],
+  "nets": [
+   "Net-(U1-MOL)",
+   "Net-(U1-MOR)"
+  ],
+  "what": "The YM2612 DAC outputs are source-only and need an external load (about 2.2k) to ground. In the netlist, U1.21 (MOL) is on net Net-(U1-MOL) with only C5.1 (10uF series coupling cap), and U1.20 (MOR) is on Net-(U1-MOR) with only C6.1. There is no resistor from either pin to GND; the first resistor (R5/R6 2.2k) sits after the coupling cap and goes to the op-amp virtual ground, so it gives no DC path. The output pin can therefore only charge the coupling cap upwards and cannot discharge it, so the signal is distorted or rectified. Community sources also report that too little or no load can damage the YM2612 output stage.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://gendev.spritesmind.net/forum/viewtopic.php?t=1136",
+    "quote": "you do have to use a load resistor (something like 2.2k) on the analog output of the chip!"
+   },
+   {
+    "url": "https://gendev.spritesmind.net/forum/viewtopic.php?t=1136",
+    "quote": "it does not sink current"
+   },
+   {
+    "url": "http://www.midibox.org/dokuwiki/doku.php?id=mbhp_genesis",
+    "quote": "For a YM2612, the audio outputs require a known load to perform to spec"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning",
+  "hid": "K15"
+ },
+ {
+  "board": "piplc-mainboard",
+  "title": "TPS54331 BOOT-PH capacitor is 10 nF, datasheet requires 0.1 uF",
+  "parts": [
+   "U1",
+   "C2"
+  ],
+  "nets": [
+   "Net-(U1-BOOT)",
+   "Net-(D1-K)"
+  ],
+  "what": "C2 (10nF, LCSC C57112) is connected between U1.1 (BOOT) and the PH node (U1.8, Net-(D1-K)). The TPS54331 datasheet states the part requires a 0.1 uF ceramic between BOOT and PH to power the high-side gate driver and to hold the 2.1 V BOOT-PH UVLO margin. 10 nF gives a tenfold smaller reservoir (the 10 nF value belongs to the older TPS5430), risking gate-drive droop, especially near dropout or at light load. Value is the same in board.kicad_pcb, so it is fitted.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tps54331.pdf",
+    "quote": "requires a 0.1-\u03bcF ceramic capacitor between the BOOT and PH pins"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "hid": "K16"
+ },
+ {
+  "board": "piplc-mainboard",
+  "title": "TPS54331 VIN has no 10 uF ceramic bypass (only 10 nF ceramic plus 2x100 uF electrolytic)",
+  "parts": [
+   "U1",
+   "C1",
+   "C16",
+   "C17"
+  ],
+  "nets": [
+   "+24V"
+  ],
+  "what": "On the +24V net at U1.2 (VIN) the only parts are C1 10nF (ceramic) and C16/C17 100uF/35V aluminium electrolytics (Nichicon UCD1V101, LCSC C134220). The datasheet says the VIN pin must be bypassed with a low-ESR ceramic, typically 10 uF X5R/X7R, placed at the VIN pin and catch-diode anode, with electrolytic only as additional bulk. No such ceramic is present, so the switching-edge input ripple is carried by electrolytics.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tps54331.pdf",
+    "quote": "The VIN pin must be bypassed to ground with a low-ESR ceramic bypass capacitor."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "hid": "K17"
+ }
+]

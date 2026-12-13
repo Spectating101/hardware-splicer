@@ -1,0 +1,68 @@
+[
+ {
+  "id": "K12",
+  "board": "inkplate-10",
+  "verdict": "reduced margin",
+  "confidence": "high",
+  "impact": "VBAT has 2.2 uF nominal (0603 MLCC; about 1.2-1.6 uF left at 4.2 V DC bias) against the 4.7 uF Microchip recommends. Microchip also says the part is stable with or without a battery, so this is not a requirement. The cost is less phase margin in constant-voltage mode with no battery fitted, or with long or inductive battery leads. A worn or salvaged cell with high ESR, a flaky protection board or long leads moves it toward ringing on VBAT or a flickering STAT LED. Damage is unlikely because VBAT feeds nothing while USB is present (Q7 is off and the load runs from SW_IN through D10). Not part of the claim: VUSB input decoupling is only C20 100 nF.",
+  "schematic_evidence": "U4 MCP73831T SOT-23-5: pin3 VBAT -> VBAT, pin4 VDD -> VUSB, pin5 PROG -> R32 2k49. VBAT : C24.1(+)[DNP 2917C] C25.2[2u2 0603] K1.8 K4.1(JST) PAD1.1 Q5.2(S) Q7.3(D) R29.2 U4.3. No other capacitor on VBAT. Q7 SSM3J358R gate = VUSB, so the SW_IN load caps are isolated from VBAT while charging.",
+  "datasheet_evidence": {"url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf", "quote": "a minimum capacitance of 4.7 µF is recommended to bypass the VBAT pin to VSS"},
+  "built_board_evidence": "PCB: U4 SOT-23-5 with pad3 = VBAT; C25 value 2u2 0603 is fitted (pad2 VBAT); C24 2917C footprint has value DNP. The released V1.3.1 BOM lists 'C26,C31,C25,C37,C46,C28 0603C 2u2' and 'C24,C49 2917C DNP' (V1.1.1 BOM is the same).",
+  "public_evidence": "V1.3.1 (the ref) is the newest hardware revision. The CAD change log through v1.3.0 has no charger or VBAT capacitor change. The only charging issue (Inkplate-Arduino-library #188, 'Inkplate 10 not charging') was put down to a faulty or damaged charger IC, not to oscillation. None of the public evidence points at the VBAT capacitance."
+ },
+ {
+  "id": "K14",
+  "board": "sparkfun-gnssdo",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "The external 10 MHz input squarer U17 runs from 2.8 V, so its guaranteed common-mode limit is 1.6 V at 25 C and 1.5 V from -40 to 85 C. Both inputs are biased at 1.8 V, which is exactly the typical limit, and the switching point sits there. Correct switching is therefore not guaranteed across parts and temperature: expect possible missed edges, longer propagation delay or jitter on the external reference, worst outdoors and cold. SparkFun's quoted -14 dBm detection level shows typical parts work on the bench. The fault only affects the optional 10MHz IN mode; the default TCXO path does not use U17. GNSSDO_Plus keeps the 1.8 V bias but moves the same squarer to 3.3V_A, where VCC-1.2 = 2.1 V.",
+  "schematic_evidence": "U17 LMV7219M5 (SOT-23-5 DBV; TI pinout 1 OUT, 2 V-, 3 +IN, 4 -IN, 5 V+): pin5 -> 2.8V (U2.N23 2V8_OUT), pin4 -> Net-(U17--) : C76 1nF, D16/D18 BAS16 clamps, R56 1k -> 1.8V. pin3 -> Net-(U17-+) : R57 1k -> 1.8V, R52 100k to OUT (hysteresis of about +/-20 mV around 1.8 V). OUT -> R58 1k / R59 1k -> 10MHz_IN_1.8V -> SW5.1 -> REF_IN.",
+  "datasheet_evidence": {"url": "https://www.ti.com/lit/ds/symlink/lmv7219.pdf", "quote": "When both inputs are outside the common mode voltage range, current saturation occurs in the input stage, and the output becomes unpredictable."},
+  "built_board_evidence": "PCB: U17 LMV7219M5 is fitted (attr smd, not DNP), pad5 = 2.8V, pad3 = Net-(U17-+), pad4 = Net-(U17--). R56 and R57 1k are fitted with pad1 = 1.8V. At V+ = 2.7 V the datasheet table gives VCM max as VCC-1.2 V minimum and VCC-1 V typical, or VCC-1.3 V from -40 to 85 C.",
+  "public_evidence": "GNSSDO_Plus at the same ref (kicad-cli netlist): U17/U20/U23/U24 LMV7219M5 V+ = 3.3V_A from U25 AP2112K-3.3, with U17 -IN still biased by R56 1k to 1.8V. The newer product raised the comparator supply and kept the bias. SparkFun docs (hardware_overview.md) give the 10MHz input as 'detection level -14dBm, max supported level +12dBm'. No GitHub issue covers it; the repo has only 3 issues, all firmware."
+ },
+ {
+  "id": "K15",
+  "board": "sparkfun-gnssdo",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "In the default 10MHz switch position (OUT), the on-board TCXO reaches mosaic-T REF_I as a full-swing square wave of about 1.76-1.84 Vp-p: 74LVC2T45 B side on 1.8V, then 33R into 33 pF plus the 8 pF input, a pole near 118 MHz. Septentrio lists 1.7 Vp-p as an absolute maximum for REF_I, not just an operating limit, so the board runs continuously about 0.1 V (6-8%) over it. No field failures are known and the product works, but it carries a permanent stress on an expensive module. The external-input path was correctly halved with R58/R59 1k/1k (2.8 V to 1.4 Vp-p), and GNSSDO_Plus feeds REF_I through a 1k/1k divider from a 3.3 V comparator (about 1.65 Vp-p).",
+  "schematic_evidence": "U14 74LVC2T45DC: VCCA pin1 = 3.3V_P, VCCB pin8 = 1.8V (U2.AC4 1V8_OUT), DIR = 3.3V_P (A->B), 1A pin2 = 10MHz (TCXO), 1B pin7 -> R30 33R -> 10MHz_1.8V : C55 33pF, SW5.3(C). SW5.2(B) -> REF_IN -> U2.AC17 (mosaic pin table: AC17 = REF_I). The other pole switches together: SW5.5(B) 10MHz_IN_OUT <-> SW5.6(C) 10MHz_OUT. The OUT position therefore routes the TCXO to REF_I with no divider.",
+  "datasheet_evidence": {"url": "https://cdn.sparkfun.com/assets/0/8/6/9/1/mosaic_hardware_manual_v1.9.0.pdf", "quote": "REF_I level                    See 4.7                              1.7             Vp-p"},
+  "built_board_evidence": "PCB: U14 (pad7 Net-(U14-1B), pad8 1.8V), R30 33, C55 33pF and SW5 are all fitted (attr smd, no DNP), and SW5 pads match the netlist. The quoted row is in manual section 3.3 'Absolute Maximum Ratings' ('should never be exceeded, even momentarily'). 1V8_OUT is 1.764-1.836 V. SparkFun docs tell users to leave the 10MHz switch in OUT unless an external clock is supplied, so this is the normal operating state.",
+  "public_evidence": "GNSSDO_Plus at the same ref: U2.AC17 REF_IN = 10MHz_Mosaic : R77 1k (from R76 33R/C83 33pF from comparator U24 on 3.3V_A) and R78 1k to GND, a divide-by-2 that lands inside 0.5-1.7 Vp-p. This looks like a design-level correction in the successor. No GitHub issue."
+ },
+ {
+  "id": "K16",
+  "board": "duet3-expansion-1hcl",
+  "verdict": "reduced margin",
+  "confidence": "high",
+  "impact": "The effective load is about 22*22/44 plus pin and stray capacitance, roughly 13-16 pF, against the crystal's 18 pF CL. That pulls the 25 MHz crystal roughly +10-25 ppm high (C1 of a few fF), on top of its +/-10 ppm tolerance. The effect is negligible: CAN-FD tolerates thousands of ppm and RRF time-syncs expansion boards over CAN. The lighter load actually raises oscillator start-up margin. A salvaged or aged crystal adds only a few ppm of drift and does not change that conclusion. Duet3D kept 22 pF in v2.0/v2.0a.",
+  "schematic_evidence": "X1 CRYSTAL_4PIN, Part Number 'TSX-3225 25.0000MF10P' (Epson pins 1/3 crystal, 2/4 GND): pin1 -> /Processor/XIN : C46 '22p 16V 5% C0G,NP0' (C0402C220J4GACTU), U1.23 PA14. pin3 -> /Processor/XOUT : C45 22p C0G, U1.24 PA15 (ATSAME51G19A XIN/XOUT).",
+  "datasheet_evidence": {"url": "https://www.digikey.ca/en/products/detail/epson/TSX-3225-25-0000MF10P-C3/5260878", "quote": "25 MHz ±10ppm Crystal 18pF 40 Ohms"},
+  "built_board_evidence": "PCB: X1, C45 and C46 are all fitted (attr smd) with pads on XIN/XOUT/GND as in the netlist. The released BOM v1.0a_AA-02-01_20230515c lists 'C45, C46 22p 16V 5% C0G,NP0 C0402C220J4GACTU' and 'X1 25MHz TSX-3225 25.0000MF10P'. The v2.0a schematic PDF still shows 25MHz with 22p.",
+  "public_evidence": "Issue #1 'Oscillator' (2023-12-03, RudolphRiedel): 'this crystal has a load capacitance of 18pF and using the \"Load Capacitance Equation\" ... using 27pF would be a bit more apropriate. This is only a minor deviation'. Closed 2026-08-10 by T3P3, who answered only about CAN bitrate and crystal choice ('for coherence across our designs') and did not change the capacitors."
+ },
+ {
+  "id": "K17",
+  "board": "sgb-plus-mbc5",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "For builders who populate Group C (Si5351 clock option) with the README-specified NCP161ASN330T1G, the LDO output has only 0.2 uF nominal (two 0603 0.1 uF), 3.5x below onsemi's 0.7 uF minimum effective capacitance for stability. The regulator may oscillate or ring and inject noise or jitter into the Si5351 that clocks the SGB CPU. The board may still appear to work at light load, but stability is not guaranteed. The fault does not apply if the TLV71333P named in the schematic symbol is fitted (cap-free stable), or if Group C is left unpopulated. Fix: put 1 uF X5R/X7R on +3.3V.",
+  "schematic_evidence": "U11 (symbol TLV71333PDBV, SOT-23-5): pin1 IN and pin3 EN -> +5V (C30 1u), pin2 GND, pin4 NC, pin5 OUT -> +3.3V : C31 0.1u, C32 0.1u, Q1/Q2 BSS138 gates, R23/R24 10k, U12 Si5351A VDD/VDDO. No other capacitor on +3.3V. NCP161 SOT23-5 pinout (1 IN, 2 GND, 3 EN, 4 NC, 5 OUT) matches the footprint.",
+  "datasheet_evidence": {"url": "https://www.onsemi.com/pdf/datasheet/ncp161-d.pdf", "quote": "The NCP161 is designed to remain stable with minimum effective capacitance of 0.7 µF"},
+  "built_board_evidence": "PCB: U11 footprint on B.Cu (pads 1/3 +5V, 5 +3.3V), C31 and C32 0.1u 0603 on +3.3V, all attr smd with no DNP. The README Group C BOM at the ref lists 'U11 NCP161ASN330T1G SOT-23-5 3.3V Regulator' and 'C31 0.1uF', 'C32 0.1uF'. Group C is optional, and whether the demo board had it populated is not documented.",
+  "public_evidence": "The ref (05bacdde, 2026-08-25) is the latest commit touching SGB-MBC5; the BOM still says NCP161 with 0.1 uF. None of the 4 open repo issues concerns the clock regulator. The main README credits Adafruit's Si5351 breakout as the basis of the clock circuit."
+ },
+ {
+  "id": "K18",
+  "board": "super-dmg-01",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "On the AA contacts (CN3, from a donor DMG), fresh alkalines give about 6.0-6.4 V, above the LPW5209's 2.5-6 V operating range. The claim understated it in one respect: EN (pin 4) sits directly on SW_OUT, which equals the battery voltage when switched on, and EN falls under 'Other pin to GND 6V' absolute maximum. Fresh alkalines therefore push EN over its absolute maximum, and lithium primary AAs (about 1.7-1.8 V per cell, 6.8-7.2 V total) also exceed VIN's 7 V absolute maximum. Partly drained alkalines, NiMH and the 1S LiPo on CN4 are within range. The fix is JP5 bypass with U5 omitted, or a resistor divider or clamp on EN.",
+  "schematic_evidence": "U5 LPW5209B5F-21 (LCSC C517266; datasheet pins 1 VOUT, 2 GND, 3 NC, 4 EN, 5 VIN): pin5 -> +BATT : C24 100nF, CN3.1 (AA contacts), CN4.1 (LiPo), H2.5, H4.2 (DMGB_CHRG_HEADER), SW1.2. pin4 EN -> SW_OUT : SW1.1 (power switch output), R9 10k to GND, JP5.1. pin1 -> PD_OUT : C25 100nF, CN1.2 VLED, H2.4, JP5.2 (bypass, open by default).",
+  "datasheet_evidence": {"url": "https://uploadcdn.oneyac.com/upload/document/1693788208062_2131.pdf", "quote": "Other pin to GND ---------- 6V"},
+  "built_board_evidence": "PCB: U5 is fitted (attr smd) with pad4 = SW_OUT and pad5 = +BATT. JP5 bypass is a solder jumper excluded from the BOM (open by default). CN3 DMG_BATTERY_PADS is on +BATT. The CPU README BOM lists 'U5 SOT-23-5 Power Distribution' and 'CN3 AA Battery Contacts DMG'. U5 is omitted only 'If using a power board with integrated power distribution'. The datasheet also gives 'VIN Input Voltage 2.5 6 V' and 'Input Voltage to GND 7V'.",
+  "public_evidence": "The ref bf540ddf (2024-04-16) is the latest commit. No issue mentions U5 or the battery voltage (issues #1-#7 cover the link port, LCD connector and audio). The README says the IC 'takes the system load away from the power switch'."
+ }
+]

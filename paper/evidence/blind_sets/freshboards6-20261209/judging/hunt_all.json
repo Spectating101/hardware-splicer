@@ -1,0 +1,724 @@
+[
+ {
+  "board": "duet3-mainboard-6hc",
+  "title": "Duet->SBC buffer U19 powered from 5V_INT in the netlist (hidden VCC pin merges SBC_3.3V into 5V_INT)",
+  "parts": [
+   "U19",
+   "C227",
+   "J48",
+   "U12"
+  ],
+  "nets": [
+   "5V_INT",
+   "SBC_3.3V",
+   "SPI1_MISO_BUFF",
+   "SPI1_DATA_RDY_BUFF"
+  ],
+  "what": "In board.net U19 (74LVC2G34, Duet->SBC buffer) pin 5 VCC and its decoupler C227 pin 1 sit on net 5V_INT (27 nodes), while the Raspberry Pi header's 3.3V pin J48.17 is alone on net SBC_3.3V (1 node). U19 pin 6 drives SPI1_MISO_BUFF -> J48.21 and pin 4 drives SPI1_DATA_RDY_BUFF -> J48.22, which are Pi GPIOs, so the netlist has a 5V-supplied buffer driving 5V highs into 3.3V-only inputs. Cause: the Comms sheet wires U19 VCC to the global label SBC_3.3V, but the 74LVC2G34 symbol's pin 5 is a hidden power_in pin named VCC, and U12 (74HCT2G34) also has a hidden VCC pin that is wired to 5V_INT. Hidden power pins join the implicit global net VCC, so the two rails merge; KiCad 9 ERC on the sheets reports 'Both SBC_3.3V and VCC are attached to the same items' (U19 hidden pin 5) and 'Both 5V_INT and VCC are attached' (U12 hidden pin 5). The shipped copper is correct: board.kicad_pcb has U19 pad 5 and C227 pad 1 on net SBC_3.3V. This is the only netlist-to-PCB net difference on this board.",
+  "impact": "unreliable or out of rating",
+  "on_board": "no",
+  "evidence": [
+   {
+    "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "quote": "Raspberry Pi GPIO pins operate at 3.3 V and aren\u2019t 5 V tolerant."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning",
+  "id": "K01"
+ },
+ {
+  "board": "rcbus-68000-cpu",
+  "title": "No pull-up on the RCBus ~M1 line",
+  "parts": [
+   "J2",
+   "RN1"
+  ],
+  "nets": [
+   "unconnected-(J2-~{M1}-Pad19)",
+   "unconnected-(RN1-R6-Pad7)"
+  ],
+  "what": "The 68000 never drives RCBus ~M1, and nothing on this card terminates it: J2 pin 19 (~M1) is marked no-connect (net unconnected-(J2-~{M1}-Pad19)), while RN1 (4K7 SIP) has three spare resistors (pins 7, 8 and 9 are unconnected). On the backplane, ~M1 floats. Z80-family I/O boards treat ~M1 low together with ~IORQ low as an interrupt acknowledge, so a floating M1 can block or corrupt I/O cycles. The author's errata lists this pull-up as missing and gives a wire fix to a spare RN1 pin.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/MarkD833/RCBUS-68xxx/blob/0543d22803c05f1e0c09b91e3d9e8596d7d59a11/boards/RC101_68000_CPU_Board/README.md",
+    "quote": "Missing 4K7 pullup on the M1 signal - wire link M1 to a spare pin on RN1."
+   },
+   {
+    "url": "https://github.com/MarkD833/RCBUS-68xxx/blob/0543d22803c05f1e0c09b91e3d9e8596d7d59a11/boards/RC101_68000_CPU_Board/README.md",
+    "quote": "The M1 signal isn't used and should have a 4K7 pullup resistor (manually added as I forgot it in my release 2.0 board!)"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "later fix upstream",
+  "id": "K02"
+ },
+ {
+  "board": "rcbus-68000-cpu",
+  "title": "~DTACK pull-up (4K7) too weak for the bus",
+  "parts": [
+   "RN1",
+   "U2",
+   "U1"
+  ],
+  "nets": [
+   "/~{DTACK}"
+  ],
+  "what": "/~{DTACK} (U1.10 DTACK, J2.62, and the U2.3 74LS125 tri-state output from the wait-state generator) is pulled up only by RN1 pin 2, one 4K7 element of RN1. When U2 and the other cards release the line, 4K7 against backplane capacitance gives a slow rise, so DTACK can still look asserted at the start of the next bus cycle. The author's errata says the 4K7 is not strong enough and adds a 1K3 in parallel (about 1K total).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/MarkD833/RCBUS-68xxx/blob/0543d22803c05f1e0c09b91e3d9e8596d7d59a11/boards/RC101_68000_CPU_Board/README.md",
+    "quote": "The 4K7 pullup on /DTACK isn't strong enough - solder a 1K3 between RN1 pin 1 & pin 2 to create approx 1K pullup."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "later fix upstream",
+  "id": "K03"
+ },
+ {
+  "board": "olimex-esp32-poe2",
+  "title": "PoE input bulk capacitor rated 63 V on a 57 V PoE rail",
+  "parts": [
+   "C16",
+   "D3",
+   "U6"
+  ],
+  "nets": [
+   "Spare1",
+   "GND"
+  ],
+  "what": "C16 (100uF/63V electrolytic) sits from PoE VDD (net Spare1: LAN_CON1.9 PW+, U6.1 TPS2378 VDD, U5.3/U8.3 buck Vin) to RTN/GND. 802.3at PSEs deliver up to 57 V, which leaves under 10% margin. The TVS across the input, D3 SMAJ58A, does not start conducting until about 64 V, so surges pass above 63 V before it clamps. Olimex's own hardware revision B2 replaces C16 with a 100 V part, citing customer problems; the Rev B schematic in the repo still has the 63 V part.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/OLIMEX/ESP32-POE2/blob/2298e609769a2bdc516b0e3894ee2901db9fcbaa/HARDWARE/Hardware-revision-changes.txt",
+    "quote": "Changed a couple of capacitors due to customer feedback problems:"
+   },
+   {
+    "url": "https://github.com/OLIMEX/ESP32-POE2/blob/2298e609769a2bdc516b0e3894ee2901db9fcbaa/HARDWARE/Hardware-revision-changes.txt",
+    "quote": "c16 changed to 100uF/100V/20%/10x12MM/Ymin;"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "later fix upstream",
+  "id": "K04"
+ },
+ {
+  "board": "ldo-leviathan-v13",
+  "title": "+5V rail fed through series Schottky D20, sits about 0.3 V below 5 V",
+  "parts": [
+   "PS3",
+   "D20",
+   "U12",
+   "U15"
+  ],
+  "nets": [
+   "Net-(D20-A)",
+   "+5V"
+  ],
+  "what": "PS3 (K7805-2000R3) pin 3 OUT drives Net-(D20-A); D20 (BAT60A) pin 2 A = Net-(D20-A), pin 1 K = +5V. Every +5V load (U12 TJA1057 VCC pin 3, U15 74LVC1G17 VCC pin 5, U11 AP2112K IN, fan-voltage jumpers J13-J16 pin 3, J20, J28 neopixel, EXP1.10) gets the 5 V module output minus the BAT60A drop (0.3 V typ / 0.37 V max at 1 A per Infineon datasheet), i.e. about 4.6-4.7 V under load. D20 only ORs against USB VBUS (D10), so the regulated module output never reaches the rail directly. Reported in issue #22 against V1.2 and still present unchanged in V1.3.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/MotorDynamicsLab/Leviathan/issues/22",
+    "quote": "There are reports of 5 V fan and accessory rail (+5V net) outputting around 4,7 V."
+   },
+   {
+    "url": "https://github.com/MotorDynamicsLab/Leviathan/issues/22",
+    "quote": "it has to go through a BAT60A (D20) diode"
+   },
+   {
+    "url": "https://www.infineon.com/dgdl/Infineon-BAT60ASERIES-DS-v01_01-en.pdf?fileId=db3a304313d846880113def70c9304a9",
+    "quote": "IF = 1000 mA"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "issue tracker",
+  "id": "K05"
+ },
+ {
+  "board": "mlab-lion2cell02",
+  "title": "Buck output set to 4.07 V but jumpered onto the +3.3V logic rail",
+  "parts": [
+   "U2",
+   "R10",
+   "R13",
+   "JP1",
+   "R11",
+   "R14",
+   "R15",
+   "J12"
+  ],
+  "nets": [
+   "buck_out",
+   "Net-(U2-FB)",
+   "+3.3V",
+   "/Fuel Gauge/SDA",
+   "/Fuel Gauge/SCL",
+   "Net-(U1-INT)"
+  ],
+  "what": "U2 LMR14050 FB (pin 5) divider is R10 44k2 from buck_out to Net-(U2-FB) and R13 10k to GND. With the LMR14050's 0.75 V reference, buck_out = 0.75 x (1 + 44.2/10) = 4.07 V (the values give 3.25 V only with a 0.6 V reference). JP1 (pin 1 = buck_out, pin 2 = +3.3V) is the only on-board source for the +3.3V net, which carries the SMBus pull-ups R14/R15 (/Fuel Gauge/SDA, /Fuel Gauge/SCL), the INT pull-up R11 and J12 pins 5/6 to the host. Fitting JP1 puts 4.07 V on the host's 3.3 V rail and I2C lines.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lmr14050.pdf",
+    "quote": "The internal voltage reference produces a precise 0.75 V (typical) voltage reference"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K06"
+ },
+ {
+  "board": "mlab-lion2cell02",
+  "title": "NTC fitted in the bq40z50 safety-PTC position, so the FET overtemperature trip can never fire",
+  "parts": [
+   "TH4",
+   "U3"
+  ],
+  "nets": [
+   "Net-(U3-PTC)",
+   "/Fuel Gauge/BAT"
+  ],
+  "what": "U3 BQ40Z50-R2 PTCEN (pin 24) is tied to /Fuel Gauge/BAT, so the safety-PTC function is enabled, and TH4 sits between PTC (pin 23, Net-(U3-PTC)) and BAT as the datasheet shows. But TH4 is NCP21XV103J03RA, a 10 k NTC (BOM: 'negative temperature coefficient'). The PTC input trips only when the resistance exceeds RPTC(TRIP) 1.2-3.95 Mohm. A 10 k NTC falls as it heats and stays far below that over the whole temperature range, so the hardware FET overtemperature protection the schematic note places by the switching FETs is lost.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/bq40z50-r2.pdf",
+    "quote": "The PTC thermistor is connected between the PTC and BAT pins."
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/bq40z50-r2.pdf",
+    "quote": "will trip if the thermistor resistance exceeds the defined threshold"
+   },
+   {
+    "url": "https://github.com/mlab-modules/LION2CELL02/blob/120892ea2abc6267107c93906babf07e167cc145/hw/cam_profi/assembly/LION2CELL02-bom.csv",
+    "quote": "Temperature dependent resistor, negative temperature coefficient"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K07"
+ },
+ {
+  "board": "bitaxe-hex",
+  "title": "Vcore (TPS546D24A output) lacks bulk capacitance on the PCB; the fix capacitors exist only as footprint-less rework parts",
+  "parts": [
+   "U3",
+   "L2",
+   "C155",
+   "C156",
+   "C27",
+   "C28",
+   "C29",
+   "C30",
+   "C151"
+  ],
+  "nets": [
+   "/VDD"
+  ],
+  "what": "/VDD (L2.2 output of U3 TPS546D24A, top of the 3-domain ASIC stack) is decoupled on the board only by ceramics C27/C28/C29 47uF, C30/C151 100uF and C140 330uF (VDD to VDD2). The netlist also lists C155 and C156 (180uF, 16SVPF180M, Device:C_Polarized_US) on /VDD, but both have an empty footprint field and neither is present in board.kicad_pcb. Upstream states v304 regulator is unstable without these added by hand as wire-lead parts across the output ceramics, so the laid-out board as fabricated does not have them.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/blob/e5909785f64ac11794c1a3ce7a91cc48778312b3/readme.md",
+    "quote": "The Vcore regulator output doesn't have enough bulk capacitance, and the regulator won't run in a stable mode."
+   },
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/blob/e5909785f64ac11794c1a3ce7a91cc48778312b3/readme.md",
+    "quote": "v304 is the latest revision but it has a known problem with the Vcore regulator."
+   },
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/pull/50",
+    "quote": "The two external Capacitor will no longer draw in PCB"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "later fix upstream",
+  "id": "K08"
+ },
+ {
+  "board": "bitaxe-hex",
+  "title": "RI input of the last ASIC in the chain (U25) left floating, no pull-up",
+  "parts": [
+   "U25"
+  ],
+  "nets": [
+   "/BM1366-3/RI3"
+  ],
+  "what": "U25 (BM1366, last chip of domain 3 and of the whole chain) pin 22 RI is on net /BM1366-3/RI3 whose only other node is TP61. Every other RI in the chain is driven (U12.22 by U13.7, U13.22 via R55 from the U15D shifter, U18.22 via R77 from U21D, U22.22 by U25.7). The design relies on the ASIC's internal pull-up; a contributor reports that pull-up is not working on certain chip batches (e.g. BM1366AB), making the chain unresponsive, and submitted a 10k pull-up (R80) as the fix (open PR, not merged).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/pull/50",
+    "quote": "Add a pull-up resistor to the RI pin at the end of the chip chain.This is to prevent the board from being unresponsive due to the internal pull-up on certain batches of chips not working."
+   },
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/pull/52",
+    "quote": "only fixes the issue related to the RI pin pull-up resistor of the chip at the end of the communication chain"
+   },
+   {
+    "url": "https://github.com/bitaxeorg/ultraHex/issues/51",
+    "quote": "The communication link failure caused by issues with a specific batch of chips like BM1366AB has been submitted as a PR."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "issue tracker",
+  "id": "K09"
+ },
+ {
+  "board": "bitaxe-hex",
+  "title": "SN74AVC4T774 channel 4 unused but DIR4 and its data inputs left floating",
+  "parts": [
+   "U5"
+  ],
+  "nets": [
+   "Net-(U5-DIR4)",
+   "Net-(U5-A4)",
+   "Net-(U5-B4)"
+  ],
+  "what": "U5 pin 8 DIR4 connects only to TP23, pin 6 A4 only to TP11, pin 11 B4 only to TP22. With DIR4 floating the channel direction is undefined and whichever of A4/B4 is the input floats. TI requires unused data inputs held at VCCI or GND (and DIR is a CMOS control input). Effect is extra supply current / possible oscillation on an unused channel; the used channels 1-3 are wired correctly (DIR1=3V3 A->B for RO, DIR2/DIR3=GND B->A for CI and NRSTI, OE pulled low by R21).",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74avc4t774.pdf",
+    "quote": "All unused data inputs of the device must be held at VCCI or GND to ensure proper device operation."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K10"
+ },
+ {
+  "board": "inkplate-10",
+  "title": "CH340C run from 5 V USB drives 5 V UART levels into the 3.3 V ESP32 RXD0",
+  "parts": [
+   "U3",
+   "R24",
+   "U10"
+  ],
+  "nets": [
+   "VUSB",
+   "/CTRL & COMS/CH_TXD",
+   "RXD",
+   "Net-(U3-V3)"
+  ],
+  "what": "U3 CH340C pin 16 VCC is on VUSB (5 V from K2 via F1) and pin 4 V3 goes only to C22 100n, i.e. the 5 V supply configuration, so its outputs swing to VCC (VOH min VCC-0.5 = 4.5 V). U3 pin 2 TXD (/CTRL & COMS/CH_TXD) reaches U10 ESP32-WROVER pin 34 RXD0 (net RXD) through R24 1k only; the ESP32 input maximum is VDD+0.3 = 3.6 V. The 1k limits clamp-diode current to about 1.4 mA but the input is out of rating, and while USB is connected with the board switched off (Q9 off, 3V3 down) the idle-high TXD back-feeds the unpowered ESP32 through R24. The WCH datasheet calls for 3.3 V supply (V3 tied to VCC) when the connected circuit is 3.3 V.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/datasheets/Dev/Arduino/Other/CH340DS1.PDF",
+    "quote": "When using 3.3V power voltage, connects V3 with VCC, and input 3.3V power voltage. And the other circuit voltage which is connected with CH340 is no more than 3.3V."
+   },
+   {
+    "url": "https://cdn.sparkfun.com/datasheets/Dev/Arduino/Other/CH340DS1.PDF",
+    "quote": "Output Voltage HIGH (output 3mA current) VOH VCC-0.5"
+   },
+   {
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32-wrover-e_esp32-wrover-ie_datasheet_en.pdf",
+    "quote": "VIH High-level input voltage 0.75\u00d7VDD - VDD +0.3 V"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K11"
+ },
+ {
+  "board": "inkplate-10",
+  "title": "MCP73831 VBAT output capacitance 2.2 uF, below the 4.7 uF minimum recommended",
+  "parts": [
+   "U4",
+   "C25",
+   "C24"
+  ],
+  "nets": [
+   "VBAT"
+  ],
+  "what": "U4 MCP73831 pin 3 VBAT is on net VBAT whose only capacitors are C25 2u2 and C24 (value DNP, not fitted). Microchip recommends a minimum 4.7 uF on VBAT for constant-voltage-mode stability, especially with no battery attached; the DNP footprint C24 suggests the extra capacitance was planned.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+    "quote": "a minimum capacitance of 4.7 \u00b5F is recommended to bypass the VBAT pin to VSS"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K12"
+ },
+ {
+  "board": "sparkfun-gnssdo",
+  "title": "Comparator U17 powered from mosaic-T 2V8_OUT, a pin reserved for the module's internal TCXO",
+  "parts": [
+   "U17",
+   "U2",
+   "C70",
+   "C71",
+   "C73",
+   "C74"
+  ],
+  "nets": [
+   "2.8V"
+  ],
+  "what": "U2 (mosaic-T) pin N23 2V8_OUT drives net 2.8V, which supplies U17 (LMV7219) pin 5 V+ (plus decoupling C70/C71/C73/C74 and NO jumpers K.1/N.1/S.1 that can put it on level-shifter VCCB rails). U2 pin M23 2V8_IN is unconnected, i.e. the module runs on the external SiT5358 reference, a mode in which the manual says 2V8_OUT must be left unconnected; in any mode it may not power external devices. The successor GNSSDO_Plus moves every LMV7219 V+ (U17/U20/U23/U24 pin 5) to 3.3V_A.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/assets/0/8/6/9/1/mosaic_hardware_manual_v1.9.0.pdf",
+    "quote": "REF_O and 2V8_OUT are not used and should be left unconnected."
+   },
+   {
+    "url": "https://cdn.sparkfun.com/assets/0/8/6/9/1/mosaic_hardware_manual_v1.9.0.pdf",
+    "quote": "Do not power any external device from"
+   },
+   {
+    "url": "https://github.com/sparkfun/SparkFun_GNSSDO/blob/c94c6482171485d5068008ab97b93c38da8b6605/Hardware/GNSSDO_Plus/SparkPNT_GNSSDO_Plus.kicad_pcb",
+    "quote": "(net 258 \"3.3V_A\")"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K13"
+ },
+ {
+  "board": "sparkfun-gnssdo",
+  "title": "LMV7219 inputs biased at 1.8 V with a 2.8 V supply, above its common-mode range",
+  "parts": [
+   "U17",
+   "R56",
+   "R57"
+  ],
+  "nets": [
+   "Net-(U17--)",
+   "Net-(U17-+)",
+   "1.8V",
+   "2.8V"
+  ],
+  "what": "U17 (LMV7219M5) pin 5 V+ = 2.8V; pin 4 (-IN, Net-(U17--)) is biased through R56 1k to 1.8V and pin 3 (+IN, Net-(U17-+)) through R57 1k to 1.8V. The datasheet guarantees VCM only up to VCC-1.2 V (VCC-1.3 V over temperature), i.e. 1.6 V / 1.5 V here, typical VCC-1.0 V = 1.8 V. Both inputs sit at or beyond the limit, where TI says the output becomes unpredictable. This is the external 10 MHz input squarer. GNSSDO_Plus keeps the 1.8 V bias but raises the comparators' supply to 3.3V_A.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lmv7219.pdf",
+    "quote": "typical input common mode voltage range of \u22120.2 V below the ground to 1 V below Vcc"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lmv7219.pdf",
+    "quote": "When both inputs are outside the common mode voltage range, current saturation occurs in the input stage, and the output becomes unpredictable."
+   },
+   {
+    "url": "https://github.com/sparkfun/SparkFun_GNSSDO/blob/c94c6482171485d5068008ab97b93c38da8b6605/Hardware/GNSSDO_Plus/SparkPNT_GNSSDO_Plus.kicad_pcb",
+    "quote": "(net 258 \"3.3V_A\")"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K14"
+ },
+ {
+  "board": "sparkfun-gnssdo",
+  "title": "Full-swing 1.8 V CMOS clock into mosaic REF_IN exceeds 1.7 Vp-p input limit",
+  "parts": [
+   "U14",
+   "R30",
+   "C55",
+   "SW5",
+   "U2"
+  ],
+  "nets": [
+   "Net-(U14-1B)",
+   "10MHz_1.8V",
+   "REF_IN"
+  ],
+  "what": "The on-board TCXO path: U14 (74LVC2T45, VCCB pin 8 = 1.8V) pin 7 1B -> R30 33R -> 10MHz_1.8V (C55 33pF to GND) -> SW5 pin 3/2 -> REF_IN -> U2 pin AC17 REF_IN. That is a rail-to-rail 0-1.8 V square wave (the 33R/33pF pole is ~146 MHz, so it barely attenuates 10 MHz), while the mosaic manual limits REF_I to 0.5-1.7 Vp-p. GNSSDO_Plus feeds REF_IN (net 10MHz_Mosaic) through a 1k/1k divider (R77/R78).",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/assets/0/8/6/9/1/mosaic_hardware_manual_v1.9.0.pdf",
+    "quote": "The level at the REF_I input has to be between 0.5 and"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K15"
+ },
+ {
+  "board": "duet3-expansion-1hcl",
+  "title": "25 MHz crystal (CL 18 pF) fitted with 22 pF load capacitors",
+  "parts": [
+   "X1",
+   "C45",
+   "C46",
+   "U1"
+  ],
+  "nets": [
+   "/Processor/XIN",
+   "/Processor/XOUT"
+  ],
+  "what": "X1 TSX-3225 25.0000MF10P (BOM) is an 18 pF load-capacitance crystal; C46 (XIN, U1 pin 23 PA14) and C45 (XOUT, U1 pin 24 PA15) are 22 pF C0G. Effective load = 22*22/44 + stray (~3-5 pF) = ~14-16 pF, below 18 pF, so the crystal runs fast by more than its +/-10 ppm tolerance; about 27-30 pF caps would match. Raised in issue #1 and not disputed by Duet3D. CAN tolerance absorbs it, so the effect is small.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/Duet3D/Duet3-Expansion-1HCL/issues/1",
+    "quote": "this crystal has a load capacitance of 18pF"
+   },
+   {
+    "url": "https://www.digikey.ca/en/products/detail/epson/TSX-3225-25-0000MF10P-C3/5260878",
+    "quote": "25 MHz \u00b110ppm Crystal 18pF 40 Ohms"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "issue tracker",
+  "id": "K16"
+ },
+ {
+  "board": "sgb-plus-mbc5",
+  "title": "BOM-specified NCP161 3.3 V LDO has only 0.2 uF on its output (needs >=0.7 uF effective)",
+  "parts": [
+   "U11",
+   "C31",
+   "C32"
+  ],
+  "nets": [
+   "+3.3V"
+  ],
+  "what": "U11 (symbol TLV71333PDBV, but the README BOM specifies NCP161ASN330T1G for U11) pin 5 OUT drives +3.3V, whose only capacitors are C31 0.1u and C32 0.1u (0.2 uF total, less after DC bias). onsemi requires a ~1 uF output capacitor and at least 0.7 uF effective for stability. The TLV713 named in the symbol is cap-free stable, so the defect applies to the part builders are told to fit (Group C clock option).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.onsemi.com/pdf/datasheet/ncp161-d.pdf",
+    "quote": "remain stable with minimum effective capacitance of 0.7"
+   },
+   {
+    "url": "https://github.com/MouseBiteLabs/Super-Game-Boy-Plus/blob/05bacddee1f784c1c0deb7e53070b726eff7798b/SGB-MBC5/README.md",
+    "quote": "NCP161ASN330T1G"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K17"
+ },
+ {
+  "board": "super-dmg-01",
+  "title": "LPW5209 load switch fed from 4xAA battery rail above its 6 V operating limit",
+  "parts": [
+   "U5",
+   "CN3",
+   "SW1"
+  ],
+  "nets": [
+   "+BATT",
+   "SW_OUT",
+   "PD_OUT"
+  ],
+  "what": "U5 (LPW5209B5F-21) pin 5 VIN = +BATT and pin 4 EN = SW_OUT (switched +BATT). +BATT comes from CN3 (DMG_BATTERY_PADS, the original 4xAA compartment), which gives about 6.2-6.4 V with fresh alkaline cells against the LPW5209's 2.5-6 V input range (7 V absolute maximum, so it is not destroyed). The optional 1S LiPo on CN4 is within range.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://uploadcdn.oneyac.com/upload/document/1693788208062_2131.pdf",
+    "quote": "2.5V to 6V Input Voltage"
+   },
+   {
+    "url": "https://en.wikipedia.org/wiki/Game_Boy",
+    "quote": "The original Game Boy was powered internally by four AA batteries."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K18"
+ },
+ {
+  "board": "mlab-solarminibat01",
+  "title": "TPS63060 runs below its rated minimum input voltage for most of the LTO battery range",
+  "parts": [
+   "X1",
+   "BT1"
+  ],
+  "nets": [
+   "/battery_pack/Battery+",
+   "+3V3"
+  ],
+  "what": "X1 TPS63060 VIN (X1.2) and EN (X1.3) sit directly on /battery_pack/Battery+, which is BT1.1 (4x LTO1865 cells in parallel, max charge set by R22/R23 on the SPV1040 VCTRL to about 2.69 V). The LTO cell is 2.40 V nominal, with a 2.60-2.30 V discharge plateau and 1.85-2.75 V operating range, but the TPS63060 is rated for VIN 2.5-12 V, needs 2.5 V to start, and has a falling UVLO of 1.8-2.2 V. The 3.3 V rail (X1.9 -> +3V3, which also powers U1 BQ34Z100 REGIN/CE and U2) therefore runs outside the converter's rated input range for most of the usable charge. Once it drops out, it does not restart until the battery is back above about 2.5 V.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tps63060.pdf",
+    "quote": "Input voltage range: 2.5 V to 12 V"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tps63060.pdf",
+    "quote": "Minimum input voltage for startup"
+   },
+   {
+    "url": "https://github.com/mlab-modules/SOLARMINIBAT01/blob/cea323a1725ca016654e9e0b161a91d875b0387e/doc/datasheets/GWL_LTO1865_Rechargeable.pdf",
+    "quote": "The discharge with long linear voltage level (2.60 V to 2.30 V)"
+   },
+   {
+    "url": "https://github.com/mlab-modules/SOLARMINIBAT01/blob/cea323a1725ca016654e9e0b161a91d875b0387e/doc/datasheets/GWL_LTO1865_Rechargeable.pdf",
+    "quote": "Nominal voltage (V) 2.40 V"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K19"
+ },
+ {
+  "board": "mlab-solarminibat01",
+  "title": "SPV1040 XSHUT pulled to 3.3 V, above its VOUT-referenced absolute maximum",
+  "parts": [
+   "U3",
+   "R18",
+   "R2",
+   "U1"
+  ],
+  "nets": [
+   "/fuel_gauge/CHARGE_CTRL",
+   "Net-(U3-XSHUT)",
+   "Net-(D10-K)",
+   "+3V3"
+  ],
+  "what": "U3.8 (XSHUT) is driven through R18 1k from /fuel_gauge/CHARGE_CTRL, which R2 47k pulls up to +3V3 (U1.12 P5/HDQ is open drain). U3.4 VOUT (Net-(D10-K)) is tied to the battery through R21 0R, so it sits at 1.85-2.8 V. The SPV1040 absolute maximum for XSHUT is VOUT, so in the normal enabled state XSHUT is about 0.5-1.4 V above its limit. The current is limited to microamps by the 48k path, but the rating is broken.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.st.com/resource/en/datasheet/spv1040.pdf",
+    "quote": "XSHUT Analog input [-5.5, VOUT]"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K20"
+ },
+ {
+  "board": "mch2022-badge",
+  "title": "BNO055 BL_IND output and DNC pins 15/16 tied to ground",
+  "parts": [
+   "U8"
+  ],
+  "nets": [
+   "GND"
+  ],
+  "what": "U8 BNO055 pin 10 (BL_IND, a digital output), pin 15 (PIN15) and pin 16 (PIN16) are on GND in the netlist and on the PCB. The datasheet pin table marks all three 'DNC', and Bosch's I2C connection diagram routes BL_IND out as a signal and leaves PIN15/PIN16 open. If the sensor's internal MCU drives BL_IND high (bootloader indication), it is driving straight into ground.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf",
+    "quote": "BL_IND Digital Out Boot loader indicator DNC"
+   },
+   {
+    "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf",
+    "quote": "PIN15 -- Do not connect"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K21"
+ },
+ {
+  "board": "mch2022-badge",
+  "title": "BNO055 CAP pin capacitor is 100 nF, but Bosch's diagrams show 1 uF",
+  "parts": [
+   "U8",
+   "C27"
+  ],
+  "nets": [
+   "/I2C peripherals/BNO055_CAP"
+  ],
+  "what": "U8.9 (CAP) goes to C27 = 100n. All three BNO055 connection diagrams (I2C, UART, HID-I2C; Figure 9 for I2C) show 1 uF on the CAP pin.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf",
+    "quote": "Figure 9: I2C connection diagram"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K22"
+ },
+ {
+  "board": "olimex-rp2350pc",
+  "title": "PWR_SENS divider feeds about 3.4 V into an RP2350 ADC pin even when IOVDD is off",
+  "parts": [
+   "R34",
+   "R35",
+   "U3"
+  ],
+  "nets": [
+   "/GPIO46\\PWR_SENS",
+   "+5V_USB",
+   "+3.3V"
+  ],
+  "what": "R34 2.2k from +5V_USB to /GPIO46\\PWR_SENS and R35 4.7k to GND put 5.0-5.25 V x 4.7/6.9 = 3.41-3.58 V on U3.57 (GPIO46, an ADC pin, not fault-tolerant). +5V_USB is the USB-PWR1/D1 VBUS before the PWR_ON/OFF1 switch, while +3.3V (IOVDD) comes from U4 after the switch. With USB plugged in and the switch off (for example while charging), the pin sits at about 3.4 V with IOVDD = 0 V, far above the IOVDD + 0.5 V absolute maximum, so it back-powers the IOVDD rail through the ESD diodes (about 2 mA through R34). When on, IOVDD is 3.245 V (R25/R26), so the pin is still above IOVDD and the ADC clips. BAT_SENS (R36/R37 470k from VBAT, U3.58) has the same unpowered-pin problem at microamp level.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+    "quote": "the voltage on the ADC analogue inputs must not exceed IOVDD"
+   },
+   {
+    "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+    "quote": "Voltages greater than IOVDD will result in leakage currents through the ESD protection diodes"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K23"
+ },
+ {
+  "board": "olimex-rp2350pc",
+  "title": "Mono ES8311 differential outputs wired as left/right, so the channels are antiphase copies",
+  "parts": [
+   "U8",
+   "C74",
+   "C75",
+   "R81",
+   "R82",
+   "U11",
+   "HEADSETS1"
+  ],
+  "nets": [
+   "Net-(U8-OUTP)",
+   "Net-(U8-OUTN)",
+   "/HP-L",
+   "/HP-R",
+   "/AMP-L",
+   "/AMP-R"
+  ],
+  "what": "U8 ES8311 has a single DAC with a differential output. U8.12 OUTP goes through C74 to /HP-L (HEADSETS1.2) and through C76/R81 to /AMP-L (U11.7 INL). U8.13 OUTN goes through C75 to /HP-R (HEADSETS1.3) and through C78/R82 to /AMP-R (U11.10 INR). Both headphone channels and both PAM8003 speaker channels therefore get the same signal in opposite polarity, against a common ground. The advertised stereo is not possible from the codec, and the two outputs cancel when summed acoustically.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/OLIMEX/RP2350pc/issues/2",
+    "quote": "the left and right outputs would simply be the same audio signal of opposite polarities"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "issue tracker",
+  "id": "K24"
+ }
+]

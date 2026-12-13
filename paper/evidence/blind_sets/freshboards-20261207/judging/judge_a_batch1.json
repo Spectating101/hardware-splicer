@@ -1,0 +1,272 @@
+[
+ {
+  "id": "F01",
+  "board": "glider-mainboard",
+  "verdict": "real defect",
+  "impact": "Q6 gate oxide sees about -12.5 V to -15.2 V against a +/-12 V absolute maximum whenever VN is up and VCOM is disabled (each power-up/power-down window); no functional failure is evidenced, it is a reliability/overstress margin issue.",
+  "schematic_evidence": "board.net: Q6 AO3400A pin1 G=Net-(Q6-G) with Q7.3 and R62.1; pin2 S=Net-(Q6-S) with U11.3 and U11.4 (LM321 inverting input and output, a buffer); R62 100K pin2=-VN; Q7 AO3401A S=+3V3, D=Net-(Q6-G). U26 LGS5145 GND pin2 on -VN, FB net with R88 390K to GND and R89 22K to -VN, so |VN| = 0.812*(412/22) = 15.2 V. U11 + input = R27 22K from VCOM_DAC and R26 100K to -VN, so VCOM = 0.82*Vdac - 2.74 V (about -2.7 V to 0 V for a 0 to 3.3 V DAC). With Q7 off the gate is at -VN; Vgs = -15.2 - (-2.74..0) = -12.5 to -15.2 V.",
+  "datasheet_evidence": {
+   "url": "https://www.aosmd.com/res/datasheets/AO3400A.pdf",
+   "quote": "Gate-Source Voltage VGS \u00b112 V"
+  },
+  "built_board_evidence": "board.kicad_pcb: Q6 AO3400A pads 1/2/3 = Net-(Q6-G)/Net-(Q6-S)/-VCOM; Q7, R62, U11, U26 all fitted (attr smd, no DNP). Firmware fw/User/power.c power_on_epd(): VCOM_EN=1 (disabled), waits until VN is -14..-16 V, then enables positive rails, then VCOM_EN=0. power_off_epd() disables VCOM first, then drops rails. So the over-rating condition occurs on every EPD power cycle for hundreds of ms.",
+  "public_evidence": "Repo Modos-Labs/Glider: ref ed94ef7 is the head of main (compare ahead 0, behind 0 on 2026-12-07); no issue or later commit touches Q6/VCOM gate.",
+  "confidence": "high",
+  "notes": "Second datasheet: LGS5145 (Legend-Si) pin table 'FB ... internal comparator voltage of 0.812V' https://atta.szlcsc.com/upload/public/pdf/source/20250724/DE8CD5CA2FBB4AF409568B4F1BC3DD61.pdf confirms the checker's 0.81 V assumption. Firmware itself requires VN between -14 and -16 V. Impact is stress, not an observed fault; many AO3400A parts survive 15 V Vgs briefly but that is outside the guaranteed rating."
+ },
+ {
+  "id": "F02",
+  "board": "glider-mainboard",
+  "verdict": "not a defect",
+  "impact": "None: the AUX polarity swap is done inside the PTN3460 by firmware, driven from the same orientation signal as the main-lane mux.",
+  "schematic_evidence": "board.net confirms the wiring: C112 pin1=/dp_in/SBU1 pin2=/dp_in/DPAUXN (U19.1 AUX_N); C111 pin1=/dp_in/SBU2 pin2=/dp_in/DPAUXP (U19.2 AUX_P); U18 CBTL02043A SEL pin9=TYPEC_ORI (U3.69). So the SBU wiring is fixed, but no analog AUX mux exists because the swap is in U19.",
+  "datasheet_evidence": {
+   "url": "https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/other/5750/1/AN11128_V1.9.pdf",
+   "quote": "1 = AUX P/N swapping enabled (PTN3460 programming guide, register 0x80 bit 1)"
+  },
+  "built_board_evidence": "board.kicad_pcb has the same nets (C111/C112 pads, U18 SEL=TYPEC_ORI). Firmware fw/User/usbpd/usb_mux.c usb_mux_set(): gpio_put(TYPEC_ORI, polarity ^ TYPEC_MB_ORI_INV); ptn3460_set_aux_polarity(polarity ^ TYPEC_AUX_ORI_INV). fw/User/ptn3460.c writes register 0x80 = 0x02 ('Enable AUX reverse') when reversed.",
+  "public_evidence": "No issue about AUX orientation; issues #15/#16 (closed) cover DP wake and PTN3460 safeguards. README line 869 says the MCU remaps lanes by cable orientation.",
+  "confidence": "high",
+  "notes": "The claim ('AUX is not switched') is wrong because the checker looked only for a hardware mux. Not verified: that TYPEC_AUX_ORI_INV=0 is the correct polarity on a real cable for both orientations (needs a bench test). PTN3460 register map taken from NXP AN11128 (programming guide), not the datasheet proper; AN11606 (PTN3460I) says the same."
+ },
+ {
+  "id": "F03",
+  "board": "glider-mainboard",
+  "verdict": "real defect",
+  "impact": "Q7 gate has no defined level while PA3 is in its reset (analog, high-impedance) state, so Q6 (VCOM switch) can be driven on in an undefined way before firmware runs; consequence is limited because the VCOM amplifier and panel rails are also not enabled yet.",
+  "schematic_evidence": "board.net: NET VCOM_EN = {R63.1, U3.25 (PA3)} only; R63 33R pin2 = Net-(Q7-G) = {Q7.1} only; Q7 AO3401A S=+3V3 D=Net-(Q6-G). No resistor from the gate net to +3V3.",
+  "datasheet_evidence": {
+   "url": "https://manuals.plus/_st/rm0433-reset-and-clock-control-manual",
+   "quote": "During and just after reset, the alternate functions are not active and most of the I/O ports are configured in analog mode."
+  },
+  "built_board_evidence": "board.kicad_pcb: R63 pad1=VCOM_EN, pad2=Net-(Q7-G), Q7 pad1=Net-(Q7-G); no other pad on those nets. Firmware only drives PA3 (gpio_put(VCOM_EN,1)) at the start of power_on_epd(), after boot.",
+  "public_evidence": "Glider head of main is the ref; no later fix, no issue. Issue #18 (closed) 'MCU resets continuously' shows reset states do occur in the field but is about FPGA bitstream, not this.",
+  "confidence": "low",
+  "notes": "Schematic fact is certain. Datasheet quote is from a mirror of ST RM0433 (secondary host; the register reset tables are authoritative). Real-world effect not measured: also depends on EPD_PWR_EN (see F04) because U11 is powered from +5V_EPD. Could be argued 'harmless' if all rails are off at reset; no project file says so."
+ },
+ {
+  "id": "F04",
+  "board": "glider-mainboard",
+  "verdict": "real defect",
+  "impact": "During MCU reset/boot the enable inputs of the EPD load switches float, so the e-paper supplies may switch on (or not) in an undefined order; the project's own firmware sequences negative rails before positive.",
+  "schematic_evidence": "board.net: EPD_PWR_EN = {R22.1, U21.9 (INA3221 CRITICAL, open collector), U6.4 (MT9700 EN)}; R22 1K pin2 = Net-(U3-PE11)={U3.41}. EPD_POS_EN = {U3.42 (PE12), U7.B2, U8.B2} (TPS22914BYFPR ON pins). No pull-down on either net.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps22914.pdf",
+   "quote": "B2 ON I Active high switch control input. Do not leave floating"
+  },
+  "built_board_evidence": "board.kicad_pcb: same pads only (R22, U21.9, U6.4 on EPD_PWR_EN; U3.42, U7.B2, U8.B2 on EPD_POS_EN); U6, U7, U8 fitted. Firmware power_off_epd/power_on_epd drives PE11 (EPD_PWREN) and PE12 (EPD_POSEN) only after boot; power_on_epd requires VN in -14..-16 V before enabling EPD_POSEN.",
+  "public_evidence": "No upstream change; ref is head of main.",
+  "confidence": "medium",
+  "notes": "TI says the pin must not float. The schematic names TPS22914BYFPR but the datasheet link in the schematic is Diodes AP22913, which says nothing about floating; MT9700 datasheet (Aerosemi Rev2.1) only says 'EN: Enable input, logic high turns on power switch', no floating warning. Consequence unmeasured: STM32H7 reset state is analog high-Z so level is leakage-defined."
+ },
+ {
+  "id": "F05",
+  "board": "healthypi-move-main",
+  "verdict": "real defect",
+  "impact": "Source sees roughly 2.55 k instead of 5.1 k Rd on CC1/CC2 if the nPM1300 Rd is always connected; default-USB (80 uA Rp) sources would see about 0.20 V, below the 0.25 V minimum for Rd, so attach or current detection from such sources may misbehave. Charging on high-current sources probably still works.",
+  "schematic_evidence": "board.net: R28 5.1K pin1 = CC1 {J2.A5, U$5.23}, pin2 = GND; R26 5.1K pin1 = CC2 {J2.B5, U$5.24}, pin2 = GND. U$5 is NPM1300-QEAA-R5X5 (pins 23 CC1, 24 CC2).",
+  "datasheet_evidence": {
+   "url": "https://docs.nordicsemi.com/r/rB10PbOjrqd7xv9UvDPlFQ/ge87WkK4RabK6CwXQhDHSQ",
+   "quote": "These pins must be connected directly to the USB connector for detection to happen. (electrical table: Rd pull-down on CC1/CC2 5.1 kOhm)"
+  },
+  "built_board_evidence": "board.kicad_pcb: R28 and R26 5.1K fitted (no DNP) on CC1/CC2 nets. No BOM or gerber for the v12 main board in the repo, so population is from the PCB only. Firmware does not read the CC detection result (fixed vbus-limit-microamp = 500000 in dts).",
+  "public_evidence": "Repo head equals ref (compare 0/0); no issue mentions CC resistors; product ships and charges (README), which does not test default-USB attach.",
+  "confidence": "medium",
+  "notes": "Quote taken from a search-result excerpt of the Nordic docs; the page itself would not load for me, so I could not read whether the internal Rd is always connected or switched. If it is switched off until VBUS is seen, the parallel pair only matters during attach detection. Type-C Rd tolerance not re-quoted here."
+ },
+ {
+  "id": "F06",
+  "board": "healthypi-move-main",
+  "verdict": "could not verify",
+  "impact": "If the 3V rail collapses to near 0 V in ship mode and stays low-impedance, R8 would hold SHPHLD low and re-wake the PMIC; if the rail floats or charges through R8 nothing happens.",
+  "schematic_evidence": "board.net: U$5 pin15 SHPHLD = net SW3 {MDBT1.30, R8.2, SW1.2}; R8 10K pin1 = 3V; U$5 pin1 VOUT1 = 3V and pin12 VDDIO = 3V; BUCK1 firmware = 3.0 V (boards/.../nrf5340_cpuapp_common.dtsi 'BUCK1 is 3V, used to power the MCU').",
+  "datasheet_evidence": {
+   "url": "https://devzone.nordicsemi.com/f/nordic-q-a/123944/npm1300-does-not-exit-ship-hold-mode-when-shphld-button-pressed-or-vbus-connected",
+   "quote": "the SHPHLD should be pulled to VBAT in ship mode though the internal pull-up resistor."
+  },
+  "built_board_evidence": "board.kicad_pcb: R8 10K fitted between 3V and SW3. Firmware hpi_hw_pmic_off() calls regulator_parent_ship_mode() as the single power-off path (hw_module.c:454), so the case is exercised on every deliberate power-off; no BUCK active-discharge property is set in the devicetree.",
+  "public_evidence": "No issue or changelog entry in healthypi-move-fw reports unwanted wake from ship mode (searched issues, CHANGELOG, KNOWN_ISSUES); PR #170 notes on-device behaviour not fully verified.",
+  "confidence": "low",
+  "notes": "Could not get the nPM1300 product spec text for the SHPHLD pull-up value/supply (Nordic page not loadable; PDF URL returned HTML), only a Nordic staff forum statement. Outcome depends on the 3V rail residual impedance after the buck stops and on whether BUCK pull-down is enabled (register default unknown to me). Not enough to call defect or non-defect."
+ },
+ {
+  "id": "F07",
+  "board": "healthypi-move-main",
+  "verdict": "could not verify",
+  "impact": "If PPG_POWER is ever energised from the sensor connector while USB is attached, current can reach the USB-C SBU pins through the body diode and D8 regardless of the gate; whether PPG_POWER is a source, and what is on SBU, is not in the files.",
+  "schematic_evidence": "board.net: Q2 SI2323DS pin3 D=PPG_POWER {J3.19}, pin2 S=Net-(Q2-S) {D8.A}, pin1 G=VUSB2; D8 BAT20J C=/SBU {R2.2 (0R to J2.B8), R4.2 (0R to J2.A8)}. Topologically the claim is right: a P-MOSFET body diode conducts drain to source, and D8 allows anode (Q2.S) to cathode (SBU).",
+  "datasheet_evidence": {
+   "url": "https://www.vishay.com/docs/72024/si2323ds.pdf",
+   "quote": "Diode Forward Voltage VSD IS = - 1.0 A, VGS = 0 V  - 0.7  - 1.2 V"
+  },
+  "built_board_evidence": "board.kicad_pcb: Q2, D8 fitted; D8 pads carry no net in the PCB file (pin names A/C in the schematic symbol do not match footprint pads 1/2) but F.Cu tracks join pad2-side to Net-(Q2-S) and pad1-side to the SBU net, so it is wired as in the netlist.",
+  "public_evidence": "J3.19 PPG_POWER connects off-board; the repo's KiCad bottom-board schematic is empty (133 bytes) and the Eagle bottom/finger-sensor schematics contain no PPG_POWER net, so the source and the intended function are unknown.",
+  "confidence": "low",
+  "notes": "Pure circuit logic supports the claim, but 'defect' needs the direction and level of PPG_POWER and what an external device does on SBU. No main-board source drives PPG_POWER. The Q2 gate being on VBUS suggests the designer intended to isolate SBU while USB is attached, which the body diode defeats whenever PPG_POWER is high. Revisit if the sensor-board schematic is found."
+ },
+ {
+  "id": "F08",
+  "board": "healthypi-move-main",
+  "verdict": "could not verify",
+  "impact": "CLKOE floats; CLKOUT is not connected on this board, so even if the RTC enables its output the effect is a few extra nA to uA of switching current at most (unmeasured).",
+  "schematic_evidence": "board.net: U2 RV-8263-C7 pin3 CLKOE = Net-(U2-CLKOE) {R18.1, R20.2}; R18 value 'DNP' pin2=3V; R20 value 'DNP' pin1=GND; U2 pin6 CLKOUT = unconnected.",
+  "datasheet_evidence": {
+   "url": "https://static.chipdip.ru/lib/416/DOC012416216.pdf",
+   "quote": "3 CLKOE Clock Output Enable (pin table; no pull-up or floating statement in this extract)"
+  },
+  "built_board_evidence": "board.kicad_pcb: R18 and R20 carry value DNP (not fitted); U2 pad3 only on Net-(U2-CLKOE). So CLKOE is floating on the built board.",
+  "public_evidence": "No change upstream; ref is head of main.",
+  "confidence": "low",
+  "notes": "The Micro Crystal application manual (where an internal pull on CLKOE would be stated) could not be downloaded, so I could not confirm or refute 'must be tied'. The 4-page datasheet extract gives IDD only for time keeping (190 nA typ). Both strap resistors being DNP looks deliberate but the floating state is real."
+ },
+ {
+  "id": "F09",
+  "board": "healthypi-move-main",
+  "verdict": "not a defect",
+  "impact": "None: 4.7 k on VSET2 selects 1.8 V for BUCK2, matching the +1.8V net.",
+  "schematic_evidence": "board.net: R21 4.7K pin1 GND, pin2 Net-(U$5-VSET2) = U$5 pin16 VSET2; U$5 pin32 VOUT2 = +1.8V.",
+  "datasheet_evidence": {
+   "url": "https://docs.nordicsemi.com/r/bundle/ug_npm1300_ek/page/ug/npm1300_ek/vset.html",
+   "quote": "Table 1: 4.7 kOhm = VOUT1 1.0 V, VOUT2 1.8 V (read only at power-up)"
+  },
+  "built_board_evidence": "board.kicad_pcb: R21 4.7K between GND and VSET2 net. Firmware later sets BUCK2 to 2.0 V over I2C (dtsi regulator-min/max-microvolt = 2000000, comment says 1.8 V), unrelated to the claim.",
+  "public_evidence": "None needed.",
+  "confidence": "high",
+  "notes": "The checker used the VOUT1 column (1.0 V) for a BUCK2 pin. The table was read from the nPM1300 EK user guide page (WebFetch summary), consistent with the Nordic reference examples (47 k = 1.8 V on BUCK1, 150 k = 3.0 V on BUCK2)."
+ },
+ {
+  "id": "F10",
+  "board": "librevna",
+  "verdict": "not a defect",
+  "impact": "None: OVP trip is about 8.2 V against a 6 V output, which is correct.",
+  "schematic_evidence": "board.net: IC1 MIC2253 (MPN MIC2253-06YML) pin9 OVP = VREG6V_OVP {R2.1, R3.2}; R2 4.7k pin2 = VREG6V_SWD; R3 10k pin1 = GND; R4 38.3k FB top from VREG6V_SWD.",
+  "datasheet_evidence": {
+   "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/DataSheets/MIC2253-High-Current-1MHz-High-Efficiency-Boost-Regulator-with-OVP-and-Soft-Start-DS20006070A.pdf",
+   "quote": "For a 5.6V OVP setting, connect the OVP pin directly to the output voltage"
+  },
+  "built_board_evidence": "board.kicad_pcb: R2 4.7k, R3 10k, R4 38.3k fitted with the same nets. With the datasheet formula V_OVP = 1.245 x 67k/15k x (R1+R2)/R2 (R1 4.7k, R2 10k) = 5.56 x 1.47 = 8.2 V; the 5.6 V default is with the pin tied straight to the output.",
+  "public_evidence": "LibreVNA v1.6.5 is a shipped product; no issue about the 6 V rail.",
+  "confidence": "high",
+  "notes": "The checker treated OVP as a 1.245 V comparator pin; the datasheet says the pin has an internal divider (5.6 V fixed threshold when tied to Vout) and an external divider raises it. Equation 4-4 formatting is garbled in the text extraction, but it reduces to the 5.6 V default when the external divider is absent, which fixes the form."
+ },
+ {
+  "id": "F11",
+  "board": "librevna",
+  "verdict": "not a defect",
+  "impact": "None functionally: the real FPGA reset reaches the design through a different net (net label is misleading). PB7 to the reserved CMPCS_B_2 pin is an unused, harmless connection.",
+  "schematic_evidence": "board.net: NET FPGA_RESET = {IC37.45 (STM32G431 PB7), U2.72 (CMPCS_B_2)} as claimed. But NET MCU_FPGA_UNUSED1 = {IC37.43 (PB5), U2.79 (IO_L47P_1)}.",
+  "datasheet_evidence": {
+   "url": "https://classes.engineering.wustl.edu/cse462/images/1/1c/Ug385.pdf",
+   "quote": "CMPCS_B_2 Input Reserved. Leave unconnected or connect High (VCCO_2)."
+  },
+  "built_board_evidence": "board.kicad_pcb: U2 pad72 on net FPGA_RESET (as in netlist). FPGA/VNA/top.ucf: NET \"RESET\" LOC = P79; Software/VNA_embedded/Inc/main.h: FPGA_RESET_Pin = GPIO_PIN_5 on GPIOB; Drivers/FPGA/FPGA.cpp Init(): High(FPGA_RESET) ... Low(FPGA_RESET) then reads the FPGA ID. PB5 to P79 is therefore the reset path that works; PB7 is never configured in main.c.",
+  "public_evidence": "v1.6.5 tag; firmware and FPGA constraints agree with each other.",
+  "confidence": "high",
+  "notes": "AMD pinout 6slx9tqg144pkg.txt: 'P72 2 NA CMPCS_B_2' confirms pin 72 is the reserved config pin (checker correct on that). The conclusion 'reset never reaches the user design' is false. Minor documentation defect: net names FPGA_RESET and MCU_FPGA_UNUSED1 look swapped."
+ },
+ {
+  "id": "F12",
+  "board": "notecarrier-a-v2-3",
+  "verdict": "not a defect",
+  "impact": "None: VACT_GPS_OUT is generated by the Notecard itself whenever its modem is on; it does not depend on VACT_GPS_IN.",
+  "schematic_evidence": "board.net: J6 pin20 VACT_GPS_OUT = {R18.2}; pin22 VACT_GPS_IN = unconnected; R18 200k pin1 = Net-(U5-PON) {R22.2 (100k to GND), U5.6}. Divider gives about 1.1 to 1.33 V on PON from a 3.3 to 4.0 V source.",
+  "datasheet_evidence": {
+   "url": "https://dev.blues.io/datasheets/notecard-datasheet/note-nbgl.md",
+   "quote": "Notecard supplies a 3.3V - 4.0V power supply at VACT_GPS_OUT ... switched on and off with the modem. It's present whenever the modem is powered"
+  },
+  "built_board_evidence": "board.kicad_pcb: R18 200k, R22 100k, U5 BGA725L6 fitted with the same nets (U5 VCC=VIO). Infineon BGA725L6 datasheet: PON on-voltage min 1.0 V.",
+  "public_evidence": "Blues Notecarrier Pi v2.0 datasheet describes VACT_GPS_OUT as powered whenever the modem is on; no board issue found.",
+  "confidence": "high",
+  "notes": "The checker's model (OUT is a switched copy of IN) is wrong: VACT_GPS_IN is only the DC bias fed to the antenna coax. Side observation, not part of the claim: PON sits near 1.1 to 1.3 V against a 1.0 V minimum, so margin is thin once PON input current is drawn (5 to 10 uA typ at 1.8 to 2.8 V). Not tested."
+ },
+ {
+  "id": "F13",
+  "board": "open-book-c1",
+  "verdict": "could not verify",
+  "impact": "Plugging a standard Qwiic/STEMMA QT module into J3 would put module GND on SCL, module 3V3 on the MCU SDA pin and 3V3 on the module SDA pin, likely damaging or at least failing; but nothing says J3 is meant for Qwiic.",
+  "schematic_evidence": "board.net: J3 (value JST-PH4, footprint JST_SH_SM04B-SRSS-TB_1x04 horizontal) pin1 = /RX{slash}SCL {U1.22}, pin2 = /TX{slash}SDA {U1.21}, pin3 = +3V3, pin4 = GND. This is exactly the reverse of Qwiic order and equals the Grove I2C order (SCL, SDA, VCC, GND).",
+  "datasheet_evidence": {
+   "url": "https://www.sparkfun.com/qwiic",
+   "quote": "you must follow the same pinout: GND / 3.3V / SDA / SCL."
+  },
+  "built_board_evidence": "board.kicad_pcb: J3 fitted (smd) with pads 1..4 on the same nets.",
+  "public_evidence": "Repo head equals ref (compare 0/0, last push Dec 2023). README and issues do not mention Qwiic/STEMMA QT for J3; the B1 board has the same connector family (SM04B/SM03B).",
+  "confidence": "low",
+  "notes": "The wiring fact and the Qwiic order are both confirmed, but 'defect' requires that the project promises Qwiic compatibility; I found no such statement. Net names show the pins double as UART RX/TX, suggesting a project-specific port."
+ },
+ {
+  "id": "F14",
+  "board": "pocketpd",
+  "verdict": "not a defect",
+  "impact": "None: the AP33772 has no internal Rd and its reference design uses external 5.1k pull-downs exactly as here.",
+  "schematic_evidence": "board.net: R4 5.1k pin1 = /Power/CC1 {D1.2, D1.9, J1.A5, U2.17}, pin2 GND; R5 5.1k pin1 = /Power/CC2 {U2.16, J1.B5}, pin2 GND. U2 = AP33772.",
+  "datasheet_evidence": {
+   "url": "https://www.diodes.com/assets/Datasheets/products_inactive_data/AP33772.pdf",
+   "quote": "Typical application circuit (Figure 1): CC1 and CC2 each with an external 5.1K resistor (R1, R2) to ground at the AP33772 CC pins"
+  },
+  "built_board_evidence": "board.kicad_pcb: R4, R5 5.1k fitted on the same nets.",
+  "public_evidence": "Crowd Supply product built and shipped on this design (V1.3).",
+  "confidence": "medium",
+  "notes": "The datasheet text extraction shows the 5.1K R1/R2 on CC1/CC2 in the figure (labels read from the figure text, not a prose sentence); the pin table lists CC1/CC2 only as AIO configuration channel pins. No statement of an internal Rd exists in the 11-page datasheet. Medium rather than high because the quote is from a figure."
+ },
+ {
+  "id": "F15",
+  "board": "pslab-v6",
+  "verdict": "not a defect",
+  "impact": "None: with the MT1470's 0.8 V feedback reference the divider gives about -8.8 V, i.e. the nominal -9 V rail.",
+  "schematic_evidence": "board.net: U17 MT1470 pin1 GND = -9V, pin4 FB = Net-(U17-FB) {R75.2, R76.1}; R75 100k pin1 = system GND; R76 10k pin2 = -9V. Q3 collector -9V, emitter -6V.",
+  "datasheet_evidence": {
+   "url": "https://static.chipdip.ru/lib/851/DOC042851869.pdf",
+   "quote": "Feedback Voltage ... 4.5V <= VIN <= 18V: 0.776 / 0.800 / 0.824 V (0.8V Reference)"
+  },
+  "built_board_evidence": "board.kicad_pcb: U17 MT1470, R75 100k, R76 10k, Q3 fitted. Calc: |Vout| = 0.800 x (1 + 100k/10k) = 8.8 V (range 8.5 to 9.06 V), leaving ample headroom for the -6 V pass stage (Zener 6.8 V + D9 ~ -7 V needs ~-8 V).",
+  "public_evidence": "No issue; docs/components BOM lists U17 MT1470.",
+  "confidence": "high",
+  "notes": "The checker assumed a 0.6 V reference; the MT1470 reference is 0.8 V per the Aerosemi datasheet (the board's schematic link points to the rzxpoweric copy, which I could not download due to a TLS error; I used the chipdip-hosted Aerosemi MT1470 PDF)."
+ },
+ {
+  "id": "F16",
+  "board": "pslab-v6",
+  "verdict": "real defect",
+  "impact": "Square-wave outputs SQ1..SQ4 are driven through a 5 V 74HC126 from 3.3 V PIC pins, below the guaranteed HC input-high level; in practice an HC threshold is near mid-supply so it usually works, but switching is not guaranteed.",
+  "schematic_evidence": "board.net: U2 74HC126 (SN74HC126PW) pin14 VCC = +5V; input pins 5/2/9/12 = /SQR1_, /SQR2_, SQR3_, SQR4_ = PIC24EP U3 pins 2/3/4/5; U3 pin28 VDD = +3.3V; pin1/4/10/13 (OE) tied to +5V.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74hc126.pdf",
+   "quote": "VIH High-level input voltage VCC = 4.5 V min 3.15 V; VCC = 6 V min 4.2 V"
+  },
+  "built_board_evidence": "board.kicad_pcb: U2 pads same nets; U2 listed in docs/components/BillOfMaterials.csv and position file (fitted).",
+  "public_evidence": "Repo head equals ref; no issue or later change replaces U2 with a HCT/level shifter.",
+  "confidence": "medium",
+  "notes": "At VCC = 5.0 V the guaranteed VIH is about 3.5 V (0.7 x VCC) by interpolation; PIC VOH cannot exceed 3.3 V. At the 4.5 V corner (3.15 V) a 3.3 V drive would pass, so the margin is only real at normal 5 V USB. Impact on a shipped tool is low; fix is a 74HCT126 or 74LVC126."
+ },
+ {
+  "id": "F17",
+  "board": "pslab-v6",
+  "verdict": "harmless by design",
+  "impact": "Only if an optional ESP-01 module is plugged in while a PICkit drives PGC2: the two push-pull outputs fight through 18 ohms. Without a module fitted there is no contention.",
+  "schematic_evidence": "board.net: R56 18 ohm pin1 = PGC2 {J10.5, U3.42 (RB6 PGEC2)}, pin2 = RxD2 {J6.2 (ESP-01 TXD), J3.4}; R57 18 ohm links PGD2/TxD2 similarly. J6 pin4 and pin8 = +3.3V.",
+  "datasheet_evidence": {
+   "url": "https://github.com/fossasia/pslab-hardware#readme",
+   "quote": "Extension slots for an ESP is available."
+  },
+  "built_board_evidence": "board.kicad_pcb: R56 fitted, J6 'ESP01' through-hole socket and J10 'Programmer' through-hole header listed in BillOfMaterials.csv and PositionFile.csv, but the ESP-01 module itself is not a BOM item (socket only), and issue #136 states the ICSP header is unpopulated on the latest prototype and 'not commonly used'. README: firmware updates go through the USB bootloader; PICkit3 is the programming tool.",
+  "public_evidence": "Issue #136 'Populate ICSP header' (open) on fossasia/pslab-hardware; README 'Extension slots for an ESP is available'.",
+  "confidence": "low",
+  "notes": "The shared PGC2/UART-RX pin is deliberate (RB6 used for ESP RX through a series resistor); contention needs ESP module + ICSP use together, an uncommon case with an easy workaround (remove the module). I did not find an ESP8266 datasheet quote for TXD drive; a 'real defect, low impact' call would also be defensible."
+ },
+ {
+  "id": "F18",
+  "board": "pslab-v6",
+  "verdict": "real defect",
+  "impact": "The status RGB LED's DIN may not register on some parts/temperatures because a 3.3 V high is below 0.7 x VDD = 3.5 V at VDD 5 V; many WS2812B work in practice.",
+  "schematic_evidence": "board.net: D5 WS2812B pin1 VDD = +5V, pin4 DIN = RGB = U3 pin23 (RB2 PIC24EP, VDD +3.3V); DOUT unconnected.",
+  "datasheet_evidence": {
+   "url": "https://www.cl.cam.ac.uk/teaching/1516/ECAD+Arch/files/pcb/WS2812B.pdf",
+   "quote": "Input voltage level VIH DIN, SET 0.7VDD min; VIL 0.3VDD max"
+  },
+  "built_board_evidence": "board.kicad_pcb: D5 WS2812B fitted, pad1=+5V, pad4=RGB. Listed in BillOfMaterials.csv (WS2812B, LED_WS2812B_PLCC4_5.0x5.0mm).",
+  "public_evidence": "No issue or revision changes D5's drive.",
+  "confidence": "medium",
+  "notes": "The WS2812B datasheet quote is from the Worldsemi V1.0 copy; some newer WS2812B variants specify 0.55 x VDD, so the real fitted part may be tolerant. A single non-critical indicator LED, so impact is low."
+ }
+]

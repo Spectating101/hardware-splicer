@@ -1,0 +1,258 @@
+[
+ {
+  "id": "G01",
+  "board": "4dapter",
+  "title": "N64 data line has no pull-up to 3.3 V",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "harmless by design"
+ },
+ {
+  "id": "G02",
+  "board": "4dapter",
+  "title": "GameCube data line has no pull-up to 3.3 V",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "harmless by design"
+ },
+ {
+  "id": "G03",
+  "board": "ataboy-rev6",
+  "title": "DD7 is pulled up to +5V, but ATA requires a host pull-down on DD7",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "harmless by design"
+ },
+ {
+  "id": "G04",
+  "board": "bombercat",
+  "title": "USB-C plug has a 5.1k pull-down on VCONN as well as on CC",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "not a defect"
+ },
+ {
+  "id": "G05",
+  "board": "card-sized-midi-controller",
+  "title": "ATmega328P AVCC (pin 18) is not connected",
+  "hs": "unconfirmed",
+  "open": true,
+  "judge": "real defect"
+ },
+ {
+  "id": "G06",
+  "board": "card-sized-midi-controller",
+  "title": "USB-C power input has no CC pull-down resistors",
+  "hs": "confirmed defect",
+  "open": true,
+  "judge": "real defect"
+ },
+ {
+  "id": "G07",
+  "board": "catsniffer",
+  "title": "SX1262 exposed pad (ground) is not connected",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "schematic only"
+ },
+ {
+  "id": "G08",
+  "board": "catsniffer",
+  "title": "Rd fitted on VCONN as well as CC of the USB-C plug",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "not a defect"
+ },
+ {
+  "id": "G09",
+  "board": "catsniffer",
+  "title": "RF switch U2 has no connection for its ground paddle",
+  "hs": "unconfirmed",
+  "open": true,
+  "judge": "could not verify"
+ },
+ {
+  "id": "G10",
+  "board": "catsniffer",
+  "title": "External 22 pF load capacitors on the CC1352 48 MHz crystal",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "not a defect"
+ },
+ {
+  "id": "G11",
+  "board": "freeeeg32",
+  "title": "BOOT0 button SW1 connects to ACC_12_CS, which has no supply on this board",
+  "hs": "schematic only",
+  "open": false,
+  "judge": "not a defect"
+ },
+ {
+  "id": "G12",
+  "board": "hacker-pager",
+  "title": "Magnetic buzzer switched by Q5 has no flyback diode",
+  "hs": "confirmed defect",
+  "open": true,
+  "judge": "real defect"
+ },
+ {
+  "id": "G13",
+  "board": "hacker-pager",
+  "title": "Buzzer MOSFET gate floats while the ESP32 is in reset",
+  "hs": "confirmed defect",
+  "open": true,
+  "judge": "real defect"
+ },
+ {
+  "id": "G14",
+  "board": "hacker-pager",
+  "title": "RTC powered from VSYS while its I2C bus is pulled up only to 3.3 V",
+  "hs": "unconfirmed",
+  "open": true,
+  "judge": "real defect"
+ },
+ {
+  "id": "G15",
+  "board": "lattice-featherwing",
+  "title": "U2 is a 3.3 V regulator feeding the FPGA's 1.2 V core and PLL rail",
+  "hs": "confirmed defect",
+  "open": true,
+  "judge": "could not verify"
+ },
+ {
+  "id": "G16",
+  "board": "lattice-featherwing",
+  "title": "CRESET_B has no pull-up resistor",
+  "hs": "confirmed defect",
+  "open": true,
+  "judge": "harmless by design"
+ },
+ {
+  "id": "G17",
+  "board": "nabucasa-yellow",
+  "title": "R54 (0R) bridges the USB power-enable inverter, so the USB-A power switch cannot be enabled",
+  "hs": "unconfirmed",
+  "open": true,
+  "judge": "harmless by design"
+ },
+ {
+  "id": "G18",
+  "board": "nabucasa-yellow",
+  "title": "PoE input negative (VSS) is the same net as the isolated secondary ground",
+  "hs": "schematic only",
+  "open": false,
+  "judge": "not a defect"
+ },
+ {
+  "id": "G19",
+  "board": "nabucasa-yellow",
+  "title": "No pull-up resistors on the I2C bus (/SDA, /SCL)",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "harmless by design"
+ },
+ {
+  "id": "G20",
+  "board": "nabucasa-yellow",
+  "title": "PoE output back-feeds the DC-jack sense optocoupler through Q1, disabling the PoE converter",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "harmless by design"
+ },
+ {
+  "id": "G21",
+  "board": "nabucasa-yellow",
+  "title": "Two RTCs are both fitted on the same crystal and I2C address",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "harmless by design"
+ },
+ {
+  "id": "G22",
+  "board": "nabucasa-yellow",
+  "title": "Hub over-current inputs for ports 2 to 4 are tied low (asserted)",
+  "hs": "not a defect",
+  "open": false,
+  "judge": "not a defect"
+ },
+ {
+  "id": "G23",
+  "board": "nanoupdi",
+  "title": "CH340E V3 is driven by the external 3.3 V regulator when VCC is switched to 5 V",
+  "hs": "unconfirmed",
+  "open": true,
+  "judge": "real defect"
+ },
+ {
+  "id": "G24",
+  "board": "oneincheye",
+  "title": "IMX283 XCLR is released by a bare pull-up to +1V8 before the +2V9 analog rail is up",
+  "hs": "unconfirmed",
+  "open": true,
+  "judge": "could not verify"
+ },
+ {
+  "id": "G25",
+  "board": "pocketmage-v36-keyboard",
+  "title": "Battery connector U6 is wired opposite to its pin names (reverse battery polarity)",
+  "hs": "unconfirmed",
+  "open": true,
+  "judge": "could not verify"
+ },
+ {
+  "id": "G26",
+  "board": "recurboy",
+  "title": "MCP3008 runs from 5 V, so DOUT drives 5 V into the Raspberry Pi MISO pin",
+  "hs": "confirmed defect",
+  "open": true,
+  "judge": "real defect"
+ },
+ {
+  "id": "G27",
+  "board": "recurboy",
+  "title": "SW1 is on GPIO7 (SPI0 CE1), which the SPI0 bus used by the ADC claims by default",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "could not verify"
+ },
+ {
+  "id": "G28",
+  "board": "sonatino",
+  "title": "Q5 gate (/VIN) floats on the built board, so the USB input P-FET is not turned on",
+  "hs": "confirmed defect",
+  "open": true,
+  "judge": "real defect"
+ },
+ {
+  "id": "G29",
+  "board": "sonatino",
+  "title": "WM8782 left and right input op-amp outputs are tied together",
+  "hs": "confirmed defect",
+  "open": true,
+  "judge": "could not verify"
+ },
+ {
+  "id": "G30",
+  "board": "sonatino",
+  "title": "U10 unused select input S2 is left floating",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "real defect"
+ },
+ {
+  "id": "G31",
+  "board": "system76-launch",
+  "title": "USB 2.0 D+/D- are crossed between the hub and both Type-A ports (J2, J3) unless PortSwap is configured",
+  "hs": "probably fine, unproven",
+  "open": true,
+  "judge": "harmless by design"
+ },
+ {
+  "id": "G32",
+  "board": "universal-serial-adapter",
+  "title": "CH340G V3 capacitor C9 is not fitted, leaving V3 open in the default 5 V configuration",
+  "hs": "unconfirmed",
+  "open": true,
+  "judge": "real defect"
+ }
+]

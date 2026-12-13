@@ -1,0 +1,240 @@
+[
+ {
+  "board": "mlab-ism01",
+  "title": "BC817 LED drivers Q1/Q2 have no base resistor (MCU pin drives base through 33R only)",
+  "parts": [
+   "Q1",
+   "Q2",
+   "J24",
+   "J25",
+   "R5",
+   "R4",
+   "D2",
+   "D3"
+  ],
+  "nets": [
+   "Net-(Q1-B)",
+   "Net-(Q2-B)",
+   "/P1.4",
+   "/P1.5"
+  ],
+  "what": "Net-(Q1-B) = J24.1 + Q1.1 and Net-(Q2-B) = J25.1 + Q2.1: the base is wired straight to a 1x2 header pin, with no base resistor. The other header pin is /P1.4 (J24.2) or /P1.5 (J25.2), which is the header side of the 33R series resistor R5 (R4) to U2.6 (U2.5). With the jumper fitted the Si1060 pin sources roughly (3.3-0.75)/33R = 77 mA into the base, far above what the pin or the LED needs (D2/D3 current is set by R22/R23 150R, about 7 mA). Connecting a supply to the header destroys the transistor. The maintainer filed exactly this as upstream issue #1 (open, never fixed in the pinned revision).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/mlab-modules/ISM01/issues/1",
+    "quote": "nemají na bázi rezistor, který by omezoval vstupní proud"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "issue tracker"
+ },
+ {
+  "board": "mlab-ism01",
+  "title": "33R + 10nF RC filters on UART/GPIO lines break 3.3 V logic operation",
+  "parts": [
+   "R16",
+   "R17",
+   "R18",
+   "R19",
+   "R7",
+   "R8",
+   "C22",
+   "C23",
+   "C25",
+   "C26",
+   "C27",
+   "C28"
+  ],
+  "nets": [
+   "/GPIO0",
+   "/GPIO1",
+   "/GPIO2",
+   "/GPIO3",
+   "/RX",
+   "/TX"
+  ],
+  "what": "Each of /GPIO0-3, /RX (R7/C27) and /TX (R8/C28) has a 33R series resistor to the Si1060 pin and a 10 nF capacitor to GND (C22,C23,C25,C26,C27,C28 each have .2 on GND and .1 on the header-side node, e.g. /RX: C27.1 J11.1 J11.2 R7.1). The 33R/10nF corner is about 480 kHz and the capacitor loads the external driver, which the maintainer found made the module malfunction on 3.3 V UART signalling. Removing C22,C23,C25,C26,C27,C28 let him flash firmware and talk AT commands through a 3.3 V USB-UART. Issue #6 is open; the capacitors are still present in the pinned netlist.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/mlab-modules/ISM01/issues/6",
+    "quote": "IO signals are loaded by RC filter with values 33Ohm and 10nF!"
+   },
+   {
+    "url": "https://github.com/mlab-modules/ISM01/issues/6",
+    "quote": "causing malfunction on 3.3 V logic"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "issue tracker"
+ },
+ {
+  "board": "mlab-ism01",
+  "title": "LM1117 3.3 V regulator output has ceramic capacitors only (ESR below the datasheet range)",
+  "parts": [
+   "U1",
+   "C3",
+   "C5",
+   "C18"
+  ],
+  "nets": [
+   "+3V3"
+  ],
+  "what": "U1 LM1117-3V3 (U1.2/U1.4 OUT on +3V3). The only bulk capacitors on +3V3 are C3, C5 and C18, all 10uF in SMD-0805 (ceramic), plus 100nF/10nF ceramics. The LM1117 datasheet requires the output capacitor ESR to lie between 0.3 and 22 ohm and shows a tantalum as the reference part; a ceramic-only output is outside that stated stability condition, so it can oscillate or ring. It is a datasheet condition the board does not meet, though many boards run this way.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lm1117.pdf",
+    "quote": "The ESR of the output capacitor should range between 0.3 Ω to 22 Ω."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "mlab-ism01",
+  "checked": "Power entry (J1, D1 reverse clamp, LM1117), Si1060 U2 pin-by-pin against Si106x datasheet table 3.1 (supplies, RF grounds, xtals, reset, C2 debug, IRQ), LED drivers, IO filters, repo issues #1-#7; RF matching networks not verified.",
+  "defects": 3
+ },
+ {
+  "board": "blinkekatze",
+  "title": "SK6812MINI data input driven at 3.3 V from a 5 V (PMID) supply, below the 0.7*VDD input-high threshold",
+  "parts": [
+   "U1",
+   "D12",
+   "D1",
+   "D2",
+   "D3",
+   "D4",
+   "D5",
+   "D6",
+   "D7",
+   "D8",
+   "D9",
+   "D10",
+   "D11",
+   "D13",
+   "D14",
+   "D15",
+   "D16",
+   "U8"
+  ],
+  "nets": [
+   "/LEDs/DIN",
+   "/Charger/VLED"
+  ],
+  "what": "/LEDs/DIN connects U1.6 (IO3, ESP32-C3 3.3 V CMOS output) directly to D12.1 (DIN), with no level shifter. All 16 SK6812MINI-012 have VDD on /Charger/VLED, which is U8.23 (BQ24295 PMID): about VBUS (5 V) when USB is attached, and 5.1 V in battery boost mode. The SK6812MINI-012 datasheet gives DIN flip-threshold VIH = 0.7*VDD, which is 3.5 V at 5 V (3.57 V at 5.1 V). The ESP32-C3 only guarantees VOH >= 0.8*VDD = 2.64 V and typically gives 3.3 V, so the data input is below its minimum high level in every powering mode.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://42keebs.eu/wp-content/uploads/2023/12/SK6812MINI.pdf",
+    "quote": "0.7*VDD"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/bq24295.pdf",
+    "quote": "the PMID output voltage is 5.1 V"
+   },
+   {
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf",
+    "quote": "High-level output voltage"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "blinkekatze",
+  "title": "Power-key divider puts up to 3.8 V on ESP32-C3 IO10 (max VDD+0.3 = 3.6 V)",
+  "parts": [
+   "R1",
+   "R23",
+   "R2",
+   "J1",
+   "U1",
+   "U8"
+  ],
+  "nets": [
+   "/Charger/PWR_ON",
+   "Net-(U1-IO10)",
+   "/USB/VBAT"
+  ],
+  "what": "Pressing the power key joins /Charger/PWR_ON (J1.1, U8.12 QON, R1.1) to /USB/VBAT (J1.2, R2.1; R2.2 = BAT+). IO10 (U1.16) sits on Net-(U1-IO10) = R1.2 + R23.1, with R1 10k in series and R23 100k to GND. IO10 therefore sees VBAT*100k/(10k+100k+100R) = 0.908*VBAT, i.e. 3.8 V at a full 4.2 V cell (above 3.6 V whenever the cell is above about 3.96 V). The ESP32-C3-MINI-1 table 6-3 limits a GPIO input to VDD + 0.3 V (3.6 V at 3.3 V). The divider was sized for a mid-range cell and not for a 4.2 V cell. The QON pin itself is fine (the BQ24295 wants a low-to-high transition there, so the key-to-VBAT wiring is correct).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf",
+    "quote": "High-level input voltage"
+   },
+   {
+    "url": "https://github.com/TobleMiner/blinkekatze#readme",
+    "quote": "labeled PWR_ON and VBAT, polarity does not matter"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "blinkekatze",
+  "title": "BQ24295 CE pin has no pull-up or pull-down; only a GPIO that is not driven during reset/sleep",
+  "parts": [
+   "U8",
+   "U1"
+  ],
+  "nets": [
+   "/Charger/~{CHARGE_ENABLE}"
+  ],
+  "what": "/Charger/~{CHARGE_ENABLE} = U1.13 (IO1) + U8.9 (~CE) and nothing else; no resistor to 3V3 or GND anywhere on the net. The BQ24295 datasheet says the CE pin must be pulled high or low. Until firmware configures IO1 (ROM boot, reset, and the deep-sleep state where the firmware log reports all GPIOs are isolated) the pin is undriven, so charge enable is undefined. The charger keeps its own safety limits, so this is a control-definition gap, not a damage risk.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/bq24295.pdf",
+    "quote": "CE pin must be pulled high or low"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "blinkekatze",
+  "checked": "Power path (BQ24295 pins, ILIM 435/220R = 2 A, TS divider, REGN/BTST/PMID, SYS), TPS63001 fixed 3.3 V (FB tied to VOUT), FM2113 + dual AO3400A protection and BQ27546 sense/REGIN/CE/TS wiring, ESP32-C3-MINI-1 strapping and pins, I2C pull-ups and addresses, LIS3DH/LTR-303/SPL06 pinouts, SRV05-4 USB, USB board netlist (FFC pin map matches), repo issues #2/#3.",
+  "defects": 3
+ },
+ {
+  "board": "blinkekatze",
+  "suspected": "PMID has 22uF (25V X5R) plus 16x100nF against the BQ24295 stated 20uF minimum, effective capacitance under 5 V bias is probably below 20uF; the 2.5V/2.5V D+/D- dividers match no non-standard-adapter window (input limit falls back to 500 mA until firmware writes REG00, which it does)."
+ },
+ {
+  "board": "gb-live32",
+  "checked": "Power OR (BAT54C into MCP1703 SOT-89), PIC18LF45K50 TQFP-44 pins incl. ICPORT (ICVPP pulled up as the datasheet requires), USB-B, 74LVC245/8T245/1G32/1G07 directions, 5 V tolerance of every cart-side input, IS61LV256AL TSOP pin numbers vs datasheet, pull-ups on CS/GB_EN/GB_RES, GB edge pinout, repo issues and history.",
+  "defects": 0
+ },
+ {
+  "board": "retrowifimodem",
+  "checked": "MAX3237 pins/caps/SHDN/EN/MBAUD vs datasheet, 74HCT245 DIR/OE and LED sinks, 74HC32 unused inputs, WeMos D1 mini pin map and ESP8266 boot pins (GPIO0/2/15 are held by the EN pull-up and board pull-ups), DFPlayer pins and BUSY diode, DB9 header pinout, regulator pinout; no repo issues (disabled).",
+  "defects": 0
+ },
+ {
+  "board": "retrowifimodem",
+  "suspected": "U4 is labelled L4931CZ33-AP (ST datasheet: 2.2 uF output capacitor needed, ESR 0.1-10 ohm) but output has C7 1uF + C8 100nF ceramic; the BOM's DigiKey part is an LP2950ACZ-3.3 (stable with 1 uF), so it probably works, but the schematic value and the capacitor do not agree."
+ },
+ {
+  "board": "openksk-ksk1200a",
+  "checked": "Supply rails and electrolytic polarity, LM358 pins, CXD2500AQ pin functions vs Sony datasheet (grounds, TEST, ASYE/BIAS/ASYI, XTSL, MD2, PSSL, DSP-to-CXA1372 control and data nets), CN1-CN3 connectors, DNP/jumper parts in the PCB, Rev A/B/C netlist diff (only L103 orientation and jumper bridging differ), repo has no issues or history; CXP5084, CXA1372, AN8377N and BA6294 internals not verified against datasheets.",
+  "defects": 0
+ },
+ {
+  "board": "openksk-ksk1200a",
+  "suspected": "IC101 CXD2500AQ pin 17 (VCKI) is unconnected in the schematic and on copper in all three revisions; the Sony datasheet says 'When vari-pitch control is not performed, connect the output pin of XTAO to the VCKI pin' (pin 54, Net-(IC101-XTAO)). The released board is reported working, so either the original leaves it open or the DSP tolerates it."
+ },
+ {
+  "board": "openksk-ksk1200a",
+  "suspected": "IC102 CXP5084 pin 26, shown as NC in the symbol, is wired to +5V (and Q503: base on GND, emitter on PE0, collector on DFCT, so it can never turn on as an NPN); both are identical in Rev A, B and C so they may be faithful copies of the Sony original, and I could not get the CXP5084 pin table to decide."
+ }
+]

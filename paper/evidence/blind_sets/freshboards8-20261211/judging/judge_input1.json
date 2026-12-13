@@ -1,0 +1,1863 @@
+[
+ {
+  "id": "C002",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "MAX238 charge-pump tantalums C13 (V+) and C14 (V-) are fitted with reversed polarity",
+   "message": "C13 has its positive pin on +5VD and its negative pin on V+. C14 has its positive pin on V- and its negative pin on GND.",
+   "why": "V+ is about +10 V, above VCC, and V- is about -10 V, below ground. Both tantalums are therefore reverse-biased and can fail short.",
+   "components": [
+    "C13",
+    "C14",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "C13",
+     "pin": "1",
+     "net": "+5VD"
+    },
+    {
+     "ref": "C13",
+     "pin": "2",
+     "net": "Net-(U3-V+)"
+    },
+    {
+     "ref": "U3",
+     "pin": "11",
+     "net": "Net-(U3-V+)"
+    },
+    {
+     "ref": "C14",
+     "pin": "1",
+     "net": "Net-(U3-V-)"
+    },
+    {
+     "ref": "C14",
+     "pin": "2",
+     "net": "GNDA"
+    },
+    {
+     "ref": "U3",
+     "pin": "15",
+     "net": "Net-(U3-V-)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C003",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "U13 on 5 V drives U35 on 3.3 V",
+   "message": "7 connections: U13 pin 16 (B2), supplied from 5 V, reaches U35 pin 106 (IO), supplied from 3.3 V, on net D17. U13 pin 13 (B5), supplied from 5 V, reaches U35 pin 107 (IO), supplied from 3.3 V, on net D18. U13 pin 13 (B5), supplied from 5 V, reaches U35 pin 108 (IO), supplied from 3.3 V, on net D18. U13 pin 13 (B5), supplied from 5 V, reaches U35 pin 109 (IO), supplied from 3.3 V, on net D18. U13 pin 11 (B7), supplied from 5 V, reaches U35 pin 110 (IO), supplied from 3.3 V, on net D21. U13 pin 11 (B7), supplied from 5 V, reaches U35 pin 111 (IO), supplied from 3.3 V, on net D21. U13 pin 11 (B7), supplied from 5 V, reaches U35 pin 38 (IO), supplied from 3.3 V, on net D21.",
+   "why": "A CMOS input's absolute maximum is usually its supply + 0.3 V (3.6 V here); a 5 V high exceeds it unless the input is rated tolerant.",
+   "components": [
+    "U13",
+    "U35"
+   ],
+   "connections": [
+    {
+     "ref": "U13",
+     "pin": "16",
+     "net": "D17"
+    },
+    {
+     "ref": "U35",
+     "pin": "106",
+     "net": "D17"
+    },
+    {
+     "ref": "U13",
+     "pin": "13",
+     "net": "D18"
+    },
+    {
+     "ref": "U35",
+     "pin": "107",
+     "net": "D18"
+    },
+    {
+     "ref": "U35",
+     "pin": "108",
+     "net": "D18"
+    },
+    {
+     "ref": "U35",
+     "pin": "109",
+     "net": "D18"
+    },
+    {
+     "ref": "U13",
+     "pin": "11",
+     "net": "D21"
+    },
+    {
+     "ref": "U35",
+     "pin": "110",
+     "net": "D21"
+    },
+    {
+     "ref": "U35",
+     "pin": "111",
+     "net": "D21"
+    },
+    {
+     "ref": "U35",
+     "pin": "38",
+     "net": "D21"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C006",
+  "board": "micro-pico",
+  "repo": "JordanAceto/micro-pico",
+  "ref": "db0dd1ef577c030f92178ce4661d8089da9d8e99",
+  "root_schematic": "main_pcb/kicad_6/micro_pico.kicad_sch",
+  "root_pcb": "main_pcb/kicad_6/micro_pico.kicad_pcb",
+  "claim": {
+   "title": "LT3467A boost converter: VIN and SS pins (5 and 6) are swapped",
+   "message": "U1401 pin 5 goes to the soft-start capacitor C1402, and pin 6 goes to the input supply with L1401 and C1401. On the TSOT-23-6 LT3467A, pin 5 is VIN and pin 6 is SS.",
+   "why": "The LT3467/LT3467A ThinSOT pinout is 1 SW, 2 GND, 3 FB, 4 SHDN, 5 VIN, 6 SS. As wired, VIN has only a 100n capacitor and no supply, and the +9V rail drives SS. The converter will not run, so there is no +12V or -12V, and the SS pin may be damaged.",
+   "components": [
+    "C1402",
+    "L1401",
+    "U1401"
+   ],
+   "connections": [
+    {
+     "ref": "U1401",
+     "pin": "5",
+     "net": "Net-(U1401-SS)"
+    },
+    {
+     "ref": "U1401",
+     "pin": "6",
+     "net": "Net-(U1401-Vin)"
+    },
+    {
+     "ref": "C1402",
+     "pin": "1",
+     "net": "Net-(U1401-SS)"
+    },
+    {
+     "ref": "L1401",
+     "pin": "1",
+     "net": "Net-(U1401-Vin)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C008",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "CPU data lines D25 and D27 are shorted into one net",
+   "message": "CPU D25 and D27 both connect to net D28, as do the matching FPU pins.",
+   "why": "These are independent data bits. Shorting them corrupts transfers and causes output contention.",
+   "components": [
+    "U4",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "N4",
+     "net": "D28"
+    },
+    {
+     "ref": "U4",
+     "pin": "M4",
+     "net": "D28"
+    },
+    {
+     "ref": "U5",
+     "pin": "39",
+     "net": "D28"
+    },
+    {
+     "ref": "U5",
+     "pin": "37",
+     "net": "D28"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C009",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "CPU data lines D19, D20 and D21 are shorted into one net",
+   "message": "CPU D19, D20 and D21 all connect to net D18, as do the matching FPU pins.",
+   "why": "These are independent data bits. Shorting them corrupts transfers and causes output contention.",
+   "components": [
+    "U4",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "N7",
+     "net": "D18"
+    },
+    {
+     "ref": "U4",
+     "pin": "M7",
+     "net": "D18"
+    },
+    {
+     "ref": "U4",
+     "pin": "N6",
+     "net": "D18"
+    },
+    {
+     "ref": "U5",
+     "pin": "47",
+     "net": "D18"
+    },
+    {
+     "ref": "U5",
+     "pin": "46",
+     "net": "D18"
+    },
+    {
+     "ref": "U5",
+     "pin": "45",
+     "net": "D18"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C011",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "U31 on 5 V drives U35 on 3.3 V",
+   "message": "4 connections: U31 pin 18 (B0), supplied from 5 V, reaches U35 pin 231 (IO), supplied from 3.3 V, on net ~{INTE0}. U31 pin 17 (B1), supplied from 5 V, reaches U35 pin 230 (IO), supplied from 3.3 V, on net ~{INTE1}. U31 pin 16 (B2), supplied from 5 V, reaches U35 pin 229 (IO), supplied from 3.3 V, on net ~{INTE2}. U31 pin 15 (B3), supplied from 5 V, reaches U35 pin 228 (IO), supplied from 3.3 V, on net ~{INTE3}.",
+   "why": "A CMOS input's absolute maximum is usually its supply + 0.3 V (3.6 V here); a 5 V high exceeds it unless the input is rated tolerant.",
+   "components": [
+    "U31",
+    "U35"
+   ],
+   "connections": [
+    {
+     "ref": "U31",
+     "pin": "18",
+     "net": "~{INTE0}"
+    },
+    {
+     "ref": "U35",
+     "pin": "231",
+     "net": "~{INTE0}"
+    },
+    {
+     "ref": "U31",
+     "pin": "17",
+     "net": "~{INTE1}"
+    },
+    {
+     "ref": "U35",
+     "pin": "230",
+     "net": "~{INTE1}"
+    },
+    {
+     "ref": "U31",
+     "pin": "16",
+     "net": "~{INTE2}"
+    },
+    {
+     "ref": "U35",
+     "pin": "229",
+     "net": "~{INTE2}"
+    },
+    {
+     "ref": "U31",
+     "pin": "15",
+     "net": "~{INTE3}"
+    },
+    {
+     "ref": "U35",
+     "pin": "228",
+     "net": "~{INTE3}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C014",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "LM75A O.S. open-drain output has no pull-up",
+   "message": "TEMPALERT connects only U16 pin 3 and an FPGA I/O, with no resistor.",
+   "why": "O.S. is open-drain and needs a pull-up to produce a high level. Without one the FPGA input floats when no alert is active.",
+   "components": [
+    "U16",
+    "U35"
+   ],
+   "connections": [
+    {
+     "ref": "U16",
+     "pin": "3",
+     "net": "TEMPALERT"
+    },
+    {
+     "ref": "U35",
+     "pin": "133",
+     "net": "TEMPALERT"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C016",
+  "board": "moco-od501",
+  "repo": "ziteh/moco",
+  "ref": "e0caae5762ac5f7731c79ccb5e8fe11ee3f4468e",
+  "root_schematic": "hardware/moco-od501/moco-od501.kicad_sch",
+  "root_pcb": "hardware/moco-od501/moco-od501.kicad_pcb",
+  "claim": {
+   "title": "U5 on 5 V drives U4 on 3.3 V",
+   "message": "U5 pin 4 (RXD), supplied from 5 V, reaches U4 pin 33 (PA11), supplied from 3.3 V, on net /CAN_RX.",
+   "why": "A CMOS input's absolute maximum is usually its supply + 0.3 V (3.6 V here); a 5 V high exceeds it unless the input is rated tolerant.",
+   "components": [
+    "U4",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U5",
+     "pin": "4",
+     "net": "/CAN_RX"
+    },
+    {
+     "ref": "U4",
+     "pin": "33",
+     "net": "/CAN_RX"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C021",
+  "board": "micro-pico",
+  "repo": "JordanAceto/micro-pico",
+  "ref": "db0dd1ef577c030f92178ce4661d8089da9d8e99",
+  "root_schematic": "main_pcb/kicad_6/micro_pico.kicad_sch",
+  "root_pcb": "main_pcb/kicad_6/micro_pico.kicad_pcb",
+  "claim": {
+   "title": "VCA CV series resistor R507 feeds only one SSI2162 control port; the other port is driven directly by the CV op amp",
+   "message": "U4B pin 7 output (net Net-(C501-Pad1)) goes directly to U9 pin 8 (VC2) and, through R507 4k7, to U9 pin 3 (VC1) via Net-(R507-Pad2). U9 pin 7 (IOUT2) sits on U4B's inverting node, so channel 2 is the feedback/linearising element and channel 1 is the audio VCA; the two control ports are therefore not driven identically (R507 forms a divider with the 5k control port impedance on VC1 only). The maintainer says R507 should sit between U4B and both CV inputs to limit the power dissipated in the SSI2162 at maximum attenuation. Maintainer rates it minor and leaves boards as is.",
+   "components": [
+    "R507",
+    "U9",
+    "U4"
+   ],
+   "nets": [
+    "Net-(C501-Pad1)",
+    "Net-(R507-Pad2)"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/JordanAceto/micro-pico/issues/5",
+     "quote": "The job of this resistor is to limit the power dissipated in the SSI2162 at maximum attenuation."
+    }
+   ]
+  }
+ },
+ {
+  "id": "C022",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "U11 on 5 V drives U35 on 3.3 V",
+   "message": "8 connections: U11 pin 18 (B0), supplied from 5 V, reaches U35 pin 80 (IO), supplied from 3.3 V, on net D0. U11 pin 17 (B1), supplied from 5 V, reaches U35 pin 81 (IO), supplied from 3.3 V, on net D1. U11 pin 16 (B2), supplied from 5 V, reaches U35 pin 82 (IO), supplied from 3.3 V, on net D2. U11 pin 15 (B3), supplied from 5 V, reaches U35 pin 83 (IO), supplied from 3.3 V, on net D3. U11 pin 14 (B4), supplied from 5 V, reaches U35 pin 84 (IO), supplied from 3.3 V, on net D4. U11 pin 13 (B5), supplied from 5 V, reaches U35 pin 86 (IO), supplied from 3.3 V, on net D5. U11 pin 12 (B6), supplied from 5 V, reaches U35 pin 87 (IO), supplied from 3.3 V, on net D6. U11 pin 11 (B7), supplied from 5 V, reaches U35 pin 88 (IO), supplied from 3.3 V, on net D7.",
+   "why": "A CMOS input's absolute maximum is usually its supply + 0.3 V (3.6 V here); a 5 V high exceeds it unless the input is rated tolerant.",
+   "components": [
+    "U11",
+    "U35"
+   ],
+   "connections": [
+    {
+     "ref": "U11",
+     "pin": "18",
+     "net": "D0"
+    },
+    {
+     "ref": "U35",
+     "pin": "80",
+     "net": "D0"
+    },
+    {
+     "ref": "U11",
+     "pin": "17",
+     "net": "D1"
+    },
+    {
+     "ref": "U35",
+     "pin": "81",
+     "net": "D1"
+    },
+    {
+     "ref": "U11",
+     "pin": "16",
+     "net": "D2"
+    },
+    {
+     "ref": "U35",
+     "pin": "82",
+     "net": "D2"
+    },
+    {
+     "ref": "U11",
+     "pin": "15",
+     "net": "D3"
+    },
+    {
+     "ref": "U35",
+     "pin": "83",
+     "net": "D3"
+    },
+    {
+     "ref": "U11",
+     "pin": "14",
+     "net": "D4"
+    },
+    {
+     "ref": "U35",
+     "pin": "84",
+     "net": "D4"
+    },
+    {
+     "ref": "U11",
+     "pin": "13",
+     "net": "D5"
+    },
+    {
+     "ref": "U35",
+     "pin": "86",
+     "net": "D5"
+    },
+    {
+     "ref": "U11",
+     "pin": "12",
+     "net": "D6"
+    },
+    {
+     "ref": "U35",
+     "pin": "87",
+     "net": "D6"
+    },
+    {
+     "ref": "U11",
+     "pin": "11",
+     "net": "D7"
+    },
+    {
+     "ref": "U35",
+     "pin": "88",
+     "net": "D7"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C024",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "CPU data lines D22, D23 and D24 are shorted into one net",
+   "message": "CPU D22, D23 and D24 all connect to net D21, as do the matching FPU pins.",
+   "why": "These are independent data bits. Shorting them corrupts transfers and causes output contention.",
+   "components": [
+    "U4",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "M6",
+     "net": "D21"
+    },
+    {
+     "ref": "U4",
+     "pin": "N5",
+     "net": "D21"
+    },
+    {
+     "ref": "U4",
+     "pin": "M5",
+     "net": "D21"
+    },
+    {
+     "ref": "U5",
+     "pin": "44",
+     "net": "D21"
+    },
+    {
+     "ref": "U5",
+     "pin": "42",
+     "net": "D21"
+    },
+    {
+     "ref": "U5",
+     "pin": "40",
+     "net": "D21"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C026",
+  "board": "moco-od501",
+  "repo": "ziteh/moco",
+  "ref": "e0caae5762ac5f7731c79ccb5e8fe11ee3f4468e",
+  "root_schematic": "hardware/moco-od501/moco-od501.kicad_sch",
+  "root_pcb": "hardware/moco-od501/moco-od501.kicad_pcb",
+  "claim": {
+   "title": "DRV8323H VREF (current-sense amplifier supply) is not powered in the default SB1 setting, and no jumper setting can give it 3 V or more except bridging all three pads",
+   "message": "Net /MCU/VREF contains only U3.24 (VREF), C7.2 and SB1.3 (pad B); nothing drives it. SB1 is SolderJumper_3_Bridged12: pad 1 (A) is +3.3V, pad 2 (C, net Net-(SB1-C)) feeds STM32 U4.20 (VREF+) with C27/C28, pad 3 (B) is the DRV8323 VREF net. As drawn and as laid out on the PCB (SB1 pad 3 = /MCU/VREF, pad 2 = Net-(SB1-C)) the bridged 1-2 default powers only the MCU reference and leaves U3 VREF floating. The DRV8323 datasheet defines VREF as the current sense amplifier power supply input and reference, 3 to 5.5 V, drawing 2-3 mA. The only other jumper position (2-3) would connect it to U4 VREF+, whose internal VREFBUF output is at most 2.9 V (below the 3 V minimum) and which is an input pin if VREFBUF is off. So the three shunt amplifiers SOA/SOB/SOC (to PA5/PA6/PA7) have no valid supply unless the builder also bridges pad 3 to pad 1/2, which the schematic does not show.",
+   "components": [
+    "U3",
+    "SB1",
+    "C7",
+    "U4",
+    "C27",
+    "C28"
+   ],
+   "nets": [
+    "/MCU/VREF",
+    "Net-(SB1-C)",
+    "+3.3V"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/drv8323.pdf",
+     "quote": "Current sense amplifier power supply input and reference. Connect an X5R or X7R, 0.1\u00b5F, 6.3V ceramic capacitor between the VREF and AGND pins."
+    },
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/drv8323.pdf",
+     "quote": "VVREF Current sense amplifier power supply input and reference (VREF) 3 5.5 V"
+    },
+    {
+     "url": "https://www.st.com/resource/en/datasheet/stm32g431cb.pdf",
+     "quote": "VREF+ = 2.9 V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C029",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "RTL8019AS IOCS16B is pulled low although a 16-bit data bus is wired",
+   "message": "IOCS16B has only a 27K pull-down (R17), while D8-D15 of the Ethernet controller are connected to the CPU bus.",
+   "why": "The RTL8019AS samples IOCS16B at reset to detect the slot width. A low level selects 8-bit mode, and a high level is needed for 16-bit operation.",
+   "components": [
+    "R17",
+    "U33"
+   ],
+   "connections": [
+    {
+     "ref": "U33",
+     "pin": "96",
+     "net": "Net-(U33A-IOCS16B)"
+    },
+    {
+     "ref": "R17",
+     "pin": "2",
+     "net": "Net-(U33A-IOCS16B)"
+    },
+    {
+     "ref": "U33",
+     "pin": "87",
+     "net": "D21"
+    },
+    {
+     "ref": "U33",
+     "pin": "95",
+     "net": "D15"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C031",
+  "board": "micro-pico",
+  "repo": "JordanAceto/micro-pico",
+  "ref": "db0dd1ef577c030f92178ce4661d8089da9d8e99",
+  "root_schematic": "main_pcb/kicad_6/micro_pico.kicad_sch",
+  "root_pcb": "main_pcb/kicad_6/micro_pico.kicad_pcb",
+  "claim": {
+   "title": "ADSR CD4052 analog switches leave the (A=1,B=0) channel unconnected so the envelope capacitor can float and the envelope can stick",
+   "message": "U14 and U17 (CD4052B) steer the ADSR charge/discharge path. Select pin 10 (A) is the TLC555 output (Net-(U13-Q) / Net-(U16-Q)) and pin 9 (B) is /CV_generators/VCA_env/GATE. Channel 1 of each switch (A=1,B=0) is X1 pin 14 and Y1 pin 5, both on single-pin unconnected nets, and Y3 pin 4 is also open. X0 pin 12 and X2 pin 15 are tied to the same net (Net-(U14-X0)). If the switch ever sees A=1 with B=0 (for example gate falling through the CD4052 threshold while the 555 reset pin has not yet cleared Q) the timing capacitor node is left open and holds its charge, so the envelope can stick. The author's own issue proposes shorting 14 to 15 and 1 to 5 so the undefined state falls into the release phase. Still unfixed at the pinned commit (issue open).",
+   "components": [
+    "U14",
+    "U17",
+    "U13",
+    "U16"
+   ],
+   "nets": [
+    "unconnected-(U14-X1-Pad14)",
+    "unconnected-(U14-Y1-Pad5)",
+    "unconnected-(U17-X1-Pad14)",
+    "unconnected-(U17-Y1-Pad5)",
+    "/CV_generators/VCA_env/GATE",
+    "Net-(U13-Q)",
+    "Net-(U16-Q)"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/JordanAceto/micro-pico/issues/6",
+     "quote": "if the switch ever goes into the `(1, 0)` state the charging capacitor is left open, holding whatever charge is stored in it"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C032",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "CPU data lines D28, D29, D30 and D31 are shorted into one net",
+   "message": "The CPU's D28, D29, D30 and D31 pins all sit on net D31. The FPU, flash, UART, Ethernet, FPGA and transceivers on this lane are collapsed onto the same net.",
+   "why": "Each data bit needs its own net. Any word with differing bits makes drivers fight and the CPU reads corrupted data, so the board cannot execute code.",
+   "components": [
+    "U2",
+    "U20",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "N2",
+     "net": "D31"
+    },
+    {
+     "ref": "U4",
+     "pin": "M3",
+     "net": "D31"
+    },
+    {
+     "ref": "U4",
+     "pin": "L4",
+     "net": "D31"
+    },
+    {
+     "ref": "U4",
+     "pin": "N1",
+     "net": "D31"
+    },
+    {
+     "ref": "U20",
+     "pin": "18",
+     "net": "D31"
+    },
+    {
+     "ref": "U20",
+     "pin": "21",
+     "net": "D31"
+    },
+    {
+     "ref": "U2",
+     "pin": "9",
+     "net": "D31"
+    },
+    {
+     "ref": "U2",
+     "pin": "12",
+     "net": "D31"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C033",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "PCA9544A downstream I2C channels have no pull-ups",
+   "message": "Each EXPSCLEx and EXPSDAEx net joins only the multiplexer and one expansion slot, with no resistor.",
+   "why": "The PCA9544A is a pass-gate switch, and each downstream I2C segment needs its own pull-ups. This fails unless every expansion card is specified to supply them.",
+   "components": [
+    "J7",
+    "U17"
+   ],
+   "connections": [
+    {
+     "ref": "U17",
+     "pin": "5",
+     "net": "EXPSDAE0"
+    },
+    {
+     "ref": "U17",
+     "pin": "6",
+     "net": "EXPSCLE0"
+    },
+    {
+     "ref": "J7",
+     "pin": "a10",
+     "net": "EXPSDAE0"
+    },
+    {
+     "ref": "U17",
+     "pin": "15",
+     "net": "EXPSDAE3"
+    },
+    {
+     "ref": "U17",
+     "pin": "16",
+     "net": "EXPSCLE3"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C035",
+  "board": "one-rom-fire-28-a4",
+  "repo": "piersfinlayson/one-rom",
+  "ref": "8326deac535150b25784ceee94ae548f4aff7f63",
+  "root_schematic": "hardware/pcb/verified/fire-28-a4/kicad/fire-28-a4.kicad_sch",
+  "root_pcb": "hardware/pcb/verified/fire-28-a4/kicad/fire-28-a4.kicad_pcb",
+  "claim": {
+   "title": "USB D+/D- have no 27 \u03a9 series resistors at the RP2350",
+   "message": "U1 USB_DP and USB_DM connect straight to the ESD array U4, which passes them to the USB-C connector, with no series resistance in either line.",
+   "why": "The RP2350 datasheet and its hardware design guide require an external 27 \u03a9 series resistor on each of USB_DP and USB_DM, placed close to the chip, to meet USB source impedance. USB may still enumerate without them, but the signalling is out of specification.",
+   "components": [
+    "U1",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "52",
+     "net": "D+"
+    },
+    {
+     "ref": "U4",
+     "pin": "1",
+     "net": "D+"
+    },
+    {
+     "ref": "U1",
+     "pin": "51",
+     "net": "D-"
+    },
+    {
+     "ref": "U4",
+     "pin": "3",
+     "net": "D-"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C038",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "SC26C94 DACKN has no pull-up",
+   "message": "~{QUARTDTACK} connects only U2 pin 5 and an FPGA dedicated input.",
+   "why": "As I recall, the SC26C94 DACKN output is open-drain or released when inactive, so it needs an external pull-up. Verify this against the datasheet.",
+   "components": [
+    "U2",
+    "U35"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "5",
+     "net": "~{QUARTDTACK}"
+    },
+    {
+     "ref": "U35",
+     "pin": "212",
+     "net": "~{QUARTDTACK}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C039",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "C14 (MAX238 V- tantalum) is fitted backwards",
+   "message": "The positive terminal of C14 is on V-, a negative rail, and its negative terminal is on ground.",
+   "why": "The MAX23x V- output is about -8 to -10 V, so ground must be the capacitor's positive side. Reverse-biased tantalums can fail short.",
+   "components": [
+    "C14",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "C14",
+     "pin": "1",
+     "net": "Net-(U3-V-)"
+    },
+    {
+     "ref": "C14",
+     "pin": "2",
+     "net": "GNDA"
+    },
+    {
+     "ref": "U3",
+     "pin": "15",
+     "net": "Net-(U3-V-)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C041",
+  "board": "moco-od501",
+  "repo": "ziteh/moco",
+  "ref": "e0caae5762ac5f7731c79ccb5e8fe11ee3f4468e",
+  "root_schematic": "hardware/moco-od501/moco-od501.kicad_sch",
+  "root_pcb": "hardware/moco-od501/moco-od501.kicad_pcb",
+  "claim": {
+   "title": "PB8/BOOT0 is left floating",
+   "message": "U4 pin 46 (PB8, which doubles as BOOT0 on the STM32G431) is unconnected, with no pull-down.",
+   "why": "With factory option bytes (nSWBOOT0 = 1), BOOT0 is sampled from the PB8 pin at reset. A floating level can start the system bootloader instead of the application in flash.",
+   "components": [
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "46",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C043",
+  "board": "moco-od501",
+  "repo": "ziteh/moco",
+  "ref": "e0caae5762ac5f7731c79ccb5e8fe11ee3f4468e",
+  "root_schematic": "hardware/moco-od501/moco-od501.kicad_sch",
+  "root_pcb": "hardware/moco-od501/moco-od501.kicad_pcb",
+  "claim": {
+   "title": "DRV8323 VREF is unpowered with the solder jumper in its default position",
+   "message": "SB1 as drawn bridges pins 1-2, joining +3.3V to the MCU VREF+ net only. Pin 3 (/MCU/VREF), which feeds U3 VREF, stays open and has only C7 on it.",
+   "why": "VREF on the DRV8323 is the supply and reference input for the three current shunt amplifiers. Unpowered, SOA, SOB and SOC give no valid current measurement. Moving the bridge to 2-3 would instead disconnect +3.3V from the net, leaving it dependent on the MCU's internal VREFBUF.",
+   "components": [
+    "SB1",
+    "U3",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "SB1",
+     "pin": "1",
+     "net": "+3.3V"
+    },
+    {
+     "ref": "SB1",
+     "pin": "2",
+     "net": "Net-(SB1-C)"
+    },
+    {
+     "ref": "SB1",
+     "pin": "3",
+     "net": "/MCU/VREF"
+    },
+    {
+     "ref": "U3",
+     "pin": "24",
+     "net": "/MCU/VREF"
+    },
+    {
+     "ref": "U4",
+     "pin": "20",
+     "net": "Net-(SB1-C)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C045",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "U14 on 5 V drives U35 on 3.3 V",
+   "message": "7 connections: U14 pin 16 (B2), supplied from 5 V, reaches U35 pin 40 (IO), supplied from 3.3 V, on net D25. U14 pin 15 (B3), supplied from 5 V, reaches U35 pin 39 (IO), supplied from 3.3 V, on net D28. U14 pin 15 (B3), supplied from 5 V, reaches U35 pin 41 (IO), supplied from 3.3 V, on net D28. U14 pin 11 (B7), supplied from 5 V, reaches U35 pin 43 (IO), supplied from 3.3 V, on net D31. U14 pin 11 (B7), supplied from 5 V, reaches U35 pin 44 (IO), supplied from 3.3 V, on net D31. U14 pin 11 (B7), supplied from 5 V, reaches U35 pin 45 (IO), supplied from 3.3 V, on net D31. U14 pin 11 (B7), supplied from 5 V, reaches U35 pin 46 (IO), supplied from 3.3 V, on net D31.",
+   "why": "A CMOS input's absolute maximum is usually its supply + 0.3 V (3.6 V here); a 5 V high exceeds it unless the input is rated tolerant.",
+   "components": [
+    "U14",
+    "U35"
+   ],
+   "connections": [
+    {
+     "ref": "U14",
+     "pin": "16",
+     "net": "D25"
+    },
+    {
+     "ref": "U35",
+     "pin": "40",
+     "net": "D25"
+    },
+    {
+     "ref": "U14",
+     "pin": "15",
+     "net": "D28"
+    },
+    {
+     "ref": "U35",
+     "pin": "39",
+     "net": "D28"
+    },
+    {
+     "ref": "U35",
+     "pin": "41",
+     "net": "D28"
+    },
+    {
+     "ref": "U14",
+     "pin": "11",
+     "net": "D31"
+    },
+    {
+     "ref": "U35",
+     "pin": "43",
+     "net": "D31"
+    },
+    {
+     "ref": "U35",
+     "pin": "44",
+     "net": "D31"
+    },
+    {
+     "ref": "U35",
+     "pin": "45",
+     "net": "D31"
+    },
+    {
+     "ref": "U35",
+     "pin": "46",
+     "net": "D31"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C048",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "No pull-up on MC68030 /AS, so the FPGA cannot tell the bus is free after asserting /BR",
+   "message": "Net ~{AS} has exactly four pins: U4.J2 (MC68030 /AS, tri-state), U35.119 (FPGA I/O), U5.21 (MC68882 /AS) and U30.7 (74HCT245 buffer A5). No resistor is on the net in the netlist or in the PCB pad list. /AS floats once the 68030 releases the bus, so a bus-mastering FPGA (the board advertises 32-bit address/data wired to the FPGA for DMA) cannot detect that it is safe to take the bus after /BR. /BR, /BGACK, /RESET, /BERR, /HALT, /STERM, /DSACKx do have pull-ups (R35, R36, R5, RN4, R29). /DS (U4.K2) is also unpulled but the report only names /AS. Maintainer confirms and gives a 1k 0805 to Vcc as the workaround; the pinned commit is unfixed (issue open).",
+   "components": [
+    "U4",
+    "U35",
+    "U5",
+    "U30"
+   ],
+   "nets": [
+    "~{AS}"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/aslak3/MAXI030/issues/2",
+     "quote": "there is no pull-up on the processor /AS pin. This makes it impossible for the FPGA to determine that it's safe to claim the bus after asserting /BR."
+    }
+   ]
+  }
+ },
+ {
+  "id": "C051",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "CPU data lines D15, D16 and D17 are shorted into one net",
+   "message": "CPU D15, D16 and D17 all connect to net D15, which ties an upper-word lane to a lower-word bit.",
+   "why": "These are independent data bits. Shorting them corrupts transfers and causes output contention.",
+   "components": [
+    "U4",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "N10",
+     "net": "D15"
+    },
+    {
+     "ref": "U4",
+     "pin": "N9",
+     "net": "D15"
+    },
+    {
+     "ref": "U4",
+     "pin": "M8",
+     "net": "D15"
+    },
+    {
+     "ref": "U5",
+     "pin": "54",
+     "net": "D15"
+    },
+    {
+     "ref": "U5",
+     "pin": "50",
+     "net": "D15"
+    },
+    {
+     "ref": "U5",
+     "pin": "49",
+     "net": "D15"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C053",
+  "board": "nudac",
+  "repo": "danchouzhou/NuDAC",
+  "ref": "4fda6b3c1b6c204d7395027fa509a52759d8a821",
+  "root_schematic": "kicad/NuDAC.kicad_sch",
+  "root_pcb": "kicad/NuDAC.kicad_pcb",
+  "claim": {
+   "title": "MICBIAS reaches only its capacitor, so a headset microphone may get no bias",
+   "message": "U5 MICBIAS connects only to C24. No resistor or other external path takes it to the headset microphone contacts (JKSLV/JKR2) or to MIC+/MIC-.",
+   "why": "A headset electret microphone needs DC bias on its jack contact, and C25/C26 block DC between the jack and MIC+/MIC-. This is a defect only if the NAU88L25 does not switch MICBIAS onto JKSLV/JKR2 internally; I have not confirmed that, so check the datasheet application circuit.",
+   "components": [
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U5",
+     "pin": "2",
+     "net": "Net-(U5-MICBIAS)"
+    },
+    {
+     "ref": "U5",
+     "pin": "28",
+     "net": "/Codec/JKSLV"
+    },
+    {
+     "ref": "U5",
+     "pin": "30",
+     "net": "/Codec/JKR2"
+    },
+    {
+     "ref": "U5",
+     "pin": "31",
+     "net": "/Codec/MIC+"
+    },
+    {
+     "ref": "U5",
+     "pin": "32",
+     "net": "/Codec/MIC-"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C057",
+  "board": "moco-od501",
+  "repo": "ziteh/moco",
+  "ref": "e0caae5762ac5f7731c79ccb5e8fe11ee3f4468e",
+  "root_schematic": "hardware/moco-od501/moco-od501.kicad_sch",
+  "root_pcb": "hardware/moco-od501/moco-od501.kicad_pcb",
+  "claim": {
+   "title": "40 V buck catch diode on a motor rail otherwise built for 50 V or more",
+   "message": "D1 (SS34, 40 V) sits on U1's switch node, which swings to the full Vdrive voltage. Any Vdrive above 40 V, including regeneration spikes, exceeds its reverse rating.",
+   "why": "SS34 has a 40 V maximum repetitive reverse voltage. The other parts on this rail are rated higher: 50 V capacitors, 60 V MOSFETs, and the DRV8323H and LMR16006 for 60 V or more. No lower input limit is shown in the netlist.",
+   "components": [
+    "D1",
+    "J3",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "D1",
+     "pin": "1",
+     "net": "Net-(D1-K)"
+    },
+    {
+     "ref": "U1",
+     "pin": "6",
+     "net": "Net-(D1-K)"
+    },
+    {
+     "ref": "U1",
+     "pin": "5",
+     "net": "Vdrive"
+    },
+    {
+     "ref": "J3",
+     "pin": "1",
+     "net": "Vdrive"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C069",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "U32 on 5 V drives U35 on 3.3 V",
+   "message": "2 connections: U32 pin 8 (output), supplied from 5 V, reaches U35 pin 235 (IO), supplied from 3.3 V, on net ~{BERRE}. U32 pin 6 (output), supplied from 5 V, reaches U35 pin 234 (IO), supplied from 3.3 V, on net ~{WAITE}.",
+   "why": "A CMOS input's absolute maximum is usually its supply + 0.3 V (3.6 V here); a 5 V high exceeds it unless the input is rated tolerant.",
+   "components": [
+    "U32",
+    "U35"
+   ],
+   "connections": [
+    {
+     "ref": "U32",
+     "pin": "8",
+     "net": "~{BERRE}"
+    },
+    {
+     "ref": "U35",
+     "pin": "235",
+     "net": "~{BERRE}"
+    },
+    {
+     "ref": "U32",
+     "pin": "6",
+     "net": "~{WAITE}"
+    },
+    {
+     "ref": "U35",
+     "pin": "234",
+     "net": "~{WAITE}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C079",
+  "board": "one-rom-fire-28-a4",
+  "repo": "piersfinlayson/one-rom",
+  "ref": "8326deac535150b25784ceee94ae548f4aff7f63",
+  "root_schematic": "hardware/pcb/verified/fire-28-a4/kicad/fire-28-a4.kicad_sch",
+  "root_pcb": "hardware/pcb/verified/fire-28-a4/kicad/fire-28-a4.kicad_pcb",
+  "claim": {
+   "title": "No 27 ohm series resistors on RP2350 USB_DP/USB_DM",
+   "message": "RP2350 USB_DP (U1.52) and USB_DM (U1.51) run through the USBLC6-2P6 (U4) straight to the connector with no series resistor (nets D+ / D- hold only U1 and U4; no 27 ohm part in the BOM). Raspberry Pi's RP2350 hardware design guide states these I/Os require 27 ohm series termination placed close to the chip to meet the USB impedance specification. USB boot/programming normally still works, but edges/eye and compliance margin are missed; the same omission is in other One ROM Fire revisions.",
+   "components": [
+    "U1",
+    "U4",
+    "J1"
+   ],
+   "nets": [
+    "D+",
+    "D-",
+    "Net-(J1-D+-PadA6)",
+    "Net-(J1-D--PadA7)"
+   ],
+   "evidence": [
+    {
+     "url": "https://datasheets.raspberrypi.com/rp2350/hardware-design-with-rp2350.pdf",
+     "quote": "these I/Os do require 27 \u03a9 series termination resistors"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C085",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "IDE IORDY has no pull-up",
+   "message": "~{IDEREADY} runs from the IDE connector straight to an FPGA input with no resistor.",
+   "why": "ATA requires the host to pull IORDY up, because the device releases it outside wait cycles and no device may be present. A floating input can stall or corrupt IDE cycles.",
+   "components": [
+    "P2",
+    "U35"
+   ],
+   "connections": [
+    {
+     "ref": "P2",
+     "pin": "27",
+     "net": "~{IDEREADY}"
+    },
+    {
+     "ref": "U35",
+     "pin": "210",
+     "net": "~{IDEREADY}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C087",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "U12 on 5 V drives U35 on 3.3 V",
+   "message": "10 connections: U12 pin 18 (B0), supplied from 5 V, reaches U35 pin 48 (IO), supplied from 3.3 V, on net D8. U12 pin 17 (B1), supplied from 5 V, reaches U35 pin 49 (IO), supplied from 3.3 V, on net D9. U12 pin 16 (B2), supplied from 5 V, reaches U35 pin 50 (IO), supplied from 3.3 V, on net D10. U12 pin 15 (B3), supplied from 5 V, reaches U35 pin 51 (IO), supplied from 3.3 V, on net D11. U12 pin 14 (B4), supplied from 5 V, reaches U35 pin 53 (IO), supplied from 3.3 V, on net D12. U12 pin 13 (B5), supplied from 5 V, reaches U35 pin 54 (IO), supplied from 3.3 V, on net D13. U12 pin 12 (B6), supplied from 5 V, reaches U35 pin 55 (IO), supplied from 3.3 V, on net D14. U12 pin 11 (B7), supplied from 5 V, reaches U35 pin 103 (IO), supplied from 3.3 V, on net D15. U12 pin 11 (B7), supplied from 5 V, reaches U35 pin 105 (IO), supplied from 3.3 V, on net D15. U12 pin 11 (B7), supplied from 5 V, reaches U35 pin 56 (IO), supplied from 3.3 V, on net D15.",
+   "why": "A CMOS input's absolute maximum is usually its supply + 0.3 V (3.6 V here); a 5 V high exceeds it unless the input is rated tolerant.",
+   "components": [
+    "U12",
+    "U35"
+   ],
+   "connections": [
+    {
+     "ref": "U12",
+     "pin": "18",
+     "net": "D8"
+    },
+    {
+     "ref": "U35",
+     "pin": "48",
+     "net": "D8"
+    },
+    {
+     "ref": "U12",
+     "pin": "17",
+     "net": "D9"
+    },
+    {
+     "ref": "U35",
+     "pin": "49",
+     "net": "D9"
+    },
+    {
+     "ref": "U12",
+     "pin": "16",
+     "net": "D10"
+    },
+    {
+     "ref": "U35",
+     "pin": "50",
+     "net": "D10"
+    },
+    {
+     "ref": "U12",
+     "pin": "15",
+     "net": "D11"
+    },
+    {
+     "ref": "U35",
+     "pin": "51",
+     "net": "D11"
+    },
+    {
+     "ref": "U12",
+     "pin": "14",
+     "net": "D12"
+    },
+    {
+     "ref": "U35",
+     "pin": "53",
+     "net": "D12"
+    },
+    {
+     "ref": "U12",
+     "pin": "13",
+     "net": "D13"
+    },
+    {
+     "ref": "U35",
+     "pin": "54",
+     "net": "D13"
+    },
+    {
+     "ref": "U12",
+     "pin": "12",
+     "net": "D14"
+    },
+    {
+     "ref": "U35",
+     "pin": "55",
+     "net": "D14"
+    },
+    {
+     "ref": "U12",
+     "pin": "11",
+     "net": "D15"
+    },
+    {
+     "ref": "U35",
+     "pin": "103",
+     "net": "D15"
+    },
+    {
+     "ref": "U35",
+     "pin": "105",
+     "net": "D15"
+    },
+    {
+     "ref": "U35",
+     "pin": "56",
+     "net": "D15"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C092",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "Expansion interrupt inputs have no pull-ups",
+   "message": "The four ~{EXPINTEx} lines connect only a card slot to a U31 input. With a slot empty, or with an open-drain card output released, the input floats.",
+   "why": "HCT inputs must not float. A floating line is buffered to the FPGA as a random interrupt, and the WAIT and BERR lines already get pull-ups from RN15.",
+   "components": [
+    "J7",
+    "U31"
+   ],
+   "connections": [
+    {
+     "ref": "U31",
+     "pin": "2",
+     "net": "~{EXPINTE0}"
+    },
+    {
+     "ref": "U31",
+     "pin": "3",
+     "net": "~{EXPINTE1}"
+    },
+    {
+     "ref": "U31",
+     "pin": "4",
+     "net": "~{EXPINTE2}"
+    },
+    {
+     "ref": "U31",
+     "pin": "5",
+     "net": "~{EXPINTE3}"
+    },
+    {
+     "ref": "J7",
+     "pin": "a27",
+     "net": "~{EXPINTE0}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "C096",
+  "board": "maxi030",
+  "repo": "aslak3/MAXI030",
+  "ref": "22ecace2ac17e8802fb8fa876d4e2d54cbd8b771",
+  "root_schematic": "MAXI030.kicad_sch",
+  "root_pcb": "MAXI030.kicad_pcb",
+  "claim": {
+   "title": "U4 on 5 V drives U35 on 3.3 V",
+   "message": "44 connections: U4 pin A2 (A0), supplied from 5 V, reaches U35 pin 174 (IO), supplied from 3.3 V, on net A0. U4 pin C4 (A1), supplied from 5 V, reaches U35 pin 173 (IO), supplied from 3.3 V, on net A1. U4 pin D13 (A2), supplied from 5 V, reaches U35 pin 172 (IO), supplied from 3.3 V, on net A2. U4 pin D12 (A3), supplied from 5 V, reaches U35 pin 171 (IO), supplied from 3.3 V, on net A3. U4 pin C13 (A4), supplied from 5 V, reaches U35 pin 169 (IO), supplied from 3.3 V, on net A4. U4 pin C12 (A5), supplied from 5 V, reaches U35 pin 168 (IO), supplied from 3.3 V, on net A5. U4 pin D11 (A6), supplied from 5 V, reaches U35 pin 167 (IO), supplied from 3.3 V, on net A6. U4 pin B13 (A7), supplied from 5 V, reaches U35 pin 166 (IO), supplied from 3.3 V, on net A7. U4 pin B12 (A8), supplied from 5 V, reaches U35 pin 164 (IO), supplied from 3.3 V, on net A8. U4 pin C11 (A9), supplied from 5 V, reaches U35 pin 163 (IO), supplied from 3.3 V, on net A9. U4 pin A13 (A10), supplied from 5 V, reaches U35 pin 162 (IO), supplied from 3.3 V, on net A10. U4 pin C10 (A11), supplied from 5 V, reaches U35 pin 161 (IO), supplied from 3.3 V, on net A11. U4 pin B11 (A12), supplied from 5 V, reaches U35 pin 158 (IO), supplied from 3.3 V, on net A12. U4 pin A12 (A13), supplied from 5 V, reaches U35 pin 157 (IO), supplied from 3.3 V, on net A13. U4 pin B10 (A14), supplied from 5 V, reaches U35 pin 156 (IO), supplied from 3.3 V, on net A14. U4 pin A11 (A15), supplied from 5 V, reaches U35 pin 154 (IO), supplied from 3.3 V, on net A15. U4 pin B9 (A16), supplied from 5 V, reaches U35 pin 153 (IO), supplied from 3.3 V, on net A16. U4 pin A10 (A17), supplied from 5 V, reaches U35 pin 152 (IO), supplied from 3.3 V, on net A17. U4 pin C8 (A18), supplied from 5 V, reaches U35 pin 151 (IO), supplied from 3.3 V, on net A18. U4 pin A9 (A19), supplied from 5 V, reaches U35 pin 149 (IO), supplied from 3.3 V, on net A19. U4 pin B8 (A20), supplied from 5 V, reaches U35 pin 148 (IO), supplied from 3.3 V, on net A20. U4 pin A8 (A21), supplied from 5 V, reaches U35 pin 147 (IO), supplied from 3.3 V, on net A21. U4 pin B7 (A22), supplied from 5 V, reaches U35 pin 146 (IO), supplied from 3.3 V, on net A22. U4 pin A7 (A23), supplied from 5 V, reaches U35 pin 144 (IO), supplied from 3.3 V, on net A23. U4 pin A6 (A24), supplied from 5 V, reaches U35 pin 143 (IO), supplied from 3.3 V, on net A24. U4 pin B6 (A25), supplied from 5 V, reaches U35 pin 142 (IO), supplied from 3.3 V, on net A25. U4 pin A5 (A26), supplied from 5 V, reaches U35 pin 141 (IO), supplied from 3.3 V, on net A26. U4 pin B5 (A27), supplied from 5 V, reaches U35 pin 139 (IO), supplied from 3.3 V, on net A27. U4 pin A4 (A28), supplied from 5 V, reaches U35 pin 138 (IO), supplied from 3.3 V, on net A28. U4 pin B4 (A29), supplied from 5 V, reaches U35 pin 137 (IO), supplied from 3.3 V, on net A29. U4 pin A3 (A30), supplied from 5 V, reaches U35 pin 136 (IO), supplied from 3.3 V, on net A30. U4 pin B3 (A31), supplied from 5 V, reaches U35 pin 134 (IO), supplied from 3.3 V, on net A31. U4 pin D2 (FC0), supplied from 5 V, reaches U35 pin 113 (IO), supplied from 3.3 V, on net FC0. U4 pin C1 (FC1), supplied from 5 V, reaches U35 pin 114 (IO), supplied from 3.3 V, on net FC1. U4 pin D1 (FC2), supplied from 5 V, reaches U35 pin 115 (IO), supplied from 3.3 V, on net FC2. U4 pin L3 (R/~{W}), supplied from 5 V, reaches U35 pin 118 (IO), supplied from 3.3 V, on net R~{W}. U4 pin L2 (SIZ0), supplied from 5 V, reaches U35 pin 116 (IO), supplied from 3.3 V, on net SIZ0. U4 pin K3 (SIZ1), supplied from 5 V, reaches U35 pin 117 (IO), supplied from 3.3 V, on net SIZ1. U4 pin J2 (~{AS}), supplied from 5 V, reaches U35 pin 119 (IO), supplied from 3.3 V, on net ~{AS}. U4 pin B2 (~{BG}), supplied from 5 V, reaches U35 pin 127 (IO), supplied from 3.3 V, on net ~{BG}. U4 pin K1 (~{CBREQ}), supplied from 5 V, reaches U35 pin 195 (IO), supplied from 3.3 V, on net ~{CBREQ}. U4 pin K2 (~{DS}), supplied from 5 V, reaches U35 pin 120 (IO), supplied from 3.3 V, on net ~{DS}. U4 pin E13 (~{IPEND}), supplied from 5 V, reaches U35 pin 92 (IN), supplied from 3.3 V, on net ~{IPEND}. U4 pin B1 (~{RMC}), supplied from 5 V, reaches U35 pin 90 (IN), supplied from 3.3 V, on net ~{RMC}.",
+   "why": "A CMOS input's absolute maximum is usually its supply + 0.3 V (3.6 V here); a 5 V high exceeds it unless the input is rated tolerant.",
+   "components": [
+    "U35",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "A2",
+     "net": "A0"
+    },
+    {
+     "ref": "U35",
+     "pin": "174",
+     "net": "A0"
+    },
+    {
+     "ref": "U4",
+     "pin": "C4",
+     "net": "A1"
+    },
+    {
+     "ref": "U35",
+     "pin": "173",
+     "net": "A1"
+    },
+    {
+     "ref": "U4",
+     "pin": "D13",
+     "net": "A2"
+    },
+    {
+     "ref": "U35",
+     "pin": "172",
+     "net": "A2"
+    },
+    {
+     "ref": "U4",
+     "pin": "D12",
+     "net": "A3"
+    },
+    {
+     "ref": "U35",
+     "pin": "171",
+     "net": "A3"
+    },
+    {
+     "ref": "U4",
+     "pin": "C13",
+     "net": "A4"
+    },
+    {
+     "ref": "U35",
+     "pin": "169",
+     "net": "A4"
+    },
+    {
+     "ref": "U4",
+     "pin": "C12",
+     "net": "A5"
+    },
+    {
+     "ref": "U35",
+     "pin": "168",
+     "net": "A5"
+    },
+    {
+     "ref": "U4",
+     "pin": "D11",
+     "net": "A6"
+    },
+    {
+     "ref": "U35",
+     "pin": "167",
+     "net": "A6"
+    },
+    {
+     "ref": "U4",
+     "pin": "B13",
+     "net": "A7"
+    },
+    {
+     "ref": "U35",
+     "pin": "166",
+     "net": "A7"
+    },
+    {
+     "ref": "U4",
+     "pin": "B12",
+     "net": "A8"
+    },
+    {
+     "ref": "U35",
+     "pin": "164",
+     "net": "A8"
+    },
+    {
+     "ref": "U4",
+     "pin": "C11",
+     "net": "A9"
+    },
+    {
+     "ref": "U35",
+     "pin": "163",
+     "net": "A9"
+    },
+    {
+     "ref": "U4",
+     "pin": "A13",
+     "net": "A10"
+    },
+    {
+     "ref": "U35",
+     "pin": "162",
+     "net": "A10"
+    },
+    {
+     "ref": "U4",
+     "pin": "C10",
+     "net": "A11"
+    },
+    {
+     "ref": "U35",
+     "pin": "161",
+     "net": "A11"
+    },
+    {
+     "ref": "U4",
+     "pin": "B11",
+     "net": "A12"
+    },
+    {
+     "ref": "U35",
+     "pin": "158",
+     "net": "A12"
+    },
+    {
+     "ref": "U4",
+     "pin": "A12",
+     "net": "A13"
+    },
+    {
+     "ref": "U35",
+     "pin": "157",
+     "net": "A13"
+    },
+    {
+     "ref": "U4",
+     "pin": "B10",
+     "net": "A14"
+    },
+    {
+     "ref": "U35",
+     "pin": "156",
+     "net": "A14"
+    },
+    {
+     "ref": "U4",
+     "pin": "A11",
+     "net": "A15"
+    },
+    {
+     "ref": "U35",
+     "pin": "154",
+     "net": "A15"
+    },
+    {
+     "ref": "U4",
+     "pin": "B9",
+     "net": "A16"
+    },
+    {
+     "ref": "U35",
+     "pin": "153",
+     "net": "A16"
+    },
+    {
+     "ref": "U4",
+     "pin": "A10",
+     "net": "A17"
+    },
+    {
+     "ref": "U35",
+     "pin": "152",
+     "net": "A17"
+    },
+    {
+     "ref": "U4",
+     "pin": "C8",
+     "net": "A18"
+    },
+    {
+     "ref": "U35",
+     "pin": "151",
+     "net": "A18"
+    },
+    {
+     "ref": "U4",
+     "pin": "A9",
+     "net": "A19"
+    },
+    {
+     "ref": "U35",
+     "pin": "149",
+     "net": "A19"
+    },
+    {
+     "ref": "U4",
+     "pin": "B8",
+     "net": "A20"
+    },
+    {
+     "ref": "U35",
+     "pin": "148",
+     "net": "A20"
+    },
+    {
+     "ref": "U4",
+     "pin": "A8",
+     "net": "A21"
+    },
+    {
+     "ref": "U35",
+     "pin": "147",
+     "net": "A21"
+    },
+    {
+     "ref": "U4",
+     "pin": "B7",
+     "net": "A22"
+    },
+    {
+     "ref": "U35",
+     "pin": "146",
+     "net": "A22"
+    },
+    {
+     "ref": "U4",
+     "pin": "A7",
+     "net": "A23"
+    },
+    {
+     "ref": "U35",
+     "pin": "144",
+     "net": "A23"
+    },
+    {
+     "ref": "U4",
+     "pin": "A6",
+     "net": "A24"
+    },
+    {
+     "ref": "U35",
+     "pin": "143",
+     "net": "A24"
+    },
+    {
+     "ref": "U4",
+     "pin": "B6",
+     "net": "A25"
+    },
+    {
+     "ref": "U35",
+     "pin": "142",
+     "net": "A25"
+    },
+    {
+     "ref": "U4",
+     "pin": "A5",
+     "net": "A26"
+    },
+    {
+     "ref": "U35",
+     "pin": "141",
+     "net": "A26"
+    },
+    {
+     "ref": "U4",
+     "pin": "B5",
+     "net": "A27"
+    },
+    {
+     "ref": "U35",
+     "pin": "139",
+     "net": "A27"
+    },
+    {
+     "ref": "U4",
+     "pin": "A4",
+     "net": "A28"
+    },
+    {
+     "ref": "U35",
+     "pin": "138",
+     "net": "A28"
+    },
+    {
+     "ref": "U4",
+     "pin": "B4",
+     "net": "A29"
+    },
+    {
+     "ref": "U35",
+     "pin": "137",
+     "net": "A29"
+    },
+    {
+     "ref": "U4",
+     "pin": "A3",
+     "net": "A30"
+    },
+    {
+     "ref": "U35",
+     "pin": "136",
+     "net": "A30"
+    },
+    {
+     "ref": "U4",
+     "pin": "B3",
+     "net": "A31"
+    },
+    {
+     "ref": "U35",
+     "pin": "134",
+     "net": "A31"
+    },
+    {
+     "ref": "U4",
+     "pin": "D2",
+     "net": "FC0"
+    },
+    {
+     "ref": "U35",
+     "pin": "113",
+     "net": "FC0"
+    },
+    {
+     "ref": "U4",
+     "pin": "C1",
+     "net": "FC1"
+    },
+    {
+     "ref": "U35",
+     "pin": "114",
+     "net": "FC1"
+    },
+    {
+     "ref": "U4",
+     "pin": "D1",
+     "net": "FC2"
+    },
+    {
+     "ref": "U35",
+     "pin": "115",
+     "net": "FC2"
+    },
+    {
+     "ref": "U4",
+     "pin": "L3",
+     "net": "R~{W}"
+    },
+    {
+     "ref": "U35",
+     "pin": "118",
+     "net": "R~{W}"
+    },
+    {
+     "ref": "U4",
+     "pin": "L2",
+     "net": "SIZ0"
+    },
+    {
+     "ref": "U35",
+     "pin": "116",
+     "net": "SIZ0"
+    },
+    {
+     "ref": "U4",
+     "pin": "K3",
+     "net": "SIZ1"
+    },
+    {
+     "ref": "U35",
+     "pin": "117",
+     "net": "SIZ1"
+    },
+    {
+     "ref": "U4",
+     "pin": "J2",
+     "net": "~{AS}"
+    },
+    {
+     "ref": "U35",
+     "pin": "119",
+     "net": "~{AS}"
+    },
+    {
+     "ref": "U4",
+     "pin": "B2",
+     "net": "~{BG}"
+    },
+    {
+     "ref": "U35",
+     "pin": "127",
+     "net": "~{BG}"
+    },
+    {
+     "ref": "U4",
+     "pin": "K1",
+     "net": "~{CBREQ}"
+    },
+    {
+     "ref": "U35",
+     "pin": "195",
+     "net": "~{CBREQ}"
+    },
+    {
+     "ref": "U4",
+     "pin": "K2",
+     "net": "~{DS}"
+    },
+    {
+     "ref": "U35",
+     "pin": "120",
+     "net": "~{DS}"
+    },
+    {
+     "ref": "U4",
+     "pin": "E13",
+     "net": "~{IPEND}"
+    },
+    {
+     "ref": "U35",
+     "pin": "92",
+     "net": "~{IPEND}"
+    },
+    {
+     "ref": "U4",
+     "pin": "B1",
+     "net": "~{RMC}"
+    },
+    {
+     "ref": "U35",
+     "pin": "90",
+     "net": "~{RMC}"
+    }
+   ]
+  }
+ }
+]

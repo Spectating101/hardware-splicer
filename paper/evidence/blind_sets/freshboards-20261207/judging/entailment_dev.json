@@ -1,0 +1,156 @@
+[
+ {
+  "board": "glider-mainboard",
+  "title": "DisplayPort AUX is hard-wired to SBU1/SBU2 with no orientation switching",
+  "before": "harmless by design",
+  "after": "unconfirmed",
+  "judge": "not a defect",
+  "missing": [
+   "That ptn3460_set_aux_polarity actually writes register 0x80, or caches the value and always applies it later. Quotes 3 and 4 do not show which function or call path contains these writes.",
+   "That the controller running the firmware is connected to U19's I2C pins and the write succeeds. The netlist shows only U19's side of I2C1.",
+   "That TYPEC_AUX_ORI_INV and the polarity detection produce the correct AUX polarity for this board's SBU1/SBU2 wiring in both orientations."
+  ]
+ },
+ {
+  "board": "glider-mainboard",
+  "title": "VCOM switch control Q7 has a floating gate while the MCU is in reset",
+  "before": "harmless by design",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "No evidence shows the complete membership of Net-(Q7-G) and VCOM_EN, so the presence or absence of another part that biases the gate is not fully established.",
+   "Nothing shows that Q7 stays off while its gate floats.",
+   "Nothing gives Q6's type or wiring, or what is on Net-(Q6-G), so the effect of Q7 turning on is unknown."
+  ]
+ },
+ {
+  "board": "glider-mainboard",
+  "title": "EPD power enables float during MCU reset",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "EPD_PWR_EN has no external pull-down or other biasing part.",
+   "EPD_POS_EN has no external pull-down or other biasing part.",
+   "PE11 and PE12 specifically are high-impedance with no pull during and after reset, up to firmware initialisation."
+  ]
+ },
+ {
+  "board": "healthypi-move-main",
+  "title": "Q2 body diode bypasses the switch, so VUSB2 on the gate cannot turn off the PPG_POWER to SBU path",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "could not verify",
+  "missing": [
+   "The physical SI2323DS pinout matches the symbol's pin numbering (1 = G, 2 = S, 3 = D) and the footprint.",
+   "D8's orientation (anode on Net-(Q2-S), cathode on SBU). The D8 netlist line does not name which end is which, and the board file check could not compare it.",
+   "D8 conducts only from anode to cathode under the operating conditions."
+  ]
+ },
+ {
+  "board": "healthypi-move-main",
+  "title": "RTC CLKOE input floats because both strap resistors are DNP",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "could not verify",
+  "missing": [
+   "That the quote 'This pin should not be left floating.' refers to CLKOE rather than another pin",
+   "That DNP on R18 and R20 means the parts are unfitted in the as-built product (only the value string shows this)",
+   "That the device has no internal pull-up or pull-down on CLKOE that defines the level"
+  ]
+ },
+ {
+  "board": "librevna",
+  "title": "FPGA_RESET is wired to the reserved CMPCS_B pin, not a user I/O",
+  "before": "harmless by design",
+  "after": "unconfirmed",
+  "judge": "not a defect",
+  "missing": [
+   "CMPCS_B_2 is a dedicated pin that cannot be read by the fabric (no datasheet quote)",
+   "The configuration guide's instruction to leave CMPCS_B_2 unconnected or tie to VCCO_2 (no quote)",
+   "That the reset signal is not needed by this board's FPGA design, or that its absence is harmless at every time (quote 4 is from another project and indicates RESET is used)"
+  ]
+ },
+ {
+  "board": "open-book-c1",
+  "title": "J3 (JST SH 4-pin, Qwiic/STEMMA QT footprint) has its pin order reversed",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "could not verify",
+  "missing": [
+   "The footprint pin 1 position is the GND end of the Qwiic order, i.e. pin numbering of the physical connector versus the cable order",
+   "A standard Qwiic cable maps to J3 pin 1 through pin 4 in order, not reversed",
+   "The BOM part BM04B-SRSS-TB has the same pin numbering as the SM04B-SRSS footprint used"
+  ]
+ },
+ {
+  "board": "pslab-v6",
+  "title": "ESP-01 TXD contends with the ICSP clock PGC2",
+  "before": "harmless by design",
+  "after": "unconfirmed",
+  "judge": "harmless by design",
+  "missing": [
+   "The ESP-01 module is absent, or its TXD is inactive or high-impedance, at every time PGC2 is used for programming or debugging.",
+   "The PIC or programmer and ESP-01 TXD never drive PGC2 and RxD2 against each other, or any contention current is within the drive and current ratings of both parts.",
+   "ICSP programming and debugging work with R56 and the module present, so the contention causes no failure."
+  ]
+ },
+ {
+  "board": "storper",
+  "title": "Motor input resistors R1\u2013R8 pull the Pico GPIOs up to the motor/VSYS supply instead of down to GND",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "D1's polarity, with its cathode on VSS, is not stated by any quote or netlist line.",
+   "No evidence establishes that VSS is a positive rail or what voltage it carries; quote 2 gives no voltages and does not show how the supply reaches +BATT.",
+   "No quote shows that the IO voltage rating in quote 1 belongs to the RP2040, or that U5 uses that chip."
+  ]
+ },
+ {
+  "board": "unijoysticle2-c64",
+  "title": "74HC05 buffers powered from 5 V are driven by 3.3 V ESP32 outputs",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "The 74HC05 VIH minimum at VCC = 5 V (3.5 V / 0.7 \u00d7 VCC) is not quoted; only 4.5 V (3.15 V) is.",
+   "The ESP32-WROOM-32E VOH guarantee is not established from a manufacturer source; quote 2 is a different board's page, and the load condition for VOH is not given.",
+   "That the +3V3 and +5V nets are actually at 3.3 V and 5 V is inferred from net names only."
+  ]
+ },
+ {
+  "board": "unijoysticle2-c64",
+  "title": "Unused 74HC05 inputs are left floating",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "The specific effects claimed (excess supply current, oscillation, noise) are not quoted for floating inputs. The proof rests only on the datasheet's 'must be terminated' requirement being violated."
+  ]
+ },
+ {
+  "board": "upduino-v3-01",
+  "title": "FT232H VCCD (pin 39), the internal 3.3 V regulator output, is left open",
+  "before": "harmless by design",
+  "after": "unconfirmed",
+  "judge": "not a defect",
+  "missing": [
+   "+5VD actually carries +5.0 V whenever the FT232H is operating.",
+   "The +3V3 net is powered by an on-board 3.3 V regulator independent of the FT232H's LDO.",
+   "/V_PHY and /V_PLL receive 3.3 V from a source other than VCCD."
+  ]
+ },
+ {
+  "board": "upico",
+  "title": "GPIO26 and GPIO27 are swapped on the uPico Connect header nets",
+  "before": "confirmed defect",
+  "after": "unconfirmed",
+  "judge": "real defect",
+  "missing": [
+   "How the published pinout's position numbers map to J2's schematic pin numbers or physical contacts. The pinout puts IO27 at 15 and IO26 at 17, while the netlist puts /PICO_IO27 on pin 16 and /PICO_IO26 on pin 18, with pins 15 and 17 carrying IO29 and IO28.",
+   "That any user-facing label or documented position promises a different GPIO from the one actually wired there. The swapped internal net names alone could be a naming error with correct physical wiring.",
+   "That firmware or an attached board misbehaves because of this wiring. Quote 6 shows only that firmware uses gpio26 as an ADC pin, not which header position it expects that signal on."
+  ]
+ }
+]

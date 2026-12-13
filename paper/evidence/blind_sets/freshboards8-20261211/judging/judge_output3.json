@@ -1,0 +1,396 @@
+[
+ {
+  "id": "C001",
+  "board": "gas-sensor-rs485",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "RS-485 driver/receiver run below the only supply range the LT1785 is specified for (VOD2 min 1.5 V into 27 ohm is guaranteed only at 5 V); short, lightly loaded bus probably still works, noise margin and long-cable reach are not guaranteed; a weak or salvaged part could push it over.",
+  "schematic_evidence": "U7 LT1785xS8 pin 8 VCC power_in -> +3.3V; U5 AP2127N-3.3 pin 3 VI -> +5V, pin 2 VO -> +3.3V; U4 OKI-78SR-5 pin 3 OUT -> +5V; U7 pin 1 RO -> UART_RX, pin 4 DI -> UART_TX",
+  "datasheet_evidence": {
+   "url": "https://extranet.mandieselturbo.com/electronics/datasheets/Linear%20Technology/LT1785/Old/178591is.pdf",
+   "quote": "For RS422 or RS485 operation 4.75V \u2264 VCC \u2264 5.25V. Higher VCC input voltages increase output drive swing."
+  },
+  "built_board_evidence": "PCB footprint SOIC-8 for U7 pad 8 on +3.3V (same net as netlist); fitted part value LT1785xS8, no DNP. A +5V rail exists on the same board, so 5 V was available.",
+  "public_evidence": "Sarbf1/Gas-sens_Rs-485 at afe06be is the repo tip; README ticks 'build and test prototype' and 'implement Modbus via RS-485' but gives no bus-level measurements; no issues."
+ },
+ {
+  "id": "C012",
+  "board": "gas-sensor-rs485",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "Same fact as C001: LT1785 operated at 3.3 V instead of the 4.75-5.25 V range; levels/noise margin unspecified, not proven broken.",
+  "schematic_evidence": "U7 LT1785xS8 pin 8 VCC -> +3.3V; +5V rail from U4 OKI-78SR-5 present (U5 VI)",
+  "datasheet_evidence": {
+   "url": "https://extranet.mandieselturbo.com/electronics/datasheets/Linear%20Technology/LT1785/Old/178591is.pdf",
+   "quote": "For RS422 or RS485 operation 4.75V \u2264 VCC \u2264 5.25V. Higher VCC input voltages increase output drive swing."
+  },
+  "built_board_evidence": "U7 on +3.3V in PCB; part fitted (no DNP).",
+  "public_evidence": "Sarbf1/Gas-sens_Rs-485 at afe06be is the repo tip; README ticks 'build and test prototype' and 'implement Modbus via RS-485' but gives no bus-level measurements; no issues."
+ },
+ {
+  "id": "C013",
+  "board": "gas-sensor-rs485",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "Both AD8676 channels get 0-3.3 V PWM-filter inputs with V- = GND; the guaranteed input range starts about 2-2.5 V above V-, so most of the 0-3.3 V range (about 0-10 V output span) is outside the guaranteed common-mode range and output accuracy/behaviour there is unspecified. The claim's +-13.5 V figure is slightly off (datasheet table says +-12.5 V at +-15 V), the conclusion stands.",
+  "schematic_evidence": "U9 AD8676: pin 8 V+ -> +24V, pin 4 V- -> GND, pin 3 + -> Net-(U9A-+) (analog_PWM_NO via R17), pin 5 + -> Net-(U9B-+) (analog_PWM_CO via R15); feedback R19 2.2k and R16 2.2k from outputs to inverting nodes, R20 and R18 1k to GND (gain 3.2); PWM source is 3.3 V MCU timer",
+  "datasheet_evidence": {
+   "url": "https://www.omo-ic.com/pdf/745428/AD8676BRZ/P4-P6.html",
+   "quote": "VS = \u00b15.0 V ... Input Voltage Range \u22123.0 +3.0 V ; VS = \u00b115 V ... Input Voltage Range \u221212.5 +12.5 V (CMRR tested over the same VCM span)"
+  },
+  "built_board_evidence": "Same netlist on PCB; no level shifting or offset on the PWM filter. Simulation in repo (PWM-to-AnalogOutput.asc) uses an ideal opamp model so it would not show this. README ticks analog output as programmed, no measurement given. Only inferred from the datasheet table, not bench-checked.",
+  "public_evidence": "No issue or later fix in repo (HEAD = ref)."
+ },
+ {
+  "id": "C020",
+  "board": "gas-sensor-rs485",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "Same defect as C013, stated more accurately: with V- = 0 V the inputs must stay above about 2-2.5 V for guaranteed operation; 0-2.3 V of the 0-3.3 V drive (about 70 percent of the output span) is outside the guaranteed range.",
+  "schematic_evidence": "U9 AD8676 pin 8 V+ +24V, pin 4 V- GND; non-inverting inputs Net-(U9A-+)/Net-(U9B-+) from analog_PWM_NO/CO via R17/R15 (filter), feedback R19 2.2k/R20 1k and R16 2.2k/R18 1k to GND",
+  "datasheet_evidence": {
+   "url": "https://www.omo-ic.com/pdf/745428/AD8676BRZ/P4-P6.html",
+   "quote": "Input Voltage Range \u221212.5 +12.5 V (VS = \u00b115 V); \u22123.0 +3.0 V (VS = \u00b15 V)"
+  },
+  "built_board_evidence": "Same on PCB (U9 SOIC-8 pad 4 on GND, pad 8 on +24V). Behaviour outside the range is unspecified, not measured.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "C047",
+  "board": "gas-sensor-rs485",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "The only user-facing status LED is a 940 nm IR emitter, so communication/error state cannot be seen by eye (the drive is fine, about 20 mA through 100 ohm). Function-only defect, no damage.",
+  "schematic_evidence": "D2 IR26-21C_L110_TR8 pin 2 A -> Net-(D2-A), pin 1 K -> GND; R13 100R pin 1 -> Net-(D2-A), pin 2 -> LED net (MCU PC6)",
+  "datasheet_evidence": {
+   "url": "https://www.digikey.ca/en/products/detail/everlight-electronics-co-ltd/IR26-21C-L110-TR8/2675848",
+   "quote": "Infrared (IR) Emitter 940nm 1.2V 65mA 1mW/sr @ 20mA 20\u00b0 1206 (3216 Metric)"
+  },
+  "built_board_evidence": "PCB D2 value IR26-21C_L110_TR8, footprint LED_1206; schematic symbol description '940nm, 20 deg, Infrared LED, 1206'. README: 'a single LED used for showing comminucation or Error state'. Might be a deliberate IR part, but nothing in the repo says so.",
+  "public_evidence": "none (repo tip)"
+ },
+ {
+  "id": "C004",
+  "board": "sega-cdx-repro",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "J3/J4 (0 ohm, DNP) are the PAL/NTSC selection straps; the builder fits exactly one, as on the original board. Until one is fitted the FC1004 pin 46 and MB3514 pin 7 share the same undefined level (they cannot disagree). Not documented in the README, so a builder who forgets leaves the standard undefined.",
+  "schematic_evidence": "J3 pin 1 GND, pin 2 ~{PAL}{slash}NTSC; J4 pin 1 ~{PAL}{slash}NTSC, pin 2 VCC; net also IC5 pin 46 (FC1004 NTSC), IC8 pin 7 (MB3514 NTSC/~PAL); J3/J4 carry the dnp property in board.net",
+  "datasheet_evidence": "none (no datasheet for FC1004 available; internal pull on this pin not established)",
+  "built_board_evidence": "J1-J4 are 0805 0-ohm links flagged dnp in board.net: a two-way select where the builder populates one side. Both are DNP by choice, not an error.",
+  "public_evidence": "RGBeter/Sega_CDX_Reproduction at 90ab9eb is the repo tip. README: 'NOT FULLY TESTED! I HAVE ONLY TESTED MEGA DRIVE FUNCTIONALITY', 'It is highly recommended you start with a set of known working parts from a donor MegaDrive.' No issues."
+ },
+ {
+  "id": "C084",
+  "board": "sega-cdx-repro",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "Same pattern as C004: J1 (to GND) / J2 (to VCC) are builder-fitted region straps on /JAP, both DNP; the builder picks Japan or Export. Undefined only if the builder fits neither.",
+  "schematic_evidence": "IC5 pin 107 (/JAP) -> ~{JPN}{slash}EXPORT; J1 pin 2 same net, pin 1 GND; J2 pin 1 same net, pin 2 VCC; J1, J2 dnp",
+  "datasheet_evidence": "none",
+  "built_board_evidence": "dnp 0805 0 ohm links, region straps on the original Mega Drive too; internal pull of FC1004 /JAP not established.",
+  "public_evidence": "RGBeter/Sega_CDX_Reproduction at 90ab9eb is the repo tip. README: 'NOT FULLY TESTED! I HAVE ONLY TESTED MEGA DRIVE FUNCTIONALITY', 'It is highly recommended you start with a set of known working parts from a donor MegaDrive.' No issues."
+ },
+ {
+  "id": "C062",
+  "board": "sega-cdx-repro",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "Copper hard-wires 315-5619 pins 56/58 to GND. A donor chip whose pins 56/58 are VCC will short VCC to GND through the chip (README: about 10 ohm) unless the builder lifts both pins and wires them to pin 24. A documented trap, not a fault with the correct chip variant; with salvaged chips of unknown variant it can destroy the chip.",
+  "schematic_evidence": "IC21 315-5619: pin 56 '?' -> GND, pin 58 '?' -> GND, pin 24 VCC -> VCC",
+  "datasheet_evidence": "README (build notes): 'WARNING: 315-5619 Appears to have multiple pinouts, some with pins 56 and 58 set to VCC, and others with them set to GND ... Not doing this creates a roughly 10 ohm short between VCC and GND and could damage the 315-5619'",
+  "built_board_evidence": "Same nets in PCB; no jumper option to choose, a salvage build depends on the builder reading the warning.",
+  "public_evidence": "RGBeter/Sega_CDX_Reproduction at 90ab9eb is the repo tip. README: 'NOT FULLY TESTED! I HAVE ONLY TESTED MEGA DRIVE FUNCTIONALITY', 'It is highly recommended you start with a set of known working parts from a donor MegaDrive.' No issues."
+ },
+ {
+  "id": "C067",
+  "board": "sega-cdx-repro",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "IC20 (KM78128) is the 128 Kbit (16K x 8) CD-ROM cache; the CDC (IC19 315-5619) only generates RA0-RA13 (14 address bits), so pin 1 is not an A14 address line and following the write strobe does nothing harmful. The 'A14' pin name is the generic 28-pin SRAM symbol label. Cannot read KM78128's exact pin 1 function, so confidence is low.",
+  "schematic_evidence": "IC20 pin 1 A14 -> Net-(IC19-~{RWE}); pin 27 ~{WE} -> same net; IC20 A0-A13 on IC19 RA0-RA13; IC19 pin 18 RA13B unconnected; IC19 has no RA14 output",
+  "datasheet_evidence": "none (KM78128 datasheet not found; Sega CD cache size from public hardware listings: 128 Kbit)",
+  "built_board_evidence": "Same wiring in PCB; board is a trace of the original CDX, whose working design ties these pins the same way.",
+  "public_evidence": "RGBeter/Sega_CDX_Reproduction at 90ab9eb is the repo tip. README: 'NOT FULLY TESTED! I HAVE ONLY TESTED MEGA DRIVE FUNCTIONALITY', 'It is highly recommended you start with a set of known working parts from a donor MegaDrive.' No issues."
+ },
+ {
+  "id": "C076",
+  "board": "sega-cdx-repro",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "~{VRES} has no pull-up on this net, same as the traced original; README says Mega Drive functions were tested. FC1004 pin 49 output type (push-pull vs open drain with internal pull) could not be established.",
+  "schematic_evidence": "~{VRES}: IC1 pin 20 (MC68000 /RESET), IC5 pin 49 (FC1004 /RESET, typed open_collector in symbol), CN1 B27; no resistor; S_~{RESET} does have R49 to VCC",
+  "datasheet_evidence": "none (FC1004 pin documentation not found)",
+  "built_board_evidence": "Net identical in PCB. Author states Mega Drive section tested (weak evidence, no build photos).",
+  "public_evidence": "RGBeter/Sega_CDX_Reproduction at 90ab9eb is the repo tip. README: 'NOT FULLY TESTED! I HAVE ONLY TESTED MEGA DRIVE FUNCTIONALITY', 'It is highly recommended you start with a set of known working parts from a donor MegaDrive.' No issues."
+ },
+ {
+  "id": "C078",
+  "board": "sega-cdx-repro",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "MB3790 pin 5 (VBAT2) is the secondary-battery pin and the chip recharges it internally (constant voltage, about 500 ohm resistor) whenever VIN is above VINH, so the ML2016 does get charged with no external parts.",
+  "schematic_evidence": "Z1 ML2016 pin 1 + -> Net-(Z1-+); R78 0R pin 1 -> Net-(Z1-+), pin 2 -> Net-(IC13-VBATT_2); IC13 MB3790 pin 5 VBATT_2, pin 13/14 VIN -> VCC, pin 3/4 VOUT -> BVCC",
+  "datasheet_evidence": {
+   "url": "https://static.datasheets.com/doc/3242044-fujitsu-mb3790pft-ds.pdf",
+   "quote": "VBAT2 I/O This pin connects to the secondary battery. When the power supply voltage is greater than or equal to the detection level (i.e., VINH), the secondary battery is recharged using the constant-voltage method of charging."
+  },
+  "built_board_evidence": "R78 is a 0 ohm link that must be fitted; same nets in PCB.",
+  "public_evidence": "RGBeter/Sega_CDX_Reproduction at 90ab9eb is the repo tip. README: 'NOT FULLY TESTED! I HAVE ONLY TESTED MEGA DRIVE FUNCTIONALITY', 'It is highly recommended you start with a set of known working parts from a donor MegaDrive.' No issues."
+ },
+ {
+  "id": "C005",
+  "board": "bitaxe-ultra",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "No external I2C pull-ups, but the ESP-Miner firmware enables the ESP32 internal pull-ups on the I2C bus and the shipped miner works; a stronger pull-up would only improve edge rate at 100 kHz.",
+  "schematic_evidence": "/SDA: J9.4, U10.1 (DS4432U+), U12.24 (ESP32-S3), U7.7 (EMC2101), U8.8 (INA260); /SCL: J9.3, U10.2, U12.25, U7.8, U8.9; the only 3V3 pull-ups on the board are on PGOOD, EN, PWR_EN, FAN_TACH, FAN_PWM",
+  "datasheet_evidence": "none (firmware evidence): ESP-Miner main/i2c_bitaxe.c sets '.flags.enable_internal_pullup = true'",
+  "built_board_evidence": "Product sold assembled/kit (D-Central, Newegg, Lectronz) with this schematic; I2C devices (fan controller, INA260, DS4432U+) are used on every unit.",
+  "public_evidence": "skot/ESP-Miner i2c_bitaxe.c enables internal pull-up."
+ },
+ {
+  "id": "C028",
+  "board": "mwgen-g1",
+  "verdict": "schematic only",
+  "confidence": "medium",
+  "impact": "In the schematic U302 and U303 are paralleled (shared input, enable and output); on the PCB U303 has no footprint, so the built board has only U302 and no paralleled LDOs. If both were fitted manually the outputs would fight.",
+  "schematic_evidence": "U302 XC6204F33 pin 5 VOUT -> /PLL/VCC_PLL; U303 AP2112K-3.3 pin 5 VOUT -> /PLL/VCC_PLL; pin 3 both on /PLL/PLL_CE; pin 1 both +5V",
+  "datasheet_evidence": "none",
+  "built_board_evidence": "board.kicad_pcb has a footprint for U302 but none for U303 (also none for D405-D408, R430-R433): added to the schematic in the last commit after the PCB sync.",
+  "public_evidence": "MR-DOS/MWGEN-G1 at 2fc77c9 is the repo tip (2022-01-01). Last commit 'added high current LDO needed for high frequency PLLs' touched the schematic, with the PCB only 'Synchronised' on 2021-12-30 before it. No issues, no build photos or fab outputs other than the schematic PDF; the schematic still has TODO resistors."
+ },
+ {
+  "id": "C034",
+  "board": "mwgen-g1",
+  "verdict": "schematic only",
+  "confidence": "medium",
+  "impact": "Q501/Q502 are valued/linked as BFP181 (4-pin SOT-143, 1=C 2=E 3=B 4=E) but drawn and laid out as 3-pin SOT-23 with 1=B 2=E 3=C, which is the BFR181 pinout. The land pattern and pin mapping are mutually consistent with a BFR181; the value and datasheet link are wrong. Fitting a real BFP181 would not work.",
+  "schematic_evidence": "Q501 BFP181 pin 1 B -> Net-(JP502-A), pin 2 E -> Net-(JP501-A), pin 3 C -> Net-(JP502-A) (diode-connected, B and C tied); Q502 the mirror image; footprint Package_TO_SOT_SMD:SOT-23_Handsoldering",
+  "datasheet_evidence": {
+   "url": "https://ccdc.ece.ucsb.edu/Faculty/rodwell/Classes/ece218c/data_sheets/Infineon-BFP181.pdf",
+   "quote": "BFP181 ... Pin Configuration 1=C 2=E 3=B 4=E, Package SOT143 (BFR181: 1=B 2=E 3=C, SOT23)"
+  },
+  "built_board_evidence": "PCB Q501/Q502 use SOT-23_Handsoldering, pads 1 and 3 on the same net as in the netlist; with BFR181 (same die) the clamp works as two antiparallel diode-connected transistors.",
+  "public_evidence": "MR-DOS/MWGEN-G1 at 2fc77c9 is the repo tip (2022-01-01). Last commit 'added high current LDO needed for high frequency PLLs' touched the schematic, with the PCB only 'Synchronised' on 2021-12-30 before it. No issues, no build photos or fab outputs other than the schematic PDF; the schematic still has TODO resistors."
+ },
+ {
+  "id": "C046",
+  "board": "mwgen-g1",
+  "verdict": "cannot tell",
+  "confidence": "low",
+  "impact": "U404 instance value says SN75176AD (5 V part, spec 4.75-5.25 V) but the symbol is SN75HVD11D with datasheet link sn75hvd11.pdf (3.3 V part). Both are SOIC-8 with the same pinout. If SN75176AD is fitted it runs below its supply range (reduced margin); if HVD11 it is fine. The build/BOM was not found, so which one is fitted is not established.",
+  "schematic_evidence": "U404 value SN75176AD (symbol SN75HVD11D, datasheet https://www.ti.com/lit/ds/symlink/sn75hvd11.pdf): pin 8 VCC -> /MCU/VCC_MCU (U405 XC6204 3.3 V), pin 5 GND, pin 1 R -> /MCU/RS485_RX, pin 4 D -> /MCU/RS485_TX, pin 2/3 -> /MCU/RS485_DIR; value SN75176AD present since 2021-11 in repo history and printed in the schematic PDF",
+  "datasheet_evidence": "none (SN75176A datasheet not fetched; range 4.75-5.25 V from TI's data sheet is recalled, not quoted)",
+  "built_board_evidence": "U404 not found in board.kicad_pcb (this PCB lags the schematic); no BOM in repo.",
+  "public_evidence": "MR-DOS/MWGEN-G1 at 2fc77c9 is the repo tip (2022-01-01). Last commit 'added high current LDO needed for high frequency PLLs' touched the schematic, with the PCB only 'Synchronised' on 2021-12-30 before it. No issues, no build photos or fab outputs other than the schematic PDF; the schematic still has TODO resistors."
+ },
+ {
+  "id": "C049",
+  "board": "mwgen-g1",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "True: D405-D408, R430-R433 (AUX indicator LEDs) and U303 exist only in the schematic. Cost: no AUX indicators, and the PLL 3.3 V rail has only U302 (XC6204, 150 mA max) instead of the added high-current LDO the author says high-frequency PLL variants need (LMX2572 itself is about 75 mA; LMX2594/2595 draw more). Parts can be hand-fitted but U303 has no pads.",
+  "schematic_evidence": "U303 AP2112K-3.3 pin 1 -> +5V (power_in), pin 5 -> /PLL/VCC_PLL; D405-D408 pin 2 -> /MCU/AUX_IND0-3; R430-R433 pin 2 -> GND",
+  "datasheet_evidence": "XC6204 datasheet (Torex): 'Maximum Output Current : 150mA'",
+  "built_board_evidence": "grep of board.kicad_pcb: no footprint for U303, D405-D408, R430-R433; U302, U202, U405 are present.",
+  "public_evidence": "MR-DOS/MWGEN-G1 at 2fc77c9 is the repo tip (2022-01-01). Last commit 'added high current LDO needed for high frequency PLLs' touched the schematic, with the PCB only 'Synchronised' on 2021-12-30 before it. No issues, no build photos or fab outputs other than the schematic PDF; the schematic still has TODO resistors."
+ },
+ {
+  "id": "C063",
+  "board": "mwgen-g1",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "XC6204 SOT-89-5 has VIN on pin 4 and NC on pin 1, but the netlist and PCB put +5V on pad 1 (NC) and leave pad 4 open, so U202, U302 and U405 get no input: the 3.3 V MCU, reference-clock and PLL rails are dead.",
+  "schematic_evidence": "U202/U302/U405: pin 1 VIN -> +5V, pin 2 VSS -> GND, pin 3 CE, pin 4 NC -> unconnected-(Un-NC-Pad4), pin 5 VOUT; footprint Package_TO_SOT_SMD:SOT-89-5_Handsoldering",
+  "datasheet_evidence": {
+   "url": "https://static.chipdip.ru/lib/819/DOC011819108.pdf",
+   "quote": "PIN NUMBER SOT-25 SOT-89-5 USP-6B: 1 4 1 VIN Input; 2 2 5 VSS Ground; 3 3 6 CE; 4 1 2,4 NC No Connection; 5 5 3 VOUT Output"
+  },
+  "built_board_evidence": "board.kicad_pcb: U405 pad 1 net +5V, pad 4 net unconnected-(U405-Pad4), pad 5 /MCU/VCC_MCU; same on U302; U202 likewise; footprint SOT-89-5_Handsoldering confirmed.",
+  "public_evidence": "MR-DOS/MWGEN-G1 at 2fc77c9 is the repo tip (2022-01-01). Last commit 'added high current LDO needed for high frequency PLLs' touched the schematic, with the PCB only 'Synchronised' on 2021-12-30 before it. No issues, no build photos or fab outputs other than the schematic PDF; the schematic still has TODO resistors."
+ },
+ {
+  "id": "C074",
+  "board": "mwgen-g1",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "Same defect as C063, with the PCB pad-level check: the +5V rail lands on the NC pad and the real VIN pad floats on all three XC6204 regulators; the MCU rail U405, clock-reference U202 and PLL U302 are unpowered, the board cannot start.",
+  "schematic_evidence": "U405/U302/U202 pin 1 VIN -> +5V, pin 4 NC; SOT-89-5 footprint",
+  "datasheet_evidence": {
+   "url": "https://static.chipdip.ru/lib/819/DOC011819108.pdf",
+   "quote": "1 4 1 VIN Input (columns SOT-25, SOT-89-5, USP-6B); 4 1 2,4 NC No Connection"
+  },
+  "built_board_evidence": "PCB: pad 1 = +5V, pad 4 = unconnected-(Un-Pad4) for U405, U302 and U202 (checked in board.kicad_pcb).",
+  "public_evidence": "MR-DOS/MWGEN-G1 at 2fc77c9 is the repo tip (2022-01-01). Last commit 'added high current LDO needed for high frequency PLLs' touched the schematic, with the PCB only 'Synchronised' on 2021-12-30 before it. No issues, no build photos or fab outputs other than the schematic PDF; the schematic still has TODO resistors."
+ },
+ {
+  "id": "C030",
+  "board": "saturn-va05-repro",
+  "verdict": "not a defect",
+  "confidence": "medium",
+  "impact": "Misread: the 2SA812 SOT-23 pinout is 1=B, 2=E, 3=C, so the net called 'TR2-C' on physical pin 2 is the real emitter and 'TR2-E' on pin 3 the real collector; the symbol labels are swapped, the wiring is the correct PNP high-side arrangement (emitter net reaches the supply through R148/CE53 and D5 to AVCC2, collector drives the TR3/TR4 bases through 10k).",
+  "schematic_evidence": "TR2 2SA812: pin 1 B -> Net-(TR2-B); pin 2 -> Net-(TR2-C) (R148 390 to CE53 supply, D5 anode, R149 220k); pin 3 -> Net-(TR2-E) (R146, R147 10k to TR3-B/TR4-B)",
+  "datasheet_evidence": {
+   "url": "https://datasheetq.com/pdf-view/2SA812-DC-Components.pdf",
+   "quote": "2SA812 SOT-23: 1 = Base, 2 = Emitter, 3 = Collector (per search summary of the DC Components and Transys datasheets)"
+  },
+  "built_board_evidence": "Same nets in PCB; only the symbol's net names are wrong.",
+  "public_evidence": "RGBeter/Sega_Saturn_VA0.5_Reproduction at f20170d is the repo tip; README is build notes plus renders only, no build photos; a trace of an original board."
+ },
+ {
+  "id": "C094",
+  "board": "saturn-va05-repro",
+  "verdict": "cannot tell",
+  "confidence": "low",
+  "impact": "SMPC pin 62 (named R61 in the symbol, typed output by the author) sits on the A-bus AD1 line with pull-up array RA4. Whether the real 315-5744 drives that pin, reads it (e.g. as a strap), or leaves it high-Z could not be established; the net is a trace of the original console.",
+  "schematic_evidence": "IC9 315-5744 pin 62 R61 -> AD1; also IC5 pin 205 (SCU), CN1 A56, CN4 A15, RA4 pin 4 (10k)",
+  "datasheet_evidence": "none (SMPC pin table not retrievable; Sega Retro blocked)",
+  "built_board_evidence": "Same net in PCB; no data from build.",
+  "public_evidence": "RGBeter/Sega_Saturn_VA0.5_Reproduction at f20170d is the repo tip; README is build notes plus renders only, no build photos; a trace of an original board."
+ },
+ {
+  "id": "C095",
+  "board": "saturn-va05-repro",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "Pad 1 of EM11 is unconnected in schematic and PCB, so CN6's VCC pin is not fed. CN6 is the Saturn serial/MIDI-style test connector (SERIAL_CONN footprint, unused by retail operation), so only a peripheral drawing power from it would notice. Unclear whether the original board also left it open.",
+  "schematic_evidence": "EM11 pin 1 -> unconnected-(EM11-Pad1), pin 2 GND, pin 3 -> Net-(CN6-VCC); CN6 pin 2 VCC same net; EM17 pin 1 -> VCC, pin 3 -> Net-(CN2A1-VCC)",
+  "datasheet_evidence": "none",
+  "built_board_evidence": "board.kicad_pcb: EM11 pad 1 unconnected-(EM11-Pad1), pad 3 Net-(CN6-VCC).",
+  "public_evidence": "RGBeter/Sega_Saturn_VA0.5_Reproduction at f20170d is the repo tip; README is build notes plus renders only, no build photos; a trace of an original board."
+ },
+ {
+  "id": "C036",
+  "board": "gpad",
+  "verdict": "reduced margin",
+  "confidence": "low",
+  "impact": "The CH340E is powered only from VBus while its UART pins connect through 330 ohm to MCU pins on +5V. With USB unplugged and DC power, MCU TX idle-high can partly back-power the CH340E (about 13 mA through the input clamp); with USB plugged and no DC, CH340E TXD high leaks into the MCU RX clamp and +5V. Limited by 330 ohm; typical of such boards, not a hard failure.",
+  "schematic_evidence": "U501 CH340E pin 7 VCC -> VBus; pin 9 RXD -> R503 pin 2 (R503 pin 1 -> ControllerTX); pin 8 TXD -> R502 pin 2 (R502 pin 1 -> ControllerRX); R502, R503 330R; J102 (shunt) joins VBus to +5V; R106 DNI",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Assembled units are tested per the manufacturing document; no mention of back-powering issues. 330 ohm limit is what keeps the injection current to the milliamp range.",
+  "public_evidence": "PubInv/general-purpose-alarm-device at ca6bbe0 is the repo tip; OSHWA-certified US002352; Hardware/Documentation/ManufacturingUnitTestTroubleshootingRev2.md describes assembled units, tests and the power options; no later revision."
+ },
+ {
+  "id": "C042",
+  "board": "gpad",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "BZ601 is a Soberton WST-1210T electromagnetic buzzer with built-in oscillating circuit (DC-driven, 3-8 V, max 30 mA); Q601 only switches its supply (with 1 ohm series resistors and 47 uF C601), so the FET does not see a coil turn-off spike. R506 is a DNI option, not a flyback part.",
+  "schematic_evidence": "BZ601 pin 1 - -> /AlarmAudio/VccBuzzer, pin 2 + -> Net-(BZ601-+) -> R507 1R -> Net-(Q601-D); Q601 BSS138 drain pin 3; R506 DNI between drain and VccBuzzer; R601 1R from +5V to VccBuzzer; C601 47uF on VccBuzzer",
+  "datasheet_evidence": {
+   "url": "https://www.soberton.com/wp-content/uploads/2022/03/WST-1210T.pdf",
+   "quote": "This document contains the technical specifications for the electromagnetic buzzer with built-in oscillating circuit. ... Rated Voltage 5 VDC ... Rated Current Max. 30 mA at 5 VDC"
+  },
+  "built_board_evidence": "Manufacturing test: 'Press the Mute Switch S601 ... The Buzzer will make a sound'; alternative buzzer part CUI CMI-1295-0585T also in use.",
+  "public_evidence": "PubInv/general-purpose-alarm-device at ca6bbe0 is the repo tip; OSHWA-certified US002352; Hardware/Documentation/ManufacturingUnitTestTroubleshootingRev2.md describes assembled units, tests and the power options; no later revision."
+ },
+ {
+  "id": "C044",
+  "board": "gpad",
+  "verdict": "not a defect",
+  "confidence": "medium",
+  "impact": "Misread: A101 is the 'Arduino_UNO_R3_Shield' header footprint on the GPAD board itself (the board carries its own ATmega328P U102 and CH340E); the +5V and VIN header pins are this board's own rails. No second regulator is joined to U101 unless the board is plugged into a real UNO, which is not a use case.",
+  "schematic_evidence": "A101 Arduino_UNO_R3_Shield pin 5 +5V -> +5V, pin 8 VIN -> Vin; U101 LM7805 pin 1 VI -> Vin, pin 3 VO -> +5V; U102 ATMEGA328P-AU and U501 CH340E on same board; docs: 'The GPAD is based on an Arduino UNO design with a CH340'",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Same nets in PCB (A101 footprint Arduino_UNO_R3_NoMountingHoles3D).",
+  "public_evidence": "PubInv/general-purpose-alarm-device at ca6bbe0 is the repo tip; OSHWA-certified US002352; Hardware/Documentation/ManufacturingUnitTestTroubleshootingRev2.md describes assembled units, tests and the power options; no later revision."
+ },
+ {
+  "id": "C065",
+  "board": "gpad",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "F101/F401 (Littelfuse 0603L100SLYR, 6 V rating per BOM) sit on a 7-12 V input. Normal current is fine; in a short-circuit fault the tripping PTC would see up to the full 12 V, above its voltage rating, so it may fail to protect or fail unsafely. Low practical risk with a current-limited adapter.",
+  "schematic_evidence": "F101 pin 1 -> Net-(D101-A), pin 2 -> Net-(C101-Pad1) (J101 barrel jack); F401 pin 1 -> ControllerVcc, pin 2 -> Net-(F401-Pad2) (J401 RJ12 pin 5); BOM field on F101/F401: '6V 1A 50A ... Resettable Fuses'",
+  "datasheet_evidence": "BOM description on F101/F401: '6V 1A 50A -40C~+85C 1.8A 40mOhm 300ms 120mOhm 0603 Resettable Fuses' (Littelfuse 0603L100SLYR per MPN field; element14 listing: 'FUSE, RESETTABLE PTC, 6VDC')",
+  "built_board_evidence": "Doc states barrel jack and RJ12 take 7-12 Vdc; PCB uses the same parts.",
+  "public_evidence": "PubInv/general-purpose-alarm-device at ca6bbe0 is the repo tip; OSHWA-certified US002352; Hardware/Documentation/ManufacturingUnitTestTroubleshootingRev2.md describes assembled units, tests and the power options; no later revision."
+ },
+ {
+  "id": "C073",
+  "board": "gpad",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "With a shunt on J102 (documented option for 'low current applications only') the 7805 output and the USB VBUS are the same node: with DC plus USB they drive each other (host back-fed), with USB alone the 7805 output is raised above its unpowered input. Default is open and the document names the choice, but it does not warn against combining it with DC power.",
+  "schematic_evidence": "J102 pin 1 -> +5V, pin 2 -> VBus; J501 pin 1 VBUS -> VBus; U101 LM7805 pin 3 VO -> +5V, pin 1 VI -> Vin; R106 (DNI) is the zero-ohm alternative",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Doc: 'the third for low current applications only is the USB bus by adding Jumper J102 or zero ohm resistor at R106'; test procedure removes J102/J103 before power checks.",
+  "public_evidence": "PubInv/general-purpose-alarm-device at ca6bbe0 is the repo tip; OSHWA-certified US002352; Hardware/Documentation/ManufacturingUnitTestTroubleshootingRev2.md describes assembled units, tests and the power options; no later revision."
+ },
+ {
+  "id": "C089",
+  "board": "gpad",
+  "verdict": "schematic only",
+  "confidence": "low",
+  "impact": "The custom symbol labels pin 1 '-' (to VccBuzzer) and pin 2 '+' (to the switched side). The footprint is the standard buzzer footprint where square pad 1 with the polarity arc is the + side and pad 1 is on VccBuzzer, so the built board most likely has + on the supply as an active buzzer needs. Symbol labels look swapped. Physical lead orientation not verifiable from files; units pass a sound test.",
+  "schematic_evidence": "BZ601 pin 1 - -> /AlarmAudio/VccBuzzer, pin 2 + -> Net-(BZ601-+) -> R507 -> Q601 drain; J601 pin 1 VccBuzzer, pin 2 Net-(BZ601-+)",
+  "datasheet_evidence": {
+   "url": "https://www.soberton.com/wp-content/uploads/2022/03/WST-1210T.pdf",
+   "quote": "Terminal (-) short lead L1 and (+) long lead L2 (per dimension drawing); electromagnetic buzzer with built-in oscillating circuit"
+  },
+  "built_board_evidence": "PCB: BZ601 pad 1 (rect, KiCad buzzer footprint) on /AlarmAudio/VccBuzzer, pad 2 Net-(BZ601-Pad2); manufacturing doc: buzzer makes a sound in unit test.",
+  "public_evidence": "PubInv/general-purpose-alarm-device at ca6bbe0 is the repo tip; OSHWA-certified US002352; Hardware/Documentation/ManufacturingUnitTestTroubleshootingRev2.md describes assembled units, tests and the power options; no later revision."
+ },
+ {
+  "id": "C037",
+  "board": "pmod-i2c24io",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "J1/J2 carry /RES on pin 1 and /INT on pin 2, the reverse of the Pmod type-6 order. On a spec-following host the module's reset input only sees its 10k pull-up (host reset never reaches it), the interrupt never reaches the host, and the host's RESET output drives the open-drain /INT line (contention when the expander asserts INT). I2C itself (pins 3/4) works, so it is a compatibility/function defect, not a safety one; fine only with a host wired in this module's own order.",
+  "schematic_evidence": "J1/J2 pin 1 -> /RES (U1 pin 28 ~{RESET}, R29 10K), pin 2 -> /INT (U1 pin 32 ~{INT}, R28 10K), pin 3 /SCL, pin 4 /SDA, pin 5 GND, pin 6 +3V3",
+  "datasheet_evidence": {
+   "url": "https://digilent.com/blog/new-i2c-standard-for-pmods/",
+   "quote": "Pmod I2C Signal Specification: Pin 1 INT*, Pin 2 RESET, Pin 3 SCL, Pin 4 SDA, Pin 5 GND, Pin 6 VCC (INT in from slave, RESET out from master)"
+  },
+  "built_board_evidence": "PCB nets agree with the netlist (swap is on the copper); readme pin table: '1 Reset', '2 Int'.",
+  "public_evidence": "fm4dd/pmod-i2c24io at 176afaf; OSHWA-certified JP000012; README claims Type-6 compatibility with Digilent PMOD v1.3.1 and lists pin 1 Reset, pin 2 Int; v1.1 added R28/R29 10k pull-ups to /INT and /RES; no issues."
+ },
+ {
+  "id": "C091",
+  "board": "pmod-i2c24io",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "Same as C037: pin 1 RESET / pin 2 INT versus the Pmod standard pin 1 INT / pin 2 RESET; interrupt and reset do not work with a standard host and the host reset output contends with the open-drain INT.",
+  "schematic_evidence": "U1 TCA6424A pin 28 ~{RESET} -> /RES -> J1.1, J2.1, R29.1; pin 32 ~{INT} -> /INT -> J1.2, J2.2, R28.1",
+  "datasheet_evidence": {
+   "url": "https://digilent.com/blog/new-i2c-standard-for-pmods/",
+   "quote": "Pmod I2C Signal Specification: Pin 1 INT*, Pin 2 RESET, Pin 3 SCL, Pin 4 SDA, Pin 5 GND, Pin 6 VCC (INT in from slave, RESET out from master)"
+  },
+  "built_board_evidence": "Same on PCB; readme lists the swapped order while claiming Type-6 compatibility.",
+  "public_evidence": "fm4dd/pmod-i2c24io at 176afaf; OSHWA-certified JP000012; README claims Type-6 compatibility with Digilent PMOD v1.3.1 and lists pin 1 Reset, pin 2 Int; v1.1 added R28/R29 10k pull-ups to /INT and /RES; no issues."
+ },
+ {
+  "id": "C056",
+  "board": "thatmicpre-v2",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "If the output is connected to an input with 48 V phantom on, the negative terminals of C14/C16 (22 uF 50 V electrolytic, positive towards the preamp) are pulled to about 42 V while the positive side sits at about 16 V (powered) or 0 V, so they are reverse-biased far beyond the roughly 1 V tolerated. Only when plugged into a phantom-enabled input (6.8 k feed limits to roughly 7 mA per leg); likely outcomes are leakage, heating, degraded caps. A worn cap would fail sooner.",
+  "schematic_evidence": "U1 THAT1512 pin 6 -> Net-(C14-Pad1) -> C14 pin 1 (+) ... C14 pin 2 -> Net-(C14-Pad2) -> R26 100R -> Net-(C15-Pad1) = J3 pin 2 (R27 47k and C15 10n to GND); C16 pin 1 -> /V18P (REF, about 16 V bias, D17 16V), pin 2 -> R29 100R -> J3 pin 3",
+  "datasheet_evidence": null,
+  "built_board_evidence": "22u-50V radial CP_Radial_D6.3mm (UEP1V220), polarity as in the netlist; no clamp diodes on J3 nodes in the netlist.",
+  "public_evidence": "ojg/thatmicpre at c973527; diyAudio build thread; no issue found on phantom backfeed."
+ },
+ {
+  "id": "C071",
+  "board": "keyboard-286lt",
+  "verdict": "schematic only",
+  "confidence": "low",
+  "impact": "Netlist and PCB match the claim: every diode has its cathode on a Row net and anode toward the switch (COL2ROW current direction), while the controller board drives columns low through 74HC595 outputs and reads rows with 10k pull-ups (Arduino sketch: INPUT_PULLUP rows, selected column low), which needs anode on the row side. Built as drawn no key would register. The only built evidence is the donor keyboard, whose own diodes presumably match the firmware that the author wrote against it, so I read the KiCad copy as drawn the wrong way round; if boards were fabricated from these KiCad files, this becomes a real defect.",
+  "schematic_evidence": "keyboard: D1 pin 1 K -> Row_0, pin 2 A -> Net-(D1-A) = SW_0,0 pin 1 (SW_0,0 pin 2 -> Column_0); mcu_board (kicad-cli netlist): Column_0..10 -> 74HC595 U1/U2 outputs, Row_0..7 -> R1..R8 10k to +3V3 and PB/PA GPIO; J1 pin n <-> pin 23-n mirror, names consistent",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB D_DO-35 pad 1 (cathode) on Row nets as in the netlist; no evidence anywhere in the repo that the KiCad keyboard PCB was manufactured; the photo (pcb_back_photo.jpg) shows the original donor PCB.",
+  "public_evidence": "hamar030/80-286_lt-kbd at 5784dfd (copy of bimokn97/80-286_lt-kbd, same tip, no issues, no later fix). Keyboard is salvaged from a Goldstar GPC-4013B laptop; the only photo is of the donor board's back."
+ },
+ {
+  "id": "C088",
+  "board": "keyboard-286lt",
+  "verdict": "real defect",
+  "confidence": "low",
+  "impact": "SW_7,1 connects Column_1 straight to Row_7 (85 switches, 83 diodes, SW_6,3 pair shares one). While held it ties a column driver to a row, so other Row_7 keys can contend with Column_1 and produce ghosting; the firmware map has that cell as unused ('XX'/0x00), so it is rarely noticed. Low severity.",
+  "schematic_evidence": "SW_7,1 pin 1 -> Column_1, pin 2 -> Row_7 (J1 pin 3); all other SW_x,y pin 2 go to Net-(Dn-A) except the shared SW_6,3/SW_6,3_1 pair; footprint SW_Cherry_MX_Plate (no 1.00u suffix, unlike neighbours)",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB net for SW_7,1 same as netlist; stmduino_kbd.ino keys[7][1] = 0x00.",
+  "public_evidence": "hamar030/80-286_lt-kbd at 5784dfd (copy of bimokn97/80-286_lt-kbd, same tip, no issues, no later fix). Keyboard is salvaged from a Goldstar GPC-4013B laptop; the only photo is of the donor board's back."
+ }
+]

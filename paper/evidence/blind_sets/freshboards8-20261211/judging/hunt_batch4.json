@@ -1,0 +1,91 @@
+[
+ {
+  "board": "pmod-i2c24io",
+  "title": "Pmod Type 6 header has RESET and INT on swapped pins (pin 1 RESET, pin 2 INT) versus the Pmod spec (pin 1 INT, pin 2 RESET)",
+  "parts": ["J1", "J2", "U1", "R28", "R29"],
+  "nets": ["/RES", "/INT"],
+  "what": "board.net puts /RES on J1.1 and J2.1 (also R29.1, U1.28 RESET) and /INT on J1.2 and J2.2 (also R28.1, U1.32 ~INT). Digilent Pmod spec 1.2.0 Type 6 (I2C) defines pin 1 = INT (open-drain, slave to master) and pin 2 = RESET (active low, master to slave). The readme lists the same swapped order (1 Reset, 2 Int) while claiming Type-6 compatibility with the Pmod standard. A spec-conforming host drives its RESET output onto this module's INT pin (an open-drain output, so output contention when INT asserts) and reads its INT input from this module's RESET pin, so the interrupt never reaches the host and the module is held or released by whatever the host does with its INT pin. Schematic and PCB nets agree, so the swap is on the copper. The two pins are only unused/no-connect on hosts that leave the optional pins unwired.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {"url": "https://www.farnell.com/datasheets/2617615.pdf", "quote": "INT – Open drain, active low, interrupt signal from slave to master."},
+   {"url": "https://www.farnell.com/datasheets/2617615.pdf", "quote": "RESET – active low reset signal from master to slave. The system board is the master."},
+   {"url": "https://github.com/fm4dd/pmod-i2c24io/blob/176afafd4f5580594da84823571c7f8839e32618/readme.md", "quote": "| 1   | Reset  | TCA6424A Reset Pin |"}
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "pmod-i2c24io",
+  "checked": "Every U1 (TCA6424A, VQFN-32) pin number against the TI RGJ pin table (P00-P27, GND 25, ADDR 26, VCCP 27, RESET 28, SCL 29, SDA 30, VCCI 31, INT 32); VCCI/VCCP on 3V3 with decoupling; RESET, INT, SCL, SDA pull-ups (R29, R28, R25/R26 via SW1); ADDR strap R27/SW1; LED polarity and current (R1-R24, 470R, active-low); exposed pad left open (allowed); PMOD J1/J2 pinout against Pmod spec 1.2.0; schematic nets versus board.kicad_pcb pad nets (identical partitions); upstream repo has 12 commits and no issues, pinned SHA is HEAD",
+  "defects": 1
+ },
+ {
+  "board": "duodyne-io-multi",
+  "title": "CH376S powered at 3.3 V but its parallel-bus pins (D0-D7, A0, RD#, WR#, PCS#, RSTI) connect to 5 V TTL logic",
+  "parts": ["U27", "U32", "R1", "R3", "R4", "R6", "R13", "R14", "R15", "R16", "R7", "R21", "R10", "R22", "R11", "R36", "RN1", "RN4"],
+  "nets": ["VDD1", "VDD2", "bD0", "bD1", "bD2", "bD3", "bD4", "bD5", "bD6", "bD7", "bA0", "~{bRD}", "~{bWR}", "~{CS_US}", "bRESET", "/USB-SD/RST"],
+  "what": "U27 CH376S pin 28 VCC is on VDD2 (tied to VDD1 by net-tie NT6) and pin 9 V3 is on VDD1, i.e. the LP2950-3.3 output U32.1: the CH376S runs at 3.3 V (V3 tied to VCC). Its parallel interface pins are driven from the 5 V bus side: D0-D7 (U27.15-22) reach bD0-bD7 only through 1K series resistors R1/R13/R3/R14/R4/R15/R6/R16 (bD nets are shared with U5 74LS245, U18/U20 74LS374, U4 TL16C2552 and U26 VT82C42 on a 5 V rail), A0 (U27.8) via R7 from bA0, RD# (U27.4) via R21 from ~{bRD}, WR# (U27.3) via R10 from ~{bWR}, PCS# (U27.27) via R22 from ~{CS_US} (GAL output), and RSTI (U27.2) via R11 (1K) and R36 (4.7K to GND) from bRESET (U16.4, 74LS04 output). The CH376 datasheet states that with a 3.3 V supply 'other circuit voltage which connected with CH376 can not be more than 3.3V' and gives an absolute maximum of VCC+0.5 V (3.8 V) on any input or output pin. CMOS drivers on the same data lines (U4, U26) swing to about 4.5-5 V, so the CH376 inputs are taken above the absolute maximum with only the 1K series resistor limiting clamp current; no level translator is fitted. The pull-ups RN1/RN4 are tied to 3.3 V (VDD1), confirming the designer treats the CH376 side as 3.3 V.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {"url": "https://github.com/lynchaj/duodyne/blob/2dacb4d98722849ff741739808f9640ad794b1ef/!Development/06%20input-output.Multi,%20V1.1/ch376ds1.pdf", "quote": "other circuit voltage which connected with CH376 can not be more than 3.3V"},
+   {"url": "https://github.com/lynchaj/duodyne/blob/2dacb4d98722849ff741739808f9640ad794b1ef/!Development/06%20input-output.Multi,%20V1.1/ch376ds1.pdf", "quote": "VIO The voltage of input or output pin -0.5 VCC+0.5 V"}
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "duodyne-io-multi",
+  "checked": "Whole root schematic via the 167-component netlist: bus connectors P1/P2/P3 compared name-for-name against the Duodyne 8-slot backplane (identical); U3/U7 74LS244 address and strobe buffers and U5 74LS245 data buffer pin pairs and DIR/OE; both 74LS688 address comparators (U2, U12) and their jumper headers; GAL22V10 U11 pin assignment against the shipped CUPL.PLD (all 20 pins agree); TL16C2552 U4 every pin against the TI FN-package table (power, clock on XTAL1, reset polarity via U16, INTA/INTB pull-downs for the tri-state INT outputs); MAX232 pinouts and DB9 IDC header mapping; parallel port block (U18/U20 374 latches, U21-U23 244 readbacks, U19/U16 inverters, DB25 IDC pinout); VT82C42 PLCC44 pin table, clock on X2 with X1 grounded, SS/PROG/EA ties, keyboard/mouse open-collector drivers U25 and pull-ups; CH376S pin table, parallel mode strap (TXD to GND), SD socket pinout, V3/VCC at 3.3 V, USB header; LP2950 pinout; schematic nets versus board.kicad_pcb (identical partitions); V1.0 versus V1.1 netlist diff (only TTL serial header order and the CH376 module changed)",
+  "defects": 1
+ },
+ {
+  "board": "duodyne-io-multi",
+  "suspected": "U8/U9 are labelled plain MAX232 but the charge-pump capacitors C2-C5 and C6-C11 are 0.1 uF; the original MAX232 needs 1 uF (only the MAX232A/ST232/SP232 class works with 0.1 uF), so it depends on the part actually fitted; netlist does not say 'A'."
+ },
+ {
+  "board": "duodyne-io-multi",
+  "suspected": "CH376S data read path: the 1K series resistors (R1,R13,R3,R14,R4,R15,R6,R16) sit between the CH376 outputs and the shared bD bus; a low from the CH376 must sink the LS-TTL input currents of U5, U18, U20 (about 1 mA worst case) through 1K, so worst-case logic-low at the bus can reach about 1 V, above the 0.8 V LS VIL; depends on actual LS input currents."
+ },
+ {
+  "board": "duodyne-io-multi",
+  "suspected": "TL16C2552 modem inputs ~DSRA, ~DSRB, ~CDA, ~CDB, ~RIB (U4.41, .29, .42, .30, .31) are left floating (unconnected CMOS inputs) rather than tied to a fixed level; harmless unless modem-status interrupts are enabled."
+ },
+ {
+  "board": "vstcm-v3",
+  "checked": "Power: LM2940T-5.0 (U5) pinout and 22 uF output cap, LP2950-3.3 (U3) pinout and caps, RB-0512D (IC2) pins 1/2/4/5/6 against the Recom RB series pinout, power options table in README (IC2 value in the netlist is the 5 V default, 9 V/12 V parts are documented alternatives), GND/AGND joined only through the Teensy; three MCP4922 DACs: every pin (VDD, VREFA/B on +3V3 through L1 filter, LDAC to AGND, SHDN to VDD, shared CS on IC4/IC5 across SPI0/SPI1, IC3 CS on pin 22) against the datasheet pinout and against the firmware pin defines in spi_fct.h; both TL3474 quads (IC1, IC6) pin by pin as standard quad op-amp pinout, rails +12/-12, gain stages computed (colour x2.5, X/Y bipolar offset stages), -3.3 V inverter IC1D; pot wiring RV1-RV4; Teensy 4.1 header J1/J2/J3/J9 mapping, USB host and VBAT/ON_OFF/PROGRAM header; electrolytic polarity of C4,C5,C9,C10,C15,C16,C18,C20; schematic nets versus board.kicad_pcb (identical partitions)",
+  "defects": 0
+ },
+ {
+  "board": "vstcm-v3",
+  "suspected": "IC2 RB-0512D is rated about 42 mA per rail (1 W) while each colour channel (IC1A-C, gain 2.5 to 8.25 V peak, 75R series) could draw tens of mA if the monitor input is low-impedance; margin depends on the deflection board's input impedance, not shown in the netlist."
+ },
+ {
+  "board": "sega-cdx-repro",
+  "title": "315-5619 (IC21) pins 56 and 58 are hard-wired to GND, which shorts VCC to GND through the chip on donor parts whose pins 56/58 are VCC",
+  "parts": ["IC21"],
+  "nets": ["GND", "VCC"],
+  "what": "board.net ties IC21.56 and IC21.58 (pinfunction '?') to GND, with IC21.24 on VCC. The repository README says 315-5619 has multiple pinouts, some with pins 56 and 58 at VCC and others at GND, and that with a VCC-type donor chip the builder must lift both pins and wire them to pin 24, otherwise there is 'a roughly 10 ohm short between VCC and GND' that can damage the chip. The schematic and copper hard-wire the GND option, so a board built as drawn is unsafe with one of the two known chip variants; the author mitigates only by a build warning.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {"url": "https://github.com/RGBeter/Sega_CDX_Reproduction/blob/90ab9eb219aac02e6f7414816b503bd7183d4c5d/README.md", "quote": "Not doing this creates a roughly 10 ohm short between VCC and GND and could damage the 315-5619"}
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "sega-cdx-repro",
+  "checked": "Supply connections of every IC with named power pins (all VCC/VDD/VSS/GND pins land on VCC/GND except documented battery rail BVCC, VCC_STBY, analog VREF nets), both MC68000 PLCCs (pin table VCC 14/52, GND 16/17/56/57, control inputs BERR/IPL0/BR/BGACK strapping, sub-CPU wiring to FC1004/315-5632 bus), Z80 and ZRAM wiring, boot ROM and work RAM bus sharing, MB3790 backup controller to BRAM CS2 polarity, 74HC00 glue (IC22: NAND/inverter combine of WCS1/WCS2 into LC33864 CE, unused gate inputs tied), CD connector, power connector, controller ports, AV encoder MB3514 pins, single-pin and unconnected nets for label typos; schematic nets versus board.kicad_pcb (identical partitions); upstream has 7 commits, no issues; most custom chips (FC1004, 315-5632, 315-5476, 315-5619, 315-5684, LC89513) have no public datasheet so their signal-level wiring could only be checked for consistency, not against a datasheet, and the CD-side of the board is untested per the README",
+  "defects": 1
+ },
+ {
+  "board": "sega-cdx-repro",
+  "suspected": "Region and video-standard strap options J1/J2 (~{JPN}/EXPORT on IC5.107) and J3/J4 (~{PAL}/NTSC on IC5.46 and IC8.7) are all DNP zero-ohm links, so those three inputs float unless the builder fits one link of each pair; the README does not say which to fit."
+ },
+ {
+  "board": "sega-cdx-repro",
+  "suspected": "GND_CD (CN4.A18, CN5.8) is a separate net from GND in the netlist; if the PCB does not join the two somewhere (a zone or the power connector's return), CD-drive and board grounds would be separate; could not confirm against the original CDX."
+ }
+]

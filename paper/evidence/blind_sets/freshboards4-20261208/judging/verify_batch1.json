@@ -1,0 +1,278 @@
+[
+ {
+  "id": "K01",
+  "board": "thunderscope-rev5-3",
+  "repo": "EEVengers/ThunderScope",
+  "ref": "cbcece0018b1c86109eba6a193d4ebe7c6f52e0a",
+  "root_schematic": "Hardware/Thunderscope_Rev5.3/Thunderscope_Rev5.3.kicad_sch",
+  "root_pcb": "Hardware/Thunderscope_Rev5.3/Thunderscope_Rev5.3.kicad_pcb",
+  "claim": {
+   "title": "TPSM82913 S-CONF resistor 35.7k is not a valid configuration value (outside +/-4% of any table entry)",
+   "message": "U11 (TPSM82913, TS-PCIe +VUSB buck) pin 23 S-CONF -> Net-(U11-S-CONF) -> R88 35.7k to GND. The S-CONF pin decodes a fixed set of resistor values (..., 27.4k, 34k, 42.2k, ...) and the resistor must be within +/-4% of one of them. 35.7k is +5.0% from 34k and -15% from 42.2k, so the decoded mode (34k: 2.2 MHz, triangle spread spectrum, discharge on; or 42.2k: 2.2 MHz, random spread spectrum, discharge on) is not guaranteed. 35.7k matches the TPS61023 feedback resistor R110, which suggests BOM reuse rather than a deliberate setting. Both neighbouring codes are 2.2 MHz with spread spectrum and output discharge, so the practical effect is limited to which spread-spectrum pattern is used.",
+   "components": [
+    "U11",
+    "R88"
+   ],
+   "nets": [
+    "Net-(U11-S-CONF)"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/tpsm82913.pdf",
+     "quote": "S-CONF resistor step range accuracy"
+    },
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/tpsm82913.pdf",
+     "quote": "RS-CONF tolerance for all settings"
+    },
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/tpsm82913.pdf",
+     "quote": "This S-CONF pin configures the device based on the resistor value."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K02",
+  "board": "thunderscope-rev5-3",
+  "repo": "EEVengers/ThunderScope",
+  "ref": "cbcece0018b1c86109eba6a193d4ebe7c6f52e0a",
+  "root_schematic": "Hardware/Thunderscope_Rev5.3/Thunderscope_Rev5.3.kicad_sch",
+  "root_pcb": "Hardware/Thunderscope_Rev5.3/Thunderscope_Rev5.3.kicad_pcb",
+  "claim": {
+   "title": "+3V3_ACQ LDO NCP161 (SOT-23-5) dissipates more than its datasheet maximum power at the measured load",
+   "message": "U9 NCP161ASN330T1G pin 1 IN on /ACQ and FE Voltage Regs/+VUSB_R_ACQ (via R89 0.01R from +VUSB), pin 5 OUT on +3V3_ACQ (70 nodes: ADC OVDD U6.33, PLL U7 VDDH/VDDO/VDDIO, four ADA4930 U12_x Vs+). +VUSB is 5.36 V on TS-PCIe (TPSM82913, schematic note 'Vout = 5.36V') and USB VBUS (~5 V) on TS-USB4 (schematic note 'adaptor must be modified to give us VUSB instead of 3V3'). The designers measured 326-335 mA on +3V3_ACQ (issue #431), which drove ECO #434 to swap in the NCP161 for current rating only. Dissipation = (5.36-3.3)*0.335 = 0.69 W (PCIe) or (5.0-3.3)*0.335 = 0.57 W (USB4). The NCP161 SOT-23-5 thermal resistance is 218 C/W (JEDEC), and Fig. 54 gives PD(MAX) of only about 0.48 W at TA = 25 C even with 600 mm2 of 2 oz copper, with thermal shutdown at 160 C. Both variants exceed the datasheet PD(MAX) at room ambient. Inside a PC or enclosure the junction runs above the 125 C design limit, or the LDO cycles in thermal shutdown. The 6-layer board's internal planes lower the real theta-JA, which is why this is medium confidence.",
+   "components": [
+    "U9",
+    "R89"
+   ],
+   "nets": [
+    "+3V3_ACQ",
+    "/ACQ and FE Voltage Regs/+VUSB_R_ACQ",
+    "+VUSB"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/EEVengers/ThunderScope/issues/431",
+     "quote": "Current draw with above inputs and clock output into 50Z load: 335mA"
+    },
+    {
+     "url": "https://www.onsemi.com/download/data-sheet/pdf/ncp161-d.pdf",
+     "quote": "The maximum power dissipation the NCP161 can handle"
+    },
+    {
+     "url": "https://www.onsemi.com/download/data-sheet/pdf/ncp161-d.pdf",
+     "quote": "Figure 54. qJA and PD (MAX) vs. Copper Area (SOT23\u22125)"
+    },
+    {
+     "url": "https://github.com/EEVengers/ThunderScope/issues/434",
+     "quote": "I have chosen the low noise NCP161ASN330T1G over the TLV75533 to replace both TPS7A2033 regulators"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K04",
+  "board": "openevse-plus-v6-5-1",
+  "repo": "OpenEVSE/OpenEVSE_PLUS",
+  "ref": "36abfe2cfb95c7b80b22b3f91f8e871537d80b83",
+  "root_schematic": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_sch",
+  "root_pcb": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_pcb",
+  "claim": {
+   "title": "3.3 V fixed buck (AP63203) specified for the +5V rail",
+   "message": "U1 value AP63203 (fixed 3.3 V version; the 5 V version is AP63205) regulates the +5V net, which feeds IC2 ATmega328P AVCC (pin 18) and VCC (via L3/R27, /VCC), the AVR clocked by Q1 16 MHz, IC3 LM358 +V, IC8 HCPL-2731 VCC and the pilot-read divider R5 56k to +5V / R6 100k / R7 200k to /PILOT, whose +12 V pilot level maps to about 4.5 V only with a 5 V reference. At 3.3 V the +12 V state reads above AREF=AVCC and 16 MHz exceeds the ATmega328P speed grade at 3.3 V. The value is set explicitly in the Eagle source too, so the BOM as drawn builds a 3.3 V rail.",
+   "components": [
+    "U1",
+    "IC2",
+    "R5",
+    "R6",
+    "R7"
+   ],
+   "nets": [
+    "+5V",
+    "/PILOTREAD",
+    "/AREF"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.diodes.com/assets/Datasheets/AP63200-AP63201-AP63203-AP63205.pdf",
+     "quote": "3.3V: AP63203"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K06",
+  "board": "bluescsi-v2-desktop-50pin",
+  "repo": "BlueSCSI/BlueSCSI-v2",
+  "ref": "14cf34983dd6ab69b11b1d90c0b392ba9c3c6720",
+  "root_schematic": "hardware/Desktop_50_Pin/Desktop_50_Pin_TopConn.kicad_sch",
+  "root_pcb": "hardware/Desktop_50_Pin/Desktop_50_Pin_TopConn.kicad_pcb",
+  "claim": {
+   "title": "74HC14 on +5F driven by 2.85-3.3 V logic (VT+ not guaranteed)",
+   "message": "U8 74HC14 (BOM: Nexperia 74HC14D) has VCC pin 14 on +5F (TERMPWR/floppy 5 V after diode and polyfuse) but its inputs pins 1, 3, 9 are on oBSY, driven by RP1 Pico GPIO27 (3.3 V) and pulled up by R23 4.7k to +2V8 only. The HC14 positive-going threshold is guaranteed only below 3.13 V at VCC 4.5 V (4.2 V at 6 V), so the 2.85 V idle level is below the guaranteed threshold and 3.3 V has little or no guaranteed margin at ~4.7-5 V. U8 pin 4 (!oBSY) enables the LVT125 receivers (U13.10/13, U14.13, U15.13, U16.13) and pins 2/8 drive the activity LEDs.",
+   "components": [
+    "U8",
+    "R23",
+    "RP1"
+   ],
+   "nets": [
+    "oBSY",
+    "+5F",
+    "!oBSY"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/sn74hc14.pdf",
+     "quote": "Positive switching threshold"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K08",
+  "board": "imac-g3-ivad-j20-adapter",
+  "repo": "qbancoffee/imac_g3_ivad_board_init",
+  "ref": "af7c43ab8062c097aa8c219ddca78ca7661860ff",
+  "root_schematic": "schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_sch",
+  "root_pcb": "schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_pcb",
+  "claim": {
+   "title": "FT231XS 3V3OUT (pin 13) has no decoupling capacitor",
+   "message": "U3 pin 13 (3V3OUT, internal LDO output that powers the USB transceiver and the 1.5k D+ pull-up) is on unconnected-(U3-3V3OUT-Pad13) with no capacitor to GND; the datasheet says the LDO requires an external decoupling capacitor on this pin.",
+   "components": [
+    "U3"
+   ],
+   "nets": [
+    "unconnected-(U3-3V3OUT-Pad13)"
+   ],
+   "evidence": [
+    {
+     "url": "https://cdn.sparkfun.com/assets/f/2/a/5/0/COM-27909_DS_FT231X.pdf",
+     "quote": "It requires an external decoupling capacitor to be attached to the 3V3OUT regulator output pin."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K11",
+  "board": "sparkfun-wav-trigger-pro",
+  "repo": "sparkfun/SparkFun_Qwiic_WAV_Trigger_Pro",
+  "ref": "ce8ef7b833609faf070197b642c5425d435c425f",
+  "root_schematic": "Hardware/SparkFun_Qwiic_WAV_Trigger_Pro.kicad_sch",
+  "root_pcb": "Hardware/SparkFun_Qwiic_WAV_Trigger_Pro.kicad_pcb",
+  "claim": {
+   "title": "TPD3S014 load switch IN pin has no bypass capacitor",
+   "message": "U1 TPD3S014 pin 3 (IN) is on net VIN, which holds only D2 anode, J1.1 and U1.3: no capacitor. TI recommends at least 0.1uF ceramic from IN to GND close to the device. This switch feeds VBUS to the USB-C port in host mode, through JP3.",
+   "components": [
+    "U1",
+    "J1",
+    "D2"
+   ],
+   "nets": [
+    "VIN"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/tpd3s014.pdf",
+     "quote": "A minimum of 0.1 \u00b5F is always recommended on the IN pin."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K14",
+  "board": "epdiy-v7",
+  "repo": "vroland/epdiy-hardware",
+  "ref": "d0b08796f42426549c3c7dc4126615230c8961e4",
+  "root_schematic": "epdiy-v7/epdiy-v7.kicad_sch",
+  "root_pcb": "epdiy-v7/epdiy-v7.kicad_pcb",
+  "claim": {
+   "title": "TPS65185 WAKEUP/PWRUP/VCOM_CTRL float at power-up (driven only by PCA9535, no pull-downs)",
+   "message": "The e-paper high-voltage PMIC's control inputs U3.5 (WAKEUP, net /TPS_WAKEUP), U3.21 (PWRUP, net /TPS_PWRUP) and U3.12 (VCOM_CTRL, net /TPS_VCOM_CTRL) connect only to U2 PCA9535 IO1_5/IO1_3/IO1_4 (pins 18/16/17); each net has just those two nodes and no resistor. The PCA9535 (unlike the PCA9555) has no internal I/O pull-ups and powers up with every port as an input. The TPS65185 inputs have only a 1 uA bias current and a 1.2 V VIH, with no internal pull-down. From power-up until ESP32 firmware writes the expander's configuration, the enables of the +22/-20/+-15 V panel rails and VCOM are undefined.",
+   "components": [
+    "U3",
+    "U2"
+   ],
+   "nets": [
+    "/TPS_WAKEUP",
+    "/TPS_PWRUP",
+    "/TPS_VCOM_CTRL"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.nxp.com/docs/en/data-sheet/PCA9535_PCA9535C.pdf",
+     "quote": "The PCA9535 is identical to the PCA9555 except for the removal of the internal I/O pull-up resistor"
+    },
+    {
+     "url": "https://www.nxp.com/docs/en/data-sheet/PCA9535_PCA9535C.pdf",
+     "quote": "At reset, the device's ports are inputs."
+    },
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/tps65185.pdf",
+     "quote": "Wake up pin (active high). Pull this pin high to wake up from sleep mode."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K15",
+  "board": "inkplate-2",
+  "repo": "SolderedElectronics/Soldered-Inkplate-2-hardware-design",
+  "ref": "57c5179a669f5237cbca6a0c0cbc7aa936c7b1df",
+  "root_schematic": "CAD/V1.2.3/Inkplate 2.kicad_sch",
+  "root_pcb": "CAD/V1.2.3/Inkplate 2.kicad_pcb",
+  "claim": {
+   "title": "CH340C powered at 5 V drives the 3.3 V ESP32 RXD0 (level mismatch)",
+   "message": "U2 CH340C has U2.16 VCC on VUSB (5 V) with U2.4 V3 decoupled by C6, which is its 5 V mode. Its TXD output (U2.2, net CP-TXD) swings to VCC-0.5 = 4.5 V or more and reaches U1.34 RXD0 of the ESP32-WROVER (3.3 V) through only R9 1k (net RXD), above the ESP32's VIH max of VDD+0.3 = 3.6 V. About 1 mA is injected into the ESP32 pin clamp whenever the UART idles high. The DTR#/RTS# emitters of Q2/Q3 are likewise at 5 V levels. Running the CH340C at 3.3 V (V3 tied to VCC, as on epdiy-v7) avoids it.",
+   "components": [
+    "U2",
+    "R9",
+    "U1"
+   ],
+   "nets": [
+    "VUSB",
+    "CP-TXD",
+    "RXD"
+   ],
+   "evidence": [
+    {
+     "url": "https://cdn.sparkfun.com/datasheets/Dev/Arduino/Other/CH340DS1.PDF",
+     "quote": "Output Voltage HIGH (output 3mA current)"
+    },
+    {
+     "url": "https://cdn.sparkfun.com/datasheets/Dev/Arduino/Other/CH340DS1.PDF",
+     "quote": "VCC-0.5"
+    },
+    {
+     "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+     "quote": "High-level input voltage 0.75 \u00d7 VDD \u2014 VDD + 0.3"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K16",
+  "board": "inkplate-2",
+  "repo": "SolderedElectronics/Soldered-Inkplate-2-hardware-design",
+  "ref": "57c5179a669f5237cbca6a0c0cbc7aa936c7b1df",
+  "root_schematic": "CAD/V1.2.3/Inkplate 2.kicad_sch",
+  "root_pcb": "CAD/V1.2.3/Inkplate 2.kicad_pcb",
+  "claim": {
+   "title": "MCP73831 VDD bypass is 100 nF, datasheet minimum 4.7 uF",
+   "message": "U3 MCP73831 VDD (U3.4) is on net VUSB, whose only capacitor is C5 100n (VUSB also feeds U2.16, R5, R11, the Q1 gate and D2 anode; the 10 uF parts C8/C9 sit after D2 on VIN). The datasheet requires at least 4.7 uF on VDD. With only 100 nF, a USB hot-plug on a long cable can ring well above 5 V at the charger input.",
+   "components": [
+    "U3",
+    "C5"
+   ],
+   "nets": [
+    "VUSB"
+   ],
+   "evidence": [
+    {
+     "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+     "quote": "Bypass to VSS with a minimum of 4.7 \u00b5F."
+    }
+   ]
+  }
+ }
+]

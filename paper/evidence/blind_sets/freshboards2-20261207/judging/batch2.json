@@ -1,0 +1,753 @@
+[
+ {
+  "id": "G17",
+  "board": "nabucasa-yellow",
+  "repo": "NabuCasa/yellow",
+  "ref": "c3d51b80e40ea01e34ef65c7d0aecc16a37980d4",
+  "root_schematic": "Yellow.kicad_sch",
+  "root_pcb": "Yellow.kicad_pcb",
+  "claim": {
+   "title": "R54 (0R) bridges the USB power-enable inverter, so the USB-A power switch cannot be enabled",
+   "message": "R54 shorts Q4's collector (U9 EN) to the hub's PWRB[1] output, which also drives Q4's base through R55. When the hub asserts the active-low enable, EN is pulled low with it; when PWRB[1] is high, Q4 and the hub output fight.",
+   "why": "The AP2191 EN is active high and the FE1.1 PWRB is active low, so the Q4 inverter is needed. R54 is a bypass option and must not be fitted together with Q4.",
+   "components": [
+    "Q4",
+    "R54",
+    "R55",
+    "U7",
+    "U9"
+   ],
+   "connections": [
+    {
+     "ref": "R54",
+     "pin": "1",
+     "net": "Net-(Q4-C)"
+    },
+    {
+     "ref": "R54",
+     "pin": "2",
+     "net": "/USB/USB_PWR_EN"
+    },
+    {
+     "ref": "U9",
+     "pin": "4",
+     "net": "Net-(Q4-C)"
+    },
+    {
+     "ref": "Q4",
+     "pin": "3",
+     "net": "Net-(Q4-C)"
+    },
+    {
+     "ref": "R55",
+     "pin": "2",
+     "net": "/USB/USB_PWR_EN"
+    },
+    {
+     "ref": "U7",
+     "pin": "47",
+     "net": "/USB/USB_PWR_EN"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G18",
+  "board": "nabucasa-yellow",
+  "repo": "NabuCasa/yellow",
+  "ref": "c3d51b80e40ea01e34ef65c7d0aecc16a37980d4",
+  "root_schematic": "Yellow.kicad_sch",
+  "root_pcb": "Yellow.kicad_pcb",
+  "claim": {
+   "title": "PoE input negative (VSS) is the same net as the isolated secondary ground",
+   "message": "The MP8008 VSS pins and the PoE input ferrite FB2 connect to GND, which is also the flyback secondary and system ground. This defeats the isolation provided by T1, U28 and the 2 kV capacitors.",
+   "why": "IEEE 802.3af/at requires 1500 Vrms isolation between the PoE conductors and accessible ground such as USB, HDMI and mounting points. This design is clearly laid out as an isolated flyback.",
+   "components": [
+    "FB2",
+    "T1",
+    "U23",
+    "U28",
+    "U29"
+   ],
+   "connections": [
+    {
+     "ref": "U23",
+     "pin": "23",
+     "net": "GND"
+    },
+    {
+     "ref": "U23",
+     "pin": "24",
+     "net": "GND"
+    },
+    {
+     "ref": "FB2",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "T1",
+     "pin": "6",
+     "net": "GND"
+    },
+    {
+     "ref": "U29",
+     "pin": "3",
+     "net": "GND"
+    },
+    {
+     "ref": "U28",
+     "pin": "3",
+     "net": "GND1"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G19",
+  "board": "nabucasa-yellow",
+  "repo": "NabuCasa/yellow",
+  "ref": "c3d51b80e40ea01e34ef65c7d0aecc16a37980d4",
+  "root_schematic": "Yellow.kicad_sch",
+  "root_pcb": "Yellow.kicad_pcb",
+  "claim": {
+   "title": "No pull-up resistors on the I2C bus (/SDA, /SCL)",
+   "message": "The bus joining CM4 GPIO22/23, the DAC, the LED driver and the RTCs has no pull-up resistor on either line.",
+   "why": "I2C is open-drain and needs external pull-ups. CM4 GPIO22/23 have no fixed on-module pull-ups (unlike GPIO2/3) and default to internal pull-downs.",
+   "components": [
+    "U1",
+    "U12",
+    "U20"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "46",
+     "net": "/SDA"
+    },
+    {
+     "ref": "U1",
+     "pin": "47",
+     "net": "/SCL"
+    },
+    {
+     "ref": "U12",
+     "pin": "11",
+     "net": "/SDA"
+    },
+    {
+     "ref": "U12",
+     "pin": "12",
+     "net": "/SCL"
+    },
+    {
+     "ref": "U20",
+     "pin": "8",
+     "net": "/SDA"
+    },
+    {
+     "ref": "U20",
+     "pin": "9",
+     "net": "/SCL"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G20",
+  "board": "nabucasa-yellow",
+  "repo": "NabuCasa/yellow",
+  "ref": "c3d51b80e40ea01e34ef65c7d0aecc16a37980d4",
+  "root_schematic": "Yellow.kicad_sch",
+  "root_pcb": "Yellow.kicad_pcb",
+  "claim": {
+   "title": "PoE output back-feeds the DC-jack sense optocoupler through Q1, disabling the PoE converter",
+   "message": "With PoE supplying +12V, Q1's gate is held low by R26 and D3, so Q1 is on and conducts from +12V back to DC_IN_F. This lights U24, which pulls the MP8008 EN/SYNC low, so the converter will cycle on and off.",
+   "why": "An enhanced P-channel MOSFET conducts in both directions, so this reverse-polarity circuit does not block reverse current. U24 is meant to detect only the external DC input.",
+   "components": [
+    "L5",
+    "Q1",
+    "R26",
+    "R47",
+    "U24"
+   ],
+   "connections": [
+    {
+     "ref": "Q1",
+     "pin": "1",
+     "net": "+12V"
+    },
+    {
+     "ref": "Q1",
+     "pin": "5",
+     "net": "/Power/DC_IN_F"
+    },
+    {
+     "ref": "Q1",
+     "pin": "4",
+     "net": "Net-(D3-A)"
+    },
+    {
+     "ref": "R26",
+     "pin": "1",
+     "net": "Net-(D3-A)"
+    },
+    {
+     "ref": "U24",
+     "pin": "1",
+     "net": "/Power/DC_IN_F"
+    },
+    {
+     "ref": "U24",
+     "pin": "4",
+     "net": "Net-(R47-Pad1)"
+    },
+    {
+     "ref": "R47",
+     "pin": "2",
+     "net": "/PoE/POE_EN"
+    },
+    {
+     "ref": "L5",
+     "pin": "2",
+     "net": "+12V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G21",
+  "board": "nabucasa-yellow",
+  "repo": "NabuCasa/yellow",
+  "ref": "c3d51b80e40ea01e34ef65c7d0aecc16a37980d4",
+  "root_schematic": "Yellow.kicad_sch",
+  "root_pcb": "Yellow.kicad_pcb",
+  "claim": {
+   "title": "Two RTCs are both fitted on the same crystal and I2C address",
+   "message": "U21 (PCF85063A) and U25 (PCF8563) are in parallel on one 32.768 kHz crystal, VDD and the I2C bus, and neither is marked DNP.",
+   "why": "Both respond at I2C address 0x51, and two oscillator circuits cannot share one crystal reliably.",
+   "components": [
+    "U21",
+    "U25"
+   ],
+   "connections": [
+    {
+     "ref": "U21",
+     "pin": "1",
+     "net": "Net-(U21-OSCI)"
+    },
+    {
+     "ref": "U25",
+     "pin": "1",
+     "net": "Net-(U21-OSCI)"
+    },
+    {
+     "ref": "U21",
+     "pin": "2",
+     "net": "Net-(U21-OSCO)"
+    },
+    {
+     "ref": "U25",
+     "pin": "2",
+     "net": "Net-(U21-OSCO)"
+    },
+    {
+     "ref": "U21",
+     "pin": "5",
+     "net": "/SDA"
+    },
+    {
+     "ref": "U25",
+     "pin": "5",
+     "net": "/SDA"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G22",
+  "board": "nabucasa-yellow",
+  "repo": "NabuCasa/yellow",
+  "ref": "c3d51b80e40ea01e34ef65c7d0aecc16a37980d4",
+  "root_schematic": "Yellow.kicad_sch",
+  "root_pcb": "Yellow.kicad_pcb",
+  "claim": {
+   "title": "Hub over-current inputs for ports 2 to 4 are tied low (asserted)",
+   "message": "OVCB[2], OVCB[3] and OVCB[4] are grounded, and port 2 is in use for a USB-A connector.",
+   "why": "These inputs are active low. If the FE1.1 is not operating in ganged mode using only OVCB[1], port 2 will report a permanent over-current and be disabled.",
+   "components": [
+    "U7"
+   ],
+   "connections": [
+    {
+     "ref": "U7",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "U7",
+     "pin": "5",
+     "net": "GND"
+    },
+    {
+     "ref": "U7",
+     "pin": "7",
+     "net": "GND"
+    },
+    {
+     "ref": "U7",
+     "pin": "20",
+     "net": "/USB/USB0.D-"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G23",
+  "board": "nanoupdi",
+  "repo": "umbertoragone/nanoupdi",
+  "ref": "cf2cac66e56f1f657645de0d0bb8000fc8963f6b",
+  "root_schematic": "kicad/NanoUPDI_v2.kicad_sch",
+  "root_pcb": "kicad/NanoUPDI_v2.kicad_pcb",
+  "claim": {
+   "title": "CH340E V3 is driven by the external 3.3 V regulator when VCC is switched to 5 V",
+   "message": "U1 V3 is on +3V3, which VREG1 drives through the fitted 0R link R4. With SW1 set to 5 V (VCC joined to +5V), the CH340E's internal 3.3 V regulator output is tied directly to the external LDO output.",
+   "why": "The CH340 datasheet says V3 is tied to VCC only for 3.3 V operation. For 5 V operation, V3 should connect only to a decoupling capacitor (about 100 nF), so two regulators here can contend. In practice the voltages are close, so damage is unlikely, but it is outside the datasheet connection.",
+   "components": [
+    "R4",
+    "SW1",
+    "U1",
+    "VREG1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "10",
+     "net": "+3V3"
+    },
+    {
+     "ref": "R4",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "R4",
+     "pin": "2",
+     "net": "/VOUT"
+    },
+    {
+     "ref": "VREG1",
+     "pin": "5",
+     "net": "/VOUT"
+    },
+    {
+     "ref": "U1",
+     "pin": "7",
+     "net": "VCC"
+    },
+    {
+     "ref": "SW1",
+     "pin": "2",
+     "net": "VCC"
+    },
+    {
+     "ref": "SW1",
+     "pin": "3",
+     "net": "+5V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G24",
+  "board": "oneincheye",
+  "repo": "will127534/OneInchEye",
+  "ref": "95fd695905b14ef6db79789743de0b3649cbbc88",
+  "root_schematic": "OneInchEye.kicad_sch",
+  "root_pcb": "OneInchEye.kicad_pcb",
+  "claim": {
+   "title": "IMX283 XCLR is released by a bare pull-up to +1V8 before the +2V9 analog rail is up",
+   "message": "RST_1V8 has only R1 to +1V8 and a test point, with no capacitor, supervisor or driver. XCLR therefore rises with +1V8, while +2V9 from U2, enabled by the same CAM_EN, soft-starts much more slowly.",
+   "why": "Sony sensors require XCLR to stay low until all supplies have risen. With C45 = 1 uF on NR/SS and SS_CTRL tied to IN (fast soft-start), U2 takes several ms to reach 2.9 V, whereas the LP5907 reaches 1.8 V in roughly 100 us.",
+   "components": [
+    "R1",
+    "U1",
+    "U2",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U3",
+     "pin": "K9",
+     "net": "RST_1V8"
+    },
+    {
+     "ref": "R1",
+     "pin": "2",
+     "net": "RST_1V8"
+    },
+    {
+     "ref": "R1",
+     "pin": "1",
+     "net": "+1V8"
+    },
+    {
+     "ref": "U2",
+     "pin": "8",
+     "net": "Net-(U2-NR{slash}SS)"
+    },
+    {
+     "ref": "U2",
+     "pin": "7",
+     "net": "CAM_EN"
+    },
+    {
+     "ref": "U1",
+     "pin": "3",
+     "net": "CAM_EN"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G25",
+  "board": "pocketmage-v36-keyboard",
+  "repo": "TalismanDesign/PocketMage_PDA",
+  "ref": "b8d77d67e22d14b14fe49ceccb1ac6c199f4b83f",
+  "root_schematic": "Resources/PCB/V3.6/einkPDA_keyboard/einkPDA_keyboard.kicad_sch",
+  "root_pcb": "Resources/PCB/V3.6/einkPDA_keyboard/einkPDA_keyboard.kicad_pcb",
+  "claim": {
+   "title": "Battery connector U6 is wired opposite to its pin names (reverse battery polarity)",
+   "message": "U6 pin 1, named BATT-, is on BAT+, and U6 pin 3, named BATT+, is on GND. If the symbol's pin names match the physical connector or battery, the cell is connected reversed.",
+   "why": "BAT+ goes directly to the MP2722 BATT and BATTSNS pins, C26 and the R6/R7 divider into the ESP32 ADC, with no reverse-polarity protection. A reversed Li-ion cell would put a negative voltage on these pins and damage them.",
+   "components": [
+    "U6",
+    "U9"
+   ],
+   "connections": [
+    {
+     "ref": "U6",
+     "pin": "1",
+     "net": "BAT+"
+    },
+    {
+     "ref": "U6",
+     "pin": "3",
+     "net": "GND"
+    },
+    {
+     "ref": "U9",
+     "pin": "14",
+     "net": "BAT+"
+    },
+    {
+     "ref": "U9",
+     "pin": "12",
+     "net": "BAT+"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G26",
+  "board": "recurboy",
+  "repo": "cyberboy666/recurBOY",
+  "ref": "5f5ebf6da25111edaecda4a1db6b6f62a11481a3",
+  "root_schematic": "hardware/recurBOY.kicad_sch",
+  "root_pcb": "hardware/recurBOY.kicad_pcb",
+  "claim": {
+   "title": "MCP3008 runs from 5 V, so DOUT drives 5 V into the Raspberry Pi MISO pin",
+   "message": "U1 VDD and VREF are on +5V, and its DOUT connects directly to J8 pin 21 (GPIO9) with no level shifter or divider.",
+   "why": "The MCP3008 DOUT high level swings to about VDD (5 V). Raspberry Pi GPIOs are not 5 V tolerant and have an absolute maximum of about 3.3 V, so the SoC input can be damaged.",
+   "components": [
+    "J8",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "16",
+     "net": "+5V"
+    },
+    {
+     "ref": "U1",
+     "pin": "15",
+     "net": "+5V"
+    },
+    {
+     "ref": "U1",
+     "pin": "12",
+     "net": "D_OUT"
+    },
+    {
+     "ref": "J8",
+     "pin": "21",
+     "net": "D_OUT"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G27",
+  "board": "recurboy",
+  "repo": "cyberboy666/recurBOY",
+  "ref": "5f5ebf6da25111edaecda4a1db6b6f62a11481a3",
+  "root_schematic": "hardware/recurBOY.kicad_sch",
+  "root_pcb": "hardware/recurBOY.kicad_pcb",
+  "claim": {
+   "title": "SW1 is on GPIO7 (SPI0 CE1), which the SPI0 bus used by the ADC claims by default",
+   "message": "BUTTON_IN_1 uses GPIO7 while SPI0 (GPIO8 to GPIO11) is used for U1. With the default SPI0 setup, GPIO7 is held as a chip-select output, so SW1 cannot be read and pressing it shorts a high output to GND.",
+   "why": "Raspberry Pi OS `dtparam=spi=on` claims both CE0 (GPIO8) and CE1 (GPIO7) as chip selects. This is avoided only if the software configuration frees CE1, for example with the spi0-1cs overlay or bit-banged SPI.",
+   "components": [
+    "J8",
+    "SW1"
+   ],
+   "connections": [
+    {
+     "ref": "J8",
+     "pin": "26",
+     "net": "BUTTON_IN_1"
+    },
+    {
+     "ref": "SW1",
+     "pin": "2",
+     "net": "BUTTON_IN_1"
+    },
+    {
+     "ref": "J8",
+     "pin": "24",
+     "net": "CS"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G28",
+  "board": "sonatino",
+  "repo": "luminationlabs/Sonatino",
+  "ref": "3dd28dbe4b71d82ec803c49cec8aa8b425756f4b",
+  "root_schematic": "kicad_project/Sonatino.kicad_sch",
+  "root_pcb": "kicad_project/Sonatino.kicad_pcb",
+  "claim": {
+   "title": "Q5 gate (/VIN) floats on the built board, so the USB input P-FET is not turned on",
+   "message": "The /VIN net holds only Q5's gate, D3's anode and J2 pin 3, and J2 is not fitted. Nothing pulls the gate low, and D3's reverse leakage from Net-(D2-A) pulls it up toward Q5's source, so Q5 stays off or in an undefined state.",
+   "why": "A P-channel MOSFET needs its gate pulled below its source to conduct. With Q5 off, USB current flows through its body diode, which adds about 0.6-0.9 V of drop and heat ahead of the TP4056 and the system rail.",
+   "components": [
+    "D3",
+    "J2",
+    "Q5"
+   ],
+   "connections": [
+    {
+     "ref": "Q5",
+     "pin": "1",
+     "net": "/VIN"
+    },
+    {
+     "ref": "D3",
+     "pin": "2",
+     "net": "/VIN"
+    },
+    {
+     "ref": "J2",
+     "pin": "3",
+     "net": "/VIN"
+    },
+    {
+     "ref": "Q5",
+     "pin": "2",
+     "net": "Net-(D2-A)"
+    },
+    {
+     "ref": "Q5",
+     "pin": "3",
+     "net": "Net-(Q5-D)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G29",
+  "board": "sonatino",
+  "repo": "luminationlabs/Sonatino",
+  "ref": "3dd28dbe4b71d82ec803c49cec8aa8b425756f4b",
+  "root_schematic": "kicad_project/Sonatino.kicad_sch",
+  "root_pcb": "kicad_project/Sonatino.kicad_pcb",
+  "claim": {
+   "title": "WM8782 left and right input op-amp outputs are tied together",
+   "message": "AINOPL and AINOPR are on one net, and AINL and AINR are on another, so the two internal op-amps are paralleled with a single shared R29/R30 network.",
+   "why": "AINOPL and AINOPR are separate op-amp outputs. Paralleled outputs with a shared summing node fight each other through their offset mismatch, which can draw excess current and distort the signal.",
+   "components": [
+    "U15"
+   ],
+   "connections": [
+    {
+     "ref": "U15",
+     "pin": "18",
+     "net": "Net-(U15-AINOPL)"
+    },
+    {
+     "ref": "U15",
+     "pin": "15",
+     "net": "Net-(U15-AINOPL)"
+    },
+    {
+     "ref": "U15",
+     "pin": "19",
+     "net": "Net-(U15-AINL)"
+    },
+    {
+     "ref": "U15",
+     "pin": "16",
+     "net": "Net-(U15-AINL)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G30",
+  "board": "sonatino",
+  "repo": "luminationlabs/Sonatino",
+  "ref": "3dd28dbe4b71d82ec803c49cec8aa8b425756f4b",
+  "root_schematic": "kicad_project/Sonatino.kicad_sch",
+  "root_pcb": "kicad_project/Sonatino.kicad_pcb",
+  "claim": {
+   "title": "U10 unused select input S2 is left floating",
+   "message": "S2 of the FSA2269 U10 is unconnected, although the part is powered and only channel 1 is used.",
+   "why": "S2 is a CMOS logic input. Left floating, it can sit at mid-level, causing extra supply current and random switching of the unused channel.",
+   "components": [
+    "U10"
+   ],
+   "connections": [
+    {
+     "ref": "U10",
+     "pin": "7",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U10",
+     "pin": "10",
+     "net": "+3.3V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G31",
+  "board": "system76-launch",
+  "repo": "system76/launch",
+  "ref": "04dc963adad49b6c8c81e77382fb644e48d4f98b",
+  "root_schematic": "pcb/launch.kicad_sch",
+  "root_pcb": "pcb/launch.kicad_pcb",
+  "claim": {
+   "title": "USB 2.0 D+/D- are crossed between the hub and both Type-A ports (J2, J3) unless PortSwap is configured",
+   "message": "Hub DP2 reaches J2 D- and DM2 reaches J2 D+, and port 3 is crossed to J3 in the same way. Ports 1 and 4 are wired straight.",
+   "why": "USB 2.0 does not tolerate D+/D- inversion. The USB7206 can swap a port's DP/DM only through its PortSwap configuration (SMBus or OTP), so without that setting no USB 2.0, full-speed or low-speed device will enumerate on J2 or J3. If the firmware or OTP sets PortSwap for ports 2 and 3, this is intentional and not a defect.",
+   "components": [
+    "J2",
+    "J3",
+    "U2",
+    "U5",
+    "U8"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "14",
+     "net": "/USB/AR_D-"
+    },
+    {
+     "ref": "U2",
+     "pin": "15",
+     "net": "/USB/AR_D+"
+    },
+    {
+     "ref": "U5",
+     "pin": "3",
+     "net": "/USB/AR_D-"
+    },
+    {
+     "ref": "U5",
+     "pin": "4",
+     "net": "/USB/AR_ESD_D-"
+    },
+    {
+     "ref": "J2",
+     "pin": "2",
+     "net": "/USB/AR_ESD_D-"
+    },
+    {
+     "ref": "U2",
+     "pin": "27",
+     "net": "/USB/AL_D-"
+    },
+    {
+     "ref": "U2",
+     "pin": "28",
+     "net": "/USB/AL_D+"
+    },
+    {
+     "ref": "U8",
+     "pin": "3",
+     "net": "/USB/AL_D-"
+    },
+    {
+     "ref": "U8",
+     "pin": "4",
+     "net": "/USB/AL_ESD_D-"
+    },
+    {
+     "ref": "J3",
+     "pin": "2",
+     "net": "/USB/AL_ESD_D-"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G32",
+  "board": "universal-serial-adapter",
+  "repo": "AndersBNielsen/Universal-Serial-Adapter",
+  "ref": "ab22caa9ca5dcac1236fa06506ef883efde8a1ed",
+  "root_schematic": "hardware/RS232-USB-C.kicad_sch",
+  "root_pcb": "hardware/RS232-USB-C.kicad_pcb",
+  "claim": {
+   "title": "CH340G V3 capacitor C9 is not fitted, leaving V3 open in the default 5 V configuration",
+   "message": "VCC is fed from +5V through the bridged JP1 and JP24 is open, but the only other part on U1 pin 4 (V3), capacitor C9, is DNP. The built board therefore has nothing connected to V3.",
+   "why": "The CH340G datasheet requires V3 to have an external capacitor to ground (typically 0.1 \u00b5F) when VCC is 5 V, because V3 is the output of the internal 3.3 V regulator that powers the USB transceiver. V3 is tied to VCC only for 3.3 V operation. Without the capacitor, USB enumeration or communication can be unreliable or fail.",
+   "components": [
+    "C9",
+    "JP1",
+    "JP24",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "4",
+     "net": "Net-(JP24-A)"
+    },
+    {
+     "ref": "C9",
+     "pin": "1",
+     "net": "Net-(JP24-A)"
+    },
+    {
+     "ref": "JP24",
+     "pin": "1",
+     "net": "Net-(JP24-A)"
+    },
+    {
+     "ref": "U1",
+     "pin": "16",
+     "net": "VCC"
+    },
+    {
+     "ref": "JP1",
+     "pin": "1",
+     "net": "+5V"
+    }
+   ]
+  }
+ }
+]

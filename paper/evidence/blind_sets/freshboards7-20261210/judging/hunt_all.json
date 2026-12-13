@@ -1,0 +1,516 @@
+[
+ {
+  "id": "K01",
+  "board": "pc10-iii-rev6c",
+  "repo": "Board-Folk/Commodore-PC10-III-Reproduction",
+  "ref": "5a4ba4c39c66a2218ec524fd88d2b70dc6ad79e2",
+  "root_schematic": "312628-REV-6C/Commodore PC10 III.kicad_sch",
+  "root_pcb": "312628-REV-6C/Commodore PC10 III.kicad_pcb",
+  "claim": {
+   "title": "U110B 74LS74 Q and /Q outputs shorted together onto INTFIX (also driven by FE2010 INT)",
+   "message": "board.net: net INTFIX = U101.10(INT) U110.2(D) U110.8(~Q) U110.9(Q). Pins 8 and 9 of the 74LS74 are the complementary outputs of flip-flop B, so they are tied to each other and to the FE2010 INT output (U101.10) and to the D input of flip-flop A. Unit B has /S (pin 10) on the 16MHZ clock and C (pin 11) on VCC, so /S is pulsed by the clock and Q/~Q are driven to opposite levels into the same node while the FE2010 also drives it. This is output contention on the interrupt path to the 8088 (U110A samples INTFIX to make INT). The schematic author annotates the spot '< WHAT? It's on the real board like this', i.e. it is a copied factory bodge, but electrically it is still two opposing totem-pole outputs shorted.",
+   "components": [
+    "U110",
+    "U101"
+   ],
+   "nets": [
+    "INTFIX",
+    "16MHZ"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/Board-Folk/Commodore-PC10-III-Reproduction/blob/5a4ba4c39c66a2218ec524fd88d2b70dc6ad79e2/312628-REV-6C/sheets/CPU.kicad_sch",
+     "quote": "< WHAT? It's on the real board like this"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K02",
+  "board": "pc10-iii-rev6c",
+  "repo": "Board-Folk/Commodore-PC10-III-Reproduction",
+  "ref": "5a4ba4c39c66a2218ec524fd88d2b70dc6ad79e2",
+  "root_schematic": "312628-REV-6C/Commodore PC10 III.kicad_sch",
+  "root_pcb": "312628-REV-6C/Commodore PC10 III.kicad_pcb",
+  "claim": {
+   "title": "U110 74LS74 unit A /R (pin 1) and unit B D (pin 12) share an undriven net; unit B /R (pin 13) unconnected",
+   "message": "board.net: Net-(U110A-~{R}) = U110.1(~R) U110.12(D) only, no driver and no pull-up; U110.13(~R) is unconnected. U110A is the flip-flop that produces INT for the 8088 (U110.5 Q -> U102.18). Its asynchronous clear is left on a floating net; a floating LS-TTL input usually reads high but is not guaranteed, and if it settles low the interrupt flip-flop is held cleared and INT never asserts. Same area as the INTFIX bodge, added in Rev 6 (absent in Rev 5.7A).",
+   "components": [
+    "U110"
+   ],
+   "nets": [
+    "Net-(U110A-~{R})"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/Board-Folk/Commodore-PC10-III-Reproduction/blob/5a4ba4c39c66a2218ec524fd88d2b70dc6ad79e2/312628-REV-6C/sheets/CPU.kicad_sch",
+     "quote": "< WHAT? It's on the real board like this"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K03",
+  "board": "ligra",
+  "repo": "Jana-Marie/ligra",
+  "ref": "8a98f3938c20fe3ed07bfb34e7d43f243e21f519",
+  "root_schematic": "ligra_back/ligra_back.kicad_sch",
+  "root_pcb": "ligra_back/ligra_back.kicad_pcb",
+  "claim": {
+   "title": "Q3 base shares the R5 pull-down node, so Q3 is always on and keeps Q2 (USB ideal-diode FET) off; USB current flows only through Q2's 2 A body diode",
+   "message": "board.net: Net-(Q1-B) = Q1.1(B) Q3.1(B) R5.2, R5.1 on GND. Q3 (BC807 PNP) has E=VBUS (Q3.2), C=Net-(Q2-G) (Q3.3). With the base pulled to GND through 5.1k, Q3 conducts whenever VBUS is above about 1 V, which drives Q2.G (AO3401A, S=VBUS Q2.2, D=USB VBUS Q2.3) up to its source and holds Q2 off. When USB is the only source, VBUS is fed only through the body diode (drain->source), which is rated IS = -2 A, VSD -0.7 V at 1 A, while the LED stage (AL8843, 3 A class) can draw more from 5 V. Q1 (E on USB VBUS, C -> R4 -> GND) has no useful function. With XT60/terminal power and USB unplugged, Q1's emitter-base junction sees roughly VBUS-0.7 reverse against a VEBO of -5 V.",
+   "components": [
+    "Q1",
+    "Q2",
+    "Q3",
+    "R4",
+    "R5",
+    "R6"
+   ],
+   "nets": [
+    "Net-(Q1-B)",
+    "Net-(Q2-G)",
+    "VBUS",
+    "Net-(J10-VBUS)"
+   ],
+   "evidence": [
+    {
+     "url": "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf",
+     "quote": "Maximum Body-Diode Continuous Current -2 A"
+    },
+    {
+     "url": "https://www.onsemi.com/pdf/datasheet/bc808-d.pdf",
+     "quote": "VEBO Emitter-Base Voltage -5 V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K04",
+  "board": "mlab-ism01",
+  "repo": "mlab-modules/ISM01",
+  "ref": "422199e3359900cc62c1d4ae34621d46d3e8885d",
+  "root_schematic": "hw/sch_pcb/ISM01.kicad_sch",
+  "root_pcb": "hw/sch_pcb/ISM01.kicad_pcb",
+  "claim": {
+   "title": "BC817 LED drivers Q1/Q2 have no base resistor (MCU pin drives base through 33R only)",
+   "message": "Net-(Q1-B) = J24.1 + Q1.1 and Net-(Q2-B) = J25.1 + Q2.1: the base is wired straight to a 1x2 header pin, with no base resistor. The other header pin is /P1.4 (J24.2) or /P1.5 (J25.2), which is the header side of the 33R series resistor R5 (R4) to U2.6 (U2.5). With the jumper fitted the Si1060 pin sources roughly (3.3-0.75)/33R = 77 mA into the base, far above what the pin or the LED needs (D2/D3 current is set by R22/R23 150R, about 7 mA). Connecting a supply to the header destroys the transistor. The maintainer filed exactly this as upstream issue #1 (open, never fixed in the pinned revision).",
+   "components": [
+    "Q1",
+    "Q2",
+    "J24",
+    "J25",
+    "R5",
+    "R4",
+    "D2",
+    "D3"
+   ],
+   "nets": [
+    "Net-(Q1-B)",
+    "Net-(Q2-B)",
+    "/P1.4",
+    "/P1.5"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/mlab-modules/ISM01/issues/1",
+     "quote": "nemaj\u00ed na b\u00e1zi rezistor, kter\u00fd by omezoval vstupn\u00ed proud"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K05",
+  "board": "mlab-ism01",
+  "repo": "mlab-modules/ISM01",
+  "ref": "422199e3359900cc62c1d4ae34621d46d3e8885d",
+  "root_schematic": "hw/sch_pcb/ISM01.kicad_sch",
+  "root_pcb": "hw/sch_pcb/ISM01.kicad_pcb",
+  "claim": {
+   "title": "33R + 10nF RC filters on UART/GPIO lines break 3.3 V logic operation",
+   "message": "Each of /GPIO0-3, /RX (R7/C27) and /TX (R8/C28) has a 33R series resistor to the Si1060 pin and a 10 nF capacitor to GND (C22,C23,C25,C26,C27,C28 each have .2 on GND and .1 on the header-side node, e.g. /RX: C27.1 J11.1 J11.2 R7.1). The 33R/10nF corner is about 480 kHz and the capacitor loads the external driver, which the maintainer found made the module malfunction on 3.3 V UART signalling. Removing C22,C23,C25,C26,C27,C28 let him flash firmware and talk AT commands through a 3.3 V USB-UART. Issue #6 is open; the capacitors are still present in the pinned netlist.",
+   "components": [
+    "R16",
+    "R17",
+    "R18",
+    "R19",
+    "R7",
+    "R8",
+    "C22",
+    "C23",
+    "C25",
+    "C26",
+    "C27",
+    "C28"
+   ],
+   "nets": [
+    "/GPIO0",
+    "/GPIO1",
+    "/GPIO2",
+    "/GPIO3",
+    "/RX",
+    "/TX"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/mlab-modules/ISM01/issues/6",
+     "quote": "IO signals are loaded by RC filter with values 33Ohm and 10nF!"
+    },
+    {
+     "url": "https://github.com/mlab-modules/ISM01/issues/6",
+     "quote": "causing malfunction on 3.3 V logic"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K06",
+  "board": "mlab-ism01",
+  "repo": "mlab-modules/ISM01",
+  "ref": "422199e3359900cc62c1d4ae34621d46d3e8885d",
+  "root_schematic": "hw/sch_pcb/ISM01.kicad_sch",
+  "root_pcb": "hw/sch_pcb/ISM01.kicad_pcb",
+  "claim": {
+   "title": "LM1117 3.3 V regulator output has ceramic capacitors only (ESR below the datasheet range)",
+   "message": "U1 LM1117-3V3 (U1.2/U1.4 OUT on +3V3). The only bulk capacitors on +3V3 are C3, C5 and C18, all 10uF in SMD-0805 (ceramic), plus 100nF/10nF ceramics. The LM1117 datasheet requires the output capacitor ESR to lie between 0.3 and 22 ohm and shows a tantalum as the reference part; a ceramic-only output is outside that stated stability condition, so it can oscillate or ring. It is a datasheet condition the board does not meet, though many boards run this way.",
+   "components": [
+    "U1",
+    "C3",
+    "C5",
+    "C18"
+   ],
+   "nets": [
+    "+3V3"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/lm1117.pdf",
+     "quote": "The ESR of the output capacitor should range between 0.3 \u03a9 to 22 \u03a9."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K07",
+  "board": "blinkekatze",
+  "repo": "TobleMiner/blinkekatze",
+  "ref": "e48d7b5e072fffa30455857eb3123eec847db683",
+  "root_schematic": "blinkekatze.kicad_sch",
+  "root_pcb": "blinkekatze.kicad_pcb",
+  "claim": {
+   "title": "SK6812MINI data input driven at 3.3 V from a 5 V (PMID) supply, below the 0.7*VDD input-high threshold",
+   "message": "/LEDs/DIN connects U1.6 (IO3, ESP32-C3 3.3 V CMOS output) directly to D12.1 (DIN), with no level shifter. All 16 SK6812MINI-012 have VDD on /Charger/VLED, which is U8.23 (BQ24295 PMID): about VBUS (5 V) when USB is attached, and 5.1 V in battery boost mode. The SK6812MINI-012 datasheet gives DIN flip-threshold VIH = 0.7*VDD, which is 3.5 V at 5 V (3.57 V at 5.1 V). The ESP32-C3 only guarantees VOH >= 0.8*VDD = 2.64 V and typically gives 3.3 V, so the data input is below its minimum high level in every powering mode.",
+   "components": [
+    "U1",
+    "D12",
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "D10",
+    "D11",
+    "D13",
+    "D14",
+    "D15",
+    "D16",
+    "U8"
+   ],
+   "nets": [
+    "/LEDs/DIN",
+    "/Charger/VLED"
+   ],
+   "evidence": [
+    {
+     "url": "https://42keebs.eu/wp-content/uploads/2023/12/SK6812MINI.pdf",
+     "quote": "0.7*VDD"
+    },
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/bq24295.pdf",
+     "quote": "the PMID output voltage is 5.1 V"
+    },
+    {
+     "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf",
+     "quote": "High-level output voltage"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K08",
+  "board": "blinkekatze",
+  "repo": "TobleMiner/blinkekatze",
+  "ref": "e48d7b5e072fffa30455857eb3123eec847db683",
+  "root_schematic": "blinkekatze.kicad_sch",
+  "root_pcb": "blinkekatze.kicad_pcb",
+  "claim": {
+   "title": "Power-key divider puts up to 3.8 V on ESP32-C3 IO10 (max VDD+0.3 = 3.6 V)",
+   "message": "Pressing the power key joins /Charger/PWR_ON (J1.1, U8.12 QON, R1.1) to /USB/VBAT (J1.2, R2.1; R2.2 = BAT+). IO10 (U1.16) sits on Net-(U1-IO10) = R1.2 + R23.1, with R1 10k in series and R23 100k to GND. IO10 therefore sees VBAT*100k/(10k+100k+100R) = 0.908*VBAT, i.e. 3.8 V at a full 4.2 V cell (above 3.6 V whenever the cell is above about 3.96 V). The ESP32-C3-MINI-1 table 6-3 limits a GPIO input to VDD + 0.3 V (3.6 V at 3.3 V). The divider was sized for a mid-range cell and not for a 4.2 V cell. The QON pin itself is fine (the BQ24295 wants a low-to-high transition there, so the key-to-VBAT wiring is correct).",
+   "components": [
+    "R1",
+    "R23",
+    "R2",
+    "J1",
+    "U1",
+    "U8"
+   ],
+   "nets": [
+    "/Charger/PWR_ON",
+    "Net-(U1-IO10)",
+    "/USB/VBAT"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf",
+     "quote": "High-level input voltage"
+    },
+    {
+     "url": "https://github.com/TobleMiner/blinkekatze#readme",
+     "quote": "labeled PWR_ON and VBAT, polarity does not matter"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K09",
+  "board": "blinkekatze",
+  "repo": "TobleMiner/blinkekatze",
+  "ref": "e48d7b5e072fffa30455857eb3123eec847db683",
+  "root_schematic": "blinkekatze.kicad_sch",
+  "root_pcb": "blinkekatze.kicad_pcb",
+  "claim": {
+   "title": "BQ24295 CE pin has no pull-up or pull-down; only a GPIO that is not driven during reset/sleep",
+   "message": "/Charger/~{CHARGE_ENABLE} = U1.13 (IO1) + U8.9 (~CE) and nothing else; no resistor to 3V3 or GND anywhere on the net. The BQ24295 datasheet says the CE pin must be pulled high or low. Until firmware configures IO1 (ROM boot, reset, and the deep-sleep state where the firmware log reports all GPIOs are isolated) the pin is undriven, so charge enable is undefined. The charger keeps its own safety limits, so this is a control-definition gap, not a damage risk.",
+   "components": [
+    "U8",
+    "U1"
+   ],
+   "nets": [
+    "/Charger/~{CHARGE_ENABLE}"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/bq24295.pdf",
+     "quote": "CE pin must be pulled high or low"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K10",
+  "board": "icepi-zero",
+  "repo": "cheyao/icepi-zero",
+  "ref": "c40cd7db8f5d5fe89fabb62617a3a542e867a83c",
+  "root_schematic": "hardware/v1.2/icepi-zero.kicad_sch",
+  "root_pcb": "hardware/v1.2/icepi-zero.kicad_pcb",
+  "claim": {
+   "title": "Buck-converter inductors L1-L3 are 50 mA / 600 mOhm parts",
+   "message": "L1, L2, L3 (2.2uH, LCSC Part # C1043 in the netlist fields and in the v1.2 production BOM) sit between the SW pins (U2.3, U3.3, U4.3) of three TLV62569 2 A-class bucks and the 1V1/2V5/3V3 rails. LCSC C1043 is CMI201209U2R2KT: current rating 50 mA, DCR 600 mOhm, no Isat given. Buck ripple and load current run to hundreds of mA, so the inductors are far over rating and drop ~0.3 V per 0.5 A. v1.3 replaced them with C107322 (TDK MLP2012S2R2MT0S1, 800 mA, 230 mOhm).",
+   "components": [
+    "L1",
+    "L2",
+    "L3",
+    "U2",
+    "U3",
+    "U4"
+   ],
+   "nets": [
+    "+1V1",
+    "+2V5",
+    "+3V3",
+    "Net-(U2-SW)",
+    "Net-(U3-SW)",
+    "Net-(U4-SW)"
+   ],
+   "evidence": [
+    {
+     "url": "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C1043",
+     "quote": "FIXED IND 2.2uH 50mA 600m\u03a9 0805"
+    },
+    {
+     "url": "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C107322",
+     "quote": "FIXED IND 2.2uH 800mA 230m\u03a9 0805"
+    },
+    {
+     "url": "https://github.com/cheyao/icepi-zero/issues/11",
+     "quote": "My first prototypes actually used 50mA inductors"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K11",
+  "board": "icepi-zero",
+  "repo": "cheyao/icepi-zero",
+  "ref": "c40cd7db8f5d5fe89fabb62617a3a542e867a83c",
+  "root_schematic": "hardware/v1.2/icepi-zero.kicad_sch",
+  "root_pcb": "hardware/v1.2/icepi-zero.kicad_pcb",
+  "claim": {
+   "title": "HDMI HPD (5 V from monitor) drives 3.3 V ECP5 input with only a 470 ohm series resistor",
+   "message": "J2.19 (HPD) -> R14 (470) -> U1.L14 (PR32C, a VCCIO=3V3 right-bank pin). HPD is a sink-driven ~5 V line (sink pulls it up from the +5V on J2.18). No clamp or divider on net /GPDI/GPDI_HPD (only R14.2 and U1.L14). ECP5 abs max for input/IO transient voltage is 3.63 V and right-bank pins have an always-on PCI clamp, so the pin is driven out of rating, with ~2 mA injected into VCCIO via the clamp. ULX3S (the design this derives from) has R67 549 + 3.6 V zener D30 on FPDI_HPD; a Radiona engineer flagged the missing zener in the Icepi issue tracker; no zener in v1.2, v1.3 or v1.4 BOMs.",
+   "components": [
+    "R14",
+    "U1",
+    "J2"
+   ],
+   "nets": [
+    "/GPDI/GPDI_HPD",
+    "Net-(J2-HPD)"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/cheyao/icepi-zero/issues/11",
+     "quote": "Zener diode is needed here as if you do not have it you will get 5V on this pin that goes into ECP5"
+    },
+    {
+     "url": "https://0x04.net/~mwk/doc/lattice/ecp5/FPGA-DS-02012-3-3-ECP5-ECP5G-Family-Data-Sheet.pdf",
+     "quote": "Input or I/O Transient Voltage Applied \u20130.5 3.63 V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K12",
+  "board": "icepi-zero",
+  "repo": "cheyao/icepi-zero",
+  "ref": "c40cd7db8f5d5fe89fabb62617a3a542e867a83c",
+  "root_schematic": "hardware/v1.2/icepi-zero.kicad_sch",
+  "root_pcb": "hardware/v1.2/icepi-zero.kicad_pcb",
+  "claim": {
+   "title": "JTAG TCK pulled up and TMS pulled down, opposite of Lattice checklist",
+   "message": "R20 is between JTAG_TCK (U1.T10) and +3V3 (pull-up); R23 is between JTAG_TMS (U1.T11) and GND (pull-down). Lattice FPGA-TN-02038 Table 6.1 asks for TMS pull-up to VCCIO8 and TCK pull-down to GND. The values look swapped. FT231X drives the lines when programming, so it normally still works; margin only.",
+   "components": [
+    "R20",
+    "R23",
+    "U1"
+   ],
+   "nets": [
+    "JTAG_TCK",
+    "JTAG_TMS"
+   ],
+   "evidence": [
+    {
+     "url": "https://0x04.net/~mwk/doc/lattice/ecp5/FPGA-TN-02038-2-0-ECP5-and-ECP5-5G-Hardware-Checklist.pdf",
+     "quote": "TMS 4.7 k\u03a9 pull-up to VCCIO8"
+    },
+    {
+     "url": "https://0x04.net/~mwk/doc/lattice/ecp5/FPGA-TN-02038-2-0-ECP5-and-ECP5-5G-Hardware-Checklist.pdf",
+     "quote": "TCK 4.7 k\u03a9 pull-down to GND"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K13",
+  "board": "icepi-zero",
+  "repo": "cheyao/icepi-zero",
+  "ref": "c40cd7db8f5d5fe89fabb62617a3a542e867a83c",
+  "root_schematic": "hardware/v1.2/icepi-zero.kicad_sch",
+  "root_pcb": "hardware/v1.2/icepi-zero.kicad_pcb",
+  "claim": {
+   "title": "Three ECP5 user-I/O balls (M11, P11, N12) tied to JTAG TDO/TDI/TMS nets",
+   "message": "Netlist and copper put U1.M11 (PR47A) on JTAG_TDO next to U1.M10 (TDO), U1.P11 (PR47C) on JTAG_TDI next to U1.R11 (TDI), U1.N12 (PR44D) on JTAG_TMS next to U1.T11 (TMS). v1.0/v1.1 leave these balls unconnected; v1.3 unconnects them again and v1.4 uses N12 for PROGRAMN_INT. Looks like a pin-reassignment slip in v1.2 (changes.md: 'Reassigned a few pins'). Harmless while the balls are unused, but they can fight JTAG if a design uses them.",
+   "components": [
+    "U1"
+   ],
+   "nets": [
+    "JTAG_TDO",
+    "JTAG_TDI",
+    "JTAG_TMS"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/cheyao/icepi-zero/blob/main/hardware/v1.2/production/netlist.ipc",
+     "quote": "327JTAG_TDI         U1    -P11"
+    },
+    {
+     "url": "https://github.com/cheyao/icepi-zero/blob/main/hardware/v1.3/production/netlist.ipc",
+     "quote": "-PADP11)   U1    -P11"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K14",
+  "board": "otter-iron",
+  "repo": "Jana-Marie/Otter-Iron",
+  "ref": "30869804de5b9dcf258fdd8d01b7f5dc086b3656",
+  "root_schematic": "KiCAD/Otter-Iron/TS100C.kicad_sch",
+  "root_pcb": "KiCAD/Otter-Iron/TS100C.kicad_pcb",
+  "claim": {
+   "title": "R12 gate pull-up (0402, 62.5 mW) dissipates ~166 mW at a 20 V contract",
+   "message": "R12 (2k37, 0402, LCSC C25881, 62.5 mW) runs from VBUS (R12.1) to the Q1 collector / Q2 gate node (R12.2). Whenever Q1 turns Q2 on, current is VBUS/(R12+R19+Vce) = 20 V/2.39 kOhm = 8.4 mA, so R12 dissipates ~0.17 W at 20 V (0.09 W at 15 V), 2.7x its rating, continuously at 100% duty. Q2 gate-source stays within +/-25 V.",
+   "components": [
+    "R12",
+    "Q1",
+    "Q2",
+    "R19"
+   ],
+   "nets": [
+    "VBUS",
+    "Net-(Q1-C)"
+   ],
+   "evidence": [
+    {
+     "url": "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C25881",
+     "quote": "2.37k\u03a9 \u00b11% 62.5mW 0402 Thick Film Resistor"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K15",
+  "board": "otter-iron",
+  "repo": "Jana-Marie/Otter-Iron",
+  "ref": "30869804de5b9dcf258fdd8d01b7f5dc086b3656",
+  "root_schematic": "KiCAD/Otter-Iron/TS100C.kicad_sch",
+  "root_pcb": "KiCAD/Otter-Iron/TS100C.kicad_pcb",
+  "claim": {
+   "title": "OLED /RES pull-up (R?, PCB R24) is not in the production BOM",
+   "message": "J2.9 (display reset) is connected only to R?.1 (unannotated, R24 on the PCB, 2k37 to +3V3). R24 is missing from BOM_v2.4.csv and kitspace_bom.csv (the 14 listed 2k37 resistors exclude it) and no MCU pin drives the reset, so assembled boards leave reset floating. README lists it as a known issue and tells users to add the pull-up by hand.",
+   "components": [
+    "J2",
+    "R?"
+   ],
+   "nets": [
+    "unconnected-(J2-Pin_9-Pad9)"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/Jana-Marie/Otter-Iron#known-hardware-issuesnotes",
+     "quote": "Please add a pullup to the displays reset if the display does not work."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K16",
+  "board": "aveflex",
+  "repo": "mackieks/AVEflex",
+  "ref": "7155701c69f584d5238b7bb2f3de4f3de968ceae",
+  "root_schematic": "KiCAD/AVEFlex.kicad_sch",
+  "root_pcb": "KiCAD/AVEFlex.kicad_pcb",
+  "claim": {
+   "title": "AVE IPID (mode select, pin 62) left floating; MODE jumper net not connected to it",
+   "message": "IC1.62 (IPID) has no net and no copper (net 'unconnected-(IC1-IPID-Pad62)'). The MODE net contains only JP1.1 (JP1.2 = +3V3) and reaches no IC pin. WiiBrew lists AVE-RVL pin 62 as 'Mode select', wired on the Wii to TP97 / AV cable pin 15 (0 V interlaced, 5 V progressive). The jumper therefore cannot set the chip's mode input and the pin floats.",
+   "components": [
+    "IC1",
+    "JP1"
+   ],
+   "nets": [
+    "MODE",
+    "unconnected-(IC1-IPID-Pad62)"
+   ],
+   "evidence": [
+    {
+     "url": "https://wiibrew.org/wiki/Hardware/AV_Encoder",
+     "quote": "Mode select"
+    }
+   ]
+  }
+ }
+]

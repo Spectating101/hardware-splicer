@@ -1,0 +1,243 @@
+[
+ {
+  "board": "icepi-zero",
+  "title": "Buck-converter inductors L1-L3 are 50 mA / 600 mOhm parts",
+  "parts": [
+   "L1",
+   "L2",
+   "L3",
+   "U2",
+   "U3",
+   "U4"
+  ],
+  "nets": [
+   "+1V1",
+   "+2V5",
+   "+3V3",
+   "Net-(U2-SW)",
+   "Net-(U3-SW)",
+   "Net-(U4-SW)"
+  ],
+  "what": "L1, L2, L3 (2.2uH, LCSC Part # C1043 in the netlist fields and in the v1.2 production BOM) sit between the SW pins (U2.3, U3.3, U4.3) of three TLV62569 2 A-class bucks and the 1V1/2V5/3V3 rails. LCSC C1043 is CMI201209U2R2KT: current rating 50 mA, DCR 600 mOhm, no Isat given. Buck ripple and load current run to hundreds of mA, so the inductors are far over rating and drop ~0.3 V per 0.5 A. v1.3 replaced them with C107322 (TDK MLP2012S2R2MT0S1, 800 mA, 230 mOhm).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C1043",
+    "quote": "FIXED IND 2.2uH 50mA 600mΩ 0805"
+   },
+   {
+    "url": "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C107322",
+    "quote": "FIXED IND 2.2uH 800mA 230mΩ 0805"
+   },
+   {
+    "url": "https://github.com/cheyao/icepi-zero/issues/11",
+    "quote": "My first prototypes actually used 50mA inductors"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "later fix upstream"
+ },
+ {
+  "board": "icepi-zero",
+  "title": "HDMI HPD (5 V from monitor) drives 3.3 V ECP5 input with only a 470 ohm series resistor",
+  "parts": [
+   "R14",
+   "U1",
+   "J2"
+  ],
+  "nets": [
+   "/GPDI/GPDI_HPD",
+   "Net-(J2-HPD)"
+  ],
+  "what": "J2.19 (HPD) -> R14 (470) -> U1.L14 (PR32C, a VCCIO=3V3 right-bank pin). HPD is a sink-driven ~5 V line (sink pulls it up from the +5V on J2.18). No clamp or divider on net /GPDI/GPDI_HPD (only R14.2 and U1.L14). ECP5 abs max for input/IO transient voltage is 3.63 V and right-bank pins have an always-on PCI clamp, so the pin is driven out of rating, with ~2 mA injected into VCCIO via the clamp. ULX3S (the design this derives from) has R67 549 + 3.6 V zener D30 on FPDI_HPD; a Radiona engineer flagged the missing zener in the Icepi issue tracker; no zener in v1.2, v1.3 or v1.4 BOMs.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/cheyao/icepi-zero/issues/11",
+    "quote": "Zener diode is needed here as if you do not have it you will get 5V on this pin that goes into ECP5"
+   },
+   {
+    "url": "https://0x04.net/~mwk/doc/lattice/ecp5/FPGA-DS-02012-3-3-ECP5-ECP5G-Family-Data-Sheet.pdf",
+    "quote": "Input or I/O Transient Voltage Applied –0.5 3.63 V"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "issue tracker"
+ },
+ {
+  "board": "icepi-zero",
+  "title": "JTAG TCK pulled up and TMS pulled down, opposite of Lattice checklist",
+  "parts": [
+   "R20",
+   "R23",
+   "U1"
+  ],
+  "nets": [
+   "JTAG_TCK",
+   "JTAG_TMS"
+  ],
+  "what": "R20 is between JTAG_TCK (U1.T10) and +3V3 (pull-up); R23 is between JTAG_TMS (U1.T11) and GND (pull-down). Lattice FPGA-TN-02038 Table 6.1 asks for TMS pull-up to VCCIO8 and TCK pull-down to GND. The values look swapped. FT231X drives the lines when programming, so it normally still works; margin only.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://0x04.net/~mwk/doc/lattice/ecp5/FPGA-TN-02038-2-0-ECP5-and-ECP5-5G-Hardware-Checklist.pdf",
+    "quote": "TMS 4.7 kΩ pull-up to VCCIO8"
+   },
+   {
+    "url": "https://0x04.net/~mwk/doc/lattice/ecp5/FPGA-TN-02038-2-0-ECP5-and-ECP5-5G-Hardware-Checklist.pdf",
+    "quote": "TCK 4.7 kΩ pull-down to GND"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "icepi-zero",
+  "title": "Three ECP5 user-I/O balls (M11, P11, N12) tied to JTAG TDO/TDI/TMS nets",
+  "parts": [
+   "U1"
+  ],
+  "nets": [
+   "JTAG_TDO",
+   "JTAG_TDI",
+   "JTAG_TMS"
+  ],
+  "what": "Netlist and copper put U1.M11 (PR47A) on JTAG_TDO next to U1.M10 (TDO), U1.P11 (PR47C) on JTAG_TDI next to U1.R11 (TDI), U1.N12 (PR44D) on JTAG_TMS next to U1.T11 (TMS). v1.0/v1.1 leave these balls unconnected; v1.3 unconnects them again and v1.4 uses N12 for PROGRAMN_INT. Looks like a pin-reassignment slip in v1.2 (changes.md: 'Reassigned a few pins'). Harmless while the balls are unused, but they can fight JTAG if a design uses them.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/cheyao/icepi-zero/blob/main/hardware/v1.2/production/netlist.ipc",
+    "quote": "327JTAG_TDI         U1    -P11"
+   },
+   {
+    "url": "https://github.com/cheyao/icepi-zero/blob/main/hardware/v1.3/production/netlist.ipc",
+    "quote": "-PADP11)   U1    -P11"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "later fix upstream"
+ },
+ {
+  "board": "icepi-zero",
+  "checked": "Power (3 TLV62569 dividers/pins, VCCAUX filter, VCCIO), all 256 ECP5 balls accounted, CFG=010 master SPI, config pull-ups, flash/SDRAM/FT231X/PCA9306/USB-C CC/pull diodes, HDMI wiring, 40-pin header, v1.2 vs v1.3/v1.4 BOM and IPC netlist diff",
+  "defects": 4
+ },
+ {
+  "board": "icepi-zero",
+  "suspected": "USB0 D+ pull resistors R41/R42 attach to the FPGA side of R40 (net /USB/D0+), unlike USB1 and USB0 D- where they attach to the connector side; probably harmless. SD lines and DET_A have no external pull-ups (rely on FPGA pull modes). PROGRAMN/INITN pulled up with 15k vs 4.7k recommended."
+ },
+ {
+  "board": "pc-engine",
+  "checked": "Power path (jack, LCL filter, D102, fuse, L7805 pinout, 5V/GND rails), HuC6280/6270/6260 power and bus nets, VRAM SRAM wiring vs HM62256 pinout, pull-ups on D0-D7/IRQ/NMI/RDY/CEK, op-amp virtual ground, oscillator; reproduction of an original board so chip pinouts could not be independently verified",
+  "defects": 0
+ },
+ {
+  "board": "pc-engine",
+  "suspected": "D102 (series diode in the whole 5 V supply path, K=EXTPOW, A=Net-(D102-A)) carries Value 'IS954', a ~0.2 A DO-35 signal diode, while its footprint is a 15 mm-span power-diode footprint; likely a placeholder value, donor diode is reused, but a builder following the schematic would underrate it."
+ },
+ {
+  "board": "pc-engine",
+  "suspected": "TR103/TR105 Sim.Pins '2=C 1=B 3=E' contradict the symbol/netlist (pin1=C, pin2=B); fine if copper copies the original, wrong if a modern SOT-23 2SC945 (B,E,C) is used."
+ },
+ {
+  "board": "bitclock-canary",
+  "checked": "TLV76733 pinout/EN/caps, ESP32-S3 module pin map and strapping, USB-C CC/ESD/D+D-, I2C pull-ups and sensor pinouts (SCD40, SHT40, SGP41 incl. pin 4 to GND and VDD filter), e-ink 24-pin FPC wiring and boost/charge-pump topology against GDEQ0426T82 reference, BMV080 connector, DNP set",
+  "defects": 0
+ },
+ {
+  "board": "bitclock-canary",
+  "suspected": "J2 pin 13 (symbol name IRQ1) goes to GPIO12, but the final BMV080 datasheet lists pin 13 as 'Do not connect. Keep pin floating'; README admits the BMV080 part may be misread and is unused. Boost uses L1 10uH/600 mA and R6 0.47 ohm vs Good Display reference 47uH/500 mA and 2.2 ohm; product ships and works, could not show a fault."
+ },
+ {
+  "board": "otter-iron",
+  "title": "R12 gate pull-up (0402, 62.5 mW) dissipates ~166 mW at a 20 V contract",
+  "parts": [
+   "R12",
+   "Q1",
+   "Q2",
+   "R19"
+  ],
+  "nets": [
+   "VBUS",
+   "Net-(Q1-C)"
+  ],
+  "what": "R12 (2k37, 0402, LCSC C25881, 62.5 mW) runs from VBUS (R12.1) to the Q1 collector / Q2 gate node (R12.2). Whenever Q1 turns Q2 on, current is VBUS/(R12+R19+Vce) = 20 V/2.39 kOhm = 8.4 mA, so R12 dissipates ~0.17 W at 20 V (0.09 W at 15 V), 2.7x its rating, continuously at 100% duty. Q2 gate-source stays within +/-25 V.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C25881",
+    "quote": "2.37kΩ ±1% 62.5mW 0402 Thick Film Resistor"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "otter-iron",
+  "title": "OLED /RES pull-up (R?, PCB R24) is not in the production BOM",
+  "parts": [
+   "J2",
+   "R?"
+  ],
+  "nets": [
+   "unconnected-(J2-Pin_9-Pad9)"
+  ],
+  "what": "J2.9 (display reset) is connected only to R?.1 (unannotated, R24 on the PCB, 2k37 to +3V3). R24 is missing from BOM_v2.4.csv and kitspace_bom.csv (the 14 listed 2k37 resistors exclude it) and no MCU pin drives the reset, so assembled boards leave reset floating. README lists it as a known issue and tells users to add the pull-up by hand.",
+  "impact": "unreliable or out of rating",
+  "on_board": "cannot tell",
+  "evidence": [
+   {
+    "url": "https://github.com/Jana-Marie/Otter-Iron#known-hardware-issuesnotes",
+    "quote": "Please add a pullup to the displays reset if the display does not work."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "issue tracker"
+ },
+ {
+  "board": "otter-iron",
+  "checked": "USB-C/ESD (USBLC6-4 pin map), STUSB4500 pin-by-pin vs datasheet (CCxDB ties, RESET, VSYS/VDD, VBUS_VS_DISCH series R, ADDR), AP2204R SOT-89 pinout and 24 V input, STM32F072 UFQFPN48 pins/boot/USB/SWD, DMP3017 pinout and Vgs, gate drive, OPA340/MCP9700 pinouts, OLED connector",
+  "defects": 2
+ },
+ {
+  "board": "otter-iron",
+  "suspected": "U1 USBLC6-4 has its VBUS pin (U1.5) on +3V3 and CC1/CC2 on its I/O pins, which clamps CC to ~3.9 V; an e-marked cable's VCONN (5 V) on the unused CC pin could back-feed the 3V3 rail through the diode. Not shown on hardware."
+ },
+ {
+  "board": "aveflex",
+  "title": "AVE IPID (mode select, pin 62) left floating; MODE jumper net not connected to it",
+  "parts": [
+   "IC1",
+   "JP1"
+  ],
+  "nets": [
+   "MODE",
+   "unconnected-(IC1-IPID-Pad62)"
+  ],
+  "what": "IC1.62 (IPID) has no net and no copper (net 'unconnected-(IC1-IPID-Pad62)'). The MODE net contains only JP1.1 (JP1.2 = +3V3) and reaches no IC pin. WiiBrew lists AVE-RVL pin 62 as 'Mode select', wired on the Wii to TP97 / AV cable pin 15 (0 V interlaced, 5 V progressive). The jumper therefore cannot set the chip's mode input and the pin floats.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://wiibrew.org/wiki/Hardware/AV_Encoder",
+    "quote": "Mode select"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "aveflex",
+  "checked": "Power/ground pin sets, decoupling, IREF 1.2k, SVCOM 10uF, output 75 ohm loads, all pins vs WiiBrew AVE-RVL table, KiCad netlist vs original EAGLE netlist (identical)",
+  "defects": 1
+ },
+ {
+  "board": "aveflex",
+  "suspected": "IC1.22 (symbol name !RESET) is tied to +1V8; WiiBrew shows AVE pin 22 as 'Capacitor to GND' on the Wii, so the power-on reset RC is removed; not shown to fail."
+ }
+]

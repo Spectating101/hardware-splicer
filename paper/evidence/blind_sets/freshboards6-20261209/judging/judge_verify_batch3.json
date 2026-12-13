@@ -1,0 +1,86 @@
+[
+ {
+  "id": "K19",
+  "board": "mlab-solarminibat01",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "TPS63060 is only specified from VIN 2.5 V, but the LTO pack spends most of its capacity on the 2.30-2.60 V plateau (2.40 V nominal). The converter keeps running there on typical behaviour down to its UVLO (1.8/1.9/2.2 V falling, 300 mV hysteresis), so the board works, with efficiency, current limit and regulation not guaranteed below 2.5 V. A worst-case part (2.2 V UVLO) or an aged, high-resistance LTO pack that sags under load drops +3V3 early and needs up to about 2.5 V to restart. While +3V3 is down, R2 no longer pulls CHARGE_CTRL high, so SPV1040 XSHUT goes low and solar charging is disabled too. That makes recovery after a deep discharge depend on the rested cell voltage rebounding above the restart threshold.",
+  "schematic_evidence": "X1.2(VIN) and X1.3(EN) -> /battery_pack/Battery+ (BT1.1 4xLTO18650, C15/C16/C17, R21.1, R22.2, U1.4); X1.9(VOUT) -> +3V3 (U1.5 CE, U1.6 REGIN, U2.14, R2.2); charge limit set by R22/R23 on U3.5 VCTRL (VREF 1.25 V): schematic R22=115k gives 2.69 V, PCB/BOM R22=110k gives 2.63 V; U3.8 XSHUT <- R18 <- /fuel_gauge/CHARGE_CTRL <- R2 47k <- +3V3",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps63060.pdf",
+   "quote": "Supply voltage at VIN 2.5 12 V ... Under voltage lockout threshold VIN falling 1.8 1.9 2.2 V; hysteresis 300 mV"
+  },
+  "built_board_evidence": "PCB: X1 pads 2 and 3 on /battery_pack/Battery+, pad 9 on +3V3, no DNP. R22 is 110k on the PCB and in the generated BOM (schematic says 115k), so the fitted pack charges to about 2.63 V. Either way the plateau stays below 2.5 V. Repo LTO datasheet: nominal 2.40 V, plateau 2.60-2.30 V, operating 1.85-2.75 V.",
+  "public_evidence": "The ref is repo HEAD. The last design commit (faa09fa, 2024-09-29) only changed the R22 divider and marked D10 DNP. No issues are filed. The README claims year-round outdoor operation but has no low-voltage data."
+ },
+ {
+  "id": "K20",
+  "board": "mlab-solarminibat01",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "Whenever charging is enabled, XSHUT sits at about 3.3 V while the SPV1040 VOUT (the battery through R21 0R) is 1.85-2.69 V, so XSHUT is 0.6-1.4 V above its VOUT-referenced absolute maximum. The 48k path (R2+R18) limits the clamp current to roughly 0-20 uA, so damage is unlikely, but the absolute rating is broken on every built board. The excess grows as the battery empties (worst at about 1.85 V), and a worn pack running lower makes it worse.",
+  "schematic_evidence": "U3.8(XSHUT) -> Net-(U3-XSHUT): R18.2; R18.1 -> /fuel_gauge/CHARGE_CTRL: R2.1, U1.12 (P5/HDQ), J4; R2.2 -> +3V3 (X1.9); U3.4(VOUT) -> Net-(D10-K): R21.2 (0R), C12/C13/C14, D9.1; R21.1 -> /battery_pack/Battery+",
+  "datasheet_evidence": {
+   "url": "https://www.st.com/resource/en/datasheet/spv1040.pdf",
+   "quote": "XSHUT Analog input [-5.5, VOUT] V"
+  },
+  "built_board_evidence": "PCB: U3 pad 8 on Net-(R18-Pad2), R18 1k and R2 47k fitted (BOM rows 26 and 30), R2 pad 2 on +3V3, U3 pad 4 on Net-(C12-Pad1) = R21 0R to Battery+. No divider or clamp to VOUT.",
+  "public_evidence": "None. The repo has no issues and the later commits do not touch this path."
+ },
+ {
+  "id": "K21",
+  "board": "mch2022-badge",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "The pins are grounded as the claim says. BL_IND only goes high while the BNO055 bootloader is active; Bosch moderators say it is held at ground once the application firmware runs. On this badge, nBOOT_LOAD is held high by R48 4.7k and reaches only test pad TP15 (issue #61), so in normal use BL_IND drives low into ground and there is no contention. Contention happens only if someone deliberately shorts TP15 to enter the bootloader. Bosch says tying PIN15/PIN16 to GND only costs some extra current with no functional impact, and earlier datasheet revisions and most eval boards ground them.",
+  "schematic_evidence": "U8.10(BL_IND), U8.15(PIN15), U8.16(PIN16) -> GND; U8.4(BOOT_LOAD) -> Net-(U8-BOOT_LOAD): R48.2 (4.7k to +3V3), TP15.1; U8.11(RESET) -> R47 4.7k pull-up, TP27",
+  "datasheet_evidence": {
+   "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf",
+   "quote": "Updated recommendation for pin 15 and 16"
+  },
+  "built_board_evidence": "PCB footprint U8 (LGA-28 BNO055): pads 10, 15 and 16 on GND, pad 4 on Net-(R48-Pad2). The board shipped in about 3,590 kits.",
+  "public_evidence": "badgeteam/mch2022-badge-hardware issue #61: the BNO055 boot pin was split from the STM32 boot line and left on a test pad with a pull-up. No issue reports BNO055 heating or current faults. Bosch community threads ('BNO055 Boot indicator'; 'peripheral init error problem and BL_IND'): pin 10 is GND in earlier datasheets, goes high only in bootloader mode, and a user with it grounded found the fault was elsewhere."
+ },
+ {
+  "id": "K22",
+  "board": "mch2022-badge",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "C27 on the CAP pin is 100 nF; all three Bosch reference circuits (Figures 9-11) show 1 uF. Bosch documents CAP only as 'External capacitor' and tells customers to follow the reference circuit. It is most likely the internal regulator's decoupling, so a tenth of the capacitance leaves less hold-up and more ripple under the sensor MCU's load steps. The cost is a risk of spurious BNO055 resets or noise, not an observed failure: no fault reports across about 3,590 shipped badges. A small 0402 X5R part losing capacitance with age or DC bias would shrink the margin further.",
+  "schematic_evidence": "U8.9(CAP) -> /I2C peripherals/BNO055_CAP: C27.1; C27 value 100n, C27.2 -> GND",
+  "datasheet_evidence": {
+   "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf",
+   "quote": "Figure 9: I2C connection diagram (CAP pin: 1uF)"
+  },
+  "built_board_evidence": "PCB: C27 is 100n in C_0402, fitted, between BNO055_CAP and GND on B.Cu beside U8 pad 9.",
+  "public_evidence": "The ref is repo HEAD (final production commit). No issue mentions the BNO055 CAP or IMU instability. A Bosch forum engineer says pin 9 has no public description beyond the reference circuit."
+ },
+ {
+  "id": "K23",
+  "board": "olimex-rp2350pc",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "With USB power present and PWR_ON/OFF1 off (for example while charging the LiPo through U2 TP4054), GPIO46 sits at 3.41-3.58 V while IOVDD is 0 V. The pin is a standard (not fault-tolerant) GPIO/ADC pin rated to IOVDD+0.5 V, so the absolute maximum is broken. About 1.9 mA (Thevenin 1.5 kOhm) flows through the ESD diode and back-powers the switched +3.3V rail and everything on it. When the switch is on, IOVDD and ADC_AVDD are about 3.245 V, so the input stays above the ADC range and clips at full scale: it still works as a USB-present flag but cannot measure the voltage, with a few uA of diode leakage. BAT_SENS (VBAT/2, up to 2.1 V through 235 kOhm) likewise exceeds the unpowered-pin limit at about 6 uA, and it does so whenever a battery is fitted, because VBAT is not switched.",
+  "schematic_evidence": "R34 2.2k: +5V_USB (USB-PWR1 VBUS, D1 from USB-PGM, U2.4 charger VCC) -> /GPIO46\\PWR_SENS; R35 4.7k to GND; U3.57 GPIO46_ADC6. +5V_USB -> D3 / FET1 -> /PWR_SW -> PWR_ON/OFF1 -> /DCDC_VIN -> U4 TPS62A02 (FB R25 220k/R26 49.9k = 3.245 V) -> +3.3V = all U3 IOVDD pins, VREG_VIN, and ADC_AVDD via R9 200R/R12 1.3R. No other +3.3V source is fitted (R2 is NA). R36/R37 470k: VBAT -> /GPIO47\\BAT_SENS (U3.58).",
+  "datasheet_evidence": {
+   "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+   "quote": "Voltage at IO (Standard) VPIN -0.5 IOVDD + 0.5 V"
+  },
+  "built_board_evidence": "PCB: R34 (2.2k, BOM row 2) and R35 (4.7k, BOM row 16) fitted on +5V_USB, /GPIO46\\PWR_SENS and GND. PWR_ON/OFF1 pads 2 and 3 are both on /PWR_SW and pad 1 on /DCDC_VIN, so the off position leaves DCDC_VIN, and with it +3.3V, unpowered. The RP2350 pin table lists GPIO40-47 as 'Digital IO / Analogue', not FT.",
+  "public_evidence": "The ref is repo HEAD. The Rev A1 change log lists only U3 RP2350B -> RP2350B-A4, so the divider is unchanged from Rev A. No issue filed."
+ },
+ {
+  "id": "K24",
+  "board": "olimex-rp2350pc",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "The ES8311 has one mono DAC with a differential OUTP/OUTN pair. Wiring OUTP to L and OUTN to R, both referenced to GNDA, sends the same audio in opposite polarity to the two headphone channels and to both PAM8003 speaker channels. The product's advertised stereo cannot be produced, and firmware cannot fix it (inverting the DAC only swaps the pair). Headphones play antiphase, which sounds diffuse and thin in the bass, and any mono sum of L+R (mono adapter, nearby speakers) cancels. Rewiring a speaker fixes the speaker side; the headphone side needs a hardware change. The datasheet block diagram shows a single Mono DAC feeding the HP driver. I found no documented register mode that makes OUTN carry a non-inverted copy (the HPSW bit in reg 0x13 is not described publicly), so the antiphase holds for the default differential output; mono-only holds in every mode.",
+  "schematic_evidence": "U8.12(OUTP) -> C74 22uF -> /HP-L (HEADSETS1.2) and C76 1uF/R81 10k -> /AMP-L (U11.7 INL); U8.13(OUTN) -> C75 22uF -> /HP-R (HEADSETS1.3) and C78 1uF/R82 10k -> /AMP-R (U11.10 INR); HEADSETS1.5 sleeve -> GNDA",
+  "datasheet_evidence": {
+   "url": "https://dl.espressif.com/dl/schematics/Audio_ES8311.pdf",
+   "quote": "Low Power Mono Audio CODEC ... OUTP, OUTN 12, 13 O Differential analog output"
+  },
+  "built_board_evidence": "PCB matches: U8 (QFN-20) pads 12 and 13 on Net-(U8-OUTP) and Net-(U8-OUTN); C74 and C75 (22uF, BOM row 34) and C76, C78, R81, R82 fitted with the same nets.",
+  "public_evidence": "OLIMEX/RP2350pc issue #2 (open since 2025-07-01, no reply): 'the left and right outputs would simply be the same audio signal of opposite polarities'. The user manual still says 'Stereo Audio codec with stereo amplifier'. Rev A1 did not change the audio path."
+ }
+]

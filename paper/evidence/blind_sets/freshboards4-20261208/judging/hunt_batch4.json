@@ -1,0 +1,143 @@
+[
+ {
+  "board": "millennium-payphone-v6",
+  "title": "Raspberry Pi 3.3 V GPIO wired directly to 5 V Arduino Micro SPI/SS pins (no level shifting); A1 SS/PB0 is actively driven to 5 V",
+  "parts": [
+   "A3",
+   "A1"
+  ],
+  "nets": [
+   "ss",
+   "mosi",
+   "miso",
+   "sck"
+  ],
+  "what": "Net ss joins A1 pin SS (Arduino Micro D17 = ATmega32U4 PB0) directly to A3 pin 37 (Pi GPIO26); nets mosi (A1 MOSI <-> A3 pin 19 GPIO10), miso (A1 MISO <-> A3 pin 21 GPIO9) and sck (A1 SCK <-> A3 pin 23 GPIO11) are also direct, with no series resistor or level shifter. A1 runs at 5 V (A1 5V and VIN on 5V_MAIN). PB0 is the Micro's RX LED pin: the Arduino core (variant arduino:micro, used by this project's boards.txt) sets PB0 as an output in TX_RX_LED_INIT and drives it high (RXLED1) whenever USB data is received, e.g. every time the Pi flashes the keypad Arduino over USB with pi_flash.sh. That puts a 5 V push-pull output straight onto Pi GPIO26, which nothing on the Pi uses (it stays an input). The MISO line likewise carries 5 V whenever the AVR drives it. The project's own DESIGN_OPTIONS.md says a Pi-to-Arduino link needs level shifting.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "quote": "Raspberry Pi GPIO pins operate at 3.3 V and aren’t 5 V tolerant."
+   },
+   {
+    "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "quote": "Never apply 5 V directly to a GPIO pin because this can cause permanent damage to your Raspberry Pi’s SoC."
+   },
+   {
+    "url": "https://github.com/arduino/ArduinoCore-avr/blob/master/variants/micro/pins_arduino.h",
+    "quote": "#define TX_RX_LED_INIT\tDDRD |= (1<<5), DDRB |= (1<<0), TXLED0, RXLED0"
+   },
+   {
+    "url": "https://github.com/arduino/ArduinoCore-avr/blob/master/variants/leonardo/pins_arduino.h",
+    "quote": "RXLED,SS/PCINT0"
+   },
+   {
+    "url": "https://github.com/kmatzen/millennium/blob/9e16d34bd07b841091315992c9829d00ae7aebd2/pcb/DESIGN_OPTIONS.md",
+    "quote": "Level shifting required: Pi = 3.3V, Arduino Micro = 5V."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "millennium-payphone-v6",
+  "title": "Reverse-polarity P-FET Q1 fitted backwards (source on the supply side), so its body diode conducts when the input is reversed",
+  "parts": [
+   "Q1",
+   "F1",
+   "U1"
+  ],
+  "nets": [
+   "Net-(Q1-S)",
+   "BOOST_IN+",
+   "5V_MAIN"
+  ],
+  "what": "Q1 (AO3401A P-channel, SOT-23 pad 1 = G, 2 = S, 3 = D) has pin 1 G on GND, pin 2 S on Net-(Q1-S) (from 5V_MAIN through F1) and pin 3 D on BOOST_IN+ (U1 XL6009 IN+). A P-FET reverse-polarity guard must have its drain on the input and its source on the load. In this orientation the body diode (anode at drain, cathode at source) is forward-biased when the input is reversed, so U1 still sees about -4.3 V; the guard only works the right way round. The README says Q1 is on the incoming rail and that its body diode conducts in normal operation, which is true only for the drain-to-input orientation. In the netlist Q1/F1 also sit only on the boost branch: 5V_MAIN feeds both Arduinos, the Pi and U2 directly. Q1 therefore protects nothing. The board still powers up normally.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/kmatzen/millennium/blob/9e16d34bd07b841091315992c9829d00ae7aebd2/pcb/README.md",
+    "quote": "The MOSFET's body diode conducts during normal operation with near-zero voltage drop, and blocks current when polarity is reversed."
+   },
+   {
+    "url": "https://github.com/kmatzen/millennium/blob/9e16d34bd07b841091315992c9829d00ae7aebd2/pcb/BUILD_polarity.md",
+    "quote": "| `Q1` | AO3401A | SOT-23 | 1 | G  (gate) | `GND` |"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "cynthion",
+  "title": "FPGA core regulator U4 is a 1.15 V part whose tolerance exceeds the ECP5 VCC recommended maximum of 1.155 V",
+  "parts": [
+   "U4",
+   "IC1"
+  ],
+  "nets": [
+   "+1V1"
+  ],
+  "what": "U4 is TCR2EF115,LM(CT (1.15 V nominal). Its pin 5 VOUT drives +1V1, which feeds the IC1 LFE5U-12F core pins G6, G7, G9, L8, L9 and L10 (VCC). The Toshiba output tolerance below 1.8 V is ±18 mV, so the output can be 1.132 to 1.168 V. The ECP5 (non-5G) recommended VCC range is 1.045 to 1.155 V, so worst case is up to 13 mV over the recommended maximum. That is still far below the 1.32 V absolute maximum. A schematic note shows the 1.15 V choice is deliberate ('a compromise between performance and power consumption'), and a 1.10 V part, TCR2EF11, exists in the same series.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://toshiba.semicon-storage.com/info/docget.jsp?did=13794",
+    "quote": "VOUT < 1.8 V -18 ― +18 mV"
+   },
+   {
+    "url": "https://www.latticesemi.com/view_document?document_id=50461",
+    "quote": "VCC2 Core Supply Voltage ECP5 1.045 1.155 V"
+   },
+   {
+    "url": "https://github.com/greatscottgadgets/cynthion-hardware/commit/02081f8e",
+    "quote": "Operating the +1V1 rail at 1.15 V"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "cynthion",
+  "checked": "r1.4.0 (pinned SHA = upstream HEAD). Checked: all four regulators against their fitted parts (pinout and value); POWER_GOOD detector; the four PMOS input and pass-through power paths with their OVP and enable transistors; PAC1954 wiring and shunt orientation; three USB3343 PHYs (ULPI clock-in strap, VDD33/VBAT, VBUS divider); PI3USB102G checked by pin number against the Diodes pinout (D+/D- naming is crossed but consistent through the switch); both FUSB302B and DPO2036 chips; CC Rd resistors; ECP5 power pins, CFG[2:0]=010 (master SPI), PROGRAMN/INITN/DONE, flash and HyperRAM pinouts; SAMD11 debugger; LEDs and buttons. All issues #6-#15 are fixed at this revision. INT_N/FAULT pull-ups R37/R39/R99/R100 are DNP by design (FPGA pull-ups).",
+  "defects": 1
+ },
+ {
+  "board": "emx3500-stereo-conversion",
+  "checked": "Every op-amp (NJM2068, NJM4580, NJM4558, NJM4556) checked for power pins, bias paths and unused halves; coupling-capacitor polarities; L/R channel symmetry across the stereo, selection and headphone sheets; power and bus connectors. No upstream issues or later commits. Two-pin volume connectors J206/J303 appear by design (dual pot, ground via the L connector).",
+  "defects": 0
+ },
+ {
+  "board": "tesla-smps-smd",
+  "checked": "Pinned SHA is HEAD and already contains the 'Unable to start at low voltage input' fix (R25 = 1.5k). Checked: input bridge (2x1N4007 per leg); 3x450V bulk with balancing; RCD clamp; 2SK1317, 2N2222 (EBC), MCR100/2N5060 (KGA), TL431LP and LTV-817 pinouts; TL431/opto feedback divider (~25.4 V); aux/Vcc zener clamp; output rectifier and filter; common-mode choke winding pairing.",
+  "defects": 0
+ },
+ {
+  "board": "millennium-payphone-v6",
+  "checked": "All connectors mapped against Arduino/PINOUT.md and the VFD/keypad pin tables (they match). Also checked: TDA2822M SOP-8 pinout and NF caps; Zobel networks; TVS ratings; boost/F1/Q1 path; I2C pull-ups and LEDs; Pi-to-Arduino reset and SPI wiring. Issues and pcb/README errata reviewed.",
+  "defects": 2
+ },
+ {
+  "board": "catwan-usb-stick",
+  "checked": "RP2040 (v3.1) checked against the RP2040 hardware design guide: all IOVDD pins, DVDD/VREG, USB_VDD/ADC_AVDD, TESTEN, crystal with 1k series and 27 pF, 27R USB series, QSPI flash pinout (USON-8 = SOIC order) with CS pull-up and BOOT jumper. Also checked RFM95W pin by pin, LDO EN tied to VBUS (fixes issue #6), and LED currents.",
+  "defects": 0
+ },
+ {
+  "board": "millennium-payphone-v6",
+  "suspected": "Reset LEDs D10/D11 (anode via 1k R12/R13 to 5V_MAIN, cathode on RESET1/RESET2) source about 1.5 mA into the reset node while the Pi pulls it low through the 1k R4/R5. RESET then sits at about 1.5-1.7 V, above the ATmega 0.2*VCC guaranteed reset threshold, and the released high level (about 3.4-4 V, clamped by the Pi pin) is below 0.9*VCC. The design works on typical thresholds (pi_flash.sh flashing works), so this is not shown as a defect."
+ },
+ {
+  "board": "millennium-payphone-v6",
+  "suspected": "The netlist has no 5 V input connector: 5V_MAIN enters only via the Pi header, the Arduino 5V/VIN pins or TP1. HARDWARE.md describes a screw-terminal input with Q1/F1 ahead of all distribution. Separately, pcb/README 'Known PCB Errata' documents a missing GPIO27->RESET2 trace that was fixed with a bodge wire; that is layout-only, so it is excluded."
+ },
+ {
+  "board": "tesla-smps-smd",
+  "suspected": "F1/F2 (value just 'Fuse') use the Bourns MF-RHT1000 footprint; that PTC series is rated for low-voltage DC, not 100-820 VAC mains. R29-R31 (100k/2W DIN0516) see about 387 V each at 1160 VDC, near typical working-voltage limits. The fitted part ratings are unspecified, so neither is shown."
+ },
+ {
+  "board": "emx3500-stereo-conversion",
+  "suspected": "The README warns that 'the headphone related part of the PCB does not what you might think' and will be changed, but no specific electrical fault in the headphone stage (IC301 and its network) could be identified from the netlist."
+ }
+]

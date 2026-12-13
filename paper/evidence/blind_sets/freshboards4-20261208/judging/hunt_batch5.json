@@ -1,0 +1,150 @@
+[
+ {
+  "board": "butterstick-r1-0",
+  "title": "LM74700 ideal-diode MOSFET Q4 fitted reversed (drain on ANODE/input, source on CATHODE/output)",
+  "parts": [
+   "Q4",
+   "U19",
+   "J7",
+   "U18"
+  ],
+  "nets": [
+   "Net-(J7-Pin_1)",
+   "Net-(Q4-S)",
+   "Net-(Q4-G)"
+  ],
+  "what": "Aux 5V input path: Net-(J7-Pin_1) = J7.1, U19.6(ANODE), U19.3(EN), Q4.3(D); Net-(Q4-S) = Q4.2(S), U19.4(CATHODE), U18.2(IN2), C143, R95. The LM74700 datasheet requires ANODE on the MOSFET source and CATHODE on the drain; here it is the other way round. The PCB pads agree (Q4 pad 3 = drain tab on the J7/ANODE net, pads 2 = the three source pins on the U18 IN2 net), so the N-MOSFET body diode points from the board side back to the aux input. Forward conduction still works through the channel, but the reverse-current and reverse-polarity blocking that U19/Q4 exist for is lost: a reversed or lower-voltage source on J7 gets current through the body diode (and with ECN_001, which replaces U18 by a 0R shorting IN1/IN2 to OUT, USB VBUS back-feeds J7 directly).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lm74700-q1.pdf",
+    "quote": "Anode of the diode and input power. Connect to the source of the external N-channel"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lm74700-q1.pdf",
+    "quote": "Cathode of the diode. Connect to the drain of the external N-channel MOSFET"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "butterstick-r1-0",
+  "title": "No pull-up resistors on the SYZYGY I2C bus (SCL/SDA) shared by the three pod ports",
+  "parts": [
+   "U4",
+   "J3",
+   "J4",
+   "J5"
+  ],
+  "nets": [
+   "/FPGA-MISC/I2C0.SCL",
+   "/FPGA-MISC/I2C0.SDA"
+  ],
+  "what": "/FPGA-MISC/I2C0.SCL connects only J3.1, J4.1, J5.1 and U4.E14; /FPGA-MISC/I2C0.SDA only J3.3, J4.3, J5.3 and U4.C14. No resistor to +3V3 on either net in the netlist or the PCB. The SYZYGY spec puts the I2C pull-ups on the carrier (pods only carry the pMCU), so the DNA/SmartVIO bus relies on the ECP5 weak internal pull-ups, which are far too weak for I2C rise-time limits with three connectors on the bus.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://syzygyfpga.io/wp-content/uploads/2023/09/Syzygy-Specification-V1p1p1.pdf",
+    "quote": "Pull-up resistors for the SDA and SCL signals must be"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "butterstick-r1-0",
+  "checked": "Power entry (USB-C CC, TPS2121 OV/ILIM, LM74700+Q4 pinout incl. PCB pads), all 8 TLV62569 + 2 TLV758P pinouts and divider voltages (2.5/1.35/3.3/1.2/1.2/1.2/1.2 V, VIO adj), ECP5-5G VCC/VCCA/VCCAUX/VCCHRX/TX/VCCIO per bank, CFG straps (SPI master), PROGRAMN/TCK, QSPI flash pinout/footprint, DDR3L (DQS groups, VREF, ZQ, CK term, banks at 1.35 V), KSZ9031 pinout/straps/ISET/magjack (checked JD1-0001NL internal CT caps), USB3343 (CLKOUT-VDDIO input clock, RBIAS, VBUS, RESETB pull-up, bank-0 VDDIO via NT1), SD card, LEDs, buttons, SYZYGY pinouts (std + TXR4) and R_GA values vs DNA spec; upstream history and all 18 issues read (fixes #8, #6, #12 already in this SHA)",
+  "defects": 2
+ },
+ {
+  "board": "butterstick-r1-0",
+  "suspected": "SD card CMD/DAT0-3 (J2) have no external pull-ups (SD spec asks for them); relies on ECP5 internal pull-ups set in gateware."
+ },
+ {
+  "board": "butterstick-r1-0",
+  "suspected": "USB3343 VDDIO (/FPGA-MISC/ULIP_VDDIO) is tied by NT1 to /SYZYGY2.VIO1, a PDM-adjustable rail (about 0.95-3.55 V by divider math) that is off until VDDIO_EN; a pod asking for a low VIO would put the ULPI PHY outside its VDDIO range. Gateware-managed, so not listed as a defect."
+ },
+ {
+  "board": "sparkfun-openscale-iot",
+  "title": "CH340C runs from 5 V and drives its 5 V TXD straight into the ESP32 RXD0 pin (3.3 V part)",
+  "parts": [
+   "U5",
+   "U6",
+   "D1"
+  ],
+  "nets": [
+   "5V",
+   "ESP3{slash}RX0"
+  ],
+  "what": "U5 (CH340C) VCC pin 16 is on net 5V (V3 pin 4 only has C15 to GND, i.e. the datasheet's 5 V mode). Net ESP3{slash}RX0 joins U5.2(TXD) directly to U6.30(RXD0/IO3) with only the RX LED D1 cathode on it (D1 anode goes through R4/JP6 to 3.3V, so it is reverse biased and does not clamp). At VCC = 5 V the CH340 TXD high level is VCC-0.6 V or more (at least 4.4 V), above the ESP32's VDD+0.3 V (3.6 V) input limit, so every idle-high UART line drives current into the ESP32 IO3 clamp. The board's other 5 V interface (J10) does use NMOS level shifters (Q5/Q6), which this path lacks.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/assets/5/0/a/8/5/CH340DS1.PDF",
+    "quote": "Output high voltage(2mA sourced current)"
+   },
+   {
+    "url": "https://cdn.sparkfun.com/assets/5/0/a/8/5/CH340DS1.PDF",
+    "quote": "When using 5V power supply, the VCC pin connects 5V power"
+   },
+   {
+    "url": "https://github.com/sparkfun/SparkFun_OpenScale_IoT/blob/291b0caf62d066276d4d462e53c16f7ce82b064f/docs/assets/component_documentation/esp32-pico-mini-02_datasheet_en.pdf",
+    "quote": "VDD1 + 0.3"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet"
+ },
+ {
+  "board": "sparkfun-openscale-iot",
+  "checked": "USB-C CC/VBUS/polyfuse, RT9080 pinout/EN, ESP32-PICO-MINI-02 pin map vs module datasheet, EN RC, strapping pins (IO0/2/12/15), dual-NPN auto-reset pinout, CH340C pinout and supply, HX711 pinout/AVDD regulator (4.30 V)/VBG/RATE/XI/DVDD jumper, level shifters Q3-Q6, TMP102, Qwiic and I2C pull-ups, 1-wire pull-up, load-sensor combinator bridge topology, LEDs; repo history (pinned SHA is HEAD) and the one issue",
+  "defects": 1
+ },
+ {
+  "board": "sparkfun-openscale-iot",
+  "suspected": "CH340C V3 decoupling C15 is 10 nF; the CH340 datasheet asks for 0.1 uF on V3 in 5 V mode (older datasheet editions may have said 0.01 uF, so not listed)."
+ },
+ {
+  "board": "olimex-esp32-poe-iso-rev-o",
+  "checked": "PoE PD (TPS2378 pinout, 24.9k detect, 1.27k class 0, APD/CDB/T2P, TVS, MPS load), TX4138 buck divider, isolated DC-DC and Y-caps, PoE/USB/battery power-path FETs, TP4054 charger, TPS62A02A pinout/FB (3.25 V)/PG to EN, ESP32-WROOM pin map and straps (GPIO0/2/5/12/15, GPIO12->PHY power switch), CH340X pinout, DTR push-pull mode resistor, UART level shifting (D6/R19, FET4), auto-reset, LAN8710A pinout/straps (RMII, PHYAD 0, MODE 111, REGOFF, nINTSEL)/RBIAS/terminations, 50 MHz clock from GPIO17 (WROVER parts DNP), microSD, UEXT; Hardware-changes-log through Rev O (latest revision)",
+  "defects": 0
+ },
+ {
+  "board": "olimex-esp32-poe-iso-rev-o",
+  "suspected": "FET4 (BSS138) source on GPIO1/U0TXD, drain on CH340X RXD with R18 1k to /+5V_USB: with USB unplugged the idle-high ESP TX back-powers the CH340X/+5V_USB through the body diode; the Rev O change log says the N1 patch (10k from CH340 RXD to GND) was applied, but R45 in that position is NA in this netlist."
+ },
+ {
+  "board": "olimex-esp32-poe-iso-rev-o",
+  "suspected": "GPI39 +5V sense divider R4 47k / R9 100k gives 3.40 V at 5.0 V and about 3.57 V at 5.25 V, at or just above the ESP32 VDD+0.3 V input limit when 3.3V is at its 3.25 V setpoint."
+ },
+ {
+  "board": "fm1236-tv-tuner-nano",
+  "checked": "FM1236 pin numbers vs the Philips datasheet pinning table (VT, VS tuner/IF, SCL, SDA, AS, AF L/R, 2nd IF, CVBS, AF), AS strap (J2 to GND, matches README 0x60), I2C pull-ups at 5 V, load impedances vs datasheet limits (AF 5k, 2nd IF 3k, CVBS 107 ohm DC), TDA1308 pinout/Vref/gain/supply filter vs the datasheet test jig, cap polarities, Nano pin map (A4/A5 I2C, D10/11/13 SPI), buttons, LEDs, barrel-jack 5 V input",
+  "defects": 0
+ },
+ {
+  "board": "fm1236-tv-tuner-nano",
+  "suspected": "R23/R24 are 220 ohm where the FM1236 datasheet test jig shows 220 kOhm bleeders after the 47 uF/22 ohm TDA1308 outputs; this adds about a 220 ohm load to each output but stays inside TDA1308 limits."
+ },
+ {
+  "board": "fm1236-tv-tuner-nano",
+  "suspected": "CVBS output AC-coupled through C17 = 4.7 uF into a 75 ohm load (corner about 340 Hz) gives visible line tilt; not a datasheet violation."
+ },
+ {
+  "board": "lm386-audio-amp",
+  "checked": "LM386 pinout vs the datasheet (inputs, gain pins via RV1/C8/J3, bypass C5, output coupling C9 polarity, supply), 12 V supply vs rating, headphone/speaker switching jack, input coupling/volume, LED, step-up module pins, load-sharing PMOS Q1/D2/R5 topology (drain and USB/battery go to M1/BT1, which are on_board=no symbols and so missing from the netlist, an export artifact, not a defect)",
+  "defects": 0
+ },
+ {
+  "board": "lm386-audio-amp",
+  "suspected": "No datasheet Zobel (10 ohm + 0.05 uF) at pin 5: the output goes through FB1 with R4 47 ohm in parallel, then C10+C1 (two 100 nF in series) to GND. Damping at RF is plausible through R4, so stability could not be shown either way."
+ },
+ {
+  "board": "lm386-audio-amp",
+  "suspected": "R2 (10 ohm) in series with LM386 V+ with only C2 100 nF after it: at speaker currents it drops volts and cuts output swing."
+ }
+]

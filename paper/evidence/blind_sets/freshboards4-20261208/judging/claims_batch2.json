@@ -1,0 +1,452 @@
+[
+ {
+  "id": "F17",
+  "board": "lumenpnp-mobo",
+  "repo": "opulo-inc/lumenpnp",
+  "ref": "64cf68d5b7980f095ef11913065e7f45a1e3e447",
+  "root_schematic": "src/PCB/mobo/mobo.kicad_sch",
+  "root_pcb": "src/PCB/mobo/mobo.kicad_pcb",
+  "claim": {
+   "title": "Light buffer U18 runs from 5 V but is driven by 3.3 V MCU outputs",
+   "message": "U18 (SN74LVC2G34) has VCC on +5V, while its inputs 1A and 2A come directly from STM32 pins PC8 and PC7, which swing to 3.3 V at most.",
+   "why": "SN74LVC2G34 specifies VIH(min) = 0.7 \u00d7 VCC for VCC from 4.5 V to 5.5 V, which is 3.5 V at 5 V. A 3.3 V high is not a guaranteed logic high, so the light outputs may not switch reliably.",
+   "components": [
+    "U18",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U18",
+     "pin": "5",
+     "net": "+5V"
+    },
+    {
+     "ref": "U18",
+     "pin": "1",
+     "net": "TOP_LIGHT"
+    },
+    {
+     "ref": "U18",
+     "pin": "3",
+     "net": "/Lighting/BTM_LIGHT"
+    },
+    {
+     "ref": "U5",
+     "pin": "65",
+     "net": "TOP_LIGHT"
+    },
+    {
+     "ref": "U5",
+     "pin": "64",
+     "net": "/Lighting/BTM_LIGHT"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F18",
+  "board": "lumenpnp-mobo",
+  "repo": "opulo-inc/lumenpnp",
+  "ref": "64cf68d5b7980f095ef11913065e7f45a1e3e447",
+  "root_schematic": "src/PCB/mobo/mobo.kicad_sch",
+  "root_pcb": "src/PCB/mobo/mobo.kicad_pcb",
+  "claim": {
+   "title": "Buzzer and fan MOSFET gates have no pull-down",
+   "message": "The gates of Q5 (buzzer) and Q6 (fan) connect only through 1k series resistors to MCU pins, with no resistor to GND. Q1 to Q4 each have a 10k pull-down.",
+   "why": "STM32F407 PA7 and PE2 are high-impedance inputs during and after reset, so these AO3400A gates float. The buzzer or fan can turn on, or the FET can sit partly on, until firmware drives the pin.",
+   "components": [
+    "Q5",
+    "Q6",
+    "R53",
+    "R71",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "Q5",
+     "pin": "1",
+     "net": "Net-(Q5-G)"
+    },
+    {
+     "ref": "R53",
+     "pin": "2",
+     "net": "Net-(Q5-G)"
+    },
+    {
+     "ref": "U5",
+     "pin": "32",
+     "net": "/Microcontroller/BUZZER"
+    },
+    {
+     "ref": "Q6",
+     "pin": "1",
+     "net": "Net-(Q6-G)"
+    },
+    {
+     "ref": "R71",
+     "pin": "2",
+     "net": "Net-(Q6-G)"
+    },
+    {
+     "ref": "U5",
+     "pin": "1",
+     "net": "/Microcontroller/FAN"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F19",
+  "board": "lumenpnp-mobo",
+  "repo": "opulo-inc/lumenpnp",
+  "ref": "64cf68d5b7980f095ef11913065e7f45a1e3e447",
+  "root_schematic": "src/PCB/mobo/mobo.kicad_sch",
+  "root_pcb": "src/PCB/mobo/mobo.kicad_pcb",
+  "claim": {
+   "title": "Buzzer polarity is reversed",
+   "message": "BZ1's '-' pin is on +5V and its '+' pin is on the Q5 drain, which is the low-side switch.",
+   "why": "A polarised buzzer with a low-side switch needs '+' on the supply and '-' on the switched node. As drawn it is reverse biased when driven, which for a magnetic transducer weakens the sound output.",
+   "components": [
+    "BZ1",
+    "Q5"
+   ],
+   "connections": [
+    {
+     "ref": "BZ1",
+     "pin": "1",
+     "net": "+5V"
+    },
+    {
+     "ref": "BZ1",
+     "pin": "2",
+     "net": "Net-(BZ1-+)"
+    },
+    {
+     "ref": "Q5",
+     "pin": "3",
+     "net": "Net-(BZ1-+)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F01",
+  "board": "antminer-s9-hat",
+  "repo": "Kcctech-git/Antimner_S9_HatBoard",
+  "ref": "9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797",
+  "root_schematic": "Antminer_hat_PCB.kicad_sch",
+  "root_pcb": "Antminer_hat_PCB.kicad_pcb",
+  "claim": {
+   "title": "USB-C CC1 and CC2 are shorted together and tied to the PHY ID pin, with no Rp or Rd",
+   "message": "J14 CC1 and CC2 share one net with IC1 ID and the ESD array D1. No CC resistor is fitted, so the Type-C port presents neither a source (Rp) nor a sink (Rd) termination.",
+   "why": "USB Type-C requires separate CC1 and CC2 terminations: Rp to advertise a host or Rd (5.1 k) for a device. CC is not the Micro-AB ID signal, and an e-marked cable's Ra could pull the shared node low. A compliant C-to-C partner will not detect attach or, as a source, will not supply VBUS.",
+   "components": [
+    "IC1",
+    "J14"
+   ],
+   "connections": [
+    {
+     "ref": "J14",
+     "pin": "A5",
+     "net": "Net-(D1-LINE-2)"
+    },
+    {
+     "ref": "J14",
+     "pin": "B5",
+     "net": "Net-(D1-LINE-2)"
+    },
+    {
+     "ref": "IC1",
+     "pin": "1",
+     "net": "Net-(D1-LINE-2)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F02",
+  "board": "antminer-s9-hat",
+  "repo": "Kcctech-git/Antimner_S9_HatBoard",
+  "ref": "9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797",
+  "root_schematic": "Antminer_hat_PCB.kicad_sch",
+  "root_pcb": "Antminer_hat_PCB.kicad_pcb",
+  "claim": {
+   "title": "USB-A receptacle J15 pin numbering is the reverse of the USB standard",
+   "message": "J15 puts GND on pin 1, D+ on pin 2, D- on pin 3 and VBUS on pin 4. A USB Type-A receptacle is numbered 1 VBUS, 2 D-, 3 D+, 4 GND, so if footprint 482040001 follows the standard numbering, power is reversed and D+/D- are swapped.",
+   "why": "The USB 2.0 specification fixes the Type-A contact assignment as 1 VBUS, 2 D-, 3 D+, 4 GND. A reversed VBUS and GND would apply -5 V to any plugged-in device.",
+   "components": [
+    "J15"
+   ],
+   "connections": [
+    {
+     "ref": "J15",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "J15",
+     "pin": "2",
+     "net": "/Usb connection/USB_D+"
+    },
+    {
+     "ref": "J15",
+     "pin": "3",
+     "net": "/Usb connection/USB_D-"
+    },
+    {
+     "ref": "J15",
+     "pin": "4",
+     "net": "/Usb connection/V_BUS"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F09",
+  "board": "duet3-expansion-3hc",
+  "repo": "Duet3D/Duet3-Expansion-3HC",
+  "ref": "fa3d6b3db98fd5e8c468fb43fb411be6d7b9cea4",
+  "root_schematic": "Expansion_3HC_v1.02/CAD/Duet3_Exp_3HC.kicad_sch",
+  "root_pcb": "Expansion_3HC_v1.02/CAD/Duet3_Exp_3HC.kicad_pcb",
+  "claim": {
+   "title": "IO_0 to IO_5 input pins are not connected to anything on the board",
+   "message": "Pin 2 of all six IO connectors (J16\u2013J21) is unconnected. The input nets IO_0, IO_1 and IO_2 join only two MCU pins each and never reach a connector, and there are no input nets at all for IO_3 to IO_5.",
+   "why": "These 5-pin IO headers are wired as 3.3V, input, GND, output, 5V, and the MCU nets IO_0 to IO_2 sit beside the matching IO_n_OUT pins. With pin 2 open, no endstop or sensor signal can reach the MCU, and the MCU inputs float.",
+   "components": [
+    "J16",
+    "J17",
+    "J18",
+    "J19",
+    "J20",
+    "J21",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "J19",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J20",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J21",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J16",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J17",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J18",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U6",
+     "pin": "19",
+     "net": "IO_0"
+    },
+    {
+     "ref": "U6",
+     "pin": "53",
+     "net": "IO_0"
+    },
+    {
+     "ref": "U6",
+     "pin": "65",
+     "net": "IO_1"
+    },
+    {
+     "ref": "U6",
+     "pin": "69",
+     "net": "IO_2"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F10",
+  "board": "duet3-expansion-3hc",
+  "repo": "Duet3D/Duet3-Expansion-3HC",
+  "ref": "fa3d6b3db98fd5e8c468fb43fb411be6d7b9cea4",
+  "root_schematic": "Expansion_3HC_v1.02/CAD/Duet3_Exp_3HC.kicad_sch",
+  "root_pcb": "Expansion_3HC_v1.02/CAD/Duet3_Exp_3HC.kicad_pcb",
+  "claim": {
+   "title": "Stepper motor connectors and driver control signals have no driver circuit",
+   "message": "All pins of the motor connectors J24, J25 and J26 are unconnected. The STEP, DIR, DIAG, chip-select, enable and SPI0 signals from the MCU end only at test points and pull resistors, and no stepper driver IC is on the netlist.",
+   "why": "Without driver devices between the MCU signals and the motor connectors, none of the three motor outputs can work. If this is an intentionally driverless variant, this finding does not apply.",
+   "components": [
+    "J24",
+    "J25",
+    "J26",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "J24",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J25",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J26",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U6",
+     "pin": "75",
+     "net": "DRIVER_0_STEP"
+    },
+    {
+     "ref": "U6",
+     "pin": "78",
+     "net": "DRIVER_CS"
+    },
+    {
+     "ref": "U6",
+     "pin": "80",
+     "net": "SPI0_MOSI"
+    },
+    {
+     "ref": "U6",
+     "pin": "83",
+     "net": "SPI0_MISO"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F23",
+  "board": "minino",
+  "repo": "ElectronicCats/Minino",
+  "ref": "ed975e23355ac7a8a2617c174f613ee24491b4e1",
+  "root_schematic": "hardware/minino.kicad_sch",
+  "root_pcb": "hardware/minino.kicad_pcb",
+  "claim": {
+   "title": "Second 5.1k Rd on the USB-C plug's VCONN pin",
+   "message": "P1 is a USB-C plug, and both its CC pin and its VCONN pin have 5.1k to GND (R10, R11). A host or charger therefore sees Rd on both CC lines.",
+   "why": "USB Type-C treats Rd on both CC1 and CC2 as a Debug Accessory, not a normal sink. A C-to-C source without debug accessory support will not turn on VBUS, so the board gets no power or USB data from it. A directly attached device with a plug should present Rd on CC only.",
+   "components": [
+    "P1",
+    "R10",
+    "R11"
+   ],
+   "connections": [
+    {
+     "ref": "P1",
+     "pin": "A5",
+     "net": "Net-(P1-CC)"
+    },
+    {
+     "ref": "R10",
+     "pin": "2",
+     "net": "Net-(P1-CC)"
+    },
+    {
+     "ref": "P1",
+     "pin": "B5",
+     "net": "Net-(P1-VCONN)"
+    },
+    {
+     "ref": "R11",
+     "pin": "2",
+     "net": "Net-(P1-VCONN)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F24",
+  "board": "minino",
+  "repo": "ElectronicCats/Minino",
+  "ref": "ed975e23355ac7a8a2617c174f613ee24491b4e1",
+  "root_schematic": "hardware/minino.kicad_sch",
+  "root_pcb": "hardware/minino.kicad_pcb",
+  "claim": {
+   "title": "Buzzer polarity reversed",
+   "message": "BZ1's negative pin is on +3V3 and its positive pin is on Q2's collector, which is the low-side switch. When Q2 conducts, the buzzer is biased backwards.",
+   "why": "A polarized buzzer needs its + terminal on the supply and its - terminal on the low-side switch. An active buzzer will not sound when reversed and may be damaged; a purely passive transducer would be less affected.",
+   "components": [
+    "BZ1",
+    "Q2"
+   ],
+   "connections": [
+    {
+     "ref": "BZ1",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "BZ1",
+     "pin": "2",
+     "net": "Net-(BZ1-+)"
+    },
+    {
+     "ref": "Q2",
+     "pin": "3",
+     "net": "Net-(BZ1-+)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F29",
+  "board": "sparkfun-openscale-iot",
+  "repo": "sparkfun/SparkFun_OpenScale_IoT",
+  "ref": "291b0caf62d066276d4d462e53c16f7ce82b064f",
+  "root_schematic": "Hardware/SparkFun_OpenScale-BT.kicad_sch",
+  "root_pcb": "Hardware/SparkFun_OpenScale-BT.kicad_pcb",
+  "claim": {
+   "title": "CH340C powered from 5V drives 5V logic into ESP32 RXD0",
+   "message": "U5 (CH340C) has VCC on 5V and V3 only decoupled to ground, so its TXD output swings to about 5V. TXD is wired directly to U6 RXD0/IO3, with no level shifter or series protection.",
+   "why": "A CH340 in 5V mode (VCC = 5V, V3 on a capacitor) uses 5V I/O levels. ESP32 GPIOs are not 5V tolerant, with a maximum input of about VDD + 0.3V (3.6V). The UART idles high, so the pin is overstressed whenever USB is connected.",
+   "components": [
+    "U5",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "U5",
+     "pin": "16",
+     "net": "5V"
+    },
+    {
+     "ref": "U5",
+     "pin": "4",
+     "net": "Net-(U5-V3)"
+    },
+    {
+     "ref": "U5",
+     "pin": "2",
+     "net": "ESP3{slash}RX0"
+    },
+    {
+     "ref": "U6",
+     "pin": "30",
+     "net": "ESP3{slash}RX0"
+    },
+    {
+     "ref": "U6",
+     "pin": "3",
+     "net": "3.3V"
+    }
+   ]
+  }
+ }
+]

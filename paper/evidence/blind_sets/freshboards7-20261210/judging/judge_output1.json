@@ -1,0 +1,281 @@
+[
+ {
+  "id": "C06",
+  "board": "aveflex",
+  "verdict": "cannot tell",
+  "confidence": "low",
+  "impact": "IC1.62 (AVE mode-select/IPID) is left unconnected on the flex while the MODE finger/JP1 net never reaches it; whether the chip needs that pin on a relocated encoder could not be established.",
+  "schematic_evidence": "net unconnected-(IC1-IPID-Pad62) has only IC1.62 (pintype no_connect); net MODE = JP1.1 only (JP1.2 on +3V3). Same in the original EAGLE schematic (IPID pad 62 has no net; MODE net = JP1 pin 1 only).",
+  "datasheet_evidence": {
+   "url": "https://wiibrew.org/wiki/Hardware/AV_Encoder",
+   "quote": "Mode select | TP97, AV cable pin 15, data line 2 for D-Terminal (0v=interlaced, 5v=progressive)."
+  },
+  "built_board_evidence": "PCB: MODE net has 9 copper segments from JP1 to a bare edge finger (flex lands on the Wii's own pad pattern); IC1 pad 62 has no copper. Flex is a widely built relocation FPC (bitbuilt.net thread; README gallery).",
+  "public_evidence": "AVEflex forum thread (bitbuilt.net 3884) says JP1 is 'a solder jumper for the Wii's MODE pin' and 'connect MODE to 3.3V to enable progressive component or VGA'; the IPID-unconnected netlist is identical in the 2020 EAGLE original, so it is deliberate, not a KiCad-port slip. No issues on the repo (1 PR only). Lean harmless, but nothing public or in the WiiBrew page states what the AVE does with a floating pin 62."
+ },
+ {
+  "id": "C11",
+  "board": "aveflex",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None: the single-pin nets are the flex's edge fingers to the Wii board; the encoder inputs and I2C are driven from the Wii motherboard, not from this FPC.",
+  "schematic_evidence": "VD0..VD7, 54MHZ (VCLK), CSEL (DSYNC), C/D/W/M (I2S), SDA, SCL, MODE each have exactly one schematic node (the IC1 pin). The PCB gives each of these nets copper (e.g. VD0 net: 8 segments F.Cu/B.Cu with 4 vias, ending at the flex edge; SCL 5 segments, SDA 15) and the board has 22 F.Mask/B.Mask openings. Power (+3V3, +1V8) and GND are the only multi-node nets.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "35 parts only (IC1, 11 decoupling caps, 5 resistors, test pads, JP1): there is no connector or video source on the flex. README: 'FPC for relocating the Nintendo Wii AVE'. Pin map from WiiBrew shows VData0-7, clock, CSel, SDA/SCL, I2S all come from Hollywood balls on the Wii board, which is where I2C pull-ups also live.",
+  "public_evidence": "Repo README and AVEflex bitbuilt forum thread describe it as an AVE relocation flex that is soldered to the Wii board; widely built. The netlist-only view cannot see that the traces end at bare fingers, hence the false 'nothing drives the encoder' reading."
+ },
+ {
+  "id": "C07",
+  "board": "blinkekatze",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "SK6812MINI DIN gets 3.3 V logic while VDD is up to ~5 V (USB-powered): VIH = 0.7*VDD = 3.5 V is missed by ~0.2 V, so data could be misread on USB power; in battery boost mode the firmware sets 4.55 V, which gives VIH 3.19 V and is satisfied.",
+  "schematic_evidence": "/LEDs/DIN = U1.6 (IO3) + D12.1 (DIN) only; /Charger/VLED = D1..D16 pin 2 (VDD) + U8.23 (PMID) + C28 22uF + 16 decoupling caps. No level shifter or series part on the data line.",
+  "datasheet_evidence": {
+   "url": "https://42keebs.eu/wp-content/uploads/2023/12/SK6812MINI.pdf",
+   "quote": "VIH 0.7*VDD (VDD=5.0V)"
+  },
+  "built_board_evidence": "16x SK6812MINI-012 (LCSC C2886570, OPSCO), fitted on the production board (JLCPCB assembly; README photo of installed Rev 1.0 board in the converted nightlight, LEDs described as 'super bright').",
+  "public_evidence": "Firmware blinkekatze-firmware main/src/power_control.c comments 'Boost voltage 4.55V' and calls bq24295_set_boost_voltage(4550); platform_blinkekatze.c enables OTG boost whenever LEDs are lit, so PMID is 4.55 V on battery (0.7*4.55 = 3.19 V < 3.3 V). With VBUS present PMID follows VBUS (about 5 V), where 3.3 V is below the 3.5 V spec. Repo issues (3) have no LED-data complaint. The claim's 'in every powering mode' is wrong; it holds only on USB power."
+ },
+ {
+  "id": "C13",
+  "board": "blinkekatze",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "BQ24295 CE floats until firmware drives IO1: charge enable is undefined during ROM boot, reset and deep sleep; cost is uncontrolled charge on/off (no damage, charger safety timers/limits remain).",
+  "schematic_evidence": "/Charger/~{CHARGE_ENABLE} nodes: U1.13 (IO1) and U8.9 (~CE) only; no pull resistor. U8.8 (OTG) is tied to +3V3.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/bq24295.pdf",
+   "quote": "Active low Charge Enable pin. Battery charging is enabled when REG01[5:4] = 01 and CE pin = Low. CE pin must be pulled high or low."
+  },
+  "built_board_evidence": "Fitted: BQ24295 (LCSC C165144) and ESP32-C3-MINI-1; no pull resistor footprint on that net in the netlist.",
+  "public_evidence": "Firmware power_control.c: GPIO_CHARGE_EN = 1, set_charger_enable() drives it low to enable and high to disable immediately in power_control_init(), so the pin is defined whenever the app runs. A worn or unusual cell does not change this; an undriven CE just gives random charge state while MCU is held in reset or sleeping on USB."
+ },
+ {
+  "id": "C26",
+  "board": "blinkekatze",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "IO10 reaches ~3.8 V only before firmware enables its internal pull-down (ROM boot/power-up by key press), through a 10k series resistor; with firmware running the divider is ~3.2 V, inside spec; no damage path.",
+  "schematic_evidence": "Net-(U1-IO10) = R1.2 (10k) + R23.1 (100k to GND) + U1.16; /Charger/PWR_ON = J1.1 + J4.9 + R1.1 + U8.12 (QON); /USB/VBAT = J1.2 + J4.8 + R2.1 (100R). 4.2 V * 100k/(10k+100k+0.1k) = 3.8 V.",
+  "datasheet_evidence": {
+   "url": "https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf",
+   "quote": "VIH High-level input voltage 0.75 × VDD ... VDD + 0.3 V"
+  },
+  "built_board_evidence": "Original switch board is reused; README: 'labeled PWR_ON and VBAT, polarity does not matter'. Key presses are momentary.",
+  "public_evidence": "Firmware power_control.c power_control_init: gpio_set_direction(GPIO_POWER_ON=10, INPUT) + GPIO_PULLDOWN_ONLY (45k) so IO10 = 4.2*31k/(10k+31k+0.1k) = 3.2 V while running. The remaining overshoot (3.8 V vs 3.6 V) is a DC-characteristic limit, not an absolute maximum, limited to ~0.3 mA by R1. Claim's own premise that it is 'above max' is only true in the boot window."
+ },
+ {
+  "id": "C29",
+  "board": "blinkekatze",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "No fault: the BQ24295 PMID pin is the documented boost-mode output and the firmware turns the boost on whenever LEDs are lit, so the LEDs see a regulated 4.55 V on battery and VBUS on USB; PMID only follows the battery when LEDs are off and unlit.",
+  "schematic_evidence": "U8.23 (PMID) and D1..D16.2 on /Charger/VLED with C28 22uF; U8.8 OTG on +3V3. LED data is held low when boost is off.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/bq24295.pdf",
+   "quote": "For power bank applications, the boost current is supported from PMID pin as in the application diagram. ... The minimum capactiance required on PMID to PGND is 20 uF"
+  },
+  "built_board_evidence": "Fitted: C28 22uF on VLED (LCSC C45783) plus 100nF at each LED; boost rating in datasheet is >= 1.5 A against ~0.8 A worst-case LED load.",
+  "public_evidence": "Firmware platform_blinkekatze.c: bq24295_set_otg_enable(true) when LEDs lit, disabled 1 s after lit ('disabling boost converter to save power'); power_control.c sets boost 4.55 V. The claim's 'PMID is meant for local decoupling, not load' contradicts the datasheet pin description ('Battery Boost Mode Output Voltage') and Section 8.3.1.3. A 22uF 0805 under DC bias may be somewhat under the datasheet's 20uF minimum, but that is not what the claim says."
+ },
+ {
+  "id": "C25",
+  "board": "gb-live32",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None: on the PIC18(L)F45K50 44-pin TQFP, pins 12/13/33 are the dedicated ICSP port (ICPRT set by default), a valid programming path; MCLR/RB6/RB7 also work.",
+  "schematic_evidence": "/VPP = J1.1 + U2.33 (ICVPP/ICRST) + R7.2 (R7.1 on VCC: pull-up) + C4.2; /PGD = J1.4 + U2.13; /PGC = J1.5 + U2.12. U2 = PIC18LF45K50-I/PT (TQFP-44).",
+  "datasheet_evidence": {
+   "url": "http://ww1.microchip.com/downloads/en/DeviceDoc/30000684B.pdf",
+   "quote": "Pin is “No Connect”, except on PIC18(L)F45K50 TQFP devices with ICPRT Configuration bit set."
+  },
+  "built_board_evidence": "Fitted part is the TQFP (-I/PT) variant, so the dedicated port is live; ICRST/ICVPP 'functions as an additional MCLR pin and must be pulled high' and R7 does that.",
+  "public_evidence": "Datasheet Table 26-7 lists NC/ICRST/ICVPP, NC/ICCK/ICPGC, NC/ICDT/ICPGD as equivalent pins for the legacy MCLR/RB6/RB7 programming port."
+ },
+ {
+  "id": "C05",
+  "board": "icepi-zero",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "TCK idles high and TMS idles low when the FT231X is not driving them, the opposite of the Lattice checklist; the FT231X bit-bang drives both, so programming works and the cost is only undefined idle state for an external JTAG header.",
+  "schematic_evidence": "JTAG_TCK = R20.2 + TP9 + U1.T10 + U6.4; R20.1 on +3V3 (pull-up). JTAG_TMS = R23.1 + TP12 + U1.T11 + U6.5; R23.2 on GND (pull-down). R21/R22 (TDI/TDO) pull-ups to +3V3 as recommended.",
+  "datasheet_evidence": {
+   "url": "https://0x04.net/~mwk/doc/lattice/ecp5/FPGA-TN-02038-2-0-ECP5-and-ECP5-5G-Hardware-Checklist.pdf",
+   "quote": "TMS 4.7 k pull-up to VCCIO8 ... TCK 4.7 k pull-down to GND"
+  },
+  "built_board_evidence": "All four are 4.7k 0402 (LCSC C25900) on the production board; the on-board FT231X (openFPGALoader/OpenOCD) drives the JTAG lines during programming, so no failure reports.",
+  "public_evidence": "Repo issues contain no JTAG failure; the checklist is a recommendation table (Table 6.1), not an absolute maximum. A noisy external probe on the test pads (TP9-TP12) would see TMS low/TCK high at idle instead of the recommended state."
+ },
+ {
+  "id": "C10",
+  "board": "icepi-zero",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "L1-L3 are 50 mA / 0.6 ohm chip inductors (LCSC C1043) in the SW paths of three TLV62569 bucks whose loads reach hundreds of mA: operated far above rating, with likely saturation, I2R heating and sagging rails; maintainer replaced them in v1.3.",
+  "schematic_evidence": "L1, L2, L3: value 2.2uH, LCSC C1043, footprint L_0805 (power sheet); each sits between a TLV62569 SW pin (U2/U3/U4) and the 1V1/2V5/3V3 rail.",
+  "datasheet_evidence": {
+   "url": "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C1043",
+   "quote": "FIXED IND 2.2uH 50mA 600m ohm 0805 (CMI201209U2R2KT, Isat not given)"
+  },
+  "built_board_evidence": "v1.2 production BOM (hardware/v1.2/production/bom.csv) lists 'L1, L2, L3, 0805, 3, 2.2uH, C1043' and v1.2 was the shipped Crowd Supply revision; v1.3/v1.4 BOM use C107322 (TDK MLP2012S2R2MT0S1, 800 mA).",
+  "public_evidence": "Upstream commit d6dc442c 'Change to more optimal inductor' (2025-08-14) changed the part in v1.3. In issue #11 the maintainer wrote 'My first prototypes actually used 50mA inductors and I didn't have any problems even with quite complex designs', so the rails do work in practice; a 50 mA Idc rating is ~10x under typical load, so margin is gone and a worn or hot board is the likely failure point. (C107322 DCR is 299 mOhm on the parameter table, not the 230 mOhm the claim quotes; that does not change the verdict.)"
+ },
+ {
+  "id": "C16",
+  "board": "icepi-zero",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Three unused user-I/O balls (M11, P11, N12) are tied to the JTAG nets in v1.2; no shipped design assigns them, so nothing fights JTAG; only a design that drives those balls would conflict.",
+  "schematic_evidence": "JTAG_TDO = U1.M10 (TDO) + U1.M11 (PR47A); JTAG_TDI = U1.R11 (TDI) + U1.P11 (PR47C); JTAG_TMS = U1.T11 (TMS) + U1.N12 (PR44D); each also on its TP and U6 FT231X pin.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "v1.0/v1.1/v1.3 netlist.ipc show these three balls as unconnected pad names; v1.2 netlist shows P11 on JTAG_TDI (the claim's evidence line). Firmware LPFs for v1.2 and v1.3 do not use M11/P11/N12; only v1.4 uses N12 (programn).",
+  "public_evidence": "hardware/changes.md for v1.3 lists only 'Swapped pins M1 and M2'; no issue about it. It is a pin-assignment slip that is electrically inert while the balls are unconfigured."
+ },
+ {
+  "id": "C27",
+  "board": "icepi-zero",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "HDMI HPD (sink-driven, up to ~5 V) goes through 470 ohm straight to an ECP5 right-bank 3.3 V pin: above the 3.63 V absolute maximum with the always-on PCI clamp conducting about 2 mA into VCCIO3 whenever a monitor is attached.",
+  "schematic_evidence": "/GPDI/GPDI_HPD = R14.2 + U1.L14 (PR32C); Net-(J2-HPD) = J2.19 + R14.1. No zener or divider on either net. U1 VCCIO3/VCCIO2 = +3V3.",
+  "datasheet_evidence": {
+   "url": "https://0x04.net/~mwk/doc/lattice/ecp5/FPGA-DS-02012-3-3-ECP5-ECP5G-Family-Data-Sheet.pdf",
+   "quote": "Input or I/O Transient Voltage Applied –0.5 3.63 V"
+  },
+  "built_board_evidence": "R14 470R fitted (LCSC C25117); no zener in v1.2, v1.3 or v1.4 BOMs, per claim and as seen in the netlist.",
+  "public_evidence": "Issue #11 (Radiona's Goran): 'Zener diode is needed here as if you do not have it you will get 5V on this pin that goes into ECP5 and that is not good'. Maintainer replied that the issues were 'fixed in rev1.3' but the follow-up shows only power items changed and no HPD protection was added. ULX3S, the design this derives from, has a 549R + 3.6 V zener on FPDI_HPD. Current is small (~2 mA) and no field failures are reported, so the damage is slow-burn reliability, not instant."
+ },
+ {
+  "id": "C33",
+  "board": "icepi-zero",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None: the FT231X I/O is supplied at 3.3 V (VCCIO tied to its own 3V3OUT), so its TXD/DTR/RTS are 3.3 V logic and match the ECP5 bank.",
+  "schematic_evidence": "Net-(U6-3V3OUT) = U6.10 (3V3OUT) + U6.20 (VCCIO) + U6.11 (RESET) + C38 + R28. U6.12 VCC is on +5V. /USB/USB_TXD = U6.17 + U1.K16; /USB/~{USB_DTR} = U6.18 + U1.L15; /USB/~{USB_RTS} = U6.19 + U1.L16.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "FT231XQ (LCSC C132159); the claim treats 'supplied from 5 V' as the I/O rail, which is the VCC pin, not the I/O pin supply.",
+  "public_evidence": "none; the netlist wiring (VCCIO = 3V3OUT) decides it."
+ },
+ {
+  "id": "C34",
+  "board": "icepi-zero",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "Three USB-C inputs, the Pi header and the HDMI pin all share one +5V rail with no ORing diode or load switch: plugging two hosts or a host and a PSU back-feeds one source from the other; one source at a time works.",
+  "schematic_evidence": "+5V net contains J3, J4, J5 pins A4/A9/B4/B9 (VBUS), J2.18, J1.2/J1.4 (Pi header 5V), C4/C17/C23, U2/U3/U4 VIN, U5 EN, U6.12 (VCC) and R15-R17 with no series part.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Three USB-C receptacles fitted (J3 FT231X programming port; J4/J5 sink-only 5.1k Rd on CC) per README 'Three USB-C Ports'; no fuse or ideal-diode in BOM.",
+  "public_evidence": "Issue #29 (powering via 3V3 gives no 5 V on the Pi header) shows owners power it several ways. No public damage report. USB spec requires a device not to drive VBUS; effect is host/charger fault or current sharing, not damage to this board, so the missing part is a standard recommendation rather than a datasheet rating."
+ },
+ {
+  "id": "C01",
+  "board": "ligra",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "When the VBUS rail is powered from the external connectors (J5/J6/J12) the shared Q1/Q3 base node sits at about VBUS-0.7 V, so Q1's emitter-base is reverse-biased by roughly VBUS-0.7 V (11.3 V at 12 V in, 6.3 V even with 5 V USB present) against a 5 V VEBO, forcing EB breakdown and lifting the USB connector VBUS pin.",
+  "schematic_evidence": "Net-(Q1-B) = Q1.1 (B) + Q3.1 (B) + R5.2; Q1.2 (E) on Net-(J10-VBUS) (also J11 A9/B9, Q2.D); Q3.2 (E) on VBUS; R5 5k1 to GND. Pinout BC807 SOT-23: 1=B, 2=E, 3=C (matches). U4 = NCP1117-12 from VBUS, so external input is expected above 13 V.",
+  "datasheet_evidence": {
+   "url": "https://www.onsemi.com/pdf/datasheet/bc808-d.pdf",
+   "quote": "VEBO Emitter-Base Voltage -5 V"
+  },
+  "built_board_evidence": "Fitted: BC807 x2 (Q1, Q3), AO3401A, AL8843 (VIN 4.5-40 V) on the back-board of the projector; external power terminals/XT60 fitted. An ngspice model of the circuit (my own, scratch) gives V(nb)=11.28 V with 12 V on VBUS and USB open (Q1 EB reverse 11.2 V) and 6.3 V with USB at 5 V.",
+  "public_evidence": "Repo README only says the back-board drives a '0-3A 0-5V LED' from a 'USB power source'; one issue (typo). No upstream mention. With a 5 V-only supply there is no overstress. Outcome in breakdown: Q1 would clamp the base node about VEB(bd) above the USB net and float the USB receptacle VBUS to roughly VBUS - 0.7 - 7 V; Q1's hFE can degrade after repeated breakdown, which would then silently disable the ideal-diode comparator."
+ },
+ {
+  "id": "C23",
+  "board": "ligra",
+  "verdict": "not a defect",
+  "confidence": "medium",
+  "impact": "Wrong: Q1 and Q3 form a comparator on a shared base node, so Q3 is not 'always on'; with USB present the Q2 gate is held low and the FET conducts through its channel (simulated ~0.1 V drop at 1-3 A), not the body diode. The reverse-EB stress at the end of the claim is real but is the C01 finding.",
+  "schematic_evidence": "Net-(Q2-G) = Q2.1 + Q3.3 (C) + R6.2 (5k1 to GND); Net-(Q1-C) = Q1.3 + R4.2; Q3.2 (E) on VBUS; Q1.2 (E) on USB VBUS; base net shared with R5 to GND.",
+  "datasheet_evidence": {
+   "url": "http://www.aosmd.com/pdfs/datasheet/AO3401A.pdf",
+   "quote": "Maximum Body-Diode Continuous Current -2 A (not the current path here)"
+  },
+  "built_board_evidence": "ngspice transient/op model of the netlist (my own, scratch dir): USB 5 V, load 1.7 ohm (2.9 A) gives V(VBUS)=4.86 V, V(gate)=0.35 V (Q2 on, ~140 mV drop); load 5 ohm gives 4.91 V, gate 2.1 V; load 50 ohm gives 4.92 V, gate 3.7 V. With 12 V on VBUS and USB 5 V open or present, gate=11.99 V (Q2 off, no back-feed).",
+  "public_evidence": "none; board photos in repo show a working projector. Circuit works as a USB-priority ideal diode that blocks back-feed: Q1 pulls the shared base to (USB-0.7 V) so Q3 only turns on once VBUS exceeds the USB rail."
+ },
+ {
+  "id": "C32",
+  "board": "ligra",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None: the AL8843 operates from 4.5 V to 40 V (UVLO rising 3.9 V), not 6 V, so USB VBUS (4.75-5.5 V, ~4.4 V after the Q2 drop in worst case) is inside the range.",
+  "schematic_evidence": "U2.6 (VIN) on VBUS; Q2.2 (S) on VBUS and Q2.3 (D) on Net-(J10-VBUS).",
+  "datasheet_evidence": {
+   "url": "https://www.diodes.com/assets/Datasheets/AL8843.pdf",
+   "quote": "Wide Input Voltage Range: 4.5V to 40V"
+  },
+  "built_board_evidence": "AL8843 fitted (SO-8EP). Limited by dropout: LED forward voltage up to ~3.3 V leaves little headroom on 5 V (README: '0-3A 0-5V LED'), but that is a different claim.",
+  "public_evidence": "Datasheet pin table: 'VIN Input voltage (4.5V to 40V)'; electrical characteristics: VUVLO 3.9 V rising, hysteresis 250 mV."
+ },
+ {
+  "id": "C21",
+  "board": "mackerel-10-v1",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None: the standard DS1233 in TO-92 is pinned 1=GND, 2=RESET, 3=VCC, exactly as wired; the RST-VCC-GND order the claim remembers belongs to the DS1233M.",
+  "schematic_evidence": "U17 DS1233 (TO-92L_Inline): pin 1 on GND, pin 2 on /RESET (shared with U1.18 RESET, U1.17 HALT, SW1, J5.1 etc.), pin 3 on +5V.",
+  "datasheet_evidence": {
+   "url": "https://www.futurlec.com/Datasheet/Dallas/DS1233.pdf",
+   "quote": "PIN 1 GROUND / PIN 2 RESET / PIN 3 VCC / PIN 4 GROUND (SOT-223 ONLY)"
+  },
+  "built_board_evidence": "Value 'DS1233' (not -M), footprint TO-92L inline; the repo has no BOM or note naming a DS1233M.",
+  "public_evidence": "Mackerel 68k boards are widely built and boot (Hackaday.io, runs Linux), which a swapped supply/ground on the reset chip would prevent. Dallas/Maxim DS1233M (separate part) uses RST-VCC-GND."
+ },
+ {
+  "id": "C04",
+  "board": "mlab-ism01",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "With J24 (J25) fitted the Si1060 pin drives Q1 (Q2) base through only 33 ohm: tens of mA (not the ideal 79 mA, since the pin's own output resistance limits it to roughly 30-40 mA) instead of the ~0.1 mA needed, overloading the I/O well past its characterised drive; works but wastes current and stresses the pin.",
+  "schematic_evidence": "Net-(Q1-B) = J24.1 + Q1.1; /P1.4 = J24.2 + J9.1 + J9.2 + R5.1; Net-(U2-P1.4) = R5.2 + U2.6. Same for Q2/J25/R4/U2.5. Q1 collector -> R22 150R -> D2 LED -> +3V3; LED current ~(3.3-2)/150 = 9 mA.",
+  "datasheet_evidence": {
+   "url": "https://www.farnell.com/datasheets/2674245.pdf",
+   "quote": "Maximum Output Current Sunk by RST or any Px.x Pin ... 100 mA"
+  },
+  "built_board_evidence": "J24/J25 are optional 1x2 jumper headers (render shows a 'LED' 2x2 header marked P1.5/P1.4); the LED chain is only live when a jumper is fitted. Parts: BC817 x2, 33R 0805 x2, 150R x2.",
+  "public_evidence": "Open upstream issue #1 (ISM01A, 'Missing resistor at base of Q1 and Q2'): 'Transistors Q1 and Q2 that drive LEDs D2 and D3 have no base-limiting resistor ... easy to destroy by connecting a supply to their input header'. Never fixed in pinned ref. The 100 mA figure applies to sunk current; the source limit is unspecified."
+ },
+ {
+  "id": "C09",
+  "board": "mlab-ism01",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "LM1117-3V3 output sees only 10 uF ceramic capacitors (C3, C5, C18 on +3V3): ESR is far below the datasheet's 0.3-22 ohm stability window, so it can ring or oscillate (RF module supply) with load or temperature; commonly works but unproven here.",
+  "schematic_evidence": "+3V3 nodes: U1.2/U1.4 (OUT), C3.1, C5.1, C18.1 (10uF, Mlab_R:SMD-0805, ceramic), 100nF/10nF decoupling at U2, U5; no tantalum/electrolytic on the net.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm1117.pdf",
+   "quote": "The ESR of the output capacitor should range between 0.3 Ω to 22 Ω."
+  },
+  "built_board_evidence": "Fitted: three 0805 10uF ceramics; datasheet also states 'A minimum of 10-uF tantalum capacitor is required at the output'. Derated 0805 X5R at 3.3 V is probably 5-7 uF effective.",
+  "public_evidence": "No issue in the repo about +3V3 noise or oscillation; SiK firmware radios on this module are in service. Generic reports of LM1117 instability with MLCCs exist (the datasheet itself says tantalum). No worn/salvaged-part angle."
+ },
+ {
+  "id": "C22",
+  "board": "mlab-ism01",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "Same finding as C04: no base resistor beyond the 33 ohm series part; fitting the LED jumper overloads the Si1060 pin (tens of mA) and a supply connected to the base header would burn the transistor; the maintainer lists it as a bug.",
+  "schematic_evidence": "Net-(Q1-B) = J24.1 + Q1.1 (no other node); Net-(Q2-B) = J25.1 + Q2.1. R5/R4 (33R) in series on the MCU side of J24/J25 only.",
+  "datasheet_evidence": {
+   "url": "https://www.farnell.com/datasheets/2674245.pdf",
+   "quote": "Maximum Output Current Sunk by RST or any Px.x Pin ... 100 mA"
+  },
+  "built_board_evidence": "Optional jumper headers; the LED branch is inert when unfitted. BC817 x2 fitted.",
+  "public_evidence": "Upstream issue #1 (open since 2019 as 'ISM01A - Chybi rezistor na bazi tranzistoru Q1 a Q2'; text: 'nemaji na bazi rezistor, ktery by omezoval vstupni proud', i.e. 'no base resistor limiting input current'). No fix in the pinned ref. Real source current ~30-40 mA per pin (33 ohm + pin output resistance), not the claim's 77 mA, and no sourcing absolute maximum is breached."
+ },
+ {
+  "id": "C35",
+  "board": "mlab-ism01",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "33 ohm + 10 nF RC (corner ~480 kHz) on UART and GPIO lines: with a 3.3 V USB-UART the module could not be flashed or answer AT until the caps were removed; the maintainer reproduced and fixed it by desoldering C22/C23/C25/C26/C27/C28 on a built board.",
+  "schematic_evidence": "/RX = C27.1 + J11.1 + J11.2 + R7.1; /TX = C28.1 + J12.1 + J12.2 + R8.1; /GPIO0..3 = C22/C23/C25/C26 .1 + J20..J23 pins + R16..R19 .1; all caps to GND (10 nF 0805), R 33R 0805 in series to Si1060.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Caps are in the netlist and on the production board; module was the SiK 433/868 telemetry radio sold as ISM01A. Workaround in the field was 5 V signalling on a 3.3 V-powered modem.",
+  "public_evidence": "Upstream issue #6 (open): 'IO signals are loaded by RC filter with values 33Ohm and 10nF!' and kaklik's test: after desoldering C22,C23,C25,C26,C27,C28 'uploader.py' flashed firmware and 'ATI0 -> RFD SiK 2.0 on ISM01A' worked on a 3.3 V USB-UART. Cause is empirical (33 ohm/10 nF alone should be benign at 57600 baud, so a weak adapter output is probably involved), hence medium confidence."
+ }
+]

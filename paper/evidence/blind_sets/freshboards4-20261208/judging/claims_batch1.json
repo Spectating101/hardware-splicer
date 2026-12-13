@@ -1,0 +1,379 @@
+[
+ {
+  "id": "F03",
+  "board": "butterstick-r1-0",
+  "repo": "butterstick-fpga/butterstick-hardware",
+  "ref": "0694ddfa9824a07f0c6c6981186e45f80187659c",
+  "root_schematic": "hardware/ButterStick_r1.0/ButterStick.kicad_sch",
+  "root_pcb": "hardware/ButterStick_r1.0/ButterStick.kicad_pcb",
+  "claim": {
+   "title": "Q4 is wired backwards for the LM74700 ideal diode (source and drain swapped)",
+   "message": "Q4's drain is on the J7 input and LM74700 ANODE, and its source is on the output and CATHODE. The N-FET body diode therefore points from the output back to the input.",
+   "why": "The LM74700 requires the external N-MOSFET source on ANODE (input) and drain on CATHODE (output). As drawn, a reversed supply on J7 is conducted through the body diode, so there is no reverse-polarity blocking and no reverse-current blocking from the rail back to J7.",
+   "components": [
+    "Q4",
+    "U18",
+    "U19"
+   ],
+   "connections": [
+    {
+     "ref": "Q4",
+     "pin": "3",
+     "net": "Net-(J7-Pin_1)"
+    },
+    {
+     "ref": "Q4",
+     "pin": "2",
+     "net": "Net-(Q4-S)"
+    },
+    {
+     "ref": "U19",
+     "pin": "6",
+     "net": "Net-(J7-Pin_1)"
+    },
+    {
+     "ref": "U19",
+     "pin": "4",
+     "net": "Net-(Q4-S)"
+    },
+    {
+     "ref": "U18",
+     "pin": "2",
+     "net": "Net-(Q4-S)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F04",
+  "board": "butterstick-r1-0",
+  "repo": "butterstick-fpga/butterstick-hardware",
+  "ref": "0694ddfa9824a07f0c6c6981186e45f80187659c",
+  "root_schematic": "hardware/ButterStick_r1.0/ButterStick.kicad_sch",
+  "root_pcb": "hardware/ButterStick_r1.0/ButterStick.kicad_pcb",
+  "claim": {
+   "title": "Q4 3-pin G/S/D symbol does not match its PowerDI3333-8 footprint",
+   "message": "Q4 uses pin numbers 1=G, 2=S, 3=D on a PowerDI3333-8 package, whose pads 1-3 are source, pad 4 is gate and pads 5-8 are drain. The gate drive, input and output nets would all land on source pads.",
+   "why": "On the standard PowerDI3333-8 MOSFET pinout, pads 1-3 are internally common. This would short J7 input, the output and the LM74700 GATE together, leaving the real gate and drain unconnected.",
+   "components": [
+    "Q4"
+   ],
+   "connections": [
+    {
+     "ref": "Q4",
+     "pin": "1",
+     "net": "Net-(Q4-G)"
+    },
+    {
+     "ref": "Q4",
+     "pin": "2",
+     "net": "Net-(Q4-S)"
+    },
+    {
+     "ref": "Q4",
+     "pin": "3",
+     "net": "Net-(J7-Pin_1)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F05",
+  "board": "butterstick-r1-0",
+  "repo": "butterstick-fpga/butterstick-hardware",
+  "ref": "0694ddfa9824a07f0c6c6981186e45f80187659c",
+  "root_schematic": "hardware/ButterStick_r1.0/ButterStick.kicad_sch",
+  "root_pcb": "hardware/ButterStick_r1.0/ButterStick.kicad_pcb",
+  "claim": {
+   "title": "SYZYGY I2C bus has no pull-up resistors",
+   "message": "I2C0.SCL and I2C0.SDA connect only the three SYZYGY connectors and FPGA pins. No pull-up resistor to a rail is fitted on either line.",
+   "why": "I2C is open-drain and needs pull-ups, and the SYZYGY specification expects the carrier to provide them. Weak FPGA internal pull-ups are not adequate for a three-port bus.",
+   "components": [
+    "J3",
+    "J4",
+    "J5",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "E14",
+     "net": "/FPGA-MISC/I2C0.SCL"
+    },
+    {
+     "ref": "U4",
+     "pin": "C14",
+     "net": "/FPGA-MISC/I2C0.SDA"
+    },
+    {
+     "ref": "J3",
+     "pin": "1",
+     "net": "/FPGA-MISC/I2C0.SCL"
+    },
+    {
+     "ref": "J3",
+     "pin": "3",
+     "net": "/FPGA-MISC/I2C0.SDA"
+    },
+    {
+     "ref": "J4",
+     "pin": "1",
+     "net": "/FPGA-MISC/I2C0.SCL"
+    },
+    {
+     "ref": "J5",
+     "pin": "3",
+     "net": "/FPGA-MISC/I2C0.SDA"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F25",
+  "board": "openevse-plus-v6-5-1",
+  "repo": "OpenEVSE/OpenEVSE_PLUS",
+  "ref": "36abfe2cfb95c7b80b22b3f91f8e871537d80b83",
+  "root_schematic": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_sch",
+  "root_pcb": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_pcb",
+  "claim": {
+   "title": "AP63203 buck has its FB pin unconnected, so there is no output feedback",
+   "message": "U1 pin 1 (FB) is left open while SW drives L2 into the +5V rail. The regulator cannot sense its output, so +5V is unregulated.",
+   "why": "The fixed-output AP63203/AP63205 still require FB to be wired directly to VOUT. The AP63203 is also the 3.3 V version (the AP63205 is the 5 V one), so wiring FB alone would give 3.3 V on the +5V rail.",
+   "components": [
+    "L2",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U1",
+     "pin": "5",
+     "net": "Net-(L2-1)"
+    },
+    {
+     "ref": "L2",
+     "pin": "P$2",
+     "net": "+5V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F26",
+  "board": "openevse-plus-v6-5-1",
+  "repo": "OpenEVSE/OpenEVSE_PLUS",
+  "ref": "36abfe2cfb95c7b80b22b3f91f8e871537d80b83",
+  "root_schematic": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_sch",
+  "root_pcb": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_pcb",
+  "claim": {
+   "title": "LMV358 pilot op-amp is powered from +12V and the charge-pump negative rail",
+   "message": "IC1 has V+ on +12V and V- on the TC1044S inverted output, putting about 22-24 V across a low-voltage op-amp.",
+   "why": "The LMV358's recommended supply is 2.7-5.5 V, with an absolute maximum of about 5.5-6 V. It would be destroyed at power-up, and the J1772 pilot needs a swing of about \u00b112 V.",
+   "components": [
+    "IC1",
+    "IC4"
+   ],
+   "connections": [
+    {
+     "ref": "IC1",
+     "pin": "8",
+     "net": "+12V"
+    },
+    {
+     "ref": "IC1",
+     "pin": "4",
+     "net": "Net-(IC1C-P$V-)"
+    },
+    {
+     "ref": "IC4",
+     "pin": "5",
+     "net": "Net-(IC1C-P$V-)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F27",
+  "board": "openevse-plus-v6-5-1",
+  "repo": "OpenEVSE/OpenEVSE_PLUS",
+  "ref": "36abfe2cfb95c7b80b22b3f91f8e871537d80b83",
+  "root_schematic": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_sch",
+  "root_pcb": "OpenEVSE_PLUS_v6.5.1_6Layer/v6_6layer.kicad_pcb",
+  "claim": {
+   "title": "Power module is specified as IRM-10-5 (5 V) but supplies the +12V rail",
+   "message": "PS1 is valued IRM-10-5, a 5 V output module, yet its V+ drives +12V. That rail feeds the relays, op-amp, charge pump and the buck that makes +5V.",
+   "why": "Mean Well IRM-10-5 outputs 5 V and IRM-10-12 outputs 12 V. With 5 V in, 12 V relays will not pull in, the pilot cannot reach \u00b112 V and the buck cannot produce 5 V.",
+   "components": [
+    "DC_RELAY0",
+    "PS1",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "PS1",
+     "pin": "V+",
+     "net": "+12V"
+    },
+    {
+     "ref": "U1",
+     "pin": "3",
+     "net": "+12V"
+    },
+    {
+     "ref": "DC_RELAY0",
+     "pin": "2",
+     "net": "+12V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F15",
+  "board": "lm386-audio-amp",
+  "repo": "ikatkov/lm386-audio",
+  "ref": "48785aa0a3d8a57f0a354059bc484cd6126ab0bd",
+  "root_schematic": "kicad/lm386-audio.kicad_sch",
+  "root_pcb": "kicad/lm386-audio.kicad_pcb",
+  "claim": {
+   "title": "USB power connector J5 pin 1 (return) is not connected",
+   "message": "J5 has only Pin_2 connected, to the input net Net-(D2-A). Pin_1, the only other pin, is unconnected, so the board has no ground path back to the USB supply.",
+   "why": "A 2-pin power input needs both the supply and its return. GND here is reached only through U2, C11 and the jacks, never through J5, so no supply current can flow.",
+   "components": [
+    "J5"
+   ],
+   "connections": [
+    {
+     "ref": "J5",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J5",
+     "pin": "2",
+     "net": "Net-(D2-A)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F16",
+  "board": "lm386-audio-amp",
+  "repo": "ikatkov/lm386-audio",
+  "ref": "48785aa0a3d8a57f0a354059bc484cd6126ab0bd",
+  "root_schematic": "kicad/lm386-audio.kicad_sch",
+  "root_pcb": "kicad/lm386-audio.kicad_pcb",
+  "claim": {
+   "title": "Q1 reverse-protection P-MOSFET drain is unconnected and the stage is mis-wired",
+   "message": "Q1 drain is left open, and the gate is on the input net Net-(D2-A) rather than on ground. The FET does nothing. The only conduction path is through Schottky D2, so there is a diode drop and no MOSFET protection.",
+   "why": "A P-channel ideal-diode stage needs the drain on the input and the source on the load, with the gate pulled low. Here the gate sits at the same potential as the source side, so the FET stays off, and the open drain makes it useless.",
+   "components": [
+    "Q1"
+   ],
+   "connections": [
+    {
+     "ref": "Q1",
+     "pin": "3",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "Q1",
+     "pin": "1",
+     "net": "Net-(D2-A)"
+    },
+    {
+     "ref": "Q1",
+     "pin": "2",
+     "net": "Net-(D2-K)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F11",
+  "board": "framework-led-matrix",
+  "repo": "FrameworkComputer/InputModules",
+  "ref": "8d101b479ea4700ed1b758fd7ba3bd6b5ed75317",
+  "root_schematic": "Electrical/LEDMatrix/LEDMatrix.kicad_sch",
+  "root_pcb": "Electrical/LEDMatrix/LEDMatrix.kicad_pcb",
+  "claim": {
+   "title": "Flash part number W25Q80DVUXIE does not match the SOIC-8 footprint",
+   "message": "U1's value is W25Q80DVUXIE, but its footprint is SOIC-8 5.23x5.23 mm, apparently carried over from the W25Q128JVS symbol. If the part named in the value is ordered, it cannot be soldered to these pads.",
+   "why": "In Winbond ordering codes, the 'UX' package suffix is the 8-pad USON 2x3 mm. The 208-mil SOIC-8 is 'SS'.",
+   "components": [
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "1",
+     "net": "/QSPI_SS"
+    },
+    {
+     "ref": "U1",
+     "pin": "4",
+     "net": "GND"
+    },
+    {
+     "ref": "U1",
+     "pin": "8",
+     "net": "+3V3"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F28",
+  "board": "soldered-mppt-cn3791",
+  "repo": "SolderedElectronics/MPPT-Li-Ion-CN3791-charger-board-hardware-design",
+  "ref": "1f21d67218009081f0b3eb2fc96ddcd389d58bf0",
+  "root_schematic": "CAD/V1.2.1/MPPT Li-Ion CN3791 charger board.kicad_sch",
+  "root_pcb": "CAD/V1.2.1/MPPT Li-Ion CN3791 charger board.kicad_pcb",
+  "claim": {
+   "title": "No reverse-blocking diode: the battery back-feeds VCC through the P-MOSFET body diode",
+   "message": "D3's drain connects directly to L1, and its source connects directly to VCC. With the input or solar panel unpowered, BAT conducts through R8, L1 and the D3 body diode (drain to source) into VCC, the K1 terminal and everything on VCC.",
+   "why": "A P-channel MOSFET such as the AOD4185 has a body diode from drain (anode) to source (cathode). The CN3791 typical application circuit, as I recall it, adds a series Schottky between the MOSFET drain and the inductor/freewheel node to stop the battery discharging into the input.",
+   "components": [
+    "D3",
+    "K1",
+    "L1",
+    "R8"
+   ],
+   "connections": [
+    {
+     "ref": "D3",
+     "pin": "2",
+     "net": "Net-(D3-D)"
+    },
+    {
+     "ref": "D3",
+     "pin": "3",
+     "net": "VCC"
+    },
+    {
+     "ref": "L1",
+     "pin": "1",
+     "net": "Net-(D3-D)"
+    },
+    {
+     "ref": "L1",
+     "pin": "2",
+     "net": "Net-(U1-CSP)"
+    },
+    {
+     "ref": "R8",
+     "pin": "2",
+     "net": "BAT"
+    },
+    {
+     "ref": "K1",
+     "pin": "2",
+     "net": "VCC"
+    }
+   ]
+  }
+ }
+]

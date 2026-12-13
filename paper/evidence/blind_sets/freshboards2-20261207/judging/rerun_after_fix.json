@@ -1,0 +1,297 @@
+[
+ {
+  "board": "bombercat",
+  "title": "USB-C plug has a 5.1k pull-down on VCONN as well as on CC",
+  "board_check": "board agrees",
+  "settled": {
+   "schema_version": "hardware_splicer.finding_evidence.v1",
+   "title": "USB-C plug has a 5.1k pull-down on VCONN as well as on CC",
+   "board_check": {
+    "status": "board agrees",
+    "details": [
+     "4 cited connections match and 3 footprints match on the board."
+    ]
+   },
+   "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+   "verdict": "schematic only",
+   "agent": {
+    "verdict": "schematic only",
+    "reason": "The schematic uses a plug symbol, but the BOM fits LCSC C393939, a 16-pin Type-C female receptacle, and the PCB pads follow a receptacle layout (two D+ and two D- pads, A8/B8 present), so pad A5 is CC1 and pad B5 (labelled VCONN) is CC2. A separate 5.1k on each is the normal sink termination, so no false Debug Accessory is presented; only the symbol and pin names are wrong."
+   },
+   "sources": [
+    {
+     "kind": "project",
+     "url": "https://raw.githubusercontent.com/ElectronicCats/BomberCat/7a84ce250605f1255ba9831611fee23f6fc49722/hardware/BOM_BomberCat_v1.3.csv",
+     "quote": "\"USB_C_Plug_USB2.0\",\"P1\",\"Connectors:C393939\",\"C393939\",\"1\",\"\",\"\"",
+     "supports": "The part fitted at P1 is LCSC C393939, despite the plug value name.",
+     "verified": true,
+     "check": "quote found on the page (text)"
+    },
+    {
+     "kind": "distributor",
+     "url": "https://www.lcsc.com/product-detail/C393939.html",
+     "quote": "CONN RCPT USB 3.1 Type-C 16POS SMD R/A",
+     "supports": "C393939 (SHOU HAN TYPE-C16PIN) is a receptacle, not a plug.",
+     "verified": true,
+     "check": "quote found on the page (HTML)"
+    },
+    {
+     "kind": "distributor",
+     "url": "https://jlcpcb.com/partdetail/ShouHan-TYPEC16PIN/C393939",
+     "quote": "16P 3A 5V 7.35mm Black Female Surface Mount, Right Angle Type-C SMD USB Connectors ROHS",
+     "supports": "A second listing confirms the part is female.",
+     "verified": true,
+     "check": "quote found on the page (HTML)"
+    },
+    {
+     "kind": "project",
+     "url": "https://raw.githubusercontent.com/ElectronicCats/BomberCat/7a84ce250605f1255ba9831611fee23f6fc49722/hardware/BomberCat.kicad_pcb",
+     "quote": "(pad \"B5\" smd rect",
+     "supports": "The Connectors:C393939 footprint has pad B5 (CC2 on a receptacle), alongside A5, duplicated A6/A7 data pads and A8/B8 pads.",
+     "verified": true,
+     "check": "quote found on the page (text)"
+    },
+    {
+     "kind": "manufacturer",
+     "url": "https://www.ti.com/document-viewer/lit/html/SLVSE24C/detecting-a-connection-slvscr16609",
+     "quote": "A Sink advertises Rd on both its CC pins (CC1 and CC2).",
+     "supports": "TI's description of Type-C attach detection (TI is not the connector's maker) shows that Rd on both CC1 and CC2 is correct for a sink with a receptacle.",
+     "verified": true,
+     "check": "quote found on the page (HTML)"
+    }
+   ],
+   "entailment": null,
+   "why": "5 of 5 quoted sources verified by HS"
+  }
+ },
+ {
+  "board": "catsniffer",
+  "title": "Rd fitted on VCONN as well as CC of the USB-C plug",
+  "board_check": "board agrees",
+  "settled": {
+   "schema_version": "hardware_splicer.finding_evidence.v1",
+   "title": "Rd fitted on VCONN as well as CC of the USB-C plug",
+   "board_check": {
+    "status": "board agrees",
+    "details": [
+     "2 cited connections match and 1 footprint matches on the board."
+    ]
+   },
+   "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+   "verdict": "schematic only",
+   "agent": {
+    "verdict": "schematic only",
+    "reason": "The schematic draws P1 with a plug symbol, but the footprint is LCSC C393939, listed as a 16-pin Type-C receptacle, where pad B5 is the second CC pin (CC2), so a separate 5.1k on A5 and on B5 is the normal sink termination and not a Debug Accessory. The B5 = CC2 step rests on the standard Type-C receptacle pinout, because I could not extract a quotable pin table from the SHOU HAN or GCT drawings, and I found no BOM in the pages I viewed."
+   },
+   "sources": [
+    {
+     "kind": "distributor",
+     "url": "https://www.lcsc.com/product-detail/C393939.html",
+     "quote": "CONN RCPT USB 3.1 Type-C 16POS SMD R/A",
+     "supports": "LCSC part C393939 (SHOU HAN TYPE-C16PIN), the number used as P1's footprint name, is a receptacle and not a plug.",
+     "verified": true,
+     "check": "quote found on the page (HTML)"
+    },
+    {
+     "kind": "project",
+     "url": "https://raw.githubusercontent.com/ElectronicCats/CatSniffer/f7af615e3b0ca536b1702b3f2f26acada651d687/hardware/CatSniffer.kicad_sch",
+     "quote": "(property \"Footprint\" \"Connectors:C393939\"",
+     "supports": "The project assigns the C393939 footprint to P1, even though its value is USB_C_Plug_USB2.0.",
+     "verified": true,
+     "check": "quote found on the page (text)"
+    },
+    {
+     "kind": "project",
+     "url": "https://raw.githubusercontent.com/ElectronicCats/CatSniffer/f7af615e3b0ca536b1702b3f2f26acada651d687/hardware/CatSniffer.kicad_pcb",
+     "quote": "${KIPRJMOD}/Library/3D/USB4105-GF-A.stp",
+     "supports": "The board's P1 footprint uses a 3D model named after GCT's USB4105, which I understand to be a USB 2.0 Type-C receptacle; GCT's product page did not load to confirm it.",
+     "verified": true,
+     "check": "quote found on the page (text)"
+    },
+    {
+     "kind": "manufacturer",
+     "url": "https://ti.com/document-viewer/lit/html/SLVSFJ9/GUID-65012076-BD02-43F0-AF54-878DA4BF1136",
+     "quote": "a sink exposes independent Rd terminations on its CC1 and CC2 pins",
+     "supports": "TI's description of Type-C attach (not the maker of P1) shows that a sink with a receptacle is meant to have Rd on both CC1 and CC2.",
+     "verified": true,
+     "check": "quote found on the page (HTML)"
+    }
+   ],
+   "entailment": null,
+   "why": "4 of 4 quoted sources verified by HS"
+  }
+ },
+ {
+  "board": "sonatino",
+  "title": "Q5 gate (/VIN) floats on the built board, so the USB input P-FET is not turned on",
+  "board_check": "board agrees",
+  "settled": {
+   "schema_version": "hardware_splicer.finding_evidence.v1",
+   "title": "Q5 gate (/VIN) floats on the built board, so the USB input P-FET is not turned on",
+   "board_check": {
+    "status": "board agrees",
+    "details": [
+     "5 cited connections match and 3 footprints match on the board.",
+     "J2 is not fitted in the schematic or on the board, as the finding says"
+    ]
+   },
+   "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+   "verdict": "confirmed defect",
+   "agent": {
+    "verdict": "real defect",
+    "reason": "On the netlist, which the PCB matches, Q5's gate connects only to D3's anode and an unfitted header pin, so on USB power alone D3's reverse leakage takes the gate up toward the source and the P-FET turns off, leaving USB current in its body diode (up to 0.9 V at 360 mA). The project documents USB-C as a normal power source and I saw no instruction to tie VIN low; the exact voltage drop and heating at higher load were not measured or sourced."
+   },
+   "sources": [
+    {
+     "kind": "distributor",
+     "url": "https://www.manualsdir.com/manuals/307398/diodes-dmp2104lp.html",
+     "quote": "Gate Threshold Voltage V GS(th) -0.45 \u23af -1.0 V V DS = V GS , I D = -250 \u03bcA",
+     "supports": "Reproducing the Diodes datasheet, this shows Q5 needs its gate below its source to turn on, so it is off when the gate sits near the source voltage.",
+     "verified": true,
+     "check": "quote found on the page (HTML)"
+    },
+    {
+     "kind": "distributor",
+     "url": "https://www.manualsdir.com/manuals/307398/diodes-dmp2104lp.html",
+     "quote": "Diode Forward Voltage (Note 4) V SD \u23af \u23af -0.9 V V GS = 0V, I S = -360mA",
+     "supports": "With Q5 off, the body diode that carries USB current can drop up to 0.9 V at 360 mA.",
+     "verified": true,
+     "check": "quote found on the page (HTML)"
+    },
+    {
+     "kind": "distributor",
+     "url": "https://www.manualsdir.com/manuals/307398/diodes-dmp2104lp.html",
+     "quote": "Gate-Source Leakage I GSS \u23af \u23af \u00b1100 nA V GS = \u00b112V, V DS = 0V",
+     "supports": "The gate itself draws almost no current, so leakage from D3 is enough to set the floating gate's voltage.",
+     "verified": true,
+     "check": "quote found on the page (HTML)"
+    },
+    {
+     "kind": "distributor",
+     "url": "https://www.lcsc.com/product-detail/C41029.html",
+     "quote": "500uA@40V",
+     "supports": "The fitted D3 (MDD DSK34, LCSC C41029 in the project schematic) is a Schottky with a listed reverse leakage of 500 \u00b5A at 40 V, far above Q5's gate leakage (the maker's PDF text would not load).",
+     "verified": false,
+     "check": "not verified: the quote is not on the page (HTML)"
+    },
+    {
+     "kind": "project",
+     "url": "https://sonatino.com/docs/",
+     "quote": "The board can be powered from USB-C, DC power (VIN), or a 3.7V lithium battery.",
+     "supports": "USB-C power with nothing connected to VIN is an intended, normal use of the board.",
+     "verified": true,
+     "check": "quote found on the page (HTML)"
+    }
+   ],
+   "entailment": {
+    "proven": false,
+    "missing": [
+     "No quote gives D3's reverse leakage, so the claim that it pulls the floating gate up to the source and holds Q5 off is not established. The netlist shows only that the gate has no defined pull-down.",
+     "No quote gives the minimum input voltage of U4 or of the system rail's loads, so it is not shown that the body-diode drop makes anything misbehave.",
+     "No quote gives the board's USB load current or Q5's current or power ratings, so overstress or harmful heating is not shown. The 0.9 V figure is a maximum at 360 mA, and the claimed 0.6 V lower figure is not quoted."
+    ],
+    "facts": [
+     {
+      "fact": "Q5's gate is on /VIN, its source is on Net-(D2-A) and its drain is on the USB-C VBUS pins.",
+      "established_by": "netlist: Q5 pins 1-3; NETS /VIN, Net-(D2-A), Net-(Q5-D)"
+     },
+     {
+      "fact": "/VIN contains only Q5's gate, D3's anode and J2 pin 3.",
+      "established_by": "netlist: NETS /VIN"
+     },
+     {
+      "fact": "J2 is not fitted, so nothing can drive /VIN through it on the board as built.",
+      "established_by": "given (J2 is marked NOT FITTED (DNP) in the netlist)"
+     },
+     {
+      "fact": "D3's cathode is on Net-(D2-A), the same net as Q5's source, and no fitted part gives the gate a pull-down to GND.",
+      "established_by": "netlist: D3 line; NETS /VIN and Net-(D2-A)"
+     },
+     {
+      "fact": "Q5 is a P-channel MOSFET whose gate must be below its source to turn on, with a threshold of -0.45 V to -1.0 V.",
+      "established_by": "quote 1; netlist: Q5 description"
+     },
+     {
+      "fact": "The board is meant to be powerable from USB-C.",
+      "established_by": "quote 4"
+     },
+     {
+      "fact": "D3's reverse leakage is large enough, compared with Q5's gate leakage and other currents, to pull the gate to within the threshold of the source and keep Q5 off.",
+      "established_by": "none"
+     },
+     {
+      "fact": "Q5 has a body diode that conducts from drain (VBUS) to source with a drop of at most 0.9 V at 360 mA.",
+      "established_by": "quote 2 (direction follows from the sign of V_SD)"
+     },
+     {
+      "fact": "The body-diode drop causes a downstream part or rail, such as U4 or the system supply, to fall outside its operating requirements.",
+      "established_by": "none"
+     },
+     {
+      "fact": "The current through Q5's body diode overstresses Q5 through current or heating.",
+      "established_by": "none"
+     }
+    ]
+   },
+   "why": "4 of 5 quoted sources verified by HS; open links the quotes and netlist do not establish: No quote gives D3's reverse leakage, so the claim that it pulls the floating gate up to the source and holds Q5 off is not established. The netlist shows only that the gate has no defined pull-down.; No quote gives the minimum input voltage of U4 or of the system rail's loads, so it is not shown that the body-diode drop makes anything misbehave.; No quote gives the board's USB load current or Q5's current or power ratings, so overstress or harmful heating is not shown. The 0.9 V figure is a maximum at 360 mA, and the claimed 0.6 V lower figure is not quoted."
+  }
+ },
+ {
+  "board": "universal-serial-adapter",
+  "title": "CH340G V3 capacitor C9 is not fitted, leaving V3 open in the default 5 V configuration",
+  "board_check": "board agrees",
+  "settled": {
+   "schema_version": "hardware_splicer.finding_evidence.v1",
+   "title": "CH340G V3 capacitor C9 is not fitted, leaving V3 open in the default 5 V configuration",
+   "board_check": {
+    "status": "board agrees",
+    "details": [
+     "5 cited connections match and 4 footprints match on the board.",
+     "C9 is not fitted in the schematic or on the board, as the finding says"
+    ]
+   },
+   "claim_boundary": "Every quote counted here was found by HS on the page it cites. A verified quote proves the words are there, not that they were read correctly; nothing was built or measured.",
+   "verdict": "unconfirmed",
+   "agent": {
+    "verdict": "real defect",
+    "reason": "The CH340 datasheet text, as reproduced by DigiKey, requires a 0.1 \u00b5F capacitor on V3 at 5 V, but the production BOM and placement file omit C9 while the default jumpers feed VCC from +5V and leave V3 otherwise open. This breaks a stated requirement of the fitted CH340G, although I found no measurement or project report showing that USB actually fails on this board."
+   },
+   "sources": [
+    {
+     "kind": "distributor",
+     "url": "https://www.digikey.com/es/maker/blogs/2025/non-compliant-use-of-ch340-v3-pin-deep-dive-for-engineers",
+     "quote": "When using a 5V operating voltage, the VCC pin of the CH340 chip inputs an external 5V power supply, and the V3 pin should be connected to an external power supply decoupling capacitor with a capacity of 0.1uF.",
+     "supports": "A DigiKey article reproducing WCH CH340 datasheet v3.4 (page 5, section 5.1, as the article cites it) shows V3 needs a 0.1 \u00b5F capacitor at 5 V; the WCH PDF copies I fetched were not readable as text.",
+     "verified": false,
+     "check": "not verified: HTTP 403"
+    },
+    {
+     "kind": "project",
+     "url": "https://raw.githubusercontent.com/AndersBNielsen/Universal-Serial-Adapter/ab22caa9ca5dcac1236fa06506ef883efde8a1ed/hardware/production/bom.csv",
+     "quote": "\"C1, C13, C15, C2, C3, C6, C7, C8\",0805,8,1uF,C28323",
+     "supports": "The production BOM's capacitor line does not include C9, and no other line in that BOM lists it.",
+     "verified": true,
+     "check": "quote found on the page (text)"
+    },
+    {
+     "kind": "project",
+     "url": "https://raw.githubusercontent.com/AndersBNielsen/Universal-Serial-Adapter/ab22caa9ca5dcac1236fa06506ef883efde8a1ed/hardware/production/bom.csv",
+     "quote": "U1,SOIC-16_3.9x9.9mm_P1.27mm,1,CH340G,C14267",
+     "supports": "The fitted U1 is a CH340G in SOIC-16, so the V3 requirement applies to it.",
+     "verified": true,
+     "check": "quote found on the page (text)"
+    },
+    {
+     "kind": "project",
+     "url": "https://raw.githubusercontent.com/AndersBNielsen/Universal-Serial-Adapter/ab22caa9ca5dcac1236fa06506ef883efde8a1ed/hardware/production/positions.csv",
+     "quote": "C8,178.816,-92.898,270.0,top",
+     "supports": "The placement file lists other capacitors such as C8, but the fetch of this file found no entry for C9, so it is not machine-placed.",
+     "verified": true,
+     "check": "quote found on the page (text)"
+    }
+   ],
+   "entailment": null,
+   "why": "3 of 4 quoted sources verified by HS"
+  }
+ }
+]

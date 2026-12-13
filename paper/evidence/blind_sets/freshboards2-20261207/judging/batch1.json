@@ -1,0 +1,577 @@
+[
+ {
+  "id": "G01",
+  "board": "4dapter",
+  "repo": "timville85/4dapter",
+  "ref": "f66d5fb55d2c750e3b8581d88b8d236bb8033422",
+  "root_schematic": "4dapter KiCad/4dapter.kicad_sch",
+  "root_pcb": "4dapter KiCad/4dapter.kicad_pcb",
+  "claim": {
+   "title": "N64 data line has no pull-up to 3.3 V",
+   "message": "The N64 DATA net joins only U1 pin 13 and U3 pin 2. No resistor pulls it up to the 3.3 V rail.",
+   "why": "The N64 controller protocol is a single-wire open-drain bus, and the host (normally the console) supplies the pull-up, typically about 1 k\u03a9 to 3.3 V. The 5 V ATmega32U4 cannot safely drive it high, and its internal pull-up goes to 5 V and is weak.",
+   "components": [
+    "U1",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "13",
+     "net": "Net-(U1-(10)B6)"
+    },
+    {
+     "ref": "U3",
+     "pin": "2",
+     "net": "Net-(U1-(10)B6)"
+    },
+    {
+     "ref": "U3",
+     "pin": "1",
+     "net": "Net-(J4-Pin_5)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G02",
+  "board": "4dapter",
+  "repo": "timville85/4dapter",
+  "ref": "f66d5fb55d2c750e3b8581d88b8d236bb8033422",
+  "root_schematic": "4dapter KiCad/4dapter.kicad_sch",
+  "root_pcb": "4dapter KiCad/4dapter.kicad_pcb",
+  "claim": {
+   "title": "GameCube data line has no pull-up to 3.3 V",
+   "message": "The GameCube data net joins only J4 pin 2 and U1 pin 7. No resistor pulls it up to 3.3 V.",
+   "why": "The GameCube controller data line is open-drain, and the host must provide a pull-up of about 1 k\u03a9 to 3.3 V. Without it the line cannot reliably return high, unless the external wiring on J4 includes the resistor.",
+   "components": [
+    "J4",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "J4",
+     "pin": "2",
+     "net": "Net-(J4-Pin_2)"
+    },
+    {
+     "ref": "U1",
+     "pin": "7",
+     "net": "Net-(J4-Pin_2)"
+    },
+    {
+     "ref": "J4",
+     "pin": "5",
+     "net": "Net-(J4-Pin_5)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G03",
+  "board": "ataboy-rev6",
+  "repo": "redruM0381/ATAboy",
+  "ref": "5383f2aba997d9416de55feffb15fc93da24c1c6",
+  "root_schematic": "PCB/Rev .6/IDE_Bridge.kicad_sch",
+  "root_pcb": "PCB/Rev .6/IDE_Bridge.kicad_pcb",
+  "claim": {
+   "title": "DD7 is pulled up to +5V, but ATA requires a host pull-down on DD7",
+   "message": "R31 (10k) pulls /DD7 to +5V, the same as the other data lines. With no device present, or an absent device 1 selected with nothing driving the bus, DD7 reads high, so the status register shows BSY set.",
+   "why": "ATA/ATAPI specifies a 10k pull-down on DD7 at the host, and no pull-up, so that a host does not see BSY when no device is driving the bus. Normal transfers with a drive attached are not affected, but no-drive detection can hang until timeout.",
+   "components": [
+    "J1",
+    "R31",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "R31",
+     "pin": "1",
+     "net": "/DD7"
+    },
+    {
+     "ref": "R31",
+     "pin": "2",
+     "net": "+5V"
+    },
+    {
+     "ref": "J1",
+     "pin": "3",
+     "net": "/DD7"
+    },
+    {
+     "ref": "U1",
+     "pin": "11",
+     "net": "/DD7"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G04",
+  "board": "bombercat",
+  "repo": "ElectronicCats/BomberCat",
+  "ref": "7a84ce250605f1255ba9831611fee23f6fc49722",
+  "root_schematic": "hardware/BomberCat.kicad_sch",
+  "root_pcb": "hardware/BomberCat.kicad_pcb",
+  "claim": {
+   "title": "USB-C plug has a 5.1k pull-down on VCONN as well as on CC",
+   "message": "P1 is a USB-C plug, and both its CC pin (R4) and its VCONN pin (R5) have 5.1k to GND. A host receptacle will therefore see Rd on both CC1 and CC2.",
+   "why": "The USB Type-C specification treats Rd on both CC lines as a Debug Accessory, not a normal sink. A direct-attach device with a plug must present a single Rd on CC. A compliant Type-C source may not enumerate the board or apply VBUS as it would for a normal device.",
+   "components": [
+    "P1",
+    "R4",
+    "R5"
+   ],
+   "connections": [
+    {
+     "ref": "P1",
+     "pin": "A5",
+     "net": "Net-(P1-CC)"
+    },
+    {
+     "ref": "R4",
+     "pin": "2",
+     "net": "Net-(P1-CC)"
+    },
+    {
+     "ref": "P1",
+     "pin": "B5",
+     "net": "Net-(P1-VCONN)"
+    },
+    {
+     "ref": "R5",
+     "pin": "2",
+     "net": "Net-(P1-VCONN)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G05",
+  "board": "card-sized-midi-controller",
+  "repo": "sensai7/Card-Sized-Midi-Controller",
+  "ref": "697c9323e32ade41a78877d937eae0eb02407160",
+  "root_schematic": "Kicad/CardSizeMidiController/CardSizeMidiController.kicad_sch",
+  "root_pcb": "Kicad/CardSizeMidiController/CardSizeMidiController.kicad_pcb",
+  "claim": {
+   "title": "ATmega328P AVCC (pin 18) is not connected",
+   "message": "U1 pin 18 (AVCC) is left open instead of being tied to +5V. The ADC that reads the six pots on PC0-PC5 and the Port C I/O therefore have no proper supply.",
+   "why": "The ATmega328P datasheet requires AVCC to be connected to VCC, even if the ADC is unused (through a low-pass filter if it is used). AVCC powers the ADC and Port C.",
+   "components": [
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "18",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U1",
+     "pin": "4",
+     "net": "+5V"
+    },
+    {
+     "ref": "U1",
+     "pin": "23",
+     "net": "A0"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G06",
+  "board": "card-sized-midi-controller",
+  "repo": "sensai7/Card-Sized-Midi-Controller",
+  "ref": "697c9323e32ade41a78877d937eae0eb02407160",
+  "root_schematic": "Kicad/CardSizeMidiController/CardSizeMidiController.kicad_sch",
+  "root_pcb": "Kicad/CardSizeMidiController/CardSizeMidiController.kicad_pcb",
+  "claim": {
+   "title": "USB-C power input has no CC pull-down resistors",
+   "message": "P1 uses a receptacle footprint (GCT USB4105), but A5 and B5 (CC1 and CC2 on a receptacle) are unconnected. The plug symbol labels them CC and VCONN, and neither has a resistor to ground. A USB-C source will not turn on VBUS, so the board gets no power over a C-to-C cable.",
+   "why": "The USB Type-C specification requires a sink receptacle to have a separate 5.1k Rd from each of CC1 and CC2 to GND. A source applies VBUS only after it detects Rd.",
+   "components": [
+    "P1"
+   ],
+   "connections": [
+    {
+     "ref": "P1",
+     "pin": "A5",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "P1",
+     "pin": "B5",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "P1",
+     "pin": "A4",
+     "net": "+5V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G07",
+  "board": "catsniffer",
+  "repo": "ElectronicCats/CatSniffer",
+  "ref": "f7af615e3b0ca536b1702b3f2f26acada651d687",
+  "root_schematic": "hardware/CatSniffer.kicad_sch",
+  "root_pcb": "hardware/CatSniffer.kicad_pcb",
+  "claim": {
+   "title": "SX1262 exposed pad (ground) is not connected",
+   "message": "U7 pin 25 (EXP) is on no net, so the SX1262's centre pad is left off ground.",
+   "why": "The SX1261/2 datasheet defines the exposed pad as ground, and it must be soldered to the ground plane. It is the RF and DC-DC return and the PA's thermal path.",
+   "components": [
+    "U7"
+   ],
+   "connections": [
+    {
+     "ref": "U7",
+     "pin": "25",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G08",
+  "board": "catsniffer",
+  "repo": "ElectronicCats/CatSniffer",
+  "ref": "f7af615e3b0ca536b1702b3f2f26acada651d687",
+  "root_schematic": "hardware/CatSniffer.kicad_sch",
+  "root_pcb": "hardware/CatSniffer.kicad_pcb",
+  "claim": {
+   "title": "Rd fitted on VCONN as well as CC of the USB-C plug",
+   "message": "Both P1 A5 (CC) and P1 B5 (VCONN) have 5.1k to GND through R1 and R2. On a plug, B5 mates with the host receptacle's other CC line, so the host sees Rd on both CC pins.",
+   "why": "USB Type-C treats Rd on both CC1 and CC2 as a Debug Accessory, not a normal sink, so the host may not enumerate the device or supply VBUS normally. A device with a captive plug presents Rd on CC only.",
+   "components": [
+    "P1"
+   ],
+   "connections": [
+    {
+     "ref": "P1",
+     "pin": "A5",
+     "net": "Net-(P1-CC)"
+    },
+    {
+     "ref": "P1",
+     "pin": "B5",
+     "net": "Net-(P1-VCONN)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G09",
+  "board": "catsniffer",
+  "repo": "ElectronicCats/CatSniffer",
+  "ref": "f7af615e3b0ca536b1702b3f2f26acada651d687",
+  "root_schematic": "hardware/CatSniffer.kicad_sch",
+  "root_pcb": "hardware/CatSniffer.kicad_pcb",
+  "claim": {
+   "title": "RF switch U2 has no connection for its ground paddle",
+   "message": "The U2 symbol has only pins 1 to 8 and none of them is GND, while the footprint is a 9-pad SON. The centre pad therefore gets no net.",
+   "why": "The RFSW8006 uses its exposed backside paddle as the RF and DC ground. Without it the switch has no ground reference and will not work correctly.",
+   "components": [
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "U2",
+     "pin": "2",
+     "net": "Net-(U2-ANT)"
+    },
+    {
+     "ref": "U2",
+     "pin": "8",
+     "net": "Net-(U2-RF2)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G10",
+  "board": "catsniffer",
+  "repo": "ElectronicCats/CatSniffer",
+  "ref": "f7af615e3b0ca536b1702b3f2f26acada651d687",
+  "root_schematic": "hardware/CatSniffer.kicad_sch",
+  "root_pcb": "hardware/CatSniffer.kicad_pcb",
+  "claim": {
+   "title": "External 22 pF load capacitors on the CC1352 48 MHz crystal",
+   "message": "C18 and C19 add 22 pF from each 48 MHz crystal pin to ground, on top of the CC1352's internal load capacitor array.",
+   "why": "TI CC13x2 reference designs use the internal capacitor array with no external capacitors on X48M. The extra load can pull the RF reference frequency out of tolerance or weaken oscillator start-up.",
+   "components": [
+    "U8",
+    "Y1"
+   ],
+   "connections": [
+    {
+     "ref": "U8",
+     "pin": "47",
+     "net": "/X48M_P"
+    },
+    {
+     "ref": "U8",
+     "pin": "46",
+     "net": "/X48M_N"
+    },
+    {
+     "ref": "Y1",
+     "pin": "1",
+     "net": "/X48M_P"
+    },
+    {
+     "ref": "Y1",
+     "pin": "3",
+     "net": "/X48M_N"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G11",
+  "board": "freeeeg32",
+  "repo": "neuroidss/FreeEEG32-beta",
+  "ref": "bc4e9fd4ecf560f3b349afcb36dbf81ab811338c",
+  "root_schematic": "AssemblyFiles/KiCAD/FreeEEG32-beta-shorting-minuses.kicad_sch",
+  "root_pcb": "AssemblyFiles/KiCAD/FreeEEG32-beta-shorting-minuses.kicad_pcb",
+  "claim": {
+   "title": "BOOT0 button SW1 connects to ACC_12_CS, which has no supply on this board",
+   "message": "SW1 joins MCU_138_BOOT0 to ACC_12_CS, a net that reaches only connector pins and SW1, not a supply rail. Unless something external holds ACC_12_CS high, pressing SW1 cannot raise BOOT0 against the 4k7 pull-down R108.",
+   "why": "On STM32-type MCUs, BOOT0 must be driven to VDD at reset to enter the system bootloader. R108 (4k7 to ground) holds it low unless the button connects it to a source strong enough to override it.",
+   "components": [
+    "J83",
+    "R108",
+    "SW1"
+   ],
+   "connections": [
+    {
+     "ref": "SW1",
+     "pin": "1",
+     "net": "ACC_12_CS"
+    },
+    {
+     "ref": "SW1",
+     "pin": "2",
+     "net": "MCU_138_BOOT0"
+    },
+    {
+     "ref": "R108",
+     "pin": "1",
+     "net": "MCU_138_BOOT0"
+    },
+    {
+     "ref": "R108",
+     "pin": "2",
+     "net": "ACC_6_GND"
+    },
+    {
+     "ref": "J83",
+     "pin": "1",
+     "net": "ACC_12_CS"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G12",
+  "board": "hacker-pager",
+  "repo": "exploiteers/Electronics-Design-Exploiteers-Hacker-Pager",
+  "ref": "618a7643df233049ba8555de386f1d7cf280e8ca",
+  "root_schematic": "project/Exploiteers_Hacker_Pager.kicad_sch",
+  "root_pcb": "project/Exploiteers_Hacker_Pager.kicad_pcb",
+  "claim": {
+   "title": "Magnetic buzzer switched by Q5 has no flyback diode",
+   "message": "BUZ1 sits between +3V3 and the drain of Q5, and that drain net has nothing else on it. Each PWM turn-off of the coil produces an inductive spike with no clamp path except avalanche of Q5.",
+   "why": "The MLT-7525 is an externally driven electromagnetic (coil) buzzer, and its recommended drive circuit places a diode across the coil.",
+   "components": [
+    "BUZ1",
+    "Q5"
+   ],
+   "connections": [
+    {
+     "ref": "BUZ1",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "BUZ1",
+     "pin": "2",
+     "net": "Net-(BUZ1--)"
+    },
+    {
+     "ref": "Q5",
+     "pin": "3",
+     "net": "Net-(BUZ1--)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G13",
+  "board": "hacker-pager",
+  "repo": "exploiteers/Electronics-Design-Exploiteers-Hacker-Pager",
+  "ref": "618a7643df233049ba8555de386f1d7cf280e8ca",
+  "root_schematic": "project/Exploiteers_Hacker_Pager.kicad_sch",
+  "root_pcb": "project/Exploiteers_Hacker_Pager.kicad_pcb",
+  "claim": {
+   "title": "Buzzer MOSFET gate floats while the ESP32 is in reset",
+   "message": "BUZZER_PWM connects only Q5's gate to IO35, with no pull-down. Until firmware drives the pin, Q5 can sit partly or fully on and pass DC through the buzzer coil.",
+   "why": "IO35 is high-impedance at reset with no guaranteed pull-down, so a MOSFET gate driven from it needs an external resistor to define the off state.",
+   "components": [
+    "Q5",
+    "U12"
+   ],
+   "connections": [
+    {
+     "ref": "Q5",
+     "pin": "1",
+     "net": "BUZZER_PWM"
+    },
+    {
+     "ref": "U12",
+     "pin": "28",
+     "net": "BUZZER_PWM"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G14",
+  "board": "hacker-pager",
+  "repo": "exploiteers/Electronics-Design-Exploiteers-Hacker-Pager",
+  "ref": "618a7643df233049ba8555de386f1d7cf280e8ca",
+  "root_schematic": "project/Exploiteers_Hacker_Pager.kicad_sch",
+  "root_pcb": "project/Exploiteers_Hacker_Pager.kicad_pcb",
+  "claim": {
+   "title": "RTC powered from VSYS while its I2C bus is pulled up only to 3.3 V",
+   "message": "U5 runs from VSYS, which is about 4.7 V on USB power, but SDA and SCL only reach about 3.27 V (10k pull-up against 1M pull-down). This is at or below the RTC's guaranteed logic-high threshold.",
+   "why": "The PCF8563 specifies VIH(min) = 0.7 \u00d7 VDD on SDA and SCL, which is about 3.3 V at VDD = 4.7 V.",
+   "components": [
+    "D2",
+    "R7",
+    "R8",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U5",
+     "pin": "8",
+     "net": "VSYS"
+    },
+    {
+     "ref": "U5",
+     "pin": "5",
+     "net": "SDA"
+    },
+    {
+     "ref": "U5",
+     "pin": "6",
+     "net": "SCL"
+    },
+    {
+     "ref": "R7",
+     "pin": "2",
+     "net": "+3V3"
+    },
+    {
+     "ref": "R8",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "D2",
+     "pin": "1",
+     "net": "VSYS"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G15",
+  "board": "lattice-featherwing",
+  "repo": "Oak-Development-Technologies/Lattice-FeatherWing",
+  "ref": "683703c884e965d14d38931c661149c6992791c9",
+  "root_schematic": "Board Files/kicad_latticewing/Lattice FPGA feather wing.kicad_sch",
+  "root_pcb": "Board Files/kicad_latticewing/Lattice FPGA feather wing.kicad_pcb",
+  "claim": {
+   "title": "U2 is a 3.3 V regulator feeding the FPGA's 1.2 V core and PLL rail",
+   "message": "U2 is a TLV75533 (fixed 3.3 V output) and drives /VCC1_2V, which supplies both VCC pins and VCCPLL of U1. With a 3.3 V input, the rail will sit near 3.3 V less dropout instead of 1.2 V.",
+   "why": "In the TLV755xxP family, the '33' suffix means 3.3 V and the 1.2 V version is TLV75512P. The iCE5LP core and PLL supplies are 1.2 V nominal, with an absolute maximum of about 1.42 V, so U1 would be damaged.",
+   "components": [
+    "U1",
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "5",
+     "net": "/VCC1_2V"
+    },
+    {
+     "ref": "U2",
+     "pin": "1",
+     "net": "/VCC"
+    },
+    {
+     "ref": "U1",
+     "pin": "5",
+     "net": "/VCC1_2V"
+    },
+    {
+     "ref": "U1",
+     "pin": "30",
+     "net": "/VCC1_2V"
+    },
+    {
+     "ref": "U1",
+     "pin": "29",
+     "net": "/VCC1_2V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "G16",
+  "board": "lattice-featherwing",
+  "repo": "Oak-Development-Technologies/Lattice-FeatherWing",
+  "ref": "683703c884e965d14d38931c661149c6992791c9",
+  "root_schematic": "Board Files/kicad_latticewing/Lattice FPGA feather wing.kicad_sch",
+  "root_pcb": "Board Files/kicad_latticewing/Lattice FPGA feather wing.kicad_pcb",
+  "claim": {
+   "title": "CRESET_B has no pull-up resistor",
+   "message": "/CRESET_B connects only to U1 pin 8, switch S1 to ground and the Feather A4 pin. Nothing holds it high when the button is open and the host pin is high-impedance or no host is driving it.",
+   "why": "Lattice's iCE40 programming and configuration guide and hardware checklist require an external pull-up (typically 10 k) on CRESET_B to VCCIO. A floating reset can prevent or randomly restart configuration.",
+   "components": [
+    "S1",
+    "U$1",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "8",
+     "net": "/CRESET_B"
+    },
+    {
+     "ref": "S1",
+     "pin": "2",
+     "net": "/CRESET_B"
+    },
+    {
+     "ref": "U$1",
+     "pin": "A4",
+     "net": "/CRESET_B"
+    }
+   ]
+  }
+ }
+]

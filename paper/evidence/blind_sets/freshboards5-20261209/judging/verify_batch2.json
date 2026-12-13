@@ -1,0 +1,254 @@
+[
+ {
+  "id": "K15",
+  "board": "supercon-2025-communicator",
+  "repo": "Hack-a-Day/2025-Communicator_Badge",
+  "ref": "6e923e9074f1adc785d507fd2b0db4c1b633636b",
+  "root_schematic": "hardware/communicator_pcb/communicator_pcb.kicad_sch",
+  "root_pcb": "hardware/communicator_pcb/communicator_pcb.kicad_pcb",
+  "claim": {
+   "title": "MCP73831 charger VDD has no input bypass capacitor",
+   "message": "U2 (MCP73831-2-OT) pin 4 VDD is on net VBUS, whose only nodes are J1.A4_B9, J1.B4_A9, D3.2, Q2.1 (gate), R9.2 and R10.1 (100k). There is no capacitor anywhere on VBUS (C5 sits behind Schottky D3 on Net-(D3-K) and cannot bypass VBUS). The MCP73831 datasheet requires VDD to be bypassed to VSS with at least 4.7 uF; without it the charger's input sees the USB cable inductance directly (hot-plug ringing toward its 7 V absolute maximum, and loop stability during the 500 mA fast charge set by R8 2k).",
+   "components": [
+    "U2",
+    "J1",
+    "D3"
+   ],
+   "nets": [
+    "VBUS"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/Hack-a-Day/2025-Communicator_Badge/blob/6e923e9074f1adc785d507fd2b0db4c1b633636b/documentation/datasheets/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+     "quote": "Bypass to VSS with a minimum of 4.7 \u00b5F."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K16",
+  "board": "supercon-2025-communicator",
+  "repo": "Hack-a-Day/2025-Communicator_Badge",
+  "ref": "6e923e9074f1adc785d507fd2b0db4c1b633636b",
+  "root_schematic": "hardware/communicator_pcb/communicator_pcb.kicad_sch",
+  "root_pcb": "hardware/communicator_pcb/communicator_pcb.kicad_pcb",
+  "claim": {
+   "title": "ESP32-S3 EN has pull-up only, no RC power-on delay capacitor",
+   "message": "U1 (ESP32-S3-WROOM-1) pin 3 EN is on Net-(SW2-B) with only R17 (5.1k to +3V3) and the reset button SW2 to GND; there is no capacitor to GND on EN. Espressif's module datasheet advises an RC delay on EN (typically 10 kOhm / 1 uF) so the chip comes out of reset only after the supply is stable; the 3V3 rail here comes from AP2112K U3 switched by slide switch SW3 and from a battery that can be near dropout.",
+   "components": [
+    "U1",
+    "R17",
+    "SW2"
+   ],
+   "nets": [
+    "Net-(SW2-B)"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/Hack-a-Day/2025-Communicator_Badge/blob/6e923e9074f1adc785d507fd2b0db4c1b633636b/documentation/datasheets/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf",
+     "quote": "RC delay circuit at the EN pin"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K17",
+  "board": "tiliqua-motherboard",
+  "repo": "apfaudio/tiliqua-hardware",
+  "ref": "4ee5878ae821a6b7096f6aed6795dc1349475cb5",
+  "root_schematic": "hardware/tiliqua-motherboard/tiliqua-motherboard.kicad_sch",
+  "root_pcb": "hardware/tiliqua-motherboard/tiliqua-motherboard.kicad_pcb",
+  "claim": {
+   "title": "USB-C ESD array U3 references the switched VBUS instead of constant +5V",
+   "message": "U3 (USBLC6-4SC6) pin 5 VBUS is on net SC_USB0_VBUS, which is the switched output of the VBUS load switch U9 (AP2161W pin 1 OUT; U9 pin 5 IN = +5V, pin 4 ~EN = USB_VBUS_EN). U3 I/O pins sit on /usbc/USB_CC1 (pin 4), /usbc/USB_CC2 (pin 3), SC_USB0_D+ (pin 1), SC_USB0_D- (pin 6). When Tiliqua is a DFP with VBUS switched off, the TUSB322I (U8) CC pull-ups and VCONN leak through U3's upper steering diodes into SC_USB0_VBUS, so both CC lines look pulled down (DebugDfp mis-detection) and VCONN can back-power VBUS. The rail clamp should be the constant +5V.",
+   "components": [
+    "U3",
+    "U9",
+    "U8",
+    "J7"
+   ],
+   "nets": [
+    "SC_USB0_VBUS",
+    "/usbc/USB_CC1",
+    "/usbc/USB_CC2",
+    "SC_USB0_D+",
+    "SC_USB0_D-",
+    "+5V"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/apfaudio/tiliqua-hardware/issues/1",
+     "quote": "the ESD protection IC is clamping to the SWITCHED version of USB_VBUS, instead of the CONSTANT +5V"
+    },
+    {
+     "url": "https://github.com/apfaudio/tiliqua-hardware/issues/1",
+     "quote": "Continue shipping R5.1 despite this known bug, fix in next hardware release."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K21",
+  "board": "65uino",
+  "repo": "AndersBNielsen/65uino",
+  "ref": "5d83fff292011c402161b62eb84860ab8f250654",
+  "root_schematic": "hardware/65uino.kicad_sch",
+  "root_pcb": "hardware/65uino.kicad_pcb",
+  "claim": {
+   "title": "NMOS 6507 address outputs drive CMOS 74HC138 / 74LVC1G14 inputs (TTL VOH < CMOS VIH)",
+   "message": "U1 R6507 is NMOS with TTL-level outputs (VOH guaranteed only Vss+2.4 V). Its A10/A11/A12 lines drive U9 74HC138 inputs U9.1/U9.2/U9.3 (HC VIH min 3.15 V at VCC 4.5 V) and A12 drives U7 SN74LVC1G14 U7.2 (VT+ up to 2.74 V at 4.5 V, 3.33 V at 5.5 V), all powered from +5V. The guaranteed high level of the CPU is below the guaranteed input-high threshold of the HC decoder, so chip selects for the RIOT and ROM are not guaranteed; an HCT part is the datasheet-correct choice.",
+   "components": [
+    "U1",
+    "U9",
+    "U7"
+   ],
+   "nets": [
+    "A10",
+    "A11",
+    "A12"
+   ],
+   "evidence": [
+    {
+     "url": "http://archive.6502.org/datasheets/mos_6500_mpu_preliminary_may_1976.pdf",
+     "quote": "Vss + 2.4"
+    },
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/cd74hc238.pdf",
+     "quote": "VIH                                                     4.5     3.15"
+    },
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/sn74lvc1g14.pdf",
+     "quote": "5.5 V 2.61 3.33"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K24",
+  "board": "inkplate-4-tempera",
+  "repo": "SolderedElectronics/Soldered-Inkplate-4-TEMPERA-with-glass-panel-hardware-design",
+  "ref": "b25989eef669e1b94854a3dd673642352067874e",
+  "root_schematic": "CAD/V1.2.0/Main board/Soldered Inkplate 4 TEMPERA with glass panel.kicad_sch",
+  "root_pcb": "CAD/V1.2.0/Main board/Soldered Inkplate 4 TEMPERA with glass panel.kicad_pcb",
+  "claim": {
+   "title": "BQ27441 BIN pull-up R25 goes to VSYS instead of the gauge's VDD",
+   "message": "U5 BQ27441 BIN (U5.10) is pulled up by R25 1M8 to VSYS (up to 4.35 V) and down by R28 10k. The datasheet says a BIN pull-up must go only to VDD (the 1.8 V regulator output, U5.5) and never to another rail; BIN is a push-pull-domain pin rated VDD+0.3 V. With R28 always fitted, BIN sits near 24 mV, so in practice it only misses the datasheet rule.",
+   "components": [
+    "U5",
+    "R25",
+    "R28"
+   ],
+   "nets": [
+    "/CTRL & COMS/BIN",
+    "VSYS"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/bq27441-g1.pdf",
+     "quote": "any pullup resistor on the BIN pin must be connected only to VDD and not an external voltage rail."
+    }
+   ]
+  }
+ },
+ {
+  "id": "K25",
+  "board": "leako",
+  "repo": "barbeque/leako",
+  "ref": "10f17095319e50987e920cf7e21cdf39c934c567",
+  "root_schematic": "ColecoVision Clone.kicad_sch",
+  "root_pcb": "ColecoVision Clone.kicad_pcb",
+  "claim": {
+   "title": "Power switch is a low-side MOSFET in the USB ground return; any other ground path (AV cable) bypasses it",
+   "message": "USB VBUS J3.1 goes through F2 straight to VCC (unswitched). The switch only drives the gate: SW1.1=VCC, SW1.2 -> R12 -> /Power/Gate (Q2.1), R13 gate-source. Q2 (DMN2046U) is in the ground return: J3.4 (USB GND) = /Power/Source = Q2.2(S), Q2.3(D) = board GND. Board GND is also the sleeve of the composite jack (J2.1A/B/C) and audio jack (J4.1A/B/C), so when the TV/monitor ground is common with the USB supply ground, return current flows through the AV cable and the console stays on with SW1 off; when 'off', every IC and the cartridge slot still sit at VCC with a floating ground.",
+   "components": [
+    "Q2",
+    "SW1",
+    "R12",
+    "R13",
+    "J3",
+    "J2",
+    "J4",
+    "F2"
+   ],
+   "nets": [
+    "/Power/Source",
+    "GND",
+    "VCC",
+    "/Power/Gate"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/barbeque/leako/blob/10f17095319e50987e920cf7e21cdf39c934c567/README.md",
+     "quote": "keep the Leako turned on, bypassing the power switch entirely"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K31",
+  "board": "olimex-gatemate-a1-evb-rev-c",
+  "repo": "OLIMEX/GateMateA1-EVB",
+  "ref": "a2b3e4132a7db64adb5faff1b7263e4c48e14bc7",
+  "root_schematic": "HARDWARE/GateMateA1-EVB-Rev.C/GateMateA1-EVB_Rev_C.kicad_sch",
+  "root_pcb": "HARDWARE/GateMateA1-EVB-Rev.C/GateMateA1-EVB_Rev_C.kicad_pcb",
+  "claim": {
+   "title": "SerDes supplies VDD_SER/VDD_SER_PLL fed from adjustable core rail that can be set below their 1.0 V minimum",
+   "message": "U1.U12/U1.V17 VDD_SER and U1.T16 VDD_SER_PLL are fed from VDD_CORE through ferrites L2/L1. VDD_CORE comes from U15 (FB divider R73 1k / R78 2k, jumper VDD_CORE_SET1 adds R77 6.04k or R79 3.01k): open = 0.9 V, 1-2 = 1.0 V, 2-3 = 1.1 V, and the user manual offers 0.9 V. GateMate rates VDD_SER/VDD_SER_PLL 1.00-1.15 V only, so in the documented 0.9 V low-power setting the SerDes supplies are out of range, and the 1.0 V default sits on the minimum before regulator tolerance and ferrite drop.",
+   "components": [
+    "L1",
+    "L2",
+    "U15",
+    "VDD_CORE_SET1",
+    "U1"
+   ],
+   "nets": [
+    "VDD_CORE",
+    "/VDD_SER",
+    "/VDD_SER_PLL",
+    "Net-(U15-FB)"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.colognechip.com/docs/ds1001-gatemate1-datasheet-latest.pdf",
+     "quote": "VDD_SER and VDD_SER_PLL have a voltage range from 1.0 V to 1.15 V."
+    },
+    {
+     "url": "https://github.com/OLIMEX/GateMateA1-EVB/blob/a2b3e4132a7db64adb5faff1b7263e4c48e14bc7/DOCUMENTS/GateMateA1-EVB-user-manual.pdf",
+     "quote": "The Core voltage can be changed between: 0.9-1.0-1.1V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K33",
+  "board": "inkplate-6-motion",
+  "repo": "SolderedElectronics/Soldered-Inkplate-6-MOTION-hardware-design",
+  "ref": "01524cd35771b41a376c453546884d740e3c9159",
+  "root_schematic": "CAD/V2.1.0/Soldered Inkplate 6 MOTION.kicad_sch",
+  "root_pcb": "CAD/V2.1.0/Soldered Inkplate 6 MOTION.kicad_pcb",
+  "claim": {
+   "title": "ESP32-C3 EN has pull-up only, no RC delay, on a switched LDO rail",
+   "message": "U4.2 EN (net ESP-RST) has only R13 10k to ESP-3V3 and the Q2 open-drain; no capacitor to GND. ESP-3V3 is produced by U5 TPS7A2633, which is switched on later by the STM32 (U5.4 EN from ESP-SW), so EN rises together with the supply instead of at least 50 us after it is stable. Espressif advises a 10k/1uF RC on EN for this reason.",
+   "components": [
+    "U4",
+    "R13",
+    "U5",
+    "Q2"
+   ],
+   "nets": [
+    "/ESP32_microcontroller/ESP-RST",
+    "/ESP32_microcontroller/ESP-3V3"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-wroom-02_datasheet_en.pdf",
+     "quote": "it is advised to add an RC delay circuit at the EN pin"
+    },
+    {
+     "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-wroom-02_datasheet_en.pdf",
+     "quote": "Time reserved for the power rails of VDDA, VDD3P3, VDD3P3_RTC, and VDD3P3_CPU to stabilize before the CHIP_EN"
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,866 @@
+[
+ {
+  "board": "thunderscope-rev5-3",
+  "title": "TPSM82913 S-CONF resistor 35.7k is not a valid configuration value (outside +/-4% of any table entry)",
+  "parts": [
+   "U11",
+   "R88"
+  ],
+  "nets": [
+   "Net-(U11-S-CONF)"
+  ],
+  "what": "U11 (TPSM82913, TS-PCIe +VUSB buck) pin 23 S-CONF -> Net-(U11-S-CONF) -> R88 35.7k to GND. The S-CONF pin decodes a fixed set of resistor values (..., 27.4k, 34k, 42.2k, ...) and the resistor must be within +/-4% of one of them. 35.7k is +5.0% from 34k and -15% from 42.2k, so the decoded mode (34k: 2.2 MHz, triangle spread spectrum, discharge on; or 42.2k: 2.2 MHz, random spread spectrum, discharge on) is not guaranteed. 35.7k matches the TPS61023 feedback resistor R110, which suggests BOM reuse rather than a deliberate setting. Both neighbouring codes are 2.2 MHz with spread spectrum and output discharge, so the practical effect is limited to which spread-spectrum pattern is used.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tpsm82913.pdf",
+    "quote": "S-CONF resistor step range accuracy"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tpsm82913.pdf",
+    "quote": "RS-CONF tolerance for all settings"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tpsm82913.pdf",
+    "quote": "This S-CONF pin configures the device based on the resistor value."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K01"
+ },
+ {
+  "board": "thunderscope-rev5-3",
+  "title": "+3V3_ACQ LDO NCP161 (SOT-23-5) dissipates more than its datasheet maximum power at the measured load",
+  "parts": [
+   "U9",
+   "R89"
+  ],
+  "nets": [
+   "+3V3_ACQ",
+   "/ACQ and FE Voltage Regs/+VUSB_R_ACQ",
+   "+VUSB"
+  ],
+  "what": "U9 NCP161ASN330T1G pin 1 IN on /ACQ and FE Voltage Regs/+VUSB_R_ACQ (via R89 0.01R from +VUSB), pin 5 OUT on +3V3_ACQ (70 nodes: ADC OVDD U6.33, PLL U7 VDDH/VDDO/VDDIO, four ADA4930 U12_x Vs+). +VUSB is 5.36 V on TS-PCIe (TPSM82913, schematic note 'Vout = 5.36V') and USB VBUS (~5 V) on TS-USB4 (schematic note 'adaptor must be modified to give us VUSB instead of 3V3'). The designers measured 326-335 mA on +3V3_ACQ (issue #431), which drove ECO #434 to swap in the NCP161 for current rating only. Dissipation = (5.36-3.3)*0.335 = 0.69 W (PCIe) or (5.0-3.3)*0.335 = 0.57 W (USB4). The NCP161 SOT-23-5 thermal resistance is 218 C/W (JEDEC), and Fig. 54 gives PD(MAX) of only about 0.48 W at TA = 25 C even with 600 mm2 of 2 oz copper, with thermal shutdown at 160 C. Both variants exceed the datasheet PD(MAX) at room ambient. Inside a PC or enclosure the junction runs above the 125 C design limit, or the LDO cycles in thermal shutdown. The 6-layer board's internal planes lower the real theta-JA, which is why this is medium confidence.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/EEVengers/ThunderScope/issues/431",
+    "quote": "Current draw with above inputs and clock output into 50Z load: 335mA"
+   },
+   {
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/ncp161-d.pdf",
+    "quote": "The maximum power dissipation the NCP161 can handle"
+   },
+   {
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/ncp161-d.pdf",
+    "quote": "Figure 54. qJA and PD (MAX) vs. Copper Area (SOT23\u22125)"
+   },
+   {
+    "url": "https://github.com/EEVengers/ThunderScope/issues/434",
+    "quote": "I have chosen the low noise NCP161ASN330T1G over the TLV75533 to replace both TPS7A2033 regulators"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K02"
+ },
+ {
+  "board": "openevse-plus-v6-5-1",
+  "title": "AP63203 buck FB pin left unconnected in schematic",
+  "parts": [
+   "U1",
+   "L2"
+  ],
+  "nets": [
+   "unconnected-(U1-FB-Pad1)",
+   "+5V"
+  ],
+  "what": "U1 (AP63203) pin 1 FB is on net unconnected-(U1-FB-Pad1) with no other node, while its SW pin 5 drives L2 to +5V. The fixed-output AP6320x senses its output only through FB, so as drawn the regulator has no feedback. The original Eagle schematic at the same commit (OpenEVSE_PLUS_v6.5.1.sch, <pinref part=\"U1\" gate=\"G$1\" pin=\"FB\"/> on +5V) and the KiCad PCB (U1 pad 1 on net +5V) both connect FB to +5V, so the error is a KiCad schematic conversion loss that did not reach copper.",
+  "impact": "breaks function",
+  "on_board": "no",
+  "evidence": [
+   {
+    "url": "https://www.diodes.com/assets/Datasheets/AP63200-AP63201-AP63203-AP63205.pdf",
+    "quote": "Feedback sensing terminal for the output voltage."
+   },
+   {
+    "url": "https://github.com/OpenEVSE/OpenEVSE_PLUS/blob/36abfe2cfb95c7b80b22b3f91f8e871537d80b83/OpenEVSE_PLUS_v6.5.1/OpenEVSE_PLUS_v6.5.1.sch",
+    "quote": "<pinref part=\"U1\" gate=\"G$1\" pin=\"FB\"/>"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "netlist reasoning",
+  "id": "K03"
+ },
+ {
+  "board": "openevse-plus-v6-5-1",
+  "title": "3.3 V fixed buck (AP63203) specified for the +5V rail",
+  "parts": [
+   "U1",
+   "IC2",
+   "R5",
+   "R6",
+   "R7"
+  ],
+  "nets": [
+   "+5V",
+   "/PILOTREAD",
+   "/AREF"
+  ],
+  "what": "U1 value AP63203 (fixed 3.3 V version; the 5 V version is AP63205) regulates the +5V net, which feeds IC2 ATmega328P AVCC (pin 18) and VCC (via L3/R27, /VCC), the AVR clocked by Q1 16 MHz, IC3 LM358 +V, IC8 HCPL-2731 VCC and the pilot-read divider R5 56k to +5V / R6 100k / R7 200k to /PILOT, whose +12 V pilot level maps to about 4.5 V only with a 5 V reference. At 3.3 V the +12 V state reads above AREF=AVCC and 16 MHz exceeds the ATmega328P speed grade at 3.3 V. The value is set explicitly in the Eagle source too, so the BOM as drawn builds a 3.3 V rail.",
+  "impact": "breaks function",
+  "on_board": "cannot tell",
+  "evidence": [
+   {
+    "url": "https://www.diodes.com/assets/Datasheets/AP63200-AP63201-AP63203-AP63205.pdf",
+    "quote": "3.3V: AP63203"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K04"
+ },
+ {
+  "board": "openevse-plus-v6-5-1",
+  "title": "Pilot op-amp IC1 LMV358 powered from +12V/-12V (5.5 V max part)",
+  "parts": [
+   "IC1",
+   "IC4"
+  ],
+  "nets": [
+   "+12V",
+   "Net-(IC1C-P$V-)"
+  ],
+  "what": "IC1 value LMV358 has pin 8 (V+) on +12V and pin 4 (V-) on Net-(IC1C-P$V-), the -12 V output of IC4 TC1044S pin 5 (charge-pump inverter of +12V), so 24 V across a part whose absolute maximum supply is 5.5 V. IC1A (pins 1-3) is the J1772 pilot generator driving /PILOT through R1. The v5.5 board used an LF353 in this position; v6.5.1 sets the value to LMV358 (Eagle part IC1 deviceset LMV358 device SOIC).",
+  "impact": "breaks function",
+  "on_board": "cannot tell",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lmv358.pdf",
+    "quote": "low-voltage (2.7 V to 5.5 V)"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K05"
+ },
+ {
+  "board": "bluescsi-v2-desktop-50pin",
+  "title": "74HC14 on +5F driven by 2.85-3.3 V logic (VT+ not guaranteed)",
+  "parts": [
+   "U8",
+   "R23",
+   "RP1"
+  ],
+  "nets": [
+   "oBSY",
+   "+5F",
+   "!oBSY"
+  ],
+  "what": "U8 74HC14 (BOM: Nexperia 74HC14D) has VCC pin 14 on +5F (TERMPWR/floppy 5 V after diode and polyfuse) but its inputs pins 1, 3, 9 are on oBSY, driven by RP1 Pico GPIO27 (3.3 V) and pulled up by R23 4.7k to +2V8 only. The HC14 positive-going threshold is guaranteed only below 3.13 V at VCC 4.5 V (4.2 V at 6 V), so the 2.85 V idle level is below the guaranteed threshold and 3.3 V has little or no guaranteed margin at ~4.7-5 V. U8 pin 4 (!oBSY) enables the LVT125 receivers (U13.10/13, U14.13, U15.13, U16.13) and pins 2/8 drive the activity LEDs.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc14.pdf",
+    "quote": "Positive switching threshold"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K06"
+ },
+ {
+  "board": "imac-g3-ivad-j20-adapter",
+  "title": "FT231XS VCCIO (pin 3) left floating: UART I/O cells unpowered",
+  "parts": [
+   "U3"
+  ],
+  "nets": [
+   "unconnected-(U3-VCCIO-Pad3)",
+   "Net-(JP4-B)",
+   "Net-(JP5-B)",
+   "Net-(JP1-B)"
+  ],
+  "what": "U3 FT231XS pin 3 (VCCIO) is on net unconnected-(U3-VCCIO-Pad3) with no other node; the PCB pad 3 also carries only that no-connect net. VCCIO is the supply for the UART/CBUS I/O cells (TXD pin 20 -> JP4 -> SERIAL_RX, RXD pin 4 <- JP5 <- SERIAL_TX, DTR pin 1 -> JP1/JP2 -> C7 auto-reset). Usual fix is VCCIO tied to 3V3OUT (pin 13, also left unconnected). With VCCIO floating, the USB-serial path the schematic note says is used to load firmware and configure the iMac does not work.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/assets/f/2/a/5/0/COM-27909_DS_FT231X.pdf",
+    "quote": "1V8 \u2013 3V3 supply for the IO cells"
+   },
+   {
+    "url": "https://cdn.sparkfun.com/assets/f/2/a/5/0/COM-27909_DS_FT231X.pdf",
+    "quote": "3V3 output at 50mA. May be used to power VCCIO."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K07"
+ },
+ {
+  "board": "imac-g3-ivad-j20-adapter",
+  "title": "FT231XS 3V3OUT (pin 13) has no decoupling capacitor",
+  "parts": [
+   "U3"
+  ],
+  "nets": [
+   "unconnected-(U3-3V3OUT-Pad13)"
+  ],
+  "what": "U3 pin 13 (3V3OUT, internal LDO output that powers the USB transceiver and the 1.5k D+ pull-up) is on unconnected-(U3-3V3OUT-Pad13) with no capacitor to GND; the datasheet says the LDO requires an external decoupling capacitor on this pin.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/assets/f/2/a/5/0/COM-27909_DS_FT231X.pdf",
+    "quote": "It requires an external decoupling capacitor to be attached to the 3V3OUT regulator output pin."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K08"
+ },
+ {
+  "board": "imac-g3-ivad-j20-adapter",
+  "title": "5V->3.3V TX divider wired wrong: R8 on the MCU side, J5 pin 5 gets undivided 5V",
+  "parts": [
+   "R7",
+   "R8",
+   "J5",
+   "U1"
+  ],
+  "nets": [
+   "/SERIAL_TX",
+   "Net-(J5-Pin_5)"
+  ],
+  "what": "Schematic note says R7/R8 form a divider so the ATmega TX can drive a 3.3V port such as a Raspberry Pi. As wired, R7 (10k) runs from /SERIAL_TX (U1.31 PD1) to Net-(J5-Pin_5), and R8 (5.1k) runs from /SERIAL_TX to GND (R8.1 /SERIAL_TX, R8.2 GND; same in the PCB). The tap at J5.5 has no resistor to ground, so J5.5 sits at the full 5V TX level through 10k and R8 only loads the MCU pin (about 1 mA). R8 should go from Net-(J5-Pin_5) to GND.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/qbancoffee/imac_g3_ivad_board_init/blob/af7c43ab8062c097aa8c219ddca78ca7661860ff/schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_sch",
+    "quote": "This voltage divider will allow the\\nMCU directly send serial data to\\na 3.3V serial port like on the Raspberry\\nPi."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "netlist reasoning",
+  "id": "K09"
+ },
+ {
+  "board": "sparkfun-wav-trigger-pro",
+  "title": "PCM5100 output RC uses 10k series resistors: about 7 kHz low-pass on line out",
+  "parts": [
+   "R21",
+   "R22",
+   "C23",
+   "C24",
+   "U5"
+  ],
+  "nets": [
+   "Net-(U5-OUTL)",
+   "Net-(U5-OUTR)",
+   "LOUT",
+   "ROUT"
+  ],
+  "what": "U5.6 OUTL -> R21 10k -> LOUT (C23 2200pF to GNDA, J8.1) and U5.7 OUTR -> R22 10k -> ROUT (C24 2200pF, J8.3). TI's recommended output filter is 470 ohm + 2.2nF (-3 dB near 153 kHz). With 10k + 2.2nF the corner is 1/(2*pi*10k*2.2nF) = 7.2 kHz, so the stereo line output loses treble (about -9 dB at 20 kHz). With the 10k load the datasheet assumes, the level also drops by half. Same values in every schematic revision and in the PCB.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/pcm5100.pdf",
+    "quote": "Output load is 10k\u03a9, with 470\u03a9 output resistor and a 2.2nF shunt capacitor (see recommended output filter)."
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/pcm5100.pdf",
+    "quote": "The RC settings below offer a \u20133dB filter point at 153kHz (approx)"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K10"
+ },
+ {
+  "board": "sparkfun-wav-trigger-pro",
+  "title": "TPD3S014 load switch IN pin has no bypass capacitor",
+  "parts": [
+   "U1",
+   "J1",
+   "D2"
+  ],
+  "nets": [
+   "VIN"
+  ],
+  "what": "U1 TPD3S014 pin 3 (IN) is on net VIN, which holds only D2 anode, J1.1 and U1.3: no capacitor. TI recommends at least 0.1uF ceramic from IN to GND close to the device. This switch feeds VBUS to the USB-C port in host mode, through JP3.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tpd3s014.pdf",
+    "quote": "A minimum of 0.1 \u00b5F is always recommended on the IN pin."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K11"
+ },
+ {
+  "board": "lumenpnp-mobo",
+  "title": "3.3 V MCU drives SN74LVC2G34 powered at 5 V: input below VIH(min)",
+  "parts": [
+   "U18",
+   "U5"
+  ],
+  "nets": [
+   "TOP_LIGHT",
+   "/Lighting/BTM_LIGHT",
+   "+5V"
+  ],
+  "what": "U18 SN74LVC2G34 (ring-light data buffer) has U18.5 VCC on +5V. Its inputs U18.1 (1A, net TOP_LIGHT) and U18.3 (2A, net /Lighting/BTM_LIGHT) come straight from U5 PC8 (pin 65) and PC7 (pin 64), whose high level is at most 3.3 V (U5 VDD on +3.3V). At VCC = 4.5-5.5 V the LVC input needs VIH >= 0.7 x VCC = 3.5 V, so a 3.3 V high is below the guaranteed threshold. The level shifter only works because the typical threshold is near VCC/2. A 74HCT/AHCT/LV1T part would meet spec.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/sn74lvc2g34.pdf",
+    "quote": "VCC = 4.5V to 5.5V 0.7 \u00d7 VCC"
+   },
+   {
+    "url": "https://github.com/opulo-inc/lumenpnp/issues/631",
+    "quote": "(.7 * VCC) = 3.5V minimum"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K12"
+ },
+ {
+  "board": "lumenpnp-mobo",
+  "title": "Buzzer and fan MOSFET gates have no pull-down (float during MCU reset/boot)",
+  "parts": [
+   "Q5",
+   "Q6",
+   "R53",
+   "R71"
+  ],
+  "nets": [
+   "Net-(Q5-G)",
+   "Net-(Q6-G)",
+   "/Microcontroller/BUZZER",
+   "/Microcontroller/FAN"
+  ],
+  "what": "Q5 (AO3400A, buzzer BZ1 low-side) gate net Net-(Q5-G) = Q5.1 + R53.2 only. Q6 (AO3400A, fan J15 low-side) gate net Net-(Q6-G) = Q6.1 + R71.2 only. The gates reach U5 PA7 (pin 32) and PE2 (pin 1) only through series resistors, with no resistor to GND. The four other identical low-side switches on the board (Q1-Q4) each have a 10k gate pull-down (R42/R44/R46/R48). STM32F4 GPIOs are floating inputs during and after reset, so the buzzer and fan gates float until firmware configures the pins: during reset, DFU or a firmware hang the buzzer can sound or the FET can sit half-on.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.st.com/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf",
+    "quote": "During and just after reset, the alternate functions are not active and the I/O ports are configured in input floating mode."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning",
+  "id": "K13"
+ },
+ {
+  "board": "epdiy-v7",
+  "title": "TPS65185 WAKEUP/PWRUP/VCOM_CTRL float at power-up (driven only by PCA9535, no pull-downs)",
+  "parts": [
+   "U3",
+   "U2"
+  ],
+  "nets": [
+   "/TPS_WAKEUP",
+   "/TPS_PWRUP",
+   "/TPS_VCOM_CTRL"
+  ],
+  "what": "The e-paper high-voltage PMIC's control inputs U3.5 (WAKEUP, net /TPS_WAKEUP), U3.21 (PWRUP, net /TPS_PWRUP) and U3.12 (VCOM_CTRL, net /TPS_VCOM_CTRL) connect only to U2 PCA9535 IO1_5/IO1_3/IO1_4 (pins 18/16/17); each net has just those two nodes and no resistor. The PCA9535 (unlike the PCA9555) has no internal I/O pull-ups and powers up with every port as an input. The TPS65185 inputs have only a 1 uA bias current and a 1.2 V VIH, with no internal pull-down. From power-up until ESP32 firmware writes the expander's configuration, the enables of the +22/-20/+-15 V panel rails and VCOM are undefined.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.nxp.com/docs/en/data-sheet/PCA9535_PCA9535C.pdf",
+    "quote": "The PCA9535 is identical to the PCA9555 except for the removal of the internal I/O pull-up resistor"
+   },
+   {
+    "url": "https://www.nxp.com/docs/en/data-sheet/PCA9535_PCA9535C.pdf",
+    "quote": "At reset, the device's ports are inputs."
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tps65185.pdf",
+    "quote": "Wake up pin (active high). Pull this pin high to wake up from sleep mode."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K14"
+ },
+ {
+  "board": "inkplate-2",
+  "title": "CH340C powered at 5 V drives the 3.3 V ESP32 RXD0 (level mismatch)",
+  "parts": [
+   "U2",
+   "R9",
+   "U1"
+  ],
+  "nets": [
+   "VUSB",
+   "CP-TXD",
+   "RXD"
+  ],
+  "what": "U2 CH340C has U2.16 VCC on VUSB (5 V) with U2.4 V3 decoupled by C6, which is its 5 V mode. Its TXD output (U2.2, net CP-TXD) swings to VCC-0.5 = 4.5 V or more and reaches U1.34 RXD0 of the ESP32-WROVER (3.3 V) through only R9 1k (net RXD), above the ESP32's VIH max of VDD+0.3 = 3.6 V. About 1 mA is injected into the ESP32 pin clamp whenever the UART idles high. The DTR#/RTS# emitters of Q2/Q3 are likewise at 5 V levels. Running the CH340C at 3.3 V (V3 tied to VCC, as on epdiy-v7) avoids it.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/datasheets/Dev/Arduino/Other/CH340DS1.PDF",
+    "quote": "Output Voltage HIGH (output 3mA current)"
+   },
+   {
+    "url": "https://cdn.sparkfun.com/datasheets/Dev/Arduino/Other/CH340DS1.PDF",
+    "quote": "VCC-0.5"
+   },
+   {
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+    "quote": "High-level input voltage 0.75 \u00d7 VDD \u2014 VDD + 0.3"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K15"
+ },
+ {
+  "board": "inkplate-2",
+  "title": "MCP73831 VDD bypass is 100 nF, datasheet minimum 4.7 uF",
+  "parts": [
+   "U3",
+   "C5"
+  ],
+  "nets": [
+   "VUSB"
+  ],
+  "what": "U3 MCP73831 VDD (U3.4) is on net VUSB, whose only capacitor is C5 100n (VUSB also feeds U2.16, R5, R11, the Q1 gate and D2 anode; the 10 uF parts C8/C9 sit after D2 on VIN). The datasheet requires at least 4.7 uF on VDD. With only 100 nF, a USB hot-plug on a long cable can ring well above 5 V at the charger input.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+    "quote": "Bypass to VSS with a minimum of 4.7 \u00b5F."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K16"
+ },
+ {
+  "board": "inkplate-2",
+  "title": "MCP73831 VBAT output capacitor 2.2 uF, datasheet minimum 4.7 uF",
+  "parts": [
+   "U3",
+   "C7"
+  ],
+  "nets": [
+   "VBAT"
+  ],
+  "what": "U3.3 VBAT (net VBAT) has only C7 2u2 (0603) to GND; the other nodes are PAD1 and the Q1 drain. The datasheet asks for at least 4.7 uF on VBAT for constant-voltage loop stability with the battery disconnected or connected through inductive leads. 2.2 uF X5R 0603 is less than half the minimum before DC-bias derating.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+    "quote": "Bypass to VSS with a minimum of 4.7 \u00b5F to ensure loop stability when the battery is disconnected."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K17"
+ },
+ {
+  "board": "millennium-payphone-v6",
+  "title": "Raspberry Pi 3.3 V GPIO wired directly to 5 V Arduino Micro SPI/SS pins (no level shifting); A1 SS/PB0 is actively driven to 5 V",
+  "parts": [
+   "A3",
+   "A1"
+  ],
+  "nets": [
+   "ss",
+   "mosi",
+   "miso",
+   "sck"
+  ],
+  "what": "Net ss joins A1 pin SS (Arduino Micro D17 = ATmega32U4 PB0) directly to A3 pin 37 (Pi GPIO26); nets mosi (A1 MOSI <-> A3 pin 19 GPIO10), miso (A1 MISO <-> A3 pin 21 GPIO9) and sck (A1 SCK <-> A3 pin 23 GPIO11) are also direct, with no series resistor or level shifter. A1 runs at 5 V (A1 5V and VIN on 5V_MAIN). PB0 is the Micro's RX LED pin: the Arduino core (variant arduino:micro, used by this project's boards.txt) sets PB0 as an output in TX_RX_LED_INIT and drives it high (RXLED1) whenever USB data is received, e.g. every time the Pi flashes the keypad Arduino over USB with pi_flash.sh. That puts a 5 V push-pull output straight onto Pi GPIO26, which nothing on the Pi uses (it stays an input). The MISO line likewise carries 5 V whenever the AVR drives it. The project's own DESIGN_OPTIONS.md says a Pi-to-Arduino link needs level shifting.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "quote": "Raspberry Pi GPIO pins operate at 3.3 V and aren\u2019t 5 V tolerant."
+   },
+   {
+    "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "quote": "Never apply 5 V directly to a GPIO pin because this can cause permanent damage to your Raspberry Pi\u2019s SoC."
+   },
+   {
+    "url": "https://github.com/arduino/ArduinoCore-avr/blob/master/variants/micro/pins_arduino.h",
+    "quote": "#define TX_RX_LED_INIT\tDDRD |= (1<<5), DDRB |= (1<<0), TXLED0, RXLED0"
+   },
+   {
+    "url": "https://github.com/arduino/ArduinoCore-avr/blob/master/variants/leonardo/pins_arduino.h",
+    "quote": "RXLED,SS/PCINT0"
+   },
+   {
+    "url": "https://github.com/kmatzen/millennium/blob/9e16d34bd07b841091315992c9829d00ae7aebd2/pcb/DESIGN_OPTIONS.md",
+    "quote": "Level shifting required: Pi = 3.3V, Arduino Micro = 5V."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K18"
+ },
+ {
+  "board": "millennium-payphone-v6",
+  "title": "Reverse-polarity P-FET Q1 fitted backwards (source on the supply side), so its body diode conducts when the input is reversed",
+  "parts": [
+   "Q1",
+   "F1",
+   "U1"
+  ],
+  "nets": [
+   "Net-(Q1-S)",
+   "BOOST_IN+",
+   "5V_MAIN"
+  ],
+  "what": "Q1 (AO3401A P-channel, SOT-23 pad 1 = G, 2 = S, 3 = D) has pin 1 G on GND, pin 2 S on Net-(Q1-S) (from 5V_MAIN through F1) and pin 3 D on BOOST_IN+ (U1 XL6009 IN+). A P-FET reverse-polarity guard must have its drain on the input and its source on the load. In this orientation the body diode (anode at drain, cathode at source) is forward-biased when the input is reversed, so U1 still sees about -4.3 V; the guard only works the right way round. The README says Q1 is on the incoming rail and that its body diode conducts in normal operation, which is true only for the drain-to-input orientation. In the netlist Q1/F1 also sit only on the boost branch: 5V_MAIN feeds both Arduinos, the Pi and U2 directly. Q1 therefore protects nothing. The board still powers up normally.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/kmatzen/millennium/blob/9e16d34bd07b841091315992c9829d00ae7aebd2/pcb/README.md",
+    "quote": "The MOSFET's body diode conducts during normal operation with near-zero voltage drop, and blocks current when polarity is reversed."
+   },
+   {
+    "url": "https://github.com/kmatzen/millennium/blob/9e16d34bd07b841091315992c9829d00ae7aebd2/pcb/BUILD_polarity.md",
+    "quote": "| `Q1` | AO3401A | SOT-23 | 1 | G  (gate) | `GND` |"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning",
+  "id": "K19"
+ },
+ {
+  "board": "cynthion",
+  "title": "FPGA core regulator U4 is a 1.15 V part whose tolerance exceeds the ECP5 VCC recommended maximum of 1.155 V",
+  "parts": [
+   "U4",
+   "IC1"
+  ],
+  "nets": [
+   "+1V1"
+  ],
+  "what": "U4 is TCR2EF115,LM(CT (1.15 V nominal). Its pin 5 VOUT drives +1V1, which feeds the IC1 LFE5U-12F core pins G6, G7, G9, L8, L9 and L10 (VCC). The Toshiba output tolerance below 1.8 V is \u00b118 mV, so the output can be 1.132 to 1.168 V. The ECP5 (non-5G) recommended VCC range is 1.045 to 1.155 V, so worst case is up to 13 mV over the recommended maximum. That is still far below the 1.32 V absolute maximum. A schematic note shows the 1.15 V choice is deliberate ('a compromise between performance and power consumption'), and a 1.10 V part, TCR2EF11, exists in the same series.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://toshiba.semicon-storage.com/info/docget.jsp?did=13794",
+    "quote": "VOUT < 1.8 V -18 \u2015 +18 mV"
+   },
+   {
+    "url": "https://www.latticesemi.com/view_document?document_id=50461",
+    "quote": "VCC2 Core Supply Voltage ECP5 1.045 1.155 V"
+   },
+   {
+    "url": "https://github.com/greatscottgadgets/cynthion-hardware/commit/02081f8e",
+    "quote": "Operating the +1V1 rail at 1.15 V"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K20"
+ },
+ {
+  "board": "butterstick-r1-0",
+  "title": "LM74700 ideal-diode MOSFET Q4 fitted reversed (drain on ANODE/input, source on CATHODE/output)",
+  "parts": [
+   "Q4",
+   "U19",
+   "J7",
+   "U18"
+  ],
+  "nets": [
+   "Net-(J7-Pin_1)",
+   "Net-(Q4-S)",
+   "Net-(Q4-G)"
+  ],
+  "what": "Aux 5V input path: Net-(J7-Pin_1) = J7.1, U19.6(ANODE), U19.3(EN), Q4.3(D); Net-(Q4-S) = Q4.2(S), U19.4(CATHODE), U18.2(IN2), C143, R95. The LM74700 datasheet requires ANODE on the MOSFET source and CATHODE on the drain; here it is the other way round. The PCB pads agree (Q4 pad 3 = drain tab on the J7/ANODE net, pads 2 = the three source pins on the U18 IN2 net), so the N-MOSFET body diode points from the board side back to the aux input. Forward conduction still works through the channel, but the reverse-current and reverse-polarity blocking that U19/Q4 exist for is lost: a reversed or lower-voltage source on J7 gets current through the body diode (and with ECN_001, which replaces U18 by a 0R shorting IN1/IN2 to OUT, USB VBUS back-feeds J7 directly).",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lm74700-q1.pdf",
+    "quote": "Anode of the diode and input power. Connect to the source of the external N-channel"
+   },
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/lm74700-q1.pdf",
+    "quote": "Cathode of the diode. Connect to the drain of the external N-channel MOSFET"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K21"
+ },
+ {
+  "board": "butterstick-r1-0",
+  "title": "No pull-up resistors on the SYZYGY I2C bus (SCL/SDA) shared by the three pod ports",
+  "parts": [
+   "U4",
+   "J3",
+   "J4",
+   "J5"
+  ],
+  "nets": [
+   "/FPGA-MISC/I2C0.SCL",
+   "/FPGA-MISC/I2C0.SDA"
+  ],
+  "what": "/FPGA-MISC/I2C0.SCL connects only J3.1, J4.1, J5.1 and U4.E14; /FPGA-MISC/I2C0.SDA only J3.3, J4.3, J5.3 and U4.C14. No resistor to +3V3 on either net in the netlist or the PCB. The SYZYGY spec puts the I2C pull-ups on the carrier (pods only carry the pMCU), so the DNA/SmartVIO bus relies on the ECP5 weak internal pull-ups, which are far too weak for I2C rise-time limits with three connectors on the bus.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://syzygyfpga.io/wp-content/uploads/2023/09/Syzygy-Specification-V1p1p1.pdf",
+    "quote": "Pull-up resistors for the SDA and SCL signals must be"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K22"
+ },
+ {
+  "board": "sparkfun-openscale-iot",
+  "title": "CH340C runs from 5 V and drives its 5 V TXD straight into the ESP32 RXD0 pin (3.3 V part)",
+  "parts": [
+   "U5",
+   "U6",
+   "D1"
+  ],
+  "nets": [
+   "5V",
+   "ESP3{slash}RX0"
+  ],
+  "what": "U5 (CH340C) VCC pin 16 is on net 5V (V3 pin 4 only has C15 to GND, i.e. the datasheet's 5 V mode). Net ESP3{slash}RX0 joins U5.2(TXD) directly to U6.30(RXD0/IO3) with only the RX LED D1 cathode on it (D1 anode goes through R4/JP6 to 3.3V, so it is reverse biased and does not clamp). At VCC = 5 V the CH340 TXD high level is VCC-0.6 V or more (at least 4.4 V), above the ESP32's VDD+0.3 V (3.6 V) input limit, so every idle-high UART line drives current into the ESP32 IO3 clamp. The board's other 5 V interface (J10) does use NMOS level shifters (Q5/Q6), which this path lacks.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://cdn.sparkfun.com/assets/5/0/a/8/5/CH340DS1.PDF",
+    "quote": "Output high voltage(2mA sourced current)"
+   },
+   {
+    "url": "https://cdn.sparkfun.com/assets/5/0/a/8/5/CH340DS1.PDF",
+    "quote": "When using 5V power supply, the VCC pin connects 5V power"
+   },
+   {
+    "url": "https://github.com/sparkfun/SparkFun_OpenScale_IoT/blob/291b0caf62d066276d4d462e53c16f7ce82b064f/docs/assets/component_documentation/esp32-pico-mini-02_datasheet_en.pdf",
+    "quote": "VDD1 + 0.3"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K23"
+ },
+ {
+  "board": "lamp-control",
+  "title": "LED+ terminal (J5.1) is not connected to the 12 V supply; lamp LED can never be powered",
+  "parts": [
+   "J5",
+   "Q2",
+   "J4",
+   "D1"
+  ],
+  "nets": [
+   "LED+",
+   "LED-",
+   "VIN"
+  ],
+  "what": "Net LED+ contains only J5 pin 1 (no other node). The lamp LED is switched low-side by Q2 (BSS138, pin 3 D -> LED-, J5.2), so its anode must go to the 12 V input (VIN, J4.1/D1.2). The global label LED+ is placed once in the schematic and never tied to VIN; the PCB has no track or zone on net LED+. The previous revision (Rev D, b85c115) had the LED connector pin 1 on +12V; the 'Simplify design' rework lost that connection.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://github.com/Indemnity83/lamp-control/blob/a13162a99fe62300566db2bb241e0a9c3831e382/README.md",
+    "quote": "Handles low\u2011side PWM dimming of the 12V lamp load"
+   },
+   {
+    "url": "https://github.com/Indemnity83/lamp-control/blob/b85c1159ae93007b4ddb9ad7630c03b4fa6ba5ec/Lamp%20Circuit.kicad_pcb",
+    "quote": "(net 2 \"+12V\")"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "netlist reasoning",
+  "id": "K24"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "title": "USB3315C RESETB left floating in the reference build (no pull-up)",
+  "parts": [
+   "IC1",
+   "J11"
+  ],
+  "nets": [
+   "RST"
+  ],
+  "what": "IC1 (USB3315C) pin 22 RESETB is on net RST, whose only other node is J11 pin 2. There is no pull-up to VDDIO. The README says J11 pin 2 RESET is 'not used in the reference build', so RESETB floats. The datasheet states RESETB has no internal resistor and must be driven at all times or tied to VDDIO; when low the PHY is suspended with I/O tri-stated.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/3315.pdf",
+    "quote": "A pull-down resistor is not present on the RESETB pin and therefore the Link must drive the RESETB pin to the desired state at all times"
+   },
+   {
+    "url": "https://github.com/Kcctech-git/Antimner_S9_HatBoard/blob/9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797/README.md",
+    "quote": "Optional; not used in the reference build"
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K25"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "title": "HDMI source does not supply +5V on connector pin 18",
+  "parts": [
+   "J13",
+   "TP6"
+  ],
+  "nets": [
+   "Net-(J13-+5V)",
+   "Net-(J13-HPD)"
+  ],
+  "what": "J13 (HDMI-A) pin 18 (+5V) is on Net-(J13-+5V), whose only other node is test point TP6; no 5 V source feeds it (+5V from U1 is available on the board). An HDMI source must provide +5V power; sinks use it to detect the source, power the EDID and pull HPD high. Without it many displays will not detect the input. HPD/DDC also go only to test points.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/document-viewer/lit/html/SNLS458B/hot-plug-detect-hpd-snls4523877",
+    "quote": "The source initiates the connection by first providing the 5-V power signal through the HDMI interface."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K26"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "title": "USB-C receptacle CC1/CC2 shorted together with no Rd/Rp; device mode over USB-C cannot attach",
+  "parts": [
+   "J14",
+   "IC1",
+   "D1"
+  ],
+  "nets": [
+   "Net-(D1-LINE-2)"
+  ],
+  "what": "J14 A5 (CC1) and B5 (CC2) are tied together and only to IC1 pin 1 (ID) and TVS D1 pins 1/2; no 5.1k Rd or Rp resistor exists. The README advertises USB host/device. A Type-C host (C-to-C cable) only sources VBUS after it detects Rd on CC, so the board can never be powered/enumerated as a device from a Type-C host; ID's internal 100k pull-up is not a valid Rp either.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/document-viewer/lit/html/SLVSE24C/detecting-a-connection-slvscr16609",
+    "quote": "A Sink advertises Rd on both its CC pins (CC1 and CC2)."
+   },
+   {
+    "url": "https://github.com/Kcctech-git/Antimner_S9_HatBoard/blob/9731bc3ebcd0f5dd78b98c2aee9c98c7d7986797/README.md",
+    "quote": "Utilize USB host/device support through the PS-side ULPI PHY"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K27"
+ },
+ {
+  "board": "antminer-s9-hat",
+  "title": "CDDFN10-0524P second ground pin (pin 8) has no pad/connection",
+  "parts": [
+   "D1",
+   "D6",
+   "D7"
+  ],
+  "nets": [
+   "GND"
+  ],
+  "what": "Bourns CDDFN10-0524P has two ground pins (3 and 8). The symbol/footprint used for D1, D6, D7 has pads 1-7, 9, 10 only; pin 8 is absent from the netlist and the PCB footprint, so only pin 3 grounds each array, raising ground impedance of the ESD return path on the TMDS and USB lines.",
+  "impact": "minor",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.bourns.com/docs/Product-Datasheets/CDDFN10-0524P.pdf",
+    "quote": "24 = 2 Ground / 4 Data Lines"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K28"
+ },
+ {
+  "board": "diybms-v4-controller",
+  "title": "TCA6416A P-port sources ~15 mA into SSR LEDs, above 10 mA recommended IOH",
+  "parts": [
+   "U3",
+   "R18",
+   "U9",
+   "R25",
+   "U12"
+  ],
+  "nets": [
+   "/RELAY3_SSR",
+   "/RELAY4_SSR",
+   "Net-(R18-Pad1)",
+   "Net-(R25-Pad1)"
+  ],
+  "what": "U3 P6 (pin 10) /RELAY3_SSR and P7 (pin 11) /RELAY4_SSR drive the LT219-1 SSR input LEDs (U9/U12 pin1, pin2 GND) through only R18/R25 = 220 ohm, with VCCP = FUSED5V. (5 V - 1.2 V LED Vf - ~0.5 V output drop)/220 = ~15 mA, above the TCA6416A recommended IOH max of 10 mA per P-port.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.ti.com/lit/ds/symlink/tca6416a.pdf",
+    "quote": "High-level output current"
+   },
+   {
+    "url": "https://www.lcsc.com/product-detail/C2691601.html",
+    "quote": "Forward voltage: 1.2 V"
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet",
+  "id": "K29"
+ },
+ {
+  "board": "abn6502-sbc",
+  "title": "6502 SO (Set Overflow) input pin 38 left floating",
+  "parts": [
+   "U2"
+  ],
+  "nets": [
+   "unconnected-(U2-~{SO}-Pad38)"
+  ],
+  "what": "U2 (R6502) pin 38 ~SO is unconnected (no pull-up). A falling edge on SO sets the V flag, so a floating SO can corrupt the overflow flag and BVC/BVS branches. WDC's NMOS/CMOS comparison states unused input-only pins must be tied to VDD for both NMOS 6502 and 65C02; RDY/IRQ/NMI on this board are pulled up but SO is not.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://www.westerndesigncenter.com/wdc/documentation/w65c02s.pdf",
+    "quote": "Must be tied to VDD."
+   },
+   {
+    "url": "https://www.westerndesigncenter.com/wdc/documentation/w65c02s.pdf",
+    "quote": "The following inputs, if not used, must be pulled to the high state: RDY, IRQB, NMIB, BE and SOB."
+   }
+  ],
+  "confidence": "high",
+  "how_known": "datasheet",
+  "id": "K30"
+ }
+]

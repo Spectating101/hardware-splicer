@@ -1,0 +1,253 @@
+[
+ {
+  "id": "F01",
+  "board": "aveflex",
+  "pass": "model_read",
+  "title": "Encoder digital inputs and I2C control pins are all unconnected",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F02",
+  "board": "blinkekatze",
+  "pass": "power",
+  "title": "16 SK6812 LEDs powered from the BQ24295 PMID pin, which is not a regulated load rail",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F03",
+  "board": "gb-live32",
+  "pass": "model_read",
+  "title": "ICSP header VPP/PGC/PGD go to ICD-only pins, not MCLR/RB6/RB7",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F04",
+  "board": "icepi-zero",
+  "pass": "power",
+  "title": "Three USB-C VBUS pins and the GPDI 5 V pin tied directly onto one +5V rail with no isolation",
+  "hs": "decide on the bench",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F05",
+  "board": "icepi-zero",
+  "pass": "input_overdriven",
+  "title": "U6 on 5 V drives U1 on 3.3 V",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F06",
+  "board": "ligra",
+  "pass": "power",
+  "title": "Q1 emitter-base junction is reverse-biased far beyond its rating when external VBUS is the source",
+  "hs": "unconfirmed",
+  "judge": "real defect"
+ },
+ {
+  "id": "F07",
+  "board": "ligra",
+  "pass": "power",
+  "title": "AL8843 LED driver VIN can be below its 6 V minimum on USB power",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F08",
+  "board": "mackerel-10-v1",
+  "pass": "model_read",
+  "title": "DS1233 reset supervisor pinout appears wrong for the TO-92 package",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F09",
+  "board": "mlab-ism01",
+  "pass": "power",
+  "title": "BC817 LED drivers have no base resistor, so the jumper puts a ~80 mA base current load on the MCU pin",
+  "hs": "unconfirmed",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F10",
+  "board": "openfc-hvc-cpu-07",
+  "pass": "power",
+  "title": "CPU /RST has no pull-up, so the CPU may never leave reset",
+  "hs": "cleared: schematic only",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F11",
+  "board": "openfc-hvc-cpu-07",
+  "pass": "missing_from_board",
+  "title": "41 fitted parts in the schematic with no footprint on the PCB",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F12",
+  "board": "openksk-ksk1200a",
+  "pass": "model_read",
+  "title": "Q503 base is grounded while its emitter is a logic output, so it can never conduct",
+  "hs": "unconfirmed",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F13",
+  "board": "openksk-ksk1200a",
+  "pass": "model_read",
+  "title": "IC101 VCKI input left floating",
+  "hs": "unconfirmed",
+  "judge": "cannot tell"
+ },
+ {
+  "id": "F14",
+  "board": "openksk-ksk1200a",
+  "pass": "model_read",
+  "title": "IC103 DIRC input left floating",
+  "hs": "unconfirmed",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F15",
+  "board": "otter-iron",
+  "pass": "model_read",
+  "title": "ESD clamp U1 supply pin on +3V3 while it protects the CC lines",
+  "hs": "unconfirmed",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F16",
+  "board": "pc10-iii-rev6c",
+  "pass": "model_read",
+  "title": "U110 second flip-flop: Q and ~Q outputs tied together on INTFIX, which U101 INT also drives",
+  "hs": "decide on the bench",
+  "judge": "real defect"
+ },
+ {
+  "id": "F17",
+  "board": "pc10-iii-rev6c",
+  "pass": "power",
+  "title": "Battery tied straight to the VCC rail through a 470 ohm resistor, with no blocking diode",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F18",
+  "board": "pc10-iii-rev6c",
+  "pass": "power",
+  "title": "+12V backfeeds the +5V VCC rail through R401 and CR401/CR402",
+  "hs": "unconfirmed",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F19",
+  "board": "retrowifimodem",
+  "pass": "power",
+  "title": "3.3 V LDO output capacitance below the L4931's stability minimum",
+  "hs": "unconfirmed",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F20",
+  "board": "seganomad-main",
+  "pass": "model_read",
+  "title": "Open-collector /VRES (68000 RESET) has no pull-up",
+  "hs": "unconfirmed",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F21",
+  "board": "seganomad-main",
+  "pass": "model_read",
+  "title": "68000 /HALT has no pull-up",
+  "hs": "unconfirmed",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "K16",
+  "kind": "hunter",
+  "judge": "cannot tell"
+ },
+ {
+  "id": "K07",
+  "kind": "hunter",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K09",
+  "kind": "hunter",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K08",
+  "kind": "hunter",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "K12",
+  "kind": "hunter",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K10",
+  "kind": "hunter",
+  "judge": "real defect"
+ },
+ {
+  "id": "K13",
+  "kind": "hunter",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "K11",
+  "kind": "hunter",
+  "judge": "real defect"
+ },
+ {
+  "id": "K03",
+  "kind": "hunter",
+  "judge": "not a defect"
+ },
+ {
+  "id": "K06",
+  "kind": "hunter",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K04",
+  "kind": "hunter",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K05",
+  "kind": "hunter",
+  "judge": "real defect"
+ },
+ {
+  "id": "K15",
+  "kind": "hunter",
+  "judge": "real defect"
+ },
+ {
+  "id": "K14",
+  "kind": "hunter",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K01",
+  "kind": "hunter",
+  "judge": "real defect"
+ },
+ {
+  "id": "K02",
+  "kind": "hunter",
+  "judge": "reduced margin"
+ },
+ {
+  "note": "matches: K01=F16; real defects total 6 (F06, F16/K01, K05, K10, K11, K15); HS raised 2"
+ }
+]

@@ -1,0 +1,180 @@
+[
+ {
+  "id": "F28",
+  "board": "scopetrex",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "No contention on a built board: the crystal (Y201, plain 68A09) and the X201+74LS112 quadrature clock (68A09E, where E/Q are inputs) are documented alternative build options, and each BOM leaves the other set out.",
+  "schematic_evidence": "/Q: U206.35 Q, U209.5 Q, U209.11 J; /ER: U206.34 E, U209.9 Q, U209.2 K, R216.2; Net-(U206-XTAL): Y201.1, C210.1, U206.39; Net-(X201-OUT): X201.5, R227.2. Schematic text notes: '6809E: Remove Y201, C222, C210, R209, R210 Install wire jumper at C210.' and '6809E: Add these parts'.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Scopetrex_6809.csv (plain 6809 build): 'U206,MC68A09 or MC68B09', 'U209,DNI', 'X201,DNI', 'R227,DNI', 'Y201,6MHz'. Scopetrex_6809E.csv: 'U206,MC68A09E or MC68B09E', 'U209,74LS112', 'X201,6MHz', 'Y201,DNI', 'C222,DNI', 'C210,Wire jumper'. So U209 is never fitted when U206 drives E/Q.",
+  "public_evidence": "README at the ref: 'Works with a 68A09/68B09 or the more common 68A09E/68B09E' and 'There are two separate bills of materials'. The ref is the repo's latest commit; no issue about clocking."
+ },
+ {
+  "id": "F29",
+  "board": "scopetrex",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "C104 is oriented correctly: + on GND (0 V) and - on the negative converter output (about -13 V), so it is forward-biased. The claim reverses the polarity rule.",
+  "schematic_evidence": "C104 (470uF, CAPAE500P1000X1500) pin1 GND, pin2 Net-(D101-A). Net-(D101-A): D101.2 A (1N5819, K on /power/LX), U101.4 GND (MC34063 'GND' pin, inverting topology), U102.2 VI (negative regulator input producing -5VA), C101/C103/R102/R106. So Net-(D101-A) is the negative raw rail.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB: C104 pad 1 is the rect (+) pad on net GND, pad 2 round on the negative net (Net-(C101-Pad1) in the PCB, same net). BOM: C104 470uF 80-ESL477M025AH9AA fitted.",
+  "public_evidence": "Assembled board photographed in README (images/scopetrex.png); no issue about C104."
+ },
+ {
+  "id": "F30",
+  "board": "scopetrex",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "C122 is oriented correctly for a negative rail: + on GND, - on -12VA. No reverse bias.",
+  "schematic_evidence": "C122 (220uF, CAPAE250P630X1100) pin1 GND, pin2 -12VA. -12VA: C122.2, C302.2, C303.1, DZ102.2 A, R106.1, U301.3 VEE.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB: C122 pad 1 rect (+) on GND, pad 2 round on -12VA. BOM: C122 220uF 647-UVY1E221MED1TD fitted.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "F31",
+  "board": "scopetrex",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "C213 is oriented correctly for a negative rail: + on GND, - on -5VA. Footprint matches.",
+  "schematic_evidence": "C213 (100uF, CAPAE200P500X1100) pin1 GND, pin2 -5VA. -5VA is U102.3 VO (negative regulator output) feeding U302.7 VEE, U303.11 V-, U304.4 V-, U306.11 V-.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB: C213 pad 1 rect (+) on GND, pad 2 round on -5VA. BOM: C213 100uF 647-UVY1E101MDD1TD fitted.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "F32",
+  "board": "scopetrex",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "U205 (AY-3-8910) and U208 (AY-3-8912) are alternative sound-chip footprints; only one can be fitted. Their PCB footprints overlap physically, so a builder cannot fit both.",
+  "schematic_evidence": "/analog/CHA: U205.4 and U208.5; /SW0: U205.21 IOA and U208.14 IOA; both on the same BDIR/BC1/DA bus. Schematic text between them: '↑OR↓' and 'AY3-8910 (YM2149F) cheaper'.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB pad centres: U205 (DIP-40) rows at Y=84.58/99.82 mm, X 96.01-144.27; U208 (DIP-28) rows at Y=82.04/97.28, X 103.63-136.65. U208's pins sit inside U205's body outline, so the two parts are mutually exclusive. Both BOM CSVs list one line for each with no Mouser number; the README says to pick one.",
+  "public_evidence": "README: 'Works with the AY-3-8912 sound chip or the cheaper AY-3-8910/YM2149F'."
+ },
+ {
+  "id": "F33",
+  "board": "scopetrex",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "CB1 is unused and the W65C22S holds it with an internal bus-hold device, so it does not float. The claim's 'no internal pull' premise is wrong for this part.",
+  "schematic_evidence": "U207 (W65C22S6TPG) pin 18 CB1 -> unconnected-(U207-CB1-Pad18); pin 17 PB7 /~{RAMP}, pin 19 CB2 /~{BLANK}, pin 20 VDD +5V (standard 65C22 DIP-40 pinout, confirmed by pin number).",
+  "datasheet_evidence": {
+   "url": "https://www.westerndesigncenter.com/wdc/documentation/w65c22.pdf",
+   "quote": "All W65C22S pins except PHI2 have bus holding devices."
+  },
+  "built_board_evidence": "Both BOMs fit U207 W65C22S6TPG (Mouser 955-W65C22S6TPG-14), the S variant with bus hold. CB1 pad left open on the PCB.",
+  "public_evidence": "none (ref is the repo's latest commit; the 2024 IRQ fix did not touch CB1)."
+ },
+ {
+  "id": "F34",
+  "board": "sgb-plus-mbc5",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "The fitted X2 is a passive 25 MHz crystal (Abracon ABM8G) between the Si5351 XA and XB pins, so it needs no Vdd. The oscillator symbol is misleading, but pins 1 and 3 are the crystal terminals and pins 2 and 4 are only case/ground pads.",
+  "schematic_evidence": "X2 (symbol ASE-xxxMHz oscillator, footprint Oscillator_SMD_Abracon_ASE-4Pin_3.2x2.5mm): pin1 -> /GB domain/Clock Selection/XB, pin3 -> .../XA, pins 2 and 4 unconnected. U12 Si5351A pin2 XA, pin3 XB on the same nets.",
+  "datasheet_evidence": {
+   "url": "https://abracon.com/Resonators/ABM8G.pdf",
+   "quote": "ULTRA MINIATURE CERAMIC GLASS SEALED SMD CRYSTAL"
+  },
+  "built_board_evidence": "README BOM Group C: 'X2 | 25.000 MHz | 3.2mm x 2.5mm | Crystal Oscillator | https://mou.sr/3MAK5pD', which resolves to Mouser ABRACON ABM8G-25.000MHZ-4Y-T3 (a passive crystal). PCB X2 pads 1/3 on XB/XA, 2/4 unconnected.",
+  "public_evidence": "Board shown working in the README demo video; no issue about the clock."
+ },
+ {
+  "id": "F35",
+  "board": "sgb-plus-mbc5",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "U6 (donor F411A CIC) and U14 (PIC12F629 clone) are alternative lockout chips on stacked footprints at the same PCB position; only one is fitted.",
+  "schematic_evidence": "CIC_{0}: U6.1, U14.6; CIC_{1}: U6.2, U14.7; CIC_{2}: U6.8, U14.5; CIC_{3}: U6.7, U14.2. Both powered from +5V.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB: U6 (SSOP-18) at (135.7, 96.2) and U14 (SOIC-8) at (135.7, 96.19), the same spot, so both cannot be soldered. README BOM lists a single line: 'U6 | CIC / PIC12F629 | SSOP-18 / SOIC-8 | Lockout Chip | Donor Super Game Boy / https://mou.sr/4dSUh90' (Mouser PIC12F629-I/SN).",
+  "public_evidence": "none"
+ },
+ {
+  "id": "F36",
+  "board": "sgb-plus-mbc5",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "The pinout used (A=1, GND=2, B=3, Y=4, VCC=5, C=6) matches TI's SC-70 (DCK) pinout. The claim's pinout is wrong.",
+  "schematic_evidence": "U10 (74LVC1G332, SOT-363_SC-70-6): pin1 /GB domain/GB.~{CS}, pin2 GND, pin3 ~{CS}_{MBC}, pin4 ~{CS}_{RAM} (output Y), pin5 +5V, pin6 /GB domain/PHI.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74lvc1g332.pdf",
+   "quote": "2 GND G Ground ... 3 B I Input B ... 4 Y O Output Y"
+  },
+  "built_board_evidence": "BOM: SN74LVC1G332 via mou.sr/3XdbXoN, which resolves to SN74LVC1G332DCKR (SC-70). PCB pads match the netlist (pad 2 GND, pad 5 +5V).",
+  "public_evidence": "none"
+ },
+ {
+  "id": "F12",
+  "board": "inkplate-10",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "On the shipped board JP1 is open, and the SD rail is switched off at every hardware reset, so R45 cannot pull IO12 high at the strap sample. Only a user who bridges the documented JP1 'always-on SD' option would put IO12 at about 1 V (100k against the internal pull-down), which is undefined.",
+  "schematic_evidence": "SPI_MISO: U10.14 IO12, R45.1 (100k), K11.7 MISO, K26.1. R45.2 -> 3V3_MICROSD. 3V3_MICROSD fed by Q10 (PMOS) D; Q10 G = SD_ENABLE pulled to 3V3 by R40 100k (off by default) and driven via JP5 from U9 (PCAL6416A) P1_2. U9 ~RESET on net RST with U10.3 EN, so any EN/power-on reset resets the expander and turns the SD rail off. JP1: 3V3_MICROSD <-> 3V3.",
+  "datasheet_evidence": {
+   "url": "https://documentation.espressif.com/esp32_datasheet_en.pdf",
+   "quote": "MTDI = 0 (by default), VDD_SDIO pin is powered directly from VDD3P3_RTC."
+  },
+  "built_board_evidence": "PCB JP1 is two separate pads (3V3_MICROSD, 3V3), not bridged. BOM V1.3.1 lists JP1 SMD_JUMPER, R45 100k, Q10 PMOS, R40 100k fitted.",
+  "public_evidence": "Soldered docs (docs.soldered.com/inkplate/10/hardware/jumpers): JP1 default 'NO (not connected)'; 'When shorted, it keeps the microSD card powered at 3.3V at all times.' No IO12/boot issues found in the hardware or Arduino-library trackers. The ref is the latest hardware revision (V1.3.1)."
+ },
+ {
+  "id": "F13",
+  "board": "inkplate-10",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "True. The 5 V-supplied CH340C drives ESP32 RXD0 (>=4.5 V) through 1k. When the board is on, about 1 mA flows into the clamp and the pin sits above the ESP32's VIH max (VDD+0.3). With USB plugged in and the latch off, about 4 mA back-feeds the unpowered 3V3 rail. Not an absolute-maximum breach, and the product has shipped since 2020 without reports, but the clamp is stressed continuously. A salvaged or ESD-worn ESP32 is more likely to leak or latch up, and the partially powered 3V3 rail can upset power-on reset. A 3.3 V CH340 supply would remove the problem.",
+  "schematic_evidence": "U3 CH340C pin16 VCC = VUSB, pin4 V3 -> Net-(U3-V3) (cap, 5 V mode); pin2 TXD -> /CTRL & COMS/CH_TXD -> R24 1k -> RXD -> U10.34 RXD0. U10.2 VDD33 = 3V3. 3V3 derives from VIN, switched by Q9 (gate from U5 MC14093 latch SW_OUT_D); SW_IN fed from VUSB via D10, so CH340C stays powered while 3V3 is latched off.",
+  "datasheet_evidence": {
+   "url": "https://documentation.espressif.com/esp32_datasheet_en.pdf",
+   "quote": "VIH High-level input voltage 0.75 × VDD — VDD + 0.3 V"
+  },
+  "built_board_evidence": "PCB U3 pad 16 on VUSB, R24 1k between CH_TXD and RXD; BOM V1.3.1 fits U3 CH340C and R24 1k. CH340 datasheet: 'VOH VCC-0.5' and, for 3.3 V supply, 'the other circuit voltage which is connected with CH340 is no more than 3.3V' (https://cdn.sparkfun.com/datasheets/Dev/Arduino/Other/CH340DS1.PDF). The ESP32 absolute-maximum table lists only supply pins (-0.3 to 3.6 V), not IO pins.",
+  "public_evidence": "No issue found for 5 V UART or back-powering in the Soldered hardware or Arduino-library trackers. Library issue #271 (6COLOR: ESP32 not rebooting across a power-switch cycle) is unexplained and not tied to USB."
+ },
+ {
+  "id": "F05",
+  "board": "duet3-expansion-1hcl",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "TS30041 EN/SYNC has an internal pull-up that holds the buck enabled when the pin is left open. Floating it is the intended always-on use.",
+  "schematic_evidence": "U6 TS30041-M000QFNR (symbol TS30042, same pinout): pin9 EN_SYNC -> unconnected-(U6-EN_SYNC-Pad9); pins 2/3/11 VCC /Power/5V_VCC; pin8 PG unconnected.",
+  "datasheet_evidence": {
+   "url": "https://www.farnell.com/datasheets/2735927.pdf",
+   "quote": "It also has an internal pull-up to ensure a stable state if the pin is disconnected."
+  },
+  "built_board_evidence": "PCB U6 pad 9 on 'unconnected-(U6-Pad9)', no trace. Part number field TS30041-M000QFNR. Pin table: '9 EN/SYNC ... Above 2.2V the device is enabled ... Includes internal pull-up'.",
+  "public_evidence": "Shipping Duet3D product; no issue found. Later v2.0/v2.0a schematics exist in the repo."
+ },
+ {
+  "id": "F09",
+  "board": "faultycat",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "SW7's common terminal is pin 3 (/VREFOUT = U4 VCCA), not pin 4. The switch selects +1V8, +3V3 or the external J3.1 VREF onto VCCA, so VCCA is powered in all three positions. The only residual caveat is user input: an external VREF above 3.3 V in position 3 would exceed VCCA <= VCCB.",
+  "schematic_evidence": "SW7 (Switch:SW_SP3T, footprint BuggyCat:Sw3P1T): pin1 +1V8, pin2 +3V3, pin3 /VREFOUT, pin4 /VREF. In the KiCad SW_SP3T symbol, pin 3 is alone on the left (common) and pins 1, 2, 4 are the throws on the right. /VREFOUT: U4.2 VCCA, C22, R15 (OE pull-up), SW7.3. /VREF: J3.1, SW7.4. U4.19 VCCB +3V3.",
+  "datasheet_evidence": {
+   "url": "https://tech.alpsalpine.com/cms.media/product_catalog_sw_02_ssss2_en_5f16103499.pdf",
+   "quote": "Drawing No.14 circuit diagram: terminals 1 2 C 3 4, with C tied to terminal 3 (SSSS213800, Terminal pitch : 2mm)"
+  },
+  "built_board_evidence": "SW7 is LCSC C361168 = Alps SSSS213800 (SP3T). PCB pads: 4 at -4 mm, 3 at -2, 2 at +2, 1 at +4 (2/4/2 mm pitch, matching Alps land pattern ①②|③④). Common terminal 3 = pad 3 = /VREFOUT.",
+  "public_evidence": "Shipping Electronic Cats product; no repo issue about the level-shifter supply."
+ },
+ {
+  "id": "F26",
+  "board": "opentendo-toploader",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "At worst C3 sees a reverse bias equal to the mean DC of the CPU AUX mix: a fraction of a volt (the pins drive 160-ohm pull-downs), below the 0.5-1.5 V at which electrolytics start to degrade. If the RF modulator biases its AUD input positive, the orientation is actually correct. The modulator's input bias is not documented, so the sign is unconfirmed.",
+  "schematic_evidence": "C3 (1uF, CP_Radial_D5.0mm, C_Polarized_Small) pin1 Net-(C3-Pad1): FC1.1, C4.2 (220pF to /GND); pin2 Net-(C3-Pad2): R6.1 (200 to /SOUND-1 = U6.1 AUX_1, R4 160 to GND), R7.1 (100 to /SOUND-2 = U6.2 AUX_2, R5 160 to GND). FC1.2 -> /AUDIO -> P6.3 AUD (RF modulator), C5 10nF to GND.",
+  "datasheet_evidence": {
+   "url": "https://www.cma4ch.org/chemo/ftp/CDE_Aluminum-Electrolytic-Capacitor-Application-Guide-r2.pdf",
+   "quote": "continuous or repetitive reverse voltage exceeding about 0.5 to 1.5 volts"
+  },
+  "built_board_evidence": "PCB C3 pad 1 (rect, +) on Net-(C3-Pad1) toward FC1/RF modulator, pad 2 on the R6/R7 node. Same orientation in the KiCad 5-era PCB (5f63f3e) and after the KiCad 9 migration (af3cd01); populated boards built by beta testers.",
+  "public_evidence": "Repo issues #1-#7 do not mention audio or C3; no later commit changes C3."
+ }
+]

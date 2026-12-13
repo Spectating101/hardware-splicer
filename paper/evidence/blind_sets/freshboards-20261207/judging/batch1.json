@@ -1,0 +1,779 @@
+[
+ {
+  "id": "F01",
+  "board": "glider-mainboard",
+  "repo": "Modos-Labs/Glider",
+  "ref": "ed94ef7fd95a42cfdcdaf5e5da1dcdd709122763",
+  "root_schematic": "pcb/mainboard/pcb.kicad_sch",
+  "root_pcb": "pcb/mainboard/pcb.kicad_pcb",
+  "claim": {
+   "title": "Q6 (AO3400A) gate-source voltage exceeds its \u00b112 V rating when VCOM is switched off",
+   "message": "With Q7 off, R62 pulls Q6's gate to -VN (about -15 V). Its source is held by U11's output at the VCOM level, roughly -2.7 V to 0 V, so Vgs is about -12.3 V to -15 V.",
+   "why": "AO3400A absolute maximum VGS is \u00b112 V. -VN is set by R89/R88 (22k/390k) to about -15 V, assuming the LGS5145 reference is about 0.81 V.",
+   "components": [
+    "Q6",
+    "R26",
+    "R62",
+    "R89",
+    "U11"
+   ],
+   "connections": [
+    {
+     "ref": "Q6",
+     "pin": "1",
+     "net": "Net-(Q6-G)"
+    },
+    {
+     "ref": "Q6",
+     "pin": "2",
+     "net": "Net-(Q6-S)"
+    },
+    {
+     "ref": "R62",
+     "pin": "2",
+     "net": "-VN"
+    },
+    {
+     "ref": "U11",
+     "pin": "4",
+     "net": "Net-(Q6-S)"
+    },
+    {
+     "ref": "R26",
+     "pin": "1",
+     "net": "-VN"
+    },
+    {
+     "ref": "R89",
+     "pin": "1",
+     "net": "-VN"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F02",
+  "board": "glider-mainboard",
+  "repo": "Modos-Labs/Glider",
+  "ref": "ed94ef7fd95a42cfdcdaf5e5da1dcdd709122763",
+  "root_schematic": "pcb/mainboard/pcb.kicad_sch",
+  "root_pcb": "pcb/mainboard/pcb.kicad_pcb",
+  "claim": {
+   "title": "DisplayPort AUX is hard-wired to SBU1/SBU2 with no orientation switching",
+   "message": "SBU1 and SBU2 go through capacitors directly to PTN3460 AUX_N and AUX_P. The main lanes are flipped by U18 using TYPEC_ORI, but AUX is not, so in one plug orientation AUX_P and AUX_N are reversed.",
+   "why": "In USB-C DP Alt Mode, the AUX polarity on SBU1/SBU2 swaps with plug orientation and the receptacle side must correct it. DP link training and EDID reads fail with inverted AUX.",
+   "components": [
+    "C111",
+    "C112",
+    "U18",
+    "U19"
+   ],
+   "connections": [
+    {
+     "ref": "C112",
+     "pin": "1",
+     "net": "/dp_in/SBU1"
+    },
+    {
+     "ref": "C112",
+     "pin": "2",
+     "net": "/dp_in/DPAUXN"
+    },
+    {
+     "ref": "C111",
+     "pin": "1",
+     "net": "/dp_in/SBU2"
+    },
+    {
+     "ref": "C111",
+     "pin": "2",
+     "net": "/dp_in/DPAUXP"
+    },
+    {
+     "ref": "U19",
+     "pin": "1",
+     "net": "/dp_in/DPAUXN"
+    },
+    {
+     "ref": "U19",
+     "pin": "2",
+     "net": "/dp_in/DPAUXP"
+    },
+    {
+     "ref": "U18",
+     "pin": "9",
+     "net": "TYPEC_ORI"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F03",
+  "board": "glider-mainboard",
+  "repo": "Modos-Labs/Glider",
+  "ref": "ed94ef7fd95a42cfdcdaf5e5da1dcdd709122763",
+  "root_schematic": "pcb/mainboard/pcb.kicad_sch",
+  "root_pcb": "pcb/mainboard/pcb.kicad_pcb",
+  "claim": {
+   "title": "VCOM switch control Q7 has a floating gate while the MCU is in reset",
+   "message": "Q7's gate connects only through R63 to PA3, with no pull-up to +3V3. While PA3 is high-impedance, Q7 can turn on and drive Q6's gate high, connecting the VCOM amplifier to the panel.",
+   "why": "STM32H7 GPIOs float (analog mode) during and after reset, and a P-MOSFET gate needs a pull-up to its source to stay off.",
+   "components": [
+    "Q7",
+    "R63",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "Q7",
+     "pin": "1",
+     "net": "Net-(Q7-G)"
+    },
+    {
+     "ref": "Q7",
+     "pin": "2",
+     "net": "+3V3"
+    },
+    {
+     "ref": "R63",
+     "pin": "1",
+     "net": "VCOM_EN"
+    },
+    {
+     "ref": "U3",
+     "pin": "25",
+     "net": "VCOM_EN"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F04",
+  "board": "glider-mainboard",
+  "repo": "Modos-Labs/Glider",
+  "ref": "ed94ef7fd95a42cfdcdaf5e5da1dcdd709122763",
+  "root_schematic": "pcb/mainboard/pcb.kicad_sch",
+  "root_pcb": "pcb/mainboard/pcb.kicad_pcb",
+  "claim": {
+   "title": "EPD power enables float during MCU reset",
+   "message": "EPD_PWR_EN (U6 EN) is driven only through R22 from PE11 and by an open-drain alert output, with no pull-down. EPD_POS_EN (U7 and U8 ON) is also driven only by PE12, so the e-paper supplies can switch on uncontrolled at reset or before firmware runs.",
+   "why": "MCU pins are high-impedance at reset. The TPS22914 ON pin must not be left floating, and the MT9700 EN input needs a defined level.",
+   "components": [
+    "R22",
+    "U21",
+    "U3",
+    "U6",
+    "U7",
+    "U8"
+   ],
+   "connections": [
+    {
+     "ref": "U6",
+     "pin": "4",
+     "net": "EPD_PWR_EN"
+    },
+    {
+     "ref": "U21",
+     "pin": "9",
+     "net": "EPD_PWR_EN"
+    },
+    {
+     "ref": "R22",
+     "pin": "2",
+     "net": "Net-(U3-PE11)"
+    },
+    {
+     "ref": "U7",
+     "pin": "B2",
+     "net": "EPD_POS_EN"
+    },
+    {
+     "ref": "U8",
+     "pin": "B2",
+     "net": "EPD_POS_EN"
+    },
+    {
+     "ref": "U3",
+     "pin": "42",
+     "net": "EPD_POS_EN"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F05",
+  "board": "healthypi-move-main",
+  "repo": "Protocentral/healthypi-move-hw",
+  "ref": "1864017a040fb10afd193c221fbaeccfdec975e9",
+  "root_schematic": "pcbs/main board/kicad_pc_healthypi_move_nRF5340_v12/pc_healthypi_move_nRF5340_v12.kicad_sch",
+  "root_pcb": "pcbs/main board/kicad_pc_healthypi_move_nRF5340_v12/pc_healthypi_move_nRF5340_v12.kicad_pcb",
+  "claim": {
+   "title": "External 5.1k pull-downs on CC1/CC2 are in parallel with the nPM1300's own CC termination",
+   "message": "R28 and R26 add 5.1k to ground on CC lines that also go directly to the nPM1300 CC1/CC2 pins. The effective Rd is about 2.55k.",
+   "why": "The nPM1300 integrates the USB-C 5.1k pull-downs and CC detection, so its CC pins connect straight to the receptacle. A halved Rd is outside the Type-C tolerance, so source attach and current-advertisement detection can fail.",
+   "components": [
+    "R26",
+    "R28",
+    "U$5"
+   ],
+   "connections": [
+    {
+     "ref": "R28",
+     "pin": "1",
+     "net": "/pc_healthypi_move_nRF5340_v12_2/CC1"
+    },
+    {
+     "ref": "U$5",
+     "pin": "23",
+     "net": "/pc_healthypi_move_nRF5340_v12_2/CC1"
+    },
+    {
+     "ref": "R26",
+     "pin": "1",
+     "net": "/pc_healthypi_move_nRF5340_v12_2/CC2"
+    },
+    {
+     "ref": "U$5",
+     "pin": "24",
+     "net": "/pc_healthypi_move_nRF5340_v12_2/CC2"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F06",
+  "board": "healthypi-move-main",
+  "repo": "Protocentral/healthypi-move-hw",
+  "ref": "1864017a040fb10afd193c221fbaeccfdec975e9",
+  "root_schematic": "pcbs/main board/kicad_pc_healthypi_move_nRF5340_v12/pc_healthypi_move_nRF5340_v12.kicad_sch",
+  "root_pcb": "pcbs/main board/kicad_pc_healthypi_move_nRF5340_v12/pc_healthypi_move_nRF5340_v12.kicad_pcb",
+  "claim": {
+   "title": "External pull-up from SHPHLD to the switched 3V rail defeats ship/hibernate mode",
+   "message": "SHPHLD shares net SW3 with R8, a 10k pull-up to 3V, which is the nPM1300 BUCK1 output. In ship or hibernate mode 3V is off, so R8 pulls SHPHLD low, the same as a button press.",
+   "why": "SHPHLD has its own internal pull-up and wakes the PMIC when pulled low. An external resistor to a rail that collapses in ship mode overrides that pull-up.",
+   "components": [
+    "R8",
+    "U$5"
+   ],
+   "connections": [
+    {
+     "ref": "U$5",
+     "pin": "15",
+     "net": "SW3"
+    },
+    {
+     "ref": "R8",
+     "pin": "2",
+     "net": "SW3"
+    },
+    {
+     "ref": "R8",
+     "pin": "1",
+     "net": "3V"
+    },
+    {
+     "ref": "U$5",
+     "pin": "1",
+     "net": "3V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F07",
+  "board": "healthypi-move-main",
+  "repo": "Protocentral/healthypi-move-hw",
+  "ref": "1864017a040fb10afd193c221fbaeccfdec975e9",
+  "root_schematic": "pcbs/main board/kicad_pc_healthypi_move_nRF5340_v12/pc_healthypi_move_nRF5340_v12.kicad_sch",
+  "root_pcb": "pcbs/main board/kicad_pc_healthypi_move_nRF5340_v12/pc_healthypi_move_nRF5340_v12.kicad_pcb",
+  "claim": {
+   "title": "Q2 body diode bypasses the switch, so VUSB2 on the gate cannot turn off the PPG_POWER to SBU path",
+   "message": "Q2 has its drain on PPG_POWER and its source feeding D8's anode, with D8's cathode on SBU. The only direction D8 allows is PPG_POWER to SBU, and the P-FET body diode (drain to source) conducts that way even when the gate is at 5V.",
+   "why": "A P-channel MOSFET blocks only from source to drain when off. Its body diode always conducts from drain to source.",
+   "components": [
+    "D8",
+    "Q2"
+   ],
+   "connections": [
+    {
+     "ref": "Q2",
+     "pin": "3",
+     "net": "PPG_POWER"
+    },
+    {
+     "ref": "Q2",
+     "pin": "2",
+     "net": "Net-(Q2-S)"
+    },
+    {
+     "ref": "Q2",
+     "pin": "1",
+     "net": "VUSB2"
+    },
+    {
+     "ref": "D8",
+     "pin": "A",
+     "net": "Net-(Q2-S)"
+    },
+    {
+     "ref": "D8",
+     "pin": "C",
+     "net": "/pc_healthypi_move_nRF5340_v12_2/SBU"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F08",
+  "board": "healthypi-move-main",
+  "repo": "Protocentral/healthypi-move-hw",
+  "ref": "1864017a040fb10afd193c221fbaeccfdec975e9",
+  "root_schematic": "pcbs/main board/kicad_pc_healthypi_move_nRF5340_v12/pc_healthypi_move_nRF5340_v12.kicad_sch",
+  "root_pcb": "pcbs/main board/kicad_pc_healthypi_move_nRF5340_v12/pc_healthypi_move_nRF5340_v12.kicad_pcb",
+  "claim": {
+   "title": "RTC CLKOE input floats because both strap resistors are DNP",
+   "message": "U2 CLKOE connects only to R18 (to 3V) and R20 (to GND), and both have the value DNP. If neither is fitted, the input is floating.",
+   "why": "CLKOE is a CMOS input on the RV-8263-C7 and must be held at a defined level. A floating level can enable CLKOUT randomly and increase backup current.",
+   "components": [
+    "R18",
+    "R20",
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "3",
+     "net": "Net-(U2-CLKOE)"
+    },
+    {
+     "ref": "R18",
+     "pin": "1",
+     "net": "Net-(U2-CLKOE)"
+    },
+    {
+     "ref": "R20",
+     "pin": "2",
+     "net": "Net-(U2-CLKOE)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F09",
+  "board": "healthypi-move-main",
+  "repo": "Protocentral/healthypi-move-hw",
+  "ref": "1864017a040fb10afd193c221fbaeccfdec975e9",
+  "root_schematic": "pcbs/main board/kicad_pc_healthypi_move_nRF5340_v12/pc_healthypi_move_nRF5340_v12.kicad_sch",
+  "root_pcb": "pcbs/main board/kicad_pc_healthypi_move_nRF5340_v12/pc_healthypi_move_nRF5340_v12.kicad_pcb",
+  "claim": {
+   "title": "VSET2 resistor of 4.7k does not appear to select 1.8V for the +1.8V rail",
+   "message": "BUCK2 feeds the +1.8V net, but VSET2 is strapped with 4.7k. By my recollection of the VSET table, this gives a start-up voltage of about 1.0V rather than 1.8V.",
+   "why": "The nPM1300 sets each buck's power-on voltage from the VSET resistor until I2C overrides it. Verify the value against the datasheet table.",
+   "components": [
+    "R21",
+    "U$5"
+   ],
+   "connections": [
+    {
+     "ref": "R21",
+     "pin": "2",
+     "net": "Net-(U$5-VSET2)"
+    },
+    {
+     "ref": "U$5",
+     "pin": "16",
+     "net": "Net-(U$5-VSET2)"
+    },
+    {
+     "ref": "U$5",
+     "pin": "32",
+     "net": "+1.8V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F10",
+  "board": "librevna",
+  "repo": "jankae/LibreVNA",
+  "ref": "v1.6.5",
+  "root_schematic": "Hardware/Kicad/VNA.kicad_sch",
+  "root_pcb": "Hardware/Kicad/VNA.kicad_pcb",
+  "claim": {
+   "title": "MIC2253 OVP divider trips far below the 6 V output (R2 4.7k with R3 10k)",
+   "message": "The OVP divider is 4.7k from the boost output to OVP and 10k from OVP to GND. This puts about 4.1 V on OVP at 6 V out, so overvoltage protection trips at roughly 1.8 V and the boost cannot regulate to 6 V.",
+   "why": "The MIC2253 OVP comparator threshold is about 1.245 V, giving V_OVP = 1.245 V \u00d7 (1 + Rtop/Rbottom). The FB divider (38.3k/10k) sets about 6 V, so the OVP trip point must be above that.",
+   "components": [
+    "IC1",
+    "R2",
+    "R3",
+    "R4"
+   ],
+   "connections": [
+    {
+     "ref": "IC1",
+     "pin": "9",
+     "net": "/Power Supply/VREG6V_OVP"
+    },
+    {
+     "ref": "R2",
+     "pin": "1",
+     "net": "/Power Supply/VREG6V_OVP"
+    },
+    {
+     "ref": "R2",
+     "pin": "2",
+     "net": "/Power Supply/VREG6V_SWD"
+    },
+    {
+     "ref": "R3",
+     "pin": "2",
+     "net": "/Power Supply/VREG6V_OVP"
+    },
+    {
+     "ref": "R4",
+     "pin": "2",
+     "net": "/Power Supply/VREG6V_SWD"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F11",
+  "board": "librevna",
+  "repo": "jankae/LibreVNA",
+  "ref": "v1.6.5",
+  "root_schematic": "Hardware/Kicad/VNA.kicad_sch",
+  "root_pcb": "Hardware/Kicad/VNA.kicad_pcb",
+  "claim": {
+   "title": "FPGA_RESET is wired to the reserved CMPCS_B pin, not a user I/O",
+   "message": "The MCU's FPGA_RESET output (PB7) drives U2 pin 72, CMPCS_B_2. The FPGA fabric cannot read this pin, so the reset never reaches the user design.",
+   "why": "On Spartan-6, CMPCS_B_2 is a dedicated reserved pin that the configuration guide says to leave unconnected or tie to VCCO_2. It cannot be assigned as a user input.",
+   "components": [
+    "IC37",
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "72",
+     "net": "FPGA_RESET"
+    },
+    {
+     "ref": "IC37",
+     "pin": "45",
+     "net": "FPGA_RESET"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F12",
+  "board": "notecarrier-a-v2-3",
+  "repo": "blues/note-hardware",
+  "ref": "89e497968e3f1908b7886afa43ca04dd5a1649ca",
+  "root_schematic": "Notecarrier-A/v2.3/KiCad_format/Notecarrier-A.kicad_sch",
+  "root_pcb": "Notecarrier-A/v2.3/KiCad_format/Notecarrier-A.kicad_pcb",
+  "claim": {
+   "title": "VACT_GPS_IN is unconnected, so the GPS LNA enable never goes high",
+   "message": "J6 pin 22 (VACT_GPS_IN, a power input) is left open, while J6 pin 20 (VACT_GPS_OUT) is the only source driving U5 PON through R18, with R22 pulling PON to ground. The LNA U5 therefore stays powered down.",
+   "why": "On the Notecard M.2 interface, VACT_GPS_OUT is the switched copy of the supply fed into VACT_GPS_IN, so with no input there is no output. BGA725L6 needs PON high to operate, and when off it does not pass the GPS signal usefully from AI to AO.",
+   "components": [
+    "J6",
+    "R18",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "J6",
+     "pin": "22",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J6",
+     "pin": "20",
+     "net": "VACT_GPS_OUT"
+    },
+    {
+     "ref": "R18",
+     "pin": "2",
+     "net": "VACT_GPS_OUT"
+    },
+    {
+     "ref": "U5",
+     "pin": "6",
+     "net": "Net-(U5-PON)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F13",
+  "board": "open-book-c1",
+  "repo": "joeycastillo/The-Open-Book",
+  "ref": "6bb483f92e58f4b75d8fcfc72c7c8022f19fe40b",
+  "root_schematic": "OSO-BOOK-C1/OSO-BOOK-C1.kicad_sch",
+  "root_pcb": "OSO-BOOK-C1/OSO-BOOK-C1.kicad_pcb",
+  "claim": {
+   "title": "J3 (JST SH 4-pin, Qwiic/STEMMA QT footprint) has its pin order reversed",
+   "message": "J3 is wired 1=SCL, 2=SDA, 3=+3V3, 4=GND, the reverse of the Qwiic/STEMMA QT order. A standard Qwiic cable and module would get their GND on the SCL line, 3V3 on SDA, and their SDA and SCL on this board's +3V3 and GND.",
+   "why": "J3 uses the JST SM04B-SRSS 1.0 mm footprint, the Qwiic/STEMMA QT connector, whose standard order is 1=GND, 2=3V3, 3=SDA, 4=SCL. The value 'JST-PH4' and the Grove-like order suggest a different cable may be intended, so check which module plugs in.",
+   "components": [
+    "J3"
+   ],
+   "connections": [
+    {
+     "ref": "J3",
+     "pin": "1",
+     "net": "/RX{slash}SCL"
+    },
+    {
+     "ref": "J3",
+     "pin": "2",
+     "net": "/TX{slash}SDA"
+    },
+    {
+     "ref": "J3",
+     "pin": "3",
+     "net": "+3V3"
+    },
+    {
+     "ref": "J3",
+     "pin": "4",
+     "net": "GND"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F14",
+  "board": "pocketpd",
+  "repo": "CentyLab/PocketPD_HW",
+  "ref": "V1.3",
+  "root_schematic": "Design Files/PicoPDSupply.kicad_sch",
+  "root_pcb": "Design Files/PicoPDSupply.kicad_pcb",
+  "claim": {
+   "title": "External 5.1k Rd resistors on CC1/CC2 in parallel with the AP33772 sink controller",
+   "message": "R4 and R5 pull CC1 and CC2 to GND with 5.1k on the same nets as the AP33772 CC pins. If the controller presents its own Rd, as I understand it does for dead-battery attach, the source sees about 2.55k instead of 5.1k.",
+   "why": "USB Type-C requires a single Rd of 5.1k on each sink CC line. A halved value can be read incorrectly (near the Ra range at default current), so attach or PD negotiation can fail. This rests on the AP33772 having integrated Rd, which should be checked against its datasheet and reference circuit.",
+   "components": [
+    "R4",
+    "R5",
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "R4",
+     "pin": "1",
+     "net": "/Power/CC1"
+    },
+    {
+     "ref": "R5",
+     "pin": "1",
+     "net": "/Power/CC2"
+    },
+    {
+     "ref": "U2",
+     "pin": "17",
+     "net": "/Power/CC1"
+    },
+    {
+     "ref": "U2",
+     "pin": "16",
+     "net": "/Power/CC2"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F15",
+  "board": "pslab-v6",
+  "repo": "fossasia/pslab-hardware",
+  "ref": "c9d668747cf6cb6dd6fb204b8ea2e61044dfdfcc",
+  "root_schematic": "schematics/PSLab.kicad_sch",
+  "root_pcb": "schematics/PSLab.kicad_pcb",
+  "claim": {
+   "title": "-9V inverting converter feedback divider sets only about -6.6 V",
+   "message": "U17 is wired as an inverting buck-boost with FB referenced to the -9V net, using 100k from FB to system GND and 10k from FB to -9V. With a 0.6 V reference this gives about -6.6 V, not -9 V.",
+   "why": "|Vout| = Vref x (1 + R75/R76) = 0.6 V x 11 = 6.6 V. The -6V pass transistor Q3 has its base set by D2 (6.8 V) plus D9 at about -7.4 V, so a -6.6 V collector rail leaves no headroom: R11 cannot bias the zener and the -6V rail cannot regulate.",
+   "components": [
+    "Q3",
+    "R11",
+    "R75",
+    "R76",
+    "U17"
+   ],
+   "connections": [
+    {
+     "ref": "R75",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "R75",
+     "pin": "2",
+     "net": "Net-(U17-FB)"
+    },
+    {
+     "ref": "R76",
+     "pin": "1",
+     "net": "Net-(U17-FB)"
+    },
+    {
+     "ref": "R76",
+     "pin": "2",
+     "net": "-9V"
+    },
+    {
+     "ref": "U17",
+     "pin": "1",
+     "net": "-9V"
+    },
+    {
+     "ref": "Q3",
+     "pin": "3",
+     "net": "-9V"
+    },
+    {
+     "ref": "R11",
+     "pin": "2",
+     "net": "-9V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F16",
+  "board": "pslab-v6",
+  "repo": "fossasia/pslab-hardware",
+  "ref": "c9d668747cf6cb6dd6fb204b8ea2e61044dfdfcc",
+  "root_schematic": "schematics/PSLab.kicad_sch",
+  "root_pcb": "schematics/PSLab.kicad_pcb",
+  "claim": {
+   "title": "74HC126 powered from 5 V is driven by 3.3 V PIC outputs",
+   "message": "U2 runs from +5V, but its data inputs come directly from the 3.3 V PIC24. A 3.3 V high is below the guaranteed HC input-high threshold.",
+   "why": "74HC VIH is 0.7 x VCC, which is 3.5 V at 5 V. The PIC output high is at most 3.3 V, so the SQR1-4 outputs are not guaranteed to switch.",
+   "components": [
+    "U2",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "14",
+     "net": "+5V"
+    },
+    {
+     "ref": "U2",
+     "pin": "5",
+     "net": "/SQR1_"
+    },
+    {
+     "ref": "U2",
+     "pin": "2",
+     "net": "/SQR2_"
+    },
+    {
+     "ref": "U2",
+     "pin": "9",
+     "net": "SQR3_"
+    },
+    {
+     "ref": "U2",
+     "pin": "12",
+     "net": "SQR4_"
+    },
+    {
+     "ref": "U3",
+     "pin": "2",
+     "net": "/SQR1_"
+    },
+    {
+     "ref": "U3",
+     "pin": "28",
+     "net": "+3.3V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F17",
+  "board": "pslab-v6",
+  "repo": "fossasia/pslab-hardware",
+  "ref": "c9d668747cf6cb6dd6fb204b8ea2e61044dfdfcc",
+  "root_schematic": "schematics/PSLab.kicad_sch",
+  "root_pcb": "schematics/PSLab.kicad_pcb",
+  "claim": {
+   "title": "ESP-01 TXD contends with the ICSP clock PGC2",
+   "message": "The ESP-01 TXD output connects to the programmer's PGC2 line through only 18 ohms. With the module fitted, it drives against the programmer clock.",
+   "why": "TXD is a push-pull output that idles high and is powered whenever +3.3V is present. 18 ohms gives no isolation, so ICSP programming can fail and both drivers see high contention current.",
+   "components": [
+    "J10",
+    "J6",
+    "R56",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "J6",
+     "pin": "2",
+     "net": "RxD2"
+    },
+    {
+     "ref": "R56",
+     "pin": "2",
+     "net": "RxD2"
+    },
+    {
+     "ref": "R56",
+     "pin": "1",
+     "net": "PGC2"
+    },
+    {
+     "ref": "J10",
+     "pin": "5",
+     "net": "PGC2"
+    },
+    {
+     "ref": "U3",
+     "pin": "42",
+     "net": "PGC2"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F18",
+  "board": "pslab-v6",
+  "repo": "fossasia/pslab-hardware",
+  "ref": "c9d668747cf6cb6dd6fb204b8ea2e61044dfdfcc",
+  "root_schematic": "schematics/PSLab.kicad_sch",
+  "root_pcb": "schematics/PSLab.kicad_pcb",
+  "claim": {
+   "title": "WS2812B data input driven at 3.3 V while powered from 5 V",
+   "message": "D5 is supplied from +5V and its DIN comes directly from a 3.3 V PIC pin.",
+   "why": "The WS2812B datasheet specifies VIH = 0.7 x VDD, which is 3.5 V at 5 V. It often works in practice but is not guaranteed.",
+   "components": [
+    "D5",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "D5",
+     "pin": "1",
+     "net": "+5V"
+    },
+    {
+     "ref": "D5",
+     "pin": "4",
+     "net": "RGB"
+    },
+    {
+     "ref": "U3",
+     "pin": "23",
+     "net": "RGB"
+    }
+   ]
+  }
+ }
+]

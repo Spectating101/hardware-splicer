@@ -1,0 +1,130 @@
+[
+ {
+  "id": "F20",
+  "board": "millennium-payphone-v6",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "With the Pi pin low, RESET1/RESET2 sit near 1.6-1.8 V (0.33-0.35 Vcc). The ATmega32U4 only guarantees a reset below VRST min 0.2 Vcc (1.0 V; VIL2 max 0.1 Vcc). GPIO reset/flash therefore depends on the part's typical threshold. It worked on the installed board in Aug 2026, but a low-threshold part may not reset. Fix: drop the LED branch or drive it from the Pi side.",
+  "schematic_evidence": "R12 1k: 5V_MAIN -> LED_RST1; D10 (yellow, C2296) A=LED_RST1, K=RESET1; RESET1 = A1.RST1, D10.1, R4.2; R4 1k: RESET1 -> PI_RESET1 (A3.11 GPIO17). Same for R13/D11/R5 on RESET2 (A2.RST1, GPIO27). Node with Pi low and Vf about 1.85 V: (5-1.85-V)/1k + (5-V)/~8.5k (module 10k || internal 30-60k) = V/1k, so V is about 1.7 V (1.6 V with the internal pull-up only).",
+  "datasheet_evidence": {
+   "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7766-8-bit-AVR-ATmega16U4-32U4_Datasheet.pdf",
+   "quote": "VRST RESET Pin Threshold Voltage 0.2VCC 0.85VCC; VIL2 Input Low Voltage, RESET pin -0.5 0.1VCC"
+  },
+  "built_board_evidence": "The repo PCB places D10/D11 (0805) with pads on RESET1/LED_RST1 and RESET2/LED_RST2, and RESET2/PI_RESET2 are routed. pcb/README calls phonev6 'fabricated and installed', and BUILD_bringup.md expects D10/D11 to flash during the GPIO reset pulse. However, hardware/as-built/phone-001/record.md lists 'Installed PCB revision: REQUIRED - physical inspection', so the fitted revision is unconfirmed.",
+  "public_evidence": "Issue #254 (2026-08-01): pulsing GPIO17 brought Alpha into the Caterina bootloader 500 ms later, and flashing then succeeded ('9908 bytes of flash verified'), so the GPIO reset works on the installed unit. The R12/D10 branch was added by pcb/patch2_protect_leds.py (canonicalised in commit 9d0f0e66, 2026-06-11). No issue mentions reset level or margin."
+ },
+ {
+  "id": "F21",
+  "board": "millennium-payphone-v6",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "The wiring is as claimed, but the keypad Micro never enables SPI or drives PB3 (MISO), so MISO stays a high-impedance input and never puts 5 V on GPIO9. Pi-Arduino traffic is over USB. A future sketch that made A1 an SPI slave would overdrive the Pi pin.",
+  "schematic_evidence": "miso = A1.MISO, A3.21 (GPIO9/MISO) only, with no divider. mosi = A1.MOSI, A3.19; sck = A1.SCK, A3.23; ss = A1.SS, A3.37 (GPIO26). A1 5V/VIN = 5V_MAIN.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Routed on the PCB: A1 pad MISO is on net 'miso', with 7 segments. Firmware: Arduino/sketches/keypad/keypad.ino uses only Wire (I2C), the Keypad library on pins 6-13 and 18-20, and the hook pins 4, 5 and 21. It has no SPI include and no pinMode on 14 (PB3). CLAUDE.md and pcb/README say Arduino-Pi communication is over USB via a hub. Adjacent finding outside this claim: SS (PB0) is the Micro's RX-LED pin, which the Arduino USB core drives as a push-pull output held high, so GPIO26 likely sees 5 V continuously. Worth a separate check.",
+  "public_evidence": "pcb/DESIGN_OPTIONS.md notes that a direct Pi link would need level shifting ('Pi = 3.3V, Arduino Micro = 5V'). No issue reports SPI use or GPIO9 damage."
+ },
+ {
+  "id": "F22",
+  "board": "millennium-payphone-v6",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "True: with S on the supply side, the AO3401A's body diode (D to S) conducts under reverse polarity, so Q1 protects nothing. It does no harm in practice. Q1 only feeds U1 (XL6009), while the Pi, both Micros, U2 and the rest sit directly on 5V_MAIN ahead of Q1. The board also has no separate power-input connector: 5V_MAIN enters via the Pi/Arduino USB or TP1, which are not reversible. With S at 5 V and G at GND the FET is fully on, so normal operation is unaffected.",
+  "schematic_evidence": "Q1 AO3401A (SOT-23, LCSC C15127): pin1 G = GND, pin2 S = Net-(Q1-S) = F1.2; pin3 D = BOOST_IN+ (C15, C16, U1.1 IN+). F1.1 = 5V_MAIN. 5V_MAIN feeds A1/A2 5V+VIN, A3 pins 2 and 4, U2 Vcc and others. No connector carries a dedicated 5 V input (5V_MAIN pins: J3.2, J6.11, TP1 and the module pins).",
+  "datasheet_evidence": {
+   "url": "https://www.aosmd.com/res/datasheets/AO3401A.pdf",
+   "quote": "30V P-Channel MOSFET ... SOT23 Top View (G at pin-1 dot, S, D on the opposite side)"
+  },
+  "built_board_evidence": "PCB pads: Q1 1 = GND, 2 = Net-(Q1-S), 3 = BOOST_IN+, so the board matches the schematic. pcb/README text says 'body diode conducts during normal operation', which describes the intended drain-to-supply orientation that was not drawn.",
+  "public_evidence": "Issue #76 asked to verify Q1 placement 'before F1 and U1'; it was closed without an orientation fix. JLCPCB_COST_REDUCTION.md swapped Q1 to AO3401A. No reverse-polarity incident is reported."
+ },
+ {
+  "id": "F06",
+  "board": "cynthion",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "U15 (MIC5504-1.8) is DNP and the fitted HyperRAM is the 3.0 V Winbond W956A8MBYA6I, so R54 is the intended 3.3 V VCCRAM option. Nothing back-drives a regulator, and no 1.8 V part sees 3.3 V.",
+  "schematic_evidence": "R54 0R (fitted): 1 = +3V3, 2 = VCCRAM. U15 MIC5504-1.8YM5-TR with property DNP=DNP: VIN = +3V3, VOUT = VCCRAM. U10 value HyperRAM, Part Number W956A8MBYA6I ('DRAM 64Mb HyperRAM x8, 166MHz, Ind temp, 3.0V'; substitute S27KL0642, also 3 V). VCCRAM = U10 B4/D1/E4 and IC1 VCCIO7.",
+  "datasheet_evidence": {
+   "url": "https://www.winbond.com/resource-files/W956x8MBYA_64Mb_HyperBus_pSRAM_TFBGA24_datasheet_A01-002_20191113.pdf",
+   "quote": "W956A8MBYA6I 3.0V 8 24 balls TFBGA HyperBus 166MHz; Power supply: 1.7V~2.0V or 2.7V~3.6V"
+  },
+  "built_board_evidence": "PCB: U15 footprint carries (property \"DNP\" \"DNP\") and (attr smd exclude_from_pos_files), so it is not placed. R54 has no DNP and attr smd, so it is placed.",
+  "public_evidence": "Not needed: the BOM/DNP and MPN settle it. Cynthion shipped via Crowd Supply."
+ },
+ {
+  "id": "F07",
+  "board": "cynthion",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "R117 is DNP, so ~POWER_GOOD is driven only by Q16 with pull-up R43 (33k), and the D30/Q16 power-good interlock on the VBUS switch transistors works as designed.",
+  "schematic_evidence": "R117 0R: 1 = GND, 2 = ~{POWER_GOOD}, with property DNP=DNP. ~{POWER_GOOD} = Q16.6 (C1), R43.2 (33k to +3V3), R103/R112/R113/R114/R115/R116 (0R to the Q3/Q8/Q11 emitters), R117.2, TP8.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB: the R117 footprint has (property \"DNP\" \"DNP\") and (attr smd exclude_from_pos_files), so it is not placed. It is an optional bypass strap.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "F12",
+  "board": "imac-g3-ivad-j20-adapter",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "VCCIO (pin 3) has no supply, so the FT231X UART/CBUS I/O cells are unpowered. The USB-serial path (firmware load and Oshimai GUI configuration, the board's documented purpose for U3) and DTR auto-reset cannot work reliably. 3V3OUT (pin 13) is also left open, with no decoupling. Workaround: ISP programming. Fix: tie pin 3 to pin 13 and add 100 nF.",
+  "schematic_evidence": "U3 FT231XS (FT231XS-R, C132160; in_bom yes, dnp no): pin3 VCCIO = unconnected-(U3-VCCIO-Pad3); pin13 3V3OUT = unconnected-(U3-3V3OUT-Pad13); pin15 VCC and pin14 ~RESET = /+5V_BOARD; pin20 TXD -> JP4 -> /SERIAL_RX; pin4 RXD -> JP5 -> /SERIAL_TX; pin1 DTR -> JP1/JP2. Schematic note: 'This USB to serial converter can be used to load the firmware...'",
+  "datasheet_evidence": {
+   "url": "https://cdn.sparkfun.com/assets/f/2/a/5/0/COM-27909_DS_FT231X.pdf",
+   "quote": "3 VCCIO ... 1V8 – 3V3 supply for the IO cells; 13 3V3OUT ... 3V3 output at 50mA. May be used to power VCCIO."
+  },
+  "built_board_evidence": "PCB pad 3 of U3 is on net 'unconnected-(U3-VCCIO-Pad3)' and pad 13 on 'unconnected-(U3-3V3OUT-Pad13)', with no copper. U3 is a fitted SMD part. The design is unchanged since commit db089101 (2023-10-05, the only SMD conversion commit).",
+  "public_evidence": "Matt Gray, who had the SMD J20 board assembled by PCBWay, wrote in the MattGrayYes/imac_g3_boards README: '(IIRC) I could not get the USB interface to work' and 'I ended up using a USB Tiny ISP programmer'. Issue #25 is from the same builder of the J20 SMD board. There is no upstream fix."
+ },
+ {
+  "id": "F13",
+  "board": "imac-g3-ivad-j20-adapter",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "The intended level shift does not happen. J5 pin 5 carries the ATmega's full 5 V swing through 10k into a 3.3 V receiver (the Raspberry Pi in the schematic note), clamping about 0.1-0.2 mA through its ESD diodes. Short-term damage is unlikely and the link still reads correctly, but the non-5 V-tolerant pin's rating is exceeded. Even with R8 moved to the J5 side, 10k over 5.1k gives about 1.7 V, so the values are also swapped (5.1k series, 10k to GND gives 3.3 V). R8 only adds a harmless 1 mA load on TXD.",
+  "schematic_evidence": "/SERIAL_TX = U1.31 (ATmega328P PD1/TXD), R7.1, R8.1, JP5.1; R7 10k: /SERIAL_TX -> Net-(J5-Pin_5) = J5.5; R8 5.1K: /SERIAL_TX -> GND. Schematic note: 'This voltage divider will allow the MCU directly send serial data to a 3.3V serial port like on the Raspberry Pi.'",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB pads match: R7 pads /SERIAL_TX and Net-(J5-Pin_5); R8 pads /SERIAL_TX and GND; J5 pad 5 = Net-(J5-Pin_5). Both parts are fitted SMD. The older through-hole J20 board wired J5 directly to the MCU with no resistors; the divider was new in the SMD version.",
+  "public_evidence": "No issue or later commit touches it. The SMD folder is unchanged since db089101 (2023-10-05)."
+ },
+ {
+  "id": "F08",
+  "board": "diybms-v4-controller",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "The generic KiCad LED_RGB symbol names pins 1-3 as cathodes, but the fitted Honglitronic part has anodes on pins 1-3 (1 = G, 2 = R, 3 = B) and cathodes on 4-6. Grounding pins 4-6 and driving pins 1-3 high from the TCA6416A is correct, and the firmware drives the outputs active-high.",
+  "schematic_evidence": "D1 LED_RGB_5050-6, LCSC C219409 (HL-AF-5060H271BU46FU79GC-S1-THL): pins 4/5/6 = GND; pin1 -> R17 220R -> /GREEN_LED (U3 P12); pin2 -> R4 560R -> /RED_LED (U3 P11); pin3 -> R1 220R -> /BLUE_LED (U3 P10). The colour mapping matches the real part's pin colours, not the symbol's R/G/B names.",
+  "datasheet_evidence": {
+   "url": "https://files.rct.ru/pdf/led/2015082402486361.pdf",
+   "quote": "Honglitronic spec B-17-A-1339 internal circuit: 4 -|<- 3 B, 5 -|<- 2 R, 6 -|<- 1 G (cathode bar on 4/5/6, anodes 1/2/3)"
+  },
+  "built_board_evidence": "PCB D1 pads: 1 = Net-(D1-RK), 2 = Net-(D1-GK), 3 = Net-(D1-BK), 4/5/6 = GND, which agrees with the netlist. Firmware stuartpittaway/diyBMSv4ESP32 HAL_ESP32::Led() sets the bits to turn on (Blue = bit0/P10, Red = bit1/P11, Green = bit2/P12), so the outputs are active-high and consistent with anodes on the port.",
+  "public_evidence": "No issue about a dead RGB LED on the v4 controller. It was produced in volume via JLCPCB assembly."
+ },
+ {
+  "id": "F14",
+  "board": "lamp-control",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "J5 pin 1 (LED+) connects to nothing on the PCB, so a lamp LED landed on J5 has no supply and never lights. Q2 can only sink LED-. Workaround: wire the LED + lead to VIN or 12 V (J4.1) instead of J5.1, or add a jumper from J4.1 to J5.1. Rev D tied this pin to +12V.",
+  "schematic_evidence": "J5 (LED, 2-pin terminal): pin1 = net LED+ (only node J5.1; global label 'LED+' at (40.64, 59.69) with no matching label elsewhere); pin2 = LED- = Q2.3 (BSS138 drain), Q2.2 = GND. VIN = J4.1, D1.2.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "In board.kicad_pcb, J5 pad 1 is on net 9 'LED+' and no segment, arc, via or zone carries net 9. The board outline (45.0 x 42.5 mm) matches the OSH Park share 'Lamp Control - Rev D' (45.1 x 42.6 mm, uploaded 2025-12-08) that the README calls 'the exact PCB', so the shared/fabricated board has the floating pin. No photo of a built board confirms an external wiring workaround.",
+  "public_evidence": "In the earlier commit b85c1159 ('Rev D', 2025-09-03, Lamp Circuit.kicad_pcb), the LED connector J1 had pad 1 = +12V and pad 2 = LED switch. The tie was lost in 35f3efee ('Simplify design #1') and is still missing at HEAD a13162a. The repo has no issues."
+ },
+ {
+  "id": "F30",
+  "board": "sparkfun-wav-trigger-pro",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "True: 10k with 2.2 nF gives fc of about 7.2 kHz (-4.7 dB at 10 kHz, -9.4 dB at 20 kHz), and the output impedance of about 10k also drops level into low-impedance loads. The datasheet's 470R/2.2nF (153 kHz) is a recommendation, not a requirement. The board plays audio, but the treble is audibly dulled on a product sold as 'pro' audio. It is not a reliability issue; worn or salvaged parts do not change it.",
+  "schematic_evidence": "U5 PCM5100: OUTL (pin6) -> R21 10k -> LOUT (C23 2200pF to GNDA, J8.1); OUTR (pin7) -> R22 10k -> ROUT (C24 2200pF to GNDA, J8.3); J8.2 = GNDA. LOUT/ROUT go only to the J8 L/G/R line-out header.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/pcm5100.pdf",
+   "quote": "The RC settings below offer a –3dB filter point at 153kHz (approx) ... OUTL 470Ω 2.2nF"
+  },
+  "built_board_evidence": "PCB values: R21/R22 '10k' and C23/C24 '2200pF', all fitted SMD with no DNP. This is the shipped v02 layout (SparkFun WIG-25860).",
+  "public_evidence": "There is no repo issue, and the audio sheet has no revision changing R21/R22. SparkFun's hardware overview documents only the L/G/R pins and the ANLG jumper, not an intended 7 kHz corner."
+ }
+]

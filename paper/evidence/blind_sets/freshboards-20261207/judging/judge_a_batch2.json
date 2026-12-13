@@ -1,0 +1,98 @@
+[
+ {
+  "id": "F19",
+  "board": "speak-to-me",
+  "verdict": "not a defect",
+  "impact": null,
+  "schematic_evidence": "board.net: net Net-(U4-IN-) = R7.1, R9.1, U4.4(IN-) only; U4.5(OUT+) on /Speaker amplifier/SPEAKER+. Wiring is as claimed. U4 value MAX9717x, MPN field 'MAX9717B, MAX9717C, MAX9717D'; the speaker-amp sheet carries the note 'Input HPF @ 16 Hz / Fixed internal gain: 6dB'.",
+  "datasheet_evidence": {"url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max9716-max9717.pdf", "quote": "Gains for the MAX9717B/C/D are set internally."},
+  "built_board_evidence": "board.kicad_pcb: U4 footprint winterbloom:TDFN-8-1EP_MAX9717xET, nets as in netlist, not DNP. The MPN field lists only the fixed-gain B/C/D variants, not the adjustable MAX9717A. No BOM file in the repo to confirm which letter was fitted.",
+  "public_evidence": "Datasheet: 'Resistors RIN and RF shown in the MAX9717B/C/D Typical Operating Circuit are used to achieve each fixed gain' (internal, no external gain resistors). No later commit or issue on this.",
+  "confidence": "high",
+  "notes": "Claim assumes the adjustable MAX9716/MAX9717A topology (external RF). On B/C/D the feedback resistor is on-chip, so IN- carrying only input resistors is correct. The two external 10k input resistors add to the internal RIN (20k typ) and trim gain below nominal 6 dB; a design choice, not open loop. It would be a real defect only if a MAX9717A were fitted."
+ },
+ {
+  "id": "F20",
+  "board": "storper",
+  "verdict": "real defect",
+  "impact": "Idle GPIO8-15 sit on the RP2040 ESD clamp, roughly 0.1 mA each, whenever VSS is above IOVDD+0.5 V (about 4.6 V on a USB pack); out-of-spec stress, not a functional failure since the robot runs.",
+  "schematic_evidence": "board.net: net VSS = D1.1(K) J12.10 J12.20 J5.10 J5.5 R1.1 R2.2 R3.1 R4.2 R5.1 R6.2 R7.1 R8.2 U1-U4 pins 2,3 (VCC) U5.39(VSYS); +BATT = D1.2(A) J11.2. Nets such as '/A1 :: R2.1 U1.6(IA) U5.11(gp8)' and '/B1 :: R1.2 U1.7(IB) U5.12(gp9)'. All eight 10k resistors run from the GPIO to VSS, a positive rail: pull-ups, as claimed.",
+  "datasheet_evidence": {"url": "https://pip.raspberrypi.com/documents/RP-008371-DS-rp2040-datasheet.pdf", "quote": "Voltage at IO  VPIN  -0.5 min, IOVDD + 0.5 max (Table 643; IOVDD max 3.63 V)"},
+  "built_board_evidence": "board.kicad_pcb (KiCad 7): R1 pads VSS and /B1, R2 /A1 and VSS, R7 VSS and /B4, R8 /A4 and VSS, D1 VSS and +BATT; nothing DNP. LCSC C17414 10k for all eight. Same as schematic.",
+  "public_evidence": "Repo issues (4) are all docs. forward_test.py drives gp8-15 with PWM; no firmware change compensates. RP2040 'fault tolerant' pads only draw little current below 3.63 V with IOVDD off, which does not cover a pull-up to a higher rail.",
+  "confidence": "medium",
+  "notes": "Wiring and RP2040 not-5V-tolerant claim are right; datasheet margin is IOVDD+0.5 V, not +0.3 V as the claim says. Clamp current is limited to about (VSS-3.9 V)/10k, so damage is unlikely and the product evidently works. 'High at reset' is true but harmless: L9110S H,H is stop/brake on most vendor sheets (vendors disagree). Fix: pull-downs to GND or no resistors."
+ },
+ {
+  "id": "F21",
+  "board": "tokay-lite-rev3-2",
+  "verdict": "real defect",
+  "impact": "Possible (not observed) cold-boot into download mode because GPIO0 rises at the same RC rate as EN; the board power-cycles the ESP32 on every wake so the path is used often, yet no failure reports exist.",
+  "schematic_evidence": "board.net: '/ESP_BOOT :: C21.2 J3.6 J4.5 R26.1 SW2.2 TP2.1 U10.27(GPIO0/BOOT)'; '/ESP_EN :: C22.2 J3.5 J4.3 R27.1 SW3.2 TP1.1 U10.3(EN)'; R26.2 and R27.2 on +3V3, C21.1 and C22.1 on GND. R26=R27=10k. C21=C22 symbol value '10u' but UserValue 1u and MPN CL05A105KA5NQNC (1 uF). Networks are identical.",
+  "datasheet_evidence": {"url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html", "quote": "Do not add high-value capacitors at GPIO0, or the chip may enter download mode."},
+  "built_board_evidence": "board.kicad_pcb: C21 pads GND and /ESP_BOOT, R26 /ESP_BOOT and +3V3, C22 GND and /ESP_EN, R27 /ESP_EN and +3V3; not DNP. Release BOM (ai-camera-rev3.2/fab/pcbfab/pcbfab_tokaylite-bom.zip) lists C21,C22 as CL05A105KA5NQNC 1 uF and R26,R27 as 0402WGF1002TCE 10k: fitted.",
+  "public_evidence": "ESP32-S3-WROOM-1 datasheet Table 4-2: strapping tSU min 0 ms, so GPIO0 must already be at VIH when EN rises. Espressif DevKitC-1 V1.1 schematic has 1 uF on EN and only a not-fitted 0.1 uF (NC) at the GPIO0 button. Repo has one issue (README typo); rev 3.2 is the last revision at this ref.",
+  "confidence": "low",
+  "notes": "Schematic and guideline match the claim. Margin cannot be quantified from the files: ESP32-S3's weak internal GPIO0 pull-up (not in the schematic) shortens GPIO0's rise by about 20 percent relative to EN, and GPIO0's sampling threshold may sit below EN's, so nominal parts probably boot normally. Real but latent risk, not a demonstrated fault."
+ },
+ {
+  "id": "F22",
+  "board": "ulx3s",
+  "verdict": "schematic only",
+  "impact": "The schematic export shows +2V5 unpowered, but the PCB copper still ties RP2 pad 2 to the +2V5 plane, so the built rail is fed; only the netlist is broken.",
+  "schematic_evidence": "board.net: 'Net-(C19-Pad1) :: C19.1 RP2.2'; '/power/P2V5 :: ... L2.2 RA2.1 RP2.1'; '+2V5 :: C29.1 C30.1 J5.1 R22.1 R23.1 RV2.1 U1.F15 U1.F6 U1.P15 U1.P6 ... U11.2' with no regulator pin. Cause: in src/power.kicad_sch the +2V5 power symbol sits at (275.59,107.95) but its wire is (275.59,109.22)-(275.59,110.49), a 1.27 mm gap; the +1V1 and +3V3 symbols have wires starting exactly at the symbol (76.2->77.47, 138.43->139.7).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "board.kicad_pcb: RP2 pad 2 is labelled net 'Net-(C19-Pad1)' (no tracks on that net), but a +2V5 (net 13) B.Cu segment starts at (109.809,81.4995), the centre of RP2 pad 2 (109.809,81.499), and runs via (114.547,77.295) to an In3 +2V5 plane. RP1/RP2/RP3 are 'Jumper_NC' footprints with a B.Cu copper polygon bridging both pads (note 'Leave empty'), so P2V5 is physically joined to that pad. Copper is right; only net labels are out of sync (KiCad would flag a pad/track net mismatch).",
+  "public_evidence": "The same repo's KiCad 5 power.sch at this ref has the +2V5 symbol at 10850,4250 with wire 10850,4250 to 10850,4300 (connected). KiCad 6 files come from commit 'Adding files for Kicad 6' (Jan 2023); this ref is an 8-layer/USB-C development state and is the repo HEAD, so no later fix. Shipped ULX3S boards boot the ECP5, so 2.5 V reaches VCCAUX as built.",
+  "confidence": "medium",
+  "notes": "ECP5 VCCAUX 2.5 V requirement not separately quoted (not needed because the rail is physically fed). Caveat: this ref is the Jan 2023 KiCad 6 rework, not necessarily the exact files sent to fab for shipped v3.1.x; the KiCad 5 schematic is connected."
+ },
+ {
+  "id": "F23",
+  "board": "unijoysticle2-c64",
+  "verdict": "real defect",
+  "impact": "74HC input-high is not guaranteed from 3.3 V GPIOs at 5 V VCC (3.15 V at 4.5 V, about 3.5 V at 5 V); unloaded ESP32 outputs sit near 3.3 V so it works with little margin. Low impact.",
+  "schematic_evidence": "board.net: +5V includes U4.14, U5.14, U6.14 (VCC); 'GPIO_J1_UP :: U1.11(IO26) U4.1', 'GPIO_J2_UP :: U1.12(IO27) U5.1', 'GPIO_J1_POTX :: U1.9(IO33) U6.1'. U1 is ESP32-WROOM-32E on AMS1117-3.3. U4-U6 value 74HC05 (symbol 74LS05, open collector).",
+  "datasheet_evidence": {"url": "https://www.ti.com/lit/ds/symlink/sn74hc05.pdf", "quote": "VIH High-level input voltage: VCC = 4.5 V, 3.15 V min (VCC = 6 V: 4.2 V)"},
+  "built_board_evidence": "board.kicad_pcb: U4,U5,U6 SOIC-14, value 74HC05, not DNP, same nets. Repo README BOM item 31 lists 'U4, U5, U6 74HC05'. LCSC field empty, so the exact fitted variant (HC vs HCT) is not stated.",
+  "public_evidence": "ESP32-WROOM-32E datasheet Table 15: VOH min 0.8xVDD (2.64 V) is quoted at IOH 40 mA; with a CMOS input load VOH is about VDD. Earlier community Eagle revs in contrib/ use 74HCT05 (TTL thresholds), which would not have the issue; commit fc9c6e10 renamed the KiCad symbol to 74hc05. No issue about input levels.",
+  "confidence": "medium",
+  "notes": "Formally correct on spec margin but overstated: 2.64 V is the heavily loaded figure; real output is near 3.3 V, above 3.15 V at 4.5 V and a few hundred mV under the interpolated 3.5 V at 5 V (TI publishes only 4.5 V and 6 V). Fix: 74HCT05 or a level shifter."
+ },
+ {
+  "id": "F24",
+  "board": "unijoysticle2-c64",
+  "verdict": "real defect",
+  "impact": "Four unused HC05 inputs float and can sit mid-rail, adding supply current or noise; low impact because the matching outputs are unconnected.",
+  "schematic_evidence": "board.net: 'unconnected-(U4-Pad13) :: U4.13', 'unconnected-(U5-Pad13) :: U5.13', 'unconnected-(U6-Pad5) :: U6.5', 'unconnected-(U6-Pad9) :: U6.9'; outputs U4.12, U5.12, U6.6, U6.8 also unconnected. In a 7405 pins 13, 5, 9 are inverter inputs. The sheet marks them with no-connect flags rather than tying them.",
+  "datasheet_evidence": {"url": "https://www.ti.com/lit/ds/symlink/sn74hc05.pdf", "quote": "Unused inputs must be terminated to either VCC or ground."},
+  "built_board_evidence": "board.kicad_pcb pad nets: U4 pad 13 'unconnected-(U4-Pad13)', U5 pad 13 'unconnected-(U5-Pad13)', U6 pads 5 and 9 'unconnected-(U6-Pad5)', '-(U6-Pad9)'. Same floating inputs on the PCB; parts not DNP.",
+  "public_evidence": "Repo commit 2207586d (a500 board) 'add no-connect to 74HC05 pin' shows the author knowingly leaves them with no-connect flags. No later fix.",
+  "confidence": "high",
+  "notes": "TI's Layout Guidelines also say inputs must not be left floating. Small impact; no field complaints found."
+ },
+ {
+  "id": "F25",
+  "board": "upduino-v3-01",
+  "verdict": "not a defect",
+  "impact": null,
+  "schematic_evidence": "board.net: 'unconnected-(U3-VCCD-Pad39) :: U3.39(VCCD)'; '+5VD :: ... U3.40(VREGIN) ...'. VCCIO (12,24,46) on +3V3 from separate regulator U6; VPHY and VPLL via ferrite filters from +3V3; pin 37 has C4 0.1u and pin 38 has C2 0.1u. VCCD is open as claimed, but nothing else hangs on it.",
+  "datasheet_evidence": {"url": "https://store.comet.bg/download-file.php?id=19466", "quote": "39 VCCD ... +3.3V output or input. (FT232H datasheet v1.9, Table 3.1; pins 37/38: Terminate with 0.1uF capacitor)"},
+  "built_board_evidence": "board.kicad_pcb: U3 pad 39 net 'Net-(U3-Pad39)' (single pad, no track), pad 40 +5VD, pad 37 Net-(C4-Pad1), pad 38 /FT_VCORE. The v3.01 PDF schematic also shows VCCD open.",
+  "public_evidence": "Datasheet requires 0.1 uF terminations only on pins 37 and 38; no capacitor or stability requirement is stated for VCCD. Reference Figure 6.1 ties VCCD to the VCC3V3 rail feeding VCCIO/VPLL/VPHY; UPduino uses an external 3V3 instead. UPduino v3.x is widely used and its issue list has nothing on FT232H power.",
+  "confidence": "medium",
+  "notes": "The claim's 'as I recall ... may be unstable' is not supported by the datasheet text. VCCD is an unused output here, which the datasheet permits when VCCIO etc. come from elsewhere. Residual uncertainty: FTDI gives no output-capacitor spec for the 3.3 V LDO either way."
+ },
+ {
+  "id": "F26",
+  "board": "upico",
+  "verdict": "real defect",
+  "impact": "Header positions labelled IO26 and IO27 are wired to the opposite RP2040 pins, so ADC0/ADC1 and I2C1 SDA/SCL on those two positions are swapped relative to the README pinout and the upico control app.",
+  "schematic_evidence": "board.net: '/PICO_IO26 :: J2.18 U2.39(GPIO27_ADC1)'; '/PICO_IO27 :: J2.16 U2.38(GPIO26_ADC0)'; '/PICO_IO28 :: J2.17 U2.40(GPIO28)'; '/PICO_IO29 :: J2.15 U2.41(GPIO29)'. Every other /PICO_IOn net matches its GPIO number.",
+  "datasheet_evidence": {"url": "https://pip.raspberrypi.com/documents/RP-008371-DS-rp2040-datasheet.pdf", "quote": "GPIO26 / ADC0 38 ... GPIO27 / ADC1 39 (QFN-56 pin table)"},
+  "built_board_evidence": "board.kicad_pcb: U2 pad 38 net /PICO_IO27, pad 39 /PICO_IO26; J2 pad 16 /PICO_IO27, pad 18 /PICO_IO26; J2 not DNP. README header map puts IO27 above IO26 in the left column (matches J2 pins 16/18) and src/resources/pinout_full.ansi says IO27 = 'I2C1 SCL - ADC1', IO26 = 'I2C1 SDA - ADC0'. The wiring contradicts that.",
+  "public_evidence": "Firmware/app do not compensate: extender/src/upico.rs reads gpio26..29 as ch0..ch3 and src/main.rs 'gpio get 26..29' prints values[pin-26], so 'upico gpio get 27' returns GPIO27, which sits on the header position labelled IO26. No later commit or issue changes it (tag 0.2.1 is the latest commit).",
+  "confidence": "medium",
+  "notes": "Impact limited to two header positions, and only for users who trust the labels; user firmware using raw GPIO numbers works if the wiring is known. I did not see IO26/IO27 silkscreen text in the PCB file (labels live in README and the pinout file)."
+ }
+]

@@ -1,0 +1,420 @@
+[
+ {
+  "id": "F01",
+  "group": "B",
+  "board": "65uino",
+  "rule": "model_read",
+  "title": "DTR drives the reset transistor DC-coupled, so the board is held in reset while DTR is asserted",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F02",
+  "group": "B",
+  "board": "65uino",
+  "rule": "model_read",
+  "title": "CH340G V3 pin has no capacitor",
+  "hs": "unconfirmed",
+  "judge": "real defect"
+ },
+ {
+  "id": "F03",
+  "group": "B",
+  "board": "65uino",
+  "rule": "model_read",
+  "title": "USB VBUS is tied directly to the 5 V regulator output",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F04",
+  "group": "B",
+  "board": "65uino",
+  "rule": "input_left_open",
+  "title": "U2 (74HC161) input D0 is left open",
+  "hs": "confirmed defect",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F05",
+  "group": "B",
+  "board": "amiga2000-kicad",
+  "rule": "model_read",
+  "title": "Drive-select 1 line is wired to disk read data (_DKRD)",
+  "hs": "cleared: schematic only",
+  "judge": "schematic only"
+ },
+ {
+  "id": "F06",
+  "group": "B",
+  "board": "amiga2000-kicad",
+  "rule": "model_read",
+  "title": "ISA 16-bit slots: C10 (MEMW) is tied to the MEMR net",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F07",
+  "group": "B",
+  "board": "amiga2000-kicad",
+  "rule": "model_read",
+  "title": "Keyboard DIN connector pin order does not match the Amiga 2000 keyboard",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F08",
+  "group": "B",
+  "board": "bmw-e30-si-board-v2",
+  "rule": "model_read",
+  "title": "JP10 is drawn as a bridged jumper but has an open solder-jumper footprint, leaving the battery series link open",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F09",
+  "group": "B",
+  "board": "dragon32-issue2",
+  "rule": "model_read",
+  "title": "MC6809E status outputs BS, BA, BUSY, AVMA and LIC are shorted to GND",
+  "hs": "decide on the bench",
+  "judge": "real defect"
+ },
+ {
+  "id": "F10",
+  "group": "A",
+  "board": "eez-dib-mio168",
+  "rule": "model_read",
+  "title": "Bias output TVS diodes ZD1 and ZD2 are reversed and forward-conduct in normal operation",
+  "hs": "unconfirmed",
+  "judge": "real defect"
+ },
+ {
+  "id": "F11",
+  "group": "A",
+  "board": "eez-dib-mio168",
+  "rule": "model_read",
+  "title": "Q9 gate-source voltage exceeds the IRLML2246 rating when the bias is enabled",
+  "hs": "unconfirmed",
+  "judge": "real defect"
+ },
+ {
+  "id": "F12",
+  "group": "A",
+  "board": "eez-dib-mio168",
+  "rule": "model_read",
+  "title": "Digital input level-select controls are swapped between DIN0-3 and DIN4-7",
+  "hs": "decide on the bench",
+  "judge": "real defect"
+ },
+ {
+  "id": "F13",
+  "group": "A",
+  "board": "eez-dib-mio168",
+  "rule": "model_read",
+  "title": "BOOT1 (PB2) is driven by the ADC data-ready signal",
+  "hs": "decide on the bench",
+  "judge": "real defect"
+ },
+ {
+  "id": "F14",
+  "group": "A",
+  "board": "eez-dib-mio168",
+  "rule": "model_read",
+  "title": "Push-pull isolator output drives the NRST net directly",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F15",
+  "group": "B",
+  "board": "farm-pump-monitor",
+  "rule": "model_read",
+  "title": "EEPROM write-protect pin (U2 WP) left floating",
+  "hs": "unconfirmed",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F16",
+  "group": "A",
+  "board": "inkplate-4-tempera",
+  "rule": "input_overdriven",
+  "title": "U6 on 5 V drives U14 on 3.3 V",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F17",
+  "group": "A",
+  "board": "inkplate-6-motion",
+  "rule": "model_read",
+  "title": "Push-pull reset supervisor drives the NRST line directly",
+  "hs": "decide on the bench",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F18",
+  "group": "A",
+  "board": "inkplate-6-motion",
+  "rule": "model_read",
+  "title": "Unused buffer inputs 4A2 and 4A3 on U2 are left floating",
+  "hs": "confirmed defect",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F19",
+  "group": "B",
+  "board": "leako",
+  "rule": "model_read",
+  "title": "Power switch transistor Q2 is specified as an N-channel JFET, but the circuit needs an enhancement N-MOSFET",
+  "hs": "schematic only",
+  "judge": "schematic only"
+ },
+ {
+  "id": "F20",
+  "group": "B",
+  "board": "leako",
+  "rule": "model_read",
+  "title": "VDP reset pin is only pulled up and never gets a reset pulse",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F21",
+  "group": "B",
+  "board": "leako",
+  "rule": "model_read",
+  "title": "BIOS EPROM VPP is tied to GND",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F22",
+  "group": "B",
+  "board": "leako",
+  "rule": "model_read",
+  "title": "3.3 k\u03a9 pull-down on the I/O decoder enable is too weak for a 74LS input",
+  "hs": "unconfirmed",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F23",
+  "group": "A",
+  "board": "mnt-reform2-motherboard30",
+  "rule": "model_read",
+  "title": "LPC USB-C receptacle J8 has no CC pull-down resistors",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F24",
+  "group": "A",
+  "board": "mnt-reform2-motherboard30",
+  "rule": "model_read",
+  "title": "No AC-coupling capacitors on the USB hub's upstream SuperSpeed transmit pair",
+  "hs": "decide on the bench",
+  "judge": "cannot tell"
+ },
+ {
+  "id": "F25",
+  "group": "A",
+  "board": "mnt-reform2-motherboard30",
+  "rule": "model_read",
+  "title": "Cell 8 sense resistor R9 is 10k while the other cell sense resistors are 100 \u03a9",
+  "hs": "unconfirmed",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F26",
+  "group": "A",
+  "board": "mnt-reform2-motherboard30",
+  "rule": "input_overdriven",
+  "title": "U1 on 5 V drives U10 on 1.8 V",
+  "hs": "probably fine, unproven",
+  "judge": "cannot tell"
+ },
+ {
+  "id": "F27",
+  "group": "B",
+  "board": "mouse-v1",
+  "rule": "model_read",
+  "title": "USB D+ and D- are swapped between the dongle MCU (U7) and the USB-A plug (J4)",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F28",
+  "group": "A",
+  "board": "neotron-pico",
+  "rule": "model_read",
+  "title": "No pull-ups on the BMC side of the VGA DDC I2C bus",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F29",
+  "group": "B",
+  "board": "neptune-md-32x",
+  "rule": "model_read",
+  "title": "Buck regulator IC801 has no bootstrap capacitor; VBST goes through 10K to the 5 V output",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F30",
+  "group": "A",
+  "board": "olimex-gatemate-a1-evb-rev-c",
+  "rule": "model_read",
+  "title": "UEXT I2C goes through a TXB0108 translator with 2.2k pull-ups, so SDA and SCL cannot be pulled low properly",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F31",
+  "group": "A",
+  "board": "supercon-2025-communicator",
+  "rule": "model_read",
+  "title": "Closing the attenuator bypass jumper leaves both 50 \u03a9 shunt resistors across the RF line",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F32",
+  "group": "A",
+  "board": "tiliqua-motherboard",
+  "rule": "model_read",
+  "title": "74AUC1G79 flip-flop is powered from 3.3 V, above its supply range",
+  "hs": "reduced margin",
+  "judge": "real defect"
+ },
+ {
+  "id": "F33",
+  "group": "A",
+  "board": "tiliqua-motherboard",
+  "rule": "model_read",
+  "title": "HDMI data lanes 0 and 2 are crossed between the source nets and the connector",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F34",
+  "group": "A",
+  "board": "tinta-l2",
+  "rule": "model_read",
+  "title": "Button pull-ups R8-R11 sit on GP0-GP3, but the buttons are read on GP4-GP7",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F35",
+  "group": "A",
+  "board": "tinta-l2",
+  "rule": "model_read",
+  "title": "RV-3028 EVI input left floating",
+  "hs": "confirmed defect",
+  "judge": "cannot tell"
+ },
+ {
+  "id": "F36",
+  "group": "B",
+  "board": "wee-wii",
+  "rule": "model_read",
+  "title": "Reset supervisor U10 (BD45302G) has an open-drain output with no pull-up",
+  "hs": "decide on the bench",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F37",
+  "group": "B",
+  "board": "wee-wii",
+  "rule": "model_read",
+  "title": "Reset-switch input ~{RSTSW} has no pull-up",
+  "hs": "unconfirmed",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "K03",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K04",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K06",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K08",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K09",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K10",
+  "kind": "hunter-only",
+  "judge": "schematic only"
+ },
+ {
+  "id": "K11",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K12",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K14",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K15",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K16",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K17",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K21",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K24",
+  "kind": "hunter-only",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "K25",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K31",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K33",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ }
+]

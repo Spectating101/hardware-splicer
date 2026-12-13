@@ -1,0 +1,61 @@
+[
+ {"board": "ldo-leviathan-v13",
+  "title": "+5V rail fed through series Schottky D20, sits about 0.3 V below 5 V",
+  "parts": ["PS3", "D20", "U12", "U15"],
+  "nets": ["Net-(D20-A)", "+5V"],
+  "what": "PS3 (K7805-2000R3) pin 3 OUT drives Net-(D20-A); D20 (BAT60A) pin 2 A = Net-(D20-A), pin 1 K = +5V. Every +5V load (U12 TJA1057 VCC pin 3, U15 74LVC1G17 VCC pin 5, U11 AP2112K IN, fan-voltage jumpers J13-J16 pin 3, J20, J28 neopixel, EXP1.10) gets the 5 V module output minus the BAT60A drop (0.3 V typ / 0.37 V max at 1 A per Infineon datasheet), i.e. about 4.6-4.7 V under load. D20 only ORs against USB VBUS (D10), so the regulated module output never reaches the rail directly. Reported in issue #22 against V1.2 and still present unchanged in V1.3.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {"url": "https://github.com/MotorDynamicsLab/Leviathan/issues/22", "quote": "There are reports of 5 V fan and accessory rail (+5V net) outputting around 4,7 V."},
+   {"url": "https://github.com/MotorDynamicsLab/Leviathan/issues/22", "quote": "it has to go through a BAT60A (D20) diode"},
+   {"url": "https://www.infineon.com/dgdl/Infineon-BAT60ASERIES-DS-v01_01-en.pdf?fileId=db3a304313d846880113def70c9304a9", "quote": "IF = 1000 mA"}
+  ],
+  "confidence": "medium",
+  "how_known": "issue tracker"},
+ {"board": "ldo-leviathan-v13", "checked": "Input reverse-polarity PFETs Q1/Q2 + zener/gate resistors, fuses, TVS D21/D22, PS1/PS2/PS3 rails, AP2112 3V3, STM32H743 power/VCAP (2x2.2uF)/BOOT0/NRST/PDR_ON/HSE, USB-C CC 5k1 + USBLC6, TJA1057GT/3 (VIO variant, S grounded, term jumper), all 5 TMC2209 pinouts/charge pump/sense, TMC5160 config pins and FET bridges, heater MCP1416 drivers, fan low-side FETs/flyback/tach diodes, endstops/probe, thermistor pull-ups, LM3407 LED driver (EN open = enabled, RISNS 0.6 ohm = 330 mA), EXP1/EXP2/SWD pinouts, issue tracker and later commits.", "defects": 1},
+ {"board": "ldo-leviathan-v13", "suspected": "PS1 is valued K7805-3AR3 but footprint/MPN is RECOM R-745.0P with a VADJ divider (R61 361k to +5P, R63 100k to GND); could not confirm the resulting +5P voltage for the RPi."},
+ {"board": "ldo-leviathan-v13", "suspected": "TMC2209 U1-U5 leave VREF (pin 17) and STDBY (pin 20) unconnected; works only if firmware clears i_scale_analog and STDBY's internal pull-down holds; not verified against the datasheet."},
+ {"board": "ldo-leviathan-v13", "suspected": "SMBJ54A (D22) on VMOT_1 clamps well above 66 V at rated peak pulse current, above the TMC5160 VS absolute maximum; not quantified for realistic surges."},
+
+ {"board": "scopetrex", "checked": "MC34063 inverting -13.75 V supply (R102/R103 after the 22K fix), LM7905, -12VA zener clamp, full address decode (74LS00/74LS32: ROM E000-FFFF, RAM C800-CFFF, VIA D000-D7FF, cart 0000-7FFF), 6809 vs 6809E variant pins against both BOMs (C210 wire jumper grounds TSC, R209/R210/C222/Y201 DNI, 74LS112 E/Q quadrature correct), IRQ fix present (U207.21 to U206.3), AT28C64B/AS6C62256 pinouts, AY-3-8910/8912 pinouts and BC2/A8, VIA pins, MC1408 pin order (MSB via Q303), CD4052/4066/LF347/LF353/LM6134 analog chain and PNP level shifters, joystick and cart connectors, README errata and issues #2/#4.", "defects": 0},
+ {"board": "scopetrex", "suspected": "U207 is a W65C22S (totem-pole IRQB) on the /~{IRQ} net shared with cartridge pin J201.36 and pull-up R203; contention only if a cartridge drives IRQ, which I could not show any cart does."},
+ {"board": "scopetrex", "suspected": "U306 section A is unused with both inputs (pins 2,3) tied to GND and output pin 1 open; may chatter (follower config is the usual recommendation); no functional effect shown."},
+
+ {"board": "mlab-lion2cell02",
+  "title": "Buck output set to 4.07 V but jumpered onto the +3.3V logic rail",
+  "parts": ["U2", "R10", "R13", "JP1", "R11", "R14", "R15", "J12"],
+  "nets": ["buck_out", "Net-(U2-FB)", "+3.3V", "/Fuel Gauge/SDA", "/Fuel Gauge/SCL", "Net-(U1-INT)"],
+  "what": "U2 LMR14050 FB (pin 5) divider is R10 44k2 from buck_out to Net-(U2-FB) and R13 10k to GND. With the LMR14050's 0.75 V reference, buck_out = 0.75 x (1 + 44.2/10) = 4.07 V (the values give 3.25 V only with a 0.6 V reference). JP1 (pin 1 = buck_out, pin 2 = +3.3V) is the only on-board source for the +3.3V net, which carries the SMBus pull-ups R14/R15 (/Fuel Gauge/SDA, /Fuel Gauge/SCL), the INT pull-up R11 and J12 pins 5/6 to the host. Fitting JP1 puts 4.07 V on the host's 3.3 V rail and I2C lines.",
+  "impact": "unreliable or out of rating",
+  "on_board": "yes",
+  "evidence": [
+   {"url": "https://www.ti.com/lit/ds/symlink/lmr14050.pdf", "quote": "The internal voltage reference produces a precise 0.75 V (typical) voltage reference"}
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"},
+ {"board": "mlab-lion2cell02",
+  "title": "NTC fitted in the bq40z50 safety-PTC position, so the FET overtemperature trip can never fire",
+  "parts": ["TH4", "U3"],
+  "nets": ["Net-(U3-PTC)", "/Fuel Gauge/BAT"],
+  "what": "U3 BQ40Z50-R2 PTCEN (pin 24) is tied to /Fuel Gauge/BAT, so the safety-PTC function is enabled, and TH4 sits between PTC (pin 23, Net-(U3-PTC)) and BAT as the datasheet shows. But TH4 is NCP21XV103J03RA, a 10 k NTC (BOM: 'negative temperature coefficient'). The PTC input trips only when the resistance exceeds RPTC(TRIP) 1.2-3.95 Mohm. A 10 k NTC falls as it heats and stays far below that over the whole temperature range, so the hardware FET overtemperature protection the schematic note places by the switching FETs is lost.",
+  "impact": "reduced margin",
+  "on_board": "yes",
+  "evidence": [
+   {"url": "https://www.ti.com/lit/ds/symlink/bq40z50-r2.pdf", "quote": "The PTC thermistor is connected between the PTC and BAT pins."},
+   {"url": "https://www.ti.com/lit/ds/symlink/bq40z50-r2.pdf", "quote": "will trip if the thermistor resistance exceeds the defined threshold"},
+   {"url": "https://github.com/mlab-modules/LION2CELL02/blob/120892ea2abc6267107c93906babf07e167cc145/hw/cam_profi/assembly/LION2CELL02-bom.csv", "quote": "Temperature dependent resistor, negative temperature coefficient"}
+  ],
+  "confidence": "medium",
+  "how_known": "datasheet"},
+ {"board": "mlab-lion2cell02", "checked": "BQ25792 every pin against the TI pin table (VBUS/VAC/ACDRV, PROG 8.2k = 2S 750 kHz, TS 5.24k/30.31k + NTC, ILIM_HIZ divider = 1.5 A, CE, QON, BATP 100R, SDRV ship FET orientation, BTST/REGN/SYS/PMID/BAT caps), BQ40Z50-R2 every pin (2S VC wiring + RC filters, SRP/SRN filter, PBI 2.2uF, high-side CHG/DSG NFET and PCHG PFET orientation, gate resistors, FUSE/TS3/TS4 to VSS, LED charlieplex), LMR14050 buck, USB-C CC, FET footprint pad maps, repo history and issues #1-#7.", "defects": 2},
+ {"board": "mlab-lion2cell02", "suspected": "Issue #6 reports a SYS short followed by ship-FET enable that destroyed the charger; I could not tie it to a schematic error."},
+
+ {"board": "soldered-bq24295-charger", "checked": "BQ24295 every pin against the TI pin table (VBUS/PMID/SYS/BAT/REGN/BTST caps and values, ILIM 150R = 2.9 A default, TS divider 5k1/33k||10k = 60% REGN in window, OTG pulled to SYS, CE low, QON NC allowed, STAT LED, INT/I2C pull-ups), exposed pad (no schematic pin but 4 GND vias in pad on copper), SE5218 LDO pinout, NMOS level shifter pin pairing, USB-C CC 5k1, USB-A D+/D- short, repo history and issues.", "defects": 0},
+ {"board": "soldered-bq24295-charger", "suspected": "The board's own SE5218 output (3V3) is wired to easyC K5/K11 pin 3, so a host that also supplies 3V3 on easyC ends up paralleled with it or back-feeding U3 when PMID is low; no failure shown."},
+ {"board": "soldered-bq24295-charger", "suspected": "PMID capacitance is C2 22 uF/16 V 1206 + C8 2.2 uF against the datasheet's 20 uF minimum; after DC-bias derating at 5 V it may fall below 20 uF, but I did not quantify it."},
+
+ {"board": "nrfmicro", "checked": "Every net: USB-C CC 5k1, VBUS->D1->AP2112K with Q1 battery load-share PFET orientation, TP4054 (MCP73832 symbol) pinout, STAT LED, divider 820k/2M on P0.04, Q2 EXT_VCC switch with 2M gate pull-down, E73 module VDD/VDDH normal-voltage mode, USB D+/D-, reset, SWD, 32 kHz crystal, Pro Micro pin map; repo at HEAD (pinned SHA is latest), wiki and issue list.", "defects": 0},
+ {"board": "nrfmicro", "suspected": "There are no capacitors on the board: AP2112K U2 VIN/VOUT and TP4054 U3 VDD/BAT have no local caps. The wiki says the design reuses the E73 module's 4.7 uF caps; I could not show instability."},
+ {"board": "nrfmicro", "suspected": "Global label PROG on U1 pin 15 (P0.05) is a one-node net and never joins U3 PROG (Net-(U3-PROG)); it looks like a leftover with no functional effect."}
+]

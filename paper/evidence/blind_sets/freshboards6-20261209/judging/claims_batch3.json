@@ -1,0 +1,520 @@
+[
+ {
+  "id": "F14",
+  "board": "ldo-leviathan-v13",
+  "repo": "MotorDynamicsLab/Leviathan",
+  "ref": "878c3c4893ea353552c957f574509f9890e1e37a",
+  "root_schematic": "KiCad/V1.3/Leviathan_V1.3.kicad_sch",
+  "root_pcb": "KiCad/V1.3/Leviathan_V1.3.kicad_pcb",
+  "claim": {
+   "title": "TMC5160 12VOUT regulators paralleled with each other and with PS2's 12V output",
+   "message": "U6.4 and U10.4 (12VOUT, power_out) are on the same +12V net as PS2.3 (OUT, power_out), and U6.5 and U10.5 (VSA) are also on +12V. Three independent 12V sources are tied together.",
+   "why": "The TMC5160 12VOUT pin is the output of an internal linear regulator fed from VS. Paralleling it with another regulator, or with the second driver's regulator, makes the sources fight and can overheat or stress the on-chip LDOs. External 12V should feed VSA while 12VOUT is left open.",
+   "components": [
+    "PS2",
+    "U10",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "U6",
+     "pin": "4",
+     "net": "+12V"
+    },
+    {
+     "ref": "U10",
+     "pin": "4",
+     "net": "+12V"
+    },
+    {
+     "ref": "PS2",
+     "pin": "3",
+     "net": "+12V"
+    },
+    {
+     "ref": "U6",
+     "pin": "5",
+     "net": "+12V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F15",
+  "board": "ldo-leviathan-v13",
+  "repo": "MotorDynamicsLab/Leviathan",
+  "ref": "878c3c4893ea353552c957f574509f9890e1e37a",
+  "root_schematic": "KiCad/V1.3/Leviathan_V1.3.kicad_sch",
+  "root_pcb": "KiCad/V1.3/Leviathan_V1.3.kicad_pcb",
+  "claim": {
+   "title": "TMC2209 VREF pins left floating on all five drivers",
+   "message": "VREF (pin 17) is unconnected on U1 to U5. No reference voltage is provided for current scaling.",
+   "why": "The TMC2209 defaults to analog current scaling from VREF (GCONF.i_scale_analog=1) until UART sets it otherwise. A floating VREF gives undefined motor current at power-up. VREF should be tied to 5VOUT or a divider, or the driver must be configured over UART before enabling.",
+   "components": [
+    "U1",
+    "U2",
+    "U3",
+    "U4",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "17",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U2",
+     "pin": "17",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U3",
+     "pin": "17",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U4",
+     "pin": "17",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U5",
+     "pin": "17",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F16",
+  "board": "ldo-leviathan-v13",
+  "repo": "MotorDynamicsLab/Leviathan",
+  "ref": "878c3c4893ea353552c957f574509f9890e1e37a",
+  "root_schematic": "KiCad/V1.3/Leviathan_V1.3.kicad_sch",
+  "root_pcb": "KiCad/V1.3/Leviathan_V1.3.kicad_pcb",
+  "claim": {
+   "title": "NeoPixel buffer driven from 3.3V logic while powered at 5V",
+   "message": "U15 is supplied from +5V and its input Din comes from a 3.3V STM32 pin through R101.",
+   "why": "A 74LVC1G17 at VCC=5V needs VIH of about 0.7\u00d7VCC = 3.5V. A 3.3V output may not reliably register as high, so the NeoPixel data line can be unreliable.",
+   "components": [
+    "R101",
+    "U15"
+   ],
+   "connections": [
+    {
+     "ref": "U15",
+     "pin": "5",
+     "net": "+5V"
+    },
+    {
+     "ref": "U15",
+     "pin": "2",
+     "net": "Din"
+    },
+    {
+     "ref": "R101",
+     "pin": "2",
+     "net": "Net-(U9-PF10)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F17",
+  "board": "ldo-leviathan-v13",
+  "repo": "MotorDynamicsLab/Leviathan",
+  "ref": "878c3c4893ea353552c957f574509f9890e1e37a",
+  "root_schematic": "KiCad/V1.3/Leviathan_V1.3.kicad_sch",
+  "root_pcb": "KiCad/V1.3/Leviathan_V1.3.kicad_pcb",
+  "claim": {
+   "title": "Fan indicator LED resistor overloaded when the fan header is set to 24 V",
+   "message": "With J13 pin 1 (+24V) jumpered to pin 2 (fan supply), R83 (1k, 0603) connects Net-(D25-K) to the D16 anode, and D16's cathode goes to Q13's drain. When Q13 is on, about 22 V is dropped across R83, giving roughly 22 mA and about 0.48 W. The same applies to R84, R85 and R86 on J14, J15 and J16.",
+   "why": "A 0603 resistor is rated about 0.1 W, and a red 0603 LED is normally run at about 2-10 mA. 22 mA through 1k at 24 V overloads the resistor and overdrives the LED.",
+   "components": [
+    "J13",
+    "Q13",
+    "R83"
+   ],
+   "connections": [
+    {
+     "ref": "J13",
+     "pin": "1",
+     "net": "+24V"
+    },
+    {
+     "ref": "J13",
+     "pin": "2",
+     "net": "Net-(D25-K)"
+    },
+    {
+     "ref": "R83",
+     "pin": "2",
+     "net": "Net-(D25-K)"
+    },
+    {
+     "ref": "R83",
+     "pin": "1",
+     "net": "Net-(D16-A)"
+    },
+    {
+     "ref": "Q13",
+     "pin": "3",
+     "net": "Net-(D16-K)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F06",
+  "board": "duet3-mainboard-6hc",
+  "repo": "Duet3D/Duet3-Mainboard-6HC",
+  "ref": "e19bf75ebb6a777963d69182e72e1b582f9c334d",
+  "root_schematic": "Duet3_Mainboard_6HC_v1.02/CAD/Duet3_MB_6HC.kicad_sch",
+  "root_pcb": "Duet3_Mainboard_6HC_v1.02/CAD/Duet3_MB_6HC.kicad_pcb",
+  "claim": {
+   "title": "U19 SPI/DATA_RDY level buffer is powered from 5V_INT but sits between 3.3V logic and the SBC connector",
+   "message": "U19 (74LVC2G34) has VCC on 5V_INT. Its inputs come from 3.3V processor outputs (SPI1_MISO, SPI1_DATA_RDY), and its outputs SPI1_MISO_BUFF and SPI1_DATA_RDY_BUFF go to the SBC header J48. At 5V the outputs will swing to about 5V.",
+   "why": "A 74LVC2G34 at VCC of 4.5-5.5V needs VIH of about 0.7*VCC, which is 3.15-3.85V, so a 3.3V input is marginal or fails. A 5V output into a 3.3V SBC GPIO (pins 21 and 22 of J48) is above the absolute maximum rating. The neighbouring 3.3V-side buffer U17 is powered from +3.3V, and U12 is a 74HCT part, which is the correct choice when 5V-powered.",
+   "components": [
+    "J48",
+    "U19"
+   ],
+   "connections": [
+    {
+     "ref": "U19",
+     "pin": "5",
+     "net": "5V_INT"
+    },
+    {
+     "ref": "U19",
+     "pin": "1",
+     "net": "SPI1_MISO"
+    },
+    {
+     "ref": "U19",
+     "pin": "6",
+     "net": "SPI1_MISO_BUFF"
+    },
+    {
+     "ref": "U19",
+     "pin": "4",
+     "net": "SPI1_DATA_RDY_BUFF"
+    },
+    {
+     "ref": "J48",
+     "pin": "21",
+     "net": "SPI1_MISO_BUFF"
+    },
+    {
+     "ref": "J48",
+     "pin": "22",
+     "net": "SPI1_DATA_RDY_BUFF"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F07",
+  "board": "duet3-mainboard-6hc",
+  "repo": "Duet3D/Duet3-Mainboard-6HC",
+  "ref": "e19bf75ebb6a777963d69182e72e1b582f9c334d",
+  "root_schematic": "Duet3_Mainboard_6HC_v1.02/CAD/Duet3_MB_6HC.kicad_sch",
+  "root_pcb": "Duet3_Mainboard_6HC_v1.02/CAD/Duet3_MB_6HC.kicad_pcb",
+  "claim": {
+   "title": "Ethernet jack yellow LED anode is on the PHY reset net",
+   "message": "J46 pin 12 (LEDY_A) is on PHY_RESET, the same net as the KSZ8081 ~{RST} (U16 pin 24) and the processor reset output PD11 (U11 pin 98). An LED anode belongs on a supply or a resistor-fed net, not on a reset line.",
+   "why": "An LED anode on the reset line loads the reset driver. Its drop and current also sit in the reset path, and the LED can never light as a link indicator. The green LED anode goes to its own net, /Comms/LEDG_A, which shows the yellow one is miswired.",
+   "components": [
+    "J46",
+    "U11",
+    "U16"
+   ],
+   "connections": [
+    {
+     "ref": "J46",
+     "pin": "12",
+     "net": "PHY_RESET"
+    },
+    {
+     "ref": "U16",
+     "pin": "24",
+     "net": "PHY_RESET"
+    },
+    {
+     "ref": "U11",
+     "pin": "98",
+     "net": "PHY_RESET"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F08",
+  "board": "duet3-mainboard-6hc",
+  "repo": "Duet3D/Duet3-Mainboard-6HC",
+  "ref": "e19bf75ebb6a777963d69182e72e1b582f9c334d",
+  "root_schematic": "Duet3_Mainboard_6HC_v1.02/CAD/Duet3_MB_6HC.kicad_sch",
+  "root_pcb": "Duet3_Mainboard_6HC_v1.02/CAD/Duet3_MB_6HC.kicad_pcb",
+  "claim": {
+   "title": "5V buck converter U14 EN_SYNC pin left unconnected",
+   "message": "U14 pin 9 (EN_SYNC, an input) is on no net. If the pin has no internal pull-up, the 5V converter may never start, or may start unpredictably.",
+   "why": "Enable and sync inputs on buck converters normally need a defined level. I am not certain of the TS30041 internal bias on this pin, so this depends on the datasheet.",
+   "components": [
+    "U14"
+   ],
+   "connections": [
+    {
+     "ref": "U14",
+     "pin": "9",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F39",
+  "board": "sparkfun-gnssdo",
+  "repo": "sparkfun/SparkFun_GNSSDO",
+  "ref": "c94c6482171485d5068008ab97b93c38da8b6605",
+  "root_schematic": "Hardware/GNSSDO/SparkPNT_GPSDO.kicad_sch",
+  "root_pcb": "Hardware/GNSSDO/SparkPNT_GPSDO.kicad_pcb",
+  "claim": {
+   "title": "PoE dummy-load resistor R36 (49.9 ohm, 1206) dissipates about 0.5 W continuously",
+   "message": "JP7 is bridged by default, so R36 sits from the Ag9905M 5 V output to GND. It draws about 100 mA (5 V / 49.9 ohm = 0.5 W) whenever PoE is present.",
+   "why": "A 1206 chip resistor is normally rated 0.25 W (up to about 0.33 W for some parts). 0.5 W exceeds that rating, so R36 will overheat and may burn out or drift. It also wastes about 0.5 W of the PoE budget.",
+   "components": [
+    "JP7",
+    "R36",
+    "U7"
+   ],
+   "connections": [
+    {
+     "ref": "R36",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "R36",
+     "pin": "2",
+     "net": "Net-(JP7-A)"
+    },
+    {
+     "ref": "JP7",
+     "pin": "1",
+     "net": "Net-(JP7-A)"
+    },
+    {
+     "ref": "JP7",
+     "pin": "2",
+     "net": "Net-(JP7-B)"
+    },
+    {
+     "ref": "U7",
+     "pin": "1",
+     "net": "Net-(JP7-B)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F40",
+  "board": "sparkfun-gnssdo",
+  "repo": "sparkfun/SparkFun_GNSSDO",
+  "ref": "c94c6482171485d5068008ab97b93c38da8b6605",
+  "root_schematic": "Hardware/GNSSDO/SparkPNT_GPSDO.kicad_sch",
+  "root_pcb": "Hardware/GNSSDO/SparkPNT_GPSDO.kicad_pcb",
+  "claim": {
+   "title": "PCA9306 VREF2 is tied to VCCIO, which equals VREF1 when SW4 selects 3.3 V",
+   "message": "U18 VREF1 is on 3.3V_P, and VREF2 and EN are on VCCIO through R53 (200k). SW4 can set VCCIO to 3.3V_P, which puts VREF2 at the same voltage as VREF1.",
+   "why": "The PCA9306 requires VREF2 to be at least VREF1 + 0.6 V. With VREF1 = VREF2 = 3.3 V the pass gate has no gate-source drive and stays off, so the I2C translator does not work in the 3.3 V position.",
+   "components": [
+    "R53",
+    "SW4",
+    "U18"
+   ],
+   "connections": [
+    {
+     "ref": "U18",
+     "pin": "2",
+     "net": "3.3V_P"
+    },
+    {
+     "ref": "U18",
+     "pin": "7",
+     "net": "Net-(U18-EN)"
+    },
+    {
+     "ref": "U18",
+     "pin": "8",
+     "net": "Net-(U18-EN)"
+    },
+    {
+     "ref": "R53",
+     "pin": "2",
+     "net": "VCCIO"
+    },
+    {
+     "ref": "SW4",
+     "pin": "2",
+     "net": "VCCIO"
+    },
+    {
+     "ref": "SW4",
+     "pin": "1",
+     "net": "3.3V_P"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F41",
+  "board": "sparkfun-gnssdo",
+  "repo": "sparkfun/SparkFun_GNSSDO",
+  "ref": "c94c6482171485d5068008ab97b93c38da8b6605",
+  "root_schematic": "Hardware/GNSSDO/SparkPNT_GPSDO.kicad_sch",
+  "root_pcb": "Hardware/GNSSDO/SparkPNT_GPSDO.kicad_pcb",
+  "claim": {
+   "title": "mosaic-T 2V8_IN left unconnected while 2V8_OUT feeds only external loads",
+   "message": "U2 pin M23 (2V8_IN, power_in) is unconnected. U2 pin N23 (2V8_OUT) drives only the 2.8V net, which feeds U17 and the optional jumpers.",
+   "why": "The pin is typed as a power input, so it may need 2.8 V, for example from 2V8_OUT. I am not certain of the mosaic-T pin requirement, so this is a possible unpowered section rather than a confirmed defect.",
+   "components": [
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "M23",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U2",
+     "pin": "N23",
+     "net": "2.8V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F37",
+  "board": "smartknob-view-base",
+  "repo": "scottbez1/smartknob",
+  "ref": "4eb988399c3fda6ffd3006772856093dfe9adb86",
+  "root_schematic": "electronics/view_base/view_base.kicad_sch",
+  "root_pcb": "electronics/view_base/view_base.kicad_pcb",
+  "claim": {
+   "title": "Two 3.3V regulators with outputs tied together on +3V3",
+   "message": "U6 (AP2114HA-3.3) and U9 (TS1117BCW33) both take +5V in and both drive their outputs onto the same +3V3 net. Two regulators with slightly different output voltages will fight each other, and one can be back-driven or latch into current limit.",
+   "why": "Linear regulator outputs must not be paralleled without ballast or ideal-diode isolation. They have no current sharing, and one regulator's output can sink or back-feed the other. Only one of the two is needed.",
+   "components": [
+    "U6",
+    "U9"
+   ],
+   "connections": [
+    {
+     "ref": "U6",
+     "pin": "3",
+     "net": "+3V3"
+    },
+    {
+     "ref": "U9",
+     "pin": "2",
+     "net": "+3V3"
+    },
+    {
+     "ref": "U6",
+     "pin": "1",
+     "net": "+5V"
+    },
+    {
+     "ref": "U9",
+     "pin": "3",
+     "net": "+5V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F38",
+  "board": "smartknob-view-base",
+  "repo": "scottbez1/smartknob",
+  "ref": "4eb988399c3fda6ffd3006772856093dfe9adb86",
+  "root_schematic": "electronics/view_base/view_base.kicad_sch",
+  "root_pcb": "electronics/view_base/view_base.kicad_pcb",
+  "claim": {
+   "title": "U6 AP2114H pin mapping probably wrong (symbol is AP7361C: VI/GND/VO)",
+   "message": "U6 is an AP2114HA-3.3 but is drawn with the AP7361C symbol and a custom footprint named InGndOut. Pin 1 is wired as input (+5V), pin 2 as ground and pin 3 as output (+3V3).",
+   "why": "As I recall the datasheet, the SOT-223 AP2114H pinout is 1=GND, 2=VOUT (tab), 3=VIN. If so, the +5V input lands on the ground pin and the output lands on VIN. I am not certain of this pinout.",
+   "components": [
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "U6",
+     "pin": "1",
+     "net": "+5V"
+    },
+    {
+     "ref": "U6",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "U6",
+     "pin": "3",
+     "net": "+3V3"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F25",
+  "board": "mlab-solarminibat01",
+  "repo": "mlab-modules/SOLARMINIBAT01",
+  "ref": "cea323a1725ca016654e9e0b161a91d875b0387e",
+  "root_schematic": "hw/sch_pcb/SOLARMINIBAT01.kicad_sch",
+  "root_pcb": "hw/sch_pcb/SOLARMINIBAT01.kicad_pcb",
+  "claim": {
+   "title": "Battery NTC network has no path to ground, so the TS pin cannot sense temperature",
+   "message": "R4 (10K NTC) sits between NTC2 (the REG25 net) and NTC1 (the U1 TS pin), and the BT1 NTC contacts are on the same two nets. Nothing on NTC1 or NTC2 goes to GND except C2 on NTC2, so TS is tied to REG25 through a resistance with no divider.",
+   "why": "The bq34z100 TS input needs a thermistor divider between REG25 and VSS, normally a pull-up from REG25 with the NTC from TS to VSS. Without the ground leg, TS stays near 2.5V and the gauge reads a fixed or invalid temperature, which can trigger temperature faults or wrong gas-gauge results.",
+   "components": [
+    "BT1",
+    "R4",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "R4",
+     "pin": "2",
+     "net": "/battery_pack/NTC1"
+    },
+    {
+     "ref": "R4",
+     "pin": "1",
+     "net": "/battery_pack/NTC2"
+    },
+    {
+     "ref": "U1",
+     "pin": "11",
+     "net": "/battery_pack/NTC1"
+    },
+    {
+     "ref": "U1",
+     "pin": "7",
+     "net": "/battery_pack/NTC2"
+    },
+    {
+     "ref": "BT1",
+     "pin": "5",
+     "net": "/battery_pack/NTC1"
+    },
+    {
+     "ref": "BT1",
+     "pin": "6",
+     "net": "/battery_pack/NTC2"
+    }
+   ]
+  }
+ }
+]

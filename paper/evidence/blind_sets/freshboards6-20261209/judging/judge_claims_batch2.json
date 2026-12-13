@@ -1,0 +1,186 @@
+[
+ {
+  "id": "F01",
+  "board": "bitaxe-hex",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "Unused channel 4 of U5 (DIR4, A4, B4) floats; datasheet says CMOS inputs must be held high/low to avoid excess ICC/ICCZ. Cost is extra quiescent current and possible local toggling on an unused channel of a ~50 W board; channels 1-3 (RO, CI, NRST/ASIC_RST, ESP32 TX/RX) are correctly strapped (DIR1=3V3, DIR2=DIR3=GND, OE via R21 20k to GND). No functional loss; a worn part with leakier inputs only adds current.",
+  "schematic_evidence": "U5 SN74AVC4T774 PW pinout: 8=DIR4 -> Net-(U5-DIR4) {TP23.1, U5.8}; 6=A4 -> Net-(U5-A4) {TP11.1, U5.6}; 11=B4 -> Net-(U5-B4) {TP22.1, U5.11}; 1=DIR1 -> /3V3; 2=DIR2, 7=DIR3, 10=GND -> GND; 9=OE -> R21 20k; 15=VCCB -> /3V3; 16=VCCA -> /1V8",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74avc4t774.pdf",
+   "quote": "The input circuitry on both A and B ports is always active and must have a logic HIGH or LOW level applied to prevent excess ICC and ICCZ."
+  },
+  "built_board_evidence": "board.kicad_pcb: U5 on B.Cu, pad 8 -> Net-(U5-DIR4), pad 6 -> Net-(U5-A4), pad 11 -> Net-(U5-B4); TP23 is a bare test pad (exclude_from_bom). Nothing on the PCB ties them.",
+  "public_evidence": "Ref e5909785 is ultraHex master HEAD (2025-04-02); no later revision. Issue tracker (51 issues) has nothing on DIR4/unused level-shifter channel."
+ },
+ {
+  "id": "F02",
+  "board": "bitaxe-hex",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "DRTN is internally connected to AGND and the datasheet forbids tying it externally; connecting it only to the BP1V5 bypass cap C5 is exactly what TI requires. BP1V5 and the VSEL/MSEL dividers are referenced correctly.",
+  "schematic_evidence": "U3 TPS546D24A pin 4 BP1V5 -> {C5.1, R4.1, R5.1}; pin 5 DRTN -> Net-(U3-DRTN) {C5.2, U3.5}; pin 37 AGND -> /Power/AGND {C13, C15, R10, R6, R7, R9, T1}",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps546d24a.pdf",
+   "quote": "Digital bypass return for bypass capacitor for BP1V5. Internally connected to AGND. Do not connect to PGND or AGND."
+  },
+  "built_board_evidence": "board.kicad_pcb: C5 (1uF 0603) pad 1 Net-(U3-BP1V5), pad 2 Net-(U3-DRTN); matches schematic.",
+  "public_evidence": "No issue on DRTN in bitaxeorg/ultraHex; v302+ boards reported working in README."
+ },
+ {
+  "id": "F03",
+  "board": "bitaxe-hex",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "True that /SMB_ALRT has no pull-up, but nothing reads the line: ESP-Miner and esp-miner-multichip never configure GPIO13; they poll TPS546 status over PMBus. The open-drain alert simply stays unused. Only matters if firmware later uses the pin without enabling the ESP32 internal pull-up.",
+  "schematic_evidence": "/Power/PMB_ALRT {U3.6 SMB_ALRT, R3.2, J3.8}; R3 0R; /SMB_ALRT {R3.1, TP10.1, U6.21 GPIO13}; no resistor to a rail on either net",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps546d24a.pdf",
+   "quote": "SMB_ALRT O SMBus alert pin. See SMBus specification."
+  },
+  "built_board_evidence": "board.kicad_pcb: R3 0R fitted on B.Cu between /SMB_ALRT and /Power/PMB_ALRT; no pull-up footprint on either net.",
+  "public_evidence": "github.com/bitaxeorg/ESP-Miner and esp-miner-multichip (HEAD): no GPIO_NUM_13 anywhere; TPS546.c reads status registers and the alert response address over I2C, and has the SMBALERT clear call commented out. No ultraHex issue on SMB_ALRT."
+ },
+ {
+  "id": "F04",
+  "board": "bitaxe-hex",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "Premise wrong: EN/UVLO rising threshold is 1.05 V typ / 1.1 V max, not 1.2 V. Divider ratio 1.37/(12.7+1.37)=0.0974 gives 1.17 V at 12 V, so the converter enables (turn-on 10.8 V typ, 11.3 V at max threshold, ~11.5 V with 1% resistors at worst). The board's 12 V input (README) enables it; margin is ~0.5 V, so a supply sagging below ~11.5 V could trip UVLO, which is the intended function.",
+  "schematic_evidence": "R8 12.7K /VIN -> Net-(U3-EN{slash}UVLO); R9 1.37K Net-(U3-EN{slash}UVLO) -> /Power/AGND; U3.27 EN/UVLO; C13 on same net",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps546d24a.pdf",
+   "quote": "EN/UVLO Voltage rising threshold ... 1.05 1.1 V"
+  },
+  "built_board_evidence": "board.kicad_pcb: R8 12.7K and R9 1.37K fitted (0402, F.Cu) on the stated nets.",
+  "public_evidence": "ultraHex README: 'TPS546D24ARVFR buck regulator steps down the 12V input', 'Power draw is around 50W @12V'; v302 is listed as working. No UVLO issue in tracker."
+ },
+ {
+  "id": "F19",
+  "board": "megacd-837-8952",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "VCC2 is not sourceless: it is fed from CN1 pin 23 (the drive-side connector; the Mega CD runs from its own supply, not the console's VCC). The console VCC from the edge connector is only passed through to CN3.11. Same-net ferrite beads are this replica's drawing convention (FB5-FB8 on signal nets are drawn the same way), not a mislabel.",
+  "schematic_evidence": "VCC: {CN2.a26, CN2.b26, CN3.11}; VCC2: {CN1.23, EM1.3, EM2.3, EM3.1, EM3.3, FB4.1, FB4.2, FB17.1, FB18.1, FB18.2, IC6.13/14, IC17.1, ... and all logic}; FB7 both pins BCLK, FB6 both LRCK, FB5 both DFCK, FB8 both SCOR",
+  "datasheet_evidence": null,
+  "built_board_evidence": "board.kicad_pcb: CN1 pad 23 -> VCC2; VCC2 has copper zones (7 VCC2 zones incl. inner layers); CN2 a26/b26 -> VCC only.",
+  "public_evidence": "Board-Folk/MegaCD-Main-BD README: '837-8952/315-5548 combination verified working' (commit 959df98), 'all revisions now verified' (5de253d); credits Aaron Lavery for building/testing Export/MCE2. A board with unpowered logic could not have been verified."
+ },
+ {
+  "id": "F20",
+  "board": "megacd-837-8952",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "IC17 and R10 are mutually exclusive population options: README says R10 is 'Fitted only for MCE3, in which case IC17 is unpopulated'. With MCE2, IC17 Q drives the MCE's /RAS2 input; with MCE3, R10 passes /RAS2X straight through. IC2 pin 11 is the MCE's /RAS2 input (the signal originates at the console edge CN2.a23); the 'output' pin type is a symbol attribute. No contention on any built configuration.",
+  "schematic_evidence": "~{RAS2X}: {CN2.a23, IC17.2 D, R10.1}; ~{RAS2}: {IC17.5 Q, IC2.11, R10.2}; IC17 74AC74 pin 3 CLK = 50M, pin 6 /Q -> RAS2",
+  "datasheet_evidence": null,
+  "built_board_evidence": "board.kicad_pcb: IC17 (SOIC-14) and R10 (0805, B.Cu) both have footprints; README BOM marks R8-12 'See note' and selects one or the other by MCE revision.",
+  "public_evidence": "README: 'R10: Fitted only for MCE3, in which case IC17 is unpopulated.' and 'be doubly sure to check which MCE revision is used and therefore whether IC17 should be populated or not.'"
+ },
+ {
+  "id": "F21",
+  "board": "megacd-837-8952",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Pin 1 of a full-size DIP-14 can oscillator is either NC or an OE/tri-state input with internal pull-up (floating = enabled). The replica copies the original copper and the oscillator is reused from the donor board, where pin 1 was also unconnected; the Export board is verified working. Only a replacement oscillator with an active-low or no-pull-up enable would fail, which would show at once (no clock).",
+  "schematic_evidence": "OSC1 50MHz Oscillator_DIP-14: pin 1 -> unconnected-(OSC1-EN-Pad1); pin 7 GND; pin 8 -> Net-(OSC1-OUT) -> FB2 -> 50M; pin 14 VCC2",
+  "datasheet_evidence": {
+   "url": "https://users.rowan.edu/~shreek/spring10/ecomms/labs/sg51.pdf",
+   "quote": "IIL= -100µA MIN. (OE=GND)"
+  },
+  "built_board_evidence": "board.kicad_pcb: OSC1 through-hole DIP-14, pad 1 unconnected-(OSC1-EN-Pad1), no trace.",
+  "public_evidence": "README: parts 'expected that these will be reused from a donor board'; Export/MCE2 and MCE3 combinations verified working."
+ },
+ {
+  "id": "F22",
+  "board": "megacd-837-8952",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "BT1 sits on MB3790 VBAT2, which the datasheet defines as the secondary (rechargeable) battery pin; the circuit is meant for a rechargeable cell (the Mega CD/Sega CD Model 1 cell is an ML2032-type rechargeable per repair community), and the battery is taken from the donor. Harm only if a builder fits a primary CR2032 (recharge current 1.0 mA min, 2.0 mA typ at VCHG = 2.0 V through VBAT2), a builder error the design does not call for; the 'AL2032' label is copied from Sega's own schematics and would be clearer as ML2032.",
+  "schematic_evidence": "BT1 'AL2032' pin 1 -> Net-(BT1-+) {BT1.1, IC6.5}; IC6 MB3790 pin 5 VBAT2; pins 13,14 VIN -> VCC2; pin 2 VBAT1 unconnected; pins 3,4 VOUT -> IC16 SRAM VCC",
+  "datasheet_evidence": {
+   "url": "https://static.datasheets.com/doc/3242044-fujitsu-mb3790pft-ds.pdf",
+   "quote": "VBAT2 I/O This pin connects to the secondary battery."
+  },
+  "built_board_evidence": "board.kicad_pcb: BT1 through-hole footprint, pad 1 Net-(BT1-+), pad 2 GND; value AL2032 (same value in the 837-8015 and 837-8015-01 schematics in the repo).",
+  "public_evidence": "No issue in Board-Folk/MegaCD-Main-BD. Community repair threads (forums.atariage.com/topic/363828) state the Sega CD uses a rechargeable ML2032, not a CR2032."
+ },
+ {
+  "id": "F10",
+  "board": "imagescribbler",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "JP4 is a documented CPU-selection jumper: bridge JP4 for a WDC W65C02S (BE tied high), leave it open for Rockwell/GTE/NCR 65C02 parts where pin 36 is not BE (and JP3 grounds pin 1 instead). An assembler who skips the documented step gets a dead bus, but the design as specified is correct.",
+  "schematic_evidence": "U1 pin 36 -> Net-(JP4-B) {JP4.2, U1.36}; JP4.1 -> VCC; JP3: GND -> Net-(JP3-B) {JP3.2, U1.1}; U1 pin 2 RDY -> R3 pull-up",
+  "datasheet_evidence": {
+   "url": "https://www.westerndesigncenter.com/wdc/documentation/w65c02s.pdf",
+   "quote": "When BE is low, these buffers are set to the high impedance status."
+  },
+  "built_board_evidence": "board.kicad_pcb/netlist: JP4 value 'Open', footprint Jumper_1x02_P2.54mm_Vertical-SolderBridge (2.54 mm pads, bridged or shunted at assembly).",
+  "public_evidence": "README: 'If using the WDC chip, bridge JP4 and leave JP3 open. If using any other chip, bridge JP3 and leave JP4 open.' Assembled boards photographed and sold by JCM-1."
+ },
+ {
+  "id": "F11",
+  "board": "imagescribbler",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "JP1/JP2 select the RAM type: 6264 (8K, the BOM part) needs JP2 bridged (A11 to bus), a 2K 6116 needs JP1 (WE onto that pad). README makes JP2 mandatory for the BOM 6264. Floating A11 only results from skipping the documented step.",
+  "schematic_evidence": "U4 6264 pin 23 -> /RAM-A11 {JP1.2, JP2.1, U4.23}; JP2.2 -> /A11 {U1.20, U3.23}; JP1.1 -> /RAM-~{WE} {U14.8, U4.27}",
+  "datasheet_evidence": null,
+  "built_board_evidence": "JP2 footprint Jumper_1x02_P2.54mm_Vertical-SolderBridge, value 'Open', populated by bridge/shunt per README; no copper short on PCB by design (option jumper).",
+  "public_evidence": "README: 'An 8K 6264 SRAM (specified in the BOM) fills the entire footprint, and JP2 must be bridged.'"
+ },
+ {
+  "id": "F23",
+  "board": "mlab-lion2cell02",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "The buck output (POWER OUT header J5, and the I2C Vcc rail +3.3V when JP1 is fitted) regulates to 0.75*(1+44.2/10)=4.07 V (4.0-4.1 V over Vref tolerance) instead of the intended 3.3 V. 44k2/10k gives 3.25 V only with a 0.6 V reference, so the divider was computed with the wrong Vref. Fitting JP1 drives the host-side 3.3 V I2C Vcc at ~4.07 V, above the 3.6 V absolute maximum of typical 3.3 V logic and back-feeding the host's rail.",
+  "schematic_evidence": "R10 44k2 buck_out -> Net-(U2-FB); R13 10k Net-(U2-FB) -> GND; U2 LMR14050 pin 5 FB; buck_out {C35, C36, J5.3, J5.4, JP1.1, L2.2, R10.1}; JP1.2 -> +3.3V {J12.5, J12.6, R11, R14, R15 I2C pull-ups}",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/lmr14050.pdf",
+   "quote": "The internal voltage reference produces a precise 0.75 V (typical) voltage reference"
+  },
+  "built_board_evidence": "board.kicad_pcb: R10 value 44k2 and R13 10k (0805, B.Cu) on FB net; production BOM hw/cam_profi/assembly/LION2CELL02-bom_nogroup.csv lists R10 44k2; JP1 is a 2-pin header (Straight_2x01) in BOM/PnP; silkscreen 'POWER OUT' at J5, 'Vcc' at J12.",
+  "public_evidence": "Repo history of hw/sch_pcb/power_output.kicad_sch: commit 54b2d06 (2024-07-22) had R10 91k/R13 15k with note 'TODO: Recalculate the divider to 3.3V output.'; 2dd3a55 changed R13 to 10k and added JP1; R10 later set to 44k2 (current). The 3.3 V intent is documented; no later fix, no issue filed."
+ },
+ {
+  "id": "F24",
+  "board": "mlab-lion2cell02",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "The bq40z50-R2 LEDCNTLx pins are current-regulated charlieplex drivers (22.5 mA typ sink, ±1% current matching, high-side short-circuit protection), and TI's reference schematic wires the LEDs straight between LEDCNTLA/B/C with no series resistors. Six LEDs on three pins matches that scheme.",
+  "schematic_evidence": "U3 pin 20 LEDCNTLA -> Net-(D1-A) {D1.2, D4.1, D8.1}; pin 21 LEDCNTLB -> Net-(D1-K) {D1.1, D4.2, D5.2, D7.1}; pin 22 LEDCNTLC -> Net-(D5-K) {D5.1, D7.2, D8.2}; no resistor on any of the three nets",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/bq40z50-r2.pdf",
+   "quote": "Low level output current VBAT > 3.0 V, VOH = 0.4 V 15.75 22.5 29.25 mA"
+  },
+  "built_board_evidence": "board.kicad_pcb/BOM: D1,D3,D4,D5,D7,D8 LED_1206 fitted (D3 is the charger LED with R7); no resistor footprints on the LEDCNTL nets.",
+  "public_evidence": "No LED-related issue among the 7 open issues in mlab-modules/LION2CELL02."
+ },
+ {
+  "id": "F18",
+  "board": "mch2022-badge",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "U13 (XT4054 linear charger) pin 1 is CHRG/STAT, an open-drain status output; R62 10k pulls /POWER/CHARGING up to +3V3, so the RP2040 GPIO23 sees at most 3.3 V. The pin never sources 5 V.",
+  "schematic_evidence": "/POWER/CHARGING: {U13.1 STAT, U3.35 GPIO23 (RP2040), R62.1}; R62 10k pin 2 -> +3V3; U13 pin 4 VCC -> VUSB, pin 3 BAT -> VBAT",
+  "datasheet_evidence": {
+   "url": "https://wiki.adom.inc/p/pg_3ar80bkn1g",
+   "quote": "Open-drain charge-status output."
+  },
+  "built_board_evidence": "board.kicad_pcb: U13 (SOT-23-5, B.Cu) pad 1 and R62 (0402, B.Cu) pad 1 on /POWER/CHARGING, R62 pad 2 on +3V3.",
+  "public_evidence": "MCH2022 badge shipped ~3590 units (OSHWA nl000038); no known issue on this signal found. Manufacturer datasheet (LCSC C141405) is Chinese-only and its CDN returned HTML, so the quote is from a secondary summary consistent with the 4054-family CHRG pin."
+ },
+ {
+  "id": "F27",
+  "board": "pc-engine-duo",
+  "verdict": "reduced margin",
+  "confidence": "low",
+  "impact": "True: +5VL (Q503 emitter follower, the replica's own note says 'Approx. 4.2V') feeds the LC7881M DAC while DATA2 is pulled to +5VD by Q204 (and is also driven from the 5 V CXD2500 via R527 1k; LRCK/BCLK/WCLK likewise come from 5 V logic). Inputs sit ~0.7 V above the DAC VDD, so input clamp diodes conduct into +5VL; because Q503 cannot sink, the injected current is bounded by the +5VL load (a few mA) and simply lifts +5VL. This is NEC's original design reproduced from the donor board and the replica is verified working. Sibling Sanyo DACs rate inputs at VDD+0.3 V absolute maximum; if the LC7881 does too, this is a factory abs-max excursion that has proven benign, and a salvaged DAC with weakened input protection has less margin.",
+  "schematic_evidence": "Q204 '15 29' (Q_PNP_CBE): pin 3 E -> +5VD, pin 2 B -> IC104 PB4, pin 1 C -> DATA2; DATA2 {IC201.8 DATA, Q204.1, R527.2}; R527 1K from IC103 DA16; Q503 'BR 29' NPN: C -> +5VD, B -> R309 1K from +5VD + C311 100uF, E -> +5VL {IC201.4, IC201.10 VDD, IC201.3, IC201.14, C200}",
+  "datasheet_evidence": null,
+  "built_board_evidence": "board.kicad_pcb nets match the schematic; power.kicad_sch annotation 'Approx. 4.2V' next to the +5VL label. Parts are reused from the donor Duo board.",
+  "public_evidence": "Board-Folk/PC-Engine-Duo README: 'The design is verified to work as a 2-layer PCB'; replica of original NEC copper. No issues filed. LC7881 datasheet not found (part obsolete); sibling Sanyo DACs (LC78817, LC78856) rate input voltage -0.3 to VDD+0.3 V."
+ }
+]

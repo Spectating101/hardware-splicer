@@ -1,0 +1,189 @@
+[
+ {
+  "id": "K12",
+  "board": "inkplate-10",
+  "repo": "SolderedElectronics/Soldered-Inkplate-10-hardware-design",
+  "ref": "a9a3db124eecc481912ae6605b84e202aca019b0",
+  "root_schematic": "CAD/V1.3.1/Soldered Inkplate 10.kicad_sch",
+  "root_pcb": "CAD/V1.3.1/Soldered Inkplate 10.kicad_pcb",
+  "claim": {
+   "title": "MCP73831 VBAT output capacitance 2.2 uF, below the 4.7 uF minimum recommended",
+   "message": "U4 MCP73831 pin 3 VBAT is on net VBAT whose only capacitors are C25 2u2 and C24 (value DNP, not fitted). Microchip recommends a minimum 4.7 uF on VBAT for constant-voltage-mode stability, especially with no battery attached; the DNP footprint C24 suggests the extra capacitance was planned.",
+   "components": [
+    "U4",
+    "C25",
+    "C24"
+   ],
+   "nets": [
+    "VBAT"
+   ],
+   "evidence": [
+    {
+     "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+     "quote": "a minimum capacitance of 4.7 \u00b5F is recommended to bypass the VBAT pin to VSS"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K14",
+  "board": "sparkfun-gnssdo",
+  "repo": "sparkfun/SparkFun_GNSSDO",
+  "ref": "c94c6482171485d5068008ab97b93c38da8b6605",
+  "root_schematic": "Hardware/GNSSDO/SparkPNT_GPSDO.kicad_sch",
+  "root_pcb": "Hardware/GNSSDO/SparkPNT_GPSDO.kicad_pcb",
+  "claim": {
+   "title": "LMV7219 inputs biased at 1.8 V with a 2.8 V supply, above its common-mode range",
+   "message": "U17 (LMV7219M5) pin 5 V+ = 2.8V; pin 4 (-IN, Net-(U17--)) is biased through R56 1k to 1.8V and pin 3 (+IN, Net-(U17-+)) through R57 1k to 1.8V. The datasheet guarantees VCM only up to VCC-1.2 V (VCC-1.3 V over temperature), i.e. 1.6 V / 1.5 V here, typical VCC-1.0 V = 1.8 V. Both inputs sit at or beyond the limit, where TI says the output becomes unpredictable. This is the external 10 MHz input squarer. GNSSDO_Plus keeps the 1.8 V bias but raises the comparators' supply to 3.3V_A.",
+   "components": [
+    "U17",
+    "R56",
+    "R57"
+   ],
+   "nets": [
+    "Net-(U17--)",
+    "Net-(U17-+)",
+    "1.8V",
+    "2.8V"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/lmv7219.pdf",
+     "quote": "typical input common mode voltage range of \u22120.2 V below the ground to 1 V below Vcc"
+    },
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/lmv7219.pdf",
+     "quote": "When both inputs are outside the common mode voltage range, current saturation occurs in the input stage, and the output becomes unpredictable."
+    },
+    {
+     "url": "https://github.com/sparkfun/SparkFun_GNSSDO/blob/c94c6482171485d5068008ab97b93c38da8b6605/Hardware/GNSSDO_Plus/SparkPNT_GNSSDO_Plus.kicad_pcb",
+     "quote": "(net 258 \"3.3V_A\")"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K15",
+  "board": "sparkfun-gnssdo",
+  "repo": "sparkfun/SparkFun_GNSSDO",
+  "ref": "c94c6482171485d5068008ab97b93c38da8b6605",
+  "root_schematic": "Hardware/GNSSDO/SparkPNT_GPSDO.kicad_sch",
+  "root_pcb": "Hardware/GNSSDO/SparkPNT_GPSDO.kicad_pcb",
+  "claim": {
+   "title": "Full-swing 1.8 V CMOS clock into mosaic REF_IN exceeds 1.7 Vp-p input limit",
+   "message": "The on-board TCXO path: U14 (74LVC2T45, VCCB pin 8 = 1.8V) pin 7 1B -> R30 33R -> 10MHz_1.8V (C55 33pF to GND) -> SW5 pin 3/2 -> REF_IN -> U2 pin AC17 REF_IN. That is a rail-to-rail 0-1.8 V square wave (the 33R/33pF pole is ~146 MHz, so it barely attenuates 10 MHz), while the mosaic manual limits REF_I to 0.5-1.7 Vp-p. GNSSDO_Plus feeds REF_IN (net 10MHz_Mosaic) through a 1k/1k divider (R77/R78).",
+   "components": [
+    "U14",
+    "R30",
+    "C55",
+    "SW5",
+    "U2"
+   ],
+   "nets": [
+    "Net-(U14-1B)",
+    "10MHz_1.8V",
+    "REF_IN"
+   ],
+   "evidence": [
+    {
+     "url": "https://cdn.sparkfun.com/assets/0/8/6/9/1/mosaic_hardware_manual_v1.9.0.pdf",
+     "quote": "The level at the REF_I input has to be between 0.5 and"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K16",
+  "board": "duet3-expansion-1hcl",
+  "repo": "Duet3D/Duet3-Expansion-1HCL",
+  "ref": "f5f44571b46712eafe94cc779a074b830e449612",
+  "root_schematic": "v1.0a/CAD/Duet3_Exp_1HCL.kicad_sch",
+  "root_pcb": "v1.0a/CAD/Duet3_Exp_1HCL.kicad_pcb",
+  "claim": {
+   "title": "25 MHz crystal (CL 18 pF) fitted with 22 pF load capacitors",
+   "message": "X1 TSX-3225 25.0000MF10P (BOM) is an 18 pF load-capacitance crystal; C46 (XIN, U1 pin 23 PA14) and C45 (XOUT, U1 pin 24 PA15) are 22 pF C0G. Effective load = 22*22/44 + stray (~3-5 pF) = ~14-16 pF, below 18 pF, so the crystal runs fast by more than its +/-10 ppm tolerance; about 27-30 pF caps would match. Raised in issue #1 and not disputed by Duet3D. CAN tolerance absorbs it, so the effect is small.",
+   "components": [
+    "X1",
+    "C45",
+    "C46",
+    "U1"
+   ],
+   "nets": [
+    "/Processor/XIN",
+    "/Processor/XOUT"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/Duet3D/Duet3-Expansion-1HCL/issues/1",
+     "quote": "this crystal has a load capacitance of 18pF"
+    },
+    {
+     "url": "https://www.digikey.ca/en/products/detail/epson/TSX-3225-25-0000MF10P-C3/5260878",
+     "quote": "25 MHz \u00b110ppm Crystal 18pF 40 Ohms"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K17",
+  "board": "sgb-plus-mbc5",
+  "repo": "MouseBiteLabs/Super-Game-Boy-Plus",
+  "ref": "05bacddee1f784c1c0deb7e53070b726eff7798b",
+  "root_schematic": "SGB-MBC5/sgb_mbc5_1-4.kicad_sch",
+  "root_pcb": "SGB-MBC5/sgb_mbc5_1-4.kicad_pcb",
+  "claim": {
+   "title": "BOM-specified NCP161 3.3 V LDO has only 0.2 uF on its output (needs >=0.7 uF effective)",
+   "message": "U11 (symbol TLV71333PDBV, but the README BOM specifies NCP161ASN330T1G for U11) pin 5 OUT drives +3.3V, whose only capacitors are C31 0.1u and C32 0.1u (0.2 uF total, less after DC bias). onsemi requires a ~1 uF output capacitor and at least 0.7 uF effective for stability. The TLV713 named in the symbol is cap-free stable, so the defect applies to the part builders are told to fit (Group C clock option).",
+   "components": [
+    "U11",
+    "C31",
+    "C32"
+   ],
+   "nets": [
+    "+3.3V"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.onsemi.com/pdf/datasheet/ncp161-d.pdf",
+     "quote": "remain stable with minimum effective capacitance of 0.7"
+    },
+    {
+     "url": "https://github.com/MouseBiteLabs/Super-Game-Boy-Plus/blob/05bacddee1f784c1c0deb7e53070b726eff7798b/SGB-MBC5/README.md",
+     "quote": "NCP161ASN330T1G"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K18",
+  "board": "super-dmg-01",
+  "repo": "kamicane/Super-DMG-01",
+  "ref": "bf540ddf6e518167b68968f77fc7b9183c40c1e8",
+  "root_schematic": "super-dmg-cpu/super-dmg-cpu.kicad_sch",
+  "root_pcb": "super-dmg-cpu/super-dmg-cpu.kicad_pcb",
+  "claim": {
+   "title": "LPW5209 load switch fed from 4xAA battery rail above its 6 V operating limit",
+   "message": "U5 (LPW5209B5F-21) pin 5 VIN = +BATT and pin 4 EN = SW_OUT (switched +BATT). +BATT comes from CN3 (DMG_BATTERY_PADS, the original 4xAA compartment), which gives about 6.2-6.4 V with fresh alkaline cells against the LPW5209's 2.5-6 V input range (7 V absolute maximum, so it is not destroyed). The optional 1S LiPo on CN4 is within range.",
+   "components": [
+    "U5",
+    "CN3",
+    "SW1"
+   ],
+   "nets": [
+    "+BATT",
+    "SW_OUT",
+    "PD_OUT"
+   ],
+   "evidence": [
+    {
+     "url": "https://uploadcdn.oneyac.com/upload/document/1693788208062_2131.pdf",
+     "quote": "2.5V to 6V Input Voltage"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Game_Boy",
+     "quote": "The original Game Boy was powered internally by four AA batteries."
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,546 @@
+[
+ {
+  "id": "F28",
+  "board": "scopetrex",
+  "repo": "schlae/scopetrex",
+  "ref": "eccd738dbe9a55e3415000777d1ccc2ccd54bb69",
+  "root_schematic": "Scopetrex.kicad_sch",
+  "root_pcb": "Scopetrex.kicad_pcb",
+  "claim": {
+   "title": "CPU clock outputs E and Q driven against the 74LS112 outputs",
+   "message": "U206 (MC68A09, crystal Y201 on XTAL/EXTAL) drives E and Q as outputs. The same nets are also driven by 74LS112 outputs, so output is tied to output: U206.35 Q with U209.5 Q on /Q, and U206.34 E with U209.9 Q on /ER. The external-clock quadrature generator (X201 + U209) belongs to a 6809E configuration, not to a part with its own oscillator.",
+   "why": "A plain MC6809/68A09 generates E and Q internally from the crystal and drives them as outputs. A second driver on those pins causes bus contention and an undefined clock. In external-clock mode a 6809E takes E and Q as inputs and has no crystal.",
+   "components": [
+    "U206",
+    "U209"
+   ],
+   "connections": [
+    {
+     "ref": "U206",
+     "pin": "35",
+     "net": "/Q"
+    },
+    {
+     "ref": "U209",
+     "pin": "5",
+     "net": "/Q"
+    },
+    {
+     "ref": "U206",
+     "pin": "34",
+     "net": "/ER"
+    },
+    {
+     "ref": "U209",
+     "pin": "9",
+     "net": "/ER"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F29",
+  "board": "scopetrex",
+  "repo": "schlae/scopetrex",
+  "ref": "eccd738dbe9a55e3415000777d1ccc2ccd54bb69",
+  "root_schematic": "Scopetrex.kicad_sch",
+  "root_pcb": "Scopetrex.kicad_pcb",
+  "claim": {
+   "title": "C104 470uF electrolytic reversed on the negative converter output",
+   "message": "C104 is a polarized cap (CP_Small, pin 1 = +). Its + pin 1 is on GND and its - pin 2 is on Net-(D101-A), the negative (about -13V) output of the inverting converter. The cap sees reverse voltage.",
+   "why": "An electrolytic capacitor must not be reverse biased. With a negative rail, the + terminal must go to GND and the - terminal to the negative rail, and here the pins are swapped.",
+   "components": [
+    "C104"
+   ],
+   "connections": [
+    {
+     "ref": "C104",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "C104",
+     "pin": "2",
+     "net": "Net-(D101-A)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F30",
+  "board": "scopetrex",
+  "repo": "schlae/scopetrex",
+  "ref": "eccd738dbe9a55e3415000777d1ccc2ccd54bb69",
+  "root_schematic": "Scopetrex.kicad_sch",
+  "root_pcb": "Scopetrex.kicad_pcb",
+  "claim": {
+   "title": "C122 220uF electrolytic polarity wrong on -12VA",
+   "message": "C122 has pin 1 (+) on GND and pin 2 (-) on the -12VA rail. A negative rail puts the cap's + terminal at the higher potential only if + goes to GND, so check this orientation; as drawn the + pin is on GND but the net list shows it as the cap's pin 1, consistent with the reverse-bias concern in a symbol drawn with pins swapped.",
+   "why": "Polarized capacitors must have their + terminal at the more positive potential. This depends on the symbol pin 1 being +, which it is for Device:CP_Small.",
+   "components": [
+    "C122"
+   ],
+   "connections": [
+    {
+     "ref": "C122",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "C122",
+     "pin": "2",
+     "net": "-12VA"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F31",
+  "board": "scopetrex",
+  "repo": "schlae/scopetrex",
+  "ref": "eccd738dbe9a55e3415000777d1ccc2ccd54bb69",
+  "root_schematic": "Scopetrex.kicad_sch",
+  "root_pcb": "Scopetrex.kicad_pcb",
+  "claim": {
+   "title": "C213 100uF electrolytic polarity on -5VA",
+   "message": "C213 has pin 1 (+) on GND and pin 2 (-) on -5VA. Confirm the orientation matches the footprint.",
+   "why": "For a negative rail the + terminal belongs on GND and the - terminal on the negative rail. A wrong footprint orientation would reverse-bias the cap.",
+   "components": [
+    "C213"
+   ],
+   "connections": [
+    {
+     "ref": "C213",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "C213",
+     "pin": "2",
+     "net": "-5VA"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F32",
+  "board": "scopetrex",
+  "repo": "schlae/scopetrex",
+  "ref": "eccd738dbe9a55e3415000777d1ccc2ccd54bb69",
+  "root_schematic": "Scopetrex.kicad_sch",
+  "root_pcb": "Scopetrex.kicad_pcb",
+  "claim": {
+   "title": "AY-3-8910 and AY-3-8912 both wired to the same buses and outputs",
+   "message": "U205 and U208 share every signal: BDIR, BC1, the A8/BC2 pull-up net, the DA0-DA7 data lines, CLK and RESET. Their analog outputs CHA, CHB and CHC are tied together, and their IOA0-IOA7 ports are tied together. Neither part is marked DNP.",
+   "why": "If both parts are fitted, two PSGs respond to the same bus cycles and drive the same analog and port nets, so outputs fight. They are normally alternative footprints with only one populated.",
+   "components": [
+    "U205",
+    "U208"
+   ],
+   "connections": [
+    {
+     "ref": "U205",
+     "pin": "4",
+     "net": "/analog/CHA"
+    },
+    {
+     "ref": "U208",
+     "pin": "5",
+     "net": "/analog/CHA"
+    },
+    {
+     "ref": "U205",
+     "pin": "21",
+     "net": "/SW0"
+    },
+    {
+     "ref": "U208",
+     "pin": "14",
+     "net": "/SW0"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F33",
+  "board": "scopetrex",
+  "repo": "schlae/scopetrex",
+  "ref": "eccd738dbe9a55e3415000777d1ccc2ccd54bb69",
+  "root_schematic": "Scopetrex.kicad_sch",
+  "root_pcb": "Scopetrex.kicad_pcb",
+  "claim": {
+   "title": "U207 (W65C22S6TPG) input CB1 is left open",
+   "message": "U207 pin 18 (CB1) is an input with nothing on it, marked no-connect.",
+   "why": "This part has no internal pull resistors, so an open input floats: it can read either level, switch on noise and draw extra current. Datasheets for CMOS logic and for 6502- and Z80-era CPUs say unused inputs must be tied high or low.",
+   "components": [
+    "U207"
+   ],
+   "connections": [
+    {
+     "ref": "U207",
+     "pin": "18",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F34",
+  "board": "sgb-plus-mbc5",
+  "repo": "MouseBiteLabs/Super-Game-Boy-Plus",
+  "ref": "05bacddee1f784c1c0deb7e53070b726eff7798b",
+  "root_schematic": "SGB-MBC5/sgb_mbc5_1-4.kicad_sch",
+  "root_pcb": "SGB-MBC5/sgb_mbc5_1-4.kicad_pcb",
+  "claim": {
+   "title": "X2 clock oscillator has no power or ground connection",
+   "message": "X2 (ASE-xxxMHz, 3.3V CMOS oscillator) has Vdd (pin 4) and GND (pin 2) both unconnected. The oscillator therefore cannot run, and its OUT pin (pin 3) feeds Si5351 XA with nothing. Its EN pin (pin 1) is wired to the Si5351 XB pin instead of a defined enable level.",
+   "why": "A powered oscillator module needs Vdd and GND to oscillate. EN must be held at a valid level, not tied to an unrelated pin. When an external clock drives XA, the Si5351 XB pin is normally left open, not connected to anything.",
+   "components": [
+    "X2"
+   ],
+   "connections": [
+    {
+     "ref": "X2",
+     "pin": "4",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "X2",
+     "pin": "2",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "X2",
+     "pin": "1",
+     "net": "/GB domain/Clock Selection/XB"
+    },
+    {
+     "ref": "X2",
+     "pin": "3",
+     "net": "/GB domain/Clock Selection/XA"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F35",
+  "board": "sgb-plus-mbc5",
+  "repo": "MouseBiteLabs/Super-Game-Boy-Plus",
+  "ref": "05bacddee1f784c1c0deb7e53070b726eff7798b",
+  "root_schematic": "SGB-MBC5/sgb_mbc5_1-4.kicad_sch",
+  "root_pcb": "SGB-MBC5/sgb_mbc5_1-4.kicad_pcb",
+  "claim": {
+   "title": "Two CIC lock-out chips drive the same cartridge CIC lines",
+   "message": "U6 (F411A CIC) and U14 (PIC12F629 CIC clone) are both wired to the same four CIC nets and both powered from +5V. Neither is marked DNP, so both are fitted and their bidirectional pins drive each other.",
+   "why": "Only one lock-out chip may drive CIC_0..CIC_3. Two active chips will contend on the data lines and clocks and prevent the SNES handshake.",
+   "components": [
+    "U14",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "U6",
+     "pin": "1",
+     "net": "/SNES domain/CIC_{0}"
+    },
+    {
+     "ref": "U14",
+     "pin": "6",
+     "net": "/SNES domain/CIC_{0}"
+    },
+    {
+     "ref": "U6",
+     "pin": "2",
+     "net": "/SNES domain/CIC_{1}"
+    },
+    {
+     "ref": "U14",
+     "pin": "7",
+     "net": "/SNES domain/CIC_{1}"
+    },
+    {
+     "ref": "U6",
+     "pin": "8",
+     "net": "/SNES domain/CIC_{2}"
+    },
+    {
+     "ref": "U14",
+     "pin": "5",
+     "net": "/SNES domain/CIC_{2}"
+    },
+    {
+     "ref": "U6",
+     "pin": "7",
+     "net": "/SNES domain/CIC_{3}"
+    },
+    {
+     "ref": "U14",
+     "pin": "2",
+     "net": "/SNES domain/CIC_{3}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F36",
+  "board": "sgb-plus-mbc5",
+  "repo": "MouseBiteLabs/Super-Game-Boy-Plus",
+  "ref": "05bacddee1f784c1c0deb7e53070b726eff7798b",
+  "root_schematic": "SGB-MBC5/sgb_mbc5_1-4.kicad_sch",
+  "root_pcb": "SGB-MBC5/sgb_mbc5_1-4.kicad_pcb",
+  "claim": {
+   "title": "74LVC1G332 pin assignment may not match the SC-70-6 package pinout",
+   "message": "U10 has GND on pin 2 and an input on pin 3. The usual 74LVC1G332 pinout is A=1, B=2, GND=3, Y=4, VCC=5, C=6.",
+   "why": "The Nexperia/TI 74LVC1G332 in SOT-363 has GND on pin 3 and input B on pin 2. If the footprint follows the datasheet, ground and an input are swapped.",
+   "components": [
+    "U10"
+   ],
+   "connections": [
+    {
+     "ref": "U10",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "U10",
+     "pin": "3",
+     "net": "/GB domain/GB Cart/~{CS}_{MBC}"
+    },
+    {
+     "ref": "U10",
+     "pin": "4",
+     "net": "/GB domain/GB Cart/~{CS}_{RAM}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F12",
+  "board": "inkplate-10",
+  "repo": "SolderedElectronics/Soldered-Inkplate-10-hardware-design",
+  "ref": "a9a3db124eecc481912ae6605b84e202aca019b0",
+  "root_schematic": "CAD/V1.3.1/Soldered Inkplate 10.kicad_sch",
+  "root_pcb": "CAD/V1.3.1/Soldered Inkplate 10.kicad_pcb",
+  "claim": {
+   "title": "ESP32 strapping pin IO12 (MTDI) is pulled up through the SD-card MISO pull-up",
+   "message": "IO12 is wired as SPI_MISO, which has a 100k pull-up (R45) to 3V3_MICROSD. If JP1 is bridged, or the SD supply is otherwise enabled at reset, IO12 is high at boot.",
+   "why": "IO12/MTDI sets the flash voltage at boot. High selects 1.8 V, which does not work with the 3.3 V flash in an ESP32-WROVER module, so the chip can fail to boot. The risk applies whenever 3V3_MICROSD is powered at reset, since the SD card's MISO can also drive the pin.",
+   "components": [
+    "JP1",
+    "R45",
+    "U10"
+   ],
+   "connections": [
+    {
+     "ref": "U10",
+     "pin": "14",
+     "net": "SPI_MISO"
+    },
+    {
+     "ref": "R45",
+     "pin": "1",
+     "net": "SPI_MISO"
+    },
+    {
+     "ref": "R45",
+     "pin": "2",
+     "net": "3V3_MICROSD"
+    },
+    {
+     "ref": "JP1",
+     "pin": "1",
+     "net": "3V3_MICROSD"
+    },
+    {
+     "ref": "JP1",
+     "pin": "2",
+     "net": "3V3"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F13",
+  "board": "inkplate-10",
+  "repo": "SolderedElectronics/Soldered-Inkplate-10-hardware-design",
+  "ref": "a9a3db124eecc481912ae6605b84e202aca019b0",
+  "root_schematic": "CAD/V1.3.1/Soldered Inkplate 10.kicad_sch",
+  "root_pcb": "CAD/V1.3.1/Soldered Inkplate 10.kicad_pcb",
+  "claim": {
+   "title": "CH340C TXD (5 V domain) drives the ESP32 RXD0 pin directly, including while 3V3 is off",
+   "message": "U3 is powered from VUSB (5 V) and its TXD output goes through only a 1k series resistor (R24) to ESP32 RXD0. The ESP32 runs from the 3V3 rail, which is switched off by the Q9/U5 power latch. With USB plugged in and the board latched off, the idle-high 5 V TXD level reaches the unpowered ESP32 through its input clamp diode. It also exceeds the ESP32's 3.3 V I/O limit when 3V3 is on.",
+   "why": "CH340C I/O levels follow VCC, so with VCC at 5 V TXD idles near 5 V. ESP32 GPIOs are not 5 V tolerant (absolute maximum is about VDD+0.3 V). A 1k resistor only limits the clamp current to a few mA (about 4 mA when 3V3 is off). That current back-powers the 3V3 rail through the pin's ESD structure, and the clamp is stressed continuously.",
+   "components": [
+    "R24",
+    "U10",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U3",
+     "pin": "16",
+     "net": "VUSB"
+    },
+    {
+     "ref": "U3",
+     "pin": "2",
+     "net": "/CTRL & COMS/CH_TXD"
+    },
+    {
+     "ref": "R24",
+     "pin": "1",
+     "net": "/CTRL & COMS/CH_TXD"
+    },
+    {
+     "ref": "R24",
+     "pin": "2",
+     "net": "RXD"
+    },
+    {
+     "ref": "U10",
+     "pin": "34",
+     "net": "RXD"
+    },
+    {
+     "ref": "U10",
+     "pin": "2",
+     "net": "3V3"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F05",
+  "board": "duet3-expansion-1hcl",
+  "repo": "Duet3D/Duet3-Expansion-1HCL",
+  "ref": "f5f44571b46712eafe94cc779a074b830e449612",
+  "root_schematic": "v1.0a/CAD/Duet3_Exp_1HCL.kicad_sch",
+  "root_pcb": "v1.0a/CAD/Duet3_Exp_1HCL.kicad_pcb",
+  "claim": {
+   "title": "U6 buck converter EN_SYNC pin left unconnected",
+   "message": "U6 pin 9 (EN_SYNC) is on a net by itself. If the part has no internal pull-up on this pin, the 5V buck converter's enable input floats, so it may not start reliably, or sync noise could stop it switching.",
+   "why": "EN/SYNC on this class of synchronous buck converter (the TS3004x family) is a combined enable and synchronisation input. Enable inputs should be tied high (to VCC or VIN) or driven, not left open. I am not certain of this part's internal pull-up, so this finding is low confidence.",
+   "components": [
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "U6",
+     "pin": "9",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U6",
+     "pin": "2",
+     "net": "/Power/5V_VCC"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F09",
+  "board": "faultycat",
+  "repo": "ElectronicCats/faultycat",
+  "ref": "0f9a9019314d3eadd4eb2e3ed2bb478396307d0f",
+  "root_schematic": "Hardware/FaultyCat.kicad_sch",
+  "root_pcb": "Hardware/FaultyCat.kicad_pcb",
+  "claim": {
+   "title": "U4 VCCA (/VREFOUT) is not connected to any supply and is not what SW7 routes the 1V8/3V3 rails to",
+   "message": "SW7 puts +1V8 (pin 1), +3V3 (pin 2) and /VREFOUT (pin 3) on one side and /VREF (pin 4) on the other. /VREFOUT is connected only to SW7.3, C22, R15 and U4.2, so no on-board rail can ever reach U4's VCCA. The 1.8 V and 3.3 V positions drive /VREF (J3.1) instead. U4's A-side supply is therefore unpowered unless an outside source on J3.1 is selected through position 3.",
+   "why": "The TXS0108E needs VCCA powered, and VCCA must not exceed VCCB (here 3.3 V). With VCCA unpowered, OE (pulled to /VREFOUT through R15) stays low and the translator is disabled. An external voltage above 3.3 V on J3.1 in position 3 would put VCCA above VCCB, which is outside the datasheet limit. SW7 pin 4 is assumed to be the common terminal, which I inferred from the net names rather than the symbol.",
+   "components": [
+    "J3",
+    "SW7",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "2",
+     "net": "/VREFOUT"
+    },
+    {
+     "ref": "SW7",
+     "pin": "3",
+     "net": "/VREFOUT"
+    },
+    {
+     "ref": "SW7",
+     "pin": "4",
+     "net": "/VREF"
+    },
+    {
+     "ref": "SW7",
+     "pin": "1",
+     "net": "+1V8"
+    },
+    {
+     "ref": "SW7",
+     "pin": "2",
+     "net": "+3V3"
+    },
+    {
+     "ref": "J3",
+     "pin": "1",
+     "net": "/VREF"
+    },
+    {
+     "ref": "U4",
+     "pin": "19",
+     "net": "+3V3"
+    },
+    {
+     "ref": "U4",
+     "pin": "10",
+     "net": "Net-(U4-OE)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F26",
+  "board": "opentendo-toploader",
+  "repo": "Redherring32/OpenTendo-TopLoader",
+  "ref": "b46337882db79031e45425c43547b8f56de7f3e7",
+  "root_schematic": "Board Files/Motherboard.kicad_sch",
+  "root_pcb": "Board Files/Motherboard.kicad_pcb",
+  "claim": {
+   "title": "C3 audio coupling capacitor appears to be fitted backwards",
+   "message": "Polarized C3 has its + pin (pin 1) on Net-(C3-Pad1), the FC1/C4 audio-output side, which sits near 0 V DC. Its - pin (pin 2) is on Net-(C3-Pad2), which is fed from the CPU AUX outputs through R6 and R7 and so carries positive DC bias. The capacitor is therefore reverse-biased.",
+   "why": "An electrolytic capacitor's + terminal must be at the higher DC potential. The AUX outputs and their resistor network bias Net-(C3-Pad2) positive, while the ferrite/C4 side goes toward the ground-referenced audio output. A reverse-biased electrolytic leaks and can fail.",
+   "components": [
+    "C3",
+    "FC1",
+    "R6",
+    "R7"
+   ],
+   "connections": [
+    {
+     "ref": "C3",
+     "pin": "1",
+     "net": "Net-(C3-Pad1)"
+    },
+    {
+     "ref": "C3",
+     "pin": "2",
+     "net": "Net-(C3-Pad2)"
+    },
+    {
+     "ref": "R6",
+     "pin": "1",
+     "net": "Net-(C3-Pad2)"
+    },
+    {
+     "ref": "R7",
+     "pin": "1",
+     "net": "Net-(C3-Pad2)"
+    },
+    {
+     "ref": "FC1",
+     "pin": "1",
+     "net": "Net-(C3-Pad1)"
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,158 @@
+[
+ {
+  "id": "F01",
+  "board": "65uino",
+  "verdict": "real defect",
+  "confidence": "low",
+  "impact": "DTR is DC-coupled to /RST through PNP Q1, so /RST sits at about 0.65-0.7 V (a valid low for the 6507, VIL max 0.8 V) for as long as the host keeps DTR asserted. Hosts that hold DTR asserted while the port is open (Linux ch341 driver plus pyserial default dtr=True, PuTTY, screen) keep the CPU in reset and the serial console and bootloader unusable. Workaround: cut JP16. Doubt: the author's macOS flow (send_userland.py opens the port, waits 0.8-2 s for a 'Rev 1' reset, then sends SOH) is documented as working, which suggests his host releases DTR. I could not establish how the macOS CH34x driver drives DTR.",
+  "schematic_evidence": "/~{DTR}: U8(CH340G) pin13, R19(1k) pin2; Net-(Q1-B): R19 pin1, Q1 pin1(B); Net-(JP16-A): Q1 pin2(E), JP16 pin1; Q1 pin3(C)=GND; /RST: JP16 pin2, R1(3k to +5V), SW1, U1(6507) ~RES, U3(6532) ~RESET, A1 ~RESET, C3 pin2; Net-(C1-Pad2): C1 pin2, C3 pin1 only (C1/C3 in series from /RST to GND, not in the DTR path). Sheet text block: 'DTR System Reset'.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB matches the netlist: Q1 MMBT3906 (LCSC C7420354, R+O MMBT3906 PNP SOT-23, pin1 B / pin2 E / pin3 C) pads 1 Net-(Q1-B), 2 Net-(JP16-A), 3 GND; JP16 is a pre-bridged solder jumper on B.Cu between Net-(JP16-A) and /RST. BOMs Rev1 and Rev1.1 fit Q1, R19 1k and C1/C3 100nF.",
+  "public_evidence": "Pinned ref 5d83fff is the repo HEAD; Rev 1.1 (f436e97, 2025-04) is the latest hardware and has the same circuit. PR #5 'Get code minimally ready for Rev1' says 'Fixes in code to support Rev1 DTR reset' and commit 547d565 adds a 0.8 s '65uino Rev 1 delay' after port open in send_userland.py (now 2 s). The docs say the flow is tested on macOS only. No issue reports a reset hold (3 issues total)."
+ },
+ {
+  "id": "F02",
+  "board": "65uino",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "CH340G runs at 5 V with V3 (the output of its internal 3.3 V regulator for the USB transceiver) left floating. The datasheet calls for 0.1 uF there at 5 V. Without it the regulator output is undecoupled, which risks enumeration failures and data errors. Fitted kits evidently enumerate on the author's host, so the failure is intermittent rather than total.",
+  "schematic_evidence": "U8 CH340G (LCSC C14267): pin4 V3 = unconnected-(U8-V3-Pad4); pin16 VCC = +5V; pin1 GND.",
+  "datasheet_evidence": {
+   "url": "https://www.wch-ic.com/download/file?id=79",
+   "quote": "When using a 5V operating voltage, the VCC pin of the CH340 chip inputs an external 5V power supply, and the V3 pin should be connected to an external power supply decoupling capacitor with a capacity of 0.1uF."
+  },
+  "built_board_evidence": "PCB U8 pad 4 is net unconnected-(U8-V3-Pad4) with no copper to any capacitor; pad 16 is +5V. U8 is a presoldered SMD part (Rev1.1 BOM, LCSC C14267).",
+  "public_evidence": "No later revision: Rev 1.1 at HEAD still has V3 open. No issue filed about USB."
+ },
+ {
+  "id": "F03",
+  "board": "65uino",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "With both the barrel jack (J1 -> D4 -> VIN -> AMS1117-5.0) and USB connected, the regulator output and the host's VBUS are hard-paralleled on +5V. The board back-drives the host's VBUS, including a powered-off host. USB does not allow a device to source VBUS, and an Arduino Uno-style design switches VBUS out when VIN is present. With USB alone, AMS1117 sees output above input (D4 blocks the jack), which only charges C7/VIN through the LDO (small current), so that half is minor. The README says the barrel jack is optional, so USB-only boards are not affected.",
+  "schematic_evidence": "+5V: J4 VBUS A4/A9/B4/B9, U6(AMS1117-5.0) pin2 VO, A1 +5V/IOREF, decoupling caps; /VIN: U6 pin3 VI, C7 10uF, D4(1N4007) K, A1 VIN; Net-(D4-A): D4 A, J1 (barrel) pin1. No diode, switch or comparator between VBUS and +5V.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB: U6 pad2 +5V, pad3 /VIN; J1 barrel jack pad1 Net-(D4-A); D4 pad1 /VIN. J4 USB-C VBUS pads on +5V. All parts in the Rev1.1 BOM.",
+  "public_evidence": "No later revision changes the power path (Rev1.1 = HEAD). Getting-started guide: 'You do not need to solder the barrel jack for power if you are going to use only the USB port for power.' No issues filed."
+ },
+ {
+  "id": "F04",
+  "board": "65uino",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "D0-D3 float, but ~PE is tied high, so the parallel-load data is never selected and the divider counts correctly. The cost is possible extra supply current and noise pickup or input oscillation in the floating CMOS input stages next to the 8 MHz clock. TI's note says unused inputs must be tied for proper operation. A pulled or aged 74HC161 would show the same behaviour, so counting is not at risk.",
+  "schematic_evidence": "U2 74HC161 (LCSC C5310798): pins 3,4,5,6 (D0-D3) unconnected/no-connect; pin1 ~MR=+5V, pin7 CEP=+5V, pin9 ~PE=+5V, pin10 CET=+5V, pin2 CP=8Mhz, Q0-Q3 = 4/2/1/0.5 MHz clocks.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74hc161.pdf",
+   "quote": "All unused inputs of the device must be held at VCC or GND to ensure proper device operation."
+  },
+  "built_board_evidence": "PCB U2 pads 3-6 are nets unconnected-(U2-D0..D3-PadN) with no copper; pad 9 (~PE) is +5V. U2 is fitted (Rev1.1 BOM).",
+  "public_evidence": "none"
+ },
+ {
+  "id": "F23",
+  "board": "mnt-reform2-motherboard30",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "The LPC flashing port's USB-C receptacle presents no Rd, so a Type-C-compliant host (C-to-C cable) never sees an attach. Hosts that gate their USB2 lines or VBUS on CC attach will not enumerate the LPC ISP disk. The LPC does not need host VBUS (VBUS goes only to DNP test point TP4; the LPC VBUS sense and D+ pull-up run from LPC_VCC), so A-to-C cables work, as may hosts whose USB2 lines are always live. The impact is limited to a service port used for firmware flashing.",
+  "schematic_evidence": "J8 USB_C_Receptacle_USB2.0 (HRO TYPE-C-31-M-12): A5 CC1 and B5 CC2 = unconnected; A4/A9/B4/B9 VBUS = LPCUSB_VBUS -> only TP4 (DNP); D+ via R70 33R to U18 USB_DP, R71 1.5k from LPC_VCC to D+; U18 PIO0_3 (USB_VBUS) pulled to LPC_VCC by R195 1.5k. Sheet text 'LPC Flashing Port'.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB J8 pads A5/B5 are nets unconnected-(J8-CC1/CC2) with no copper. No Rd parts anywhere on the CC pins.",
+  "public_evidence": "motherboard30 is the latest revision (pinned ref = HEAD). reform2-lpc-fw/flash.sh says only 'Connect the USB cable' / 'Unplug the USB-C / Micro-USB cable' and gives no cable type. Earlier motherboards used Micro-USB (MB2.0 J8 USB_B_Micro), where CC does not exist. The web search quota ran out before I could check MNT forums for C-to-C reports."
+ },
+ {
+  "id": "F24",
+  "board": "mnt-reform2-motherboard30",
+  "verdict": "cannot tell",
+  "confidence": "medium",
+  "impact": "True that the hub's upstream SSTX pair has no series caps on the motherboard while the downstream pairs do (C39-C42), and TI's reference shows 0.1 uF on SSTX_UP. Whether the link is DC-coupled depends on caps on the SoM's RX lines, which are not in this repo. Leaning harmless: the identical topology has shipped on every Reform 2 motherboard since 2020 (MB2.0 netlist: USB1_RX_P/N straight from U1 to the TUSB8041), and MNT's own i.MX8MP adapter also passes USB1_RX straight to the vendor SoM, so the platform evidently relies on SoM-side caps. Missing: Boundary Nitrogen8M / Nitrogen8M Plus SOM (and other module) schematics showing RX AC-coupling caps.",
+  "schematic_evidence": "USB1_RX_P: U1(SoM conn) pin114, U15(TUSB8041) pin55 USB_SSTXP_UP; USB1_RX_N: U1 pin112, U15 pin56 USB_SSTXM_UP; USB1_TX_P/N: U1 108/106 -> U15 58/59 SSRX_UP. Downstream example: USB3_1_SSTXN U15 pin4 -> C40 0.1uF -> USB3_1_SSTXCN.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tusb8041.pdf",
+   "quote": "CAP_UP_TXM        C2       0.1uF 0201          USB_SSTXM_UP   56"
+  },
+  "built_board_evidence": "PCB U15 (QFN-64 RGC; pins 55/56 = SSTXP/M_UP confirmed in the TI pin table) pads 55/56 on USB1_RX_P/N with no series capacitor footprint; C39-C42 0.1uF present on downstream pairs.",
+  "public_evidence": "MB2.0 (reform2-motherboard-pcb netlist 2020) has the same direct USB1_RX connection; reform2-imx8mplus adapter (same repo) wires USB1_RX_P/N from the Reform SoM connector straight to the Nitrogen8M Plus SOM connector U3 pins 76/78. No fix in any later revision."
+ },
+ {
+  "id": "F25",
+  "board": "mnt-reform2-motherboard30",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "Intentional: R9 went from 100R (MB2.0, MB2.5 r-1) to 10k at MB2.5 r-2 (2023-02) and sits next to the sheet note 'Prevent backpowering', to limit current from the battery stack into C8 when V+ is unpowered. Cost: with no input capacitor, LTC6803 typical curves show cell error of about -30 mV already at about 6.5 kOhm (cells 2-12, C=0) and more at 10 kOhm (C8 input current up to +/-10 uA while measuring), so cell 8 reads low by tens of mV against a 0.25 % spec. Cell 8 would be balanced late and over-voltage detected late by that amount, against firmware thresholds of 3.4 V full and 3.8 V OV start, well below LiFePO4 limits. Balancing current does not flow through C8 (external FET via S8/R17), so the claim's discharge-path point does not apply. A worn, high-resistance cell 8 would not change the error.",
+  "schematic_evidence": "R9 10k (Yageo RC0603FR-0710KL): pin1 BAT1FUSED, pin2 Net-(U4-C8) -> U4 LTC6803-4 pin10 C8 only (no filter cap); R10 100R: BAT2+ -> U4 pin12 C7; R11..R16 100R on C6..C1; C9-C12 tied via D30 BAT46W from BAT1FUSED; S8 -> R17 3.3k -> Q5 gate. Text 'Prevent backpowering' at (204.47,43.18) beside R9 at (215.9,44.45).",
+  "datasheet_evidence": {
+   "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/680324fa.pdf",
+   "quote": "Input Bias Current In/Out of Pins C1 Through C12 When Measuring Cell -10 ... 10 uA"
+  },
+  "built_board_evidence": "PCB R9 footprint value 10k, pads BAT1FUSED / Net-(U4-C8). Datasheet fetched from a mirror (datasheet.chipsmall.com) of LTC6803 rev A; typical curve 'Cell Measurement Error vs Input RC Values' read from page 5.",
+  "public_evidence": "Value history in the repo: 100 in reform2-motherboard-pcb (2020-2021) and motherboard25 e533db6/f92da0e (2022); 10k from 31b6eb5 'reform2-motherboard 2.5 r-2 snapshot before proto order' (2023-02-14) onward, carried into motherboard30. reform2-lpc-fw board_reform2.c applies no per-cell correction."
+ },
+ {
+  "id": "F26",
+  "board": "mnt-reform2-motherboard30",
+  "verdict": "cannot tell",
+  "confidence": "medium",
+  "impact": "The stated premise is wrong. U1 is the SoM connector, and its 5V pins are the module's power input, not its I/O level; i.MX8M GPIOs cannot drive 5 V. The real question is whether the SoM's WL_EN GPIO bank is 1.8 V or 3.3 V. SN65DSI86 input absolute maximum is 2.175 V, and the path is a direct 0R/trace with only a 100k pull-down (R82), so a 3.3 V bank would violate it. Missing: the bank voltage (NVCC_GPIO) of WL_EN on the Nitrogen8M SOM and of GPIO1_IO04 on the Nitrogen8M Plus SOM.",
+  "schematic_evidence": "EDP_RESETn: U1 pin38 WL_EN (SoM output), U10 SN65DSI86 pin2 ~EN, R82 100k to GND. U1 pins 1-6 = +5V (module supply). U10 VCCIO pins 53/63 = +1V8. In MNT's imx8mplus adapter, U1 pin38 EDP_RESETn -> Nitrogen8M Plus SOM GPIO1_IO04.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn65dsi86.pdf",
+   "quote": "Input voltage All input terminals -0.5 2.175 V"
+  },
+  "built_board_evidence": "PCB U10 pad 2 on EDP_RESETn, no level shifter. MB2.0 netlist has the same link through 0R R159 to U10 pin2, so this topology has shipped since 2020.",
+  "public_evidence": "Unchanged across MB2.0, 2.5 and 3.0; no fix found. SoM vendor documentation (boundarydevices.com) was unreachable (connection refused)."
+ },
+ {
+  "id": "F36",
+  "board": "wee-wii",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "True that U10 BD45302G is an Nch open-drain output with no external pull-up on Delay_Enable/~RSTIN. Hollywood must pull RSTIN up internally (the ball is bidirectional), because the current boards are documented as fully working and could not leave reset otherwise. Residual risk: an internal pull-up gives a slower, more noise-sensitive release than ROHM's recommended external RL. The fitted Hollywood is a salvaged part from a donor Wii, but its pull-up is on-die and does not wear.",
+  "schematic_evidence": "Delay_Enable: U10 pin4 (VOUT), HOLLYWOOD1 C15 and D15 (~RSTIN) only. U10 pin5 = 3.3V (VDD), pins 1 (ER), 2 (SUB), 3 (GND) = GND, matching the ROHM SSOP5 pinout (1 ER, 2 SUB, 3 GND, 4 VOUT, 5 VDD).",
+  "datasheet_evidence": {
+   "url": "https://fscdn.rohm.com/en/products/databook/datasheet/ic/power/voltage_detector/bd45xxg-e.pdf",
+   "quote": "RL :Pull-up resistor to be connected between VOUT and power supply."
+  },
+  "built_board_evidence": "PCB: Delay_Enable pads only on HOLLYWOOD1 C15, D15 and U10 pad 4; no resistor footprint on the net.",
+  "public_evidence": "README: newest assembled boards with PCBA/new components 'Fully working'; earlier board needed bodges, now fixed in this revision. Issues #1/#2 unrelated. I did not confirm the original Wii (RVL-CPU) U10 circuit; web search quota ran out."
+ },
+ {
+  "id": "F37",
+  "board": "wee-wii",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "True that ~RSTSW (Hollywood B15) only goes to test pad RESET1 with no external pull-up. The reset button was deliberately dropped to a test pad, and fully working boards would show random resets or hangs if the input floated, so Hollywood evidently biases it internally. Residual: noise margin rests on an internal pull-up I could not confirm from a datasheet (none is public).",
+  "schematic_evidence": "reset: HOLLYWOOD1 B15 ~RSTSW, RESET1 (TestPoint, exclude_from_bom) pin1; nothing else on the net.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB: net reset only on HOLLYWOOD1 B15 and RESET1 pad 1; no resistor on the net.",
+  "public_evidence": "README reports current-revision boards 'Fully working'; no reset-related issue."
+ },
+ {
+  "id": "F16",
+  "board": "inkplate-4-tempera",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "CH340C is powered from VUSB (5 V), so its TXD idles at about 5 V into ESP32 RXD0 (3.3 V, VIH max VDD+0.3 V, I/O not 5 V tolerant). R35 1k limits clamp injection to about 1.3 mA continuously whenever USB is plugged in, and up to about 4 mA back-feeding the 3.3 V rail if it is off. It works, but it runs above the pin's rated input voltage, a long-term reliability and leakage risk rather than an immediate failure.",
+  "schematic_evidence": "/CTRL & COMS/CH_TXD: U6 CH340C pin2 TXD, R35 1k pin1; RXD: R35 pin2, U14 ESP32-WROVER pin34 RXD0, K18. U6 pin16 VCC = VUSB; U6 pin4 V3 = Net-(U6-V3). (TXD0 back to CH340 RXD via R34.)",
+  "datasheet_evidence": {
+   "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+   "quote": "VIH High-level input voltage 0.75 x VDD — VDD + 0.3 V"
+  },
+  "built_board_evidence": "Shipped Soldered product; V1.2.0 is the only revision in the repo. Netlist shows U6, R35 and U14 fitted with no level shifter or divider.",
+  "public_evidence": "Repo has a single revision (V1.2.0, 2024-04); issues #1 (battery life, user code) and #2 (3D files) unrelated."
+ },
+ {
+  "id": "F29",
+  "board": "neptune-md-32x",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "The symbol mislabels pin 4. On the fitted TPS564257DRLR (SOT-563), pin 4 is PG, an open-drain power-good output, and the bootstrap capacitor is integrated. A 10K pull-up from PG to the 5 V output is correct (PG rated -0.3 to 6 V abs max, 5.5 V recommended). The converter needs no external BST cap.",
+  "schematic_evidence": "IC801 TPS564257DRLR (LCSC C19272233, footprint SOT-563): pin1 +9V, pin2 SW -> L801 4.7u -> AVCC, pin3 GND, pin4 'VBST' -> R805 10K -> AVCC, pin5 EN, pin6 VFB. Symbol datasheet field points at tps563200 (a different part, which has VBST).",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps564257.pdf",
+   "quote": "PG 4 A Open-drain power-good indicator."
+  },
+  "built_board_evidence": "MPN TPS564257DRLR on the fitted part (DigiKey 296-TPS564257DRLRCT-ND); the datasheet front page says 'Easy layout with integrated bootstrap capacitor'.",
+  "public_evidence": "none needed; the board is shown running in the linked build videos per meta.json"
+ }
+]

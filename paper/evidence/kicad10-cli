@@ -1,0 +1,5 @@
+#!/bin/bash
+# KiCad 10 kicad-cli in its container, read-only network; mounts the kept held-out 3 boards and this evidence folder at their own paths.
+K=/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/.cache/hardware-splicer/kept-20261206/heldout3/hardware-splicer/heldout3
+E=/home/phyrexian/.cache/hs-paper-20261213/paper/evidence
+exec docker run --rm --pull never --network none -u "$(id -u):$(id -g)" -v "$K:$K:ro" -v "$E:$E" -w "$PWD" kicad/kicad:10.0.8 kicad-cli "$@"

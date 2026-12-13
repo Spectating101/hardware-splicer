@@ -1,0 +1,130 @@
+[
+ {
+  "id": "H01",
+  "board": "ak4619-codec-module",
+  "verdict": "not a defect",
+  "confidence": "medium",
+  "impact": "None: the pad lettered R sits at the physical sleeve position of the PJ366ST, so the sleeve is grounded and both audio channels are on the ring and tip pads; the claim misread the custom footprint's pad letters.",
+  "schematic_evidence": "J2/J3/J5/J6 pad R = GND; pad S = /AIN3S, /AIN6S, Net-(J5-PadS), Net-(J6-PadS); pad T = /AIN3T etc. Symbol is AudioJack2_Ground with value AudioJack2_Ground; README lists 'Green Thonkiconn Stereo 3.5mm Jack Socket' (PJ366ST).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB footprint My_Parts:Jack_3.5mm_QingPu_WQP-PJ366ST_Vertical has pad R at (0,6.48) as the large 3.1x2.1 oval, pad S at (0,3.38), pad T at (0,-4.92). The widely copied library footprint (clacktronics/AudioJacks, shmoergh/moduleur, dchwebb) uses S at 6.48 (large oval) and R at 3.38, so this board's author swapped the letters, not the geometry. KiCad's official PJ398SM footprint has the sleeve at 0, tip-normal at +3.1 and tip at +11.4, the same 3.1 and 11.4 spacing as 6.48/3.38/-4.92. The 4ms PJ366ST footprint+symbol (pad 2 = SHIELD at +5.77, pad 3 = switch/ring at +3.35, pad 1 = SIG at -5.2) agrees. No manufacturer drawing exists (Qingpu page has no PDF), so the sleeve position is inferred from these libraries.",
+  "public_evidence": "Product is on sale (Tindie) with firmware example that reads AIN1L/AIN1R/AIN4L/AIN4R, used in the author's JUMBLEQ project; no issues filed on the repo (0 issues). Repo has one head commit only (516a69de, 2026-04-15) and no later fix."
+ },
+ {
+  "id": "H02",
+  "board": "ak4619-codec-module",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Datasheet's unused-pin rule is not followed (SDIN2 and SI should go to VSS2), but the design runs TDM on SDIN1/SDOUT1 where SDIN2 is ignored, and SI is the unused SPI pin in I2C mode; at most extra leakage or noise pickup, no functional failure shown.",
+  "schematic_evidence": "U2 pin 2 SDIN2 -> unconnected-(U2-SDIN2-Pad2); pin 29 SI -> unconnected-(U2-SI-Pad29); SDOUT2 pin 32 also open (open is correct for outputs). SDIN1 (pin 1) is wired through R8; control is I2C via pins 28/30.",
+  "datasheet_evidence": {
+   "url": "https://www.akm.com/content/dam/documents/products/audio/audio-codec/ak4619vn/ak4619vn-en-datasheet.pdf",
+   "quote": "5.3 Handling of Unused Pins ... Digital: SDIN1, SDIN2, SI - Connect to VSS2"
+  },
+  "built_board_evidence": "Same netlist on the PCB; pins are NC pads on the AK4619VN footprint. README shows the intended use: 'TDM Slave', init writes register 0x01 = 0xAC (TDM, 32 bit). In TDM mode the datasheet states data on SDIN2 is ignored and SDOUT2 is driven low. Table 26 shows SI pin = L in I2C mode, so a floating SI is not required to carry any signal.",
+  "public_evidence": "Module is a live Tindie product with a published working init example and an application project (JUMBLEQ); no issues filed. The datasheet rule is real, so tying both pins to GND would be the safe change, but no evidence of malfunction was found."
+ },
+ {
+  "id": "H03",
+  "board": "breadstick-rp2040-devboard",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None: the footprint name is a leftover SnapEDA import for a different YXC crystal; the part actually specified and ordered (LCSC C9002) is a 12 MHz 3225 crystal, which is what the RP2040 boot ROM expects.",
+  "schematic_evidence": "Y201 value Crystal_GND24, footprint X322516MLB4SI:OSC_X322516MLB4SI, field 'JLCPCB P/N' = C9002; Y201 pins 1/3 on Net-(U202-XIN) and Net-(C206-Pad1) via XOUT; 30 pF load caps C203/C206 on the BOM.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "The repo's Manufacturing/BOM.xlsx lists Y201 as 'C9002', package SMD-3225_4P, '12MHz ±30ppm 20pF 80Ω'. LCSC C9002 is the YXC X322512MSB4SI, 12 MHz, 20 pF, SMD3225-4P. The same C9002 property sits on the PCB footprint.",
+  "public_evidence": "Repo is the shipped Rev 4 board (Tindie and shop.breadstick.ca) with CircuitPython/MicroPython pinout drawings, so USB boot works in the field; only one open issue (pin 14 trade), none about the crystal."
+ },
+ {
+  "id": "H04",
+  "board": "c3-27-epaper-touch",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None: this is the datasheet's own bus-powered connection (VBUS and VREGIN straight to USB VBUS, VDD from the internal regulator). The divider is only required for self-powered designs where VDD/VIO can be off while VBUS is present.",
+  "schematic_evidence": "Net VBUS = J2 A4/A9/B4/B9, U2 pin 7 (VREGIN), U2 pin 8 (VBUS), U3 pin 3 (VI), C13, C14, J3 pin 6. Net-(U2-VDD) = U2 pin 5 (VIO) + pin 6 (VDD), i.e. VIO fed from the chip's own regulator. No other source of power for U2.",
+  "datasheet_evidence": {
+   "url": "https://www.pololu.com/file/0J1761/cp2102n-datasheet.pdf",
+   "quote": "For self-powered systems where VDD and VIO may be unpowered when VBUS is connected to 4.4 V to 5.5 V, a resistor divider (or functionally-equivalent circuit) on VBUS is required"
+  },
+  "built_board_evidence": "Datasheet Figure 2.5 'Bus-Powered Connection Diagram for USB Pins' shows VBUS and VREGIN both tied to USB VBUS with no divider; the abs-max note for VBUS (VIO+2.5 V) is called out in the self-powered figure only. The PCB carries the same netlist. The CP2102N is fed only from J2 VBUS.",
+  "public_evidence": "Board was sold on Lectronz (now retired) with USB-UART programming of the on-board ESP32-C3; no issue reports found."
+ },
+ {
+  "id": "H05",
+  "board": "gamebub-handheld-rev4-1",
+  "verdict": "real defect",
+  "confidence": "low",
+  "impact": "Negative half-waves of the left/right headphone signals above roughly 0.6-0.8 V peak are clipped by the unidirectional TVS diodes; the codec's full-scale is about 1.0 V peak, so loud passages at high volume distort. Cosmetic-to-moderate audio quality issue, not a safety or boot issue.",
+  "schematic_evidence": "/Audio/HeadphoneJack_R = C1713 pin 2 + D1701 pins 1,10 (K1) + J1703 pin R1; /Audio/HeadphoneJack_Tip = C1714 pin 2 + D1701 pins 5,6 (K4) + J1703 pin T; D1701 pin 3 = GND; /Audio/Headphone_Mic = D1701 pins 2,9 + J1703 pin S. C1713/C1714 are 100 uF in series from the TLV320DAC3101 HPR/HPL (pins 30/27), so the jack side is centred on 0 V and swings negative.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tlv320dac3101.pdf",
+   "quote": "Full-scale output voltage (0 dB) Output common-mode setting = 1.65 V ... 0.707 VRMS"
+  },
+  "built_board_evidence": "D1701 H5VU25U (R+O, LCSC C7420374, 'Uni-directional 5V Ultra Small Capacitance ESD Array', DFN2510-10) is fitted, not DNP. Firmware (elipsitz/gamebub dac.rs) sets headphone driver gain 0 dB and digital volume 0 dB, with analogue volume 255 mapped to 0 dB, so a full-scale signal at max volume is about 1.0 V peak (0.707 Vrms) into the jack. A small TVS used as a forward diode conducts noticeably from about -0.6 to -0.7 V. I could not retrieve the H5VU25U datasheet, so its exact forward characteristic is an estimate.",
+  "public_evidence": "Repo gamebub-pcb has a single commit and no issues; firmware issue #50 reports crackling in one game that the reporter attributed to the game audio, not to the jack. No later revision found, so no confirmation either way."
+ },
+ {
+  "id": "H06",
+  "board": "gamebub-handheld-rev4-1",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "None in normal operation: the cartridge-side supply V_Cart is switched off (100k pull-down, enabled by the ESP32 only after the FPGA core is running), and with VCCB at GND the SN74LVC16T245 holds both ports Hi-Z regardless of OE and DIR.",
+  "schematic_evidence": "GB_Cart_~{OE} = U1902 pins 25,48, U1904 pins 25,48, U601 pin A5 only. U1902/U1904 VCCA pins 31,42 on +3V3_FPGA; VCCB pins 7,18 on V_Cart, which comes from U1802 (AP2151 current-limited switch) OUT; U1802 EN = net Cart_Power = R1801 (100k to GND) + ESP32-S3 U401 GPIO15.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74lvc16t245.pdf",
+   "quote": "The VCC isolation feature ensures that if either VCC input is at GND, then both ports are in the high-impedance state."
+  },
+  "built_board_evidence": "Parts are fitted on rev4.1. R1801 holds the load switch off by default, so V_Cart is 0 V while the FPGA is unconfigured. In firmware (core/mod.rs) cart power is set true only after poll_core_status(STATUS_SETUP) succeeds and reset_state sets it false. The datasheet's OE pull-up advice matters when both rails are alive during power-up, which this design avoids by sequencing.",
+  "public_evidence": "Single-commit repo, no issues; Crowd Supply campaign funded and shipping. Cart power sequencing is firmware-controlled in elipsitz/gamebub."
+ },
+ {
+  "id": "H07",
+  "board": "geoffs-vt100-terminal",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "None: BZ1 is an externally driven magnetic transducer (Soberton GT-0603A-2) driven by a 3 kHz PWM; such a coil/diaphragm part has no polarity requirement, so the symbol's + going to GND is cosmetic.",
+  "schematic_evidence": "BUZZER net = BZ1 pin 1 (-) + U2 pin 7 (RB3); BZ1 pin 2 (+) on GND. Symbol Device:Buzzer 'polarized', footprint MagneticBuzzer_Kingstate_KCG0601.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "doc/BOM.md line: 'Sobertone GT-0603A-2 Buzzer'. Soberton's page: 'Buzzers Transducer, Externally Driven Magnetic', 3 V, 80 mA, no built-in drive circuit, polarity not marked. Firmware buzzer.c drives it with 3 kHz, 50 percent duty PWM on RPB3 ('PWM signal for Sobertone GT-0603A-2'), i.e. AC drive. Not part of this claim but worth a separate look: the rated 80 mA is well above a PIC32 pin's rated current, driven directly from RB3 with no series resistor or transistor; I did not verify this.",
+  "public_evidence": "Kit was sold on Tindie (sold out); repo has no issue about the buzzer. The firmware comment calls it a 'passive piezo' while the BOM part is a magnetic transducer; neither type needs a fixed polarity."
+ },
+ {
+  "id": "H08",
+  "board": "melbourne-live-train-map",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None: the fitted part is the ESP32-S3FN8 with 8 MB flash inside the package, so the SPI flash pins are meant to be left open and VDD_SPI only needs its decoupling.",
+  "schematic_evidence": "U1 value 'ESP32-S3' but fields: LCSC C2913196, Part 'ESP32-S3FN8', Manufacturer Espressif. Pins 30-35 (SPICS0, SPICLK, SPID, SPIQ, SPIWP, SPIHD) unconnected; pin 29 VDD_SPI on Net-(U1-VDD_SPI) with a capacitor.",
+  "datasheet_evidence": {
+   "url": "https://documentation.espressif.com/esp32-s3_datasheet_en.pdf",
+   "quote": "ESP32-S3FN8 8 MB (Quad SPI)"
+  },
+  "built_board_evidence": "LCSC C2913196 is the ESP32-S3FN8, QFN-56 7x7 mm (LCSC listing). Datasheet lists the SPI0/1 pins as 'allocated for communication with in-package flash/PSRAM and NOT recommended for other' use. Same part number is in the PCB footprint properties.",
+  "public_evidence": "Product is sold (Kea Studios, about $364) and is a widely used open design; no issue reports on missing flash."
+ },
+ {
+  "id": "H09",
+  "board": "micimike-home-mini",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "None observed: the I2C2 net pair between ESP32-S3 and XU316 is not used by the shipped ESPHome firmware or enabled in the XMOS firmware, so the missing pull-ups affect nothing that runs.",
+  "schematic_evidence": "I2C2_SDA = U6 pin 43 (GPIO38) + U8 pin 54 (X0D30); I2C2_SCL = U6 pin 44 (MTCK/GPIO39) + U8 pin 40 (X0D29); no resistor on either. The main bus I2C_SDA/I2C_SCL has R24/R25 (to +3V3) on pin 2 plus the R67/R68 series resistors to U13, and also reaches U2 (MPR121), the AIC3204 (0x18), U6 and U8 (X0D37/X0D38).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "esphome/micimike-voice.yml configures only the i2c bus 'internal_i2c' on GPIO5/GPIO6, with the voice_kit, aic3204 and mpr121 all on it; GPIO38/GPIO39 appear nowhere in the YAML. In esphome/voice-kit-xmos-firmware (NC-VOICE-KIT) the I2C2 pins are only #defined as PIN_I2C2_SCL/SDA and the rtos_gpio_port code that would use them is commented out; the XMOS I2C slave/master use X0D37/X0D38 (ports 1N/1O), which are the pulled-up bus.",
+  "public_evidence": "No issues filed against the repo about I2C. The lines match the Home Assistant Voice PE wiring that the project copies; a future firmware that used I2C2 would need pull-ups, but none exists in the repo at this ref."
+ },
+ {
+  "id": "H10",
+  "board": "micimike-home-mini",
+  "verdict": "harmless by design",
+  "confidence": "low",
+  "impact": "REXT is off the datasheet value, which, if the reference current is inversely proportional to REXT, scales every MPR121 charge current to about 0.375 of its setting; touch still works and the firmware sets its own CDC/CDT working point, but sensitivity per count is lower and there is no measurement to confirm margin.",
+  "schematic_evidence": "R2 = 200k (1 percent, 0402WGF2003TCE, LCSC C25764) from U2 pin 7 REXT (net Net-(U2-REXT)) to GND. The same author's nest-mini-drop-in-pcb uses 75k on the same pin.",
+  "datasheet_evidence": {
+   "url": "https://cdn-shop.adafruit.com/datasheets/MPR121.pdf",
+   "quote": "REXT External Resistor – Connect a 75 kΩ 1% resistor to VSS to set internal reference current"
+  },
+  "built_board_evidence": "MPR121 was introduced in the 'v2 hardware revision' commit (d6c50b3a, 2026-05-10) with R2 already 200k; HEAD still has 200k. micimike-voice.yml writes its own AFE settings (0x5C = 0x28 'CDC = 40 uA', 0x5D = 0x20 'CDT = 0.5 us', ECR 0x83, thresholds 12/6), so charge-current scale is tuned empirically rather than relying on the nominal value, and the datasheet's over-current flag only guards a too-small REXT. Only three large pads are used. Not established: actual baseline counts and noise on a fitted board.",
+  "public_evidence": "No issue or later commit changes R2. The sibling nest-mini design and the fork marceldale/nest-mini-v2-voice both keep 75k, so 200k looks like an unreviewed deviation, but no failure report exists."
+ }
+]

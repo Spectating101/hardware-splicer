@@ -1,0 +1,327 @@
+[
+ {
+  "id": "F01",
+  "group": "B",
+  "board": "antminer-s9-hat",
+  "title": "USB-C CC1 and CC2 are shorted together and tied to the PHY ID pin, with no Rp or Rd",
+  "hs": "confirmed defect",
+  "judge": "schematic only"
+ },
+ {
+  "id": "F02",
+  "group": "B",
+  "board": "antminer-s9-hat",
+  "title": "USB-A receptacle J15 pin numbering is the reverse of the USB standard",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F03",
+  "group": "A",
+  "board": "butterstick-r1-0",
+  "title": "Q4 is wired backwards for the LM74700 ideal diode (source and drain swapped)",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F04",
+  "group": "A",
+  "board": "butterstick-r1-0",
+  "title": "Q4 3-pin G/S/D symbol does not match its PowerDI3333-8 footprint",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F05",
+  "group": "A",
+  "board": "butterstick-r1-0",
+  "title": "SYZYGY I2C bus has no pull-up resistors",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F06",
+  "group": "A",
+  "board": "cynthion",
+  "title": "R54 (0 \u03a9, fitted) shorts +3V3 to the 1.8 V VCCRAM rail",
+  "hs": "cleared: schematic only",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F07",
+  "group": "A",
+  "board": "cynthion",
+  "title": "R117 (0 \u03a9, fitted) ties ~{POWER_GOOD} permanently to GND",
+  "hs": "cleared: schematic only",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F08",
+  "group": "B",
+  "board": "diybms-v4-controller",
+  "title": "RGB LED D1 is reversed: anodes are grounded and cathodes are driven by the port expander",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F09",
+  "group": "A",
+  "board": "duet3-expansion-3hc",
+  "title": "IO_0 to IO_5 input pins are not connected to anything on the board",
+  "hs": "cleared: schematic only",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F10",
+  "group": "A",
+  "board": "duet3-expansion-3hc",
+  "title": "Stepper motor connectors and driver control signals have no driver circuit",
+  "hs": "cleared: schematic only",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F11",
+  "group": "A",
+  "board": "framework-led-matrix",
+  "title": "Flash part number W25Q80DVUXIE does not match the SOIC-8 footprint",
+  "hs": "unconfirmed",
+  "judge": "schematic only"
+ },
+ {
+  "id": "F12",
+  "group": "B",
+  "board": "imac-g3-ivad-j20-adapter",
+  "title": "FT231XS VCCIO is unpowered",
+  "hs": "unconfirmed",
+  "judge": "real defect"
+ },
+ {
+  "id": "F13",
+  "group": "B",
+  "board": "imac-g3-ivad-j20-adapter",
+  "title": "TX level divider on J5 pin 5 is wired on the wrong side of the series resistor",
+  "hs": "unconfirmed",
+  "judge": "real defect"
+ },
+ {
+  "id": "F14",
+  "group": "B",
+  "board": "lamp-control",
+  "title": "LED connector J5 pin 1 is unconnected, so the LED has no positive supply",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F15",
+  "group": "B",
+  "board": "lm386-audio-amp",
+  "title": "USB power connector J5 pin 1 (return) is not connected",
+  "hs": "cleared: schematic only",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F16",
+  "group": "B",
+  "board": "lm386-audio-amp",
+  "title": "Q1 reverse-protection P-MOSFET drain is unconnected and the stage is mis-wired",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F17",
+  "group": "A",
+  "board": "lumenpnp-mobo",
+  "title": "Light buffer U18 runs from 5 V but is driven by 3.3 V MCU outputs",
+  "hs": "confirmed defect",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F18",
+  "group": "A",
+  "board": "lumenpnp-mobo",
+  "title": "Buzzer and fan MOSFET gates have no pull-down",
+  "hs": "decide on the bench",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "F19",
+  "group": "A",
+  "board": "lumenpnp-mobo",
+  "title": "Buzzer polarity is reversed",
+  "hs": "unconfirmed",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F20",
+  "group": "B",
+  "board": "millennium-payphone-v6",
+  "title": "Reset LEDs stop the Pi from pulling either Arduino RESET low enough",
+  "hs": "decide on the bench",
+  "judge": "real defect"
+ },
+ {
+  "id": "F21",
+  "group": "B",
+  "board": "millennium-payphone-v6",
+  "title": "5 V Arduino MISO drives the Pi's 3.3 V GPIO9 directly",
+  "hs": "probably fine, unproven",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F22",
+  "group": "B",
+  "board": "millennium-payphone-v6",
+  "title": "Q1 reverse-polarity MOSFET is installed with source and drain swapped",
+  "hs": "confirmed defect",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F23",
+  "group": "A",
+  "board": "minino",
+  "title": "Second 5.1k Rd on the USB-C plug's VCONN pin",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F24",
+  "group": "A",
+  "board": "minino",
+  "title": "Buzzer polarity reversed",
+  "hs": "probably fine, unproven",
+  "judge": "not a defect"
+ },
+ {
+  "id": "F25",
+  "group": "A",
+  "board": "openevse-plus-v6-5-1",
+  "title": "AP63203 buck has its FB pin unconnected, so there is no output feedback",
+  "hs": "cleared: schematic only",
+  "judge": "schematic only"
+ },
+ {
+  "id": "F26",
+  "group": "A",
+  "board": "openevse-plus-v6-5-1",
+  "title": "LMV358 pilot op-amp is powered from +12V and the charge-pump negative rail",
+  "hs": "probably fine, unproven",
+  "judge": "schematic only"
+ },
+ {
+  "id": "F27",
+  "group": "A",
+  "board": "openevse-plus-v6-5-1",
+  "title": "Power module is specified as IRM-10-5 (5 V) but supplies the +12V rail",
+  "hs": "cleared: schematic only",
+  "judge": "schematic only"
+ },
+ {
+  "id": "F28",
+  "group": "A",
+  "board": "soldered-mppt-cn3791",
+  "title": "No reverse-blocking diode: the battery back-feeds VCC through the P-MOSFET body diode",
+  "hs": "confirmed defect",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "F29",
+  "group": "A",
+  "board": "sparkfun-openscale-iot",
+  "title": "CH340C powered from 5V drives 5V logic into ESP32 RXD0",
+  "hs": "confirmed defect",
+  "judge": "real defect"
+ },
+ {
+  "id": "F30",
+  "group": "A",
+  "board": "sparkfun-wav-trigger-pro",
+  "title": "Audio output filter uses 10k series resistors, putting the low-pass corner inside the audio band",
+  "hs": "confirmed defect",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K01",
+  "kind": "hunter-only",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "K02",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K04",
+  "kind": "hunter-only",
+  "judge": "schematic only"
+ },
+ {
+  "id": "K06",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K08",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K11",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K14",
+  "kind": "hunter-only",
+  "judge": "harmless by design"
+ },
+ {
+  "id": "K15",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K16",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K17",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K18",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K20",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K25",
+  "kind": "hunter-only",
+  "judge": "schematic only"
+ },
+ {
+  "id": "K26",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ },
+ {
+  "id": "K28",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K29",
+  "kind": "hunter-only",
+  "judge": "reduced margin"
+ },
+ {
+  "id": "K30",
+  "kind": "hunter-only",
+  "judge": "real defect"
+ }
+]

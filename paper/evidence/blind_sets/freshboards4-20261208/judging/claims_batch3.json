@@ -1,0 +1,470 @@
+[
+ {
+  "id": "F20",
+  "board": "millennium-payphone-v6",
+  "repo": "kmatzen/millennium",
+  "ref": "9e16d34bd07b841091315992c9829d00ae7aebd2",
+  "root_schematic": "pcb/phonev6.kicad_sch",
+  "root_pcb": "pcb/phonev6.kicad_pcb",
+  "claim": {
+   "title": "Reset LEDs stop the Pi from pulling either Arduino RESET low enough",
+   "message": "Each RESET net is fed from 5V through a 1k resistor and LED (R12/D10, R13/D11), while the Pi can only pull it down through another 1k (R4, R5). With the Pi pin low, RESET settles at roughly 1.5\u20132 V.",
+   "why": "With about 2 V across the yellow LED, the 1k/1k divider plus the module's reset pull-up leaves RESET near 1.7 V. The ATmega32U4 needs a much lower level (about 0.2\u00b7Vcc, roughly 1 V) to be sure of resetting.",
+   "components": [
+    "A1",
+    "A2",
+    "D10",
+    "D11",
+    "R12",
+    "R4",
+    "R5"
+   ],
+   "connections": [
+    {
+     "ref": "R12",
+     "pin": "2",
+     "net": "LED_RST1"
+    },
+    {
+     "ref": "D10",
+     "pin": "1",
+     "net": "RESET1"
+    },
+    {
+     "ref": "R4",
+     "pin": "2",
+     "net": "RESET1"
+    },
+    {
+     "ref": "A1",
+     "pin": "RST1",
+     "net": "RESET1"
+    },
+    {
+     "ref": "D11",
+     "pin": "1",
+     "net": "RESET2"
+    },
+    {
+     "ref": "R5",
+     "pin": "2",
+     "net": "RESET2"
+    },
+    {
+     "ref": "A2",
+     "pin": "RST1",
+     "net": "RESET2"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F21",
+  "board": "millennium-payphone-v6",
+  "repo": "kmatzen/millennium",
+  "ref": "9e16d34bd07b841091315992c9829d00ae7aebd2",
+  "root_schematic": "pcb/phonev6.kicad_sch",
+  "root_pcb": "pcb/phonev6.kicad_pcb",
+  "claim": {
+   "title": "5 V Arduino MISO drives the Pi's 3.3 V GPIO9 directly",
+   "message": "The Arduino Micro (powered at 5 V) connects its SPI MISO straight to Raspberry Pi GPIO9 with no level shifter or divider.",
+   "why": "Raspberry Pi GPIOs are not 5 V tolerant (absolute maximum about 3.3 V plus a small margin). When the Micro is the selected SPI slave, it drives MISO to 5 V.",
+   "components": [
+    "A1",
+    "A3"
+   ],
+   "connections": [
+    {
+     "ref": "A1",
+     "pin": "MISO",
+     "net": "miso"
+    },
+    {
+     "ref": "A3",
+     "pin": "21",
+     "net": "miso"
+    },
+    {
+     "ref": "A1",
+     "pin": "5V",
+     "net": "5V_MAIN"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F22",
+  "board": "millennium-payphone-v6",
+  "repo": "kmatzen/millennium",
+  "ref": "9e16d34bd07b841091315992c9829d00ae7aebd2",
+  "root_schematic": "pcb/phonev6.kicad_sch",
+  "root_pcb": "pcb/phonev6.kicad_pcb",
+  "claim": {
+   "title": "Q1 reverse-polarity MOSFET is installed with source and drain swapped",
+   "message": "Q1's source is on the supply side (after F1) and its drain feeds the boost converter. Under reversed supply polarity, the body diode (drain to source) conducts and the protection does nothing.",
+   "why": "A P-channel high-side reverse-protection FET needs its drain toward the supply, its source toward the load and its gate to ground, so that the body diode blocks reverse current.",
+   "components": [
+    "F1",
+    "Q1"
+   ],
+   "connections": [
+    {
+     "ref": "Q1",
+     "pin": "2",
+     "net": "Net-(Q1-S)"
+    },
+    {
+     "ref": "F1",
+     "pin": "2",
+     "net": "Net-(Q1-S)"
+    },
+    {
+     "ref": "Q1",
+     "pin": "3",
+     "net": "BOOST_IN+"
+    },
+    {
+     "ref": "Q1",
+     "pin": "1",
+     "net": "GND"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F06",
+  "board": "cynthion",
+  "repo": "greatscottgadgets/cynthion-hardware",
+  "ref": "babfb2332e1cb94ea850381e27483d200ad8a1c9",
+  "root_schematic": "cynthion.kicad_sch",
+  "root_pcb": "cynthion.kicad_pcb",
+  "claim": {
+   "title": "R54 (0 \u03a9, fitted) shorts +3V3 to the 1.8 V VCCRAM rail",
+   "message": "R54 is a fitted 0 \u03a9 link between +3V3 and VCCRAM, and U15 (1.8 V regulator) also drives VCCRAM. The 3.3 V rail therefore back-drives U15's output and raises VCCRAM to 3.3 V.",
+   "why": "U15 is a MIC5504-1.8 and the HyperRAM symbol S27KS0641 is the 1.8 V variant, whose supply rating does not allow 3.3 V. FPGA bank 7 (VCCIO7) is on the same rail.",
+   "components": [
+    "IC1",
+    "R54",
+    "U10",
+    "U15"
+   ],
+   "connections": [
+    {
+     "ref": "R54",
+     "pin": "1",
+     "net": "+3V3"
+    },
+    {
+     "ref": "R54",
+     "pin": "2",
+     "net": "VCCRAM"
+    },
+    {
+     "ref": "U15",
+     "pin": "5",
+     "net": "VCCRAM"
+    },
+    {
+     "ref": "U10",
+     "pin": "B4",
+     "net": "VCCRAM"
+    },
+    {
+     "ref": "U10",
+     "pin": "D1",
+     "net": "VCCRAM"
+    },
+    {
+     "ref": "IC1",
+     "pin": "H6",
+     "net": "VCCRAM"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F07",
+  "board": "cynthion",
+  "repo": "greatscottgadgets/cynthion-hardware",
+  "ref": "babfb2332e1cb94ea850381e27483d200ad8a1c9",
+  "root_schematic": "cynthion.kicad_sch",
+  "root_pcb": "cynthion.kicad_pcb",
+  "claim": {
+   "title": "R117 (0 \u03a9, fitted) ties ~{POWER_GOOD} permanently to GND",
+   "message": "R117 grounds ~{POWER_GOOD}, so the supervisor made of D30 and Q16 has no effect. The VBUS switch control transistors, whose emitters return to this net, are enabled whether or not +3V3 is good.",
+   "why": "Q16's collector with pull-up R43 is meant to pull this net low only once +3V3 exceeds the D30 threshold. A 0 \u03a9 link to GND overrides it, removing the power-good interlock on the VBUS switches.",
+   "components": [
+    "Q16",
+    "R112",
+    "R117",
+    "R43"
+   ],
+   "connections": [
+    {
+     "ref": "R117",
+     "pin": "1",
+     "net": "GND"
+    },
+    {
+     "ref": "R117",
+     "pin": "2",
+     "net": "/Power Distribution and Monitoring/~{POWER_GOOD}"
+    },
+    {
+     "ref": "Q16",
+     "pin": "6",
+     "net": "/Power Distribution and Monitoring/~{POWER_GOOD}"
+    },
+    {
+     "ref": "R43",
+     "pin": "2",
+     "net": "/Power Distribution and Monitoring/~{POWER_GOOD}"
+    },
+    {
+     "ref": "R112",
+     "pin": "2",
+     "net": "/Power Distribution and Monitoring/~{POWER_GOOD}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F12",
+  "board": "imac-g3-ivad-j20-adapter",
+  "repo": "qbancoffee/imac_g3_ivad_board_init",
+  "ref": "af7c43ab8062c097aa8c219ddca78ca7661860ff",
+  "root_schematic": "schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_sch",
+  "root_pcb": "schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_pcb",
+  "claim": {
+   "title": "FT231XS VCCIO is unpowered",
+   "message": "U3 pin 3 (VCCIO) is unconnected, as is 3V3OUT, so the UART I/O bank (TXD, RXD, DTR#) has no supply. USB serial communication and DTR auto-reset will not work.",
+   "why": "VCCIO is the supply input for the FT231X I/O pins and is not connected to VCC or 3V3OUT internally. The datasheet requires it to be fed externally, normally from 3V3OUT.",
+   "components": [
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U3",
+     "pin": "3",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U3",
+     "pin": "13",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U3",
+     "pin": "20",
+     "net": "Net-(JP4-B)"
+    },
+    {
+     "ref": "U3",
+     "pin": "4",
+     "net": "Net-(JP5-B)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F13",
+  "board": "imac-g3-ivad-j20-adapter",
+  "repo": "qbancoffee/imac_g3_ivad_board_init",
+  "ref": "af7c43ab8062c097aa8c219ddca78ca7661860ff",
+  "root_schematic": "schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_sch",
+  "root_pcb": "schematics_and_pcbs/surfacemount_version/imac_g3_333mhz_slot_loading_J20_adapter_board/imac_g3_333mhz_slot_loading_J20_adapter_board.kicad_pcb",
+  "claim": {
+   "title": "TX level divider on J5 pin 5 is wired on the wrong side of the series resistor",
+   "message": "R8 (to GND) sits directly on the ATmega TXD net rather than on the J5 side of R7. J5 pin 5 therefore gets the full 5 V swing through 10k with no division, and R8 only loads the TX output.",
+   "why": "A resistive divider needs its output tap at the junction of the series and ground resistors. This assumes R7/R8 are meant to level-shift TX for a 3.3 V receiver on J5.",
+   "components": [
+    "J5",
+    "R7",
+    "R8"
+   ],
+   "connections": [
+    {
+     "ref": "R7",
+     "pin": "1",
+     "net": "/SERIAL_TX"
+    },
+    {
+     "ref": "R7",
+     "pin": "2",
+     "net": "Net-(J5-Pin_5)"
+    },
+    {
+     "ref": "R8",
+     "pin": "1",
+     "net": "/SERIAL_TX"
+    },
+    {
+     "ref": "R8",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "J5",
+     "pin": "5",
+     "net": "Net-(J5-Pin_5)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F08",
+  "board": "diybms-v4-controller",
+  "repo": "stuartpittaway/diyBMSv4",
+  "ref": "7cfd12425bcd6d37e57d97b2f2049c3cde93a5d6",
+  "root_schematic": "ControllerCircuit/ControllerCircuit.kicad_sch",
+  "root_pcb": "ControllerCircuit/ControllerCircuit.kicad_pcb",
+  "claim": {
+   "title": "RGB LED D1 is reversed: anodes are grounded and cathodes are driven by the port expander",
+   "message": "All three anodes of D1 are tied to GND, while the cathodes go through R1, R4 and R17 to U3 outputs. No output level between 0 V and 5 V can forward-bias the LEDs, so none of the colours can ever light.",
+   "why": "An LED conducts only when its anode is more positive than its cathode. With the anode at GND, the cathode would have to be driven below 0 V, which the TCA6416A outputs cannot do.",
+   "components": [
+    "D1",
+    "R1",
+    "R17",
+    "R4"
+   ],
+   "connections": [
+    {
+     "ref": "D1",
+     "pin": "4",
+     "net": "GND"
+    },
+    {
+     "ref": "D1",
+     "pin": "5",
+     "net": "GND"
+    },
+    {
+     "ref": "D1",
+     "pin": "6",
+     "net": "GND"
+    },
+    {
+     "ref": "D1",
+     "pin": "1",
+     "net": "Net-(D1-RK)"
+    },
+    {
+     "ref": "D1",
+     "pin": "2",
+     "net": "Net-(D1-GK)"
+    },
+    {
+     "ref": "D1",
+     "pin": "3",
+     "net": "Net-(D1-BK)"
+    },
+    {
+     "ref": "R17",
+     "pin": "2",
+     "net": "/GREEN_LED"
+    },
+    {
+     "ref": "R4",
+     "pin": "2",
+     "net": "/RED_LED"
+    },
+    {
+     "ref": "R1",
+     "pin": "2",
+     "net": "/BLUE_LED"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F14",
+  "board": "lamp-control",
+  "repo": "Indemnity83/lamp-control",
+  "ref": "a13162a99fe62300566db2bb241e0a9c3831e382",
+  "root_schematic": "hardware/lamp-control.kicad_sch",
+  "root_pcb": "hardware/lamp-control.kicad_pcb",
+  "claim": {
+   "title": "LED connector J5 pin 1 is unconnected, so the LED has no positive supply",
+   "message": "J5 pin 2 is switched to ground by Q2 (low-side switch), but J5 pin 1 is on no net. An LED or LED strip wired across J5 has no current path and will never light.",
+   "why": "A low-side N-MOSFET switch only sinks current, so the other terminal of the load connector must be tied to a supply rail.",
+   "components": [
+    "J5",
+    "Q2"
+   ],
+   "connections": [
+    {
+     "ref": "J5",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J5",
+     "pin": "2",
+     "net": "LED-"
+    },
+    {
+     "ref": "Q2",
+     "pin": "3",
+     "net": "LED-"
+    },
+    {
+     "ref": "Q2",
+     "pin": "2",
+     "net": "GND"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F30",
+  "board": "sparkfun-wav-trigger-pro",
+  "repo": "sparkfun/SparkFun_Qwiic_WAV_Trigger_Pro",
+  "ref": "ce8ef7b833609faf070197b642c5425d435c425f",
+  "root_schematic": "Hardware/SparkFun_Qwiic_WAV_Trigger_Pro.kicad_sch",
+  "root_pcb": "Hardware/SparkFun_Qwiic_WAV_Trigger_Pro.kicad_pcb",
+  "claim": {
+   "title": "Audio output filter uses 10k series resistors, putting the low-pass corner inside the audio band",
+   "message": "R21 and R22 (10k) with C23 and C24 (2200pF) form output low-pass filters with a corner of about 7.2 kHz. Treble on both channels is attenuated, by roughly 9 dB at 20 kHz.",
+   "why": "The PCM510x datasheet's typical application uses 470 \u03a9 with 2.2 nF on OUTL and OUTR, giving a corner of about 154 kHz. f = 1/(2\u03c0\u00b710k\u00b72.2nF) \u2248 7.2 kHz.",
+   "components": [
+    "C23",
+    "C24",
+    "R21",
+    "R22"
+   ],
+   "connections": [
+    {
+     "ref": "R21",
+     "pin": "2",
+     "net": "Net-(U5-OUTL)"
+    },
+    {
+     "ref": "R21",
+     "pin": "1",
+     "net": "LOUT"
+    },
+    {
+     "ref": "C23",
+     "pin": "1",
+     "net": "LOUT"
+    },
+    {
+     "ref": "R22",
+     "pin": "2",
+     "net": "Net-(U5-OUTR)"
+    },
+    {
+     "ref": "R22",
+     "pin": "1",
+     "net": "ROUT"
+    },
+    {
+     "ref": "C24",
+     "pin": "1",
+     "net": "ROUT"
+    }
+   ]
+  }
+ }
+]

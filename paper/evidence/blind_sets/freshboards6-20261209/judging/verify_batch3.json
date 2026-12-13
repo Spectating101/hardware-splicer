@@ -1,0 +1,190 @@
+[
+ {
+  "id": "K19",
+  "board": "mlab-solarminibat01",
+  "repo": "mlab-modules/SOLARMINIBAT01",
+  "ref": "cea323a1725ca016654e9e0b161a91d875b0387e",
+  "root_schematic": "hw/sch_pcb/SOLARMINIBAT01.kicad_sch",
+  "root_pcb": "hw/sch_pcb/SOLARMINIBAT01.kicad_pcb",
+  "claim": {
+   "title": "TPS63060 runs below its rated minimum input voltage for most of the LTO battery range",
+   "message": "X1 TPS63060 VIN (X1.2) and EN (X1.3) sit directly on /battery_pack/Battery+, which is BT1.1 (4x LTO1865 cells in parallel, max charge set by R22/R23 on the SPV1040 VCTRL to about 2.69 V). The LTO cell is 2.40 V nominal, with a 2.60-2.30 V discharge plateau and 1.85-2.75 V operating range, but the TPS63060 is rated for VIN 2.5-12 V, needs 2.5 V to start, and has a falling UVLO of 1.8-2.2 V. The 3.3 V rail (X1.9 -> +3V3, which also powers U1 BQ34Z100 REGIN/CE and U2) therefore runs outside the converter's rated input range for most of the usable charge. Once it drops out, it does not restart until the battery is back above about 2.5 V.",
+   "components": [
+    "X1",
+    "BT1"
+   ],
+   "nets": [
+    "/battery_pack/Battery+",
+    "+3V3"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/tps63060.pdf",
+     "quote": "Input voltage range: 2.5 V to 12 V"
+    },
+    {
+     "url": "https://www.ti.com/lit/ds/symlink/tps63060.pdf",
+     "quote": "Minimum input voltage for startup"
+    },
+    {
+     "url": "https://github.com/mlab-modules/SOLARMINIBAT01/blob/cea323a1725ca016654e9e0b161a91d875b0387e/doc/datasheets/GWL_LTO1865_Rechargeable.pdf",
+     "quote": "The discharge with long linear voltage level (2.60 V to 2.30 V)"
+    },
+    {
+     "url": "https://github.com/mlab-modules/SOLARMINIBAT01/blob/cea323a1725ca016654e9e0b161a91d875b0387e/doc/datasheets/GWL_LTO1865_Rechargeable.pdf",
+     "quote": "Nominal voltage (V) 2.40 V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K20",
+  "board": "mlab-solarminibat01",
+  "repo": "mlab-modules/SOLARMINIBAT01",
+  "ref": "cea323a1725ca016654e9e0b161a91d875b0387e",
+  "root_schematic": "hw/sch_pcb/SOLARMINIBAT01.kicad_sch",
+  "root_pcb": "hw/sch_pcb/SOLARMINIBAT01.kicad_pcb",
+  "claim": {
+   "title": "SPV1040 XSHUT pulled to 3.3 V, above its VOUT-referenced absolute maximum",
+   "message": "U3.8 (XSHUT) is driven through R18 1k from /fuel_gauge/CHARGE_CTRL, which R2 47k pulls up to +3V3 (U1.12 P5/HDQ is open drain). U3.4 VOUT (Net-(D10-K)) is tied to the battery through R21 0R, so it sits at 1.85-2.8 V. The SPV1040 absolute maximum for XSHUT is VOUT, so in the normal enabled state XSHUT is about 0.5-1.4 V above its limit. The current is limited to microamps by the 48k path, but the rating is broken.",
+   "components": [
+    "U3",
+    "R18",
+    "R2",
+    "U1"
+   ],
+   "nets": [
+    "/fuel_gauge/CHARGE_CTRL",
+    "Net-(U3-XSHUT)",
+    "Net-(D10-K)",
+    "+3V3"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.st.com/resource/en/datasheet/spv1040.pdf",
+     "quote": "XSHUT Analog input [-5.5, VOUT]"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K21",
+  "board": "mch2022-badge",
+  "repo": "badgeteam/mch2022-badge-hardware",
+  "ref": "9ca74d1f57c6973aa99dca3b2c3c9f96a1d95dab",
+  "root_schematic": "mch2022.kicad_sch",
+  "root_pcb": "mch2022.kicad_pcb",
+  "claim": {
+   "title": "BNO055 BL_IND output and DNC pins 15/16 tied to ground",
+   "message": "U8 BNO055 pin 10 (BL_IND, a digital output), pin 15 (PIN15) and pin 16 (PIN16) are on GND in the netlist and on the PCB. The datasheet pin table marks all three 'DNC', and Bosch's I2C connection diagram routes BL_IND out as a signal and leaves PIN15/PIN16 open. If the sensor's internal MCU drives BL_IND high (bootloader indication), it is driving straight into ground.",
+   "components": [
+    "U8"
+   ],
+   "nets": [
+    "GND"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf",
+     "quote": "BL_IND Digital Out Boot loader indicator DNC"
+    },
+    {
+     "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf",
+     "quote": "PIN15 -- Do not connect"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K22",
+  "board": "mch2022-badge",
+  "repo": "badgeteam/mch2022-badge-hardware",
+  "ref": "9ca74d1f57c6973aa99dca3b2c3c9f96a1d95dab",
+  "root_schematic": "mch2022.kicad_sch",
+  "root_pcb": "mch2022.kicad_pcb",
+  "claim": {
+   "title": "BNO055 CAP pin capacitor is 100 nF, but Bosch's diagrams show 1 uF",
+   "message": "U8.9 (CAP) goes to C27 = 100n. All three BNO055 connection diagrams (I2C, UART, HID-I2C; Figure 9 for I2C) show 1 uF on the CAP pin.",
+   "components": [
+    "U8",
+    "C27"
+   ],
+   "nets": [
+    "/I2C peripherals/BNO055_CAP"
+   ],
+   "evidence": [
+    {
+     "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf",
+     "quote": "Figure 9: I2C connection diagram"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K23",
+  "board": "olimex-rp2350pc",
+  "repo": "OLIMEX/RP2350pc",
+  "ref": "e75edb990a83d44e7cfefe9a28c43cabc8d1441c",
+  "root_schematic": "HARDWARE/RP2350pc-Rev.A1/RP2350pc_Rev_A1.kicad_sch",
+  "root_pcb": "HARDWARE/RP2350pc-Rev.A1/RP2350pc_Rev_A1.kicad_pcb",
+  "claim": {
+   "title": "PWR_SENS divider feeds about 3.4 V into an RP2350 ADC pin even when IOVDD is off",
+   "message": "R34 2.2k from +5V_USB to /GPIO46\\PWR_SENS and R35 4.7k to GND put 5.0-5.25 V x 4.7/6.9 = 3.41-3.58 V on U3.57 (GPIO46, an ADC pin, not fault-tolerant). +5V_USB is the USB-PWR1/D1 VBUS before the PWR_ON/OFF1 switch, while +3.3V (IOVDD) comes from U4 after the switch. With USB plugged in and the switch off (for example while charging), the pin sits at about 3.4 V with IOVDD = 0 V, far above the IOVDD + 0.5 V absolute maximum, so it back-powers the IOVDD rail through the ESD diodes (about 2 mA through R34). When on, IOVDD is 3.245 V (R25/R26), so the pin is still above IOVDD and the ADC clips. BAT_SENS (R36/R37 470k from VBAT, U3.58) has the same unpowered-pin problem at microamp level.",
+   "components": [
+    "R34",
+    "R35",
+    "U3"
+   ],
+   "nets": [
+    "/GPIO46\\PWR_SENS",
+    "+5V_USB",
+    "+3.3V"
+   ],
+   "evidence": [
+    {
+     "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+     "quote": "the voltage on the ADC analogue inputs must not exceed IOVDD"
+    },
+    {
+     "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+     "quote": "Voltages greater than IOVDD will result in leakage currents through the ESD protection diodes"
+    }
+   ]
+  }
+ },
+ {
+  "id": "K24",
+  "board": "olimex-rp2350pc",
+  "repo": "OLIMEX/RP2350pc",
+  "ref": "e75edb990a83d44e7cfefe9a28c43cabc8d1441c",
+  "root_schematic": "HARDWARE/RP2350pc-Rev.A1/RP2350pc_Rev_A1.kicad_sch",
+  "root_pcb": "HARDWARE/RP2350pc-Rev.A1/RP2350pc_Rev_A1.kicad_pcb",
+  "claim": {
+   "title": "Mono ES8311 differential outputs wired as left/right, so the channels are antiphase copies",
+   "message": "U8 ES8311 has a single DAC with a differential output. U8.12 OUTP goes through C74 to /HP-L (HEADSETS1.2) and through C76/R81 to /AMP-L (U11.7 INL). U8.13 OUTN goes through C75 to /HP-R (HEADSETS1.3) and through C78/R82 to /AMP-R (U11.10 INR). Both headphone channels and both PAM8003 speaker channels therefore get the same signal in opposite polarity, against a common ground. The advertised stereo is not possible from the codec, and the two outputs cancel when summed acoustically.",
+   "components": [
+    "U8",
+    "C74",
+    "C75",
+    "R81",
+    "R82",
+    "U11",
+    "HEADSETS1"
+   ],
+   "nets": [
+    "Net-(U8-OUTP)",
+    "Net-(U8-OUTN)",
+    "/HP-L",
+    "/HP-R",
+    "/AMP-L",
+    "/AMP-R"
+   ],
+   "evidence": [
+    {
+     "url": "https://github.com/OLIMEX/RP2350pc/issues/2",
+     "quote": "the left and right outputs would simply be the same audio signal of opposite polarities"
+    }
+   ]
+  }
+ }
+]

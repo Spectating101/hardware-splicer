@@ -1,0 +1,448 @@
+[
+ {
+  "id": "F01",
+  "board": "65uino",
+  "repo": "AndersBNielsen/65uino",
+  "ref": "5d83fff292011c402161b62eb84860ab8f250654",
+  "root_schematic": "hardware/65uino.kicad_sch",
+  "root_pcb": "hardware/65uino.kicad_pcb",
+  "claim": {
+   "title": "DTR drives the reset transistor DC-coupled, so the board is held in reset while DTR is asserted",
+   "message": "Q1's base is tied to CH340 DTR through R19 only, with its emitter on /RST through the bridged JP16. Whenever the host holds DTR low, Q1 conducts and holds /RST at about 0.7 V instead of giving a short reset pulse. C1 and C3 only form a series capacitance from /RST to GND and are not in the DTR path.",
+   "why": "CH340 ~DTR is a static level that most terminal programs drive low for as long as the port is open. A PNP emitter follower with its collector grounded keeps R1 (3k) pulled low for that whole time, which is a logic low for the 6507 and 6532. Auto-reset circuits normally AC-couple DTR through a capacitor.",
+   "components": [
+    "C3",
+    "JP16",
+    "Q1",
+    "R19",
+    "U8"
+   ],
+   "connections": [
+    {
+     "ref": "U8",
+     "pin": "13",
+     "net": "/~{DTR}"
+    },
+    {
+     "ref": "R19",
+     "pin": "2",
+     "net": "/~{DTR}"
+    },
+    {
+     "ref": "Q1",
+     "pin": "1",
+     "net": "Net-(Q1-B)"
+    },
+    {
+     "ref": "Q1",
+     "pin": "2",
+     "net": "Net-(JP16-A)"
+    },
+    {
+     "ref": "Q1",
+     "pin": "3",
+     "net": "GND"
+    },
+    {
+     "ref": "JP16",
+     "pin": "2",
+     "net": "/RST"
+    },
+    {
+     "ref": "C3",
+     "pin": "2",
+     "net": "/RST"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F02",
+  "board": "65uino",
+  "repo": "AndersBNielsen/65uino",
+  "ref": "5d83fff292011c402161b62eb84860ab8f250654",
+  "root_schematic": "hardware/65uino.kicad_sch",
+  "root_pcb": "hardware/65uino.kicad_pcb",
+  "claim": {
+   "title": "CH340G V3 pin has no capacitor",
+   "message": "U8 pin 4 (V3) is left completely open while U8 runs from +5V.",
+   "why": "The CH340 datasheet requires V3 to be decoupled to GND with about 0.1 uF when VCC is 5 V, because it is the output of the internal 3.3 V regulator that supplies the USB transceiver. Without it, USB enumeration can be unreliable or fail.",
+   "components": [
+    "U8"
+   ],
+   "connections": [
+    {
+     "ref": "U8",
+     "pin": "4",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U8",
+     "pin": "16",
+     "net": "+5V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F03",
+  "board": "65uino",
+  "repo": "AndersBNielsen/65uino",
+  "ref": "5d83fff292011c402161b62eb84860ab8f250654",
+  "root_schematic": "hardware/65uino.kicad_sch",
+  "root_pcb": "hardware/65uino.kicad_pcb",
+  "claim": {
+   "title": "USB VBUS is tied directly to the 5 V regulator output",
+   "message": "J4 VBUS and U6's output share the +5V net with no diode or power switch. With barrel power applied, the board drives voltage back into the USB host. With USB power alone, U6's output is fed while its input is unpowered.",
+   "why": "USB does not allow a device to source current onto VBUS, and two independent 5 V sources in parallel can push current into each other.",
+   "components": [
+    "J4",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "J4",
+     "pin": "A4",
+     "net": "+5V"
+    },
+    {
+     "ref": "J4",
+     "pin": "B4",
+     "net": "+5V"
+    },
+    {
+     "ref": "U6",
+     "pin": "2",
+     "net": "+5V"
+    },
+    {
+     "ref": "U6",
+     "pin": "3",
+     "net": "/VIN"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F04",
+  "board": "65uino",
+  "repo": "AndersBNielsen/65uino",
+  "ref": "5d83fff292011c402161b62eb84860ab8f250654",
+  "root_schematic": "hardware/65uino.kicad_sch",
+  "root_pcb": "hardware/65uino.kicad_pcb",
+  "claim": {
+   "title": "U2 (74HC161) input D0 is left open",
+   "message": "4 connections: U2 pin 3 (D0) is an input with nothing on it, marked no-connect. U2 pin 4 (D1) is an input with nothing on it, marked no-connect. U2 pin 5 (D2) is an input with nothing on it, marked no-connect. U2 pin 6 (D3) is an input with nothing on it, marked no-connect.",
+   "why": "This part has no internal pull resistors, so an open input floats: it can read either level, switch on noise and draw extra current. Datasheets for CMOS logic and for 6502- and Z80-era CPUs say unused inputs must be tied high or low.",
+   "components": [
+    "U2"
+   ],
+   "connections": [
+    {
+     "ref": "U2",
+     "pin": "3",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U2",
+     "pin": "4",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U2",
+     "pin": "5",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "U2",
+     "pin": "6",
+     "net": "(unconnected)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F23",
+  "board": "mnt-reform2-motherboard30",
+  "repo": "source.mnt.re/reform/reform",
+  "ref": "73c561875a542665881ee8266c7242f327388084",
+  "root_schematic": "reform2-motherboard30-pcb/reform2-motherboard30.kicad_sch",
+  "root_pcb": "reform2-motherboard30-pcb/reform2-motherboard30.kicad_pcb",
+  "claim": {
+   "title": "LPC USB-C receptacle J8 has no CC pull-down resistors",
+   "message": "J8 CC1 (A5) and CC2 (B5) are both unconnected, so the port never identifies itself as a USB device (sink).",
+   "why": "USB Type-C requires a separate 5.1 k\u03a9 Rd from each of CC1 and CC2 to GND on a device receptacle. Without it, a C-to-C host does not apply VBUS or attach, so the LPC USB port only works through an A-to-C cable.",
+   "components": [
+    "J8"
+   ],
+   "connections": [
+    {
+     "ref": "J8",
+     "pin": "A5",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J8",
+     "pin": "B5",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "J8",
+     "pin": "A4",
+     "net": "/Reform 2 Power/Reform 2 LPC/LPCUSB_VBUS"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F24",
+  "board": "mnt-reform2-motherboard30",
+  "repo": "source.mnt.re/reform/reform",
+  "ref": "73c561875a542665881ee8266c7242f327388084",
+  "root_schematic": "reform2-motherboard30-pcb/reform2-motherboard30.kicad_sch",
+  "root_pcb": "reform2-motherboard30-pcb/reform2-motherboard30.kicad_pcb",
+  "claim": {
+   "title": "No AC-coupling capacitors on the USB hub's upstream SuperSpeed transmit pair",
+   "message": "TUSB8041 USB_SSTXP_UP and USB_SSTXM_UP connect directly to the SoM's USB1 receive pins. The downstream transmit pairs have series 0.1 \u00b5F capacitors (C39\u2013C42), but this pair has none.",
+   "why": "USB 3.x requires AC coupling at the transmitter, and the TUSB8041 datasheet shows 0.1 \u00b5F in series on SSTX_UP. This is only acceptable if the SoM has capacitors on its RX lines, which is unusual and cannot be seen in this netlist.",
+   "components": [
+    "U1",
+    "U15"
+   ],
+   "connections": [
+    {
+     "ref": "U15",
+     "pin": "55",
+     "net": "USB1_RX_P"
+    },
+    {
+     "ref": "U15",
+     "pin": "56",
+     "net": "USB1_RX_N"
+    },
+    {
+     "ref": "U1",
+     "pin": "114",
+     "net": "USB1_RX_P"
+    },
+    {
+     "ref": "U1",
+     "pin": "112",
+     "net": "USB1_RX_N"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F25",
+  "board": "mnt-reform2-motherboard30",
+  "repo": "source.mnt.re/reform/reform",
+  "ref": "73c561875a542665881ee8266c7242f327388084",
+  "root_schematic": "reform2-motherboard30-pcb/reform2-motherboard30.kicad_sch",
+  "root_pcb": "reform2-motherboard30-pcb/reform2-motherboard30.kicad_pcb",
+  "claim": {
+   "title": "Cell 8 sense resistor R9 is 10k while the other cell sense resistors are 100 \u03a9",
+   "message": "The top-cell input C8 of the LTC6803 is fed through 10 k\u03a9 (R9), while C1\u2013C7 use 100 \u03a9 (R10\u2013R16).",
+   "why": "Current drawn by the C8 pin, including the discharge-driver path referenced to it, drops 100 times more voltage across R9 than across the other resistors. This would skew the top-cell reading and the balancing behaviour.",
+   "components": [
+    "R10",
+    "R9",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "R9",
+     "pin": "1",
+     "net": "BAT1FUSED"
+    },
+    {
+     "ref": "R9",
+     "pin": "2",
+     "net": "Net-(U4-C8)"
+    },
+    {
+     "ref": "U4",
+     "pin": "10",
+     "net": "Net-(U4-C8)"
+    },
+    {
+     "ref": "R10",
+     "pin": "2",
+     "net": "Net-(U4-C7)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F26",
+  "board": "mnt-reform2-motherboard30",
+  "repo": "source.mnt.re/reform/reform",
+  "ref": "73c561875a542665881ee8266c7242f327388084",
+  "root_schematic": "reform2-motherboard30-pcb/reform2-motherboard30.kicad_sch",
+  "root_pcb": "reform2-motherboard30-pcb/reform2-motherboard30.kicad_pcb",
+  "claim": {
+   "title": "U1 on 5 V drives U10 on 1.8 V",
+   "message": "U1 pin 38 (WL_EN), supplied from 5 V, reaches U10 pin 2 (~{EN}), supplied from 1.8 V, on net EDP_RESETn.",
+   "why": "A CMOS input's absolute maximum is usually its supply + 0.3 V (2.1 V here); a 5 V high exceeds it unless the input is rated tolerant.",
+   "components": [
+    "U1",
+    "U10"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "38",
+     "net": "EDP_RESETn"
+    },
+    {
+     "ref": "U10",
+     "pin": "2",
+     "net": "EDP_RESETn"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F36",
+  "board": "wee-wii",
+  "repo": "ReflowOven/Wee_Wii",
+  "ref": "894b68949cabfd0bc4e190dbb6c7e4b644423eed",
+  "root_schematic": "KiCad_Files/Wii_PCB/Wii PCB.kicad_sch",
+  "root_pcb": "KiCad_Files/Wii_PCB/Wii PCB.kicad_pcb",
+  "claim": {
+   "title": "Reset supervisor U10 (BD45302G) has an open-drain output with no pull-up",
+   "message": "Delay_Enable joins only U10 pin 4 and Hollywood's two ~{RSTIN} balls. No resistor pulls the net up, so it can never be driven high.",
+   "why": "In ROHM's naming, the BD45xxx series has an N-channel open-drain output (BD46xxx is the CMOS-output version), so it needs an external pull-up. Without one, ~{RSTIN} floats when the supervisor releases, unless Hollywood has an internal pull-up, which the netlist cannot show.",
+   "components": [
+    "HOLLYWOOD1",
+    "U10"
+   ],
+   "connections": [
+    {
+     "ref": "U10",
+     "pin": "4",
+     "net": "Delay_Enable"
+    },
+    {
+     "ref": "HOLLYWOOD1",
+     "pin": "C15",
+     "net": "Delay_Enable"
+    },
+    {
+     "ref": "HOLLYWOOD1",
+     "pin": "D15",
+     "net": "Delay_Enable"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F37",
+  "board": "wee-wii",
+  "repo": "ReflowOven/Wee_Wii",
+  "ref": "894b68949cabfd0bc4e190dbb6c7e4b644423eed",
+  "root_schematic": "KiCad_Files/Wii_PCB/Wii PCB.kicad_sch",
+  "root_pcb": "KiCad_Files/Wii_PCB/Wii PCB.kicad_pcb",
+  "claim": {
+   "title": "Reset-switch input ~{RSTSW} has no pull-up",
+   "message": "The reset net connects only Hollywood B15 and a test pad, so the active-low input is undefined when nothing is attached to the pad.",
+   "why": "An active-low switch input needs a defined idle-high level. This applies unless Hollywood has an internal pull-up on this ball, which I cannot confirm.",
+   "components": [
+    "HOLLYWOOD1",
+    "RESET1"
+   ],
+   "connections": [
+    {
+     "ref": "HOLLYWOOD1",
+     "pin": "B15",
+     "net": "reset"
+    },
+    {
+     "ref": "RESET1",
+     "pin": "1",
+     "net": "reset"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F16",
+  "board": "inkplate-4-tempera",
+  "repo": "SolderedElectronics/Soldered-Inkplate-4-TEMPERA-with-glass-panel-hardware-design",
+  "ref": "b25989eef669e1b94854a3dd673642352067874e",
+  "root_schematic": "CAD/V1.2.0/Main board/Soldered Inkplate 4 TEMPERA with glass panel.kicad_sch",
+  "root_pcb": "CAD/V1.2.0/Main board/Soldered Inkplate 4 TEMPERA with glass panel.kicad_pcb",
+  "claim": {
+   "title": "U6 on 5 V drives U14 on 3.3 V",
+   "message": "U6 pin 2 (TXD), supplied from 5 V, reaches U14 pin 34 (RXD0), supplied from 3.3 V, through R35 (1k) from net /CTRL & COMS/CH_TXD to RXD.",
+   "why": "A CMOS input's absolute maximum is usually its supply + 0.3 V (3.6 V here); a 5 V high exceeds it unless the input is rated tolerant; the series resistor limits the clamp current but does not remove it.",
+   "components": [
+    "U6",
+    "U14",
+    "R35"
+   ],
+   "connections": [
+    {
+     "ref": "U6",
+     "pin": "2",
+     "net": "/CTRL & COMS/CH_TXD"
+    },
+    {
+     "ref": "R35",
+     "pin": "1",
+     "net": "/CTRL & COMS/CH_TXD"
+    },
+    {
+     "ref": "U14",
+     "pin": "34",
+     "net": "RXD"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F29",
+  "board": "neptune-md-32x",
+  "repo": "Board-Folk/Neptune",
+  "ref": "0592d4f2e3f2fa0fae207f9401185fb60e7a8757",
+  "root_schematic": "Neptune.kicad_sch",
+  "root_pcb": "Neptune.kicad_pcb",
+  "claim": {
+   "title": "Buck regulator IC801 has no bootstrap capacitor; VBST goes through 10K to the 5 V output",
+   "message": "IC801 pin 4 (VBST) connects through R805 (10K) to AVCC, the regulator's own output, and no capacitor is drawn between VBST and the SW node. The high-side gate driver has no bootstrap supply.",
+   "why": "A bootstrapped synchronous buck of this family needs a ceramic capacitor (typically 0.1 uF) from BST to SW to drive its high-side N-FET. Without it the converter cannot produce AVCC, which powers the whole board. This assumes pin 4 of the fitted TPS564257 is BST, as the symbol says, and not a power-good output, for which a 10K pull-up would be correct.",
+   "components": [
+    "IC801",
+    "L801",
+    "R805"
+   ],
+   "connections": [
+    {
+     "ref": "IC801",
+     "pin": "4",
+     "net": "Net-(IC801-VBST)"
+    },
+    {
+     "ref": "R805",
+     "pin": "1",
+     "net": "Net-(IC801-VBST)"
+    },
+    {
+     "ref": "R805",
+     "pin": "2",
+     "net": "AVCC"
+    },
+    {
+     "ref": "IC801",
+     "pin": "2",
+     "net": "Net-(IC801-SW)"
+    },
+    {
+     "ref": "L801",
+     "pin": "1",
+     "net": "Net-(IC801-SW)"
+    }
+   ]
+  }
+ }
+]

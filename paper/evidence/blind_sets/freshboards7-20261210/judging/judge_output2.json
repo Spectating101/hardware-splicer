@@ -1,0 +1,199 @@
+[
+ {
+  "id": "C14",
+  "board": "openfc-hvc-cpu-07",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "None: all 55 schematic parts are present on the PCB under different reference designators; the claim compares refs by name only.",
+  "schematic_evidence": "board.net refs C32 (0.47uf 50V, OpenFC:C_Electrolytic) on net RST, U12 CPU 2A03, U13 PPU 2C02, X2 21.47727MHZ, SW2 RESET SW, R15-R28, U9-U16, Q4-Q6; netlist has 55 comps.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "board.kicad_pcb (identical to src/HVC-CPU-07.kicad_pcb) carries the same parts annotated differently: C1 (0.47uf 50V, same footprint, pads on RST and GND), U6 CPU 2A03 (pad 3 = RST), U5 PPU 2C02, X1 21.47727MHZ, SW1 RESET SW (pads on RST/GND), R1-R14, U1-U8, Q1-Q3. Multiset of (value, footprint) over all 55 schematic parts equals the PCB's (excluding 5 test points and 2 logos): zero parts missing either way. The PCB was not re-annotated after the schematic (ref mismatch only), not a missing-parts problem.",
+  "public_evidence": "none (README lists the board as Released with assembly vendors)"
+ },
+ {
+  "id": "C36",
+  "board": "openfc-hvc-cpu-07",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "None: the Famicom reset net is just the 2A03 /RST, a 0.47 uF capacitor to GND and the reset button; the 2A03 supplies the pull-up internally. Risk exists only if a salvaged 2A03's internal pull-up is weak or dead (CPU then stays in reset).",
+  "schematic_evidence": "RST net: C32.1, SW2.2, SW2.4, U12.3 (/RST, input). C32 = 0.47uf 50V electrolytic; SW2 other side GND. U13 (PPU) /RST on VCC.",
+  "datasheet_evidence": {
+   "url": "https://forums.nesdev.org/viewtopic.php?t=20173",
+   "quote": "In a Famicom, the only things on that pin should be the 2A03 and the capacitor."
+  },
+  "built_board_evidence": "PCB net RST has U6.3 (/RST), C1 (0.47uf, other pad GND) and SW1 pads 2 and 4; no external pull-up fitted. Same as the original console: original Famicom reset capacitor is C1, 470 nF (same thread), and the thread lists a dead pull-up inside the 2A03 as a failure mode.",
+  "public_evidence": "nesdev thread above (forum statements, not a datasheet); no GitHub issue found"
+ },
+ {
+  "id": "C08",
+  "board": "openksk-ksk1200a",
+  "verdict": "cannot tell",
+  "confidence": "low",
+  "impact": "If the Sony datasheet's rule (tie VCKI to XTAO when vari-pitch is unused) is binding, a floating VCKI would stall the DSP clock tree; but the board is a released reproduction of a working Sony board and leaves it deliberately unconnected. VCOI/VCOO/PDO open is fine in digital-PLL mode.",
+  "schematic_evidence": "unconnected-(IC101-VCKI-Pad17) and unconnected-(IC101-VCOI-Pad9), each single-node; also VCOO(8), PDO(11), VPCO(16) open; XTAO(54) on Net-(IC101-XTAO) with crystal.",
+  "datasheet_evidence": {
+   "url": "https://wiki.console5.com/tw/images/0/04/CXD2500AQ-AQZ.pdf",
+   "quote": "When vari'pitch control is not performed, connect the output pin of XTAO to the VCKI pin."
+  },
+  "built_board_evidence": "PCB pad 17 net is 'unconnected-(IC101-VCKI-Pad17)' in Rev A, B and C (and pin 8/9/11/16 likewise). The author's published schematic PDF draws a no-connect X on pin 17 (rendered and checked). Claim's remedy (tie to GND) is not what the datasheet says. Pin 17 is documented as 'Clock input from external VCO for vari-pitch control'; no datasheet statement says an open VCKI is allowed, and I could not find the original Sony board's wiring or a test report showing the repro boots, so I cannot settle it.",
+  "public_evidence": "OpenKSK repo has no issues (gh issue list: none); README says 1-640-117-14 is Released; no build report found"
+ },
+ {
+  "id": "C24",
+  "board": "openksk-ksk1200a",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "None: DIRC has an internal 47 kohm pull-up and idles high, which is its normal state (low is used only for one-track jump).",
+  "schematic_evidence": "unconnected-(IC103-DIRC-Pad20), single node, IC103 CXA1372AQ pin 20 (pin name DIRC, input).",
+  "datasheet_evidence": {
+   "url": "https://wiki.console5.com/tw/images/8/8b/CXA1372Q-S.pdf",
+   "quote": "Pin for one-track jump. Contains a 47kQ pull-up resistor."
+  },
+  "built_board_evidence": "PCB pad 20 on net unconnected-(IC103-DIRC-Pad20) in Rev A/B/C; datasheet (Q/S types; AQ is the same 48-pin QFP pin 20) says 'DIRC (Direct Control) ... (DIRC=normal H)'. Open pin = normal state.",
+  "public_evidence": "none"
+ },
+ {
+  "id": "C31",
+  "board": "openksk-ksk1200a",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Q503 is a dead switch as drawn (cannot pull DFCT down), but DFCT only goes to test point DFECT1 and nothing else, so no function is lost; it copies the original board. Only stress: when PE0 is high the BE junction sees 5 V reverse, inside the part's -6 V limit.",
+  "schematic_evidence": "Q503 DTC114YUA: pin1 (E) on PE0 (IC102 SEG20/PE0), pin2 (B) on GND, pin3 (C) on Net-(IC103-DFCT). Net-(IC103-DFCT) nodes: DFECT1.1, IC103.30, Q503.3 only. Q500-Q502: B on VC, E on ports PF0-PF2.",
+  "datasheet_evidence": {
+   "url": "https://dart.ru/cataloguenew/semiconductor/transistors/pdf/dtc114ye-yua-yka-ysa-yca.pdf",
+   "quote": "Input voltage VIN -6 to +40 V"
+  },
+  "built_board_evidence": "PCB pads match netlist in Rev A, B and C (pad 2 = GND, pad 1 = PE0, pad 3 = DFCT). The claim's physics is right (an NPN with base at 0 V and emitter at a 0-5 V port never turns on), but the net it would switch is only a probe point; Rev A-C are the same, so it is the traced original wiring.",
+  "public_evidence": "none (no issues on repo)"
+ },
+ {
+  "id": "C03",
+  "board": "otter-iron",
+  "verdict": "reduced margin",
+  "confidence": "low",
+  "impact": "With U1 VBUS pin on +3V3, any CC voltage above about 3.9 V is clamped into the 3V3 rail. In normal use CC stays below 2.2 V (sink Rd holds it), so nothing happens; but the STUSB4500's 22 V short-to-VBUS tolerance on CC is lost: a CC-to-VBUS fault (adjacent pins on the connector) would push current through U1's upper diode into +3V3. Claim's mechanism (source Rp pulling a connected CC to 5 V) is wrong.",
+  "schematic_evidence": "U1 USBLC6-4SC6: pin5 VBUS on +3V3, pin2 GND, pin4 (IO2) on CC1, pin3 (IO2) on CC2, pins1/6 on USB_N/USB_P. CC1 = J1.A5, U1.4, U3.1, U3.2; CC2 = J1.B5, U1.3, U3.4, U3.5. VBUS rail is the PD rail (up to 20 V) so it cannot go on pin 5 anyway.",
+  "datasheet_evidence": {
+   "url": "https://www.st.com/resource/en/datasheet/stusb4500.pdf",
+   "quote": "Short-to-VBUS protections on CC pins (22 V)"
+  },
+  "built_board_evidence": "Fitted per BOM_v2.4.csv (USBLC6-4SC6, U1). USBLC6 datasheet: 'VCL+ = VTRANSIL + VF' (rail-to-rail steering, rail is the VBUS pin). No salvaged parts involved.",
+  "public_evidence": "Otter-Iron issues #1-#16: none about CC/ESD; repo HEAD is v2.4 (2022-01-09), widely built"
+ },
+ {
+  "id": "C12",
+  "board": "otter-iron",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "OLED /RES (J2.9) has nothing driving it and no pull-up on the built board, so the display may not initialise (README: add a pull-up if the display does not work). The iron still heats; the UI may be dead. One 0402 resistor by hand fixes it, but the production BOM does not include it.",
+  "schematic_evidence": "unconnected-(J2-Pin_9-Pad9): J2.9 and R?.1 only; R? (2k37, R_0402) pin2 on +3V3. No MCU pin on J2.9.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB has footprint R24 (pad1 Net-(J2-Pad9), pad2 +3V3). production/BOM_v2.4.csv and kitspace_bom.csv list the 14 2k37 resistors R5,R3,R4,R6,R12,R9,R10,R13,R16,R14,R18,R7,R8,R23: R24 absent; production/TS100C-v2.4.csv placement file has no R24. So boards assembled from the production files lack it.",
+  "public_evidence": "README 'Known hardware issues/notes': 'Please add a pullup to the displays reset if the display does not work.'; todo list marks 'Add display reset pullup' done (pad added in v2.4 commit 'updated production files' but not in the BOM)"
+ },
+ {
+  "id": "C17",
+  "board": "otter-iron",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "R12 (0402, 62.5 mW) dissipates VBUS^2/2.37k: 0.17 W at 20 V (2.7x rating), 0.095 W at 15 V, 0.06 W at 12 V, whenever Q2 is on. Firmware allows duty up to 3990/4000, so full overload during warm-up or heavy thermal load at 20 V. Short bursts are survivable; sustained hot-hold at 100 % duty will overheat and drift or open the resistor, which turns Q2 off (fails safe). A 0603/0805 part or a larger value would fix it.",
+  "schematic_evidence": "R12 2k37 R_0402: pin1 on VBUS, pin2 on Net-(Q1-C); Q1 SS8050 emitter GND, collector on Net-(Q1-C) and R19 (20 ohm) to Q2 gate (Net-(Q2-G)); Q2 DMP3017SFG source on VBUS side via R22 10 mohm.",
+  "datasheet_evidence": {
+   "url": "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode=C25881",
+   "quote": "2.37k\u03a9 \u00b11% 62.5mW 0402 Thick Film Resistor"
+  },
+  "built_board_evidence": "BOM_v2.4.csv: 2k37 R5,R3,R4,R6,R12,... Resistor_SMD:R_0402_1005Metric LCSC C25881. firmware/Src/main.c: MAX_DUTY = 3990 (of 4000). Computation P = 20^2/2370 = 0.169 W, matches the claim; the rating is average power, so the duty cycle matters and low steady-state duty stays within it.",
+  "public_evidence": "no issues about R12 in the tracker; no later revision (v2.4 is HEAD)"
+ },
+ {
+  "id": "C15",
+  "board": "pc10-iii-rev6c",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "74LS74 unit B is permanently forced to Q=H and /Q=L (PRE on the 16 MHz clock, CLK tied high, CLR open) and both outputs are shorted to INTFIX along with the FE2010 INT output: continuous bus contention, tens of mA through the output stages, above the 74LS74 IOL and short-circuit-duration limits, and a mid-level on the interrupt path. It works on the original because it is a factory bodge copied exactly, but a worn or donor-salvaged 74LS74 (this board is built from donor chips) can fail and kill the interrupt.",
+  "schematic_evidence": "INTFIX: U101.10 (INT, output), U110.2 (D), U110.8 (/Q, output), U110.9 (Q, output). U110.10 (/S) and U110.3 on 16MHZ, U110.11 and U110.4 on VCC, U110.13 (/R) no_connect. INT (U110.5 Q) goes to U102.18 (INTR).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB pads of U110: 8 and 9 both on INTFIX, 10 on 16MHZ, 11 on VCC, 13 unconnected, so the copper matches (traced from the original's scans). Schematic annotates it '< WHAT? It's on the real board like this' and README says the original's bodge wires and resistors are built in.",
+  "public_evidence": "README: 'The original board had some bodge wires and resistors. This Reproduction has them built in.'; sheet note 'INTFIX is from the Faraday, INT is to the 8088'. No repo issues checked; I found no external write-up of this bodge"
+ },
+ {
+  "id": "C20",
+  "board": "pc10-iii-rev6c",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "Same finding as C15 from the unit B side: PRE (16 MHz) forces Q high and /Q low into one node that the FE2010 INT also drives, a permanent output fight that overstresses the 74LS74 (IOL / short-circuit limits); survives on the original factory bodge, but a donor or worn chip can fail and the interrupt path is poorly defined.",
+  "schematic_evidence": "board.net INTFIX = U101.10(INT) U110.2(D) U110.8(~Q) U110.9(Q); U110.10(~S)=16MHZ, U110.11(C)=VCC, U110.12(D)=Net-(U110A-~R), U110.13(~R) no_connect.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB U110 pads 8 and 9 both on net INTFIX; pad 10 on 16MHZ; pad 11 on VCC. As built it is identical to the schematic. Note the claim's wording 'Q/~Q are driven to opposite levels': with CLK held high and /S pulsed, Q stays high and /Q low (no clock edges), which is a steady contention rather than a toggling one.",
+  "public_evidence": "sheets/CPU.kicad_sch text '< WHAT? It's on the real board like this'; README bodge note"
+ },
+ {
+  "id": "C18",
+  "board": "pc10-iii-rev6c",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "U110 unit A /CLR (pin 1) shares a net with unit B D (pin 12) and nothing drives or pulls it; unit B /CLR (pin 13) is open. A floating 74LS input normally reads high, which is why the original works, but it is not guaranteed: noise can clear the INT flip-flop, and a different logic family or a donor chip with different input leakage can read it low and hold INT cleared (no interrupts). Fix: tie pin 1 and 13 to VCC.",
+  "schematic_evidence": "Net-(U110A-~{R}): U110.1 (~R, input), U110.12 (D, input) only; unconnected-(U110B-~{R}-Pad13).",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB pads: U110 pad1 and pad12 on Net-(U110A-~{R}), pad 13 unconnected. Sheet comment 'It's on the real board like this' covers the INTFIX area; Rev 5.7A schematic has no INTFIX/74LS74 at all (checked), so this is a Rev 6 addition.",
+  "public_evidence": "README: original bodge wires built in; none else found"
+ },
+ {
+  "id": "C19",
+  "board": "pc10-iii-rev6c",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "R401 can supply at most about 13 mA into VCC (12 V minus a diode drop over 470 ohm). The loaded 5 V rail (amps of TTL) and the regulated PSU absorb that; with the board loaded VCC cannot float up toward 11 V. Only a nearly unloaded partial build with the 5 V PSU off but 12 V on could see VCC rise.",
+  "schematic_evidence": "Net-(CR401-A): CR401.2, CR402.2, R401.1; R401.2 on +12V; CR401.1 and CR402.1 on VCC. CR401/CR402 are 1N914, R401 470.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "R401/CR401/CR402 are normal parts in the board copied from the Commodore design (CBM-PC10 library, axial footprints); PSU connectors CN505/CN506 supply +5V and +12V separately. The 5 V rail load of ~ 100 TTL/DRAM chips makes the divider with 470 ohm drop the rail, not raise it.",
+  "public_evidence": "none found; original Commodore circuit"
+ },
+ {
+  "id": "C28",
+  "board": "pc10-iii-rev6c",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "Intended trickle-charge/backup arrangement of the original: R402 470 ohm from VCC into the cell with a zener (D690) clamp; about 2-3 mA charge into a rechargeable cell. It would only harm if a non-rechargeable cell is fitted, which the README rules out.",
+  "schematic_evidence": "Net-(BT601-+): BT601.1, D690.1 (K), JMP690.2, R402.1; R402.2 on VCC; D690.2 (A) on GND; BT601.2 on GND. D690 value 'Zener', R402 470.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Header JMP690/D690 documented in README: 'External Rechargable Battery Connection. Diode is for overcharging protection to a Lithium battery ... Pin 1 GND, Pin 2 +5v'. BT601 is the board's rechargeable cell position (value just 'Battery').",
+  "public_evidence": "README, Rev 6c notes"
+ },
+ {
+  "id": "C30",
+  "board": "retrowifimodem",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "+3V3 output has only 1.2 uF (C4 100 nF, C7 1 uF, C8 100 nF), below the L4931's stated minimum CO of 2 uF (ESR 0.1-10 ohm); low-ESR ceramics add the ESR risk. At the tiny load (MAX3237, 74HC32, a few mA) it usually stays stable, but it can oscillate or ring and upset RS-232 levels; fix: put 2.2-10 uF on the output.",
+  "schematic_evidence": "+3V3: U4.1 (VO), C4.1, C7.1, C8.1 (C4/C7/C8 = 100nF, 1uF, 100nF, other pins GND), plus loads U1.26, U1.14, U3.14, R9, R10. C3 is on the MAX3237 V+ pin, not on +3V3.",
+  "datasheet_evidence": {
+   "url": "https://www.st.com/resource/en/datasheet/l4931.pdf",
+   "quote": "CO Output bypass capacitance ESR = 0.1 to 10 \u03a9, IO = 0 to 250 mA  2  10  \u00b5F"
+  },
+  "built_board_evidence": "BOM modules:C_Disc_D3_P2.5 100nF discs for C4/C8, C7 1uF; no larger bulk cap on the 3V3 rail. Datasheet also advertises 'Only 2.2 uF for stability'. Board is not salvage-built.",
+  "public_evidence": "GitHub issues disabled on mecparts/RetroWiFiModem; widely built (262 stars) with no reports found"
+ },
+ {
+  "id": "C02",
+  "board": "seganomad-main",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "None found: /VRES has no external pull-up on the real Genesis/Nomad design either (the custom ASIC supplies the high level); the board is a copy tested to run with a stock sub board.",
+  "schematic_evidence": "/VRES: CN1.B27, IC1.20 (RESET), IC3.49 (/RESET, open_collector); three nodes, no resistor.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Sega Genesis II service manual (segaretro), 68000 page: 68000 pin 20 RESET and pin 19 HALT (via R75 220) wired directly to VRES/HALT lines with no pull-up resistor; the VDP/ASIC drives them (pins 48/49). Repo README: 'tested to work with a stock VENUS SUB pcb', IC3 is the donor FC1004/FF1004 main ASIC. I could not read the ASIC datasheet to confirm an internal pull-up, so the evidence is the unchanged original architecture.",
+  "public_evidence": "README build notes; no issues found"
+ },
+ {
+  "id": "C37",
+  "board": "seganomad-main",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "None found: the 68000 HALT line is likewise unpulled on the original console design; the ASIC handles it. The claim's own wording is hedged (it does not establish IC3 is open-drain).",
+  "schematic_evidence": "/HALT: IC1.19 (HALT, bidirectional), IC3.48 (/HALT, output); only these two nodes.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "Genesis II service manual 68000 sheet shows HALT (through R75 220 ohm) and VRES going to the 68000 with no pull-up resistors; repo is a tested copy of the original Nomad with the original custom ASIC fitted. Same limitation as C02: internal pull-up not confirmed from a datasheet.",
+  "public_evidence": "README: tested with stock VENUS SUB; no issues found"
+ }
+]

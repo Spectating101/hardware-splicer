@@ -1,0 +1,58 @@
+[
+ {
+  "board": "duet3-mainboard-6hc",
+  "title": "Duet->SBC buffer U19 powered from 5V_INT in the netlist (hidden VCC pin merges SBC_3.3V into 5V_INT)",
+  "parts": [
+   "U19",
+   "C227",
+   "J48",
+   "U12"
+  ],
+  "nets": [
+   "5V_INT",
+   "SBC_3.3V",
+   "SPI1_MISO_BUFF",
+   "SPI1_DATA_RDY_BUFF"
+  ],
+  "what": "In board.net U19 (74LVC2G34, Duet->SBC buffer) pin 5 VCC and its decoupler C227 pin 1 sit on net 5V_INT (27 nodes), while the Raspberry Pi header's 3.3V pin J48.17 is alone on net SBC_3.3V (1 node). U19 pin 6 drives SPI1_MISO_BUFF -> J48.21 and pin 4 drives SPI1_DATA_RDY_BUFF -> J48.22, which are Pi GPIOs, so the netlist has a 5V-supplied buffer driving 5V highs into 3.3V-only inputs. Cause: the Comms sheet wires U19 VCC to the global label SBC_3.3V, but the 74LVC2G34 symbol's pin 5 is a hidden power_in pin named VCC, and U12 (74HCT2G34) also has a hidden VCC pin that is wired to 5V_INT. Hidden power pins join the implicit global net VCC, so the two rails merge; KiCad 9 ERC on the sheets reports 'Both SBC_3.3V and VCC are attached to the same items' (U19 hidden pin 5) and 'Both 5V_INT and VCC are attached' (U12 hidden pin 5). The shipped copper is correct: board.kicad_pcb has U19 pad 5 and C227 pad 1 on net SBC_3.3V. This is the only netlist-to-PCB net difference on this board.",
+  "impact": "unreliable or out of rating",
+  "on_board": "no",
+  "evidence": [
+   {
+    "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "quote": "Raspberry Pi GPIO pins operate at 3.3 V and aren’t 5 V tolerant."
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "netlist reasoning"
+ },
+ {
+  "board": "duet3-mainboard-6hc",
+  "checked": "Power entry, MAX25208 12V buck (pins, FET, EN/ENBK/FSYNC straps), TS30041 5V buck, AP7361C 3.3V LDO pinout (datasheet), AP2127 3.3V_EXT divider, 5V OR-ing diodes and USB power switch, SAME70 power/VDDCORE/VDDPLL/VDDUTMIC/VBG/ERASE/NRST/crystal, all six TMC2160 drivers compared pin by pin and two hops out (identical except an extra pulldown on DRIVER_2_DIR) and SPI daisy chain, 74HCT365/74HCT2G34/74LVC2G125/74LVC2G34 pinouts and enables, MCP2542 CAN transceivers and chokes, KSZ8081RNA straps and RMII clock, USB-C CC network, thermistor inputs; full netlist-vs-PCB net comparison. The MAX25208 feedback setpoint (27K/1K6) was not checked because the datasheet could not be fetched.",
+  "defects": 1
+ },
+ {
+  "board": "sparkfun-iot-redboard-rp2350",
+  "checked": "Barrel/USB power path (SK34A, PTCs, AP63357 buck pins/divider/COMP against datasheet, two LM66200 ideal-diode ORs incl. ON/ST semantics), RT9080 LDOs, MCP73831 charger, MAX17048 gauge, RP2350B QFN-80 pinout against the RP2350 datasheet, VREG/ADC/USB/crystal/QSPI flash+PSRAM chip selects, BOOT/RUN, RM2 radio wiring, RE1C001ZP PMOS VBUS-sense (pins G/S/D, ST polarity), WS2812, microSD, Qwiic, I2C pull-ups, USB-C CC/ESD; netlist matches PCB. No defect shown.",
+  "defects": 0
+ },
+ {
+  "board": "megacd-837-8952",
+  "checked": "68HC000 PLCC-68 pinout and control pins, 315-5548 gate array connections, RF5C164 PCM and its SRAMs, LC8951 CDC and its SRAMs, DRAMs, 27C1024 BIOS socket, MB3790 battery-backup (VSENSE/CONTROL/CT/RESET against datasheet), IC12 XOR and IC17 D-FF population options vs README (R10/IC17, R11/R12 documented as mutually exclusive), decoupling, LED drivers (2SC1623 pinout B-E-C); netlist matches PCB. Replica of a factory board, reported verified working; no defect shown.",
+  "defects": 0
+ },
+ {
+  "board": "imagescribbler",
+  "checked": "W65C02S, Z8530 SCC, 2764/AT28C64B, 6264 SRAM, X2444 NVRAM, 74HCT374/245/367/74/112/32/00/138 pinouts, data-bus bit ordering through U5/U6/U7/U8, address decode, IRQ/NMI/RDY pull-ups, CPU-variant and SRAM-size jumpers JP1-JP4 (documented in README), oscillator, decoupling; netlist matches PCB apart from swapped resistor pad numbering on R2/R3. No defect shown.",
+  "defects": 0
+ },
+ {
+  "board": "catsink-usbc-pd",
+  "checked": "CYPD3177 pin by pin against the Infineon datasheet (VBUS_MIN/MAX and ISNK resistor tables, VDDD/VCCD caps, 390pF CC caps, FAULT push-pull behaviour), back-to-back Si3421DV PFET load switch vs the datasheet reference (10K/49.9K/1K/1uF, zener clamp polarity, 30V rating), USB-C receptacle pads (B5 is CC2 on the 16-pin C393939), SP4T selector switches, LEDs. No defect shown.",
+  "defects": 0
+ },
+ {
+  "board": "catsink-usbc-pd",
+  "suspected": "U1 (CYPD3177) pins 16 D- and 17 D+ are wired to the USB-C D-/D+ (nets /D-, /D+) although the datasheet pin table says 'Leave this pin unconnected' and its reference schematic marks them X; no functional effect could be shown."
+ }
+]

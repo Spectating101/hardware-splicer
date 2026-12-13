@@ -1,0 +1,236 @@
+[
+ {
+  "id": "F01",
+  "board": "glider-mainboard",
+  "title": "Q6 (AO3400A) gate-source voltage exceeds its \u00b112 V rating when VCOM is switched off",
+  "standing": "upheld",
+  "hs": "unconfirmed",
+  "judge": "real defect",
+  "confidence": "high"
+ },
+ {
+  "id": "F02",
+  "board": "glider-mainboard",
+  "title": "DisplayPort AUX is hard-wired to SBU1/SBU2 with no orientation switching",
+  "standing": "upheld",
+  "hs": "harmless by design",
+  "judge": "not a defect",
+  "confidence": "high"
+ },
+ {
+  "id": "F03",
+  "board": "glider-mainboard",
+  "title": "VCOM switch control Q7 has a floating gate while the MCU is in reset",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "real defect",
+  "confidence": "low"
+ },
+ {
+  "id": "F04",
+  "board": "glider-mainboard",
+  "title": "EPD power enables float during MCU reset",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "real defect",
+  "confidence": "medium"
+ },
+ {
+  "id": "F05",
+  "board": "healthypi-move-main",
+  "title": "External 5.1k pull-downs on CC1/CC2 are in parallel with the nPM1300's own CC termination",
+  "standing": "schematic only",
+  "hs": "schematic only",
+  "judge": "real defect",
+  "confidence": "medium"
+ },
+ {
+  "id": "F06",
+  "board": "healthypi-move-main",
+  "title": "External pull-up from SHPHLD to the switched 3V rail defeats ship/hibernate mode",
+  "standing": "schematic only",
+  "hs": "schematic only",
+  "judge": "could not verify",
+  "confidence": "low"
+ },
+ {
+  "id": "F07",
+  "board": "healthypi-move-main",
+  "title": "Q2 body diode bypasses the switch, so VUSB2 on the gate cannot turn off the PPG_POWER to SBU path",
+  "standing": "schematic only",
+  "hs": "schematic only",
+  "judge": "could not verify",
+  "confidence": "low"
+ },
+ {
+  "id": "F08",
+  "board": "healthypi-move-main",
+  "title": "RTC CLKOE input floats because both strap resistors are DNP",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "could not verify",
+  "confidence": "low"
+ },
+ {
+  "id": "F09",
+  "board": "healthypi-move-main",
+  "title": "VSET2 resistor of 4.7k does not appear to select 1.8V for the +1.8V rail",
+  "standing": "schematic only",
+  "hs": "schematic only",
+  "judge": "not a defect",
+  "confidence": "high"
+ },
+ {
+  "id": "F10",
+  "board": "librevna",
+  "title": "MIC2253 OVP divider trips far below the 6 V output (R2 4.7k with R3 10k)",
+  "standing": "schematic only",
+  "hs": "schematic only",
+  "judge": "not a defect",
+  "confidence": "high"
+ },
+ {
+  "id": "F11",
+  "board": "librevna",
+  "title": "FPGA_RESET is wired to the reserved CMPCS_B pin, not a user I/O",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "not a defect",
+  "confidence": "high"
+ },
+ {
+  "id": "F12",
+  "board": "notecarrier-a-v2-3",
+  "title": "VACT_GPS_IN is unconnected, so the GPS LNA enable never goes high",
+  "standing": "upheld",
+  "hs": "unconfirmed",
+  "judge": "not a defect",
+  "confidence": "high"
+ },
+ {
+  "id": "F13",
+  "board": "open-book-c1",
+  "title": "J3 (JST SH 4-pin, Qwiic/STEMMA QT footprint) has its pin order reversed",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "could not verify",
+  "confidence": "low"
+ },
+ {
+  "id": "F14",
+  "board": "pocketpd",
+  "title": "External 5.1k Rd resistors on CC1/CC2 in parallel with the AP33772 sink controller",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "not a defect",
+  "confidence": "medium"
+ },
+ {
+  "id": "F15",
+  "board": "pslab-v6",
+  "title": "-9V inverting converter feedback divider sets only about -6.6 V",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "not a defect",
+  "confidence": "high"
+ },
+ {
+  "id": "F16",
+  "board": "pslab-v6",
+  "title": "74HC126 powered from 5 V is driven by 3.3 V PIC outputs",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "real defect",
+  "confidence": "medium"
+ },
+ {
+  "id": "F17",
+  "board": "pslab-v6",
+  "title": "ESP-01 TXD contends with the ICSP clock PGC2",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "harmless by design",
+  "confidence": "low"
+ },
+ {
+  "id": "F18",
+  "board": "pslab-v6",
+  "title": "WS2812B data input driven at 3.3 V while powered from 5 V",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "real defect",
+  "confidence": "medium"
+ },
+ {
+  "id": "F19",
+  "board": "speak-to-me",
+  "title": "Speaker amplifier U4 has no feedback resistor",
+  "standing": "upheld",
+  "hs": "not a defect",
+  "judge": "not a defect",
+  "confidence": "high"
+ },
+ {
+  "id": "F20",
+  "board": "storper",
+  "title": "Motor input resistors R1\u2013R8 pull the Pico GPIOs up to the motor/VSYS supply instead of down to GND",
+  "standing": "upheld",
+  "hs": "unconfirmed",
+  "judge": "real defect",
+  "confidence": "medium"
+ },
+ {
+  "id": "F21",
+  "board": "tokay-lite-rev3-2",
+  "title": "GPIO0/BOOT has the same RC delay as EN, so the ESP32-S3 can start in download mode",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "real defect",
+  "confidence": "low"
+ },
+ {
+  "id": "F22",
+  "board": "ulx3s",
+  "title": "2.5 V regulator output never reaches the +2V5 rail",
+  "standing": "upheld",
+  "hs": "schematic only",
+  "judge": "schematic only",
+  "confidence": "medium"
+ },
+ {
+  "id": "F23",
+  "board": "unijoysticle2-c64",
+  "title": "74HC05 buffers powered from 5 V are driven by 3.3 V ESP32 outputs",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "real defect",
+  "confidence": "medium"
+ },
+ {
+  "id": "F24",
+  "board": "unijoysticle2-c64",
+  "title": "Unused 74HC05 inputs are left floating",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "real defect",
+  "confidence": "high"
+ },
+ {
+  "id": "F25",
+  "board": "upduino-v3-01",
+  "title": "FT232H VCCD (pin 39), the internal 3.3 V regulator output, is left open",
+  "standing": "disputed",
+  "hs": "disputed",
+  "judge": "not a defect",
+  "confidence": "medium"
+ },
+ {
+  "id": "F26",
+  "board": "upico",
+  "title": "GPIO26 and GPIO27 are swapped on the uPico Connect header nets",
+  "standing": "upheld",
+  "hs": "confirmed defect",
+  "judge": "real defect",
+  "confidence": "medium"
+ }
+]

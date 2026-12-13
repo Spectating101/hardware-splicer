@@ -1,0 +1,819 @@
+{
+ "C001": {
+  "kind": "hs",
+  "board": "gas-sensor-rs485",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "LT1785 RS-485 transceiver is a 5 V part but is powered from 3.3 V"
+ },
+ "C002": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 5,
+   "full": 1
+  },
+  "title": "MAX238 charge-pump tantalums C13 (V+) and C14 (V-) are fitted with reversed polarity"
+ },
+ "C003": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 14,
+   "full": 12
+  },
+  "title": "U13 on 5 V drives U35 on 3.3 V"
+ },
+ "C004": {
+  "kind": "hs",
+  "board": "sega-cdx-repro",
+  "src": {
+   "base": 1,
+   "full": 0
+  },
+  "title": "NTSC/PAL select net is left floating because both strap jumpers are DNP"
+ },
+ "C005": {
+  "kind": "hs",
+  "board": "bitaxe-ultra",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "I2C bus (SDA/SCL) has no pull-up resistors on the board"
+ },
+ "C006": {
+  "kind": "hs",
+  "board": "micro-pico",
+  "src": {
+   "base": 0
+  },
+  "title": "LT3467A boost converter: VIN and SS pins (5 and 6) are swapped"
+ },
+ "C007": {
+  "kind": "hunter",
+  "board": "thetick",
+  "src": {
+   "hunter": "hunt_batch1.json"
+  },
+  "title": "TPS54202 EN divider starts the converter near 7.7 V, not the 6.4 V the README and the 7-24 V note claim"
+ },
+ "C008": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 4
+  },
+  "title": "CPU data lines D25 and D27 are shorted into one net"
+ },
+ "C009": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 2
+  },
+  "title": "CPU data lines D19, D20 and D21 are shorted into one net"
+ },
+ "C010": {
+  "kind": "hs",
+  "board": "duodyne-io-multi",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "CH376S 12 MHz crystal Y1 has no load capacitors"
+ },
+ "C011": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 17,
+   "full": 14
+  },
+  "title": "U31 on 5 V drives U35 on 3.3 V"
+ },
+ "C012": {
+  "kind": "hunter",
+  "board": "gas-sensor-rs485",
+  "src": {
+   "hunter": "hunt_batch2.json"
+  },
+  "title": "LT1785 RS485 transceiver powered from 3.3 V; datasheet requires 4.75-5.25 V"
+ },
+ "C013": {
+  "kind": "hs",
+  "board": "gas-sensor-rs485",
+  "src": {
+   "base": 1,
+   "full": 1
+  },
+  "title": "AD8676 output stage inputs go below the common-mode range with V- tied to GND"
+ },
+ "C014": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 7,
+   "full": 4
+  },
+  "title": "LM75A O.S. open-drain output has no pull-up"
+ },
+ "C015": {
+  "kind": "hs",
+  "board": "duodyne-io-multi",
+  "src": {
+   "full": 3
+  },
+  "title": "Open-collector outputs 2Y and 3Y have no pull-up on /DUART/~{INTB} and /DUART/~{INTA}"
+ },
+ "C016": {
+  "kind": "hs",
+  "board": "moco-od501",
+  "src": {
+   "base": 3,
+   "full": 3
+  },
+  "title": "U5 on 5 V drives U4 on 3.3 V"
+ },
+ "C017": {
+  "kind": "hs",
+  "board": "thetick",
+  "src": {
+   "base": 1,
+   "full": 1
+  },
+  "title": "Buck output is joined to the ESP32 module's own 3.3 V regulator output through bridged JP7"
+ },
+ "C018": {
+  "kind": "hs",
+  "board": "duodyne-io-multi",
+  "src": {
+   "full": 5
+  },
+  "title": "MAX232 charge-pump and storage capacitors are 0.1 \u00b5F instead of 1 \u00b5F"
+ },
+ "C019": {
+  "kind": "hunter",
+  "board": "icesio",
+  "src": {
+   "hunter": "hunt_batch1.json"
+  },
+  "title": "MMA8451Q BYP capacitor is 10 nF, datasheet requires 75-470 nF (0.1 uF)"
+ },
+ "C020": {
+  "kind": "hunter",
+  "board": "gas-sensor-rs485",
+  "src": {
+   "hunter": "hunt_batch2.json"
+  },
+  "title": "AD8676 on single 24 V supply with 0-3.3 V inputs, below its input voltage range"
+ },
+ "C021": {
+  "kind": "hunter",
+  "board": "micro-pico",
+  "src": {
+   "hunter": "hunt_batch3.json"
+  },
+  "title": "VCA CV series resistor R507 feeds only one SSI2162 control port; the other port is driven directly by the CV op amp"
+ },
+ "C022": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 12,
+   "full": 10
+  },
+  "title": "U11 on 5 V drives U35 on 3.3 V"
+ },
+ "C023": {
+  "kind": "hunter",
+  "board": "thetick",
+  "src": {
+   "hunter": "hunt_batch1.json"
+  },
+  "title": "Q1 reverse-polarity FET gate has no drive path to a positive node"
+ },
+ "C024": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 1
+  },
+  "title": "CPU data lines D22, D23 and D24 are shorted into one net"
+ },
+ "C025": {
+  "kind": "hs",
+  "board": "thetick",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "Q1 gate has no drive source because R5 goes to a D5 anode"
+ },
+ "C026": {
+  "kind": "hunter",
+  "board": "moco-od501",
+  "src": {
+   "hunter": "hunt_batch5.json"
+  },
+  "title": "DRV8323H VREF (current-sense amplifier supply) is not powered in the default SB1 setting, and no jumper setting can give it 3 V or more except bridging all three pads"
+ },
+ "C027": {
+  "kind": "hs",
+  "board": "vstcm-v3",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "5 V DC/DC converter and 5 V linear regulator share one input rail"
+ },
+ "C028": {
+  "kind": "hs",
+  "board": "mwgen-g1",
+  "src": {
+   "base": 2,
+   "full": 2
+  },
+  "title": "Two LDO outputs are tied together on the PLL supply with both parts fitted"
+ },
+ "C029": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 9,
+   "full": 5
+  },
+  "title": "RTL8019AS IOCS16B is pulled low although a 16-bit data bus is wired"
+ },
+ "C030": {
+  "kind": "hs",
+  "board": "saturn-va05-repro",
+  "src": {
+   "full": 1
+  },
+  "title": "TR2 (2SA812) symbol appears to have emitter and collector swapped"
+ },
+ "C031": {
+  "kind": "hunter",
+  "board": "micro-pico",
+  "src": {
+   "hunter": "hunt_batch3.json"
+  },
+  "title": "ADSR CD4052 analog switches leave the (A=1,B=0) channel unconnected so the envelope capacitor can float and the envelope can stick"
+ },
+ "C032": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "CPU data lines D28, D29, D30 and D31 are shorted into one net"
+ },
+ "C033": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 10,
+   "full": 7
+  },
+  "title": "PCA9544A downstream I2C channels have no pull-ups"
+ },
+ "C034": {
+  "kind": "hs",
+  "board": "mwgen-g1",
+  "src": {
+   "full": 1
+  },
+  "title": "BFP181 is drawn with a 3-pin SOT-23 symbol and footprint"
+ },
+ "C035": {
+  "kind": "hs",
+  "board": "one-rom-fire-28-a4",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "USB D+/D- have no 27 \u03a9 series resistors at the RP2350"
+ },
+ "C036": {
+  "kind": "hs",
+  "board": "gpad",
+  "src": {
+   "base": 3,
+   "full": 4
+  },
+  "title": "CH340E is powered only from VBus but its UART lines connect to the always-separate MCU supply"
+ },
+ "C037": {
+  "kind": "hs",
+  "board": "pmod-i2c24io",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "INT and RESET are swapped on the Pmod I2C connectors J1 and J2"
+ },
+ "C038": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "full": 8
+  },
+  "title": "SC26C94 DACKN has no pull-up"
+ },
+ "C039": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "full": 2
+  },
+  "title": "C14 (MAX238 V- tantalum) is fitted backwards"
+ },
+ "C040": {
+  "kind": "hunter",
+  "board": "icesio",
+  "src": {
+   "hunter": "hunt_batch1.json"
+  },
+  "title": "MMA8451Q SA0 (pin 7) left floating, I2C address undefined"
+ },
+ "C041": {
+  "kind": "hs",
+  "board": "moco-od501",
+  "src": {
+   "base": 1,
+   "full": 1
+  },
+  "title": "PB8/BOOT0 is left floating"
+ },
+ "C042": {
+  "kind": "hs",
+  "board": "gpad",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "No flyback diode across the magnetic buzzer switched by Q601"
+ },
+ "C043": {
+  "kind": "hs",
+  "board": "moco-od501",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "DRV8323 VREF is unpowered with the solder jumper in its default position"
+ },
+ "C044": {
+  "kind": "hs",
+  "board": "gpad",
+  "src": {
+   "base": 4,
+   "full": 3
+  },
+  "title": "U101 output is paralleled with the Arduino UNO's own 5 V rail"
+ },
+ "C045": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 15
+  },
+  "title": "U14 on 5 V drives U35 on 3.3 V"
+ },
+ "C046": {
+  "kind": "hs",
+  "board": "mwgen-g1",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "SN75176A RS-485 transceiver is a 5 V part but is powered from the 3.3 V rail"
+ },
+ "C047": {
+  "kind": "hunter",
+  "board": "gas-sensor-rs485",
+  "src": {
+   "hunter": "hunt_batch2.json"
+  },
+  "title": "Status LED D2 is a 940 nm infrared emitter, invisible to the eye"
+ },
+ "C048": {
+  "kind": "hunter",
+  "board": "maxi030",
+  "src": {
+   "hunter": "hunt_batch3.json"
+  },
+  "title": "No pull-up on MC68030 /AS, so the FPGA cannot tell the bus is free after asserting /BR"
+ },
+ "C049": {
+  "kind": "hs",
+  "board": "mwgen-g1",
+  "src": {
+   "base": 3,
+   "full": 4
+  },
+  "title": "9 fitted parts in the schematic with no footprint on the PCB"
+ },
+ "C050": {
+  "kind": "hs",
+  "board": "ide-ssd-2.5",
+  "src": {
+   "base": 1,
+   "full": 2
+  },
+  "title": "/HD_CSEL# is driven only by an open collector, with no external pull-up"
+ },
+ "C051": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 3
+  },
+  "title": "CPU data lines D15, D16 and D17 are shorted into one net"
+ },
+ "C052": {
+  "kind": "hunter",
+  "board": "envpicolipo",
+  "src": {
+   "hunter": "hunt_batch1.json"
+  },
+  "title": "1N4002W rectifier in the VBUS-to-charger-IN path drops IN below BQ24072 minimum and VIN-DPM threshold"
+ },
+ "C053": {
+  "kind": "hs",
+  "board": "nudac",
+  "src": {
+   "full": 0
+  },
+  "title": "MICBIAS reaches only its capacitor, so a headset microphone may get no bias"
+ },
+ "C054": {
+  "kind": "hs",
+  "board": "eternal-keypad",
+  "src": {
+   "full": 1
+  },
+  "title": "WS2812B LEDs can be under-supplied when running from the battery"
+ },
+ "C055": {
+  "kind": "hs",
+  "board": "vstcm-v3",
+  "src": {
+   "base": 1,
+   "full": 1
+  },
+  "title": "Teensy can drive the DAC SPI inputs while the DACs are unpowered (USB-only power)"
+ },
+ "C056": {
+  "kind": "hs",
+  "board": "thatmicpre-v2",
+  "src": {
+   "base": 0
+  },
+  "title": "Phantom power from the downstream input reverse-biases the polarised output capacitors C14 and C16"
+ },
+ "C057": {
+  "kind": "hs",
+  "board": "moco-od501",
+  "src": {
+   "base": 2,
+   "full": 2
+  },
+  "title": "40 V buck catch diode on a motor rail otherwise built for 50 V or more"
+ },
+ "C058": {
+  "kind": "hs",
+  "board": "thetick",
+  "src": {
+   "full": 2
+  },
+  "title": "L1 (10uH) rated 1.6 A on Net-(U1-SW), below U1 (TPS54202DDC) 2 A output"
+ },
+ "C059": {
+  "kind": "hs",
+  "board": "envpicolipo",
+  "src": {
+   "base": 1,
+   "full": 3
+  },
+  "title": "ADC_AVDD is tied straight to +3V3 and is not connected to ADC_VREF"
+ },
+ "C060": {
+  "kind": "hs",
+  "board": "icesio",
+  "src": {
+   "full": 1
+  },
+  "title": "NCP5623C LED driver runs from the watch module's /VCC, which leaves little or no margin above its 2.7 V minimum"
+ },
+ "C061": {
+  "kind": "hs",
+  "board": "eternal-keypad",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "Battery is switched straight onto RAW, which a standard ATmega32U4 Pro Micro also feeds from USB 5 V"
+ },
+ "C062": {
+  "kind": "hunter",
+  "board": "sega-cdx-repro",
+  "src": {
+   "hunter": "hunt_batch4.json"
+  },
+  "title": "315-5619 (IC21) pins 56 and 58 are hard-wired to GND, which shorts VCC to GND through the chip on donor parts whose pins 56/58 are VCC"
+ },
+ "C063": {
+  "kind": "hs",
+  "board": "mwgen-g1",
+  "src": {
+   "base": 1,
+   "full": 3
+  },
+  "title": "XC6204 regulators use SOT-25 pin numbering on a SOT-89-5 footprint"
+ },
+ "C064": {
+  "kind": "hs",
+  "board": "ide-ssd-2.5",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "R13 and R25 are both fitted, tying the 1.8 V regulator output to +3V3"
+ },
+ "C065": {
+  "kind": "hunter",
+  "board": "gpad",
+  "src": {
+   "hunter": "hunt_batch5.json"
+  },
+  "title": "Input PTC fuses F101 and F401 are 6 V DC parts on a documented 7-12 V supply path"
+ },
+ "C066": {
+  "kind": "hs",
+  "board": "duodyne-io-multi",
+  "src": {
+   "full": 4
+  },
+  "title": "Unused input 1A (pin 1) is left floating"
+ },
+ "C067": {
+  "kind": "hs",
+  "board": "sega-cdx-repro",
+  "src": {
+   "base": 3
+  },
+  "title": "CDC buffer SRAM pin 1 (drawn as A14) is tied to the write strobe"
+ },
+ "C068": {
+  "kind": "hs",
+  "board": "icesio",
+  "src": {
+   "full": 0
+  },
+  "title": "MMA8451Q SA0 address pin is left floating"
+ },
+ "C069": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 16,
+   "full": 13
+  },
+  "title": "U32 on 5 V drives U35 on 3.3 V"
+ },
+ "C070": {
+  "kind": "hs",
+  "board": "duodyne-io-multi",
+  "src": {
+   "base": 1,
+   "full": 2
+  },
+  "title": "MicroSD module's 3V regulator output is tied to U32's 3.3 V output"
+ },
+ "C071": {
+  "kind": "hunter",
+  "board": "keyboard-286lt",
+  "src": {
+   "hunter": "hunt_batch5.json"
+  },
+  "title": "All 83 matrix diodes have the cathode on the row side, opposite to the column-driven scan the repo's controller and firmware use"
+ },
+ "C072": {
+  "kind": "hunter",
+  "board": "icesio",
+  "src": {
+   "hunter": "hunt_batch1.json"
+  },
+  "title": "No 1 uF-class ceramic on VCC at NCP5623C VBAT (and no 4.7 uF bulk for MMA8451Q) on a coin-cell rail"
+ },
+ "C073": {
+  "kind": "hs",
+  "board": "gpad",
+  "src": {
+   "base": 2,
+   "full": 2
+  },
+  "title": "J102 joins the 7805 output (+5V) directly to USB VBUS"
+ },
+ "C074": {
+  "kind": "hunter",
+  "board": "mwgen-g1",
+  "src": {
+   "hunter": "hunt_batch2.json"
+  },
+  "title": "XC6204 (SOT-89-5) wired with SOT-25 pinout: VIN on NC pad, VIN pad floating, on all three 3.3 V regulators"
+ },
+ "C075": {
+  "kind": "hunter",
+  "board": "duodyne-io-multi",
+  "src": {
+   "hunter": "hunt_batch4.json"
+  },
+  "title": "CH376S powered at 3.3 V but its parallel-bus pins (D0-D7, A0, RD#, WR#, PCS#, RSTI) connect to 5 V TTL logic"
+ },
+ "C076": {
+  "kind": "hs",
+  "board": "sega-cdx-repro",
+  "src": {
+   "full": 2
+  },
+  "title": "Main 68000 /RESET net (~{VRES}) has no pull-up"
+ },
+ "C077": {
+  "kind": "hs",
+  "board": "duodyne-io-multi",
+  "src": {
+   "full": 7
+  },
+  "title": "Open-collector output U19 pin 6 (strobe) has no pull-up"
+ },
+ "C078": {
+  "kind": "hs",
+  "board": "sega-cdx-repro",
+  "src": {
+   "base": 0
+  },
+  "title": "Rechargeable ML2016 backup cell has no charging path"
+ },
+ "C079": {
+  "kind": "hunter",
+  "board": "one-rom-fire-28-a4",
+  "src": {
+   "hunter": "hunt_batch1.json"
+  },
+  "title": "No 27 ohm series resistors on RP2350 USB_DP/USB_DM"
+ },
+ "C080": {
+  "kind": "hs",
+  "board": "duodyne-io-multi",
+  "src": {
+   "full": 6
+  },
+  "title": "MAX232 charge-pump capacitors are 0.1 \u00b5F instead of 1 \u00b5F"
+ },
+ "C081": {
+  "kind": "hs",
+  "board": "duodyne-io-multi",
+  "src": {
+   "full": 1
+  },
+  "title": "1k series and 4.7k pull-up divider raises the CH376S input low level above its limit"
+ },
+ "C082": {
+  "kind": "hs",
+  "board": "envpicolipo",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "D1 is a silicon rectifier (1N4002W) in series with the charger input"
+ },
+ "C083": {
+  "kind": "hunter",
+  "board": "envpicolipo",
+  "src": {
+   "hunter": "hunt_batch1.json"
+  },
+  "title": "ISET resistor 10k is above the BQ24072 allowed 590 ohm - 8.9 kohm range"
+ },
+ "C084": {
+  "kind": "hs",
+  "board": "sega-cdx-repro",
+  "src": {
+   "base": 2,
+   "full": 1
+  },
+  "title": "Region strap (Japan/Export) is left floating because both jumpers are DNP"
+ },
+ "C085": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 8,
+   "full": 6
+  },
+  "title": "IDE IORDY has no pull-up"
+ },
+ "C086": {
+  "kind": "hs",
+  "board": "envpicolipo",
+  "src": {
+   "full": 1
+  },
+  "title": "BQ24072 ILIM pin left open"
+ },
+ "C087": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 13,
+   "full": 11
+  },
+  "title": "U12 on 5 V drives U35 on 3.3 V"
+ },
+ "C088": {
+  "kind": "hs",
+  "board": "keyboard-286lt",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "SW_7,1 connects Column_1 straight to Row_7 with no isolation diode"
+ },
+ "C089": {
+  "kind": "hs",
+  "board": "gpad",
+  "src": {
+   "base": 1,
+   "full": 1
+  },
+  "title": "Buzzer BZ601 is wired with reversed polarity (J601 follows the same orientation)"
+ },
+ "C090": {
+  "kind": "hs",
+  "board": "envpicolipo",
+  "src": {
+   "base": 2,
+   "full": 2
+  },
+  "title": "ISET resistor of 10 k is above the BQ24072's allowed range"
+ },
+ "C091": {
+  "kind": "hunter",
+  "board": "pmod-i2c24io",
+  "src": {
+   "hunter": "hunt_batch4.json"
+  },
+  "title": "Pmod Type 6 header has RESET and INT on swapped pins (pin 1 RESET, pin 2 INT) versus the Pmod spec (pin 1 INT, pin 2 RESET)"
+ },
+ "C092": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 6,
+   "full": 3
+  },
+  "title": "Expansion interrupt inputs have no pull-ups"
+ },
+ "C093": {
+  "kind": "hs",
+  "board": "ide-ssd-2.5",
+  "src": {
+   "base": 2,
+   "full": 1
+  },
+  "title": "PDIAG#/CBLID# is hard-shorted to GND through 0 \u03a9 R4"
+ },
+ "C094": {
+  "kind": "hs",
+  "board": "saturn-va05-repro",
+  "src": {
+   "base": 1,
+   "full": 2
+  },
+  "title": "SMPC output R61 is tied to A-bus data line AD1"
+ },
+ "C095": {
+  "kind": "hs",
+  "board": "saturn-va05-repro",
+  "src": {
+   "base": 0,
+   "full": 0
+  },
+  "title": "Serial connector VCC filter EM11 has its supply-side pin open"
+ },
+ "C096": {
+  "kind": "hs",
+  "board": "maxi030",
+  "src": {
+   "base": 11,
+   "full": 9
+  },
+  "title": "U4 on 5 V drives U35 on 3.3 V"
+ }
+}

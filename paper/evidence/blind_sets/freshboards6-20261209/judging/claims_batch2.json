@@ -1,0 +1,554 @@
+[
+ {
+  "id": "F01",
+  "board": "bitaxe-hex",
+  "repo": "bitaxeorg/ultraHex",
+  "ref": "e5909785f64ac11794c1a3ce7a91cc48778312b3",
+  "root_schematic": "bitaxeHex.kicad_sch",
+  "root_pcb": "bitaxeHex.kicad_pcb",
+  "claim": {
+   "title": "Level shifter DIR4 input floating",
+   "message": "U5 DIR4 (pin 8) is connected only to test point TP23 and is otherwise floating. The unused channel's A4 and B4 pins are also floating, each on a net with only a test point.",
+   "why": "The SN74AVC4T774 direction inputs must be driven high or low. A floating control input can oscillate and draw excess supply current.",
+   "components": [
+    "TP23",
+    "U5"
+   ],
+   "connections": [
+    {
+     "ref": "U5",
+     "pin": "8",
+     "net": "Net-(U5-DIR4)"
+    },
+    {
+     "ref": "TP23",
+     "pin": "1",
+     "net": "Net-(U5-DIR4)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F02",
+  "board": "bitaxe-hex",
+  "repo": "bitaxeorg/ultraHex",
+  "ref": "e5909785f64ac11794c1a3ce7a91cc48778312b3",
+  "root_schematic": "bitaxeHex.kicad_sch",
+  "root_pcb": "bitaxeHex.kicad_pcb",
+  "claim": {
+   "title": "TPS546D24 DRTN pin not connected to AGND",
+   "message": "U3 pin 5 (DRTN) sits on a net with only C5 and U3.5. It is not tied to /Power/AGND. The BP1V5 reference network, including the pull-ups R4 and R5 that set VSEL and MSEL1, therefore has no ground return.",
+   "why": "DRTN is the return for the BP1V5 internal rail and must be connected to analog ground. Left open, BP1V5 and the resistor-programmed VSEL/MSEL1 levels are undefined.",
+   "components": [
+    "C5",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U3",
+     "pin": "5",
+     "net": "Net-(U3-DRTN)"
+    },
+    {
+     "ref": "C5",
+     "pin": "2",
+     "net": "Net-(U3-DRTN)"
+    },
+    {
+     "ref": "U3",
+     "pin": "37",
+     "net": "/Power/AGND"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F03",
+  "board": "bitaxe-hex",
+  "repo": "bitaxeorg/ultraHex",
+  "ref": "e5909785f64ac11794c1a3ce7a91cc48778312b3",
+  "root_schematic": "bitaxeHex.kicad_sch",
+  "root_pcb": "bitaxeHex.kicad_pcb",
+  "claim": {
+   "title": "SMBALERT# has no pull-up",
+   "message": "The TPS546D24 SMB_ALRT pin reaches U6 GPIO13 and J3 through R3 (0R). No pull-up resistor exists on /SMB_ALRT, /Power/PMB_ALRT, or J3 pin 8.",
+   "why": "SMBALERT# is open-drain, so a pull-up is required for the line to ever read high.",
+   "components": [
+    "R3",
+    "U3",
+    "U6"
+   ],
+   "connections": [
+    {
+     "ref": "U3",
+     "pin": "6",
+     "net": "/Power/PMB_ALRT"
+    },
+    {
+     "ref": "R3",
+     "pin": "1",
+     "net": "/SMB_ALRT"
+    },
+    {
+     "ref": "U6",
+     "pin": "21",
+     "net": "/SMB_ALRT"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F04",
+  "board": "bitaxe-hex",
+  "repo": "bitaxeorg/ultraHex",
+  "ref": "e5909785f64ac11794c1a3ce7a91cc48778312b3",
+  "root_schematic": "bitaxeHex.kicad_sch",
+  "root_pcb": "bitaxeHex.kicad_pcb",
+  "claim": {
+   "title": "U3 EN/UVLO divider may hold the core converter off at a 12 V input",
+   "message": "R8 (12.7k) and R9 (1.37k) divide /VIN to about 0.097 \u00d7 VIN at U3 pin 27. At 12 V this is about 1.17 V, and the rising enable threshold works out to roughly 12.3 V.",
+   "why": "I recall the TPS546D24A EN/UVLO rising threshold as about 1.2 V (uncertain). On a 12 V rail, which the fan pins on J8 and J9 suggest, the divider would stay below that threshold. The VDD core converter would then never enable.",
+   "components": [
+    "R8",
+    "R9",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "R8",
+     "pin": "1",
+     "net": "/VIN"
+    },
+    {
+     "ref": "R8",
+     "pin": "2",
+     "net": "Net-(U3-EN{slash}UVLO)"
+    },
+    {
+     "ref": "R9",
+     "pin": "1",
+     "net": "Net-(U3-EN{slash}UVLO)"
+    },
+    {
+     "ref": "R9",
+     "pin": "2",
+     "net": "/Power/AGND"
+    },
+    {
+     "ref": "U3",
+     "pin": "27",
+     "net": "Net-(U3-EN{slash}UVLO)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F19",
+  "board": "megacd-837-8952",
+  "repo": "Board-Folk/MegaCD-Main-BD",
+  "ref": "6d30c6c97a5cd00387a09eefd388868619166916",
+  "root_schematic": "MegaCD-837-8952-Export/MegaCD.kicad_sch",
+  "root_pcb": "MegaCD-837-8952-Export/MegaCD.kicad_pcb",
+  "claim": {
+   "title": "Edge-connector supply VCC is not connected to the VCC2 rail that powers the board",
+   "message": "The net VCC contains only CN2.a26, CN2.b26 and CN3.11. Both ferrite beads that should link supply to logic rail, FB4 and FB18, have both pins on VCC2, and EM3 pins 1 and 3 are also both on VCC2. VCC2 therefore has no connection to the incoming supply, and every IC powered from VCC2 would be unpowered.",
+   "why": "The board is fed from the edge connector VCC pins, and all ICs (IC1 via EM1, IC2, IC3, IC4 and the rest) are powered from VCC2. A rail with no source cannot power them. A bead whose two ends are the same net does nothing, which indicates a mislabelled net.",
+   "components": [
+    "CN2",
+    "CN3",
+    "EM3",
+    "FB18",
+    "FB4"
+   ],
+   "connections": [
+    {
+     "ref": "CN2",
+     "pin": "a26",
+     "net": "VCC"
+    },
+    {
+     "ref": "CN2",
+     "pin": "b26",
+     "net": "VCC"
+    },
+    {
+     "ref": "CN3",
+     "pin": "11",
+     "net": "VCC"
+    },
+    {
+     "ref": "FB4",
+     "pin": "1",
+     "net": "VCC2"
+    },
+    {
+     "ref": "FB4",
+     "pin": "2",
+     "net": "VCC2"
+    },
+    {
+     "ref": "FB18",
+     "pin": "1",
+     "net": "VCC2"
+    },
+    {
+     "ref": "FB18",
+     "pin": "2",
+     "net": "VCC2"
+    },
+    {
+     "ref": "EM3",
+     "pin": "1",
+     "net": "VCC2"
+    },
+    {
+     "ref": "EM3",
+     "pin": "3",
+     "net": "VCC2"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F20",
+  "board": "megacd-837-8952",
+  "repo": "Board-Folk/MegaCD-Main-BD",
+  "ref": "6d30c6c97a5cd00387a09eefd388868619166916",
+  "root_schematic": "MegaCD-837-8952-Export/MegaCD.kicad_sch",
+  "root_pcb": "MegaCD-837-8952-Export/MegaCD.kicad_pcb",
+  "claim": {
+   "title": "Two outputs drive ~{RAS2} (IC2 and IC17 Q), joined to the connector net by R10",
+   "message": "IC2.11 (~{RAS2}, output) and IC17.5 (Q, output) share the net ~{RAS2}. R10 (0 ohm) then ties it to ~{RAS2X}, which feeds IC17.2 (D) and CN2.a23. With R10 fitted, the flip-flop output fights the IC2 output.",
+   "why": "Two push-pull outputs on one net cause contention. IC17 should take ~{RAS2X} on D and drive a separate net, with IC2 not driving that same net.",
+   "components": [
+    "IC17",
+    "IC2",
+    "R10"
+   ],
+   "connections": [
+    {
+     "ref": "IC2",
+     "pin": "11",
+     "net": "~{RAS2}"
+    },
+    {
+     "ref": "IC17",
+     "pin": "5",
+     "net": "~{RAS2}"
+    },
+    {
+     "ref": "R10",
+     "pin": "2",
+     "net": "~{RAS2}"
+    },
+    {
+     "ref": "R10",
+     "pin": "1",
+     "net": "~{RAS2X}"
+    },
+    {
+     "ref": "IC17",
+     "pin": "2",
+     "net": "~{RAS2X}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F21",
+  "board": "megacd-837-8952",
+  "repo": "Board-Folk/MegaCD-Main-BD",
+  "ref": "6d30c6c97a5cd00387a09eefd388868619166916",
+  "root_schematic": "MegaCD-837-8952-Export/MegaCD.kicad_sch",
+  "root_pcb": "MegaCD-837-8952-Export/MegaCD.kicad_pcb",
+  "claim": {
+   "title": "50 MHz oscillator enable pin left floating",
+   "message": "OSC1 pin 1 (EN) is unconnected.",
+   "why": "Some DIP-14 crystal oscillators have no internal pull-up on the enable pin, so a floating EN can leave the output disabled.",
+   "components": [
+    "OSC1"
+   ],
+   "connections": [
+    {
+     "ref": "OSC1",
+     "pin": "1",
+     "net": "(unconnected)"
+    },
+    {
+     "ref": "OSC1",
+     "pin": "14",
+     "net": "VCC2"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F22",
+  "board": "megacd-837-8952",
+  "repo": "Board-Folk/MegaCD-Main-BD",
+  "ref": "6d30c6c97a5cd00387a09eefd388868619166916",
+  "root_schematic": "MegaCD-837-8952-Export/MegaCD.kicad_sch",
+  "root_pcb": "MegaCD-837-8952-Export/MegaCD.kicad_pcb",
+  "claim": {
+   "title": "MB3790 charges BT1, whose value 'AL2032' may not be a rechargeable cell",
+   "message": "The MB3790 is a backup-battery charger/switch. Its VBAT2 pin goes to BT1+ and its VIN pins (13, 14) are on VCC2, so it trickle-charges BT1 whenever VCC2 is up. If BT1 is a non-rechargeable lithium coin cell, it would be charged.",
+   "why": "The MB3790 charges the battery on its VBAT pin from VIN. Charging a primary lithium cell can make it leak or vent. 'AL2032' is not a standard part number (CR2032 is primary, ML2032 is rechargeable), so I cannot confirm which type it is.",
+   "components": [
+    "BT1",
+    "IC6"
+   ],
+   "connections": [
+    {
+     "ref": "BT1",
+     "pin": "1",
+     "net": "Net-(BT1-+)"
+    },
+    {
+     "ref": "IC6",
+     "pin": "5",
+     "net": "Net-(BT1-+)"
+    },
+    {
+     "ref": "IC6",
+     "pin": "13",
+     "net": "VCC2"
+    },
+    {
+     "ref": "IC6",
+     "pin": "14",
+     "net": "VCC2"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F10",
+  "board": "imagescribbler",
+  "repo": "polpo/imagescribbler",
+  "ref": "0e74c6d72f84ec61948b3869940f3c30ab27aecb",
+  "root_schematic": "lt-option-clone.kicad_sch",
+  "root_pcb": "lt-option-clone.kicad_pcb",
+  "claim": {
+   "title": "W65C02 BE input has no tie unless JP4 is bridged",
+   "message": "U1 pin 36 (BE) is connected only to Net-(JP4-B), whose other end is JP4 pin 1 (VCC). JP4 is a 'Jumper_2_Open' solder-bridge part, so with the jumper open BE has no other connection and floats.",
+   "why": "The W65C02S BE input must be held high for normal operation. A floating BE can leave the address, data and R/W pins in high impedance and stop the CPU from driving the bus.",
+   "components": [
+    "JP4",
+    "U1"
+   ],
+   "connections": [
+    {
+     "ref": "U1",
+     "pin": "36",
+     "net": "Net-(JP4-B)"
+    },
+    {
+     "ref": "JP4",
+     "pin": "2",
+     "net": "Net-(JP4-B)"
+    },
+    {
+     "ref": "JP4",
+     "pin": "1",
+     "net": "VCC"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F11",
+  "board": "imagescribbler",
+  "repo": "polpo/imagescribbler",
+  "ref": "0e74c6d72f84ec61948b3869940f3c30ab27aecb",
+  "root_schematic": "lt-option-clone.kicad_sch",
+  "root_pcb": "lt-option-clone.kicad_pcb",
+  "claim": {
+   "title": "RAM A11 is not connected to the address bus unless JP2 is bridged",
+   "message": "U4 pin 23 (A11) is on /RAM-A11, which reaches /A11 only through JP2, an open solder-bridge jumper. JP1 also joins /RAM-A11 to /RAM-~{WE}. With both open, U4 A11 floats.",
+   "why": "A floating A11 input on the 6264 makes the upper and lower 2K of the RAM pages undefined, so RAM accesses are unreliable.",
+   "components": [
+    "JP2",
+    "U4"
+   ],
+   "connections": [
+    {
+     "ref": "U4",
+     "pin": "23",
+     "net": "/RAM-A11"
+    },
+    {
+     "ref": "JP2",
+     "pin": "1",
+     "net": "/RAM-A11"
+    },
+    {
+     "ref": "JP2",
+     "pin": "2",
+     "net": "/A11"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F23",
+  "board": "mlab-lion2cell02",
+  "repo": "mlab-modules/LION2CELL02",
+  "ref": "120892ea2abc6267107c93906babf07e167cc145",
+  "root_schematic": "hw/sch_pcb/LION2CELL02.kicad_sch",
+  "root_pcb": "hw/sch_pcb/LION2CELL02.kicad_pcb",
+  "claim": {
+   "title": "Buck feedback divider sets about 4.07 V on the rail named +3.3V",
+   "message": "U2 (LMR14050) FB is set by R10 44k2 from buck_out and R13 10k to GND. That gives Vout = 0.75 V x (1 + 44.2/10) \u2248 4.07 V. buck_out feeds the +3.3V net through JP1, and +3.3V feeds the I2C pull-ups (R11, R14, R15) and J12.5/J12.6.",
+   "why": "The LMR14050 feedback reference is 0.75 V. A 3.3 V output needs R10/R13 \u2248 3.4, for example 33k to 34k over 10k. About 4.07 V overstresses 3.3 V loads that connect to J5 or J12.",
+   "components": [
+    "JP1",
+    "R10",
+    "R13"
+   ],
+   "connections": [
+    {
+     "ref": "R10",
+     "pin": "1",
+     "net": "buck_out"
+    },
+    {
+     "ref": "R10",
+     "pin": "2",
+     "net": "Net-(U2-FB)"
+    },
+    {
+     "ref": "R13",
+     "pin": "1",
+     "net": "Net-(U2-FB)"
+    },
+    {
+     "ref": "R13",
+     "pin": "2",
+     "net": "GND"
+    },
+    {
+     "ref": "JP1",
+     "pin": "1",
+     "net": "buck_out"
+    },
+    {
+     "ref": "JP1",
+     "pin": "2",
+     "net": "+3.3V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F24",
+  "board": "mlab-lion2cell02",
+  "repo": "mlab-modules/LION2CELL02",
+  "ref": "120892ea2abc6267107c93906babf07e167cc145",
+  "root_schematic": "hw/sch_pcb/LION2CELL02.kicad_sch",
+  "root_pcb": "hw/sch_pcb/LION2CELL02.kicad_pcb",
+  "claim": {
+   "title": "LEDs on the bq40z50 LED pins have no current-limit resistors",
+   "message": "U3 LEDCNTLA, LEDCNTLB and LEDCNTLC connect directly to LEDs D1, D4, D5, D7 and D8 with no series resistors anywhere in those nets.",
+   "why": "The bq40z50 LED outputs are meant to drive LEDs through current-limiting resistors. Without them the LED current is limited only by the pin drive, which risks overstressing the pins or the LEDs.",
+   "components": [
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U3",
+     "pin": "20",
+     "net": "Net-(D1-A)"
+    },
+    {
+     "ref": "U3",
+     "pin": "21",
+     "net": "Net-(D1-K)"
+    },
+    {
+     "ref": "U3",
+     "pin": "22",
+     "net": "Net-(D5-K)"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F18",
+  "board": "mch2022-badge",
+  "repo": "badgeteam/mch2022-badge-hardware",
+  "ref": "9ca74d1f57c6973aa99dca3b2c3c9f96a1d95dab",
+  "root_schematic": "mch2022.kicad_sch",
+  "root_pcb": "mch2022.kicad_pcb",
+  "claim": {
+   "title": "U13 on 5 V drives U3 on 3.3 V",
+   "message": "U13 pin 1 (STAT), supplied from 5 V, reaches U3 pin 35 (GPIO23), supplied from 3.3 V, on net /POWER/CHARGING.",
+   "why": "A CMOS input's absolute maximum is usually its supply + 0.3 V (3.6 V here); a 5 V high exceeds it unless the input is rated tolerant.",
+   "components": [
+    "U13",
+    "U3"
+   ],
+   "connections": [
+    {
+     "ref": "U13",
+     "pin": "1",
+     "net": "/POWER/CHARGING"
+    },
+    {
+     "ref": "U3",
+     "pin": "35",
+     "net": "/POWER/CHARGING"
+    }
+   ]
+  }
+ },
+ {
+  "id": "F27",
+  "board": "pc-engine-duo",
+  "repo": "Board-Folk/PC-Engine-Duo",
+  "ref": "76bf93d766eb7e17517de091876407d836cca296",
+  "root_schematic": "PCE.kicad_sch",
+  "root_pcb": "PCE.kicad_pcb",
+  "claim": {
+   "title": "DATA2 is driven from +5VD into IC201, which runs from the lower +5VL rail",
+   "message": "Q204 is a PNP with its emitter on +5VD and its collector on DATA2, so DATA2 swings up to the +5VD level. DATA2 feeds the DATA input of IC201, which is powered from +5VL, an emitter-follower rail from Q503 (base on +5VD through R309) that sits about 0.7 V below +5VD. The input can therefore exceed IC201's VDD.",
+   "why": "+5VL is Q503's emitter, one Vbe below its base. The base is tied to +5VD through R309 (1K) and loaded by C311, so +5VL is roughly 4.3 V under load. A saturated Q204 pulls DATA2 to about +5VD with no series resistor, which is above VDD+0.3 V for a CMOS DAC input like the LC7881M. The input protection diode would then conduct into the +5VL rail. I am not certain of the LC7881M absolute-maximum input rating.",
+   "components": [
+    "IC201",
+    "Q204",
+    "Q503"
+   ],
+   "connections": [
+    {
+     "ref": "Q204",
+     "pin": "3",
+     "net": "+5VD"
+    },
+    {
+     "ref": "Q204",
+     "pin": "1",
+     "net": "DATA2"
+    },
+    {
+     "ref": "IC201",
+     "pin": "8",
+     "net": "DATA2"
+    },
+    {
+     "ref": "IC201",
+     "pin": "4",
+     "net": "+5VL"
+    },
+    {
+     "ref": "Q503",
+     "pin": "3",
+     "net": "+5VL"
+    },
+    {
+     "ref": "Q503",
+     "pin": "1",
+     "net": "+5VD"
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,172 @@
+[
+ {
+  "id": "F10",
+  "board": "eez-dib-mio168",
+  "verdict": "real defect",
+  "confidence": "high",
+  "impact": "Both sensor-bias outputs are clamped to about one diode drop by forward-conducting SMAJ16A TVSs, so the +/-15 V, 10 mA bias function cannot work on the KiCad r3B1 board; the current limiter (about 14 mA, R54/R55 47R with Q6/Q7) keeps it from burning out.",
+  "schematic_evidence": "ZD1 SMAJ16A: A -> Net-(JP2-Pin_3) {D25.C, JP2.3}, C -> GND. ZD2 SMAJ16A: A -> GND, C -> Net-(JP3-Pin_3) {D26.A, JP3.3}. D25 MBR0530: A -> Net-(Q9-D), C -> JP2-Pin_3 (Q9 IRLML2246 P-FET sources from +15V_ISO via R54 47R, so the output is positive). D26: C -> Net-(Q10-D) (Q10 2N7002 sinks to -15V_ISO via R55, so the output is negative). Sheet notes: 'Sensor bias outputs', 'Max. +10 mA', 'Max. -10 mA'. +15V_ISO comes from IC3 L78L15; GND is the isolated-side ground shared with IC3.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "board.kicad_pcb: ZD1 footprint PCM_EEZ_SMD:DO214AC-2, pad 'C' (x=-1.98, on the side with the silk band polygons at x -2.03..-1.27 and the fab chamfer) on GND, pad 'A' on Net-(JP2-Pin_3). ZD2: pad A on GND, pad C on Net-(JP3-Pin_3). The fitted part's cathode band therefore sits on GND for ZD1 and on the negative output for ZD2. No DNP attribute. The repo also ships Gerbers and pos files from this KiCad PCB.",
+  "public_evidence": "The ref is repo HEAD (2024-01-20). The obsolete Eagle r2B5 schematic in the same repo has the correct orientation: ZD1 C on N$153 (JP2.3/D25.C), A on GND; ZD2 A on N$168 (JP3.3/D26.A), C on GND. The reversal was introduced in the r3B1 KiCad conversion (commit cde9652, '#6, #7, r1B3 (KiCad)'). The README calls r3B1 a prototype. Issues #1-#7 do not mention it."
+ },
+ {
+  "id": "F11",
+  "board": "eez-dib-mio168",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "With BIAS_EN on and the output open or drawing well under 14 mA, Q9 sees VGS of about -13.6 V (-12.9 to -14.3 V across the L78L15 tolerance), above the +/-12 V absolute maximum. On the board as drawn, the reversed ZD1 (F10) always loads the output into current limit, which hides this. It appears as soon as ZD1 is turned the right way.",
+  "schematic_evidence": "Q9 IRLML2246TRPBF: pin1 G -> Net-(Q9-G) {R57.2, R59.1, Q6.C}, pin2 S -> Net-(Q9-S) {R54.2, R57.1, Q6.B}. R54 47R +15V_ISO to Q9-S. R57 100K S-G. R59 10K G -> Net-(Q11-G) = Q8.C (MMBT5551, E to GND, B via R56 470R from BIAS_EN). Gate = 15 V x 10k/110k + VCE(sat) ~ 1.4 V; VGS ~ -13.6 V until I(R54) > ~14 mA turns on Q6.",
+  "datasheet_evidence": {
+   "url": "https://www.infineon.com/dgdl/irlml2246pbf.pdf?fileId=5546d462533600a401535668048e2606",
+   "quote": "VGS Gate-to-Source Voltage ± 12 V"
+  },
+  "built_board_evidence": "board.kicad_pcb: Q9 IRLML2246TRPBF SOT-23, pad1 Net-(Q9-G), pad2 Net-(Q9-S), pad3 Net-(Q9-D), matching the IRLML2246 G/S/D pinout. R57 100K, R59 10K, Q8 MMBT5551 fitted (no DNP).",
+  "public_evidence": "Ref is repo HEAD. The Eagle r2B5 bias stage used a different topology (MMBT5551 NPN with 1K/100R resistors), so this divider is new in r3B1. No issue or later commit."
+ },
+ {
+  "id": "F12",
+  "board": "eez-dib-mio168",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "Firmware that follows the documented pin map (CubeMX: PB8 = LEVEL_DIN0_3) changes the input threshold of DIN4-7 when it means DIN0-3, and the other way round. The fix is to swap PB8 and PB9 in firmware. No r3B1 firmware that does this was found.",
+  "schematic_evidence": "LEVEL_DIN0_3 = IC8 pin139 PB8 -> Q3/Q4 gates; Q3/Q4 drains -> R44/R46/R48/R50 -> DIN4, DIN5, DIN6, DIN7/MISO. LEVEL_DIN4_7 = IC8 pin140 PB9 -> Q1/Q2 gates; Q1/Q2 drains -> R36/R38/R40/R42 -> DIN0-DIN3. DIN0 net = IC8 PE6, D15, R36.1.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "The Gerbers in the repo (KiCad/Gerber files) carry net attributes LEVEL_DIN0_3 and LEVEL_DIN4_7, generated from the same PCB, so copper follows the netlist.",
+  "public_evidence": "CubeMX/MIO168 r3B1.ioc and .txt label PB8 'LEVEL_DIN0_3' and PB9 'LEVEL_DIN3_7', the intent the netlist contradicts. The Eagle r2B5 design used eight separate IN_CTRL0-7 gates, so this grouping is new in r3B1. The dib-mio168-fw firmware is for r2B5 and has no LEVEL_DIN symbols."
+ },
+ {
+  "id": "F13",
+  "board": "eez-dib-mio168",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "BOOT1 is undefined at reset: it floats with no AFE fitted, and with an AFE fitted it follows that ADC's DRDY, which idles high when no conversion result is pending. When the BB3 host raises BOOT0 for an SPI firmware download, the MCU can boot from SRAM instead of the system bootloader, so the update fails.",
+  "schematic_evidence": "~{ADC_DRDY}: only IC8 pin48 PB2-BOOT1 and X6 pin7 (AFE socket), with no pull resistor. BOOT0: IC7 Si8641 B2 output (from host DIB_BOOT) + R4 10K + IC8 pin138. README: 'Firmware download via SPI'.",
+  "datasheet_evidence": {
+   "url": "https://www.st.com/resource/en/reference_manual/rm0390-stm32f446xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf",
+   "quote": "0 1 System memory ... 1 1 Embedded SRAM ... The values on the BOOT pins are latched on the 4th rising edge of SYSCLK after a reset."
+  },
+  "built_board_evidence": "PCB IC8 pad 48 is on ~{ADC_DRDY}, with no other part on the net.",
+  "public_evidence": "Regression: the Eagle r2B5 schematic ties IC8 PB2-BOOT1 to GND and routes !ADC_DRDY to PG15 (the dib-mio168-fw firmware still uses PG15 for ADC_DRDY). r3B1 CubeMX txt: '48 PB2 GPIO_Input ADC_DRDY'. AFE firmware sends 0x12 (RDATAC/RDATA, ADS131E-style), whose DRDY is active-low, so it idles high. Not reported in issues."
+ },
+ {
+  "id": "F14",
+  "board": "eez-dib-mio168",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "True that a push-pull Si8641 output holds NRST high, so internal resets (software, watchdog) and an SWD probe's hardware reset may not pull NRST below VIL. The product resets the MCU only from the host through this isolator, and the firmware uses no IWDG or software reset. The only loss is debugger hardware reset; the brief contention during an internal reset pulse does no damage.",
+  "schematic_evidence": "~{RESET}: IC7 Si8641 pin12 B3 (output, from host DIB_NRESET on A3), IC8 pin25 NRST, R5 4K7 pull-up to +3V3_ISO, X2 pin3 (TC2030 SWD), IC15 ~CLR, X6 pin9, TP9.",
+  "datasheet_evidence": {
+   "url": "https://www.st.com/resource/en/datasheet/stm32f446zc.pdf",
+   "quote": "The user must ensure that the level on the NRST pin can go below the VIL(NRST) max level"
+  },
+  "built_board_evidence": "PCB matches the netlist (IC7 pad 12 on ~{RESET}); no series resistor.",
+  "public_evidence": "The shipped Eagle r2B5 design used the same topology (isolator IC3 B3 driving !RESET to IC8 NRST, with R4). dib-mio168-fw: HAL_IWDG_MODULE_ENABLED is commented out and NVIC_SystemReset is never called. No issue."
+ },
+ {
+  "id": "F17",
+  "board": "inkplate-6-motion",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "NRST of the STM32H743 module is held high by a push-pull TPS3840PL, rated for about 2 mA source at 0.8*VDD. Internal resets (software, IWDG) and probe resets rely on the STM32's pull-down overpowering it, which a 2 mA-class source probably allows, at a few mA of contention for the 20 us pulse. An open-drain DL variant would remove the dependency. A worn supervisor does not make this worse: a weaker source helps the STM32 win.",
+  "schematic_evidence": "/RESET: U8 TPS3840PL27DBVR pin1 RESET, K35 pin101 NRST (STM32 module adapter), U15 PCAL6416A pin24 ~RESET, Q1 PMOS gate (ESP32 sheet), TP45. U8 MR on MANUAL-RST (button RC). STM board repo (Soldered-Inkplate-MOTION-STM-board V1.1.0, netlist exported with kicad-cli): /NRST = K2 pin45 straight to U1 pin25 NRST, no series resistor.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tps3840.pdf",
+   "quote": "TPS3840PL: push-pull, active-low (RESET)"
+  },
+  "built_board_evidence": "BOM V2.1.0 line 35: 'U8 SOT-23-5 1 TPS3840PL27DBVR' is fitted; PCB U8 pad1 on /RESET.",
+  "public_evidence": "The product shipped (Crowd Supply, Dec 2024) and the library's deep-sleep example reads RCC reset flags including IWDG1RSTF. No issues in the hardware repo; no later revision. STM32H743 DS: 'The user must ensure that the level on the NRST pin can go below the VIL(NRST) max level'."
+ },
+ {
+  "id": "F18",
+  "board": "inkplate-6-motion",
+  "verdict": "reduced margin",
+  "confidence": "high",
+  "impact": "Two floating LVC inputs (4A3/4A4 by TI's numbering; pins 26/27) can sit at mid-rail, adding shoot-through supply current and toggling the unconnected 4Y outputs. This costs some noise and current only while the buffer's switched 3V3-BUFFER rail is on (Q16). The used channels and the display are unaffected; a worn part changes nothing.",
+  "schematic_evidence": "U2 SN74LVC16244ADGVR: pin26 -> unconnected-(U2-4A3-Pad26), pin27 -> unconnected-(U2-4A2-Pad27), outputs 22/23 unconnected; ~4OE/~3OE (24/25) = /EPD-BUFF-EN; 4A0/4A1 (30/29) = E-CKV/E-OE; VCC = 3V3-BUFFER switched by Q16.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74lvc16244a.pdf",
+   "quote": "All unused inputs of the device must be held at VCC or GND to ensure proper device operation."
+  },
+  "built_board_evidence": "PCB U2 pads 26 and 27 have no net (unconnected); BOM line 69 fits SN74LVC16244ADGVR (non-bus-hold LVC, not LVCH).",
+  "public_evidence": "Shipped product, repo has no issues or later revision."
+ },
+ {
+  "id": "F32",
+  "board": "tiliqua-motherboard",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "U6 runs at 3.3 V, above its 2.7 V recommended maximum and about 0.3 V under its 3.6 V absolute maximum, so its timing and logic levels are not guaranteed. It controls the audio codec PDN. It works on shipped units, but a 3.3 V rail running high or overshooting leaves little margin before damage.",
+  "schematic_evidence": "U6 value 74AUC1G79, LCSC C2869706, SOT-23-5: pin5 VCC -> +3V3, pin4 Q -> /pmod_audio/PDN, pin2 C <- FFC_PDN_CLK, pin1 D <- FFC_PDN_D.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74auc1g79.pdf",
+   "quote": "VCC Supply voltage 0.8 2.7 V"
+  },
+  "built_board_evidence": "PCB U6 fitted on B.Cu (no DNP). LCSC C2869706 resolves to TI SN74AUC1G79DBVR (800 mV to 2.7 V). The board text reads R5.1/06.25.",
+  "public_evidence": "The repo history (5 commits) has no fix. The gateware (eurorack-pmod tiliqua_r5 pinmap) drives FFC_PDN_CLK as LVCMOS33. The absolute maximum is 3.6 V."
+ },
+ {
+  "id": "F33",
+  "board": "tiliqua-motherboard",
+  "verdict": "not a defect",
+  "confidence": "high",
+  "impact": "The claim relies on the KiCad symbol's pin names, which swap D0 and D2 on the output side. By the datasheet's pin numbers, IN_D0 (pins 7/8) drives OUT_D0 (pins 20/21), which goes to the connector's D0, and D2 likewise goes to D2. The lanes are not crossed.",
+  "schematic_evidence": "GPDI_D0+ (J8 pin68) -> C50 -> U13 pin7; U13 pin21 -> CONN_D0+ (J10 pin7), pin20 -> CONN_D0- (J10 pin9). GPDI_D2+ (J8 pin60) -> C46 -> U13 pin3; U13 pin26 -> CONN_D2+ (J10 pin1), pin25 -> CONN_D2-. The symbol labels pins 20/21 'OUT_D2+/-' and 25/26 'OUT_D0+/-'.",
+  "datasheet_evidence": {
+   "url": "https://www.diodes.com/assets/Datasheets/PI3HDX511E.pdf",
+   "quote": "7 IN_D0- 8 IN_D0+ ... 21 OUT_D0- 20 OUT_D0+ ... 26 OUT_D2- 25 OUT_D2+"
+  },
+  "built_board_evidence": "PCB U13 PI3HDX511E pads follow the netlist. Each lane is P/N-inverted at the input caps and again at the output, so polarity cancels.",
+  "public_evidence": "apfaudio/tiliqua platform.py _TiliquaR5Mobo maps dvi d0 to m2 pin 68 (GPDI_D0) and d2 to pin 60 (GPDI_D2). With the datasheet pinout, that puts FPGA lane 0 on connector D0. The shipped R5 product drives DVI."
+ },
+ {
+  "id": "F08",
+  "board": "bmw-e30-si-board-v2",
+  "verdict": "harmless by design",
+  "confidence": "high",
+  "impact": "JP10 is the deliberately open BAT EN solder jumper: the builder bridges it to connect the NiCd pack and opens it to measure battery current. It is open on purpose and does no harm.",
+  "schematic_evidence": "JP10 (Jumper_2_Bridged symbol, footprint SolderJumper-2_P1.3mm_Open): pin1 Net-(BT1-N2) {BT1.2}, pin2 Net-(BT2-P1) {BT2.3}. It is the only series link between the cells.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB JP10 on B.Cu at (319.7,122.9), exclude_from_pos_files, with B.SilkS knockout text 'BAT EN' at (320.7,128.6) next to it. The pads are on different nets with no copper between them.",
+  "public_evidence": "README test log: 'Battery current measured between BAT_EN jumper' (9.2 uA), plus battery charging current measured (22.8 mA), so the builder used the jumper as intended. Board was built and tested 2024-06-30."
+ },
+ {
+  "id": "F15",
+  "board": "farm-pump-monitor",
+  "verdict": "reduced margin",
+  "confidence": "medium",
+  "impact": "WP floats, against the datasheet's 'must be connected'. The built unit did write (the committed 2021 EEPROM dump holds 2045 non-0xFF bytes of logged data), so WP has read low so far. Noise from the mains/pump enclosure, or a different-vendor or salvaged 24C16 with different input leakage, could raise it and silently block the circular-buffer log writes.",
+  "schematic_evidence": "U2 24LC16 (DIP-8 socket): pin7 WP -> unconnected-(U2-WP-Pad7); pins 1-3 A0-A2 unconnected; pin8 +3V3, pin4 Earth, SDA/SCL to J4.",
+  "datasheet_evidence": {
+   "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/20002213B.pdf",
+   "quote": "The WP pin must be connected to either VSS or VCC."
+  },
+  "built_board_evidence": "Veroboard plan (PumpMonitor.kicad_pcb): pad 7 has no net, and no B.Cu strip segment passes (180.34,142.24); the strip at y=142.24 is cut, spanning only 124.46-165.06 and 195.58-198.12. So WP is physically isolated.",
+  "public_evidence": "PumpMonitor_slot0.bas writes the EEPROM with hi2cout (circular buffer, erase tool). PumpMonitor/20210404_EEPROM_Dump.bin shows writes succeeded. Ref eb194ef has no later PumpMonitor changes."
+ },
+ {
+  "id": "F28",
+  "board": "neotron-pico",
+  "verdict": "harmless by design",
+  "confidence": "medium",
+  "impact": "True that the BMC side has no pull-ups, but the TPD7S019 DDC channel is a gate-biased N-FET pass switch (gate at VCC_DDC = 3.3 V). The 2k pull-ups to 5 V on the monitor side charge the BMC side to about VCC_DDC - Vth (~2.4-2.7 V), above the STM32F030 VIH (~1.85 V). This matches TI's typical application, which shows pull-ups only on the connector side. The edges are slower, but the high level is defined.",
+  "schematic_evidence": "/Slots and Peripherals/BMC_SCL: U1001 pin29 PB6, U402 pin11 DDC_IN2, JP403.A. BMC_SDA: U1001 pin30 PB7, U402 pin10 DDC_IN1, JP404.A. /Video/VGA_DDC_SCL: U402 pin12, R406 2k to +5V, J401.15. VGA_DDC_SDA: U402 pin9, R405 2k to +5V, J401.12. U402 VCC_DDC pin7 = +3V3.",
+  "datasheet_evidence": {
+   "url": "https://www.ti.com/lit/ds/symlink/tpd7s019.pdf",
+   "quote": "Bidirectional Level-Shifting N-Channel FETs"
+  },
+  "built_board_evidence": "R405/R406 2k fitted (LCSC C17604, DNP 0); JP403/JP404 are open solder jumpers marked DNP=1; U402 TPD7S019-15DBQR fitted.",
+  "public_evidence": "TI datasheet 8.2.2: 'DDC signals switch between 0 V and 5 V (with resistor pulling it up to 5-V power supply)'. Its Figure 1 shows RP to 5 V only on the connector side. The current neotron-bmc-pico main.rs does not set up I2C on PB6/PB7. Issue #61 ('I2C pull-ups missing', closed 2022) is about the main I2C bus."
+ },
+ {
+  "id": "F31",
+  "board": "supercon-2025-communicator",
+  "verdict": "real defect",
+  "confidence": "medium",
+  "impact": "With JP1 bridged ('Attenuator Bypass'), R6||R16 = 25 ohm stays shunted across the RF line. The SX1262 module sees 16.7 ohm (|Gamma| 0.5, VSWR 3:1), and only about 25% of the available power reaches a 50 ohm antenna (about 6 dB loss on TX and RX) until R6/R16 are also removed. In default form (JP1 open) the ~34 dB attenuator works as intended.",
+  "schematic_evidence": "Net-(JP1-A): M1 Wio-SX1262 pin9 ANT, R4.1 (1.2k), R6.1 (50R to GND), JP1.1. Net-(JP1-B): J3 SMA pin1, R4.2, R16.2 (50R to GND), JP1.2. Sheet note '~34 dB attenuator'.",
+  "datasheet_evidence": null,
+  "built_board_evidence": "PCB: R4, R6, R16 fitted on B.Cu (no DNP); JP1 is an open solder jumper on B.Cu next to them. Bridging JP1 shorts only R4's pads.",
+  "public_evidence": "Ref is repo HEAD. Commit ee0f038 added images/2025_badge_attenuator.png, the same pi network with JP1 across R4 only, and a 'full_power' thumbnail. No repo text was found that says to remove R6/R16 when bypassing; a web search for build notes could not run (search quota exhausted)."
+ }
+]

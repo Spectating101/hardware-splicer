@@ -1,0 +1,73 @@
+[
+ {
+  "board": "soldered-liion-charger",
+  "title": "TP4056 TEMP pin left floating (no NTC, no pull-down); vendor says older boards need TEMP tied to GND to start charging",
+  "parts": [
+   "U1",
+   "K4"
+  ],
+  "nets": [
+   "TEMP"
+  ],
+  "what": "board.net net TEMP contains only U1.1 (TP4056M TEMP, pin 1) and K4.1 (a bare 1x1 header pad). Nothing else (no NTC, no resistor, no jumper) is on the net, and the PCB copper has the same two pads only. The TP4056 datasheet says TEMP is a window comparator input (charging suspended if TEMP is below 45% or above 80% of VCC) and that the function is disabled by grounding the pin; the chip has no stated internal bias, so a floating pin leaves the charge-enable decision undefined. Soldered's own product page says: older boards need TEMP connected to GND to initiate charging. The later V1.3.0 release in the same repo adds R9 10k to the BOM (absent in V1.2.0), consistent with a fix.",
+  "impact": "breaks function",
+  "on_board": "yes",
+  "evidence": [
+   {
+    "url": "https://solde.red/333014",
+    "quote": "For older Li-ion charger with protection boards, connect the TEMP pin to GND to initiate charging."
+   },
+   {
+    "url": "https://www.hestore.hu/prod_getfile.php?id=13203",
+    "quote": "The temperature sense function can be disabled by grounding the TEMP pin."
+   },
+   {
+    "url": "https://github.com/SolderedElectronics/Li-ion-charger-with-protection-hardware-design/blob/6a5b7aff4dfdb15612807bc26a0244e08de74908/OUTPUTS/V1.3.0/Li-ion%20charger%20with%20protection%20BOM.csv",
+    "quote": "\"R9\",\"10k\""
+   }
+  ],
+  "confidence": "medium",
+  "how_known": "later fix upstream"
+ },
+ {
+  "board": "soldered-liion-charger",
+  "checked": "TP4056M pinout/PROG/CE/CHRG, DW01+FS8205A protection topology (OD->G1, OC->G2, CS via R7 to P-, VCC RC), USB-C CC 5.1k, VBUS fuse, LEDs, jumpers; only TEMP found",
+  "defects": 1
+ },
+ {
+  "board": "mlab-usbi2c01",
+  "checked": "CP2112 QFN24 pin map vs datasheet, REGIN/VBUS/VDD/VIO/VPP/RST wiring, USB-B pinout, SP1001-04XTG TVS pin use, LED/jumper headers, repo issue #2 (pull-ups); no defect shown",
+  "defects": 0
+ },
+ {
+  "board": "mlab-usbi2c01",
+  "suspected": "No I2C pull-ups on SDA/SCL (upstream issue #2 asks for optional ones); likely a deliberate choice since target MLAB modules carry their own, so not listed as a defect"
+ },
+ {
+  "board": "breadstick-rp2040-devboard",
+  "checked": "RP2040 QFN56 pin map, IOVDD/DVDD/VREG/USB_VDD/ADC supplies, crystal+1k damping, W25Q128JVS pinout and CS/BOOTSEL, AZ1117R-3.3 SOT-89 pinout (verified vs Diodes datasheet options 1 and 2), USB-C CC 5.1k and ESD, Schottky-OR input, SWD header; no defect shown",
+  "defects": 0
+ },
+ {
+  "board": "multiprobe-pico-debugger",
+  "checked": "RP2350A QFN60 pin map and all supplies, VREG L/RC filter, 12 MHz crystal and 15pF caps (same as Pico 2), W25Q32 USON pinout and BOOTSEL, ME6217C33 pinout/CE, USB-C CC and 27R series, RCLAMP0521P on D+/D-, VBUS-detect divider on GPIO24, 4x SWD/UART port wiring vs README UART sharing table; no defect shown",
+  "defects": 0
+ },
+ {
+  "board": "multiprobe-pico-debugger",
+  "suspected": "DBG header pin order is SWDIO-GND-SWCLK (J1.1=GPIO3, J1.3=GPIO2), reverse of the Raspberry Pi 3-pin Debug header order SWCLK-GND-SWDIO; silkscreen labels exist but I did not verify they follow the pads, so not listed"
+ },
+ {
+  "board": "inkplate-6",
+  "checked": "TPS65186 full pin map and external parts vs datasheet (L1/L2, 1M/47k5 and 1M/52k3 feedback, BAT54S charge-pump diode orientation, TS 10k NTC+43k, VCOM/VPOS/VNEG/VEE/VDDH caps and clamps), ED060SC7 34-pin FPC map vs panel datasheet (all 34 pins), ESP32-WROVER pin map and strapping pins, PCAL6416A x2 addressing and wiring, MCP73831, battery power-path PMOS, TPS7A2633 LDO, CH340C auto-reset, TPS3840 supervisor, PCF85063A, SD socket; no defect shown",
+  "defects": 0
+ },
+ {
+  "board": "inkplate-6",
+  "suspected": "ESP32 IO12 (MTDI strap) is SPI_MISO with R49 100k pull-up to the switched 3V3_MICROSD rail; after a soft reset with the SD rail still charged IO12 could sample high (1.8 V flash select) on a 3.3 V flash module, but eFuse state and rail discharge timing were not shown"
+ },
+ {
+  "board": "inkplate-6",
+  "suspected": "TPS65186 nINT and PWR_GOOD are open-drain with no external pull-up (only to PCAL6416A pins); works only if firmware enables the expander internal pull-ups; not shown to fail"
+ }
+]
