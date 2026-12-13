@@ -80,7 +80,7 @@ def _vector(data: dict[str, list[float]], name: str) -> list[float] | None:
 
 def check(data: dict[str, list[float]], expect: dict[str, Any]) -> dict[str, Any]:
     """Evaluate one expectation: ``vector`` with ``at_s`` (a reading) or ``from_s``/``to_s`` (every reading in the
-    window), compared with ``above``, ``below`` or ``abs_below``."""
+    window), compared with ``above``, ``below``, ``abs_below`` or ``peak_above`` (an AC reading's largest swing)."""
     out = {k: v for k, v in expect.items()}
     values = _vector(data, expect["vector"])
     if values is None:
@@ -101,6 +101,9 @@ def check(data: dict[str, list[float]], expect: dict[str, Any]) -> dict[str, Any
     if "abs_below" in expect:
         worst = max(abs(r) for r in readings)
         ok = ok and worst < float(expect["abs_below"])
+    if "peak_above" in expect:  # an AC quantity: its largest swing in the window
+        worst = max(abs(r) for r in readings)
+        ok = ok and worst > float(expect["peak_above"])
     out.update(ok=bool(ok), measured=round(worst, 6))
     return out
 
@@ -199,7 +202,7 @@ def run_scenario(design: Path | str, scenario: dict[str, Any], *, rules: list[di
 
 def _expect_text(r: dict[str, Any]) -> str:
     where = f"at {r['at_s']} s" if "at_s" in r else f"from {r.get('from_s', 0)} to {r.get('to_s', 'end')} s"
-    parts = [f"{op.replace('_', ' ')} {r[op]}" for op in ("above", "below", "abs_below") if op in r]
+    parts = [f"{op.replace('_', ' ')} {r[op]}" for op in ("above", "below", "abs_below", "peak_above") if op in r]
     return f"{r['vector']} {' and '.join(parts)} {where}"
 
 
