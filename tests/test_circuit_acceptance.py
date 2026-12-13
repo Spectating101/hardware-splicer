@@ -154,3 +154,10 @@ def test_the_toolbelt_tool_runs_scenarios_and_refuses_ideal_sources(tmp_path):
     cheat.write_text((FIX / "toy.cir").read_text() + "\nVcheat x 0 12\n")
     assert tb.call("hs_circuit_acceptance", {"design": str(cheat), "scenarios": spec["scenarios"]})["ok"] is False
     assert tb.call("hs_circuit_acceptance", {"design": str(tmp_path / "none.cir"), "scenarios": []})["ok"] is False
+
+
+def test_a_library_diode_on_a_d_line_is_told_to_use_an_x_line():
+    text = ".subckt T a b\nD1 a b DIODE_1N4007\n.ends\n"
+    problems = ca.lint_design(text)
+    assert any("XD1 a b DIODE_1N4007" in p for p in problems), problems
+    assert ca.lint_design(".subckt T a b\nXD1 a b DIODE_1N4007\n.ends\n") == []

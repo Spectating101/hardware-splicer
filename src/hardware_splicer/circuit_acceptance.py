@@ -179,7 +179,11 @@ def lint_design(text: str, library: Path | str = WORLD_LIB, allowed: str = ALLOW
                 problems.append(f"line {n}: '{words[0]}' uses subcircuit {ref}, which is neither a world model nor "
                                 "defined in the design")
         if letter == "D" and len(words) >= 4 and words[3].upper() not in {"HS_D_GEN", "HS_D_LED"}:
-            problems.append(f"line {n}: diode '{words[0]}' uses model {words[3]}; use HS_D_GEN or DIODE_1N4007")
+            problems.append(f"line {n}: diode '{words[0]}' uses model {words[3]}; a D line takes the model HS_D_GEN "
+                            f"(or HS_D_LED), or place a library diode as a subcircuit: X{words[0]} {words[1]} "
+                            f"{words[2]} {words[3]}" if words[3].upper() in lib_names else
+                            f"line {n}: diode '{words[0]}' uses model {words[3]}; a D line takes the model HS_D_GEN "
+                            "(or HS_D_LED), or use a library diode subcircuit such as DIODE_1N4007 on an X line")
     return problems
 
 
