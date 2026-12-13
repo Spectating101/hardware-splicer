@@ -195,15 +195,15 @@ S1 m b press 0 HS_SW_OPENS
 Vsno a m 0
 S1 m b press 0 HS_SW_LOGIC
 .ends
-* Two-pole miniature circuit breaker (C curve, thermal part only): trips when the line current stays above 1.45x its
-* rating (I^2 integrator, 5 s time constant) and stays open. Ports: line in, neutral in, line out, neutral out.
+* Two-pole miniature circuit breaker (C curve): the thermal part trips when the line current stays above 1.45x its
+* rating (I^2 integrator, 5 s time constant), the magnetic part at once above 7x (instantaneous peak 9.9x); it stays open. Ports: line in, neutral in, line out, neutral out.
 .subckt BREAKER_2P_10A li ni lo no
 Vsl li a 0
 Vsn ni b 0
 Bheat 0 th I = i(Vsl)*i(Vsl)
 Cth th 0 5
 Rth th 0 1
-Btrip tr 0 V = (v(th) > 210 || v(trm) > 0.5) ? 1 : 0
+Btrip tr 0 V = (v(th) > 210 || abs(i(Vsl)) > 99 || v(trm) > 0.5) ? 1 : 0
 Rtr tr trm 1k
 Ctr trm 0 1u
 S1 a lo trm 0 HS_SW_OPENS
@@ -215,7 +215,7 @@ Vsn ni b 0
 Bheat 0 th I = i(Vsl)*i(Vsl)
 Cth th 0 5
 Rth th 0 1
-Btrip tr 0 V = (v(th) > 538 || v(trm) > 0.5) ? 1 : 0
+Btrip tr 0 V = (v(th) > 538 || abs(i(Vsl)) > 158 || v(trm) > 0.5) ? 1 : 0
 Rtr tr trm 1k
 Ctr trm 0 1u
 S1 a lo trm 0 HS_SW_OPENS
@@ -227,7 +227,7 @@ Vsn ni b 0
 Bheat 0 th I = i(Vsl)*i(Vsl)
 Cth th 0 5
 Rth th 0 1
-Btrip tr 0 V = (v(th) > 841 || v(trm) > 0.5) ? 1 : 0
+Btrip tr 0 V = (v(th) > 841 || abs(i(Vsl)) > 198 || v(trm) > 0.5) ? 1 : 0
 Rtr tr trm 1k
 Ctr trm 0 1u
 S1 a lo trm 0 HS_SW_OPENS
@@ -239,7 +239,7 @@ Vsn ni b 0
 Bheat 0 th I = i(Vsl)*i(Vsl)
 Cth th 0 5
 Rth th 0 1
-Btrip tr 0 V = (v(th) > 2153 || v(trm) > 0.5) ? 1 : 0
+Btrip tr 0 V = (v(th) > 2153 || abs(i(Vsl)) > 317 || v(trm) > 0.5) ? 1 : 0
 Rtr tr trm 1k
 Ctr trm 0 1u
 S1 a lo trm 0 HS_SW_OPENS

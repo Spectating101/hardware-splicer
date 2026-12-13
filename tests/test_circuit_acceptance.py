@@ -110,3 +110,23 @@ def test_a_rule_can_cover_only_the_steady_part_of_a_run():
     data = ca.parse_raw_ascii(RAW)
     assert ca.apply_rules(data, [{"match": r"^i\(", "max_abs": 3, "from_s": 0, "to_s": 1.2}]) == []
     assert ca.apply_rules(data, [{"match": r"^i\(", "max_abs": 3, "from_s": 1.5}])[0]["peak"] == 4.0
+
+
+def test_mains_switchgear_latches_holds_through_zero_crossings_and_trips(tmp_path):
+    # E-stop -> reset -> AC contactor with a hold contact; a 2.5x overload on a 10 A breaker behind it
+    d = tmp_path / "m.cir"
+    d.write_text(".subckt PANEL l n estop reset out heavy\n"
+                 "Xes l c1 estop ESTOP_NC_10A\nXrst c1 c2 reset PB_NO_10A\n"
+                 "Xk c2 n l bl n bn c1 c2 CONTACTOR_220VAC_25A\n"
+                 "Xq bl n out n2 BREAKER_2P_10A\nRo n2 n 1m\n"
+                 "Xqh l n heavy nh BREAKER_2P_10A\nRh nh n 1m\n.ends\n")
+    bench = ["VL l 0 SIN(0 311 60)", "Vest estop 0 PWL(0 0 0.6 0 0.601 1 0.8 1 0.801 0)",
+             "Vrst reset 0 PWL(0 0 0.1 0 0.101 1 0.2 1 0.201 0)",
+             "Vo out ol 0", "Ro ol 0 44", "Vh heavy hl 0", "Rh hl 0 0.5", "XD l 0 estop reset out heavy PANEL"]
+    out = ca.run(d, [{"name": "panel", "tran": {"step": "0.1m", "stop": 1.2}, "bench": bench,
+                      "expect": [{"vector": "v(out)", "from_s": 0.02, "to_s": 0.09, "abs_below": 5, "why": "off before reset"},
+                                 {"vector": "i(vo)", "from_s": 0.3, "to_s": 0.55, "peak_above": 6.5, "why": "held on, 5 A rms"},
+                                 {"vector": "v(out)", "from_s": 0.3, "to_s": 0.55, "abs_below": 320, "why": "sane"},
+                                 {"vector": "v(out)", "from_s": 0.7, "to_s": 1.2, "abs_below": 5, "why": "stays off after release"},
+                                 {"vector": "i(vh)", "from_s": 0.05, "to_s": 1.2, "abs_below": 0.5, "why": "a short on a 10 A breaker clears at once"}]}])
+    assert out["ok"], out["problems"]
