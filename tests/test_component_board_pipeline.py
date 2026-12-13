@@ -93,6 +93,30 @@ def test_copper_is_not_called_when_freerouting_comes_back_clean(monkeypatch, tmp
     assert res["ok"] and res["route_attempts"] == [0] and calls == [] and res.get("kicad_format") is None
 
 
+def _time_out(*a, **k):
+    from hardware_splicer.routing_engine import RoutingError
+    raise RoutingError("routing timed out")
+
+
+def test_a_freerouting_timeout_hands_the_placement_to_the_next_router(monkeypatch, tmp_path):
+    design, calls = _stub_stage(monkeypatch, tmp_path, drc_errors=0)
+    tries = []
+    monkeypatch.setattr(cbp, "route_pcb", lambda *a, **k: tries.append(1) or _time_out())
+    res = cbp.pcb_stage(design, {}, tmp_path, {"outline_mm": [0, 0, 50, 40]}, route_attempts=6)
+    assert tries == [1]  # one timeout ends the FreeRouting attempts
+    assert res["ok"] and res["kicad_format"] == "KiCad 10" and calls == [{"pour_net": "/GND"}]
+
+
+def test_a_freerouting_timeout_with_no_other_router_finishing_is_reported_not_raised(monkeypatch, tmp_path):
+    from hardware_splicer import copper_route
+    design, _ = _stub_stage(monkeypatch, tmp_path, drc_errors=0)
+    monkeypatch.setattr(cbp, "route_pcb", _time_out)
+    monkeypatch.setattr(copper_route, "route_with_copper", lambda *a, **k: {"complete": False, "error": "not configured"})
+    res = cbp.pcb_stage(design, {}, tmp_path, {"outline_mm": [0, 0, 50, 40]}, route_attempts=2)
+    assert not res["ok"] and res["pcb"] is None and res["router_error"] == "FreeRouting: routing timed out"
+    assert "FreeRouting: routing timed out" in res["problems"]
+
+
 def test_control_pins_tied_to_a_rail_are_not_judged_as_supply_pads():
     from hardware_splicer import component_board_pipeline as cbp, kicad_component_board as kb
 

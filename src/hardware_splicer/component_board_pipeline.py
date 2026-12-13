@@ -47,7 +47,7 @@ from pathlib import Path
 from typing import Any
 
 from . import kicad_component_board as kb
-from .routing_engine import resolve_kicad_python, route_pcb
+from .routing_engine import RoutingError, resolve_kicad_python, route_pcb
 
 HELPER = Path(__file__).resolve().parent / "_pcbnew_helpers" / "build_component_board.py"
 PLACER = Path(__file__).resolve().parent / "_pcbnew_helpers" / "place_free_footprints.py"
@@ -293,11 +293,19 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
     routed_path = out / "routed.kicad_pcb"
     pcb = out / f"{design.name}.kicad_pcb"
     attempts = []
+    routed, problems, drc, labels, router_error = None, [], None, None, None
     # FreeRouting differs between runs: on HS-BUS-A 5 of 14 attempts came back DRC-clean (2026-11-27), so keep the first
     # clean result of up to six
     for _ in range(max(1, route_attempts)):
-        routed = route_pcb(placed.read_text(), timeout_s=route_timeout_s, max_passes=20,
-                           project_text=placed.with_suffix(".kicad_pro").read_text())
+        try:
+            routed = route_pcb(placed.read_text(), timeout_s=route_timeout_s, max_passes=20,
+                               project_text=placed.with_suffix(".kicad_pro").read_text())
+        except RoutingError as exc:
+            # A timeout or a crash. Another FreeRouting run on the same placement is no more likely to finish (the
+            # 65-part I2C expander Pmod timed out twice at 600 s, 2026-12-13), so hand the placement to the next router.
+            router_error = f"FreeRouting: {exc}"
+            problems = problems + [router_error]
+            break
         routed_path.write_text(routed.text)
         _pcbnew("--finish", str(spec_path), str(routed_path), str(pcb))
         labels = clear_silk_labels(pcb)
@@ -307,7 +315,7 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
         attempts.append(len(problems))
         if not problems:
             break
-    routing_stats, krt = routed.stats, None
+    routing_stats, krt = (routed.stats if routed is not None else None), None
     if problems:
         # Every FreeRouting attempt left errors: KiCadRoutingTools (MIT) next, with the board's net-class widths passed
         # explicitly (its autorouter caps power nets at 0.3 mm). Its board goes through the same finish, label and DRC steps,
@@ -351,6 +359,12 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
                 "trace_current": _trace_current(copper["routed_board"], board),
                 "note": (f"FreeRouting left DRC errors in all {len(attempts)} attempts; Copper routed the same placement clean. "
                          "Its board is KiCad 10: export fabrication files with a KiCad 10 kicad-cli.")}
+    if drc is None:
+        # no router produced a board to judge
+        return {"ok": False, "stage": "pcb", "pcb": None, "routing": None, "placement": placement, "krt": krt,
+                "copper": copper, "route_attempts": attempts, "router_error": router_error, "problems": problems,
+                "note": "No router finished this placement: FreeRouting stopped, and KiCadRoutingTools and Copper did not "
+                        "produce a DRC-clean board."}
     decoupling = decoupling_report(pcb, design=design)
     far = [r for r in (decoupling or {}).get("pads", []) if r["over_limit"]]
     trace_current = _trace_current(pcb, board)
@@ -362,7 +376,7 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
                                     for net, span in ((placement or {}).get("power_net_span_mm") or {}).items() if span > 10],
             "decoupling_warnings": [f"{r['ic']} pad {r['pad']} ({r['net']}): nearest capacitor {r['nearest_cap']} is {r['distance_mm']} mm away"
                                     for r in far],
-            "route_attempts": attempts,
+            "route_attempts": attempts, "router_error": router_error,
             "drc": {g: {"errors": drc[g]["errors"], "warnings": drc[g]["warnings"]} for g in ("violations", "unconnected_items", "schematic_parity")},
             "drc_warnings": [f"{i['type']}: {'; '.join(w for w in i['where'] if w)}" for g in ("violations",) for i in drc[g]["items"]
                              if i["severity"] == "warning"],
