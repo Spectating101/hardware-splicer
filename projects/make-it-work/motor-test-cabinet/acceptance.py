@@ -45,12 +45,12 @@ def rating_rules(netlist: str) -> list[dict]:
             continue
         model = words[-1].upper()
         rating = _rating(model)
-        if rating is None or not model.startswith(("RLY_", "CONTACTOR_", "PSU_")):
+        if rating is None or not model.startswith(("RLY_", "CONTACTOR_", "PSU_", "BREAKER_", "ESTOP_", "PB_")):
             continue
         inst = words[0].lower()
         seen[inst] = min(rating, seen.get(inst, rating))
     for inst, rating in seen.items():
-        rules.append({"match": rf"\.{re.escape(inst)}\.vs(no|nc|no2|no3|out)\b", "max_abs": rating, "from_s": 1.4,
+        rules.append({"match": rf"\.{re.escape(inst)}\.vs\w*\)", "max_abs": rating, "from_s": 1.4,
                       "what": f"{inst} rated {rating:g} A"})
     rules.append({"match": r"^i\(v[gr]\d+\)$", "max_abs": 0.03, "what": "panel LED lamp, 30 mA"})
     return rules
@@ -135,6 +135,55 @@ def vent_scenario(model: str, count: int) -> dict:
     return {"name": "fans follow the door", "tran": {"step": "0.2m", "stop": 1.8}, "bench": lines + WORLD, "expect": expect}
 
 
+TIER_PORTS = " ".join(f"t{k}l t{k}n" for k in range(1, TIERS + 1))
+
+
+def mains_scenario(tier_a: float, vent_a: float, netlist: str) -> dict:
+    """The cabinet's mains distribution at full load: reset, run, E-stop, release (no restart), reset again.
+
+    Each tier output is loaded with the tier's measured mains current and the fan output with the fans' current; the
+    mains is a 220 V 60 Hz sine, so a part's steady current is checked at its peak (rating x 1.414)."""
+    lines = ["VL l_in n_in SIN(0 311 60)", "Vn n_in 0 0", "Rpe pe 0 1m",
+             "Vest estop 0 PWL(0 0 1.2 0 1.201 1 1.6 1 1.601 0)",       # E-stop pressed 1.2-1.6 s, then released
+             "Vrst reset 0 PWL(0 0 0.2 0 0.201 1 0.4 1 0.401 0 2.2 0 2.201 1 2.4 1 2.401 0)"]  # reset 0.2 s and 2.2 s
+    expect = []
+    for k in range(1, TIERS + 1):
+        lines += [f"Vt{k} t{k}l tl{k} 0", f"Rt{k} tl{k} t{k}n {220.0 / tier_a:.3f}"]
+        expect += [{"vector": f"v(t{k}l,t{k}n)", "from_s": 0.05, "to_s": 0.18, "abs_below": 10,
+                    "why": f"tier {k} without power before reset is pressed"},
+                   {"vector": f"v(t{k}l,t{k}n)", "from_s": 0.9, "to_s": 1.15, "peak_above": 0.9 * 311,
+                    "why": f"tier {k} powered at full load after reset"},
+                   {"vector": f"v(t{k}l,t{k}n)", "from_s": 1.35, "to_s": 1.6, "abs_below": 10,
+                    "why": f"tier {k} without power within 0.15 s of the E-stop"},
+                   {"vector": f"v(t{k}l,t{k}n)", "from_s": 1.8, "to_s": 2.18, "abs_below": 10,
+                    "why": f"tier {k} stays off when the E-stop is released, until reset"},
+                   {"vector": f"v(t{k}l,t{k}n)", "from_s": 2.8, "to_s": 3.0, "peak_above": 0.9 * 311,
+                    "why": f"tier {k} powered again after reset"}]
+    lines += [f"Vv vl vl1 0", f"Rv vl1 vn {220.0 / max(vent_a, 0.01):.3f}",
+              f"XDUT l_in n_in pe estop reset {TIER_PORTS} vl vn MAINS"]
+    expect.append({"vector": "v(vl,vn)", "from_s": 0.9, "to_s": 1.15, "peak_above": 0.9 * 311,
+                   "why": "fan output powered"})
+    return {"name": "mains: reset, E-stop, no restart on release", "tran": {"step": "0.1m", "stop": 3.0},
+            "bench": lines, "expect": expect}
+
+
+def mains_rules(netlist: str) -> list[dict]:
+    """Every switching or protective part in MAINS, at full load, within its rating (peak of the sine)."""
+    body = re.search(r"^\.subckt\s+MAINS\b(.*?)^\.ends", netlist, re.M | re.S | re.I)
+    rules = []
+    for line in (body.group(1) if body else "").splitlines():
+        words = line.split()
+        if not words or words[0][0].upper() != "X":
+            continue
+        rating = _rating(words[-1])
+        if rating is None:
+            continue
+        for lo, hi in ((0.9, 1.15), (2.8, 3.0)):
+            rules.append({"match": rf"\.{re.escape(words[0].lower())}\.vs\w*\)", "max_abs": rating * 1.414,
+                          "from_s": lo, "to_s": hi, "what": f"{words[0].lower()} ({words[-1].upper()}) rated {rating:g} A rms"})
+    return rules
+
+
 def _psu_power(result: dict, netlist: str) -> float:
     """Steady DC output power of the supplies in one scenario, from their output currents at 1.5 s."""
     volts = {}
@@ -158,7 +207,7 @@ def run(design_dir: Path) -> dict:
     netlist = cir_path.read_text(encoding="utf-8")
     lint = ca.lint_design(netlist)
     failures += [f"circuit: {p}" for p in lint]
-    for name in ("TIER", "VENT"):
+    for name in ("TIER", "VENT", "MAINS"):
         if not re.search(rf"^\.subckt\s+{name}\b", netlist, re.M | re.I):
             failures.append(f"circuit: no .subckt {name}")
     fans = (mj.get("electrical") or {}).get("fans") or {}
@@ -194,6 +243,13 @@ def run(design_dir: Path) -> dict:
     if rise > AIR_RISE_LIMIT_K:
         failures.append(f"ventilation: {mains_w:.0f} W of heat with {flow * 3600:.0f} m3/h (70% of rated) raises the "
                         f"air {rise:.1f} K, over {AIR_RISE_LIMIT_K:g} K")
+    fan_a = fans["count"] * ({"FAN_AC220_0A3": 0.3}.get(fans["model"]) or
+                             {"FAN_DC12_1A": 12.0, "FAN_DC24_0A5": 12.0}[fans["model"]] / eff / MAINS_V)
+    tier_a = (mains_a - fan_a) / TIERS if mains_a > fan_a else 1.0
+    mout = ca.run(cir_path, [mains_scenario(tier_a, fan_a, netlist)], rules=mains_rules(netlist))
+    failures += mout["problems"]
+    report["scenarios"].update({r["name"]: ("pass" if r["ok"] else "FAIL") for r in mout["results"]})
+    report["mains_load_per_tier_a"] = round(tier_a, 2)
     if not fans.get("airflow_source"):
         failures.append("ventilation: electrical.fans.airflow_source is missing (where the airflow figure comes from)")
 

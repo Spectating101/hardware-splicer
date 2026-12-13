@@ -33,7 +33,9 @@ HS runs your circuit in ngspice against the client's scenarios (`acceptance.py` 
   and the other tiers are unaffected (the other slots of the same tier keeping on running is better, and reported);
 - the tier's motors stop within 1 s once its air passes your over-temperature limit (90 degC in the test);
 - the fans run only while the door is closed;
-- in steady running no relay contact, contactor or supply carries more than its rating;
+- the cabinet's mains distribution powers the tiers only after a reset button is pressed; an emergency stop removes
+  power from every tier within 0.15 s, and releasing it does not bring power back until reset is pressed again;
+- in steady running no relay contact, contactor, breaker, switch or supply carries more than its rating;
 - the whole cabinet's mains current, and the air temperature rise inside it at your fans' airflow, are within the
   limits below.
 
@@ -41,11 +43,13 @@ HS runs your circuit in ngspice against the client's scenarios (`acceptance.py` 
 
 `electrical/cabinet.cir`, an ngspice netlist built only from HS's world models
 (`src/hardware_splicer/data/circuit_world/world_models.lib`: relays, contactors, supplies, PTC fuses, fuses,
-thermostats, diodes) plus resistors, capacitors and inductors. No sources, behavioural elements or bare switches:
-each part must be a part you can buy. Two subcircuits, with exactly these ports in this order:
+thermostats, breakers, emergency stop, pushbuttons, diodes) plus resistors, capacitors and inductors. No sources,
+behavioural elements or bare switches: each part must be a part you can buy. Every part that carries power, mains
+side included, must be in the netlist. Three subcircuits, with exactly these ports in this order:
 
     .subckt TIER l n pe on_a on_b temp  s1a s1b m1a m1k g1a g1k r1a r1k  ...  s20a s20b m20a m20k g20a g20k r20a r20k
     .subckt VENT l n pe door_a door_b  f1a f1k  ...  fNa fNk
+    .subckt MAINS l_in n_in pe estop reset  t1l t1n  t2l t2n  t3l t3n  t4l t4n  t5l t5n  vl vn
 
 - `l n pe`: the mains (the test uses 220 V 60 Hz; say in `machine.json` if you wire for 110 V).
 - `on_a on_b`: the tier's start/stop switch, a contact HS closes and opens (wire it as you choose).
@@ -55,6 +59,9 @@ each part must be a part you can buy. Two subcircuits, with exactly these ports 
   (HS attaches `LAMP_LED12` lamps there, anode `a`).
 - `door_a door_b`: the door switch, closed while the door is closed. `fJa fJk`: fan J (HS attaches the fan model you
   name in `machine.json`).
+- `MAINS`: the cabinet's mains entry and distribution. `l_in n_in pe` is the incoming 220 V supply; `tKl tKn` feeds
+  tier K's `l n` and `vl vn` feeds `VENT`'s (HS loads each with that tier's measured current, and the fans').
+  `estop` and `reset` drive the press input of your `ESTOP_*` and `PB_*` parts (1 V = pressed).
 
 ### Limits
 
