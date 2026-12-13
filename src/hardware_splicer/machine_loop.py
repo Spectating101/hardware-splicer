@@ -29,7 +29,9 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Callable
 
-REPO = Path(__file__).resolve().parents[2]
+from .state_paths import repo_root
+
+REPO = repo_root()
 DEFAULT_ROUNDS = 5
 FEEDBACK_LINES = 40
 Designer = Callable[[Path, str], dict]
