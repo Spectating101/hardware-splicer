@@ -10,6 +10,7 @@
 
 .model HS_SW_LOGIC sw vt=0.5 vh=0.05 ron=0.005 roff=1e9
 .model HS_SW_OPENS sw vt=0.5 vh=0.05 ron=1e9 roff=0.002
+.model HS_SW_AUX_OPENS sw vt=0.5 vh=0.05 ron=1e9 roff=0.05
 .model HS_D_LED d is=1e-18 n=2 rs=5
 .model HS_D_GEN d is=1e-12 n=1.8 rs=0.02
 
@@ -279,7 +280,7 @@ S1 a1 t1 trm 0 HS_SW_OPENS
 S2 a2 t2 trm 0 HS_SW_OPENS
 S3 a3 t3 trm 0 HS_SW_OPENS
 Vsx x1 ax 0
-S4 ax x2 trm 0 HS_SW_OPENS
+S4 ax x2 trm 0 HS_SW_AUX_OPENS
 .ends
 .subckt MPCB_3P_6A3 l1 l2 l3 t1 t2 t3 x1 x2
 Vs1 l1 a1 0
@@ -295,7 +296,7 @@ S1 a1 t1 trm 0 HS_SW_OPENS
 S2 a2 t2 trm 0 HS_SW_OPENS
 S3 a3 t3 trm 0 HS_SW_OPENS
 Vsx x1 ax 0
-S4 ax x2 trm 0 HS_SW_OPENS
+S4 ax x2 trm 0 HS_SW_AUX_OPENS
 .ends
 .subckt MPCB_3P_10A l1 l2 l3 t1 t2 t3 x1 x2
 Vs1 l1 a1 0
@@ -311,7 +312,7 @@ S1 a1 t1 trm 0 HS_SW_OPENS
 S2 a2 t2 trm 0 HS_SW_OPENS
 S3 a3 t3 trm 0 HS_SW_OPENS
 Vsx x1 ax 0
-S4 ax x2 trm 0 HS_SW_OPENS
+S4 ax x2 trm 0 HS_SW_AUX_OPENS
 .ends
 .subckt MPCB_3P_16A l1 l2 l3 t1 t2 t3 x1 x2
 Vs1 l1 a1 0
@@ -327,7 +328,7 @@ S1 a1 t1 trm 0 HS_SW_OPENS
 S2 a2 t2 trm 0 HS_SW_OPENS
 S3 a3 t3 trm 0 HS_SW_OPENS
 Vsx x1 ax 0
-S4 ax x2 trm 0 HS_SW_OPENS
+S4 ax x2 trm 0 HS_SW_AUX_OPENS
 .ends
 * Contactor with a 220 VAC coil (about 10 VA): pulls in above 75% of 220 V rms, drops out below 30% (the coil voltage
 * is averaged over about 10 ms, so it holds through the zero crossings). Three NO poles.
