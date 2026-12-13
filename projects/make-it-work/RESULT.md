@@ -1,6 +1,6 @@
 # Make it work: HS designs commercially requested machines to a passing simulation
 
-Three real requests from Taiwan's Tasker (出任務) board, each posed to HS as a job: the client's words, what the
+Five real requests from Taiwan's Tasker (出任務) board, each posed to HS as a job: the client's words, what the
 machine must do, and an acceptance suite that runs the design in simulation. HS's loop (`machine_loop`) gives a
 designer (Gemini 4 Hydrogen through the owner's flat-rate agy CLI, file tools only, in a clean workspace) the brief,
 runs the suite on what it writes, sends back only what failed, and repeats until the suite passes. No paid API was
@@ -14,6 +14,8 @@ against broken variants of it, each of which the suite catches in the check that
 | Five-tier DC motor test cabinet, 100 x 12 V 2 A (NT$395,000) | 3, then 1 after the mains test was added | 7/7 circuit scenarios, mains 14.4 A, air rise 8.0 K | NT$383,250 (parts NT$163,162) | 6 of 6 |
 | Memory-module handler: pick, socket, test, sort (NT$200,000) | 2 | 2/2 firmware runs, every module where it belongs, 18 s a module | NT$145,000 (parts NT$23,915) | 6 of 6 |
 | 2-tonne electric lift, 1 m offset, 2 m stroke (NT$1,500,000) | 2, then 1 each after the overload and arm tests were added | 8/8 control scenarios; screw, motor, brake, mast, arms, welds, guides and anchors within limits | NT$1,180,000 (parts NT$318,930) | 6 of 6, plus 2 for overload and 3 for the arms |
+| Water-heater load-sharing panel, 6 x 4 kW, at most 2 at once (NT$120,000-150,000) | 4 (brief lacked the library path), then 2 | 3/3 program scenarios, 4/4 panel scenarios | NT$125,601 incl. tax (parts NT$35,620), 12 months warranty | 6 of 6 |
+| Horizontal 3-axis pick-and-place arm (NT$100,000) | 2, then 1 after the labour check was added | both start poses: 6 parts moved in 77 s, 25 mm from the column at worst, torque, bearings, repeatability 0.085 mm | NT$97,670 (parts NT$73,670) | 6 of 6 |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
 
@@ -66,6 +68,54 @@ breaker and wired its auxiliary contact into the safety chain in one round. A se
 unchecked; with that check added (and caught on arms too small, welds too thin, a reach understated) the design's
 H200 SM490 arms come out at 57 MPa against 195 allowed, root welds 44 MPa against 147, 0.5 mm deflection.
 
+## Water-heater panel (`heater-panel/`)
+
+Picked from the atlas's function-market data as the most frequent paying machine-control request (about five
+control-panel posts a month on Tasker plus about 17 on PRO360). Six rental suites, at most two heaters heating at once, the
+rest paused, queued and resumed in order. The client's rules document was not public, so the brief states HS's
+reading of it. The controller is an ATmega2560 industrial controller (Controllino MEGA class), because HS can run
+that program in a simulated chip and cannot run LOGO! or ladder logic.
+
+The program runs against six simulated heaters: each heats only while its thermostat calls and its contactor is
+closed, its current-sensor input follows 0.3 s later, and it stops calling once it has had the heat it needs
+(`firmware_sim` gates, added for this job). Scenarios: calls one after another, power returning with all six calling,
+a paused heater whose thermostat stops calling, and the limit set to one and back to two over USB. HS checks that the
+limit is exceeded only during a hand-over of at most 1.5 s, that no calling heater waits while a slot is free, that
+paused heaters resume first-paused-first, that no contactor switches more than 12 times a minute, and that every
+heater gets all its heat. The panel runs in ngspice on a 220 V feed: two heaters on, a contactor closed on an open
+thermostat, a short at one heater (cleared within 0.1 s), and the controller failing with all six on (the 50 A main
+breaker opens within 5 s), with every breaker at most 80% loaded in steady running.
+
+The designer's program passed every program scenario in its first round: a FIFO queue, a resumed heater that draws
+no current within 0.8 s gives up its turn, the limit and timings settable over USB and kept in EEPROM. The panel
+failed four rounds because the brief named the parts library without its path, so the designer guessed pin orders
+(a contactor coil across the mains, its second contact shorting the 24 V output). With the path in the brief, and
+HS's loop now listing its reference files in every prompt, it passed in two more rounds: 50 A main, 10 A control
+breaker and 24 V supply, and per heater a 25 A breaker, a 24 V DC two-pole contactor with a flyback diode, and a
+current relay feeding the controller. The quote itemises panel building, programming, documents and the licensed
+electrician's installation and commissioning (NT$84,000 of labour) and excludes the field wiring, as asked.
+
+## Pick-and-place arm (`planar-arm/`)
+
+The client's files were private; the brief assumes a SCARA-type arm moving six 0.8 kg blocks from one row of nests
+to another, each turned a quarter turn, around a 40 mm column of the client's machine, within 90 s, 0.1 mm
+repeatable, starting from wherever it was left. The program runs in a simulated chip; HS rebuilds the arm's pose every
+10 ms from the joint traces and the link lengths, follows each part by the gripper's changes, checks every link and
+the tool against the column at every moment, and checks each joint's measured speed and acceleration against the
+design's claims. From the design's numbers it checks each joint's torque at speed (the stepper model `linear_axis`
+uses, now public as `available_torque`) against the inertia beyond it, the bearings' moment, and repeatability. The
+simulator now records where each joint rests and restarts (it used to keep a point only every 0.1 degree, up to 1 mm
+at the grip point).
+
+The design: 280 and 230 mm links, Leaderdrive strain-wave reducers (50:1) on NEMA 17, 14 and 11 steppers, THK
+crossed-roller bearings at the shoulder and elbow, an AirTAC pneumatic gripper, an Arduino Mega with Leadshine
+drivers; the program homes the elbow first (folding the arm clear of the column), seeks, backs off and creeps onto
+each switch, and plans every move around the column. It passed in two rounds. Reading it by hand showed the quote
+equal to the parts, with no labour; the suite now requires 40 hours at NT$600 an hour above the parts. The designer
+added exactly that: NT$97,670. That is the economic finding: at 0.1 mm repeatability the reducers alone cost about
+NT$37,000, and the client's NT$100,000 covers parts and labour at cost with nothing left for margin or warranty.
+Relaxing the repeatability to what planetary gearboxes give (about 0.9 mm here) is the lever on price.
+
 ## What the simulations do not cover
 
 - Prices come from the designer and are spot-checked only (for example, Mean Well RSP-750-12 near NT$4,000 to
@@ -77,4 +127,10 @@ H200 SM490 arms come out at 57 MPa against 195 allowed, root welds 44 MPa agains
 - The cabinet: motor fixtures and sheet metal exist as drawings and descriptions, not CAD.
 - The lift: the base plate's bending, the carriage frame other than its arms, and the mast's own welds are not
   checked; part numbers such as the Shihlin motor breaker are the designer's and are not verified.
+- The panel: the current relay and contactor part numbers and their prices (for example a 24 V DC two-pole
+  contactor at NT$620) are the designer's and are not verified; site wiring and the heaters themselves are not
+  simulated.
+- The arm: the strain-wave reducers' low efficiency at light load and their no-load running torque are not
+  modelled beyond the efficiency the design states; the links and housings exist as a description and a top view,
+  not CAD; the gripper's grip on the part and air supply are not simulated.
 - Nothing has been built or tested on a bench.
