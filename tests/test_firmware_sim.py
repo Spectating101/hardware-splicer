@@ -139,3 +139,29 @@ def test_arduino_pin_numbers_map_to_the_chip_ports():
     assert firmware_sim.arduino_port("arduino:avr:uno", 13) == "B5"
     assert firmware_sim.arduino_port("arduino:avr:uno", "A2") == "C2"
     assert firmware_sim.arduino_port("arduino:avr:uno", 20) is None
+
+
+ECHO = r"""
+// switch the load on (A0) for 1 s, off for 1 s, on again; copy the current sensor (A1) to an indicator (A2)
+const int LOAD=A0, SENSE=A1, LAMP=A2;
+void setup(){ pinMode(LOAD,OUTPUT); pinMode(SENSE,INPUT); pinMode(LAMP,OUTPUT); digitalWrite(LOAD,HIGH); }
+void loop(){
+  unsigned long t=millis();
+  digitalWrite(LOAD, (t < 1000 || t >= 2000) ? HIGH : LOW);
+  digitalWrite(LAMP, digitalRead(SENSE));
+}
+"""
+
+
+@needs_tools
+def test_a_gated_sensor_sees_the_load_only_while_switched_on_and_demanding(tmp_path):
+    d = tmp_path / "echo"
+    d.mkdir()
+    (d / "echo.ino").write_text(ECHO)
+    spec = {"sketch": str(d / "echo.ino"), "fqbn": "arduino:avr:uno", "seconds": 3.5, "pins": {"lamp": "C2"},
+            "gates": [{"in": "C1", "out": "C0", "delay_s": 0.1, "demand": [[0, 1], [2.5, 0]]}],
+            "expect": [{"pin": "lamp", "at_s": 0.5, "level": 1}, {"pin": "lamp", "at_s": 1.05, "level": 1},
+                       {"pin": "lamp", "at_s": 1.5, "level": 0}, {"pin": "lamp", "at_s": 2.3, "level": 1},
+                       {"pin": "lamp", "at_s": 3.0, "level": 0}]}
+    out = firmware_sim.simulate(spec)
+    assert out["ok"], (out["problems"], out.get("uart"))

@@ -16,6 +16,9 @@
  *   reactions: ';' list of IN<OUT:delay_s:v1/v2/..., another device answering the firmware: each time output pin OUT
  *           rises, input pin IN takes the next value of the list after delay_s (the last value repeats), and goes back
  *           to 0 when OUT falls (a tester's PASS line answering a START line)
+ *   gates:  ';' list of IN&OUT:delay_s:t0=v0/t1=v1/..., a sensor that sees a load only while the firmware switches it
+ *           on: input IN reads OUT's level AND the scripted demand (a heater's thermostat calling for heat), delay_s
+ *           after either changes (a current sensor's response time)
  * Output (stdout, JSON): {"uart": "...", "pins": {name: {"rises": [t_s...] (capped), "rise_count": n,
  *                         "states": [[t_s, level]...] (capped)}}, "seconds": s}
  */
@@ -94,6 +97,18 @@ typedef struct {
 } react_t;
 static react_t reacts[MAX_REACT];
 static int n_reacts;
+
+#define MAX_GATES 16
+typedef struct {
+	char in_port, out_port;
+	int in_bit, out_bit, n, out_level, pending, applied;
+	double delay, since;
+	double t[MAX_EVENTS];
+	int v[MAX_EVENTS];
+	avr_irq_t *in_irq;
+} gate_t;
+static gate_t gates[MAX_GATES];
+static int n_gates;
 static int n_inputs;
 
 static double now_s(void) { return (double)avr->cycle / (double)avr->frequency; }
@@ -200,6 +215,32 @@ static void react_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 		avr_cycle_timer_cancel(avr, react_fire, r);
 		avr_raise_irq(r->in_irq, 0);
 	}
+}
+
+static void gate_out_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	((gate_t *)param)->out_level = value ? 1 : 0;
+}
+
+static avr_cycle_count_t gate_tick(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	double now = now_s();
+	for (int i = 0; i < n_gates; i++) {
+		gate_t *g = &gates[i];
+		int demand = 0;
+		for (int k = 0; k < g->n && g->t[k] <= now; k++)
+			demand = g->v[k];
+		int target = g->out_level && demand;
+		if (target != g->pending) {
+			g->pending = target;
+			g->since = now;
+		}
+		if (g->applied != g->pending && now - g->since >= g->delay) {
+			g->applied = g->pending;
+			avr_raise_irq(g->in_irq, g->applied);
+		}
+	}
+	return when + av->frequency / 2000;
 }
 
 /* Send the script one byte at a time, about one byte time apart at 115200 baud, once each line's time has come. */
@@ -358,6 +399,30 @@ int main(int argc, char **argv)
 			avr_raise_irq(r->in_irq, 0);
 			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(r->out_port), r->out_bit), react_hook, r);
 		}
+	}
+
+	if (argc > 10 && argv[10][0]) {
+		char *gspec = strdup(argv[10]);
+		char *save = NULL;
+		for (char *tok = strtok_r(gspec, ";", &save); tok && n_gates < MAX_GATES; tok = strtok_r(NULL, ";", &save)) {
+			gate_t *g = &gates[n_gates];
+			char in[4] = {0}, out[4] = {0}, evs[512] = {0};
+			if (sscanf(tok, "%3[^&]&%3[^:]:%lf:%511s", in, out, &g->delay, evs) != 4) {
+				fprintf(stderr, "bad gate spec %s\n", tok);
+				return 2;
+			}
+			n_gates++;
+			g->in_port = in[0]; g->in_bit = atoi(in + 1); g->out_port = out[0]; g->out_bit = atoi(out + 1);
+			char *save2 = NULL;
+			for (char *ev = strtok_r(evs, "/", &save2); ev && g->n < MAX_EVENTS; ev = strtok_r(NULL, "/", &save2)) {
+				double t; int v;
+				if (sscanf(ev, "%lf=%d", &t, &v) == 2) { g->t[g->n] = t; g->v[g->n++] = v; }
+			}
+			g->in_irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(g->in_port), g->in_bit);
+			avr_raise_irq(g->in_irq, 0);
+			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(g->out_port), g->out_bit), gate_out_hook, g);
+		}
+		avr_cycle_timer_register(avr, 1, gate_tick, NULL);
 	}
 
 	uint32_t flags = 0;
