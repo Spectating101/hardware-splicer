@@ -3,6 +3,7 @@
 * part carries a 0 V sense source (named vs*) so its current can be checked against its rating.
 *
 * Conventions
+*   supplies: output on while the input is above 85 V rms (averaged over about 10 ms: about 20 ms hold-up)
 *   temperature nodes: 1 V = 100 degC (0.6 V = 60 degC)
 *   relay/contactor contacts: COM, NO, NC; contact current is i(v.<instance path>.vsno) / .vsnc
 *   protective parts latch open when they trip and stay open while their supply is applied (a fuse: for good)
@@ -67,35 +68,50 @@ S3 a3 t3 ctlm 0 HS_SW_LOGIC
 * at 105% of rating (the output voltage folds back past it). Output current: i(v.<path>.vsout).
 .subckt PSU_12V_50A l n vp vn
 Rin l n 100k
-Vref r vn 12
+Bsq sq 0 V = v(l,n)*v(l,n)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bref r vn V = sqrt(abs(v(sqf))) > 85 ? 12 : 0
 Blim r q I = min(max(v(r,q)/0.002, -1), 52.5)
 Vsout q vp 0
 Cout vp vn 1m
 .ends
 .subckt PSU_12V_30A l n vp vn
 Rin l n 100k
-Vref r vn 12
+Bsq sq 0 V = v(l,n)*v(l,n)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bref r vn V = sqrt(abs(v(sqf))) > 85 ? 12 : 0
 Blim r q I = min(max(v(r,q)/0.002, -1), 31.5)
 Vsout q vp 0
 Cout vp vn 1m
 .ends
 .subckt PSU_24V_10A l n vp vn
 Rin l n 100k
-Vref r vn 24
+Bsq sq 0 V = v(l,n)*v(l,n)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bref r vn V = sqrt(abs(v(sqf))) > 85 ? 24 : 0
 Blim r q I = min(max(v(r,q)/0.002, -1), 10.5)
 Vsout q vp 0
 Cout vp vn 470u
 .ends
 .subckt PSU_24V_5A l n vp vn
 Rin l n 100k
-Vref r vn 24
+Bsq sq 0 V = v(l,n)*v(l,n)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bref r vn V = sqrt(abs(v(sqf))) > 85 ? 24 : 0
 Blim r q I = min(max(v(r,q)/0.002, -1), 5.25)
 Vsout q vp 0
 Cout vp vn 470u
 .ends
 .subckt PSU_12V_5A l n vp vn
 Rin l n 100k
-Vref r vn 12
+Bsq sq 0 V = v(l,n)*v(l,n)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bref r vn V = sqrt(abs(v(sqf))) > 85 ? 12 : 0
 Blim r q I = min(max(v(r,q)/0.002, -1), 5.25)
 Vsout q vp 0
 Cout vp vn 470u
