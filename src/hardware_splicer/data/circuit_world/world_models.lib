@@ -261,6 +261,74 @@ Ctr trm 0 1u
 S1 a lo trm 0 HS_SW_OPENS
 S2 b no trm 0 HS_SW_OPENS
 .ends
+* Three-pole motor-protective circuit breaker (MPCB), set to the motor's full-load current: the thermal part trips
+* when the current stays above 1.2x the setting (I^2 integrator, 120 s time constant: about 5 s at 6x, a locked
+* rotor; class 10 territory), the magnetic part at once above 13x; it stays open. Ports: three lines in, three out,
+* and an auxiliary NO contact x1-x2 (closed while the breaker is on, rated 10 A) for the control circuit.
+.subckt MPCB_3P_4A l1 l2 l3 t1 t2 t3 x1 x2
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = (i(Vs1)*i(Vs1) + i(Vs2)*i(Vs2) + i(Vs3)*i(Vs3))/3
+Cth th 0 120
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 23.04 || abs(i(Vs1)) > 73.5 || abs(i(Vs2)) > 73.5 || abs(i(Vs3)) > 73.5 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
+Vsx x1 ax 0
+S4 ax x2 trm 0 HS_SW_OPENS
+.ends
+.subckt MPCB_3P_6A3 l1 l2 l3 t1 t2 t3 x1 x2
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = (i(Vs1)*i(Vs1) + i(Vs2)*i(Vs2) + i(Vs3)*i(Vs3))/3
+Cth th 0 120
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 57.15 || abs(i(Vs1)) > 115.8 || abs(i(Vs2)) > 115.8 || abs(i(Vs3)) > 115.8 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
+Vsx x1 ax 0
+S4 ax x2 trm 0 HS_SW_OPENS
+.ends
+.subckt MPCB_3P_10A l1 l2 l3 t1 t2 t3 x1 x2
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = (i(Vs1)*i(Vs1) + i(Vs2)*i(Vs2) + i(Vs3)*i(Vs3))/3
+Cth th 0 120
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 144.00 || abs(i(Vs1)) > 183.8 || abs(i(Vs2)) > 183.8 || abs(i(Vs3)) > 183.8 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
+Vsx x1 ax 0
+S4 ax x2 trm 0 HS_SW_OPENS
+.ends
+.subckt MPCB_3P_16A l1 l2 l3 t1 t2 t3 x1 x2
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = (i(Vs1)*i(Vs1) + i(Vs2)*i(Vs2) + i(Vs3)*i(Vs3))/3
+Cth th 0 120
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 368.64 || abs(i(Vs1)) > 294.1 || abs(i(Vs2)) > 294.1 || abs(i(Vs3)) > 294.1 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
+Vsx x1 ax 0
+S4 ax x2 trm 0 HS_SW_OPENS
+.ends
 * Contactor with a 220 VAC coil (about 10 VA): pulls in above 75% of 220 V rms, drops out below 30% (the coil voltage
 * is averaged over about 10 ms, so it holds through the zero crossings). Three NO poles.
 .subckt CONTACTOR_220VAC_25A cp cn l1 t1 l2 t2 l3 t3
