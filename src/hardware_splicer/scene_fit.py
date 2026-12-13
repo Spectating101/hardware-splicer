@@ -201,6 +201,21 @@ def analyse(glb: Path, parts_path: Path, near: float = NEAR_MM) -> dict:
     if open_parts:
         result["not_computed"].append({"what": "overlap volume", "parts": open_parts,
                                        "why": "open mesh (not a closed solid), so it has no volume"})
+        # A mesh with no boundary edge can still fail the closed test when an edge is shared by more than two faces:
+        # two regions of the body meet only along a line (a knife edge with no material). Name it; a CAD kernel may
+        # still call such a solid valid, and a printer cannot make it.
+        for b in bodies:
+            if b["solid"]:
+                continue
+            counts = np.unique(b["mesh"].edges_sorted, axis=0, return_counts=True)
+            shared = counts[0][counts[1] > 2]
+            if len(counts[1]) and not np.any(counts[1] == 1) and len(shared):
+                pts = b["mesh"].vertices[shared.ravel()]
+                result["not_computed"].append({
+                    "what": "knife edge", "parts": [b["part"]["part_id"]],
+                    "why": f"{len(shared)} mesh edges are shared by more than two faces: two regions of the body meet "
+                           "only along a line, with no material between them (a zero-thickness joint)",
+                    "near_mm": [[round(float(v), 1) for v in pts.min(axis=0)], [round(float(v), 1) for v in pts.max(axis=0)]]})
     manifold_available = True
     try:
         import manifold3d  # noqa: F401

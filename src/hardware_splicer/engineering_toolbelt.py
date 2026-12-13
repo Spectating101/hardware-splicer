@@ -522,6 +522,12 @@ def _step_fit(args, project):
     s = res["summary"]
     overlaps = [p for p in (res.get("fit") or {}).get("pairs", []) if p.get("kind") == "overlap"]
     problems = [f"{p['a']} overlaps {p['b']} by {p.get('overlap_mm3')} mm3" for p in overlaps]
+    for gap in (res.get("fit") or {}).get("not_computed", []):
+        if gap.get("what") == "knife edge":
+            problems.append(f"{gap['parts'][0]} has a knife edge near {gap.get('near_mm')} mm: {gap['why']}")
+        elif gap.get("what") == "overlap volume":
+            problems.append(f"overlaps not measured for {', '.join(gap['parts'])}: {gap['why']} "
+                            "(a part touching only these can show as loose)")
     return _envelope(True, f"{s['parts']} parts, {s['overlaps']} overlaps, {s['tight']} tight gaps, {s['loose']} loose parts, size {s.get('size_mm')} mm",
                      res, problems=problems, boundary=res["claim_boundary"])
 
