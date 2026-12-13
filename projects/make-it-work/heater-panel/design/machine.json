@@ -1,0 +1,151 @@
+{
+  "project": "桃園區套房熱水器負載分配控制盤 (Taoyuan 6-Suite Water Heater Load-Sharing Control Panel)",
+  "controller": {
+    "part": "Controllino MEGA (ATmega2560 Industrial PLC, 24V I/O, DIN-Rail)",
+    "sketch": "firmware/heater_load_share/heater_load_share.ino",
+    "fqbn": "arduino:avr:mega",
+    "outputs": [2, 3, 4, 5, 6, 7],
+    "sense": [54, 55, 56, 57, 58, 59]
+  },
+  "bom": [
+    {
+      "part": "Industrial PLC Controller (ATmega2560, 24V Digital I/O)",
+      "maker": "Controllino (CON-TEC)",
+      "part_number": "100-200-00 (Controllino MEGA)",
+      "qty": 1,
+      "unit_price_ntd": 15200,
+      "source": "Mouser Electronics Taiwan (mouser.tw)"
+    },
+    {
+      "part": "Main Molded-Case / DIN Circuit Breaker 2P 50A",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "BH 2P 50A (5kA)",
+      "qty": 1,
+      "unit_price_ntd": 260,
+      "source": "振宇五金 / 台灣電料通路"
+    },
+    {
+      "part": "Heater Branch Circuit Breaker 2P 25A",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "BHA 2P 25A C25",
+      "qty": 6,
+      "unit_price_ntd": 220,
+      "source": "台灣水電材料行 / 振宇五金"
+    },
+    {
+      "part": "Control PSU Branch Circuit Breaker 2P 10A",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "BHA 2P 10A C10",
+      "qty": 1,
+      "unit_price_ntd": 210,
+      "source": "台灣水電材料行 / 振宇五金"
+    },
+    {
+      "part": "2-Pole Magnetic Contactor 25A, 24VDC Coil",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "SD-P21 DC24V",
+      "qty": 6,
+      "unit_price_ntd": 620,
+      "source": "台灣電機材料行 / 士林電機經銷商"
+    },
+    {
+      "part": "AC Current Sensing Relay (0.5-50A Adjustable, NO Dry Contact)",
+      "maker": "Autonics / Congri",
+      "part_number": "SCM-C30-N (CTR_AC_2A)",
+      "qty": 6,
+      "unit_price_ntd": 750,
+      "source": "RS Components Taiwan / 台灣自控材料行"
+    },
+    {
+      "part": "DIN-Rail 24VDC Power Supply (24V 5A 120W)",
+      "maker": "MEAN WELL (明緯)",
+      "part_number": "DR-120-24",
+      "qty": 1,
+      "unit_price_ntd": 950,
+      "source": "明緯台灣經銷商 / Mouser Taiwan"
+    },
+    {
+      "part": "Contactor Coil Flyback Diode 1N4007 (1000V 1A)",
+      "maker": "Taiwan Semiconductor (TSC)",
+      "part_number": "1N4007",
+      "qty": 6,
+      "unit_price_ntd": 5,
+      "source": "DigiKey Taiwan / 光華電子材料行"
+    },
+    {
+      "part": "DIN-Rail Terminal Blocks (Power 10mm2/6mm2, Control 2.5mm2, PE)",
+      "maker": "Dinkle (町洋企業)",
+      "part_number": "DK10N / DK6N / DK2.5N / DK6N-PE Set",
+      "qty": 1,
+      "unit_price_ntd": 1800,
+      "source": "町洋台灣經銷商 / RS Components Taiwan"
+    },
+    {
+      "part": "IP54 Steel Wall-Mount Control Enclosure (500 x 600 x 200 mm) w/ Backplate",
+      "maker": "Taian Sheet Metal (台灣電控箱體)",
+      "part_number": "WP-506020-IP54",
+      "qty": 1,
+      "unit_price_ntd": 4200,
+      "source": "桃園在地配電盤電料行"
+    },
+    {
+      "part": "22mm LED Pilot Indicators 24VDC (1x Green Power, 6x Amber Heater Active)",
+      "maker": "TEND (天得科技)",
+      "part_number": "TN2L-22E-24D",
+      "qty": 7,
+      "unit_price_ntd": 90,
+      "source": "天得經銷商 / 台灣電機材料行"
+    },
+    {
+      "part": "Internal Wiring, Copper Busbar, DIN Rails, Slotted Ducts, Lugs & Markers",
+      "maker": "Pacific Electric Wire & Cable (太平洋電纜 / 台灣電料)",
+      "part_number": "XLPE 14mm2 / 5.5mm2 / UL1007 0.75mm2 Lot",
+      "qty": 1,
+      "unit_price_ntd": 2800,
+      "source": "台灣水電材料行"
+    }
+  ],
+  "quote": {
+    "currency": "NTD",
+    "items": [
+      {
+        "item": "控制盤硬體材料費 (Control Panel BOM Hardware)",
+        "amount_ntd": 35620
+      },
+      {
+        "item": "控制盤機構加工、盤內配線與出廠模擬測試 (Panel Assembly, Internal Wiring & Factory Test)",
+        "amount_ntd": 24000
+      },
+      {
+        "item": "PLC 負載分配控制程式撰寫與 USB 序列參數調整介面 (Firmware Engineering & Serial Tuning)",
+        "amount_ntd": 22000
+      },
+      {
+        "item": "工程技術文件（電路配線圖、盤面配置圖、參數手冊、試車驗收程序書）(Engineering Docs)",
+        "amount_ntd": 6000
+      },
+      {
+        "item": "桃園區現場掛盤安裝、一次/二次側端接與合格電匠現場試車驗收 (On-Site Installation & Commissioning by Licensed Electrician)",
+        "amount_ntd": 32000
+      }
+    ],
+    "subtotal_ntd": 119620,
+    "tax_5pct_ntd": 5981,
+    "total_ntd": 125601,
+    "warranty_months": 12,
+    "warranty_terms": "自現場試車驗收合格日起保固 12 個月（非天災雷擊、人為改線或超載所致之控制盤硬體與程式異常免費檢修更換）。",
+    "excludes": [
+      "各間套房電熱水器至控制盤間之現場電源線與管槽拉設施工（拉線另計，可由貴方配合水電施作或現場會勘後另行報價）",
+      "現場牆面打鑿、洗孔與泥作修補",
+      "既有台電表後 50A 總電源幹線與接地極之增設或升壓工程"
+    ]
+  },
+  "qualifications_and_cases": {
+    "installer_qualification": "由具備乙級／丙級室內配線技術士（合格電匠）及合格電器承裝業資格工程人員到桃園現場施工與會同試車。",
+    "similar_cases": [
+      "中壢區中原大學周邊 8 間出租套房電熱水器輪流加熱控制盤（220V 4kW x 8，限制同時 3 台，含電流感測與序號排程）",
+      "桃園龜山工業區員工宿舍 6 迴路電熱水爐負載限制盤（主開關 50A 防跳脫控制，運作穩定逾 2 年）",
+      "新竹市東區透天套房 10 戶儲熱式熱水器分時錯峰排隊控制盤（含可調上限參數與現場試車驗收）"
+    ]
+  }
+}

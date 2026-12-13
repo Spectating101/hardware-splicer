@@ -1,0 +1,102 @@
+* Water-Heater Load-Sharing Control Panel (220 V 60 Hz, 50 A Feed, 6 x 4 kW Heaters)
+* Built exclusively from world_models.lib components plus resistors and diodes.
+* NOTE: world_models.lib is included externally by the simulator; do not .include it here.
+* NOTE: Pin orderings per world_models.lib:
+*       BREAKER_2P_*: li ni lo no
+*       PSU_24V_5A: l n vp vn
+*       CONTACTOR_2P_24VDC_25A: cp cn l1 t1 l2 t2
+*       CTR_AC_2A: a b c d
+*       DIODE_1N4007: a k
+
+.subckt PANEL l n pe p24 v0 q1 q2 q3 q4 q5 q6 i1 i2 i3 i4 i5 i6 h1l h1n h2l h2n h3l h3n h4l h4n h5l h5n h6l h6n
+
+* --- Main Incoming Breaker (2P 50 A) ---
+* Steady load (2 heaters + PSU) ~= 36.5 A <= 40 A (80% of 50 A).
+* Fault load (controller failure, all 6 heaters) ~= 109 A > 2x In -> trips < 5 s.
+XMB l n l_bus n_bus BREAKER_2P_50A
+R_REF_LBUS l_bus pe 1Meg
+R_REF_NBUS n_bus pe 1Meg
+
+* --- Control Power Branch (2P 10 A Breaker + 24 VDC PSU) ---
+XCB_PSU l_bus n_bus l_psu n_psu BREAKER_2P_10A
+R_REF_LPSU l_psu pe 1Meg
+R_REF_NPSU n_psu pe 1Meg
+XPSU l_psu n_psu p24 v0 PSU_24V_5A
+
+* Reference 0 V DC (v0) and switched AC islands to protective earth via 1 MOhm
+* so open 2-pole breakers/contactors do not leave floating-node singularities in ngspice.
+R_PE_REF v0 pe 1Meg
+
+* --- Heater 1 Branch (220 V, 4 kW = 18.18 A <= 80% of 25 A) ---
+XBK1 l_bus n_bus l_bk1 n_bk1 BREAKER_2P_25A
+R_REF_LBK1 l_bk1 pe 1Meg
+R_REF_NBK1 n_bk1 pe 1Meg
+XK1  q1 v0 l_bk1 l_ct1 n_bk1 h1n CONTACTOR_2P_24VDC_25A
+XFLY1 v0 q1 DIODE_1N4007
+R_QPD1 q1 v0 100k
+XCT1 l_ct1 h1l p24 i1 CTR_AC_2A
+R_IPD1 i1 v0 100k
+R_REF_H1L h1l pe 1Meg
+R_REF_H1N h1n pe 1Meg
+
+* --- Heater 2 Branch ---
+XBK2 l_bus n_bus l_bk2 n_bk2 BREAKER_2P_25A
+R_REF_LBK2 l_bk2 pe 1Meg
+R_REF_NBK2 n_bk2 pe 1Meg
+XK2  q2 v0 l_bk2 l_ct2 n_bk2 h2n CONTACTOR_2P_24VDC_25A
+XFLY2 v0 q2 DIODE_1N4007
+R_QPD2 q2 v0 100k
+XCT2 l_ct2 h2l p24 i2 CTR_AC_2A
+R_IPD2 i2 v0 100k
+R_REF_H2L h2l pe 1Meg
+R_REF_H2N h2n pe 1Meg
+
+* --- Heater 3 Branch ---
+XBK3 l_bus n_bus l_bk3 n_bk3 BREAKER_2P_25A
+R_REF_LBK3 l_bk3 pe 1Meg
+R_REF_NBK3 n_bk3 pe 1Meg
+XK3  q3 v0 l_bk3 l_ct3 n_bk3 h3n CONTACTOR_2P_24VDC_25A
+XFLY3 v0 q3 DIODE_1N4007
+R_QPD3 q3 v0 100k
+XCT3 l_ct3 h3l p24 i3 CTR_AC_2A
+R_IPD3 i3 v0 100k
+R_REF_H3L h3l pe 1Meg
+R_REF_H3N h3n pe 1Meg
+
+* --- Heater 4 Branch ---
+XBK4 l_bus n_bus l_bk4 n_bk4 BREAKER_2P_25A
+R_REF_LBK4 l_bk4 pe 1Meg
+R_REF_NBK4 n_bk4 pe 1Meg
+XK4  q4 v0 l_bk4 l_ct4 n_bk4 h4n CONTACTOR_2P_24VDC_25A
+XFLY4 v0 q4 DIODE_1N4007
+R_QPD4 q4 v0 100k
+XCT4 l_ct4 h4l p24 i4 CTR_AC_2A
+R_IPD4 i4 v0 100k
+R_REF_H4L h4l pe 1Meg
+R_REF_H4N h4n pe 1Meg
+
+* --- Heater 5 Branch ---
+XBK5 l_bus n_bus l_bk5 n_bk5 BREAKER_2P_25A
+R_REF_LBK5 l_bk5 pe 1Meg
+R_REF_NBK5 n_bk5 pe 1Meg
+XK5  q5 v0 l_bk5 l_ct5 n_bk5 h5n CONTACTOR_2P_24VDC_25A
+XFLY5 v0 q5 DIODE_1N4007
+R_QPD5 q5 v0 100k
+XCT5 l_ct5 h5l p24 i5 CTR_AC_2A
+R_IPD5 i5 v0 100k
+R_REF_H5L h5l pe 1Meg
+R_REF_H5N h5n pe 1Meg
+
+* --- Heater 6 Branch ---
+XBK6 l_bus n_bus l_bk6 n_bk6 BREAKER_2P_25A
+R_REF_LBK6 l_bk6 pe 1Meg
+R_REF_NBK6 n_bk6 pe 1Meg
+XK6  q6 v0 l_bk6 l_ct6 n_bk6 h6n CONTACTOR_2P_24VDC_25A
+XFLY6 v0 q6 DIODE_1N4007
+R_QPD6 q6 v0 100k
+XCT6 l_ct6 h6l p24 i6 CTR_AC_2A
+R_IPD6 i6 v0 100k
+R_REF_H6L h6l pe 1Meg
+R_REF_H6N h6n pe 1Meg
+
+.ends PANEL
