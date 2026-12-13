@@ -14,5 +14,6 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.esphome_export` | 161 | 1 | product | TMRC | ESPHome YAML stub from graph pin map — pin-true, no flash claim. |
 | `backends.platformio` | 120 | 0 | product | TMRC | (no description) |
 | `device_application_runtime` | 114 | 3 | product | TMRC | Opt-in execution of HS-owned templates, never caller-supplied code or hardware. |
+| `firmware_compile` | 108 | 1 | product | TMRC | Compile an Arduino sketch with arduino-cli and report whether it builds and how much flash and RAM it uses. python -m hardware_splicer.firmware_compile path/to/sketch.ino --fqbn arduino:avr:uno HS wri... |
 | `device_vendor_profiles` | 71 | 3 | product | TMRC | Which vendor-host files, libraries and scenarios belong to which part's Arduino adapter. A descriptor names a profile (``adapter.vendor_profile``); everything else here is fixed in code, so a descript... |
 | `device_api` (plumbing) | 219 | 2 | product | MRC | HTTP surface for whole-device assembly plans. The plan is a proposal and a checklist. It is stateless: nothing is stored, no project, revision, pin or review is read or written, and it approves nothin... |
