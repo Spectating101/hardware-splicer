@@ -1530,8 +1530,14 @@ def _printed_part_check(args, project):
         if sink:
             sink({"event": "case_done", "index": 1, "of": stages, "case": "solid model, every build direction",
                   "factor_of_safety": solid.get("factor_of_safety") if solid else None})
+        slivers = ((prepared or {}).get("after") or {}).get("slivers") or []
+        sliver_note = (f"{len(slivers)} face(s) under 0.3 mm wide (narrowest {min(x['width_mm'] for x in slivers)} mm, near "
+                       f"{slivers[0]['near_mm']} mm): a sliver forces a mesh that fine around it; line the faces up or "
+                       "separate them") if slivers else None
         if solid is None:
-            return _envelope(False, solid_summary, {"error": solid_summary}, problems=solid_problems, boundary=PRINTED_PART_BOUNDARY)
+            problems = list(solid_problems) + ([sliver_note] if sliver_note else [])
+            return _envelope(False, solid_summary + (f"; {sliver_note}" if sliver_note else ""),
+                             {"error": solid_summary, "slivers": slivers}, problems=problems, boundary=PRINTED_PART_BOUNDARY)
 
         def slice_all(_fwd):
             return prusaslicer.slice_directions(stl, fill_density=PRINT_PROFILES[names[0]]["fill_density"],
@@ -1558,7 +1564,7 @@ def _printed_part_check(args, project):
                                             "flags": solid_problems},
                                   "direction": {k: direction[k] for k in direction if k != "choice"} | {"choice": direction["choice"]},
                                   "profiles": [], "min_safety_factor": min_fos, "load_scale": args.get("load_scale", 1.0)}
-        problems: list[str] = []
+        problems: list[str] = [sliver_note] if sliver_note else []
         if direction["choice"] is None:
             problems.append(f"even as a solid part, {direction['note']}")
             return _envelope(False, f"does not hold even as a solid part: {direction['note']}", result, problems=problems,
