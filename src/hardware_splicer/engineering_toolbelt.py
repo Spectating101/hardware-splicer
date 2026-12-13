@@ -570,6 +570,19 @@ def _firmware_compile(args, project):
                      boundary=res.get("claim_boundary", "Compile only."))
 
 
+def _firmware_sim(args, project):
+    from . import firmware_sim
+    base = project.root if project else REPO
+    res = firmware_sim.simulate(args, base)
+    if "checks" in res:
+        passed = sum(1 for r in res["checks"] if r["ok"])
+        summary = f"ran {res['seconds']:g} s on a simulated {res['mcu']}: {passed} of {len(res['checks'])} checks pass"
+    else:
+        summary = res["problems"][0]
+    return _envelope(res["ok"], summary, res, problems=res["problems"],
+                     boundary=res.get("claim_boundary", "Simulated chip only."))
+
+
 def _linear_axis(args, _project):
     from . import linear_axis
     try:
@@ -2104,6 +2117,13 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "whether it builds, its errors, flash and RAM use. Installs nothing; names a missing core or library. "
              "Needs HARDWARE_SPLICER_ARDUINO_CLI or arduino-cli in HARDWARE_SPLICER_TOOLS_DIR.",
              _obj({"sketch": {"type": "string"}, "fqbn": {"type": "string"}}, ["sketch", "fqbn"]), _firmware_compile),
+    ToolSpec("hs_firmware_sim", "Run an Arduino AVR sketch in simavr: type serial commands at set times (script "
+             "[[t_s, line]]), record pins (name: 'D2'), and check step rates, edge counts, levels and replies (expect) "
+             "and minimum pulse widths (min_high_us). Needs arduino-cli and the simavr step harness.",
+             _obj({"sketch": {"type": "string"}, "fqbn": {"type": "string"}, "seconds": {"type": "number"},
+                   "script": {"type": "array"}, "pins": {"type": "object"}, "expect": {"type": "array"},
+                   "min_high_us": {"type": "object"}, "mcu": {"type": "string"}, "hz": {"type": "integer"}},
+                  ["sketch", "fqbn", "pins"]), _firmware_sim),
     ToolSpec("hs_linear_axis", "Size a stepper-driven linear axis (lead screw or belt): screw efficiency and self-locking, "
              "travel and volume per microstep, force at full current, the driver current that stalls at a force limit "
              "(flags a limit that rests on the current setting alone), and top speed with the torque left there.",
