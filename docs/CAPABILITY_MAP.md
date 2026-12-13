@@ -6,14 +6,14 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**666 modules, 197,335 lines; 578 referenced by a test; 63 called by an engine tool.**
+**670 modules, 198,232 lines; 582 referenced by a test; 63 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 515 | 159,463 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 515 | 159,618 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 142 | 35,557 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
-| script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
-| runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
+| script | 8 | 1,997 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
+| runnable | 2 | 786 | has its own `python -m` main, and nothing shipped imports it |
 | tests-only | 3 | 274 | only tests import it |
 | unreached | 0 | 0 | nothing imports it, not even a test |
 
@@ -35,16 +35,16 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 
 | Area | Modules | Engineering | Lines | Tested | Shipped | Called by a tool | Page |
 |---|---|---|---|---|---|---|---|
-| circuit boards and electronics | 160 | 141 | 46,630 | 127 | 146 | 19 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
+| circuit boards and electronics | 161 | 142 | 46,892 | 128 | 146 | 19 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
 | salvage, donors, repair | 118 | 106 | 30,700 | 112 | 56 | 7 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
-| mechanical, CAD and FEM | 61 | 57 | 22,696 | 52 | 46 | 14 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
+| mechanical, CAD and FEM | 61 | 57 | 22,845 | 52 | 46 | 14 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
 | AI, agents and models | 61 | 43 | 19,631 | 55 | 52 | 0 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
-| parts, BOM and sourcing | 55 | 41 | 18,408 | 50 | 45 | 2 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
-| other | 68 | 56 | 17,812 | 53 | 52 | 2 | [other](capability_map/other.md) |
+| parts, BOM and sourcing | 55 | 41 | 18,414 | 50 | 45 | 2 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
+| other | 70 | 58 | 18,087 | 55 | 52 | 2 | [other](capability_map/other.md) |
 | projects, reviews and evidence | 70 | 42 | 17,633 | 59 | 62 | 3 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
 | robots, arms and motion | 33 | 31 | 12,691 | 32 | 25 | 6 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |
 | firmware and devices | 12 | 11 | 4,171 | 11 | 12 | 3 | [firmware-and-devices](capability_map/firmware-and-devices.md) |
-| drones, propulsion and power | 15 | 14 | 3,244 | 15 | 12 | 7 | [drones-propulsion-and-power](capability_map/drones-propulsion-and-power.md) |
+| drones, propulsion and power | 16 | 15 | 3,449 | 16 | 12 | 7 | [drones-propulsion-and-power](capability_map/drones-propulsion-and-power.md) |
 | simulation | 9 | 7 | 2,601 | 8 | 6 | 0 | [simulation](capability_map/simulation.md) |
 | research and landscape | 4 | 4 | 1,118 | 4 | 1 | 0 | [research-and-landscape](capability_map/research-and-landscape.md) |
 
@@ -63,7 +63,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | donor intake from retained visual inspections (needs the inspection artifact store in a flow) | 1 | 413 |
 | legacy salvage-package CLI (scripts/hardware_splicer.py) | 1 | 129 |
 
-## Undecided: engineering modules nothing shipped reaches and no research line claims (0)
+## Undecided: engineering modules nothing shipped reaches and no research line claims (4)
 
 The 20 largest; all of them, with what reaches each, are in
 [capability_map/not-shipped.md](capability_map/not-shipped.md). Decide per module: wire it into the toolbelt,
@@ -71,6 +71,10 @@ declare it in RESEARCH_LINES, or delete it.
 
 | Module | Status | Lines | Tests | What it says it does |
 |---|---|---|---|---|
+| `circuit_acceptance` | script | 262 | 1 | Run a design's control and power circuit against acceptance scenarios in ngspice, and say ... |
+| `machine_loop` | runnable | 220 | 1 | Drive a design to working: a designer writes it, the job's acceptance suite runs it, the f... |
+| `screw_drive` | script | 205 | 1 | Size a motor-driven power-screw lift or press: screw, nut, gear motor, brake, and what hap... |
+| `steel_section` | script | 55 | 1 | Section properties of common structural steel shapes, from their dimensions (mm). A column... |
 
 ## Modules that look like copies of each other
 
