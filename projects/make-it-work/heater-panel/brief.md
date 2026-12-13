@@ -67,7 +67,7 @@ changed to one and back to two over the serial port. In every scenario:
 - `SET MAX 1` is answered `MAX 1` and obeyed within 2 s.
 
 **The panel circuit** runs in ngspice on a 220 V 60 Hz feed rated 50 A, built only from HS's world parts in
-`world_models.lib` (breakers `BREAKER_2P_*`, two-pole contactors `CONTACTOR_2P_24VDC_25A`, current-sensing relays
+`src/hardware_splicer/data/circuit_world/world_models.lib` (breakers `BREAKER_2P_*`, two-pole contactors `CONTACTOR_2P_24VDC_25A`, current-sensing relays
 `CTR_AC_2A`, relays, the 24 V supply `PSU_24V_*`, fuses) plus resistors, capacitors and diodes. The simulation stands
 in for the controller: it switches your output terminals to your 24 V supply and reads your input terminals. Scenarios:
 
@@ -90,7 +90,9 @@ Then the parts list and quote, within the client's NT$150,000 including tax, wit
   `l n pe`: the 220 V feed; `p24 v0`: your 24 V DC supply terminals that power the controller (the simulation draws
   0.25 A there); `q1..q6`: the controller's outputs (the simulation connects each to `p24` when that output is on);
   `i1..i6`: the controller's inputs (the simulation reads each against `v0` through 8.2 kOhm); `hNl hNn`: heater N's
-  terminals. Include `world_models.lib` is done for you; do not include it.
+  terminals. The parts library is in this workspace at
+  `src/hardware_splicer/data/circuit_world/world_models.lib`: read each part's pin order there. The simulation
+  includes it for you; do not include it.
 - `firmware/<name>/<name>.ino`: the controller program.
 - `machine.json`:
   - `controller`: `{"part", "sketch": "firmware/<name>/<name>.ino", "fqbn": "arduino:avr:mega", "outputs": [6 pin
