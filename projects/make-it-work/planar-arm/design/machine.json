@@ -1,0 +1,333 @@
+{
+  "arm": {
+    "L1_mm": 280.0,
+    "L2_mm": 230.0,
+    "L3_mm": 65.0,
+    "link1_width_mm": 48.0,
+    "link2_width_mm": 42.0,
+    "tool_width_mm": 36.0,
+    "masses_kg": {
+      "link1": 0.58,
+      "elbow": 0.92,
+      "link2": 0.39,
+      "wrist": 0.54,
+      "gripper": 0.15
+    }
+  },
+  "joints": {
+    "j1": {
+      "step": 2,
+      "dir": 3,
+      "endstop": 22,
+      "endstop_active": 0,
+      "min_deg": -125.0,
+      "max_deg": 110.0,
+      "microsteps": 8,
+      "ratio": 50,
+      "reducer": {
+        "part": "Leaderdrive LHSG-17-50-C-I",
+        "efficiency": 0.80,
+        "rated_torque_nm": 19.8,
+        "repeatability_arcsec": 10.0,
+        "source": "Leaderdrive Taiwan distributor / Shopee Industrial Automation"
+      },
+      "motor": {
+        "part": "StepperOnline 17HS16-2004S1",
+        "holding_torque_nm": 0.45,
+        "rated_current_a": 2.0,
+        "steps_per_rev": 200,
+        "inductance_mh": 2.6
+      },
+      "driver_current_a": 1.9,
+      "supply_v": 36.0,
+      "max_deg_s": 100.0,
+      "accel_deg_s2": 360.0,
+      "bearing": {
+        "part": "THK RU66UUCC0",
+        "moment_rating_nm": 735.9,
+        "source": "THK Taiwan authorized distributor / Ruten Industrial"
+      }
+    },
+    "j2": {
+      "step": 4,
+      "dir": 5,
+      "endstop": 23,
+      "endstop_active": 0,
+      "min_deg": -150.0,
+      "max_deg": 135.0,
+      "microsteps": 8,
+      "ratio": 50,
+      "reducer": {
+        "part": "Leaderdrive LHSG-14-50-C-I",
+        "efficiency": 0.80,
+        "rated_torque_nm": 6.6,
+        "repeatability_arcsec": 10.0,
+        "source": "Leaderdrive Taiwan distributor / Shopee Industrial Automation"
+      },
+      "motor": {
+        "part": "StepperOnline 14HS11-1004S",
+        "holding_torque_nm": 0.125,
+        "rated_current_a": 1.0,
+        "steps_per_rev": 200,
+        "inductance_mh": 3.5
+      },
+      "driver_current_a": 1.0,
+      "supply_v": 36.0,
+      "max_deg_s": 108.0,
+      "accel_deg_s2": 450.0,
+      "bearing": {
+        "part": "THK RU42UUCC0",
+        "moment_rating_nm": 173.3,
+        "source": "THK Taiwan authorized distributor / Ruten Industrial"
+      }
+    },
+    "j3": {
+      "step": 6,
+      "dir": 7,
+      "endstop": 24,
+      "endstop_active": 0,
+      "min_deg": -30.0,
+      "max_deg": 140.0,
+      "microsteps": 8,
+      "ratio": 50,
+      "reducer": {
+        "part": "Leaderdrive LCS-11-50-C-I",
+        "efficiency": 0.80,
+        "rated_torque_nm": 3.5,
+        "repeatability_arcsec": 20.0,
+        "source": "Leaderdrive Taiwan distributor / Shopee Industrial Automation"
+      },
+      "motor": {
+        "part": "StepperOnline 11HS12-0674S",
+        "holding_torque_nm": 0.06,
+        "rated_current_a": 0.67,
+        "steps_per_rev": 200,
+        "inductance_mh": 4.0
+      },
+      "driver_current_a": 0.5,
+      "supply_v": 36.0,
+      "max_deg_s": 108.0,
+      "accel_deg_s2": 500.0
+    }
+  },
+  "controller": {
+    "part": "Arduino Mega 2560 Rev3 (A000067)",
+    "sketch": "firmware/scara_pick_place/scara_pick_place.ino",
+    "fqbn": "arduino:avr:mega",
+    "gripper": 8
+  },
+  "bom": [
+    {
+      "part": "J1 Strain Wave Harmonic Reducer (Size 17, 50:1)",
+      "maker": "Leaderdrive",
+      "part_number": "LHSG-17-50-C-I",
+      "qty": 1,
+      "unit_price_ntd": 8800,
+      "source": "Taiwan Automation Distributor / Shopee TW"
+    },
+    {
+      "part": "J2 Strain Wave Harmonic Reducer (Size 14, 50:1)",
+      "maker": "Leaderdrive",
+      "part_number": "LHSG-14-50-C-I",
+      "qty": 1,
+      "unit_price_ntd": 7400,
+      "source": "Taiwan Automation Distributor / Shopee TW"
+    },
+    {
+      "part": "J3 Strain Wave Harmonic Reducer (Size 11, 50:1)",
+      "maker": "Leaderdrive",
+      "part_number": "LCS-11-50-C-I",
+      "qty": 1,
+      "unit_price_ntd": 5800,
+      "source": "Taiwan Automation Distributor / Shopee TW"
+    },
+    {
+      "part": "J1 Crossed-Roller Bearing (Integrated Mount)",
+      "maker": "THK",
+      "part_number": "RU66UUCC0",
+      "qty": 1,
+      "unit_price_ntd": 8500,
+      "source": "THK Taiwan Distributor / Ruten TW"
+    },
+    {
+      "part": "J2 Crossed-Roller Bearing (Integrated Mount)",
+      "maker": "THK",
+      "part_number": "RU42UUCC0",
+      "qty": 1,
+      "unit_price_ntd": 6200,
+      "source": "THK Taiwan Distributor / Ruten TW"
+    },
+    {
+      "part": "J1 NEMA 17 Stepper Motor (0.45 Nm, 2.0 A, 2.6 mH)",
+      "maker": "StepperOnline",
+      "part_number": "17HS16-2004S1",
+      "qty": 1,
+      "unit_price_ntd": 420,
+      "source": "Taiwan Motion Control / Shopee TW"
+    },
+    {
+      "part": "J2 NEMA 14 Stepper Motor (0.125 Nm, 1.0 A, 3.5 mH)",
+      "maker": "StepperOnline",
+      "part_number": "14HS11-1004S",
+      "qty": 1,
+      "unit_price_ntd": 380,
+      "source": "Taiwan Motion Control / Shopee TW"
+    },
+    {
+      "part": "J3 NEMA 11 Stepper Motor (0.06 Nm, 0.67 A, 4.0 mH)",
+      "maker": "StepperOnline",
+      "part_number": "11HS12-0674S",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "source": "Taiwan Motion Control / Shopee TW"
+    },
+    {
+      "part": "Digital Stepper Driver (20-36 VDC, 0.5-2.2 A)",
+      "maker": "Leadshine",
+      "part_number": "DM422S",
+      "qty": 3,
+      "unit_price_ntd": 1150,
+      "source": "Taiwan CNC Automation / Ruten TW"
+    },
+    {
+      "part": "Microcontroller Board (ATmega2560)",
+      "maker": "Arduino",
+      "part_number": "A000067",
+      "qty": 1,
+      "unit_price_ntd": 1750,
+      "source": "PlayRobot / Taiwan IoT"
+    },
+    {
+      "part": "Parallel Pneumatic Gripper (16 mm Bore)",
+      "maker": "AirTAC",
+      "part_number": "HFZ16",
+      "qty": 1,
+      "unit_price_ntd": 1650,
+      "source": "AirTAC Taiwan Distributor"
+    },
+    {
+      "part": "5/2-Way Pneumatic Solenoid Valve (24 VDC)",
+      "maker": "AirTAC",
+      "part_number": "4V210-08-DC24V",
+      "qty": 1,
+      "unit_price_ntd": 420,
+      "source": "AirTAC Taiwan Distributor"
+    },
+    {
+      "part": "Air Filter-Regulator Unit + Gauge",
+      "maker": "AirTAC",
+      "part_number": "GFR200-08",
+      "qty": 1,
+      "unit_price_ntd": 750,
+      "source": "AirTAC Taiwan Distributor"
+    },
+    {
+      "part": "Pneumatic Fittings, 4mm/6mm PU Tubing & Silencers",
+      "maker": "AirTAC",
+      "part_number": "APC6-01 / APH4-M5 / PU6x4",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "source": "AirTAC Taiwan Distributor"
+    },
+    {
+      "part": "Opto-Isolated MOSFET Driver Module (24V Valve)",
+      "maker": "Generic Industrial",
+      "part_number": "AOD4184-OPTO-1CH",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "source": "Jin-Hua Electronics / Taiwan IoT"
+    },
+    {
+      "part": "Slotted Photomicrosensor Endstop + Mating Connector",
+      "maker": "Omron",
+      "part_number": "EE-SX670 + EE-1010",
+      "qty": 3,
+      "unit_price_ntd": 280,
+      "source": "Centenary / Taiwan Electronic Parts"
+    },
+    {
+      "part": "36 V 350 W Switching Power Supply (Motors)",
+      "maker": "Mean Well",
+      "part_number": "LRS-350-36",
+      "qty": 1,
+      "unit_price_ntd": 720,
+      "source": "CPU Electronics / Mean Well TW"
+    },
+    {
+      "part": "24 V 35 W Switching Power Supply (Valve & Sensors)",
+      "maker": "Mean Well",
+      "part_number": "LRS-35-24",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "source": "CPU Electronics / Mean Well TW"
+    },
+    {
+      "part": "DC-DC Buck Converter (24 V to 7.5 V for Arduino Vin)",
+      "maker": "Generic",
+      "part_number": "LM2596S-ADJ",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "source": "Jin-Hua Electronics TW"
+    },
+    {
+      "part": "CNC Machined S45C Steel Baseplate & J1 Pedestal",
+      "maker": "Local Taiwan CNC Job Shop",
+      "part_number": "CUSTOM-BASE-S45C",
+      "qty": 1,
+      "unit_price_ntd": 4500,
+      "source": "Taichung / New Taipei CNC Machining"
+    },
+    {
+      "part": "CNC Machined 6061-T6 Link 1 Arm (280 mm)",
+      "maker": "Local Taiwan CNC Job Shop",
+      "part_number": "CUSTOM-L1-6061",
+      "qty": 1,
+      "unit_price_ntd": 4200,
+      "source": "Taichung / New Taipei CNC Machining"
+    },
+    {
+      "part": "CNC Machined 6061-T6 Link 2 Arm (230 mm)",
+      "maker": "Local Taiwan CNC Job Shop",
+      "part_number": "CUSTOM-L2-6061",
+      "qty": 1,
+      "unit_price_ntd": 3600,
+      "source": "Taichung / New Taipei CNC Machining"
+    },
+    {
+      "part": "CNC Machined 6061-T6 Joint Housings, Flanges & Shaft Couplers",
+      "maker": "Local Taiwan CNC Job Shop",
+      "part_number": "CUSTOM-HSG-SET",
+      "qty": 1,
+      "unit_price_ntd": 6500,
+      "source": "Taichung / New Taipei CNC Machining"
+    },
+    {
+      "part": "CNC Machined 6061-T6 Parallel Gripper Fingers (Pair)",
+      "maker": "Local Taiwan CNC Job Shop",
+      "part_number": "CUSTOM-JAW-HFZ16",
+      "qty": 1,
+      "unit_price_ntd": 1800,
+      "source": "Taichung / New Taipei CNC Machining"
+    },
+    {
+      "part": "Control Enclosure, DIN Rail, Cable Chain, Shielded Cables & 12.9 Fasteners",
+      "maker": "MISUMI / Local Industrial",
+      "part_number": "MISC-WIRING-HW",
+      "qty": 1,
+      "unit_price_ntd": 4500,
+      "source": "MISUMI Taiwan / Local Hardware"
+    }
+  ],
+  "quote": {
+    "total_ntd": 97670,
+    "breakdown": {
+      "reducers_and_bearings_ntd": 36700,
+      "motors_and_drivers_ntd": 4700,
+      "controller_and_sensors_ntd": 2710,
+      "pneumatics_ntd": 3270,
+      "power_and_wiring_ntd": 5690,
+      "machined_structure_ntd": 20600,
+      "labour_assembly_programming_commissioning_40h_ntd": 24000
+    }
+  }
+}
