@@ -93,3 +93,20 @@ def test_the_motor_model_draws_its_start_current_then_settles(tmp_path):
                       "expect": [{"vector": "i(vm)", "at_s": 0.001, "above": 5.0, "why": "start"},
                                  {"vector": "i(vm)", "at_s": 0.7, "above": 1.9, "below": 2.1, "why": "running"}]}])
     assert out["ok"], out["problems"]
+
+
+def test_lint_refuses_ideal_sources_and_unknown_parts():
+    text = (".subckt CAB a b\nR1 a b 10\nXK1 a 0 a b c RLY_12VDC_10A\nV9 a 0 12\nBcheat b 0 V=1\n"
+            "S1 a b c 0 SWX\nXQ a b NO_SUCH\nD1 a b 1N4148\n.ends\n")
+    problems = ca.lint_design(text)
+    assert any("'V9' is not allowed" in p for p in problems) and any("'Bcheat'" in p for p in problems)
+    assert any("'S1'" in p for p in problems) and any("NO_SUCH" in p for p in problems)
+    assert any("1N4148" in p for p in problems)
+    assert not any("XK1" in p or "R1" in p for p in problems)
+    assert ca.lint_design((FIX / "toy.cir").read_text()) == []
+
+
+def test_a_rule_can_cover_only_the_steady_part_of_a_run():
+    data = ca.parse_raw_ascii(RAW)
+    assert ca.apply_rules(data, [{"match": r"^i\(", "max_abs": 3, "from_s": 0, "to_s": 1.2}]) == []
+    assert ca.apply_rules(data, [{"match": r"^i\(", "max_abs": 3, "from_s": 1.5}])[0]["peak"] == 4.0

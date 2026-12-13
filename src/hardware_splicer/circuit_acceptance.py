@@ -106,18 +106,50 @@ def check(data: dict[str, list[float]], expect: dict[str, Any]) -> dict[str, Any
 
 
 def apply_rules(data: dict[str, list[float]], rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Every vector whose name matches a rule's ``match`` (a regular expression) must stay under ``max_abs``."""
+    """Every vector whose name matches a rule's ``match`` (a regular expression) must stay under ``max_abs``, over
+    the whole run or between ``from_s`` and ``to_s`` (a steady rating, after a start's surge)."""
     broken = []
     for rule in rules:
         pattern = re.compile(rule["match"], re.I)
+        lo, hi = float(rule.get("from_s", 0)), float(rule.get("to_s", data["time"][-1]))
         for name, values in data.items():
             if name == "time" or not pattern.search(name):
                 continue
-            peak = max(abs(v) for v in values)
+            peak = max(abs(v) for v in _window(data["time"], values, lo, hi))
             if peak > float(rule["max_abs"]):
                 broken.append({"vector": name, "peak": round(peak, 4), "max_abs": rule["max_abs"],
                                "what": rule.get("what", "")})
     return broken
+
+
+ALLOWED_ELEMENTS = "RCLDX"  # resistors, capacitors, inductors, diodes, and subcircuits (world models or the design's own)
+
+
+def lint_design(text: str, library: Path | str = WORLD_LIB, allowed: str = ALLOWED_ELEMENTS) -> list[str]:
+    """Problems with a design netlist that would make its simulation say nothing about the bought parts: an element
+    outside ``allowed`` (an ideal source, behavioural source or bare switch can do anything), a subcircuit that is
+    neither a world model nor defined in the design, a diode on a model the library does not give."""
+    lib_names = {m.group(1).upper() for m in re.finditer(r"^\.subckt\s+(\S+)", Path(library).read_text(), re.M | re.I)}
+    own = {m.group(1).upper() for m in re.finditer(r"^\.subckt\s+(\S+)", text, re.M | re.I)}
+    problems = []
+    for n, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line[0] in "*." or line.startswith("+"):
+            continue
+        letter = line[0].upper()
+        if letter not in allowed:
+            problems.append(f"line {n}: '{line.split()[0]}' is not allowed in a design (only {', '.join(allowed)}: build "
+                            "sources, switches and logic from world-model parts)")
+            continue
+        words = line.split()
+        if letter == "X":
+            ref = next((w for w in reversed(words) if "=" not in w), "").upper()
+            if ref not in lib_names | own:
+                problems.append(f"line {n}: '{words[0]}' uses subcircuit {ref}, which is neither a world model nor "
+                                "defined in the design")
+        if letter == "D" and len(words) >= 4 and words[3].upper() not in {"HS_D_GEN", "HS_D_LED"}:
+            problems.append(f"line {n}: diode '{words[0]}' uses model {words[3]}; use HS_D_GEN or DIODE_1N4007")
+    return problems
 
 
 def _netlist(design: Path, scenario: dict[str, Any], raw: Path, library: Path) -> str:
@@ -154,12 +186,15 @@ def run_scenario(design: Path | str, scenario: dict[str, Any], *, rules: list[di
         data = parse_raw_ascii(raw.read_text(encoding="utf-8", errors="replace"))
     results = [check(data, e) for e in scenario.get("expect", [])]
     broken = apply_rules(data, rules or [])
-    failed = [r for r in results if not r["ok"]]
+    failed = [r for r in results if not r["ok"] and r.get("required", True)]
+    missed = [r for r in results if not r["ok"] and not r.get("required", True)]
     problems = [f"{r.get('why', r['vector'])}: expected {_expect_text(r)}, measured {r['measured']}" for r in failed]
     problems += [f"{b['vector']} peaks at {b['peak']} (limit {b['max_abs']}{', ' + b['what'] if b['what'] else ''})"
                  for b in broken]
+    notes = [f"(not required) {r.get('why', r['vector'])}: expected {_expect_text(r)}, measured {r['measured']}"
+             for r in missed]
     return {"name": scenario["name"], "ok": not problems, "ran": True, "checks": results, "rules_broken": broken,
-            "problems": problems, "warnings": errors[:6]}
+            "problems": problems, "notes": notes, "warnings": errors[:6]}
 
 
 def _expect_text(r: dict[str, Any]) -> str:
