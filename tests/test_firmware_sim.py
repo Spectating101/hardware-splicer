@@ -183,3 +183,25 @@ def test_a_gated_load_stops_calling_once_it_has_been_on_long_enough(tmp_path):
     spec["expect"] = [{"pin": "lamp", "at_s": 3.6, "level": 0}]
     out = firmware_sim.simulate(spec)
     assert out["ok"], (out["problems"], out.get("uart"))
+
+
+# moves 0.05 mm (under one trace interval), rests a second, then moves another 0.05 mm
+NUDGE = r"""
+void nudge(){ digitalWrite(5, HIGH); for(int i=0;i<40;i++){ digitalWrite(2,HIGH); delayMicroseconds(5); digitalWrite(2,LOW); delayMicroseconds(200); } }
+void setup(){ pinMode(2,OUTPUT); pinMode(5,OUTPUT); delay(200); nudge(); delay(1000); nudge(); }
+void loop(){}
+"""
+
+
+@needs_tools
+def test_an_axis_trace_holds_the_exact_resting_position_between_moves(tmp_path):
+    d = tmp_path / "nudge"
+    d.mkdir()
+    (d / "nudge.ino").write_text(NUDGE)
+    spec = {"sketch": str(d / "nudge.ino"), "fqbn": "arduino:avr:uno", "seconds": 1.6, "pins": {}, "keep_run": True,
+            "axes": {"x": {"step": "D2", "dir": "D5", "steps_per_mm": 800, "start_mm": 0}}}
+    trace = firmware_sim.simulate(spec)["run"]["axes"]["x"]["trace"]
+    # 0.05 mm is under the 0.1 mm trace interval: recorded once the axis rests, and again as it starts moving
+    assert any(0.2 < t < 0.25 and abs(mm - 0.05) < 1e-6 for t, mm in trace)
+    assert any(1.15 < t < 1.25 and abs(mm - 0.05) < 1e-6 for t, mm in trace)
+    assert abs(firmware_sim._axis_at(trace, 0.8) - 0.05) < 1e-6  # so the pose while resting is exact

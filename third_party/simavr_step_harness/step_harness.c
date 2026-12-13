@@ -41,6 +41,7 @@
 #define MAX_UART 65536
 #define MAX_AXES 6
 #define MAX_TRACE 100000
+#define REST_S 0.002
 #define MAX_REACT 8
 #define MAX_INPUTS 8
 #define MAX_EVENTS 32
@@ -51,7 +52,7 @@ typedef struct {
 	int step_bit, dir_bit, end_bit, end_active, has_end, dir_level, step_level, end_state;
 	double steps_per_mm, pos_mm, end_at;
 	long steps, n_trace;
-	double trace_t[MAX_TRACE], trace_mm[MAX_TRACE], last_mm;
+	double trace_t[MAX_TRACE], trace_mm[MAX_TRACE], last_mm, last_step_t;
 	int last_dir;
 	avr_irq_t *end_irq;
 } axis_t;
@@ -173,6 +174,10 @@ static void axis_step_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 	axis_t *a = (axis_t *)param;
 	int v = value ? 1 : 0;
 	if (v && !a->step_level) {
+		double t = now_s();
+		if (t - a->last_step_t > REST_S)
+			trace(a, 1);	/* the axis starts moving again: record where it rested, at this moment */
+		a->last_step_t = t;
 		a->steps++;
 		a->pos_mm += (a->dir_level ? 1.0 : -1.0) / a->steps_per_mm;
 		trace(a, 0);
@@ -252,6 +257,19 @@ static avr_cycle_count_t gate_tick(struct avr_t *av, avr_cycle_count_t when, voi
 		}
 	}
 	return when + av->frequency / 2000;
+}
+
+/* An axis that has not stepped for REST_S has stopped: record its resting position, so a pose held between moves is
+   exact rather than up to one trace interval behind. */
+static avr_cycle_count_t rest_tick(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	double now = now_s();
+	for (int i = 0; i < n_axes; i++) {
+		axis_t *a = &axes[i];
+		if (now - a->last_step_t > REST_S && a->pos_mm != a->last_mm)
+			trace(a, 1);
+	}
+	return when + av->frequency / 1000;
 }
 
 /* Send the script one byte at a time, about one byte time apart at 115200 baud, once each line's time has come. */
@@ -436,6 +454,8 @@ int main(int argc, char **argv)
 		}
 		avr_cycle_timer_register(avr, 1, gate_tick, NULL);
 	}
+	if (n_axes)
+		avr_cycle_timer_register(avr, 1, rest_tick, NULL);
 
 	uint32_t flags = 0;
 	avr_ioctl(avr, AVR_IOCTL_UART_GET_FLAGS('0'), &flags);
