@@ -25,7 +25,9 @@ another device answering the firmware: ``{"in": "C1", "out": "C0", "delay_s": 0.
 time the firmware raises C0, C1 takes the next value after 0.5 s and drops back to 0 when C0 falls (a tester's PASS line
 answering START; the last value repeats). ``gates`` model a sensor that sees a load only while the firmware switches it
 on: ``{"in": "A0", "out": "D22", "delay_s": 0.2, "demand": [[0, 1], [60, 0]]}`` means A0 reads D22's level AND the
-scripted demand (a heater's thermostat), 0.2 s after either changes (a current transformer's relay).
+scripted demand (a heater's thermostat), 0.2 s after either changes (a current transformer's relay). A demand value
+above 1 is the seconds of switched-on time the load needs before its thermostat opens (``[[5, 30]]``: from 5 s it calls
+for heat until it has been on for 30 s), so who calls when depends on what the firmware did.
 Their checks:
 
 * ``{"axis": "x", "at_s": 2.0, "mm": 120, "tol": 0.2}``: where the axis is at a time;

@@ -18,7 +18,9 @@
  *           to 0 when OUT falls (a tester's PASS line answering a START line)
  *   gates:  ';' list of IN&OUT:delay_s:t0=v0/t1=v1/..., a sensor that sees a load only while the firmware switches it
  *           on: input IN reads OUT's level AND the scripted demand (a heater's thermostat calling for heat), delay_s
- *           after either changes (a current sensor's response time)
+ *           after either changes (a current sensor's response time); a demand value above 1 is the seconds of
+ *           switched-on time the load needs before its own thermostat opens (a water heater that is satisfied once
+ *           it has heated long enough), counted afresh at each event
  * Output (stdout, JSON): {"uart": "...", "pins": {name: {"rises": [t_s...] (capped), "rise_count": n,
  *                         "states": [[t_s, level]...] (capped)}}, "seconds": s}
  */
@@ -101,8 +103,8 @@ static int n_reacts;
 #define MAX_GATES 16
 typedef struct {
 	char in_port, out_port;
-	int in_bit, out_bit, n, out_level, pending, applied;
-	double delay, since;
+	int in_bit, out_bit, n, out_level, pending, applied, idx;
+	double delay, since, heated, last;
 	double t[MAX_EVENTS];
 	int v[MAX_EVENTS];
 	avr_irq_t *in_irq;
@@ -227,9 +229,18 @@ static avr_cycle_count_t gate_tick(struct avr_t *av, avr_cycle_count_t when, voi
 	double now = now_s();
 	for (int i = 0; i < n_gates; i++) {
 		gate_t *g = &gates[i];
-		int demand = 0;
+		int idx = -1;
 		for (int k = 0; k < g->n && g->t[k] <= now; k++)
-			demand = g->v[k];
+			idx = k;
+		if (idx != g->idx) {
+			g->idx = idx;
+			g->heated = 0;
+		}
+		int v = idx >= 0 ? g->v[idx] : 0;
+		int demand = v == 1 || (v > 1 && g->heated < v);
+		if (g->out_level && demand)
+			g->heated += now - g->last;
+		g->last = now;
 		int target = g->out_level && demand;
 		if (target != g->pending) {
 			g->pending = target;
@@ -418,6 +429,7 @@ int main(int argc, char **argv)
 				double t; int v;
 				if (sscanf(ev, "%lf=%d", &t, &v) == 2) { g->t[g->n] = t; g->v[g->n++] = v; }
 			}
+			g->idx = -1;
 			g->in_irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(g->in_port), g->in_bit);
 			avr_raise_irq(g->in_irq, 0);
 			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(g->out_port), g->out_bit), gate_out_hook, g);

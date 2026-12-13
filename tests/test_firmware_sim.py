@@ -165,3 +165,21 @@ def test_a_gated_sensor_sees_the_load_only_while_switched_on_and_demanding(tmp_p
                        {"pin": "lamp", "at_s": 3.0, "level": 0}]}
     out = firmware_sim.simulate(spec)
     assert out["ok"], (out["problems"], out.get("uart"))
+
+
+@needs_tools
+def test_a_gated_load_stops_calling_once_it_has_been_on_long_enough(tmp_path):
+    d = tmp_path / "echo"
+    d.mkdir()
+    (d / "echo.ino").write_text(ECHO)  # on 0-1 s, off 1-2 s, on from 2 s
+    spec = {"sketch": str(d / "echo.ino"), "fqbn": "arduino:avr:uno", "pins": {"lamp": "C2"},
+            "gates": [{"in": "C1", "out": "C0", "delay_s": 0.0, "demand": [[0.5, 2]]}],  # needs 2 s of on-time from 0.5 s:
+            # 0.5 s of it by 1 s, the other 1.5 s from 2 s, so it is satisfied at 3.5 s
+            "expect": [{"pin": "lamp", "at_s": 0.9, "level": 1}, {"pin": "lamp", "at_s": 1.5, "level": 0},
+                       {"pin": "lamp", "at_s": 3.3, "level": 1}, {"pin": "lamp", "at_s": 3.48, "level": 1}],
+            "seconds": 3.8}
+    out = firmware_sim.simulate(spec)
+    assert out["ok"], (out["problems"], out.get("uart"))
+    spec["expect"] = [{"pin": "lamp", "at_s": 3.6, "level": 0}]
+    out = firmware_sim.simulate(spec)
+    assert out["ok"], (out["problems"], out.get("uart"))
