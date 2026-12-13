@@ -13,7 +13,7 @@ against broken variants of it, each of which the suite catches in the check that
 |---|---|---|---|---|
 | Five-tier DC motor test cabinet, 100 x 12 V 2 A (NT$395,000) | 3, then 1 after the mains test was added | 7/7 circuit scenarios, mains 14.4 A, air rise 8.0 K | NT$383,250 (parts NT$163,162) | 6 of 6 |
 | Memory-module handler: pick, socket, test, sort (NT$200,000) | 2 | 2/2 firmware runs, every module where it belongs, 18 s a module | NT$145,000 (parts NT$23,915) | 6 of 6 |
-| 2-tonne electric lift, 1 m offset, 2 m stroke (NT$1,500,000) | 2, then 1 after the overload test was added | 8/8 control scenarios; screw, motor, brake, mast, guides and anchors within limits | NT$1,180,000 (parts NT$318,930) | 6 of 6, plus 2 for overload |
+| 2-tonne electric lift, 1 m offset, 2 m stroke (NT$1,500,000) | 2, then 1 each after the overload and arm tests were added | 8/8 control scenarios; screw, motor, brake, mast, arms, welds, guides and anchors within limits | NT$1,180,000 (parts NT$318,930) | 6 of 6, plus 2 for overload and 3 for the arms |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
 
@@ -48,7 +48,8 @@ and socket ejector, firmware that homes Z first, ramps its moves and waits 150 m
 A 2,000 kg load on a carriage 1 m in front of a single mast, lifted 2 m. HS checks the drive with `screw_drive`
 (Euler buckling, whirl speed, ball-nut life and static safety, motor torque and power, a spring brake holding at
 least twice the back-driving torque), the mast with `steel_section` (bending plus axial stress at 0.6 of yield, sag
-at the load), the guide blocks and the anchor bolts, and requires a safety nut. The control circuit runs in ngspice
+at the load), the guide blocks, the cantilever arms (root stress, root fillet welds, deflection at the load) and the anchor bolts,
+and requires a safety nut. The control circuit runs in ngspice
 on three-phase 220 V: up and down only while held, never both at once, top limit, over-travel, emergency stop and
 power loss with no restart until reset, the brake applied whenever the motor is off.
 
@@ -61,7 +62,9 @@ It passed the first suite in two rounds. Reading it by hand showed no motor over
 would draw six times its current with the brake released. HS's circuit world now has motor-protective breakers with
 an auxiliary contact, and the suite a locked-rotor scenario (motor off and brake on within 8 s); the reference
 fails it without a breaker and with the auxiliary contact left out of the safety chain. The loop added a 6.3 A
-breaker and wired its auxiliary contact into the safety chain in one round.
+breaker and wired its auxiliary contact into the safety chain in one round. A second reading found the cantilever arms and their root welds
+unchecked; with that check added (and caught on arms too small, welds too thin, a reach understated) the design's
+H200 SM490 arms come out at 57 MPa against 195 allowed, root welds 44 MPa against 147, 0.5 mm deflection.
 
 ## What the simulations do not cover
 
@@ -72,6 +75,6 @@ breaker and wired its auxiliary contact into the safety chain in one round.
 - The handler: actuator timing, the module's alignment into the socket, and compressed air supply are not
   simulated; the frame exists as a cut list and a top-view drawing, not as CAD.
 - The cabinet: motor fixtures and sheet metal exist as drawings and descriptions, not CAD.
-- The lift: the welded carriage, mast base plate and welds are sized in analysis.md by hand formulas, not checked by
-  HS; part numbers such as the Shihlin motor breaker are the designer's and are not verified.
+- The lift: the base plate's bending, the carriage frame other than its arms, and the mast's own welds are not
+  checked; part numbers such as the Shihlin motor breaker are the designer's and are not verified.
 - Nothing has been built or tested on a bench.
