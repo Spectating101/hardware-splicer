@@ -1,0 +1,495 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1320" width="1180" height="1320" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
+    </marker>
+    <pattern id="perforation" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="5" r="1.5" fill="#94a3b8"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="1180" height="1320" fill="#f8fafc"/>
+
+  <!-- Title Block -->
+  <text x="590" y="34" text-anchor="middle" font-size="20" font-weight="bold" fill="#0f172a">FIVE-TIER 100-SLOT DC MOTOR TEST CABINET — FRONT ELEVATION</text>
+  <text x="590" y="56" text-anchor="middle" font-size="13" fill="#475569">Dimensions: 2000 mm (H) x 1600 mm (W) x 450 mm (D) | Scale: 0.55 px/mm | Taoyuan Site (220 VAC 60 Hz)</text>
+
+  <!-- Top Overall Width Dimension (1600 mm) -->
+  <line x1="160" y1="80" x2="160" y2="115" stroke="#1e293b" stroke-width="1"/>
+  <line x1="1040" y1="80" x2="1040" y2="115" stroke="#1e293b" stroke-width="1"/>
+  <line x1="165" y1="92" x2="1035" y2="92" stroke="#1e293b" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <rect x="545" y="80" width="110" height="22" fill="#f8fafc"/>
+  <text x="600" y="96" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">1600 mm</text>
+
+  <!-- Sub-width Dimensions (Test Bay 1250 mm | Control Col 230 mm) -->
+  <line x1="187.5" y1="104" x2="187.5" y2="120" stroke="#64748b" stroke-width="0.8"/>
+  <line x1="875" y1="104" x2="875" y2="120" stroke="#64748b" stroke-width="0.8"/>
+  <line x1="886" y1="104" x2="886" y2="120" stroke="#64748b" stroke-width="0.8"/>
+  <line x1="1012.5" y1="104" x2="1012.5" y2="120" stroke="#64748b" stroke-width="0.8"/>
+  <text x="531" y="114" text-anchor="middle" font-size="11" fill="#334155">Test Chamber: 1250 mm (10 Cols x 125 mm)</text>
+  <text x="949" y="114" text-anchor="middle" font-size="11" fill="#334155">Ctrl: 230 mm</text>
+
+  <!-- Left Overall Height Dimension (2000 mm) -->
+  <line x1="45" y1="120" x2="155" y2="120" stroke="#1e293b" stroke-width="1"/>
+  <line x1="45" y1="1220" x2="155" y2="1220" stroke="#1e293b" stroke-width="1"/>
+  <line x1="60" y1="125" x2="60" y2="1215" stroke="#1e293b" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <rect x="20" y="645" width="80" height="24" fill="#f8fafc"/>
+  <text x="60" y="662" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">2000 mm</text>
+
+  <!-- Section Height Dimensions (Left Inner) -->
+  <g font-size="11" fill="#334155" text-anchor="end">
+    <!-- Exhaust Plenum 150 mm = 82.5 px (y=120..202.5) -->
+    <line x1="115" y1="120" x2="155" y2="120" stroke="#64748b" stroke-width="0.8"/>
+    <line x1="115" y1="202.5" x2="155" y2="202.5" stroke="#64748b" stroke-width="0.8"/>
+    <line x1="130" y1="124" x2="130" y2="198.5" stroke="#64748b" stroke-width="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <text x="124" y="165">150 mm</text>
+
+    <!-- Tier 1..5: 290 mm each = 159.5 px -->
+    <line x1="115" y1="362" x2="155" y2="362" stroke="#64748b" stroke-width="0.8"/>
+    <line x1="130" y1="206.5" x2="130" y2="358" stroke="#64748b" stroke-width="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <text x="124" y="286">290 mm</text>
+
+    <line x1="115" y1="521.5" x2="155" y2="521.5" stroke="#64748b" stroke-width="0.8"/>
+    <line x1="130" y1="366" x2="130" y2="517.5" stroke="#64748b" stroke-width="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <text x="124" y="446">290 mm</text>
+
+    <line x1="115" y1="681" x2="155" y2="681" stroke="#64748b" stroke-width="0.8"/>
+    <line x1="130" y1="525.5" x2="130" y2="677" stroke="#64748b" stroke-width="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <text x="124" y="605">290 mm</text>
+
+    <line x1="115" y1="840.5" x2="155" y2="840.5" stroke="#64748b" stroke-width="0.8"/>
+    <line x1="130" y1="685" x2="130" y2="836.5" stroke="#64748b" stroke-width="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <text x="124" y="765">290 mm</text>
+
+    <line x1="115" y1="1000" x2="155" y2="1000" stroke="#64748b" stroke-width="0.8"/>
+    <line x1="130" y1="844.5" x2="130" y2="996" stroke="#64748b" stroke-width="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <text x="124" y="924">290 mm</text>
+
+    <!-- Lower Power Bay 320 mm = 176 px (y=1000..1176) -->
+    <line x1="115" y1="1176" x2="155" y2="1176" stroke="#64748b" stroke-width="0.8"/>
+    <line x1="130" y1="1004" x2="130" y2="1172" stroke="#64748b" stroke-width="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <text x="124" y="1092">320 mm</text>
+
+    <!-- Base Plinth 80 mm = 44 px (y=1176..1220) -->
+    <text x="124" y="1202">80 mm</text>
+  </g>
+
+  <!-- Main Cabinet Outer Shell (1600 x 2000 mm -> 880 x 1100 px) -->
+  <rect x="160" y="120" width="880" height="1100" fill="#cbd5e1" stroke="#0f172a" stroke-width="3"/>
+  <!-- Inner Frame Opening -->
+  <rect x="187.5" y="132" width="825" height="1044" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Base Plinth -->
+  <rect x="160" y="1176" width="880" height="44" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+  <text x="600" y="1203" text-anchor="middle" font-size="12" fill="#e2e8f0" font-weight="bold">STRUCTURAL BASE PLINTH + 4x LEVELLING FEET (80 mm H | CABINET DEPTH: 450 mm)</text>
+
+  <!-- Top Exhaust Plenum (y=132..202.5) -->
+  <rect x="187.5" y="132" width="825" height="70.5" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+  <text x="200" y="150" font-size="11" font-weight="bold" fill="#0f172a">TOP EXHAUST PLENUM — 4x SUNON A2175-HBT.TC.GN (220VAC, 401.4 m³/h each | 70% Eff = 1123.9 m³/h)</text>
+
+  <!-- 4 Exhaust Fans (centered in test chamber) -->
+  <g stroke="#0f172a" stroke-width="1.5">
+    <rect x="235" y="158" width="94" height="38" rx="4" fill="#94a3b8"/>
+    <circle cx="282" cy="177" r="15" fill="#e2e8f0"/>
+    <text x="282" y="181" text-anchor="middle" font-size="10" font-weight="bold" stroke="none" fill="#0f172a">FAN 1</text>
+
+    <rect x="400" y="158" width="94" height="38" rx="4" fill="#94a3b8"/>
+    <circle cx="447" cy="177" r="15" fill="#e2e8f0"/>
+    <text x="447" y="181" text-anchor="middle" font-size="10" font-weight="bold" stroke="none" fill="#0f172a">FAN 2</text>
+
+    <rect x="565" y="158" width="94" height="38" rx="4" fill="#94a3b8"/>
+    <circle cx="612" cy="177" r="15" fill="#e2e8f0"/>
+    <text x="612" y="181" text-anchor="middle" font-size="10" font-weight="bold" stroke="none" fill="#0f172a">FAN 3</text>
+
+    <rect x="730" y="158" width="94" height="38" rx="4" fill="#94a3b8"/>
+    <circle cx="777" cy="177" r="15" fill="#e2e8f0"/>
+    <text x="777" y="181" text-anchor="middle" font-size="10" font-weight="bold" stroke="none" fill="#0f172a">FAN 4</text>
+  </g>
+
+  <!-- Door Interlock Switch DSW-1 on Top-Right Mullion -->
+  <rect x="895" y="156" width="108" height="40" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+  <text x="949" y="173" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">DSW-1 (TZ-8108)</text>
+  <text x="949" y="187" text-anchor="middle" font-size="9" fill="#92400e">Door Interlock Switch</text>
+
+  <!-- Vertical Mullion between Test Chamber and Control Column -->
+  <rect x="875" y="202.5" width="11" height="797.5" fill="#64748b" stroke="#334155" stroke-width="1"/>
+
+  <!-- Control Panel Column Background (x=886..1012.5, y=202.5..1000) -->
+  <rect x="886" y="202.5" width="126.5" height="797.5" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/>
+  <text x="949" y="218" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">CONTROL PANEL</text>
+
+  <!-- Five Tiers: y_start = 202.5, height = 159.5 each -->
+  <!-- Tier 1 (y=202.5..362) -->
+  <!-- Tier 2 (y=362..521.5) -->
+  <!-- Tier 3 (y=521.5..681) -->
+  <!-- Tier 4 (y=681..840.5) -->
+  <!-- Tier 5 (y=840.5..1000) -->
+  <g id="tiers">
+    <!-- Reusable macro expanded cleanly for each tier 1..5 -->
+    <!-- TIER 1 -->
+    <g transform="translate(187.5, 202.5)">
+      <rect x="0" y="0" width="687.5" height="159.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+      <rect x="0" y="149.5" width="687.5" height="10" fill="url(#perforation)" stroke="#64748b" stroke-width="1"/>
+      <text x="8" y="14" font-size="10" font-weight="bold" fill="#0f172a">TIER 1 — Slots 01–20 (12V 40A)</text>
+      <rect x="300" y="3" width="90" height="14" rx="2" fill="#fee2e2" stroke="#dc2626" stroke-width="0.8"/>
+      <text x="345" y="13" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#991b1b">TSW-T1 (70°C NC)</text>
+      <!-- Upper Row Slots 1..10 (y=22..76) & Lower Row Slots 11..20 (y=84..138) -->
+      <!-- Columns at x = 22 + col*66 (col=0..9) -->
+      <g font-size="7.5" text-anchor="middle">
+        <!-- Row 1 -->
+        <g transform="translate(16, 22)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S01</text>
+        </g>
+        <g transform="translate(82, 22)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S02</text>
+        </g>
+        <g transform="translate(148, 22)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S03</text>
+        </g>
+        <g transform="translate(214, 22)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S04</text>
+        </g>
+        <g transform="translate(280, 22)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S05</text>
+        </g>
+        <g transform="translate(346, 22)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S06</text>
+        </g>
+        <g transform="translate(412, 22)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S07</text>
+        </g>
+        <g transform="translate(478, 22)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S08</text>
+        </g>
+        <g transform="translate(544, 22)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S09</text>
+        </g>
+        <g transform="translate(610, 22)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S10</text>
+        </g>
+        <!-- Row 2 -->
+        <g transform="translate(16, 84)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S11</text>
+        </g>
+        <g transform="translate(82, 84)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S12</text>
+        </g>
+        <g transform="translate(148, 84)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S13</text>
+        </g>
+        <g transform="translate(214, 84)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S14</text>
+        </g>
+        <g transform="translate(280, 84)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S15</text>
+        </g>
+        <g transform="translate(346, 84)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S16</text>
+        </g>
+        <g transform="translate(412, 84)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S17</text>
+        </g>
+        <g transform="translate(478, 84)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S18</text>
+        </g>
+        <g transform="translate(544, 84)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S19</text>
+        </g>
+        <g transform="translate(610, 84)">
+          <rect x="0" y="0" width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/>
+          <circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/>
+          <rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/>
+          <text x="27" y="51" fill="#0f172a">S20</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- TIER 2 (y=362) -->
+    <g transform="translate(187.5, 362)">
+      <rect x="0" y="0" width="687.5" height="159.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+      <rect x="0" y="149.5" width="687.5" height="10" fill="url(#perforation)" stroke="#64748b" stroke-width="1"/>
+      <text x="8" y="14" font-size="10" font-weight="bold" fill="#0f172a">TIER 2 — Slots 01–20 (12V 40A)</text>
+      <rect x="300" y="3" width="90" height="14" rx="2" fill="#fee2e2" stroke="#dc2626" stroke-width="0.8"/>
+      <text x="345" y="13" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#991b1b">TSW-T2 (70°C NC)</text>
+      <g font-size="7.5" text-anchor="middle">
+        <g transform="translate(16, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S01</text></g>
+        <g transform="translate(82, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S02</text></g>
+        <g transform="translate(148, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S03</text></g>
+        <g transform="translate(214, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S04</text></g>
+        <g transform="translate(280, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S05</text></g>
+        <g transform="translate(346, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S06</text></g>
+        <g transform="translate(412, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S07</text></g>
+        <g transform="translate(478, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S08</text></g>
+        <g transform="translate(544, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S09</text></g>
+        <g transform="translate(610, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S10</text></g>
+        <g transform="translate(16, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S11</text></g>
+        <g transform="translate(82, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S12</text></g>
+        <g transform="translate(148, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S13</text></g>
+        <g transform="translate(214, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S14</text></g>
+        <g transform="translate(280, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S15</text></g>
+        <g transform="translate(346, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S16</text></g>
+        <g transform="translate(412, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S17</text></g>
+        <g transform="translate(478, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S18</text></g>
+        <g transform="translate(544, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S19</text></g>
+        <g transform="translate(610, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S20</text></g>
+      </g>
+    </g>
+
+    <!-- TIER 3 (y=521.5) -->
+    <g transform="translate(187.5, 521.5)">
+      <rect x="0" y="0" width="687.5" height="159.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+      <rect x="0" y="149.5" width="687.5" height="10" fill="url(#perforation)" stroke="#64748b" stroke-width="1"/>
+      <text x="8" y="14" font-size="10" font-weight="bold" fill="#0f172a">TIER 3 — Slots 01–20 (12V 40A)</text>
+      <rect x="300" y="3" width="90" height="14" rx="2" fill="#fee2e2" stroke="#dc2626" stroke-width="0.8"/>
+      <text x="345" y="13" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#991b1b">TSW-T3 (70°C NC)</text>
+      <g font-size="7.5" text-anchor="middle">
+        <g transform="translate(16, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S01</text></g>
+        <g transform="translate(82, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S02</text></g>
+        <g transform="translate(148, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S03</text></g>
+        <g transform="translate(214, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S04</text></g>
+        <g transform="translate(280, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S05</text></g>
+        <g transform="translate(346, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S06</text></g>
+        <g transform="translate(412, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S07</text></g>
+        <g transform="translate(478, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S08</text></g>
+        <g transform="translate(544, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S09</text></g>
+        <g transform="translate(610, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S10</text></g>
+        <g transform="translate(16, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S11</text></g>
+        <g transform="translate(82, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S12</text></g>
+        <g transform="translate(148, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S13</text></g>
+        <g transform="translate(214, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S14</text></g>
+        <g transform="translate(280, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S15</text></g>
+        <g transform="translate(346, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S16</text></g>
+        <g transform="translate(412, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S17</text></g>
+        <g transform="translate(478, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S18</text></g>
+        <g transform="translate(544, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S19</text></g>
+        <g transform="translate(610, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S20</text></g>
+      </g>
+    </g>
+
+    <!-- TIER 4 (y=681) -->
+    <g transform="translate(187.5, 681)">
+      <rect x="0" y="0" width="687.5" height="159.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+      <rect x="0" y="149.5" width="687.5" height="10" fill="url(#perforation)" stroke="#64748b" stroke-width="1"/>
+      <text x="8" y="14" font-size="10" font-weight="bold" fill="#0f172a">TIER 4 — Slots 01–20 (12V 40A)</text>
+      <rect x="300" y="3" width="90" height="14" rx="2" fill="#fee2e2" stroke="#dc2626" stroke-width="0.8"/>
+      <text x="345" y="13" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#991b1b">TSW-T4 (70°C NC)</text>
+      <g font-size="7.5" text-anchor="middle">
+        <g transform="translate(16, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S01</text></g>
+        <g transform="translate(82, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S02</text></g>
+        <g transform="translate(148, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S03</text></g>
+        <g transform="translate(214, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S04</text></g>
+        <g transform="translate(280, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S05</text></g>
+        <g transform="translate(346, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S06</text></g>
+        <g transform="translate(412, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S07</text></g>
+        <g transform="translate(478, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S08</text></g>
+        <g transform="translate(544, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S09</text></g>
+        <g transform="translate(610, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S10</text></g>
+        <g transform="translate(16, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S11</text></g>
+        <g transform="translate(82, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S12</text></g>
+        <g transform="translate(148, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S13</text></g>
+        <g transform="translate(214, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S14</text></g>
+        <g transform="translate(280, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S15</text></g>
+        <g transform="translate(346, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S16</text></g>
+        <g transform="translate(412, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S17</text></g>
+        <g transform="translate(478, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S18</text></g>
+        <g transform="translate(544, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S19</text></g>
+        <g transform="translate(610, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S20</text></g>
+      </g>
+    </g>
+
+    <!-- TIER 5 (y=840.5) -->
+    <g transform="translate(187.5, 840.5)">
+      <rect x="0" y="0" width="687.5" height="159.5" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+      <rect x="0" y="149.5" width="687.5" height="10" fill="url(#perforation)" stroke="#64748b" stroke-width="1"/>
+      <text x="8" y="14" font-size="10" font-weight="bold" fill="#0f172a">TIER 5 — Slots 01–20 (12V 40A)</text>
+      <rect x="300" y="3" width="90" height="14" rx="2" fill="#fee2e2" stroke="#dc2626" stroke-width="0.8"/>
+      <text x="345" y="13" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#991b1b">TSW-T5 (70°C NC)</text>
+      <g font-size="7.5" text-anchor="middle">
+        <g transform="translate(16, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S01</text></g>
+        <g transform="translate(82, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S02</text></g>
+        <g transform="translate(148, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S03</text></g>
+        <g transform="translate(214, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S04</text></g>
+        <g transform="translate(280, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S05</text></g>
+        <g transform="translate(346, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S06</text></g>
+        <g transform="translate(412, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S07</text></g>
+        <g transform="translate(478, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S08</text></g>
+        <g transform="translate(544, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S09</text></g>
+        <g transform="translate(610, 22)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S10</text></g>
+        <g transform="translate(16, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S11</text></g>
+        <g transform="translate(82, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S12</text></g>
+        <g transform="translate(148, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S13</text></g>
+        <g transform="translate(214, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S14</text></g>
+        <g transform="translate(280, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S15</text></g>
+        <g transform="translate(346, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S16</text></g>
+        <g transform="translate(412, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S17</text></g>
+        <g transform="translate(478, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S18</text></g>
+        <g transform="translate(544, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S19</text></g>
+        <g transform="translate(610, 84)"><rect width="54" height="54" rx="3" fill="#f8fafc" stroke="#94a3b8"/><circle cx="14" cy="10" r="4" fill="#22c55e" stroke="#15803d"/><circle cx="40" cy="10" r="4" fill="#ef4444" stroke="#b91c1c"/><rect x="13" y="20" width="28" height="24" rx="4" fill="#64748b" stroke="#334155"/><text x="27" y="51" fill="#0f172a">S20</text></g>
+      </g>
+    </g>
+  </g>
+
+  <!-- Control Panel Switches (right column, aligned to Tiers 1..5) -->
+  <g text-anchor="middle" font-size="9.5" fill="#0f172a">
+    <!-- SW-T1 -->
+    <rect x="896" y="242" width="106" height="80" rx="4" fill="#ffffff" stroke="#64748b"/>
+    <circle cx="949" cy="276" r="14" fill="#334155" stroke="#0f172a" stroke-width="1.5"/>
+    <line x1="949" y1="264" x2="949" y2="288" stroke="#f8fafc" stroke-width="3"/>
+    <text x="949" y="305" font-weight="bold">SW-T1</text>
+    <text x="949" y="317" font-size="8.5" fill="#475569">Tier 1 Start/Stop</text>
+
+    <!-- SW-T2 -->
+    <rect x="896" y="401" width="106" height="80" rx="4" fill="#ffffff" stroke="#64748b"/>
+    <circle cx="949" cy="435" r="14" fill="#334155" stroke="#0f172a" stroke-width="1.5"/>
+    <line x1="949" y1="423" x2="949" y2="447" stroke="#f8fafc" stroke-width="3"/>
+    <text x="949" y="464" font-weight="bold">SW-T2</text>
+    <text x="949" y="476" font-size="8.5" fill="#475569">Tier 2 Start/Stop</text>
+
+    <!-- SW-T3 -->
+    <rect x="896" y="561" width="106" height="80" rx="4" fill="#ffffff" stroke="#64748b"/>
+    <circle cx="949" cy="595" r="14" fill="#334155" stroke="#0f172a" stroke-width="1.5"/>
+    <line x1="949" y1="583" x2="949" y2="607" stroke="#f8fafc" stroke-width="3"/>
+    <text x="949" y="624" font-weight="bold">SW-T3</text>
+    <text x="949" y="636" font-size="8.5" fill="#475569">Tier 3 Start/Stop</text>
+
+    <!-- SW-T4 -->
+    <rect x="896" y="720" width="106" height="80" rx="4" fill="#ffffff" stroke="#64748b"/>
+    <circle cx="949" cy="754" r="14" fill="#334155" stroke="#0f172a" stroke-width="1.5"/>
+    <line x1="949" y1="742" x2="949" y2="766" stroke="#f8fafc" stroke-width="3"/>
+    <text x="949" y="783" font-weight="bold">SW-T4</text>
+    <text x="949" y="795" font-size="8.5" fill="#475569">Tier 4 Start/Stop</text>
+
+    <!-- SW-T5 -->
+    <rect x="896" y="880" width="106" height="80" rx="4" fill="#ffffff" stroke="#64748b"/>
+    <circle cx="949" cy="914" r="14" fill="#334155" stroke="#0f172a" stroke-width="1.5"/>
+    <line x1="949" y1="902" x2="949" y2="926" stroke="#f8fafc" stroke-width="3"/>
+    <text x="949" y="943" font-weight="bold">SW-T5</text>
+    <text x="949" y="955" font-size="8.5" fill="#475569">Tier 5 Start/Stop</text>
+  </g>
+
+  <!-- Lower Power Supply, Breaker & Filtered Air Intake Bay (y=1000..1176, height=176 px = 320 mm) -->
+  <rect x="187.5" y="1000" width="825" height="176" fill="#dbeafe" stroke="#1e3a8a" stroke-width="1.5"/>
+  <text x="200" y="1018" font-size="11" font-weight="bold" fill="#1e3a8a">LOWER POWER &amp; DISTRIBUTION BAY (320 mm H) + FILTERED AIR INTAKE LOUVERS</text>
+
+  <!-- Filtered Intake Louvers (left/center) -->
+  <g transform="translate(200, 1028)">
+    <rect x="0" y="0" width="320" height="136" rx="4" fill="#e2e8f0" stroke="#475569"/>
+    <text x="160" y="18" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">FILTERED FRESH AIR INTAKE (G4 FILTER)</text>
+    <g stroke="#64748b" stroke-width="2">
+      <line x1="16" y1="32" x2="304" y2="32"/><line x1="16" y1="44" x2="304" y2="44"/>
+      <line x1="16" y1="56" x2="304" y2="56"/><line x1="16" y1="68" x2="304" y2="68"/>
+      <line x1="16" y1="80" x2="304" y2="80"/><line x1="16" y1="92" x2="304" y2="92"/>
+      <line x1="16" y1="104" x2="304" y2="104"/><line x1="16" y1="116" x2="304" y2="116"/>
+      <line x1="16" y1="128" x2="304" y2="128"/>
+    </g>
+  </g>
+
+  <!-- PSUs, Contactors, Breakers, E-Stop (right side of lower bay) -->
+  <g transform="translate(535, 1028)" font-size="9" text-anchor="middle">
+    <rect x="0" y="0" width="185" height="136" rx="3" fill="#ffffff" stroke="#475569"/>
+    <text x="92.5" y="16" font-weight="bold" fill="#0f172a">POWER SUPPLIES &amp; CONTACTORS</text>
+    <text x="92.5" y="34" fill="#334155">5x RSP-750-12 (12V 62.5A)</text>
+    <text x="92.5" y="50" fill="#334155">6x LRS-75-12 (12V 6A Aux/Vent)</text>
+    <text x="92.5" y="66" fill="#334155">5x LC1D50AJD (50A 3P Contactor)</text>
+    <text x="92.5" y="82" fill="#334155">100x MF-R250 PPTC + 101x MY2N</text>
+    <text x="92.5" y="104" font-weight="bold" fill="#0f172a">BREAKERS (NFB)</text>
+    <text x="92.5" y="120" fill="#334155">1x BH2P-20A + 6x BH2P-10A</text>
+
+    <!-- E-Stop & Mains Entry -->
+    <rect x="198" y="0" width="265" height="136" rx="3" fill="#ffffff" stroke="#475569"/>
+    <circle cx="260" cy="54" r="24" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+    <circle cx="260" cy="54" r="16" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
+    <text x="260" y="92" font-weight="bold" fill="#991b1b">E-STOP (ES1)</text>
+    <text x="260" y="106" font-size="8.5" fill="#475569">IDEC XW1E-BV402M-R</text>
+
+    <rect x="330" y="18" width="120" height="100" rx="3" fill="#f1f5f9" stroke="#64748b"/>
+    <text x="390" y="38" font-weight="bold" fill="#0f172a">MAINS ENTRY</text>
+    <text x="390" y="55" fill="#334155">220 VAC 60 Hz</text>
+    <text x="390" y="70" fill="#334155">L / N / PE (20 A)</text>
+    <text x="390" y="88" fill="#15803d" font-weight="bold">Steady: 14.2 A</text>
+    <text x="390" y="103" fill="#475569">(&lt;= 16 A Limit)</text>
+  </g>
+
+  <!-- Right-side Callouts -->
+  <g font-size="11" fill="#334155">
+    <text x="1055" y="172" font-weight="bold">Exhaust Hood</text>
+    <text x="1055" y="186">4x 172mm Fans</text>
+
+    <text x="1055" y="285" font-weight="bold">Tier 1 (20 slots)</text>
+    <text x="1055" y="445" font-weight="bold">Tier 2 (20 slots)</text>
+    <text x="1055" y="605" font-weight="bold">Tier 3 (20 slots)</text>
+    <text x="1055" y="765" font-weight="bold">Tier 4 (20 slots)</text>
+    <text x="1055" y="925" font-weight="bold">Tier 5 (20 slots)</text>
+
+    <text x="1055" y="1085" font-weight="bold">Power &amp; Intake</text>
+    <text x="1055" y="1100">PSUs / NFBs</text>
+  </g>
+
+  <!-- Legend Bar at Bottom -->
+  <rect x="160" y="1240" width="880" height="58" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+  <circle cx="190" cy="1262" r="6" fill="#22c55e" stroke="#15803d"/>
+  <text x="204" y="1266" font-size="11" fill="#0f172a">Green LED (12V): Motor Seated (SS-5GL Closed)</text>
+  <circle cx="490" cy="1262" r="6" fill="#ef4444" stroke="#b91c1c"/>
+  <text x="504" y="1266" font-size="11" fill="#0f172a">Red LED (12V): Slot Empty / Motor Removed</text>
+  <rect x="780" y="1254" width="18" height="14" rx="2" fill="#64748b" stroke="#334155"/>
+  <text x="806" y="1266" font-size="11" fill="#0f172a">50x60 mm DC Motor Fixture</text>
+  <text x="184" y="1286" font-size="10.5" fill="#475569">Front doors: twin lockable tempered-glass viewing doors (actuating DSW-1 when closed) for visual inspection of all 200 status LEDs.</text>
+</svg>

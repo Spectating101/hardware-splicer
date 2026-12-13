@@ -1,0 +1,229 @@
+* Five-Tier DC Motor Test Cabinet - ngspice Circuit Netlist
+* Built exclusively from HS world_models.lib components plus passive wiring resistors.
+* Target mains: 220 VAC 60 Hz (Taiwan).
+
+.subckt TIER l n pe on_a on_b temp
++ s1a s1b m1a m1k g1a g1k r1a r1k
++ s2a s2b m2a m2k g2a g2k r2a r2k
++ s3a s3b m3a m3k g3a g3k r3a r3k
++ s4a s4b m4a m4k g4a g4k r4a r4k
++ s5a s5b m5a m5k g5a g5k r5a r5k
++ s6a s6b m6a m6k g6a g6k r6a r6k
++ s7a s7b m7a m7k g7a g7k r7a r7k
++ s8a s8b m8a m8k g8a g8k r8a r8k
++ s9a s9b m9a m9k g9a g9k r9a r9k
++ s10a s10b m10a m10k g10a g10k r10a r10k
++ s11a s11b m11a m11k g11a g11k r11a r11k
++ s12a s12b m12a m12k g12a g12k r12a r12k
++ s13a s13b m13a m13k g13a g13k r13a r13k
++ s14a s14b m14a m14k g14a g14k r14a r14k
++ s15a s15b m15a m15k g15a g15k r15a r15k
++ s16a s16b m16a m16k g16a g16k r16a r16k
++ s17a s17b m17a m17k g17a g17k r17a r17k
++ s18a s18b m18a m18k g18a g18k r18a r18k
++ s19a s19b m19a m19k g19a g19k r19a r19k
++ s20a s20b m20a m20k g20a g20k r20a r20k
+
+* Main 12V 50A motor power supply and always-on 12V 5A control/indicator supply
+Xpsu_main l n vp_main dc_0v PSU_12V_50A
+Xpsu_aux l n vp_aux dc_0v PSU_12V_5A
+
+* PELV reference bond to PE and simulation ground reference
+R_pelv dc_0v pe 0.01
+R_pe_ref pe 0 1meg
+
+* Tier start/stop switch + 70C NC over-temperature thermostat -> 3-pole 50A DC contactor
+Ron_a vp_aux on_a 10m
+Xtsw on_b ctl_coil temp TSW_NC_70C
+Xd_k1 dc_0v ctl_coil DIODE_1N4007
+Xk1 ctl_coil dc_0v vp_main bus_a vp_main bus_b vp_main bus_c CONTACTOR_12VDC_50A
+
+* --- Slots 1..7 (fed from Contactor Pole 1: bus_a) ---
+Xptc1 bus_a m1a PTC_HOLD_2A5
+Rm1k m1k dc_0v 5m
+Rs1a vp_aux s1a 10m
+Xd_rly1 dc_0v s1b DIODE_1N4007
+Xrly1 s1b dc_0v vp_aux g1a r1a RLY_12VDC_10A
+Rg1k g1k dc_0v 10m
+Rr1k r1k dc_0v 10m
+
+Xptc2 bus_a m2a PTC_HOLD_2A5
+Rm2k m2k dc_0v 5m
+Rs2a vp_aux s2a 10m
+Xd_rly2 dc_0v s2b DIODE_1N4007
+Xrly2 s2b dc_0v vp_aux g2a r2a RLY_12VDC_10A
+Rg2k g2k dc_0v 10m
+Rr2k r2k dc_0v 10m
+
+Xptc3 bus_a m3a PTC_HOLD_2A5
+Rm3k m3k dc_0v 5m
+Rs3a vp_aux s3a 10m
+Xd_rly3 dc_0v s3b DIODE_1N4007
+Xrly3 s3b dc_0v vp_aux g3a r3a RLY_12VDC_10A
+Rg3k g3k dc_0v 10m
+Rr3k r3k dc_0v 10m
+
+Xptc4 bus_a m4a PTC_HOLD_2A5
+Rm4k m4k dc_0v 5m
+Rs4a vp_aux s4a 10m
+Xd_rly4 dc_0v s4b DIODE_1N4007
+Xrly4 s4b dc_0v vp_aux g4a r4a RLY_12VDC_10A
+Rg4k g4k dc_0v 10m
+Rr4k r4k dc_0v 10m
+
+Xptc5 bus_a m5a PTC_HOLD_2A5
+Rm5k m5k dc_0v 5m
+Rs5a vp_aux s5a 10m
+Xd_rly5 dc_0v s5b DIODE_1N4007
+Xrly5 s5b dc_0v vp_aux g5a r5a RLY_12VDC_10A
+Rg5k g5k dc_0v 10m
+Rr5k r5k dc_0v 10m
+
+Xptc6 bus_a m6a PTC_HOLD_2A5
+Rm6k m6k dc_0v 5m
+Rs6a vp_aux s6a 10m
+Xd_rly6 dc_0v s6b DIODE_1N4007
+Xrly6 s6b dc_0v vp_aux g6a r6a RLY_12VDC_10A
+Rg6k g6k dc_0v 10m
+Rr6k r6k dc_0v 10m
+
+Xptc7 bus_a m7a PTC_HOLD_2A5
+Rm7k m7k dc_0v 5m
+Rs7a vp_aux s7a 10m
+Xd_rly7 dc_0v s7b DIODE_1N4007
+Xrly7 s7b dc_0v vp_aux g7a r7a RLY_12VDC_10A
+Rg7k g7k dc_0v 10m
+Rr7k r7k dc_0v 10m
+
+* --- Slots 8..14 (fed from Contactor Pole 2: bus_b) ---
+Xptc8 bus_b m8a PTC_HOLD_2A5
+Rm8k m8k dc_0v 5m
+Rs8a vp_aux s8a 10m
+Xd_rly8 dc_0v s8b DIODE_1N4007
+Xrly8 s8b dc_0v vp_aux g8a r8a RLY_12VDC_10A
+Rg8k g8k dc_0v 10m
+Rr8k r8k dc_0v 10m
+
+Xptc9 bus_b m9a PTC_HOLD_2A5
+Rm9k m9k dc_0v 5m
+Rs9a vp_aux s9a 10m
+Xd_rly9 dc_0v s9b DIODE_1N4007
+Xrly9 s9b dc_0v vp_aux g9a r9a RLY_12VDC_10A
+Rg9k g9k dc_0v 10m
+Rr9k r9k dc_0v 10m
+
+Xptc10 bus_b m10a PTC_HOLD_2A5
+Rm10k m10k dc_0v 5m
+Rs10a vp_aux s10a 10m
+Xd_rly10 dc_0v s10b DIODE_1N4007
+Xrly10 s10b dc_0v vp_aux g10a r10a RLY_12VDC_10A
+Rg10k g10k dc_0v 10m
+Rr10k r10k dc_0v 10m
+
+Xptc11 bus_b m11a PTC_HOLD_2A5
+Rm11k m11k dc_0v 5m
+Rs11a vp_aux s11a 10m
+Xd_rly11 dc_0v s11b DIODE_1N4007
+Xrly11 s11b dc_0v vp_aux g11a r11a RLY_12VDC_10A
+Rg11k g11k dc_0v 10m
+Rr11k r11k dc_0v 10m
+
+Xptc12 bus_b m12a PTC_HOLD_2A5
+Rm12k m12k dc_0v 5m
+Rs12a vp_aux s12a 10m
+Xd_rly12 dc_0v s12b DIODE_1N4007
+Xrly12 s12b dc_0v vp_aux g12a r12a RLY_12VDC_10A
+Rg12k g12k dc_0v 10m
+Rr12k r12k dc_0v 10m
+
+Xptc13 bus_b m13a PTC_HOLD_2A5
+Rm13k m13k dc_0v 5m
+Rs13a vp_aux s13a 10m
+Xd_rly13 dc_0v s13b DIODE_1N4007
+Xrly13 s13b dc_0v vp_aux g13a r13a RLY_12VDC_10A
+Rg13k g13k dc_0v 10m
+Rr13k r13k dc_0v 10m
+
+Xptc14 bus_b m14a PTC_HOLD_2A5
+Rm14k m14k dc_0v 5m
+Rs14a vp_aux s14a 10m
+Xd_rly14 dc_0v s14b DIODE_1N4007
+Xrly14 s14b dc_0v vp_aux g14a r14a RLY_12VDC_10A
+Rg14k g14k dc_0v 10m
+Rr14k r14k dc_0v 10m
+
+* --- Slots 15..20 (fed from Contactor Pole 3: bus_c) ---
+Xptc15 bus_c m15a PTC_HOLD_2A5
+Rm15k m15k dc_0v 5m
+Rs15a vp_aux s15a 10m
+Xd_rly15 dc_0v s15b DIODE_1N4007
+Xrly15 s15b dc_0v vp_aux g15a r15a RLY_12VDC_10A
+Rg15k g15k dc_0v 10m
+Rr15k r15k dc_0v 10m
+
+Xptc16 bus_c m16a PTC_HOLD_2A5
+Rm16k m16k dc_0v 5m
+Rs16a vp_aux s16a 10m
+Xd_rly16 dc_0v s16b DIODE_1N4007
+Xrly16 s16b dc_0v vp_aux g16a r16a RLY_12VDC_10A
+Rg16k g16k dc_0v 10m
+Rr16k r16k dc_0v 10m
+
+Xptc17 bus_c m17a PTC_HOLD_2A5
+Rm17k m17k dc_0v 5m
+Rs17a vp_aux s17a 10m
+Xd_rly17 dc_0v s17b DIODE_1N4007
+Xrly17 s17b dc_0v vp_aux g17a r17a RLY_12VDC_10A
+Rg17k g17k dc_0v 10m
+Rr17k r17k dc_0v 10m
+
+Xptc18 bus_c m18a PTC_HOLD_2A5
+Rm18k m18k dc_0v 5m
+Rs18a vp_aux s18a 10m
+Xd_rly18 dc_0v s18b DIODE_1N4007
+Xrly18 s18b dc_0v vp_aux g18a r18a RLY_12VDC_10A
+Rg18k g18k dc_0v 10m
+Rr18k r18k dc_0v 10m
+
+Xptc19 bus_c m19a PTC_HOLD_2A5
+Rm19k m19k dc_0v 5m
+Rs19a vp_aux s19a 10m
+Xd_rly19 dc_0v s19b DIODE_1N4007
+Xrly19 s19b dc_0v vp_aux g19a r19a RLY_12VDC_10A
+Rg19k g19k dc_0v 10m
+Rr19k r19k dc_0v 10m
+
+Xptc20 bus_c m20a PTC_HOLD_2A5
+Rm20k m20k dc_0v 5m
+Rs20a vp_aux s20a 10m
+Xd_rly20 dc_0v s20b DIODE_1N4007
+Xrly20 s20b dc_0v vp_aux g20a r20a RLY_12VDC_10A
+Rg20k g20k dc_0v 10m
+Rr20k r20k dc_0v 10m
+
+.ends TIER
+
+
+.subckt VENT l n pe door_a door_b f1a f1k f2a f2k f3a f3k f4a f4k
+
+* Low-voltage 12VDC door interlock loop driving 220VAC fan relay
+Xpsu_vent l n vp_vent vent_0v PSU_12V_5A
+R_vent_pelv vent_0v pe 0.01
+R_vent_pe_ref pe 0 1meg
+
+Rdoor_a vp_vent door_a 10m
+Xd_vent vent_0v door_b DIODE_1N4007
+Xvent_rly door_b vent_0v l vent_fan_l vent_nc RLY_12VDC_10A
+Rvent_nc vent_nc vent_0v 10meg
+
+* 4 x 220VAC exhaust fans wired in parallel on switched hot bus
+Rf1a vent_fan_l f1a 10m
+Rf1k f1k n 10m
+Rf2a vent_fan_l f2a 10m
+Rf2k f2k n 10m
+Rf3a vent_fan_l f3a 10m
+Rf3k f3k n 10m
+Rf4a vent_fan_l f4a 10m
+Rf4k f4k n 10m
+
+.ends VENT
