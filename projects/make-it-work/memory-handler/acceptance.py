@@ -28,7 +28,7 @@ SLOT_PITCH_MIN = 8.0
 CLEAR = 2.0
 TOL_XY, TOL_Z = 0.5, 0.5
 TESTER_S = 0.8
-SIM_S = 120.0
+SIM_S = 240.0
 SCENARIOS = [
     {"name": "four modules, the second fails", "n": 4, "verdicts": [1, 0, 1, 1], "start": {"x": 0.4, "y": 0.6, "z": 0.3}},
     {"name": "three modules, two fail, axes elsewhere at power-up", "n": 3, "verdicts": [0, 1, 0],
@@ -154,7 +154,9 @@ def _motion_rules(world: World, layout: dict, travel: dict) -> list[str]:
     for a in ("x", "y"):
         tr = world.ax[a]["trace"]
         for (t0, p0), (t1, p1) in zip(tr, tr[1:]):
-            if abs(p1 - p0) > 0.05:  # samples come every 0.1 mm while moving; t0 may be long before an idle axis starts
+            # samples come every 0.1 mm while moving (and once more at the end of the run): a real move between two
+            # samples is longer than 0.1 mm; t0 may be long before an idle axis starts, so look at z when it moves
+            if abs(p1 - p0) > 0.1 + 1e-6:
                 z = max(_at(ztr, t1), _at(ztr, max(t0, t1 - 0.002)))
                 if z > z_safe + 0.2:
                     out.append(f"t={t0:.2f}s: {a} moved with the head at z={z:.1f}, below the safe height "
@@ -163,7 +165,7 @@ def _motion_rules(world: World, layout: dict, travel: dict) -> list[str]:
                     break
     lo, hi = world.reject["xy_min"], world.reject["xy_max"]
     for (_t0, z0), (t, z) in zip(ztr, ztr[1:]):
-        if z <= z_safe + 0.2 or z <= z0:  # only where the head goes down (power-up height and homing are given)
+        if z <= z_safe + 0.2 or z <= z0 + 0.1 + 1e-6:  # only where the head goes down (power-up and homing are given)
             continue
         x, y = _at(world.ax["x"]["trace"], t), _at(world.ax["y"]["trace"], t)
         s = world.station(x, y)

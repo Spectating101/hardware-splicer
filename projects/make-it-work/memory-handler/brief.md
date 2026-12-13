@@ -43,7 +43,8 @@ into an output tray (pass) or a reject bin (fail). On power-up the axes are wher
   programming and installing it: say what you would quote.
 
 HS runs two scenarios: four modules where the second fails, and three modules where the first and third fail with the
-axes starting somewhere else. It follows every module from the input tray to where it ends up.
+axes starting somewhere else. It follows every module from the input tray to where it ends up. Each run is
+simulated for 240 s: a basic machine, but one that finishes four modules in four minutes.
 
 ## The machine HS simulates
 
