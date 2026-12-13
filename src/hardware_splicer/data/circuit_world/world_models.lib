@@ -1,0 +1,210 @@
+* HS circuit world models (ngspice). A design's control and power circuit is built from these parts so that HS can
+* run it against scenarios: the loads and sensors behave like the bought parts, and every contact and protective
+* part carries a 0 V sense source (named vs*) so its current can be checked against its rating.
+*
+* Conventions
+*   temperature nodes: 1 V = 100 degC (0.6 V = 60 degC)
+*   relay/contactor contacts: COM, NO, NC; contact current is i(v.<instance path>.vsno) / .vsnc
+*   protective parts latch open when they trip and stay open while their supply is applied (a fuse: for good)
+
+.model HS_SW_LOGIC sw vt=0.5 vh=0.05 ron=0.005 roff=1e9
+.model HS_D_LED d is=1e-18 n=2 rs=5
+.model HS_D_GEN d is=1e-12 n=1.8 rs=0.02
+
+* ---------------------------------------------------------------- relays and contactors
+* coil pins cp cn; one changeover contact. Pull in at 75% of rated coil voltage, drop out at 30%.
+.subckt RLY_12VDC_10A cp cn com no nc
+Rcoil cp cn 400
+Bpull ctl 0 V = abs(v(cp,cn)) > 9 ? 1 : (abs(v(cp,cn)) < 3.6 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno com a 0
+Sno a no ctlm 0 HS_SW_LOGIC
+Vsnc com b 0
+Snc b nc ctlm 0 HS_SW_LOGIC_INV
+.model HS_SW_LOGIC_INV sw vt=0.5 vh=0.05 ron=1e9 roff=0.005
+.ends
+.subckt RLY_24VDC_10A cp cn com no nc
+Rcoil cp cn 1600
+Bpull ctl 0 V = abs(v(cp,cn)) > 18 ? 1 : (abs(v(cp,cn)) < 7.2 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno com a 0
+Sno a no ctlm 0 HS_SW_LOGIC
+Vsnc com b 0
+Snc b nc ctlm 0 HS_SW_LOGIC_INV
+.model HS_SW_LOGIC_INV sw vt=0.5 vh=0.05 ron=1e9 roff=0.005
+.ends
+* DC contactor for supply switching, 12 V or 24 V coil, three NO poles rated 50 A
+.subckt CONTACTOR_12VDC_50A cp cn l1 t1 l2 t2 l3 t3
+Rcoil cp cn 30
+Bpull ctl 0 V = abs(v(cp,cn)) > 9 ? 1 : (abs(v(cp,cn)) < 3.6 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno l1 a1 0
+S1 a1 t1 ctlm 0 HS_SW_LOGIC
+Vsno2 l2 a2 0
+S2 a2 t2 ctlm 0 HS_SW_LOGIC
+Vsno3 l3 a3 0
+S3 a3 t3 ctlm 0 HS_SW_LOGIC
+.ends
+.subckt CONTACTOR_24VDC_50A cp cn l1 t1 l2 t2 l3 t3
+Rcoil cp cn 120
+Bpull ctl 0 V = abs(v(cp,cn)) > 18 ? 1 : (abs(v(cp,cn)) < 7.2 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno l1 a1 0
+S1 a1 t1 ctlm 0 HS_SW_LOGIC
+Vsno2 l2 a2 0
+S2 a2 t2 ctlm 0 HS_SW_LOGIC
+Vsno3 l3 a3 0
+S3 a3 t3 ctlm 0 HS_SW_LOGIC
+.ends
+
+* ---------------------------------------------------------------- power supplies
+* Enclosed AC-DC supply: input L N (220 V or 110 V AC, drawn as a light load), output +V -V with a current limit
+* at 105% of rating (the output voltage folds back past it). Output current: i(v.<path>.vsout).
+.subckt PSU_12V_50A l n vp vn
+Rin l n 100k
+Vref r vn 12
+Blim r q I = min(max(v(r,q)/0.002, -1), 52.5)
+Vsout q vp 0
+Cout vp vn 1m
+.ends
+.subckt PSU_12V_30A l n vp vn
+Rin l n 100k
+Vref r vn 12
+Blim r q I = min(max(v(r,q)/0.002, -1), 31.5)
+Vsout q vp 0
+Cout vp vn 1m
+.ends
+.subckt PSU_24V_10A l n vp vn
+Rin l n 100k
+Vref r vn 24
+Blim r q I = min(max(v(r,q)/0.002, -1), 10.5)
+Vsout q vp 0
+Cout vp vn 470u
+.ends
+.subckt PSU_24V_5A l n vp vn
+Rin l n 100k
+Vref r vn 24
+Blim r q I = min(max(v(r,q)/0.002, -1), 5.25)
+Vsout q vp 0
+Cout vp vn 470u
+.ends
+.subckt PSU_12V_5A l n vp vn
+Rin l n 100k
+Vref r vn 12
+Blim r q I = min(max(v(r,q)/0.002, -1), 5.25)
+Vsout q vp 0
+Cout vp vn 470u
+.ends
+
+* ---------------------------------------------------------------- protection
+* Resettable PTC fuse: trips when the current stays above I_trip (about 2x hold within tens of ms at a short),
+* stays tripped while more than 1 V is across it, resets when the supply is removed. Current: i(v.<path>.vs).
+.subckt PTC_HOLD_2A5 a b
+Vs a m 0
+Bheat 0 th I = i(Vs)*i(Vs)
+Cth th 0 4m
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 25 || (v(trm) > 0.5 && abs(v(a,b)) > 1)) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+Sp m b trm 0 HS_SW_PTC
+.model HS_SW_PTC sw vt=0.5 vh=0.05 ron=200 roff=0.04
+.ends
+.subckt PTC_HOLD_3A a b
+Vs a m 0
+Bheat 0 th I = i(Vs)*i(Vs)
+Cth th 0 4m
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 36 || (v(trm) > 0.5 && abs(v(a,b)) > 1)) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+Sp m b trm 0 HS_SW_PTC
+.model HS_SW_PTC sw vt=0.5 vh=0.05 ron=200 roff=0.03
+.ends
+* Fuse (glass or blade), opens for good at about 2x rating
+.subckt FUSE_3A a b
+Vs a m 0
+Bheat 0 th I = i(Vs)*i(Vs)
+Cth th 0 4m
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 36 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+Sp m b trm 0 HS_SW_FUSE
+.model HS_SW_FUSE sw vt=0.5 vh=0.05 ron=1e9 roff=0.02
+.ends
+.subckt FUSE_50A a b
+Vs a m 0
+Bheat 0 th I = i(Vs)*i(Vs)
+Cth th 0 4m
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 10000 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+Sp m b trm 0 HS_SW_FUSE
+.model HS_SW_FUSE sw vt=0.5 vh=0.05 ron=1e9 roff=0.001
+.ends
+
+* ---------------------------------------------------------------- sensors
+* Normally closed bimetal thermostat: opens above the set temperature, recloses 10 degC lower. temp: 1 V = 100 degC.
+.subckt TSW_NC_60C a b temp
+Bt ctl 0 V = v(temp) > 0.60 ? 0 : (v(temp) < 0.50 ? 1 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vs a m 0
+S1 m b ctlm 0 HS_SW_LOGIC
+.ends
+.subckt TSW_NC_70C a b temp
+Bt ctl 0 V = v(temp) > 0.70 ? 0 : (v(temp) < 0.60 ? 1 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vs a m 0
+S1 m b ctlm 0 HS_SW_LOGIC
+.ends
+.subckt TSW_NC_80C a b temp
+Bt ctl 0 V = v(temp) > 0.80 ? 0 : (v(temp) < 0.70 ? 1 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vs a m 0
+S1 m b ctlm 0 HS_SW_LOGIC
+.ends
+* Normally open thermostat (closes above the set temperature), e.g. to start a fan
+.subckt TSW_NO_45C a b temp
+Bt ctl 0 V = v(temp) > 0.45 ? 1 : (v(temp) < 0.40 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vs a m 0
+S1 m b ctlm 0 HS_SW_LOGIC
+.ends
+
+* ---------------------------------------------------------------- loads the scenarios attach (used by the bench)
+* 12 V 2 A DC motor, running: 6 ohm with a little inductance
+.subckt MOTOR_DC12_2A a k
+R1 a m 5.8
+L1 m k 1m
+.ends
+* 12 V panel LED indicator, about 18 mA at 12 V, polarity a -> k
+.subckt LAMP_LED12 a k
+D1 a m HS_D_LED
+R1 m k 560
+.ends
+* exhaust fans
+.subckt FAN_DC12_1A a k
+R1 a k 12
+.ends
+.subckt FAN_DC24_0A5 a k
+R1 a k 48
+.ends
+.subckt FAN_AC220_0A3 l n
+R1 l n 733
+.ends
+
+* ---------------------------------------------------------------- general parts a design may use
+* diode, e.g. for steering or flyback
+.subckt DIODE_1N4007 a k
+D1 a k HS_D_GEN
+.ends

@@ -1,0 +1,74 @@
+"""circuit_acceptance: a design's circuit run against scenarios in ngspice."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from hardware_splicer import circuit_acceptance as ca
+
+FIX = Path(__file__).parent / "fixtures" / "circuit_acceptance"
+RAW = """Title: t
+Date: x
+Plotname: Transient Analysis
+Flags: real
+No. Variables: 3
+No. Points: 3
+Variables:
+\t0\ttime\ttime
+\t1\tv(a)\tvoltage
+\t2\ti(vs)\tcurrent
+Values:
+ 0\t0.0
+\t0.0
+\t0.0
+ 1\t1.0
+\t10.0
+\t-2.0
+ 2\t2.0
+\t20.0
+\t-4.0
+"""
+
+
+def test_raw_file_vectors_and_readings():
+    data = ca.parse_raw_ascii(RAW)
+    assert data["v(a)"] == [0.0, 10.0, 20.0]
+    assert ca.check(data, {"vector": "v(a)", "at_s": 1.5, "above": 14.9})["ok"]
+    assert ca.check(data, {"vector": "v(a)", "at_s": 1.5, "above": 15.1})["measured"] == 15.0
+    assert not ca.check(data, {"vector": "i(vs)", "from_s": 0, "to_s": 2, "abs_below": 3})["ok"]
+    assert ca.check(data, {"vector": "v(nope)", "at_s": 1})["why_failed"].startswith("no vector")
+    assert ca.apply_rules(data, [{"match": r"^i\(", "max_abs": 3, "what": "rating"}])[0]["peak"] == 4.0
+
+
+@pytest.mark.skipif(ca.ngspice_path() is None, reason="ngspice not installed")
+def test_a_door_relay_fan_and_fused_motor_behave_in_simulation():
+    spec = json.loads((FIX / "toy_spec.json").read_text())
+    out = ca.run(FIX / "toy.cir", spec["scenarios"], rules=spec["rules"])
+    assert out["ok"], out["problems"]
+    first = {c["why"]: c["measured"] for c in out["results"][0]["checks"]}
+    assert first["fan off with door open"] < 0.01 and first["fan on after door closes"] > 0.9
+    assert 1.9 < first["motor runs"] < 2.2  # 12 V across the 5.8 ohm motor model
+    assert out["results"][1]["checks"][0]["measured"] < 0.1  # the shorted slot's PTC tripped
+
+
+@pytest.mark.skipif(ca.ngspice_path() is None, reason="ngspice not installed")
+def test_a_broken_design_reports_what_failed_and_a_contact_over_its_rating(tmp_path):
+    bad = tmp_path / "bad.cir"
+    # the door relay now feeds the motor slot directly, unfused: a short passes the full supply through its contact
+    bad.write_text((FIX / "toy.cir").read_text().replace("XF1 vp m_a PTC_HOLD_2A5", "Rf vp m_a 0.001")
+                   .replace("PSU_12V_5A", "PSU_12V_50A"))
+    spec = json.loads((FIX / "toy_spec.json").read_text())
+    out = ca.run(bad, spec["scenarios"], rules=[{"match": r"vsout", "max_abs": 20, "what": "supply"}])
+    assert not out["ok"]
+    assert any("short is cut off" in p for p in out["problems"])
+    assert any("vsout" in p and "limit 20" in p for p in out["problems"])
+
+
+@pytest.mark.skipif(ca.ngspice_path() is None, reason="ngspice not installed")
+def test_a_netlist_that_does_not_parse_is_reported(tmp_path):
+    bad = tmp_path / "bad.cir"
+    bad.write_text(".subckt TOY a b\nXQ a b NO_SUCH_PART\n.ends\n")
+    out = ca.run(bad, [{"name": "s", "bench": ["V1 a 0 1", "XD a 0 TOY"], "tran": {"stop": 0.01}}])
+    assert not out["ok"] and out["results"][0]["ran"] is False

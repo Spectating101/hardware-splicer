@@ -1,0 +1,14 @@
+{"scenarios": [
+ {"name": "door closes, fan starts; motor runs", "tran": {"step": "0.2m", "stop": 0.6},
+  "bench": ["VL l n SIN(0 311 60)", "Rgnd n 0 1", "XD door_a door_b dctl WORLD_DOOR", "Vd dctl 0 PWL(0 0 0.2 0 0.201 1)",
+            "XDUT l n door_a door_b fan_a fan_k m_a m_k TOY", "Vfan fan_a fa 0", "XFAN fa fan_k FAN_DC12_1A",
+            "Vm m_a ma 0", "XM ma m_k MOTOR_DC12_2A",
+            ".subckt WORLD_DOOR a b ctl", "S1 a b ctl 0 HS_SW_LOGIC", ".ends"],
+  "expect": [{"vector": "i(vfan)", "at_s": 0.1, "abs_below": 0.01, "why": "fan off with door open"},
+             {"vector": "i(vfan)", "at_s": 0.5, "above": 0.8, "why": "fan on after door closes"},
+             {"vector": "i(vm)", "at_s": 0.5, "above": 1.8, "why": "motor runs"}]},
+ {"name": "motor shorted, PTC trips", "tran": {"step": "0.2m", "stop": 0.6},
+  "bench": ["VL l n SIN(0 311 60)", "Rgnd n 0 1", "Rdc door_a door_b 1e9",
+            "XDUT l n door_a door_b fan_a fan_k m_a m_k TOY", "Rfan fan_a fan_k 12", "Vm m_a ma 0", "Rshort ma m_k 0.02"],
+  "expect": [{"vector": "i(vm)", "from_s": 0.3, "to_s": 0.6, "abs_below": 0.2, "why": "short is cut off"}]}],
+ "rules": [{"match": "vsno", "max_abs": 10, "what": "relay contact rating"}]}
