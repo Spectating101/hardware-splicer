@@ -45,6 +45,7 @@ def test_the_loop_feeds_back_failures_and_stops_when_the_suite_passes(tmp_path, 
     assert (job / "design" / "value.txt").read_text() == "42"
     sent = prompts.read_text().split("=====")
     assert "design/" in sent[0] and "Round 2" in sent[1]
+    assert all("Reference files HS copied into this workspace for you" in p and "lib/parts.lib" in p for p in sent)
     assert "slot N wrong: expected 42, measured 7  [N = 1-3]" in sent[1]  # three slot failures sent as one line
     log = [json.loads(line) for line in (job / "loop_log.jsonl").read_text().splitlines()]
     assert [r["ok"] for r in log] == [False, True] and log[0]["failures"] == 3

@@ -171,6 +171,9 @@ def run_loop(job: Path | str, designer: Designer, *, rounds: int = DEFAULT_ROUND
             prompt = NEXT_ROUND.format(round=n, failures="\n".join(group_failures(last.get("failures", []))),
                                        report=json.dumps(last.get("report", {}), ensure_ascii=False))
         ws = _workspace(job, extra_files or [])
+        if extra_files:
+            prompt += ("\n\nReference files HS copied into this workspace for you (read them; do not copy them into "
+                       "design/): " + ", ".join(extra_files))
         try:
             said = designer(ws, prompt)
             if (ws / "design").is_dir():
