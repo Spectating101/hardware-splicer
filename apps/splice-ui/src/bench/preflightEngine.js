@@ -121,6 +121,7 @@ function checkNetTopology(componentsByRef, netsMap, findings) {
         rule: "single_pin_net",
         severity: "warning",
         subject: `${netName} (${only.ref}.${only.pin})`,
+        target: { kind: "net", net: netName, refs: [only.ref] },
         title: `Net ${netName} connects to only one pin (${only.ref}.${only.pin})`,
         detail: "A named signal or power net with a single endpoint usually indicates a typo in a net label or a missing return path.",
         fix: `Confirm whether ${only.ref}.${only.pin} should connect to another part or be explicitly marked unused.`,
@@ -149,6 +150,7 @@ function checkNetTopology(componentsByRef, netsMap, findings) {
           rule: "usbc_missing_rd",
           severity: "error",
           subject: ccNet,
+          target: { kind: "net", net: ccNet, refs: ends.map((e) => e.ref) },
           title: `USB-C ${ccNet} has no 5.1 kΩ Rd pull-down to GND`,
           detail: `Connected pins on ${ccNet}: ${ends.map((e) => `${e.ref}.${e.pin}`).join(", ") || "none"}. No ~5.1 kΩ resistor to GND was found.`,
           fix: `Add an independent 5.1 kΩ (1% or 5%) resistor from ${ccNet} to GND.`,
@@ -165,6 +167,7 @@ function checkNetTopology(componentsByRef, netsMap, findings) {
           rule: "usbc_shared_rd",
           severity: "error",
           subject: shared.join(", "),
+          target: { kind: "part", ref: shared[0] },
           title: `USB-C CC1 and CC2 share one resistor (${shared.join(", ")})`,
           detail: "Tying CC1 and CC2 together through a single Rd resistor violates the USB-C spec and fails with e-marked cables.",
           fix: "Give CC1 and CC2 two separate 5.1 kΩ resistors to GND.",
@@ -188,6 +191,7 @@ function checkNetTopology(componentsByRef, netsMap, findings) {
         rule: "i2c_missing_pullup",
         severity: "warning",
         subject: netName,
+        target: { kind: "net", net: netName, refs: ends.map((e) => e.ref) },
         title: `I2C line ${netName} has no pull-up resistor to a supply rail`,
         detail: `No resistor linking ${netName} to a positive supply rail was found on this sheet/netlist.`,
         fix: `Add a pull-up resistor (typically 2.2 kΩ–10 kΩ) from ${netName} to the bus logic rail, unless an off-board module guarantees pull-ups.`,
@@ -212,6 +216,7 @@ function checkNetTopology(componentsByRef, netsMap, findings) {
             rule: "mixed_voltage_pin",
             severity: "warning",
             subject: `${end.ref}.${end.pin} on ${netName}`,
+            target: { kind: "part", ref: end.ref, net: netName },
             title: `${volts} V net ${netName} connects directly to ${end.ref} (${comp.value || comp.libId})`,
             detail: `${end.ref} also sits on a ${minRail} V rail; confirm pin ${end.pin} is ${volts} V-tolerant in its datasheet.`,
             fix: "Insert a level shifter or resistor divider if the pin's absolute maximum rating is VDD + 0.3 V.",
@@ -262,6 +267,7 @@ function checkDesignJson(spec) {
         rule: "missing_footprint",
         severity: "error",
         subject: ref,
+        target: { kind: "part", ref },
         title: `${ref} (${p.value || p.lib_id || "part"}) has no footprint`,
         detail: "A part without a KiCad footprint cannot be placed on a PCB.",
         fix: `Assign a KiCad footprint (e.g. "Resistor_SMD:R_0603_1608Metric") to ${ref}.`,
@@ -302,6 +308,7 @@ function checkDesignJson(spec) {
         rule: "pour_unknown_net",
         severity: "error",
         subject: `pour ${idx + 1}`,
+        target: { kind: "pour", index: idx },
         title: `Copper pour #${idx + 1} names unknown net "${pour.net}"`,
         detail: "A zone pour must belong to a net defined in 'nets'.",
         fix: "Match the pour's net name to a net in the design.",
@@ -314,6 +321,7 @@ function checkDesignJson(spec) {
         rule: "pour_invalid_layer",
         severity: "error",
         subject: `pour ${idx + 1}`,
+        target: { kind: "pour", index: idx },
         title: `Copper pour #${idx + 1} targets unsupported layer "${layer}"`,
         detail: "Two-layer pipeline pours must be on F.Cu or B.Cu.",
         fix: 'Change `layer` to "F.Cu" or "B.Cu".',
@@ -326,6 +334,7 @@ function checkDesignJson(spec) {
         rule: "pour_bad_rect",
         severity: "error",
         subject: `pour ${idx + 1}`,
+        target: { kind: "pour", index: idx },
         title: `Copper pour #${idx + 1} has an invalid rectangle`,
         detail: "rect must be [x0, y0, x1, y1] with x0 < x1 and y0 < y1.",
         fix: "Fix the rectangle coordinates in mm.",
@@ -336,6 +345,7 @@ function checkDesignJson(spec) {
         rule: "pour_outside_outline",
         severity: "error",
         subject: `pour ${idx + 1} (${pour.net})`,
+        target: { kind: "pour", index: idx },
         title: `Copper pour #${idx + 1} (${pour.net}) comes within 0.5 mm of the board edge`,
         detail: `Pour rect [${rect.join(", ")}] breaches the 0.5 mm edge clearance of outline [${outline.join(", ")}].`,
         fix: "Pull the pour rectangle at least 0.5 mm inside the board outline.",
@@ -360,6 +370,7 @@ function checkDesignJson(spec) {
         rule: "edge_part_unplaced",
         severity: "warning",
         subject: String(edgeRef),
+        target: { kind: "part", ref: String(edgeRef) },
         title: `Edge connector ${edgeRef} has no explicit pcb_xy position`,
         detail: "Auto-placement does not guarantee an edge connector overhangs the right board side.",
         fix: `Set pcb_xy and pcb_rot on ${edgeRef} so its mating edge sits on the board outline.`,
@@ -370,6 +381,25 @@ function checkDesignJson(spec) {
 
   checkNetTopology(byRef, normalizedNets, findings);
 
+  const edgeSet = new Set(Array.isArray(board.edge_parts) ? board.edge_parts.map(String) : []);
+  const artifact = {
+    kind: "pcb",
+    outline_mm: outline,
+    parts: Object.values(byRef).map((p) => ({
+      ref: p.ref,
+      value: p.value,
+      xy: Array.isArray(p.pcb_xy) && p.pcb_xy.length >= 2 ? [Number(p.pcb_xy[0]), Number(p.pcb_xy[1])] : null,
+      edge: edgeSet.has(p.ref),
+      hasFootprint: Boolean(p.footprint),
+    })),
+    pours: pours.map((p, idx) => ({
+      index: idx,
+      net: p.net || "",
+      layer: p.layer || "F.Cu",
+      rect: Array.isArray(p.rect) && p.rect.length === 4 ? p.rect.map(Number) : null,
+    })),
+  };
+
   const summary = {
     format: "design_json",
     format_label: "HS board design JSON",
@@ -379,7 +409,7 @@ function checkDesignJson(spec) {
     pours: pours.length,
     placed_parts: Object.values(byRef).filter((p) => Array.isArray(p.pcb_xy)).length,
   };
-  return finalize(summary, findings);
+  return finalize(summary, findings, artifact);
 }
 
 function checkKicadNetlist(tree, filename) {
@@ -400,6 +430,7 @@ function checkKicadNetlist(tree, filename) {
         rule: "missing_footprint",
         severity: "warning",
         subject: ref,
+        target: { kind: "part", ref },
         title: `${ref} (${value || part || "part"}) has no footprint assigned`,
         detail: "This component has an empty footprint field in the KiCad netlist.",
         fix: `Assign a footprint to ${ref} in KiCad before PCB layout.`,
@@ -421,13 +452,22 @@ function checkKicadNetlist(tree, filename) {
 
   checkNetTopology(byRef, netsMap, findings);
 
+  const artifact = {
+    kind: "netlist",
+    components: Object.values(byRef).map((c) => ({ ref: c.ref, value: c.value })),
+    nets: Object.entries(netsMap).map(([name, ends]) => ({
+      name,
+      refs: [...new Set(ends.map((e) => e.ref).filter(Boolean))],
+    })),
+  };
+
   return finalize({
     format: "kicad_net",
     format_label: "KiCad S-expression netlist",
     board_name: filename || "netlist.net",
     components: Object.keys(byRef).length,
     nets: Object.keys(netsMap).length,
-  }, findings);
+  }, findings, artifact);
 }
 
 function checkKicadSchematic(tree, filename) {
@@ -435,6 +475,7 @@ function checkKicadSchematic(tree, filename) {
   const symbols = kids(tree, "symbol");
   const seenRefs = new Set();
   let componentCount = 0;
+  const schComponents = [];
   for (const sym of symbols) {
     const libId = kid(sym, "lib_id")?.[1] || "";
     const props = {};
@@ -444,11 +485,13 @@ function checkKicadSchematic(tree, filename) {
     const ref = props.Reference || "";
     if (!ref || ref.startsWith("#")) continue; // power/flag symbols
     componentCount += 1;
+    schComponents.push({ ref, value: props.Value || libId });
     if (seenRefs.has(ref)) {
       findings.push({
         rule: "duplicate_ref",
         severity: "error",
         subject: ref,
+        target: { kind: "part", ref },
         title: `Duplicate schematic reference ${ref}`,
         detail: `Symbol ${ref} (${props.Value || libId}) appears more than once on this sheet.`,
         fix: `Re-annotate ${ref} in KiCad (Tools -> Annotate Schematic).`,
@@ -461,6 +504,7 @@ function checkKicadSchematic(tree, filename) {
         rule: "missing_footprint",
         severity: "warning",
         subject: ref,
+        target: { kind: "part", ref },
         title: `${ref} (${props.Value || libId}) has no footprint assigned`,
         detail: "The Footprint property is blank on this schematic symbol.",
         fix: `Assign a footprint to ${ref} before updating the PCB.`,
@@ -485,7 +529,11 @@ function checkKicadSchematic(tree, filename) {
     board_name: filename || "board.kicad_sch",
     components: componentCount,
     nets: new Set(labels).size,
-  }, findings);
+  }, findings, {
+    kind: "netlist",
+    components: schComponents,
+    nets: [...new Set(labels)].filter(Boolean).map((name) => ({ name, refs: [] })),
+  });
 }
 
 function checkSpiceNetlist(text, filename) {
@@ -504,6 +552,7 @@ function checkSpiceNetlist(text, filename) {
   const ownSubckts = new Set();
   let partCount = 0;
   const subcktCalls = [];
+  const spiceInstances = [];
 
   for (const { n, line } of logical) {
     if (!line.startsWith(".")) continue;
@@ -514,6 +563,7 @@ function checkSpiceNetlist(text, filename) {
         rule: "spice_disallowed_dot",
         severity: "error",
         subject: `line ${n}`,
+        target: { kind: "subckt", name: words[0] },
         title: `Disallowed SPICE directive "${words[0]}" on line ${n}`,
         detail: "Only .subckt and .ends are permitted in a design netlist (.model, .ic, .include, .control are blocked).",
         fix: `Remove "${words[0]}" and build all active behaviour from world-model parts.`,
@@ -526,6 +576,7 @@ function checkSpiceNetlist(text, filename) {
           rule: "spice_shadow_world_model",
           severity: "error",
           subject: `line ${n} (${words[1]})`,
+          target: { kind: "subckt", name },
           title: `.subckt ${words[1]} redefines a world-model part`,
           detail: "Redefining a library component name shadows the real breaker/contactor/supply physics.",
           fix: `Rename .subckt ${words[1]} to a design-specific subcircuit name.`,
@@ -542,10 +593,12 @@ function checkSpiceNetlist(text, filename) {
     const words = line.split(/\s+/);
     const letter = line[0].toUpperCase();
     if (!"RCLDX".includes(letter)) {
+      spiceInstances.push({ ref: words[0], model: "BLOCKED", nodes: words.slice(1, -1) });
       findings.push({
         rule: "spice_disallowed_element",
         severity: "error",
         subject: `line ${n} (${words[0]})`,
+        target: { kind: "part", ref: words[0] },
         title: `Element "${words[0]}" is not allowed in a design netlist`,
         detail: "Only R, C, L, D, and X (world-model subcircuits) are allowed—ideal sources (V/I/B/E/G) and bare switches (S) are blocked.",
         fix: `Replace ${words[0]} with a real world-model part (e.g. PSU_24V_5A, RLY_24VDC_10A, CONTACTOR_24VDC_50A).`,
@@ -557,16 +610,21 @@ function checkSpiceNetlist(text, filename) {
     if (letter === "X") {
       const ref = [...words].reverse().find((w) => !w.includes("="))?.toUpperCase() || "";
       subcktCalls.push({ n, inst: words[0], ref });
+      spiceInstances.push({ ref: words[0], model: ref, nodes: words.slice(1).filter((w) => w.toUpperCase() !== ref && !w.includes("=")) });
     } else if (letter === "D" && words.length >= 4 && !["HS_D_GEN", "HS_D_LED"].includes(words[3].toUpperCase())) {
+      spiceInstances.push({ ref: words[0], model: words[3], nodes: words.slice(1, 3) });
       findings.push({
         rule: "spice_unknown_diode",
         severity: "error",
         subject: `line ${n} (${words[0]})`,
+        target: { kind: "part", ref: words[0] },
         title: `Diode ${words[0]} uses unknown model "${words[3]}"`,
         detail: "Design diodes must use HS_D_GEN, HS_D_LED, or subcircuit X... DIODE_1N4007.",
         fix: `Use "X${words[0]} <anode> <cathode> DIODE_1N4007" or model HS_D_GEN.`,
         learn: "Using an undefined SPICE diode model causes ngspice to abort or fall back to an ideal default diode.",
       });
+    } else {
+      spiceInstances.push({ ref: words[0], model: words[3] || letter, nodes: words.slice(1, 3) });
     }
   }
 
@@ -576,6 +634,7 @@ function checkSpiceNetlist(text, filename) {
         rule: "spice_unknown_subckt",
         severity: "error",
         subject: `line ${n} (${inst})`,
+        target: { kind: "part", ref: inst },
         title: `${inst} references unknown subcircuit ${ref}`,
         detail: `${ref} is neither defined in this file nor in HS's circuit_world library.`,
         fix: `Check the part name against world_models.lib or define .subckt ${ref}.`,
@@ -591,10 +650,14 @@ function checkSpiceNetlist(text, filename) {
     components: partCount,
     nets: ownSubckts.size,
     subcircuits: [...ownSubckts],
-  }, findings);
+  }, findings, {
+    kind: "spice",
+    instances: spiceInstances,
+    subcircuits: [...ownSubckts],
+  });
 }
 
-function finalize(summary, findings) {
+function finalize(summary, findings, artifact = null) {
   const rank = { error: 0, warning: 1, info: 2 };
   const sorted = [...findings].sort((a, b) => rank[a.severity] - rank[b.severity]);
   const counts = {
@@ -607,6 +670,7 @@ function finalize(summary, findings) {
     summary,
     counts,
     findings: sorted,
+    artifact,
     claim_boundary: "Deterministic browser check only (zero upload). Covers syntax, net topology, USB-C Rd, I2C pull-ups, pour bounds, and SPICE sandbox rules. Does not replace full datasheet review, ERC/DRC, or physical bench testing.",
   };
 }

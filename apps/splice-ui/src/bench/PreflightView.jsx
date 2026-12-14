@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { designBoardPreviewUrl, fetchDesignBoardFile, fetchDesignBoards } from "./benchApi.js";
+import { PreflightDiagram } from "./PreflightDiagram.jsx";
 import { PREFLIGHT_SAMPLES, runBrowserPreflight } from "./preflightEngine.js";
 import { Markdown } from "./markdown.jsx";
 
@@ -14,7 +15,7 @@ const CLI_SNIPPETS = {
  * Accepts KiCad .net / .kicad_sch, HS design.json, and SPICE .cir control netlists,
  * plus one-click built-in fault samples and the 5 generated Design-Loop boards.
  */
-export function PreflightView({ mode = "audit", selectedBoardName = null, onSelectBoard }) {
+export function PreflightView({ mode = "audit", selectedBoardName = null, onSelectBoard, onAskAi, onReportChange }) {
   const [sourceName, setSourceName] = useState(PREFLIGHT_SAMPLES[0].filename);
   const [text, setText] = useState(PREFLIGHT_SAMPLES[0].content);
   const [dragging, setDragging] = useState(false);
@@ -22,6 +23,7 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
   const [activeBoard, setActiveBoard] = useState(null);
   const [boardResultMd, setBoardResultMd] = useState("");
   const [copied, setCopied] = useState(false);
+  const [selectedFindingIdx, setSelectedFindingIdx] = useState(null);
   const fileRef = useRef(null);
 
   useEffect(() => {
@@ -33,6 +35,11 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
   }, []);
 
   const report = useMemo(() => runBrowserPreflight(text, sourceName), [text, sourceName]);
+
+  useEffect(() => {
+    setSelectedFindingIdx(null);
+    onReportChange?.({ sourceName, report, boardName: activeBoard?.name ?? null });
+  }, [sourceName, report, activeBoard?.name, onReportChange]);
 
   const loadFile = (file) => {
     if (!file) return;
@@ -209,8 +216,29 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
                 {report.ok ? "0 rule issues" : `${report.counts.error} error${report.counts.error === 1 ? "" : "s"} · ${report.counts.warning} warning${report.counts.warning === 1 ? "" : "s"}`}
               </span>
               <span className="wb-pill mono">{report.summary.components} parts · {report.summary.nets} nets</span>
+              {onAskAi && (
+                <button
+                  type="button"
+                  className="wb-btn is-primary"
+                  onClick={() => onAskAi({
+                    action: "diagnose_findings",
+                    question: report.findings.length
+                      ? `Explain and propose concrete fixes for the ${report.findings.length} preflight findings in ${sourceName}.`
+                      : `Review ${sourceName} for what deterministic preflight checks do not cover yet (datasheets, strapping, thermal, BOM).`,
+                  })}
+                >
+                  {report.findings.length ? "Ask AI to fix" : "Ask AI to review"}
+                </button>
+              )}
             </div>
           </div>
+
+          <PreflightDiagram
+            artifact={report.artifact}
+            findings={report.findings}
+            selectedIndex={selectedFindingIdx}
+            onSelectFinding={(idx) => setSelectedFindingIdx((cur) => (cur === idx ? null : idx))}
+          />
 
           {activeBoard?.has_preview && (
             <div className="wb-pf-preview">
@@ -223,11 +251,22 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
           ) : (
             <ol className="wb-pf-list">
               {report.findings.map((f, idx) => (
-                <li key={`${f.rule}-${idx}`} className={`wb-pf-finding is-${f.severity}`}>
+                <li
+                  key={`${f.rule}-${idx}`}
+                  className={`wb-pf-finding is-${f.severity}${selectedFindingIdx === idx ? " is-focused" : ""}`}
+                >
                   <div className="wb-pf-finding-head">
-                    <span className={`wb-pf-sev is-${f.severity} mono`}>{f.severity}</span>
-                    <span className="wb-pf-rule mono">{f.rule}</span>
-                    <span className="wb-pf-subj mono">{f.subject}</span>
+                    <button
+                      type="button"
+                      className="wb-pf-pin"
+                      aria-pressed={selectedFindingIdx === idx}
+                      onClick={() => setSelectedFindingIdx((cur) => (cur === idx ? null : idx))}
+                      title="Highlight this finding on the diagram above"
+                    >
+                      <span className={`wb-pf-sev is-${f.severity} mono`}>{f.severity}</span>
+                      <span className="wb-pf-rule mono">{f.rule}</span>
+                      <span className="wb-pf-subj mono">{f.subject}</span>
+                    </button>
                   </div>
                   <h4>{f.title}</h4>
                   <p>{f.detail}</p>
