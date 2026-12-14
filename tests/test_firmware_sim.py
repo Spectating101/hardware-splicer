@@ -289,3 +289,35 @@ def test_hardware_pwm_duty_reaches_the_plant_on_a_mega(tmp_path):
     assert res["ok"], res["problems"]
     last = model.seen[-1]
     assert abs(last["vfd"] - 191 / 255) < 0.01 and abs(last["led"] - 64 / 255) < 0.01 and last["relay"] == 1.0
+
+
+class _FiveVolts(_Duties):
+    def step(self, t, outputs):
+        self.seen.append(outputs)
+        return {"analog": {"signal": 5.0}}
+
+
+@needs_tools
+def test_an_industrial_input_stage_scales_the_terminal_voltage_the_chip_reads(tmp_path):
+    d = tmp_path / "adc"
+    d.mkdir()
+    (d / "adc.ino").write_text("void setup() { pinMode(6, OUTPUT); }\n"
+                               "void loop() { analogWrite(6, analogRead(A0) / 4); delay(5); }\n")
+    mduino = firmware_sim.controller("industrial_shields_mduino")
+    assert mduino["analog_full_scale_v"] == 10.0 and firmware_sim.controller("no_such_plc") is None
+    duty = {}
+    for full_scale in (5.0, mduino["analog_full_scale_v"]):
+        model = _FiveVolts()
+        res = firmware_sim.simulate({"sketch": str(d / "adc.ino"), "fqbn": "arduino:avr:mega", "seconds": 0.3, "pins": {},
+                                     "plant": {"dt_s": 0.02, "outputs": {"out": "H3"}, "analog": {"signal": "A0"},
+                                               "analog_full_scale_v": full_scale, "model": model}})
+        assert res["ok"], res["problems"]
+        duty[full_scale] = model.seen[-1]["out"]
+    assert duty[5.0] > 0.99                     # 5 V on a bare chip reads full scale
+    assert abs(duty[10.0] - 127 / 255) < 0.01   # 5 V on a 0-10 V input reads half scale
+
+
+def test_every_catalogued_controller_names_a_board_hs_simulates_and_a_source():
+    for cid, c in firmware_sim.controllers().items():
+        assert c["fqbn"] in firmware_sim.ARDUINO_PINS, cid
+        assert c["source"].startswith("https://") and 1 <= c["analog_full_scale_v"] <= 50, cid

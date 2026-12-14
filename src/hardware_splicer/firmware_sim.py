@@ -40,7 +40,9 @@ A physical plant can run in closed loop with the firmware (``plant``): ``{"dt_s"
 "analog": {"pressure": "A0"}, "digital": {"float_low": "C1"}, "model": obj}``. Every ``dt_s`` of simulated time HS
 calls ``obj.step(t, {"pump1": duty})``, each duty the fraction of the interval the output was high (a level, or a PWM
 duty), and ``obj`` answers ``{"analog": {"pressure": volts}, "digital": {"float_low": 0}}``: the voltages the
-firmware's ADC reads (0 to 5 V) and the levels its input pins read until the next step. The model, not the harness,
+voltages at the controller's terminals and the levels its input pins read until the next step. An industrial
+controller's input stage divides a terminal voltage before the chip sees it: ``"analog_full_scale_v"`` (default 5,
+the bare chip; see ``controller()``) is the terminal voltage that reads 1023. The model, not the harness,
 holds the physics (pump curves, tank levels, heat), so a test can let the firmware fight a real-looking process and
 judge what happened to the process.
 
@@ -224,10 +226,24 @@ def _adc_channel(name: Any) -> int | None:
     return None
 
 
+CONTROLLERS = Path(__file__).with_name("data") / "controllers.json"
+
+
+def controller(catalog_id: str) -> dict[str, Any] | None:
+    """A controller from HS's catalogue (``data/controllers.json``) by its exact id, or None; ``controllers()`` lists them."""
+    return controllers().get(str(catalog_id))
+
+
+def controllers() -> dict[str, dict[str, Any]]:
+    return json.loads(CONTROLLERS.read_text(encoding="utf-8"))["controllers"]
+
+
 def _plant_spec(plant: dict[str, Any]) -> tuple[str | None, str | None]:
     """The harness's plant argument for ``plant``, or a problem."""
     if not callable(getattr(plant.get("model"), "step", None)):
         return None, "plant.model must have a step(t, outputs) method"
+    if not 1.0 <= float(plant.get("analog_full_scale_v", 5.0)) <= 50.0:
+        return None, "plant.analog_full_scale_v must be between 1 and 50 V"
     dt = float(plant.get("dt_s", 0.01))
     if not 0.0005 <= dt <= 1:
         return None, "plant.dt_s must be between 0.0005 and 1"
@@ -243,6 +259,7 @@ def _plant_spec(plant: dict[str, Any]) -> tuple[str | None, str | None]:
 def _run_with_plant(cmd: list[str], plant: dict[str, Any], timeout: float) -> tuple[int, str, str]:
     """Run the harness, answering each plant exchange with the model; returns (returncode, final JSON, stderr)."""
     model = plant["model"]
+    pin_per_terminal = 5.0 / float(plant.get("analog_full_scale_v", 5.0))
     out_names, ana_names, in_names = list(plant.get("outputs") or {}), list(plant.get("analog") or {}), list(plant.get("digital") or {})
     with tempfile.TemporaryFile(mode="w+") as err:
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, bufsize=1)
@@ -257,7 +274,8 @@ def _run_with_plant(cmd: list[str], plant: dict[str, Any], timeout: float) -> tu
                 duties = {n: float(v) for n, v in zip(out_names, words[2:])}
                 answer = model.step(t, duties) or {}
                 analog, digital = answer.get("analog") or {}, answer.get("digital") or {}
-                mv = " ".join(f"{max(0.0, min(5.0, float(analog.get(n, 0.0)))) * 1000:.1f}" for n in ana_names)
+                mv = " ".join(f"{max(0.0, min(5.0, float(analog.get(n, 0.0)) * pin_per_terminal)) * 1000:.1f}"
+                              for n in ana_names)
                 lv = " ".join(str(1 if digital.get(n) else 0) for n in in_names)
                 proc.stdin.write(f"{mv} ; {lv}\n")
                 proc.stdin.flush()

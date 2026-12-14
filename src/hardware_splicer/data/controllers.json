@@ -1,0 +1,20 @@
+{
+ "_about": "Arduino-programmable controllers HS can simulate, with what each one's analog input stage does to a terminal voltage before the chip's 10-bit ADC reads it: a terminal at analog_full_scale_v reads 1023. Add a controller only with its maker's (or a distributor's copy of the maker's) document as source.",
+ "controllers": {
+  "arduino_mega_2560": {"name": "Arduino Mega 2560 (bare board; outputs are 5 V logic and need interposing relays or drivers for 24 V)",
+                        "fqbn": "arduino:avr:mega", "analog_full_scale_v": 5.0,
+                        "source": "https://docs.arduino.cc/language-reference/en/functions/analog-io/analogRead/"},
+  "arduino_uno": {"name": "Arduino Uno (bare board; outputs are 5 V logic and need interposing relays or drivers for 24 V)",
+                  "fqbn": "arduino:avr:uno", "analog_full_scale_v": 5.0,
+                  "source": "https://docs.arduino.cc/language-reference/en/functions/analog-io/analogRead/"},
+  "industrial_shields_mduino": {"name": "Industrial Shields M-Duino family (ATmega2560 PLC, 24 V I/O)",
+                                "fqbn": "arduino:avr:mega", "analog_full_scale_v": 10.0,
+                                "source": "https://www.mouser.com/datasheet/3/3670/1/M_Duino_Family_Datasheet.pdf; https://www.industrialshields.com/blog/industrial-shields-blog-1/post/how-to-read-an-analog-input-arduino-ide-29"},
+  "controllino_mini_24v": {"name": "CONTROLLINO MINI on a 24 V supply (ATmega328P PLC); its analog inputs scale with the supply",
+                           "fqbn": "arduino:avr:uno", "analog_full_scale_v": 26.4,
+                           "source": "https://www.mouser.lt/datasheet/3/3670/1/CONTROLLINO_MINI_Datasheet.pdf"},
+  "controllino_mega_24v": {"name": "CONTROLLINO MEGA on a 24 V supply (ATmega2560 PLC); its analog inputs scale with the supply",
+                           "fqbn": "arduino:avr:mega", "analog_full_scale_v": 26.4,
+                           "source": "https://asset.conrad.com/media10/add/160267/c1/-/en/001595718DS01/podatkovna-tablica-1595718-controllino-mega-pure-100-200-10-plc-upravljacki-modul.pdf"}
+ }
+}
