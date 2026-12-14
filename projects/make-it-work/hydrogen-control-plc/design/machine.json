@@ -1,0 +1,291 @@
+{
+  "name": "Alkaline Hydrogen Generator Control & Panel System (1 Nm3/h)",
+  "controller": {
+    "part": "Delta DVP20EX200R PLC + DVP06XA-E2 Analog I/O Expansion",
+    "catalog_id": "delta_dvp20ex200r",
+    "modules": [
+      "delta_dvp06xa_e2"
+    ],
+    "program": "plc/main.st",
+    "outputs": {
+      "rectifier_enable": "%QX0.0",
+      "cooling_valve": "%QX0.1",
+      "makeup_pump": "%QX0.2",
+      "circulation_pump": "%QX0.3",
+      "n2_purge": "%QX0.4",
+      "alarm": "%QX0.5",
+      "current_setpoint": "%QW0",
+      "h2_outlet": "%QW1",
+      "h2_vent": "%QW2",
+      "o2_vent": "%QW3"
+    },
+    "inputs": {
+      "temperature": "%IW0",
+      "h2_pressure": "%IW1",
+      "o2_pressure": "%IW2",
+      "level": "%IW3",
+      "concentration": "%IW4",
+      "h2_detector": "%IW5",
+      "hto": "%IW6",
+      "low_low_level": "%IX0.0",
+      "flow_ok": "%IX0.1",
+      "start_button": "%IX0.2",
+      "stop_button": "%IX0.3"
+    },
+    "hmi": {
+      "command": "%MW0",
+      "load_set": "%MW1",
+      "load_in_use": "%MW2"
+    },
+    "hmi_registers": {
+      "command": "D0",
+      "load_set": "D408",
+      "load_in_use": "D409"
+    }
+  },
+  "installation": {
+    "panel_area": "safe",
+    "distance_from_skid_m": 4.0,
+    "distance_from_vents_m": 5.0,
+    "basis": "The control panel is installed in a safe electrical room at least 4.0 m from the electrolyser skid and at least 5.0 m from every H2/O2 vent outlet (outside the 3 m Zone 2 hazardous area), separated by a non-combustible wall and verified during site layout sign-off prior to commissioning. The stack over-temperature switch mounted on the skid is Ex db IIC T6 Gb certified."
+  },
+  "bom": [
+    {
+      "part": "PLC CPU (8 DI 24VDC, 6 DO Relay, 4 AI, 2 AO)",
+      "maker": "Delta Electronics",
+      "part_number": "DVP20EX200R",
+      "qty": 1,
+      "unit_price_ntd": 8500,
+      "source": "Taiwan Delta Automation Distributor (Taipei)",
+      "location": "panel"
+    },
+    {
+      "part": "Analog I/O Expansion Module (4 AI, 2 AO, 14-bit)",
+      "maker": "Delta Electronics",
+      "part_number": "DVP06XA-E2",
+      "qty": 1,
+      "unit_price_ntd": 6200,
+      "source": "Taiwan Delta Automation Distributor (Taipei)",
+      "location": "panel"
+    },
+    {
+      "part": "Operator Panel 7-inch Colour HMI (RS-485 Modbus RTU)",
+      "maker": "Delta Electronics",
+      "part_number": "DOP-107BV",
+      "qty": 1,
+      "unit_price_ntd": 6800,
+      "source": "Taiwan Delta Automation Distributor (Taipei)",
+      "location": "door"
+    },
+    {
+      "part": "3-Pole Miniature Circuit Breaker 32A Curve C",
+      "maker": "Schneider Electric",
+      "part_number": "A9F74332",
+      "qty": 2,
+      "unit_price_ntd": 850,
+      "source": "RS Components Taiwan",
+      "model": "BREAKER_3P_32A",
+      "location": "panel"
+    },
+    {
+      "part": "2-Pole Miniature Circuit Breaker 10A Curve C",
+      "maker": "Schneider Electric",
+      "part_number": "A9F74210",
+      "qty": 1,
+      "unit_price_ntd": 480,
+      "source": "RS Components Taiwan",
+      "model": "BREAKER_2P_10A",
+      "location": "panel"
+    },
+    {
+      "part": "Motor Protective Circuit Breaker 2.5-4.0A w/ Aux Contact",
+      "maker": "Schneider Electric",
+      "part_number": "GV2ME08+GVAE11",
+      "qty": 1,
+      "unit_price_ntd": 1350,
+      "source": "RS Components Taiwan",
+      "model": "MPCB_3P_4A",
+      "location": "panel"
+    },
+    {
+      "part": "3-Pole Contactor 50A AC-3, 24VDC Coil",
+      "maker": "Schneider Electric",
+      "part_number": "LC1D50ABD",
+      "qty": 1,
+      "unit_price_ntd": 3200,
+      "source": "RS Components Taiwan",
+      "model": "CONTACTOR_24VDC_50A",
+      "location": "panel"
+    },
+    {
+      "part": "3-Pole Contactor 12A AC-3, 24VDC Coil",
+      "maker": "Schneider Electric",
+      "part_number": "LC1D12BD",
+      "qty": 1,
+      "unit_price_ntd": 950,
+      "source": "RS Components Taiwan",
+      "model": "CONTACTOR_24VDC_12A",
+      "location": "panel"
+    },
+    {
+      "part": "Control Relay 24VDC 10A DPDT/SPDT with DIN Socket",
+      "maker": "Omron",
+      "part_number": "MY2N-GS-R-DC24+PYF08A",
+      "qty": 2,
+      "unit_price_ntd": 220,
+      "source": "Misumi Taiwan",
+      "model": "RLY_24VDC_10A",
+      "location": "panel"
+    },
+    {
+      "part": "DIN-Rail Power Supply 100-240VAC to 24VDC 5A (120W)",
+      "maker": "Mean Well",
+      "part_number": "NDR-120-24",
+      "qty": 1,
+      "unit_price_ntd": 780,
+      "source": "Mean Well Taiwan / PChome Industrial",
+      "model": "PSU_24V_5A",
+      "location": "panel"
+    },
+    {
+      "part": "DIN-Rail Fuse Terminal Block with 3A 5x20mm Fuse",
+      "maker": "Weidmuller",
+      "part_number": "ASK-1-EN-3A",
+      "qty": 1,
+      "unit_price_ntd": 90,
+      "source": "RS Components Taiwan",
+      "model": "FUSE_3A",
+      "location": "panel"
+    },
+    {
+      "part": "Explosion-Proof Stack Over-Temperature Switch 85C NC",
+      "maker": "Bartec",
+      "part_number": "07-3323-1185",
+      "qty": 1,
+      "unit_price_ntd": 3800,
+      "source": "Taiwan Ex-Equipment Distributor (Kaohsiung)",
+      "model": "TSW_NC_85C",
+      "location": "skid",
+      "ex_marking": "Ex db IIC T6 Gb"
+    },
+    {
+      "part": "Coil Flyback Suppression Diode 1N4007 (1A 1000V)",
+      "maker": "Vishay",
+      "part_number": "1N4007-E3",
+      "qty": 3,
+      "unit_price_ntd": 5,
+      "source": "Mouser Taiwan",
+      "model": "DIODE_1N4007",
+      "location": "panel"
+    },
+    {
+      "part": "250 Ohm 0.1% Precision Current-Loop Shunt Resistor",
+      "maker": "Susumu",
+      "part_number": "RG2012P-2500-B-T5",
+      "qty": 7,
+      "unit_price_ntd": 45,
+      "source": "Mouser Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "Emergency Stop Mushroom Pushbutton (Latching NC)",
+      "maker": "Schneider Electric",
+      "part_number": "XB4BS8442",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "source": "RS Components Taiwan",
+      "location": "door"
+    },
+    {
+      "part": "Safety Reset Pushbutton (Flush Blue NO)",
+      "maker": "Schneider Electric",
+      "part_number": "XB4BA61",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "source": "RS Components Taiwan",
+      "location": "door"
+    },
+    {
+      "part": "Start Pushbutton (Flush Green NO)",
+      "maker": "Schneider Electric",
+      "part_number": "XB4BA31",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "source": "RS Components Taiwan",
+      "location": "door"
+    },
+    {
+      "part": "Stop Pushbutton (Flush Red NO)",
+      "maker": "Schneider Electric",
+      "part_number": "XB4BA41",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "source": "RS Components Taiwan",
+      "location": "door"
+    },
+    {
+      "part": "24VDC Panel Alarm Beacon & Buzzer (Red LED)",
+      "maker": "Tend",
+      "part_number": "TDL-22R-24D",
+      "qty": 1,
+      "unit_price_ntd": 320,
+      "source": "Tend Electric Taiwan (Taichung)",
+      "location": "door"
+    },
+    {
+      "part": "Steel Wall-Mount Control Enclosure IP65 600x500x250mm",
+      "maker": "Shin Chin / Taiwan Box",
+      "part_number": "SC-605025-IP65",
+      "qty": 1,
+      "unit_price_ntd": 4200,
+      "source": "Taiwan Panel Enclosure Supplier (New Taipei)",
+      "location": "panel"
+    },
+    {
+      "part": "DIN Rails, Wiring Ducts, Terminal Blocks, Cable Glands & Ferrules",
+      "maker": "Dinkle / KSS",
+      "part_number": "DK-KIT-H2-01",
+      "qty": 1,
+      "unit_price_ntd": 2800,
+      "source": "KSS / Dinkle Taiwan",
+      "location": "panel"
+    }
+  ],
+  "quote": {
+    "total_ntd": 89072,
+    "parts_subtotal_ntd": 42830,
+    "labour_hours": 70,
+    "labour_rate_ntd": 600,
+    "labour_subtotal_ntd": 42000,
+    "tax_rate_pct": 5,
+    "tax_ntd": 4242,
+    "items": [
+      {
+        "item": "Control Panel Hardware & BOM Components (21 line items)",
+        "amount_ntd": 42830
+      },
+      {
+        "item": "PLC Logic, HMI Screens, Panel Assembly, Skid Integration & Commissioning (70 h @ NT$600/h)",
+        "amount_ntd": 42000
+      },
+      {
+        "item": "Taiwan Business Tax (5% VAT)",
+        "amount_ntd": 4242
+      }
+    ],
+    "warranty_months": 12,
+    "assumptions": [
+      "Stack is 12 alkaline cells (30 wt% KOH), 0-200 A DC (~1.0 Nm3/h H2), operating at 8 bar H2 pressure with O2 differential kept within +-0.3 bar and relief valves set at 10 bar.",
+      "Customer supply is 220 VAC 3-phase 60 Hz with upstream 50 A protection; rectifier is ~5 kW (~14 A/phase) and electrolyte pump is ~0.4 kW (~1.8 A/phase).",
+      "All seven process transmitters output 4-20 mA (read across 250 ohm precision shunts as 1-5 V): stack temperature 0-100 C, H2 pressure 0-16 bar, O2 pressure 0-16 bar, level 0-100%, KOH concentration 20-40 wt%, enclosure H2 0-100% LEL, H2-in-O2 0-4%.",
+      "Discrete skid switches: low-low float switch (closed above 25% level) and electrolyte flow switch (closed while flowing).",
+      "Three positioner-driven control valves (H2 outlet, H2 vent, O2 vent) and rectifier current setpoint each take 0-10 VDC; cooling water and N2 purge valves are 24 VDC solenoids.",
+      "Skid and 3 m radius around skid and vent outlets are Zone 2 Gas Group IIC T1; the control panel stands in a confirmed safe area >= 3 m away (4 m from skid, 5 m from vents), and all skid-mounted instruments/valves/switches supplied by client are Ex IIC certified."
+    ],
+    "excludes": [
+      "Electrolyser stack, gas separators, DC rectifier, pumps, control valves, solenoid valves, and process transmitters (client-supplied skid hardware).",
+      "Field power/instrument conduit, trenching, and nitrogen/cooling-water piping installation between safe room and skid.",
+      "Site hazardous-area classification certification and third-party pressure-vessel inspection."
+    ]
+  }
+}

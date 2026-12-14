@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="720" viewBox="0 0 1100 720" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1100" height="720" fill="#f8fafc"/>
+  <text x="550" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#0f172a">Alkaline Hydrogen Generator Control Panel Layout (600 x 500 x 250 mm IP65)</text>
+  <text x="550" y="50" text-anchor="middle" font-size="12" fill="#475569">Safe-Area Installation (&gt;= 4 m from Skid, &gt;= 5 m from Vents) | 220 VAC 3-Phase 60 Hz | 24 VDC Control</text>
+
+  <!-- LEFT: ENCLOSURE DOOR FRONT VIEW -->
+  <g transform="translate(40,80)">
+    <text x="210" y="-10" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">FRONT DOOR VIEW (500 x 600 mm)</text>
+    <rect x="0" y="0" width="420" height="504" rx="6" fill="#cbd5e1" stroke="#334155" stroke-width="3"/>
+    <rect x="14" y="14" width="392" height="476" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+
+    <!-- Hinges & Latch -->
+    <rect x="-6" y="60" width="10" height="36" fill="#475569"/>
+    <rect x="-6" y="400" width="10" height="36" fill="#475569"/>
+    <rect x="396" y="220" width="16" height="64" rx="3" fill="#334155"/>
+
+    <!-- HMI DOP-107BV -->
+    <rect x="75" y="48" width="270" height="175" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+    <rect x="92" y="64" width="236" height="143" fill="#0284c7"/>
+    <text x="210" y="125" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">DELTA DOP-107BV</text>
+    <text x="210" y="145" text-anchor="middle" font-size="11" fill="#e0f2fe">7" HMI (START / STOP / LOAD %)</text>
+    <text x="210" y="165" text-anchor="middle" font-size="10" fill="#bae6fd">Cutout: 196 x 142 mm</text>
+
+    <!-- Alarm Beacon & Buzzer -->
+    <circle cx="210" cy="275" r="24" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>
+    <text x="210" y="279" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">ALARM</text>
+    <text x="210" y="314" text-anchor="middle" font-size="11" fill="#1e293b">TDL-22R-24D (%QX0.5)</text>
+
+    <!-- Pushbuttons Row -->
+    <circle cx="105" cy="365" r="20" fill="#22c55e" stroke="#14532d" stroke-width="2"/>
+    <text x="105" y="369" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">START</text>
+    <text x="105" y="400" text-anchor="middle" font-size="10" fill="#1e293b">XB4BA31 (%IX0.2)</text>
+
+    <circle cx="210" cy="365" r="20" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+    <text x="210" y="369" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">STOP</text>
+    <text x="210" y="400" text-anchor="middle" font-size="10" fill="#1e293b">XB4BA41 (%IX0.3)</text>
+
+    <circle cx="315" cy="365" r="20" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>
+    <text x="315" y="369" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">RESET</text>
+    <text x="315" y="400" text-anchor="middle" font-size="10" fill="#1e293b">XB4BA61 (Safety)</text>
+
+    <!-- Emergency Stop -->
+    <rect x="175" y="418" width="70" height="58" rx="4" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+    <circle cx="210" cy="445" r="22" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5"/>
+    <text x="210" y="449" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">E-STOP</text>
+    <text x="210" y="486" text-anchor="middle" font-size="10" fill="#1e293b">XB4BS8442 (NC Safety)</text>
+
+    <!-- Dimension lines -->
+    <line x1="0" y1="528" x2="420" y2="528" stroke="#334155" stroke-width="1"/>
+    <line x1="0" y1="520" x2="0" y2="536" stroke="#334155" stroke-width="1"/>
+    <line x1="420" y1="520" x2="420" y2="536" stroke="#334155" stroke-width="1"/>
+    <text x="210" y="546" text-anchor="middle" font-size="11" fill="#334155">Width: 500 mm (Depth: 250 mm)</text>
+
+    <line x1="-24" y1="0" x2="-24" y2="504" stroke="#334155" stroke-width="1"/>
+    <line x1="-30" y1="0" x2="-18" y2="0" stroke="#334155" stroke-width="1"/>
+    <line x1="-30" y1="504" x2="-18" y2="504" stroke="#334155" stroke-width="1"/>
+    <text x="-30" y="252" text-anchor="middle" font-size="11" fill="#334155" transform="rotate(-90 -30 252)">Height: 600 mm</text>
+  </g>
+
+  <!-- RIGHT: BACK MOUNTING PLATE VIEW -->
+  <g transform="translate(530,80)">
+    <text x="255" y="-10" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">INTERNAL BACK PLATE (450 x 550 mm)</text>
+    <rect x="0" y="0" width="510" height="504" fill="#f1f5f9" stroke="#334155" stroke-width="2.5"/>
+
+    <!-- Wiring Ducts -->
+    <rect x="15" y="18" width="480" height="24" fill="#94a3b8" opacity="0.5"/>
+    <rect x="15" y="160" width="480" height="24" fill="#94a3b8" opacity="0.5"/>
+    <rect x="15" y="315" width="480" height="24" fill="#94a3b8" opacity="0.5"/>
+    <rect x="15" y="468" width="480" height="22" fill="#94a3b8" opacity="0.5"/>
+    <text x="255" y="34" text-anchor="middle" font-size="10" fill="#1e293b">40x60 mm Slotted Wiring Duct</text>
+
+    <!-- ROW 1: Power Breakers & 24VDC PSU -->
+    <line x1="20" y1="102" x2="490" y2="102" stroke="#64748b" stroke-width="4"/>
+    <rect x="28" y="55" width="76" height="90" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="66" y="92" text-anchor="middle" font-size="10" font-weight="bold">CB_MAIN</text>
+    <text x="66" y="108" text-anchor="middle" font-size="9">3P 32A MCB</text>
+
+    <rect x="114" y="55" width="76" height="90" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="152" y="92" text-anchor="middle" font-size="10" font-weight="bold">CB_RECT</text>
+    <text x="152" y="108" text-anchor="middle" font-size="9">3P 32A MCB</text>
+
+    <rect x="200" y="55" width="76" height="90" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="238" y="92" text-anchor="middle" font-size="10" font-weight="bold">MPCB_PUMP</text>
+    <text x="238" y="108" text-anchor="middle" font-size="9">4A + Aux</text>
+
+    <rect x="286" y="55" width="60" height="90" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="316" y="92" text-anchor="middle" font-size="10" font-weight="bold">CB_CTL</text>
+    <text x="316" y="108" text-anchor="middle" font-size="9">2P 10A</text>
+
+    <rect x="356" y="55" width="44" height="90" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+    <text x="378" y="92" text-anchor="middle" font-size="10" font-weight="bold">F_24</text>
+    <text x="378" y="108" text-anchor="middle" font-size="9">3A Fuse</text>
+
+    <rect x="410" y="52" width="78" height="96" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+    <text x="449" y="92" text-anchor="middle" font-size="10" font-weight="bold">PSU_24V_5A</text>
+    <text x="449" y="108" text-anchor="middle" font-size="9">NDR-120-24</text>
+
+    <!-- ROW 2: PLC + Expansion + Relays + Contactors -->
+    <line x1="20" y1="248" x2="490" y2="248" stroke="#64748b" stroke-width="4"/>
+    <rect x="28" y="198" width="128" height="102" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+    <text x="92" y="236" text-anchor="middle" font-size="11" font-weight="bold">DVP20EX200R</text>
+    <text x="92" y="252" text-anchor="middle" font-size="9">8DI / 6DO / 4AI / 2AO</text>
+    <text x="92" y="266" text-anchor="middle" font-size="9">PLC CPU</text>
+
+    <rect x="158" y="198" width="66" height="102" fill="#bbf7d0" stroke="#15803d" stroke-width="2"/>
+    <text x="191" y="236" text-anchor="middle" font-size="10" font-weight="bold">DVP06XA</text>
+    <text x="191" y="252" text-anchor="middle" font-size="9">4AI / 2AO</text>
+
+    <rect x="236" y="202" width="44" height="94" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+    <text x="258" y="242" text-anchor="middle" font-size="9" font-weight="bold">K_SAFE</text>
+    <text x="258" y="256" text-anchor="middle" font-size="8">24V 10A</text>
+
+    <rect x="286" y="202" width="44" height="94" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+    <text x="308" y="242" text-anchor="middle" font-size="9" font-weight="bold">K_EN</text>
+    <text x="308" y="256" text-anchor="middle" font-size="8">24V 10A</text>
+
+    <rect x="342" y="198" width="76" height="102" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
+    <text x="380" y="240" text-anchor="middle" font-size="10" font-weight="bold">K_RECT</text>
+    <text x="380" y="256" text-anchor="middle" font-size="9">50A 24VDC</text>
+
+    <rect x="426" y="198" width="62" height="102" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
+    <text x="457" y="240" text-anchor="middle" font-size="10" font-weight="bold">K_PUMP</text>
+    <text x="457" y="256" text-anchor="middle" font-size="9">12A 24VDC</text>
+
+    <!-- ROW 3: Terminal Blocks & Shunts -->
+    <line x1="20" y1="400" x2="490" y2="400" stroke="#64748b" stroke-width="4"/>
+    <rect x="28" y="362" width="90" height="76" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/>
+    <text x="73" y="396" text-anchor="middle" font-size="10" font-weight="bold">TB-PWR/RECT</text>
+    <text x="73" y="412" text-anchor="middle" font-size="9">L1-L3, R1-R3, P1-P3</text>
+
+    <rect x="128" y="362" width="80" height="76" fill="#fecaca" stroke="#991b1b" stroke-width="1.5"/>
+    <text x="168" y="396" text-anchor="middle" font-size="10" font-weight="bold">TB-SAFE</text>
+    <text x="168" y="412" text-anchor="middle" font-size="9">ESTOP/H2OK/OT</text>
+
+    <rect x="218" y="362" width="100" height="76" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.5"/>
+    <text x="268" y="396" text-anchor="middle" font-size="10" font-weight="bold">TB-DI / TB-DO</text>
+    <text x="268" y="412" text-anchor="middle" font-size="9">24VDC Field I/O</text>
+
+    <rect x="328" y="362" width="120" height="76" fill="#dcfce7" stroke="#166534" stroke-width="1.5"/>
+    <text x="388" y="394" text-anchor="middle" font-size="10" font-weight="bold">TB-AI / TB-AO</text>
+    <text x="388" y="410" text-anchor="middle" font-size="8">7x 250R 0.1% Shunts</text>
+    <text x="388" y="424" text-anchor="middle" font-size="8">+ 4x 0-10V Outputs</text>
+
+    <rect x="456" y="368" width="32" height="64" fill="#fef08a" stroke="#854d0e" stroke-width="1.5"/>
+    <text x="472" y="404" text-anchor="middle" font-size="10" font-weight="bold">PE</text>
+
+    <!-- Bottom Cable Glands -->
+    <text x="255" y="483" text-anchor="middle" font-size="10" fill="#0f172a">Bottom Cable Entry Glands (Power / Skid Instruments / Safe Interconnect)</text>
+  </g>
+</svg>
