@@ -72,7 +72,7 @@ The shell (`.hs-bench`) is a full-viewport grid: a 44px white top bar (`.wb-top`
 On desktop, `.wb-body` docks four regions with `--b-gap: 0px` and zero panel radius:
 
 - **Explorer** (`.wb-explorer`, default 248px, resizable 200–460px): filter input and collapsible trees for HS tools and outside tools.
-- **View** (`.wb-viewport`, minimum 360px): tab strip over the active view (`Board`, `Machine`, `Layers`, `Measured`, `Result`), with `container-name: wbview` for responsive rails.
+- **View** (`.wb-viewport`, minimum 360px): tab strip over the active view (`Jobs`, the opening view, then `Board`, `Machine`, `Layers`, `Measured`, `Result`), with `container-name: wbview` for responsive rails.
 - **Inspector** (`.wb-inspector`, default 340px, resizable 280–560px): run, step, tool (with `SchemaForm` and primary `Run`), or outside-tool details.
 - **Console** (`.wb-console`): docked beneath the viewport as a 34px collapsed strip showing the latest line, or an open log (default 180px, resizable 96–480px).
 
@@ -109,6 +109,16 @@ Starts with a sticky section index rail (`.wb-measures-rail`, `.wb-measures-rail
 ### Result page (`.wb-result`)
 
 Opens with `.wb-result-head.wb-runbar`: mono eyebrow (`Result · <tool>`), 16px summary heading, `.wb-status` chip (`running`, `ok`, `problems reported`, `request failed`), mono duration, and an inline `JsonTree` when the summary is structured. `.wb-result-body` (`max-width: 960px`) stacks `.wb-block` sections with 12px `--b-text-3` `h3` labels and mono `.wb-count` totals for `Problems` (`.wb-problems`), auto-extracted `Result` tables (`.wb-result-tables`, up to 8 columns and 60 rows), `Sources` (`.wb-sources`), `Claim boundary` (`.wb-boundary`), and a collapsible `<details class="wb-raw">` containing the collapsible JSON `.wb-tree` and `.wb-args`.
+
+### Client jobs (`.wb-job`)
+
+The Jobs view shows one make-it-work job from its records (`/v1/bench/jobs/{name}`). The Explorer lists the jobs under `Client jobs`, each with a status dot (`.wb-mark-dot`: green circle for a passing last round, red square for a failing one); selecting one fills the Inspector with its verdict tallies, quote, controller and record path. The view opens with `.wb-job-head`: the record path as a mono eyebrow, a 20px title, the brief's opening paragraph, and facts (suite verdict as a `.wb-status` chip with its round, quote, parts). `.wb-suite-age` under the chip says when the verdict came from an older version of the suite (amber) or predates suite fingerprints (grey). A five-step `.wb-job-rail` follows (`Request`, `Design rounds`, `Process`, `Checks`, `Kit`), styled like the view tabs; it opens on `Process` when traces are recorded, otherwise on `Checks`.
+
+- **Request**: every brief section as folding Markdown (`<details class="wb-job-section is-fold">`), the client's words and translation open.
+- **Design rounds**: `.wb-rounds`, one row per logged round (number, status chip, time, designer and suite seconds), expanding to the grouped failures (`.wb-problems`) and the designer's reply (`.wb-md.is-quoted` on `--b-raised`). A restarted loop is marked with `.wb-round-resumed`.
+- **Process**: a scenario list (`.wb-scenarios`, status dot, accent bar on the selected one) beside `TraceLanes`: small multiples on one time axis, one lane per quantity. Analog lanes (88px) draw the value as a 1.5px `--b-text` line over the band the suite holds it to (`.wb-lane-band`, a grey wash), the hard limit dashed in `--b-text-3`, and round gridlines labelled at the right (`gridTicks`, kept clear of lane edges). On/off lanes (18px) draw runs as `--b-text-2` bars. Scenario events are hairlines across every lane with labels in two rows above (`placeEvents`; a label with no room keeps only its tooltip). A `--b-accent` crosshair follows the pointer or the arrow keys and every lane's label column reads its value at that time. The scenario's failures follow as `.wb-problems`, then the trace note with the record path and the word "Simulated".
+- **Checks**: the last round's report. Sections of scenario verdicts become `.wb-table.wb-checks` with a pass count; sections of measured values become key/value rows marked `measured`, with no pass count.
+- **Kit**: a file list (`.wb-kit-files`) led by `Parts list and quote` (BOM table with line totals, the quote's fields rendered generically), then each design file: Markdown through `markdown.jsx` (React elements only, no HTML injection), SVG drawings as images on white, netlists and firmware as mono code.
 
 ## 6. 3D scenes
 
