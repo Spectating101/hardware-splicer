@@ -179,7 +179,8 @@ static int plant_adcs[MAX_PLANT];
 static avr_irq_t *plant_in_irqs[MAX_PLANT];
 static double plant_dt;
 
-static double now_s(void) { return (double)avr->cycle / (double)avr->frequency; }
+static avr_cycle_count_t cycle_base;   /* cycles run before the last power cut: simavr's reset restarts its count */
+static double now_s(void) { return (double)(cycle_base + avr->cycle) / (double)avr->frequency; }
 
 static void pin_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 {
@@ -660,10 +661,13 @@ int main(int argc, char **argv)
 
 	avr_cycle_count_t end = (avr_cycle_count_t)(seconds * avr->frequency);
 	int state = cpu_Running;
-	while (avr->cycle < end && state != cpu_Done && state != cpu_Crashed && !plant_closed) {
-		if (next_cut < n_cuts && avr->cycle >= (avr_cycle_count_t)(cut_t[next_cut] * avr->frequency)) {
+	while (cycle_base + avr->cycle < end && state != cpu_Done && state != cpu_Crashed && !plant_closed) {
+		if (next_cut < n_cuts && cycle_base + avr->cycle >= (avr_cycle_count_t)(cut_t[next_cut] * avr->frequency)) {
+			avr_cycle_count_t before = avr->cycle;
 			next_cut++;
 			avr_reset(avr);
+			if (avr->cycle < before)
+				cycle_base += before - avr->cycle;
 			uart_quiet();
 			arm_timers();
 		}

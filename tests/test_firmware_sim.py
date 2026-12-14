@@ -270,10 +270,11 @@ def test_a_plant_needs_a_model_and_real_pins():
 
 class _Duties:
     def __init__(self):
-        self.seen = []
+        self.seen, self.at = [], []
 
     def step(self, t, outputs):
         self.seen.append(outputs)
+        self.at.append((t, outputs))
         return {}
 
 
@@ -345,6 +346,8 @@ def test_a_power_cut_keeps_what_the_firmware_saved_in_eeprom_and_loses_ram(tmp_p
     before, after = model.seen[30], model.seen[-1]   # 0.6 s, after the parse timeout; then 1.5 s, after the cut
     assert abs(before["saved"] - 128 / 255) < 0.02 and abs(before["ram"] - 128 / 255) < 0.02
     assert abs(after["saved"] - 128 / 255) < 0.02 and after["ram"] < 0.01   # EEPROM kept, RAM started over
+    times = [t for t, _ in model.at]
+    assert all(b > a for a, b in zip(times, times[1:])) and abs(times[-1] - 1.5) < 0.05   # the clock runs on through the cut
 
 
 def test_power_cuts_must_fall_inside_the_run():
