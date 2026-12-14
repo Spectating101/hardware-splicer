@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -164,8 +165,13 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         return sc, plant, sim
 
     report["program"] = {}
-    with ThreadPoolExecutor(max_workers=len(SCENARIOS)) as pool:
-        results = list(pool.map(one, SCENARIOS))
+    only = json.loads(os.environ.get("HS_ONLY_SCENARIOS") or "null")   # a partial run for a designer's tool call
+    chosen = [sc for sc in SCENARIOS if not only or sc["name"] in only]
+    if only:
+        failures += [f"no scenario named {n!r} (the names: {[sc['name'] for sc in SCENARIOS]})"
+                     for n in only if n not in {sc["name"] for sc in SCENARIOS}]
+    with ThreadPoolExecutor(max_workers=max(1, len(chosen))) as pool:
+        results = list(pool.map(one, chosen))
     for sc, plant, sim in results:
         if not sim.get("ok") or not plant.log:
             failures.append(f"program, {sc['name']}: did not run: {'; '.join(sim.get('problems', []))[:600]}")
