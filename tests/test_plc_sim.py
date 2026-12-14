@@ -187,3 +187,16 @@ def test_a_part_priced_below_any_new_one_must_be_bought_used_and_said_so():
     assert plc_sim.price_failures([plc], [used], ["the PLC is a used unit from a Ruten seller, tested on arrival"]) == []
     assert plc_sim.price_failures([plc], [dict(line, unit_price_ntd=13000)], []) == []
     assert plc_sim.price_failures([{"part_number": "DVP20EX200R"}], [line], []) == []   # no price known: unchecked
+
+
+def test_the_build_documents_must_describe_the_plc_the_design_runs_on(tmp_path):
+    as218, xa = plc_sim.controller("delta_as218rx_a"), plc_sim.module("delta_as06xa_a")
+    (tmp_path / "plc_io.md").write_text("| X0.0 | start | AS218RX-A |\n| AI ch1 | temperature | AS06XA-A CH1 |")
+    (tmp_path / "wiring.md").write_text("24 V to the AS218RX-A; AD0 of the DVP20EX200R to the transmitter")
+    out = plc_sim.document_failures(tmp_path, [as218, xa])
+    assert out == ["design/wiring.md names DVP20EX200R, which this design does not use: describe the controller it "
+                   "is built on"]
+    (tmp_path / "wiring.md").write_text("24 V to the PLC")
+    assert "does not name the AS218RX-A" in plc_sim.document_failures(tmp_path, [as218, xa])[0]
+    (tmp_path / "wiring.md").write_text("24 V to the AS218RX-A")
+    assert plc_sim.document_failures(tmp_path, [as218, xa]) == []

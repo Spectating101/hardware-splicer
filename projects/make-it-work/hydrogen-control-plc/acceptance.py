@@ -152,6 +152,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
             failures.append(f"the parts list buys {have} of {part}, but the controller is built from {need}")
     failures += plc_sim.price_failures([plc] + [plc_sim.module(m) or {} for m in modules], mj.get("bom") or [],
                                        (mj.get("quote") or {}).get("assumptions"))
+    failures += plc_sim.document_failures(design_dir, [plc] + [plc_sim.module(m) or {} for m in modules])
     io = design_dir / "plc_io.md"
     if io.is_file():
         lines = io.read_text(encoding="utf-8", errors="replace").splitlines()

@@ -183,6 +183,33 @@ def latch_failures(plc: dict[str, Any], registers: dict[str, Any], keep: dict[st
     return out, note
 
 
+BUILD_DOCS = ("plc_io.md", "wiring.md", "panel_layout.svg")
+
+
+def document_failures(design_dir: Path, used: list[dict[str, Any]], docs: tuple[str, ...] = BUILD_DOCS) -> list[str]:
+    """The documents a panel is built from must describe the controller the design runs on: each names the PLC's part
+    number, and none names another PLC or module from HS's catalogue (a design moved to a new PLC must carry its
+    wiring and I/O list along, not keep the old one's)."""
+    cat = json.loads(CONTROLLERS.read_text(encoding="utf-8"))
+    every = {str(p["part_number"]).split("/")[0].upper()
+             for group in ("plcs", "plc_modules") for p in cat.get(group, {}).values()}
+    mine = {str(p.get("part_number", "")).split("/")[0].upper() for p in used if p}
+    plc = str(used[0]["part_number"]).split("/")[0].upper() if used and used[0] else ""
+    out = []
+    for doc in docs:
+        f = Path(design_dir) / doc
+        if not f.is_file():
+            continue
+        text = f.read_text(encoding="utf-8", errors="replace").upper()
+        stale = sorted(pn for pn in every - mine if pn in text and not any(pn in m for m in mine))
+        if stale:
+            out.append(f"design/{doc} names {', '.join(stale)}, which this design does not use: describe the "
+                       f"controller it is built on")
+        if plc and plc not in text:
+            out.append(f"design/{doc} does not name the {plc} the controller is built on")
+    return out
+
+
 USED = ("used", "surplus", "salvaged", "refurbished")
 
 

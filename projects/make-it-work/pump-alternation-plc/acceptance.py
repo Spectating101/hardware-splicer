@@ -123,6 +123,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         failures.append(f"the parts list does not buy the PLC the program runs on ({plc['name']})")
     failures += plc_sim.price_failures([plc], mj.get("bom") or [],
                                        (mj.get("quote") or {}).get("assumptions"))
+    failures += plc_sim.document_failures(design_dir, [plc])
     ps = mj.get("pressure_sensor") or {}
     try:
         v0, k, rng = float(ps["volts_at_0_bar"]), float(ps["volts_per_bar"]), float(ps["range_bar"])
