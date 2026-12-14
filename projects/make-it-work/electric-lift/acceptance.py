@@ -122,7 +122,8 @@ def scenarios(motor_w: float) -> list[dict]:
          "bench": bench(motor_w, up=((0, 0), (0.4, 1)), estop=((0, 0), (1.0, 1), (1.4, 0)),
                         reset=((0, 0), (0.1, 1), (0.2, 0), (2.0, 1), (2.1, 0))),
          "expect": _moves("up", 0.6, 0.99, "up") + _stopped(1.1, 1.4, "E-stop pressed")
-         + _stopped(1.5, 1.99, "E-stop released, up still held, no reset")},
+         + _stopped(1.5, 1.99, "E-stop released, up still held, no reset")
+         + _moves("up", 2.3, 2.6, "reset pressed after E-stop, up still held")},
         {"name": "motor locked: overload protection stops it", "tran": {"step": "0.2m", "stop": 9.2},
          "bench": bench(motor_w, up=((0, 0), (0.4, 1)), locked=0.8),
          "expect": _moves("up", 0.5, 0.79, "up") + _stopped(8.8, 9.2, "locked rotor, 6x current for 8 s")},
