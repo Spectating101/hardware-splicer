@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { downloadJobDossier } from "./dossierExport.js";
 import { Icon, Outcome } from "./icons.jsx";
 import { EXAMPLES, OUTCOME_LABEL, ROLE_LABELS, TOOL_GROUPS, groupOf, toolTitle } from "./catalog.js";
 import { SchemaForm } from "./SchemaForm.jsx";
@@ -32,7 +33,9 @@ const matches = (q, ...texts) => !q || texts.some((t) => t && String(t).toLowerC
 
 /* ---------------------------------------------------------------- Explorer */
 
-export function Explorer({ tools, plugins, jobs, selection, onSelect, engine }) {
+const BUILD_TOOL_GROUPS = new Set(["Board", "Sizing", "Mechanical"]);
+
+export function Explorer({ tools, plugins, jobs, selection, onSelect, engine, mode = "audit", onOpenPreflight }) {
   const [q, setQ] = useState("");
   const [toggled, setToggled] = useState(() => new Set());
   const query = q.trim().toLowerCase();
@@ -43,11 +46,12 @@ export function Explorer({ tools, plugins, jobs, selection, onSelect, engine }) 
     for (const t of tools ?? []) {
       if (!matches(query, t.name, toolTitle(t.name), t.description)) continue;
       const g = groupOf(t.name);
+      if (mode === "build" && !query && !BUILD_TOOL_GROUPS.has(g)) continue;
       if (!by.has(g)) by.set(g, []);
       by.get(g).push(t);
     }
     return [...by.entries()].filter(([, list]) => list.length);
-  }, [tools, query]);
+  }, [tools, query, mode]);
   const pluginGroups = useMemo(() => {
     const by = new Map();
     for (const p of plugins ?? []) {
@@ -66,6 +70,8 @@ export function Explorer({ tools, plugins, jobs, selection, onSelect, engine }) 
 
   const sel = (kind, id) => selection?.kind === kind && selection?.id === id;
   const jobList = useMemo(() => (jobs ?? []).filter((j) => matches(query, j.name, j.title)), [jobs, query]);
+  const showTools = mode !== "learn" || query !== "";
+  const showPlugins = mode === "audit" || query !== "";
   const nothing = query && !toolGroups.length && !pluginGroups.length && !jobList.length;
 
   return (
@@ -80,6 +86,16 @@ export function Explorer({ tools, plugins, jobs, selection, onSelect, engine }) 
         {engine === "offline" && (
           <p className="wb-explorer-note">The HS engine is not answering. Start it with <code>hs-serve</code>, then reload.</p>
         )}
+        {engine === "static" && (
+          <p className="wb-explorer-note">Browsing recorded showcase runs. Use the <strong>Preflight</strong> tab to check your own files locally, or run <code>hs-serve</code> for full simulators.</p>
+        )}
+        {onOpenPreflight && (mode === "learn" || mode === "build") && (
+          <div className="wb-explorer-cta">
+            <button type="button" className="wb-btn is-primary" onClick={onOpenPreflight}>
+              <Icon name="check" size={14} /> Open browser Preflight
+            </button>
+          </div>
+        )}
         <TreeSection id="jobs" label="Client jobs" meta={jobs ? String(jobs.length) : null} open={sectionOpen("jobs")} onToggle={toggle}>
           {jobList.map((j) => (
             <TreeRow key={j.name} selected={sel("job", j.name)} onClick={() => onSelect({ kind: "job", id: j.name })}
@@ -87,26 +103,33 @@ export function Explorer({ tools, plugins, jobs, selection, onSelect, engine }) 
               label={j.title} title={`${j.title} · ${j.ok ? "suite passed" : "suite failing"} · round ${j.rounds}`} />
           ))}
         </TreeSection>
-        <TreeSection id="tools" label="HS tools" meta={tools ? String(tools.length) : null} open={sectionOpen("tools")} onToggle={toggle}>
-          {toolGroups.map(([group, list]) => (
-            <TreeSection key={group} id={`tg-${group}`} label={group} meta={String(list.length)} nested open={groupOpen(`tg-${group}`)} onToggle={toggle}>
-              {list.map((t) => (
-                <TreeRow key={t.name} selected={sel("tool", t.name)} onClick={() => onSelect({ kind: "tool", id: t.name })}
-                  label={toolTitle(t.name)} title={t.name} />
-              ))}
-            </TreeSection>
-          ))}
-        </TreeSection>
-        <TreeSection id="plugins" label="Outside tools" meta={plugins ? String(plugins.length) : null} open={sectionOpen("plugins")} onToggle={toggle}>
-          {pluginGroups.map(([role, list]) => (
-            <TreeSection key={role} id={`pg-${role}`} label={ROLE_LABELS[role] ?? role} meta={String(list.length)} nested open={groupOpen(`pg-${role}`)} onToggle={toggle}>
-              {list.map((p) => (
-                <TreeRow key={p.name} selected={sel("plugin", p.name)} onClick={() => onSelect({ kind: "plugin", id: p.name })}
-                  label={p.name} title={`${p.name} · ${p.status} · ${p.licence}`} dim={p.status !== "integrated"} />
-              ))}
-            </TreeSection>
-          ))}
-        </TreeSection>
+        {mode === "learn" && !query && (
+          <p className="wb-explorer-note">Learn mode keeps the full 70-tool catalogue tucked away. Switch to <strong>Build</strong> or <strong>Audit</strong>, or type above to search any tool.</p>
+        )}
+        {showTools && (
+          <TreeSection id="tools" label="HS tools" meta={tools ? String(tools.length) : null} open={sectionOpen("tools")} onToggle={toggle}>
+            {toolGroups.map(([group, list]) => (
+              <TreeSection key={group} id={`tg-${group}`} label={group} meta={String(list.length)} nested open={groupOpen(`tg-${group}`)} onToggle={toggle}>
+                {list.map((t) => (
+                  <TreeRow key={t.name} selected={sel("tool", t.name)} onClick={() => onSelect({ kind: "tool", id: t.name })}
+                    label={toolTitle(t.name)} title={t.name} />
+                ))}
+              </TreeSection>
+            ))}
+          </TreeSection>
+        )}
+        {showPlugins && (
+          <TreeSection id="plugins" label="Outside tools" meta={plugins ? String(plugins.length) : null} open={sectionOpen("plugins")} onToggle={toggle}>
+            {pluginGroups.map(([role, list]) => (
+              <TreeSection key={role} id={`pg-${role}`} label={ROLE_LABELS[role] ?? role} meta={String(list.length)} nested open={groupOpen(`pg-${role}`)} onToggle={toggle}>
+                {list.map((p) => (
+                  <TreeRow key={p.name} selected={sel("plugin", p.name)} onClick={() => onSelect({ kind: "plugin", id: p.name })}
+                    label={p.name} title={`${p.name} · ${p.status} · ${p.licence}`} dim={p.status !== "integrated"} />
+                ))}
+              </TreeSection>
+            ))}
+          </TreeSection>
+        )}
         {nothing && <p className="wb-explorer-note">Nothing matches “{q}”.</p>}
       </div>
     </nav>
@@ -258,19 +281,21 @@ function PluginInspector({ selection, plugins, spine, onSelect }) {
   );
 }
 
-function ToolInspector({ selection, tools, formValues, formErrors, onFieldChange, onLoadExample, onRun, runs }) {
+function ToolInspector({ selection, tools, formValues, formErrors, onFieldChange, onLoadExample, onRun, runs, engine }) {
   const tool = (tools ?? []).find((t) => t.name === selection.id);
   if (!tool) return <InspectorShell title="Tool"><p className="wb-muted">Loading…</p></InspectorShell>;
   const running = runs.some((r) => r.tool === tool.name && r.status === "running");
+  const isStatic = engine === "static";
   const last = runs.find((r) => r.tool === tool.name && r.status !== "running");
-  const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); onRun(tool); } };
+  const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !isStatic) { e.preventDefault(); onRun(tool); } };
   return (
     <InspectorShell kind={`HS tool · ${groupOf(tool.name).toLowerCase()}`} title={toolTitle(tool.name)} sub={tool.name}
       footer={
         <>
           {EXAMPLES[tool.name] && <button type="button" className="wb-btn" onClick={() => onLoadExample(tool)} disabled={running}>Load example</button>}
-          <button type="button" className="wb-btn is-primary" onClick={() => onRun(tool)} disabled={running} aria-keyshortcuts="Control+Enter">
-            <Icon name="play" size={12} /> {running ? "Running…" : "Run"}
+          <button type="button" className="wb-btn is-primary" onClick={() => onRun(tool)} disabled={running || isStatic}
+            title={isStatic ? "Start hs-serve locally to run engine tools" : undefined} aria-keyshortcuts="Control+Enter">
+            <Icon name="play" size={12} /> {running ? "Running…" : isStatic ? "Local engine only" : "Run"}
           </button>
         </>
       }>
@@ -422,7 +447,16 @@ function JobInspector({ selection }) {
   if (error) return <InspectorShell title={selection.id} kind="client job"><p className="wb-muted">{error}</p></InspectorShell>;
   if (!job) return <InspectorShell title={selection.id} kind="client job"><p className="wb-muted">Loading…</p></InspectorShell>;
   return (
-    <InspectorShell title={job.title} sub={job.name} kind="client job">
+    <InspectorShell
+      title={job.title}
+      sub={job.name}
+      kind="client job"
+      footer={
+        <button type="button" className="wb-btn" onClick={() => downloadJobDossier(job)}>
+          <Icon name="download" size={14} /> Export dossier
+        </button>
+      }
+    >
       <p className="wb-desc">{job.intro}</p>
       <dl className="wb-props">
         <Prop label="Acceptance suite">
