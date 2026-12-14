@@ -559,11 +559,42 @@ def run(design_dir: Path) -> dict:
         failures.append("quote.warranty_months is missing")
     if not quote.get("assumptions"):
         failures.append("quote.assumptions is missing (state the skid assumptions for the client)")
+    failures += area_failures(mj, bom)
     for name in KIT:
         p = design_dir / name
         if not p.is_file() or p.stat().st_size < 400:
             failures.append(f"build kit: {name} is missing or nearly empty")
     return {"ok": not failures, "failures": failures, "report": report}
+
+
+ZONE_M = 3.0   # the brief's assumed extent of the hazardous area around the skid and each vent outlet
+
+
+def area_failures(mj: dict, bom: list) -> list[str]:
+    """The panel must stand outside the hydrogen hazardous area, or carry IIC-certified devices throughout."""
+    inst = mj.get("installation") or {}
+    area = str(inst.get("panel_area") or "").strip().lower()
+    if area not in ("safe", "hazardous"):
+        return ["installation.panel_area is missing: say whether the panel stands in the safe area or in the "
+                "hydrogen hazardous area (the skid and 3 m around it and its vent outlets)"]
+    if area == "hazardous":
+        bare = [str(line.get("part", f"line {i + 1}")) for i, line in enumerate(bom)
+                if "IIC" not in str(line.get("ex_marking") or "")]
+        return [f"the panel stands in the hydrogen hazardous area but {len(bare)} bom lines carry no gas group IIC "
+                f"ex_marking (first: {bare[0]}): relay contacts and fans ignite hydrogen"] if bare else []
+    out = []
+    for key, what in (("distance_from_skid_m", "the skid"), ("distance_from_vents_m", "every vent outlet")):
+        try:
+            d = float(inst.get(key))
+        except (TypeError, ValueError):
+            out.append(f"installation.{key} is missing: the panel's distance from {what}")
+            continue
+        if d < ZONE_M:
+            out.append(f"installation.{key} is {d:g} m: an ordinary panel inside {ZONE_M:g} m of {what} stands in "
+                       f"the hydrogen hazardous area")
+    if not str(inst.get("basis") or "").strip():
+        out.append("installation.basis is missing: say how the panel's safe-area location is assured on site")
+    return out
 
 
 TRACES: list | None = None   # set by --traces: each scenario's process lanes, for people to look at

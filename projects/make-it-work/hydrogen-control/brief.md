@@ -51,6 +51,10 @@ skid. State these assumptions in the quote so the client can correct them:
   into air is a flammable mixture, so the hydrogen side must be swept with nitrogen, out through the vent, before the
   stack takes any current.
 - Supply: 220 V three-phase 60 Hz, feed protected upstream at 50 A. The rectifier is about 5 kW (14 A a phase).
+- Hazardous area: hydrogen is gas group IIC, temperature class T1. Treat the skid and 3 m around it, and 3 m around
+  each vent outlet, as a hazardous area (zone 2), unless the site's own area classification says otherwise; this is a
+  quote assumption the site must confirm. Ordinary electrical equipment (relay contacts that spark, a fan drawing in
+  air) is an ignition source there: the panel stands outside it, or every device in it is certified for the area.
 
 ## What the control must do
 
@@ -186,6 +190,10 @@ terminals (on the door; the simulation closes it for 0.1 s when pressed); `h2ok_
     world part this line fills in the panel circuit, such as `"CONTACTOR_24VDC_12A"`, or a list of them, and its
     quantity must cover every placement of that part in the circuit)
   - `quote`: `{"total_ntd", itemised lines, "warranty_months", "assumptions", "excludes"}`
+  - `installation`: where the panel stands, `{"panel_area": "safe" or "hazardous", "distance_from_skid_m",
+    "distance_from_vents_m", "basis"}`. A panel in the safe area stands at least 3 m from the skid and from every vent
+    outlet, and `basis` says how that is assured on site. A panel in the hazardous area needs every bom line in it to
+    carry an `ex_marking` for gas group IIC (for example `"Ex db IIC T4 Gc"`).
 - `wiring.md`: the panel's power distribution, control and safety wiring, terminal list and I/O list, and what is
   connected on the skid.
 - `panel_layout.svg`: the enclosure door and back plate, dimensioned, with every device placed.
