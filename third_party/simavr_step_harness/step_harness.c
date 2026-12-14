@@ -435,6 +435,30 @@ static void json_str(const char *s)
 	putchar('"');
 }
 
+/* Power cuts (argv[12], comma-separated seconds): the chip restarts from reset with its EEPROM kept, as after the
+ * supply drops and returns. simavr's reset clears every cycle timer, so the harness arms its own again. */
+#define MAX_CUTS 16
+static double cut_t[MAX_CUTS];
+static int n_cuts, next_cut;
+static int armed_drive, armed_gate, armed_rest, armed_plant;
+
+static void arm_timers(void)
+{
+	if (armed_drive) avr_cycle_timer_register(avr, 1, drive_inputs, NULL);
+	if (armed_gate) avr_cycle_timer_register(avr, 1, gate_tick, NULL);
+	if (armed_rest) avr_cycle_timer_register(avr, 1, rest_tick, NULL);
+	if (armed_plant) avr_cycle_timer_register(avr, (avr_cycle_count_t)(plant_dt * avr->frequency), plant_tick, NULL);
+	avr_cycle_timer_register(avr, avr->frequency / 100, feed, NULL);
+}
+
+static void uart_quiet(void)
+{
+	uint32_t flags = 0;
+	avr_ioctl(avr, AVR_IOCTL_UART_GET_FLAGS('0'), &flags);
+	flags &= ~AVR_UART_FLAG_STDIO;
+	avr_ioctl(avr, AVR_IOCTL_UART_SET_FLAGS('0'), &flags);
+}
+
 int main(int argc, char **argv)
 {
 	if (argc < 7) {
@@ -536,7 +560,7 @@ int main(int argc, char **argv)
 				if (sscanf(ev, "%lf=%d", &t, &v) == 2) { in->t[in->n] = t; in->v[in->n++] = v; }
 			}
 		}
-		avr_cycle_timer_register(avr, 1, drive_inputs, NULL);
+		armed_drive = 1;
 	}
 
 	if (argc > 9 && argv[9][0]) {
@@ -582,10 +606,10 @@ int main(int argc, char **argv)
 			avr_raise_irq(g->in_irq, 0);
 			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(g->out_port), g->out_bit), gate_out_hook, g);
 		}
-		avr_cycle_timer_register(avr, 1, gate_tick, NULL);
+		armed_gate = 1;
 	}
 	if (n_axes)
-		avr_cycle_timer_register(avr, 1, rest_tick, NULL);
+		armed_rest = 1;
 	avr->vcc = avr->avcc = avr->aref = 5000;
 	if (argc > 11 && argv[11][0]) {
 		char *pspec = strdup(argv[11]);
@@ -621,21 +645,30 @@ int main(int argc, char **argv)
 			plant_in_irqs[n_plant_ins++] = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(tok[0]), atoi(tok + 1));
 		if (!plant_exchange(0))
 			plant_closed = 1;
-		avr_cycle_timer_register(avr, (avr_cycle_count_t)(plant_dt * avr->frequency), plant_tick, NULL);
+		armed_plant = 1;
+	}
+	if (argc > 12 && argv[12][0]) {
+		char *cspec = strdup(argv[12]);
+		for (char *tok = strtok(cspec, ","); tok && n_cuts < MAX_CUTS; tok = strtok(NULL, ","))
+			cut_t[n_cuts++] = atof(tok);
 	}
 
-	uint32_t flags = 0;
-	avr_ioctl(avr, AVR_IOCTL_UART_GET_FLAGS('0'), &flags);
-	flags &= ~AVR_UART_FLAG_STDIO;
-	avr_ioctl(avr, AVR_IOCTL_UART_SET_FLAGS('0'), &flags);
+	uart_quiet();
 	avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_OUTPUT), uart_hook, NULL);
 	uart_in = avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_INPUT);
-	avr_cycle_timer_register(avr, avr->frequency / 100, feed, NULL);
+	arm_timers();
 
 	avr_cycle_count_t end = (avr_cycle_count_t)(seconds * avr->frequency);
 	int state = cpu_Running;
-	while (avr->cycle < end && state != cpu_Done && state != cpu_Crashed && !plant_closed)
+	while (avr->cycle < end && state != cpu_Done && state != cpu_Crashed && !plant_closed) {
+		if (next_cut < n_cuts && avr->cycle >= (avr_cycle_count_t)(cut_t[next_cut] * avr->frequency)) {
+			next_cut++;
+			avr_reset(avr);
+			uart_quiet();
+			arm_timers();
+		}
 		state = avr_run(avr);
+	}
 
 	uart_out[uart_len] = 0;
 	printf("{\"seconds\": %.6f, \"state\": %d, \"uart\": ", now_s(), state);

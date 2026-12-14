@@ -321,3 +321,34 @@ def test_every_catalogued_controller_names_a_board_hs_simulates_and_a_source():
     for cid, c in firmware_sim.controllers().items():
         assert c["fqbn"] in firmware_sim.ARDUINO_PINS, cid
         assert c["source"].startswith("https://") and 1 <= c["analog_full_scale_v"] <= 50, cid
+
+
+POWER_CUT = """#include <EEPROM.h>
+int ram = 0;
+void setup() { pinMode(6, OUTPUT); pinMode(9, OUTPUT); byte e = EEPROM.read(0);
+  analogWrite(6, e == 255 ? 0 : e); analogWrite(9, ram); Serial.begin(9600); }
+void loop() { if (Serial.available()) { int v = Serial.parseInt(); EEPROM.write(0, v); ram = v;
+  analogWrite(6, v); analogWrite(9, v); } }
+"""
+
+
+@needs_tools
+def test_a_power_cut_keeps_what_the_firmware_saved_in_eeprom_and_loses_ram(tmp_path):
+    d = tmp_path / "cut"
+    d.mkdir()
+    (d / "cut.ino").write_text(POWER_CUT)
+    model = _Duties()
+    res = firmware_sim.simulate({"sketch": str(d / "cut.ino"), "fqbn": "arduino:avr:uno", "seconds": 1.5, "pins": {},
+                                 "script": [[0.2, "128"]], "power_cuts": [0.8],
+                                 "plant": {"dt_s": 0.02, "outputs": {"saved": "D6", "ram": "B1"}, "model": model}})
+    assert res["ok"], res["problems"]
+    before, after = model.seen[30], model.seen[-1]   # 0.6 s, after the parse timeout; then 1.5 s, after the cut
+    assert abs(before["saved"] - 128 / 255) < 0.02 and abs(before["ram"] - 128 / 255) < 0.02
+    assert abs(after["saved"] - 128 / 255) < 0.02 and after["ram"] < 0.01   # EEPROM kept, RAM started over
+
+
+def test_power_cuts_must_fall_inside_the_run():
+    if firmware_sim.harness_path() is None:
+        pytest.skip("needs the harness")
+    out = firmware_sim.simulate({"sketch": "x.ino", "fqbn": "arduino:avr:uno", "seconds": 1, "pins": {}, "power_cuts": [2]})
+    assert "power_cuts" in out["problems"][0]

@@ -46,6 +46,9 @@ the bare chip; see ``controller()``) is the terminal voltage that reads 1023. Th
 holds the physics (pump curves, tank levels, heat), so a test can let the firmware fight a real-looking process and
 judge what happened to the process.
 
+``"power_cuts": [t, ...]`` restarts the chip from reset at each time with its EEPROM kept (the supply drops and comes
+back): settings the firmware keeps in EEPROM survive, anything it holds only in RAM starts over.
+
 The simulator models the CPU, timers, ports, ADC and UART of the chip, not the board around it: a passing run says the
 firmware drives its pins as intended, not that the motor turns (unless a plant model says what the motor does).
 """
@@ -338,6 +341,9 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     if not sketch.is_absolute():  # relative to base; a caller that already joined base on gets its path kept
         sketch = base / sketch if (base / sketch).exists() or not sketch.exists() else sketch.resolve()
     seconds = float(spec.get("seconds", 5))
+    cuts = spec.get("power_cuts") or []
+    if len(cuts) > 16 or any(not 0 < float(t) < seconds for t in cuts):
+        return {"schema": SCHEMA, "ok": False, "problems": ["power_cuts: at most 16 times, each inside the run"]}
     plant_arg = ""
     if spec.get("plant"):
         plant_arg, problem = _plant_spec(spec["plant"])
@@ -351,7 +357,8 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
         script.write_text("".join(f"{float(t):.6f} {str(line).strip()}\n" for t, line in spec.get("script", [])))
         cmd = [str(harness), str(elf), mcu, str(hz), f"{seconds}", str(script),
                ",".join(f"{n}={p}" for n, p in pins.items()), ";".join(axis_specs),
-               ";".join(input_specs), ";".join(react_specs), ";".join(gate_specs), plant_arg]
+               ";".join(input_specs), ";".join(react_specs), ";".join(gate_specs), plant_arg,
+               ",".join(f"{float(t):.6f}" for t in spec.get("power_cuts") or [])]
         if plant_arg:
             code, stdout, stderr = _run_with_plant(cmd, spec["plant"], timeout=max(120, seconds * 60))
         else:
