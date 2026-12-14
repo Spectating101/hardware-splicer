@@ -7,7 +7,7 @@
  * version. It links simavr (GPL-3.0, https://github.com/buserror/simavr) and is a separate program from Hardware
  * Splicer, which only runs it as a subprocess.
  *
- * Usage: step_harness <firmware.elf> <mcu> <hz> <seconds> <script> <pins> [axes] [inputs]
+ * Usage: step_harness <firmware.elf> <mcu> <hz> <seconds> <script> <pins> [axes] [inputs] [reactions] [gates] [plant]
  *   script: text file, one "<time_s> <command line>" per line (the line is sent followed by '\n')
  *   pins:   comma list of name=PORTpin, e.g. step0=D2,step1=D3,dir0=D5,en=B0
  *   axes:   ';' list of name:STEP:DIR:steps_per_mm:start_mm[:ENDSTOP:endstop_at_mm:active_level], e.g.
@@ -21,6 +21,14 @@
  *           after either changes (a current sensor's response time); a demand value above 1 is the seconds of
  *           switched-on time the load needs before its own thermostat opens (a water heater that is satisfied once
  *           it has heated long enough), counted afresh at each event
+ *   plant:  dt_s|OUTS|ADCS|INS, a physical plant (a pump set, a tank, a heater) simulated in lockstep by the program that
+ *           started the harness: every dt_s of simulated time the harness writes "P <t> <duty>..." on stdout, each duty
+ *           the fraction of the interval that output pin (OUTS, comma list like H3,H4) was high, and reads back one
+ *           line "<mv>... ; <level>...": millivolts for each ADC channel (ADCS, comma list like 0,1) and a level for
+ *           each input pin (INS, comma list like C0,C1); the firmware reads them until the next tick. The first
+ *           exchange is at t = 0, before the firmware runs. VCC, AVCC and AREF are 5000 mV. On a hardware PWM pin
+ *           (analogWrite) the duty is the timer's compare value over its top at the tick, since simavr does not drive
+ *           that waveform onto the port.
  * Output (stdout, JSON): {"uart": "...", "pins": {name: {"rises": [t_s...] (capped), "rise_count": n,
  *                         "states": [[t_s, level]...] (capped)}}, "seconds": s}
  */
@@ -33,6 +41,7 @@
 #include "sim_cycle_timers.h"
 #include "avr_ioport.h"
 #include "avr_uart.h"
+#include "avr_adc.h"
 
 #define MAX_PINS 16
 #define MAX_RISES 200000
@@ -113,6 +122,62 @@ typedef struct {
 static gate_t gates[MAX_GATES];
 static int n_gates;
 static int n_inputs;
+
+#define MAX_PLANT 16
+typedef struct {
+	char port;
+	int bit, level;
+	double t_last, high;
+	int tccra, chan, wide;   /* the timer behind a hardware PWM pin (tccra = 0: none) */
+} plant_out_t;
+
+/* Hardware PWM pins: simavr does not drive their waveform onto the port, so the duty is read from the timer's
+   registers (data-space addresses). chan 0/1/2 = output compare A/B/C; wide = a 16-bit timer. */
+typedef struct { const char *mcu; char port; int bit, tccra, chan, wide; } pwm_pin_t;
+static const pwm_pin_t PWM_PINS[] = {
+	{"atmega328p", 'D', 6, 0x44, 0, 0}, {"atmega328p", 'D', 5, 0x44, 1, 0}, {"atmega328p", 'B', 1, 0x80, 0, 1},
+	{"atmega328p", 'B', 2, 0x80, 1, 1}, {"atmega328p", 'B', 3, 0xB0, 0, 0}, {"atmega328p", 'D', 3, 0xB0, 1, 0},
+	{"atmega2560", 'B', 7, 0x44, 0, 0}, {"atmega2560", 'G', 5, 0x44, 1, 0}, {"atmega2560", 'B', 5, 0x80, 0, 1},
+	{"atmega2560", 'B', 6, 0x80, 1, 1}, {"atmega2560", 'B', 4, 0xB0, 0, 0}, {"atmega2560", 'H', 6, 0xB0, 1, 0},
+	{"atmega2560", 'E', 3, 0x90, 0, 1}, {"atmega2560", 'E', 4, 0x90, 1, 1}, {"atmega2560", 'E', 5, 0x90, 2, 1},
+	{"atmega2560", 'H', 3, 0xA0, 0, 1}, {"atmega2560", 'H', 4, 0xA0, 1, 1}, {"atmega2560", 'H', 5, 0xA0, 2, 1},
+	{"atmega2560", 'L', 3, 0x120, 0, 1}, {"atmega2560", 'L', 4, 0x120, 1, 1}, {"atmega2560", 'L', 5, 0x120, 2, 1},
+	{0, 0, 0, 0, 0, 0}};
+
+static unsigned rd16(int addr) { return avr->data[addr] | (avr->data[addr + 1] << 8); }
+
+/* The duty a timer is producing on a PWM pin right now, or -1 when the timer is not driving the pin. */
+static double pwm_duty(const plant_out_t *o)
+{
+	if (!o->tccra)
+		return -1;
+	int com = (avr->data[o->tccra] >> (6 - 2 * o->chan)) & 3;
+	if (com < 2)
+		return -1;
+	unsigned ocr, top;
+	if (!o->wide) {
+		int wgm = (avr->data[o->tccra] & 3) | ((avr->data[o->tccra + 1] >> 1) & 4);
+		if (wgm != 1 && wgm != 3 && wgm != 5 && wgm != 7)
+			return -1;
+		ocr = avr->data[o->tccra == 0x44 ? 0x47 + o->chan : 0xB3 + o->chan];
+		top = wgm >= 5 ? avr->data[o->tccra == 0x44 ? 0x47 : 0xB3] : 255;
+	} else {
+		int wgm = (avr->data[o->tccra] & 3) | ((avr->data[o->tccra + 1] >> 1) & 12);
+		static const int tops[16] = {0, 255, 511, 1023, 0, 255, 511, 1023, -1, -2, -1, -2, 0, 0, -1, -2};
+		if (!tops[wgm])
+			return -1;
+		ocr = rd16(o->tccra + 8 + 2 * o->chan);
+		top = tops[wgm] > 0 ? (unsigned)tops[wgm] : tops[wgm] == -1 ? rd16(o->tccra + 6) : rd16(o->tccra + 8);
+	}
+	double d = top ? (double)ocr / top : 0;
+	if (d > 1) d = 1;
+	return com == 3 ? 1 - d : d;
+}
+static plant_out_t plant_outs[MAX_PLANT];
+static int n_plant_outs, n_plant_adcs, n_plant_ins;
+static int plant_adcs[MAX_PLANT];
+static avr_irq_t *plant_in_irqs[MAX_PLANT];
+static double plant_dt;
 
 static double now_s(void) { return (double)avr->cycle / (double)avr->frequency; }
 
@@ -257,6 +322,71 @@ static avr_cycle_count_t gate_tick(struct avr_t *av, avr_cycle_count_t when, voi
 		}
 	}
 	return when + av->frequency / 2000;
+}
+
+static void plant_out_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	plant_out_t *o = (plant_out_t *)param;
+	int v = value ? 1 : 0;
+	if (v == o->level)
+		return;
+	double now = now_s();
+	if (o->level)
+		o->high += now - o->t_last;
+	o->t_last = now;
+	o->level = v;
+}
+
+/* One lockstep exchange with the plant: report each output's duty over the last interval, then apply the sensor
+   voltages and input levels the plant answers with. Returns 0 if the plant closed the link. */
+static int plant_exchange(double dt)
+{
+	double now = now_s();
+	printf("P %.6f", now);
+	for (int i = 0; i < n_plant_outs; i++) {
+		plant_out_t *o = &plant_outs[i];
+		if (o->level)
+			o->high += now - o->t_last;
+		o->t_last = now;
+		double pwm = pwm_duty(o);
+		printf(" %.4f", pwm >= 0 ? pwm : dt > 0 ? o->high / dt : (double)o->level);
+		o->high = 0;
+	}
+	printf("\n");
+	fflush(stdout);
+	char line[2048];
+	if (!fgets(line, sizeof line, stdin))
+		return 0;
+	char *p = line, *end;
+	for (int i = 0; i < n_plant_adcs; i++) {
+		double mv = strtod(p, &end);
+		if (end == p) break;
+		p = end;
+		if (mv < 0) mv = 0;
+		if (mv > 5000) mv = 5000;
+		avr_raise_irq(avr_io_getirq(avr, AVR_IOCTL_ADC_GETIRQ, ADC_IRQ_ADC0 + plant_adcs[i]), (uint32_t)(mv + 0.5));
+	}
+	char *semi = strchr(line, ';');
+	if (semi) {
+		p = semi + 1;
+		for (int i = 0; i < n_plant_ins; i++) {
+			long v = strtol(p, &end, 10);
+			if (end == p) break;
+			p = end;
+			avr_raise_irq(plant_in_irqs[i], v ? 1 : 0);
+		}
+	}
+	return 1;
+}
+
+static int plant_closed;
+static avr_cycle_count_t plant_tick(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	if (!plant_exchange(plant_dt)) {
+		plant_closed = 1;
+		return 0;
+	}
+	return when + (avr_cycle_count_t)(plant_dt * av->frequency);
 }
 
 /* An axis that has not stepped for REST_S has stopped: record its resting position, so a pose held between moves is
@@ -456,6 +586,43 @@ int main(int argc, char **argv)
 	}
 	if (n_axes)
 		avr_cycle_timer_register(avr, 1, rest_tick, NULL);
+	avr->vcc = avr->avcc = avr->aref = 5000;
+	if (argc > 11 && argv[11][0]) {
+		char *pspec = strdup(argv[11]);
+		char *parts[4] = {0};
+		int np = 0;
+		for (char *q = pspec; np < 4; np++) {
+			parts[np] = q;
+			char *bar = strchr(q, '|');
+			if (!bar) { np++; break; }
+			*bar = 0;
+			q = bar + 1;
+		}
+		plant_dt = atof(parts[0] ? parts[0] : "0");
+		if (np < 4 || plant_dt <= 0) {
+			fprintf(stderr, "bad plant spec %s\n", argv[11]);
+			return 2;
+		}
+		char *save = NULL;
+		for (char *tok = strtok_r(parts[1], ",", &save); tok && n_plant_outs < MAX_PLANT; tok = strtok_r(NULL, ",", &save)) {
+			plant_out_t *o = &plant_outs[n_plant_outs++];
+			o->port = tok[0]; o->bit = atoi(tok + 1);
+			for (const pwm_pin_t *w = PWM_PINS; w->mcu; w++)
+				if (!strcmp(w->mcu, f.mmcu) && w->port == o->port && w->bit == o->bit) {
+					o->tccra = w->tccra; o->chan = w->chan; o->wide = w->wide;
+				}
+			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(o->port), o->bit), plant_out_hook, o);
+		}
+		save = NULL;
+		for (char *tok = strtok_r(parts[2], ",", &save); tok && n_plant_adcs < MAX_PLANT; tok = strtok_r(NULL, ",", &save))
+			plant_adcs[n_plant_adcs++] = atoi(tok);
+		save = NULL;
+		for (char *tok = strtok_r(parts[3], ",", &save); tok && n_plant_ins < MAX_PLANT; tok = strtok_r(NULL, ",", &save))
+			plant_in_irqs[n_plant_ins++] = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(tok[0]), atoi(tok + 1));
+		if (!plant_exchange(0))
+			plant_closed = 1;
+		avr_cycle_timer_register(avr, (avr_cycle_count_t)(plant_dt * avr->frequency), plant_tick, NULL);
+	}
 
 	uint32_t flags = 0;
 	avr_ioctl(avr, AVR_IOCTL_UART_GET_FLAGS('0'), &flags);
@@ -467,7 +634,7 @@ int main(int argc, char **argv)
 
 	avr_cycle_count_t end = (avr_cycle_count_t)(seconds * avr->frequency);
 	int state = cpu_Running;
-	while (avr->cycle < end && state != cpu_Done && state != cpu_Crashed)
+	while (avr->cycle < end && state != cpu_Done && state != cpu_Crashed && !plant_closed)
 		state = avr_run(avr);
 
 	uart_out[uart_len] = 0;
