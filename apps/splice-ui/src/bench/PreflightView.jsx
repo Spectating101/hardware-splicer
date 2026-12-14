@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { designBoardPreviewUrl, fetchDesignBoardFile, fetchDesignBoards } from "./benchApi.js";
+import { designBoardPreviewUrl, fetchDesignBoardFile, fetchDesignBoardPricing, fetchDesignBoards } from "./benchApi.js";
 import { PreflightDiagram } from "./PreflightDiagram.jsx";
 import { PREFLIGHT_SAMPLES, runBrowserPreflight } from "./preflightEngine.js";
 import { Markdown } from "./markdown.jsx";
@@ -22,6 +22,7 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
   const [boards, setBoards] = useState([]);
   const [activeBoard, setActiveBoard] = useState(null);
   const [boardResultMd, setBoardResultMd] = useState("");
+  const [boardPricing, setBoardPricing] = useState(null);
   const [copied, setCopied] = useState(false);
   const [selectedFindingIdx, setSelectedFindingIdx] = useState(null);
   const fileRef = useRef(null);
@@ -46,6 +47,7 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
     setActiveBoard(null);
     onSelectBoard?.(null);
     setBoardResultMd("");
+    setBoardPricing(null);
     const reader = new FileReader();
     reader.onload = () => {
       setSourceName(file.name);
@@ -58,6 +60,7 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
     setActiveBoard(null);
     onSelectBoard?.(null);
     setBoardResultMd("");
+    setBoardPricing(null);
     setSourceName(sample.filename);
     setText(sample.content);
   };
@@ -66,14 +69,17 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
     setActiveBoard(board);
     onSelectBoard?.(board.name);
     setBoardResultMd("");
+    setBoardPricing(null);
     try {
-      const [designText, resultMd] = await Promise.all([
+      const [designText, resultMd, pricingData] = await Promise.all([
         fetchDesignBoardFile(board.name, "design.json"),
         board.has_result ? fetchDesignBoardFile(board.name, "RESULT.md").catch(() => "") : Promise.resolve(""),
+        fetchDesignBoardPricing(board.name).catch(() => null),
       ]);
       setSourceName(`${board.name}/design.json`);
       setText(designText);
       setBoardResultMd(resultMd);
+      setBoardPricing(pricingData);
     } catch (err) {
       setSourceName(`${board.name}/design.json`);
       setText("");
@@ -248,6 +254,53 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
             <div className="wb-pf-preview">
               <img src={designBoardPreviewUrl(activeBoard.name)} alt={`${activeBoard.name} routed PCB preview`} />
             </div>
+          )}
+
+          {boardPricing && (
+            <section className="wb-pricing-audit" data-testid="board-pricing-audit" aria-label="JLCPCB and LCSC part pricing">
+              <div className="wb-pricing-head">
+                <div>
+                  <h3>JLCPCB / LCSC part pricing &amp; stock</h3>
+                  <p className="wb-note">
+                    {boardPricing.status === "ok"
+                      ? `Matched ${boardPricing.summary.matched_groups}/${boardPricing.summary.total_groups} part groups (catalog ${(boardPricing.prices_as_of || "").slice(0, 10) || "cached"}).`
+                      : boardPricing.claim_boundary}
+                  </p>
+                </div>
+                {boardPricing.status === "ok" && (
+                  <div className="wb-pf-badges">
+                    <span className="wb-pill mono">US${Number(boardPricing.summary.per_board_usd || 0).toFixed(2)} / board (matched parts)</span>
+                    {boardPricing.summary.out_of_stock_groups > 0 && (
+                      <span className="wb-badge-eol mono">{boardPricing.summary.out_of_stock_groups} out of stock</span>
+                    )}
+                  </div>
+                )}
+              </div>
+              {boardPricing.status === "ok" && (boardPricing.lines?.length || 0) > 0 && (
+                <details className="wb-job-section is-fold">
+                  <summary><h4>View {boardPricing.lines.length} priced LCSC parts ({boardPricing.summary.unmatched_groups} generic/unmatched)</h4></summary>
+                  <div className="wb-md-table">
+                    <table className="wb-table">
+                      <thead><tr><th>Refs</th><th>MPN / Value</th><th>LCSC</th><th className="num">Stock</th><th className="num">Qty</th><th className="num">Unit USD</th><th className="num">Line USD</th></tr></thead>
+                      <tbody>
+                        {boardPricing.lines.map((row, idx) => (
+                          <tr key={`${row.lcsc}-${idx}`}>
+                            <td className="mono">{(row.refs || []).join(", ")}</td>
+                            <td>{row.mpn || row.value}</td>
+                            <td className="mono">{row.lcsc}</td>
+                            <td className="num mono">{row.stock != null ? row.stock.toLocaleString("en-US") : "—"}</td>
+                            <td className="num mono">{row.qty}</td>
+                            <td className="num mono">${Number(row.unit_usd || 0).toFixed(4)}</td>
+                            <td className="num mono">${Number(row.extended_usd || 0).toFixed(2)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="wb-note">{boardPricing.claim_boundary}</p>
+                </details>
+              )}
+            </section>
           )}
 
           {report.findings.length === 0 ? (

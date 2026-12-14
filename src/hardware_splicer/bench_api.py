@@ -375,6 +375,16 @@ def create_bench_router() -> APIRouter:
             raise HTTPException(status_code=404, detail=f"no kit file {rel} in {name}") from exc
         return FileResponse(path, media_type=media)
 
+    @router.get("/jobs/{name}/pricing")
+    def get_job_pricing(name: str) -> dict[str, Any]:
+        """Distributor spot-checks, lifecycle alerts, and cross-job spread audit for a make-it-work job BOM."""
+        from . import bom_pricing_audit
+
+        try:
+            return bom_pricing_audit.audit_job_by_name(name, repo_root())
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"no job {name}") from exc
+
     @router.get("/renders/{name}")
     def get_render(name: str) -> FileResponse:
         path = _render(name)
@@ -399,6 +409,19 @@ def create_bench_router() -> APIRouter:
         if not path.is_file():
             raise HTTPException(status_code=404, detail=f"no design board file {rel} in {name}")
         return FileResponse(path, media_type=allowed[rel])
+
+    @router.get("/design-boards/{name}/pricing")
+    def get_design_board_pricing(name: str) -> dict[str, Any]:
+        """Cached JLCPCB/LCSC real part stock & unit-pricing audit for a Design-Loop board."""
+        from . import bom_pricing_audit
+
+        if "/" in name or "\\" in name or name in ("", ".", ".."):
+            raise HTTPException(status_code=404, detail=f"no design board {name}")
+        path = repo_root() / "projects" / "design-loop" / name / "design.json"
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail=f"no design board {name}")
+        spec = json.loads(path.read_text(encoding="utf-8"))
+        return bom_pricing_audit.audit_design_board_bom(spec, allow_network=False)
 
     @router.get("/ai-status")
     def get_ai_status() -> dict[str, Any]:

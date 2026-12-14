@@ -11,7 +11,7 @@ const esc = (v) => String(v ?? "")
 
 const ntd = (v) => (v == null || Number.isNaN(Number(v)) ? "—" : `NT$${Math.round(Number(v)).toLocaleString("en-US")}`);
 
-export function buildJobDossierHtml(job, { partsDriftPct = 0, contingencyPct = 0 } = {}) {
+export function buildJobDossierHtml(job, { partsDriftPct = 0, contingencyPct = 0, pricing = null } = {}) {
   const bom = Array.isArray(job?.bom) ? job.bom : [];
   const baseParts = bom.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_price_ntd) || 0), 0);
   const driftMult = 1 + partsDriftPct / 100;
@@ -34,11 +34,23 @@ export function buildJobDossierHtml(job, { partsDriftPct = 0, contingencyPct = 0
       })
     ).join("");
 
-  const bomRows = bom.map((l) => {
+  const pricingLines = Array.isArray(pricing?.lines) ? pricing.lines : [];
+  const bomRows = bom.map((l, idx) => {
     const unit = (Number(l.unit_price_ntd) || 0) * driftMult;
     const line = (Number(l.qty) || 0) * unit;
     const where = `${esc(l.location ?? "—")}${l.ex_marking ? `<br><span class="mono">${esc(l.ex_marking)}</span>` : ""}`;
     const modelStr = Array.isArray(l.model) ? l.model.join(", ") : (l.model ?? "—");
+    const pRow = pricingLines[idx];
+    let marketCell = "designer est.";
+    if (pRow?.matched_part) {
+      const tags = [pRow.lifecycle && pRow.lifecycle !== "active" ? pRow.lifecycle.replace(/_/g, " ") : "active"];
+      if (pRow.price_status === "price_drift" && pRow.observed_unit_ntd != null) {
+        tags.push(`obs ${ntd(pRow.observed_unit_ntd)} (${pRow.delta_pct > 0 ? "+" : ""}${pRow.delta_pct}%)`);
+      } else if (pRow.price_status === "within_band" && pRow.observed_price_native) {
+        tags.push(pRow.observed_price_native);
+      }
+      marketCell = tags.join(" · ");
+    }
     return `<tr>
       <td>${esc(l.part)}</td>
       <td>${esc(l.maker)}</td>
@@ -48,9 +60,21 @@ export function buildJobDossierHtml(job, { partsDriftPct = 0, contingencyPct = 0
       <td class="num">${ntd(unit)}</td>
       <td class="num">${ntd(line)}</td>
       <td class="mono">${esc(modelStr)}</td>
+      <td>${esc(marketCell)}</td>
       <td>${esc(l.source)}</td>
     </tr>`;
   }).join("");
+
+  const pricingAlerts = [
+    ...(pricing?.lifecycle_warnings || []).map((w) => `<li><strong>${esc(w.part_number)} (${esc(w.lifecycle.replace(/_/g, " "))}):</strong> ${esc(w.note)}</li>`),
+    ...(pricing?.price_drifts || []).map((d) => `<li><strong>${esc(d.part_number)} price drift:</strong> designer ${ntd(d.designer_unit_ntd)} vs observed ${ntd(d.observed_unit_ntd)} (${d.delta_pct > 0 ? "+" : ""}${d.delta_pct}%).</li>`),
+    ...(pricing?.cross_job_spreads || []).map((sp) => `<li><strong>${esc(sp.part_number)} spread:</strong> ${ntd(sp.this_unit_ntd)} here vs ${ntd(sp.peer_unit_ntd)} in ${esc(sp.peer_job)}.</li>`),
+  ].join("");
+  const pricingSection = pricing?.summary
+    ? `<h2>Distributor spot-checks &amp; lifecycle (${esc(pricing.summary.matched_lines)}/${esc(pricing.summary.total_lines)} matched · adjusted parts ${ntd(pricing.summary.adjusted_parts_ntd)})</h2>
+       ${pricingAlerts ? `<ul>${pricingAlerts}</ul>` : `<p class="note">No obsolete/EOL or major price-drift flags triggered on matched lines as of ${esc(pricing.as_of)}.</p>`}
+       <p class="note">${esc(pricing.claim_boundary)}</p>`
+    : "";
 
   const statusText = job?.ok
     ? (job?.rechecked ? `Passed in simulation (round ${job.rounds}, re-checked)` : `Passed in simulation (round ${job.rounds})`)
@@ -111,7 +135,8 @@ export function buildJobDossierHtml(job, { partsDriftPct = 0, contingencyPct = 0
   <h2>${reportHeading}</h2>
   <table><thead><tr><th>Section</th><th>Check / Quantity</th><th>Result</th></tr></thead><tbody>${scenarioRows}</tbody></table>
   <h2>Bill of materials (${bom.length} lines)</h2>
-  <table><thead><tr><th>Part</th><th>Maker</th><th>Part number</th><th>Where</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Line</th><th>Simulated as</th><th>Source</th></tr></thead><tbody>${bomRows}</tbody></table>
+  ${pricingSection}
+  <table><thead><tr><th>Part</th><th>Maker</th><th>Part number</th><th>Where</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Line</th><th>Simulated as</th><th>Market / Lifecycle</th><th>Source</th></tr></thead><tbody>${bomRows}</tbody></table>
   <p class="note">Generated locally in the browser from Hardware Splicer record <code>${esc(job?.source)}</code>.</p>
 </div>
 </body>

@@ -82,6 +82,8 @@ export const renderUrl = (name) =>
 export const fetchJobs = (signal) => getJson("/v1/bench/jobs", "jobs.json", { signal });
 export const fetchJob = (name, signal) =>
   getJson(`/v1/bench/jobs/${encodeURIComponent(name)}`, `jobs/${encodeURIComponent(name)}.json`, { signal });
+export const fetchJobPricing = (name, signal) =>
+  getJson(`/v1/bench/jobs/${encodeURIComponent(name)}/pricing`, `jobs/${encodeURIComponent(name)}/pricing.json`, { signal });
 export const fetchJobTraces = (name, signal) =>
   getJson(`/v1/bench/jobs/${encodeURIComponent(name)}/traces`, `jobs/${encodeURIComponent(name)}/traces.json`, { signal });
 export const jobKitUrl = (name, path) => {
@@ -98,6 +100,8 @@ export async function fetchJobKitText(name, path, signal) {
 
 export const fetchDesignBoards = (signal) =>
   getJson("/v1/bench/design-boards", "design_boards.json", { signal });
+export const fetchDesignBoardPricing = (name, signal) =>
+  getJson(`/v1/bench/design-boards/${encodeURIComponent(name)}/pricing`, `design_boards/${encodeURIComponent(name)}/pricing.json`, { signal });
 
 export const designBoardPreviewUrl = (name) =>
   isStaticSnapshot()

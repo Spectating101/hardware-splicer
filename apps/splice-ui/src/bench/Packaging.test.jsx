@@ -127,7 +127,19 @@ describe("Dossier export and sensitivity helpers", () => {
       tally: { scenarios: { passed: 8, total: 8 } },
       report: { scenarios: { up: "pass" } },
       kit: [{ path: "wiring.md" }],
-    }, { partsDriftPct: 20, contingencyPct: 10 });
+    }, {
+      partsDriftPct: 20,
+      contingencyPct: 10,
+      pricing: {
+        as_of: "2026-12-15",
+        summary: { matched_lines: 1, total_lines: 1, adjusted_parts_ntd: 55000 },
+        lifecycle_warnings: [],
+        price_drifts: [],
+        cross_job_spreads: [],
+        lines: [{ matched_part: "R63", lifecycle: "active", price_status: "within_band", observed_price_native: "NT$50,000" }],
+        claim_boundary: "Spot-checked designer estimate.",
+      },
+    });
     expect(html).toContain("2-tonne electric lift");
     expect(html).toContain("Not physically built");
     expect(html).toContain("parts +20%, contingency +10%");
@@ -136,6 +148,7 @@ describe("Dossier export and sensitivity helpers", () => {
     expect(html).toContain("skid");
     expect(html).toContain("Ex db IIC T4");
     expect(html).toContain("TSW_NC_85C, BREAKER_2P_50A");
+    expect(html).toContain("Distributor spot-checks");
     expect(html).not.toMatch(/build-ready|\bready\b|verified/i);
   });
 });
@@ -218,6 +231,24 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
       if (String(url).includes("/v1/")) return Promise.reject(new Error("connection refused"));
       if (String(url).endsWith("/snapshot/jobs.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve(snapJobs) });
       if (String(url).endsWith("/snapshot/jobs/electric-lift.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve(snapDetail) });
+      if (String(url).endsWith("/snapshot/jobs/electric-lift/pricing.json")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({
+            as_of: "2026-12-15",
+            summary: {
+              matched_lines: 1, total_lines: 1, priced_lines: 1, lifecycle_alerts: 1,
+              price_drift_count: 1, cross_job_spread_count: 0,
+              designer_parts_ntd: 318930, adjusted_parts_ntd: 325000, priced_value_share_pct: 50,
+            },
+            lifecycle_warnings: [{ part_number: "DVP06XA-E2", lifecycle: "mixed_distributor_status", note: "EOL at DigiKey" }],
+            price_drifts: [{ part_number: "DVP06XA-E2", designer_unit_ntd: 6200, observed_unit_ntd: 9050, delta_pct: 46, observed_price_native: "CNY 2057" }],
+            cross_job_spreads: [],
+            lines: [{ matched_part: "DVP06XA-E2", lifecycle: "mixed_distributor_status", price_status: "price_drift", delta_pct: 46, observed_price_native: "CNY 2057" }],
+            claim_boundary: "Spot-checked against sourced distributor listings.",
+          }),
+        });
+      }
       if (String(url).endsWith("/snapshot/tools.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
       if (String(url).endsWith("/snapshot/external_tools.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
       if (String(url).endsWith("/snapshot/spine.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ gates: [], steps: [] }) });
@@ -226,6 +257,18 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
       if (String(url).endsWith("/snapshot/design_boards.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve(snapBoards) });
       if (String(url).endsWith("/snapshot/design_boards/catsink-usbc-pd/design.json")) {
         return Promise.resolve({ ok: true, text: () => Promise.resolve(snapBoardDesign) });
+      }
+      if (String(url).endsWith("/snapshot/design_boards/catsink-usbc-pd/pricing.json")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({
+            status: "ok",
+            prices_as_of: "2026-12-14T09:27:37+00:00",
+            summary: { total_groups: 1, total_parts: 1, matched_groups: 1, unmatched_groups: 0, out_of_stock_groups: 0, matched_parts_usd: 1.25, per_board_usd: 1.25 },
+            lines: [{ refs: ["U1"], mpn: "CYPD3177-24LQXQ", lcsc: "C123456", stock: 500, qty: 1, unit_usd: 1.25, extended_usd: 1.25 }],
+            claim_boundary: "JLCPCB/LCSC unit prices cover matched electronic parts only.",
+          }),
+        });
       }
       return Promise.reject(new Error(`unexpected ${url}`));
     }));
@@ -265,7 +308,13 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
     await user.click(screen.getByRole("button", { name: "Close inspector" }));
     expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector", "closed");
 
-    // Load sensitivity slider in Checks
+    // Switch to Kit step -> distributor pricing audit card appears alongside BOM sensitivity
+    await user.click(screen.getByRole("button", { name: /Kit/i }));
+    expect(await screen.findByTestId("job-pricing-audit")).toBeInTheDocument();
+    expect(screen.getByText(/EOL at DigiKey/i)).toBeInTheDocument();
+
+    // Switch back to Checks -> load sensitivity slider
+    await user.click(screen.getByRole("button", { name: /Checks/i }));
     const loadSlider = screen.getByLabelText("Load multiplier");
     fireEvent.change(loadSlider, { target: { value: "2" } });
     expect(screen.getByText("45.4 MPa")).toBeInTheDocument();
@@ -274,10 +323,12 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
     await user.click(screen.getByRole("button", { name: "Learn" }));
     expect(screen.getByText(/Learn mode keeps the full \d+-tool catalogue tucked away/)).toBeInTheDocument();
 
-    // Clicking a Design-loop board in Explorer opens Preflight with that board loaded and interactive diagram
+    // Clicking a Design-loop board in Explorer opens Preflight with that board loaded, interactive diagram, and LCSC pricing
     await user.click(screen.getByRole("listitem", { name: /Cat-Sink USB-C PD 3\.0 Sink/i }));
     expect(await screen.findByTestId("preflight-view")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Cat-Sink USB-C PD 3.0 Sink" })).toBeInTheDocument();
+    expect(await screen.findByTestId("board-pricing-audit")).toBeInTheDocument();
+    expect(screen.getByText(/US\$1\.25 \/ board/i)).toBeInTheDocument();
     expect(screen.getByTestId("preflight-diagram")).toBeInTheDocument();
 
     // Built-in USB-C and Delta PLC fault samples run locally with zero upload and pin findings to diagram

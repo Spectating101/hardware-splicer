@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import bench_api, bench_jobs, engineering_toolbelt
+from . import bench_api, bench_jobs, bom_pricing_audit, engineering_toolbelt
 from .state_paths import repo_root
 
 DESIGN_LOOP_DIR = Path("projects") / "design-loop"
@@ -82,7 +82,13 @@ def _design_boards(root: Path) -> list[dict[str, Any]]:
     return boards
 
 
-def export_snapshot(out_dir: Path | str, *, root: Path | None = None, include_models: bool = True) -> dict[str, Any]:
+def export_snapshot(
+    out_dir: Path | str,
+    *,
+    root: Path | None = None,
+    include_models: bool = True,
+    allow_pricing_network: bool = False,
+) -> dict[str, Any]:
     """Write a complete static snapshot of workbench records into ``out_dir`` and return its manifest."""
     repo = (root or repo_root()).resolve()
     out = Path(out_dir).resolve()
@@ -136,13 +142,25 @@ def export_snapshot(out_dir: Path | str, *, root: Path | None = None, include_mo
     for rname in bench_api.RENDER_FILES:
         _copy_if_exists(bench_api._render(rname), out / "renders" / f"{rname}.png")
 
-    # 3. Make-it-work client jobs (summaries, full details, traces, kit files)
+    # 3. Make-it-work client jobs (summaries, full details, traces, kit files, pricing audits)
     job_listing = bench_jobs.jobs(repo)
     _write_json(out / "jobs.json", job_listing)
+    peer_boms: dict[str, list[dict[str, Any]]] = {}
+    job_details: dict[str, dict[str, Any]] = {}
     for item in job_listing["jobs"]:
         jname = item["name"]
         detail = bench_jobs.job(jname, repo)
+        job_details[jname] = detail
+        peer_boms[jname] = detail.get("bom") or []
+
+    for item in job_listing["jobs"]:
+        jname = item["name"]
+        detail = job_details[jname]
         _write_json(out / "jobs" / f"{jname}.json", detail)
+        _write_json(
+            out / "jobs" / jname / "pricing.json",
+            bom_pricing_audit.audit_industrial_bom(detail.get("bom") or [], job_name=jname, peer_boms=peer_boms),
+        )
         if detail.get("traces"):
             try:
                 _write_json(out / "jobs" / jname / "traces.json", bench_jobs.traces(jname, repo))
@@ -161,10 +179,18 @@ def export_snapshot(out_dir: Path | str, *, root: Path | None = None, include_mo
     for b in boards:
         bname = b["name"]
         bdir = repo / DESIGN_LOOP_DIR / bname
-        _copy_if_exists(bdir / "design.json", out / "design_boards" / bname / "design.json")
+        design_file = bdir / "design.json"
+        _copy_if_exists(design_file, out / "design_boards" / bname / "design.json")
         _copy_if_exists(bdir / "preview.png", out / "design_boards" / bname / "preview.png")
         _copy_if_exists(bdir / "RESULT.md", out / "design_boards" / bname / "RESULT.md")
         _copy_if_exists(bdir / "brief.md", out / "design_boards" / bname / "brief.md")
+        try:
+            spec = json.loads(design_file.read_text(encoding="utf-8"))
+            pcb_pricing = bom_pricing_audit.audit_design_board_bom(spec, allow_network=allow_pricing_network)
+        except (OSError, json.JSONDecodeError, ValueError, RuntimeError):
+            pcb_pricing = None
+        if pcb_pricing is not None:
+            _write_json(out / "design_boards" / bname / "pricing.json", pcb_pricing)
 
     manifest = {
         "schema": "hardware_splicer.bench_snapshot.v1",
@@ -184,8 +210,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default="apps/splice-ui/public/snapshot", help="Output folder for the static snapshot")
     ap.add_argument("--no-models", action="store_true", help="Skip copying .glb 3D models")
+    ap.add_argument("--fetch-jlcparts", action="store_true", help="Fetch live JLCPCB/LCSC catalogue if cache is absent")
     args = ap.parse_args(argv)
-    manifest = export_snapshot(args.out, include_models=not args.no_models)
+    manifest = export_snapshot(args.out, include_models=not args.no_models, allow_pricing_network=args.fetch_jlcparts)
     print(json.dumps(manifest, indent=2))
     return 0
 

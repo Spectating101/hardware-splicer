@@ -2014,6 +2014,49 @@ def _bom_check(args, _project):
                               "assumed to work until the donor is opened and the part is tested.")
 
 
+def _bom_pricing_audit(args, _project):
+    """Audit an industrial job BOM or Design-Loop PCB spec against distributor pricing, stock, and lifecycle data."""
+    from . import bom_pricing_audit
+
+    root = repo_root()
+    allow_net = bool(args.get("allow_network", False))
+    if args.get("job"):
+        res = bom_pricing_audit.audit_job_by_name(str(args["job"]), root)
+        s = res["summary"]
+        summary = (
+            f"{args['job']}: {s['matched_lines']}/{s['total_lines']} lines matched, "
+            f"{s['lifecycle_alerts']} lifecycle alerts, {s['price_drift_count']} price drift"
+        )
+        return _envelope(True, summary, res, boundary=res["claim_boundary"])
+    if args.get("bom") is not None:
+        res = bom_pricing_audit.audit_industrial_bom(list(args["bom"]))
+        s = res["summary"]
+        summary = f"Industrial BOM: {s['matched_lines']}/{s['total_lines']} lines matched, {s['lifecycle_alerts']} lifecycle alerts"
+        return _envelope(True, summary, res, boundary=res["claim_boundary"])
+    if args.get("design_board") or isinstance(args.get("design"), dict):
+        if args.get("design_board"):
+            bname = str(args["design_board"])
+            design_path = root / "projects" / "design-loop" / bname / "design.json"
+            if not design_path.is_file():
+                raise ValueError(f"unknown design_board {bname}")
+            spec = json.loads(design_path.read_text(encoding="utf-8"))
+        else:
+            spec = dict(args["design"])
+        res = bom_pricing_audit.audit_design_board_bom(
+            spec,
+            boards=int(args.get("boards", 1) or 1),
+            allow_network=allow_net,
+        )
+        s = res["summary"]
+        summary = (
+            f"PCB BOM ({res.get('status')}): {s['matched_groups']}/{s['total_groups']} groups matched"
+            + (f", US${s['per_board_usd']}/board" if s.get("per_board_usd") is not None else "")
+        )
+        return _envelope(True, summary, res, sources=[res["source"]] if res.get("source") else [],
+                         boundary=res["claim_boundary"])
+    raise ValueError("Provide job, bom, design_board, or design.")
+
+
 # ---------------------------------------------------------------------------------------------------- registry
 
 
@@ -2234,6 +2277,11 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"lines": {"type": "array"}, "budget_usd": {"type": "number"}, "salvage_rejected_because": {"type": "string"}},
                   ["lines"]), _bom_check,
              check_key=lambda a: "bom_check"),
+    ToolSpec("hs_bom_pricing_audit", "Audit an industrial make-it-work job BOM or Design-Loop PCB against distributor "
+             "pricing, JLCPCB/LCSC stock, component obsolescence/lifecycle status, and cross-job pricing spreads.",
+             _obj({"job": {"type": "string"}, "bom": {"type": "array"}, "design_board": {"type": "string"},
+                   "design": {"type": "object"}, "boards": {"type": "integer"}, "allow_network": {"type": "boolean"}}),
+             _bom_pricing_audit),
     ToolSpec("hs_review_kicad_schematic", "Review any KiCad schematic from KiCad's own netlist (UART crossings, power pins on the "
              "wrong rail, I2C pull-ups and SDA/SCL names, MOSFET and BJT orientation, diodes across rails, USB-C CC, datasheet "
              "pull-ups, pinouts against KiCad's library). also: [\"kicad_erc\", \"kicad_happy\"] adds their findings beside HS's "

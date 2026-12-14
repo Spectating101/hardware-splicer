@@ -1717,6 +1717,47 @@ button.wb-logrow:hover { background: var(--b-hover); }
 }
 .wb-pf-finding.is-focused { box-shadow: 0 0 0 2px var(--b-accent-line); }
 
+/* ----------------------------------------------------------- Distributor pricing & lifecycle audit */
+.wb-pricing-audit {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--b-line-strong);
+  border-radius: var(--b-radius);
+  background: var(--b-raised);
+}
+.wb-pricing-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.wb-pricing-head h3 { font-size: var(--b-fs-3); margin: 0 0 2px; }
+.wb-pricing-alerts {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: var(--b-fs-1);
+  color: var(--b-text-2);
+}
+.wb-pricing-alerts li.is-eol { color: var(--b-failed); }
+.wb-pricing-alerts li.is-drift { color: var(--b-unknown); }
+.wb-market-cell { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.wb-badge-eol, .wb-badge-drift, .wb-badge-active, .wb-badge-est {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.wb-badge-eol { background: rgba(207, 47, 53, 0.12); color: var(--b-failed); border: 1px solid rgba(207, 47, 53, 0.35); }
+.wb-badge-drift { background: rgba(154, 98, 0, 0.12); color: var(--b-unknown); border: 1px solid rgba(154, 98, 0, 0.35); }
+.wb-badge-active { background: rgba(24, 121, 78, 0.1); color: var(--b-clean); border: 1px solid rgba(24, 121, 78, 0.3); }
+.wb-badge-est { color: var(--b-text-3); border: 1px dashed var(--b-line-strong); }
+
 /* ----------------------------------------------------------- AI Co-Engineer drawer */
 .wb-ai-toggle { display: inline-flex; align-items: center; gap: 5px; }
 .wb-ai-head-title { display: inline-flex; align-items: center; gap: 6px; color: var(--b-text); }
