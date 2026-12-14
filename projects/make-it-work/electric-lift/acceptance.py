@@ -170,6 +170,9 @@ def structure(mj: dict, failures: list[str], report: dict) -> None:
     sigma = m_each / props["z_mm3"] + w / count / props["area_mm2"]
     allowed = STRESS_SHARE * fy
     lever = float(mast.get("load_height_mm", height))
+    if lever < STROKE_MM:
+        failures.append(f"mast: load_height_mm ({lever:g} mm) is below the {STROKE_MM:g} mm stroke")
+        lever = STROKE_MM
     theta = m_each * lever / (steel_section.E_STEEL * props["i_mm4"])
     droop = theta * OFFSET_MM  # the mast's rotation at the carriage tips the load centre down
     sway = m_each * lever ** 2 / (2 * steel_section.E_STEEL * props["i_mm4"])
