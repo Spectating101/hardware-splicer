@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchJob, fetchJobKitText, fetchJobTraces, jobKitUrl } from "./benchApi.js";
 import { Markdown } from "./markdown.jsx";
-import { TraceLanes } from "./TraceLanes.jsx";
+import { TraceLanes, failureTime } from "./TraceLanes.jsx";
 
 const STEPS = [
   ["request", "Request"],
@@ -177,6 +177,7 @@ function RoundsPane({ job }) {
 
 function ProcessPane({ job, traces }) {
   const [pick, setPick] = useState(0);
+  const [pin, setPin] = useState(null);
   if (!job.traces) {
     return (
       <div className="wb-job-doc">
@@ -193,7 +194,7 @@ function ProcessPane({ job, traces }) {
         {traces.scenarios.map((s, k) => (
           <li key={s.name}>
             <button type="button" className={`wb-scenario${k === pick ? " is-selected" : ""}`} aria-current={k === pick ? "true" : undefined}
-              onClick={() => setPick(k)}>
+              onClick={() => { setPick(k); setPin(null); }}>
               <span className={`wb-mark-dot is-${s.ok ? "ok" : "failed"}`} aria-hidden="true" />
               <span>{s.name}</span>
               <span className="wb-sr">{s.ok ? "passed" : "failed"}</span>
@@ -205,9 +206,21 @@ function ProcessPane({ job, traces }) {
         {job.traces_suite === "older" && (
           <p className="wb-note is-stale">These traces were recorded with an older version of the acceptance suite.</p>
         )}
-        <TraceLanes key={sc.name} scenario={sc} />
+        <TraceLanes key={sc.name} scenario={sc} pin={pin} />
         {sc.failures.length > 0 && (
-          <ul className="wb-problems">{sc.failures.map((f, n) => <li key={n}>{f}</li>)}</ul>
+          <ul className="wb-problems">{sc.failures.map((f, n) => {
+            const at = failureTime(f);
+            return (
+              <li key={n}>
+                {at == null ? f : (
+                  <button type="button" className={`wb-failure-at${pin === at ? " is-pinned" : ""}`} onClick={() => setPin(at)}
+                    aria-pressed={pin === at} title="Show this moment on the lanes">
+                    {f}
+                  </button>
+                )}
+              </li>
+            );
+          })}</ul>
         )}
         <p className="wb-note">{traces.note} Simulated, not measured: <span className="mono">{job.source}/traces.json</span>.</p>
       </div>

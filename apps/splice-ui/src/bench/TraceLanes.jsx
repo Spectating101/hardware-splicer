@@ -63,10 +63,16 @@ const fmt = (v) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.to
  * band the acceptance suite holds it to (grey) and its hard limit (dashed), each on/off signal as a bar, and the
  * scenario's events as hairlines. A crosshair reads every lane at one time.
  */
-export function TraceLanes({ scenario }) {
+/** The second a suite failure line starts with ("t=262.0s: ..."), or null when it names no single moment. */
+export function failureTime(line) {
+  const m = /^t=(\d+(?:\.\d+)?)\s*s\b/.exec(line);
+  return m ? Number(m[1]) : null;
+}
+
+export function TraceLanes({ scenario, pin = null }) {
   const box = useRef(null);
   const width = useWidth(box);
-  const [hover, setHover] = useState(null);
+  const [hoverAt, setHover] = useState(null);
   const t = scenario.t;
   const t0 = t[0] ?? 0;
   const t1 = t[t.length - 1] ?? 1;
@@ -94,8 +100,10 @@ export function TraceLanes({ scenario }) {
   const onKey = (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
-    setHover((h) => Math.max(0, Math.min(t.length - 1, (h ?? 0) + (e.key === "ArrowRight" ? 1 : -1))));
+    setHover((h) => Math.max(0, Math.min(t.length - 1, (h ?? pinned ?? 0) + (e.key === "ArrowRight" ? 1 : -1))));
   };
+  const pinned = pin != null && t.length ? idxAt(((pin - t0) / Math.max(1e-9, t1 - t0)) * width) : null;
+  const hover = hoverAt ?? pinned;   // the pointer wins; otherwise the moment a failure line pinned
   const hx = hover != null ? x(t[hover]) : null;
 
   return (

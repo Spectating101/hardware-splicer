@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gridTicks, placeEvents } from "./TraceLanes.jsx";
+import { failureTime, gridTicks, placeEvents } from "./TraceLanes.jsx";
 
 describe("trace lanes", () => {
   it("puts round gridlines inside the scale, clear of the lane's edges", () => {
@@ -14,5 +14,11 @@ describe("trace lanes", () => {
     const x = (t) => t * 2;
     const placed = placeEvents([{ t: 1, label: "SET LOAD 100" }, { t: 2, label: "START" }, { t: 3, label: "X" }], x, 800);
     expect(placed.map((e) => e.row)).toEqual([0, 1, null]);
+  });
+
+  it("reads the moment a failure line names, and only a leading one", () => {
+    expect(failureTime("t=262.0s: the stack carried 200 A for 2 s with no electrolyte flow")).toBe(262);
+    expect(failureTime("t=4s: the stack is making hydrogen")).toBe(4);
+    expect(failureTime("at the end (330 s) the rectifier is enabled")).toBeNull();
   });
 });

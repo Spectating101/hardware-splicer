@@ -151,7 +151,9 @@ describe("Workbench", () => {
     expect(await screen.findByText("Header pressure")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Header pressure over 0 to 2 s" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /transmitter fails high/ }));
-    expect(screen.getByText("t=205.0s: the alarm output is off")).toBeInTheDocument();
+    const failure = screen.getByRole("button", { name: "t=205.0s: the alarm output is off" });
+    await user.click(failure);
+    expect(failure).toHaveAttribute("aria-pressed", "true");
     const inspector = screen.getByRole("complementary", { name: "Inspector" });
     expect(inspector).toHaveTextContent("CONTROLLINO MINI");
     expect(inspector).toHaveTextContent("1 of 2 pass");
