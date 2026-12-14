@@ -247,6 +247,12 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
 
 def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> None:
     c = mj.get("controller") or {}
+    known = firmware_sim.controller(c.get("catalog_id", ""))
+    if known is None or known["fqbn"] != FQBN:
+        failures.append(f"controller.catalog_id {c.get('catalog_id')!r} must be an ATmega2560 controller in HS's catalogue "
+                        f"(src/hardware_splicer/data/controllers.json): one of "
+                        f"{sorted(k for k, v in firmware_sim.controllers().items() if v['fqbn'] == FQBN)}")
+        return
     if c.get("fqbn") != FQBN:
         failures.append(f"controller.fqbn must be {FQBN}")
         return
@@ -275,6 +281,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         plant = Electrolyser(sc)
         spec = {"sketch": str(sketch), "fqbn": FQBN, "seconds": sc["seconds"], "script": sc["script"], "pins": {},
                 "plant": {"dt_s": DT, "model": plant, "outputs": opins, "analog": apins,
+                          "analog_full_scale_v": known["analog_full_scale_v"],
                           "digital": {"low_low_level": dpin}}}
         return sc, plant, firmware_sim.simulate(spec, design_dir)
 

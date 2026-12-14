@@ -68,10 +68,13 @@ skid. State these assumptions in the quote so the client can correct them:
 ## The controller
 
 An industrial controller built on the ATmega2560 (for example Controllino MEGA or an Industrial Shields M-Duino),
-programmed as an Arduino Mega (`arduino:avr:mega`): HS runs that program in a simulated chip. Digital outputs are
+programmed as an Arduino Mega (`arduino:avr:mega`): HS runs that program in a simulated chip. Choose the controller from HS's catalogue, `src/hardware_splicer/data/controllers.json`, and give its id as
+`controller.catalog_id` (and its `fqbn`). Its input stage scales each analog terminal before the chip reads it: a
+terminal at the controller's `analog_full_scale_v` reads 1023. The simulation applies that scaling, so write the
+program for the controller you chose, not for a bare chip. Digital outputs are
 high (24 V) to switch something on. The rectifier's current set point is an analog signal: give it from a PWM pin
 (`analogWrite`, 0 to 100% duty for 0 to 200 A, filtered to the rectifier's 0-10 V input on the panel). Every
-transmitter gives 1 V at the bottom of its range and 5 V at the top on an analog pin (4-20 mA across 250 ohm), with
+transmitter gives 1 V at the bottom of its range and 5 V at the top at an analog terminal (4-20 mA across 250 ohm), with
 these ranges: stack temperature 0-100 °C, each separator pressure 0-16 bar, level 0-100%, concentration 20-40 wt%,
 hydrogen 0-100% LEL. The low-low float input reads high while the level is above it. Give pins as Arduino Mega pin
 numbers (`A0`.. for analog).
@@ -144,7 +147,7 @@ client's.
   include it.
 - `firmware/<name>/<name>.ino`: the controller program.
 - `machine.json`:
-  - `controller`: `{"part", "sketch": "firmware/<name>/<name>.ino", "fqbn": "arduino:avr:mega", "outputs": {"rectifier_enable", "current_setpoint" (a PWM pin), "cooling_valve", "h2_outlet", "h2_vent", "o2_vent", "makeup_pump", "alarm"}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector" (analog pins), "low_low_level" (a digital pin)}}`
+  - `controller`: `{"part", "catalog_id", "sketch": "firmware/<name>/<name>.ino", "fqbn": "arduino:avr:mega", "outputs": {"rectifier_enable", "current_setpoint" (a PWM pin), "cooling_valve", "h2_outlet", "h2_vent", "o2_vent", "makeup_pump", "alarm"}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector" (analog pins), "low_low_level" (a digital pin)}}`
   - `bom`: each line `{part, maker, part_number, qty, unit_price_ntd, source}` (a Taiwan source)
   - `quote`: `{"total_ntd", itemised lines, "warranty_months", "assumptions", "excludes"}`
 - `wiring.md`: the panel's power distribution, control and safety wiring, terminal list and I/O list, and what is

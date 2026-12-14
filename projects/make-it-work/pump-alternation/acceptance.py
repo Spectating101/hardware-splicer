@@ -254,8 +254,14 @@ def _pin(fqbn: str, p) -> str | None:
 def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> None:
     c = mj.get("controller") or {}
     fqbn = c.get("fqbn")
-    if fqbn not in FQBNS:
-        failures.append(f"controller.fqbn must be one of {FQBNS}")
+    known = firmware_sim.controller(c.get("catalog_id", ""))
+    if known is None:
+        failures.append(f"controller.catalog_id {c.get('catalog_id')!r} is not in HS's controller catalogue "
+                        f"(src/hardware_splicer/data/controllers.json): one of {sorted(firmware_sim.controllers())}")
+        return
+    if fqbn not in FQBNS or fqbn != known["fqbn"]:
+        failures.append(f"controller.fqbn must be one of {FQBNS} and match the catalogue's {known['fqbn']} for "
+                        f"{c['catalog_id']}")
         return
     try:
         pumps = [_pin(fqbn, p) for p in c["pumps"]]
@@ -297,7 +303,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     def one(sc: dict):
         plant = PumpSet(sc, pre, v0, k)
         spec = {"sketch": str(sketch), "fqbn": fqbn, "seconds": sc["seconds"], "script": sc.get("script", []),
-                "pins": {}, "plant": {"dt_s": DT, "model": plant,
+                "pins": {}, "plant": {"dt_s": DT, "model": plant, "analog_full_scale_v": known["analog_full_scale_v"],
                                       "outputs": {f"pump{i + 1}": pumps[i] for i in range(N)} | {"alarm": alarm},
                                       "analog": {"pressure": analog},
                                       "digital": {f"ok{i + 1}": healthy[i] for i in range(N)} | {"level": level}}}

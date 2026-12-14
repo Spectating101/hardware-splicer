@@ -50,7 +50,10 @@ What the panel must do:
 
 An industrial controller built on an ATmega328P or ATmega2560 (for example Controllino MINI or MAXI, or an Industrial
 Shields Ardbox or M-Duino), programmed as an Arduino Uno (`arduino:avr:uno`) or Mega (`arduino:avr:mega`): HS runs
-that program in a simulated chip. Outputs are high (24 V) to close a pump contactor or light the alarm. Each pump's
+that program in a simulated chip. Choose the controller from HS's catalogue, `src/hardware_splicer/data/controllers.json`, and give its id as
+`controller.catalog_id` (and its `fqbn`). Its input stage scales each analog terminal before the chip reads it: a
+terminal at the controller's `analog_full_scale_v` reads 1023. The simulation applies that scaling, so write the
+program for the controller you chose, not for a bare chip. Outputs are high (24 V) to close a pump contactor or light the alarm. Each pump's
 healthy input reads high while that pump's motor breaker is closed (its auxiliary contact) and low when it has
 tripped. The level input reads high while there is water in the supply tank. The pressure sensor gives a voltage on
 an analog input; you choose the sensor and its scaling (for example 4-20 mA for 0-10 bar read across a 250 ohm
@@ -113,7 +116,7 @@ on-site connection and commissioning. The pumps, tank, piping and field cable ru
   includes it for you; do not include it.
 - `firmware/<name>/<name>.ino`: the controller program.
 - `machine.json`:
-  - `controller`: `{"part", "sketch": "firmware/<name>/<name>.ino", "fqbn", "pumps": [3 output pins, pump 1 to 3],
+  - `controller`: `{"part", "catalog_id", "sketch": "firmware/<name>/<name>.ino", "fqbn", "pumps": [3 output pins, pump 1 to 3],
     "alarm": pin, "healthy": [3 input pins], "level": pin, "pressure": "A<n>"}`
   - `pressure_sensor`: `{"part", "range_bar", "volts_at_0_bar", "volts_per_bar"}` (the voltage at the analog pin)
   - `tank_precharge_bar`: the precharge to set at commissioning
