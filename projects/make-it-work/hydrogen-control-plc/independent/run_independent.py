@@ -46,7 +46,7 @@ def run_design(design: Path):
         s = {"program": c["program"], "controller": c["catalog_id"], "modules": c.get("modules", []),
              "seconds": sc["seconds"], "power_cuts": sc.get("power_cuts", []), "hmi": h2plc._writes(sc, hmi),
              "plant": {"dt_s": base.DT, "model": h2plc._ZeroToTen(plant), "outputs": {k: outs[k] for k in base.OUTPUTS},
-                       "analog": {k: ins[k] for k in base.ANALOG}, "digital": {k: ins[k] for k in base.DIGITAL}}}
+                       "analog": {k: ins[k] for k in base.ANALOG}, "digital": {k: ins[k] for k in getattr(h2plc, "DIGITAL", base.DIGITAL) if k in ins}}}
         sim = plc_sim.simulate(s, design)
         if not sim.get("ok"):
             return sc["name"], ["did not run: " + "; ".join(sim.get("problems", []))[:300]]

@@ -86,4 +86,5 @@ exercises: fail-low transmitters, the safety relay's feedback, fault reset (with
 (The pump finding turned out unreachable on a closer look; see above.) They are now in the suite: a safety relay
 input and its emergency-stop scenarios, RESET from the panel, transmitters failing low at 3.2 mA, transmitters
 starting after power-on, a slow water supply, and named registers in the I/O list. HS's design fails them; a
-hand-fixed copy passes all 23 scenarios, so the tests can be met. The design loop is rerun on them.
+hand-fixed copy passes all 23 scenarios, so the tests can be met. The design loop then fixed HS's design in 2
+rounds; it passes all 23, and Gemini's blind suite still 21/21.
