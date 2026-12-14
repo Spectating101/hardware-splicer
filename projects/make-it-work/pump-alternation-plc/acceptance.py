@@ -32,6 +32,16 @@ def _loc(value, prefix: str, kind: str) -> str | None:
     return n if n and n[0] == prefix and n[1] == kind else None
 
 
+def _writes(sc: dict, word: str) -> list[list]:
+    """The operator panel's writes for a scenario: the base suite's `SET P <bar>` lines, in centibar."""
+    out = []
+    for ts, line in sc.get("script", []):
+        m = re.match(r"SET P ([\d.]+)", line)
+        if m:
+            out.append([ts, word, round(float(m.group(1)) * 100)])
+    return out
+
+
 def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> None:
     c = mj.get("controller") or {}
     plc = plc_sim.controller(c.get("catalog_id", ""))
@@ -90,8 +100,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
 
     def one(sc: dict):
         plant = base.PumpSet(sc, pre, v0, k, full)
-        writes = [[ts, c["hmi"]["set_pressure"], round(float(m.group(1)) * 100)]
-                  for ts, line in sc.get("script", []) if (m := re.match(r"SET P ([\d.]+)", line))]
+        writes = _writes(sc, c["hmi"]["set_pressure"])
         spec = {"program": c["program"], "controller": c["catalog_id"], "seconds": sc["seconds"],
                 "power_cuts": sc.get("power_cuts", []), "hmi": writes,
                 "plant": {"dt_s": base.DT, "model": plant,
@@ -112,9 +121,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
             report["program"][sc["name"]] = "FAIL"
             continue
         fails, rep = base.judge(sc, plant.log, sim["uart"])
-        wrote = ", ".join(f"{w[2] / 100:.1f} bar ({w[2]}) at {w[0]:g} s" for w in
-                          [[ts, 0, round(float(x.group(1)) * 100)] for ts, line in sc.get("script", [])
-                           if (x := re.match(r"SET P ([\d.]+)", line))])
+        wrote = ", ".join(f"{cbar / 100:.1f} bar ({cbar}) at {ts:g} s" for ts, _, cbar in _writes(sc, ""))
         fails = [f"the operator panel wrote {wrote} into {c['hmi']['set_pressure']}, but "
                  f"{c['hmi']['set_pressure_in_use']} never showed it (it showed {sim['uart'] or 'nothing'})"
                  if f.startswith("the serial commands") else f for f in fails]
