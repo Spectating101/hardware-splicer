@@ -183,6 +183,37 @@ def latch_failures(plc: dict[str, Any], registers: dict[str, Any], keep: dict[st
     return out, note
 
 
+USED = ("used", "surplus", "salvaged", "refurbished")
+
+
+def price_failures(parts: list[dict[str, Any]], bom: list[dict[str, Any]], assumptions: list[Any] | None) -> list[str]:
+    """A catalogue part priced below the lowest new price HS has seen (``lowest_new_ntd``) must be bought used, and
+    the quote must say so; otherwise the budget is met with a price nobody offers."""
+    out, said = [], " ".join(str(a) for a in assumptions or []).lower()
+    for part in parts:
+        low = part.get("lowest_new_ntd")
+        if not low:
+            continue
+        pn = str(part["part_number"]).split("/")[0].upper()     # FX5U-32MR/ES is written several ways
+        for line in bom or []:
+            if pn not in str(line.get("part_number", "")).upper():
+                continue
+            try:
+                price = float(line.get("unit_price_ntd"))
+            except (TypeError, ValueError):
+                continue
+            used = str(line.get("condition", "")).lower() in USED
+            if price < low and not used:
+                out.append(f"bom: the {part['part_number']} is priced NT${price:,.0f}, below NT${low:,} (the lowest "
+                           f"price HS has seen for a new one, before tax: {part.get('price_seen', 'catalogue')}); "
+                           f"price it new, or mark the line condition: used and say in the quote assumptions where "
+                           f"the used unit comes from")
+            elif price < low and not any(w in said for w in USED + ("second-hand",)):
+                out.append(f"bom: the {part['part_number']} is bought used at NT${price:,.0f}; the quote assumptions "
+                           f"must tell the client it is a used unit and where it comes from")
+    return out
+
+
 def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     base = Path(base or ".")
     problems: list[str] = []

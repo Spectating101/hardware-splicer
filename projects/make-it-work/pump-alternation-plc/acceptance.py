@@ -121,6 +121,8 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     model = plc["part_number"].split("/")[0]       # FX5U-32MR: the /ES suffix is written several ways
     if not any(model in str(line.get("part_number", "")).upper() for line in mj.get("bom") or []):
         failures.append(f"the parts list does not buy the PLC the program runs on ({plc['name']})")
+    failures += plc_sim.price_failures([plc], mj.get("bom") or [],
+                                       (mj.get("quote") or {}).get("assumptions"))
     ps = mj.get("pressure_sensor") or {}
     try:
         v0, k, rng = float(ps["volts_at_0_bar"]), float(ps["volts_per_bar"]), float(ps["range_bar"])

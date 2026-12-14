@@ -176,3 +176,14 @@ def test_a_delta_cpu_that_takes_structured_text_runs_the_same_program(tmp_path):
     keep = {"load_set": "%MW1"}
     assert plc_sim.latch_failures(plc_sim.controller("delta_as218rx_a"), {"load_set": "D20000"}, keep)[0] == []
     assert plc_sim.latch_failures(plc_sim.controller("delta_as218rx_a"), {"load_set": "D408"}, keep)[0]
+
+
+def test_a_part_priced_below_any_new_one_must_be_bought_used_and_said_so():
+    plc = {"part_number": "AS218RX-A", "lowest_new_ntd": 12600, "price_seen": "a listing"}
+    line = {"part_number": "AS218RX-A", "qty": 1, "unit_price_ntd": 5880}
+    assert "below NT$12,600" in plc_sim.price_failures([plc], [line], [])[0]
+    used = dict(line, condition="used")
+    assert "must tell the client" in plc_sim.price_failures([plc], [used], ["three pumps, 220 V"])[0]
+    assert plc_sim.price_failures([plc], [used], ["the PLC is a used unit from a Ruten seller, tested on arrival"]) == []
+    assert plc_sim.price_failures([plc], [dict(line, unit_price_ntd=13000)], []) == []
+    assert plc_sim.price_failures([{"part_number": "DVP20EX200R"}], [line], []) == []   # no price known: unchecked

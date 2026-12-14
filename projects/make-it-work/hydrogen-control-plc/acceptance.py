@@ -150,6 +150,8 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         have = sum(int(line.get("qty") or 0) for line in bom if part.upper() in str(line.get("part_number", "")).upper())
         if have < need:
             failures.append(f"the parts list buys {have} of {part}, but the controller is built from {need}")
+    failures += plc_sim.price_failures([plc] + [plc_sim.module(m) or {} for m in modules], mj.get("bom") or [],
+                                       (mj.get("quote") or {}).get("assumptions"))
     io = design_dir / "plc_io.md"
     if io.is_file():
         lines = io.read_text(encoding="utf-8", errors="replace").splitlines()
