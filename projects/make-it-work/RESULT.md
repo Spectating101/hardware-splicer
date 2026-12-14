@@ -380,6 +380,34 @@ met the check during its run, kept the DVP because the Mitsubishi FX5U alternati
 exceed the NT$30,000 budget, and rewrote the program as IEC SFC steps in text. That does not help: ISPSoft's SFC is
 drawn in its editor with ladder inside, not read from text, and the check's message now says so.
 
+## Moving the PLC jobs to a Delta PLC that takes ST (15 Dec)
+
+HS's catalogue gained the Delta AS218RX-A (8 inputs, 6 relay outputs, 2 analog inputs and 2 outputs built in,
+24 V DC supply) and the AS06XA-A analog module (4 in, 2 out), each fact checked in Delta's AS operation and
+programming manuals; ISPSoft takes ST for the AS series. Neither price is verified: the catalogue records the lowest
+new price seen (NT$12,600 and NT$2,700 before tax, Ruten listings) and says to confirm with a distributor.
+
+**Pump (NT$30,000).** The tool-using designer moved the panel to the AS218RX-A, added the 24 V supply, and rewrote
+the I/O list, wiring, layout and test procedure for it. It passed HS's 13 process and 4 panel scenarios; on Gemini's
+blind suite it fails only Gemini's own 25 s start-up allowance (6 of 18 scenarios, the allowance Gemini ruled is not
+in the brief), and the two mid-run dips of the earlier design are gone. But it priced the PLC at NT$5,880, the one
+cheap listing found, and wrote in its assumptions that a new one would add about NT$7,056. Priced new, the quote is
+about NT$36,700, over the client's NT$30,000. HS now fails a catalogue part priced below the lowest new price unless
+the bom line says it is used and the quote tells the client where it comes from, so this design fails on price. The
+arithmetic: the rest of the panel and the labour leave about NT$6,200 for the PLC. The Delta parts that could fit
+(DVP-ES3, whose software takes ST but which has no analog input, plus an analog module) have no published Taiwan
+price; that needs a distributor quote, or the client's word on a used PLC or a higher budget.
+
+**Hydrogen (NT$100,000).** Before its quota ran out (one turn, 125 s), the designer moved the controller to the
+AS218RX-A with two AS06XA-A modules priced new, quote NT$92,610, and the program and parts list passed every
+simulated test. It had not touched the I/O list, wiring or panel layout, which still named the DVP, and HS's suite
+did not notice. HS now fails a PLC design whose build documents name another catalogue controller or do not name its
+own. The job goes back to the designer.
+
+The run also showed two harness gaps, now fixed: the loop spent eight more turns on a designer whose quota was spent
+(it now stops and still checks the latest design), and it discarded the designer's tool requests and HS's answers
+(they are now kept with the job, in `agent_run/`).
+
 ## The pump panel on a PLC (14 Dec)
 
 Taiwanese factories mostly run Mitsubishi, Delta or Omron PLCs, and their maintenance staff edit the program in the
