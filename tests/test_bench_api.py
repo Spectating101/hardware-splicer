@@ -120,3 +120,44 @@ def test_design_boards_listing_and_files():
 
     assert client.get("/v1/bench/design-boards/catsink-usbc-pd/file/secret.txt").status_code == 404
     assert client.get("/v1/bench/design-boards/../file/design.json").status_code == 404
+
+
+def test_measures_include_december_61_board_ai_benchmark():
+    m = bench_api.measures()
+    dec = m["checkers_dec"]
+    assert dec["cases"] == 61
+    assert dec["captured"] == "2026-12-06"
+    rows = {r["name"]: r["caught"] for r in dec["rows"]}
+    assert rows["HS model read (AI netlist review + refutation)"] == 29
+    assert dec["unique_model_catches"] == 16
+    assert dec["shipped_boards"]["total"] == 33
+    assert dec["shipped_boards"]["clean"] == 26
+
+
+def test_ai_status_and_assist_endpoints(monkeypatch):
+    client = _client()
+    st = client.get("/v1/bench/ai-status")
+    assert st.status_code == 200
+    assert st.json()["mode"] == "live"
+    assert "claim_boundary" in st.json()
+
+    assert client.post("/v1/bench/ai-assist", json={"question": "   "}).status_code == 400
+
+    monkeypatch.setattr(
+        bench_api.llm_text_client,
+        "call_llm_chat",
+        lambda prompt, **kwargs: {
+            "ok": True,
+            "provider": "claude_cli",
+            "model": "sonnet",
+            "content": "Add 5.1k Rd on CC1 and CC2.",
+            "cached": False,
+        },
+    )
+    resp = client.post("/v1/bench/ai-assist", json={"question": "Fix USB-C CC", "action": "diagnose_findings", "context": {"board": "x"}})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["ok"] is True
+    assert "5.1k Rd" in body["answer"]
+    assert body["provider"] == "claude_cli"
+    assert "not simulated" in body["claim_boundary"]

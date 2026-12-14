@@ -98,12 +98,19 @@ def export_snapshot(out_dir: Path | str, *, root: Path | None = None, include_mo
     external_tools = (ext_env.get("result") or {}).get("tools") or []
     _write_json(out / "external_tools.json", external_tools)
 
-    # 2. Spine, measures, board, tour, machine story
+    # 2. Spine, measures, board, tour, machine story, static AI status
     spine_data = bench_api.spine()
     if not include_models and isinstance(spine_data.get("run"), dict):
         spine_data = {**spine_data, "run": {**spine_data["run"], "model": False}}
     _write_json(out / "spine.json", spine_data)
     _write_json(out / "measures.json", bench_api.measures())
+    _write_json(out / "ai_status.json", {
+        "mode": "static",
+        "provider_mode": "static_browser",
+        "configured": False,
+        "cost_model": "zero-backend browser scoper + copyable AI agent handoff",
+        "claim_boundary": "Static showcase mode: local deterministic brief scoping and prompt handoff only. Start hs-serve locally for live Claude/Gemini CLI assistance.",
+    })
     paths = bench_api._paths()
     board_path = paths["run"] / bench_api.BOARD_FILE
     if board_path.is_file():

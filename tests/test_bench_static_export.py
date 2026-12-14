@@ -32,3 +32,5 @@ def test_export_snapshot_writes_jobs_boards_tools_and_manifest(tmp_path: Path):
     assert spine["run"]["model"] is False
     machine = json.loads((out / "machine.json").read_text(encoding="utf-8"))
     assert machine["models_included"] is False
+    ai_st = json.loads((out / "ai_status.json").read_text(encoding="utf-8"))
+    assert ai_st["mode"] == "static"

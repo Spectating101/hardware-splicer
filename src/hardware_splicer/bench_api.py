@@ -10,13 +10,14 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Body, HTTPException
 from fastapi.responses import FileResponse
 
 from . import bench_jobs
-from .board_geometry import read_board
-from .machine_story import build_story
 from .arm_kinematics import read_kinematics
+from .board_geometry import read_board
+from .integrations import llm_text_client
+from .machine_story import build_story
 from .state_paths import repo_root
 
 RENDER_FILES = {"top": "HS_BUS_A_TOP.png", "iso": "HS_BUS_A_ISO.png"}
@@ -34,6 +35,7 @@ def _paths() -> dict[str, Path]:
     return {
         "root": root, "run": run,
         "held_out": root / "examples" / "schematic_bug_benchmark" / "heldout_benchmark_20261127.json",
+        "held_out_3": root / "examples" / "schematic_bug_benchmark" / "heldout3_benchmark_20261206.json",
         "krt_vs_copper": root / "examples" / "routing_trial" / "krt_vs_copper_20261128.json",
         "copper_vs_designer": root / "examples" / "routing_trial" / "copper_vs_designer_reference_boards_20261127.json",
         "predictions": root / "examples" / "backtests" / "PREDICTIONS.json",
@@ -188,10 +190,38 @@ def spine() -> dict[str, Any]:
 def measures() -> dict[str, Any]:
     p = _paths()
     held = _load(p["held_out"])
+    held3 = _load(p["held_out_3"])
     krt = _load(p["krt_vs_copper"])
     designer = _load(p["copper_vs_designer"])
     preds = _load(p["predictions"])
     out: dict[str, Any] = {}
+    if held3:
+        t3 = held3.get("tally", {})
+        mr = held3.get("model_read", {})
+        sb = mr.get("shipped_boards", {})
+        out["checkers_dec"] = {
+            "question": "Real schematic bugs caught on independent unseen GitHub boards (rules & model frozen before run)",
+            "cases": held3.get("cases_judged"),
+            "repositories": held3.get("repositories_counted"),
+            "captured": held3.get("captured"),
+            "rows": [
+                {"name": "HS model read (AI netlist review + refutation)", "caught": t3.get("hs_model_read", {}).get("caught")},
+                {"name": "kicad-happy", "caught": t3.get("kicad_happy", {}).get("caught")},
+                {"name": "KiCad ERC", "caught": t3.get("kicad_erc", {}).get("caught")},
+                {"name": "HS deterministic rules", "caught": t3.get("hs_review_current", {}).get("caught")},
+                {"name": "All checkers combined", "caught": held3.get("caught_by_any")},
+            ],
+            "unique_model_catches": mr.get("caught_that_no_other_checker_caught"),
+            "shipped_boards": {
+                "total": len(sb.get("list") or []),
+                "clean": sb.get("boards_with_no_upheld_finding"),
+                "upheld": sb.get("upheld_findings"),
+                "note": sb.get("note"),
+            },
+            "says": mr.get("what"),
+            "limits": mr.get("limits"),
+            "record": _rel(p["held_out_3"]),
+        }
     if held:
         t = held.get("tally", {})
         out["checkers"] = {
@@ -220,6 +250,37 @@ def measures() -> dict[str, Any]:
                               "rows": [{"id": x.get("id"), "design": x.get("design"), "quantity": x.get("quantity"),
                                         "status": x.get("status")} for x in preds.get("predictions", [])]}
     return out
+
+
+def ai_status() -> dict[str, Any]:
+    """Report which flat-rate or local AI text provider is active for the workbench Co-Engineer."""
+    mode = llm_text_client.llm_provider_mode()
+    configured = bool(llm_text_client.llm_configured())
+    cost_model = "flat-rate CLI (Claude Code / agy)" if mode in {"claude_then_agy", "claude_cli", "agy"} else mode
+    return {
+        "mode": "live",
+        "provider_mode": mode,
+        "configured": configured,
+        "cost_model": cost_model,
+        "claim_boundary": "AI replies are candidate engineering guidance only — never a substitute for simulation, rules, or physical bench proof.",
+    }
+
+
+def _ai_assist_prompt(question: str, action: str, context: dict[str, Any] | None) -> tuple[str, str]:
+    system = (
+        "You are the Hardware Splicer AI Co-Engineer. Follow HS's engineering discipline strictly: "
+        "never claim anything is verified or build-ready; keep deterministic facts separate from AI hypotheses; "
+        "cite concrete part refs, nets, rules, or datasheet limits; check salvage/buy/build alternatives when scoping; "
+        "and flag physical-bench or unverified-pricing gaps honestly."
+    )
+    ctx_json = ""
+    if context:
+        raw = json.dumps(context, ensure_ascii=False, indent=1)
+        if len(raw) > 8000:
+            raw = raw[:8000] + "\n... [truncated]"
+        ctx_json = f"\n\nActive workbench context (JSON):\n```json\n{raw}\n```"
+    prompt = f"Task mode: {action or 'ask'}\nRequest:\n{question.strip()}{ctx_json}"
+    return system, prompt
 
 
 def create_bench_router() -> APIRouter:
@@ -337,5 +398,40 @@ def create_bench_router() -> APIRouter:
         if not path.is_file():
             raise HTTPException(status_code=404, detail=f"no design board file {rel} in {name}")
         return FileResponse(path, media_type=allowed[rel])
+
+    @router.get("/ai-status")
+    def get_ai_status() -> dict[str, Any]:
+        return ai_status()
+
+    @router.post("/ai-assist")
+    def post_ai_assist(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        question = str((payload or {}).get("question") or "").strip()
+        if not question:
+            raise HTTPException(status_code=400, detail="question is required")
+        action = str((payload or {}).get("action") or "ask").strip()
+        context = payload.get("context") if isinstance(payload.get("context"), dict) else None
+        system, prompt = _ai_assist_prompt(question, action, context)
+        res = llm_text_client.call_llm_chat(
+            prompt,
+            stage="bench_ai_assist",
+            system=system,
+            timeout_s=90,
+        )
+        boundary = "AI candidate guidance only — not simulated, checked by rules, or physically built."
+        if res.get("ok"):
+            return {
+                "ok": True,
+                "answer": str(res.get("content") or res.get("text") or ""),
+                "provider": res.get("provider"),
+                "model": res.get("model"),
+                "cached": bool(res.get("cached")),
+                "claim_boundary": boundary,
+            }
+        return {
+            "ok": False,
+            "error": res.get("error") or "llm_unavailable",
+            "message": res.get("message") or "No configured LLM provider answered.",
+            "claim_boundary": boundary,
+        }
 
     return router
