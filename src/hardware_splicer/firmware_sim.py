@@ -36,8 +36,16 @@ Their checks:
 * ``{"axis": "x", "within_mm": [0, 300]}``: the axis never leaves its travel;
 * ``{"axis": "x", "max_speed_mm_s": 150}``: no faster than the drive can go.
 
-The simulator models the CPU, timers, ports and UART of the chip, not the board around it: a passing run says the
-firmware drives its pins as intended, not that the motor turns.
+A physical plant can run in closed loop with the firmware (``plant``): ``{"dt_s": 0.01, "outputs": {"pump1": "H3"},
+"analog": {"pressure": "A0"}, "digital": {"float_low": "C1"}, "model": obj}``. Every ``dt_s`` of simulated time HS
+calls ``obj.step(t, {"pump1": duty})``, each duty the fraction of the interval the output was high (a level, or a PWM
+duty), and ``obj`` answers ``{"analog": {"pressure": volts}, "digital": {"float_low": 0}}``: the voltages the
+firmware's ADC reads (0 to 5 V) and the levels its input pins read until the next step. The model, not the harness,
+holds the physics (pump curves, tank levels, heat), so a test can let the firmware fight a real-looking process and
+judge what happened to the process.
+
+The simulator models the CPU, timers, ports, ADC and UART of the chip, not the board around it: a passing run says the
+firmware drives its pins as intended, not that the motor turns (unless a plant model says what the motor does).
 """
 from __future__ import annotations
 
@@ -208,6 +216,59 @@ def check(run: dict[str, Any], expect: list[dict[str, Any]], min_high_us: dict[s
     return rows
 
 
+def _adc_channel(name: Any) -> int | None:
+    text = str(name).strip().upper()
+    if re.fullmatch(r"A?\d{1,2}", text):
+        ch = int(text.lstrip("A"))
+        return ch if ch < 16 else None
+    return None
+
+
+def _plant_spec(plant: dict[str, Any]) -> tuple[str | None, str | None]:
+    """The harness's plant argument for ``plant``, or a problem."""
+    if not callable(getattr(plant.get("model"), "step", None)):
+        return None, "plant.model must have a step(t, outputs) method"
+    dt = float(plant.get("dt_s", 0.01))
+    if not 0.0005 <= dt <= 1:
+        return None, "plant.dt_s must be between 0.0005 and 1"
+    outs, ins = dict(plant.get("outputs") or {}), dict(plant.get("digital") or {})
+    bad = [p for p in list(outs.values()) + list(ins.values()) if not PIN_RE.match(str(p))]
+    chans = {n: _adc_channel(c) for n, c in (plant.get("analog") or {}).items()}
+    bad += [str(plant["analog"][n]) for n, c in chans.items() if c is None]
+    if bad or len(outs) > 16 or len(ins) > 16 or len(chans) > 16:
+        return None, f"plant pins must be like H3 and analog channels like A0, at most 16 each: {', '.join(bad)}"
+    return f"{dt}|{','.join(outs.values())}|{','.join(str(c) for c in chans.values())}|{','.join(ins.values())}", None
+
+
+def _run_with_plant(cmd: list[str], plant: dict[str, Any], timeout: float) -> tuple[int, str, str]:
+    """Run the harness, answering each plant exchange with the model; returns (returncode, final JSON, stderr)."""
+    model = plant["model"]
+    out_names, ana_names, in_names = list(plant.get("outputs") or {}), list(plant.get("analog") or {}), list(plant.get("digital") or {})
+    with tempfile.TemporaryFile(mode="w+") as err:
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, bufsize=1)
+        final = ""
+        try:
+            for line in proc.stdout:
+                if not line.startswith("P "):
+                    final += line
+                    continue
+                words = line.split()
+                t = float(words[1])
+                duties = {n: float(v) for n, v in zip(out_names, words[2:])}
+                answer = model.step(t, duties) or {}
+                analog, digital = answer.get("analog") or {}, answer.get("digital") or {}
+                mv = " ".join(f"{max(0.0, min(5.0, float(analog.get(n, 0.0)))) * 1000:.1f}" for n in ana_names)
+                lv = " ".join(str(1 if digital.get(n) else 0) for n in in_names)
+                proc.stdin.write(f"{mv} ; {lv}\n")
+                proc.stdin.flush()
+            proc.wait(timeout=timeout)
+        except BaseException:
+            proc.kill()
+            raise
+        err.seek(0)
+        return proc.returncode, final, err.read()
+
+
 def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     """``spec``: sketch, fqbn, seconds, script [[t_s, "line"], ...], pins {name: "D2"}, expect [...], min_high_us {},
     axes {name: {step, dir, steps_per_mm, start_mm, endstop?, endstop_at_mm?, endstop_active?}}, inputs {pin: [[t, level]]}."""
@@ -259,19 +320,28 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     if not sketch.is_absolute():  # relative to base; a caller that already joined base on gets its path kept
         sketch = base / sketch if (base / sketch).exists() or not sketch.exists() else sketch.resolve()
     seconds = float(spec.get("seconds", 5))
+    plant_arg = ""
+    if spec.get("plant"):
+        plant_arg, problem = _plant_spec(spec["plant"])
+        if problem:
+            return {"schema": SCHEMA, "ok": False, "problems": [problem]}
     with tempfile.TemporaryDirectory(prefix="hs_sim_") as tmp:
         elf, built = build_elf(sketch, fqbn, Path(tmp))
         if elf is None:
             return {"schema": SCHEMA, "ok": False, **built}
         script = Path(tmp) / "script.txt"
         script.write_text("".join(f"{float(t):.6f} {str(line).strip()}\n" for t, line in spec.get("script", [])))
-        proc = subprocess.run([str(harness), str(elf), mcu, str(hz), f"{seconds}", str(script),
-                               ",".join(f"{n}={p}" for n, p in pins.items()), ";".join(axis_specs),
-                               ";".join(input_specs), ";".join(react_specs), ";".join(gate_specs)],
-                              capture_output=True, text=True, timeout=max(120, int(seconds * 60)))
-    if proc.returncode != 0:
-        return {"schema": SCHEMA, "ok": False, "problems": [f"simulator failed: {proc.stderr.strip()[-300:]}"]}
-    run = json.loads(proc.stdout)
+        cmd = [str(harness), str(elf), mcu, str(hz), f"{seconds}", str(script),
+               ",".join(f"{n}={p}" for n, p in pins.items()), ";".join(axis_specs),
+               ";".join(input_specs), ";".join(react_specs), ";".join(gate_specs), plant_arg]
+        if plant_arg:
+            code, stdout, stderr = _run_with_plant(cmd, spec["plant"], timeout=max(120, seconds * 60))
+        else:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=max(120, int(seconds * 60)))
+            code, stdout, stderr = proc.returncode, proc.stdout, proc.stderr
+    if code != 0 or not stdout.strip():
+        return {"schema": SCHEMA, "ok": False, "problems": [f"simulator failed: {stderr.strip()[-300:]}"]}
+    run = json.loads(stdout)
     rows = check(run, spec.get("expect", []), spec.get("min_high_us"))
     summary_pins = {n: {"rise_count": p["rise_count"], "final": p["final"]} for n, p in run["pins"].items()}
     summary_axes = {n: {"steps": a["steps"], "final_mm": a["final_mm"],

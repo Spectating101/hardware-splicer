@@ -215,3 +215,77 @@ def test_an_axis_trace_holds_the_exact_resting_position_between_moves(tmp_path):
     assert any(0.2 < t < 0.25 and abs(mm - 0.05) < 1e-6 for t, mm in trace)
     assert any(1.15 < t < 1.25 and abs(mm - 0.05) < 1e-6 for t, mm in trace)
     assert abs(firmware_sim._axis_at(trace, 0.8) - 0.05) < 1e-6  # so the pose while resting is exact
+
+
+# Bang-bang thermostat: heater on D8 below 49 C, off above 51 C; the sensor on A0 gives 10 mV per degree. D9 is a fan
+# PWM at a quarter duty.
+THERMOSTAT = r"""
+void setup() { pinMode(8, OUTPUT); pinMode(9, OUTPUT); analogWrite(9, 64); }
+void loop() {
+  float c = analogRead(A0) * (5000.0 / 1023.0) / 10.0;
+  if (c < 49) digitalWrite(8, HIGH);
+  if (c > 51) digitalWrite(8, LOW);
+  delay(10);
+}
+"""
+
+
+class _Tank:
+    """A water tank: 1 kW heater, 4.2 kJ/K, losing 10 W/K to a 25 C room."""
+
+    def __init__(self):
+        self.c, self.t, self.log = 25.0, 0.0, []
+
+    def step(self, t, outputs):
+        dt, self.t = t - self.t, t
+        self.c += dt * (1000.0 * outputs["heater"] - 10.0 * (self.c - 25.0)) / 4200.0
+        self.log.append((t, self.c, outputs["heater"], outputs["fan"]))
+        return {"analog": {"temp": self.c * 0.010}}
+
+
+@needs_tools
+def test_a_firmware_holds_a_simulated_tank_at_its_setpoint_in_closed_loop(tmp_path):
+    d = tmp_path / "thermo"
+    d.mkdir()
+    (d / "thermo.ino").write_text(THERMOSTAT)
+    tank = _Tank()
+    res = firmware_sim.simulate({"sketch": str(d / "thermo.ino"), "fqbn": "arduino:avr:uno", "seconds": 260,
+                                 "pins": {"heater": "B0"}, "plant": {"dt_s": 0.05, "outputs": {"heater": "B0", "fan": "B1"},
+                                                                    "analog": {"temp": "A0"}, "model": tank}})
+    assert res["ok"], res["problems"]
+    settled = [c for t, c, _, _ in tank.log if t > 180]
+    assert 48.5 < min(settled) and max(settled) < 51.5   # it reached 50 C and holds it
+    assert max(c for when, c, _, _ in tank.log if when < 100) < 50   # a 1 kW heater cannot get there in under 100 s
+    fan = [f for t, _, _, f in tank.log if t > 10]
+    assert abs(sum(fan) / len(fan) - 64 / 255) < 0.02   # the PWM duty comes through
+
+
+def test_a_plant_needs_a_model_and_real_pins():
+    spec = {"sketch": "x.ino", "fqbn": "arduino:avr:uno", "pins": {"heater": "B0"}}
+    if firmware_sim.harness_path() is None:
+        pytest.skip("needs the harness")
+    assert "step" in firmware_sim.simulate({**spec, "plant": {"model": object()}})["problems"][0]
+    assert "like H3" in firmware_sim.simulate({**spec, "plant": {"model": _Tank(), "analog": {"temp": "Q9"}}})["problems"][0]
+
+
+class _Duties:
+    def __init__(self):
+        self.seen = []
+
+    def step(self, t, outputs):
+        self.seen.append(outputs)
+        return {}
+
+
+@needs_tools
+def test_hardware_pwm_duty_reaches_the_plant_on_a_mega(tmp_path):
+    d = tmp_path / "pwm"
+    d.mkdir()
+    (d / "pwm.ino").write_text("void setup() { pinMode(6, OUTPUT); pinMode(13, OUTPUT); pinMode(22, OUTPUT);\n"
+                               "  analogWrite(6, 191); analogWrite(13, 64); digitalWrite(22, HIGH); }\nvoid loop() {}\n")
+    model = _Duties()
+    res = firmware_sim.simulate({"sketch": str(d / "pwm.ino"), "fqbn": "arduino:avr:mega", "seconds": 0.5, "pins": {},
+                                 "plant": {"dt_s": 0.05, "outputs": {"vfd": "H3", "led": "B7", "relay": "A0"}, "model": model}})
+    assert res["ok"], res["problems"]
+    last = model.seen[-1]
+    assert abs(last["vfd"] - 191 / 255) < 0.01 and abs(last["led"] - 64 / 255) < 0.01 and last["relay"] == 1.0
