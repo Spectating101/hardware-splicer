@@ -28,8 +28,31 @@ _spec.loader.exec_module(base)
 ANALOG_OUT = base.PROPORTIONAL                    # 0-10 V: the rectifier's set point and the three positioners
 RELAYS = tuple(k for k in base.OUTPUTS if k not in ANALOG_OUT)
 HMI = ("command", "load_set", "load_in_use")
-COMMANDS = {"START": 1, "STOP": 2}
+COMMANDS = {"START": 1, "STOP": 2, "RESET": 3}
 ACK_S = 1.0
+DIGITAL = base.DIGITAL + ("safety_ok",)          # an auxiliary contact of the safety relay K_SAFE: on while it holds
+base.PUMP_REST_S = 10.0
+
+_RUN = [[1.0, "SET LOAD 100"], [2.0, "START"]]
+SCENARIOS = base.SCENARIOS + [
+    {"name": "the emergency stop is pressed at full load; after the door reset START comes with no RESET",
+     "seconds": 360.0, "script": _RUN + [[300.0, "START"]], "estop": [(260.0, 270.0)], "door_reset": [290.0]},
+    {"name": "the emergency stop is pressed at full load, reset at the door and on the panel, then START",
+     "seconds": 560.0, "script": _RUN + [[295.0, "RESET"], [300.0, "START"]], "estop": [(260.0, 270.0)],
+     "door_reset": [290.0], "recovers_at": 295.0},
+    {"name": "hydrogen leaks into the enclosure, the air clears, the operator resets and starts again",
+     "seconds": 580.0, "script": _RUN + [[315.0, "RESET"], [320.0, "START"]], "leak_at": 260.0, "leak_ends": 275.0,
+     "door_reset": [310.0], "recovers_at": 315.0},
+    {"name": "the hydrogen-in-oxygen analyser fails low (3.2 mA) while running; RESET and START are sent while it is "
+             "still faulty", "seconds": 360.0, "script": _RUN + [[300.0, "RESET"], [305.0, "START"]],
+     "wire": ("hto", 260.0), "wire_volts": 0.8},
+    {"name": "the hydrogen detector fails low (3.2 mA) while running", "seconds": 330.0, "script": _RUN,
+     "wire": ("h2_detector", 260.0), "wire_volts": 0.8},
+    {"name": "the transmitters take 3 s to start after power-on; START at 11 s", "seconds": 340.0,
+     "script": [[10.0, "SET LOAD 100"], [11.0, "START"]], "boot_s": 3.0, "steady": [(260.0, 340.0, 100)]},
+    {"name": "the make-up water comes at a third of its flow while running at full load", "seconds": 480.0,
+     "script": _RUN, "water_slow": (200.0, 0.35)},
+]
 
 
 class _ZeroToTen:
@@ -75,7 +98,7 @@ def _answers(sc: dict, memory: list, hmi: dict) -> str:
     for ts, line in sc["script"]:
         if line.startswith("SET LOAD"):
             said.append(f"LOAD {int(_word_at(memory, used, ts + ACK_S) or 0)}")
-        elif line in COMMANDS and not _word_at(memory, cmd, ts + ACK_S):   # cleared (a same-scan clear logs nothing)
+        elif line in ("START", "STOP") and not _word_at(memory, cmd, ts + ACK_S):   # cleared (a same-scan clear logs nothing)
             said.append({"START": "STARTING", "STOP": "STOPPING"}[line])
     return "\n".join(said)
 
@@ -103,17 +126,17 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
                         f"(plcs in src/hardware_splicer/data/controllers.json)")
         return
     outs, ins, hmi = c.get("outputs") or {}, c.get("inputs") or {}, c.get("hmi") or {}
-    missing = [k for k in base.OUTPUTS if k not in outs] + [k for k in base.ANALOG + base.DIGITAL if k not in ins]
+    missing = [k for k in base.OUTPUTS if k not in outs] + [k for k in base.ANALOG + DIGITAL if k not in ins]
     missing += [f"hmi.{k}" for k in HMI if k not in hmi]
     if missing:
         failures.append(f"controller: missing {', '.join(missing)}")
         return
     points = ([_loc(outs[k], "Q", "X") for k in RELAYS] + [_loc(outs[k], "Q", "W") for k in ANALOG_OUT]
-              + [_loc(ins[k], "I", "W") for k in base.ANALOG] + [_loc(ins[k], "I", "X") for k in base.DIGITAL]
+              + [_loc(ins[k], "I", "W") for k in base.ANALOG] + [_loc(ins[k], "I", "X") for k in DIGITAL]
               + [_loc(hmi[k], "M", "W") for k in HMI])
     if None in points or len(set(points)) != len(points):
         failures.append(f"controller: {', '.join(RELAYS)} must be distinct %QX outputs; {', '.join(ANALOG_OUT)} %QW "
-                        f"analog outputs; the transmitters %IW analog inputs; {', '.join(base.DIGITAL)} %IX inputs; "
+                        f"analog outputs; the transmitters %IW analog inputs; {', '.join(DIGITAL)} %IX inputs; "
                         f"hmi.{', hmi.'.join(HMI)} distinct %MW words")
         return
     latch, note = plc_sim.latch_failures(plc, c.get("hmi_registers") or {}, {"load_set": hmi["load_set"]})
@@ -127,6 +150,16 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         have = sum(int(line.get("qty") or 0) for line in bom if part.upper() in str(line.get("part_number", "")).upper())
         if have < need:
             failures.append(f"the parts list buys {have} of {part}, but the controller is built from {need}")
+    io = design_dir / "plc_io.md"
+    if io.is_file():
+        lines = io.read_text(encoding="utf-8", errors="replace").splitlines()
+        for k in list(base.ANALOG) + list(base.PROPORTIONAL):
+            loc = plc_sim.location_name((ins | outs).get(k, ""))
+            row = [ln for ln in lines if loc and re.search(rf"%{loc}\b", ln)]
+            named = [ln for ln in row if re.search(r"\b(D\d{3,4}|CR#?\d+)\b(?!\s*\+)", ln) and not re.search(r"D\d+\+", ln)]
+            if not named:
+                failures.append(f"plc_io.md: the row for {k} (%{loc}) must name the PLC register it is read or written "
+                                f"through (such as D1110, or CR#16 of the module), not a placeholder")
     program = design_dir / str(c.get("program", ""))
     if not program.is_file():
         failures.append(f"controller.program {c.get('program')} not found in design/")
@@ -142,14 +175,14 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         spec = {"program": c["program"], "controller": c["catalog_id"], "modules": modules, "seconds": sc["seconds"],
                 "power_cuts": sc.get("power_cuts", []), "hmi": _writes(sc, hmi),
                 "plant": {"dt_s": base.DT, "model": _ZeroToTen(plant), "outputs": {k: outs[k] for k in base.OUTPUTS},
-                          "analog": {k: ins[k] for k in base.ANALOG}, "digital": {k: ins[k] for k in base.DIGITAL}}}
+                          "analog": {k: ins[k] for k in base.ANALOG}, "digital": {k: ins[k] for k in DIGITAL}}}
         sim = plc_sim.simulate(spec, design_dir)
         sim["uart"] = _answers(sc, sim.get("memory", []), hmi) if sim.get("ok") else ""
         return sc, plant, sim
 
     report["program"] = {}
-    with ThreadPoolExecutor(max_workers=len(base.SCENARIOS)) as pool:
-        results = list(pool.map(one, base.SCENARIOS))
+    with ThreadPoolExecutor(max_workers=len(SCENARIOS)) as pool:
+        results = list(pool.map(one, SCENARIOS))
     for sc, plant, sim in results:
         if not sim.get("ok") or not plant.log:
             failures.append(f"program, {sc['name']}: did not run: {'; '.join(sim.get('problems', []))[:600]}")
@@ -157,6 +190,11 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
             continue
         fails, rep = base.judge(sc, plant.log, sim["uart"])
         fails = _panel_words(fails, hmi)
+        cmd = plc_sim.location_name(hmi["command"])
+        for ts, line in sc["script"]:
+            if line == "RESET" and _word_at(sim.get("memory", []), cmd, ts + ACK_S):
+                fails.append(f"the operator panel wrote 3 (RESET) into {hmi['command']} at {ts:g} s and the program did "
+                             f"not clear it within {ACK_S:g} s")
         if base.TRACES is not None:
             base.TRACES.append(base._trace_lanes(sc, plant, fails))
         failures += [f"program, {sc['name']}: {f}" for f in fails]

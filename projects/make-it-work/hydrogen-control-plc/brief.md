@@ -68,7 +68,7 @@ skid. State these assumptions in the quote so the client can correct them:
 - Pressurise with the hydrogen outlet closed until about 8 bar, then hold 8 ± 0.5 bar with the outlet valve while
   delivering hydrogen; hold the oxygen side within 0.3 bar of the hydrogen side throughout, including start-up and
   shutdown; never exceed 10 bar.
-- Keep the separator level between 40 and 80% with the make-up pump; never run the pump more than 60 s at a stretch;
+- Keep the separator level between 40 and 80% with the make-up pump; never run the pump more than 60 s at a stretch (a pause shorter than 10 s does not end a stretch);
   if water does not come (the level does not rise while pumping), alarm and shut down in order before the level reaches
   the low-low switch. If the level reaches the low-low switch anyway (the electrolyte leaking out, say), shut down at
   once: the separator's liquid seal between the gases is about to be lost.
@@ -85,7 +85,16 @@ skid. State these assumptions in the quote so the client can correct them:
 - A broken transmitter wire (a 4-20 mA loop reading below its 4 mA live zero) on any of the seven transmitters: the
   program can no longer see what that transmitter watches, so shut down the same way within 2 s and alarm. A reading
   clamped to the bottom of its range is not a reading: an open hydrogen-in-oxygen analyser loop must not read as 0%.
-- After any emergency shutdown the rectifier stays off until someone deals with it: no restart on its own.
+  A transmitter that has failed drives its loop below 3.6 mA (NAMUR NE 43), not only to 0 mA: treat anything under
+  the live zero, less your input's tolerance, as a broken loop. When the PLC powers up, the transmitters may take a
+  few seconds to start: that is not a fault (nothing is running yet), and it must not leave one behind.
+- After any emergency shutdown the rectifier stays off until someone deals with it: no restart on its own. Dealing
+  with it is a RESET from the operator panel, which clears the latched fault only once its cause has gone; START is
+  refused until then. No power cycle may be needed to run again.
+- The program must see the hardwired safety circuit: an auxiliary contact of its safety relay is a PLC input
+  (`safety_ok`, on while the relay holds). When it drops (the emergency stop, the hydrogen detector's relay or the
+  over-temperature switch), shut down as for any emergency, at once: drop the rectifier enable and the current set
+  point, so that when the door reset re-closes the circuit the stack does not come back on.
 - The emergency stop button and a stack over-temperature switch cut the rectifier through the panel's wiring too.
   The safety circuit latches: once any of the three (the emergency stop, the hydrogen detector's relay, the
   over-temperature switch) has cut, the rectifier stays off after the button is released, the air clears or the
@@ -102,7 +111,7 @@ A PLC, as the client asks (電控邏輯跟PLC配盤), from HS's catalogue, `src/
 `controller.catalog_id` and the modules, in the order they are fitted, as `controller.modules`. The catalogue gives
 each one's terminals, analog scales and source. The control needs seven analog inputs, four analog outputs (the
 rectifier's 0-10 V current set point, 0 to 200 A, and the three control valves' 0-10 V positioner signals), six relay
-outputs and four digital inputs:
+outputs and five digital inputs:
 
 - `delta_dvp20ex200r`: Delta DVP20EX200R (Taiwanese; programmed in ISPSoft). 100-240 V AC supply, 8 inputs at
   24 V DC (X0-X7), 6 relay outputs (Y0-Y5), 4 analog inputs that read -10 to +10 V as -2000 to +2000, 2 analog
@@ -128,7 +137,7 @@ its signal, so give it a steady value.
 ### The operator panel
 
 An operator panel (an HMI on the door, such as a Delta DOP series) reads and writes three memory words you name in
-`controller.hmi`: `command`, into which the panel writes 1 for START and 2 for STOP (the program sets it back to 0
+`controller.hmi`: `command`, into which the panel writes 1 for START, 2 for STOP and 3 for RESET (the program sets it back to 0
 when it takes the command: that is how the panel sees the command answered); `load_set`, into which it writes the
 load in percent (0-100); and `load_in_use`, in which the program shows the load it will actually run. 
 On a power cut the PLC restarts cold: everything starts over and outputs are off until the program turns them on,
@@ -172,7 +181,7 @@ Timers count real (here, simulated) time.
 
 `acceptance.py` in this folder runs all of it.
 
-**The program** runs in a simulated ATmega2560 in closed loop with a simulated electrolyser every 20 ms: the stack
+**The program** runs in the PLC simulation (matiec, stepped in simulated time) in closed loop with a simulated electrolyser every 20 ms: the stack
 current follows your set point (the rectifier ramps it within 0.2 s) while the rectifier is enabled; the cells'
 voltage, heat and gas production follow the current and temperature; the electrolyte heats, loses heat to the room,
 and is cooled while the cooling valve is open and the circulation pump runs; each separator's pressure follows the gas
@@ -199,7 +208,17 @@ cold (25 °C, unpressurised, level 50%, 30 wt%) with the load and START given on
 - the electrolyte loop leaks while running (2 g/s, more than the make-up pump can replace);
 - the power fails while running at full load and comes back at once (the PLC restarts cold with its
   memory words kept, everything else it held lost); START comes from the panel 40 s later;
-- started with the door's Start button and stopped with its Stop button, no START or STOP from the operator panel.
+- started with the door's Start button and stopped with its Stop button, no START or STOP from the operator panel;
+- the emergency stop is pressed at full load (the safety relay drops, cutting the rectifier's supply) and released;
+  the door reset is pressed and START sent with no RESET: the stack stays off;
+- the same, with RESET from the panel before START: the stack runs again, through its whole start sequence;
+- hydrogen leaks into the enclosure, the air clears, the door reset is pressed, then RESET and START: it runs again;
+- the hydrogen-in-oxygen analyser fails low (3.2 mA, 0.8 V) while running; RESET and START are sent while it is still
+  faulty: the stack stays off;
+- the hydrogen detector fails low (3.2 mA) while running;
+- the transmitters read 0 V for the first 3 s after power-on; START comes at 11 s and the stack runs normally;
+- the make-up water comes at a third of its flow while running at full load (it still comes: the level rises
+  while pumping, slowly).
 
 In every scenario: the current never rises or falls faster than 2% of full current per second (except within 1 s
 after an emergency shutdown starts); never more than half current below 50 °C; the stack never reaches 85 °C and,
@@ -209,7 +228,8 @@ depressurises faster than 0.5 bar/s; the level stays above 25% (the low-low swit
 and 80%; the make-up pump never runs more than 60 s at a stretch; the concentration stays within 28 to 33 wt% in
 normal running; the hydrogen delivered at steady load is at least 90% of what the set load makes; every command is
 answered; after STOP and every emergency the rectifier ends disabled at zero current and both sides below 0.5 bar;
-after each emergency (leak, broken wire, no flow) the rectifier is off within its time and never comes back on; the
+after each emergency (leak, broken wire, no flow, the safety relay dropping) the rectifier is off within its time
+and never comes back on until RESET and START; every RESET is answered (cleared) like the other commands; the
 alarm lights within 2 s of each fault and stays off when there has been none; no current is made into a hydrogen side
 holding more than 1% air; no current runs 2 s with no flow; the oxygen separator stays below 2% hydrogen, and no
 steady operating point under pressure would settle at 2% or more; no control valve signal jumps by more than 30% in
@@ -260,9 +280,12 @@ terminals (on the door; the simulation closes it for 0.1 s when pressed); `h2ok_
   include it.
 - `plc/main.st`: the PLC program.
 - `plc_io.md`: the I/O list: every address, the PLC or module terminal and the device on it, each analog
-  channel's mode and scaling, and the operator panel's words.
+  channel's mode and scaling, and the operator panel's words. Each analog row names the exact PLC register or
+  module control register the value passes through (such as `D1110`, or `CR#16` of the module), never a
+  placeholder such as "D9900+"; say how a module is set up (its mode and averaging registers) and that the program
+  needs a fixed scan time (the 20 ms task) set in the PLC.
 - `machine.json`:
-  - `controller`: `{"part", "catalog_id", "modules": [module ids, in order], "program": "plc/main.st", "outputs": {"rectifier_enable", "cooling_valve", "makeup_pump", "circulation_pump", "n2_purge", "alarm" (each a %QX relay output), "current_setpoint", "h2_outlet", "h2_vent", "o2_vent" (each a %QW analog output)}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto" (each a %IW analog input), "low_low_level", "flow_ok", "start_button", "stop_button" (each a %IX input)}, "hmi": {"command", "load_set", "load_in_use" (each a %MW word)}, "hmi_registers": {"load_set": the latched PLC register behind it, such as "D408"}}`. The bom buys the PLC and every module by part number.
+  - `controller`: `{"part", "catalog_id", "modules": [module ids, in order], "program": "plc/main.st", "outputs": {"rectifier_enable", "cooling_valve", "makeup_pump", "circulation_pump", "n2_purge", "alarm" (each a %QX relay output), "current_setpoint", "h2_outlet", "h2_vent", "o2_vent" (each a %QW analog output)}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto" (each a %IW analog input), "low_low_level", "flow_ok", "start_button", "stop_button", "safety_ok" (each a %IX input)}, "hmi": {"command", "load_set", "load_in_use" (each a %MW word)}, "hmi_registers": {"load_set": the latched PLC register behind it, such as "D408"}}`. The bom buys the PLC and every module by part number.
   - `bom`: each line `{part, maker, part_number, qty, unit_price_ntd, source, model}` (a Taiwan source; `model` is the
     world part this line fills in the panel circuit, such as `"CONTACTOR_24VDC_12A"`, or a list of them, and its
     quantity must cover every placement of that part in the circuit; `location`: "panel", "door" or "skid", and a
