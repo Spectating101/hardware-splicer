@@ -130,8 +130,9 @@ def test_a_module_adds_analog_channels_after_the_cpus_own(tmp_path):
     assert any("beyond the 4 analog in" in x for x in problems) and any("beyond the 2 analog out" in x for x in problems)
 
 
-def test_real_to_int_links(tmp_path):
-    text = FILL.replace("in_use := setpoint;", "in_use := REAL_TO_INT(INT_TO_REAL(setpoint) * 1.5);")
+def test_the_standard_maths_functions_link(tmp_path):
+    text = FILL.replace("in_use := setpoint;",
+                        "in_use := REAL_TO_INT(SQRT(EXPT(INT_TO_REAL(setpoint), 2.0)) * 1.5 + SIN(0.0) + LOG(1.0));")
     spec, tank = _spec(tmp_path, text, hmi=[[0.0, "%MW0", 101]])
     r = plc_sim.simulate(spec, tmp_path)
     assert r["ok"], r["problems"]

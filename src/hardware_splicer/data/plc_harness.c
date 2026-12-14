@@ -16,10 +16,26 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <stdarg.h>
 #include "iec_std_lib.h"
 
-/* matiec's standard library declares this and leaves it to the runtime (REAL_TO_INT rounds with it) */
+/* matiec's standard library declares these and leaves them to the runtime (REAL_TO_INT rounds with fmod; SQRT,
+   EXPT, the trigonometric functions and the string conversions call the rest) */
 double iec_lib_fmod(double x, double y) { return fmod(x, y); }
+double iec_lib_pow(double x, double y) { return pow(x, y); }
+double iec_lib_sqrt(double x) { return sqrt(x); }
+double iec_lib_exp(double x) { return exp(x); }
+double iec_lib_log(double x) { return log(x); }
+double iec_lib_log10(double x) { return log10(x); }
+double iec_lib_sin(double x) { return sin(x); }
+double iec_lib_cos(double x) { return cos(x); }
+double iec_lib_tan(double x) { return tan(x); }
+double iec_lib_asin(double x) { return asin(x); }
+double iec_lib_acos(double x) { return acos(x); }
+double iec_lib_atan(double x) { return atan(x); }
+double iec_lib_strtod(const char *nptr, char **endptr) { return strtod(nptr, endptr); }
+float iec_lib_strtof(const char *nptr, char **endptr) { return strtof(nptr, endptr); }
+int iec_lib_snprintf(char *s, size_t n, const char *f, ...) { va_list ap; va_start(ap, f); int r = vsnprintf(s, n, f, ap); va_end(ap); return r; }
 
 TIME __CURRENT_TIME;
 extern unsigned long long common_ticktime__;
