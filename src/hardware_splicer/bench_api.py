@@ -320,4 +320,22 @@ def create_bench_router() -> APIRouter:
             raise HTTPException(status_code=404, detail=f"no render {name}")
         return FileResponse(path, media_type="image/png")
 
+    @router.get("/design-boards")
+    def get_design_boards() -> dict[str, Any]:
+        """The boards generated through the design loop under projects/design-loop."""
+        from .bench_static_export import DESIGN_LOOP_DIR, _design_boards
+
+        return {"boards": _design_boards(repo_root()), "source": DESIGN_LOOP_DIR.as_posix()}
+
+    @router.get("/design-boards/{name}/file/{rel:path}")
+    def get_design_board_file(name: str, rel: str) -> FileResponse:
+        allowed = {"design.json": "application/json", "preview.png": "image/png",
+                   "RESULT.md": "text/markdown", "brief.md": "text/markdown"}
+        if rel not in allowed or "/" in name or "\\" in name or name in ("", ".", ".."):
+            raise HTTPException(status_code=404, detail=f"no design board file {rel} in {name}")
+        path = repo_root() / "projects" / "design-loop" / name / rel
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail=f"no design board file {rel} in {name}")
+        return FileResponse(path, media_type=allowed[rel])
+
     return router

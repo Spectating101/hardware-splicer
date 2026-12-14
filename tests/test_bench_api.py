@@ -103,3 +103,20 @@ def test_machine_model_revisions():
 def test_machine_model_unknown_rev():
     resp = _client().get("/v1/bench/machine/model/C")
     assert resp.status_code == 404
+
+
+def test_design_boards_listing_and_files():
+    client = _client()
+    resp = client.get("/v1/bench/design-boards")
+    assert resp.status_code == 200
+    boards = resp.json()["boards"]
+    assert len(boards) >= 5
+    assert any(b["name"] == "catsink-usbc-pd" for b in boards)
+
+    design_resp = client.get("/v1/bench/design-boards/catsink-usbc-pd/file/design.json")
+    assert design_resp.status_code == 200
+    assert design_resp.headers["content-type"].startswith("application/json")
+    assert design_resp.json()["board"]
+
+    assert client.get("/v1/bench/design-boards/catsink-usbc-pd/file/secret.txt").status_code == 404
+    assert client.get("/v1/bench/design-boards/../file/design.json").status_code == 404
