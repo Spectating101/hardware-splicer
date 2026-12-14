@@ -14,7 +14,7 @@ The spec mirrors ``firmware_sim``'s plant link::
 
 Every ``dt_s`` HS calls ``obj.step(t, {"pump1": 0 or 1})`` and ``obj`` answers ``{"analog": {name: volts},
 "digital": {name: 0 or 1}}``. An analog input reads as the catalogue says the PLC's input does (the FX5U's built-in
-input reads 0-10 V as 0-4000, clipped). ``hmi`` writes a value into a memory word at a time, as an operator panel
+input reads 0-10 V as 0-4000, clipped; the Delta DVP20EX200R's reads -10 to +10 V as -2000 to +2000). ``hmi`` writes a value into a memory word at a time, as an operator panel
 would. A power cut restarts the PLC from cold: memory words and bits (%M) are kept, as in a latched area; everything
 else, outputs included, starts over. ``memory`` in the result logs each %M variable whenever it changes.
 
@@ -160,7 +160,7 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     if exe is None:
         return {"ok": False, "problems": problems}
     ai = plc["analog_in"]
-    counts, full = float(ai["counts"]), float(ai["full_scale_v"])
+    vlo, vhi, clo, chi = (float(ai[k]) for k in ("v_min", "v_max", "counts_min", "counts_max"))
     dt, seconds, model = float(link["dt_s"]), float(spec["seconds"]), link["model"]
     cuts = sorted(float(t) for t in spec.get("power_cuts") or [])
     hmi = sorted((float(t), location_name(loc) or str(loc), v) for t, loc, v in spec.get("hmi") or [])
@@ -180,7 +180,8 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
             sets = []
             for name, loc in names["analog"].items():
                 v = float((seen.get("analog") or {}).get(name, 0.0))
-                sets.append(f"{loc}={max(0.0, min(counts, round(v / full * counts))):.0f}")
+                raw = clo + (v - vlo) / (vhi - vlo) * (chi - clo)
+                sets.append(f"{loc}={max(clo, min(chi, round(raw))):.0f}")
             for name, loc in names["digital"].items():
                 sets.append(f"{loc}={1 if (seen.get('digital') or {}).get(name) else 0}")
             while hmi and hmi[0][0] <= t:

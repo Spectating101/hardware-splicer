@@ -94,3 +94,15 @@ def test_an_endless_scan_is_stopped_as_a_watchdog_would(tmp_path, monkeypatch):
     spec, _ = _spec(tmp_path, FILL.replace("in_use := setpoint;", "WHILE TRUE DO in_use := in_use + 1; END_WHILE;"))
     r = plc_sim.simulate(spec, tmp_path)
     assert not r["ok"] and "watchdog" in r["problems"][0]
+
+
+def test_a_bipolar_analog_input_reads_as_the_catalogue_says(tmp_path):
+    spec, tank = _spec(tmp_path, FILL, hmi=[[0.0, "%MW0", 800]])   # Delta: 4 V reads 800 of -2000..+2000 at +-10 V
+    spec["controller"] = "delta_dvp20ex200r"
+    r = plc_sim.simulate(spec, tmp_path)
+    assert r["ok"], r["problems"]
+    start = next(t for t, v, p in tank.log if p > 0.5)
+    first_low = next(t for t, v, p in tank.log if v < 4.0)
+    assert 2.9 < start - first_low < 3.2
+    spec["plant"]["outputs"] = {"pump": "%QX0.6"}                 # Y0-Y5 only
+    assert "beyond the 6" in plc_sim.simulate(spec, tmp_path)["problems"][0]

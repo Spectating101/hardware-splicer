@@ -36,6 +36,7 @@
  "plcs": {
   "mitsubishi_fx5u_32mr_es": {
    "name": "Mitsubishi MELSEC iQ-F FX5U-32MR/ES (100-240 V AC supply, 16 inputs at 24 V DC, 16 relay outputs, 2 built-in analog inputs)",
+   "part_number": "FX5U-32MR/ES",
    "digital_in": {
     "count": 16,
     "terminals": "%IX0.0-%IX0.7 = X0-X7, %IX1.0-%IX1.7 = X10-X17 (octal)"
@@ -47,13 +48,40 @@
    },
    "analog_in": {
     "count": 2,
-    "full_scale_v": 10.0,
-    "counts": 4000,
+    "v_min": 0.0,
+    "v_max": 10.0,
+    "counts_min": 0,
+    "counts_max": 4000,
     "clipped": true,
     "terminals": "%IW0 = channel 1 (V1+, SD6020), %IW1 = channel 2 (V2+, SD6060); 0-10 V DC only"
    },
    "languages": "GX Works3: ladder, structured text, FBD/LD, SFC",
-   "source": "https://fa-faq.mitsubishielectric.com/faq/show/22315; https://www.tpa.or.th/robot/files/2020/FX5-AnalogControl.pdf"
+   "source": "https://fa-faq.mitsubishielectric.com/faq/show/22315; https://www.tpa.or.th/robot/files/2020/FX5-AnalogControl.pdf",
+   "price_seen": "RS Components Taiwan, NT$29,001 before tax (stock no. 875-5672, Dec 2026): https://twcn.rs-online.com/web/p/plcs-programmable-logic-controllers/8755672"
+  },
+  "delta_dvp20ex200r": {
+   "name": "Delta DVP20EX200R (DVP-EX2 series: 100-240 V AC supply, 8 inputs at 24 V DC, 6 relay outputs, 4 analog inputs and 2 analog outputs built in, 12-bit)",
+   "part_number": "DVP20EX200R",
+   "digital_in": {
+    "count": 8,
+    "terminals": "%IX0.0-%IX0.7 = X0-X7"
+   },
+   "digital_out": {
+    "count": 6,
+    "kind": "relay",
+    "terminals": "%QX0.0-%QX0.5 = Y0-Y5"
+   },
+   "analog_in": {
+    "count": 4,
+    "v_min": -10.0,
+    "v_max": 10.0,
+    "counts_min": -2000,
+    "counts_max": 2000,
+    "clipped": null,
+    "terminals": "%IW0-%IW3 = AD0-AD3 (D1110-D1113, averaged over D1062 samples, default 2); voltage mode -10 to +10 V. The manual also gives a 4-20 mA mode (0 to +2000), which the simulation does not model. It does not say whether readings beyond the range are clipped; the simulation clips them."
+   },
+   "languages": "ISPSoft (IEC 61131-3); also WPLSoft (ladder)",
+   "source": "Delta DVP-ES2/EX2/EC5/SS2/SA2/SX2/SE/TP Operation Manual - Programming, section 2 'Analog Function built in the PLC' (D1062, D1110-D1118), distributor copy: https://inno-motion.files.svdcdn.com/production/downloads/04.%20Programmable%20Logic%20Controller/02.%20Manual/01.%20DVP%20serie/Manual_Operation_DVP-PLC.pdf; I/O counts: Delta DVP catalogue 2022-09-06, https://www.deltaww.com/IA/downloadcenter/catalogue/3.Control/DVP/DELTA_IA-PLC_DVP_TP_C_EN_20220906.pdf"
   }
  }
 }
