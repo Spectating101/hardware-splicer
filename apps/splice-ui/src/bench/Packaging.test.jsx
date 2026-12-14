@@ -131,6 +131,27 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
       source: "projects/make-it-work/electric-lift",
     };
 
+    const snapBoards = {
+      boards: [{
+        name: "catsink-usbc-pd",
+        title: "Cat-Sink USB-C PD 3.0 Sink",
+        parts_count: 40,
+        nets_count: 28,
+        size_mm: [42, 28],
+        has_preview: false,
+        has_result: false,
+        has_brief: false,
+        source: "projects/design-loop/catsink-usbc-pd",
+      }],
+    };
+    const snapBoardDesign = JSON.stringify({
+      title: "Cat-Sink USB-C PD 3.0 Sink",
+      board: { outline_mm: [0, 0, 42, 28] },
+      parts: [{ ref: "U1", value: "CYPD3177", footprint: "QFN24" }],
+      nets: { VBUS: [["U1", "1"]] },
+      pours: [],
+    });
+
     vi.stubGlobal("fetch", vi.fn((url) => {
       if (String(url).includes("/v1/")) return Promise.reject(new Error("connection refused"));
       if (String(url).endsWith("/snapshot/jobs.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve(snapJobs) });
@@ -139,15 +160,30 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
       if (String(url).endsWith("/snapshot/external_tools.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
       if (String(url).endsWith("/snapshot/spine.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ gates: [], steps: [] }) });
       if (String(url).endsWith("/snapshot/measures.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
-      if (String(url).endsWith("/snapshot/design_boards.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ boards: [] }) });
+      if (String(url).endsWith("/snapshot/design_boards.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve(snapBoards) });
+      if (String(url).endsWith("/snapshot/design_boards/catsink-usbc-pd/design.json")) {
+        return Promise.resolve({ ok: true, text: () => Promise.resolve(snapBoardDesign) });
+      }
       return Promise.reject(new Error(`unexpected ${url}`));
     }));
 
     const user = userEvent.setup();
     render(<Bench />);
     await screen.findByTestId("job-view");
+    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector", "closed");
     expect(screen.getByRole("status")).toHaveTextContent("Static showcase");
     expect(screen.getByText(/not physically built/)).toBeInTheDocument();
+
+    // Legacy backend-only screen links and empty Result tab stay hidden in static showcase
+    expect(screen.queryByRole("button", { name: "Projects" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Library" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Result" })).not.toBeInTheDocument();
+
+    // Inspector toggle opens/closes the Inspector panel
+    await user.click(screen.getByRole("button", { name: "Inspector" }));
+    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector", "open");
+    await user.click(screen.getByRole("button", { name: "Close inspector" }));
+    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector", "closed");
 
     // Load sensitivity slider in Checks
     const loadSlider = screen.getByLabelText("Load multiplier");
@@ -156,11 +192,15 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
 
     // Switch to Learn mode -> Explorer hides raw tool tree and shows Learn cue
     await user.click(screen.getByRole("button", { name: "Learn" }));
-    expect(screen.getByText(/Learn mode keeps the full 70-tool catalogue tucked away/)).toBeInTheDocument();
+    expect(screen.getByText(/Learn mode keeps the full \d+-tool catalogue tucked away/)).toBeInTheDocument();
 
-    // Open in-browser Preflight tab -> runs built-in USB-C sample with zero upload
-    await user.click(screen.getByRole("tab", { name: "Preflight" }));
+    // Clicking a Design-loop board in Explorer opens Preflight with that board loaded
+    await user.click(screen.getByRole("listitem", { name: /Cat-Sink USB-C PD 3\.0 Sink/i }));
     expect(await screen.findByTestId("preflight-view")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Cat-Sink USB-C PD 3.0 Sink" })).toBeInTheDocument();
+
+    // Built-in USB-C fault sample runs locally with zero upload
+    await user.click(screen.getByRole("button", { name: /USB-C sensor board/i }));
     expect(screen.getByText(/USB-C \/USB_CC1 has no 5.1 kΩ Rd pull-down/)).toBeInTheDocument();
     expect(screen.getAllByText(/Why this fails in hardware:/).length).toBeGreaterThan(0);
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { designBoardPreviewUrl, fetchDesignBoardFile, fetchDesignBoards } from "./benchApi.js";
 import { PREFLIGHT_SAMPLES, runBrowserPreflight } from "./preflightEngine.js";
 import { Markdown } from "./markdown.jsx";
@@ -14,7 +14,7 @@ const CLI_SNIPPETS = {
  * Accepts KiCad .net / .kicad_sch, HS design.json, and SPICE .cir control netlists,
  * plus one-click built-in fault samples and the 5 generated Design-Loop boards.
  */
-export function PreflightView({ mode = "audit" }) {
+export function PreflightView({ mode = "audit", selectedBoardName = null, onSelectBoard }) {
   const [sourceName, setSourceName] = useState(PREFLIGHT_SAMPLES[0].filename);
   const [text, setText] = useState(PREFLIGHT_SAMPLES[0].content);
   const [dragging, setDragging] = useState(false);
@@ -37,6 +37,7 @@ export function PreflightView({ mode = "audit" }) {
   const loadFile = (file) => {
     if (!file) return;
     setActiveBoard(null);
+    onSelectBoard?.(null);
     setBoardResultMd("");
     const reader = new FileReader();
     reader.onload = () => {
@@ -48,13 +49,15 @@ export function PreflightView({ mode = "audit" }) {
 
   const loadSample = (sample) => {
     setActiveBoard(null);
+    onSelectBoard?.(null);
     setBoardResultMd("");
     setSourceName(sample.filename);
     setText(sample.content);
   };
 
-  const loadDesignBoard = async (board) => {
+  const loadDesignBoard = useCallback(async (board) => {
     setActiveBoard(board);
+    onSelectBoard?.(board.name);
     setBoardResultMd("");
     try {
       const [designText, resultMd] = await Promise.all([
@@ -69,7 +72,14 @@ export function PreflightView({ mode = "audit" }) {
       setText("");
       setBoardResultMd(`Could not load ${board.name}: ${err.message}`);
     }
-  };
+  }, [onSelectBoard]);
+
+  useEffect(() => {
+    if (!selectedBoardName || !boards.length) return;
+    if (activeBoard?.name === selectedBoardName) return;
+    const match = boards.find((b) => b.name === selectedBoardName);
+    if (match) loadDesignBoard(match);
+  }, [selectedBoardName, boards, activeBoard?.name, loadDesignBoard]);
 
   const onDrop = (e) => {
     e.preventDefault();
@@ -180,7 +190,7 @@ export function PreflightView({ mode = "audit" }) {
             <textarea
               className="wb-pf-editor mono"
               value={text}
-              onChange={(e) => { setActiveBoard(null); setText(e.target.value); }}
+              onChange={(e) => { setActiveBoard(null); onSelectBoard?.(null); setText(e.target.value); }}
               rows={12}
               spellCheck={false}
               aria-label="Preflight input source"

@@ -71,16 +71,16 @@ The shell (`.hs-bench`) is a full-viewport grid: a 44px white top bar (`.wb-top`
 
 On desktop, `.wb-body` docks four regions with `--b-gap: 0px` and zero panel radius:
 
-- **Explorer** (`.wb-explorer`, default 248px, resizable 200–460px): filter input and collapsible trees for HS tools and outside tools.
-- **View** (`.wb-viewport`, minimum 360px): tab strip over the active view (`Jobs`, the opening view, then `Board`, `Machine`, `Layers`, `Measured`, `Result`), with `container-name: wbview` for responsive rails.
-- **Inspector** (`.wb-inspector`, default 340px, resizable 280–560px): run, step, tool (with `SchemaForm` and primary `Run`), or outside-tool details.
+- **Explorer** (`.wb-explorer`, default 248px, resizable 200–460px): filter input and collapsible trees for client jobs, design-loop boards, HS tools, and outside tools.
+- **View** (`.wb-viewport`, minimum 360px): tab strip over the active view (`Jobs`, the opening view, then `Preflight`, `Board`, `Machine`, `Layers`, `Measured`, and `Result` when live or a run exists), with `container-name: wbview` for responsive rails.
+- **Inspector** (`.wb-inspector`, default 340px, resizable 280–560px): collapsible via the top-bar `Inspector` toggle (`data-inspector="open" | "closed"`); starts closed on `Jobs`/`Preflight` and auto-opens when selecting a tool, outside tool, or spine step.
 - **Console** (`.wb-console`): docked beneath the viewport as a 34px collapsed strip showing the latest line, or an open log (default 180px, resizable 96–480px).
 
 Regions are separated by 1px `--b-line-strong` rules inside `.wb-split` drag handles (no gutters). Handles expand their pointer target by 4px on each side and highlight in `--b-accent-line` on hover or keyboard focus. Pane sizes persist in `localStorage`.
 
 Explorer, Inspector, and Console each start with a 32px `.wb-region-head` (`12px` semibold `--b-text-3`, 1px `--b-line` bottom border). The viewport starts with `.wb-tabs`: 32px borderless buttons where `.is-active` gets `--b-text`, weight 500, and a 2px `--b-accent` bottom border; a pulsing 6px `--b-accent` dot (`.wb-tab-busy`) marks `Result` during a run.
 
-Below 1360px, `.wb-links` hides in the top bar. At `max-width: 860px` (phone), the top bar grows to 48px, the brand name and jump-box label hide (shrinking `.wb-jump` to a 36px icon button), splitters hide, and `.wb-panes` provides a four-button pane switcher (`Browse`, `View`, `Inspector`, `Console`) driven by `data-pane` on `.hs-bench` so one panel shows at a time. On phones or without WebGL, 3D views fall back to text (`BoardTourText`, `MachineStoryText`) or KiCad render images (`BoardView`).
+Below 1360px, `.wb-links` hides in the top bar (and `.wb-links` is also omitted in static showcase mode). At `max-width: 860px` (phone), the top bar grows to 48px, keeping the `Learn / Build / Audit` mode switcher visible in compact form while hiding the brand name, crumb, Inspector toggle, and jump-box label (shrinking `.wb-jump` to a 32px icon button), splitters hide, and `.wb-panes` provides a four-button pane switcher (`Browse`, `View`, `Inspector`, `Console`) driven by `data-pane` on `.hs-bench` so one panel shows at a time. On phones or without WebGL, 3D views fall back to text (`BoardTourText`, `MachineStoryText`) or KiCad render images (`BoardView`).
 
 ## 5. Patterns
 
@@ -92,7 +92,7 @@ Markers encode status or flow: `.wb-machine-rail-mark` reflects the stage's wors
 
 ### Floating card over 3D (`.wb-tour-card`, `.wb-machine-card`)
 
-Anchored at `left: 14px; top: 14px; bottom: 34px` (`400px` wide in the tour, `420px` in the machine view), using 95% `--b-panel`, `backdrop-filter: blur(8px)`, 8px corners, a 1px `--b-line-strong` border, and `--b-shadow-float`. Inside the scrollable body (`.wb-tour-body`, `.wb-machine-body`) sit a 12px mono eyebrow (`.wb-tour-eyebrow`, `.wb-machine-eyebrow`), a 20px (`--b-fs-5`) title (`h3`), description copy (`.wb-tour-what`/`.wb-tour-why` or `.wb-machine-shows`/`.wb-machine-note`), facts or checks (`.wb-machine-facts`, `.wb-tour-checks`, `.wb-tour-turn`), and collapsible or sectioned details (`<details class="wb-machine-more">`, `.wb-machine-section`). A pinned `.wb-tour-nav` footer holds `Prev`, `Play`/`Pause`, and `Next` (`.wb-flow-btn`).
+Anchored at `left: 14px; top: 14px; max-height: calc(100% - 48px)` (`400px` wide in the tour, `420px` in the machine view), using 95% `--b-panel`, `backdrop-filter: blur(8px)`, 8px corners, a 1px `--b-line-strong` border, and `--b-shadow-float`. Inside the scrollable body (`.wb-tour-body`, `.wb-machine-body`) sit a 12px mono eyebrow (`.wb-tour-eyebrow`, `.wb-machine-eyebrow`), a 20px (`--b-fs-5`) title (`h3`), description copy (`.wb-tour-what`/`.wb-tour-why` or `.wb-machine-shows`/`.wb-machine-note`), facts or checks (`.wb-machine-facts`, `.wb-tour-checks`, `.wb-tour-turn`), and collapsible or sectioned details (`<details class="wb-machine-more">`, `.wb-machine-section`). A pinned `.wb-tour-nav` footer holds `Prev`, `Play`/`Pause`, and `Next` (`.wb-flow-btn`).
 
 ### Facts tables (`.wb-machine-facts`)
 

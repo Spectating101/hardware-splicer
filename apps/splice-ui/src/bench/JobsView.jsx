@@ -137,7 +137,7 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit" }) {
               Simulated{tallyTotals.total > 0 ? ` · ${tallyTotals.passed}/${tallyTotals.total} scenarios` : ""} · not physically built
             </span>
           </div>
-          <h2>{job.title}</h2>
+          <h2 className="wb-cap-first">{job.title}</h2>
           <p className="wb-job-intro">{job.intro}</p>
         </div>
         <dl className="wb-job-facts">
@@ -148,6 +148,7 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit" }) {
           </dd></div>
           <div><dt>Quote</dt><dd className="mono">{ntd(job.quote_ntd)}</dd></div>
           <div><dt>Parts</dt><dd className="mono">{ntd(job.parts_ntd)}</dd></div>
+          {job.controller?.part && <div><dt>Controller</dt><dd>{job.controller.part}</dd></div>}
         </dl>
         <div className="wb-job-actions">
           <label className="wb-job-pick">

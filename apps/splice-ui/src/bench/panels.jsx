@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { downloadJobDossier } from "./dossierExport.js";
 import { Icon, Outcome } from "./icons.jsx";
 import { EXAMPLES, OUTCOME_LABEL, ROLE_LABELS, TOOL_GROUPS, groupOf, toolTitle } from "./catalog.js";
 import { SchemaForm } from "./SchemaForm.jsx";
@@ -35,7 +34,7 @@ const matches = (q, ...texts) => !q || texts.some((t) => t && String(t).toLowerC
 
 const BUILD_TOOL_GROUPS = new Set(["Board", "Sizing", "Mechanical"]);
 
-export function Explorer({ tools, plugins, jobs, selection, onSelect, engine, mode = "audit", onOpenPreflight }) {
+export function Explorer({ tools, plugins, jobs, boards, selection, onSelect, engine, mode = "audit" }) {
   const [q, setQ] = useState("");
   const [toggled, setToggled] = useState(() => new Set());
   const query = q.trim().toLowerCase();
@@ -70,9 +69,10 @@ export function Explorer({ tools, plugins, jobs, selection, onSelect, engine, mo
 
   const sel = (kind, id) => selection?.kind === kind && selection?.id === id;
   const jobList = useMemo(() => (jobs ?? []).filter((j) => matches(query, j.name, j.title)), [jobs, query]);
+  const boardList = useMemo(() => (boards ?? []).filter((b) => matches(query, b.name, b.title)), [boards, query]);
   const showTools = mode !== "learn" || query !== "";
   const showPlugins = mode === "audit" || query !== "";
-  const nothing = query && !toolGroups.length && !pluginGroups.length && !jobList.length;
+  const nothing = query && !toolGroups.length && !pluginGroups.length && !jobList.length && !boardList.length;
 
   return (
     <nav className="wb-explorer" aria-label="Explorer">
@@ -89,22 +89,25 @@ export function Explorer({ tools, plugins, jobs, selection, onSelect, engine, mo
         {engine === "static" && (
           <p className="wb-explorer-note">Browsing recorded showcase runs. Use the <strong>Preflight</strong> tab to check your own files locally, or run <code>hs-serve</code> for full simulators.</p>
         )}
-        {onOpenPreflight && (mode === "learn" || mode === "build") && (
-          <div className="wb-explorer-cta">
-            <button type="button" className="wb-btn is-primary" onClick={onOpenPreflight}>
-              <Icon name="check" size={14} /> Open browser Preflight
-            </button>
-          </div>
-        )}
         <TreeSection id="jobs" label="Client jobs" meta={jobs ? String(jobs.length) : null} open={sectionOpen("jobs")} onToggle={toggle}>
           {jobList.map((j) => (
             <TreeRow key={j.name} selected={sel("job", j.name)} onClick={() => onSelect({ kind: "job", id: j.name })}
               lead={<span className={`wb-mark-dot is-${j.ok ? "ok" : "failed"}`} aria-hidden="true" />}
-              label={j.title} title={`${j.title} · ${j.ok ? "suite passed" : "suite failing"} · round ${j.rounds}`} />
+              label={j.title} labelClass="wb-cap-first"
+              title={`${j.title} · ${j.ok ? "suite passed" : "suite failing"} · round ${j.rounds}`} />
           ))}
         </TreeSection>
+        {boardList.length > 0 && (
+          <TreeSection id="boards" label="Design-loop boards" meta={String(boardList.length)} open={sectionOpen("boards")} onToggle={toggle}>
+            {boardList.map((b) => (
+              <TreeRow key={b.name} selected={sel("board", b.name)} onClick={() => onSelect({ kind: "board", id: b.name })}
+                lead={<span className="wb-mark-dot is-ok" aria-hidden="true" />}
+                label={b.name} title={`${b.title} · ${b.parts_count} parts · ${b.nets_count} nets`} />
+            ))}
+          </TreeSection>
+        )}
         {mode === "learn" && !query && (
-          <p className="wb-explorer-note">Learn mode keeps the full 70-tool catalogue tucked away. Switch to <strong>Build</strong> or <strong>Audit</strong>, or type above to search any tool.</p>
+          <p className="wb-explorer-note">Learn mode keeps the full {tools?.length ?? 87}-tool catalogue tucked away. Switch to <strong>Build</strong> or <strong>Audit</strong>, or type above to search any tool.</p>
         )}
         {showTools && (
           <TreeSection id="tools" label="HS tools" meta={tools ? String(tools.length) : null} open={sectionOpen("tools")} onToggle={toggle}>
@@ -150,12 +153,12 @@ function TreeSection({ id, icon, label, meta, open, onToggle, nested, children }
   );
 }
 
-function TreeRow({ selected, onClick, lead, label, sub, trail, title, dim }) {
+function TreeRow({ selected, onClick, lead, label, labelClass, sub, trail, title, dim }) {
   return (
     <button type="button" role="listitem" className={`wb-row${selected ? " is-selected" : ""}${dim ? " is-dim" : ""}`} onClick={onClick} title={title}
       aria-current={selected ? "true" : undefined}>
       {lead}
-      <span className="wb-row-label">{label}</span>
+      <span className={`wb-row-label${labelClass ? ` ${labelClass}` : ""}`}>{label}</span>
       {sub && <span className="wb-row-sub">{sub}</span>}
       {trail}
     </button>
@@ -169,14 +172,20 @@ export function Inspector(props) {
   if (!selection) return <RunInspector {...props} />;
   if (selection.kind === "step") return <StepInspector {...props} />;
   if (selection.kind === "job") return <JobInspector {...props} />;
+  if (selection.kind === "board") return <BoardInspector {...props} />;
   if (selection.kind === "tool") return <ToolInspector {...props} />;
   return <PluginInspector {...props} />;
 }
 
-function InspectorShell({ kind, title, sub, children, footer }) {
+function InspectorShell({ kind, title, sub, children, footer, onClose }) {
   return (
     <aside className="wb-inspector" aria-label="Inspector">
-      <div className="wb-region-head">Inspector</div>
+      <div className="wb-region-head">
+        <span>Inspector</span>
+        {onClose && (
+          <button type="button" className="wb-insp-close" aria-label="Close inspector" onClick={onClose}>×</button>
+        )}
+      </div>
       <header className="wb-insp-head">
         <h2>{title}</h2>
         {(sub || kind) && (
@@ -202,12 +211,12 @@ function Prop({ label, children, mono }) {
   );
 }
 
-function RunInspector({ spine, plugins, onSelect }) {
+function RunInspector({ spine, onClose }) {
   const run = spine?.run;
-  if (!spine) return <InspectorShell title="Run"><p className="wb-muted">Loading…</p></InspectorShell>;
-  if (!run) return <InspectorShell title="No recorded run"><p className="wb-muted">Pick a tool on the left to run it.</p></InspectorShell>;
+  if (!spine) return <InspectorShell title="Run" onClose={onClose}><p className="wb-muted">Loading…</p></InspectorShell>;
+  if (!run) return <InspectorShell title="No recorded run" onClose={onClose}><p className="wb-muted">Pick a tool on the left to run it.</p></InspectorShell>;
   return (
-    <InspectorShell title={run.name} sub={`rev ${run.revision} · KiCad ${run.kicad}`}>
+    <InspectorShell title={run.name} sub={`rev ${run.revision} · KiCad ${run.kicad}`} onClose={onClose}>
       <dl className="wb-props">
         <Prop label="Limits">{run.claim_boundary}</Prop>
         {run.not_checked?.length > 0 && (
@@ -222,12 +231,12 @@ function RunInspector({ spine, plugins, onSelect }) {
   );
 }
 
-function StepInspector({ selection, spine, plugins, onSelect }) {
+function StepInspector({ selection, spine, plugins, onSelect, onClose }) {
   const step = spine?.steps.find((s) => s.key === selection.id);
-  if (!step) return <InspectorShell title="Step"><p className="wb-muted">Loading…</p></InspectorShell>;
+  if (!step) return <InspectorShell title="Step" onClose={onClose}><p className="wb-muted">Loading…</p></InspectorShell>;
   const names = new Set((plugins ?? []).map((p) => p.name));
   return (
-    <InspectorShell kind={step.gate ? `step ${step.n} · gate` : `step ${step.n}`} title={step.title}>
+    <InspectorShell kind={step.gate ? `step ${step.n} · gate` : `step ${step.n}`} title={step.title} onClose={onClose}>
       <dl className="wb-props">
         <Prop label="Runs">
           <span className="wb-chiplist">
@@ -250,12 +259,12 @@ function StepInspector({ selection, spine, plugins, onSelect }) {
   );
 }
 
-function PluginInspector({ selection, plugins, spine, onSelect }) {
+function PluginInspector({ selection, plugins, spine, onSelect, onClose }) {
   const p = (plugins ?? []).find((x) => x.name === selection.id);
-  if (!p) return <InspectorShell title="Outside tool"><p className="wb-muted">Loading…</p></InspectorShell>;
+  if (!p) return <InspectorShell title="Outside tool" onClose={onClose}><p className="wb-muted">Loading…</p></InspectorShell>;
   const usedAt = (spine?.steps ?? []).filter((s) => s.runs.includes(p.name));
   return (
-    <InspectorShell kind={`outside tool · ${(ROLE_LABELS[p.role] ?? p.role).toLowerCase()}`} title={p.name}>
+    <InspectorShell kind={`outside tool · ${(ROLE_LABELS[p.role] ?? p.role).toLowerCase()}`} title={p.name} onClose={onClose}>
       <dl className="wb-props">
         <Prop label="Status"><span className={`wb-row-tag st-${p.status}`}>{p.status}</span></Prop>
         <Prop label="Licence" mono>{p.licence}</Prop>
@@ -281,15 +290,15 @@ function PluginInspector({ selection, plugins, spine, onSelect }) {
   );
 }
 
-function ToolInspector({ selection, tools, formValues, formErrors, onFieldChange, onLoadExample, onRun, runs, engine }) {
+function ToolInspector({ selection, tools, formValues, formErrors, onFieldChange, onLoadExample, onRun, runs, engine, onClose }) {
   const tool = (tools ?? []).find((t) => t.name === selection.id);
-  if (!tool) return <InspectorShell title="Tool"><p className="wb-muted">Loading…</p></InspectorShell>;
+  if (!tool) return <InspectorShell title="Tool" onClose={onClose}><p className="wb-muted">Loading…</p></InspectorShell>;
   const running = runs.some((r) => r.tool === tool.name && r.status === "running");
   const isStatic = engine === "static";
   const last = runs.find((r) => r.tool === tool.name && r.status !== "running");
   const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !isStatic) { e.preventDefault(); onRun(tool); } };
   return (
-    <InspectorShell kind={`HS tool · ${groupOf(tool.name).toLowerCase()}`} title={toolTitle(tool.name)} sub={tool.name}
+    <InspectorShell kind={`HS tool · ${groupOf(tool.name).toLowerCase()}`} title={toolTitle(tool.name)} sub={tool.name} onClose={onClose}
       footer={
         <>
           {EXAMPLES[tool.name] && <button type="button" className="wb-btn" onClick={() => onLoadExample(tool)} disabled={running}>Load example</button>}
@@ -439,23 +448,35 @@ export function Palette({ open, onClose, spine, tools, plugins, onSelect }) {
   );
 }
 
+function BoardInspector({ selection, boards, onClose }) {
+  const b = (boards ?? []).find((x) => x.name === selection.id);
+  if (!b) return <InspectorShell title={selection.id} kind="design-loop board" onClose={onClose}><p className="wb-muted">Loading…</p></InspectorShell>;
+  return (
+    <InspectorShell title={b.title} sub={b.name} kind="design-loop board" onClose={onClose}>
+      <dl className="wb-props">
+        <Prop label="Parts" mono>{b.parts_count}</Prop>
+        <Prop label="Nets" mono>{b.nets_count}</Prop>
+        {b.size_mm && <Prop label="Outline" mono>{b.size_mm[0]} × {b.size_mm[1]} mm</Prop>}
+        <Prop label="Record" mono>{b.source}</Prop>
+      </dl>
+      <p className="wb-muted">Synthesized by HS from a public README and checked in KiCad; not fabricated or bench-tested.</p>
+    </InspectorShell>
+  );
+}
+
 /* ---------------------------------------------------------------- Job inspector */
 
-function JobInspector({ selection }) {
+function JobInspector({ selection, onClose }) {
   const { job, error } = useJob(selection.id);
   const ntd = (v) => (v == null ? "—" : `NT$${Math.round(Number(v)).toLocaleString("en-US")}`);
-  if (error) return <InspectorShell title={selection.id} kind="client job"><p className="wb-muted">{error}</p></InspectorShell>;
-  if (!job) return <InspectorShell title={selection.id} kind="client job"><p className="wb-muted">Loading…</p></InspectorShell>;
+  if (error) return <InspectorShell title={selection.id} kind="client job" onClose={onClose}><p className="wb-muted">{error}</p></InspectorShell>;
+  if (!job) return <InspectorShell title={selection.id} kind="client job" onClose={onClose}><p className="wb-muted">Loading…</p></InspectorShell>;
   return (
     <InspectorShell
       title={job.title}
       sub={job.name}
       kind="client job"
-      footer={
-        <button type="button" className="wb-btn" onClick={() => downloadJobDossier(job)}>
-          <Icon name="download" size={14} /> Export dossier
-        </button>
-      }
+      onClose={onClose}
     >
       <p className="wb-desc">{job.intro}</p>
       <dl className="wb-props">
@@ -464,7 +485,9 @@ function JobInspector({ selection }) {
           <span className="mono"> after {job.rounds} design rounds</span>
         </Prop>
         {Object.entries(job.tally).map(([k, t]) => (
-          <Prop key={k} label={`${k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())} scenarios`} mono>{t.passed} of {t.total} pass</Prop>
+          <Prop key={k} label={k.toLowerCase() === "scenarios" ? "Scenarios" : `${k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())} scenarios`} mono>
+            {t.passed} of {t.total} pass
+          </Prop>
         ))}
         <Prop label="Quote, incl. tax" mono>{ntd(job.quote_ntd)}</Prop>
         <Prop label="Parts" mono>{ntd(job.parts_ntd)}</Prop>

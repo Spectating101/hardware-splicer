@@ -149,6 +149,7 @@ describe("Workbench", () => {
     render(<Bench />);
     const view = await screen.findByTestId("job-view");
     expect(within(view).getByRole("heading", { name: JOBS.jobs[0].title })).toBeInTheDocument();
+    expect(within(view).getByText("CONTROLLINO MINI")).toBeInTheDocument();
     expect(within(view).getByText("from an older suite")).toBeInTheDocument();
     expect(await screen.findByText("Header pressure")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Header pressure over 0 to 2 s" })).toBeInTheDocument();
@@ -156,9 +157,11 @@ describe("Workbench", () => {
     const failure = screen.getByRole("button", { name: "t=205.0s: the alarm output is off" });
     await user.click(failure);
     expect(failure).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Inspector" }));
     const inspector = screen.getByRole("complementary", { name: "Inspector" });
     expect(inspector).toHaveTextContent("CONTROLLINO MINI");
     expect(inspector).toHaveTextContent("1 of 2 pass");
+    expect(inspector).not.toHaveTextContent("Scenarios scenarios");
     expect(document.body).not.toHaveTextContent(/build-ready|\bready\b|verified/i);
   });
 
