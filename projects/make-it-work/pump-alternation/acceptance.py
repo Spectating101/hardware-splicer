@@ -135,6 +135,16 @@ def _setpoint(sc: dict, t: float, uart_ok: bool) -> tuple[float, bool]:
     return sp, grace
 
 
+def _trace(sc: dict, log: list[tuple], t0: float, t1: float, every_s: float = 2.0) -> str:
+    """The pressure, the pumps running and the demand every few seconds over a window, for a failure message."""
+    demand, out, next_t = PumpSet(sc, 1, 0, 0).demand, [], max(t0, 0.0)
+    for t, p, on, *_ in log:
+        if t >= next_t and t <= t1 + 1e-9:
+            out.append(f"{t:.0f}s {p:.2f} bar pumps {[i + 1 for i in range(N) if on[i]] or 'none'} {demand(t):g} m3/h")
+            next_t = t + every_s
+    return "; ".join(out)
+
+
 def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
     fails: list[str] = []
     replies_ok = all(f"P {float(re.match(r'SET P ([\d.]+)', line).group(1)):.2f}" in uart
@@ -174,7 +184,7 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
                     flagged.add("low")
                     fails.append(f"t={t:.1f}s: the pressure has been under {sp - BAND:.1f} bar (set {sp:g} minus "
                                  f"{BAND:g}) for {LOW_S:g} s; it is {p:.2f} bar (demand {PumpSet(sc, 1, 0, 0).demand(t):g} "
-                                 f"m3/h)")
+                                 f"m3/h). What happened: {_trace(sc, log, low_since - 10, t)}")
             else:
                 low_since = None
         for i in range(N):
