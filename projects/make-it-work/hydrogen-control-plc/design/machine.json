@@ -1,10 +1,11 @@
 {
   "name": "Alkaline Hydrogen Generator Control & Panel System (1 Nm3/h)",
   "controller": {
-    "part": "Delta DVP20EX200R PLC + DVP06XA-E2 Analog I/O Expansion",
-    "catalog_id": "delta_dvp20ex200r",
+    "part": "Delta AS218RX-A PLC + 2x AS06XA-A Analog I/O Expansion",
+    "catalog_id": "delta_as218rx_a",
     "modules": [
-      "delta_dvp06xa_e2"
+      "delta_as06xa_a",
+      "delta_as06xa_a"
     ],
     "program": "plc/main.st",
     "outputs": {
@@ -39,9 +40,8 @@
       "load_in_use": "%MW2"
     },
     "hmi_registers": {
-      "command": "D0",
-      "load_set": "D408",
-      "load_in_use": "D409"
+      "load_set": "D20000",
+      "load_in_use": "D20001"
     }
   },
   "installation": {
@@ -52,21 +52,21 @@
   },
   "bom": [
     {
-      "part": "PLC CPU (8 DI 24VDC, 6 DO Relay, 4 AI, 2 AO)",
+      "part": "PLC CPU (24VDC, 8 DI 24VDC, 6 DO Relay, 2 AI, 2 AO, IEC ST)",
       "maker": "Delta Electronics",
-      "part_number": "DVP20EX200R",
+      "part_number": "AS218RX-A",
       "qty": 1,
-      "unit_price_ntd": 8500,
-      "source": "Taiwan Delta Automation Distributor (Taipei)",
+      "unit_price_ntd": 12600,
+      "source": "Ruten Taiwan new listing (https://www.ruten.com.tw/item/show?22617568377497, confirm with Taiwan Delta distributor)",
       "location": "panel"
     },
     {
-      "part": "Analog I/O Expansion Module (4 AI, 2 AO, 14-bit)",
+      "part": "Analog I/O Expansion Module (4 AI 16-bit, 2 AO 12-bit, 24VDC)",
       "maker": "Delta Electronics",
-      "part_number": "DVP06XA-E2",
-      "qty": 1,
-      "unit_price_ntd": 6200,
-      "source": "Taiwan Delta Automation Distributor (Taipei)",
+      "part_number": "AS06XA-A",
+      "qty": 2,
+      "unit_price_ntd": 2700,
+      "source": "Ruten Taiwan new listing (https://www.ruten.com.tw/item/show?22643988935212, confirm with Taiwan Delta distributor)",
       "location": "panel"
     },
     {
@@ -79,7 +79,7 @@
       "location": "door"
     },
     {
-      "part": "3-Pole Miniature Circuit Breaker 32A Curve C",
+      "part": "3-Pole Miniature Circuit Breaker 32A Curve C (Main Isolator CB_MAIN & Rectifier Branch CB_RECT)",
       "maker": "Schneider Electric",
       "part_number": "A9F74332",
       "qty": 2,
@@ -99,9 +99,9 @@
       "location": "panel"
     },
     {
-      "part": "Motor Protective Circuit Breaker 2.5-4.0A w/ Aux Contact",
+      "part": "Motor Protective Circuit Breaker 1.6-2.5A (set 1.8A) w/ Aux Contact",
       "maker": "Schneider Electric",
-      "part_number": "GV2ME08+GVAE11",
+      "part_number": "GV2ME07+GVAE11",
       "qty": 1,
       "unit_price_ntd": 1350,
       "source": "RS Components Taiwan",
@@ -129,12 +129,12 @@
       "location": "panel"
     },
     {
-      "part": "Control Relay 24VDC 10A DPDT/SPDT with DIN Socket",
+      "part": "Control Relay 24VDC 10A DPDT with Finger-Safe DIN Socket",
       "maker": "Omron",
-      "part_number": "MY2N-GS-R-DC24+PYF08A",
+      "part_number": "LY2N-DC24+PTF08A-E",
       "qty": 2,
-      "unit_price_ntd": 220,
-      "source": "Misumi Taiwan",
+      "unit_price_ntd": 260,
+      "source": "Misumi Taiwan / RS Components Taiwan",
       "model": "RLY_24VDC_10A",
       "location": "panel"
     },
@@ -149,10 +149,10 @@
       "location": "panel"
     },
     {
-      "part": "DIN-Rail Fuse Terminal Block with 3A 5x20mm Fuse",
+      "part": "DIN-Rail Fuse Terminal Block with 3A 5x20mm Fuse (F_24 Control/Safety & F_24_DO Field DO)",
       "maker": "Weidmuller",
       "part_number": "ASK-1-EN-3A",
-      "qty": 1,
+      "qty": 2,
       "unit_price_ntd": 90,
       "source": "RS Components Taiwan",
       "model": "FUSE_3A",
@@ -170,22 +170,22 @@
       "ex_marking": "Ex db IIC T6 Gb"
     },
     {
-      "part": "Coil Flyback Suppression Diode 1N4007 (1A 1000V)",
+      "part": "Flyback Suppression Diode 1N4007 (1A 1000V, 4x Panel Coils + 3x TB-DO Inductive Loads)",
       "maker": "Vishay",
       "part_number": "1N4007-E3",
-      "qty": 3,
+      "qty": 7,
       "unit_price_ntd": 5,
       "source": "Mouser Taiwan",
       "model": "DIODE_1N4007",
       "location": "panel"
     },
     {
-      "part": "250 Ohm 0.1% Precision Current-Loop Shunt Resistor",
-      "maker": "Susumu",
-      "part_number": "RG2012P-2500-B-T5",
+      "part": "250 Ohm 0.1% 0.5W Axial Precision Current-Loop Shunt Resistor",
+      "maker": "TE Connectivity / Holsworthy",
+      "part_number": "UPF50B250RV",
       "qty": 7,
-      "unit_price_ntd": 45,
-      "source": "Mouser Taiwan",
+      "unit_price_ntd": 55,
+      "source": "Mouser Taiwan (279-UPF50B250RV)",
       "location": "panel"
     },
     {
@@ -243,27 +243,27 @@
       "location": "panel"
     },
     {
-      "part": "DIN Rails, Wiring Ducts, Terminal Blocks, Cable Glands & Ferrules",
+      "part": "DIN Rails, Wiring Ducts, Shunt-Carrier Terminal Blocks, Cable Glands & Ferrules",
       "maker": "Dinkle / KSS",
       "part_number": "DK-KIT-H2-01",
       "qty": 1,
-      "unit_price_ntd": 2800,
+      "unit_price_ntd": 2910,
       "source": "KSS / Dinkle Taiwan",
       "location": "panel"
     }
   ],
   "quote": {
-    "total_ntd": 89072,
-    "parts_subtotal_ntd": 42830,
+    "total_ntd": 92925,
+    "parts_subtotal_ntd": 46500,
     "labour_hours": 70,
     "labour_rate_ntd": 600,
     "labour_subtotal_ntd": 42000,
     "tax_rate_pct": 5,
-    "tax_ntd": 4242,
+    "tax_ntd": 4425,
     "items": [
       {
         "item": "Control Panel Hardware & BOM Components (21 line items)",
-        "amount_ntd": 42830
+        "amount_ntd": 46500
       },
       {
         "item": "PLC Logic, HMI Screens, Panel Assembly, Skid Integration & Commissioning (70 h @ NT$600/h)",
@@ -271,7 +271,7 @@
       },
       {
         "item": "Taiwan Business Tax (5% VAT)",
-        "amount_ntd": 4242
+        "amount_ntd": 4425
       }
     ],
     "warranty_months": 12,
@@ -279,9 +279,10 @@
       "Stack is 12 alkaline cells (30 wt% KOH), 0-200 A DC (~1.0 Nm3/h H2), operating at 8 bar H2 pressure with O2 differential kept within +-0.3 bar and relief valves set at 10 bar.",
       "Customer supply is 220 VAC 3-phase 60 Hz with upstream 50 A protection; rectifier is ~5 kW (~14 A/phase) and electrolyte pump is ~0.4 kW (~1.8 A/phase).",
       "All seven process transmitters output 4-20 mA (read across 250 ohm precision shunts as 1-5 V): stack temperature 0-100 C, H2 pressure 0-16 bar, O2 pressure 0-16 bar, level 0-100%, KOH concentration 20-40 wt%, enclosure H2 0-100% LEL, H2-in-O2 0-4%.",
-      "Discrete skid switches: low-low float switch (closed above 25% level) and electrolyte flow switch (closed while flowing).",
-      "Three positioner-driven control valves (H2 outlet, H2 vent, O2 vent) and rectifier current setpoint each take 0-10 VDC; cooling water and N2 purge valves are 24 VDC solenoids.",
-      "Skid and 3 m radius around skid and vent outlets are Zone 2 Gas Group IIC T1; the control panel stands in a confirmed safe area >= 3 m away (4 m from skid, 5 m from vents), and all skid-mounted instruments/valves/switches supplied by client are Ex IIC certified."
+      "Discrete skid switches: low-low float switch (closed above 25% level), electrolyte flow switch (closed while flowing), and enclosure H2 detector alarm relay contact (closed while enclosure H2 is clean, fail-safe open on >= 25% LEL or fault).",
+      "Three positioner-driven control valves (H2 outlet, H2 vent, O2 vent) and rectifier current setpoint each take 0-10 VDC; cooling water and N2 purge valves are 24 VDC solenoids, and the DI water make-up dosing pump is 24 VDC (<= 0.5 A) switched directly by a PLC relay output.",
+      "Skid and 3 m radius around skid and vent outlets are Zone 2 Gas Group IIC T1; the control panel stands in a confirmed safe area >= 3 m away (4 m from skid, 5 m from vents), and all skid-mounted instruments/valves/switches supplied by client are Ex IIC certified.",
+      "Delta AS218RX-A and AS06XA-A prices reflect new Taiwan market listings (Dec 2026) and will be confirmed with an authorised Delta Taiwan distributor prior to standard production."
     ],
     "excludes": [
       "Electrolyser stack, gas separators, DC rectifier, pumps, control valves, solenoid valves, and process transmitters (client-supplied skid hardware).",

@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"tool": "suite"},
+    {
+      "tool": "ask_judge",
+      "question": "Check design/ against brief.md and faults.md after Turn 6 fixes (CB_RECT reverted to world-model BREAKER_3P_32A / A9F74332 protecting 6 mm2 XLPE branch, XF_24_DO added in panel.cir, F_24_DO routed cleanly to AS218RX-A shared DO common C0 and DI S/S tied to v0 with F_24 wet feed, dosing pump & H2 relay contact added to quote.assumptions, fault-depressurisation watchdog scaled by 10/dep_rate_sp + 60 s, and stale MPCB/3.95 A/s doc references fixed). Is anything left blocking or inconsistent?"
+    }
+  ]
+}

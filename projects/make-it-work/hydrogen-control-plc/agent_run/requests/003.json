@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"tool": "suite"},
+    {
+      "tool": "ask_judge",
+      "question": "Check design/ against brief.md and faults.md after our Turn 3 fixes (RAMPDOWN pressure control, warm-up gating on all AI faults, clean termination of FAULT blowdown on broken pressure transmitters, immediate circ-pump stop on low-low leak, closed-loop dP/dt depressurisation feedback, retained %MW3-%MW26 parameters in D20002-D20025, 12 s slow-water check, and updated test_procedure.md / machine.json). Keep your response concise and list only remaining defects or gaps, if any."
+    }
+  ]
+}

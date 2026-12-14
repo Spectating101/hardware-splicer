@@ -1,8 +1,8 @@
 * Alkaline Hydrogen Generator - Main Power & Hardwired Safety Control Panel
 * Supply: 220 V 3-phase 60 Hz (upstream 50 A protection)
-* Rectifier branch: 32 A 3P MCB -> 50 A 24 VDC contactor (13.8 A nominal)
-* Electrolyte pump branch: 4 A MPCB (with aux contact) -> 12 A 24 VDC contactor (1.75 A nominal)
-* Control power: 10 A 2P MCB -> 24 VDC 5 A PSU -> 3 A fuse
+* Rectifier branch: 32 A 3P MCB (6 mm2 XLPE) -> 50 A 24 VDC contactor (13.8 A nominal)
+* Electrolyte pump branch: 1.6-2.5 A MPCB (set 1.8 A, aux contact) -> 12 A 24 VDC contactor (1.75 A nominal)
+* Control power: 10 A 2P MCB -> 24 VDC 5 A PSU -> dual 3 A fuses (F_24 control/safety & F_24_DO field DO)
 * Safety latch: E-stop NC + H2 detector contact + 85 C NC over-temp switch -> latching relay K_SAFE,
 *   reset via door NO pushbutton (rst_a-rst_b), cutting rectifier contactor K_RECT independently of PLC.
 * Note: world_models.lib is included by the simulation harness; do not .include it here.
@@ -21,6 +21,8 @@ XK_PUMP k_pump_cp v0 p_in1 p1 p_in2 p2 p_in3 p3 CONTACTOR_24VDC_12A
 XCB_CTL m1 m2 ctl_l1 ctl_l2 BREAKER_2P_10A
 XPSU ctl_l1 ctl_l2 psu_p24 v0 PSU_24V_5A
 XF_24 psu_p24 p24 FUSE_3A
+XF_24_DO psu_p24 p24_do FUSE_3A
+R_f24_do_bleed p24_do v0 100k
 
 * ---- Hardwired latching safety chain (E-stop + H2 detector + 85 C stack over-temp) ----
 R_w_es p24 estop_a 1m
@@ -44,6 +46,7 @@ R_w_pump2 mpcb_x2 k_pump_cp 1m
 
 * ---- Coil flyback suppression diodes & PE high-Z reference ----
 XD_SAFE v0 safe_latched DIODE_1N4007
+XD_EN_RECT v0 en_rect DIODE_1N4007
 XD_RECT v0 k_rect_cp DIODE_1N4007
 XD_PUMP v0 k_pump_cp DIODE_1N4007
 R_pe_ref pe v0 1meg

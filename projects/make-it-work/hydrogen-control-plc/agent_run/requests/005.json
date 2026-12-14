@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"tool": "suite"},
+    {
+      "tool": "ask_judge",
+      "question": "Check design/ against brief.md after Turn 5 fixes (BREAKER_3P_25A + 6 mm2 cable, GV2ME07+GVAE11 1.6-2.5 A set 1.8 A, dual 3 A fuses F_24 & F_24_DO, 7x 1N4007 incl. TB-DO loads, 14 mm2 TB-PWR cable, single-PT closed-loop dP/dt depressurisation, blind_dep_s uncapped for skid scaling, and di_flow_ok gating on do_cool_valve). Keep answer concise; list only remaining defects or gaps, if any."
+    }
+  ]
+}

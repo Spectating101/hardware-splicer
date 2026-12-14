@@ -1,0 +1,61 @@
+[
+ {
+  "tool": "suite",
+  "result": {
+   "ok": true,
+   "partial": false,
+   "failures": [],
+   "report": {
+    "program": {
+     "start at full load, run, stop": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "load changes 100, 30, 80%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0, 1.0, 1.0]}",
+     "the cooling water fails": "pass {'max_temp': 81.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure": "pass {'max_temp': 68.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the make-up water stops coming": "pass {'max_temp': 63.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte circulation pump stops": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the temperature transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the concentration transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the level transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the load is set to 10%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the diaphragm is damaged: hydrogen crosses into the oxygen 25 times faster": "pass {'max_temp': 69.3, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte loop leaks": "pass {'max_temp': 71.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [-0.0, 60.0], 'delivered_share': []}",
+     "the power fails at full load, returns, and START is sent 40 s later": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "started and stopped from the door buttons": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the emergency stop is pressed at full load; after the door reset START comes with no RESET": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the emergency stop is pressed at full load, reset at the door and on the panel, then START": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure, the air clears, the operator resets and starts again": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser fails low (3.2 mA) while running; RESET and START are sent while it is still faulty": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector fails low (3.2 mA) while running": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.26, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the transmitters take 3 s to start after power-on; START at 11 s": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the make-up water comes at a third of its flow while running at full load": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}"
+    },
+    "panel": {
+     "controller enables rectifier and pump, stack at 82 °C": "pass",
+     "emergency stop pressed, stack at 82 °C": "pass",
+     "hydrogen detector alarm, stack at 82 °C": "pass",
+     "stack over-temperature, 82 then 90 °C at 0.8 s": "pass",
+     "emergency stop pressed at 0.8 s, released at 1.0 s, reset pressed at 1.3 s, stack at 82 °C": "pass",
+     "hydrogen detector alarm at 0.8 s, clear again at 1.0 s, reset pressed at 1.3 s, stack at 82 °C": "pass",
+     "stack at 90 °C at 0.8 s, cooled to 70 °C at 1.0 s, reset pressed at 1.3 s": "pass"
+    },
+    "parts_ntd": 46200,
+    "quote_ntd": 92610
+   },
+   "note": ""
+  }
+ },
+ {
+  "tool": "simulate",
+  "result": {
+   "error": "this job has no simulate tool; use suite"
+  }
+ },
+ {
+  "tool": "ask_judge",
+  "result": {
+   "answer": "Note: `faults.md` does not exist in the workspace, so this review checks `design/` against [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/brief.md) and across the design files themselves.\n\nThe quote arithmetic (`NT$46,200` parts + `NT$42,000` labour + `NT$4,410` 5% tax = `NT$92,610 <= NT$100,000`) and SPICE model-to-BOM counts are consistent, and the core state machine covers most requirements, **but there are several genuine safety, control, electrical, BOM, and cross-file defects** that must be fixed before build or commissioning.\n\n---\n\n### 1. Control Logic & Safety Bugs ([main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/plc/main.st))\n\n1. **Overpressure and differential-pressure hazard during `RAMPDOWN` (`STATE 3`) if stopped before `pressurised`** ([main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/plc/main.st#L451-L482)):\n   - If `STOP` or `water_fail` transitions `STATE 2` $\\rightarrow$ `STATE 3` while `pressurised = FALSE` (e.g., at 6–7.8 bar during start-up), `u_out_cmd` is forced to `0.0` (line 466) and `u_h2v_cmd` is hardcoded to `0.0` (line 468) with **no overpressure relief** (unlike `STATE 2` lines 423–427) and no transition to `pressurised := TRUE`. While stack current ramps down at `3.95 A/s` (up to ~25 s from 100 A), H2 keeps generating into a sealed separator and can exceed the 8.5 bar band or the 10 bar limit ([brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/brief.md#L70), [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/brief.md#L237)).\n   - In the same state, `ff_o2` (line 473) always uses the `pressurised` vent feed-forward (`1.0 * n_o2_mol/...`) rather than the `0.055` pressurising factor used in `STATE 2` (line 436), and `int_h2p`/`int_o2p` are frozen at stale pre-stop values (lines 464, 475), risking $|P_{O_2} - P_{H_2}| > 0.3\\text{ bar}$.\n\n2. **Circulation pump and vents never shut off on broken pressure-transmitter fault, and pump keeps running during an electrolyte leak** ([main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/plc/main.st#L268-L281), [main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/plc/main.st#L516-L558)):\n   - When `v_h2p` or `v_o2p` is out of range (`wire_fault`), `STATE 5` stays in lines 524–537 indefinitely: it **never turns off `do_circ_pump`** and **never closes `u_h2v_cmd`/`u_o2v_cmd`**, even after the remaining healthy pressure transmitter reaches 0 bar (or after a blowdown timeout if both fail).\n   - On a `low_low_bad` / `level_pct <= 25%` fault (electrolyte leaking out), `do_circ_pump` is only stopped immediately for `flow_bad` (line 279), so the pump continues running for the full depressurisation (~23 s), actively pumping KOH out of the leak and risking dry-running.\n\n3. **High-side analog fault trips are not gated during transmitter power-on warm-up** ([main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/plc/main.st#L259-L266)):\n   - `h2_lel >= 25.0`, `hto_pct >= 1.95`, and `temp_c >= 81.0` (lines 261–263) lack the `(ai_ready OR tmr_ai_warmup.Q)` gate used for `level_pct <= 25.0` (line 266) and `conc_alarm` (line 250). Any transmitter that boots briefly high (`> 5 V`) during start-up will falsely latch a fault ([brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/brief.md#L89-L90)).\n\n4. **Open-loop depressurisation and 40x simulation-scaled constants hardcoded** ([main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/plc/main.st#L342), [main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/plc/main.st#L505-L514), [main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/plc/main.st#L545-L553)):\n   - Depressurisation relies purely on open-loop simulation gains (`0.1900`, `0.2516`) with **no measured $dP/dt$ feedback**. On the real skid (~40x larger separator volume per [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/brief.md#L204-L205), or any different valve $C_v$), it will either bleed far too slowly or exceed `0.5 bar/s` and foam KOH into the gas lines.\n   - `tmr_purge` is hardcoded to `T#30s` (suitable only for the 40x sped-up simulation), yet [test_procedure.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/test_procedure.md#L26) instructs the commissioning engineer on the physical skid to verify `30 s`—contradicting [params.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/params.md#L22) and risking starting current into >80% air on a real skid.\n\n5. **Setpoints and limits are NOT retained across power cuts** ([brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/brief.md#L105), [main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/plc/main.st#L97-L137)):\n   - [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/brief.md#L105) requires keeping *\"the load, set points and limits across a power cut\"*. Only `load_set` (`%MW1`/`D20000`) and `load_in_use` (`%MW2`/`D20001`) are in latched registers. All other setpoints and limits (`min_load_pct`, `max_step_a`, `cold_cap_a`, `72/64/81 °C`, `8.0/7.85/8.7 bar`, `46/60%`, `28/33 wt%`, `25% LEL`, `1.95% HTO`, `T#30s`) are non-retained `VAR` locals or hardcoded literals.\n   - Also, [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/machine.json#L42-L46) lists `\"command\": \"D0\"` inside `controller.hmi_registers`. While keeping `command` unlatched is good operationally, `D0` is outside the AS218RX-A latched range (`D20000`–`D23999`), which conflicts with [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/brief.md#L154-L157) if a validator checks every register listed in `hmi_registers` against `latched_registers`.\n\n6. **Make-up water failure threshold may false-trip on slow (1/3) flow** ([main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_fazadppi/design/plc/main.st#L318-L319), [brief.m"
+  }
+ }
+]

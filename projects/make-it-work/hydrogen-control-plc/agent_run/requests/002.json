@@ -1,0 +1,51 @@
+{
+  "calls": [
+    {"tool": "suite"},
+    {
+      "tool": "simulate",
+      "scenarios": [
+        {
+          "name": "cold start at 10% load (clamped to 30%)",
+          "seconds": 480.0,
+          "script": [[1.0, "SET LOAD 10"], [2.0, "START"], [450.0, "STOP"]],
+          "steady": [[260.0, 440.0, 30]]
+        },
+        {
+          "name": "start at 30%, ramp to 100%, back to 30%, stop",
+          "seconds": 600.0,
+          "script": [[1.0, "SET LOAD 30"], [2.0, "START"], [250.0, "SET LOAD 100"], [400.0, "SET LOAD 30"], [540.0, "STOP"]]
+        },
+        {
+          "name": "hto fails high (22 mA / 5.5 V) while running; RESET and START refused",
+          "seconds": 360.0,
+          "script": [[1.0, "SET LOAD 100"], [2.0, "START"], [300.0, "RESET"], [305.0, "START"]],
+          "wire": ["hto", 260.0],
+          "wire_volts": 5.5
+        },
+        {
+          "name": "h2_pressure fails high (22 mA / 5.5 V) while running",
+          "seconds": 330.0,
+          "script": [[1.0, "SET LOAD 100"], [2.0, "START"]],
+          "wire": ["h2_pressure", 260.0],
+          "wire_volts": 5.5
+        },
+        {
+          "name": "power fails at 10% load (clamped 30%), returns, START 40 s later",
+          "seconds": 450.0,
+          "script": [[1.0, "SET LOAD 10"], [2.0, "START"], [340.0, "START"]],
+          "power_cuts": [[280.0, 281.0]]
+        },
+        {
+          "name": "make-up water at 20% flow while running at full load",
+          "seconds": 480.0,
+          "script": [[1.0, "SET LOAD 100"], [2.0, "START"]],
+          "water_slow": [200.0, 0.20]
+        }
+      ]
+    },
+    {
+      "tool": "ask_judge",
+      "question": "Review design/ against brief.md and faults.md. Are there any remaining mismatches across files, missing requirements, or subtle safety, control, wiring, BOM, or installation issues?"
+    }
+  ]
+}

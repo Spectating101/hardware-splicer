@@ -1,0 +1,48 @@
+[
+ {
+  "tool": "suite",
+  "result": {
+   "ok": false,
+   "partial": false,
+   "failures": [
+    "panel: line 14: 'XCB_RECT' uses subcircuit BREAKER_3P_25A, which is neither a world model nor defined in the design"
+   ],
+   "report": {
+    "program": {
+     "start at full load, run, stop": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "load changes 100, 30, 80%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0, 1.0, 1.0]}",
+     "the cooling water fails": "pass {'max_temp': 81.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure": "pass {'max_temp': 68.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the make-up water stops coming": "pass {'max_temp': 63.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte circulation pump stops": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the temperature transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the concentration transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the level transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the load is set to 10%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the diaphragm is damaged: hydrogen crosses into the oxygen 25 times faster": "pass {'max_temp': 69.3, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte loop leaks": "pass {'max_temp': 71.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [-0.0, 60.0], 'delivered_share': []}",
+     "the power fails at full load, returns, and START is sent 40 s later": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "started and stopped from the door buttons": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the emergency stop is pressed at full load; after the door reset START comes with no RESET": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the emergency stop is pressed at full load, reset at the door and on the panel, then START": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure, the air clears, the operator resets and starts again": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser fails low (3.2 mA) while running; RESET and START are sent while it is still faulty": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector fails low (3.2 mA) while running": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the transmitters take 3 s to start after power-on; START at 11 s": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the make-up water comes at a third of its flow while running at full load": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}"
+    },
+    "parts_ntd": 46500,
+    "quote_ntd": 92925
+   },
+   "note": ""
+  }
+ },
+ {
+  "tool": "ask_judge",
+  "result": {
+   "answer": "The Turn 5 fixes are properly reflected across `design/` (including `BREAKER_3P_25A` + 6 mm² cable, `GV2ME07+GVAE11` set to 1.8 A, 14 mm² `TB-PWR` cable, 7× `1N4007`, single-PT closed-loop `dP/dt` depressurisation, uncapped `cfg_blind_dep_s`, and `di_flow_ok` gating on `do_cool_valve`), and the BOM/quote math (`NT$92,925` incl. 5% tax) and core safety/control logic align with [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/brief.md).\n\nRemaining defects and gaps:\n\n1. **Segregated `F_24` / `F_24_DO` wiring conflicts with `AS218RX-A` shared relay output common (wiring defect)**\n   - [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/wiring.md#L19-L24) puts `Y0.0` (`%QX0.0`, `K_EN_RECT`) and `Y0.3` (`%QX0.3`, `K_PUMP`) on the `F_24` control/safety bus (`p24`) while putting `Y0.1`, `Y0.2`, `Y0.4`, and `Y0.5` on the segregated `F_24_DO` field DO bus.\n   - [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/plc_io.md#L19-L28) describes a single `24 VDC Switched Common` and omits both the DO common terminal(s) (`C0`) and the DI `S/S` common terminal (required to tie to `v0` for the `+24 V` wet feed in [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/wiring.md#L52)).\n   - Because the Delta `AS218RX-A` built-in relay outputs `Y0.0`–`Y0.5` share a common terminal rather than having six individually isolated commons, `F_24` and `F_24_DO` cannot be interleaved directly across `Y0.0`/`Y0.3` vs `Y0.1`/`Y0.2`/`Y0.4`/`Y0.5` without shorting the two fused buses together (defeating fuse segregation). Either feed all built-in DOs from `F_24_DO` (keeping CPU/HMI/transmitters/safety latch on `F_24`), or isolate the `F_24_DO` field loads through interposing relays, and specify the `C0` and `S/S` wiring in `plc_io.md` and `wiring.md`.\n\n2. **Make-up dosing pump electrical assumption omitted from quote assumptions (gap vs. [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/brief.md#L25-L26))**\n   - [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/plc_io.md#L25) and [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/wiring.md#L53) assume the client-supplied DI water make-up dosing pump is **24 VDC, `<= 0.5 A`**, powered directly from the panel PSU (`F_24_DO`) through `%QX0.2`.\n   - [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/machine.json#L288-L296) (`quote.assumptions`) lists electrical assumptions for the rectifier, circulation pump, control valves, and cooling/N2 solenoids, but omits the make-up dosing pump—leaving no prompt for the client to correct it if their skid uses a 220 VAC or higher-current dosing pump.\n\n3. **Minor logic & documentation gaps**\n   - **Fault-depressurisation watchdog coupling**: [main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/plc/main.st#L615-L619) terminates post-fault depressurisation at `blind_dep_s >= MAX(blind_dep_target_s * 2.0, 120.0)` even when both PTs are healthy. If a customer lowers `cfg_dep_rate_x100` (allowed down to `0.05 bar/s` at [main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/plc/main.st#L356), needing ~160 s from 8 bar) without also raising `cfg_blind_dep_s`, venting would cut off above `0.5 bar`; [params.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/params.md#L43) only notes scaling `cfg_blind_dep_s` for dual-PT blind blowdown.\n   - **Start permissive vs. active concentration alarm**: [main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/plc/main.st#L516-L517) does not check `NOT conc_alarm`, so `START` is accepted while concentration is outside 28–33 wt% and `do_alarm` is lit ([main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/plc/main.st#L398-L399), [L775](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/plc/main.st#L775)).\n   - **Stale/mismatched doc references**: [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/plc_io.md#L26) still names the simulation model `MPCB_3P_4A` instead of `GV2ME07+GVAE11` / `MPCB_PUMP` (cf. [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/wiring.md#L16)); [sequence.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/sequence.md#L17), [L21](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/sequence.md#L21), and [L26](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/sequence.md#L26) cite `<= 3.95 A/s` vs. `3.94 A/s` (`1.97%/s`) in [sequence.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/sequence.md#L28), [params.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/params.md#L22), and [main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_28vrdm7k/design/plc/main.st#L275)."
+  }
+ }
+]

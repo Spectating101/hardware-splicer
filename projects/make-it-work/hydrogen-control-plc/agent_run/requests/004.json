@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"tool": "suite"},
+    {
+      "tool": "ask_judge",
+      "question": "Check design/ against brief.md after our Turn 4 fixes: (1) closed-loop dP/dt depressurisation anti-windup and O2-to-H2 rate-matched tracking (with dp integral and boot/reconnect derivative-kick suppression), (2) single-PT and dual-PT fault blowdown with retained cfg_blind_dep_s (%MW27/D20026, 55 s), (3) RESET entering DEPRESS whenever pressure > 0.10 bar and IDLE refusing PURGE when > 0.20 bar, (4) BREAKER_3P_20A (A9F74320) on CB_RECT, 4th 1N4007 flyback diode on K_EN_RECT, Omron LY2N-DC24+PTF08A-E 10 A relays, TE UPF50B250RV 0.5 W 0.1% axial shunts, and (5) expanded test_procedure.md covering flow_ok, make-up cycling/water-fail/low-low, door buttons, boot grace, and SW trips. List only remaining defects or gaps, if any."
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"tool": "snapshot", "name": "initial"},
+    {"tool": "suite"}
+  ]
+}
