@@ -53,7 +53,7 @@ export function OverviewView({
               <Icon name="check" size={14} /> Check a KiCad / SPICE file now
             </button>
             <button type="button" className="wb-btn" onClick={() => onOpenTab?.("jobs")}>
-              <Icon name="job" size={14} /> Explore {jobList.length || 9} simulated machine &amp; PLC jobs
+              <Icon name="job" size={14} /> Explore {jobList.length || 10} simulated machine &amp; PLC jobs
             </button>
             <button type="button" className="wb-btn" onClick={() => onOpenTab?.("tour")}>
               <Icon name="board" size={14} /> Tour 3D board &amp; robot arm
@@ -77,7 +77,7 @@ export function OverviewView({
             </button>
           )}
           <button type="button" className="wb-ov-stat" onClick={() => onOpenTab?.("jobs")}>
-            <span className="wb-ov-stat-num mono">{passingJobs} / {jobList.length || 9}</span>
+            <span className="wb-ov-stat-num mono">{passingJobs} / {jobList.length || 10}</span>
             <strong>Commercial machine jobs passing</strong>
             <span>Closed-loop simavr, Delta PLC Structured Text, ngspice panels, and mechanics on flat-rate AI</span>
           </button>
@@ -162,7 +162,7 @@ export function OverviewView({
         </div>
         <div className="wb-ov-card">
           <span className="wb-eyebrow mono">Closed-loop simulation</span>
-          <h3>{jobList.length || 9} Simulated Machine &amp; PLC Jobs</h3>
+          <h3>{jobList.length || 10} Simulated Machine &amp; PLC Jobs</h3>
           <p>Inspect time-series process traces, failure pins, load/price sensitivity sliders, and downloadable HTML engineering dossiers—from a 2-tonne lift to Delta PLC pump &amp; alkaline hydrogen generator panels.</p>
           <button type="button" className="wb-btn" onClick={() => {
             if (jobList[0]) onSelectJob?.(jobList[0].name);

@@ -21,6 +21,11 @@ export const STARTER_BRIEFS = [
     brief: "Design an industrial hydrogen generator control panel on a Delta DVP20EX200R PLC + DVP06XA-E2 analog expansion + DOP touch HMI in Structured Text with latched setpoints, 4-20 mA broken-wire trips, Zone 2 separation, and budget NT$100,000.",
   },
   {
+    id: "seed-homelab",
+    label: "Seed Home Lab (salvage-first)",
+    brief: "Salvage retired mini-PC Linux host, 12 V 50 A server PSU, broken 3D-printer 24 V rail/frame, server fans, and cracked phone camera into an agent-controlled bench spine with 15 s watchdog, latched E-stop, 70 C thermal cutoff, and a 24 V Machine #2 dock.",
+  },
+  {
     id: "salvage-plotter",
     label: "Salvage-first desktop plotter",
     brief: "Adapt scrapped NEMA 17 steppers and smooth rods from a dead printer into a rigid A5 pen plotter with 0.2 mm repeatability and a hardware E-stop.",

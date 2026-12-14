@@ -1,0 +1,42 @@
+* Hardware Splicer Seed Home Lab (Machine #1) Power & Latching Safety Backplane
+
+.subckt HOMELAB l n pe p12c v0 q1 q2 q3 safe_ok b1p b1n b2p b2n b3p b3n estop_p rst_p temp_c
+* Main two-pole breaker on 220 VAC feed
+XBRK l n lm nm BREAKER_2P_16A
+Rpe_gnd pe v0 100k
+
+* Always-on 12V control supply (survives downstream DUT shorts)
+XPSU_CTL lm nm p12c v0 PSU_12V_5A
+
+* Salvaged 12V 50A server PSU + salvaged 24V 10A 3D-printer PSU
+XPSU_SRV lm nm p12srv v0 PSU_12V_50A
+XPSU_M2 lm nm p24srv v0 PSU_24V_10A
+
+* Hardwired latching E-stop + 70 C over-temperature safety chain -> cuts all 3 bays via 50A contactor
+XESTOP p12c s_est estop_p ESTOP_NC_10A
+XTSW s_est s_tsw temp_c TSW_NC_70C
+XPB_RST s_tsw safe_ok rst_p PB_NO_10A
+XSAFE_RLY safe_ok v0 s_tsw safe_ok safe_nc RLY_12VDC_10A
+Rsafenc safe_nc v0 100k
+
+XMAIN_CONT safe_ok v0 p12srv b1_bus p12srv b2_bus p24srv b3_bus CONTACTOR_12VDC_50A
+
+* Bay 1: Compute host 12V switched by q1 with resettable PTC protection
+XB1_RLY q1 v0 b1_bus b1_sw b1_nc RLY_12VDC_10A
+Rb1_nc b1_nc v0 100k
+XPTC_B1 b1_sw b1p PTC_HOLD_3A
+Rb1_ret b1n v0 1m
+
+* Bay 2: DUT workbench 12V switched by q2 with fast 3A blade fuse
+XB2_RLY q2 v0 b2_bus b2_sw b2_nc RLY_12VDC_10A
+Rb2_nc b2_nc v0 100k
+XFUSE_B2 b2_sw b2p FUSE_3A
+Rb2_ret b2n v0 1m
+
+* Bay 3: Machine #2 24V expansion dock switched by q3 with 3A protection fuse
+XB3_RLY q3 v0 b3_bus b3_sw b3_nc RLY_12VDC_10A
+Rb3_nc b3_nc v0 100k
+XFUSE_B3 b3_sw b3p FUSE_3A
+Rb3_ret b3n v0 1m
+
+.ends HOMELAB

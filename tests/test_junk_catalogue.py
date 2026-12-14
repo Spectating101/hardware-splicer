@@ -16,6 +16,20 @@ def test_a_mapping_rover_comes_from_a_lidar_vacuum_and_a_phone():
     assert set(plan["donor_plan"][0]["covers"]) == {"lidar_2d", "drive_motors_encoded", "battery_pack"}
 
 
+def test_seed_homelab_bootstrap_comes_from_surplus_donors():
+    plan = lookup([
+        "linux_host",
+        "high_current_dc_12v",
+        "high_current_dc_24v",
+        "aluminum_frame",
+        "cooling_blower",
+        "camera",
+    ])
+    assert not plan["not_covered_by_junk"]
+    donors = {step["device"] for step in plan["donor_plan"]}
+    assert {"office-minipc-optiplex", "server-psu-12v", "printer-3d-broken", "server-rack-fans", "phone-android-cracked"} <= donors
+
+
 def test_every_capability_a_device_gives_is_declared_and_used():
     cat = catalogue()
     given = {c for d in cat["devices"] for c in d["gives"]}
