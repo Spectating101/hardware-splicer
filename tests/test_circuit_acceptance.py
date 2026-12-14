@@ -156,6 +156,15 @@ def test_the_toolbelt_tool_runs_scenarios_and_refuses_ideal_sources(tmp_path):
     assert tb.call("hs_circuit_acceptance", {"design": str(tmp_path / "none.cir"), "scenarios": []})["ok"] is False
 
 
+def test_check_reports_failing_bound_and_rejects_missing_comparator():
+    data = ca.parse_raw_ascii(RAW)
+    # v(a) is [0, 10, 20]: fails above=5 while passing below=25 -> measured must report failing min (0.0), not max (20.0)
+    res = ca.check(data, {"vector": "v(a)", "from_s": 0, "to_s": 2, "above": 5, "below": 25})
+    assert not res["ok"] and res["measured"] == 0.0
+    missing = ca.check(data, {"vector": "v(a)", "at_s": 1.0})
+    assert not missing["ok"] and "no comparator" in missing["why_failed"]
+
+
 def test_a_library_diode_on_a_d_line_is_told_to_use_an_x_line():
     text = ".subckt T a b\nD1 a b DIODE_1N4007\n.ends\n"
     problems = ca.lint_design(text)

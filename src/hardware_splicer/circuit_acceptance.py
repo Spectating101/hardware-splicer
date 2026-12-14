@@ -92,19 +92,40 @@ def check(data: dict[str, list[float]], expect: dict[str, Any]) -> dict[str, Any
     else:
         readings = _window(time, values, float(expect.get("from_s", 0)), float(expect.get("to_s", time[-1])))
     ok = True
+    measured: float | None = None
+    checked = False
     if "above" in expect:
-        worst = min(readings)
-        ok = ok and worst > float(expect["above"])
+        checked = True
+        low = min(readings)
+        passed = low > float(expect["above"])
+        if not passed or measured is None:
+            measured = low
+        ok = ok and passed
     if "below" in expect:
-        worst = max(readings)
-        ok = ok and worst < float(expect["below"])
+        checked = True
+        high = max(readings)
+        passed = high < float(expect["below"])
+        if (not passed and ok) or measured is None:
+            measured = high
+        ok = ok and passed
     if "abs_below" in expect:
-        worst = max(abs(r) for r in readings)
-        ok = ok and worst < float(expect["abs_below"])
+        checked = True
+        peak = max(abs(r) for r in readings)
+        passed = peak < float(expect["abs_below"])
+        if (not passed and ok) or measured is None:
+            measured = peak
+        ok = ok and passed
     if "peak_above" in expect:  # an AC quantity: its largest swing in the window
-        worst = max(abs(r) for r in readings)
-        ok = ok and worst > float(expect["peak_above"])
-    out.update(ok=bool(ok), measured=round(worst, 6))
+        checked = True
+        peak = max(abs(r) for r in readings)
+        passed = peak > float(expect["peak_above"])
+        if (not passed and ok) or measured is None:
+            measured = peak
+        ok = ok and passed
+    if not checked:
+        out.update(ok=False, measured=None, why_failed="expectation has no comparator (above, below, abs_below, peak_above)")
+        return out
+    out.update(ok=bool(ok), measured=round(measured, 6))
     return out
 
 
