@@ -349,13 +349,13 @@ def circuit_scenarios() -> list[dict]:
         return [{"vector": "i(vr1)", "from_s": 0.6, "to_s": 0.75, "peak_above": 0.9 * i_r, "why": "rectifier on before"},
                 {"vector": "i(vr1)", "from_s": 0.9, "to_s": 1.2, "abs_below": 0.5, "why": why}]
     return [
-        {"name": "controller enables rectifier and pump", "tran": {"step": "0.1m", "stop": 1.0}, "bench": bench(),
+        {"name": "controller enables rectifier and pump, stack at 82 °C", "tran": {"step": "0.1m", "stop": 1.0}, "bench": bench(),
          "expect": normal, "rated": True},
-        {"name": "emergency stop pressed", "tran": {"step": "0.1m", "stop": 1.2}, "bench": bench(estop=0.8),
+        {"name": "emergency stop pressed, stack at 82 °C", "tran": {"step": "0.1m", "stop": 1.2}, "bench": bench(estop=0.8),
          "expect": cut("the emergency stop cut the rectifier within 0.1 s"), "rated": False},
-        {"name": "hydrogen detector alarm", "tran": {"step": "0.1m", "stop": 1.2}, "bench": bench(h2=0.8),
+        {"name": "hydrogen detector alarm, stack at 82 °C", "tran": {"step": "0.1m", "stop": 1.2}, "bench": bench(h2=0.8),
          "expect": cut("the hydrogen alarm cut the rectifier within 0.1 s"), "rated": False},
-        {"name": "stack over-temperature", "tran": {"step": "0.1m", "stop": 1.2}, "bench": bench(hot=0.8),
+        {"name": "stack over-temperature, 82 then 90 °C at 0.8 s", "tran": {"step": "0.1m", "stop": 1.2}, "bench": bench(hot=0.8),
          "expect": cut("the over-temperature switch cut the rectifier within 0.1 s"), "rated": False},
     ]
 
