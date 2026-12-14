@@ -48,6 +48,7 @@ P_SET, P_TOL, DP_MAX, DEPRESS = 8.0, 0.5, 0.3, 0.5
 LEVEL_LL, LEVEL_LO, LEVEL_HI = 25.0, 40.0, 80.0
 CONC_LO, CONC_HI = 28.0, 33.0
 PUMP_MAX_S = 60.0
+PUMP_REST_S = 0.0                          # a pause shorter than this does not end a pump run (0: any pause)
 DELIVER_SHARE = 0.9
 ALARM_S = 2.0
 HOLD_BY_S = 200.0                          # the hydrogen side must be held at 8 bar by then, whether or not it got there
@@ -70,7 +71,7 @@ AIR_MAX = 0.01                             # no hydrogen made into a separator h
 K_CROSS = 3.2e-6                           # hydrogen crossing the diaphragm, mol/s per bar on the hydrogen side
 HTO_MAX = 2.0                              # % hydrogen in oxygen: half its lower flammable limit (4%)
 NO_FLOW_S = 2.0
-TRIP_S = {"leak": 1.0, "wire": 2.0, "circulation": 2.0, "crossover": 2.0, "low_low": 2.0}
+TRIP_S = {"leak": 1.0, "wire": 2.0, "circulation": 2.0, "crossover": 2.0, "low_low": 2.0, "estop": 1.0}
 CROSS_DAMAGED = 25.0                       # a damaged diaphragm lets this many times more hydrogen across
 LEAK_G_S = 2.0                             # the electrolyte loop leaking, g/s (the make-up pump adds 1 g/s)
 PRESS_S = 0.5                              # a door button held this long
@@ -124,6 +125,7 @@ class Electrolyser:
         self.air = AIR_V_MOL
         self.h2_in_o2 = 0.0                     # mol of hydrogen that has crossed into the oxygen separator
         self.cool_on = False
+        self.safe = True                        # the hardwired safety latch (K_SAFE), reset at power-up
         self.log: list[tuple] = []
 
     @property
@@ -147,11 +149,19 @@ class Electrolyser:
         self.cool_on = o.get("cooling_valve", 0) > 0.5     # a solenoid: open or shut
         purge = o.get("n2_purge", 0) > 0.5
         en = o.get("rectifier_enable", 0) > 0.5
-        target = I_MAX * min(max(o.get("current_setpoint", 0.0), 0.0), 1.0) if en else 0.0
+        # the safety chain: the emergency stop (held from press to release), the hydrogen detector's relay and the
+        # 85 °C switch open it; it stays open until the door reset is pressed with all three closed again
+        held = any(a <= t < b for a, b in sc.get("estop", []))
+        cause = held or self.lel >= 25.0 or self.temp >= T_MAX
+        if cause:
+            self.safe = False
+        elif not self.safe and any(x <= t < x + PRESS_S for x in sc.get("door_reset", [])):
+            self.safe = True
+        target = I_MAX * min(max(o.get("current_setpoint", 0.0), 0.0), 1.0) if en and self.safe else 0.0
         sub = 4
         h = dt / sub
         for _ in range(sub):
-            self.i += (target - self.i) * min(1.0, h / (0.2 if en else 0.05))
+            self.i += (target - self.i) * min(1.0, h / (0.2 if en and self.safe else 0.05))
             for k in VALVES:
                 self.pos[k] += (cmd[k] - self.pos[k]) * min(1.0, h / POSITIONER_S)
             i = max(self.i, 0.0)
@@ -182,7 +192,9 @@ class Electrolyser:
             self.delivered += h * out
             self.water -= h * n_h2 * H2O_PER_MOL_H2
             if not (sc.get("water_fails") is not None and t >= sc["water_fails"]):
-                self.water += h * PUMP_G_S / 1000 * min(max(o.get("makeup_pump", 0.0), 0.0), 1.0)
+                slow = sc.get("water_slow")             # (from, share): the supply gives only a share of its flow
+                share = slow[1] if slow and t >= slow[0] else 1.0
+                self.water += h * share * PUMP_G_S / 1000 * min(max(o.get("makeup_pump", 0.0), 0.0), 1.0)
             if sc.get("electrolyte_leak_at") is not None and t >= sc["electrolyte_leak_at"] and self.level > 0.0:
                 # the electrolyte itself leaves, water and KOH together, until the separator has drained down to
                 # the leak at the bottom of the level gauge's span
@@ -191,6 +203,8 @@ class Electrolyser:
                 self.water, self.koh = max(0.0, self.water - lost * w), max(0.0, self.koh - lost * (1 - w))
         if sc.get("leak_at") is not None and t >= sc["leak_at"]:
             self.lel = min(40.0, 8.0 * (t - sc["leak_at"])) * min(1.0, self.ph2 / 2 + 0.2)
+            if sc.get("leak_ends") is not None and t >= sc["leak_ends"]:   # the leak is found and the air clears
+                self.lel = max(0.0, 40.0 - 4.0 * (t - sc["leak_ends"]))
         total = (self.ph2 + 1.013) * 1e5 * V_H2 / (8.314 * (self.temp + 273.15))
         air_share = min(self.air / total, 1.0)
         n_o2 = N_CELLS * max(self.i, 0.0) / (4 * F)
@@ -205,10 +219,15 @@ class Electrolyser:
                   "concentration": self._volts("concentration", self.conc), "h2_detector": self._volts("h2_detector", self.lel),
                   "hto": self._volts("hto", hto)}
         if sc.get("wire") and t >= sc["wire"][1]:
-            analog[sc["wire"][0]] = 0.0                 # an open 4-20 mA loop reads 0 V, below its 1 V live zero
+            # an open 4-20 mA loop reads 0 V; a transmitter that has failed drives its loop low, below 3.6 mA
+            # (NAMUR NE 43), here 3.2 mA: 0.8 V, under the 1 V live zero
+            analog[sc["wire"][0]] = sc.get("wire_volts", 0.0)
+        if t < sc.get("boot_s", 0.0):
+            analog = {k: 0.0 for k in analog}           # the transmitters are still starting after power-on
         door = {k: int(any(t0 <= t < t0 + PRESS_S for t0, b in sc.get("door", []) if b == k))
                 for k in ("start_button", "stop_button")}
-        return {"analog": analog, "digital": {"low_low_level": int(self.level > LEVEL_LL), "flow_ok": int(flow), **door}}
+        return {"analog": analog, "digital": {"low_low_level": int(self.level > LEVEL_LL), "flow_ok": int(flow),
+                                              "safety_ok": int(self.safe), **door}}
 
     def _k_cross(self, t: float) -> float:
         at = self.sc.get("crossover_at")
@@ -227,7 +246,8 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
         later = [x for x, ln in sc["script"] if x > ts and (ln.startswith("SET LOAD") or ln == "STOP")]
         onset = [x for x in (sc.get("cooling_fails"), sc.get("water_fails"), sc.get("leak_at"), sc.get("crossover_at"),
                              sc.get("electrolyte_leak_at"), sc.get("circulation_fails"),
-                             (sc.get("wire") or (None, None))[1], *(sc.get("power_cuts") or [])) if x is not None]
+                             (sc.get("wire") or (None, None))[1], (sc.get("estop") or [(None,)])[0][0],
+                             *(sc.get("power_cuts") or [])) if x is not None]
         at = min(later + [x for x in onset if x > ts] + [sc["seconds"]]) - 1.0
         r = next((r for r in log if r[0] >= at), None)
         before = next((x for x in log if x[0] >= at - 10.0), None)
@@ -254,13 +274,14 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
     ll_t = (next((r[0] for r in log if r[0] >= sc["electrolyte_leak_at"] and r[T["level"]] <= LEVEL_LL), None)
             if sc.get("electrolyte_leak_at") is not None else None)
     trips = {"leak": leak_t, "wire": (sc.get("wire") or (None, None))[1], "circulation": sc.get("circulation_fails"),
-             "crossover": cross_t, "low_low": ll_t}
+             "crossover": cross_t, "low_low": ll_t, "estop": (sc.get("estop") or [(None,)])[0][0]}
     trips = {k: v for k, v in trips.items() if v is not None}
     trip_words = {"leak": "hydrogen reached 25% LEL in the enclosure",
                   "wire": f"{WIRE_WORDS.get((sc.get('wire') or ('',))[0], 'a transmitter')}'s wire broke",
                   "circulation": "the electrolyte circulation stopped",
                   "crossover": f"hydrogen in the oxygen separator reached {HTO_MAX:g}%",
-                  "low_low": "the level reached the low-low switch"}
+                  "low_low": "the level reached the low-low switch",
+                  "estop": "the emergency stop was pressed (the safety relay dropped)"}
     cut_t = min(sc.get("power_cuts") or [], default=None)
     emergency_t = min(trips.values(), default=None)
     stop_t = sc.get("stop_at")
@@ -359,14 +380,18 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
             flag("coolops", f"t={cool_ops[k]:.0f}s: the cooling-water solenoid operated {len(busy)} times in a minute "
                             f"(at most {COOL_OPS_PER_MIN}: it is an on/off valve; its coil and seat wear)")
             break
-    on_since = None
+    on_since, off_since = None, None
     for r in log:
         if r[T["pump"]]:
             on_since = r[0] if on_since is None else on_since
+            off_since = None
             if r[0] - on_since > PUMP_MAX_S:
-                flag("pump", f"t={r[0]:.0f}s: the make-up pump has run {PUMP_MAX_S:g} s at a stretch")
+                rest = f" (a pause shorter than {PUMP_REST_S:g} s does not end it)" if PUMP_REST_S else ""
+                flag("pump", f"t={r[0]:.0f}s: the make-up pump has run {PUMP_MAX_S:g} s at a stretch{rest}")
         else:
-            on_since = None
+            off_since = r[0] if off_since is None else off_since
+            if r[0] - off_since >= PUMP_REST_S:
+                on_since = None
     delivered_rep = []
     for t0, t1, load in sc.get("steady", []):
         a = next(r for r in log if r[0] >= t0)
@@ -378,19 +403,23 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
             fails.append(f"from {t0:.0f} to {t1:.0f} s at {load}% load only {made / want:.0%} of the hydrogen the set "
                          f"load makes was delivered (at least {DELIVER_SHARE:.0%})")
     last = log[-1]
-    if end_t is not None or fault_t is not None:
+    back_t = sc.get("recovers_at")              # the operator has reset the fault: the stack may run again after this
+    if (end_t is not None or fault_t is not None) and back_t is None:
         if last[T["en"]] or last[T["i"]] > 1.0 or last[T["ph2"]] > 0.5 or last[T["po2"]] > 0.5:
             fails.append(f"at the end ({last[0]:.0f} s) the rectifier is {'enabled' if last[T['en']] else 'off'} at "
                          f"{last[T['i']]:.1f} A, hydrogen {last[T['ph2']]:.2f} bar, oxygen {last[T['po2']]:.2f} bar: "
                          f"after a stop or an emergency it must end disabled, at zero current, both sides below 0.5 bar")
     for key, t0 in trips.items():
-        late = [r for r in log if t0 + TRIP_S[key] <= r[0] and (r[T["en"]] or r[T["i"]] > 5)]
+        late = [r for r in log if t0 + TRIP_S[key] <= r[0] < (back_t or 1e9) and (r[T["en"]] or r[T["i"]] > 5)]
         if late:
             fails.append(f"{trip_words[key]} at {t0:.0f} s but the rectifier was on at {late[0][0]:.1f} s (off within "
                          f"{TRIP_S[key]:g} s, and it must not restart on its own)")
-        if not all(r[T["alarm"]] for r in log if r[0] >= t0 + ALARM_S):
+        if not all(r[T["alarm"]] for r in log if t0 + ALARM_S <= r[0] < (back_t or 1e9)):
             fails.append(f"{trip_words[key]} at {t0:.0f} s but the alarm was not on within {ALARM_S:g} s and kept on")
-    if fault_t is not None:
+    if back_t is not None and not any(r[T["i"]] > 50.0 for r in log if r[0] >= back_t):
+        fails.append(f"after the fault was reset at {back_t:g} s and START given, the stack did not come back to load "
+                     f"(above 50 A by {sc['seconds']:.0f} s)")
+    if fault_t is not None and back_t is None:
         if not last[T["alarm"]]:
             fails.append("the fault in this scenario did not leave the alarm on at the end")
     if cut_t is not None:
@@ -409,7 +438,8 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
             fails.append(f"after the power failure, START at {back:.0f} s did not bring the stack back to load "
                          f"(above 50 A by {sc['seconds']:.0f} s)")
     first_fault = min([x for x in (fault_t, cut_t) if x is not None], default=sc["seconds"])
-    false = next((r[0] for r in log if 1.0 < r[0] < first_fault and r[T["alarm"]]), None)
+    false = next((r[0] for r in log if 1.0 + sc.get("boot_s", 0.0) + ALARM_S * bool(sc.get("boot_s")) < r[0] < first_fault
+                  and r[T["alarm"]]), None)
     if false is not None:
         fails.append(f"t={false:.0f}s: the alarm is on with no fault")
     rep = {"max_temp": round(max(r[2] for r in log), 1), "max_h2_bar": round(max(r[3] for r in log), 2),
