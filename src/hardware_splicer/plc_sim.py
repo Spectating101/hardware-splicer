@@ -1,0 +1,198 @@
+"""Run an IEC 61131-3 PLC program (structured text) in closed loop with a plant model, in simulated time.
+
+The program is compiled by matiec's ``iec2c`` (the compiler OpenPLC and Beremiz use; GPL, run as a separate program
+from ``HARDWARE_SPLICER_MATIEC``) and linked with HS's harness (``data/plc_harness.c``), which owns the PLC's clock:
+every task tick runs when the simulated time reaches it, so a 10-minute scenario takes seconds, and timers (TON, TOF,
+TP) count simulated time.
+
+The spec mirrors ``firmware_sim``'s plant link::
+
+    {"program": "plc/main.st", "controller": "mitsubishi_fx5u_32mr", "seconds": 300.0,
+     "power_cuts": [170.0], "hmi": [[100.0, "MW0", 300]],
+     "plant": {"dt_s": 0.02, "model": obj,
+               "outputs": {"pump1": "%QX0.0"}, "analog": {"pressure": "%IW0"}, "digital": {"ok1": "%IX0.0"}}}
+
+Every ``dt_s`` HS calls ``obj.step(t, {"pump1": 0 or 1})`` and ``obj`` answers ``{"analog": {name: volts},
+"digital": {name: 0 or 1}}``. An analog input reads as the catalogue says the PLC's input does (the FX5U's built-in
+input reads 0-10 V as 0-4000, clipped). ``hmi`` writes a value into a memory word at a time, as an operator panel
+would. A power cut restarts the PLC from cold: memory words and bits (%M) are kept, as in a latched area; everything
+else, outputs included, starts over. ``memory`` in the result logs each %M variable whenever it changes.
+
+What is simulated is the program's logic and timing on the PLC's I/O, not the PLC's scan time, its I/O filter delays,
+or the vendor's dialect: a program that passes here must still be entered in the vendor's software (GX Works3,
+ISPSoft) and checked there.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import select
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+
+HARNESS = Path(__file__).with_name("data") / "plc_harness.c"
+CONTROLLERS = Path(__file__).with_name("data") / "controllers.json"
+CACHE = Path(os.environ.get("HARDWARE_SPLICER_TMP_ROOT", Path.home() / ".cache" / "hardware-splicer")) / "plc-sim"
+SCAN_TIMEOUT_S = 5.0
+LOCATION = re.compile(r"%([IQM])([XBWDL]?)(\d+(?:\.\d+)*)$")
+
+
+def matiec() -> Path | None:
+    """The matiec source/build folder: ``HARDWARE_SPLICER_MATIEC`` (holding ``build-make/bin/iec2c`` and ``lib/``)."""
+    root = os.environ.get("HARDWARE_SPLICER_MATIEC")
+    if not root:
+        return None
+    p = Path(root)
+    return p if (p / "build-make" / "bin" / "iec2c").is_file() and (p / "lib" / "C").is_dir() else None
+
+
+def controller(catalog_id: str) -> dict[str, Any] | None:
+    c = json.loads(CONTROLLERS.read_text(encoding="utf-8")).get("plcs", {}).get(str(catalog_id))
+    return c
+
+
+def location_name(loc: str) -> str | None:
+    """``%IX0.1`` -> ``IX0_1``, the harness's name for it; None if it is not a direct address."""
+    m = LOCATION.match(str(loc).strip().upper())
+    if not m:
+        return None
+    return f"{m.group(1)}{m.group(2) or 'X'}{m.group(3).replace('.', '_')}"
+
+
+def build(program: Path) -> tuple[Path | None, list[str]]:
+    """Compile ``program`` (one .st file) into a harness executable; cached by the program's and harness's text."""
+    root = matiec()
+    if root is None:
+        return None, ["matiec is not installed: set HARDWARE_SPLICER_MATIEC (see tools.env)"]
+    if not shutil.which("gcc"):
+        return None, ["gcc is not installed"]
+    text = program.read_text(encoding="utf-8", errors="replace")
+    key = hashlib.sha256(text.encode() + HARNESS.read_bytes()).hexdigest()[:16]
+    exe = CACHE / key / "plc"
+    if exe.is_file():
+        return exe, []
+    work = Path(tempfile.mkdtemp(prefix="plc_", dir=CACHE.parent if CACHE.parent.is_dir() else None))
+    try:
+        (work / "program.st").write_text(text, encoding="utf-8")
+        r = subprocess.run([str(root / "build-make" / "bin" / "iec2c"), "-I", str(root / "lib"), "program.st"],
+                           cwd=work, capture_output=True, text=True, timeout=120)
+        if r.returncode != 0:
+            return None, ["the IEC compiler (matiec) refused the program: " + (r.stdout + r.stderr).strip()[-1500:]]
+        sources = [p.name for p in work.glob("*.c") if p.name != "POUS.c"]
+        r = subprocess.run(["gcc", "-O1", "-w", "-I", ".", "-I", str(root / "lib" / "C"), "-o", "plc", str(HARNESS),
+                            *sources, "-lm"], cwd=work, capture_output=True, text=True, timeout=180)
+        if r.returncode != 0:
+            return None, ["the compiled program did not build: " + (r.stdout + r.stderr).strip()[-1500:]]
+        exe.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(work / "plc", exe)
+        return exe, []
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+class _Plc:
+    def __init__(self, exe: Path):
+        self.p = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+
+    def ask(self, line: str) -> dict[str, float]:
+        assert self.p.stdin and self.p.stdout
+        self.p.stdin.write(line + "\n")
+        self.p.stdin.flush()
+        ready, _, _ = select.select([self.p.stdout], [], [], SCAN_TIMEOUT_S)
+        if not ready:
+            raise TimeoutError("a scan did not finish within 5 s of real time (an endless loop; a PLC's watchdog "
+                               "would stop the CPU)")
+        out = self.p.stdout.readline()
+        if not out.startswith("O"):
+            raise RuntimeError(f"the PLC stopped: {out.strip()[:200] or 'no answer'}")
+        vals = {}
+        for tok in out.split()[1:]:
+            k, _, v = tok.partition("=")
+            vals[k] = float(v)
+        return vals
+
+    def close(self) -> None:
+        try:
+            if self.p.stdin:
+                self.p.stdin.write("Q\n")
+                self.p.stdin.flush()
+            self.p.wait(timeout=2)
+        except Exception:
+            self.p.kill()
+
+
+def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
+    base = Path(base or ".")
+    problems: list[str] = []
+    program = base / str(spec.get("program", ""))
+    if not program.is_file():
+        return {"ok": False, "problems": [f"program {spec.get('program')} not found"]}
+    plc = controller(spec.get("controller", ""))
+    if plc is None:
+        return {"ok": False, "problems": [f"controller {spec.get('controller')!r} is not a PLC in HS's catalogue"]}
+    link = spec.get("plant") or {}
+    names: dict[str, dict[str, str]] = {}
+    for group, prefix in (("outputs", "Q"), ("analog", "I"), ("digital", "I")):
+        names[group] = {}
+        for k, loc in (link.get(group) or {}).items():
+            n = location_name(loc)
+            want = "W" if group == "analog" else "X"
+            if n is None or n[0] != prefix or (group != "outputs" and n[1] != want):
+                problems.append(f"plant.{group}.{k}: {loc!r} is not a {prefix}{want if group != 'outputs' else ''} "
+                                f"address like %{prefix}{'W0' if group == 'analog' else 'X0.0'}")
+                continue
+            names[group][k] = n
+    for group, kind in (("outputs", "digital_out"), ("digital", "digital_in"), ("analog", "analog_in")):
+        for k, n in names[group].items():
+            parts = [int(x) for x in re.findall(r"\d+", n)]
+            index = parts[0] * 8 + parts[1] if len(parts) == 2 else parts[0]
+            if index >= plc[kind]["count"]:
+                problems.append(f"plant.{group}.{k}: {n} is beyond the {plc[kind]['count']} {kind.replace('_', ' ')} "
+                                f"points of {spec.get('controller')} ({plc[kind]['terminals']})")
+    if problems:
+        return {"ok": False, "problems": problems}
+    exe, problems = build(program)
+    if exe is None:
+        return {"ok": False, "problems": problems}
+    ai = plc["analog_in"]
+    counts, full = float(ai["counts"]), float(ai["full_scale_v"])
+    dt, seconds, model = float(link["dt_s"]), float(spec["seconds"]), link["model"]
+    cuts = sorted(float(t) for t in spec.get("power_cuts") or [])
+    hmi = sorted((float(t), location_name(loc) or str(loc), v) for t, loc, v in spec.get("hmi") or [])
+    memory: list[list] = []
+    proc = _Plc(exe)
+    try:
+        out = proc.ask("S 0")
+        last_m = {k: v for k, v in out.items() if k.startswith("M")}
+        steps = int(round(seconds / dt))
+        for k in range(steps):
+            t = k * dt
+            while cuts and cuts[0] <= t:
+                cuts.pop(0)
+                out = proc.ask("P")
+            outs = {name: out.get(loc, 0.0) for name, loc in names["outputs"].items()}
+            seen = model.step(t, outs)
+            sets = []
+            for name, loc in names["analog"].items():
+                v = float((seen.get("analog") or {}).get(name, 0.0))
+                sets.append(f"{loc}={max(0.0, min(counts, round(v / full * counts))):.0f}")
+            for name, loc in names["digital"].items():
+                sets.append(f"{loc}={1 if (seen.get('digital') or {}).get(name) else 0}")
+            while hmi and hmi[0][0] <= t:
+                _, loc, v = hmi.pop(0)
+                sets.append(f"{loc}={v}")
+            out = proc.ask(f"S {int(round((t + dt) * 1e9))} " + " ".join(sets))
+            m = {k2: v for k2, v in out.items() if k2.startswith("M")}
+            if m != last_m:
+                memory.append([round(t + dt, 3), {k2: v for k2, v in m.items() if last_m.get(k2) != v}])
+                last_m = m
+    except (TimeoutError, RuntimeError, BrokenPipeError) as exc:
+        return {"ok": False, "problems": [str(exc)], "memory": memory}
+    finally:
+        proc.close()
+    return {"ok": True, "problems": [], "seconds": seconds, "memory": memory, "controller": spec.get("controller")}

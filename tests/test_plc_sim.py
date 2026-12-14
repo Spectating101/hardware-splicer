@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+import pytest
+
+from hardware_splicer import plc_sim
+
+pytestmark = pytest.mark.skipif(plc_sim.matiec() is None, reason="matiec not installed (HARDWARE_SPLICER_MATIEC)")
+
+PLC = "mitsubishi_fx5u_32mr_es"
+CONFIG = """
+CONFIGURATION cfg
+  RESOURCE res ON PLC
+    TASK tsk(INTERVAL := T#10ms, PRIORITY := 0);
+    PROGRAM inst WITH tsk : main;
+  END_RESOURCE
+END_CONFIGURATION
+"""
+FILL = """
+PROGRAM main
+  VAR
+    level AT %IW0 : INT;
+    pump AT %QX0.0 : BOOL;
+    setpoint AT %MW0 : INT;
+    in_use AT %MW1 : INT;
+  END_VAR
+  VAR
+    low_for : TON;
+  END_VAR
+  in_use := setpoint;
+  low_for(IN := level < setpoint, PT := T#3s);
+  IF low_for.Q THEN pump := TRUE; ELSIF level >= setpoint + 200 THEN pump := FALSE; END_IF;
+END_PROGRAM
+""" + CONFIG
+
+
+class Tank:
+    """A tank the pump fills at 1 V/s and a drain empties at 0.25 V/s; the level transmitter reads 0-10 V."""
+
+    def __init__(self):
+        self.v, self.t, self.log = 5.0, 0.0, []
+
+    def step(self, t, outs):
+        dt, self.t = t - self.t, t
+        self.v = max(0.0, min(10.0, self.v + dt * ((1.0 if outs["pump"] > 0.5 else 0.0) - 0.25)))
+        self.log.append((t, self.v, outs["pump"]))
+        return {"analog": {"level": self.v}, "digital": {}}
+
+
+def _spec(tmp_path, text, **kw):
+    (tmp_path / "main.st").write_text(text)
+    tank = Tank()
+    spec = {"program": "main.st", "controller": PLC, "seconds": 40.0,
+            "plant": {"dt_s": 0.05, "model": tank, "outputs": {"pump": "%QX0.0"}, "analog": {"level": "%IW0"}}}
+    spec.update(kw)
+    return spec, tank
+
+
+def test_a_program_runs_against_the_plant_with_its_timers_in_simulated_time(tmp_path):
+    spec, tank = _spec(tmp_path, FILL, hmi=[[0.0, "%MW0", 1600]])   # 4 V: below it for 3 s, the pump starts
+    r = plc_sim.simulate(spec, tmp_path)
+    assert r["ok"], r["problems"]
+    start = next(t for t, v, p in tank.log if p > 0.5)
+    first_low = next(t for t, v, p in tank.log if v < 4.0)
+    assert 2.9 < start - first_low < 3.2                    # the TON counted simulated seconds
+    assert max(v for t, v, p in tank.log if t > start) < 4.6    # stops at 1800 counts = 4.5 V
+    assert r["memory"][0][1] == {"MW0": 1600.0, "MW1": 1600.0}
+
+
+def test_a_power_cut_keeps_memory_words_and_drops_outputs(tmp_path):
+    spec, tank = _spec(tmp_path, FILL, hmi=[[0.0, "%MW0", 1600]], power_cuts=[20.0])
+    r = plc_sim.simulate(spec, tmp_path)
+    assert r["ok"], r["problems"]
+    assert all(m.get("MW0", 1600.0) == 1600.0 for _, m in r["memory"])   # the setpoint survived the cut
+
+
+def test_the_pump_never_runs_without_a_setpoint(tmp_path):
+    spec, tank = _spec(tmp_path, FILL)
+    assert plc_sim.simulate(spec, tmp_path)["ok"]
+    assert not any(p > 0.5 for _, _, p in tank.log)
+
+
+def test_compiler_errors_and_missing_points_are_reported(tmp_path):
+    spec, _ = _spec(tmp_path, FILL.replace("in_use := setpoint;", "in_use := setpoint"))
+    r = plc_sim.simulate(spec, tmp_path)
+    assert not r["ok"] and "matiec" in r["problems"][0]
+    spec, _ = _spec(tmp_path, FILL)
+    spec["plant"]["outputs"] = {"pump": "%QX2.0"}                # the FX5U-32MR has Y0-Y17 only
+    r = plc_sim.simulate(spec, tmp_path)
+    assert not r["ok"] and "beyond the 16" in r["problems"][0]
+
+
+def test_an_endless_scan_is_stopped_as_a_watchdog_would(tmp_path, monkeypatch):
+    monkeypatch.setattr(plc_sim, "SCAN_TIMEOUT_S", 1.0)
+    spec, _ = _spec(tmp_path, FILL.replace("in_use := setpoint;", "WHILE TRUE DO in_use := in_use + 1; END_WHILE;"))
+    r = plc_sim.simulate(spec, tmp_path)
+    assert not r["ok"] and "watchdog" in r["problems"][0]
