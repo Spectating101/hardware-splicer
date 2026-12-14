@@ -100,7 +100,7 @@ def test_a_bipolar_analog_input_reads_as_the_catalogue_says(tmp_path):
     spec, tank = _spec(tmp_path, FILL, hmi=[[0.0, "%MW0", 800]])   # Delta: 4 V reads 800 of -2000..+2000 at +-10 V
     spec["controller"] = "delta_dvp20ex200r"
     r = plc_sim.simulate(spec, tmp_path)
-    assert r["ok"], r["problems"]
+    assert r["problems"] == [p for p in r["problems"] if "not structured text" in p], r["problems"]
     start = next(t for t, v, p in tank.log if p > 0.5)
     first_low = next(t for t, v, p in tank.log if v < 4.0)
     assert 2.9 < start - first_low < 3.2
@@ -120,7 +120,7 @@ def test_a_module_adds_analog_channels_after_the_cpus_own(tmp_path):
     tank.step = lambda t, outs: (seen.append(outs.get("gauge")), step(t, outs))[1]
     spec["plant"]["outputs"]["gauge"] = "%QW2"
     r = plc_sim.simulate(spec, tmp_path)
-    assert r["ok"], r["problems"]
+    assert r["problems"] == [p for p in r["problems"] if "not structured text" in p], r["problems"]
     assert abs(seen[-1] - tank.log[-2][1]) < 0.01            # the module's output gives back the volts its input read
     start = next(t for t, v, p in tank.log if p > 0.5)
     first_low = next(t for t, v, p in tank.log if v < 4.0)
@@ -150,3 +150,14 @@ def test_a_panel_setting_must_live_in_a_latched_register():
     assert "name the PLC register" in fails[0]
     fails, note = plc_sim.latch_failures(plc_sim.controller("mitsubishi_fx5u_32mr_es"), {"load_set": "D1"}, keep)
     assert fails == [] and "unchecked" in note
+
+
+def test_a_plc_whose_software_takes_no_structured_text_fails_after_the_run(tmp_path):
+    spec, tank = _spec(tmp_path, FILL, hmi=[[0.0, "%MW0", 800]])
+    assert plc_sim.simulate(spec, tmp_path)["ok"]                    # the FX5U's GX Works3 takes ST
+    spec["controller"] = "delta_dvp20ex200r"                         # ISPSoft: LD and SFC only on a DVP-EX2
+    tank.log.clear()
+    r = plc_sim.simulate(spec, tmp_path)
+    assert not r["ok"] and len(r["problems"]) == 1
+    assert "takes only LD, SFC, not structured text" in r["problems"][0]
+    assert tank.log and "memory" in r                                # the logic was still run and checked

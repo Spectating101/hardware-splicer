@@ -192,6 +192,13 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     plc = controller(spec.get("controller", ""))
     if plc is None:
         return {"ok": False, "problems": [f"controller {spec.get('controller')!r} is not a PLC in HS's catalogue"]}
+    langs = plc.get("program_languages")
+    unloadable = []   # reported after the run, so the program's logic is still checked
+    if langs is not None and "ST" not in langs:
+        unloadable.append(f"{spec.get('controller')}'s programming software takes only {', '.join(langs)}, not structured "
+                        "text: this program could be simulated but not loaded into the PLC (a text program written as "
+                        "IEC SFC steps does not help: the vendor's SFC is drawn in its editor, not read from text); "
+                        "choose a PLC whose software takes ST")
     mods = []
     for mid in spec.get("modules") or []:
         m = module(mid)
@@ -224,10 +231,10 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
                 problems.append(f"plant.{group}.{k}: {n} is beyond the {have} {kind} points of "
                                 f"{spec.get('controller')}{' with its modules' if mods and n[1] == 'W' else ''} ({what})")
     if problems:
-        return {"ok": False, "problems": problems}
+        return {"ok": False, "problems": problems + unloadable}
     exe, problems = build(program)
     if exe is None:
-        return {"ok": False, "problems": problems}
+        return {"ok": False, "problems": problems + unloadable}
     dt, seconds, model = float(link["dt_s"]), float(spec["seconds"]), link["model"]
     cuts = sorted(float(t) for t in spec.get("power_cuts") or [])
     hmi = sorted((float(t), location_name(loc) or str(loc), v) for t, loc, v in spec.get("hmi") or [])
@@ -261,7 +268,8 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
                 memory.append([round(t + dt, 3), {k2: v for k2, v in m.items() if last_m.get(k2) != v}])
                 last_m = m
     except (TimeoutError, RuntimeError, BrokenPipeError) as exc:
-        return {"ok": False, "problems": [str(exc)], "memory": memory}
+        return {"ok": False, "problems": [str(exc), *unloadable], "memory": memory}
     finally:
         proc.close()
-    return {"ok": True, "problems": [], "seconds": seconds, "memory": memory, "controller": spec.get("controller")}
+    return {"ok": not unloadable, "problems": unloadable, "seconds": seconds, "memory": memory,
+            "controller": spec.get("controller")}
