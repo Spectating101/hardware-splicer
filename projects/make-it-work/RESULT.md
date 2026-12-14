@@ -166,7 +166,7 @@ The final design passes 5/5 program scenarios (3.53–4.52 bar on the working da
 4/4 panel scenarios. Quote NT$28,140 including tax: parts NT$17,200 and 16 h of labour, 12 months warranty.
 
 Economic finding: the client's NT$30,000 holds only with lower-cost switchgear. On Schneider the same panel costs about
-NT$42,000. Rounds 1 to 5 and 6 to 8 took 3 h of designer time on the owner's flat-rate agy.
+NT$42,000. The nine designer rounds (one stalled on the file-listing gap) took about 40 minutes of designer time on the owner's flat-rate agy.
 
 One weakness is left in place. The transmitter's 0.96–4.8 V sits on a 0–26.4 V input. The designer picked that range
 when the suite still wrongly demanded 0–5 V, and it uses about 150 of 1023 counts (about 0.04 bar a count). That is
