@@ -120,7 +120,8 @@ def size(spec: dict[str, Any]) -> dict[str, Any]:
             problems.append("ball screw: give the nut's dynamic load rating Ca_n")
     elif kind == "trapezoidal":
         thread = sc.get("thread", "trapezoidal")
-        d2 = float(sc.get("pitch_d_mm") or (float(sc["nominal_d_mm"]) - 0.5 * float(sc.get("pitch_mm", lead))))
+        pitch = float(sc.get("pitch_mm", lead / max(int(sc.get("starts", 1)), 1)))
+        d2 = float(sc.get("pitch_d_mm") or (float(sc["nominal_d_mm"]) - 0.5 * pitch))
         mu = float(sc.get("friction", DEFAULTS["friction"]))
         mu_low = float(sc.get("friction_low", DEFAULTS["friction_low"]))
         lam, phi = _screw_angles(lead, d2, mu, thread)
@@ -128,7 +129,6 @@ def size(spec: dict[str, Any]) -> dict[str, Any]:
         eta = math.tan(lam) / math.tan(lam + phi)
         self_locking = lam < phi_low
         eta_back = 0.0 if self_locking else math.tan(lam - phi_low) / math.tan(lam)
-        pitch = float(sc.get("pitch_mm", lead / max(int(sc.get("starts", 1)), 1)))
         if sc.get("nut_length_mm"):
             turns = float(sc["nut_length_mm"]) / pitch
             pressure = design_load / (math.pi * d2 * 0.5 * pitch * turns)
