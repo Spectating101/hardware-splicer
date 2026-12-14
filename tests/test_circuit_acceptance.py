@@ -156,6 +156,16 @@ def test_the_toolbelt_tool_runs_scenarios_and_refuses_ideal_sources(tmp_path):
     assert tb.call("hs_circuit_acceptance", {"design": str(tmp_path / "none.cir"), "scenarios": []})["ok"] is False
 
 
+def test_lint_blocks_world_model_shadowing_dot_commands_and_continuation_smuggling():
+    text = (".subckt MPCB_3P_6A3 l1 l2 l3 t1 t2 t3 x1 x2\nR1 l1 t1 1m\n.ends\n"
+            ".model FAKE D\n.ic v(a)=24\n.subckt TOP a b\nX1 a b\n+ NO_SUCH_CONT\n.ends\n")
+    problems = ca.lint_design(text)
+    assert any("redefines a world-model part" in p for p in problems)
+    assert any("'.model' is not allowed" in p for p in problems)
+    assert any("'.ic' is not allowed" in p for p in problems)
+    assert any("NO_SUCH_CONT" in p for p in problems)
+
+
 def test_check_reports_failing_bound_and_rejects_missing_comparator():
     data = ca.parse_raw_ascii(RAW)
     # v(a) is [0, 10, 20]: fails above=5 while passing below=25 -> measured must report failing min (0.0), not max (20.0)

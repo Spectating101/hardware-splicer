@@ -175,18 +175,51 @@ def apply_rules(data: dict[str, list[float]], rules: list[dict[str, Any]]) -> li
 
 
 ALLOWED_ELEMENTS = "RCLDX"  # resistors, capacitors, inductors, diodes, and subcircuits (world models or the design's own)
+ALLOWED_DOT_COMMANDS = {".subckt", ".ends"}
+
+
+def _join_continuations(text: str) -> list[tuple[int, str]]:
+    """Join SPICE '+' continuation lines onto the preceding logical line, keeping the starting line number."""
+    logical: list[tuple[int, str]] = []
+    for n, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("*"):
+            continue
+        if line.startswith("+"):
+            if logical:
+                prev_n, prev = logical[-1]
+                logical[-1] = (prev_n, prev + " " + line[1:].strip())
+            else:
+                logical.append((n, line))
+        else:
+            logical.append((n, line))
+    return logical
 
 
 def lint_design(text: str, library: Path | str = WORLD_LIB, allowed: str = ALLOWED_ELEMENTS) -> list[str]:
     """Problems with a design netlist that would make its simulation say nothing about the bought parts: an element
-    outside ``allowed`` (an ideal source, behavioural source or bare switch can do anything), a subcircuit that is
-    neither a world model nor defined in the design, a diode on a model the library does not give."""
+    outside ``allowed`` (an ideal source, behavioural source or bare switch can do anything), a dot-command other than
+    ``.subckt``/``.ends`` (``.model``, ``.ic``, ``.include``, ``.control``), a subcircuit shadowing a world model or
+    naming one that does not exist, or a diode on a model the library does not give."""
     lib_names = {m.group(1).upper() for m in re.finditer(r"^\.subckt\s+(\S+)", Path(library).read_text(), re.M | re.I)}
-    own = {m.group(1).upper() for m in re.finditer(r"^\.subckt\s+(\S+)", text, re.M | re.I)}
+    logical = _join_continuations(text)
+    own: set[str] = set()
     problems = []
-    for n, raw in enumerate(text.splitlines(), 1):
-        line = raw.strip()
-        if not line or line[0] in "*." or line.startswith("+"):
+    for n, line in logical:
+        if not line.startswith("."):
+            continue
+        words = line.split()
+        cmd = words[0].lower()
+        if cmd not in ALLOWED_DOT_COMMANDS:
+            problems.append(f"line {n}: '{words[0]}' is not allowed in a design (only .subckt and .ends)")
+        elif cmd == ".subckt" and len(words) >= 2:
+            name = words[1].upper()
+            if name in lib_names:
+                problems.append(f"line {n}: .subckt '{words[1]}' redefines a world-model part")
+            else:
+                own.add(name)
+    for n, line in logical:
+        if line.startswith("."):
             continue
         letter = line[0].upper()
         if letter not in allowed:
