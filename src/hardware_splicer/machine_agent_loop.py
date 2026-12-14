@@ -115,8 +115,12 @@ def _job_tools(job: Path):
     return module
 
 
-def agy_judge(model: str = "gemini-4-hydrogen-high", account: str = "b", timeout_s: int = 900) -> Judge:
-    """A second opinion from a model reading only the brief and the design (read-only, through the agy runner)."""
+def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, effort: str = "high") -> Judge:
+    """A second opinion from a model reading only the brief and the design (read-only, through the agy runner).
+
+    ``model`` is an agy short name (``sonnet``, ``neon``, ``hydrogen``...) or a full agy model id; agy's own table
+    resolves it for the account. Pick a different model from the designer's, or the judge grades its own work.
+    """
     holder: dict[str, Any] = {}
 
     def judge(ws: Path, question: str) -> str:
@@ -125,8 +129,12 @@ def agy_judge(model: str = "gemini-4-hydrogen-high", account: str = "b", timeout
         module = holder["runner"]
         prompt = ("Answer read-only: do not create or edit files; shell commands are denied (never call run_command). "
                   "brief.md is a client's request and design/ a proposed design for it. Answer the question below "
-                  "from what the files say, citing file and line; say plainly when something is wrong.\n\n" + question)
-        r = module.run_agy(prompt, model, ws, "read-only", account, timeout_s)
+                  "from what the files say, citing file and line; say plainly when something is wrong.\n\nThe files "
+                  "(listing tools may be unavailable, so read these by path):\n" +
+                  "\n".join(f"- {p.relative_to(ws)}" for p in sorted(ws.rglob("*")) if p.is_file()) +
+                  "\n\n" + question)
+        model_id = module.resolve_model(model, effort, account) if hasattr(module, "resolve_model") else model
+        r = module.run_agy(prompt, model_id, ws, "read-only", account, timeout_s)
         return str(r.get("text") or r.get("result") or r.get("error") or "")[:6000]
     return judge
 
@@ -344,7 +352,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="gemini-4-hydrogen-high")
     ap.add_argument("--account", default="a")
     ap.add_argument("--judge-model", default="", help="model for ask_judge (empty: no judge)")
-    ap.add_argument("--judge-account", default="b")
+    ap.add_argument("--judge-account", default="a",
+                    help="agy account for the judge (default a; b's CLI offers only Gemini 4 Hydrogen since Dec 2026)")
     ap.add_argument("--timeout", type=int, default=1800, help="seconds per designer turn")
     ap.add_argument("--extra", action="append", default=[], help="repository file the designer must read")
     args = ap.parse_args(argv)
