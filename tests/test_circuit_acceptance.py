@@ -210,3 +210,16 @@ def test_an_85_degree_thermostat_holds_at_82_and_opens_at_90(tmp_path):
                       "expect": [{"vector": "i(vo)", "from_s": 0.1, "to_s": 0.45, "above": 0.2, "why": "closed at 82"},
                                  {"vector": "i(vo)", "from_s": 0.6, "to_s": 1.0, "abs_below": 0.01, "why": "open at 90"}]}])
     assert out["ok"], out["problems"]
+
+
+def test_the_parts_list_must_buy_every_world_part_the_panel_places():
+    netlist = (".subckt P a b c\nXQ1 a b BREAKER_2P_10A\nXK1 c 0 a b CONTACTOR_24VDC_12A\n"
+               "XK2 c 0 a b CONTACTOR_24VDC_12A\nXD1 0 c DIODE_1N4007\nXMINE a b MYBLOCK\nR1 a b 1k\n.ends\n")
+    bom = [{"part": "breaker", "qty": 1, "model": "BREAKER_2P_10A"},
+           {"part": "contactor", "qty": 1, "model": ["CONTACTOR_24VDC_12A"]},
+           {"part": "diodes", "qty": 5, "model": "DIODE_1N4007"}]
+    problems = ca.bom_covers_netlist(netlist, bom)
+    assert problems == ["the panel places 2 x CONTACTOR_24VDC_12A but the parts list buys 1 (give each BOM line the "
+                        "world model it fills in \"model\")"]   # the design's own MYBLOCK and the resistor are not asked for
+    bom[1]["qty"] = 2
+    assert ca.bom_covers_netlist(netlist, bom) == []

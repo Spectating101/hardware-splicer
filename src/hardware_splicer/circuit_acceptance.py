@@ -241,6 +241,34 @@ def lint_design(text: str, library: Path | str = WORLD_LIB, allowed: str = ALLOW
     return problems
 
 
+def world_models(library: Path | str = WORLD_LIB) -> set[str]:
+    """The subcircuit names the world library defines."""
+    return {ln.split()[1].upper() for ln in Path(library).read_text(encoding="utf-8").splitlines()
+            if ln.strip().lower().startswith(".subckt") and len(ln.split()) > 1}
+
+
+def bom_covers_netlist(netlist: str, bom: list[dict[str, Any]], library: Path | str = WORLD_LIB) -> list[str]:
+    """What the parts list lacks: every world part the netlist places must be bought. A BOM line names the world
+    model it fills in ``model`` (one model, or a list when one product fills several, such as a breaker and its
+    aux block), and its ``qty`` must cover every placement of that model."""
+    known = world_models(library)
+    placed: dict[str, int] = {}
+    for _, line in _join_continuations(netlist):
+        w = line.split()
+        if w and w[0][0].upper() == "X" and w[-1].upper() in known:
+            placed[w[-1].upper()] = placed.get(w[-1].upper(), 0) + 1
+    bought: dict[str, float] = {}
+    for item in bom:
+        models = item.get("model") or []
+        for m in [models] if isinstance(models, str) else models:
+            try:
+                bought[str(m).upper()] = bought.get(str(m).upper(), 0.0) + float(item.get("qty", 0))
+            except (TypeError, ValueError):
+                pass
+    return [f"the panel places {n} x {m} but the parts list buys {bought.get(m, 0):g} (give each BOM line the "
+            f"world model it fills in \"model\")" for m, n in sorted(placed.items()) if bought.get(m, 0) < n]
+
+
 def _netlist(design: Path, scenario: dict[str, Any], raw: Path, library: Path) -> str:
     tran = scenario.get("tran") or {}
     step, stop = tran.get("step", "0.5m"), tran.get("stop", 1.0)
