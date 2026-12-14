@@ -1,0 +1,153 @@
+# Job: control logic and panel for an alkaline hydrogen generator
+
+A real request posted on Tasker (出任務), Taiwan, 17 April 2026, budget NT$100,000, 79 proposals. The client's words,
+then a translation. Design the control program and panel so that the generator runs safely and can be built,
+installed and commissioned from what you deliver.
+
+## The client's request (original)
+
+產氫設備電控邏輯跟PLC配盤
+整體系統需涵蓋溫度控制、電解液濃度控制與壓力控制，並包含電磁閥自動控制、補水（液位）管理，以及產氫電堆的升載與降載操作
+流程控制。此外，亦包含配盤設計、系統整合與配電規劃等項目。 本公司的產氫設備採接單式生產，會先完成一套完整且標準化的系統建置，
+後續長期配合再依據不同客戶的應用需求進行細部調整與優化。
+
+## Translation
+
+"Control logic and PLC panel for hydrogen-generating equipment. The whole system must cover temperature control,
+electrolyte concentration control and pressure control, including automatic solenoid-valve control, water make-up
+(level) management, and the operating sequence for ramping the electrolysis stack up and down. It also includes
+panel design, system integration and power distribution. Our hydrogen equipment is built to order: we will first
+complete one full, standardised system, then work with you long-term on fine adjustments for each customer's
+application."
+
+## The equipment (HS's reading; the client gave no more than the lines above)
+
+A standard small alkaline (KOH) electrolyser skid, which the client builds; the instruments and valves are on the
+skid. State these assumptions in the quote so the client can correct them:
+
+- Stack: 12 cells, 0 to 200 A from a DC rectifier, about 1.0 Nm³/h of hydrogen at full current; cell voltage about
+  1.75 V at low current rising to about 2.1 V at full current (higher when cold). Everything above 1.48 V per cell
+  becomes heat.
+- Electrolyte: about 30 wt% KOH, circulated by a pump through the stack, the two gas separators and a cooler. The
+  cooler has a cooling-water solenoid valve. The stack must run between 55 and 80 °C, never above 85 °C, and may not
+  take more than half its current below 50 °C (a cold stack's voltage is high and its diaphragm is stressed).
+- Gas separators: hydrogen side and oxygen side, each with a pressure transmitter. Hydrogen leaves through a
+  solenoid outlet valve to the customer's line at 4 bar (a check valve stops backflow), and can be vented to a safe vent
+  stack through a solenoid vent valve; oxygen is vented through its own solenoid valve. Working
+  pressure 8 bar on the hydrogen side; the oxygen side must be held within 0.3 bar of the hydrogen side at all times
+  (a larger difference pushes gas through the diaphragm: hydrogen in oxygen is an explosive mixture). Relief valves at
+  10 bar. Depressurise no faster than 0.5 bar/s (faster foams the electrolyte into the gas lines).
+- Water make-up: a dosing pump adds deionised water to the hydrogen separator; a level transmitter on that separator;
+  a low-low float switch below it. Electrolysis consumes about 0.8 kg of water per Nm³ of hydrogen, so the electrolyte
+  concentrates as it runs: keeping the level up with water keeps the concentration in 28 to 33 wt%. A conductivity
+  transmitter gives the concentration.
+- A hydrogen detector in the enclosure (0 to 100% of the lower explosive limit).
+- Supply: 220 V three-phase 60 Hz, feed protected upstream at 50 A. The rectifier is about 5 kW (14 A a phase).
+
+## What the control must do
+
+- Start (`START` over the serial port, answered `STARTING`): only with the level in range and no fault; warm the
+  stack at no more than half current until it is above 50 °C, then ramp to the set load.
+- Ramp the stack current at no more than 2% of full current per second, up and down, except in an emergency stop.
+- Hold the stack between 55 and 80 °C with the cooling valve once warm; never let it reach 85 °C.
+- Pressurise with the hydrogen outlet closed until about 8 bar, then hold 8 ± 0.5 bar with the outlet valve while
+  delivering hydrogen; hold the oxygen side within 0.3 bar of the hydrogen side throughout, including start-up and
+  shutdown; never exceed 10 bar.
+- Keep the separator level between 40 and 80% with the make-up pump; never run the pump more than 60 s at a stretch;
+  if water does not come (the level does not rise while pumping), alarm and shut down in order before the level reaches
+  the low-low switch.
+- Keep the concentration in 28 to 33 wt%; alarm outside it.
+- `SET LOAD <0-100>` sets the load in percent of full current (answered `LOAD <n>`); `STOP` (answered `STOPPING`)
+  shuts down in order: ramp the current to zero, then depressurise both sides together at no more than 0.5 bar/s.
+- Hydrogen in the enclosure above 25% LEL, or the cooling failing so that the stack overheats: shut down at once
+  (rectifier off within 1 s), close the hydrogen outlet, depressurise both sides together within the rate limit, and
+  light the alarm. A hydrogen leak must also cut the rectifier through the panel's own wiring, without the program.
+- The emergency stop button and a stack over-temperature switch cut the rectifier through the panel's wiring too.
+- Keep the load, set points and limits across a power cut; document every command and parameter in `params.md`.
+
+## The controller
+
+An industrial controller built on the ATmega2560 (for example Controllino MEGA or an Industrial Shields M-Duino),
+programmed as an Arduino Mega (`arduino:avr:mega`): HS runs that program in a simulated chip. Digital outputs are
+high (24 V) to switch something on. The rectifier's current set point is an analog signal: give it from a PWM pin
+(`analogWrite`, 0 to 100% duty for 0 to 200 A, filtered to the rectifier's 0-10 V input on the panel). Every
+transmitter gives 1 V at the bottom of its range and 5 V at the top on an analog pin (4-20 mA across 250 ohm), with
+these ranges: stack temperature 0-100 °C, each separator pressure 0-16 bar, level 0-100%, concentration 20-40 wt%,
+hydrogen 0-100% LEL. The low-low float input reads high while the level is above it. Give pins as Arduino Mega pin
+numbers (`A0`.. for analog).
+
+## How "it works" is decided
+
+`acceptance.py` in this folder runs all of it.
+
+**The program** runs in a simulated ATmega2560 in closed loop with a simulated electrolyser every 20 ms: the stack
+current follows your set point (the rectifier ramps it within 0.2 s) while the rectifier is enabled; the cells'
+voltage, heat and gas production follow the current and temperature; the electrolyte heats, loses heat to the room,
+and is cooled while the cooling valve is open; each separator's pressure follows the gas made and the gas let out
+through its valves (a valve output's duty is how far open it is: a valve pulsed half the time passes half the flow); the level falls as water is consumed and rises while the make-up pump runs; the concentration
+follows the water. The thermal mass and separator volumes are scaled down so the test runs in minutes, not hours, so
+the process moves about 40 times faster than on the real skid; your timings must suit that. Every scenario starts
+cold (25 °C, unpressurised, level 50%, 30 wt%) with `SET LOAD` and `START` sent over the serial port:
+
+- start at full load, run, then `STOP`;
+- load changes: 100%, then 30%, then 80%;
+- the cooling water fails (the valve no longer cools) while running at full load;
+- hydrogen leaks into the enclosure while running;
+- the make-up water stops coming while running.
+
+In every scenario: the current never rises or falls faster than 2% of full current per second (except within 1 s
+after an emergency shutdown starts); never more than half current below 50 °C; the stack never reaches 85 °C and,
+once warm and running, stays between 55 and 80 °C; the hydrogen side never exceeds 10 bar and, once pressurised and
+delivering, stays within 8 ± 0.5 bar; the oxygen side is always within 0.3 bar of the hydrogen side; no side
+depressurises faster than 0.5 bar/s; the level stays above 25% (the low-low switch) and, in normal running, between 40
+and 80%; the make-up pump never runs more than 60 s at a stretch; the concentration stays within 28 to 33 wt% in
+normal running; the hydrogen delivered at steady load is at least 90% of what the set load makes; every command is
+answered; after `STOP` and every emergency the rectifier ends disabled at zero current and both sides below 0.5 bar;
+the alarm lights within 2 s of each fault and stays off when there has been none.
+
+**The panel circuit** runs in ngspice on 220 V three-phase, built only from HS's world parts in
+`src/hardware_splicer/data/circuit_world/world_models.lib` (three-pole breakers `BREAKER_3P_*`, motor breakers
+`MPCB_3P_*`, contactors such as `CONTACTOR_24VDC_50A` and `CONTACTOR_24VDC_12A`, relays, the emergency stop
+`ESTOP_NC_10A`, temperature switches `TSW_*`, two-pole breakers, the 24 V supply `PSU_24V_*`, fuses) plus resistors,
+capacitors and diodes. The simulation stands in for the controller (it switches your output terminals to your 24 V)
+and for the rectifier (a 5 kW three-phase load) and the electrolyte pump (a 0.4 kW motor). Scenarios:
+
+- the controller enables the rectifier and the pump: both get all three phases; the 24 V supply holds;
+- the emergency stop is pressed with the controller still enabling: the rectifier loses power within 0.1 s;
+- the hydrogen detector's alarm contact opens (its relay drops) with the controller still enabling: the rectifier
+  loses power within 0.1 s;
+- the stack over-temperature switch opens (the stack at 90 °C) with the controller still enabling: the rectifier
+  loses power within 0.1 s;
+- in steady running the main breaker carries at most 80% of its rating, and no breaker, contactor, relay or supply
+  carries more than its rating.
+
+Then the parts list and quote, within the client's NT$100,000 including 5% tax, with a warranty period; the quote
+covers the parts plus at least 60 hours of labour at NT$600 an hour (NT$36,000) for the control logic, panel
+building, integration with the skid and commissioning. The skid's instruments, valves, pumps and rectifier are the
+client's.
+
+## What to deliver, in design/
+
+- `electrical/panel.cir`: one subcircuit with exactly this interface:
+
+  `.subckt PANEL l1 l2 l3 pe p24 v0 en_rect en_pump estop_a estop_b h2ok_a h2ok_b ot_temp r1 r2 r3 p1 p2 p3`
+
+  `l1 l2 l3 pe`: the three-phase feed; `p24 v0`: your 24 V DC supply (the simulation draws 0.4 A there for the
+  controller and transmitters); `en_rect en_pump`: the controller's rectifier-enable and pump outputs (the simulation
+  connects each to `p24` when on); `estop_a estop_b`: the emergency stop button's NC contact terminals (the button is
+  on the door; the simulation opens this contact when pressed); `h2ok_a h2ok_b`: the hydrogen detector's alarm relay
+  contact, closed while the air is clean; `ot_temp`: the stack temperature node for your over-temperature switch
+  (`TSW_*` parts read it: 1 V = 100 °C); `r1 r2 r3`: the rectifier's supply terminals; `p1 p2 p3`: the electrolyte
+  pump motor's terminals. Read each part's pin order in the library file; the simulation includes it for you; do not
+  include it.
+- `firmware/<name>/<name>.ino`: the controller program.
+- `machine.json`:
+  - `controller`: `{"part", "sketch": "firmware/<name>/<name>.ino", "fqbn": "arduino:avr:mega", "outputs": {"rectifier_enable", "current_setpoint" (a PWM pin), "cooling_valve", "h2_outlet", "h2_vent", "o2_vent", "makeup_pump", "alarm"}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector" (analog pins), "low_low_level" (a digital pin)}}`
+  - `bom`: each line `{part, maker, part_number, qty, unit_price_ntd, source}` (a Taiwan source)
+  - `quote`: `{"total_ntd", itemised lines, "warranty_months", "assumptions", "excludes"}`
+- `wiring.md`: the panel's power distribution, control and safety wiring, terminal list and I/O list, and what is
+  connected on the skid.
+- `panel_layout.svg`: the enclosure door and back plate, dimensioned, with every device placed.
+- `params.md`: every parameter and command, its default, and how the client adjusts it per customer.
+- `sequence.md`: the start-up, ramp, shutdown and emergency sequences, step by step, with every interlock.
+- `test_procedure.md`: the commissioning test on the skid, step by step.
