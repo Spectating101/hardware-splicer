@@ -93,3 +93,4 @@ def test_a_verdict_says_whether_it_came_from_the_suite_as_it_is_now(tmp_path):
     (d / "traces.json").write_text(json.dumps({"suite": suite_fingerprint(d / "acceptance.py"), "scenarios": []}))
     s = bench_jobs.jobs(tmp_path)["jobs"][0]
     assert s["verdict_suite"] == "older" and s["traces_suite"] == "current"
+    assert [r["suite"] for r in bench_jobs.job("pumps", tmp_path)["rounds_detail"]][-1] == "older"

@@ -150,6 +150,7 @@ def job(name: str, root: Path | None = None) -> dict[str, Any]:
         "report": report,
         "tally": {k: t for k, v in report.items() if (t := _tally(v)) is not None},
         "rounds_detail": [{"round": r.get("round"), "at": r.get("at"), "ok": bool(r.get("ok")),
+                           "suite": _suite_state(r.get("suite"), suite_fingerprint(d / "acceptance.py")),
                            "failures": r.get("failures"), "designer_seconds": r.get("designer_seconds"),
                            "acceptance_seconds": r.get("acceptance_seconds"),
                            "grouped": [_clean(g) for g in (r.get("grouped") or [])[:GROUPED_MAX]],
