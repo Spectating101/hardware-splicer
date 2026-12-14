@@ -19,6 +19,7 @@ against broken variants of it, each of which the suite catches in the check that
 | Three-pump alternating pressure panel, 3 x 2.2 kW (NT$30,000) | 5, then 3 after the controller input stage was modelled, then 1 after the review | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$28,140 incl. tax (parts NT$17,200), 12 months warranty | 10 of 10 |
 | Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added, then 2, 3 (placement) and 3 after two reviews | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$96,912 incl. tax (parts NT$53,897, 64 h), 12 months warranty | 11 of 11, then 7, then 9 |
 | Three-pump panel again, on a Delta PLC in structured text (NT$30,000) | 1 (after a crash in my suite) | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$29,022 incl. tax (parts NT$18,040), 12 months warranty | 6 of 6 |
+| Hydrogen generator control again, on a Delta PLC with an analog module and an operator panel (NT$100,000) | 3 (the first two met a gap in my harness, then a real defect), then 1 after the latched-register check was added | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$89,072 incl. tax (parts NT$42,830), 12 months warranty | 12 of 12, plus the latched register |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
 
@@ -331,6 +332,53 @@ variable-to-register mapping may object; no ladder diagram is produced (publishe
 ladder poorly; structured text is what this lane checks); the program counts time by adding 0.02 s a scan, which
 holds only while the task really runs every 20 ms; the PLC's input filters, scan time and the touch panel's own
 program are not simulated; the Delta's price (NT$6,300) is the designer's.
+
+## The hydrogen generator on a PLC (14 Dec)
+
+The client's request asks for exactly this: 產氫設備電控邏輯跟PLC配盤, "the hydrogen equipment's control logic and
+PLC panel". The Arduino version above was the stand-in. The control needs seven analog inputs and four analog
+outputs; the DVP20EX200R has four and two, so HS's catalogue gained Delta's DVP06XA-E2 module (four inputs and two
+outputs on a -32000 to +32000 scale, from Delta's 2024 DVP module manual), and `plc_sim` now numbers a module's
+channels after the CPU's, scales each on its own range and gives analog outputs to the plant in volts. The serial
+commands became an operator panel: START and STOP written into a command word the program clears when it takes
+them, the load written into a second word, the load in use shown in a third.
+
+A reference program (the Arduino reference ported to structured text) passed all 16 scenarios; twelve broken
+copies were each caught: the command word never cleared, the load in use never shown, a module channel read or
+written on the CPU's scale, the rectifier set point on the wrong scale, a restart on its own after a power cut,
+the module's transmitter wires unchecked, the door's Start ignored, the module left out of the design or of the
+parts list, an output on a seventh relay the PLC does not have, two panel words on one address.
+
+HS's first two rounds met a gap in my harness, not the design: matiec's library leaves its maths functions
+(SQRT, EXPT, the rounding in REAL_TO_INT) to the PLC runtime, and the designer's program used SQRT for a valve
+flow feed-forward. With every such function supplied, that design passed 15 of 16; the electrolyte leak left both
+separators at 7.8 bar after the shutdown, because the vent flag was set only on the first fault and the make-up
+water fault had already fired. Round 3 set it on any trip and passed.
+
+My review of that passing design then found what the simulation could not: its kit told the builder to set
+ISPSoft's latched range to cover D0-D2. Delta's DVP-ES2/EX2 manual fixes the latched data registers at D408-D599
+and D2000-D3919 ("Latched area cannot be modified"); D0-D407 are cleared at power-up, so the real panel would lose
+the operator's load at every power cut while the simulation, which keeps every memory word, passed it. Both PLC
+briefs had said the range could be set; they now ask for the register behind each panel setting, and the suite
+checks it against the catalogue's latched registers (for the FX5U, whose latch rules HS has not recorded, the
+choice is reported unchecked). The pump design already used D408/D409 in its documents; it now has to state them.
+HS's hydrogen design then passed in one round with the load in D408 and D409, and it kept the START/STOP word in
+unlatched D0 on purpose, "so stale commands never persist across power loss", a point the brief did not make.
+
+The design: Delta DVP20EX200R and DVP06XA-E2, a Delta DOP-107BV touch panel on the door, the panel in a safe room
+4 m from the skid, the skid's over-temperature switch Ex db IIC T6; NT$89,072 including tax, parts NT$42,830. The
+module and CPU prices (NT$6,200 and NT$8,500) are the designer's: DigiKey China lists the module at CNY 2,057
+with VAT, nearer NT$9,000, and no Taiwan listing was found for either.
+
+A finding for the client beyond the job: DigiKey lists the DVP06XA-E2 as no longer manufactured (RS still sells it;
+no Delta notice found), and other DVP-ES2 parts there are obsolete or "not for new designs". The client builds to
+order and means to keep one standard system for years, so the module choice should be checked with a Taiwan Delta
+distributor, or the design moved to Delta's newer DVP-ES3/EX3 series, which HS's catalogue does not have yet.
+
+What this does not show: as for the pump, the program has not been through ISPSoft, nothing is in ladder, time is
+counted per scan, and the touch panel's own screens are not designed or simulated; the module's control
+registers are left at their defaults, which Delta's manual gives as mode 0 (-10 to +10 V) on every input and output
+(CR#2-CR#7), as the simulation assumes; its default averaging over 10 samples is not simulated.
 
 ## What the simulations do not cover
 
