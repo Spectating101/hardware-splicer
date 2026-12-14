@@ -13,6 +13,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
+from . import bench_jobs
 from .board_geometry import read_board
 from .machine_story import build_story
 from .arm_kinematics import read_kinematics
@@ -282,6 +283,35 @@ def create_bench_router() -> APIRouter:
         if not path.is_file():
             raise HTTPException(status_code=404, detail="no 3D model recorded for this run")
         return FileResponse(path, media_type="model/gltf-binary")
+
+    @router.get("/jobs")
+    def get_jobs() -> dict[str, Any]:
+        """The client jobs HS has designed for: request, rounds, verdict and quote, from each job's records."""
+        return bench_jobs.jobs()
+
+    @router.get("/jobs/{name}")
+    def get_job(name: str) -> dict[str, Any]:
+        try:
+            return bench_jobs.job(name)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"no job {name}") from exc
+
+    @router.get("/jobs/{name}/traces")
+    def get_job_traces(name: str) -> dict[str, Any]:
+        try:
+            return bench_jobs.traces(name)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"no job {name}") from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=f"no process traces recorded for {name}") from exc
+
+    @router.get("/jobs/{name}/kit/{rel:path}")
+    def get_job_kit(name: str, rel: str) -> FileResponse:
+        try:
+            path, media = bench_jobs.kit_file(name, rel)
+        except (KeyError, FileNotFoundError) as exc:
+            raise HTTPException(status_code=404, detail=f"no kit file {rel} in {name}") from exc
+        return FileResponse(path, media_type=media)
 
     @router.get("/renders/{name}")
     def get_render(name: str) -> FileResponse:
