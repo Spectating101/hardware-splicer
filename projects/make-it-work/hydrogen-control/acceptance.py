@@ -319,7 +319,10 @@ def bench(estop: float | None = None, h2: float | None = None, hot: float | None
     hk = _pwl((0, 1), (h2, 0)) if h2 else "0 1"
     lines += [f"XES estop_a estop_b ESc WORLD_CONTACT", f"VESc ESc 0 PWL({es})",
               f"XHK h2ok_a h2ok_b HKc WORLD_CONTACT", f"VHKc HKc 0 PWL({hk})"]
-    lines += [f"Vot ot_temp 0 PWL({_pwl((0, 0.6), (hot, 0.9)) if hot else '0 0.6'})"]
+    # the stack warms to 82 °C (above the control band, below the 85 °C limit: the program acts there, not the
+    # hardware switch), then in the over-temperature scenario reaches 90 °C
+    hot_tail = f" {hot} 0.82 {hot + 0.001} 0.9" if hot else ""
+    lines += [f"Vot ot_temp 0 PWL(0 0.6 0.1 0.82{hot_tail})"]
     for ph, n in zip("123", "123"):
         lines += [f"Vr{n} r{n} r{n}1 0", f"Rr{n} r{n}1 rstar {R_RECT:.3f}",
                   f"Vp{n} p{n} p{n}1 0", f"Rp{n} p{n}1 pstar {R_PUMP:.3f}"]

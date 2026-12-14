@@ -112,7 +112,9 @@ the alarm lights within 2 s of each fault and stays off when there has been none
 capacitors and diodes. The simulation stands in for the controller (it switches your output terminals to your 24 V)
 and for the rectifier (a 5 kW three-phase load) and the electrolyte pump (a 0.4 kW motor). Scenarios:
 
-- the controller enables the rectifier and the pump: both get all three phases; the 24 V supply holds;
+- the controller enables the rectifier and the pump with the stack at 82 °C (above the program's band, below the
+  85 °C limit: there the program acts, and the hardware switch must not cut a running stack): both get all three
+  phases; the 24 V supply holds;
 - the emergency stop is pressed with the controller still enabling: the rectifier loses power within 0.1 s;
 - the hydrogen detector's alarm contact opens (its relay drops) with the controller still enabling: the rectifier
   loses power within 0.1 s;
