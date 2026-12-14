@@ -1,0 +1,32 @@
+* Three-pump alternating pressure control panel power & 24 VDC control circuit
+* Supply: 220 V 3-phase 60 Hz (upstream feed 50 A)
+* Note: world_models.lib is included by the simulation harness; do not .include it here.
+
+.subckt PUMPS l1 l2 l3 pe p24 v0 q1 q2 q3 h1 h2 h3 m1u m1v m1w m2u m2v m2w m3u m3v m3w
+
+* Main 3-pole circuit breaker (40 A curve C; steady 3-pump load ~25.5 A = 64% <= 80% rating)
+X_MAIN l1 l2 l3 l1_b l2_b l3_b BREAKER_3P_40A
+
+* 24 VDC control supply branch: 2-pole 10 A breaker fed from L1/L2 (220 V L-L) -> 24 V 5 A PSU
+X_CB_CTRL l1_b l2_b ctrl_l ctrl_n BREAKER_2P_10A
+X_PSU ctrl_l ctrl_n p24 v0 PSU_24V_5A
+
+* PELV reference bond between 0 V DC (v0) and protective earth (pe)
+R_PELV v0 pe 1
+
+* Pump 1 branch: 10 A MPCB (aux contact -> h1) + 12 A 24 VDC contactor (coil q1-v0)
+X_MPCB1 l1_b l2_b l3_b p1_u p1_v p1_w p24 h1 MPCB_3P_10A
+X_KM1 q1 v0 p1_u m1u p1_v m1v p1_w m1w CONTACTOR_24VDC_12A
+X_D1 v0 q1 DIODE_1N4007
+
+* Pump 2 branch: 10 A MPCB (aux contact -> h2) + 12 A 24 VDC contactor (coil q2-v0)
+X_MPCB2 l1_b l2_b l3_b p2_u p2_v p2_w p24 h2 MPCB_3P_10A
+X_KM2 q2 v0 p2_u m2u p2_v m2v p2_w m2w CONTACTOR_24VDC_12A
+X_D2 v0 q2 DIODE_1N4007
+
+* Pump 3 branch: 10 A MPCB (aux contact -> h3) + 12 A 24 VDC contactor (coil q3-v0)
+X_MPCB3 l1_b l2_b l3_b p3_u p3_v p3_w p24 h3 MPCB_3P_10A
+X_KM3 q3 v0 p3_u m3u p3_v m3v p3_w m3w CONTACTOR_24VDC_12A
+X_D3 v0 q3 DIODE_1N4007
+
+.ends PUMPS

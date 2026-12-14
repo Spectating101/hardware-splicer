@@ -1,0 +1,30 @@
+{
+ "agent-trial-20261215/design": {
+  "01_normal_day_varied_demand": [],
+  "02_light_demand_alternation_and_60s_limit": [],
+  "03_borderline_light_demand_short_cycle_protection": [],
+  "04_zero_demand_night_idle_and_intermittent_draws": [],
+  "05_heavy_demand_full_16_m3h_three_pumps": [],
+  "06_set_pressure_boundaries_2_0_and_4_5_bar": [],
+  "07_set_pressure_awkward_mid_startup_and_coincident_steps": [],
+  "08_power_cut_during_startup_stagger_and_run": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.13 bar at t=25.00s."
+  ],
+  "09_power_cut_retains_custom_set_pressure": [],
+  "10_breaker_trip_moderate_demand_others_carry_on": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.18 bar at t=59.00s."
+  ],
+  "11_breaker_trip_heavy_demand_exceeds_two_pumps": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.12 bar at t=25.00s."
+  ],
+  "12_low_water_short_outage_with_float_bounce": [],
+  "13_low_water_long_outage_during_heavy_demand": [],
+  "14_pressure_sensor_broken_wire_open_circuit": [],
+  "15_pressure_transmitter_fails_high_over_20ma": [],
+  "16_adversarial_low_water_with_power_cut_and_setpoint": [],
+  "17_adversarial_breaker_trip_then_power_cut_and_setpoint": [],
+  "18_adversarial_demand_spike_on_bounce_then_broken_wire": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.18 bar at t=120.24s."
+  ]
+ }
+}
