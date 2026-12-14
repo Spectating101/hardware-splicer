@@ -18,7 +18,7 @@ against broken variants of it, each of which the suite catches in the check that
 | Horizontal 3-axis pick-and-place arm (NT$100,000) | 2, then 1 after the labour check was added | both start poses: 6 parts moved in 77 s, 25 mm from the column at worst, torque, bearings, repeatability 0.085 mm | NT$97,670 (parts NT$73,670) | 6 of 6 |
 | Three-pump alternating pressure panel, 3 x 2.2 kW (NT$30,000) | 5, then 3 after the controller input stage was modelled, then 1 after the review | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$28,140 incl. tax (parts NT$17,200), 12 months warranty | 10 of 10 |
 | Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added, then 2, 3 (placement) and 3 after two reviews | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$96,912 incl. tax (parts NT$53,897, 64 h), 12 months warranty | 11 of 11, then 7, then 9 |
-| Three-pump panel again, on a Delta PLC in structured text (NT$30,000) | 1 (after a crash in my suite), then 1 after the latched-register check was added | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$29,022 incl. tax (parts NT$18,040), 12 months warranty | 6 of 6 |
+| Three-pump panel again, on a Delta PLC in structured text (NT$30,000) | 1 (after a crash in my suite), then 1 after the latched-register check was added, then 1 after the independent review's gaps were added | 13/13 closed-loop process scenarios, 4/4 panel scenarios; Gemini's blind suite fails only on its own 25 s fill allowance, which it ruled is not in the brief | NT$29,022 incl. tax (parts NT$18,040), 12 months warranty | 6 of 6 |
 | Hydrogen generator control again, on a Delta PLC with an analog module and an operator panel (NT$100,000) | 3 (the first two met a gap in my harness, then a real defect), then 1 after the latched-register check was added, then 2 after the independent review's gaps were added | 23/23 closed-loop process scenarios, 7/7 panel scenarios; 21/21 on Gemini's blind suite | NT$89,072 incl. tax (parts NT$42,830), 12 months warranty | 12 of 12, plus the latched register |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
@@ -318,6 +318,25 @@ residual pressure is judged only once the transmitters read, and the I/O list na
 CR numbers. The blind suite still passes 21/21. Not checked: that the DVP06XA-E2 maps to D9900-D9905 exactly (the
 CR numbers are in Delta's manual, the D layout is inferred), and the fixed scan time the brief asks the I/O list to
 state is not mentioned.
+
+## The pump PLC design, checked independently (15 Dec)
+
+The same procedure as the hydrogen job: Gemini 4 wrote an 18-scenario test from the brief and the plant physics
+alone, ruled blind on its own first-round failures, and reviewed HS's program; everything is in
+`pump-alternation-plc/independent/` with each finding checked. HS's design passed the ruled blind test 14/18 (a
+hand-written reference 8/18), and every failure was real: the program had an override that restarted a pump 41-56 s
+after its last start whenever the pressure sagged, against the brief's "never restart the same pump within 60 s".
+The override was hiding a wrong precharge: at a 2.0 bar set pressure the 2.2 bar precharge sat above the cut-in, the
+tank held no water, and without the override the pressure fell to 0 bar for 20 s at a time. The review and the
+traces also found a pump started on a broken sensor wire's reading and the same pump starting first twice after a
+three-pump spell. The review's 5.0 bar overshoot claim did not reproduce (peak 4.86 bar). These became seven
+scenarios and two checks (13 in all); a hand-fixed copy passed them, and the design loop passed them in one round
+(override gone, a second lockout guard, 1.4 bar precharge, lead pump moved only on a start from idle, no start on an
+invalid reading). Across set pressures 2.0 to 4.5 bar and draws 1 to 10 m3/h it now holds the band with no 60 s
+violation. The cost is a slower fill from empty, 15-28 s to reach 3.2 bar instead of 11-24 s; Gemini's revised
+blind suite fails the design only at its own 25 s fill windows, and asked blind, it ruled those windows its own
+allowance, not the brief's, and a 28 s fill acceptable. Not checked: the advisory items (emergency stop, relief
+valve, field fusing, terminal markings) and contactor drop-out time against the 5.0 bar ceiling.
 
 ## The pump panel on a PLC (14 Dec)
 
