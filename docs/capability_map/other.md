@@ -30,7 +30,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
-| `machine_loop` | 222 | 1 | research | - | Drive a design to working: a designer writes it, the job's acceptance suite runs it, the failures go back, repeat. HS runs the loop itself. Each round the designer (a model with file tools and nothing... |
+| `machine_loop` | 229 | 1 | research | - | Drive a design to working: a designer writes it, the job's acceptance suite runs it, the failures go back, repeat. HS runs the loop itself. Each round the designer (a model with file tools and nothing... |
 | `design_quality` | 211 | 11 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
 | `schemas` | 205 | 5 | product | TMRC | (no description) |

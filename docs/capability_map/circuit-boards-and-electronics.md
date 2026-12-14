@@ -59,6 +59,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.circuit_json_import` | 337 | 3 | product | MRC | Import upstream tscircuit Circuit JSON into Hardware Splicer netlist IR. The importer accepts the real source graph used by Circuit JSON: - ``source_component`` defines component identity and source p... |
 | `circuit_synthesis.sensor_interface_planner` | 333 | 0 | product | TMRC | Bounded sensor/interface hookup planner. |
 | `electrical_interchange` | 327 | 1 | product | MRC | Deterministic identity projection from interchange netlists to electrical truth. Circuit JSON import produces source-graph/netlist truth. This module projects that truth into the canonical :mod:`elect... |
+| `circuit_acceptance` | 320 | 1 | product | TMRC | Run a design's control and power circuit against acceptance scenarios in ngspice, and say whether it does its job. A machine's electrical behaviour (close the door and the fans start; plug a motor in ... |
 | `source_project_editing` | 301 | 1 | product | TMRC | Promote retained upload bytes into an editable native KiCad workspace. |
 | `circuit_synthesis.relay_switch_planner` | 294 | 0 | product | TMRC | Bounded relay/load-switch topology planner. |
 | `electrical_contract_truth` | 291 | 2 | product | TMRC | Structured electrical truth accessors for catalog modules. Only explicit machine-readable catalog/component-contract fields count as electrical authority here. Human summaries, warnings, labels and mo... |
@@ -68,7 +69,6 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.kicad_mcp_pro` | 269 | 0 | product | TMRC | Edit a KiCad board in a running KiCad through kicad-mcp-pro, on a copy, then recheck it with HS's own checks. kicad-mcp-pro (AGPL-3.0, https://github.com/oaslananka/kicad-mcp-pro) is run as a separate... |
 | `restoration_safety_semantics` | 266 | 3 | research | - | Bounded semantic guard for hazards quoted as prohibitions vs instructions. This is an auxiliary text filter, not a safety certification, machine authorization system or comprehensive electrical standa... |
 | `engineering_project_source_bundle` | 265 | 4 | product | TMRC | Source-backed, read-only checks of a COMPLETE registered KiCad project bundle. An individual PCB without its KiCad project configuration MUST NOT receive a project-equivalent DRC claim. Only hash-veri... |
-| `circuit_acceptance` | 262 | 1 | product | TMRC | Run a design's control and power circuit against acceptance scenarios in ngspice, and say whether it does its job. A machine's electrical behaviour (close the door and the fans start; plug a motor in ... |
 | `electrical_simulation` | 259 | 1 | product | TMRC | Power-domain simulation for module-netlist compiles (ngspice + analytical budget). |
 | `jlcparts_lookup` | 249 | 2 | product | TMRC | JLCPCB/LCSC parts, stock and prices from the jlcparts public tables (https://github.com/yaqwsx/jlcparts, MIT). python -m hardware_splicer.jlcparts_lookup "FT232RL" "SN74AHCT1G125DBVR" [--qty 5] jlcpar... |
 | `electrical_design_adapter` | 246 | 1 | product | MRC | Conservative projection from MachineProject into ElectricalDesign. Only explicit component pin metadata and exact endpoint-port matches become electrical connectivity. Unmatched endpoints remain visib... |
@@ -95,7 +95,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `pcb.kicad_cli_drc` | 169 | 3 | product | TMRC | Run KiCad CLI DRC on emitted .kicad_pcb files (Flux-class fab gate). |
 | `integrations.freerouting_bridge` | 163 | 3 | product | TMRC | FreeRouting autorouter bridge via KiCad Specctra DSN/SES (pcbnew subprocess). |
 | `pcb.kicad_serializer` | 161 | 1 | product | TMRC | BuildGraph + PcbGeometry → .kicad_pcb serializer (Python engine port). |
-| `brief_check` | 159 | 1 | product | TMRC | Is a board design what its brief asked for? A model reads both, and HS checks what it cites. The schematic review asks whether a circuit would work. It cannot say whether it is the circuit that was as... |
+| `brief_check` | 160 | 1 | product | TMRC | Is a board design what its brief asked for? A model reads both, and HS checks what it cites. The schematic review asks whether a circuit would work. It cannot say whether it is the circuit that was as... |
 | `copper_route` | 158 | 2 | product | TMRC | Route a placed KiCad board with Copper (copper-kicad-mcp, MIT), run as a separate program in KiCad 10's container. On HS-BUS-A's placement (2026-11-27) HS's own FreeRouting step finished 2 of 5 runs (... |
 | `netlist.compile` | 157 | 4 | product | TMRC | Netlist-first compile path (general engine entry). |
 | `pcb.kicad_cli_erc` | 157 | 3 | product | TMRC | KiCad CLI ERC on emitted schematics. |
