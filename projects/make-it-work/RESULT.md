@@ -245,10 +245,11 @@ reading would have looked like 0.19 V to the firmware, below its own broken-wire
 - The arm: the strain-wave reducers' low efficiency at light load and their no-load running torque are not
   modelled beyond the efficiency the design states; the links and housings exist as a description and a top view,
   not CAD; the gripper's grip on the part and air supply are not simulated.
-- The pump panel and the hydrogen panel: the brief has the controller read a transmitter as 1–5 V on an analog pin
-  and switch 24 V outputs. Whether the chosen industrial controller's inputs are scaled for that (some take 0–24 V
-  on their analog inputs) is not modelled or checked. The plants are lumped models: no pipe waves, no pump curves
-  measured from a real pump, no electrolyser polarisation curve measured from a real stack.
+- The pump panel and the hydrogen panel: the controller's analog input stage is modelled from its documented range
+  (the catalogue in `data/controllers.json`), but not its filtering, input impedance or accuracy. The plants are
+  lumped models: no pipe waves, no pump curves measured from a real pump, no electrolyser polarisation curve measured
+  from a real stack. The controllers are Arduino-compatible PLCs; Taiwanese factories mostly expect Mitsubishi,
+  Delta or Omron PLCs with ladder logic and an HMI, which HS cannot simulate.
 - The hydrogen job's process runs about 40 times faster than the real skid, and the firmware's process timings are
   tuned to that, for example its 7 s check that water is arriving. `params.md` exposes them, but they must be retuned
   on the skid; the current ramp limit (2%/s) and the depressurisation limit (0.5 bar/s) are not scaled.
