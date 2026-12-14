@@ -64,6 +64,21 @@ Vsno3 l3 a3 0
 S3 a3 t3 ctlm 0 HS_SW_LOGIC
 .ends
 
+.subckt CONTACTOR_24VDC_12A cp cn l1 t1 l2 t2 l3 t3
+* Three-pole motor contactor (AC-3 12 A, about 5.5 kW at 380 V or 3 kW at 220 V), 24 VDC coil (about 3 W): pulls in
+* above 18 V, drops below 7.2 V.
+Rcoil cp cn 190
+Bpull ctl 0 V = abs(v(cp,cn)) > 18 ? 1 : (abs(v(cp,cn)) < 7.2 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno l1 a1 0
+S1 a1 t1 ctlm 0 HS_SW_LOGIC
+Vsno2 l2 a2 0
+S2 a2 t2 ctlm 0 HS_SW_LOGIC
+Vsno3 l3 a3 0
+S3 a3 t3 ctlm 0 HS_SW_LOGIC
+.ends
+
 .subckt CONTACTOR_2P_24VDC_25A cp cn l1 t1 l2 t2
 * Two-pole contactor for resistive loads (AC-1 25 A), 24 VDC coil (about 3 W): pulls in above 18 V, drops below 7.2 V.
 Rcoil cp cn 190
@@ -275,6 +290,40 @@ Rtr tr trm 1k
 Ctr trm 0 1u
 S1 a lo trm 0 HS_SW_OPENS
 S2 b no trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_3P_32A l1 l2 l3 t1 t2 t3
+* Three-pole miniature circuit breaker, curve C: thermal trip on the most loaded pole above 1.45 x 32 A with a 40 s
+* time constant (about 50 s at 1.7 x, 25 s at 2 x, as IEC 60898 curves give, so a motor breaker downstream clears a
+* locked rotor first), instant trip above 7 x rated.
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = max(i(Vs1)*i(Vs1), max(i(Vs2)*i(Vs2), i(Vs3)*i(Vs3)))
+Cth th 0 40
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 2153 || abs(i(Vs1)) > 317 || abs(i(Vs2)) > 317 || abs(i(Vs3)) > 317 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_3P_40A l1 l2 l3 t1 t2 t3
+* Three-pole miniature circuit breaker, curve C: thermal trip on the most loaded pole above 1.45 x 40 A with a 40 s
+* time constant (about 50 s at 1.7 x, 25 s at 2 x, as IEC 60898 curves give, so a motor breaker downstream clears a
+* locked rotor first), instant trip above 7 x rated.
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = max(i(Vs1)*i(Vs1), max(i(Vs2)*i(Vs2), i(Vs3)*i(Vs3)))
+Cth th 0 40
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 3364 || abs(i(Vs1)) > 396 || abs(i(Vs2)) > 396 || abs(i(Vs3)) > 396 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
 .ends
 .subckt BREAKER_2P_32A li ni lo no
 Vsl li a 0

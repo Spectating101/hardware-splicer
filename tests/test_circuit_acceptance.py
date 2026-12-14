@@ -180,3 +180,23 @@ def test_a_library_diode_on_a_d_line_is_told_to_use_an_x_line():
     problems = ca.lint_design(text)
     assert any("XD1 a b DIODE_1N4007" in p for p in problems), problems
     assert ca.lint_design(".subckt T a b\nXD1 a b DIODE_1N4007\n.ends\n") == []
+
+
+@pytest.mark.skipif(ca.ngspice_path() is None, reason="ngspice not installed")
+def test_a_three_pole_main_breaker_carries_its_load_and_trips_on_one_overloaded_pole(tmp_path):
+    # 220 V three-phase; a 24 V contactor feeds a 26 A balanced load through a 32 A breaker; the second breaker sees
+    # 120 A (3.75 x) on one pole only and must trip within its thermal time (about 6.5 s), not at once
+    d = tmp_path / "b.cir"
+    d.write_text(".subckt PANEL l1 l2 l3 p24 v0 ok1 ok2 ok3 hv\n"
+                 "Xm l1 l2 l3 a1 a2 a3 BREAKER_3P_32A\nXk p24 v0 a1 ok1 a2 ok2 a3 ok3 CONTACTOR_24VDC_12A\n"
+                 "Xh l1 l2 l3 hv hb hc BREAKER_3P_32A\nRhb hb 0 1meg\nRhc hc 0 1meg\n.ends\n")
+    bench = ["V1 l1 0 SIN(0 179.6 60 0 0 0)", "V2 l2 0 SIN(0 179.6 60 0 0 -120)", "V3 l3 0 SIN(0 179.6 60 0 0 120)",
+             "Vc p24 0 PWL(0 0 0.1 0 0.101 24)", "Rv0 v0 0 1m"]
+    bench += [f"Vo{k} ok{k} o{k} 0" for k in (1, 2, 3)] + [f"Ro{k} o{k} star 4.88" for k in (1, 2, 3)]
+    bench += ["Rstar star 0 1meg", "Vhv hv hl 0", "Rhl hl 0 1.06", "XD l1 l2 l3 p24 0 ok1 ok2 ok3 hv PANEL"]
+    out = ca.run(d, [{"name": "load", "tran": {"step": "0.2m", "stop": 9.0}, "bench": bench,
+                      "expect": [{"vector": "i(vo1)", "from_s": 0.02, "to_s": 0.09, "abs_below": 0.5, "why": "coil off"},
+                                 {"vector": "i(vo2)", "from_s": 8.0, "to_s": 9.0, "peak_above": 34, "why": "26 A held"},
+                                 {"vector": "i(vhv)", "from_s": 3.0, "to_s": 3.5, "peak_above": 160, "why": "120 A still flows at 3 s"},
+                                 {"vector": "i(vhv)", "from_s": 8.0, "to_s": 9.0, "abs_below": 0.5, "why": "tripped"}]}])
+    assert out["ok"], out["problems"]
