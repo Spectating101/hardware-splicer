@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
@@ -16,9 +17,16 @@ FORMAT = "hs-acceptance-trace/1"
 
 
 def suite_fingerprint(path: Path | str) -> str | None:
-    """A short hash of an acceptance suite's file, so a verdict can say which version of the suite gave it."""
+    """A short hash of an acceptance suite's file, so a verdict can say which version of the suite gave it.
+
+    A suite that imports another names it on a line ``# suite builds on: <path relative to this file>``; that file's
+    bytes are hashed in too, so a change to either marks earlier verdicts as older."""
     try:
-        return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
+        data = Path(path).read_bytes()
+        h = hashlib.sha256(data)
+        for rel in re.findall(rb"^# suite builds on: (\S+)", data, re.M):
+            h.update((Path(path).parent / rel.decode()).read_bytes())
+        return h.hexdigest()[:12]
     except OSError:
         return None
 

@@ -27,3 +27,14 @@ def test_the_trace_file_names_its_format_and_job(tmp_path):
     suite.write_text("print(1)\n")
     out = trace.write(tmp_path / "t2.json", "job", [], suite=suite)
     assert json.loads(out.read_text())["suite"] == trace.suite_fingerprint(suite) and len(trace.suite_fingerprint(suite)) == 12
+
+
+def test_a_suite_that_builds_on_another_changes_fingerprint_with_it(tmp_path):
+    (tmp_path / "base").mkdir()
+    (tmp_path / "plc").mkdir()
+    base, suite = tmp_path / "base" / "acceptance.py", tmp_path / "plc" / "acceptance.py"
+    base.write_text("LIMIT = 5\n")
+    suite.write_text("# suite builds on: ../base/acceptance.py\nprint(1)\n")
+    before = trace.suite_fingerprint(suite)
+    base.write_text("LIMIT = 6\n")
+    assert trace.suite_fingerprint(suite) != before
