@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**672 modules, 198,823 lines; 584 referenced by a test; 66 called by an engine tool.**
+**673 modules, 199,024 lines; 585 referenced by a test; 66 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 520 | 160,703 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 521 | 160,904 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 143 | 35,805 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
@@ -22,9 +22,9 @@ tables are in `docs/capability_map/`; the job-level map (which module is canonic
 | Surface | Entry modules | Modules reached |
 |---|---|---|
 | toolbelt | `engineering_toolbelt` | 350 |
-| mcp | `backend_mcp_server`, `mcp_server` | 511 |
-| rest | `product_api` | 508 |
-| console | `cli_entry`, `digital_engine_cli`, `materials_cli`, `open_repair_candidates`, `policy_layer_cli`, `settle_findings`, `wiring_cli` | 520 |
+| mcp | `backend_mcp_server`, `mcp_server` | 512 |
+| rest | `product_api` | 509 |
+| console | `cli_entry`, `digital_engine_cli`, `materials_cli`, `open_repair_candidates`, `policy_layer_cli`, `settle_findings`, `wiring_cli` | 521 |
 
 Toolbelt tools (62): `hs_project_open`, `hs_project_record`, `hs_measurements_needed`, `hs_record_readings`, `hs_project_write_artifact`, `hs_project_link_design`, `hs_project_status`, `hs_junk_lookup`, `hs_prior_art_search`, `hs_read_board`, `hs_capability_search`, `hs_device_review`, `hs_route_economics`, `hs_what_can_i_build`, `hs_device_lab`, `hs_check_board_parts`, `hs_import_eagle_module`, `hs_record_outcome`, `hs_salvage_resources`, `hs_identify_part`, `hs_battery_runtime`, `hs_prop_hover`, `hs_size_arm_actuators`, `hs_size_rover_drive`, `hs_check_propulsion`, `hs_pick_propulsion`, `hs_route_copper`, `hs_step_fit`, `hs_external_tools`, `hs_trace_current`, `hs_firmware_compile`, `hs_firmware_sim`, `hs_screw_drive`, `hs_steel_section`, `hs_circuit_acceptance`, `hs_linear_axis`, `hs_fet_switching_loss`, `hs_prism_route_metrics`, `hs_atlas_intake`, `hs_rocker_bogie`, `hs_energy_budget`, `hs_price_parts`, `hs_bom_check`, `hs_review_kicad_schematic`, `hs_lint_board_design`, `hs_check_design_brief`, `hs_component_board`, `hs_plan_circuit`, `hs_fem_screen`, `hs_fem_link_check`, `hs_fem_build_cases`, `hs_print_check`, `hs_printed_part_check`, `hs_mesh_to_cad`, `hs_repair_scenario`, `hs_kicad_live_edit`, `hs_firmware_c3_check`, `hs_arm_kinematics`, `hs_motion_sweep`, `hs_rover_chassis`, `hs_adapter_bracket`, `hs_harness_check`.
 Console commands: `hs-doctor`, `hs-tools`, `hs-preflight`, `hs-settle-findings`, `hs-serve`, `hs-mcp`, `hs-backend-mcp`, `hs-capability-freeze`, `hs-derive`, `hs-mechanical`, `hs-open-repair`, `hs-digital`, `hs-policy`, `hs-materials`, `hs-wiring`.
@@ -35,7 +35,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 
 | Area | Modules | Engineering | Lines | Tested | Shipped | Called by a tool | Page |
 |---|---|---|---|---|---|---|---|
-| circuit boards and electronics | 161 | 142 | 47,009 | 128 | 147 | 20 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
+| circuit boards and electronics | 161 | 142 | 47,027 | 128 | 147 | 20 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
 | salvage, donors, repair | 118 | 106 | 30,700 | 112 | 56 | 7 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | mechanical, CAD and FEM | 61 | 57 | 22,954 | 52 | 46 | 14 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
 | AI, agents and models | 61 | 43 | 19,631 | 55 | 52 | 0 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
@@ -46,7 +46,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | firmware and devices | 12 | 11 | 4,171 | 11 | 12 | 3 | [firmware-and-devices](capability_map/firmware-and-devices.md) |
 | drones, propulsion and power | 16 | 15 | 3,459 | 16 | 13 | 8 | [drones-propulsion-and-power](capability_map/drones-propulsion-and-power.md) |
 | simulation | 10 | 8 | 2,684 | 9 | 7 | 0 | [simulation](capability_map/simulation.md) |
-| research and landscape | 4 | 4 | 1,118 | 4 | 1 | 0 | [research-and-landscape](capability_map/research-and-landscape.md) |
+| research and landscape | 5 | 5 | 1,301 | 5 | 2 | 0 | [research-and-landscape](capability_map/research-and-landscape.md) |
 
 ## Research lines (not shipped on purpose)
 
@@ -79,7 +79,7 @@ Pairs sharing at least half the distinctive code lines of the smaller module.
 
 | Module | Module | Shared lines | Share of smaller |
 |---|---|---|---|
-| `text_usage_ledger` | `vision_usage_ledger` | 61 | 0.74 |
+| `text_usage_ledger` | `vision_usage_ledger` | 60 | 0.73 |
 | `engineering_execution_anchored_api` | `physical_evidence_persistence_api` | 47 | 0.5 |
 
 ## Identical helper functions (41 groups, 489 redundant lines)
