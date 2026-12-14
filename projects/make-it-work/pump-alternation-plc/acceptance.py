@@ -124,6 +124,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     failures += plc_sim.price_failures([plc], mj.get("bom") or [],
                                        (mj.get("quote") or {}).get("assumptions"))
     failures += plc_sim.document_failures(design_dir, [plc])
+    failures += plc_sim.common_failures(design_dir, plc, pumps + [alarm])
     ps = mj.get("pressure_sensor") or {}
     try:
         v0, k, rng = float(ps["volts_at_0_bar"]), float(ps["volts_per_bar"]), float(ps["range_bar"])

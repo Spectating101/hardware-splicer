@@ -200,3 +200,16 @@ def test_the_build_documents_must_describe_the_plc_the_design_runs_on(tmp_path):
     assert "does not name the AS218RX-A" in plc_sim.document_failures(tmp_path, [as218, xa])[0]
     (tmp_path / "wiring.md").write_text("24 V to the AS218RX-A")
     assert plc_sim.document_failures(tmp_path, [as218, xa]) == []
+
+
+def test_every_output_common_in_use_must_be_wired(tmp_path):
+    as218 = plc_sim.controller("delta_as218rx_a")
+    (tmp_path / "wiring.md").write_text("+24 V to the AS218RX-A relay common C0 for Y0.0-Y0.5")
+    out = plc_sim.common_failures(tmp_path, as218, ["%QX0.0", "%QX0.3"])
+    assert len(out) == 1 and "common C1" in out[0] and "%QX0.3" in out[0]
+    assert plc_sim.common_failures(tmp_path, as218, ["%QX0.0", "%QX0.2"]) == []      # C1 serves nothing used
+    (tmp_path / "wiring.md").write_text("+24 V to C0 (Y0.0-Y0.2) and to C1 (Y0.3-Y0.5)")
+    assert plc_sim.common_failures(tmp_path, as218, ["%QX0.0", "%QX0.3"]) == []
+    (tmp_path / "wiring.md").write_text("COM1 RS-485 to the HMI; +24 V to C0")           # COM1 is not C1
+    assert plc_sim.common_failures(tmp_path, as218, ["%QX0.4"])
+    assert plc_sim.common_failures(tmp_path, as218, [plc_sim.location_name("%QX0.4")])  # as the suites name it

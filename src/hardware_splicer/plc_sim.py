@@ -210,6 +210,25 @@ def document_failures(design_dir: Path, used: list[dict[str, Any]], docs: tuple[
     return out
 
 
+def common_failures(design_dir: Path, plc: dict[str, Any], outputs: list[str | None]) -> list[str]:
+    """Relay outputs switch only through their own common terminal: where the catalogue gives the PLC's output
+    commons, the wiring must connect every common that serves an output the design uses."""
+    commons = (plc.get("digital_out") or {}).get("commons")
+    f = Path(design_dir) / "wiring.md"
+    if not commons or not f.is_file():
+        return []
+    text = f.read_text(encoding="utf-8", errors="replace").upper()
+    out = []
+    bare = lambda o: str(o).lstrip("%").upper().replace("_", ".")   # location_name gives "QX0_3"; catalogue "%QX0.3"
+    for name, served in commons.items():
+        mine = ["%" + bare(o) for o in outputs if o and bare(o) in {bare(x) for x in served}]
+        if mine and not re.search(rf"(?<![A-Z0-9]){re.escape(name.upper())}(?![0-9])", text):
+            out.append(f"design/wiring.md never connects the {plc['part_number']}'s output common {name}, which serves "
+                       f"{', '.join(mine)}: built as drawn, those outputs would never switch (commons: "
+                       + "; ".join(f"{k} for {', '.join(v)}" for k, v in commons.items()) + ")")
+    return out
+
+
 USED = ("used", "surplus", "salvaged", "refurbished")
 
 
