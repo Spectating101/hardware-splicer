@@ -176,10 +176,14 @@ def run_loop(job: Path | str, designer: Designer, *, rounds: int = DEFAULT_ROUND
                        "design/): " + ", ".join(extra_files))
         try:
             said = designer(ws, prompt)
-            if (ws / "design").is_dir():
+            if said.get("ok") and (ws / "design").is_dir():
+                staged = job / ".design_next"
+                if staged.exists():
+                    shutil.rmtree(staged)
+                shutil.copytree(ws / "design", staged)
                 if (job / "design").exists():
                     shutil.rmtree(job / "design")
-                shutil.copytree(ws / "design", job / "design")
+                staged.rename(job / "design")
         finally:
             shutil.rmtree(ws, ignore_errors=True)
         started = time.time()

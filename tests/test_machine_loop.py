@@ -65,3 +65,13 @@ def test_grouping_names_the_slots_and_the_range_measured():
     grouped = ml.group_failures(lines)
     assert grouped[0] == "tier: slot N running: expected i(vmN) above 1.8, measured 1.51 to 1.57  [N = 1-3, 7]"
     assert grouped[1] == "mains: 20 A over 16 A"
+
+
+def test_a_failed_designer_round_preserves_the_previous_design(tmp_path, monkeypatch):
+    job = _job(tmp_path)
+    (job / "design").mkdir()
+    (job / "design" / "value.txt").write_text("7")
+    monkeypatch.setattr(ml, "REPO", tmp_path)
+    crash = ml.command_designer([sys.executable, "-c", "import pathlib, sys; pathlib.Path('design/value.txt').write_text('corrupt'); sys.exit(1)"])
+    out = ml.run_loop(job, crash, rounds=1)
+    assert not out["ok"] and (job / "design" / "value.txt").read_text() == "7"
