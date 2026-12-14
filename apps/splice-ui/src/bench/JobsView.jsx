@@ -151,9 +151,16 @@ function RequestPane({ job }) {
   );
 }
 
+/** Design rounds are numbered; a re-check (the suite run again on an unchanged design) is not a round. */
+function roundLabels(rows) {
+  let n = 0;
+  return rows.map((r) => (r.recheck ? "Re-check" : `Round ${(n += 1)}`));
+}
+
 function RoundsPane({ job }) {
   const [open, setOpen] = useState(() => new Set([job.rounds_detail.length - 1]));
   const toggle = (k) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const labels = roundLabels(job.rounds_detail);
   return (
     <div className="wb-job-doc">
       <p className="wb-note">Each round, the designer edits the design and the acceptance suite runs it. A round's failures are
@@ -164,13 +171,15 @@ function RoundsPane({ job }) {
           <li key={k} className={`wb-round${open.has(k) ? " is-open" : ""}${k > 0 && r.round === 1 ? " is-resumed" : ""}`}>
             {k > 0 && r.round === 1 && <p className="wb-round-resumed">The loop was restarted here, after a change to the suite or the brief.</p>}
             <button type="button" className="wb-round-head" aria-expanded={open.has(k)} onClick={() => toggle(k)}>
-              <span className="wb-round-n mono">Round {k + 1}</span>
+              <span className="wb-round-n mono">{labels[k]}</span>
               <span className={`wb-status is-${r.ok ? "ok" : "problems"}`}>{r.ok ? "passed" : failures(r.failures)}</span>
               {r.suite !== "current" && (
                 <span className="wb-round-suite">{r.suite === "older" ? "earlier suite" : "suite not recorded"}</span>
               )}
               <span className="wb-round-time mono">{r.at ?? ""}</span>
-              <span className="wb-round-time mono">designer {r.designer_seconds ?? "?"} s · suite {r.acceptance_seconds ?? "?"} s</span>
+              <span className="wb-round-time mono">
+                {r.recheck ? `suite only, design unchanged · ${r.acceptance_seconds ?? "?"} s`
+                  : `designer ${r.designer_seconds ?? "?"} s · suite ${r.acceptance_seconds ?? "?"} s`}</span>
             </button>
             {open.has(k) && (
               <div className="wb-round-body">
@@ -254,7 +263,9 @@ function ChecksPane({ job }) {
   const last = job.rounds_detail[job.rounds_detail.length - 1];
   return (
     <div className="wb-job-doc">
-      <p className="wb-note">The last round's report (round {job.rounds}), as the acceptance suite wrote it.</p>
+      <p className="wb-note">{job.rechecked
+        ? `The last report: round ${job.rounds}'s design, re-checked under the current suite, as the suite wrote it.`
+        : `The last round's report (round ${job.rounds}), as the acceptance suite wrote it.`}</p>
       {sections.map(([name, entries]) => (job.tally[name] ? (
         <section key={name} className="wb-job-section">
           <h3>{words(name)} <span className="wb-count mono">{job.tally[name].passed}/{job.tally[name].total} pass</span></h3>

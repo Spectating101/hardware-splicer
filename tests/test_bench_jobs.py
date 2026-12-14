@@ -48,7 +48,7 @@ def test_a_job_reads_its_brief_rounds_verdict_and_kit(tmp_path):
     _job(tmp_path)
     [summary] = bench_jobs.jobs(tmp_path)["jobs"]
     assert summary == {"name": "pumps", "title": "a pump panel", "intro": "A real request, budget NT$30,000.",
-                       "rounds": 2, "ok": True, "failures": 0, "quote_ntd": 28000, "parts_ntd": 17000, "traces": False,
+                       "rounds": 2, "ok": True, "rechecked": False, "failures": 0, "quote_ntd": 28000, "parts_ntd": 17000, "traces": False,
                        "verdict_suite": "unrecorded", "traces_suite": None}
     job = bench_jobs.job("pumps", tmp_path)
     assert [s["heading"] for s in job["sections"]] == ["The client's request (original)", "What to deliver"]
@@ -94,3 +94,8 @@ def test_a_verdict_says_whether_it_came_from_the_suite_as_it_is_now(tmp_path):
     s = bench_jobs.jobs(tmp_path)["jobs"][0]
     assert s["verdict_suite"] == "older" and s["traces_suite"] == "current"
     assert [r["suite"] for r in bench_jobs.job("pumps", tmp_path)["rounds_detail"]][-1] == "older"
+    with (d / "loop_log.jsonl").open("a") as fh:   # the suite changed; the loop re-ran it on the same design
+        fh.write(json.dumps({"round": 0, "recheck": True, "ok": True, "failures": 0, "report": rows[-1].get("report"),
+                             "suite": suite_fingerprint(d / "acceptance.py")}) + "\n")
+    s = bench_jobs.jobs(tmp_path)["jobs"][0]
+    assert s["verdict_suite"] == "current" and s["rechecked"] and s["rounds"] == len(rows)

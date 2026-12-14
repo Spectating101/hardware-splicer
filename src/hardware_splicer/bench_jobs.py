@@ -117,7 +117,9 @@ def _summary(d: Path) -> dict[str, Any]:
     report = last.get("report") or {}
     current = suite_fingerprint(d / "acceptance.py")
     traces_path = d / "traces.json"
-    return {"name": d.name, "title": title, "intro": intro, "rounds": len(rounds), "ok": bool(last.get("ok")),
+    designed = [r for r in rounds if not r.get("recheck")]   # a re-check runs the suite only, no designer
+    return {"name": d.name, "title": title, "intro": intro, "rounds": len(designed), "ok": bool(last.get("ok")),
+            "rechecked": bool(last.get("recheck")),
             "failures": last.get("failures"), "quote_ntd": report.get("quote_ntd"), "parts_ntd": report.get("parts_ntd"),
             "traces": traces_path.is_file(), "verdict_suite": _suite_state(last.get("suite"), current),
             "traces_suite": _suite_state(_traces_suite(traces_path), current) if traces_path.is_file() else None}
@@ -151,6 +153,7 @@ def job(name: str, root: Path | None = None) -> dict[str, Any]:
         "tally": {k: t for k, v in report.items() if (t := _tally(v)) is not None},
         "rounds_detail": [{"round": r.get("round"), "at": r.get("at"), "ok": bool(r.get("ok")),
                            "suite": _suite_state(r.get("suite"), suite_fingerprint(d / "acceptance.py")),
+                           "recheck": bool(r.get("recheck")),
                            "failures": r.get("failures"), "designer_seconds": r.get("designer_seconds"),
                            "acceptance_seconds": r.get("acceptance_seconds"),
                            "grouped": [_clean(g) for g in (r.get("grouped") or [])[:GROUPED_MAX]],
