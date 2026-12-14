@@ -27,3 +27,8 @@ def test_export_snapshot_writes_jobs_boards_tools_and_manifest(tmp_path: Path):
     boards = json.loads((out / "design_boards.json").read_text(encoding="utf-8"))["boards"]
     assert any(b["name"] == "catsink-usbc-pd" for b in boards)
     assert (out / "design_boards" / "catsink-usbc-pd" / "design.json").is_file()
+
+    spine = json.loads((out / "spine.json").read_text(encoding="utf-8"))
+    assert spine["run"]["model"] is False
+    machine = json.loads((out / "machine.json").read_text(encoding="utf-8"))
+    assert machine["models_included"] is False

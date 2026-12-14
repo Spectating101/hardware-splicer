@@ -56,10 +56,10 @@ export function TourView({ spine }) {
 /** The arm and its bus board: how the machine formed and changed from rev A to rev B, stage by stage (text on phones). */
 export function MachineView({ spine }) {
   const wide = useWide();
-  const live3d = WEBGL && wide && Boolean(spine?.run?.board);
   const [story, setStory] = useState(null);
   const [storyError, setStoryError] = useState(null);
   const [board, setBoard] = useState(null);
+  const live3d = WEBGL && wide && Boolean(spine?.run?.board) && story?.models_included !== false;
   useEffect(() => {
     const ctl = new AbortController();
     fetchMachine(ctl.signal).then(setStory).catch((err) => { if (!ctl.signal.aborted) setStoryError(err.message); });

@@ -27,6 +27,7 @@ import ProjectWorkspace from "./projectSession/ProjectWorkspace.jsx";
 import { createDigitalProject, submitDigitalBrief } from "./projectSession/digitalStudyApi";
 import { useProjectPersistence } from "./projectSession/projectPersistence";
 import Bench from "./bench/Bench.jsx";
+import { isStaticSnapshot } from "./bench/benchApi.js";
 import {
   ACTIONS,
   STAGES,
@@ -379,8 +380,9 @@ export default function App() {
   }, [selectedExampleId]);
 
   useEffect(() => {
+    if (view === VIEWS.bench && isStaticSnapshot()) return;
     loadBootstrap();
-  }, [loadBootstrap]);
+  }, [view, loadBootstrap]);
 
   useEffect(() => {
     if (!spliceJob.result) return;

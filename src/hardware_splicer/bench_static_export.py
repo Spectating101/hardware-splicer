@@ -99,7 +99,10 @@ def export_snapshot(out_dir: Path | str, *, root: Path | None = None, include_mo
     _write_json(out / "external_tools.json", external_tools)
 
     # 2. Spine, measures, board, tour, machine story
-    _write_json(out / "spine.json", bench_api.spine())
+    spine_data = bench_api.spine()
+    if not include_models and isinstance(spine_data.get("run"), dict):
+        spine_data = {**spine_data, "run": {**spine_data["run"], "model": False}}
+    _write_json(out / "spine.json", spine_data)
     _write_json(out / "measures.json", bench_api.measures())
     paths = bench_api._paths()
     board_path = paths["run"] / bench_api.BOARD_FILE
@@ -109,7 +112,8 @@ def export_snapshot(out_dir: Path | str, *, root: Path | None = None, include_mo
     tour_data = bench_api._load(tour_path)
     if tour_data is not None:
         _write_json(out / "tour.json", {**tour_data, "source": bench_api._rel(tour_path)})
-    _write_json(out / "machine.json", bench_api.build_story(repo))
+    machine_data = {**bench_api.build_story(repo), "models_included": include_models}
+    _write_json(out / "machine.json", machine_data)
 
     for rev in bench_api.ARM_MODELS:
         try:
