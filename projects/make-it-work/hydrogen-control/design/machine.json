@@ -1,0 +1,262 @@
+{
+  "controller": {
+    "catalog_id": "industrial_shields_mduino",
+    "part": "Industrial Shields M-Duino 21+ (ATmega2560 Industrial PLC)",
+    "sketch": "firmware/h2_controller/h2_controller.ino",
+    "fqbn": "arduino:avr:mega",
+    "outputs": {
+      "rectifier_enable": 22,
+      "current_setpoint": 5,
+      "cooling_valve": 9,
+      "h2_outlet": 6,
+      "h2_vent": 7,
+      "o2_vent": 8,
+      "makeup_pump": 23,
+      "alarm": 24
+    },
+    "inputs": {
+      "temperature": "A0",
+      "h2_pressure": "A1",
+      "o2_pressure": "A2",
+      "level": "A3",
+      "concentration": "A4",
+      "h2_detector": "A5",
+      "low_low_level": 26
+    }
+  },
+  "bom": [
+    {
+      "part": "ATmega2560 Industrial PLC (24V I/O, Arduino Mega compatible)",
+      "maker": "Industrial Shields",
+      "part_number": "IS.MDuino.21+",
+      "qty": 1,
+      "unit_price_ntd": 11500,
+      "source": "Mouser Taiwan / RS Components Taiwan"
+    },
+    {
+      "part": "250 ohm 0.1% Precision Shunt Resistor (4-20 mA to 1-5 V)",
+      "maker": "Vishay",
+      "part_number": "PTF56250R00BYBF",
+      "qty": 8,
+      "unit_price_ntd": 65,
+      "source": "Mouser Taiwan"
+    },
+    {
+      "part": "PWM to 0-10 V Isolated Analog Conditioner (DIN-rail)",
+      "maker": "ICP DAS",
+      "part_number": "SG-3016-PWM10V",
+      "qty": 1,
+      "unit_price_ntd": 1800,
+      "source": "ICP DAS Taiwan (泓格科技)"
+    },
+    {
+      "part": "Main 3-Pole Miniature Circuit Breaker 40 A Curve C",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "BH-D6 3P 40A",
+      "qty": 1,
+      "unit_price_ntd": 680,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "Rectifier Feeder 3-Pole MCB 32 A Curve C",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "BH-D6 3P 32A",
+      "qty": 1,
+      "unit_price_ntd": 580,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "Pump Motor Protective Circuit Breaker 2.5-4 A",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "MS-P11 4A",
+      "qty": 1,
+      "unit_price_ntd": 1150,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "MPCB Auxiliary Contact Block 1NO",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "MS-AX11",
+      "qty": 1,
+      "unit_price_ntd": 280,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "Control PSU 2-Pole MCB 10 A Curve C",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "BH-D6 2P 10A",
+      "qty": 1,
+      "unit_price_ntd": 360,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "Rectifier 3-Pole Contactor 50 A (24 VDC Coil)",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "S-P50T DC24V",
+      "qty": 1,
+      "unit_price_ntd": 2450,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "Electrolyte Pump 3-Pole Contactor 12 A (24 VDC Coil)",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "S-P12T DC24V",
+      "qty": 1,
+      "unit_price_ntd": 720,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "DIN-Rail 24 VDC 5 A Power Supply (120 W)",
+      "maker": "Mean Well (明緯)",
+      "part_number": "NDR-120-24",
+      "qty": 1,
+      "unit_price_ntd": 950,
+      "source": "Mean Well Distributor / Guanghua Electronics Taiwan"
+    },
+    {
+      "part": "Safety Interlock Relay 24 VDC 10 A (DPDT) with DIN Socket",
+      "maker": "Omron",
+      "part_number": "MY2N-GS DC24 + PYF08A",
+      "qty": 3,
+      "unit_price_ntd": 320,
+      "source": "RS Components Taiwan"
+    },
+    {
+      "part": "Emergency Stop Mushroom Pushbutton 22 mm 1NC",
+      "maker": "TEND (天得科技)",
+      "part_number": "TBND-M22-ER",
+      "qty": 1,
+      "unit_price_ntd": 290,
+      "source": "TEND Distributor Taiwan"
+    },
+    {
+      "part": "Stack Over-Temperature Bimetal Thermostat 85 degC NC (Opens 85 C, Resets 74 C)",
+      "maker": "Sensata / Airpax",
+      "part_number": "1NT01L-7940",
+      "qty": 1,
+      "unit_price_ntd": 316,
+      "source": "Mouser Taiwan / DigiKey Taiwan"
+    },
+    {
+      "part": "Flyback Diodes (1N4007) and Pulldown Resistors Kit",
+      "maker": "Taiwan Semiconductor (台半)",
+      "part_number": "1N4007-R100K-KIT",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "source": "Guanghua Electronics Taiwan"
+    },
+    {
+      "part": "24 VDC Panel Pilot Lamps & Alarm Buzzer Kit (Power/Run/Alarm)",
+      "maker": "TEND (天得科技)",
+      "part_number": "TBM22-LED24V-KIT",
+      "qty": 1,
+      "unit_price_ntd": 650,
+      "source": "TEND Distributor Taiwan"
+    },
+    {
+      "part": "Door Control Pushbuttons Kit (Start/Stop/Reset)",
+      "maker": "TEND (天得科技)",
+      "part_number": "TBM22-PB-SET",
+      "qty": 1,
+      "unit_price_ntd": 480,
+      "source": "TEND Distributor Taiwan"
+    },
+    {
+      "part": "IP54 Powder-Coated Steel Enclosure 600x500x250 mm with Backplate",
+      "maker": "Taichung Enclosure Works (聯邦電控箱)",
+      "part_number": "AE-605025-IP54",
+      "qty": 1,
+      "unit_price_ntd": 5800,
+      "source": "Local Sheet Metal Panel Supplier Taichung Taiwan"
+    },
+    {
+      "part": "DIN Rails, Slotted Wiring Ducts, and Terminal Block Set (Power/Control/PE)",
+      "maker": "Dinkle (町洋企業)",
+      "part_number": "DK2.5N-DK10N-RAIL-SET",
+      "qty": 1,
+      "unit_price_ntd": 3200,
+      "source": "Dinkle / Electrical Supply Taiwan"
+    },
+    {
+      "part": "Panel Internal Wiring, Cable Glands, Ferrules, and Wire Markers",
+      "maker": "KSS (凱士士)",
+      "part_number": "KSS-PANEL-HARNESS-KIT",
+      "qty": 1,
+      "unit_price_ntd": 2450,
+      "source": "KSS Distributor Taiwan"
+    },
+    {
+      "part": "24 VDC Enclosure Cooling Fan and Louver Filter (120 mm)",
+      "maker": "Sunon (建準電機)",
+      "part_number": "MF1202524V-FILTER",
+      "qty": 1,
+      "unit_price_ntd": 780,
+      "source": "Sunon Distributor Taiwan"
+    }
+  ],
+  "quote": {
+    "total_ntd": 78158,
+    "lines": [
+      {
+        "item": "Control panel hardware and electrical BOM (21 line items)",
+        "qty": 1,
+        "unit": "lot",
+        "unit_price_ntd": 36036,
+        "amount_ntd": 36036
+      },
+      {
+        "item": "Control logic design, ATmega2560 firmware development & simulation verification",
+        "qty": 20,
+        "unit": "hours",
+        "unit_price_ntd": 600,
+        "amount_ntd": 12000
+      },
+      {
+        "item": "Electrical schematic, panel layout design, mechanical assembly & internal wiring",
+        "qty": 20,
+        "unit": "hours",
+        "unit_price_ntd": 600,
+        "amount_ntd": 12000
+      },
+      {
+        "item": "Skid field integration & sensor/valve/rectifier hook-up",
+        "qty": 12,
+        "unit": "hours",
+        "unit_price_ntd": 600,
+        "amount_ntd": 7200
+      },
+      {
+        "item": "Factory acceptance test (FAT), wet commissioning & operator handover",
+        "qty": 12,
+        "unit": "hours",
+        "unit_price_ntd": 600,
+        "amount_ntd": 7200
+      },
+      {
+        "item": "5% Business Tax (營業稅 5% VAT on NT$74,436 subtotal)",
+        "qty": 1,
+        "unit": "lot",
+        "unit_price_ntd": 3722,
+        "amount_ntd": 3722
+      }
+    ],
+    "warranty_months": 12,
+    "assumptions": [
+      "Client supplies 220 VAC 3-phase 60 Hz power feed upstream-protected at 50 A (3P+PE) to panel incoming terminals.",
+      "Alkaline electrolyser stack is 12 cells, 0-200 A (~1.0 Nm3/h H2, ~1.75-2.1 V/cell) fed by a ~5 kW (14 A/phase) DC rectifier accepting dry-contact/24V enable and 0-10 VDC current setpoint.",
+      "Electrolyte is ~30 wt% KOH circulated by a 0.4 kW 3-phase 220 VAC pump; operating temperature 55-80 degC (max <85 degC), max 50% current below 50 degC.",
+      "All process transmitters (stack temperature 0-100 degC, H2 pressure 0-16 bar, O2 pressure 0-16 bar, H2 separator level 0-100%, KOH conductivity/concentration 20-40 wt%, enclosure H2 detector 0-100% LEL) provide standard 4-20 mA 24 VDC loop signals.",
+      "Low-low level float switch provides a dry/24V contact reading HIGH above 25% level and LOW at or below 25%.",
+      "Hydrogen detector alarm relay provides a fail-safe normally closed (NC) dry contact (closed when air is clean, opening above 25% LEL).",
+      "All solenoid valves (cooling water, H2 outlet to 4 bar customer line with check valve, H2 vent, O2 vent) and deionised water dosing pump operate on 24 VDC switched outputs from the controller; proportional control via PWM/duty or fast cycling.",
+      "Operating pressure is 8 +/- 0.5 bar(g) H2, O2 held within +/-0.3 bar of H2 at all times, mechanical relief valves at 10 bar(g), maximum depressurisation rate 0.5 bar/s.",
+      "The 85 degC NC bimetal over-temperature switch is mounted directly on the stack/electrolyte outlet manifold and wired back to the panel safety chain."
+    ],
+    "excludes": [
+      "Alkaline electrolysis stack, KOH electrolyte charge, gas separators, cooler, and mechanical 10 bar relief valves.",
+      "DC power rectifier (~5 kW), 0.4 kW electrolyte circulation pump, and deionised water make-up dosing pump.",
+      "All process instrumentation (temperature, pressure, level, conductivity transmitters, low-low float switch, enclosure H2 LEL detector) and solenoid valves.",
+      "Upstream 50 A mains feeder breaker, building exhaust ventilation, H2/O2 safe vent stack piping, and cooling water / DI water utility supply."
+    ]
+  }
+}
