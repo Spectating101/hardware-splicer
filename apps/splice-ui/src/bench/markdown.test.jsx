@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseMarkdown } from "./markdown.jsx";
-import { flat, splitVerdict } from "./JobsView.jsx";
+import { flat, readMeasured, splitVerdict } from "./JobsView.jsx";
 
 describe("kit markdown", () => {
   it("reads headings, rules, lists that run on over indented lines, tables and code", () => {
@@ -16,5 +16,8 @@ describe("job report helpers", () => {
     expect(splitVerdict("pass {'max_temp': 73.2}")).toEqual(["pass", "{'max_temp': 73.2}"]);
     expect(splitVerdict("FAIL")).toEqual(["FAIL", ""]);
     expect(flat({ critical_speed: { rpm: 900, margin: 0.4 } })).toBe("critical speed rpm 900 · margin 0.4");
+    expect(readMeasured("{'max_temp': 70.1, 'level': [49.5, 53.7], 'delivered_share': [], 'ok': True}"))
+      .toBe("max temp 70.1 · level 49.5, 53.7 · ok true");
+    expect(readMeasured("not a dict")).toBe("not a dict");
   });
 });

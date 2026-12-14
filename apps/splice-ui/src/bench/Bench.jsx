@@ -76,8 +76,7 @@ export default function Bench({ onNavigate }) {
         return;
       }
       setEngine("connected");
-      log("ok", `Engine connected · ${t.value?.length ?? 0} HS tools · ${p.value?.length ?? 0} outside tools`
-        + (s.value?.run ? ` · run: ${s.value.run.name}` : ""));
+      log("ok", `Engine connected · ${t.value?.length ?? 0} HS tools · ${p.value?.length ?? 0} outside tools`);
       failed.forEach((f) => log("error", f.reason?.message ?? "a request failed"));
     });
     return () => ctl.abort();

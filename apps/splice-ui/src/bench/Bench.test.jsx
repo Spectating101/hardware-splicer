@@ -107,8 +107,9 @@ const JOB_DETAIL = { ...JOBS.jobs[0],
     drive: { screw_rpm: 120, life: { hours: 9000 } }, quote_ntd: 28140 },
   tally: { program: { passed: 1, total: 2 } },
   rounds_detail: [
-    { round: 1, ok: false, failures: 1, grouped: ["program, a working day: pressure low"], said: "Raised the **start** point" },
-    { round: 2, ok: true, failures: 0, grouped: [], said: "Done" },
+    { round: 1, ok: true, failures: 0, grouped: [], said: "First pass", suite: "older" },
+    { round: 2, ok: false, failures: 1, grouped: ["program, a working day: pressure low"], said: "Raised the **start** point", suite: "current" },
+    { round: 3, ok: true, failures: 0, grouped: [], said: "Done", suite: "current" },
   ],
   controller: { part: "CONTROLLINO MINI" }, bom: [{ part: "Contactor", maker: "CHINT", part_number: "NC1", qty: 3, unit_price_ntd: 600, source: "TW" }],
   quote: { total_ntd: 28140, warranty_months: 12, assumptions: ["220 V three-phase"] },
@@ -169,7 +170,8 @@ describe("Workbench", () => {
     expect(screen.getByText("hours 9000")).toBeInTheDocument();   // a measured section: values, no pass count
     await user.click(screen.getByRole("button", { name: /Design rounds/ }));
     expect(screen.getByText("1 failure")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Round 1/ }));
+    expect(screen.getByText("earlier suite")).toBeInTheDocument();   // round 1 passed a weaker suite: marked
+    await user.click(screen.getByRole("button", { name: /Round 2/ }));
     expect(screen.getByText("program, a working day: pressure low")).toBeInTheDocument();
     expect(screen.getByText("start", { selector: "strong" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^5\s*Kit/ }));

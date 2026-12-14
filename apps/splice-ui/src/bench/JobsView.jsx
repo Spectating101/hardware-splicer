@@ -23,6 +23,22 @@ export function flat(v) {
   return String(v);
 }
 
+/** What a suite measured, as it wrote it (a Python dict), read into words; empty values are left out. */
+export function readMeasured(text) {
+  if (!text) return "";
+  try {
+    const v = JSON.parse(text.replace(/'/g, '"').replace(/\bTrue\b/g, "true").replace(/\bFalse\b/g, "false")
+      .replace(/\bNone\b/g, "null"));
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      return Object.entries(v).filter(([, x]) => !(Array.isArray(x) && x.length === 0) && x != null)
+        .map(([k, x]) => `${k.replace(/_/g, " ")} ${flat(x)}`).join(" · ");
+    }
+    return flat(v);
+  } catch {
+    return text;
+  }
+}
+
 /** A report entry is "pass {...}", "FAIL {...}" or a bare verdict: the verdict, then whatever the suite measured. */
 export function splitVerdict(value) {
   const s = String(value ?? "");
@@ -141,7 +157,8 @@ function RoundsPane({ job }) {
   return (
     <div className="wb-job-doc">
       <p className="wb-note">Each round, the designer edits the design and the acceptance suite runs it. A round's failures are
-        the next round's brief.</p>
+        the next round's brief. A round judged by an earlier version of the suite is marked: its pass says nothing about
+        the checks added since.</p>
       <ol className="wb-rounds">
         {job.rounds_detail.map((r, k) => (
           <li key={k} className={`wb-round${open.has(k) ? " is-open" : ""}${k > 0 && r.round === 1 ? " is-resumed" : ""}`}>
@@ -149,6 +166,9 @@ function RoundsPane({ job }) {
             <button type="button" className="wb-round-head" aria-expanded={open.has(k)} onClick={() => toggle(k)}>
               <span className="wb-round-n mono">Round {k + 1}</span>
               <span className={`wb-status is-${r.ok ? "ok" : "problems"}`}>{r.ok ? "passed" : failures(r.failures)}</span>
+              {r.suite !== "current" && (
+                <span className="wb-round-suite">{r.suite === "older" ? "earlier suite" : "suite not recorded"}</span>
+              )}
               <span className="wb-round-time mono">{r.at ?? ""}</span>
               <span className="wb-round-time mono">designer {r.designer_seconds ?? "?"} s · suite {r.acceptance_seconds ?? "?"} s</span>
             </button>
@@ -245,7 +265,7 @@ function ChecksPane({ job }) {
                 const [verdict, rest] = splitVerdict(v);
                 return (
                   <tr key={sc} className={verdict === "pass" ? "" : "is-bad"}>
-                    <td>{sc}</td><td className="mono">{verdict}</td><td className="mono wb-checks-detail">{rest}</td>
+                    <td>{sc}</td><td className="mono">{verdict}</td><td className="mono wb-checks-detail">{readMeasured(rest)}</td>
                   </tr>
                 );
               })}
@@ -319,10 +339,13 @@ function KitPane({ job }) {
               <h3>Parts list <span className="wb-count mono">{ntd(total)}</span></h3>
               <div className="wb-md-table">
                 <table className="wb-table">
-                  <thead><tr><th>Part</th><th>Maker</th><th>Part number</th><th className="num">Qty</th><th className="num">Unit</th><th className="num">Line</th><th>Source</th></tr></thead>
+                  <thead><tr><th>Part</th><th>Maker</th><th>Part number</th><th>Where</th><th className="num">Qty</th><th className="num">Unit</th><th className="num">Line</th><th>Simulated as</th><th>Source</th></tr></thead>
                   <tbody>{job.bom.map((l, n) => (
-                    <tr key={n}><td>{l.part}</td><td>{l.maker}</td><td className="mono">{l.part_number}</td><td className="num mono">{l.qty}</td>
+                    <tr key={n}><td>{l.part}</td><td>{l.maker}</td><td className="mono">{l.part_number}</td>
+                      <td>{l.location ?? "—"}{l.ex_marking ? <span className="mono wb-kit-ex">{l.ex_marking}</span> : null}</td>
+                      <td className="num mono">{l.qty}</td>
                       <td className="num mono">{ntd(l.unit_price_ntd)}</td><td className="num mono">{ntd((Number(l.qty) || 0) * (Number(l.unit_price_ntd) || 0))}</td>
+                      <td className="mono">{Array.isArray(l.model) ? l.model.join(", ") : (l.model ?? "—")}</td>
                       <td className="wb-kit-src">{l.source}</td></tr>
                   ))}</tbody>
                 </table>
