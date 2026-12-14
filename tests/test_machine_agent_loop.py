@@ -155,3 +155,22 @@ if turn == 1:
     out = al.run_agent_loop(job, designer, turns=3, judge=judge)
     assert out["ok"]
     assert seen["files"] == ["brief.md", "design/value.txt"]
+
+
+def test_a_used_up_quota_ends_the_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    job = _job(tmp_path)
+    calls = []
+
+    def designer(ws: Path, prompt: str) -> dict:
+        calls.append(prompt)
+        if len(calls) == 1:
+            (ws / "design").mkdir(exist_ok=True)
+            (ws / "design" / "value.txt").write_text("42")
+            (ws / "requests" / "001.json").write_text(json.dumps({"calls": [{"tool": "snapshots"}]}))
+            return {"ok": True, "said": "explored"}
+        return {"ok": False, "error": "Individual quota reached. Please upgrade. Resets in 2h12m19s."}
+
+    out = al.run_agent_loop(job, designer, turns=10)
+    assert len(calls) == 2 and "quota ran out" in out["stopped"]       # no more turns spent on a dead lane
+    assert out["ok"] and (job / "design" / "value.txt").read_text() == "42"   # the final check still runs

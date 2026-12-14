@@ -262,6 +262,9 @@ def _deliver(ws_design: Path, job: Path) -> None:
     staged.rename(job / "design")
 
 
+QUOTA = re.compile(r"quota (?:is )?(?:reached|exhausted|exceeded)|resets in \d", re.I)
+
+
 def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_TURNS,
                    submissions: int = DEFAULT_SUBMISSIONS, extra_files: list[str] | None = None,
                    judge: Judge | None = None, on_turn: Callable[[dict], None] | None = None) -> dict:
@@ -273,6 +276,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
     last: dict | None = None
     submitted = 0
     news = ""
+    stopped = ""
     try:
         for turn in range(1, turns + 1):
             prompt = FIRST_TURN.format(tools=TOOLS) if turn == 1 else NEXT_TURN.format(turn=turn, news=news, tools=TOOLS)
@@ -318,6 +322,9 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 on_turn(row)
             if row.get("kind") == "submission" and (row["ok"] or submitted >= submissions):
                 break
+            if row.get("kind") == "designer_failed" and QUOTA.search(str(said.get("error") or "")):
+                stopped = "the designer's model quota ran out: " + str(said.get("error"))[:200]
+                break
         if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
             # turns ran out mid-exploration: judge the latest design too, and keep it only if it passes
             final = run_suite(job, run.ws / "design")
@@ -336,10 +343,10 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
         run.close()
     ok = bool(last and last.get("ok"))
     tools_used = sum(len(r.get("requests", {})) for r in history)
+    summary = (f"passes after {len(history)} turn(s), {submitted} submission(s), {tools_used} tool request(s)"
+               if ok else f"not passing after {len(history)} turn(s) and {submitted} submission(s)")
     return {"ok": ok, "turns": len(history), "submissions": submitted, "tool_requests": tools_used, "result": last,
-            "history": history,
-            "summary": (f"passes after {len(history)} turn(s), {submitted} submission(s), {tools_used} tool request(s)"
-                        if ok else f"not passing after {len(history)} turn(s) and {submitted} submission(s)")}
+            "history": history, "stopped": stopped, "summary": summary + (f"; stopped early: {stopped}" if stopped else "")}
 
 
 def main(argv: list[str] | None = None) -> int:
