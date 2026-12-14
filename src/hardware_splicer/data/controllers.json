@@ -130,7 +130,19 @@
    "digital_out": {
     "count": 6,
     "kind": "relay",
-    "terminals": "%QX0.0-%QX0.5 = Y0.0-Y0.5"
+    "terminals": "%QX0.0-%QX0.5 = Y0.0-Y0.5; two commons: C0 serves Y0.0-Y0.2, C1 serves Y0.3-Y0.5 (AS218RX-A instruction sheet, terminal layout, distributor copy: https://sterowniki-plc.net/sterownik-plc-as200-8-wejsc-i-6-wyjsc-przekaznikowych-as218rx-a-delta-electronics); relays 2 A each",
+    "commons": {
+     "C0": [
+      "%QX0.0",
+      "%QX0.1",
+      "%QX0.2"
+     ],
+     "C1": [
+      "%QX0.3",
+      "%QX0.4",
+      "%QX0.5"
+     ]
+    }
    },
    "analog_in": {
     "count": 2,
