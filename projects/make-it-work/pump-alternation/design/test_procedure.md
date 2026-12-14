@@ -12,7 +12,7 @@
 1. Verify panel mounting is secure and enclosure door grounding strap is bonded to the `PE` copper busbar.
 2. Torque-check all `TB1` power terminals, `Q0`, `Q1..Q3`, `KM1..KM3`, and `TB2` control terminals.
 3. With `Q0` and `Q1..Q3` **OFF**, test motor winding insulation resistance (`>= 10 MΩ` phase-to-earth at 500 VDC) on `TB1-5..13`.
-4. Verify MPCB dial settings on `Q1`, `Q2`, and `Q3` (`GV2ME14`) are all set to **`8.5 A`** (motor full-load current).
+4. Verify MPCB dial settings on `Q1`, `Q2`, and `Q3` (`NS2-25 6-10A`) are all set to **`8.5 A`** (motor full-load current).
 5. Confirm `1N4007` flyback diodes `D1..D3` polarity across `KM1..KM3` coils (cathode band on `A1/+24V`, anode on `A2/0V`).
 
 ---
@@ -21,7 +21,7 @@
 
 1. Close the header isolation valve to the 100 L diaphragm pressure tank and open the tank drain valve so the water side drops to **`0.0 bar`** gauge pressure.
 2. Remove the cap on the tank's Schrader air valve and measure bladder precharge pressure with a calibrated gauge.
-3. Adjust air/nitrogen charge to **`2.4 bar`** (within `1.0–4.0 bar` design range; `0.2 bar` below the `2.60 bar` cut-in at `3.0 bar` minimum test pressure and `1.2 bar` below `3.60 bar` cut-in at default `4.0 bar`).
+3. Adjust air/nitrogen charge to **`2.4 bar`** (within `1.0–4.0 bar` design range; `0.25 bar` below the `2.65 bar` cut-in at `3.0 bar` minimum test pressure and `1.25 bar` below `3.65 bar` cut-in at default `4.0 bar`).
 4. Check Schrader valve with soapy water for leaks, replace cap, close drain valve, and reopen the header isolation valve.
 
 ---
@@ -43,7 +43,7 @@
 ## Step 4: Sensor, Float Switch & Breaker Interlock Verification
 
 1. **Pressure Sensor Loop**: With header pressure at `0 bar` (or known manifold gauge reading `P_gauge`), send `STATUS` and verify:
-   - At 0 bar, voltage across the `250 Ω` shunt is `1.00 V` (4.0 mA) and `STATUS` reports `P 0.00` (`SENS 1`).
+   - At 0 bar, voltage across the `240 Ω` shunt (`A0` to `GND`) is `0.96 V` (4.0 mA) and `STATUS` reports `P 0.00` (`SENS 1`).
    - Disconnect `TB2-4` (`PT_4-20mA`) to simulate a broken sensor wire → within `2 s`, `H_ALM` lights and `STATUS` reports `SENS 0 ALM 1 RUN 0`. Reconnect `TB2-4` → `SENS 1 ALM 0` within `2 s`.
 2. **Supply Tank Low-Water Float Switch**:
    - Ensure supply tank has water (`TB2-1` to `TB2-2` closed, `24 V` at `IN0`). `STATUS` shows `LVL 1`.
@@ -60,7 +60,7 @@
    - Correct impeller rotation direction (swap two motor leads at `TB1` if reversed).
    - Steady running current per phase on clamp meter is `~8.5 A` (balanced across L1/L2/L3).
 2. Open a light machine bypass/drain (~`1.5–2 m³/h`) and let the panel run automatically at `SET P 4.0`:
-   - Confirm cut-in at `~3.60 bar` and cut-out at `~4.50 bar`.
+   - Confirm cut-in at `~3.65 bar` and cut-out at `~4.50 bar`.
    - Observe at least 6 cycles and confirm the lead pump alternates (`P1 → P2 → P3 → P1`) with equal start counts.
    - Verify no pump restarts within `60 s` of its previous start (`62 s` enforced).
 
@@ -69,7 +69,7 @@
 ## Step 6: High-Demand Staging, Breaker Trip & Fault Recovery Test
 
 1. **High-Demand Staging**: Open machine demand valve to `~12–16 m³/h`:
-   - Verify Pump 2 cuts in at `~3.50 bar` and Pump 3 cuts in at `~3.45 bar`, with at least `2.5 s` (`> 2 s`) delay between any two pump starts.
+   - Verify Pump 2 cuts in at `~3.55 bar` and Pump 3 cuts in at `~3.50 bar`, with at least `2.3 s` (`> 2 s`) delay between any two pump starts.
    - Verify header pressure stays within `3.20 – 4.80 bar` and never exceeds `5.0 bar`.
    - Close machine demand valve (`0 m³/h`) → verify pumps stage off smoothly (`4.35 / 4.42 / 4.50 bar`) without exceeding `4.80 bar`.
 2. **Single-Pump Trip During Load**: With `~12 m³/h` demand (2 pumps running), trip `Q2` using its trip test slot:
@@ -78,7 +78,7 @@
 3. **Low-Water & Sensor-Break Under Load**:
    - While pumping, open the supply float switch → verify all pumps stop within `2 s` and `H_ALM` lights; close float switch → verify pumps restart automatically once water returns.
    - Disconnect `TB2-4` → verify all pumps stop within `2 s` and `H_ALM` lights; reconnect `TB2-4` → verify normal recovery.
-4. **Setpoint Change Under Load**: Send `SET P 3.0` during `~6 m³/h` demand → verify pressure settles cleanly around `3.00 bar` (`2.60 – 3.50 bar`). Restore client's desired setpoint (default `SET P 4.0`).
+4. **Setpoint Change Under Load**: Send `SET P 3.0` during `~6 m³/h` demand → verify pressure settles cleanly around `3.00 bar` (`2.65 – 3.50 bar`). Restore client's desired setpoint (default `SET P 4.0`).
 
 ---
 

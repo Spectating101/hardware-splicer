@@ -33,9 +33,9 @@ All thresholds scale automatically relative to `P_set` and are hard-capped below
 
 | Stage Transition | Condition | Value at `P_set = 4.00 bar` | Value at `P_set = 3.00 bar` |
 | :--- | :--- | :--- | :--- |
-| `0 → 1` pump start | `P <= P_set - 0.40` | `3.60 bar` | `2.60 bar` |
-| `1 → 2` pumps start | `P <= P_set - 0.50` and `ΔP_1.5s < 0.030 bar` | `3.50 bar` | `2.50 bar` |
-| `2 → 3` pumps start | `P <= P_set - 0.55` and `ΔP_1.5s < 0.030 bar` | `3.45 bar` | `2.45 bar` |
+| `0 → 1` pump start | `P <= P_set - 0.35` | `3.65 bar` | `2.65 bar` |
+| `1 → 2` pumps start | `P <= P_set - 0.45` and `ΔP_1.5s < 0.030 bar` | `3.55 bar` | `2.55 bar` |
+| `2 → 3` pumps start | `P <= P_set - 0.50` and `ΔP_1.5s < 0.030 bar` | `3.50 bar` | `2.50 bar` |
 | `3 → 2` pumps stop | `P >= min(P_set + 0.35, 4.75)` | `4.35 bar` | `3.35 bar` |
 | `2 → 1` pump stop | `P >= min(P_set + 0.42, 4.80)` | `4.42 bar` | `3.42 bar` |
 | `1 → 0` pump stop | `P >= min(P_set + 0.50, 4.85)` | `4.50 bar` | `3.50 bar` |
@@ -46,7 +46,7 @@ All thresholds scale automatically relative to `P_set` and are hard-capped below
 | Parameter | Value | Purpose |
 | :--- | :--- | :--- |
 | `CONTROL_TICK_MS` | `10 ms` | Sensor sampling & state machine evaluation interval (4-sample ADC average). |
-| `MIN_START_GAP_MS` | `2500 ms` | Minimum delay between any two pump starts (prevents overlapping 51 A inrush). |
+| `MIN_START_GAP_MS` | `2300 ms` | Minimum delay between any two pump starts (prevents overlapping 51 A inrush). |
 | `MIN_RESTART_MS` | `62000 ms` | Minimum time from a pump's last start before that same pump may start again (<= 60 starts/hr). |
 | `MIN_STOP_GAP_MS` | `200 ms` | Minimum stagger between successive stage-down pump stops. |
 | `STAGE_UP_MIN_DP_BAR` | `0.030 bar` / `1.5 s` (`DP_SAMPLE_MS = 100 ms`, `DP_BUF_LEN = 16`) | Stage-up (`1→2`, `2→3`) only adds a pump when pressure is falling or rising slower than `0.020 bar/s`, preventing unnecessary multi-pump starts during cold-start tank fill. |
@@ -55,6 +55,7 @@ All thresholds scale automatically relative to `P_set` and are hard-capped below
 | `FAULT_DEBOUNCE_MS` | `100 ms` | Debounce window to latch MPCB trip, low water, or sensor wire break (well within 2 s limit). |
 | `CLEAR_DEBOUNCE_MS` | `500 ms` | Stable recovery window before auto-restarting after water returns or sensor reconnects. |
 | `TRIP_CLEAR_MS` | `1000 ms` | Continuous `HIGH` on `healthy[i]` required after manual MPCB reset before pump re-enters rotation. |
-| `SENSOR_VOLTS_0BAR` | `1.00 V` | Analog pin `A0` voltage at `0.00 bar` (`4 mA` across `250 Ω`). |
-| `SENSOR_VOLTS_PER_BAR` | `0.40 V/bar` | Analog pin `A0` slope (`1.00 – 5.00 V` for `0 – 10 bar`). |
-| `SENSOR_WIRE_BREAK_V` | `< 0.50 V` | Voltage threshold indicating open pressure-sensor loop; stops all pumps and lights alarm. |
+| `ADC_VREF` | `26.40 V` | Controllino MINI 24 V supply analog terminal full-scale voltage (`1023` ADC counts). |
+| `SENSOR_VOLTS_0BAR` | `0.96 V` | Analog pin `A0` voltage at `0.00 bar` (`4 mA` across `240 Ω` shunt). |
+| `SENSOR_VOLTS_PER_BAR` | `0.64 V/bar` | Analog pin `A0` slope (`0.96 – 4.80 V` for `0 – 6 bar` across `240 Ω` shunt). |
+| `SENSOR_WIRE_BREAK_V` | `< 0.48 V` | Voltage threshold indicating open pressure-sensor loop; stops all pumps and lights alarm. |

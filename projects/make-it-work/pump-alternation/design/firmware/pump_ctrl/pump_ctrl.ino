@@ -5,11 +5,11 @@
  * Control Features:
  * - Closed-loop staged pressure control (1 to 3 fixed-speed pumps)
  * - Even-wear alternation (lowest start-count lead, longest-running lag stop)
- * - >= 2.5 s stagger between any two pump starts (> 2 s requirement)
+ * - >= 2.3 s stagger between any two pump starts (> 2 s requirement)
  * - >= 62 s cooldown between restarts of the same pump (>= 60 s requirement)
  * - Motor breaker trip lockout until breaker reset + alarm lamp
  * - Supply tank low-water protection (stops all <= 2 s, alarm, auto-restart)
- * - Broken pressure sensor wire detection (< 0.50 V stops all <= 2 s, alarm)
+ * - Broken pressure sensor wire detection (< 0.48 V stops all <= 2 s, alarm)
  * - USB Serial 115200 baud configuration (SET P <bar>, GET P, STATUS) + EEPROM
  */
 
@@ -26,15 +26,15 @@ const uint8_t PIN_PUMPS[3]   = {4, 5, 6};    // D0, D1, D2 -> KM1, KM2, KM3 coil
 const uint8_t PIN_ALARM      = 7;            // D3 -> Alarm lamp / buzzer
 const uint8_t PIN_HEALTHY[3] = {3, 15, 16};  // IN1, A1, A2 -> MPCB1..3 aux NO
 const uint8_t PIN_LEVEL      = 2;            // IN0 -> Supply tank float switch (HIGH = water OK)
-const uint8_t PIN_PRESSURE   = A0;           // A0 -> 0-10 bar scaled to 1.0-5.0 V (0.4 V/bar)
+const uint8_t PIN_PRESSURE   = A0;           // A0 -> 0-6 bar 4-20 mA across 240 ohm shunt = 0.96-4.80 V (0.64 V/bar)
 
 // ---------------------------------------------------------------------------
-// Sensor Scaling & Fault Thresholds
+// Sensor Scaling & Fault Thresholds (Controllino MINI 24 V: 1023 = 26.4 V)
 // ---------------------------------------------------------------------------
-const float ADC_VREF             = 5.0f;
-const float SENSOR_VOLTS_0BAR    = 1.0f;
-const float SENSOR_VOLTS_PER_BAR = 0.4f;
-const float SENSOR_WIRE_BREAK_V  = 0.50f;    // < 0.50 V indicates open loop / broken wire
+const float ADC_VREF             = 26.4f;
+const float SENSOR_VOLTS_0BAR    = 0.96f;
+const float SENSOR_VOLTS_PER_BAR = 0.64f;
+const float SENSOR_WIRE_BREAK_V  = 0.48f;    // < 0.48 V indicates open loop / broken wire (0 V)
 const float SENSOR_RESTORE_V     = 0.65f;    // Hysteresis for sensor restore
 
 // ---------------------------------------------------------------------------
@@ -55,7 +55,7 @@ struct StoredConfig {
 // Timing & Staging Parameters
 // ---------------------------------------------------------------------------
 const unsigned long CONTROL_TICK_MS    = 10UL;
-const unsigned long MIN_START_GAP_MS   = 2500UL;   // > 2 s between any two starts
+const unsigned long MIN_START_GAP_MS   = 2300UL;   // > 2 s between any two starts
 const unsigned long MIN_STOP_GAP_MS    = 200UL;    // Short stagger between stage-downs
 const unsigned long MIN_RESTART_MS     = 62000UL;  // >= 60 s between same-pump starts
 const unsigned long FAULT_DEBOUNCE_MS  = 100UL;    // Fast trip (< 2 s limit)
@@ -66,9 +66,9 @@ const uint8_t DP_BUF_LEN               = 16;       // 15 intervals = 1.5 s slope
 const float STAGE_UP_MIN_DP_BAR        = 0.030f;   // < 0.020 bar/s rise over 1.5 s triggers stage-up
 
 // Staging offsets relative to P_set (bar)
-const float CUTIN_OFFSET_1 = -0.40f;  // 0 -> 1 pump
-const float CUTIN_OFFSET_2 = -0.50f;  // 1 -> 2 pumps
-const float CUTIN_OFFSET_3 = -0.55f;  // 2 -> 3 pumps
+const float CUTIN_OFFSET_1 = -0.35f;  // 0 -> 1 pump
+const float CUTIN_OFFSET_2 = -0.45f;  // 1 -> 2 pumps
+const float CUTIN_OFFSET_3 = -0.50f;  // 2 -> 3 pumps
 
 const float CUTOUT_OFFSET_3 = 0.35f;  // 3 -> 2 pumps
 const float CUTOUT_OFFSET_2 = 0.42f;  // 2 -> 1 pump
@@ -555,7 +555,7 @@ void setup() {
 
   Serial.begin(115200);
   setpointBar = loadConfig();
-  lastTickMs = millis();
+  lastTickMs = millis() - CONTROL_TICK_MS;
 }
 
 void loop() {

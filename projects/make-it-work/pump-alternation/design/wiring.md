@@ -3,12 +3,12 @@
 ## 1. Supply & Protection Architecture
 
 - **Mains Feed**: 220 V three-phase 60 Hz (3P3W, Taiwan factory supply), protected upstream at 50 A.
-- **Main Breaker (`Q0`)**: 3P 40 A Curve C MCB (`BREAKER_3P_40A`, Schneider `A9F74340`). Steady 3-pump load is `3 × 8.5 A = 25.5 A` (`63.8%` of 40 A rating, strictly below 80%).
-- **Control Breaker (`Q4`)**: 2P 10 A Curve C MCB (`BREAKER_2P_10A`, Schneider `A9F74210`), tapped from `L1_BUS` and `L2_BUS` (220 V line-to-line).
+- **Main Breaker (`Q0`)**: 3P 40 A Curve C MCB (`BREAKER_3P_40A`, CHINT `NB1-63 3P C40`). Steady 3-pump load is `3 × 8.5 A = 25.5 A` (`63.8%` of 40 A rating, strictly below 80%).
+- **Control Breaker (`Q4`)**: 2P 10 A Curve C MCB (`BREAKER_2P_10A`, CHINT `NB1-63 2P C10`), tapped from `L1_BUS` and `L2_BUS` (220 V line-to-line).
 - **24 VDC Power Supply (`U1`)**: Mean Well `NDR-120-24` (`PSU_24V_5A`), input `220 VAC` across `L1/L2`, output `+24V` (`P24`) and `0V` (`V0`). Total steady 24 VDC load is `< 0.8 A` (16% of 5 A rating).
 - **Motor Branches (`N = 1, 2, 3`)**:
-  - `MPCB` (`Q1..Q3`): 3P 6–10 A motor-protective circuit breaker (`MPCB_3P_10A`, Schneider `GV2ME14`, dial set to `8.5 A`) with front auxiliary NO contact block (`GVAE11`, terminals `13-14`, mapped to `x1-x2`).
-  - `Contactor` (`KM1..KM3`): 3P AC-3 12 A 24 VDC coil (`CONTACTOR_24VDC_12A`, Schneider `LC1D12BD`).
+  - `MPCB` (`Q1..Q3`): 3P 6–10 A motor-protective circuit breaker (`MPCB_3P_10A`, CHINT `NS2-25 6-10A`, dial set to `8.5 A`) with side auxiliary NO+NC contact block (`NS2-AU11`, NO terminals mapped to `x1-x2`).
+  - `Contactor` (`KM1..KM3`): 3P AC-3 12 A 24 VDC coil (`CONTACTOR_24VDC_12A`, CHINT `NC1-1210Z 24V`).
   - `Flyback Diode` (`D1..D3`): `1N4007` wired directly across each contactor coil (`A1`/`qN` = cathode, `A2`/`V0` = anode).
 
 ---
@@ -43,7 +43,7 @@ All control wiring uses 0.75 mm² (18 AWG) stranded copper with insulated bootla
 | Pump 2 Healthy | `h2` (24 V = closed) | `A1` (`15`) | `P24` -> `Q2` aux `13` (`x1`) -> `14` (`x2`) -> `A1` (+ 100 kΩ pull-down to `V0`) |
 | Pump 3 Healthy | `h3` (24 V = closed) | `A2` (`16`) | `P24` -> `Q3` aux `13` (`x1`) -> `14` (`x2`) -> `A2` (+ 100 kΩ pull-down to `V0`) |
 | Tank Level | `level` (24 V = OK) | `IN0` (`2`) | `P24` -> `TB2-1` -> Supply float switch -> `TB2-2` -> `IN0` |
-| Header Pressure | `pressure` (`1.0–5.0 V` at ADC) | `A0` (`A0`) | `P24` -> `TB2-3` -> Sensor (`+`); Sensor (`-`) -> `TB2-4` -> `250 Ω` 0.1% shunt -> `V0`; Shunt (`1–5 V`) -> `SC-420-30V` signal conditioner -> `A0` (scaled so ATmega328P `A0` reads `1.00 V` at 0 bar, `0.40 V/bar`; `0 V` on broken wire) |
+| Header Pressure | `pressure` (`0.96–4.80 V` at `A0`) | `A0` (`A0`) | `P24` -> `TB2-3` -> Sensor (`+`); Sensor (`-`) -> `TB2-4` -> `240 Ω` 0.1% 0.6 W shunt (`CMF55240R00BHEB`) -> `V0` (`GND`); top of shunt wired directly to `A0` (`0.96 V` at 0 bar, `0.64 V/bar`, `0 V` on broken wire; read against Controllino MINI 24 V `26.4 V` full scale) |
 
 ---
 
@@ -77,4 +77,4 @@ All control wiring uses 0.75 mm² (18 AWG) stranded copper with insulated bootla
 
 1. **Mains & Motors**: Land incoming 220 V 3-phase feed on `TB1-1..4` and the three pump motor cables (plus ground conductors) on `TB1-5..13` and `PE` bar. Verify phase rotation on each pump during commissioning.
 2. **Supply Tank Float Switch**: Connect the dry-contact float switch (closed when water is above low-level cutoff, open on low water) across `TB2-1` and `TB2-2` using 2-core 0.75 mm² cable.
-3. **Pressure Transmitter**: Mount the `0–10 bar` `4–20 mA` transmitter on the common discharge header (downstream of check valves, near the 100 L pressure tank) with a G1/4" isolation valve. Wire using 2-core shielded twisted-pair cable to `TB2-3` (`+`), `TB2-4` (`-`), and `TB2-5` (`shield`).
+3. **Pressure Transmitter**: Mount the `0–6 bar` `4–20 mA` transmitter on the common discharge header (downstream of check valves, near the 100 L pressure tank) with a G1/4" isolation valve. Wire using 2-core shielded twisted-pair cable to `TB2-3` (`+`), `TB2-4` (`-`), and `TB2-5` (`shield`).

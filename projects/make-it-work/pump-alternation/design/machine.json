@@ -1,6 +1,7 @@
 {
   "controller": {
-    "part": "Controllino MINI (ATmega328P, 24 VDC industrial PLC)",
+    "part": "CONTROLLINO MINI (ATmega328P, 24 VDC industrial PLC)",
+    "catalog_id": "controllino_mini_24v",
     "sketch": "firmware/pump_ctrl/pump_ctrl.ino",
     "fqbn": "arduino:avr:uno",
     "pumps": [4, 5, 6],
@@ -10,60 +11,60 @@
     "pressure": "A0"
   },
   "pressure_sensor": {
-    "part": "Danfoss MBS 1700 0-10 bar 4-20 mA pressure transmitter across 250 ohm precision shunt (scaled to 1.0-5.0 V at ATmega328P pin A0)",
-    "range_bar": 10.0,
-    "volts_at_0_bar": 1.0,
-    "volts_per_bar": 0.4
+    "part": "Jetec JPT-131 0-6 bar 4-20 mA G1/4\" pressure transmitter (12-32 VDC, 2-wire) across 240 ohm 0.1% shunt (0.96-4.80 V at Controllino MINI analog input A0)",
+    "range_bar": 6.0,
+    "volts_at_0_bar": 0.96,
+    "volts_per_bar": 0.64
   },
   "tank_precharge_bar": 2.4,
   "bom": [
     {
-      "part": "IP65 Steel Wall-Mount Enclosure 500x400x200 mm w/ Back Plate",
-      "maker": "Rittal / Taiwan Local OEM",
-      "part_number": "BOX-504020-IP65",
+      "part": "Powder-Coated Steel Control Enclosure 500x400x200 mm w/ Mounting Plate",
+      "maker": "GTEK",
+      "part_number": "WY011",
       "qty": 1,
-      "unit_price_ntd": 1850,
-      "source": "Taiwan industrial enclosure distributor (Taichung / Taipei)"
+      "unit_price_ntd": 2660,
+      "source": "Enproteko Taiwan (Tainan)"
     },
     {
       "part": "Main 3-Pole Circuit Breaker 40 A Curve C (BREAKER_3P_40A)",
-      "maker": "Schneider Electric",
-      "part_number": "A9F74340",
+      "maker": "CHINT",
+      "part_number": "NB1-63 3P C40 (179707)",
       "qty": 1,
-      "unit_price_ntd": 480,
-      "source": "RS Components Taiwan"
+      "unit_price_ntd": 420,
+      "source": "CHINT Authorized Taiwan Distributor"
     },
     {
       "part": "Control 2-Pole Circuit Breaker 10 A Curve C (BREAKER_2P_10A)",
-      "maker": "Schneider Electric",
-      "part_number": "A9F74210",
+      "maker": "CHINT",
+      "part_number": "NB1-63 2P C10 (179656)",
       "qty": 1,
-      "unit_price_ntd": 280,
-      "source": "RS Components Taiwan"
+      "unit_price_ntd": 240,
+      "source": "CHINT Authorized Taiwan Distributor"
     },
     {
       "part": "Motor-Protective Circuit Breaker 6-10 A (MPCB_3P_10A)",
-      "maker": "Schneider Electric",
-      "part_number": "GV2ME14",
+      "maker": "CHINT",
+      "part_number": "NS2-25 6-10A (495081)",
       "qty": 3,
-      "unit_price_ntd": 950,
-      "source": "RS Components Taiwan"
+      "unit_price_ntd": 620,
+      "source": "CHINT Authorized Taiwan Distributor / Taiwan Electrical Supply"
     },
     {
-      "part": "MPCB Front Auxiliary Contact Block 1NO+1NC",
-      "maker": "Schneider Electric",
-      "part_number": "GVAE11",
+      "part": "MPCB Side Auxiliary Contact Block 1NO+1NC",
+      "maker": "CHINT",
+      "part_number": "NS2-AU11 (495996)",
       "qty": 3,
-      "unit_price_ntd": 240,
-      "source": "RS Components Taiwan"
+      "unit_price_ntd": 220,
+      "source": "CHINT Authorized Taiwan Distributor"
     },
     {
       "part": "3-Pole Motor Contactor AC-3 12 A 24 VDC Coil (CONTACTOR_24VDC_12A)",
-      "maker": "Schneider Electric",
-      "part_number": "LC1D12BD",
+      "maker": "CHINT",
+      "part_number": "NC1-1210Z 24V (221437)",
       "qty": 3,
-      "unit_price_ntd": 980,
-      "source": "Mouser Electronics Taiwan"
+      "unit_price_ntd": 600,
+      "source": "CHINT Authorized Taiwan Distributor"
     },
     {
       "part": "Flyback Diode 1000 V 1 A (DIODE_1N4007)",
@@ -84,34 +85,26 @@
     {
       "part": "Industrial Arduino Controller (ATmega328P, 24 VDC I/O)",
       "maker": "Controllino",
-      "part_number": "100-0000-00",
+      "part_number": "100-000-00",
       "qty": 1,
-      "unit_price_ntd": 4800,
-      "source": "Mouser Electronics Taiwan"
+      "unit_price_ntd": 5200,
+      "source": "Controllino Official Shop / Industrial Automation Distributor"
     },
     {
-      "part": "Pressure Transmitter 0-10 bar 4-20 mA G1/4\"",
-      "maker": "Danfoss",
-      "part_number": "060G6100",
+      "part": "Pressure Transmitter 0-6 bar 4-20 mA G1/4\"",
+      "maker": "Jetec",
+      "part_number": "JPT-131 (0-6 bar, 4-20 mA, G1/4\")",
       "qty": 1,
-      "unit_price_ntd": 1450,
-      "source": "Taiwan Industrial Instrumentation Supplier"
+      "unit_price_ntd": 1890,
+      "source": "Jetec Electronics (Taichung, Taiwan)"
     },
     {
-      "part": "Precision Shunt Resistor 250 ohm 0.1% 0.25 W",
-      "maker": "Vishay",
-      "part_number": "RN55D2500FB14",
+      "part": "Precision Shunt Resistor 240 ohm 0.1% 0.6 W",
+      "maker": "Vishay Dale",
+      "part_number": "CMF55240R00BHEB",
       "qty": 1,
-      "unit_price_ntd": 25,
+      "unit_price_ntd": 45,
       "source": "DigiKey Taiwan"
-    },
-    {
-      "part": "DIN-Rail Analog Signal Conditioner (scales 1-5 V shunt to Controllino A0 divider)",
-      "maker": "Taiwan Automation / FOTEK",
-      "part_number": "SC-420-30V",
-      "qty": 1,
-      "unit_price_ntd": 650,
-      "source": "Taiwan Industrial Automation Distributor"
     },
     {
       "part": "24 VDC Red Alarm Pilot Lamp & Buzzer 22 mm",
@@ -130,23 +123,79 @@
       "source": "Taipei Zhonghua Rd Electrical Supply"
     },
     {
-      "part": "DIN Rails, Slotted Duct, TB1/TB2 Terminal Blocks, PE Bar, Cable Glands, Wire & Ferrules",
-      "maker": "Dinkle / Taiwan Local",
-      "part_number": "HW-PANEL-KIT",
-      "qty": 1,
-      "unit_price_ntd": 1050,
+      "part": "Power Feed-Through Terminal Block 600 V 60 A (TB1, 13 poles)",
+      "maker": "Dinkle",
+      "part_number": "DK10N",
+      "qty": 13,
+      "unit_price_ntd": 35,
       "source": "Dinkle Taiwan / Taipei Electrical Supply"
+    },
+    {
+      "part": "Control Feed-Through Terminal Block 600 V 20 A (TB2, 5 poles)",
+      "maker": "Dinkle",
+      "part_number": "DK2.5N",
+      "qty": 5,
+      "unit_price_ntd": 15,
+      "source": "Dinkle Taiwan / Taipei Electrical Supply"
+    },
+    {
+      "part": "35 mm Steel DIN Rail 1 m (cut to 3x 330 mm)",
+      "maker": "Mean Well",
+      "part_number": "TS-35 (1 m)",
+      "qty": 1,
+      "unit_price_ntd": 90,
+      "source": "Taiwan Industrial Electrical Supply"
+    },
+    {
+      "part": "Slotted PVC Wiring Duct 40x40 mm 2 m",
+      "maker": "KSS",
+      "part_number": "VD-4",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "Nylon IP68 Cable Gland PG21 (Mains Entry)",
+      "maker": "KSS",
+      "part_number": "EG-21",
+      "qty": 1,
+      "unit_price_ntd": 35,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "Nylon IP68 Cable Gland PG16 (Motor Entries)",
+      "maker": "KSS",
+      "part_number": "EG-16",
+      "qty": 3,
+      "unit_price_ntd": 25,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "Nylon IP68 Cable Gland PG11 (Float & Sensor Entries)",
+      "maker": "KSS",
+      "part_number": "EG-11",
+      "qty": 2,
+      "unit_price_ntd": 20,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "PE Copper Ground Bar, Panel Power/Control Copper Wire & Insulated Bootlace Ferrules",
+      "maker": "KSS / Pacific Electric Wire",
+      "part_number": "VE07508",
+      "qty": 1,
+      "unit_price_ntd": 470,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
     }
   ],
   "quote": {
-    "total_ntd": 29106,
+    "total_ntd": 28140,
     "items": [
       {
         "description": "Control panel electrical components, enclosure, PLC, and pressure sensor (per BOM)",
         "qty": 1,
         "unit": "lot",
-        "unit_price_ntd": 18120,
-        "amount_ntd": 18120
+        "unit_price_ntd": 17200,
+        "amount_ntd": 17200
       },
       {
         "description": "Panel assembly & internal wiring labour (8 hr @ NT$600/hr)",
@@ -170,9 +219,9 @@
         "amount_ntd": 2400
       }
     ],
-    "subtotal_ntd": 27720,
+    "subtotal_ntd": 26800,
     "tax_rate": 0.05,
-    "tax_ntd": 1386,
+    "tax_ntd": 1340,
     "warranty_months": 12,
     "assumptions": [
       "Mains supply is 220 V three-phase 60 Hz (Taiwan 3P3W industrial power), protected upstream at 50 A.",
