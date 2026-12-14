@@ -28,6 +28,15 @@
       "flow_ok": 28
     }
   },
+  "installation": {
+    "panel_area": "safe",
+    "distance_from_skid_m": 4.0,
+    "distance_from_vents_m": 5.0,
+    "basis": "The panel is not installed by us as a standalone field guess: our scope specifies a minimum 4.0 m separation from the electrolyser skid perimeter and minimum 5.0 m separation from every H2/O2 vent and 10 bar relief outlet (or mounting in an adjacent vapour-tight non-hazardous control room), outside the 3.0 m Zone 2 hazardous envelope per IEC 60079-10-1 / CNS 3376-10-1. On-site safe-area placement is assured by: (1) a mandatory pre-energisation site-layout measurement and hazardous-area sign-off by the client's site safety/electrical engineer in Section 1 of test_procedure.md before Q1/Q4 may be closed; (2) sealed conduit/cable-gland barriers at the hazardous/safe boundary so H2 cannot migrate along field cabling into the panel; (3) routing all H2/O2 vent and relief discharges to safe outdoor termination points >= 5.0 m from the panel; and (4) a permanent door nameplate warning that the IP54 non-Ex enclosure is strictly for safe-area mounting.",
+    "location_requirement": "The control panel stands in the non-hazardous safe area, at least 4.0 m outside the electrolyser skid and at least 5.0 m from every H2/O2 vent and mechanical relief outlet (outside the 3.0 m hydrogen hazardous area).",
+    "enclosure_suitability": "IP54 powder-coated steel enclosure with 120 mm 24 VDC louver cooling fan and standard non-Ex switchgear/PLC; intended strictly for safe-area mounting.",
+    "hazardous_area_boundary": "The skid and 3.0 m around it and its vent/relief outlets form the hydrogen hazardous area; all field instruments, solenoid valves, H2 LEL detector, rectifier, pumps, and loose-supplied TSW1 on the skid require hazardous-area-compliant installation and sealed conduit/cable entries at the safe-area boundary."
+  },
   "bom": [
     {
       "part": "ATmega2560 Industrial PLC (24V I/O, Arduino Mega compatible)",
@@ -272,13 +281,15 @@
       "Hydrogen detector alarm relay provides a fail-safe normally closed (NC) dry contact (closed when air is clean, opening above 25% LEL).",
       "All solenoid valves (cooling water, H2 outlet to 4 bar customer line with check valve, H2 vent, O2 vent, N2 purge) and deionised water dosing pump operate on 24 VDC switched outputs from the controller; cooling water is slow ON/OFF hysteresis control (<= 6 ops/min), while gas pressure regulating valves use PWM/duty.",
       "Operating pressure is 8 +/- 0.5 bar(g) H2, O2 held within +/-0.3 bar of H2 at all times, mechanical relief valves at 10 bar(g), maximum depressurisation rate 0.5 bar/s.",
-      "The 85 degC NC bimetal over-temperature switch is mounted directly on the stack/electrolyte outlet manifold and wired back to the panel safety chain."
+      "The 85 degC NC bimetal over-temperature switch is mounted directly on the stack/electrolyte outlet manifold and wired back to the panel safety chain.",
+      "The control panel is installed in the non-hazardous safe area (>= 4.0 m outside the electrolyser skid and >= 5.0 m from every H2/O2 vent and relief outlet, outside the 3.0 m hazardous zone); its IP54 louvered enclosure and non-Ex switchgear are not rated for hydrogen hazardous zones, and safe-area placement plus boundary conduit seals must be signed off before energisation."
     ],
     "excludes": [
       "Alkaline electrolysis stack, KOH electrolyte charge, gas separators, cooler, and mechanical 10 bar relief valves.",
       "DC power rectifier (~5 kW), 0.4 kW electrolyte circulation pump, and deionised water make-up dosing pump.",
       "All process instrumentation (temperature, pressure, level, conductivity, HTO transmitters, low-low float switch, circulation flow switch, enclosure H2 LEL detector) and solenoid valves (including N2 purge valve).",
-      "Upstream 50 A mains feeder breaker, building exhaust ventilation, H2/O2 safe vent stack piping, and cooling water / DI water utility supply."
+      "Upstream 50 A mains feeder breaker, building exhaust ventilation, H2/O2 safe vent stack piping, and cooling water / DI water utility supply.",
+      "Hazardous-area (Ex) enclosures/barriers for client-supplied skid devices and field cabling/sealed conduits crossing the > 3 m boundary between the hazardous skid and the safe-area control panel."
     ]
   }
 }

@@ -13,7 +13,7 @@
 
   <!-- Title Block -->
   <text x="40" y="40" font-size="22" font-weight="bold" fill="#0f172a">Alkaline Hydrogen Generator - Control Panel Layout (IP54 600 x 500 x 250 mm)</text>
-  <text x="40" y="64" font-size="13" fill="#475569">220 VAC 3-Phase 60 Hz | Upstream 50 A | Controller: ATmega2560 (M-Duino 21+) | All dimensions in mm (1 px = 1 mm inside views)</text>
+  <text x="40" y="64" font-size="13" fill="#475569">220 VAC 3-Phase 60 Hz | Upstream 50 A | Controller: ATmega2560 (M-Duino 21+) | Installation: SAFE AREA (&gt;= 4 m skid, &gt;= 5 m vents) | 1 px = 1 mm</text>
 
   <!-- ==================== LEFT: ENCLOSURE DOOR (500 W x 600 H) ==================== -->
   <g transform="translate(60, 100)">

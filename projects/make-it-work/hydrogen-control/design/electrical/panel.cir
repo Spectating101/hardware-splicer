@@ -1,4 +1,5 @@
 * Alkaline Hydrogen Generator - Industrial Control Panel Netlist
+* Installation: Safe area (> 3 m outside electrolyser skid and H2/O2 vent outlets)
 * Supply: 220 VAC 3-phase 60 Hz (L1, L2, L3, PE), upstream feed 50 A
 * All panel parts instantiated from world_models.lib (included by testbench)
 

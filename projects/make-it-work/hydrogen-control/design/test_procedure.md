@@ -3,10 +3,11 @@
 ## 1. Prerequisites & Safety Checks (Power OFF)
 
 1. Lock out / tag out upstream 50 A 3-phase feeder (`L1, L2, L3`). Verify zero voltage on `X1-1..3`.
-2. Visually inspect all panel terminations (`X1, X2, X3`), cable glands, `PE` copper busbar bonding, and `TSW1` mounting on the stack electrolyte outlet manifold.
-3. Verify `Q1` (40 A), `Q2` (32 A), `Q3` (4 A MPCB, dial set to pump nameplate FLA ~1.6 A), and `Q4` (10 A) are **OFF**.
-4. Verify electrolyte separator is charged with ~30 wt% KOH to 50% level, all mechanical 10 bar relief valves are certified, vent stacks are clear, and H2 outlet check valve orientation is correct.
-5. Perform continuity & insulation checks (500 VDC Megger with PLC & transmitters disconnected): phase-to-phase and phase-to-PE `> 10 MΩ`; `PE` to enclosure door/skid frame `< 0.1 Ω`.
+2. Verify and record in the commissioning logbook that the control panel is installed in the **non-hazardous safe area (`>= 4.0 m` outside the electrolyser skid perimeter and `>= 5.0 m` from every H2/O2 vent and 10 bar relief outlet, outside the `3.0 m` hazardous zone)**, that all H2/O2 vents/reliefs terminate safely outdoors, that the permanent safe-area nameplate is affixed, and that all field cables/conduits crossing into the skid hazardous area are sealed with gas-tight barriers. **Do not close `Q1` or `Q4` until site safety/electrical sign-off is completed.**
+3. Visually inspect all panel terminations (`X1, X2, X3`), cable glands, `PE` copper busbar bonding, and `TSW1` mounting on the stack electrolyte outlet manifold.
+4. Verify `Q1` (40 A), `Q2` (32 A), `Q3` (4 A MPCB, dial set to pump nameplate FLA ~1.6 A), and `Q4` (10 A) are **OFF**.
+5. Verify electrolyte separator is charged with ~30 wt% KOH to 50% level, all mechanical 10 bar relief valves are certified, vent stacks are clear, and H2 outlet check valve orientation is correct.
+6. Perform continuity & insulation checks (500 VDC Megger with PLC & transmitters disconnected): phase-to-phase and phase-to-PE `> 10 MΩ`; `PE` to enclosure door/skid frame `< 0.1 Ω`.
 
 ---
 
