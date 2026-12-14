@@ -117,6 +117,58 @@
     "LD",
     "SFC"
    ]
+  },
+  "delta_as218rx_a": {
+   "name": "Delta AS218RX-A (AS200 series CPU: 24 V DC supply, 8 inputs at 24 V DC, 6 relay outputs, 2 analog inputs and 2 analog outputs built in, 12-bit)",
+   "part_number": "AS218RX-A",
+   "supply": "24 V DC (20.4-28.8 V); a mains-fed panel needs a 24 V DC power supply for it (4.3-5.3 W)",
+   "digital_in": {
+    "count": 8,
+    "terminals": "%IX0.0-%IX0.7 = X0.0-X0.7"
+   },
+   "digital_out": {
+    "count": 6,
+    "kind": "relay",
+    "terminals": "%QX0.0-%QX0.5 = Y0.0-Y0.5"
+   },
+   "analog_in": {
+    "count": 2,
+    "v_min": -10.0,
+    "v_max": 10.0,
+    "counts_min": -2000,
+    "counts_max": 2000,
+    "clipped": null,
+    "terminals": "%IW0-%IW1 = AD channels 1-2 (SR168-SR169); voltage mode -10 to +10 V. Current modes: -20 to +20 mA reads -1000 to +1000, 4-20 mA reads 0 to 1000 (CPU firmware V1.06.20 and ISPSoft V3.08 or later); the simulation models the voltage mode only. Readings beyond -2024/+2023 (voltage) or -12/+1011 (4-20 mA) raise SM27 with a code in SR27; below -36 in 4-20 mA mode is a lost connection. The manual does not say the value is clipped; the simulation clips it."
+   },
+   "analog_out": {
+    "count": 2,
+    "v_min": -10.0,
+    "v_max": 10.0,
+    "counts_min": -2000,
+    "counts_max": 2000,
+    "terminals": "%QW0-%QW1 = DA channels 1-2 (SR172-SR173), voltage mode -10 to +10 V; current mode 0-20 mA is 0 to 4000"
+   },
+   "modules": "AS-series modules on the right side (e.g. AS04AD-A, AS06XA-A); their channels map to D registers set in HWCONFIG. HS's catalogue has no AS module yet.",
+   "latched_registers": {
+    "prefix": "D",
+    "ranges": [
+     [
+      20000,
+      23999
+     ]
+    ],
+    "settable": true,
+    "source": "AS Series Programming Manual 2022/08/01, section 2.1.4 device table: D0-D29999, 'The default range is D20000-D23999' (the latched range can be changed in HWCONFIG)"
+   },
+   "languages": "ISPSoft: ladder (LD), structured text (ST), SFC, CFC (and C from ISPSoft V3.08)",
+   "program_languages": [
+    "LD",
+    "ST",
+    "SFC",
+    "CFC"
+   ],
+   "source": "Delta AS Series Operation Manual, section 2.2 (CPU functional and electrical specifications: AS218RX-A 8DI+6DO+2AI+2AO, X0.0-X0.7, relay Y0.0-Y0.5, 24 VDC supply, IEC 61131-3 LD/CFC/ST/SFC), distributor copy: https://www.automatikosbiuras.lt/app/default/files-module/local/products_files/as200-delta-electronics-operation-manual.pdf; Delta AS Series Programming Manual, 9th edition 2022/08/01, section 2.1.4 (D20000-D23999 latched by default) and section 2.2.16 item 3 (AS218 built-in AD/DA: SR168-SR169 in, SR172-SR173 out, scales and out-of-range limits), distributor copy: https://inno-motion.files.svdcdn.com/production/downloads/04.%20Programmable%20Logic%20Controller/02.%20Manual/02.%20AS%20Serie/Manual_Programming_AS.pdf",
+   "price_seen": "not verified: Ruten listings seen 15 Dec 2026 ask NT$12,600-13,860 for one claimed new (e.g. https://www.ruten.com.tw/item/show?22617568377497) and NT$5,880 for another; DigiKey EU EUR 472 before tax, 32-week lead time. Confirm with a Taiwan Delta distributor."
   }
  },
  "_about_plc_modules": "Expansion modules for the PLCs above. A design lists the ones it fits, in order, as controller.modules; their channels are numbered after the CPU's own.",

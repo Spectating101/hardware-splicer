@@ -161,3 +161,18 @@ def test_a_plc_whose_software_takes_no_structured_text_fails_after_the_run(tmp_p
     assert not r["ok"] and len(r["problems"]) == 1
     assert "takes only LD, SFC, not structured text" in r["problems"][0]
     assert tank.log and "memory" in r                                # the logic was still run and checked
+
+
+def test_a_delta_cpu_that_takes_structured_text_runs_the_same_program(tmp_path):
+    spec, tank = _spec(tmp_path, FILL, hmi=[[0.0, "%MW0", 800]])   # AS218: 4 V reads 800 of -2000..+2000 at +-10 V
+    spec["controller"] = "delta_as218rx_a"
+    r = plc_sim.simulate(spec, tmp_path)
+    assert r["ok"], r["problems"]
+    start = next(t for t, v, p in tank.log if p > 0.5)
+    first_low = next(t for t, v, p in tank.log if v < 4.0)
+    assert 2.9 < start - first_low < 3.2
+    spec["plant"]["analog"] = {"level": "%IW2"}                    # two built-in inputs only
+    assert any("beyond the 2 analog in" in p for p in plc_sim.simulate(spec, tmp_path)["problems"])
+    keep = {"load_set": "%MW1"}
+    assert plc_sim.latch_failures(plc_sim.controller("delta_as218rx_a"), {"load_set": "D20000"}, keep)[0] == []
+    assert plc_sim.latch_failures(plc_sim.controller("delta_as218rx_a"), {"load_set": "D408"}, keep)[0]
