@@ -200,3 +200,13 @@ def test_a_three_pole_main_breaker_carries_its_load_and_trips_on_one_overloaded_
                                  {"vector": "i(vhv)", "from_s": 3.0, "to_s": 3.5, "peak_above": 160, "why": "120 A still flows at 3 s"},
                                  {"vector": "i(vhv)", "from_s": 8.0, "to_s": 9.0, "abs_below": 0.5, "why": "tripped"}]}])
     assert out["ok"], out["problems"]
+
+
+def test_an_85_degree_thermostat_holds_at_82_and_opens_at_90(tmp_path):
+    d = tmp_path / "t.cir"
+    d.write_text(".subckt T a b temp\nX1 a b temp TSW_NC_85C\n.ends\n")
+    bench = ["Vs a 0 24", "Vt temp 0 PWL(0 0.6 0.05 0.82 0.5 0.82 0.501 0.90)", "Vo b bo 0", "Rl bo 0 100", "XD a b temp T"]
+    out = ca.run(d, [{"name": "heat", "tran": {"step": "1m", "stop": 1.0}, "bench": bench,
+                      "expect": [{"vector": "i(vo)", "from_s": 0.1, "to_s": 0.45, "above": 0.2, "why": "closed at 82"},
+                                 {"vector": "i(vo)", "from_s": 0.6, "to_s": 1.0, "abs_below": 0.01, "why": "open at 90"}]}])
+    assert out["ok"], out["problems"]

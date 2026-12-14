@@ -232,6 +232,13 @@ Cm ctlm 0 1u
 Vs a m 0
 S1 m b ctlm 0 HS_SW_LOGIC
 .ends
+.subckt TSW_NC_85C a b temp
+Bt ctl 0 V = v(temp) > 0.85 ? 0 : (v(temp) < 0.75 ? 1 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vs a m 0
+S1 m b ctlm 0 HS_SW_LOGIC
+.ends
 * Normally open thermostat (closes above the set temperature), e.g. to start a fan
 .subckt TSW_NO_45C a b temp
 Bt ctl 0 V = v(temp) > 0.45 ? 1 : (v(temp) < 0.40 ? 0 : v(ctlm))
