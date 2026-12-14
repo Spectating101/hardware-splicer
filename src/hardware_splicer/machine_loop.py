@@ -170,8 +170,15 @@ def run_loop(job: Path | str, designer: Designer, *, rounds: int = DEFAULT_ROUND
         if last is None and not (job / "design").is_dir():
             prompt = FIRST_ROUND
         elif last is None:  # resuming on an existing design: say what fails now
+            started = time.time()
             last = run_acceptance(job)
             if last.get("ok"):
+                # logged, so the record shows the design was judged by the suite as it is now, with no designer work
+                row = {"round": 0, "recheck": True, "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                       "acceptance_seconds": int(time.time() - started), "ok": True, "failures": 0, "grouped": [],
+                       "report": last.get("report", {}), "suite": suite_fingerprint(job / "acceptance.py")}
+                with log_path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
                 return {"ok": True, "rounds": 0, "result": last, "summary": "the design already passes"}
             prompt = NEXT_ROUND.format(round=n, failures="\n".join(group_failures(last.get("failures", []))),
                                        report=json.dumps(last.get("report", {}), ensure_ascii=False))

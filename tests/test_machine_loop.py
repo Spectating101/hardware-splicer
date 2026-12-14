@@ -52,6 +52,18 @@ def test_the_loop_feeds_back_failures_and_stops_when_the_suite_passes(tmp_path, 
     assert [r["ok"] for r in log] == [False, True] and log[0]["failures"] == 3
 
 
+def test_a_design_that_already_passes_is_logged_as_a_recheck(tmp_path, monkeypatch):
+    job = _job(tmp_path)
+    monkeypatch.setattr(ml, "REPO", tmp_path)
+    (job / "design").mkdir()
+    (job / "design" / "value.txt").write_text("42")
+    never = ml.command_designer([sys.executable, "-c", "raise SystemExit('the designer must not run')"])
+    out = ml.run_loop(job, never, rounds=3)
+    assert out["ok"] and out["rounds"] == 0
+    log = [json.loads(line) for line in (job / "loop_log.jsonl").read_text().splitlines()]
+    assert len(log) == 1 and log[0]["recheck"] and log[0]["ok"] and log[0]["suite"]
+
+
 def test_the_loop_reports_when_rounds_run_out(tmp_path, monkeypatch):
     job = _job(tmp_path)
     monkeypatch.setattr(ml, "REPO", tmp_path)
