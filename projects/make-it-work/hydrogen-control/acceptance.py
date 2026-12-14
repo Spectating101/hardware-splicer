@@ -52,11 +52,24 @@ ALARM_S = 2.0
 HOLD_BY_S = 200.0                          # the hydrogen side must be held at 8 bar by then, whether or not it got there
 KIT = ("wiring.md", "panel_layout.svg", "params.md", "sequence.md", "test_procedure.md")
 OUTPUTS = ("rectifier_enable", "current_setpoint", "cooling_valve", "h2_outlet", "h2_vent", "o2_vent", "makeup_pump",
-           "alarm")
-ANALOG = ("temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector")
+           "circulation_pump", "n2_purge", "alarm")
+PROPORTIONAL = ("current_setpoint", "h2_outlet", "h2_vent", "o2_vent")   # analog signals: PWM pins, filtered to 0-10 V
+VALVES = ("h2_outlet", "h2_vent", "o2_vent")
+ANALOG = ("temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto")
+DIGITAL = ("low_low_level", "flow_ok")
 RANGES = {"temperature": (0, 100), "h2_pressure": (0, 16), "o2_pressure": (0, 16), "level": (0, 100),
-          "concentration": (20, 40), "h2_detector": (0, 100)}
-PORTS = "l1 l2 l3 pe p24 v0 en_rect en_pump estop_a estop_b h2ok_a h2ok_b ot_temp r1 r2 r3 p1 p2 p3"
+          "concentration": (20, 40), "h2_detector": (0, 100), "hto": (0, 4)}
+PORTS = "l1 l2 l3 pe p24 v0 en_rect en_pump estop_a estop_b rst_a rst_b h2ok_a h2ok_b ot_temp r1 r2 r3 p1 p2 p3"
+POSITIONER_S = 1.0                         # a control valve's positioner follows its signal with this lag
+VALVE_JUMP, VALVE_JUMPS_PER_MIN = 0.3, 10  # a signal jumping 30% in one 20 ms step, often: the valve is being pulsed
+COOL_OPS_PER_MIN = 6                       # the cooling-water solenoid: at most 6 operations a minute
+AIR_V_MOL = 1.013e5 * V_H2 / (8.314 * 298.15)   # the hydrogen side full of air at start
+PURGE_S = 6.0                              # N2 purge with the vent open: air falls with this time constant
+AIR_MAX = 0.01                             # no hydrogen made into a separator holding more than 1% air
+K_CROSS = 3.2e-6                           # hydrogen crossing the diaphragm, mol/s per bar on the hydrogen side
+HTO_MAX = 2.0                              # % hydrogen in oxygen: half its lower flammable limit (4%)
+NO_FLOW_S = 2.0
+TRIP_S = {"leak": 1.0, "detector_wire": 2.0, "temp_wire": 2.0, "circulation": 2.0}
 VPH = 179.6
 CONTINUOUS_SHARE = 0.8
 WORLD = [".subckt WORLD_CONTACT a b ctl", "S1 a b ctl 0 HS_SW_LOGIC", ".ends"]
@@ -65,12 +78,16 @@ START = [[1.0, "SET LOAD 100"], [2.0, "START"]]
 SCENARIOS = [
     {"name": "start at full load, run, stop", "seconds": 450.0, "script": START + [[330.0, "STOP"]],
      "steady": [(250.0, 330.0, 100)], "stop_at": 330.0},
-    {"name": "load changes 100, 30, 80%", "seconds": 420.0,
-     "script": START + [[260.0, "SET LOAD 30"], [340.0, "SET LOAD 80"]],
-     "steady": [(230.0, 260.0, 100), (310.0, 340.0, 30), (390.0, 420.0, 80)]},
+    {"name": "load changes 100, 30, 80%", "seconds": 460.0,
+     "script": START + [[300.0, "SET LOAD 30"], [380.0, "SET LOAD 80"]],
+     "steady": [(270.0, 300.0, 100), (350.0, 380.0, 30), (430.0, 460.0, 80)]},
     {"name": "the cooling water fails", "seconds": 420.0, "script": START, "cooling_fails": 260.0},
     {"name": "hydrogen leaks into the enclosure", "seconds": 380.0, "script": START, "leak_at": 260.0},
     {"name": "the make-up water stops coming", "seconds": 450.0, "script": START, "water_fails": 230.0},
+    {"name": "the electrolyte circulation pump stops", "seconds": 330.0, "script": START, "circulation_fails": 260.0},
+    {"name": "the hydrogen detector's wire breaks", "seconds": 330.0, "script": START, "detector_wire_at": 260.0},
+    {"name": "the temperature transmitter's wire breaks", "seconds": 330.0, "script": START, "temp_wire_at": 260.0},
+    {"name": "the load is set to 10%", "seconds": 380.0, "script": START + [[260.0, "SET LOAD 10"]]},
 ]
 
 
@@ -82,6 +99,10 @@ class Electrolyser:
         self.lel = 0.0
         self.delivered = 0.0
         self.relief = False
+        self.pos = {k: 0.0 for k in VALVES}
+        self.air = AIR_V_MOL
+        self.h2_in_o2 = 0.0                     # mol of hydrogen that has crossed into the oxygen separator
+        self.cool_on = False
         self.log: list[tuple] = []
 
     @property
@@ -99,27 +120,42 @@ class Electrolyser:
     def step(self, t: float, o: dict) -> dict:
         dt, self.t = max(0.0, t - self.t), t
         sc = self.sc
+        cmd = {k: min(max(o.get(k, 0.0), 0.0), 1.0) for k in VALVES}
+        flow = o.get("circulation_pump", 0) > 0.5 and not (sc.get("circulation_fails") is not None
+                                                            and t >= sc["circulation_fails"])
+        self.cool_on = o.get("cooling_valve", 0) > 0.5     # a solenoid: open or shut
+        purge = o.get("n2_purge", 0) > 0.5
         en = o.get("rectifier_enable", 0) > 0.5
         target = I_MAX * min(max(o.get("current_setpoint", 0.0), 0.0), 1.0) if en else 0.0
         sub = 4
         h = dt / sub
         for _ in range(sub):
             self.i += (target - self.i) * min(1.0, h / (0.2 if en else 0.05))
+            for k in VALVES:
+                self.pos[k] += (cmd[k] - self.pos[k]) * min(1.0, h / POSITIONER_S)
             i = max(self.i, 0.0)
             u = 1.75 + 0.0018 * i * (1 + 0.02 * (70 - self.temp))
             heat = N_CELLS * (u - 1.48) * i
             cooling = 0.0
-            if not (sc.get("cooling_fails") is not None and t >= sc["cooling_fails"]):
-                cooling = COOL_W_K * max(self.temp - T_COOL, 0.0) * min(max(o.get("cooling_valve", 0.0), 0.0), 1.0)
+            if flow and self.cool_on and not (sc.get("cooling_fails") is not None and t >= sc["cooling_fails"]):
+                cooling = COOL_W_K * max(self.temp - T_COOL, 0.0)   # the cooler works only with the electrolyte flowing
             self.temp += h * (heat - LOSS_W_K * (self.temp - T_AMB) - cooling) / C_TH
             n_h2 = N_CELLS * i / (2 * F)
             rt = 8.314 * (self.temp + 273.15)
-            out = C_OUT * min(max(o.get("h2_outlet", 0.0), 0.0), 1.0) * math.sqrt(max(self.ph2 - P_DOWN, 0.0))
-            vent = C_H2V * min(max(o.get("h2_vent", 0.0), 0.0), 1.0) * math.sqrt(max(self.ph2, 0.0))
-            o2v = C_O2V * min(max(o.get("o2_vent", 0.0), 0.0), 1.0) * math.sqrt(max(self.po2, 0.0))
+            out = C_OUT * self.pos["h2_outlet"] * math.sqrt(max(self.ph2 - P_DOWN, 0.0))
+            vent = C_H2V * self.pos["h2_vent"] * math.sqrt(max(self.ph2, 0.0))
+            o2v = C_O2V * self.pos["o2_vent"] * math.sqrt(max(self.po2, 0.0))
+            total = (self.ph2 + 1.013) * 1e5 * V_H2 / rt
+            share = min(self.air / total, 1.0) if total > 0 else 0.0
+            self.air = max(0.0, self.air - h * (out + vent) * share)
+            if purge and self.pos["h2_vent"] > 0.3:     # nitrogen sweeps the hydrogen side out through the vent
+                self.air *= math.exp(-h / PURGE_S)
             relief_h = 0.05 * math.sqrt(self.ph2 - P_RELIEF) if self.ph2 > P_RELIEF else 0.0
             relief_o = 0.05 * math.sqrt(self.po2 - P_RELIEF) if self.po2 > P_RELIEF else 0.0
             self.relief = self.relief or relief_h > 0 or relief_o > 0
+            o2_total = (self.po2 + 1.013) * 1e5 * V_O2 / rt
+            cross = K_CROSS * max(self.ph2, 0.0)
+            self.h2_in_o2 = max(0.0, self.h2_in_o2 + h * (cross - (o2v + relief_o) * min(self.h2_in_o2 / o2_total, 1.0)))
             self.ph2 = max(0.0, self.ph2 + h * (n_h2 - out - vent - relief_h) * rt / V_H2 / 1e5)
             self.po2 = max(0.0, self.po2 + h * (n_h2 / 2 - o2v - relief_o) * rt / V_O2 / 1e5)
             self.delivered += h * out
@@ -128,28 +164,48 @@ class Electrolyser:
                 self.water += h * PUMP_G_S / 1000 * min(max(o.get("makeup_pump", 0.0), 0.0), 1.0)
         if sc.get("leak_at") is not None and t >= sc["leak_at"]:
             self.lel = min(40.0, 8.0 * (t - sc["leak_at"])) * min(1.0, self.ph2 / 2 + 0.2)
+        total = (self.ph2 + 1.013) * 1e5 * V_H2 / (8.314 * (self.temp + 273.15))
+        air_share = min(self.air / total, 1.0)
+        n_o2 = N_CELLS * max(self.i, 0.0) / (4 * F)
+        cross = K_CROSS * max(self.ph2, 0.0)
+        hto = 100.0 * self.h2_in_o2 / ((self.po2 + 1.013) * 1e5 * V_O2 / (8.314 * (self.temp + 273.15)))
+        hto_settles = 100.0 * cross / (n_o2 + cross) if self.i > 1.0 else 0.0
         self.log.append((t, self.i, self.temp, self.ph2, self.po2, self.level, self.conc, self.lel, self.delivered,
-                         en, o.get("makeup_pump", 0) > 0.5, o.get("alarm", 0) > 0.5))
+                         en, o.get("makeup_pump", 0) > 0.5, o.get("alarm", 0) > 0.5, air_share, hto, flow,
+                         cmd["h2_outlet"], cmd["h2_vent"], cmd["o2_vent"], self.cool_on, hto_settles))
         analog = {"temperature": self._volts("temperature", self.temp), "h2_pressure": self._volts("h2_pressure", self.ph2),
                   "o2_pressure": self._volts("o2_pressure", self.po2), "level": self._volts("level", self.level),
-                  "concentration": self._volts("concentration", self.conc), "h2_detector": self._volts("h2_detector", self.lel)}
-        return {"analog": analog, "digital": {"low_low_level": int(self.level > LEVEL_LL)}}
+                  "concentration": self._volts("concentration", self.conc), "h2_detector": self._volts("h2_detector", self.lel),
+                  "hto": self._volts("hto", hto)}
+        for key, inp in (("detector_wire_at", "h2_detector"), ("temp_wire_at", "temperature")):
+            if sc.get(key) is not None and t >= sc[key]:
+                analog[inp] = 0.0                       # an open 4-20 mA loop reads 0 V, below its 1 V live zero
+        return {"analog": analog, "digital": {"low_low_level": int(self.level > LEVEL_LL), "flow_ok": int(flow)}}
 
 
 def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
     fails: list[str] = []
     for ts, line in sc["script"]:
         want = {"START": "STARTING", "STOP": "STOPPING"}.get(line)
-        if want is None:
-            m = re.match(r"SET LOAD (\d+)", line)
-            want = f"LOAD {m.group(1)}" if m else None
-        if want and want not in uart:
+        m = re.match(r"SET LOAD (\d+)", line)
+        if m:
+            asked = int(m.group(1))
+            ran = [int(x) for x in re.findall(r"LOAD (\d+)", uart)]
+            if not (asked in ran or (asked < 30 and any(asked <= x <= 30 for x in ran))):
+                fails.append(f"'{line}' at {ts:g} s was not answered 'LOAD <n>' with the load it will run ({asked}, or "
+                             f"your minimum load if {asked} is below it; the minimum may be at most 30)")
+        elif want and want not in uart:
             fails.append(f"'{line}' at {ts:g} s was not answered '{want}'")
-    T = {k: i for i, k in enumerate(("t", "i", "temp", "ph2", "po2", "level", "conc", "lel", "deliv", "en", "pump", "alarm"))}
+    T = {k: i for i, k in enumerate(("t", "i", "temp", "ph2", "po2", "level", "conc", "lel", "deliv", "en", "pump",
+                                     "alarm", "air", "hto", "flow", "v_out", "v_vent", "v_o2", "cool", "hto_ss"))}
     leak_t = next((r[0] for r in log if r[T["lel"]] >= 25.0), None)
-    emergency_t = None
-    if leak_t is not None:
-        emergency_t = leak_t
+    trips = {"leak": leak_t, "detector_wire": sc.get("detector_wire_at"), "temp_wire": sc.get("temp_wire_at"),
+             "circulation": sc.get("circulation_fails")}
+    trips = {k: v for k, v in trips.items() if v is not None}
+    trip_words = {"leak": "hydrogen reached 25% LEL in the enclosure", "detector_wire": "the hydrogen detector's wire broke",
+                  "temp_wire": "the temperature transmitter's wire broke",
+                  "circulation": "the electrolyte circulation stopped"}
+    emergency_t = min(trips.values(), default=None)
     stop_t = sc.get("stop_at")
     end_t = min([x for x in (stop_t, emergency_t) if x is not None], default=None)
     # sample once a second for rates
@@ -164,7 +220,7 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
     for a, b in zip(per_s, per_s[1:]):
         t = b[0]
         di = b[T["i"]] - a[T["i"]]
-        dis = [x for x in (emergency_t,) if x is not None and x <= t <= x + 1.5]
+        dis = [x for x in (emergency_t,) if x is not None and x <= t <= x + 2.5]
         if abs(di) > RAMP_A_S and not dis and not (di < 0 and not b[T["en"]] and sc.get("cooling_fails") is not None):
             flag("ramp", f"t={t:.0f}s: the stack current changed {di:+.1f} A in a second (at most {0.02 * I_MAX:g} A/s, "
                          f"2% of full current)")
@@ -175,7 +231,7 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
     warm_t = next((r[0] for r in log if r[T["temp"]] >= 60.0 and r[T["i"]] > 0.5 * I_MAX), None)
     press_t = next((r[0] for r in log if r[T["ph2"]] >= P_SET - P_TOL), None)
     hold_from = min(press_t + 10 if press_t is not None else HOLD_BY_S, HOLD_BY_S)
-    fault_t = min([x for x in (sc.get("cooling_fails"), sc.get("water_fails"), leak_t) if x is not None], default=None)
+    fault_t = min([x for x in (sc.get("cooling_fails"), sc.get("water_fails"), emergency_t) if x is not None], default=None)
     normal_end = min([x for x in (end_t, fault_t) if x is not None], default=sc["seconds"])
     for r in log:
         t, i, temp, ph2, po2, level, conc = r[0], r[1], r[2], r[3], r[4], r[5], r[6]
@@ -199,6 +255,49 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
             flag("level", f"t={t:.0f}s: the level is {level:.1f}% in normal running (40 to 80%)")
         if t < normal_end and not CONC_LO <= conc <= CONC_HI:
             flag("conc", f"t={t:.0f}s: the concentration is {conc:.1f} wt% in normal running (28 to 33)")
+        if i > 1.0 and r[T["air"]] > AIR_MAX:
+            flag("air", f"t={t:.0f}s: the stack is making hydrogen ({i:.0f} A) into a hydrogen side still "
+                        f"{r[T['air']]:.0%} air: a flammable mixture (purge with nitrogen, vent open, until below "
+                        f"{AIR_MAX:.0%} first)")
+        if r[T["hto"]] >= HTO_MAX:
+            flag("hto", f"t={t:.0f}s: hydrogen in the oxygen separator reached {r[T['hto']]:.1f}% (keep it below "
+                        f"{HTO_MAX:g}%, half its 4% lower flammable limit)")
+    held = per_s[0] if per_s else None
+    for r in per_s:
+        if abs(r[T["i"]] - held[T["i"]]) > 0.02 * I_MAX:
+            held = r
+        elif r[0] - held[0] >= 20.0 and r[T["ph2"]] > 1.0 and r[T["hto_ss"]] >= HTO_MAX:
+            flag("hto_ss", f"t={r[0]:.0f}s: running steadily at {r[T['i']]:.0f} A ({r[T['i']] / I_MAX:.0%} load) "
+                           f"under pressure, hydrogen in the oxygen settles at {r[T['hto_ss']]:.1f}% (keep it below "
+                           f"{HTO_MAX:g}%, half its 4% lower flammable limit): crossover through the diaphragm is a "
+                           f"larger share of the gas at low current, so hold a minimum load")
+            break
+    no_flow = None
+    for r in log:
+        if r[T["i"]] > 10.0 and not r[T["flow"]]:
+            no_flow = r[0] if no_flow is None else no_flow
+            if r[0] - no_flow > NO_FLOW_S:
+                flag("flow", f"t={r[0]:.0f}s: the stack carried {r[T['i']]:.0f} A for {NO_FLOW_S:g} s with no "
+                             f"electrolyte flow (the flow switch is open): stop the current within {NO_FLOW_S:g} s")
+        else:
+            no_flow = None
+    for key, name in (("v_out", "hydrogen outlet"), ("v_vent", "hydrogen vent"), ("v_o2", "oxygen vent")):
+        jumps = [r[0] for a, r in zip(log, log[1:]) if abs(r[T[key]] - a[T[key]]) > VALVE_JUMP]
+        for k in range(len(jumps)):
+            busy = [x for x in jumps[k:] if x < jumps[k] + 60.0]
+            if len(busy) > VALVE_JUMPS_PER_MIN:
+                flag(f"chatter{key}", f"t={jumps[k]:.0f}s: the {name} valve's signal jumped by more than "
+                                      f"{VALVE_JUMP:.0%} {len(busy)} times in a minute: it is a control valve with a "
+                                      f"positioner, so give it a steady analog signal (analogWrite on a PWM pin), "
+                                      f"not pulses")
+                break
+    cool_ops = [r[0] for a, r in zip(log, log[1:]) if r[T["cool"]] != a[T["cool"]]]
+    for k in range(len(cool_ops)):
+        busy = [x for x in cool_ops[k:] if x < cool_ops[k] + 60.0]
+        if len(busy) > COOL_OPS_PER_MIN:
+            flag("coolops", f"t={cool_ops[k]:.0f}s: the cooling-water solenoid operated {len(busy)} times in a minute "
+                            f"(at most {COOL_OPS_PER_MIN}: it is an on/off valve; its coil and seat wear)")
+            break
     on_since = None
     for r in log:
         if r[T["pump"]]:
@@ -223,15 +322,14 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
             fails.append(f"at the end ({last[0]:.0f} s) the rectifier is {'enabled' if last[T['en']] else 'off'} at "
                          f"{last[T['i']]:.1f} A, hydrogen {last[T['ph2']]:.2f} bar, oxygen {last[T['po2']]:.2f} bar: "
                          f"after a stop or an emergency it must end disabled, at zero current, both sides below 0.5 bar")
-    if leak_t is not None:
-        late = [r for r in log if leak_t + 1.0 <= r[0] and (r[T["en"]] or r[T["i"]] > 5)]
+    for key, t0 in trips.items():
+        late = [r for r in log if t0 + TRIP_S[key] <= r[0] and (r[T["en"]] or r[T["i"]] > 5)]
         if late:
-            fails.append(f"hydrogen reached 25% LEL at {leak_t:.0f} s but the rectifier was still on at {late[0][0]:.1f} s "
-                         f"(off within 1 s)")
+            fails.append(f"{trip_words[key]} at {t0:.0f} s but the rectifier was on at {late[0][0]:.1f} s (off within "
+                         f"{TRIP_S[key]:g} s, and it must not restart on its own)")
+        if not all(r[T["alarm"]] for r in log if r[0] >= t0 + ALARM_S):
+            fails.append(f"{trip_words[key]} at {t0:.0f} s but the alarm was not on within {ALARM_S:g} s and kept on")
     if fault_t is not None:
-        need = leak_t + ALARM_S if leak_t is not None and fault_t == leak_t else None
-        if need is not None and not all(r[T["alarm"]] for r in log if r[0] >= need):
-            fails.append(f"the hydrogen leak at {leak_t:.0f} s did not light the alarm within {ALARM_S:g} s and keep it on")
         if not last[T["alarm"]]:
             fails.append("the fault in this scenario did not leave the alarm on at the end")
     first_fault = fault_t if fault_t is not None else sc["seconds"]
@@ -257,20 +355,22 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         failures.append(f"controller.fqbn must be {FQBN}")
         return
     outs, ins = c.get("outputs") or {}, c.get("inputs") or {}
-    missing = [k for k in OUTPUTS if k not in outs] + [k for k in ANALOG + ("low_low_level",) if k not in ins]
+    missing = [k for k in OUTPUTS if k not in outs] + [k for k in ANALOG + DIGITAL if k not in ins]
     if missing:
         failures.append(f"controller: missing {', '.join(missing)}")
         return
     opins = {k: firmware_sim.arduino_port(FQBN, outs[k]) for k in OUTPUTS}
-    dpin = firmware_sim.arduino_port(FQBN, ins["low_low_level"])
+    dpins = {k: firmware_sim.arduino_port(FQBN, ins[k]) for k in DIGITAL}
     apins = {k: str(ins[k]).upper() for k in ANALOG}
-    used = list(opins.values()) + [dpin] + [firmware_sim.arduino_port(FQBN, a) for a in apins.values()]
+    used = list(opins.values()) + list(dpins.values()) + [firmware_sim.arduino_port(FQBN, a) for a in apins.values()]
     if None in used or len(set(used)) != len(used) or not all(re.fullmatch(r"A\d{1,2}", a) for a in apins.values()):
         failures.append("controller: every output and input must be a distinct real Mega pin, the transmitters on A0..A15")
         return
     pwm_ok = {str(n) for n in list(range(2, 14)) + [44, 45, 46]}
-    if str(outs["current_setpoint"]) not in pwm_ok:
-        failures.append("controller.outputs.current_setpoint must be a PWM pin (2-13, 44-46)")
+    not_pwm = [k for k in PROPORTIONAL if str(outs[k]) not in pwm_ok]
+    if not_pwm:
+        failures.append(f"controller.outputs {', '.join(not_pwm)} give analog signals (the rectifier set point and the "
+                        f"control valves' positioners): each must be a PWM pin (2-13, 44-46)")
         return
     sketch = design_dir / str(c.get("sketch", ""))
     if not sketch.is_file():
@@ -282,7 +382,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         spec = {"sketch": str(sketch), "fqbn": FQBN, "seconds": sc["seconds"], "script": sc["script"], "pins": {},
                 "plant": {"dt_s": DT, "model": plant, "outputs": opins, "analog": apins,
                           "analog_full_scale_v": known["analog_full_scale_v"],
-                          "digital": {"low_low_level": dpin}}}
+                          "digital": dpins}}
         return sc, plant, firmware_sim.simulate(spec, design_dir)
 
     report["program"] = {}
@@ -315,14 +415,18 @@ R_RECT = (220 / math.sqrt(3)) / (5000 / (math.sqrt(3) * 220 * 0.95))
 R_PUMP = (220 / math.sqrt(3)) / (400 / (math.sqrt(3) * 220 * 0.75 * 0.8))
 
 
-def bench(estop: float | None = None, h2: float | None = None, hot: float | None = None) -> list[str]:
+def bench(estop: float | None = None, h2: float | None = None, hot: float | None = None,
+          released: float | None = None, resets: tuple[float, ...] = (0.05,)) -> list[str]:
+    """The test bench. The operator presses the reset button for 0.1 s at each time in resets (at power-up first)."""
     lines = []
     for k, ph in ((1, 0), (2, -120), (3, 120)):
         lines += [f"Vl{k} l{k}s 0 SIN(0 {VPH} 60 0 0 {ph})", f"Rl{k} l{k}s l{k}f 0.05", f"Vfeed{k} l{k}f l{k} 0"]
     lines += ["Rpe pe 0 1m", "Rctl p24 v0 60", "Rv0 v0 0 1meg"]
     for name, node in (("ER", "en_rect"), ("EP", "en_pump")):
         lines += [f"X{name} p24 {node} {name}c WORLD_CONTACT", f"V{name}c {name}c 0 PWL({_pwl((0, 0), (0.2, 1))})"]
-    es = _pwl((0, 1), (estop, 0)) if estop else "0 1"
+    es = (_pwl((0, 1), (estop, 0), (released, 1)) if released else _pwl((0, 1), (estop, 0))) if estop else "0 1"
+    rs = [(0, 0)] + [p for r in resets for p in ((r, 1), (r + 0.1, 0))]
+    lines += [f"XRS rst_a rst_b RSc WORLD_CONTACT", f"VRSc RSc 0 PWL({_pwl(*rs)})"]
     hk = _pwl((0, 1), (h2, 0)) if h2 else "0 1"
     lines += [f"XES estop_a estop_b ESc WORLD_CONTACT", f"VESc ESc 0 PWL({es})",
               f"XHK h2ok_a h2ok_b HKc WORLD_CONTACT", f"VHKc HKc 0 PWL({hk})"]
@@ -345,9 +449,15 @@ def circuit_scenarios() -> list[dict]:
                for n in "123"]
     normal += [{"vector": "v(p24,v0)", "from_s": 0.3, "to_s": 1.0, "above": 21.6, "why": "24 V holds"}]
 
-    def cut(why: str) -> list[dict]:
-        return [{"vector": "i(vr1)", "from_s": 0.6, "to_s": 0.75, "peak_above": 0.9 * i_r, "why": "rectifier on before"},
-                {"vector": "i(vr1)", "from_s": 0.9, "to_s": 1.2, "abs_below": 0.5, "why": why}]
+    def cut(why: str, until: float = 1.2) -> list[dict]:
+        return [e for n in "123" for e in (
+            {"vector": f"i(vr{n})", "from_s": 0.6, "to_s": 0.75, "peak_above": 0.9 * i_r, "why": f"rectifier phase {n} on before"},
+            {"vector": f"i(vr{n})", "from_s": 0.9, "to_s": until, "abs_below": 0.5, "why": f"{why} (phase {n})"})]
+    latch = cut("the emergency stop cut the rectifier within 0.1 s", until=0.99)
+    latch += [{"vector": f"i(vr{n})", "from_s": 1.05, "to_s": 1.3, "abs_below": 0.5,
+               "why": f"rectifier phase {n} stays off after the button is released, until reset"} for n in "123"]
+    latch += [{"vector": f"i(vr{n})", "from_s": 1.5, "to_s": 1.7, "peak_above": 0.9 * i_r,
+               "why": f"rectifier phase {n} back on after the reset button"} for n in "123"]
     return [
         {"name": "controller enables rectifier and pump, stack at 82 °C", "tran": {"step": "0.1m", "stop": 1.0}, "bench": bench(),
          "expect": normal, "rated": True},
@@ -357,6 +467,9 @@ def circuit_scenarios() -> list[dict]:
          "expect": cut("the hydrogen alarm cut the rectifier within 0.1 s"), "rated": False},
         {"name": "stack over-temperature, 82 then 90 °C at 0.8 s", "tran": {"step": "0.1m", "stop": 1.2}, "bench": bench(hot=0.8),
          "expect": cut("the over-temperature switch cut the rectifier within 0.1 s"), "rated": False},
+        {"name": "emergency stop pressed at 0.8 s, released at 1.0 s, reset pressed at 1.3 s, stack at 82 °C",
+         "tran": {"step": "0.1m", "stop": 1.7}, "bench": bench(estop=0.8, released=1.0, resets=(0.05, 1.3)),
+         "expect": latch, "rated": False},
     ]
 
 
@@ -415,6 +528,9 @@ def run(design_dir: Path) -> dict:
     firmware(mj, design_dir, failures, report)
     circuit(design_dir, failures, report)
     bom = mj.get("bom") or []
+    cir = design_dir / "electrical" / "panel.cir"
+    if cir.is_file():
+        failures += [f"parts list: {p}" for p in ca.bom_covers_netlist(cir.read_text(encoding="utf-8"), bom)]
     total = 0.0
     for i, line in enumerate(bom):
         try:
