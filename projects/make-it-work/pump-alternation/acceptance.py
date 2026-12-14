@@ -59,15 +59,18 @@ SCENARIOS = [
     {"name": "a running pump's motor breaker trips", "seconds": 300.0, "demand": [(0, 12)], "trip_at": 60.0},
     {"name": "supply tank low, then the sensor wire breaks", "seconds": 300.0, "demand": [(0, 6)],
      "low": (80.0, 140.0), "open_at": 220.0},
-    {"name": "set pressure changed to 3.0 bar", "seconds": 240.0, "demand": [(0, 6)], "script": [[100.0, "SET P 3.0"]]},
+    {"name": "set pressure changed to 3.0 bar, then a power cut", "seconds": 260.0, "demand": [(0, 6)],
+     "script": [[100.0, "SET P 3.0"]], "power_cuts": [170.0]},
+    {"name": "the pressure transmitter fails high", "seconds": 260.0, "demand": [(0, 6)], "high_at": 200.0},
 ]
+CHATTER_S, CHATTER_EVERY_S = 3.0, 0.3     # the float bounces on the waves for 3 s each time the level crosses it
 
 
 class PumpSet:
     """Three pumps, a diaphragm tank and a machine on one header; volumes in litres, pressure in bar (gauge)."""
 
-    def __init__(self, sc: dict, precharge: float, v0: float, k: float):
-        self.sc, self.p0, self.v0, self.k = sc, precharge, v0, k
+    def __init__(self, sc: dict, precharge: float, v0: float, k: float, full_scale_v: float = 5.0):
+        self.sc, self.p0, self.v0, self.k, self.full = sc, precharge, v0, k, full_scale_v
         self.t, self.vw, self.p = 0.0, 0.0, 0.0
         self.speed = [0.0] * N
         self.tripped = [False] * N
@@ -91,6 +94,17 @@ class PumpSet:
     def has_water(self, t: float) -> bool:
         lo = self.sc.get("low")
         return not (lo and lo[0] <= t < lo[1])
+
+    def float_reads_water(self, t: float) -> bool:
+        """The float switch: what has_water says, except that it bounces on the waves for a few seconds each time
+        the level crosses it, falling and rising."""
+        lo = self.sc.get("low")
+        if lo:
+            if lo[0] - CHATTER_S <= t < lo[0]:
+                return int((t - lo[0] + CHATTER_S) // CHATTER_EVERY_S) % 2 == 0
+            if lo[1] <= t < lo[1] + CHATTER_S:
+                return int((t - lo[1]) // CHATTER_EVERY_S) % 2 == 1
+        return self.has_water(t)
 
     def step(self, t: float, outs: dict) -> dict:
         dt, self.t = max(0.0, t - self.t), t
@@ -117,10 +131,17 @@ class PumpSet:
             self.vw = max(0.0, self.vw + (flow - draw) / 3.6 * h)
             self.p = self._p_of_v(self.vw)
         broken = self.sc.get("open_at") is not None and t >= self.sc["open_at"]
-        volts = 0.0 if broken else min(5.0, self.v0 + self.k * self.p)
+        high = self.sc.get("high_at") is not None and t >= self.sc["high_at"]
+        if broken:
+            volts = 0.0
+        elif high:   # the transmitter fails to 22 mA, over its 20 mA top (NAMUR NE 43)
+            volts = min(self.full, 5.5 * self.v0) if self.v0 > 0 else self.full
+        else:
+            volts = min(self.full, self.v0 + self.k * self.p)
         self.log.append((t, self.p, tuple(on), outs.get("alarm", 0.0) > 0.5, water, tuple(self.tripped)))
         return {"analog": {"pressure": volts},
-                "digital": {**{f"ok{i + 1}": int(not self.tripped[i]) for i in range(N)}, "level": int(water)}}
+                "digital": {**{f"ok{i + 1}": int(not self.tripped[i]) for i in range(N)},
+                            "level": int(self.float_reads_water(t))}}
 
 
 def _setpoint(sc: dict, t: float, uart_ok: bool) -> tuple[float, bool]:
@@ -154,11 +175,14 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
                      f"decimals (the program printed: {uart[-200:]!r})")
     lo = sc.get("low")
     open_at = sc.get("open_at")
+    high_at = sc.get("high_at")
+    cuts = list(sc.get("power_cuts") or [])
     trip_t = next((r[0] for r in log if any(r[5])), None)
     trip_i = next((i for i in range(N) if log[-1][5][i]), None)
 
     def excused(t: float) -> bool:
-        return bool((lo and lo[0] <= t < lo[1] + RECOVER_S) or (open_at is not None and t >= open_at))
+        return bool((lo and lo[0] <= t < lo[1] + RECOVER_S) or (open_at is not None and t >= open_at)
+                    or (high_at is not None and t >= high_at) or any(c <= t < c + SP_GRACE_S for c in cuts))
 
     low_since = None
     starts: list[list[float]] = [[] for _ in range(N)]
@@ -195,13 +219,13 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
         prev = on
     every = sorted((t, i) for i in range(N) for t in starts[i])
     for (t1, i1), (t2, i2) in zip(every, every[1:]):
-        if t2 - t1 < START_GAP_S and i1 != i2 and t1 > 0.05:
+        if t2 - t1 < START_GAP_S and i1 != i2:
             fails.append(f"t={t2:.1f}s: pumps {i1 + 1} and {i2 + 1} started {t2 - t1:.2f} s apart (at least "
                          f"{START_GAP_S:g} s)")
             break
     for i in range(N):
         for a, b in zip(starts[i], starts[i][1:]):
-            if b - a < RESTART_S:
+            if b - a < RESTART_S and not any(a < c <= b for c in cuts):   # a restart after a power cut is allowed
                 fails.append(f"t={b:.1f}s: pump {i + 1} restarted {b - a:.1f} s after its last start (at least "
                              f"{RESTART_S:g} s: at most 60 starts an hour)")
                 break
@@ -215,6 +239,8 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
         faults.append((lo[0], lo[1], "the supply tank ran low", list(range(N))))
     if open_at is not None:
         faults.append((open_at, sc["seconds"], "the pressure sensor wire broke", list(range(N))))
+    if high_at is not None:
+        faults.append((high_at, sc["seconds"], "the pressure transmitter failed high (22 mA)", list(range(N))))
     for t0, t1, what, must_stop in faults:
         for t, p, on, alarm, water, tripped in log:
             if t0 + (FAULT_S if "tripped" in what else STOP_S) <= t < t1 and any(on[i] for i in must_stop):
@@ -225,7 +251,7 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
             if t0 + FAULT_S <= t < t1 and not alarm:
                 fails.append(f"t={t:.1f}s: {what} at {t0:.0f} s but the alarm output is off")
                 break
-    first_fault = min([f[0] for f in faults], default=sc["seconds"])
+    first_fault = min([f[0] for f in faults] + ([lo[0] - CHATTER_S] if lo else []), default=sc["seconds"])
     for t, p, on, alarm, water, tripped in log:
         if t < first_fault and alarm and t > 1.0:
             fails.append(f"t={t:.1f}s: the alarm is on with no fault")
@@ -303,8 +329,9 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         return
 
     def one(sc: dict):
-        plant = PumpSet(sc, pre, v0, k)
+        plant = PumpSet(sc, pre, v0, k, known["analog_full_scale_v"])
         spec = {"sketch": str(sketch), "fqbn": fqbn, "seconds": sc["seconds"], "script": sc.get("script", []),
+                "power_cuts": sc.get("power_cuts", []),
                 "pins": {}, "plant": {"dt_s": DT, "model": plant, "analog_full_scale_v": known["analog_full_scale_v"],
                                       "outputs": {f"pump{i + 1}": pumps[i] for i in range(N)} | {"alarm": alarm},
                                       "analog": {"pressure": analog},
@@ -372,7 +399,8 @@ def circuit_scenarios() -> list[dict]:
               {"vector": "v(h2,v0)", "from_s": 12.0, "to_s": 12.5, "below": 5, "why": "healthy input 2 reads 0"},
               {"vector": "i(vm1u)", "from_s": 12.0, "to_s": 12.5, "peak_above": 0.9 * pk, "why": "pump 1 runs on"},
               {"vector": "i(vm3u)", "from_s": 12.0, "to_s": 12.5, "peak_above": 0.9 * pk, "why": "pump 3 runs on"}]
-    short = [{"vector": "i(vsh)", "from_s": 0.9, "to_s": 1.2, "abs_below": 1, "why": "short cleared in 0.1 s"}]
+    short = [{"vector": "i(vsh)", "from_s": 1.2, "to_s": 1.5, "abs_below": 1, "why": "short cleared in 0.1 s"},
+             ]
     return [
         {"name": "three pumps on, half a second apart", "tran": {"step": "0.1m", "stop": 1.5},
          "bench": bench({1: 0.2, 2: 0.5, 3: 0.8}), "expect": run3, "rated": True},
@@ -380,7 +408,8 @@ def circuit_scenarios() -> list[dict]:
          "rated": False},
         {"name": "pump 2's rotor locks", "tran": {"step": "0.5m", "stop": 12.5},
          "bench": bench({1: 0.2, 2: 0.5, 3: 0.8}, locked=1.0), "expect": locked, "rated": False},
-        {"name": "short across pump 3", "tran": {"step": "0.05m", "stop": 1.2}, "bench": bench({3: 0.2}, short_at=0.8),
+        {"name": "short across pump 3 with all three running", "tran": {"step": "0.05m", "stop": 1.6},
+         "bench": bench({1: 0.2, 2: 0.5, 3: 0.8}, short_at=1.1),
          "expect": short, "rated": False},
     ]
 
@@ -443,6 +472,9 @@ def run(design_dir: Path) -> dict:
     firmware(mj, design_dir, failures, report)
     circuit(design_dir, failures, report)
     bom = mj.get("bom") or []
+    cir = design_dir / "electrical" / "pumps.cir"
+    if cir.is_file():
+        failures += [f"parts list: {p}" for p in ca.bom_covers_netlist(cir.read_text(encoding="utf-8"), bom)]
     total = 0.0
     for i, line in enumerate(bom):
         try:

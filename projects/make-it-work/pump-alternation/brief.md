@@ -41,7 +41,10 @@ What the panel must do:
 - A pump whose motor breaker trips is left out until it is reset, the others carry on, and an alarm lamp lights.
 - Low water in the supply tank: all pumps stop within 2 s (no dry running), the alarm lights, and the pumps restart
   on their own once the water is back.
-- A broken pressure-sensor wire: all pumps stop within 2 s (they cannot know the pressure) and the alarm lights.
+- A broken pressure-sensor wire, or a transmitter that fails high (above its 20 mA top, as 4-20 mA transmitters do
+  when they fail): all pumps stop within 2 s (they cannot know the pressure) and the alarm lights.
+- The float switch bounces on the waves for a few seconds each time the level crosses it: do not start and stop pumps
+  on every bounce.
 - The set pressure can be changed over the controller's serial port (USB, 115200 baud, one command per line):
   `SET P <bar>` (2.0 to 4.5) is answered `P <bar>` with two decimals (`SET P 3.0` → `P 3.00`); the default is
   4.0 bar. Keep it across a power cut. Document every command and parameter in `params.md`.
@@ -66,19 +69,23 @@ resistor: 1 V at 0 bar, 0.4 V per bar). Give pins as Arduino pin numbers (`A0` f
 **The program** runs in a simulated chip in closed loop with a simulated pump set, every 20 ms: each pump comes up to
 speed in about half a second when its output is on and delivers the flow its curve gives at the header pressure; the
 tank (100 L at your precharge) fills and empties; the machine draws its demand; the sensor gives the voltage your
-scaling says (0 V when its wire is broken). Scenarios:
+scaling says (0 V when its wire is broken; 22 mA's worth, 5.5 times its 4 mA voltage, when it fails high); the float
+switch bounces, changing every 0.3 s for 3 s, each time the level crosses it. Scenarios:
 
 - a working day: the demand steps from 1 to 6, 12 and 16 m³/h, back to 4 and then to nothing (starting with the
   header empty);
 - a long light demand of 1.5 m³/h: the pumps take turns;
 - a running pump's motor breaker trips at 60 s while the machine draws 12 m³/h;
 - the supply tank runs low from 80 s to 140 s, then the sensor wire breaks at 220 s (6 m³/h demand);
-- the set pressure is changed to 3.0 bar at 100 s (6 m³/h demand).
+- the set pressure is changed to 3.0 bar at 100 s, and the power is cut at 170 s (the controller restarts from
+  reset; what it saved in EEPROM is kept, anything else starts over) (6 m³/h demand);
+- the pressure transmitter fails high at 200 s (6 m³/h demand).
 
 In every scenario, from 30 s on: the pressure is never below the set pressure minus 0.8 bar for more than 5 s at a
-stretch (except while the supply is low, the sensor is broken, or within 60 s after the water returns), never above
+stretch (except while the supply is low, after the sensor fails, within 60 s after the water returns, or within 30 s
+after a power cut), never above
 the set pressure plus 0.8 bar (30 s are allowed after the set pressure is lowered), and never above 5.0 bar at any
-time; no two pumps start within 2 s of each other; no pump restarts within 60 s of its last start; no pump runs
+time; no two pumps start within 2 s of each other; no pump restarts within 60 s of its last start (except its first start after a power cut); no pump runs
 while the supply tank is low for more than 2 s; a tripped pump's output is off within 5 s and stays off; the alarm is
 on within 5 s of each fault and off when there has been none. With the light demand every pump starts at least twice
 and no pump starts more than once more than another.
@@ -95,7 +102,8 @@ for the motors (a 2.2 kW load on each motor's three terminals). Scenarios:
 - all outputs off: no motor current;
 - pump 2's rotor locks (6 times its current): its motor breaker trips within 12 s, its healthy input then reads 0,
   and pumps 1 and 3 keep running;
-- a short across pump 3's terminals: cleared within 0.1 s;
+- a short across pump 3's terminals while all three run: cleared within 0.1 s (miniature breakers are only partly
+  selective on a bolted short, so the main breaker may open too; say in `wiring.md` what the client should expect);
 - in steady running the main breaker carries at most 80% of its rating, and no motor breaker, contactor, relay or
   supply carries more than its rating.
 
@@ -120,7 +128,9 @@ on-site connection and commissioning. The pumps, tank, piping and field cable ru
     "alarm": pin, "healthy": [3 input pins], "level": pin, "pressure": "A<n>"}`
   - `pressure_sensor`: `{"part", "range_bar", "volts_at_0_bar", "volts_per_bar"}` (the voltage at the analog pin)
   - `tank_precharge_bar`: the precharge to set at commissioning
-  - `bom`: each line `{part, maker, part_number, qty, unit_price_ntd, source}` (a Taiwan source)
+  - `bom`: each line `{part, maker, part_number, qty, unit_price_ntd, source, model}` (a Taiwan source; `model` is the
+    world part this line fills in the panel circuit, such as `"CONTACTOR_24VDC_12A"`, or a list of them, and its
+    quantity must cover every placement of that part in the circuit)
   - `quote`: `{"total_ntd", itemised lines, "warranty_months", "assumptions", "excludes"}`
 - `wiring.md`: the panel's power and control wiring and terminal list, and what is connected on site (motors, float
   switch, pressure sensor).
