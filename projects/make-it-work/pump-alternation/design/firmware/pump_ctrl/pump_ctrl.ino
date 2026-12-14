@@ -9,7 +9,7 @@
  * - >= 62 s cooldown between restarts of the same pump (>= 60 s requirement)
  * - Motor breaker trip lockout until breaker reset + alarm lamp
  * - Supply tank low-water protection (stops all <= 2 s, alarm, auto-restart)
- * - Broken pressure sensor wire detection (< 0.48 V stops all <= 2 s, alarm)
+ * - Pressure sensor fault detection (< 0.48 V open loop or > 5.00 V high fault stops all <= 2 s, alarm)
  * - USB Serial 115200 baud configuration (SET P <bar>, GET P, STATUS) + EEPROM
  */
 
@@ -34,8 +34,10 @@ const uint8_t PIN_PRESSURE   = A0;           // A0 -> 0-6 bar 4-20 mA across 240
 const float ADC_VREF             = 26.4f;
 const float SENSOR_VOLTS_0BAR    = 0.96f;
 const float SENSOR_VOLTS_PER_BAR = 0.64f;
-const float SENSOR_WIRE_BREAK_V  = 0.48f;    // < 0.48 V indicates open loop / broken wire (0 V)
-const float SENSOR_RESTORE_V     = 0.65f;    // Hysteresis for sensor restore
+const float SENSOR_WIRE_BREAK_V  = 0.48f;    // < 0.48 V (< 2.0 mA) indicates open loop / broken wire (0 V)
+const float SENSOR_RESTORE_LOW_V = 0.65f;    // Low-end hysteresis for sensor restore (2.71 mA)
+const float SENSOR_HIGH_FAULT_V  = 5.00f;    // > 5.00 V (> 20.83 mA) indicates transmitter high fault / over-range
+const float SENSOR_RESTORE_HIGH_V = 4.88f;   // High-end hysteresis for sensor restore (20.33 mA)
 
 // ---------------------------------------------------------------------------
 // Setpoint & EEPROM Persistence
@@ -435,7 +437,12 @@ void updateInputsAndFaults(unsigned long now, float &pressureOut) {
   }
   float volts = ((float)adcSum / 4.0f) * (ADC_VREF / 1023.0f);
 
-  if (volts < SENSOR_WIRE_BREAK_V) {
+  bool sensorLowFault   = (volts < SENSOR_WIRE_BREAK_V);
+  bool sensorHighFault  = (volts > SENSOR_HIGH_FAULT_V);
+  bool sensorOutOfRange = sensorLowFault || sensorHighFault;
+  bool sensorInRange    = (volts >= SENSOR_RESTORE_LOW_V) && (volts <= SENSOR_RESTORE_HIGH_V);
+
+  if (sensorOutOfRange) {
     sensorOkPending = false;
     if (!sensorBadPending) {
       sensorBadPending = true;
@@ -443,10 +450,9 @@ void updateInputsAndFaults(unsigned long now, float &pressureOut) {
     } else if ((now - sensorBadMs) >= FAULT_DEBOUNCE_MS) {
       sensorFault = true;
     }
-    pressureOut = 0.0f;
   } else {
     sensorBadPending = false;
-    if (sensorFault && volts >= SENSOR_RESTORE_V) {
+    if (sensorFault && sensorInRange) {
       if (!sensorOkPending) {
         sensorOkPending = true;
         sensorOkMs = now;
@@ -456,6 +462,11 @@ void updateInputsAndFaults(unsigned long now, float &pressureOut) {
     } else {
       sensorOkPending = false;
     }
+  }
+
+  if (sensorLowFault) {
+    pressureOut = 0.0f;
+  } else {
     float p = (volts - SENSOR_VOLTS_0BAR) / SENSOR_VOLTS_PER_BAR;
     if (p < 0.0f) p = 0.0f;
     pressureOut = p;

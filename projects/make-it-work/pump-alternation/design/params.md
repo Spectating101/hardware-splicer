@@ -58,4 +58,5 @@ All thresholds scale automatically relative to `P_set` and are hard-capped below
 | `ADC_VREF` | `26.40 V` | Controllino MINI 24 V supply analog terminal full-scale voltage (`1023` ADC counts). |
 | `SENSOR_VOLTS_0BAR` | `0.96 V` | Analog pin `A0` voltage at `0.00 bar` (`4 mA` across `240 Ω` shunt). |
 | `SENSOR_VOLTS_PER_BAR` | `0.64 V/bar` | Analog pin `A0` slope (`0.96 – 4.80 V` for `0 – 6 bar` across `240 Ω` shunt). |
-| `SENSOR_WIRE_BREAK_V` | `< 0.48 V` | Voltage threshold indicating open pressure-sensor loop; stops all pumps and lights alarm. |
+| `SENSOR_WIRE_BREAK_V` | `< 0.48 V` | Voltage threshold (`< 2.0 mA`) indicating open pressure-sensor loop; stops all pumps and lights alarm (restores `>= 0.65 V`). |
+| `SENSOR_HIGH_FAULT_V` | `> 5.00 V` | Voltage threshold (`> 20.83 mA`) indicating high/over-range transmitter failure (e.g. `22 mA` = `5.28 V`); stops all pumps and lights alarm (restores `<= 4.88 V`). |

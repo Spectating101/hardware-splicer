@@ -28,6 +28,7 @@
     },
     {
       "part": "Main 3-Pole Circuit Breaker 40 A Curve C (BREAKER_3P_40A)",
+      "model": "BREAKER_3P_40A",
       "maker": "CHINT",
       "part_number": "NB1-63 3P C40 (179707)",
       "qty": 1,
@@ -36,6 +37,7 @@
     },
     {
       "part": "Control 2-Pole Circuit Breaker 10 A Curve C (BREAKER_2P_10A)",
+      "model": "BREAKER_2P_10A",
       "maker": "CHINT",
       "part_number": "NB1-63 2P C10 (179656)",
       "qty": 1,
@@ -44,6 +46,7 @@
     },
     {
       "part": "Motor-Protective Circuit Breaker 6-10 A (MPCB_3P_10A)",
+      "model": "MPCB_3P_10A",
       "maker": "CHINT",
       "part_number": "NS2-25 6-10A (495081)",
       "qty": 3,
@@ -60,6 +63,7 @@
     },
     {
       "part": "3-Pole Motor Contactor AC-3 12 A 24 VDC Coil (CONTACTOR_24VDC_12A)",
+      "model": "CONTACTOR_24VDC_12A",
       "maker": "CHINT",
       "part_number": "NC1-1210Z 24V (221437)",
       "qty": 3,
@@ -68,6 +72,7 @@
     },
     {
       "part": "Flyback Diode 1000 V 1 A (DIODE_1N4007)",
+      "model": "DIODE_1N4007",
       "maker": "Vishay",
       "part_number": "1N4007-E3/54",
       "qty": 3,
@@ -76,6 +81,7 @@
     },
     {
       "part": "24 VDC 5 A DIN-Rail Power Supply (PSU_24V_5A)",
+      "model": "PSU_24V_5A",
       "maker": "Mean Well",
       "part_number": "NDR-120-24",
       "qty": 1,

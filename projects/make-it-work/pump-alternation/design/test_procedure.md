@@ -44,7 +44,7 @@
 
 1. **Pressure Sensor Loop**: With header pressure at `0 bar` (or known manifold gauge reading `P_gauge`), send `STATUS` and verify:
    - At 0 bar, voltage across the `240 Ω` shunt (`A0` to `GND`) is `0.96 V` (4.0 mA) and `STATUS` reports `P 0.00` (`SENS 1`).
-   - Disconnect `TB2-4` (`PT_4-20mA`) to simulate a broken sensor wire → within `2 s`, `H_ALM` lights and `STATUS` reports `SENS 0 ALM 1 RUN 0`. Reconnect `TB2-4` → `SENS 1 ALM 0` within `2 s`.
+   - Disconnect `TB2-4` (`PT_4-20mA`) to simulate a broken sensor wire (or inject `> 20.8 mA` / `> 5.00 V` to simulate high-current transmitter failure) → within `2 s`, `H_ALM` lights and `STATUS` reports `SENS 0 ALM 1 RUN 0`. Reconnect `TB2-4` (or restore `4–20 mA`) → `SENS 1 ALM 0` within `2 s`.
 2. **Supply Tank Low-Water Float Switch**:
    - Ensure supply tank has water (`TB2-1` to `TB2-2` closed, `24 V` at `IN0`). `STATUS` shows `LVL 1`.
    - Open float switch (lift/disconnect `TB2-2`) → within `2 s`, `H_ALM` lights and `STATUS` reports `LVL 0 ALM 1 RUN 0`.
