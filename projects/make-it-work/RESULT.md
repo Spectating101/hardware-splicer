@@ -19,7 +19,7 @@ against broken variants of it, each of which the suite catches in the check that
 | Three-pump alternating pressure panel, 3 x 2.2 kW (NT$30,000) | 5, then 3 after the controller input stage was modelled, then 1 after the review | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$28,140 incl. tax (parts NT$17,200), 12 months warranty | 10 of 10 |
 | Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added, then 2, 3 (placement) and 3 after two reviews | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$96,912 incl. tax (parts NT$53,897, 64 h), 12 months warranty | 11 of 11, then 7, then 9 |
 | Three-pump panel again, on a Delta PLC in structured text (NT$30,000) | 1 (after a crash in my suite), then 1 after the latched-register check was added | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$29,022 incl. tax (parts NT$18,040), 12 months warranty | 6 of 6 |
-| Hydrogen generator control again, on a Delta PLC with an analog module and an operator panel (NT$100,000) | 3 (the first two met a gap in my harness, then a real defect), then 1 after the latched-register check was added | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$89,072 incl. tax (parts NT$42,830), 12 months warranty | 12 of 12, plus the latched register |
+| Hydrogen generator control again, on a Delta PLC with an analog module and an operator panel (NT$100,000) | 3 (the first two met a gap in my harness, then a real defect), then 1 after the latched-register check was added, then 2 after the independent review's gaps were added | 23/23 closed-loop process scenarios, 7/7 panel scenarios; 21/21 on Gemini's blind suite | NT$89,072 incl. tax (parts NT$42,830), 12 months warranty | 12 of 12, plus the latched register |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
 
@@ -301,6 +301,23 @@ design under it.
 
 In the workbench, rounds judged by an earlier suite are now marked, a re-check is shown apart from the design
 rounds, measured values read as words, on/off lanes come first, and each lane's limit is labelled.
+
+## The hydrogen PLC design, checked independently (15 Dec)
+
+A different model (Gemini 4 on the web) wrote its own 21-scenario test from the brief and the plant alone, ruled
+blind on its own first-round failures, and reviewed HS's program; everything is in
+`hydrogen-control-plc/independent/` with each finding checked. HS's design passed the blind test 21/21 (a
+hand-written reference 19/21). The review found four real gaps that no test exercised: a transmitter failing low
+(2 to 3.8 mA) read as 0% instead of tripping, the program blind to the hardwired safety relay (after an emergency
+stop the door reset would put the rectifier straight back on its held set point), no fault reset short of cycling
+the PLC's power (and transmitters still starting at power-up latching a fault), and module registers left as
+"D9900+" in the I/O list. Each became a scenario or check (23 in all, plus a slow water supply), a hand-fixed copy
+showed they can be met, and the design loop fixed them in 2 rounds: the safety relay is an input and a trip, RESET
+from the panel clears a fault only once its cause has gone, loops under 3.6 mA trip after a 5 s power-up grace,
+residual pressure is judged only once the transmitters read, and the I/O list names D9900-D9905 with the module's
+CR numbers. The blind suite still passes 21/21. Not checked: that the DVP06XA-E2 maps to D9900-D9905 exactly (the
+CR numbers are in Delta's manual, the D layout is inferred), and the fixed scan time the brief asks the I/O list to
+state is not mentioned.
 
 ## The pump panel on a PLC (14 Dec)
 
