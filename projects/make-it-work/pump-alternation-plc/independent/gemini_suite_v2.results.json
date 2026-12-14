@@ -1,0 +1,69 @@
+{
+ "before_design": {
+  "01_normal_day_varied_demand": [],
+  "02_light_demand_alternation_and_60s_limit": [],
+  "03_borderline_light_demand_short_cycle_protection": [],
+  "04_zero_demand_night_idle_and_intermittent_draws": [],
+  "05_heavy_demand_full_16_m3h_three_pumps": [],
+  "06_set_pressure_boundaries_2_0_and_4_5_bar": [
+   "Pump 1 restarted within 60 s of its last start: at t=78.32s and t=119.08s (gap 40.76s).",
+   "Header pressure fell below set-0.8 bar (1.20 bar): 1.16 bar at t=78.56s."
+  ],
+  "07_set_pressure_awkward_mid_startup_and_coincident_steps": [],
+  "08_power_cut_during_startup_stagger_and_run": [],
+  "09_power_cut_retains_custom_set_pressure": [],
+  "10_breaker_trip_moderate_demand_others_carry_on": [
+   "Pump 3 restarted within 60 s of its last start: at t=50.00s and t=106.36s (gap 56.36s)."
+  ],
+  "11_breaker_trip_heavy_demand_exceeds_two_pumps": [],
+  "12_low_water_short_outage_with_float_bounce": [
+   "Pump 2 restarted within 60 s of its last start: at t=52.64s and t=96.56s (gap 43.92s)."
+  ],
+  "13_low_water_long_outage_during_heavy_demand": [],
+  "14_pressure_sensor_broken_wire_open_circuit": [
+   "Pump 1 restarted within 60 s of its last start: at t=0.02s and t=55.02s (gap 55.00s)."
+  ],
+  "15_pressure_transmitter_fails_high_over_20ma": [],
+  "16_adversarial_low_water_with_power_cut_and_setpoint": [],
+  "17_adversarial_breaker_trip_then_power_cut_and_setpoint": [],
+  "18_adversarial_demand_spike_on_bounce_then_broken_wire": []
+ },
+ "projects/make-it-work/pump-alternation-plc/design": {
+  "01_normal_day_varied_demand": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.17 bar at t=25.00s."
+  ],
+  "02_light_demand_alternation_and_60s_limit": [],
+  "03_borderline_light_demand_short_cycle_protection": [],
+  "04_zero_demand_night_idle_and_intermittent_draws": [],
+  "05_heavy_demand_full_16_m3h_three_pumps": [],
+  "06_set_pressure_boundaries_2_0_and_4_5_bar": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 2.82 bar at t=25.00s."
+  ],
+  "07_set_pressure_awkward_mid_startup_and_coincident_steps": [],
+  "08_power_cut_during_startup_stagger_and_run": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.04 bar at t=25.00s."
+  ],
+  "09_power_cut_retains_custom_set_pressure": [],
+  "10_breaker_trip_moderate_demand_others_carry_on": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.17 bar at t=25.00s."
+  ],
+  "11_breaker_trip_heavy_demand_exceeds_two_pumps": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.09 bar at t=25.00s."
+  ],
+  "12_low_water_short_outage_with_float_bounce": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.05 bar at t=25.00s."
+  ],
+  "13_low_water_long_outage_during_heavy_demand": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.04 bar at t=120.00s."
+  ],
+  "14_pressure_sensor_broken_wire_open_circuit": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 2.93 bar at t=25.00s."
+  ],
+  "15_pressure_transmitter_fails_high_over_20ma": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 2.93 bar at t=25.00s."
+  ],
+  "16_adversarial_low_water_with_power_cut_and_setpoint": [],
+  "17_adversarial_breaker_trip_then_power_cut_and_setpoint": [],
+  "18_adversarial_demand_spike_on_bounce_then_broken_wire": []
+ }
+}

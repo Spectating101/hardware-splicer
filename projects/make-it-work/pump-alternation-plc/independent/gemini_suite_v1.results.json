@@ -1,0 +1,129 @@
+{
+ "before_design": {
+  "01_normal_day_varied_demand": [
+   "Expected at least 2 pumps running for draw (10.4 m³/h at 4.35 bar), but only 1 running at t=87.36s."
+  ],
+  "02_light_demand_alternation_and_60s_limit": [],
+  "03_borderline_light_demand_short_cycle_protection": [],
+  "04_zero_demand_night_idle_and_intermittent_draws": [],
+  "05_heavy_demand_full_16_m3h_three_pumps": [
+   "Expected at least 2 pumps running for draw (8.1 m³/h at 4.15 bar), but only 1 running at t=25.00s."
+  ],
+  "06_set_pressure_boundaries_2_0_and_4_5_bar": [
+   "Pump 1 restarted within 60 s of its last start: at t=78.32s and t=119.08s (gap 40.76s).",
+   "Header pressure exceeded set+0.8 bar (2.80 bar): 3.07 bar at t=60.32s.",
+   "Header pressure fell below set-0.8 bar (1.20 bar): 1.16 bar at t=78.56s.",
+   "Expected at least 2 pumps running for draw (5.9 m³/h at 4.66 bar), but only 1 running at t=160.00s."
+  ],
+  "07_set_pressure_awkward_mid_startup_and_coincident_steps": [
+   "Expected at least 2 pumps running for draw (11.7 m³/h at 4.14 bar), but only 1 running at t=168.66s."
+  ],
+  "08_power_cut_during_startup_stagger_and_run": [],
+  "09_power_cut_retains_custom_set_pressure": [
+   "Two pumps started within 2 s: pump 1 at t=170.02s and pump 1 at t=171.52s (gap 1.50s).",
+   "Header pressure exceeded set+0.8 bar (3.60 bar): 3.64 bar at t=32.24s.",
+   "Pump(s) stayed running at t=115.48s despite zero demand and pressure (3.19 bar) reaching set point (2.80 bar)."
+  ],
+  "10_breaker_trip_moderate_demand_others_carry_on": [
+   "Pump 3 restarted within 60 s of its last start: at t=50.00s and t=106.36s (gap 56.36s)."
+  ],
+  "11_breaker_trip_heavy_demand_exceeds_two_pumps": [
+   "Expected 3 pumps running for heavy draw (16.0 m³/h at 4.25 bar), but only 2 running at t=29.10s."
+  ],
+  "12_low_water_short_outage_with_float_bounce": [
+   "Pump 2 restarted within 60 s of its last start: at t=52.64s and t=96.56s (gap 43.92s).",
+   "Alarm stayed ON at t=72.00s after water returned and waves settled.",
+   "Pumps did not all stop within 2 s of low water at t=60.00s (still running at t=73.22s).",
+   "Alarm lamp was OFF during low water at t=73.22s."
+  ],
+  "13_low_water_long_outage_during_heavy_demand": [
+   "Expected at least 2 pumps running for draw (13.1 m³/h at 4.06 bar), but only 0 running at t=47.42s.",
+   "Alarm stayed ON at t=100.00s after water returned and waves settled.",
+   "Pumps did not all stop within 2 s of low water at t=50.00s (still running at t=101.22s).",
+   "Alarm lamp was OFF during low water at t=101.22s."
+  ],
+  "14_pressure_sensor_broken_wire_open_circuit": [
+   "Pump 1 restarted within 60 s of its last start: at t=0.02s and t=55.02s (gap 55.00s)."
+  ],
+  "15_pressure_transmitter_fails_high_over_20ma": [],
+  "16_adversarial_low_water_with_power_cut_and_setpoint": [
+   "Alarm lamp was OFF during low water at t=70.00s.",
+   "Pumps did not all stop within 2 s of low water at t=55.00s (still running at t=70.02s).",
+   "Alarm stayed ON at t=90.00s after water returned and waves settled."
+  ],
+  "17_adversarial_breaker_trip_then_power_cut_and_setpoint": [
+   "Expected at least 2 pumps running for draw (7.7 m³/h at 4.17 bar), but only 1 running at t=25.00s.",
+   "Alarm lamp was OFF at t=110.00s while pump 2 breaker was tripped."
+  ],
+  "18_adversarial_demand_spike_on_bounce_then_broken_wire": [
+   "Alarm stayed ON at t=80.00s after water returned and waves settled.",
+   "Pumps did not all stop within 2 s of low water at t=50.00s (still running at t=81.22s).",
+   "Alarm lamp was OFF during low water at t=81.22s."
+  ]
+ },
+ "projects/make-it-work/pump-alternation-plc/design": {
+  "01_normal_day_varied_demand": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.17 bar at t=25.00s.",
+   "Expected at least 2 pumps running for draw (10.5 m³/h at 4.45 bar), but only 1 running at t=81.16s."
+  ],
+  "02_light_demand_alternation_and_60s_limit": [],
+  "03_borderline_light_demand_short_cycle_protection": [],
+  "04_zero_demand_night_idle_and_intermittent_draws": [
+   "Pump(s) stayed running at t=25.00s despite zero demand and pressure (4.56 bar) reaching set point (4.00 bar)."
+  ],
+  "05_heavy_demand_full_16_m3h_three_pumps": [
+   "Expected at least 2 pumps running for draw (8.3 m³/h at 4.33 bar), but only 1 running at t=25.00s."
+  ],
+  "06_set_pressure_boundaries_2_0_and_4_5_bar": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 2.82 bar at t=25.00s.",
+   "Header pressure exceeded set+0.8 bar (2.80 bar): 2.86 bar at t=61.42s.",
+   "Expected at least 2 pumps running for draw (6.0 m³/h at 4.68 bar), but only 1 running at t=179.66s."
+  ],
+  "07_set_pressure_awkward_mid_startup_and_coincident_steps": [
+   "Expected at least 2 pumps running for draw (11.8 m³/h at 4.24 bar), but only 1 running at t=166.52s."
+  ],
+  "08_power_cut_during_startup_stagger_and_run": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.04 bar at t=25.00s."
+  ],
+  "09_power_cut_retains_custom_set_pressure": [],
+  "10_breaker_trip_moderate_demand_others_carry_on": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.17 bar at t=25.00s."
+  ],
+  "11_breaker_trip_heavy_demand_exceeds_two_pumps": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.09 bar at t=25.00s.",
+   "Expected 3 pumps running for heavy draw (16.1 m³/h at 4.30 bar), but only 2 running at t=35.82s."
+  ],
+  "12_low_water_short_outage_with_float_bounce": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 3.05 bar at t=25.00s.",
+   "Alarm stayed ON at t=72.00s after water returned and waves settled.",
+   "Alarm lamp was OFF during low water at t=73.22s.",
+   "Pumps did not all stop within 2 s of low water at t=60.00s (still running at t=73.32s)."
+  ],
+  "13_low_water_long_outage_during_heavy_demand": [
+   "Expected at least 2 pumps running for draw (13.1 m³/h at 4.09 bar), but only 0 running at t=47.42s.",
+   "Alarm stayed ON at t=100.00s after water returned and waves settled.",
+   "Alarm lamp was OFF during low water at t=101.22s.",
+   "Pumps did not all stop within 2 s of low water at t=50.00s (still running at t=101.32s)."
+  ],
+  "14_pressure_sensor_broken_wire_open_circuit": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 2.93 bar at t=25.00s."
+  ],
+  "15_pressure_transmitter_fails_high_over_20ma": [
+   "Header pressure fell below set-0.8 bar (3.20 bar): 2.93 bar at t=25.00s."
+  ],
+  "16_adversarial_low_water_with_power_cut_and_setpoint": [
+   "Alarm lamp was OFF during low water at t=70.00s.",
+   "Alarm stayed ON at t=90.00s after water returned and waves settled.",
+   "Pumps did not all stop within 2 s of low water at t=55.00s (still running at t=91.32s)."
+  ],
+  "17_adversarial_breaker_trip_then_power_cut_and_setpoint": [
+   "Expected at least 2 pumps running for draw (7.8 m³/h at 4.31 bar), but only 1 running at t=25.00s.",
+   "Alarm lamp was OFF at t=110.00s while pump 2 breaker was tripped."
+  ],
+  "18_adversarial_demand_spike_on_bounce_then_broken_wire": [
+   "Alarm stayed ON at t=80.00s after water returned and waves settled.",
+   "Alarm lamp was OFF during low water at t=81.22s.",
+   "Pumps did not all stop within 2 s of low water at t=50.00s (still running at t=81.32s)."
+  ]
+ }
+}

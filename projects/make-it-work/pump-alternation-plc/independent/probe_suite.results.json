@@ -1,0 +1,84 @@
+{
+ "before_design": {
+  "set2.0_d1.0": [
+   "min 1.52 max 2.48; under 1.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set2.0_d2.0": [
+   "min 1.41 max 2.47; under 1.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set2.0_d5.5": [
+   "min 1.03 max 2.46; under 1.2 total 6.1s longest 0.32s; 60s-violations 19"
+  ],
+  "set2.0_d10.0": [
+   "min 0.76 max 2.44; under 1.2 total 9.1s longest 0.70s; 60s-violations 0"
+  ],
+  "set4.0_d1.0": [
+   "min 3.63 max 4.46; under 3.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.0_d2.0": [
+   "min 3.62 max 4.45; under 3.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.0_d5.5": [
+   "min 3.56 max 4.44; under 3.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.0_d10.0": [
+   "min 3.47 max 4.35; under 3.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.5_d1.0": [
+   "min 4.12 max 4.75; under 3.7 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.5_d2.0": [
+   "min 4.07 max 4.75; under 3.7 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.5_d5.5": [
+   "min 4.49 max 4.54; under 3.7 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.5_d10.0": [
+   "min 4.63 max 4.69; under 3.7 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "ceiling_45_full_then_shut": [
+   "peak 4.857 bar at t=91.08s"
+  ]
+ },
+ "projects/make-it-work/pump-alternation-plc/design": {
+  "set2.0_d1.0": [
+   "min 1.57 max 2.66; under 1.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set2.0_d2.0": [
+   "min 1.56 max 2.65; under 1.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set2.0_d5.5": [
+   "min 1.56 max 2.63; under 1.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set2.0_d10.0": [
+   "min 1.54 max 2.62; under 1.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.0_d1.0": [
+   "min 3.55 max 4.63; under 3.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.0_d2.0": [
+   "min 3.53 max 4.63; under 3.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.0_d5.5": [
+   "min 3.72 max 4.49; under 3.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.0_d10.0": [
+   "min 3.40 max 4.45; under 3.2 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.5_d1.0": [
+   "min 3.95 max 4.77; under 3.7 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.5_d2.0": [
+   "min 3.91 max 4.77; under 3.7 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.5_d5.5": [
+   "min 3.72 max 4.70; under 3.7 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "set4.5_d10.0": [
+   "min 3.85 max 4.68; under 3.7 total 0.0s longest 0.00s; 60s-violations 0"
+  ],
+  "ceiling_45_full_then_shut": [
+   "peak 4.849 bar at t=90.72s"
+  ]
+ }
+}
