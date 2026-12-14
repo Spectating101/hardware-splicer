@@ -85,12 +85,12 @@
   <rect x="598" y="468" width="334" height="22" fill="#cbd5e1" stroke="#64748b"/>
 
   <!-- ROW 1: CB_MAIN, CB_CTRL, PSU_24V, PLC -->
-  <!-- CB_MAIN: BHA32 3P 40A (54 x 81 mm) -->
+  <!-- CB_MAIN: BHA33 3P 40A (54 x 81 mm) -->
   <rect x="602" y="140" width="54" height="81" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
   <rect x="610" y="170" width="38" height="18" fill="#1e293b"/>
   <text x="629" y="156" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">CB_MAIN</text>
   <text x="629" y="182" text-anchor="middle" font-size="8" fill="#ffffff">3P 40A</text>
-  <text x="629" y="206" text-anchor="middle" font-size="7" fill="#475569">BHA32</text>
+  <text x="629" y="206" text-anchor="middle" font-size="7" fill="#475569">BHA33</text>
 
   <!-- CB_CTRL: BHA32 2P 10A (36 x 81 mm) -->
   <rect x="664" y="140" width="36" height="81" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
@@ -105,14 +105,14 @@
   <text x="728" y="184" text-anchor="middle" font-size="7" fill="#334155">-24 (5A)</text>
   <text x="728" y="236" text-anchor="middle" font-size="7" fill="#475569">24VDC</text>
 
-  <!-- PLC: Delta DVP20EX200R (130 x 90 mm) -->
-  <rect x="758" y="136" width="130" height="90" rx="2" fill="#d1d5db" stroke="#0f172a" stroke-width="1.5"/>
-  <rect x="763" y="141" width="120" height="14" fill="#0369a1"/>
-  <text x="823" y="151" text-anchor="middle" font-size="8" font-weight="bold" fill="#ffffff">DELTA DVP20EX200R</text>
-  <text x="823" y="173" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">PLC (220VAC / 8DI / 6DO / 4AI)</text>
-  <text x="823" y="188" text-anchor="middle" font-size="7" fill="#334155">X0-X2: MPCB | X3: Float</text>
-  <text x="823" y="200" text-anchor="middle" font-size="7" fill="#334155">Y0-Y2: KM1-3 | Y3: Alarm</text>
-  <text x="823" y="214" text-anchor="middle" font-size="7" fill="#334155">AD0: PT1 + 250R | COM2: HMI</text>
+  <!-- PLC: Delta AS218RX-A (88 W x 88 H mm, 95.5 mm D, Scale 1:1 mm) -->
+  <rect x="774" y="136" width="88" height="88" rx="2" fill="#d1d5db" stroke="#0f172a" stroke-width="1.5"/>
+  <rect x="777" y="140" width="82" height="13" fill="#0369a1"/>
+  <text x="818" y="150" text-anchor="middle" font-size="7" font-weight="bold" fill="#ffffff">DELTA AS218RX-A</text>
+  <text x="818" y="168" text-anchor="middle" font-size="6.5" font-weight="bold" fill="#0f172a">PLC (24VDC 8DI/6DO/2AI)</text>
+  <text x="818" y="182" text-anchor="middle" font-size="6" fill="#334155">X0.0-0.2: MPCB | X0.3: Float</text>
+  <text x="818" y="194" text-anchor="middle" font-size="6" fill="#334155">Y0.0-0.2: KM1-3 | Y0.3: Alarm</text>
+  <text x="818" y="206" text-anchor="middle" font-size="6" fill="#334155">AD1: PT1+250R | COM1: HMI</text>
 
   <!-- ROW 2: MPCB1-3 (45 x 90 mm) and KM1-3 (45 x 78 mm) -->
   <rect x="602" y="288" width="45" height="90" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
@@ -135,19 +135,19 @@
 
   <rect x="764" y="294" width="45" height="78" rx="2" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
   <text x="786.5" y="312" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">KM1</text>
-  <text x="786.5" y="330" text-anchor="middle" font-size="7" fill="#334155">S-P11</text>
+  <text x="786.5" y="330" text-anchor="middle" font-size="7" fill="#334155">SD-P11</text>
   <text x="786.5" y="342" text-anchor="middle" font-size="7" fill="#334155">12A 24VDC</text>
   <text x="786.5" y="360" text-anchor="middle" font-size="6.5" fill="#475569">+ D1 1N4007</text>
 
   <rect x="816" y="294" width="45" height="78" rx="2" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
   <text x="838.5" y="312" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">KM2</text>
-  <text x="838.5" y="330" text-anchor="middle" font-size="7" fill="#334155">S-P11</text>
+  <text x="838.5" y="330" text-anchor="middle" font-size="7" fill="#334155">SD-P11</text>
   <text x="838.5" y="342" text-anchor="middle" font-size="7" fill="#334155">12A 24VDC</text>
   <text x="838.5" y="360" text-anchor="middle" font-size="6.5" fill="#475569">+ D2 1N4007</text>
 
   <rect x="868" y="294" width="45" height="78" rx="2" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
   <text x="890.5" y="312" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">KM3</text>
-  <text x="890.5" y="330" text-anchor="middle" font-size="7" fill="#334155">S-P11</text>
+  <text x="890.5" y="330" text-anchor="middle" font-size="7" fill="#334155">SD-P11</text>
   <text x="890.5" y="342" text-anchor="middle" font-size="7" fill="#334155">12A 24VDC</text>
   <text x="890.5" y="360" text-anchor="middle" font-size="6.5" fill="#475569">+ D3 1N4007</text>
 
