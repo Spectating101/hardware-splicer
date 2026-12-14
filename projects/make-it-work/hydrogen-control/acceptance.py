@@ -183,8 +183,10 @@ class Electrolyser:
             self.water -= h * n_h2 * H2O_PER_MOL_H2
             if not (sc.get("water_fails") is not None and t >= sc["water_fails"]):
                 self.water += h * PUMP_G_S / 1000 * min(max(o.get("makeup_pump", 0.0), 0.0), 1.0)
-            if sc.get("electrolyte_leak_at") is not None and t >= sc["electrolyte_leak_at"]:
-                lost = h * LEAK_G_S / 1000            # the electrolyte itself leaves: water and KOH together
+            if sc.get("electrolyte_leak_at") is not None and t >= sc["electrolyte_leak_at"] and self.level > 0.0:
+                # the electrolyte itself leaves, water and KOH together, until the separator has drained down to
+                # the leak at the bottom of the level gauge's span
+                lost = h * LEAK_G_S / 1000
                 w = self.water / (self.water + self.koh)
                 self.water, self.koh = max(0.0, self.water - lost * w), max(0.0, self.koh - lost * (1 - w))
         if sc.get("leak_at") is not None and t >= sc["leak_at"]:
