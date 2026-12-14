@@ -1,6 +1,6 @@
 # Make it work: HS designs commercially requested machines to a passing simulation
 
-Seven real requests from Taiwan's Tasker (出任務) board, each posed to HS as a job: the client's words, what the
+Seven real requests from Taiwan's Tasker (出任務) board (one of them done twice, the second time on a PLC), each posed to HS as a job: the client's words, what the
 machine must do, and an acceptance suite that runs the design in simulation. HS's loop (`machine_loop`) gives a
 designer (Gemini 4 Hydrogen through the owner's flat-rate agy CLI, file tools only, in a clean workspace) the brief,
 runs the suite on what it writes, sends back only what failed, and repeats until the suite passes. No paid API was
@@ -18,6 +18,7 @@ against broken variants of it, each of which the suite catches in the check that
 | Horizontal 3-axis pick-and-place arm (NT$100,000) | 2, then 1 after the labour check was added | both start poses: 6 parts moved in 77 s, 25 mm from the column at worst, torque, bearings, repeatability 0.085 mm | NT$97,670 (parts NT$73,670) | 6 of 6 |
 | Three-pump alternating pressure panel, 3 x 2.2 kW (NT$30,000) | 5, then 3 after the controller input stage was modelled, then 1 after the review | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$28,140 incl. tax (parts NT$17,200), 12 months warranty | 10 of 10 |
 | Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added, then 2, 3 (placement) and 3 after two reviews | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$96,912 incl. tax (parts NT$53,897, 64 h), 12 months warranty | 11 of 11, then 7, then 9 |
+| Three-pump panel again, on a Delta PLC in structured text (NT$30,000) | 1 (after a crash in my suite) | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$29,022 incl. tax (parts NT$18,040), 12 months warranty | 6 of 6 |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
 
@@ -299,6 +300,37 @@ design under it.
 
 In the workbench, rounds judged by an earlier suite are now marked, a re-check is shown apart from the design
 rounds, measured values read as words, on/off lanes come first, and each lane's limit is labelled.
+
+## The pump panel on a PLC (14 Dec)
+
+Taiwanese factories mostly run Mitsubishi, Delta or Omron PLCs, and their maintenance staff edit the program in the
+maker's software. The seven jobs above ran on Arduino-based controllers, which HS can simulate chip by chip. HS now
+also runs IEC 61131-3 structured text, the textual language those makers' tools accept (Delta's ISPSoft supports
+LD, FBD, SFC, ST and IL per Delta's DVP catalogue; Mitsubishi's GX Works3 supports ST): `plc_sim` compiles the program
+with matiec (the compiler inside OpenPLC and Beremiz, GPL, run as a separate program) and steps each PLC scan in
+simulated time against the same plant models, so the pump suite's six scenarios run in about 20 s. A power cut
+restarts the PLC cold with its memory words kept, as a latched area would; a scan that never ends is stopped as a
+watchdog would.
+
+Two PLCs are in the catalogue, each with its analog input scale from the maker's document: the Mitsubishi
+FX5U-32MR/ES (0-10 V reads 0-4000) and the Delta DVP20EX200R (-10 to +10 V reads -2000 to +2000, registers
+D1110-D1113). The FX5U costs NT$29,001 before tax at RS Components Taiwan, the whole of this client's budget, so
+for small panels the Taiwanese Delta is the realistic choice.
+
+The pump job was posed again on a PLC: the same plant, scenarios, panel circuit and budget, with the set pressure
+written by an operator panel into a latched memory word and read back from another. A reference program passed;
+six broken copies were each caught (set pressure not latched, no read-back, the FX5U's scaling on the Delta, a
+high-failing transmitter unseen, an output the PLC does not have, the PLC missing from the parts list). The loop's
+first round hit a syntax error in my own suite; after the fix, HS's design passed in one round: a Delta
+DVP20EX200R with a Delta DOP-103BQ touch panel, the set pressure in D408/D409 (which Delta's manual lists as
+latched), the inputs left in voltage mode over a 250 ohm burden (D1115 = 0, as the manual gives it), NT$29,022
+including tax with NT$11,000 left for labour.
+
+What this does not show: the program has not been entered in ISPSoft, where Delta's own compiler and its
+variable-to-register mapping may object; no ladder diagram is produced (published work finds language models write
+ladder poorly; structured text is what this lane checks); the program counts time by adding 0.02 s a scan, which
+holds only while the task really runs every 20 ms; the PLC's input filters, scan time and the touch panel's own
+program are not simulated; the Delta's price (NT$6,300) is the designer's.
 
 ## What the simulations do not cover
 
