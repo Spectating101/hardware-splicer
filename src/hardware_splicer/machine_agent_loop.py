@@ -339,6 +339,11 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
             history.append(row)
         if (run.ws / "notes.md").is_file():
             shutil.copy2(run.ws / "notes.md", job / "design_notes.md")
+        kept = job / "agent_run"                        # what the designer asked and what HS answered, for audit
+        shutil.rmtree(kept, ignore_errors=True)
+        for sub in ("requests", "results"):
+            if (run.ws / sub).is_dir():
+                shutil.copytree(run.ws / sub, kept / sub)
     finally:
         run.close()
     ok = bool(last and last.get("ok"))

@@ -157,7 +157,7 @@ if turn == 1:
     assert seen["files"] == ["brief.md", "design/value.txt"]
 
 
-def test_a_used_up_quota_ends_the_run(tmp_path, monkeypatch):
+def test_a_used_up_quota_ends_the_run_and_the_exchange_is_kept(tmp_path, monkeypatch):
     monkeypatch.setattr(al, "REPO", tmp_path)
     job = _job(tmp_path)
     calls = []
@@ -174,3 +174,5 @@ def test_a_used_up_quota_ends_the_run(tmp_path, monkeypatch):
     out = al.run_agent_loop(job, designer, turns=10)
     assert len(calls) == 2 and "quota ran out" in out["stopped"]       # no more turns spent on a dead lane
     assert out["ok"] and (job / "design" / "value.txt").read_text() == "42"   # the final check still runs
+    assert (job / "agent_run" / "requests" / "001.json").is_file()
+    assert (job / "agent_run" / "results" / "001.json").is_file()
