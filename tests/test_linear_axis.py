@@ -75,3 +75,16 @@ def test_microstepping_needs_root_two_more_peak_current_than_two_phase_on_for_th
     full = size({"transmission": M5, "motor": NEMA17, "microsteps": 1, "force_limit_n": 72, "torque_basis": "two_phase_on"})
     assert micro["force_limit"]["driver_current_a"] == pytest.approx(full["force_limit"]["driver_current_a"] * math.sqrt(2), rel=1e-2)
     assert micro["force_at_full_current_n"] == pytest.approx(full["force_at_full_current_n"], rel=1e-3)
+
+
+def test_pullout_curve_scales_against_microstep_peak_full_current_not_rms():
+    motor = {**NEMA17, "pullout_curve": [[200, 0.40], [1000, 0.20]]}
+    # At I_peak = rated_current_a (1.5 A), microstep peak is 1/sqrt(2) of full current (1.5 * sqrt(2))
+    micro = size({"transmission": M5, "motor": motor, "microsteps": 16, "driver_current_a": 1.5, "max_step_rate_hz": 3200})
+    full = size({"transmission": M5, "motor": motor, "microsteps": 1, "driver_current_a": 1.5, "max_step_rate_hz": 200,
+                 "torque_basis": "two_phase_on"})
+    assert full["top_speed"]["torque_nm"] == pytest.approx(0.40, abs=1e-3)
+    assert micro["top_speed"]["torque_nm"] == pytest.approx(0.40 / math.sqrt(2), abs=1e-3)
+    zero = size({"transmission": M5, "motor": {**NEMA17, "inductance_mh": 4.0}, "microsteps": 16, "driver_current_a": 0.0,
+                 "supply_v": 12, "max_step_rate_hz": 1600})
+    assert zero["top_speed"]["torque_nm"] == 0.0

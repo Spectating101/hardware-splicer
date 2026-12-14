@@ -69,6 +69,7 @@ def _torque_per_amp(motor: dict[str, Any], basis: str) -> float:
 def _available_torque(motor: dict[str, Any], current_a: float, full_steps_per_s: float, supply_v: float | None,
                       basis: str = "microstep") -> dict:
     """Torque the motor gives at ``current_a`` and a full-step rate: the pull-out curve if given, else the L/R model."""
+    current_a = max(0.0, float(current_a))
     i_max = float(motor["rated_current_a"]) * (math.sqrt(2) if basis == "microstep" else 1.0)
     hold = _torque_per_amp(motor, basis) * min(current_a, i_max)
     curve = motor.get("pullout_curve")  # [[full_steps_per_s, torque_nm], ...] at the rated current
@@ -83,13 +84,15 @@ def _available_torque(motor: dict[str, Any], current_a: float, full_steps_per_s:
                 if f0 <= full_steps_per_s <= f1:
                     torque = t0 + (t1 - t0) * (full_steps_per_s - f0) / (f1 - f0)
                     break
-        scale = min(1.0, current_a / float(motor["rated_current_a"]))
+        scale = min(1.0, current_a / i_max) if i_max > 0 else 0.0
         return {"torque_nm": round(torque * scale, 4), "basis": "maker pull-out curve scaled by current"}
     inductance = motor.get("inductance_mh")
-    if not inductance or not supply_v:
+    if not inductance or float(inductance) <= 0 or not supply_v or float(supply_v) <= 0:
         return {"torque_nm": round(hold, 4), "basis": "holding torque only (no inductance or supply given: speed not judged)"}
+    if current_a <= 0:
+        return {"torque_nm": 0.0, "basis": "zero driver current", "electrical_hz": round(full_steps_per_s / 4.0, 1)}
     f_e = full_steps_per_s / 4.0
-    corner = supply_v / (2 * math.pi * float(inductance) * 1e-3 * current_a)
+    corner = float(supply_v) / (2 * math.pi * float(inductance) * 1e-3 * current_a)
     torque = hold if f_e <= corner else hold * corner / f_e
     return {"torque_nm": round(torque, 4), "basis": f"first-order L/R model, corner {corner:.0f} Hz electrical",
             "electrical_hz": round(f_e, 1)}
@@ -172,7 +175,7 @@ def size(spec: dict[str, Any]) -> dict[str, Any]:
                 problems.append(f"at the stated driver current {spec['driver_current_a']} A the drive pushes "
                                 f"{set_force:.0f} N, over the {float(limit):.0f} N limit")
     working = spec.get("working_force_n")
-    current_set = float(spec.get("driver_current_a") or i_max)
+    current_set = float(spec["driver_current_a"]) if spec.get("driver_current_a") is not None else i_max
     if working is not None:
         t_work = torque_for(float(working))
         result["working"] = {"force_n": float(working), "torque_nm": round(t_work, 4)}
