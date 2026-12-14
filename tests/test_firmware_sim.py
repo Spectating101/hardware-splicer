@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from hardware_splicer import firmware_compile, firmware_sim
@@ -36,6 +38,14 @@ def test_a_simulated_sketch_steps_at_its_rate_and_answers_its_commands(tmp_path)
         {"pin": "en", "at_s": 0.1, "level": 1}, {"pin": "en", "at_s": 1.0, "level": 0},
         {"uart_contains": "OK GO"}], min_high_us={"step": 15}))
     assert res["ok"], res["problems"]
+
+
+@needs_tools
+def test_a_sketch_path_already_joined_onto_a_relative_base_still_builds(tmp_path, monkeypatch):
+    spec = _spec(tmp_path, [{"uart_contains": "OK GO"}])
+    monkeypatch.chdir(tmp_path)
+    spec["sketch"] = "blinker/blinker.ino"
+    assert firmware_sim.simulate(spec, base=Path("blinker"))["ok"]
 
 
 @needs_tools

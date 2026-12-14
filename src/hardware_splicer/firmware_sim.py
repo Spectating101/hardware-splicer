@@ -256,7 +256,8 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
         gate_specs.append(f"{g['in']}&{g['out']}:{float(g.get('delay_s', 0))}:"
                           + "/".join(f"{float(t)}={int(v)}" for t, v in events))
     sketch = Path(spec["sketch"])
-    sketch = sketch if sketch.is_absolute() else base / sketch
+    if not sketch.is_absolute():  # relative to base; a caller that already joined base on gets its path kept
+        sketch = base / sketch if (base / sketch).exists() or not sketch.exists() else sketch.resolve()
     seconds = float(spec.get("seconds", 5))
     with tempfile.TemporaryDirectory(prefix="hs_sim_") as tmp:
         elf, built = build_elf(sketch, fqbn, Path(tmp))
