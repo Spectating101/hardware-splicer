@@ -81,7 +81,47 @@
     "terminals": "%IW0-%IW3 = AD0-AD3 (D1110-D1113, averaged over D1062 samples, default 2); voltage mode -10 to +10 V. The manual also gives a 4-20 mA mode (0 to +2000), which the simulation does not model. It does not say whether readings beyond the range are clipped; the simulation clips them."
    },
    "languages": "ISPSoft (IEC 61131-3); also WPLSoft (ladder)",
-   "source": "Delta DVP-ES2/EX2/EC5/SS2/SA2/SX2/SE/TP Operation Manual - Programming, section 2 'Analog Function built in the PLC' (D1062, D1110-D1118), distributor copy: https://inno-motion.files.svdcdn.com/production/downloads/04.%20Programmable%20Logic%20Controller/02.%20Manual/01.%20DVP%20serie/Manual_Operation_DVP-PLC.pdf; I/O counts: Delta DVP catalogue 2022-09-06, https://www.deltaww.com/IA/downloadcenter/catalogue/3.Control/DVP/DELTA_IA-PLC_DVP_TP_C_EN_20220906.pdf"
+   "source": "Delta DVP-ES2/EX2/EC5/SS2/SA2/SX2/SE/TP Operation Manual - Programming, section 2 'Analog Function built in the PLC' (D1062, D1110-D1118), distributor copy: https://inno-motion.files.svdcdn.com/production/downloads/04.%20Programmable%20Logic%20Controller/02.%20Manual/01.%20DVP%20serie/Manual_Operation_DVP-PLC.pdf; I/O counts: Delta DVP catalogue 2022-09-06, https://www.deltaww.com/IA/downloadcenter/catalogue/3.Control/DVP/DELTA_IA-PLC_DVP_TP_C_EN_20220906.pdf",
+   "analog_out": {
+    "count": 2,
+    "v_min": -10.0,
+    "v_max": 10.0,
+    "counts_min": -2000,
+    "counts_max": 2000,
+    "terminals": "%QW0-%QW1 = DA0-DA1 (D1116-D1117), voltage mode -10 to +10 V"
+   },
+   "modules": "up to 8 special modules on the right side; their channels follow the CPU's (%IW4.., %QW2..) in the order they are fitted; ES2/EX2 map their values to D9900 and later on their own (M1183 off, the default)"
+  }
+ },
+ "_about_plc_modules": "Expansion modules for the PLCs above. A design lists the ones it fits, in order, as controller.modules; their channels are numbered after the CPU's own.",
+ "plc_modules": {
+  "delta_dvp06xa_e2": {
+   "name": "Delta DVP06XA-E2 analog I/O module (4 inputs, 2 outputs, 14-bit, 24 V DC supply) for DVP-ES2/EX2",
+   "part_number": "DVP06XA-E2",
+   "fits": [
+    "delta_dvp20ex200r"
+   ],
+   "analog_in": {
+    "count": 4,
+    "v_min": -10.0,
+    "v_max": 10.0,
+    "counts_min": -32000,
+    "counts_max": 32000,
+    "clip_counts": [
+     -32384,
+     32384
+    ],
+    "terminals": "CH1-CH4 in voltage mode -10 to +10 V (beyond +-10.12 V the module holds +-32384)"
+   },
+   "analog_out": {
+    "count": 2,
+    "v_min": -10.0,
+    "v_max": 10.0,
+    "counts_min": -32000,
+    "counts_max": 32000,
+    "terminals": "CH5-CH6 in voltage mode -10 to +10 V, at least 1 kOhm load"
+   },
+   "source": "Delta DVP Series Module Manual 2024-02-26, section 3.1.3 'DVP06XA-E2 Specification' (distributor copy: https://cdn0155.cdn4s.com/media/tai_lieu/plc-delta/plc_delta_dvp_manual_en_20240226.pdf); the DA0-DA1 scale of the DVP20EX200R: the programming manual cited for it"
   }
  }
 }
