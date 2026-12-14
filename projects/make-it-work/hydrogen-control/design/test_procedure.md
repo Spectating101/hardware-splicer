@@ -14,11 +14,11 @@
 
 1. Keep `Q2` (Rectifier) and `Q3` (Pump) **OFF**. Close upstream 50 A feeder, `Q1`, and `Q4`.
 2. **24 VDC Bus:** Verify `PS1` outputs `24.0 ± 0.5 VDC` across `P24 / V0`; amber `POWER` lamp lights; enclosure louver fan runs.
-3. **Serial & EEPROM Persistence:** Connect serial terminal (`9600 baud, 8N1`). Send `GET` and `STATUS`; verify `state=0` (`IDLE`), `alarm=OFF`, and all 6 analog inputs read within expected ambient baseline (`~25 °C, 0 bar, ~50%, ~30 wt%, 0% LEL, LSLL=HIGH`). Send `SET LOAD 75` (confirm `LOAD 75`), cycle `Q4` OFF/ON, send `GET` and verify `LOAD=75.0` persisted. Restore `SET LOAD 100`.
-4. **4–20 mA & 0–10 V Calibration:** Verify `1.00–5.00 V` across each 250 Ω shunt (`A0–A5`). Temporarily command test output or verify `SG-3016` outputs `0.00 V` when `D5 = 0%`.
+3. **Serial & EEPROM Persistence:** Connect serial terminal (`9600 baud, 8N1`). Send `GET` and `STATUS`; verify `state=0` (`IDLE`), `alarm=OFF`, and all 7 analog inputs read within expected ambient baseline (`~25 °C, 0 bar, ~50%, ~30 wt%, 0% LEL, 0% HTO, LSLL=HIGH, FLOW=0`). Send `SET LOAD 75` (confirm `LOAD 75`), cycle `Q4` OFF/ON, send `GET` and verify `LOAD=75.0` persisted. Restore `SET LOAD 100`.
+4. **4–20 mA & 0–10 V Calibration:** Verify `1.00–5.00 V` across each 250 Ω shunt (`A0–A6`). Temporarily command test output or verify `SG-3016` outputs `0.00 V` when `D5 = 0%`.
 5. **Hardwired Safety Interlocks (Dry Test):**
-   - Temporarily jumper `D22` (`en_rect`) to `24 V` with `Q2` still OFF -> verify `K1` pulls in.
-   - **Test A (Door E-Stop):** Press door E-stop -> verify `K_ESTOP_R`, `K_ESTOP_P`, and `K1` drop out immediately (`< 0.1 s`). Twist-release E-stop -> `K1` re-energizes.
+   - Temporarily jumper `D22` (`en_rect`) to `24 V` with `Q2` still OFF -> verify `K1` remains OFF until door `RESET` (`rst_a–rst_b`) is pressed, latching `K_ESTOP` and pulling in `K1`.
+   - **Test A (Door E-Stop & Latching Reset):** Press door E-stop -> verify `K_ESTOP` and `K1` drop out immediately (`< 0.1 s`). Twist-release E-stop -> verify `K1` stays **OFF** (does not auto-restart). Press `RESET` -> verify `K_ESTOP` re-latches and `K1` pulls in.
    - **Test B (H2 Detector Interlock):** Open/simulate `h2ok_a–h2ok_b` fault (`> 25% LEL` relay open) -> verify `K1` drops out in `< 0.1 s`. Restore -> `K1` pulls in.
    - **Test C (Over-Temp Switch):** Heat/open `TSW1` (`> 85 °C`) -> verify `K1` drops out in `< 0.1 s`. Cool below `74 °C` -> `K1` recloses. Remove temporary `D22` jumper.
 
@@ -28,12 +28,12 @@
 
 Close `Q3` (Pump) and `Q2` (Rectifier). Ensure enclosure H2 detector is calibrated and cooling/DI water valves are supplied.
 
-1. **Test 1 — Cold Start, Warm-Up, Pressurisation & Normal `STOP`:**
-   - Send `SET LOAD 100`, then `START` (verify response `STARTING`, green `RUN` lamp ON, `K2` pump running, `K1` rectifier enabled).
-   - Observe current ramps at `<= 2%/s` (`<= 4 A/s`) and caps at `<= 50%` (`<= 100 A`) while stack `< 50 °C`.
+1. **Test 1 — Pre-Start Purge, Cold Start, Warm-Up, Pressurisation & Normal `STOP`:**
+   - Latch safety relay with door `RESET`, send `SET LOAD 100`, then `START` (verify response `STARTING`, `K2` pump running, `n2_purge` open for `48.0 s` with `flow_ok = HIGH` to purge air `< 1%`, then `K1` rectifier enabled and green `RUN` lamp ON).
+   - Observe current ramps at `<= 2%/s` (`~1.9%/s`) and caps at `<= 50%` (`<= 100 A`) while stack `< 50 °C`.
    - Confirm `h2_outlet` stays closed until `P_H2 ≈ 8.0 bar`, `o2_vent` holds `|P_H2 - P_O2| <= 0.3 bar`, and once `T > 50.5 °C`, current ramps smoothly to `100%` (`200 A`).
-   - Confirm cooling valve regulates stack between `55–80 °C` (target `~68 °C`) and make-up pump cycles between `49.5–53.5%` (`< 60 s` per run) keeping KOH within `28–33 wt%`.
-   - Send `STOP` (verify `STOPPING`): confirm current ramps smoothly to `0 A` at `<= 2%/s`, `K1` opens, then H2 and O2 depressurise together at `<= 0.5 bar/s` (`~0.30 bar/s`) with `|P_H2 - P_O2| <= 0.3 bar` down to `< 0.5 bar`.
+   - Confirm cooling solenoid switches cleanly ON/OFF (`66–70 °C`, `<= 5` cycles/min) holding stack between `55–80 °C`, and make-up pump cycles between `49.5–53.5%` (`< 60 s` per run) keeping KOH within `28–33 wt%`.
+   - Send `STOP` (verify `STOPPING`): confirm current ramps smoothly to `0 A` at `<= 2%/s`, `K1` opens, H2 and O2 depressurise together at `<= 0.5 bar/s` (`~0.30 bar/s`) with `|P_H2 - P_O2| <= 0.3 bar` down to `< 0.5 bar`, and `n2_purge` executes a `3.0 s` post-stop sweep before returning to `IDLE`.
 2. **Test 2 — Load Step Tracking (`100% -> 30% -> 80%`):**
    - Start and stabilize at `100%` (`8 bar`). Send `SET LOAD 30` (verify `LOAD 30`), wait for stabilization; verify current ramp `<= 2%/s`, `P_H2` within `8 ± 0.5 bar`, `|P_H2 - P_O2| <= 0.3 bar`, and stack temperature remains `>= 55 °C`.
    - Send `SET LOAD 80` (verify `LOAD 80`), verify smooth ramp up and steady H2 delivery.
@@ -45,7 +45,11 @@ Close `Q3` (Pump) and `Q2` (Rectifier). Ensure enclosure H2 detector is calibrat
    - Verify **both** hardwired relay (`h2ok_a–h2ok_b`) and PLC software cut `K1` rectifier power within `0.1–1.0 s`, close `h2_outlet`, light `ALARM`, and depressurise both sides together at `<= 0.5 bar/s` to `< 0.5 bar`. Purge enclosure, clear gas, send `RESET`.
 5. **Test 5 — Cooling Failure Over-Temperature Trip:**
    - During full-load running, close manual cooling water isolation valve and monitor stack temperature.
-   - Verify PLC triggers emergency shutdown at `79.0 °C` (before `85 °C`, and backed up by hardwired `TSW1` at `85 °C`), cutting rectifier within `1 s`, lighting `ALARM`, and depressurising safely to `< 0.5 bar`. Reopen cooling, allow cool-down, send `RESET`.
+   - Verify PLC triggers emergency shutdown at `79.0 °C` (before `85 °C`, and backed up by hardwired `TSW1` at `85 °C`), cutting rectifier within `1 s`, lighting `ALARM`, and depressurising safely to `< 0.5 bar` followed by N2 purge. Reopen cooling, allow cool-down, send `RESET`.
+6. **Test 6 — H2-in-O2 (`hto`) & Circulation Flow (`flow_ok`) Trips:**
+   - Inject `hto >= 1.5 vol%` (`>= 2.5 V` at `A6`), or disconnect any 4–20 mA transmitter loop (`0 mA` / `< 0.60 V` on `A0–A5`, e.g. `h2_detector` or `temperature`): verify immediate rectifier cut (`< 2 s`), latched `ALARM`, safe depressurisation (`< 0.5 bar`), N2 post-purge, and `FAULT_LOCKOUT` (no auto-restart).
+   - Verify `SET LOAD 10` holds minimum `30%` (`60 A`) while running so H2-in-O2 remains `< 2.0 vol%`.
+   - Interrupt circulation flow (`flow_ok = LOW` for `> 1.0 s`, or trip `Q3` MPCB): verify rectifier cuts within `1.0 s`, `ALARM` lights, and system depressurises safely into lockout.
 
 ---
 

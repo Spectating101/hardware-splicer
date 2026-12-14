@@ -2,7 +2,7 @@
 * Supply: 220 VAC 3-phase 60 Hz (L1, L2, L3, PE), upstream feed 50 A
 * All panel parts instantiated from world_models.lib (included by testbench)
 
-.subckt PANEL l1 l2 l3 pe p24 v0 en_rect en_pump estop_a estop_b h2ok_a h2ok_b ot_temp r1 r2 r3 p1 p2 p3
+.subckt PANEL l1 l2 l3 pe p24 v0 en_rect en_pump estop_a estop_b rst_a rst_b h2ok_a h2ok_b ot_temp r1 r2 r3 p1 p2 p3
 
 * ---- Main Power Distribution ----
 * Q1: Main 3-pole 40 A MCB (steady load ~16 A <= 80% of 40 A = 32 A)
@@ -33,35 +33,35 @@ XPS1 psu_l1 psu_l2 p24 v0 PSU_24V_5A
 R_v0_pe v0 pe 100k
 
 * ---- Hardware Safety & Interlock Chain ----
-* Door E-stop contact (estop_a - estop_b) fed from 24 VDC bus
+* Door E-stop NC contact (estop_a - estop_b) fed from 24 VDC bus
 R_estop_feed p24 estop_a 0.001
 
-* Safety relays energized only while E-stop NC contact is closed (1 DPDT relay modeled as 2 SPDT poles)
-XK_ESTOP_R estop_b v0 p24 estop_r_no nc_er RLY_24VDC_10A
-XK_ESTOP_P estop_b v0 p24 estop_p_no nc_ep RLY_24VDC_10A
-XD_KR v0 estop_b DIODE_1N4007
+* Latching E-stop safety relay K_ESTOP: requires Reset pushbutton (rst_a - rst_b) to pull in,
+* seals through its own NO contact, and drops out permanently if E-stop opens until Reset is pressed
+R_rst_feed estop_b rst_a 0.001
+XK_ESTOP rst_b v0 estop_b rst_b nc_estop RLY_24VDC_10A
+XD_KESTOP v0 rst_b DIODE_1N4007
 
 * Rectifier enable passes through H2 leak relay (h2ok_a-h2ok_b) -> 85 C NC thermostat -> K_EN_R interposing relay (15 mA)
-* K_EN_R then switches the 24 VDC bus (via K_ESTOP_R) to K1 contactor coil (200 mA)
+* K_EN_R then switches the latched safety bus (rst_b) to K1 contactor coil (200 mA)
 R_en_rect_h2 en_rect h2ok_a 0.001
 XTSW1 h2ok_b en_r_cp ot_temp TSW_NC_85C
-XK_EN_R en_r_cp v0 estop_r_no k1_cp nc_en_r RLY_24VDC_10A
+XK_EN_R en_r_cp v0 rst_b k1_cp nc_en_r RLY_24VDC_10A
 XD_ENR v0 en_r_cp DIODE_1N4007
 
-* Pump enable drives K_EN_P interposing relay (15 mA), switching 24 VDC bus (via K_ESTOP_P -> Q3 aux) to K2 coil (126 mA)
-XK_EN_P en_pump v0 estop_p_no pump_s1 nc_en_p RLY_24VDC_10A
+* Pump enable drives K_EN_P interposing relay (15 mA), switching latched safety bus (rst_b) via Q3 aux to K2 coil (126 mA)
+XK_EN_P en_pump v0 rst_b pump_s1 nc_en_p RLY_24VDC_10A
 XD_ENP v0 en_pump DIODE_1N4007
 
 * Pulldown / anti-floating resistors for open contacts and unused NC terminals
 R_pd_en_rect en_rect    v0 100k
 R_pd_en_pump en_pump    v0 100k
+R_pd_estop_b estop_b    v0 100k
+R_pd_rst_b   rst_b      v0 100k
 R_pd_h2ok_b  h2ok_b     v0 100k
 R_pd_en_r_cp en_r_cp    v0 100k
-R_pd_estop_r estop_r_no v0 100k
-R_pd_estop_p estop_p_no v0 100k
 R_pd_pump_s1 pump_s1    v0 100k
-R_nc_er      nc_er      v0 10Meg
-R_nc_ep      nc_ep      v0 10Meg
+R_nc_estop   nc_estop   v0 10Meg
 R_nc_en_r    nc_en_r    v0 10Meg
 R_nc_en_p    nc_en_p    v0 10Meg
 

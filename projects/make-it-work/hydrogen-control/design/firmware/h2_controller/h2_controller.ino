@@ -18,10 +18,11 @@ const uint8_t PIN_CURRENT_SP   = 5;  // PWM output (490 Hz): 0-100% -> 0-10 V (0
 const uint8_t PIN_H2_OUTLET    = 6;  // PWM output (490 Hz): H2 delivery solenoid valve
 const uint8_t PIN_H2_VENT      = 7;  // PWM output (490 Hz): H2 vent solenoid valve
 const uint8_t PIN_O2_VENT      = 8;  // PWM output (490 Hz): O2 vent solenoid valve
-const uint8_t PIN_COOLING_VLV  = 9;  // PWM output (490 Hz): Cooling water solenoid valve
+const uint8_t PIN_COOLING_VLV  = 9;  // Digital output (ON/OFF): Cooling water solenoid valve
 const uint8_t PIN_MAKEUP_PUMP  = 23; // Digital output: Deionised water dosing pump
 const uint8_t PIN_ALARM        = 24; // Digital output: Panel alarm lamp / beacon
 const uint8_t PIN_PUMP_ENABLE  = 25; // Digital output: Electrolyte circulation pump (en_pump)
+const uint8_t PIN_N2_PURGE     = 27; // Digital output: Nitrogen purge solenoid valve
 
 const uint8_t PIN_TEMP         = A0; // 4-20 mA (1-5 V): Stack temperature (0-100 degC)
 const uint8_t PIN_H2_PRESS     = A1; // 4-20 mA (1-5 V): H2 separator pressure (0-16 bar)
@@ -29,37 +30,45 @@ const uint8_t PIN_O2_PRESS     = A2; // 4-20 mA (1-5 V): O2 separator pressure (
 const uint8_t PIN_LEVEL        = A3; // 4-20 mA (1-5 V): H2 separator level (0-100 %)
 const uint8_t PIN_CONC         = A4; // 4-20 mA (1-5 V): Electrolyte conc (20-40 wt%)
 const uint8_t PIN_H2_DET       = A5; // 4-20 mA (1-5 V): Enclosure H2 detector (0-100 % LEL)
+const uint8_t PIN_HTO          = A6; // 4-20 mA (1-5 V): H2-in-O2 analyzer (0-4.0 vol%)
 const uint8_t PIN_LOW_LOW      = 26; // Digital input: HIGH when level > 25%, LOW at low-low
+const uint8_t PIN_FLOW_OK      = 28; // Digital input: HIGH when circulation flow is OK
 
 // ---- System States & Fault Bitmask ----
 enum SystemState {
   STATE_IDLE = 0,
+  STATE_PRE_PURGE,
   STATE_RUNNING,
   STATE_STOPPING_RAMP,
   STATE_STOPPING_DEPRESS,
   STATE_EMERGENCY_DEPRESS,
+  STATE_POST_PURGE,
   STATE_FAULT_LOCKOUT
 };
 
 enum FaultBits {
-  FAULT_NONE       = 0x00,
-  FAULT_H2_LEAK    = 0x01,
-  FAULT_OVER_TEMP  = 0x02,
-  FAULT_NO_WATER   = 0x04,
-  FAULT_LOW_LOW    = 0x08,
-  FAULT_CONC       = 0x10,
-  FAULT_OVER_PRESS = 0x20
+  FAULT_NONE       = 0x0000,
+  FAULT_H2_LEAK    = 0x0001,
+  FAULT_OVER_TEMP  = 0x0002,
+  FAULT_NO_WATER   = 0x0004,
+  FAULT_LOW_LOW    = 0x0008,
+  FAULT_CONC       = 0x0010,
+  FAULT_OVER_PRESS = 0x0020,
+  FAULT_HTO        = 0x0040,
+  FAULT_NO_FLOW    = 0x0080,
+  FAULT_SENSOR     = 0x0100
 };
 
 // ---- Persistent Configuration (EEPROM) ----
 const uint32_t PARAMS_MAGIC   = 0x48324B31UL; // "H2K1"
-const uint16_t PARAMS_VERSION = 1;
+const uint16_t PARAMS_VERSION = 3;
 
 struct Params {
   uint32_t magic;
   uint16_t version;
   float targetLoadPct;    // 0 .. 100 %
-  float rampRatePctPerS;  // <= 2.0 %/s (default 1.5)
+  float minLoadPct;       // minimum steady operating load % (default 30.0 -> 60 A)
+  float rampRatePctPerS;  // <= 2.0 %/s (default 1.9)
   float coldTempThresh;   // degC below which current <= 50% (default 50.5)
   float coldLoadCapPct;   // % max current when cold (default 49.5)
   float tempTarget;       // degC cooling setpoint (default 68.0)
@@ -74,6 +83,7 @@ struct Params {
   float concMin;          // wt% lower alarm limit (default 28.0)
   float concMax;          // wt% upper alarm limit (default 33.0)
   float h2LelMax;         // % LEL emergency shutdown limit (default 25.0)
+  float htoMax;           // vol% H2-in-O2 emergency trip limit (default 1.5)
   uint32_t checksum;
 };
 
@@ -81,13 +91,16 @@ Params params;
 
 // ---- Runtime Control Variables ----
 SystemState state = STATE_IDLE;
-uint8_t faultFlags = FAULT_NONE;
+uint16_t faultFlags = FAULT_NONE;
 
 float currentPct     = 0.0f;
 float h2OutletDuty   = 0.0f;
 float h2VentDuty     = 0.0f;
 float o2VentDuty     = 0.0f;
 float coolingDuty    = 0.0f;
+bool  coolingOn      = false;
+bool  coolingEverSwitched = false;
+unsigned long lastCoolingSwitchMs = 0;
 
 bool pressurised     = false;
 bool pumpOn          = false;
@@ -106,14 +119,14 @@ float dP_o2_dt       = 0.0f;
 // PI integrators
 float intOutlet      = 0.0f;
 float intO2Norm      = 0.0f;
-float intCool        = 0.0f;
 float intH2Dep       = 0.0f;
 float intO2Dep       = 0.0f;
 
-// Depressurisation & settle timers
+// Depressurisation, purge & settle timers
 float depressTarget  = 0.0f;
 unsigned long zeroCurrentSinceMs = 0;
 unsigned long depressLowSinceMs  = 0;
+unsigned long purgeStartMs       = 0;
 
 // Make-up pump timers & no-water detection
 unsigned long pumpStartMs         = 0;
@@ -122,9 +135,22 @@ unsigned long pumpCooldownUntilMs = 0;
 float pumpPeakLevel               = 0.0f;
 float pumpCheckpointLevel         = 0.0f;
 
-// Debounce timers
+// Debounce timers & sensor loop health
 unsigned long lowLowSinceMs       = 0;
 unsigned long concBadSinceMs      = 0;
+unsigned long flowBadSinceMs      = 0;
+unsigned long sensorBadSinceMs    = 0;
+
+bool tempSensorValid    = true;
+bool h2PressSensorValid = true;
+bool o2PressSensorValid = true;
+bool levelSensorValid   = true;
+bool concSensorValid    = true;
+bool h2DetSensorValid   = true;
+bool allSensorsValid    = true;
+
+const unsigned long PRE_PURGE_MS         = 48000UL; // Sweep air < 1% before enabling stack
+const unsigned long COOLING_MIN_DWELL_MS = 12500UL; // <= 5 valve transitions/min (limit <= 6)
 
 // Latest sensor readings
 float tempC       = 25.0f;
@@ -133,7 +159,9 @@ float o2PressBar  = 0.0f;
 float levelPct    = 50.0f;
 float concWtPct   = 30.0f;
 float h2LelPct    = 0.0f;
+float htoPct      = 0.0f;
 bool  lowLowOk    = true;
+bool  flowOk      = false;
 
 // Timing & serial command buffer
 const unsigned long CONTROL_PERIOD_MS = 20UL;
@@ -165,7 +193,8 @@ void setDefaultParams() {
   params.magic           = PARAMS_MAGIC;
   params.version         = PARAMS_VERSION;
   params.targetLoadPct   = 100.0f;
-  params.rampRatePctPerS = 1.8f;
+  params.minLoadPct      = 30.0f;
+  params.rampRatePctPerS = 1.9f;
   params.coldTempThresh  = 50.5f;
   params.coldLoadCapPct  = 49.5f;
   params.tempTarget      = 68.0f;
@@ -180,6 +209,7 @@ void setDefaultParams() {
   params.concMin         = 28.0f;
   params.concMax         = 33.0f;
   params.h2LelMax        = 25.0f;
+  params.htoMax          = 1.5f;
   params.checksum        = computeChecksum(params);
 }
 
@@ -203,13 +233,16 @@ void loadParams() {
   }
 }
 
-float readTransmitter(uint8_t pin, float minVal, float maxVal) {
+bool readTransmitterChecked(uint8_t pin, float minVal, float maxVal, float &outVal) {
   int raw = analogRead(pin);
   // M-Duino 21+ analog input stage scales 0-10 V terminal voltage to 0-1023
-  float volts = (raw * 10.0f) / 1023.0f;
+  float volts = ((float)raw * 10.0f) / 1023.0f;
+  // 4-20 mA across 250 ohm shunt = 1.00-5.00 V; <0.60 V (2.4 mA) = wire break, >5.50 V (22 mA) = short
+  bool valid = (volts >= 0.60f && volts <= 5.50f);
   float frac = (volts - 1.0f) / 4.0f;
   frac = clampf(frac, 0.0f, 1.0f);
-  return minVal + frac * (maxVal - minVal);
+  outVal = minVal + frac * (maxVal - minVal);
+  return valid;
 }
 
 void writePwmDuty(uint8_t pin, float duty) {
@@ -225,13 +258,20 @@ void writePwmDuty(uint8_t pin, float duty) {
 }
 
 void readSensors(unsigned long nowMs, bool updateFilters) {
-  tempC      = readTransmitter(PIN_TEMP,     0.0f, 100.0f);
-  h2PressBar = readTransmitter(PIN_H2_PRESS, 0.0f,  16.0f);
-  o2PressBar = readTransmitter(PIN_O2_PRESS, 0.0f,  16.0f);
-  levelPct   = readTransmitter(PIN_LEVEL,    0.0f, 100.0f);
-  concWtPct  = readTransmitter(PIN_CONC,    20.0f,  40.0f);
-  h2LelPct   = readTransmitter(PIN_H2_DET,   0.0f, 100.0f);
+  float v = 0.0f;
+  tempSensorValid    = readTransmitterChecked(PIN_TEMP,      0.0f, 100.0f, v); if (tempSensorValid)    tempC      = v;
+  h2PressSensorValid = readTransmitterChecked(PIN_H2_PRESS,  0.0f,  16.0f, v); if (h2PressSensorValid) h2PressBar = v;
+  o2PressSensorValid = readTransmitterChecked(PIN_O2_PRESS,  0.0f,  16.0f, v); if (o2PressSensorValid) o2PressBar = v;
+  levelSensorValid   = readTransmitterChecked(PIN_LEVEL,     0.0f, 100.0f, v); if (levelSensorValid)   levelPct   = v;
+  concSensorValid    = readTransmitterChecked(PIN_CONC,     20.0f,  40.0f, v); if (concSensorValid)    concWtPct  = v;
+  h2DetSensorValid   = readTransmitterChecked(PIN_H2_DET,    0.0f, 100.0f, v); if (h2DetSensorValid)   h2LelPct   = v;
+  (void)readTransmitterChecked(PIN_HTO, 0.0f, 4.0f, htoPct);
+
+  allSensorsValid = tempSensorValid && h2PressSensorValid && o2PressSensorValid &&
+                    levelSensorValid && concSensorValid && h2DetSensorValid;
+
   lowLowOk   = (digitalRead(PIN_LOW_LOW) == HIGH);
+  flowOk     = (digitalRead(PIN_FLOW_OK) == HIGH);
 
   if (!updateFilters) return;
 
@@ -277,6 +317,13 @@ void readSensors(unsigned long nowMs, bool updateFilters) {
   } else {
     concBadSinceMs = 0;
   }
+
+  // Debounce 4-20 mA transmitter wire break / short (skip initial 500 ms power-up settling)
+  if (!allSensorsValid && nowMs >= 500UL) {
+    if (sensorBadSinceMs == 0) sensorBadSinceMs = nowMs;
+  } else {
+    sensorBadSinceMs = 0;
+  }
 }
 
 void startDepressurising(bool emergency, unsigned long nowMs) {
@@ -298,7 +345,7 @@ void startDepressurising(bool emergency, unsigned long nowMs) {
   (void)nowMs;
 }
 
-void triggerEmergency(uint8_t faultBit, unsigned long nowMs) {
+void triggerEmergency(uint16_t faultBit, unsigned long nowMs) {
   faultFlags |= faultBit;
   digitalWrite(PIN_ALARM, HIGH);
   digitalWrite(PIN_RECT_ENABLE, LOW);
@@ -307,31 +354,38 @@ void triggerEmergency(uint8_t faultBit, unsigned long nowMs) {
   writePwmDuty(PIN_CURRENT_SP, 0.0f);
   writePwmDuty(PIN_H2_OUTLET, 0.0f);
 
-  if (state != STATE_EMERGENCY_DEPRESS && state != STATE_FAULT_LOCKOUT) {
+  if (state != STATE_EMERGENCY_DEPRESS && state != STATE_POST_PURGE && state != STATE_FAULT_LOCKOUT) {
     startDepressurising(true, nowMs);
   }
 }
 
-void updateCoolingControl(float dt) {
-  // Never cool below 64 C so stack warms quickly and stays above 55 C at low load
-  if (tempC < 64.0f || state == STATE_IDLE) {
-    coolingDuty = 0.0f;
-    intCool = 0.0f;
-    return;
+void updateCoolingControl(unsigned long nowMs) {
+  bool desired = coolingOn;
+
+  if (state == STATE_IDLE || !tempSensorValid) {
+    desired = false;
+  } else {
+    float onThresh  = params.tempTarget + 2.0f; // 70.0 degC default
+    float offThresh = params.tempTarget - 2.0f; // 66.0 degC default
+    if (tempC >= onThresh) {
+      desired = true;
+    } else if (tempC <= offThresh) {
+      desired = false;
+    }
   }
 
-  float err = tempC - params.tempTarget;
-  float pTerm = 0.25f + 0.12f * err;
-  float rawOut = pTerm + intCool;
-
-  bool satHi = (rawOut >= 1.0f && err > 0.0f);
-  bool satLo = (rawOut <= 0.0f && err < 0.0f);
-  if (!satHi && !satLo) {
-    intCool += 0.025f * err * dt;
-    intCool = clampf(intCool, -0.25f, 0.75f);
+  if (desired != coolingOn) {
+    bool bypassDwell = (state == STATE_IDLE && !desired) ||
+                       !coolingEverSwitched ||
+                       (desired && tempSensorValid && tempC >= params.tempEmergency - 1.5f);
+    if (bypassDwell || (nowMs - lastCoolingSwitchMs) >= COOLING_MIN_DWELL_MS) {
+      coolingOn = desired;
+      coolingEverSwitched = true;
+      lastCoolingSwitchMs = nowMs;
+    }
   }
 
-  coolingDuty = clampf(pTerm + intCool, 0.0f, 1.0f);
+  coolingDuty = coolingOn ? 1.0f : 0.0f;
 }
 
 void updateMakeupPump(unsigned long nowMs) {
@@ -507,19 +561,19 @@ void updatePressureDepress(float dt, unsigned long nowMs) {
     o2VentDuty = clampf(o2VentDuty - 1.5f * dt, 0.0f, 1.0f);
   }
 
-  // Check completion: both sides below 0.15 bar for 1.0 s
+  // Check completion: both sides below 0.15 bar for 1.0 s -> post-shutdown N2 purge
   if (h2PressBar < 0.15f && o2PressBar < 0.15f) {
     if (depressLowSinceMs == 0) {
       depressLowSinceMs = nowMs;
     } else if ((nowMs - depressLowSinceMs) >= 1000UL) {
-      h2VentDuty = 0.0f;
-      o2VentDuty = 0.0f;
-      if (state == STATE_EMERGENCY_DEPRESS) {
-        state = STATE_FAULT_LOCKOUT;
-      } else if (faultFlags != FAULT_NONE) {
-        state = STATE_FAULT_LOCKOUT;
+      if (state == STATE_STOPPING_DEPRESS || state == STATE_EMERGENCY_DEPRESS) {
+        purgeStartMs = nowMs;
+        h2VentDuty   = 1.0f;
+        o2VentDuty   = 1.0f;
+        state        = STATE_POST_PURGE;
       } else {
-        state = STATE_IDLE;
+        h2VentDuty = 0.0f;
+        o2VentDuty = 0.0f;
       }
     }
   } else {
@@ -531,13 +585,25 @@ void controlStep(float dt, unsigned long nowMs) {
   readSensors(nowMs, true);
 
   // ---- Immediate Emergency Checks ----
-  if (h2LelPct > params.h2LelMax) {
+  if (sensorBadSinceMs != 0 && (nowMs - sensorBadSinceMs) >= 100UL) {
+    if (state != STATE_IDLE) {
+      triggerEmergency(FAULT_SENSOR, nowMs);
+    } else {
+      faultFlags |= FAULT_SENSOR;
+      digitalWrite(PIN_ALARM, HIGH);
+    }
+  }
+  if (h2DetSensorValid && h2LelPct > params.h2LelMax) {
     triggerEmergency(FAULT_H2_LEAK, nowMs);
   }
-  if (tempC >= params.tempEmergency) {
+  if (htoPct >= params.htoMax) {
+    triggerEmergency(FAULT_HTO, nowMs);
+  }
+  if (tempSensorValid && tempC >= params.tempEmergency) {
     triggerEmergency(FAULT_OVER_TEMP, nowMs);
   }
-  if (h2PressBar >= params.pressMax || o2PressBar >= params.pressMax) {
+  if ((h2PressSensorValid && h2PressBar >= params.pressMax) ||
+      (o2PressSensorValid && o2PressBar >= params.pressMax)) {
     triggerEmergency(FAULT_OVER_PRESS, nowMs);
   }
   if (lowLowSinceMs != 0 && (nowMs - lowLowSinceMs) >= 200UL) {
@@ -553,27 +619,74 @@ void controlStep(float dt, unsigned long nowMs) {
     digitalWrite(PIN_ALARM, HIGH);
   }
 
+  // ---- Circulation Flow Supervision (when pump is running after pre-purge) ----
+  if (state == STATE_RUNNING || state == STATE_STOPPING_RAMP) {
+    if (!flowOk) {
+      if (flowBadSinceMs == 0) flowBadSinceMs = nowMs;
+      if ((nowMs - flowBadSinceMs) >= 1000UL) {
+        triggerEmergency(FAULT_NO_FLOW, nowMs);
+      }
+    } else {
+      flowBadSinceMs = 0;
+    }
+  } else {
+    flowBadSinceMs = 0;
+  }
+
   // ---- State Machine ----
   bool rectEn = false;
   bool pumpCircEn = false;
+  bool n2PurgeEn = false;
 
   switch (state) {
     case STATE_IDLE:
       rectEn       = false;
       pumpCircEn   = false;
+      n2PurgeEn    = false;
       currentPct   = 0.0f;
       h2OutletDuty = 0.0f;
       h2VentDuty   = 0.0f;
       o2VentDuty   = 0.0f;
-      coolingDuty  = 0.0f;
       pumpOn       = false;
       pressurised  = false;
+      updateCoolingControl(nowMs);
+      break;
+
+    case STATE_PRE_PURGE:
+      rectEn       = false;
+      pumpCircEn   = true;
+      n2PurgeEn    = true;
+      currentPct   = 0.0f;
+      h2OutletDuty = 0.0f;
+      h2VentDuty   = 1.0f;
+      o2VentDuty   = 1.0f;
+      pumpOn       = false;
+      updateCoolingControl(nowMs);
+      if ((nowMs - purgeStartMs) >= PRE_PURGE_MS && flowOk) {
+        n2PurgeEn  = false;
+        h2VentDuty = 0.0f;
+        o2VentDuty = 0.0f;
+        flowBadSinceMs = 0;
+        state      = STATE_RUNNING;
+      } else if ((nowMs - purgeStartMs) >= 6000UL && !flowOk) {
+        faultFlags |= FAULT_NO_FLOW;
+        digitalWrite(PIN_ALARM, HIGH);
+        n2PurgeEn  = false;
+        pumpCircEn = false;
+        h2VentDuty = 0.0f;
+        o2VentDuty = 0.0f;
+        state      = STATE_FAULT_LOCKOUT;
+      }
       break;
 
     case STATE_RUNNING: {
       rectEn     = true;
-      pumpCircEn = true;
+      pumpCircEn = ((faultFlags & FAULT_NO_FLOW) == 0);
+      n2PurgeEn  = false;
       float effTarget = params.targetLoadPct;
+      if (effTarget < params.minLoadPct) {
+        effTarget = params.minLoadPct;
+      }
       if (tempC <= params.coldTempThresh && effTarget > params.coldLoadCapPct) {
         effTarget = params.coldLoadCapPct;
       }
@@ -583,7 +696,7 @@ void controlStep(float dt, unsigned long nowMs) {
       } else if (currentPct > effTarget) {
         currentPct = max(effTarget, currentPct - maxDelta);
       }
-      updateCoolingControl(dt);
+      updateCoolingControl(nowMs);
       updateMakeupPump(nowMs);
       updatePressureNormal(dt);
       break;
@@ -591,11 +704,12 @@ void controlStep(float dt, unsigned long nowMs) {
 
     case STATE_STOPPING_RAMP: {
       rectEn     = true;
-      pumpCircEn = true;
+      pumpCircEn = ((faultFlags & FAULT_NO_FLOW) == 0);
+      n2PurgeEn  = false;
       float maxDelta = params.rampRatePctPerS * dt;
       currentPct = max(0.0f, currentPct - maxDelta);
 
-      updateCoolingControl(dt);
+      updateCoolingControl(nowMs);
       updateMakeupPump(nowMs);
       updatePressureNormal(dt);
 
@@ -617,20 +731,42 @@ void controlStep(float dt, unsigned long nowMs) {
     case STATE_STOPPING_DEPRESS:
     case STATE_EMERGENCY_DEPRESS:
       rectEn     = false;
-      pumpCircEn = (state == STATE_STOPPING_DEPRESS) || ((faultFlags & FAULT_OVER_TEMP) != 0);
+      n2PurgeEn  = false;
+      pumpCircEn = ((state == STATE_STOPPING_DEPRESS) || ((faultFlags & FAULT_OVER_TEMP) != 0)) &&
+                   ((faultFlags & FAULT_NO_FLOW) == 0);
       currentPct = 0.0f;
       pumpOn     = false;
-      updateCoolingControl(dt);
+      updateCoolingControl(nowMs);
       updatePressureDepress(dt, nowMs);
+      break;
+
+    case STATE_POST_PURGE:
+      rectEn       = false;
+      n2PurgeEn    = true;
+      pumpCircEn   = ((faultFlags & FAULT_OVER_TEMP) != 0) && ((faultFlags & FAULT_NO_FLOW) == 0);
+      currentPct   = 0.0f;
+      h2OutletDuty = 0.0f;
+      h2VentDuty   = 1.0f;
+      o2VentDuty   = 1.0f;
+      pumpOn       = false;
+      updateCoolingControl(nowMs);
+      if ((nowMs - purgeStartMs) >= 3000UL) {
+        n2PurgeEn  = false;
+        h2VentDuty = 0.0f;
+        o2VentDuty = 0.0f;
+        pumpCircEn = false;
+        state      = (faultFlags != FAULT_NONE) ? STATE_FAULT_LOCKOUT : STATE_IDLE;
+      }
       break;
 
     case STATE_FAULT_LOCKOUT:
       rectEn       = false;
       pumpCircEn   = false;
+      n2PurgeEn    = false;
       currentPct   = 0.0f;
       h2OutletDuty = 0.0f;
       pumpOn       = false;
-      updateCoolingControl(dt);
+      updateCoolingControl(nowMs);
       // Keep residual pressure below 0.35 bar safely within rate limit
       if (h2PressBar > 0.35f || o2PressBar > 0.35f) {
         depressTarget = min(depressTarget, max(h2PressBar, o2PressBar));
@@ -645,14 +781,15 @@ void controlStep(float dt, unsigned long nowMs) {
   // ---- Write Physical Outputs ----
   digitalWrite(PIN_RECT_ENABLE, rectEn ? HIGH : LOW);
   digitalWrite(PIN_PUMP_ENABLE, pumpCircEn ? HIGH : LOW);
+  digitalWrite(PIN_N2_PURGE,    n2PurgeEn ? HIGH : LOW);
   digitalWrite(PIN_MAKEUP_PUMP, pumpOn ? HIGH : LOW);
   digitalWrite(PIN_ALARM, (faultFlags != FAULT_NONE) ? HIGH : LOW);
+  digitalWrite(PIN_COOLING_VLV, coolingOn ? HIGH : LOW);
 
   writePwmDuty(PIN_CURRENT_SP,  rectEn ? (currentPct / 100.0f) : 0.0f);
   writePwmDuty(PIN_H2_OUTLET,   h2OutletDuty);
   writePwmDuty(PIN_H2_VENT,     h2VentDuty);
   writePwmDuty(PIN_O2_VENT,     o2VentDuty);
-  writePwmDuty(PIN_COOLING_VLV, coolingDuty);
 
   firstTick = false;
 }
@@ -677,6 +814,10 @@ void printStatus() {
   Serial.print(concWtPct, 1);
   Serial.print(" LEL=");
   Serial.print(h2LelPct, 1);
+  Serial.print(" HTO=");
+  Serial.print(htoPct, 2);
+  Serial.print(" FLOW=");
+  Serial.print(flowOk ? 1 : 0);
   Serial.print(" fault=");
   Serial.println(faultFlags);
 }
@@ -684,6 +825,8 @@ void printStatus() {
 void printParams() {
   Serial.print("PARAMS LOAD=");
   Serial.print(params.targetLoadPct, 1);
+  Serial.print(" MIN_LOAD=");
+  Serial.print(params.minLoadPct, 1);
   Serial.print(" RAMP=");
   Serial.print(params.rampRatePctPerS, 2);
   Serial.print(" TEMP_TARGET=");
@@ -699,7 +842,9 @@ void printParams() {
   Serial.print(" LEVEL_HIGH=");
   Serial.print(params.levelHigh, 1);
   Serial.print(" H2_LEL_MAX=");
-  Serial.println(params.h2LelMax, 1);
+  Serial.print(params.h2LelMax, 1);
+  Serial.print(" HTO_MAX=");
+  Serial.println(params.htoMax, 2);
 }
 
 void handleParamSet(const char *key, float val) {
@@ -714,12 +859,16 @@ void handleParamSet(const char *key, float val) {
     params.depressRate = clampf(val, 0.05f, 0.45f);
   } else if (strcmp(key, "RAMP") == 0) {
     params.rampRatePctPerS = clampf(val, 0.2f, 1.9f);
+  } else if (strcmp(key, "MIN_LOAD") == 0) {
+    params.minLoadPct = clampf(val, 25.0f, 50.0f);
   } else if (strcmp(key, "LEVEL_LOW") == 0) {
     params.levelLow = clampf(val, 40.0f, 70.0f);
   } else if (strcmp(key, "LEVEL_HIGH") == 0) {
     params.levelHigh = clampf(val, 45.0f, 80.0f);
   } else if (strcmp(key, "H2_LEL_MAX") == 0) {
     params.h2LelMax = clampf(val, 5.0f, 25.0f);
+  } else if (strcmp(key, "HTO_MAX") == 0) {
+    params.htoMax = clampf(val, 0.5f, 3.0f);
   } else {
     ok = false;
   }
@@ -756,23 +905,30 @@ void processCommand(char *line) {
     bool levelInRange = (levelPct >= params.levelMinStart) &&
                         (levelPct <= params.levelMaxStart) &&
                         lowLowOk;
-    bool noActiveFault = (faultFlags == FAULT_NONE) &&
+    bool noActiveFault = allSensorsValid &&
+                         (faultFlags == FAULT_NONE) &&
                          (h2LelPct <= params.h2LelMax) &&
+                         (htoPct < params.htoMax) &&
                          (tempC < params.tempEmergency) &&
                          (concWtPct >= params.concMin) &&
                          (concWtPct <= params.concMax);
-    if (state == STATE_RUNNING) {
+    if (state == STATE_PRE_PURGE || state == STATE_RUNNING) {
       Serial.println("STARTING");
     } else if ((state == STATE_IDLE) && levelInRange && noActiveFault) {
-      state = STATE_RUNNING;
+      state = STATE_PRE_PURGE;
+      purgeStartMs = millis();
       pressurised = false;
       zeroCurrentSinceMs = 0;
+      flowBadSinceMs = 0;
       Serial.println("STARTING");
     } else {
       Serial.println("FAULT CANNOT START");
     }
   } else if (strcmp(line, "STOP") == 0) {
-    if (state == STATE_RUNNING) {
+    if (state == STATE_PRE_PURGE) {
+      purgeStartMs = millis();
+      state = STATE_POST_PURGE;
+    } else if (state == STATE_RUNNING) {
       state = STATE_STOPPING_RAMP;
       zeroCurrentSinceMs = 0;
     }
@@ -803,13 +959,17 @@ void processCommand(char *line) {
     printParams();
   } else if (strcmp(line, "RESET") == 0) {
     readSensors(millis(), false);
-    bool safeNow = (h2LelPct <= params.h2LelMax) &&
+    bool safeNow = allSensorsValid &&
+                   (h2LelPct <= params.h2LelMax) &&
+                   (htoPct < params.htoMax) &&
                    (tempC < params.tempEmergency) &&
                    lowLowOk;
     if (safeNow && (state == STATE_IDLE || state == STATE_FAULT_LOCKOUT)) {
       faultFlags = FAULT_NONE;
       lowLowSinceMs = 0;
       concBadSinceMs = 0;
+      flowBadSinceMs = 0;
+      sensorBadSinceMs = 0;
       state = STATE_IDLE;
       digitalWrite(PIN_ALARM, LOW);
       Serial.println("RESET OK");
@@ -846,17 +1006,20 @@ void setup() {
   pinMode(PIN_MAKEUP_PUMP, OUTPUT);
   pinMode(PIN_ALARM,       OUTPUT);
   pinMode(PIN_PUMP_ENABLE, OUTPUT);
+  pinMode(PIN_N2_PURGE,    OUTPUT);
   pinMode(PIN_LOW_LOW,     INPUT);
+  pinMode(PIN_FLOW_OK,     INPUT);
 
   digitalWrite(PIN_RECT_ENABLE, LOW);
   digitalWrite(PIN_MAKEUP_PUMP, LOW);
   digitalWrite(PIN_ALARM,       LOW);
   digitalWrite(PIN_PUMP_ENABLE, LOW);
+  digitalWrite(PIN_N2_PURGE,    LOW);
+  digitalWrite(PIN_COOLING_VLV, LOW);
   analogWrite(PIN_CURRENT_SP,  0);
   analogWrite(PIN_H2_OUTLET,   0);
   analogWrite(PIN_H2_VENT,     0);
   analogWrite(PIN_O2_VENT,     0);
-  analogWrite(PIN_COOLING_VLV, 0);
 
   Serial.begin(9600);
   loadParams();
