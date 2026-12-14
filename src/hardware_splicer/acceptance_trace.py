@@ -7,11 +7,20 @@ record of what the suite saw; nothing reads it to decide a verdict.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
 FORMAT = "hs-acceptance-trace/1"
+
+
+def suite_fingerprint(path: Path | str) -> str | None:
+    """A short hash of an acceptance suite's file, so a verdict can say which version of the suite gave it."""
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:12]
+    except OSError:
+        return None
 
 
 def sample(rows: Sequence[Sequence[Any]], dt_s: float, every_s: float = 1.0) -> list[Sequence[Any]]:
@@ -65,8 +74,10 @@ def scenario(name: str, failures: list[str], rows: Sequence[Sequence[Any]], spec
             "events": [{"t": _num(t), "label": label} for t, label in (events or [])], **lanes(rows, specs)}
 
 
-def write(path: Path | str, job: str, scenarios: list[dict[str, Any]], *, note: str = "") -> Path:
+def write(path: Path | str, job: str, scenarios: list[dict[str, Any]], *, note: str = "",
+          suite: Path | str | None = None) -> Path:
     path = Path(path)
-    path.write_text(json.dumps({"format": FORMAT, "job": job, "note": note, "scenarios": scenarios},
+    path.write_text(json.dumps({"format": FORMAT, "job": job, "note": note,
+                                "suite": suite_fingerprint(suite) if suite else None, "scenarios": scenarios},
                                ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     return path

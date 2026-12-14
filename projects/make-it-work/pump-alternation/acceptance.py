@@ -535,7 +535,7 @@ if __name__ == "__main__":
         TRACES = []
     result = run(Path(sys.argv[1]))
     if TRACES is not None:
-        trace.write(sys.argv[sys.argv.index("--traces") + 1], "pump-alternation", TRACES,
+        trace.write(sys.argv[sys.argv.index("--traces") + 1], "pump-alternation", TRACES, suite=__file__,
                     note="Header pressure against the band the suite holds it to (set pressure ± 0.8 bar, 5.0 bar "
                          "ceiling), the pumps' outputs and the alarm, sampled once a second from the closed-loop run.")
     print(json.dumps(result, ensure_ascii=False, indent=1))

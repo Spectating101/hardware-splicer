@@ -21,4 +21,9 @@ def test_lanes_are_sampled_once_a_second_with_their_bands_and_the_last_row():
 
 def test_the_trace_file_names_its_format_and_job(tmp_path):
     out = trace.write(tmp_path / "traces.json", "job", [], note="n")
-    assert json.loads(out.read_text()) == {"format": trace.FORMAT, "job": "job", "note": "n", "scenarios": []}
+    assert json.loads(out.read_text()) == {"format": trace.FORMAT, "job": "job", "note": "n", "suite": None,
+                                           "scenarios": []}
+    suite = tmp_path / "acceptance.py"
+    suite.write_text("print(1)\n")
+    out = trace.write(tmp_path / "t2.json", "job", [], suite=suite)
+    assert json.loads(out.read_text())["suite"] == trace.suite_fingerprint(suite) and len(trace.suite_fingerprint(suite)) == 12

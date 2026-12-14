@@ -29,6 +29,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Callable
 
+from .acceptance_trace import suite_fingerprint
 from .state_paths import repo_root
 
 REPO = repo_root()
@@ -202,7 +203,8 @@ def run_loop(job: Path | str, designer: Designer, *, rounds: int = DEFAULT_ROUND
                "designer_seconds": said.get("seconds"), "designer_error": said.get("error"),
                "acceptance_seconds": int(time.time() - started), "ok": bool(last.get("ok")),
                "failures": len(last.get("failures", [])), "grouped": group_failures(last.get("failures", []), 15),
-               "report": last.get("report", {}), "designer_said": (said.get("said") or "")[:1500]}
+               "report": last.get("report", {}), "designer_said": (said.get("said") or "")[:1500],
+               "suite": suite_fingerprint(job / "acceptance.py")}
         with log_path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         history.append(row)
