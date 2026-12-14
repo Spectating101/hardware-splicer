@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from .acceptance_trace import suite_fingerprint
 from .state_paths import repo_root
 
 JOBS_DIR = Path("projects") / "make-it-work"
@@ -60,10 +61,19 @@ def _clean(text: str | None) -> str:
     return _FILE_LINK.sub(r"\1", text or "")
 
 
-def _tally(section: Any) -> dict[str, int] | None:
-    if not isinstance(section, dict) or not section:
+def _verdict(value: Any) -> str | None:
+    """The verdict word a suite starts a scenario's entry with ("pass" or "FAIL"), else None."""
+    if not isinstance(value, str):
         return None
-    passed = sum(1 for v in section.values() if str(v).startswith("pass"))
+    word = value.split(" ", 1)[0]
+    return word if word in ("pass", "FAIL") else None
+
+
+def _tally(section: Any) -> dict[str, int] | None:
+    """Pass count for a section of scenario verdicts; None for a section of measured values."""
+    if not isinstance(section, dict) or not section or any(_verdict(v) is None for v in section.values()):
+        return None
+    passed = sum(1 for v in section.values() if _verdict(v) == "pass")
     return {"passed": passed, "total": len(section)}
 
 
@@ -86,14 +96,31 @@ def _job_dirs(root: Path | None) -> list[Path]:
     return [d for d in sorted(base.iterdir()) if d.is_dir() and (d / "brief.md").is_file()]
 
 
+def _suite_state(recorded: str | None, current: str | None) -> str:
+    """Whether a verdict came from the suite as it is now: current, older, or unrecorded (logged before HS kept it)."""
+    if not recorded or not current:
+        return "unrecorded"
+    return "current" if recorded == current else "older"
+
+
+def _traces_suite(path: Path) -> str | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("suite")
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
 def _summary(d: Path) -> dict[str, Any]:
     title, intro, _ = _sections((d / "brief.md").read_text(encoding="utf-8"))
     rounds = _rounds(d / "loop_log.jsonl")
     last = rounds[-1] if rounds else {}
     report = last.get("report") or {}
+    current = suite_fingerprint(d / "acceptance.py")
+    traces_path = d / "traces.json"
     return {"name": d.name, "title": title, "intro": intro, "rounds": len(rounds), "ok": bool(last.get("ok")),
             "failures": last.get("failures"), "quote_ntd": report.get("quote_ntd"), "parts_ntd": report.get("parts_ntd"),
-            "traces": (d / "traces.json").is_file()}
+            "traces": traces_path.is_file(), "verdict_suite": _suite_state(last.get("suite"), current),
+            "traces_suite": _suite_state(_traces_suite(traces_path), current) if traces_path.is_file() else None}
 
 
 def jobs(root: Path | None = None) -> dict[str, Any]:

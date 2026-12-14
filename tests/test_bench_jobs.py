@@ -33,6 +33,7 @@ def _job(root: Path) -> Path:
                "designer_said": "Fixed [machine.json](file:///tmp/hs_loop_ws_x/design/machine.json) and more"},
               {"round": 2, "ok": True, "failures": 0, "grouped": [],
                "report": {"program": {"a": "pass {}", "b": "pass {}"}, "panel": {"c": "pass"}, "quote_ntd": 28000,
+                          "drive": {"rpm": 120, "life": {"hours": 9000}, "note": "passive"},
                           "parts_ntd": 17000}, "designer_said": "done"}]
     (d / "loop_log.jsonl").write_text("\n".join(json.dumps(r) for r in rounds) + "\n", encoding="utf-8")
     (d / "design" / "machine.json").write_text(json.dumps({"bom": [{"part": "x"}], "quote": {"total_ntd": 28000}}))
@@ -47,9 +48,11 @@ def test_a_job_reads_its_brief_rounds_verdict_and_kit(tmp_path):
     _job(tmp_path)
     [summary] = bench_jobs.jobs(tmp_path)["jobs"]
     assert summary == {"name": "pumps", "title": "a pump panel", "intro": "A real request, budget NT$30,000.",
-                       "rounds": 2, "ok": True, "failures": 0, "quote_ntd": 28000, "parts_ntd": 17000, "traces": False}
+                       "rounds": 2, "ok": True, "failures": 0, "quote_ntd": 28000, "parts_ntd": 17000, "traces": False,
+                       "verdict_suite": "unrecorded", "traces_suite": None}
     job = bench_jobs.job("pumps", tmp_path)
     assert [s["heading"] for s in job["sections"]] == ["The client's request (original)", "What to deliver"]
+    # a section of measured values ("drive") is not a list of verdicts, so it gets no pass count
     assert job["tally"] == {"program": {"passed": 2, "total": 2}, "panel": {"passed": 1, "total": 1}}
     assert job["rounds_detail"][0]["said"] == "Fixed machine.json and more"   # the throwaway workspace path is dropped
     assert [f["path"] for f in job["kit"]] == ["firmware/p/p.ino", "machine.json", "wiring.md"]
@@ -78,3 +81,15 @@ def test_the_routes_answer_404_for_unknown_jobs_and_missing_traces(monkeypatch, 
     assert c.get("/v1/bench/jobs/pumps/traces").status_code == 404
     assert c.get("/v1/bench/jobs/pumps/kit/wiring.md").text == "# wiring"
     assert c.get("/v1/bench/jobs/pumps/kit/..%2Fsecret.env").status_code == 404
+
+
+def test_a_verdict_says_whether_it_came_from_the_suite_as_it_is_now(tmp_path):
+    d = _job(tmp_path)
+    (d / "acceptance.py").write_text("print('v2')\n")
+    from hardware_splicer.acceptance_trace import suite_fingerprint
+    rows = [json.loads(x) for x in (d / "loop_log.jsonl").read_text().splitlines()]
+    rows[-1]["suite"] = "0123456789ab"                       # logged under an older version of the suite
+    (d / "loop_log.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    (d / "traces.json").write_text(json.dumps({"suite": suite_fingerprint(d / "acceptance.py"), "scenarios": []}))
+    s = bench_jobs.jobs(tmp_path)["jobs"][0]
+    assert s["verdict_suite"] == "older" and s["traces_suite"] == "current"
