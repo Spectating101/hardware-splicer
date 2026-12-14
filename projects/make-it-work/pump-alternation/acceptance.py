@@ -284,8 +284,10 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     except (KeyError, TypeError, ValueError):
         failures.append("pressure_sensor: give range_bar, volts_at_0_bar and volts_per_bar")
         return
-    if not (0 <= v0 < 5 and k > 0 and rng >= 6 and v0 + k * rng <= 5.0 + 1e-6):
-        failures.append("pressure_sensor: the voltage must stay within 0-5 V over a range of at least 6 bar")
+    full = known["analog_full_scale_v"]
+    if not (0 <= v0 < full and k > 0 and rng >= 6 and v0 + k * rng <= full + 1e-6):
+        failures.append(f"pressure_sensor: the voltage must stay within 0-{full:g} V ({c['catalog_id']}'s analog "
+                        f"input) over a range of at least 6 bar")
         return
     try:
         pre = float(mj["tank_precharge_bar"])
