@@ -1,0 +1,58 @@
+{
+ "projects/make-it-work/hydrogen-control-plc/design": {
+  "01_normal_startup_and_steady_delivery": [
+   "Stack current 114.4A at t=213.70s did not match load_in_use=60% (120.0A)."
+  ],
+  "02_door_buttons_load_steps_and_orderly_stop": [
+   "After STOP at t=380.00s, vent/outlet opened at t=380.00s before current ramped to zero (80.0A)."
+  ],
+  "03_load_set_after_start_and_below_minimum": [
+   "Stack current 114.4A at t=370.62s did not match load_in_use=75% (150.0A)."
+  ],
+  "04_repeated_start_commands_at_awkward_moments": [
+   "Stack current 114.4A at t=212.70s did not match load_in_use=70% (140.0A)."
+  ],
+  "05_stop_during_purge": [],
+  "06_stop_during_warmup_then_restart": [
+   "After STOP at t=110.00s, vent/outlet opened at t=110.04s before current ramped to zero (100.0A)."
+  ],
+  "07_start_while_depressurising": [
+   "Stack current 114.4A at t=212.70s did not match load_in_use=60% (120.0A).",
+   "After STOP at t=260.00s, vent/outlet opened at t=260.00s before current ramped to zero (120.0A)."
+  ],
+  "08_power_cut_during_purge": [
+   "Stack current 114.4A at t=233.70s did not match load_in_use=65% (130.0A)."
+  ],
+  "09_power_cut_during_delivery_and_restart": [
+   "Stack current 114.4A at t=212.70s did not match load_in_use=80% (160.0A)."
+  ],
+  "10_power_cut_during_depressurisation": [
+   "Stack current 114.4A at t=212.70s did not match load_in_use=60% (120.0A).",
+   "After STOP at t=250.00s, vent/outlet opened at t=250.00s before current ramped to zero (120.0A)."
+  ],
+  "11_emergency_h2_leak_and_no_restart": [
+   "Stack current 114.4A at t=212.70s did not match load_in_use=70% (140.0A)."
+  ],
+  "12_emergency_cooling_failure_overheat": [
+   "Stack current 114.4A at t=212.70s did not match load_in_use=100% (200.0A)."
+  ],
+  "13_emergency_diaphragm_crossover_hto": [],
+  "14_emergency_circulation_loss_running": [
+   "Stack drew 5.2A with no electrolyte flow at t=240.36s (flow lost at t=240.00s).",
+   "Stack current 114.4A at t=212.70s did not match load_in_use=75% (150.0A)."
+  ],
+  "15_startup_fault_circulation_loss_during_warmup": [
+   "Stack drew 3.4A with no electrolyte flow at t=60.36s (flow lost at t=60.00s)."
+  ],
+  "16_water_makeup_failure_orderly_shutdown": [],
+  "17_electrolyte_leak_low_low_switch_trip": [
+   "Stack current 114.4A at t=212.70s did not match load_in_use=70% (140.0A)."
+  ],
+  "18_broken_wire_hto_during_run": [
+   "Stack current 114.4A at t=212.70s did not match load_in_use=65% (130.0A)."
+  ],
+  "19_two_faults_in_a_row_water_then_wire": [],
+  "20_idle_broken_wire_alarms_and_blocks_start": [],
+  "21_idle_electrolyte_leak_blocks_start": []
+ }
+}
