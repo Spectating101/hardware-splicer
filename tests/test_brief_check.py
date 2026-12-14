@@ -47,3 +47,11 @@ def test_no_answer_or_a_wrong_reply_is_not_a_pass():
     res = brief_check.check(BRIEF, SPEC, ask=lambda p: {"ok": True, "content": "all good"})
     assert res["ran"] is False and "ok" not in res
     assert brief_check.check(BRIEF, SPEC, ask=_ask([]))["ok"] is False  # nothing verified is not a pass
+
+
+def test_cannot_tell_rows_keep_ok_false_and_digest_reads_layer_count():
+    res = brief_check.check(BRIEF, SPEC, ask=_ask([
+        {"quote": "Show charge status (charging, finished)", "requirement": "status", "status": "cannot_tell", "parts": [], "why": "unknown"}]))
+    assert res["ran"] and res["ok"] is False
+    four_layer = {**SPEC, "board": {**SPEC["board"], "layers": 4}}
+    assert "4 copper layers" in brief_check.digest(four_layer)

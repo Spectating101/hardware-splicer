@@ -141,7 +141,7 @@ def check(brief: str, spec: dict[str, Any], *, notes: str = "", ask: Callable[[s
     order = {"not_met": 0, "cannot_tell": 1, "met": 2}
     return {**base, "ran": True, "model": reply.get("model"), "requirements": sorted(kept, key=lambda r: order[r["status"]]),
             "dropped": dropped, "counts": {**counts, "dropped_unverified": len(dropped)},
-            "ok": bool(kept) and counts["not_met"] == 0}
+            "ok": bool(kept) and counts["not_met"] == 0 and counts["cannot_tell"] == 0}
 
 
 def main(argv: list[str] | None = None) -> int:
