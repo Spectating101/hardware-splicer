@@ -128,7 +128,7 @@ export function TraceLanes({ scenario, pin = null }) {
       </div>
       <div className="wb-lane-stack" onPointerMove={onMove} onPointerLeave={() => setHover(null)} onKeyDown={onKey}
         tabIndex={0} role="group" aria-label="Process lanes; use the arrow keys to read values over time">
-        {scenario.lanes.map((lane) => {
+        {[...scenario.lanes].sort((a, b) => (a.kind === "digital" ? 0 : 1) - (b.kind === "digital" ? 0 : 1)).map((lane) => {
           const h = lane.kind === "digital" ? DIGITAL_H : ANALOG_H;
           const now = hover != null ? lane.values[hover] : null;
           let body;
@@ -162,7 +162,10 @@ export function TraceLanes({ scenario, pin = null }) {
               <>
                 {band}
                 {lane.limit != null && <line x1={0} x2={width} y1={y(lane.limit)} y2={y(lane.limit)} className="wb-lane-limit" />}
-                {gridTicks(lo, hi, h).map((g) => (
+                {lane.limit != null && (
+                  <text x={width - 4} y={Math.max(10, y(lane.limit) - 3)} textAnchor="end" className="wb-lane-tick is-limit">limit {fmt(lane.limit)}</text>
+                )}
+                {gridTicks(lo, hi, h).filter((g) => lane.limit == null || Math.abs(g.y - y(lane.limit)) > 12).map((g) => (
                   <g key={g.v}>
                     <line x1={0} x2={width} y1={g.y} y2={g.y} className="wb-lane-grid" />
                     <text x={width - 4} y={g.y - 3} textAnchor="end" className="wb-lane-tick">{g.label}</text>
