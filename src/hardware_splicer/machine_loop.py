@@ -126,9 +126,8 @@ def run_acceptance(job: Path, timeout_s: int = 1800) -> dict:
         return {"ok": False, "failures": ["the acceptance suite crashed: " + " | ".join(tail)]}
 
 
-def agy_designer(model: str = "gemini-4-hydrogen-high", account: str = "a", timeout_s: int = 1800,
-                 tools_dir: str | None = None) -> Designer:
-    """A designer backed by the owner's agy CLI through grok-muscle's runner (file tools only, workspace-bound)."""
+def load_agy_runner(tools_dir: str | None = None):
+    """grok-muscle's agy runner module (``run_agy``), which denies commands, web and MCP to the model."""
     root = Path(tools_dir or os.environ.get("HARDWARE_SPLICER_AGY_TOOLS_DIR")
                 or Path.home() / "Downloads/llm_automation/tools/grok-muscle-mcp")
     if not (root / "agy_tools.py").is_file():  # a session HOME can differ from the account's home
@@ -142,6 +141,13 @@ def agy_designer(model: str = "gemini-4-hydrogen-high", account: str = "a", time
     sys.path.insert(0, str(root))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def agy_designer(model: str = "gemini-4-hydrogen-high", account: str = "a", timeout_s: int = 1800,
+                 tools_dir: str | None = None) -> Designer:
+    """A designer backed by the owner's agy CLI through grok-muscle's runner (file tools only, workspace-bound)."""
+    module = load_agy_runner(tools_dir)
 
     def design(ws: Path, prompt: str) -> dict:
         r = module.run_agy(prompt, model, ws, "accept-edits", account, timeout_s, goal=True)
