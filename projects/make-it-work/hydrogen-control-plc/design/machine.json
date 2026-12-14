@@ -30,7 +30,8 @@
       "low_low_level": "%IX0.0",
       "flow_ok": "%IX0.1",
       "start_button": "%IX0.2",
-      "stop_button": "%IX0.3"
+      "stop_button": "%IX0.3",
+      "safety_ok": "%IX0.4"
     },
     "hmi": {
       "command": "%MW0",

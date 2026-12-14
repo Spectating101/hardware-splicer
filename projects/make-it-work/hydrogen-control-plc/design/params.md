@@ -6,7 +6,7 @@ On the Delta **DVP20EX200R** (`DVP-ES2/EX2` series), the latched data-register a
 
 | Word | PLC Register | Name | Range / Values | Default | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `%MW0` | `D0` (unlatched) | `command` | `0`, `1`, `2` | `0` | HMI writes `1` for **START** or `2` for **STOP**; the PLC acknowledges by immediately resetting `%MW0 := 0`. |
+| `%MW0` | `D0` (unlatched) | `command` | `0`, `1`, `2`, `3` | `0` | HMI writes `1` for **START**, `2` for **STOP**, or `3` for **RESET** (clear latched fault once conditions are healthy); the PLC acknowledges by immediately resetting `%MW0 := 0`. |
 | `%MW1` | `D408` (latched) | `load_set` | `0`–`100` (%) | Retained (`0` at factory) | Operator load setpoint in percent of `200 A` full stack current. Retained across power cuts in fixed latched register `D408`. |
 | `%MW2` | `D409` (latched) | `load_in_use` | `30`–`100` (%) | `30` | Actual load percentage the stack will run. Any `load_set < 30%` is clamped to `min_load_pct` (`30%`) so H2 crossover in O2 stays safely below `2%`. |
 
@@ -26,7 +26,7 @@ On the Delta **DVP20EX200R** (`DVP-ES2/EX2` series), the latched data-register a
 | Level Pump ON / OFF | `46.0` / `60.0` | `%` | Maintains separator level inside `40–80%` (and concentration inside `28–33 wt%`). |
 | `pump_on_s` Max / Water Fail | `50.0` / `10.0` | `s` | Hard cap `< 60 s` continuous pump run. Triggers orderly shutdown & alarm if level fails to rise by `0.3%` in `10 s` or drops `0.8%` mid-fill. |
 | Concentration Alarm Band | `28.0`–`33.0` | `wt%` | Sets `do_alarm` whenever KOH concentration moves outside `28–33 wt%`. |
-| Emergency Trip Thresholds | `25.0% LEL`, `1.95% HTO`, `<= 25%` LL, `< 0.5 V` wire | — | Immediate latched shutdown (`rectifier_enable := FALSE`, `h2_outlet := 0`, alarm ON, controlled depressurisation). |
+| Emergency Trip Thresholds | `25.0% LEL`, `1.95% HTO`, `<= 25%` LL, `< 0.9 V` wire | — | Immediate latched shutdown (`rectifier_enable := FALSE`, `h2_outlet := 0`, alarm ON, controlled depressurisation). Live-zero `< 0.9 V` (`< 3.6 mA` NAMUR NE43) activates after transmitter power-on warm-up (`<= 5 s` max, or as soon as all 7 loops read `>= 0.9 V`). |
 
 ## 3. Scaling Constants for Future Customer Orders
 When tailoring this standardised package for a larger or smaller skid (`I_MAX`, `V_H2`, `V_O2`, valve `Cv`):

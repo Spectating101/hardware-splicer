@@ -7,16 +7,16 @@
 
 ## 2. Control Power & Hardwired Safety Chain Test (Power Off to Rectifier)
 1. Switch ON `CB_MAIN` and `CB_CTL`; verify `24.0 ± 0.5 VDC` across `p24–v0` (`F_24` intact).
-2. Confirm `K_SAFE` and `K_RECT` remain **de-energised** at initial power-up.
-3. Press door **RESET** (`XB4BA61`): verify `K_SAFE` pulls in and latches after releasing **RESET**.
+2. Confirm `K_SAFE` and `K_RECT` remain **de-energised** at initial power-up and PLC input `safety_ok` (`%IX0.4`) reads `FALSE`.
+3. Press door **RESET** (`XB4BA61`): verify `K_SAFE` pulls in and latches after releasing **RESET**, and `safety_ok` (`%IX0.4`) reads `TRUE`.
 4. Test all three hardwired trips individually with `rectifier_enable` forced/simulated ON:
-   - Press **E-STOP**: verify `K_SAFE` and `K_RECT` drop out immediately (`< 0.1 s`), stay OFF after twisting E-STOP back out, and re-engage only when **RESET** is pressed.
+   - Press **E-STOP**: verify `K_SAFE` and `K_RECT` drop out immediately (`< 0.1 s`), `safety_ok` (`%IX0.4`) drops to `FALSE` (PLC enters `FAULT`), stay OFF after twisting E-STOP back out, and re-engage only when **RESET** is pressed.
    - Open H2 detector alarm contact (`h2ok_a–b`): verify immediate drop-out, latch after reclosing, and reset only via **RESET**.
    - Simulate/heat `TSW_NC_85C` above `85 °C` (confirming it does **not** trip at `82 °C`): verify drop-out at `> 85 °C`, latch after cooling below `75 °C`, and reset only via **RESET**.
 
 ## 3. PLC I/O, Transmitter Loop & Valve Calibration
 1. Download `plc/main.st` via ISPSoft and confirm `%MW1` (`load_set`) is mapped to `D408` and `%MW2` (`load_in_use`) to `D409` (inside the fixed `D408`–`D599` latched range) while `%MW0` (`command`) is mapped to `D0` (unlatched).
-2. Check all 7 analog loops read `4–20 mA` (`1.0–5.0 V`) matching local gauges; disconnect one loop wire at `TB-AI` per channel and verify immediate `FAULT` (`do_alarm` ON, `do_rect_en` OFF).
+2. Check all 7 analog loops read `4–20 mA` (`1.0–5.0 V`) matching local gauges; disconnect one loop wire at `TB-AI` or inject `3.2 mA` (`0.8 V`) fail-low per channel and verify immediate `FAULT` (`do_alarm` ON, `do_rect_en` OFF) that refuses **RESET** (`%MW0 := 3`) / **START** (`%MW0 := 1`) until the loop returns `>= 3.6 mA` (`>= 0.9 V`).
 3. Command `0%`, `50%`, `100%` on `%QW0`–`%QW3` and verify `0.0 V`, `5.0 V`, `10.0 V` at rectifier setpoint and smooth positioner stroke on `h2_outlet`, `h2_vent`, and `o2_vent`.
 4. Bump electrolyte circulation pump briefly via `MPCB_PUMP` + `%QX0.3` to verify correct rotation and `flow_ok` (`%IX0.1`) closing.
 

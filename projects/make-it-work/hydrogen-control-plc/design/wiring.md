@@ -33,7 +33,8 @@ The hardwired safety loop cuts power to the rectifier contactor `K_RECT` indepen
    - At power-up, `K_SAFE` is de-energised (safe). Pressing Reset momentarily energises and latches `K_SAFE`, provided all three safety contacts are closed.
    - If E-stop, H2 alarm, or `85 °C` over-temp opens, `safe_ok` drops to `0 V`, `K_SAFE` drops out and unlatches. Reclosing the fault contact does **not** re-energise `safe_latched` until the operator presses Reset on the door.
 4. PLC relay output `%QX0.0` (`en_rect`) drives interposing relay `K_EN_RECT` (`RLY_24VDC_10A`). Its NO contact connects `safe_latched` to `K_RECT` coil (`CONTACTOR_24VDC_50A`). Thus `K_RECT` closes **only** when BOTH the hardwired safety latch AND the PLC `rectifier_enable` output are active.
-5. PLC relay output `%QX0.3` (`en_pump`) feeds through `MPCB_PUMP` NO auxiliary contact (`x1–x2`) to `K_PUMP` coil (`CONTACTOR_24VDC_12A`), preventing pump contactor energisation if the MPCB trips.
+5. The second pole (NO) of DPDT safety relay `K_SAFE` (`MY2N-GS-R-DC24`) feeds `+24 VDC` (`p24`) to PLC digital input `%IX0.4` (`safety_ok`), so the PLC immediately detects any hardwired trip (E-stop, H2 detector, or `85 °C` over-temp), cuts `rectifier_enable`, latches `FAULT`, lights the alarm, and executes controlled depressurisation.
+6. PLC relay output `%QX0.3` (`en_pump`) feeds through `MPCB_PUMP` NO auxiliary contact (`x1–x2`) to `K_PUMP` coil (`CONTACTOR_24VDC_12A`), preventing pump contactor energisation if the MPCB trips.
 
 ## 4. Terminal Block Schedule
 
@@ -43,7 +44,7 @@ The hardwired safety loop cuts power to the rectifier contactor `K_RECT` indepen
 | `TB-RECT` | `R1, R2, R3, PE` | Switched 220 VAC 3-phase feed to DC Rectifier | 4C x 4 mm² |
 | `TB-PUMP` | `P1, P2, P3, PE` | Switched 220 VAC 3-phase feed to Electrolyte Pump | 4C x 1.5 mm² |
 | `TB-SAFE` | `1–8` | `estop_a/b` (door), `rst_a/b` (door), `h2ok_a/b` (H2 relay), `ot_a/b` (skid `TSW_NC_85C`) | 2C x 1.0 mm² shielded |
-| `TB-DI` | `1–10` | `+24 V` wet feed & inputs `%IX0.0` (`low_low`), `%IX0.1` (`flow_ok`), `%IX0.2` (`start`), `%IX0.3` (`stop`) | 2C x 0.75 mm² |
+| `TB-DI` | `1–12` | `+24 V` wet feed & inputs `%IX0.0` (`low_low`), `%IX0.1` (`flow_ok`), `%IX0.2` (`start`), `%IX0.3` (`stop`), `%IX0.4` (`safety_ok` from `K_SAFE` Pole 2) | 2C x 0.75 mm² |
 | `TB-DO` | `1–12` | `+24 V` / `0 V` switched to Cooling Solenoid (`%QX0.1`), Make-up Pump (`%QX0.2`), N2 Solenoid (`%QX0.4`), Alarm (`%QX0.5`) | 2C x 1.0 mm² |
 | `TB-AI` | `1–14` | 7x `4–20 mA` loops (`%IW0`–`%IW6`) with `250 Ω 0.1%` precision shunts across PLC `V+/COM` | 2C x 0.75 mm² twisted shielded |
 | `TB-AO` | `1–8` | 4x `0–10 VDC` signals (`%QW0`–`%QW3`) to Rectifier setpoint & 3 valve positioners (`>= 1 kΩ` load) | 2C x 0.75 mm² twisted shielded |

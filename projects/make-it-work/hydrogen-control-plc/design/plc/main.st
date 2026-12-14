@@ -19,6 +19,7 @@ PROGRAM main
     di_flow_ok     AT %IX0.1 : BOOL; (* TRUE while electrolyte flows *)
     di_start_btn   AT %IX0.2 : BOOL; (* Door Start pushbutton, NO *)
     di_stop_btn    AT %IX0.3 : BOOL; (* Door Stop pushbutton, NO *)
+    di_safety_ok   AT %IX0.4 : BOOL; (* TRUE while hardwired safety latch K_SAFE is closed *)
 
     (* Built-in Relay Outputs: DVP20EX200R Y0..Y5 *)
     do_rect_en     AT %QX0.0 : BOOL; (* Rectifier enable *)
@@ -48,7 +49,7 @@ PROGRAM main
     ao_o2_vent     AT %QW3   : INT;  (* O2 vent control valve: 0-10 V = 0-100% *)
 
     (* Operator Panel (HMI) Memory Words: %MW0->D0 (unlatched), %MW1->D408 & %MW2->D409 (fixed latched D408-D599) *)
-    hmi_cmd        AT %MW0   : INT;  (* D0: 1=START, 2=STOP; PLC clears to 0 when taken *)
+    hmi_cmd        AT %MW0   : INT;  (* D0: 1=START, 2=STOP, 3=RESET; PLC clears to 0 when taken *)
     hmi_load_set   AT %MW1   : INT;  (* D408 (latched): Requested load 0-100% *)
     hmi_load_used  AT %MW2   : INT;  (* D409 (latched): Actual load target PLC will run (min 30%) *)
   END_VAR
@@ -59,6 +60,12 @@ PROGRAM main
     state          : INT := 0;       (* 0=IDLE,1=PURGE,2=RUN,3=RAMPDOWN,4=DEPRESS,5=FAULT *)
     fault_latched  : BOOL := FALSE;
     conc_alarm     : BOOL := FALSE;
+    saw_safety_ok  : BOOL := FALSE;
+    safety_trip    : BOOL := FALSE;
+    active_fault   : BOOL := FALSE;
+    all_ai_valid   : BOOL := FALSE;
+    ai_ready       : BOOL := FALSE;
+    res_p_checked  : BOOL := FALSE;
 
     (* Scaled process variables *)
     v_temp         : REAL := 0.0;
@@ -83,6 +90,7 @@ PROGRAM main
     r_stop         : R_TRIG;
     cmd_start      : BOOL := FALSE;
     cmd_stop       : BOOL := FALSE;
+    cmd_reset      : BOOL := FALSE;
 
     (* Current ramp & load *)
     min_load_pct   : REAL := 30.0;
@@ -125,6 +133,7 @@ PROGRAM main
     water_fail     : BOOL := FALSE;
 
     (* Timers *)
+    tmr_ai_warmup  : TON;
     tmr_purge      : TON;
     tmr_flow_grace : TON;
     tmr_no_flow    : TON;
@@ -142,9 +151,17 @@ PROGRAM main
   v_h2det := INT_TO_REAL(ai_h2det_raw) / 3200.0;
   v_hto   := INT_TO_REAL(ai_hto_raw)   / 3200.0;
 
-  (* Broken transmitter wire check: below 2 mA (0.5 V) is below 4 mA (1.0 V) live zero *)
-  wire_fault := (v_temp  < 0.5) OR (v_h2p   < 0.5) OR (v_o2p < 0.5) OR (v_level < 0.5) OR
-                (v_conc  < 0.5) OR (v_h2det < 0.5) OR (v_hto < 0.5);
+  (* Transmitter power-on warm-up grace (up to 5 s) and NAMUR NE43 fail-low/broken-wire check (< 3.6 mA = < 0.9 V) *)
+  all_ai_valid := (v_temp  >= 0.9) AND (v_h2p   >= 0.9) AND (v_o2p >= 0.9) AND (v_level >= 0.9) AND
+                  (v_conc  >= 0.9) AND (v_h2det >= 0.9) AND (v_hto >= 0.9);
+  IF all_ai_valid THEN
+    ai_ready := TRUE;
+  END_IF;
+  tmr_ai_warmup(IN := TRUE, PT := T#5s);
+
+  wire_fault := (ai_ready OR tmr_ai_warmup.Q) AND
+                ((v_temp  < 0.9) OR (v_h2p   < 0.9) OR (v_o2p < 0.9) OR (v_level < 0.9) OR
+                 (v_conc  < 0.9) OR (v_h2det < 0.9) OR (v_hto < 0.9));
 
   norm_val  := MIN(MAX((v_temp  - 1.0) / 4.0, 0.0), 1.0);
   temp_c    := 100.0 * norm_val;
@@ -179,10 +196,16 @@ PROGRAM main
     do_alarm := FALSE;
     fault_latched := FALSE;
     post_fault_dep := FALSE;
-    IF (v_h2p >= 0.5 AND ph2_bar > 0.25) OR (v_o2p >= 0.5 AND po2_bar > 0.25) THEN
+    res_p_checked := FALSE;
+    saw_safety_ok := di_safety_ok;
+    safety_trip := FALSE;
+    state := 0;
+  END_IF;
+
+  IF (NOT res_p_checked) AND ai_ready THEN
+    res_p_checked := TRUE;
+    IF (state = 0) AND ((ph2_bar > 0.25) OR (po2_bar > 0.25)) THEN
       state := 4; (* Depressurise residual pressure safely after power recovery; do NOT restart *)
-    ELSE
-      state := 0;
     END_IF;
   END_IF;
 
@@ -193,12 +216,16 @@ PROGRAM main
   r_stop(CLK := di_stop_btn);
   cmd_start := r_start.Q;
   cmd_stop  := r_stop.Q;
+  cmd_reset := FALSE;
 
   IF hmi_cmd = 1 THEN
     cmd_start := TRUE;
     hmi_cmd := 0;
   ELSIF hmi_cmd = 2 THEN
     cmd_stop := TRUE;
+    hmi_cmd := 0;
+  ELSIF hmi_cmd = 3 THEN
+    cmd_reset := TRUE;
     hmi_cmd := 0;
   ELSIF hmi_cmd <> 0 THEN
     hmi_cmd := 0;
@@ -209,17 +236,25 @@ PROGRAM main
   tmr_no_flow(IN := do_circ_pump AND tmr_flow_grace.Q AND (NOT di_flow_ok), PT := T#200ms);
   flow_bad := tmr_no_flow.Q;
 
-  (* Concentration outside 28-33 wt% triggers alarm *)
-  conc_alarm := (v_conc >= 0.5) AND ((conc_wt < 28.0) OR (conc_wt > 33.0));
+  (* Concentration outside 28-33 wt% triggers alarm once transmitters are online *)
+  conc_alarm := (ai_ready OR tmr_ai_warmup.Q) AND (v_conc >= 0.9) AND ((conc_wt < 28.0) OR (conc_wt > 33.0));
 
-  (* Immediate emergency trips: wire break, H2 LEL >=25%, HTO >=1.95%, overtemp >=81 C, no flow, low-low level *)
-  IF wire_fault OR
-     (h2_lel >= 25.0) OR
-     (hto_pct >= 1.95) OR
-     (temp_c >= 81.0) OR
-     flow_bad OR
-     (NOT di_low_low_ok) OR
-     (level_pct <= 25.0) THEN
+  IF di_safety_ok THEN
+    saw_safety_ok := TRUE;
+  END_IF;
+  safety_trip := (NOT di_safety_ok) AND (saw_safety_ok OR (state = 1) OR (state = 2) OR (state = 3));
+
+  (* Immediate emergency trips: wire/fail-low fault, safety loop open, H2 LEL >=25%, HTO >=1.95%, overtemp >=81 C, no flow, low-low level *)
+  active_fault := wire_fault OR
+                  safety_trip OR
+                  (h2_lel >= 25.0) OR
+                  (hto_pct >= 1.95) OR
+                  (temp_c >= 81.0) OR
+                  flow_bad OR
+                  (NOT di_low_low_ok) OR
+                  ((ai_ready OR tmr_ai_warmup.Q) AND (level_pct <= 25.0));
+
+  IF active_fault THEN
     IF state <> 5 THEN
       post_fault_dep := TRUE;
     END_IF;
@@ -232,6 +267,19 @@ PROGRAM main
     do_n2_purge := FALSE;
     IF flow_bad THEN
       do_circ_pump := FALSE;
+    END_IF;
+  ELSIF cmd_reset AND (state = 5) THEN
+    fault_latched := FALSE;
+    water_fail := FALSE;
+    IF post_fault_dep AND ((ph2_bar > 0.10) OR (po2_bar > 0.10)) THEN
+      post_fault_dep := FALSE;
+      state := 4; (* Finish depressurising smoothly before returning to IDLE *)
+    ELSE
+      post_fault_dep := FALSE;
+      u_h2v_cmd := 0.0;
+      u_o2v_cmd := 0.0;
+      do_circ_pump := FALSE;
+      state := 0;
     END_IF;
   END_IF;
 
@@ -270,7 +318,7 @@ PROGRAM main
     pump_cmd := FALSE;
     pump_on_s := 0.0;
   END_IF;
-  do_makeup_pump := pump_cmd AND (NOT wire_fault) AND di_low_low_ok;
+  do_makeup_pump := pump_cmd AND (NOT wire_fault) AND di_low_low_ok AND di_safety_ok;
 
   (* ---- 6. State Machine ---- *)
   tmr_purge(IN := (state = 1), PT := T#30s);
@@ -289,7 +337,7 @@ PROGRAM main
       u_h2v_cmd := 0.0;
       u_o2v_cmd := 0.0;
 
-      IF cmd_start AND (NOT fault_latched) AND di_low_low_ok AND
+      IF cmd_start AND ai_ready AND di_safety_ok AND (NOT fault_latched) AND di_low_low_ok AND
          (level_pct >= 40.0) AND (level_pct <= 80.0) THEN
         state := 1;
         do_circ_pump := TRUE;
@@ -455,13 +503,13 @@ PROGRAM main
       curr_sp_a := 0.0;
       u_out_cmd := 0.0;
 
-      IF wire_fault AND ((v_h2p < 0.5) OR (v_o2p < 0.5)) THEN
+      IF wire_fault AND ((v_h2p < 0.9) OR (v_o2p < 0.9)) THEN
         (* One or both pressure transmitters broken: open vents conservatively *)
-        IF v_h2p >= 0.5 THEN
+        IF v_h2p >= 0.9 THEN
           sqrt_ph2 := SQRT(MAX(ph2_bar, 0.25));
           u_h2v_cmd := MIN(0.35 / (0.1900 * sqrt_ph2), 1.0);
           u_o2v_cmd := MIN(0.35 / (0.2516 * sqrt_ph2), 1.0);
-        ELSIF v_o2p >= 0.5 THEN
+        ELSIF v_o2p >= 0.9 THEN
           sqrt_po2 := SQRT(MAX(po2_bar, 0.25));
           u_h2v_cmd := MIN(0.35 / (0.1900 * sqrt_po2), 1.0);
           u_o2v_cmd := MIN(0.35 / (0.2516 * sqrt_po2), 1.0);
@@ -513,7 +561,7 @@ PROGRAM main
   END_IF;
 
   (* ---- 8. Alarm output ---- *)
-  do_alarm := fault_latched OR conc_alarm;
+  do_alarm := fault_latched OR conc_alarm OR safety_trip;
 
   (* ---- 9. Valve slew-rate limiter (<= 0.15/step) & Analog Output Scaling ---- *)
   IF u_out_cmd > u_out_act + max_valve_step THEN
