@@ -59,9 +59,17 @@ One of the PLCs in HS's catalogue, `src/hardware_splicer/data/controllers.json` 
 
 - `delta_dvp20ex200r`: Delta DVP20EX200R (Taiwanese; programmed in ISPSoft). 100-240 V AC supply, 8 inputs at
   24 V DC (X0-X7), 6 relay outputs (Y0-Y5), 4 analog inputs that read -10 to +10 V as -2000 to +2000.
+  ISPSoft takes only ladder and SFC for this PLC, not structured text, so HS refuses it for this program.
+- `delta_as218rx_a`: Delta AS218RX-A (Taiwanese; programmed in ISPSoft, which takes structured text for the AS
+  series). 24 V DC supply (a mains panel needs a 24 V DC power supply for it), 8 inputs at 24 V DC (X0.0-X0.7),
+  6 relay outputs (Y0.0-Y0.5), 2 analog inputs that read -10 to +10 V as -2000 to +2000, 2 analog outputs that
+  give -10 to +10 V for -2000 to +2000. The lowest price seen for a new one is NT$12,600 before tax.
 - `mitsubishi_fx5u_32mr_es`: Mitsubishi FX5U-32MR/ES (programmed in GX Works3). 100-240 V AC supply, 16 inputs
   (X0-X17), 16 relay outputs (Y0-Y17), 2 analog inputs that read 0-10 V as 0-4000. RS Components Taiwan lists it at
   NT$29,001 before tax.
+
+A catalogue part with a `lowest_new_ntd` may not be priced below it unless its bom line says `"condition":
+"used"` and the quote assumptions tell the client it is a used unit and where it comes from.
 
 HS runs your program in simulated time against the simulated pump set; the analog input reads as the catalogue says,
 in voltage mode (a 4-20 mA transmitter needs a resistor across the input, for example 500 ohm for 2-10 V).
@@ -75,12 +83,13 @@ in the supply tank. The pressure sensor gives a voltage on an analog input; you 
 On a power cut the PLC restarts cold: everything starts over and outputs are off until the program turns them on,
 except the PLC's latched registers. A setting the operator panel writes must live in one: give the PLC register
 behind each panel word in `controller.hmi_registers` (such as `"D408"`), inside the latched registers the catalogue
-gives (`latched_registers`; on the Delta DVP20EX200R they are D408-D599 and D2000-D3919, fixed). The simulation
+gives (`latched_registers`; on the Delta AS218RX-A they are D20000-D23999 unless changed in HWCONFIG). The simulation
 keeps `%MW` words through a power cut, as the latched registers do.
 
 ### Writing the program
 
-One file, `plc/main.st`: IEC 61131-3 structured text, as ISPSoft and GX Works3 accept it, compiled for the simulation by
+One file, `plc/main.st`: IEC 61131-3 structured text, which the PLC's programming software must take (the
+catalogue's `program_languages`), compiled for the simulation by
 matiec (the compiler OpenPLC uses). It holds the `PROGRAM` and a `CONFIGURATION` with one cyclic task of 10 to
 100 ms, for example:
 
