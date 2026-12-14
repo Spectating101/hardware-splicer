@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 660" width="1060" height="660" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#334155"/>
+    </marker>
+    <marker id="arr-start" markerWidth="8" markerHeight="6" refX="1" refY="3" orient="auto">
+      <polygon points="8 0, 0 3, 8 6" fill="#334155"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="1060" height="660" fill="#f8fafc"/>
+
+  <!-- Title -->
+  <text x="530" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#0f172a">Three-Pump Alternating Pressure Control Panel — Enclosure Layout (500 x 400 x 200 mm, Scale 1:1 mm)</text>
+
+  <!-- ==================== LEFT: ENCLOSURE FRONT DOOR (400 W x 500 H mm) ==================== -->
+  <text x="280" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e293b">FRONT DOOR VIEW (400 x 500 mm)</text>
+
+  <!-- Door Outer Body: x=80..480 (400mm), y=70..570 (500mm) -->
+  <rect x="80" y="70" width="400" height="500" rx="4" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5"/>
+  <!-- Door Inner Lip -->
+  <rect x="92" y="82" width="376" height="476" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 3"/>
+
+  <!-- Hinges (Left) and Quarter-turn Latch (Right) -->
+  <rect x="74" y="130" width="8" height="32" rx="1" fill="#64748b" stroke="#1e293b"/>
+  <rect x="74" y="480" width="8" height="32" rx="1" fill="#64748b" stroke="#1e293b"/>
+  <rect x="454" y="302" width="16" height="36" rx="2" fill="#475569" stroke="#0f172a"/>
+  <circle cx="462" cy="320" r="4" fill="#cbd5e1"/>
+  <text x="448" y="324" text-anchor="end" font-size="9" fill="#475569">LATCH</text>
+
+  <!-- Nameplate -->
+  <rect x="165" y="102" width="230" height="28" rx="2" fill="#0f172a"/>
+  <text x="280" y="115" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff">THREE-PUMP PRESSURE PANEL</text>
+  <text x="280" y="126" text-anchor="middle" font-size="8" fill="#cbd5e1">220V 3-PH 60Hz | SETPOINT: 2.0-4.5 BAR</text>
+
+  <!-- HMI: Delta DOP-103BQ (137 x 103 mm bezel, 118.8 x 92.8 mm cutout) centered at x=280, y=215 -->
+  <rect x="211.5" y="163.5" width="137" height="103" rx="4" fill="#334155" stroke="#0f172a" stroke-width="1.5"/>
+  <rect x="220.6" y="168.6" width="118.8" height="92.8" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="232" y="180" width="96" height="58" rx="2" fill="#0284c7" stroke="#0c4a6e"/>
+  <text x="280" y="203" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">DOP-103BQ</text>
+  <text x="280" y="216" text-anchor="middle" font-size="9" fill="#e0f2fe">4.3" Touch HMI</text>
+  <text x="280" y="230" text-anchor="middle" font-size="8" fill="#bae6fd">Set / Actual (cbar)</text>
+  <text x="280" y="255" text-anchor="middle" font-size="8" fill="#cbd5e1">Cutout: 119 x 93 mm</text>
+
+  <!-- Alarm Pilot Lamp H1 (22 mm cutout, 30 mm bezel) at x=280, y=340 -->
+  <circle cx="280" cy="340" r="15" fill="#991b1b" stroke="#0f172a" stroke-width="1.5"/>
+  <circle cx="280" cy="340" r="11" fill="#ef4444" stroke="#7f1d1d" stroke-width="1"/>
+  <text x="280" y="370" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">H1: FAULT ALARM (RED LED)</text>
+  <text x="280" y="382" text-anchor="middle" font-size="9" fill="#475569">TN2-22DR-24V | Cutout: Ø22 mm</text>
+
+  <!-- Door Dimensions -->
+  <line x1="80" y1="600" x2="480" y2="600" stroke="#334155" stroke-width="1.2" marker-start="url(#arr-start)" marker-end="url(#arr)"/>
+  <line x1="80" y1="575" x2="80" y2="608" stroke="#94a3b8" stroke-width="1"/>
+  <line x1="480" y1="575" x2="480" y2="608" stroke="#94a3b8" stroke-width="1"/>
+  <text x="280" y="616" text-anchor="middle" font-size="11" font-weight="bold" fill="#334155">400 mm</text>
+
+  <line x1="46" y1="70" x2="46" y2="570" stroke="#334155" stroke-width="1.2" marker-start="url(#arr-start)" marker-end="url(#arr)"/>
+  <line x1="38" y1="70" x2="75" y2="70" stroke="#94a3b8" stroke-width="1"/>
+  <line x1="38" y1="570" x2="75" y2="570" stroke="#94a3b8" stroke-width="1"/>
+  <text x="34" y="320" text-anchor="middle" font-size="11" font-weight="bold" fill="#334155" transform="rotate(-90 34 320)">500 mm</text>
+
+  <!-- ==================== RIGHT: INTERNAL BACKPLATE (350 W x 450 H mm) ==================== -->
+  <text x="765" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e293b">INTERNAL BACKPLATE VIEW (350 x 450 mm inside 200 mm Depth)</text>
+
+  <!-- Outer Enclosure Shell: x=565..965 (400mm), y=70..570 (500mm) -->
+  <rect x="565" y="70" width="400" height="500" rx="4" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.5"/>
+  <!-- Galvanized Backplate: x=590..940 (350mm), y=95..545 (450mm) -->
+  <rect x="590" y="95" width="350" height="450" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+
+  <!-- Slotted Wiring Ducts -->
+  <rect x="596" y="102" width="338" height="16" fill="#94a3b8" stroke="#475569"/>
+  <text x="765" y="113" text-anchor="middle" font-size="8" fill="#ffffff">SLOTTED WIRING DUCT (25 mm)</text>
+
+  <rect x="596" y="254" width="338" height="18" fill="#94a3b8" stroke="#475569"/>
+  <text x="765" y="266" text-anchor="middle" font-size="8" fill="#ffffff">SLOTTED WIRING DUCT (25 mm)</text>
+
+  <rect x="596" y="418" width="338" height="18" fill="#94a3b8" stroke="#475569"/>
+  <text x="765" y="430" text-anchor="middle" font-size="8" fill="#ffffff">SLOTTED WIRING DUCT (25 mm)</text>
+
+  <!-- DIN Rails -->
+  <rect x="598" y="168" width="334" height="22" fill="#cbd5e1" stroke="#64748b"/>
+  <rect x="598" y="328" width="334" height="22" fill="#cbd5e1" stroke="#64748b"/>
+  <rect x="598" y="468" width="334" height="22" fill="#cbd5e1" stroke="#64748b"/>
+
+  <!-- ROW 1: CB_MAIN, CB_CTRL, PSU_24V, PLC -->
+  <!-- CB_MAIN: BHA32 3P 40A (54 x 81 mm) -->
+  <rect x="602" y="140" width="54" height="81" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+  <rect x="610" y="170" width="38" height="18" fill="#1e293b"/>
+  <text x="629" y="156" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">CB_MAIN</text>
+  <text x="629" y="182" text-anchor="middle" font-size="8" fill="#ffffff">3P 40A</text>
+  <text x="629" y="206" text-anchor="middle" font-size="7" fill="#475569">BHA32</text>
+
+  <!-- CB_CTRL: BHA32 2P 10A (36 x 81 mm) -->
+  <rect x="664" y="140" width="36" height="81" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+  <rect x="670" y="170" width="24" height="18" fill="#1e293b"/>
+  <text x="682" y="156" text-anchor="middle" font-size="7" font-weight="bold" fill="#0f172a">CB_CTRL</text>
+  <text x="682" y="182" text-anchor="middle" font-size="7" fill="#ffffff">2P10A</text>
+
+  <!-- PSU_24V: MEAN WELL NDR-120-24 (40 x 125 mm) -->
+  <rect x="708" y="122" width="40" height="125" rx="2" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="728" y="158" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">PSU_24V</text>
+  <text x="728" y="172" text-anchor="middle" font-size="7" fill="#334155">NDR-120</text>
+  <text x="728" y="184" text-anchor="middle" font-size="7" fill="#334155">-24 (5A)</text>
+  <text x="728" y="236" text-anchor="middle" font-size="7" fill="#475569">24VDC</text>
+
+  <!-- PLC: Delta DVP20EX200R (130 x 90 mm) -->
+  <rect x="758" y="136" width="130" height="90" rx="2" fill="#d1d5db" stroke="#0f172a" stroke-width="1.5"/>
+  <rect x="763" y="141" width="120" height="14" fill="#0369a1"/>
+  <text x="823" y="151" text-anchor="middle" font-size="8" font-weight="bold" fill="#ffffff">DELTA DVP20EX200R</text>
+  <text x="823" y="173" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">PLC (220VAC / 8DI / 6DO / 4AI)</text>
+  <text x="823" y="188" text-anchor="middle" font-size="7" fill="#334155">X0-X2: MPCB | X3: Float</text>
+  <text x="823" y="200" text-anchor="middle" font-size="7" fill="#334155">Y0-Y2: KM1-3 | Y3: Alarm</text>
+  <text x="823" y="214" text-anchor="middle" font-size="7" fill="#334155">AD0: PT1 + 250R | COM2: HMI</text>
+
+  <!-- ROW 2: MPCB1-3 (45 x 90 mm) and KM1-3 (45 x 78 mm) -->
+  <rect x="602" y="288" width="45" height="90" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+  <circle cx="624.5" cy="330" r="11" fill="#e2e8f0" stroke="#1e293b"/>
+  <text x="624.5" y="302" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">MPCB1</text>
+  <text x="624.5" y="356" text-anchor="middle" font-size="7" fill="#334155">MR-32S</text>
+  <text x="624.5" y="368" text-anchor="middle" font-size="7" fill="#b91c1c">Set 8.5A</text>
+
+  <rect x="654" y="288" width="45" height="90" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+  <circle cx="676.5" cy="330" r="11" fill="#e2e8f0" stroke="#1e293b"/>
+  <text x="676.5" y="302" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">MPCB2</text>
+  <text x="676.5" y="356" text-anchor="middle" font-size="7" fill="#334155">MR-32S</text>
+  <text x="676.5" y="368" text-anchor="middle" font-size="7" fill="#b91c1c">Set 8.5A</text>
+
+  <rect x="706" y="288" width="45" height="90" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+  <circle cx="728.5" cy="330" r="11" fill="#e2e8f0" stroke="#1e293b"/>
+  <text x="728.5" y="302" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">MPCB3</text>
+  <text x="728.5" y="356" text-anchor="middle" font-size="7" fill="#334155">MR-32S</text>
+  <text x="728.5" y="368" text-anchor="middle" font-size="7" fill="#b91c1c">Set 8.5A</text>
+
+  <rect x="764" y="294" width="45" height="78" rx="2" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="786.5" y="312" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">KM1</text>
+  <text x="786.5" y="330" text-anchor="middle" font-size="7" fill="#334155">S-P11</text>
+  <text x="786.5" y="342" text-anchor="middle" font-size="7" fill="#334155">12A 24VDC</text>
+  <text x="786.5" y="360" text-anchor="middle" font-size="6.5" fill="#475569">+ D1 1N4007</text>
+
+  <rect x="816" y="294" width="45" height="78" rx="2" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="838.5" y="312" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">KM2</text>
+  <text x="838.5" y="330" text-anchor="middle" font-size="7" fill="#334155">S-P11</text>
+  <text x="838.5" y="342" text-anchor="middle" font-size="7" fill="#334155">12A 24VDC</text>
+  <text x="838.5" y="360" text-anchor="middle" font-size="6.5" fill="#475569">+ D2 1N4007</text>
+
+  <rect x="868" y="294" width="45" height="78" rx="2" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="890.5" y="312" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">KM3</text>
+  <text x="890.5" y="330" text-anchor="middle" font-size="7" fill="#334155">S-P11</text>
+  <text x="890.5" y="342" text-anchor="middle" font-size="7" fill="#334155">12A 24VDC</text>
+  <text x="890.5" y="360" text-anchor="middle" font-size="6.5" fill="#475569">+ D3 1N4007</text>
+
+  <!-- ROW 3: Earth Bus Bar, TB-PWR, TB-CTRL -->
+  <rect x="602" y="468" width="60" height="22" rx="2" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="632" y="483" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">PE BAR</text>
+  <text x="632" y="504" text-anchor="middle" font-size="7" fill="#475569">V0-PE Bond</text>
+
+  <rect x="674" y="454" width="150" height="48" rx="2" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="749" y="472" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">TB-PWR (Power Terminals)</text>
+  <text x="749" y="486" text-anchor="middle" font-size="7" fill="#334155">L1 L2 L3 PE | M1(UVW) M2(UVW) M3(UVW)</text>
+
+  <rect x="836" y="454" width="84" height="48" rx="2" fill="#dbeafe" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="878" y="472" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">TB-CTRL</text>
+  <text x="878" y="486" text-anchor="middle" font-size="7" fill="#1e3a8a">PT+ PT- SHD LS+ LS-</text>
+
+  <!-- Bottom Cable Glands -->
+  <circle cx="635" cy="558" r="7" fill="#475569" stroke="#0f172a"/>
+  <circle cx="690" cy="558" r="6" fill="#475569" stroke="#0f172a"/>
+  <circle cx="735" cy="558" r="6" fill="#475569" stroke="#0f172a"/>
+  <circle cx="780" cy="558" r="6" fill="#475569" stroke="#0f172a"/>
+  <circle cx="855" cy="558" r="4.5" fill="#475569" stroke="#0f172a"/>
+  <circle cx="895" cy="558" r="4.5" fill="#475569" stroke="#0f172a"/>
+  <text x="765" y="542" text-anchor="middle" font-size="7" fill="#334155">BOTTOM ENTRY GLANDS: MAINS IN | M1 | M2 | M3 | PT1 | LS1</text>
+
+  <!-- Backplate Dimensions -->
+  <line x1="590" y1="600" x2="940" y2="600" stroke="#334155" stroke-width="1.2" marker-start="url(#arr-start)" marker-end="url(#arr)"/>
+  <line x1="590" y1="548" x2="590" y2="608" stroke="#94a3b8" stroke-width="1"/>
+  <line x1="940" y1="548" x2="940" y2="608" stroke="#94a3b8" stroke-width="1"/>
+  <text x="765" y="616" text-anchor="middle" font-size="11" font-weight="bold" fill="#334155">Backplate: 350 mm (Enclosure: 400 mm W x 200 mm D)</text>
+
+  <line x1="994" y1="95" x2="994" y2="545" stroke="#334155" stroke-width="1.2" marker-start="url(#arr-start)" marker-end="url(#arr)"/>
+  <line x1="944" y1="95" x2="1002" y2="95" stroke="#94a3b8" stroke-width="1"/>
+  <line x1="944" y1="545" x2="1002" y2="545" stroke="#94a3b8" stroke-width="1"/>
+  <text x="1012" y="320" text-anchor="middle" font-size="11" font-weight="bold" fill="#334155" transform="rotate(-90 1012 320)">Backplate: 450 mm</text>
+</svg>
