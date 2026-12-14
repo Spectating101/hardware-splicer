@@ -39,6 +39,8 @@ def _job(root: Path) -> Path:
     (d / "design" / "machine.json").write_text(json.dumps({"bom": [{"part": "x"}], "quote": {"total_ntd": 28000}}))
     (d / "design" / "wiring.md").write_text("# wiring")
     (d / "design" / "firmware" / "p" / "p.ino").write_text("void setup(){}")
+    (d / "design" / "plc").mkdir()
+    (d / "design" / "plc" / "main.st").write_text("PROGRAM main END_PROGRAM")
     (d / "design" / ".hidden.md").write_text("no")
     (d / "secret.env").write_text("KEY=1")
     return d
@@ -55,7 +57,7 @@ def test_a_job_reads_its_brief_rounds_verdict_and_kit(tmp_path):
     # a section of measured values ("drive") is not a list of verdicts, so it gets no pass count
     assert job["tally"] == {"program": {"passed": 2, "total": 2}, "panel": {"passed": 1, "total": 1}}
     assert job["rounds_detail"][0]["said"] == "Fixed machine.json and more"   # the throwaway workspace path is dropped
-    assert [f["path"] for f in job["kit"]] == ["firmware/p/p.ino", "machine.json", "wiring.md"]
+    assert [f["path"] for f in job["kit"]] == ["firmware/p/p.ino", "machine.json", "plc/main.st", "wiring.md"]
 
 
 def test_only_listed_kit_files_are_served(tmp_path):

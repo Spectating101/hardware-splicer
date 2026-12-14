@@ -16,6 +16,7 @@ from .state_paths import repo_root
 
 JOBS_DIR = Path("projects") / "make-it-work"
 KIT_SUFFIXES = {".md": "text/markdown", ".svg": "image/svg+xml", ".cir": "text/plain", ".ino": "text/plain",
+                ".st": "text/plain",   # an IEC 61131-3 structured-text PLC program
                 ".json": "application/json"}
 SAID_MAX = 1600
 GROUPED_MAX = 12
