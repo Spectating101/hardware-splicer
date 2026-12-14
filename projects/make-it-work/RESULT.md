@@ -406,10 +406,11 @@ The design: Delta DVP20EX200R and DVP06XA-E2, a Delta DOP-107BV touch panel on t
 module and CPU prices (NT$6,200 and NT$8,500) are the designer's: DigiKey China lists the module at CNY 2,057
 with VAT, nearer NT$9,000, and no Taiwan listing was found for either.
 
-A finding for the client beyond the job: DigiKey lists the DVP06XA-E2 as no longer manufactured (RS still sells it;
-no Delta notice found), and other DVP-ES2 parts there are obsolete or "not for new designs". The client builds to
-order and means to keep one standard system for years, so the module choice should be checked with a Taiwan Delta
-distributor, or the design moved to Delta's newer DVP-ES3/EX3 series, which HS's catalogue does not have yet.
+A finding for the client beyond the job: DigiKey lists the DVP06XA-E2 as no longer manufactured (RS still sells it),
+and other DVP-ES2 parts there are obsolete or "not for new designs". Correction (15 Dec): Delta's own DVP catalogue of
+19 June 2025 still lists the DVP06XA-E2 for order, so DigiKey's flag is DigiKey's stock, not Delta's. The client
+builds to order and means to keep one standard system for years, so stock should still be confirmed with a Taiwan
+Delta distributor.
 
 What this does not show: as for the pump, the program has not been through ISPSoft, nothing is in ladder, time is
 counted per scan, and the touch panel's own screens are not designed or simulated; the module's control

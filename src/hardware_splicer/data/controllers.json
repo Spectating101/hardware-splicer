@@ -148,7 +148,7 @@
     "terminals": "CH5-CH6 in voltage mode -10 to +10 V, at least 1 kOhm load"
    },
    "source": "Delta DVP Series Module Manual 2024-02-26, section 3.1.3 'DVP06XA-E2 Specification' (distributor copy: https://cdn0155.cdn4s.com/media/tai_lieu/plc-delta/plc_delta_dvp_manual_en_20240226.pdf); the DA0-DA1 scale of the DVP20EX200R: the programming manual cited for it",
-   "lifecycle": "checked 14 Dec 2026: DigiKey lists it 'no longer manufactured' (https://www.digikey.in/en/products/detail/delta-electronics-industrial-automation/DVP06XA-E2/9862069) while RS still lists it; no Delta notice found. Other DVP-ES2 parts there are obsolete or 'not for new designs'. Delta's newer series is DVP-ES3/EX3: confirm stock and a successor with a Taiwan distributor before quoting a standard build."
+   "lifecycle": "checked 15 Dec 2026: still in Delta's own catalogue DELTA_IA-PLC_DVP-TP_C_EN_20250619 (ordering information; distributor copy https://baa.vn/document/dvp-es3-series-delta-cpu-tieu-chuan-cho-plc-12415-catalog.pdf), although DigiKey lists it 'no longer manufactured' (https://www.digikey.in/en/products/detail/delta-electronics-industrial-automation/DVP06XA-E2/9862069) and RS still sells it. Confirm stock with a Taiwan distributor before quoting a standard build."
   }
  }
 }
