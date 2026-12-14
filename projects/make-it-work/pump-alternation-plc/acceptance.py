@@ -66,6 +66,10 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         failures.append("controller: pumps and alarm must be distinct %QX outputs, healthy and level distinct %IX "
                         "inputs, pressure an %IW input, and the two hmi words distinct %MW words")
         return
+    latch, note = plc_sim.latch_failures(plc, c.get("hmi_registers") or {}, {"set_pressure": c["hmi"]["set_pressure"]})
+    failures += latch
+    if note:
+        report["latched_registers"] = note
     model = plc["part_number"].split("/")[0]       # FX5U-32MR: the /ES suffix is written several ways
     if not any(model in str(line.get("part_number", "")).upper() for line in mj.get("bom") or []):
         failures.append(f"the parts list does not buy the PLC the program runs on ({plc['name']})")

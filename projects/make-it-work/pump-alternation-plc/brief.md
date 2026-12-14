@@ -72,9 +72,11 @@ Y0, `%IW0` is analog channel 0 (or 1 on the FX5U), `%MW<n>` are memory words. Ou
 breaker is closed (its auxiliary contact) and off when it has tripped. The level input reads on while there is water
 in the supply tank. The pressure sensor gives a voltage on an analog input; you choose the sensor and its scaling.
 
-On a power cut the PLC restarts cold: memory words (`%MW`) are kept, as in a latched area (set the latched range in
-ISPSoft or GX Works3 to cover them, and say so in `params.md`), everything else starts over, and outputs are off
-until the program turns them on.
+On a power cut the PLC restarts cold: everything starts over and outputs are off until the program turns them on,
+except the PLC's latched registers. A setting the operator panel writes must live in one: give the PLC register
+behind each panel word in `controller.hmi_registers` (such as `"D408"`), inside the latched registers the catalogue
+gives (`latched_registers`; on the Delta DVP20EX200R they are D408-D599 and D2000-D3919, fixed). The simulation
+keeps `%MW` words through a power cut, as the latched registers do.
 
 ### Writing the program
 
@@ -175,7 +177,7 @@ on-site connection and commissioning. The pumps, tank, piping and field cable ru
 - `machine.json`:
   - `controller`: `{"part", "catalog_id", "program": "plc/main.st",
     "pumps": [3 %QX, pump 1 to 3], "alarm": "%QX..", "healthy": [3 %IX], "level": "%IX..", "pressure": "%IW..",
-    "hmi": {"set_pressure": "%MW..", "set_pressure_in_use": "%MW.."}}`; the parts list must buy the PLC
+    "hmi": {"set_pressure": "%MW..", "set_pressure_in_use": "%MW.."}, "hmi_registers": {"set_pressure": "D.."}}`; the parts list must buy the PLC
   - `pressure_sensor`: `{"part", "range_bar", "volts_at_0_bar", "volts_per_bar"}` (the voltage at the analog input)
   - `tank_precharge_bar`: the precharge to set at commissioning
   - `bom`: each line `{part, maker, part_number, qty, unit_price_ntd, source, model}` (a Taiwan source; `model` is the

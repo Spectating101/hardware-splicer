@@ -130,10 +130,12 @@ its signal, so give it a steady value.
 An operator panel (an HMI on the door, such as a Delta DOP series) reads and writes three memory words you name in
 `controller.hmi`: `command`, into which the panel writes 1 for START and 2 for STOP (the program sets it back to 0
 when it takes the command: that is how the panel sees the command answered); `load_set`, into which it writes the
-load in percent (0-100); and `load_in_use`, in which the program shows the load it will actually run. On a power cut
-the PLC restarts cold: memory words (`%MW`) are kept, as in a latched area (set the latched range in ISPSoft or
-GX Works3 to cover them, and say so in `params.md`), everything else starts over, and outputs are off until the
-program turns them on.
+load in percent (0-100); and `load_in_use`, in which the program shows the load it will actually run. 
+On a power cut the PLC restarts cold: everything starts over and outputs are off until the program turns them on,
+except the PLC's latched registers. A setting the operator panel writes must live in one: give the PLC register
+behind each panel word in `controller.hmi_registers` (such as `"D408"`), inside the latched registers the catalogue
+gives (`latched_registers`; on the Delta DVP20EX200R they are D408-D599 and D2000-D3919, fixed). The simulation
+keeps `%MW` words through a power cut, as the latched registers do.
 
 ### Writing the program
 
@@ -260,7 +262,7 @@ terminals (on the door; the simulation closes it for 0.1 s when pressed); `h2ok_
 - `plc_io.md`: the I/O list: every address, the PLC or module terminal and the device on it, each analog
   channel's mode and scaling, and the operator panel's words.
 - `machine.json`:
-  - `controller`: `{"part", "catalog_id", "modules": [module ids, in order], "program": "plc/main.st", "outputs": {"rectifier_enable", "cooling_valve", "makeup_pump", "circulation_pump", "n2_purge", "alarm" (each a %QX relay output), "current_setpoint", "h2_outlet", "h2_vent", "o2_vent" (each a %QW analog output)}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto" (each a %IW analog input), "low_low_level", "flow_ok", "start_button", "stop_button" (each a %IX input)}, "hmi": {"command", "load_set", "load_in_use" (each a %MW word)}}`. The bom buys the PLC and every module by part number.
+  - `controller`: `{"part", "catalog_id", "modules": [module ids, in order], "program": "plc/main.st", "outputs": {"rectifier_enable", "cooling_valve", "makeup_pump", "circulation_pump", "n2_purge", "alarm" (each a %QX relay output), "current_setpoint", "h2_outlet", "h2_vent", "o2_vent" (each a %QW analog output)}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto" (each a %IW analog input), "low_low_level", "flow_ok", "start_button", "stop_button" (each a %IX input)}, "hmi": {"command", "load_set", "load_in_use" (each a %MW word)}, "hmi_registers": {"load_set": the latched PLC register behind it, such as "D408"}}`. The bom buys the PLC and every module by part number.
   - `bom`: each line `{part, maker, part_number, qty, unit_price_ntd, source, model}` (a Taiwan source; `model` is the
     world part this line fills in the panel circuit, such as `"CONTACTOR_24VDC_12A"`, or a list of them, and its
     quantity must cover every placement of that part in the circuit; `location`: "panel", "door" or "skid", and a

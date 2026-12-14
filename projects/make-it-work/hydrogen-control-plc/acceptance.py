@@ -116,6 +116,10 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
                         f"analog outputs; the transmitters %IW analog inputs; {', '.join(base.DIGITAL)} %IX inputs; "
                         f"hmi.{', hmi.'.join(HMI)} distinct %MW words")
         return
+    latch, note = plc_sim.latch_failures(plc, c.get("hmi_registers") or {}, {"load_set": hmi["load_set"]})
+    failures += latch
+    if note:
+        report["latched_registers"] = note
     modules = list(c.get("modules") or [])
     bom = mj.get("bom") or []
     for part in [plc["part_number"]] + [(plc_sim.module(m) or {}).get("part_number", m) for m in modules]:
