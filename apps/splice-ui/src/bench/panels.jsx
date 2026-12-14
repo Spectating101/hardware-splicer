@@ -3,6 +3,7 @@ import { Icon, Outcome } from "./icons.jsx";
 import { EXAMPLES, OUTCOME_LABEL, ROLE_LABELS, TOOL_GROUPS, groupOf, toolTitle } from "./catalog.js";
 import { SchemaForm } from "./SchemaForm.jsx";
 import { fmtMs } from "./views.jsx";
+import { useJob } from "./JobsView.jsx";
 
 /**
  * Palette ranking: the name before its hint; a whole substring first, then the name's initials
@@ -31,7 +32,7 @@ const matches = (q, ...texts) => !q || texts.some((t) => t && String(t).toLowerC
 
 /* ---------------------------------------------------------------- Explorer */
 
-export function Explorer({ tools, plugins, selection, onSelect, engine }) {
+export function Explorer({ tools, plugins, jobs, selection, onSelect, engine }) {
   const [q, setQ] = useState("");
   const [toggled, setToggled] = useState(() => new Set());
   const query = q.trim().toLowerCase();
@@ -64,7 +65,8 @@ export function Explorer({ tools, plugins, selection, onSelect, engine }) {
   const groupOpen = (key) => query !== "" || toggled.has(key) !== (key === selectedGroup);
 
   const sel = (kind, id) => selection?.kind === kind && selection?.id === id;
-  const nothing = query && !toolGroups.length && !pluginGroups.length;
+  const jobList = useMemo(() => (jobs ?? []).filter((j) => matches(query, j.name, j.title)), [jobs, query]);
+  const nothing = query && !toolGroups.length && !pluginGroups.length && !jobList.length;
 
   return (
     <nav className="wb-explorer" aria-label="Explorer">
@@ -78,6 +80,13 @@ export function Explorer({ tools, plugins, selection, onSelect, engine }) {
         {engine === "offline" && (
           <p className="wb-explorer-note">The HS engine is not answering. Start it with <code>hs-serve</code>, then reload.</p>
         )}
+        <TreeSection id="jobs" label="Client jobs" meta={jobs ? String(jobs.length) : null} open={sectionOpen("jobs")} onToggle={toggle}>
+          {jobList.map((j) => (
+            <TreeRow key={j.name} selected={sel("job", j.name)} onClick={() => onSelect({ kind: "job", id: j.name })}
+              lead={<span className={`wb-mark-dot is-${j.ok ? "ok" : "failed"}`} aria-hidden="true" />}
+              label={j.title} title={`${j.title} · ${j.ok ? "suite passed" : "suite failing"} · round ${j.rounds}`} />
+          ))}
+        </TreeSection>
         <TreeSection id="tools" label="HS tools" meta={tools ? String(tools.length) : null} open={sectionOpen("tools")} onToggle={toggle}>
           {toolGroups.map(([group, list]) => (
             <TreeSection key={group} id={`tg-${group}`} label={group} meta={String(list.length)} nested open={groupOpen(`tg-${group}`)} onToggle={toggle}>
@@ -136,6 +145,7 @@ export function Inspector(props) {
   const { selection } = props;
   if (!selection) return <RunInspector {...props} />;
   if (selection.kind === "step") return <StepInspector {...props} />;
+  if (selection.kind === "job") return <JobInspector {...props} />;
   if (selection.kind === "tool") return <ToolInspector {...props} />;
   return <PluginInspector {...props} />;
 }
@@ -401,5 +411,34 @@ export function Palette({ open, onClose, spine, tools, plugins, onSelect }) {
         </ul>
       </div>
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Job inspector */
+
+function JobInspector({ selection }) {
+  const { job, error } = useJob(selection.id);
+  const ntd = (v) => (v == null ? "—" : `NT$${Math.round(Number(v)).toLocaleString("en-US")}`);
+  if (error) return <InspectorShell title={selection.id} kind="client job"><p className="wb-muted">{error}</p></InspectorShell>;
+  if (!job) return <InspectorShell title={selection.id} kind="client job"><p className="wb-muted">Loading…</p></InspectorShell>;
+  return (
+    <InspectorShell title={job.title} sub={job.name} kind="client job">
+      <p className="wb-desc">{job.intro}</p>
+      <dl className="wb-props">
+        <Prop label="Acceptance suite">
+          <span className={`wb-status is-${job.ok ? "ok" : "problems"}`}>{job.ok ? "passed" : "failing"}</span>
+          <span className="mono"> after {job.rounds} design rounds</span>
+        </Prop>
+        {Object.entries(job.tally).map(([k, t]) => (
+          <Prop key={k} label={`${k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())} scenarios`} mono>{t.passed} of {t.total} pass</Prop>
+        ))}
+        <Prop label="Quote, incl. tax" mono>{ntd(job.quote_ntd)}</Prop>
+        <Prop label="Parts" mono>{ntd(job.parts_ntd)}</Prop>
+        {job.controller?.part && <Prop label="Controller">{job.controller.part}</Prop>}
+        <Prop label="Kit" mono>{job.kit.length} files</Prop>
+        <Prop label="Record" mono>{job.source}</Prop>
+      </dl>
+      <p className="wb-muted">Simulated and drawn, not built: the kit has not been assembled or run on real equipment.</p>
+    </InspectorShell>
   );
 }

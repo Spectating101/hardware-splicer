@@ -14,6 +14,7 @@ const PATHS = {
   close: "M4 4l8 8M12 4l-8 8",
   gate: "M3 13V5l5-2.5L13 5v8M6 13V9h4v4",
   layers: "M8 2.5l5.5 3L8 8.5 2.5 5.5zM2.5 8.5l5.5 3 5.5-3M2.5 11l5.5 3 5.5-3",
+  job: "M2.5 5.5h11v7.5h-11zM6 5.5V3.5h4v2M2.5 8.5h11",
 };
 
 export function Icon({ name, size = 16, className = "" }) {
