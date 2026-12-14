@@ -18,8 +18,8 @@ against broken variants of it, each of which the suite catches in the check that
 | Horizontal 3-axis pick-and-place arm (NT$100,000) | 2, then 1 after the labour check was added | both start poses: 6 parts moved in 77 s, 25 mm from the column at worst, torque, bearings, repeatability 0.085 mm | NT$97,670 (parts NT$73,670) | 6 of 6 |
 | Three-pump alternating pressure panel, 3 x 2.2 kW (NT$30,000) | 5, then 3 after the controller input stage was modelled, then 1 after the review | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$28,140 incl. tax (parts NT$17,200), 12 months warranty | 10 of 10 |
 | Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added, then 2, 3 (placement) and 3 after two reviews | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$96,912 incl. tax (parts NT$53,897, 64 h), 12 months warranty | 11 of 11, then 7, then 9 |
-| Three-pump panel again, on a Delta PLC in structured text (NT$30,000) | 1 (after a crash in my suite), then 1 after the latched-register check was added, then 1 after the independent review's gaps were added | 13/13 closed-loop process scenarios, 4/4 panel scenarios; Gemini's blind suite fails only on its own 25 s fill allowance, which it ruled is not in the brief | NT$29,022 incl. tax (parts NT$18,040), 12 months warranty | 6 of 6 |
-| Hydrogen generator control again, on a Delta PLC with an analog module and an operator panel (NT$100,000) | 3 (the first two met a gap in my harness, then a real defect), then 1 after the latched-register check was added, then 2 after the independent review's gaps were added | 23/23 closed-loop process scenarios, 7/7 panel scenarios; 21/21 on Gemini's blind suite | NT$89,072 incl. tax (parts NT$42,830), 12 months warranty | 12 of 12, plus the latched register |
+| Three-pump panel again, on a Delta PLC in structured text (NT$30,000) | 1 (after a crash in my suite), then 1 after the latched-register check was added, then 1 after the independent review's gaps were added | 13/13 closed-loop process scenarios, 4/4 panel scenarios; Gemini's blind suite fails only on its own 25 s fill allowance, which it ruled is not in the brief. **Fails since 15 Dec: Delta's software takes no structured text for this PLC** (see below) | NT$29,022 incl. tax (parts NT$18,040), 12 months warranty | 6 of 6 |
+| Hydrogen generator control again, on a Delta PLC with an analog module and an operator panel (NT$100,000) | 3 (the first two met a gap in my harness, then a real defect), then 1 after the latched-register check was added, then 2 after the independent review's gaps were added | 23/23 closed-loop process scenarios, 7/7 panel scenarios; 21/21 on Gemini's blind suite. **Fails since 15 Dec: Delta's software takes no structured text for this PLC** (see below) | NT$89,072 incl. tax (parts NT$42,830), 12 months warranty | 12 of 12, plus the latched register |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
 
@@ -337,6 +337,48 @@ violation. The cost is a slower fill from empty, 15-28 s to reach 3.2 bar instea
 blind suite fails the design only at its own 25 s fill windows, and asked blind, it ruled those windows its own
 allowance, not the brief's, and a 28 s fill acceptable. Not checked: the advisory items (emergency stop, relief
 valve, field fusing, terminal markings) and contactor drop-out time against the 5.0 bar ceiling.
+
+## A designer with tools, on the pump PLC job (15 Dec)
+
+The earlier loop was a fixed cycle: write a design, run the suite, read the failures, repeat. It fixed the pump
+PLC design only after I had written the seven scenarios that exposed its defects. `machine_agent_loop` instead gives
+the designer tools it calls when it chooses: the suite (all or named scenarios), `simulate` (any scenario it writes,
+with pressure, start and lockout measures), snapshots of variants to compare and restore, and a judge that reads only
+the brief and the design. The suite is the gate only when the designer submits; it is told the suite is a minimum,
+and it gets HS's catalogue of defects earlier passing designs had (`data/fault_catalogue.md`).
+
+The trial started from the design and the six-scenario suite as they were before the independent check, which pass
+each other. Designer: Gemini 4 Hydrogen on agy account b. Record: `pump-alternation-plc/agent-trial-20261215/`.
+
+| | HS suite now (13 scenarios, the designer saw 6) | Gemini's blind suite |
+|---|---|---|
+| design before the check | fails | 14/18 (real defects) |
+| old loop, after I wrote the 7 scenarios | 13/13 | 9/18, 8 of them at Gemini's own 25 s fill allowance |
+| designer with tools, unaided | 13/13 | 14/18, 2 at the 25 s allowance |
+
+In 8 turns (7 of tool requests, then one submission that passed) the designer ran its own sweeps over set pressure
+2.0-4.5 bar, draw 0-16 m3/h, trips, power cuts, setpoint jumps and sensor faults, and found the defects the
+independent check had found: it lowered the tank precharge from 2.2 to 1.5 bar "so the tank remains active even at the
+lowest 2.0 bar setpoint", removed the restart that broke the 60 s lockout, and found on its own that a setpoint jump
+started all three pumps and locked them all out. The two blind-suite failures outside the fill allowance are 0.02 bar
+under the band, at 59 s after a breaker trip and at 120 s in a spike-then-broken-wire scenario; not adjudicated.
+
+Two faults on my side. Every `ask_judge` call failed: account b's CLI no longer offers the Claude model the judge was
+set to (fixed: model names now resolve through agy, default judge on account a). And the check below went live
+during the trial, was withdrawn for its last turns to keep the trial measuring the control logic, then restored.
+
+## A program the PLC cannot take (15 Dec)
+
+Both PLC jobs named the Delta DVP20EX200R and delivered structured text. Delta's ISPSoft manual (section 1.3.1,
+"ISPSoft - List of Programming Languages") gives ladder (LD) and SFC for DVP CPUs, structured text only for DVP-ES3,
+and ST for the AS and AH series. HS's catalogue said "ISPSoft (IEC 61131-3)", which the designers read as ST. So
+both build kits, while passing every simulated test, could not have been loaded into the PLC they name.
+
+The catalogue now records `program_languages` per PLC, and `plc_sim` fails an ST program on a PLC that does not
+take ST (the program still runs, so its logic is reported too). Both jobs fail until redesigned. The trial designer
+met the check during its run, kept the DVP because the Mitsubishi FX5U alternative (NT$29,001 before tax) would
+exceed the NT$30,000 budget, and rewrote the program as IEC SFC steps in text. That does not help: ISPSoft's SFC is
+drawn in its editor with ladder inside, not read from text, and the check's message now says so.
 
 ## The pump panel on a PLC (14 Dec)
 
