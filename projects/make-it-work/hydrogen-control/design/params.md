@@ -11,9 +11,9 @@
 
 | Command | Response | Behaviour |
 |---|---|---|
-| `START` | `STARTING` (or `FAULT CANNOT START`) | Starts pre-start N2 purge and run if `state == IDLE` (or already running/purging), all 4–20 mA transmitters (`A0–A5`) are valid (`0.60–5.50 V`), `level` is in `40–80%`, `low_low_level` is `HIGH`, and no active fault exists. |
-| `STOP` | `STOPPING` | Initiates ordered shutdown: ramps current to `0%` at `<= RAMP` (1.9%/s), disables rectifier, depressurises both sides together at `<= DEPRESS_RATE` (0.30 bar/s), and runs `3.0 s` post-stop N2 purge. |
-| `SET LOAD <0-100>` | `LOAD <n>` | Sets target load percentage (`0–100%` of 200 A = `0–200 A`), clamps to `[0, 100]`, saves to EEPROM. Accepted while `IDLE` or `RUNNING`. |
+| `START` | `STARTING` (or `FAULT CANNOT START`) | Starts pre-start N2 purge and run if `state == IDLE` (or already running/purging), door `stop_button` (`D30`) is not active, all 4–20 mA transmitters (`A0–A6`) are valid (`0.60–5.50 V`), `level` is in `40–80%`, `low_low_level` is `HIGH`, and no active fault exists. Also triggered by pressing the door `START` pushbutton (`D29`). |
+| `STOP` | `STOPPING` | Initiates ordered shutdown: ramps current to `0%` at `<= RAMP` (1.9%/s), disables rectifier, depressurises both sides together at `<= DEPRESS_RATE` (0.30 bar/s), and runs `3.0 s` post-stop N2 purge. Also triggered by pressing the door `STOP` pushbutton (`D30`). |
+| `SET LOAD <0-100>` | `LOAD <n>` | Sets target load percentage (`0–100%` of 200 A = `0–200 A`), clamps to `[MIN_LOAD, 100]` (`[30, 100]` by default), replies with the clamped load `LOAD <n>`, and saves to EEPROM. Accepted while `IDLE` or `RUNNING`. |
 | `SET <KEY> <VAL>` | `OK <KEY> <VAL>` (or `ERR ...`) | Adjusts a configurable parameter (see table below), clamps to safe engineering bounds, and saves to EEPROM. |
 | `GET` | `PARAMS LOAD=... RAMP=... ...` | Prints all stored parameters and setpoints. |
 | `STATUS` | `STATUS state=... load=... cur=... ...` | Prints live state machine index, setpoint, actual current %, temperature, H2/O2 pressures, level, concentration, H2 LEL, HTO, flow status, and fault bitmask. |
@@ -46,7 +46,7 @@
 | `levelMinStart` / `levelMaxStart` | `40.0%` / `80.0%` | Allowed H2 separator level band for `START`. |
 | `concMin` / `concMax` | `28.0 wt%` / `33.0 wt%` | KOH concentration alarm band (1 s debounce). |
 | Pre-start / post-stop N2 purge | `48.0 s` / `3.0 s` | Sweeps gas spaces to `< 1%` air before rectifier enable (`START`) and clears residual gas after depressurisation (`STOP` / fault). |
-| 4–20 mA wire-break / short fault | `< 0.60 V` or `> 5.50 V` (`100 ms`) | Detects open loop (`0 mA`) or short on `A0–A5` transmitters; blocks `START`/`RESET` and triggers immediate emergency shutdown. |
+| 4–20 mA wire-break / short fault | `< 0.60 V` or `> 5.50 V` (`100 ms`) | Detects open loop (`0 mA`) or short on `A0–A6` transmitters; blocks `START`/`RESET` and triggers immediate emergency shutdown. |
 | Cooling solenoid dwell | `12.5 s` min ON/OFF (`66–70 °C`) | Bang-bang ON/OFF control with `4 °C` hysteresis (`<= 5` operations/min, limit `<= 6`). |
 | Flow switch supervision (`flow_ok`) | `6.0 s` start timeout / `1.0 s` run trip | Verifies KOH circulation flow before enabling rectifier and trips immediately on flow loss. |
 | Max make-up pump run / cooldown | `55 s` / `10 s` | Guarantees pump never runs `> 60 s` continuously. |

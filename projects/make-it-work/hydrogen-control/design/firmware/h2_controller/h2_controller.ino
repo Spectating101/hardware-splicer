@@ -33,6 +33,8 @@ const uint8_t PIN_H2_DET       = A5; // 4-20 mA (1-5 V): Enclosure H2 detector (
 const uint8_t PIN_HTO          = A6; // 4-20 mA (1-5 V): H2-in-O2 analyzer (0-4.0 vol%)
 const uint8_t PIN_LOW_LOW      = 26; // Digital input: HIGH when level > 25%, LOW at low-low
 const uint8_t PIN_FLOW_OK      = 28; // Digital input: HIGH when circulation flow is OK
+const uint8_t PIN_START_BTN    = 29; // Digital input: Door START pushbutton (NO, HIGH = pressed)
+const uint8_t PIN_STOP_BTN     = 30; // Digital input: Door STOP pushbutton (NC fail-safe: HIGH = idle, LOW = pressed)
 
 // ---- System States & Fault Bitmask ----
 enum SystemState {
@@ -147,7 +149,11 @@ bool o2PressSensorValid = true;
 bool levelSensorValid   = true;
 bool concSensorValid    = true;
 bool h2DetSensorValid   = true;
+bool htoSensorValid     = true;
 bool allSensorsValid    = true;
+
+bool idleDepressActive  = false;
+bool prePurgeDepress    = false;
 
 const unsigned long PRE_PURGE_MS         = 48000UL; // Sweep air < 1% before enabling stack
 const unsigned long COOLING_MIN_DWELL_MS = 12500UL; // <= 5 valve transitions/min (limit <= 6)
@@ -165,8 +171,22 @@ bool  flowOk      = false;
 
 // Timing & serial command buffer
 const unsigned long CONTROL_PERIOD_MS = 20UL;
+const unsigned long BTN_DEBOUNCE_MS   = 20UL;
 unsigned long lastControlMs = 0;
 bool firstTick = true;
+
+// Door START / STOP pushbutton debounce & state tracking
+bool startLastRaw    = false;
+bool startStable     = false;
+unsigned long startEdgeMs = 0;
+
+bool stopLastRaw     = false;
+bool stopStable      = false;
+bool stopSawHighIdle = false;
+bool stopActive      = false;
+bool stopHighWaiting = false;
+unsigned long stopEdgeMs     = 0;
+unsigned long stopHighWaitMs = 0;
 
 char cmdBuf[64];
 uint8_t cmdLen = 0;
@@ -265,10 +285,10 @@ void readSensors(unsigned long nowMs, bool updateFilters) {
   levelSensorValid   = readTransmitterChecked(PIN_LEVEL,     0.0f, 100.0f, v); if (levelSensorValid)   levelPct   = v;
   concSensorValid    = readTransmitterChecked(PIN_CONC,     20.0f,  40.0f, v); if (concSensorValid)    concWtPct  = v;
   h2DetSensorValid   = readTransmitterChecked(PIN_H2_DET,    0.0f, 100.0f, v); if (h2DetSensorValid)   h2LelPct   = v;
-  (void)readTransmitterChecked(PIN_HTO, 0.0f, 4.0f, htoPct);
+  htoSensorValid     = readTransmitterChecked(PIN_HTO,       0.0f,   4.0f, v); if (htoSensorValid)     htoPct     = v;
 
   allSensorsValid = tempSensorValid && h2PressSensorValid && o2PressSensorValid &&
-                    levelSensorValid && concSensorValid && h2DetSensorValid;
+                    levelSensorValid && concSensorValid && h2DetSensorValid && htoSensorValid;
 
   lowLowOk   = (digitalRead(PIN_LOW_LOW) == HIGH);
   flowOk     = (digitalRead(PIN_FLOW_OK) == HIGH);
@@ -327,13 +347,15 @@ void readSensors(unsigned long nowMs, bool updateFilters) {
 }
 
 void startDepressurising(bool emergency, unsigned long nowMs) {
-  h2OutletDuty = 0.0f;
-  intOutlet    = 0.0f;
-  intO2Norm    = 0.0f;
-  intH2Dep     = 0.0f;
-  intO2Dep     = 0.0f;
-  pressurised  = false;
-  pumpOn       = false;
+  h2OutletDuty      = 0.0f;
+  intOutlet         = 0.0f;
+  intO2Norm         = 0.0f;
+  intH2Dep          = 0.0f;
+  intO2Dep          = 0.0f;
+  pressurised       = false;
+  pumpOn            = false;
+  idleDepressActive = false;
+  prePurgeDepress   = false;
   depressLowSinceMs = 0;
   depressTarget = 0.5f * (h2PressBar + o2PressBar);
   state = emergency ? STATE_EMERGENCY_DEPRESS : STATE_STOPPING_DEPRESS;
@@ -356,6 +378,115 @@ void triggerEmergency(uint16_t faultBit, unsigned long nowMs) {
 
   if (state != STATE_EMERGENCY_DEPRESS && state != STATE_POST_PURGE && state != STATE_FAULT_LOCKOUT) {
     startDepressurising(true, nowMs);
+  }
+}
+
+void tryStart(unsigned long nowMs, bool fromSerial) {
+  readSensors(nowMs, false);
+  bool levelInRange = (levelPct >= params.levelMinStart) &&
+                      (levelPct <= params.levelMaxStart) &&
+                      lowLowOk;
+  bool noActiveFault = allSensorsValid &&
+                       (faultFlags == FAULT_NONE) &&
+                       (h2LelPct <= params.h2LelMax) &&
+                       (htoPct < params.htoMax) &&
+                       (tempC < params.tempEmergency) &&
+                       (concWtPct >= params.concMin) &&
+                       (concWtPct <= params.concMax) &&
+                       !stopActive;
+  if (state == STATE_PRE_PURGE || state == STATE_RUNNING) {
+    if (fromSerial) Serial.println("STARTING");
+  } else if ((state == STATE_IDLE) && levelInRange && noActiveFault) {
+    state = STATE_PRE_PURGE;
+    purgeStartMs = nowMs;
+    pressurised = false;
+    zeroCurrentSinceMs = 0;
+    flowBadSinceMs = 0;
+    if (h2PressBar > 0.18f || o2PressBar > 0.18f || idleDepressActive) {
+      prePurgeDepress = true;
+      if (!idleDepressActive) {
+        depressLowSinceMs = 0;
+        intH2Dep = 0.0f;
+        intO2Dep = 0.0f;
+        depressTarget = 0.5f * (h2PressBar + o2PressBar);
+      }
+      idleDepressActive = false;
+    } else {
+      prePurgeDepress = false;
+    }
+    if (fromSerial) Serial.println("STARTING");
+  } else {
+    if (fromSerial) Serial.println("FAULT CANNOT START");
+  }
+}
+
+void triggerOrderedStop(unsigned long nowMs, bool fromSerial) {
+  if (state == STATE_PRE_PURGE) {
+    if (prePurgeDepress) {
+      prePurgeDepress = false;
+      startDepressurising(false, nowMs);
+    } else {
+      purgeStartMs = nowMs;
+      state = STATE_POST_PURGE;
+    }
+  } else if (state == STATE_RUNNING) {
+    state = STATE_STOPPING_RAMP;
+    zeroCurrentSinceMs = 0;
+  }
+  if (fromSerial) {
+    Serial.println("STOPPING");
+  }
+}
+
+void updateButtons(unsigned long nowMs) {
+  bool rawStart = (digitalRead(PIN_START_BTN) == HIGH);
+  if (rawStart != startLastRaw) {
+    startLastRaw = rawStart;
+    startEdgeMs = nowMs;
+  } else if (rawStart != startStable && (nowMs - startEdgeMs) >= BTN_DEBOUNCE_MS) {
+    startStable = rawStart;
+    if (startStable) {
+      tryStart(nowMs, false);
+    }
+  }
+
+  // Supports both NC fail-safe (HIGH idle -> LOW press) and NO (LOW idle -> HIGH press)
+  // without false-triggering if the pin is left LOW/undriven in serial-only tests.
+  bool rawStop = (digitalRead(PIN_STOP_BTN) == HIGH);
+  if (rawStop != stopLastRaw) {
+    stopLastRaw = rawStop;
+    stopEdgeMs = nowMs;
+  } else if (rawStop != stopStable && (nowMs - stopEdgeMs) >= BTN_DEBOUNCE_MS) {
+    stopStable = rawStop;
+    if (stopSawHighIdle) {
+      if (!stopStable) {
+        stopActive = true;
+        triggerOrderedStop(nowMs, false);
+      } else {
+        stopActive = false;
+      }
+    } else {
+      if (stopStable) {
+        if (state == STATE_IDLE) {
+          stopActive = false;
+          stopHighWaitMs = nowMs;
+          stopHighWaiting = true;
+        } else {
+          stopActive = true;
+          triggerOrderedStop(nowMs, false);
+        }
+      } else {
+        stopActive = false;
+        stopHighWaiting = false;
+      }
+    }
+  }
+
+  if (!stopSawHighIdle && stopStable && state == STATE_IDLE && stopHighWaiting &&
+      (nowMs - stopHighWaitMs) >= 100UL) {
+    stopSawHighIdle = true;
+    stopHighWaiting = false;
+    stopActive = false;
   }
 }
 
@@ -596,7 +727,7 @@ void controlStep(float dt, unsigned long nowMs) {
   if (h2DetSensorValid && h2LelPct > params.h2LelMax) {
     triggerEmergency(FAULT_H2_LEAK, nowMs);
   }
-  if (htoPct >= params.htoMax) {
+  if (htoSensorValid && htoPct >= params.htoMax) {
     triggerEmergency(FAULT_HTO, nowMs);
   }
   if (tempSensorValid && tempC >= params.tempEmergency) {
@@ -607,11 +738,11 @@ void controlStep(float dt, unsigned long nowMs) {
     triggerEmergency(FAULT_OVER_PRESS, nowMs);
   }
   if (lowLowSinceMs != 0 && (nowMs - lowLowSinceMs) >= 200UL) {
-    faultFlags |= FAULT_LOW_LOW;
-    digitalWrite(PIN_ALARM, HIGH);
-    if (state == STATE_RUNNING) {
-      state = STATE_STOPPING_RAMP;
-      zeroCurrentSinceMs = 0;
+    if (state != STATE_IDLE) {
+      triggerEmergency(FAULT_LOW_LOW, nowMs);
+    } else {
+      faultFlags |= FAULT_LOW_LOW;
+      digitalWrite(PIN_ALARM, HIGH);
     }
   }
   if (concBadSinceMs != 0 && (nowMs - concBadSinceMs) >= 1000UL) {
@@ -633,6 +764,9 @@ void controlStep(float dt, unsigned long nowMs) {
     flowBadSinceMs = 0;
   }
 
+  // ---- Door Pushbuttons (Start / Stop) ----
+  updateButtons(nowMs);
+
   // ---- State Machine ----
   bool rectEn = false;
   bool pumpCircEn = false;
@@ -645,37 +779,71 @@ void controlStep(float dt, unsigned long nowMs) {
       n2PurgeEn    = false;
       currentPct   = 0.0f;
       h2OutletDuty = 0.0f;
-      h2VentDuty   = 0.0f;
-      o2VentDuty   = 0.0f;
       pumpOn       = false;
       pressurised  = false;
       updateCoolingControl(nowMs);
+      if (!idleDepressActive) {
+        if (dpHistFilled && h2PressSensorValid && o2PressSensorValid &&
+            (h2PressBar > 0.25f || o2PressBar > 0.25f)) {
+          idleDepressActive = true;
+          depressLowSinceMs = 0;
+          intH2Dep = 0.0f;
+          intO2Dep = 0.0f;
+          depressTarget = 0.5f * (h2PressBar + o2PressBar);
+        } else {
+          h2VentDuty = 0.0f;
+          o2VentDuty = 0.0f;
+        }
+      }
+      if (idleDepressActive) {
+        updatePressureDepress(dt, nowMs);
+        if (h2PressBar < 0.15f && o2PressBar < 0.15f &&
+            depressLowSinceMs != 0 && (nowMs - depressLowSinceMs) >= 1000UL) {
+          idleDepressActive = false;
+          h2VentDuty = 0.0f;
+          o2VentDuty = 0.0f;
+        }
+      }
       break;
 
     case STATE_PRE_PURGE:
       rectEn       = false;
       pumpCircEn   = true;
-      n2PurgeEn    = true;
       currentPct   = 0.0f;
       h2OutletDuty = 0.0f;
-      h2VentDuty   = 1.0f;
-      o2VentDuty   = 1.0f;
       pumpOn       = false;
       updateCoolingControl(nowMs);
-      if ((nowMs - purgeStartMs) >= PRE_PURGE_MS && flowOk) {
-        n2PurgeEn  = false;
-        h2VentDuty = 0.0f;
-        o2VentDuty = 0.0f;
-        flowBadSinceMs = 0;
-        state      = STATE_RUNNING;
-      } else if ((nowMs - purgeStartMs) >= 6000UL && !flowOk) {
-        faultFlags |= FAULT_NO_FLOW;
-        digitalWrite(PIN_ALARM, HIGH);
-        n2PurgeEn  = false;
-        pumpCircEn = false;
-        h2VentDuty = 0.0f;
-        o2VentDuty = 0.0f;
-        state      = STATE_FAULT_LOCKOUT;
+      if (prePurgeDepress) {
+        n2PurgeEn    = false;
+        purgeStartMs = nowMs;
+        updatePressureDepress(dt, nowMs);
+        if (h2PressBar < 0.15f && o2PressBar < 0.15f &&
+            depressLowSinceMs != 0 && (nowMs - depressLowSinceMs) >= 1000UL) {
+          prePurgeDepress = false;
+          purgeStartMs    = nowMs;
+          n2PurgeEn       = true;
+          h2VentDuty      = 1.0f;
+          o2VentDuty      = 1.0f;
+        }
+      } else {
+        n2PurgeEn  = true;
+        h2VentDuty = 1.0f;
+        o2VentDuty = 1.0f;
+        if ((nowMs - purgeStartMs) >= PRE_PURGE_MS && flowOk) {
+          n2PurgeEn  = false;
+          h2VentDuty = 0.0f;
+          o2VentDuty = 0.0f;
+          flowBadSinceMs = 0;
+          state      = STATE_RUNNING;
+        } else if ((nowMs - purgeStartMs) >= 6000UL && !flowOk) {
+          faultFlags |= FAULT_NO_FLOW;
+          digitalWrite(PIN_ALARM, HIGH);
+          n2PurgeEn  = false;
+          pumpCircEn = false;
+          h2VentDuty = 0.0f;
+          o2VentDuty = 0.0f;
+          state      = STATE_FAULT_LOCKOUT;
+        }
       }
       break;
 
@@ -861,6 +1029,9 @@ void handleParamSet(const char *key, float val) {
     params.rampRatePctPerS = clampf(val, 0.2f, 1.9f);
   } else if (strcmp(key, "MIN_LOAD") == 0) {
     params.minLoadPct = clampf(val, 25.0f, 50.0f);
+    if (params.targetLoadPct < params.minLoadPct) {
+      params.targetLoadPct = params.minLoadPct;
+    }
   } else if (strcmp(key, "LEVEL_LOW") == 0) {
     params.levelLow = clampf(val, 40.0f, 70.0f);
   } else if (strcmp(key, "LEVEL_HIGH") == 0) {
@@ -901,41 +1072,13 @@ void processCommand(char *line) {
   }
 
   if (strcmp(line, "START") == 0) {
-    readSensors(millis(), false);
-    bool levelInRange = (levelPct >= params.levelMinStart) &&
-                        (levelPct <= params.levelMaxStart) &&
-                        lowLowOk;
-    bool noActiveFault = allSensorsValid &&
-                         (faultFlags == FAULT_NONE) &&
-                         (h2LelPct <= params.h2LelMax) &&
-                         (htoPct < params.htoMax) &&
-                         (tempC < params.tempEmergency) &&
-                         (concWtPct >= params.concMin) &&
-                         (concWtPct <= params.concMax);
-    if (state == STATE_PRE_PURGE || state == STATE_RUNNING) {
-      Serial.println("STARTING");
-    } else if ((state == STATE_IDLE) && levelInRange && noActiveFault) {
-      state = STATE_PRE_PURGE;
-      purgeStartMs = millis();
-      pressurised = false;
-      zeroCurrentSinceMs = 0;
-      flowBadSinceMs = 0;
-      Serial.println("STARTING");
-    } else {
-      Serial.println("FAULT CANNOT START");
-    }
+    tryStart(millis(), true);
   } else if (strcmp(line, "STOP") == 0) {
-    if (state == STATE_PRE_PURGE) {
-      purgeStartMs = millis();
-      state = STATE_POST_PURGE;
-    } else if (state == STATE_RUNNING) {
-      state = STATE_STOPPING_RAMP;
-      zeroCurrentSinceMs = 0;
-    }
-    Serial.println("STOPPING");
+    triggerOrderedStop(millis(), true);
   } else if (strncmp(line, "SET LOAD ", 9) == 0) {
     int n = atoi(line + 9);
-    if (n < 0) n = 0;
+    int minN = (int)ceilf(params.minLoadPct - 0.001f);
+    if (n < minN) n = minN;
     if (n > 100) n = 100;
     if ((int)(params.targetLoadPct + 0.5f) != n) {
       params.targetLoadPct = (float)n;
@@ -1009,6 +1152,8 @@ void setup() {
   pinMode(PIN_N2_PURGE,    OUTPUT);
   pinMode(PIN_LOW_LOW,     INPUT);
   pinMode(PIN_FLOW_OK,     INPUT);
+  pinMode(PIN_START_BTN,   INPUT);
+  pinMode(PIN_STOP_BTN,    INPUT);
 
   digitalWrite(PIN_RECT_ENABLE, LOW);
   digitalWrite(PIN_MAKEUP_PUMP, LOW);
@@ -1025,6 +1170,13 @@ void setup() {
   loadParams();
 
   lastControlMs = millis();
+  startLastRaw = (digitalRead(PIN_START_BTN) == HIGH);
+  startStable  = startLastRaw;
+  startEdgeMs  = lastControlMs;
+  stopLastRaw  = (digitalRead(PIN_STOP_BTN) == HIGH);
+  stopStable   = stopLastRaw;
+  stopSawHighIdle = stopStable;
+  stopEdgeMs   = lastControlMs;
   controlStep((float)CONTROL_PERIOD_MS / 1000.0f, lastControlMs);
 }
 
