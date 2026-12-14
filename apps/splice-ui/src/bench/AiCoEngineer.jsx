@@ -1,0 +1,209 @@
+import { useEffect, useMemo, useState } from "react";
+import { askBenchAi } from "./benchApi.js";
+import { buildContextPrompt, scopeHardwareBrief } from "./aiBriefEngine.js";
+import { Icon } from "./icons.jsx";
+import { Markdown } from "./markdown.jsx";
+
+/**
+ * AI Co-Engineer drawer:
+ * - When connected to local hs-serve with a flat-rate CLI provider (Claude Code / agy), runs live /v1/bench/ai-assist.
+ * - In static showcase mode (or when no CLI provider is reachable), runs the local brief scoper and produces
+ *   grounded, copyable handoff prompts for Claude Code, Gemini, Codex, or MCP.
+ */
+export function AiCoEngineer({
+  open,
+  onClose,
+  engine,
+  aiStatus,
+  tab,
+  activeJob,
+  activePreflight,
+  selectedBoardName,
+  seed,
+}) {
+  const [question, setQuestion] = useState("");
+  const [action, setAction] = useState("ask");
+  const [busy, setBusy] = useState(false);
+  const [reply, setReply] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!seed) return;
+    if (seed.action) setAction(seed.action);
+    if (seed.question) setQuestion(seed.question);
+    setReply(null);
+  }, [seed]);
+
+  const liveAvailable = engine === "connected" && Boolean(aiStatus?.configured);
+
+  const contextObj = useMemo(() => {
+    if (tab === "preflight" && activePreflight?.report) {
+      return {
+        tab,
+        file: activePreflight.sourceName,
+        summary: activePreflight.report.summary,
+        findings: activePreflight.report.findings.slice(0, 10).map((f) => ({
+          rule: f.rule, severity: f.severity, subject: f.subject, title: f.title, fix: f.fix,
+        })),
+      };
+    }
+    if (tab === "jobs" && activeJob) {
+      return {
+        tab,
+        job: activeJob.name,
+        title: activeJob.title,
+        ok: activeJob.ok,
+        rounds: activeJob.rounds,
+        quote_ntd: activeJob.quote_ntd,
+        parts_ntd: activeJob.parts_ntd,
+        controller: activeJob.controller?.part ?? null,
+        tally: activeJob.tally,
+      };
+    }
+    return { tab, selectedBoardName };
+  }, [tab, activePreflight, activeJob, selectedBoardName]);
+
+  const localBrief = useMemo(() => scopeHardwareBrief(question), [question]);
+  const handoffPrompt = useMemo(() => (
+    action === "scope_brief" && question.trim()
+      ? localBrief.agentPrompt
+      : buildContextPrompt({
+        tab,
+        job: activeJob,
+        preflight: activePreflight,
+        boardName: selectedBoardName,
+        question: question.trim() || "Review the active artifact for missing checks, unverified prices, and physical risks.",
+      })
+  ), [action, question, localBrief.agentPrompt, tab, activeJob, activePreflight, selectedBoardName]);
+
+  if (!open) return null;
+
+  const runLive = async (overrideQuestion, overrideAction) => {
+    const q = (overrideQuestion ?? question).trim();
+    const act = overrideAction ?? action;
+    if (!q) return;
+    setBusy(true);
+    setReply(null);
+    try {
+      const res = await askBenchAi({ question: q, action: act, context: contextObj });
+      setReply(res);
+    } catch (err) {
+      setReply({ ok: false, message: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const applyPreset = (act, qText) => {
+    setAction(act);
+    setQuestion(qText);
+    if (liveAvailable) runLive(qText, act);
+  };
+
+  const copyPrompt = () => {
+    navigator.clipboard?.writeText(handoffPrompt).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    }).catch(() => {});
+  };
+
+  return (
+    <aside className="wb-inspector wb-ai-drawer" aria-label="AI Co-Engineer" data-testid="ai-coengineer">
+      <div className="wb-region-head">
+        <span className="wb-ai-head-title"><Icon name="spark" size={14} /> AI Co-Engineer</span>
+        <button type="button" className="wb-insp-close" aria-label="Close AI Co-Engineer" onClick={onClose}>×</button>
+      </div>
+      <div className="wb-insp-body">
+        <div className="wb-ai-status">
+          <span className={`wb-status is-${liveAvailable ? "ok" : "unknown"}`}>
+            {liveAvailable ? "Live CLI active" : engine === "static" ? "Browser scoper + handoff" : "Local engine offline"}
+          </span>
+          <span className="mono wb-ai-cost">
+            {aiStatus?.cost_model || "flat-rate CLI / zero-upload scoper"}
+          </span>
+        </div>
+
+        <div className="wb-ai-chips" role="group" aria-label="Quick AI actions">
+          <button type="button" className="wb-chip is-link" onClick={() => applyPreset(
+            "scope_brief",
+            question.trim() || "Design a compact 24 V industrial sensor controller with RS485, isolated inputs, and hardware E-stop under NT$12,000.",
+          )}>
+            Scope a brief
+          </button>
+          <button type="button" className="wb-chip is-link" onClick={() => applyPreset(
+            "diagnose_findings",
+            activePreflight?.report?.findings?.length
+              ? `Explain the ${activePreflight.report.findings.length} preflight findings in ${activePreflight.sourceName} and give exact fixes.`
+              : "List the top schematic and PCB pitfalls deterministic rules do not catch yet.",
+          )}>
+            Diagnose findings
+          </button>
+          <button type="button" className="wb-chip is-link" onClick={() => applyPreset(
+            "review_job",
+            activeJob
+              ? `Audit ${activeJob.title}: which real-world hardware risks, distributor price risks, or salvage opportunities remain open?`
+              : "Audit the active design for salvage-first savings and unverified assumptions.",
+          )}>
+            Audit safety &amp; BOM
+          </button>
+        </div>
+
+        <label className="wb-ai-label">
+          <span>Ask or paste a hardware goal</span>
+          <textarea
+            className="wb-ai-input"
+            rows={4}
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Describe a device to scope, or ask about the active job / preflight findings…"
+          />
+        </label>
+
+        <div className="wb-ai-actions">
+          {liveAvailable && (
+            <button type="button" className="wb-btn is-primary" disabled={busy || !question.trim()} onClick={() => runLive()}>
+              {busy ? "Asking AI…" : "Ask live AI"}
+            </button>
+          )}
+          <button type="button" className={`wb-btn${liveAvailable ? "" : " is-primary"}`} onClick={copyPrompt}>
+            {copied ? "Copied prompt" : "Copy agent prompt"}
+          </button>
+        </div>
+
+        {reply && (
+          <div className={`wb-ai-reply${reply.ok ? "" : " is-error"}`}>
+            {reply.ok ? (
+              <>
+                <div className="wb-ai-reply-meta mono">
+                  {reply.provider}{reply.model ? ` · ${reply.model}` : ""}{reply.cached ? " · cached" : ""}
+                </div>
+                <Markdown text={reply.answer} />
+              </>
+            ) : (
+              <p>{reply.message || "AI provider did not return an answer."}</p>
+            )}
+          </div>
+        )}
+
+        {question.trim() && (
+          <div className="wb-ai-scoped">
+            <h3>Deterministic HS gate preview</h3>
+            <p className="wb-note">Detected domains: <strong>{localBrief.domains.join(", ")}</strong></p>
+            <ul className="wb-ai-checklist">
+              {localBrief.checks.slice(0, 5).map((c) => <li key={c}>{c}</li>)}
+            </ul>
+          </div>
+        )}
+
+        <details className="wb-job-section is-fold" open={!liveAvailable}>
+          <summary><h3>Agent handoff prompt (Claude / Gemini / Codex)</h3></summary>
+          <pre className="wb-ai-prompt mono">{handoffPrompt}</pre>
+        </details>
+
+        <p className="wb-boundary">
+          {aiStatus?.claim_boundary || "AI replies are candidate engineering guidance only — never a substitute for simulation, rules, or physical bench proof."}
+        </p>
+      </div>
+    </aside>
+  );
+}

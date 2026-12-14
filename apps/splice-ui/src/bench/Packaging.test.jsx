@@ -152,6 +152,29 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
       pours: [],
     });
 
+    const snapMeasures = {
+      checkers_dec: {
+        question: "Real schematic bugs caught on unseen GitHub boards",
+        cases: 61,
+        repositories: 58,
+        captured: "2026-12-06",
+        rows: [
+          { name: "HS model read (AI netlist review + refutation)", caught: 29 },
+          { name: "KiCad ERC", caught: 13 },
+        ],
+        unique_model_catches: 16,
+        shipped_boards: { total: 33, clean: 26, upheld: 8 },
+        record: "examples/schematic_bug_benchmark/heldout3_benchmark_20261206.json",
+      },
+    };
+    const snapAiStatus = {
+      mode: "static",
+      provider_mode: "static_browser",
+      configured: false,
+      cost_model: "zero-backend browser scoper + copyable AI agent handoff",
+      claim_boundary: "Static showcase mode: local deterministic brief scoping and prompt handoff only.",
+    };
+
     vi.stubGlobal("fetch", vi.fn((url) => {
       if (String(url).includes("/v1/")) return Promise.reject(new Error("connection refused"));
       if (String(url).endsWith("/snapshot/jobs.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve(snapJobs) });
@@ -159,7 +182,8 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
       if (String(url).endsWith("/snapshot/tools.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
       if (String(url).endsWith("/snapshot/external_tools.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
       if (String(url).endsWith("/snapshot/spine.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ gates: [], steps: [] }) });
-      if (String(url).endsWith("/snapshot/measures.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+      if (String(url).endsWith("/snapshot/measures.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve(snapMeasures) });
+      if (String(url).endsWith("/snapshot/ai_status.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve(snapAiStatus) });
       if (String(url).endsWith("/snapshot/design_boards.json")) return Promise.resolve({ ok: true, json: () => Promise.resolve(snapBoards) });
       if (String(url).endsWith("/snapshot/design_boards/catsink-usbc-pd/design.json")) {
         return Promise.resolve({ ok: true, text: () => Promise.resolve(snapBoardDesign) });
@@ -169,9 +193,23 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
 
     const user = userEvent.setup();
     render(<Bench />);
-    await screen.findByTestId("job-view");
+    await screen.findByTestId("overview-view");
     expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector", "closed");
     expect(screen.getByRole("status")).toHaveTextContent("Static showcase");
+    expect(screen.getByText("29 / 61")).toBeInTheDocument();
+
+    // Overview brief scoper + AI Co-Engineer drawer
+    await user.click(screen.getByRole("button", { name: "3-pump industrial booster panel" }));
+    expect(screen.getByText("Industrial Panel & Closed-Loop Control")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Open in AI Co-Engineer/i }));
+    expect(await screen.findByTestId("ai-coengineer")).toBeInTheDocument();
+    expect(screen.getByText(/Agent handoff prompt/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close AI Co-Engineer" }));
+    expect(screen.queryByTestId("ai-coengineer")).not.toBeInTheDocument();
+
+    // Open Jobs tab -> static showcase checks
+    await user.click(screen.getByRole("tab", { name: "Jobs" }));
+    await screen.findByTestId("job-view");
     expect(screen.getByText(/not physically built/)).toBeInTheDocument();
 
     // Legacy backend-only screen links and empty Result tab stay hidden in static showcase
@@ -194,15 +232,17 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
     await user.click(screen.getByRole("button", { name: "Learn" }));
     expect(screen.getByText(/Learn mode keeps the full \d+-tool catalogue tucked away/)).toBeInTheDocument();
 
-    // Clicking a Design-loop board in Explorer opens Preflight with that board loaded
+    // Clicking a Design-loop board in Explorer opens Preflight with that board loaded and interactive diagram
     await user.click(screen.getByRole("listitem", { name: /Cat-Sink USB-C PD 3\.0 Sink/i }));
     expect(await screen.findByTestId("preflight-view")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Cat-Sink USB-C PD 3.0 Sink" })).toBeInTheDocument();
+    expect(screen.getByTestId("preflight-diagram")).toBeInTheDocument();
 
-    // Built-in USB-C fault sample runs locally with zero upload
+    // Built-in USB-C fault sample runs locally with zero upload and pins findings to diagram
     await user.click(screen.getByRole("button", { name: /USB-C sensor board/i }));
     expect(screen.getByText(/USB-C \/USB_CC1 has no 5.1 kΩ Rd pull-down/)).toBeInTheDocument();
     expect(screen.getAllByText(/Why this fails in hardware:/).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: /usbc_missing_rd.*\/USB_CC1/i }));
 
     // Epistemic copy invariant must hold across all new views too
     expect(document.body).not.toHaveTextContent(/build-ready|\bready\b|verified/i);

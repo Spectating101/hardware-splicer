@@ -147,6 +147,7 @@ function MeasureHeadline({ headline }) {
 }
 
 const MEASURE_SECTION_IDS = [
+  ["checkers_dec", "measure-checkers-dec"],
   ["checkers", "measure-checkers"],
   ["routers", "measure-routers"],
   ["predictions", "measure-predictions"],
@@ -205,8 +206,9 @@ export function MeasuresView({ measures, onSelectPlugin, pluginNames }) {
   const presentIds = measures ? MEASURE_SECTION_IDS.filter(([k]) => measures[k]).map(([, id]) => id) : [];
   useSectionSpy(presentIds, setActiveId);
   if (!measures) return <ViewEmpty text="Loading the measured records…" />;
-  const { checkers, routers, predictions } = measures;
+  const { checkers_dec: checkersDec, checkers, routers, predictions } = measures;
   const sections = [
+    checkersDec && { id: "measure-checkers-dec", title: "AI model read on unseen boards (6 Dec)" },
     checkers && { id: "measure-checkers", title: "Schematic checkers on held-out bugs" },
     routers && { id: "measure-routers", title: "Routers on designers' boards" },
     predictions && { id: "measure-predictions", title: "Prediction ledger" },
@@ -249,6 +251,37 @@ export function MeasuresView({ measures, onSelectPlugin, pluginNames }) {
           <h1>How HS performs against outside tools</h1>
           <p className="wb-measures-desc">Each section is a recorded run; numbers are shown as recorded.</p>
         </header>
+        {checkersDec && (
+          <section className="wb-measure" id="measure-checkers-dec">
+            <header>
+              <h2>AI model read on unseen boards (6 Dec)</h2>
+              <span className="mono wb-record">{checkersDec.record}</span>
+            </header>
+            <p className="wb-question">
+              {checkersDec.question}: {checkersDec.cases} cases across {checkersDec.repositories} repositories, captured {checkersDec.captured}.
+            </p>
+            <MeasureHeadline headline={checkersHeadline(checkersDec)} />
+            <table className="wb-table wb-bars">
+              <thead><tr><th scope="col">Checker</th><th scope="col" className="num">Caught</th><th scope="col"><span className="sr-only">Share</span></th></tr></thead>
+              <tbody>
+                {checkersDec.rows.map((r) => (
+                  <tr key={r.name} className={isHsRow(r.name) ? "is-hs" : r.name.startsWith("All") ? "is-all" : ""}>
+                    <th scope="row">{r.name}</th>
+                    <td className="num mono">{r.caught} / {checkersDec.cases}</td>
+                    <td className="bar"><span style={{ width: `${(100 * (r.caught ?? 0)) / (checkersDec.cases || 1)}%` }} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="wb-says">
+              {checkersDec.says} Unique AI catches missed by KiCad ERC, kicad-happy, and deterministic rules: <strong>{checkersDec.unique_model_catches}</strong>.
+              {checkersDec.shipped_boards && (
+                <> Across {checkersDec.shipped_boards.total} shipped open-source boards, {checkersDec.shipped_boards.clean} had zero upheld findings ({checkersDec.shipped_boards.upheld} upheld findings total).</>
+              )}
+            </p>
+            {checkersDec.limits && <p className="wb-boundary">{checkersDec.limits}</p>}
+          </section>
+        )}
         {checkers && (
           <section className="wb-measure" id="measure-checkers">
             <header>

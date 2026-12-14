@@ -138,6 +138,8 @@ describe("Workbench", () => {
       if (url.endsWith("/v1/bench/jobs")) return respond(JOBS);
       if (url.endsWith("/v1/bench/jobs/pump-alternation")) return respond(JOB_DETAIL);
       if (url.endsWith("/v1/bench/jobs/pump-alternation/traces")) return respond(TRACES);
+      if (url.endsWith("/v1/bench/design-boards")) return respond({ boards: [] });
+      if (url.endsWith("/v1/bench/ai-status")) return respond({ mode: "live", configured: true, cost_model: "flat-rate CLI" });
       if (url.endsWith("/v1/toolbelt/jobs/hs_trace_current") && init?.method === "POST") return respond(JOB);
       return Promise.reject(new Error(`unexpected ${url}`));
     }));
@@ -147,6 +149,7 @@ describe("Workbench", () => {
   it("opens on the client jobs: the request, its verdict, and the closed-loop process the suite ran", async () => {
     const user = userEvent.setup();
     render(<Bench />);
+    await user.click(await screen.findByRole("tab", { name: "Jobs" }));
     const view = await screen.findByTestId("job-view");
     expect(within(view).getByRole("heading", { name: JOBS.jobs[0].title })).toBeInTheDocument();
     expect(within(view).getByText("CONTROLLINO MINI")).toBeInTheDocument();
@@ -168,6 +171,7 @@ describe("Workbench", () => {
   it("reads a job's checks, rounds and parts from its records", async () => {
     const user = userEvent.setup();
     render(<Bench />);
+    await user.click(await screen.findByRole("tab", { name: "Jobs" }));
     await screen.findByTestId("job-view");
     await user.click(screen.getByRole("button", { name: /Checks/ }));
     expect(screen.getByText("1/2 pass")).toBeInTheDocument();

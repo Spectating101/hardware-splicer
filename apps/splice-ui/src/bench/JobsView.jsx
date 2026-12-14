@@ -103,7 +103,7 @@ export function useJob(name) {
  * process the acceptance suite ran, every check's verdict, and the parts, quote and documents the design ships.
  * Everything comes from the job's records; a scenario the records do not trace says so.
  */
-export function JobsView({ name, jobs, onSelectJob, mode = "audit" }) {
+export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJobChange }) {
   const { job, traces, error } = useJob(name);
   const [picked, setPicked] = useState(null);
   const [partsDriftPct, setPartsDriftPct] = useState(0);
@@ -113,6 +113,9 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit" }) {
     setPartsDriftPct(0);
     setContingencyPct(0);
   }, [name]);
+  useEffect(() => {
+    onJobChange?.(job);
+  }, [job, onJobChange]);
   const step = picked ?? (job?.traces ? "process" : "checks");
   const setStep = setPicked;
 
@@ -165,6 +168,19 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit" }) {
           >
             <Icon name="download" size={14} /> Export dossier
           </button>
+          {onAskAi && (
+            <button
+              type="button"
+              className="wb-btn is-primary"
+              onClick={() => onAskAi({
+                action: "review_job",
+                question: `Review ${job.title}: summarize what simulation covers, what hardware/pricing/PLC gaps remain open, and what to check next.`,
+              })}
+              title="Open this job in the AI Co-Engineer"
+            >
+              <Icon name="spark" size={14} /> Ask AI
+            </button>
+          )}
         </div>
       </header>
       <nav className="wb-job-rail" aria-label="Job sections">

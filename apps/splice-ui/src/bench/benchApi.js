@@ -180,3 +180,17 @@ export function runTool(name, args, signal) {
     signal,
   });
 }
+
+export const fetchAiStatus = (signal) => getJson("/v1/bench/ai-status", "ai_status.json", { signal });
+
+export async function askBenchAi({ question, action = "ask", context = null }, signal) {
+  if (isStaticSnapshot()) {
+    throw new Error("Static showcase mode: live Claude/Gemini CLI inference requires hs-serve locally. Use the generated scoper & agent prompt below.");
+  }
+  return getJsonRaw(`${API_BASE}/v1/bench/ai-assist`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ question, action, context }),
+    signal,
+  });
+}
