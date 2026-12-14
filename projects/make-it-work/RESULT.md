@@ -16,8 +16,8 @@ against broken variants of it, each of which the suite catches in the check that
 | 2-tonne electric lift, 1 m offset, 2 m stroke (NT$1,500,000) | 2, then 1 each after the overload and arm tests were added | 8/8 control scenarios; screw, motor, brake, mast, arms, welds, guides and anchors within limits | NT$1,180,000 (parts NT$318,930) | 6 of 6, plus 2 for overload and 3 for the arms |
 | Water-heater load-sharing panel, 6 x 4 kW, at most 2 at once (NT$120,000-150,000) | 4 (brief lacked the library path), then 2 | 3/3 program scenarios, 4/4 panel scenarios | NT$125,601 incl. tax (parts NT$35,620), 12 months warranty | 6 of 6 |
 | Horizontal 3-axis pick-and-place arm (NT$100,000) | 2, then 1 after the labour check was added | both start poses: 6 parts moved in 77 s, 25 mm from the column at worst, torque, bearings, repeatability 0.085 mm | NT$97,670 (parts NT$73,670) | 6 of 6 |
-| Three-pump alternating pressure panel, 3 x 2.2 kW (NT$30,000) | 5, then 3 after the controller input stage was modelled | 5/5 closed-loop process scenarios, 4/4 panel scenarios | NT$28,140 incl. tax (parts NT$17,200), 12 months warranty | 10 of 10 |
-| Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added | 5/5 closed-loop process scenarios, 4/4 panel scenarios | NT$78,158 incl. tax (parts NT$36,036), 12 months warranty | 11 of 11 |
+| Three-pump alternating pressure panel, 3 x 2.2 kW (NT$30,000) | 5, then 3 after the controller input stage was modelled, then 1 after the review | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$28,140 incl. tax (parts NT$17,200), 12 months warranty | 10 of 10 |
+| Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added, then 2, 3 (placement) and 3 after two reviews | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$96,912 incl. tax (parts NT$53,897, 64 h), 12 months warranty | 11 of 11, then 7, then 9 |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
 
@@ -162,7 +162,7 @@ quote at NT$41,895, over the client's budget. It then moved to CHINT switchgear 
 at NT$900, NC1 contactors at NT$600, NB1 breakers) and a Jetec transmitter, and scaled the firmware to the
 CONTROLLINO's 26.4 V input. On the last round it restored the 16 h of labour it had cut to fit the budget.
 
-The final design passes 5/5 program scenarios (3.53–4.52 bar on the working day, starts 4/4/3 on the light day) and
+The first final design passed 5/5 program scenarios (3.53–4.52 bar on the working day, starts 4/4/3 on the light day) and
 4/4 panel scenarios. Quote NT$28,140 including tax: parts NT$17,200 and 16 h of labour, 12 months warranty.
 
 Economic finding: the client's NT$30,000 holds only with lower-cost switchgear. On Schneider the same panel costs about
@@ -215,11 +215,12 @@ became a permanent check, and the design was re-run against both:
   design failed: false alarm at 1 s, START refused, no hydrogen. The designer then diagnosed it correctly (it computed
   that the 30.5 wt% transmitter read as 22.8 wt%), rescaled to 10 V, and the design passed in round 3.
 
-The final design passes 5/5 process scenarios and 4/4 panel scenarios:
+That first design passed the first suite's 5/5 process scenarios and 4/4 panel scenarios (the later rounds below
+replace it):
 
 - temperature at most 79.1 °C when the cooling water fails;
 - hydrogen 8.19 bar at most, oxygen within 0.06 bar of it;
-- 100% of the set hydrogen delivered at each load.
+- 99 to 100% of the set hydrogen delivered at each load.
 
 The hardware: an M-Duino 21+, Shihlin breakers and contactors, Omron safety relays, a TEND emergency stop and an ICP
 DAS PWM-to-0-10 V converter for the rectifier set point. Quote NT$78,158 including tax (parts NT$36,036, 64 h of
@@ -267,6 +268,38 @@ as stacked lanes against the suite's bands and limits, every verdict, and the ki
 lanes' cursor to its moment. Verdicts and traces carry a fingerprint of the suite that produced them; the view marks
 any that predate the current suite.
 
+## Third suite round: hydrogen, after a review of the passing design (14 Dec)
+
+Gemini 4 Hydrogen (Neon's web lane timed out) read the passing design, its firmware, the suite and screenshots of the
+workbench. Each claim was checked against the files before acting on it. Confirmed and now tested:
+
+- the hydrogen-in-oxygen analyser's broken wire read as 0%, a safe value; the firmware checked six of seven inputs;
+- after `SET LOAD 10` the controller replied `LOAD 10` and ran 30%;
+- the low-low level started a 50 s ramp-down instead of a trip;
+- after a power failure, `START` threw both vents wide open at 8 bar;
+- the door Start and Stop buttons were in the parts list and wired to nothing;
+- four 0-10 V signals (rectifier set point and three valves) and a one-channel converter;
+- the over-temperature thermostat sat on the skid, inside the hazardous area, without Ex certification;
+- the panel's detector and over-temperature cut-outs released by themselves when the contact reclosed.
+
+The suite gained seven process scenarios (each transmitter's wire breaking, a diaphragm letting hydrogen through 25
+times faster, an electrolyte leak, a power failure and restart, the door buttons) and two panel scenarios (the
+latches), and now cross-checks the converter channels and the Ex marking of skid parts against the parts list. The
+reference design passes all 23; nine broken copies of it are each caught by the check written for them. Two rules
+were narrowed after the reference exposed them: the load reply is judged only on a warm, steady stack, and the
+oxygen transmitter's broken wire was dropped (with no valve sizes in the brief, no controller can hold the two sides
+within 0.3 bar while venting blind; it is listed below as untested).
+
+HS's loop passed in three rounds. Round 1 failed 14 checks; round 2 failed only the budget (NT$100,855, over by
+NT$855, after adding the converter and a certified JUMO exTHERM-AT thermostat at NT$22,500); round 3 met it at
+NT$96,912, partly by repricing parts (the M-Duino from NT$11,500 to NT$9,975), which it says it checked against
+RS Components Taiwan. The designer has no web access, so those prices are its claims. A later fix to the plant (the
+leak stopped draining at an empty gauge, not at -191%) changed the suite, and the loop's re-check passed the same
+design under it.
+
+In the workbench, rounds judged by an earlier suite are now marked, a re-check is shown apart from the design
+rounds, measured values read as words, on/off lanes come first, and each lane's limit is labelled.
+
 ## What the simulations do not cover
 
 - Prices come from the designer and are spot-checked only (for example, Mean Well RSP-750-12 near NT$4,000 to
@@ -292,4 +325,8 @@ any that predate the current suite.
 - The hydrogen job's process runs about 40 times faster than the real skid, and the firmware's process timings are
   tuned to that, for example its 7 s check that water is arriving. `params.md` exposes them, but they must be retuned
   on the skid; the current ramp limit (2%/s) and the depressurisation limit (0.5 bar/s) are not scaled.
+- The hydrogen control's untested points: no watchdog (the simulator cannot hang the chip), no trip on the
+  hydrogen-oxygen pressure difference itself (the design trims it with the vents), a stuck valve, the oxygen pressure
+  transmitter's broken wire, a purge timed rather than measured, a hydrogen-in-oxygen reading held just under the
+  limit by load changes, and `RESET` accepted while the concentration is out of range or no water arrives.
 - Nothing has been built or tested on a bench.
