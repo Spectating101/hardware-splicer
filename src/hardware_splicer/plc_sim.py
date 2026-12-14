@@ -160,6 +160,29 @@ def _index(n: str) -> int:
     return parts[0] * 8 + parts[1] if len(parts) == 2 else parts[0]
 
 
+def latch_failures(plc: dict[str, Any], registers: dict[str, Any], keep: dict[str, str]) -> tuple[list[str], str]:
+    """Each memory word in ``keep`` ({name: "%MW.."}) must survive a power cut on the real PLC: the design names the
+    PLC register it lives in (``registers[name]``, e.g. "D408") and that register must be in the PLC's latched area.
+    Returns (failures, note); the note says when the catalogue cannot check this PLC."""
+    out, latch = [], plc.get("latched_registers")
+    for name, word in keep.items():
+        reg = str((registers or {}).get(name) or "")
+        m = re.fullmatch(r"([A-Z]+)(\d+)", reg.upper())
+        if not m:
+            out.append(f"controller.hmi_registers.{name}: name the PLC register {word} lives in (such as D408), so the "
+                       f"panel's value is kept through a power cut on the real PLC")
+        elif latch:
+            n = int(m.group(2))
+            if m.group(1) != latch["prefix"] or not any(lo <= n <= hi for lo, hi in latch["ranges"]):
+                spans = ", ".join(f"{latch['prefix']}{lo}-{latch['prefix']}{hi}" for lo, hi in latch["ranges"])
+                fixed = " (fixed: the programming software cannot move it)" if not latch.get("settable") else ""
+                out.append(f"controller.hmi_registers.{name}: {reg} is not latched on the {plc['part_number']}, so "
+                           f"{word} would lose the operator's setting at every power cut; its latched registers are "
+                           f"{spans}{fixed}")
+    note = "" if latch else f"the {plc['part_number']}'s latched registers are not in HS's catalogue: unchecked"
+    return out, note
+
+
 def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     base = Path(base or ".")
     problems: list[str] = []

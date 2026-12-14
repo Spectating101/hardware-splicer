@@ -137,3 +137,16 @@ def test_the_standard_maths_functions_link(tmp_path):
     r = plc_sim.simulate(spec, tmp_path)
     assert r["ok"], r["problems"]
     assert any(m.get("MW1") in (151, 152) for _, m in r["memory"])    # 101 * 1.5, rounded
+
+
+def test_a_panel_setting_must_live_in_a_latched_register():
+    delta = plc_sim.controller("delta_dvp20ex200r")
+    keep = {"load_set": "%MW1"}
+    assert plc_sim.latch_failures(delta, {"load_set": "D408"}, keep) == ([], "")
+    assert plc_sim.latch_failures(delta, {"load_set": "d2000"}, keep) == ([], "")
+    fails, _ = plc_sim.latch_failures(delta, {"load_set": "D1"}, keep)
+    assert "D1 is not latched" in fails[0] and "D408-D599" in fails[0]
+    fails, _ = plc_sim.latch_failures(delta, {}, keep)
+    assert "name the PLC register" in fails[0]
+    fails, note = plc_sim.latch_failures(plc_sim.controller("mitsubishi_fx5u_32mr_es"), {"load_set": "D1"}, keep)
+    assert fails == [] and "unchecked" in note
