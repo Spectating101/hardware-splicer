@@ -9,12 +9,12 @@
 5. Confirm `V0` is bonded to `PE` at the earth bus bar, and pump motor frames and cable shields (panel end only) are earthed.
 6. With all breakers OFF, measure phase-to-phase and phase-to-PE insulation resistance (`>= 1 MΩ` at 500 VDC).
 
-## 2. Pressure Tank Precharge Setup (2.2 bar)
+## 2. Pressure Tank Precharge Setup (1.4 bar)
 
 1. Close the pump isolation valves and open a header drain valve so header water pressure reads **0.0 bar** on the mechanical gauge.
 2. Remove the Schrader air valve cap on the top/end of the **100 L diaphragm pressure tank**.
 3. Measure the tank air precharge pressure with a calibrated tire/air gauge.
-4. Charge (with oil-free air or nitrogen) or bleed until the precharge stabilizes at **`2.2 bar` (`220 kPa` / `32 psi`)**.
+4. Charge (with oil-free air or nitrogen) or bleed until the precharge stabilizes at **`1.4 bar` (`140 kPa` / `20 psi`)**.
 5. Replace the valve cap tightly and close the header drain valve.
 
 ## 3. Initial Power-Up & Cold-Check (Motors Isolated)
@@ -38,11 +38,11 @@
 ## 5. Closed-Loop Functional Acceptance Tests
 
 1. **Header Pressurization & Hold (4.0 bar default)**:
-   - Open machine supply valve to light flow (`~1–2 m³/h`). Confirm lead pump starts, fills header & tank up to `4.45 bar` (`4.0 + 0.45 bar`) and stops, holding pressure within `3.2–4.8 bar` (never exceeding `5.0 bar`).
+   - Open machine supply valve to light flow (`~1–2 m³/h`). Confirm lead pump starts, fills header & tank up to `4.62 bar` (`4.0 + 0.62 bar`) and stops, holding pressure within `3.2–4.8 bar` (never exceeding `5.0 bar`).
 2. **Multi-Pump Staging & Rotation**:
-   - Step machine demand up (`6 -> 12 -> 16 m³/h`). Verify 2nd and 3rd pumps cut in at `3.50 bar` and `3.38 bar` with **`>= 2.2 s` stagger** between starts.
+   - Step machine demand up (`6 -> 12 -> 16 m³/h`). Verify 2nd and 3rd pumps cut in at `3.43 bar` and `3.35 bar` with **`>= 2.2 s` stagger** between starts.
    - Maintain `~1.5 m³/h` light demand through at least 6 cycles: verify pumps alternate in sequence `1 -> 2 -> 3 -> 1 -> 2 -> 3` and no pump restarts within **`60 s`** of its previous start.
-   - Close machine valve (`0 m³/h`): verify all pumps stop cleanly by `4.45 bar` without exceeding `4.80 bar`.
+   - Close machine valve (`0 m³/h`): verify all pumps stop cleanly by `4.62 bar` without exceeding `4.80 bar`.
 3. **Motor Breaker Trip Fault**:
    - While running at medium/high demand, trip `MPCB2` manually (test button). Verify:
      - `KM2` drops out immediately,

@@ -31,7 +31,7 @@
     "volts_at_0_bar": 1.0,
     "volts_per_bar": 0.4
   },
-  "tank_precharge_bar": 2.2,
+  "tank_precharge_bar": 1.4,
   "bom": [
     {
       "part": "PLC (100-240 VAC, 8 DI 24 VDC, 6 Relay DO, 4 AI)",
@@ -195,7 +195,7 @@
     "assumptions": [
       "Plant supply is 220 V 3-phase 60 Hz with upstream feeder protection rated at 50 A.",
       "Three fixed-speed 2.2 kW (3 HP) 220 V 3-phase multistage centrifugal pumps in parallel (~8.5 A FLC, ~51 A starting current < 1 s, 60 m shutoff head, 12 m3/h at zero head).",
-      "Existing 100 L diaphragm pressure tank on header; air precharge to be set to 2.2 bar during commissioning.",
+      "Existing 100 L diaphragm pressure tank on header; air precharge to be set to 1.4 bar during commissioning.",
       "Machine demand is 0 to 16 m3/h at 4.0 bar default setpoint; allowable pressure band is setpoint +/- 0.8 bar and never above 5.0 bar.",
       "Supply tank float switch closes when water level is adequate and opens on low water."
     ],

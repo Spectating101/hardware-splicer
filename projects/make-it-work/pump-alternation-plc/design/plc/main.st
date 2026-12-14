@@ -72,6 +72,7 @@ PROGRAM main
     set_cbar     : INT;
     p_set        : REAL;
     p_bar        : REAL;
+    p_prev       : REAL;
 
     p_h0         : REAL;
     p_h1         : REAL;
@@ -86,6 +87,7 @@ PROGRAM main
     dp_2s        : REAL;
     dp_1s        : REAL;
     t_sample     : TON;
+    t_start_ok   : TON;
 
     (* Staging thresholds *)
     p_on_1       : REAL;
@@ -105,9 +107,9 @@ PROGRAM main
     rising_ok    : BOOL;
     rising_fast  : BOOL;
     max_age      : REAL;
-    max_cool     : REAL;
     stop_pick    : INT;
     sens_bad_now : BOOL;
+    p_jump_bad   : BOOL;
   END_VAR
 
   (* 1. Convert pressure analog input: 4-20 mA on 250 ohm -> 1-5 V -> 200-1000 counts for 0-10 bar *)
@@ -117,6 +119,7 @@ PROGRAM main
   IF NOT init_done THEN
     init_done := TRUE;
     lead_idx := 0;
+    p_prev := p_bar;
     p_h0 := p_bar;
     p_h1 := p_bar;
     p_h2 := p_bar;
@@ -162,28 +165,39 @@ PROGRAM main
   p_set := INT_TO_REAL(set_cbar) / 100.0;
 
   (* 4. Staging thresholds relative to p_set, hard-capped below 5.0 bar *)
-  p_on_1 := p_set - 0.35;
-  p_on_2 := p_set - 0.50;
-  p_on_3 := p_set - 0.62;
-
-  p_off_3 := p_set + 0.25;
-  IF p_off_3 > 4.65 THEN
-    p_off_3 := 4.65;
+  p_off_3 := p_set + 0.30;
+  IF p_off_3 > 4.62 THEN
+    p_off_3 := 4.62;
   END_IF;
 
-  p_off_2 := p_set + 0.35;
-  IF p_off_2 > 4.70 THEN
-    p_off_2 := 4.70;
+  p_off_2 := p_set + 0.45;
+  IF p_off_2 > 4.68 THEN
+    p_off_2 := 4.68;
   END_IF;
 
-  p_off_1 := p_set + 0.45;
-  IF p_off_1 > 4.75 THEN
-    p_off_1 := 4.75;
+  p_off_1 := p_set + 0.62;
+  IF p_off_1 > 4.76 THEN
+    p_off_1 := 4.76;
   END_IF;
 
-  p_emerg_hi := p_set + 0.65;
-  IF p_emerg_hi > 4.85 THEN
-    p_emerg_hi := 4.85;
+  p_emerg_hi := p_set + 0.68;
+  IF p_emerg_hi > 4.82 THEN
+    p_emerg_hi := 4.82;
+  END_IF;
+
+  p_on_1 := p_set - 0.43;
+  IF p_on_1 > (p_off_1 - 0.78) THEN
+    p_on_1 := p_off_1 - 0.78;
+  END_IF;
+
+  p_on_2 := p_on_1 - 0.14;
+  IF p_on_2 < (p_set - 0.58) THEN
+    p_on_2 := p_set - 0.58;
+  END_IF;
+
+  p_on_3 := p_on_1 - 0.24;
+  IF p_on_3 < (p_set - 0.65) THEN
+    p_on_3 := p_set - 0.65;
   END_IF;
 
   (* 5. Fault monitoring & debouncing *)
@@ -232,35 +246,54 @@ PROGRAM main
     low_water := FALSE;
   END_IF;
 
-  (* 5c. Pressure sensor fault: < 3 mA (150 counts) or > 21 mA (1050 counts) *)
+  (* 5c. Pressure sensor fault: < 3 mA (150 counts) or > 21 mA (1050 counts), plus 1-scan step guard *)
   sens_bad_now := (pressure_raw < 150) OR (pressure_raw > 1050);
-  t_sens_bad(IN := sens_bad_now, PT := T#300ms);
+  p_jump_bad := ((p_bar - p_prev) > 0.25) OR ((p_prev - p_bar) > 0.25);
+  IF NOT sens_bad_now THEN
+    p_prev := p_bar;
+  END_IF;
+
+  t_sens_bad(IN := sens_bad_now, PT := T#200ms);
   t_sens_ok(IN := NOT sens_bad_now, PT := T#1000ms);
   IF t_sens_bad.Q THEN
     sensor_fault := TRUE;
   ELSIF t_sens_ok.Q THEN
+    IF sensor_fault THEN
+      p_h0 := p_bar;
+      p_h1 := p_bar;
+      p_h2 := p_bar;
+      p_h3 := p_bar;
+      p_h4 := p_bar;
+      p_h5 := p_bar;
+      p_h6 := p_bar;
+      p_h7 := p_bar;
+      p_h8 := p_bar;
+      p_h9 := p_bar;
+    END_IF;
     sensor_fault := FALSE;
   END_IF;
 
-  (* 6. Pressure trend sampling every 200 ms (continuous 1 s and 2 s lookback) *)
-  t_sample(IN := TRUE, PT := T#200ms);
-  IF t_sample.Q THEN
-    p_h9 := p_h8;
-    p_h8 := p_h7;
-    p_h7 := p_h6;
-    p_h6 := p_h5;
-    p_h5 := p_h4;
-    p_h4 := p_h3;
-    p_h3 := p_h2;
-    p_h2 := p_h1;
-    p_h1 := p_h0;
-    p_h0 := p_bar;
-    t_sample(IN := FALSE, PT := T#200ms);
+  (* 6. Pressure trend sampling every 200 ms (freeze during invalid/step-jump readings) *)
+  IF (NOT sens_bad_now) AND (NOT p_jump_bad) AND (NOT sensor_fault) THEN
+    t_sample(IN := TRUE, PT := T#200ms);
+    IF t_sample.Q THEN
+      p_h9 := p_h8;
+      p_h8 := p_h7;
+      p_h7 := p_h6;
+      p_h6 := p_h5;
+      p_h5 := p_h4;
+      p_h4 := p_h3;
+      p_h3 := p_h2;
+      p_h2 := p_h1;
+      p_h1 := p_h0;
+      p_h0 := p_bar;
+      t_sample(IN := FALSE, PT := T#200ms);
+    END_IF;
   END_IF;
   dp_2s := p_bar - p_h9;
   dp_1s := p_bar - p_h4;
-  rising_ok := (dp_2s >= 0.04) AND (dp_1s >= 0.01);
-  rising_fast := (dp_2s >= 0.09) AND (dp_1s >= 0.03);
+  rising_ok := (dp_1s >= 0.015) OR ((dp_2s >= 0.04) AND (dp_1s >= 0.005));
+  rising_fast := (dp_1s >= 0.04) OR ((dp_2s >= 0.09) AND (dp_1s >= 0.02));
 
   (* 7. Update pump protection & gap timers (reset TON immediately when Q fires) *)
   t_stagger(IN := stagger_busy, PT := T#2200ms);
@@ -294,12 +327,13 @@ PROGRAM main
   END_IF;
 
   (* 8. Main pump staging & alternation logic *)
+  ok_to_add := FALSE;
   IF low_water OR sensor_fault THEN
     (* Stop all pumps immediately on dry-run risk or invalid pressure *)
     cmd_1 := FALSE;
     cmd_2 := FALSE;
     cmd_3 := FALSE;
-  ELSE
+  ELSIF (NOT sens_bad_now) AND (NOT p_jump_bad) THEN
     (* Count running pumps *)
     run_cnt := 0;
     IF cmd_1 THEN
@@ -350,87 +384,72 @@ PROGRAM main
         stop_busy := TRUE;
       END_IF;
 
-    (* Check if another pump should be started *)
+    (* Check if another pump should be started (valid pressure, not in stagger) *)
     ELSIF NOT stagger_busy THEN
-      ok_to_add := FALSE;
       IF (run_cnt = 0) AND (p_bar < p_on_1) THEN
         ok_to_add := TRUE;
-      ELSIF (run_cnt = 1) AND (p_bar < p_on_2) AND ((NOT rising_ok) OR ((p_bar < (p_set - 0.68)) AND (NOT rising_fast))) THEN
+      ELSIF (run_cnt = 1) AND (p_bar < p_on_2) AND ((NOT rising_ok) OR ((p_bar < (p_set - 0.65)) AND (NOT rising_fast))) THEN
         ok_to_add := TRUE;
-      ELSIF (run_cnt = 2) AND (p_bar < p_on_3) AND ((NOT rising_ok) OR ((p_bar < (p_set - 0.68)) AND (NOT rising_fast))) THEN
+      ELSIF (run_cnt = 2) AND (p_bar < p_on_3) AND ((NOT rising_ok) OR ((p_bar < (p_set - 0.65)) AND (NOT rising_fast))) THEN
         ok_to_add := TRUE;
       END_IF;
+    END_IF;
+  END_IF;
 
-      IF ok_to_add THEN
-        pick := -1;
-        (* Pass 1: prefer an available pump whose 61 s start cooldown has expired *)
-        FOR i := 0 TO 2 DO
-          cand := (lead_idx + i) MOD 3;
-          IF cand = 0 THEN
-            IF (NOT cmd_1) AND (NOT tripped_1) AND (NOT lock_1) THEN
-              pick := 0;
-              EXIT;
-            END_IF;
-          ELSIF cand = 1 THEN
-            IF (NOT cmd_2) AND (NOT tripped_2) AND (NOT lock_2) THEN
-              pick := 1;
-              EXIT;
-            END_IF;
-          ELSE
-            IF (NOT cmd_3) AND (NOT tripped_3) AND (NOT lock_3) THEN
-              pick := 2;
-              EXIT;
-            END_IF;
-          END_IF;
-        END_FOR;
-
-        (* Pass 2: if all healthy stopped pumps are in cooldown and pressure is low, *)
-        (* override cooldown on the pump started longest ago to protect header pressure *)
-        IF (pick = -1) AND (p_bar < (p_set - 0.45)) THEN
-          max_cool := -1.0;
-          FOR i := 0 TO 2 DO
-            cand := (lead_idx + i) MOD 3;
-            IF cand = 0 THEN
-              IF (NOT cmd_1) AND (NOT tripped_1) AND (since_start_1 > max_cool) THEN
-                max_cool := since_start_1;
-                pick := 0;
-              END_IF;
-            ELSIF cand = 1 THEN
-              IF (NOT cmd_2) AND (NOT tripped_2) AND (since_start_2 > max_cool) THEN
-                max_cool := since_start_2;
-                pick := 1;
-              END_IF;
-            ELSE
-              IF (NOT cmd_3) AND (NOT tripped_3) AND (since_start_3 > max_cool) THEN
-                max_cool := since_start_3;
-                pick := 2;
-              END_IF;
-            END_IF;
-          END_FOR;
+  (* Require 100 ms continuous valid low-pressure confirmation before starting a pump *)
+  t_start_ok(IN := ok_to_add, PT := T#100ms);
+  IF t_start_ok.Q THEN
+    pick := -1;
+    (* Strict 61 s start cooldown: never restart a pump within 60 s of its last start *)
+    FOR i := 0 TO 2 DO
+      cand := (lead_idx + i) MOD 3;
+      IF cand = 0 THEN
+        IF (NOT cmd_1) AND (NOT tripped_1) AND (NOT lock_1) AND (since_start_1 >= 60.5) THEN
+          pick := 0;
+          EXIT;
         END_IF;
-
-        IF pick = 0 THEN
-          cmd_1 := TRUE;
-          t_lock_1(IN := FALSE, PT := T#61s);
-          lock_1 := TRUE;
-          since_start_1 := 0.0;
-          stagger_busy := TRUE;
-          lead_idx := 1;
-        ELSIF pick = 1 THEN
-          cmd_2 := TRUE;
-          t_lock_2(IN := FALSE, PT := T#61s);
-          lock_2 := TRUE;
-          since_start_2 := 0.0;
-          stagger_busy := TRUE;
-          lead_idx := 2;
-        ELSIF pick = 2 THEN
-          cmd_3 := TRUE;
-          t_lock_3(IN := FALSE, PT := T#61s);
-          lock_3 := TRUE;
-          since_start_3 := 0.0;
-          stagger_busy := TRUE;
-          lead_idx := 0;
+      ELSIF cand = 1 THEN
+        IF (NOT cmd_2) AND (NOT tripped_2) AND (NOT lock_2) AND (since_start_2 >= 60.5) THEN
+          pick := 1;
+          EXIT;
         END_IF;
+      ELSE
+        IF (NOT cmd_3) AND (NOT tripped_3) AND (NOT lock_3) AND (since_start_3 >= 60.5) THEN
+          pick := 2;
+          EXIT;
+        END_IF;
+      END_IF;
+    END_FOR;
+
+    IF pick = 0 THEN
+      cmd_1 := TRUE;
+      t_lock_1(IN := FALSE, PT := T#61s);
+      lock_1 := TRUE;
+      since_start_1 := 0.0;
+      stagger_busy := TRUE;
+      t_start_ok(IN := FALSE, PT := T#100ms);
+      IF run_cnt = 0 THEN
+        lead_idx := 1;
+      END_IF;
+    ELSIF pick = 1 THEN
+      cmd_2 := TRUE;
+      t_lock_2(IN := FALSE, PT := T#61s);
+      lock_2 := TRUE;
+      since_start_2 := 0.0;
+      stagger_busy := TRUE;
+      t_start_ok(IN := FALSE, PT := T#100ms);
+      IF run_cnt = 0 THEN
+        lead_idx := 2;
+      END_IF;
+    ELSIF pick = 2 THEN
+      cmd_3 := TRUE;
+      t_lock_3(IN := FALSE, PT := T#61s);
+      lock_3 := TRUE;
+      since_start_3 := 0.0;
+      stagger_busy := TRUE;
+      t_start_ok(IN := FALSE, PT := T#100ms);
+      IF run_cnt = 0 THEN
+        lead_idx := 0;
       END_IF;
     END_IF;
   END_IF;
