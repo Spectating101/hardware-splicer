@@ -9,12 +9,16 @@ The spec mirrors ``firmware_sim``'s plant link::
 
     {"program": "plc/main.st", "controller": "mitsubishi_fx5u_32mr", "seconds": 300.0,
      "power_cuts": [170.0], "hmi": [[100.0, "MW0", 300]],
+     "modules": [],
      "plant": {"dt_s": 0.02, "model": obj,
-               "outputs": {"pump1": "%QX0.0"}, "analog": {"pressure": "%IW0"}, "digital": {"ok1": "%IX0.0"}}}
+               "outputs": {"pump1": "%QX0.0", "valve": "%QW0"}, "analog": {"pressure": "%IW0"},
+               "digital": {"ok1": "%IX0.0"}}}
 
-Every ``dt_s`` HS calls ``obj.step(t, {"pump1": 0 or 1})`` and ``obj`` answers ``{"analog": {name: volts},
+Every ``dt_s`` HS calls ``obj.step(t, {"pump1": 0 or 1, "valve": volts})`` and ``obj`` answers ``{"analog": {name: volts},
 "digital": {name: 0 or 1}}``. An analog input reads as the catalogue says the PLC's input does (the FX5U's built-in
-input reads 0-10 V as 0-4000, clipped; the Delta DVP20EX200R's reads -10 to +10 V as -2000 to +2000). ``hmi`` writes a value into a memory word at a time, as an operator panel
+input reads 0-10 V as 0-4000, clipped; the Delta DVP20EX200R's reads -10 to +10 V as -2000 to +2000). ``modules``
+lists the expansion modules fitted, in order; their analog channels are numbered after the CPU's own (``%IW4`` is
+the first module input on a four-input CPU). ``hmi`` writes a value into a memory word at a time, as an operator panel
 would. A power cut restarts the PLC from cold: memory words and bits (%M) are kept, as in a latched area; everything
 else, outputs included, starts over. ``memory`` in the result logs each %M variable whenever it changes.
 
@@ -126,6 +130,36 @@ class _Plc:
             self.p.kill()
 
 
+def module(catalog_id: str) -> dict[str, Any] | None:
+    return json.loads(CONTROLLERS.read_text(encoding="utf-8")).get("plc_modules", {}).get(str(catalog_id))
+
+
+def channels(plc: dict[str, Any], modules: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
+    """Every analog channel of one kind (``analog_in`` or ``analog_out``): the CPU's own, then each module's in order."""
+    out = []
+    for unit in [plc, *modules]:
+        block = unit.get(kind)
+        if block:
+            out += [block] * int(block["count"])
+    return out
+
+
+def _counts(v: float, ch: dict[str, Any]) -> int:
+    vlo, vhi, clo, chi = (float(ch[k]) for k in ("v_min", "v_max", "counts_min", "counts_max"))
+    lo, hi = ch.get("clip_counts") or (clo, chi)
+    return int(max(lo, min(hi, round(clo + (v - vlo) / (vhi - vlo) * (chi - clo)))))
+
+
+def _volts(c: float, ch: dict[str, Any]) -> float:
+    vlo, vhi, clo, chi = (float(ch[k]) for k in ("v_min", "v_max", "counts_min", "counts_max"))
+    return max(vlo, min(vhi, vlo + (c - clo) / (chi - clo) * (vhi - vlo)))
+
+
+def _index(n: str) -> int:
+    parts = [int(x) for x in re.findall(r"\d+", n)]
+    return parts[0] * 8 + parts[1] if len(parts) == 2 else parts[0]
+
+
 def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     base = Path(base or ".")
     problems: list[str] = []
@@ -135,32 +169,42 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     plc = controller(spec.get("controller", ""))
     if plc is None:
         return {"ok": False, "problems": [f"controller {spec.get('controller')!r} is not a PLC in HS's catalogue"]}
+    mods = []
+    for mid in spec.get("modules") or []:
+        m = module(mid)
+        if m is None or spec.get("controller") not in m.get("fits", []):
+            problems.append(f"module {mid!r} is not an expansion module for {spec.get('controller')} in HS's catalogue")
+        else:
+            mods.append(m)
+    ain, aout = channels(plc, mods, "analog_in"), channels(plc, mods, "analog_out")
     link = spec.get("plant") or {}
     names: dict[str, dict[str, str]] = {}
-    for group, prefix in (("outputs", "Q"), ("analog", "I"), ("digital", "I")):
+    for group, prefix, kinds in (("outputs", "Q", "XW"), ("analog", "I", "W"), ("digital", "I", "X")):
         names[group] = {}
         for k, loc in (link.get(group) or {}).items():
             n = location_name(loc)
-            want = "W" if group == "analog" else "X"
-            if n is None or n[0] != prefix or (group != "outputs" and n[1] != want):
-                problems.append(f"plant.{group}.{k}: {loc!r} is not a {prefix}{want if group != 'outputs' else ''} "
-                                f"address like %{prefix}{'W0' if group == 'analog' else 'X0.0'}")
+            if n is None or n[0] != prefix or n[1] not in kinds:
+                problems.append(f"plant.{group}.{k}: {loc!r} is not a {' or '.join('%' + prefix + x for x in kinds)} "
+                                f"address")
                 continue
             names[group][k] = n
-    for group, kind in (("outputs", "digital_out"), ("digital", "digital_in"), ("analog", "analog_in")):
+    for group, n_kind in (("outputs", None), ("digital", "digital_in"), ("analog", None)):
         for k, n in names[group].items():
-            parts = [int(x) for x in re.findall(r"\d+", n)]
-            index = parts[0] * 8 + parts[1] if len(parts) == 2 else parts[0]
-            if index >= plc[kind]["count"]:
-                problems.append(f"plant.{group}.{k}: {n} is beyond the {plc[kind]['count']} {kind.replace('_', ' ')} "
-                                f"points of {spec.get('controller')} ({plc[kind]['terminals']})")
+            if n[1] == "X":
+                block = plc["digital_out" if n[0] == "Q" else "digital_in"]
+                have, what = int(block["count"]), block["terminals"]
+            else:
+                have = len(aout if n[0] == "Q" else ain)
+                what = "the CPU's analog channels, then its modules'"
+            if _index(n) >= have:
+                kind = {"QX": "digital out", "IX": "digital in", "QW": "analog out", "IW": "analog in"}[n[:2]]
+                problems.append(f"plant.{group}.{k}: {n} is beyond the {have} {kind} points of "
+                                f"{spec.get('controller')}{' with its modules' if mods else ''} ({what})")
     if problems:
         return {"ok": False, "problems": problems}
     exe, problems = build(program)
     if exe is None:
         return {"ok": False, "problems": problems}
-    ai = plc["analog_in"]
-    vlo, vhi, clo, chi = (float(ai[k]) for k in ("v_min", "v_max", "counts_min", "counts_max"))
     dt, seconds, model = float(link["dt_s"]), float(spec["seconds"]), link["model"]
     cuts = sorted(float(t) for t in spec.get("power_cuts") or [])
     hmi = sorted((float(t), location_name(loc) or str(loc), v) for t, loc, v in spec.get("hmi") or [])
@@ -175,13 +219,14 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
             while cuts and cuts[0] <= t:
                 cuts.pop(0)
                 out = proc.ask("P")
-            outs = {name: out.get(loc, 0.0) for name, loc in names["outputs"].items()}
+            outs = {}
+            for name, loc in names["outputs"].items():   # a relay output as 0 or 1, an analog output in volts
+                outs[name] = out.get(loc, 0.0) if loc[1] == "X" else _volts(out.get(loc, 0.0), aout[_index(loc)])
             seen = model.step(t, outs)
             sets = []
             for name, loc in names["analog"].items():
                 v = float((seen.get("analog") or {}).get(name, 0.0))
-                raw = clo + (v - vlo) / (vhi - vlo) * (chi - clo)
-                sets.append(f"{loc}={max(clo, min(chi, round(raw))):.0f}")
+                sets.append(f"{loc}={_counts(v, ain[_index(loc)])}")
             for name, loc in names["digital"].items():
                 sets.append(f"{loc}={1 if (seen.get('digital') or {}).get(name) else 0}")
             while hmi and hmi[0][0] <= t:

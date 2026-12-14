@@ -106,3 +106,25 @@ def test_a_bipolar_analog_input_reads_as_the_catalogue_says(tmp_path):
     assert 2.9 < start - first_low < 3.2
     spec["plant"]["outputs"] = {"pump": "%QX0.6"}                 # Y0-Y5 only
     assert "beyond the 6" in plc_sim.simulate(spec, tmp_path)["problems"][0]
+
+
+def test_a_module_adds_analog_channels_after_the_cpus_own(tmp_path):
+    text = FILL.replace("level AT %IW0 : INT;", "level AT %IW4 : INT;").replace(
+        "pump AT %QX0.0 : BOOL;", "pump AT %QX0.0 : BOOL;\n    gauge AT %QW2 : INT;").replace(
+        "in_use := setpoint;", "in_use := setpoint; gauge := level;")
+    spec, tank = _spec(tmp_path, text, hmi=[[0.0, "%MW0", 12800]])   # 4 V on the module's +-32000 scale
+    spec.update(controller="delta_dvp20ex200r", modules=["delta_dvp06xa_e2"])
+    spec["plant"]["analog"] = {"level": "%IW4"}
+    seen = []
+    step = tank.step
+    tank.step = lambda t, outs: (seen.append(outs.get("gauge")), step(t, outs))[1]
+    spec["plant"]["outputs"]["gauge"] = "%QW2"
+    r = plc_sim.simulate(spec, tmp_path)
+    assert r["ok"], r["problems"]
+    assert abs(seen[-1] - tank.log[-2][1]) < 0.01            # the module's output gives back the volts its input read
+    start = next(t for t, v, p in tank.log if p > 0.5)
+    first_low = next(t for t, v, p in tank.log if v < 4.0)
+    assert 2.9 < start - first_low < 3.2
+    spec["modules"] = []
+    problems = plc_sim.simulate(spec, tmp_path)["problems"]
+    assert any("beyond the 4 analog in" in x for x in problems) and any("beyond the 2 analog out" in x for x in problems)
