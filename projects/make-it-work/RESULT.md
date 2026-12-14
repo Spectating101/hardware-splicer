@@ -228,6 +228,45 @@ labour), 12 months warranty.
 The same input-stage fault was in the pump design. Its CONTROLLINO MINI on 24 V reads 0–26.4 V as 0–1023, so a 4 mA
 reading would have looked like 0.19 V to the firmware, below its own broken-wire threshold.
 
+## Second suite round: pump and hydrogen (14 Dec)
+
+Neon's review of both suites listed what they did not test. Each gap became a check, every new check was proven on a
+broken copy of a reference design, and HS's loop then redesigned against the stricter suites.
+
+- **Pump panel.** New: a power cut after a setpoint change (the setpoint must survive in EEPROM), the pressure
+  transmitter failing high, a float switch that chatters, and every BOM line tagged with the simulated part it fills.
+  Broken copies caught: BOM short of contactors, no EEPROM, no over-range check. Not caught: no float debounce, because
+  the 3 s restart delay already hides the bounce. HS's committed design failed the high-failure scenario (pumps
+  stopped, no alarm); the loop fixed it in one round with a 20.83 mA fault limit, inside NAMUR NE43's 20.5 to 21 mA gap.
+- **Hydrogen control.** New: nitrogen purge to below 1% air before any current, hydrogen crossing into the oxygen
+  separator (which sets a minimum load), control valves behind positioners, an on/off cooling solenoid limited to
+  6 operations a minute, a circulation pump and flow switch, broken transmitter wires, a load set to 10%, and an
+  emergency stop that stays off until reset. Seven broken copies, each caught by the check that should catch it. HS's
+  committed design failed 27 checks; the loop passed in two rounds (48 s purge, 30% minimum load, 12.5 s minimum
+  dwell on the cooling valve, latching safety relay).
+- **Found by reading the passing design.** Nothing said where the panel stands. It is an ordinary IP54 cabinet with
+  sparking relay contacts and a fan, an ignition source inside the hydrogen hazardous area. The brief now assumes the
+  skid and 3 m around it and its vents are zone 2 (gas group IIC, T1) unless the site's classification says otherwise,
+  and the design must place the panel against that or use IIC-certified devices. The loop answered in three rounds:
+  4 m from the skid, 5 m from the vents, and a site sign-off before power-up. Its text cites IEC 60079-10-1 for the
+  3 m figure; that figure is the brief's assumption, not the standard's.
+
+A wetted-materials check (KOH against metals, seals and plastics) was considered and not added: nothing in this job's
+parts list touches the electrolyte; the stack, separators, valves and instruments are the client's skid.
+
+**Claude API as a second designer (pilot).** On a copy of the same hydrogen job and the same starting design, Claude
+Sonnet 5.5 (file tools only, no shell) failed the same 27 checks after round 1 and passed in round 2, for US$0.78 in
+all (142 s and 103 s of designer time). The owner's flat-rate agy designer also passed in two rounds. Both first
+missed the same two stated requirements (purge before current, the cooling valve's operations limit). One harness
+fix came out of it: Claude Code's Read tool treats `.lib` files as binary, so the wrapper gives it a `.txt` copy.
+On this evidence a paid designer buys nothing over the flat-rate one for these jobs; it is a fallback when agy's
+quota runs out.
+
+**In the workbench.** The Jobs view (`/`, first tab) shows each job's request, design rounds, the simulated process
+as stacked lanes against the suite's bands and limits, every verdict, and the kit. Clicking a failure line moves the
+lanes' cursor to its moment. Verdicts and traces carry a fingerprint of the suite that produced them; the view marks
+any that predate the current suite.
+
 ## What the simulations do not cover
 
 - Prices come from the designer and are spot-checked only (for example, Mean Well RSP-750-12 near NT$4,000 to
