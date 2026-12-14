@@ -104,6 +104,13 @@ def _workspace(job: Path, extra_files: list[str]) -> Path:
     return ws
 
 
+def design_files(design: Path, limit: int = 200) -> list[str]:
+    """The design's files as workspace paths (design/...), so a designer with only read and write tools can find them."""
+    if not design.is_dir():
+        return []
+    return sorted(str(Path("design") / p.relative_to(design)) for p in design.rglob("*") if p.is_file())[:limit]
+
+
 def run_acceptance(job: Path, timeout_s: int = 1800) -> dict:
     env = {**os.environ, "PYTHONPATH": str(REPO / "src")}
     try:
@@ -171,6 +178,9 @@ def run_loop(job: Path | str, designer: Designer, *, rounds: int = DEFAULT_ROUND
             prompt = NEXT_ROUND.format(round=n, failures="\n".join(group_failures(last.get("failures", []))),
                                        report=json.dumps(last.get("report", {}), ensure_ascii=False))
         ws = _workspace(job, extra_files or [])
+        present = design_files(ws / "design")
+        if present:
+            prompt += "\n\nThe design's files now (paths from the workspace): " + ", ".join(present)
         if extra_files:
             prompt += ("\n\nReference files HS copied into this workspace for you (read them; do not copy them into "
                        "design/): " + ", ".join(extra_files))
