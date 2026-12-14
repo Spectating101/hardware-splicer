@@ -53,10 +53,13 @@ Each finding was checked against the program text, Delta's manuals or a simulati
 - *No fault reset.* `fault_latched` is cleared only at power-up, so after any trip the only way back is to cycle
   the PLC's power. Related: there is no power-up blanking time, so a transmitter still booting at 0 mA latches a
   fault on the first scan.
-- *Make-up pump limit can be gamed.* At the 50 s cap the pump stops and restarts on the next scan if the level is
-  still at or below 46 %, so "60 s at a stretch" is not enforced. In simulation the longest run is 18 s (probe,
-  full and minimum load), so this is latent: it fires only on a slow water supply, which no scenario models.
 - *I/O list incomplete.* `plc_io.md` gives "D9900+" for every DVP06XA-E2 channel instead of naming the registers.
+
+**In the code but unreachable:** the make-up pump restarts on the next scan after its 50 s cap if the level is
+still at or below 46 %. For that to happen the level must not have risen over 50 s of pumping, but the program's
+own water-failure check shuts down first if it has not risen 0.3 % in the first 10 s. With the water at a third of
+its flow at full load, the pump runs 50 s, rests until the level falls back to 46 % and runs again; the longest
+run at normal flow is 18 s.
 
 **Good practice, not a breach of the brief:** a trip on pressure difference over 0.3 bar or on high pressure (the
 brief asks to hold them, and a stuck vent is not modelled); confirming that nitrogen actually flowed during the
@@ -78,7 +81,9 @@ alarm above 80 %.
 ## What this settles
 
 The behaviour HS was asked for holds up under a test it did not write: 21/21 on an independent suite, against
-19/21 for the hand-written reference. The independent review found five real gaps, all outside what either suite
-exercises: fail-low transmitters, the safety relay's feedback, fault reset, the pump cap and the register list.
-They are now the next work: add a scenario for each to the suite and rerun the design loop, so HS must meet them
-rather than having them patched by hand.
+19/21 for the hand-written reference. The independent review found four real gaps, all outside what either suite
+exercises: fail-low transmitters, the safety relay's feedback, fault reset (with power-up) and the register list.
+(The pump finding turned out unreachable on a closer look; see above.) They are now in the suite: a safety relay
+input and its emergency-stop scenarios, RESET from the panel, transmitters failing low at 3.2 mA, transmitters
+starting after power-on, a slow water supply, and named registers in the I/O list. HS's design fails them; a
+hand-fixed copy passes all 23 scenarios, so the tests can be met. The design loop is rerun on them.
