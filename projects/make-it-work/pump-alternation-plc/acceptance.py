@@ -26,6 +26,53 @@ _spec.loader.exec_module(base)
 
 N = base.N
 
+# Added after an independent review (Gemini, 15 Dec 2026) found gaps the base scenarios never staged: a pump restarted
+# inside its 60 s lockout at a low set pressure, after a breaker trip and after the water came back; a pump started on
+# a broken sensor wire; the first pump repeated after a three-pump spell. Each is a sentence of brief.md.
+SCENARIOS = base.SCENARIOS + [
+    {"name": "set pressure 2.0 bar with a steady moderate draw", "seconds": 300.0, "demand": [(0, 5.5)],
+     "script": [[1.0, "SET P 2.0"]]},
+    {"name": "set pressure 4.5 bar with a light draw", "seconds": 300.0, "demand": [(0, 2.0)],
+     "script": [[1.0, "SET P 4.5"]]},
+    {"name": "set pressure 4.5 bar, full draw, then the machine stops dead", "seconds": 150.0,
+     "demand": [(0, 16), (90, 0)], "script": [[1.0, "SET P 4.5"]]},
+    {"name": "a breaker trips with a light draw", "seconds": 300.0, "demand": [(0, 2.0)], "trip_at": 45.0},
+    {"name": "the supply tank runs low for a moment", "seconds": 200.0, "demand": [(0, 4.5)], "low": (60.0, 67.0)},
+    {"name": "the sensor wire breaks while the pressure is falling", "seconds": 150.0, "demand": [(0, 5)],
+     "open_at": 55.0},
+    {"name": "a full-draw spell, then a light draw", "seconds": 300.0, "demand": [(0, 16), (70, 0), (150, 1.5)]},
+]
+
+
+def extra_checks(sc: dict, log: list[tuple]) -> list[str]:
+    """What base.judge does not check: no pump start once the pressure reading is invalid ("they cannot know the
+    pressure"), and the first pump of each start from idle changes ("the pump that starts first changes each time"),
+    unless every other healthy pump was still inside its 60 s lockout. A power cut restarts the count."""
+    bad_from = min([t for t in (sc.get("open_at"), sc.get("high_at")) if t is not None], default=None)
+    cuts = list(sc.get("power_cuts") or [])
+    last: list[float | None] = [None] * N
+    prev_first, prev = None, (False,) * N
+    bad_msg = turn_msg = None
+    for t, p, on, alarm, water, tripped in log:
+        if any(c <= t < c + base.DT for c in cuts):
+            prev_first, last = None, [None] * N
+        new = [i for i in range(N) if on[i] and not prev[i]]
+        if new and bad_from is not None and t >= bad_from and bad_msg is None:
+            bad_msg = (f"t={t:.1f}s: pump {new[0] + 1} started after the pressure reading became invalid at "
+                       f"{bad_from:g} s (the program cannot know the pressure)")
+        if new and not any(prev):
+            first = new[0]
+            free = [i for i in range(N) if i != first and not tripped[i]
+                    and (last[i] is None or t - last[i] >= base.RESTART_S)]
+            if prev_first == first and free and turn_msg is None:
+                turn_msg = (f"t={t:.1f}s: pump {first + 1} started first again; pump(s) {[i + 1 for i in free]} "
+                            f"were free to take the turn (the pump that starts first changes each time)")
+            prev_first = first
+        for i in new:
+            last[i] = t
+        prev = on
+    return [m for m in (bad_msg, turn_msg) if m]
+
 
 def _loc(value, prefix: str, kind: str) -> str | None:
     n = plc_sim.location_name(value) if isinstance(value, str) else None
@@ -117,14 +164,15 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         return sc, plant, sim
 
     report["program"] = {}
-    with ThreadPoolExecutor(max_workers=len(base.SCENARIOS)) as pool:
-        results = list(pool.map(one, base.SCENARIOS))
+    with ThreadPoolExecutor(max_workers=len(SCENARIOS)) as pool:
+        results = list(pool.map(one, SCENARIOS))
     for sc, plant, sim in results:
         if not sim.get("ok") or not plant.log:
             failures.append(f"program, {sc['name']}: did not run: {'; '.join(sim.get('problems', []))[:600]}")
             report["program"][sc["name"]] = "FAIL"
             continue
         fails, rep = base.judge(sc, plant.log, sim["uart"])
+        fails += extra_checks(sc, plant.log)
         wrote = ", ".join(f"{cbar / 100:.1f} bar ({cbar}) at {ts:g} s" for ts, _, cbar in _writes(sc, ""))
         fails = [f"the operator panel wrote {wrote} into {c['hmi']['set_pressure']}, but "
                  f"{c['hmi']['set_pressure_in_use']} never showed it (it showed {sim['uart'] or 'nothing'})"
