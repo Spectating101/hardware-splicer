@@ -1,6 +1,6 @@
 # Make it work: HS designs commercially requested machines to a passing simulation
 
-Five real requests from Taiwan's Tasker (出任務) board, each posed to HS as a job: the client's words, what the
+Seven real requests from Taiwan's Tasker (出任務) board, each posed to HS as a job: the client's words, what the
 machine must do, and an acceptance suite that runs the design in simulation. HS's loop (`machine_loop`) gives a
 designer (Gemini 4 Hydrogen through the owner's flat-rate agy CLI, file tools only, in a clean workspace) the brief,
 runs the suite on what it writes, sends back only what failed, and repeats until the suite passes. No paid API was
@@ -16,6 +16,8 @@ against broken variants of it, each of which the suite catches in the check that
 | 2-tonne electric lift, 1 m offset, 2 m stroke (NT$1,500,000) | 2, then 1 each after the overload and arm tests were added | 8/8 control scenarios; screw, motor, brake, mast, arms, welds, guides and anchors within limits | NT$1,180,000 (parts NT$318,930) | 6 of 6, plus 2 for overload and 3 for the arms |
 | Water-heater load-sharing panel, 6 x 4 kW, at most 2 at once (NT$120,000-150,000) | 4 (brief lacked the library path), then 2 | 3/3 program scenarios, 4/4 panel scenarios | NT$125,601 incl. tax (parts NT$35,620), 12 months warranty | 6 of 6 |
 | Horizontal 3-axis pick-and-place arm (NT$100,000) | 2, then 1 after the labour check was added | both start poses: 6 parts moved in 77 s, 25 mm from the column at worst, torque, bearings, repeatability 0.085 mm | NT$97,670 (parts NT$73,670) | 6 of 6 |
+| Three-pump alternating pressure panel, 3 x 2.2 kW (NT$30,000) | 5, then 3 after the controller input stage was modelled | 5/5 closed-loop process scenarios, 4/4 panel scenarios | NT$28,140 incl. tax (parts NT$17,200), 12 months warranty | 10 of 10 |
+| Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added | 5/5 closed-loop process scenarios, 4/4 panel scenarios | NT$78,158 incl. tax (parts NT$36,036), 12 months warranty | 11 of 11 |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
 
@@ -116,6 +118,116 @@ added exactly that: NT$97,670. That is the economic finding: at 0.1 mm repeatabi
 NT$37,000, and the client's NT$100,000 covers parts and labour at cost with nothing left for margin or warranty.
 Relaxing the repeatability to what planetary gearboxes give (about 0.9 mm here) is the lever on price.
 
+## Three-pump alternating pressure panel (`pump-alternation/`)
+
+Tasker 728742 (三台馬達交替運轉控盤, NT$30,000, 74 proposals): three 2.2 kW pumps feeding one header with a
+pressure tank, alternated so they wear evenly. Pump and pressure work is the most often requested machine category
+in the jobs HS collected. This is the first job where the program runs in closed loop with a physical process:
+`firmware_sim` now steps a Python plant model in lockstep with the simulated chip every 20 ms. It reads hardware
+PWM duty from the timer registers, because simavr does not drive the waveform onto the pin. The plant has three
+pumps on their curves with speed ramps, a 100 L diaphragm tank at the design's precharge, a machine drawing a
+scripted demand (an orifice), a float switch, motor-breaker aux contacts and the pressure sensor. Five scenarios:
+a working day up to 16 m³/h, a long light demand (turns must balance), a motor-breaker trip, low supply water then
+a broken sensor wire, and a setpoint change over serial. The panel runs in ngspice with new world parts: a 12 A
+24 V DC contactor and three-pole main breakers with a 40 s thermal time constant, so the motor breaker trips before
+the main on a locked rotor.
+
+Writing the reference design turned up the physics the suite tests. A fixed-speed set staged too eagerly at start-up
+overshoots, stops every pump, then cannot restart any of them under the 60-starts-an-hour rule, and the pressure
+falls to zero. Adding a pump must wait until the pressure stops rising. The tank's precharge must sit below the
+lowest setpoint the client may choose (about 0.9 × the cut-in), or a 3.0 bar setpoint leaves the tank empty.
+
+HS's first design used a CONTROLLINO MINI with a 4-20 mA transmitter on a 250 Ω shunt, a 40 A main breaker, and per
+pump a Schneider GV2ME14 motor breaker (its aux contact as the healthy input) and an LC1D12BD 24 V DC contactor. The
+control was staged:
+
+- each stage has its own cut-in and cut-out band;
+- a pump is added only while the pressure is not rising;
+- the pump started longest ago is stopped first;
+- the restart lock is 62 s.
+
+It failed four rounds on the same start-up dip, then passed in round 5. After round 4 the suite was changed to report
+the pressure, the pumps running and the demand over the 10 s before a low-pressure failure. Round 5's prompt was sent
+before that change.
+
+Two findings came after that pass:
+
+- **Prices.** The designer's Schneider prices looked low: NT$950 for the motor breaker and NT$980 for the contactor,
+  against about NT$1,300–1,600 and NT$1,450 at Chinese and Indian list prices.
+- **Input stage.** The firmware read the transmitter as on a bare chip. With the controller catalogue applied (see
+  the hydrogen job), it pumped the header to 5.9 bar.
+
+The loop was resumed. The designer re-priced the Schneider parts to NT$1,550 and NT$1,850 on its own, which put the
+quote at NT$41,895, over the client's budget. It then moved to CHINT switchgear sold in Taiwan (NS2-25 motor breakers
+at NT$900, NC1 contactors at NT$600, NB1 breakers) and a Jetec transmitter, and scaled the firmware to the
+CONTROLLINO's 26.4 V input. On the last round it restored the 16 h of labour it had cut to fit the budget.
+
+The final design passes 5/5 program scenarios (3.53–4.52 bar on the working day, starts 4/4/3 on the light day) and
+4/4 panel scenarios. Quote NT$28,140 including tax: parts NT$17,200 and 16 h of labour, 12 months warranty.
+
+Economic finding: the client's NT$30,000 holds only with lower-cost switchgear. On Schneider the same panel costs about
+NT$42,000. Rounds 1 to 5 and 6 to 8 took 3 h of designer time on the owner's flat-rate agy.
+
+One weakness is left in place. The transmitter's 0.96–4.8 V sits on a 0–26.4 V input. The designer picked that range
+when the suite still wrongly demanded 0–5 V, and it uses about 150 of 1023 counts (about 0.04 bar a count). That is
+adequate for a ±0.8 bar band, but a larger shunt would read better.
+
+## Alkaline hydrogen generator control (`hydrogen-control/`)
+
+Tasker 4126 (產氫設備電控邏輯跟PLC配盤, NT$100,000, 79 proposals): temperature, KOH concentration and pressure
+control, solenoid valves, water make-up, and the stack's ramp up and down, plus the panel. The client gave nothing
+more, so the brief states a standard 12-cell, 200 A skid (about 1 Nm³/h) as quote assumptions. The simulated
+electrolyser has rectifier current following a PWM set point, cell voltage and heat from current and temperature,
+gas from Faraday's law, the electrolyte's heat balance with a cooling valve, both separators' pressures through
+outlet and vent valves, level and concentration from the water consumed and added, and an enclosure hydrogen
+detector. The process runs about 40 times faster than the real skid. Five scenarios: start, run and stop; load
+changes; cooling failure; hydrogen leak; make-up water failure. The checks:
+
+- current: ramp at most 2%/s, at most half current below 50 °C;
+- temperature: 55–80 °C once warm, never 85 °C;
+- pressure: hydrogen held at 8 ± 0.5 bar, oxygen within 0.3 bar of hydrogen, depressurisation at most 0.5 bar/s,
+  relief at 10 bar;
+- water: level 40–80%, never down to the low-low switch, make-up pump at most 60 s at a stretch;
+- concentration: 28–33 wt%;
+- delivery: at least 90% of the hydrogen the set load makes;
+- shutdown: after a stop or an emergency, rectifier off and both sides below 0.5 bar;
+- alarms: lit on every fault, never false.
+
+The panel must cut the rectifier in hardware on the emergency stop, the hydrogen detector's relay and a stack
+over-temperature switch. The reference design passed and 11 broken variants are caught. The first suite missed one:
+an outlet left wide open settles at about 5 bar and never reached 8 bar, which is what started the hold check. The
+hold now also applies from 200 s whether or not 8 bar was reached.
+
+HS's design passed in round 1. A hand review then found two faults that real hardware would have exposed. Each one
+became a permanent check, and the design was re-run against both:
+
+- **Over-temperature switch at the edge of normal running.** The panel cut the rectifier with an 80 °C thermostat,
+  the hottest one in HS's library and the top of the stack's running band, so a healthy stack would trip. The library
+  gained an 85 °C switch, and the panel must now keep a stack at 82 °C fed. The designer first misread the new
+  failure as a coil-current problem, because the failure line did not say the stack stood at 82 °C. The scenario
+  names now state their conditions.
+- **Firmware written for the bare chip, not the controller.** The firmware read its 1–5 V transmitters as on a bare
+  ATmega (0–5 V). The controller it chose, an Industrial Shields M-Duino, scales its analog inputs as 0–10 V to
+  0–1023 (Industrial Shields' datasheet), so every reading would be half its value. On the real panel the generator
+  would raise a concentration alarm at power-up and refuse to start. HS now keeps a controller catalogue
+  (`data/controllers.json`) with each controller's documented input range, the design names its controller from it,
+  and the simulated chip sees each terminal voltage through that controller's input stage. With that applied the
+  design failed: false alarm at 1 s, START refused, no hydrogen. The designer then diagnosed it correctly (it computed
+  that the 30.5 wt% transmitter read as 22.8 wt%), rescaled to 10 V, and the design passed in round 3.
+
+The final design passes 5/5 process scenarios and 4/4 panel scenarios:
+
+- temperature at most 79.1 °C when the cooling water fails;
+- hydrogen 8.19 bar at most, oxygen within 0.06 bar of it;
+- 100% of the set hydrogen delivered at each load.
+
+The hardware: an M-Duino 21+, Shihlin breakers and contactors, Omron safety relays, a TEND emergency stop and an ICP
+DAS PWM-to-0-10 V converter for the rectifier set point. Quote NT$78,158 including tax (parts NT$36,036, 64 h of
+labour), 12 months warranty.
+
+The same input-stage fault was in the pump design. Its CONTROLLINO MINI on 24 V reads 0–26.4 V as 0–1023, so a 4 mA
+reading would have looked like 0.19 V to the firmware, below its own broken-wire threshold.
+
 ## What the simulations do not cover
 
 - Prices come from the designer and are spot-checked only (for example, Mean Well RSP-750-12 near NT$4,000 to
@@ -133,4 +245,11 @@ Relaxing the repeatability to what planetary gearboxes give (about 0.9 mm here) 
 - The arm: the strain-wave reducers' low efficiency at light load and their no-load running torque are not
   modelled beyond the efficiency the design states; the links and housings exist as a description and a top view,
   not CAD; the gripper's grip on the part and air supply are not simulated.
+- The pump panel and the hydrogen panel: the brief has the controller read a transmitter as 1–5 V on an analog pin
+  and switch 24 V outputs. Whether the chosen industrial controller's inputs are scaled for that (some take 0–24 V
+  on their analog inputs) is not modelled or checked. The plants are lumped models: no pipe waves, no pump curves
+  measured from a real pump, no electrolyser polarisation curve measured from a real stack.
+- The hydrogen job's process runs about 40 times faster than the real skid, and the firmware's process timings are
+  tuned to that, for example its 7 s check that water is arriving. `params.md` exposes them, but they must be retuned
+  on the skid; the current ramp limit (2%/s) and the depressurisation limit (0.5 bar/s) are not scaled.
 - Nothing has been built or tested on a bench.
