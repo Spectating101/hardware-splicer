@@ -128,3 +128,11 @@ def test_a_module_adds_analog_channels_after_the_cpus_own(tmp_path):
     spec["modules"] = []
     problems = plc_sim.simulate(spec, tmp_path)["problems"]
     assert any("beyond the 4 analog in" in x for x in problems) and any("beyond the 2 analog out" in x for x in problems)
+
+
+def test_real_to_int_links(tmp_path):
+    text = FILL.replace("in_use := setpoint;", "in_use := REAL_TO_INT(INT_TO_REAL(setpoint) * 1.5);")
+    spec, tank = _spec(tmp_path, text, hmi=[[0.0, "%MW0", 101]])
+    r = plc_sim.simulate(spec, tmp_path)
+    assert r["ok"], r["problems"]
+    assert any(m.get("MW1") in (151, 152) for _, m in r["memory"])    # 101 * 1.5, rounded

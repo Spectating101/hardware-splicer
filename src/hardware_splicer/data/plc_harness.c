@@ -15,7 +15,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include "iec_std_lib.h"
+
+/* matiec's standard library declares this and leaves it to the runtime (REAL_TO_INT rounds with it) */
+double iec_lib_fmod(double x, double y) { return fmod(x, y); }
 
 TIME __CURRENT_TIME;
 extern unsigned long long common_ticktime__;
