@@ -19,8 +19,11 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from hardware_splicer import acceptance_trace as trace
 from hardware_splicer import circuit_acceptance as ca
 from hardware_splicer import firmware_sim
+
+TRACES: list | None = None   # set by --traces: each scenario's process lanes, for people to look at
 
 LABOUR_RATE_NTD = 600
 LABOUR_HOURS = 16
@@ -347,6 +350,8 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
             report["program"][sc["name"]] = "FAIL"
             continue
         fails, rep = judge(sc, plant.log, sim.get("uart", ""))
+        if TRACES is not None:
+            TRACES.append(_trace_lanes(sc, plant, fails, sim))
         failures += [f"program, {sc['name']}: {f}" for f in fails]
         report["program"][sc["name"]] = ("pass" if not fails else "FAIL") + f" {rep}"
 
@@ -507,7 +512,31 @@ def run(design_dir: Path) -> dict:
     return {"ok": not failures, "failures": failures, "report": report}
 
 
+def _trace_lanes(sc: dict, plant: "PumpSet", fails: list[str], sim: dict) -> dict:
+    ok = "P " in sim.get("uart", "")
+    rows = trace.sample(plant.log, DT)
+    specs = [trace.analog("pressure", "Header pressure", "bar", lambda r: r[1], limit=5.0,
+                          band_of=lambda r: (_setpoint(sc, r[0], ok)[0] - 0.8, _setpoint(sc, r[0], ok)[0] + 0.8)),
+             trace.analog("demand", "Machine demand", "m³/h", lambda r: plant.demand(r[0]))]
+    specs += [trace.digital(f"pump{i + 1}", f"Pump {i + 1}", lambda r, i=i: r[2][i]) for i in range(N)]
+    specs += [trace.digital("water", "Supply tank has water", lambda r: r[4]),
+              trace.digital("alarm", "Alarm lamp", lambda r: r[3])]
+    events = [(ts, line) for ts, line in sc.get("script", [])]
+    events += [(t, label) for key, label in (("trip_at", "motor breaker trips"), ("open_at", "sensor wire breaks"),
+                                             ("high_at", "transmitter fails high")) if (t := sc.get(key)) is not None]
+    events += [(t, "power cut") for t in sc.get("power_cuts", [])]
+    if sc.get("low"):
+        events += [(sc["low"][0], "supply tank low"), (sc["low"][1], "water back")]
+    return trace.scenario(sc["name"], fails, rows, specs, sorted(events))
+
+
 if __name__ == "__main__":
+    if "--traces" in sys.argv:
+        TRACES = []
     result = run(Path(sys.argv[1]))
+    if TRACES is not None:
+        trace.write(sys.argv[sys.argv.index("--traces") + 1], "pump-alternation", TRACES,
+                    note="Header pressure against the band the suite holds it to (set pressure ± 0.8 bar, 5.0 bar "
+                         "ceiling), the pumps' outputs and the alarm, sampled once a second from the closed-loop run.")
     print(json.dumps(result, ensure_ascii=False, indent=1))
     sys.exit(0 if result["ok"] else 1)
