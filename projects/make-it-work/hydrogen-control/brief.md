@@ -58,7 +58,8 @@ skid. State these assumptions in the quote so the client can correct them:
 
 ## What the control must do
 
-- Start (`START` over the serial port, answered `STARTING`): only with the level in range and no fault; run the
+- Start (`START` over the serial port, answered `STARTING`, or the Start button on the panel door): only with the
+  level in range and no fault; run the
   circulation pump; purge the hydrogen side with nitrogen with the vent open until it holds less than 1% air; then
   warm the stack at no more than half current until it is above 50 °C, and ramp to the set load.
 - Ramp the stack current at no more than 2% of full current per second, up and down, except in an emergency stop.
@@ -69,20 +70,29 @@ skid. State these assumptions in the quote so the client can correct them:
   shutdown; never exceed 10 bar.
 - Keep the separator level between 40 and 80% with the make-up pump; never run the pump more than 60 s at a stretch;
   if water does not come (the level does not rise while pumping), alarm and shut down in order before the level reaches
-  the low-low switch.
+  the low-low switch. If the level reaches the low-low switch anyway (the electrolyte leaking out, say), shut down at
+  once: the separator's liquid seal between the gases is about to be lost.
 - Keep the concentration in 28 to 33 wt%; alarm outside it.
-- `SET LOAD <0-100>` sets the load in percent of full current, answered `LOAD <n>` with the load it will run: a load
-  below your minimum (which keeps hydrogen in oxygen below 2%; it may be at most 30%) runs at the minimum; `STOP` (answered `STOPPING`)
-  shuts down in order: ramp the current to zero, then depressurise both sides together at no more than 0.5 bar/s.
+- `SET LOAD <0-100>` sets the load in percent of full current, answered `LOAD <n>` with the load it will actually run
+  (the stack is then checked to run at that load): a load below your minimum (which keeps hydrogen in oxygen below 2%;
+  it may be at most 30%) runs at the minimum; `STOP` (answered `STOPPING`, or the Stop button on the door) shuts down
+  in order: ramp the current to zero, then depressurise both sides together at no more than 0.5 bar/s.
 - Hydrogen in the enclosure above 25% LEL, or the cooling failing so that the stack overheats: shut down at once
   (rectifier off within 1 s), close the hydrogen outlet, depressurise both sides together within the rate limit, and
   light the alarm. A hydrogen leak must also cut the rectifier through the panel's own wiring, without the program.
-- A broken transmitter wire (a 4-20 mA loop reading below its 4 mA live zero) on the hydrogen detector or the stack
-  temperature: the program can no longer see the danger, so shut down the same way within 2 s and alarm.
+- Hydrogen in the oxygen separator reaching 2% (the analyser; a damaged diaphragm lets more hydrogen across): shut
+  down at once the same way.
+- A broken transmitter wire (a 4-20 mA loop reading below its 4 mA live zero) on any of the seven transmitters: the
+  program can no longer see what that transmitter watches, so shut down the same way within 2 s and alarm. A reading
+  clamped to the bottom of its range is not a reading: an open hydrogen-in-oxygen analyser loop must not read as 0%.
 - After any emergency shutdown the rectifier stays off until someone deals with it: no restart on its own.
 - The emergency stop button and a stack over-temperature switch cut the rectifier through the panel's wiring too.
-  The safety circuit latches: once it has cut, the rectifier stays off after the button is released or the switch
-  recloses until the operator presses a reset button on the door.
+  The safety circuit latches: once any of the three (the emergency stop, the hydrogen detector's relay, the
+  over-temperature switch) has cut, the rectifier stays off after the button is released, the air clears or the
+  switch recloses, until the operator presses a reset button on the door.
+- A power failure: when the power returns the program must not restart the stack on its own. If either separator is
+  still under pressure, depressurise both together within the rate limit (gas crosses the diaphragm while it stands
+  under pressure). The stack runs again when the operator sends `START` or presses Start.
 - Keep the load, set points and limits across a power cut; document every command and parameter in `params.md`.
 
 ## The controller
@@ -99,7 +109,9 @@ pulses. Every
 transmitter gives 1 V at the bottom of its range and 5 V at the top at an analog terminal (4-20 mA across 250 ohm), with
 these ranges: stack temperature 0-100 °C, each separator pressure 0-16 bar, level 0-100%, concentration 20-40 wt%,
 hydrogen 0-100% LEL, hydrogen in oxygen 0-4%. The low-low float input reads high while the level is above it; the
-flow switch input reads high while the electrolyte flows. Give pins as Arduino Mega pin
+flow switch input reads high while the electrolyte flows. The door's Start and Stop pushbuttons (normally open) are
+digital inputs that read high while pressed. The rectifier's set point and the three valve signals each need their
+own channel of a PWM-to-0-10 V converter on the panel: say which in `controller.analog_outputs`. Give pins as Arduino Mega pin
 numbers (`A0`.. for analog).
 
 ## How "it works" is decided
@@ -126,7 +138,14 @@ cold (25 °C, unpressurised, level 50%, 30 wt%) with `SET LOAD` and `START` sent
 - the electrolyte circulation pump stops while running (the flow switch opens);
 - the hydrogen detector's wire breaks while running (its input reads 0 V);
 - the stack temperature transmitter's wire breaks while running (its input reads 0 V);
-- the load is set to 10% while running.
+- the hydrogen-in-oxygen analyser's wire breaks, the concentration transmitter's wire breaks, and the level
+  transmitter's wire breaks, each while running;
+- the load is set to 10% while running;
+- the diaphragm is damaged while running: hydrogen crosses into the oxygen 25 times faster;
+- the electrolyte loop leaks while running (2 g/s, more than the make-up pump can replace);
+- the power fails while running at full load and comes back at once (the controller restarts from reset with its
+  EEPROM kept, everything else it held in memory lost); `START` is sent 40 s later;
+- started with the door's Start button and stopped with its Stop button, no serial `START` or `STOP`.
 
 In every scenario: the current never rises or falls faster than 2% of full current per second (except within 1 s
 after an emergency shutdown starts); never more than half current below 50 °C; the stack never reaches 85 °C and,
@@ -159,6 +178,8 @@ and for the rectifier (a 5 kW three-phase load) and the electrolyte pump (a 0.4 
   loses power within 0.1 s;
 - the emergency stop is pressed at 0.8 s and released at 1.0 s with the controller still enabling: the rectifier
   stays off until the reset button is pressed at 1.3 s, then comes back;
+- the same for the hydrogen detector's contact (opens at 0.8 s, recloses at 1.0 s) and for the over-temperature
+  switch (the stack at 90 °C at 0.8 s, cooled to 70 °C at 1.0 s);
 - in every scenario the operator presses the reset button once at power-up, and every phase is checked;
 - in steady running the main breaker carries at most 80% of its rating, and no breaker, contactor, relay or supply
   carries more than its rating.
@@ -185,10 +206,12 @@ terminals (on the door; the simulation closes it for 0.1 s when pressed); `h2ok_
   include it.
 - `firmware/<name>/<name>.ino`: the controller program.
 - `machine.json`:
-  - `controller`: `{"part", "catalog_id", "sketch": "firmware/<name>/<name>.ino", "fqbn": "arduino:avr:mega", "outputs": {"rectifier_enable", "current_setpoint", "h2_outlet", "h2_vent", "o2_vent" (these four on PWM pins), "cooling_valve", "makeup_pump", "circulation_pump", "n2_purge", "alarm"}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto" (analog pins), "low_low_level", "flow_ok" (digital pins)}}`
+  - `controller`: `{"part", "catalog_id", "sketch": "firmware/<name>/<name>.ino", "fqbn": "arduino:avr:mega", "outputs": {"rectifier_enable", "current_setpoint", "h2_outlet", "h2_vent", "o2_vent" (these four on PWM pins), "cooling_valve", "makeup_pump", "circulation_pump", "n2_purge", "alarm"}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto" (analog pins), "low_low_level", "flow_ok", "start_button", "stop_button" (digital pins)}, "analog_outputs": {"current_setpoint", "h2_outlet", "h2_vent", "o2_vent": each {"part_number", "channel"}: the converter's bom part_number and the channel, from 1, across all of that line's qty}}`
   - `bom`: each line `{part, maker, part_number, qty, unit_price_ntd, source, model}` (a Taiwan source; `model` is the
     world part this line fills in the panel circuit, such as `"CONTACTOR_24VDC_12A"`, or a list of them, and its
-    quantity must cover every placement of that part in the circuit)
+    quantity must cover every placement of that part in the circuit; `location`: "panel", "door" or "skid", and a
+    line mounted on the skid, inside the hydrogen hazardous area, carries an `ex_marking` for gas group IIC; a
+    PWM-to-0-10 V converter line gives its `channels` per unit)
   - `quote`: `{"total_ntd", itemised lines, "warranty_months", "assumptions", "excludes"}`
   - `installation`: where the panel stands, `{"panel_area": "safe" or "hazardous", "distance_from_skid_m",
     "distance_from_vents_m", "basis"}`. A panel in the safe area stands at least 3 m from the skid and from every vent

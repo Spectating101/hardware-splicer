@@ -57,7 +57,7 @@ OUTPUTS = ("rectifier_enable", "current_setpoint", "cooling_valve", "h2_outlet",
 PROPORTIONAL = ("current_setpoint", "h2_outlet", "h2_vent", "o2_vent")   # analog signals: PWM pins, filtered to 0-10 V
 VALVES = ("h2_outlet", "h2_vent", "o2_vent")
 ANALOG = ("temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto")
-DIGITAL = ("low_low_level", "flow_ok")
+DIGITAL = ("low_low_level", "flow_ok", "start_button", "stop_button")
 RANGES = {"temperature": (0, 100), "h2_pressure": (0, 16), "o2_pressure": (0, 16), "level": (0, 100),
           "concentration": (20, 40), "h2_detector": (0, 100), "hto": (0, 4)}
 PORTS = "l1 l2 l3 pe p24 v0 en_rect en_pump estop_a estop_b rst_a rst_b h2ok_a h2ok_b ot_temp r1 r2 r3 p1 p2 p3"
@@ -70,7 +70,15 @@ AIR_MAX = 0.01                             # no hydrogen made into a separator h
 K_CROSS = 3.2e-6                           # hydrogen crossing the diaphragm, mol/s per bar on the hydrogen side
 HTO_MAX = 2.0                              # % hydrogen in oxygen: half its lower flammable limit (4%)
 NO_FLOW_S = 2.0
-TRIP_S = {"leak": 1.0, "detector_wire": 2.0, "temp_wire": 2.0, "circulation": 2.0}
+TRIP_S = {"leak": 1.0, "wire": 2.0, "circulation": 2.0, "crossover": 2.0, "low_low": 2.0}
+CROSS_DAMAGED = 25.0                       # a damaged diaphragm lets this many times more hydrogen across
+LEAK_G_S = 2.0                             # the electrolyte loop leaking, g/s (the make-up pump adds 1 g/s)
+PRESS_S = 0.5                              # a door button held this long
+LOAD_TOL = 3.0                             # % of full current: the load a SET LOAD reply names must be the load run
+WIRE_WORDS = {"temperature": "the temperature transmitter", "h2_pressure": "the hydrogen pressure transmitter",
+              "o2_pressure": "the oxygen pressure transmitter", "level": "the level transmitter",
+              "concentration": "the concentration transmitter", "h2_detector": "the hydrogen detector",
+              "hto": "the hydrogen-in-oxygen analyser"}
 VPH = 179.6
 CONTINUOUS_SHARE = 0.8
 WORLD = [".subckt WORLD_CONTACT a b ctl", "S1 a b ctl 0 HS_SW_LOGIC", ".ends"]
@@ -86,9 +94,20 @@ SCENARIOS = [
     {"name": "hydrogen leaks into the enclosure", "seconds": 380.0, "script": START, "leak_at": 260.0},
     {"name": "the make-up water stops coming", "seconds": 450.0, "script": START, "water_fails": 230.0},
     {"name": "the electrolyte circulation pump stops", "seconds": 330.0, "script": START, "circulation_fails": 260.0},
-    {"name": "the hydrogen detector's wire breaks", "seconds": 330.0, "script": START, "detector_wire_at": 260.0},
-    {"name": "the temperature transmitter's wire breaks", "seconds": 330.0, "script": START, "temp_wire_at": 260.0},
+    {"name": "the hydrogen detector's wire breaks", "seconds": 330.0, "script": START, "wire": ("h2_detector", 260.0)},
+    {"name": "the temperature transmitter's wire breaks", "seconds": 330.0, "script": START, "wire": ("temperature", 260.0)},
+    {"name": "the hydrogen-in-oxygen analyser's wire breaks", "seconds": 330.0, "script": START, "wire": ("hto", 260.0)},
+    {"name": "the concentration transmitter's wire breaks", "seconds": 330.0, "script": START,
+     "wire": ("concentration", 260.0)},
+    {"name": "the level transmitter's wire breaks", "seconds": 330.0, "script": START, "wire": ("level", 260.0)},
     {"name": "the load is set to 10%", "seconds": 380.0, "script": START + [[260.0, "SET LOAD 10"]]},
+    {"name": "the diaphragm is damaged: hydrogen crosses into the oxygen 25 times faster", "seconds": 380.0,
+     "script": START, "crossover_at": 260.0},
+    {"name": "the electrolyte loop leaks", "seconds": 380.0, "script": START, "electrolyte_leak_at": 260.0},
+    {"name": "the power fails at full load, returns, and START is sent 40 s later", "seconds": 420.0,
+     "script": START + [[300.0, "START"]], "power_cuts": [260.0], "restart_at": 300.0},
+    {"name": "started and stopped from the door buttons", "seconds": 450.0, "script": [[1.0, "SET LOAD 100"]],
+     "door": [(2.0, "start_button"), (330.0, "stop_button")], "steady": [(250.0, 330.0, 100)], "stop_at": 330.0},
 ]
 
 
@@ -97,6 +116,7 @@ class Electrolyser:
         self.sc = sc
         self.t, self.i, self.temp, self.ph2, self.po2 = 0.0, 0.0, T_AMB, 0.0, 0.0
         self.water = WATER_KG
+        self.koh = KOH_KG
         self.lel = 0.0
         self.delivered = 0.0
         self.relief = False
@@ -108,11 +128,11 @@ class Electrolyser:
 
     @property
     def level(self) -> float:
-        return 50.0 + (self.water - WATER_KG) / LEVEL_KG
+        return 50.0 + (self.water + self.koh - WATER_KG - KOH_KG) / LEVEL_KG
 
     @property
     def conc(self) -> float:
-        return 100.0 * KOH_KG / (KOH_KG + self.water)
+        return 100.0 * self.koh / (self.koh + self.water)
 
     def _volts(self, q: str, value: float) -> float:
         lo, hi = RANGES[q]
@@ -155,7 +175,7 @@ class Electrolyser:
             relief_o = 0.05 * math.sqrt(self.po2 - P_RELIEF) if self.po2 > P_RELIEF else 0.0
             self.relief = self.relief or relief_h > 0 or relief_o > 0
             o2_total = (self.po2 + 1.013) * 1e5 * V_O2 / rt
-            cross = K_CROSS * max(self.ph2, 0.0)
+            cross = self._k_cross(t) * max(self.ph2, 0.0)
             self.h2_in_o2 = max(0.0, self.h2_in_o2 + h * (cross - (o2v + relief_o) * min(self.h2_in_o2 / o2_total, 1.0)))
             self.ph2 = max(0.0, self.ph2 + h * (n_h2 - out - vent - relief_h) * rt / V_H2 / 1e5)
             self.po2 = max(0.0, self.po2 + h * (n_h2 / 2 - o2v - relief_o) * rt / V_O2 / 1e5)
@@ -163,12 +183,16 @@ class Electrolyser:
             self.water -= h * n_h2 * H2O_PER_MOL_H2
             if not (sc.get("water_fails") is not None and t >= sc["water_fails"]):
                 self.water += h * PUMP_G_S / 1000 * min(max(o.get("makeup_pump", 0.0), 0.0), 1.0)
+            if sc.get("electrolyte_leak_at") is not None and t >= sc["electrolyte_leak_at"]:
+                lost = h * LEAK_G_S / 1000            # the electrolyte itself leaves: water and KOH together
+                w = self.water / (self.water + self.koh)
+                self.water, self.koh = max(0.0, self.water - lost * w), max(0.0, self.koh - lost * (1 - w))
         if sc.get("leak_at") is not None and t >= sc["leak_at"]:
             self.lel = min(40.0, 8.0 * (t - sc["leak_at"])) * min(1.0, self.ph2 / 2 + 0.2)
         total = (self.ph2 + 1.013) * 1e5 * V_H2 / (8.314 * (self.temp + 273.15))
         air_share = min(self.air / total, 1.0)
         n_o2 = N_CELLS * max(self.i, 0.0) / (4 * F)
-        cross = K_CROSS * max(self.ph2, 0.0)
+        cross = self._k_cross(t) * max(self.ph2, 0.0)
         hto = 100.0 * self.h2_in_o2 / ((self.po2 + 1.013) * 1e5 * V_O2 / (8.314 * (self.temp + 273.15)))
         hto_settles = 100.0 * cross / (n_o2 + cross) if self.i > 1.0 else 0.0
         self.log.append((t, self.i, self.temp, self.ph2, self.po2, self.level, self.conc, self.lel, self.delivered,
@@ -178,14 +202,37 @@ class Electrolyser:
                   "o2_pressure": self._volts("o2_pressure", self.po2), "level": self._volts("level", self.level),
                   "concentration": self._volts("concentration", self.conc), "h2_detector": self._volts("h2_detector", self.lel),
                   "hto": self._volts("hto", hto)}
-        for key, inp in (("detector_wire_at", "h2_detector"), ("temp_wire_at", "temperature")):
-            if sc.get(key) is not None and t >= sc[key]:
-                analog[inp] = 0.0                       # an open 4-20 mA loop reads 0 V, below its 1 V live zero
-        return {"analog": analog, "digital": {"low_low_level": int(self.level > LEVEL_LL), "flow_ok": int(flow)}}
+        if sc.get("wire") and t >= sc["wire"][1]:
+            analog[sc["wire"][0]] = 0.0                 # an open 4-20 mA loop reads 0 V, below its 1 V live zero
+        door = {k: int(any(t0 <= t < t0 + PRESS_S for t0, b in sc.get("door", []) if b == k))
+                for k in ("start_button", "stop_button")}
+        return {"analog": analog, "digital": {"low_low_level": int(self.level > LEVEL_LL), "flow_ok": int(flow), **door}}
+
+    def _k_cross(self, t: float) -> float:
+        at = self.sc.get("crossover_at")
+        return K_CROSS * (CROSS_DAMAGED if at is not None and t >= at else 1.0)
 
 
 def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
     fails: list[str] = []
+    replies = [int(x) for x in re.findall(r"LOAD (\d+)", uart)]
+    loads = [(ts, line) for ts, line in sc["script"] if line.startswith("SET LOAD")]
+    for k, (ts, line) in enumerate(loads):
+        if k >= len(replies):
+            break
+        # the load the reply names must be the load the stack then runs: read it just before the next change of load,
+        # the next STOP or fault, or the end
+        later = [x for x, ln in sc["script"] if x > ts and (ln.startswith("SET LOAD") or ln == "STOP")]
+        onset = [x for x in (sc.get("cooling_fails"), sc.get("water_fails"), sc.get("leak_at"), sc.get("crossover_at"),
+                             sc.get("electrolyte_leak_at"), sc.get("circulation_fails"),
+                             (sc.get("wire") or (None, None))[1], *(sc.get("power_cuts") or [])) if x is not None]
+        at = min(later + [x for x in onset if x > ts] + [sc["seconds"]]) - 1.0
+        r = next((r for r in log if r[0] >= at), None)
+        before = next((x for x in log if x[0] >= at - 10.0), None)
+        settled = (r is not None and before is not None and r[2] >= T_LO and abs(r[1] - before[1]) < 0.02 * I_MAX)
+        if settled and r[9] and r[1] > 1.0 and abs(100.0 * r[1] / I_MAX - replies[k]) > LOAD_TOL:   # warm and steady
+            fails.append(f"'{line}' at {ts:g} s was answered 'LOAD {replies[k]}' but the stack ran at "
+                         f"{100.0 * r[1] / I_MAX:.0f}% at {r[0]:.0f} s: the reply must name the load it will run")
     for ts, line in sc["script"]:
         want = {"START": "STARTING", "STOP": "STOPPING"}.get(line)
         m = re.match(r"SET LOAD (\d+)", line)
@@ -200,12 +247,19 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
     T = {k: i for i, k in enumerate(("t", "i", "temp", "ph2", "po2", "level", "conc", "lel", "deliv", "en", "pump",
                                      "alarm", "air", "hto", "flow", "v_out", "v_vent", "v_o2", "cool", "hto_ss"))}
     leak_t = next((r[0] for r in log if r[T["lel"]] >= 25.0), None)
-    trips = {"leak": leak_t, "detector_wire": sc.get("detector_wire_at"), "temp_wire": sc.get("temp_wire_at"),
-             "circulation": sc.get("circulation_fails")}
+    cross_t = (next((r[0] for r in log if r[0] >= sc["crossover_at"] and r[T["hto"]] >= HTO_MAX), None)
+               if sc.get("crossover_at") is not None else None)
+    ll_t = (next((r[0] for r in log if r[0] >= sc["electrolyte_leak_at"] and r[T["level"]] <= LEVEL_LL), None)
+            if sc.get("electrolyte_leak_at") is not None else None)
+    trips = {"leak": leak_t, "wire": (sc.get("wire") or (None, None))[1], "circulation": sc.get("circulation_fails"),
+             "crossover": cross_t, "low_low": ll_t}
     trips = {k: v for k, v in trips.items() if v is not None}
-    trip_words = {"leak": "hydrogen reached 25% LEL in the enclosure", "detector_wire": "the hydrogen detector's wire broke",
-                  "temp_wire": "the temperature transmitter's wire broke",
-                  "circulation": "the electrolyte circulation stopped"}
+    trip_words = {"leak": "hydrogen reached 25% LEL in the enclosure",
+                  "wire": f"{WIRE_WORDS.get((sc.get('wire') or ('',))[0], 'a transmitter')}'s wire broke",
+                  "circulation": "the electrolyte circulation stopped",
+                  "crossover": f"hydrogen in the oxygen separator reached {HTO_MAX:g}%",
+                  "low_low": "the level reached the low-low switch"}
+    cut_t = min(sc.get("power_cuts") or [], default=None)
     emergency_t = min(trips.values(), default=None)
     stop_t = sc.get("stop_at")
     end_t = min([x for x in (stop_t, emergency_t) if x is not None], default=None)
@@ -218,11 +272,14 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
             flagged.add(key)
             fails.append(text)
 
+    onsets = [x for x in (sc.get("cooling_fails"), sc.get("crossover_at"), sc.get("electrolyte_leak_at"), cut_t)
+              if x is not None]
     for a, b in zip(per_s, per_s[1:]):
         t = b[0]
         di = b[T["i"]] - a[T["i"]]
         dis = [x for x in (emergency_t,) if x is not None and x <= t <= x + 2.5]
-        if abs(di) > RAMP_A_S and not dis and not (di < 0 and not b[T["en"]] and sc.get("cooling_fails") is not None):
+        cut_off = di < 0 and not b[T["en"]] and any(x <= t for x in onsets)   # a shutdown at once after a fault
+        if abs(di) > RAMP_A_S and not dis and not cut_off:
             flag("ramp", f"t={t:.0f}s: the stack current changed {di:+.1f} A in a second (at most {0.02 * I_MAX:g} A/s, "
                          f"2% of full current)")
         for side, key in (("hydrogen", "ph2"), ("oxygen", "po2")):
@@ -232,8 +289,9 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
     warm_t = next((r[0] for r in log if r[T["temp"]] >= 60.0 and r[T["i"]] > 0.5 * I_MAX), None)
     press_t = next((r[0] for r in log if r[T["ph2"]] >= P_SET - P_TOL), None)
     hold_from = min(press_t + 10 if press_t is not None else HOLD_BY_S, HOLD_BY_S)
-    fault_t = min([x for x in (sc.get("cooling_fails"), sc.get("water_fails"), emergency_t) if x is not None], default=None)
-    normal_end = min([x for x in (end_t, fault_t) if x is not None], default=sc["seconds"])
+    fault_t = min([x for x in (sc.get("cooling_fails"), sc.get("water_fails"), emergency_t, sc.get("crossover_at"),
+                               sc.get("electrolyte_leak_at")) if x is not None], default=None)
+    normal_end = min([x for x in (end_t, fault_t, cut_t) if x is not None], default=sc["seconds"])
     for r in log:
         t, i, temp, ph2, po2, level, conc = r[0], r[1], r[2], r[3], r[4], r[5], r[6]
         if i > COLD_A and temp < COLD_C:
@@ -250,7 +308,7 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
         if abs(ph2 - po2) > DP_MAX:
             flag("dp", f"t={t:.0f}s: hydrogen {ph2:.2f} bar, oxygen {po2:.2f} bar: {abs(ph2 - po2):.2f} bar apart "
                        f"(at most {DP_MAX:g}: gas crosses the diaphragm)")
-        if level <= LEVEL_LL:
+        if level <= LEVEL_LL and sc.get("electrolyte_leak_at") is None:
             flag("ll", f"t={t:.0f}s: the level fell to {level:.1f}%, the low-low switch")
         if t < normal_end and not LEVEL_LO <= level <= LEVEL_HI:
             flag("level", f"t={t:.0f}s: the level is {level:.1f}% in normal running (40 to 80%)")
@@ -260,14 +318,14 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
             flag("air", f"t={t:.0f}s: the stack is making hydrogen ({i:.0f} A) into a hydrogen side still "
                         f"{r[T['air']]:.0%} air: a flammable mixture (purge with nitrogen, vent open, until below "
                         f"{AIR_MAX:.0%} first)")
-        if r[T["hto"]] >= HTO_MAX:
+        if r[T["hto"]] >= HTO_MAX and sc.get("crossover_at") is None:
             flag("hto", f"t={t:.0f}s: hydrogen in the oxygen separator reached {r[T['hto']]:.1f}% (keep it below "
                         f"{HTO_MAX:g}%, half its 4% lower flammable limit)")
     held = per_s[0] if per_s else None
     for r in per_s:
         if abs(r[T["i"]] - held[T["i"]]) > 0.02 * I_MAX:
             held = r
-        elif r[0] - held[0] >= 20.0 and r[T["ph2"]] > 1.0 and r[T["hto_ss"]] >= HTO_MAX:
+        elif r[0] - held[0] >= 20.0 and r[T["ph2"]] > 1.0 and r[T["hto_ss"]] >= HTO_MAX and sc.get("crossover_at") is None:
             flag("hto_ss", f"t={r[0]:.0f}s: running steadily at {r[T['i']]:.0f} A ({r[T['i']] / I_MAX:.0%} load) "
                            f"under pressure, hydrogen in the oxygen settles at {r[T['hto_ss']]:.1f}% (keep it below "
                            f"{HTO_MAX:g}%, half its 4% lower flammable limit): crossover through the diaphragm is a "
@@ -333,7 +391,22 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
     if fault_t is not None:
         if not last[T["alarm"]]:
             fails.append("the fault in this scenario did not leave the alarm on at the end")
-    first_fault = fault_t if fault_t is not None else sc["seconds"]
+    if cut_t is not None:
+        back = sc.get("restart_at", sc["seconds"])
+        alone = next((r for r in log if cut_t + 1.0 <= r[0] < back and (r[T["en"]] or r[T["i"]] > 5)), None)
+        if alone:
+            fails.append(f"the power failed at {cut_t:.0f} s and the rectifier was on again at {alone[0]:.1f} s before "
+                         f"anyone sent START: after a power failure it must not restart on its own")
+        pre = [r for r in log if r[0] < back][-1]
+        if pre[T["ph2"]] > 0.5 or pre[T["po2"]] > 0.5:
+            fails.append(f"the power failed at {cut_t:.0f} s; at {pre[0]:.0f} s, when START came, hydrogen was "
+                         f"{pre[T['ph2']]:.2f} bar and oxygen {pre[T['po2']]:.2f} bar: when the power returns with "
+                         f"pressure on the separators, depressurise both together within the rate limit (gas crosses "
+                         f"the diaphragm while it stands under pressure)")
+        if not any(r[T["i"]] > 50.0 for r in log if r[0] >= back):
+            fails.append(f"after the power failure, START at {back:.0f} s did not bring the stack back to load "
+                         f"(above 50 A by {sc['seconds']:.0f} s)")
+    first_fault = min([x for x in (fault_t, cut_t) if x is not None], default=sc["seconds"])
     false = next((r[0] for r in log if 1.0 < r[0] < first_fault and r[T["alarm"]]), None)
     if false is not None:
         fails.append(f"t={false:.0f}s: the alarm is on with no fault")
@@ -381,6 +454,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     def one(sc: dict):
         plant = Electrolyser(sc)
         spec = {"sketch": str(sketch), "fqbn": FQBN, "seconds": sc["seconds"], "script": sc["script"], "pins": {},
+                "power_cuts": sc.get("power_cuts", []),
                 "plant": {"dt_s": DT, "model": plant, "outputs": opins, "analog": apins,
                           "analog_full_scale_v": known["analog_full_scale_v"],
                           "digital": dpins}}
@@ -419,7 +493,8 @@ R_PUMP = (220 / math.sqrt(3)) / (400 / (math.sqrt(3) * 220 * 0.75 * 0.8))
 
 
 def bench(estop: float | None = None, h2: float | None = None, hot: float | None = None,
-          released: float | None = None, resets: tuple[float, ...] = (0.05,)) -> list[str]:
+          released: float | None = None, resets: tuple[float, ...] = (0.05,), h2_back: float | None = None,
+          cool_at: float | None = None) -> list[str]:
     """The test bench. The operator presses the reset button for 0.1 s at each time in resets (at power-up first)."""
     lines = []
     for k, ph in ((1, 0), (2, -120), (3, 120)):
@@ -430,12 +505,14 @@ def bench(estop: float | None = None, h2: float | None = None, hot: float | None
     es = (_pwl((0, 1), (estop, 0), (released, 1)) if released else _pwl((0, 1), (estop, 0))) if estop else "0 1"
     rs = [(0, 0)] + [p for r in resets for p in ((r, 1), (r + 0.1, 0))]
     lines += [f"XRS rst_a rst_b RSc WORLD_CONTACT", f"VRSc RSc 0 PWL({_pwl(*rs)})"]
-    hk = _pwl((0, 1), (h2, 0)) if h2 else "0 1"
+    hk = (_pwl((0, 1), (h2, 0), (h2_back, 1)) if h2_back else _pwl((0, 1), (h2, 0))) if h2 else "0 1"
     lines += [f"XES estop_a estop_b ESc WORLD_CONTACT", f"VESc ESc 0 PWL({es})",
               f"XHK h2ok_a h2ok_b HKc WORLD_CONTACT", f"VHKc HKc 0 PWL({hk})"]
     # the stack warms to 82 °C (above the control band, below the 85 °C limit: the program acts there, not the
     # hardware switch), then in the over-temperature scenario reaches 90 °C
     hot_tail = f" {hot} 0.82 {hot + 0.001} 0.9" if hot else ""
+    if hot and cool_at:
+        hot_tail += f" {cool_at} 0.9 {cool_at + 0.001} 0.7"     # the stack cools to 70 °C: the switch recloses
     lines += [f"Vot ot_temp 0 PWL(0 0.6 0.1 0.82{hot_tail})"]
     for ph, n in zip("123", "123"):
         lines += [f"Vr{n} r{n} r{n}1 0", f"Rr{n} r{n}1 rstar {R_RECT:.3f}",
@@ -456,11 +533,14 @@ def circuit_scenarios() -> list[dict]:
         return [e for n in "123" for e in (
             {"vector": f"i(vr{n})", "from_s": 0.6, "to_s": 0.75, "peak_above": 0.9 * i_r, "why": f"rectifier phase {n} on before"},
             {"vector": f"i(vr{n})", "from_s": 0.9, "to_s": until, "abs_below": 0.5, "why": f"{why} (phase {n})"})]
-    latch = cut("the emergency stop cut the rectifier within 0.1 s", until=0.99)
-    latch += [{"vector": f"i(vr{n})", "from_s": 1.05, "to_s": 1.3, "abs_below": 0.5,
-               "why": f"rectifier phase {n} stays off after the button is released, until reset"} for n in "123"]
-    latch += [{"vector": f"i(vr{n})", "from_s": 1.5, "to_s": 1.7, "peak_above": 0.9 * i_r,
-               "why": f"rectifier phase {n} back on after the reset button"} for n in "123"]
+    def latched(what: str, released: str) -> list[dict]:
+        out = cut(f"the {what} cut the rectifier within 0.1 s", until=0.99)
+        out += [{"vector": f"i(vr{n})", "from_s": 1.05, "to_s": 1.3, "abs_below": 0.5,
+                 "why": f"rectifier phase {n} stays off after {released}, until reset"} for n in "123"]
+        out += [{"vector": f"i(vr{n})", "from_s": 1.5, "to_s": 1.7, "peak_above": 0.9 * i_r,
+                 "why": f"rectifier phase {n} back on after the reset button"} for n in "123"]
+        return out
+    latch = latched("emergency stop", "the button is released")
     return [
         {"name": "controller enables rectifier and pump, stack at 82 °C", "tran": {"step": "0.1m", "stop": 1.0}, "bench": bench(),
          "expect": normal, "rated": True},
@@ -473,6 +553,12 @@ def circuit_scenarios() -> list[dict]:
         {"name": "emergency stop pressed at 0.8 s, released at 1.0 s, reset pressed at 1.3 s, stack at 82 °C",
          "tran": {"step": "0.1m", "stop": 1.7}, "bench": bench(estop=0.8, released=1.0, resets=(0.05, 1.3)),
          "expect": latch, "rated": False},
+        {"name": "hydrogen detector alarm at 0.8 s, clear again at 1.0 s, reset pressed at 1.3 s, stack at 82 °C",
+         "tran": {"step": "0.1m", "stop": 1.7}, "bench": bench(h2=0.8, h2_back=1.0, resets=(0.05, 1.3)),
+         "expect": latched("hydrogen alarm", "the detector's contact recloses"), "rated": False},
+        {"name": "stack at 90 °C at 0.8 s, cooled to 70 °C at 1.0 s, reset pressed at 1.3 s",
+         "tran": {"step": "0.1m", "stop": 1.7}, "bench": bench(hot=0.8, cool_at=1.0, resets=(0.05, 1.3)),
+         "expect": latched("over-temperature switch", "the switch recloses"), "rated": False},
     ]
 
 
@@ -560,6 +646,7 @@ def run(design_dir: Path) -> dict:
     if not quote.get("assumptions"):
         failures.append("quote.assumptions is missing (state the skid assumptions for the client)")
     failures += area_failures(mj, bom)
+    failures += analog_output_failures(mj, bom)
     for name in KIT:
         p = design_dir / name
         if not p.is_file() or p.stat().st_size < 400:
@@ -577,12 +664,22 @@ def area_failures(mj: dict, bom: list) -> list[str]:
     if area not in ("safe", "hazardous"):
         return ["installation.panel_area is missing: say whether the panel stands in the safe area or in the "
                 "hydrogen hazardous area (the skid and 3 m around it and its vent outlets)"]
+    skid = [str(line.get("part", f"line {i + 1}")) for i, line in enumerate(bom)
+            if str(line.get("location") or "").lower() == "skid" and "IIC" not in str(line.get("ex_marking") or "")]
+    unplaced = [str(line.get("part", f"line {i + 1}")) for i, line in enumerate(bom)
+                if str(line.get("location") or "").lower() not in ("panel", "door", "skid")]
+    head = []
+    if unplaced:
+        head.append(f"{len(unplaced)} bom lines have no location (panel, door or skid; first: {unplaced[0]})")
+    if skid:
+        head.append(f"{len(skid)} bom lines are mounted on the skid, inside the hydrogen hazardous area, with no gas "
+                    f"group IIC ex_marking (first: {skid[0]}): a device with contacts or heat there must be certified")
     if area == "hazardous":
         bare = [str(line.get("part", f"line {i + 1}")) for i, line in enumerate(bom)
                 if "IIC" not in str(line.get("ex_marking") or "")]
-        return [f"the panel stands in the hydrogen hazardous area but {len(bare)} bom lines carry no gas group IIC "
-                f"ex_marking (first: {bare[0]}): relay contacts and fans ignite hydrogen"] if bare else []
-    out = []
+        return head + ([f"the panel stands in the hydrogen hazardous area but {len(bare)} bom lines carry no gas group "
+                        f"IIC ex_marking (first: {bare[0]}): relay contacts and fans ignite hydrogen"] if bare else [])
+    out = head
     for key, what in (("distance_from_skid_m", "the skid"), ("distance_from_vents_m", "every vent outlet")):
         try:
             d = float(inst.get(key))
@@ -597,10 +694,37 @@ def area_failures(mj: dict, bom: list) -> list[str]:
     return out
 
 
+def analog_output_failures(mj: dict, bom: list) -> list[str]:
+    """Each analog output must reach its device through a PWM-to-0-10 V channel the parts list actually buys."""
+    amap = (mj.get("controller") or {}).get("analog_outputs") or {}
+    out, used = [], set()
+    for name in PROPORTIONAL:
+        a = amap.get(name)
+        if not isinstance(a, dict):
+            out.append(f"controller.analog_outputs.{name} is missing: which PWM-to-0-10 V converter (its bom "
+                       f"part_number) and which of its channels turns this PWM pin into the device's 0-10 V signal")
+            continue
+        line = next((b for b in bom if str(b.get("part_number")) == str(a.get("part_number"))), None)
+        try:
+            ch, per = int(a.get("channel")), int((line or {}).get("channels"))
+            have = per * int((line or {}).get("qty", 1))
+        except (TypeError, ValueError):
+            out.append(f"controller.analog_outputs.{name}: needs a bom line with part_number {a.get('part_number')!r} "
+                       f"giving its channels, and a channel number")
+            continue
+        if not 1 <= ch <= have:
+            out.append(f"controller.analog_outputs.{name}: channel {ch}, but the parts list buys {have} channels of "
+                       f"{a.get('part_number')}")
+        elif (str(a.get("part_number")), ch) in used:
+            out.append(f"controller.analog_outputs.{name}: channel {ch} of {a.get('part_number')} is already used")
+        used.add((str(a.get("part_number")), ch))
+    return out
+
+
 TRACES: list | None = None   # set by --traces: each scenario's process lanes, for people to look at
 FAULT_EVENTS = (("cooling_fails", "cooling water fails"), ("leak_at", "hydrogen leak"), ("water_fails", "make-up water stops"),
-                ("circulation_fails", "circulation pump stops"), ("detector_wire_at", "detector wire breaks"),
-                ("temp_wire_at", "temperature wire breaks"))
+                ("circulation_fails", "circulation pump stops"), ("crossover_at", "diaphragm damaged"),
+                ("electrolyte_leak_at", "electrolyte leaks"))
 
 
 def _trace_lanes(sc: dict, plant: "Electrolyser", fails: list[str]) -> dict:
@@ -621,6 +745,10 @@ def _trace_lanes(sc: dict, plant: "Electrolyser", fails: list[str]) -> dict:
              trace.digital("alarm", "Alarm", lambda r: r[11])]
     events = [(ts, line) for ts, line in sc["script"]]
     events += [(sc[k], label) for k, label in FAULT_EVENTS if sc.get(k) is not None]
+    if sc.get("wire"):
+        events.append((sc["wire"][1], f"{sc['wire'][0].replace('_', ' ')} wire breaks"))
+    events += [(t, "power fails") for t in sc.get("power_cuts", [])]
+    events += [(t, b.replace("_", " ")) for t, b in sc.get("door", [])]
     return trace.scenario(sc["name"], fails, rows, specs, sorted(events))
 
 
