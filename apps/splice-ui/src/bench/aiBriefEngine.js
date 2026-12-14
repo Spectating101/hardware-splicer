@@ -16,6 +16,11 @@ export const STARTER_BRIEFS = [
     brief: "Build a 3x 2.2 kW 220V three-phase booster pump alternation panel with 4-20 mA pressure transmitter, float switch, motor overload protection, and budget NT$30,000.",
   },
   {
+    id: "delta-plc-h2-panel",
+    label: "Delta PLC hydrogen & HMI panel",
+    brief: "Design an industrial hydrogen generator control panel on a Delta DVP20EX200R PLC + DVP06XA-E2 analog expansion + DOP touch HMI in Structured Text with latched setpoints, 4-20 mA broken-wire trips, Zone 2 separation, and budget NT$100,000.",
+  },
+  {
     id: "salvage-plotter",
     label: "Salvage-first desktop plotter",
     brief: "Adapt scrapped NEMA 17 steppers and smooth rods from a dead printer into a rigid A5 pen plotter with 0.2 mm repeatability and a hardware E-stop.",
@@ -44,6 +49,17 @@ const RULES = [
       "Schematic-to-PCB read-back parity and KiCad ERC/DRC",
     ],
     cli: "hs-preflight board.kicad_sch --model-read",
+  },
+  {
+    id: "plc_structured_text",
+    match: /\b(plc|delta|dvp|fx5u|mitsubishi|omron|structured\s*text|iec\s*61131|hmi|touch\s*panel|latched|ispsoft|gx\s*works)\b/i,
+    domain: "IEC 61131-3 PLC & HMI",
+    checks: [
+      "Put retained panel setpoints in hardware-latched registers (Delta D408-D599) and keep commands in unlatched registers (D0) so blackouts clear stale starts without wiping settings",
+      "Match CPU vs. expansion-module analog scaling (DVP20EX200R -2000..2000 vs. DVP06XA-E2 -32000..32000) and trip on < 3.6 mA failed-low loops with power-up grace",
+      "Feed hardwired E-stop safety relay state into a PLC input and confirm PLC/expansion modules are active at distributors",
+    ],
+    cli: "PYTHONPATH=src python -m hardware_splicer.plc_sim --help",
   },
   {
     id: "industrial_panel",
@@ -143,6 +159,8 @@ export function buildContextPrompt({ tab, job, preflight, boardName, question })
     parts.push(`Job: ${job.title} (${job.name})`);
     parts.push(`Suite: ${job.ok ? "passed" : `${job.failures} failures`} at round ${job.rounds}; quote NT$${job.quote_ntd ?? "?"}; parts NT$${job.parts_ntd ?? "?"}`);
     if (job.controller?.part) parts.push(`Controller: ${job.controller.part}`);
+    const stFile = (job.kit || []).find((k) => k.path?.endsWith(".st"));
+    if (stFile) parts.push(`PLC program: ${stFile.path}`);
   } else if (boardName) {
     parts.push(`Design-loop board: ${boardName}`);
   }

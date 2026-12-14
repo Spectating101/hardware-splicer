@@ -12,7 +12,7 @@ const CLI_SNIPPETS = {
 
 /**
  * In-browser deterministic preflight checker (zero upload).
- * Accepts KiCad .net / .kicad_sch, HS design.json, and SPICE .cir control netlists,
+ * Accepts KiCad .net / .kicad_sch, HS design.json, SPICE .cir control netlists, and PLC .st Structured Text,
  * plus one-click built-in fault samples and the 5 generated Design-Loop boards.
  */
 export function PreflightView({ mode = "audit", selectedBoardName = null, onSelectBoard, onAskAi, onReportChange }) {
@@ -114,7 +114,7 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
               ? "Load a broken circuit or drop your own KiCad / SPICE file to see which electrical or sandbox rule catches it and why."
               : mode === "build"
                 ? "Drop a KiCad .net / .kicad_sch, HS design.json, or SPICE .cir file for instant deterministic checks before ordering parts."
-                : "Deterministic browser check mirroring HS's net-topology, USB-C Rd, I2C pull-up, pour-bounds, and SPICE sandbox rules. Files stay inside this tab."}
+                : "Deterministic browser check mirroring HS's net-topology, USB-C Rd, I2C pull-up, pour-bounds, SPICE sandbox, and PLC Structured Text rules. Files stay inside this tab."}
           </p>
         </div>
         <div className="wb-pf-cli">
@@ -137,12 +137,12 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
             <input
               ref={fileRef}
               type="file"
-              accept=".net,.kicad_sch,.json,.cir,.sp,.txt"
+              accept=".net,.kicad_sch,.json,.cir,.sp,.st,.txt"
               className="sr-only"
-              aria-label="Choose KiCad, design.json, or SPICE file"
+              aria-label="Choose KiCad, design.json, SPICE, or PLC Structured Text file"
               onChange={(e) => loadFile(e.target.files?.[0])}
             />
-            <p className="wb-drop-title">Drop a <code>.net</code>, <code>.kicad_sch</code>, <code>design.json</code>, or <code>.cir</code> file here</p>
+            <p className="wb-drop-title">Drop a <code>.net</code>, <code>.kicad_sch</code>, <code>design.json</code>, <code>.cir</code>, or <code>.st</code> file here</p>
             <p className="wb-note">Parsed locally in JavaScript. Nothing is uploaded to any server.</p>
             <button type="button" className="wb-btn is-primary" onClick={() => fileRef.current?.click()}>Choose local file</button>
           </div>
@@ -215,7 +215,11 @@ export function PreflightView({ mode = "audit", selectedBoardName = null, onSele
               <span className={`wb-status is-${report.ok ? "ok" : "problems"}`}>
                 {report.ok ? "0 rule issues" : `${report.counts.error} error${report.counts.error === 1 ? "" : "s"} · ${report.counts.warning} warning${report.counts.warning === 1 ? "" : "s"}`}
               </span>
-              <span className="wb-pill mono">{report.summary.components} parts · {report.summary.nets} nets</span>
+              <span className="wb-pill mono">
+                {report.artifact?.kind === "plc"
+                  ? `${report.summary.components} I/O · ${report.summary.nets} regs`
+                  : `${report.summary.components} parts · ${report.summary.nets} nets`}
+              </span>
               {onAskAi && (
                 <button
                   type="button"

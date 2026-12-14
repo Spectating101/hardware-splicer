@@ -45,15 +45,15 @@ export function OverviewView({
           <h1>From plain-language hardware brief to simulated, checked build kits</h1>
           <p className="wb-ov-lead">
             Hardware Splicer pairs AI design and netlist reading with deterministic KiCad rules, closed-loop
-            microcontroller + SPICE + structural simulation, and strict evidence boundaries—so nothing claims
-            more proof than it earned.
+            microcontroller, IEC 61131-3 PLC Structured Text, SPICE, and structural simulation, and strict evidence
+            boundaries—so nothing claims more proof than it earned.
           </p>
           <div className="wb-ov-cta-row">
             <button type="button" className="wb-btn is-primary" onClick={() => onOpenTab?.("preflight")}>
               <Icon name="check" size={14} /> Check a KiCad / SPICE file now
             </button>
             <button type="button" className="wb-btn" onClick={() => onOpenTab?.("jobs")}>
-              <Icon name="job" size={14} /> Explore {jobList.length || 7} simulated machine jobs
+              <Icon name="job" size={14} /> Explore {jobList.length || 9} simulated machine &amp; PLC jobs
             </button>
             <button type="button" className="wb-btn" onClick={() => onOpenTab?.("tour")}>
               <Icon name="board" size={14} /> Tour 3D board &amp; robot arm
@@ -77,9 +77,9 @@ export function OverviewView({
             </button>
           )}
           <button type="button" className="wb-ov-stat" onClick={() => onOpenTab?.("jobs")}>
-            <span className="wb-ov-stat-num mono">{passingJobs} / {jobList.length || 7}</span>
+            <span className="wb-ov-stat-num mono">{passingJobs} / {jobList.length || 9}</span>
             <strong>Commercial machine jobs passing</strong>
-            <span>Closed-loop simavr firmware, ngspice panels, and mechanics on flat-rate AI</span>
+            <span>Closed-loop simavr, Delta PLC Structured Text, ngspice panels, and mechanics on flat-rate AI</span>
           </button>
           <button type="button" className="wb-ov-stat" onClick={() => {
             if (boardList[0]) onSelectBoard?.(boardList[0].name);
@@ -156,14 +156,14 @@ export function OverviewView({
       <section className="wb-ov-cards" aria-label="Featured records">
         <div className="wb-ov-card">
           <span className="wb-eyebrow mono">Zero-upload browser tool</span>
-          <h3>Interactive PCB &amp; SPICE Preflight</h3>
-          <p>Drop a KiCad <code>.net</code>, <code>.kicad_sch</code>, <code>design.json</code>, or <code>.cir</code> file to highlight missing USB-C Rd, I2C pull-ups, pour edge violations, and SPICE cheats directly on the layout diagram.</p>
+          <h3>Interactive PCB, SPICE &amp; PLC Preflight</h3>
+          <p>Drop a KiCad <code>.net</code>, <code>.kicad_sch</code>, <code>design.json</code>, SPICE <code>.cir</code>, or PLC <code>.st</code> file to highlight missing USB-C Rd, I2C pull-ups, pour edge violations, volatile PLC registers, and SPICE cheats directly on the diagram.</p>
           <button type="button" className="wb-btn" onClick={() => onOpenTab?.("preflight")}>Open Preflight</button>
         </div>
         <div className="wb-ov-card">
           <span className="wb-eyebrow mono">Closed-loop simulation</span>
-          <h3>7 Freelance Machine Requests</h3>
-          <p>Inspect time-series process traces, failure pins, load/price sensitivity sliders, and downloadable HTML engineering dossiers—from a 2-tonne lift to an alkaline hydrogen generator controller.</p>
+          <h3>{jobList.length || 9} Simulated Machine &amp; PLC Jobs</h3>
+          <p>Inspect time-series process traces, failure pins, load/price sensitivity sliders, and downloadable HTML engineering dossiers—from a 2-tonne lift to Delta PLC pump &amp; alkaline hydrogen generator panels.</p>
           <button type="button" className="wb-btn" onClick={() => {
             if (jobList[0]) onSelectJob?.(jobList[0].name);
             onOpenTab?.("jobs");

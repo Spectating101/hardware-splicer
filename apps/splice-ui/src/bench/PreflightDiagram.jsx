@@ -186,6 +186,78 @@ function SpiceDiagram({ artifact, findings, selectedIndex, onSelectFinding }) {
   );
 }
 
+function PlcDiagram({ artifact, findings, selectedIndex, onSelectFinding }) {
+  const inputs = (artifact.inputs || []).slice(0, 7);
+  const outputs = (artifact.outputs || []).slice(0, 7);
+  const regs = (artifact.registers || []).slice(0, 5);
+  const rows = Math.max(inputs.length, outputs.length, regs.length + 1, 3);
+  const h = Math.max(110, 28 + rows * 26);
+  const loopIdx = findIndexFor(findings, (t) => t.kind === "loop");
+  const loopSel = selectedIndex != null && loopIdx === selectedIndex;
+
+  return (
+    <div className="wb-pf-diagram" data-testid="preflight-diagram">
+      <div className="wb-pf-diagram-head">
+        <span className="wb-eyebrow mono">PLC scan &amp; I/O block · {artifact.program_name || "main"}</span>
+        <span className="wb-note">Volatile registers, unbounded scan loops, and unguarded analog/output blocks light up.</span>
+      </div>
+      <svg viewBox={`0 0 520 ${h}`} role="img" aria-label="PLC I/O, latched registers, and scan loop diagram">
+        {inputs.map((inp, i) => {
+          const y = 20 + i * 26;
+          const idx = findIndexFor(findings, (t) => t.kind === "io" && t.group === "inputs");
+          const isBad = idx >= 0 && /^%IW/i.test(inp.addr);
+          const isSel = isBad && selectedIndex != null && idx === selectedIndex;
+          return (
+            <g key={`in-${inp.addr}-${i}`} className={`wb-diag-node${isBad ? " is-bad" : ""}${isSel ? " is-selected" : ""}`}
+              onClick={() => isBad && onSelectFinding?.(idx)} style={{ cursor: isBad ? "pointer" : "default" }}>
+              <line x1={152} y1={y + 10} x2={182} y2={y + 10} className={`wb-diag-wire${isBad ? " is-bad" : ""}${isSel ? " is-selected" : ""}`} />
+              <rect x={14} y={y} width={138} height={20} rx={4} />
+              <text x={20} y={y + 13}>{inp.addr} · {inp.name.slice(0, 11)}</text>
+            </g>
+          );
+        })}
+
+        <g className={`wb-diag-node${loopIdx >= 0 ? " is-bad" : ""}${loopSel ? " is-selected" : ""}`}
+          onClick={() => loopIdx >= 0 && onSelectFinding?.(loopIdx)} style={{ cursor: loopIdx >= 0 ? "pointer" : "default" }}>
+          <rect x={182} y={20} width={156} height={38} rx={5} />
+          <text x={192} y={36}>PROGRAM {String(artifact.program_name || "main").slice(0, 12)}</text>
+          <text x={192} y={50}>{loopIdx >= 0 ? "⚠ Unbounded scan loop" : "Cyclic 20 ms scan"}</text>
+        </g>
+
+        {regs.map((reg, i) => {
+          const y = 68 + i * 26;
+          const idx = findIndexFor(findings, (t) => t.kind === "register" && t.name === reg.addr);
+          const isBad = idx >= 0;
+          const isSel = isBad && selectedIndex != null && idx === selectedIndex;
+          const tag = reg.dRegs?.[0] || reg.addr;
+          return (
+            <g key={`reg-${reg.addr}-${i}`} className={`wb-diag-node${isBad ? " is-bad" : ""}${isSel ? " is-selected" : ""}`}
+              onClick={() => isBad && onSelectFinding?.(idx)} style={{ cursor: isBad ? "pointer" : "default" }}>
+              <rect x={182} y={y} width={156} height={20} rx={4} />
+              <text x={190} y={y + 13}>{tag} · {reg.name.slice(0, 14)}</text>
+            </g>
+          );
+        })}
+
+        {outputs.map((out, i) => {
+          const y = 20 + i * 26;
+          const idx = findIndexFor(findings, (t) => t.kind === "io" && t.group === "outputs");
+          const isBad = idx >= 0;
+          const isSel = isBad && selectedIndex != null && idx === selectedIndex;
+          return (
+            <g key={`out-${out.addr}-${i}`} className={`wb-diag-node${isBad ? " is-bad" : ""}${isSel ? " is-selected" : ""}`}
+              onClick={() => isBad && onSelectFinding?.(idx)} style={{ cursor: isBad ? "pointer" : "default" }}>
+              <line x1={338} y1={y + 10} x2={368} y2={y + 10} className={`wb-diag-wire${isBad ? " is-bad" : ""}${isSel ? " is-selected" : ""}`} />
+              <rect x={368} y={y} width={138} height={20} rx={4} />
+              <text x={374} y={y + 13}>{out.addr} · {out.name.slice(0, 11)}</text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
 export function PreflightDiagram({ artifact, findings = [], selectedIndex = null, onSelectFinding }) {
   if (!artifact) return null;
   if (artifact.kind === "pcb") {
@@ -196,6 +268,9 @@ export function PreflightDiagram({ artifact, findings = [], selectedIndex = null
   }
   if (artifact.kind === "spice") {
     return <SpiceDiagram artifact={artifact} findings={findings} selectedIndex={selectedIndex} onSelectFinding={onSelectFinding} />;
+  }
+  if (artifact.kind === "plc") {
+    return <PlcDiagram artifact={artifact} findings={findings} selectedIndex={selectedIndex} onSelectFinding={onSelectFinding} />;
   }
   return null;
 }

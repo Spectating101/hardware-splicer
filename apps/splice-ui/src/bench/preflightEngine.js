@@ -657,6 +657,119 @@ function checkSpiceNetlist(text, filename) {
   });
 }
 
+/** Deterministic IEC 61131-3 PLC Structured Text checks (Delta/Mitsubishi latched registers, loops, sensor & safety guards). */
+function checkPlcStructuredText(text, filename) {
+  const progMatch = text.match(/\b(?:PROGRAM|FUNCTION_BLOCK)\s+([A-Za-z_]\w*)/i);
+  const progName = progMatch?.[1] || filename || "main.st";
+  const codeOnly = text
+    .replace(/\(\*[\s\S]*?\*\)/g, (m) => m.replace(/[^\n]/g, " "))
+    .replace(/\/\/[^\n]*/g, "");
+
+  const inputs = [];
+  const outputs = [];
+  const registers = [];
+  const findings = [];
+
+  const rawLines = text.split(/\r?\n/);
+  const codeLines = codeOnly.split(/\r?\n/);
+
+  rawLines.forEach((rawLine, idx) => {
+    const lineNo = idx + 1;
+    const codeLine = codeLines[idx] || "";
+
+    const ioMatch = codeLine.match(/^\s*([A-Za-z_]\w*)\s+AT\s+(%[IQM][XBWD]?\d+(?:\.\d+)?)\s*:\s*([A-Za-z_]\w*)/i);
+    if (ioMatch) {
+      const [, name, addr, typeName] = ioMatch;
+      const upperAddr = addr.toUpperCase();
+      if (upperAddr.startsWith("%I")) {
+        inputs.push({ name, addr: upperAddr, type: typeName });
+      } else if (upperAddr.startsWith("%Q")) {
+        outputs.push({ name, addr: upperAddr, type: typeName });
+      } else if (upperAddr.startsWith("%M")) {
+        const inlineComment = (rawLine.match(/\(\*([\s\S]*?)\*\)/)?.[1] || "");
+        const dMatches = [...`${name} ${inlineComment}`.matchAll(/\bD(\d{1,4})\b/gi)].map((m) => Number(m[1]));
+        const mwNum = Number(upperAddr.replace(/\D+/g, ""));
+        const regInfo = { name, addr: upperAddr, type: typeName, dRegs: dMatches.map((n) => `D${n}`) };
+        registers.push(regInfo);
+
+        const isSetpointVar = /(set|setpoint|load|target|pres|param|cfg|limit|sp\b)/i.test(name)
+          && !/(cmd|command|start|stop|reset|ack|status|state|flag)/i.test(name);
+        const volatileDeltaD = dMatches.length > 0 && dMatches.every((n) => n < 408);
+        const volatileBareMw = dMatches.length === 0 && mwNum < 408;
+        if (isSetpointVar && (volatileDeltaD || volatileBareMw)) {
+          const dispReg = dMatches.length > 0 ? `D${dMatches[0]}` : upperAddr;
+          findings.push({
+            rule: "plc_volatile_setpoint_register",
+            severity: "error",
+            subject: `line ${lineNo} (${name} at ${dispReg})`,
+            target: { kind: "register", name: upperAddr },
+            title: `Operator setpoint "${name}" uses volatile register ${dispReg}`,
+            detail: `Delta DVP-ES2/EX2 PLCs clear D0-D407 at every power cut; only D408-D599 and D2000-D3919 are hardware-latched.`,
+            fix: `Map retained panel setpoints to D408-D599 (or D2000-D3919) and reserve D0 for transient START/STOP commands.`,
+            learn: "A soft-latched register wiped on blackout resets plant pressure or load targets back to 0 without operator notice.",
+          });
+        }
+      }
+    }
+
+    const loopMatch = codeLine.match(/^\s*(WHILE|REPEAT)\b/i);
+    if (loopMatch) {
+      const kw = loopMatch[1].toUpperCase();
+      findings.push({
+        rule: "plc_unbounded_loop",
+        severity: "error",
+        subject: `line ${lineNo} (${kw})`,
+        target: { kind: "loop", name: kw },
+        title: `Unbounded ${kw} loop inside PLC cyclic scan`,
+        detail: `${kw} waits inside a single scan cycle instead of advancing cleanly per cyclic tick.`,
+        fix: `Replace ${kw} with cyclic IF/ELSIF state transitions and TON/TOF timers so each scan completes within its fixed period.`,
+        learn: "Blocking loops starve other I/O updates and trip the PLC hardware watchdog timer on real controllers.",
+      });
+    }
+  });
+
+  const hasAnalogInput = inputs.some((x) => /^%IW/i.test(x.addr)) || /\b(ai_|%IW\d+|pressure_raw|temp_raw)\b/i.test(codeOnly);
+  if (hasAnalogInput && !/(sensor_fault|wire_fault|sens_bad|3\.6|0\.9|broken|fault|invalid|open_loop|under_range)/i.test(text)) {
+    findings.push({
+      rule: "plc_missing_analog_fault_guard",
+      severity: "warning",
+      subject: "analog inputs (%IW)",
+      target: { kind: "io", group: "inputs" },
+      title: "No failed-low / broken-wire guard detected on analog inputs",
+      detail: "Analog inputs are read without a < 3.6 mA (0.9 V) or sensor-fault trip guard.",
+      fix: "Add a NAMUR NE43 under-range check (< 0.9 V after brief power-up grace) that latches a safe fault instead of driving actuators on 0% readings.",
+      learn: "A disconnected 4-20 mA pressure or gas transmitter drops to 0 V and looks like low pressure or 0% hazard unless trapped.",
+    });
+  }
+
+  if (outputs.length > 0 && !/(estop|e_stop|safety|trip|fault|alarm|interlock|overload)/i.test(codeOnly)) {
+    findings.push({
+      rule: "plc_missing_safety_interlock",
+      severity: "warning",
+      subject: "digital/analog outputs (%Q)",
+      target: { kind: "io", group: "outputs" },
+      title: "Outputs have no E-stop, trip, or fault interlock keyword",
+      detail: `${outputs.length} PLC outputs are declared, but no safety/trip interlock variable appears in the logic.`,
+      fix: "Monitor the hardwired safety relay input and gate pump/rectifier enables on an explicit fault_latched interlock.",
+      learn: "Even with a hardwired E-stop, resetting the relay without PLC fault coordination can slam actuators back on immediately.",
+    });
+  }
+
+  return finalize({
+    format: "plc_st",
+    format_label: "IEC 61131-3 PLC Structured Text (.st)",
+    board_name: `${filename || "main.st"} (${progName})`,
+    components: inputs.length + outputs.length,
+    nets: registers.length,
+  }, findings, {
+    kind: "plc",
+    program_name: progName,
+    inputs,
+    outputs,
+    registers,
+  });
+}
+
 function finalize(summary, findings, artifact = null) {
   const rank = { error: 0, warning: 1, info: 2 };
   const sorted = [...findings].sort((a, b) => rank[a.severity] - rank[b.severity]);
@@ -720,6 +833,9 @@ export function runBrowserPreflight(text, filename = "") {
     }
     if (tree[0] === "export") return checkKicadNetlist(tree, filename);
     if (tree[0] === "kicad_sch") return checkKicadSchematic(tree, filename);
+  }
+  if (lower.endsWith(".st") || (/\b(?:PROGRAM|FUNCTION_BLOCK)\s+\w+/i.test(trimmed) && /\bEND_PROGRAM\b/i.test(trimmed))) {
+    return checkPlcStructuredText(trimmed, filename);
   }
   return checkSpiceNetlist(trimmed, filename);
 }
@@ -792,5 +908,27 @@ Xmystery mu mv UNKNOWN_PART_99
         ],
       },
     }, null, 2),
+  },
+  {
+    id: "delta-plc-latch-bug",
+    title: "Delta PLC pump panel (volatile D10 + blocking loop)",
+    filename: "pump_plc_bad.st",
+    kind: "PLC .st",
+    blurb: "Shows real industrial traps: setpoint stored in unlatched D10 wiped on power loss, blocking WHILE loop, and missing 4-20 mA fault guard.",
+    content: `PROGRAM main
+  VAR
+    pressure_raw AT %IW0   : INT;
+    pump_1_out   AT %QX0.0 : BOOL;
+    hmi_set_p    AT %MW10  : INT;  (* D10: cleared on power loss! *)
+  END_VAR
+  VAR
+    p_bar : REAL;
+  END_VAR
+
+  p_bar := (INT_TO_REAL(pressure_raw) - 200.0) / 80.0;
+  WHILE p_bar < (INT_TO_REAL(hmi_set_p) / 100.0) DO
+    pump_1_out := TRUE;
+  END_WHILE;
+END_PROGRAM`,
   },
 ];

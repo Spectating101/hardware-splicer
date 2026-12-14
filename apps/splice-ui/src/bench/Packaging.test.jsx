@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Bench from "./Bench.jsx";
 import { PREFLIGHT_SAMPLES, runBrowserPreflight } from "./preflightEngine.js";
+import { scopeHardwareBrief } from "./aiBriefEngine.js";
 import { buildJobDossierHtml } from "./dossierExport.js";
 import { extractMarginPairs, parseBudgetNtd } from "./JobsView.jsx";
 import { setStaticSnapshot } from "./benchApi.js";
@@ -52,6 +53,44 @@ describe("In-browser preflight engine", () => {
     const res = runBrowserPreflight(panel, "h2_panel.cir");
     expect(res.ok).toBe(true);
     expect(res.counts.error).toBe(0);
+  });
+
+  it("catches volatile Delta setpoint registers, blocking loops, and missing fault guards on PLC .st", () => {
+    const sample = PREFLIGHT_SAMPLES.find((s) => s.id === "delta-plc-latch-bug");
+    const res = runBrowserPreflight(sample.content, sample.filename);
+    const rules = res.findings.map((f) => f.rule);
+    expect(res.ok).toBe(false);
+    expect(res.artifact?.kind).toBe("plc");
+    expect(rules).toContain("plc_volatile_setpoint_register");
+    expect(rules).toContain("plc_unbounded_loop");
+    expect(rules).toContain("plc_missing_analog_fault_guard");
+    expect(rules).toContain("plc_missing_safety_interlock");
+  });
+
+  it("passes clean Delta PLC Structured Text using latched D408 and fault interlocks", () => {
+    const cleanSt = `PROGRAM main
+  VAR
+    di_safety_ok AT %IX0.0 : BOOL;
+    pressure_raw AT %IW0   : INT;
+    pump_1_out   AT %QX0.0 : BOOL;
+    hmi_cmd      AT %MW0   : INT; (* D0: command word cleared each scan *)
+    hmi_set_p    AT %MW408 : INT; (* D408: latched pressure setpoint *)
+  END_VAR
+  VAR
+    wire_fault : BOOL;
+  END_VAR
+  wire_fault := INT_TO_REAL(pressure_raw) < 180.0;
+  pump_1_out := di_safety_ok AND (NOT wire_fault) AND (hmi_cmd = 1) AND (hmi_set_p > 0);
+END_PROGRAM`;
+    const res = runBrowserPreflight(cleanSt, "clean_panel.st");
+    expect(res.ok).toBe(true);
+    expect(res.counts.error).toBe(0);
+  });
+
+  it("scopes Delta PLC briefs with latched-register and analog-scaling checks", () => {
+    const scoped = scopeHardwareBrief("Delta DVP20EX200R PLC and DOP HMI for hydrogen skid");
+    expect(scoped.domains).toContain("IEC 61131-3 PLC & HMI");
+    expect(scoped.cliCommands).toContain("PYTHONPATH=src python -m hardware_splicer.plc_sim --help");
   });
 });
 
@@ -199,6 +238,9 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
     expect(screen.getByText("29 / 61")).toBeInTheDocument();
 
     // Overview brief scoper + AI Co-Engineer drawer
+    expect(screen.getByText("1 / 1")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delta PLC hydrogen & HMI panel" }));
+    expect(screen.getByText("IEC 61131-3 PLC & HMI")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "3-pump industrial booster panel" }));
     expect(screen.getByText("Industrial Panel & Closed-Loop Control")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Open in AI Co-Engineer/i }));
@@ -238,7 +280,10 @@ describe("Workbench audience modes, static fallback, and preflight tab", () => {
     expect(await screen.findByRole("heading", { name: "Cat-Sink USB-C PD 3.0 Sink" })).toBeInTheDocument();
     expect(screen.getByTestId("preflight-diagram")).toBeInTheDocument();
 
-    // Built-in USB-C fault sample runs locally with zero upload and pins findings to diagram
+    // Built-in USB-C and Delta PLC fault samples run locally with zero upload and pin findings to diagram
+    await user.click(screen.getByRole("button", { name: /Delta PLC pump panel/i }));
+    expect(screen.getByText(/PLC scan & I\/O block/i)).toBeInTheDocument();
+    expect(screen.getByText(/volatile register D10/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /USB-C sensor board/i }));
     expect(screen.getByText(/USB-C \/USB_CC1 has no 5.1 kΩ Rd pull-down/)).toBeInTheDocument();
     expect(screen.getAllByText(/Why this fails in hardware:/).length).toBeGreaterThan(0);

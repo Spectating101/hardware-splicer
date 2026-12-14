@@ -11,7 +11,7 @@ def test_export_snapshot_writes_jobs_boards_tools_and_manifest(tmp_path: Path):
     out = tmp_path / "snapshot"
     manifest = exp.export_snapshot(out, include_models=False)
     assert manifest["schema"] == "hardware_splicer.bench_snapshot.v1"
-    assert manifest["jobs"] >= 7
+    assert manifest["jobs"] >= 9
     assert manifest["design_boards"] >= 5
     assert manifest["tools"] >= 40
     assert (out / "meta.json").is_file()
@@ -21,8 +21,11 @@ def test_export_snapshot_writes_jobs_boards_tools_and_manifest(tmp_path: Path):
     assert (out / "external_tools.json").is_file()
 
     jobs = json.loads((out / "jobs.json").read_text(encoding="utf-8"))["jobs"]
-    assert any(j["name"] == "electric-lift" for j in jobs)
+    names = {j["name"] for j in jobs}
+    assert {"electric-lift", "pump-alternation-plc", "hydrogen-control-plc"}.issubset(names)
     assert (out / "jobs" / "electric-lift.json").is_file()
+    assert (out / "jobs" / "hydrogen-control-plc.json").is_file()
+    assert (out / "jobs" / "hydrogen-control-plc" / "kit" / "plc" / "main.st").is_file()
 
     boards = json.loads((out / "design_boards.json").read_text(encoding="utf-8"))["boards"]
     assert any(b["name"] == "catsink-usbc-pd" for b in boards)
