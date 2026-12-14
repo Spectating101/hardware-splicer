@@ -1,0 +1,190 @@
+{
+  "controller": {
+    "part": "Controllino MINI (ATmega328P, 24 VDC industrial PLC)",
+    "sketch": "firmware/pump_ctrl/pump_ctrl.ino",
+    "fqbn": "arduino:avr:uno",
+    "pumps": [4, 5, 6],
+    "alarm": 7,
+    "healthy": [3, 15, 16],
+    "level": 2,
+    "pressure": "A0"
+  },
+  "pressure_sensor": {
+    "part": "Danfoss MBS 1700 0-10 bar 4-20 mA pressure transmitter across 250 ohm precision shunt (scaled to 1.0-5.0 V at ATmega328P pin A0)",
+    "range_bar": 10.0,
+    "volts_at_0_bar": 1.0,
+    "volts_per_bar": 0.4
+  },
+  "tank_precharge_bar": 2.4,
+  "bom": [
+    {
+      "part": "IP65 Steel Wall-Mount Enclosure 500x400x200 mm w/ Back Plate",
+      "maker": "Rittal / Taiwan Local OEM",
+      "part_number": "BOX-504020-IP65",
+      "qty": 1,
+      "unit_price_ntd": 1850,
+      "source": "Taiwan industrial enclosure distributor (Taichung / Taipei)"
+    },
+    {
+      "part": "Main 3-Pole Circuit Breaker 40 A Curve C (BREAKER_3P_40A)",
+      "maker": "Schneider Electric",
+      "part_number": "A9F74340",
+      "qty": 1,
+      "unit_price_ntd": 480,
+      "source": "RS Components Taiwan"
+    },
+    {
+      "part": "Control 2-Pole Circuit Breaker 10 A Curve C (BREAKER_2P_10A)",
+      "maker": "Schneider Electric",
+      "part_number": "A9F74210",
+      "qty": 1,
+      "unit_price_ntd": 280,
+      "source": "RS Components Taiwan"
+    },
+    {
+      "part": "Motor-Protective Circuit Breaker 6-10 A (MPCB_3P_10A)",
+      "maker": "Schneider Electric",
+      "part_number": "GV2ME14",
+      "qty": 3,
+      "unit_price_ntd": 950,
+      "source": "RS Components Taiwan"
+    },
+    {
+      "part": "MPCB Front Auxiliary Contact Block 1NO+1NC",
+      "maker": "Schneider Electric",
+      "part_number": "GVAE11",
+      "qty": 3,
+      "unit_price_ntd": 240,
+      "source": "RS Components Taiwan"
+    },
+    {
+      "part": "3-Pole Motor Contactor AC-3 12 A 24 VDC Coil (CONTACTOR_24VDC_12A)",
+      "maker": "Schneider Electric",
+      "part_number": "LC1D12BD",
+      "qty": 3,
+      "unit_price_ntd": 980,
+      "source": "Mouser Electronics Taiwan"
+    },
+    {
+      "part": "Flyback Diode 1000 V 1 A (DIODE_1N4007)",
+      "maker": "Vishay",
+      "part_number": "1N4007-E3/54",
+      "qty": 3,
+      "unit_price_ntd": 5,
+      "source": "Mouser Electronics Taiwan"
+    },
+    {
+      "part": "24 VDC 5 A DIN-Rail Power Supply (PSU_24V_5A)",
+      "maker": "Mean Well",
+      "part_number": "NDR-120-24",
+      "qty": 1,
+      "unit_price_ntd": 780,
+      "source": "Mean Well Authorized Taiwan Distributor (Taipei)"
+    },
+    {
+      "part": "Industrial Arduino Controller (ATmega328P, 24 VDC I/O)",
+      "maker": "Controllino",
+      "part_number": "100-0000-00",
+      "qty": 1,
+      "unit_price_ntd": 4800,
+      "source": "Mouser Electronics Taiwan"
+    },
+    {
+      "part": "Pressure Transmitter 0-10 bar 4-20 mA G1/4\"",
+      "maker": "Danfoss",
+      "part_number": "060G6100",
+      "qty": 1,
+      "unit_price_ntd": 1450,
+      "source": "Taiwan Industrial Instrumentation Supplier"
+    },
+    {
+      "part": "Precision Shunt Resistor 250 ohm 0.1% 0.25 W",
+      "maker": "Vishay",
+      "part_number": "RN55D2500FB14",
+      "qty": 1,
+      "unit_price_ntd": 25,
+      "source": "DigiKey Taiwan"
+    },
+    {
+      "part": "DIN-Rail Analog Signal Conditioner (scales 1-5 V shunt to Controllino A0 divider)",
+      "maker": "Taiwan Automation / FOTEK",
+      "part_number": "SC-420-30V",
+      "qty": 1,
+      "unit_price_ntd": 650,
+      "source": "Taiwan Industrial Automation Distributor"
+    },
+    {
+      "part": "24 VDC Red Alarm Pilot Lamp & Buzzer 22 mm",
+      "maker": "Tend",
+      "part_number": "AD16-22SM-24R",
+      "qty": 1,
+      "unit_price_ntd": 140,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "24 VDC Green Power Pilot Lamp 22 mm",
+      "maker": "Tend",
+      "part_number": "TPL2-L24G",
+      "qty": 1,
+      "unit_price_ntd": 90,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "DIN Rails, Slotted Duct, TB1/TB2 Terminal Blocks, PE Bar, Cable Glands, Wire & Ferrules",
+      "maker": "Dinkle / Taiwan Local",
+      "part_number": "HW-PANEL-KIT",
+      "qty": 1,
+      "unit_price_ntd": 1050,
+      "source": "Dinkle Taiwan / Taipei Electrical Supply"
+    }
+  ],
+  "quote": {
+    "total_ntd": 29106,
+    "items": [
+      {
+        "description": "Control panel electrical components, enclosure, PLC, and pressure sensor (per BOM)",
+        "qty": 1,
+        "unit": "lot",
+        "unit_price_ntd": 18120,
+        "amount_ntd": 18120
+      },
+      {
+        "description": "Panel assembly & internal wiring labour (8 hr @ NT$600/hr)",
+        "qty": 8,
+        "unit": "hr",
+        "unit_price_ntd": 600,
+        "amount_ntd": 4800
+      },
+      {
+        "description": "Controller programming & factory bench testing (4 hr @ NT$600/hr)",
+        "qty": 4,
+        "unit": "hr",
+        "unit_price_ntd": 600,
+        "amount_ntd": 2400
+      },
+      {
+        "description": "On-site hookup verification & commissioning (4 hr @ NT$600/hr)",
+        "qty": 4,
+        "unit": "hr",
+        "unit_price_ntd": 600,
+        "amount_ntd": 2400
+      }
+    ],
+    "subtotal_ntd": 27720,
+    "tax_rate": 0.05,
+    "tax_ntd": 1386,
+    "warranty_months": 12,
+    "assumptions": [
+      "Mains supply is 220 V three-phase 60 Hz (Taiwan 3P3W industrial power), protected upstream at 50 A.",
+      "Three identical fixed-speed 2.2 kW (3 HP) 220 V 3-phase centrifugal pumps, each ~8.5 A full-load current (~6x starting current < 1 s), 60 m shutoff head (~5.9 bar), 12 m3/h open flow (quadratic H-Q curve).",
+      "Existing 100 L diaphragm pressure tank on the common header; bladder precharge will be set to 2.4 bar during commissioning.",
+      "Process machine demand is up to 16 m3/h at 4.0 bar and 0 m3/h overnight, tolerating +/-0.8 bar around setpoint and never exceeding 5.0 bar.",
+      "Supply tank float switch provides a dry contact that closes (24 V HIGH) when water level is adequate and opens when water is low."
+    ],
+    "excludes": [
+      "Pumps, motors, 100 L pressure tank, header piping, check/isolation valves, and mechanical pressure gauge.",
+      "Field cable runs, conduit, and physical mounting between the control panel and pumps, float switch, and pressure sensor.",
+      "Upstream 50 A mains feeder disconnect/breaker ahead of panel terminals L1/L2/L3."
+    ]
+  }
+}
