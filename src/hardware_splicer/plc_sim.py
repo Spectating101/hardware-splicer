@@ -199,7 +199,7 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
             if _index(n) >= have:
                 kind = {"QX": "digital out", "IX": "digital in", "QW": "analog out", "IW": "analog in"}[n[:2]]
                 problems.append(f"plant.{group}.{k}: {n} is beyond the {have} {kind} points of "
-                                f"{spec.get('controller')}{' with its modules' if mods else ''} ({what})")
+                                f"{spec.get('controller')}{' with its modules' if mods and n[1] == 'W' else ''} ({what})")
     if problems:
         return {"ok": False, "problems": problems}
     exe, problems = build(program)
