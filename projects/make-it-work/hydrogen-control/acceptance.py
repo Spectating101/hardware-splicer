@@ -22,6 +22,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from hardware_splicer import acceptance_trace as trace
 from hardware_splicer import circuit_acceptance as ca
 from hardware_splicer import firmware_sim
 
@@ -394,6 +395,8 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
             report["program"][sc["name"]] = "FAIL"
             continue
         fails, rep = judge(sc, plant.log, sim.get("uart", ""))
+        if TRACES is not None:
+            TRACES.append(_trace_lanes(sc, plant, fails))
         failures += [f"program, {sc['name']}: {f}" for f in fails]
         report["program"][sc["name"]] = ("pass" if not fails else "FAIL") + f" {rep}"
 
@@ -563,7 +566,41 @@ def run(design_dir: Path) -> dict:
     return {"ok": not failures, "failures": failures, "report": report}
 
 
+TRACES: list | None = None   # set by --traces: each scenario's process lanes, for people to look at
+FAULT_EVENTS = (("cooling_fails", "cooling water fails"), ("leak_at", "hydrogen leak"), ("water_fails", "make-up water stops"),
+                ("circulation_fails", "circulation pump stops"), ("detector_wire_at", "detector wire breaks"),
+                ("temp_wire_at", "temperature wire breaks"))
+
+
+def _trace_lanes(sc: dict, plant: "Electrolyser", fails: list[str]) -> dict:
+    rows = trace.sample(plant.log, DT)
+    specs = [trace.analog("current", "Stack current", "A", lambda r: r[1]),
+             trace.analog("temp", "Stack temperature", "°C", lambda r: r[2], band=(T_LO, T_HI), limit=T_MAX),
+             trace.analog("ph2", "Hydrogen side", "bar", lambda r: r[3], band=(P_SET - P_TOL, P_SET + P_TOL), limit=P_RELIEF),
+             trace.analog("dp", "Oxygen minus hydrogen", "bar", lambda r: r[4] - r[3], band=(-DP_MAX, DP_MAX)),
+             trace.analog("level", "Separator level", "%", lambda r: r[5], band=(LEVEL_LO, LEVEL_HI), limit=LEVEL_LL),
+             trace.analog("conc", "KOH concentration", "wt%", lambda r: r[6], band=(CONC_LO, CONC_HI)),
+             trace.analog("hto", "Hydrogen in oxygen", "%", lambda r: r[13], limit=HTO_MAX),
+             trace.analog("lel", "Enclosure hydrogen", "% LEL", lambda r: r[7], limit=25.0),
+             trace.analog("outlet", "Outlet valve signal", "open", lambda r: r[15]),
+             trace.digital("en", "Rectifier enabled", lambda r: r[9]),
+             trace.digital("flow", "Electrolyte flowing", lambda r: r[14]),
+             trace.digital("cool", "Cooling valve", lambda r: r[18]),
+             trace.digital("pump", "Make-up pump", lambda r: r[10]),
+             trace.digital("alarm", "Alarm", lambda r: r[11])]
+    events = [(ts, line) for ts, line in sc["script"]]
+    events += [(sc[k], label) for k, label in FAULT_EVENTS if sc.get(k) is not None]
+    return trace.scenario(sc["name"], fails, rows, specs, sorted(events))
+
+
 if __name__ == "__main__":
+    if "--traces" in sys.argv:
+        TRACES = []
     result = run(Path(sys.argv[1]))
+    if TRACES is not None:
+        trace.write(sys.argv[sys.argv.index("--traces") + 1], "hydrogen-control", TRACES, suite=__file__,
+                    note="Each quantity against the band the suite holds it to once running (grey) and its hard limit "
+                         "(dashed), with the program's outputs, sampled once a second from the closed-loop run; the "
+                         "process runs about 40 times faster than the real skid.")
     print(json.dumps(result, ensure_ascii=False, indent=1))
     sys.exit(0 if result["ok"] else 1)
