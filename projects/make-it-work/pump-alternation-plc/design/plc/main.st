@@ -14,8 +14,8 @@ PROGRAM main
     pump_3_out   AT %QX0.2 : BOOL;
     alarm_out    AT %QX0.3 : BOOL;
 
-    hmi_set_p    AT %MW0   : INT;
-    hmi_use_p    AT %MW1   : INT;
+    hmi_set_p    AT %MW408 : INT;
+    hmi_use_p    AT %MW409 : INT;
   END_VAR
 
   VAR

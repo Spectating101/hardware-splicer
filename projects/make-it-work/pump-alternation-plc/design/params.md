@@ -2,12 +2,12 @@
 
 ## 1. HMI & Memory Words (Retained Across Power Cuts)
 
-On the **Delta DVP20EX200R**, `%MW0` and `%MW1` must be placed in the PLC's hardware-latched register range (`D408–D599`, mapped here to `D408` and `D409`) so user settings survive power cuts.
+On the **Delta DVP20EX200R**, the hardware-latched register ranges are fixed (`D408–D599` and `D2000–D3919`), so `%MW408` (`D408`) and `%MW409` (`D409`) are used directly so user settings survive power cuts.
 
 | Symbol | Address | Default | Range | Description & How to Change |
 | :--- | :--- | :--- | :--- | :--- |
-| `hmi_set_p` | `%MW0` (`D408`) | `0` (not set -> uses `400`) | `200–450` (or `0`) | **Target Header Pressure** in centibar (`200 = 2.0 bar`, `400 = 4.0 bar`, `450 = 4.5 bar`). Changed on the door touch panel (`DOP-103BQ`) numeric entry box. Value `0` on initial power-up selects the `4.0 bar` (`400`) factory default. Out-of-range non-zero values are clamped to `[200, 450]`. |
-| `hmi_use_p` | `%MW1` (`D409`) | `400` (`4.0 bar`) | `200–450` | **Active Set Pressure in Use** in centibar. Updated every scan by the PLC and displayed read-only on the HMI so the operator can verify the clamped setpoint actually running. |
+| `hmi_set_p` | `%MW408` (`D408`) | `0` (not set -> uses `400`) | `200–450` (or `0`) | **Target Header Pressure** in centibar (`200 = 2.0 bar`, `400 = 4.0 bar`, `450 = 4.5 bar`). Changed on the door touch panel (`DOP-103BQ`) numeric entry box. Value `0` on initial power-up selects the `4.0 bar` (`400`) factory default. Out-of-range non-zero values are clamped to `[200, 450]`. |
+| `hmi_use_p` | `%MW409` (`D409`) | `400` (`4.0 bar`) | `200–450` | **Active Set Pressure in Use** in centibar. Updated every scan by the PLC and displayed read-only on the HMI so the operator can verify the clamped setpoint actually running. |
 
 ## 2. Commissioning & Mechanical Parameters
 

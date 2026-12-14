@@ -34,7 +34,7 @@ All three motor branches are wired in parallel from the load side of `CB_MAIN` (
   - `P24` -> `MPCB2` NO aux (`x1`) -> `MPCB2` NO aux (`x2`) -> PLC `X1` (`h2`).
   - `P24` -> `MPCB3` NO aux (`x1`) -> `MPCB3` NO aux (`x2`) -> PLC `X2` (`h3`).
 - **Supply Tank Float Switch (`%IX0.3`)**:
-  - `P24` -> `TB-CTRL:5` -> field float switch `LS1` (closes on adequate water) -> `TB-CTRL:6` -> PLC `X3`.
+  - `P24` -> `TB-CTRL:4` (`LS+`) -> field float switch `LS1` (closes on adequate water) -> `TB-CTRL:5` (`LS-`) -> PLC `X3`.
 - **PLC Output Common & Coils (`%QX0.0–%QX0.3`)**:
   - `P24` -> PLC `C0` (common for `Y0–Y3`).
   - PLC `Y0` (`q1`) -> `KM1` coil `A1`; `KM1` coil `A2` -> `V0`. Install `D1` (`1N4007`) across `KM1` coil (cathode to `A1`/`q1`, anode to `A2`/`V0`).

@@ -17,8 +17,12 @@
     "level": "%IX0.3",
     "pressure": "%IW0",
     "hmi": {
-      "set_pressure": "%MW0",
-      "set_pressure_in_use": "%MW1"
+      "set_pressure": "%MW408",
+      "set_pressure_in_use": "%MW409"
+    },
+    "hmi_registers": {
+      "set_pressure": "D408",
+      "set_pressure_in_use": "D409"
     }
   },
   "pressure_sensor": {

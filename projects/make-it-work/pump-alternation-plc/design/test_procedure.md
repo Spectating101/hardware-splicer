@@ -23,7 +23,7 @@
 2. Turn ON upstream `50 A` feeder, then close `CB_MAIN` and `CB_CTRL`.
 3. Verify incoming voltage across `L1-L2`, `L2-L3`, `L3-L1` is `220 VAC ± 10%`, and `PSU_24V` output (`P24–V0`) measures `24.0 VDC ± 0.5 V`.
 4. Confirm the `DVP20EX200R` RUN LED is green and `DOP-103BQ` HMI boots and communicates over `COM2`.
-5. On initial power-up (`%MW0 = 0`), verify the HMI displays **Set Pressure in Use (`%MW1` / `D409`) = `400` centibar (`4.00 bar`)**.
+5. On initial power-up (`%MW408 = 0`), verify the HMI displays **Set Pressure in Use (`%MW409` / `D409`) = `400` centibar (`4.00 bar`)**.
 6. Verify analog input `AD0` (`D1110`): with header at `0 bar`, voltage across `V0+`–`VI-` should read **`1.00 VDC`** (`200` counts, `0.0 bar`).
 7. Verify supply tank float switch `LS1`: when tank has water, PLC `X3` LED is **ON**; manually lifting/tilting the float to simulate low water turns `X3` **OFF**, lights `H1` red alarm lamp within `0.5 s`, and clearing it turns `H1` **OFF** after `3.5 s`.
 8. Close `MPCB1`, `MPCB2`, `MPCB3` briefly one at a time while checking PLC `X0`, `X1`, `X2` LEDs light (`24 VDC` healthy) and `H1` alarm turns **OFF** when all three are closed. (Keep `MPCB1–3` OFF for the next step if jogging one at a time).
@@ -55,6 +55,6 @@
 5. **Pressure Sensor Fault Protection**:
    - Disconnect `PT-` at `TB-CTRL:2` (simulating broken wire, `0 V`): verify all pumps stop within `2 s` and `H1` lights. Reconnect and confirm automatic recovery after `1 s`.
 6. **HMI Setpoint Change & Power-Cut Retention**:
-   - On `DOP-103BQ`, change set pressure to **`300` centibar (`3.00 bar`)**. Verify `%MW1` reads `300` and header stabilizes around `2.65–3.45 bar` without exceeding `3.80 bar`.
-   - Switch `CB_MAIN` OFF for `10 s` (power cut), then switch `CB_MAIN` ON. Verify `%MW0` and `%MW1` still read **`300` (`3.00 bar`)** after cold reboot and pumps resume automatic operation.
+   - On `DOP-103BQ`, change set pressure to **`300` centibar (`3.00 bar`)**. Verify `%MW409` reads `300` and header stabilizes around `2.65–3.45 bar` without exceeding `3.80 bar`.
+   - Switch `CB_MAIN` OFF for `10 s` (power cut), then switch `CB_MAIN` ON. Verify `%MW408` and `%MW409` still read **`300` (`3.00 bar`)** after cold reboot and pumps resume automatic operation.
    - Restore HMI setpoint to **`400` (`4.00 bar`)** for hand-over.

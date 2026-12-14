@@ -34,8 +34,8 @@ Programming Software: **Delta ISPSoft** (IEC 61131-3 Structured Text, `plc/main.
 
 | IEC Address | Delta ISPSoft Latched Register | Variable in `main.st` | Purpose | Units / Range |
 | :--- | :--- | :--- | :--- | :--- |
-| `%MW0` | `D408` (latched block `D408–D599`) | `hmi_set_p` | Set pressure written by HMI (`DOP-103BQ`) | Centibar (`200–450` = `2.0–4.5 bar`; `0` on first boot = use default `400`) |
-| `%MW1` | `D409` (latched block `D408–D599`) | `hmi_use_p` | Active clamped set pressure read back by HMI | Centibar (`200–450`; default `400` = `4.0 bar`) |
+| `%MW408` | `D408` (latched block `D408–D599`) | `hmi_set_p` | Set pressure written by HMI (`DOP-103BQ`) | Centibar (`200–450` = `2.0–4.5 bar`; `0` on first boot = use default `400`) |
+| `%MW409` | `D409` (latched block `D408–D599`) | `hmi_use_p` | Active clamped set pressure read back by HMI | Centibar (`200–450`; default `400` = `4.0 bar`) |
 
 ## 5. Required ISPSoft Configuration Settings
 
@@ -45,9 +45,9 @@ Programming Software: **Delta ISPSoft** (IEC 61131-3 Structured Text, `plc/main.
    - Set `D1115 = H0000` (all built-in analog channels `AD0–AD3` in **Voltage Mode** `-10 V to +10 V`, range `-2000 to +2000`).
    - Keep `D1062 = K2` (default 2-sample averaging on `AD0–AD3`, giving 40 ms smoothing with negligible lag).
 3. **Latched (Retentive) Memory Range**:
-   - On the `DVP20EX200R`, `D408–D599` and `D2000–D3919` are hardware-latched across power loss (unlike `D0–D407`). In ISPSoft's global symbol table, map `%MW0` -> `D408` and `%MW1` -> `D409` (or configure the retentive `%MW` region in the compiler target settings to reside inside `D408–D599`) so the client's set pressure persists across power cuts.
+   - On the `DVP20EX200R`, the latched area is fixed (`D408–D599` and `D2000–D3919` are hardware-latched across power loss, whereas `D0–D407` are general non-latched registers and the latched area cannot be modified). Therefore `plc/main.st` and `machine.json` address `%MW408` (`D408`) and `%MW409` (`D409`) directly so the client's set pressure persists across power cuts.
 4. **HMI Communication (`COM2` RS-485)**:
    - Port: PLC `COM2` (`D+`, `D-`) <-> `DOP-103BQ` `COM2` (RS-485 2-wire), Modbus RTU Slave, 9600/8/E/1 (or 115200/8/N/1), Station 1.
-   - HMI numeric input tag mapped to `D408` (`%MW0`); HMI read-only display tag mapped to `D409` (`%MW1`).
+   - HMI numeric input tag mapped to `D408` (`%MW408`); HMI read-only display tag mapped to `D409` (`%MW409`).
 5. **PLC Power Supply**:
    - `DVP20EX200R` AC supply terminals `L` and `N` connect to the `220 VAC` control supply downstream of `CB_CTRL` (`L1_C` / `L2_C`), with `PE` connected to the panel earth bar.
