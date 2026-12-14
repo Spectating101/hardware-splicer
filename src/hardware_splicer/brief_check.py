@@ -68,7 +68,8 @@ def digest(spec: dict[str, Any]) -> str:
     board = spec.get("board") or {}
     if board.get("outline_mm"):
         x0, y0, x1, y1 = board["outline_mm"]
-        lines.append(f"BOARD: {x1 - x0:g} x {y1 - y0:g} mm outline, two copper layers")
+        layers = int(board.get("layers", 2))
+        lines.append(f"BOARD: {x1 - x0:g} x {y1 - y0:g} mm outline, {layers} copper layers")
     if board.get("net_currents_a"):
         lines.append("DESIGN CURRENTS (A): " + ", ".join(f"{n} {a:g}" for n, a in board["net_currents_a"].items()))
     return "\n".join(lines)
