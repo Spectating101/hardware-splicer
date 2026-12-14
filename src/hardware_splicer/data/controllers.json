@@ -1,20 +1,59 @@
 {
  "_about": "Arduino-programmable controllers HS can simulate, with what each one's analog input stage does to a terminal voltage before the chip's 10-bit ADC reads it: a terminal at analog_full_scale_v reads 1023. Add a controller only with its maker's (or a distributor's copy of the maker's) document as source.",
  "controllers": {
-  "arduino_mega_2560": {"name": "Arduino Mega 2560 (bare board; outputs are 5 V logic and need interposing relays or drivers for 24 V)",
-                        "fqbn": "arduino:avr:mega", "analog_full_scale_v": 5.0,
-                        "source": "https://docs.arduino.cc/language-reference/en/functions/analog-io/analogRead/"},
-  "arduino_uno": {"name": "Arduino Uno (bare board; outputs are 5 V logic and need interposing relays or drivers for 24 V)",
-                  "fqbn": "arduino:avr:uno", "analog_full_scale_v": 5.0,
-                  "source": "https://docs.arduino.cc/language-reference/en/functions/analog-io/analogRead/"},
-  "industrial_shields_mduino": {"name": "Industrial Shields M-Duino family (ATmega2560 PLC, 24 V I/O)",
-                                "fqbn": "arduino:avr:mega", "analog_full_scale_v": 10.0,
-                                "source": "https://www.mouser.com/datasheet/3/3670/1/M_Duino_Family_Datasheet.pdf; https://www.industrialshields.com/blog/industrial-shields-blog-1/post/how-to-read-an-analog-input-arduino-ide-29"},
-  "controllino_mini_24v": {"name": "CONTROLLINO MINI on a 24 V supply (ATmega328P PLC); its analog inputs scale with the supply",
-                           "fqbn": "arduino:avr:uno", "analog_full_scale_v": 26.4,
-                           "source": "https://www.mouser.lt/datasheet/3/3670/1/CONTROLLINO_MINI_Datasheet.pdf"},
-  "controllino_mega_24v": {"name": "CONTROLLINO MEGA on a 24 V supply (ATmega2560 PLC); its analog inputs scale with the supply",
-                           "fqbn": "arduino:avr:mega", "analog_full_scale_v": 26.4,
-                           "source": "https://asset.conrad.com/media10/add/160267/c1/-/en/001595718DS01/podatkovna-tablica-1595718-controllino-mega-pure-100-200-10-plc-upravljacki-modul.pdf"}
+  "arduino_mega_2560": {
+   "name": "Arduino Mega 2560 (bare board; outputs are 5 V logic and need interposing relays or drivers for 24 V)",
+   "fqbn": "arduino:avr:mega",
+   "analog_full_scale_v": 5.0,
+   "source": "https://docs.arduino.cc/language-reference/en/functions/analog-io/analogRead/"
+  },
+  "arduino_uno": {
+   "name": "Arduino Uno (bare board; outputs are 5 V logic and need interposing relays or drivers for 24 V)",
+   "fqbn": "arduino:avr:uno",
+   "analog_full_scale_v": 5.0,
+   "source": "https://docs.arduino.cc/language-reference/en/functions/analog-io/analogRead/"
+  },
+  "industrial_shields_mduino": {
+   "name": "Industrial Shields M-Duino family (ATmega2560 PLC, 24 V I/O)",
+   "fqbn": "arduino:avr:mega",
+   "analog_full_scale_v": 10.0,
+   "source": "https://www.mouser.com/datasheet/3/3670/1/M_Duino_Family_Datasheet.pdf; https://www.industrialshields.com/blog/industrial-shields-blog-1/post/how-to-read-an-analog-input-arduino-ide-29"
+  },
+  "controllino_mini_24v": {
+   "name": "CONTROLLINO MINI on a 24 V supply (ATmega328P PLC); its analog inputs scale with the supply",
+   "fqbn": "arduino:avr:uno",
+   "analog_full_scale_v": 26.4,
+   "source": "https://www.mouser.lt/datasheet/3/3670/1/CONTROLLINO_MINI_Datasheet.pdf"
+  },
+  "controllino_mega_24v": {
+   "name": "CONTROLLINO MEGA on a 24 V supply (ATmega2560 PLC); its analog inputs scale with the supply",
+   "fqbn": "arduino:avr:mega",
+   "analog_full_scale_v": 26.4,
+   "source": "https://asset.conrad.com/media10/add/160267/c1/-/en/001595718DS01/podatkovna-tablica-1595718-controllino-mega-pure-100-200-10-plc-upravljacki-modul.pdf"
+  }
+ },
+ "_about_plcs": "PLCs HS can simulate with plc_sim: an IEC 61131-3 structured-text program on the PLC's own I/O. Addresses are IEC direct addresses; 'terminals' says which of the PLC's terminals or devices each one is. Add a PLC only with its maker's document as source.",
+ "plcs": {
+  "mitsubishi_fx5u_32mr_es": {
+   "name": "Mitsubishi MELSEC iQ-F FX5U-32MR/ES (100-240 V AC supply, 16 inputs at 24 V DC, 16 relay outputs, 2 built-in analog inputs)",
+   "digital_in": {
+    "count": 16,
+    "terminals": "%IX0.0-%IX0.7 = X0-X7, %IX1.0-%IX1.7 = X10-X17 (octal)"
+   },
+   "digital_out": {
+    "count": 16,
+    "kind": "relay",
+    "terminals": "%QX0.0-%QX0.7 = Y0-Y7, %QX1.0-%QX1.7 = Y10-Y17 (octal)"
+   },
+   "analog_in": {
+    "count": 2,
+    "full_scale_v": 10.0,
+    "counts": 4000,
+    "clipped": true,
+    "terminals": "%IW0 = channel 1 (V1+, SD6020), %IW1 = channel 2 (V2+, SD6060); 0-10 V DC only"
+   },
+   "languages": "GX Works3: ladder, structured text, FBD/LD, SFC",
+   "source": "https://fa-faq.mitsubishielectric.com/faq/show/22315; https://www.tpa.or.th/robot/files/2020/FX5-AnalogControl.pdf"
+  }
  }
 }
