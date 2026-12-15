@@ -38,8 +38,8 @@
       "maker": "Delta Electronics",
       "part_number": "AS218RX-A",
       "qty": 1,
-      "unit_price_ntd": 5880,
-      "source": "Ruten Taiwan listing seen 15 Dec 2026 (NT$5,880; new distributor/Ruten listings NT$12,600-13,860 — confirm stock/condition with Taiwan Delta distributor)",
+      "unit_price_ntd": 12600,
+      "source": "Ruten listings, 15 Dec 2026, NT$12,600-13,860 new (e.g. https://www.ruten.com.tw/item/show?22617568377497); confirm with a Delta distributor",
       "model": null
     },
     {
@@ -161,18 +161,18 @@
     }
   ],
   "quote": {
-    "parts_subtotal_ntd": 18620,
+    "parts_subtotal_ntd": 25340,
     "labour_hours": 16,
     "labour_rate_ntd": 600,
     "labour_subtotal_ntd": 9600,
-    "subtotal_before_tax_ntd": 28220,
+    "subtotal_before_tax_ntd": 34940,
     "tax_rate": 0.05,
-    "tax_ntd": 1411,
-    "total_ntd": 29631,
+    "tax_ntd": 1747,
+    "total_ntd": 36687,
     "lines": [
       {
         "item": "Panel electrical hardware, PLC, HMI, enclosure, pressure transmitter, and float switch (per BOM)",
-        "amount_ntd": 18620
+        "amount_ntd": 25340
       },
       {
         "item": "Panel assembly & internal wiring labour (6 hours @ NT$600/h)",
@@ -188,7 +188,7 @@
       },
       {
         "item": "Taiwan Business Tax (5% VAT)",
-        "amount_ntd": 1411
+        "amount_ntd": 1747
       }
     ],
     "warranty_months": 12,
@@ -198,7 +198,7 @@
       "Existing 100 L diaphragm pressure tank on header; air precharge to be set to 1.5 bar during commissioning.",
       "Machine demand is 0 to 16 m3/h at 4.0 bar default setpoint; allowable pressure band is setpoint +/- 0.8 bar and never above 5.0 bar.",
       "Supply tank float switch closes when water level is adequate and opens on low water.",
-      "PLC pricing assumes confirmed stock from the NT$5,880 Ruten Taiwan listing for AS218RX-A (new-unit distributor/Ruten listings run NT$12,600-13,860, which would add ~NT$7,056 incl. tax if surplus stock is unavailable)."
+      "The Delta AS218RX-A PLC is priced new at NT$12,600 (lowest new Taiwan listing seen, Dec 2026; to be confirmed with a Delta distributor). This puts the total at NT$36,687, NT$6,687 over the NT$30,000 named: a PLC whose software (ISPSoft) loads this structured-text program costs more than the older DVP series, which cannot."
     ],
     "excludes": [
       "Three 2.2 kW pumps, check valves, isolation valves, piping manifold, and 100 L diaphragm tank (client-supplied/existing).",
