@@ -309,7 +309,8 @@ static void updateHeaterStates(unsigned long now) {
 
       case ST_IDLE:
         if (stableSense[i]) {
-          if (countReservedSlots() < cfg.maxActive) {
+          // A heater calling again joins the back of the queue when others are already waiting
+          if (countReservedSlots() < cfg.maxActive && queueCount == 0) {
             state[i] = ST_HEATING;
             stateStartMs[i] = now;
             heatingStartMs[i] = now;
