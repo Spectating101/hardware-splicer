@@ -1,10 +1,10 @@
 {
  "drc": {
-  "ts": "2026-12-15T13:36:18",
-  "revision": "c61b6d2cd3f9c4ae",
+  "ts": "2026-12-15T17:26:31",
+  "revision": "0e19bf399ad31fb7",
   "source": "pcb",
   "errors": 0,
-  "warnings": 43,
+  "warnings": 46,
   "unconnected": 0
  }
 }

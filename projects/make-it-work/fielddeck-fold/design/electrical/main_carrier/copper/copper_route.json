@@ -5,70 +5,44 @@
  "source_board": "/home/phyrexian/.cache/hs-machine-loop-20261213/projects/make-it-work/fielddeck-fold/design/electrical/main_carrier/placed.kicad_pcb",
  "routed_board": "/home/phyrexian/.cache/hs-machine-loop-20261213/projects/make-it-work/fielddeck-fold/design/electrical/main_carrier/copper/copper_project/board.kicad_pcb",
  "kicad_format": "KiCad 10",
- "unrouted_before": 174,
+ "unrouted_before": 212,
  "unrouted_after": 0,
  "drc_errors": 0,
  "drc_unconnected": 0,
- "drc_warnings": 43,
- "vias_added": 66,
- "track_length_mm": 2362.78,
- "seconds": 94.5,
+ "drc_warnings": 46,
+ "vias_added": 89,
+ "track_length_mm": 2798.39,
+ "seconds": 65.2,
  "rounds": [
   {
    "round": 1,
    "strategy": "route",
-   "seconds": 33.6,
-   "unrouted": 1,
+   "seconds": 41.6,
+   "unrouted": 0,
    "timed_out": false,
    "log": "freerouting-round1.log"
   },
   {
-   "round": 2,
-   "strategy": "continue",
-   "skipped": "only 1 connections left (< 20): straight to the guided finisher"
-  },
-  {
-   "round": 3,
-   "strategy": "guided",
-   "seconds": 5.2,
-   "unrouted": 1,
-   "discarded": "no gain"
-  },
-  {
-   "round": 4,
-   "strategy": "guided-ripup",
-   "nets": [
-    "/BOOST_ILIM",
-    "/BOOST_BOOT",
-    "/BOOST_SW",
-    "/VSYS_UNREG",
-    "/BOOST_FB"
-   ],
-   "unrouted": 0,
-   "kept": true,
-   "seconds": 34.3
-  },
-  {
-   "kept_round": 4
+   "kept_round": 1
   }
  ],
  "elegance": {
-  "score": 53.4,
+  "score": 64.0,
   "worst": [
    {
-    "what": "connector_off_edge",
-    "value": "J5 18.66 mm, J8 8.68 mm, J4 3.06 mm, J1 4.9 mm",
-    "fix": "pcb_place(moves=[{ref:'J5', x:.., y:..}]) moving it 18.66 mm toward the bottom edge"
-   },
-   {
     "what": "decap_far",
-    "value": "C13 35.59 mm from U4.7, C11 34.46 mm from U5.5, C12 32.99 mm from U5.18, C14 32.53 mm from U6.7",
-    "fix": "pcb_place(moves=[{ref:'C13', x:.., y:..}]) next to U4.7"
+    "value": "C6 10.52 mm from U3.7, C4 9.78 mm from U2.22, C8 7.76 mm from U3.2, C3 7.16 mm from U2.23",
+    "fix": "pcb_place(moves=[{ref:'C6', x:.., y:..}]) next to U3.7"
    },
    {
-    "what": "silk_unreadable",
-    "value": "none; 28 hidden",
-    "fix": "hidden references cost half a point each: informational (pcb_edit can show them again where there is room)"
+    "what": "connector_off_edge",
+    "value": "J5 2.66 mm, J6 1.68 mm, J8 1.68 mm, J7 1.68 mm",
+    "fix": "pcb_place(moves=[{ref:'J5', x:.., y:..}]) moving it 2.66 mm toward the bottom edge"
+   },
+   {
+    "what": "vias_per_net",
+    "value": 1.534,
+    "fix": "many layer changes: informational (a 2-layer board with a ground pour needs some)"
    }
   ]
  },
@@ -76,11 +50,11 @@
   "net": "/GND",
   "changed": [
    "/GND zone on F.Cu, B.Cu",
-   "152 stitching vias (0 skipped: no copper on both sides)",
-   "solid zone connection for U6.3, U6.11, U6.15, U4.3, U4.11, U4.15, J10.7, J10.8 (no thermal spoke could form)",
-   "3 vias joining isolated /GND fragments at U1.11 [121.257, 126.2576], U5.3 [195.1145, 144.3255], C8.2/C13.2 [158.9182, 125.9038]",
+   "145 stitching vias (0 skipped: no copper on both sides)",
+   "solid zone connection for U6.3, U6.11, U6.15, U4.3, U4.11, U4.15, J9.7, J9.8 (no thermal spoke could form)",
+   "1 vias joining isolated /GND fragments at J6.4/J3.1 [142.1714, 159.2802]",
    "filled 2 of 2 copper zones",
-   "solid zone connection for J1.S1, U2.25 (thermal relief could not form 2 spokes)"
+   "solid zone connection for U2.25 (thermal relief could not form 2 spokes)"
   ]
  },
  "complete": true
