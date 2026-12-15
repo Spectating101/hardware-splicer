@@ -116,11 +116,21 @@ outputs and five digital inputs:
 - `delta_dvp20ex200r`: Delta DVP20EX200R (Taiwanese; programmed in ISPSoft). 100-240 V AC supply, 8 inputs at
   24 V DC (X0-X7), 6 relay outputs (Y0-Y5), 4 analog inputs that read -10 to +10 V as -2000 to +2000, 2 analog
   outputs that give -10 to +10 V for -2000 to +2000.
+  ISPSoft takes only ladder and SFC for this PLC, not structured text, so HS refuses it for this program.
 - `delta_dvp06xa_e2`: Delta DVP06XA-E2 analog module for it: 4 analog inputs and 2 analog outputs, each -10 to +10 V
   for -32000 to +32000.
+- `delta_as218rx_a`: Delta AS218RX-A (Taiwanese; programmed in ISPSoft, which takes structured text for the AS
+  series). 24 V DC supply (a mains panel needs a 24 V DC power supply for it), 8 inputs at 24 V DC (X0.0-X0.7),
+  6 relay outputs (Y0.0-Y0.5), 2 analog inputs that read -10 to +10 V as -2000 to +2000, 2 analog outputs that
+  give -10 to +10 V for -2000 to +2000. The lowest price seen for a new one is NT$12,600 before tax.
+- `delta_as06xa_a`: Delta AS06XA-A analog module for the AS series: 4 analog inputs and 2 analog outputs, each
+  -10 to +10 V for -32000 to +32000. The lowest price seen for a new one is NT$2,700 before tax.
 - `mitsubishi_fx5u_32mr_es`: Mitsubishi FX5U-32MR/ES (programmed in GX Works3). 16 inputs, 16 relay outputs, 2 analog
   inputs (0-10 V as 0-4000); HS's catalogue has no expansion modules for it yet. RS Components Taiwan lists it at
   NT$29,001 before tax.
+
+A catalogue part with a `lowest_new_ntd` may not be priced below it unless its bom line says `"condition":
+"used"` and the quote assumptions tell the client it is a used unit and where it comes from.
 
 HS runs your program in simulated time against the simulated electrolyser. Address the I/O with IEC direct
 addresses: `%IX0.0` is X0, `%QX0.0` is Y0; `%IW<n>` and `%QW<n>` number the analog channels, the PLC's own first and
@@ -143,12 +153,20 @@ load in percent (0-100); and `load_in_use`, in which the program shows the load 
 On a power cut the PLC restarts cold: everything starts over and outputs are off until the program turns them on,
 except the PLC's latched registers. A setting the operator panel writes must live in one: give the PLC register
 behind each panel word in `controller.hmi_registers` (such as `"D408"`), inside the latched registers the catalogue
-gives (`latched_registers`; on the Delta DVP20EX200R they are D408-D599 and D2000-D3919, fixed). The simulation
+gives (`latched_registers`; on the Delta DVP20EX200R they are D408-D599 and D2000-D3919, fixed; on the AS218RX-A
+D20000-D23999 unless changed in HWCONFIG). The simulation
 keeps `%MW` words through a power cut, as the latched registers do.
+
+On a Delta AS PLC the suite writes the program into Delta ISPSoft's structured text (`plc/delta/`, the files the
+installer loads) and simulates that version, so it must translate: a MIN, MAX, SQRT, INT_TO_REAL or REAL_TO_INT
+call may sit in an assignment but not in an IF, ELSIF or WHILE condition (assign it to a variable first); TON and
+TOF times are counted in 100 ms steps on the PLC (T#150ms runs as T#200ms); and an analog channel on an expansion
+module needs its data register in `controller.device_map` (such as `{"%IW2": "D1010"}`, as set in HWCONFIG).
 
 ### Writing the program
 
-One file, `plc/main.st`: IEC 61131-3 structured text, as ISPSoft and GX Works3 accept it, compiled for the simulation by
+One file, `plc/main.st`: IEC 61131-3 structured text, which the PLC's programming software must take (the
+catalogue's `program_languages`), compiled for the simulation by
 matiec (the compiler OpenPLC uses). It holds the `PROGRAM` and a `CONFIGURATION` with one cyclic task of 10 to
 100 ms, for example:
 
@@ -285,7 +303,7 @@ terminals (on the door; the simulation closes it for 0.1 s when pressed); `h2ok_
   placeholder such as "D9900+"; say how a module is set up (its mode and averaging registers) and that the program
   needs a fixed scan time (the 20 ms task) set in the PLC.
 - `machine.json`:
-  - `controller`: `{"part", "catalog_id", "modules": [module ids, in order], "program": "plc/main.st", "outputs": {"rectifier_enable", "cooling_valve", "makeup_pump", "circulation_pump", "n2_purge", "alarm" (each a %QX relay output), "current_setpoint", "h2_outlet", "h2_vent", "o2_vent" (each a %QW analog output)}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto" (each a %IW analog input), "low_low_level", "flow_ok", "start_button", "stop_button", "safety_ok" (each a %IX input)}, "hmi": {"command", "load_set", "load_in_use" (each a %MW word)}, "hmi_registers": {"load_set": the latched PLC register behind it, such as "D408"}}`. The bom buys the PLC and every module by part number.
+  - `controller`: `{"part", "catalog_id", "modules": [module ids, in order], "program": "plc/main.st", "device_map" (Delta AS only, see above), "outputs": {"rectifier_enable", "cooling_valve", "makeup_pump", "circulation_pump", "n2_purge", "alarm" (each a %QX relay output), "current_setpoint", "h2_outlet", "h2_vent", "o2_vent" (each a %QW analog output)}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto" (each a %IW analog input), "low_low_level", "flow_ok", "start_button", "stop_button", "safety_ok" (each a %IX input)}, "hmi": {"command", "load_set", "load_in_use" (each a %MW word)}, "hmi_registers": {"load_set": the latched PLC register behind it, such as "D408"}}`. The bom buys the PLC and every module by part number.
   - `bom`: each line `{part, maker, part_number, qty, unit_price_ntd, source, model}` (a Taiwan source; `model` is the
     world part this line fills in the panel circuit, such as `"CONTACTOR_24VDC_12A"`, or a list of them, and its
     quantity must cover every placement of that part in the circuit; `location`: "panel", "door" or "skid", and a

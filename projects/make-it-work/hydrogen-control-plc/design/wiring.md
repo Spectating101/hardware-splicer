@@ -2,8 +2,8 @@
 
 ## 1. Site & Hazardous-Area Boundary
 - **Hazardous classification**: The electrolyser skid and `3 m` around the skid and every H2/O2 vent outlet are treated as **Zone 2, Gas Group IIC, Temperature Class T1**.
-- **Panel placement**: The `SC-605025-IP65` panel is installed in a safe electrical room `4.0 m` from the skid and `5.0 m` from all vent outlets, outside the Zone 2 boundary.
-- **Skid-mounted safety hardware**: The stack over-temperature switch (`TSW_NC_85C`, Bartec `07-3323-1185`) is mounted directly on the stack and carries `Ex db IIC T6 Gb` certification. All client-supplied skid transmitters, solenoids, positioners, and switches must carry Zone 2 (or better) Group IIC T1 certification.
+- **Panel placement**: The `TMB-608025` (`600 W x 800 H x 250 D mm` IP66 enclosure, `~550 x 750 mm` galvanised back plate) panel is installed in a safe electrical room `4.0 m` from the skid and `5.0 m` from all vent outlets, outside the Zone 2 boundary.
+- **Skid-mounted safety hardware**: The stack over-temperature switch (`TSW_NC_85C`, JUMO `exTHERM-AT` STW safety temperature monitor, `605055/0020`) uses an `II 2G Ex db eb IIC T4/T5/T6 Gb` enclosure with integral `Ex eb` terminal box and certified `M20` Ex cable gland mounted on the skid frame (ambient `<= 70 °C` at T4), a `2 m` stainless-steel (`1.4571`) capillary bulb inserted into the stack thermowell, a narrow `0–120 °C` ambient-compensated scale set to `85 °C` (`~3 K` differential), and **gold-plated contacts** rated `24 V AC/DC, 0.1 A` max (min `10 V, 5 mA`) switching only `K_SAFE` relay pilot current (`36.9 mA` real / `~74 mA` 2-coil model, never `K_RECT` coil). All client-supplied skid transmitters, solenoids, positioners, and switches must carry Zone 2 (or better) Group IIC T1 certification.
 
 ## 2. Three-Phase Power Distribution (`220 VAC 3-Phase 60 Hz`, Upstream `50 A` Feed)
 
@@ -11,46 +11,61 @@
 L1, L2, L3 (220 VAC 3P, upstream 50 A)
   │
   ▼
-[CB_MAIN] BREAKER_3P_32A (Main Isolator / MCB, 32 A Curve C; max steady load ~16 A <= 80% = 25.6 A)
-  ├──► [CB_RECT] BREAKER_3P_32A ──► [K_RECT] CONTACTOR_24VDC_50A ──► R1, R2, R3 (DC Rectifier, 5 kW, 13.8 A/phase)
-  ├──► [MPCB_PUMP] MPCB_3P_4A (set 2.5 A; 1.75 A/phase) ──► [K_PUMP] CONTACTOR_24VDC_12A ──► P1, P2, P3 (Pump, 0.4 kW)
+[CB_MAIN] BREAKER_3P_32A (Main Isolator / MCB, A9F74332, 32 A Curve C; max steady load ~16 A <= 80% = 25.6 A)
+  ├──► [CB_RECT] A9F74316 (16 A Curve C branch MCB, selective below 32 A CB_MAIN; 13.8 A steady = 86%; modelled with BREAKER_3P_32A primitive) ──► [K_RECT] CONTACTOR_24VDC_50A ──► R1, R2, R3 (DC Rectifier, 5 kW, 13.8 A/phase)
+  ├──► [MPCB_PUMP] GV2ME07+GVAE11 (1.6–2.5 A set 1.8 A; 1.75 A/phase; modelled with MPCB_3P_4A primitive) ──► [K_PUMP] CONTACTOR_24VDC_12A ──► P1, P2, P3 (Pump, 0.4 kW)
   └──► [CB_CTL] BREAKER_2P_10A (L1–L2, 220 VAC)
-          ├──► DVP20EX200R AC Supply (L, N/L2, PE)
-          └──► [PSU] PSU_24V_5A (Mean Well NDR-120-24) ──► [F_24] FUSE_3A ──► +24 VDC Bus (p24) / 0 VDC (v0)
+          └──► [PSU] PSU_24V_5A (Mean Well NDR-120-24, 5 A)
+                  ├──► [F_24] FUSE_3A (ASK 1/EN + 3 A Fast-Acting Ceramic 0216003.HXP) ──► Control, Transmitter & DO Bus (p24) / PELV 0 VDC (v0 bonded to PE) (~2.0 A max simultaneous, ~1.2 A normal)
+                  │       ├──► Delta AS218RX-A PLC CPU + 2x AS06XA-A (module 24VDC/0V supply terminals) + DOP-107BV HMI
+                  │       ├──► [F_24_FLD] 1 A Fast Ceramic (ASK 1/EN + 0216001.HXP) ──► p24_fld: TB-24V Field Power (7x 4–20 mA Transmitters & 3x Positioners, ~0.45 A max) + TB-DI Discrete Input Wet Feed (PLC S/S tied to v0)
+                  │       └──► AS218RX-A Relay DO Commons C0 & C1:
+                  │               ├──► C0: Y0.0 (K_EN_RECT coil), Y0.1 (Cooling Solenoid via 1A F fuse), Y0.2 (Make-up Pump via 1A F fuse)
+                  │               └──► C1: Y0.3 (K_PUMP coil via MPCB aux, ~0.23 A / 5.4 W), Y0.4 (N2 Purge via 1A F fuse), Y0.5 (Alarm via 1A F fuse)
+                  └──► [F_SAFE] FUSE_3A (ASK 1/EN + 3 A Fast-Acting Ceramic 0216003.HXP) ──► Hardwired Safety Chain Bus (p24_safe, ~0.87 A continuous)
+                          ├──► Pilot String (~36.9 mA): Door E-Stop NC -> H2 Relay h2ok -> Stack 85 °C TSW_NC_85C -> Door Reset / K_SAFE latch
+                          └──► Power Permissive (via K_SAFE Pole 2 -> safe_perm): K_SAFE_AUX coil (~36.9 mA -> %IX0.4) & K_EN_RECT NO -> K_RECT coil (LC1D50ABD: 19 W / ~0.79 A continuous)
 ```
 
-- **Protective Earth (`PE`)**: Incoming `PE` terminates on the main copper earth bar (`TB-PE`), bonded to the enclosure body, door ground strap, PLC `PE` terminal, PSU ground, rectifier frame, pump motor frame, and all shielded analog cable drains (grounded at panel end only).
+- **Protective Earth (`PE`) & PELV `0 VDC` Bond**: Incoming `PE` terminates on `TB-PE` (`4x DK16N-PE` + `DK16NC`) and links to the 18-way brass earth/shield busbar (`Schneider Electric ENB18`, `18` tunnel terminals + `2x M8` bolts = `20` ways, mounted via its integral insulated carrier base using `M5` stainless screws, washers, and nuts from `SS-M4M5M6-PNL-KIT`). `TB-PE` bonds the enclosure body, door ground strap (`1.25 mm² KIV`), DIN-rail ground, PSU `PE` terminal, rectifier frame, pump motor frame, and `ENB18` (`M8 #1`), while `ENB18` terminates the PELV `0 VDC` (`v0`) bond (`M8 #2`, `10 mΩ` `R_pe_ref` in simulation) plus `16` shielded cable drains (`7x TB-AI`, `4x TB-AO`, `2x TB-SAFE`, `1x TB-24V`, `1x TB-DI`, `1x RS-485`, grounded at panel end only, leaving `2` spare ways). Per IEC 60204-1, bonding `v0` to `PE` ensures any earth fault on `+24 VDC` safety or field wiring (`safe_ok`/`safe_latched`) immediately shunts the safety relay coil to `0 V` and drops out `K_SAFE` and `K_RECT` fail-safely rather than bypassing open safety contacts. On hard `+24 VDC`-to-`PE` shorts on field wiring, the `1 A` fast-acting (`F`) branch fuses (`0216001.HXP` on `F_24_FLD` and the `4x TB-DO` outputs) clear rapidly (`< 50 ms` at `5.25–6.5 A`) without folding back `NDR-120-24`, while `NDR-120-24` (`105–130%` / `5.25–6.5 A` current limit) limits fault energy and folds back if a main `p24` bus short persists (de-energising `K_SAFE` and `K_RECT` fail-safely until cleared).
+- **Breaker Selectivity**: `CB_RECT` (`16 A` Curve C, `A9F74316`, `80–160 A` magnetic threshold) sits cleanly below `CB_MAIN` (`32 A` Curve C, `A9F74332`, `160–320 A` magnetic threshold), providing both thermal overload selectivity (`16 A` vs `32 A`) and Curve C magnetic separation so a rectifier branch fault trips `CB_RECT` while keeping `CB_MAIN` and `CB_CTL` (`24 VDC` PLC/depressurisation supply) alive.
 
 ## 3. Hardwired Latching Safety Circuit (`24 VDC`)
-The hardwired safety loop cuts power to the rectifier contactor `K_RECT` independently of the PLC within `< 10 ms` (`< 0.1 s` requirement):
+The hardwired safety loop cuts power to the rectifier contactor `K_RECT` independently of the PLC within **`< 35 ms`** (`< 0.1 s` requirement) using diode-resistor fast coil suppression:
 
-1. `+24 VDC` (`p24`) feeds the **series safety string**:
-   - Door Emergency Stop Mushroom Pushbutton (`estop_a`–`estop_b`, NC)
+1. `+24 VDC` from safety fuse `F_SAFE` (`p24_safe`) feeds the **series safety pilot string** (carrying **only `36.9 mA`** of `K_SAFE` coil current on the physical panel — well inside `TSW_NC_85C`'s `5 mA–100 mA` gold-contact window — and `~74 mA` in the 2-coil SPICE model `XK_SAFE` + `XK_SAFE_PWR`):
+   - Door Emergency Stop Mushroom Pushbutton (`estop_a`–`estop_b`, NC, internal flexible `1.25 mm² KIV` door harness)
    - Enclosure Hydrogen Detector Alarm Relay (`h2ok_a`–`h2ok_b`, closed while enclosure H2 is clean)
-   - Stack Over-Temperature Switch (`TSW_NC_85C`, `h2ok_b`–`safe_ok`, opens above `85 °C`, recloses below `75 °C`)
-2. Node `safe_ok` feeds the **Door Reset Pushbutton** (`rst_a`–`rst_b`, NO) in parallel with the seal-in contact `K_SAFE (COM–NO)` to node `safe_latched`.
-3. `K_SAFE` (`RLY_24VDC_10A`) coil is connected between `safe_latched` and `v0` (with antiparallel `1N4007` flyback diode and `100 kΩ` bleed resistor).
+   - Stack Over-Temperature Switch (`TSW_NC_85C`, JUMO `605055/0020` gold contacts, `h2ok_b`–`safe_ok`, opens above `85 °C`)
+2. Node `safe_ok` feeds the **Door Reset Pushbutton** (`rst_a`–`rst_b`, NO, internal door harness) in parallel with Pole 1 seal-in contact `K_SAFE (COM–NO)` to node `safe_latched`.
+3. `K_SAFE` (`RLY_24VDC_10A`, Omron `LY2N-DC24`, `36.9 mA`) coil is connected between `safe_latched` and `v0`.
    - At power-up, `K_SAFE` is de-energised (safe). Pressing Reset momentarily energises and latches `K_SAFE`, provided all three safety contacts are closed.
-   - If E-stop, H2 alarm, or `85 °C` over-temp opens, `safe_ok` drops to `0 V`, `K_SAFE` drops out and unlatches. Reclosing the fault contact does **not** re-energise `safe_latched` until the operator presses Reset on the door.
-4. PLC relay output `%QX0.0` (`en_rect`) drives interposing relay `K_EN_RECT` (`RLY_24VDC_10A`). Its NO contact connects `safe_latched` to `K_RECT` coil (`CONTACTOR_24VDC_50A`). Thus `K_RECT` closes **only** when BOTH the hardwired safety latch AND the PLC `rectifier_enable` output are active.
-5. The second pole (NO) of DPDT safety relay `K_SAFE` (`MY2N-GS-R-DC24`) feeds `+24 VDC` (`p24`) to PLC digital input `%IX0.4` (`safety_ok`), so the PLC immediately detects any hardwired trip (E-stop, H2 detector, or `85 °C` over-temp), cuts `rectifier_enable`, latches `FAULT`, lights the alarm, and executes controlled depressurisation.
-6. PLC relay output `%QX0.3` (`en_pump`) feeds through `MPCB_PUMP` NO auxiliary contact (`x1–x2`) to `K_PUMP` coil (`CONTACTOR_24VDC_12A`), preventing pump contactor energisation if the MPCB trips.
+   - If E-stop, H2 alarm, or `85 °C` over-temp opens, `safe_ok` drops to `0 V`, `K_SAFE` drops out and unlatches immediately. Reclosing the fault contact does **not** re-energise `safe_latched` until the operator presses Reset on the door.
+   - **Pole 2 of `K_SAFE`** switches `p24_safe` (upstream of `TSW_NC_85C`) to the safety permissive bus `safe_perm` (modelled in `panel.cir` as `XK_SAFE_PWR`). Thus `TSW_NC_85C` gold contacts are completely isolated from `K_RECT`'s inductive `19 W` (`~0.79 A` continuous, inrush = hold) coil current.
+4. **Fast Coil Suppression**: All five panel coils carry `1N4007` flyback diodes in series with discharge resistors (`680 Ω 0.5 W` on `K_SAFE`, `K_SAFE_AUX`/`XK_SAFE_PWR`, and `K_EN_RECT`, clamping at `~25 V`; `68 Ω 2 W` on `K_RECT` and `K_PUMP`, clamping `LC1D50ABD` `0.79 A` coil at `~54 V` in parallel with Schneider's integral bidirectional peak-limiting diode on `LC1D50ABD`/`LC1D12BD`) so `K_RECT` opens in `< 35 ms` (`< 0.1 s` limit) rather than the `60–120 ms` lag of a bare diode.
+5. PLC relay output `%QX0.0` (`Y0.0`, supplied from `F_24` `p24` via relay common `C0`) drives interposing relay `K_EN_RECT` (`RLY_24VDC_10A`, Omron `LY2N-DC24`). Its dry NO contact switches `safe_perm` (`F_SAFE` domain) to `K_RECT` coil (`CONTACTOR_24VDC_50A`). Thus `K_RECT` closes **only** when BOTH the hardwired safety latch (`F_SAFE`) AND the PLC `rectifier_enable` output (`F_24`) are active, while keeping `K_RECT` coil current off both `F_24` and `TSW_NC_85C`.
+6. Safety monitor relay `K_SAFE_AUX` (`LY2N-DC24`, coil driven from `safe_perm` in parallel with `K_EN_RECT` feed) switches `+24 VDC` (`p24_fld` from `F_24_FLD`, consistent with all `TB-DI` wet feeds) via its dry NO contact to PLC digital input `%IX0.4` (`safety_ok`), so the PLC immediately detects any hardwired trip (E-stop, H2 detector, `85 °C` over-temp, or blown `F_SAFE`), cuts `rectifier_enable`, latches `FAULT`, lights the alarm, and executes controlled depressurisation.
+7. PLC relay output `%QX0.3` (`Y0.3`, supplied from `F_24` `p24` via relay common `C1`) feeds through `MPCB_PUMP` NO auxiliary contact (`x1–x2`) to `K_PUMP` coil (`CONTACTOR_24VDC_12A`), preventing pump contactor energisation if the MPCB trips.
 
 ## 4. Terminal Block Schedule
 
 | Terminal Group | Terminals | Function / Field Connection | Cable Spec |
 | :--- | :--- | :--- | :--- |
-| `TB-PWR` | `L1, L2, L3, PE` | Incoming 220 VAC 3-phase supply from upstream 50 A breaker | 4C x 8 mm² XLPE/PVC |
-| `TB-RECT` | `R1, R2, R3, PE` | Switched 220 VAC 3-phase feed to DC Rectifier | 4C x 4 mm² |
-| `TB-PUMP` | `P1, P2, P3, PE` | Switched 220 VAC 3-phase feed to Electrolyte Pump | 4C x 1.5 mm² |
-| `TB-SAFE` | `1–8` | `estop_a/b` (door), `rst_a/b` (door), `h2ok_a/b` (H2 relay), `ot_a/b` (skid `TSW_NC_85C`) | 2C x 1.0 mm² shielded |
-| `TB-DI` | `1–12` | `+24 V` wet feed & inputs `%IX0.0` (`low_low`), `%IX0.1` (`flow_ok`), `%IX0.2` (`start`), `%IX0.3` (`stop`), `%IX0.4` (`safety_ok` from `K_SAFE` Pole 2) | 2C x 0.75 mm² |
-| `TB-DO` | `1–12` | `+24 V` / `0 V` switched to Cooling Solenoid (`%QX0.1`), Make-up Pump (`%QX0.2`), N2 Solenoid (`%QX0.4`), Alarm (`%QX0.5`) | 2C x 1.0 mm² |
-| `TB-AI` | `1–14` | 7x `4–20 mA` loops (`%IW0`–`%IW6`) with `250 Ω 0.1%` precision shunts across PLC `V+/COM` | 2C x 0.75 mm² twisted shielded |
-| `TB-AO` | `1–8` | 4x `0–10 VDC` signals (`%QW0`–`%QW3`) to Rectifier setpoint & 3 valve positioners (`>= 1 kΩ` load) | 2C x 0.75 mm² twisted shielded |
-| `COM` | `RS-485` | DVP20EX200R `COM2 (D+/D-)` to `DOP-107BV` HMI on panel door (Modbus RTU, 9600/8/E/1) | Twisted pair shielded |
+| `TB-PWR` | `L1, L2, L3` | Incoming 220 VAC 3-phase supply from upstream 50 A breaker (`3x DK16N` + `DK16NC` end cover) via `AG-32` #1 (`18–25 mm` OD) | 4C x 14 mm² XLPE (~20–22 mm OD, CNS > 50 A) |
+| `TB-RECT` | `R1, R2, R3` | Switched 220 VAC 3-phase feed to DC Rectifier (`3x DK6N` + `DK6NC` end cover) via `AG-25` #1 (`13–18 mm` OD) | 4C x 6 mm² XLPE (~14–16 mm OD, CNS > 16 A) |
+| `TB-PUMP` | `P1, P2, P3` | Switched 220 VAC 3-phase feed to Electrolyte Pump (`3x DK2.5N` + `DK4NC` end cover) via `AG-20` #1 (`10–14 mm` OD) | 4C x 1.5 mm² (~10.5–12 mm OD) |
+| `TB-SAFE` | `1–4` | Field safety inputs: `1–2: h2ok_a/b` (H2 relay via `AG-16` #1, `5–10 mm`), `3–4: ot_a/b` (skid `TSW_NC_85C` via `AG-16` #2, `5–10 mm`) on `4x DK2.5N` + `DK4NC`; `estop_a/b` (`XB4BS8442`) & `rst_a/b` (`XB4BA61`) wired internally on door harness (`1.25 mm² KIV` flex) | 2x (2C x 1.0 mm² shielded, ~7.5–9 mm OD) |
+| `TB-24V` | `1–20` | `1–10`: `+24 VDC` (`p24_fld` via `F_24_FLD` `1 A F` `0216001.HXP` in `ASK 1/EN`, bridged via `DSS2.5N-10P`); `11–20`: `0 VDC` (`v0`, bridged via `DSS2.5N-10P`) (`20x DK2.5N` + `DK4NC`): `7` pairs for transmitters (2-wire or 3/4-wire) + `3` pairs for `24 VDC` positioners via `AG-25` #2 (`13–18 mm` OD) | `10P x 0.75 mm²` shielded trunk (~15–17 mm OD) |
+| `TB-DI` | `1–12` | `+24 V` (`F_24_FLD` `p24_fld`) wet feed & inputs `%IX0.0`–`%IX0.4` (`12x DK2.5N` + `DK4NC`; skid `low_low_level`/`flow_ok` via `AG-16` #3 `5–10 mm`, door `XB4BA31` Start & `ZB4BA4+ZB4BZ101` Stop 1 NO on `1.25 mm² KIV` door harness; `AS218RX-A` `S/S` tied to `0 VDC` `v0`) | `2P x 0.75 mm²` shielded trunk (~8–9.5 mm OD) |
+| `TB-DO` | `1–12` | `+24 V` (`F_24` `p24` via `C0`/`C1` and `4x ASK 1/EN` + `1 A` Fast Ceramic `0216001.HXP` branch fuses + `AP ASK1`) / `0 V` (`8x DK2.5N` + `DK4NC`) to Cooling Solenoid (`%QX0.1`), Make-up Pump (`%QX0.2`, `<= 0.5 A`), N2 Solenoid (`%QX0.4`) via `AG-20` #2 (`10–14 mm` OD), and door Alarm (`TS2BIL7`, `%QX0.5`), with `3x 1N4007` flyback diodes across inductive loads (`%QX0.1`, `%QX0.2`, `%QX0.4` to `v0`) | `3P x 1.25 mm²` trunk (~11–13 mm OD) |
+| `TB-AI` | `1–14` | `7x 4–20 mA` loops (`%IW0`–`%IW6`) on `14x Dinkle DKK2.5N` bi-level blocks + `DKK2.5NC` end cover (`2` blocks per channel, single-conductor-per-clamp): `Block 2i-1` holds field `+`/`-` (left) and PLC `V_i+`/`VI_i-` (right) with single `E7508` ferrules; `7x DSS2.5N-02P` bridge `Block 2i-1` Upper to `Block 2i` Upper; `UPF50B250RV` (`250 Ω 0.1% 0.5 W`) solid axial leads clamp alone in `Block 2i` Upper Right and Lower Right; `1x DSS2.5N-10P` (Ch1–5, Blocks `1–10`) + `1x DSS2.5N-04P` (Ch6–7, Blocks `11–14`) + one `0.75 mm² KIV` bridge (`Block 10` Lower Left -> `Block 12` Lower Left) tie all Lower `AI-`/`VI-` returns to `TB-24V #20 (v0)` via one `0.75 mm² KIV` wire (`Block 14` Lower Left -> `v0`) via `AG-32` #2 (`18–25 mm` OD) | `7P x 0.75 mm²` indiv. shielded trunk (~18–21 mm OD) |
+| `TB-AO` | `1–8` | `4x 0–10 VDC` signals (`%QW0`–`%QW3`, `8x DK2.5N` + `DK4NC`, `>= 1 kΩ` load): Ch1 to Rectifier setpoint via `AG-16` #4 (`5–10 mm` OD, `2C x 0.75 mm²` shielded ~6.5–8.5 mm OD), Ch2–4 to 3 valve positioners via `AG-20` #3 (`10–14 mm` OD, `3P x 0.75 mm²` indiv. shielded trunk ~11.5–13.5 mm OD) | `2C` (~7–8 mm) + `3P x 0.75 mm²` indiv. shielded (~12 mm) |
+| `TB-PE / ENB18` | `4x PE` + `20-way` | `4x DK16N-PE` + `DK16NC` (incoming, `TB-RECT`, `TB-PUMP`, Rail/PSU/Door/`ENB18`) + `Schneider ENB18` on integral insulated base (`M5` screws, `M8 #1` PE link & `M8 #2` `v0` PELV bond + `16` shield drains + `2` spares) | `14 mm²` incoming PE; `6 mm²` branch PE |
+| `COM` | `RS-485` | `AS218RX-A` `RS485 (SG+/SG-)` to `DOP-107BV` HMI on panel door (Modbus RTU, 9600/8/E/1, Belden `9841` `1P x 24 AWG` shielded, drain on `ENB18` #16) | `1P x 24 AWG` shielded (internal door) |
+
+*Cable Gland Policy*: All `11` external cables (`2x KSS AG-32` `18–25 mm`, `2x KSS AG-25` `13–18 mm`, `3x KSS AG-20` `10–14 mm`, `4x KSS AG-16` `5–10 mm`) use **one cable per IP68 gland** matched to the cable outer diameter to maintain the enclosure's `IP66` seal; multi-core field trunks for `24V`, `DI`, `DO`, `AI`, and positioner `AO` terminate at the client's skid marshalling box. Internal panel wiring uses `14 mm² XLPE` (`3 m`: `TB-PWR`->`CB_MAIN` & `TB-PE`->`ENB18`), `6 mm² XLPE` (`6 m`: `CB_MAIN`->`CB_RECT`/`MPCB`/`CB_CTL` taps, `CB_RECT`->`K_RECT`->`TB-RECT` & `PE`), `1.25 mm² KIV` flexible stranded wire (`20 m`: door hinge harness, safety coils, pump power & `CB_CTL`->`PSU`), and `0.75 mm² KIV` flexible stranded wire (`25 m`: PLC I/O & `24 VDC` signals), terminated with single KSS `E7508`/`E1508`/`E6012`/`E16-12` ferrules (one conductor per screw clamp).
 
 ## 5. Skid Field Connections Checklist
-- Connect all 7 transmitters (`TT-101` stack temp, `PT-101` H2 press, `PT-102` O2 press, `LT-101` level, `CT-101` KOH conc, `GD-101` H2 LEL, `AT-101` H2-in-O2) powered from the `24 VDC` loop bus (`F_24`) into `TB-AI` across the `250 Ω` shunt resistors.
+- Connect all 7 transmitters (`TT-101` stack temp, `PT-101` H2 press, `PT-102` O2 press, `LT-101` level, `CT-101` KOH conc, `GD-101` H2 LEL, `AT-101` H2-in-O2) powered from `TB-24V` (`F_24_FLD` `p24_fld`/`v0`) into `TB-AI` across the `250 Ω` shunt resistors (`V+` to `VI-`/`v0`).
 - Connect the enclosure H2 detector's fail-safe alarm relay (NC/healthy-closed) to `TB-SAFE` (`h2ok_a`–`h2ok_b`), and the Ex-certified `85 °C` over-temp switch on the stack to `TB-SAFE` (`ot_a`–`ot_b`).
 - Verify `0–10 V` polarity and shield grounding at the panel end only before powering the rectifier or opening manual isolation valves.

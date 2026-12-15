@@ -1,0 +1,55 @@
+[
+ {
+  "tool": "suite",
+  "result": {
+   "ok": true,
+   "partial": false,
+   "failures": [],
+   "report": {
+    "program": {
+     "start at full load, run, stop": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "load changes 100, 30, 80%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0, 1.0, 1.0]}",
+     "the cooling water fails": "pass {'max_temp': 81.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure": "pass {'max_temp': 68.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the make-up water stops coming": "pass {'max_temp': 63.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte circulation pump stops": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the temperature transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the concentration transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the level transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the load is set to 10%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the diaphragm is damaged: hydrogen crosses into the oxygen 25 times faster": "pass {'max_temp': 69.3, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte loop leaks": "pass {'max_temp': 71.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [-0.0, 60.0], 'delivered_share': []}",
+     "the power fails at full load, returns, and START is sent 40 s later": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "started and stopped from the door buttons": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the emergency stop is pressed at full load; after the door reset START comes with no RESET": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the emergency stop is pressed at full load, reset at the door and on the panel, then START": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure, the air clears, the operator resets and starts again": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser fails low (3.2 mA) while running; RESET and START are sent while it is still faulty": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector fails low (3.2 mA) while running": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the transmitters take 3 s to start after power-on; START at 11 s": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the make-up water comes at a third of its flow while running at full load": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}"
+    },
+    "panel": {
+     "controller enables rectifier and pump, stack at 82 °C": "pass",
+     "emergency stop pressed, stack at 82 °C": "pass",
+     "hydrogen detector alarm, stack at 82 °C": "pass",
+     "stack over-temperature, 82 then 90 °C at 0.8 s": "pass",
+     "emergency stop pressed at 0.8 s, released at 1.0 s, reset pressed at 1.3 s, stack at 82 °C": "pass",
+     "hydrogen detector alarm at 0.8 s, clear again at 1.0 s, reset pressed at 1.3 s, stack at 82 °C": "pass",
+     "stack at 90 °C at 0.8 s, cooled to 70 °C at 1.0 s, reset pressed at 1.3 s": "pass"
+    },
+    "parts_ntd": 59200,
+    "quote_ntd": 99960
+   },
+   "note": ""
+  }
+ },
+ {
+  "tool": "ask_judge",
+  "result": {
+   "answer": "Turn 8 verified: BOM/quote math (NT$99,960), ENB18 20-way count, and Row 2/3B zero-overlap scale pass. Remaining defects:\n\n1. **Multi-wire / mixed clamps outside TB-AI** ([wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_anlsc6ek/design/wiring.md#L14-L66); [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_anlsc6ek/design/machine.json#L210-L344)):\n   - **TB-DO diodes** (L60): `DSS2.5N` jumpers are all used on TB-24V/TB-AI and don't fit `ASK 1/EN`, leaving 2 clamps for 3 conductors (internal, field, `1N4007` lead) on `%QX0.1/%QX0.2/%QX0.4`.\n   - **Fan-outs & snubbers** (L14–27, L45): `CB_MAIN` splits 3 ways without a comb busbar (`A9XPH312`)/dist. block; `p24`/`p24_safe`/`safe_perm` lack dist. blocks/jumpers; 5 coils clamp axial `1N4007`+resistor leads with `1.25 mm²` wire on `A1`/`A2` (violating L66 single-wire clamp rule).\n\n2. **Under-spec wire sizes in screw clamps:**\n   - **TB-AI shunts** (wiring.md L61; [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_anlsc6ek/design/plc_io.md#L32)): `UPF50B250RV` `0.6 mm` (`0.283 mm²`) leads are below `DKK2.5N`'s `0.34 mm²` (22 AWG) min.\n   - **Door PE strap** (wiring.md L30; machine.json L400–403): `1.25 mm² KIV` on `TB-PE` is below `DK16N-PE`'s `1.5–16 mm²` rating.\n\n3. **TB-AI duct clearance** ([panel_layout.svg](file:///home/phyrexian/.cache/tmp/hs_agent_judge_anlsc6ek/design/panel_layout.svg#L78-L206)): `TB-AI` (`y=399.9..446.4`) sits `10.2 mm` (`6.65 px`) from ducts H4/H5, leaving ~`4 mm` past a `6 mm` `E7508` collar.\n\n4. **Datasheet/SKU mismatches:**\n   - `LC1D50ABD` is `19 W` inrush / `7.4 W` (`0.31 A`) hold, not `19 W / 0.79 A` continuous (wiring.md L27, L44–45; `F_SAFE` steady `~0.38 A`, `68 Ω` clamps `~21 V`).\n   - KSS ferrule SKUs are `ET0.75-8/ET1.5-8/ET6-12/ET16-12`, not generic `E7508` etc. (machine.json L483).\n   - Row 3A `DK16N`/`DK16N-PE` (`52 mm`) drawn as `58 mm`; `DK6N` (`43.3 mm`) as `52 mm` (panel_layout.svg L163–180)."
+  }
+ }
+]

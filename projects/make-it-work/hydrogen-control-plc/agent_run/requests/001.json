@@ -1,0 +1,4 @@
+{"calls": [
+  {"tool": "suite"},
+  {"tool": "ask_judge", "question": "Check every sentence of brief.md and every item in faults.md against design/. Are there any discrepancies in I/O wiring (like PLC commons, registers, power ratings), edge cases in plc/main.st (e.g., power cuts, wire breaks during different states, slow water, cold start, minimum load, valve jumps, cooling dwell, depressurisation), or missing quote assumptions/documentation details?"}
+]}

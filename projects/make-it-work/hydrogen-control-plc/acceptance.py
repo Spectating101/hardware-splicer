@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from hardware_splicer import acceptance_trace as trace
-from hardware_splicer import plc_sim
+from hardware_splicer import delta_st, plc_sim
 
 _spec = importlib.util.spec_from_file_location("h2_base", Path(__file__).parent.parent / "hydrogen-control" / "acceptance.py")
 base = importlib.util.module_from_spec(_spec)
@@ -150,6 +150,10 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         have = sum(int(line.get("qty") or 0) for line in bom if part.upper() in str(line.get("part_number", "")).upper())
         if have < need:
             failures.append(f"the parts list buys {have} of {part}, but the controller is built from {need}")
+    failures += plc_sim.price_failures([plc] + [plc_sim.module(m) or {} for m in modules], mj.get("bom") or [],
+                                       (mj.get("quote") or {}).get("assumptions"))
+    failures += plc_sim.document_failures(design_dir, [plc] + [plc_sim.module(m) or {} for m in modules])
+    failures += plc_sim.common_failures(design_dir, plc, [_loc(outs[k], "Q", "X") for k in RELAYS])
     io = design_dir / "plc_io.md"
     if io.is_file():
         lines = io.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -164,6 +168,15 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     if not program.is_file():
         failures.append(f"controller.program {c.get('program')} not found in design/")
         return
+    run_as = c["program"]
+    if c["catalog_id"].startswith("delta_as"):     # simulate the program the Delta PLC would run (plc/delta/)
+        run_as, bad, notes = delta_st.build_kit(design_dir, c["program"], c.get("device_map"))
+        failures += bad
+        if run_as is None:
+            report["program"] = "FAIL"
+            return
+        report["delta_ispsoft"] = {"simulated": run_as, "notes": notes}
+        program = design_dir / run_as
     exe, problems = plc_sim.build(program)
     if exe is None:
         failures += [f"program: {p}" for p in problems]
@@ -172,7 +185,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
 
     def one(sc: dict):
         plant = base.Electrolyser(sc)
-        spec = {"program": c["program"], "controller": c["catalog_id"], "modules": modules, "seconds": sc["seconds"],
+        spec = {"program": run_as, "controller": c["catalog_id"], "modules": modules, "seconds": sc["seconds"],
                 "power_cuts": sc.get("power_cuts", []), "hmi": _writes(sc, hmi),
                 "plant": {"dt_s": base.DT, "model": _ZeroToTen(plant), "outputs": {k: outs[k] for k in base.OUTPUTS},
                           "analog": {k: ins[k] for k in base.ANALOG}, "digital": {k: ins[k] for k in DIGITAL}}}

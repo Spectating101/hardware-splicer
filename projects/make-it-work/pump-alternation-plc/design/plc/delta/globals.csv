@@ -1,0 +1,12 @@
+Class,Identifiers,Address,Type,Initial Value,Comment
+VAR,healthy_1_in,X0.0,BOOL,,
+VAR,healthy_2_in,X0.1,BOOL,,
+VAR,healthy_3_in,X0.2,BOOL,,
+VAR,level_in,X0.3,BOOL,,
+VAR,pressure_raw,SR168,INT,,
+VAR,pump_1_out,Y0.0,BOOL,,
+VAR,pump_2_out,Y0.1,BOOL,,
+VAR,pump_3_out,Y0.2,BOOL,,
+VAR,alarm_out,Y0.3,BOOL,,
+VAR,hmi_set_p,D20000,INT,,
+VAR,hmi_use_p,D20001,INT,,

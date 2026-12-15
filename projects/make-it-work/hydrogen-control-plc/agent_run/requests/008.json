@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"tool": "suite"},
+    {
+      "tool": "ask_judge",
+      "question": "Final audit of design/ after Turn 8 fixes (please keep reply concise <2000 chars and list only concrete remaining defects, if any): (1) Replaced TE0508 twin ferrules and DK2.5N on TB-AI with 14x Dinkle DKK2.5N bi-level terminal blocks + 2x DKK2.5NC end covers (2 blocks per 4-20 mA channel: Block 2i-1 holds field +/- and PLC V+/VI- with single E7508 ferrules; 7x DSS2.5N-02P bridge Upper AI+ to Block 2i Upper Right; UPF50B250RV 250R solid axial leads clamp alone in Block 2i Upper/Lower Right clamps; 1x DSS2.5N-10P on Blocks 1-10 + 1x DSS2.5N-04P on Blocks 11-14 + single 0.75mm2 KIV bridge between free Block 10 and Block 12 Lower Left clamps tie all Lower AI-/VI- returns to TB-24V #20 v0 via Block 14 Lower Left; zero twin ferrules or multi-wire clamps); (2) Fixed panel_layout.svg Row 2 & Row 3B to true 0.65 px/mm datasheet scale with zero overlaps: AS218RX-A 88x88mm (57.2x57.2px), AS06XA-A 35x88mm (22.75x57.2px), PTF08A-E sockets 28.5x78.5mm (18.5x51.0px, shifted right to x=155..216.5), K_RECT x=228..263.75, K_PUMP x=271..300.25, DKK2.5N TB-AI 71.5mm L (46.5px), DK2.5N 40.5mm L (26.3px); (3) Replaced non-catalog BOM SKUs with real manufacturer codes: Tend TS2BIL7 (alarm beacon+buzzer), TWPA/JNS TMB-608025 (600W x 800H x 250D mm IP66 steel enclosure), KSS VDC-4060 (duct), Dinkle SS4 (end clamps), Dinkle DK4NC (end covers for DK2.5N), KSS E7508/E1508/E6012/E16-12 (single ferrules); (4) Updated ENB18 drain count to 16 shield drains (7x TB-AI, 4x TB-AO, 2x TB-SAFE, 1x TB-24V, 1x TB-DI, 1x RS-485) + 2 spare tunnels + 2x M8 bolts (PE link & v0 bond); (5) Quote: 53 BOM lines = NT$59,200, labour NT$36,000, 5% VAT NT$4,760 (exact), total NT$99,960 (<= NT$100,000)."
+    }
+  ]
+}

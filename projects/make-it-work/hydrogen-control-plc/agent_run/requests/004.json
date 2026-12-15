@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"tool": "suite"},
+    {
+      "tool": "ask_judge",
+      "question": "Re-audit design/ against brief.md and faults.md after Turn 4 fixes: (1) CB_RECT changed to BREAKER_3P_16A (A9F74316, selective below 32A CB_MAIN); (2) TSW_NC_85C gold contacts (0.1A max) isolated to pilot relay load only (36.9mA K_SAFE real / ~74mA 2-coil SPICE model), with K_SAFE Pole 2 (XK_SAFE_PWR) feeding safe_perm -> K_EN_RECT -> K_RECT and K_SAFE_AUX -> %IX0.4; (3) Fast diode-resistor coil suppression (1N4007 + 68R 2W on K_RECT/K_PUMP, 1N4007 + 680R 0.5W on relays) for <35 ms drop-out; (4) Honest PELV/NDR-120-24 fault-clearing + 0474560000 ASK 1/EN holders with separate Littelfuse 0216003.HXP (3A F) & 0216001.HXP (1A F) fuses; (5) SC-606025-IP65 (600x600x250mm, 550x550mm back plate) with panel_layout.svg at uniform 0.80 px/mm showing TB-24V, TB-SAFE (H2OK/OT only), and all Row 3A/3B terminals; (6) ZB4BA4+ZB4BZ101 Stop 1NO, itemized Dinkle/KSS parts, JUMO 605055/0020 full options, quote NT$98,952; (7) main.st NE43 fail-low tightened to >=0.92V and do_circ_pump := FALSE on all active_fault trips. Please keep reply <3500 chars and list any remaining defects."
+    }
+  ]
+}

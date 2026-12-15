@@ -1,0 +1,178 @@
+"""machine_agent_loop: the designer explores with tools between turns; only a full suite run on a submission passes."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+from hardware_splicer import machine_agent_loop as al
+from hardware_splicer import machine_loop as ml
+
+ACCEPT = r'''
+import json, os, sys
+from pathlib import Path
+d = Path(sys.argv[1])
+v = (d / "value.txt").read_text().strip() if (d / "value.txt").is_file() else ""
+only = os.environ.get("HS_ONLY_SCENARIOS")
+fails = [] if v == "42" else [f"slot {k} wrong: expected 42, measured {v or 0}" for k in range(1, 4)]
+print(json.dumps({"ok": not fails, "failures": fails, "report": {"value": v, "only": json.loads(only) if only else None}}))
+'''
+TOOLS = r'''
+SIMULATE_HELP = "a scenario is {'x': number}; the result is x times the design's value"
+def simulate(design_dir, scenarios):
+    v = float((design_dir / "value.txt").read_text())
+    return [{"x": s["x"], "y": s["x"] * v} for s in scenarios]
+'''
+
+
+def _job(tmp_path, tools: bool = False):
+    job = tmp_path / "job"
+    job.mkdir()
+    (job / "brief.md").write_text("write 42 into design/value.txt")
+    (job / "acceptance.py").write_text(ACCEPT)
+    if tools:
+        (job / "tools.py").write_text(TOOLS)
+    return job
+
+
+def _designer(tmp_path, script: str):
+    """A scripted designer: `turn` is taken from the prompt; it records every prompt it gets."""
+    log = tmp_path / "prompts.txt"
+    head = ("import json, pathlib, re, sys\nprompt = sys.stdin.read()\n"
+            f"log = pathlib.Path({str(log)!r}); log.write_text((log.read_text() + '\\n=====\\n' if log.exists() else '') + prompt)\n"
+            "m = re.match(r'Turn (\\d+)', prompt); turn = int(m.group(1)) if m else 1\n"
+            "W = lambda p, s: pathlib.Path(p).write_text(s)\n"
+            "R = lambda p: json.loads(pathlib.Path(p).read_text())\n")
+    return ml.command_designer([sys.executable, "-c", head + script]), log
+
+
+def test_tools_are_answered_between_turns_and_only_a_submission_can_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    job = _job(tmp_path, tools=True)
+    designer, log = _designer(tmp_path, r'''
+if turn == 1:
+    W("design/value.txt", "7")
+    W("requests/001.json", json.dumps({"calls": [{"tool": "suite", "only": ["a"]}, {"tool": "snapshot", "name": "seven"},
+                                                  {"tool": "simulate", "scenarios": [{"x": 2}]}]}))
+elif turn == 2:
+    r = R("results/001.json")
+    assert r[0]["result"]["partial"] and r[0]["result"]["report"]["only"] == ["a"] and not r[0]["result"]["ok"]
+    assert r[2]["result"] == [{"x": 2, "y": 14.0}]
+    assert pathlib.Path("TOOLS.md").is_file() and pathlib.Path("notes.md").is_file()
+    W("design/value.txt", "42")   # no request: this turn submits
+''')
+    out = al.run_agent_loop(job, designer, turns=5)
+    assert out["ok"] and out["turns"] == 2 and out["submissions"] == 1 and out["tool_requests"] == 1
+    rows = [json.loads(x) for x in (job / "loop_log.jsonl").read_text().splitlines()]
+    assert [r["kind"] for r in rows] == ["tools", "submission"]
+    assert rows[0]["requests"] == {"001.json": ["suite", "snapshot", "simulate"]} and "ok" not in rows[0]
+    assert (job / "design" / "value.txt").read_text() == "42" and (job / "design_notes.md").is_file()
+    sent = log.read_text().split("=====")
+    assert "results/001.json" in sent[1] and "only that decides" in sent[0]
+
+
+def test_a_failed_submission_is_fed_back_and_variants_can_be_restored(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    job = _job(tmp_path)
+    designer, log = _designer(tmp_path, r'''
+if turn == 1:
+    W("design/value.txt", "42")
+    W("requests/001.json", json.dumps({"calls": [{"tool": "snapshot", "name": "good"}]}))
+elif turn == 2:
+    W("design/value.txt", "9")        # submits a worse variant
+elif turn == 3:
+    assert "slot N wrong: expected 42, measured 9  [N = 1-3]" in prompt and "Submissions left: 2" in prompt
+    W("requests/002.json", json.dumps({"calls": [{"tool": "restore", "name": "good"}, {"tool": "snapshots"}]}))
+elif turn == 4:
+    assert R("results/002.json")[1]["result"] == ["good"]
+''')
+    out = al.run_agent_loop(job, designer, turns=6, submissions=3)
+    assert out["ok"] and out["submissions"] == 2
+    kinds = [json.loads(x)["kind"] for x in (job / "loop_log.jsonl").read_text().splitlines()]
+    assert kinds == ["tools", "submission", "tools", "submission"]
+    assert (job / "design" / "value.txt").read_text() == "42"
+
+
+def test_bad_requests_are_reported_and_the_run_goes_on(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    job = _job(tmp_path)
+    designer, _ = _designer(tmp_path, r'''
+if turn == 1:
+    W("requests/001.json", "{not json")
+elif turn == 2:
+    assert "could not read" in R("results/001.json")[0]["error"]
+    W("requests/002.json", json.dumps({"calls": [{"tool": "simulate", "scenarios": [{}]}, {"tool": "fly"},
+                                                  {"tool": "restore", "name": "../../etc"}]}))
+elif turn == 3:
+    r = R("results/002.json")
+    assert "no simulate tool" in r[0]["result"]["error"] and "unknown tool" in r[1]["result"]["error"]
+    assert "no saved variant" in r[2]["result"]["error"]
+    W("design/value.txt", "42")
+''')
+    out = al.run_agent_loop(job, designer, turns=4)
+    assert out["ok"] and out["submissions"] == 1
+
+
+def test_running_out_of_turns_keeps_the_latest_design_only_if_it_passes(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    job = _job(tmp_path)
+    (job / "design").mkdir()
+    (job / "design" / "value.txt").write_text("1")
+    endless, _ = _designer(tmp_path, r'''
+W("design/value.txt", "5")
+W(f"requests/{turn:03d}.json", json.dumps({"calls": [{"tool": "snapshots"}]}))
+''')
+    out = al.run_agent_loop(job, endless, turns=2)
+    assert not out["ok"] and out["submissions"] == 0
+    assert (job / "design" / "value.txt").read_text() == "1"          # a failing exploration never replaces it
+    rows = [json.loads(x) for x in (job / "loop_log.jsonl").read_text().splitlines()]
+    assert rows[-1]["kind"] == "final_check" and not rows[-1]["ok"]
+
+    (tmp_path / "prompts.txt").unlink()
+    (job / "loop_log.jsonl").unlink()
+    almost, _ = _designer(tmp_path, r'''
+W("design/value.txt", "42")
+W(f"requests/{turn:03d}.json", json.dumps({"calls": [{"tool": "snapshots"}]}))
+''')
+    out = al.run_agent_loop(job, almost, turns=2)
+    assert out["ok"] and (job / "design" / "value.txt").read_text() == "42"
+
+
+def test_the_judge_sees_the_brief_and_design_but_not_the_suite_or_notes(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    job = _job(tmp_path)
+    seen = {}
+
+    def judge(view: Path, question: str) -> str:
+        seen["files"] = sorted(str(p.relative_to(view)) for p in view.rglob("*") if p.is_file())
+        return "looks wrong: " + question
+
+    designer, _ = _designer(tmp_path, r'''
+if turn == 1:
+    W("design/value.txt", "42")
+    W("requests/001.json", json.dumps({"calls": [{"tool": "ask_judge", "question": "is 42 right?"}]}))
+''')
+    out = al.run_agent_loop(job, designer, turns=3, judge=judge)
+    assert out["ok"]
+    assert seen["files"] == ["brief.md", "design/value.txt"]
+
+
+def test_a_used_up_quota_ends_the_run_and_the_exchange_is_kept(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    job = _job(tmp_path)
+    calls = []
+
+    def designer(ws: Path, prompt: str) -> dict:
+        calls.append(prompt)
+        if len(calls) == 1:
+            (ws / "design").mkdir(exist_ok=True)
+            (ws / "design" / "value.txt").write_text("42")
+            (ws / "requests" / "001.json").write_text(json.dumps({"calls": [{"tool": "snapshots"}]}))
+            return {"ok": True, "said": "explored"}
+        return {"ok": False, "error": "Individual quota reached. Please upgrade. Resets in 2h12m19s."}
+
+    out = al.run_agent_loop(job, designer, turns=10)
+    assert len(calls) == 2 and "quota ran out" in out["stopped"]       # no more turns spent on a dead lane
+    assert out["ok"] and (job / "design" / "value.txt").read_text() == "42"   # the final check still runs
+    assert (job / "agent_run" / "requests" / "001.json").is_file()
+    assert (job / "agent_run" / "results" / "001.json").is_file()

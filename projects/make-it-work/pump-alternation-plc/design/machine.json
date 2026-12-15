@@ -1,7 +1,7 @@
 {
   "controller": {
-    "part": "Delta DVP20EX200R PLC",
-    "catalog_id": "delta_dvp20ex200r",
+    "part": "Delta AS218RX-A PLC",
+    "catalog_id": "delta_as218rx_a",
     "program": "plc/main.st",
     "pumps": [
       "%QX0.0",
@@ -17,12 +17,12 @@
     "level": "%IX0.3",
     "pressure": "%IW0",
     "hmi": {
-      "set_pressure": "%MW408",
-      "set_pressure_in_use": "%MW409"
+      "set_pressure": "%MW20000",
+      "set_pressure_in_use": "%MW20001"
     },
     "hmi_registers": {
-      "set_pressure": "D408",
-      "set_pressure_in_use": "D409"
+      "set_pressure": "D20000",
+      "set_pressure_in_use": "D20001"
     }
   },
   "pressure_sensor": {
@@ -31,15 +31,15 @@
     "volts_at_0_bar": 1.0,
     "volts_per_bar": 0.4
   },
-  "tank_precharge_bar": 1.4,
+  "tank_precharge_bar": 1.5,
   "bom": [
     {
-      "part": "PLC (100-240 VAC, 8 DI 24 VDC, 6 Relay DO, 4 AI)",
+      "part": "PLC CPU Module (24 VDC, 8 DI 24 VDC, 6 Relay DO, 2 AI, 2 AO, ST supported)",
       "maker": "Delta Electronics",
-      "part_number": "DVP20EX200R",
+      "part_number": "AS218RX-A",
       "qty": 1,
-      "unit_price_ntd": 6300,
-      "source": "Acepillar Taiwan (羅昇線上購, https://www.acepillar-ec.com)",
+      "unit_price_ntd": 12600,
+      "source": "Ruten listings, 15 Dec 2026, NT$12,600-13,860 new (e.g. https://www.ruten.com.tw/item/show?22617568377497); confirm with a Delta distributor",
       "model": null
     },
     {
@@ -47,41 +47,41 @@
       "maker": "Delta Electronics",
       "part_number": "DOP-103BQ",
       "qty": 1,
-      "unit_price_ntd": 3600,
-      "source": "Taiwan Automation Distributor (Ruten/Shopee TW)",
+      "unit_price_ntd": 4000,
+      "source": "Taiwan Automation Distributor / Ruten TW stock (NT$3,000-4,500 stock; new boxed NT$4,700-5,100)",
       "model": null
     },
     {
       "part": "Main 3-Pole Circuit Breaker 40 A Curve C",
       "maker": "Shihlin Electric",
-      "part_number": "BHA32 3P C40",
+      "part_number": "BHA33 C40",
       "qty": 1,
-      "unit_price_ntd": 420,
-      "source": "Powerplace Taiwan (電料通, https://www.powerplace.com.tw)",
+      "unit_price_ntd": 470,
+      "source": "Shihlin Electric Distributor Taiwan (Shopee/Powerplace TW, NT$470-720)",
       "model": "BREAKER_3P_40A"
     },
     {
-      "part": "Motor-Protective Circuit Breaker 6.3-10 A (set 8.5 A) with 1NO Aux Contact",
+      "part": "Motor-Protective Circuit Breaker 6.3-10 A (set 8.5 A) with Front 1NO+1NC Aux Contact (MR-AE-11)",
       "maker": "Shihlin Electric",
-      "part_number": "MR-32S-10A + MR-AX1A",
+      "part_number": "MR-32S-10A + MR-AE-11",
       "qty": 3,
       "unit_price_ntd": 780,
-      "source": "Shihlin Electric Distributor Taiwan (豐麟電機 / Ruten TW)",
+      "source": "Shihlin Electric Distributor Taiwan (豐麟電機 / Shopee TW, MR-32S NT$350-850 + aux)",
       "model": "MPCB_3P_10A"
     },
     {
       "part": "3-Pole Motor Contactor 12 A AC-3, 24 VDC Coil",
       "maker": "Shihlin Electric",
-      "part_number": "S-P11 DC24V",
+      "part_number": "SD-P11 DC24V",
       "qty": 3,
-      "unit_price_ntd": 300,
-      "source": "Shihlin Electric Distributor Taiwan (Shopee/BigGo TW)",
+      "unit_price_ntd": 450,
+      "source": "Shihlin Electric Distributor Taiwan (Shopee/Feebee/Cingkang TW, NT$375-522)",
       "model": "CONTACTOR_24VDC_12A"
     },
     {
       "part": "Control Supply 2-Pole Circuit Breaker 10 A Curve C",
       "maker": "Shihlin Electric",
-      "part_number": "BHA32 2P C10",
+      "part_number": "BHA32 C10",
       "qty": 1,
       "unit_price_ntd": 240,
       "source": "Shihlin Electric Distributor Taiwan (Cingkang / Feebee TW)",
@@ -92,8 +92,8 @@
       "maker": "MEAN WELL",
       "part_number": "NDR-120-24",
       "qty": 1,
-      "unit_price_ntd": 700,
-      "source": "MEAN WELL Taiwan Distributor (政順電機 / Ruten TW)",
+      "unit_price_ntd": 800,
+      "source": "MEAN WELL Taiwan Distributor (政順電機 / 良興 / Shopee TW, NT$800-950)",
       "model": "PSU_24V_5A"
     },
     {
@@ -161,18 +161,18 @@
     }
   ],
   "quote": {
-    "parts_subtotal_ntd": 18040,
+    "parts_subtotal_ntd": 25340,
     "labour_hours": 16,
     "labour_rate_ntd": 600,
     "labour_subtotal_ntd": 9600,
-    "subtotal_before_tax_ntd": 27640,
+    "subtotal_before_tax_ntd": 34940,
     "tax_rate": 0.05,
-    "tax_ntd": 1382,
-    "total_ntd": 29022,
+    "tax_ntd": 1747,
+    "total_ntd": 36687,
     "lines": [
       {
         "item": "Panel electrical hardware, PLC, HMI, enclosure, pressure transmitter, and float switch (per BOM)",
-        "amount_ntd": 18040
+        "amount_ntd": 25340
       },
       {
         "item": "Panel assembly & internal wiring labour (6 hours @ NT$600/h)",
@@ -188,16 +188,17 @@
       },
       {
         "item": "Taiwan Business Tax (5% VAT)",
-        "amount_ntd": 1382
+        "amount_ntd": 1747
       }
     ],
     "warranty_months": 12,
     "assumptions": [
       "Plant supply is 220 V 3-phase 60 Hz with upstream feeder protection rated at 50 A.",
       "Three fixed-speed 2.2 kW (3 HP) 220 V 3-phase multistage centrifugal pumps in parallel (~8.5 A FLC, ~51 A starting current < 1 s, 60 m shutoff head, 12 m3/h at zero head).",
-      "Existing 100 L diaphragm pressure tank on header; air precharge to be set to 1.4 bar during commissioning.",
+      "Existing 100 L diaphragm pressure tank on header; air precharge to be set to 1.5 bar during commissioning.",
       "Machine demand is 0 to 16 m3/h at 4.0 bar default setpoint; allowable pressure band is setpoint +/- 0.8 bar and never above 5.0 bar.",
-      "Supply tank float switch closes when water level is adequate and opens on low water."
+      "Supply tank float switch closes when water level is adequate and opens on low water.",
+      "The Delta AS218RX-A PLC is priced new at NT$12,600 (lowest new Taiwan listing seen, Dec 2026; to be confirmed with a Delta distributor). This puts the total at NT$36,687, NT$6,687 over the NT$30,000 named: a PLC whose software (ISPSoft) loads this structured-text program costs more than the older DVP series, which cannot."
     ],
     "excludes": [
       "Three 2.2 kW pumps, check valves, isolation valves, piping manifold, and 100 L diaphragm tank (client-supplied/existing).",

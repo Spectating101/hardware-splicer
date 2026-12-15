@@ -183,6 +183,83 @@ def latch_failures(plc: dict[str, Any], registers: dict[str, Any], keep: dict[st
     return out, note
 
 
+BUILD_DOCS = ("plc_io.md", "wiring.md", "panel_layout.svg")
+
+
+def document_failures(design_dir: Path, used: list[dict[str, Any]], docs: tuple[str, ...] = BUILD_DOCS) -> list[str]:
+    """The documents a panel is built from must describe the controller the design runs on: each names the PLC's part
+    number, and none names another PLC or module from HS's catalogue (a design moved to a new PLC must carry its
+    wiring and I/O list along, not keep the old one's)."""
+    cat = json.loads(CONTROLLERS.read_text(encoding="utf-8"))
+    every = {str(p["part_number"]).split("/")[0].upper()
+             for group in ("plcs", "plc_modules") for p in cat.get(group, {}).values()}
+    mine = {str(p.get("part_number", "")).split("/")[0].upper() for p in used if p}
+    plc = str(used[0]["part_number"]).split("/")[0].upper() if used and used[0] else ""
+    out = []
+    for doc in docs:
+        f = Path(design_dir) / doc
+        if not f.is_file():
+            continue
+        text = f.read_text(encoding="utf-8", errors="replace").upper()
+        stale = sorted(pn for pn in every - mine if pn in text and not any(pn in m for m in mine))
+        if stale:
+            out.append(f"design/{doc} names {', '.join(stale)}, which this design does not use: describe the "
+                       f"controller it is built on")
+        if plc and plc not in text:
+            out.append(f"design/{doc} does not name the {plc} the controller is built on")
+    return out
+
+
+def common_failures(design_dir: Path, plc: dict[str, Any], outputs: list[str | None]) -> list[str]:
+    """Relay outputs switch only through their own common terminal: where the catalogue gives the PLC's output
+    commons, the wiring must connect every common that serves an output the design uses."""
+    commons = (plc.get("digital_out") or {}).get("commons")
+    f = Path(design_dir) / "wiring.md"
+    if not commons or not f.is_file():
+        return []
+    text = f.read_text(encoding="utf-8", errors="replace").upper()
+    out = []
+    bare = lambda o: str(o).lstrip("%").upper().replace("_", ".")   # location_name gives "QX0_3"; catalogue "%QX0.3"
+    for name, served in commons.items():
+        mine = ["%" + bare(o) for o in outputs if o and bare(o) in {bare(x) for x in served}]
+        if mine and not re.search(rf"(?<![A-Z0-9]){re.escape(name.upper())}(?![0-9])", text):
+            out.append(f"design/wiring.md never connects the {plc['part_number']}'s output common {name}, which serves "
+                       f"{', '.join(mine)}: built as drawn, those outputs would never switch (commons: "
+                       + "; ".join(f"{k} for {', '.join(v)}" for k, v in commons.items()) + ")")
+    return out
+
+
+USED = ("used", "surplus", "salvaged", "refurbished")
+
+
+def price_failures(parts: list[dict[str, Any]], bom: list[dict[str, Any]], assumptions: list[Any] | None) -> list[str]:
+    """A catalogue part priced below the lowest new price HS has seen (``lowest_new_ntd``) must be bought used, and
+    the quote must say so; otherwise the budget is met with a price nobody offers."""
+    out, said = [], " ".join(str(a) for a in assumptions or []).lower()
+    for part in parts:
+        low = part.get("lowest_new_ntd")
+        if not low:
+            continue
+        pn = str(part["part_number"]).split("/")[0].upper()     # FX5U-32MR/ES is written several ways
+        for line in bom or []:
+            if pn not in str(line.get("part_number", "")).upper():
+                continue
+            try:
+                price = float(line.get("unit_price_ntd"))
+            except (TypeError, ValueError):
+                continue
+            used = str(line.get("condition", "")).lower() in USED
+            if price < low and not used:
+                out.append(f"bom: the {part['part_number']} is priced NT${price:,.0f}, below NT${low:,} (the lowest "
+                           f"price HS has seen for a new one, before tax: {part.get('price_seen', 'catalogue')}); "
+                           f"price it new, or mark the line condition: used and say in the quote assumptions where "
+                           f"the used unit comes from")
+            elif price < low and not any(w in said for w in USED + ("second-hand",)):
+                out.append(f"bom: the {part['part_number']} is bought used at NT${price:,.0f}; the quote assumptions "
+                           f"must tell the client it is a used unit and where it comes from")
+    return out
+
+
 def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     base = Path(base or ".")
     problems: list[str] = []
@@ -192,6 +269,13 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     plc = controller(spec.get("controller", ""))
     if plc is None:
         return {"ok": False, "problems": [f"controller {spec.get('controller')!r} is not a PLC in HS's catalogue"]}
+    langs = plc.get("program_languages")
+    unloadable = []   # reported after the run, so the program's logic is still checked
+    if langs is not None and "ST" not in langs:
+        unloadable.append(f"{spec.get('controller')}'s programming software takes only {', '.join(langs)}, not structured "
+                        "text: this program could be simulated but not loaded into the PLC (a text program written as "
+                        "IEC SFC steps does not help: the vendor's SFC is drawn in its editor, not read from text); "
+                        "choose a PLC whose software takes ST")
     mods = []
     for mid in spec.get("modules") or []:
         m = module(mid)
@@ -224,10 +308,10 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
                 problems.append(f"plant.{group}.{k}: {n} is beyond the {have} {kind} points of "
                                 f"{spec.get('controller')}{' with its modules' if mods and n[1] == 'W' else ''} ({what})")
     if problems:
-        return {"ok": False, "problems": problems}
+        return {"ok": False, "problems": problems + unloadable}
     exe, problems = build(program)
     if exe is None:
-        return {"ok": False, "problems": problems}
+        return {"ok": False, "problems": problems + unloadable}
     dt, seconds, model = float(link["dt_s"]), float(spec["seconds"]), link["model"]
     cuts = sorted(float(t) for t in spec.get("power_cuts") or [])
     hmi = sorted((float(t), location_name(loc) or str(loc), v) for t, loc, v in spec.get("hmi") or [])
@@ -261,7 +345,8 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
                 memory.append([round(t + dt, 3), {k2: v for k2, v in m.items() if last_m.get(k2) != v}])
                 last_m = m
     except (TimeoutError, RuntimeError, BrokenPipeError) as exc:
-        return {"ok": False, "problems": [str(exc)], "memory": memory}
+        return {"ok": False, "problems": [str(exc), *unloadable], "memory": memory}
     finally:
         proc.close()
-    return {"ok": True, "problems": [], "seconds": seconds, "memory": memory, "controller": spec.get("controller")}
+    return {"ok": not unloadable, "problems": unloadable, "seconds": seconds, "memory": memory,
+            "controller": spec.get("controller")}

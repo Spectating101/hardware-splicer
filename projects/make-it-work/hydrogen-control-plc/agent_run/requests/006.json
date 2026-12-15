@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"tool": "suite"},
+    {
+      "tool": "ask_judge",
+      "question": "Final audit of design/ after Turn 6 fixes (please keep reply concise <2000 chars and list only concrete remaining defects, if any): (1) TB-24V expanded from 12 to 20x DK2.5N (10x +24V p24_fld + 10x 0V v0 with 2x DSS2.5N-10P jumpers) and moved to Row 3B (405.2 mm <= 450 mm rail); (2) EB-12 replaced with Schneider ENB18 (18 tunnel + 2 M8 = 20 ways) on 2x KSS SM-25 standoffs on Row 3A, with Row 3A TS-35 rail shortened to 200 mm stopping left of ENB18; (3) AG-20 increased to qty 9 (1 cable per gland, multi-pair skid trunks + dedicated Pump/H2OK/OT/Rectifier-AO); (4) TB-DI wet feed unified on F_24_FLD (p24_fld) across wiring.md, plc_io.md, test_procedure.md; (5) Dinkle end covers DK2.5NC, DK4NC, DK6NC, DK16NC added, VD-4060 part number corrected, DOP-107BV updated to NT$5,200 (Taiwan market), 45 BOM lines = NT$58,540, total NT$99,267 inc. 5% VAT."
+    }
+  ]
+}

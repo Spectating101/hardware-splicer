@@ -12,13 +12,14 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from hardware_splicer import acceptance_trace as trace
-from hardware_splicer import plc_sim
+from hardware_splicer import delta_st, plc_sim
 
 _spec = importlib.util.spec_from_file_location("pump_base", Path(__file__).parent.parent / "pump-alternation" / "acceptance.py")
 base = importlib.util.module_from_spec(_spec)
@@ -120,6 +121,13 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     model = plc["part_number"].split("/")[0]       # FX5U-32MR: the /ES suffix is written several ways
     if not any(model in str(line.get("part_number", "")).upper() for line in mj.get("bom") or []):
         failures.append(f"the parts list does not buy the PLC the program runs on ({plc['name']})")
+    failures += plc_sim.price_failures([plc], mj.get("bom") or [],
+                                       (mj.get("quote") or {}).get("assumptions"))
+    failures += plc_sim.document_failures(design_dir, [plc])
+    q_total = float((mj.get("quote") or {}).get("total_ntd") or 0)
+    if q_total > CLIENT_BUDGET_NTD:
+        report["over_client_budget_ntd"] = round(q_total - CLIENT_BUDGET_NTD)
+    failures += plc_sim.common_failures(design_dir, plc, pumps + [alarm])
     ps = mj.get("pressure_sensor") or {}
     try:
         v0, k, rng = float(ps["volts_at_0_bar"]), float(ps["volts_per_bar"]), float(ps["range_bar"])
@@ -143,6 +151,15 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     if not program.is_file():
         failures.append(f"controller.program {c.get('program')} not found in design/")
         return
+    run_as = c["program"]
+    if c["catalog_id"].startswith("delta_as"):     # simulate the program the Delta PLC would run (plc/delta/)
+        run_as, bad, notes = delta_st.build_kit(design_dir, c["program"], c.get("device_map"))
+        failures += bad
+        if run_as is None:
+            report["program"] = "FAIL"
+            return
+        report["delta_ispsoft"] = {"simulated": run_as, "notes": notes}
+        program = design_dir / run_as
     exe, problems = plc_sim.build(program)          # once, before the scenarios run side by side
     if exe is None:
         failures += [f"program: {p}" for p in problems]
@@ -152,7 +169,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     def one(sc: dict):
         plant = base.PumpSet(sc, pre, v0, k, full)
         writes = _writes(sc, c["hmi"]["set_pressure"])
-        spec = {"program": c["program"], "controller": c["catalog_id"], "seconds": sc["seconds"],
+        spec = {"program": run_as, "controller": c["catalog_id"], "seconds": sc["seconds"],
                 "power_cuts": sc.get("power_cuts", []), "hmi": writes,
                 "plant": {"dt_s": base.DT, "model": plant,
                           "outputs": {f"pump{i + 1}": c["pumps"][i] for i in range(N)} | {"alarm": c["alarm"]},
@@ -164,8 +181,13 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         return sc, plant, sim
 
     report["program"] = {}
-    with ThreadPoolExecutor(max_workers=len(SCENARIOS)) as pool:
-        results = list(pool.map(one, SCENARIOS))
+    only = json.loads(os.environ.get("HS_ONLY_SCENARIOS") or "null")   # a partial run for a designer's tool call
+    chosen = [sc for sc in SCENARIOS if not only or sc["name"] in only]
+    if only:
+        failures += [f"no scenario named {n!r} (the names: {[sc['name'] for sc in SCENARIOS]})"
+                     for n in only if n not in {sc["name"] for sc in SCENARIOS}]
+    with ThreadPoolExecutor(max_workers=max(1, len(chosen))) as pool:
+        results = list(pool.map(one, chosen))
     for sc, plant, sim in results:
         if not sim.get("ok") or not plant.log:
             failures.append(f"program, {sc['name']}: did not run: {'; '.join(sim.get('problems', []))[:600]}")
@@ -184,6 +206,10 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
 
 
 base.firmware = firmware
+# The owner's call (15 Dec): getting the panel running comes before the client's budget. The quote must still be true
+# (real prices, labour included); going over NT$30,000 is reported, not failed.
+CLIENT_BUDGET_NTD = base.BUDGET_NTD
+base.BUDGET_NTD = float("inf")
 base.KIT = base.KIT + ("plc_io.md",)
 
 if __name__ == "__main__":
