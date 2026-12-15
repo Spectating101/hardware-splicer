@@ -14,7 +14,7 @@ against broken variants of it, each of which the suite catches in the check that
 | Five-tier DC motor test cabinet, 100 x 12 V 2 A (NT$395,000) | 3, then 1 after the mains test was added | 7/7 circuit scenarios, mains 14.4 A, air rise 8.0 K | NT$383,250 (parts NT$163,162) | 6 of 6 |
 | Memory-module handler: pick, socket, test, sort (NT$200,000) | 2 | 2/2 firmware runs, every module where it belongs, 18 s a module | NT$145,000 (parts NT$23,915) | 6 of 6 |
 | 2-tonne electric lift, 1 m offset, 2 m stroke (NT$1,500,000) | 2, then 1 each after the overload and arm tests were added | 8/8 control scenarios; screw, motor, brake, mast, arms, welds, guides and anchors within limits | NT$1,180,000 (parts NT$318,930) | 6 of 6, plus 2 for overload and 3 for the arms |
-| Water-heater load-sharing panel, 6 x 4 kW, at most 2 at once (NT$120,000-150,000) | 4 (brief lacked the library path), then 2 | 3/3 program scenarios, 4/4 panel scenarios | NT$125,601 incl. tax (parts NT$35,620), 12 months warranty | 6 of 6 |
+| Water-heater load-sharing panel, 6 x 4 kW, at most 2 at once (NT$120,000-150,000) | 4 (brief lacked the library path), then 2 | 4/4 program scenarios, 5/5 panel scenarios (after the 15 Dec fixes) | NT$125,601 incl. tax (parts NT$35,620), 12 months warranty | 6 of 6 |
 | Horizontal 3-axis pick-and-place arm (NT$100,000) | 2, then 1 after the labour check was added | both start poses: 6 parts moved in 77 s, 25 mm from the column at worst, torque, bearings, repeatability 0.085 mm | NT$97,670 (parts NT$73,670) | 6 of 6 |
 | Three-pump alternating pressure panel, 3 x 2.2 kW (NT$30,000) | 5, then 3 after the controller input stage was modelled, then 1 after the review | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$28,140 incl. tax (parts NT$17,200), 12 months warranty | 10 of 10 |
 | Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added, then 2, 3 (placement) and 3 after two reviews | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$96,912 incl. tax (parts NT$53,897, 64 h), 12 months warranty | 11 of 11, then 7, then 9 |
@@ -466,6 +466,31 @@ The translation found three things the IEC simulation could not:
 Not yet shown: the program running on a real AS218RX-A; the AS06XA-A modules configured in HWCONFIG with their
 channels mapped to D1010-D1015 and D1020 (the compile used plain data registers); and the operator panel's
 Modbus link.
+
+## Can a model write the test? The heater panel (15 Dec)
+
+Every suite so far was written by the session that ran the design loop. To see whether HS can write the test for a
+job itself, three Gemini 4 runs (Neon on `agy`, Hydrogen on `agy2` and `agy3`) got the heater client's words and the
+interface, but none of HS's rules or thresholds, and wrote an acceptance test each. Each test was scored against
+the committed design and six copies with one planted fault each (`heater-panel/independent/mutants.py`).
+
+- Neon's test passed the working panel and failed 5 of 6 faults (it misses a stalled queue). On the design as it was,
+  its one failure was real: a welded contactor. The firmware ignored current on an open output and gave the welded
+  heater's place away, so three heaters drew for over 5 s.
+- Both Hydrogen tests found real gaps too (the welded contactor; a satisfied heater jumping the queue; two idle
+  heaters calling together while two heat), but each counted a closed contactor as load and so failed every design,
+  the working one included.
+- HS's own test missed the swapped-sensor fault (two heaters on together cannot tell sensor 1 from 2); it now runs
+  each heater alone, and catches 6 of 6.
+
+The firmware now marks a heater whose current outlasts its open output by 1.5 s as `FAULT`, counts it while it draws
+and reports `FAULT WELD n` (site test 8 checks it without mains), and a heater calling again while others wait joins
+the back of the queue. HS's test gained the two-idle-heaters scenario; the design holds four heaters for about
+0.25 s there (1.45x the 50 A main breaker, inside its no-trip region), so a spike two over the limit is judged by its
+length (0.5 s). The fixed design passes HS's test and Neon's. Details: `heater-panel/independent/README.md`.
+
+What this says about HS writing its own tests: possible, not yet reliable. One run in three produced a test that can
+be trusted, and the only way to tell which one is to score it against a known-good design and planted faults first.
 
 ## The pump panel on a PLC (14 Dec)
 
