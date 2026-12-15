@@ -23,7 +23,8 @@ enum HeaterState : uint8_t {
   ST_IDLE     = 2, // Normal ready state; output HIGH, not drawing current
   ST_HEATING  = 3, // Actively heating (sense HIGH); output HIGH, reserves 1 slot
   ST_PAUSED   = 4, // Shed/queued; output LOW
-  ST_RESUMING = 5  // Re-closed from queue; output HIGH, waiting for current, reserves 1 slot
+  ST_RESUMING = 5, // Re-closed from queue; output HIGH, waiting for current, reserves 1 slot
+  ST_FAULT    = 6  // Contactor welded: output LOW yet current flows; reserves 1 slot while drawing
 };
 
 #endif
