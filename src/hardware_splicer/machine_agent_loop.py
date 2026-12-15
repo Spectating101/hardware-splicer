@@ -73,7 +73,9 @@ get another turn. Calls:
   {"tool": "restore", "name": "<name>"}              put a saved variant back into design/
   {"tool": "snapshots"}                              list saved variants
   {"tool": "ask_judge", "question": "..."}           a different model reads brief.md and design/ (not the suite,
-                                                     not your notes) and answers; use it for a second opinion
+                                                     not your notes) and answers; use it for a second opinion.
+                                                     It starts 'Blocking: N': fix what blocks; polish only what
+                                                     is cheap and stays in budget; at Blocking: 0, submit
 When you believe design/ meets the whole brief, stop without writing a new request: that submits it. HS then runs
 the full suite; only that decides. Submissions are limited, so test before you submit."""
 
@@ -129,7 +131,10 @@ def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, e
         module = holder["runner"]
         prompt = ("Answer read-only: do not create or edit files; shell commands are denied (never call run_command). "
                   "brief.md is a client's request and design/ a proposed design for it. Answer the question below "
-                  "from what the files say, citing file and line; say plainly when something is wrong.\n\nThe files "
+                  "from what the files say, citing file and line; say plainly when something is wrong. Begin with "
+                  "one line 'Blocking: N', N the number of defects that would stop the machine being built, "
+                  "installed, commissioned or run safely as the brief requires, or that make a stated number "
+                  "false; list those first, then anything else under 'Polish'.\n\nThe files "
                   "(listing tools may be unavailable, so read these by path):\n" +
                   "\n".join(f"- {p.relative_to(ws)}" for p in sorted(ws.rglob("*")) if p.is_file()) +
                   "\n\n" + question)
