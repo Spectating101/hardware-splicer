@@ -1,0 +1,222 @@
+{
+  "name": "salvage-fabricator",
+  "title": "Salvaged Multi-Tool Fabricator (Station 2)",
+  "dock": {
+    "upstream_station": "seed-homelab",
+    "upstream_bay": 3,
+    "supply_v": 24.0,
+    "max_current_a": 3.0,
+    "interlock_signal": "safe_ok",
+    "protocol": "uart-115200-ascii"
+  },
+  "controller": {
+    "catalog_id": "arduino_mega_2560",
+    "fqbn": "arduino:avr:mega",
+    "part": "Arduino Mega 2560 rev3",
+    "sketch": "firmware/fabricator/fabricator.ino",
+    "mot": 22,
+    "heater": 23,
+    "spindle": 24,
+    "fan": 25,
+    "alarm": 26,
+    "safe_ok": 27,
+    "endstop": 28,
+    "temp_in": "A0",
+    "spindle_current_in": "A1"
+  },
+  "bom": [
+    {
+      "part": "Broken 3D printer 2020/2040 aluminum gantry, Z leadscrew, 4x NEMA 17 steppers & heated bed base",
+      "maker": "Creality Ender-3 donor (salvaged)",
+      "part_number": "ENDER3-CHASSIS-STEPPERS",
+      "location": "frame_motion",
+      "origin": "salvaged",
+      "donor": "printer-3d-broken",
+      "qty": 1,
+      "unit_price_ntd": 1100,
+      "source": "https://www.ruten.com.tw/ (broken Ender-3 donor frame + steppers)"
+    },
+    {
+      "part": "Salvaged 24 V 15 A LRS-350 auxiliary supply / dock filter buffer from scrapped printer",
+      "maker": "Mean Well pull (salvaged)",
+      "part_number": "LRS-350-24-PULL",
+      "location": "power_bay",
+      "origin": "salvaged",
+      "donor": "printer-3d-broken",
+      "qty": 1,
+      "unit_price_ntd": 650,
+      "source": "https://shopee.tw/ (used 24 V 3D-printer PSU pull)"
+    },
+    {
+      "part": "Office laser copier ground steel guide rods, precision pulleys & gears for Z/toolhead carriage",
+      "maker": "Fuji Xerox / Canon pull (salvaged)",
+      "part_number": "COPIER-RODS-GEARS-PULL",
+      "location": "toolhead_carriage",
+      "origin": "salvaged",
+      "donor": "office-copier-laser",
+      "qty": 1,
+      "unit_price_ntd": 300,
+      "source": "https://www.ruten.com.tw/ (scrapped office laser copier pull)"
+    },
+    {
+      "part": "Optical slot endstop switches + enclosure door microswitch pulled from laser copier transport",
+      "maker": "Omron / Sharp copier pull (salvaged)",
+      "part_number": "COPIER-OPTICAL-ENDSTOPS",
+      "location": "axes_and_door",
+      "origin": "salvaged",
+      "donor": "office-copier-laser",
+      "qty": 4,
+      "unit_price_ntd": 45,
+      "source": "https://www.ruten.com.tw/ (office copier paper-path sensors)"
+    },
+    {
+      "part": "Cracked-screen Android phone nozzle/PCB alignment camera + USB timelapse inspection stream",
+      "maker": "Samsung / Xiaomi (salvaged)",
+      "part_number": "ANDROID-NOZZLE-CAM",
+      "location": "toolhead_camera",
+      "origin": "salvaged",
+      "donor": "phone-android-cracked",
+      "qty": 1,
+      "unit_price_ntd": 280,
+      "source": "https://www.ruten.com.tw/ (cracked screen phone cam)"
+    },
+    {
+      "part": "Pulled 12/24 V Delta 92 mm & 120 mm high-static fume extractor & part cooling blowers",
+      "maker": "Delta / Nidec (salvaged)",
+      "part_number": "SERVER-FAN-FUME-PAIR",
+      "location": "cooling_fume",
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "qty": 2,
+      "unit_price_ntd": 150,
+      "source": "https://shopee.tw/ (surplus server rack cooling fans)"
+    },
+    {
+      "part": "Surplus Taichung industrial MGN12/HIWIN linear rail + precision block segment for rigid CNC X-axis",
+      "maker": "HIWIN / THK pull (salvaged)",
+      "part_number": "HIWIN-MGN12-SURPLUS",
+      "location": "cnc_x_axis",
+      "origin": "salvaged",
+      "donor": "industrial-surplus-plc-vfd",
+      "qty": 1,
+      "unit_price_ntd": 1650,
+      "source": "https://www.ruten.com.tw/ (Taichung secondhand linear rail pull)"
+    },
+    {
+      "part": "Repurposed UPS steel control box housing ATmega2560, DIN relays & front E-stop",
+      "maker": "CyberPower / APC hull (salvaged)",
+      "part_number": "UPS-CTRL-BOX-PULL",
+      "location": "control_enclosure",
+      "origin": "salvaged",
+      "donor": "ups-dead-battery",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "source": "https://www.ruten.com.tw/ (dead-battery UPS steel hull)"
+    },
+    {
+      "part": "Salvaged USB operator keypad for manual job abort and homing offset entry",
+      "maker": "Dell / Logitech (salvaged)",
+      "part_number": "USB-OP-KEYPAD-PULL",
+      "location": "operator_dock",
+      "origin": "salvaged",
+      "donor": "usb-keyboard",
+      "qty": 1,
+      "unit_price_ntd": 100,
+      "source": "https://www.ruten.com.tw/ (used office USB keyboard)"
+    },
+    {
+      "part": "ATmega2560 controller + RAMPS-compatible stepper carrier & ACS712-05A spindle current sensor",
+      "maker": "Arduino / generic",
+      "part_number": "A000067-STEPPER-SHIELD",
+      "location": "control_bay",
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 1350,
+      "source": "https://shopee.tw/ (Taiwan maker electronics)"
+    },
+    {
+      "part": "24 V 40 W ceramic hotend kit + all-metal heatbreak + 100k NTC thermistor & amplifier",
+      "maker": "Trianglelab / E3D-clone",
+      "part_number": "V6-24V-HOTEND-KIT",
+      "location": "print_toolhead",
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 950,
+      "source": "https://shopee.tw/"
+    },
+    {
+      "part": "24 V ER11 775-class brush/BLDC light PCB isolation milling spindle + V-bits",
+      "maker": "Taiwan CNC Parts",
+      "part_number": "ER11-24V-PCB-SPINDLE",
+      "location": "cnc_toolhead",
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 1450,
+      "source": "https://www.ruten.com.tw/"
+    },
+    {
+      "part": "12 VDC 10 A DIN relays (upstream safe_ok interlock, door interlock, safety latch, 3x 24 V branch switches)",
+      "maker": "Omron / Songle DIN",
+      "part_number": "MY2N-GS-12VDC",
+      "location": "relay_rail",
+      "model": ["RLY_12VDC_10A"],
+      "origin": "new",
+      "qty": 6,
+      "unit_price_ntd": 160,
+      "source": "https://www.digikey.tw/"
+    },
+    {
+      "part": "Main 3-pole 12 VDC 50 A safety contactor cutting motion, toolhead & fan buses together",
+      "maker": "Shihlin / CHINT DC",
+      "part_number": "S-P50-12VDC",
+      "location": "power_bay",
+      "model": ["CONTACTOR_12VDC_50A"],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 1200,
+      "source": "Taiwan electrical supply"
+    },
+    {
+      "part": "Front panel NC mushroom emergency stop + NO manual safety latch reset button",
+      "maker": "TEND Taiwan",
+      "part_number": "TBF-ESTOP-RST-SET",
+      "location": "front_panel",
+      "model": ["ESTOP_NC_10A", "PB_NO_10A"],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 320,
+      "source": "https://www.powerplace.com.tw/"
+    },
+    {
+      "part": "85 C NC bimetal chamber/hotend carriage thermal cutoff switch (KSD301-85C)",
+      "maker": "Taiwan Thermal",
+      "part_number": "KSD301-NC-85C",
+      "location": "enclosure_top",
+      "model": ["TSW_NC_85C"],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "source": "https://shopee.tw/"
+    },
+    {
+      "part": "Branch protection: 1x 3 A PTC (motion bus) + 2x 3 A fast automotive fuses (toolhead & fume fan)",
+      "maker": "Littelfuse",
+      "part_number": "ATO-3A-PTC3A-FAB",
+      "location": "fuse_block",
+      "model": ["PTC_HOLD_3A", "FUSE_3A"],
+      "origin": "new",
+      "qty": 2,
+      "unit_price_ntd": 35,
+      "source": "https://www.digikey.tw/"
+    }
+  ],
+  "quote": {
+    "currency": "NTD",
+    "parts_ntd": 11275,
+    "salvaged_donors_count": 9,
+    "build_hours": 16,
+    "labour_ntd": 0,
+    "total_ntd": 11275,
+    "notes": "Salvage-first Station 2 fabricator (53% salvaged BOM lines) docking on Seed Home Lab Bay 3."
+  }
+}

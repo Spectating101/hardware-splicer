@@ -26,6 +26,11 @@ export const STARTER_BRIEFS = [
     brief: "Salvage retired mini-PC Linux host, 12 V 50 A server PSU, broken 3D-printer 24 V rail/frame, server fans, and cracked phone camera into an agent-controlled bench spine with 15 s watchdog, latched E-stop, 70 C thermal cutoff, and a 24 V Machine #2 dock.",
   },
   {
+    id: "salvage-fabricator",
+    label: "Salvaged Multi-Tool Fabricator (Station 2)",
+    brief: "Dock a salvaged broken-printer gantry, copier rods/endstops, cracked phone nozzle camera, and surplus linear rail onto Seed Home Lab 24 V Bay 3 as a dual-mode 3D printer and PCB CNC mill with print/spindle mutex, 12 s watchdog, and door/85 C safety chain.",
+  },
+  {
     id: "salvage-plotter",
     label: "Salvage-first desktop plotter",
     brief: "Adapt scrapped NEMA 17 steppers and smooth rods from a dead printer into a rigid A5 pen plotter with 0.2 mm repeatability and a hardware E-stop.",

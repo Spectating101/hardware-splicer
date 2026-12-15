@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400">
+  <rect width="760" height="400" fill="#14181e" rx="8"/>
+  <text x="24" y="34" fill="#eef2f6" font-family="monospace" font-size="16" font-weight="bold">STATION 2: SALVAGED MULTI-TOOL FABRICATOR — DOCK &amp; PANEL LAYOUT</text>
+
+  <!-- Left: Upstream Dock from Station 1 -->
+  <rect x="24" y="56" width="210" height="316" fill="#1c222b" stroke="#455060" rx="6"/>
+  <text x="38" y="80" fill="#9fb2c9" font-family="monospace" font-size="13" font-weight="bold">STATION 1 DOCK UMBILICAL</text>
+  <rect x="38" y="98" width="182" height="52" fill="#232c37" stroke="#58c4dd" rx="4"/>
+  <text x="48" y="120" fill="#eef2f6" font-family="monospace" font-size="12">BAY 3: 24 VDC (<= 2.5A)</text>
+  <text x="48" y="138" fill="#9fb2c9" font-family="monospace" font-size="11">XT60 + 3A Upstream Fuse</text>
+
+  <rect x="38" y="164" width="182" height="52" fill="#232c37" stroke="#e2b347" rx="4"/>
+  <text x="48" y="186" fill="#eef2f6" font-family="monospace" font-size="12">HOST SAFE_OK + 12V CTL</text>
+  <text x="48" y="204" fill="#9fb2c9" font-family="monospace" font-size="11">XHOST_RLY Interlock Coil</text>
+
+  <rect x="38" y="230" width="182" height="52" fill="#232c37" stroke="#6cc070" rx="4"/>
+  <text x="48" y="252" fill="#eef2f6" font-family="monospace" font-size="12">USB SERIAL 115200</text>
+  <text x="48" y="270" fill="#9fb2c9" font-family="monospace" font-size="11">OptiPlex Bay 1 Host Link</text>
+
+  <rect x="38" y="296" width="182" height="60" fill="#291f21" stroke="#e06c75" rx="4"/>
+  <text x="48" y="318" fill="#f28b92" font-family="monospace" font-size="12">SAFETY CHAIN (IN SERIES)</text>
+  <text x="48" y="338" fill="#d7c2c4" font-family="monospace" font-size="11">HOST -> DOOR -> ESTOP -> 85C</text>
+
+  <!-- Center: Gantry & Interchangeable Toolhead -->
+  <rect x="254" y="56" width="270" height="316" fill="#1c222b" stroke="#455060" rx="6"/>
+  <text x="268" y="80" fill="#9fb2c9" font-family="monospace" font-size="13" font-weight="bold">SALVAGED GANTRY &amp; TOOLHEAD</text>
+  <rect x="274" y="100" width="230" height="190" fill="#13171d" stroke="#606d80" rx="4"/>
+  <line x1="290" y1="138" x2="488" y2="138" stroke="#7c8ea6" stroke-width="6"/>
+  <text x="294" y="126" fill="#9fb2c9" font-family="monospace" font-size="11">HIWIN Surplus X Rail + Ender Frame</text>
+  <rect x="352" y="148" width="76" height="64" fill="#263140" stroke="#58c4dd" rx="4"/>
+  <text x="360" y="172" fill="#eef2f6" font-family="monospace" font-size="11">PRINT/CNC</text>
+  <text x="360" y="190" fill="#e2b347" font-family="monospace" font-size="11">LOCKED MUX</text>
+  <rect x="302" y="246" width="176" height="24" fill="#252c36" stroke="#6cc070" rx="2"/>
+  <text x="312" y="262" fill="#9be2a0" font-family="monospace" font-size="11">Copier Endstops + Bed</text>
+  <rect x="274" y="302" width="230" height="54" fill="#232c37" stroke="#58c4dd" rx="4"/>
+  <text x="284" y="324" fill="#eef2f6" font-family="monospace" font-size="12">PHONE NOZZLE/BED CAM</text>
+  <text x="284" y="342" fill="#9fb2c9" font-family="monospace" font-size="11">Closed-loop visual inspect</text>
+
+  <!-- Right: Switched 24V Buses & Sensors -->
+  <rect x="544" y="56" width="192" height="316" fill="#1c222b" stroke="#455060" rx="6"/>
+  <text x="558" y="80" fill="#9fb2c9" font-family="monospace" font-size="13" font-weight="bold">24 V SWITCHED BUSES</text>
+  <rect x="558" y="98" width="164" height="64" fill="#232c37" stroke="#6cc070" rx="4"/>
+  <text x="568" y="122" fill="#eef2f6" font-family="monospace" font-size="12">MOTION BUS (1.0 A)</text>
+  <text x="568" y="142" fill="#9fb2c9" font-family="monospace" font-size="11">XMOT_RLY + PTC_HOLD_3A</text>
+
+  <rect x="558" y="176" width="164" height="64" fill="#232c37" stroke="#e2b347" rx="4"/>
+  <text x="568" y="200" fill="#eef2f6" font-family="monospace" font-size="12">TOOLHEAD BUS (1.2 A)</text>
+  <text x="568" y="220" fill="#9fb2c9" font-family="monospace" font-size="11">XTOOL_RLY + FUSE_3A</text>
+
+  <rect x="558" y="254" width="164" height="54" fill="#232c37" stroke="#58c4dd" rx="4"/>
+  <text x="568" y="276" fill="#eef2f6" font-family="monospace" font-size="12">FUME / COOLING (0.3 A)</text>
+  <text x="568" y="294" fill="#9fb2c9" font-family="monospace" font-size="11">Server Fan Pair + Fuse</text>
+
+  <rect x="558" y="320" width="164" height="38" fill="#291f21" stroke="#e06c75" rx="4"/>
+  <text x="568" y="344" fill="#f28b92" font-family="monospace" font-size="11">E-STOP + RESET + ALARM</text>
+</svg>

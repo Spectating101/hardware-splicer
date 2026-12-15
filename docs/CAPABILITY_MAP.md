@@ -6,12 +6,12 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**675 modules, 199,937 lines; 587 referenced by a test; 67 called by an engine tool.**
+**676 modules, 200,252 lines; 588 referenced by a test; 67 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
 | product | 522 | 161,550 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
-| research | 144 | 36,072 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
+| research | 145 | 36,387 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
 | tests-only | 3 | 274 | only tests import it |
@@ -36,7 +36,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | Area | Modules | Engineering | Lines | Tested | Shipped | Called by a tool | Page |
 |---|---|---|---|---|---|---|---|
 | circuit boards and electronics | 162 | 142 | 47,578 | 129 | 148 | 21 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
-| salvage, donors, repair | 118 | 106 | 30,700 | 112 | 56 | 7 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
+| salvage, donors, repair | 119 | 107 | 31,015 | 113 | 56 | 7 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | mechanical, CAD and FEM | 61 | 57 | 22,954 | 52 | 46 | 14 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
 | AI, agents and models | 61 | 43 | 19,631 | 55 | 52 | 0 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
 | parts, BOM and sourcing | 55 | 41 | 18,524 | 50 | 45 | 2 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
@@ -60,7 +60,7 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | repair investigator (captions, KiCad grounding, diagnosis) | 19 | 3,329 |
 | scheduled jobs and CI workers | 9 | 3,118 |
 | mechanics references and cross-project handoffs | 5 | 1,831 |
-| autonomous machine design loop (drives an outside designer model through job acceptance suites) | 2 | 515 |
+| autonomous machine design loop & factory coordination | 3 | 830 |
 | donor intake from retained visual inspections (needs the inspection artifact store in a flow) | 1 | 413 |
 | legacy salvage-package CLI (scripts/hardware_splicer.py) | 1 | 129 |
 

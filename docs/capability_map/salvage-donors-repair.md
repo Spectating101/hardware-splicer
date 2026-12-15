@@ -33,6 +33,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `ai_project_repair` | 351 | 2 | product | MRC | One bounded, failure-fed AI repair turn for project preview results. A repair turn consumes a persisted failed software preview, asks the configured text model for one successor candidate and proposed... |
 | `i2c_bus_analysis` | 342 | 0 | product | TMRC | Find I2C devices that would answer at the same address, and say how to fix it. Runs inside the build safety analysis, so it checks every design the same way, whether HS composed it or an agent submitt... |
 | `evidence_salvage_bridge` | 324 | 4 | product | TMRC | (no description) |
+| `factory_coordinator` | 315 | 1 | research | - | Multi-station salvage factory coordinator linking Station 1 (Seed Home Lab) and Station 2 (Multi-Tool Fabricator). Coordinates discrete power-bay, dock-interlock, watchdog, thermal, and E-stop state a... |
 | `spi_remote_fct` | 300 | 2 | research | - | Bounded host-side execution for the SPI flash adapter physical campaign. The runner intentionally exposes only the JEDEC-ID command (0x9f). It does not control bench power, translator OE, or project a... |
 | `keyboard_splice_full_matrix` | 298 | 1 | research | - | Trace original multi-row switch+diode+controller graph through an HS splice. A source-bound ideal diode/switch scan model. This does not simulate firmware timing, powered USB, exact source copper pour... |
 | `salvage_bom_estimate` | 298 | 1 | product | TMRC | Salvage BOM + estimated cost from module catalog (no fab compile required). |
