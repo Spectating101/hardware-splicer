@@ -86,6 +86,12 @@ behind each panel word in `controller.hmi_registers` (such as `"D408"`), inside 
 gives (`latched_registers`; on the Delta AS218RX-A they are D20000-D23999 unless changed in HWCONFIG). The simulation
 keeps `%MW` words through a power cut, as the latched registers do.
 
+On a Delta AS PLC the suite writes the program into Delta ISPSoft's structured text (`plc/delta/`, the files the
+installer loads) and simulates that version, so it must translate: a MIN, MAX, SQRT, INT_TO_REAL or REAL_TO_INT
+call may sit in an assignment but not in an IF, ELSIF or WHILE condition (assign it to a variable first); TON and
+TOF times are counted in 100 ms steps on the PLC (T#150ms runs as T#200ms); and an analog channel on an expansion
+module needs its data register in `controller.device_map` (such as `{"%IW2": "D1010"}`, as set in HWCONFIG).
+
 ### Writing the program
 
 One file, `plc/main.st`: IEC 61131-3 structured text, which the PLC's programming software must take (the

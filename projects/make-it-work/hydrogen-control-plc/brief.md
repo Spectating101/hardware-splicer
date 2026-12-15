@@ -157,6 +157,12 @@ gives (`latched_registers`; on the Delta DVP20EX200R they are D408-D599 and D200
 D20000-D23999 unless changed in HWCONFIG). The simulation
 keeps `%MW` words through a power cut, as the latched registers do.
 
+On a Delta AS PLC the suite writes the program into Delta ISPSoft's structured text (`plc/delta/`, the files the
+installer loads) and simulates that version, so it must translate: a MIN, MAX, SQRT, INT_TO_REAL or REAL_TO_INT
+call may sit in an assignment but not in an IF, ELSIF or WHILE condition (assign it to a variable first); TON and
+TOF times are counted in 100 ms steps on the PLC (T#150ms runs as T#200ms); and an analog channel on an expansion
+module needs its data register in `controller.device_map` (such as `{"%IW2": "D1010"}`, as set in HWCONFIG).
+
 ### Writing the program
 
 One file, `plc/main.st`: IEC 61131-3 structured text, which the PLC's programming software must take (the
@@ -297,7 +303,7 @@ terminals (on the door; the simulation closes it for 0.1 s when pressed); `h2ok_
   placeholder such as "D9900+"; say how a module is set up (its mode and averaging registers) and that the program
   needs a fixed scan time (the 20 ms task) set in the PLC.
 - `machine.json`:
-  - `controller`: `{"part", "catalog_id", "modules": [module ids, in order], "program": "plc/main.st", "outputs": {"rectifier_enable", "cooling_valve", "makeup_pump", "circulation_pump", "n2_purge", "alarm" (each a %QX relay output), "current_setpoint", "h2_outlet", "h2_vent", "o2_vent" (each a %QW analog output)}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto" (each a %IW analog input), "low_low_level", "flow_ok", "start_button", "stop_button", "safety_ok" (each a %IX input)}, "hmi": {"command", "load_set", "load_in_use" (each a %MW word)}, "hmi_registers": {"load_set": the latched PLC register behind it, such as "D408"}}`. The bom buys the PLC and every module by part number.
+  - `controller`: `{"part", "catalog_id", "modules": [module ids, in order], "program": "plc/main.st", "device_map" (Delta AS only, see above), "outputs": {"rectifier_enable", "cooling_valve", "makeup_pump", "circulation_pump", "n2_purge", "alarm" (each a %QX relay output), "current_setpoint", "h2_outlet", "h2_vent", "o2_vent" (each a %QW analog output)}, "inputs": {"temperature", "h2_pressure", "o2_pressure", "level", "concentration", "h2_detector", "hto" (each a %IW analog input), "low_low_level", "flow_ok", "start_button", "stop_button", "safety_ok" (each a %IX input)}, "hmi": {"command", "load_set", "load_in_use" (each a %MW word)}, "hmi_registers": {"load_set": the latched PLC register behind it, such as "D408"}}`. The bom buys the PLC and every module by part number.
   - `bom`: each line `{part, maker, part_number, qty, unit_price_ntd, source, model}` (a Taiwan source; `model` is the
     world part this line fills in the panel circuit, such as `"CONTACTOR_24VDC_12A"`, or a list of them, and its
     quantity must cover every placement of that part in the circuit; `location`: "panel", "door" or "skid", and a

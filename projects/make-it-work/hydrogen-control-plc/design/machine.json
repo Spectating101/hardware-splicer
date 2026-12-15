@@ -42,6 +42,15 @@
     "hmi_registers": {
       "load_set": "D20000",
       "load_in_use": "D20001"
+    },
+    "device_map": {
+      "%IW2": "D1010",
+      "%IW3": "D1011",
+      "%IW4": "D1012",
+      "%IW5": "D1013",
+      "%IW6": "D1020",
+      "%QW2": "D1014",
+      "%QW3": "D1015"
     }
   },
   "installation": {

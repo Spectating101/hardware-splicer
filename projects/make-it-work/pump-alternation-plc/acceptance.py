@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from hardware_splicer import acceptance_trace as trace
-from hardware_splicer import plc_sim
+from hardware_splicer import delta_st, plc_sim
 
 _spec = importlib.util.spec_from_file_location("pump_base", Path(__file__).parent.parent / "pump-alternation" / "acceptance.py")
 base = importlib.util.module_from_spec(_spec)
@@ -151,6 +151,15 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     if not program.is_file():
         failures.append(f"controller.program {c.get('program')} not found in design/")
         return
+    run_as = c["program"]
+    if c["catalog_id"].startswith("delta_as"):     # simulate the program the Delta PLC would run (plc/delta/)
+        run_as, bad, notes = delta_st.build_kit(design_dir, c["program"], c.get("device_map"))
+        failures += bad
+        if run_as is None:
+            report["program"] = "FAIL"
+            return
+        report["delta_ispsoft"] = {"simulated": run_as, "notes": notes}
+        program = design_dir / run_as
     exe, problems = plc_sim.build(program)          # once, before the scenarios run side by side
     if exe is None:
         failures += [f"program: {p}" for p in problems]
@@ -160,7 +169,7 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     def one(sc: dict):
         plant = base.PumpSet(sc, pre, v0, k, full)
         writes = _writes(sc, c["hmi"]["set_pressure"])
-        spec = {"program": c["program"], "controller": c["catalog_id"], "seconds": sc["seconds"],
+        spec = {"program": run_as, "controller": c["catalog_id"], "seconds": sc["seconds"],
                 "power_cuts": sc.get("power_cuts", []), "hmi": writes,
                 "plant": {"dt_s": base.DT, "model": plant,
                           "outputs": {f"pump{i + 1}": c["pumps"][i] for i in range(N)} | {"alarm": c["alarm"]},
