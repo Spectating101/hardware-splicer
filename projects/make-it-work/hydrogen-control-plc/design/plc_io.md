@@ -3,7 +3,7 @@
 - **PLC CPU**: Delta `AS218RX-A` (catalog ID `delta_as218rx_a`; 24 VDC supply, 8 DI 24 VDC, 6 DO relay, 2 AI 12-bit, 2 AO 12-bit, IEC 61131-3 ST supported in ISPSoft)
 - **Expansion Module #1**: Delta `AS06XA-A` (catalog ID `delta_as06xa_a`; 24 VDC supply, 4 AI 16-bit, 2 AO 12-bit)
 - **Expansion Module #2**: Delta `AS06XA-A` (catalog ID `delta_as06xa_a`; 24 VDC supply, 4 AI 16-bit, 2 AO 12-bit)
-- **Program & Fixed Scan Task**: `plc/main.st` (IEC 61131-3 Structured Text). In ISPSoft **Task Configuration**, assign `main` to a **fixed cyclic scan time of `20 ms`** (`TASK main_task(INTERVAL := T#20ms, PRIORITY := 0)`).
+- **Program & Fixed Scan Task**: `plc/main.st` (IEC 61131-3 Structured Text). Load it from `plc/delta/` (ISPSoft's form of the program: `globals.csv` into Global Symbols > Main Table, a new ST program with `locals.csv` in its Local Symbols and `body.st` pasted in; `plc/delta/notes.md` lists the timer devices and library blocks). The program counts time in 20 ms scans: in ISPSoft **HWCONFIG** -> CPU parameters, enable **Constant Scan Cycle Time** and set **`20 ms`**. Delta's library timer counts in 100 ms steps, so the `150 ms` low-low debounce runs as `200 ms` on the PLC (the simulated program uses the same value).
 
 ## 1. Digital Inputs (`24 VDC`, Sink Mode: `S/S` Common Wired to `0 VDC` `v0`, Wet Feed from `F_24_FLD` `p24_fld`)
 

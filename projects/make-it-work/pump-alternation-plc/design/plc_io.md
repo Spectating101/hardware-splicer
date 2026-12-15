@@ -39,8 +39,9 @@ Programming Software: **Delta ISPSoft** (IEC 61131-3 Structured Text, `plc/main.
 
 ## 5. Required ISPSoft & HWCONFIG Settings
 
-1. **Cyclic Task**:
-   - Name: `main_task`, Type: Cyclic, Interval: `T#20ms`, Priority: `0`, assigned to `main` (`PROGRAM inst WITH main_task : main`).
+1. **Program and 20 ms scan**:
+   - Load the program from `plc/delta/` (ISPSoft's form of `plc/main.st`: import `globals.csv` into Global Symbols > Main Table, create an ST program, import `locals.csv` into its Local Symbols, paste `body.st`; `plc/delta/notes.md` lists the timer devices and library blocks).
+   - The program counts time in 20 ms scans: in `HWCONFIG` -> CPU parameters, enable **Constant Scan Cycle Time** and set **20 ms**. The program's own scan is far shorter, so the CPU waits out each 20 ms.
 2. **Analog Input Mode & Averaging (ISPSoft `HWCONFIG` -> Built-in AD/DA)**:
    - Set built-in AD Channel 1 (`SR168`) to **Voltage Mode `-10 V to +10 V`** (range `-2000 to +2000` counts).
    - Keep default 2-sample averaging (`40 ms` smoothing, negligible lag).
