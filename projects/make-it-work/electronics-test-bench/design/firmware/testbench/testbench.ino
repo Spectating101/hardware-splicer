@@ -254,7 +254,7 @@ static void handle_cmd(char *line, float temp_c, float dut_a, float dut_v, bool 
   }
 
   if (strcmp(line, "RESET") == 0) {
-    if (!safe_ok || !temp_valid || temp_c >= 80.0f) {
+    if (!safe_ok || !temp_valid || temp_c >= 80.0f || dut_a > dut_limit_a) {
       Serial.println("ERR CANNOT_RESET");
       return;
     }
@@ -263,7 +263,7 @@ static void handle_cmd(char *line, float temp_c, float dut_a, float dut_v, bool 
     oc_fault = false;
     watchdog_fault = false;
     reflow_stage = STAGE_IDLE;
-    cool_on = false;
+    cool_on = (temp_c >= 60.0f);
     oc_cnt = 0;
     bad_temp_cnt = 0;
     last_ping_ms = millis();

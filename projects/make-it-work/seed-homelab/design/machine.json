@@ -6,13 +6,21 @@
     "fqbn": "arduino:avr:mega",
     "part": "Arduino Mega 2560 rev3",
     "sketch": "firmware/homelab/homelab.ino",
-    "bays": [22, 23, 24],
+    "bays": [
+      22,
+      23,
+      24
+    ],
     "fan_low": 25,
     "fan_high": 26,
     "alarm": 27,
     "safe_ok": 28,
     "temp_in": "A0",
-    "current_in": ["A1", "A2", "A3"]
+    "current_in": [
+      "A1",
+      "A2",
+      "A3"
+    ]
   },
   "bom": [
     {
@@ -31,7 +39,9 @@
       "maker": "Delta / HP (salvaged)",
       "part_number": "HSTNS-PL11-PULL",
       "location": "power_bay",
-      "model": ["PSU_12V_50A"],
+      "model": [
+        "PSU_12V_50A"
+      ],
       "origin": "salvaged",
       "donor": "server-psu-12v",
       "qty": 1,
@@ -43,7 +53,9 @@
       "maker": "Creality / Mean Well pull",
       "part_number": "LRS-350-24-ENDER-FRAME",
       "location": "bay3_m2_dock",
-      "model": ["PSU_24V_10A"],
+      "model": [
+        "PSU_24V_10A"
+      ],
       "origin": "salvaged",
       "donor": "printer-3d-broken",
       "qty": 1,
@@ -117,9 +129,9 @@
       "source": "https://www.ruten.com.tw/ (used office USB keyboard)"
     },
     {
-      "part": "ATmega2560 bench controller + 3x ACS712-10A Hall current sensors + TMP36 sensor",
+      "part": "ATmega2560 bench controller + 3x 0.5 V/A unidirectional shunt-amp modules (INA180/LM358) + 40 mV/degC conditioned temp sensor + ULN2003 12 V relay coil driver & 12 V->5 V safe_ok divider",
       "maker": "Arduino / generic",
-      "part_number": "A000067",
+      "part_number": "A000067-SENSE-DRV",
       "location": "control_bay",
       "origin": "new",
       "qty": 1,
@@ -131,7 +143,9 @@
       "maker": "Mean Well",
       "part_number": "MDR-60-12",
       "location": "control_bay",
-      "model": ["PSU_12V_5A"],
+      "model": [
+        "PSU_12V_5A"
+      ],
       "origin": "new",
       "qty": 1,
       "unit_price_ntd": 480,
@@ -142,7 +156,9 @@
       "maker": "Shihlin Electric",
       "part_number": "BHA 2P C16",
       "location": "mains_in",
-      "model": ["BREAKER_2P_16A"],
+      "model": [
+        "BREAKER_2P_16A"
+      ],
       "origin": "new",
       "qty": 1,
       "unit_price_ntd": 210,
@@ -153,7 +169,10 @@
       "maker": "TEND Taiwan",
       "part_number": "TBF-ESTOP-RST-SET",
       "location": "front_panel",
-      "model": ["ESTOP_NC_10A", "PB_NO_10A"],
+      "model": [
+        "ESTOP_NC_10A",
+        "PB_NO_10A"
+      ],
       "origin": "new",
       "qty": 1,
       "unit_price_ntd": 320,
@@ -164,7 +183,9 @@
       "maker": "Taiwan Thermal",
       "part_number": "KSD301-NC-70C",
       "location": "enclosure_top",
-      "model": ["TSW_NC_70C"],
+      "model": [
+        "TSW_NC_70C"
+      ],
       "origin": "new",
       "qty": 1,
       "unit_price_ntd": 65,
@@ -175,7 +196,9 @@
       "maker": "Omron / Songle DIN",
       "part_number": "MY2N-GS-12VDC",
       "location": "relay_rail",
-      "model": ["RLY_12VDC_10A"],
+      "model": [
+        "RLY_12VDC_10A"
+      ],
       "origin": "new",
       "qty": 4,
       "unit_price_ntd": 160,
@@ -186,7 +209,9 @@
       "maker": "Shihlin / CHINT DC",
       "part_number": "S-P50-12VDC",
       "location": "power_bay",
-      "model": ["CONTACTOR_12VDC_50A"],
+      "model": [
+        "CONTACTOR_12VDC_50A"
+      ],
       "origin": "new",
       "qty": 1,
       "unit_price_ntd": 1200,
@@ -197,7 +222,10 @@
       "maker": "Littelfuse",
       "part_number": "ATO-3A-PTC3A",
       "location": "fuse_block",
-      "model": ["PTC_HOLD_3A", "FUSE_3A"],
+      "model": [
+        "PTC_HOLD_3A",
+        "FUSE_3A"
+      ],
       "origin": "new",
       "qty": 2,
       "unit_price_ntd": 35,
@@ -207,7 +235,7 @@
   "quote": {
     "currency": "NTD",
     "parts_ntd": 9485,
-    "salvaged_donors_count": 10,
+    "salvaged_donors_count": 9,
     "build_hours": 12,
     "labour_ntd": 0,
     "total_ntd": 9485,

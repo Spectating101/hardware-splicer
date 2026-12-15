@@ -78,16 +78,18 @@ SCENARIOS = [
         "check_mode": "dut_oc",
     },
     {
-        "name": "broken thermocouple trips reflow heater and forces cooling",
+        "name": "broken thermocouple trips heater, forces cooling, and keeps cooling on hot RESET",
         "seconds": 65.0,
         "ambient_c": 26.0,
         "dut_v": 12.0,
         "dut_load_a": [(0.0, 0.0)],
-        "open_temp_at": 25.0,
+        "open_temp_window": (25.0, 42.0),
         "pings": [float(t) for t in range(4, 65, 5)],
         "script": [
             [5.0, "MODE REFLOW"],
             [7.0, "REFLOW START"],
+            [33.0, "RESET"],
+            [47.0, "RESET"],
         ],
         "check_mode": "broken_tc",
     },
@@ -179,7 +181,8 @@ class TestBenchPlant:
         dtemp = (heat_c_s - cool_k * (self.temp_c - ambient)) * dt
         self.temp_c = max(ambient - 1.0, min(290.0, self.temp_c + dtemp))
 
-        broken_temp = self.sc.get("open_temp_at") is not None and t >= self.sc["open_temp_at"]
+        ow = self.sc.get("open_temp_window")
+        broken_temp = (ow is not None and ow[0] <= t < ow[1]) or (self.sc.get("open_temp_at") is not None and t >= self.sc["open_temp_at"])
         temp_v = 0.0 if broken_temp else min(self.full, 0.5 + 0.015 * self.temp_c)
 
         i_dut = _step_profile(self.sc["dut_load_a"], t) if (eff_dut and load) else (0.2 if eff_dut else 0.0)
@@ -245,10 +248,16 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
     elif mode == "broken_tc":
         if any_after(27.0, lambda r: r[3] or r[4] or r[5]):
             fails.append("heater stayed ON > 2.0 s after thermocouple wire broke (0 V)")
-        if any_after(27.0, lambda r: not r[6]):
+        if any_after(27.0, lambda r: not r[6], 42.0):
             fails.append("cooling blower did not stay forced ON on broken thermocouple fault")
-        if not any_after(27.0, lambda r: r[7]):
+        if not any_after(27.0, lambda r: r[7], 42.0):
             fails.append("alarm did not latch on broken thermocouple fault")
+        if "ERR CANNOT_RESET" not in uart:
+            fails.append("RESET while thermocouple was open was not rejected with ERR CANNOT_RESET")
+        if "OK RESET" not in uart:
+            fails.append("RESET after thermocouple recovered below 80 C did not return OK RESET")
+        if any(r[1] >= 61.0 and not r[6] for r in log if r[0] >= 47.2):
+            fails.append("cooling blower turned OFF after hot RESET while chamber was still >= 61 C")
     elif mode == "watchdog":
         if not any_after(12.0, lambda r: r[4] and r[5], 25.0):
             fails.append("DUT test rail was not active while host pings were healthy")

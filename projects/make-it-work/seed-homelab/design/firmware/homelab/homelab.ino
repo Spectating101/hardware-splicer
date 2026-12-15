@@ -23,7 +23,7 @@ struct StoredCfg {
 };
 
 static bool bay_on[3] = {false, false, false};
-static float limits[3] = {4.0f, 3.0f, 3.0f};
+static float limits[3] = {2.8f, 3.0f, 3.0f};
 static bool bay_fault[3] = {false, false, false};
 static bool estop_fault = false;
 static bool thermal_fault = false;
@@ -63,7 +63,7 @@ static void load_limits() {
   if (c.magic == CFG_MAGIC && c.check == calc_check(c)) {
     bool ok = true;
     for (int i = 0; i < 3; ++i) {
-      if (!(c.limits[i] >= 0.5f && c.limits[i] <= 8.0f)) ok = false;
+      if (!(c.limits[i] >= 0.5f && c.limits[i] <= 3.0f)) ok = false;
     }
     if (ok) {
       for (int i = 0; i < 3; ++i) limits[i] = c.limits[i];
@@ -154,7 +154,7 @@ static void handle_cmd(char *line, float temp_c, const float cur[3], bool temp_v
       return;
     }
     float amp = (float)atof(val_s);
-    if (amp < 0.5f || amp > 8.0f) {
+    if (amp < 0.5f || amp > 3.0f) {
       Serial.println("ERR RANGE");
       return;
     }
@@ -168,13 +168,16 @@ static void handle_cmd(char *line, float temp_c, const float cur[3], bool temp_v
   }
 
   if (strcmp(line, "RESET") == 0) {
-    if (!safe_ok || !temp_valid || temp_c >= 55.0f) {
+    bool any_oc = (cur[0] > limits[0]) || (cur[1] > limits[1]) || (cur[2] > limits[2]);
+    if (!safe_ok || !temp_valid || temp_c >= 55.0f || any_oc) {
       Serial.println("ERR CANNOT_RESET");
       return;
     }
     estop_fault = false;
     thermal_fault = false;
+    sensor_fault = false;
     watchdog_fault = false;
+    bad_temp_cnt = 0;
     for (int i = 0; i < 3; ++i) {
       bay_fault[i] = false;
       oc_cnt[i] = 0;

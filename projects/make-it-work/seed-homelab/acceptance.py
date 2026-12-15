@@ -92,16 +92,16 @@ SCENARIOS = [
         "check_mode": "estop",
     },
     {
-        "name": "broken temperature sensor trips work bays and forces full fan cooling",
+        "name": "broken temperature sensor trips work bays, forces cooling, and recovers on RESET",
         "seconds": 75.0,
         "ambient_c": 28.0,
         "bay1_load_a": [(0.0, 2.0)],
         "bay2_load_a": [(0.0, 1.2)],
         "bay3_load_a": [(0.0, 1.2)],
         "heat_w": [(0.0, 25.0)],
-        "open_temp_at": 35.0,
+        "open_temp_window": (35.0, 52.0),
         "pings": [float(t) for t in range(4, 75, 6)],
-        "script": [[5.0, "BAY 1 ON"], [7.0, "BAY 2 ON"], [9.0, "BAY 3 ON"]],
+        "script": [[5.0, "BAY 1 ON"], [7.0, "BAY 2 ON"], [9.0, "BAY 3 ON"], [42.0, "RESET"], [58.0, "RESET"], [62.0, "BAY 2 ON"]],
         "check_mode": "broken_sensor",
     },
     {
@@ -170,7 +170,8 @@ class HomeLabPlant:
         dtemp = (0.045 * bay_w - cooling_k * (self.temp_c - ambient)) * dt
         self.temp_c = max(ambient - 2.0, min(95.0, self.temp_c + dtemp))
 
-        broken_temp = self.sc.get("open_temp_at") is not None and t >= self.sc["open_temp_at"]
+        ow = self.sc.get("open_temp_window")
+        broken_temp = (ow is not None and ow[0] <= t < ow[1]) or (self.sc.get("open_temp_at") is not None and t >= self.sc["open_temp_at"])
         temp_v = 0.0 if broken_temp else min(self.full, 0.5 + 0.04 * self.temp_c)
 
         self.log.append((t, self.temp_c, i1, i2, i3, (bay1, bay2, bay3), (fan_low, fan_high), alarm, bool(safe_ok)))
@@ -246,12 +247,18 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
         if not any_after(36.0, lambda r: r[7]):
             fails.append("alarm did not latch on hardwired E-stop trip")
     elif mode == "broken_sensor":
-        if any_after(37.0, lambda r: r[5][1] or r[5][2]):
+        if any_after(37.0, lambda r: r[5][1] or r[5][2], 58.0):
             fails.append("work bays stayed on > 2.0 s after temperature sensor wire broke (0 V)")
-        if any_after(37.0, lambda r: not r[6][1]):
+        if any_after(37.0, lambda r: not r[6][1], 52.0):
             fails.append("fan_high did not engage as fail-safe cooling on broken temperature wire")
-        if not any_after(37.0, lambda r: r[7]):
+        if not any_after(37.0, lambda r: r[7], 52.0):
             fails.append("alarm did not light on broken temperature wire")
+        if "ERR CANNOT_RESET" not in uart:
+            fails.append("RESET while temperature sensor was still open was not rejected with ERR CANNOT_RESET")
+        if "OK RESET" not in uart:
+            fails.append("RESET after temperature sensor recovered did not return OK RESET")
+        if not any_after(63.5, lambda r: r[5][1] and not r[7]):
+            fails.append("bay 2 failed to recover or alarm stayed stuck after sensor recovery + RESET")
     elif mode == "eeprom":
         if any_after(36.0, lambda r: any(r[5]), 43.0):
             fails.append("controller auto-energized a bay right after power cut at 35 s")

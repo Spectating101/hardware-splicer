@@ -1,7 +1,6 @@
 """Tests for industrial distributor pricing/lifecycle audits and Design-Loop LCSC pricing."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -10,13 +9,28 @@ from fastapi.testclient import TestClient
 from hardware_splicer import bench_api, bom_pricing_audit, engineering_toolbelt
 
 
-def test_industrial_bom_flags_delta_plc_obsolescence_drift_and_spread():
-    res = bom_pricing_audit.audit_job_by_name("hydrogen-control-plc")
+def test_industrial_bom_audits_active_as200_plcs_and_flags_dvp_obsolescence():
+    # Live hydrogen-control-plc job migrated to active Delta AS218RX-A + AS06XA-A
+    live = bom_pricing_audit.audit_job_by_name("hydrogen-control-plc")
+    s_live = live["summary"]
+    assert live["schema"] == bom_pricing_audit.SCHEMA
+    assert live["kind"] == "industrial_bom"
+    assert s_live["matched_lines"] >= 4
+    assert s_live["lifecycle_alerts"] == 0
+
+    # Legacy DVP BOM fixture verifies obsolescence, distributor price drift, and cross-job spread detection
+    dvp_bom = [
+        {"part_number": "DVP20EX200R", "part": "Delta PLC CPU", "qty": 1, "unit_price_ntd": 8500},
+        {"part_number": "DVP06XA-E2", "part": "Delta Analog Module", "qty": 1, "unit_price_ntd": 6200},
+    ]
+    res = bom_pricing_audit.audit_industrial_bom(
+        dvp_bom,
+        job_name="legacy-dvp-job",
+        peer_boms={"sibling-dvp-job": [{"part_number": "DVP20EX200R", "qty": 1, "unit_price_ntd": 11200}]},
+    )
     s = res["summary"]
-    assert res["schema"] == bom_pricing_audit.SCHEMA
-    assert res["kind"] == "industrial_bom"
-    assert s["matched_lines"] >= 4
-    assert s["lifecycle_alerts"] >= 2
+    assert s["matched_lines"] == 2
+    assert s["lifecycle_alerts"] == 2
 
     eol_parts = {w["part_number"]: w["lifecycle"] for w in res["lifecycle_warnings"]}
     assert eol_parts["DVP20EX200R"] == "obsolete"
@@ -65,7 +79,7 @@ def test_design_board_bom_handles_fetcher_and_offline_cache_miss(tmp_path: Path,
 def test_toolbelt_and_bench_api_pricing_routes(monkeypatch, tmp_path: Path):
     env = engineering_toolbelt.call("hs_bom_pricing_audit", {"job": "pump-alternation-plc"})
     assert env["ok"] is True
-    assert env["result"]["summary"]["lifecycle_alerts"] >= 1
+    assert env["result"]["summary"]["matched_lines"] >= 2
 
     monkeypatch.setattr(bom_pricing_audit.jlcparts_lookup, "cache_dir", lambda: tmp_path)
     app = FastAPI()
@@ -74,7 +88,7 @@ def test_toolbelt_and_bench_api_pricing_routes(monkeypatch, tmp_path: Path):
 
     r1 = client.get("/v1/bench/jobs/hydrogen-control-plc/pricing")
     assert r1.status_code == 200
-    assert r1.json()["summary"]["lifecycle_alerts"] >= 2
+    assert r1.json()["summary"]["matched_lines"] >= 4
 
     r2 = client.get("/v1/bench/design-boards/catsink-usbc-pd/pricing")
     assert r2.status_code == 200

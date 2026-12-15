@@ -125,7 +125,7 @@
       "source": "https://www.ruten.com.tw/ (used office USB keyboard)"
     },
     {
-      "part": "ATmega2560 controller + RAMPS-compatible stepper carrier & ACS712-05A spindle current sensor",
+      "part": "ATmega2560 controller + RAMPS stepper carrier + 1.0 V/A unidirectional spindle shunt amp (INA180) + ULN2003 12 V relay coil driver & 12 V->5 V safe_ok divider",
       "maker": "Arduino / generic",
       "part_number": "A000067-STEPPER-SHIELD",
       "location": "control_bay",
@@ -159,7 +159,9 @@
       "maker": "Omron / Songle DIN",
       "part_number": "MY2N-GS-12VDC",
       "location": "relay_rail",
-      "model": ["RLY_12VDC_10A"],
+      "model": [
+        "RLY_12VDC_10A"
+      ],
       "origin": "new",
       "qty": 6,
       "unit_price_ntd": 160,
@@ -170,7 +172,9 @@
       "maker": "Shihlin / CHINT DC",
       "part_number": "S-P50-12VDC",
       "location": "power_bay",
-      "model": ["CONTACTOR_12VDC_50A"],
+      "model": [
+        "CONTACTOR_12VDC_50A"
+      ],
       "origin": "new",
       "qty": 1,
       "unit_price_ntd": 1200,
@@ -181,7 +185,10 @@
       "maker": "TEND Taiwan",
       "part_number": "TBF-ESTOP-RST-SET",
       "location": "front_panel",
-      "model": ["ESTOP_NC_10A", "PB_NO_10A"],
+      "model": [
+        "ESTOP_NC_10A",
+        "PB_NO_10A"
+      ],
       "origin": "new",
       "qty": 1,
       "unit_price_ntd": 320,
@@ -192,7 +199,9 @@
       "maker": "Taiwan Thermal",
       "part_number": "KSD301-NC-85C",
       "location": "enclosure_top",
-      "model": ["TSW_NC_85C"],
+      "model": [
+        "TSW_NC_85C"
+      ],
       "origin": "new",
       "qty": 1,
       "unit_price_ntd": 65,
@@ -203,7 +212,10 @@
       "maker": "Littelfuse",
       "part_number": "ATO-3A-PTC3A-FAB",
       "location": "fuse_block",
-      "model": ["PTC_HOLD_3A", "FUSE_3A"],
+      "model": [
+        "PTC_HOLD_3A",
+        "FUSE_3A"
+      ],
       "origin": "new",
       "qty": 2,
       "unit_price_ntd": 35,

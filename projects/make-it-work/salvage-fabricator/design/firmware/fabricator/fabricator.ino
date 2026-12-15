@@ -239,7 +239,7 @@ static void handle_cmd(char *line, float temp_c, float spindle_a, bool temp_vali
   }
 
   if (strcmp(line, "RESET") == 0) {
-    if (!safe_ok || !temp_valid || temp_c >= 80.0f) {
+    if (!safe_ok || !temp_valid || temp_c >= 80.0f || spindle_a > spindle_limit_a) {
       Serial.println("ERR CANNOT_RESET");
       return;
     }

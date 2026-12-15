@@ -62,17 +62,19 @@ SCENARIOS = [
         "check_mode": "cnc_mode",
     },
     {
-        "name": "broken thermistor trips heater and forces cooling",
+        "name": "broken thermistor trips heater, forces cooling, and rejects premature RESET",
         "seconds": 75.0,
         "ambient_c": 26.0,
         "spindle_load_a": [(0.0, 0.2)],
-        "open_temp_at": 30.0,
+        "open_temp_window": (30.0, 48.0),
         "pings": [float(t) for t in range(4, 75, 5)],
         "script": [
             [5.0, "MODE PRINT"],
             [7.0, "HOME"],
             [9.0, "TEMP 200"],
             [11.0, "JOB START"],
+            [38.0, "RESET"],
+            [62.0, "RESET"],
         ],
         "check_mode": "broken_temp",
     },
@@ -181,7 +183,8 @@ class FabricatorPlant:
         dtemp = (heat_in_c_s - cool_k * (self.temp_c - ambient)) * dt
         self.temp_c = max(ambient - 1.0, min(280.0, self.temp_c + dtemp))
 
-        broken_temp = self.sc.get("open_temp_at") is not None and t >= self.sc["open_temp_at"]
+        ow = self.sc.get("open_temp_window")
+        broken_temp = (ow is not None and ow[0] <= t < ow[1]) or (self.sc.get("open_temp_at") is not None and t >= self.sc["open_temp_at"])
         temp_v = 0.0 if broken_temp else min(self.full, 0.5 + 0.015 * self.temp_c)
 
         i_spindle = _step_profile(self.sc["spindle_load_a"], t) if eff_spindle else 0.0
@@ -237,10 +240,12 @@ def judge(sc: dict, log: list[tuple], uart: str) -> tuple[list[str], dict]:
     elif mode == "broken_temp":
         if any_after(32.0, lambda r: r[4] or r[3]):
             fails.append("heater or motion stayed on > 2.0 s after thermistor wire broke (0 V)")
-        if any_after(32.0, lambda r: not r[6]):
+        if any_after(32.0, lambda r: not r[6], 48.0):
             fails.append("cooling fan did not stay forced ON on broken thermistor fault")
-        if not any_after(32.0, lambda r: r[7]):
+        if not any_after(32.0, lambda r: r[7], 48.0):
             fails.append("alarm did not latch on broken thermistor fault")
+        if "ERR CANNOT_RESET" not in uart:
+            fails.append("RESET while thermistor was open was not rejected with ERR CANNOT_RESET")
     elif mode == "spindle_oc":
         if not any_after(14.0, lambda r: r[5], 29.0):
             fails.append("spindle did not run before stall injection")

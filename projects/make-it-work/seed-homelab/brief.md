@@ -25,7 +25,7 @@ Choose `arduino_mega_2560` (`arduino:avr:mega`, `5.0 V` analog scale) in `machin
 - **USB Serial (`115200` baud, newline-terminated):**
   - `PING` -> replies `PONG` and resets the 15 s host heartbeat watchdog timer.
   - `BAY <1|2|3> <ON|OFF>` -> energizes/de-energizes Bay 1/2/3 only when no fault is latched (`OK BAY <n> <ON|OFF>`, else `ERR FAULT`).
-  - `LIMIT <1|2|3> <amps>` (`0.5` to `8.0` A) -> sets the bay's software overcurrent trip threshold, saves it to **EEPROM**, and replies `OK LIMIT <n> <amps>`. Default limits on fresh EEPROM: Bay 1 `4.0 A`, Bay 2 `3.0 A`, Bay 3 `3.0 A`.
+  - `LIMIT <1|2|3> <amps>` (`0.5` to `3.0` A, bounded by 3 A branch PTC/fuses) -> sets the bay's software overcurrent trip threshold, saves it to **EEPROM**, and replies `OK LIMIT <n> <amps>`. Default limits on fresh EEPROM: Bay 1 `2.8 A`, Bay 2 `3.0 A`, Bay 3 `3.0 A`.
   - `RESET` -> clears a latched software fault only if `safe_ok` is HIGH, temperature is valid and below `55 °C`, and overcurrent is cleared (`OK RESET`, else `ERR CANNOT_RESET`).
   - `STATUS` -> replies telemetry line containing `T=<temp_c>` and `I=<i1>,<i2>,<i3>` plus fault/bay state.
 - **Sensors & scaling (0-5 V ADC):**
