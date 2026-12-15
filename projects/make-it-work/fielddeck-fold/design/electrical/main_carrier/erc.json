@@ -1,0 +1,61 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-15T21:31:47+0800",
+    "kicad_version": "9.0.2",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/31acb3f9-ee4f-4e4e-9471-c90eccd2f743",
+            "violations": [
+                {
+                    "description": "Pins of type Unspecified and Power input are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U4 Pin 17 [PAD, Unspecified, Line]",
+                            "pos": {
+                                "x": 2.3114,
+                                "y": 0.5334
+                            },
+                            "uuid": "64462fb3-20c5-408d-82d3-9756271739e3"
+                        },
+                        {
+                            "description": "Symbol U4 Pin 3 [GND, Power input, Line]",
+                            "pos": {
+                                "x": 2.2606,
+                                "y": 0.5334
+                            },
+                            "uuid": "d2cbf05c-5046-4633-a16c-85f91eeef8a1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Pins of type Unspecified and Power input are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U6 Pin 17 [PAD, Unspecified, Line]",
+                            "pos": {
+                                "x": 2.3114,
+                                "y": 0.9906
+                            },
+                            "uuid": "9c193523-4368-4988-84fc-77bd08096cee"
+                        },
+                        {
+                            "description": "Symbol U6 Pin 3 [GND, Power input, Line]",
+                            "pos": {
+                                "x": 2.2606,
+                                "y": 0.9906
+                            },
+                            "uuid": "57ef29e5-d814-44b2-bc20-7a488097f7a5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "pin_to_pin"
+                }
+            ]
+        }
+    ],
+    "source": "main_carrier.kicad_sch"
+}

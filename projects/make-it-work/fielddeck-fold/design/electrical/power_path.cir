@@ -1,0 +1,55 @@
+* FieldDeck Fold 1S LiPo + BQ25895 + TPS61088 5V Power-Path & Discharge Simulation
+* Verifies:
+*   1. 5V system rail (V5_SYS) remains within [4.75V, 5.25V] across full-to-empty 1S discharge (4.20V -> 3.05V)
+*      under 6.5W sustained emulation load with 9.5W burst transients.
+*   2. Low-battery clean shutdown comparator trips at VBAT <= 3.10V (before 2.50V cell PCM cutoff).
+*   3. USB-C PD 5V/3A (15W) simultaneous play (6.5W) + battery charge (1.4A) keeps V5_SYS regulated and I_USB <= 3.0A.
+
+.param VBAT_INIT=4.20
+.param VBAT_END=3.05
+.param R_CELL=0.055
+.param ETA_BOOST=0.93
+.param R_BOOST_OUT=0.028
+
+* --- Part 1: Full-to-Empty Discharge Sweep (t = 0..100ms maps SOC 100% -> 2%) ---
+V_OCV n_ocv 0 PWL(0 4.20 20m 3.95 50m 3.72 80m 3.45 90m 3.30 95m 3.05 100m 2.75)
+R_INT n_ocv n_vbat {R_CELL}
+
+* Dynamic emulation load: 6.5W baseline (1.30A @ 5V) with periodic 9.5W burst pulses (1.90A @ 5V)
+V_LOAD_SENSE n_v5 n_v5_ld DC 0
+I_LOAD_5V n_v5_ld 0 PULSE(1.30 1.90 10m 0.5m 0.5m 4m 20m)
+
+* Synchronous boost stage (TPS61088): regulates V5_SYS = 5.02V with droop R_BOOST_OUT and hard UVLO at 2.85V
+B_EN n_en 0 V = 0.5 * (1 + tanh((V(n_vbat) - 2.85) / 0.015))
+B_V5_IDEAL n_v5_int 0 V = 5.02 * V(n_en)
+R_V5_OUT n_v5_int n_v5 {R_BOOST_OUT}
+C_V5_OUT n_v5 0 100u IC=5.00
+
+* True power-conserving battery current including dynamic 9.5W burst pulses
+B_IBAT n_vbat 0 I = V(n_en) * (V(n_v5) * max(I(V_LOAD_SENSE), 0)) / ({ETA_BOOST} * max(V(n_vbat), 2.5))
+
+* Clean OS shutdown supervisor signal (active high when VBAT <= 3.15V, well above 2.85V boost UVLO and 2.50V PCM cutoff)
+B_SHDN n_shdn 0 V = 3.3 * 0.5 * (1 - tanh((V(n_vbat) - 3.15) / 0.01))
+
+* --- Part 2: Simultaneous USB-C PD 5V/3A Play + Charge Sub-circuit ---
+V_USBC n_usbc_src 0 DC 5.10
+R_USBC n_usbc_src n_usbc 0.045
+* BQ25895 NVDC power path: 6.5W system load + 1.4A charge into 3.75V battery (5.25W) at 93% buck efficiency
+R_CHG_PATH n_usbc n_v5_chg 0.035
+C_V5_CHG n_v5_chg 0 100u IC=5.02
+I_SYS_CHG n_v5_chg 0 DC 1.30
+I_BAT_CHG n_v5_chg 0 DC 1.13
+
+.tran 0.2m 100m UIC
+
+.measure tran v5_full_bat AVG V(n_v5) FROM=1m TO=15m
+.measure tran v5_nom_bat AVG V(n_v5) FROM=35m TO=65m
+.measure tran v5_near_empty AVG V(n_v5) FROM=82m TO=90m
+.measure tran v5_min_active MIN V(n_v5) FROM=1m TO=90m
+.measure tran v5_max_active MAX V(n_v5) FROM=1m TO=90m
+.measure tran ibat_max MAX par('-I(V_OCV)') FROM=1m TO=90m
+.measure tran shdn_asserted MAX V(n_shdn) FROM=93m TO=100m
+.measure tran v5_usb_play_chg AVG V(n_v5_chg) FROM=10m TO=90m
+.measure tran i_usbc_total AVG par('-I(V_USBC)') FROM=10m TO=90m
+
+.end

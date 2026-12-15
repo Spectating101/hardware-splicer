@@ -6,12 +6,12 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**672 modules, 198,823 lines; 584 referenced by a test; 66 called by an engine tool.**
+**677 modules, 200,634 lines; 589 referenced by a test; 66 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 520 | 160,703 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
-| research | 143 | 35,805 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
+| product | 520 | 160,712 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| research | 148 | 37,607 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
 | tests-only | 3 | 274 | only tests import it |
@@ -35,17 +35,17 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 
 | Area | Modules | Engineering | Lines | Tested | Shipped | Called by a tool | Page |
 |---|---|---|---|---|---|---|---|
-| circuit boards and electronics | 161 | 142 | 47,009 | 128 | 147 | 20 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
+| circuit boards and electronics | 162 | 143 | 47,378 | 129 | 147 | 20 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
 | salvage, donors, repair | 118 | 106 | 30,700 | 112 | 56 | 7 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
 | mechanical, CAD and FEM | 61 | 57 | 22,954 | 52 | 46 | 14 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
-| AI, agents and models | 61 | 43 | 19,631 | 55 | 52 | 0 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
+| AI, agents and models | 62 | 44 | 20,019 | 56 | 52 | 0 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
+| other | 72 | 60 | 18,596 | 57 | 54 | 3 | [other](capability_map/other.md) |
 | parts, BOM and sourcing | 55 | 41 | 18,476 | 50 | 45 | 2 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
-| other | 71 | 59 | 18,297 | 56 | 54 | 3 | [other](capability_map/other.md) |
 | projects, reviews and evidence | 70 | 42 | 17,633 | 59 | 62 | 3 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
 | robots, arms and motion | 33 | 31 | 12,691 | 32 | 25 | 6 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |
 | firmware and devices | 12 | 11 | 4,171 | 11 | 12 | 3 | [firmware-and-devices](capability_map/firmware-and-devices.md) |
 | drones, propulsion and power | 16 | 15 | 3,459 | 16 | 13 | 8 | [drones-propulsion-and-power](capability_map/drones-propulsion-and-power.md) |
-| simulation | 10 | 8 | 2,684 | 9 | 7 | 0 | [simulation](capability_map/simulation.md) |
+| simulation | 12 | 10 | 3,439 | 11 | 7 | 0 | [simulation](capability_map/simulation.md) |
 | research and landscape | 4 | 4 | 1,118 | 4 | 1 | 0 | [research-and-landscape](capability_map/research-and-landscape.md) |
 
 ## Research lines (not shipped on purpose)
@@ -59,9 +59,9 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 | keyboard splice board surgery | 15 | 3,398 |
 | repair investigator (captions, KiCad grounding, diagnosis) | 19 | 3,329 |
 | scheduled jobs and CI workers | 9 | 3,118 |
+| autonomous machine design loop, PLC translation, hinge and buildability gates | 6 | 2,050 |
 | mechanics references and cross-project handoffs | 5 | 1,831 |
 | donor intake from retained visual inspections (needs the inspection artifact store in a flow) | 1 | 413 |
-| autonomous machine design loop (drives an outside designer model through job acceptance suites) | 1 | 248 |
 | legacy salvage-package CLI (scripts/hardware_splicer.py) | 1 | 129 |
 
 ## Undecided: engineering modules nothing shipped reaches and no research line claims (0)

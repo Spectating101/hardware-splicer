@@ -1,0 +1,100 @@
+2026-12-15T13:34:50.146840822Z main ERROR Could not determine local host name
+java.net.UnknownHostException: jdk.internal.util.Exceptions$NonSocketInfo@313ac989dc7534d41801: Temporary failure in name resolution
+	at java.base/java.net.InetAddress.getLocalHost(Unknown Source)
+	at org.apache.logging.log4j.core.util.NetUtils.getHostname(NetUtils.java:71)
+	at org.apache.logging.log4j.core.util.NetUtils.getLocalHostname(NetUtils.java:56)
+	at org.apache.logging.log4j.core.LoggerContext.lambda$setConfiguration$2(LoggerContext.java:691)
+	at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Unknown Source)
+	at org.apache.logging.log4j.core.LoggerContext.setConfiguration(LoggerContext.java:691)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:786)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:808)
+	at org.apache.logging.log4j.core.LoggerContext.start(LoggerContext.java:311)
+	at org.apache.logging.log4j.core.impl.Log4jContextFactory.getContext(Log4jContextFactory.java:264)
+	at org.apache.logging.log4j.core.impl.Log4jContextFactory.getContext(Log4jContextFactory.java:48)
+	at org.apache.logging.log4j.LogManager.getContext(LogManager.java:119)
+	at app.freerouting.Freerouting.main(Freerouting.java:540)
+Caused by: java.net.UnknownHostException: dc7534d41801: Temporary failure in name resolution
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Native Method)
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Unknown Source)
+	at java.base/java.net.InetAddress$PlatformResolver.lookupByName(Unknown Source)
+	at java.base/java.net.InetAddress.getAddressesFromNameService(Unknown Source)
+	at java.base/java.net.InetAddress$NameServiceAddresses.get(Unknown Source)
+	at java.base/java.net.InetAddress.getAllByName0(Unknown Source)
+	... 13 more
+
+2026-12-15T13:34:50.162328503Z main ERROR Could not determine local host name
+java.net.UnknownHostException: jdk.internal.util.Exceptions$NonSocketInfo@557caf28dc7534d41801: Temporary failure in name resolution
+	at java.base/java.net.InetAddress.getLocalHost(Unknown Source)
+	at org.apache.logging.log4j.core.util.NetUtils.getHostname(NetUtils.java:71)
+	at org.apache.logging.log4j.core.util.NetUtils.getLocalHostname(NetUtils.java:56)
+	at org.apache.logging.log4j.core.LoggerContext.lambda$setConfiguration$2(LoggerContext.java:691)
+	at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Unknown Source)
+	at org.apache.logging.log4j.core.LoggerContext.setConfiguration(LoggerContext.java:691)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:786)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:808)
+	at app.freerouting.Freerouting.main(Freerouting.java:540)
+Caused by: java.net.UnknownHostException: dc7534d41801: Temporary failure in name resolution
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Native Method)
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Unknown Source)
+	at java.base/java.net.InetAddress$PlatformResolver.lookupByName(Unknown Source)
+	at java.base/java.net.InetAddress.getAddressesFromNameService(Unknown Source)
+	at java.base/java.net.InetAddress$NameServiceAddresses.get(Unknown Source)
+	at java.base/java.net.InetAddress.getAllByName0(Unknown Source)
+	... 9 more
+
+2026-12-15T13:34:50.173411505Z main ERROR Could not determine local host name
+java.net.UnknownHostException: jdk.internal.util.Exceptions$NonSocketInfo@6150c3ecdc7534d41801: Temporary failure in name resolution
+	at java.base/java.net.InetAddress.getLocalHost(Unknown Source)
+	at org.apache.logging.log4j.core.util.NetUtils.getHostname(NetUtils.java:71)
+	at org.apache.logging.log4j.core.util.NetUtils.getLocalHostname(NetUtils.java:56)
+	at org.apache.logging.log4j.core.LoggerContext.lambda$setConfiguration$2(LoggerContext.java:691)
+	at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Unknown Source)
+	at org.apache.logging.log4j.core.LoggerContext.setConfiguration(LoggerContext.java:691)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:786)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:808)
+	at org.apache.logging.log4j.core.LoggerContext.start(LoggerContext.java:311)
+	at org.apache.logging.log4j.core.impl.Log4jContextFactory.getContext(Log4jContextFactory.java:160)
+	at org.apache.logging.log4j.core.impl.Log4jContextFactory.getContext(Log4jContextFactory.java:48)
+	at org.apache.logging.log4j.LogManager.getContext(LogManager.java:139)
+	at org.apache.logging.log4j.LogManager.getLogger(LogManager.java:557)
+	at app.freerouting.logger.FRLogger.traceEntry(FRLogger.java:159)
+	at app.freerouting.Freerouting.main(Freerouting.java:543)
+Caused by: java.net.UnknownHostException: dc7534d41801: Temporary failure in name resolution
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Native Method)
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Unknown Source)
+	at java.base/java.net.InetAddress$PlatformResolver.lookupByName(Unknown Source)
+	at java.base/java.net.InetAddress.getAddressesFromNameService(Unknown Source)
+	at java.base/java.net.InetAddress$NameServiceAddresses.get(Unknown Source)
+	at java.base/java.net.InetAddress.getAllByName0(Unknown Source)
+	... 15 more
+
+2026-12-15 13:34:50.247 INFO   Freerouting v2.2.3 (build-date: 2026-05-08)
+2026-12-15 13:34:51.342 INFO   Settings merged successfully from 4 source(s)
+2026-12-15 13:34:51.454 INFO   Settings merged successfully from 5 source(s)
+2026-12-15 13:34:51.556 WARN   Failed to check for new version
+2026-12-15 13:34:51.678 INFO   Settings merged successfully from 5 source(s)
+2026-12-15 13:34:51.681 INFO   [90D374\C8336D] Job '90D374\C8336D' started at 2026-12-15T13:34:51.680770853Z.
+2026-12-15 13:35:00.849 INFO   [90D374\C8336D] Auto-router pass #1 on board '83212f31f05a8b1ae0a2d591da7808e7' was completed in 9.05 seconds with the score of 846.47 (53 unrouted), using 8.18 CPU seconds and the job allocated 6.27 GB of memory so far.
+2026-12-15 13:35:10.093 INFO   [90D374\C8336D] Auto-router pass #2 on board 'b11d5d7ca4f0484ddebe9b97bb953a4f' was completed in 9.21 seconds with the score of 917.39 (33 unrouted), using 16.00 CPU seconds and the job allocated 13.03 GB of memory so far.
+2026-12-15 13:35:14.634 INFO   [90D374\C8336D] Auto-router pass #3 on board '2b9b8ef54a7214af51a091a3481f7ba1' was completed in 4.51 seconds with the score of 971.91 (8 unrouted), using 19.94 CPU seconds and the job allocated 16.46 GB of memory so far.
+2026-12-15 13:35:18.294 INFO   [90D374\C8336D] Auto-router pass #4 on board 'e0649c1a0deccd5507fd47d7c40478db' was completed in 3.63 seconds with the score of 977.45 (5 unrouted), using 23.83 CPU seconds and the job allocated 19.92 GB of memory so far.
+2026-12-15 13:35:18.922 INFO   [90D374\C8336D] Auto-router pass #5 on board 'b9c523a4a05814ca03f726cc0d61606c' was completed in 0.60 seconds with the score of 981.11 (3 unrouted), using 24.76 CPU seconds and the job allocated 20.68 GB of memory so far.
+2026-12-15 13:35:19.381 INFO   [90D374\C8336D] Auto-router pass #6 on board '7ff0b7edc833db30ec4666da1b07f094' was completed in 0.43 seconds with the score of 984.65 (1 unrouted), using 24.76 CPU seconds and the job allocated 20.68 GB of memory so far.
+2026-12-15 13:35:19.543 INFO   [90D374\C8336D] Auto-router pass #7 on board '84b9ebcff8fb9e8195b0eacbdc614932' was completed in 0.13 seconds with the score of 982.80 (2 unrouted), using 24.76 CPU seconds and the job allocated 20.68 GB of memory so far.
+2026-12-15 13:35:19.779 INFO   [90D374\C8336D] Auto-router pass #8 on board '6a34fe3998bebaa33ae7565354bb511b' was completed in 0.20 seconds with the score of 984.66 (1 unrouted), using 25.75 CPU seconds and the job allocated 21.37 GB of memory so far.
+2026-12-15 13:35:19.937 INFO   [90D374\C8336D] Auto-router pass #9 on board '9745ba841674cdc675f363aecd677fb8' was completed in 0.13 seconds with the score of 982.80 (2 unrouted), using 25.75 CPU seconds and the job allocated 21.37 GB of memory so far.
+2026-12-15 13:35:20.187 INFO   [90D374\C8336D] Auto-router pass #10 on board 'c60bfa7a3d73e83e7faa582c3afb092c' was completed in 0.22 seconds with the score of 984.66 (1 unrouted), using 25.75 CPU seconds and the job allocated 21.37 GB of memory so far.
+2026-12-15 13:35:20.383 INFO   [90D374\C8336D] Auto-router pass #11 on board '5e9f25a46986fab49a9610d7ce9118d8' was completed in 0.16 seconds with the score of 982.80 (2 unrouted), using 25.75 CPU seconds and the job allocated 21.37 GB of memory so far.
+2026-12-15 13:35:20.647 INFO   [90D374\C8336D] Auto-router pass #12 on board '174047480cf5d9741cf50897c5f77224' was completed in 0.24 seconds with the score of 984.67 (1 unrouted), using 25.75 CPU seconds and the job allocated 21.37 GB of memory so far.
+2026-12-15 13:35:20.806 INFO   [90D374\C8336D] Auto-router pass #13 on board 'd90c0ee344431acd544f4c3eb1961164' was completed in 0.13 seconds with the score of 982.80 (2 unrouted), using 26.74 CPU seconds and the job allocated 22.07 GB of memory so far.
+2026-12-15 13:35:21.089 INFO   [90D374\C8336D] Auto-router pass #14 on board '4462061c5f269baf56b88e8d4728af24' was completed in 0.26 seconds with the score of 984.67 (1 unrouted), using 26.74 CPU seconds and the job allocated 22.07 GB of memory so far.
+2026-12-15 13:35:21.314 INFO   [90D374\C8336D] Auto-router pass #15 on board '307a4626681a637421c9c5b1e7d01e3c' was completed in 0.19 seconds with the score of 982.80 (2 unrouted), using 26.74 CPU seconds and the job allocated 22.07 GB of memory so far.
+2026-12-15 13:35:21.711 INFO   [90D374\C8336D] Restoring an earlier board that has the score of 984.67 (1 unrouted).
+2026-12-15 13:35:21.712 INFO   [90D374\C8336D] Auto-router pass #16 on board '307a4626681a637421c9c5b1e7d01e3c' was completed in 0.00 seconds with the score of 984.67 (1 unrouted), using 26.74 CPU seconds and the job allocated 22.07 GB of memory so far.
+2026-12-15 13:35:21.943 INFO   [90D374\C8336D] Auto-router pass #17 on board '307a4626681a637421c9c5b1e7d01e3c' was completed in 0.21 seconds with the score of 982.80 (2 unrouted), using 27.68 CPU seconds and the job allocated 22.70 GB of memory so far.
+2026-12-15 13:35:22.247 INFO   [90D374\C8336D] Auto-router pass #18 on board '56f0c4e0627288281b2f3a64a6a91251' was completed in 0.29 seconds with the score of 984.67 (1 unrouted), using 27.68 CPU seconds and the job allocated 22.70 GB of memory so far.
+2026-12-15 13:35:22.261 INFO   [90D374\C8336D] The router's best score (984.66) has not improved by more than 0.5 points since pass #8. Stopping the auto-router after 18 passes (1 item still unconnected).
+The following connections could not be routed -- please review your design (e.g. check pad clearances, trace width rules, and available routing space):
+  Net '/BOOST_ILIM' (1 unrouted connection):
+    - U3-8  ->  R9-1
+2026-12-15 13:35:22.276 INFO   [90D374\C8336D] Auto-router session completed: started with 183 unrouted nets, completed in 30.54 seconds, final score: 984.67 (1 unrouted), using 27.68 total CPU seconds, 22.70 GB total allocated, and 1306.02 MB peak heap usage.

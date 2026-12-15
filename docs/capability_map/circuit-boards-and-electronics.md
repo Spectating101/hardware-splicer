@@ -48,6 +48,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `design_lint` | 398 | 2 | product | TMRC | Check a board design JSON before the pipeline runs it, with answers an author can act on. ``component_board_pipeline`` stops at the first thing it cannot build. An agent writing a design from a brief ... |
 | `build_files` | 391 | 1 | product | TMRC | Safe read/list of KiCad artifacts under a build directory (for UI preview). |
 | `jarvis_build` | 389 | 3 | product | TMRC | Unified LLM-aware electrical build: goal (+ optional parts) → compile → trust → JARVIS narrative. |
+| `buildability_gate` | 369 | 1 | research | - | Deterministic hardware buildability gate for ECAD PCBs, BOM-to-schematic coverage, MCAD assemblies, and SPICE fidelity. Prevents simulation-passing or ERC-only placeholders from being reported as buil... |
 | `_pcbnew_helpers.build_component_board` | 367 | 0 | product | TMRC | Place library footprints on a new board from a JSON spec (see kicad_component_board.pcb_spec). Runs under a pcbnew-capable interpreter. build_component_board.py spec.json out.kicad_pcb # placement, ou... |
 | `mechanical_fixture_handoff` | 367 | 1 | research | - | Source-bound mechanical fixture strategy and digital CAD evidence. An independent, reusable HS mechanical-design adapter. This is deliberately NOT the registered four-hole PCB nest and cannot confer p... |
 | `netlist.lower` | 361 | 10 | product | TMRC | Lower module build graphs to netlists and rebuild graphs from netlists. |

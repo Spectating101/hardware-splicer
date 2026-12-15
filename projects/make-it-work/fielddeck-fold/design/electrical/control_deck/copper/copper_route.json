@@ -1,0 +1,60 @@
+{
+ "schema_version": "hardware_splicer.copper_route.v1",
+ "claim_boundary": "Routing by an outside tool (Copper, MIT) with KiCad 10's own DRC afterwards. A routed board is a layout to review, not a fabrication approval: impedance, current capacity and placement quality are not judged here.",
+ "router": "Freerouting 2.2.3",
+ "source_board": "/home/phyrexian/.cache/hs-machine-loop-20261213/projects/make-it-work/fielddeck-fold/design/electrical/control_deck/placed.kicad_pcb",
+ "routed_board": "/home/phyrexian/.cache/hs-machine-loop-20261213/projects/make-it-work/fielddeck-fold/design/electrical/control_deck/copper/copper_project/board.kicad_pcb",
+ "kicad_format": "KiCad 10",
+ "unrouted_before": 96,
+ "unrouted_after": 0,
+ "drc_errors": 0,
+ "drc_unconnected": 0,
+ "drc_warnings": 25,
+ "vias_added": 46,
+ "track_length_mm": 1153.62,
+ "seconds": 32.3,
+ "rounds": [
+  {
+   "round": 1,
+   "strategy": "route",
+   "seconds": 19.0,
+   "unrouted": 0,
+   "timed_out": false,
+   "log": "freerouting-round1.log"
+  },
+  {
+   "kept_round": 1
+  }
+ ],
+ "elegance": {
+  "score": 69.9,
+  "worst": [
+   {
+    "what": "decap_far",
+    "value": "C4 14.85 mm from U3.5, C5 10.13 mm from U2.8, C10 9.71 mm from U1.23, C8 9.27 mm from U1.33",
+    "fix": "pcb_place(moves=[{ref:'C4', x:.., y:..}]) next to U3.5"
+   },
+   {
+    "what": "silk_unreadable",
+    "value": "none; 17 hidden",
+    "fix": "hidden references cost half a point each: informational (pcb_edit can show them again where there is room)"
+   },
+   {
+    "what": "vias_per_net",
+    "value": 1.278,
+    "fix": "many layer changes: informational (a 2-layer board with a ground pour needs some)"
+   }
+  ]
+ },
+ "poured": {
+  "net": "/GND",
+  "changed": [
+   "/GND zone on F.Cu, B.Cu",
+   "21 stitching vias (0 skipped: no copper on both sides)",
+   "solid zone connection for U1.19 (no thermal spoke could form)",
+   "1 vias joining isolated /GND fragments at J5.6 [165.9453, 113.2526]",
+   "filled 2 of 2 copper zones"
+  ]
+ },
+ "complete": true
+}
