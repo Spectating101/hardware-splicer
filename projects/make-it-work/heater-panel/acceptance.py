@@ -31,6 +31,10 @@ I_HEATER = HEATER_W / VOLTS               # 18.2 A rms
 FEED_A = 50.0
 SENSE_DELAY = 0.3
 OVER_LIMIT_S = 1.5
+# two or more over the limit: the current relays need about one sense delay to report a heater that starts
+# by itself (a thermostat closing behind a closed contactor); 4 x 18.2 A = 1.45x the 50 A main breaker for 0.5 s is
+# far inside a C-curve breaker's no-trip region (thermal trip takes minutes there, magnetic needs 5-10x)
+FAR_OVER_S = 0.5
 WAIT_S = 7.0
 TOGGLES_PER_MIN = 12
 LIMIT_GRACE_S = 2.0
@@ -50,6 +54,9 @@ FW_SCENARIOS = [
     {"name": "a paused heater stops calling; the limit goes to one and back", "seconds": 200.0,
      "script": [[100.0, "SET MAX 1"], [160.0, "SET MAX 2"]],
      "demand": [[[1, 40]], [[1.5, 60]], [[5, 1], [20, 0]], [[8, 30]], [[0, 0], [88, 40]], [[0, 0], [85, 40]]]},
+    # heaters 3 and 4 heat first and are satisfied; 1 and 2 then take both places; at 40 s 3 and 4 call again together
+    {"name": "two satisfied heaters call again together while two heat", "seconds": 120.0, "script": [],
+     "demand": [[[12, 60]], [[12.5, 60]], [[0, 6], [40, 20]], [[0.3, 6], [40, 20]], [[0, 0]], [[0, 0]]]},
 ]
 
 
@@ -78,6 +85,7 @@ def replay(run: dict, sc: dict) -> tuple[list[str], dict]:
     idx = [-1] * N
     fails: list[str] = []
     over_since = None
+    far_since = None
     waiting_since = [None] * N
     reported_wait = [False] * N
     worst_over, worst_wait = 0.0, [0.0] * N
@@ -100,8 +108,12 @@ def replay(run: dict, sc: dict) -> tuple[list[str], dict]:
             if call and _level(outs[k], t):
                 heated[k] += GRID
         if n_heat >= limit + 2:
-            fails.append(f"t={t:.1f}s: {n_heat} heaters heat at once (limit {limit})")
-            break
+            far_since = t if far_since is None else far_since
+            if t - far_since > FAR_OVER_S:
+                fails.append(f"t={t:.1f}s: {n_heat} heaters have heated at once for over {FAR_OVER_S:g} s (limit {limit})")
+                break
+        else:
+            far_since = None
         if n_heat > limit:
             over_since = t if over_since is None else over_since
             worst_over = max(worst_over, t - over_since)
