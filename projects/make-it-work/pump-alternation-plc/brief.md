@@ -163,7 +163,9 @@ for the motors (a 2.2 kW load on each motor's three terminals). Scenarios:
 - in steady running the main breaker carries at most 80% of its rating, and no motor breaker, contactor, relay or
   supply carries more than its rating.
 
-Then the parts list and quote, within the client's NT$30,000 including 5% tax, with a warranty period; the quote
+Then the parts list and quote, including 5% tax, with a warranty period. The client named NT$30,000; a panel
+that runs comes first, so price every part truthfully (a new part at a real new price) and, if the total goes over
+NT$30,000, say by how much and why in the quote assumptions rather than cutting what the panel needs. The quote
 covers the parts plus at least 16 hours of labour at NT$600 an hour (NT$9,600) for panel building, programming, and
 on-site connection and commissioning. The pumps, tank, piping and field cable runs are the client's.
 

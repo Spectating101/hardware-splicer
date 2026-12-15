@@ -124,6 +124,9 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
     failures += plc_sim.price_failures([plc], mj.get("bom") or [],
                                        (mj.get("quote") or {}).get("assumptions"))
     failures += plc_sim.document_failures(design_dir, [plc])
+    q_total = float((mj.get("quote") or {}).get("total_ntd") or 0)
+    if q_total > CLIENT_BUDGET_NTD:
+        report["over_client_budget_ntd"] = round(q_total - CLIENT_BUDGET_NTD)
     failures += plc_sim.common_failures(design_dir, plc, pumps + [alarm])
     ps = mj.get("pressure_sensor") or {}
     try:
@@ -194,6 +197,10 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
 
 
 base.firmware = firmware
+# The owner's call (15 Dec): getting the panel running comes before the client's budget. The quote must still be true
+# (real prices, labour included); going over NT$30,000 is reported, not failed.
+CLIENT_BUDGET_NTD = base.BUDGET_NTD
+base.BUDGET_NTD = float("inf")
 base.KIT = base.KIT + ("plc_io.md",)
 
 if __name__ == "__main__":
