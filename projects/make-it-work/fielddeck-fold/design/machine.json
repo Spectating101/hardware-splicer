@@ -1,0 +1,656 @@
+{
+  "project": "FieldDeck Fold",
+  "revision": "rev1",
+  "benchmark": {
+    "name": "DSpi3 / Modu-PI",
+    "repo": "https://github.com/borpendy/Dspi3",
+    "license": "None (read-only architectural benchmark; all CAD, PCBs, and scripts authored fresh)"
+  },
+  "enclosure": {
+    "closed_dimensions_mm": {
+      "width_y": 164.0,
+      "depth_x": 94.4,
+      "height_z": 24.8
+    },
+    "reference_3ds_xl_mm": {
+      "width_y": 160.0,
+      "depth_x": 94.0,
+      "height_z": 22.0
+    },
+    "min_wall_thickness_mm": 1.8,
+    "material": "PETG / PA12 Nylon (FDM 0.2 mm layer height or MJF/SLS)",
+    "total_mass_g": 447.3,
+    "max_mass_g": 450.0
+  },
+  "hinge": {
+    "axis_xy_mm": [
+      89.0,
+      15.9
+    ],
+    "open_deg_range": [
+      0.0,
+      155.0
+    ],
+    "holding_mechanism": "Dual New 3DS XL friction/detent cam barrels (detents at 0 deg closed, 120 deg play, 155 deg open)",
+    "spec": {
+      "lower": {
+        "outline": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            89.0,
+            0.0
+          ],
+          [
+            89.0,
+            15.8
+          ],
+          [
+            0.0,
+            15.8
+          ]
+        ]
+      },
+      "upper": {
+        "outline": [
+          [
+            0.0,
+            16.0
+          ],
+          [
+            89.0,
+            16.0
+          ],
+          [
+            89.0,
+            24.8
+          ],
+          [
+            0.0,
+            24.8
+          ]
+        ]
+      },
+      "axis": [
+        89.0,
+        15.9
+      ],
+      "open_deg": [
+        0.0,
+        155.0
+      ],
+      "cable": {
+        "lower_anchor": [
+          80.0,
+          10.0
+        ],
+        "upper_anchor": [
+          80.0,
+          20.5
+        ],
+        "barrel_radius_mm": 3.5,
+        "length_mm": 64.0,
+        "min_bend_radius_mm": 3.0,
+        "bend_radius_source": "IPC-2223C dynamic flex rule (>=10x 0.25mm FFC thickness = 2.5mm; derated to 3.0mm)",
+        "loop_gap_mm": 6.4,
+        "loop_slot_mm": 22.0
+      }
+    },
+    "fpc_cable": {
+      "type": "22-pin 0.5 mm pitch FFC/FPC rolled loop (IPC-2223 dynamic Class C)",
+      "barrel_radius_mm": 3.5,
+      "min_bend_radius_mm": 3.0,
+      "bend_radius_source": "IPC-2223C dynamic flex rule (>=10x 0.25mm FFC thickness = 2.5mm; derated to 3.0mm)",
+      "length_mm": 64.0,
+      "loop_gap_mm": 6.4,
+      "loop_slot_mm": 22.0
+    }
+  },
+  "displays": [
+    {
+      "id": "top_display",
+      "interface": "CM5 MIPI-DSI1 (2-lane, 22-pin 0.5mm FPC)",
+      "model": "Waveshare 5-DSI-TOUCH-A",
+      "diagonal_in": 5.0,
+      "resolution": [
+        720,
+        1280
+      ],
+      "touch": true,
+      "outer_mm": [
+        129.0,
+        72.8,
+        5.26
+      ],
+      "active_area_mm": [
+        110.32,
+        62.28
+      ]
+    },
+    {
+      "id": "bottom_display",
+      "interface": "CM5 MIPI-DSI0 (2-lane, 22-pin 0.5mm FPC)",
+      "model": "Waveshare 5-DSI-TOUCH-A",
+      "diagonal_in": 5.0,
+      "resolution": [
+        720,
+        1280
+      ],
+      "touch": true,
+      "outer_mm": [
+        129.0,
+        72.8,
+        5.26
+      ],
+      "active_area_mm": [
+        110.32,
+        62.28
+      ]
+    }
+  ],
+  "controls": {
+    "controller": "RP2040 (GP2040-CE MIT firmware, Full-Speed USB HID gamepad to CM5)",
+    "inputs": [
+      "D-pad (4-way)",
+      "A/B/X/Y",
+      "L/R shoulders",
+      "Start",
+      "Select",
+      "Home",
+      "Left Analog Slide Pad",
+      "Right Analog Slide Pad"
+    ],
+    "ergonomics_mm": {
+      "deck_width_y": 164.0,
+      "deck_depth_x": 92.0,
+      "left_stick_center_yx": [
+        9.5,
+        26.0
+      ],
+      "dpad_center_yx": [
+        9.5,
+        56.0
+      ],
+      "abxy_center_yx": [
+        154.5,
+        28.0
+      ],
+      "right_stick_center_yx": [
+        154.5,
+        58.0
+      ],
+      "left_shoulder_yx": [
+        9.0,
+        85.0
+      ],
+      "right_shoulder_yx": [
+        155.0,
+        85.0
+      ],
+      "max_thumb_reach_from_edge_mm": 32.0,
+      "max_index_reach_from_rear_mm": 12.0
+    }
+  },
+  "power_budget": {
+    "battery_chemistry": "1S LiPo (3.7V nominal, 4.20V full, 3.10V clean-shutdown cutoff, 2.50V PCM cutoff)",
+    "battery_capacity_mah": 5000,
+    "battery_energy_wh": 18.5,
+    "usable_energy_wh": 16.65,
+    "boost_efficiency": 0.93,
+    "sustained_emulation_load_w": 6.5,
+    "estimated_runtime_hours": 2.38,
+    "usb_c_pd_input": "5V / 3A (15W) via HUSB238 + BQ25895 NVDC power-path (simultaneous play + 1.4A battery charge)",
+    "rail_tolerance_v": [
+      4.75,
+      5.25
+    ]
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "cm5_sustained_power_w": 4.8,
+    "cm5_throttle_limit_c": 85.0,
+    "cooling": "48x38x0.8mm 6061-T6 aluminum spreader + 25x25x3.0mm 5V PWM micro-blower (1.8 CFM)",
+    "effective_r_th_ja_k_per_w": 7.2,
+    "predicted_soc_temp_c": 69.6
+  },
+  "audio": {
+    "speakers": "2x 1510 8-ohm 1W cavity speakers driven by dual MAX98357A I2S Class-D amplifiers",
+    "headphone_jack": "3.5mm TRS stereo jack (CUI SJ1-3523N) driven by TI PCM5102A I2S DAC"
+  },
+  "bom": [
+    {
+      "item": "Raspberry Pi Compute Module 5 (CM5104032: 4GB RAM, 32GB eMMC, Wi-Fi/BT)",
+      "maker": "Raspberry Pi Ltd",
+      "part_number": "CM5104032",
+      "qty": 1,
+      "unit_usd": 229.78,
+      "unit_price_ntd": 7353,
+      "origin": "new",
+      "mass_g": 12.0,
+      "source": "https://www.ruten.com.tw/item/show?21539742119419",
+      "part": "Raspberry Pi Compute Module 5 (CM5104032: 4GB RAM, 32GB eMMC, Wi-Fi/BT)"
+    },
+    {
+      "item": "5-inch 720x1280 IPS Capacitive Touch MIPI-DSI Display (upper & lower screens)",
+      "maker": "Waveshare",
+      "part_number": "5-DSI-TOUCH-A",
+      "qty": 2,
+      "unit_usd": 49.31,
+      "unit_price_ntd": 1578,
+      "origin": "new",
+      "mass_g": 78.0,
+      "source": "https://www.ruten.com.tw/item/show?21211016864305",
+      "part": "5-inch 720x1280 IPS Capacitive Touch MIPI-DSI Display (upper & lower screens)"
+    },
+    {
+      "item": "1S 3.7V 5000mAh LiPo Pouch Cell with PCM (60x64x6mm class)",
+      "maker": "DNK Power / Ufine",
+      "part_number": "DNK6064103-5000MAH",
+      "qty": 1,
+      "unit_usd": 9.19,
+      "unit_price_ntd": 294,
+      "origin": "new",
+      "mass_g": 82.0,
+      "source": "https://www.ruten.com.tw/item/show?22634451606908",
+      "part": "1S 3.7V 5000mAh LiPo Pouch Cell with PCM (60x64x6mm class)"
+    },
+    {
+      "item": "New 3DS XL Friction/Detent Hinge Barrel & Collar Kit (salvaged/refurbished donor set)",
+      "maker": "Nintendo OEM Salvage",
+      "part_number": "N3DSXL-HINGE-SET",
+      "qty": 1,
+      "unit_usd": 3.5,
+      "unit_price_ntd": 112,
+      "origin": "salvaged",
+      "mass_g": 8.0,
+      "new_equivalent_usd": 18.0,
+      "source": "donor:New 3DS XL upper/lower hinge barrel assembly (https://www.ruten.com.tw/item/show?22523741130358)",
+      "part": "New 3DS XL Friction/Detent Hinge Barrel & Collar Kit (salvaged/refurbished donor set)"
+    },
+    {
+      "item": "3DS / New 3DS XL Analog Slide-Pad Thumbstick Module Pair",
+      "maker": "Nintendo OEM / Alps-pattern",
+      "part_number": "3DS-SLIDEPAD-MOD",
+      "qty": 2,
+      "unit_usd": 7.81,
+      "unit_price_ntd": 250,
+      "origin": "new",
+      "mass_g": 4.5,
+      "source": "https://www.ruten.com.tw/item/show?22207946389428",
+      "part": "3DS / New 3DS XL Analog Slide-Pad Thumbstick Module Pair"
+    },
+    {
+      "item": "New 3DS XL Conductive Silicone Button Membrane Set (D-pad, ABXY, Start/Select)",
+      "maker": "Nintendo OEM Replacement",
+      "part_number": "N3DSXL-MEMBRANE-SET",
+      "qty": 1,
+      "unit_usd": 9.34,
+      "unit_price_ntd": 299,
+      "origin": "new",
+      "mass_g": 5.0,
+      "source": "https://www.ruten.com.tw/item/show?22130093226639",
+      "part": "New 3DS XL Conductive Silicone Button Membrane Set (D-pad, ABXY, Start/Select)"
+    },
+    {
+      "item": "Tactile Micro-Switches 6x6x3.1mm (L, R, Home, Power, Menu)",
+      "maker": "Alps / Generic",
+      "part_number": "TS-6X6X3.1-SMD",
+      "qty": 10,
+      "unit_usd": 0.03,
+      "unit_price_ntd": 1,
+      "origin": "new",
+      "mass_g": 0.3,
+      "source": "https://www.ruten.com.tw/item/show?21840723343759",
+      "part": "Tactile Micro-Switches 6x6x3.1mm (L, R, Home, Power, Menu)"
+    },
+    {
+      "item": "RP2040 Microcontroller IC (LQFN-56, GP2040-CE USB HID Gamepad Controller)",
+      "maker": "Raspberry Pi Ltd",
+      "part_number": "RP2040",
+      "qty": 1,
+      "unit_usd": 1.08,
+      "unit_price_ntd": 35,
+      "origin": "new",
+      "mass_g": 0.4,
+      "source": "https://jlcpcb.com/partdetail/RaspberryPi-RP2040/C2040",
+      "part": "RP2040 Microcontroller IC (LQFN-56, GP2040-CE USB HID Gamepad Controller)"
+    },
+    {
+      "item": "TI BQ25895RTWR I2C 5A Single-Cell USB Battery Charger & Power-Path IC",
+      "maker": "Texas Instruments",
+      "part_number": "BQ25895RTWR",
+      "qty": 1,
+      "unit_usd": 1.72,
+      "unit_price_ntd": 55,
+      "origin": "new",
+      "mass_g": 0.2,
+      "source": "https://jlcpcb.com/partdetail/TexasInstruments-BQ25895RTWR/C80200",
+      "part": "TI BQ25895RTWR I2C 5A Single-Cell USB Battery Charger & Power-Path IC"
+    },
+    {
+      "item": "TI TPS61088RHLR High-Current Synchronous 5V Boost Converter IC",
+      "maker": "Texas Instruments",
+      "part_number": "TPS61088RHLR",
+      "qty": 1,
+      "unit_usd": 1.43,
+      "unit_price_ntd": 46,
+      "origin": "new",
+      "mass_g": 0.2,
+      "source": "https://jlcpcb.com/partdetail/TexasInstruments-TPS61088RHLR/C87357",
+      "part": "TI TPS61088RHLR High-Current Synchronous 5V Boost Converter IC"
+    },
+    {
+      "item": "Hynetek HUSB238 USB Type-C Power Delivery Sink Controller",
+      "maker": "Hynetek",
+      "part_number": "HUSB238_002DD",
+      "qty": 1,
+      "unit_usd": 0.59,
+      "unit_price_ntd": 19,
+      "origin": "new",
+      "mass_g": 0.1,
+      "source": "https://jlcpcb.com/partdetail/Hynetek-HUSB238_002DD/C7471904",
+      "part": "Hynetek HUSB238 USB Type-C Power Delivery Sink Controller"
+    },
+    {
+      "item": "Amphenol 100-Pin 0.4mm Board-to-Board Mezzanine Receptacles for CM5 (pair)",
+      "maker": "Amphenol ICC",
+      "part_number": "10164227-1001A1RLF",
+      "qty": 2,
+      "unit_usd": 1.78,
+      "unit_price_ntd": 57,
+      "origin": "new",
+      "mass_g": 0.6,
+      "source": "https://jlcpcb.com/partdetail/AmphenolICC-101642271001A1RLF/C6782225",
+      "part": "Amphenol 100-Pin 0.4mm Board-to-Board Mezzanine Receptacles for CM5 (pair)"
+    },
+    {
+      "item": "MAX98357A I2S 3W Class-D Audio Amplifier IC (Left & Right Stereo)",
+      "maker": "Analog Devices / Maxim",
+      "part_number": "MAX98357AETE+T",
+      "qty": 2,
+      "unit_usd": 1.24,
+      "unit_price_ntd": 40,
+      "origin": "new",
+      "mass_g": 0.2,
+      "source": "https://jlcpcb.com/partdetail/978950-MAX98357AETET/C910544",
+      "part": "MAX98357A I2S 3W Class-D Audio Amplifier IC (Left & Right Stereo)"
+    },
+    {
+      "item": "TI PCM5102APWR Stereo I2S Headphone DAC IC",
+      "maker": "Texas Instruments",
+      "part_number": "PCM5102APWR",
+      "qty": 1,
+      "unit_usd": 1.68,
+      "unit_price_ntd": 54,
+      "origin": "new",
+      "mass_g": 0.2,
+      "source": "https://jlcpcb.com/partdetail/TexasInstruments-PCM5102APWR/C107671",
+      "part": "TI PCM5102APWR Stereo I2S Headphone DAC IC"
+    },
+    {
+      "item": "1510 Miniature 8-Ohm 1W Oval Cavity Speakers (15x10x3.5mm, pair)",
+      "maker": "Taiwan Acoustic",
+      "part_number": "SPK-1510-8R1W",
+      "qty": 2,
+      "unit_usd": 0.31,
+      "unit_price_ntd": 10,
+      "origin": "new",
+      "mass_g": 2.2,
+      "source": "https://www.ruten.com.tw/item/show?22317557524418",
+      "part": "1510 Miniature 8-Ohm 1W Oval Cavity Speakers (15x10x3.5mm, pair)"
+    },
+    {
+      "item": "25x25x3.0mm 5V PWM Micro Blower Fan + 0.8mm 6061-T6 Aluminum Heat Spreader",
+      "maker": "Taiwan Thermal / CNC",
+      "part_number": "FAN-2503-5V-SPREADER",
+      "qty": 1,
+      "unit_usd": 6.5,
+      "unit_price_ntd": 208,
+      "origin": "new",
+      "mass_g": 12.0,
+      "source": "https://www.ruten.com.tw/item/show?21310254302733",
+      "part": "25x25x3.0mm 5V PWM Micro Blower Fan + 0.8mm 6061-T6 Aluminum Heat Spreader"
+    },
+    {
+      "item": "Custom 4-Layer Main Carrier PCB + Left/Right Control Deck PCBs + Passives/Connectors",
+      "maker": "JLCPCB",
+      "part_number": "FIELDDECK-PCB-SET-REV1",
+      "qty": 1,
+      "unit_usd": 18.5,
+      "unit_price_ntd": 592,
+      "origin": "new",
+      "mass_g": 34.0,
+      "source": "https://jlcpcb.com/",
+      "part": "Custom 4-Layer Main Carrier PCB + Left/Right Control Deck PCBs + Passives/Connectors"
+    },
+    {
+      "item": "3D-Printed Upper Lid, Lower Base & Hinge Carrier (PETG 1.27 g/cm3, 1.8mm walls, CAD volume)",
+      "maker": "Local Taiwan Print / FDM",
+      "part_number": "FIELDDECK-SHELL-REV1",
+      "qty": 1,
+      "unit_usd": 12.0,
+      "unit_price_ntd": 384,
+      "origin": "new",
+      "mass_g": 119.2,
+      "source": "https://www.ruten.com.tw/",
+      "part": "3D-Printed Upper Lid, Lower Base & Hinge Carrier (PETG 1.27 g/cm3, 1.8mm walls, CAD volume)"
+    }
+  ],
+  "bom_lines": [
+    {
+      "item": "Raspberry Pi Compute Module 5 (CM5104032: 4GB RAM, 32GB eMMC, Wi-Fi/BT)",
+      "maker": "Raspberry Pi Ltd",
+      "part_number": "CM5104032",
+      "qty": 1,
+      "unit_usd": 229.78,
+      "unit_price_ntd": 7353,
+      "origin": "new",
+      "mass_g": 12.0,
+      "source": "https://www.ruten.com.tw/item/show?21539742119419"
+    },
+    {
+      "item": "5-inch 720x1280 IPS Capacitive Touch MIPI-DSI Display (upper & lower screens)",
+      "maker": "Waveshare",
+      "part_number": "5-DSI-TOUCH-A",
+      "qty": 2,
+      "unit_usd": 49.31,
+      "unit_price_ntd": 1578,
+      "origin": "new",
+      "mass_g": 78.0,
+      "source": "https://www.ruten.com.tw/item/show?21211016864305"
+    },
+    {
+      "item": "1S 3.7V 5000mAh LiPo Pouch Cell with PCM (60x64x6mm class)",
+      "maker": "DNK Power / Ufine",
+      "part_number": "DNK6064103-5000MAH",
+      "qty": 1,
+      "unit_usd": 9.19,
+      "unit_price_ntd": 294,
+      "origin": "new",
+      "mass_g": 82.0,
+      "source": "https://www.ruten.com.tw/item/show?22634451606908"
+    },
+    {
+      "item": "New 3DS XL Friction/Detent Hinge Barrel & Collar Kit (salvaged/refurbished donor set)",
+      "maker": "Nintendo OEM Salvage",
+      "part_number": "N3DSXL-HINGE-SET",
+      "qty": 1,
+      "unit_usd": 3.5,
+      "unit_price_ntd": 112,
+      "origin": "salvaged",
+      "mass_g": 8.0,
+      "new_equivalent_usd": 18.0,
+      "source": "donor:New 3DS XL upper/lower hinge barrel assembly (https://www.ruten.com.tw/item/show?22523741130358)"
+    },
+    {
+      "item": "3DS / New 3DS XL Analog Slide-Pad Thumbstick Module Pair",
+      "maker": "Nintendo OEM / Alps-pattern",
+      "part_number": "3DS-SLIDEPAD-MOD",
+      "qty": 2,
+      "unit_usd": 7.81,
+      "unit_price_ntd": 250,
+      "origin": "new",
+      "mass_g": 4.5,
+      "source": "https://www.ruten.com.tw/item/show?22207946389428"
+    },
+    {
+      "item": "New 3DS XL Conductive Silicone Button Membrane Set (D-pad, ABXY, Start/Select)",
+      "maker": "Nintendo OEM Replacement",
+      "part_number": "N3DSXL-MEMBRANE-SET",
+      "qty": 1,
+      "unit_usd": 9.34,
+      "unit_price_ntd": 299,
+      "origin": "new",
+      "mass_g": 5.0,
+      "source": "https://www.ruten.com.tw/item/show?22130093226639"
+    },
+    {
+      "item": "Tactile Micro-Switches 6x6x3.1mm (L, R, Home, Power, Menu)",
+      "maker": "Alps / Generic",
+      "part_number": "TS-6X6X3.1-SMD",
+      "qty": 10,
+      "unit_usd": 0.03,
+      "unit_price_ntd": 1,
+      "origin": "new",
+      "mass_g": 0.3,
+      "source": "https://www.ruten.com.tw/item/show?21840723343759"
+    },
+    {
+      "item": "RP2040 Microcontroller IC (LQFN-56, GP2040-CE USB HID Gamepad Controller)",
+      "maker": "Raspberry Pi Ltd",
+      "part_number": "RP2040",
+      "qty": 1,
+      "unit_usd": 1.08,
+      "unit_price_ntd": 35,
+      "origin": "new",
+      "mass_g": 0.4,
+      "source": "https://jlcpcb.com/partdetail/RaspberryPi-RP2040/C2040"
+    },
+    {
+      "item": "TI BQ25895RTWR I2C 5A Single-Cell USB Battery Charger & Power-Path IC",
+      "maker": "Texas Instruments",
+      "part_number": "BQ25895RTWR",
+      "qty": 1,
+      "unit_usd": 1.72,
+      "unit_price_ntd": 55,
+      "origin": "new",
+      "mass_g": 0.2,
+      "source": "https://jlcpcb.com/partdetail/TexasInstruments-BQ25895RTWR/C80200"
+    },
+    {
+      "item": "TI TPS61088RHLR High-Current Synchronous 5V Boost Converter IC",
+      "maker": "Texas Instruments",
+      "part_number": "TPS61088RHLR",
+      "qty": 1,
+      "unit_usd": 1.43,
+      "unit_price_ntd": 46,
+      "origin": "new",
+      "mass_g": 0.2,
+      "source": "https://jlcpcb.com/partdetail/TexasInstruments-TPS61088RHLR/C87357"
+    },
+    {
+      "item": "Hynetek HUSB238 USB Type-C Power Delivery Sink Controller",
+      "maker": "Hynetek",
+      "part_number": "HUSB238_002DD",
+      "qty": 1,
+      "unit_usd": 0.59,
+      "unit_price_ntd": 19,
+      "origin": "new",
+      "mass_g": 0.1,
+      "source": "https://jlcpcb.com/partdetail/Hynetek-HUSB238_002DD/C7471904"
+    },
+    {
+      "item": "Amphenol 100-Pin 0.4mm Board-to-Board Mezzanine Receptacles for CM5 (pair)",
+      "maker": "Amphenol ICC",
+      "part_number": "10164227-1001A1RLF",
+      "qty": 2,
+      "unit_usd": 1.78,
+      "unit_price_ntd": 57,
+      "origin": "new",
+      "mass_g": 0.6,
+      "source": "https://jlcpcb.com/partdetail/AmphenolICC-101642271001A1RLF/C6782225"
+    },
+    {
+      "item": "MAX98357A I2S 3W Class-D Audio Amplifier IC (Left & Right Stereo)",
+      "maker": "Analog Devices / Maxim",
+      "part_number": "MAX98357AETE+T",
+      "qty": 2,
+      "unit_usd": 1.24,
+      "unit_price_ntd": 40,
+      "origin": "new",
+      "mass_g": 0.2,
+      "source": "https://jlcpcb.com/partdetail/978950-MAX98357AETET/C910544"
+    },
+    {
+      "item": "TI PCM5102APWR Stereo I2S Headphone DAC IC",
+      "maker": "Texas Instruments",
+      "part_number": "PCM5102APWR",
+      "qty": 1,
+      "unit_usd": 1.68,
+      "unit_price_ntd": 54,
+      "origin": "new",
+      "mass_g": 0.2,
+      "source": "https://jlcpcb.com/partdetail/TexasInstruments-PCM5102APWR/C107671"
+    },
+    {
+      "item": "1510 Miniature 8-Ohm 1W Oval Cavity Speakers (15x10x3.5mm, pair)",
+      "maker": "Taiwan Acoustic",
+      "part_number": "SPK-1510-8R1W",
+      "qty": 2,
+      "unit_usd": 0.31,
+      "unit_price_ntd": 10,
+      "origin": "new",
+      "mass_g": 2.2,
+      "source": "https://www.ruten.com.tw/item/show?22317557524418"
+    },
+    {
+      "item": "25x25x3.0mm 5V PWM Micro Blower Fan + 0.8mm 6061-T6 Aluminum Heat Spreader",
+      "maker": "Taiwan Thermal / CNC",
+      "part_number": "FAN-2503-5V-SPREADER",
+      "qty": 1,
+      "unit_usd": 6.5,
+      "unit_price_ntd": 208,
+      "origin": "new",
+      "mass_g": 12.0,
+      "source": "https://www.ruten.com.tw/item/show?21310254302733"
+    },
+    {
+      "item": "Custom 4-Layer Main Carrier PCB + Left/Right Control Deck PCBs + Passives/Connectors",
+      "maker": "JLCPCB",
+      "part_number": "FIELDDECK-PCB-SET-REV1",
+      "qty": 1,
+      "unit_usd": 18.5,
+      "unit_price_ntd": 592,
+      "origin": "new",
+      "mass_g": 34.0,
+      "source": "https://jlcpcb.com/"
+    },
+    {
+      "item": "3D-Printed Upper Lid, Lower Base & Hinge Carrier (PETG 1.27 g/cm3, 1.8mm walls, CAD volume)",
+      "maker": "Local Taiwan Print / FDM",
+      "part_number": "FIELDDECK-SHELL-REV1",
+      "qty": 1,
+      "unit_usd": 12.0,
+      "unit_price_ntd": 384,
+      "origin": "new",
+      "mass_g": 119.2,
+      "source": "https://www.ruten.com.tw/"
+    }
+  ],
+  "quote": {
+    "currency": "NTD",
+    "parts_ntd": 13331,
+    "labour_ntd": 0,
+    "total_ntd": 13331,
+    "total_usd": 416.51,
+    "notes": "Parts-only prototype BOM (Taiwan Ruten + JLCPCB/LCSC listings, 15 Dec 2026); no budget cap applied."
+  },
+  "summary": {
+    "total_ntd": 13331,
+    "total_usd": 416.51,
+    "total_mass_g": 447.3,
+    "salvage_lines": 1
+  }
+}

@@ -1,0 +1,87 @@
+{
+ "schema_version": "hardware_splicer.copper_route.v1",
+ "claim_boundary": "Routing by an outside tool (Copper, MIT) with KiCad 10's own DRC afterwards. A routed board is a layout to review, not a fabrication approval: impedance, current capacity and placement quality are not judged here.",
+ "router": "Freerouting 2.2.3",
+ "source_board": "/home/phyrexian/.cache/hs-machine-loop-20261213/projects/make-it-work/fielddeck-fold/design/electrical/main_carrier/placed.kicad_pcb",
+ "routed_board": "/home/phyrexian/.cache/hs-machine-loop-20261213/projects/make-it-work/fielddeck-fold/design/electrical/main_carrier/copper/copper_project/board.kicad_pcb",
+ "kicad_format": "KiCad 10",
+ "unrouted_before": 174,
+ "unrouted_after": 0,
+ "drc_errors": 0,
+ "drc_unconnected": 0,
+ "drc_warnings": 43,
+ "vias_added": 66,
+ "track_length_mm": 2362.78,
+ "seconds": 94.5,
+ "rounds": [
+  {
+   "round": 1,
+   "strategy": "route",
+   "seconds": 33.6,
+   "unrouted": 1,
+   "timed_out": false,
+   "log": "freerouting-round1.log"
+  },
+  {
+   "round": 2,
+   "strategy": "continue",
+   "skipped": "only 1 connections left (< 20): straight to the guided finisher"
+  },
+  {
+   "round": 3,
+   "strategy": "guided",
+   "seconds": 5.2,
+   "unrouted": 1,
+   "discarded": "no gain"
+  },
+  {
+   "round": 4,
+   "strategy": "guided-ripup",
+   "nets": [
+    "/BOOST_ILIM",
+    "/BOOST_BOOT",
+    "/BOOST_SW",
+    "/VSYS_UNREG",
+    "/BOOST_FB"
+   ],
+   "unrouted": 0,
+   "kept": true,
+   "seconds": 34.3
+  },
+  {
+   "kept_round": 4
+  }
+ ],
+ "elegance": {
+  "score": 53.4,
+  "worst": [
+   {
+    "what": "connector_off_edge",
+    "value": "J5 18.66 mm, J8 8.68 mm, J4 3.06 mm, J1 4.9 mm",
+    "fix": "pcb_place(moves=[{ref:'J5', x:.., y:..}]) moving it 18.66 mm toward the bottom edge"
+   },
+   {
+    "what": "decap_far",
+    "value": "C13 35.59 mm from U4.7, C11 34.46 mm from U5.5, C12 32.99 mm from U5.18, C14 32.53 mm from U6.7",
+    "fix": "pcb_place(moves=[{ref:'C13', x:.., y:..}]) next to U4.7"
+   },
+   {
+    "what": "silk_unreadable",
+    "value": "none; 28 hidden",
+    "fix": "hidden references cost half a point each: informational (pcb_edit can show them again where there is room)"
+   }
+  ]
+ },
+ "poured": {
+  "net": "/GND",
+  "changed": [
+   "/GND zone on F.Cu, B.Cu",
+   "152 stitching vias (0 skipped: no copper on both sides)",
+   "solid zone connection for U6.3, U6.11, U6.15, U4.3, U4.11, U4.15, J10.7, J10.8 (no thermal spoke could form)",
+   "3 vias joining isolated /GND fragments at U1.11 [121.257, 126.2576], U5.3 [195.1145, 144.3255], C8.2/C13.2 [158.9182, 125.9038]",
+   "filled 2 of 2 copper zones",
+   "solid zone connection for J1.S1, U2.25 (thermal relief could not form 2 spokes)"
+  ]
+ },
+ "complete": true
+}
