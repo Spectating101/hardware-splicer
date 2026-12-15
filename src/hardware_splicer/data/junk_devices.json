@@ -28,7 +28,8 @@
   "aluminum_frame": "reusable 2020/2040 aluminum extrusions, gantry plates, or steel rack rails",
   "cooling_blower": "high-airflow 12 V or 24 V rack or equipment cooling fans",
   "ups_enclosure_inverter": "a steel UPS chassis, mains surge stage, and heavy transformer/relays (dead battery removed)",
-  "industrial_controller_surplus": "a second-hand industrial PLC or VFD pull for factory-grade I/O or motor drive"
+  "industrial_controller_surplus": "a second-hand industrial PLC or VFD pull for factory-grade I/O or motor drive",
+  "reflow_heater_chamber": "an insulated quartz/calrod toaster-oven chamber and heater rails for DIY lead-free PCB reflow"
  },
  "devices": [
   {
@@ -823,6 +824,34 @@
     "where": "Ruten",
     "date": "2026-12-15",
     "note": "pulled factory DVP/FX PLCs and 0.75-2.2 kW VFDs typically NT$1,500-4,500"
+   }
+  },
+  {
+   "id": "toaster-oven-used",
+   "name": "Second-hand 1200-1500 W countertop toaster oven (insulated reflow conversion hull)",
+   "search_tw": [
+    "二手 電烤箱",
+    "中古 烤箱 15L",
+    "故障 電烤箱"
+   ],
+   "gives": {
+    "reflow_heater_chamber": "insulated stainless baking chamber, twin quartz/calrod heaters, and glass door for external SSR/contactor reflow control"
+   },
+   "hazards": [
+    "220 VAC / 110 VAC mains heater terminals inside the rear shroud carry lethal voltage whenever energized: disconnect mains and bypass mechanical timer only behind a dual-pole safety contactor"
+   ],
+   "first_tests": [
+    "measure heater element cold resistance (typically 8-40 ohm) and insulation resistance to chassis (> 10 MOhm)",
+    "confirm door seal closes cleanly and add a calibrated K-type thermocouple clipped inside the chamber center"
+   ],
+   "skip_if": [
+    "open heating elements, cracked glass door, or warped chassis grounding leak"
+   ],
+   "price_seen": {
+    "ntd": [450, 900],
+    "where": "Shopee",
+    "date": "2026-12-15",
+    "note": "used 12-20 L countertop toaster ovens typically NT$450-900 locally"
    }
   }
  ]

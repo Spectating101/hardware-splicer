@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400">
+  <rect width="760" height="400" fill="#14181e" rx="8"/>
+  <text x="24" y="34" fill="#eef2f6" font-family="monospace" font-size="16" font-weight="bold">STATION 3: ELECTRONICS REFLOW &amp; AUTOMATED TEST BENCH</text>
+
+  <rect x="24" y="56" width="210" height="316" fill="#1c222b" stroke="#455060" rx="6"/>
+  <text x="38" y="80" fill="#9fb2c9" font-family="monospace" font-size="13" font-weight="bold">UPSTREAM DOCK + MAINS</text>
+  <rect x="38" y="98" width="182" height="54" fill="#232c37" stroke="#58c4dd" rx="4"/>
+  <text x="48" y="120" fill="#eef2f6" font-family="monospace" font-size="12">BAY 2: 12 VDC (&lt;= 2.0A)</text>
+  <text x="48" y="138" fill="#9fb2c9" font-family="monospace" font-size="11">XT30 + 3A Upstream Fuse</text>
+
+  <rect x="38" y="164" width="182" height="54" fill="#232c37" stroke="#e2b347" rx="4"/>
+  <text x="48" y="186" fill="#eef2f6" font-family="monospace" font-size="12">220 VAC REFLOW FEED</text>
+  <text x="48" y="204" fill="#9fb2c9" font-family="monospace" font-size="11">2P 16A Breaker + Contactor</text>
+
+  <rect x="38" y="230" width="182" height="54" fill="#232c37" stroke="#6cc070" rx="4"/>
+  <text x="48" y="252" fill="#eef2f6" font-family="monospace" font-size="12">USB SERIAL 115200</text>
+  <text x="48" y="270" fill="#9fb2c9" font-family="monospace" font-size="11">GRADE PASS/FAIL Telemetry</text>
+
+  <rect x="38" y="296" width="182" height="60" fill="#291f21" stroke="#e06c75" rx="4"/>
+  <text x="48" y="318" fill="#f28b92" font-family="monospace" font-size="12">SAFETY CHAIN (IN SERIES)</text>
+  <text x="48" y="338" fill="#d7c2c4" font-family="monospace" font-size="11">HOST -&gt; DOOR -&gt; ESTOP -&gt; 85C</text>
+
+  <rect x="254" y="56" width="270" height="316" fill="#1c222b" stroke="#455060" rx="6"/>
+  <text x="268" y="80" fill="#9fb2c9" font-family="monospace" font-size="13" font-weight="bold">SALVAGED OVEN + POGO RIG</text>
+  <rect x="274" y="100" width="230" height="122" fill="#1a1718" stroke="#e2b347" rx="4"/>
+  <text x="288" y="124" fill="#f0c76e" font-family="monospace" font-size="12">REFLOW CHAMBER (TOASTER)</text>
+  <text x="288" y="144" fill="#9fb2c9" font-family="monospace" font-size="11">235 C Lead-Free Ramp/Soak</text>
+  <text x="288" y="164" fill="#9fb2c9" font-family="monospace" font-size="11">K-Type Probe + Delta Blowers</text>
+  <text x="288" y="186" fill="#e06c75" font-family="monospace" font-size="11">Locked OFF during TEST Mode</text>
+
+  <rect x="274" y="236" width="230" height="120" fill="#13171d" stroke="#58c4dd" rx="4"/>
+  <text x="288" y="260" fill="#7be0f5" font-family="monospace" font-size="12">SCANNER POGO TEST BED</text>
+  <text x="288" y="280" fill="#9fb2c9" font-family="monospace" font-size="11">12V Load Bank + Voltage/Amp</text>
+  <text x="288" y="300" fill="#9fb2c9" font-family="monospace" font-size="11">Auto-Grades Milled Boards</text>
+  <text x="288" y="320" fill="#6cc070" font-family="monospace" font-size="11">Locked OFF during REFLOW</text>
+
+  <rect x="544" y="56" width="192" height="316" fill="#1c222b" stroke="#455060" rx="6"/>
+  <text x="558" y="80" fill="#9fb2c9" font-family="monospace" font-size="13" font-weight="bold">SWITCHED OUTPUTS</text>
+  <rect x="558" y="98" width="164" height="64" fill="#232c37" stroke="#e2b347" rx="4"/>
+  <text x="568" y="122" fill="#eef2f6" font-family="monospace" font-size="12">OVEN HEATER (220V)</text>
+  <text x="568" y="142" fill="#9fb2c9" font-family="monospace" font-size="11">XHEAT_RLY + Main Contactor</text>
+
+  <rect x="558" y="176" width="164" height="64" fill="#232c37" stroke="#6cc070" rx="4"/>
+  <text x="568" y="200" fill="#eef2f6" font-family="monospace" font-size="12">12V DUT RAIL (1.6A)</text>
+  <text x="568" y="220" fill="#9fb2c9" font-family="monospace" font-size="11">XDUT_RLY + FUSE_3A</text>
+
+  <rect x="558" y="254" width="164" height="54" fill="#232c37" stroke="#58c4dd" rx="4"/>
+  <text x="568" y="276" fill="#eef2f6" font-family="monospace" font-size="12">COOLING FAN (0.4A)</text>
+  <text x="568" y="294" fill="#9fb2c9" font-family="monospace" font-size="11">XCOOL_RLY + FUSE_3A</text>
+
+  <rect x="558" y="320" width="164" height="38" fill="#291f21" stroke="#e06c75" rx="4"/>
+  <text x="568" y="344" fill="#f28b92" font-family="monospace" font-size="11">E-STOP + RESET + ALARM</text>
+</svg>

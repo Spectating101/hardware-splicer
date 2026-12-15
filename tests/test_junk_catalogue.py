@@ -30,6 +30,12 @@ def test_seed_homelab_bootstrap_comes_from_surplus_donors():
     assert {"office-minipc-optiplex", "server-psu-12v", "printer-3d-broken", "server-rack-fans", "phone-android-cracked"} <= donors
 
 
+def test_reflow_heater_chamber_resolves_toaster_oven_donor():
+    plan = lookup(["reflow_heater_chamber"])
+    assert not plan["not_covered_by_junk"]
+    assert plan["donor_plan"][0]["device"] == "toaster-oven-used"
+
+
 def test_every_capability_a_device_gives_is_declared_and_used():
     cat = catalogue()
     given = {c for d in cat["devices"] for c in d["gives"]}

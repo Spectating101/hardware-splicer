@@ -31,6 +31,11 @@ export const STARTER_BRIEFS = [
     brief: "Dock a salvaged broken-printer gantry, copier rods/endstops, cracked phone nozzle camera, and surplus linear rail onto Seed Home Lab 24 V Bay 3 as a dual-mode 3D printer and PCB CNC mill with print/spindle mutex, 12 s watchdog, and door/85 C safety chain.",
   },
   {
+    id: "electronics-test-bench",
+    label: "Electronics Reflow & Automated Test Bench (Station 3)",
+    brief: "Convert a salvaged toaster oven, PC PSU harness, scanner pogo bed, server cooling fans, and cracked phone camera into a dual-mode 235 C reflow oven and automated 12 V Bay 2 DUT load/grading bench with open-thermocouple trip, 12 s watchdog, and E-stop safety interlock.",
+  },
+  {
     id: "salvage-plotter",
     label: "Salvage-first desktop plotter",
     brief: "Adapt scrapped NEMA 17 steppers and smooth rods from a dead printer into a rigid A5 pen plotter with 0.2 mm repeatability and a hardware E-stop.",

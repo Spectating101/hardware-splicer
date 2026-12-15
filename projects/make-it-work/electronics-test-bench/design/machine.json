@@ -1,0 +1,223 @@
+{
+  "name": "electronics-test-bench",
+  "title": "Electronics Reflow & Automated Test Bench (Station 3)",
+  "dock": {
+    "upstream_station": "seed-homelab",
+    "upstream_bay": 2,
+    "supply_v": 12.0,
+    "max_current_a": 3.0,
+    "interlock_signal": "safe_ok",
+    "protocol": "uart-115200-ascii"
+  },
+  "controller": {
+    "catalog_id": "arduino_mega_2560",
+    "fqbn": "arduino:avr:mega",
+    "part": "Arduino Mega 2560 rev3",
+    "sketch": "firmware/testbench/testbench.ino",
+    "heater": 22,
+    "dut": 23,
+    "load": 24,
+    "cool": 25,
+    "alarm": 26,
+    "safe_ok": 27,
+    "temp_in": "A0",
+    "dut_current_in": "A1",
+    "dut_voltage_in": "A2"
+  },
+  "bom": [
+    {
+      "part": "Used 1200-1500 W stainless countertop toaster oven chassis, glass door & twin quartz heaters",
+      "maker": "Tatung / Sampo (salvaged)",
+      "part_number": "TOASTER-OVEN-REFLOW-HULL",
+      "location": "reflow_chamber",
+      "origin": "salvaged",
+      "donor": "toaster-oven-used",
+      "qty": 1,
+      "unit_price_ntd": 650,
+      "source": "https://shopee.tw/ (second-hand countertop toaster oven)"
+    },
+    {
+      "part": "Pulled desktop PC PSU harness & low-noise sense rail supply for bench load reference",
+      "maker": "Delta / FSP (salvaged)",
+      "part_number": "ATX-BENCH-HARNESS-PULL",
+      "location": "test_bay",
+      "origin": "salvaged",
+      "donor": "pc-power-supply",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "source": "https://www.ruten.com.tw/ (used desktop PC PSU pull)"
+    },
+    {
+      "part": "Pulled 12 V 120 mm Delta server rack fans for reflow post-soak cooldown & fume exhaust",
+      "maker": "Delta / Nidec (salvaged)",
+      "part_number": "SERVER-FAN-COOL-PAIR",
+      "location": "cooling_exhaust",
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "qty": 2,
+      "unit_price_ntd": 150,
+      "source": "https://shopee.tw/ (surplus server cooling blowers)"
+    },
+    {
+      "part": "Dead-battery desktop UPS steel control housing for mains contactor, relays & front E-stop",
+      "maker": "APC / CyberPower (salvaged)",
+      "part_number": "UPS-BENCH-CTRL-HULL",
+      "location": "control_enclosure",
+      "origin": "salvaged",
+      "donor": "ups-dead-battery",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "source": "https://www.ruten.com.tw/ (dead-battery UPS chassis)"
+    },
+    {
+      "part": "Cracked-screen Android phone mounted over test fixture for tombstoning & solder-bridge inspection",
+      "maker": "Samsung / Xiaomi (salvaged)",
+      "part_number": "ANDROID-INSPECT-CAM",
+      "location": "inspection_rig",
+      "origin": "salvaged",
+      "donor": "phone-android-cracked",
+      "qty": 1,
+      "unit_price_ntd": 250,
+      "source": "https://www.ruten.com.tw/ (cracked screen phone cam)"
+    },
+    {
+      "part": "Laser copier door interlock microswitches & optical fixture presence sensors",
+      "maker": "Fuji Xerox / Omron (salvaged)",
+      "part_number": "COPIER-DOOR-SWITCHES",
+      "location": "chamber_door",
+      "origin": "salvaged",
+      "donor": "office-copier-laser",
+      "qty": 1,
+      "unit_price_ntd": 220,
+      "source": "https://www.ruten.com.tw/ (office copier interlock pull)"
+    },
+    {
+      "part": "Broken 3D printer aluminum extrusion test tower, bed clamps & cooling duct frame",
+      "maker": "Creality pull (salvaged)",
+      "part_number": "ENDER3-FIXTURE-FRAME",
+      "location": "test_frame",
+      "origin": "salvaged",
+      "donor": "printer-3d-broken",
+      "qty": 1,
+      "unit_price_ntd": 800,
+      "source": "https://www.ruten.com.tw/ (broken 3D printer structural parts)"
+    },
+    {
+      "part": "Scrapped flatbed scanner tempered glass bed & guide sled for PCB pogo-pin clamping jig",
+      "maker": "Canon / Epson (salvaged)",
+      "part_number": "SCANNER-POGO-BASE",
+      "location": "pogo_fixture",
+      "origin": "salvaged",
+      "donor": "flatbed-scanner",
+      "qty": 1,
+      "unit_price_ntd": 200,
+      "source": "https://www.ruten.com.tw/ (dead flatbed scanner frame)"
+    },
+    {
+      "part": "Salvaged USB operator keypad for manual pass/fail tagging of incoming salvage stock",
+      "maker": "Logitech / Dell (salvaged)",
+      "part_number": "USB-GRADE-KEYPAD",
+      "location": "operator_dock",
+      "origin": "salvaged",
+      "donor": "usb-keyboard",
+      "qty": 1,
+      "unit_price_ntd": 100,
+      "source": "https://www.ruten.com.tw/ (used office USB keyboard)"
+    },
+    {
+      "part": "ATmega2560 bench controller + K-type MAX31855/analog conditioner + ACS712-05A + voltage sense divider",
+      "maker": "Arduino / Maxim",
+      "part_number": "A000067-REFLOW-SENSE",
+      "location": "control_bay",
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 1150,
+      "source": "https://shopee.tw/ (Taiwan maker electronics)"
+    },
+    {
+      "part": "Programmable 12 V MOSFET/power-resistor electronic load bank + spring pogo-pin fixture set",
+      "maker": "Taiwan Test Hardware",
+      "part_number": "PLOADS-POGO-12V",
+      "location": "test_bay",
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 850,
+      "source": "https://shopee.tw/"
+    },
+    {
+      "part": "Main 2-pole 16 A C-curve breaker on 220 VAC reflow chamber feed",
+      "maker": "Shihlin Electric",
+      "part_number": "BHA 2P C16",
+      "location": "mains_in",
+      "model": ["BREAKER_2P_16A"],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 210,
+      "source": "https://www.powerplace.com.tw/"
+    },
+    {
+      "part": "12 VDC 10 A DIN relays (host_ok interlock, door interlock, safety latch, heater, DUT, cooling)",
+      "maker": "Omron / Songle DIN",
+      "part_number": "MY2N-GS-12VDC",
+      "location": "relay_rail",
+      "model": ["RLY_12VDC_10A"],
+      "origin": "new",
+      "qty": 6,
+      "unit_price_ntd": 160,
+      "source": "https://www.digikey.tw/"
+    },
+    {
+      "part": "3-pole 50 A 12 VDC main safety contactor cutting 220 VAC mains poles & 12 V test bus together",
+      "maker": "Shihlin / CHINT DC",
+      "part_number": "S-P50-12VDC",
+      "location": "power_bay",
+      "model": ["CONTACTOR_12VDC_50A"],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 1200,
+      "source": "Taiwan electrical supply"
+    },
+    {
+      "part": "Front panel NC mushroom emergency stop + NO manual safety latch reset button",
+      "maker": "TEND Taiwan",
+      "part_number": "TBF-ESTOP-RST-SET",
+      "location": "front_panel",
+      "model": ["ESTOP_NC_10A", "PB_NO_10A"],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 320,
+      "source": "https://www.powerplace.com.tw/"
+    },
+    {
+      "part": "85 C NC bimetal chamber/electronics deck over-temperature switch (KSD301-85C)",
+      "maker": "Taiwan Thermal",
+      "part_number": "KSD301-NC-85C",
+      "location": "enclosure_top",
+      "model": ["TSW_NC_85C"],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "source": "https://shopee.tw/"
+    },
+    {
+      "part": "2x 3 A fast automotive blade fuses isolating 12 V DUT test rail and cooling blowers",
+      "maker": "Littelfuse",
+      "part_number": "ATO-3A-BENCH-PAIR",
+      "location": "fuse_block",
+      "model": ["FUSE_3A"],
+      "origin": "new",
+      "qty": 2,
+      "unit_price_ntd": 35,
+      "source": "https://www.digikey.tw/"
+    }
+  ],
+  "quote": {
+    "currency": "NTD",
+    "parts_ntd": 8145,
+    "salvaged_donors_count": 9,
+    "build_hours": 14,
+    "labour_ntd": 0,
+    "total_ntd": 8145,
+    "notes": "Salvage-first Station 3 reflow & automated test bench (53% salvaged BOM lines) docking on Seed Home Lab Bay 2."
+  }
+}
