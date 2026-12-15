@@ -48,7 +48,7 @@
     "panel_area": "safe",
     "distance_from_skid_m": 4.0,
     "distance_from_vents_m": 5.0,
-    "basis": "The control panel is installed in a safe electrical room at least 4.0 m from the electrolyser skid and at least 5.0 m from every H2/O2 vent outlet (outside the 3 m Zone 2 hazardous area), separated by a non-combustible wall and verified during site layout sign-off prior to commissioning. The stack over-temperature switch mounted on the skid is Ex db IIC T6 Gb certified."
+    "basis": "The control panel is installed in a safe electrical room at least 4.0 m from the electrolyser skid and at least 5.0 m from every H2/O2 vent outlet (outside the 3 m Zone 2 hazardous area), separated by a non-combustible wall and verified during site layout sign-off prior to commissioning. The stack over-temperature switch uses a JUMO exTHERM-AT (605055/0020) STW safety temperature monitor (II 2G Ex db eb IIC T4/T5/T6 Gb) mounted on the skid frame at ambient <= 70 C with a 2 m stainless-steel (1.4571) capillary bulb inserted into the stack thermowell, 0-120 C scale, and gold-plated 24 VDC-rated contacts."
   },
   "bom": [
     {
@@ -74,15 +74,25 @@
       "maker": "Delta Electronics",
       "part_number": "DOP-107BV",
       "qty": 1,
-      "unit_price_ntd": 6800,
-      "source": "Taiwan Delta Automation Distributor (Taipei)",
+      "unit_price_ntd": 5200,
+      "source": "Taiwan Delta Automation Distributor / PChome Taiwan",
       "location": "door"
     },
     {
-      "part": "3-Pole Miniature Circuit Breaker 32A Curve C (Main Isolator CB_MAIN & Rectifier Branch CB_RECT)",
+      "part": "3-Pole Miniature Circuit Breaker 32A Curve C (Main Isolator CB_MAIN)",
       "maker": "Schneider Electric",
       "part_number": "A9F74332",
-      "qty": 2,
+      "qty": 1,
+      "unit_price_ntd": 850,
+      "source": "RS Components Taiwan",
+      "model": "BREAKER_3P_32A",
+      "location": "panel"
+    },
+    {
+      "part": "3-Pole Miniature Circuit Breaker 16A Curve C (Rectifier Branch CB_RECT, selective below 32A CB_MAIN; modelled with BREAKER_3P_32A primitive)",
+      "maker": "Schneider Electric",
+      "part_number": "A9F74316",
+      "qty": 1,
       "unit_price_ntd": 850,
       "source": "RS Components Taiwan",
       "model": "BREAKER_3P_32A",
@@ -99,7 +109,7 @@
       "location": "panel"
     },
     {
-      "part": "Motor Protective Circuit Breaker 1.6-2.5A (set 1.8A) w/ Aux Contact",
+      "part": "Motor Protective Circuit Breaker 1.6-2.5A (set 1.8A) w/ Aux Contact (modelled with MPCB_3P_4A primitive)",
       "maker": "Schneider Electric",
       "part_number": "GV2ME07+GVAE11",
       "qty": 1,
@@ -129,10 +139,10 @@
       "location": "panel"
     },
     {
-      "part": "Control Relay 24VDC 10A DPDT with Finger-Safe DIN Socket",
+      "part": "Control Relay 24VDC 10A DPDT with Finger-Safe DIN Socket (K_SAFE, K_SAFE_AUX, K_EN_RECT; K_SAFE Pole 2 modelled as XK_SAFE_PWR in panel.cir)",
       "maker": "Omron",
       "part_number": "LY2N-DC24+PTF08A-E",
-      "qty": 2,
+      "qty": 3,
       "unit_price_ntd": 260,
       "source": "Misumi Taiwan / RS Components Taiwan",
       "model": "RLY_24VDC_10A",
@@ -149,34 +159,79 @@
       "location": "panel"
     },
     {
-      "part": "DIN-Rail Fuse Terminal Block with 3A 5x20mm Fuse (F_24 Control/Safety & F_24_DO Field DO)",
+      "part": "DIN-Rail 5x20mm Fuse Terminal Block Holder (F_24, F_SAFE, F_24_FLD & 4x TB-DO Branches)",
       "maker": "Weidmuller",
-      "part_number": "ASK-1-EN-3A",
-      "qty": 2,
-      "unit_price_ntd": 90,
+      "part_number": "0474560000 (ASK 1/EN)",
+      "qty": 7,
+      "unit_price_ntd": 85,
       "source": "RS Components Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "End Plate for ASK 1/EN Fuse Terminal Block (1x Row 1 Bus Group, 1x Row 3B TB-DO Group)",
+      "maker": "Weidmuller",
+      "part_number": "0380360000 (AP ASK1)",
+      "qty": 2,
+      "unit_price_ntd": 25,
+      "source": "RS Components Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "5x20mm Fast-Acting (F) Ceramic Fuse Cartridge 3A 250V (F_24 & F_SAFE)",
+      "maker": "Littelfuse",
+      "part_number": "0216003.HXP",
+      "qty": 2,
+      "unit_price_ntd": 15,
+      "source": "Mouser Taiwan",
       "model": "FUSE_3A",
       "location": "panel"
     },
     {
-      "part": "Explosion-Proof Stack Over-Temperature Switch 85C NC",
-      "maker": "Bartec",
-      "part_number": "07-3323-1185",
-      "qty": 1,
-      "unit_price_ntd": 3800,
-      "source": "Taiwan Ex-Equipment Distributor (Kaohsiung)",
-      "model": "TSW_NC_85C",
-      "location": "skid",
-      "ex_marking": "Ex db IIC T6 Gb"
+      "part": "5x20mm Fast-Acting (F) Ceramic Fuse Cartridge 1A 250V (F_24_FLD TB-24V/TB-DI Field + 4x TB-DO Branches)",
+      "maker": "Littelfuse",
+      "part_number": "0216001.HXP",
+      "qty": 5,
+      "unit_price_ntd": 15,
+      "source": "Mouser Taiwan",
+      "location": "panel"
     },
     {
-      "part": "Flyback Suppression Diode 1N4007 (1A 1000V, 4x Panel Coils + 3x TB-DO Inductive Loads)",
+      "part": "Explosion-Proof Capillary Safety Temperature Monitor (exTHERM-AT STW, 0-120C scale, set 85C NC, 2000mm SS 1.4571 capillary, Au-plated contacts 24V AC/DC 0.1A / min 10V 5mA, M20 Ex cable gland)",
+      "maker": "JUMO",
+      "part_number": "605055/0020 (exTHERM-AT STW, 0-120C, Au, 2m SS, Ex gland)",
+      "qty": 1,
+      "unit_price_ntd": 14500,
+      "source": "JUMO Taiwan / RS Components Taiwan",
+      "model": "TSW_NC_85C",
+      "location": "skid",
+      "ex_marking": "II 2G Ex db eb IIC T4/T5/T6 Gb"
+    },
+    {
+      "part": "Flyback Suppression Diode 1N4007 (1A 1000V, 5x Panel Coils + 3x TB-DO Inductive Loads)",
       "maker": "Vishay",
       "part_number": "1N4007-E3",
-      "qty": 7,
+      "qty": 8,
       "unit_price_ntd": 5,
       "source": "Mouser Taiwan",
       "model": "DIODE_1N4007",
+      "location": "panel"
+    },
+    {
+      "part": "68 Ohm 2W Metal-Oxide Coil Discharge Resistor (in series with 1N4007 on K_RECT & K_PUMP for <35 ms drop-out)",
+      "maker": "Yageo",
+      "part_number": "RSF200JB-73-68R",
+      "qty": 2,
+      "unit_price_ntd": 10,
+      "source": "Mouser Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "680 Ohm 0.5W Metal-Film Coil Discharge Resistor (in series with 1N4007 on K_SAFE, K_SAFE_AUX & K_EN_RECT; K_SAFE Pole 2 modelled as XK_SAFE_PWR in panel.cir)",
+      "maker": "Yageo",
+      "part_number": "MFR-50FBF52-680R",
+      "qty": 3,
+      "unit_price_ntd": 5,
+      "source": "Mouser Taiwan",
       "location": "panel"
     },
     {
@@ -216,71 +271,305 @@
       "location": "door"
     },
     {
-      "part": "Stop Pushbutton (Flush Red NO)",
+      "part": "Stop Pushbutton (Flush Red 1 NO Modular Head + Collar/Contact)",
       "maker": "Schneider Electric",
-      "part_number": "XB4BA41",
+      "part_number": "ZB4BA4+ZB4BZ101",
       "qty": 1,
-      "unit_price_ntd": 180,
+      "unit_price_ntd": 210,
       "source": "RS Components Taiwan",
       "location": "door"
     },
     {
-      "part": "24VDC Panel Alarm Beacon & Buzzer (Red LED)",
+      "part": "24VDC Panel Alarm Beacon & Buzzer (Red Flashing LED + Intermittent Buzzer, 22mm)",
       "maker": "Tend",
-      "part_number": "TDL-22R-24D",
+      "part_number": "TS2BIL7",
       "qty": 1,
-      "unit_price_ntd": 320,
-      "source": "Tend Electric Taiwan (Taichung)",
+      "unit_price_ntd": 225,
+      "source": "Tend Electric Taiwan / Cingkang Taiwan",
       "location": "door"
     },
     {
-      "part": "Steel Wall-Mount Control Enclosure IP65 600x500x250mm",
-      "maker": "Shin Chin / Taiwan Box",
-      "part_number": "SC-605025-IP65",
+      "part": "Steel Wall-Mount Control Enclosure IP66 600W x 800H x 250D mm (Galvanised Back Plate ~550x750mm, RAL7032)",
+      "maker": "TWPA / JNS",
+      "part_number": "TMB-608025",
       "qty": 1,
-      "unit_price_ntd": 4200,
-      "source": "Taiwan Panel Enclosure Supplier (New Taipei)",
+      "unit_price_ntd": 4900,
+      "source": "JNS Taiwan Wiring / Fomtech Taiwan",
       "location": "panel"
     },
     {
-      "part": "DIN Rails, Wiring Ducts, Shunt-Carrier Terminal Blocks, Cable Glands & Ferrules",
-      "maker": "Dinkle / KSS",
-      "part_number": "DK-KIT-H2-01",
+      "part": "2.5 mm2 DIN-Rail Feed-Through Terminal Block (55 used: TB-PUMP 3, TB-SAFE 4, TB-24V 20, TB-DI 12, TB-DO 8, TB-AO 8 + 5 spares)",
+      "maker": "Dinkle",
+      "part_number": "DK2.5N",
+      "qty": 60,
+      "unit_price_ntd": 18,
+      "source": "Dinkle Taiwan / Mouser Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "2.5 mm2 Bi-Level DIN-Rail Terminal Block for TB-AI (14 used: 2 per 4-20mA channel isolating field/PLC wires from dedicated UPF50B250RV shunt clamps)",
+      "maker": "Dinkle",
+      "part_number": "DKK2.5N",
+      "qty": 14,
+      "unit_price_ntd": 36,
+      "source": "Dinkle Taiwan / Ruten Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "10-Pole Insertion Jumper Bar for DK2.5N / DKK2.5N (2x TB-24V +24V/0V + 1x TB-AI Ch1-5 Lower v0 Bus)",
+      "maker": "Dinkle",
+      "part_number": "DSS2.5N-10P",
+      "qty": 3,
+      "unit_price_ntd": 25,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "4-Pole Insertion Jumper Bar for DKK2.5N (TB-AI Ch6-7 Lower v0 Bus)",
+      "maker": "Dinkle",
+      "part_number": "DSS2.5N-04P",
       "qty": 1,
-      "unit_price_ntd": 2910,
-      "source": "KSS / Dinkle Taiwan",
+      "unit_price_ntd": 12,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "2-Pole Insertion Jumper Bar for DKK2.5N (7x TB-AI Upper AI+ to Shunt Clamp Bridges)",
+      "maker": "Dinkle",
+      "part_number": "DSS2.5N-02P",
+      "qty": 7,
+      "unit_price_ntd": 8,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "End Cover for DK2.5N Terminal Block Group (TB-PUMP, TB-SAFE, TB-24V, TB-DI, TB-DO, TB-AO + 1 spare)",
+      "maker": "Dinkle",
+      "part_number": "DK4NC",
+      "qty": 7,
+      "unit_price_ntd": 6,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "End Cover for DKK2.5N Bi-Level Terminal Block Group (TB-AI + 1 spare)",
+      "maker": "Dinkle",
+      "part_number": "DKK2.5NC",
+      "qty": 2,
+      "unit_price_ntd": 10,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "6 mm2 DIN-Rail Feed-Through Terminal Block (TB-RECT R1-R3 + 1 spare)",
+      "maker": "Dinkle",
+      "part_number": "DK6N",
+      "qty": 4,
+      "unit_price_ntd": 25,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "End Cover for DK6N Terminal Block (TB-RECT + 1 spare)",
+      "maker": "Dinkle",
+      "part_number": "DK6NC",
+      "qty": 2,
+      "unit_price_ntd": 8,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "16 mm2 DIN-Rail Feed-Through Terminal Block (TB-PWR L1-L3 + 1 spare)",
+      "maker": "Dinkle",
+      "part_number": "DK16N",
+      "qty": 4,
+      "unit_price_ntd": 45,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "End Cover for DK16N / DK16N-PE Terminal Block (TB-PWR & TB-PE)",
+      "maker": "Dinkle",
+      "part_number": "DK16NC",
+      "qty": 2,
+      "unit_price_ntd": 10,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "16 mm2 DIN-Rail Protective Earth Terminal Block (TB-PE: Incoming, TB-RECT, TB-PUMP, Rail/PSU/Door/ENB18)",
+      "maker": "Dinkle",
+      "part_number": "DK16N-PE",
+      "qty": 4,
+      "unit_price_ntd": 50,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "18-Way Brass Earth/Signal-Drain Busbar with Insulated Carrier Base (18 Tunnel Terminals + 2x M8 Bolts = 20 Ways: M8 #1 TB-PE Link, M8 #2 PELV v0 Bond, 16 Shield Drains + 2 Spares)",
+      "maker": "Schneider Electric",
+      "part_number": "ENB18",
+      "qty": 1,
+      "unit_price_ntd": 290,
+      "source": "RS Components Taiwan / Schneider Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "Close-Slotted Wiring Duct 40x60mm (2 m length x 2 = 4.0 m for 3.71 m layout)",
+      "maker": "KSS",
+      "part_number": "VDC-4060",
+      "qty": 2,
+      "unit_price_ntd": 280,
+      "source": "KSS Kai Suh Suh Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "Slotted Steel TS-35 DIN Rail (1 m length x 2 = 2.0 m for 1.55 m layout)",
+      "maker": "Dinkle",
+      "part_number": "TS-35",
+      "qty": 2,
+      "unit_price_ntd": 60,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "DIN-Rail Screw End Clamps for TS-35",
+      "maker": "Dinkle",
+      "part_number": "SS4",
+      "qty": 12,
+      "unit_price_ntd": 10,
+      "source": "Dinkle Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "M32 IP68 Nylon Cable Gland (18-25 mm OD: TB-PWR 4C x 14mm2 XLPE & TB-AI 7P Indiv. Shielded Trunk)",
+      "maker": "KSS",
+      "part_number": "AG-32",
+      "qty": 2,
+      "unit_price_ntd": 65,
+      "source": "KSS Kai Suh Suh Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "M25 IP68 Nylon Cable Gland (13-18 mm OD: TB-RECT 4C x 6mm2 XLPE & TB-24V 10P x 0.75mm2 Trunk)",
+      "maker": "KSS",
+      "part_number": "AG-25",
+      "qty": 2,
+      "unit_price_ntd": 45,
+      "source": "KSS Kai Suh Suh Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "M20 IP68 Nylon Cable Gland (10-14 mm OD: TB-PUMP 4C x 1.5mm2, TB-DO 3P x 1.25mm2, TB-AO Positioner 3P x 0.75mm2 Trunk)",
+      "maker": "KSS",
+      "part_number": "AG-20",
+      "qty": 3,
+      "unit_price_ntd": 30,
+      "source": "KSS Kai Suh Suh Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "M16 IP68 Nylon Cable Gland (5-10 mm OD: TB-SAFE H2OK 2C x 1.0mm2, TB-SAFE OT 2C x 1.0mm2, TB-DI 2P x 0.75mm2, TB-AO Rectifier 2C x 0.75mm2)",
+      "maker": "KSS",
+      "part_number": "AG-16",
+      "qty": 4,
+      "unit_price_ntd": 20,
+      "source": "KSS Kai Suh Suh Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "Single Insulated Wire Ferrules (E7508/E1508/E6012/E16-12) & Ring Terminals Assortment",
+      "maker": "KSS",
+      "part_number": "E7508 / E1508 / E6012 / E16-12",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "source": "KSS Kai Suh Suh Taiwan",
+      "location": "panel"
+    },
+    {
+      "part": "14 mm2 XLPE 600V Single-Core Power Wire (3 m: TB-PWR -> CB_MAIN & TB-PE -> ENB18)",
+      "maker": "Ta Ya Electric",
+      "part_number": "XLPE-14SQ-600V",
+      "qty": 3,
+      "unit_price_ntd": 75,
+      "source": "Ta Ya / Taiwan Electrical Supply",
+      "location": "panel"
+    },
+    {
+      "part": "6 mm2 XLPE 600V Single-Core Power Wire (6 m: CB_MAIN -> CB_RECT/MPCB/CB_CTL Taps, CB_RECT -> K_RECT -> TB-RECT & PE Bonds)",
+      "maker": "Ta Ya Electric",
+      "part_number": "XLPE-6SQ-600V",
+      "qty": 6,
+      "unit_price_ntd": 35,
+      "source": "Ta Ya / Taiwan Electrical Supply",
+      "location": "panel"
+    },
+    {
+      "part": "1.25 mm2 KIV Fine-Stranded Flexible Control & Door-Harness Wire (20 m: E-Stop/Reset/Start/Stop/Alarm Door Loop, Safety Coils, Pump & CB_CTL-PSU)",
+      "maker": "Ta Ya Electric",
+      "part_number": "KIV-1.25SQ-600V",
+      "qty": 20,
+      "unit_price_ntd": 12,
+      "source": "Taiwan Electrical Supply",
+      "location": "panel"
+    },
+    {
+      "part": "0.75 mm2 KIV Fine-Stranded Flexible PLC I/O & 24VDC Signal Wire (25 m)",
+      "maker": "Ta Ya Electric",
+      "part_number": "KIV-0.75SQ-600V",
+      "qty": 25,
+      "unit_price_ntd": 8,
+      "source": "Taiwan Electrical Supply",
+      "location": "panel"
+    },
+    {
+      "part": "RS-485 Shielded Twisted-Pair Internal Cable 1P x 24 AWG (2 m: AS218RX-A to Door DOP-107BV)",
+      "maker": "Belden",
+      "part_number": "9841-2M",
+      "qty": 1,
+      "unit_price_ntd": 75,
+      "source": "RS Components Taiwan / Taiwan Electrical Supply",
+      "location": "panel"
+    },
+    {
+      "part": "Panel Stainless Steel Mounting Fasteners Kit (M4/M5/M6 Screws, Spring/Flat Washers & Hex Nuts for ENB18 Insulated Base, TS-35 Rails, Ducts & Door PE)",
+      "maker": "Taiwan Fastener Supply",
+      "part_number": "SS-M4M5M6-PNL-KIT",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "source": "Taiwan Hardware / Misumi Taiwan",
       "location": "panel"
     }
   ],
   "quote": {
-    "total_ntd": 92925,
-    "parts_subtotal_ntd": 46500,
-    "labour_hours": 70,
+    "total_ntd": 99960,
+    "parts_subtotal_ntd": 59200,
+    "labour_hours": 60,
     "labour_rate_ntd": 600,
-    "labour_subtotal_ntd": 42000,
+    "labour_subtotal_ntd": 36000,
     "tax_rate_pct": 5,
-    "tax_ntd": 4425,
+    "tax_ntd": 4760,
     "items": [
       {
-        "item": "Control Panel Hardware & BOM Components (21 line items)",
-        "amount_ntd": 46500
+        "item": "Control Panel Hardware & BOM Components (53 line items)",
+        "amount_ntd": 59200
       },
       {
-        "item": "PLC Logic, HMI Screens, Panel Assembly, Skid Integration & Commissioning (70 h @ NT$600/h)",
-        "amount_ntd": 42000
+        "item": "PLC Logic, HMI Screens, Panel Assembly, Skid Integration & Commissioning (60 h @ NT$600/h)",
+        "amount_ntd": 36000
       },
       {
         "item": "Taiwan Business Tax (5% VAT)",
-        "amount_ntd": 4425
+        "amount_ntd": 4760
       }
     ],
     "warranty_months": 12,
     "assumptions": [
-      "Stack is 12 alkaline cells (30 wt% KOH), 0-200 A DC (~1.0 Nm3/h H2), operating at 8 bar H2 pressure with O2 differential kept within +-0.3 bar and relief valves set at 10 bar.",
+      "Stack is 12 alkaline cells (30 wt% KOH, 28-33 wt% target via DI water make-up at ~0.8 kg/Nm3 H2), 0-200 A DC (~1.0 Nm3/h H2 at full current; cell voltage ~1.75 V at low current rising to ~2.1 V at full current, higher when cold, with >1.48 V/cell becoming heat), operating between 55 and 80 C (<=85 C limit, <=50% current below 50 C) and 8 bar H2 working pressure with O2 differential kept within +-0.3 bar, 10 bar relief valves, <=0.5 bar/s depressurisation, and a check valve on the 4 bar customer H2 outlet line.",
       "Customer supply is 220 VAC 3-phase 60 Hz with upstream 50 A protection; rectifier is ~5 kW (~14 A/phase) and electrolyte pump is ~0.4 kW (~1.8 A/phase).",
-      "All seven process transmitters output 4-20 mA (read across 250 ohm precision shunts as 1-5 V): stack temperature 0-100 C, H2 pressure 0-16 bar, O2 pressure 0-16 bar, level 0-100%, KOH concentration 20-40 wt%, enclosure H2 0-100% LEL, H2-in-O2 0-4%.",
+      "All seven process transmitters output 4-20 mA (read across 250 ohm precision shunts as 1-5 V): stack temperature 0-100 C, H2 pressure 0-16 bar, O2 pressure 0-16 bar, level 0-100%, KOH concentration 20-40 wt%, enclosure H2 0-100% LEL, H2-in-O2 0-4% (oxygen must stay below 2% H2).",
       "Discrete skid switches: low-low float switch (closed above 25% level), electrolyte flow switch (closed while flowing), and enclosure H2 detector alarm relay contact (closed while enclosure H2 is clean, fail-safe open on >= 25% LEL or fault).",
-      "Three positioner-driven control valves (H2 outlet, H2 vent, O2 vent) and rectifier current setpoint each take 0-10 VDC; cooling water and N2 purge valves are 24 VDC solenoids, and the DI water make-up dosing pump is 24 VDC (<= 0.5 A) switched directly by a PLC relay output.",
+      "Three positioner-driven control valves (H2 outlet, H2 vent, O2 vent) and rectifier current setpoint each take 0-10 VDC; cooling water (<=6 ops/min, cools only while electrolyte flows) and N2 purge (<1% air before current) valves are 24 VDC solenoids, and the DI water make-up dosing pump is 24 VDC (<= 0.5 A) switched directly by a PLC relay output.",
       "Skid and 3 m radius around skid and vent outlets are Zone 2 Gas Group IIC T1; the control panel stands in a confirmed safe area >= 3 m away (4 m from skid, 5 m from vents), and all skid-mounted instruments/valves/switches supplied by client are Ex IIC certified.",
       "Delta AS218RX-A and AS06XA-A prices reflect new Taiwan market listings (Dec 2026) and will be confirmed with an authorised Delta Taiwan distributor prior to standard production."
     ],

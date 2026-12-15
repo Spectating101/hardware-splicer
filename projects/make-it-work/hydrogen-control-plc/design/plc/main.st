@@ -226,16 +226,16 @@ PROGRAM main
   v_h2det := INT_TO_REAL(ai_h2det_raw) / 3200.0;
   v_hto   := INT_TO_REAL(ai_hto_raw)   / 3200.0;
 
-  (* Transmitter power-on warm-up grace (up to 5 s) and NAMUR NE43 out-of-range check (< 3.6 mA = < 0.9 V, > 21 mA = > 5.25 V) *)
-  h2p_ok := (v_h2p >= 0.9) AND (v_h2p <= 5.25);
-  o2p_ok := (v_o2p >= 0.9) AND (v_o2p <= 5.25);
-  all_ai_valid := (v_temp  >= 0.9) AND (v_temp  <= 5.25) AND
+  (* Transmitter power-on warm-up grace (up to 5 s) and NAMUR NE43 out-of-range check (< 3.68 mA = < 0.92 V, > 20.8 mA = > 5.20 V) *)
+  h2p_ok := (v_h2p >= 0.92) AND (v_h2p <= 5.20);
+  o2p_ok := (v_o2p >= 0.92) AND (v_o2p <= 5.20);
+  all_ai_valid := (v_temp  >= 0.92) AND (v_temp  <= 5.20) AND
                   h2p_ok AND
                   o2p_ok AND
-                  (v_level >= 0.9) AND (v_level <= 5.25) AND
-                  (v_conc  >= 0.9) AND (v_conc  <= 5.25) AND
-                  (v_h2det >= 0.9) AND (v_h2det <= 5.25) AND
-                  (v_hto   >= 0.9) AND (v_hto   <= 5.25);
+                  (v_level >= 0.92) AND (v_level <= 5.20) AND
+                  (v_conc  >= 0.92) AND (v_conc  <= 5.20) AND
+                  (v_h2det >= 0.92) AND (v_h2det <= 5.20) AND
+                  (v_hto   >= 0.92) AND (v_hto   <= 5.20);
   IF all_ai_valid THEN
     ai_ready := TRUE;
   END_IF;
@@ -395,7 +395,7 @@ PROGRAM main
   low_low_bad := tmr_low_low.Q;
 
   (* Concentration outside 28-33 wt% triggers alarm once transmitters are online *)
-  conc_alarm := ai_online AND (v_conc >= 0.9) AND (v_conc <= 5.25) AND
+  conc_alarm := ai_online AND (v_conc >= 0.92) AND (v_conc <= 5.20) AND
                 ((conc_wt < conc_min_wt) OR (conc_wt > conc_max_wt));
 
   IF di_safety_ok THEN
@@ -425,9 +425,7 @@ PROGRAM main
     do_cool_valve := FALSE;
     do_makeup_pump := FALSE;
     do_n2_purge := FALSE;
-    IF flow_bad OR low_low_bad OR (ai_online AND (level_pct <= lvl_ll_pct)) THEN
-      do_circ_pump := FALSE;
-    END_IF;
+    do_circ_pump := FALSE;
   ELSIF cmd_reset AND (state = 5) THEN
     fault_latched := FALSE;
     water_fail := FALSE;

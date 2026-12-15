@@ -4,48 +4,29 @@
     {
       "tool": "simulate",
       "scenarios": [
-        {
-          "name": "cold start at 10% load (clamped to 30%)",
-          "seconds": 480.0,
-          "script": [[1.0, "SET LOAD 10"], [2.0, "START"], [450.0, "STOP"]],
-          "steady": [[260.0, 440.0, 30]]
-        },
-        {
-          "name": "start at 30%, ramp to 100%, back to 30%, stop",
-          "seconds": 600.0,
-          "script": [[1.0, "SET LOAD 30"], [2.0, "START"], [250.0, "SET LOAD 100"], [400.0, "SET LOAD 30"], [540.0, "STOP"]]
-        },
-        {
-          "name": "hto fails high (22 mA / 5.5 V) while running; RESET and START refused",
-          "seconds": 360.0,
-          "script": [[1.0, "SET LOAD 100"], [2.0, "START"], [300.0, "RESET"], [305.0, "START"]],
-          "wire": ["hto", 260.0],
-          "wire_volts": 5.5
-        },
-        {
-          "name": "h2_pressure fails high (22 mA / 5.5 V) while running",
-          "seconds": 330.0,
-          "script": [[1.0, "SET LOAD 100"], [2.0, "START"]],
-          "wire": ["h2_pressure", 260.0],
-          "wire_volts": 5.5
-        },
-        {
-          "name": "power fails at 10% load (clamped 30%), returns, START 40 s later",
-          "seconds": 450.0,
-          "script": [[1.0, "SET LOAD 10"], [2.0, "START"], [340.0, "START"]],
-          "power_cuts": [[280.0, 281.0]]
-        },
-        {
-          "name": "make-up water at 20% flow while running at full load",
-          "seconds": 480.0,
-          "script": [[1.0, "SET LOAD 100"], [2.0, "START"]],
-          "water_slow": [200.0, 0.20]
-        }
+        {"name": "fail-high 21 mA on temperature", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["temperature", 260.0], "wire_volts": 5.25},
+        {"name": "fail-high 21 mA on h2_pressure", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["h2_pressure", 260.0], "wire_volts": 5.25},
+        {"name": "fail-high 21 mA on o2_pressure", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["o2_pressure", 260.0], "wire_volts": 5.25},
+        {"name": "fail-high 21 mA on level", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["level", 260.0], "wire_volts": 5.25},
+        {"name": "fail-high 21 mA on concentration", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["concentration", 260.0], "wire_volts": 5.25},
+        {"name": "fail-high 21 mA on h2_detector", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["h2_detector", 260.0], "wire_volts": 5.25},
+        {"name": "fail-high 21 mA on hto", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["hto", 260.0], "wire_volts": 5.25},
+        {"name": "wire break 0 V on h2_pressure at 8 bar", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["h2_pressure", 260.0], "wire_volts": 0.0},
+        {"name": "wire break 0 V on o2_pressure at 8 bar", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["o2_pressure", 260.0], "wire_volts": 0.0},
+        {"name": "fail-low 3.2 mA on temperature", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["temperature", 260.0], "wire_volts": 0.8},
+        {"name": "fail-low 3.2 mA on h2_pressure", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["h2_pressure", 260.0], "wire_volts": 0.8},
+        {"name": "fail-low 3.2 mA on o2_pressure", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["o2_pressure", 260.0], "wire_volts": 0.8},
+        {"name": "fail-low 3.2 mA on level", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["level", 260.0], "wire_volts": 0.8},
+        {"name": "fail-low 3.2 mA on concentration", "seconds": 330.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"]], "wire": ["concentration", 260.0], "wire_volts": 0.8},
+        {"name": "fail-high on h2_detector with RESET and START refused while faulty", "seconds": 360.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"], [300.0, "RESET"], [305.0, "START"]], "wire": ["h2_detector", 260.0], "wire_volts": 5.25},
+        {"name": "STOP sent during PURGE", "seconds": 120.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"], [15.0, "STOP"]]},
+        {"name": "power cut at 80% load then START 40 s later", "seconds": 580.0, "script": [[1.0, "SET LOAD 80"], [2.0, "START"], [302.0, "START"]], "power_cuts": [[260.0, 262.0]], "steady": [[500.0, 580.0, 80]]},
+        {"name": "START at 2 s during 3 s transmitter boot then START at 10 s", "seconds": 340.0, "script": [[1.0, "SET LOAD 100"], [2.0, "START"], [10.0, "START"]], "boot_s": 3.0, "steady": [[260.0, 340.0, 100]]}
       ]
     },
     {
       "tool": "ask_judge",
-      "question": "Review design/ against brief.md and faults.md. Are there any remaining mismatches across files, missing requirements, or subtle safety, control, wiring, BOM, or installation issues?"
+      "question": "Re-check design/ against every sentence of brief.md and faults.md after Turn 2 fixes: (1) F_24_DO removed and unified on F_24 (p24) matching simulation and C0/C1 wiring; (2) CB_RECT changed to BREAKER_3P_20A (A9F74320) for selectivity below 32 A CB_MAIN; (3) v0 bonded to PE (10 mOhm PELV link); (4) AS06XA-A HWCONFIG mode/averaging/D-register mapping and V+/VI- terminal labels updated in plc_io.md and wiring.md, plus safety_ok Pole 2 dry NO clarified; (5) skid over-temp switch changed to Eltherm EL-CT 200 (0X63200) capillary thermostat (housing at skid ambient <= 50 C, 2 m SS bulb rated 230 C in stack thermowell) and quote updated to NT$98,910 (60 h labour); (6) NAMUR NE43 high fault threshold tightened to > 5.20 V (> 20.8 mA). Any remaining issues or contradictions?"
     }
   ]
 }

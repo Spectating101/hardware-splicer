@@ -3,7 +3,7 @@
     {"tool": "suite"},
     {
       "tool": "ask_judge",
-      "question": "Check design/ against brief.md after Turn 5 fixes (BREAKER_3P_25A + 6 mm2 cable, GV2ME07+GVAE11 1.6-2.5 A set 1.8 A, dual 3 A fuses F_24 & F_24_DO, 7x 1N4007 incl. TB-DO loads, 14 mm2 TB-PWR cable, single-PT closed-loop dP/dt depressurisation, blind_dep_s uncapped for skid scaling, and di_flow_ok gating on do_cool_valve). Keep answer concise; list only remaining defects or gaps, if any."
+      "question": "Final audit of design/ after Turn 5 fixes (please keep reply concise <2500 chars and list only concrete remaining defects, if any): (1) panel.cir & machine.json use BREAKER_3P_32A SPICE primitive to model Schneider A9F74316 16A CB_RECT (like MPCB_3P_4A for GV2ME07); (2) enclosure upgraded to SC-806025-IP65 (800x600x250mm, 750x550mm back plate), panel_layout.svg redrawn at uniform 0.65 px/mm with true-scale DOP-107BV/buttons/E-stop, 40mm WD-4060 ducts (2x 2m = 4m for 3.71m), NDR-120-24 (40mm top / 20mm bottom airflow), 122mm LC1D50ABD, Row 3A/3B; (3) added F_24_FLD (1A F on TB-24V), 2x AP ASK1 end plates, 4x DK16N-PE + EB-12 earth bar, itemised DK-NS35/AG-25/AG-20/ferrules/hook-up wire, 50x DK2.5N (47 used + 3 spare), quote NT$99,876; (4) LC1D50ABD 19W (~0.79A continuous, ~54V 68R clamp + integral diode) & K_SAFE/K_SAFE_AUX/K_EN_RECT BOM naming fixed."
     }
   ]
 }
