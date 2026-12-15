@@ -19,7 +19,7 @@ against broken variants of it, each of which the suite catches in the check that
 | Three-pump alternating pressure panel, 3 x 2.2 kW (NT$30,000) | 5, then 3 after the controller input stage was modelled, then 1 after the review | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$28,140 incl. tax (parts NT$17,200), 12 months warranty | 10 of 10 |
 | Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added, then 2, 3 (placement) and 3 after two reviews | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$96,912 incl. tax (parts NT$53,897, 64 h), 12 months warranty | 11 of 11, then 7, then 9 |
 | Three-pump panel again, on a Delta PLC in structured text (NT$30,000) | 1 (after a crash in my suite), then 1 after the latched-register check was added, then 1 after the independent review's gaps were added | 13/13 closed-loop process scenarios, 4/4 panel scenarios; Gemini's blind suite fails only on its own 25 s fill allowance, which it ruled is not in the brief. **Fails since 15 Dec: Delta's software takes no structured text for this PLC** (see below) | NT$29,022 incl. tax (parts NT$18,040), 12 months warranty | 6 of 6 |
-| Hydrogen generator control again, on a Delta PLC with an analog module and an operator panel (NT$100,000) | 3 (the first two met a gap in my harness, then a real defect), then 1 after the latched-register check was added, then 2 after the independent review's gaps were added | 23/23 closed-loop process scenarios, 7/7 panel scenarios; 21/21 on Gemini's blind suite. On 15 Dec the DVP was found unable to take the program; redesigned on a Delta AS218RX-A with two AS06XA-A, it passes again, and 21/21 blind | NT$89,072 incl. tax (parts NT$42,830); on the AS218RX-A NT$92,925 (parts NT$46,500, new prices unverified) | 12 of 12, plus the latched register |
+| Hydrogen generator control again, on a Delta PLC with an analog module and an operator panel (NT$100,000) | 3 (the first two met a gap in my harness, then a real defect), then 1 after the latched-register check was added, then 2 after the independent review's gaps were added | 23/23 closed-loop process scenarios, 7/7 panel scenarios; 21/21 on Gemini's blind suite. On 15 Dec the DVP was found unable to take the program; redesigned on a Delta AS218RX-A with two AS06XA-A, it passes again, and 21/21 blind | NT$89,072 incl. tax (parts NT$42,830); on the AS218RX-A NT$99,960 (parts NT$59,200, PLC prices unverified) | 12 of 12, plus the latched register |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
 
@@ -409,8 +409,21 @@ stack down with the hydrogen outlet shut and no relief; with both pressure trans
 blowdown ended after 30 s at about 1.6 bar instead of below 0.5; and two 24 V buses fed relay outputs on one shared
 common. At the sixth question it found nothing left. The submission passed HS's suite first time and 21/21 of
 Gemini's blind suite; quote NT$92,925 incl. tax with the PLC and modules at the lowest new prices seen, which a
-distributor must still confirm. The judge's relay-common reading is its own; the AS manual we have gives the
-outputs' ratings per common but not how many commons the AS218RX-A has, so check that on the terminal diagram.
+distributor must still confirm.
+
+That design still had a build defect nobody caught. The judge said the AS218RX-A's six relay outputs share one
+common, and the designer wired all of them through C0. Delta's AS218RX-A instruction sheet shows two commons: C0
+for Y0.0-Y0.2 and C1 for Y0.3-Y0.5. Built as drawn, the circulation pump, nitrogen purge and alarm outputs would
+never have switched. The catalogue now records each PLC's output commons where Delta's documents give them, and the
+suite fails wiring that leaves a common in use unconnected (the pump design wires both; the hydrogen design failed).
+Sent back, the designer wired C1, then spent eight turns on the judge's further findings: a real one first (the
+over-temperature switch's gold contacts carried the rectifier contactor coil, 3.5 to 8 times their rating) and then
+ever smaller ones (cable glands, terminal end covers, ferrules), while the quote rose from NT$92,925 to NT$99,960,
+just under the NT$100,000 budget. It never submitted; the run's final check passed (HS's suite, and 21/21 on
+Gemini's blind suite). The judge's last answer still lists open items of that size: multi-wire terminal clamps,
+some wire sizes, duct clearance at the analog terminals, and part numbers it could not match to a datasheet. The
+judge never said when to stop, so it now begins each answer with the number of blocking defects and the designer
+is told to submit at zero.
 
 The run also showed two harness gaps, now fixed: the loop spent eight more turns on a designer whose quota was spent
 (it now stops and still checks the latest design), and it discarded the designer's tool requests and HS's answers
