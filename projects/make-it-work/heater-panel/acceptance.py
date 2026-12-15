@@ -213,11 +213,14 @@ def _pwl(*pairs: tuple[float, float]) -> str:
     return " ".join(out)
 
 
-def bench(on: set[int], thermo_open: set[int] = frozenset(), short_at: float | None = None) -> list[str]:
+def bench(on: set[int], thermo_open: set[int] = frozenset(), short_at: float | None = None,
+          windows: dict[int, tuple[float, float]] | None = None) -> list[str]:
     lines = ["Vsrc lsrc 0 SIN(0 311 60)", "Rsrc lsrc lfeed 0.05", "Vfeed lfeed l 0", "Rn n 0 1m", "Rpe pe 0 1m",
              "Rctl p24 v0 96", "Rv0 v0 0 1meg"]
     for k in range(1, N + 1):
         q = _pwl((0, 0), (0.2, 1)) if k in on else "0 0"
+        if windows and k in windows:
+            q = _pwl((0, 0), (windows[k][0], 1), (windows[k][1], 0))
         th = "0 0" if k in thermo_open else "0 1"
         lines += [f"XQ{k} p24 q{k} q{k}c WORLD_CONTACT", f"Vq{k}c q{k}c 0 PWL({q})", f"Rin{k} i{k} v0 8.2k",
                   f"Vh{k} h{k}l h{k}a 0", f"XT{k} h{k}a h{k}b t{k}c WORLD_CONTACT", f"Vt{k}c t{k}c 0 PWL({th})",
@@ -238,7 +241,18 @@ def circuit_scenarios() -> list[dict]:
     two += [{"vector": f"v(i{k},v0)", "from_s": 0.9, "to_s": 1.5, "below": 5, "why": f"sensor {k} reads 0"}
             for k in (3, 4, 5, 6)]
     two += [{"vector": "v(p24,v0)", "from_s": 0.3, "to_s": 1.5, "above": 21.6, "why": "controller supply holds 24 V"}]
+    # each heater alone in turn: only its own sensor may answer (two heaters on together cannot tell 1 from 2);
+    # 1 s each, judged from 0.7 s in, since a current relay releases about 0.5 s after its heater stops
+    win = {k: (0.2 + 1.0 * (k - 1), 0.2 + 1.0 * k) for k in range(1, N + 1)}
+    turn = []
+    for k, (a, b) in win.items():
+        turn.append({"vector": f"v(i{k},v0)", "from_s": a + 0.7, "to_s": b, "above": 18,
+                     "why": f"heater {k} alone on: its own sensor {k} reads 24 V"})
+        turn += [{"vector": f"v(i{j},v0)", "from_s": a + 0.7, "to_s": b, "below": 5,
+                  "why": f"heater {k} alone on: sensor {j} (another heater's) reads 0"} for j in range(1, N + 1) if j != k]
     return [
+        {"name": "each heater on alone, in turn", "tran": {"step": "0.2m", "stop": 0.2 + 1.0 * N},
+         "bench": bench(set(), windows=win), "expect": turn, "rated": False},
         {"name": "two heaters switched on", "tran": {"step": "0.1m", "stop": 1.5}, "bench": bench({1, 2}),
          "expect": two, "rated": True},
         {"name": "output on, thermostat open", "tran": {"step": "0.1m", "stop": 1.5}, "bench": bench({3}, {3}),
