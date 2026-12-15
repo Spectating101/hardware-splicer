@@ -27,7 +27,7 @@ pathlib.Path("design/value.txt").write_text("42" if "expected 42" in prompt else
 
 def _job(tmp_path):
     job = tmp_path / "job"
-    job.mkdir()
+    job.mkdir(parents=True, exist_ok=True)
     (job / "brief.md").write_text("write 42 into design/value.txt")
     (job / "acceptance.py").write_text(ACCEPT)
     return job
@@ -88,3 +88,80 @@ def test_a_failed_designer_round_preserves_the_previous_design(tmp_path, monkeyp
     crash = ml.command_designer([sys.executable, "-c", "import pathlib, sys; pathlib.Path('design/value.txt').write_text('corrupt'); sys.exit(1)"])
     out = ml.run_loop(job, crash, rounds=1)
     assert not out["ok"] and (job / "design" / "value.txt").read_text() == "7"
+    assert (job / ".rounds" / "round_01_failed" / "value.txt").read_text() == "corrupt"
+
+
+def test_acceptance_rejects_nonzero_exit_nonbool_ok_and_contradictory_failures(tmp_path, monkeypatch):
+    monkeypatch.setattr(ml, "REPO", tmp_path)
+    for script in (
+        'import json, sys; print(json.dumps({"ok": True, "failures": []})); sys.exit(3)',
+        'import json; print(json.dumps({"ok": "false", "failures": []}))',
+        'import json; print(json.dumps({"ok": True, "failures": ["broken"]}))',
+        'import json; print(json.dumps(["not", "an", "object"]))',
+    ):
+        job = _job(tmp_path / str(abs(hash(script))))
+        (job / "acceptance.py").write_text(script)
+        (job / "design").mkdir()
+        res = ml.run_acceptance(job)
+        assert res["ok"] is False and res["failures"]
+
+
+def test_missing_extra_files_raise_immediately(tmp_path, monkeypatch):
+    job = _job(tmp_path)
+    monkeypatch.setattr(ml, "REPO", tmp_path)
+    try:
+        ml._workspace(job, ["missing/parts.lib"])
+    except FileNotFoundError:
+        pass
+    else:
+        raise AssertionError("expected FileNotFoundError for missing extra_files")
+
+
+def test_crash_safe_swap_and_round_snapshots_preserve_design(tmp_path, monkeypatch):
+    job = _job(tmp_path)
+    (job / "design").mkdir()
+    (job / "design" / "value.txt").write_text("7")
+    monkeypatch.setattr(ml, "REPO", tmp_path)
+    orig_rename = Path.rename
+
+    def fail_on_staged_rename(self, target):
+        if self.name == ".design_next":
+            raise OSError("simulated rename failure")
+        return orig_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", fail_on_staged_rename)
+    designer = ml.command_designer([sys.executable, "-c", "import pathlib; pathlib.Path('design/value.txt').write_text('42')"])
+    try:
+        ml.run_loop(job, designer, rounds=1)
+    except OSError:
+        pass
+    assert (job / "design" / "value.txt").read_text() == "7"
+    assert (job / ".rounds" / "round_01" / "value.txt").read_text() == "42"
+
+
+def test_symlinks_are_rejected_and_designer_timeouts_are_logged(tmp_path, monkeypatch):
+    job = _job(tmp_path)
+    (job / "design").mkdir()
+    (job / "design" / "value.txt").write_text("7")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("42")
+    monkeypatch.setattr(ml, "REPO", tmp_path)
+
+    def sym_designer(ws, _prompt):
+        (ws / "design" / "value.txt").unlink()
+        (ws / "design" / "value.txt").symlink_to(outside)
+        return {"ok": True, "seconds": 0, "said": "", "error": None}
+
+    out = ml.run_loop(job, sym_designer, rounds=1)
+    assert not out["ok"] and (job / "design" / "value.txt").read_text() == "7"
+    assert "symlink" in (out["history"][0]["designer_error"] or "")
+
+    slow = ml.command_designer([sys.executable, "-c", "import time; time.sleep(5)"], timeout_s=1)
+    out2 = ml.run_loop(job, slow, rounds=1)
+    assert not out2["ok"] and len(out2["history"]) == 1 and "timed out" in out2["history"][0]["designer_error"]
+
+
+def test_group_failures_keeps_distinct_secondary_slot_numbers():
+    lines = ["slot 3 conflicts with slot 7", "slot 3 conflicts with slot 9"]
+    grouped = ml.group_failures(lines)
+    assert grouped == ["slot N conflicts with slot 7", "slot N conflicts with slot 9"]
