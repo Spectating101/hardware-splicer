@@ -58,6 +58,8 @@ DEFAULT_RULES = {"clearance": 0.15, "track": 0.2, "min_track": 0.2, "via_d": 0.6
 def design_from_json(spec: dict[str, Any]) -> kb.Design:
     for name, path in (spec.get("symbol_libs") or {}).items():
         kb.register_symbol_library(name, path)
+    for name, path in (spec.get("footprint_libs") or {}).items():
+        kb.register_footprint_library(name, path)
     parts = [kb.Part(ref=p["ref"], lib_id=p["lib_id"], value=str(p.get("value", "")), footprint=p.get("footprint", ""),
                      sch_xy=tuple(p.get("sch_xy") or (0, 0)), pcb_xy=tuple(p["pcb_xy"]) if p.get("pcb_xy") else None,
                      pcb_rot=float(p.get("pcb_rot", 0)), fields=dict(p.get("fields") or {}))
@@ -73,7 +75,7 @@ def _lib_tables(out: Path, design: kb.Design) -> None:
     (out / "sym-lib-table").write_text("(sym_lib_table\n  (version 7)\n" + "".join(
         f'  (lib (name "{n}")(type "KiCad")(uri "{kb.library_path(n)}")(options "")(descr ""))\n' for n in syms) + ")\n")
     (out / "fp-lib-table").write_text("(fp_lib_table\n  (version 7)\n" + "".join(
-        f'  (lib (name "{n}")(type "KiCad")(uri "{kb.footprint_dir()}/{n}.pretty")(options "")(descr ""))\n' for n in fps) + ")\n")
+        f'  (lib (name "{n}")(type "KiCad")(uri "{kb.footprint_library_dir(n)}")(options "")(descr ""))\n' for n in fps) + ")\n")
 
 
 def _pcbnew(*args: str) -> str:

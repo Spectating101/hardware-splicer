@@ -81,3 +81,46 @@ def test_bom_coverage_flags_missing_cm5_mezzanine_connector(tmp_path: Path):
     joined = "\n".join(rep["problems"])
     assert "CM5 mezzanine connector" in joined
     assert "BQ25895" in joined
+
+
+def test_cm5_carrier_catches_floating_gpio_vref_missing_5v_pmic_short_and_mono_stereo():
+    parts = {
+        "J9": {"value": "CM5_J1_DF40C_100DS", "footprint": "HS_FieldDeck:Hirose_DF40C-100DS-0.4V_2x50_P0.40mm"},
+        "U4": {"value": "MAX98357A_L", "footprint": "TQFN-16"},
+        "U6": {"value": "MAX98357A_R", "footprint": "TQFN-16"},
+    }
+    nets = {
+        "/V5_SYS": ["J9.77", "J9.79", "J9.81"],  # missing 83, 85, 87
+        "/VDD_3V3": ["J9.84", "J9.86", "U4.4", "U6.4"],  # J9.78 floating; U4/U6 share SD_MODE
+        "/USB_DM": ["J9.99"],  # PMIC_Enable shorted to USB_DM
+    }
+    problems: list[str] = []
+    out: dict = {}
+    bg._check_cm5_carrier("bad_cm5.kicad_sch", parts, nets, problems, out)
+    assert out["cm5_carrier_pinout_ok"] is False
+    assert out["stereo_max98357_ok"] is False
+    joined = "\n".join(problems)
+    assert "GPIO_VREF" in joined
+    assert "83, 85, 87" in joined
+    assert "PMIC_Enable" in joined
+    assert "MAX98357A" in joined
+
+
+def test_cm5_carrier_accepts_valid_pinout_and_distinct_stereo_sd_mode():
+    parts = {
+        "J9": {"value": "CM5_J1_DF40C_100DS", "footprint": "HS_FieldDeck:Hirose_DF40C-100DS-0.4V_2x50_P0.40mm"},
+        "U4": {"value": "MAX98357A_L", "footprint": "TQFN-16"},
+        "U6": {"value": "MAX98357A_R", "footprint": "TQFN-16"},
+    }
+    nets = {
+        "/V5_SYS": ["J9.77", "J9.79", "J9.81", "J9.83", "J9.85", "J9.87"],
+        "/VDD_3V3": ["J9.78", "J9.84", "J9.86"],
+        "/SPK_L_SD": ["U4.4"],
+        "/SPK_R_SD": ["U6.4"],
+    }
+    problems: list[str] = []
+    out: dict = {}
+    bg._check_cm5_carrier("good_cm5.kicad_sch", parts, nets, problems, out)
+    assert out["cm5_carrier_pinout_ok"] is True
+    assert out["stereo_max98357_ok"] is True
+    assert problems == []

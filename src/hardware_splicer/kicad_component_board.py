@@ -93,6 +93,7 @@ def _children(node: list, key: str) -> list[list]:
 
 _LIB_CACHE: dict[str, dict[str, list]] = {}
 _EXTRA_LIBS: dict[str, Path] = {}
+_EXTRA_FP_LIBS: dict[str, Path] = {}
 
 
 def register_symbol_library(name: str, path: Path | str) -> None:
@@ -104,8 +105,20 @@ def register_symbol_library(name: str, path: Path | str) -> None:
     _LIB_CACHE.pop(name, None)
 
 
+def register_footprint_library(name: str, path: Path | str) -> None:
+    """A project's own .pretty footprint library directory, used wherever a footprint names ``name:Footprint``."""
+    path = Path(path).resolve()
+    if not path.is_dir():
+        raise FileNotFoundError(f"footprint library {name}: {path} not found")
+    _EXTRA_FP_LIBS[name] = path
+
+
 def library_path(lib: str) -> Path:
     return _EXTRA_LIBS.get(lib) or symbol_dir() / f"{lib}.kicad_sym"
+
+
+def footprint_library_dir(lib: str) -> Path:
+    return _EXTRA_FP_LIBS.get(lib) or footprint_dir() / f"{lib}.pretty"
 
 
 def _library(lib: str) -> dict[str, list]:
@@ -503,4 +516,5 @@ def pcb_spec(design: Design, readback: Mapping[str, Any], *, outline_mm: Sequenc
                       "rot": part.pcb_rot, "side": part.pcb_side, "uuid": comp.get("uuid", ""), "nets": nets,
                       "board_only": part.board_only})
     return {"outline_mm": list(outline_mm), "rules": dict(rules), "netclasses": list(netclasses), "parts": parts,
-            "tracks": list(tracks), "keepouts": list(keepouts), "footprint_dir": str(footprint_dir())}
+            "tracks": list(tracks), "keepouts": list(keepouts), "footprint_dir": str(footprint_dir()),
+            "footprint_libs": {k: str(v) for k, v in _EXTRA_FP_LIBS.items()}}
