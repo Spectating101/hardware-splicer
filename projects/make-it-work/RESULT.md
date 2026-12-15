@@ -18,8 +18,8 @@ against broken variants of it, each of which the suite catches in the check that
 | Horizontal 3-axis pick-and-place arm (NT$100,000) | 2, then 1 after the labour check was added | both start poses: 6 parts moved in 77 s, 25 mm from the column at worst, torque, bearings, repeatability 0.085 mm | NT$97,670 (parts NT$73,670) | 6 of 6 |
 | Three-pump alternating pressure panel, 3 x 2.2 kW (NT$30,000) | 5, then 3 after the controller input stage was modelled, then 1 after the review | 6/6 closed-loop process scenarios, 4/4 panel scenarios | NT$28,140 incl. tax (parts NT$17,200), 12 months warranty | 10 of 10 |
 | Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added, then 2, 3 (placement) and 3 after two reviews | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$96,912 incl. tax (parts NT$53,897, 64 h), 12 months warranty | 11 of 11, then 7, then 9 |
-| Three-pump panel again, on a Delta PLC in structured text (NT$30,000) | 1 (after a crash in my suite), then 1 after the latched-register check was added, then 1 after the independent review's gaps were added | 13/13 closed-loop process scenarios, 4/4 panel scenarios; Gemini's blind suite fails only on its own 25 s fill allowance, which it ruled is not in the brief. **Fails since 15 Dec: Delta's software takes no structured text for this PLC** (see below) | NT$29,022 incl. tax (parts NT$18,040), 12 months warranty | 6 of 6 |
-| Hydrogen generator control again, on a Delta PLC with an analog module and an operator panel (NT$100,000) | 3 (the first two met a gap in my harness, then a real defect), then 1 after the latched-register check was added, then 2 after the independent review's gaps were added | 23/23 closed-loop process scenarios, 7/7 panel scenarios; 21/21 on Gemini's blind suite. On 15 Dec the DVP was found unable to take the program; redesigned on a Delta AS218RX-A with two AS06XA-A, it passes again, and 21/21 blind | NT$89,072 incl. tax (parts NT$42,830); on the AS218RX-A NT$99,960 (parts NT$59,200, PLC prices unverified) | 12 of 12, plus the latched register |
+| Three-pump panel again, on a Delta PLC in structured text (NT$30,000) | 1 (after a crash in my suite), then 1 after the latched-register check was added, then 1 after the independent review's gaps were added | 13/13 closed-loop process scenarios, 4/4 panel scenarios; Gemini's blind suite fails only on its own 25 s fill allowance, which it ruled is not in the brief. Failed on 15 Dec (Delta's software takes no structured text for the DVP); redesigned on a Delta AS218RX-A it passes again, and the program compiles in ISPSoft V3.25 | NT$29,022 incl. tax on the DVP (parts NT$18,040); on the AS218RX-A priced new NT$36,687 (parts NT$25,340), NT$6,687 over the budget | 6 of 6 |
+| Hydrogen generator control again, on a Delta PLC with an analog module and an operator panel (NT$100,000) | 3 (the first two met a gap in my harness, then a real defect), then 1 after the latched-register check was added, then 2 after the independent review's gaps were added | 23/23 closed-loop process scenarios, 7/7 panel scenarios; 21/21 on Gemini's blind suite. On 15 Dec the DVP was found unable to take the program; redesigned on a Delta AS218RX-A with two AS06XA-A, it passes again, and 21/21 blind; the program compiles in ISPSoft V3.25 | NT$89,072 incl. tax (parts NT$42,830); on the AS218RX-A NT$99,960 (parts NT$59,200, PLC prices unverified) | 12 of 12, plus the latched register |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
 
@@ -428,6 +428,44 @@ is told to submit at zero.
 The run also showed two harness gaps, now fixed: the loop spent eight more turns on a designer whose quota was spent
 (it now stops and still checks the latest design), and it discarded the designer's tool requests and HS's answers
 (they are now kept with the job, in `agent_run/`).
+
+## Getting the two PLC panels running (15 Dec)
+
+The owner's call: get the panels running first, and the client's budget second. The pump panel on the AS218RX-A,
+with the PLC repriced new at NT$12,600, quotes NT$36,687 incl. tax, NT$6,687 over the client's NT$30,000. The
+pump suite now reports the overage (`over_client_budget_ntd`) instead of failing on it; the quote must still be
+priced truthfully, and the brief tells the designer to say by how much and why it is over.
+
+Passing a simulation does not show that Delta's software would take the program, so both programs were loaded into
+Delta's ISPSoft V3.25 (under Wine) on an AS218RX project. Both compile in ISPSoft V3.25 after translation into
+Delta's structured-text dialect. The dialect differs from the IEC form HS simulates in ways Delta's manuals
+document: timers and edge triggers are the Delta Library blocks DFB_TON and DFB_R_TRIG, whose preset is an integer
+in 100 ms steps and which each need a timer device; function-block pins take single operands, with outputs bound
+by `=>`; there are no TIME literals; type conversion, square root, MIN and MAX are not functions in expressions
+(the FLT, INT and FSQR instructions are statements, and MIN and MAX become IF statements); and Delta's INT rounds
+down where IEC's REAL_TO_INT rounds to nearest.
+
+HS now does this translation (`src/hardware_splicer/delta_st.py`). For a Delta AS PLC the suite writes the ISPSoft
+files into the build kit (`plc/delta/`: global and local symbol tables to import, the program body, and loading
+notes) and simulates that translated program, with Delta's blocks and instructions modelled, instead of the IEC
+original. So the program the suite passes is the one the installer loads. Both jobs pass that way: pump 13/13
+process and 4/4 panel scenarios, hydrogen 23/23 and 7/7, and Gemini's blind hydrogen suite 21/21 on the translated
+program. A design that cannot be translated (a MIN or SQRT inside an IF condition, an expansion-module channel with
+no data register given) fails with a message saying what to change.
+
+The translation found three things the IEC simulation could not:
+
+- The hydrogen program's 150 ms low-low level debounce runs as 200 ms on the PLC, since its timers count in 100 ms
+  steps. The suite still passes with 200 ms; the I/O list now says so.
+- Both programs count time by adding 0.02 s a scan, so the PLC must scan every 20 ms exactly. On the AS series that
+  is HWCONFIG's Constant Scan Cycle Time; the pump kit did not mention it and the hydrogen kit named a task setting
+  instead. Both I/O lists now give the setting.
+- The hydrogen settings live in latched D20000-D20025 and its command word in unlatched D0, as its I/O list says;
+  the translation reads each register from the program's declarations, so the loaded program matches the list.
+
+Not yet shown: the program running on a real AS218RX-A; the AS06XA-A modules configured in HWCONFIG with their
+channels mapped to D1010-D1015 and D1020 (the compile used plain data registers); and the operator panel's
+Modbus link.
 
 ## The pump panel on a PLC (14 Dec)
 
