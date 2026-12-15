@@ -39,6 +39,9 @@ static const uint16_t DEFAULT_PROBE_MS         = 800;
 static const uint16_t DEFAULT_DEBOUNCE_MS      = 40;
 static const uint16_t DEFAULT_MIN_OFF_MS       = 500;
 static const uint16_t DEFAULT_STAGGER_MS       = 200;
+// Current seen this long after the output opened means the contactor is welded (the current relay
+// releases within about 0.5 s of the load stopping)
+static const uint16_t WELD_MS                  = 1500;
 
 static const uint16_t EEPROM_MAGIC             = 0x4857; // "HW"
 static const uint8_t  EEPROM_VERSION           = 1;
@@ -165,10 +168,23 @@ static uint8_t dequeueHead() {
   return idx;
 }
 
+static void removeFromQueue(uint8_t idx) {
+  uint8_t kept = 0;
+  uint8_t buf[NUM_HEATERS];
+  for (uint8_t k = 0; k < queueCount; ++k) {
+    uint8_t v = queueBuf[(queueHead + k) % NUM_HEATERS];
+    if (v != idx) buf[kept++] = v;
+  }
+  queueHead = 0;
+  queueCount = kept;
+  for (uint8_t k = 0; k < kept; ++k) queueBuf[k] = buf[k];
+}
+
 static uint8_t countReservedSlots() {
   uint8_t count = 0;
   for (uint8_t i = 0; i < NUM_HEATERS; ++i) {
-    if (state[i] == ST_HEATING || state[i] == ST_RESUMING || state[i] == ST_PROBING) {
+    if (state[i] == ST_HEATING || state[i] == ST_RESUMING || state[i] == ST_PROBING ||
+        (state[i] == ST_FAULT && stableSense[i])) {
       ++count;
     }
   }
@@ -261,7 +277,18 @@ static void updateHeaterStates(unsigned long now) {
     switch (state[i]) {
       case ST_UNPROBED:
       case ST_PAUSED:
-        // Contactor is open; ignore residual/decaying current reading
+        // Contactor is open; a decaying reading is ignored, but current that lasts means a welded contactor
+        if (stableSense[i] && (now - lastOffMs[i]) >= WELD_MS && (now - senseChangedMs[i]) >= WELD_MS) {
+          state[i] = ST_FAULT;
+          stateStartMs[i] = now;
+          removeFromQueue(i);
+          Serial.print(F("FAULT WELD "));
+          Serial.println(i + 1);
+        }
+        break;
+
+      case ST_FAULT:
+        // Cannot be switched off; counted as a slot while it draws so the others are held back
         break;
 
       case ST_PROBING:
@@ -282,7 +309,8 @@ static void updateHeaterStates(unsigned long now) {
 
       case ST_IDLE:
         if (stableSense[i]) {
-          if (countReservedSlots() < cfg.maxActive) {
+          // A heater calling again joins the back of the queue when others are already waiting
+          if (countReservedSlots() < cfg.maxActive && queueCount == 0) {
             state[i] = ST_HEATING;
             stateStartMs[i] = now;
             heatingStartMs[i] = now;
@@ -389,6 +417,7 @@ static void printStatus() {
       case ST_HEATING:  Serial.print('H'); break;
       case ST_PAUSED:   Serial.print('P'); break;
       case ST_RESUMING: Serial.print('R'); break;
+      case ST_FAULT:    Serial.print('F'); break;
     }
   }
   Serial.print(F(" QUEUE"));

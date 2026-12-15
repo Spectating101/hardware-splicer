@@ -31,6 +31,10 @@ I_HEATER = HEATER_W / VOLTS               # 18.2 A rms
 FEED_A = 50.0
 SENSE_DELAY = 0.3
 OVER_LIMIT_S = 1.5
+# two or more over the limit: the current relays need about one sense delay to report a heater that starts
+# by itself (a thermostat closing behind a closed contactor); 4 x 18.2 A = 1.45x the 50 A main breaker for 0.5 s is
+# far inside a C-curve breaker's no-trip region (thermal trip takes minutes there, magnetic needs 5-10x)
+FAR_OVER_S = 0.5
 WAIT_S = 7.0
 TOGGLES_PER_MIN = 12
 LIMIT_GRACE_S = 2.0
@@ -50,6 +54,9 @@ FW_SCENARIOS = [
     {"name": "a paused heater stops calling; the limit goes to one and back", "seconds": 200.0,
      "script": [[100.0, "SET MAX 1"], [160.0, "SET MAX 2"]],
      "demand": [[[1, 40]], [[1.5, 60]], [[5, 1], [20, 0]], [[8, 30]], [[0, 0], [88, 40]], [[0, 0], [85, 40]]]},
+    # heaters 3 and 4 heat first and are satisfied; 1 and 2 then take both places; at 40 s 3 and 4 call again together
+    {"name": "two satisfied heaters call again together while two heat", "seconds": 120.0, "script": [],
+     "demand": [[[12, 60]], [[12.5, 60]], [[0, 6], [40, 20]], [[0.3, 6], [40, 20]], [[0, 0]], [[0, 0]]]},
 ]
 
 
@@ -78,6 +85,7 @@ def replay(run: dict, sc: dict) -> tuple[list[str], dict]:
     idx = [-1] * N
     fails: list[str] = []
     over_since = None
+    far_since = None
     waiting_since = [None] * N
     reported_wait = [False] * N
     worst_over, worst_wait = 0.0, [0.0] * N
@@ -100,8 +108,12 @@ def replay(run: dict, sc: dict) -> tuple[list[str], dict]:
             if call and _level(outs[k], t):
                 heated[k] += GRID
         if n_heat >= limit + 2:
-            fails.append(f"t={t:.1f}s: {n_heat} heaters heat at once (limit {limit})")
-            break
+            far_since = t if far_since is None else far_since
+            if t - far_since > FAR_OVER_S:
+                fails.append(f"t={t:.1f}s: {n_heat} heaters have heated at once for over {FAR_OVER_S:g} s (limit {limit})")
+                break
+        else:
+            far_since = None
         if n_heat > limit:
             over_since = t if over_since is None else over_since
             worst_over = max(worst_over, t - over_since)
@@ -213,11 +225,14 @@ def _pwl(*pairs: tuple[float, float]) -> str:
     return " ".join(out)
 
 
-def bench(on: set[int], thermo_open: set[int] = frozenset(), short_at: float | None = None) -> list[str]:
+def bench(on: set[int], thermo_open: set[int] = frozenset(), short_at: float | None = None,
+          windows: dict[int, tuple[float, float]] | None = None) -> list[str]:
     lines = ["Vsrc lsrc 0 SIN(0 311 60)", "Rsrc lsrc lfeed 0.05", "Vfeed lfeed l 0", "Rn n 0 1m", "Rpe pe 0 1m",
              "Rctl p24 v0 96", "Rv0 v0 0 1meg"]
     for k in range(1, N + 1):
         q = _pwl((0, 0), (0.2, 1)) if k in on else "0 0"
+        if windows and k in windows:
+            q = _pwl((0, 0), (windows[k][0], 1), (windows[k][1], 0))
         th = "0 0" if k in thermo_open else "0 1"
         lines += [f"XQ{k} p24 q{k} q{k}c WORLD_CONTACT", f"Vq{k}c q{k}c 0 PWL({q})", f"Rin{k} i{k} v0 8.2k",
                   f"Vh{k} h{k}l h{k}a 0", f"XT{k} h{k}a h{k}b t{k}c WORLD_CONTACT", f"Vt{k}c t{k}c 0 PWL({th})",
@@ -238,7 +253,18 @@ def circuit_scenarios() -> list[dict]:
     two += [{"vector": f"v(i{k},v0)", "from_s": 0.9, "to_s": 1.5, "below": 5, "why": f"sensor {k} reads 0"}
             for k in (3, 4, 5, 6)]
     two += [{"vector": "v(p24,v0)", "from_s": 0.3, "to_s": 1.5, "above": 21.6, "why": "controller supply holds 24 V"}]
+    # each heater alone in turn: only its own sensor may answer (two heaters on together cannot tell 1 from 2);
+    # 1 s each, judged from 0.7 s in, since a current relay releases about 0.5 s after its heater stops
+    win = {k: (0.2 + 1.0 * (k - 1), 0.2 + 1.0 * k) for k in range(1, N + 1)}
+    turn = []
+    for k, (a, b) in win.items():
+        turn.append({"vector": f"v(i{k},v0)", "from_s": a + 0.7, "to_s": b, "above": 18,
+                     "why": f"heater {k} alone on: its own sensor {k} reads 24 V"})
+        turn += [{"vector": f"v(i{j},v0)", "from_s": a + 0.7, "to_s": b, "below": 5,
+                  "why": f"heater {k} alone on: sensor {j} (another heater's) reads 0"} for j in range(1, N + 1) if j != k]
     return [
+        {"name": "each heater on alone, in turn", "tran": {"step": "0.2m", "stop": 0.2 + 1.0 * N},
+         "bench": bench(set(), windows=win), "expect": turn, "rated": False},
         {"name": "two heaters switched on", "tran": {"step": "0.1m", "stop": 1.5}, "bench": bench({1, 2}),
          "expect": two, "rated": True},
         {"name": "output on, thermostat open", "tran": {"step": "0.1m", "stop": 1.5}, "bench": bench({3}, {3}),
