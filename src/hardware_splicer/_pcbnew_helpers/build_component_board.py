@@ -80,9 +80,11 @@ def _outline(board, spec) -> None:
 
 
 def _footprints(board, spec) -> None:
+    extra_fps = spec.get("footprint_libs") or {}
     for part in spec["parts"]:
         lib, name = part["footprint"].split(":", 1)
-        fp = pcbnew.FootprintLoad(f"{spec['footprint_dir']}/{lib}.pretty", name)
+        lib_dir = extra_fps.get(lib) or f"{spec['footprint_dir']}/{lib}.pretty"
+        fp = pcbnew.FootprintLoad(lib_dir, name)
         if fp is None:
             raise SystemExit(f"footprint not found: {part['footprint']}")
         fp.SetFPID(pcbnew.LIB_ID(lib, name))

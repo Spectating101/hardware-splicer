@@ -1,6 +1,6 @@
 {
   "project": "FieldDeck Fold",
-  "revision": "rev1",
+  "revision": "rev2",
   "benchmark": {
     "name": "DSpi3 / Modu-PI",
     "repo": "https://github.com/borpendy/Dspi3",
@@ -201,7 +201,7 @@
     "boost_efficiency": 0.93,
     "sustained_emulation_load_w": 6.5,
     "estimated_runtime_hours": 2.38,
-    "usb_c_pd_input": "5V / 3A (15W) via HUSB238 + BQ25895 NVDC power-path (simultaneous play + 1.4A battery charge)",
+    "usb_c_pd_input": "5V / 3A (15W) via CH224K + BQ25895 NVDC power-path (simultaneous play + 1.4A battery charge)",
     "rail_tolerance_v": [
       4.75,
       5.25
@@ -330,28 +330,28 @@
       "part": "TI BQ25895RTWR I2C 5A Single-Cell USB Battery Charger & Power-Path IC"
     },
     {
-      "item": "TI TPS61088RHLR High-Current Synchronous 5V Boost Converter IC",
+      "item": "TI TPS61089RNRT Synchronous 5V Boost Converter IC (10A switch, 5V CM5 rail)",
       "maker": "Texas Instruments",
-      "part_number": "TPS61088RHLR",
+      "part_number": "TPS61089RNRT",
       "qty": 1,
       "unit_usd": 1.43,
       "unit_price_ntd": 46,
       "origin": "new",
       "mass_g": 0.2,
-      "source": "https://jlcpcb.com/partdetail/TexasInstruments-TPS61088RHLR/C87357",
-      "part": "TI TPS61088RHLR High-Current Synchronous 5V Boost Converter IC"
+      "source": "https://jlcpcb.com/partdetail/TexasInstruments-TPS61089RNRT/C143579",
+      "part": "TI TPS61089RNRT Synchronous 5V Boost Converter IC (10A switch, 5V CM5 rail)"
     },
     {
-      "item": "Hynetek HUSB238 USB Type-C Power Delivery Sink Controller",
-      "maker": "Hynetek",
-      "part_number": "HUSB238_002DD",
+      "item": "WCH CH224K USB Type-C Power Delivery Sink Controller IC",
+      "maker": "WCH (Nanjing Qinheng)",
+      "part_number": "CH224K",
       "qty": 1,
-      "unit_usd": 0.59,
-      "unit_price_ntd": 19,
+      "unit_usd": 0.42,
+      "unit_price_ntd": 14,
       "origin": "new",
       "mass_g": 0.1,
-      "source": "https://jlcpcb.com/partdetail/Hynetek-HUSB238_002DD/C7471904",
-      "part": "Hynetek HUSB238 USB Type-C Power Delivery Sink Controller"
+      "source": "https://jlcpcb.com/partdetail/WCH_Jiangsu_Qin_Heng-CH224K/C970725",
+      "part": "WCH CH224K USB Type-C Power Delivery Sink Controller IC"
     },
     {
       "item": "Amphenol 100-Pin 0.4mm Board-to-Board Mezzanine Receptacles for CM5 (pair)",
@@ -540,26 +540,26 @@
       "source": "https://jlcpcb.com/partdetail/TexasInstruments-BQ25895RTWR/C80200"
     },
     {
-      "item": "TI TPS61088RHLR High-Current Synchronous 5V Boost Converter IC",
+      "item": "TI TPS61089RNRT Synchronous 5V Boost Converter IC (10A switch, 5V CM5 rail)",
       "maker": "Texas Instruments",
-      "part_number": "TPS61088RHLR",
+      "part_number": "TPS61089RNRT",
       "qty": 1,
       "unit_usd": 1.43,
       "unit_price_ntd": 46,
       "origin": "new",
       "mass_g": 0.2,
-      "source": "https://jlcpcb.com/partdetail/TexasInstruments-TPS61088RHLR/C87357"
+      "source": "https://jlcpcb.com/partdetail/TexasInstruments-TPS61089RNRT/C143579"
     },
     {
-      "item": "Hynetek HUSB238 USB Type-C Power Delivery Sink Controller",
-      "maker": "Hynetek",
-      "part_number": "HUSB238_002DD",
+      "item": "WCH CH224K USB Type-C Power Delivery Sink Controller IC",
+      "maker": "WCH (Nanjing Qinheng)",
+      "part_number": "CH224K",
       "qty": 1,
-      "unit_usd": 0.59,
-      "unit_price_ntd": 19,
+      "unit_usd": 0.42,
+      "unit_price_ntd": 14,
       "origin": "new",
       "mass_g": 0.1,
-      "source": "https://jlcpcb.com/partdetail/Hynetek-HUSB238_002DD/C7471904"
+      "source": "https://jlcpcb.com/partdetail/WCH_Jiangsu_Qin_Heng-CH224K/C970725"
     },
     {
       "item": "Amphenol 100-Pin 0.4mm Board-to-Board Mezzanine Receptacles for CM5 (pair)",
@@ -641,15 +641,15 @@
   ],
   "quote": {
     "currency": "NTD",
-    "parts_ntd": 13331,
+    "parts_ntd": 13326,
     "labour_ntd": 0,
-    "total_ntd": 13331,
+    "total_ntd": 13326,
     "total_usd": 416.51,
     "notes": "Parts-only prototype BOM (Taiwan Ruten + JLCPCB/LCSC listings, 15 Dec 2026); no budget cap applied."
   },
   "summary": {
-    "total_ntd": 13331,
-    "total_usd": 416.51,
+    "total_ntd": 13326,
+    "total_usd": 416.34,
     "total_mass_g": 447.3,
     "salvage_lines": 1
   }

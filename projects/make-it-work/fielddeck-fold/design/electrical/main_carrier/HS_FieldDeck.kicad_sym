@@ -8,9 +8,9 @@
 		(on_board yes)
 		(property "Reference" "J" (at -12.7 66.04 0) (effects (font (size 1.27 1.27))))
 		(property "Value" "CM5_MEZZ_100P" (at 12.7 66.04 0) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "Connector_Samtec:Samtec_SS4-50-3.50-x-D-K-xR_2x50_P0.4mm_Socket" (at 0 -68.58 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Datasheet" "https://datasheets.raspberrypi.com/cm5/cm5-datasheet.pdf" (at 0 -71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Description" "100-pin 0.4 mm mezzanine receptacle for Raspberry Pi CM5" (at 0 -73.66 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "HS_FieldDeck:Hirose_DF40C-100DS-0.4V_2x50_P0.40mm" (at 0 -68.58 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "CM5 Datasheet RP-008180-DS-7" (at 0 -71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "Hirose DF40C-100DS-0.4V(51) / Amphenol 10164227-1001A1RLF 100-pin 0.4 mm CM5 receptacle" (at 0 -73.66 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(symbol "CM5_MEZZ_100P_0_1"
 			(rectangle (start -12.7 64.77) (end 12.7 -64.77) (stroke (width 0.254) (type default)) (fill (type background)))
 		)

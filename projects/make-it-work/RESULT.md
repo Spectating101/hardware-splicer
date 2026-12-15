@@ -20,6 +20,7 @@ against broken variants of it, each of which the suite catches in the check that
 | Alkaline hydrogen generator control and panel (NT$100,000) | 1, then 3 after the 82 °C and input-stage checks were added, then 2, 3 (placement) and 3 after two reviews | 16/16 closed-loop process scenarios, 7/7 panel scenarios | NT$96,912 incl. tax (parts NT$53,897, 64 h), 12 months warranty | 11 of 11, then 7, then 9 |
 | Three-pump panel again, on a Delta PLC in structured text (NT$30,000) | 1 (after a crash in my suite), then 1 after the latched-register check was added, then 1 after the independent review's gaps were added | 13/13 closed-loop process scenarios, 4/4 panel scenarios; Gemini's blind suite fails only on its own 25 s fill allowance, which it ruled is not in the brief. Failed on 15 Dec (Delta's software takes no structured text for the DVP); redesigned on a Delta AS218RX-A it passes again, and the program compiles in ISPSoft V3.25 | NT$29,022 incl. tax on the DVP (parts NT$18,040); on the AS218RX-A priced new NT$36,687 (parts NT$25,340), NT$6,687 over the budget | 6 of 6 |
 | Hydrogen generator control again, on a Delta PLC with an analog module and an operator panel (NT$100,000) | 3 (the first two met a gap in my harness, then a real defect), then 1 after the latched-register check was added, then 2 after the independent review's gaps were added | 23/23 closed-loop process scenarios, 7/7 panel scenarios; 21/21 on Gemini's blind suite. On 15 Dec the DVP was found unable to take the program; redesigned on a Delta AS218RX-A with two AS06XA-A, it passes again, and 21/21 blind; the program compiles in ISPSoft V3.25 | NT$89,072 incl. tax (parts NT$42,830); on the AS218RX-A NT$99,960 (parts NT$59,200, PLC prices unverified) | 12 of 12, plus the latched register |
+| FieldDeck Fold: DIY 3DS-XL dual-screen CM5 clamshell handheld (owner brief, no budget cap) | 2 (rev2 fixed CM5 J1/J2 pinout, exact Hirose DF40C-100DS footprint, split USB buses, stereo MAX98357A bias, component-level SPICE) | 8/8 brief requirements + `buildability_gate`: routed RP2040 control deck (34 parts, 0 DRC/ERC) and CM5 main carrier (53 parts, 982 segs, 235 vias, 0 DRC/ERC, 17-file fab packs), 12-part 0-overlap 0-loose STEP assembly (164 × 94.4 × 24.8 mm, 447.3 g), 0–155° hinge & FPC check, component-level ngspice 1S+PD power sim (4.974–4.997 V, 2.38 h) | NT$13,326 parts (Taiwan Ruten + JLCPCB, salvaged N3DS XL hinge set) | `buildability_gate` + `clamshell_hinge` unit suites |
 
 ## Motor test cabinet (`motor-test-cabinet/`)
 
@@ -570,6 +571,30 @@ What this does not show: as for the pump, the program has not been through ISPSo
 counted per scan, and the touch panel's own screens are not designed or simulated; the module's control
 registers are left at their defaults, which Delta's manual gives as mode 0 (-10 to +10 V) on every input and output
 (CR#2-CR#7), as the simulation assumes; its default averaging over 10 samples is not simulated.
+
+## FieldDeck Fold (`fielddeck-fold/`, 15–16 Dec)
+
+An owner-requested DIY dual-screen clamshell handheld in the 3DS XL envelope (benchmarked read-only against DSpi3,
+which carries no licence): a Raspberry Pi CM5 driving two 5-inch 720×1280 Waveshare MIPI-DSI touch screens, an RP2040
+GP2040-CE controller with dual 3DS slide pads, a 5000 mAh 1S LiPo with CH224K USB-C PD + BQ25895 charger + TPS61089
+5 V boost, stereo MAX98357A Class-D speaker amps + PCM5102A headphone DAC, salvaged New 3DS XL hinge barrels, and a
+3D-printed 1.8 mm PETG/PA12 shell (164.0 × 94.4 × 24.8 mm closed, 447.3 g total, NT$13,326 Taiwan-first parts).
+
+An independent audit of rev1 against the CM5 datasheet (`RP-008180-DS-7`) caught six real hardware defects that the
+structural pass had missed: wrong CM5 J1/J2 pin assignments (including `USB_DM` on `PMIC_Enable` pin 99 and floating
+`GPIO_VREF` pin 78), a stand-in Samtec footprint instead of Hirose `DF40C-100DS-0.4V(51)`, shorted USB-C and RP2040
+USB buses, both `MAX98357A` amps tied to mono-Left, recessed edge connectors/distant decoupling caps, and an ideal
+`tanh()` SPICE deck. Rev2 fixed all six: HS gained custom `footprint_libs` support and a CM5/stereo check in
+`buildability_gate.py`; `main_carrier` now uses exact `DF40C-100DS-0.4V` footprints at 34.00 mm spacing, verified
+CM5 J1/J2 pinout, split USB-C OTG (`J2.105/103`) and RP2040 (`J2.134/136`) buses, resistive Right-channel `~SD_MODE`
+bias (`~1.03 V`), edge-aligned connectors (`elegance: 64.0`), and routes through Copper/FreeRouting 2.2.3 to 0 DRC /
+0 ERC / 0 unconnected with 17-file JLCPCB fab outputs; `power_path.cir` upgraded to explicit switch/diode/LC device
+models (`component_level` fidelity, 4.974–4.997 V across 1S discharge, 4.918 V / 2.43 A USB-C play+charge).
+
+What this does not show: neither PCB has been fabricated, assembled, or brought up on a bench; MIPI-DSI 100-ohm
+differential impedance and 0.15 mm intra-pair skew are not yet tuned on a 4-layer stackup (the current Copper route is
+2-layer); the 35 °C thermal margin (69.6 °C vs 85 °C) is a lumped resistance estimate rather than CFD; and hinge
+friction torque / FPC flex cycle life depend on physical donor barrels and the flex manufacturer's rating.
 
 ## What the simulations do not cover
 

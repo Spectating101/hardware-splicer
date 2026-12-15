@@ -147,6 +147,7 @@ def audit_pcb(pcb_path: Path, sch_path: Path | None = None) -> dict[str, Any]:
             sch_checks["parts"] = len(parts)
             sch_checks["nets"] = len([n for n in nets if not n.startswith("unconnected-(")])
             _check_mcu_bootability(sch_path.name, parts, nets, problems, sch_checks)
+            _check_cm5_carrier(sch_path.name, parts, nets, problems, sch_checks)
         except Exception as exc:
             problems.append(f"{sch_path.name}: netlist readback failed ({exc})")
 
@@ -216,6 +217,57 @@ def _check_mcu_bootability(
     out["rp2040_bootable"] = not boot_issues
     for issue in boot_issues:
         problems.append(f"{sch_name}: {issue}")
+
+
+def _check_cm5_carrier(
+    sch_name: str,
+    parts: dict[str, dict[str, Any]],
+    nets: dict[str, list[str]],
+    problems: list[str],
+    out: dict[str, Any],
+) -> None:
+    """Enforce Raspberry Pi CM5 mezzanine pinout essentials and stereo MAX98357A channel wiring."""
+    j1_refs = [
+        ref for ref, meta in parts.items()
+        if re.search(r"CM5_J1|CM5_MEZZ_J1|CM5.*J1", f"{meta.get('value', '')} {meta.get('footprint', '')}", re.I)
+    ]
+    cm5_issues: list[str] = []
+    for ref in j1_refs:
+        vref_net = _pin_net(nets, ref, "78")
+        v33_net = _pin_net(nets, ref, "84") or _pin_net(nets, ref, "86")
+        if not vref_net:
+            cm5_issues.append(f"{ref}: CM5 GPIO_VREF (pin 78) is unconnected — must tie to CM5_3.3V (84/86) or CM5_1.8V")
+        elif v33_net and vref_net != v33_net and "1V8" not in vref_net.upper() and "3V3" not in vref_net.upper():
+            cm5_issues.append(f"{ref}: CM5 GPIO_VREF (pin 78) is on {vref_net}, expected CM5_3.3V ({v33_net}) or 1.8V")
+
+        missing_5v = [p for p in ("77", "79", "81", "83", "85", "87") if not _pin_net(nets, ref, p)]
+        if missing_5v:
+            cm5_issues.append(f"{ref}: CM5 5V input pin(s) {', '.join(missing_5v)} unconnected (wire all 6 pins 77..87)")
+
+        pmic_en_net = _pin_net(nets, ref, "99")
+        if pmic_en_net and re.search(r"USB|DSI|I2C|I2S", pmic_en_net, re.I):
+            cm5_issues.append(f"{ref}: CM5 PMIC_Enable (pin 99) is shorted to data net {pmic_en_net}")
+
+    if j1_refs:
+        out["cm5_carrier_pinout_ok"] = not cm5_issues
+        for issue in cm5_issues:
+            problems.append(f"{sch_name}: {issue}")
+
+    # Stereo MAX98357A check: two amps on one board must not share identical ~SD_MODE tied straight to VDD (mono-left)
+    max_refs = [
+        ref for ref, meta in parts.items()
+        if re.search(r"MAX98357", f"{meta.get('lib_id', '')} {meta.get('value', '')}", re.I)
+    ]
+    if len(max_refs) >= 2:
+        sd_nets = [_pin_net(nets, r, "4") for r in max_refs]
+        if all(sd_nets) and len(set(sd_nets)) == 1:
+            problems.append(
+                f"{sch_name}: stereo MAX98357A amps ({', '.join(max_refs)}) share identical ~SD_MODE net {sd_nets[0]} "
+                "(both will output the same mono channel; bias Right channel into 0.77-1.40 V)"
+            )
+            out["stereo_max98357_ok"] = False
+        else:
+            out["stereo_max98357_ok"] = True
 
 
 def audit_bom_coverage(design_dir: Path, mj: dict[str, Any]) -> dict[str, Any]:

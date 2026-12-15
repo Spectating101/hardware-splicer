@@ -1,10 +1,13 @@
 {
   "name": "main_carrier",
-  "title": "FieldDeck Fold CM5 Main Carrier (Dual Mezzanine + BQ25895 + TPS61089 + Stereo Audio + Dual DSI)",
+  "title": "FieldDeck Fold CM5 Main Carrier (DF40C-100DS + BQ25895 + TPS61089 + Stereo Audio + Dual DSI)",
   "paper": "A2",
-  "revision": "1",
+  "revision": "2",
   "symbol_libs": {
     "HS_FieldDeck": "projects/make-it-work/fielddeck-fold/design/electrical/main_carrier/HS_FieldDeck.kicad_sym"
+  },
+  "footprint_libs": {
+    "HS_FieldDeck": "projects/make-it-work/fielddeck-fold/design/electrical/main_carrier/HS_FieldDeck.pretty"
   },
   "parts": [
     {
@@ -17,7 +20,7 @@
         40.64
       ],
       "pcb_xy": [
-        108.0,
+        103.8,
         133.0
       ],
       "pcb_rot": 270,
@@ -36,7 +39,7 @@
         40.64
       ],
       "pcb_xy": [
-        121.0,
+        114.5,
         126.0
       ],
       "pcb_rot": 0,
@@ -55,8 +58,8 @@
         50.8
       ],
       "pcb_xy": [
-        134.0,
-        122.0
+        126.0,
+        128.0
       ],
       "pcb_rot": 0,
       "fields": {
@@ -67,20 +70,92 @@
     {
       "ref": "U3",
       "lib_id": "Regulator_Switching:TPS61089",
-      "value": "TPS61088RHLR",
+      "value": "TPS61089RNRT",
       "footprint": "Package_DFN_QFN:Texas_VQFN-RNR0011A-11",
       "sch_xy": [
         177.8,
         50.8
       ],
       "pcb_xy": [
-        153.0,
-        122.0
+        140.0,
+        128.0
       ],
       "pcb_rot": 0,
       "fields": {
         "MPN": "TPS61089RNRT",
         "LCSC": "C143579"
+      }
+    },
+    {
+      "ref": "L1",
+      "lib_id": "Device:L",
+      "value": "1.0uH_6A",
+      "footprint": "Inductor_SMD:L_6.3x6.3_H3",
+      "sch_xy": [
+        152.4,
+        81.28
+      ],
+      "pcb_xy": [
+        126.0,
+        114.0
+      ],
+      "fields": {
+        "LCSC": "C167218"
+      }
+    },
+    {
+      "ref": "L2",
+      "lib_id": "Device:L",
+      "value": "1.0uH_8A",
+      "footprint": "Inductor_SMD:L_6.3x6.3_H3",
+      "sch_xy": [
+        198.12,
+        81.28
+      ],
+      "pcb_xy": [
+        140.0,
+        114.0
+      ],
+      "fields": {
+        "LCSC": "C167218"
+      }
+    },
+    {
+      "ref": "J9",
+      "lib_id": "HS_FieldDeck:CM5_MEZZ_100P",
+      "value": "CM5_J1_DF40C_100DS",
+      "footprint": "HS_FieldDeck:Hirose_DF40C-100DS-0.4V_2x50_P0.40mm",
+      "sch_xy": [
+        304.8,
+        114.3
+      ],
+      "pcb_xy": [
+        173.5,
+        114.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "10164227-1001A1RLF",
+        "LCSC": "C6782225"
+      }
+    },
+    {
+      "ref": "J10",
+      "lib_id": "HS_FieldDeck:CM5_MEZZ_100P",
+      "value": "CM5_J2_DF40C_100DS",
+      "footprint": "HS_FieldDeck:Hirose_DF40C-100DS-0.4V_2x50_P0.40mm",
+      "sch_xy": [
+        365.76,
+        114.3
+      ],
+      "pcb_xy": [
+        173.5,
+        148.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "10164227-1001A1RLF",
+        "LCSC": "C6782225"
       }
     },
     {
@@ -93,8 +168,8 @@
         40.64
       ],
       "pcb_xy": [
-        196.0,
-        114.0
+        206.0,
+        113.0
       ],
       "pcb_rot": 0,
       "fields": {
@@ -112,7 +187,7 @@
         86.36
       ],
       "pcb_xy": [
-        196.0,
+        206.0,
         128.0
       ],
       "pcb_rot": 0,
@@ -131,51 +206,13 @@
         137.16
       ],
       "pcb_xy": [
-        196.0,
-        146.0
+        206.0,
+        147.0
       ],
       "pcb_rot": 0,
       "fields": {
         "MPN": "PCM5102APWR",
         "LCSC": "C107671"
-      }
-    },
-    {
-      "ref": "J9",
-      "lib_id": "HS_FieldDeck:CM5_MEZZ_100P",
-      "value": "CM5_MEZZ_J1_10164227",
-      "footprint": "Connector_Samtec:Samtec_SS4-50-3.50-x-D-K-xR_2x50_P0.4mm_Socket",
-      "sch_xy": [
-        304.8,
-        114.3
-      ],
-      "pcb_xy": [
-        173.0,
-        120.0
-      ],
-      "pcb_rot": 0,
-      "fields": {
-        "MPN": "10164227-1001A1RLF",
-        "LCSC": "C6782225"
-      }
-    },
-    {
-      "ref": "J10",
-      "lib_id": "HS_FieldDeck:CM5_MEZZ_100P",
-      "value": "CM5_MEZZ_J2_10164227",
-      "footprint": "Connector_Samtec:Samtec_SS4-50-3.50-x-D-K-xR_2x50_P0.4mm_Socket",
-      "sch_xy": [
-        365.76,
-        114.3
-      ],
-      "pcb_xy": [
-        173.0,
-        148.0
-      ],
-      "pcb_rot": 0,
-      "fields": {
-        "MPN": "10164227-1001A1RLF",
-        "LCSC": "C6782225"
       }
     },
     {
@@ -188,89 +225,13 @@
         137.16
       ],
       "pcb_xy": [
-        216.0,
+        219.5,
         148.0
       ],
       "pcb_rot": 0,
       "fields": {
         "MPN": "SJ-3523-SMT-TR",
         "LCSC": "C95562"
-      }
-    },
-    {
-      "ref": "J3",
-      "lib_id": "Connector_Generic:Conn_01x22",
-      "value": "DSI0_BOTTOM",
-      "footprint": "Connector_FFC-FPC:Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal",
-      "sch_xy": [
-        40.64,
-        142.24
-      ],
-      "pcb_xy": [
-        138.0,
-        158.0
-      ],
-      "pcb_rot": 0,
-      "fields": {
-        "MPN": "FH12-22S-0.5SH",
-        "LCSC": "C585350"
-      }
-    },
-    {
-      "ref": "J4",
-      "lib_id": "Connector_Generic:Conn_01x22",
-      "value": "DSI1_TOP_HINGE",
-      "footprint": "Connector_FFC-FPC:Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal",
-      "sch_xy": [
-        96.52,
-        142.24
-      ],
-      "pcb_xy": [
-        173.0,
-        158.0
-      ],
-      "pcb_rot": 0,
-      "fields": {
-        "MPN": "FH12-22S-0.5SH",
-        "LCSC": "C585350"
-      }
-    },
-    {
-      "ref": "J5",
-      "lib_id": "Connector_Generic:Conn_01x02",
-      "value": "VBAT_1S",
-      "footprint": "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",
-      "sch_xy": [
-        127.0,
-        111.76
-      ],
-      "pcb_xy": [
-        124.0,
-        144.0
-      ],
-      "pcb_rot": 0,
-      "fields": {
-        "MPN": "B2B-PH-K",
-        "LCSC": "C131337"
-      }
-    },
-    {
-      "ref": "J6",
-      "lib_id": "Connector_Generic:Conn_01x04",
-      "value": "USB_GAMEPAD",
-      "footprint": "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal",
-      "sch_xy": [
-        162.56,
-        111.76
-      ],
-      "pcb_xy": [
-        152.0,
-        144.0
-      ],
-      "pcb_rot": 0,
-      "fields": {
-        "MPN": "SM04B-SRSS-TB",
-        "LCSC": "C160404"
       }
     },
     {
@@ -283,8 +244,8 @@
         40.64
       ],
       "pcb_xy": [
-        214.0,
-        114.0
+        221.0,
+        113.0
       ],
       "pcb_rot": 90,
       "fields": {
@@ -302,7 +263,7 @@
         86.36
       ],
       "pcb_xy": [
-        214.0,
+        221.0,
         128.0
       ],
       "pcb_rot": 90,
@@ -312,37 +273,79 @@
       }
     },
     {
-      "ref": "L1",
-      "lib_id": "Device:L",
-      "value": "1.0uH_6A",
-      "footprint": "Inductor_SMD:L_6.3x6.3_H3",
+      "ref": "J3",
+      "lib_id": "Connector_Generic:Conn_01x22",
+      "value": "DSI0_BOTTOM",
+      "footprint": "Connector_FFC-FPC:Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal",
       "sch_xy": [
-        152.4,
-        81.28
+        40.64,
+        142.24
       ],
       "pcb_xy": [
-        134.0,
-        110.0
+        154.0,
+        161.2
       ],
+      "pcb_rot": 0,
       "fields": {
-        "LCSC": "C167218"
+        "MPN": "FH12-22S-0.5SH",
+        "LCSC": "C585350"
       }
     },
     {
-      "ref": "L2",
-      "lib_id": "Device:L",
-      "value": "1.0uH_8A",
-      "footprint": "Inductor_SMD:L_6.3x6.3_H3",
+      "ref": "J4",
+      "lib_id": "Connector_Generic:Conn_01x22",
+      "value": "DSI1_TOP_HINGE",
+      "footprint": "Connector_FFC-FPC:Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal",
       "sch_xy": [
-        198.12,
-        81.28
+        96.52,
+        142.24
       ],
       "pcb_xy": [
-        153.0,
-        110.0
+        188.0,
+        161.2
       ],
+      "pcb_rot": 0,
       "fields": {
-        "LCSC": "C167218"
+        "MPN": "FH12-22S-0.5SH",
+        "LCSC": "C585350"
+      }
+    },
+    {
+      "ref": "J5",
+      "lib_id": "Connector_Generic:Conn_01x02",
+      "value": "VBAT_1S",
+      "footprint": "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",
+      "sch_xy": [
+        127.0,
+        111.76
+      ],
+      "pcb_xy": [
+        116.0,
+        160.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "B2B-PH-K",
+        "LCSC": "C131337"
+      }
+    },
+    {
+      "ref": "J6",
+      "lib_id": "Connector_Generic:Conn_01x04",
+      "value": "USB_GAMEPAD",
+      "footprint": "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal",
+      "sch_xy": [
+        162.56,
+        111.76
+      ],
+      "pcb_xy": [
+        134.0,
+        161.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "SM04B-SRSS-TB",
+        "LCSC": "C160404"
       }
     },
     {
@@ -400,6 +403,142 @@
         222.0,
         162.0
       ]
+    },
+    {
+      "ref": "C13",
+      "lib_id": "Device:C",
+      "value": "100nF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "sch_xy": [
+        269.24,
+        228.6
+      ],
+      "pcb_xy": [
+        206.0,
+        107.5
+      ],
+      "fields": {
+        "LCSC": "C14663"
+      }
+    },
+    {
+      "ref": "C14",
+      "lib_id": "Device:C",
+      "value": "100nF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "sch_xy": [
+        269.24,
+        203.2
+      ],
+      "pcb_xy": [
+        206.0,
+        122.5
+      ],
+      "fields": {
+        "LCSC": "C14663"
+      }
+    },
+    {
+      "ref": "C10",
+      "lib_id": "Device:C",
+      "value": "2.2uF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "sch_xy": [
+        208.28,
+        228.6
+      ],
+      "pcb_xy": [
+        206.0,
+        141.2
+      ],
+      "fields": {
+        "LCSC": "C23630"
+      }
+    },
+    {
+      "ref": "C11",
+      "lib_id": "Device:C",
+      "value": "2.2uF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "sch_xy": [
+        228.6,
+        228.6
+      ],
+      "pcb_xy": [
+        206.0,
+        152.8
+      ],
+      "fields": {
+        "LCSC": "C23630"
+      }
+    },
+    {
+      "ref": "C12",
+      "lib_id": "Device:C",
+      "value": "2.2uF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "sch_xy": [
+        248.92,
+        228.6
+      ],
+      "pcb_xy": [
+        211.8,
+        141.2
+      ],
+      "fields": {
+        "LCSC": "C23630"
+      }
+    },
+    {
+      "ref": "R15",
+      "lib_id": "Device:R",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "sch_xy": [
+        289.56,
+        203.2
+      ],
+      "pcb_xy": [
+        213.5,
+        118.0
+      ],
+      "fields": {
+        "LCSC": "C25804"
+      }
+    },
+    {
+      "ref": "R16",
+      "lib_id": "Device:R",
+      "value": "220k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "sch_xy": [
+        309.88,
+        203.2
+      ],
+      "pcb_xy": [
+        213.5,
+        126.0
+      ],
+      "fields": {
+        "LCSC": "C25812"
+      }
+    },
+    {
+      "ref": "R17",
+      "lib_id": "Device:R",
+      "value": "100k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "sch_xy": [
+        330.2,
+        203.2
+      ],
+      "pcb_xy": [
+        213.5,
+        131.0
+      ],
+      "fields": {
+        "LCSC": "C25803"
+      }
     },
     {
       "ref": "R1",
@@ -566,6 +705,10 @@
         228.6,
         203.2
       ],
+      "pcb_xy": [
+        211.8,
+        145.5
+      ],
       "fields": {
         "LCSC": "C23179"
       }
@@ -578,6 +721,10 @@
       "sch_xy": [
         248.92,
         203.2
+      ],
+      "pcb_xy": [
+        211.8,
+        149.5
       ],
       "fields": {
         "LCSC": "C23179"
@@ -592,6 +739,10 @@
         127.0,
         203.2
       ],
+      "pcb_xy": [
+        120.5,
+        132.5
+      ],
       "fields": {
         "LCSC": "C45783"
       }
@@ -604,6 +755,10 @@
       "sch_xy": [
         147.32,
         203.2
+      ],
+      "pcb_xy": [
+        140.0,
+        132.5
       ],
       "fields": {
         "LCSC": "C16780"
@@ -618,6 +773,10 @@
         167.64,
         203.2
       ],
+      "pcb_xy": [
+        126.0,
+        133.2
+      ],
       "fields": {
         "LCSC": "C19702"
       }
@@ -630,6 +789,10 @@
       "sch_xy": [
         187.96,
         203.2
+      ],
+      "pcb_xy": [
+        126.0,
+        135.8
       ],
       "fields": {
         "LCSC": "C19666"
@@ -657,6 +820,10 @@
         127.0,
         228.6
       ],
+      "pcb_xy": [
+        132.5,
+        124.5
+      ],
       "fields": {
         "LCSC": "C45783"
       }
@@ -683,6 +850,10 @@
         167.64,
         228.6
       ],
+      "pcb_xy": [
+        140.0,
+        135.5
+      ],
       "fields": {
         "LCSC": "C23630"
       }
@@ -698,71 +869,6 @@
       ],
       "fields": {
         "LCSC": "C57112"
-      }
-    },
-    {
-      "ref": "C10",
-      "lib_id": "Device:C",
-      "value": "2.2uF",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
-      "sch_xy": [
-        208.28,
-        228.6
-      ],
-      "fields": {
-        "LCSC": "C23630"
-      }
-    },
-    {
-      "ref": "C11",
-      "lib_id": "Device:C",
-      "value": "2.2uF",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
-      "sch_xy": [
-        228.6,
-        228.6
-      ],
-      "fields": {
-        "LCSC": "C23630"
-      }
-    },
-    {
-      "ref": "C12",
-      "lib_id": "Device:C",
-      "value": "2.2uF",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
-      "sch_xy": [
-        248.92,
-        228.6
-      ],
-      "fields": {
-        "LCSC": "C23630"
-      }
-    },
-    {
-      "ref": "C13",
-      "lib_id": "Device:C",
-      "value": "100nF",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
-      "sch_xy": [
-        269.24,
-        228.6
-      ],
-      "fields": {
-        "LCSC": "C14663"
-      }
-    },
-    {
-      "ref": "C14",
-      "lib_id": "Device:C",
-      "value": "100nF",
-      "footprint": "Capacitor_SMD:C_0603_1608Metric",
-      "sch_xy": [
-        269.24,
-        203.2
-      ],
-      "fields": {
-        "LCSC": "C14663"
       }
     }
   ],
@@ -804,10 +910,40 @@
       "J9.2",
       "J9.7",
       "J9.8",
-      "J10.1",
-      "J10.2",
+      "J9.13",
+      "J9.14",
+      "J9.22",
+      "J9.23",
+      "J9.32",
+      "J9.33",
+      "J9.42",
+      "J9.43",
+      "J9.52",
+      "J9.53",
+      "J9.98",
       "J10.7",
       "J10.8",
+      "J10.13",
+      "J10.14",
+      "J10.19",
+      "J10.20",
+      "J10.25",
+      "J10.26",
+      "J10.31",
+      "J10.32",
+      "J10.37",
+      "J10.38",
+      "J10.44",
+      "J10.73",
+      "J10.74",
+      "J10.79",
+      "J10.80",
+      "J10.85",
+      "J10.86",
+      "J10.91",
+      "J10.92",
+      "J10.97",
+      "J10.98",
       "R1.2",
       "R2.2",
       "R3.2",
@@ -815,6 +951,7 @@
       "R8.2",
       "R9.2",
       "R11.2",
+      "R17.2",
       "C1.2",
       "C2.2",
       "C3.2",
@@ -846,21 +983,27 @@
       "U1.6",
       "R2.1"
     ],
-    "USB_DP": [
+    "USB_OTG_DP": [
       "J1.A6",
       "J1.B6",
       "U1.4",
       "U2.2",
-      "J6.2",
-      "J9.97"
+      "J10.5"
     ],
-    "USB_DM": [
+    "USB_OTG_DM": [
       "J1.A7",
       "J1.B7",
       "U1.5",
       "U2.3",
+      "J10.3"
+    ],
+    "USB_GAMEPAD_DP": [
+      "J6.2",
+      "J10.34"
+    ],
+    "USB_GAMEPAD_DM": [
       "J6.3",
-      "J9.99"
+      "J10.36"
     ],
     "BQ_PMID": [
       "U2.23",
@@ -953,24 +1096,37 @@
       "J6.1",
       "J9.77",
       "J9.79",
-      "J9.81"
+      "J9.81",
+      "J9.83",
+      "J9.85",
+      "J9.87"
     ],
     "VDD_3V3": [
+      "J9.78",
       "J9.84",
       "J9.86",
       "U1.1",
       "U4.2",
-      "U4.4",
       "U6.2",
-      "U6.4",
       "U5.1",
       "U5.8",
       "U5.17",
       "U5.20",
       "R6.1",
       "R7.1",
+      "R15.1",
+      "R16.1",
       "J3.2",
       "J4.2"
+    ],
+    "SPK_L_SD": [
+      "R15.2",
+      "U4.4"
+    ],
+    "SPK_R_SD": [
+      "R16.2",
+      "R17.1",
+      "U6.4"
     ],
     "I2C_SDA": [
       "U2.6",
@@ -991,19 +1147,19 @@
       "J9.54"
     ],
     "I2S_BCLK": [
-      "J9.39",
+      "J9.49",
       "U4.16",
       "U6.16",
       "U5.13"
     ],
     "I2S_LRCLK": [
-      "J9.37",
+      "J9.26",
       "U4.14",
       "U6.14",
       "U5.15"
     ],
     "I2S_DIN": [
-      "J9.35",
+      "J9.25",
       "U4.1",
       "U6.1",
       "U5.14"
@@ -1056,53 +1212,53 @@
       "R14.2",
       "J2.R"
     ],
-    "DSI0_CK_P": [
-      "J10.31",
-      "J3.8"
-    ],
-    "DSI0_CK_N": [
-      "J10.33",
-      "J3.9"
-    ],
-    "DSI0_D0_P": [
-      "J10.35",
-      "J3.10"
-    ],
     "DSI0_D0_N": [
-      "J10.37",
+      "J10.15",
       "J3.11"
     ],
-    "DSI0_D1_P": [
-      "J10.39",
-      "J3.12"
+    "DSI0_D0_P": [
+      "J10.17",
+      "J3.10"
     ],
     "DSI0_D1_N": [
-      "J10.41",
+      "J10.21",
       "J3.13"
     ],
-    "DSI1_CK_P": [
-      "J10.51",
-      "J4.8"
+    "DSI0_D1_P": [
+      "J10.23",
+      "J3.12"
     ],
-    "DSI1_CK_N": [
-      "J10.53",
-      "J4.9"
+    "DSI0_CK_N": [
+      "J10.27",
+      "J3.9"
     ],
-    "DSI1_D0_P": [
-      "J10.55",
-      "J4.10"
+    "DSI0_CK_P": [
+      "J10.29",
+      "J3.8"
     ],
     "DSI1_D0_N": [
-      "J10.57",
+      "J10.75",
       "J4.11"
     ],
-    "DSI1_D1_P": [
-      "J10.59",
-      "J4.12"
+    "DSI1_D0_P": [
+      "J10.77",
+      "J4.10"
     ],
     "DSI1_D1_N": [
-      "J10.61",
+      "J10.81",
       "J4.13"
+    ],
+    "DSI1_D1_P": [
+      "J10.83",
+      "J4.12"
+    ],
+    "DSI1_CK_N": [
+      "J10.87",
+      "J4.9"
+    ],
+    "DSI1_CK_P": [
+      "J10.89",
+      "J4.8"
     ]
   },
   "unused": [
@@ -1151,8 +1307,6 @@
     "J9.10",
     "J9.11",
     "J9.12",
-    "J9.13",
-    "J9.14",
     "J9.15",
     "J9.16",
     "J9.17",
@@ -1160,35 +1314,27 @@
     "J9.19",
     "J9.20",
     "J9.21",
-    "J9.22",
-    "J9.23",
     "J9.24",
-    "J9.25",
-    "J9.26",
     "J9.27",
     "J9.28",
     "J9.29",
     "J9.30",
     "J9.31",
-    "J9.32",
-    "J9.33",
     "J9.34",
+    "J9.35",
     "J9.36",
+    "J9.37",
     "J9.38",
+    "J9.39",
     "J9.40",
     "J9.41",
-    "J9.42",
-    "J9.43",
     "J9.44",
     "J9.45",
     "J9.46",
     "J9.47",
     "J9.48",
-    "J9.49",
     "J9.50",
     "J9.51",
-    "J9.52",
-    "J9.53",
     "J9.55",
     "J9.57",
     "J9.59",
@@ -1209,12 +1355,8 @@
     "J9.74",
     "J9.75",
     "J9.76",
-    "J9.78",
     "J9.80",
     "J9.82",
-    "J9.83",
-    "J9.85",
-    "J9.87",
     "J9.88",
     "J9.89",
     "J9.90",
@@ -1224,53 +1366,47 @@
     "J9.94",
     "J9.95",
     "J9.96",
-    "J9.98",
+    "J9.97",
+    "J9.99",
     "J9.100",
-    "J10.3",
+    "J10.1",
+    "J10.2",
     "J10.4",
-    "J10.5",
     "J10.6",
     "J10.9",
     "J10.10",
     "J10.11",
     "J10.12",
-    "J10.13",
-    "J10.14",
-    "J10.15",
     "J10.16",
-    "J10.17",
     "J10.18",
-    "J10.19",
-    "J10.20",
-    "J10.21",
     "J10.22",
-    "J10.23",
     "J10.24",
-    "J10.25",
-    "J10.26",
-    "J10.27",
     "J10.28",
-    "J10.29",
     "J10.30",
-    "J10.32",
-    "J10.34",
-    "J10.36",
-    "J10.38",
+    "J10.33",
+    "J10.35",
+    "J10.39",
     "J10.40",
+    "J10.41",
     "J10.42",
     "J10.43",
-    "J10.44",
     "J10.45",
     "J10.46",
     "J10.47",
     "J10.48",
     "J10.49",
     "J10.50",
+    "J10.51",
     "J10.52",
+    "J10.53",
     "J10.54",
+    "J10.55",
     "J10.56",
+    "J10.57",
     "J10.58",
+    "J10.59",
     "J10.60",
+    "J10.61",
     "J10.62",
     "J10.63",
     "J10.64",
@@ -1282,32 +1418,16 @@
     "J10.70",
     "J10.71",
     "J10.72",
-    "J10.73",
-    "J10.74",
-    "J10.75",
     "J10.76",
-    "J10.77",
     "J10.78",
-    "J10.79",
-    "J10.80",
-    "J10.81",
     "J10.82",
-    "J10.83",
     "J10.84",
-    "J10.85",
-    "J10.86",
-    "J10.87",
     "J10.88",
-    "J10.89",
     "J10.90",
-    "J10.91",
-    "J10.92",
     "J10.93",
     "J10.94",
     "J10.95",
     "J10.96",
-    "J10.97",
-    "J10.98",
     "J10.99",
     "J10.100"
   ],
@@ -1359,20 +1479,20 @@
         "net": "V5_SYS",
         "layer": "F.Cu",
         "rect": [
-          151.0,
-          118.0,
-          178.0,
-          126.0
+          138.0,
+          110.0,
+          185.0,
+          118.0
         ]
       },
       {
         "net": "VBAT",
         "layer": "F.Cu",
         "rect": [
-          122.0,
-          120.0,
-          138.0,
-          146.0
+          114.0,
+          128.0,
+          128.0,
+          160.0
         ]
       }
     ],
@@ -1442,27 +1562,6 @@
       ],
       "R12": [
         "U3"
-      ],
-      "C10": [
-        "U5"
-      ],
-      "C11": [
-        "U5"
-      ],
-      "C12": [
-        "U5"
-      ],
-      "R13": [
-        "U5"
-      ],
-      "R14": [
-        "U5"
-      ],
-      "C13": [
-        "U4"
-      ],
-      "C14": [
-        "U6"
       ]
     }
   }

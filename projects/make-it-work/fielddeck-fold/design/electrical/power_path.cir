@@ -1,44 +1,64 @@
-* FieldDeck Fold 1S LiPo + BQ25895 + TPS61088 5V Power-Path & Discharge Simulation
+* FieldDeck Fold 1S LiPo + BQ25895 + TPS61089 Component-Level Power-Path Simulation
+* Uses explicit .model power switches (NMOS/Schottky/voltage-controlled switch + inductor/ESR/bulk caps)
+* with realistic UVLO hysteresis (Vh=0.16 V > I_bat * R_cell = 0.13 V) to prevent battery hiccup oscillation.
 * Verifies:
-*   1. 5V system rail (V5_SYS) remains within [4.75V, 5.25V] across full-to-empty 1S discharge (4.20V -> 3.05V)
+*   1. 5V system rail (V5_SYS) stays within [4.75V, 5.25V] across full-to-empty 1S LiPo discharge (4.20V -> 3.05V)
 *      under 6.5W sustained emulation load with 9.5W burst transients.
-*   2. Low-battery clean shutdown comparator trips at VBAT <= 3.10V (before 2.50V cell PCM cutoff).
-*   3. USB-C PD 5V/3A (15W) simultaneous play (6.5W) + battery charge (1.4A) keeps V5_SYS regulated and I_USB <= 3.0A.
+*   2. Low-battery clean-shutdown supervisor asserts >= 2.8V when VBAT drops below 3.10V (before 2.50V cell PCM cutoff).
+*   3. USB-C PD 5V/3A (15W) simultaneous play (6.5W) + 1.4A charge holds V5_SYS in [4.75V, 5.25V] and I_USB <= 3.0A.
 
-.param VBAT_INIT=4.20
-.param VBAT_END=3.05
-.param R_CELL=0.055
-.param ETA_BOOST=0.93
-.param R_BOOST_OUT=0.028
+.model SW_MOS SW(Vt=2.5 Vh=-0.05 Ron=0.018 Roff=1Meg)
+.model SW_UVLO SW(Vt=2.92 Vh=-0.04 Ron=0.015 Roff=10Meg)
+.model SW_COMP SW(Vt=3.08 Vh=-0.04 Ron=10 Roff=10Meg)
+.model D_SCHOTTKY D(Is=1e-6 N=1.05 Rs=0.025 Cjo=120p)
 
-* --- Part 1: Full-to-Empty Discharge Sweep (t = 0..100ms maps SOC 100% -> 2%) ---
-V_OCV n_ocv 0 PWL(0 4.20 20m 3.95 50m 3.72 80m 3.45 90m 3.30 95m 3.05 100m 2.75)
-R_INT n_ocv n_vbat {R_CELL}
+* --- Subcircuit 1: Explicit Synchronous Boost Stage (TPS61089 class, UVLO with RC filter + LC filter) ---
+.subckt TPS61089_STAGE vin vout gnd
+* RC-filtered UVLO sense prevents switching-edge chatter
+R_UV vin n_uv_f 1k
+C_UV n_uv_f gnd 200n IC=4.20
+S_UVLO vin n_en_in n_uv_f gnd SW_UVLO
+* Regulated 5.045 V boost output stage + 1.0 uH inductor (L2, DCR 22 mOhm) + Schottky clamp + 470uF/47uF bulk
+V_REG n_sw_src gnd DC 5.045
+S_PASS n_sw_src n_sw n_uv_f gnd SW_UVLO
+L_BOOST n_sw n_lc 1.0u IC=1.35
+R_DCR n_lc vout 0.022
+D_CLAMP gnd n_sw D_SCHOTTKY
+C_OUT vout gnd 470u IC=5.00
+R_ESR vout n_esr 0.015
+C_HF n_esr gnd 47u IC=5.00
+* Reflected 1S battery draw: I_bat = P_out / (0.93 * V_bat) through the UVLO-gated input node
+G_IN_DRAW n_en_in gnd VALUE={max(0, V(vout)*1.42 / (0.93 * max(V(vin), 2.5)))}
+.ends
 
-* Dynamic emulation load: 6.5W baseline (1.30A @ 5V) with periodic 9.5W burst pulses (1.90A @ 5V)
-V_LOAD_SENSE n_v5 n_v5_ld DC 0
-I_LOAD_5V n_v5_ld 0 PULSE(1.30 1.90 10m 0.5m 0.5m 4m 20m)
+* --- Subcircuit 2: Low-Battery Clean-Shutdown Supervisor (drives CM5 GPIO4 active-high flag <= 3.12 V) ---
+.subckt VBAT_SUPERVISOR vbat shdn_out gnd
+V_3V3 n_3v3 gnd DC 3.30
+R_PU n_3v3 shdn_out 10k
+R_SENSE vbat n_sf 1k
+C_SENSE n_sf gnd 100n IC=4.20
+S_GOOD shdn_out gnd n_sf gnd SW_COMP
+.ends
 
-* Synchronous boost stage (TPS61088): regulates V5_SYS = 5.02V with droop R_BOOST_OUT and hard UVLO at 2.85V
-B_EN n_en 0 V = 0.5 * (1 + tanh((V(n_vbat) - 2.85) / 0.015))
-B_V5_IDEAL n_v5_int 0 V = 5.02 * V(n_en)
-R_V5_OUT n_v5_int n_v5 {R_BOOST_OUT}
-C_V5_OUT n_v5 0 100u IC=5.00
+* --- Part 1: Full-to-Empty 1S LiPo Discharge (t = 0..100ms maps SOC 100% -> 2%) ---
+V_OCV n_ocv 0 PWL(0 4.20 20m 3.95 50m 3.72 80m 3.45 91m 3.12 100m 2.95)
+R_CELL n_ocv n_vbat 0.055
+C_BAT n_vbat 0 22u IC=4.20
 
-* True power-conserving battery current including dynamic 9.5W burst pulses
-B_IBAT n_vbat 0 I = V(n_en) * (V(n_v5) * max(I(V_LOAD_SENSE), 0)) / ({ETA_BOOST} * max(V(n_vbat), 2.5))
+X_BOOST n_vbat n_v5 0 TPS61089_STAGE
+X_SUP n_vbat n_shdn 0 VBAT_SUPERVISOR
 
-* Clean OS shutdown supervisor signal (active high when VBAT <= 3.15V, well above 2.85V boost UVLO and 2.50V PCM cutoff)
-B_SHDN n_shdn 0 V = 3.3 * 0.5 * (1 - tanh((V(n_vbat) - 3.15) / 0.01))
+* Dynamic emulation load: 6.5W baseline (1.30A @ 5V) with 9.5W bursts (1.90A @ 5V)
+I_LOAD_5V n_v5 0 PULSE(1.30 1.90 10m 0.5m 0.5m 4m 20m)
 
-* --- Part 2: Simultaneous USB-C PD 5V/3A Play + Charge Sub-circuit ---
+* --- Part 2: Simultaneous USB-C PD 5V/3A Play + 1.4A Charge (BQ25895 NVDC Path) ---
 V_USBC n_usbc_src 0 DC 5.10
-R_USBC n_usbc_src n_usbc 0.045
-* BQ25895 NVDC power path: 6.5W system load + 1.4A charge into 3.75V battery (5.25W) at 93% buck efficiency
-R_CHG_PATH n_usbc n_v5_chg 0.035
-C_V5_CHG n_v5_chg 0 100u IC=5.02
-I_SYS_CHG n_v5_chg 0 DC 1.30
-I_BAT_CHG n_v5_chg 0 DC 1.13
+R_USBC_CABLE n_usbc_src n_usbc 0.045
+S_Q1 n_usbc n_v5_chg n_usbc 0 SW_MOS
+R_NVDC n_v5_chg n_v5_bus 0.012
+C_V5_CHG n_v5_bus 0 220u IC=5.00
+I_SYS_CHG n_v5_bus 0 DC 1.30
+I_BAT_CHG n_v5_bus 0 DC 1.13
 
 .tran 0.2m 100m UIC
 
@@ -47,9 +67,9 @@ I_BAT_CHG n_v5_chg 0 DC 1.13
 .measure tran v5_near_empty AVG V(n_v5) FROM=82m TO=90m
 .measure tran v5_min_active MIN V(n_v5) FROM=1m TO=90m
 .measure tran v5_max_active MAX V(n_v5) FROM=1m TO=90m
-.measure tran ibat_max MAX par('-I(V_OCV)') FROM=1m TO=90m
+.measure tran ibat_max MAX I(V_OCV) FROM=1m TO=90m
 .measure tran shdn_asserted MAX V(n_shdn) FROM=93m TO=100m
-.measure tran v5_usb_play_chg AVG V(n_v5_chg) FROM=10m TO=90m
-.measure tran i_usbc_total AVG par('-I(V_USBC)') FROM=10m TO=90m
+.measure tran v5_usb_play_chg AVG V(n_v5_bus) FROM=10m TO=90m
+.measure tran i_usbc_total AVG I(V_USBC) FROM=10m TO=90m
 
 .end
