@@ -1,0 +1,835 @@
+"""Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job,
+self-tested acceptance suite, and live tool-using agent build run.
+
+Workflow (authority is never implicitly upgraded — every generated design is judged only by
+deterministic HS checkers and physical build remains unverified until bench-tested):
+
+  1. ``scope_prompt``: detect domains, extract explicit numeric constraints (separating prompt-stated
+     from defaulted values), and query ``hs_junk_lookup`` for salvage-first donor candidates.
+  2. ``scaffold_job``: write ``job_spec.json``, ``brief.md``, and a real executable ``acceptance.py``
+     composed from HS's deterministic modules (``buildability_gate``, ``clamshell_hinge``, ``ngspice``,
+     ``step_fit``, BOM/salvage rules), then run ``verify_suite_catches_faults`` to prove the suite
+     passes a reference candidate and rejects planted faults before any designer runs.
+  3. ``run_orchestrated_job``: drive ``machine_agent_loop.run_agent_loop`` (with live ``hs_tool``
+     access to HS's engineering toolbelt and optional adversarial ``ask_judge``), followed by a final
+     ``buildability_gate.audit_design`` pass.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any, Callable
+
+from . import buildability_gate, clamshell_hinge, engineering_toolbelt as tb
+from .state_paths import repo_root
+
+SCHEMA = "hardware_splicer.prompt_to_job.v1"
+
+_DOMAIN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("power_battery", re.compile(r"\b(battery|lipo|18650|usb[- ]?c|pd\b|charger|boost|buck|5\s*v|12\s*v|24\s*v|power|ups)\b", re.I)),
+    ("thermal", re.compile(r"\b(heat|thermal|cool|fan|blower|heatsink|throttl|\d+\s*°?\s*c\b|ambient)\b", re.I)),
+    ("clamshell_hinge", re.compile(r"\b(clamshell|foldable|hinge|3ds|flip|lid)\b", re.I)),
+    ("mcad_enclosure", re.compile(r"\b(enclosure|case|shell|housing|3d[- ]?print|cad|step|stl|pocket|handheld|clamshell|frame|mount)\b", re.I)),
+    ("ecad_pcb", re.compile(r"\b(pcb|carrier|board|kicad|schematic|gerber|mcu|rp2040|esp32|stm32|cm5|sensor\s+node)\b", re.I)),
+    ("mcu_rp2040", re.compile(r"\b(rp2040|gp2040|pico)\b", re.I)),
+    ("cm5_carrier", re.compile(r"\b(cm5|compute\s+module\s*5)\b", re.I)),
+    ("audio_stereo", re.compile(r"\b(speaker|stereo|audio|headphone|dac|i2s|max98357|pcm5102)\b", re.I)),
+    ("plc_st", re.compile(r"\b(plc|delta|as218|dvp|ispsoft|structured\s*text|iec\s*61131|hmi)\b", re.I)),
+    ("industrial_panel", re.compile(r"\b(panel|contactor|breaker|220\s*v|380\s*v|three[- ]?phase|e[- ]?stop|pump|heater|motor)\b", re.I)),
+)
+
+_JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("battery_cells", re.compile(r"\b(battery|lipo|18650|portable|handheld|ups)\b", re.I)),
+    ("charger_5v", re.compile(r"\b(usb[- ]?c|charger|5\s*v|handheld|sensor|esp32|rp2040)\b", re.I)),
+    ("display", re.compile(r"\b(display|screen|lcd|oled|touch|handheld|clamshell|hmi)\b", re.I)),
+    ("cooling_blower", re.compile(r"\b(fan|blower|cool|thermal|heat|cm5|reflow|cabinet)\b", re.I)),
+    ("speaker_mic", re.compile(r"\b(speaker|audio|stereo|sound|voice)\b", re.I)),
+    ("linux_host", re.compile(r"\b(linux|cm5|raspberry|homelab|server|edge)\b", re.I)),
+    ("wifi_compute", re.compile(r"\b(wifi|wi-fi|esp32|iot|sensor\s+node|wireless)\b", re.I)),
+    ("stepper_linear", re.compile(r"\b(stepper|gantry|plotter|cnc|3d[- ]?print|linear|axis|rail)\b", re.I)),
+    ("drive_motors", re.compile(r"\b(motor|rover|robot|wheel|drive)\b", re.I)),
+    ("high_current_dc_12v", re.compile(r"\b(12\s*v|psu|bench|cabinet)\b", re.I)),
+    ("high_current_dc_24v", re.compile(r"\b(24\s*v|industrial|plc|panel|printer)\b", re.I)),
+    ("pump", re.compile(r"\b(pump|water|pressure|irrigation|fluid)\b", re.I)),
+    ("camera", re.compile(r"\b(camera|vision|inspect|nozzle)\b", re.I)),
+    ("aluminum_frame", re.compile(r"\b(frame|extrusion|gantry|cnc|plotter|rack)\b", re.I)),
+)
+
+
+def _slug(text: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return (s[:42].rstrip("-") or "hs-job")
+
+
+def _extract_constraints(
+    prompt: str,
+    domains: list[str],
+    budget_ntd: float | None = None,
+    budget_usd: float | None = None,
+) -> dict[str, Any]:
+    """Deterministically parse numeric constraints from prompt text; mark defaulted values explicitly."""
+    c: dict[str, Any] = {}
+
+    if budget_ntd is not None:
+        c["budget_ntd"] = {"value": float(budget_ntd), "source": "argument"}
+    elif m := re.search(r"(?:NT\$|TWD\s*)([\d,]+(?:\.\d+)?)", prompt, re.I):
+        c["budget_ntd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
+
+    if budget_usd is not None:
+        c["budget_usd"] = {"value": float(budget_usd), "source": "argument"}
+    elif m := re.search(r"(?:US\$|\$\s*)([\d,]+(?:\.\d+)?)", prompt, re.I):
+        c["budget_usd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
+
+    # Supply rail voltage & load power
+    if m := re.search(r"\b(3\.3|5|12|24|48)\s*V\b", prompt, re.I):
+        v_nom = float(m.group(1))
+        c["rail_v"] = {"value": v_nom, "source": "prompt"}
+    elif "power_battery" in domains:
+        c["rail_v"] = {"value": 5.0, "source": "default"}
+
+    if m := re.search(r"(\d+(?:\.\d+)?)\s*A\b", prompt):
+        c["load_a"] = {"value": float(m.group(1)), "source": "prompt"}
+    elif "power_battery" in domains:
+        c["load_a"] = {"value": 1.0, "source": "default"}
+
+    if m := re.search(r"(\d+(?:\.\d+)?)\s*W\b", prompt):
+        c["load_w"] = {"value": float(m.group(1)), "source": "prompt"}
+    elif "rail_v" in c and "load_a" in c:
+        c["load_w"] = {"value": round(c["rail_v"]["value"] * c["load_a"]["value"], 2), "source": "derived"}
+
+    if m := re.search(r"(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h\b)", prompt, re.I):
+        c["min_runtime_h"] = {"value": float(m.group(1)), "source": "prompt"}
+    elif "power_battery" in domains and re.search(r"\b(battery|lipo|18650|portable|handheld|ups)\b", prompt, re.I):
+        c["min_runtime_h"] = {"value": 2.0, "source": "default"}
+
+    if m := re.search(r"(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*mm", prompt, re.I):
+        dims = sorted([float(m.group(1)), float(m.group(2)), float(m.group(3))], reverse=True)
+        c["max_dims_mm"] = {"value": dims, "source": "prompt"}
+    elif "mcad_enclosure" in domains:
+        c["max_dims_mm"] = {"value": [165.0, 95.0, 35.0], "source": "default"}
+
+    if m := re.search(r"(\d+(?:\.\d+)?)\s*g\b", prompt, re.I):
+        c["max_mass_g"] = {"value": float(m.group(1)), "source": "prompt"}
+    elif "mcad_enclosure" in domains:
+        c["max_mass_g"] = {"value": 500.0, "source": "default"}
+
+    if m := re.search(r"(\d+(?:\.\d+)?)\s*°?\s*C\b", prompt):
+        val = float(m.group(1))
+        if 15.0 <= val <= 60.0:
+            c["ambient_c"] = {"value": val, "source": "prompt"}
+    if "thermal" in domains and "ambient_c" not in c:
+        c["ambient_c"] = {"value": 35.0, "source": "default"}
+    if "thermal" in domains:
+        c["max_temp_c"] = {"value": 85.0, "source": "default"}
+
+    if "clamshell_hinge" in domains:
+        m = re.search(r"(\d{3})\s*(?:deg|°)", prompt, re.I)
+        c["min_open_deg"] = {"value": float(m.group(1)) if m else 150.0, "source": "prompt" if m else "default"}
+
+    return c
+
+
+def scope_prompt(
+    prompt: str,
+    *,
+    budget_ntd: float | None = None,
+    budget_usd: float | None = None,
+) -> dict[str, Any]:
+    """Analyse a plain-English hardware goal into HS domains, constraints, salvage donors, and checks."""
+    text = prompt.strip()
+    if not text:
+        raise ValueError("prompt must not be empty")
+
+    domains = [name for name, pat in _DOMAIN_PATTERNS if pat.search(text)]
+    if not domains:
+        domains = ["power_battery", "mcad_enclosure"]
+
+    constraints = _extract_constraints(text, domains, budget_ntd=budget_ntd, budget_usd=budget_usd)
+
+    needs = [cap for cap, pat in _JUNK_CAPABILITY_RULES if pat.search(text)]
+    salvage_donors: list[dict[str, Any]] = []
+    if needs:
+        env = tb.call("hs_junk_lookup", {"needs": needs[:6]})
+        res_data = env.get("result")
+        if env.get("ok") and isinstance(res_data, dict):
+            for hit in (res_data.get("matches") or res_data.get("donors") or [])[:5]:
+                salvage_donors.append(hit)
+            if not salvage_donors and env.get("summary"):
+                salvage_donors.append({"summary": env["summary"], "needs": needs[:6]})
+
+    checks = ["BOM sourcing (maker, part_number, price, URL) & salvage-first rationale"]
+    if "budget_ntd" in constraints or "budget_usd" in constraints:
+        checks.append("Strict BOM budget ceiling")
+    if "power_battery" in domains:
+        checks.append("ngspice power-path regulation (+/-5% rail tolerance) + SPICE fidelity classification")
+        if "min_runtime_h" in constraints:
+            checks.append(f"Battery usable-energy runtime >= {constraints['min_runtime_h']['value']} h")
+    if "thermal" in domains:
+        checks.append(
+            f"Thermal envelope < {constraints['max_temp_c']['value']} C at {constraints['ambient_c']['value']} C ambient"
+        )
+    if "mcad_enclosure" in domains:
+        checks.append("Enclosure dimensions, >= 1.5 mm print wall, mass ceiling, and step_fit 0-overlap / 0-loose check")
+    if "clamshell_hinge" in domains:
+        checks.append(f"clamshell_hinge swing >= {constraints['min_open_deg']['value']} deg & rolled FPC bend/slot check")
+    if any(d in domains for d in ("ecad_pcb", "mcu_rp2040", "cm5_carrier")):
+        checks.append("buildability_gate ECAD check (routed copper, 0 DRC/ERC/unconnected, MCU/CM5 boot & BOM coverage)")
+
+    return {
+        "schema": SCHEMA,
+        "prompt": text,
+        "slug": _slug(text),
+        "domains": domains,
+        "constraints": constraints,
+        "salvage_needs": needs[:6],
+        "salvage_donors": salvage_donors,
+        "checks": checks,
+        "recommended_tools": [
+            "hs_junk_lookup",
+            "hs_bom_check",
+            "hs_price_parts",
+            "hs_identify_part",
+            "hs_buildability_gate",
+            *(["hs_clamshell_hinge"] if "clamshell_hinge" in domains else []),
+            *(["hs_step_fit"] if "mcad_enclosure" in domains else []),
+            *(["hs_energy_budget"] if "power_battery" in domains else []),
+        ],
+    }
+
+
+def _render_brief(scope: dict[str, Any], title: str) -> str:
+    c = scope["constraints"]
+    lines = [
+        f"# Job: {title}",
+        "",
+        f"Owner request: {scope['prompt']}",
+        "",
+        "## Strategy (Salvage First)",
+        "Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, "
+        "(2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. "
+        "Every BOM line must cite a real maker, part number, price, and shop URL (or `donor:<device>` for salvaged parts). "
+        "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`.",
+        "",
+    ]
+    if scope["salvage_donors"]:
+        lines.append("Suggested salvage donors from `hs_junk_lookup`:")
+        for d in scope["salvage_donors"][:4]:
+            if isinstance(d, dict) and d.get("donor"):
+                lines.append(f"- **{d.get('donor')}**: {', '.join(d.get('provides') or d.get('matched') or [])}")
+            else:
+                lines.append(f"- {json.dumps(d, ensure_ascii=False)[:180]}")
+        lines.append("")
+
+    lines.append("## Verifiable Requirements (checked by `acceptance.py`)")
+    idx = 1
+    if "budget_ntd" in c:
+        lines.append(f"{idx}. **Budget:** Total BOM cost <= NT${c['budget_ntd']['value']:,.0f} ({c['budget_ntd']['source']}).")
+        idx += 1
+    if "budget_usd" in c:
+        lines.append(f"{idx}. **Budget:** Total BOM cost <= US${c['budget_usd']['value']:,.2f} ({c['budget_usd']['source']}).")
+        idx += 1
+    if "power_battery" in scope["domains"]:
+        v_nom = c["rail_v"]["value"]
+        lines.append(
+            f"{idx}. **Power Path (`electrical/power_path.cir`):** ngspice simulation proving main rail stays within "
+            f"{v_nom * 0.95:.2f} V .. {v_nom * 1.05:.2f} V (nominal {v_nom:g} V, load {c.get('load_w', {}).get('value', 5.0):g} W). "
+            "Export `.measure tran vout_min MIN ...` and `.measure tran vout_max MAX ...`."
+        )
+        idx += 1
+        if "min_runtime_h" in c:
+            lines.append(
+                f"{idx}. **Battery Runtime:** `power_budget` in `machine.json` gives runtime >= "
+                f"{c['min_runtime_h']['value']:g} h (`usable_energy_wh * boost_efficiency / sustained_load_w`)."
+            )
+            idx += 1
+    if "thermal" in scope["domains"]:
+        lines.append(
+            f"{idx}. **Thermal:** At {c['ambient_c']['value']:g} C ambient, `ambient_c + sustained_power_w * effective_r_th_ja_k_per_w` "
+            f"< {c['max_temp_c']['value']:g} C."
+        )
+        idx += 1
+    if "mcad_enclosure" in scope["domains"]:
+        d = c["max_dims_mm"]["value"]
+        lines.append(
+            f"{idx}. **Enclosure & Fit:** Closed dimensions <= {d[0]:g} x {d[1]:g} x {d[2]:g} mm, wall >= 1.5 mm, "
+            f"mass <= {c['max_mass_g']['value']:g} g. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts."
+        )
+        idx += 1
+    if "clamshell_hinge" in scope["domains"]:
+        lines.append(
+            f"{idx}. **Clamshell Hinge:** `hinge.spec` in `machine.json` passes `clamshell_hinge` from 0 to >= "
+            f"{c['min_open_deg']['value']:g} deg with 0 overlap and valid rolling-loop FPC bend radius."
+        )
+        idx += 1
+    if any(d in scope["domains"] for d in ("ecad_pcb", "mcu_rp2040", "cm5_carrier")):
+        lines.append(
+            f"{idx}. **ECAD Buildability:** Any `.kicad_pcb` / `.kicad_sch` under `design/electrical/` passes "
+            "`buildability_gate` (routed copper segments, 0 DRC/ERC/unconnected, MCU/CM5 boot & BOM-to-schematic coverage)."
+        )
+        idx += 1
+
+    lines.extend([
+        "",
+        "## Deliverables under `design/`",
+        "- `design/machine.json`: `bom` (or `bom_lines`), `salvage_rejected_because` (if no salvaged line), `power_budget`, `thermal`, `enclosure`, `hinge` as applicable.",
+        *(["- `design/electrical/power_path.cir`: ngspice power simulation deck with `vout_min` / `vout_max` measurements."] if "power_battery" in scope["domains"] else []),
+        "- `design/assembly.md`: step-by-step assembly, wiring, and first power-up notes.",
+        "- `design/test_procedure.md`: first-unit bench measurements and pass thresholds.",
+        "",
+        "## HS Tools Available Inside the Loop",
+        "You can call HS deterministic tools directly via `requests/NNN.json` using `{\"tool\": \"hs_tool\", \"name\": \"...\", \"args\": {...}}`:",
+        ", ".join(f"`{t}`" for t in scope["recommended_tools"]),
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def _render_acceptance_py(job_spec: dict[str, Any]) -> str:
+    spec_literal = json.dumps(job_spec, indent=2, ensure_ascii=False)
+    return f'''"""Auto-generated HS acceptance suite (composed from deterministic HS gates).
+
+    PYTHONPATH=src python acceptance.py <design_dir>
+
+Prints JSON {{"ok", "failures", "report"}} and exits 0 only when ok is True.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+SPEC: dict[str, Any] = {spec_literal}
+
+# Locate repository src/ cleanly whether run inside the repo or from ~/.cache/hs-agent-jobs/
+def _find_src() -> Path | None:
+    here = Path(__file__).resolve()
+    for p in here.parents:
+        if (p / "src" / "hardware_splicer").is_dir():
+            return p / "src"
+    for cand in (
+        Path("/home/phyrexian/.cache/hs-ui-packaging-20261214/src"),
+        Path("/home/phyrexian/.cache/hs-machine-loop-20261213/src"),
+        Path("/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/src"),
+    ):
+        if (cand / "hardware_splicer").is_dir():
+            return cand
+    return None
+
+_SRC = _find_src()
+if _SRC and str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
+
+from hardware_splicer import buildability_gate, clamshell_hinge
+
+MEAS_RE = re.compile(r"^\\s*([a-z0-9_]+)\\s*=\\s*([-+]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?)", re.M)
+
+
+def run(design_dir: Path) -> dict[str, Any]:
+    failures: list[str] = []
+    report: dict[str, Any] = {{"domains": SPEC["domains"]}}
+    domains = set(SPEC["domains"])
+    c = SPEC["constraints"]
+
+    if not design_dir.is_dir():
+        return {{"ok": False, "failures": ["design/: directory does not exist"], "report": report}}
+
+    required = ["machine.json", "assembly.md", "test_procedure.md"]
+    if "power_battery" in domains:
+        required.append("electrical/power_path.cir")
+    missing = [rel for rel in required if not (design_dir / rel).is_file()]
+    if missing:
+        failures.append("kit: missing required deliverables: " + ", ".join(missing))
+
+    mj_path = design_dir / "machine.json"
+    if not mj_path.is_file():
+        return {{"ok": False, "failures": failures or ["missing design/machine.json"], "report": report}}
+    try:
+        mj = json.loads(mj_path.read_text(encoding="utf-8"))
+        if not isinstance(mj, dict):
+            raise ValueError("machine.json must be a JSON object")
+    except Exception as exc:
+        return {{"ok": False, "failures": [f"machine.json: invalid JSON ({{exc}})"], "report": report}}
+
+    # 1. BOM & Salvage-First Check
+    bom = mj.get("bom") or mj.get("bom_lines") or []
+    if not isinstance(bom, list) or len(bom) < 2:
+        failures.append(f"bom: expected >= 2 sourced part lines, got {{len(bom) if isinstance(bom, list) else 0}}")
+    else:
+        total_ntd = 0.0
+        total_usd = 0.0
+        total_mass_g = 0.0
+        salvaged = 0
+        for idx, line in enumerate(bom, 1):
+            if not isinstance(line, dict):
+                failures.append(f"bom: line #{{idx}} is not an object")
+                continue
+            qty = float(line.get("qty") or 0)
+            if qty <= 0:
+                failures.append(f"bom: line #{{idx}} qty must be > 0")
+            origin = str(line.get("origin") or "new").lower()
+            src = str(line.get("source") or "").strip()
+            has_price = line.get("unit_usd") is not None or line.get("unit_price_ntd") is not None
+            if not (line.get("maker") and line.get("part_number") and has_price):
+                failures.append(f"bom: line #{{idx}} missing maker, part_number, or unit price")
+            if origin == "salvaged":
+                salvaged += 1
+                if not src.startswith(("donor:", "http://", "https://")):
+                    failures.append(f"bom: salvaged line #{{idx}} must cite donor:<device> or URL")
+            elif not src.startswith(("http://", "https://")):
+                failures.append(f"bom: bought line #{{idx}} ({{line.get('part_number', '?')}}) missing source URL")
+            u_ntd = line.get("unit_price_ntd")
+            u_usd = line.get("unit_usd")
+            if u_ntd is not None:
+                total_ntd += qty * float(u_ntd)
+                total_usd += qty * (float(u_usd) if u_usd is not None else float(u_ntd) / 32.0)
+            elif u_usd is not None:
+                total_usd += qty * float(u_usd)
+                total_ntd += qty * float(u_usd) * 32.0
+            total_mass_g += qty * float(line.get("mass_g") or 0)
+
+        reason = str(mj.get("salvage_rejected_because") or "").strip()
+        if salvaged == 0 and not reason:
+            failures.append("bom: no salvaged part and no salvage_rejected_because rationale recorded")
+        if "budget_ntd" in c and total_ntd > float(c["budget_ntd"]["value"]):
+            failures.append(f"bom: total NT${{total_ntd:,.0f}} exceeds budget NT${{c['budget_ntd']['value']:,.0f}}")
+        if "budget_usd" in c and total_usd > float(c["budget_usd"]["value"]):
+            failures.append(f"bom: total US${{total_usd:,.2f}} exceeds budget US${{c['budget_usd']['value']:,.2f}}")
+        report["quote_ntd"] = int(round(total_ntd))
+        report["parts_ntd"] = int(round(total_ntd))
+        report["bom"] = {{
+            "lines": len(bom),
+            "salvaged_lines": salvaged,
+            "total_usd": round(total_usd, 2),
+            "total_ntd": int(round(total_ntd)),
+            "total_mass_g": round(total_mass_g, 1),
+        }}
+
+    # 2. Power & ngspice Check
+    if "power_battery" in domains:
+        v_nom = float(c["rail_v"]["value"])
+        v_lo, v_hi = v_nom * 0.95, v_nom * 1.05
+        pb = mj.get("power_budget") or {{}}
+        if "min_runtime_h" in c:
+            req_h = float(c["min_runtime_h"]["value"])
+            wh = float(pb.get("usable_energy_wh") or 0)
+            eta = float(pb.get("boost_efficiency") or pb.get("efficiency") or 0.9)
+            lw = float(pb.get("sustained_load_w") or pb.get("sustained_emulation_load_w") or 0)
+            rt = round((wh * eta) / lw, 2) if lw > 0 else 0.0
+            if rt < req_h:
+                failures.append(f"power: runtime {{rt:.2f}} h is below {{req_h:g}} h requirement")
+            report["battery_runtime_h"] = rt
+
+        cir = design_dir / "electrical/power_path.cir"
+        if cir.is_file():
+            proc = subprocess.run(["ngspice", "-b", str(cir)], capture_output=True, text=True, timeout=30)
+            out = proc.stdout + "\\n" + proc.stderr
+            meas = {{m.group(1): float(m.group(2)) for m in MEAS_RE.finditer(out)}}
+            vmin = meas.get("vout_min", meas.get("v5_min_active"))
+            vmax = meas.get("vout_max", meas.get("v5_max_active"))
+            if proc.returncode != 0 or vmin is None or vmax is None:
+                failures.append(f"ngspice: simulation failed or missing vout_min/vout_max (rc={{proc.returncode}})")
+            elif not (v_lo <= vmin <= v_hi and v_lo <= vmax <= v_hi):
+                failures.append(
+                    f"ngspice: rail [{{vmin:.3f}}, {{vmax:.3f}}] V outside [{{v_lo:.2f}}, {{v_hi:.2f}}] V (+/-5% of {{v_nom:g}} V)"
+                )
+            report["power_sim"] = {{"vout_min": vmin, "vout_max": vmax, "bounds_v": [round(v_lo, 2), round(v_hi, 2)]}}
+            report["spice_fidelity"] = buildability_gate.audit_spice_fidelity(design_dir)["decks"]
+
+    # 3. Thermal Check
+    if "thermal" in domains:
+        th = mj.get("thermal") or {{}}
+        amb = float(th.get("ambient_c") or 0)
+        p_w = float(th.get("sustained_power_w") or th.get("cm5_sustained_power_w") or 0)
+        r_th = float(th.get("effective_r_th_ja_k_per_w") or 0)
+        lim = float(c["max_temp_c"]["value"])
+        req_amb = float(c["ambient_c"]["value"])
+        pred = round(amb + p_w * r_th, 1)
+        if amb < req_amb or p_w <= 0 or r_th <= 0 or pred >= lim:
+            failures.append(f"thermal: predicted {{pred}} C at {{amb}} C ambient fails < {{lim}} C (need ambient >= {{req_amb}} C)")
+        report["thermal"] = {{"ambient_c": amb, "predicted_c": pred, "limit_c": lim}}
+
+    # 4. Enclosure / Mechanical & STEP Fit
+    if "mcad_enclosure" in domains:
+        enc = mj.get("enclosure") or {{}}
+        dims_d = enc.get("closed_dimensions_mm") or {{}}
+        dims = sorted([float(v) for v in dims_d.values()], reverse=True) if isinstance(dims_d, dict) and len(dims_d) == 3 else []
+        lim_dims = c["max_dims_mm"]["value"]
+        wall = float(enc.get("min_wall_thickness_mm") or 0)
+        mass = float(enc.get("total_mass_g") or (report.get("bom") or {{}}).get("total_mass_g") or 0)
+        if len(dims) != 3 or any(a > b for a, b in zip(dims, lim_dims)) or min(dims) <= 0:
+            failures.append(f"enclosure: dimensions {{dims}} exceed limit {{lim_dims}} mm")
+        if wall < 1.5:
+            failures.append(f"enclosure: min wall {{wall}} mm < 1.5 mm")
+        if mass <= 0 or mass > float(c["max_mass_g"]["value"]):
+            failures.append(f"enclosure: mass {{mass}} g exceeds {{c['max_mass_g']['value']}} g limit")
+        cad_rep = buildability_gate.audit_cad(design_dir)
+        failures.extend(cad_rep["problems"])
+        report["mechanical"] = {{"dims_mm": dims, "wall_mm": wall, "mass_g": mass, "cad": cad_rep["assemblies"]}}
+
+    # 5. Clamshell Hinge Check
+    if "clamshell_hinge" in domains:
+        hspec = (mj.get("hinge") or {{}}).get("spec")
+        if not hspec:
+            failures.append("hinge: missing hinge.spec in machine.json")
+        else:
+            hrep = clamshell_hinge.check(hspec)
+            if hrep["angles_deg"][1] < float(c["min_open_deg"]["value"]):
+                failures.append(f"hinge: max open angle {{hrep['angles_deg'][1]}} < {{c['min_open_deg']['value']}} deg")
+            if not hrep["ok"]:
+                failures.extend(f"hinge: {{p}}" for p in hrep["problems"])
+            report["hinge"] = {{"ok": hrep["ok"], "angles_deg": hrep["angles_deg"], "max_overlap_mm2": hrep["max_overlap_mm2"]}}
+
+    # 6. ECAD Buildability Gate (whenever PCBs/schematics exist)
+    pcbs = [p for p in sorted(design_dir.rglob("*.kicad_pcb")) if "copper" not in p.parts]
+    if pcbs:
+        gate = buildability_gate.audit_design(design_dir)
+        for r in gate["pcbs"]:
+            failures.extend(r["problems"])
+        failures.extend(gate["bom_coverage"]["problems"])
+        report["ecad"] = gate["pcbs"]
+
+    return {{"ok": not failures, "failures": failures, "report": report}}
+
+
+if __name__ == "__main__":
+    res = run(Path(sys.argv[1]))
+    print(json.dumps(res, ensure_ascii=False, indent=1))
+    raise SystemExit(0 if res["ok"] else 1)
+'''
+
+
+def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> None:
+    """Build a minimal synthetic reference design solely to prove acceptance.py passes valid inputs and catches faults."""
+    design_dir.mkdir(parents=True, exist_ok=True)
+    domains = set(job_spec["domains"])
+    c = job_spec["constraints"]
+
+    # Keep unit costs safely under budget if any budget is given
+    usd_cap = float(c["budget_usd"]["value"]) if "budget_usd" in c else 200.0
+    if "budget_ntd" in c:
+        usd_cap = min(usd_cap, float(c["budget_ntd"]["value"]) / 32.0)
+    unit_usd = round(max(1.0, min(8.0, usd_cap * 0.25)), 2)
+
+    mj: dict[str, Any] = {
+        "project": job_spec["slug"],
+        "bom": [
+            {
+                "item": "Primary Controller / Power Module",
+                "maker": "ReferenceMaker",
+                "part_number": "REF-MOD-01",
+                "qty": 1,
+                "unit_usd": unit_usd,
+                "unit_price_ntd": int(round(unit_usd * 32)),
+                "origin": "new",
+                "mass_g": 45.0,
+                "source": "https://jlcpcb.com/parts",
+            },
+            {
+                "item": "Salvaged Donor Enclosure / Bracket",
+                "maker": "DonorSalvage",
+                "part_number": "DONOR-PART-01",
+                "qty": 1,
+                "unit_usd": 0.0,
+                "unit_price_ntd": 0,
+                "origin": "salvaged",
+                "mass_g": 60.0,
+                "source": "donor:retired desktop hardware",
+            },
+        ],
+    }
+    if "power_battery" in domains:
+        v_nom = float(c["rail_v"]["value"])
+        req_h = float(c.get("min_runtime_h", {}).get("value", 2.0))
+        load_w = float(c.get("load_w", {}).get("value", 5.0))
+        mj["power_budget"] = {
+            "usable_energy_wh": round(load_w * req_h * 1.35 / 0.92, 2),
+            "boost_efficiency": 0.92,
+            "sustained_load_w": load_w,
+        }
+        (design_dir / "electrical").mkdir(parents=True, exist_ok=True)
+        (design_dir / "electrical/power_path.cir").write_text(
+            f"* Reference power deck\n"
+            f".model SW_REG SW(Vt=2.0 Ron=0.015 Roff=1Meg)\n"
+            f"V_SRC n_in 0 DC {v_nom * 1.01:.3f}\n"
+            f"S_PASS n_in n_sw n_in 0 SW_REG\n"
+            f"L_OUT n_sw n_out 1.0u IC=0.5\n"
+            f"C_OUT n_out 0 220u IC={v_nom:.3f}\n"
+            f"R_LOAD n_out 0 {max(1.0, (v_nom * v_nom) / max(load_w, 0.5)):.2f}\n"
+            f".tran 0.2m 10m UIC\n"
+            f".measure tran vout_min MIN V(n_out) FROM=1m TO=10m\n"
+            f".measure tran vout_max MAX V(n_out) FROM=1m TO=10m\n"
+            f".end\n",
+            encoding="utf-8",
+        )
+    if "thermal" in domains:
+        mj["thermal"] = {
+            "ambient_c": float(c["ambient_c"]["value"]),
+            "sustained_power_w": 3.0,
+            "effective_r_th_ja_k_per_w": 8.0,
+        }
+    if "mcad_enclosure" in domains:
+        d = c["max_dims_mm"]["value"]
+        mj["enclosure"] = {
+            "closed_dimensions_mm": {"w": d[0] * 0.9, "d": d[1] * 0.9, "h": d[2] * 0.9},
+            "min_wall_thickness_mm": 1.8,
+            "total_mass_g": min(105.0, float(c["max_mass_g"]["value"]) * 0.5),
+        }
+    if "clamshell_hinge" in domains:
+        mj["hinge"] = {
+            "spec": {
+                "lower": {"outline": [[0, 0], [88, 0], [88, 14], [0, 14]]},
+                "upper": {"outline": [[0, 16], [88, 16], [88, 24], [0, 24]]},
+                "axis": [90, 15],
+                "open_deg": [0, max(155, int(c["min_open_deg"]["value"]))],
+                "cable": {
+                    "lower_anchor": [80, 11],
+                    "upper_anchor": [80, 19],
+                    "barrel_radius_mm": 3.5,
+                    "length_mm": 64.0,
+                    "min_bend_radius_mm": 3.0,
+                    "bend_radius_source": "IPC-2223C dynamic flex rule",
+                    "loop_gap_mm": 6.4,
+                    "loop_slot_mm": 18.0,
+                },
+            }
+        }
+
+    (design_dir / "machine.json").write_text(json.dumps(mj, indent=2) + "\n", encoding="utf-8")
+    (design_dir / "assembly.md").write_text("# Assembly\nReference build steps.\n", encoding="utf-8")
+    (design_dir / "test_procedure.md").write_text("# Test Procedure\nReference bench checks.\n", encoding="utf-8")
+
+
+def _run_acc(acc_path: Path, design_dir: Path) -> tuple[int, dict[str, Any]]:
+    proc = subprocess.run([sys.executable, str(acc_path), str(design_dir)], capture_output=True, text=True, timeout=45)
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        data = {"ok": False, "failures": [proc.stderr.strip() or proc.stdout.strip()]}
+    return proc.returncode, data
+
+
+def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict[str, Any]:
+    """Prove the generated acceptance.py passes a valid candidate and rejects planted broken variants."""
+    acc = job_dir / "acceptance.py"
+    domains = set(job_spec["domains"])
+    c = job_spec["constraints"]
+    results: list[dict[str, Any]] = []
+
+    with tempfile.TemporaryDirectory(prefix="hs_mutant_") as tmp_s:
+        tmp = Path(tmp_s)
+        # 0. Reference candidate must pass
+        ref = tmp / "ref"
+        _write_reference_candidate(ref, job_spec)
+        rc_ref, data_ref = _run_acc(acc, ref)
+        ref_ok = rc_ref == 0 and data_ref.get("ok") is True and not data_ref.get("failures")
+
+        def test_mutant(label: str, mutate: Callable[[Path], None]) -> None:
+            m_dir = tmp / re.sub(r"[^a-z0-9_]+", "_", label.lower())
+            _write_reference_candidate(m_dir, job_spec)
+            mutate(m_dir)
+            rc, data = _run_acc(acc, m_dir)
+            caught = rc != 0 and data.get("ok") is False and bool(data.get("failures"))
+            results.append({"fault": label, "caught": caught, "first_failure": (data.get("failures") or [""])[0][:140]})
+
+        test_mutant("empty_design", lambda d: [p.unlink() for p in d.rglob("*") if p.is_file()])
+
+        def drop_url(d: Path) -> None:
+            mj = json.loads((d / "machine.json").read_text())
+            mj["bom"][0]["source"] = "local shop"
+            (d / "machine.json").write_text(json.dumps(mj))
+
+        test_mutant("unsourced_bom_price", drop_url)
+
+        def drop_salvage(d: Path) -> None:
+            mj = json.loads((d / "machine.json").read_text())
+            mj["bom"][1]["origin"] = "new"
+            mj["bom"][1]["source"] = "https://example.com/part"
+            (d / "machine.json").write_text(json.dumps(mj))
+
+        test_mutant("no_salvage_or_rationale", drop_salvage)
+
+        if "budget_ntd" in c or "budget_usd" in c:
+            def over_budget(d: Path) -> None:
+                mj = json.loads((d / "machine.json").read_text())
+                mj["bom"][0]["unit_usd"] = 99999.0
+                mj["bom"][0]["unit_price_ntd"] = 9999999
+                (d / "machine.json").write_text(json.dumps(mj))
+
+            test_mutant("budget_overrun", over_budget)
+
+        if "power_battery" in domains:
+            def bad_rail(d: Path) -> None:
+                cir = d / "electrical/power_path.cir"
+                v_nom = float(c["rail_v"]["value"])
+                cir.write_text(cir.read_text().replace(f"DC {v_nom * 1.01:.3f}", f"DC {v_nom * 0.75:.3f}"))
+
+            test_mutant("power_rail_brownout", bad_rail)
+
+        if "thermal" in domains:
+            def thermal_runaway(d: Path) -> None:
+                mj = json.loads((d / "machine.json").read_text())
+                mj["thermal"]["effective_r_th_ja_k_per_w"] = 40.0
+                (d / "machine.json").write_text(json.dumps(mj))
+
+            test_mutant("thermal_over_throttle", thermal_runaway)
+
+        if "mcad_enclosure" in domains:
+            def thin_wall(d: Path) -> None:
+                mj = json.loads((d / "machine.json").read_text())
+                mj["enclosure"]["min_wall_thickness_mm"] = 0.8
+                (d / "machine.json").write_text(json.dumps(mj))
+
+            test_mutant("wall_too_thin", thin_wall)
+
+        if "clamshell_hinge" in domains:
+            def hinge_crash(d: Path) -> None:
+                mj = json.loads((d / "machine.json").read_text())
+                mj["hinge"]["spec"]["upper"]["outline"] = [[0, 10], [88, 10], [88, 24], [0, 24]]
+                (d / "machine.json").write_text(json.dumps(mj))
+
+            test_mutant("hinge_halves_overlap", hinge_crash)
+
+    caught_n = sum(1 for r in results if r["caught"])
+    return {
+        "reference_passed": ref_ok,
+        "reference_failures": data_ref.get("failures") or [],
+        "caught": caught_n,
+        "total": len(results),
+        "ok": ref_ok and caught_n == len(results),
+        "mutants": results,
+    }
+
+
+def scaffold_job(
+    prompt: str,
+    out_dir: Path | str,
+    *,
+    name: str | None = None,
+    budget_ntd: float | None = None,
+    budget_usd: float | None = None,
+    verify_mutants: bool = True,
+) -> dict[str, Any]:
+    """Create a complete, self-verified HS job directory from a plain-English hardware prompt."""
+    scope = scope_prompt(prompt, budget_ntd=budget_ntd, budget_usd=budget_usd)
+    slug = _slug(name) if name else scope["slug"]
+    job_dir = Path(out_dir).resolve()
+    job_dir.mkdir(parents=True, exist_ok=True)
+    (job_dir / "design").mkdir(exist_ok=True)
+
+    title = name.strip() if name else prompt.strip().splitlines()[0][:76]
+    job_spec = {**scope, "slug": slug, "title": title}
+    (job_dir / "job_spec.json").write_text(json.dumps(job_spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (job_dir / "brief.md").write_text(_render_brief(job_spec, title), encoding="utf-8")
+    (job_dir / "acceptance.py").write_text(_render_acceptance_py(job_spec), encoding="utf-8")
+
+    mutation_check = verify_suite_catches_faults(job_dir, job_spec) if verify_mutants else None
+    return {
+        "schema": SCHEMA,
+        "ok": bool(mutation_check["ok"]) if mutation_check is not None else True,
+        "job_dir": str(job_dir),
+        "slug": slug,
+        "title": title,
+        "domains": scope["domains"],
+        "constraints": scope["constraints"],
+        "salvage_donors": scope["salvage_donors"],
+        "checks": scope["checks"],
+        "recommended_tools": scope["recommended_tools"],
+        "mutation_check": mutation_check,
+        "files": ["job_spec.json", "brief.md", "acceptance.py"],
+        "claim_boundary": (
+            "Generates a deterministic acceptance suite and verifies it catches planted faults. "
+            "No hardware has been designed, fabricated, or bench-tested yet."
+        ),
+    }
+
+
+def run_orchestrated_job(
+    prompt: str,
+    out_dir: Path | str,
+    *,
+    name: str | None = None,
+    budget_ntd: float | None = None,
+    budget_usd: float | None = None,
+    designer: Callable[[Path, str], dict] | None = None,
+    model: str = "gemini-4-hydrogen-high",
+    account: str = "a",
+    judge_model: str = "",
+    judge_account: str = "a",
+    turns: int = 8,
+    submissions: int = 3,
+    timeout_s: int = 600,
+    on_turn: Callable[[dict], None] | None = None,
+) -> dict[str, Any]:
+    """End-to-end Mode B orchestrator: prompt -> verified job/suite -> live tool-using agent loop -> buildability audit."""
+    from . import machine_agent_loop as al
+    from . import machine_loop as ml
+
+    scaffold = scaffold_job(prompt, out_dir, name=name, budget_ntd=budget_ntd, budget_usd=budget_usd, verify_mutants=True)
+    if not scaffold["ok"]:
+        return {"ok": False, "stage": "scaffold_mutation_check", "scaffold": scaffold}
+
+    job_dir = Path(scaffold["job_dir"])
+    active_designer = designer or ml.agy_designer(model=model, account=account, timeout_s=timeout_s)
+    active_judge = al.agy_judge(judge_model, judge_account, timeout_s=min(timeout_s, 300)) if judge_model else None
+
+    loop_res = al.run_agent_loop(
+        job_dir,
+        active_designer,
+        turns=turns,
+        submissions=submissions,
+        judge=active_judge,
+        on_turn=on_turn,
+    )
+    gate_audit = buildability_gate.audit_design(job_dir / "design") if (job_dir / "design").is_dir() else None
+    return {
+        "schema": SCHEMA,
+        "ok": bool(loop_res.get("ok")) and (gate_audit["ok"] if gate_audit else True),
+        "scaffold": scaffold,
+        "loop": loop_res,
+        "buildability_gate": gate_audit,
+        "claim_boundary": (
+            "Software-verified design loop output (simulation + deterministic HS gates). "
+            "Not physically fabricated, assembled, or bench-tested."
+        ),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Prompt-to-Job HS Agent Orchestrator")
+    ap.add_argument("prompt", help="Plain-English hardware goal")
+    ap.add_argument("--out", required=True, help="Output job directory")
+    ap.add_argument("--name", default=None)
+    ap.add_argument("--budget-ntd", type=float, default=None)
+    ap.add_argument("--budget-usd", type=float, default=None)
+    ap.add_argument("--run", action="store_true", help="Also run live machine_agent_loop after scaffolding")
+    ap.add_argument("--model", default="gemini-4-hydrogen-high")
+    ap.add_argument("--account", default="a")
+    ap.add_argument("--judge-model", default="")
+    ap.add_argument("--turns", type=int, default=6)
+    ap.add_argument("--submissions", type=int, default=2)
+    args = ap.parse_args(argv)
+
+    if args.run:
+        res = run_orchestrated_job(
+            args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
+            model=args.model, account=args.account, judge_model=args.judge_model,
+            turns=args.turns, submissions=args.submissions,
+        )
+    else:
+        res = scaffold_job(args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd)
+    print(json.dumps(res, indent=2, ensure_ascii=False))
+    return 0 if res["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

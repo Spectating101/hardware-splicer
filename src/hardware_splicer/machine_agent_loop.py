@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .acceptance_trace import suite_fingerprint
-from .machine_loop import Designer, agy_designer, design_files, group_failures, load_agy_runner
+from .machine_loop import Designer, _has_symlink, _normalize_verdict, agy_designer, design_files, group_failures, load_agy_runner
 from .state_paths import repo_root
 
 REPO = repo_root()
@@ -48,6 +48,25 @@ DEFAULT_SUBMISSIONS = 4
 MAX_CALLS = 6
 MAX_SCENARIOS = 24
 Judge = Callable[[Path, str], str]
+
+ALLOWED_HS_TOOLS = frozenset({
+    "hs_junk_lookup",
+    "hs_bom_check",
+    "hs_price_parts",
+    "hs_identify_part",
+    "hs_energy_budget",
+    "hs_battery_runtime",
+    "hs_clamshell_hinge",
+    "hs_step_fit",
+    "hs_buildability_gate",
+    "hs_lint_board_design",
+    "hs_trace_current",
+    "hs_screw_drive",
+    "hs_steel_section",
+    "hs_linear_axis",
+    "hs_fet_switching_loss",
+    "hs_check_propulsion",
+})
 
 TOOLS = """How you work here
 - brief.md is the client's request: its sentences are the requirement. acceptance.py is HS's check of it. Your design
@@ -72,6 +91,19 @@ get another turn. Calls:
   {"tool": "snapshot", "name": "<name>"}             save design/ as a variant
   {"tool": "restore", "name": "<name>"}              put a saved variant back into design/
   {"tool": "snapshots"}                              list saved variants
+  {"tool": "hs_tool", "name": "<tool>", "args": {...}} call an HS deterministic tool (exact arg keys below):
+      - hs_junk_lookup:       {"needs": ["battery_cells"|"charger_5v"|"display"|"cooling_blower"|"speaker_mic"|"linux_host"|"wifi_compute"|"stepper_linear"|"drive_motors"|"high_current_dc_12v"|"high_current_dc_24v"|"pump"|"camera"|"aluminum_frame"]}
+      - hs_bom_check:         {"lines": [{"item","qty","unit_usd","source","origin":"new"|"used"|"salvaged"}], "budget_usd"?, "salvage_rejected_because"?}
+      - hs_price_parts:       {"query": "part text", "limit"?: 5}  OR  {"lines": [{"part","qty"}], "boards"?: 1}
+      - hs_identify_part:     {"marking": "chip/part string", "limit"?: 5}
+      - hs_energy_budget:     {"spec": {"battery": {...}, "loads": [...]}}
+      - hs_battery_runtime:   {"capacity_mah", "period_s", "phases": [...], "sleep_ua"}
+      - hs_buildability_gate: {"design_dir"?: "design"}  (checks routed PCBs, DRC/ERC, MCU/CM5 boot, BOM coverage, STEP fit, SPICE fidelity)
+      - hs_clamshell_hinge:   {"spec": {"lower":{"outline":...}, "upper":{"outline":...}, "axis":[x,y], "open_deg":[0,155], "cable":{...}}}
+      - hs_step_fit:          {"step": "design/mechanical/assembly.step", "near_mm"?: 2.0}
+      - hs_lint_board_design: {"design": {...}}
+      - hs_trace_current:     {"pcb": "design/...kicad_pcb", "net_currents_a": {"V5": 2.0}}
+      - hs_fet_switching_loss: {"fet": {...}, "driver": {...}, "vin_v", "current_a", "f_khz"}
   {"tool": "ask_judge", "question": "..."}           a different model reads brief.md and design/ (not the suite,
                                                      not your notes) and answers; use it for a second opinion.
                                                      It starts 'Blocking: N': fix what blocks; polish only what
@@ -101,10 +133,11 @@ def run_suite(job: Path, design: Path, only: list[str] | None = None, timeout_s:
     except subprocess.TimeoutExpired:
         return {"ok": False, "failures": [f"the acceptance suite did not finish in {timeout_s} s"]}
     try:
-        return json.loads(proc.stdout[proc.stdout.index("{"):])
+        data = json.loads(proc.stdout[proc.stdout.index("{"):])
     except (ValueError, json.JSONDecodeError):
         tail = (proc.stderr or proc.stdout or "").strip().splitlines()[-5:]
         return {"ok": False, "failures": ["the acceptance suite crashed: " + " | ".join(tail)]}
+    return _normalize_verdict(data, proc.returncode)
 
 
 def _job_tools(job: Path):
@@ -115,6 +148,104 @@ def _job_tools(job: Path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def _resolve_claude_api_key() -> str | None:
+    """Read ANTHROPIC_API_KEY from env or CLAUDE_API_KEY from ~/.config/resource-keys/keys.env."""
+    env_key = (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("CLAUDE_API_KEY") or "").strip()
+    if env_key:
+        return env_key
+    keyfile = Path.home() / ".config" / "resource-keys" / "keys.env"
+    if keyfile.is_file():
+        for line in keyfile.read_text(encoding="utf-8", errors="ignore").splitlines():
+            s = line.strip()
+            if s.startswith("CLAUDE_API_KEY=") or s.startswith("ANTHROPIC_API_KEY="):
+                val = s.split("=", 1)[1].strip().strip("\"'")
+                if val:
+                    return val
+    return None
+
+
+def _record_claude_api_spend(cost_usd: float, model: str, what: str) -> None:
+    ledger = Path.home() / ".local" / "share" / "claude-api" / "spend.jsonl"
+    try:
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        row = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "usd": round(float(cost_usd), 6), "model": model, "what": what}
+        with ledger.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def claude_api_judge(
+    model: str = "sonnet",
+    *,
+    max_budget_usd: float = 0.35,
+    timeout_s: int = 180,
+    purpose: str = "Hardware Splicer adversarial design audit",
+) -> Judge:
+    """Budget-capped adversarial reviewer backed by Claude API (read-only, zero tools, logged to spend.jsonl)."""
+    def judge(ws: Path, question: str) -> str:
+        key = _resolve_claude_api_key()
+        if not key:
+            return "Blocking: 0\n(claude_api_judge unavailable: no ANTHROPIC_API_KEY / CLAUDE_API_KEY configured)"
+        chunks: list[str] = []
+        total_chars = 0
+        max_chars = 36_000
+        for p in sorted(ws.rglob("*")):
+            if not p.is_file() or p.suffix.lower() not in (".md", ".json", ".cir", ".ino", ".st", ".h", ".txt", ".py", ".csv"):
+                continue
+            rel = str(p.relative_to(ws))
+            if rel.startswith(("requests/", "results/", "notes.md", "acceptance.py")):
+                continue
+            body = p.read_text(encoding="utf-8", errors="ignore")
+            if len(body) > 9000:
+                body = body[:9000] + "\n... [truncated]"
+            block = f"\n### FILE: {rel}\n```\n{body}\n```\n"
+            if total_chars + len(block) > max_chars:
+                break
+            chunks.append(block)
+            total_chars += len(block)
+        prompt = (
+            "You are an independent adversarial hardware reviewer for Hardware Splicer. Read brief.md and the proposed "
+            "design/ files below. Do not assume anything outside these files. Check for physical, electrical, thermal, "
+            "donor-mismatch, BOM-vs-wiring omission, datasheet pinout/voltage, and SPICE-fidelity defects that a "
+            "passing simulation suite could miss.\n"
+            "Begin with one line: `Blocking: N` (N = number of defects that would prevent safe physical build/operation "
+            "or falsify a stated claim), list each blocking defect citing exact file/part/line, then list non-blocking "
+            "improvements under `Polish`.\n\n"
+            f"Question:\n{question}\n"
+            + "".join(chunks)
+        )
+        env = {**os.environ, "ANTHROPIC_API_KEY": key}
+        proc = subprocess.run(
+            [
+                "claude", "-p", "--bare",
+                "--model", model,
+                "--max-budget-usd", f"{max_budget_usd:.2f}",
+                "--output-format", "json",
+                "--tools", "",
+            ],
+            input=prompt,
+            text=True,
+            capture_output=True,
+            cwd="/tmp",
+            env=env,
+            timeout=timeout_s,
+        )
+        try:
+            data = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            err = (proc.stderr or proc.stdout or "").strip()[-800:]
+            return f"claude_api_judge error (rc={proc.returncode}): {err}"
+        cost = data.get("total_cost_usd")
+        if cost is not None:
+            _record_claude_api_spend(float(cost), model, purpose)
+        text = str(data.get("result") or "").strip()
+        cost_note = f"\n\n[claude-api:{model} · cost US${float(cost):.4f}]" if cost is not None else ""
+        return (text + cost_note)[:8000]
+
+    return judge
 
 
 def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, effort: str = "high") -> Judge:
@@ -224,6 +355,34 @@ class _Run:
             return {"restored": c["name"]}
         if tool == "snapshots":
             return sorted(p.name for p in self.variants.iterdir() if p.is_dir())
+        if tool == "hs_tool":
+            name = str(c.get("name") or "").strip()
+            if name not in ALLOWED_HS_TOOLS:
+                return {"error": f"tool {name!r} is not allowed; permitted: {sorted(ALLOWED_HS_TOOLS)}"}
+            raw_args = c.get("args") if isinstance(c.get("args"), dict) else {}
+            args = dict(raw_args)
+            ws_resolved = self.ws.resolve()
+            for k in ("design_dir", "step", "pcb", "schematic"):
+                if k in args and isinstance(args[k], str):
+                    p = (self.ws / args[k]).resolve()
+                    try:
+                        p.relative_to(ws_resolved)
+                    except ValueError:
+                        return {"error": f"{k} path escapes workspace: {args[k]}"}
+                    args[k] = str(p)
+            if name == "hs_buildability_gate" and "design_dir" not in args:
+                args["design_dir"] = str((self.ws / "design").resolve())
+            from . import engineering_toolbelt as tb
+
+            prev_ws = os.environ.get("HARDWARE_SPLICER_WORKSPACE")
+            os.environ["HARDWARE_SPLICER_WORKSPACE"] = str(ws_resolved)
+            try:
+                return tb.call(name, args)
+            finally:
+                if prev_ws is None:
+                    os.environ.pop("HARDWARE_SPLICER_WORKSPACE", None)
+                else:
+                    os.environ["HARDWARE_SPLICER_WORKSPACE"] = prev_ws
         if tool == "ask_judge":
             if self.judge is None:
                 return {"error": "no judge in this run"}
@@ -258,13 +417,28 @@ class _Run:
 
 
 def _deliver(ws_design: Path, job: Path) -> None:
+    if _has_symlink(ws_design):
+        raise ValueError("designer created a symlink inside design/")
     staged = job / ".design_next"
     if staged.exists():
         shutil.rmtree(staged)
-    shutil.copytree(ws_design, staged)
-    if (job / "design").exists():
-        shutil.rmtree(job / "design")
-    staged.rename(job / "design")
+    shutil.copytree(ws_design, staged, symlinks=False)
+    design = job / "design"
+    prev = job / ".design_prev"
+    if prev.exists():
+        shutil.rmtree(prev)
+    had_prev = False
+    if design.exists():
+        design.rename(prev)
+        had_prev = True
+    try:
+        staged.rename(design)
+    except BaseException:
+        if had_prev and prev.exists() and not design.exists():
+            prev.rename(design)
+        raise
+    if had_prev and prev.exists():
+        shutil.rmtree(prev)
 
 
 QUOTA = re.compile(r"quota (?:is )?(?:reached|exhausted|exceeded)|resets in \d", re.I)

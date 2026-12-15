@@ -7,6 +7,9 @@ so ("not recorded"), and the run's own ``not_checked`` list travels with it.
 from __future__ import annotations
 
 import json
+import threading
+import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -457,5 +460,186 @@ def create_bench_router() -> APIRouter:
             "message": res.get("message") or "No configured LLM provider answered.",
             "claim_boundary": boundary,
         }
+
+    _agent_runs: dict[str, dict[str, Any]] = {}
+    _agent_lock = threading.Lock()
+
+    @router.post("/agent/audit-job")
+    def post_agent_audit_job(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Run HS's deterministic buildability_gate live on an existing make-it-work job."""
+        from . import buildability_gate
+
+        name = str((payload or {}).get("job") or "").strip()
+        if not name:
+            raise HTTPException(status_code=400, detail="job is required")
+        try:
+            job_dir = bench_jobs._job_dir(name, repo_root())
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"no job {name}") from exc
+        design_dir = job_dir / "design"
+        if not design_dir.is_dir():
+            raise HTTPException(status_code=404, detail=f"no design/ folder in {name}")
+        return buildability_gate.audit_design(design_dir)
+
+    @router.post("/agent/scaffold")
+    def post_agent_scaffold(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Convert a plain-English hardware prompt into a scoped HS job + mutation-tested acceptance.py."""
+        from . import prompt_to_job
+
+        prompt = str((payload or {}).get("prompt") or "").strip()
+        if not prompt:
+            raise HTTPException(status_code=400, detail="prompt is required")
+        name = str((payload or {}).get("name") or "").strip() or None
+        slug = prompt_to_job._slug(name or prompt)
+        run_tag = time.strftime("%Y%m%d-%H%M%S")
+        out_dir = Path.home() / ".cache" / "hs-agent-jobs" / f"{slug}-{run_tag}"
+        return prompt_to_job.scaffold_job(
+            prompt,
+            out_dir,
+            name=name,
+            budget_ntd=(payload or {}).get("budget_ntd"),
+            budget_usd=(payload or {}).get("budget_usd"),
+            verify_mutants=bool((payload or {}).get("verify_mutants", True)),
+        )
+
+    @router.post("/agent/run")
+    def post_agent_run(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Launch an asynchronous tool-using machine_agent_loop build on a scaffolded job."""
+        from . import buildability_gate, machine_agent_loop as al, machine_loop as ml
+
+        job_dir_raw = str((payload or {}).get("job_dir") or "").strip()
+        if not job_dir_raw:
+            raise HTTPException(status_code=400, detail="job_dir is required")
+        job_dir = Path(job_dir_raw).resolve()
+        cache_root = (Path.home() / ".cache" / "hs-agent-jobs").resolve()
+        try:
+            job_dir.relative_to(cache_root)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="job_dir must live under ~/.cache/hs-agent-jobs") from exc
+        if not (job_dir / "brief.md").is_file() or not (job_dir / "acceptance.py").is_file():
+            raise HTTPException(status_code=404, detail="job_dir missing brief.md or acceptance.py")
+
+        model = str((payload or {}).get("model") or "gemini-4-hydrogen-high").strip()
+        account = str((payload or {}).get("account") or "a").strip()
+        judge_model = str((payload or {}).get("judge_model") or "claude-api:sonnet").strip()
+        turns = max(1, min(12, int((payload or {}).get("turns") or 6)))
+        submissions = max(1, min(4, int((payload or {}).get("submissions") or 2)))
+        timeout_s = max(60, min(900, int((payload or {}).get("timeout_s") or 480)))
+        max_judge_usd = max(0.05, min(1.0, float((payload or {}).get("max_judge_usd") or 0.35)))
+
+        run_id = uuid.uuid4().hex[:12]
+        state: dict[str, Any] = {
+            "id": run_id,
+            "state": "running",
+            "job_dir": str(job_dir),
+            "model": model,
+            "account": account,
+            "judge_model": judge_model,
+            "started_at": time.time(),
+            "turns": [],
+            "result": None,
+            "buildability_gate": None,
+            "error": None,
+        }
+        with _agent_lock:
+            _agent_runs[run_id] = state
+
+        def _worker() -> None:
+            def _on_turn(row: dict[str, Any]) -> None:
+                with _agent_lock:
+                    state["turns"].append({
+                        "turn": row.get("turn"),
+                        "kind": row.get("kind"),
+                        "requests": row.get("requests"),
+                        "ok": row.get("ok"),
+                        "failures": row.get("failures"),
+                        "grouped": row.get("grouped"),
+                        "designer_seconds": row.get("designer_seconds"),
+                    })
+
+            try:
+                designer = ml.agy_designer(model=model, account=account, timeout_s=timeout_s)
+                if judge_model.startswith("claude-api:"):
+                    j_mod = judge_model.split(":", 1)[1] or "sonnet"
+                    judge = al.claude_api_judge(
+                        model=j_mod,
+                        max_budget_usd=max_judge_usd,
+                        timeout_s=min(timeout_s, 180),
+                        purpose=f"HS agent loop adversarial judge ({job_dir.name})",
+                    )
+                elif judge_model:
+                    judge = al.agy_judge(judge_model, account, timeout_s=min(timeout_s, 300))
+                else:
+                    judge = None
+                res = al.run_agent_loop(
+                    job_dir, designer, turns=turns, submissions=submissions, judge=judge, on_turn=_on_turn
+                )
+                gate = buildability_gate.audit_design(job_dir / "design") if (job_dir / "design").is_dir() else None
+                with _agent_lock:
+                    state["state"] = "done"
+                    state["result"] = res
+                    state["buildability_gate"] = gate
+            except Exception as exc:  # noqa: BLE001
+                with _agent_lock:
+                    state["state"] = "error"
+                    state["error"] = f"{type(exc).__name__}: {exc}"
+
+        threading.Thread(target=_worker, daemon=True, name=f"hs-agent-{run_id}").start()
+        return {"id": run_id, "state": "running", "job_dir": str(job_dir), "model": model, "judge_model": judge_model}
+
+    @router.post("/agent/judge")
+    def post_agent_judge(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Run a budget-capped adversarial Claude API review on a client job or scaffolded agent job."""
+        from . import machine_agent_loop as al
+
+        job_name = str((payload or {}).get("job") or "").strip()
+        job_dir_raw = str((payload or {}).get("job_dir") or "").strip()
+        if job_name:
+            try:
+                target_dir = bench_jobs._job_dir(job_name, repo_root())
+            except KeyError as exc:
+                raise HTTPException(status_code=404, detail=f"no job {job_name}") from exc
+        elif job_dir_raw:
+            target_dir = Path(job_dir_raw).resolve()
+            cache_root = (Path.home() / ".cache" / "hs-agent-jobs").resolve()
+            try:
+                target_dir.relative_to(cache_root)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail="job_dir must live under ~/.cache/hs-agent-jobs") from exc
+        else:
+            raise HTTPException(status_code=400, detail="job or job_dir is required")
+
+        if not (target_dir / "brief.md").is_file() or not (target_dir / "design").is_dir():
+            raise HTTPException(status_code=404, detail="target missing brief.md or design/")
+
+        model = str((payload or {}).get("model") or "sonnet").strip()
+        max_usd = max(0.05, min(1.0, float((payload or {}).get("max_budget_usd") or 0.35)))
+        question = str((payload or {}).get("question") or (
+            "Audit brief.md and design/ for real-world hardware defects that passing simulations could miss: "
+            "donor mismatches, BOM vs wiring/assembly omissions, electrical/thermal margins, and datasheet violations."
+        )).strip()
+        judge = al.claude_api_judge(
+            model=model,
+            max_budget_usd=max_usd,
+            timeout_s=180,
+            purpose=f"HS workbench adversarial audit ({target_dir.name})",
+        )
+        answer = judge(target_dir, question)
+        return {
+            "ok": not answer.startswith("claude_api_judge error"),
+            "target": target_dir.name,
+            "provider": "claude-api",
+            "model": model,
+            "answer": answer,
+            "claim_boundary": "Independent AI adversarial review — findings must be verified against datasheets, tools, or bench tests.",
+        }
+
+    @router.get("/agent/runs/{run_id}")
+    def get_agent_run(run_id: str) -> dict[str, Any]:
+        with _agent_lock:
+            state = _agent_runs.get(run_id)
+            if state is None:
+                raise HTTPException(status_code=404, detail=f"unknown agent run {run_id}")
+            return {**state, "seconds": round(time.time() - state["started_at"], 1)}
 
     return router

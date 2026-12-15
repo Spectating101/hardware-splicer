@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { askBenchAi } from "./benchApi.js";
+import { askBenchAi, auditBenchJob, judgeAgentDesign, launchAgentRun, pollAgentRun, scaffoldAgentJob } from "./benchApi.js";
 import { buildContextPrompt, scopeHardwareBrief } from "./aiBriefEngine.js";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
@@ -26,6 +26,10 @@ export function AiCoEngineer({
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [gateAudit, setGateAudit] = useState(null);
+  const [scaffold, setScaffold] = useState(null);
+  const [agentRun, setAgentRun] = useState(null);
+  const [agentErr, setAgentErr] = useState(null);
 
   useEffect(() => {
     if (!seed) return;
@@ -34,7 +38,21 @@ export function AiCoEngineer({
     setReply(null);
   }, [seed]);
 
+  useEffect(() => {
+    if (!agentRun || agentRun.state !== "running") return undefined;
+    const id = setInterval(async () => {
+      try {
+        const next = await pollAgentRun(agentRun.id);
+        setAgentRun(next);
+      } catch (err) {
+        setAgentErr(err.message);
+      }
+    }, 3000);
+    return () => clearInterval(id);
+  }, [agentRun]);
+
   const liveAvailable = engine === "connected" && Boolean(aiStatus?.configured);
+  const engineConnected = engine === "connected";
 
   const contextObj = useMemo(() => {
     if (tab === "preflight" && activePreflight?.report) {
@@ -100,6 +118,64 @@ export function AiCoEngineer({
     if (liveAvailable) runLive(qText, act);
   };
 
+  const runGateAudit = async () => {
+    if (!activeJob?.name) return;
+    setBusy(true);
+    setAgentErr(null);
+    try {
+      const res = await auditBenchJob(activeJob.name);
+      setGateAudit(res);
+    } catch (err) {
+      setAgentErr(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runScaffold = async () => {
+    const q = question.trim();
+    if (!q) return;
+    setBusy(true);
+    setAgentErr(null);
+    setAgentRun(null);
+    try {
+      const res = await scaffoldAgentJob({ prompt: q });
+      setScaffold(res);
+    } catch (err) {
+      setAgentErr(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startLiveAgent = async () => {
+    if (!scaffold?.job_dir) return;
+    setBusy(true);
+    setAgentErr(null);
+    try {
+      const started = await launchAgentRun({ job_dir: scaffold.job_dir });
+      setAgentRun(started);
+    } catch (err) {
+      setAgentErr(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runAdversarialJudge = async (opts) => {
+    setBusy(true);
+    setAgentErr(null);
+    setReply(null);
+    try {
+      const res = await judgeAgentDesign(opts);
+      setReply(res);
+    } catch (err) {
+      setAgentErr(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const copyPrompt = () => {
     navigator.clipboard?.writeText(handoffPrompt).then(() => {
       setCopied(true);
@@ -116,7 +192,7 @@ export function AiCoEngineer({
       <div className="wb-insp-body">
         <div className="wb-ai-status">
           <span className={`wb-status is-${liveAvailable ? "ok" : "unknown"}`}>
-            {liveAvailable ? "Live CLI active" : engine === "static" ? "Browser scoper + handoff" : "Local engine offline"}
+            {liveAvailable ? "Live CLI + HS Tools" : engine === "static" ? "Browser scoper + handoff" : "Local engine offline"}
           </span>
           <span className="mono wb-ai-cost">
             {aiStatus?.cost_model || "flat-rate CLI / zero-upload scoper"}
@@ -126,7 +202,7 @@ export function AiCoEngineer({
         <div className="wb-ai-chips" role="group" aria-label="Quick AI actions">
           <button type="button" className="wb-chip is-link" onClick={() => applyPreset(
             "scope_brief",
-            question.trim() || "Design a compact 24 V industrial sensor controller with RS485, isolated inputs, and hardware E-stop under NT$12,000.",
+            question.trim() || "Design a compact 5 V 1 A battery-backed RP2040 sensor node with USB-C charging, 4 hours runtime, 35 C thermal margin, and 3D-printed case under US$35.",
           )}>
             Scope a brief
           </button>
@@ -146,6 +222,21 @@ export function AiCoEngineer({
           )}>
             Audit safety &amp; BOM
           </button>
+          {engineConnected && activeJob?.name && (
+            <>
+              <button type="button" className="wb-chip is-link" disabled={busy} onClick={runGateAudit}>
+                Run HS Gate
+              </button>
+              <button
+                type="button"
+                className="wb-chip is-link"
+                disabled={busy}
+                onClick={() => runAdversarialJudge({ job: activeJob.name })}
+              >
+                Claude Judge Audit
+              </button>
+            </>
+          )}
         </div>
 
         <label className="wb-ai-label">
@@ -155,20 +246,92 @@ export function AiCoEngineer({
             rows={4}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Describe a device to scope, or ask about the active job / preflight findings…"
+            placeholder="Describe a device to scaffold & verify, or ask about the active job / preflight findings…"
           />
         </label>
 
         <div className="wb-ai-actions">
-          {liveAvailable && (
-            <button type="button" className="wb-btn is-primary" disabled={busy || !question.trim()} onClick={() => runLive()}>
-              {busy ? "Asking AI…" : "Ask live AI"}
+          {engineConnected && (
+            <button type="button" className="wb-btn is-primary" disabled={busy || !question.trim()} onClick={runScaffold}>
+              {busy ? "Working…" : "Build Job & Suite"}
             </button>
           )}
-          <button type="button" className={`wb-btn${liveAvailable ? "" : " is-primary"}`} onClick={copyPrompt}>
+          {liveAvailable && (
+            <button type="button" className="wb-btn" disabled={busy || !question.trim()} onClick={() => runLive()}>
+              {busy ? "Asking…" : "Ask live AI"}
+            </button>
+          )}
+          <button type="button" className={`wb-btn${engineConnected ? "" : " is-primary"}`} onClick={copyPrompt}>
             {copied ? "Copied prompt" : "Copy agent prompt"}
           </button>
         </div>
+
+        {agentErr && (
+          <div className="wb-ai-reply is-error"><p>{agentErr}</p></div>
+        )}
+
+        {gateAudit && (
+          <div className={`wb-ai-reply${gateAudit.ok ? "" : " is-error"}`}>
+            <div className="wb-ai-reply-meta mono">
+              HS buildability_gate · {gateAudit.ok ? "PASS" : `FAIL (${gateAudit.problems?.length || 0})`}
+            </div>
+            <p className="wb-note">
+              PCBs: {gateAudit.pcbs?.length || 0} · BOM coverage: {gateAudit.bom_coverage?.ok ? "pass" : "FAIL"} ·
+              CAD assemblies: {gateAudit.cad?.assemblies?.length || 0} ({gateAudit.cad?.ok ? "0 overlap / 0 loose" : "issues"}) ·
+              SPICE: {(gateAudit.spice?.decks || []).map((d) => d.fidelity).join(", ") || "none"}
+            </p>
+            {(gateAudit.problems || []).length > 0 && (
+              <ul className="wb-ai-checklist">
+                {gateAudit.problems.slice(0, 6).map((p) => <li key={p}>{p}</li>)}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {scaffold && (
+          <div className={`wb-ai-reply${scaffold.ok ? "" : " is-error"}`}>
+            <div className="wb-ai-reply-meta mono">
+              Prompt-to-Job · {scaffold.slug} · mutants {scaffold.mutation_check?.caught}/{scaffold.mutation_check?.total} caught
+            </div>
+            <p className="wb-note">
+              Domains: <strong>{(scaffold.domains || []).join(", ")}</strong><br />
+              Folder: <code className="mono">{scaffold.job_dir}</code>
+            </p>
+            {liveAvailable && scaffold.ok && (
+              <div className="wb-ai-actions" style={{ marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="wb-btn is-primary"
+                  disabled={busy || agentRun?.state === "running"}
+                  onClick={startLiveAgent}
+                >
+                  {agentRun?.state === "running"
+                    ? `Running agent (${agentRun.seconds ?? 0}s, ${agentRun.turns?.length ?? 0} turns)…`
+                    : "Launch Live Agent Build"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {agentRun && (
+          <div className={`wb-ai-reply${agentRun.state === "error" || (agentRun.state === "done" && !agentRun.result?.ok) ? " is-error" : ""}`}>
+            <div className="wb-ai-reply-meta mono">
+              Agent Run {agentRun.id} · {agentRun.state} · {agentRun.seconds ?? 0}s · {agentRun.model}
+            </div>
+            {agentRun.error && <p>{agentRun.error}</p>}
+            {agentRun.result?.summary && <p><strong>{agentRun.result.summary}</strong></p>}
+            {(agentRun.turns || []).length > 0 && (
+              <ul className="wb-ai-checklist">
+                {agentRun.turns.map((t, idx) => (
+                  <li key={idx}>
+                    Turn {t.turn} ({t.kind}): {t.requests ? JSON.stringify(t.requests) : (t.ok ? "PASS" : `${t.failures ?? "?"} failures`)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {reply && (
           <div className={`wb-ai-reply${reply.ok ? "" : " is-error"}`}>

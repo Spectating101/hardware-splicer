@@ -198,3 +198,55 @@ export async function askBenchAi({ question, action = "ask", context = null }, s
     signal,
   });
 }
+
+export async function auditBenchJob(job, signal) {
+  if (isStaticSnapshot()) {
+    throw new Error("Static showcase mode: live buildability_gate audit requires hs-serve locally.");
+  }
+  return getJsonRaw(`${API_BASE}/v1/bench/agent/audit-job`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ job }),
+    signal,
+  });
+}
+
+export async function scaffoldAgentJob({ prompt, name = null, budget_ntd = null, budget_usd = null }, signal) {
+  if (isStaticSnapshot()) {
+    throw new Error("Static showcase mode: live job/suite scaffolding requires hs-serve locally.");
+  }
+  return getJsonRaw(`${API_BASE}/v1/bench/agent/scaffold`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ prompt, name, budget_ntd, budget_usd, verify_mutants: true }),
+    signal,
+  });
+}
+
+export async function launchAgentRun({ job_dir, model = "gemini-4-hydrogen-high", account = "a", turns = 6, submissions = 2 }, signal) {
+  if (isStaticSnapshot()) {
+    throw new Error("Static showcase mode: live agent runs require hs-serve locally.");
+  }
+  return getJsonRaw(`${API_BASE}/v1/bench/agent/run`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ job_dir, model, account, turns, submissions }),
+    signal,
+  });
+}
+
+export async function pollAgentRun(runId, signal) {
+  return getJsonRaw(`${API_BASE}/v1/bench/agent/runs/${encodeURIComponent(runId)}`, { signal });
+}
+
+export async function judgeAgentDesign({ job = null, job_dir = null, model = "sonnet", max_budget_usd = 0.35 }, signal) {
+  if (isStaticSnapshot()) {
+    throw new Error("Static showcase mode: live Claude API adversarial audit requires hs-serve locally.");
+  }
+  return getJsonRaw(`${API_BASE}/v1/bench/agent/judge`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ job, job_dir, model, max_budget_usd }),
+    signal,
+  });
+}
