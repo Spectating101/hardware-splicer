@@ -248,6 +248,8 @@ def _native(source, step, spec):
             "material_probes": {"hits": sum(hits), "total": len(hits)}, "checks": rows}
 
 
+MECHANICAL_KINDS = frozenset({"structure", "enclosure", "motion"})
+
 # Match mechanical BOM descriptions, not every capability of a multi-part donor.
 _MECHANICAL = re.compile(r"\b(?:frame|gantry|extrusions?|2020|2040|rails?|rods?|shafts?|leadscrews?|gears?|pulleys?|brackets?|chassis|hulls?|housings?|enclosures?|sled|clamps?|bearings?|hinges?|mechanical|mgn12)\b", re.I)
 
@@ -295,7 +297,13 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
         declared = interfaces.get(part)
         has_declaration = part in interfaces
         description = " ".join(str(line.get(k, "")) for k in ("part", "item", "part_number", "location", "category"))
-        mechanical = bool(line.get("mechanical") is True or _MECHANICAL.search(description))
+        # The donor catalogue's declared part kind decides first; the flag and the
+        # description keywords can only add lines, never exempt one.
+        kind = next((str(p.get("kind") or "").lower()
+                     for d in catalogue.get("devices", []) if d.get("id") == donor
+                     for p in d.get("provides") or [] if p.get("key") == line.get("provides")), "")
+        mechanical = bool(kind in MECHANICAL_KINDS or line.get("mechanical") is True
+                          or _MECHANICAL.search(description))
         if not has_declaration and not mechanical:
             continue
         label = f"salvage geometry {part or '(unidentified line)'}"

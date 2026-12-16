@@ -88,6 +88,14 @@ def test_missing_or_malformed_evidence_holds(tmp_path):
     assert not sf.check_salvaged_geometry(tmp_path,[dict(origin='salvaged',part='USB controller')],cat)
 
 
+def test_donor_kind_marks_neutrally_worded_line_mechanical(tmp_path):
+    (tmp_path/'machine.json').write_text('{}')
+    cat={'devices':[{'id':'printer','provides':[{'key':'frame','kind':'structure'}]}]}
+    bom=[dict(origin='salvaged', part_number='X1', part='Donor assembly A', donor='printer', provides='frame')]
+    failures=sf.check_salvaged_geometry(tmp_path,bom,cat)
+    assert len(failures)==1 and 'HOLD' in failures[0]
+
+
 def test_male_shaft(geometry):
     spec=interface(); spec.update(kind='shaft',diameter_mm=6)
     result=sf.check_fit(geometry/'shaft.step',spec)
