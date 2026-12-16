@@ -2072,17 +2072,17 @@ def _salvage_spec_check(args, _project):
 def _salvage_fit(args, _project):
     """Check that a salvaged donor part's hole, shaft or slot takes its mating part (seated and inserted)."""
     import json as _json
-    import tempfile as _tempfile
     from . import salvage_fit
 
     interface = dict(args["interface"])
     if args.get("geometry_path"):
         rep = salvage_fit.check_fit(args["geometry_path"], interface)
     else:
-        record = _json.loads(salvage_fit.DATA.read_text())["donors"][args["donor"]][interface["part_key"]]
-        with _tempfile.TemporaryDirectory(prefix="hs-donor-") as tmp:
-            geom = salvage_fit._geometry_for(record, Path(tmp) / f"donor.{record['format']}")
-            rep = salvage_fit.check_fit(geom, interface)
+        try:
+            records = _json.loads(salvage_fit.DATA.read_text())["donors"]
+            rep = salvage_fit.check_catalogue_fit(records, args["donor"], interface)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            rep = salvage_fit._hold(f"catalogue unavailable: {exc}")
     ok = rep.get("status") == "pass"
     summary = f"{rep.get('status', 'hold').upper()}: {rep.get('reason', '')}"
     return _envelope(ok, summary, rep, problems=[] if ok else [summary], boundary=rep.get("claim_boundary", ""))
@@ -2402,7 +2402,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "seated clearance and a straight insertion sweep from outside the part, in both CAD and mesh kernels "
              "(disagreement or missing evidence = HOLD). Give geometry_path (STEP/STL) or a donor id whose "
              "interface.part_key is registered in donor_geometry.json; interface coordinates are in the donor's "
-             "native mm frame.",
+             "native mm frame, or name a catalogue standard interface and provide mate dimensions.",
              _obj({"interface": {"type": "object"}, "geometry_path": {"type": "string"}, "donor": {"type": "string"}},
                   ["interface"]), _salvage_fit,
              check_key=lambda a: f"salvage_fit:{a.get('donor') or a.get('geometry_path')}"),

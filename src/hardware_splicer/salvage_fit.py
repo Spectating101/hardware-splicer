@@ -126,8 +126,8 @@ def _native(source, step, spec):
     import manifold3d
     from . import step_fit, scene_fit
 
-    def mesh_of(shape):
-        v, f = shape.tessellate(MESH_TOL_MM, step_fit.ANGULAR)
+    def mesh_of(shape, linear=MESH_TOL_MM, angular=step_fit.ANGULAR):
+        v, f = shape.tessellate(linear, angular)
         m = trimesh.Trimesh(vertices=[p.toTuple() for p in v], faces=f, process=True)
         m.merge_vertices(digits_vertex=5)
         m.update_faces(m.nondegenerate_faces())
@@ -201,8 +201,8 @@ def _native(source, step, spec):
         if female:
             return cylinder(r, start, span)
         return cylinder(outer, start, span).cut(cylinder(r, start, span))
-    def compare(name, shape):
-        gm = mesh_of(shape)
+    def compare(name, shape, linear=MESH_TOL_MM, angular=step_fit.ANGULAR):
+        gm = mesh_of(shape, linear, angular)
         if not valid(gm):
             return {"check": name, "cad_mm3": float(donor.intersect(shape).Volume()), "mesh_mm3": None}
         return {"check": name, "cad_mm3": float(donor.intersect(shape).Volume()),
@@ -211,9 +211,28 @@ def _native(source, step, spec):
     guarded = radius + (clearance + MESH_TOL_MM)*(1 if female else -1)
     if guarded <= 0:
         return _hold("clearance below resolvable bore radius", registration=registration)
-    rows = [compare("seated", gauge(radius, o, length)),
-            compare("seated_clearance", gauge(guarded, o, length)),
-            compare("insertion_sweep", gauge(guarded, swept_start, length+travel))]
+    gauges = [("seated", gauge(radius, o, length)),
+              ("seated_clearance", gauge(guarded, o, length)),
+              ("insertion_sweep", gauge(guarded, swept_start, length+travel))]
+    rows = [compare(name, shape) for name, shape in gauges]
+    refinement = None
+    # STEP tessellation is derived evidence; improve resolution on disagreement,
+    # never change the acceptance threshold or remesh an original STL as evidence.
+    if surface_error is None and registration_ok and _classify(rows, True, True)[1].startswith("registration"):
+        from OCP.BRepTools import BRepTools
+        BRepTools.Clean_s(donor.wrapped)
+        fine = mesh_of(donor, .002, .02)
+        fine_bbox = float(np.max(np.abs(fine.bounds - bounds)))
+        fine_volume = abs(float(fine.volume)-donor.Volume()) / donor.Volume()
+        refinement = {"linear_mm": .002, "angular_rad": .02,
+                      "bbox_max_error_mm": fine_bbox, "relative_volume_error": fine_volume}
+        if valid(fine) and fine_bbox <= .1 and fine_volume <= .01:
+            mesh = fine
+            for _, shape in gauges:
+                BRepTools.Clean_s(shape.wrapped)
+            rows = [compare(name, shape, .002, .02) for name, shape in gauges]
+        else:
+            registration_ok = False
     # Reject vacuous free-space checks. These probes establish only local mating
     # material, not that the donor is a certified hole/shaft or full-length bearing.
     basis = np.eye(3)[int(np.argmin(np.abs(a)))]
@@ -225,14 +244,57 @@ def _native(source, step, spec):
     else:
         radial = [math.cos(t)*u+math.sin(t)*w for t in np.arange(8)*math.pi/4]
     hits = []
-    for z in (0.1, 0.5, 0.9):
-        center = o+z*length*a
-        if female:
-            # Require surrounding material at a bounded distance outside the clearance envelope.
-            hits.extend(any(donor.isInside(v(center+d*r)) for r in np.linspace(guarded+0.05, guarded+max(1.0,radius), 12)) for d in radial)
-        else:
-            hits.append(donor.isInside(v(center)))
-    support = all(hits)
+    support_mode = "surrounding material"
+    # A cylindrical bore may be interrupted by transverse slots or holes.
+    # Require actual coaxial cylindrical boundary patches, not distant material
+    # behind a channel. Opposed patches in two independent directions establish
+    # radial confinement at each axial station. Never exempt a missing wall.
+    cylinders = {}
+    if spec["kind"] == "hole":
+        from OCP.BRepAdaptor import BRepAdaptor_Surface
+        for face in donor.Faces():
+            if face.geomType() != "CYLINDER":
+                continue
+            surface = BRepAdaptor_Surface(face.wrapped).Cylinder()
+            location = np.array(surface.Axis().Location().Coord())
+            normal = np.array(surface.Axis().Direction().Coord())
+            r = surface.Radius()
+            if (abs(abs(float(np.dot(normal, a)))-1) < 1e-8
+                    and np.linalg.norm(np.cross(location-o, a)) < 1e-5
+                    and guarded <= r <= guarded+max(1.0,radius)):
+                cylinders.setdefault(round(r, 6), []).append(face)
+    if cylinders:
+        support_mode = "coaxial cylindrical boundary"
+        radial = [math.cos(t)*u+math.sin(t)*w for t in np.arange(32)*math.pi/16]
+        candidates = []
+        for r, faces in cylinders.items():
+            stations = []
+            for z in (0.1, 0.5, 0.9):
+                center = o+z*length*a
+                station = []
+                for d in radial:
+                    point = cq.Vertex.makeVertex(*map(float, center+d*r))
+                    station.append(
+                        not donor.isInside(v(center+d*(r-.02)))
+                        and donor.isInside(v(center+d*(r+.02)))
+                        and any(face.distance(point) < 1e-4 for face in faces))
+                stations.append(station)
+            # Same wall radius across all stations; at least two separated
+            # diametric pairs per station (45 degrees or more apart).
+            def confined(station):
+                pairs = [i for i in range(16) if station[i] and station[i+16]]
+                return any(min(abs(i-j),16-abs(i-j)) >= 4 for i in pairs for j in pairs)
+            candidates.append((all(confined(st) for st in stations),
+                               [hit for st in stations for hit in st]))
+        support, hits = max(candidates, key=lambda candidate: (candidate[0],sum(candidate[1])))
+    else:
+        for z in (0.1, 0.5, 0.9):
+            center = o+z*length*a
+            if female:
+                hits.extend(any(donor.isInside(v(center+d*r)) for r in np.linspace(guarded+0.05, guarded+max(1.0,radius), 12)) for d in radial)
+            else:
+                hits.append(donor.isInside(v(center)))
+        support = all(hits)
     status, reason = _classify(rows, support, registration_ok)
     # CAD distance is exact for the nominal seated solid. Mesh sampled distance is
     # an upper estimate, not a certified bound; the guarded overlap is the gate.
@@ -245,7 +307,8 @@ def _native(source, step, spec):
             "seated_clearance_mm": gap, "required_clearance_mm": clearance,
             "insertion_travel_mm": travel, "swept_length_mm": length+travel,
             "overlap_tolerance_mm3": VOLUME_TOL_MM3, "mesh_tolerance_mm": MESH_TOL_MM,
-            "material_probes": {"hits": sum(hits), "total": len(hits)}, "checks": rows}
+            "mesh_refinement": refinement,
+            "material_probes": {"hits": int(sum(hits)), "total": len(hits), "mode": support_mode, "supported": bool(support)}, "checks": rows}
 
 
 MECHANICAL_KINDS = frozenset({"structure", "enclosure", "motion"})
@@ -261,6 +324,18 @@ def _geometry_for(record, dest):
     expected = record["sha256"]
     if not re.fullmatch(r"[0-9a-f]{64}", expected):
         raise ValueError("invalid geometry hash")
+    if record.get("source_type") == "generated":
+        relative = record["local_path"]
+        if not isinstance(relative, str) or not re.fullmatch(r"[a-z0-9_-]+\.step", relative):
+            raise ValueError("invalid packaged geometry path")
+        if not record.get("dimensions_mm") or not record.get("tolerances_mm") or not record.get("source_url"):
+            raise ValueError("generated geometry lacks dimensional provenance")
+        path = DATA.parent / "donor_geometry" / relative
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError("packaged geometry hash mismatch")
+        dest.write_bytes(data)
+        return dest
     url = record["source_url"]
     if not url.startswith("https://"):
         raise ValueError("HTTPS source required")
@@ -271,6 +346,86 @@ def _geometry_for(record, dest):
         raise ValueError("geometry hash mismatch or size limit exceeded")
     dest.write_bytes(data)
     return dest
+
+
+def _within_generated_scope(record, spec):
+    """A simplified local envelope is evidence only for its dimensioned feature."""
+    actual = _spec(spec)
+    if spec.get("frame") != "donor_native_mm":
+        return False
+    keys = ("kind", "origin_mm", "axis", "insertion_direction", "slot_wall_axis")
+    for standard in record.get("interfaces", {}).values():
+        for gauge in standard["gauges"]:
+            expected = _spec(gauge)
+            if (all(actual.get(k) == expected.get(k) for k in keys)
+                    and actual["length_mm"] <= expected["length_mm"]
+                    and actual["insertion_travel_mm"] <= expected["insertion_travel_mm"]):
+                return True
+    return False
+
+
+def resolve_interface(records, donor, declaration, *, provides=None):
+    """Resolve catalogue-owned coordinates; the caller supplies mating dimensions only."""
+    key = declaration["part_key"]
+    record = records[donor][key]
+    if provides is not None and key != provides and record.get("provides") != provides:
+        raise ValueError("geometry part_key does not match BOM provides")
+    name = declaration.get("interface")
+    if "interface" in declaration and (not isinstance(name, str) or not name):
+        raise ValueError("nonempty standard interface name required")
+    variant = declaration.get("variant")
+    if "variants" in record:
+        variants = record["variants"]
+        if not variants:
+            raise ValueError(record.get("hold_reason", "no verified geometry variants"))
+        if variant is None and name is not None:
+            matches = [k for k, v in variants.items() if name in v.get("interfaces", {})]
+            if len(matches) != 1:
+                raise ValueError("unknown or ambiguous standard interface; specify a registered variant")
+            variant = matches[0]
+        if variant is None:
+            raise ValueError("explicit coordinates require a registered variant")
+        record = variants[variant]
+    elif variant is not None:
+        raise ValueError("unexpected variant")
+    if name is None:
+        if record.get("source_type") == "generated" and not _within_generated_scope(record, declaration):
+            raise ValueError("explicit gauge outside documented generated feature scope")
+        return record, [declaration]
+    if set(declaration) - {"part_key", "interface", "variant", "mate"}:
+        raise ValueError("standard interface coordinates cannot be overridden")
+    standard = record["interfaces"][name]
+    mate = declaration["mate"]
+    if not isinstance(mate, dict) or set(mate) - {"diameter_mm", "length_mm", "required_clearance_mm", "insertion_travel_mm"}:
+        raise ValueError("mate must contain only axial gauge dimensions")
+    # Explicit dimensions are evidence, not inferred from a standard-mate example.
+    if "diameter_mm" not in mate:
+        raise ValueError("mate diameter_mm is required")
+    specs = [{**gauge, **mate} for gauge in standard["gauges"]]
+    if not specs:
+        raise ValueError("empty standard interface")
+    if record.get("source_type") == "generated" and not all(_within_generated_scope(record, spec) for spec in specs):
+        raise ValueError("gauge outside documented generated feature scope")
+    return record, specs
+
+
+def check_catalogue_fit(records, donor, declaration, *, provides=None):
+    try:
+        record, specs = resolve_interface(records, donor, declaration, provides=provides)
+        fmt = record["format"]
+        if fmt not in {"step", "stl"}:
+            raise ValueError("unsupported source format")
+        with tempfile.TemporaryDirectory(prefix="hs-donor-") as tmp:
+            geometry = _geometry_for(record, Path(tmp) / f"donor.{fmt}")
+            results = [check_fit(geometry, spec) for spec in specs]
+        if len(results) == 1:
+            return results[0]
+        status = next((s for s in ("hold", "fail") if any(r["status"] == s for r in results)), "pass")
+        return {"status": status, "reason": "standard pattern: " + "; ".join(
+            f"{i+1}: {r['status']} ({r['reason']})" for i,r in enumerate(results)),
+            "checks": results, "claim_boundary": CLAIM}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError) as exc:
+        return _hold(f"missing or invalid donor geometry/interface evidence ({exc})")
 
 
 def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
@@ -318,13 +473,7 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
                 raise ValueError("expected nonempty interface list")
             for interface in declared:
                 key = interface["part_key"]
-                record = records[donor][key]
-                fmt = record["format"]
-                if fmt not in {"step", "stl"}:
-                    raise ValueError("unsupported source format")
-                with tempfile.TemporaryDirectory(prefix="hs-donor-") as tmp:
-                    geometry = _geometry_for(record, Path(tmp) / f"donor.{fmt}")
-                    result = check_fit(geometry, interface)
+                result = check_catalogue_fit(records, donor, interface, provides=line.get("provides"))
                 if result["status"] != "pass":
                     failures.append(f"{label}/{key} {result['status'].upper()}: {result['reason']}; "
                                     f"clearance_mm={result.get('seated_clearance_mm')}; checks={result.get('checks')}")
