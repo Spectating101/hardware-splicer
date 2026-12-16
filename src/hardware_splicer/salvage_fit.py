@@ -261,6 +261,18 @@ def _geometry_for(record, dest):
     expected = record["sha256"]
     if not re.fullmatch(r"[0-9a-f]{64}", expected):
         raise ValueError("invalid geometry hash")
+    if record.get("source_type") == "generated":
+        relative = record["local_path"]
+        if not isinstance(relative, str) or not re.fullmatch(r"[a-z0-9_-]+\.step", relative):
+            raise ValueError("invalid packaged geometry path")
+        if not record.get("dimensions_mm") or not record.get("tolerances_mm") or not record.get("source_url"):
+            raise ValueError("generated geometry lacks dimensional provenance")
+        path = DATA.parent / "donor_geometry" / relative
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError("packaged geometry hash mismatch")
+        dest.write_bytes(data)
+        return dest
     url = record["source_url"]
     if not url.startswith("https://"):
         raise ValueError("HTTPS source required")
@@ -271,6 +283,62 @@ def _geometry_for(record, dest):
         raise ValueError("geometry hash mismatch or size limit exceeded")
     dest.write_bytes(data)
     return dest
+
+
+def resolve_interface(records, donor, declaration, *, provides=None):
+    """Resolve catalogue-owned coordinates; the caller supplies mating dimensions only."""
+    key = declaration["part_key"]
+    record = records[donor][key]
+    if provides is not None and key != provides and record.get("provides") != provides:
+        raise ValueError("geometry part_key does not match BOM provides")
+    name = declaration.get("interface")
+    variant = declaration.get("variant")
+    if "variants" in record:
+        variants = record["variants"]
+        if variant is None and name is not None:
+            matches = [k for k, v in variants.items() if name in v.get("interfaces", {})]
+            if len(matches) != 1:
+                raise ValueError("unknown or ambiguous standard interface; specify a registered variant")
+            variant = matches[0]
+        if variant is None:
+            raise ValueError("explicit coordinates require a registered variant")
+        record = variants[variant]
+    elif variant is not None:
+        raise ValueError("unexpected variant")
+    if name is None:
+        return record, [declaration]
+    if set(declaration) - {"part_key", "interface", "variant", "mate"}:
+        raise ValueError("standard interface coordinates cannot be overridden")
+    standard = record["interfaces"][name]
+    mate = declaration["mate"]
+    if not isinstance(mate, dict) or set(mate) - {"diameter_mm", "length_mm", "required_clearance_mm", "insertion_travel_mm"}:
+        raise ValueError("mate must contain only axial gauge dimensions")
+    # Explicit dimensions are evidence, not inferred from a standard-mate example.
+    if "diameter_mm" not in mate:
+        raise ValueError("mate diameter_mm is required")
+    specs = [{**gauge, **mate} for gauge in standard["gauges"]]
+    if not specs:
+        raise ValueError("empty standard interface")
+    return record, specs
+
+
+def check_catalogue_fit(records, donor, declaration, *, provides=None):
+    try:
+        record, specs = resolve_interface(records, donor, declaration, provides=provides)
+        fmt = record["format"]
+        if fmt not in {"step", "stl"}:
+            raise ValueError("unsupported source format")
+        with tempfile.TemporaryDirectory(prefix="hs-donor-") as tmp:
+            geometry = _geometry_for(record, Path(tmp) / f"donor.{fmt}")
+            results = [check_fit(geometry, spec) for spec in specs]
+        if len(results) == 1:
+            return results[0]
+        status = next((s for s in ("hold", "fail") if any(r["status"] == s for r in results)), "pass")
+        return {"status": status, "reason": "standard pattern: " + "; ".join(
+            f"{i+1}: {r['status']} ({r['reason']})" for i,r in enumerate(results)),
+            "checks": results, "claim_boundary": CLAIM}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError) as exc:
+        return _hold(f"missing or invalid donor geometry/interface evidence ({exc})")
 
 
 def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
@@ -318,13 +386,7 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
                 raise ValueError("expected nonempty interface list")
             for interface in declared:
                 key = interface["part_key"]
-                record = records[donor][key]
-                fmt = record["format"]
-                if fmt not in {"step", "stl"}:
-                    raise ValueError("unsupported source format")
-                with tempfile.TemporaryDirectory(prefix="hs-donor-") as tmp:
-                    geometry = _geometry_for(record, Path(tmp) / f"donor.{fmt}")
-                    result = check_fit(geometry, interface)
+                result = check_catalogue_fit(records, donor, interface, provides=line.get("provides"))
                 if result["status"] != "pass":
                     failures.append(f"{label}/{key} {result['status'].upper()}: {result['reason']}; "
                                     f"clearance_mm={result.get('seated_clearance_mm')}; checks={result.get('checks')}")
