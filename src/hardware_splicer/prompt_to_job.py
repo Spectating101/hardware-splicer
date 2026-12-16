@@ -223,7 +223,9 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "A donor you choose at pickup can be narrowed with `\"select\": {param: [lo, hi]}` (e.g. a 220 V unit); "
         "checks then use the narrowed range and its `PICKUP-<part>-<param>` check must appear in the test procedure. "
         "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`. "
-        "Mechanical salvage must declare `salvage_interfaces` keyed by part_number; see docs/SALVAGE_FIT.md. "
+        "Mechanical salvage must declare `salvage_interfaces` keyed by part_number, each naming `mates_with` (the BOM "
+        "part that engages it); see docs/SALVAGE_FIT.md. List each salvaged part on its own line; salvage share counts "
+        "each donor device once (`donor_unit` for a second unit). "
         "Prefer a registered name from data/donor_geometry.json: e.g. "
         '{"part_key":"aluminum_frame","interface":"extrusion2020.center_bore","mate":{"diameter_mm":3,"length_mm":5,"required_clearance_mm":0.2,"insertion_travel_mm":5}}. '
         "Match part_key to the BOM provides key, select a model-specific variant, and supply the actual mate diameter "

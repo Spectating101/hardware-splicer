@@ -444,6 +444,7 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
         known = {d["id"] for d in catalogue.get("devices", [])}
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         return [f"salvage geometry HOLD: {exc}"]
+    parts = {str(line.get("part_number")) for line in bom if isinstance(line, dict) and line.get("part_number")}
     for line in bom:
         if not isinstance(line, dict) or str(line.get("origin", "")).lower() != "salvaged":
             continue
@@ -473,6 +474,13 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
                 raise ValueError("expected nonempty interface list")
             for interface in declared:
                 key = interface["part_key"]
+                # The mate must be a part the design actually uses, not a gauge invented to pass.
+                mate_part = interface.get("mates_with")
+                if mate_part not in parts or mate_part == part:
+                    failures.append(f"{label}/{key} HOLD: interface must name the other BOM part it mates with "
+                                    f"(mates_with: <part_number>), got {mate_part!r}")
+                    continue
+                interface = {k: v for k, v in interface.items() if k != "mates_with"}
                 result = check_catalogue_fit(records, donor, interface, provides=line.get("provides"))
                 if result["status"] != "pass":
                     failures.append(f"{label}/{key} {result['status'].upper()}: {result['reason']}; "

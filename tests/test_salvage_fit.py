@@ -214,11 +214,19 @@ def test_named_resolution_fails_closed_and_bom_hook_uses_it(tmp_path, monkeypatc
         return {"status":"pass","reason":"test double"}
     monkeypatch.setattr(sf, "check_fit", fit)
     cat = {"devices":[{"id": donor,"provides":[{"key":"stepper_linear","kind":"motion"}]}]}
-    bom = [{"origin":"salvaged","part_number":"MOTOR","donor":donor,"provides":"stepper_linear"}]
-    (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[declaration]}}))
+    bom = [{"origin":"salvaged","part_number":"MOTOR","donor":donor,"provides":"stepper_linear"},
+           {"origin":"new","part_number":"MOTOR-PLATE"}]
+    (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[{**declaration,"mates_with":"MOTOR-PLATE"}]}}))
     assert sf.check_salvaged_geometry(tmp_path,bom,cat) == []
     assert called == specs
-    (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[{**declaration,"interface":"missing"}]}}))
+    # a mate that is not a part of this design, or is the salvaged part itself, holds without running the fit
+    for bad in (None, "NOT-IN-BOM", "MOTOR"):
+        decl = {**declaration, "mates_with": bad} if bad else declaration
+        (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[decl]}}))
+        out = sf.check_salvaged_geometry(tmp_path,bom,cat)
+        assert len(out) == 1 and "mates_with" in out[0], out
+    assert called == specs
+    (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[{**declaration,"interface":"missing","mates_with":"MOTOR-PLATE"}]}}))
     assert "HOLD" in sf.check_salvaged_geometry(tmp_path,bom,cat)[0]
 
 
