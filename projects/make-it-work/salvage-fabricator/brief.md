@@ -14,3 +14,7 @@ Program the ATmega2560 controller (`arduino:avr:mega`, 115200 baud) with determi
 - **Thermal Runaway & Sensor Fault:** Detects broken thermistor (`< 0.25 V` for 3 scans), over-temperature (`>= 260 C`), or missing heat-up progress during active heating; immediately cuts heater, motion, and spindle while forcing fume/cooling fans ON and latching alarm.
 - **Spindle Stall & Host Watchdog:** Cuts spindle and motion on 2 consecutive scans above the persisted EEPROM spindle limit (`LIMIT SPINDLE <a>`, default `2.5 A`), and sheds heater/spindle/motion if `PING` stops for more than `12 s` while keeping cooling ON.
 - **Latching & Safe Reboot:** Upstream `safe_ok` loss drops every active output within `0.6 s` and refuses auto-restart until explicit `RESET` and re-command; power cuts restore the EEPROM spindle limit while keeping all motion, heater, and spindle outputs OFF on boot.
+
+
+### Salvaged mechanical fit
+Mechanical salvaged BOM lines must declare `salvage_interfaces` keyed by BOM part_number in `design/machine.json`, with donor ID, catalogue part key and explicit native-mm axial gauge. See `docs/SALVAGE_FIT.md` for fields. Missing geometry/interface or kernel disagreement is HOLD and blocks acceptance; digital clearance does not certify the physical donor.

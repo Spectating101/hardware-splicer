@@ -12,3 +12,7 @@ Program the ATmega2560 bench controller (`arduino:avr:mega`, 115200 baud) with d
 - **Mutual Exclusion:** `MODE REFLOW` forces DUT power and electronic load OFF (`DUT 1` and `LOAD 1` reply `ERR MODE`); `MODE TEST` forces the mains reflow heater OFF (`REFLOW START` replies `ERR MODE`).
 - **Lead-Free Profile & Thermal Safety:** Ramps the chamber toward a 235 °C peak, transitions into forced fan cooling below 60 °C, and trips on open thermocouple (`< 0.25 V` for 3 scans), over-temperature (`>= 265 C`), or a stalled heat-up window (`< 4 C` rise over `8 s`).
 - **Automated Grading, Watchdog & EEPROM:** `GRADE` checks loaded DUT rail voltage (`10.5–13.5 V`) and current inside the persisted EEPROM DUT limit (`LIMIT DUT <a>`, default `2.2 A`), cutting shorted DUTs within `1.5 s` on 2 overcurrent scans, shedding heater/DUT/load after `12 s` without host `PING`, latching on `safe_ok` loss with no auto-restart, and booting all active rails OFF across power cuts.
+
+
+### Salvaged mechanical fit
+Mechanical salvaged BOM lines must declare `salvage_interfaces` keyed by BOM part_number in `design/machine.json`, with donor ID, catalogue part key and explicit native-mm axial gauge. See `docs/SALVAGE_FIT.md` for fields. Missing geometry/interface or kernel disagreement is HOLD and blocks acceptance; digital clearance does not certify the physical donor.

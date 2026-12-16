@@ -214,7 +214,7 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, "
         "(2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. "
         "Every BOM line must cite a real maker, part number, price, and shop URL (or `donor:<device>` for salvaged parts). "
-        "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`.",
+        "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`. Mechanical salvage must declare `salvage_interfaces` keyed by part_number; see docs/SALVAGE_FIT.md. Missing geometry or interface is a blocking HOLD.",
         "",
     ]
     if scope["salvage_donors"]:
@@ -329,6 +329,8 @@ if _SRC and str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
 from hardware_splicer import buildability_gate, clamshell_hinge
+from hardware_splicer.junk_catalogue import catalogue
+from hardware_splicer.salvage_fit import check_salvaged_geometry
 
 MEAS_RE = re.compile(r"^\\s*([a-z0-9_]+)\\s*=\\s*([-+]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?)", re.M)
 
@@ -412,6 +414,9 @@ def run(design_dir: Path) -> dict[str, Any]:
             "total_ntd": int(round(total_ntd)),
             "total_mass_g": round(total_mass_g, 1),
         }}
+
+    if isinstance(bom, list):
+        failures.extend(check_salvaged_geometry(design_dir, bom, catalogue()))
 
     # 2. Power & ngspice Check
     if "power_battery" in domains:
@@ -539,7 +544,7 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
                 "source": "https://jlcpcb.com/parts",
             },
             {
-                "item": "Salvaged Donor Enclosure / Bracket",
+                "item": "Salvaged Donor USB Controller",
                 "maker": "DonorSalvage",
                 "part_number": "DONOR-PART-01",
                 "qty": 1,
@@ -679,6 +684,13 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
             (d / "machine.json").write_text(json.dumps(mj))
 
         test_mutant("no_salvage_or_rationale", drop_salvage)
+
+        def missing_salvage_geometry(d: Path) -> None:
+            mj = json.loads((d / "machine.json").read_text())
+            mj["bom"][1]["item"] = "Salvaged mechanical bracket"
+            (d / "machine.json").write_text(json.dumps(mj))
+
+        test_mutant("missing_salvage_geometry", missing_salvage_geometry)
 
         if "budget_ntd" in c or "budget_usd" in c:
             def over_budget(d: Path) -> None:

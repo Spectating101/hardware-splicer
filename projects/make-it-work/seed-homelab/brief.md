@@ -42,3 +42,7 @@ Choose `arduino_mega_2560` (`arduino:avr:mega`, `5.0 V` analog scale) in `machin
 - At least **50% of BOM lines** must carry `"origin": "salvaged"` and name a valid donor ID from `src/hardware_splicer/data/junk_devices.json` (`"donor": "<id>"`).
 - Every SPICE `world_models.lib` part placed in `electrical/homelab.cir` must be claimed in `bom[].model`.
 - Deliver in `design/`: `electrical/homelab.cir`, `firmware/homelab/homelab.ino`, `machine.json`, `wiring.md`, `panel_layout.svg`, `params.md`, and `test_procedure.md`.
+
+
+### Salvaged mechanical fit
+Mechanical salvaged BOM lines must declare `salvage_interfaces` keyed by BOM part_number in `design/machine.json`, with donor ID, catalogue part key and explicit native-mm axial gauge. See `docs/SALVAGE_FIT.md` for fields. Missing geometry/interface or kernel disagreement is HOLD and blocks acceptance; digital clearance does not certify the physical donor.

@@ -20,6 +20,7 @@ from hardware_splicer import acceptance_trace as trace
 from hardware_splicer import circuit_acceptance as ca
 from hardware_splicer import firmware_sim
 from hardware_splicer.junk_catalogue import catalogue
+from hardware_splicer.salvage_fit import check_salvaged_geometry
 
 TRACES: list | None = None
 
@@ -559,6 +560,7 @@ def check_salvage_and_kit(mj: dict, design_dir: Path, failures: list[str], repor
     ):
         failures.append("dock contract missing or incompatible with seed-homelab Bay 2 (12 V, <= 3 A, safe_ok)")
 
+    failures.extend(check_salvaged_geometry(design_dir, bom, catalogue()))
     valid_donors = {d["id"] for d in catalogue()["devices"] if "always" not in d.get("skip_if", [])}
     salvaged_lines = 0
     total_ntd = 0.0
