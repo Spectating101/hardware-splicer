@@ -2049,6 +2049,44 @@ def _clamshell_hinge(args, _project):
     return _envelope(rep["ok"], summary, rep, problems=rep.get("problems") or [], boundary=rep["authority"])
 
 
+def _salvage_spec_check(args, _project):
+    """Check salvaged BOM lines against donor worst-case ranges and list the donors' first tests."""
+    from . import salvage_spec
+    from .junk_catalogue import catalogue
+
+    bom = list(args.get("bom") or [])
+    cat = catalogue()
+    problems = salvage_spec.check_salvaged_bom(bom, cat)
+    if args.get("test_procedure") is not None:
+        problems += salvage_spec.check_first_tests(bom, cat, str(args["test_procedure"]))
+    rep = {"worst_case": salvage_spec.worst_case_params(bom, cat),
+           "first_tests": salvage_spec.first_tests(bom, cat), "problems": problems}
+    n = sum(1 for line in bom if isinstance(line, dict) and str(line.get("origin") or "").lower() == "salvaged")
+    summary = f"{n} salvaged line(s): " + ("PASS" if not problems else f"FAIL ({len(problems)} problem(s))")
+    return _envelope(not problems, summary, rep, problems=problems,
+                     boundary="Catalogue ranges for a typical donor of that class; the actual donor is unmeasured "
+                              "until its first tests are run.")
+
+
+def _salvage_fit(args, _project):
+    """Check that a salvaged donor part's hole, shaft or slot takes its mating part (seated and inserted)."""
+    import json as _json
+    import tempfile as _tempfile
+    from . import salvage_fit
+
+    interface = dict(args["interface"])
+    if args.get("geometry_path"):
+        rep = salvage_fit.check_fit(args["geometry_path"], interface)
+    else:
+        record = _json.loads(salvage_fit.DATA.read_text())["donors"][args["donor"]][interface["part_key"]]
+        with _tempfile.TemporaryDirectory(prefix="hs-donor-") as tmp:
+            geom = salvage_fit._geometry_for(record, Path(tmp) / f"donor.{record['format']}")
+            rep = salvage_fit.check_fit(geom, interface)
+    ok = rep.get("status") == "pass"
+    summary = f"{rep.get('status', 'hold').upper()}: {rep.get('reason', '')}"
+    return _envelope(ok, summary, rep, problems=[] if ok else [summary], boundary=rep.get("claim_boundary", ""))
+
+
 def _prompt_to_job(args, _project):
     """Turn a plain-English hardware goal into a scoped HS job folder with a mutation-tested acceptance.py."""
     from . import prompt_to_job
@@ -2353,6 +2391,19 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "cable's rolling-loop bend radius, slack, and slot travel.",
              _obj({"spec": {"type": "object"}}, ["spec"]), _clamshell_hinge,
              check_key=lambda a: "clamshell_hinge"),
+    ToolSpec("hs_salvage_spec_check", "Check salvaged BOM lines (origin: salvaged, donor, provides, requires) against "
+             "the donor catalogue's worst-case ranges; returns worst-case parameters to design and simulate with and "
+             "the donors' first tests (FT-... ids) the test procedure must include.",
+             _obj({"bom": {"type": "array"}, "test_procedure": {"type": "string"}}, ["bom"]), _salvage_spec_check,
+             check_key=lambda a: "salvage_spec"),
+    ToolSpec("hs_salvage_fit", "Check that a salvaged donor part's hole, shaft, pin or slot accepts its mating part: "
+             "seated clearance and a straight insertion sweep from outside the part, in both CAD and mesh kernels "
+             "(disagreement or missing evidence = HOLD). Give geometry_path (STEP/STL) or a donor id whose "
+             "interface.part_key is registered in donor_geometry.json; interface coordinates are in the donor's "
+             "native mm frame.",
+             _obj({"interface": {"type": "object"}, "geometry_path": {"type": "string"}, "donor": {"type": "string"}},
+                  ["interface"]), _salvage_fit,
+             check_key=lambda a: f"salvage_fit:{a.get('donor') or a.get('geometry_path')}"),
     ToolSpec("hs_prompt_to_job", "Turn a plain-English hardware prompt into a scoped HS job folder (brief.md, "
              "job_spec.json, executable acceptance.py) with salvage donor suggestions and a planted-fault mutation "
              "self-check proving acceptance.py catches broken designs before any builder runs.",
