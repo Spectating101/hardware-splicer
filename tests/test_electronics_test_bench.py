@@ -39,6 +39,8 @@ def test_electronics_test_bench_circuit_and_salvage_acceptance():
     report: dict = {}
     acc.circuit(design, failures, report)
     acc.check_salvage_and_kit(mj, design, failures, report)
-    assert failures and all(f.startswith("salvage geometry ") and " HOLD:" in f for f in failures), failures
+    # The committed design predates the donor spec and geometry gates: both must block it.
+    assert any(f.startswith("salvage geometry ") and " HOLD:" in f for f in failures), failures
+    assert any("'provides'" in f for f in failures), failures
     assert len(report["panel"]) == 6
     assert report["salvage"]["share"] >= 0.5

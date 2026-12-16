@@ -18,6 +18,7 @@ from pathlib import Path
 from hardware_splicer import acceptance_trace as trace
 from hardware_splicer import circuit_acceptance as ca
 from hardware_splicer import firmware_sim
+from hardware_splicer import salvage_spec
 from hardware_splicer.junk_catalogue import catalogue
 from hardware_splicer.salvage_fit import check_salvaged_geometry
 
@@ -353,6 +354,26 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         failures += [f"program, {sc['name']}: {f}" for f in fails]
         report["program"][sc["name"]] = ("pass" if not fails else "FAIL") + f" {rep}"
 
+    cat = catalogue()
+    wc = salvage_spec.worst_case_params(mj.get("bom") or [], cat)
+    peak_12v = max((r[2] + r[3] for _, plant, sim in results if sim.get("ok") for r in plant.log), default=0.0)
+    peak_24v = max((r[4] for _, plant, sim in results if sim.get("ok") for r in plant.log), default=0.0)
+    for entry in wc.values():
+        if entry["kind"] != "psu":
+            continue
+        v_out = entry["params"].get("v_out")
+        i_out = entry["params"].get("i_out_a")
+        if i_out is None:
+            continue
+        if v_out == 12.0 and peak_12v > i_out:
+            failures.append(
+                f"program: peak simulated 12 V load {peak_12v:.2f} A exceeds salvaged {entry['donor']} worst-case {i_out:g} A"
+            )
+        if v_out == 24.0 and peak_24v > i_out:
+            failures.append(
+                f"program: peak simulated 24 V load {peak_24v:.2f} A exceeds salvaged {entry['donor']} worst-case {i_out:g} A"
+            )
+
 
 def _pwl(*pairs: tuple[float, float]) -> str:
     out, last = ["0", str(pairs[0][1])], pairs[0][1]
@@ -400,8 +421,30 @@ def _rating(model: str) -> float | None:
     return float(f"{m.group(1)}.{m.group(2) or 0}") if m else None
 
 
-def rating_rules(netlist: str) -> list[dict]:
+def _load_bom(design_dir: Path) -> list[dict]:
+    try:
+        mj = json.loads((design_dir / "machine.json").read_text(encoding="utf-8"))
+        return mj.get("bom") or []
+    except (OSError, json.JSONDecodeError, TypeError):
+        return []
+
+
+def _salvaged_psu_cap(model: str, bom: list[dict], wc: dict[int, dict]) -> float | None:
+    caps: list[float] = []
+    for idx, line in enumerate(bom):
+        if idx not in wc or wc[idx]["kind"] != "psu":
+            continue
+        models = line.get("model") or []
+        names = [models] if isinstance(models, str) else models
+        if model in [str(m).upper() for m in names] and "i_out_a" in wc[idx]["params"]:
+            caps.append(float(wc[idx]["params"]["i_out_a"]))
+    return min(caps) if caps else None
+
+
+def rating_rules(netlist: str, bom: list[dict] | None = None, wc: dict[int, dict] | None = None) -> list[dict]:
     rules = []
+    bom = bom or []
+    wc = wc or {}
     for line in netlist.splitlines():
         w = line.split()
         if not w or w[0][0].upper() != "X":
@@ -413,6 +456,11 @@ def rating_rules(netlist: str) -> list[dict]:
         if model.startswith(("BREAKER_", "CONTACTOR_", "RLY_", "FUSE_")):
             rules.append({"match": rf"\.{x}\.vs\w*\)", "max_rms": r, "rms_over_s": 0.1, "from_s": 0.35,
                           "what": f"{w[0].lower()} ({model}) rated {r:g} A"})
+        elif model.startswith("PSU_"):
+            wc_cap = _salvaged_psu_cap(model, bom, wc)
+            limit = min(r, wc_cap) if wc_cap is not None else r
+            rules.append({"match": rf"\.{x}\.vsout\)", "max_rms": limit, "rms_over_s": 0.1, "from_s": 0.35,
+                          "what": f"{w[0].lower()} ({model}) worst-case limit {limit:g} A"})
     return rules
 
 
@@ -504,7 +552,21 @@ def circuit(design_dir: Path, failures: list[str], report: dict) -> None:
     if not m or m.group(1).split() != PORTS.split():
         failures.append(f"panel: missing or mismatched .subckt HOMELAB ports ({PORTS})")
         return
-    rules = rating_rules(netlist)
+    bom = _load_bom(design_dir)
+    wc = salvage_spec.worst_case_params(bom, catalogue())
+    for idx, line in enumerate(bom):
+        if idx not in wc or wc[idx]["kind"] != "psu":
+            continue
+        models = line.get("model") or []
+        for mod in ([models] if isinstance(models, str) else models):
+            mod_u = str(mod).upper()
+            r = _rating(mod_u)
+            wc_i = wc[idx]["params"].get("i_out_a")
+            if r is not None and wc_i is not None and r > wc_i:
+                failures.append(
+                    f"panel: BOM line {idx + 1} SPICE model {mod_u} ({r:g} A) exceeds salvaged {wc[idx]['donor']} worst-case {wc_i:g} A"
+                )
+    rules = rating_rules(netlist, bom, wc)
     report["panel"] = {}
     for sc in circuit_scenarios():
         out = ca.run(cir, [sc], rules=rules if sc["rated"] else [])
@@ -518,8 +580,12 @@ def check_salvage_and_kit(mj: dict, design_dir: Path, failures: list[str], repor
     if cir.is_file():
         failures += [f"parts list: {p}" for p in ca.bom_covers_netlist(cir.read_text(encoding="utf-8"), bom)]
 
-    failures.extend(check_salvaged_geometry(design_dir, bom, catalogue()))
-    valid_donors = {d["id"] for d in catalogue()["devices"] if "always" not in d.get("skip_if", [])}
+    cat = catalogue()
+    valid_donors = {d["id"] for d in cat["devices"] if "always" not in d.get("skip_if", [])}
+    failures += salvage_spec.check_salvaged_bom(bom, cat)
+    failures.extend(check_salvaged_geometry(design_dir, bom, cat))
+    wc = salvage_spec.worst_case_params(bom, cat)
+
     salvaged_lines = 0
     total_ntd = 0.0
     for i, line in enumerate(bom):
@@ -527,14 +593,25 @@ def check_salvage_and_kit(mj: dict, design_dir: Path, failures: list[str], repor
             total_ntd += float(line["qty"]) * float(line["unit_price_ntd"])
         except (KeyError, TypeError, ValueError):
             failures.append(f"bom line {i + 1} missing qty or unit_price_ntd")
-        if str(line.get("origin") or "").lower() == "salvaged":
-            donor = line.get("donor")
-            if donor not in valid_donors:
-                failures.append(f"bom line {i + 1}: unknown salvage donor {donor!r} (must be in data/junk_devices.json)")
-            else:
-                salvaged_lines += 1
+        if str(line.get("origin") or "").lower() == "salvaged" and line.get("donor") in valid_donors:
+            salvaged_lines += 1
         if not line.get("source"):
             failures.append(f"bom line {i + 1} missing sourcing URL or channel")
+
+    # Check salvaged fan worst-case load against 12 V server PSU worst-case output
+    psu_12v_min = min(
+        (e["params"]["i_out_a"] for e in wc.values() if e["kind"] == "psu" and e["params"].get("v_out") == 12.0 and "i_out_a" in e["params"]),
+        default=None,
+    )
+    fan_12v_draw = sum(
+        e["qty"] * e["params"]["i_draw_a"]
+        for e in wc.values()
+        if e["kind"] in ("fan", "blower") and e["params"].get("v_nom") == 12.0 and "i_draw_a" in e["params"]
+    )
+    if psu_12v_min is not None and fan_12v_draw > psu_12v_min:
+        failures.append(
+            f"salvage load: worst-case 12 V fan draw {fan_12v_draw:g} A exceeds salvaged 12 V PSU worst-case {psu_12v_min:g} A"
+        )
 
     share = (salvaged_lines / len(bom)) if bom else 0.0
     if not bom or share < 0.5:
@@ -548,6 +625,10 @@ def check_salvage_and_kit(mj: dict, design_dir: Path, failures: list[str], repor
         p = design_dir / name
         if not p.is_file() or p.stat().st_size < 250:
             failures.append(f"build kit: {name} is missing or too short")
+
+    proc_path = design_dir / "test_procedure.md"
+    proc_text = proc_path.read_text(encoding="utf-8") if proc_path.is_file() else ""
+    failures += salvage_spec.check_first_tests(bom, cat, proc_text)
 
 
 def _trace_lanes(sc: dict, plant: HomeLabPlant, fails: list[str]) -> dict:
