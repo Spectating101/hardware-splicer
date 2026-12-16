@@ -23,6 +23,7 @@ body=cq.Workplane('XY').box(12,12,5,centered=(True,True,False))
 void=cq.Workplane('XY').box(6,6,5,centered=(True,True,False))
 bushing=body.cut(void)
 cq.exporters.export(bushing,str(p/'bushing.step'))
+cq.exporters.export(bushing,str(p/'bushing.stl'))
 # A transverse solid obstruction lies only in the approach to the seat.
 blocked=bushing.union(cq.Workplane('XY').box(12,12,1,centered=(True,True,False)).translate((0,0,-1)))
 cq.exporters.export(blocked,str(p/'blocked.step'))
@@ -71,6 +72,7 @@ def test_missing_or_malformed_evidence_holds(tmp_path):
     assert sf.check_fit(tmp_path/'missing.step', interface())['status']=='hold'
     (tmp_path/'machine.json').write_text(json.dumps({'salvage_interfaces':{'RAIL':[{'part_key':'missing'}]}}))
     assert 'HOLD' in sf.check_salvaged_geometry(tmp_path,bom,cat)[0]
+    (tmp_path/'machine.json').write_text('{}')
     assert not sf.check_salvaged_geometry(tmp_path,[dict(origin='salvaged',part='USB controller')],cat)
 
 
@@ -94,3 +96,28 @@ def test_reference_hash_mismatch(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match='hash mismatch'):
         sf._geometry_for(record,tmp_path/'donor.step')
     assert not (tmp_path/'donor.step').exists()
+
+
+def test_mesh2cad_native_frame_roundtrip(geometry):
+    if sf.mesh2cad.mesh2cad_bin() is None:
+        pytest.skip("mesh2cad not configured")
+    result = sf.check_fit(geometry/'bushing.stl', interface())
+    assert result['status'] == 'pass', result
+    assert result['registration']['basis'] == 'original STL vs reconstructed STEP'
+    assert result['registration']['sampled_surface_max_error_mm'] < .1
+
+
+def test_native_disagreement_propagates_to_hold(geometry):
+    # Inject the measured disagreement pattern from earlier experiments at the
+    # mesh kernel boundary while retaining the actual CAD calculation.
+    code = '''
+import json,sys
+from hardware_splicer import salvage_fit as sf, scene_fit
+scene_fit._overlap_volume = lambda a,b: 441.0
+print(json.dumps(sf._native(sys.argv[1],sys.argv[1],sf._spec(json.loads(sys.argv[2])))))
+'''
+    run = subprocess.run([str(sf.mesh2cad.cad_python()),'-c',code,str(geometry/'bushing.step'),json.dumps(interface())],
+                         capture_output=True,text=True,check=True,timeout=30)
+    result=json.loads(run.stdout.splitlines()[-1])
+    assert result['status']=='hold',result
+    assert result['checks'][0]['cad_mm3']==0 and result['checks'][0]['mesh_mm3']==441
