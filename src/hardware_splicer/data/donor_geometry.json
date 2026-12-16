@@ -1,0 +1,16 @@
+{
+  "schema": "hardware_splicer.donor_geometry.v1",
+  "donors": {
+    "printer-3d-broken": {
+      "ender3-2020-profile": {
+        "source_url": "https://raw.githubusercontent.com/Creality3DPrinting/Ender-3/88c7758cea9d0d00a54fdb238bedb3b33425f409/Ender-3%20Mechanical/STP/2020%20profile.step",
+        "licence": "GPL-3.0",
+        "attribution": "Creality3DPrinting, original Ender-3 mechanical design, commit 88c7758cea9d0d00a54fdb238bedb3b33425f409",
+        "sha256": "42ee502ac74f7a2e125224b18904bd6048845b83f8f129729fe328a7ec51dacb",
+        "units": "mm",
+        "frame_notes": "Native STEP frame; extrusion runs along +X from x=0 to 345 mm, centered at y=z=0. Manufacturer model, not an inspected salvaged instance.",
+        "format": "step"
+      }
+    }
+  }
+}

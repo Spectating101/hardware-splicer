@@ -110,6 +110,8 @@ def _classify(rows, support, registration_ok):
         return "hold", "registration or CAD/mesh overlap disagreement"
     if any(r["cad_mm3"] > VOLUME_TOL_MM3 for r in rows):
         return "fail", "seated or swept clearance envelope intersects donor"
+    if any(r["cad_mm3"] > 1e-5 or r["mesh_mm3"] > 1e-5 for r in rows):
+        return "hold", "positive overlap below interference decision threshold"
     if not support:
         return "hold", "declared mating feature not supported by material probes"
     return "pass", "seated and continuous axial clearance envelopes clear in both kernels"
@@ -137,7 +139,15 @@ def _native(source, step, spec):
                                                     tri_verts=np.asarray(m.faces, dtype=np.uint32)))
         return native.status() == manifold3d.Error.NoError
 
-    solids = [solid for _, solid in step_fit._solids(Path(step)) if solid is not None]
+    try:
+        imported = list(step_fit._solids(Path(step)))
+    except ValueError as exc:
+        if "does not contain an assembly" not in str(exc):
+            raise
+        imported = [("single STEP", solid) for solid in cq.importers.importStep(str(step)).solids().vals()]
+    if any(solid is None for _, solid in imported):
+        return _hold("STEP contains an unsupported non-solid body")
+    solids = [solid for _, solid in imported]
     if len(solids) != 1 or not solids[0].isValid():
         return _hold("one valid donor solid required")
     donor = solids[0]
@@ -225,6 +235,82 @@ def _native(source, step, spec):
             "insertion_travel_mm": travel, "swept_length_mm": length+travel,
             "overlap_tolerance_mm3": VOLUME_TOL_MM3, "mesh_tolerance_mm": MESH_TOL_MM,
             "material_probes": {"hits": sum(hits), "total": len(hits)}, "checks": rows}
+
+
+# Match mechanical BOM descriptions, not every capability of a multi-part donor.
+_MECHANICAL = re.compile(r"\b(?:frame|gantry|extrusions?|2020|2040|rails?|rods?|shafts?|leadscrews?|gears?|pulleys?|brackets?|chassis|hulls?|housings?|enclosures?|sled|clamps?|bearings?|hinges?|mechanical|mgn12)\b", re.I)
+
+
+def _geometry_for(record, dest):
+    """Fetch a pinned trusted catalogue reference; never vendor restrictive geometry."""
+    if record.get("units") != "mm" or not record.get("frame_notes") or not record.get("licence"):
+        raise ValueError("missing geometry units, frame or licence")
+    expected = record["sha256"]
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise ValueError("invalid geometry hash")
+    url = record["source_url"]
+    if not url.startswith("https://"):
+        raise ValueError("HTTPS source required")
+    # The URL is from the shipped catalogue, never an arbitrary agent declaration.
+    with urlopen(url, timeout=20) as response:
+        data = response.read(50_000_001)
+    if len(data) > 50_000_000 or hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError("geometry hash mismatch or size limit exceeded")
+    dest.write_bytes(data)
+    return dest
+
+
+def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
+    """Return failure lines for HOLD/FAIL. machine.json keys are BOM part numbers.
+
+    `catalogue` is the existing junk catalogue dict. Geometry metadata is kept
+    separately in donor_geometry.json; a declared interface must name a part key.
+    """
+    failures = []
+    try:
+        machine = json.loads((Path(design_dir) / "machine.json").read_text())
+        interfaces = machine.get("salvage_interfaces", {})
+        if not isinstance(interfaces, dict):
+            raise ValueError("salvage_interfaces must be an object")
+        records = json.loads(DATA.read_text())["donors"]
+        known = {d["id"] for d in catalogue.get("devices", [])}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        return [f"salvage geometry HOLD: {exc}"]
+    for line in bom:
+        if not isinstance(line, dict) or str(line.get("origin", "")).lower() != "salvaged":
+            continue
+        part = str(line.get("part_number") or "")
+        donor = line.get("donor") or str(line.get("source", "")).removeprefix("donor:")
+        declared = interfaces.get(part)
+        description = " ".join(str(line.get(k, "")) for k in ("part", "item", "part_number", "location", "category"))
+        mechanical = bool(line.get("mechanical") is True or _MECHANICAL.search(description))
+        if not declared and not mechanical:
+            continue
+        label = f"salvage geometry {part or '(unidentified line)'}"
+        if not declared:
+            failures.append(f"{label} HOLD: mechanical salvage needs geometry and salvage_interfaces declaration")
+            continue
+        if not part or donor not in known:
+            failures.append(f"{label} HOLD: donor or part identity missing from junk catalogue")
+            continue
+        try:
+            if not isinstance(declared, list) or not declared:
+                raise ValueError("expected nonempty interface list")
+            for interface in declared:
+                key = interface["part_key"]
+                record = records[donor][key]
+                fmt = record["format"]
+                if fmt not in {"step", "stl"}:
+                    raise ValueError("unsupported source format")
+                with tempfile.TemporaryDirectory(prefix="hs-donor-") as tmp:
+                    geometry = _geometry_for(record, Path(tmp) / f"donor.{fmt}")
+                    result = check_fit(geometry, interface)
+                if result["status"] != "pass":
+                    failures.append(f"{label}/{key} {result['status'].upper()}: {result['reason']}; "
+                                    f"clearance_mm={result.get('seated_clearance_mm')}; checks={result.get('checks')}")
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError) as exc:
+            failures.append(f"{label} HOLD: missing or invalid donor geometry/interface evidence ({exc})")
+    return failures
 
 
 if __name__ == "__main__":
