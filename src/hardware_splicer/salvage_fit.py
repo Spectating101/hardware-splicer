@@ -225,14 +225,57 @@ def _native(source, step, spec):
     else:
         radial = [math.cos(t)*u+math.sin(t)*w for t in np.arange(8)*math.pi/4]
     hits = []
-    for z in (0.1, 0.5, 0.9):
-        center = o+z*length*a
-        if female:
-            # Require surrounding material at a bounded distance outside the clearance envelope.
-            hits.extend(any(donor.isInside(v(center+d*r)) for r in np.linspace(guarded+0.05, guarded+max(1.0,radius), 12)) for d in radial)
-        else:
-            hits.append(donor.isInside(v(center)))
-    support = all(hits)
+    support_mode = "surrounding material"
+    # A cylindrical bore may be interrupted by transverse slots or holes.
+    # Require actual coaxial cylindrical boundary patches, not distant material
+    # behind a channel. Opposed patches in two independent directions establish
+    # radial confinement at each axial station. Never exempt a missing wall.
+    cylinders = {}
+    if spec["kind"] == "hole":
+        from OCP.BRepAdaptor import BRepAdaptor_Surface
+        for face in donor.Faces():
+            if face.geomType() != "CYLINDER":
+                continue
+            surface = BRepAdaptor_Surface(face.wrapped).Cylinder()
+            location = np.array(surface.Axis().Location().Coord())
+            normal = np.array(surface.Axis().Direction().Coord())
+            r = surface.Radius()
+            if (abs(abs(float(np.dot(normal, a)))-1) < 1e-8
+                    and np.linalg.norm(np.cross(location-o, a)) < 1e-5
+                    and guarded <= r <= guarded+max(1.0,radius)):
+                cylinders.setdefault(round(r, 6), []).append(face)
+    if cylinders:
+        support_mode = "coaxial cylindrical boundary"
+        radial = [math.cos(t)*u+math.sin(t)*w for t in np.arange(32)*math.pi/16]
+        candidates = []
+        for r, faces in cylinders.items():
+            stations = []
+            for z in (0.1, 0.5, 0.9):
+                center = o+z*length*a
+                station = []
+                for d in radial:
+                    point = cq.Vertex.makeVertex(*map(float, center+d*r))
+                    station.append(
+                        not donor.isInside(v(center+d*(r-.02)))
+                        and donor.isInside(v(center+d*(r+.02)))
+                        and any(face.distance(point) < 1e-4 for face in faces))
+                stations.append(station)
+            # Same wall radius across all stations; at least two separated
+            # diametric pairs per station (45 degrees or more apart).
+            def confined(station):
+                pairs = [i for i in range(16) if station[i] and station[i+16]]
+                return any(min(abs(i-j),16-abs(i-j)) >= 4 for i in pairs for j in pairs)
+            candidates.append((all(confined(st) for st in stations),
+                               [hit for st in stations for hit in st]))
+        support, hits = max(candidates, key=lambda candidate: (candidate[0],sum(candidate[1])))
+    else:
+        for z in (0.1, 0.5, 0.9):
+            center = o+z*length*a
+            if female:
+                hits.extend(any(donor.isInside(v(center+d*r)) for r in np.linspace(guarded+0.05, guarded+max(1.0,radius), 12)) for d in radial)
+            else:
+                hits.append(donor.isInside(v(center)))
+        support = all(hits)
     status, reason = _classify(rows, support, registration_ok)
     # CAD distance is exact for the nominal seated solid. Mesh sampled distance is
     # an upper estimate, not a certified bound; the guarded overlap is the gate.
@@ -245,7 +288,7 @@ def _native(source, step, spec):
             "seated_clearance_mm": gap, "required_clearance_mm": clearance,
             "insertion_travel_mm": travel, "swept_length_mm": length+travel,
             "overlap_tolerance_mm3": VOLUME_TOL_MM3, "mesh_tolerance_mm": MESH_TOL_MM,
-            "material_probes": {"hits": sum(hits), "total": len(hits)}, "checks": rows}
+            "material_probes": {"hits": int(sum(hits)), "total": len(hits), "mode": support_mode, "supported": bool(support)}, "checks": rows}
 
 
 MECHANICAL_KINDS = frozenset({"structure", "enclosure", "motion"})
