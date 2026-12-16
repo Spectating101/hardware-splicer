@@ -48,6 +48,21 @@ HIGHER_IS_WORSE_PARAMS = frozenset({
 
 VOLTAGE_PARAMS = frozenset({"v_out", "v_nom", "v_in"})
 
+# Words that name a separately listed donor part. A salvaged line whose text names another of its donor's
+# parts is bundling two parts into one line (one set of ratings checked); list each part on its own line.
+# Keys sharing a pattern with the line's own key (the outputs of one ATX supply) are not flagged.
+_PART_WORDS = {
+    "aluminum_frame": r"\b(extrusions?|2020|2040|frame|gantry)\b",
+    "stepper_linear": r"\bsteppers?\b",
+    "psu_24v": r"\b(psu|power supply)\b", "psu_12v": r"\b(psu|power supply)\b",
+    "psu_atx_12v": r"\b(psu|power supply)\b", "psu_atx_5v": r"\b(psu|power supply)\b",
+    "psu_atx_3v3": r"\b(psu|power supply)\b", "power_supply_mains": r"\b(psu|power supply)\b",
+    "camera": r"\b(camera|webcam)\b", "display": r"\b(display|screen|touchscreen)\b",
+    "speaker_mic": r"\b(speakers?|mic|microphone)\b", "keyboard": r"\bkeyboard\b",
+    "battery_cells": r"\b(battery|batteries|cells?)\b", "battery_pack": r"\b(battery|batteries|cells?)\b",
+    "lidar_2d": r"\blidar\b",
+}
+
 _FT_ID_RE = re.compile(r"^\[([A-Za-z0-9][A-Za-z0-9_-]*)\]")
 _TOL = 1e-9
 
@@ -162,6 +177,13 @@ def check_salvaged_bom(
             continue
 
         spec = pmap[provides_key]
+        text = " ".join(str(line.get(k) or "") for k in ("part", "item", "description")).lower()
+        own = _PART_WORDS.get(provides_key)
+        bundled = sorted(k for k in pmap if k != provides_key and _PART_WORDS.get(k) and _PART_WORDS[k] != own
+                         and re.search(_PART_WORDS[k], text))
+        if bundled:
+            failures.append(f"bom line {idx} ({donor}/{provides_key}): text also names the donor's {bundled}; "
+                            "list each salvaged part on its own line with its own provides and requires")
         kind = str(spec.get("kind") or "").lower()
         params = dict(spec.get("params") or {})
         requires = line.get("requires")
@@ -300,6 +322,28 @@ def first_tests(
                 ids.append(tid)
 
     return ids
+
+
+def salvage_share(bom: list[dict[str, Any]], catalogue: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Salvage share counted by donor device, not BOM line.
+
+    Each physical donor (``donor`` id plus optional ``donor_unit``, default 1) counts once however many of its
+    parts the design lists, so splitting one phone into camera, display and speaker lines cannot inflate the share.
+    New-part lines count one each.
+    """
+    devices = _resolve_catalogue(catalogue)
+    units: set[tuple[str, str]] = set()
+    new = 0
+    for line in bom or []:
+        if not isinstance(line, dict):
+            continue
+        if str(line.get("origin") or "").lower() == "salvaged" and line.get("donor") in devices:
+            units.add((str(line["donor"]), str(line.get("donor_unit") or 1)))
+        else:
+            new += 1
+    total = len(units) + new
+    return {"donor_units": len(units), "new_lines": new, "share": (len(units) / total) if total else 0.0,
+            "units": sorted(f"{d}#{u}" for d, u in units)}
 
 
 def pickup_checks(bom: list[dict[str, Any]]) -> list[str]:

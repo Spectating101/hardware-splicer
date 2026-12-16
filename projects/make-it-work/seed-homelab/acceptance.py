@@ -613,14 +613,16 @@ def check_salvage_and_kit(mj: dict, design_dir: Path, failures: list[str], repor
             f"salvage load: worst-case 12 V fan draw {fan_12v_draw:g} A exceeds salvaged 12 V PSU worst-case {psu_12v_min:g} A"
         )
 
-    share = (salvaged_lines / len(bom)) if bom else 0.0
+    by_donor = salvage_spec.salvage_share(bom, cat)
+    share = by_donor["share"]
     if not bom or share < 0.5:
-        failures.append(f"salvage-first rule: at least 50% of BOM lines must be salvaged from known donors (got {salvaged_lines}/{len(bom)})")
+        failures.append(f"salvage-first rule: donor devices must be at least 50% of parts (each donor counts once however many of its parts are listed; got {by_donor['donor_units']} donors vs {by_donor['new_lines']} new lines)")
 
     quote = mj.get("quote") or {}
     q_total = float(quote.get("total_ntd") or 0)
     report.update(parts_ntd=round(total_ntd), quote_ntd=round(q_total),
-                  salvage={"salvaged_lines": salvaged_lines, "total_lines": len(bom), "share": round(share, 2)})
+                  salvage={"salvaged_lines": salvaged_lines, "total_lines": len(bom), "donor_units": by_donor["donor_units"],
+                           "new_lines": by_donor["new_lines"], "share": round(share, 2)})
     for name in KIT:
         p = design_dir / name
         if not p.is_file() or p.stat().st_size < 250:

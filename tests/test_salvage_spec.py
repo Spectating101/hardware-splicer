@@ -252,3 +252,26 @@ def test_select_requires_a_pickup_check_in_the_procedure():
     assert "test_procedure.md missing required pickup check (donor selection) 'PICKUP-TOASTER-HEATER-R_COLD_OHM'" in missing
     ok = "\n".join(salvage_spec.first_tests(bom) + ["PICKUP-TOASTER-HEATER-R_COLD_OHM: meter reads 32-40 ohm cold"])
     assert salvage_spec.check_first_tests(bom, None, ok) == []
+
+
+def test_salvage_share_counts_each_donor_device_once():
+    phone = {"origin": "salvaged", "donor": "phone-android-cracked"}
+    bom = [dict(phone, provides=k) for k in ("camera", "display", "speaker_mic", "wifi_compute")]
+    bom += [{"origin": "new", "part_number": f"N{i}"} for i in range(3)]
+    share = salvage_spec.salvage_share(bom)
+    assert (share["donor_units"], share["new_lines"]) == (1, 3) and share["share"] == 0.25
+    bom[1]["donor_unit"] = 2  # a second phone really is a second donor
+    assert salvage_spec.salvage_share(bom)["donor_units"] == 2
+
+
+def test_line_bundling_another_donor_part_fails():
+    line = {"origin": "salvaged", "donor": "printer-3d-broken", "provides": "aluminum_frame",
+            "part": "2020/2040 gantry, Z leadscrews and NEMA17 steppers"}
+    out = salvage_spec.check_salvaged_bom([line])
+    assert any("stepper_linear" in f and "own line" in f for f in out), out
+    line["part"] = "2020/2040 gantry extrusions"
+    assert not any("own line" in f for f in salvage_spec.check_salvaged_bom([line]))
+    # outputs of one ATX supply share a pattern and are not bundling
+    atx = {"origin": "salvaged", "donor": "pc-power-supply", "provides": "psu_atx_12v",
+           "part": "ATX PSU 12 V output", "requires": {"v_out": 12, "i_out_a": 2}}
+    assert not any("own line" in f for f in salvage_spec.check_salvaged_bom([atx]))

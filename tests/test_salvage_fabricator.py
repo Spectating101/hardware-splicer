@@ -43,4 +43,6 @@ def test_salvage_fabricator_circuit_and_salvage_acceptance():
     assert any(f.startswith("salvage geometry ") and " HOLD:" in f for f in failures), failures
     assert any("'provides'" in f for f in failures), failures
     assert len(report["panel"]) == 6
-    assert report["salvage"]["share"] >= 0.5
+    # counted by donor device, the committed design (several parts per donor) is under half salvaged
+    assert report["salvage"]["donor_units"] < report["salvage"]["new_lines"]
+    assert any(f.startswith("salvage-first rule: donor devices") for f in failures), failures
