@@ -105,7 +105,9 @@ def check_fit(donor_geometry, interface, *, timeout_s=120):
 
 
 def _classify(rows, support, registration_ok):
-    if not registration_ok or any(r["mesh_mm3"] is None or abs(r["cad_mm3"]-r["mesh_mm3"]) > VOLUME_TOL_MM3
+    if not rows or not registration_ok or any(r["mesh_mm3"] is None or not math.isfinite(r["mesh_mm3"])
+                                  or not math.isfinite(r["cad_mm3"]) or min(r["cad_mm3"], r["mesh_mm3"]) < 0
+                                  or abs(r["cad_mm3"]-r["mesh_mm3"]) > VOLUME_TOL_MM3
                                   or (r["cad_mm3"] > VOLUME_TOL_MM3) != (r["mesh_mm3"] > VOLUME_TOL_MM3) for r in rows):
         return "hold", "registration or CAD/mesh overlap disagreement"
     if any(r["cad_mm3"] > VOLUME_TOL_MM3 for r in rows):
@@ -161,7 +163,7 @@ def _native(source, step, spec):
     volume_error = abs(float(mesh.volume)-donor.Volume()) / donor.Volume()
     # Identity only: no implicit best-fit rotation or translation. For STL, compare
     # original and reconstructed surfaces in both directions, without moving either.
-    surface_error = 0.0
+    surface_error = None
     if Path(source).suffix.lower() == ".stl":
         def directed(a, b):
             pts = scene_fit._surface_points(a, 0.5)
@@ -169,10 +171,10 @@ def _native(source, step, spec):
             return max(float(trimesh.proximity.closest_point_naive(b, pts[i:i+8])[1].max())
                        for i in range(0, len(pts), 8))
         surface_error = max(directed(mesh, cadmesh), directed(cadmesh, mesh))
-    registration = {"transform": "identity", "bbox_max_error_mm": bbox_error,
+    registration = {"transform": "identity", "basis": "original STL vs reconstructed STEP" if surface_error is not None else "STEP and its own tessellation", "bbox_max_error_mm": bbox_error,
                     "relative_volume_error": volume_error, "sampled_surface_max_error_mm": surface_error,
                     "bbox_tolerance_mm": 0.1, "relative_volume_tolerance": 0.01, "surface_tolerance_mm": 0.1}
-    registration_ok = bbox_error <= 0.1 and volume_error <= 0.01 and surface_error <= 0.1
+    registration_ok = bbox_error <= 0.1 and volume_error <= 0.01 and (surface_error is None or surface_error <= 0.1)
     o, a, direction = map(np.array, (spec["origin_mm"], spec["axis"], spec["insertion_direction"]))
     length, travel = spec["length_mm"], spec["insertion_travel_mm"]
     radius, clearance = spec["diameter_mm"]/2, spec["required_clearance_mm"]
@@ -282,9 +284,10 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
         part = str(line.get("part_number") or "")
         donor = line.get("donor") or str(line.get("source", "")).removeprefix("donor:")
         declared = interfaces.get(part)
+        has_declaration = part in interfaces
         description = " ".join(str(line.get(k, "")) for k in ("part", "item", "part_number", "location", "category"))
         mechanical = bool(line.get("mechanical") is True or _MECHANICAL.search(description))
-        if not declared and not mechanical:
+        if not has_declaration and not mechanical:
             continue
         label = f"salvage geometry {part or '(unidentified line)'}"
         if not declared:
@@ -310,6 +313,10 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
                                     f"clearance_mm={result.get('seated_clearance_mm')}; checks={result.get('checks')}")
         except (OSError, ValueError, TypeError, KeyError, AttributeError, RuntimeError) as exc:
             failures.append(f"{label} HOLD: missing or invalid donor geometry/interface evidence ({exc})")
+    salvaged_numbers = {str(line.get("part_number") or "") for line in bom
+                        if isinstance(line, dict) and str(line.get("origin", "")).lower() == "salvaged"}
+    for key in sorted(set(interfaces) - salvaged_numbers):
+        failures.append(f"salvage geometry {key} HOLD: interface has no matching salvaged BOM line")
     return failures
 
 
