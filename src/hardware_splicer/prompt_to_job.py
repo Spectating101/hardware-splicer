@@ -220,6 +220,8 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "`{\"v_out\": 24, \"i_out_a\": 10}`, mandatory for power/motion/thermal parts and checked against the worst end of "
         "the donor's expected range). Include each salvaged donor's `first_tests` IDs (e.g. `FT-...`) in "
         "`design/test_procedure.md`. "
+        "A donor you choose at pickup can be narrowed with `\"select\": {param: [lo, hi]}` (e.g. a 220 V unit); "
+        "checks then use the narrowed range and its `PICKUP-<part>-<param>` check must appear in the test procedure. "
         "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`. "
         "Mechanical salvage must declare `salvage_interfaces` keyed by part_number; see docs/SALVAGE_FIT.md. "
         "Missing geometry or interface is a blocking HOLD.",

@@ -2060,7 +2060,8 @@ def _salvage_spec_check(args, _project):
     if args.get("test_procedure") is not None:
         problems += salvage_spec.check_first_tests(bom, cat, str(args["test_procedure"]))
     rep = {"worst_case": salvage_spec.worst_case_params(bom, cat),
-           "first_tests": salvage_spec.first_tests(bom, cat), "problems": problems}
+           "first_tests": salvage_spec.first_tests(bom, cat),
+           "pickup_checks": salvage_spec.pickup_checks(bom), "problems": problems}
     n = sum(1 for line in bom if isinstance(line, dict) and str(line.get("origin") or "").lower() == "salvaged")
     summary = f"{n} salvaged line(s): " + ("PASS" if not problems else f"FAIL ({len(problems)} problem(s))")
     return _envelope(not problems, summary, rep, problems=problems,
@@ -2393,7 +2394,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              check_key=lambda a: "clamshell_hinge"),
     ToolSpec("hs_salvage_spec_check", "Check salvaged BOM lines (origin: salvaged, donor, provides, requires) against "
              "the donor catalogue's worst-case ranges; returns worst-case parameters to design and simulate with and "
-             "the donors' first tests (FT-... ids) the test procedure must include.",
+             "the donors' first tests (FT-... ids) the test procedure must include. A line may narrow a donor range "
+             "with select: {param: [lo, hi]} (chosen at pickup); that adds a PICKUP-<part>-<param> check.",
              _obj({"bom": {"type": "array"}, "test_procedure": {"type": "string"}}, ["bom"]), _salvage_spec_check,
              check_key=lambda a: "salvage_spec"),
     ToolSpec("hs_salvage_fit", "Check that a salvaged donor part's hole, shaft, pin or slot accepts its mating part: "

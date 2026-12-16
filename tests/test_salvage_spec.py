@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 
+from hardware_splicer import salvage_spec
 from hardware_splicer.junk_catalogue import catalogue
 from hardware_splicer.salvage_spec import (
     check_first_tests,
@@ -214,3 +215,40 @@ def test_wired_suite_check_salvage_and_kit_enforces_spec_and_first_tests(tmp_pat
     acc.check_salvage_and_kit(bad_mj, design, failures_req, {})
     assert any("i_out_a" in f and "12" in f for f in failures_req), failures_req
 
+
+
+def _toaster(select=None, r_min=30.0):
+    line = {"origin": "salvaged", "donor": "toaster-oven-used", "provides": "reflow_heater_chamber",
+            "part_number": "TOASTER-HEATER", "requires": {"r_cold_ohm": r_min}}
+    if select is not None:
+        line["select"] = select
+    return line
+
+
+def test_select_narrows_worst_case_to_the_donor_chosen_at_pickup():
+    assert any("r_cold_ohm" in f and "select" in f for f in salvage_spec.check_salvaged_bom([_toaster()]))
+    assert salvage_spec.check_salvaged_bom([_toaster({"r_cold_ohm": [32, 40]})]) == []
+    wc = salvage_spec.worst_case_params([_toaster({"r_cold_ohm": [32, 40]})])
+    assert wc[0]["params"]["r_cold_ohm"] == 32 and wc[0]["selected"] == {"r_cold_ohm": [32.0, 40.0]}
+
+
+def test_select_outside_donor_range_or_unknown_param_fails():
+    out = salvage_spec.check_salvaged_bom([_toaster({"r_cold_ohm": [50, 60]})])
+    assert any("outside the donor range" in f for f in out)
+    out = salvage_spec.check_salvaged_bom([_toaster({"v_in": [220, 240]})])
+    assert any("not a rating this donor specifies" in f for f in out)
+
+
+def test_select_widening_cannot_loosen_the_check():
+    # a select wider than the donor range is clipped to it, so the worst case stays the donor's
+    out = salvage_spec.check_salvaged_bom([_toaster({"r_cold_ohm": [0, 100]})])
+    assert any("worst-case 8" in f for f in out)
+
+
+def test_select_requires_a_pickup_check_in_the_procedure():
+    bom = [_toaster({"r_cold_ohm": [32, 40]})]
+    assert salvage_spec.pickup_checks(bom) == ["PICKUP-TOASTER-HEATER-R_COLD_OHM"]
+    missing = salvage_spec.check_first_tests(bom, None, "nothing")
+    assert "test_procedure.md missing required pickup check (donor selection) 'PICKUP-TOASTER-HEATER-R_COLD_OHM'" in missing
+    ok = "\n".join(salvage_spec.first_tests(bom) + ["PICKUP-TOASTER-HEATER-R_COLD_OHM: meter reads 32-40 ohm cold"])
+    assert salvage_spec.check_first_tests(bom, None, ok) == []
