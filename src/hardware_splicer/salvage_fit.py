@@ -187,7 +187,16 @@ def _native(source, step, spec):
     # in the opposite direction in the donor frame. Bound the outside by donor size.
     shift = (-1 if female else 1)*float(np.dot(direction,a))*travel
     swept_start = o + min(0, shift)*a
-    outer = max(float(np.linalg.norm(p-o)) for p in mesh.bounding_box.vertices) + travel + 1
+    # The moving part must start outside the donor: a sweep that begins inside a
+    # sealed cavity never crosses the walls it would have to pass through.
+    along = [float(np.dot(np.array(p) - o, a)) for p in
+             ((x, y, z) for x in (bb.xmin, bb.xmax) for y in (bb.ymin, bb.ymax) for z in (bb.zmin, bb.zmax))]
+    entry_outside = (shift < 0 and shift <= min(along) + 1e-6) or \
+                    (shift > 0 and length + shift >= max(along) - 1e-6)
+    if not entry_outside:
+        return _hold("insertion does not start outside the donor; extend insertion_travel_mm to the approach side",
+                     registration=registration)
+    outer =max(float(np.linalg.norm(p-o)) for p in mesh.bounding_box.vertices) + travel + 1
     def gauge(r, start, span):
         if female:
             return cylinder(r, start, span)

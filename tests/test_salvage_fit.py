@@ -27,6 +27,10 @@ cq.exporters.export(bushing,str(p/'bushing.stl'))
 # A transverse solid obstruction lies only in the approach to the seat.
 blocked=bushing.union(cq.Workplane('XY').box(12,12,1,centered=(True,True,False)).translate((0,0,-1)))
 cq.exporters.export(blocked,str(p/'blocked.step'))
+# Sealed internal cavity: a pin "starting" inside it never crosses the walls.
+sealed=cq.Workplane('XY').box(12,12,20,centered=(True,True,False)).cut(
+    cq.Workplane('XY').box(6,6,10,centered=(True,True,False)).translate((0,0,5)))
+cq.exporters.export(sealed,str(p/'sealed.step'))
 # Shaft with square cross-section, entirely within the declared mating bore.
 cq.exporters.export(cq.Workplane('XY').box(3,3,5,centered=(True,True,False)),str(p/'shaft.step'))
 '''
@@ -54,6 +58,14 @@ def test_real_kernels_intermediate_interference(geometry):
     assert result['checks'][0]['cad_mm3'] == pytest.approx(0, abs=1e-6)
     assert result['checks'][2]['cad_mm3'] > 1
     assert result['checks'][2]['mesh_mm3'] > 1
+
+
+def test_insertion_starting_inside_a_sealed_cavity_holds(geometry):
+    # Sweep z 5..12 lies wholly inside the cavity (z 5..15); it must not pass.
+    spec = interface(); spec.update(origin_mm=[0,0,9], length_mm=3, insertion_travel_mm=4)
+    result = sf.check_fit(geometry/'sealed.step', spec)
+    assert result['status'] == 'hold', result
+    assert 'outside the donor' in result['reason']
 
 
 def test_kernel_disagreement_and_subthreshold_overlap_hold():
