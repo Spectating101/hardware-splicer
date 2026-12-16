@@ -150,3 +150,64 @@ def test_planted_fault_disallowed_or_unknown_donor_fails():
 
     failures = check_salvaged_bom(bad, cat)
     assert any("microwave-oven" in f for f in failures), failures
+
+
+def test_prompt_to_job_brief_exposes_provides_and_requires():
+    from hardware_splicer import prompt_to_job as ptj
+
+    scope = ptj.scope_prompt("Build a 24 V 10 A gantry controller with cooling fan and Linux host.")
+    brief = ptj._render_brief(scope, "Gantry Test")
+    assert '"provides"' in brief
+    assert '"requires"' in brief
+    assert "psu_24v" in brief or "cooling_blower" in brief
+
+
+def test_wired_suite_check_salvage_and_kit_enforces_spec_and_first_tests(tmp_path):
+    import importlib.util
+    import json
+    from pathlib import Path
+
+    suite_path = Path(__file__).resolve().parents[1] / "projects" / "make-it-work" / "salvage-fabricator" / "acceptance.py"
+    spec = importlib.util.spec_from_file_location("salvage_fab_acc_unit", suite_path)
+    acc = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(acc)
+
+    bom, test_proc = _passing_design()
+    # Make >= 50% salvaged (3 of 4 lines) and valid dock + kit files
+    mj = {
+        "dock": {
+            "upstream_station": "seed-homelab",
+            "upstream_bay": 3,
+            "supply_v": 24.0,
+            "max_current_a": 3.0,
+            "interlock_signal": "safe_ok",
+        },
+        "bom": bom,
+        "quote": {"total_ntd": 2250},
+    }
+    design = tmp_path / "design"
+    design.mkdir()
+    for name in ("wiring.md", "panel_layout.svg", "params.md"):
+        (design / name).write_text("x" * 300, encoding="utf-8")
+    (design / "test_procedure.md").write_text(test_proc.ljust(300, " "), encoding="utf-8")
+
+    failures: list[str] = []
+    report: dict = {}
+    acc.check_salvage_and_kit(mj, design, failures, report)
+    assert failures == [], failures
+
+    # Missing first test ID fails suite
+    (design / "test_procedure.md").write_text("x" * 300, encoding="utf-8")
+    failures_ft: list[str] = []
+    acc.check_salvage_and_kit(mj, design, failures_ft, {})
+    assert any("FT-PRINTER3D-PSU" in f for f in failures_ft), failures_ft
+
+    # Requirement above worst end fails suite
+    (design / "test_procedure.md").write_text(test_proc.ljust(300, " "), encoding="utf-8")
+    bad_mj = copy.deepcopy(mj)
+    bad_mj["bom"][0]["requires"] = {"v_out": 24, "i_out_a": 12}
+    failures_req: list[str] = []
+    acc.check_salvage_and_kit(bad_mj, design, failures_req, {})
+    assert any("i_out_a" in f and "12" in f for f in failures_req), failures_req
+
