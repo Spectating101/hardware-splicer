@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -35,7 +36,7 @@ _DOMAIN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("thermal", re.compile(r"\b(heat|thermal|cool|fan|blower|heatsink|throttl|\d+\s*°?\s*c\b|ambient)\b", re.I)),
     ("clamshell_hinge", re.compile(r"\b(clamshell|foldable|hinge|3ds|flip|lid)\b", re.I)),
     ("mcad_enclosure", re.compile(r"\b(enclosure|case|shell|housing|3d[- ]?print|cad|step|stl|pocket|handheld|clamshell|frame|mount)\b", re.I)),
-    ("ecad_pcb", re.compile(r"\b(pcb|carrier|board|kicad|schematic|gerber|mcu|rp2040|esp32|stm32|cm5|sensor\s+node)\b", re.I)),
+    ("ecad_pcb", re.compile(r"\b(pcb|carrier|board|kicad|schematic|gerber|mcu|rp2040|esp32|stm32|cm5)\b", re.I)),
     ("mcu_rp2040", re.compile(r"\b(rp2040|gp2040|pico)\b", re.I)),
     ("cm5_carrier", re.compile(r"\b(cm5|compute\s+module\s*5)\b", re.I)),
     ("audio_stereo", re.compile(r"\b(speaker|stereo|audio|headphone|dac|i2s|max98357|pcm5102)\b", re.I)),
@@ -471,6 +472,8 @@ def run(design_dir: Path) -> dict[str, Any]:
         if mass <= 0 or mass > float(c["max_mass_g"]["value"]):
             failures.append(f"enclosure: mass {{mass}} g exceeds {{c['max_mass_g']['value']}} g limit")
         cad_rep = buildability_gate.audit_cad(design_dir)
+        if not cad_rep.get("assemblies"):
+            failures.append("enclosure: missing *assembly*.step artifact (cannot verify 0-overlap / 0-loose fit vacuously)")
         failures.extend(cad_rep["problems"])
         report["mechanical"] = {{"dims_mm": dims, "wall_mm": wall, "mass_g": mass, "cad": cad_rep["assemblies"]}}
 
@@ -487,8 +490,11 @@ def run(design_dir: Path) -> dict[str, Any]:
                 failures.extend(f"hinge: {{p}}" for p in hrep["problems"])
             report["hinge"] = {{"ok": hrep["ok"], "angles_deg": hrep["angles_deg"], "max_overlap_mm2": hrep["max_overlap_mm2"]}}
 
-    # 6. ECAD Buildability Gate (whenever PCBs/schematics exist)
+    # 6. ECAD Buildability Gate (whenever PCBs/schematics exist; required only when explicit PCB/schematic/layout is requested)
     pcbs = [p for p in sorted(design_dir.rglob("*.kicad_pcb")) if "copper" not in p.parts]
+    explicit_pcb_req = bool(re.search(r"\b(pcb|kicad|schematic|gerber|carrier\s+board)\b", SPEC.get("prompt", ""), re.I))
+    if explicit_pcb_req and not pcbs:
+        failures.append("ecad: expected at least one .kicad_pcb under design/ (cannot pass ECAD check vacuously)")
     if pcbs:
         gate = buildability_gate.audit_design(design_dir)
         for r in gate["pcbs"]:
@@ -582,6 +588,24 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
             "min_wall_thickness_mm": 1.8,
             "total_mass_g": min(105.0, float(c["max_mass_g"]["value"]) * 0.5),
         }
+        (design_dir / "mechanical").mkdir(parents=True, exist_ok=True)
+        step_out = design_dir / "mechanical/ref_assembly.step"
+        cad_py = os.environ.get("HARDWARE_SPLICER_CAD_PYTHON") or "/home/phyrexian/.local/share/hardware-splicer/tools/cad-venv/bin/python"
+        if Path(cad_py).is_file():
+            b1_p = design_dir / "mechanical/_b1.step"
+            b2_p = design_dir / "mechanical/_b2.step"
+            code = (
+                "import cadquery as cq\n"
+                f"cq.exporters.export(cq.Workplane('XY').box(30, 20, 10), {str(b1_p)!r})\n"
+                f"cq.exporters.export(cq.Workplane('XY').box(10, 10, 4).translate((0, 0, 7)), {str(b2_p)!r})\n"
+                "assy = cq.Assembly()\n"
+                f"assy.add(cq.importers.importStep({str(b1_p)!r}), name='base_box')\n"
+                f"assy.add(cq.importers.importStep({str(b2_p)!r}), name='top_part')\n"
+                f"assy.save({str(step_out)!r})\n"
+            )
+            subprocess.run([cad_py, "-c", code], check=False, capture_output=True, text=True, timeout=30)
+            b1_p.unlink(missing_ok=True)
+            b2_p.unlink(missing_ok=True)
     if "clamshell_hinge" in domains:
         mj["hinge"] = {
             "spec": {
@@ -688,6 +712,13 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
                 (d / "machine.json").write_text(json.dumps(mj))
 
             test_mutant("wall_too_thin", thin_wall)
+
+            def missing_step(d: Path) -> None:
+                for p in d.rglob("*assembly*.step"):
+                    p.unlink()
+
+            if (ref / "mechanical/ref_assembly.step").is_file():
+                test_mutant("missing_step_assembly", missing_step)
 
         if "clamshell_hinge" in domains:
             def hinge_crash(d: Path) -> None:

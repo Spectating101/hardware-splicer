@@ -82,6 +82,22 @@ elif turn == 2:
     pathlib.Path("design/machine.json").write_text(json.dumps(mj))
     pathlib.Path("design/assembly.md").write_text("# Assembly\n1. Wire cell.\n")
     pathlib.Path("design/test_procedure.md").write_text("# Test\n1. Measure 5V.\n")
+    pathlib.Path("design/mechanical").mkdir(parents=True, exist_ok=True)
+    import os, subprocess
+    cad_py = os.environ.get("HARDWARE_SPLICER_CAD_PYTHON") or "/home/phyrexian/.local/share/hardware-splicer/tools/cad-venv/bin/python"
+    if pathlib.Path(cad_py).is_file():
+        code = (
+            "import cadquery as cq\n"
+            "cq.exporters.export(cq.Workplane('XY').box(30, 20, 10), 'design/mechanical/_b1.step')\n"
+            "cq.exporters.export(cq.Workplane('XY').box(10, 10, 4).translate((0, 0, 7)), 'design/mechanical/_b2.step')\n"
+            "assy = cq.Assembly()\n"
+            "assy.add(cq.importers.importStep('design/mechanical/_b1.step'), name='base_box')\n"
+            "assy.add(cq.importers.importStep('design/mechanical/_b2.step'), name='top_part')\n"
+            "assy.save('design/mechanical/box_assembly.step')\n"
+        )
+        subprocess.run([cad_py, "-c", code], check=False)
+        for tmp_f in ("design/mechanical/_b1.step", "design/mechanical/_b2.step"):
+            pathlib.Path(tmp_f).unlink(missing_ok=True)
     pathlib.Path("design/electrical").mkdir(parents=True, exist_ok=True)
     pathlib.Path("design/electrical/power_path.cir").write_text(
         "* power\n.model SW_R SW(Vt=2.0 Ron=0.01 Roff=1Meg)\n"
