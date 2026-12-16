@@ -48,6 +48,13 @@ HIGHER_IS_WORSE_PARAMS = frozenset({
 
 VOLTAGE_PARAMS = frozenset({"v_out", "v_nom", "v_in"})
 
+# Ratings a power/motion/thermal line must state whenever its donor specifies them: the ones the design's
+# electrical checks depend on. Declaring only a count or a trivially met value checks nothing.
+CORE_RATINGS = frozenset({"v_out", "i_out_a", "v_nom", "i_draw_a", "i_phase_a", "i_stall_a", "r_winding_ohm",
+                          "r_cold_ohm"})
+# A resistive heater's cold resistance runs a little under its hot resistance; allow that much over rating.
+HEATER_POWER_MARGIN = 1.10
+
 # Words that name a separately listed donor part whose own checks a bundled line would skip: rated parts
 # (supplies, steppers, batteries) and the frame (geometry). A salvaged line whose text names another such part of
 # its donor bundles two parts into one line; list each on its own line. Keys sharing a pattern with the line's
@@ -202,6 +209,25 @@ def check_salvaged_bom(
         if not isinstance(requires, dict):
             failures.append(f"bom line {idx} ({donor}/{provides_key}): 'requires' must be an object")
             continue
+        requires = dict(requires)
+        where = f"bom line {idx} ({donor}/{provides_key})"
+        if kind in POWER_MOTION_THERMAL_KINDS:
+            missing = sorted((CORE_RATINGS & set(params)) - set(requires))
+            if missing:
+                failures.append(f"{where}: must state the donor ratings the design relies on: {missing}")
+        v_supply = requires.pop("v_supply", None)
+        if kind == "heater":
+            r_rng, p_rng = params.get("r_cold_ohm"), params.get("p_out_w")
+            if not _is_number(v_supply) or float(v_supply) <= 0:
+                failures.append(f"{where}: heater must state requires.v_supply, the voltage it is run from")
+            elif (isinstance(r_rng, (list, tuple)) and isinstance(p_rng, (list, tuple))
+                  and _is_number(r_rng[0]) and _is_number(p_rng[1]) and float(r_rng[0]) > 0):
+                p_worst = float(v_supply) ** 2 / float(r_rng[0])
+                if p_worst > HEATER_POWER_MARGIN * float(p_rng[1]):
+                    failures.append(
+                        f"{where}: at {float(v_supply):g} V the lowest-resistance donor ({float(r_rng[0]):g} ohm) "
+                        f"dissipates {p_worst:.0f} W, over its {float(p_rng[1]):g} W rating (a lower-voltage unit "
+                        "would burn out); select the resistance a unit rated for this supply has" + _SELECT_HINT)
 
         for pkey, req_raw in requires.items():
             if not _is_number(req_raw):
@@ -340,7 +366,8 @@ def salvage_share(bom: list[dict[str, Any]], catalogue: dict[str, Any] | None = 
         if str(line.get("origin") or "").lower() == "salvaged" and line.get("donor") in devices:
             units.add((str(line["donor"]), str(line.get("donor_unit") or 1)))
         else:
-            new += 1
+            # a line naming several bought parts ("A + B + C") counts as each of them
+            new += max(1, len([x for x in re.split(r"\s*\+\s*", str(line.get("part_number") or "")) if x]))
     total = len(units) + new
     return {"donor_units": len(units), "new_lines": new, "share": (len(units) / total) if total else 0.0,
             "units": sorted(f"{d}#{u}" for d, u in units)}

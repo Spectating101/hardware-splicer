@@ -219,7 +219,7 @@ def test_wired_suite_check_salvage_and_kit_enforces_spec_and_first_tests(tmp_pat
 
 def _toaster(select=None, r_min=30.0):
     line = {"origin": "salvaged", "donor": "toaster-oven-used", "provides": "reflow_heater_chamber",
-            "part_number": "TOASTER-HEATER", "requires": {"r_cold_ohm": r_min}}
+            "part_number": "TOASTER-HEATER", "requires": {"r_cold_ohm": r_min, "v_supply": 220}}
     if select is not None:
         line["select"] = select
     return line
@@ -285,3 +285,27 @@ def test_donor_condition_and_unrated_parts_are_not_bundling():
     assert not any("own line" in f for f in salvage_spec.check_salvaged_bom([laptop, phone]))
     laptop["part"] = "Laptop board running on its own battery"
     assert any("own line" in f for f in salvage_spec.check_salvaged_bom([laptop]))
+
+
+def test_heater_power_at_supply_needs_a_selected_unit():
+    toaster = {"origin": "salvaged", "donor": "toaster-oven-used", "provides": "reflow_heater_chamber",
+               "part_number": "OVEN", "requires": {"r_cold_ohm": 8, "v_supply": 220}}
+    out = salvage_spec.check_salvaged_bom([toaster])
+    assert any("6050 W" in f and "burn out" in f for f in out), out
+    toaster["select"] = {"r_cold_ohm": [32, 40]}
+    toaster["requires"]["r_cold_ohm"] = 32
+    assert salvage_spec.check_salvaged_bom([toaster]) == []
+    del toaster["requires"]["v_supply"]
+    assert any("v_supply" in f for f in salvage_spec.check_salvaged_bom([toaster]))
+
+
+def test_rated_line_must_state_core_ratings():
+    stepper = {"origin": "salvaged", "donor": "printer-3d-broken", "provides": "stepper_linear",
+               "requires": {"stepper_count": 2}}
+    out = salvage_spec.check_salvaged_bom([stepper])
+    assert any("must state the donor ratings" in f and "i_phase_a" in f and "v_nom" in f for f in out), out
+
+
+def test_merged_new_lines_count_as_each_part():
+    bom = [{"origin": "new", "part_number": "ESTOP + KSD301 + V-15"}, {"origin": "new", "part_number": "RELAY"}]
+    assert salvage_spec.salvage_share(bom)["new_lines"] == 4
