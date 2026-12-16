@@ -598,6 +598,70 @@
                 "notes": "4.5 mm clearance pin; 5 mm nominal axle or GT2 tooth engagement not certified."
               }
             }
+          },
+          "gt2_pulley20": {
+            "source_type": "generated",
+            "source_url": "https://www.hta3d.com/en/powge-gt2-20t-drive-pulley-for-6-mm-belt-5-mm-bore",
+            "licence": "MIT",
+            "attribution": "HTA3D POWGE GT2 20T drive pulley dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "4c77cdd78fa1ac92d7ac430bb985fdad88484bbddd02110c97ac32d53a4c7754",
+            "units": "mm",
+            "format": "step",
+            "local_path": "gt2_pulley20.step",
+            "dimensions_mm": {
+              "flange_diameter": 16,
+              "bore": 5,
+              "width": 16,
+              "teeth": 20,
+              "pitch": 2,
+              "tooth_width": 7,
+              "tooth_od": 12.22
+            },
+            "tolerances_mm": {
+              "flange_diameter": "not published",
+              "bore": "not published",
+              "width": "not published",
+              "tooth_width": "not published",
+              "tooth_od": "not published",
+              "pitch": "nominal"
+            },
+            "frame_notes": "Conservative annular envelope along +Z, z=0..16; teeth and set screw omitted; bore only.",
+            "interfaces": {
+              "gt2_pulley20.bore_5mm": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 4.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 4.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "4.5 mm clearance pin only; belt tooth engagement and set screw unverified."
+              }
+            }
           }
         }
       }
@@ -1022,6 +1086,70 @@
                 "notes": "4.5 mm clearance pin; 5 mm nominal axle or GT2 tooth engagement not certified."
               }
             }
+          },
+          "gt2_pulley20": {
+            "source_type": "generated",
+            "source_url": "https://www.hta3d.com/en/powge-gt2-20t-drive-pulley-for-6-mm-belt-5-mm-bore",
+            "licence": "MIT",
+            "attribution": "HTA3D POWGE GT2 20T drive pulley dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "4c77cdd78fa1ac92d7ac430bb985fdad88484bbddd02110c97ac32d53a4c7754",
+            "units": "mm",
+            "format": "step",
+            "local_path": "gt2_pulley20.step",
+            "dimensions_mm": {
+              "flange_diameter": 16,
+              "bore": 5,
+              "width": 16,
+              "teeth": 20,
+              "pitch": 2,
+              "tooth_width": 7,
+              "tooth_od": 12.22
+            },
+            "tolerances_mm": {
+              "flange_diameter": "not published",
+              "bore": "not published",
+              "width": "not published",
+              "tooth_width": "not published",
+              "tooth_od": "not published",
+              "pitch": "nominal"
+            },
+            "frame_notes": "Conservative annular envelope along +Z, z=0..16; teeth and set screw omitted; bore only.",
+            "interfaces": {
+              "gt2_pulley20.bore_5mm": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 4.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 4.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "4.5 mm clearance pin only; belt tooth engagement and set screw unverified."
+              }
+            }
           }
         }
       }
@@ -1033,8 +1161,8 @@
             "source_type": "generated",
             "source_url": "https://support.arctic.de/products/f8-pwm-pst-co/techdocs/80mm_fan-Mounting_hole_pattern.pdf",
             "licence": "MIT",
-            "attribution": "ARCTIC mounting hole drawing; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "47329c0694b9901a1a8b61710e6e9dce9b9859eba7da27e044e00532f8b7c72e",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "6f38d5645f07ef82bff36f27b70ec31bc83bc7eaeff1e37f4c789c8371f7ab56",
             "units": "mm",
             "format": "step",
             "local_path": "fan80.step",
@@ -1043,16 +1171,17 @@
               "pitch": 71.5,
               "hole_diameter": 4.3,
               "opening": 76.3,
-              "reference_slice": 2
+              "front_flange": 4,
+              "model_drawing_hole_diameter": 4.4
             },
             "tolerances_mm": {
               "frame": 0.3,
               "pitch": 0.3,
               "hole_diameter": 0.1,
               "opening": 0.3,
-              "reference_slice": "2 mm modelling assumption, not a dimension of actual frame"
+              "front_flange": "not specified in model drawing"
             },
-            "frame_notes": "Front interface slice at z=0..2, XY centred; only the front hole pattern is supported. The square outline is a conservative local envelope; rounded corners, rotor and rear frame are omitted. Measure actual front-flange thickness and identify the donor pattern before use.",
+            "frame_notes": "Front interface slice at z=0..4, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
             "interfaces": {
               "fan80.mount_holes": {
                 "gauges": [
@@ -1070,14 +1199,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1093,14 +1222,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1116,14 +1245,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1139,33 +1268,36 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 3.5,
-                  "length_mm": 1,
+                  "length_mm": 2,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 1
+                  "insertion_travel_mm": 2
                 },
                 "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
                 "pattern_pitch_mm": 71.5
               }
-            }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/f8-silent/techdocs/F8%20Series%20-%202D%20Drawing.PDF"
+            ]
           },
           "fan92": {
             "source_type": "generated",
             "source_url": "https://support.arctic.de/products/f9/techdocs/92mm_fan-Mounting_hole_pattern.pdf",
             "licence": "MIT",
-            "attribution": "ARCTIC mounting hole drawing; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "c7f267a3ac14fe496ba64a53c5e8643bbc273b8526d212b8867612e47c10b969",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "c960509e58189e9c98cce1350534bdf892aa857e5a4d18a1bbe5892597a1409a",
             "units": "mm",
             "format": "step",
             "local_path": "fan92.step",
@@ -1174,16 +1306,17 @@
               "pitch": 82.5,
               "hole_diameter": 4.3,
               "opening": 88.4,
-              "reference_slice": 2
+              "front_flange": 4,
+              "model_drawing_hole_diameter": 4.33
             },
             "tolerances_mm": {
               "frame": 0.3,
               "pitch": 0.3,
               "hole_diameter": 0.1,
               "opening": 0.3,
-              "reference_slice": "2 mm modelling assumption, not a dimension of actual frame"
+              "front_flange": "not specified in model drawing"
             },
-            "frame_notes": "Front interface slice at z=0..2, XY centred; only the front hole pattern is supported. The square outline is a conservative local envelope; rounded corners, rotor and rear frame are omitted. Measure actual front-flange thickness and identify the donor pattern before use.",
+            "frame_notes": "Front interface slice at z=0..4, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
             "interfaces": {
               "fan92.mount_holes": {
                 "gauges": [
@@ -1201,14 +1334,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1224,14 +1357,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1247,14 +1380,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1270,33 +1403,36 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 3.5,
-                  "length_mm": 1,
+                  "length_mm": 2,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 1
+                  "insertion_travel_mm": 2
                 },
                 "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
                 "pattern_pitch_mm": 82.5
               }
-            }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/f9/techdocs/F9%20Series%20-%202D%20Drawing.PDF"
+            ]
           },
           "fan120": {
             "source_type": "generated",
             "source_url": "https://support.arctic.de/products/p12-pwm-pst/techdocs/120mm_fan-Mounting_hole_pattern.pdf",
             "licence": "MIT",
-            "attribution": "ARCTIC mounting hole drawing; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "9ea8c632342f679338f8e22b4e08a2b090e70c0f02c3dddf5edd4f666c164305",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "cdb32f0af565d3318e8e66af2ab67618047607bf7f6324f98a309fdcd9a9a5b8",
             "units": "mm",
             "format": "step",
             "local_path": "fan120.step",
@@ -1305,16 +1441,17 @@
               "pitch": 105,
               "hole_diameter": 4.3,
               "opening": 116,
-              "reference_slice": 2
+              "front_flange": 5,
+              "model_drawing_hole_diameter": 4.4
             },
             "tolerances_mm": {
               "frame": 0.3,
               "pitch": 0.3,
               "hole_diameter": 0.1,
               "opening": 0.3,
-              "reference_slice": "2 mm modelling assumption, not a dimension of actual frame"
+              "front_flange": "not specified in model drawing"
             },
-            "frame_notes": "Front interface slice at z=0..2, XY centred; only the front hole pattern is supported. The square outline is a conservative local envelope; rounded corners, rotor and rear frame are omitted. Measure actual front-flange thickness and identify the donor pattern before use.",
+            "frame_notes": "Front interface slice at z=0..5, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
             "interfaces": {
               "fan120.mount_holes": {
                 "gauges": [
@@ -1332,14 +1469,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1355,14 +1492,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1378,14 +1515,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1401,26 +1538,29 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 3.5,
-                  "length_mm": 1,
+                  "length_mm": 2,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 1
+                  "insertion_travel_mm": 2
                 },
                 "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
                 "pattern_pitch_mm": 105
               }
-            }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/p12/techdocs/P12%20Series%20-%202D%20Drawing.pdf"
+            ]
           }
         }
       }
@@ -1432,8 +1572,8 @@
             "source_type": "generated",
             "source_url": "https://support.arctic.de/products/f8-pwm-pst-co/techdocs/80mm_fan-Mounting_hole_pattern.pdf",
             "licence": "MIT",
-            "attribution": "ARCTIC mounting hole drawing; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "47329c0694b9901a1a8b61710e6e9dce9b9859eba7da27e044e00532f8b7c72e",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "6f38d5645f07ef82bff36f27b70ec31bc83bc7eaeff1e37f4c789c8371f7ab56",
             "units": "mm",
             "format": "step",
             "local_path": "fan80.step",
@@ -1442,16 +1582,17 @@
               "pitch": 71.5,
               "hole_diameter": 4.3,
               "opening": 76.3,
-              "reference_slice": 2
+              "front_flange": 4,
+              "model_drawing_hole_diameter": 4.4
             },
             "tolerances_mm": {
               "frame": 0.3,
               "pitch": 0.3,
               "hole_diameter": 0.1,
               "opening": 0.3,
-              "reference_slice": "2 mm modelling assumption, not a dimension of actual frame"
+              "front_flange": "not specified in model drawing"
             },
-            "frame_notes": "Front interface slice at z=0..2, XY centred; only the front hole pattern is supported. The square outline is a conservative local envelope; rounded corners, rotor and rear frame are omitted. Measure actual front-flange thickness and identify the donor pattern before use.",
+            "frame_notes": "Front interface slice at z=0..4, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
             "interfaces": {
               "fan80.mount_holes": {
                 "gauges": [
@@ -1469,14 +1610,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1492,14 +1633,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1515,14 +1656,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1538,33 +1679,36 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 3.5,
-                  "length_mm": 1,
+                  "length_mm": 2,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 1
+                  "insertion_travel_mm": 2
                 },
                 "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
                 "pattern_pitch_mm": 71.5
               }
-            }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/f8-silent/techdocs/F8%20Series%20-%202D%20Drawing.PDF"
+            ]
           },
           "fan92": {
             "source_type": "generated",
             "source_url": "https://support.arctic.de/products/f9/techdocs/92mm_fan-Mounting_hole_pattern.pdf",
             "licence": "MIT",
-            "attribution": "ARCTIC mounting hole drawing; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "c7f267a3ac14fe496ba64a53c5e8643bbc273b8526d212b8867612e47c10b969",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "c960509e58189e9c98cce1350534bdf892aa857e5a4d18a1bbe5892597a1409a",
             "units": "mm",
             "format": "step",
             "local_path": "fan92.step",
@@ -1573,16 +1717,17 @@
               "pitch": 82.5,
               "hole_diameter": 4.3,
               "opening": 88.4,
-              "reference_slice": 2
+              "front_flange": 4,
+              "model_drawing_hole_diameter": 4.33
             },
             "tolerances_mm": {
               "frame": 0.3,
               "pitch": 0.3,
               "hole_diameter": 0.1,
               "opening": 0.3,
-              "reference_slice": "2 mm modelling assumption, not a dimension of actual frame"
+              "front_flange": "not specified in model drawing"
             },
-            "frame_notes": "Front interface slice at z=0..2, XY centred; only the front hole pattern is supported. The square outline is a conservative local envelope; rounded corners, rotor and rear frame are omitted. Measure actual front-flange thickness and identify the donor pattern before use.",
+            "frame_notes": "Front interface slice at z=0..4, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
             "interfaces": {
               "fan92.mount_holes": {
                 "gauges": [
@@ -1600,14 +1745,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1623,14 +1768,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1646,14 +1791,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1669,33 +1814,36 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 3.5,
-                  "length_mm": 1,
+                  "length_mm": 2,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 1
+                  "insertion_travel_mm": 2
                 },
                 "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
                 "pattern_pitch_mm": 82.5
               }
-            }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/f9/techdocs/F9%20Series%20-%202D%20Drawing.PDF"
+            ]
           },
           "fan120": {
             "source_type": "generated",
             "source_url": "https://support.arctic.de/products/p12-pwm-pst/techdocs/120mm_fan-Mounting_hole_pattern.pdf",
             "licence": "MIT",
-            "attribution": "ARCTIC mounting hole drawing; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "9ea8c632342f679338f8e22b4e08a2b090e70c0f02c3dddf5edd4f666c164305",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "cdb32f0af565d3318e8e66af2ab67618047607bf7f6324f98a309fdcd9a9a5b8",
             "units": "mm",
             "format": "step",
             "local_path": "fan120.step",
@@ -1704,16 +1852,17 @@
               "pitch": 105,
               "hole_diameter": 4.3,
               "opening": 116,
-              "reference_slice": 2
+              "front_flange": 5,
+              "model_drawing_hole_diameter": 4.4
             },
             "tolerances_mm": {
               "frame": 0.3,
               "pitch": 0.3,
               "hole_diameter": 0.1,
               "opening": 0.3,
-              "reference_slice": "2 mm modelling assumption, not a dimension of actual frame"
+              "front_flange": "not specified in model drawing"
             },
-            "frame_notes": "Front interface slice at z=0..2, XY centred; only the front hole pattern is supported. The square outline is a conservative local envelope; rounded corners, rotor and rear frame are omitted. Measure actual front-flange thickness and identify the donor pattern before use.",
+            "frame_notes": "Front interface slice at z=0..5, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
             "interfaces": {
               "fan120.mount_holes": {
                 "gauges": [
@@ -1731,14 +1880,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1754,14 +1903,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1777,14 +1926,14 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   },
                   {
                     "kind": "hole",
@@ -1800,26 +1949,29 @@
                       1
                     ],
                     "diameter_mm": 3.5,
-                    "length_mm": 1,
+                    "length_mm": 2,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 1
+                    "insertion_travel_mm": 2
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 3.5,
-                  "length_mm": 1,
+                  "length_mm": 2,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 1
+                  "insertion_travel_mm": 2
                 },
                 "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
                 "pattern_pitch_mm": 105
               }
-            }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/p12/techdocs/P12%20Series%20-%202D%20Drawing.pdf"
+            ]
           }
         }
       }

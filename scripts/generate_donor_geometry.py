@@ -63,26 +63,26 @@ def generate(key, shape, url, dimensions, tolerances, interfaces, notes, attribu
                 frame_notes=notes, interfaces=interfaces)
 
 
-def fan(size, pitch, opening, url):
-    # The published front-view pattern defines a local axial interface, not
-    # the full fan thickness, rotor, hub, cable, or rear mounting geometry.
-    # Extrude a 2 mm reference slice; only 1 mm seating depth is supported.
-    thickness = 2
-    shape = box(size, size, thickness).cut(cylinder(opening, thickness))
+def fan(size, pitch, opening, url, flange, drawing, actual_hole):
+    # Model the dimensioned front flange only; no rotor, rear flange or cable.
+    shape = box(size, size, flange).cut(cylinder(opening, flange))
     origins = [[x, y, 0] for x in (-pitch/2, pitch/2) for y in (-pitch/2, pitch/2)]
     for o in origins:
-        shape = shape.cut(cylinder(4.3, thickness, o))
-    return generate(f"fan{size}", shape, url,
-        dict(frame=size, pitch=pitch, hole_diameter=4.3, opening=opening, reference_slice=thickness),
+        shape = shape.cut(cylinder(4.3, flange, o))
+    record = generate(f"fan{size}", shape, url,
+        dict(frame=size, pitch=pitch, hole_diameter=4.3, opening=opening,
+             front_flange=flange, model_drawing_hole_diameter=actual_hole),
         dict(frame=0.3, pitch=0.3, hole_diameter=0.1, opening=0.3,
-             reference_slice="2 mm modelling assumption, not a dimension of actual frame"),
+             front_flange="not specified in model drawing"),
         {f"fan{size}.mount_holes": interface(
-            [gauge("hole", o, 3.5, 1, 0.1) for o in origins],
+            [gauge("hole", o, 3.5, 2, 0.1) for o in origins],
             "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.", pitch)},
-        "Front interface slice at z=0..2, XY centred; only the front hole pattern is supported. "
-        "The square outline is a conservative local envelope; rounded corners, rotor and rear frame are omitted. "
-        "Measure actual front-flange thickness and identify the donor pattern before use.",
-        "ARCTIC mounting hole drawing")
+        f"Front interface slice at z=0..{flange}, XY centred; only the front hole pattern is supported. "
+        "Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. "
+        "Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
+        "ARCTIC mounting pattern and model dimensional drawing")
+    record["additional_source_urls"] = [drawing]
+    return record
 
 
 def main():
@@ -159,13 +159,22 @@ def main():
             "4.5 mm clearance pin; 5 mm nominal axle or GT2 tooth engagement not certified.")},
         "Axial conservative flange envelope z=0..8.5; teeth and rolling bearings omitted; bore only.",
         "HandsOn Technology GT2 20T idler dimension drawing, page 2")
-    motion = dict(variants=dict(nema17=nema,rod8=rod,bearing608=bearing,lm8uu=lm,gt2_idler20=pulley))
+    drive = generate("gt2_pulley20",ring(16,5,16),
+        "https://www.hta3d.com/en/powge-gt2-20t-drive-pulley-for-6-mm-belt-5-mm-bore",
+        dict(flange_diameter=16,bore=5,width=16,teeth=20,pitch=2,tooth_width=7,tooth_od=12.22),
+        dict(flange_diameter="not published",bore="not published",width="not published",
+             tooth_width="not published",tooth_od="not published",pitch="nominal"),
+        {"gt2_pulley20.bore_5mm":interface([gauge("hole",[0,0,0],4.5,5,.1)],
+            "4.5 mm clearance pin only; belt tooth engagement and set screw unverified.")},
+        "Conservative annular envelope along +Z, z=0..16; teeth and set screw omitted; bore only.",
+        "HTA3D POWGE GT2 20T drive pulley dimensional drawing")
+    motion = dict(variants=dict(nema17=nema,rod8=rod,bearing608=bearing,lm8uu=lm,gt2_idler20=pulley,gt2_pulley20=drive))
     for donor in ("printer-3d-broken","office-copier-laser"):
         donors[donor] = {**donors.get(donor,{}),"stepper_linear":copy.deepcopy(motion)}
     fans = dict(variants={
-        "fan80":fan(80,71.5,76.3,"https://support.arctic.de/products/f8-pwm-pst-co/techdocs/80mm_fan-Mounting_hole_pattern.pdf"),
-        "fan92":fan(92,82.5,88.4,"https://support.arctic.de/products/f9/techdocs/92mm_fan-Mounting_hole_pattern.pdf"),
-        "fan120":fan(120,105,116,"https://support.arctic.de/products/p12-pwm-pst/techdocs/120mm_fan-Mounting_hole_pattern.pdf")})
+        "fan80":fan(80,71.5,76.3,"https://support.arctic.de/products/f8-pwm-pst-co/techdocs/80mm_fan-Mounting_hole_pattern.pdf",4,"https://support.arctic.de/products/f8-silent/techdocs/F8%20Series%20-%202D%20Drawing.PDF",4.4),
+        "fan92":fan(92,82.5,88.4,"https://support.arctic.de/products/f9/techdocs/92mm_fan-Mounting_hole_pattern.pdf",4,"https://support.arctic.de/products/f9/techdocs/F9%20Series%20-%202D%20Drawing.PDF",4.33),
+        "fan120":fan(120,105,116,"https://support.arctic.de/products/p12-pwm-pst/techdocs/120mm_fan-Mounting_hole_pattern.pdf",5,"https://support.arctic.de/products/p12/techdocs/P12%20Series%20-%202D%20Drawing.pdf",4.4)})
     for donor,key in (("server-rack-fans","cooling_blower"),("pc-power-supply","cooling_fan_atx")):
         donors[donor] = {**donors.get(donor,{}),key:copy.deepcopy(fans)}
     # No model-specific slot width or internal chassis dimensions in the public
