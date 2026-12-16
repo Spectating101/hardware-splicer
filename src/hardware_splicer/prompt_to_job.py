@@ -158,7 +158,8 @@ def scope_prompt(
         env = tb.call("hs_junk_lookup", {"needs": needs[:6]})
         res_data = env.get("result")
         if env.get("ok") and isinstance(res_data, dict):
-            for hit in (res_data.get("matches") or res_data.get("donors") or [])[:5]:
+            hits = res_data.get("donor_plan") or res_data.get("matches") or res_data.get("donors") or []
+            for hit in hits[:5]:
                 salvage_donors.append(hit)
             if not salvage_donors and env.get("summary"):
                 salvage_donors.append({"summary": env["summary"], "needs": needs[:6]})
@@ -214,14 +215,28 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, "
         "(2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. "
         "Every BOM line must cite a real maker, part number, price, and shop URL (or `donor:<device>` for salvaged parts). "
+        "For salvaged BOM lines (`\"origin\": \"salvaged\"`), specify `\"donor\"` (device ID from `data/junk_devices.json`), "
+        "`\"provides\"` (the donor's `provides[].key`), and `\"requires\"` (a dict of relied-on ratings, e.g. "
+        "`{\"v_out\": 24, \"i_out_a\": 10}`, mandatory for power/motion/thermal parts and checked against the worst end of "
+        "the donor's expected range). Include each salvaged donor's `first_tests` IDs (e.g. `FT-...`) in "
+        "`design/test_procedure.md`. "
         "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`.",
         "",
     ]
     if scope["salvage_donors"]:
-        lines.append("Suggested salvage donors from `hs_junk_lookup`:")
+        lines.append("Suggested salvage donors from `hs_junk_lookup` (showing `provides` keys & ranges):")
         for d in scope["salvage_donors"][:4]:
-            if isinstance(d, dict) and d.get("donor"):
-                lines.append(f"- **{d.get('donor')}**: {', '.join(d.get('provides') or d.get('matched') or [])}")
+            if isinstance(d, dict) and (d.get("device") or d.get("donor")):
+                did = d.get("device") or d.get("donor")
+                prov = d.get("provides")
+                if isinstance(prov, list) and prov and isinstance(prov[0], dict):
+                    p_desc = "; ".join(
+                        f"`{p['key']}` ({p.get('kind', '?')}: {json.dumps(p.get('params') or {})})"
+                        for p in prov
+                    )
+                    lines.append(f"- **{did}**: provides {p_desc}")
+                else:
+                    lines.append(f"- **{did}**: {', '.join(prov or d.get('covers') or d.get('matched') or [])}")
             else:
                 lines.append(f"- {json.dumps(d, ensure_ascii=False)[:180]}")
         lines.append("")
