@@ -1,0 +1,152 @@
+"""Tests for salvage_spec: donor provides validation, worst-case checks, and first_tests enforcement."""
+from __future__ import annotations
+
+import copy
+
+from hardware_splicer.junk_catalogue import catalogue
+from hardware_splicer.salvage_spec import (
+    check_first_tests,
+    check_salvaged_bom,
+    first_tests,
+    worst_case_params,
+)
+
+
+def _passing_design() -> tuple[list[dict], str]:
+    bom = [
+        {
+            "part": "Salvaged 24 V 10 A PSU from broken 3D printer",
+            "maker": "Creality / Mean Well pull",
+            "part_number": "LRS-350-24-PULL",
+            "origin": "salvaged",
+            "donor": "printer-3d-broken",
+            "provides": "psu_24v",
+            "requires": {"v_out": 24, "i_out_a": 10},
+            "qty": 1,
+            "unit_price_ntd": 650,
+            "source": "https://www.ruten.com.tw/",
+        },
+        {
+            "part": "Salvaged 2020/2040 aluminum extrusion frame",
+            "maker": "Creality pull",
+            "part_number": "ENDER3-FRAME-PULL",
+            "origin": "salvaged",
+            "donor": "printer-3d-broken",
+            "provides": "aluminum_frame",
+            "qty": 1,
+            "unit_price_ntd": 500,
+            "source": "https://www.ruten.com.tw/",
+        },
+        {
+            "part": "Pulled 12 V server rack cooling fan",
+            "maker": "Delta pull",
+            "part_number": "PFC1212DE-PULL",
+            "origin": "salvaged",
+            "donor": "server-rack-fans",
+            "provides": "cooling_blower",
+            "requires": {"v_nom": 12, "i_draw_a": 4.0},
+            "qty": 1,
+            "unit_price_ntd": 150,
+            "source": "https://shopee.tw/",
+        },
+        {
+            "part": "ATmega2560 controller",
+            "maker": "Arduino",
+            "part_number": "A000067",
+            "origin": "new",
+            "qty": 1,
+            "unit_price_ntd": 950,
+            "source": "https://www.digikey.tw/",
+        },
+    ]
+    test_proc = (
+        "# Test Procedure\n"
+        "- FT-PRINTER3D-PSU: isolate 24 V PSU and measure 24.0 V output under dummy load.\n"
+        "- FT-PRINTER3D-STEPPER: check coil continuity across NEMA 17 pairs and smooth rolling.\n"
+        "- FT-SRVFAN-SPIN: spin on bench 12 V current-limited supply and verify PWM + tach.\n"
+    )
+    return bom, test_proc
+
+
+def test_passing_salvaged_design_and_worst_case_params():
+    cat = catalogue()
+    bom, test_proc = _passing_design()
+
+    assert check_salvaged_bom(bom, cat) == []
+    assert check_first_tests(bom, cat, test_proc) == []
+
+    fts = first_tests(bom, cat)
+    assert fts == ["FT-PRINTER3D-PSU", "FT-PRINTER3D-STEPPER", "FT-SRVFAN-SPIN"]
+
+    wc = worst_case_params(bom, cat)
+    assert set(wc.keys()) == {0, 1, 2}
+    assert wc[0]["donor"] == "printer-3d-broken"
+    assert wc[0]["provides"] == "psu_24v"
+    assert wc[0]["params"]["v_out"] == 24.0
+    assert wc[0]["params"]["i_out_a"] == 10.0
+    # Higher-is-worse param i_draw_a picks upper bound 4.0 A; capacity param airflow_cfm picks lower bound 60
+    assert wc[2]["params"]["v_nom"] == 12.0
+    assert wc[2]["params"]["i_draw_a"] == 4.0
+    assert wc[2]["params"]["airflow_cfm"] == 60.0
+
+
+def test_planted_fault_unknown_provides_key_fails():
+    cat = catalogue()
+    bom, _ = _passing_design()
+    bad = copy.deepcopy(bom)
+    bad[0]["provides"] = "flux_capacitor_24v"
+
+    failures = check_salvaged_bom(bad, cat)
+    assert any("provides" in f and "flux_capacitor_24v" in f for f in failures), failures
+
+
+def test_planted_fault_requirement_above_donor_worst_end_fails():
+    cat = catalogue()
+    bom, _ = _passing_design()
+    bad = copy.deepcopy(bom)
+    # 12 A load on a 10-14.6 A PSU must fail because worst end is 10 A
+    bad[0]["requires"] = {"v_out": 24, "i_out_a": 12}
+
+    failures = check_salvaged_bom(bad, cat)
+    assert any("i_out_a" in f and "12" in f and "10" in f for f in failures), failures
+
+
+def test_planted_fault_higher_is_worse_limit_exceeded_fails():
+    cat = catalogue()
+    bom, _ = _passing_design()
+    bad = copy.deepcopy(bom)
+    # Fan can draw up to 4.0 A, so a 3.0 A fuse/branch limit must fail
+    bad[2]["requires"] = {"v_nom": 12, "i_draw_a": 3.0}
+
+    failures = check_salvaged_bom(bad, cat)
+    assert any("i_draw_a" in f and "4" in f and "3" in f for f in failures), failures
+
+
+def test_planted_fault_missing_first_test_in_test_procedure_fails():
+    cat = catalogue()
+    bom, test_proc = _passing_design()
+    truncated = test_proc.replace("FT-SRVFAN-SPIN", "FT-OMITTED")
+
+    failures = check_first_tests(bom, cat, truncated)
+    assert len(failures) == 1
+    assert "FT-SRVFAN-SPIN" in failures[0]
+
+
+def test_planted_fault_salvaged_power_motion_thermal_without_requires_fails():
+    cat = catalogue()
+    bom, _ = _passing_design()
+    bad = copy.deepcopy(bom)
+    del bad[0]["requires"]
+
+    failures = check_salvaged_bom(bad, cat)
+    assert any("requires" in f and "psu_24v" in f for f in failures), failures
+
+
+def test_planted_fault_disallowed_or_unknown_donor_fails():
+    cat = catalogue()
+    bom, _ = _passing_design()
+    bad = copy.deepcopy(bom)
+    bad[0]["donor"] = "microwave-oven"
+
+    failures = check_salvaged_bom(bad, cat)
+    assert any("microwave-oven" in f for f in failures), failures
