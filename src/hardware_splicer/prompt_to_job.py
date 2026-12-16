@@ -315,13 +315,10 @@ def _find_src() -> Path | None:
     for p in here.parents:
         if (p / "src" / "hardware_splicer").is_dir():
             return p / "src"
-    for cand in (
-        Path("/home/phyrexian/.cache/hs-ui-packaging-20261214/src"),
-        Path("/home/phyrexian/.cache/hs-machine-loop-20261213/src"),
-        Path("/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/src"),
-    ):
-        if (cand / "hardware_splicer").is_dir():
-            return cand
+    # Fall back to the HS source tree that generated this suite, never a guessed checkout.
+    cand = Path({json.dumps(str(Path(__file__).resolve().parents[1]))})
+    if (cand / "hardware_splicer").is_dir():
+        return cand
     return None
 
 _SRC = _find_src()
