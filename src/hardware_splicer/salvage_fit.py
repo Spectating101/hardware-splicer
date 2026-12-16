@@ -348,6 +348,22 @@ def _geometry_for(record, dest):
     return dest
 
 
+def _within_generated_scope(record, spec):
+    """A simplified local envelope is evidence only for its dimensioned feature."""
+    actual = _spec(spec)
+    if spec.get("frame") != "donor_native_mm":
+        return False
+    keys = ("kind", "origin_mm", "axis", "insertion_direction", "slot_wall_axis")
+    for standard in record.get("interfaces", {}).values():
+        for gauge in standard["gauges"]:
+            expected = _spec(gauge)
+            if (all(actual.get(k) == expected.get(k) for k in keys)
+                    and actual["length_mm"] <= expected["length_mm"]
+                    and actual["insertion_travel_mm"] <= expected["insertion_travel_mm"]):
+                return True
+    return False
+
+
 def resolve_interface(records, donor, declaration, *, provides=None):
     """Resolve catalogue-owned coordinates; the caller supplies mating dimensions only."""
     key = declaration["part_key"]
@@ -355,9 +371,13 @@ def resolve_interface(records, donor, declaration, *, provides=None):
     if provides is not None and key != provides and record.get("provides") != provides:
         raise ValueError("geometry part_key does not match BOM provides")
     name = declaration.get("interface")
+    if "interface" in declaration and (not isinstance(name, str) or not name):
+        raise ValueError("nonempty standard interface name required")
     variant = declaration.get("variant")
     if "variants" in record:
         variants = record["variants"]
+        if not variants:
+            raise ValueError(record.get("hold_reason", "no verified geometry variants"))
         if variant is None and name is not None:
             matches = [k for k, v in variants.items() if name in v.get("interfaces", {})]
             if len(matches) != 1:
@@ -369,6 +389,8 @@ def resolve_interface(records, donor, declaration, *, provides=None):
     elif variant is not None:
         raise ValueError("unexpected variant")
     if name is None:
+        if record.get("source_type") == "generated" and not _within_generated_scope(record, declaration):
+            raise ValueError("explicit gauge outside documented generated feature scope")
         return record, [declaration]
     if set(declaration) - {"part_key", "interface", "variant", "mate"}:
         raise ValueError("standard interface coordinates cannot be overridden")
@@ -382,6 +404,8 @@ def resolve_interface(records, donor, declaration, *, provides=None):
     specs = [{**gauge, **mate} for gauge in standard["gauges"]]
     if not specs:
         raise ValueError("empty standard interface")
+    if record.get("source_type") == "generated" and not all(_within_generated_scope(record, spec) for spec in specs):
+        raise ValueError("gauge outside documented generated feature scope")
     return record, specs
 
 
