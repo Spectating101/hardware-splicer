@@ -126,8 +126,8 @@ def _native(source, step, spec):
     import manifold3d
     from . import step_fit, scene_fit
 
-    def mesh_of(shape):
-        v, f = shape.tessellate(MESH_TOL_MM, step_fit.ANGULAR)
+    def mesh_of(shape, linear=MESH_TOL_MM, angular=step_fit.ANGULAR):
+        v, f = shape.tessellate(linear, angular)
         m = trimesh.Trimesh(vertices=[p.toTuple() for p in v], faces=f, process=True)
         m.merge_vertices(digits_vertex=5)
         m.update_faces(m.nondegenerate_faces())
@@ -201,8 +201,8 @@ def _native(source, step, spec):
         if female:
             return cylinder(r, start, span)
         return cylinder(outer, start, span).cut(cylinder(r, start, span))
-    def compare(name, shape):
-        gm = mesh_of(shape)
+    def compare(name, shape, linear=MESH_TOL_MM, angular=step_fit.ANGULAR):
+        gm = mesh_of(shape, linear, angular)
         if not valid(gm):
             return {"check": name, "cad_mm3": float(donor.intersect(shape).Volume()), "mesh_mm3": None}
         return {"check": name, "cad_mm3": float(donor.intersect(shape).Volume()),
@@ -211,9 +211,28 @@ def _native(source, step, spec):
     guarded = radius + (clearance + MESH_TOL_MM)*(1 if female else -1)
     if guarded <= 0:
         return _hold("clearance below resolvable bore radius", registration=registration)
-    rows = [compare("seated", gauge(radius, o, length)),
-            compare("seated_clearance", gauge(guarded, o, length)),
-            compare("insertion_sweep", gauge(guarded, swept_start, length+travel))]
+    gauges = [("seated", gauge(radius, o, length)),
+              ("seated_clearance", gauge(guarded, o, length)),
+              ("insertion_sweep", gauge(guarded, swept_start, length+travel))]
+    rows = [compare(name, shape) for name, shape in gauges]
+    refinement = None
+    # STEP tessellation is derived evidence; improve resolution on disagreement,
+    # never change the acceptance threshold or remesh an original STL as evidence.
+    if surface_error is None and registration_ok and _classify(rows, True, True)[1].startswith("registration"):
+        from OCP.BRepTools import BRepTools
+        BRepTools.Clean_s(donor.wrapped)
+        fine = mesh_of(donor, .002, .02)
+        fine_bbox = float(np.max(np.abs(fine.bounds - bounds)))
+        fine_volume = abs(float(fine.volume)-donor.Volume()) / donor.Volume()
+        refinement = {"linear_mm": .002, "angular_rad": .02,
+                      "bbox_max_error_mm": fine_bbox, "relative_volume_error": fine_volume}
+        if valid(fine) and fine_bbox <= .1 and fine_volume <= .01:
+            mesh = fine
+            for _, shape in gauges:
+                BRepTools.Clean_s(shape.wrapped)
+            rows = [compare(name, shape, .002, .02) for name, shape in gauges]
+        else:
+            registration_ok = False
     # Reject vacuous free-space checks. These probes establish only local mating
     # material, not that the donor is a certified hole/shaft or full-length bearing.
     basis = np.eye(3)[int(np.argmin(np.abs(a)))]
@@ -288,6 +307,7 @@ def _native(source, step, spec):
             "seated_clearance_mm": gap, "required_clearance_mm": clearance,
             "insertion_travel_mm": travel, "swept_length_mm": length+travel,
             "overlap_tolerance_mm3": VOLUME_TOL_MM3, "mesh_tolerance_mm": MESH_TOL_MM,
+            "mesh_refinement": refinement,
             "material_probes": {"hits": int(sum(hits)), "total": len(hits), "mode": support_mode, "supported": bool(support)}, "checks": rows}
 
 
