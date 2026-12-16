@@ -48,20 +48,20 @@ HIGHER_IS_WORSE_PARAMS = frozenset({
 
 VOLTAGE_PARAMS = frozenset({"v_out", "v_nom", "v_in"})
 
-# Words that name a separately listed donor part. A salvaged line whose text names another of its donor's
-# parts is bundling two parts into one line (one set of ratings checked); list each part on its own line.
-# Keys sharing a pattern with the line's own key (the outputs of one ATX supply) are not flagged.
+# Words that name a separately listed donor part whose own checks a bundled line would skip: rated parts
+# (supplies, steppers, batteries) and the frame (geometry). A salvaged line whose text names another such part of
+# its donor bundles two parts into one line; list each on its own line. Keys sharing a pattern with the line's
+# own key (the outputs of one ATX supply) are not flagged, and donor-condition phrases ("dead battery",
+# "cracked screen") are ignored.
+_PSU = r"\b(psu|power supply)\b"
 _PART_WORDS = {
     "aluminum_frame": r"\b(extrusions?|2020|2040|frame|gantry)\b",
     "stepper_linear": r"\bsteppers?\b",
-    "psu_24v": r"\b(psu|power supply)\b", "psu_12v": r"\b(psu|power supply)\b",
-    "psu_atx_12v": r"\b(psu|power supply)\b", "psu_atx_5v": r"\b(psu|power supply)\b",
-    "psu_atx_3v3": r"\b(psu|power supply)\b", "power_supply_mains": r"\b(psu|power supply)\b",
-    "camera": r"\b(camera|webcam)\b", "display": r"\b(display|screen|touchscreen)\b",
-    "speaker_mic": r"\b(speakers?|mic|microphone)\b", "keyboard": r"\bkeyboard\b",
+    "psu_24v": _PSU, "psu_12v": _PSU, "psu_atx_12v": _PSU, "psu_atx_5v": _PSU, "psu_atx_3v3": _PSU,
+    "power_supply_mains": _PSU,
     "battery_cells": r"\b(battery|batteries|cells?)\b", "battery_pack": r"\b(battery|batteries|cells?)\b",
-    "lidar_2d": r"\blidar\b",
 }
+_CONDITION = re.compile(r"\b(dead|cracked|broken|swollen|missing|removed|failed|bad|no|without)[- ]+[a-z0-9]+")
 
 _FT_ID_RE = re.compile(r"^\[([A-Za-z0-9][A-Za-z0-9_-]*)\]")
 _TOL = 1e-9
@@ -177,7 +177,7 @@ def check_salvaged_bom(
             continue
 
         spec = pmap[provides_key]
-        text = " ".join(str(line.get(k) or "") for k in ("part", "item", "description")).lower()
+        text = _CONDITION.sub(" ", " ".join(str(line.get(k) or "") for k in ("part", "item", "description")).lower())
         own = _PART_WORDS.get(provides_key)
         bundled = sorted(k for k in pmap if k != provides_key and _PART_WORDS.get(k) and _PART_WORDS[k] != own
                          and re.search(_PART_WORDS[k], text))

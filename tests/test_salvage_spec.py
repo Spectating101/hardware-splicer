@@ -275,3 +275,13 @@ def test_line_bundling_another_donor_part_fails():
     atx = {"origin": "salvaged", "donor": "pc-power-supply", "provides": "psu_atx_12v",
            "part": "ATX PSU 12 V output", "requires": {"v_out": 12, "i_out_a": 2}}
     assert not any("own line" in f for f in salvage_spec.check_salvaged_bom([atx]))
+
+
+def test_donor_condition_and_unrated_parts_are_not_bundling():
+    laptop = {"origin": "salvaged", "donor": "laptop", "provides": "wifi_compute",
+              "part": "Dead laptop (dead battery, cracked case) showing the phone camera stream"}
+    phone = {"origin": "salvaged", "donor": "phone-android-cracked", "provides": "camera",
+             "part": "Cracked-screen Android phone streaming its rear camera"}
+    assert not any("own line" in f for f in salvage_spec.check_salvaged_bom([laptop, phone]))
+    laptop["part"] = "Laptop board running on its own battery"
+    assert any("own line" in f for f in salvage_spec.check_salvaged_bom([laptop]))
