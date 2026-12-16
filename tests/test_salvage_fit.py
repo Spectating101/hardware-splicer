@@ -141,3 +141,107 @@ print(json.dumps(sf._native(sys.argv[1],sys.argv[1],sf._spec(json.loads(sys.argv
     result=json.loads(run.stdout.splitlines()[-1])
     assert result['status']=='hold',result
     assert result['checks'][0]['cad_mm3']==0 and result['checks'][0]['mesh_mm3']==441
+
+
+def _catalogue_cases():
+    """Exercise each distinct geometry/interface once; verify all aliases exactly."""
+    records = json.loads(sf.DATA.read_text())["donors"]
+    seen = {}
+    for donor, groups in records.items():
+        for key, group in groups.items():
+            for variant, record in group.get("variants", {None: group}).items():
+                for name, standard in record.get("interfaces", {}).items():
+                    declaration = dict(part_key=key, interface=name, mate=standard["standard_mate"])
+                    if variant is not None:
+                        declaration["variant"] = variant
+                    resolved, specs = sf.resolve_interface(records, donor, declaration)
+                    assert resolved == record and specs == standard["gauges"]
+                    signature = (record["sha256"], name)
+                    if signature in seen:
+                        assert {k:v for k,v in seen[signature][3].items() if k != "provides"} == {k:v for k,v in record.items() if k != "provides"}
+                    else:
+                        seen[signature] = (donor, key, declaration, record)
+    return list(seen.values())
+
+
+@pytest.mark.parametrize("donor,key,declaration,record", _catalogue_cases(),
+                         ids=[case[2]["interface"] for case in _catalogue_cases()])
+def test_registered_standard_interfaces(donor, key, declaration, record):
+    if sf.mesh2cad.cad_python() is None:
+        pytest.skip("native CAD interpreter not configured")
+    records = json.loads(sf.DATA.read_text())["donors"]
+    result = sf.check_catalogue_fit(records, donor, declaration)
+    assert result["status"] == "pass", result
+
+
+@pytest.mark.parametrize("donor,key,name,diameter", [
+    ("printer-3d-broken", "stepper_linear", "gt2_idler20.bore_5mm", 6),
+    ("printer-3d-broken", "stepper_linear", "nema17.face_mount_m3", 4),
+    ("office-copier-laser", "stepper_linear", "rod8.clearance_bore", 7),
+])
+def test_wrong_registered_mates_fail(donor, key, name, diameter):
+    if sf.mesh2cad.cad_python() is None:
+        pytest.skip("native CAD interpreter not configured")
+    records = json.loads(sf.DATA.read_text())["donors"]
+    declaration = dict(part_key=key, interface=name, mate={"diameter_mm": diameter})
+    result = sf.check_catalogue_fit(records, donor, declaration)
+    assert result["status"] == "fail", result
+
+
+def test_named_resolution_fails_closed_and_bom_hook_uses_it(tmp_path, monkeypatch):
+    records = json.loads(sf.DATA.read_text())["donors"]
+    donor = "printer-3d-broken"
+    declaration = dict(part_key="stepper_linear", interface="nema17.face_mount_m3",
+                       mate={"diameter_mm": 2})
+    record, specs = sf.resolve_interface(records, donor, declaration, provides="stepper_linear")
+    assert len(specs) == 4
+    assert {(s["origin_mm"][0],s["origin_mm"][1]) for s in specs} == {
+        (-15.5,-15.5),(-15.5,15.5),(15.5,-15.5),(15.5,15.5)}
+    assert sf.check_catalogue_fit(records, donor, {**declaration, "interface": "fan120.mount_holes"})["status"] == "hold"
+    assert sf.check_catalogue_fit(records, donor, {**declaration, "origin_mm": [0,0,0]})["status"] == "hold"
+    assert sf.check_catalogue_fit(records, donor, {**declaration, "mate": {"diameter_mm": 2, "axis":[1,0,0]}})["status"] == "hold"
+    assert sf.check_catalogue_fit(records, donor, declaration, provides="aluminum_frame")["status"] == "hold"
+    assert sf.check_catalogue_fit(records, "ups-dead-battery", {
+        "part_key":"ups_enclosure_inverter","interface":"ups.mount","mate":{"diameter_mm":3}})["status"] == "hold"
+    assert sf.check_catalogue_fit(records, donor, {**declaration, "interface": None})["status"] == "hold"
+    assert sf.check_catalogue_fit(records, donor, {**declaration, "mate": {"diameter_mm":2,"length_mm":4}})["status"] == "hold"
+    explicit = {**specs[0], "part_key":"stepper_linear", "variant":"nema17"}
+    assert sf.resolve_interface(records, donor, explicit)[1] == [explicit]
+    assert sf.check_catalogue_fit(records, donor, {**explicit, "origin_mm":[0,0,0]})["status"] == "hold"
+    called = []
+    def fit(path, spec):
+        called.append(spec)
+        return {"status":"pass","reason":"test double"}
+    monkeypatch.setattr(sf, "check_fit", fit)
+    cat = {"devices":[{"id": donor,"provides":[{"key":"stepper_linear","kind":"motion"}]}]}
+    bom = [{"origin":"salvaged","part_number":"MOTOR","donor":donor,"provides":"stepper_linear"}]
+    (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[declaration]}}))
+    assert sf.check_salvaged_geometry(tmp_path,bom,cat) == []
+    assert called == specs
+    (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[{**declaration,"interface":"missing"}]}}))
+    assert "HOLD" in sf.check_salvaged_geometry(tmp_path,bom,cat)[0]
+
+
+def test_generated_geometry_hash_checked(tmp_path, monkeypatch):
+    records = json.loads(sf.DATA.read_text())["donors"]
+    record = records["printer-3d-broken"]["stepper_linear"]["variants"]["nema17"]
+    with pytest.raises(ValueError, match="hash mismatch"):
+        sf._geometry_for({**record,"sha256":"0"*64},tmp_path/"bad.step")
+    assert not (tmp_path/"bad.step").exists()
+    with pytest.raises(ValueError, match="path"):
+        sf._geometry_for({**record,"local_path":"../nema17.step"},tmp_path/"bad.step")
+
+
+def test_one_sided_cylindrical_feature_and_empty_space_hold(geometry):
+    # A single groove is not a radially confined hole even though it has a
+    # cylindrical surface, and entirely free space is not a mating feature.
+    path = geometry/"open-groove.step"
+    script = '''import cadquery as cq,sys
+body=cq.Workplane("XY").box(12,6,5,centered=(True,False,False))
+body=body.cut(cq.Workplane("XY").circle(3).extrude(5))
+cq.exporters.export(body,sys.argv[1])
+'''
+    subprocess.run([str(sf.mesh2cad.cad_python()),"-c",script,str(path)],check=True,timeout=30)
+    assert sf.check_fit(path,interface())["status"] == "hold"
+    spec = interface(); spec["origin_mm"] = [50,50,0]
+    assert sf.check_fit(path,spec)["status"] == "hold"
