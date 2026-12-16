@@ -638,7 +638,7 @@ def _run_acc(acc_path: Path, design_dir: Path) -> tuple[int, dict[str, Any]]:
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError:
-        data = {"ok": False, "failures": [proc.stderr.strip() or proc.stdout.strip()]}
+        data = {"ok": False, "crashed": True, "failures": [proc.stderr.strip() or proc.stdout.strip()]}
     return proc.returncode, data
 
 
@@ -662,7 +662,9 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
             _write_reference_candidate(m_dir, job_spec)
             mutate(m_dir)
             rc, data = _run_acc(acc, m_dir)
-            caught = rc != 0 and data.get("ok") is False and bool(data.get("failures"))
+            # A crashing suite rejects everything; that is not a catch.
+            caught = (rc != 0 and data.get("ok") is False and bool(data.get("failures"))
+                      and not data.get("crashed"))
             results.append({"fault": label, "caught": caught, "first_failure": (data.get("failures") or [""])[0][:140]})
 
         test_mutant("empty_design", lambda d: [p.unlink() for p in d.rglob("*") if p.is_file()])
