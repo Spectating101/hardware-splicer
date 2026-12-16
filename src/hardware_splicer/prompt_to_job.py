@@ -222,6 +222,12 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "`design/test_procedure.md`. "
         "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`. "
         "Mechanical salvage must declare `salvage_interfaces` keyed by part_number; see docs/SALVAGE_FIT.md. "
+        "Prefer a registered name from data/donor_geometry.json: e.g. "
+        '{"part_key":"aluminum_frame","interface":"extrusion2020.center_bore","mate":{"diameter_mm":3,"length_mm":5,"required_clearance_mm":0.2,"insertion_travel_mm":5}}. '
+        "Match part_key to the BOM provides key, select a model-specific variant, and supply the actual mate diameter "
+        "(and engagement length, radial clearance and insertion travel if different from the registered defaults). "
+        "For a named mounting pattern the catalogue supplies all nominal hole centres; confirm the mate has that pitch. "
+        "Do not infer thread fit, precision bearing fit, or whole-assembly clearance from these axial gauges. "
         "Missing geometry or interface is a blocking HOLD.",
         "",
     ]
