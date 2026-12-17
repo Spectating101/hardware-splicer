@@ -1,0 +1,103 @@
+[
+  {
+    "board": "projects/hs-bus-a/kicad/hs_bus_a.kicad_pro",
+    "elapsed_ms": 1641.08,
+    "summary": {
+      "nets_count": 22,
+      "total_route_length_mm": 836.99,
+      "total_vias": 154,
+      "differential_pairs_checked": 1,
+      "skew_warnings": 0,
+      "skew_observations": 1
+    },
+    "findings": [
+      {
+        "severity": "info",
+        "rule": "diff_pair_skew_interface_unknown",
+        "pair": "USB",
+        "skew_mm": 25.16,
+        "would_apply": {
+          "usb_high_speed": "3.81 mm",
+          "usb_full_speed": "no sourced length limit"
+        },
+        "message": "/USB_DP (46.85 mm) vs /USB_DM (21.69 mm) differs by 25.16 mm. Interface unknown, so no limit is applied. Limit that would apply per class: usb_high_speed 3.81 mm; usb_full_speed no sourced length limit. Pass interface_class or pair_classes, or max_diff_skew_mm, to get a verdict"
+      },
+      {
+        "severity": "info",
+        "rule": "missing_explicit_stackup",
+        "message": "Board file states no explicit physical stackup; copper/dielectric assumptions are KiCad defaults."
+      }
+    ]
+  },
+  {
+    "board": "projects/make-it-work/fielddeck-fold/design/electrical/main_carrier/main_carrier.kicad_pro",
+    "elapsed_ms": 353.49,
+    "summary": {
+      "nets_count": 58,
+      "total_route_length_mm": 2857.65,
+      "total_vias": 405,
+      "differential_pairs_checked": 10,
+      "skew_warnings": 0,
+      "skew_observations": 3
+    },
+    "findings": [
+      {
+        "severity": "info",
+        "rule": "diff_pair_skew_interface_unknown",
+        "pair": "DSI0_D0",
+        "skew_mm": 4.82,
+        "would_apply": {
+          "usb_high_speed": "3.81 mm",
+          "usb_full_speed": "no sourced length limit"
+        },
+        "message": "/DSI0_D0_P (27.02 mm) vs /DSI0_D0_N (22.2 mm) differs by 4.82 mm. Interface unknown, so no limit is applied. Limit that would apply per class: usb_high_speed 3.81 mm; usb_full_speed no sourced length limit. Pass interface_class or pair_classes, or max_diff_skew_mm, to get a verdict"
+      },
+      {
+        "severity": "info",
+        "rule": "diff_pair_skew_interface_unknown",
+        "pair": "SPK_L",
+        "skew_mm": 4.13,
+        "would_apply": {
+          "usb_high_speed": "3.81 mm",
+          "usb_full_speed": "no sourced length limit"
+        },
+        "message": "/SPK_L_P (11.71 mm) vs /SPK_L_N (15.84 mm) differs by 4.13 mm. Interface unknown, so no limit is applied. Limit that would apply per class: usb_high_speed 3.81 mm; usb_full_speed no sourced length limit. Pass interface_class or pair_classes, or max_diff_skew_mm, to get a verdict"
+      },
+      {
+        "severity": "info",
+        "rule": "diff_pair_skew_interface_unknown",
+        "pair": "SPK_R",
+        "skew_mm": 5.83,
+        "would_apply": {
+          "usb_high_speed": "3.81 mm",
+          "usb_full_speed": "no sourced length limit"
+        },
+        "message": "/SPK_R_P (19.97 mm) vs /SPK_R_N (14.14 mm) differs by 5.83 mm. Interface unknown, so no limit is applied. Limit that would apply per class: usb_high_speed 3.81 mm; usb_full_speed no sourced length limit. Pass interface_class or pair_classes, or max_diff_skew_mm, to get a verdict"
+      },
+      {
+        "severity": "info",
+        "rule": "missing_explicit_stackup",
+        "message": "Board file states no explicit physical stackup; copper/dielectric assumptions are KiCad defaults."
+      }
+    ]
+  },
+  {
+    "board": "projects/make-it-work/fielddeck-fold/design/electrical/control_deck/control_deck.kicad_pro",
+    "elapsed_ms": 260.06,
+    "summary": {
+      "nets_count": 0,
+      "total_route_length_mm": 0.0,
+      "total_vias": 0,
+      "differential_pairs_checked": 0,
+      "skew_warnings": 0,
+      "skew_observations": 0
+    },
+    "findings": [
+      {
+        "severity": "info",
+        "rule": "missing_explicit_stackup",
+        "message": "Board file states no explicit physical stackup; copper/dielectric assumptions are KiCad defaults."
+      }
+    ]
+  }
+]
