@@ -1,0 +1,74 @@
+{
+  "scaffold_s": 80.5808475180529,
+  "timings": {
+    "reference_generation": [
+      2.878318281378597
+    ],
+    "acceptance_subprocess": [
+      3.7590392078273,
+      0.4250031360425055,
+      6.581564228050411,
+      7.131287693977356,
+      12.872717928141356,
+      10.288854813203216,
+      9.057235007174313,
+      12.417183704674244,
+      13.93976841494441,
+      1.1970988027751446
+    ]
+  },
+  "mutation_check": {
+    "reference_passed": true,
+    "reference_failures": [],
+    "caught": 9,
+    "total": 9,
+    "ok": true,
+    "mutants": [
+      {
+        "fault": "empty_design",
+        "caught": true,
+        "first_failure": "kit: missing required deliverables: machine.json, assembly.md, test_procedure.md, electrical/power_path.cir"
+      },
+      {
+        "fault": "unsourced_bom_price",
+        "caught": true,
+        "first_failure": "bom: bought line #1 (REF-MOD-01) missing source URL"
+      },
+      {
+        "fault": "no_salvage_or_rationale",
+        "caught": true,
+        "first_failure": "bom: no salvaged part and no salvage_rejected_because rationale recorded"
+      },
+      {
+        "fault": "missing_salvage_geometry",
+        "caught": true,
+        "first_failure": "salvage geometry DONOR-PART-01 HOLD: mechanical salvage needs geometry and salvage_interfaces declaration"
+      },
+      {
+        "fault": "budget_overrun",
+        "caught": true,
+        "first_failure": "bom: total US$99,999.00 exceeds budget US$45.00"
+      },
+      {
+        "fault": "power_rail_brownout",
+        "caught": true,
+        "first_failure": "ngspice: rail [3.736, 3.742] V outside [4.75, 5.25] V (+/-5% of 5 V)"
+      },
+      {
+        "fault": "thermal_over_throttle",
+        "caught": true,
+        "first_failure": "thermal: predicted 155.0 C at 35.0 C ambient fails < 85.0 C (need ambient >= 35.0 C)"
+      },
+      {
+        "fault": "wall_too_thin",
+        "caught": true,
+        "first_failure": "enclosure: min wall 0.8 mm < 1.5 mm"
+      },
+      {
+        "fault": "missing_step_assembly",
+        "caught": true,
+        "first_failure": "enclosure: missing *assembly*.step artifact (cannot verify 0-overlap / 0-loose fit vacuously)"
+      }
+    ]
+  }
+}

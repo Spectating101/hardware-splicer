@@ -1,0 +1,90 @@
+{
+  "scaffold_s": 103.53987714694813,
+  "timings": {
+    "reference_generation": [
+      11.698715294711292,
+      5.300053506158292,
+      11.112053989898413,
+      3.8317194981500506,
+      2.283537690062076,
+      2.4297386901453137,
+      4.374364516232163,
+      4.725961504969746,
+      4.815595103893429,
+      3.058280655182898
+    ],
+    "acceptance_subprocess": [
+      9.150793615262955,
+      0.2494507459923625,
+      8.363251342903823,
+      3.634629116859287,
+      3.6898652338422835,
+      5.806626772042364,
+      4.392545526381582,
+      9.27018638793379,
+      4.671529505867511,
+      0.40085758781060576
+    ],
+    "kicad_drc": [
+      45.27296761702746,
+      4.326830152887851
+    ],
+    "cad_audit": [
+      48.86485808622092
+    ]
+  },
+  "mutation_check": {
+    "reference_passed": true,
+    "reference_failures": [],
+    "caught": 9,
+    "total": 9,
+    "ok": true,
+    "mutants": [
+      {
+        "fault": "empty_design",
+        "caught": true,
+        "first_failure": "kit: missing required deliverables: machine.json, assembly.md, test_procedure.md, electrical/power_path.cir"
+      },
+      {
+        "fault": "unsourced_bom_price",
+        "caught": true,
+        "first_failure": "bom: bought line #1 (REF-MOD-01) missing source URL"
+      },
+      {
+        "fault": "no_salvage_or_rationale",
+        "caught": true,
+        "first_failure": "bom: no salvaged part and no salvage_rejected_because rationale recorded"
+      },
+      {
+        "fault": "missing_salvage_geometry",
+        "caught": true,
+        "first_failure": "salvage geometry DONOR-PART-01 HOLD: mechanical salvage needs geometry and salvage_interfaces declaration"
+      },
+      {
+        "fault": "budget_overrun",
+        "caught": true,
+        "first_failure": "bom: total US$99,999.00 exceeds budget US$45.00"
+      },
+      {
+        "fault": "power_rail_brownout",
+        "caught": true,
+        "first_failure": "ngspice: rail [3.736, 3.742] V outside [4.75, 5.25] V (+/-5% of 5 V)"
+      },
+      {
+        "fault": "thermal_over_throttle",
+        "caught": true,
+        "first_failure": "thermal: predicted 155.0 C at 35.0 C ambient fails < 85.0 C (need ambient >= 35.0 C)"
+      },
+      {
+        "fault": "wall_too_thin",
+        "caught": true,
+        "first_failure": "enclosure: min wall 0.8 mm < 1.5 mm"
+      },
+      {
+        "fault": "missing_step_assembly",
+        "caught": true,
+        "first_failure": "enclosure: missing *assembly*.step artifact (cannot verify 0-overlap / 0-loose fit vacuously)"
+      }
+    ]
+  }
+}

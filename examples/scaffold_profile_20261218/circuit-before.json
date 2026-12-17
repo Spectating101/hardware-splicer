@@ -1,0 +1,37 @@
+{
+  "dc": [
+    {
+      "nodes": 8,
+      "cases": 12,
+      "python_ms": 0.6265851746623715,
+      "rust_ms": 0.844503054395318,
+      "speedup": 0.7419572627964262,
+      "max_abs_error": 0
+    },
+    {
+      "nodes": 32,
+      "cases": 12,
+      "python_ms": 1.990791914674143,
+      "rust_ms": 0.3294254032274087,
+      "speedup": 6.043225249692905,
+      "max_abs_error": 0
+    },
+    {
+      "nodes": 128,
+      "cases": 12,
+      "python_ms": 6.528209079988301,
+      "rust_ms": 2.562599916321536,
+      "speedup": 2.547494456083167,
+      "max_abs_error": 0
+    },
+    {
+      "nodes": 256,
+      "cases": 12,
+      "python_ms": 18.39614543132484,
+      "rust_ms": 1.7992281743014853,
+      "speedup": 10.224464964521122,
+      "max_abs_error": 0
+    }
+  ],
+  "floating_circuit": "both rejected"
+}
