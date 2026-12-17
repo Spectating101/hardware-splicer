@@ -169,6 +169,26 @@ def _recorded_parts(project) -> dict[str, dict]:
     return parts
 
 
+def _assess_substitution(args, _project):
+    """Pure declared-assembly screening, no saved workbench project writes."""
+    from .part_substitution import SubstitutionSpecification, evaluate_substitution
+    from .part_parameters import measurements_for_substitution
+    spec = SubstitutionSpecification.model_validate(args["specification"])
+    report = evaluate_substitution(spec)
+    measurements = measurements_for_substitution(report)
+    status = report["status"]
+    problems = [f"{row['code']}: {row['message']}" for row in report["checks"]
+                if row["status"] in ("fail", "unknown")]
+    if status == "requires_adaptation":
+        problems.append("Required adaptations are not applied or validated.")
+    return _envelope(status == "passes_declared_checks",
+                     f"Declared substitution: {status}; {len(report['checks'])} checks.",
+                     {"report": report, "measurements_needed": measurements,
+                      "handoff": {"schema": "hardware_splicer.substitution_handoff.v1",
+                                  "specification": spec.model_dump(mode="json", by_alias=True)}},
+                     problems=problems,
+                     boundary="Declared screening only; no source binding, physical fit, project revision, or manufacturing authority verified. Import handoff into a saved project and reassess before proposing.")
+
 def _measurements_needed(args, project):
     """What to measure or look up: for named parameters of named parts, and for a substitution report's unknowns."""
     from . import part_parameters as pp
@@ -2172,6 +2192,11 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "sources": {"type": "array", "items": {"type": "string"}}, "choice": {"type": "string"},
                    "because": {"type": "string"}, "alternatives": {"type": "array"}, "details": {"type": "object"}},
                   ["project_id", "kind", "title"]), _project_record),
+    ToolSpec("hs_assess_substitution", "Screen an explicit declared assembly and candidate using the substitution evaluator. "
+             "Returns checks, missing measurements and a JSON handoff for the Workbench. No native CAD, source validation, "
+             "saved project change or physical approval. Missing facts stay unknown; adaptation or unresolved checks are not a pass.",
+             _obj({"specification": {"type": "object", "description": "Full SubstitutionSpecification: parts, connections, replace_part_id, candidate, optional enclosure and scenarios. See /v1/engineering/parts/substitution/schema."}}, ["specification"]),
+             _assess_substitution, check_key=lambda a: f"substitution:{a.get('specification', {}).get('replace_part_id', 'unknown')}"),
     ToolSpec("hs_measurements_needed", "What to measure on a part, or look up, before a check can be trusted: for the named "
              "parameters that are missing, unknown or assumed, and for every unknown finding of a part-substitution "
              "report. Each item says what to measure and how, the instrument, the conditions to state and any safety "
