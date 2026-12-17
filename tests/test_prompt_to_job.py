@@ -74,14 +74,14 @@ elif turn == 2:
         "project": "sensor-node",
         "bom": [
             {"item": "MCU", "maker": "RPi", "part_number": "RP2040-ZERO", "qty": 1, "unit_usd": 8.0, "unit_price_ntd": 256, "origin": "new", "mass_g": 15.0, "source": "https://jlcpcb.com/parts"},
-            {"item": "Cell", "maker": "Salvage", "part_number": "18650-CELL", "qty": 1, "unit_usd": 0.0, "unit_price_ntd": 0, "origin": "salvaged", "mass_g": 45.0, "source": "donor:old power bank"},
+            {"item": "Cell", "maker": "Salvage", "part_number": "18650-CELL", "qty": 1, "unit_usd": 0.0, "unit_price_ntd": 0, "origin": "salvaged", "donor": "power-bank", "provides": "battery_cells", "requires": {"v_nom": 3.6, "capacity_ah": 2.0}, "mass_g": 45.0, "source": "donor:power-bank"},
         ],
         "power_budget": {"usable_energy_wh": 14.0, "boost_efficiency": 0.92, "sustained_load_w": 5.0},
         "enclosure": {"closed_dimensions_mm": {"w": 90, "d": 55, "h": 22}, "min_wall_thickness_mm": 1.8, "total_mass_g": 120.0},
     }
     pathlib.Path("design/machine.json").write_text(json.dumps(mj))
     pathlib.Path("design/assembly.md").write_text("# Assembly\n1. Wire cell.\n")
-    pathlib.Path("design/test_procedure.md").write_text("# Test\n1. Measure 5V.\n")
+    pathlib.Path("design/test_procedure.md").write_text("# Test\n1. Measure 5V.\n2. [FT-POWERBANK-CELLS] cell voltages.\n3. [FT-POWERBANK-5V] board charges and gives 5 V.\n")
     pathlib.Path("design/mechanical").mkdir(parents=True, exist_ok=True)
     import os, subprocess
     cad_py = os.environ.get("HARDWARE_SPLICER_CAD_PYTHON") or "/home/phyrexian/.local/share/hardware-splicer/tools/cad-venv/bin/python"
@@ -296,3 +296,40 @@ def test_a_generated_suite_holds_the_design_to_the_clients_power_ceiling(tmp_pat
         (design / "machine.json").write_text(json.dumps(mj))
         rc, out = ptj._run_acc(job / "acceptance.py", design)
         assert rc != 0 and any("15 W limit" in f for f in out["failures"]), (declared, out["failures"])
+
+
+def test_a_client_cap_wins_over_other_figures_in_the_prompt():
+    # Cases from Gemini's review of a294e4a3 (18 Dec 2026).
+    def c(text):
+        return ptj.scope_prompt(text)["constraints"]
+    assert c("A 12 V box using no more than 60 w.")["max_load_w"]["value"] == 60.0
+    donor = c("Reuse a 750 W PSU but draw max 60 W at 12 V.")
+    assert donor["load_w"]["value"] == 60.0 and donor["max_load_w"]["value"] == 60.0
+    assert c("Holds a 500 g tea load, weighs under 2 kg total.")["max_mass_g"]["value"] == 2000.0
+    for text in ("Budget NT$ 8,000 for a 12 V fan.", "Budget NT $8,000 for a 12 V fan."):
+        got = c(text)
+        assert got["budget_ntd"]["value"] == 8000.0 and "budget_usd" not in got
+    assert c("Runs off a 24 V DC adapter limited to 1.5 A.")["max_load_w"]["value"] == 36.0
+
+
+def test_a_generated_suite_refuses_a_free_part_from_a_donor_hs_does_not_know(tmp_path: Path):
+    job = tmp_path / "node"
+    assert ptj.scaffold_job(SAMPLER_PROMPT, job, verify_mutants=False)["ok"] is True
+    spec = json.loads((job / "job_spec.json").read_text())
+    design = job / "design"
+    ptj._write_reference_candidate(design, spec)
+    assert ptj._run_acc(job / "acceptance.py", design)[1]["ok"]
+    mj = json.loads((design / "machine.json").read_text())
+    mj["bom"].append({"item": "Pump", "maker": "salvaged", "part_number": "FREE-PUMP", "qty": 1, "unit_price_ntd": 0,
+                      "origin": "salvaged", "source": "donor:my uncle's garage"})
+    (design / "machine.json").write_text(json.dumps(mj))
+    rc, out = ptj._run_acc(job / "acceptance.py", design)
+    assert rc != 0 and any("unknown or disallowed salvage donor" in f for f in out["failures"]), out["failures"]
+    mj["bom"][-1].update(donor="aquarium-fountain-pump", provides="pump", requires={"v_nom": 12, "i_draw_a": 0.5},
+                         source="donor:aquarium-fountain-pump")
+    (design / "machine.json").write_text(json.dumps(mj))
+    rc, out = ptj._run_acc(job / "acceptance.py", design)
+    assert any("FT-AQPUMP" in f for f in out["failures"]), out["failures"]   # its first tests are not in the procedure
+    mj["bom"][-1]["unit_price_ntd"] = -500
+    (design / "machine.json").write_text(json.dumps(mj))
+    assert any("negative price" in f for f in ptj._run_acc(job / "acceptance.py", design)[1]["failures"])

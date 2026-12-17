@@ -70,7 +70,8 @@ _JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
 # A number as a client writes it: "2,000", "1,200.5" or "36". The look-behind stops "2,000" matching as "000".
 _NUM = r"(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
 # Words that make a power figure the client's ceiling, not a description of the load.
-_CEILING = r"(?:no\s+more\s+than|not\s+(?:to\s+)?exceed(?:ing)?|below|under|less\s+than|at\s+most|max(?:imum)?|up\s+to|within)"
+_CEILING = (r"(?:no\s+more\s+than|not\s+(?:to\s+)?exceed(?:ing)?|below|under|less\s+than|at\s+most|max(?:imum)?|"
+            r"up\s+to|within|limited\s+to|capped\s+at)")
 
 
 def _num(text: str) -> float:
@@ -93,12 +94,12 @@ def _extract_constraints(
 
     if budget_ntd is not None:
         c["budget_ntd"] = {"value": float(budget_ntd), "source": "argument"}
-    elif m := re.search(r"(?:NT\$|TWD\s*)([\d,]+(?:\.\d+)?)", prompt, re.I):
+    elif m := re.search(r"(?:NT\s*\$\s*|TWD\s*)([\d,]+(?:\.\d+)?)", prompt, re.I):
         c["budget_ntd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
 
     if budget_usd is not None:
         c["budget_usd"] = {"value": float(budget_usd), "source": "argument"}
-    elif m := re.search(r"(?:US\$|(?<![A-Za-z])\$)\s*([\d,]+(?:\.\d+)?)", prompt, re.I):  # NT$ is not US$
+    elif m := re.search(r"(?:US\s*\$|(?<![A-Za-z])(?<!NT )\$)\s*([\d,]+(?:\.\d+)?)", prompt, re.I):  # NT$ is not US$
         c["budget_usd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
 
     # Supply rail voltage & load power
@@ -108,8 +109,11 @@ def _extract_constraints(
     elif "power_battery" in domains:
         c["rail_v"] = {"value": 5.0, "source": "default"}
 
-    watts = re.search(_NUM + r"\s*W\b", prompt)
-    if m := re.search(_NUM + r"\s*A\b", prompt):
+    # A figure the client caps ("no more than 60 W") is the one that counts, not the first wattage mentioned.
+    watt_cap = re.search(_CEILING + r"\s+" + _NUM + r"\s*W\b", prompt, re.I)
+    watts = watt_cap or re.search(_NUM + r"\s*W\b", prompt, re.I)
+    amp_cap = re.search(_CEILING + r"\s+" + _NUM + r"\s*A\b", prompt, re.I)
+    if m := amp_cap or re.search(_NUM + r"\s*A\b", prompt):
         c["load_a"] = {"value": _num(m.group(1)), "source": "prompt"}
     elif watts and "rail_v" in c:
         c["load_a"] = {"value": round(_num(watts.group(1)) / c["rail_v"]["value"], 3), "source": "derived"}
@@ -118,10 +122,14 @@ def _extract_constraints(
 
     if watts:
         c["load_w"] = {"value": _num(watts.group(1)), "source": "prompt"}
-        if m := re.search(_CEILING + r"\s+" + _NUM + r"\s*W\b", prompt, re.I):
-            c["max_load_w"] = {"value": _num(m.group(1)), "source": "prompt"}
+        if watt_cap:
+            c["max_load_w"] = {"value": _num(watt_cap.group(1)), "source": "prompt"}
     elif "rail_v" in c and "load_a" in c:
         c["load_w"] = {"value": round(c["rail_v"]["value"] * c["load_a"]["value"], 2), "source": "derived"}
+    if amp_cap and "rail_v" in c:  # "a 24 V adapter limited to 1.5 A" caps the power as surely as a wattage does
+        cap = round(_num(amp_cap.group(1)) * c["rail_v"]["value"], 2)
+        if "max_load_w" not in c or cap < c["max_load_w"]["value"]:
+            c["max_load_w"] = {"value": cap, "source": "prompt (current limit x rail)"}
 
     if m := re.search(_NUM + r"\s*(?:hours?|hrs?|h\b)", prompt, re.I):
         c["min_runtime_h"] = {"value": _num(m.group(1)), "source": "prompt"}
@@ -134,7 +142,8 @@ def _extract_constraints(
     elif "mcad_enclosure" in domains:
         c["max_dims_mm"] = {"value": [165.0, 95.0, 35.0], "source": "default"}
 
-    if m := re.search(_NUM + r"\s*(kg|g)\b", prompt, re.I):
+    if m := (re.search(_CEILING + r"\s+" + _NUM + r"\s*(kg|g)\b", prompt, re.I)
+             or re.search(_NUM + r"\s*(kg|g)\b", prompt, re.I)):
         c["max_mass_g"] = {"value": _num(m.group(1)) * (1000.0 if m.group(2).lower() == "kg" else 1.0), "source": "prompt"}
     elif "mcad_enclosure" in domains:
         c["max_mass_g"] = {"value": 500.0, "source": "default"}
@@ -388,7 +397,7 @@ if _SRC and str(_SRC) not in sys.path:
 from hardware_splicer import buildability_gate, clamshell_hinge
 from hardware_splicer.junk_catalogue import catalogue
 from hardware_splicer.salvage_fit import check_salvaged_geometry
-from hardware_splicer.salvage_spec import check_bought_lines, salvage_labour
+from hardware_splicer.salvage_spec import check_bought_lines, check_first_tests, check_salvaged_bom, salvage_labour
 
 MEAS_RE = re.compile(r"^\\s*([a-z0-9_]+)\\s*=\\s*([-+]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?)", re.M)
 
@@ -448,6 +457,8 @@ def run(design_dir: Path) -> dict[str, Any]:
                 failures.append(f"bom: bought line #{{idx}} ({{line.get('part_number', '?')}}) missing source URL")
             u_ntd = line.get("unit_price_ntd")
             u_usd = line.get("unit_usd")
+            if any(u is not None and float(u) < 0 for u in (u_ntd, u_usd)):
+                failures.append(f"bom: line #{{idx}} has a negative price")
             if u_ntd is not None:
                 total_ntd += qty * float(u_ntd)
                 total_usd += qty * (float(u_usd) if u_usd is not None else float(u_ntd) / 32.0)
@@ -479,6 +490,11 @@ def run(design_dir: Path) -> dict[str, Any]:
     if isinstance(bom, list):
         failures.extend(check_salvaged_geometry(design_dir, bom, catalogue()))
         failures.extend(check_bought_lines(bom, catalogue()))
+        # Every salvaged line names a catalogued donor and part, rated within what that donor gives, and its donor's
+        # first tests are in the test procedure: an unknown donor cannot hand over a free part.
+        failures.extend(check_salvaged_bom(bom, catalogue()))
+        proc = design_dir / "test_procedure.md"
+        failures.extend(check_first_tests(bom, catalogue(), proc.read_text(encoding="utf-8") if proc.is_file() else ""))
 
     # 2. Power & ngspice Check
     if "power_battery" in domains:
@@ -488,7 +504,7 @@ def run(design_dir: Path) -> dict[str, Any]:
         if "max_load_w" in c:
             # The client's ceiling bounds what the design says it draws; a missing figure cannot pass it.
             lw_max = float(c["max_load_w"]["value"])
-            lw_decl = float(pb.get("sustained_load_w") or pb.get("peak_load_w") or 0)
+            lw_decl = max(float(pb.get("sustained_load_w") or 0), float(pb.get("peak_load_w") or 0))
             if not 0 < lw_decl <= lw_max:
                 failures.append(f"power: sustained load {{lw_decl:g}} W is missing or over the client's {{lw_max:g}} W limit")
             report["load_w"] = {{"declared": lw_decl, "limit": lw_max}}
@@ -613,15 +629,17 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
                 "source": "https://jlcpcb.com/parts",
             },
             {
-                "item": "Salvaged Donor USB Controller",
+                "item": "Salvaged keyboard switches",
                 "maker": "DonorSalvage",
                 "part_number": "DONOR-PART-01",
+                "donor": "usb-keyboard",
+                "provides": "keyboard",
                 "qty": 1,
                 "unit_usd": 0.0,
                 "unit_price_ntd": 0,
                 "origin": "salvaged",
                 "mass_g": 60.0,
-                "source": "donor:retired desktop hardware",
+                "source": "donor:usb-keyboard",
             },
         ],
     }
@@ -702,7 +720,8 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
 
     (design_dir / "machine.json").write_text(json.dumps(mj, indent=2) + "\n", encoding="utf-8")
     (design_dir / "assembly.md").write_text("# Assembly\nReference build steps.\n", encoding="utf-8")
-    (design_dir / "test_procedure.md").write_text("# Test Procedure\nReference bench checks.\n", encoding="utf-8")
+    (design_dir / "test_procedure.md").write_text(
+        "# Test Procedure\nReference bench checks.\n\n- [FT-USBKBD-KEYS] every key registers.\n", encoding="utf-8")
 
 
 def _run_acc(acc_path: Path, design_dir: Path) -> tuple[int, dict[str, Any]]:
