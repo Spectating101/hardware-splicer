@@ -269,3 +269,16 @@ def test_preview_only_serves_retained_verified_mesh(service, monkeypatch):
     path = store.root / 'example' / 'part_substitutions' / record['assessment_id'] / 'geometry/nominal_assembly.stl'
     path.write_bytes(b'tampered')
     assert client.get(base + 'nominal_assembly.stl').status_code == 500
+
+
+def test_list_retained_assessments_and_report_historical_status(service):
+    store, spec, client = service
+    base = '/v1/projects/example/parts/substitutions'
+    assert client.get(base).json()['assessments'] == []
+    record = assess(store, spec)['assessment']
+    row = client.get(base).json()['assessments'][0]
+    assert row['assessment_id'] == record['assessment_id']
+    assert row['source_revision'] == 2 and row['current_for_project']
+    assert row['candidate_name'] == spec['candidate']['name']
+    store.save('example', {**store.load('example')['snapshot'], 'goal':'new constraints'}, expected_revision=2)
+    assert client.get(base).json()['assessments'][0]['current_for_project'] is False

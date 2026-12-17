@@ -211,6 +211,26 @@ def load_substitution_assessment(store: ProjectStore, project_id: str, assessmen
             'evaluator_matches_current': current_evaluator}
 
 
+def list_substitution_assessments(store, project_id):
+    """Discover retained studies, verifying their source revision and artifacts."""
+    store.load(project_id)
+    paths = list(_directory(store, project_id).glob('substitution-*'))
+    if len(paths) > 200:
+        raise ValueError('Substitution listing exceeds 200 records.')
+    rows = []
+    for path in paths:
+        loaded = load_substitution_assessment(store, project_id, path.name)
+        record = loaded['assessment']
+        rows.append({'assessment_id': record['assessment_id'],
+                     'source_revision': record['source_revision'],
+                     'candidate_name': record['specification']['candidate']['name'],
+                     'replace_part_id': record['specification']['replace_part_id'],
+                     'status': record['report']['status'],
+                     'current_for_project': loaded['current_for_project'],
+                     'evaluator_matches_current': loaded['evaluator_matches_current']})
+    return {'ok': True, 'assessments': sorted(rows, key=lambda row: (-row['source_revision'], row['assessment_id']))}
+
+
 def _candidate_snapshot(snapshot, record, directory):
     from .project_candidates import rewrite_snapshot_build_dirs
     core = _evaluator()

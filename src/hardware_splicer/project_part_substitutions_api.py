@@ -6,7 +6,7 @@ from .part_substitution import SubstitutionSpecification
 from .project_api import _project_error
 from .project_part_substitutions import (
     assess_project_substitution, export_substitution_bundle, load_substitution_assessment,
-    propose_project_substitution, read_substitution_mesh,
+    propose_project_substitution, read_substitution_mesh, list_substitution_assessments,
 )
 from .project_store import ProjectStore
 
@@ -39,6 +39,10 @@ def create_project_part_substitutions_router(store: ProjectStore):
         return {'request_schema': AssessSubstitutionRequest.model_json_schema(),
                 'scope': 'Declared digital profiles, connected steady-state loads and nominal geometry.',
                 'physical_authority_granted': False}
+
+    @router.get('/v1/projects/{project_id}/parts/substitutions')
+    def listing(project_id: str):
+        return call(list_substitution_assessments, project_id)
 
     @router.post('/v1/projects/{project_id}/parts/substitutions', status_code=201)
     def assess(project_id: str, request: AssessSubstitutionRequest):
