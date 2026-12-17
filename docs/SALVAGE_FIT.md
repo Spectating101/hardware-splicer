@@ -40,3 +40,7 @@ Every declaration names `mates_with`: the part_number of another BOM line in the
 ## Tapped features name their screw
 
 Some registered interfaces are tapped holes (the catalogue records `"fastener": {"kind": "tapped", "thread": "M3"}`, e.g. `nema17.face_mount_m3`). Their gauge is a placement pin smaller than the thread, so it proves where the holes are, not that a screw fits. A declaration on a tapped feature must also name the thread, `"fastener": "M3"`, and some BOM line must supply that screw (its text names the thread and a screw, bolt or hardware). A missing or different thread, or no such line, is HOLD. Naming a fastener where the catalogue records no thread is also HOLD.
+
+## Independent review of the mates
+
+The checks above prove a gauge fits a donor feature; they cannot tell whether the part named in `mates_with` really engages that feature (a linear rail does not go into an extrusion's end bore) or whether its declared dimensions are its real ones. `machine_loop.run_loop(..., judge=...)` asks an independent model (`salvage_judge`) about each declared mate, only after the acceptance suite passes. It can only block: an objection, a missing verdict, an unreadable reply or a judge that does not answer makes the round fail with `independent salvage review: ...`; it never passes anything the suite failed.

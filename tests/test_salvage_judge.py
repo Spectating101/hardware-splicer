@@ -1,0 +1,105 @@
+"""salvage_judge: an independent review of declared salvage mates that can only block a design."""
+from __future__ import annotations
+
+import json
+import sys
+
+from hardware_splicer import machine_loop as ml
+from hardware_splicer import salvage_judge as sj
+
+MACHINE = {
+    "title": "fabricator",
+    "bom": [{"part_number": "MOTOR", "origin": "salvaged", "donor": "printer-3d-broken", "part": "Ender-3 X stepper"},
+            {"part_number": "PLATE", "origin": "new", "part": "printed NEMA17 motor plate"},
+            {"part_number": "RAIL", "origin": "new", "part": "MGN12H linear rail"},
+            {"part_number": "FRAME", "origin": "salvaged", "donor": "printer-3d-broken", "part": "Ender-3 2020 frame"}],
+    "salvage_interfaces": {
+        "MOTOR": [{"part_key": "stepper_linear", "interface": "nema17.face_mount_m3", "mate": {"diameter_mm": 2},
+                   "mates_with": "PLATE", "fastener": "M3"}],
+        "FRAME": [{"part_key": "aluminum_frame", "interface": "extrusion2020.center_bore",
+                   "mate": {"diameter_mm": 3}, "mates_with": "RAIL"}]},
+}
+
+
+def test_items_carry_the_parts_the_feature_note_and_the_thread():
+    items = sj.judge_items(MACHINE)
+    assert [i["mate_text"] for i in items] == ["printed NEMA17 motor plate", "MGN12H linear rail"]
+    assert items[0]["threaded_feature"] == {"kind": "tapped", "thread": "M3"} and items[0]["declared_fastener"] == "M3"
+    assert "threaded_feature" not in items[1] and "clearance pin" in items[1]["feature_note"]
+    assert "declared_fastener" in sj.judge_prompt("x", items)
+
+
+def test_objections_missing_verdicts_and_unreadable_replies_all_block(tmp_path):
+    (tmp_path / "machine.json").write_text(json.dumps(MACHINE))
+    reply = ('ok: [{"id": 1, "engages": true, "dims_real": true, "reason": "screwed on"},'
+             ' {"id": 2, "engages": false, "dims_real": true, "reason": "a rail does not enter an end bore"}]')
+    out = sj.judge_design(tmp_path, lambda p: {"text": reply, "usd": 0.01})
+    assert out["items"] == 2 and out["usd"] == 0.01
+    assert out["objections"] == ["FRAME extrusion2020.center_bore <- RAIL: does not engage: "
+                                 "a rail does not enter an end bore"]
+    partial = sj.judge_design(tmp_path, lambda p: '[{"id": 1, "engages": true, "dims_real": true}]')
+    assert partial["objections"] == ["salvage judge HOLD: no verdict for FRAME extrusion2020.center_bore"]
+    assert sj.judge_design(tmp_path, lambda p: "I think it is fine")["objections"][0].startswith("salvage judge HOLD")
+    truthy = sj.judge_design(tmp_path, lambda p: '[{"id":1,"engages":"yes","dims_real":true},{"id":2,"engages":1,"dims_real":1}]')
+    assert len(truthy["objections"]) == 2  # only a literal true passes an item
+
+    def broken(prompt):
+        raise RuntimeError("no credit")
+    assert "did not answer" in sj.judge_design(tmp_path, broken)["objections"][0]
+
+
+def test_a_design_with_no_declared_mates_is_not_sent(tmp_path):
+    (tmp_path / "machine.json").write_text(json.dumps({"bom": [], "salvage_interfaces": {}}))
+    calls = []
+    assert sj.judge_design(tmp_path, calls.append) == {"items": 0, "objections": [], "usd": 0.0} and calls == []
+
+
+ACCEPT = r'''
+import json, sys
+from pathlib import Path
+v = (Path(sys.argv[1]) / "value.txt").read_text().strip() if (Path(sys.argv[1]) / "value.txt").is_file() else ""
+print(json.dumps({"ok": v in {"42", "43"}, "failures": [] if v in {"42", "43"} else ["write 42"], "report": {}}))
+'''
+
+
+def _job(tmp_path):
+    job = tmp_path / "job"
+    job.mkdir()
+    (job / "brief.md").write_text("write 42")
+    (job / "acceptance.py").write_text(ACCEPT)
+    return job
+
+
+def test_the_loop_asks_the_judge_only_after_the_suite_passes_and_an_objection_fails_the_round(tmp_path, monkeypatch):
+    job = _job(tmp_path)
+    monkeypatch.setattr(ml, "REPO", tmp_path)
+    # writes 7 (suite fails), then 42 (suite passes, judge objects), then 43 (judge accepts)
+    designer = ml.command_designer([sys.executable, "-c", (
+        "import sys, pathlib; p = sys.stdin.read(); f = pathlib.Path('design/value.txt');"
+        "f.write_text('43' if 'independent salvage review' in p else '42' if 'write 42' in p else '7')")])
+    seen = []
+
+    def judge(design):
+        value = (design / "value.txt").read_text()
+        seen.append(value)
+        return {"items": 1, "objections": [] if value == "43" else ["PART feat <- X: does not engage: no"], "usd": 0.0}
+
+    out = ml.run_loop(job, designer, rounds=4, judge=judge)
+    assert out["ok"] and out["rounds"] == 3 and seen == ["42", "43"]
+    log = [json.loads(line) for line in (job / "loop_log.jsonl").read_text().splitlines()]
+    assert [r["ok"] for r in log] == [False, False, True]
+    assert "judge" not in log[0] and log[1]["judge"]["objections"] and log[2]["judge"]["objections"] == []
+    assert log[1]["grouped"] == ["independent salvage review: PART feat <- X: does not engage: no"]
+
+
+def test_an_already_passing_design_is_still_judged_and_a_crashing_judge_blocks(tmp_path, monkeypatch):
+    job = _job(tmp_path)
+    monkeypatch.setattr(ml, "REPO", tmp_path)
+    (job / "design").mkdir()
+    (job / "design" / "value.txt").write_text("42")
+    stubborn = ml.command_designer([sys.executable, "-c", "print('no change')"])
+
+    def crash(design):
+        raise RuntimeError("judge offline")
+    out = ml.run_loop(job, stubborn, rounds=1, judge=crash)
+    assert not out["ok"] and "judge offline" in out["result"]["failures"][0]
