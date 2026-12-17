@@ -381,15 +381,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--extra", action="append", default=[], help="repository file the designer must read")
     ap.add_argument("--judge-model", default="", help="judge for the block-only salvage review: a Claude model id "
                     "(claude -p with no tools; credentials from the environment), or gemini-neon / gemini-hydrogen "
-                    "[:account] for the Gemini web app; empty = no review")
+                    "[:account] for the Gemini web app; join several with + to require all of them; empty = no review")
     args = ap.parse_args(argv)
     designer = agy_designer(args.model, args.account, args.timeout)
     judge = None
     if args.judge_model:
         from . import salvage_judge
 
-        ask, per_prompt = salvage_judge.judge_ask(args.judge_model)
-        judge = lambda design: salvage_judge.judge_design(design, ask, mates_per_prompt=per_prompt)  # noqa: E731
+        judge = salvage_judge.judge_with(args.judge_model)
     out = run_loop(args.job, designer, rounds=args.rounds, extra_files=args.extra, judge=judge,
                    on_round=lambda r: print(json.dumps({k: r[k] for k in ("round", "ok", "failures", "designer_seconds",
                                                                           "acceptance_seconds")}), flush=True))

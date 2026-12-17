@@ -244,3 +244,38 @@ def test_a_tapped_hole_given_by_coordinates_shows_the_screw_not_the_placement_pi
     item = sj.judge_items(machine)[0]
     assert item["threaded_feature"]["thread"] == "M3" and item["declared_fastener"] == "M3"
     assert "declared_mate_dims_mm" not in item
+
+
+def test_joined_judges_must_all_pass_and_each_objection_is_labelled(tmp_path, monkeypatch):
+    (tmp_path / "design").mkdir()
+    (tmp_path / "design" / "machine.json").write_text(json.dumps(MACHINE))
+    (tmp_path / "brief.md").write_text("Build a two-axis plotter.")
+    need = ', {"part_number": "MOTOR", "needed": true}, {"part_number": "ROD", "needed": true}]'
+    ok = '[{"id": 1, "engages": true, "dims_real": true}, {"id": 2, "engages": true, "dims_real": true}' + need
+    doubt = ('[{"id": 1, "engages": true, "dims_real": true}, {"id": 2, "engages": false, "dims_real": true, '
+             '"reason": "loose"}' + need)
+    replies = {"claude-opus-5-5": ok, "gemini-neon": doubt}
+    monkeypatch.setattr(sj, "judge_ask", lambda name, env=None: ((lambda p, n=name: {"text": replies[n], "usd": 0.1}), 0))
+    design = tmp_path / "design"
+    out = sj.judge_with("claude-opus-5-5+gemini-neon")(design)
+    assert out["objections"] == ["[gemini-neon] ROD rod8.clearance_bore <- RAIL: does not engage: loose"]
+    assert out["items"] == 4 and abs(out["usd"] - 0.4) < 1e-9  # two calls (mates, need) per judge
+    replies["gemini-neon"] = ok
+    assert sj.judge_with("claude-opus-5-5+gemini-neon")(design)["objections"] == []
+    assert sj.judge_with("claude-opus-5-5")(design)["objections"] == []  # one judge: objections unlabelled, as before
+    import pytest
+    with pytest.raises(ValueError):
+        sj.judge_with(" + ")
+
+
+def test_the_gemini_judge_finds_argon_in_the_environment_it_is_given(tmp_path):
+    fake = tmp_path / "home" / ".local" / "share" / "argon" / "argon.py"
+    fake.parent.mkdir(parents=True)
+    fake.write_text("print('[{\"id\": 1, \"engages\": true, \"dims_real\": true}]')\n")
+    import os
+    env = {**os.environ, "HOME": str(tmp_path / "home")}
+    env.pop("HARDWARE_SPLICER_ARGON", None)
+    assert '"id": 1' in sj.gemini_ask(env=env)("judge this")["text"]
+    other = tmp_path / "elsewhere.py"
+    other.write_text("print('from the named path')\n")
+    assert "named path" in sj.gemini_ask(env={**env, "HARDWARE_SPLICER_ARGON": str(other)})("x")["text"]

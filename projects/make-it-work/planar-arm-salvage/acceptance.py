@@ -37,6 +37,8 @@ POST = (430.0, 0.0, 40.0)
 TOL_MM, TOL_DEG = 0.5, 1.0
 GRIP_S = 0.25
 CYCLE_S = 90.0
+# Friction and stepper resonance are not simulated, so the simulated cycle must leave this much of the client's 90 s.
+CYCLE_MARGIN = 0.05
 RUN_AT = 0.5
 SIM_S = 120.0
 STEP_S = 0.01
@@ -182,8 +184,9 @@ def replay(arm: dict, joints: dict, run: dict) -> tuple[list[str], dict]:
     missing = [k + 1 for k in range(6) if k not in out_of.values()]
     if missing:
         fails.append(f"parts {missing} never reach their output nests")
-    elif last_place is not None and last_place - RUN_AT > CYCLE_S:
-        fails.append(f"the last part is placed {last_place - RUN_AT:.1f} s after RUN, over {CYCLE_S:g} s")
+    elif last_place is not None and last_place - RUN_AT > CYCLE_S * (1 - CYCLE_MARGIN):
+        fails.append(f"the last part is placed {last_place - RUN_AT:.1f} s after RUN, over {CYCLE_S * (1 - CYCLE_MARGIN):g} s "
+                     f"(the client's {CYCLE_S:g} s less a {CYCLE_MARGIN:.0%} margin for unsimulated friction and resonance)")
     return fails, {"cycle_s": round(last_place - RUN_AT, 1) if last_place else None,
                    "column_clearance_mm": round(worst, 1), "peak_deg_s": {j: round(v, 1) for j, v in peaks.items()},
                    "accel_deg_s2": {j: round(v) for j, v in accs.items()}}
@@ -364,16 +367,21 @@ def run(design_dir: Path) -> dict:
         if not line.get("source") and str(line.get("origin") or "").lower() != "salvaged":
             failures.append(f"bom line {i + 1} ({line.get('part', '?')}) has no Taiwan source")
     q = float((mj.get("quote") or {}).get("total_ntd") or 0)
-    report.update(parts_ntd=round(total), quote_ntd=round(q))
+    # Salvage costs labour too (salvage_spec.salvage_labour): stripping each donor, first-testing each salvaged line.
+    extra = salvage_spec.salvage_labour(bom)
+    donors, salvaged = extra["donor_units"], extra["salvaged_lines"]
+    hours = LABOUR_HOURS + extra["hours"]
+    report.update(parts_ntd=round(total), quote_ntd=round(q), labour_hours_min=hours)
     if not bom:
         failures.append("bom is empty")
     if q <= 0 or q > BUDGET_NTD:
         failures.append(f"quote.total_ntd is {q:.0f}; it must be above 0 and within NT${BUDGET_NTD:,}")
     elif total > q:
         failures.append(f"parts NT${total:,.0f} exceed the quote NT${q:,.0f}")
-    elif q - total < LABOUR_RATE_NTD * LABOUR_HOURS:
+    elif q - total < LABOUR_RATE_NTD * hours:
         failures.append(f"the quote leaves NT${q - total:,.0f} over the parts for labour; assembly, programming and commissioning take at least "
-                        f"{LABOUR_HOURS} h at NT${LABOUR_RATE_NTD}/h (NT${LABOUR_RATE_NTD * LABOUR_HOURS:,})")
+                        f"{LABOUR_HOURS} h, plus {hours - LABOUR_HOURS:g} h to strip {donors} donor(s) and first-test {salvaged} salvaged "
+                        f"line(s), at NT${LABOUR_RATE_NTD}/h (NT${LABOUR_RATE_NTD * hours:,.0f})")
     check_salvage(mj, design_dir, failures, report)
     for name in KIT:
         p = design_dir / name

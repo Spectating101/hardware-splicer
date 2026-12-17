@@ -637,6 +637,8 @@ def check_salvage_and_kit(mj: dict, design_dir: Path, failures: list[str], repor
 
     quote = mj.get("quote") or {}
     q_total = float(quote.get("total_ntd") or 0)
+    # No client quote here to gate; the hours salvage adds are reported as build time.
+    report["salvage_labour"] = salvage_spec.salvage_labour(bom)
     report.update(parts_ntd=round(total_ntd), quote_ntd=round(q_total),
                   salvage={"salvaged_lines": salvaged_lines, "total_lines": len(bom), "donor_units": by_donor["donor_units"],
                            "new_lines": by_donor["new_lines"], "share": round(share, 2)})

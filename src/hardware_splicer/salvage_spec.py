@@ -350,6 +350,29 @@ def first_tests(
     return ids
 
 
+# Salvage is not free: each donor device must be stripped and each part taken from it first-tested.
+TEARDOWN_H_PER_DONOR = 2.0
+FIRST_TEST_H_PER_LINE = 0.5
+LABOUR_RATE_NTD = 600
+
+
+def salvage_labour(bom: list[dict[str, Any]]) -> dict[str, Any]:
+    """Hours salvage itself adds: TEARDOWN_H_PER_DONOR per donor device (``donor`` or ``source: "donor:<id>"``,
+    plus ``donor_unit``) and FIRST_TEST_H_PER_LINE per salvaged line. A salvaged line naming no donor counts as its
+    own device. Returns {"donor_units", "salvaged_lines", "hours", "ntd"} (``ntd`` at LABOUR_RATE_NTD)."""
+    units: set[tuple[str, str]] = set()
+    lines = 0
+    for line in bom or []:
+        if not isinstance(line, dict) or str(line.get("origin") or "").lower() != "salvaged":
+            continue
+        lines += 1
+        source = str(line.get("source") or "")
+        donor = line.get("donor") or (source.removeprefix("donor:") if source.startswith("donor:") else "")
+        units.add((str(donor or f"(line {lines})"), str(line.get("donor_unit") or 1)))
+    hours = TEARDOWN_H_PER_DONOR * len(units) + FIRST_TEST_H_PER_LINE * lines
+    return {"donor_units": len(units), "salvaged_lines": lines, "hours": hours, "ntd": hours * LABOUR_RATE_NTD}
+
+
 def salvage_share(bom: list[dict[str, Any]], catalogue: dict[str, Any] | None = None) -> dict[str, Any]:
     """Salvage share counted by donor device, not BOM line.
 

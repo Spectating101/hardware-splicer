@@ -167,3 +167,35 @@ def test_claude_api_judge_packs_design_and_logs_cost(tmp_path: Path, monkeypatch
     assert seen["usd"] == 0.042 and seen["model"] == "sonnet"
     assert "### FILE: design/machine.json" in seen["prompt"]
     assert "--max-budget-usd" in seen["cmd"] and "0.25" in seen["cmd"]
+
+
+def test_a_generated_suite_still_reads_a_pcb_request_as_one():
+    # The suite is written from a non-raw template: a single backslash there turned \b into a backspace, so a
+    # prompt asking for a PCB never required one.
+    import re
+    from hardware_splicer import prompt_to_job as p
+    src = p._render_acceptance_py({"domains": ["ecad_pcb"], "constraints": {}, "prompt": "a KiCad PCB carrier board"})
+    assert "\x08" not in src
+    compile(src, "acceptance.py", "exec")
+    line = next(l for l in src.splitlines() if "explicit_pcb_req = " in l)
+    pattern = eval(line.split("re.search(", 1)[1].split(", SPEC", 1)[0])
+    assert re.search(pattern, "design a KiCad PCB carrier board", re.I)
+    assert not re.search(pattern, "a battery-powered enclosure with a hinge", re.I)
+
+
+def test_a_generated_suite_reports_salvage_build_time_without_charging_it_to_a_parts_budget(tmp_path: Path):
+    # A generated job's budget is for parts on the builder's own project: there is no client quote to charge hours
+    # to, so the hours salvage adds are reported (as the station jobs do), and only client-quoted jobs gate on them.
+    res = ptj.scaffold_job(
+        "Design a compact 5 V 1 A USB-C LiPo battery sensor node with 3 hours runtime, 35 C thermal limit, "
+        "and 100 x 60 x 25 mm 3D-printed case under 250 g and budget US$45.",
+        tmp_path / "node", verify_mutants=False)
+    job = tmp_path / "node"
+    spec = json.loads((job / "job_spec.json").read_text())
+    design = job / "design"
+    ptj._write_reference_candidate(design, spec)
+    rc, out = ptj._run_acc(job / "acceptance.py", design)
+    assert rc == 0 and out["ok"], out.get("failures")
+    labour = out["report"]["salvage_labour"]
+    assert labour["salvaged_lines"] >= 1 and labour["hours"] == 2 * labour["donor_units"] + 0.5 * labour["salvaged_lines"]
+    assert "Salvage build time" in (job / "brief.md").read_text()
