@@ -286,6 +286,21 @@ def validate_substitution_review(store, project_id, review):
             raise ValueError('New substitution review must match the assessed candidate snapshot.')
 
 
+def read_substitution_mesh(store, project_id, assessment_id, name):
+    """Serve only retained, hash-verified nominal STL artifacts."""
+    if name not in {'nominal_assembly.stl', 'replacement_envelope.stl', 'adapter_plate.stl'}:
+        raise ProjectNotFound('Substitution mesh not found.')
+    record = load_substitution_assessment(store, project_id, assessment_id)['assessment']
+    entry = record['geometry'].get('files', {}).get(name)
+    if entry is None:
+        raise ProjectNotFound('Substitution mesh not found.')
+    raw = _read_file(_record_path(store, project_id, assessment_id), 'geometry/' + name)
+    if (hashlib.sha256(raw).hexdigest() != str(entry['sha256']).removeprefix('sha256:')
+            or len(raw) != entry['size_bytes']):
+        raise CorruptProject('Substitution geometry changed before preview.')
+    return raw
+
+
 def export_substitution_bundle(store, project_id, assessment_id) -> bytes:
     record = load_substitution_assessment(store, project_id, assessment_id)['assessment']
     directory = _record_path(store, project_id, assessment_id)

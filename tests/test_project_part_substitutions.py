@@ -248,3 +248,24 @@ def test_export_rechecks_geometry_bytes_after_loading_record(service, monkeypatc
     monkeypatch.setattr(module, '_read_file', changed_second_read)
     with pytest.raises(CorruptProject, match='changed before export'):
         export_substitution_bundle(store, 'example', record['assessment_id'])
+
+
+def test_preview_only_serves_retained_verified_mesh(service, monkeypatch):
+    store, spec, client = service
+    raw = b'fixture STL bytes'
+    def geometry(report, directory):
+        directory.mkdir()
+        (directory / 'nominal_assembly.stl').write_bytes(raw)
+        return {'status': 'generated', 'files': {'nominal_assembly.stl': {
+            'sha256': 'sha256:' + hashlib.sha256(raw).hexdigest(), 'size_bytes': len(raw)}}}
+    monkeypatch.setattr('hardware_splicer.part_substitution_geometry.generate_substitution_geometry', geometry)
+    record = assess(store, spec, generate_geometry=True)['assessment']
+    base = '/v1/projects/example/parts/substitutions/' + record['assessment_id'] + '/geometry/'
+    response = client.get(base + 'nominal_assembly.stl')
+    assert response.status_code == 200 and response.content == raw
+    assert response.headers['content-type'] == 'model/stl'
+    assert client.get(base + 'adapter_plate.stl').status_code == 404
+    assert client.get(base + 'assessment.json').status_code == 404
+    path = store.root / 'example' / 'part_substitutions' / record['assessment_id'] / 'geometry/nominal_assembly.stl'
+    path.write_bytes(b'tampered')
+    assert client.get(base + 'nominal_assembly.stl').status_code == 500

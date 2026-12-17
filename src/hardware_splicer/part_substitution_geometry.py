@@ -238,9 +238,10 @@ def generate_substitution_geometry(report, output_dir, *, interpreter=None):
         return manifest
     from .bounded_process import BoundedProcessError, run_bounded
     from .state_paths import repo_root
+    from .integrations.mesh2cad import cad_python
     configured = os.environ.get("SPLICER3D_PYTHON")
     repository_python = repo_root() / ".cache/hardware-splicer/digital-native-venv/bin/python"
-    python = str(interpreter or configured or (repository_python if repository_python.is_file() else sys.executable))
+    python = str(interpreter or configured or cad_python() or (repository_python if repository_python.is_file() else sys.executable))
     env = {key: os.environ[key] for key in ("PATH", "HOME", "SYSTEMROOT", "LD_LIBRARY_PATH") if key in os.environ}
     env.update({"PYTHONOPTIMIZE": "0", "PYTHONDONTWRITEBYTECODE": "1", "QT_QPA_PLATFORM": "offscreen",
                 "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
