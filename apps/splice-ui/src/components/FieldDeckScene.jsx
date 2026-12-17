@@ -352,7 +352,7 @@ function Annotations({ labels, selection, endpoints, pins, faceView, base, targe
 // such as the device workspace then drives the view through `command` ({ mode, selected,
 // explode, faceView }) and hears picks through onSelectionChange and data through onReady.
 export default function FieldDeckScene({ projectId, manifest, onExit, exitLabel = "Back", embedded = false, holdStage = false,
-  chrome = "full", command = null, onSelectionChange = null, onReady = null }) {
+  chrome = "full", command = null, onSelectionChange = null, onReady = null, selectionRequest = null, onSelectionResult = null }) {
   const bare = chrome === "none";
   const host = useRef(null);
   const stage = useRef(null);
@@ -600,7 +600,25 @@ export default function FieldDeckScene({ projectId, manifest, onExit, exitLabel 
     commandRef.current = command;
     if (command && bare) applyCommand(command);
   }, [command]);
-  useEffect(() => { onSelectionChange?.(view.selected ?? null); }, [view.selected]);
+  // A project inventory can request a pick without resetting the viewer's other controls.
+  const handledPick = useRef(null);
+  useEffect(() => {
+    if (!selectionRequest || !assets || !built || handledPick.current === selectionRequest) return;
+    handledPick.current = selectionRequest;
+    const key = selectionRequest.key;
+    const row = index.byKey.get(key);
+    if (key != null && (!row?.part || !linked.has(key))) {
+      onSelectionResult?.(selectionRequest, false);
+      return;
+    }
+    setView(old => ({ ...old, selected:key, mode:row && (old.mode !== "compare" || !displayedKeys.has(key)) ? row.revision : old.mode,
+      question:null, cue:null, hero:null, touring:false, focus:Boolean(key), also:[] }));
+    if (key) setDesktopInspectorOpen(true);
+    onSelectionResult?.(selectionRequest, true);
+  }, [selectionRequest, assets, built, index, linked, displayedKeys, onSelectionResult]);
+  const selectionListener = useRef(onSelectionChange);
+  selectionListener.current = onSelectionChange;
+  useEffect(() => { selectionListener.current?.(view.selected ?? null, selection ?? null); }, [view.selected, selection]);
 
   useEffect(() => {
     if (!assets || !stageReleased) return undefined;

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { fetchSceneManifest, fetchSceneRecords, fetchScenes } from "../api";
 import { sceneRevisions } from "../components/sceneRevisions.js";
 import { formatValue, keyLabel } from "./digitalStudyLabels.js";
@@ -83,8 +83,10 @@ function GeometryRecords({ manifest }) {
   </div>;
 }
 
-export default function DesignView({ projectId, caseId, revision, onOpenScene, onManifest, onStatus, holdStage = false }) {
+export default function DesignView({ projectId, caseId, revision, onOpenScene, onManifest, onStatus, onSceneSelection, selectionRequest, onSelectionResult, holdStage = false }) {
   const [state, setState] = useState({ status: "loading" });
+  const sceneId = state.status === "linked" ? state.manifest.project_id : null;
+  const reportSelection = useCallback((key, row) => onSceneSelection?.(key && row?.part && sceneId ? {sceneId, revision: row.revision, key, part: row.part} : null), [onSceneSelection, sceneId]);
   useEffect(() => { onManifest?.(state.status === "linked" ? state.manifest : null); }, [state, onManifest]);
   useEffect(() => {
     const drawable = state.status === "linked" && state.manifest.geometry_status === "available"
@@ -140,7 +142,7 @@ export default function DesignView({ projectId, caseId, revision, onOpenScene, o
       </div>}
     </div>
     {drawable ? <Suspense fallback={<p className="muted">Loading 3D scene…</p>}>
-      <FieldDeckScene projectId={manifest.project_id} manifest={manifest} embedded holdStage={holdStage} />
+      <FieldDeckScene projectId={manifest.project_id} manifest={manifest} embedded holdStage={holdStage} onSelectionChange={reportSelection} selectionRequest={selectionRequest?.sceneId === manifest.project_id ? selectionRequest : null} onSelectionResult={onSelectionResult} />
     </Suspense> : <GeometryRecords manifest={manifest} />}
   </div>;
 }

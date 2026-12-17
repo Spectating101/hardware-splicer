@@ -801,6 +801,23 @@ describe("Fielddeck evidence UI", () => {
     expect(legend.queryByText("Measured")).toBeNull();
   });
 
+  it("accepts a host pick only for a drawable exact part key and clears it on request", async () => {
+    const result=vi.fn(), changed=vi.fn();
+    const {rerender}=render(<FieldDeckScene {...FIELDDECK} onSelectionChange={changed} onSelectionResult={result}/>);
+    await screen.findByRole("button", {name:"Rear tray"});
+    const req={key:"7:part:tray"};
+    rerender(<FieldDeckScene {...FIELDDECK} onSelectionChange={changed} onSelectionResult={result} selectionRequest={req}/>);
+    await waitFor(()=>expect(result).toHaveBeenCalledWith(req,true));
+    await waitFor(()=>expect(changed).toHaveBeenLastCalledWith("7:part:tray",expect.objectContaining({revision:"7",part:expect.objectContaining({part_id:"tray"})})));
+    const invalid={key:"7:part:unknown"};
+    rerender(<FieldDeckScene {...FIELDDECK} onSelectionChange={changed} onSelectionResult={result} selectionRequest={invalid}/>);
+    await waitFor(()=>expect(result).toHaveBeenCalledWith(invalid,false));
+    expect(changed).toHaveBeenLastCalledWith("7:part:tray",expect.anything());
+    const clear={key:null};
+    rerender(<FieldDeckScene {...FIELDDECK} onSelectionChange={changed} onSelectionResult={result} selectionRequest={clear}/>);
+    await waitFor(()=>expect(changed).toHaveBeenLastCalledWith(null,null));
+  });
+
   it("groups revision changes and syncs picks with the tree and inspector", async () => {
     render(<FieldDeckScene {...FIELDDECK} />);
     const panel = screen.getByRole("complementary", { name: "Part tree" });

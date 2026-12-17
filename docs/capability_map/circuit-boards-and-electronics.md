@@ -41,7 +41,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `component_board_pipeline` | 447 | 4 | product | TMRC | Any component-level board, from a JSON design to checked KiCad files and fab outputs. The pipeline HS-BUS-A proved, for any design an agent writes: schematic symbols from the KiCad libraries, pin cove... |
 | `kicad_board_check` | 439 | 2 | product | TMRC | Check schematic findings against the KiCad PCB file beside the schematic. A model read sees only the schematic netlist. On shipped boards the PCB sometimes corrects the schematic (a different footprin... |
 | `circuit_synthesis.ir` | 438 | 0 | product | TMRC | Circuit synthesis intermediate representation. This is not a full schematic engine. It is the first bounded language for representing user intent, parts, ports, topology operators, constraints, and ca... |
-| `buildability_gate` | 431 | 1 | product | TMRC | Deterministic hardware buildability gate for ECAD PCBs, BOM-to-schematic coverage, MCAD assemblies, and SPICE fidelity. Prevents simulation-passing or ERC-only placeholders from being reported as buil... |
+| `buildability_gate` | 432 | 2 | product | TMRC | Deterministic hardware buildability gate for ECAD PCBs, BOM-to-schematic coverage, MCAD assemblies, and SPICE fidelity. Prevents simulation-passing or ERC-only placeholders from being reported as buil... |
 | `discrete_electronics_truth` | 431 | 1 | research | - | Datasheet-backed truth contracts for discrete electronic designs. This is intentionally separate from the historical module catalog. A model may select exact parts and propose a circuit only from pers... |
 | `pcb.safety_rules` | 419 | 15 | product | TMRC | Electrical safety/correctness checks for build graphs (Python engine port). |
 | `kicad_level_check` | 409 | 1 | product | TMRC | Exact checks a model reading the netlist misses on one board and catches on the next. On the fourth blind board set (8 December 2026) the model read flagged a 3.3 V output driving a 5 V logic input on... |
@@ -148,7 +148,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `pcb.footprint_sizes` | 38 | 0 | product | TMRC | Infer footprint body size from KiCad library name (minimal engine port). |
 | `_pcbnew_helpers.export_dsn` | 35 | 0 | product | TMRC | Export a KiCad board to Specctra DSN. Runs under a pcbnew-capable interpreter. |
 | `fixture_reference` | 34 | 0 | product | TMRC | Recover bare-board fixture dimensions from the retained, checked PCB layouts. |
-| `bench_api` (plumbing) | 645 | 5 | product | MRC | Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records;... |
+| `bench_api` (plumbing) | 696 | 5 | product | MRC | Read-only data for the workbench screen: HS's board pipeline (the spine), one recorded run through it, and the measured comparisons against outside tools. Everything here is read from tracked records;... |
 | `github_signal_task_router` (plumbing) | 644 | 4 | product | MRC | HS GitHub-source-native engineering task router, with three *reviewed* adapters. The deterministic selection is transparent capability matching, NOT an LLM or general-purpose automatic installation of... |
 | `bom_pricing_audit` (plumbing) | 431 | 4 | product | TMRC | Audit industrial BOMs and Design-Loop PCBs against distributor pricing, stock, and lifecycle data. For industrial machine/PLC jobs (NTD), checks each BOM line against the source-cited distributor refe... |
 | `catalog_recipe_pin_audit` (plumbing) | 227 | 1 | script | - | Deterministic catalog-recipe pin integrity audit. A catalog recipe is not electrically meaningful if a declared wire endpoint exists only in recipe prose/JSON but is absent from the module contract or... |
@@ -166,5 +166,5 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `commercial_identity_audit` (plumbing) | 67 | 1 | tests-only | - | Check source-claimed equipment attributes before committing hardware capital. This is an identity discrepancy detector, NOT a fraud detector. Source assertions require independent confirmation and a b... |
 | `netlist` (plumbing) | 25 | 5 | product | TMRC | General circuit netlist IR and compilation. |
 | `pcb` (plumbing) | 17 | 3 | product | TMRC | Python PCB engine for geometry, DRC and KiCad. |
-| `integrations` (plumbing) | 9 | 14 | product | TMRC | Third-party EDA integrations (FreeRouting, JLC search, circuit-json). |
+| `integrations` (plumbing) | 9 | 15 | product | TMRC | Third-party EDA integrations (FreeRouting, JLC search, circuit-json). |
 | `_pcbnew_helpers` (plumbing) | 1 | 0 | product | TMRC | KiCad pcbnew helper scripts executed in a KiCad-capable Python subprocess. |

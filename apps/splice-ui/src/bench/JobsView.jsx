@@ -117,7 +117,7 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
   useEffect(() => {
     onJobChange?.(job);
   }, [job, onJobChange]);
-  const step = picked ?? (job?.traces ? "process" : "checks");
+  const step = picked ?? (job?.traces ? "process" : job?.ok == null ? "request" : "checks");
   const setStep = setPicked;
 
   if (!jobs) return <div className="wb-empty">Loading jobs…</div>;
@@ -138,7 +138,7 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
           <div className="wb-job-eyebrow-row">
             <span className="wb-eyebrow mono">{job.source}</span>
             <span className="wb-boundary-pill" title="Software simulation and handbook checks only; no hardware has been assembled or bench-tested.">
-              Simulated{tallyTotals.total > 0 ? ` · ${tallyTotals.passed}/${tallyTotals.total} scenarios` : ""} · not physically built
+              {job.ok == null ? "Brief only" : "Simulated"}{tallyTotals.total > 0 ? ` · ${tallyTotals.passed}/${tallyTotals.total} scenarios` : ""} · not physically built
             </span>
           </div>
           <h2 className="wb-cap-first">{job.title}</h2>
@@ -146,9 +146,9 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
         </div>
         <dl className="wb-job-facts">
           <div><dt>Acceptance suite</dt><dd>
-            <span className={`wb-status is-${job.ok ? "ok" : "problems"}`}>{job.ok ? "passed" : failures(last?.failures ?? 0)}</span>
+            <span className={`wb-status is-${job.ok ? "ok" : "problems"}`}>{job.ok == null ? "Not run" : job.ok ? "passed" : failures(last?.failures ?? 0)}</span>
             <span className="mono"> round {job.rounds}</span>
-            <SuiteAge state={job.verdict_suite} />
+            {job.ok != null && <SuiteAge state={job.verdict_suite} />}
           </dd></div>
           <div><dt>Quote</dt><dd className="mono">{ntd(job.quote_ntd)}</dd></div>
           <div><dt>Parts</dt><dd className="mono">{ntd(job.parts_ntd)}</dd></div>
@@ -164,6 +164,7 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
           <button
             type="button"
             className="wb-btn"
+            disabled={job.ok == null}
             onClick={() => downloadJobDossier(job, { partsDriftPct, contingencyPct, pricing })}
             title="Download a self-contained HTML engineering packet for review"
           >
@@ -361,12 +362,19 @@ function ChecksPane({ job, mode }) {
   const sections = Object.entries(job.report).filter(([, v]) => v && typeof v === "object");
   const facts = Object.entries(job.report).filter(([, v]) => v == null || typeof v !== "object");
   const last = job.rounds_detail[job.rounds_detail.length - 1];
+  if (!last) return <p className="wb-note">No recorded acceptance run. Review the brief and generate a design first.</p>;
 
   return (
     <div className="wb-job-doc">
       <p className="wb-note">{job.rechecked
         ? `The last report: round ${job.rounds}'s design, re-checked under the current suite, as the suite wrote it.`
         : `The last round's report (round ${job.rounds}), as the acceptance suite wrote it.`}</p>
+      {job.salvage_review && <section className="wb-job-section" aria-label="Recorded independent salvage review">
+        <h3>Independent salvage review</h3>
+        <p>{job.salvage_review.items ?? "Unknown"} items reviewed · {Array.isArray(job.salvage_review.objections) ? `${job.salvage_review.objections.length} recorded objections` : "Objections unknown"}</p>
+        {job.salvage_review.objections?.length > 0 && <ul className="wb-problems">{job.salvage_review.objections.map((row,i)=><li key={i}>{flat(row)}</li>)}</ul>}
+        <p className="wb-note">Recorded model review, not a physical inspection. Suite version: {job.verdict_suite || "unrecorded"}.</p>
+      </section>}
       {marginPairs.length > 0 && (
         <section className="wb-whatif" aria-label="Load margin sensitivity">
           <div className="wb-whatif-head">
@@ -614,6 +622,7 @@ function KitPane({ job, pricing, mode, partsDriftPct, setPartsDriftPct, continge
             )}
             <section className="wb-job-section">
               <h3>Parts list <span className="wb-count mono">{ntd(adjParts)}</span></h3>
+              {job.bom.some(l=>l.origin) && <p className="wb-note">{job.bom.filter(l=>l.origin === "salvaged").length}/{job.bom.length} lines declared salvaged. Donor identity, condition and physical fit still require inspection.</p>}
               <div className="wb-md-table">
                 <table className="wb-table">
                   <thead><tr><th>Part</th><th>Maker</th><th>Part number</th><th>Where</th><th className="num">Qty</th><th className="num">Unit</th><th className="num">Line</th><th>Simulated as</th><th>Market / Lifecycle</th><th>Source</th></tr></thead>
@@ -622,7 +631,7 @@ function KitPane({ job, pricing, mode, partsDriftPct, setPartsDriftPct, continge
                     const line = (Number(l.qty) || 0) * unit;
                     const marketRow = pricing?.lines?.[n];
                     return (
-                      <tr key={n}><td>{l.part}</td><td>{l.maker}</td><td className="mono">{l.part_number}</td>
+                      <tr key={n}><td>{l.part}{l.origin && <div className="wb-note">{l.origin}{l.donor ? ` · ${l.donor}` : ""}{l.provides ? ` / ${l.provides}` : ""}</div>}{l.why_not_salvaged && <details><summary>Purchase reason</summary>{l.why_not_salvaged}</details>}</td><td>{l.maker}</td><td className="mono">{l.part_number}</td>
                         <td>{l.location ?? "—"}{l.ex_marking ? <span className="mono wb-kit-ex">{l.ex_marking}</span> : null}</td>
                         <td className="num mono">{l.qty}</td>
                         <td className="num mono">{ntd(unit)}</td><td className="num mono">{ntd(line)}</td>

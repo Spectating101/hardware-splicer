@@ -9,6 +9,7 @@ No external Python deps.
 from __future__ import annotations
 
 import ctypes
+from functools import lru_cache
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +21,10 @@ from src.engines.netlist import CircuitNetlist, Node, Resistor, VoltageSource, i
 
 class RustBackendError(RuntimeError):
     pass
+
+
+class RustLibraryUnavailable(RustBackendError):
+    """Native library cannot be loaded; distinct from a failed calculation."""
 
 
 class _CResistor(ctypes.Structure):
@@ -44,22 +49,39 @@ def _default_lib_paths() -> List[Path]:
     return candidates
 
 
+def _open_library(path: Path) -> ctypes.CDLL:
+    try:
+        return ctypes.CDLL(str(path))
+    except OSError as exc:
+        raise RustLibraryUnavailable(f"Cannot load native DC library: {path}") from exc
+
+
 def _load_lib() -> ctypes.CDLL:
+    # A successful handle is retained for this process. Rebuild/replacement
+    # of a loaded shared object at the same path requires a process restart.
+    # Key by resolved path so explicit overrides still take effect.
     override = os.getenv("CIRCUIT_AI_RUST_DC_LIB")
     if override:
         lib_path = Path(override)
         if not lib_path.exists():
-            raise RustBackendError(f"CIRCUIT_AI_RUST_DC_LIB not found: {lib_path}")
-        lib = ctypes.CDLL(str(lib_path))
+            raise RustLibraryUnavailable(f"CIRCUIT_AI_RUST_DC_LIB not found: {lib_path}")
+        return _bind_library(str(lib_path.resolve()))
     else:
         for path in _default_lib_paths():
             if path.exists():
-                lib = ctypes.CDLL(str(path))
-                break
+                return _bind_library(str(path.resolve()))
         else:
-            raise RustBackendError("Rust DC library not found; build `rust_physics` or set CIRCUIT_AI_RUST_DC_LIB")
+            raise RustLibraryUnavailable("Rust DC library not found; build `rust_physics` or set CIRCUIT_AI_RUST_DC_LIB")
 
-    fn = lib.circuit_ai_solve_dc
+
+
+@lru_cache(maxsize=8)
+def _bind_library(resolved_path: str) -> ctypes.CDLL:
+    lib = _open_library(Path(resolved_path))
+    try:
+        fn = lib.circuit_ai_solve_dc
+    except AttributeError as exc:
+        raise RustLibraryUnavailable("Native DC library lacks required ABI symbol.") from exc
     fn.argtypes = [
         ctypes.c_uint32,
         ctypes.c_uint32,

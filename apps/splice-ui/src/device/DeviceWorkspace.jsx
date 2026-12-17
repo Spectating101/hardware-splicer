@@ -55,12 +55,12 @@ function Source({ basis }) {
     : <span>{basis}</span>;
 }
 
-function SelectionCard({ row, index, sidecars, findings, onShow, onSelect }) {
+function SelectionCard({ row, index, sidecars, findings, onShow, onSelect, onCompare }) {
   if (!row) return null;
   const scene = sidecars?.[row.revision];
   // One link per question: the same question can be raised by more than one record.
-  const related = findings.filter((item, index, all) => item.view.selected === row.key
-    && all.findIndex((other) => other.view.selected === row.key && other.question === item.question) === index);
+  const related = findings.filter((item, i, all) => findingTargets(item, row.key)
+    && all.findIndex(other => findingTargets(other, row.key) && other.question === item.question) === i);
   if (row.link) {
     const { link } = row;
     const end = (id) => index.byPart.get(`${row.revision}:${id}`);
@@ -91,6 +91,8 @@ function SelectionCard({ row, index, sidecars, findings, onShow, onSelect }) {
     <aside className="dv-card" aria-label="Selected part" data-stage-edge="right">
       <p className="dv-card-kind">Part{row.delta && row.delta !== "unchanged" ? ` · ${row.delta}` : ""}</p>
       <h2>{shortLabel(part.label)}</h2>
+      <p className="dv-source">Scene revision · {row.revision}</p>
+      {onCompare && <button className="dv-compare-part" type="button" onClick={() => onCompare(row)}>Compare this component</button>}
       {part.label !== shortLabel(part.label) && <p className="dv-full-label">{part.label}</p>}
       <dl className="dv-facts">
         <div><dt>Shape from</dt><dd>{BASIS_LABELS[part.geometry_basis] ?? "Unknown"}</dd></div>
@@ -116,11 +118,21 @@ function SelectionCard({ row, index, sidecars, findings, onShow, onSelect }) {
         ))}
       </div>}
       {related.length > 0 && <div className="dv-related">
-        <h3>Questions about it</h3>
+        <h3>Linked finding views · {related.length}</h3>
         {related.map((item) => <button key={item.id} type="button" className="dv-link" onClick={() => onShow(item)}>{item.question}</button>)}
       </div>}
     </aside>
   );
+}
+
+// These are recorded view targets, not an inferred physical relationship.
+export function findingTargets(item, key) {
+  return Boolean(key && (item.view?.selected === key || item.view?.also?.includes(key)));
+}
+export function filterFindingGroups(groups, filter, selected) {
+  const keep = item => filter === "all" || filter === "attention" && ["open","unknown","failing","clash"].includes(item.state)
+    || filter === "selected" && findingTargets(item, selected);
+  return groups.map(g => ({...g,items:g.items.filter(keep)})).filter(g => g.items.length);
 }
 
 // "?compare=5,5c" compares two of the manifest's own revisions instead of its default pair.
@@ -139,6 +151,7 @@ export default function DeviceWorkspace({ sceneId, onExit }) {
   const [active, setActive] = useState(null);
   const [selected, setSelected] = useState(null);
   const [query, setQuery] = useState("");
+  const [findingFilter, setFindingFilter] = useState("all");
   const [fit, setFit] = useState({ state: "idle", report: null, error: "" });
   const [evidence, setEvidence] = useState(null);
   const [kicad, setKicad] = useState({ state: "idle", report: null, error: "" });
@@ -166,7 +179,7 @@ export default function DeviceWorkspace({ sceneId, onExit }) {
   useEffect(() => {
     const controller = new AbortController();
     // A new project: drop everything read for the previous one before anything renders.
-    setManifest(null); setError(""); setData(null); setActive(null); setCommand(null); setSelected(null);
+    setManifest(null); setError(""); setData(null); setActive(null); setCommand(null); setSelected(null); setQuery(""); setFindingFilter("all");
     fetchSceneManifest(sceneId, controller.signal)
       .then((body) => { if (!controller.signal.aborted) setManifest(withComparison(body, window.location.search)); })
       .catch((cause) => { if (!controller.signal.aborted) setError(cause.message); });
@@ -235,7 +248,13 @@ export default function DeviceWorkspace({ sceneId, onExit }) {
   const items = findings.flatMap((group) => group.items);
   const activeItem = items.find((item) => item.id === active) ?? null;
   const target = data?.compare?.target ?? data?.revisions?.at(-1)?.[0];
-  const matches = data?.index && target ? findTargets(data.index, target, query) : [];
+  const viewMode = command?.mode ?? (data?.compare ? "compare" : target);
+  const searchRevisions = viewMode === "compare" ? [data?.compare?.target,data?.compare?.base].filter(Boolean) : [viewMode].filter(Boolean);
+  const matches = data?.index ? searchRevisions.flatMap(rev => findTargets(data.index,rev,query).map(match=>({...match,revision:rev}))).slice(0,12) : [];
+  const filteredFindings = filterFindingGroups(findings,findingFilter,selected);
+  const selectedFindingCount = items.filter(item=>findingTargets(item,selected)).length;
+  const comparePart = selected && data?.compare && data?.index?.byKey.get(selected)?.part;
+  const comparable = comparePart && [data.compare.base,data.compare.target].every(rev=>data.index.byPart.has(`${rev}:${comparePart.part_id}`));
   const selectedRow = data?.index?.byKey.get(selected) ?? null;
   const openCount = items.filter((item) => item.state === "open" || item.state === "unknown").length;
   const failingCount = items.filter((item) => item.state === "failing" || item.state === "clash").length;
@@ -259,13 +278,21 @@ export default function DeviceWorkspace({ sceneId, onExit }) {
     setCommand({ ...item.view });
   }
   function select(key) {
-    if (!key) return;
+    const row = data?.index?.byKey.get(key);
+    if (!row) return;
     setActive(null);
-    setCommand({ mode: target, selected: key, explode: 0.45, faceView: false });
+    setCommand({ mode: row.revision, selected: key, explode: 0.45, faceView: false });
+  }
+  function compareComponent(row) {
+    const counterpart = data?.index?.byPart.get(`${data?.compare?.target}:${row.part.part_id}`);
+    if (!counterpart) return;
+    setActive(null); setCommand({mode:"compare",selected:counterpart.key,explode:.6,faceView:false});
+  }
+  function changeView(mode) {
+    setActive(null);setCommand({...OVERVIEW,mode});setQuery("");setFindingFilter("all");
   }
   function overview() {
-    setActive(null);
-    setCommand({ ...OVERVIEW, mode: data?.compare ? "compare" : target });
+    changeView(data?.compare ? "compare" : target);
   }
 
   return (
@@ -292,6 +319,7 @@ export default function DeviceWorkspace({ sceneId, onExit }) {
       </header>
 
       <section className="dv-questions" aria-label="Questions about this device" data-stage-edge="left">
+        {data?.revisions?.length > 0 && <div className="dv-view-controls"><label>Geometry view<select aria-label="Geometry view" value={viewMode ?? ""} onChange={e=>changeView(e.target.value)}>{data.revisions.map(([id,label])=><option key={id} value={id}>{label}</option>)}{data.compare && <option value="compare">Compare {labelOf(data.compare.base)} → {labelOf(data.compare.target)}</option>}</select></label><small>Findings retain their recorded revision.</small></div>}
         <label className="dv-find">
           <span>Find a part or connection</span>
           <input type="search" value={query} placeholder={hint} onChange={(event) => setQuery(event.target.value)} />
@@ -299,7 +327,7 @@ export default function DeviceWorkspace({ sceneId, onExit }) {
         {query && <ul className="dv-matches" aria-label="Matches">
           {matches.length ? matches.map((match) => (
             <li key={match.key}><button type="button" onClick={() => { select(match.key); setQuery(""); }}>
-              {match.label}<small>{match.kind}</small></button></li>
+              {match.label}<small>{match.kind} · {labelOf(match.revision)}</small></button></li>
           )) : <li className="dv-none">No part or connection matches “{query}”.</li>}
         </ul>}
         {drawable && !data?.sidecars && !error && <p className="dv-none">Reading the device records…</p>}
@@ -307,7 +335,13 @@ export default function DeviceWorkspace({ sceneId, onExit }) {
         {kicad.state === "error" && <p className="dv-none" role="status">KiCad checks unavailable: {kicad.error}</p>}
         {fit.state === "loading" && <p className="dv-none" role="status">Measuring the CAD model: part-to-part clearances and collisions. The first measurement of a model takes a few seconds.</p>}
         {fit.state === "error" && <p className="dv-none" role="status">Measured fit unavailable: {fit.error}</p>}
-        {findings.map((group) => (
+        <div className="dv-filter" role="group" aria-label="Filter findings">
+          <button type="button" aria-pressed={findingFilter === "all"} onClick={()=>setFindingFilter("all")}>All · {items.length}</button>
+          <button type="button" aria-pressed={findingFilter === "attention"} onClick={()=>setFindingFilter("attention")}>Open / failing · {openCount+failingCount}</button>
+          <button type="button" aria-pressed={findingFilter === "selected"} disabled={!selected} onClick={()=>setFindingFilter("selected")}>Selected · {selectedFindingCount}</button>
+        </div>
+        {findingFilter !== "all" && !filteredFindings.length && <p className="dv-none">No matching recorded findings. This does not establish a pass.</p>}
+        {filteredFindings.map((group) => (
           <div key={group.id} className="dv-group">
             <h2>{group.title}</h2>
             <ol>
@@ -342,7 +376,7 @@ export default function DeviceWorkspace({ sceneId, onExit }) {
       </div>}
 
       {!activeItem?.view.faceView && !(activeItem?.canvas && !canvasHidden) && <SelectionCard row={selectedRow} index={data?.index} sidecars={data?.sidecars} findings={items}
-        onShow={show} onSelect={select} />}
+        onShow={show} onSelect={select} onCompare={comparable ? compareComponent : null} />}
     </div>
   );
 }

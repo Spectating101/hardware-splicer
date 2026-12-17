@@ -176,3 +176,24 @@ def test_a_used_up_quota_ends_the_run_and_the_exchange_is_kept(tmp_path, monkeyp
     assert out["ok"] and (job / "design" / "value.txt").read_text() == "42"   # the final check still runs
     assert (job / "agent_run" / "requests" / "001.json").is_file()
     assert (job / "agent_run" / "results" / "001.json").is_file()
+
+
+def test_agent_can_screen_substitution_without_claiming_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    job = _job(tmp_path)
+    designer, _ = _designer(tmp_path, r'''
+if turn == 1:
+    spec = {"parts":[{"part_id":"original","name":"Original","functions":["display"]}],
+            "connections":[],"replace_part_id":"original","candidate":{"part_id":"new","name":"Unknown"}}
+    W("requests/001.json",json.dumps({"calls":[{"tool":"hs_tool","name":"hs_assess_substitution","args":{"specification":spec}},
+      {"tool":"hs_tool","name":"hs_assess_substitution","args":{"specification":spec,"project_id":"other"}}]}))
+elif turn == 2:
+    r=R("results/001.json")
+    assert not r[0]["result"]["ok"]
+    assert r[0]["result"]["result"]["handoff"]["specification"]["replace_part_id"]=="original"
+    assert "may not bind" in r[1]["result"]["error"]
+    W("design/value.txt","42")
+''')
+    out = al.run_agent_loop(job, designer, turns=3)
+    assert out["ok"] and out["submissions"] == 1
+    assert (job / "agent_run/results/001.json").is_file()

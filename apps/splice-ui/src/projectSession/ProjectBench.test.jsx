@@ -18,6 +18,7 @@ vi.mock("./digitalStudyApi", () => ({
   fetchPartSubstitution: vi.fn(), assessMachineRelease: vi.fn(), fetchDigitalCases: vi.fn(),
   digitalArtifactUrl: (path) => path,
 }));
+vi.mock("../components/FieldDeckScene.jsx", () => ({default: ({onSelectionChange,selectionRequest}) => <button data-request={selectionRequest?.key ?? ""} onClick={()=>onSelectionChange("5:part:motor",{revision:"5",part:{part_id:"motor",label:"Reference motor",bom_line:"M1"}})}>Pick reference motor</button>}));
 vi.mock("./projectReviewApi", () => ({
   listProjectReviews: vi.fn(), listProjectRevisions: vi.fn(async () => ({ revisions: [] })),
   loadProjectReview: vi.fn(async () => ({ review: null })), decideProjectReview: vi.fn(),
@@ -50,6 +51,45 @@ describe("Project bench truth", () => {
     expect(screen.getByText("Not saved yet")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Evidence" })).not.toHaveTextContent(/Revision/);
     expect(screen.getByRole("region", { name: "Parts and requirements" })).toHaveTextContent("Parts: unknown");
+  });
+
+  it("links only an explicit unique geometry reference and hands off bounded context", async () => {
+    sceneApi.fetchScenes.mockResolvedValue([{project_id:"bench-1",geometry_status:"available"}]);
+    sceneApi.fetchSceneManifest.mockResolvedValue({schema:"hardware_splicer.scene_manifest.v1",project_id:"bench-1",geometry_status:"available",revisions:[{id:"5",glb:"a.glb",parts:"a.json"}]});
+    const ask=vi.fn(); const linked={...session,intake:{owned_units:[{unit_id:"motor-1",name:"Printer motor",geometry_ref:"bench-1:5:part:motor",known_facts:"Declared current unknown"},{unit_id:"motor-2",name:"Reference motor"}]}};
+    render(<ProjectBench session={linked} onAskProjectAi={ask}/>);
+    fireEvent.click(await screen.findByRole("button",{name:"Pick reference motor"}));
+    const selected=screen.getByTestId("selected-component"); expect(selected).toHaveTextContent("One project row has the exact geometry reference");
+    expect(screen.getByText("Printer motor").closest("li")).toHaveAttribute("data-selected","true");
+    expect(ask).not.toHaveBeenCalled(); fireEvent.click(within(selected).getByRole("button",{name:"Review with AI Co-Engineer"}));
+    expect(ask).toHaveBeenCalledWith({action:"ask",question:expect.stringContaining('"project_revision":4')});
+    expect(ask.mock.calls[0][0].question).toContain('"id":"motor-1"');
+    expect(ask.mock.calls[0][0].question).toContain("Propose changes only");
+  });
+
+  it("passes an exact inventory geometry reference to the design viewer", async () => {
+    sceneApi.fetchScenes.mockResolvedValue([{project_id:"bench-1",geometry_status:"available"}]);
+    sceneApi.fetchSceneManifest.mockResolvedValue({schema:"hardware_splicer.scene_manifest.v1",project_id:"bench-1",geometry_status:"available",revisions:[{id:"5",glb:"a.glb",parts:"a.json"}]});
+    const linked={...session,intake:{owned_units:[{unit_id:"motor-1",name:"Printer motor",geometry_ref:"bench-1:5:part:motor"}]}};
+    render(<ProjectBench session={linked} onAskProjectAi={vi.fn()}/>);
+    const viewer=await screen.findByRole("button",{name:"Pick reference motor"});
+    fireEvent.click(screen.getByRole("button",{name:"Select for review"}));
+    fireEvent.click(screen.getByRole("button",{name:"Focus in 3D"}));
+    expect(viewer).toHaveAttribute("data-request","5:part:motor");
+    expect(screen.getByRole("region",{name:"Parts and requirements"})).not.toContainElement(screen.getByTestId("selected-component"));
+  });
+
+  it("does not match a reference part by a similar name and clears a direct selection on revision change", async () => {
+    sceneApi.fetchScenes.mockResolvedValue([{project_id:"bench-1",geometry_status:"available"}]);
+    sceneApi.fetchSceneManifest.mockResolvedValue({schema:"hardware_splicer.scene_manifest.v1",project_id:"bench-1",geometry_status:"available",revisions:[{id:"5",glb:"a.glb",parts:"a.json"}]});
+    const ask=vi.fn(); const {rerender}=render(<ProjectBench session={session} onAskProjectAi={ask}/>);
+    fireEvent.click(await screen.findByRole("button",{name:"Pick reference motor"}));
+    expect(screen.getByTestId("selected-component")).toHaveTextContent("No explicit geometry link");
+    fireEvent.click(screen.getByRole("button",{name:"Review with AI Co-Engineer"}));expect(ask.mock.calls[0][0].question).toContain('"project_part":null');
+    fireEvent.click(screen.getByRole("button",{name:"Select for review"}));
+    expect(screen.getByTestId("selected-component")).toHaveTextContent("Printer motor");
+    rerender(<ProjectBench session={{...session,snapshotRevision:5}} onAskProjectAi={ask}/>);
+    expect(screen.queryByTestId("selected-component")).toBeNull();
   });
 
   it("shows missing knowledge and geometry honestly and never supplies a reference model", async () => {

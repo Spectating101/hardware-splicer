@@ -92,9 +92,9 @@ export function Explorer({ tools, plugins, jobs, boards, selection, onSelect, en
         <TreeSection id="jobs" label="Client jobs" meta={jobs ? String(jobs.length) : null} open={sectionOpen("jobs")} onToggle={toggle}>
           {jobList.map((j) => (
             <TreeRow key={j.name} selected={sel("job", j.name)} onClick={() => onSelect({ kind: "job", id: j.name })}
-              lead={<span className={`wb-mark-dot is-${j.ok ? "ok" : "failed"}`} aria-hidden="true" />}
+              lead={<span className={`wb-mark-dot is-${j.ok == null ? "unknown" : j.ok ? "ok" : "failed"}`} aria-hidden="true" />}
               label={j.title} labelClass="wb-cap-first"
-              title={`${j.title} · ${j.ok ? "suite passed" : "suite failing"} · round ${j.rounds}`} />
+              title={`${j.title} · ${j.ok == null ? "suite not run" : j.ok ? "suite passed" : "suite failing"} · round ${j.rounds}`} />
           ))}
         </TreeSection>
         {boardList.length > 0 && (
@@ -481,7 +481,7 @@ function JobInspector({ selection, onClose }) {
       <p className="wb-desc">{job.intro}</p>
       <dl className="wb-props">
         <Prop label="Acceptance suite">
-          <span className={`wb-status is-${job.ok ? "ok" : "problems"}`}>{job.ok ? "passed" : "failing"}</span>
+          <span className={`wb-status is-${job.ok ? "ok" : "problems"}`}>{job.ok == null ? "Not run" : job.ok ? "passed" : "failing"}</span>
           <span className="mono"> after {job.rounds} design rounds</span>
         </Prop>
         {Object.entries(job.tally).map(([k, t]) => (

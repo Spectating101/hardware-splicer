@@ -34,7 +34,7 @@ def _job(root: Path) -> Path:
               {"round": 2, "ok": True, "failures": 0, "grouped": [],
                "report": {"program": {"a": "pass {}", "b": "pass {}"}, "panel": {"c": "pass"}, "quote_ntd": 28000,
                           "drive": {"rpm": 120, "life": {"hours": 9000}, "note": "passive"},
-                          "parts_ntd": 17000}, "designer_said": "done"}]
+                          "parts_ntd": 17000}, "designer_said": "done", "judge": {"items": 3, "objections": []}}]
     (d / "loop_log.jsonl").write_text("\n".join(json.dumps(r) for r in rounds) + "\n", encoding="utf-8")
     (d / "design" / "machine.json").write_text(json.dumps({"bom": [{"part": "x"}], "quote": {"total_ntd": 28000}}))
     (d / "design" / "wiring.md").write_text("# wiring")
@@ -56,6 +56,7 @@ def test_a_job_reads_its_brief_rounds_verdict_and_kit(tmp_path):
     job = bench_jobs.job("pumps", tmp_path)
     assert [s["heading"] for s in job["sections"]] == ["The client's request (original)", "What to deliver"]
     # a section of measured values ("drive") is not a list of verdicts, so it gets no pass count
+    assert job["salvage_review"] == {"items": 3, "objections": []}
     assert job["tally"] == {"program": {"passed": 2, "total": 2}, "panel": {"passed": 1, "total": 1}}
     assert job["rounds_detail"][0]["said"] == "Fixed machine.json and more"   # the throwaway workspace path is dropped
     assert [f["path"] for f in job["kit"]] == ["firmware/p/p.ino", "machine.json", "plc/globals.csv", "plc/main.st", "wiring.md"]
@@ -102,3 +103,13 @@ def test_a_verdict_says_whether_it_came_from_the_suite_as_it_is_now(tmp_path):
                              "suite": suite_fingerprint(d / "acceptance.py")}) + "\n")
     s = bench_jobs.jobs(tmp_path)["jobs"][0]
     assert s["verdict_suite"] == "current" and s["rechecked"] and s["rounds"] == len(rows)
+
+
+def test_brief_only_job_has_no_acceptance_verdict(tmp_path):
+    d = tmp_path / "projects" / "make-it-work" / "unrun"
+    d.mkdir(parents=True)
+    (d / "brief.md").write_text(BRIEF)
+    summary = bench_jobs.jobs(tmp_path)["jobs"][0]
+    assert summary["ok"] is None and summary["failures"] is None and summary["rounds"] == 0
+    detail = bench_jobs.job("unrun", tmp_path)
+    assert detail["rounds_detail"] == [] and detail["kit"] == [] and detail["report"] == {}

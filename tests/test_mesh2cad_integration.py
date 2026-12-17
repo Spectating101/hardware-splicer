@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 from hardware_splicer import engineering_toolbelt as tb
 from hardware_splicer.integrations import mesh2cad
@@ -104,3 +105,25 @@ def test_hs_mesh_to_cad_refuses_paths_outside_the_allowed_roots(tmp_path):
 
     env = tb.call("hs_mesh_to_cad", {"stl": str(tmp_path / "a.stl"), "out_step": str(tmp_path / "a.step")})
     assert env["ok"] is False and "outside" in env["summary"]
+
+
+def test_cad_lookup_prefers_provisioned_tools_over_legacy(tmp_path, monkeypatch):
+    from hardware_splicer.integrations.mesh2cad import cad_python
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.delenv("HARDWARE_SPLICER_CAD_PYTHON", raising=False)
+    root = tmp_path / ".local/share/hardware-splicer"
+    legacy = root / "cad-venv/bin/python"
+    provisioned = root / "tools/cad-venv/bin/python"
+    assert cad_python() is None
+    legacy.parent.mkdir(parents=True)
+    legacy.touch()
+    assert cad_python() == legacy
+    provisioned.parent.mkdir(parents=True)
+    provisioned.touch()
+    assert cad_python() == provisioned
+    monkeypatch.setenv("HARDWARE_SPLICER_CAD_PYTHON", str(legacy))
+    assert cad_python() == legacy
+    monkeypatch.setenv("HARDWARE_SPLICER_CAD_PYTHON", "")
+    assert cad_python() is None
+    monkeypatch.setenv("HARDWARE_SPLICER_CAD_PYTHON", str(root / "missing"))
+    assert cad_python() is None

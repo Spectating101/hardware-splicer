@@ -199,3 +199,58 @@ def test_a_generated_suite_reports_salvage_build_time_without_charging_it_to_a_p
     labour = out["report"]["salvage_labour"]
     assert labour["salvaged_lines"] >= 1 and labour["hours"] == 2 * labour["donor_units"] + 0.5 * labour["salvaged_lines"]
     assert "Salvage build time" in (job / "brief.md").read_text()
+
+
+def test_mutation_trials_use_one_seed_and_independent_copies(tmp_path, monkeypatch):
+    job = tmp_path / "job"
+    job.mkdir()
+    (job / "acceptance.py").write_text("# fixture")
+    spec = {"domains": [], "constraints": {}}
+    writes = []
+    seen = []
+    trial_paths = set()
+    trial_inodes = set()
+
+    def write_reference(directory, job_spec):
+        writes.append(directory)
+        directory.mkdir()
+        (directory / "machine.json").write_text(json.dumps({"bom": [
+            {"source": "https://example.org", "origin": "new"},
+            {"source": "donor:fixture", "origin": "salvaged", "item": "Donor USB controller"},
+        ]}))
+        (directory / "assembly.md").write_text("pristine")
+
+    def check(acc, directory):
+        resolved = directory.resolve()
+        identity = (directory.stat().st_dev, directory.stat().st_ino)
+        assert resolved not in trial_paths, "Two acceptance trials share a directory"
+        assert identity not in trial_inodes, "Two acceptance trials share a directory inode"
+        assert resolved != writes[0].resolve(), "Acceptance must not run in the seed"
+        trial_paths.add(resolved)
+        trial_inodes.add(identity)
+        seen.append(directory.name)
+        if directory.name == "empty_design":
+            assert not (directory / "machine.json").exists()
+        else:
+            assert (directory / "assembly.md").read_text() == "pristine"
+            (directory / "assembly.md").write_text("checker modified this copy")
+            data = json.loads((directory / "machine.json").read_text())
+            if directory.name == "unsourced_bom_price":
+                assert data["bom"][0]["source"] == "local shop"
+            else:
+                assert data["bom"][0]["source"] == "https://example.org"
+            if directory.name == "no_salvage_or_rationale":
+                assert data["bom"][1]["origin"] == "new"
+            else:
+                assert data["bom"][1]["origin"] == "salvaged"
+        if directory.name == "ref":
+            return 0, {"ok": True, "failures": []}
+        return 1, {"ok": False, "failures": ["fixture fault"]}
+
+    monkeypatch.setattr(ptj, "_write_reference_candidate", write_reference)
+    monkeypatch.setattr(ptj, "_run_acc", check)
+    result = ptj.verify_suite_catches_faults(job, spec)
+    assert len(writes) == 1
+    assert result["ok"] and result["caught"] == result["total"] == 4
+    assert seen == ["ref", "empty_design", "unsourced_bom_price",
+                    "no_salvage_or_rationale", "missing_salvage_geometry"]

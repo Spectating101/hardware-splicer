@@ -2073,7 +2073,11 @@ export async function createFielddeckStage(host, assets, index, callbacks, scene
   // model frames in the space between them and labels stay clear of them.
   const panels = [header, bottomChrome, tree, inspector, sheet, legend, options].filter(Boolean);
   const hostEdges = (side) => [...document.querySelectorAll(side ? `[data-stage-edge="${side}"]` : "[data-stage-edge]")]
-    .filter((element) => element.getClientRects().length);
+    .filter((element) => {
+      if (!element.getClientRects().length) return false;
+      const a = host.getBoundingClientRect(), b = element.getBoundingClientRect();
+      return b.right > a.left && b.left < a.right && b.bottom > a.top && b.top < a.bottom;
+    });
   const mobileView = window.matchMedia(FIELDDECK_NARROW);
   function invalidate() {
     if (frame === null) frame = requestAnimationFrame(animate);

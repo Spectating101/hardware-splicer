@@ -7,6 +7,8 @@ so ("not recorded"), and the run's own ``not_checked`` list travels with it.
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import threading
 import time
 import uuid
@@ -17,11 +19,12 @@ from fastapi import APIRouter, Body, HTTPException
 from fastapi.responses import FileResponse
 
 from . import bench_jobs
+from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
 from .arm_kinematics import read_kinematics
 from .board_geometry import read_board
 from .integrations import llm_text_client
 from .machine_story import build_story
-from .state_paths import repo_root
+from .state_paths import repo_root, state_dir
 
 RENDER_FILES = {"top": "HS_BUS_A_TOP.png", "iso": "HS_BUS_A_ISO.png"}
 ARM_MODELS = {
@@ -461,8 +464,8 @@ def create_bench_router() -> APIRouter:
             "claim_boundary": boundary,
         }
 
-    _agent_runs: dict[str, dict[str, Any]] = {}
-    _agent_lock = threading.Lock()
+    def receipts():
+        return AgentRunReceipts(state_dir() / "agent-runs")
 
     @router.post("/agent/audit-job")
     def post_agent_audit_job(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
@@ -502,6 +505,30 @@ def create_bench_router() -> APIRouter:
             verify_mutants=bool((payload or {}).get("verify_mutants", True)),
         )
 
+    @router.post("/agent/fork-job")
+    def fork_agent_job(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Copy the trusted brief and suite only, never mutate a recorded job."""
+        name = str(payload.get("job") or "").strip()
+        try:
+            source = bench_jobs._job_dir(name, repo_root())
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Unknown recorded job") from exc
+        files = [source / n for n in ("brief.md", "acceptance.py")]
+        if not all(p.is_file() and not p.is_symlink() for p in files):
+            raise HTTPException(status_code=409, detail="Recorded job has no regular brief and acceptance suite")
+        root = (state_dir() / "agent-jobs").resolve()
+        root.mkdir(parents=True, exist_ok=True)
+        target = root / f"{source.name}-{uuid.uuid4().hex[:12]}"
+        target.mkdir()
+        try:
+            for file in files:
+                shutil.copy2(file, target / file.name)
+        except OSError:
+            shutil.rmtree(target)
+            raise
+        return {"ok": True, "job_dir": str(target), "slug": target.name, "source_job": name,
+                "claim_boundary": "Fresh trial from copied brief and suite; no design or prior verdict copied."}
+
     @router.post("/agent/run")
     def post_agent_run(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Launch an asynchronous tool-using machine_agent_loop build on a scaffolded job."""
@@ -512,10 +539,9 @@ def create_bench_router() -> APIRouter:
             raise HTTPException(status_code=400, detail="job_dir is required")
         job_dir = Path(job_dir_raw).resolve()
         cache_root = (Path.home() / ".cache" / "hs-agent-jobs").resolve()
-        try:
-            job_dir.relative_to(cache_root)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail="job_dir must live under ~/.cache/hs-agent-jobs") from exc
+        trial_root = (state_dir() / "agent-jobs").resolve()
+        if not any(job_dir.parent == root for root in (cache_root, trial_root)):
+            raise HTTPException(status_code=400, detail="job_dir must be an isolated agent job")
         if not (job_dir / "brief.md").is_file() or not (job_dir / "acceptance.py").is_file():
             raise HTTPException(status_code=404, detail="job_dir missing brief.md or acceptance.py")
 
@@ -541,21 +567,27 @@ def create_bench_router() -> APIRouter:
             "buildability_gate": None,
             "error": None,
         }
-        with _agent_lock:
-            _agent_runs[run_id] = state
+        state["limits"] = {"turns": turns, "submissions": submissions, "timeout_s": timeout_s, "max_judge_usd": max_judge_usd}
+        journal = receipts()
+        try:
+            lease = journal.begin(state)
+        except RunConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except (RunUnavailable, OSError) as exc:
+            raise HTTPException(status_code=503, detail="Unable to retain agent run; no worker started.") from exc
 
         def _worker() -> None:
             def _on_turn(row: dict[str, Any]) -> None:
-                with _agent_lock:
-                    state["turns"].append({
-                        "turn": row.get("turn"),
-                        "kind": row.get("kind"),
-                        "requests": row.get("requests"),
-                        "ok": row.get("ok"),
-                        "failures": row.get("failures"),
-                        "grouped": row.get("grouped"),
-                        "designer_seconds": row.get("designer_seconds"),
-                    })
+                state["turns"].append({
+                    "turn": row.get("turn"),
+                    "kind": row.get("kind"),
+                    "requests": row.get("requests"),
+                    "ok": row.get("ok"),
+                    "failures": row.get("failures"),
+                    "grouped": row.get("grouped"),
+                    "designer_seconds": row.get("designer_seconds"),
+                })
+                journal.save(state)
 
             try:
                 designer = ml.agy_designer(model=model, account=account, timeout_s=timeout_s)
@@ -575,16 +607,24 @@ def create_bench_router() -> APIRouter:
                     job_dir, designer, turns=turns, submissions=submissions, judge=judge, on_turn=_on_turn
                 )
                 gate = buildability_gate.audit_design(job_dir / "design") if (job_dir / "design").is_dir() else None
-                with _agent_lock:
-                    state["state"] = "done"
-                    state["result"] = res
-                    state["buildability_gate"] = gate
+                state.update(state="done", result=res, buildability_gate=gate, finished_at=time.time())
+                journal.save(state)
             except Exception as exc:  # noqa: BLE001
-                with _agent_lock:
-                    state["state"] = "error"
-                    state["error"] = f"{type(exc).__name__}: {exc}"
+                state.update(state="error", result=None, buildability_gate=None,
+                             error=f"{type(exc).__name__}: agent execution did not complete.", finished_at=time.time())
+                journal.save(state)
+            finally:
+                os.close(lease)
 
-        threading.Thread(target=_worker, daemon=True, name=f"hs-agent-{run_id}").start()
+        try:
+            threading.Thread(target=_worker, daemon=True, name=f"hs-agent-{run_id}").start()
+        except RuntimeError as exc:
+            try:
+                state.update(state="error", error="Worker could not start.", finished_at=time.time())
+                journal.save(state)
+            finally:
+                os.close(lease)
+            raise HTTPException(status_code=503, detail="Agent worker could not start.") from exc
         return {"id": run_id, "state": "running", "job_dir": str(job_dir), "model": model, "judge_model": judge_model}
 
     @router.post("/agent/judge")
@@ -634,12 +674,23 @@ def create_bench_router() -> APIRouter:
             "claim_boundary": "Independent AI adversarial review — findings must be verified against datasheets, tools, or bench tests.",
         }
 
+    @router.get("/agent/runs")
+    def list_agent_runs() -> dict[str, Any]:
+        try:
+            return {"runs": [{k: r.get(k) for k in ("id", "state", "job_dir", "model", "started_at", "finished_at")}
+                             for r in receipts().list()]}
+        except (RunUnavailable, OSError) as exc:
+            raise HTTPException(status_code=503, detail="Agent run history unavailable.") from exc
+
     @router.get("/agent/runs/{run_id}")
     def get_agent_run(run_id: str) -> dict[str, Any]:
-        with _agent_lock:
-            state = _agent_runs.get(run_id)
-            if state is None:
-                raise HTTPException(status_code=404, detail=f"unknown agent run {run_id}")
-            return {**state, "seconds": round(time.time() - state["started_at"], 1)}
+        try:
+            state = receipts().get(run_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="Unknown agent run.") from exc
+        except (RunUnavailable, OSError) as exc:
+            raise HTTPException(status_code=503, detail="Agent receipt unavailable.") from exc
+        end = state.get("finished_at") or time.time()
+        return {**state, "seconds": round(max(0, end - state["started_at"]), 1)}
 
     return router

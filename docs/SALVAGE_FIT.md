@@ -2,6 +2,10 @@
 
 `hardware_splicer.salvage_fit.check_fit(path, interface)` returns `pass`, `fail` or `hold` for a digital axial gauge in the **donor-native millimetre frame**. For a female donor (hole/slot), diameter is the mating pin diameter; for a male donor (pin/shaft), diameter is the mating bore diameter. Clearance is radial, not diametral. `origin_mm` is the start of the seated engagement cylinder, `axis` points along its length, `insertion_direction` is the moving part's direction towards the seat, and `insertion_travel_mm` is the declared straight translation, at least the engagement length. For slots, `slot_wall_axis` additionally declares the normal to the opposed walls; only round pins in slots are modelled, not rectangular tongues.
 
+## Native runtime
+
+`hs-tools install CadQuery` provisions the native interpreter under `~/.local/share/hardware-splicer/tools/cad-venv/bin/python` by default. The fit checker prefers this provisioned environment over the legacy `~/.local/share/hardware-splicer/cad-venv/bin/python`. Set `HARDWARE_SPLICER_CAD_PYTHON` explicitly to use another interpreter; the checker requires CadQuery, NumPy, SciPy, trimesh and manifold3d in **that interpreter**, not just in the API server's Python. The `hs-tools` CadQuery probe checks those imports. Missing dependencies leave fit at HOLD; do not change the evidence verdict to compensate for an installation failure.
+
 ## Registered standard interfaces
 
 In `design/machine.json`, each salvaged BOM part_number maps to a list of interface declarations. Match `part_key` to the BOM line's `provides` key and choose the specific donor variant based on its maker/model or measurements. For example, a gantry plate screwed to a 2020 profile's tapped end hole (the 3 mm `mate` gauge only places the hole; `fastener` names the M5 screw that goes in, and a BOM line must supply it):

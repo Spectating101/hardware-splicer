@@ -91,6 +91,11 @@ describe("App URL routing", () => {
     vi.stubGlobal("fetch", vi.fn(async (url, options = {}) => {
       const text = String(url);
       if (text.endsWith("/health")) return respond({ ok: true });
+      if (text.endsWith("/v1/toolbelt/tools")) return respond([]);
+      if (text.endsWith("/v1/toolbelt/hs_external_tools")) return respond({ok:true,result:{tools:[]}});
+      if (text.endsWith("/v1/bench/jobs")) return respond({jobs:[]});
+      if (text.endsWith("/v1/bench/spine")) return respond({steps:[]});
+      if (text.endsWith("/v1/bench/design-boards")) return respond({boards:[]});
       if (options.method === "PUT") return respond({ project: { revision: 3, saved_at: "2026-11-20" } });
       const project = /\/v1\/projects\/([^/?]+)(?:\?revision=(\d+))?$/.exec(text);
       if (project) {
@@ -110,6 +115,33 @@ describe("App URL routing", () => {
     cleanup();
     vi.unstubAllGlobals();
     window.history.replaceState(null, "", "/projects");
+  });
+
+  it("moves a Splice draft into the existing owned-unit project intake without inventing evidence", async () => {
+    window.localStorage.clear(); window.history.replaceState(null,"","/?tab=splice");
+    const user = userEvent.setup(); render(<App />);
+    await screen.findByText("Engine connected",{selector:".wb-engine"});
+    await user.click(screen.getByText("Paste or edit inventory as text"));
+    await user.type(screen.getByLabelText("Available donor devices or parts"),"Printer stepper | motor\nOld fan");
+    await user.type(screen.getByLabelText("What do you want to build?"),"Test fixture");
+    await user.click(screen.getByRole("button",{name:"Review and create project"}));
+    expect(await screen.findByTestId("new-project")).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/projects/new");
+    expect(screen.getAllByLabelText("Name").map(e=>e.value)).toEqual(["Printer stepper","Old fan"]);
+    expect(screen.getAllByLabelText("Source").map(e=>e.value)).toEqual(["owned","owned"]);
+    expect(screen.getAllByLabelText("Known facts")[0]).toHaveValue("Declared type: motor");
+    expect(screen.getByLabelText("Goal or requirements (optional)")).toHaveValue("Test fixture");
+    expect(screen.getByText(/no catalogue match, measurement or check has been imported/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"Create project from parts"}));
+    expect(await screen.findByTestId("project-bench")).toBeInTheDocument();
+    expect(screen.getByRole("heading",{level:1,name:"Test fixture"})).toBeInTheDocument();
+    await waitFor(()=>expect(fetch.mock.calls.some(([,options])=>options?.method==="PUT" && String(options.body).includes("Printer stepper"))).toBe(true));
+    await user.click(screen.getAllByRole("button",{name:"Select for review"})[0]);
+    await user.click(screen.getByRole("button",{name:"Review with AI Co-Engineer"}));
+    expect(window.location.pathname).toBe("/");
+    await waitFor(()=>expect(screen.getAllByRole("textbox").some(el=>el.value.includes("Printer stepper") && el.value.includes("project_revision"))).toBe(true));
+    expect(fetch.mock.calls.some(([url,opts])=>String(url).includes("/v1/bench/ai") && opts?.method==="POST")).toBe(false);
+    window.localStorage.clear();
   });
 
   it("reopens the project named in the URL on a fresh load", async () => {
@@ -233,6 +265,11 @@ describe("App URL routing", () => {
     window.history.replaceState(null, "", "/projects/new");
     render(<App />);
     expect(await screen.findByTestId("new-project")).toBeInTheDocument();
+    cleanup();
+    window.history.replaceState(null, "", "/library");
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Start from a reference study" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "Choose a design to study" })).toBeInTheDocument();
     cleanup();
     window.history.replaceState(null, "", "/advanced/interface-lab");
     render(<App />);

@@ -6,7 +6,7 @@ from .part_substitution import SubstitutionSpecification
 from .project_api import _project_error
 from .project_part_substitutions import (
     assess_project_substitution, export_substitution_bundle, load_substitution_assessment,
-    propose_project_substitution,
+    propose_project_substitution, read_substitution_mesh, list_substitution_assessments,
 )
 from .project_store import ProjectStore
 
@@ -40,6 +40,10 @@ def create_project_part_substitutions_router(store: ProjectStore):
                 'scope': 'Declared digital profiles, connected steady-state loads and nominal geometry.',
                 'physical_authority_granted': False}
 
+    @router.get('/v1/projects/{project_id}/parts/substitutions')
+    def listing(project_id: str):
+        return call(list_substitution_assessments, project_id)
+
     @router.post('/v1/projects/{project_id}/parts/substitutions', status_code=201)
     def assess(project_id: str, request: AssessSubstitutionRequest):
         return call(assess_project_substitution, project_id, **request.model_dump(mode='json', by_alias=True))
@@ -51,6 +55,15 @@ def create_project_part_substitutions_router(store: ProjectStore):
     @router.post('/v1/projects/{project_id}/parts/substitutions/{assessment_id}/propose', status_code=201)
     def propose(project_id: str, assessment_id: str, request: ProposeSubstitutionRequest):
         return call(propose_project_substitution, project_id, assessment_id, **request.model_dump())
+
+    @router.get('/v1/projects/{project_id}/parts/substitutions/{assessment_id}/geometry/{name}', response_class=Response)
+    def mesh(project_id: str, assessment_id: str, name: str):
+        import hashlib
+        raw = call(read_substitution_mesh, project_id, assessment_id, name)
+        return Response(raw, media_type='model/stl', headers={
+            'ETag': '"sha256:' + hashlib.sha256(raw).hexdigest() + '"',
+            'X-Content-Type-Options': 'nosniff',
+        })
 
     @router.get('/v1/projects/{project_id}/parts/substitutions/{assessment_id}/bundle', response_class=Response,
                 responses={200: {'content': {'application/zip': {}}}})

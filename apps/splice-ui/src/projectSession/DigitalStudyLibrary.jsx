@@ -41,7 +41,7 @@ export default function DigitalStudyLibrary({ online, onStart, busy }) {
     setError("");
   }
   return <section className="study-library">
-    <h2>Choose a design to study</h2>
+    <span className="workspace-kicker">Reference library</span><h2>Choose a design to study</h2>
     <p className="muted">Open a working design, change a requirement, and compare what happens.</p>
     <div className="study-picker">
     {online && cases ? <fieldset disabled={busy}>
@@ -55,8 +55,7 @@ export default function DigitalStudyLibrary({ online, onStart, busy }) {
     </fieldset> : online && !error ? <p role="status">Loading designs…</p> : null}
     {online && cases?.length === 0 && <p>No designs are registered.</p>}
     {!online && <p>Connect to the engineering backend to open a design.</p>}
-    {selected && online && <p className="study-fields"><strong>Adjustable requirements</strong><br/>
-      {Object.keys(selected.requirements).map(fieldLabel).join(" · ")}</p>}
+    {selected && online && <section className="study-fields study-selected-spec"><div><strong>{titles[selected.case_id] || selected.name}</strong><small className="muted">Registered design · {selected.source_inputs_available ? "Source inputs available" : "Source inputs unavailable"}</small></div><strong>Adjustable requirements</strong><ul>{Object.keys(selected.requirements).map(key=><li key={key}>{fieldLabel(key)}</li>)}</ul></section>}
     </div>
     {selected && <p className="muted">Reference preview: unknown. Open a study to inspect its saved design.</p>}
     <div className="study-start">

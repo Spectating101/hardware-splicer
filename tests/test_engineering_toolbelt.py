@@ -394,3 +394,20 @@ def test_propulsion_pick_then_check_by_table_id():
     assert checked["result"]["results"]["hover_time_min"] == best["hover_time_min"]
     none = tb.call("hs_pick_propulsion", {"spec": dict(spec, mass_without_motors_g=5000)})
     assert not none["ok"] and none["problems"]
+
+
+def test_substitution_tool_returns_handoff_and_unknown_measurements():
+    import json
+    from hardware_splicer.part_substitution import evaluate_substitution
+    spec = json.loads((Path(__file__).resolve().parents[1] / "examples/part_substitution/cyberdeck-display-replacement.json").read_text())
+    result = tb.call("hs_assess_substitution", {"specification": spec})
+    assert not result["ok"]
+    assert result["result"]["report"]["status"] == "requires_adaptation"
+    handoff = result["result"]["handoff"]
+    assert handoff["schema"] == "hardware_splicer.substitution_handoff.v1"
+    assert evaluate_substitution(handoff["specification"]) == result["result"]["report"]
+    assert result["result"]["report"]["physical_authority_granted"] is False
+    spec["candidate"] = {"part_id": "unknown", "name": "Unknown donor"}
+    unknown = tb.call("hs_assess_substitution", {"specification": spec})
+    assert not unknown["ok"] and unknown["result"]["report"]["unresolved"]
+    assert unknown["result"]["measurements_needed"]["to_measure"] or unknown["result"]["measurements_needed"]["to_look_up"]

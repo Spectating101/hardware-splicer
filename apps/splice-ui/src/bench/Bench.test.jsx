@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Bench from "./Bench.jsx";
 
-const TOOLS = [{
+const TOOLS = [{name: "hs_what_can_i_build", description: "Explore owned modules", input_schema: {type:"object",properties:{have:{type:"array"}},required:["have"]}}, {
   name: "hs_trace_current",
   description: "Check a routed board's narrowest track per net against a current.",
   input_schema: { type: "object", properties: { pcb: { type: "string" }, net_currents_a: { type: "object" } }, required: ["pcb", "net_currents_a"] },
@@ -140,11 +140,70 @@ describe("Workbench", () => {
       if (url.endsWith("/v1/bench/jobs/pump-alternation/traces")) return respond(TRACES);
       if (url.endsWith("/v1/bench/design-boards")) return respond({ boards: [] });
       if (url.endsWith("/v1/bench/ai-status")) return respond({ mode: "live", configured: true, cost_model: "flat-rate CLI" });
+      if (url.endsWith("/v1/toolbelt/jobs/hs_what_can_i_build") && init?.method === "POST") return respond({state:"done",envelope:{tool:"hs_what_can_i_build",ok:true,summary:"One candidate",result:{ready:[{controller:"a",parts:["b"],missing:[]}],one_part_away:[]},claim_boundary:"Not physically built"}});
       if (url.endsWith("/v1/toolbelt/jobs/hs_trace_current") && init?.method === "POST") return respond(JOB);
       return Promise.reject(new Error(`unexpected ${url}`));
     }));
   });
   afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); });
+
+  it("keeps workspace navigation in Build mode and preserves the AI draft when switching panels", async () => {
+    const nav=vi.fn(); const user=userEvent.setup();render(<Bench onNavigate={nav}/>);
+    await screen.findByText(/Engine connected/, {selector:".wb-log-text"});
+    await user.click(screen.getByRole("button",{name:"Build"}));
+    await user.click(screen.getByRole("button",{name:"Projects"}));expect(nav).toHaveBeenCalledWith("home");
+    await user.click(screen.getByRole("button",{name:"AI Co-Engineer"}));
+    const input=screen.getByLabelText("Ask or paste a hardware goal");
+    await user.type(input,"Keep this engineering draft");
+    await user.click(screen.getByRole("button",{name:"Close AI Co-Engineer"}));
+    await user.click(screen.getByRole("button",{name:"AI Co-Engineer"}));
+    expect(screen.getByLabelText("Ask or paste a hardware goal")).toHaveValue("Keep this engineering draft");
+    expect(screen.getByTestId("bench")).toHaveAttribute("data-pane","inspector");
+  });
+
+  it("prepares an isolated existing-job trial without launching it and recovers a server run", async () => {
+    const original=fetch.getMockImplementation();
+    fetch.mockImplementation((url,init)=>{
+      if(url.endsWith("/v1/bench/agent/fork-job")) return respond({ok:true,job_dir:"/isolated/arm",slug:"arm",source_job:"pump-alternation",claim_boundary:"Fresh trial"});
+      if(url.endsWith("/v1/bench/agent/runs")) return respond({runs:[{id:"old-run",state:"done",job_dir:"/isolated/older",model:"test"}]});
+      if(url.endsWith("/v1/bench/agent/runs/old-run")) return respond({id:"old-run",state:"done",result:{ok:false,summary:"Candidate did not pass"},buildability_gate:{ok:false,problems:["missing evidence"]},turns:[]});
+      return original(url,init);
+    });
+    const user=userEvent.setup();render(<Bench/>);
+    await user.click(await screen.findByRole("tab",{name:"Jobs"}));
+    await user.click(within(await screen.findByTestId("job-view")).getByRole("button",{name:"Ask AI"}));
+    await user.click(await screen.findByRole("button",{name:"Prepare independent trial from brief"}));
+    expect(await screen.findByText(/Independent trial · pump-alternation/)).toBeInTheDocument();
+    expect(fetch.mock.calls.some(([u])=>u.endsWith("/v1/bench/agent/run"))).toBe(false);
+    await user.click(screen.getByRole("button",{name:"Close AI Co-Engineer"}));
+    await user.click(screen.getByRole("button",{name:"Ask AI"}));
+    await user.selectOptions(await screen.findByLabelText(/Recover server run/),"old-run");
+    expect(await screen.findByText("Candidate did not pass")).toBeInTheDocument();
+    expect(screen.getByText("missing evidence")).toBeInTheDocument();
+  });
+
+  it("shows a brief-only machine job as not run rather than zero failures", async () => {
+    const original=fetch.getMockImplementation();
+    const unrun={name:"unrun",title:"Unrun arm",intro:"Brief",rounds:0,ok:null,failures:null,traces:false,verdict_suite:"unrecorded"};
+    fetch.mockImplementation((url,init)=>url.endsWith("/v1/bench/jobs") ? respond({jobs:[unrun]}) : url.endsWith("/v1/bench/jobs/unrun") ? respond({...unrun,source:"projects/make-it-work/unrun",sections:[],rounds_detail:[],report:{},tally:{},kit:[],bom:[]}) : original(url,init));
+    const user=userEvent.setup();render(<Bench/>); await screen.findByText(/Engine connected/, {selector:".wb-log-text"});
+    await user.click(screen.getByRole("tab",{name:"Jobs"})); const view=await screen.findByTestId("job-view");
+    expect(within(view).getByText("Not run")).toBeInTheDocument();
+    expect(within(view).queryByText("0 failures")).toBeNull();
+    expect(within(view).getByRole("button",{name:"Export dossier"})).toBeDisabled();
+  });
+
+  it("opens the salvage workflow from Overview and logs its actual engine request", async () => {
+    const user = userEvent.setup(); render(<Bench />);
+    await screen.findByText(/Engine connected/, {selector:".wb-log-text"});
+    await user.click(screen.getByRole("button",{name:"Start a salvage project"}));
+    await user.type(screen.getByLabelText("Exact device-planner module IDs"),"a, b");
+    await user.click(screen.getByRole("button",{name:"Find possible builds"}));
+    expect(await screen.findByText("1 software candidates · 0 one part away")).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/v1/toolbelt/jobs/hs_what_can_i_build"),expect.objectContaining({method:"POST",body:JSON.stringify({have:["a","b"]})}));
+    await user.click(screen.getByRole("button",{name:"Inspect full result and evidence"}));
+    expect(await screen.findByRole("heading",{name:"One candidate"})).toBeInTheDocument();
+  });
 
   it("opens on the client jobs: the request, its verdict, and the closed-loop process the suite ran", async () => {
     const user = userEvent.setup();

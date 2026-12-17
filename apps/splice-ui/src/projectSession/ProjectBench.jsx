@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import ProjectReviewPanel from "../components/ProjectReviewPanel.jsx";
+import SubstitutionStudy from "./SubstitutionStudy.jsx";
 import ChangeHistoryPanel from "./ChangeHistoryPanel.jsx";
 import DesignView, { splitGeometryNote } from "./DesignView.jsx";
 import {
@@ -278,8 +279,11 @@ function PackagePanel({ projectId, revision, latestRevision, studyPackages, obje
 }
 
 export default function ProjectBench({ session, study, children, references, evidenceExtra, tools, onToast, onReference,
-  caseId, latestRevision, studyPackages, onOpenScene, onOpenRevision, readOnlyRevision = false }) {
+  caseId, latestRevision, studyPackages, onOpenScene, onOpenRevision, readOnlyRevision = false, onAskProjectAi }) {
   const [tab, setTab] = useState("design");
+  const [selection, setSelection] = useState(null);
+  const [pickRequest, setPickRequest] = useState(null);
+  const [pickResult, setPickResult] = useState(null);
   const [compact, setCompact] = useState(() => window.matchMedia?.("(max-width: 899px)").matches ?? false);
   useEffect(() => {
     const media = window.matchMedia?.("(max-width: 899px)");
@@ -307,6 +311,9 @@ export default function ProjectBench({ session, study, children, references, evi
   }, [session.projectId, study?.revision, session.snapshotRevision]);
   const revision = study?.revision ?? session.snapshotRevision;
   const latest = latestRevision ?? session.snapshotRevision;
+  const selectionScope = `${session.projectId ?? ""}:${revision ?? ""}`;
+  const currentSelection = selection?.scope === selectionScope ? selection : null;
+  const onSceneSelection = useCallback((scene) => setSelection((old) => scene ? {scope:selectionScope,scene} : old?.scene ? null : old), [selectionScope]);
   useEffect(() => {
     setAssurance(null); setRelease(null); setMaterials(null); setSubstitution(null);
     setEvidenceError(""); setMaterialsError("");
@@ -363,14 +370,47 @@ export default function ProjectBench({ session, study, children, references, evi
   const summary = summarizeRevision({ revision, studyChecks: study?.summary?.constraints || [], blockers: blockerText, blockersKnown,
     designStatus, sceneNext, partsKnown, evidenceKnown: !evidenceError });
   const requirementSource = study ? studySource : "project intake";
+  const sceneRef = currentSelection?.scene ? `${currentSelection.scene.sceneId}:${currentSelection.scene.key}` : null;
+  const rows = [...units, ...parts, ...(materials?.inventory?.lots || []), ...(materials?.requirements || [])];
+  const matches = sceneRef ? rows.filter((part) => part.geometry_ref === sceneRef) : [];
+  const linkedPart = matches.length === 1 ? matches[0] : null;
+  const focusPart = currentSelection?.record ?? linkedPart;
+  const geometryPrefix = sceneManifest?.project_id ? `${sceneManifest.project_id}:` : null;
+  const geometryKey = geometryPrefix && typeof focusPart?.geometry_ref === "string" && focusPart.geometry_ref.startsWith(geometryPrefix)
+    ? focusPart.geometry_ref.slice(geometryPrefix.length) : null;
+  function moveToPane(id) {
+    setTab(id);
+    requestAnimationFrame(() => document.getElementById(`bench-${id}`)?.scrollIntoView?.({block:"start",behavior:"auto"}));
+  }
+  function focusGeometry() {
+    if (!geometryKey || designStatus !== "scene") return;
+    setPickResult(null);
+    setPickRequest({scope:selectionScope,sceneId:sceneManifest.project_id,key:geometryKey});
+    moveToPane("design");
+  }
+  function clearSelection() {
+    setSelection(null); setPickResult(null);
+    if (sceneManifest?.project_id) setPickRequest({scope:selectionScope,sceneId:sceneManifest.project_id,key:null});
+  }
+  const reportPick = useCallback((request, ok) => {
+    if (request.scope === selectionScope) setPickResult({scope:selectionScope,ok});
+  }, [selectionScope]);
+  function askSelected() {
+    const scene = currentSelection?.scene;
+    const context = {project_id:session.projectId, project_revision:revision || null, project_snapshot_revision:session.snapshotRevision || null, objective,
+      reference_scene:scene ? {scene_id:scene.sceneId, scene_revision:scene.revision, part_id:scene.part.part_id, label:scene.part.label, bom_line:scene.part.bom_line ?? null} : null,
+      project_part:focusPart ? {id:focusPart.unit_id || focusPart.part_id || focusPart.component_id || focusPart.material_id || focusPart.stock_id || null, name:focusPart.name || focusPart.description || focusPart.mpn || null, geometry_ref:focusPart.geometry_ref ?? null, known_facts:focusPart.known_facts ?? null} : null};
+    onAskProjectAi?.({action:"ask", question:`Review the selected component for possible substitution or adaptation. Preserve project requirements. Identify missing measurements, electrical and mechanical interfaces, and checks that would need rerunning. Do not treat reference geometry or declared facts as physical evidence. Propose changes only; do not modify the project.\nContext: ${JSON.stringify(context)}`});
+  }
   function partRow(part, kind, index) {
     const id = part.unit_id || part.part_id || part.component_id || part.material_id || part.stock_id;
     const offered = substitution?.specification?.replace_part_id === id ? [substitution.specification.candidate] : part.substitutions || [];
-    return <li key={`${kind}-${id || index}`}>
+    return <li key={`${kind}-${id || index}`} data-selected={Boolean(focusPart === part) || undefined}>
       <strong>{value(part.name || part.description || part.specification || part.mpn)}</strong>
       <p>{kind} · Origin: {value(part.source || part.origin)}</p>
       <p>Knowledge state: {value(part.knowledge_state)} · Geometry: {value(part.geometry_ref, "not linked")}</p>
       <p>Catalogue part: {value(part.catalog_part_id)} · Known facts: {value(part.known_facts)}</p>
+      {onAskProjectAi && <button type="button" className="ghost" aria-pressed={focusPart === part} onClick={() => {setPickRequest(null);setPickResult(null);setSelection({scope:selectionScope,record:part});}}>Select for review</button>}
       {offered.length > 0 && <div>Offered substitutions<ul>{offered.map((offer, i) => <li key={i}>{value(offer.name || offer.part_id)} · Authority: {value(offer.authority)} · Source: {value(offer.source)}</li>)}</ul></div>}
     </li>;
   }
@@ -392,11 +432,25 @@ export default function ProjectBench({ session, study, children, references, evi
           if (next !== null) { event.preventDefault(); setTab(ids[next]); document.getElementById(`bench-tab-${ids[next]}`)?.focus(); }
         }}>{label}</button>)}
     </div>}
+        {currentSelection && <section className="bench-selection-strip" aria-label="Selected component" data-testid="selected-component">
+          <div className="bench-selection-info"><h3>{value(currentSelection.scene?.part.label || focusPart?.name || focusPart?.description || focusPart?.mpn)}</h3>
+          {currentSelection.scene && <p>Reference scene · {currentSelection.scene.sceneId} · scene revision {currentSelection.scene.revision} · part {currentSelection.scene.part.part_id}</p>}
+          {currentSelection.scene && <p>{linkedPart ? "One project row has the exact geometry reference." : matches.length > 1 ? "Ambiguous project geometry link; no row selected." : "No explicit geometry link to a project part. Do not assume identity."}</p>}
+          <p className="muted">Project revision {revision || "unsaved"}. Selection does not validate the part or authorize changes.</p>
+          </div><div className="bench-selection-actions">
+          {geometryKey && designStatus === "scene" && <button type="button" className="secondary" onClick={focusGeometry}>Focus in 3D</button>}
+          {linkedPart && <button type="button" className="ghost" onClick={()=>moveToPane("parts")}>View linked part</button>}
+          <button type="button" className="ghost" onClick={()=>moveToPane("evidence")}>Revision evidence</button>
+          {onAskProjectAi && <button type="button" className="secondary" onClick={askSelected}>Review with AI Co-Engineer</button>}
+          <button type="button" className="ghost" onClick={clearSelection}>Clear selection</button>
+          </div>
+          {pickResult?.scope === selectionScope && !pickResult.ok && <p role="status">The referenced geometry is not linked to a drawable model part. No geometry selected by this request.</p>}
+        </section>}
     <div className="bench-columns">
       <section className="bench-pane bench-design" id="bench-design" role={compact ? "tabpanel" : "region"} hidden={compact && tab !== "design"} aria-labelledby={compact ? "bench-tab-design" : "bench-design-title"}>
         <h2 id="bench-design-title">Design</h2>
         <DesignView projectId={session.projectId} caseId={caseId} revision={revision} onOpenScene={onOpenScene} onManifest={setSceneManifest}
-          onStatus={setDesignStatus} holdStage={!evidenceSettled} />
+          onStatus={setDesignStatus} onSceneSelection={onSceneSelection} selectionRequest={pickRequest?.scope === selectionScope ? pickRequest : null} onSelectionResult={reportPick} holdStage={!evidenceSettled} />
         {children || <RevisionCompare projectId={session.projectId} revision={session.snapshotRevision} />}
       </section>
       <section className="bench-pane bench-parts" id="bench-parts" role={compact ? "tabpanel" : "region"} hidden={compact && tab !== "parts"} aria-labelledby={compact ? "bench-tab-parts" : "bench-parts-title"}>
@@ -410,6 +464,7 @@ export default function ProjectBench({ session, study, children, references, evi
           {(materials?.requirements || []).map((part, index) => partRow(part, "Catalogue requirement", index))}
         </ul>
         {!partsKnown && <p>Parts: unknown</p>}
+        {session.projectId && revision && !readOnlyRevision && !olderRevision && revision === session.snapshotRevision && session.persistenceStatus !== "saving" && <SubstitutionStudy key={selectionScope} projectId={session.projectId} revision={revision} assembly={session.partAssembly} selectedId={focusPart?.part_id} ownedUnits={units} assessmentOnly={session.mode === "digital"} onReviewCreated={()=>moveToPane("evidence")} />}
         <h3>Requirements</h3>
         {requirements && Object.keys(requirements).length ? <>
           <ul className="bench-requirements">{Object.entries(requirements).map(([key, fact]) =>

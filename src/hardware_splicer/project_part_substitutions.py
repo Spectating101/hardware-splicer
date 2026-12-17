@@ -211,6 +211,26 @@ def load_substitution_assessment(store: ProjectStore, project_id: str, assessmen
             'evaluator_matches_current': current_evaluator}
 
 
+def list_substitution_assessments(store, project_id):
+    """Discover retained studies, verifying their source revision and artifacts."""
+    store.load(project_id)
+    paths = list(_directory(store, project_id).glob('substitution-*'))
+    if len(paths) > 200:
+        raise ValueError('Substitution listing exceeds 200 records.')
+    rows = []
+    for path in paths:
+        loaded = load_substitution_assessment(store, project_id, path.name)
+        record = loaded['assessment']
+        rows.append({'assessment_id': record['assessment_id'],
+                     'source_revision': record['source_revision'],
+                     'candidate_name': record['specification']['candidate']['name'],
+                     'replace_part_id': record['specification']['replace_part_id'],
+                     'status': record['report']['status'],
+                     'current_for_project': loaded['current_for_project'],
+                     'evaluator_matches_current': loaded['evaluator_matches_current']})
+    return {'ok': True, 'assessments': sorted(rows, key=lambda row: (-row['source_revision'], row['assessment_id']))}
+
+
 def _candidate_snapshot(snapshot, record, directory):
     from .project_candidates import rewrite_snapshot_build_dirs
     core = _evaluator()
@@ -284,6 +304,21 @@ def validate_substitution_review(store, project_id, review):
             raise ValueError('Registered digital cases keep their native contract; this assembly is assessment-only.')
         if candidate != expected:
             raise ValueError('New substitution review must match the assessed candidate snapshot.')
+
+
+def read_substitution_mesh(store, project_id, assessment_id, name):
+    """Serve only retained, hash-verified nominal STL artifacts."""
+    if name not in {'nominal_assembly.stl', 'replacement_envelope.stl', 'adapter_plate.stl'}:
+        raise ProjectNotFound('Substitution mesh not found.')
+    record = load_substitution_assessment(store, project_id, assessment_id)['assessment']
+    entry = record['geometry'].get('files', {}).get(name)
+    if entry is None:
+        raise ProjectNotFound('Substitution mesh not found.')
+    raw = _read_file(_record_path(store, project_id, assessment_id), 'geometry/' + name)
+    if (hashlib.sha256(raw).hexdigest() != str(entry['sha256']).removeprefix('sha256:')
+            or len(raw) != entry['size_bytes']):
+        raise CorruptProject('Substitution geometry changed before preview.')
+    return raw
 
 
 def export_substitution_bundle(store, project_id, assessment_id) -> bytes:

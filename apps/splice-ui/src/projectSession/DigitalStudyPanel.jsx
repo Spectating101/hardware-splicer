@@ -88,7 +88,7 @@ function RevisionComparison({ projectId, before, after }) {
   </div>;
 }
 
-export default function DigitalStudyPanel({ session, onProjectReload, onToast, onReference, onOpenScene,
+export default function DigitalStudyPanel({ session, onProjectReload, onToast, onReference, onOpenScene, onAskProjectAi,
   routeRevision = null, onRevisionRoute }) {
   const [data, setData] = useState(null);
   const [selectedRevision, setSelectedRevision] = useState(null);
@@ -242,7 +242,7 @@ export default function DigitalStudyPanel({ session, onProjectReload, onToast, o
 
   return (
     <ProjectBench session={session} study={selected} onToast={onToast} onReference={onReference} references={referenceLinks}
-      caseId={summary.case_id} latestRevision={data.study.revision} onOpenScene={onOpenScene} onOpenRevision={chooseRevision}
+      onAskProjectAi={onAskProjectAi} caseId={summary.case_id} latestRevision={data.study.revision} onOpenScene={onOpenScene} onOpenRevision={chooseRevision}
       studyPackages={[data.history.find((entry) => entry.revision === selected.parent_revision), selected]
         .filter((entry) => entry?.artifacts?.["STUDY.zip"]).map((entry) => ({
           label: `Digital study package (STUDY.zip) · revision ${entry.revision}`,
