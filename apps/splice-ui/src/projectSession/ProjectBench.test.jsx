@@ -18,7 +18,7 @@ vi.mock("./digitalStudyApi", () => ({
   fetchPartSubstitution: vi.fn(), assessMachineRelease: vi.fn(), fetchDigitalCases: vi.fn(),
   digitalArtifactUrl: (path) => path,
 }));
-vi.mock("../components/FieldDeckScene.jsx", () => ({default: ({onSelectionChange}) => <button onClick={()=>onSelectionChange("5:part:motor",{revision:"5",part:{part_id:"motor",label:"Reference motor",bom_line:"M1"}})}>Pick reference motor</button>}));
+vi.mock("../components/FieldDeckScene.jsx", () => ({default: ({onSelectionChange,selectionRequest}) => <button data-request={selectionRequest?.key ?? ""} onClick={()=>onSelectionChange("5:part:motor",{revision:"5",part:{part_id:"motor",label:"Reference motor",bom_line:"M1"}})}>Pick reference motor</button>}));
 vi.mock("./projectReviewApi", () => ({
   listProjectReviews: vi.fn(), listProjectRevisions: vi.fn(async () => ({ revisions: [] })),
   loadProjectReview: vi.fn(async () => ({ review: null })), decideProjectReview: vi.fn(),
@@ -65,6 +65,18 @@ describe("Project bench truth", () => {
     expect(ask).toHaveBeenCalledWith({action:"ask",question:expect.stringContaining('"project_revision":4')});
     expect(ask.mock.calls[0][0].question).toContain('"id":"motor-1"');
     expect(ask.mock.calls[0][0].question).toContain("Propose changes only");
+  });
+
+  it("passes an exact inventory geometry reference to the design viewer", async () => {
+    sceneApi.fetchScenes.mockResolvedValue([{project_id:"bench-1",geometry_status:"available"}]);
+    sceneApi.fetchSceneManifest.mockResolvedValue({schema:"hardware_splicer.scene_manifest.v1",project_id:"bench-1",geometry_status:"available",revisions:[{id:"5",glb:"a.glb",parts:"a.json"}]});
+    const linked={...session,intake:{owned_units:[{unit_id:"motor-1",name:"Printer motor",geometry_ref:"bench-1:5:part:motor"}]}};
+    render(<ProjectBench session={linked} onAskProjectAi={vi.fn()}/>);
+    const viewer=await screen.findByRole("button",{name:"Pick reference motor"});
+    fireEvent.click(screen.getByRole("button",{name:"Select for review"}));
+    fireEvent.click(screen.getByRole("button",{name:"Focus in 3D"}));
+    expect(viewer).toHaveAttribute("data-request","5:part:motor");
+    expect(screen.getByRole("region",{name:"Parts and requirements"})).not.toContainElement(screen.getByTestId("selected-component"));
   });
 
   it("does not match a reference part by a similar name and clears a direct selection on revision change", async () => {

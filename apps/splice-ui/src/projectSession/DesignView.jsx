@@ -83,7 +83,7 @@ function GeometryRecords({ manifest }) {
   </div>;
 }
 
-export default function DesignView({ projectId, caseId, revision, onOpenScene, onManifest, onStatus, onSceneSelection, holdStage = false }) {
+export default function DesignView({ projectId, caseId, revision, onOpenScene, onManifest, onStatus, onSceneSelection, selectionRequest, onSelectionResult, holdStage = false }) {
   const [state, setState] = useState({ status: "loading" });
   const sceneId = state.status === "linked" ? state.manifest.project_id : null;
   const reportSelection = useCallback((key, row) => onSceneSelection?.(key && row?.part && sceneId ? {sceneId, revision: row.revision, key, part: row.part} : null), [onSceneSelection, sceneId]);
@@ -142,7 +142,7 @@ export default function DesignView({ projectId, caseId, revision, onOpenScene, o
       </div>}
     </div>
     {drawable ? <Suspense fallback={<p className="muted">Loading 3D scene…</p>}>
-      <FieldDeckScene projectId={manifest.project_id} manifest={manifest} embedded holdStage={holdStage} onSelectionChange={reportSelection} />
+      <FieldDeckScene projectId={manifest.project_id} manifest={manifest} embedded holdStage={holdStage} onSelectionChange={reportSelection} selectionRequest={selectionRequest?.sceneId === manifest.project_id ? selectionRequest : null} onSelectionResult={onSelectionResult} />
     </Suspense> : <GeometryRecords manifest={manifest} />}
   </div>;
 }
