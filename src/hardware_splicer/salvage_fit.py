@@ -564,7 +564,14 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
                                     f"(mates_with: <part_number>), got {mate_part!r}")
                     continue
                 fastener = interface.get("fastener")
-                interface = {k: v for k, v in interface.items() if k not in ("mates_with", "fastener")}
+                # A donor named again in the declaration must be the BOM line's own; it is then only a repeat.
+                if "donor" in interface and interface["donor"] != donor:
+                    failures.append(f"{label}/{key} HOLD: interface names donor {interface['donor']!r}, but the BOM "
+                                    f"line's donor is {donor!r}")
+                    continue
+                interface = {k: v for k, v in interface.items() if k not in ("mates_with", "fastener", "donor")}
+                # Report a declaration the catalogue cannot resolve as itself, not as a missing thread.
+                resolve_interface(records, donor, interface, provides=line.get("provides"))
                 threaded = _threaded_feature(records, donor, interface, line.get("provides"))
                 if threaded and fastener != threaded["thread"]:
                     failures.append(f"{label}/{key} HOLD: this is a tapped {threaded['thread']} feature; the gauge "

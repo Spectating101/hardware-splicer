@@ -68,6 +68,10 @@ def judge_items(machine: dict, records: dict | None = None) -> list[dict]:
                 continue
             mate = bom.get(str(decl.get("mates_with")), {})
             note, fastener, kind = _feature(records, _donor(line), decl)
+            # The fit check's own reading of the thread, so a tapped hole given by coordinates is a tapped hole here too.
+            fastener = fastener or salvage_fit._threaded_feature(
+                records, _donor(line), {k: v for k, v in decl.items() if k not in ("mates_with", "fastener", "donor")},
+                line.get("provides"))
             item = {"id": len(items) + 1, "salvaged_part": part, "salvaged_text": line.get("part") or line.get("item"),
                     "donor": _donor(line), "feature": decl.get("interface") or decl.get("kind"),
                     "feature_note": note, "fit": _FITS.get(str(kind), "unknown"), "mate_part": decl.get("mates_with"),
