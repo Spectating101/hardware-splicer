@@ -47,6 +47,7 @@ These checks were written by the client's side (ChatGPT, taking delivery), outsi
 - `controller`:
   - `catalog_id` and `fqbn`: an Arduino Uno, Nano or Mega from HS's controller catalogue;
   - `sketch`: the firmware, under design/;
+  - pins go under `controller.pins` (or directly under `controller`), each as a number (`3`), a digital name (`"D3"`) or an analog name (`"A0"`).
   - pins: `heater` (output, on/off or PWM), `fan` (output, PWM duty = fan speed), `tach` (input), `temp` (analog `A<n>`, one the board has). All must be distinct; A0 is pin 14 on an Uno.
 - `temp_sensor`: `volts_at_0_c`, `volts_per_c`. 0–100 °C must fit within the controller's analog range.
 - `power_budget.sustained_load_w`: at least what the design draws with the heater full on.

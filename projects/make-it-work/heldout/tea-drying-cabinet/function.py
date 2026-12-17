@@ -74,6 +74,18 @@ def mesh_k(open_area: float) -> float:
     return (0.707 * (1 - a) ** 0.375 + 1 - a) ** 2 / a ** 2
 
 
+def _pin(fqbn: str, x):
+    """An Arduino pin as a designer writes it: 3, "3", "D3" (digital 3) or "A0". None if the board has no such pin."""
+    if isinstance(x, str) and re.fullmatch(r"[Dd]\d{1,2}", x.strip()):
+        x = int(x.strip()[1:])
+    return firmware_sim.arduino_port(fqbn, x.upper() if isinstance(x, str) else x)
+
+
+def _pins(c: dict) -> dict:
+    """Pins under controller.pins, or (older form) directly under controller."""
+    return c["pins"] if isinstance(c.get("pins"), dict) else c
+
+
 class Cabinet:
     def __init__(self, hw: dict, sc: dict, v0: float, k: float):
         self.hw, self.sc, self.v0, self.k = hw, sc, v0, k
@@ -306,13 +318,14 @@ def check(design_dir: Path, mj: dict, bom: list) -> tuple[list[str], dict]:
         return failures + [f"controller: catalog_id from {sorted(firmware_sim.controllers())} with its fqbn, one of "
                            f"{FQBNS}"], report
     try:
-        heater, fan, tach = (firmware_sim.arduino_port(fqbn, c[k]) for k in ("heater", "fan", "tach"))
-        temp = str(c["temp"]).upper()
-        temp_port = firmware_sim.arduino_port(fqbn, temp)
+        pn = _pins(c)
+        heater, fan, tach = (_pin(fqbn, pn[k]) for k in ("heater", "fan", "tach"))
+        temp = str(pn["temp"]).upper()
+        temp_port = _pin(fqbn, temp)
         ts = mj["temp_sensor"]
         v0, k = _f(ts["volts_at_0_c"]), _f(ts["volts_per_c"])
-    except (KeyError, TypeError, ValueError):
-        return failures + ["controller: give heater, fan and tach pins and temp (A<n>); temp_sensor: give "
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return failures + ["controller.pins: give heater, fan and tach and temp (A<n>); temp_sensor: give "
                            "volts_at_0_c and volts_per_c"], report
     pins = [heater, fan, tach, temp_port]
     if None in pins or len(set(pins)) != 4 or not re.fullmatch(r"A\d{1,2}", temp):

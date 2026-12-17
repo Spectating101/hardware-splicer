@@ -93,6 +93,18 @@ def operating_flow(pump: dict, hose: dict, k_valve: float, speed: float = 1.0) -
     return lo
 
 
+def _pin(fqbn: str, x):
+    """An Arduino pin as a designer writes it: 3, "3", "D3" (digital 3) or "A0". None if the board has no such pin."""
+    if isinstance(x, str) and re.fullmatch(r"[Dd]\d{1,2}", x.strip()):
+        x = int(x.strip()[1:])
+    return firmware_sim.arduino_port(fqbn, x.upper() if isinstance(x, str) else x)
+
+
+def _pins(c: dict) -> dict:
+    """Pins under controller.pins, or (older form) directly under controller."""
+    return c["pins"] if isinstance(c.get("pins"), dict) else c
+
+
 class Field:
     def __init__(self, hw: dict, sc: dict, mv_per_a: float | None):
         self.hw, self.sc, self.mv_per_a = hw, sc, mv_per_a
@@ -276,23 +288,24 @@ def check(design_dir: Path, mj: dict, bom: list) -> tuple[list[str], dict]:
     if known is None or fqbn not in FQBNS or fqbn != known["fqbn"]:
         return failures + [f"controller: catalog_id from {sorted(firmware_sim.controllers())} with its fqbn, one of "
                            f"{FQBNS}"], report
+    pn = _pins(c)
     try:
-        pump = firmware_sim.arduino_port(fqbn, c["pump"])
-        valves = [firmware_sim.arduino_port(fqbn, x) for x in c["valves"]]
-        fulls = [firmware_sim.arduino_port(fqbn, x) for x in c["full"]]
-        start = firmware_sim.arduino_port(fqbn, c["start"])
-    except (KeyError, TypeError):
-        return failures + ["controller: give pump, valves (3), full (3) and start pins; pump_i (A<n>) if the pump "
+        pump = _pin(fqbn, pn["pump"])
+        valves = [_pin(fqbn, x) for x in pn["valves"]]
+        fulls = [_pin(fqbn, x) for x in pn["full"]]
+        start = _pin(fqbn, pn["start"])
+    except (KeyError, TypeError, AttributeError):
+        return failures + ["controller.pins: give pump, valves (3), full (3) and start; pump_i (A<n>) if the pump "
                            "current is sensed"], report
-    pump_i = firmware_sim.arduino_port(fqbn, str(c["pump_i"]).upper()) if c.get("pump_i") is not None else "none"
-    pins = [pump, start] + valves + fulls + ([pump_i] if c.get("pump_i") is not None else [])
+    pump_i = _pin(fqbn, str(pn["pump_i"])) if pn.get("pump_i") is not None else "none"
+    pins = [pump, start] + valves + fulls + ([pump_i] if pn.get("pump_i") is not None else [])
     if len(valves) != N or len(fulls) != N or None in pins or len(set(pins)) != len(pins):
         return failures + [f"controller: pump, start, 3 valves, 3 full switches and pump_i must be distinct real pins "
                            f"of {fqbn}"], report
     analog: dict = {}
     mv_per_a = None
-    if c.get("pump_i") is not None:
-        if not re.fullmatch(r"A\d{1,2}", str(c["pump_i"]).upper()):
+    if pn.get("pump_i") is not None:
+        if not re.fullmatch(r"A\d{1,2}", str(pn["pump_i"]).upper()):
             return failures + ["controller.pump_i must be an analog pin like A0"], report
         cs = mj.get("current_sense") if isinstance(mj.get("current_sense"), dict) else {}
         try:
@@ -304,7 +317,7 @@ def check(design_dir: Path, mj: dict, bom: list) -> tuple[list[str], dict]:
                                "sensor that gives mv_per_a)"], report
         if not 0 < mv_per_a * hw["pump"]["amps"] / 1000 <= known["analog_full_scale_v"]:
             return failures + ["current_sense: the pump's current must map inside the analog range"], report
-        analog = {"pump_i": str(c["pump_i"]).upper()}
+        analog = {"pump_i": str(pn["pump_i"]).upper()}
     sketch = design_dir / str(c.get("sketch", ""))
     if not sketch.resolve().is_relative_to(design_dir.resolve()) or not sketch.is_file():
         return failures + [f"controller.sketch {c.get('sketch')} not found in design/"], report

@@ -44,6 +44,7 @@ These checks were written by the client's side (ChatGPT, taking delivery), outsi
 - `controller`:
   - `catalog_id` and `fqbn`: an Arduino Uno, Nano or Mega from HS's controller catalogue;
   - `sketch`: the firmware, under design/;
+  - pins go under `controller.pins` (or directly under `controller`), each as a number (`3`), a digital name (`"D3"`) or an analog name (`"A0"`).
   - pins, all distinct and real on that board: `pump` (output), `valves` (3 outputs, bottle 1 to 3), `full` (3 inputs, bottle 1 to 3), `start` (input), and optionally `pump_i` (analog `A<n>`) for the pump current.
 - `current_sense`: needed with `pump_i`. `mv_per_a`, and `part_number`, a parts-list line (the sense resistor or sensor). The pump's full current must map inside the analog range.
 - `power_budget.sustained_load_w`: at least the pump, one open valve and 0.5 W of controller (HS) while pumping.
