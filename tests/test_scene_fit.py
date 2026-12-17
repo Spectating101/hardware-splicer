@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hardware_splicer import project_scene_api, scene_fit
-from hardware_splicer.digital_project import native_python
+from hardware_splicer.project_scene_api import scene_fit_python
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,7 +39,7 @@ json.dump({"schema_version": "hardware_splicer.parts_sidecar.v1", "glb_scale_to_
 
 
 def _native_ready() -> str | None:
-    python = native_python()
+    python = scene_fit_python()
     probe = subprocess.run([python, "-c", "import trimesh, scipy, manifold3d"], capture_output=True)
     return python if probe.returncode == 0 else None
 
@@ -204,3 +204,18 @@ def test_a_bare_shank_in_a_clearance_hole_is_seated_not_loose(tmp_path):
     report = json.loads(done.stdout)
     assert "pin" not in report["loose_parts"]
     assert report["seated_in_clearance"][0]["part"] == "pin" and report["seated_in_clearance"][0]["in"] == "plate"
+
+
+def test_scene_fit_runtime_prefers_provisioned_cad_and_respects_override(monkeypatch):
+    from hardware_splicer.integrations import mesh2cad
+    from hardware_splicer import digital_project
+    monkeypatch.delenv("HARDWARE_SPLICER_DIGITAL_PYTHON", raising=False)
+    monkeypatch.delenv("HARDWARE_SPLICER_CAD_PYTHON", raising=False)
+    monkeypatch.setattr(mesh2cad, "cad_python", lambda: Path("/provisioned/python"))
+    monkeypatch.setattr(digital_project, "native_python", lambda: "/legacy/python")
+    assert scene_fit_python() == "/provisioned/python"
+    monkeypatch.setenv("HARDWARE_SPLICER_DIGITAL_PYTHON", "/operator/python")
+    assert scene_fit_python() == "/operator/python"
+    monkeypatch.delenv("HARDWARE_SPLICER_DIGITAL_PYTHON")
+    monkeypatch.setenv("HARDWARE_SPLICER_CAD_PYTHON", "/explicit/cad")
+    assert scene_fit_python() == "/explicit/cad"

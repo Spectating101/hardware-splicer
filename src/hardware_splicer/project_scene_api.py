@@ -162,9 +162,18 @@ def _fit_lock(key: str) -> threading.Lock:
         return _fit_locks.setdefault(key, threading.Lock())
 
 
+def scene_fit_python() -> str:
+    """Use the provisioned mesh runtime unless the operator explicitly selects one."""
+    from .digital_project import native_python
+    from .integrations.mesh2cad import cad_python
+    configured = os.getenv("HARDWARE_SPLICER_DIGITAL_PYTHON") or os.getenv("HARDWARE_SPLICER_CAD_PYTHON")
+    if configured:
+        return configured
+    return str(cad_python() or native_python())
+
+
 def scene_fit_report(glb: Path, parts: Path) -> dict:
     from . import scene_fit
-    from .digital_project import native_python
     from .file_digest import sha256_file
     from .state_paths import state_dir
 
@@ -178,7 +187,7 @@ def scene_fit_report(glb: Path, parts: Path) -> dict:
                 pass
         try:
             done = subprocess.run(
-                [native_python(), "-I", scene_fit.__file__, "--glb", str(glb), "--parts", str(parts)],
+                [scene_fit_python(), "-I", scene_fit.__file__, "--glb", str(glb), "--parts", str(parts)],
                 capture_output=True, text=True, timeout=600, check=False,
                 env={key_: value for key_, value in os.environ.items() if key_ in {"PATH", "HOME", "LANG", "LC_ALL"}})
             report = json.loads(done.stdout) if done.returncode == 0 else None
