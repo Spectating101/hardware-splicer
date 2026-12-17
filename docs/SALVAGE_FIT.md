@@ -45,6 +45,10 @@ Some registered interfaces are tapped holes (the catalogue records `"fastener": 
 
 The checks above prove a gauge fits a donor feature; they cannot tell whether the part named in `mates_with` really engages that feature (a linear rail does not go into an extrusion's end bore) or whether its declared dimensions are its real ones. `machine_loop.run_loop(..., judge=...)` asks an independent model (`salvage_judge`, Opus by default: in a 2-trial comparison Sonnet disagreed with itself and twice returned no readable verdict) about each declared mate, only after the acceptance suite passes. It can only block: an objection, a missing verdict, an unreadable reply or a judge that does not answer makes the round fail with `independent salvage review: ...`; it never passes anything the suite failed.
 
+## Salvage first, line by line
+
+The salvage jobs no longer gate on a share of salvaged lines: a share threshold rewarded adding donors the machine did not need. Instead `salvage_spec.check_bought_lines` asks every bought line whose part (read from its name, not the loads it switches or protects) is of a kind some catalogued donor provides (supply, fan, stepper or linear motion, motor or spindle, pump, camera, battery, extrusion, enclosure...) to state `why_not_salvaged`. A missing or token reason fails. The share is still reported.
+
 ## Independent review of necessity
 
-The salvage-first share counts donor devices, which tempts a designer to add salvaged parts the machine does not need (extra supplies, a second pump, a phone listed as a "buzzer"). With `necessity` on (the default), the same judge also reads the job's `brief.md` and the whole parts list and decides, for each salvaged line, whether it does a job the brief requires that no other part already does. A line judged not needed fails the round as `salvage padding: ...`; like the mate review it can only block.
+The judge also reads the job's `brief.md`, the whole parts list and a summary of the donor catalogue, and decides (with `necessity`, the default) for each salvaged line whether it does a job the brief requires that no other part already does, and for each bought line with a `why_not_salvaged` whether that reason holds. A salvaged line judged not needed, or a reason judged not to hold, fails the round as `salvage first: ...`; like the mate review it can only block.
