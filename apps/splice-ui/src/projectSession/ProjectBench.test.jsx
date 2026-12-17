@@ -100,6 +100,17 @@ describe("Project bench truth", () => {
     expect(api.assessPartSubstitution).not.toHaveBeenCalled();
   });
 
+  it("does not seed a plain substitution from an owned donor with a colliding part id", () => {
+    const linked={...session,intake:{owned_units:[{unit_id:"donor",part_id:"motor",name:"Owned donor"}]},
+      partAssembly:{parts:[{part_id:"other",name:"Other"},{part_id:"motor",name:"Retained motor"}],connections:[]}};
+    render(<ProjectBench session={linked} onAskProjectAi={vi.fn()}/>);
+    fireEvent.click(within(screen.getByText("Owned donor").closest("li")).getByRole("button",{name:"Select for review"}));
+    expect(screen.queryByRole("button",{name:"Prepare selected substitution"})).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:"Prepare substitution"}));
+    expect(screen.getByLabelText("Replace assembly part")).toHaveValue("other");
+    expect(api.assessPartSubstitution).not.toHaveBeenCalled();
+  });
+
   it("passes an exact inventory geometry reference to the design viewer", async () => {
     sceneApi.fetchScenes.mockResolvedValue([{project_id:"bench-1",geometry_status:"available"}]);
     sceneApi.fetchSceneManifest.mockResolvedValue({schema:"hardware_splicer.scene_manifest.v1",project_id:"bench-1",geometry_status:"available",revisions:[{id:"5",glb:"a.glb",parts:"a.json"}]});

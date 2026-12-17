@@ -483,7 +483,7 @@ export default function ProjectBench({ session, study, children, references, evi
           {(materials?.requirements || []).map((part, index) => partRow(part, "Catalogue requirement", index))}
         </ul>
         {!partsKnown && <p>Parts: unknown</p>}
-        {canStudy && <div id="selected-substitution-study"><SubstitutionStudy key={selectionScope} projectId={session.projectId} revision={revision} assembly={session.partAssembly} selectedId={focusPart?.part_id} prepareRequest={substitutionRequest?.scope === selectionScope ? substitutionRequest : null} onPrepareHandled={onPrepareHandled} ownedUnits={units} assessmentOnly={session.mode === "digital"} onReviewCreated={()=>moveToPane("evidence")} /></div>}
+        {canStudy && <div id="selected-substitution-study"><SubstitutionStudy key={selectionScope} projectId={session.projectId} revision={revision} assembly={session.partAssembly} selectedId={replaceablePart?.part_id} prepareRequest={substitutionRequest?.scope === selectionScope ? substitutionRequest : null} onPrepareHandled={onPrepareHandled} ownedUnits={units} assessmentOnly={session.mode === "digital"} onReviewCreated={()=>moveToPane("evidence")} /></div>}
         <h3>Requirements</h3>
         {requirements && Object.keys(requirements).length ? <>
           <ul className="bench-requirements">{Object.entries(requirements).map(([key, fact]) =>
