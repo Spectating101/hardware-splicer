@@ -1,0 +1,532 @@
+{
+  "schema_version": "hs.design.machine.v1",
+  "arm": {
+    "L1_mm": 280.0,
+    "L2_mm": 240.0,
+    "L3_mm": 50.0,
+    "link1_width_mm": 45.0,
+    "link2_width_mm": 30.0,
+    "tool_width_mm": 34.0,
+    "masses_kg": {
+      "link1": 0.50,
+      "elbow": 1.00,
+      "link2": 0.35,
+      "wrist": 1.10,
+      "gripper": 0.15
+    }
+  },
+  "joints": {
+    "j1": {
+      "step": 22,
+      "dir": 23,
+      "endstop": 30,
+      "endstop_active": 0,
+      "min_deg": -110.0,
+      "max_deg": 115.0,
+      "microsteps": 8,
+      "ratio": 50,
+      "reducer": {
+        "part": "Harmonic Drive CSF-17-50-2UH",
+        "efficiency": 0.75,
+        "rated_torque_nm": 16.0,
+        "repeatability_arcsec": 10.0,
+        "source": "Harmonic Drive Taiwan / NewShiki (newshiki.com.tw), CSF-17-50-2UH datasheet (harmonicdrive.net)"
+      },
+      "motor": {
+        "part": "Salvaged NEMA 17 bipolar stepper motor (Ender-3 class donor)",
+        "part_number": "ENDER3-NEMA17-MOTORS",
+        "holding_torque_nm": 0.30,
+        "rated_current_a": 0.8,
+        "steps_per_rev": 200,
+        "inductance_mh": 4.0
+      },
+      "bearing": {
+        "part": "Integrated cross-roller output bearing (Harmonic Drive CSF-17-50-2UH)",
+        "moment_rating_nm": 64.0,
+        "source": "Harmonic Drive CSF Series datasheet (Mc = 64 Nm)"
+      },
+      "driver_current_a": 0.8,
+      "supply_v": 24.0,
+      "max_deg_s": 48.0,
+      "accel_deg_s2": 95.0
+    },
+    "j2": {
+      "step": 24,
+      "dir": 25,
+      "endstop": 31,
+      "endstop_active": 0,
+      "min_deg": -145.0,
+      "max_deg": 110.0,
+      "microsteps": 8,
+      "ratio": 50,
+      "reducer": {
+        "part": "Harmonic Drive CSF-17-50-2UH",
+        "efficiency": 0.75,
+        "rated_torque_nm": 16.0,
+        "repeatability_arcsec": 10.0,
+        "source": "Harmonic Drive Taiwan / NewShiki (newshiki.com.tw), CSF-17-50-2UH datasheet (harmonicdrive.net)"
+      },
+      "motor": {
+        "part": "Salvaged NEMA 17 bipolar stepper motor (Ender-3 class donor)",
+        "part_number": "ENDER3-NEMA17-MOTORS",
+        "holding_torque_nm": 0.30,
+        "rated_current_a": 0.8,
+        "steps_per_rev": 200,
+        "inductance_mh": 4.0
+      },
+      "bearing": {
+        "part": "Integrated cross-roller output bearing (Harmonic Drive CSF-17-50-2UH)",
+        "moment_rating_nm": 64.0,
+        "source": "Harmonic Drive CSF Series datasheet (Mc = 64 Nm)"
+      },
+      "driver_current_a": 0.8,
+      "supply_v": 24.0,
+      "max_deg_s": 50.0,
+      "accel_deg_s2": 110.0
+    },
+    "j3": {
+      "step": 26,
+      "dir": 27,
+      "endstop": 32,
+      "endstop_active": 0,
+      "min_deg": -20.0,
+      "max_deg": 140.0,
+      "microsteps": 8,
+      "ratio": 50,
+      "reducer": {
+        "part": "Harmonic Drive CSF-17-50-2UH",
+        "efficiency": 0.75,
+        "rated_torque_nm": 16.0,
+        "repeatability_arcsec": 10.0,
+        "source": "Harmonic Drive Taiwan / NewShiki (newshiki.com.tw), CSF-17-50-2UH datasheet (harmonicdrive.net)"
+      },
+      "motor": {
+        "part": "Salvaged NEMA 17 bipolar stepper motor (Ender-3 class donor)",
+        "part_number": "ENDER3-NEMA17-MOTORS",
+        "holding_torque_nm": 0.30,
+        "rated_current_a": 0.8,
+        "steps_per_rev": 200,
+        "inductance_mh": 4.0
+      },
+      "driver_current_a": 0.8,
+      "supply_v": 24.0,
+      "max_deg_s": 50.0,
+      "accel_deg_s2": 110.0
+    }
+  },
+  "controller": {
+    "part": "Arduino Mega 2560 Rev3",
+    "sketch": "firmware/scara_pick_place/scara_pick_place.ino",
+    "fqbn": "arduino:avr:mega",
+    "gripper": 28
+  },
+  "salvage_interfaces": {
+    "ENDER3-FRAME-2040": [
+      {
+        "part_key": "aluminum_frame",
+        "variant": "extrusion2040",
+        "mates_with": "J1-LINK1-ENDPLATE",
+        "fastener": "M5",
+        "kind": "hole",
+        "frame": "donor_native_mm",
+        "origin_mm": [325, 0, 0],
+        "axis": [1, 0, 0],
+        "diameter_mm": 3,
+        "length_mm": 5,
+        "required_clearance_mm": 0.2,
+        "insertion_direction": [-1, 0, 0],
+        "insertion_travel_mm": 5
+      },
+      {
+        "part_key": "aluminum_frame",
+        "variant": "extrusion2040",
+        "mates_with": "J1-LINK1-ENDPLATE",
+        "fastener": "M5",
+        "kind": "hole",
+        "frame": "donor_native_mm",
+        "origin_mm": [325, 0, 20],
+        "axis": [1, 0, 0],
+        "diameter_mm": 3,
+        "length_mm": 5,
+        "required_clearance_mm": 0.2,
+        "insertion_direction": [-1, 0, 0],
+        "insertion_travel_mm": 5
+      }
+    ],
+    "ENDER3-FRAME-2020": [
+      {
+        "part_key": "aluminum_frame",
+        "variant": "extrusion2020",
+        "mates_with": "J2-LINK2-ENDPLATE",
+        "fastener": "M5",
+        "kind": "hole",
+        "frame": "donor_native_mm",
+        "origin_mm": [0, 0, 0],
+        "axis": [1, 0, 0],
+        "diameter_mm": 3,
+        "length_mm": 5,
+        "required_clearance_mm": 0.2,
+        "insertion_direction": [1, 0, 0],
+        "insertion_travel_mm": 5
+      }
+    ],
+    "ENDER3-NEMA17-MOTORS": [
+      {
+        "part_key": "stepper_linear",
+        "variant": "nema17",
+        "mates_with": "NEMA17-ADAPTER-PLATE",
+        "fastener": "M3",
+        "kind": "hole",
+        "frame": "donor_native_mm",
+        "origin_mm": [-15.5, -15.5, -3],
+        "axis": [0, 0, 1],
+        "diameter_mm": 2,
+        "length_mm": 3,
+        "required_clearance_mm": 0.1,
+        "insertion_direction": [0, 0, -1],
+        "insertion_travel_mm": 30
+      },
+      {
+        "part_key": "stepper_linear",
+        "variant": "nema17",
+        "mates_with": "NEMA17-ADAPTER-PLATE",
+        "fastener": "M3",
+        "kind": "hole",
+        "frame": "donor_native_mm",
+        "origin_mm": [-15.5, 15.5, -3],
+        "axis": [0, 0, 1],
+        "diameter_mm": 2,
+        "length_mm": 3,
+        "required_clearance_mm": 0.1,
+        "insertion_direction": [0, 0, -1],
+        "insertion_travel_mm": 30
+      },
+      {
+        "part_key": "stepper_linear",
+        "variant": "nema17",
+        "mates_with": "NEMA17-ADAPTER-PLATE",
+        "fastener": "M3",
+        "kind": "hole",
+        "frame": "donor_native_mm",
+        "origin_mm": [15.5, -15.5, -3],
+        "axis": [0, 0, 1],
+        "diameter_mm": 2,
+        "length_mm": 3,
+        "required_clearance_mm": 0.1,
+        "insertion_direction": [0, 0, -1],
+        "insertion_travel_mm": 30
+      },
+      {
+        "part_key": "stepper_linear",
+        "variant": "nema17",
+        "mates_with": "NEMA17-ADAPTER-PLATE",
+        "fastener": "M3",
+        "kind": "hole",
+        "frame": "donor_native_mm",
+        "origin_mm": [15.5, 15.5, -3],
+        "axis": [0, 0, 1],
+        "diameter_mm": 2,
+        "length_mm": 3,
+        "required_clearance_mm": 0.1,
+        "insertion_direction": [0, 0, -1],
+        "insertion_travel_mm": 30
+      },
+      {
+        "part_key": "stepper_linear",
+        "variant": "nema17",
+        "mates_with": "NEMA17-PILOT-SPACER",
+        "kind": "shaft",
+        "frame": "donor_native_mm",
+        "origin_mm": [0, 0, 4],
+        "axis": [0, 0, 1],
+        "diameter_mm": 5.5,
+        "length_mm": 5,
+        "required_clearance_mm": 0.1,
+        "insertion_direction": [0, 0, 1],
+        "insertion_travel_mm": 24
+      }
+    ]
+  },
+  "bom": [
+    {
+      "part": "Salvaged 2040 V-slot aluminum extrusion (Link 1 beam, factory M5-tapped end at x=325 bolted to J1-LINK1-ENDPLATE)",
+      "maker": "Creality / Ender-3 OEM",
+      "part_number": "ENDER3-FRAME-2040",
+      "qty": 1,
+      "unit_price_ntd": 500,
+      "source": "Donor printer-3d-broken (Ruten Taiwan)",
+      "origin": "salvaged",
+      "donor": "printer-3d-broken",
+      "provides": "aluminum_frame",
+      "mechanical": true
+    },
+    {
+      "part": "Salvaged 2020 V-slot aluminum extrusion (Link 2 beam, factory M5-tapped end at x=0 bolted to J2-LINK2-ENDPLATE)",
+      "maker": "Creality / Ender-3 OEM",
+      "part_number": "ENDER3-FRAME-2020",
+      "qty": 1,
+      "unit_price_ntd": 300,
+      "source": "Donor printer-3d-broken (Ruten Taiwan)",
+      "origin": "salvaged",
+      "donor": "printer-3d-broken",
+      "provides": "aluminum_frame",
+      "mechanical": true
+    },
+    {
+      "part": "Salvaged NEMA 17 bipolar stepper motors (3 pcs from 4-motor donor)",
+      "maker": "Creality / Ender-3 OEM",
+      "part_number": "ENDER3-NEMA17-MOTORS",
+      "qty": 3,
+      "unit_price_ntd": 250,
+      "source": "Donor printer-3d-broken (Ruten Taiwan)",
+      "origin": "salvaged",
+      "donor": "printer-3d-broken",
+      "provides": "stepper_linear",
+      "select": {
+        "v_nom": [24, 24]
+      },
+      "requires": {
+        "v_nom": 24,
+        "i_phase_a": 0.8
+      },
+      "mechanical": true
+    },
+    {
+      "part": "Salvaged 24 V DC 14.6 A switching power supply (Mean Well LRS-350-24 class, closed electrical unit)",
+      "maker": "Mean Well / Ender-3 OEM",
+      "part_number": "ENDER3-PSU-24V",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "source": "Donor printer-3d-broken (Ruten Taiwan)",
+      "origin": "salvaged",
+      "donor": "printer-3d-broken",
+      "provides": "psu_24v",
+      "requires": {
+        "v_out": 24,
+        "i_out_a": 3.0
+      },
+      "mechanical": false
+    },
+    {
+      "part": "CSF-17-50-2UH strain wave harmonic reducer unit (50:1, integrated cross-roller output bearing Mc=64 Nm)",
+      "maker": "Harmonic Drive Systems",
+      "part_number": "CSF-17-50-2UH",
+      "qty": 3,
+      "unit_price_ntd": 16000,
+      "source": "NewShiki / Harmonic Drive Taiwan (newshiki.com.tw)",
+      "origin": "bought"
+    },
+    {
+      "part": "Arduino Mega 2560 Rev3 microcontroller board",
+      "maker": "Arduino",
+      "part_number": "ARD-MEGA-2560",
+      "qty": 1,
+      "unit_price_ntd": 1100,
+      "source": "JinHua Electronics, Taipei",
+      "origin": "bought"
+    },
+    {
+      "part": "DM542 digital stepper motor driver (20-50 V DC, 1/8 microstep)",
+      "maker": "Leadshine",
+      "part_number": "DM542-DRIVER",
+      "qty": 3,
+      "unit_price_ntd": 550,
+      "source": "Ruten Taiwan",
+      "origin": "bought"
+    },
+    {
+      "part": "24 V to 9 V DC-DC buck power supply module (LM2596)",
+      "maker": "Generic / Texas Instruments IC",
+      "part_number": "LM2596-BUCK-9V",
+      "qty": 1,
+      "unit_price_ntd": 60,
+      "source": "JinHua Electronics, Taipei",
+      "origin": "bought",
+      "why_not_salvaged": "Catalogued donors only provide mains AC-to-DC bricks (12 V, 24 V, ATX) or 5 V USB chargers/power banks; stepping down the already-salvaged 24 V printer PSU with a compact DC-DC buck module avoids purchasing an unnecessary second mains PSU donor solely for the 0.1 A Arduino Vin rail."
+    },
+    {
+      "part": "Omron SS-5GL SPDT microswitch with roller lever (homing limit switch)",
+      "maker": "Omron",
+      "part_number": "OMRON-SS5GL",
+      "qty": 3,
+      "unit_price_ntd": 45,
+      "source": "Guanghua Digital Plaza, Taipei",
+      "origin": "bought"
+    },
+    {
+      "part": "MHZ2-20D pneumatic parallel gripper (10 mm stroke, 42 N per finger at 0.5 MPa)",
+      "maker": "SMC",
+      "part_number": "SMC-MHZ2-20D",
+      "qty": 1,
+      "unit_price_ntd": 2500,
+      "source": "MISUMI Taiwan",
+      "origin": "bought"
+    },
+    {
+      "part": "SY3120-5LZD-M5 5/2-way 24 V DC pneumatic solenoid valve",
+      "maker": "SMC",
+      "part_number": "SMC-SY3120-5LZD",
+      "qty": 1,
+      "unit_price_ntd": 1450,
+      "source": "MISUMI Taiwan",
+      "origin": "bought"
+    },
+    {
+      "part": "AW20-02BG air filter regulator with pressure gauge (0.05-0.85 MPa)",
+      "maker": "SMC",
+      "part_number": "SMC-AW20-02BG",
+      "qty": 1,
+      "unit_price_ntd": 850,
+      "source": "MISUMI Taiwan",
+      "origin": "bought"
+    },
+    {
+      "part": "4 mm OD PU pneumatic tubing (3 m) and M5 push-in elbow fittings",
+      "maker": "SMC / MISUMI",
+      "part_number": "PNEU-KIT-M5",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "source": "MISUMI Taiwan",
+      "origin": "bought"
+    },
+    {
+      "part": "Opto-isolated 24 V MOSFET solenoid driver module",
+      "maker": "Generic",
+      "part_number": "MOSFET-VALVE-DRV",
+      "qty": 1,
+      "unit_price_ntd": 85,
+      "source": "JinHua Electronics, Taipei",
+      "origin": "bought"
+    },
+    {
+      "part": "CNC-machined 6061-T6 aluminum base mounting plate (180 x 180 x 12 mm)",
+      "maker": "Local CNC shop",
+      "part_number": "ARM-BASE-PLATE",
+      "qty": 1,
+      "unit_price_ntd": 2200,
+      "source": "Taipei/New Taipei CNC job shop",
+      "origin": "bought"
+    },
+    {
+      "part": "CNC-machined 6061-T6 aluminum J1 output flange and Link 1 end-mount plate (mates to 2040 M5 end bores)",
+      "maker": "Local CNC shop",
+      "part_number": "J1-LINK1-ENDPLATE",
+      "qty": 1,
+      "unit_price_ntd": 1200,
+      "source": "Taipei/New Taipei CNC job shop",
+      "origin": "bought"
+    },
+    {
+      "part": "CNC-machined 6061-T6 aluminum J2 output flange and Link 2 end-mount plate (mates to 2020 M5 end bore)",
+      "maker": "Local CNC shop",
+      "part_number": "J2-LINK2-ENDPLATE",
+      "qty": 1,
+      "unit_price_ntd": 1000,
+      "source": "Taipei/New Taipei CNC job shop",
+      "origin": "bought"
+    },
+    {
+      "part": "CNC-machined 6061-T6 aluminum elbow housing bracket (mounts J2 CSF-17-50-2UH on Link 1)",
+      "maker": "Local CNC shop",
+      "part_number": "J2-ELBOW-HOUSING",
+      "qty": 1,
+      "unit_price_ntd": 1400,
+      "source": "Taipei/New Taipei CNC job shop",
+      "origin": "bought",
+      "why_not_salvaged": "The catalogued enclosure donor (ups-dead-battery) only supplies a ventilated sheet-steel electrical UPS box with no dimensioned mounting geometry; it cannot serve as a precision-bored 6061-T6 structural bracket holding coaxial J2 CSF-17-50-2UH alignment at L1 = 280.0 mm under 5.67 Nm overhanging moment and <= 0.1 mm repeatability."
+    },
+    {
+      "part": "CNC-machined 6061-T6 aluminum wrist housing bracket (mounts J3 CSF-17-50-2UH and MHZ2-20D on Link 2)",
+      "maker": "Local CNC shop",
+      "part_number": "J3-WRIST-HOUSING",
+      "qty": 1,
+      "unit_price_ntd": 1300,
+      "source": "Taipei/New Taipei CNC job shop",
+      "origin": "bought",
+      "why_not_salvaged": "The catalogued enclosure donor (ups-dead-battery) only supplies a sheet-steel UPS electrical box without precision mating geometry; it cannot serve as a rigid CNC 6061-T6 bracket aligning J3 CSF-17-50-2UH and the SMC-MHZ2-20D gripper on Link 2 within <= 0.1 mm repeatability."
+    },
+    {
+      "part": "CNC-machined 6061-T6 aluminum NEMA 17 face-mount adapter plate (31 mm M3 bolt circle)",
+      "maker": "Local CNC shop",
+      "part_number": "NEMA17-ADAPTER-PLATE",
+      "qty": 3,
+      "unit_price_ntd": 450,
+      "source": "Taipei/New Taipei CNC job shop",
+      "origin": "bought",
+      "why_not_salvaged": "None of the catalogued motion donors (inkjet-printer, flatbed-scanner, optical-drive, or printer-3d-broken, whose gantry plates fit Ender-3 V-slot rails rather than strain-wave drives) provide a concentric flange matching both the CSF-17-50-2UH housing M4 pattern and the NEMA 17 31 mm M3 bolt circle / 22 mm pilot bore."
+    },
+    {
+      "part": "Machined 6061-T6 aluminum shaft coupling sleeve with 5.5 mm front pilot clearance bore and 5 mm clamped wave-generator hub",
+      "maker": "Local CNC shop",
+      "part_number": "NEMA17-PILOT-SPACER",
+      "qty": 3,
+      "unit_price_ntd": 300,
+      "source": "Taipei/New Taipei CNC job shop",
+      "origin": "bought",
+      "why_not_salvaged": "Catalogued motion donors (inkjet-printer, flatbed-scanner, optical-drive, printer-3d-broken) only yield GT2 pulleys, idlers, or 8 mm linear rod couplers, none of which couple a 5 mm NEMA 17 motor shaft coaxially to the CSF-17-50-2UH wave generator with zero backlash for <= 0.1 mm grip repeatability."
+    },
+    {
+      "part": "Machined 6061-T6 aluminum V-grooved parallel gripper finger pair (50 mm reach from wrist axis)",
+      "maker": "Local CNC shop",
+      "part_number": "GRIPPER-FINGER-PAIR",
+      "qty": 1,
+      "unit_price_ntd": 900,
+      "source": "Taipei/New Taipei CNC job shop",
+      "origin": "bought"
+    },
+    {
+      "part": "M5x20 socket cap screw (DIN 912 class 12.9)",
+      "maker": "MISUMI",
+      "part_number": "FASTENER-M5X20-SHCS",
+      "qty": 16,
+      "unit_price_ntd": 8,
+      "source": "MISUMI Taiwan",
+      "origin": "bought"
+    },
+    {
+      "part": "M3x10 socket cap screw (DIN 912 class 12.9)",
+      "maker": "MISUMI",
+      "part_number": "FASTENER-M3X10-SHCS",
+      "qty": 24,
+      "unit_price_ntd": 5,
+      "source": "MISUMI Taiwan",
+      "origin": "bought"
+    },
+    {
+      "part": "M4x12 socket cap screw (DIN 912 class 12.9 for CSF-17 output flanges)",
+      "maker": "MISUMI",
+      "part_number": "FASTENER-M4X12-SHCS",
+      "qty": 24,
+      "unit_price_ntd": 6,
+      "source": "MISUMI Taiwan",
+      "origin": "bought"
+    },
+    {
+      "part": "Shielded 22 AWG stepper cables, 16 AWG 24 V power leads, 5 A inline fuse, and terminal blocks",
+      "maker": "Generic",
+      "part_number": "WIRING-HARNESS-24V",
+      "qty": 1,
+      "unit_price_ntd": 950,
+      "source": "Guanghua Digital Plaza, Taipei",
+      "origin": "bought"
+    }
+  ],
+  "quote": {
+    "total_ntd": 93772,
+    "parts_ntd": 69772,
+    "salvaged_parts_ntd": 2000,
+    "bought_parts_ntd": 67772,
+    "labour_hours": 40,
+    "labour_rate_ntd": 600,
+    "labour_ntd": 24000,
+    "budget_limit_ntd": 100000,
+    "breakdown": {
+      "salvaged_donor_printer_3d_broken": 2000,
+      "harmonic_reducers_csf17": 48000,
+      "electronics_drivers_switches": 3980,
+      "pneumatic_gripper_valve_frl": 5150,
+      "cnc_plates_brackets_fasteners": 10642,
+      "labour_assembly_firmware_commissioning_40h": 24000
+    }
+  }
+}
