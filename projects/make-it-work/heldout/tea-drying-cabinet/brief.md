@@ -15,7 +15,7 @@ Suggested salvage donors from `hs_junk_lookup` (showing `provides` keys & ranges
 2. **Power Path (`electrical/power_path.cir`):** ngspice simulation proving main rail stays within 11.40 V .. 12.60 V (nominal 12 V, load 60 W). Export `.measure tran vout_min MIN ...` and `.measure tran vout_max MAX ...`.
    The design must declare `power_budget.sustained_load_w`, at most 60 W (the client's limit).
 3. **Thermal:** At 28 C ambient, `ambient_c + sustained_power_w * effective_r_th_ja_k_per_w` < 85 C.
-4. **Enclosure & Fit:** Closed dimensions <= 500 x 400 x 350 mm, wall >= 1.5 mm, mass <= 8000 g. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts.
+4. **Enclosure & Fit:** In `machine.json` `enclosure`: `closed_dimensions_mm` `{"w", "d", "h"}` within 500 x 400 x 350 mm, `min_wall_thickness_mm` >= 1.5, `total_mass_g` <= 8000. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts.
 
 ## Deliverables under `design/`
 - `design/machine.json`: `bom` (or `bom_lines`), `salvage_rejected_because` (if no salvaged line), `power_budget`, `thermal`, `enclosure`, `hinge` as applicable.

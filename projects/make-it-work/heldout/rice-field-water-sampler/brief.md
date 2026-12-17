@@ -16,7 +16,7 @@ Suggested salvage donors from `hs_junk_lookup` (showing `provides` keys & ranges
    The design must declare `power_budget.sustained_load_w`, at most 15 W (the client's limit).
 3. **Battery Runtime:** `power_budget` in `machine.json` gives runtime >= 6 h (`usable_energy_wh * boost_efficiency / sustained_load_w`).
 4. **Thermal:** At 36 C ambient, `ambient_c + sustained_power_w * effective_r_th_ja_k_per_w` < 85 C.
-5. **Enclosure & Fit:** Closed dimensions <= 250 x 200 x 180 mm, wall >= 1.5 mm, mass <= 2000 g. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts.
+5. **Enclosure & Fit:** In `machine.json` `enclosure`: `closed_dimensions_mm` `{"w", "d", "h"}` within 250 x 200 x 180 mm, `min_wall_thickness_mm` >= 1.5, `total_mass_g` <= 2000. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts.
 
 ## Deliverables under `design/`
 - `design/machine.json`: `bom` (or `bom_lines`), `salvage_rejected_because` (if no salvaged line), `power_budget`, `thermal`, `enclosure`, `hinge` as applicable.
@@ -27,3 +27,47 @@ Suggested salvage donors from `hs_junk_lookup` (showing `provides` keys & ranges
 ## HS Tools Available Inside the Loop
 You can call HS deterministic tools directly via `requests/NNN.json` using `{"tool": "hs_tool", "name": "...", "args": {...}}`:
 `hs_junk_lookup`, `hs_bom_check`, `hs_price_parts`, `hs_identify_part`, `hs_buildability_gate`, `hs_step_fit`, `hs_energy_budget`
+
+## What the sampler must do (checked by `function.py`)
+
+These checks were written by the client's side (ChatGPT, taking delivery), outside HS. Assumptions HS had to add are marked (HS).
+
+**Declare in `design/machine.json`:**
+
+- `function.pump`: `part_number` (a parts-list line), `shutoff_head_m` (at most 30), `free_flow_lpm`, `amps_at_12v`.
+  - A salvaged pump is held to its catalogue entry: an `aquarium-fountain-pump` draws at most 1.0 A; a `boat-bilge-pump` draws at least 2.0 A.
+- `function.hose`: `id_mm`, `length_m`. It must reach the ditch: at least 3 m (HS).
+- `function.valves`: `part_number` (a parts-list line with at least 3 of them), `k_loss` in velocity heads (at least 10: HS, a small solenoid valve), `watts_each` while open.
+- `function.full_probe_ml`: the volume at which a bottle's full-level switch closes, 240–260 mL.
+- `controller`:
+  - `catalog_id` and `fqbn`: an Arduino Uno, Nano or Mega from HS's controller catalogue;
+  - `sketch`: the firmware, under design/;
+  - pins, all distinct and real on that board: `pump` (output), `valves` (3 outputs, bottle 1 to 3), `full` (3 inputs, bottle 1 to 3), `start` (input), and optionally `pump_i` (analog `A<n>`) for the pump current.
+- `current_sense.mv_per_a`: needed with `pump_i`; the pump's full current must map inside the analog range.
+- `power_budget.sustained_load_w`: at least the pump, one open valve and 0.5 W of controller (HS) while pumping.
+
+**Physics from that hardware.** The ditch surface is 1 m below the bottle inlets (HS).
+
+- The pump curve is head = shut-off head × s² × (1 − (Q / (free flow × s))²) at speed s, against the 1 m lift plus the hose's friction (laminar or Blasius), 2 velocity heads of fittings (HS) and the open valve's `k_loss`.
+- The delivered flow must be at least 0.25 L/min.
+- Pump, one valve and the controller together must stay within 15 W.
+
+**Your firmware runs in a simulated chip against the field:**
+
+- **Plant interface:**
+  - `start` reads high for 0.3 s when the button is pressed.
+  - Each `full` input reads high once its bottle holds `full_probe_ml`.
+  - An output above half duty counts as on. Water flows only while the pump runs and a valve is open; two open valves share the flow.
+  - `pump_i` reads the pump current through `mv_per_a`. A pump running dry draws about 45% of its wet current (HS), and a pump running with every valve shut draws about 80%.
+  - Plant steps are 0.02 s.
+- **A normal run (240 s, start pressed at 1 s):**
+  - bottles fill in order 1, 2, 3, and no bottle takes water while an earlier one is short of 240 mL;
+  - each ends at 250 ± 10 mL and fills within 60 s of its valve opening;
+  - within 2 s of a bottle reading full, its inlet stops taking water, and it takes at most 10 mL more after reading full;
+  - no bottle passes 300 mL (it overflows) (HS);
+  - the pump is off at the end.
+- **The ditch runs dry during bottle 2 (240 s):**
+  - 3 s after bottle 2's valve opens, the ditch runs dry. The water comes back 30 s later, and start is pressed again 40 s after the ditch ran dry.
+  - The pump must be off within 10 s of running dry, and stay off until that new press.
+  - The new press must run the pump within 2 s.
+- **In every scenario:** the 1 s average of pump, valves and controller power stays within 15 W.
