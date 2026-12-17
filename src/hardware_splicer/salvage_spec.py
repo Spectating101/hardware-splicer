@@ -392,7 +392,10 @@ BOUGHT_KIND_PATTERNS = {
     "battery": r"\bbatter(?:y|ies)\b|\b18650s?\b|\bli-?ion\b|\blipo\b",
     "structure": (r"\bextrusions?\b|(?<!smd )\b20[24]0\b(?! ?(?:rgb|leds?|mm ptfe))|\b4040\b|\b(?:20|40) ?x ?(?:20|40)\b"
                   r"|\b[vt]-slot\b|\balumin(?:ium|um) profiles?\b"),
-    "enclosure": r"\benclosures?\b|\bcabinets?\b|\bhousings?\b|\bchassis\b",
+    # A joint, bearing or motor housing is a machined part of a mechanism, not a box a dead device could supply.
+    "enclosure": (r"\benclosures?\b|\bcabinets?\b|\bchassis\b|(?<!joint[ -])(?<!joints[ -])(?<!bearing[ -])"
+                  r"(?<!motor[ -])(?<!reducer[ -])(?<!gear[ -])(?<!gearbox[ -])(?<!wrist[ -])(?<!elbow[ -])"
+                  r"(?<!shoulder[ -])(?<!spindle[ -])(?<!pump[ -])\bhousings?\b"),
     "heater": r"\bheaters?\b|\bhot ?plates?\b|\breflow ovens?\b|\btoasters?\b",
     "servo": r"\bservos?\b",
     "audio": r"\bspeakers?\b|\bbuzzers?\b|\bmicrophones?\b",
