@@ -9,6 +9,7 @@ No external Python deps.
 from __future__ import annotations
 
 import ctypes
+from functools import lru_cache
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -56,20 +57,27 @@ def _open_library(path: Path) -> ctypes.CDLL:
 
 
 def _load_lib() -> ctypes.CDLL:
+    # A successful handle is retained for this process. Rebuild/replacement
+    # of a loaded shared object at the same path requires a process restart.
+    # Key by resolved path so explicit overrides still take effect.
     override = os.getenv("CIRCUIT_AI_RUST_DC_LIB")
     if override:
         lib_path = Path(override)
         if not lib_path.exists():
             raise RustLibraryUnavailable(f"CIRCUIT_AI_RUST_DC_LIB not found: {lib_path}")
-        lib = _open_library(lib_path)
+        return _bind_library(str(lib_path.resolve()))
     else:
         for path in _default_lib_paths():
             if path.exists():
-                lib = _open_library(path)
-                break
+                return _bind_library(str(path.resolve()))
         else:
             raise RustLibraryUnavailable("Rust DC library not found; build `rust_physics` or set CIRCUIT_AI_RUST_DC_LIB")
 
+
+
+@lru_cache(maxsize=8)
+def _bind_library(resolved_path: str) -> ctypes.CDLL:
+    lib = _open_library(Path(resolved_path))
     try:
         fn = lib.circuit_ai_solve_dc
     except AttributeError as exc:

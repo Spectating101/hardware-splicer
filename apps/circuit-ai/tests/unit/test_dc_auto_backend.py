@@ -45,3 +45,37 @@ def test_auto_large_uses_real_native_and_matches_python():
     py,_=solve_dc_with_backend(net,backend="python")
     assert rust.node_v==pytest.approx(py.node_v,rel=1e-8,abs=1e-9)
     assert rust.resistor_i==pytest.approx(py.resistor_i,rel=1e-8,abs=1e-9)
+
+
+def test_native_binding_cached_by_resolved_path(tmp_path, monkeypatch):
+    one, two = tmp_path / "one.so", tmp_path / "two.so"
+    one.touch()
+    two.touch()
+    loads = []
+
+    class Function:
+        pass
+
+    class Library:
+        circuit_ai_solve_dc = Function()
+
+    def load(path):
+        loads.append(path)
+        return Library()
+
+    rust_dc._bind_library.cache_clear()
+    monkeypatch.setattr(rust_dc, "_open_library", load)
+    try:
+        monkeypatch.setenv("CIRCUIT_AI_RUST_DC_LIB", str(one))
+        first = rust_dc._load_lib()
+        assert rust_dc._load_lib() is first
+        monkeypatch.setenv("CIRCUIT_AI_RUST_DC_LIB", str(two))
+        assert rust_dc._load_lib() is not first
+        monkeypatch.setenv("CIRCUIT_AI_RUST_DC_LIB", str(one))
+        assert rust_dc._load_lib() is first
+        assert loads == [one, two]
+        monkeypatch.setenv("CIRCUIT_AI_RUST_DC_LIB", str(tmp_path / "missing.so"))
+        with pytest.raises(rust_dc.RustLibraryUnavailable):
+            rust_dc._load_lib()
+    finally:
+        rust_dc._bind_library.cache_clear()
