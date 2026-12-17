@@ -98,3 +98,16 @@ it("opens an exact requested part and never silently replaces an existing draft"
   expect(screen.getByLabelText("Candidate profile JSON")).toHaveValue("");
   expect(assessPartSubstitution).not.toHaveBeenCalled();
 });
+
+it.each([true,false])("falls back to a unique retained part when available (%s)",(hasUnique)=>{
+  const parts=[{part_id:"duplicate",name:"First"},{part_id:"duplicate",name:"Second"}];
+  if(hasUnique)parts.push({part_id:"unique",name:"Unique"});
+  assessPartSubstitution.mockClear();
+  render(<SubstitutionStudy projectId="p" revision={4} assembly={{parts,connections:[]}} selectedId="duplicate"/>);
+  fireEvent.click(screen.getByRole("button",{name:"Prepare substitution"}));
+  expect(screen.getByLabelText("Replace assembly part")).toHaveValue(hasUnique?"unique":"");
+  expect(screen.queryByRole("option",{name:/duplicate/})).toBeNull();
+  fireEvent.change(screen.getByLabelText("Candidate profile JSON"),{target:{value:'{"part_id":"new"}'}});
+  expect(screen.getByRole("button",{name:"Assess substitution"}).disabled).toBe(!hasUnique);
+  expect(assessPartSubstitution).not.toHaveBeenCalled();
+});
