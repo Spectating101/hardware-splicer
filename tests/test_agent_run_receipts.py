@@ -77,3 +77,53 @@ def test_corrupt_receipt_is_not_silently_upgraded(tmp_path):
     (tmp_path / "0123456789ab.json").write_text('{"state":"done"}')
     with pytest.raises(RunUnavailable):
         AgentRunReceipts(tmp_path).get("0123456789ab")
+
+
+def test_failed_initial_save_releases_claim_and_lease(tmp_path, monkeypatch):
+    job = tmp_path / "job"
+    job.mkdir()
+    store = AgentRunReceipts(tmp_path / "receipts")
+    state = record(job)
+    marker = job / ".hs-agent-run.claim"
+    lock = store.root / (state["id"] + ".lock")
+
+    def fail_save(*args, **kwargs):
+        assert marker.is_file()
+        assert lock.is_file()
+        raise OSError("injected receipt write failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(store, "save", fail_save)
+        with pytest.raises(OSError, match="injected receipt write failure"):
+            store.begin(state)
+
+    assert not marker.exists()
+    assert not lock.exists()
+    assert not (store.root / (state["id"] + ".json")).exists()
+    lease = store.begin(record(job))
+    try:
+        assert store.get(state["id"])["state"] == "running"
+    finally:
+        os.close(lease)
+
+
+def test_run_id_collision_preserves_existing_run_and_releases_new_claim(tmp_path):
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    store = AgentRunReceipts(tmp_path / "receipts")
+    state = record(first)
+    lease = store.begin(state)
+    try:
+        lock = store.root / (state["id"] + ".lock")
+        inode = lock.stat().st_ino
+        with pytest.raises(FileExistsError):
+            store.begin(record(second))
+        assert not (second / ".hs-agent-run.claim").exists()
+        assert lock.stat().st_ino == inode
+        assert store.get(state["id"])["job_dir"] == str(first)
+        next_lease = store.begin(record(second, "abcdef012345"))
+        os.close(next_lease)
+    finally:
+        os.close(lease)

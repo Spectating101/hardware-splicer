@@ -49,21 +49,31 @@ class AgentRunReceipts:
         except FileExistsError as exc:
             raise RunConflict("This trial has already been launched; prepare a fresh trial.") from exc
         fd = None
+        lock_created = False
+        published = False
         try:
             with os.fdopen(claim, "w") as stream:
                 stream.write(state["id"] + "\n")
                 stream.flush()
                 os.fsync(stream.fileno())
             fd = os.open(self._path(state["id"], ".lock"), os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            lock_created = True
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             self.save(state, exclusive=True)
+            published = True
             return fd
         except BaseException:
-            if fd is not None:
-                os.close(fd)
-            # No worker has started. A published receipt, if any, remains inspectable.
-            if not self._path(state["id"]).exists():
-                marker.unlink(missing_ok=True)
+            # Only remove a lease we created. Another run may already own this ID.
+            try:
+                if lock_created and not published:
+                    self._path(state["id"], ".lock").unlink(missing_ok=True)
+            finally:
+                try:
+                    if fd is not None:
+                        os.close(fd)
+                finally:
+                    if not published:
+                        marker.unlink(missing_ok=True)
             raise
 
     def save(self, state, *, exclusive=False):
