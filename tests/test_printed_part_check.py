@@ -108,3 +108,44 @@ def test_a_given_build_direction_is_checked_as_given(monkeypatch, tmp_path):
                                             "profiles": ["default"]})
     assert all(c["as_printed"]["up"] == "-x" for c in calls[1:]) and "up" not in calls[0]
     assert env["result"]["direction"]["note"].startswith("print -x up as given: factor of safety 1.6 solid")
+
+
+def test_prepare_step_reports_a_sliver_face_for_real(tmp_path):
+    import subprocess
+
+    import pytest
+
+    from hardware_splicer import cad_prepare
+    from hardware_splicer.integrations.mesh2cad import cad_python
+
+    py = cad_python()
+    if py is None:
+        pytest.skip("no CAD interpreter")
+    src = tmp_path / "ledge.step"
+    # a 42 mm wall and a 41.8 mm wall behind it: a 0.1 mm ledge on each side, the round-3 carriage's defect
+    subprocess.run([str(py), "-c", "import cadquery as cq, sys; a = cq.Workplane().box(10, 42, 30, centered=(False, True, False));"
+                    " b = cq.Workplane().box(10, 41.8, 30, centered=(False, True, False)).translate((10, 0, 0));"
+                    " cq.exporters.export(a.union(b), sys.argv[1])", str(src)], check=True)
+    out = cad_prepare.prepare_step(src, tmp_path / "out")
+    widths = sorted(s["width_mm"] for s in out["after"]["slivers"])
+    assert len(widths) == 2 and widths[0] == pytest.approx(0.1, abs=0.01)
+    plain = tmp_path / "plain.step"
+    subprocess.run([str(py), "-c", "import cadquery as cq, sys; cq.exporters.export(cq.Workplane().box(20, 20, 4)"
+                    ".faces('>Z').workplane().hole(1.5), sys.argv[1])", str(plain)], check=True)
+    assert cad_prepare.prepare_step(plain, tmp_path / "out2")["after"]["slivers"] == []
+
+
+def test_a_mesh_that_runs_out_of_memory_names_the_sliver(monkeypatch, tmp_path):
+    from hardware_splicer import cad_prepare
+
+    step, _ = _setup(monkeypatch, tmp_path, {"15%2": 2.4, "15%4": 2.6, "30%4": 3.0})
+    monkeypatch.setattr(cad_prepare, "prepare_step", lambda path, out_dir, **kw: {
+        "step": tmp_path / "p.step", "stl": tmp_path / "p.stl", "before": {"faces": 97},
+        "after": {"faces": 89, "valid": True, "solids": 1, "small_cylinder_faces_removed": 0,
+                  "slivers": [{"width_mm": 0.1, "near_mm": [[36, 20.9, 32], [36, 21, 62]]}]}})
+    monkeypatch.setattr(tb, "_stall_case", lambda args, step_path, on_progress=None: (
+        None, ["solve.static failed: limit reached"], "solve.static failed: limit reached"))
+    env = tb.call("hs_printed_part_check", {"step": str(step), "axis_mm": [0, 0, 0], "force_n": [1, 0, 0], "prepare": True})
+    assert not env["ok"]
+    assert "1 face(s) under 0.3 mm wide (narrowest 0.1 mm" in env["summary"]
+    assert any("sliver" in p for p in env["problems"])

@@ -19,6 +19,7 @@ import cadquery as cq
 from OCP.ShapeFix import ShapeFix_Shape
 from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
 src, out_step, out_stl, below = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4])
+SLIVER_MM = 0.3
 s = cq.importers.importStep(src).val()
 before = {"faces": len(s.Faces()), "volume_cm3": round(s.Volume() / 1000, 4), "valid": s.isValid()}
 fix = ShapeFix_Shape(s.wrapped); fix.Perform()
@@ -43,8 +44,19 @@ if below > 0:
         d = BRepAlgoAPI_Defeaturing(); d.SetShape(t.wrapped); d.AddFacesToRemove(lst); d.Build()
         if d.IsDone():
             t, filled = cq.Shape.cast(d.Shape()), len(small)
+# A face narrower than SLIVER_MM (a 0.1 mm ledge where two boxes nearly line up) forces elements that small around it,
+# so the mesh, and the solver's memory, grow without anything physical to show for it. Width = 2 * area / perimeter
+# (exact for a long thin strip). Reported, not removed: the part's author decides which face was meant.
+slivers = []
+for f in t.Faces():
+    perimeter = sum(e.Length() for e in f.Edges())
+    width = 2 * f.Area() / perimeter if perimeter > 0 else 0.0
+    if 0 < width < SLIVER_MM:
+        b = f.BoundingBox()
+        slivers.append({"width_mm": round(width, 3), "near_mm": [[round(b.xmin, 2), round(b.ymin, 2), round(b.zmin, 2)],
+                                                                 [round(b.xmax, 2), round(b.ymax, 2), round(b.zmax, 2)]]})
 after = {"faces": len(t.Faces()), "volume_cm3": round(t.Volume() / 1000, 4), "valid": t.isValid(), "solids": len(t.Solids()),
-         "small_cylinder_faces_removed": filled}
+         "small_cylinder_faces_removed": filled, "slivers": slivers}
 cq.exporters.export(cq.Workplane().add(t), out_step)
 cq.exporters.export(t, out_stl, tolerance=0.02, angularTolerance=0.1)
 print(json.dumps({"before": before, "after": after}))
@@ -55,7 +67,8 @@ def prepare_step(step: Path | str, out_dir: Path | str, *, fill_holes_below_mm: 
                  timeout_s: int = 600) -> dict[str, Any]:
     """Heal ``step`` (and fill holes of radius <= ``fill_holes_below_mm``); write a STEP and an STL in ``out_dir``.
 
-    Returns {step, stl, before, after}: face counts and volumes, so a change in volume from filled holes shows."""
+    Returns {step, stl, before, after}: face counts and volumes, so a change in volume from filled holes shows, and
+    ``after['slivers']``: faces under 0.3 mm wide, which make a fine mesh run out of solver memory."""
     from .integrations.mesh2cad import cad_python
 
     py = cad_python()

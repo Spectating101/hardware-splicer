@@ -522,6 +522,12 @@ def _step_fit(args, project):
     s = res["summary"]
     overlaps = [p for p in (res.get("fit") or {}).get("pairs", []) if p.get("kind") == "overlap"]
     problems = [f"{p['a']} overlaps {p['b']} by {p.get('overlap_mm3')} mm3" for p in overlaps]
+    for gap in (res.get("fit") or {}).get("not_computed", []):
+        if gap.get("what") == "knife edge":
+            problems.append(f"{gap['parts'][0]} has a knife edge near {gap.get('near_mm')} mm: {gap['why']}")
+        elif gap.get("what") == "overlap volume":
+            problems.append(f"overlaps not measured for {', '.join(gap['parts'])}: {gap['why']} "
+                            "(a part touching only these can show as loose)")
     return _envelope(True, f"{s['parts']} parts, {s['overlaps']} overlaps, {s['tight']} tight gaps, {s['loose']} loose parts, size {s.get('size_mm')} mm",
                      res, problems=problems, boundary=res["claim_boundary"])
 
@@ -550,6 +556,45 @@ def _fet_switching_loss(args, _project):
                                       f_khz=float(args["f_khz"]), vout_v=args.get("vout_v"), ambient_c=float(args.get("ambient_c", 40)))
     problems = [res["message"]] + res["notes"] if res["verdict"] != "ok" else []
     return _envelope(res["verdict"] == "ok", res["message"], res, problems=problems, boundary=res["claim_boundary"])
+
+
+def _firmware_compile(args, project):
+    from . import firmware_compile
+    base = project.root if project else REPO
+    res = firmware_compile.compile_sketch(_resolve_in(args["sketch"], base), str(args["fqbn"]))
+    if res.get("compiled"):
+        summary = f"compiles for {res['fqbn']}" + (f": flash {res['flash_share']:.0%}, RAM {res['ram_share']:.0%}" if "flash_share" in res and "ram_share" in res else "")
+    else:
+        summary = res["problems"][0]
+    return _envelope(res["ok"], summary, res, problems=res["problems"] + res.get("warnings", []),
+                     boundary=res.get("claim_boundary", "Compile only."))
+
+
+def _firmware_sim(args, project):
+    from . import firmware_sim
+    base = project.root if project else REPO
+    res = firmware_sim.simulate(args, base)
+    if "checks" in res:
+        passed = sum(1 for r in res["checks"] if r["ok"])
+        summary = f"ran {res['seconds']:g} s on a simulated {res['mcu']}: {passed} of {len(res['checks'])} checks pass"
+    else:
+        summary = res["problems"][0]
+    return _envelope(res["ok"], summary, res, problems=res["problems"],
+                     boundary=res.get("claim_boundary", "Simulated chip only."))
+
+
+def _linear_axis(args, _project):
+    from . import linear_axis
+    try:
+        res = linear_axis.size(args)
+    except (KeyError, ValueError) as exc:
+        msg = f"linear axis spec: {exc}"
+        return _envelope(False, msg, {"error": msg}, problems=[msg])
+    summary = (f"{res['travel_per_step_um']:g} um a step, {res['force_at_full_current_n']:g} N at full current"
+               + (f", {res['volume_per_step_nl']:g} nL a step" if "volume_per_step_nl" in res else "")
+               + (f"; stall limit needs {res['force_limit']['driver_current_a']:g} A" if "force_limit" in res else ""))
+    return _envelope(res["ok"], summary, res, problems=res["problems"] + res["warnings"],
+                     boundary="First-order power-screw and stepper model; friction and torque curve are inputs, not measured.")
 
 
 def _prism_route_metrics(args, project):
@@ -1485,8 +1530,14 @@ def _printed_part_check(args, project):
         if sink:
             sink({"event": "case_done", "index": 1, "of": stages, "case": "solid model, every build direction",
                   "factor_of_safety": solid.get("factor_of_safety") if solid else None})
+        slivers = ((prepared or {}).get("after") or {}).get("slivers") or []
+        sliver_note = (f"{len(slivers)} face(s) under 0.3 mm wide (narrowest {min(x['width_mm'] for x in slivers)} mm, near "
+                       f"{slivers[0]['near_mm']} mm): a sliver forces a mesh that fine around it; line the faces up or "
+                       "separate them") if slivers else None
         if solid is None:
-            return _envelope(False, solid_summary, {"error": solid_summary}, problems=solid_problems, boundary=PRINTED_PART_BOUNDARY)
+            problems = list(solid_problems) + ([sliver_note] if sliver_note else [])
+            return _envelope(False, solid_summary + (f"; {sliver_note}" if sliver_note else ""),
+                             {"error": solid_summary, "slivers": slivers}, problems=problems, boundary=PRINTED_PART_BOUNDARY)
 
         def slice_all(_fwd):
             return prusaslicer.slice_directions(stl, fill_density=PRINT_PROFILES[names[0]]["fill_density"],
@@ -1513,7 +1564,7 @@ def _printed_part_check(args, project):
                                             "flags": solid_problems},
                                   "direction": {k: direction[k] for k in direction if k != "choice"} | {"choice": direction["choice"]},
                                   "profiles": [], "min_safety_factor": min_fos, "load_scale": args.get("load_scale", 1.0)}
-        problems: list[str] = []
+        problems: list[str] = [sliver_note] if sliver_note else []
         if direction["choice"] is None:
             problems.append(f"even as a solid part, {direction['note']}")
             return _envelope(False, f"does not hold even as a solid part: {direction['note']}", result, problems=problems,
@@ -2068,6 +2119,25 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "chart fit): temperature rise per net, and the width that keeps it under max_rise_c (default 20 C).",
              _obj({"pcb": {"type": "string"}, "net_currents_a": {"type": "object"}, "max_rise_c": {"type": "number"},
                    "copper_um": {"type": "number"}}, ["pcb", "net_currents_a"]), _trace_current),
+    ToolSpec("hs_firmware_compile", "Compile an Arduino sketch with arduino-cli for a board (fqbn, e.g. arduino:avr:uno): "
+             "whether it builds, its errors, flash and RAM use. Installs nothing; names a missing core or library. "
+             "Needs HARDWARE_SPLICER_ARDUINO_CLI or arduino-cli in HARDWARE_SPLICER_TOOLS_DIR.",
+             _obj({"sketch": {"type": "string"}, "fqbn": {"type": "string"}}, ["sketch", "fqbn"]), _firmware_compile),
+    ToolSpec("hs_firmware_sim", "Run an Arduino AVR sketch in simavr: type serial commands at set times (script "
+             "[[t_s, line]]), record pins (name: 'D2'), and check step rates, edge counts, levels and replies (expect) "
+             "and minimum pulse widths (min_high_us). Needs arduino-cli and the simavr step harness.",
+             _obj({"sketch": {"type": "string"}, "fqbn": {"type": "string"}, "seconds": {"type": "number"},
+                   "script": {"type": "array"}, "pins": {"type": "object"}, "expect": {"type": "array"},
+                   "min_high_us": {"type": "object"}, "mcu": {"type": "string"}, "hz": {"type": "integer"}},
+                  ["sketch", "fqbn", "pins"]), _firmware_sim),
+    ToolSpec("hs_linear_axis", "Size a stepper-driven linear axis (lead screw or belt): screw efficiency and self-locking, "
+             "travel and volume per microstep, force at full current, the driver current that stalls at a force limit "
+             "(flags a limit that rests on the current setting alone), and top speed with the torque left there.",
+             _obj({"transmission": {"type": "object"}, "motor": {"type": "object"}, "microsteps": {"type": "integer"},
+                   "driver_current_a": {"type": "number"}, "supply_v": {"type": "number"}, "max_step_rate_hz": {"type": "number"},
+                   "force_limit_n": {"type": "number"}, "working_force_n": {"type": "number"}, "bore_mm": {"type": "number"},
+                   "piston_area_mm2": {"type": "number"}, "required_speed_mm_s": {"type": "number"}},
+                  ["transmission", "motor"]), _linear_axis),
     ToolSpec("hs_fet_switching_loss", "Estimate a hard-switched power MOSFET's transition and conduction loss and junction "
              "temperature from datasheet figures: fet {qgd_nc, qgs_nc, ciss_pf, rds_on_mohm, rth_ja_c_w, tj_max_c}, driver "
              "{drive_current_a} or {rated_time_ns, rated_load_pf, swing_v}. First-order; flags a part within 25 C of its limit.",

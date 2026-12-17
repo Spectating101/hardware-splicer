@@ -201,6 +201,21 @@ def analyse(glb: Path, parts_path: Path, near: float = NEAR_MM) -> dict:
     if open_parts:
         result["not_computed"].append({"what": "overlap volume", "parts": open_parts,
                                        "why": "open mesh (not a closed solid), so it has no volume"})
+        # A mesh with no boundary edge can still fail the closed test when an edge is shared by more than two faces:
+        # two regions of the body meet only along a line (a knife edge with no material). Name it; a CAD kernel may
+        # still call such a solid valid, and a printer cannot make it.
+        for b in bodies:
+            if b["solid"]:
+                continue
+            counts = np.unique(b["mesh"].edges_sorted, axis=0, return_counts=True)
+            shared = counts[0][counts[1] > 2]
+            if len(counts[1]) and not np.any(counts[1] == 1) and len(shared):
+                pts = b["mesh"].vertices[shared.ravel()]
+                result["not_computed"].append({
+                    "what": "knife edge", "parts": [b["part"]["part_id"]],
+                    "why": f"{len(shared)} mesh edges are shared by more than two faces: two regions of the body meet "
+                           "only along a line, with no material between them (a zero-thickness joint)",
+                    "near_mm": [[round(float(v), 1) for v in pts.min(axis=0)], [round(float(v), 1) for v in pts.max(axis=0)]]})
     manifold_available = True
     try:
         import manifold3d  # noqa: F401
@@ -237,8 +252,28 @@ def analyse(glb: Path, parts_path: Path, near: float = NEAR_MM) -> dict:
     # A part that touches nothing is held by nothing in the model (Replicator's "floating" check): a gusset 3 mm short of
     # its plate, a board off its standoffs. A fastener left out of the model, or a part meant to be loose, shows here too.
     held = {name for row in result["pairs"] if row["kind"] in ("overlap", "touching") for name in (row["a"], row["b"])}
-    result["loose_parts"] = sorted({b["part"]["part_id"] for b in bodies} - held) if len(bodies) > 1 else []
+    loose = sorted({b["part"]["part_id"] for b in bodies} - held) if len(bodies) > 1 else []
+    # A screw or pin modelled as a bare shank in a clearance hole touches nothing, yet it is not floating: it passes
+    # through the part around it. A loose part with a tight gap to a body that encloses most of its bounding box is
+    # reported as seated in a clearance hole instead (held once its head or nut is modelled).
+    bounds = {b["part"]["part_id"]: b["bounds"] for b in bodies}
+    seated = []
+    for name in loose:
+        lo, hi = np.array(bounds[name][0]), np.array(bounds[name][1])
+        own = float(np.prod(np.maximum(hi - lo, 1e-9)))
+        for row in result["pairs"]:
+            if row["kind"] != "tight" or name not in (row["a"], row["b"]):
+                continue
+            other = row["b"] if row["a"] == name else row["a"]
+            olo, ohi = np.array(bounds[other][0]), np.array(bounds[other][1])
+            inside = float(np.prod(np.maximum(np.minimum(hi, ohi) - np.maximum(lo, olo), 0.0)))
+            if inside >= 0.5 * own:
+                seated.append({"part": name, "in": other, "gap_mm": row["gap_mm"]})
+                break
+    result["seated_in_clearance"] = seated
+    result["loose_parts"] = [name for name in loose if name not in {s["part"] for s in seated}]
     result["counts"]["loose"] = len(result["loose_parts"])
+    result["counts"]["seated_in_clearance"] = len(seated)
     return result
 
 

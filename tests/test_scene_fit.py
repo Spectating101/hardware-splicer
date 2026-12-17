@@ -150,3 +150,57 @@ def test_parts_that_touch_nothing_are_listed_as_loose(measured):
     """Replicator's floating-part check: 'gap' sits 0.5 mm off A and 'far' is 50 mm away; the rest touch or overlap."""
     _, report = measured
     assert report["loose_parts"] == ["far", "gap"] and report["counts"]["loose"] == 2
+
+
+KNIFE = r"""
+import json, sys, trimesh
+out = sys.argv[1]
+a = trimesh.creation.box(extents=[10, 10, 10]); a.apply_translation([5, 5, 5])
+b = trimesh.creation.box(extents=[10, 10, 10]); b.apply_translation([15, 15, 5])
+body = trimesh.util.concatenate([a, b])  # two cubes meeting only along the line x = y = 10
+scene = trimesh.Scene(); scene.add_geometry(body, node_name="K", geom_name="K")
+open(out + "/model.glb", "wb").write(scene.export(file_type="glb"))
+json.dump({"schema_version": "hardware_splicer.parts_sidecar.v1", "glb_scale_to_mm": 1,
+           "parts": [{"node_name": "K", "part_id": "k", "label": "K", "geometry_basis": "custom"}]}, open(out + "/parts.json", "w"))
+"""
+
+
+def test_a_body_whose_halves_meet_only_along_a_line_is_named_a_knife_edge(tmp_path):
+    python = _native_ready()
+    if python is None:
+        pytest.skip("native CAD interpreter lacks trimesh, scipy or manifold3d")
+    subprocess.run([python, "-c", KNIFE, str(tmp_path)], check=True)
+    done = subprocess.run([python, "-I", scene_fit.__file__, "--glb", str(tmp_path / "model.glb"),
+                           "--parts", str(tmp_path / "parts.json")], capture_output=True, text=True, check=True)
+    knife = [g for g in json.loads(done.stdout)["not_computed"] if g["what"] == "knife edge"]
+    assert knife and knife[0]["parts"] == ["k"]
+    (lo, hi) = knife[0]["near_mm"]
+    assert lo[0] == hi[0] == 10 and lo[1] == hi[1] == 10
+
+
+PIN = r"""
+import json, sys, trimesh
+out = sys.argv[1]
+plate = trimesh.creation.box(extents=[20, 20, 6])
+hole = trimesh.creation.cylinder(radius=1.7, height=10, sections=64)
+plate = plate.difference(hole, engine="manifold")
+pin = trimesh.creation.cylinder(radius=1.45, height=4, sections=64)  # a bare M3 shank, 0.25 mm clear, inside the plate
+scene = trimesh.Scene()
+scene.add_geometry(plate, node_name="PLATE", geom_name="PLATE"); scene.add_geometry(pin, node_name="PIN", geom_name="PIN")
+open(out + "/model.glb", "wb").write(scene.export(file_type="glb"))
+json.dump({"schema_version": "hardware_splicer.parts_sidecar.v1", "glb_scale_to_mm": 1,
+           "parts": [{"node_name": n, "part_id": n.lower(), "label": n, "geometry_basis": "custom"} for n in ("PLATE", "PIN")]},
+          open(out + "/parts.json", "w"))
+"""
+
+
+def test_a_bare_shank_in_a_clearance_hole_is_seated_not_loose(tmp_path):
+    python = _native_ready()
+    if python is None:
+        pytest.skip("native CAD interpreter lacks trimesh, scipy or manifold3d")
+    subprocess.run([python, "-c", PIN, str(tmp_path)], check=True)
+    done = subprocess.run([python, "-I", scene_fit.__file__, "--glb", str(tmp_path / "model.glb"),
+                           "--parts", str(tmp_path / "parts.json")], capture_output=True, text=True, check=True)
+    report = json.loads(done.stdout)
+    assert "pin" not in report["loose_parts"]
+    assert report["seated_in_clearance"][0]["part"] == "pin" and report["seated_in_clearance"][0]["in"] == "plate"

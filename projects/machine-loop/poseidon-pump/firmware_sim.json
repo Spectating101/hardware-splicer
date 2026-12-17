@@ -1,0 +1,22 @@
+{
+  "sketch": "design/firmware/pump/pump.ino",
+  "fqbn": "arduino:avr:uno",
+  "seconds": 7.2,
+  "script": [[0.30, "PING"], [0.40, "SET_SYRINGE 0 4.78"], [0.45, "SET_SYRINGE 1 26.7"], [0.50, "SET_SYRINGE 2 26.7"],
+             [0.55, "SET_MICROSTEP 2 4"], [0.60, "RUN 0 10 INFUSE 0.002"], [0.65, "RUN 1 60 WITHDRAW 0"],
+             [0.70, "RUN 2 24000 INFUSE 0"], [2.50, "STOP 2"], [3.00, "GRADIENT 0 5 50 4 INFUSE 0"], [3.05, "STOP 1"]],
+  "pins": {"step0": "D2", "step1": "D3", "step2": "D4", "dir0": "D5", "dir1": "D6", "dir2": "D7", "en": "B0"},
+  "expect": [
+    {"uart_contains": "OK PONG"},
+    {"pin": "en", "at_s": 0.2, "level": 0, "why": "drivers held enabled from boot so the screw cannot back-drive"},
+    {"pin": "step0", "from_s": 0.6, "to_s": 2.9, "rises": 178, "why": "2 uL of a 1 mL syringe (4.78 mm bore, 0.625 um a step)"},
+    {"pin": "step1", "from_s": 0.8, "to_s": 2.8, "rate_hz": 47.63, "tolerance": 0.01, "why": "60 mL/h withdraw, 60 mL syringe, 1/32"},
+    {"pin": "dir1", "at_s": 1.0, "level": 0, "why": "withdraw"},
+    {"pin": "step2", "from_s": 1.0, "to_s": 2.4, "rate_hz": 2381.4, "tolerance": 0.01, "why": "400 mL/min, 60 mL syringe, 1/4"},
+    {"pin": "step2", "from_s": 2.6, "to_s": 7.2, "rises": 0, "why": "STOP 2"},
+    {"pin": "step1", "from_s": 3.2, "to_s": 7.2, "rises": 0, "why": "STOP 1 while channel 0 runs a gradient"},
+    {"pin": "step0", "from_s": 3.5, "to_s": 4.5, "rate_hz": 402.4, "tolerance": 0.03, "why": "gradient 5 to 50 mL/h over 4 s from 3.0 s: at 1 s it is 16.25 mL/h = 402.4 steps/s"},
+    {"pin": "step0", "from_s": 5.5, "to_s": 6.5, "rate_hz": 959.7, "tolerance": 0.03, "why": "at 3 s into the gradient it is 38.75 mL/h = 959.7 steps/s"}
+  ],
+  "min_high_us": {"step0": 1.9, "step2": 1.9}
+}

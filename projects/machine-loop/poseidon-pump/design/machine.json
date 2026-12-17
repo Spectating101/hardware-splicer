@@ -1,0 +1,672 @@
+{
+  "name": "Poseidon 3-Channel Laboratory Syringe Pump",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Precision sufficient for monodisperse droplet-generation microfluidics around 1 mL/hr, comparable to commercial laboratory syringe pumps.",
+      "how_met": "1.8 deg NEMA 17 stepper motors driving 2-start T8x4 (4 mm/rev) precision lead screws through zero-axial-play 608ZZ thrust bearings, 1/32 DRV8825 microstepping (6400 steps/rev, 0.625 um/step), and a 25 kHz Timer1 DDS step generator (5.8 uHz frequency resolution).",
+      "numbers": {
+        "linear_travel_per_step_1_32_um": 0.625,
+        "volume_per_step_1ml_nl": 11.22,
+        "volume_per_step_3ml_nl": 36.81,
+        "volume_per_step_5ml_nl": 71.39,
+        "volume_per_step_10ml_nl": 103.21,
+        "volume_per_step_20ml_nl": 179.64,
+        "volume_per_step_30ml_nl": 231.15,
+        "volume_per_step_60ml_nl": 349.94,
+        "step_rate_1ml_hr_in_1ml_hz": 24.77
+      }
+    },
+    {
+      "id": "R2",
+      "text": "Flow range from a few hundred microlitres per hour up to several hundred millilitres per minute across 1-60 mL syringes (hardware setting change between extremes allowed).",
+      "how_met": "Changing CNC Shield V3 microstepping jumpers from 1/32 (microfluidic mode: 0.1-60 mL/hr) to 1/4 (high-flow mode: up to 400 mL/min in a 60 mL syringe at 178.6 RPM) shifts the dynamic range cleanly without altering mechanics or wiring.",
+      "numbers": {
+        "min_flow_1ml_1_32_ul_hr": 200.0,
+        "min_step_rate_200ul_hr_hz": 4.95,
+        "max_flow_60ml_1_4_ml_min": 400.0,
+        "max_step_rate_400ml_min_hz": 2381.4,
+        "dynamic_range_ratio": 120000.0
+      }
+    },
+    {
+      "id": "R3",
+      "text": "Supports standard disposable laboratory syringes from 1 mL up to 60 mL.",
+      "how_met": "90-degree V-cradle on front_block and matching wide/tall plunger capture slot with inverted-V sliding clamp (plunger_clamp) on carriage self-center all BD Luer-Lok / Plastipak barrels (6.7-29.8 mm OD) and stems (4.5-20 mm) with 14 mm minimum flange spacing and 185 mm usable stroke (107.2 mm required for 60 mL).",
+      "numbers": {
+        "supported_sizes_ml": [1, 3, 5, 10, 20, 30, 60],
+        "id_range_mm": [4.78, 26.70],
+        "usable_stroke_mm": 185.0,
+        "required_60ml_stroke_mm": 107.2
+      }
+    },
+    {
+      "id": "R4",
+      "text": "At least three independent pump channels with separate flow rate, direction, and volume.",
+      "how_met": "Three physically separate modular pump units wired to the X, Y, and Z channels of one Arduino Uno + CNC Shield V3 running a 25 kHz Timer1 3-channel 32-bit DDS phase-accumulator ISR.",
+      "numbers": {
+        "channels": 3,
+        "isr_frequency_hz": 25000,
+        "max_step_rate_per_channel_hz": 12000
+      }
+    },
+    {
+      "id": "R5",
+      "text": "Bidirectional pumping (infuse and withdraw) on every channel.",
+      "how_met": "Bi-directional DIR signals in firmware, dual-opposed 608ZZ thrust bearings with 8 mm shaft collars capturing both -X (infuse) and +X (withdraw) lead-screw thrust, and a bolted front cheek + sliding plunger_clamp capturing the syringe plunger flange in both directions.",
+      "numbers": {
+        "directions": ["INFUSE", "WITHDRAW"],
+        "bi_directional_thrust_capacity_n": 75.8
+      }
+    },
+    {
+      "id": "R6",
+      "text": "USB control from Windows, Mac, Linux, or Raspberry Pi with syringe selection, direction, volume, and time-varying gradients.",
+      "how_met": "Standard CH340/ATmega328P USB-serial link at 115200 baud with a documented ASCII protocol and Python 3 host tool/module (host/pump_host.py) supporting constant flow and linear flow-rate gradients.",
+      "numbers": {
+        "baud_rate": 115200,
+        "gradient_update_period_ms": 10
+      }
+    },
+    {
+      "id": "R7",
+      "text": "Clogged-line stall safety at about 4 MPa in a 1 mL syringe without breaking the pump or bursting the syringe.",
+      "how_met": "The 4 MPa stall limit relies solely on setting the DRV8825 Vref potentiometer to 0.29 V (0.58 A peak phase current on 0.100 ohm sense resistors), limiting motor dynamic stall torque to 0.0965 N.m and lead-screw thrust to 75.8 N (~71.8 N fluid force + ~4 N seal friction = 4.00 MPa in a 4.78 mm ID 1 mL syringe), below PLA structural failure and syringe burst pressure. Because full motor current would produce over 3x-4x that force (222.1 N dynamic / 314.2 N holding at 0.40 N.m) with no separate mechanical clutch or relief valve, each channel's actual stall pressure must be verified with the dead-end pressure gauge stall test during commissioning.",
+      "numbers": {
+        "target_stall_pressure_mpa": 4.0,
+        "fluid_force_at_4mpa_1ml_n": 71.78,
+        "drive_stall_force_n": 75.8,
+        "vref_setting_v": 0.29,
+        "driver_peak_current_a": 0.58
+      }
+    },
+    {
+      "id": "R8",
+      "text": "High mechanical rigidity so frame and guides do not deflect under drive load.",
+      "how_met": "rear_block and front_block bolt with 8x M5 T-nuts to a 400 mm 2040 aluminum extrusion base, coupled with twin 8 mm hardened steel rods 34 mm above the extrusion to form a rigid composite beam with 3.0 um mid-span deflection at full stall load.",
+      "numbers": {
+        "truss_flexural_rigidity_nm2": 12163.0,
+        "midspan_deflection_at_stall_um": 3.0,
+        "lm8uu_static_safety_factor": 6.0
+      }
+    }
+  ],
+  "architecture": {
+    "actuator": "NEMA 17 bipolar stepper motor (17HS4401, 1.8 deg/step, 0.40 N.m, 1.7 A) chosen over DC gearmotors (requires encoder feedback and PID tuning) and 28BYJ-48 motors (excessive backlash and insufficient torque for high flow).",
+    "transmission": "T8x4 trapezoidal stainless lead screw (4 mm/rev, 2-start) with flanged brass nut, coupled via 5-to-8 mm flexible coupler and axial 608ZZ thrust bearings; chosen over T8x8 (halves resolution) and T8x2 (would require very low current <0.38 A to stall at 4 MPa, degrading microstepping and high-flow torque margin). Note: T8x4 (10.31 deg lead angle > 8.83 deg friction angle) is not self-locking, so firmware keeps stepper drivers enabled with holding current whenever a syringe is loaded.",
+    "guides": "Twin 8 mm x 300 mm hardened chromed steel smooth rods spaced 50 mm apart with LM8UU linear ball bearings in the carriage; chosen over MGN12 rails (higher cost and harder to align on printed brackets) and printed-only sliding bushings (higher friction and stick-slip).",
+    "frame": "2040 V-slot/T-slot aluminum extrusion (400 mm) tied to PLA printed end bulkheads with M5 T-nuts and twin 8 mm steel rods; chosen over all-PLA frames (which creep and bow under 75 N offset bending) and custom machined aluminum plates (violates budget and tooling constraints).",
+    "syringe_retention": "90-degree front V-cradle with top V-clamp bar (syringe_clamp) plus carriage plunger-flange U-slot with sliding inverted-V retainer (plunger_clamp) clamped by M4x60 bolts and wingnuts; tool-free swap for 1-60 mL syringes without loose adapter inserts.",
+    "controller": "Arduino Uno R3 compatible (ATmega328P) + CNC Shield V3; chosen over custom PCBs (prohibited by brief) and loose breadboard jumper wiring (error-prone and unreliable in lab use).",
+    "motor_driver": "3x DRV8825 StepStick carrier boards (0.100 ohm sense resistors, up to 1/32 microstepping); chosen over A4988 (limited to 1/16 microstepping) and TMC2208 UART (requires soldering/extra wiring for jumper-less microstep switching).",
+    "power": "Shared 12 V 5 A (60 W) DC brick feeding the CNC Shield V3 motor bus via barrel-to-screw-terminal adapter, while Arduino Uno logic is powered cleanly over USB 5 V.",
+    "host_link": "USB-Serial at 115200 baud using CH340/ATmega328P CDC serial supported natively across Windows, macOS, Linux, and Raspberry Pi, driven by host/pump_host.py."
+  },
+  "calculations": [
+    {
+      "name": "syringe_id_1ml",
+      "formula": "BD Luer-Lok 1 mL nominal barrel inner diameter (ref 309628)",
+      "inputs": {"nominal_volume_ml": 1},
+      "result": 4.78,
+      "unit": "mm"
+    },
+    {
+      "name": "syringe_id_3ml",
+      "formula": "BD Luer-Lok 3 mL nominal barrel inner diameter (ref 309657)",
+      "inputs": {"nominal_volume_ml": 3},
+      "result": 8.66,
+      "unit": "mm"
+    },
+    {
+      "name": "syringe_id_5ml",
+      "formula": "BD Luer-Lok 5 mL nominal barrel inner diameter (ref 309646)",
+      "inputs": {"nominal_volume_ml": 5},
+      "result": 12.06,
+      "unit": "mm"
+    },
+    {
+      "name": "syringe_id_10ml",
+      "formula": "BD Luer-Lok 10 mL nominal barrel inner diameter (ref 309604)",
+      "inputs": {"nominal_volume_ml": 10},
+      "result": 14.50,
+      "unit": "mm"
+    },
+    {
+      "name": "syringe_id_20ml",
+      "formula": "BD Luer-Lok 20 mL nominal barrel inner diameter (ref 302830)",
+      "inputs": {"nominal_volume_ml": 20},
+      "result": 19.13,
+      "unit": "mm"
+    },
+    {
+      "name": "syringe_id_30ml",
+      "formula": "BD Luer-Lok 30 mL nominal barrel inner diameter (ref 302832)",
+      "inputs": {"nominal_volume_ml": 30},
+      "result": 21.70,
+      "unit": "mm"
+    },
+    {
+      "name": "syringe_id_60ml",
+      "formula": "BD Luer-Lok 60 mL nominal barrel inner diameter (ref 309653)",
+      "inputs": {"nominal_volume_ml": 60},
+      "result": 26.70,
+      "unit": "mm"
+    },
+    {
+      "name": "linear_travel_per_step_microfluidic_1_32",
+      "formula": "lead_mm_per_rev / (full_steps_per_rev * microstep_factor)",
+      "inputs": {"lead_mm_per_rev": 4.0, "full_steps_per_rev": 200, "microstep_factor": 32},
+      "result": 0.000625,
+      "unit": "mm/step"
+    },
+    {
+      "name": "linear_travel_per_step_highflow_1_4",
+      "formula": "lead_mm_per_rev / (full_steps_per_rev * microstep_factor)",
+      "inputs": {"lead_mm_per_rev": 4.0, "full_steps_per_rev": 200, "microstep_factor": 4},
+      "result": 0.005,
+      "unit": "mm/step"
+    },
+    {
+      "name": "volume_per_step_1ml_1_32",
+      "formula": "pi * (id_mm / 2)^2 * travel_per_step_mm",
+      "inputs": {"id_mm": 4.78, "travel_per_step_mm": 0.000625},
+      "result": 0.011216,
+      "unit": "uL/step"
+    },
+    {
+      "name": "volume_per_step_3ml_1_32",
+      "formula": "pi * (id_mm / 2)^2 * travel_per_step_mm",
+      "inputs": {"id_mm": 8.66, "travel_per_step_mm": 0.000625},
+      "result": 0.036813,
+      "unit": "uL/step"
+    },
+    {
+      "name": "volume_per_step_5ml_1_32",
+      "formula": "pi * (id_mm / 2)^2 * travel_per_step_mm",
+      "inputs": {"id_mm": 12.06, "travel_per_step_mm": 0.000625},
+      "result": 0.071395,
+      "unit": "uL/step"
+    },
+    {
+      "name": "volume_per_step_10ml_1_32",
+      "formula": "pi * (id_mm / 2)^2 * travel_per_step_mm",
+      "inputs": {"id_mm": 14.50, "travel_per_step_mm": 0.000625},
+      "result": 0.103206,
+      "unit": "uL/step"
+    },
+    {
+      "name": "volume_per_step_20ml_1_32",
+      "formula": "pi * (id_mm / 2)^2 * travel_per_step_mm",
+      "inputs": {"id_mm": 19.13, "travel_per_step_mm": 0.000625},
+      "result": 0.179640,
+      "unit": "uL/step"
+    },
+    {
+      "name": "volume_per_step_30ml_1_32",
+      "formula": "pi * (id_mm / 2)^2 * travel_per_step_mm",
+      "inputs": {"id_mm": 21.70, "travel_per_step_mm": 0.000625},
+      "result": 0.231148,
+      "unit": "uL/step"
+    },
+    {
+      "name": "volume_per_step_60ml_1_32",
+      "formula": "pi * (id_mm / 2)^2 * travel_per_step_mm",
+      "inputs": {"id_mm": 26.70, "travel_per_step_mm": 0.000625},
+      "result": 0.349939,
+      "unit": "uL/step"
+    },
+    {
+      "name": "step_rate_1ml_hr_in_1ml_syringe",
+      "formula": "(flow_ml_hr * 1000 / 3600) / volume_per_step_ul",
+      "inputs": {"flow_ml_hr": 1.0, "volume_per_step_ul": 0.011216},
+      "result": 24.766,
+      "unit": "steps/s"
+    },
+    {
+      "name": "step_rate_max_flow_400ml_min_in_60ml_syringe",
+      "formula": "(flow_ml_min * 1000 / 60) / (8 * volume_per_step_60ml_1_32_ul)",
+      "inputs": {"flow_ml_min": 400.0, "volume_per_step_60ml_1_4_ul": 2.79951},
+      "result": 2381.4,
+      "unit": "steps/s"
+    },
+    {
+      "name": "plunger_fluid_force_at_4mpa_1ml",
+      "formula": "pressure_mpa * pi * (id_mm / 2)^2",
+      "inputs": {"pressure_mpa": 4.0, "id_mm": 4.78},
+      "result": 71.78,
+      "unit": "N"
+    },
+    {
+      "name": "stall_torque_at_0_58a_peak",
+      "formula": "holding_torque_nm * (i_peak_a / (sqrt(2) * i_rated_a))",
+      "inputs": {"holding_torque_nm": 0.40, "i_peak_a": 0.58, "i_rated_a": 1.70},
+      "result": 0.0965,
+      "unit": "N.m"
+    },
+    {
+      "name": "drive_force_at_stall_limit",
+      "formula": "(2 * pi * efficiency * stall_torque_nm) / lead_m",
+      "inputs": {"efficiency": 0.50, "stall_torque_nm": 0.0965, "lead_m": 0.004},
+      "result": 75.8,
+      "unit": "N"
+    },
+    {
+      "name": "drive_force_at_full_rated_current",
+      "formula": "(2 * pi * efficiency * (holding_torque_nm / sqrt(2))) / lead_m",
+      "inputs": {"efficiency": 0.50, "holding_torque_nm": 0.40, "lead_m": 0.004},
+      "result": 222.1,
+      "unit": "N"
+    },
+    {
+      "name": "voltage_margin_at_400ml_min",
+      "formula": "v_supply / sqrt((k_e * omega_rad_s + i_peak * r_ohm)^2 + (i_peak * omega_elec_rad_s * l_h)^2)",
+      "inputs": {
+        "v_supply_v": 12.0,
+        "k_e_vs_rad": 0.1664,
+        "omega_rad_s": 18.71,
+        "i_peak_a": 0.58,
+        "r_ohm": 1.5,
+        "omega_elec_rad_s": 935.3,
+        "l_h": 0.0028
+      },
+      "result": 2.82,
+      "unit": "x"
+    },
+    {
+      "name": "frame_midspan_deflection_at_stall",
+      "formula": "(force_n * offset_m * span_m^2) / (8 * ei_truss_nm2)",
+      "inputs": {"force_n": 75.8, "offset_m": 0.059, "span_m": 0.254, "ei_truss_nm2": 12163.0},
+      "result": 0.0030,
+      "unit": "mm"
+    },
+    {
+      "name": "lm8uu_bearing_radial_load_at_stall",
+      "formula": "0.5 * force_n * (carriage_offset_mm / bearing_length_mm)",
+      "inputs": {"force_n": 75.8, "carriage_offset_mm": 42.0, "bearing_length_mm": 24.0},
+      "result": 66.3,
+      "unit": "N"
+    },
+    {
+      "name": "t8x4_lead_angle",
+      "formula": "atan(lead_mm / (pi * pitch_diameter_mm)) * (180 / pi)",
+      "inputs": {"lead_mm": 4.0, "pitch_diameter_mm": 7.0},
+      "result": 10.31,
+      "unit": "deg"
+    },
+    {
+      "name": "t8x4_thread_friction_angle",
+      "formula": "atan(mu / cos(thread_half_angle_deg)) * (180 / pi)",
+      "inputs": {"mu": 0.15, "thread_half_angle_deg": 15.0},
+      "result": 8.83,
+      "unit": "deg"
+    }
+  ],
+  "parts": [
+    {
+      "ref": "S_UNO",
+      "name": "Arduino Uno R3 Compatible Board",
+      "spec": "ATmega328P 16 MHz, CH340 USB-Serial, 5V logic, DIP/SMD Uno footprint",
+      "qty_per_pump": 0,
+      "qty_shared": 1,
+      "unit_price_usd": 8.50,
+      "source": "Amazon / general electronics retailer: 'ATmega328P UNO R3 CH340 board'",
+      "datasheet_figures": {"clock_mhz": 16, "flash_kb": 32, "sram_bytes": 2048, "logic_v": 5.0}
+    },
+    {
+      "ref": "S_CNC_SHIELD",
+      "name": "CNC Shield V3 Expansion Board",
+      "spec": "GRBL-pinout 4-socket StepStick carrier with microstepping jumpers (X/Y/Z used)",
+      "qty_per_pump": 0,
+      "qty_shared": 1,
+      "unit_price_usd": 6.50,
+      "source": "Amazon / general retailer: 'CNC Shield V3 Arduino Uno'",
+      "datasheet_figures": {"driver_slots": 4, "motor_bus_v_max": 36.0}
+    },
+    {
+      "ref": "S_PSU",
+      "name": "12V 5A DC Power Supply + Barrel-to-Screw Adapter",
+      "spec": "100-240VAC input, 12V DC 5.0A (60W) regulated output, 5.5x2.1mm plug + screw terminal jack",
+      "qty_per_pump": 0,
+      "qty_shared": 1,
+      "unit_price_usd": 11.99,
+      "source": "Amazon: '12V 5A 60W power supply adapter with DC barrel screw connector'",
+      "datasheet_figures": {"output_v": 12.0, "max_current_a": 5.0, "power_w": 60.0}
+    },
+    {
+      "ref": "S_USB",
+      "name": "USB 2.0 A-to-B Cable",
+      "spec": "1.5 m shielded USB-A to USB-B data cable",
+      "qty_per_pump": 0,
+      "qty_shared": 1,
+      "unit_price_usd": 3.99,
+      "source": "Amazon / general retailer: 'USB A to B printer cable 1.5m'",
+      "datasheet_figures": {"length_m": 1.5}
+    },
+    {
+      "ref": "P_MOTOR",
+      "name": "NEMA 17 Bipolar Stepper Motor",
+      "spec": "17HS4401, 42.3x42.3x40 mm, 1.8 deg/step, 1.7 A/phase, 5 mm D-shaft, 4-pin XH2.54 cable",
+      "qty_per_pump": 1,
+      "qty_shared": 0,
+      "unit_price_usd": 8.99,
+      "source": "Amazon / StepperOnline (3-pack ~$27): 'NEMA 17 17HS4401 40mm 1.7A 3 pack'",
+      "datasheet_figures": {
+        "holding_torque_nm": 0.40,
+        "rated_current_a": 1.7,
+        "step_angle_deg": 1.8,
+        "phase_resistance_ohm": 1.5,
+        "phase_inductance_mh": 2.8
+      }
+    },
+    {
+      "ref": "P_DRV8825",
+      "name": "DRV8825 Stepper Motor Driver + Heatsink",
+      "spec": "TI DRV8825 carrier, 0.100 ohm sense resistors, up to 1/32 microstepping, 8.2-45V",
+      "qty_per_pump": 1,
+      "qty_shared": 0,
+      "unit_price_usd": 2.20,
+      "source": "Amazon (5-pack ~$11): 'DRV8825 stepper motor driver module 5 pack'",
+      "datasheet_figures": {"sense_resistor_ohm": 0.100, "max_microstep": 32, "min_step_pulse_us": 1.9, "max_current_a": 2.2}
+    },
+    {
+      "ref": "P_LEADSCREW",
+      "name": "T8x4 Lead Screw 300 mm",
+      "spec": "304 stainless steel, 8 mm OD, 2 mm pitch, 2-start (4 mm/rev lead), 300 mm length",
+      "qty_per_pump": 1,
+      "qty_shared": 0,
+      "unit_price_usd": 7.99,
+      "source": "Amazon / Zyltech (multi-pack): 'T8 4mm lead screw 300mm'",
+      "datasheet_figures": {"diameter_mm": 8.0, "pitch_mm": 2.0, "lead_mm": 4.0, "length_mm": 300.0}
+    },
+    {
+      "ref": "P_T8_NUT",
+      "name": "T8x4 Brass Flange Nut",
+      "spec": "Brass trapezoidal nut matching 2 mm pitch / 4 mm lead T8 screw, 22 mm flange, 4x M3 holes on 16 mm BCD",
+      "qty_per_pump": 1,
+      "qty_shared": 0,
+      "unit_price_usd": 1.00,
+      "source": "Included with T8x4 screw or 4-pack brass T8 nut",
+      "datasheet_figures": {"flange_od_mm": 22.0, "bcd_mm": 16.0, "assumed_efficiency": 0.50}
+    },
+    {
+      "ref": "P_ROD",
+      "name": "8 mm x 300 mm Hardened Linear Motion Rod",
+      "spec": "C45 chrome-plated hardened steel shaft, 8 mm h6 tolerance x 300 mm",
+      "qty_per_pump": 2,
+      "qty_shared": 0,
+      "unit_price_usd": 4.50,
+      "source": "Amazon (6-pack ~$27): '8mm x 300mm linear motion shaft rod'",
+      "datasheet_figures": {"diameter_mm": 8.0, "length_mm": 300.0, "elastic_modulus_gpa": 200.0}
+    },
+    {
+      "ref": "P_LM8UU",
+      "name": "LM8UU Linear Ball Bearing",
+      "spec": "8 mm ID x 15 mm OD x 24 mm length, rubber-sealed linear ball bushing",
+      "qty_per_pump": 2,
+      "qty_shared": 0,
+      "unit_price_usd": 1.25,
+      "source": "Amazon (12-pack ~$15): 'LM8UU 8mm linear ball bearing 12 pack'",
+      "datasheet_figures": {"id_mm": 8.0, "od_mm": 15.0, "length_mm": 24.0, "dynamic_load_n": 260.0, "static_load_n": 400.0}
+    },
+    {
+      "ref": "P_608ZZ",
+      "name": "608ZZ Deep Groove Ball Bearing",
+      "spec": "8 mm ID x 22 mm OD x 7 mm width, double metal-shielded",
+      "qty_per_pump": 2,
+      "qty_shared": 0,
+      "unit_price_usd": 0.60,
+      "source": "Amazon (10-pack ~$6): '608ZZ ball bearing 10 pack'",
+      "datasheet_figures": {"id_mm": 8.0, "od_mm": 22.0, "width_mm": 7.0, "dynamic_load_n": 3300.0, "static_load_n": 1350.0}
+    },
+    {
+      "ref": "P_COUPLER",
+      "name": "5 mm to 8 mm Flexible Shaft Coupler",
+      "spec": "Aluminum helical/jaw coupler, 19 mm OD x 25 mm length, 5 mm to 8 mm bores, M4 set screws",
+      "qty_per_pump": 1,
+      "qty_shared": 0,
+      "unit_price_usd": 1.80,
+      "source": "Amazon (4-pack ~$7.20): '5mm to 8mm shaft coupler 4 pack'",
+      "datasheet_figures": {"od_mm": 19.0, "length_mm": 25.0, "rated_torque_nm": 1.5}
+    },
+    {
+      "ref": "P_COLLAR",
+      "name": "8 mm Set-Screw Shaft Collar",
+      "spec": "Zinc-plated steel, 8 mm ID x 14 mm OD x 7 mm width, M4 set screw",
+      "qty_per_pump": 2,
+      "qty_shared": 0,
+      "unit_price_usd": 0.55,
+      "source": "Amazon (10-pack ~$5.50): '8mm shaft collar set screw 10 pack'",
+      "datasheet_figures": {"id_mm": 8.0, "od_mm": 14.0, "width_mm": 7.0}
+    },
+    {
+      "ref": "P_EXTRUSION",
+      "name": "2040 Aluminum Extrusion 400 mm",
+      "spec": "6063-T5 anodized 20x40 mm T-slot/V-slot aluminum profile, pre-cut 400 mm",
+      "qty_per_pump": 1,
+      "qty_shared": 0,
+      "unit_price_usd": 7.50,
+      "source": "Amazon / Zyltech (4-pack ~$30): '2040 aluminum extrusion 400mm 4 pack'",
+      "datasheet_figures": {"width_mm": 40.0, "height_mm": 20.0, "length_mm": 400.0, "elastic_modulus_gpa": 69.0}
+    },
+    {
+      "ref": "P_M5_T_SET",
+      "name": "M5x10 mm Socket Screw + M5 T-Nut Set",
+      "spec": "M5 x 10 mm steel SHCS + 20-series M5 hammer/drop-in T-nut",
+      "qty_per_pump": 8,
+      "qty_shared": 0,
+      "unit_price_usd": 0.22,
+      "source": "Amazon (50-pack ~$11): 'M5 10mm T-nut screw 2020 extrusion set'",
+      "datasheet_figures": {"thread": "M5", "length_mm": 10.0}
+    },
+    {
+      "ref": "P_M4_WING_SET",
+      "name": "M4x60 mm Hex Bolt + M4 Wingnut Set",
+      "spec": "Stainless steel M4 x 60 mm hex-head bolt + M4 wingnut for tool-free syringe clamps",
+      "qty_per_pump": 4,
+      "qty_shared": 0,
+      "unit_price_usd": 0.35,
+      "source": "Amazon / hardware assortment: 'M4 x 60mm hex bolt + M4 wing nut'",
+      "datasheet_figures": {"thread": "M4", "length_mm": 60.0}
+    },
+    {
+      "ref": "P_M3_FASTENER",
+      "name": "M3 Socket Head Screw + M3 Hex Nut",
+      "spec": "M3 x 12 mm / 16 mm alloy steel SHCS + M3 hex nut (motor, T8 nut, rod/bearing clamps)",
+      "qty_per_pump": 12,
+      "qty_shared": 0,
+      "unit_price_usd": 0.12,
+      "source": "Amazon M3 screw/nut kit (~$12 for 300 pcs)",
+      "datasheet_figures": {"thread": "M3", "proof_load_n": 2400.0}
+    },
+    {
+      "ref": "P_PLA",
+      "name": "PLA 3D Printer Filament (per-pump share)",
+      "spec": "1.75 mm standard PLA filament, ~220 g printed per pump (~$18/kg spool)",
+      "qty_per_pump": 1,
+      "qty_shared": 0,
+      "unit_price_usd": 3.96,
+      "source": "Amazon (1 kg spool ~$18): '1.75mm PLA filament 1kg'",
+      "datasheet_figures": {"mass_g": 220.0, "tensile_strength_mpa": 50.0, "flexural_modulus_gpa": 3.2}
+    }
+  ],
+  "printed_parts": [
+    {
+      "name": "rear_block",
+      "step": "cad/out/rear_block.step",
+      "material": "PLA",
+      "print_orientation": "Flat on base (Z=0 on build plate, no supports)",
+      "perimeters": 5,
+      "infill_percent": 45,
+      "purpose": "Mounts NEMA 17 motor, houses open coupler bay, anchors rear 608ZZ thrust bearing and 8 mm guide rods to 2040 extrusion.",
+      "loads": [
+        {
+          "description": "Infuse stall thrust from rear 608ZZ outer race into bearing pocket shoulder",
+          "force_n": 75.8,
+          "clamp_at_mm": [48.0, 0.0, 0.0],
+          "load_at_mm": [51.0, 0.0, 33.0],
+          "direction": [-1.0, 0.0, 0.0]
+        }
+      ]
+    },
+    {
+      "name": "front_block",
+      "step": "cad/out/front_block.step",
+      "material": "PLA",
+      "print_orientation": "Flat on base (Z=0 on build plate, no supports)",
+      "perimeters": 5,
+      "infill_percent": 45,
+      "purpose": "Anchors front 608ZZ thrust bearing and 8 mm guide rods, captures syringe barrel flange, and centers 1-60 mL syringe barrels in a 90 deg V-cradle.",
+      "loads": [
+        {
+          "description": "Infuse stall reaction from syringe barrel flange against front wall of flange slot",
+          "force_n": 75.8,
+          "clamp_at_mm": [16.0, 0.0, 0.0],
+          "load_at_mm": [15.5, 16.0, 54.0],
+          "direction": [1.0, 0.0, 0.0]
+        },
+        {
+          "description": "Withdraw stall thrust from front 608ZZ outer race into bearing pocket shoulder",
+          "force_n": 75.8,
+          "clamp_at_mm": [16.0, 0.0, 0.0],
+          "load_at_mm": [7.0, 0.0, 33.0],
+          "direction": [1.0, 0.0, 0.0]
+        }
+      ]
+    },
+    {
+      "name": "carriage",
+      "step": "cad/out/carriage.step",
+      "material": "PLA",
+      "print_orientation": "Flat on base (Z=0 on build plate, no supports)",
+      "perimeters": 5,
+      "infill_percent": 45,
+      "purpose": "Linear pusher carriage holding 2x LM8UU bearings, T8 brass nut, plunger flange slot with widened plunger_clamp guide grooves (0.3 mm lateral clearance per side, 0.2/0.3 mm X clearance), deepened 10.6 mm front cheek walls braced by 3.8 mm full-height side gusset walls, and M4 clamp bolt anchors.",
+      "loads": [
+        {
+          "description": "Infuse stall reaction from syringe plunger flange against rear pusher wall of carriage",
+          "force_n": 75.8,
+          "clamp_at_mm": [0.0, 0.0, 20.0],
+          "load_at_mm": [36.0, 0.0, 45.0],
+          "direction": [-1.0, 0.0, 0.0]
+        },
+        {
+          "description": "Withdraw stall pull from syringe plunger flange via plunger_clamp against front groove walls of carriage cheeks",
+          "force_n": 75.8,
+          "clamp_at_mm": [0.0, 0.0, 20.0],
+          "load_at_mm": [44.4, 13.8, 45.0],
+          "direction": [1.0, 0.0, 0.0]
+        }
+      ]
+    },
+    {
+      "name": "plunger_clamp",
+      "step": "cad/out/plunger_clamp.step",
+      "material": "PLA",
+      "print_orientation": "Flat on X=0 rear face (X=0 on build plate, no supports)",
+      "perimeters": 5,
+      "infill_percent": 50,
+      "purpose": "Sliding inverted-V bar that locks small and large syringe plunger flanges inside the carriage slot for bidirectional operation.",
+      "loads": [
+        {
+          "description": "Withdraw stall pull from 1 mL syringe plunger flange transmitted to carriage cheek grooves",
+          "force_n": 75.8,
+          "clamp_at_mm": [4.4, 15.0, 20.0],
+          "load_at_mm": [0.0, 0.0, 20.0],
+          "direction": [1.0, 0.0, 0.0]
+        }
+      ]
+    },
+    {
+      "name": "syringe_clamp",
+      "step": "cad/out/syringe_clamp.step",
+      "material": "PLA",
+      "print_orientation": "Flat on X=0 rear face (X=0 on build plate, no supports)",
+      "perimeters": 4,
+      "infill_percent": 40,
+      "purpose": "Top V-clamp bridge securing 1-60 mL syringe barrels into the front_block V-cradle.",
+      "loads": [
+        {
+          "description": "Barrel clamping preload from M4 wingnuts reacting against syringe barrel, held simultaneously at both +Y and -Y clamping ears",
+          "force_n": 25.0,
+          "clamp_at_mm": [5.0, 27.5, 12.0],
+          "clamp_at_extra_mm": [[5.0, -27.5, 12.0]],
+          "load_at_mm": [5.0, 4.0, 12.0],
+          "direction": [0.0, 0.0, 1.0]
+        }
+      ]
+    }
+  ],
+  "assembly": {
+    "step": "cad/out/pump_assembly.step",
+    "notes": "Complete single-pump mechanical assembly containing all 5 printed parts (rear_block, front_block, carriage, plunger_clamp, syringe_clamp), all mechanical bought parts by ref (P_EXTRUSION, P_MOTOR, P_COUPLER, P_LEADSCREW, P_T8_NUT, P_ROD_1..2, P_LM8UU_1..2, P_608ZZ_1..2, P_COLLAR_1..2, P_M5_T_SET_1..8, P_M4_WING_SET_1..4, P_M3_FASTENER_1..12), and an installed 60 mL BD Luer-Lok syringe envelope (SYRINGE_60ML) at mid-stroke. P_DRV8825 mounts on the shared CNC Shield V3 electronics box off-frame."
+  },
+  "electrical": {
+    "wiring": [
+      {"from": "Host PC / Raspberry Pi USB", "to": "Arduino Uno USB-B port (S_UNO)", "note": "5V logic power and 115200 baud serial link"},
+      {"from": "12V 5A PSU (S_PSU)", "to": "CNC Shield V3 (S_CNC_SHIELD) blue 12-36V screw terminal", "note": "Observe +12V / GND polarity; do not connect to Arduino barrel jack"},
+      {"from": "CNC Shield V3 stacked headers", "to": "Arduino Uno R3 headers", "note": "X(D2/D5), Y(D3/D6), Z(D4/D7), shared EN(D8)"},
+      {"from": "CNC Shield V3 X, Y, Z sockets", "to": "3x DRV8825 drivers (P_DRV8825)", "note": "Install aluminum heatsinks on ICs; orient EN/DIR pins per shield silkscreen"},
+      {"from": "CNC Shield V3 X/Y/Z 4-pin motor headers", "to": "Pump 0, 1, 2 NEMA 17 cables (P_MOTOR)", "note": "Plug-in XH2.54 4-pin connectors, zero soldering"}
+    ],
+    "settings": {
+      "microstepping_microfluidic_mode": "1/32 (all 3 jumpers M0, M1, M2 installed on CNC Shield V3)",
+      "microstepping_highflow_mode": "1/4 (only M1 jumper installed; set matching factor via SET_MICROSTEP <ch> 4)",
+      "driver_current_limit_a": 0.58,
+      "vref_volts": 0.29,
+      "vref_derivation": "For DRV8825 with 0.100 ohm sense resistors, I_max = 2 * Vref. Target stall force 75.8 N requires 0.0965 N.m torque from a 0.40 N.m / 1.7 A NEMA 17, giving I_max = 1.7 * sqrt(2) * (0.0965 / 0.40) = 0.58 A, so Vref = 0.58 / 2 = 0.29 V measured between potentiometer wiper and GND with 12V motor power connected.",
+      "supply_voltage_v": 12.0
+    }
+  },
+  "firmware": {
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/pump/pump.ino",
+    "libraries": [],
+    "protocol": {
+      "baud_rate": 115200,
+      "line_ending": "\\n",
+      "commands": [
+        {"cmd": "PING", "example": "PING", "reply": "OK PONG POSEIDON-3CH v1.0"},
+        {"cmd": "SET_SYRINGE <ch> <id_mm>", "example": "SET_SYRINGE 0 4.78", "reply": "OK SYRINGE 0 4.780"},
+        {"cmd": "SET_MICROSTEP <ch> <factor>", "example": "SET_MICROSTEP 0 32", "reply": "OK MICROSTEP 0 32"},
+        {"cmd": "RUN <ch> <rate_ml_hr> <INFUSE|WITHDRAW> <volume_ml>", "example": "RUN 0 1.0 INFUSE 0.5", "reply": "OK RUN 0 1.0000 INFUSE 0.5000"},
+        {"cmd": "GRADIENT <ch> <start_ml_hr> <end_ml_hr> <duration_s> <INFUSE|WITHDRAW> [volume_ml]", "example": "GRADIENT 1 0.5 5.0 300 INFUSE 0", "reply": "OK GRADIENT 1 0.5000 5.0000 300.0 INFUSE 0.0000"},
+        {"cmd": "STOP <ch|ALL>", "example": "STOP 0", "reply": "OK STOP 0"},
+        {"cmd": "ENABLE <0|1>", "example": "ENABLE 1", "reply": "OK ENABLE 1", "note": "Drivers default to enabled on boot and stay enabled with holding current after RUN, GRADIENT, and STOP to prevent back-driving of the non-self-locking T8x4 screw; ENABLE 0 disables all channels and cuts holding torque (only safe when the syringe is depressurized/unloaded for manual carriage movement)."},
+        {"cmd": "STATUS [ch]", "example": "STATUS", "reply": "STATUS 0 RUNNING INFUSE 1.0000 0.1250 0.5000 4.780 32 ... OK STATUS"}
+      ]
+    }
+  },
+  "host": {
+    "program": "host/pump_host.py",
+    "usage": [
+      "python3 host/pump_host.py ports",
+      "python3 host/pump_host.py -p /dev/ttyUSB0 syringe -c 0 --size 1ml --microstep 32",
+      "python3 host/pump_host.py -p /dev/ttyUSB0 run -c 0 --rate 1.0 --unit ml/hr --dir infuse --volume 0.5",
+      "python3 host/pump_host.py -p /dev/ttyUSB0 gradient -c 1 --start-rate 0.5 --end-rate 5.0 --duration 300 --dir infuse",
+      "python3 host/pump_host.py -p /dev/ttyUSB0 status",
+      "python3 host/pump_host.py -p /dev/ttyUSB0 stop -c all"
+    ]
+  },
+  "costs": {
+    "per_pump_usd": 51.84,
+    "shared_usd": 30.98,
+    "three_pumps_total_usd": 186.50
+  },
+  "assembly_steps": [
+    "1. Insert 4x M5 T-nuts into the two top T-slots of the 2040 extrusion and loosely bolt rear_block and front_block to the ends using M5x10 screws (Tools: 4 mm hex driver).",
+    "2. Press the two 608ZZ bearings into rear_block and front_block bearing pockets and push M3 nuts into all four rod-clamp nut slots (Tools: pliers).",
+    "3. Bolt the NEMA 17 motor onto rear_block using 4x M3x12 screws and attach the 5-to-8 mm coupler to the motor shaft (Tools: 2.5 mm hex driver).",
+    "4. Insert 2x LM8UU bearings into carriage, lock with M3 pinch bolts, and bolt the T8 brass nut onto the rear face of carriage with 4x M3x16 screws and M3 nuts (Tools: 2.5 mm hex driver, pliers).",
+    "5. Thread the T8x4 lead screw through front_block's 608ZZ, shaft collar #2, carriage's T8 nut, shaft collar #1, and rear_block's 608ZZ into the coupler; tighten coupler and slide both collars flush against their 608ZZ inner races before tightening collar set screws (Tools: 2 mm / 2.5 mm hex drivers).",
+    "6. Slide the two 8 mm smooth rods through front_block, carriage LM8UU bearings, and into rear_block sockets; tighten the 4x M3 rod-clamp screws and final-tighten all 8x M5 extrusion bolts (Tools: 2.5 mm and 4 mm hex drivers).",
+    "7. Drop 4x M4x60 hex bolts up through carriage and front_block clamp pockets, place plunger_clamp and syringe_clamp over the bolts, and thread on the 4x M4 wingnuts (Tools: none / fingers).",
+    "8. Seat CNC Shield V3 onto Arduino Uno, install microstepping jumpers (all 3 for 1/32 microfluidic mode), insert 3x DRV8825 drivers, adjust each Vref pot to 0.29 V under 12 V PSU power, and plug in the 3 NEMA 17 cables and USB cable (Tools: small flat screwdriver, multimeter)."
+  ],
+  "risks": [
+    "DRV8825 low-current zero-crossing microstep ripple: at 0.58 A peak on a 12 V supply, DRV8825 mixed-decay can skip/bunch 1/32 microsteps around current zero-crossings; a first droplet-generation test with high-speed imaging or droplet-size CV measurement would reveal periodic droplet diameter modulation (mitigable by fitting 24 V supply or TMC2208 drivers).",
+    "Vref tolerance vs lead-screw friction scatter: dry vs PTFE-greased brass T8x4 nuts vary in efficiency (0.40-0.60), shifting actual 1 mL stall pressure between ~3.2 MPa and ~4.8 MPa; a dead-end pressure gauge stall test during commissioning verifies exact Vref per channel.",
+    "PLA creep near warm stepper motor: at 0.58 A (27% of rated copper heat) the motor runs cool (~35-40 C), but enclosing the pump or raising Vref above 0.5 V could soften PLA above 55 C; inspect motor-plate flatness after a 4-hour thermal soak.",
+    "Single-side slotted clamp flex on withdraw: plunger_clamp uses an open fork slot on one M4 bolt for quick syringe loading; a 75 N withdraw stall test on a 1 mL syringe checks whether the 4.4 mm PLA web twists slightly inside the carriage grooves.",
+    "T8x4 lead-screw back-driving when disabled or unpowered: with a 10.31 deg lead angle exceeding the 8.83 deg effective friction angle (mu = 0.15 on a 15 deg half-angle trapezoidal thread), the screw is not self-locking. Firmware keeps DRV8825 drivers enabled with holding current on boot, during runs, and after STOP/volume completion while a channel is loaded; however, sending ENABLE 0 or removing 12 V power while a syringe is pressurized allows fluid pressure to push the carriage back. A first pressurized hold test (pressurize a 1 mL syringe, STOP, then send ENABLE 0 or unplug 12 V) will reveal carriage creep, so operators must depressurize lines before issuing ENABLE 0 or powering off."
+  ]
+}
