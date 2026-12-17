@@ -282,3 +282,33 @@ def test_list_retained_assessments_and_report_historical_status(service):
     assert row['candidate_name'] == spec['candidate']['name']
     store.save('example', {**store.load('example')['snapshot'], 'goal':'new constraints'}, expected_revision=2)
     assert client.get(base).json()['assessments'][0]['current_for_project'] is False
+
+
+def test_reference_linked_assembly_can_be_assessed_without_reusing_old_geometry(service):
+    store, spec, client = service
+    from hardware_splicer.part_substitution import SubstitutionSpecification
+    from hardware_splicer.project_part_substitutions import _assembly
+    spec = deepcopy(spec)
+    spec['parts'][0]['geometry_ref'] = 'bench:v1:part:bank'
+    spec['parts'][1]['geometry_ref'] = 'bench:v1:part:controller'
+    snapshot = store.load('example')['snapshot']
+    snapshot['partAssembly'] = _assembly(SubstitutionSpecification.model_validate(spec))
+    store.save('example', snapshot, expected_revision=2)
+    before = store.load('example')
+    response = client.post('/v1/projects/example/parts/substitutions',
+                           json={'expected_revision': 3, 'specification': spec})
+    assert response.status_code == 201, response.text
+    result = response.json()['assessment']
+    assert result['baseline_binding'] == 'retained_part_assembly'
+    assert result['report']['replacement']['original_profile']['geometry_ref'] == 'bench:v1:part:controller'
+    parts = {row['part_id']: row for row in result['report']['revised']['parts']}
+    assert parts['bank']['geometry_ref'] == 'bench:v1:part:bank'
+    assert 'geometry_ref' not in parts['controller']
+    assert result['physical_authority_granted'] is False
+    assert store.load('example') == before
+    invalid = deepcopy(spec)
+    invalid['candidate']['geometry_ref'] = 'bench:v1:part:controller'
+    rejected = client.post('/v1/projects/example/parts/substitutions',
+                           json={'expected_revision': 3, 'specification': invalid})
+    assert rejected.status_code == 422
+    assert store.load('example') == before
