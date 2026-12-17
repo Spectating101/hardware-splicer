@@ -230,6 +230,16 @@ def test_named_resolution_fails_closed_and_bom_hook_uses_it(tmp_path, monkeypatc
     assert called == specs
     # an M30 or M3.5 line is not an M3 screw
     assert not sf._names_screw({"part": "M30 bolt"}, "M3") and not sf._names_screw({"part": "M3.5 screw"}, "M3")
+    # the thread and the screw must be named together in the line's own name, and the line must supply some
+    for line in ({"part": "M3 aluminium standoff", "notes": "mounting hardware"}, {"part": "M3 T-nut", "notes": "fastener"},
+                 {"part": "T8 leadscrew with M3 brass nut"}, {"part": "M3 screwdriver"},
+                 {"part": "M3x8 screw", "qty": 0}, {"part": "bracket, M3 screws not included"}):
+        assert not sf._names_screw(line, "M3"), line
+    # explicit coordinates along a tapped hole are that tapped feature, not a way around naming its screw
+    explicit_tapped = {**specs[0], "part_key": "stepper_linear", "variant": "nema17", "mates_with": "MOTOR-PLATE"}
+    (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[explicit_tapped]}}))
+    out = sf.check_salvaged_geometry(tmp_path,bom,cat)
+    assert len(out) == 1 and 'fastener: "M3"' in out[0], out
     # a mate that is not a part of this design, or is the salvaged part itself, holds without running the fit
     for bad in (None, "NOT-IN-BOM", "MOTOR"):
         decl = {**good, "mates_with": bad} if bad else {**declaration, "fastener": "M3"}

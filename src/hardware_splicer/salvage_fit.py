@@ -428,22 +428,61 @@ def check_catalogue_fit(records, donor, declaration, *, provides=None):
         return _hold(f"missing or invalid donor geometry/interface evidence ({exc})")
 
 
+TAPPED_AXIS_TOLERANCE_MM = 3.0
+
+
 def _threaded_feature(records, donor, declaration, provides):
     """The catalogue's thread record for a standard interface, or None when it is not a tapped feature."""
     try:
         record, _ = resolve_interface(records, donor, declaration, provides=provides)
     except (ValueError, TypeError, KeyError, AttributeError):
         return None  # check_catalogue_fit reports the bad declaration
-    fastener = (record.get("interfaces") or {}).get(declaration.get("interface"), {}).get("fastener")
-    return fastener if isinstance(fastener, dict) and fastener.get("kind") == "tapped" else None
+    interfaces = record.get("interfaces") or {}
+    if declaration.get("interface") is not None:
+        fastener = interfaces.get(declaration.get("interface"), {}).get("fastener")
+        return fastener if isinstance(fastener, dict) and fastener.get("kind") == "tapped" else None
+    # Explicit coordinates on a tapped feature are still that feature: a gauge whose axis runs along a tapped hole's
+    # axis (parallel, within a few millimetres) must name its screw like the registered interface would.
+    try:
+        spec = {"origin_mm": _vector(declaration["origin_mm"]), "axis": _unit(declaration["axis"])}
+    except (ValueError, TypeError, KeyError):
+        return None
+    for standard in interfaces.values():
+        fastener = standard.get("fastener")
+        if not (isinstance(fastener, dict) and fastener.get("kind") == "tapped"):
+            continue
+        for gauge in standard.get("gauges") or []:
+            try:
+                g = {"origin_mm": _vector(gauge["origin_mm"]), "axis": _unit(gauge["axis"])}
+            except (ValueError, TypeError, KeyError):
+                continue
+            if abs(sum(a * b for a, b in zip(spec["axis"], g["axis"]))) < 0.98:
+                continue
+            d = [a - b for a, b in zip(spec["origin_mm"], g["origin_mm"])]
+            along = sum(a * b for a, b in zip(d, g["axis"]))
+            off_axis = sum((di - along * ai) ** 2 for di, ai in zip(d, g["axis"])) ** 0.5
+            if off_axis <= TAPPED_AXIS_TOLERANCE_MM:
+                return fastener
+    return None
 
 
 def _names_screw(line, thread):
     if not isinstance(line, dict):
         return False
-    text = " ".join(str(line.get(k, "")) for k in ("part", "item", "part_number", "notes"))
-    return bool(re.search(rf"(?<![A-Za-z0-9]){re.escape(thread)}(?![0-9.])", text, re.I)
-                and re.search(r"screw|bolt|SHCS|BHCS|fastener|hardware", text, re.I))
+    try:
+        if float(line.get("qty", 1)) <= 0:
+            return False
+    except (TypeError, ValueError):
+        return False
+    # The thread size and the screw must be named together, in the line's own name, as the thing it is.
+    for key in ("part", "item", "description"):
+        text = str(line.get(key) or "")
+        if (re.search(rf"(?<![A-Za-z0-9]){re.escape(thread)}(?![0-9.])", text, re.I)
+                and re.search(r"\b(?:cap |socket |button |flat |pan |machine )?(?:screws?|bolts?|SHCS|BHCS|FHCS)\b",
+                              text, re.I)
+                and not re.search(r"\b(?:not included|no screws?|without screws?)\b", text, re.I)):
+            return True
+    return False
 
 
 def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
@@ -506,7 +545,7 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
                                     f"only places it, so name the screw that goes in "
                                     f"(fastener: \"{threaded['thread']}\"), got {fastener!r}")
                     continue
-                if threaded and not any(_names_screw(other, threaded["thread"]) for other in bom):
+                if threaded and not any(_names_screw(other, threaded["thread"]) for other in bom if other is not line):
                     failures.append(f"{label}/{key} HOLD: no BOM line supplies the {threaded['thread']} screws "
                                     f"this tapped feature needs")
                     continue
