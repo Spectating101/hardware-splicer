@@ -69,3 +69,28 @@ Gemini Neon on the web (free), asked as a second judge on the same final design,
 Salvage saved about NT$3,900 in parts against the all-bought design (NT$73,670). The reducers dominate the cost and no donor provides one.
 
 **Not established:** prices are the designer's and unverified; nothing was built; the donor motors' real torque is unmeasured (the test procedure carries the donor first tests).
+
+## Run 2: a stricter suite and two judges (18 Dec)
+
+Reviews by ChatGPT and Gemini Neon pointed to two weaknesses, and both were turned into rules:
+
+- **No cycle margin.** 88.4 s against a 90 s limit leaves 1.8%, and the simulation models neither friction nor stepper resonance. The simulated cycle must now finish within 85.5 s, a 5% margin. This rule applies to both arm suites; the all-bought design (77 s) still passes.
+- **Unpriced salvage labour.** The quote now covers 2 h to strip each donor and 0.5 h to first-test each salvaged line, on top of the 40 h.
+
+Under these rules the round-6 design fails on both counts (88.4 s; NT$24,000 left for labour against NT$26,400 needed).
+
+The loop was run again from that design with both judges required: `--judge-model claude-opus-5-5+gemini-neon:a`, where every objection from either judge blocks.
+
+- The designer met the stricter suite in round 1. It raised the joint speed to 60 deg/s and the acceleration to about 170 deg/s², and raised the quote.
+- The Gemini judge could not start in that run, because of a path bug in the new code (fixed in 05c84215). Each round was therefore held, as a judge that cannot answer must be (`loop_log.run2.jsonl`).
+- With the fix, the unchanged design passed the suite, Opus and Gemini with 0 objections (`loop_log.run2-recheck.jsonl`; Opus US$0.12).
+
+| | Run 1 design | Run 2 design (`design-run2/`) |
+|---|---|---|
+| Cycle (two start poses) | 88.4 s / 86.2 s | 60.2 s / 58.8 s |
+| Column clearance | 28.4 mm | 28.4 mm |
+| Repeatability | 0.08 mm | 0.08 mm |
+| Parts | NT$69,772 | NT$69,772 |
+| Quote | NT$93,772 (40 h) | NT$96,172 (44 h) |
+
+The torque check still passes at the higher acceleration, with less room: J1 has 7.95 N m at speed against 3.17 N m needed, 2.5× against the required 2×. J2 has 10× and J3 more. J1 is the joint to watch if the donor motors measure weak.

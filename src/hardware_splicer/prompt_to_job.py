@@ -529,7 +529,7 @@ def run(design_dir: Path) -> dict[str, Any]:
 
     # 6. ECAD Buildability Gate (whenever PCBs/schematics exist; required only when explicit PCB/schematic/layout is requested)
     pcbs = [p for p in sorted(design_dir.rglob("*.kicad_pcb")) if "copper" not in p.parts]
-    explicit_pcb_req = bool(re.search(r"\b(pcb|kicad|schematic|gerber|carrier\s+board)\b", SPEC.get("prompt", ""), re.I))
+    explicit_pcb_req = bool(re.search(r"\\b(pcb|kicad|schematic|gerber|carrier\\s+board)\\b", SPEC.get("prompt", ""), re.I))
     if explicit_pcb_req and not pcbs:
         failures.append("ecad: expected at least one .kicad_pcb under design/ (cannot pass ECAD check vacuously)")
     if pcbs:

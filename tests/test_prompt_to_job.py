@@ -167,3 +167,17 @@ def test_claude_api_judge_packs_design_and_logs_cost(tmp_path: Path, monkeypatch
     assert seen["usd"] == 0.042 and seen["model"] == "sonnet"
     assert "### FILE: design/machine.json" in seen["prompt"]
     assert "--max-budget-usd" in seen["cmd"] and "0.25" in seen["cmd"]
+
+
+def test_a_generated_suite_still_reads_a_pcb_request_as_one():
+    # The suite is written from a non-raw template: a single backslash there turned \b into a backspace, so a
+    # prompt asking for a PCB never required one.
+    import re
+    from hardware_splicer import prompt_to_job as p
+    src = p._render_acceptance_py({"domains": ["ecad_pcb"], "constraints": {}, "prompt": "a KiCad PCB carrier board"})
+    assert "\x08" not in src
+    compile(src, "acceptance.py", "exec")
+    line = next(l for l in src.splitlines() if "explicit_pcb_req = " in l)
+    pattern = eval(line.split("re.search(", 1)[1].split(", SPEC", 1)[0])
+    assert re.search(pattern, "design a KiCad PCB carrier board", re.I)
+    assert not re.search(pattern, "a battery-powered enclosure with a hinge", re.I)
