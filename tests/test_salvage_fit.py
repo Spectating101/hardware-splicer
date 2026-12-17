@@ -297,3 +297,20 @@ cq.exporters.export(body,sys.argv[1])
     assert sf.check_fit(path,interface())["status"] == "hold"
     spec = interface(); spec["origin_mm"] = [50,50,0]
     assert sf.check_fit(path,spec)["status"] == "hold"
+
+
+def test_a_repeated_donor_is_accepted_and_an_unresolvable_declaration_says_why(tmp_path, monkeypatch):
+    donor = "printer-3d-broken"
+    monkeypatch.setattr(sf, "check_fit", lambda path, spec: {"status": "pass", "reason": "test double"})
+    cat = {"devices": [{"id": donor, "provides": [{"key": "stepper_linear", "kind": "motion"}]}]}
+    bom = [{"origin": "salvaged", "part_number": "MOTOR", "donor": donor, "provides": "stepper_linear"},
+           {"origin": "new", "part_number": "MOTOR-PLATE"},
+           {"origin": "new", "part_number": "SCREW-KIT", "part": "M3x8 socket head cap screw, 10 pcs"}]
+    good = dict(part_key="stepper_linear", interface="nema17.face_mount_m3", mate={"diameter_mm": 2},
+                mates_with="MOTOR-PLATE", fastener="M3")
+    for decl, needle in (({**good, "donor": donor}, None),
+                         ({**good, "donor": "office-copier-laser"}, "BOM line's donor"),
+                         ({**good, "origin_mm": [0, 0, 0]}, "cannot be overridden")):
+        (tmp_path / "machine.json").write_text(json.dumps({"salvage_interfaces": {"MOTOR": [decl]}}))
+        out = sf.check_salvaged_geometry(tmp_path, bom, cat)
+        assert (out == []) if needle is None else (len(out) == 1 and needle in out[0] and "threaded" not in out[0]), out
