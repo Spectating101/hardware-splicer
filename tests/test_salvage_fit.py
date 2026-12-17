@@ -216,18 +216,35 @@ def test_named_resolution_fails_closed_and_bom_hook_uses_it(tmp_path, monkeypatc
     cat = {"devices":[{"id": donor,"provides":[{"key":"stepper_linear","kind":"motion"}]}]}
     bom = [{"origin":"salvaged","part_number":"MOTOR","donor":donor,"provides":"stepper_linear"},
            {"origin":"new","part_number":"MOTOR-PLATE"}]
-    (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[{**declaration,"mates_with":"MOTOR-PLATE"}]}}))
+    good = {**declaration, "mates_with": "MOTOR-PLATE", "fastener": "M3"}
+    # the face mount is a tapped M3 feature: the 2 mm gauge only places it, so the screw must be named and supplied
+    for decl, needle in (({**good, "fastener": None}, 'fastener: "M3"'), ({**good, "fastener": "M4"}, "'M4'"),
+                         (good, "no BOM line supplies the M3 screws")):
+        (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[decl]}}))
+        out = sf.check_salvaged_geometry(tmp_path,bom,cat)
+        assert len(out) == 1 and needle in out[0], out
+    assert called == []
+    bom.append({"origin":"new","part_number":"SCREW-KIT","part":"M3x8 socket head cap screw, 10 pcs"})
+    (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[good]}}))
     assert sf.check_salvaged_geometry(tmp_path,bom,cat) == []
     assert called == specs
+    # an M30 or M3.5 line is not an M3 screw
+    assert not sf._names_screw({"part": "M30 bolt"}, "M3") and not sf._names_screw({"part": "M3.5 screw"}, "M3")
     # a mate that is not a part of this design, or is the salvaged part itself, holds without running the fit
     for bad in (None, "NOT-IN-BOM", "MOTOR"):
-        decl = {**declaration, "mates_with": bad} if bad else declaration
+        decl = {**good, "mates_with": bad} if bad else {**declaration, "fastener": "M3"}
         (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[decl]}}))
         out = sf.check_salvaged_geometry(tmp_path,bom,cat)
         assert len(out) == 1 and "mates_with" in out[0], out
     assert called == specs
     (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[{**declaration,"interface":"missing","mates_with":"MOTOR-PLATE"}]}}))
     assert "HOLD" in sf.check_salvaged_geometry(tmp_path,bom,cat)[0]
+    # a fastener named where the catalogue records no thread is not accepted on the designer's word
+    shaft = {"part_key":"stepper_linear","interface":"nema17.shaft_5mm","mate":{"diameter_mm":5},
+             "mates_with":"MOTOR-PLATE","fastener":"M3"}
+    (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[shaft]}}))
+    out = sf.check_salvaged_geometry(tmp_path,bom,cat)
+    assert len(out) == 1 and "no threaded feature" in out[0], out
 
 
 def test_generated_geometry_hash_checked(tmp_path, monkeypatch):

@@ -318,7 +318,11 @@
                   "insertion_travel_mm": 30
                 },
                 "notes": "4 x M3 on 31 mm square; 2 mm tap-drill clearance pin checks placement only, not threaded fastener fit.",
-                "pattern_pitch_mm": 31
+                "pattern_pitch_mm": 31,
+                "fastener": {
+                  "kind": "tapped",
+                  "thread": "M3"
+                }
               },
               "nema17.shaft_5mm": {
                 "gauges": [
@@ -806,7 +810,11 @@
                   "insertion_travel_mm": 30
                 },
                 "notes": "4 x M3 on 31 mm square; 2 mm tap-drill clearance pin checks placement only, not threaded fastener fit.",
-                "pattern_pitch_mm": 31
+                "pattern_pitch_mm": 31,
+                "fastener": {
+                  "kind": "tapped",
+                  "thread": "M3"
+                }
               },
               "nema17.shaft_5mm": {
                 "gauges": [

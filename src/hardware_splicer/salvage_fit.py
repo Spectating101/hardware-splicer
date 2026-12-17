@@ -428,6 +428,24 @@ def check_catalogue_fit(records, donor, declaration, *, provides=None):
         return _hold(f"missing or invalid donor geometry/interface evidence ({exc})")
 
 
+def _threaded_feature(records, donor, declaration, provides):
+    """The catalogue's thread record for a standard interface, or None when it is not a tapped feature."""
+    try:
+        record, _ = resolve_interface(records, donor, declaration, provides=provides)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None  # check_catalogue_fit reports the bad declaration
+    fastener = (record.get("interfaces") or {}).get(declaration.get("interface"), {}).get("fastener")
+    return fastener if isinstance(fastener, dict) and fastener.get("kind") == "tapped" else None
+
+
+def _names_screw(line, thread):
+    if not isinstance(line, dict):
+        return False
+    text = " ".join(str(line.get(k, "")) for k in ("part", "item", "part_number", "notes"))
+    return bool(re.search(rf"(?<![A-Za-z0-9]){re.escape(thread)}(?![0-9.])", text, re.I)
+                and re.search(r"screw|bolt|SHCS|BHCS|fastener|hardware", text, re.I))
+
+
 def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
     """Return failure lines for HOLD/FAIL. machine.json keys are BOM part numbers.
 
@@ -480,7 +498,22 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
                     failures.append(f"{label}/{key} HOLD: interface must name the other BOM part it mates with "
                                     f"(mates_with: <part_number>), got {mate_part!r}")
                     continue
-                interface = {k: v for k, v in interface.items() if k != "mates_with"}
+                fastener = interface.get("fastener")
+                interface = {k: v for k, v in interface.items() if k not in ("mates_with", "fastener")}
+                threaded = _threaded_feature(records, donor, interface, line.get("provides"))
+                if threaded and fastener != threaded["thread"]:
+                    failures.append(f"{label}/{key} HOLD: this is a tapped {threaded['thread']} feature; the gauge "
+                                    f"only places it, so name the screw that goes in "
+                                    f"(fastener: \"{threaded['thread']}\"), got {fastener!r}")
+                    continue
+                if threaded and not any(_names_screw(other, threaded["thread"]) for other in bom):
+                    failures.append(f"{label}/{key} HOLD: no BOM line supplies the {threaded['thread']} screws "
+                                    f"this tapped feature needs")
+                    continue
+                if fastener is not None and not threaded:
+                    failures.append(f"{label}/{key} HOLD: fastener {fastener!r} named, but the catalogue records "
+                                    f"no threaded feature at this interface")
+                    continue
                 result = check_catalogue_fit(records, donor, interface, provides=line.get("provides"))
                 if result["status"] != "pass":
                     failures.append(f"{label}/{key} {result['status'].upper()}: {result['reason']}; "

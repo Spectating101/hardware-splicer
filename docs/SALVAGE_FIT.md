@@ -36,3 +36,7 @@ Existing acceptance receipts were produced before this gate and must not be rela
 ## The mate must be a real part
 
 Every declaration names `mates_with`: the part_number of another BOM line in the same design that engages this feature, with the mate dimensions of that part. A declaration without it, or naming a part not in the BOM, is HOLD; a gauge that no part of the design uses proves nothing about the build.
+
+## Tapped features name their screw
+
+Some registered interfaces are tapped holes (the catalogue records `"fastener": {"kind": "tapped", "thread": "M3"}`, e.g. `nema17.face_mount_m3`). Their gauge is a placement pin smaller than the thread, so it proves where the holes are, not that a screw fits. A declaration on a tapped feature must also name the thread, `"fastener": "M3"`, and some BOM line must supply that screw (its text names the thread and a screw, bolt or hardware). A missing or different thread, or no such line, is HOLD. Naming a fastener where the catalogue records no thread is also HOLD.
