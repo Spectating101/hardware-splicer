@@ -1,0 +1,815 @@
+{
+  "name": "control_deck",
+  "title": "FieldDeck Fold RP2040 GP2040-CE Control Deck (Bootable Rev1)",
+  "paper": "A3",
+  "revision": "1",
+  "parts": [
+    {
+      "ref": "U1",
+      "lib_id": "MCU_RaspberryPi:RP2040",
+      "value": "RP2040",
+      "footprint": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm",
+      "pcb_xy": [
+        137.0,
+        114.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "RP2040",
+        "LCSC": "C2040"
+      },
+      "sch_xy": [
+        190.5,
+        114.3
+      ]
+    },
+    {
+      "ref": "U2",
+      "lib_id": "Memory_Flash:W25Q16JVSS",
+      "value": "W25Q16JVSSIQ",
+      "footprint": "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm",
+      "pcb_xy": [
+        125.0,
+        117.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "W25Q16JVSSIQ",
+        "LCSC": "C82317"
+      },
+      "sch_xy": [
+        76.2,
+        63.5
+      ]
+    },
+    {
+      "ref": "U3",
+      "lib_id": "Regulator_Linear:AP2112K-3.3",
+      "value": "AP2112K-3.3TRG1",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "pcb_xy": [
+        122.0,
+        106.5
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "AP2112K-3.3TRG1",
+        "LCSC": "C51118"
+      },
+      "sch_xy": [
+        76.2,
+        127.0
+      ]
+    },
+    {
+      "ref": "Y1",
+      "lib_id": "Device:Crystal_GND24",
+      "value": "12MHz",
+      "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+      "pcb_xy": [
+        148.0,
+        109.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "X322512MSB4SI",
+        "LCSC": "C9002"
+      },
+      "sch_xy": [
+        76.2,
+        177.8
+      ]
+    },
+    {
+      "ref": "J1",
+      "lib_id": "Connector_Generic:Conn_01x04",
+      "value": "TO_CM5_USB",
+      "footprint": "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal",
+      "pcb_xy": [
+        112.0,
+        104.0
+      ],
+      "pcb_rot": 180,
+      "fields": {
+        "MPN": "SM04B-SRSS-TB",
+        "LCSC": "C160404"
+      },
+      "sch_xy": [
+        30.48,
+        40.64
+      ]
+    },
+    {
+      "ref": "J2",
+      "lib_id": "Connector_Generic:Conn_01x04",
+      "value": "SLIDEPAD_L",
+      "footprint": "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal",
+      "pcb_xy": [
+        115.0,
+        124.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "SM04B-SRSS-TB",
+        "LCSC": "C160404"
+      },
+      "sch_xy": [
+        30.48,
+        86.36
+      ]
+    },
+    {
+      "ref": "J3",
+      "lib_id": "Connector_Generic:Conn_01x04",
+      "value": "SLIDEPAD_R",
+      "footprint": "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal",
+      "pcb_xy": [
+        159.0,
+        124.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "SM04B-SRSS-TB",
+        "LCSC": "C160404"
+      },
+      "sch_xy": [
+        30.48,
+        132.08
+      ]
+    },
+    {
+      "ref": "J4",
+      "lib_id": "Connector_Generic:Conn_01x06",
+      "value": "LEFT_MEMBRANE",
+      "footprint": "Connector_JST:JST_SH_SM06B-SRSS-TB_1x06-1MP_P1.00mm_Horizontal",
+      "pcb_xy": [
+        104.0,
+        114.0
+      ],
+      "pcb_rot": 270,
+      "fields": {
+        "MPN": "SM06B-SRSS-TB",
+        "LCSC": "C160406"
+      },
+      "sch_xy": [
+        30.48,
+        182.88
+      ]
+    },
+    {
+      "ref": "J5",
+      "lib_id": "Connector_Generic:Conn_01x06",
+      "value": "RIGHT_MEMBRANE",
+      "footprint": "Connector_JST:JST_SH_SM06B-SRSS-TB_1x06-1MP_P1.00mm_Horizontal",
+      "pcb_xy": [
+        170.0,
+        114.0
+      ],
+      "pcb_rot": 90,
+      "fields": {
+        "MPN": "SM06B-SRSS-TB",
+        "LCSC": "C160406"
+      },
+      "sch_xy": [
+        30.48,
+        238.76
+      ]
+    },
+    {
+      "ref": "SW1",
+      "lib_id": "Switch:SW_Push",
+      "value": "BTN_L",
+      "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+      "pcb_xy": [
+        114.0,
+        114.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "TL3342F160QG",
+        "LCSC": "C318884"
+      },
+      "sch_xy": [
+        317.5,
+        40.64
+      ]
+    },
+    {
+      "ref": "SW2",
+      "lib_id": "Switch:SW_Push",
+      "value": "BTN_R",
+      "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+      "pcb_xy": [
+        160.0,
+        114.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "TL3342F160QG",
+        "LCSC": "C318884"
+      },
+      "sch_xy": [
+        317.5,
+        66.04
+      ]
+    },
+    {
+      "ref": "SW3",
+      "lib_id": "Switch:SW_Push",
+      "value": "BTN_HOME",
+      "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+      "pcb_xy": [
+        146.0,
+        123.0
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "TL3342F160QG",
+        "LCSC": "C318884"
+      },
+      "sch_xy": [
+        317.5,
+        91.44
+      ]
+    },
+    {
+      "ref": "SW4",
+      "lib_id": "Switch:SW_Push",
+      "value": "BTN_BOOTSEL",
+      "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+      "pcb_xy": [
+        126.0,
+        124.5
+      ],
+      "pcb_rot": 0,
+      "fields": {
+        "MPN": "TL3342F160QG",
+        "LCSC": "C318884"
+      },
+      "sch_xy": [
+        317.5,
+        116.84
+      ]
+    },
+    {
+      "ref": "H1",
+      "lib_id": "Mechanical:MountingHole",
+      "value": "M2_MOUNT",
+      "footprint": "MountingHole:MountingHole_2.2mm_M2_ISO14580",
+      "pcb_xy": [
+        103.5,
+        103.5
+      ],
+      "sch_xy": [
+        368.3,
+        40.64
+      ]
+    },
+    {
+      "ref": "H2",
+      "lib_id": "Mechanical:MountingHole",
+      "value": "M2_MOUNT",
+      "footprint": "MountingHole:MountingHole_2.2mm_M2_ISO14580",
+      "pcb_xy": [
+        170.5,
+        103.5
+      ],
+      "sch_xy": [
+        368.3,
+        60.96
+      ]
+    },
+    {
+      "ref": "H3",
+      "lib_id": "Mechanical:MountingHole",
+      "value": "M2_MOUNT",
+      "footprint": "MountingHole:MountingHole_2.2mm_M2_ISO14580",
+      "pcb_xy": [
+        103.5,
+        124.5
+      ],
+      "sch_xy": [
+        368.3,
+        81.28
+      ]
+    },
+    {
+      "ref": "H4",
+      "lib_id": "Mechanical:MountingHole",
+      "value": "M2_MOUNT",
+      "footprint": "MountingHole:MountingHole_2.2mm_M2_ISO14580",
+      "pcb_xy": [
+        170.5,
+        124.5
+      ],
+      "sch_xy": [
+        368.3,
+        101.6
+      ]
+    },
+    {
+      "ref": "R1",
+      "lib_id": "Device:R",
+      "value": "27R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "fields": {
+        "LCSC": "C22859"
+      },
+      "sch_xy": [
+        317.5,
+        147.32
+      ]
+    },
+    {
+      "ref": "R2",
+      "lib_id": "Device:R",
+      "value": "27R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "fields": {
+        "LCSC": "C22859"
+      },
+      "sch_xy": [
+        342.9,
+        147.32
+      ]
+    },
+    {
+      "ref": "R3",
+      "lib_id": "Device:R",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "fields": {
+        "LCSC": "C25804"
+      },
+      "sch_xy": [
+        368.3,
+        147.32
+      ]
+    },
+    {
+      "ref": "R4",
+      "lib_id": "Device:R",
+      "value": "1k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "fields": {
+        "LCSC": "C21190"
+      },
+      "sch_xy": [
+        317.5,
+        172.72
+      ]
+    },
+    {
+      "ref": "R5",
+      "lib_id": "Device:R",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "fields": {
+        "LCSC": "C25804"
+      },
+      "sch_xy": [
+        342.9,
+        172.72
+      ]
+    },
+    {
+      "ref": "R6",
+      "lib_id": "Device:R",
+      "value": "1k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "fields": {
+        "LCSC": "C21190"
+      },
+      "sch_xy": [
+        368.3,
+        172.72
+      ]
+    },
+    {
+      "ref": "C1",
+      "lib_id": "Device:C",
+      "value": "27pF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fields": {
+        "LCSC": "C1656"
+      },
+      "sch_xy": [
+        317.5,
+        198.12
+      ]
+    },
+    {
+      "ref": "C2",
+      "lib_id": "Device:C",
+      "value": "27pF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fields": {
+        "LCSC": "C1656"
+      },
+      "sch_xy": [
+        342.9,
+        198.12
+      ]
+    },
+    {
+      "ref": "C3",
+      "lib_id": "Device:C",
+      "value": "10uF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fields": {
+        "LCSC": "C19702"
+      },
+      "sch_xy": [
+        368.3,
+        198.12
+      ]
+    },
+    {
+      "ref": "C4",
+      "lib_id": "Device:C",
+      "value": "10uF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fields": {
+        "LCSC": "C19702"
+      },
+      "sch_xy": [
+        317.5,
+        223.52
+      ]
+    },
+    {
+      "ref": "C5",
+      "lib_id": "Device:C",
+      "value": "100nF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fields": {
+        "LCSC": "C14663"
+      },
+      "sch_xy": [
+        342.9,
+        223.52
+      ]
+    },
+    {
+      "ref": "C6",
+      "lib_id": "Device:C",
+      "value": "100nF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fields": {
+        "LCSC": "C14663"
+      },
+      "sch_xy": [
+        368.3,
+        223.52
+      ]
+    },
+    {
+      "ref": "C7",
+      "lib_id": "Device:C",
+      "value": "100nF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fields": {
+        "LCSC": "C14663"
+      },
+      "sch_xy": [
+        266.7,
+        198.12
+      ]
+    },
+    {
+      "ref": "C8",
+      "lib_id": "Device:C",
+      "value": "100nF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fields": {
+        "LCSC": "C14663"
+      },
+      "sch_xy": [
+        292.1,
+        198.12
+      ]
+    },
+    {
+      "ref": "C9",
+      "lib_id": "Device:C",
+      "value": "1uF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fields": {
+        "LCSC": "C15849"
+      },
+      "sch_xy": [
+        266.7,
+        223.52
+      ]
+    },
+    {
+      "ref": "C10",
+      "lib_id": "Device:C",
+      "value": "100nF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fields": {
+        "LCSC": "C14663"
+      },
+      "sch_xy": [
+        292.1,
+        223.52
+      ]
+    },
+    {
+      "ref": "C11",
+      "lib_id": "Device:C",
+      "value": "100nF",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "fields": {
+        "LCSC": "C14663"
+      },
+      "sch_xy": [
+        266.7,
+        248.92
+      ]
+    }
+  ],
+  "nets": {
+    "GND": [
+      "U1.57",
+      "U1.19",
+      "U2.4",
+      "U3.2",
+      "Y1.2",
+      "Y1.4",
+      "J1.4",
+      "J2.4",
+      "J3.4",
+      "J4.6",
+      "J5.6",
+      "SW1.2",
+      "SW2.2",
+      "SW3.2",
+      "SW4.2",
+      "C1.2",
+      "C2.2",
+      "C3.2",
+      "C4.2",
+      "C5.2",
+      "C6.2",
+      "C7.2",
+      "C8.2",
+      "C9.2",
+      "C10.2",
+      "C11.2"
+    ],
+    "VBUS_5V": [
+      "J1.1",
+      "U3.1",
+      "U3.3",
+      "C3.1"
+    ],
+    "VDD_3V3": [
+      "U3.5",
+      "C4.1",
+      "U1.1",
+      "U1.10",
+      "U1.22",
+      "U1.33",
+      "U1.42",
+      "U1.43",
+      "U1.44",
+      "U1.48",
+      "U1.49",
+      "U2.8",
+      "J2.1",
+      "J3.1",
+      "R3.1",
+      "R5.1",
+      "C5.1",
+      "C6.1",
+      "C7.1",
+      "C8.1",
+      "C11.1"
+    ],
+    "VREG_1V1": [
+      "U1.45",
+      "U1.23",
+      "U1.50",
+      "C9.1",
+      "C10.1"
+    ],
+    "RP_RUN": [
+      "U1.26",
+      "R3.2"
+    ],
+    "XIN": [
+      "U1.20",
+      "Y1.1",
+      "C1.1"
+    ],
+    "XOUT_RAW": [
+      "U1.21",
+      "R4.1"
+    ],
+    "XOUT_XTAL": [
+      "R4.2",
+      "Y1.3",
+      "C2.1"
+    ],
+    "QSPI_SS": [
+      "U1.56",
+      "U2.1",
+      "R5.2",
+      "R6.1"
+    ],
+    "BOOTSEL_SW": [
+      "R6.2",
+      "SW4.1"
+    ],
+    "QSPI_SCLK": [
+      "U1.52",
+      "U2.6"
+    ],
+    "QSPI_SD0": [
+      "U1.53",
+      "U2.5"
+    ],
+    "QSPI_SD1": [
+      "U1.55",
+      "U2.2"
+    ],
+    "QSPI_SD2": [
+      "U1.54",
+      "U2.3"
+    ],
+    "QSPI_SD3": [
+      "U1.51",
+      "U2.7"
+    ],
+    "USB_DP_EXT": [
+      "J1.2",
+      "R1.1"
+    ],
+    "USB_DM_EXT": [
+      "J1.3",
+      "R2.1"
+    ],
+    "RP_USB_DP": [
+      "R1.2",
+      "U1.47"
+    ],
+    "RP_USB_DM": [
+      "R2.2",
+      "U1.46"
+    ],
+    "ADC0_LX": [
+      "J2.2",
+      "U1.38"
+    ],
+    "ADC1_LY": [
+      "J2.3",
+      "U1.39"
+    ],
+    "ADC2_RX": [
+      "J3.2",
+      "U1.40"
+    ],
+    "ADC3_RY": [
+      "J3.3",
+      "U1.41"
+    ],
+    "BTN_A": [
+      "J5.1",
+      "U1.2"
+    ],
+    "BTN_B": [
+      "J5.2",
+      "U1.3"
+    ],
+    "BTN_L": [
+      "SW1.1",
+      "U1.4"
+    ],
+    "BTN_R": [
+      "SW2.1",
+      "U1.5"
+    ],
+    "BTN_HOME": [
+      "SW3.1",
+      "U1.6"
+    ],
+    "BTN_X": [
+      "J5.3",
+      "U1.7"
+    ],
+    "BTN_Y": [
+      "J5.4",
+      "U1.8"
+    ],
+    "BTN_SELECT": [
+      "J4.5",
+      "U1.9"
+    ],
+    "BTN_START": [
+      "J5.5",
+      "U1.11"
+    ],
+    "BTN_UP": [
+      "J4.1",
+      "U1.12"
+    ],
+    "BTN_DOWN": [
+      "J4.2",
+      "U1.13"
+    ],
+    "BTN_LEFT": [
+      "J4.3",
+      "U1.14"
+    ],
+    "BTN_RIGHT": [
+      "J4.4",
+      "U1.15"
+    ]
+  },
+  "unused": [
+    "U3.4",
+    "U1.16",
+    "U1.17",
+    "U1.18",
+    "U1.24",
+    "U1.25",
+    "U1.27",
+    "U1.28",
+    "U1.29",
+    "U1.30",
+    "U1.31",
+    "U1.32",
+    "U1.34",
+    "U1.35",
+    "U1.36",
+    "U1.37"
+  ],
+  "power_flag_nets": [
+    "GND",
+    "VBUS_5V"
+  ],
+  "board": {
+    "outline_mm": [
+      100.0,
+      100.0,
+      174.0,
+      128.0
+    ],
+    "gnd_net": "GND",
+    "rules": {
+      "clearance": 0.1,
+      "track": 0.15,
+      "min_track": 0.1,
+      "via_d": 0.45,
+      "via_drill": 0.2,
+      "edge_clearance": 0.3,
+      "hole_clearance": 0.15
+    },
+    "net_currents_a": {
+      "VBUS_5V": 0.5,
+      "VDD_3V3": 0.4
+    },
+    "placement_hints": {
+      "C1": [
+        "Y1"
+      ],
+      "C2": [
+        "Y1"
+      ],
+      "R4": [
+        "Y1",
+        "U1"
+      ],
+      "C3": [
+        "U3"
+      ],
+      "C4": [
+        "U3"
+      ],
+      "C11": [
+        "U2"
+      ],
+      "R5": [
+        "U2"
+      ],
+      "R6": [
+        "SW4"
+      ],
+      "C9": [
+        "U1"
+      ],
+      "C10": [
+        "U1"
+      ],
+      "R1": [
+        "J1",
+        "U1"
+      ],
+      "R2": [
+        "J1",
+        "U1"
+      ]
+    }
+  }
+}

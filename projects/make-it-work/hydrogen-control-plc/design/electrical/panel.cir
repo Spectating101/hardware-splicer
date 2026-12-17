@@ -1,0 +1,62 @@
+* Alkaline Hydrogen Generator - Main Power & Hardwired Safety Control Panel
+* Supply: 220 V 3-phase 60 Hz (upstream 50 A protection)
+* Rectifier branch: 16 A 3P MCB (A9F74316, 6 mm2 XLPE, selective below 32 A CB_MAIN; modelled with BREAKER_3P_32A primitive) -> 50 A 24 VDC contactor (13.8 A nominal)
+* Electrolyte pump branch: 1.6-2.5 A MPCB (GV2ME07+GVAE11, set 1.8 A; modelled with MPCB_3P_4A primitive) -> 12 A 24 VDC contactor (1.75 A nominal)
+* Control power: 10 A 2P MCB -> 24 VDC 5 A PSU -> split 3 A fast-acting fuses: F_24 (p24 PLC/HMI/AI/DO bus) & F_SAFE (p24_safe safety latch) & PELV v0-PE bond
+* Safety latch: E-stop NC + H2 detector contact + 85 C NC over-temp switch (gold 0.1 A contacts, pilot relay load only) -> latching K_SAFE,
+*   reset via door NO pushbutton (rst_a-rst_b), cutting rectifier contactor K_RECT independently of PLC via diode-resistor fast drop-out (< 35 ms).
+* Note: world_models.lib is included by the simulation harness; do not .include it here.
+
+.subckt PANEL l1 l2 l3 pe p24 v0 en_rect en_pump estop_a estop_b rst_a rst_b h2ok_a h2ok_b ot_temp r1 r2 r3 p1 p2 p3
+
+* ---- Three-phase power distribution ----
+XCB_MAIN l1 l2 l3 m1 m2 m3 BREAKER_3P_32A
+XCB_RECT m1 m2 m3 r_in1 r_in2 r_in3 BREAKER_3P_32A
+XK_RECT k_rect_cp v0 r_in1 r1 r_in2 r2 r_in3 r3 CONTACTOR_24VDC_50A
+
+XMPCB_PUMP m1 m2 m3 p_in1 p_in2 p_in3 mpcb_x1 mpcb_x2 MPCB_3P_4A
+XK_PUMP k_pump_cp v0 p_in1 p1 p_in2 p2 p_in3 p3 CONTACTOR_24VDC_12A
+
+* ---- 24 VDC control power supply ----
+XCB_CTL m1 m2 ctl_l1 ctl_l2 BREAKER_2P_10A
+XPSU ctl_l1 ctl_l2 psu_p24 v0 PSU_24V_5A
+XF_24 psu_p24 p24 FUSE_3A
+XF_SAFE psu_p24 p24_safe FUSE_3A
+
+* ---- Hardwired latching safety chain (E-stop + H2 detector + 85 C stack over-temp) ----
+* TSW_NC_85C (gold contacts, 24 VDC 0.1 A max) carries only relay pilot current (~37 mA real / ~74 mA 2-coil model), never K_RECT coil.
+R_w_es p24_safe estop_a 1m
+R_w_hk estop_b h2ok_a 1m
+XTSW_OT h2ok_b safe_ok ot_temp TSW_NC_85C
+R_w_rs safe_ok rst_a 1m
+R_w_latch rst_b safe_latched 1m
+
+XK_SAFE safe_latched v0 safe_ok safe_latched k_safe_nc RLY_24VDC_10A
+R_safe_nc k_safe_nc v0 1meg
+XK_SAFE_PWR safe_latched v0 p24_safe safe_perm k_spwr_nc RLY_24VDC_10A
+R_spwr_nc k_spwr_nc v0 1meg
+R_safe_bleed safe_latched v0 100k
+
+* ---- Rectifier enable (PLC enable AND latched safety relay permissive p24_safe -> safe_perm) ----
+XK_EN_RECT en_rect v0 safe_perm k_rect_cp k_en_nc RLY_24VDC_10A
+R_en_nc k_en_nc v0 1meg
+R_rect_bleed k_rect_cp v0 100k
+
+* ---- Pump enable (PLC enable through MPCB auxiliary contact) ----
+R_w_pump1 en_pump mpcb_x1 1m
+R_w_pump2 mpcb_x2 k_pump_cp 1m
+
+* ---- Fast coil flyback suppression (1N4007 + series discharge resistor) & PELV 0 VDC-to-PE bond ----
+XD_SAFE v0 fly_safe DIODE_1N4007
+R_fly_safe fly_safe safe_latched 680
+XD_SPWR v0 fly_spwr DIODE_1N4007
+R_fly_spwr fly_spwr safe_latched 680
+XD_EN_RECT v0 fly_en DIODE_1N4007
+R_fly_en fly_en en_rect 680
+XD_RECT v0 fly_rect DIODE_1N4007
+R_fly_rect fly_rect k_rect_cp 68
+XD_PUMP v0 fly_pump DIODE_1N4007
+R_fly_pump fly_pump k_pump_cp 68
+R_pe_ref v0 pe 10m
+
+.ends PANEL

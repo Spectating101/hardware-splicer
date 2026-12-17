@@ -1,0 +1,61 @@
+{
+ "schema_version": "hardware_splicer.copper_route.v1",
+ "claim_boundary": "Routing by an outside tool (Copper, MIT) with KiCad 10's own DRC afterwards. A routed board is a layout to review, not a fabrication approval: impedance, current capacity and placement quality are not judged here.",
+ "router": "Freerouting 2.2.3",
+ "source_board": "/home/phyrexian/.cache/hs-machine-loop-20261213/projects/make-it-work/fielddeck-fold/design/electrical/main_carrier/placed.kicad_pcb",
+ "routed_board": "/home/phyrexian/.cache/hs-machine-loop-20261213/projects/make-it-work/fielddeck-fold/design/electrical/main_carrier/copper/copper_project/board.kicad_pcb",
+ "kicad_format": "KiCad 10",
+ "unrouted_before": 212,
+ "unrouted_after": 0,
+ "drc_errors": 0,
+ "drc_unconnected": 0,
+ "drc_warnings": 46,
+ "vias_added": 89,
+ "track_length_mm": 2798.39,
+ "seconds": 65.2,
+ "rounds": [
+  {
+   "round": 1,
+   "strategy": "route",
+   "seconds": 41.6,
+   "unrouted": 0,
+   "timed_out": false,
+   "log": "freerouting-round1.log"
+  },
+  {
+   "kept_round": 1
+  }
+ ],
+ "elegance": {
+  "score": 64.0,
+  "worst": [
+   {
+    "what": "decap_far",
+    "value": "C6 10.52 mm from U3.7, C4 9.78 mm from U2.22, C8 7.76 mm from U3.2, C3 7.16 mm from U2.23",
+    "fix": "pcb_place(moves=[{ref:'C6', x:.., y:..}]) next to U3.7"
+   },
+   {
+    "what": "connector_off_edge",
+    "value": "J5 2.66 mm, J6 1.68 mm, J8 1.68 mm, J7 1.68 mm",
+    "fix": "pcb_place(moves=[{ref:'J5', x:.., y:..}]) moving it 2.66 mm toward the bottom edge"
+   },
+   {
+    "what": "vias_per_net",
+    "value": 1.534,
+    "fix": "many layer changes: informational (a 2-layer board with a ground pour needs some)"
+   }
+  ]
+ },
+ "poured": {
+  "net": "/GND",
+  "changed": [
+   "/GND zone on F.Cu, B.Cu",
+   "145 stitching vias (0 skipped: no copper on both sides)",
+   "solid zone connection for U6.3, U6.11, U6.15, U4.3, U4.11, U4.15, J9.7, J9.8 (no thermal spoke could form)",
+   "1 vias joining isolated /GND fragments at J6.4/J3.1 [142.1714, 159.2802]",
+   "filled 2 of 2 copper zones",
+   "solid zone connection for U2.25 (thermal relief could not form 2 spokes)"
+  ]
+ },
+ "complete": true
+}

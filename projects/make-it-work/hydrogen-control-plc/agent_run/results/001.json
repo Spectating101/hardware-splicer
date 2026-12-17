@@ -1,0 +1,55 @@
+[
+ {
+  "tool": "suite",
+  "result": {
+   "ok": true,
+   "partial": false,
+   "failures": [],
+   "report": {
+    "program": {
+     "start at full load, run, stop": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "load changes 100, 30, 80%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0, 1.0, 1.0]}",
+     "the cooling water fails": "pass {'max_temp': 81.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure": "pass {'max_temp': 68.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the make-up water stops coming": "pass {'max_temp': 63.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte circulation pump stops": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the temperature transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the concentration transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the level transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the load is set to 10%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the diaphragm is damaged: hydrogen crosses into the oxygen 25 times faster": "pass {'max_temp': 69.3, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte loop leaks": "pass {'max_temp': 71.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [-0.0, 60.0], 'delivered_share': []}",
+     "the power fails at full load, returns, and START is sent 40 s later": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "started and stopped from the door buttons": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the emergency stop is pressed at full load; after the door reset START comes with no RESET": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the emergency stop is pressed at full load, reset at the door and on the panel, then START": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure, the air clears, the operator resets and starts again": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser fails low (3.2 mA) while running; RESET and START are sent while it is still faulty": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector fails low (3.2 mA) while running": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the transmitters take 3 s to start after power-on; START at 11 s": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the make-up water comes at a third of its flow while running at full load": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}"
+    },
+    "panel": {
+     "controller enables rectifier and pump, stack at 82 °C": "pass",
+     "emergency stop pressed, stack at 82 °C": "pass",
+     "hydrogen detector alarm, stack at 82 °C": "pass",
+     "stack over-temperature, 82 then 90 °C at 0.8 s": "pass",
+     "emergency stop pressed at 0.8 s, released at 1.0 s, reset pressed at 1.3 s, stack at 82 °C": "pass",
+     "hydrogen detector alarm at 0.8 s, clear again at 1.0 s, reset pressed at 1.3 s, stack at 82 °C": "pass",
+     "stack at 90 °C at 0.8 s, cooled to 70 °C at 1.0 s, reset pressed at 1.3 s": "pass"
+    },
+    "parts_ntd": 46500,
+    "quote_ntd": 92925
+   },
+   "note": ""
+  }
+ },
+ {
+  "tool": "ask_judge",
+  "result": {
+   "answer": "**Note on `faults.md`:** Neither `faults.md` nor `design/faults.md` exists in the workspace (and it is not in the file list provided). Every requirement and fault scenario in [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/brief.md) has been checked against all files in `design/`.\n\n---\n\n## 1. I/O Wiring, Electrical Panel, Registers & Hardware Rating Discrepancies\n\n### Wrong / Contradictory\n1. **`F_24_DO` (`p24_do`) is disconnected in `panel.cir`, contradicting `wiring.md` and `plc_io.md`.**\n   - [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/wiring.md#L23-L25), [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/wiring.md#L41-L43), [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/plc_io.md#L19), and [test_procedure.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/test_procedure.md#L5) state that PLC relay commons `C0` (`Y0.0`–`Y0.2`, including `en_rect` -> `K_EN_RECT`) and `C1` (`Y0.3`–`Y0.5`, including `en_pump` -> `K_PUMP`) are supplied from `F_24_DO` (`p24_do`).\n   - In [panel.cir](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/electrical/panel.cir#L24-L25), `XF_24_DO` drives only a dummy 100 kΩ bleed resistor (`R_f24_do_bleed`, 0.24 mA) and connects to nothing else. Per [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/brief.md#L285-L286), the test harness switches `en_rect` and `en_pump` to `p24` (downstream of `XF_24`), so `XF_24_DO` is completely bypassed in simulation while `XF_24` carries the extra coil load.\n\n2. **`plc_io.md` fails to name `AS06XA-A` mode and averaging registers (violates [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/brief.md#L295-L298)).**\n   - [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/brief.md#L295-L298) requires naming the exact PLC register or module control register (`CR#`) each analog value passes through and stating each module's mode and averaging registers.\n   - [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/plc_io.md#L36) and [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/plc_io.md#L42-L57) only say to configure `AS06XA-A` mode and moving-average depth *\"in the module HWCONFIG channel-setup parameters\"* and list user-mapped `D1010`–`D1015` / `D1020`–`D1025`, without identifying any `AS06XA-A` `CR#` mode, averaging, or channel registers.\n   - Also, [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/plc_io.md#L42-L46) and [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/wiring.md#L55) list `AS06XA-A` AI terminals as `V1+/COM`–`V4+/COM`, whereas `AS06XA-A` uses per-channel `VI1-`–`VI4-` terminals (unlike the `VO1/AG1`, `VO2/AG2` notation used for AO on [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/plc_io.md#L55-L56)).\n\n3. **Zero breaker selectivity between `CB_MAIN` and `CB_RECT`.**\n   - [panel.cir](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/electrical/panel.cir#L13-L14), [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/wiring.md#L14-L15), and [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/machine.json#L82-L89) place two identical **32 A Curve C** MCBs (`A9F74332`) directly in series. A fault on the 14 A rectifier branch can trip `CB_MAIN` simultaneously, cutting `CB_CTL` and the 24 VDC PLC/valve supply needed to depressurise.\n\n4. **Skid over-temperature switch `Ex db IIC T6 Gb` conflicts with 85–90 °C stack temperature.**\n   - [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/machine.json#L162-L171), [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/wiring.md#L6), and [test_procedure.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/test_procedure.md#L4) specify a `T6` switch (`Bartec 07-3323-1185`) mounted directly on the stack. Temperature class **T6** limits maximum surface temperature to **85 °C** (typically max ambient/process 40–60 °C), which is incompatible with direct mounting on a stack running up to 80 °C normal, 85 °C trip, and 90 °C fault ([brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/brief.md#L33), [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/brief.md#L263)). Hydrogen only requires **T1** (450 °C, [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/brief.md#L54)).\n\n5. **MPCB BOM rating vs SPICE model mismatch.**\n   - [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/machine.json#L102-L108) specifies Schneider `GV2ME07+GVAE11` (**1.6–2.5 A**, set 1.8 A) but maps it to `MPCB_3P_4A` ([panel.cir](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/electrical/panel.cir#L17), [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/wiring.md#L16)); [panel.cir](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/electrical/panel.cir#L4) comments `1.6-2.5 A MPCB` while instantiating `MPCB_3P_4A`.\n\n6. **Safety-circuit `0 VDC` (`v0`) grounding omitted (floating DC bus risk).**\n   - [panel.cir](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/electrical/panel.cir#L52) references `v0` to `pe` only through `1 MΩ`, and [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/wiring.md#L28) never bonds `0 VDC` (`v0`) to `PE` (PELV). Leaving a 24 VDC safety string floating risks undetected earth faults bypassing open safety contacts instead of blowing `F_24`.\n\n7. **Other I/O & panel-doc discrepancies:**\n   - **`safety_ok` (`%IX0.4`) ambiguity:** [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/wiring.md#L42) wires Pole 2 NO of `K_SAFE` to `%IX0.4`, whereas [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_w7e34b5g/design/plc_io.md#L16) writ"
+  }
+ }
+]

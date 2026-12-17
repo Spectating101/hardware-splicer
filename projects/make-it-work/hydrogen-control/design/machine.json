@@ -1,0 +1,465 @@
+{
+  "controller": {
+    "catalog_id": "industrial_shields_mduino",
+    "part": "Industrial Shields M-Duino 21+ (ATmega2560 Industrial PLC)",
+    "sketch": "firmware/h2_controller/h2_controller.ino",
+    "fqbn": "arduino:avr:mega",
+    "outputs": {
+      "rectifier_enable": 22,
+      "current_setpoint": 5,
+      "cooling_valve": 9,
+      "h2_outlet": 6,
+      "h2_vent": 7,
+      "o2_vent": 8,
+      "makeup_pump": 23,
+      "alarm": 24,
+      "circulation_pump": 25,
+      "n2_purge": 27
+    },
+    "analog_outputs": {
+      "current_setpoint": {
+        "part_number": "HIC PWM-V4",
+        "channel": 1
+      },
+      "h2_outlet": {
+        "part_number": "HIC PWM-V4",
+        "channel": 2
+      },
+      "h2_vent": {
+        "part_number": "HIC PWM-V4",
+        "channel": 3
+      },
+      "o2_vent": {
+        "part_number": "HIC PWM-V4",
+        "channel": 4
+      }
+    },
+    "inputs": {
+      "temperature": "A0",
+      "h2_pressure": "A1",
+      "o2_pressure": "A2",
+      "level": "A3",
+      "concentration": "A4",
+      "h2_detector": "A5",
+      "hto": "A6",
+      "low_low_level": 26,
+      "flow_ok": 28,
+      "start_button": 29,
+      "stop_button": 30
+    }
+  },
+  "installation": {
+    "panel_area": "safe",
+    "distance_from_skid_m": 4.0,
+    "distance_from_vents_m": 5.0,
+    "basis": "The panel is not installed by us as a standalone field guess: our scope specifies a minimum 4.0 m separation from the electrolyser skid perimeter and minimum 5.0 m separation from every H2/O2 vent and 10 bar relief outlet (or mounting in an adjacent vapour-tight non-hazardous control room), outside the 3.0 m Zone 2 hazardous envelope per IEC 60079-10-1 / CNS 3376-10-1. On-site safe-area placement is assured by: (1) a mandatory pre-energisation site-layout measurement and hazardous-area sign-off by the client's site safety/electrical engineer in Section 1 of test_procedure.md before Q1/Q4 may be closed; (2) sealed conduit/cable-gland barriers at the hazardous/safe boundary so H2 cannot migrate along field cabling into the panel; (3) routing all H2/O2 vent and relief discharges to safe outdoor termination points >= 5.0 m from the panel; and (4) a permanent door nameplate warning that the IP54 non-Ex enclosure is strictly for safe-area mounting.",
+    "location_requirement": "The control panel stands in the non-hazardous safe area, at least 4.0 m outside the electrolyser skid and at least 5.0 m from every H2/O2 vent and mechanical relief outlet (outside the 3.0 m hydrogen hazardous area).",
+    "enclosure_suitability": "Schneider Electric Spacial CRN powder-coated steel enclosure (NSYCRN65250P, 600x500x250 mm, IP66 body fitted with Sunon 120 mm 24 VDC fan and Orion LFGH120 louvered filter guard for IP54 assembled ventilation) and standard non-Ex switchgear/PLC; intended strictly for safe-area mounting.",
+    "hazardous_area_boundary": "The skid and 3.0 m around it and its vent/relief outlets form the hydrogen hazardous area; all field instruments, solenoid valves, H2 LEL detector, rectifier, pumps, and loose-supplied TSW1 on the skid require hazardous-area-compliant installation and sealed conduit/cable entries at the safe-area boundary."
+  },
+  "bom": [
+    {
+      "part": "ATmega2560 Industrial PLC (24V I/O, Arduino Mega compatible)",
+      "maker": "Industrial Shields",
+      "part_number": "IS.MDuino.21+",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 9975,
+      "source": "RS Components Taiwan (Stock No. 219-3093)"
+    },
+    {
+      "part": "250 ohm 0.1% Precision Shunt Resistor (4-20 mA to 1-5 V)",
+      "maker": "Vishay",
+      "part_number": "PTF56250R00BYBF",
+      "location": "panel",
+      "qty": 8,
+      "unit_price_ntd": 65,
+      "source": "Mouser Taiwan (71-PTF56250R00BYBF)"
+    },
+    {
+      "part": "4-Channel PWM to 0-10 V Analog Signal Converter Module (10 Hz - 3 kHz)",
+      "maker": "HiComponent",
+      "part_number": "HIC PWM-V4",
+      "channels": 4,
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 480,
+      "source": "HiComponent Electronics"
+    },
+    {
+      "part": "Main 3-Pole Miniature Circuit Breaker 40 A Curve C (6 kA)",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "BHA33C40",
+      "model": "BREAKER_3P_40A",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 620,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "Rectifier Feeder 3-Pole MCB 32 A Curve C (6 kA)",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "BHA33C32",
+      "model": "BREAKER_3P_32A",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 520,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "Pump Motor Protective Circuit Breaker 2.5-4 A (MMS)",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "MR-32S-4",
+      "model": "MPCB_3P_4A",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 680,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "MPCB Side Auxiliary Contact Block 1NO+1NC (1a1b)",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "MR-AN-11",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "Control PSU 2-Pole MCB 10 A Curve C (6 kA)",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "BHA32C10",
+      "model": "BREAKER_2P_10A",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 340,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "Rectifier 3-Pole Contactor 50 A (24 VDC Coil, 1a1b)",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "SD-P50NDS DC24V",
+      "model": "CONTACTOR_24VDC_50A",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 2200,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "Electrolyte Pump 3-Pole Contactor 12 A AC-3 (24 VDC Coil)",
+      "maker": "Shihlin Electric (士林電機)",
+      "part_number": "SD-P11 DC24V",
+      "model": "CONTACTOR_24VDC_12A",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 520,
+      "source": "Shihlin Electric Distributor Taiwan"
+    },
+    {
+      "part": "DIN-Rail 24 VDC 5 A Power Supply (120 W)",
+      "maker": "Mean Well (明緯)",
+      "part_number": "NDR-120-24",
+      "model": "PSU_24V_5A",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 950,
+      "source": "DigiKey Taiwan / Mean Well Distributor Taiwan"
+    },
+    {
+      "part": "Safety & Interposing Relay 24 VDC 10 A (SPDT) with DIN Socket",
+      "maker": "Omron",
+      "part_number": "G2R-1-SN DC24 + P2RF-05-E",
+      "model": "RLY_24VDC_10A",
+      "location": "panel",
+      "qty": 5,
+      "unit_price_ntd": 320,
+      "source": "RS Components Taiwan / Mouser Taiwan"
+    },
+    {
+      "part": "Emergency Stop Latching Mushroom Pushbutton 22 mm 1NC",
+      "maker": "TEND (天得科技)",
+      "part_number": "TN2BKR-1B",
+      "location": "door",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "source": "TEND Distributor Taiwan"
+    },
+    {
+      "part": "Explosion-Proof Capillary Safety Temperature Monitor 0..120 degC NC (Set 85 C, Resets ~76.6 C, Type 605055/0020 exTHERM-AT STW)",
+      "maker": "JUMO",
+      "part_number": "60003367",
+      "model": "TSW_NC_85C",
+      "location": "skid",
+      "ex_marking": "II 2G Ex db eb IIC T6 Gb",
+      "qty": 1,
+      "unit_price_ntd": 22500,
+      "source": "RS Components Taiwan / JUMO Taiwan"
+    },
+    {
+      "part": "1N4007 Rectifier / Flyback Diode (1000 V, 1 A, DO-41)",
+      "maker": "Taiwan Semiconductor (台半)",
+      "part_number": "1N4007 R0G",
+      "model": "DIODE_1N4007",
+      "location": "panel",
+      "qty": 8,
+      "unit_price_ntd": 4,
+      "source": "Mouser Taiwan / Guanghua Electronics Taiwan"
+    },
+    {
+      "part": "100 kohm 1/4 W 1% Metal Film Resistor",
+      "maker": "Yageo (國巨)",
+      "part_number": "MFR-25FBF52-100K",
+      "location": "panel",
+      "qty": 10,
+      "unit_price_ntd": 4,
+      "source": "Mouser Taiwan / DigiKey Taiwan"
+    },
+    {
+      "part": "10 Mohm 1/4 W 5% Carbon Film Resistor",
+      "maker": "Yageo (國巨)",
+      "part_number": "CFR-25JB-52-10M",
+      "location": "panel",
+      "qty": 5,
+      "unit_price_ntd": 4,
+      "source": "DigiKey Taiwan (10MQBK-ND)"
+    },
+    {
+      "part": "22 mm 24 VAC/DC Amber LED Pilot Lamp (Power)",
+      "maker": "TEND (天得科技)",
+      "part_number": "TN2P7OL",
+      "location": "door",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "source": "TEND Distributor Taiwan"
+    },
+    {
+      "part": "22 mm 24 VAC/DC Green LED Pilot Lamp (Run)",
+      "maker": "TEND (天得科技)",
+      "part_number": "TN2P7GL",
+      "location": "door",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "source": "TEND Distributor Taiwan"
+    },
+    {
+      "part": "22 mm 24 VAC/DC Red LED Pilot Lamp (Alarm)",
+      "maker": "TEND (天得科技)",
+      "part_number": "TN2P7RL",
+      "location": "door",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "source": "TEND Distributor Taiwan"
+    },
+    {
+      "part": "22 mm 24 VAC/DC Continuous Panel Buzzer (Alarm)",
+      "maker": "TEND (天得科技)",
+      "part_number": "TS2BC-7",
+      "location": "door",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "source": "TEND Distributor Taiwan"
+    },
+    {
+      "part": "22 mm Green Flush Pushbutton 1NO (Start)",
+      "maker": "TEND (天得科技)",
+      "part_number": "TN2BFG-1A",
+      "location": "door",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "source": "TEND Distributor Taiwan"
+    },
+    {
+      "part": "22 mm Red Flush Pushbutton 1NC (Stop)",
+      "maker": "TEND (天得科技)",
+      "part_number": "TN2BFR-1B",
+      "location": "door",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "source": "TEND Distributor Taiwan"
+    },
+    {
+      "part": "22 mm Blue Flush Pushbutton 1NO (Reset)",
+      "maker": "TEND (天得科技)",
+      "part_number": "TN2BFBL-1A",
+      "location": "door",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "source": "TEND Distributor Taiwan"
+    },
+    {
+      "part": "Spacial CRN Steel Enclosure 600x500x250 mm with Mounting Plate (IP66 body, IP54 with door fan/louver)",
+      "maker": "Schneider Electric",
+      "part_number": "NSYCRN65250P",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 5800,
+      "source": "Schneider Electric Distributor Taiwan"
+    },
+    {
+      "part": "DIN-Rail 10 mm2 600 V 60 A Power Terminal Block (X1)",
+      "maker": "Dinkle (町洋企業)",
+      "part_number": "DK10N",
+      "location": "panel",
+      "qty": 12,
+      "unit_price_ntd": 85,
+      "source": "DigiKey Taiwan / Dinkle Distributor Taiwan"
+    },
+    {
+      "part": "DIN-Rail 2.5 mm2 600 V 20 A Control/I/O Terminal Block (X2, X3)",
+      "maker": "Dinkle (町洋企業)",
+      "part_number": "DK2.5N",
+      "location": "panel",
+      "qty": 36,
+      "unit_price_ntd": 20,
+      "source": "DigiKey Taiwan / Dinkle Distributor Taiwan"
+    },
+    {
+      "part": "DIN-Rail 2.5 mm2 Protective Earth Terminal Block (Green/Yellow)",
+      "maker": "Dinkle (町洋企業)",
+      "part_number": "DK2.5N-PE",
+      "location": "panel",
+      "qty": 6,
+      "unit_price_ntd": 90,
+      "source": "DigiKey Taiwan / Dinkle Distributor Taiwan"
+    },
+    {
+      "part": "35 mm x 7.5 mm Slotted Steel DIN Rail (1000 mm)",
+      "maker": "Dinkle (町洋企業)",
+      "part_number": "TS-35-1000",
+      "location": "panel",
+      "qty": 2,
+      "unit_price_ntd": 110,
+      "source": "Dinkle Distributor Taiwan"
+    },
+    {
+      "part": "Slotted PVC Wiring Duct 45x65 mm (1.7 m)",
+      "maker": "KSS (凱士士)",
+      "part_number": "HD-4565",
+      "location": "panel",
+      "qty": 2,
+      "unit_price_ntd": 220,
+      "source": "KSS Distributor Taiwan"
+    },
+    {
+      "part": "M32 Nylon Waterproof Cable Gland (IP68, Mains Entry)",
+      "maker": "KSS (凱士士)",
+      "part_number": "AG-32",
+      "location": "panel",
+      "qty": 2,
+      "unit_price_ntd": 70,
+      "source": "KSS Distributor Taiwan"
+    },
+    {
+      "part": "M20 Nylon Waterproof Cable Gland (IP68, Field I/O & Motor)",
+      "maker": "KSS (凱士士)",
+      "part_number": "AG-20",
+      "location": "panel",
+      "qty": 10,
+      "unit_price_ntd": 25,
+      "source": "KSS Distributor Taiwan"
+    },
+    {
+      "part": "Insulated Bootlace Ferrules & Clip-On Wire Markers (Lot)",
+      "maker": "KSS (凱士士)",
+      "part_number": "E1508 / E2508 / EC-1",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "source": "KSS Distributor Taiwan"
+    },
+    {
+      "part": "Panel Internal XLPE (8.0/5.5/2.0 mm2) & UL1015 (16/22 AWG) Hook-Up Wire (Lot)",
+      "maker": "Pacific Electric Wire & Cable (太平洋電線)",
+      "part_number": "XLPE-UL1015-PANEL-LOT",
+      "location": "panel",
+      "qty": 1,
+      "unit_price_ntd": 1350,
+      "source": "Electrical Supply Taiwan"
+    },
+    {
+      "part": "24 VDC Ball-Bearing Axial Cooling Fan (120x120x25 mm, 108 CFM)",
+      "maker": "Sunon (建準電機)",
+      "part_number": "EEC0252B1-000U-A99",
+      "location": "door",
+      "qty": 1,
+      "unit_price_ntd": 580,
+      "source": "DigiKey Taiwan / Mouser Taiwan"
+    },
+    {
+      "part": "120 mm Hinged Louvered Fan Filter Guard Kit (IP54)",
+      "maker": "Orion Fans",
+      "part_number": "LFGH120",
+      "location": "door",
+      "qty": 1,
+      "unit_price_ntd": 200,
+      "source": "Mouser Taiwan (670-LFGH120)"
+    }
+  ],
+  "quote": {
+    "total_ntd": 96912,
+    "lines": [
+      {
+        "item": "Control panel hardware and electrical BOM (36 line items)",
+        "qty": 1,
+        "unit": "lot",
+        "unit_price_ntd": 53897,
+        "amount_ntd": 53897
+      },
+      {
+        "item": "Control logic design, ATmega2560 firmware development & simulation verification",
+        "qty": 20,
+        "unit": "hours",
+        "unit_price_ntd": 600,
+        "amount_ntd": 12000
+      },
+      {
+        "item": "Electrical schematic, panel layout design, mechanical assembly & internal wiring",
+        "qty": 20,
+        "unit": "hours",
+        "unit_price_ntd": 600,
+        "amount_ntd": 12000
+      },
+      {
+        "item": "Skid field integration & sensor/valve/rectifier hook-up",
+        "qty": 12,
+        "unit": "hours",
+        "unit_price_ntd": 600,
+        "amount_ntd": 7200
+      },
+      {
+        "item": "Factory acceptance test (FAT), wet commissioning & operator handover",
+        "qty": 12,
+        "unit": "hours",
+        "unit_price_ntd": 600,
+        "amount_ntd": 7200
+      },
+      {
+        "item": "5% Business Tax (營業稅 5% VAT on NT$92,297 subtotal)",
+        "qty": 1,
+        "unit": "lot",
+        "unit_price_ntd": 4615,
+        "amount_ntd": 4615
+      }
+    ],
+    "warranty_months": 12,
+    "assumptions": [
+      "Client supplies 220 VAC 3-phase 60 Hz power feed upstream-protected at 50 A (3P+PE) to panel incoming terminals.",
+      "Alkaline electrolyser stack is 12 cells, 0-200 A (~1.0 Nm3/h H2, ~1.75-2.1 V/cell) fed by a ~5 kW (14 A/phase) DC rectifier accepting dry-contact/24V enable and 0-10 VDC current setpoint.",
+      "Electrolyte is ~30 wt% KOH circulated by a 0.4 kW 3-phase 220 VAC pump; operating temperature 55-80 degC (max <85 degC), max 50% current below 50 degC.",
+      "All process transmitters (stack temperature 0-100 degC, H2 pressure 0-16 bar, O2 pressure 0-16 bar, H2 separator level 0-100%, KOH conductivity/concentration 20-40 wt%, enclosure H2 detector 0-100% LEL, H2-in-O2 HTO analyzer 0-4.0 vol%) provide standard 4-20 mA 24 VDC loop signals.",
+      "Low-low level float switch and electrolyte circulation flow switch (flow_ok) provide dry/24V contacts reading HIGH when safe/flowing and LOW on low-low level or loss of flow.",
+      "Hydrogen detector alarm relay provides a fail-safe normally closed (NC) dry contact (closed when air is clean, opening above 25% LEL).",
+      "All gas pressure regulating valves (H2 outlet to 4 bar customer line with check valve, H2 vent, O2 vent) and rectifier current setpoint accept 0-10 VDC analog signals produced from controller PWM pins D5-D8 via the 4-channel HIC PWM-V4 converter; cooling water valve (slow ON/OFF hysteresis <= 6 ops/min), N2 purge valve, and deionised water dosing pump operate on 24 VDC switched digital outputs.",
+      "Operating pressure is 8 +/- 0.5 bar(g) H2, O2 held within +/-0.3 bar of H2 at all times, mechanical relief valves at 10 bar(g), maximum depressurisation rate 0.5 bar/s.",
+      "The 85 degC NC Ex db eb IIC T6 Gb capillary safety temperature monitor (JUMO exTHERM-AT 60003367) has its CrNi stainless steel sensing bulb mounted on the stack/electrolyte outlet manifold and its flameproof housing wired back to the panel safety chain.",
+      "The control panel is installed in the non-hazardous safe area (>= 4.0 m outside the electrolyser skid and >= 5.0 m from every H2/O2 vent and relief outlet, outside the 3.0 m hazardous zone); its IP54 louvered enclosure and non-Ex switchgear are not rated for hydrogen hazardous zones, and safe-area placement plus boundary conduit seals must be signed off before energisation."
+    ],
+    "excludes": [
+      "Alkaline electrolysis stack, KOH electrolyte charge, gas separators, cooler, and mechanical 10 bar relief valves.",
+      "DC power rectifier (~5 kW), 0.4 kW electrolyte circulation pump, and deionised water make-up dosing pump.",
+      "All process instrumentation (temperature, pressure, level, conductivity, HTO transmitters, low-low float switch, circulation flow switch, enclosure H2 LEL detector) and solenoid valves (including N2 purge valve).",
+      "Upstream 50 A mains feeder breaker, building exhaust ventilation, H2/O2 safe vent stack piping, and cooling water / DI water utility supply.",
+      "Hazardous-area (Ex) enclosures/barriers for client-supplied skid devices and field cabling/sealed conduits crossing the > 3 m boundary between the hazardous skid and the safe-area control panel."
+    ]
+  }
+}

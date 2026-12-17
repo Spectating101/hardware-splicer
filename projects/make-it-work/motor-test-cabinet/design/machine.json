@@ -1,0 +1,413 @@
+{
+  "project": "Five-Tier DC Motor Test Cabinet (Taoyuan)",
+  "budget_ntd": 395000,
+  "dimensions_mm": {
+    "height": 2000,
+    "width": 1600,
+    "depth": 450
+  },
+  "capacity": {
+    "tiers": 5,
+    "motors_per_tier": 20,
+    "total_motors": 100,
+    "motor_nominal_spec": "12 VDC, 2 A (50 mm diameter x 60 mm length)"
+  },
+  "requirements": [
+    {
+      "requirement": "Five tiers, 20 DC motors (12 V / 2 A, ~50x60 mm) per tier, 100 total, cabinet 2000x1600x450 mm",
+      "how_met": "Custom 2000H x 1600W x 450D mm powder-coated steel cabinet divided into 5 stacked test bays (20 slots/bay arranged in 2 rows x 10 columns per tier for ergonomic reach and airflow) plus a lower power/breaker bay and top exhaust plenum."
+    },
+    {
+      "requirement": "Independent power supply and independent start/stop control per tier",
+      "how_met": "Each tier has its own dedicated 2P 10A branch breaker, Mean Well RSP-750-12 (12V 62.5A) main PSU, Mean Well LRS-75-12 aux PSU, front-panel 2-position selector switch (IDEC YW1S-2E20), and 3-pole 50A DC contactor (Schneider LC1D50AJD)."
+    },
+    {
+      "requirement": "Automatic power cut-off on short circuit or over-temperature",
+      "how_met": "Per-slot Bourns MF-R250 resettable PPTC fuse (2.5 A hold, 5.0 A trip) clears any shorted slot in <10 ms to <=0.06 A while the remaining 19 slots in the tier and all other 4 tiers keep running. Each tier also has a KSD301 70 degC NC bimetal thermostat in series with the contactor coil, dropping out all 20 motors in <5 ms if tier air exceeds 70 degC (well below 90 degC test)."
+    },
+    {
+      "requirement": "Exhaust ventilation runs automatically only when cabinet door is closed",
+      "how_met": "A door interlock limit switch (Tend TZ-8108) wired in a 12 VDC safety loop energizes a 10 A control relay (Omron MY2N-GS-R DC12) when the doors close, switching 220 VAC to 4 x Sunon A2175-HBT.TC.GN exhaust fans."
+    },
+    {
+      "requirement": "Each slot displays green LED when motor is inserted and red LED when removed, regardless of tier on/off state",
+      "how_met": "Each slot fixture integrates an Omron SS-5GL microswitch depressed by the 50x60 mm motor body. Powered by the tier's always-on Mean Well LRS-75-12 auxiliary supply, the microswitch drives an Omron MY2N-GS-R DC12 changeover relay whose NO contact lights the 12V Green LED and NC contact lights the 12V Red LED."
+    },
+    {
+      "requirement": "Site power 110V or 220V available; single-circuit mains current <= 16 A at 220V; E-stop & reset latch",
+      "how_met": "Wired for 220 VAC 60 Hz single-phase (one 20 A circuit protected by Shihlin BH2P-20A main NFB). Pressing the green reset pushbutton (IDEC YW1B-M1E10G) seals in a 220 VAC latch relay (Omron MY2N-GS-R AC220/240) and 3-pole 25 A safety contactor (Schneider LC1D25M7) feeding all 6 branch breakers. Pressing E-stop (IDEC XW1E-BV402M-R) opens the coil loop (~25 ms dropout) and stays off after release until reset is pressed again. Active PFC (PF > 0.97, 87% eff) on all 5 RSP-750-12 supplies keeps total steady cabinet current at ~14.2 A actual (<= 14.9 A even at 0.3 A model fan allowance), comfortably under 16 A."
+    },
+    {
+      "requirement": "Internal cabinet air rise <= 15 K above room air at 70% rated fan free-air flow",
+      "how_met": "4 x Sunon A2175-HBT.TC.GN fans provide 1,605.6 m3/h free-air (1,123.9 m3/h effective at 70% grille/filter factor). Against ~2,870 W total internal heat (2,400 W motors + 359 W main PSU losses + 95 W control/LEDs + 16 W PTCs), steady air rise is ~8.0 K (<= 15 K limit)."
+    }
+  ],
+  "electrical": {
+    "psu_efficiency": 0.87,
+    "mains_circuits": 1,
+    "mains": {
+      "nominal_voltage_v": 220,
+      "frequency_hz": 60,
+      "phase": "Single-phase (L, N, PE)",
+      "circuit_requirement": "One dedicated 220 VAC 20 A branch circuit (wired for 220 V 60 Hz; 110 V is not used directly to keep mains current under 16 A)",
+      "steady_current_a_actual": 14.2,
+      "steady_current_a_with_model_fans": 14.9,
+      "limit_a": 16.0
+    },
+    "supplies": [
+      {
+        "role": "Tier motor power (x5, 1 per tier)",
+        "world_model": "PSU_12V_50A",
+        "real_part": "Mean Well RSP-750-12 (12 VDC, 62.5 A, 750 W, active PFC > 0.97, 87% eff)",
+        "steady_load_a": 40.0,
+        "rating_a": 50.0
+      },
+      {
+        "role": "Tier control & slot LED indicator power (x5, 1 per tier, always-on)",
+        "world_model": "PSU_12V_5A",
+        "real_part": "Mean Well LRS-75-12 (12 VDC, 6.0 A, 75 W)",
+        "steady_load_a": 1.36,
+        "rating_a": 5.0
+      },
+      {
+        "role": "Ventilation door-interlock control power (x1, always-on)",
+        "world_model": "PSU_12V_5A",
+        "real_part": "Mean Well LRS-75-12 (12 VDC, 6.0 A, 75 W)",
+        "steady_load_a": 0.03,
+        "rating_a": 5.0
+      }
+    ],
+    "fans": {
+      "model": "FAN_AC220_0A3",
+      "count": 4,
+      "airflow_m3_h_each": 401.4,
+      "airflow_source": "Sunon A2175-HBT.TC.GN datasheet (60 Hz rated air delivery: 239 CFM = 6.69 m3/min = 401.4 m3/h; 220-240 VAC, 26 W, 0.11 A; DigiKey Taiwan / SOS Electronic datasheet)"
+    },
+    "thermal_calculation": {
+      "total_internal_heat_w": 2870,
+      "breakdown_w": {
+        "motors_100x24w": 2400,
+        "main_psus_loss_at_87pct_eff": 359,
+        "control_relays_leds_contactors_aux_psus": 95,
+        "ptc_fuses_100x0.16w": 16
+      },
+      "rated_free_air_total_m3_h": 1605.6,
+      "effective_airflow_70pct_m3_h": 1123.9,
+      "calculated_temp_rise_k": 8.0,
+      "limit_temp_rise_k": 15.0
+    },
+    "protection": {
+      "main_breaker": "Shihlin BH2P-20A (2P 20A)",
+      "mains_safety_contactor": "Schneider Electric LC1D25M7 (3P 25A AC-3 / 40A AC-1, 220VAC coil; Pole 1 -> Tiers 1-2, Pole 2 -> Tiers 3-4, Pole 3 -> Tier 5 + Vent)",
+      "mains_latch_relay": "Omron MY2N-GS-R AC220/240 in PYF08A socket (10A DPDT seal-in relay, 220VAC coil)",
+      "estop_button": "IDEC XW1E-BV402M-R (NC mushroom E-stop, 10A Ith, in 220VAC control coil loop)",
+      "reset_button": "IDEC YW1B-M1E10G (NO green momentary reset pushbutton, 10A Ith, in 220VAC control coil loop)",
+      "control_fuse": "Littelfuse 0217003.HXP (5x20mm 3A 250VAC glass fuse) in Dinkle DK4N-TF DIN fuse terminal",
+      "branch_breakers": "6x Shihlin BH2P-10A (5 tier + 1 vent)",
+      "per_slot_overcurrent": "Bourns MF-R250 resettable PPTC (2.5 A hold, 5.0 A trip; clears short in <10 ms to 0.06 A without dropping healthy slots)",
+      "per_tier_overtemp": "KSD301 70 degC NC bimetal thermostat in 12 VDC contactor coil loop (recloses at ~60 degC)",
+      "contactor_per_tier": "Schneider LC1D50AJD (3-pole 50 A, 12 VDC coil; slots split 7+7+6 across 3 poles: 14 A, 14 A, 12 A steady)",
+      "flyback_suppression": "1N4007 across every contactor and relay coil"
+    }
+  },
+  "electrical_summary": {
+    "mains": {
+      "nominal_voltage_v": 220,
+      "frequency_hz": 60,
+      "phase": "Single-phase (L, N, PE)",
+      "circuit_requirement": "One dedicated 220 VAC 20 A branch circuit (wired for 220 V 60 Hz; 110 V is not used directly to keep mains current under 16 A)",
+      "steady_current_a_actual": 14.2,
+      "steady_current_a_with_model_fans": 14.9,
+      "limit_a": 16.0
+    },
+    "supplies": [
+      {
+        "role": "Tier motor power (x5, 1 per tier)",
+        "world_model": "PSU_12V_50A",
+        "real_part": "Mean Well RSP-750-12 (12 VDC, 62.5 A, 750 W, active PFC > 0.97, 87% eff)",
+        "steady_load_a": 40.0,
+        "rating_a": 50.0
+      },
+      {
+        "role": "Tier control & slot LED indicator power (x5, 1 per tier, always-on)",
+        "world_model": "PSU_12V_5A",
+        "real_part": "Mean Well LRS-75-12 (12 VDC, 6.0 A, 75 W)",
+        "steady_load_a": 1.36,
+        "rating_a": 5.0
+      },
+      {
+        "role": "Ventilation door-interlock control power (x1, always-on)",
+        "world_model": "PSU_12V_5A",
+        "real_part": "Mean Well LRS-75-12 (12 VDC, 6.0 A, 75 W)",
+        "steady_load_a": 0.03,
+        "rating_a": 5.0
+      }
+    ],
+    "fans": {
+      "model": "FAN_AC220_0A3",
+      "count": 4,
+      "airflow_m3_h_each": 401.4,
+      "airflow_source": "Sunon A2175-HBT.TC.GN datasheet (60 Hz rated air delivery: 239 CFM = 6.69 m3/min = 401.4 m3/h; 220-240 VAC, 26 W, 0.11 A; DigiKey Taiwan / SOS Electronic datasheet)"
+    },
+    "thermal_calculation": {
+      "total_internal_heat_w": 2870,
+      "breakdown_w": {
+        "motors_100x24w": 2400,
+        "main_psus_loss_at_87pct_eff": 359,
+        "control_relays_leds_contactors_aux_psus": 95,
+        "ptc_fuses_100x0.16w": 16
+      },
+      "rated_free_air_total_m3_h": 1605.6,
+      "effective_airflow_70pct_m3_h": 1123.9,
+      "calculated_temp_rise_k": 8.0,
+      "limit_temp_rise_k": 15.0
+    },
+    "protection": {
+      "main_breaker": "Shihlin BH2P-20A (2P 20A)",
+      "mains_safety_contactor": "Schneider Electric LC1D25M7 (3P 25A AC-3 / 40A AC-1, 220VAC coil; Pole 1 -> Tiers 1-2, Pole 2 -> Tiers 3-4, Pole 3 -> Tier 5 + Vent)",
+      "mains_latch_relay": "Omron MY2N-GS-R AC220/240 in PYF08A socket (10A DPDT seal-in relay, 220VAC coil)",
+      "estop_button": "IDEC XW1E-BV402M-R (NC mushroom E-stop, 10A Ith, in 220VAC control coil loop)",
+      "reset_button": "IDEC YW1B-M1E10G (NO green momentary reset pushbutton, 10A Ith, in 220VAC control coil loop)",
+      "control_fuse": "Littelfuse 0217003.HXP (5x20mm 3A 250VAC glass fuse) in Dinkle DK4N-TF DIN fuse terminal",
+      "branch_breakers": "6x Shihlin BH2P-10A (5 tier + 1 vent)",
+      "per_slot_overcurrent": "Bourns MF-R250 resettable PPTC (2.5 A hold, 5.0 A trip; clears short in <10 ms to 0.06 A without dropping healthy slots)",
+      "per_tier_overtemp": "KSD301 70 degC NC bimetal thermostat in 12 VDC contactor coil loop (recloses at ~60 degC)",
+      "contactor_per_tier": "Schneider LC1D50AJD (3-pole 50 A, 12 VDC coil; slots split 7+7+6 across 3 poles: 14 A, 14 A, 12 A steady)",
+      "flyback_suppression": "1N4007 across every contactor and relay coil"
+    }
+  },
+  "parts_for_models": {
+    "PSU_12V_50A": "Mean Well RSP-750-12 (12 VDC 62.5 A 750 W enclosed PSU with active PFC)",
+    "PSU_12V_5A": "Mean Well LRS-75-12 (12 VDC 6.0 A 75 W enclosed PSU)",
+    "CONTACTOR_12VDC_50A": "Schneider Electric LC1D50AJD (TeSys D 3-pole 50 A AC-3 / 80 A AC-1 contactor, 12 VDC coil)",
+    "CONTACTOR_220VAC_25A": "Schneider Electric LC1D25M7 (TeSys D 3-pole 25 A AC-3 / 40 A AC-1 contactor, 220 VAC coil)",
+    "RLY_12VDC_10A": "Omron MY2N-GS-R DC12 with PYF08A DIN-rail socket (10 A SPDT/DPDT changeover relay, 12 VDC coil)",
+    "RLY_220VAC_10A": "Omron MY2N-GS-R AC220/240 with PYF08A DIN-rail socket (10 A DPDT changeover relay, 220/240 VAC coil)",
+    "BREAKER_2P_20A": "Shihlin Electric BH2P-20A (2P 20 A C-curve miniature circuit breaker / NFB)",
+    "BREAKER_2P_10A": "Shihlin Electric BH2P-10A (2P 10 A C-curve miniature circuit breaker / NFB)",
+    "FUSE_3A": "Littelfuse 0217003.HXP (5x20 mm 3 A 250 VAC glass fuse) in Dinkle DK4N-TF DIN fuse terminal",
+    "ESTOP_NC_10A": "IDEC XW1E-BV402M-R (22 mm emergency stop mushroom pushbutton, NC contact, 10 A Ith)",
+    "PB_NO_10A": "IDEC YW1B-M1E10G (22 mm green momentary reset pushbutton, 1NO contact, 10 A Ith)",
+    "PTC_HOLD_2A5": "Bourns MF-R250 (radial resettable PPTC fuse, 2.5 A hold, 5.0 A trip, 30 VDC)",
+    "TSW_NC_70C": "KSD301-70C-NC (70 degC normally-closed snap-action bimetal thermostat, 10 A 250 VAC)",
+    "DIODE_1N4007": "Vishay / TSC 1N4007 (1000 V 1 A rectifier diode)",
+    "FAN_AC220_0A3": "Sunon A2175-HBT.TC.GN (171x151x51 mm 220-240 VAC 60 Hz ball-bearing axial fan, 239 CFM / 401.4 m3/h)"
+  },
+  "bom": [
+    {
+      "part": "Custom steel cabinet enclosure (2000x1600x450 mm, 2.0 mm SECC, double glass doors, 5 tiers, exhaust hood, intake filter)",
+      "maker_part_number": "OEM Custom Sheet Metal (Taoyuan/New Taipei)",
+      "qty": 1,
+      "unit_price_ntd": 38000,
+      "subtotal_ntd": 38000,
+      "source": "Local Taiwan sheet metal / control cabinet fabricator (Taoyuan)"
+    },
+    {
+      "part": "Motor slot fixture assembly (CNC POM V-cradle for 50x60 mm motor, retaining clip, microswitch bracket)",
+      "maker_part_number": "OEM CNC POM-M5060 Fixture",
+      "qty": 100,
+      "unit_price_ntd": 280,
+      "subtotal_ntd": 28000,
+      "source": "Local CNC machining vendor (Taoyuan / Zhongli)"
+    },
+    {
+      "part": "Main 12V 62.5A 750W power supply (Active PFC)",
+      "maker_part_number": "Mean Well RSP-750-12",
+      "qty": 5,
+      "unit_price_ntd": 3900,
+      "subtotal_ntd": 19500,
+      "source": "Mean Well Taiwan / EcLife / LTC"
+    },
+    {
+      "part": "Auxiliary 12V 6A 75W power supply",
+      "maker_part_number": "Mean Well LRS-75-12",
+      "qty": 6,
+      "unit_price_ntd": 400,
+      "subtotal_ntd": 2400,
+      "source": "Mean Well Taiwan / Jin-Hua Electronics (台北/桃園)"
+    },
+    {
+      "part": "3-pole 50A contactor, 12VDC coil",
+      "maker_part_number": "Schneider Electric LC1D50AJD",
+      "qty": 5,
+      "unit_price_ntd": 4200,
+      "subtotal_ntd": 21000,
+      "source": "Schneider Electric Taiwan / RS Components Taiwan"
+    },
+    {
+      "part": "10A 12VDC changeover relay + DIN socket",
+      "maker_part_number": "Omron MY2N-GS-R DC12 + PYF08A",
+      "qty": 101,
+      "unit_price_ntd": 145,
+      "subtotal_ntd": 14645,
+      "source": "Omron Taiwan / Jin-Hua Electronics"
+    },
+    {
+      "part": "Resettable PPTC fuse, 2.5A hold / 5.0A trip",
+      "maker_part_number": "Bourns MF-R250",
+      "qty": 100,
+      "unit_price_ntd": 20,
+      "subtotal_ntd": 2000,
+      "source": "DigiKey Taiwan / Mouser Taiwan"
+    },
+    {
+      "part": "70 degC NC bimetal thermostat",
+      "maker_part_number": "KSD301-70C-NC",
+      "qty": 5,
+      "unit_price_ntd": 35,
+      "subtotal_ntd": 175,
+      "source": "Taiwan electronics / automation suppliers (Ruten/Shopee TW)"
+    },
+    {
+      "part": "Flyback rectifier diode 1000V 1A",
+      "maker_part_number": "TSC / Vishay 1N4007",
+      "qty": 106,
+      "unit_price_ntd": 2,
+      "subtotal_ntd": 212,
+      "source": "Taiwan Semiconductor / Jin-Hua Electronics"
+    },
+    {
+      "part": "Slot presence microswitch (hinge roller lever)",
+      "maker_part_number": "Omron SS-5GL",
+      "qty": 100,
+      "unit_price_ntd": 45,
+      "subtotal_ntd": 4500,
+      "source": "CPU / Grand-Hwa Electronics (光華商場) / DigiKey Taiwan"
+    },
+    {
+      "part": "12VDC Green LED panel indicator (16mm)",
+      "maker_part_number": "Generic/IDEC-type 16mm-12VDC-G",
+      "qty": 100,
+      "unit_price_ntd": 35,
+      "subtotal_ntd": 3500,
+      "source": "Jin-Hua Electronics / Taipei Guanghua industrial supply"
+    },
+    {
+      "part": "12VDC Red LED panel indicator (16mm)",
+      "maker_part_number": "Generic/IDEC-type 16mm-12VDC-R",
+      "qty": 100,
+      "unit_price_ntd": 35,
+      "subtotal_ntd": 3500,
+      "source": "Jin-Hua Electronics / Taipei Guanghua industrial supply"
+    },
+    {
+      "part": "Tier start/stop 2-position selector switch",
+      "maker_part_number": "IDEC YW1S-2E20",
+      "qty": 5,
+      "unit_price_ntd": 260,
+      "subtotal_ntd": 1300,
+      "source": "IDEC Taiwan / Taoyuan industrial electrical distributor"
+    },
+    {
+      "part": "Door interlock roller limit switch",
+      "maker_part_number": "Tend TZ-8108",
+      "qty": 1,
+      "unit_price_ntd": 250,
+      "subtotal_ntd": 250,
+      "source": "Tend Taiwan / Taoyuan electrical control supplier"
+    },
+    {
+      "part": "220VAC 60Hz axial exhaust fan (171x151x51mm, 401.4 m3/h)",
+      "maker_part_number": "Sunon A2175-HBT.TC.GN",
+      "qty": 4,
+      "unit_price_ntd": 480,
+      "subtotal_ntd": 1920,
+      "source": "Sunonwealth Taiwan / DigiKey Taiwan"
+    },
+    {
+      "part": "172mm fan finger guard & replaceable dust filter grille",
+      "maker_part_number": "Generic 172mm Guard + Filter Frame",
+      "qty": 4,
+      "unit_price_ntd": 120,
+      "subtotal_ntd": 480,
+      "source": "Taipei Guanghua / Taiwan industrial fan accessories"
+    },
+    {
+      "part": "Main 2P 20A circuit breaker (NFB)",
+      "maker_part_number": "Shihlin Electric BH2P-20A",
+      "qty": 1,
+      "unit_price_ntd": 200,
+      "subtotal_ntd": 200,
+      "source": "Shihlin Electric Taiwan distributor"
+    },
+    {
+      "part": "Branch 2P 10A circuit breaker (NFB)",
+      "maker_part_number": "Shihlin Electric BH2P-10A",
+      "qty": 6,
+      "unit_price_ntd": 180,
+      "subtotal_ntd": 1080,
+      "source": "Shihlin Electric Taiwan distributor"
+    },
+    {
+      "part": "Emergency stop mushroom pushbutton",
+      "maker_part_number": "IDEC XW1E-BV402M-R",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "subtotal_ntd": 450,
+      "source": "IDEC Taiwan distributor"
+    },
+    {
+      "part": "Mains reset green momentary pushbutton (22mm, 1NO)",
+      "maker_part_number": "IDEC YW1B-M1E10G",
+      "qty": 1,
+      "unit_price_ntd": 90,
+      "subtotal_ntd": 90,
+      "source": "IDEC Taiwan / CPU Electronics (光華商場)"
+    },
+    {
+      "part": "3-pole 25A AC safety contactor, 220VAC coil",
+      "maker_part_number": "Schneider Electric LC1D25M7",
+      "qty": 1,
+      "unit_price_ntd": 1250,
+      "subtotal_ntd": 1250,
+      "source": "Schneider Electric Taiwan / Yu-Chen Tech (宇辰科技)"
+    },
+    {
+      "part": "10A 220VAC safety latch relay + DIN socket",
+      "maker_part_number": "Omron MY2N-GS-R AC220/240 + PYF08A",
+      "qty": 1,
+      "unit_price_ntd": 145,
+      "subtotal_ntd": 145,
+      "source": "Omron Taiwan / Jin-Hua Electronics"
+    },
+    {
+      "part": "Control loop 3A 250V glass fuse + DIN fuse terminal",
+      "maker_part_number": "Littelfuse 0217003.HXP + Dinkle DK4N-TF",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "subtotal_ntd": 65,
+      "source": "Dinkle Taiwan / Jin-Hua Electronics"
+    },
+    {
+      "part": "Motor slot quick-connect lever clamp harness kit",
+      "maker_part_number": "WAGO 221-412 + 16AWG Silicone Lead",
+      "qty": 100,
+      "unit_price_ntd": 45,
+      "subtotal_ntd": 4500,
+      "source": "WAGO Taiwan / Taoyuan automation supply"
+    },
+    {
+      "part": "DIN rails, Dinkle terminal blocks, DC busbars, wiring ducts, UL1015 wire (10/14/18 AWG), wire markers",
+      "maker_part_number": "Dinkle DK2.5N/DK10N + Ta-Ya/Pacific UL1015 Lot",
+      "qty": 1,
+      "unit_price_ntd": 14000,
+      "subtotal_ntd": 14000,
+      "source": "Dinkle Taiwan / Taoyuan electrical panel supply"
+    }
+  ],
+  "quote": {
+    "currency": "NTD",
+    "total_ntd": 383250,
+    "parts_and_enclosure_subtotal": 163162,
+    "engineering_and_documentation": 35000,
+    "panel_assembly_and_wiring_labor": 95000,
+    "factory_qa_and_burn_in_testing": 28000,
+    "taoyuan_delivery_and_onsite_commissioning": 25000,
+    "warranty_and_contingency": 18838,
+    "total_quote_ex_tax": 365000,
+    "total_quote_incl_5pct_vat": 383250,
+    "client_budget": 395000,
+    "margin_under_budget_incl_tax": 11750,
+    "notes": "Includes full 5-tier cabinet fabrication, 100 motor fixtures, complete wiring, factory 4-hour full-load burn-in, Taoyuan delivery/commissioning, and 1-year workmanship warranty."
+  }
+}

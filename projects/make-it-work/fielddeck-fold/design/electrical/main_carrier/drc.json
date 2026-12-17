@@ -1,0 +1,936 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-16T01:25:24+0800",
+    "kicad_version": "9.0.2",
+    "schematic_parity": [],
+    "source": "krt.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/GND] on B.Cu, length 0.1000 mm",
+                    "pos": {
+                        "x": 181.3,
+                        "y": 145.5
+                    },
+                    "uuid": "6bb2e895-6d8d-48db-8eac-8decd86f73ed"
+                },
+                {
+                    "description": "Pad 85 [/GND] of J10 on F.Cu",
+                    "pos": {
+                        "x": 180.5,
+                        "y": 146.46
+                    },
+                    "uuid": "db2b2e60-bf0b-4846-a90f-62a35eeebbe6"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/GND] on F.Cu, length 0.1414 mm",
+                    "pos": {
+                        "x": 179.4,
+                        "y": 149.0
+                    },
+                    "uuid": "146a779d-0dbe-4a57-ad18-ff88bf736333"
+                },
+                {
+                    "description": "Track [/GND] on F.Cu, length 0.2828 mm",
+                    "pos": {
+                        "x": 177.9,
+                        "y": 148.9
+                    },
+                    "uuid": "533ece43-c397-4df7-bbf0-1e170580c465"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 98 [/GND] of J10 on F.Cu",
+                    "pos": {
+                        "x": 182.9,
+                        "y": 149.54
+                    },
+                    "uuid": "dcb43f28-469e-46e6-bf3b-b36a2596eace"
+                },
+                {
+                    "description": "Pad 92 [/GND] of J10 on F.Cu",
+                    "pos": {
+                        "x": 181.7,
+                        "y": 149.54
+                    },
+                    "uuid": "f08faa34-7d49-4f4d-9d12-61989b1a277d"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 14 [/GND] of J9 on F.Cu",
+                    "pos": {
+                        "x": 166.1,
+                        "y": 115.54
+                    },
+                    "uuid": "dcdd3a97-99ba-4694-a00c-66dd076ba7ea"
+                },
+                {
+                    "description": "Pad 8 [/GND] of J9 on F.Cu",
+                    "pos": {
+                        "x": 164.9,
+                        "y": 115.54
+                    },
+                    "uuid": "46be110c-ae4a-4961-af91-4e4121f9cb6c"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 92 [/GND] of J10 on F.Cu",
+                    "pos": {
+                        "x": 181.7,
+                        "y": 149.54
+                    },
+                    "uuid": "f08faa34-7d49-4f4d-9d12-61989b1a277d"
+                },
+                {
+                    "description": "Pad 86 [/GND] of J10 on F.Cu",
+                    "pos": {
+                        "x": 180.5,
+                        "y": 149.54
+                    },
+                    "uuid": "5bdf516e-af6a-4610-87f8-011389885067"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 22 [/GND] of J9 on F.Cu",
+                    "pos": {
+                        "x": 167.7,
+                        "y": 115.54
+                    },
+                    "uuid": "06728421-db92-4fe9-81c0-b63b3e63b799"
+                },
+                {
+                    "description": "Pad 14 [/GND] of J9 on F.Cu",
+                    "pos": {
+                        "x": 166.1,
+                        "y": 115.54
+                    },
+                    "uuid": "dcdd3a97-99ba-4694-a00c-66dd076ba7ea"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/USB_OTG_DM] on B.Cu, length 1.2728 mm",
+                    "pos": {
+                        "x": 106.6,
+                        "y": 131.9
+                    },
+                    "uuid": "37a5d471-29f9-4f49-9034-549ecd84e8d9"
+                },
+                {
+                    "description": "Pad B7 [/USB_OTG_DM] of J1 on F.Cu",
+                    "pos": {
+                        "x": 107.48,
+                        "y": 132.25
+                    },
+                    "uuid": "d7a9dc4d-eeab-4e3b-9e05-8a7d954550b5"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [/VDD_3V3] of J4 on F.Cu",
+                    "pos": {
+                        "x": 183.25,
+                        "y": 159.35
+                    },
+                    "uuid": "7537421e-07bf-4019-bff3-b235644032b4"
+                },
+                {
+                    "description": "Track [/VDD_3V3] on B.Cu, length 2.1000 mm",
+                    "pos": {
+                        "x": 184.2,
+                        "y": 160.4
+                    },
+                    "uuid": "bf05d177-8c66-4f0e-9250-c2f3270ca57a"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [/VDD_3V3] of J4 on F.Cu",
+                    "pos": {
+                        "x": 183.25,
+                        "y": 159.35
+                    },
+                    "uuid": "7537421e-07bf-4019-bff3-b235644032b4"
+                },
+                {
+                    "description": "Track [/VDD_3V3] on B.Cu, length 0.2475 mm",
+                    "pos": {
+                        "x": 149.425,
+                        "y": 159.525
+                    },
+                    "uuid": "df80c908-9f9b-4224-8e0a-1c3371053c8f"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 4 [/I2C_SDA] of J4 on F.Cu",
+                    "pos": {
+                        "x": 184.25,
+                        "y": 159.35
+                    },
+                    "uuid": "ec62d4bf-3a4a-49c6-81a5-e13ee20e3088"
+                },
+                {
+                    "description": "Track [/I2C_SDA] on F.Cu, length 0.9899 mm",
+                    "pos": {
+                        "x": 172.5,
+                        "y": 134.7
+                    },
+                    "uuid": "382e7f51-2742-48e3-bc38-82ccf9c3f7bf"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [/I2S_DIN] on B.Cu, length 0.8485 mm",
+                    "pos": {
+                        "x": 202.7,
+                        "y": 111.6
+                    },
+                    "uuid": "d33180b4-bd1a-496c-bec8-9992deca0718"
+                },
+                {
+                    "description": "Pad 25 [/I2S_DIN] of J9 on F.Cu",
+                    "pos": {
+                        "x": 168.5,
+                        "y": 112.46
+                    },
+                    "uuid": "9b671c98-2408-483b-8203-67a5eb9b27a7"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 14 [/I2S_LRCLK] of U4 on F.Cu",
+                    "pos": {
+                        "x": 206.25,
+                        "y": 111.5625
+                    },
+                    "uuid": "6b997a7d-b7c5-42fb-b8de-17fc5b48bfcc"
+                },
+                {
+                    "description": "Track [/I2S_LRCLK] on F.Cu, length 0.1414 mm",
+                    "pos": {
+                        "x": 206.1,
+                        "y": 123.0
+                    },
+                    "uuid": "4f462280-6d46-4f2b-aec4-ecf5d19348b9"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 26 [/I2S_LRCLK] of J9 on F.Cu",
+                    "pos": {
+                        "x": 168.5,
+                        "y": 115.54
+                    },
+                    "uuid": "1083f6ce-83c7-4916-a93b-65b52fe99f11"
+                },
+                {
+                    "description": "Track [/I2S_LRCLK] on F.Cu, length 2.0000 mm",
+                    "pos": {
+                        "x": 203.7,
+                        "y": 127.2
+                    },
+                    "uuid": "2543a90a-09b4-4596-a279-d2138df632f1"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 10 [/DSI0_D0_P] of J3 on F.Cu",
+                    "pos": {
+                        "x": 153.25,
+                        "y": 159.35
+                    },
+                    "uuid": "a8f0228c-f85f-48f9-8e19-10d2f24d58b8"
+                },
+                {
+                    "description": "Pad 17 [/DSI0_D0_P] of J10 on F.Cu",
+                    "pos": {
+                        "x": 166.9,
+                        "y": 146.46
+                    },
+                    "uuid": "c479df4a-969a-4b5e-999d-b56ac155da55"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 27 [/DSI0_CK_N] of J10 on F.Cu",
+                    "pos": {
+                        "x": 168.9,
+                        "y": 146.46
+                    },
+                    "uuid": "7c13d3bb-1d24-4528-9471-08e660fde99b"
+                },
+                {
+                    "description": "Via [/DSI0_CK_N] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 167.5,
+                        "y": 145.3
+                    },
+                    "uuid": "c52ee8b1-3490-483c-906a-6e5a7de14820"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 34 [/USB_GAMEPAD_DP] of J10 on F.Cu",
+                    "pos": {
+                        "x": 170.1,
+                        "y": 149.54
+                    },
+                    "uuid": "fa2b5eb9-55b8-49ee-a36a-c7b1a032abd3"
+                },
+                {
+                    "description": "Track [/USB_GAMEPAD_DP] on B.Cu, length 1.2000 mm",
+                    "pos": {
+                        "x": 169.4,
+                        "y": 151.6
+                    },
+                    "uuid": "7ada6130-addf-477e-8ffa-d7247395f137"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 89 [/DSI1_CK_P] of J10 on F.Cu",
+                    "pos": {
+                        "x": 181.3,
+                        "y": 146.46
+                    },
+                    "uuid": "243de5ad-950f-4c5f-aea9-e324cf6ba32a"
+                },
+                {
+                    "description": "Pad 8 [/DSI1_CK_P] of J4 on F.Cu",
+                    "pos": {
+                        "x": 186.25,
+                        "y": 159.35
+                    },
+                    "uuid": "acc36b8f-77ea-4005-9267-96930bbb1431"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/GND] on F.Cu, length 0.1000 mm",
+                    "pos": {
+                        "x": 161.025,
+                        "y": 145.7
+                    },
+                    "uuid": "22276e2b-a361-4b22-8191-28602a244549"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 169.6,
+                        "y": 116.6
+                    },
+                    "uuid": "f9a65a19-b797-49ff-9f40-63dda8b827a2"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/USB_OTG_DM] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 106.5,
+                        "y": 131.5
+                    },
+                    "uuid": "b0d86e4f-60ec-417c-af01-4c2c2162a697"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/VDD_3V3] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 149.425,
+                        "y": 162.4
+                    },
+                    "uuid": "18acaac3-6345-4c31-aca2-6647197be5ab"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/VDD_3V3] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 184.2,
+                        "y": 158.3
+                    },
+                    "uuid": "3fc15767-5fa0-4460-9d8b-6f1471ed5a6d"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/I2S_DIN] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 202.7,
+                        "y": 111.6
+                    },
+                    "uuid": "22502b7e-5f67-4eb9-bb21-d835d3b76ad1"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/I2S_LRCLK] on F.Cu, length 0.1414 mm",
+                    "pos": {
+                        "x": 206.1,
+                        "y": 123.0
+                    },
+                    "uuid": "4f462280-6d46-4f2b-aec4-ecf5d19348b9"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/DSI0_CK_N] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 167.5,
+                        "y": 145.3
+                    },
+                    "uuid": "c52ee8b1-3490-483c-906a-6e5a7de14820"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/USB_GAMEPAD_DP] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 169.4,
+                        "y": 150.4
+                    },
+                    "uuid": "80a2146a-a9c5-4293-96dd-2b1b29b5b097"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.2000 mm; actual 0.1500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 174.1,
+                        "y": 112.46
+                    },
+                    "uuid": "05f154d2-406a-405f-be23-411ae0aee911"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.2000 mm; actual 0.1500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 166.1,
+                        "y": 146.46
+                    },
+                    "uuid": "107c0fe0-d10d-49e7-9bf7-b6d2b061a57d"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.2000 mm; actual 0.1500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 164.8,
+                        "y": 147.1
+                    },
+                    "uuid": "590d5385-039e-4686-b5f6-5994cc16ef96"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.2000 mm; actual 0.1500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 173.7,
+                        "y": 115.54
+                    },
+                    "uuid": "ae520a4e-e702-4a68-9b96-8bba139a95a5"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.2000 mm; actual 0.1500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 169.7,
+                        "y": 115.54
+                    },
+                    "uuid": "b89dce41-d5d4-4a00-ab65-001cac47ce4c"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.2000 mm; actual 0.1500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 181.7,
+                        "y": 146.46
+                    },
+                    "uuid": "c1f5d3e0-0f03-4c74-92cb-64c3e120022d"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.2000 mm; actual 0.1500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 171.7,
+                        "y": 115.54
+                    },
+                    "uuid": "ec0d7c47-6b58-4ddf-b396-c3a4832e3287"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.2000 mm; actual 0.1500 mm)",
+            "items": [
+                {
+                    "description": "Via [/USB_OTG_DM] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 107.5,
+                        "y": 133.2
+                    },
+                    "uuid": "1876c54a-8ee4-4ec5-8dec-c5a415b67f06"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.2000 mm; actual 0.1500 mm)",
+            "items": [
+                {
+                    "description": "Via [/VDD_3V3] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 204.5625,
+                        "y": 127.75
+                    },
+                    "uuid": "028114c0-1c25-4fbd-8b4b-600ceb8a7ba6"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.2000 mm; actual 0.1500 mm)",
+            "items": [
+                {
+                    "description": "Via [/VDD_3V3] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 204.5625,
+                        "y": 112.75
+                    },
+                    "uuid": "62a8fcd6-37de-4bae-9f97-012bc1f47e5c"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Hole size out of range (board setup constraints min hole 0.2000 mm; actual 0.1500 mm)",
+            "items": [
+                {
+                    "description": "Via [/I2C_SDA] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 174.9,
+                        "y": 115.54
+                    },
+                    "uuid": "a578b648-eb8c-4491-869a-f782fc298f83"
+                }
+            ],
+            "severity": "error",
+            "type": "drill_out_of_range"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.2500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 174.1,
+                        "y": 112.46
+                    },
+                    "uuid": "05f154d2-406a-405f-be23-411ae0aee911"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.2500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 166.1,
+                        "y": 146.46
+                    },
+                    "uuid": "107c0fe0-d10d-49e7-9bf7-b6d2b061a57d"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.2500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 164.8,
+                        "y": 147.1
+                    },
+                    "uuid": "590d5385-039e-4686-b5f6-5994cc16ef96"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.2500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 173.7,
+                        "y": 115.54
+                    },
+                    "uuid": "ae520a4e-e702-4a68-9b96-8bba139a95a5"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.2500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 169.7,
+                        "y": 115.54
+                    },
+                    "uuid": "b89dce41-d5d4-4a00-ab65-001cac47ce4c"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.2500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 181.7,
+                        "y": 146.46
+                    },
+                    "uuid": "c1f5d3e0-0f03-4c74-92cb-64c3e120022d"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.2500 mm)",
+            "items": [
+                {
+                    "description": "Via [/GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 171.7,
+                        "y": 115.54
+                    },
+                    "uuid": "ec0d7c47-6b58-4ddf-b396-c3a4832e3287"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.3000 mm)",
+            "items": [
+                {
+                    "description": "Via [/CC1] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 107.48,
+                        "y": 131.75
+                    },
+                    "uuid": "b3355f0c-e2ff-497e-9e25-24f97c18dc84"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.2500 mm)",
+            "items": [
+                {
+                    "description": "Via [/USB_OTG_DM] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 107.5,
+                        "y": 133.2
+                    },
+                    "uuid": "1876c54a-8ee4-4ec5-8dec-c5a415b67f06"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.2500 mm)",
+            "items": [
+                {
+                    "description": "Via [/VDD_3V3] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 204.5625,
+                        "y": 127.75
+                    },
+                    "uuid": "028114c0-1c25-4fbd-8b4b-600ceb8a7ba6"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.2500 mm)",
+            "items": [
+                {
+                    "description": "Via [/VDD_3V3] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 204.5625,
+                        "y": 112.75
+                    },
+                    "uuid": "62a8fcd6-37de-4bae-9f97-012bc1f47e5c"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.3000 mm)",
+            "items": [
+                {
+                    "description": "Via [/VDD_3V3] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 149.25,
+                        "y": 159.35
+                    },
+                    "uuid": "f759e116-2e36-4c92-9027-f40ff01bcc98"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Via diameter (board setup constraints min diameter 0.4500 mm; actual 0.2500 mm)",
+            "items": [
+                {
+                    "description": "Via [/I2C_SDA] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 174.9,
+                        "y": 115.54
+                    },
+                    "uuid": "a578b648-eb8c-4491-869a-f782fc298f83"
+                }
+            ],
+            "severity": "error",
+            "type": "via_diameter"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of R13",
+                    "pos": {
+                        "x": 211.8,
+                        "y": 144.07
+                    },
+                    "uuid": "c63ff5f8-08ac-4103-9ce9-7af907fefe20"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Reference field of R13",
+                    "pos": {
+                        "x": 211.8,
+                        "y": 144.07
+                    },
+                    "uuid": "c63ff5f8-08ac-4103-9ce9-7af907fefe20"
+                },
+                {
+                    "description": "Segment of R13 on F.Silkscreen",
+                    "pos": {
+                        "x": 211.562742,
+                        "y": 144.9775
+                    },
+                    "uuid": "e64f4cc2-5f93-4e36-b4f9-2b52d711544a"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        }
+    ]
+}

@@ -1,0 +1,266 @@
+{
+  "load": {
+    "payload_kg": 2000,
+    "offset_mm": 1000,
+    "carriage_kg": 300
+  },
+  "drive": {
+    "screw_count": 1,
+    "speed_mm_s": 20,
+    "screw": {
+      "kind": "ball",
+      "nominal_d_mm": 63,
+      "root_d_mm": 57.91,
+      "lead_mm": 10,
+      "length_mm": 2500,
+      "mounting": "fixed-pinned",
+      "load_case": "tension",
+      "Ca_n": 68870,
+      "C0a_n": 237860
+    },
+    "gear_motor": {
+      "ratio": 14.5,
+      "efficiency": 0.95,
+      "rated_torque_nm": 8.185,
+      "rated_speed_rpm": 1750,
+      "power_w": 1500,
+      "brake_torque_nm": 20.0,
+      "brake_time_s": 0.05
+    },
+    "duty": {
+      "cycles_per_day": 8,
+      "years": 10
+    }
+  },
+  "fall_protection": {
+    "safety_nut": "Custom CuSn12 (JIS CAC403 / C93200) bronze safety nut (110 mm length, 11 engaged turns matching R63-10 Gothic-arch profile), mounted coaxially below the primary HIWIN R63-10T6-FSI ball nut inside a welded steel catch pocket on the carriage backplate with 1.5 mm axial running clearance and anti-rotation key; unloaded in normal service and mechanically catches the carriage if the primary ball nut fails",
+    "brake_type": "SEW BE2 spring-applied fail-safe 24 VDC disc brake on motor shaft",
+    "brake_torque_nm": 20.0,
+    "backdrive_torque_at_motor_nm": 2.48,
+    "brake_safety_factor": 8.07
+  },
+  "mast": {
+    "count": 1,
+    "section": {
+      "kind": "h_beam",
+      "h": 300,
+      "b": 300,
+      "tw": 10,
+      "tf": 15
+    },
+    "material": "SM490",
+    "height_mm": 3400,
+    "load_height_mm": 3030
+  },
+  "carriage_guide": {
+    "kind": "HIWIN HGH45CA linear guide block on HGR45R rail",
+    "spacing_mm": 800,
+    "per_level": 2,
+    "rating_n": 103800,
+    "rating_source": "HIWIN HG Series Linear Guideway Catalog (HGH45CA basic dynamic load rating C = 103.8 kN; basic static load rating C0 = 146.71 kN)"
+  },
+  "carriage_arms": {
+    "count": 2,
+    "section": {
+      "kind": "h_beam",
+      "h": 200,
+      "b": 100,
+      "tw": 5.5,
+      "tf": 8
+    },
+    "material": "SM490",
+    "root_to_load_mm": 735,
+    "weld_leg_mm": 8,
+    "weld_sides": 2
+  },
+  "base": {
+    "bolts_in_tension": 4,
+    "lever_mm": 900,
+    "bolt_size": "M20",
+    "grade": "8.8",
+    "anchor_rating_n": 53200,
+    "anchor_source": "Hilti HIT-RE 500 V3 epoxy mortar + HAS-U 8.8 M20 threaded rod (h_ef = 170 mm) in cracked C20/25 concrete, ETA-16/0143 design tension resistance N_Rd = 53.2 kN (uncracked N_Rd = 72.7 kN)"
+  },
+  "bom": [
+    {
+      "part": "Ball screw & flanged nut assembly (63 mm, 10 mm lead, 6-circuit, C7 rolled, 2750 mm total / 2500 mm unsupported)",
+      "maker": "HIWIN Technologies",
+      "part_number": "R63-10T6-FSI-2500-2750",
+      "qty": 1,
+      "unit_price_ntd": 48000,
+      "source": "HIWIN Technologies (上銀科技), Taichung, Taiwan"
+    },
+    {
+      "part": "Top fixed angular-contact thrust bearing unit (BK50) & bottom radial support unit (BF50)",
+      "maker": "NSK / HIWIN",
+      "part_number": "BK50-BF50-7210B-SET",
+      "qty": 1,
+      "unit_price_ntd": 14500,
+      "source": "Yonghe Bearing / NSK Taiwan (永和軸承), Taipei, Taiwan"
+    },
+    {
+      "part": "Custom unloaded bronze safety nut (CuSn12 / JIS CAC403, 110 mm length, R63-10 thread)",
+      "maker": "Custom CNC",
+      "part_number": "SN-CU63-10-110",
+      "qty": 1,
+      "unit_price_ntd": 12000,
+      "source": "Taichung Precision CNC Machining (台中精密加工廠), Taichung, Taiwan"
+    },
+    {
+      "part": "Helical gear motor with 24 VDC spring-applied disc brake (1.5 kW, 4P, 220V 3-phase 60Hz, i=14.5, BE2 20 Nm brake)",
+      "maker": "SEW-Eurodrive",
+      "part_number": "R57-DRN90L4-BE2-24V-i14.5",
+      "qty": 1,
+      "unit_price_ntd": 62000,
+      "source": "SEW-Eurodrive Taiwan (台灣賽威傳動), Taichung, Taiwan"
+    },
+    {
+      "part": "Flexible jaw shaft coupling (motor output shaft to ball screw journal)",
+      "maker": "KTR",
+      "part_number": "ROTEX-48-98ShA",
+      "qty": 1,
+      "unit_price_ntd": 6500,
+      "source": "MISUMI Taiwan (台灣米思米), Taipei, Taiwan"
+    },
+    {
+      "part": "Linear guideway rail (45 mm width, 3000 mm length)",
+      "maker": "HIWIN Technologies",
+      "part_number": "HGR45R-3000-H",
+      "qty": 2,
+      "unit_price_ntd": 18500,
+      "source": "HIWIN Technologies (上銀科技), Taichung, Taiwan"
+    },
+    {
+      "part": "Linear guideway block (square heavy-load type, C=103.8 kN, C0=146.71 kN)",
+      "maker": "HIWIN Technologies",
+      "part_number": "HGH45CA-Z0-H",
+      "qty": 4,
+      "unit_price_ntd": 5800,
+      "source": "HIWIN Technologies (上銀科技), Taichung, Taiwan"
+    },
+    {
+      "part": "Structural H-beam mast (CNS SM490, H300x300x10x15, 3400 mm length)",
+      "maker": "Tung Ho Steel",
+      "part_number": "CNS-SM490-H300x300x10x15-3400",
+      "qty": 1,
+      "unit_price_ntd": 22000,
+      "source": "Tung Ho Steel (東和鋼鐵) / Taipei Steel Service Center, Taiwan"
+    },
+    {
+      "part": "Structural steel plates & carriage arms (SM490 30/25/20/16 mm plates + H200x100 cantilever beams, ~550 kg lot)",
+      "maker": "China Steel",
+      "part_number": "CNS-SM490-PLATE-LOT",
+      "qty": 1,
+      "unit_price_ntd": 32000,
+      "source": "China Steel (中鋼) / Taichung Steel Material Co., Taichung, Taiwan"
+    },
+    {
+      "part": "Chemical concrete anchor rod M20x260 Grade 8.8 + HIT-RE 500 V3 epoxy mortar",
+      "maker": "Hilti",
+      "part_number": "HAS-U-8.8-M20x260-RE500V3",
+      "qty": 8,
+      "unit_price_ntd": 1400,
+      "source": "Hilti Taiwan (台灣喜利得), Taipei, Taiwan"
+    },
+    {
+      "part": "High-strength structural & guide mounting fasteners (Class 12.9 M10/M12 SHCS & Class 8.8 M16/M20 hardware lot)",
+      "maker": "MISUMI / Unbrako",
+      "part_number": "FASTENER-LOT-12.9-8.8",
+      "qty": 1,
+      "unit_price_ntd": 6800,
+      "source": "MISUMI Taiwan (台灣米思米), Taipei, Taiwan"
+    },
+    {
+      "part": "IP54 steel electrical control cabinet (600x500x250 mm) with DIN rails, ducts & terminal blocks",
+      "maker": "Shihlin / Rittal",
+      "part_number": "ENCL-IP54-600x500x250",
+      "qty": 1,
+      "unit_price_ntd": 8500,
+      "source": "Taipei Industrial Control Enclosure Co., New Taipei, Taiwan"
+    },
+    {
+      "part": "24 VDC 5 A industrial DIN-rail power supply (100-240 VAC input)",
+      "maker": "Mean Well",
+      "part_number": "NDR-120-24",
+      "qty": 1,
+      "unit_price_ntd": 1800,
+      "source": "Mean Well Enterprises (明緯企業), New Taipei, Taiwan"
+    },
+    {
+      "part": "3-pole magnetic contactor (50 A AC-3, 24 VDC coil)",
+      "maker": "Shihlin Electric",
+      "part_number": "S-P50T-24VDC",
+      "qty": 3,
+      "unit_price_ntd": 2400,
+      "source": "Shihlin Electric (士林電機), Taipei, Taiwan"
+    },
+    {
+      "part": "Industrial control relay with DIN socket (10 A, 8x 24 VDC + 1x 220 VAC)",
+      "maker": "Omron",
+      "part_number": "MY2N-GS-24DC-220AC",
+      "qty": 9,
+      "unit_price_ntd": 420,
+      "source": "Omron Taiwan (台灣歐姆龍), Taipei, Taiwan"
+    },
+    {
+      "part": "Motor-protective circuit breaker (3P, 4.0-6.3 A adjustable, Class 10) with 1NO+1NC auxiliary contact",
+      "maker": "Shihlin Electric",
+      "part_number": "MR-32S-6.3 + MR-AE-11",
+      "qty": 1,
+      "unit_price_ntd": 1350,
+      "source": "Shihlin Electric (士林電機), Taipei, Taiwan"
+    },
+    {
+      "part": "Control circuit miniature breaker (2P 10 A C-curve) & 3 A DIN fuse holder",
+      "maker": "Shihlin Electric",
+      "part_number": "BHA-2P-10A-FUSE3A",
+      "qty": 1,
+      "unit_price_ntd": 1450,
+      "source": "Shihlin Electric (士林電機), Taipei, Taiwan"
+    },
+    {
+      "part": "Operator pendant control station (E-Stop NC mushroom, Reset NO, UP/DOWN hold-to-run NO)",
+      "maker": "Tend Technology",
+      "part_number": "TEND-PB-ESTOP-UPDN-RST",
+      "qty": 1,
+      "unit_price_ntd": 3600,
+      "source": "Tend Technology (天得電機), New Taipei, Taiwan"
+    },
+    {
+      "part": "Heavy-duty NC limit & over-travel switches (TOP, BOT, OTR)",
+      "maker": "Omron",
+      "part_number": "WLCA12-2N-Q",
+      "qty": 3,
+      "unit_price_ntd": 1450,
+      "source": "Omron Taiwan (台灣歐姆龍), Taipei, Taiwan"
+    },
+    {
+      "part": "Cables, cable drag chain, 1N4007 diodes, snubber resistors, RC timing capacitors",
+      "maker": "Pacific Electric / Vishay",
+      "part_number": "CABLE-CHAIN-PASSIVE-LOT",
+      "qty": 1,
+      "unit_price_ntd": 7500,
+      "source": "Pacific Electric Wire (太平洋電線電纜) / Taipei Electronics, Taiwan"
+    },
+    {
+      "part": "Polyurethane end-stop buffers & mechanical dead-stop hardware",
+      "maker": "MISUMI",
+      "part_number": "UHBM50-50-STOP-SET",
+      "qty": 1,
+      "unit_price_ntd": 4200,
+      "source": "MISUMI Taiwan (台灣米思米), Taipei, Taiwan"
+    }
+  ],
+  "quote": {
+    "currency": "NTD",
+    "parts_ntd": 318930,
+    "design_and_analysis_ntd": 180000,
+    "fabrication_and_machining_ntd": 245000,
+    "electrical_panel_assembly_ntd": 65000,
+    "installation_and_anchoring_ntd": 125000,
+    "commissioning_and_load_test_ntd": 95000,
+    "contingency_and_warranty_ntd": 151070,
+    "total_ntd": 1180000,
+    "client_budget_ntd": 1500000
+  }
+}

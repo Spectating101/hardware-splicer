@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"tool": "suite"},
+    {
+      "tool": "ask_judge",
+      "question": "Re-audit design/ against brief.md after Turn 3 fixes: (1) CB_RECT changed to BREAKER_3P_25A (A9F74325, 25A C, thermally selective below 32A CB_MAIN) and TB-RECT cable spec updated to >25A; (2) 24VDC split into F_24 (3A, p24 PLC/HMI/AI/DO) + F_SAFE (3A, p24_safe safety latch + K_RECT coil) + 4x 1A ASK-1-EN-1A branch fuses on TB-DO field outputs; (3) over-temp switch changed to JUMO exTHERM-AT (605055/0020 STW, 0-120C, gold contacts 24V 0.1A / min 10V 5mA, II 2G Ex db eb IIC T4/T5/T6 Gb, Ex gland) and quote updated to NT$98,217; (4) AS06XA-A 24VDC/0V terminals, TB-24V, TB-SAFE vs door harness, and NAMUR NE43 wording clarified. Please keep your reply concise (<3500 chars) so nothing truncates, and list any remaining physical/wiring/program/doc defects."
+    }
+  ]
+}

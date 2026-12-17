@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./bench.css";
-import { fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, runToolJob } from "./benchApi.js";
+import { fetchJobs, fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, runToolJob } from "./benchApi.js";
+import { JobsView } from "./JobsView.jsx";
 import { EXAMPLES } from "./catalog.js";
 import { argsFromValues, valuesFromArgs } from "./SchemaForm.jsx";
 import { Icon } from "./icons.jsx";
@@ -8,6 +9,7 @@ import { ConsolePanel, Explorer, Inspector, Palette } from "./panels.jsx";
 import { BoardView, MeasuresView, ResultView, MachineView, TourView } from "./views.jsx";
 
 const TABS = [
+  ["jobs", "Jobs", "job"],
   ["tour", "Board", "board"],
   ["machine", "Machine", "layers"],
   ["board", "Layers", "layers"],
@@ -33,10 +35,12 @@ export default function Bench({ onNavigate }) {
   const [plugins, setPlugins] = useState(null);
   const [spine, setSpine] = useState(null);
   const [measures, setMeasures] = useState(null);
+  const [jobs, setJobs] = useState(null);
+  const [jobName, setJobName] = useState(null);
   const [engine, setEngine] = useState("connecting");
   const [system, setSystem] = useState([]);
   const [selection, setSelection] = useState(null);
-  const [tab, setTab] = useState("tour");
+  const [tab, setTab] = useState("jobs");
   const [runs, setRuns] = useState([]);
   const [activeRunId, setActiveRunId] = useState(null);
   const [formValues, setFormValues] = useState({});
@@ -52,9 +56,15 @@ export default function Bench({ onNavigate }) {
   useEffect(() => {
     const ctl = new AbortController();
     const { signal } = ctl;
-    Promise.allSettled([fetchTools(signal), fetchOutsideTools(signal), fetchSpine(signal), fetchMeasures(signal)]).then((res) => {
+    Promise.allSettled([fetchTools(signal), fetchOutsideTools(signal), fetchSpine(signal), fetchMeasures(signal), fetchJobs(signal)]).then((res) => {
       if (signal.aborted) return;
-      const [t, p, s, m] = res;
+      const [t, p, s, m, j] = res;
+      if (j.status === "fulfilled") {
+        setJobs(j.value.jobs);
+        const first = j.value.jobs[0]?.name ?? null;
+        setJobName((n) => n ?? first);
+        if (first) setSelection((sel) => sel ?? { kind: "job", id: first });
+      } else setJobs([]);
       if (t.status === "fulfilled") setTools(t.value); else setTools([]);
       if (p.status === "fulfilled") setPlugins(p.value); else setPlugins([]);
       if (s.status === "fulfilled") setSpine(s.value);
@@ -66,8 +76,7 @@ export default function Bench({ onNavigate }) {
         return;
       }
       setEngine("connected");
-      log("ok", `Engine connected · ${t.value?.length ?? 0} HS tools · ${p.value?.length ?? 0} outside tools`
-        + (s.value?.run ? ` · run: ${s.value.run.name}` : ""));
+      log("ok", `Engine connected · ${t.value?.length ?? 0} HS tools · ${p.value?.length ?? 0} outside tools`);
       failed.forEach((f) => log("error", f.reason?.message ?? "a request failed"));
     });
     return () => ctl.abort();
@@ -88,7 +97,9 @@ export default function Bench({ onNavigate }) {
   const select = useCallback((next) => {
     setSelection(next);
     setPane("inspector");
+    if (next?.kind === "job") { setJobName(next.id); setTab("jobs"); }
   }, []);
+  const selectJob = useCallback((name) => { setJobName(name); setSelection({ kind: "job", id: name }); }, []);
 
   const onFieldChange = useCallback((toolName, field, value) => {
     setFormValues((v) => ({ ...v, [toolName]: { ...(v[toolName] ?? {}), [field]: value } }));
@@ -181,7 +192,7 @@ export default function Bench({ onNavigate }) {
 
       <div className="wb-body">
         <div className="wb-col wb-col-left">
-          <Explorer tools={tools} plugins={plugins} selection={selection} onSelect={select} engine={engine} />
+          <Explorer tools={tools} plugins={plugins} jobs={jobs} selection={selection} onSelect={select} engine={engine} />
         </div>
         <div className="wb-split is-v" role="separator" aria-orientation="vertical" aria-label="Resize explorer" tabIndex={0}
           onPointerDown={startDrag("left")} onKeyDown={keyResize("left")} />
@@ -197,6 +208,7 @@ export default function Bench({ onNavigate }) {
               ))}
             </div>
             <div className="wb-view" role="tabpanel">
+              {tab === "jobs" && <JobsView name={jobName} jobs={jobs} onSelectJob={selectJob} />}
               {tab === "tour" && <TourView spine={spine} />}
               {tab === "machine" && <MachineView spine={spine} />}
               {tab === "board" && <BoardView spine={spine} />}

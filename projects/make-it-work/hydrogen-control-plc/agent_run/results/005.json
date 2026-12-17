@@ -1,0 +1,55 @@
+[
+ {
+  "tool": "suite",
+  "result": {
+   "ok": true,
+   "partial": false,
+   "failures": [],
+   "report": {
+    "program": {
+     "start at full load, run, stop": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "load changes 100, 30, 80%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0, 1.0, 1.0]}",
+     "the cooling water fails": "pass {'max_temp': 81.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure": "pass {'max_temp': 68.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the make-up water stops coming": "pass {'max_temp': 63.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte circulation pump stops": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the temperature transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the concentration transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the level transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the load is set to 10%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the diaphragm is damaged: hydrogen crosses into the oxygen 25 times faster": "pass {'max_temp': 69.3, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte loop leaks": "pass {'max_temp': 71.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [-0.0, 60.0], 'delivered_share': []}",
+     "the power fails at full load, returns, and START is sent 40 s later": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "started and stopped from the door buttons": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the emergency stop is pressed at full load; after the door reset START comes with no RESET": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the emergency stop is pressed at full load, reset at the door and on the panel, then START": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure, the air clears, the operator resets and starts again": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser fails low (3.2 mA) while running; RESET and START are sent while it is still faulty": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector fails low (3.2 mA) while running": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the transmitters take 3 s to start after power-on; START at 11 s": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the make-up water comes at a third of its flow while running at full load": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}"
+    },
+    "panel": {
+     "controller enables rectifier and pump, stack at 82 °C": "pass",
+     "emergency stop pressed, stack at 82 °C": "pass",
+     "hydrogen detector alarm, stack at 82 °C": "pass",
+     "stack over-temperature, 82 then 90 °C at 0.8 s": "pass",
+     "emergency stop pressed at 0.8 s, released at 1.0 s, reset pressed at 1.3 s, stack at 82 °C": "pass",
+     "hydrogen detector alarm at 0.8 s, clear again at 1.0 s, reset pressed at 1.3 s, stack at 82 °C": "pass",
+     "stack at 90 °C at 0.8 s, cooled to 70 °C at 1.0 s, reset pressed at 1.3 s": "pass"
+    },
+    "parts_ntd": 59120,
+    "quote_ntd": 99876
+   },
+   "note": ""
+  }
+ },
+ {
+  "tool": "ask_judge",
+  "result": {
+   "answer": "Turn 5 fixes check out on SPICE/BOM primitive mapping (`BREAKER_3P_32A` ×2, `MPCB_3P_4A`), uniform `0.65 px/mm` enclosure/component scaling, `LC1D50ABD` 19 W / `68 Ω` suppression, relay naming, PLC logic, and quote arithmetic (39 BOM lines = NT$59,120 + NT$36,000 labour + NT$4,756 5% VAT = NT$99,876).\n\n**Concrete remaining defects:**\n\n1. **`TB-24V` (12 terminals) is undersized for its 10 powered field devices** ([wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/wiring.md#L58-L61), [panel_layout.svg](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/panel_layout.svg#L177-L179)): `TB-24V` (`12x DK2.5N`) feeds 7 transmitters + 3 positioners and claims to support 2-wire or 3/4-wire transmitters. Even with 2-wire transmitters, 7 `+24 V` feeds + 3 positioner pairs require **13 terminals** (and 3/4-wire requires **20**), exceeding 12 without double-landing wires.\n\n2. **`EB-12` (12-way insulated earth bar) lacks ways** ([machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/machine.json#L346-L350), [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/wiring.md#L57-L64)): Mounted on insulator stand-offs, `EB-12` needs **1 way** for its own PE bond from `TB-PE` + **1** for PELV `v0` + **11** for `TB-AI`/`TB-AO` shield drains = **13 ways** minimum (plus `TB-SAFE` and RS-485 shields), overflowing 12 ways. Also, [panel_layout.svg](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/panel_layout.svg#L160) draws the Row 3A TS-35 rail straight through `EB-12` ([L185-L186](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/panel_layout.svg#L185-L186)); the rail must stop left of `EB-12` for stand-off mounting.\n\n3. **`AG-20` cable gland count (qty 6) is short of the 7 named skid cable groups** ([machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/machine.json#L391-L398)): Line 391 names 7 groups (`Pump, Safety, 24V, DI, DO, AI, AO`) for 6 single-cable IP68 glands (and [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/wiring.md#L56-L62) specs individual 2C cables per device without skid junction boxes; sharing one gland breaks IP65 sealing).\n\n4. **`TB-DI` wet feed fuse contradicts across docs** ([wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/wiring.md#L21) vs [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/wiring.md#L59) & [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/plc_io.md#L8)): The power tree puts discrete input wet feed on `F_24_FLD` (`1 A`), whereas `TB-DI` and `plc_io.md` put it on `F_24` (`3 A`, where a skid DI earth short trips the PLC bus); [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/wiring.md#L67) also omits `F_24_FLD` on `TB-24V`.\n\n5. **Missing Dinkle end covers for open-sided terminal blocks** ([machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/machine.json#L301-L335)): `AP ASK1` end plates were added for `ASK 1/EN`, but open-sided `DK16N` (220 VAC `TB-PWR`), `DK6N` (`TB-RECT`), `DK2.5N`, and `DK2.5N-TG` have no end covers in the BOM.\n\n*(Note: With NT$99,876 total in [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_xbfoht70/design/machine.json#L419), only NT$124 inc. VAT headroom remains, so adding the missing glands/terminals/covers/larger earth bar will require a small BOM offset to stay ≤ NT$100,000.)*"
+  }
+ }
+]

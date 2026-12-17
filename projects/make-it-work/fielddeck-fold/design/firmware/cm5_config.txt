@@ -1,0 +1,21 @@
+# FieldDeck Fold Raspberry Pi CM5 /boot/firmware/config.txt
+arm_64bit=1
+otg_mode=1
+
+# Dual 5-inch 720x1280 MIPI-DSI displays (DSI0 bottom touch + DSI1 top lid)
+dtoverlay=vc4-kms-v3d
+dtoverlay=vc4-kms-dsi-waveshare-panel,5_0_inch,dsi0
+dtoverlay=vc4-kms-dsi-waveshare-panel,5_0_inch,dsi1
+
+# I2S Stereo Audio (MAX98357A speaker amps + PCM5102A headphone DAC)
+dtparam=i2s=on
+dtoverlay=hifiberry-dac
+dtoverlay=max98357a
+
+# I2C Fuel/Charger Telemetry (BQ25895 @ 0x6A) + Low-Battery Clean Shutdown (GPIO4)
+dtparam=i2c_arm=on
+dtoverlay=gpio-shutdown,gpio_pin=4,active_low=1,gpio_pull=up
+
+# Active Cooling PWM Micro-Blower (starts at 50C, full at 68C, well below 85C throttle)
+dtparam=fan_temp0=50000,fan_temp0_hyst=5000,fan_temp0_speed=140
+dtparam=fan_temp1=68000,fan_temp1_hyst=5000,fan_temp1_speed=255

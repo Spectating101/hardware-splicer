@@ -1,0 +1,35 @@
+* Three-pump alternating pressure control panel (220 V 3-phase 60 Hz)
+* Uses only parts from world_models.lib plus resistors and diodes.
+* Do NOT include world_models.lib here; the simulation includes it.
+
+.subckt PUMPS l1 l2 l3 pe p24 v0 q1 q2 q3 h1 h2 h3 m1u m1v m1w m2u m2v m2w m3u m3v m3w
+
+* Main three-pole circuit breaker (40 A; steady 3-pump load ~25.5 A <= 80% = 32 A)
+X_MCB_MAIN l1 l2 l3 l1_bus l2_bus l3_bus BREAKER_3P_40A
+
+* Control circuit two-pole breaker (10 A) and 24 VDC 5 A power supply across L1-L2 (220 V L-L)
+X_MCB_CTL l1_bus l2_bus ctl_l1 ctl_l2 BREAKER_2P_10A
+X_PSU ctl_l1 ctl_l2 p24 v0 PSU_24V_5A
+
+* Reference tie from protective earth to 0 V DC common (1 MOhm prevents floating node)
+R_PE pe v0 1meg
+
+* Pump 1: 10 A motor-protective circuit breaker + 12 A 24 VDC contactor + coil flyback diode
+X_MPCB1 l1_bus l2_bus l3_bus mp1_1 mp1_2 mp1_3 p24 h1 MPCB_3P_10A
+X_KM1 q1 v0 mp1_1 m1u mp1_2 m1v mp1_3 m1w CONTACTOR_24VDC_12A
+X_D1 v0 q1 DIODE_1N4007
+R_H1 h1 v0 100k
+
+* Pump 2: 10 A motor-protective circuit breaker + 12 A 24 VDC contactor + coil flyback diode
+X_MPCB2 l1_bus l2_bus l3_bus mp2_1 mp2_2 mp2_3 p24 h2 MPCB_3P_10A
+X_KM2 q2 v0 mp2_1 m2u mp2_2 m2v mp2_3 m2w CONTACTOR_24VDC_12A
+X_D2 v0 q2 DIODE_1N4007
+R_H2 h2 v0 100k
+
+* Pump 3: 10 A motor-protective circuit breaker + 12 A 24 VDC contactor + coil flyback diode
+X_MPCB3 l1_bus l2_bus l3_bus mp3_1 mp3_2 mp3_3 p24 h3 MPCB_3P_10A
+X_KM3 q3 v0 mp3_1 m3u mp3_2 m3v mp3_3 m3w CONTACTOR_24VDC_12A
+X_D3 v0 q3 DIODE_1N4007
+R_H3 h3 v0 100k
+
+.ends PUMPS

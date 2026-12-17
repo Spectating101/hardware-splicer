@@ -1,0 +1,245 @@
+{
+  "controller": {
+    "part": "CONTROLLINO MINI (ATmega328P, 24 VDC industrial PLC)",
+    "catalog_id": "controllino_mini_24v",
+    "sketch": "firmware/pump_ctrl/pump_ctrl.ino",
+    "fqbn": "arduino:avr:uno",
+    "pumps": [4, 5, 6],
+    "alarm": 7,
+    "healthy": [3, 15, 16],
+    "level": 2,
+    "pressure": "A0"
+  },
+  "pressure_sensor": {
+    "part": "Jetec JPT-131 0-6 bar 4-20 mA G1/4\" pressure transmitter (12-32 VDC, 2-wire) across 240 ohm 0.1% shunt (0.96-4.80 V at Controllino MINI analog input A0)",
+    "range_bar": 6.0,
+    "volts_at_0_bar": 0.96,
+    "volts_per_bar": 0.64
+  },
+  "tank_precharge_bar": 2.4,
+  "bom": [
+    {
+      "part": "Powder-Coated Steel Control Enclosure 500x400x200 mm w/ Mounting Plate",
+      "maker": "GTEK",
+      "part_number": "WY011",
+      "qty": 1,
+      "unit_price_ntd": 2660,
+      "source": "Enproteko Taiwan (Tainan)"
+    },
+    {
+      "part": "Main 3-Pole Circuit Breaker 40 A Curve C (BREAKER_3P_40A)",
+      "model": "BREAKER_3P_40A",
+      "maker": "CHINT",
+      "part_number": "NB1-63 3P C40 (179707)",
+      "qty": 1,
+      "unit_price_ntd": 420,
+      "source": "CHINT Authorized Taiwan Distributor"
+    },
+    {
+      "part": "Control 2-Pole Circuit Breaker 10 A Curve C (BREAKER_2P_10A)",
+      "model": "BREAKER_2P_10A",
+      "maker": "CHINT",
+      "part_number": "NB1-63 2P C10 (179656)",
+      "qty": 1,
+      "unit_price_ntd": 240,
+      "source": "CHINT Authorized Taiwan Distributor"
+    },
+    {
+      "part": "Motor-Protective Circuit Breaker 6-10 A (MPCB_3P_10A)",
+      "model": "MPCB_3P_10A",
+      "maker": "CHINT",
+      "part_number": "NS2-25 6-10A (495081)",
+      "qty": 3,
+      "unit_price_ntd": 620,
+      "source": "CHINT Authorized Taiwan Distributor / Taiwan Electrical Supply"
+    },
+    {
+      "part": "MPCB Side Auxiliary Contact Block 1NO+1NC",
+      "maker": "CHINT",
+      "part_number": "NS2-AU11 (495996)",
+      "qty": 3,
+      "unit_price_ntd": 220,
+      "source": "CHINT Authorized Taiwan Distributor"
+    },
+    {
+      "part": "3-Pole Motor Contactor AC-3 12 A 24 VDC Coil (CONTACTOR_24VDC_12A)",
+      "model": "CONTACTOR_24VDC_12A",
+      "maker": "CHINT",
+      "part_number": "NC1-1210Z 24V (221437)",
+      "qty": 3,
+      "unit_price_ntd": 600,
+      "source": "CHINT Authorized Taiwan Distributor"
+    },
+    {
+      "part": "Flyback Diode 1000 V 1 A (DIODE_1N4007)",
+      "model": "DIODE_1N4007",
+      "maker": "Vishay",
+      "part_number": "1N4007-E3/54",
+      "qty": 3,
+      "unit_price_ntd": 5,
+      "source": "Mouser Electronics Taiwan"
+    },
+    {
+      "part": "24 VDC 5 A DIN-Rail Power Supply (PSU_24V_5A)",
+      "model": "PSU_24V_5A",
+      "maker": "Mean Well",
+      "part_number": "NDR-120-24",
+      "qty": 1,
+      "unit_price_ntd": 780,
+      "source": "Mean Well Authorized Taiwan Distributor (Taipei)"
+    },
+    {
+      "part": "Industrial Arduino Controller (ATmega328P, 24 VDC I/O)",
+      "maker": "Controllino",
+      "part_number": "100-000-00",
+      "qty": 1,
+      "unit_price_ntd": 5200,
+      "source": "Controllino Official Shop / Industrial Automation Distributor"
+    },
+    {
+      "part": "Pressure Transmitter 0-6 bar 4-20 mA G1/4\"",
+      "maker": "Jetec",
+      "part_number": "JPT-131 (0-6 bar, 4-20 mA, G1/4\")",
+      "qty": 1,
+      "unit_price_ntd": 1890,
+      "source": "Jetec Electronics (Taichung, Taiwan)"
+    },
+    {
+      "part": "Precision Shunt Resistor 240 ohm 0.1% 0.6 W",
+      "maker": "Vishay Dale",
+      "part_number": "CMF55240R00BHEB",
+      "qty": 1,
+      "unit_price_ntd": 45,
+      "source": "DigiKey Taiwan"
+    },
+    {
+      "part": "24 VDC Red Alarm Pilot Lamp & Buzzer 22 mm",
+      "maker": "Tend",
+      "part_number": "AD16-22SM-24R",
+      "qty": 1,
+      "unit_price_ntd": 140,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "24 VDC Green Power Pilot Lamp 22 mm",
+      "maker": "Tend",
+      "part_number": "TPL2-L24G",
+      "qty": 1,
+      "unit_price_ntd": 90,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "Power Feed-Through Terminal Block 600 V 60 A (TB1, 13 poles)",
+      "maker": "Dinkle",
+      "part_number": "DK10N",
+      "qty": 13,
+      "unit_price_ntd": 35,
+      "source": "Dinkle Taiwan / Taipei Electrical Supply"
+    },
+    {
+      "part": "Control Feed-Through Terminal Block 600 V 20 A (TB2, 5 poles)",
+      "maker": "Dinkle",
+      "part_number": "DK2.5N",
+      "qty": 5,
+      "unit_price_ntd": 15,
+      "source": "Dinkle Taiwan / Taipei Electrical Supply"
+    },
+    {
+      "part": "35 mm Steel DIN Rail 1 m (cut to 3x 330 mm)",
+      "maker": "Mean Well",
+      "part_number": "TS-35 (1 m)",
+      "qty": 1,
+      "unit_price_ntd": 90,
+      "source": "Taiwan Industrial Electrical Supply"
+    },
+    {
+      "part": "Slotted PVC Wiring Duct 40x40 mm 2 m",
+      "maker": "KSS",
+      "part_number": "VD-4",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "Nylon IP68 Cable Gland PG21 (Mains Entry)",
+      "maker": "KSS",
+      "part_number": "EG-21",
+      "qty": 1,
+      "unit_price_ntd": 35,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "Nylon IP68 Cable Gland PG16 (Motor Entries)",
+      "maker": "KSS",
+      "part_number": "EG-16",
+      "qty": 3,
+      "unit_price_ntd": 25,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "Nylon IP68 Cable Gland PG11 (Float & Sensor Entries)",
+      "maker": "KSS",
+      "part_number": "EG-11",
+      "qty": 2,
+      "unit_price_ntd": 20,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    },
+    {
+      "part": "PE Copper Ground Bar, Panel Power/Control Copper Wire & Insulated Bootlace Ferrules",
+      "maker": "KSS / Pacific Electric Wire",
+      "part_number": "VE07508",
+      "qty": 1,
+      "unit_price_ntd": 470,
+      "source": "Taipei Zhonghua Rd Electrical Supply"
+    }
+  ],
+  "quote": {
+    "total_ntd": 28140,
+    "items": [
+      {
+        "description": "Control panel electrical components, enclosure, PLC, and pressure sensor (per BOM)",
+        "qty": 1,
+        "unit": "lot",
+        "unit_price_ntd": 17200,
+        "amount_ntd": 17200
+      },
+      {
+        "description": "Panel assembly & internal wiring labour (8 hr @ NT$600/hr)",
+        "qty": 8,
+        "unit": "hr",
+        "unit_price_ntd": 600,
+        "amount_ntd": 4800
+      },
+      {
+        "description": "Controller programming & factory bench testing (4 hr @ NT$600/hr)",
+        "qty": 4,
+        "unit": "hr",
+        "unit_price_ntd": 600,
+        "amount_ntd": 2400
+      },
+      {
+        "description": "On-site hookup verification & commissioning (4 hr @ NT$600/hr)",
+        "qty": 4,
+        "unit": "hr",
+        "unit_price_ntd": 600,
+        "amount_ntd": 2400
+      }
+    ],
+    "subtotal_ntd": 26800,
+    "tax_rate": 0.05,
+    "tax_ntd": 1340,
+    "warranty_months": 12,
+    "assumptions": [
+      "Mains supply is 220 V three-phase 60 Hz (Taiwan 3P3W industrial power), protected upstream at 50 A.",
+      "Three identical fixed-speed 2.2 kW (3 HP) 220 V 3-phase centrifugal pumps, each ~8.5 A full-load current (~6x starting current < 1 s), 60 m shutoff head (~5.9 bar), 12 m3/h open flow (quadratic H-Q curve).",
+      "Existing 100 L diaphragm pressure tank on the common header; bladder precharge will be set to 2.4 bar during commissioning.",
+      "Process machine demand is up to 16 m3/h at 4.0 bar and 0 m3/h overnight, tolerating +/-0.8 bar around setpoint and never exceeding 5.0 bar.",
+      "Supply tank float switch provides a dry contact that closes (24 V HIGH) when water level is adequate and opens when water is low."
+    ],
+    "excludes": [
+      "Pumps, motors, 100 L pressure tank, header piping, check/isolation valves, and mechanical pressure gauge.",
+      "Field cable runs, conduit, and physical mounting between the control panel and pumps, float switch, and pressure sensor.",
+      "Upstream 50 A mains feeder disconnect/breaker ahead of panel terminals L1/L2/L3."
+    ]
+  }
+}

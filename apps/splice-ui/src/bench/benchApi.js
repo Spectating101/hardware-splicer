@@ -30,6 +30,16 @@ export const fetchKinematics = (rev, signal) => getJson(`/v1/bench/machine/kinem
 export const armModelUrl = (rev) => `${API_BASE}/v1/bench/machine/model/${encodeURIComponent(rev)}`;
 export const modelUrl = () => `${API_BASE}/v1/bench/model`;
 export const renderUrl = (name) => `${API_BASE}/v1/bench/renders/${encodeURIComponent(name)}`;
+export const fetchJobs = (signal) => getJson("/v1/bench/jobs", { signal });
+export const fetchJob = (name, signal) => getJson(`/v1/bench/jobs/${encodeURIComponent(name)}`, { signal });
+export const fetchJobTraces = (name, signal) => getJson(`/v1/bench/jobs/${encodeURIComponent(name)}/traces`, { signal });
+export const jobKitUrl = (name, path) =>
+  `${API_BASE}/v1/bench/jobs/${encodeURIComponent(name)}/kit/${String(path).split("/").map(encodeURIComponent).join("/")}`;
+export async function fetchJobKitText(name, path, signal) {
+  const res = await fetch(jobKitUrl(name, path), { signal });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.text();
+}
 
 /** The registry is itself a toolbelt tool, so the screen reads it the same way an agent does. */
 export async function fetchOutsideTools(signal) {

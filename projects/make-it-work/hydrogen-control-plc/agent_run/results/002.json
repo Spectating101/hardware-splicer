@@ -1,0 +1,54 @@
+[
+ {
+  "tool": "suite",
+  "result": {
+   "ok": false,
+   "partial": false,
+   "failures": [
+    "panel: line 14: 'XCB_RECT' uses subcircuit BREAKER_3P_20A, which is neither a world model nor defined in the design"
+   ],
+   "report": {
+    "program": {
+     "start at full load, run, stop": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "load changes 100, 30, 80%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0, 1.0, 1.0]}",
+     "the cooling water fails": "pass {'max_temp': 81.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure": "pass {'max_temp': 68.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the make-up water stops coming": "pass {'max_temp': 63.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte circulation pump stops": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the temperature transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the concentration transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the level transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the load is set to 10%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the diaphragm is damaged: hydrogen crosses into the oxygen 25 times faster": "pass {'max_temp': 69.3, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte loop leaks": "pass {'max_temp': 71.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [-0.0, 60.0], 'delivered_share': []}",
+     "the power fails at full load, returns, and START is sent 40 s later": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "started and stopped from the door buttons": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the emergency stop is pressed at full load; after the door reset START comes with no RESET": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the emergency stop is pressed at full load, reset at the door and on the panel, then START": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure, the air clears, the operator resets and starts again": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser fails low (3.2 mA) while running; RESET and START are sent while it is still faulty": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector fails low (3.2 mA) while running": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the transmitters take 3 s to start after power-on; START at 11 s": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the make-up water comes at a third of its flow while running at full load": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}"
+    },
+    "parts_ntd": 58200,
+    "quote_ntd": 98910
+   },
+   "note": ""
+  }
+ },
+ {
+  "tool": "simulate",
+  "result": {
+   "error": "this job has no simulate tool; use suite"
+  }
+ },
+ {
+  "tool": "ask_judge",
+  "result": {
+   "answer": "First, note that **`faults.md` does not exist** in the workspace (neither at `faults.md` nor `design/faults.md`), so this re-check is against every requirement in [brief.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/brief.md) and across all 10 files in `design/`.\n\n---\n\n### 1. Verification of the Six Turn 2 Fixes\n\nAll six Turn 2 edits were propagated cleanly across `design/` without leaving broken cross-references or math errors, **except** for residual hardware/documentation issues noted below:\n\n1. **`F_24_DO` removed / unified on `F_24` (`p24`)**: Consistent across [panel.cir](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/electrical/panel.cir#L5), [panel.cir](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/electrical/panel.cir#L23), [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/machine.json#L162-L170), [panel_layout.svg](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/panel_layout.svg#L90-L92), [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/wiring.md#L19-L25), [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/plc_io.md#L8), [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/plc_io.md#L19), and [test_procedure.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/test_procedure.md#L5). **Introduces a real-panel fuse-margin and branch-isolation issue** (see §2.1).\n2. **`CB_RECT` changed to `BREAKER_3P_20A` (`A9F74320`)**: Consistent across [panel.cir](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/electrical/panel.cir#L14), [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/machine.json#L92-L100), [panel_layout.svg](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/panel_layout.svg#L78-L80), [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/wiring.md#L15), and [test_procedure.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/test_procedure.md#L5); steady rectifier load (~14 A) is 70% of 20 A. Minor selectivity overstatement and one stale `> 32 A` cable note remain (see §3.1).\n3. **`v0` bonded to `PE` (`10 mΩ` PELV link)**: Cleanly applied in [panel.cir](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/electrical/panel.cir#L50), [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/wiring.md#L28), and [test_procedure.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/test_procedure.md#L5).\n4. **`AS06XA-A` HWCONFIG / `V+/VI-` labels / `safety_ok` Pole 2 dry NO**: Consistently updated in [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/plc_io.md#L16), [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/plc_io.md#L34-L57), and [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/wiring.md#L42). Built-in CPU registers `SR168`–`SR169` / `SR172`–`SR173` and `SM27`/`SR27` are accurate; minor HWCONFIG/terminal notes remain (see §3.3).\n5. **`Eltherm EL-CT 200` (`0X63200`) & quote NT$98,910**: Consistent across [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/machine.json#L51), [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/machine.json#L172-L181), [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/wiring.md#L6), and [test_procedure.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/test_procedure.md#L4). BOM arithmetic is exact: 22 lines = **NT$58,200** + 60 h × NT$600 (**NT$36,000**) = **NT$94,200** + 5% VAT (**NT$4,710**) = **NT$98,910** (≤ NT$100,000). **Has a 24 VDC contact-rating / dial-accuracy / Ex-gland concern** (see §2.3).\n6. **NAMUR NE43 high fault tightened to `> 5.20 V` (`> 20.8 mA`)**: Consistent across [main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/plc/main.st#L229-L238), [main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/plc/main.st#L398), [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/plc_io.md#L32), [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/plc_io.md#L40-L46) (`1040` / `16640` counts exact), [params.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/params.md#L49), [sequence.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/sequence.md#L6), [sequence.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/sequence.md#L41), and [test_procedure.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/test_procedure.md#L19). Minor NE43 terminology inaccuracy remains (see §3.2).\n\n---\n\n### 2. Remaining Substantive Issues (Physical Build / Safety / Wiring)\n\n1. **Single `3 A` fuse `F_24` (`FUSE_3A`) is under-margined on the real panel and lacks branch isolation**\n   - **Where:** [panel.cir](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/electrical/panel.cir#L22-L23), [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/wiring.md#L19-L25), [machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/machine.json#L162-L170).\n   - **What is wrong:** Unifying everything on `F_24` (`3 A`) puts PLC + 2× `AS06XA-A` (~0.45 A) + `DOP-107BV` HMI (~0.22 A) + 7× transmitters (0.15 A) + DIs (~0.03 A) + `K_SAFE`/`K_EN_RECT` (0.08 A) + `K_RECT` (`LC1D50ABD`: **19 W = 0.79 A inrush**, 7.4 W = 0.31 A hold) + `K_PUMP` (`LC1D12BD`: 5.4 W = 0.23 A) + cooling solenoid (~0.4–0.6 A) + make-up pump (≤ 0.5 A) + alarm (~0.08 A) behind one 3 A 5×20 mm fuse. Even [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_i1hm0mub/design/wiring.md#L19) states `~2.4 A max simultaneous` (80% continuous before 40–50 °C enclosure derating), and `K_RECT` pull-in / solenoid inrush peaks reach **~2.9–3.2 A**, risking nuisance trips during normal"
+  }
+ }
+]

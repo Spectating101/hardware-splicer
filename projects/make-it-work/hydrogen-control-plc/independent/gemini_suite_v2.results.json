@@ -1,0 +1,25 @@
+{
+ "projects/make-it-work/hydrogen-control-plc/design": {
+  "01_normal_startup_and_steady_delivery": [],
+  "02_door_buttons_load_steps_and_orderly_stop": [],
+  "03_load_set_after_start_and_below_minimum": [],
+  "04_repeated_start_commands_at_awkward_moments": [],
+  "05_stop_during_purge": [],
+  "06_stop_during_warmup_then_restart": [],
+  "07_start_while_depressurising": [],
+  "08_power_cut_during_purge": [],
+  "09_power_cut_during_delivery_and_restart": [],
+  "10_power_cut_during_depressurisation": [],
+  "11_emergency_h2_leak_and_no_restart": [],
+  "12_emergency_cooling_failure_overheat": [],
+  "13_emergency_diaphragm_crossover_hto": [],
+  "14_emergency_circulation_loss_running": [],
+  "15_startup_fault_circulation_loss_during_warmup": [],
+  "16_water_makeup_failure_orderly_shutdown": [],
+  "17_electrolyte_leak_low_low_switch_trip": [],
+  "18_broken_wire_hto_during_run": [],
+  "19_two_faults_in_a_row_water_then_wire": [],
+  "20_idle_broken_wire_alarms_and_blocks_start": [],
+  "21_idle_electrolyte_leak_blocks_start": []
+ }
+}

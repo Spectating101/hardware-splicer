@@ -1,0 +1,86 @@
+* Alkaline Hydrogen Generator - Industrial Control Panel Netlist
+* Installation: Safe area (> 3 m outside electrolyser skid and H2/O2 vent outlets)
+* Supply: 220 VAC 3-phase 60 Hz (L1, L2, L3, PE), upstream feed 50 A
+* All panel parts instantiated from world_models.lib (included by testbench)
+
+.subckt PANEL l1 l2 l3 pe p24 v0 en_rect en_pump estop_a estop_b rst_a rst_b h2ok_a h2ok_b ot_temp r1 r2 r3 p1 p2 p3
+
+* ---- Main Power Distribution ----
+* Q1: Main 3-pole 40 A MCB (steady load ~16 A <= 80% of 40 A = 32 A)
+XQ1 l1 l2 l3 bus1 bus2 bus3 BREAKER_3P_40A
+
+* Q2: Rectifier feeder 3-pole 32 A MCB (steady load ~14 A)
+XQ2 bus1 bus2 bus3 rect_in1 rect_in2 rect_in3 BREAKER_3P_32A
+
+* K1: Rectifier 3-pole 50 A DC-coil contactor (24 VDC, 120 ohm coil = 0.20 A)
+XK1 k1_cp v0 rect_in1 r1 rect_in2 r2 rect_in3 r3 CONTACTOR_24VDC_50A
+XD_K1 v0 k1_cp DIODE_1N4007
+
+* Q3: Electrolyte circulation pump MPCB 4 A (0.4 kW 3-ph motor ~1.6 A)
+XQ3 bus1 bus2 bus3 pump_in1 pump_in2 pump_in3 pump_s1 k2_cp MPCB_3P_4A
+
+* K2: Pump 3-pole 12 A DC-coil contactor (24 VDC, 190 ohm coil = 0.126 A)
+XK2 k2_cp v0 pump_in1 p1 pump_in2 p2 pump_in3 p3 CONTACTOR_24VDC_12A
+XD_K2 v0 k2_cp DIODE_1N4007
+
+* ---- Control Power Supply ----
+* Q4: Control PSU 2-pole 10 A MCB across L1-L2 (220 VAC phase-to-phase)
+XQ4 bus1 bus2 psu_l1 psu_l2 BREAKER_2P_10A
+
+* PS1: Enclosed 24 VDC 5 A power supply
+XPS1 psu_l1 psu_l2 p24 v0 PSU_24V_5A
+
+* Reference 24 V common (0V) weakly to PE to prevent floating DC island
+R_v0_pe v0 pe 100k
+
+* ---- Hardware Safety & Interlock Chain ----
+* Door E-stop NC contact (estop_a - estop_b) fed from 24 VDC bus
+R_estop_feed p24 estop_a 0.001
+
+* Door Reset NO pushbutton (rst_a - rst_b) fed from E-stop-cleared 24 V rail
+R_rst_feed estop_b rst_a 0.001
+
+* Latching E-stop safety relay K_ESTOP: requires Reset pushbutton (rst_a - rst_b) to pull in via D_RST_ESTOP,
+* seals through its own NO contact, and drops out permanently if E-stop opens until Reset is pressed
+XD_RST_ESTOP rst_b estop_latch DIODE_1N4007
+XK_ESTOP estop_latch v0 estop_b estop_latch nc_estop RLY_24VDC_10A
+XD_KESTOP v0 estop_latch DIODE_1N4007
+
+* Rectifier hard-safety permissive chain: estop_latch -> H2 leak relay (h2ok_a-h2ok_b) -> 85 C NC thermostat (TSW1) -> r_safe_perm
+R_h2_feed estop_latch h2ok_a 0.001
+XTSW1 h2ok_b r_safe_perm ot_temp TSW_NC_85C
+
+* Latching Rectifier Safety Relay K_R_SAFE + Reset Interpose Relay K_RST_R:
+* K_RST_R (driven by Reset pushbutton rst_b) feeds r_safe_perm into r_safe_latch only when E-stop, H2, and TSW1 are all closed;
+* K_R_SAFE seals r_safe_latch to r_safe_perm and drops out permanently if E-stop, H2 (>25% LEL), or TSW1 (>85 C) opens,
+* keeping K1 OFF even after the detector/thermostat contact recloses until Reset is pressed
+XK_RST_R rst_b v0 r_safe_perm r_safe_latch nc_rst_r RLY_24VDC_10A
+XD_KRSTR v0 rst_b DIODE_1N4007
+XK_R_SAFE r_safe_latch v0 r_safe_perm r_safe_latch nc_r_safe RLY_24VDC_10A
+XD_KRSAFE v0 r_safe_latch DIODE_1N4007
+
+* Rectifier enable (en_rect) drives K_EN_R (15 mA), switching latched rectifier safety bus (r_safe_latch) to K1 coil (200 mA)
+XK_EN_R en_rect v0 r_safe_latch k1_cp nc_en_r RLY_24VDC_10A
+XD_ENR v0 en_rect DIODE_1N4007
+
+* Pump enable (en_pump) drives K_EN_P (15 mA), switching latched E-stop bus (estop_latch) via Q3 aux to K2 coil (126 mA)
+XK_EN_P en_pump v0 estop_latch pump_s1 nc_en_p RLY_24VDC_10A
+XD_ENP v0 en_pump DIODE_1N4007
+
+* Pulldown / anti-floating resistors for open contacts and unused NC terminals
+R_pd_en_rect  en_rect      v0 100k
+R_pd_en_pump  en_pump      v0 100k
+R_pd_estop_b  estop_b      v0 100k
+R_pd_rst_b    rst_b        v0 100k
+R_pd_estop_l  estop_latch  v0 100k
+R_pd_h2ok_b   h2ok_b       v0 100k
+R_pd_rsafe_p  r_safe_perm  v0 100k
+R_pd_rsafe_l  r_safe_latch v0 100k
+R_pd_pump_s1  pump_s1      v0 100k
+R_nc_estop    nc_estop     v0 10Meg
+R_nc_rst_r    nc_rst_r     v0 10Meg
+R_nc_rsafe    nc_r_safe    v0 10Meg
+R_nc_en_r     nc_en_r      v0 10Meg
+R_nc_en_p     nc_en_p      v0 10Meg
+
+.ends PANEL

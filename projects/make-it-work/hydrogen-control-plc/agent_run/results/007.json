@@ -1,0 +1,55 @@
+[
+ {
+  "tool": "suite",
+  "result": {
+   "ok": true,
+   "partial": false,
+   "failures": [],
+   "report": {
+    "program": {
+     "start at full load, run, stop": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "load changes 100, 30, 80%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0, 1.0, 1.0]}",
+     "the cooling water fails": "pass {'max_temp': 81.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure": "pass {'max_temp': 68.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the make-up water stops coming": "pass {'max_temp': 63.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte circulation pump stops": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the temperature transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the concentration transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the level transmitter's wire breaks": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the load is set to 10%": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the diaphragm is damaged: hydrogen crosses into the oxygen 25 times faster": "pass {'max_temp': 69.3, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the electrolyte loop leaks": "pass {'max_temp': 71.1, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [-0.0, 60.0], 'delivered_share': []}",
+     "the power fails at full load, returns, and START is sent 40 s later": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "started and stopped from the door buttons": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the emergency stop is pressed at full load; after the door reset START comes with no RESET": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the emergency stop is pressed at full load, reset at the door and on the panel, then START": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "hydrogen leaks into the enclosure, the air clears, the operator resets and starts again": "pass {'max_temp': 71.9, 'max_h2_bar': 8.06, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen-in-oxygen analyser fails low (3.2 mA) while running; RESET and START are sent while it is still faulty": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the hydrogen detector fails low (3.2 mA) while running": "pass {'max_temp': 67.0, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}",
+     "the transmitters take 3 s to start after power-on; START at 11 s": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': [1.0]}",
+     "the make-up water comes at a third of its flow while running at full load": "pass {'max_temp': 71.9, 'max_h2_bar': 8.03, 'max_dp_bar': 0.04, 'level': [46.0, 60.0], 'delivered_share': []}"
+    },
+    "panel": {
+     "controller enables rectifier and pump, stack at 82 °C": "pass",
+     "emergency stop pressed, stack at 82 °C": "pass",
+     "hydrogen detector alarm, stack at 82 °C": "pass",
+     "stack over-temperature, 82 then 90 °C at 0.8 s": "pass",
+     "emergency stop pressed at 0.8 s, released at 1.0 s, reset pressed at 1.3 s, stack at 82 °C": "pass",
+     "hydrogen detector alarm at 0.8 s, clear again at 1.0 s, reset pressed at 1.3 s, stack at 82 °C": "pass",
+     "stack at 90 °C at 0.8 s, cooled to 70 °C at 1.0 s, reset pressed at 1.3 s": "pass"
+    },
+    "parts_ntd": 58900,
+    "quote_ntd": 99645
+   },
+   "note": ""
+  }
+ },
+ {
+  "tool": "ask_judge",
+  "result": {
+   "answer": "Turn 7 fixes (1) and (3)–(5) pass: KSS AG-16/20/25/32 clamping ranges match all 11 cables, `ENB18` mounts on its integral base, wire sizing fits, and 49 BOM lines sum to NT$58,900 (+ NT$36,000 labour + NT$4,745 VAT = NT$99,645). [main.st](file:///home/phyrexian/.cache/tmp/hs_agent_judge_8b4znmaw/design/plc/main.st) and [panel.cir](file:///home/phyrexian/.cache/tmp/hs_agent_judge_8b4znmaw/design/electrical/panel.cir) have no concrete defects.\n\n**Remaining concrete defects:**\n\n1. **`TE0508` ferrule incompatible with `0.75 mm² KIV` + solid shunt lead** ([machine.json](file:///home/phyrexian/.cache/tmp/hs_agent_judge_8b4znmaw/design/machine.json#L445-L447), L481–483; [wiring.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_8b4znmaw/design/wiring.md#L61); [plc_io.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_8b4znmaw/design/plc_io.md#L32); [test_procedure.md](file:///home/phyrexian/.cache/tmp/hs_agent_judge_8b4znmaw/design/test_procedure.md#L5)): `TE0508` (`2×0.5 mm²`, `1.5 mm` ID) cannot fit `0.75 mm² KIV` (`~1.1 mm` core, `~2.7 mm` OD) + a `0.6 mm` solid `UPF50B250RV` lead (`1.7 mm` stacked). Crimping a solid axial lead with fine strands in a twin ferrule is also unreliable, and the `AI-`→`v0` tie adds an undetailed 3rd conductor on 2-port `DK2.5N`.\n\n2. **Undersized `AS218RX-A` in layout overlaps `K_SAFE`** ([panel_layout.svg](file:///home/phyrexian/.cache/tmp/hs_agent_judge_8b4znmaw/design/panel_layout.svg#L124-L148)): At `0.65 px/mm`, `AS218RX-A` is drawn `46.8 px` (`72 mm`) vs `88 mm` (`57.2 px`) actual, pushing `AS06XA-A #2` to `x=146.9` into `K_SAFE` (`x=144.3`; shift `K_SAFE`–`K_PUMP` right ~16 mm). `PTF08A-E` sockets are also drawn `72 mm` tall vs `78.5 mm` actual.\n\n3. **Non-catalog BOM part numbers** (`machine.json` L284–295, L383–384, L401–402): `TDL-22R-24D` (not a Tend code), `SC-806025-IP65` / `Shin Chin` (SCI makes switches, not enclosures), KSS `VD-4060` (actual slotted duct is `VDC-4060`), Dinkle `DK-NS35` (actual end clamps are `SS2`/`SS4`).\n\n4. **`ENB18` drain count omits 2 shielded trunks** (`wiring.md` L30, L58–59, L63; `machine.json` L373; `panel_layout.svg` L185): `TB-24V` (`10P×0.75 mm²`) and `TB-DI` (`2P×0.75 mm²`) are shielded, requiring 16 drains + 2 spares on `ENB18`, not 14 + 4."
+  }
+ }
+]

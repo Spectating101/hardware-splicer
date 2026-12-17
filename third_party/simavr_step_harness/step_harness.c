@@ -7,9 +7,28 @@
  * version. It links simavr (GPL-3.0, https://github.com/buserror/simavr) and is a separate program from Hardware
  * Splicer, which only runs it as a subprocess.
  *
- * Usage: step_harness <firmware.elf> <mcu> <hz> <seconds> <script> <pins>
+ * Usage: step_harness <firmware.elf> <mcu> <hz> <seconds> <script> <pins> [axes] [inputs] [reactions] [gates] [plant]
  *   script: text file, one "<time_s> <command line>" per line (the line is sent followed by '\n')
  *   pins:   comma list of name=PORTpin, e.g. step0=D2,step1=D3,dir0=D5,en=B0
+ *   axes:   ';' list of name:STEP:DIR:steps_per_mm:start_mm[:ENDSTOP:endstop_at_mm:active_level], e.g.
+ *           x:D2:D5:80:30:D9:0:0 (a step on D2 moves x by 1/80 mm, + when D5 is high; D9 reads 0 while x <= 0 mm)
+ *   inputs: ';' list of PORTpin:t0=v0/t1=v1/..., levels a sensor or button drives onto an input pin from each time
+ *   reactions: ';' list of IN<OUT:delay_s:v1/v2/..., another device answering the firmware: each time output pin OUT
+ *           rises, input pin IN takes the next value of the list after delay_s (the last value repeats), and goes back
+ *           to 0 when OUT falls (a tester's PASS line answering a START line)
+ *   gates:  ';' list of IN&OUT:delay_s:t0=v0/t1=v1/..., a sensor that sees a load only while the firmware switches it
+ *           on: input IN reads OUT's level AND the scripted demand (a heater's thermostat calling for heat), delay_s
+ *           after either changes (a current sensor's response time); a demand value above 1 is the seconds of
+ *           switched-on time the load needs before its own thermostat opens (a water heater that is satisfied once
+ *           it has heated long enough), counted afresh at each event
+ *   plant:  dt_s|OUTS|ADCS|INS, a physical plant (a pump set, a tank, a heater) simulated in lockstep by the program that
+ *           started the harness: every dt_s of simulated time the harness writes "P <t> <duty>..." on stdout, each duty
+ *           the fraction of the interval that output pin (OUTS, comma list like H3,H4) was high, and reads back one
+ *           line "<mv>... ; <level>...": millivolts for each ADC channel (ADCS, comma list like 0,1) and a level for
+ *           each input pin (INS, comma list like C0,C1); the firmware reads them until the next tick. The first
+ *           exchange is at t = 0, before the firmware runs. VCC, AVCC and AREF are 5000 mV. On a hardware PWM pin
+ *           (analogWrite) the duty is the timer's compare value over its top at the tick, since simavr does not drive
+ *           that waveform onto the port.
  * Output (stdout, JSON): {"uart": "...", "pins": {name: {"rises": [t_s...] (capped), "rise_count": n,
  *                         "states": [[t_s, level]...] (capped)}}, "seconds": s}
  */
@@ -22,12 +41,38 @@
 #include "sim_cycle_timers.h"
 #include "avr_ioport.h"
 #include "avr_uart.h"
+#include "avr_adc.h"
 
 #define MAX_PINS 16
 #define MAX_RISES 200000
 #define MAX_STATES 4000
 #define MAX_LINES 256
 #define MAX_UART 65536
+#define MAX_AXES 6
+#define MAX_TRACE 100000
+#define REST_S 0.002
+#define MAX_REACT 8
+#define MAX_INPUTS 8
+#define MAX_EVENTS 32
+
+typedef struct {
+	char name[16];
+	char step_port, dir_port, end_port;
+	int step_bit, dir_bit, end_bit, end_active, has_end, dir_level, step_level, end_state;
+	double steps_per_mm, pos_mm, end_at;
+	long steps, n_trace;
+	double trace_t[MAX_TRACE], trace_mm[MAX_TRACE], last_mm, last_step_t;
+	int last_dir;
+	avr_irq_t *end_irq;
+} axis_t;
+
+typedef struct {
+	char port;
+	int bit, n, next;
+	double t[MAX_EVENTS];
+	int v[MAX_EVENTS];
+	avr_irq_t *irq;
+} input_t;
 
 typedef struct {
 	char name[24];
@@ -51,8 +96,91 @@ static double line_t[MAX_LINES];
 static char *line_s[MAX_LINES];
 static int n_lines, cur_line, cur_char;
 static avr_irq_t *uart_in;
+static axis_t axes[MAX_AXES];
+static int n_axes;
+static input_t inputs[MAX_INPUTS];
 
-static double now_s(void) { return (double)avr->cycle / (double)avr->frequency; }
+typedef struct {
+	char in_port, out_port;
+	int in_bit, out_bit, n, k, out_level;
+	double delay;
+	int v[MAX_EVENTS];
+	avr_irq_t *in_irq;
+} react_t;
+static react_t reacts[MAX_REACT];
+static int n_reacts;
+
+#define MAX_GATES 16
+typedef struct {
+	char in_port, out_port;
+	int in_bit, out_bit, n, out_level, pending, applied, idx;
+	double delay, since, heated, last;
+	double t[MAX_EVENTS];
+	int v[MAX_EVENTS];
+	avr_irq_t *in_irq;
+} gate_t;
+static gate_t gates[MAX_GATES];
+static int n_gates;
+static int n_inputs;
+
+#define MAX_PLANT 16
+typedef struct {
+	char port;
+	int bit, level;
+	double t_last, high;
+	int tccra, chan, wide;   /* the timer behind a hardware PWM pin (tccra = 0: none) */
+} plant_out_t;
+
+/* Hardware PWM pins: simavr does not drive their waveform onto the port, so the duty is read from the timer's
+   registers (data-space addresses). chan 0/1/2 = output compare A/B/C; wide = a 16-bit timer. */
+typedef struct { const char *mcu; char port; int bit, tccra, chan, wide; } pwm_pin_t;
+static const pwm_pin_t PWM_PINS[] = {
+	{"atmega328p", 'D', 6, 0x44, 0, 0}, {"atmega328p", 'D', 5, 0x44, 1, 0}, {"atmega328p", 'B', 1, 0x80, 0, 1},
+	{"atmega328p", 'B', 2, 0x80, 1, 1}, {"atmega328p", 'B', 3, 0xB0, 0, 0}, {"atmega328p", 'D', 3, 0xB0, 1, 0},
+	{"atmega2560", 'B', 7, 0x44, 0, 0}, {"atmega2560", 'G', 5, 0x44, 1, 0}, {"atmega2560", 'B', 5, 0x80, 0, 1},
+	{"atmega2560", 'B', 6, 0x80, 1, 1}, {"atmega2560", 'B', 4, 0xB0, 0, 0}, {"atmega2560", 'H', 6, 0xB0, 1, 0},
+	{"atmega2560", 'E', 3, 0x90, 0, 1}, {"atmega2560", 'E', 4, 0x90, 1, 1}, {"atmega2560", 'E', 5, 0x90, 2, 1},
+	{"atmega2560", 'H', 3, 0xA0, 0, 1}, {"atmega2560", 'H', 4, 0xA0, 1, 1}, {"atmega2560", 'H', 5, 0xA0, 2, 1},
+	{"atmega2560", 'L', 3, 0x120, 0, 1}, {"atmega2560", 'L', 4, 0x120, 1, 1}, {"atmega2560", 'L', 5, 0x120, 2, 1},
+	{0, 0, 0, 0, 0, 0}};
+
+static unsigned rd16(int addr) { return avr->data[addr] | (avr->data[addr + 1] << 8); }
+
+/* The duty a timer is producing on a PWM pin right now, or -1 when the timer is not driving the pin. */
+static double pwm_duty(const plant_out_t *o)
+{
+	if (!o->tccra)
+		return -1;
+	int com = (avr->data[o->tccra] >> (6 - 2 * o->chan)) & 3;
+	if (com < 2)
+		return -1;
+	unsigned ocr, top;
+	if (!o->wide) {
+		int wgm = (avr->data[o->tccra] & 3) | ((avr->data[o->tccra + 1] >> 1) & 4);
+		if (wgm != 1 && wgm != 3 && wgm != 5 && wgm != 7)
+			return -1;
+		ocr = avr->data[o->tccra == 0x44 ? 0x47 + o->chan : 0xB3 + o->chan];
+		top = wgm >= 5 ? avr->data[o->tccra == 0x44 ? 0x47 : 0xB3] : 255;
+	} else {
+		int wgm = (avr->data[o->tccra] & 3) | ((avr->data[o->tccra + 1] >> 1) & 12);
+		static const int tops[16] = {0, 255, 511, 1023, 0, 255, 511, 1023, -1, -2, -1, -2, 0, 0, -1, -2};
+		if (!tops[wgm])
+			return -1;
+		ocr = rd16(o->tccra + 8 + 2 * o->chan);
+		top = tops[wgm] > 0 ? (unsigned)tops[wgm] : tops[wgm] == -1 ? rd16(o->tccra + 6) : rd16(o->tccra + 8);
+	}
+	double d = top ? (double)ocr / top : 0;
+	if (d > 1) d = 1;
+	return com == 3 ? 1 - d : d;
+}
+static plant_out_t plant_outs[MAX_PLANT];
+static int n_plant_outs, n_plant_adcs, n_plant_ins;
+static int plant_adcs[MAX_PLANT];
+static avr_irq_t *plant_in_irqs[MAX_PLANT];
+static double plant_dt;
+
+static avr_cycle_count_t cycle_base;   /* cycles run before the last power cut: simavr's reset restarts its count */
+static double now_s(void) { return (double)(cycle_base + avr->cycle) / (double)avr->frequency; }
 
 static void pin_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 {
@@ -76,6 +204,203 @@ static void uart_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 {
 	if (uart_len < MAX_UART - 1)
 		uart_out[uart_len++] = (char)value;
+}
+
+static void trace(axis_t *a, int force)
+{
+	int dir = a->dir_level;
+	if (a->n_trace < MAX_TRACE && (force || dir != a->last_dir || a->pos_mm - a->last_mm > 0.1 || a->last_mm - a->pos_mm > 0.1)) {
+		a->trace_t[a->n_trace] = now_s();
+		a->trace_mm[a->n_trace++] = a->pos_mm;
+		a->last_mm = a->pos_mm;
+		a->last_dir = dir;
+	}
+}
+
+static void endstop(axis_t *a)
+{
+	if (!a->has_end)
+		return;
+	int hit = a->pos_mm <= a->end_at;
+	int level = hit ? a->end_active : !a->end_active;
+	if (level != a->end_state) {
+		a->end_state = level;
+		avr_raise_irq(a->end_irq, level);
+	}
+}
+
+static void axis_dir_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	axis_t *a = (axis_t *)param;
+	a->dir_level = value ? 1 : 0;
+}
+
+static void axis_step_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	axis_t *a = (axis_t *)param;
+	int v = value ? 1 : 0;
+	if (v && !a->step_level) {
+		double t = now_s();
+		if (t - a->last_step_t > REST_S)
+			trace(a, 1);	/* the axis starts moving again: record where it rested, at this moment */
+		a->last_step_t = t;
+		a->steps++;
+		a->pos_mm += (a->dir_level ? 1.0 : -1.0) / a->steps_per_mm;
+		trace(a, 0);
+		endstop(a);
+	}
+	a->step_level = v;
+}
+
+static avr_cycle_count_t drive_inputs(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	for (int i = 0; i < n_inputs; i++) {
+		input_t *in = &inputs[i];
+		while (in->next < in->n && now_s() >= in->t[in->next]) {
+			avr_raise_irq(in->irq, in->v[in->next]);
+			in->next++;
+		}
+	}
+	return when + av->frequency / 2000;
+}
+
+static avr_cycle_count_t react_fire(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	react_t *r = (react_t *)param;
+	if (r->out_level) {
+		int idx = r->k < r->n ? r->k : r->n - 1;
+		avr_raise_irq(r->in_irq, r->v[idx]);
+		r->k++;
+	}
+	return 0;
+}
+
+static void react_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	react_t *r = (react_t *)param;
+	int v = value ? 1 : 0;
+	if (v == r->out_level)
+		return;
+	r->out_level = v;
+	if (v)
+		avr_cycle_timer_register(avr, (avr_cycle_count_t)(r->delay * avr->frequency) + 1, react_fire, r);
+	else {
+		avr_cycle_timer_cancel(avr, react_fire, r);
+		avr_raise_irq(r->in_irq, 0);
+	}
+}
+
+static void gate_out_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	((gate_t *)param)->out_level = value ? 1 : 0;
+}
+
+static avr_cycle_count_t gate_tick(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	double now = now_s();
+	for (int i = 0; i < n_gates; i++) {
+		gate_t *g = &gates[i];
+		int idx = -1;
+		for (int k = 0; k < g->n && g->t[k] <= now; k++)
+			idx = k;
+		if (idx != g->idx) {
+			g->idx = idx;
+			g->heated = 0;
+		}
+		int v = idx >= 0 ? g->v[idx] : 0;
+		int demand = v == 1 || (v > 1 && g->heated < v);
+		if (g->out_level && demand)
+			g->heated += now - g->last;
+		g->last = now;
+		int target = g->out_level && demand;
+		if (target != g->pending) {
+			g->pending = target;
+			g->since = now;
+		}
+		if (g->applied != g->pending && now - g->since >= g->delay) {
+			g->applied = g->pending;
+			avr_raise_irq(g->in_irq, g->applied);
+		}
+	}
+	return when + av->frequency / 2000;
+}
+
+static void plant_out_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	plant_out_t *o = (plant_out_t *)param;
+	int v = value ? 1 : 0;
+	if (v == o->level)
+		return;
+	double now = now_s();
+	if (o->level)
+		o->high += now - o->t_last;
+	o->t_last = now;
+	o->level = v;
+}
+
+/* One lockstep exchange with the plant: report each output's duty over the last interval, then apply the sensor
+   voltages and input levels the plant answers with. Returns 0 if the plant closed the link. */
+static int plant_exchange(double dt)
+{
+	double now = now_s();
+	printf("P %.6f", now);
+	for (int i = 0; i < n_plant_outs; i++) {
+		plant_out_t *o = &plant_outs[i];
+		if (o->level)
+			o->high += now - o->t_last;
+		o->t_last = now;
+		double pwm = pwm_duty(o);
+		printf(" %.4f", pwm >= 0 ? pwm : dt > 0 ? o->high / dt : (double)o->level);
+		o->high = 0;
+	}
+	printf("\n");
+	fflush(stdout);
+	char line[2048];
+	if (!fgets(line, sizeof line, stdin))
+		return 0;
+	char *p = line, *end;
+	for (int i = 0; i < n_plant_adcs; i++) {
+		double mv = strtod(p, &end);
+		if (end == p) break;
+		p = end;
+		if (mv < 0) mv = 0;
+		if (mv > 5000) mv = 5000;
+		avr_raise_irq(avr_io_getirq(avr, AVR_IOCTL_ADC_GETIRQ, ADC_IRQ_ADC0 + plant_adcs[i]), (uint32_t)(mv + 0.5));
+	}
+	char *semi = strchr(line, ';');
+	if (semi) {
+		p = semi + 1;
+		for (int i = 0; i < n_plant_ins; i++) {
+			long v = strtol(p, &end, 10);
+			if (end == p) break;
+			p = end;
+			avr_raise_irq(plant_in_irqs[i], v ? 1 : 0);
+		}
+	}
+	return 1;
+}
+
+static int plant_closed;
+static avr_cycle_count_t plant_tick(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	if (!plant_exchange(plant_dt)) {
+		plant_closed = 1;
+		return 0;
+	}
+	return when + (avr_cycle_count_t)(plant_dt * av->frequency);
+}
+
+/* An axis that has not stepped for REST_S has stopped: record its resting position, so a pose held between moves is
+   exact rather than up to one trace interval behind. */
+static avr_cycle_count_t rest_tick(struct avr_t *av, avr_cycle_count_t when, void *param)
+{
+	double now = now_s();
+	for (int i = 0; i < n_axes; i++) {
+		axis_t *a = &axes[i];
+		if (now - a->last_step_t > REST_S && a->pos_mm != a->last_mm)
+			trace(a, 1);
+	}
+	return when + av->frequency / 1000;
 }
 
 /* Send the script one byte at a time, about one byte time apart at 115200 baud, once each line's time has come. */
@@ -109,6 +434,30 @@ static void json_str(const char *s)
 		else putchar(c);
 	}
 	putchar('"');
+}
+
+/* Power cuts (argv[12], comma-separated seconds): the chip restarts from reset with its EEPROM kept, as after the
+ * supply drops and returns. simavr's reset clears every cycle timer, so the harness arms its own again. */
+#define MAX_CUTS 16
+static double cut_t[MAX_CUTS];
+static int n_cuts, next_cut;
+static int armed_drive, armed_gate, armed_rest, armed_plant;
+
+static void arm_timers(void)
+{
+	if (armed_drive) avr_cycle_timer_register(avr, 1, drive_inputs, NULL);
+	if (armed_gate) avr_cycle_timer_register(avr, 1, gate_tick, NULL);
+	if (armed_rest) avr_cycle_timer_register(avr, 1, rest_tick, NULL);
+	if (armed_plant) avr_cycle_timer_register(avr, (avr_cycle_count_t)(plant_dt * avr->frequency), plant_tick, NULL);
+	avr_cycle_timer_register(avr, avr->frequency / 100, feed, NULL);
+}
+
+static void uart_quiet(void)
+{
+	uint32_t flags = 0;
+	avr_ioctl(avr, AVR_IOCTL_UART_GET_FLAGS('0'), &flags);
+	flags &= ~AVR_UART_FLAG_STDIO;
+	avr_ioctl(avr, AVR_IOCTL_UART_SET_FLAGS('0'), &flags);
 }
 
 int main(int argc, char **argv)
@@ -167,18 +516,163 @@ int main(int argc, char **argv)
 		avr_irq_register_notify(irq, pin_hook, p);
 	}
 
-	uint32_t flags = 0;
-	avr_ioctl(avr, AVR_IOCTL_UART_GET_FLAGS('0'), &flags);
-	flags &= ~AVR_UART_FLAG_STDIO;
-	avr_ioctl(avr, AVR_IOCTL_UART_SET_FLAGS('0'), &flags);
+	if (argc > 7 && argv[7][0]) {
+		char *aspec = strdup(argv[7]);
+		char *save = NULL;
+		for (char *tok = strtok_r(aspec, ";", &save); tok && n_axes < MAX_AXES; tok = strtok_r(NULL, ";", &save)) {
+			axis_t *a = &axes[n_axes];
+			char name[16] = {0}, sp[4] = {0}, dp[4] = {0}, ep[4] = {0};
+			double spm = 0, start = 0, at = 0;
+			int act = 0;
+			int got = sscanf(tok, "%15[^:]:%3[^:]:%3[^:]:%lf:%lf:%3[^:]:%lf:%d", name, sp, dp, &spm, &start, ep, &at, &act);
+			if (got < 5 || spm <= 0) {
+				fprintf(stderr, "bad axis spec %s\n", tok);
+				return 2;
+			}
+			n_axes++;
+			strncpy(a->name, name, sizeof(a->name) - 1);
+			a->step_port = sp[0]; a->step_bit = atoi(sp + 1);
+			a->dir_port = dp[0]; a->dir_bit = atoi(dp + 1);
+			a->steps_per_mm = spm; a->pos_mm = start; a->last_mm = start; a->last_dir = -1;
+			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(a->step_port), a->step_bit), axis_step_hook, a);
+			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(a->dir_port), a->dir_bit), axis_dir_hook, a);
+			if (got >= 8) {
+				a->has_end = 1; a->end_port = ep[0]; a->end_bit = atoi(ep + 1); a->end_at = at; a->end_active = act;
+				a->end_irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(a->end_port), a->end_bit);
+				a->end_state = -1;
+				endstop(a);
+			}
+			trace(a, 1);
+		}
+	}
+	if (argc > 8 && argv[8][0]) {
+		char *ispec = strdup(argv[8]);
+		char *save = NULL;
+		for (char *tok = strtok_r(ispec, ";", &save); tok && n_inputs < MAX_INPUTS; tok = strtok_r(NULL, ";", &save)) {
+			input_t *in = &inputs[n_inputs++];
+			char *colon = strchr(tok, ':');
+			if (!colon) { fprintf(stderr, "bad input spec %s\n", tok); return 2; }
+			*colon = 0;
+			in->port = tok[0]; in->bit = atoi(tok + 1);
+			in->irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(in->port), in->bit);
+			char *save2 = NULL;
+			for (char *ev = strtok_r(colon + 1, "/", &save2); ev && in->n < MAX_EVENTS; ev = strtok_r(NULL, "/", &save2)) {
+				double t; int v;
+				if (sscanf(ev, "%lf=%d", &t, &v) == 2) { in->t[in->n] = t; in->v[in->n++] = v; }
+			}
+		}
+		armed_drive = 1;
+	}
+
+	if (argc > 9 && argv[9][0]) {
+		char *rspec = strdup(argv[9]);
+		char *save = NULL;
+		for (char *tok = strtok_r(rspec, ";", &save); tok && n_reacts < MAX_REACT; tok = strtok_r(NULL, ";", &save)) {
+			react_t *r = &reacts[n_reacts];
+			char in[4] = {0}, out[4] = {0}, vals[256] = {0};
+			if (sscanf(tok, "%3[^<]<%3[^:]:%lf:%255s", in, out, &r->delay, vals) != 4) {
+				fprintf(stderr, "bad reaction spec %s\n", tok);
+				return 2;
+			}
+			n_reacts++;
+			r->in_port = in[0]; r->in_bit = atoi(in + 1); r->out_port = out[0]; r->out_bit = atoi(out + 1);
+			char *save2 = NULL;
+			for (char *v = strtok_r(vals, "/", &save2); v && r->n < MAX_EVENTS; v = strtok_r(NULL, "/", &save2))
+				r->v[r->n++] = atoi(v);
+			r->in_irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(r->in_port), r->in_bit);
+			avr_raise_irq(r->in_irq, 0);
+			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(r->out_port), r->out_bit), react_hook, r);
+		}
+	}
+
+	if (argc > 10 && argv[10][0]) {
+		char *gspec = strdup(argv[10]);
+		char *save = NULL;
+		for (char *tok = strtok_r(gspec, ";", &save); tok && n_gates < MAX_GATES; tok = strtok_r(NULL, ";", &save)) {
+			gate_t *g = &gates[n_gates];
+			char in[4] = {0}, out[4] = {0}, evs[512] = {0};
+			if (sscanf(tok, "%3[^&]&%3[^:]:%lf:%511s", in, out, &g->delay, evs) != 4) {
+				fprintf(stderr, "bad gate spec %s\n", tok);
+				return 2;
+			}
+			n_gates++;
+			g->in_port = in[0]; g->in_bit = atoi(in + 1); g->out_port = out[0]; g->out_bit = atoi(out + 1);
+			char *save2 = NULL;
+			for (char *ev = strtok_r(evs, "/", &save2); ev && g->n < MAX_EVENTS; ev = strtok_r(NULL, "/", &save2)) {
+				double t; int v;
+				if (sscanf(ev, "%lf=%d", &t, &v) == 2) { g->t[g->n] = t; g->v[g->n++] = v; }
+			}
+			g->idx = -1;
+			g->in_irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(g->in_port), g->in_bit);
+			avr_raise_irq(g->in_irq, 0);
+			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(g->out_port), g->out_bit), gate_out_hook, g);
+		}
+		armed_gate = 1;
+	}
+	if (n_axes)
+		armed_rest = 1;
+	avr->vcc = avr->avcc = avr->aref = 5000;
+	if (argc > 11 && argv[11][0]) {
+		char *pspec = strdup(argv[11]);
+		char *parts[4] = {0};
+		int np = 0;
+		for (char *q = pspec; np < 4; np++) {
+			parts[np] = q;
+			char *bar = strchr(q, '|');
+			if (!bar) { np++; break; }
+			*bar = 0;
+			q = bar + 1;
+		}
+		plant_dt = atof(parts[0] ? parts[0] : "0");
+		if (np < 4 || plant_dt <= 0) {
+			fprintf(stderr, "bad plant spec %s\n", argv[11]);
+			return 2;
+		}
+		char *save = NULL;
+		for (char *tok = strtok_r(parts[1], ",", &save); tok && n_plant_outs < MAX_PLANT; tok = strtok_r(NULL, ",", &save)) {
+			plant_out_t *o = &plant_outs[n_plant_outs++];
+			o->port = tok[0]; o->bit = atoi(tok + 1);
+			for (const pwm_pin_t *w = PWM_PINS; w->mcu; w++)
+				if (!strcmp(w->mcu, f.mmcu) && w->port == o->port && w->bit == o->bit) {
+					o->tccra = w->tccra; o->chan = w->chan; o->wide = w->wide;
+				}
+			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(o->port), o->bit), plant_out_hook, o);
+		}
+		save = NULL;
+		for (char *tok = strtok_r(parts[2], ",", &save); tok && n_plant_adcs < MAX_PLANT; tok = strtok_r(NULL, ",", &save))
+			plant_adcs[n_plant_adcs++] = atoi(tok);
+		save = NULL;
+		for (char *tok = strtok_r(parts[3], ",", &save); tok && n_plant_ins < MAX_PLANT; tok = strtok_r(NULL, ",", &save))
+			plant_in_irqs[n_plant_ins++] = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(tok[0]), atoi(tok + 1));
+		if (!plant_exchange(0))
+			plant_closed = 1;
+		armed_plant = 1;
+	}
+	if (argc > 12 && argv[12][0]) {
+		char *cspec = strdup(argv[12]);
+		for (char *tok = strtok(cspec, ","); tok && n_cuts < MAX_CUTS; tok = strtok(NULL, ","))
+			cut_t[n_cuts++] = atof(tok);
+	}
+
+	uart_quiet();
 	avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_OUTPUT), uart_hook, NULL);
 	uart_in = avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_INPUT);
-	avr_cycle_timer_register(avr, avr->frequency / 100, feed, NULL);
+	arm_timers();
 
 	avr_cycle_count_t end = (avr_cycle_count_t)(seconds * avr->frequency);
 	int state = cpu_Running;
-	while (avr->cycle < end && state != cpu_Done && state != cpu_Crashed)
+	while (cycle_base + avr->cycle < end && state != cpu_Done && state != cpu_Crashed && !plant_closed) {
+		if (next_cut < n_cuts && cycle_base + avr->cycle >= (avr_cycle_count_t)(cut_t[next_cut] * avr->frequency)) {
+			avr_cycle_count_t before = avr->cycle;
+			next_cut++;
+			avr_reset(avr);
+			if (avr->cycle < before)
+				cycle_base += before - avr->cycle;
+			uart_quiet();
+			arm_timers();
+		}
 		state = avr_run(avr);
+	}
 
 	uart_out[uart_len] = 0;
 	printf("{\"seconds\": %.6f, \"state\": %d, \"uart\": ", now_s(), state);
@@ -194,6 +688,16 @@ int main(int argc, char **argv)
 		for (long k = 0; k < p->n_states; k++)
 			printf("%s[%.7f,%d]", k ? "," : "", p->states_t[k], p->states_v[k]);
 		printf("], \"final\": %d}", p->level);
+	}
+	printf("}, \"axes\": {");
+	for (int i = 0; i < n_axes; i++) {
+		axis_t *a = &axes[i];
+		trace(a, 1);
+		printf("%s\"%s\": {\"steps\": %ld, \"final_mm\": %.5f, \"trace_capped\": %s, \"trace\": [", i ? ", " : "",
+		       a->name, a->steps, a->pos_mm, a->n_trace >= MAX_TRACE ? "true" : "false");
+		for (long k = 0; k < a->n_trace; k++)
+			printf("%s[%.6f,%.4f]", k ? "," : "", a->trace_t[k], a->trace_mm[k]);
+		printf("]}");
 	}
 	printf("}}\n");
 	return 0;

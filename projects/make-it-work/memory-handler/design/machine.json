@@ -1,0 +1,318 @@
+{
+  "firmware": {
+    "sketch": "firmware/dimm_handler/dimm_handler.ino",
+    "fqbn": "arduino:avr:mega",
+    "pins": {
+      "gripper": 22,
+      "ejector": 23,
+      "tester_start": 24,
+      "tester_done": 25,
+      "tester_pass": 26
+    },
+    "axes": {
+      "x": {
+        "step": 2,
+        "dir": 3,
+        "endstop": 4,
+        "endstop_active": 0,
+        "steps_per_mm": 40,
+        "travel_mm": 390
+      },
+      "y": {
+        "step": 5,
+        "dir": 6,
+        "endstop": 7,
+        "endstop_active": 0,
+        "steps_per_mm": 40,
+        "travel_mm": 250
+      },
+      "z": {
+        "step": 8,
+        "dir": 9,
+        "endstop": 10,
+        "endstop_active": 0,
+        "steps_per_mm": 100,
+        "travel_mm": 95
+      }
+    }
+  },
+  "layout": {
+    "input_slots": [
+      [100.0, 40.0, 55.0],
+      [100.0, 55.0, 55.0],
+      [100.0, 70.0, 55.0],
+      [100.0, 85.0, 55.0],
+      [100.0, 100.0, 55.0],
+      [100.0, 115.0, 55.0]
+    ],
+    "socket": [100.0, 185.0, 62.0],
+    "output_slots": [
+      [285.0, 40.0, 55.0],
+      [285.0, 55.0, 55.0],
+      [285.0, 70.0, 55.0],
+      [285.0, 85.0, 55.0],
+      [285.0, 100.0, 55.0],
+      [285.0, 115.0, 55.0]
+    ],
+    "reject_bin": {
+      "xy_min": [205.0, 165.0],
+      "xy_max": [365.0, 225.0],
+      "z_floor": 90.0
+    },
+    "socket_part": "TE Connectivity 2308107-6",
+    "socket_force_n": 106.8,
+    "socket_force_source": "TE Connectivity 2308107-6 / JEDEC MO-309 DDR4 288-pin Vertical DIMM Socket Product Specification (106.8 N max mating force)"
+  },
+  "drives": {
+    "x": {
+      "transmission": {
+        "kind": "belt",
+        "travel_per_rev_mm": 40.0
+      },
+      "motor": {
+        "holding_torque_nm": 0.52,
+        "rated_current_a": 1.7,
+        "steps_per_rev": 200,
+        "inductance_mh": 3.2
+      },
+      "microsteps": 8,
+      "driver_current_a": 1.6,
+      "supply_v": 24,
+      "working_force_n": 8.0
+    },
+    "y": {
+      "transmission": {
+        "kind": "belt",
+        "travel_per_rev_mm": 40.0
+      },
+      "motor": {
+        "holding_torque_nm": 1.2,
+        "rated_current_a": 3.0,
+        "steps_per_rev": 200,
+        "inductance_mh": 2.8
+      },
+      "microsteps": 8,
+      "driver_current_a": 2.5,
+      "supply_v": 24,
+      "working_force_n": 12.0
+    },
+    "z": {
+      "transmission": {
+        "kind": "screw",
+        "lead_mm": 4.0,
+        "pitch_diameter_mm": 7.0,
+        "thread": "trapezoidal"
+      },
+      "motor": {
+        "holding_torque_nm": 1.2,
+        "rated_current_a": 3.0,
+        "steps_per_rev": 200,
+        "inductance_mh": 2.8
+      },
+      "microsteps": 2,
+      "driver_current_a": 2.5,
+      "supply_v": 24,
+      "working_force_n": 120.0
+    }
+  },
+  "bom": [
+    {
+      "part": "Main Controller Board (Arduino Mega 2560 Compatible + Screw Terminal Shield)",
+      "maker": "Arduino / RobotDyn",
+      "part_number": "A000067 / MEGA-2560-TERM",
+      "qty": 1,
+      "unit_price_ntd": 830,
+      "source": "iCShop (台灣) / 今華電子"
+    },
+    {
+      "part": "Digital Stepper Motor Driver (24-50VDC, up to 4.2A)",
+      "maker": "Leadshine (雷賽)",
+      "part_number": "DM542",
+      "qty": 3,
+      "unit_price_ntd": 650,
+      "source": "露天拍賣 / 德源科技 (台灣現貨)"
+    },
+    {
+      "part": "NEMA 17 Stepper Motor (48mm, 0.52 Nm, 1.7A, 3.2mH) - X Axis",
+      "maker": "MotionKing / Hanpose",
+      "part_number": "17HS8401",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "source": "今華電子 / iCShop (台灣)"
+    },
+    {
+      "part": "NEMA 23 Stepper Motor (56mm, 1.2 Nm, 3.0A, 2.8mH) - Y & Z Axes",
+      "maker": "MotionKing / Leadshine",
+      "part_number": "57HS56-3004",
+      "qty": 2,
+      "unit_price_ntd": 750,
+      "source": "露天拍賣 / MISUMI 台灣經濟型"
+    },
+    {
+      "part": "24V 200W Switching Power Supply (24V 8.8A)",
+      "maker": "Mean Well (明緯)",
+      "part_number": "LRS-200-24",
+      "qty": 1,
+      "unit_price_ntd": 620,
+      "source": "良興電子 / 蝦皮明緯經銷商 (台灣)"
+    },
+    {
+      "part": "DC-DC Buck Converter Module (24V to 5V 3A)",
+      "maker": "Generic / TI LM2596",
+      "part_number": "LM2596S-5V",
+      "qty": 1,
+      "unit_price_ntd": 90,
+      "source": "今華電子 / iCShop (台灣)"
+    },
+    {
+      "part": "Opto-Isolated 24V MOSFET Output Driver Module (for Gripper & Ejector Valves)",
+      "maker": "Generic Industrial",
+      "part_number": "LR7843-OPTO-24V",
+      "qty": 2,
+      "unit_price_ntd": 120,
+      "source": "iCShop (台灣)"
+    },
+    {
+      "part": "Mechanical Endstop Limit Switch w/ Roller Lever & 1m Cable",
+      "maker": "Omron Compatible",
+      "part_number": "SS-5GL-ENDSTOP",
+      "qty": 3,
+      "unit_price_ntd": 35,
+      "source": "今華電子 (台灣)"
+    },
+    {
+      "part": "Linear Rail MGN12H 500mm + Carriage Block (X Axis)",
+      "maker": "Taiwan Economy / HIWIN-pattern",
+      "part_number": "MGN12H-500L",
+      "qty": 1,
+      "unit_price_ntd": 650,
+      "source": "露天拍賣台灣五金機械賣家"
+    },
+    {
+      "part": "Linear Rail MGN12H 350mm + Carriage Block (Y Axis Dual Rails)",
+      "maker": "Taiwan Economy / HIWIN-pattern",
+      "part_number": "MGN12H-350L",
+      "qty": 2,
+      "unit_price_ntd": 550,
+      "source": "露天拍賣台灣五金機械賣家"
+    },
+    {
+      "part": "Linear Rail MGN12H 200mm + Carriage Block (Z Axis)",
+      "maker": "Taiwan Economy / HIWIN-pattern",
+      "part_number": "MGN12H-200L",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "source": "露天拍賣台灣五金機械賣家"
+    },
+    {
+      "part": "2040 & 2020 Aluminum Extrusion Frame Kit (cut to length, 7.5m total + T-nuts/brackets)",
+      "maker": "Taiwan Extrusion",
+      "part_number": "AL-2040-2020-KIT",
+      "qty": 1,
+      "unit_price_ntd": 2800,
+      "source": "露天拍賣台灣鋁擠型專賣店"
+    },
+    {
+      "part": "GT2 Timing Belt (6mm steel-core, 3m) + 20T Pulleys + Idlers + Tensioners",
+      "maker": "Gates / Generic GT2",
+      "part_number": "GT2-6MM-20T-KIT",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "source": "露天拍賣 / 蝦皮台灣現貨"
+    },
+    {
+      "part": "Tr8x4 Trapezoidal Lead Screw (200mm) + Brass Nut + KFL08 Bearings + 6.35x8mm Coupling",
+      "maker": "Taiwan Motion",
+      "part_number": "TR8X4-200-KIT",
+      "qty": 1,
+      "unit_price_ntd": 580,
+      "source": "露天拍賣 / MISUMI 台灣"
+    },
+    {
+      "part": "Pneumatic Parallel Gripper (16mm bore) w/ Machined POM Soft Fingers",
+      "maker": "AirTAC / SMC-pattern",
+      "part_number": "MHZ2-16D",
+      "qty": 1,
+      "unit_price_ntd": 580,
+      "source": "蝦皮台灣氣動元件賣家"
+    },
+    {
+      "part": "24V DC Pneumatic Solenoid Valve (5/2 Way, Gripper Control)",
+      "maker": "AirTAC",
+      "part_number": "4V210-08-24VDC",
+      "qty": 1,
+      "unit_price_ntd": 420,
+      "source": "露天拍賣台灣氣動賣家"
+    },
+    {
+      "part": "24V DC Pneumatic Solenoid Valve (4V110-06) + 2x Mini Cylinders (CJ2B6-10) for Socket Ejector",
+      "maker": "AirTAC / SMC-pattern",
+      "part_number": "4V110-06-CJ2B6-KIT",
+      "qty": 1,
+      "unit_price_ntd": 650,
+      "source": "露天拍賣台灣氣動賣家"
+    },
+    {
+      "part": "Air Filter Regulator (AFR-2000) + 4mm PU Tubing & Push-in Fittings",
+      "maker": "AirTAC",
+      "part_number": "AFR2000-PU4-KIT",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "source": "蝦皮台灣氣動元件賣家"
+    },
+    {
+      "part": "DDR4 288-Pin Vertical UDIMM Socket (106.8 N max mating force) on Adapter Fixture",
+      "maker": "TE Connectivity",
+      "part_number": "2308107-6",
+      "qty": 1,
+      "unit_price_ntd": 650,
+      "source": "Mouser Taiwan / DigiKey Taiwan"
+    },
+    {
+      "part": "CNC-Machined POM Input & Output Trays (6 slots each) + Aluminum Reject Bin",
+      "maker": "Local Taiwan CNC Shop",
+      "part_number": "CUST-TRAY-BIN-SET",
+      "qty": 1,
+      "unit_price_ntd": 2400,
+      "source": "台灣在地 CNC / 壓克力加工廠"
+    },
+    {
+      "part": "Laser-Cut 6061-T6 Aluminum Mounting Plates & Motor Brackets",
+      "maker": "Local Taiwan Laser Shop",
+      "part_number": "CUST-AL6061-PLATES",
+      "qty": 1,
+      "unit_price_ntd": 3500,
+      "source": "台灣在地雷射切割加工廠"
+    },
+    {
+      "part": "Wiring Harness, Drag Chains (2x 1m), GX16/DB9 Connectors, E-Stop, IEC Inlet & Fuse",
+      "maker": "Taiwan Electronics",
+      "part_number": "WIRE-HARNESS-KIT",
+      "qty": 1,
+      "unit_price_ntd": 1750,
+      "source": "今華電子 / 蝦皮台灣現貨"
+    },
+    {
+      "part": "Base Plate (8mm Aluminum/Phenolic), Rubber Feet, Fasteners & Polycarbonate Guard",
+      "maker": "Taiwan Hardware",
+      "part_number": "BASE-HARDWARE-KIT",
+      "qty": 1,
+      "unit_price_ntd": 1800,
+      "source": "特力屋 / 台灣在地螺絲五金行"
+    }
+  ],
+  "quote": {
+    "total_ntd": 145000,
+    "breakdown": {
+      "parts_and_materials_ntd": 23915,
+      "mechanical_fabrication_and_assembly_ntd": 26000,
+      "electrical_panel_and_wiring_ntd": 22000,
+      "firmware_and_pc_interface_programming_ntd": 36000,
+      "testing_burn_in_and_onsite_commissioning_ntd": 24000,
+      "engineering_documentation_and_warranty_reserve_ntd": 13085
+    },
+    "client_budget_ntd": 200000,
+    "remaining_budget_for_future_features_ntd": 55000,
+    "notes": "Includes complete mechanical build, wiring, Arduino firmware, on-site installation/teaching in Taiwan, and 1-year basic warranty. Leaves NT$55,000 inside the NT$200,000 budget (or future expansion billed separately as requested)."
+  }
+}

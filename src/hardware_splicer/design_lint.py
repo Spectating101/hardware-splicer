@@ -99,7 +99,7 @@ def _symbol_problem(lib_id: str) -> str | None:
 
 def _footprint_problem(footprint: str) -> str | None:
     lib, _, name = footprint.partition(":")
-    folder = kb.footprint_dir() / f"{lib}.pretty"
+    folder = kb.footprint_library_dir(lib)
     if not folder.is_dir():
         libs = sorted(p.stem for p in kb.footprint_dir().glob("*.pretty"))
         return f"footprint library '{lib}' does not exist; nearest: {_near(lib, libs)}"
@@ -111,7 +111,7 @@ def _footprint_problem(footprint: str) -> str | None:
 def _pad_problem(footprint: str, pins: dict[str, str]) -> str | None:
     """Symbol pin numbers the footprint has no pad for: the part would be built with those pins unconnected."""
     lib, _, name = footprint.partition(":")
-    text = (kb.footprint_dir() / f"{lib}.pretty" / f"{name}.kicad_mod").read_text(encoding="utf-8")
+    text = (kb.footprint_library_dir(lib) / f"{name}.kicad_mod").read_text(encoding="utf-8")
     pads = set(re.findall(r'\(pad\s+"?([^"\s)]*)"?\s', text))
     missing = sorted(set(pins) - pads, key=lambda n: (len(n), n))
     if not missing:
@@ -127,7 +127,7 @@ MAX_FILL_PLACED = 0.65  # when the design fixes every part's position the placer
 def courtyard_box(footprint: str) -> tuple[float, float, float, float] | None:
     """The footprint's courtyard (either side) as x0, y0, x1, y1 about its origin, from the library file."""
     lib, _, name = footprint.partition(":")
-    tree = kb.parse_sexpr((kb.footprint_dir() / f"{lib}.pretty" / f"{name}.kicad_mod").read_text(encoding="utf-8"))
+    tree = kb.parse_sexpr((kb.footprint_library_dir(lib) / f"{name}.kicad_mod").read_text(encoding="utf-8"))
     xs: list[float] = []
     ys: list[float] = []
     for node in tree:
@@ -153,7 +153,7 @@ def board_edge_line(footprint: str) -> tuple[float, float, float, float] | None:
     """The line a footprint draws for the board edge (KiCad marks it with the text 'PCB Edge' on a drawing layer), as
     x0, y0, x1, y1 about the footprint's origin; None when the footprint has no such mark."""
     lib, _, name = footprint.partition(":")
-    tree = kb.parse_sexpr((kb.footprint_dir() / f"{lib}.pretty" / f"{name}.kicad_mod").read_text(encoding="utf-8"))
+    tree = kb.parse_sexpr((kb.footprint_library_dir(lib) / f"{name}.kicad_mod").read_text(encoding="utf-8"))
     kid = lambda node, tag: next((c for c in node if isinstance(c, list) and c and c[0] == tag), None)
     mark = next((n for n in tree if isinstance(n, list) and n and n[0] == "fp_text" and len(n) > 2
                  and re.search(r"(pcb|board)\s*edge", str(n[2]), re.I)), None)
@@ -177,7 +177,7 @@ def board_edge_line(footprint: str) -> tuple[float, float, float, float] | None:
 def pad_points(footprint: str) -> list[tuple[str, float, float]]:
     """Each pad's number and centre about the footprint's origin."""
     lib, _, name = footprint.partition(":")
-    tree = kb.parse_sexpr((kb.footprint_dir() / f"{lib}.pretty" / f"{name}.kicad_mod").read_text(encoding="utf-8"))
+    tree = kb.parse_sexpr((kb.footprint_library_dir(lib) / f"{name}.kicad_mod").read_text(encoding="utf-8"))
     out = []
     for node in tree:
         if isinstance(node, list) and node and node[0] == "pad":

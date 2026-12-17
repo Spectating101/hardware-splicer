@@ -1,0 +1,210 @@
+{
+  "controller": {
+    "part": "Delta AS218RX-A PLC",
+    "catalog_id": "delta_as218rx_a",
+    "program": "plc/main.st",
+    "pumps": [
+      "%QX0.0",
+      "%QX0.1",
+      "%QX0.2"
+    ],
+    "alarm": "%QX0.3",
+    "healthy": [
+      "%IX0.0",
+      "%IX0.1",
+      "%IX0.2"
+    ],
+    "level": "%IX0.3",
+    "pressure": "%IW0",
+    "hmi": {
+      "set_pressure": "%MW20000",
+      "set_pressure_in_use": "%MW20001"
+    },
+    "hmi_registers": {
+      "set_pressure": "D20000",
+      "set_pressure_in_use": "D20001"
+    }
+  },
+  "pressure_sensor": {
+    "part": "Industrial 4-20 mA pressure transmitter (0-10 bar, 24 VDC 2-wire) with 250 ohm 0.1% burden resistor",
+    "range_bar": 10,
+    "volts_at_0_bar": 1.0,
+    "volts_per_bar": 0.4
+  },
+  "tank_precharge_bar": 1.5,
+  "bom": [
+    {
+      "part": "PLC CPU Module (24 VDC, 8 DI 24 VDC, 6 Relay DO, 2 AI, 2 AO, ST supported)",
+      "maker": "Delta Electronics",
+      "part_number": "AS218RX-A",
+      "qty": 1,
+      "unit_price_ntd": 12600,
+      "source": "Ruten listings, 15 Dec 2026, NT$12,600-13,860 new (e.g. https://www.ruten.com.tw/item/show?22617568377497); confirm with a Delta distributor",
+      "model": null
+    },
+    {
+      "part": "4.3-inch Color Touch HMI Operator Panel (RS-485 to PLC)",
+      "maker": "Delta Electronics",
+      "part_number": "DOP-103BQ",
+      "qty": 1,
+      "unit_price_ntd": 4000,
+      "source": "Taiwan Automation Distributor / Ruten TW stock (NT$3,000-4,500 stock; new boxed NT$4,700-5,100)",
+      "model": null
+    },
+    {
+      "part": "Main 3-Pole Circuit Breaker 40 A Curve C",
+      "maker": "Shihlin Electric",
+      "part_number": "BHA33 C40",
+      "qty": 1,
+      "unit_price_ntd": 470,
+      "source": "Shihlin Electric Distributor Taiwan (Shopee/Powerplace TW, NT$470-720)",
+      "model": "BREAKER_3P_40A"
+    },
+    {
+      "part": "Motor-Protective Circuit Breaker 6.3-10 A (set 8.5 A) with Front 1NO+1NC Aux Contact (MR-AE-11)",
+      "maker": "Shihlin Electric",
+      "part_number": "MR-32S-10A + MR-AE-11",
+      "qty": 3,
+      "unit_price_ntd": 780,
+      "source": "Shihlin Electric Distributor Taiwan (豐麟電機 / Shopee TW, MR-32S NT$350-850 + aux)",
+      "model": "MPCB_3P_10A"
+    },
+    {
+      "part": "3-Pole Motor Contactor 12 A AC-3, 24 VDC Coil",
+      "maker": "Shihlin Electric",
+      "part_number": "SD-P11 DC24V",
+      "qty": 3,
+      "unit_price_ntd": 450,
+      "source": "Shihlin Electric Distributor Taiwan (Shopee/Feebee/Cingkang TW, NT$375-522)",
+      "model": "CONTACTOR_24VDC_12A"
+    },
+    {
+      "part": "Control Supply 2-Pole Circuit Breaker 10 A Curve C",
+      "maker": "Shihlin Electric",
+      "part_number": "BHA32 C10",
+      "qty": 1,
+      "unit_price_ntd": 240,
+      "source": "Shihlin Electric Distributor Taiwan (Cingkang / Feebee TW)",
+      "model": "BREAKER_2P_10A"
+    },
+    {
+      "part": "24 VDC 5 A (120 W) DIN-Rail Industrial Power Supply",
+      "maker": "MEAN WELL",
+      "part_number": "NDR-120-24",
+      "qty": 1,
+      "unit_price_ntd": 800,
+      "source": "MEAN WELL Taiwan Distributor (政順電機 / 良興 / Shopee TW, NT$800-950)",
+      "model": "PSU_24V_5A"
+    },
+    {
+      "part": "4-20 mA Pressure Transmitter 0-10 bar, 24 VDC 2-wire, G1/4",
+      "maker": "Taiwan OEM",
+      "part_number": "PT-10B-420-G14",
+      "qty": 1,
+      "unit_price_ntd": 1250,
+      "source": "Taiwan Instrumentation Supplier (Shopee/Ruten TW)",
+      "model": null
+    },
+    {
+      "part": "250 Ohm 0.1% Precision Metal-Film Burden Resistor 0.5 W",
+      "maker": "Yageo",
+      "part_number": "MFR-50FTE52-250R",
+      "qty": 1,
+      "unit_price_ntd": 25,
+      "source": "Taiwan Electronics Supplier (良興/廣華電子)",
+      "model": null
+    },
+    {
+      "part": "1N4007 Flyback Diode (1000 V, 1 A) across Contactor Coils",
+      "maker": "Taiwan Semiconductor",
+      "part_number": "1N4007",
+      "qty": 3,
+      "unit_price_ntd": 5,
+      "source": "Taiwan Electronics Supplier (廣華電子)",
+      "model": "DIODE_1N4007"
+    },
+    {
+      "part": "Supply Tank Cable Float Switch (NO/NC, 2 m cable)",
+      "maker": "ANV / Taiwan OEM",
+      "part_number": "FS-2M-N",
+      "qty": 1,
+      "unit_price_ntd": 250,
+      "source": "Taiwan Electrical & Plumbing Supply",
+      "model": null
+    },
+    {
+      "part": "22 mm Red LED Fault Alarm Indicator Lamp (24 VDC)",
+      "maker": "Tend",
+      "part_number": "TN2-22DR-24V",
+      "qty": 1,
+      "unit_price_ntd": 100,
+      "source": "Tend Electric Distributor Taiwan",
+      "model": null
+    },
+    {
+      "part": "Wall-Mount Powder-Coated Steel Enclosure 500x400x200 mm with Backplate",
+      "maker": "Shang-Tien (上典)",
+      "part_number": "ST-504020",
+      "qty": 1,
+      "unit_price_ntd": 1200,
+      "source": "Taiwan Electrical Hardware (Enproteko / 豐麟電機)",
+      "model": null
+    },
+    {
+      "part": "DIN Rails, Slotted Wiring Duct, Terminal Blocks, Glands & Hookup Wire Set",
+      "maker": "Dinkle / Taiwan OEM",
+      "part_number": "DK-KIT-3PUMP",
+      "qty": 1,
+      "unit_price_ntd": 700,
+      "source": "Taiwan Electrical Hardware (政順電機)",
+      "model": null
+    }
+  ],
+  "quote": {
+    "parts_subtotal_ntd": 25340,
+    "labour_hours": 16,
+    "labour_rate_ntd": 600,
+    "labour_subtotal_ntd": 9600,
+    "subtotal_before_tax_ntd": 34940,
+    "tax_rate": 0.05,
+    "tax_ntd": 1747,
+    "total_ntd": 36687,
+    "lines": [
+      {
+        "item": "Panel electrical hardware, PLC, HMI, enclosure, pressure transmitter, and float switch (per BOM)",
+        "amount_ntd": 25340
+      },
+      {
+        "item": "Panel assembly & internal wiring labour (6 hours @ NT$600/h)",
+        "amount_ntd": 3600
+      },
+      {
+        "item": "PLC structured text & HMI screen programming + bench test (5 hours @ NT$600/h)",
+        "amount_ntd": 3000
+      },
+      {
+        "item": "On-site connection, tank precharge adjustment & commissioning (5 hours @ NT$600/h)",
+        "amount_ntd": 3000
+      },
+      {
+        "item": "Taiwan Business Tax (5% VAT)",
+        "amount_ntd": 1747
+      }
+    ],
+    "warranty_months": 12,
+    "assumptions": [
+      "Plant supply is 220 V 3-phase 60 Hz with upstream feeder protection rated at 50 A.",
+      "Three fixed-speed 2.2 kW (3 HP) 220 V 3-phase multistage centrifugal pumps in parallel (~8.5 A FLC, ~51 A starting current < 1 s, 60 m shutoff head, 12 m3/h at zero head).",
+      "Existing 100 L diaphragm pressure tank on header; air precharge to be set to 1.5 bar during commissioning.",
+      "Machine demand is 0 to 16 m3/h at 4.0 bar default setpoint; allowable pressure band is setpoint +/- 0.8 bar and never above 5.0 bar.",
+      "Supply tank float switch closes when water level is adequate and opens on low water.",
+      "The Delta AS218RX-A PLC is priced new at NT$12,600 (lowest new Taiwan listing seen, Dec 2026; to be confirmed with a Delta distributor). This puts the total at NT$36,687, NT$6,687 over the NT$30,000 named: a PLC whose software (ISPSoft) loads this structured-text program costs more than the older DVP series, which cannot."
+    ],
+    "excludes": [
+      "Three 2.2 kW pumps, check valves, isolation valves, piping manifold, and 100 L diaphragm tank (client-supplied/existing).",
+      "Upstream 50 A feeder breaker and power cable from main distribution board to control panel.",
+      "Field conduit and field cable runs from control panel terminals to pump motors, float switch, and pressure transmitter.",
+      "Any variable-frequency drives (VFDs) or soft starters (panel uses direct-on-line motor contactors)."
+    ]
+  }
+}

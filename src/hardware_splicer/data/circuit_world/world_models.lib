@@ -1,0 +1,530 @@
+* HS circuit world models (ngspice). A design's control and power circuit is built from these parts so that HS can
+* run it against scenarios: the loads and sensors behave like the bought parts, and every contact and protective
+* part carries a 0 V sense source (named vs*) so its current can be checked against its rating.
+*
+* Conventions
+*   supplies: output on while the input is above 85 V rms (averaged over about 10 ms: about 20 ms hold-up)
+*   temperature nodes: 1 V = 100 degC (0.6 V = 60 degC)
+*   relay/contactor contacts: COM, NO, NC; contact current is i(v.<instance path>.vsno) / .vsnc
+*   protective parts latch open when they trip and stay open while their supply is applied (a fuse: for good)
+
+.model HS_SW_LOGIC sw vt=0.5 vh=0.05 ron=0.005 roff=1e9
+.model HS_SW_OPENS sw vt=0.5 vh=0.05 ron=1e9 roff=0.002
+.model HS_SW_AUX_OPENS sw vt=0.5 vh=0.05 ron=1e9 roff=0.05
+.model HS_D_LED d is=1e-18 n=2 rs=5
+.model HS_D_GEN d is=1e-12 n=1.8 rs=0.02
+
+* ---------------------------------------------------------------- relays and contactors
+* coil pins cp cn; one changeover contact. Pull in at 75% of rated coil voltage, drop out at 30%.
+.subckt RLY_12VDC_10A cp cn com no nc
+Rcoil cp cn 400
+Bpull ctl 0 V = abs(v(cp,cn)) > 9 ? 1 : (abs(v(cp,cn)) < 3.6 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno com a 0
+Sno a no ctlm 0 HS_SW_LOGIC
+Vsnc com b 0
+Snc b nc ctlm 0 HS_SW_LOGIC_INV
+.model HS_SW_LOGIC_INV sw vt=0.5 vh=0.05 ron=1e9 roff=0.005
+.ends
+.subckt RLY_24VDC_10A cp cn com no nc
+Rcoil cp cn 1600
+Bpull ctl 0 V = abs(v(cp,cn)) > 18 ? 1 : (abs(v(cp,cn)) < 7.2 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno com a 0
+Sno a no ctlm 0 HS_SW_LOGIC
+Vsnc com b 0
+Snc b nc ctlm 0 HS_SW_LOGIC_INV
+.model HS_SW_LOGIC_INV sw vt=0.5 vh=0.05 ron=1e9 roff=0.005
+.ends
+* DC contactor for supply switching, 12 V or 24 V coil, three NO poles rated 50 A
+.subckt CONTACTOR_12VDC_50A cp cn l1 t1 l2 t2 l3 t3
+Rcoil cp cn 30
+Bpull ctl 0 V = abs(v(cp,cn)) > 9 ? 1 : (abs(v(cp,cn)) < 3.6 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno l1 a1 0
+S1 a1 t1 ctlm 0 HS_SW_LOGIC
+Vsno2 l2 a2 0
+S2 a2 t2 ctlm 0 HS_SW_LOGIC
+Vsno3 l3 a3 0
+S3 a3 t3 ctlm 0 HS_SW_LOGIC
+.ends
+.subckt CONTACTOR_24VDC_50A cp cn l1 t1 l2 t2 l3 t3
+Rcoil cp cn 120
+Bpull ctl 0 V = abs(v(cp,cn)) > 18 ? 1 : (abs(v(cp,cn)) < 7.2 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno l1 a1 0
+S1 a1 t1 ctlm 0 HS_SW_LOGIC
+Vsno2 l2 a2 0
+S2 a2 t2 ctlm 0 HS_SW_LOGIC
+Vsno3 l3 a3 0
+S3 a3 t3 ctlm 0 HS_SW_LOGIC
+.ends
+
+.subckt CONTACTOR_24VDC_12A cp cn l1 t1 l2 t2 l3 t3
+* Three-pole motor contactor (AC-3 12 A, about 5.5 kW at 380 V or 3 kW at 220 V), 24 VDC coil (about 3 W): pulls in
+* above 18 V, drops below 7.2 V.
+Rcoil cp cn 190
+Bpull ctl 0 V = abs(v(cp,cn)) > 18 ? 1 : (abs(v(cp,cn)) < 7.2 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno l1 a1 0
+S1 a1 t1 ctlm 0 HS_SW_LOGIC
+Vsno2 l2 a2 0
+S2 a2 t2 ctlm 0 HS_SW_LOGIC
+Vsno3 l3 a3 0
+S3 a3 t3 ctlm 0 HS_SW_LOGIC
+.ends
+
+.subckt CONTACTOR_2P_24VDC_25A cp cn l1 t1 l2 t2
+* Two-pole contactor for resistive loads (AC-1 25 A), 24 VDC coil (about 3 W): pulls in above 18 V, drops below 7.2 V.
+Rcoil cp cn 190
+Bpull ctl 0 V = abs(v(cp,cn)) > 18 ? 1 : (abs(v(cp,cn)) < 7.2 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno l1 a1 0
+S1 a1 t1 ctlm 0 HS_SW_LOGIC
+Vsno2 l2 a2 0
+S2 a2 t2 ctlm 0 HS_SW_LOGIC
+.ends
+* Current-sensing relay on one wire of an AC load (a current transformer with a relay output): the load current runs
+* a to b; the NO output contact c-d (rated 1 A, 24 V) closes when the current exceeds 2 A rms and opens below 1.5 A,
+* about 0.2 s after the change. Feed it a controller input.
+.subckt CTR_AC_2A a b c d
+Vs a b 0
+Bsq sq 0 V = i(Vs)*i(Vs)
+Rf sq sqf 1k
+Cf sqf 0 100u
+Bon ctl 0 V = v(sqf) > 4 ? 1 : (v(sqf) < 2.25 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 50u
+Vso c c1 0
+S1 c1 d ctlm 0 HS_SW_LOGIC
+.ends
+
+* ---------------------------------------------------------------- power supplies
+* Enclosed AC-DC supply: input L N (220 V or 110 V AC, drawn as a light load), output +V -V with a current limit
+* at 105% of rating (the output voltage folds back past it). Output current: i(v.<path>.vsout).
+.subckt PSU_12V_50A l n vp vn
+Rin l n 100k
+Bsq sq 0 V = v(l,n)*v(l,n)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bref r vn V = sqrt(abs(v(sqf))) > 85 ? 12 : 0
+Blim r q I = min(max(v(r,q)/0.002, -1), 52.5)
+Vsout q vp 0
+Cout vp vn 1m
+.ends
+.subckt PSU_12V_30A l n vp vn
+Rin l n 100k
+Bsq sq 0 V = v(l,n)*v(l,n)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bref r vn V = sqrt(abs(v(sqf))) > 85 ? 12 : 0
+Blim r q I = min(max(v(r,q)/0.002, -1), 31.5)
+Vsout q vp 0
+Cout vp vn 1m
+.ends
+.subckt PSU_24V_10A l n vp vn
+Rin l n 100k
+Bsq sq 0 V = v(l,n)*v(l,n)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bref r vn V = sqrt(abs(v(sqf))) > 85 ? 24 : 0
+Blim r q I = min(max(v(r,q)/0.002, -1), 10.5)
+Vsout q vp 0
+Cout vp vn 470u
+.ends
+.subckt PSU_24V_5A l n vp vn
+Rin l n 100k
+Bsq sq 0 V = v(l,n)*v(l,n)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bref r vn V = sqrt(abs(v(sqf))) > 85 ? 24 : 0
+Blim r q I = min(max(v(r,q)/0.002, -1), 5.25)
+Vsout q vp 0
+Cout vp vn 470u
+.ends
+.subckt PSU_12V_5A l n vp vn
+Rin l n 100k
+Bsq sq 0 V = v(l,n)*v(l,n)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bref r vn V = sqrt(abs(v(sqf))) > 85 ? 12 : 0
+Blim r q I = min(max(v(r,q)/0.002, -1), 5.25)
+Vsout q vp 0
+Cout vp vn 470u
+.ends
+
+* ---------------------------------------------------------------- protection
+* Resettable PTC fuse: trips when the current stays above I_trip (2x hold): in milliseconds at a short, after about
+* 0.6 s at 2.4x hold, never at a motor's 0.1 s start;
+* stays tripped while more than 1 V is across it, resets when the supply is removed. Current: i(v.<path>.vs).
+.subckt PTC_HOLD_2A5 a b
+Vs a m 0
+Bheat 0 th I = i(Vs)*i(Vs)
+Cth th 0 0.5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 25 || (v(trm) > 0.5 && abs(v(a,b)) > 1)) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+Sp m b trm 0 HS_SW_PTC
+.model HS_SW_PTC sw vt=0.5 vh=0.05 ron=200 roff=0.04
+.ends
+.subckt PTC_HOLD_3A a b
+Vs a m 0
+Bheat 0 th I = i(Vs)*i(Vs)
+Cth th 0 0.5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 36 || (v(trm) > 0.5 && abs(v(a,b)) > 1)) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+Sp m b trm 0 HS_SW_PTC
+.model HS_SW_PTC sw vt=0.5 vh=0.05 ron=200 roff=0.03
+.ends
+* Fuse (glass or blade), opens for good at about 2x rating
+.subckt FUSE_3A a b
+Vs a m 0
+Bheat 0 th I = i(Vs)*i(Vs)
+Cth th 0 0.5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 36 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+Sp m b trm 0 HS_SW_FUSE
+.model HS_SW_FUSE sw vt=0.5 vh=0.05 ron=1e9 roff=0.02
+.ends
+.subckt FUSE_50A a b
+Vs a m 0
+Bheat 0 th I = i(Vs)*i(Vs)
+Cth th 0 0.5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 10000 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+Sp m b trm 0 HS_SW_FUSE
+.model HS_SW_FUSE sw vt=0.5 vh=0.05 ron=1e9 roff=0.001
+.ends
+
+* ---------------------------------------------------------------- sensors
+* Normally closed bimetal thermostat: opens above the set temperature, recloses 10 degC lower. temp: 1 V = 100 degC.
+.subckt TSW_NC_60C a b temp
+Bt ctl 0 V = v(temp) > 0.60 ? 0 : (v(temp) < 0.50 ? 1 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vs a m 0
+S1 m b ctlm 0 HS_SW_LOGIC
+.ends
+.subckt TSW_NC_70C a b temp
+Bt ctl 0 V = v(temp) > 0.70 ? 0 : (v(temp) < 0.60 ? 1 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vs a m 0
+S1 m b ctlm 0 HS_SW_LOGIC
+.ends
+.subckt TSW_NC_80C a b temp
+Bt ctl 0 V = v(temp) > 0.80 ? 0 : (v(temp) < 0.70 ? 1 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vs a m 0
+S1 m b ctlm 0 HS_SW_LOGIC
+.ends
+.subckt TSW_NC_85C a b temp
+Bt ctl 0 V = v(temp) > 0.85 ? 0 : (v(temp) < 0.75 ? 1 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vs a m 0
+S1 m b ctlm 0 HS_SW_LOGIC
+.ends
+* Normally open thermostat (closes above the set temperature), e.g. to start a fan
+.subckt TSW_NO_45C a b temp
+Bt ctl 0 V = v(temp) > 0.45 ? 1 : (v(temp) < 0.40 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vs a m 0
+S1 m b ctlm 0 HS_SW_LOGIC
+.ends
+
+* ---------------------------------------------------------------- mains switchgear
+* The bench applies the mains as its DC equivalent (220 V); ratings are per pole, in the name.
+* Emergency stop (mushroom head, one NC contact): opens while press > 0.5 V. Reset/start pushbutton: one NO contact,
+* closed while press > 0.5 V.
+.subckt ESTOP_NC_10A a b press
+Vsnc a m 0
+S1 m b press 0 HS_SW_OPENS
+.ends
+.subckt PB_NO_10A a b press
+Vsno a m 0
+S1 m b press 0 HS_SW_LOGIC
+.ends
+* Two-pole miniature circuit breaker (C curve): the thermal part trips when the line current stays above 1.45x its
+* rating (I^2 integrator, 5 s time constant), the magnetic part at once above 7x (instantaneous peak 9.9x); it stays open. Ports: line in, neutral in, line out, neutral out.
+.subckt BREAKER_2P_10A li ni lo no
+Vsl li a 0
+Vsn ni b 0
+Bheat 0 th I = i(Vsl)*i(Vsl)
+Cth th 0 5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 210 || abs(i(Vsl)) > 99 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a lo trm 0 HS_SW_OPENS
+S2 b no trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_2P_16A li ni lo no
+Vsl li a 0
+Vsn ni b 0
+Bheat 0 th I = i(Vsl)*i(Vsl)
+Cth th 0 5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 538 || abs(i(Vsl)) > 158 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a lo trm 0 HS_SW_OPENS
+S2 b no trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_2P_20A li ni lo no
+Vsl li a 0
+Vsn ni b 0
+Bheat 0 th I = i(Vsl)*i(Vsl)
+Cth th 0 5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 841 || abs(i(Vsl)) > 198 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a lo trm 0 HS_SW_OPENS
+S2 b no trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_3P_32A l1 l2 l3 t1 t2 t3
+* Three-pole miniature circuit breaker, curve C: thermal trip on the most loaded pole above 1.45 x 32 A with a 40 s
+* time constant (about 50 s at 1.7 x, 25 s at 2 x, as IEC 60898 curves give, so a motor breaker downstream clears a
+* locked rotor first), instant trip above 7 x rated.
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = max(i(Vs1)*i(Vs1), max(i(Vs2)*i(Vs2), i(Vs3)*i(Vs3)))
+Cth th 0 40
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 2153 || abs(i(Vs1)) > 317 || abs(i(Vs2)) > 317 || abs(i(Vs3)) > 317 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_3P_40A l1 l2 l3 t1 t2 t3
+* Three-pole miniature circuit breaker, curve C: thermal trip on the most loaded pole above 1.45 x 40 A with a 40 s
+* time constant (about 50 s at 1.7 x, 25 s at 2 x, as IEC 60898 curves give, so a motor breaker downstream clears a
+* locked rotor first), instant trip above 7 x rated.
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = max(i(Vs1)*i(Vs1), max(i(Vs2)*i(Vs2), i(Vs3)*i(Vs3)))
+Cth th 0 40
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 3364 || abs(i(Vs1)) > 396 || abs(i(Vs2)) > 396 || abs(i(Vs3)) > 396 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_2P_32A li ni lo no
+Vsl li a 0
+Vsn ni b 0
+Bheat 0 th I = i(Vsl)*i(Vsl)
+Cth th 0 5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 2153 || abs(i(Vsl)) > 317 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a lo trm 0 HS_SW_OPENS
+S2 b no trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_2P_25A li ni lo no
+Vsl li a 0
+Vsn ni b 0
+Bheat 0 th I = i(Vsl)*i(Vsl)
+Cth th 0 5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 1314 || abs(i(Vsl)) > 247 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a lo trm 0 HS_SW_OPENS
+S2 b no trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_2P_40A li ni lo no
+Vsl li a 0
+Vsn ni b 0
+Bheat 0 th I = i(Vsl)*i(Vsl)
+Cth th 0 5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 3364 || abs(i(Vsl)) > 396 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a lo trm 0 HS_SW_OPENS
+S2 b no trm 0 HS_SW_OPENS
+.ends
+.subckt BREAKER_2P_50A li ni lo no
+Vsl li a 0
+Vsn ni b 0
+Bheat 0 th I = i(Vsl)*i(Vsl)
+Cth th 0 5
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 5256 || abs(i(Vsl)) > 495 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a lo trm 0 HS_SW_OPENS
+S2 b no trm 0 HS_SW_OPENS
+.ends
+* Three-pole motor-protective circuit breaker (MPCB), set to the motor's full-load current: the thermal part trips
+* when the current stays above 1.2x the setting (I^2 integrator, 120 s time constant: about 5 s at 6x, a locked
+* rotor; class 10 territory), the magnetic part at once above 13x; it stays open. Ports: three lines in, three out,
+* and an auxiliary NO contact x1-x2 (closed while the breaker is on, rated 10 A) for the control circuit.
+.subckt MPCB_3P_4A l1 l2 l3 t1 t2 t3 x1 x2
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = (i(Vs1)*i(Vs1) + i(Vs2)*i(Vs2) + i(Vs3)*i(Vs3))/3
+Cth th 0 120
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 23.04 || abs(i(Vs1)) > 73.5 || abs(i(Vs2)) > 73.5 || abs(i(Vs3)) > 73.5 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
+Vsx x1 ax 0
+S4 ax x2 trm 0 HS_SW_AUX_OPENS
+.ends
+.subckt MPCB_3P_6A3 l1 l2 l3 t1 t2 t3 x1 x2
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = (i(Vs1)*i(Vs1) + i(Vs2)*i(Vs2) + i(Vs3)*i(Vs3))/3
+Cth th 0 120
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 57.15 || abs(i(Vs1)) > 115.8 || abs(i(Vs2)) > 115.8 || abs(i(Vs3)) > 115.8 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
+Vsx x1 ax 0
+S4 ax x2 trm 0 HS_SW_AUX_OPENS
+.ends
+.subckt MPCB_3P_10A l1 l2 l3 t1 t2 t3 x1 x2
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = (i(Vs1)*i(Vs1) + i(Vs2)*i(Vs2) + i(Vs3)*i(Vs3))/3
+Cth th 0 120
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 144.00 || abs(i(Vs1)) > 183.8 || abs(i(Vs2)) > 183.8 || abs(i(Vs3)) > 183.8 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
+Vsx x1 ax 0
+S4 ax x2 trm 0 HS_SW_AUX_OPENS
+.ends
+.subckt MPCB_3P_16A l1 l2 l3 t1 t2 t3 x1 x2
+Vs1 l1 a1 0
+Vs2 l2 a2 0
+Vs3 l3 a3 0
+Bheat 0 th I = (i(Vs1)*i(Vs1) + i(Vs2)*i(Vs2) + i(Vs3)*i(Vs3))/3
+Cth th 0 120
+Rth th 0 1
+Btrip tr 0 V = (v(th) > 368.64 || abs(i(Vs1)) > 294.1 || abs(i(Vs2)) > 294.1 || abs(i(Vs3)) > 294.1 || v(trm) > 0.5) ? 1 : 0
+Rtr tr trm 1k
+Ctr trm 0 1u
+S1 a1 t1 trm 0 HS_SW_OPENS
+S2 a2 t2 trm 0 HS_SW_OPENS
+S3 a3 t3 trm 0 HS_SW_OPENS
+Vsx x1 ax 0
+S4 ax x2 trm 0 HS_SW_AUX_OPENS
+.ends
+* Contactor with a 220 VAC coil (about 10 VA): pulls in above 75% of 220 V rms, drops out below 30% (the coil voltage
+* is averaged over about 10 ms, so it holds through the zero crossings). Three NO poles.
+.subckt CONTACTOR_220VAC_25A cp cn l1 t1 l2 t2 l3 t3
+Rcoil cp cn 4.8k
+Bsq sq 0 V = v(cp,cn)*v(cp,cn)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bpull ctl 0 V = sqrt(abs(v(sqf))) > 165 ? 1 : (sqrt(abs(v(sqf))) < 66 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno l1 a1 0
+S1 a1 t1 ctlm 0 HS_SW_LOGIC
+Vsno2 l2 a2 0
+S2 a2 t2 ctlm 0 HS_SW_LOGIC
+Vsno3 l3 a3 0
+S3 a3 t3 ctlm 0 HS_SW_LOGIC
+.ends
+.subckt CONTACTOR_220VAC_40A cp cn l1 t1 l2 t2 l3 t3
+Rcoil cp cn 3.2k
+Bsq sq 0 V = v(cp,cn)*v(cp,cn)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bpull ctl 0 V = sqrt(abs(v(sqf))) > 165 ? 1 : (sqrt(abs(v(sqf))) < 66 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno l1 a1 0
+S1 a1 t1 ctlm 0 HS_SW_LOGIC
+Vsno2 l2 a2 0
+S2 a2 t2 ctlm 0 HS_SW_LOGIC
+Vsno3 l3 a3 0
+S3 a3 t3 ctlm 0 HS_SW_LOGIC
+.ends
+* Relay with a 220 VAC coil, one changeover contact rated 10 A.
+.subckt RLY_220VAC_10A cp cn com no nc
+Rcoil cp cn 22k
+Bsq sq 0 V = v(cp,cn)*v(cp,cn)
+Rf sq sqf 1k
+Cf sqf 0 10u
+Bpull ctl 0 V = sqrt(abs(v(sqf))) > 165 ? 1 : (sqrt(abs(v(sqf))) < 66 ? 0 : v(ctlm))
+Rm ctl ctlm 1k
+Cm ctlm 0 1u
+Vsno com a1 0
+S1 a1 no ctlm 0 HS_SW_LOGIC
+Vsnc com a2 0
+S2 a2 nc ctlm 0 HS_SW_OPENS
+.ends
+
+* ---------------------------------------------------------------- loads the scenarios attach (used by the bench)
+* 12 V 2 A DC motor: armature 2 ohm, back-EMF from a speed state, so it draws about 6 A at standstill and settles
+* at 2 A running (mechanical time constant about 0.1 s)
+.subckt MOTOR_DC12_2A a k
+R1 a m 2
+L1 m e 1m
+Vsi e e2 0
+Be e2 k V = v(w)
+Bt 0 w I = i(Vsi) - 0.25*v(w)
+Cj w 0 0.075
+Rleak w 0 1meg
+.ends
+* 12 V panel LED indicator, about 18 mA at 12 V, polarity a -> k
+.subckt LAMP_LED12 a k
+D1 a m HS_D_LED
+R1 m k 560
+.ends
+* exhaust fans
+.subckt FAN_DC12_1A a k
+R1 a k 12
+.ends
+.subckt FAN_DC24_0A5 a k
+R1 a k 48
+.ends
+.subckt FAN_AC220_0A3 l n
+R1 l n 733
+.ends
+
+* ---------------------------------------------------------------- general parts a design may use
+* diode, e.g. for steering or flyback
+.subckt DIODE_1N4007 a k
+D1 a k HS_D_GEN
+.ends

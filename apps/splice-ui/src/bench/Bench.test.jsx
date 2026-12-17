@@ -98,6 +98,30 @@ const JOB = { id: "j1", tool: "hs_trace_current", state: "done", seconds: 2.4, e
   { t: 2.3, event: "mesh_done", index: 1, of: 1, mesh_size_mm: 2.5, peak_mpa: 8.2, nodes: 41000, solve_seconds: 1.9 },
 ] };
 
+const JOBS = { jobs: [{ name: "pump-alternation", title: "three-pump alternating pressure control panel",
+  intro: "A real request posted on Tasker, budget NT$30,000.", rounds: 2, ok: true, failures: 0, quote_ntd: 28140,
+  parts_ntd: 17200, traces: true, verdict_suite: "older", traces_suite: "current" }] };
+const JOB_DETAIL = { ...JOBS.jobs[0],
+  sections: [{ heading: "The client's request (original)", text: "三台泵浦交替運轉" }],
+  report: { program: { "a working day": "pass {'pressure_bar': [3.4, 4.75]}", "transmitter fails high": "FAIL {}" },
+    drive: { screw_rpm: 120, life: { hours: 9000 } }, quote_ntd: 28140 },
+  tally: { program: { passed: 1, total: 2 } },
+  rounds_detail: [
+    { round: 1, ok: true, failures: 0, grouped: [], said: "First pass", suite: "older" },
+    { round: 2, ok: false, failures: 1, grouped: ["program, a working day: pressure low"], said: "Raised the **start** point", suite: "current" },
+    { round: 3, ok: true, failures: 0, grouped: [], said: "Done", suite: "older" },
+    { round: 0, recheck: true, ok: true, failures: 0, grouped: [], said: "", suite: "current" },
+  ],
+  controller: { part: "CONTROLLINO MINI" }, bom: [{ part: "Contactor", maker: "CHINT", part_number: "NC1", qty: 3, unit_price_ntd: 600, source: "TW" }],
+  quote: { total_ntd: 28140, warranty_months: 12, assumptions: ["220 V three-phase"] },
+  kit: [{ path: "wiring.md", bytes: 2048, type: "text/markdown" }], source: "projects/make-it-work/pump-alternation" };
+const TRACES = { format: "hs-acceptance-trace/1", job: "pump-alternation", note: "Header pressure against its band.", suite: "abc",
+  scenarios: [{ name: "a working day", ok: true, failures: [], events: [{ t: 1, label: "SET P 3.0" }], t: [0, 1, 2],
+    lanes: [{ key: "pressure", label: "Header pressure", unit: "bar", kind: "analog", values: [0, 3.9, 4.1], band: [3.2, 4.8], limit: 5 },
+      { key: "pump1", label: "Pump 1", unit: "", kind: "digital", values: [0, 1, 1] }] },
+  { name: "transmitter fails high", ok: false, failures: ["t=205.0s: the alarm output is off"], events: [], t: [0, 1],
+    lanes: [{ key: "pressure", label: "Header pressure", unit: "bar", kind: "analog", values: [4, 0] }] }] };
+
 function respond(body) {
   return Promise.resolve({ ok: true, status: 200, statusText: "OK", json: () => Promise.resolve(body) });
 }
@@ -111,14 +135,56 @@ describe("Workbench", () => {
       if (url.endsWith("/v1/bench/measures")) return respond({});
       if (url.endsWith("/v1/bench/tour")) return respond(TOUR);
       if (url.endsWith("/v1/bench/machine")) return respond(STORY);
+      if (url.endsWith("/v1/bench/jobs")) return respond(JOBS);
+      if (url.endsWith("/v1/bench/jobs/pump-alternation")) return respond(JOB_DETAIL);
+      if (url.endsWith("/v1/bench/jobs/pump-alternation/traces")) return respond(TRACES);
       if (url.endsWith("/v1/toolbelt/jobs/hs_trace_current") && init?.method === "POST") return respond(JOB);
       return Promise.reject(new Error(`unexpected ${url}`));
     }));
   });
   afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); });
 
-  it("opens on the board itself: what it is and what each block does, with the reason", async () => {
+  it("opens on the client jobs: the request, its verdict, and the closed-loop process the suite ran", async () => {
+    const user = userEvent.setup();
     render(<Bench />);
+    const view = await screen.findByTestId("job-view");
+    expect(within(view).getByRole("heading", { name: JOBS.jobs[0].title })).toBeInTheDocument();
+    expect(within(view).getByText("from an older suite")).toBeInTheDocument();
+    expect(await screen.findByText("Header pressure")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Header pressure over 0 to 2 s" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /transmitter fails high/ }));
+    const failure = screen.getByRole("button", { name: "t=205.0s: the alarm output is off" });
+    await user.click(failure);
+    expect(failure).toHaveAttribute("aria-pressed", "true");
+    const inspector = screen.getByRole("complementary", { name: "Inspector" });
+    expect(inspector).toHaveTextContent("CONTROLLINO MINI");
+    expect(inspector).toHaveTextContent("1 of 2 pass");
+    expect(document.body).not.toHaveTextContent(/build-ready|\bready\b|verified/i);
+  });
+
+  it("reads a job's checks, rounds and parts from its records", async () => {
+    const user = userEvent.setup();
+    render(<Bench />);
+    await screen.findByTestId("job-view");
+    await user.click(screen.getByRole("button", { name: /Checks/ }));
+    expect(screen.getByText("1/2 pass")).toBeInTheDocument();
+    expect(screen.getByText("hours 9000")).toBeInTheDocument();   // a measured section: values, no pass count
+    await user.click(screen.getByRole("button", { name: /Design rounds/ }));
+    expect(screen.getByText("1 failure")).toBeInTheDocument();
+    expect(screen.getAllByText("earlier suite")).toHaveLength(2);   // rounds 1 and 3 passed a weaker suite: marked
+    expect(screen.getByRole("button", { name: /Re-check/ })).toBeInTheDocument();   // not counted as a round 4
+    await user.click(screen.getByRole("button", { name: /Round 2/ }));
+    expect(screen.getByText("program, a working day: pressure low")).toBeInTheDocument();
+    expect(screen.getByText("start", { selector: "strong" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^5\s*Kit/ }));
+    expect(screen.getByText("NC1")).toBeInTheDocument();
+    expect(screen.getAllByText("NT$1,800").length).toBeGreaterThan(0);
+  });
+
+  it("opens on the board itself: what it is and what each block does, with the reason", async () => {
+    const user = userEvent.setup();
+    render(<Bench />);
+    await user.click(await screen.findByRole("tab", { name: "Board" }));
     expect(await screen.findByText(TOUR.summary)).toBeInTheDocument();
     expect(screen.getByText("Half-Duplex Bus Buffers")).toBeInTheDocument();
     expect(screen.getByText("The FT232R only guarantees 3.2 V high.")).toBeInTheDocument();

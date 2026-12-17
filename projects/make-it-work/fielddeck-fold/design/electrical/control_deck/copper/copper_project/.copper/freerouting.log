@@ -1,0 +1,84 @@
+2026-12-15T13:14:26.990795437Z main ERROR Could not determine local host name
+java.net.UnknownHostException: jdk.internal.util.Exceptions$NonSocketInfo@313ac989249353fb77b0: Temporary failure in name resolution
+	at java.base/java.net.InetAddress.getLocalHost(Unknown Source)
+	at org.apache.logging.log4j.core.util.NetUtils.getHostname(NetUtils.java:71)
+	at org.apache.logging.log4j.core.util.NetUtils.getLocalHostname(NetUtils.java:56)
+	at org.apache.logging.log4j.core.LoggerContext.lambda$setConfiguration$2(LoggerContext.java:691)
+	at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Unknown Source)
+	at org.apache.logging.log4j.core.LoggerContext.setConfiguration(LoggerContext.java:691)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:786)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:808)
+	at org.apache.logging.log4j.core.LoggerContext.start(LoggerContext.java:311)
+	at org.apache.logging.log4j.core.impl.Log4jContextFactory.getContext(Log4jContextFactory.java:264)
+	at org.apache.logging.log4j.core.impl.Log4jContextFactory.getContext(Log4jContextFactory.java:48)
+	at org.apache.logging.log4j.LogManager.getContext(LogManager.java:119)
+	at app.freerouting.Freerouting.main(Freerouting.java:540)
+Caused by: java.net.UnknownHostException: 249353fb77b0: Temporary failure in name resolution
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Native Method)
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Unknown Source)
+	at java.base/java.net.InetAddress$PlatformResolver.lookupByName(Unknown Source)
+	at java.base/java.net.InetAddress.getAddressesFromNameService(Unknown Source)
+	at java.base/java.net.InetAddress$NameServiceAddresses.get(Unknown Source)
+	at java.base/java.net.InetAddress.getAllByName0(Unknown Source)
+	... 13 more
+
+2026-12-15T13:14:27.007484076Z main ERROR Could not determine local host name
+java.net.UnknownHostException: jdk.internal.util.Exceptions$NonSocketInfo@557caf28249353fb77b0: Temporary failure in name resolution
+	at java.base/java.net.InetAddress.getLocalHost(Unknown Source)
+	at org.apache.logging.log4j.core.util.NetUtils.getHostname(NetUtils.java:71)
+	at org.apache.logging.log4j.core.util.NetUtils.getLocalHostname(NetUtils.java:56)
+	at org.apache.logging.log4j.core.LoggerContext.lambda$setConfiguration$2(LoggerContext.java:691)
+	at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Unknown Source)
+	at org.apache.logging.log4j.core.LoggerContext.setConfiguration(LoggerContext.java:691)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:786)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:808)
+	at app.freerouting.Freerouting.main(Freerouting.java:540)
+Caused by: java.net.UnknownHostException: 249353fb77b0: Temporary failure in name resolution
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Native Method)
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Unknown Source)
+	at java.base/java.net.InetAddress$PlatformResolver.lookupByName(Unknown Source)
+	at java.base/java.net.InetAddress.getAddressesFromNameService(Unknown Source)
+	at java.base/java.net.InetAddress$NameServiceAddresses.get(Unknown Source)
+	at java.base/java.net.InetAddress.getAllByName0(Unknown Source)
+	... 9 more
+
+2026-12-15T13:14:27.023238301Z main ERROR Could not determine local host name
+java.net.UnknownHostException: jdk.internal.util.Exceptions$NonSocketInfo@6150c3ec249353fb77b0: Temporary failure in name resolution
+	at java.base/java.net.InetAddress.getLocalHost(Unknown Source)
+	at org.apache.logging.log4j.core.util.NetUtils.getHostname(NetUtils.java:71)
+	at org.apache.logging.log4j.core.util.NetUtils.getLocalHostname(NetUtils.java:56)
+	at org.apache.logging.log4j.core.LoggerContext.lambda$setConfiguration$2(LoggerContext.java:691)
+	at java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Unknown Source)
+	at org.apache.logging.log4j.core.LoggerContext.setConfiguration(LoggerContext.java:691)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:786)
+	at org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:808)
+	at org.apache.logging.log4j.core.LoggerContext.start(LoggerContext.java:311)
+	at org.apache.logging.log4j.core.impl.Log4jContextFactory.getContext(Log4jContextFactory.java:160)
+	at org.apache.logging.log4j.core.impl.Log4jContextFactory.getContext(Log4jContextFactory.java:48)
+	at org.apache.logging.log4j.LogManager.getContext(LogManager.java:139)
+	at org.apache.logging.log4j.LogManager.getLogger(LogManager.java:557)
+	at app.freerouting.logger.FRLogger.traceEntry(FRLogger.java:159)
+	at app.freerouting.Freerouting.main(Freerouting.java:543)
+Caused by: java.net.UnknownHostException: 249353fb77b0: Temporary failure in name resolution
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Native Method)
+	at java.base/java.net.Inet6AddressImpl.lookupAllHostAddr(Unknown Source)
+	at java.base/java.net.InetAddress$PlatformResolver.lookupByName(Unknown Source)
+	at java.base/java.net.InetAddress.getAddressesFromNameService(Unknown Source)
+	at java.base/java.net.InetAddress$NameServiceAddresses.get(Unknown Source)
+	at java.base/java.net.InetAddress.getAllByName0(Unknown Source)
+	... 15 more
+
+2026-12-15 13:14:27.114 INFO   Freerouting v2.2.3 (build-date: 2026-05-08)
+2026-12-15 13:14:28.247 INFO   Settings merged successfully from 4 source(s)
+2026-12-15 13:14:28.432 INFO   Settings merged successfully from 5 source(s)
+2026-12-15 13:14:28.700 WARN   Failed to check for new version
+2026-12-15 13:14:28.715 INFO   Settings merged successfully from 5 source(s)
+2026-12-15 13:14:28.721 INFO   [9D560D\74C3BB] Job '9D560D\74C3BB' started at 2026-12-15T13:14:28.720835720Z.
+2026-12-15 13:14:34.377 INFO   [9D560D\74C3BB] Auto-router pass #1 on board 'e456e7203ebb825e597df670f215f900' was completed in 5.42 seconds with the score of 816.93 (32 unrouted), using 3.88 CPU seconds and the job allocated 2.34 GB of memory so far.
+2026-12-15 13:14:39.143 INFO   [9D560D\74C3BB] Auto-router pass #2 on board '5efbe71acf0b31b760bcf827a7dfb192' was completed in 4.74 seconds with the score of 921.47 (16 unrouted), using 8.59 CPU seconds and the job allocated 6.27 GB of memory so far.
+2026-12-15 13:14:40.706 INFO   [9D560D\74C3BB] Auto-router pass #3 on board '545e8be523cae8f1841771fe60162ee3' was completed in 1.54 seconds with the score of 940.81 (12 unrouted), using 9.54 CPU seconds and the job allocated 7.05 GB of memory so far.
+2026-12-15 13:14:42.896 INFO   [9D560D\74C3BB] Auto-router pass #4 on board '44a806a46c533cccbbe7938a8b6890ee' was completed in 2.17 seconds with the score of 969.85 (5 unrouted), using 12.35 CPU seconds and the job allocated 9.65 GB of memory so far.
+2026-12-15 13:14:43.700 INFO   [9D560D\74C3BB] Auto-router pass #5 on board '07b57e3d92e36b8c3ccc9896e1981a83' was completed in 0.79 seconds with the score of 983.50 (1 unrouted), using 12.35 CPU seconds and the job allocated 9.65 GB of memory so far.
+2026-12-15 13:14:44.028 INFO   [9D560D\74C3BB] Auto-router pass #6 on board '510613a63701d18c6f3e673ae815848d' was completed in 0.31 seconds with the score of 986.61, using 13.34 CPU seconds and the job allocated 10.57 GB of memory so far.
+2026-12-15 13:14:44.050 INFO   [9D560D\74C3BB] Auto-router pass #7 on board '36fc072ab91ce76b1cce86761a5899d4' was completed in 0.01 seconds with the score of 986.61, using 13.34 CPU seconds and the job allocated 10.57 GB of memory so far.
+2026-12-15 13:14:44.063 INFO   [9D560D\74C3BB] Auto-router session completed: started with 96 unrouted nets, completed in 15.20 seconds, final score: 986.61, using 13.34 total CPU seconds, 10.57 GB total allocated, and 931.82 MB peak heap usage.

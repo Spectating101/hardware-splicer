@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"tool": "suite"},
+    {
+      "tool": "ask_judge",
+      "question": "Final audit of design/ after Turn 7 fixes (please keep reply concise <2000 chars and list only concrete remaining defects, if any): (1) Matched all 11 single-cable IP68 glands to KSS AG datasheet clamping ranges: 2x AG-32 (18-25 mm: TB-PWR 4C x 14mm2 XLPE, TB-AI 7P x 0.75mm2 indiv. shielded), 2x AG-25 (13-18 mm: TB-RECT 4C x 6mm2 XLPE, TB-24V 10P x 0.75mm2 trunk), 3x AG-20 (10-14 mm: TB-PUMP, TB-DO 3P x 1.25mm2, TB-AO positioner 3P x 0.75mm2), 4x AG-16 (5-10 mm: TB-SAFE H2OK & OT 2C x 1.0mm2, TB-DI 2P x 0.75mm2, TB-AO rectifier 2C x 0.75mm2); (2) Replaced DK2.5N-TG + DK4NC on TB-AI with 14x standard DK2.5N + DK2.5NC (total 72x DK2.5N, 8x DK2.5NC) with 250R axial shunts bridged via twin ferrules TE0508, and updated panel_layout.svg TB-AI height to 50 mm (32.5 px); (3) Replaced TY-PNL-WIRE-H2 with itemised real wire lines: 14mm2 XLPE (3 m), 6mm2 XLPE (6 m covering all CB_MAIN taps & rectifier), KIV 1.25mm2 flex (20 m for door harness & coils), KIV 0.75mm2 flex (25 m), and Belden 9841 RS-485 (2 m); (4) Removed SM-25 and mounted Schneider ENB18 directly via its integral insulated carrier base using M5 hardware from SS-M4M5M6-PNL-KIT; (5) Updated quote: 49 BOM lines = NT$58,900, labour NT$36,000, 5% VAT NT$4,745 (exact), total NT$99,645 (<= NT$100,000)."
+    }
+  ]
+}
