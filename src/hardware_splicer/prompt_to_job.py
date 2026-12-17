@@ -20,6 +20,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -692,14 +693,19 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
     with tempfile.TemporaryDirectory(prefix="hs_mutant_") as tmp_s:
         tmp = Path(tmp_s)
         # 0. Reference candidate must pass
+        # Generate the deterministic reference fixture once. Keep the seed
+        # separate from *every* acceptance execution: a checker or mutant
+        # that writes to its input cannot contaminate a subsequent test.
+        seed = tmp / "seed"
+        _write_reference_candidate(seed, job_spec)
         ref = tmp / "ref"
-        _write_reference_candidate(ref, job_spec)
+        shutil.copytree(seed, ref)
         rc_ref, data_ref = _run_acc(acc, ref)
         ref_ok = rc_ref == 0 and data_ref.get("ok") is True and not data_ref.get("failures")
 
         def test_mutant(label: str, mutate: Callable[[Path], None]) -> None:
             m_dir = tmp / re.sub(r"[^a-z0-9_]+", "_", label.lower())
-            _write_reference_candidate(m_dir, job_spec)
+            shutil.copytree(seed, m_dir)
             mutate(m_dir)
             rc, data = _run_acc(acc, m_dir)
             # A crashing suite rejects everything; that is not a catch.
@@ -768,7 +774,7 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
                 for p in d.rglob("*assembly*.step"):
                     p.unlink()
 
-            if (ref / "mechanical/ref_assembly.step").is_file():
+            if (seed / "mechanical/ref_assembly.step").is_file():
                 test_mutant("missing_step_assembly", missing_step)
 
         if "clamshell_hinge" in domains:
