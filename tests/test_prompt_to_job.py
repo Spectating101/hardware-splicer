@@ -208,6 +208,8 @@ def test_mutation_trials_use_one_seed_and_independent_copies(tmp_path, monkeypat
     spec = {"domains": [], "constraints": {}}
     writes = []
     seen = []
+    trial_paths = set()
+    trial_inodes = set()
 
     def write_reference(directory, job_spec):
         writes.append(directory)
@@ -219,6 +221,13 @@ def test_mutation_trials_use_one_seed_and_independent_copies(tmp_path, monkeypat
         (directory / "assembly.md").write_text("pristine")
 
     def check(acc, directory):
+        resolved = directory.resolve()
+        identity = (directory.stat().st_dev, directory.stat().st_ino)
+        assert resolved not in trial_paths, "Two acceptance trials share a directory"
+        assert identity not in trial_inodes, "Two acceptance trials share a directory inode"
+        assert resolved != writes[0].resolve(), "Acceptance must not run in the seed"
+        trial_paths.add(resolved)
+        trial_inodes.add(identity)
         seen.append(directory.name)
         if directory.name == "empty_design":
             assert not (directory / "machine.json").exists()
