@@ -1857,3 +1857,39 @@ button.wb-logrow:hover { background: var(--b-hover); }
   .wb-checks:has(thead) th:nth-child(1) { width: 34%; }
   .wb-checks:has(thead) th:nth-child(2) { width: 18%; }
 }
+
+/* Product front door: same technical workspace, clearer paths and recorded drawings. */
+.wb-home-hero { grid-template-columns: minmax(0,1fr) minmax(0,1.05fr); gap: 24px; align-items: stretch; }
+.wb-home-hero h1 { margin: 0; font-size: clamp(26px,3vw,36px); letter-spacing: -.035em; }
+.wb-home-paths { display: grid; gap: 8px; margin-top: 8px; }
+.wb-home-path { display: grid; grid-template-columns: 40px minmax(0,1fr) auto; gap: 12px; align-items: center; text-align: left; border: 1px solid var(--b-line-strong); border-radius: 8px; padding: 11px 13px; background: #fff; cursor: pointer; }
+.wb-home-path:hover { border-color: var(--b-accent); background: var(--b-accent-soft); }
+.wb-home-path.is-primary { border-color: var(--b-accent-line); background: var(--b-accent-soft); }
+.wb-path-icon { width: 36px; height: 36px; border-radius: 7px; display: grid; place-items: center; color: var(--b-accent); background: var(--b-raised); flex: none; }
+.wb-home-path strong,.wb-home-path small { display: block; }
+.wb-home-path small { color: var(--b-text-2); font-size: 12px; margin-top: 2px; }
+.wb-featured-design { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; background: #fff; border: 1px solid var(--b-line); border-radius: 8px; padding: 14px; }
+.wb-featured-top,.wb-home-section-head { width: 100%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.wb-featured-design h2 { font-size: 15px; line-height: 1.35; }
+.wb-featured-drawing { width: 100%; min-width: 0; padding: 0; border: 1px solid var(--b-line); border-radius: 5px; overflow: hidden; background: var(--b-raised); cursor: pointer; }
+.wb-featured-drawing img { display: block; width: 100%; height: auto; max-height: 245px; object-fit: contain; }
+.wb-featured-empty { display: grid; place-content: center; justify-items: center; min-height: 160px; gap: 8px; width: 100%; background: var(--b-raised); color: var(--b-text-3); border-radius: 5px; }
+.wb-featured-facts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; width: 100%; padding: 8px 0; }
+.wb-featured-facts div { min-width: 0; overflow-wrap: anywhere; }
+.wb-featured-facts small,.wb-featured-facts strong { display: block; }
+.wb-featured-facts small { color: var(--b-text-3); font-size: 11px; }
+.wb-featured-facts strong { font-size: 13px; margin-top: 2px; }
+.wb-home-evidence { display: grid; gap: 10px; }
+.wb-home-evidence h2 { font-size: var(--b-fs-4); }
+.wb-home-evidence .wb-ov-stats { grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); }
+.wb-home-evidence .wb-ov-stat { align-content: start; }
+.wb-inventory-list { display: grid; gap: 6px; max-height: 280px; overflow-y: auto; }
+.wb-inventory-unit { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; gap: 9px; align-items: center; padding: 8px; border: 1px solid var(--b-line); border-radius: 6px; background: #fff; overflow-wrap: anywhere; }
+.wb-inventory-unit strong,.wb-inventory-unit small { display: block; }
+.wb-inventory-unit small,.wb-inventory-empty small { color: var(--b-text-3); }
+.wb-inventory-empty { padding: 18px; min-height: 110px; display: grid; justify-items: center; align-content: center; gap: 5px; background: #fff; border: 1px dashed var(--b-line-strong); border-radius: 6px; color: var(--b-text-2); }
+.wb-inventory-add { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.65fr) auto; gap: 6px; }
+.wb-inventory-add input { min-width: 0; width: 100%; font: inherit; color: var(--b-text); padding: 7px 8px; border: 1px solid var(--b-line-strong); border-radius: 5px; }
+.wb-splice details summary { cursor: pointer; color: var(--b-text-2); margin-bottom: 6px; }
+@container wbview (max-width: 850px) { .wb-home-hero { grid-template-columns: minmax(0,1fr); } }
+@container wbview (max-width: 440px) { .wb-overview { padding: 16px 12px 24px; gap: 16px; } .wb-inventory-add { grid-template-columns: minmax(0,1fr); } .wb-ov-scoper { padding: 12px; } }

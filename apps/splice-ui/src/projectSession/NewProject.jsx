@@ -30,7 +30,7 @@ export default function NewProject({ online, busy, onStartStudy, onComplete, onC
       owned_units: units.map((row) => ({ ...row, name: row.name.trim() })) } });
   }
   return <div className="new-project" data-testid="new-project">
-    <header className="projects-heading"><h1>New project</h1><button className="ghost" onClick={onCancel}>Cancel</button></header>
+    <header className="projects-heading"><div><span className="workspace-kicker">Engineering workspace / Intake</span><h1>New project</h1></div><button className="ghost" onClick={onCancel}>Cancel</button></header>
     <p className="muted">Not saved yet. Submit an intake or start a reference study to create a project.</p>
     <ul className="project-entry-list" aria-label="Project starting points">
       {ENTRIES.map(([id, label, detail]) =>

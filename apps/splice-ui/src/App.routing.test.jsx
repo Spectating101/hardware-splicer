@@ -121,6 +121,7 @@ describe("App URL routing", () => {
     window.localStorage.clear(); window.history.replaceState(null,"","/?tab=splice");
     const user = userEvent.setup(); render(<App />);
     await screen.findByText("Engine connected",{selector:".wb-engine"});
+    await user.click(screen.getByText("Paste or edit inventory as text"));
     await user.type(screen.getByLabelText("Available donor devices or parts"),"Printer stepper | motor\nOld fan");
     await user.type(screen.getByLabelText("What do you want to build?"),"Test fixture");
     await user.click(screen.getByRole("button",{name:"Review and create project"}));

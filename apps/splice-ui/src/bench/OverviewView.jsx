@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { STARTER_BRIEFS, scopeHardwareBrief } from "./aiBriefEngine.js";
 import { Icon } from "./icons.jsx";
+import { fetchJob, jobKitUrl } from "./benchApi.js";
 
 /**
  * Ten-second front door: explains Hardware Splicer clearly, surfaces live measured evidence,
@@ -28,6 +29,18 @@ export function OverviewView({
   const passingJobs = jobList.filter((j) => j.ok).length;
   const judgedJobs = jobList.filter((j) => j.ok != null).length;
   const boardList = boards ?? [];
+  const featured = jobList.find(j => j.name === "planar-arm-salvage");
+  const featuredName = featured?.name;
+  const [featuredDetail, setFeaturedDetail] = useState(null);
+  const [drawingFailed, setDrawingFailed] = useState(false);
+  useEffect(() => {
+    setFeaturedDetail(null); setDrawingFailed(false);
+    if (!featuredName) return;
+    const ctl = new AbortController();
+    fetchJob(featuredName, ctl.signal).then(d => { if (!ctl.signal.aborted) setFeaturedDetail(d); }).catch(() => { if (!ctl.signal.aborted) setDrawingFailed(true); });
+    return () => ctl.abort();
+  }, [featuredName, engine]);
+  const drawing = featuredDetail?.kit?.find(f => f.path === "layout.svg" && f.type === "image/svg+xml");
 
   const copyPrompt = () => {
     navigator.clipboard?.writeText(scoped.agentPrompt).then(() => {
@@ -38,37 +51,33 @@ export function OverviewView({
 
   return (
     <div className="wb-overview" data-testid="overview-view">
-      <section className="wb-ov-hero">
+      <section className="wb-ov-hero wb-home-hero">
         <div className="wb-ov-hero-copy">
-          <span className="wb-eyebrow mono">
-            AI-assisted hardware engineering · {engine === "static" ? "static showcase" : "live local engine"}
-          </span>
-          <h1>Build, adapt and repair hardware with engineering evidence</h1>
-          <p className="wb-ov-lead">
-            Hardware Splicer pairs AI design and netlist reading with deterministic KiCad rules, closed-loop
-            microcontroller, IEC 61131-3 PLC Structured Text, SPICE, and structural simulation, and strict evidence
-            boundaries—so nothing claims more proof than it earned.
-          </p>
-          <div className="wb-ov-cta-row">
-            <button type="button" className="wb-btn is-primary" onClick={() => onOpenTab?.("splice")}><Icon name="tool" size={14} /> Start a salvage project</button>
-            <button type="button" className="wb-btn" onClick={() => onOpenTab?.("preflight")}>
-              <Icon name="check" size={14} /> Check a KiCad / SPICE file now
-            </button>
-            <button type="button" className="wb-btn" onClick={() => onOpenTab?.("jobs")}>
-              <Icon name="job" size={14} /> Explore {jobList.length} machine &amp; PLC jobs
-            </button>
-            <button type="button" className="wb-btn" onClick={() => onOpenTab?.("tour")}>
-              <Icon name="board" size={14} /> Tour 3D board &amp; robot arm
-            </button>
+          <span className="wb-eyebrow mono">Engineering workspace · {engine === "static" ? "static showcase" : engine === "connected" ? "local engine connected" : "engine not connected"}</span>
+          <h1>Make hardware work.</h1>
+          <p className="wb-ov-lead">Start with what you have, design what you need, and inspect the evidence before committing to a build.</p>
+          <div className="wb-home-paths" aria-label="Start an engineering workflow">
+            <button type="button" className="wb-home-path is-primary" aria-label="Start a salvage project" onClick={() => onOpenTab?.("splice")}><span className="wb-path-icon"><Icon name="tool" size={20}/></span><span><strong>Start a salvage project</strong><small>Reuse parts · explore compatible builds</small></span><Icon name="chevron" size={16}/></button>
+            <button type="button" className="wb-home-path" onClick={() => onAskAi?.({action:"scope_brief",question:"Describe the hardware objective, operating environment, budget and available parts."})}><span className="wb-path-icon"><Icon name="spark" size={20}/></span><span><strong>Design something new</strong><small>Scope requirements · prepare an engineering job</small></span><Icon name="chevron" size={16}/></button>
+            <button type="button" className="wb-home-path" onClick={() => onOpenTab?.("preflight")}><span className="wb-path-icon"><Icon name="check" size={20}/></span><span><strong>Check a KiCad / SPICE file now</strong><small>Inspect an existing design · find open checks</small></span><Icon name="chevron" size={16}/></button>
           </div>
         </div>
-
+        <section className="wb-featured-design" aria-label="Recorded engineering design">
+          <div className="wb-featured-top"><span className="wb-eyebrow mono">Recorded engineering case</span><span className="wb-note">Software evidence only</span></div>
+          {featured ? <><h2>{featured.title}</h2>
+            {drawing && !drawingFailed ? <button type="button" className="wb-featured-drawing" aria-label="Inspect recorded arm design" onClick={()=>onSelectJob?.(featured.name)}><img src={jobKitUrl(featured.name,drawing.path)} alt="Recorded SCARA arm engineering layout with reach and joint dimensions" onError={()=>setDrawingFailed(true)}/></button> : <div className="wb-featured-empty"><Icon name="layers" size={30}/><span>{featuredDetail || drawingFailed ? "Drawing unavailable" : "Loading design record…"}</span></div>}
+            <div className="wb-featured-facts"><div><small>Acceptance</small><strong>{featured.ok === true ? "Recorded pass" : featured.ok === false ? "Not passing" : "Not run"}</strong></div><div><small>Design rounds</small><strong>{featured.rounds ?? "Unknown"}</strong></div><div><small>Estimated quote</small><strong>{featured.quote_ntd != null ? `NT$${featured.quote_ntd.toLocaleString()}` : "Unknown"}</strong></div></div>
+            <button type="button" className="wb-btn" onClick={()=>onSelectJob?.(featured.name)}>Inspect engineering record <Icon name="chevron" size={14}/></button></> : <><h2>Explore engineering records</h2><div className="wb-featured-empty"><Icon name="layers" size={30}/><span>{jobList.length ? `${jobList.length} recorded job briefs` : jobs === null ? "Loading records…" : "No job records available"}</span></div><button className="wb-btn" type="button" onClick={()=>onOpenTab?.("jobs")}>Browse jobs</button></>}
+        </section>
+      </section>
+      <section className="wb-home-evidence" aria-label="Evidence at a glance">
+        <div className="wb-home-section-head"><h2>Evidence at a glance</h2><button type="button" className="wb-btn" onClick={()=>onOpenTab?.("measures")}>View benchmarks</button></div>
         <div className="wb-ov-stats" aria-label="Measured evidence summary">
           {dec && (
             <button type="button" className="wb-ov-stat" onClick={() => onOpenTab?.("measures")}>
-              <span className="wb-ov-stat-num mono">{modelRow?.caught ?? 29} / {dec.cases}</span>
+              <span className="wb-ov-stat-num mono">{modelRow?.caught ?? "—"} / {dec.cases}</span>
               <strong>Unseen GitHub bugs caught</strong>
-              <span>AI netlist review + refutation ({dec.unique_model_catches ?? 16} missed by ERC &amp; deterministic checkers)</span>
+              <span>AI netlist review + refutation ({dec.unique_model_catches ?? "Unreported"} missed by ERC &amp; deterministic checkers)</span>
             </button>
           )}
           {!dec && nov && (
@@ -87,7 +96,7 @@ export function OverviewView({
             if (boardList[0]) onSelectBoard?.(boardList[0].name);
             else onOpenTab?.("preflight");
           }}>
-            <span className="wb-ov-stat-num mono">{boardList.length || 5} PCBs</span>
+            <span className="wb-ov-stat-num mono">{boards == null ? "—" : boardList.length} PCBs</span>
             <strong>Brief-to-board KiCad runs</strong>
             <span>Synthesized from public READMEs, routed and checked in KiCad</span>
           </button>

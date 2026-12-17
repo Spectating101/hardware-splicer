@@ -2931,3 +2931,12 @@ details.bench-objective summary { font-size: .75rem; font-weight: 600; letter-sp
 .bench-selection-actions { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
 .bench-selection-strip > [role="status"] { flex-basis: 100%; margin: 0; }
 @media(max-width:899px) { .bench-selection-strip { padding: .65rem .8rem; } .bench-selection-actions button { min-height: 40px; } }
+
+/* Shared workspace hierarchy across project intake and reference selection. */
+.workspace-kicker { display: block; font: 500 .72rem/1.4 "IBM Plex Mono", monospace; color: var(--muted); letter-spacing: .015em; margin-bottom: .45rem; }
+.workspace-meta { color: var(--muted); font-size: .85rem; }
+.projects-home .projects-heading h1, .new-project .projects-heading h1 { font-size: clamp(1.8rem,3vw,2.4rem); letter-spacing: -.035em; }
+.study-selected-spec { background: var(--surface-2); padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 6px; display: grid; gap: .5rem; }
+.study-selected-spec small { display: block; }
+.study-selected-spec ul { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0; margin: 0; list-style: none; }
+.study-selected-spec li { background: var(--surface); border: 1px solid var(--line); padding: .2rem .5rem; border-radius: 4px; font-size: .8rem; }
