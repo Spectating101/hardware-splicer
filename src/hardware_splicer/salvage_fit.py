@@ -33,6 +33,12 @@ def _sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+# The directory hardware_splicer is imported from (src/ in a checkout, site-packages when installed), handed to the
+# CAD interpreter so it runs this same code; it is not a checkout lookup.
+_PACKAGE_DIR = Path(__file__).resolve().parent
+_IMPORT_ROOT = _PACKAGE_DIR.parent
+
+
 def _vector(value):
     if not isinstance(value, (list, tuple)) or len(value) != 3:
         raise ValueError("expected 3-vector")
@@ -93,7 +99,7 @@ def check_fit(donor_geometry, interface, *, timeout_s=120):
             elif path.suffix.lower() not in {".step", ".stp"}:
                 return _hold("unsupported geometry format; STEP or STL required")
             cmd = [str(cad), "-m", "hardware_splicer.salvage_fit", "--native", str(path), str(step), json.dumps(spec)]
-            env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1]),
+            env = {**os.environ, "PYTHONPATH": str(_IMPORT_ROOT),
                    "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"}
             run = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout_s, check=False)
             if run.returncode:

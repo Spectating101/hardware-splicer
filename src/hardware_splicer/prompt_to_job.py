@@ -29,6 +29,10 @@ from typing import Any, Callable
 from . import buildability_gate, clamshell_hinge, engineering_toolbelt as tb
 from .state_paths import repo_root
 
+
+# The directory hardware_splicer is imported from; generated suites fall back to it, never to a guessed checkout.
+_PACKAGE_DIR = Path(__file__).resolve().parent
+_IMPORT_ROOT = _PACKAGE_DIR.parent
 SCHEMA = "hardware_splicer.prompt_to_job.v1"
 
 _DOMAIN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -345,7 +349,7 @@ def _find_src() -> Path | None:
         if (p / "src" / "hardware_splicer").is_dir():
             return p / "src"
     # Fall back to the HS source tree that generated this suite, never a guessed checkout.
-    cand = Path({json.dumps(str(Path(__file__).resolve().parents[1]))})
+    cand = Path({json.dumps(str(_IMPORT_ROOT))})
     if (cand / "hardware_splicer").is_dir():
         return cand
     return None
