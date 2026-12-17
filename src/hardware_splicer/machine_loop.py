@@ -283,8 +283,10 @@ def _judged(job: Path, judge: Callable[[Path], dict] | None) -> dict:
         verdict = judge(job / "design")
     except Exception as exc:  # noqa: BLE001 - a judge that cannot answer blocks
         verdict = {"objections": [f"salvage judge HOLD: the judge did not answer ({exc})"]}
-    objections = [str(o) for o in (verdict.get("objections") or [])] if isinstance(verdict, dict) else \
-        ["salvage judge HOLD: the judge returned no verdict"]
+    if isinstance(verdict, dict) and isinstance(verdict.get("objections"), list):
+        objections = [str(o) for o in verdict["objections"]]
+    else:  # no verdict, or objections that are not a list, is not a pass
+        objections = ["salvage judge HOLD: the judge returned no verdict"]
     result = {**result, "judge": {k: verdict.get(k) for k in ("items", "objections", "usd")} if isinstance(verdict, dict) else {}}
     if objections:
         result.update(ok=False, failures=[f"independent salvage review: {o}" for o in objections])

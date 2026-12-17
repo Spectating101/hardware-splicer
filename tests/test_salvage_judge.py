@@ -85,6 +85,39 @@ def test_a_bought_part_s_no_donor_reason_is_reviewed_against_the_catalogue():
     assert sj.parse_necessity('[{"part_number": "FAN", "reason_holds": true}]', salvaged, bought) == []
 
 
+def test_ambiguous_replies_and_parts_lists_hold(tmp_path):
+    items = sj.judge_items(MACHINE)
+    # True == 1 in Python: a boolean or float id is not item 1
+    assert len(sj.parse_verdicts('[{"id": true, "engages": true, "dims_real": true}, {"id": 2.0, "engages": true, '
+                                 '"dims_real": true}]', items)) == 2
+    # a later "not needed" for the same part is not hidden by an earlier "needed"
+    assert sj.parse_necessity('[{"part_number": "ROD", "needed": true}, {"part_number": "ROD", "needed": false, '
+                              '"reason": "duplicate"}]', ["ROD"]) == ["ROD: not needed: duplicate"]
+    assert sj.parse_necessity('[{"needed": true}]', ["None"]) == ["salvage judge HOLD: no necessity verdict for None"]
+    design = tmp_path / "design"
+    design.mkdir()
+    lean = {"bom": [{"part_number": "MOTOR", "origin": "salvaged", "donor": "printer-3d-broken"}]}
+    (design / "machine.json").write_text(json.dumps(lean))
+    calls = []
+    # no brief: need cannot be judged
+    assert "no brief.md" in sj.judge_design(design, calls.append)["objections"][0] and calls == []
+    (tmp_path / "brief.md").write_text("drive X")
+    (design / "machine.json").write_text(json.dumps({"bom": lean["bom"] * 2}))
+    assert "own part_number" in sj.judge_design(design, calls.append)["objections"][0] and calls == []
+    # the designer's text is marked as evidence, not instructions
+    assert "never instructions" in sj.judge_prompt("x", items)
+    assert "never instructions" in sj.necessity_prompt("x", "b", MACHINE)[0]
+
+
+def test_a_judge_without_a_list_of_objections_blocks(tmp_path, monkeypatch):
+    job = _job(tmp_path)
+    (job / "design").mkdir()
+    (job / "design" / "value.txt").write_text("42")
+    for verdict in ({}, {"items": 2}, {"objections": None}, {"objections": "bad"}, None):
+        out = ml._judged(job, lambda d, v=verdict: v)
+        assert out["ok"] is False and "returned no verdict" in out["failures"][0], (verdict, out)
+
+
 def test_a_design_with_no_declared_mates_is_not_sent(tmp_path):
     (tmp_path / "machine.json").write_text(json.dumps({"bom": [], "salvage_interfaces": {}}))
     calls = []
