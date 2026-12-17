@@ -118,21 +118,84 @@ def parse_verdicts(text: str, items: list[dict]) -> list[str]:
     return objections
 
 
-def judge_design(design_dir: Path | str, ask: Ask) -> dict:
-    """{"items", "objections", "usd"}; any failure to judge is itself an objection (HOLD), never a pass."""
+NECESSITY_MARK = "SALVAGE NECESSITY REVIEW"
+
+
+def necessity_prompt(title: str, brief: str, machine: dict) -> tuple[str, list[str]]:
+    """The prompt asking whether each salvaged line does a job the design needs, and the part numbers asked about."""
+    lines = [b for b in machine.get("bom", []) if isinstance(b, dict)]
+    salvaged = [str(b.get("part_number")) for b in lines if str(b.get("origin", "")).lower() == "salvaged"]
+    bom = [{"part_number": b.get("part_number"), "origin": b.get("origin"), "donor": b.get("donor"),
+            "part": str(b.get("part") or b.get("item") or "")[:400]} for b in lines]
+    return f"""{NECESSITY_MARK}. You are an independent engineer reviewing a design for "{title}".
+The project prefers salvaged parts, and its rules count each donor device toward a 50% salvaged share, which
+tempts designers to add salvaged parts the machine does not need. For EACH salvaged part number listed below,
+decide "needed": true when it does a job this brief requires (or directly supports one) that no other part of the
+design already does; false when it duplicates another part's job (e.g. a further power supply for a rail another
+supply already provides, a second pump or camera with no distinct duty), adds a function the brief does not ask
+for, or appears added only to count a donor. Judge necessity only, not quality or cost.
+Answer ONLY a JSON list: [{{"part_number": "...", "needed": true|false, "reason": "<one sentence>"}}].
+Brief:
+{brief[:6000]}
+Whole parts list:
+{json.dumps(bom, indent=1, ensure_ascii=False)}
+Salvaged part numbers to judge: {json.dumps(salvaged)}""", salvaged
+
+
+def parse_necessity(text: str, salvaged: list[str]) -> list[str]:
+    try:
+        verdicts = json.loads(text[text.index("["): text.rindex("]") + 1])
+    except ValueError:
+        return ["salvage judge HOLD: the necessity reply had no readable verdict list"]
+    seen, objections = set(), []
+    for v in verdicts if isinstance(verdicts, list) else []:
+        part = str(v.get("part_number")) if isinstance(v, dict) else None
+        if part not in salvaged or part in seen:
+            continue
+        seen.add(part)
+        if v.get("needed") is not True:
+            objections.append(f"{part}: not needed: {str(v.get('reason') or '').strip()}")
+    objections += [f"salvage judge HOLD: no necessity verdict for {p}" for p in salvaged if p not in seen]
+    return objections
+
+
+def _ask(ask: Ask, prompt: str) -> tuple[str, float]:
+    reply = ask(prompt)
+    return (reply.get("text", ""), float(reply.get("usd") or 0)) if isinstance(reply, dict) else (str(reply), 0.0)
+
+
+def judge_design(design_dir: Path | str, ask: Ask, *, necessity: bool = True) -> dict:
+    """{"items", "objections", "usd"}; any failure to judge is itself an objection (HOLD), never a pass.
+
+    Reviews the declared mates and, with ``necessity``, whether each salvaged line does a job the brief needs
+    (the job's brief.md beside design/).
+    """
     try:
         machine = json.loads((Path(design_dir) / "machine.json").read_text())
         items = judge_items(machine)
+        brief_path = Path(design_dir).parent / "brief.md"
+        brief = brief_path.read_text() if brief_path.is_file() else ""
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         return {"items": 0, "objections": [f"salvage judge HOLD: could not read the design ({exc})"], "usd": 0.0}
-    if not items:
-        return {"items": 0, "objections": [], "usd": 0.0}
+    title = str(machine.get("title") or machine.get("name") or "machine")
+    objections, usd, count = [], 0.0, len(items)
     try:
-        reply = ask(judge_prompt(str(machine.get("title") or machine.get("name") or "machine"), items))
+        if items:
+            text, cost = _ask(ask, judge_prompt(title, items))
+            objections += parse_verdicts(text, items)
+            usd += cost
+        if necessity:
+            prompt, salvaged = necessity_prompt(title, brief, machine)
+            if salvaged:
+                count += len(salvaged)
+                text, cost = _ask(ask, prompt)
+                objections += [f"salvage padding: {o}" if not o.startswith("salvage judge HOLD") else o
+                               for o in parse_necessity(text, salvaged)]
+                usd += cost
     except Exception as exc:  # noqa: BLE001 - any judge failure must block, whatever raised it
-        return {"items": len(items), "objections": [f"salvage judge HOLD: the judge did not answer ({exc})"], "usd": 0.0}
-    text, usd = (reply.get("text", ""), float(reply.get("usd") or 0)) if isinstance(reply, dict) else (str(reply), 0.0)
-    return {"items": len(items), "objections": parse_verdicts(text, items), "usd": usd}
+        return {"items": count, "objections": objections + [f"salvage judge HOLD: the judge did not answer ({exc})"],
+                "usd": usd}
+    return {"items": count, "objections": objections, "usd": usd}
 
 
 def claude_ask(model: str = "claude-opus-5-5", budget_usd: float = 1.0, timeout_s: int = 600,

@@ -36,19 +36,41 @@ def test_objections_missing_verdicts_and_unreadable_replies_all_block(tmp_path):
     (tmp_path / "machine.json").write_text(json.dumps(MACHINE))
     reply = ('ok: [{"id": 1, "engages": true, "dims_real": true, "reason": "screwed on"},'
              ' {"id": 2, "engages": false, "dims_real": true, "reason": "a rail does not ride a bare rod"}]')
-    out = sj.judge_design(tmp_path, lambda p: {"text": reply, "usd": 0.01})
+    out = sj.judge_design(tmp_path, lambda p: {"text": reply, "usd": 0.01}, necessity=False)
     assert out["items"] == 2 and out["usd"] == 0.01
     assert out["objections"] == ["ROD rod8.clearance_bore <- RAIL: does not engage: "
                                  "a rail does not ride a bare rod"]
-    partial = sj.judge_design(tmp_path, lambda p: '[{"id": 1, "engages": true, "dims_real": true}]')
+    partial = sj.judge_design(tmp_path, lambda p: '[{"id": 1, "engages": true, "dims_real": true}]', necessity=False)
     assert partial["objections"] == ["salvage judge HOLD: no verdict for ROD rod8.clearance_bore"]
-    assert sj.judge_design(tmp_path, lambda p: "I think it is fine")["objections"][0].startswith("salvage judge HOLD")
-    truthy = sj.judge_design(tmp_path, lambda p: '[{"id":1,"engages":"yes","dims_real":true},{"id":2,"engages":1,"dims_real":1}]')
+    assert sj.judge_design(tmp_path, lambda p: "I think it is fine", necessity=False)["objections"][0].startswith("salvage judge HOLD")
+    truthy = sj.judge_design(tmp_path, lambda p: '[{"id":1,"engages":"yes","dims_real":true},{"id":2,"engages":1,"dims_real":1}]', necessity=False)
     assert len(truthy["objections"]) == 2  # only a literal true passes an item
 
     def broken(prompt):
         raise RuntimeError("no credit")
     assert "did not answer" in sj.judge_design(tmp_path, broken)["objections"][0]
+
+
+def test_the_necessity_review_blocks_padding_and_sees_the_brief(tmp_path):
+    (tmp_path / "design").mkdir()
+    (tmp_path / "design" / "machine.json").write_text(json.dumps(MACHINE))
+    (tmp_path / "brief.md").write_text("Build a two-axis plotter.")
+    prompts = []
+
+    def ask(prompt):
+        prompts.append(prompt)
+        if prompt.startswith(sj.NECESSITY_MARK):
+            return ('[{"part_number": "MOTOR", "needed": true, "reason": "drives X"},'
+                    ' {"part_number": "ROD", "needed": false, "reason": "the rail already guides X"}]')
+        return '[{"id": 1, "engages": true, "dims_real": true}, {"id": 2, "engages": true, "dims_real": true}]'
+    out = sj.judge_design(tmp_path / "design", ask)
+    assert out["items"] == 4 and out["objections"] == ["salvage padding: ROD: not needed: the rail already guides X"]
+    necessity = next(p for p in prompts if p.startswith(sj.NECESSITY_MARK))
+    assert "two-axis plotter" in necessity and '["MOTOR", "ROD"]' in necessity and "PLATE" in necessity
+    # a part left without a verdict, or a verdict that is not literally true, blocks
+    assert sj.parse_necessity('[{"part_number": "MOTOR", "needed": "yes"}]', ["MOTOR", "ROD"]) == [
+        "MOTOR: not needed: ", "salvage judge HOLD: no necessity verdict for ROD"]
+    assert sj.parse_necessity("looks lean", ["MOTOR"])[0].startswith("salvage judge HOLD")
 
 
 def test_a_design_with_no_declared_mates_is_not_sent(tmp_path):

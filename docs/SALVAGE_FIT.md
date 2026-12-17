@@ -44,3 +44,7 @@ Some registered interfaces are tapped holes (the catalogue records `"fastener": 
 ## Independent review of the mates
 
 The checks above prove a gauge fits a donor feature; they cannot tell whether the part named in `mates_with` really engages that feature (a linear rail does not go into an extrusion's end bore) or whether its declared dimensions are its real ones. `machine_loop.run_loop(..., judge=...)` asks an independent model (`salvage_judge`, Opus by default: in a 2-trial comparison Sonnet disagreed with itself and twice returned no readable verdict) about each declared mate, only after the acceptance suite passes. It can only block: an objection, a missing verdict, an unreadable reply or a judge that does not answer makes the round fail with `independent salvage review: ...`; it never passes anything the suite failed.
+
+## Independent review of necessity
+
+The salvage-first share counts donor devices, which tempts a designer to add salvaged parts the machine does not need (extra supplies, a second pump, a phone listed as a "buzzer"). With `necessity` on (the default), the same judge also reads the job's `brief.md` and the whole parts list and decides, for each salvaged line, whether it does a job the brief requires that no other part already does. A line judged not needed fails the round as `salvage padding: ...`; like the mate review it can only block.
