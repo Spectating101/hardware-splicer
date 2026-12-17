@@ -2944,3 +2944,19 @@ details.bench-objective summary { font-size: .75rem; font-weight: 600; letter-sp
 /* Four intake routes form a balanced grid, including at smaller desktop widths. */
 @media (min-width:1100px) { .project-entry-list { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @media (min-width:761px) and (max-width:1099px) { .project-entry-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.sub-study { display:grid; gap:.65rem; border-top:1px solid var(--line); padding-top:.8rem; margin-top:1rem; min-width:0; overflow-wrap:anywhere; }
+.sub-study-head,.sub-study-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; }
+.sub-study h3,.sub-study h4,.sub-study p { margin:0; }
+.sub-study label { display:grid; gap:.3rem; font-size:.85rem; }
+.sub-study textarea { font: .8rem/1.45 "IBM Plex Mono",monospace; min-width:0; width:100%; }
+.sub-study label.sub-geometry { display:flex; align-items:flex-start; gap:.5rem; }
+.sub-geometry input { width:auto; }
+.sub-result { display:grid; gap:.65rem; padding:.75rem; border:1px solid var(--line); border-radius:6px; background:var(--surface-2); }
+.sub-footprints { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+.sub-footprints figure { min-width:0; margin:0; padding:.5rem; background:var(--surface); border:1px solid var(--line); border-radius:5px; }
+.sub-footprints figcaption span,.sub-footprints figure small { display:block; font-size:.75rem; }
+.sub-footprints svg { width:100%; display:block; }
+.sub-footprints > p { grid-column:1/-1; font-size:.75rem; }
+.sub-checks { list-style:none; padding:0; max-height:18rem; overflow:auto; margin:.4rem 0; }
+.sub-checks li { padding:.4rem 0; border-top:1px solid var(--line); font-size:.8rem; }
+.sub-checks span { display:block; }
