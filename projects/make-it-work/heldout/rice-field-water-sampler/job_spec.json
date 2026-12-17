@@ -1,0 +1,303 @@
+{
+  "schema": "hardware_splicer.prompt_to_job.v1",
+  "prompt": "I help a small rice farm near Tainan check irrigation water at several field ditches, and I want a portable sampler that fills three labeled 250 mL bottles in sequence without someone holding a hose. Please make it run from a 12 V battery for at least 6 hours, stay below 15 W while operating, fit in a 250 × 200 × 180 mm case, and weigh less than 2,000 g including the battery. It will be used outdoors at about 36 C. My budget is NT$3,500; I have an old 12 V bilge pump, but it may be too large.",
+  "slug": "i-help-a-small-rice-farm-near-tainan-check",
+  "domains": [
+    "power_battery",
+    "thermal",
+    "mcad_enclosure",
+    "industrial_panel"
+  ],
+  "constraints": {
+    "budget_ntd": {
+      "value": 3500.0,
+      "source": "prompt"
+    },
+    "rail_v": {
+      "value": 12.0,
+      "source": "prompt"
+    },
+    "load_a": {
+      "value": 1.25,
+      "source": "derived"
+    },
+    "load_w": {
+      "value": 15.0,
+      "source": "prompt"
+    },
+    "max_load_w": {
+      "value": 15.0,
+      "source": "prompt"
+    },
+    "min_runtime_h": {
+      "value": 6.0,
+      "source": "prompt"
+    },
+    "max_dims_mm": {
+      "value": [
+        250.0,
+        200.0,
+        180.0
+      ],
+      "source": "prompt"
+    },
+    "max_mass_g": {
+      "value": 2000.0,
+      "source": "prompt"
+    },
+    "ambient_c": {
+      "value": 36.0,
+      "source": "prompt"
+    },
+    "max_temp_c": {
+      "value": 85.0,
+      "source": "default"
+    }
+  },
+  "salvage_needs": [
+    "battery_cells",
+    "high_current_dc_12v",
+    "pump"
+  ],
+  "salvage_donors": [
+    {
+      "device": "laptop-battery-pack",
+      "name": "Dead laptop battery pack (older, cylindrical-cell packs)",
+      "covers": [
+        "battery_cells"
+      ],
+      "provides": [
+        {
+          "key": "battery_cells",
+          "kind": "battery",
+          "params": {
+            "v_nom": [
+              3.6,
+              3.7
+            ],
+            "cell_count": [
+              4,
+              9
+            ],
+            "capacity_ah": [
+              1.5,
+              2.6
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "cutting the case can short or puncture a cell: work slowly, no metal blades into cells",
+        "cells below about 2.0 V may be damaged inside: recycle, do not revive",
+        "never charge a cell that got hot, smells or is dented"
+      ],
+      "first_tests": [
+        "[FT-LAPTOP-CELL-V] resting voltage of each cell",
+        "[FT-LAPTOP-CELL-CAP] charge in a charger that shows capacity, then measure capacity",
+        "[FT-LAPTOP-CELL-SD] self-discharge: voltage after a week"
+      ],
+      "skip_if": [
+        "any cell under about 2.0 V",
+        "dents, leaks, rust"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": {
+        "ntd": [
+          99,
+          128
+        ],
+        "where": "Ruten",
+        "date": "2026-11-26",
+        "note": "sold as lots of dead packs"
+      },
+      "search_tw": [
+        "筆電電池 拆機 18650",
+        "18650 鋰電池 拆機"
+      ]
+    },
+    {
+      "device": "server-psu-12v",
+      "name": "Retired 12 V high-current enterprise server power supply (Delta / HP / Dell 500-750 W hot-swap brick)",
+      "covers": [
+        "high_current_dc_12v"
+      ],
+      "provides": [
+        {
+          "key": "psu_12v",
+          "kind": "psu",
+          "params": {
+            "v_out": [
+              12,
+              12
+            ],
+            "i_out_a": [
+              50,
+              62
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "50 A+ 12 V output can weld tools and start fires on a short: fuse every branch",
+        "high-voltage primary capacitors inside the sealed shell stay charged after unplugging: do not open"
+      ],
+      "first_tests": [
+        "[FT-SRVPSU-PSON] identify PS_ON / PSON_KILL enable pins from server pinout",
+        "[FT-SRVPSU-LOAD] confirm 12.0-12.3 V at no-load and under a 5-10 A load",
+        "[FT-SRVPSU-FAN] verify cooling fan spins freely without bearing rattle"
+      ],
+      "skip_if": [
+        "burning smell or tripped breaker on mains plug-in",
+        "proprietary voltage above 12 V only (e.g., 48 V telecom brick unless intended)"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": {
+        "ntd": [
+          300,
+          650
+        ],
+        "where": "Ruten",
+        "date": "2026-12-15",
+        "note": "750 W server PSU surplus pulls commonly listed NT$300-650 on Ruten/Shopee"
+      },
+      "search_tw": [
+        "伺服器電源 12V 二手",
+        "HP 伺服器電源 改裝",
+        "台達 伺服器電源"
+      ]
+    },
+    {
+      "device": "robot-vacuum-mop-crl200s",
+      "name": "Xiaomi Vacuum-Mop P / Mijia STYJ02YM (3irobotix CRL-200S inside; Viomi V6/V7 are the same platform) with a fault",
+      "covers": [
+        "pump"
+      ],
+      "provides": [
+        {
+          "key": "lidar_2d",
+          "kind": "sensor",
+          "params": {
+            "v_nom": [
+              5,
+              5
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "drive_motors_encoded",
+          "kind": "motor",
+          "params": {
+            "v_nom": [
+              14.8,
+              14.8
+            ]
+          },
+          "basis": "https://www.mi.com/in/mi-robot-vacuum-mop-p/specs"
+        },
+        {
+          "key": "battery_pack",
+          "kind": "battery",
+          "params": {
+            "v_nom": [
+              14.8,
+              14.8
+            ],
+            "capacity_ah": [
+              3.2,
+              3.2
+            ]
+          },
+          "basis": "https://www.mi.com/in/mi-robot-vacuum-mop-p/specs"
+        },
+        {
+          "key": "pump",
+          "kind": "pump",
+          "params": {
+            "v_nom": [
+              5,
+              14.8
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "suction_fan",
+          "kind": "fan",
+          "params": {
+            "v_nom": [
+              14.8,
+              14.8
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "bump_cliff_sensors",
+          "kind": "sensor",
+          "params": {},
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "Li-ion pack: check for swelling before charging",
+        "empty and dry the water tank before opening: water near the main board"
+      ],
+      "first_tests": [
+        "[FT-CRL200S-WIFI] boots and creates its Wi-Fi access point (the SSID shows whether it is a v8, which Valetudo warns bricks when rooted)",
+        "[FT-CRL200S-LDS] the LDS spins",
+        "[FT-CRL200S-PUMP] the tank pumps water when the mop mode is run"
+      ],
+      "skip_if": [
+        "it is a viomi.vacuum.v8 and you meant to root it",
+        "pack swollen"
+      ],
+      "interfaces": [
+        "Valetudo (Apache-2.0) supports it: 'Rooting is pretty easy, only requiring a Linux Laptop and a micro USB cable' (supported-robots page; do not root a viomi.vacuum.v8)",
+        "the CRL-200S already has an open low-level driver (codetiger/VacuumTiger, MIT; kaiaai's SangamIO fork) and a ROS2 bridge (remakeai/vacuum_ros2_bridge, Apache-2.0), so a dead cloud or app does not end it"
+      ],
+      "reuse": [
+        "https://github.com/Hypfer/Valetudo/blob/master/docs/pages/general/supported-robots.md",
+        "https://github.com/codetiger/VacuumTiger",
+        "https://github.com/kaiaai/VacuumTiger",
+        "https://github.com/remakeai/vacuum_ros2_bridge"
+      ],
+      "price_seen": {
+        "ntd": [
+          1400,
+          1400
+        ],
+        "where": "Ruten",
+        "date": "2026-11-27",
+        "note": "one STYJ02YM sold as not working: NT$1,400; mops, brushes and filters for it list at NT$41-370"
+      },
+      "search_tw": [
+        "米家掃拖機器人 零件機",
+        "STYJ02YM 故障",
+        "掃拖機器人 無法使用"
+      ]
+    }
+  ],
+  "checks": [
+    "BOM sourcing (maker, part_number, price, URL) & salvage-first rationale",
+    "Strict BOM budget ceiling",
+    "ngspice power-path regulation (+/-5% rail tolerance) + SPICE fidelity classification",
+    "Battery usable-energy runtime >= 6.0 h",
+    "Thermal envelope < 85.0 C at 36.0 C ambient",
+    "Enclosure dimensions, >= 1.5 mm print wall, mass ceiling, and step_fit 0-overlap / 0-loose check"
+  ],
+  "recommended_tools": [
+    "hs_junk_lookup",
+    "hs_bom_check",
+    "hs_price_parts",
+    "hs_identify_part",
+    "hs_buildability_gate",
+    "hs_step_fit",
+    "hs_energy_budget"
+  ],
+  "title": "I help a small rice farm near Tainan check irrigation water at several field"
+}
