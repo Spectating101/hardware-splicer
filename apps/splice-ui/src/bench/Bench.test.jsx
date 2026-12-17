@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Bench from "./Bench.jsx";
 
-const TOOLS = [{
+const TOOLS = [{name: "hs_what_can_i_build", description: "Explore owned modules", input_schema: {type:"object",properties:{have:{type:"array"}},required:["have"]}}, {
   name: "hs_trace_current",
   description: "Check a routed board's narrowest track per net against a current.",
   input_schema: { type: "object", properties: { pcb: { type: "string" }, net_currents_a: { type: "object" } }, required: ["pcb", "net_currents_a"] },
@@ -140,11 +140,24 @@ describe("Workbench", () => {
       if (url.endsWith("/v1/bench/jobs/pump-alternation/traces")) return respond(TRACES);
       if (url.endsWith("/v1/bench/design-boards")) return respond({ boards: [] });
       if (url.endsWith("/v1/bench/ai-status")) return respond({ mode: "live", configured: true, cost_model: "flat-rate CLI" });
+      if (url.endsWith("/v1/toolbelt/jobs/hs_what_can_i_build") && init?.method === "POST") return respond({state:"done",envelope:{tool:"hs_what_can_i_build",ok:true,summary:"One candidate",result:{ready:[{controller:"a",parts:["b"],missing:[]}],one_part_away:[]},claim_boundary:"Not physically built"}});
       if (url.endsWith("/v1/toolbelt/jobs/hs_trace_current") && init?.method === "POST") return respond(JOB);
       return Promise.reject(new Error(`unexpected ${url}`));
     }));
   });
   afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); });
+
+  it("opens the salvage workflow from Overview and logs its actual engine request", async () => {
+    const user = userEvent.setup(); render(<Bench />);
+    await screen.findByText(/Engine connected/, {selector:".wb-log-text"});
+    await user.click(screen.getByRole("button",{name:"Start a salvage project"}));
+    await user.type(screen.getByLabelText("Exact device-planner module IDs"),"a, b");
+    await user.click(screen.getByRole("button",{name:"Find possible builds"}));
+    expect(await screen.findByText("1 software candidates · 0 one part away")).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/v1/toolbelt/jobs/hs_what_can_i_build"),expect.objectContaining({method:"POST",body:JSON.stringify({have:["a","b"]})}));
+    await user.click(screen.getByRole("button",{name:"Inspect full result and evidence"}));
+    expect(await screen.findByRole("heading",{name:"One candidate"})).toBeInTheDocument();
+  });
 
   it("opens on the client jobs: the request, its verdict, and the closed-loop process the suite ran", async () => {
     const user = userEvent.setup();

@@ -1809,3 +1809,10 @@ button.wb-logrow:hover { background: var(--b-hover); }
 @media (max-width: 860px) {
   .wb-ai-toggle { display: none; }
 }
+
+/* Salvage-first entry point uses the existing workbench typography and surfaces. */
+.wb-splice h2 { font-size: var(--b-fs-4); margin: 0; }
+.wb-splice .wb-ov-scoper { display: grid; gap: 12px; }
+.wb-splice label { font-weight: 500; color: var(--b-text); }
+.wb-splice-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.wb-splice-tools .wb-btn { justify-self: start; }

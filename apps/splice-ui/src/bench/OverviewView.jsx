@@ -42,14 +42,15 @@ export function OverviewView({
           <span className="wb-eyebrow mono">
             AI-assisted hardware engineering · {engine === "static" ? "static showcase" : "live local engine"}
           </span>
-          <h1>From plain-language hardware brief to simulated, checked build kits</h1>
+          <h1>Build, adapt and repair hardware with engineering evidence</h1>
           <p className="wb-ov-lead">
             Hardware Splicer pairs AI design and netlist reading with deterministic KiCad rules, closed-loop
             microcontroller, IEC 61131-3 PLC Structured Text, SPICE, and structural simulation, and strict evidence
             boundaries—so nothing claims more proof than it earned.
           </p>
           <div className="wb-ov-cta-row">
-            <button type="button" className="wb-btn is-primary" onClick={() => onOpenTab?.("preflight")}>
+            <button type="button" className="wb-btn is-primary" onClick={() => onOpenTab?.("splice")}><Icon name="tool" size={14} /> Start a salvage project</button>
+            <button type="button" className="wb-btn" onClick={() => onOpenTab?.("preflight")}>
               <Icon name="check" size={14} /> Check a KiCad / SPICE file now
             </button>
             <button type="button" className="wb-btn" onClick={() => onOpenTab?.("jobs")}>

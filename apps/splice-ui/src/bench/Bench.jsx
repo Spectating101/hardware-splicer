@@ -3,6 +3,7 @@ import "./bench.css";
 import { fetchAiStatus, fetchDesignBoards, fetchJobs, fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, isStaticSnapshot, runToolJob } from "./benchApi.js";
 import { AiCoEngineer } from "./AiCoEngineer.jsx";
 import { JobsView } from "./JobsView.jsx";
+import { SpliceView } from "./SpliceView.jsx";
 import { OverviewView } from "./OverviewView.jsx";
 import { PreflightView } from "./PreflightView.jsx";
 import { EXAMPLES } from "./catalog.js";
@@ -13,6 +14,7 @@ import { BoardView, MeasuresView, ResultView, MachineView, TourView } from "./vi
 
 const TABS = [
   ["overview", "Overview", "home"],
+  ["splice", "Splice", "tool"],
   ["jobs", "Jobs", "job"],
   ["preflight", "Preflight", "check"],
   ["tour", "Board", "board"],
@@ -196,24 +198,37 @@ export default function Bench({ onNavigate }) {
     setFormErrors((e) => ({ ...e, [tool.name]: {} }));
   }, []);
 
-  const onRun = useCallback(async (tool) => {
-    const { args, errors } = argsFromValues(tool.input_schema, formValues[tool.name]);
-    if (Object.keys(errors).length) { setFormErrors((e) => ({ ...e, [tool.name]: errors })); return; }
+  const runWithArgs = useCallback(async (toolName, args, showResult = true) => {
     const id = `r${++seq.current}`;
     const started = performance.now();
-    setRuns((r) => [{ id, tool: tool.name, args, status: "running", env: null, error: null, ms: null, time: clock(), events: [] }, ...r].slice(0, 200));
+    setRuns((r) => [{ id, tool: toolName, args, status: "running", env: null, error: null, ms: null, time: clock(), events: [] }, ...r].slice(0, 200));
     setActiveRunId(id);
-    setTab("result");
-    setPane("view");
+    if (showResult) { setTab("result"); setPane("view"); }
     try {
       const onProgress = (events) => setRuns((r) => r.map((x) => (x.id === id && x.status === "running" ? { ...x, events } : x)));
-      const env = await runToolJob(tool.name, args, { onProgress });
+      const env = await runToolJob(toolName, args, { onProgress });
       const status = env?.ok === false || (env?.problems?.length ?? 0) > 0 ? "problems" : "ok";
       setRuns((r) => r.map((x) => (x.id === id ? { ...x, env, status, ms: performance.now() - started } : x)));
+      return { id, env };
     } catch (err) {
       setRuns((r) => r.map((x) => (x.id === id ? { ...x, status: "error", error: err.message, ms: performance.now() - started } : x)));
+      return { id, error: err.message };
     }
-  }, [formValues]);
+  }, []);
+
+  const onRun = useCallback((tool) => {
+    const { args, errors } = argsFromValues(tool.input_schema, formValues[tool.name]);
+    if (Object.keys(errors).length) { setFormErrors((e) => ({ ...e, [tool.name]: errors })); return; }
+    return runWithArgs(tool.name, args);
+  }, [formValues, runWithArgs]);
+
+  const openTool = (name, args = {}) => {
+    const tool = tools?.find((t) => t.name === name);
+    if (!tool) return;
+    setFormValues((v) => ({ ...v, [name]: valuesFromArgs(tool.input_schema, args) }));
+    setFormErrors((e) => ({ ...e, [name]: {} }));
+    select({ kind: "tool", id: name });
+  };
 
   const activeRun = useMemo(() => runs.find((r) => r.id === activeRunId) ?? null, [runs, activeRunId]);
   const pluginNames = useMemo(() => new Set((plugins ?? []).map((p) => p.name)), [plugins]);
@@ -341,6 +356,7 @@ export default function Bench({ onNavigate }) {
                   onAskAi={openAi}
                 />
               )}
+              {tab === "splice" && <SpliceView engine={engine} tools={tools} onExecute={(name, args) => runWithArgs(name, args, false)} onOpenRun={(id) => { setActiveRunId(id); setTab("result"); setPane("view"); }} onOpenTool={openTool} onAskAi={openAi} />}
               {tab === "jobs" && <JobsView name={jobName} jobs={jobs} onSelectJob={selectJob} mode={mode} onAskAi={openAi} onJobChange={setActiveJob} />}
               {tab === "preflight" && (
                 <PreflightView
