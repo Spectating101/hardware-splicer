@@ -22,13 +22,23 @@ from . import salvage_fit
 Ask = Callable[[str], "str | dict"]
 
 
-def _feature_note(records: dict, donor: str, decl: dict) -> tuple[str, dict | None]:
+_FITS = {"hole": "the mate goes INTO this feature of the salvaged part (pin, screw, rod or shaft into a bore)",
+         "pin": "the mate goes INTO this feature of the salvaged part (pin, screw, rod or shaft into a bore)",
+         "shaft": "the mate goes OVER this feature of the salvaged part (coupler, pulley, bearing, sleeve or "
+                  "drilled plate over a shaft or rod); diameter_mm is the mate's bore",
+         "slot": "the mate slides along this slot of the salvaged part"}
+
+
+def _feature(records: dict, donor: str, decl: dict) -> tuple[str, dict | None, str | None]:
+    """(note, thread record or None, gauge kind) for a declared interface."""
     rec = (records.get(donor) or {}).get(decl.get("part_key")) or {}
     for variant in (rec.get("variants") or {"_": rec}).values():
         std = (variant.get("interfaces") or {}).get(decl.get("interface"))
         if std:
-            return std.get("notes") or std.get("note") or decl["interface"], std.get("fastener")
-    return decl.get("interface") or f"explicit {decl.get('kind')} at {decl.get('origin_mm')}", None
+            kind = next((g.get("kind") for g in std.get("gauges") or [] if isinstance(g, dict)), None)
+            return std.get("notes") or std.get("note") or decl["interface"], std.get("fastener"), kind
+    return (decl.get("interface") or f"explicit {decl.get('kind')} at {decl.get('origin_mm')}", None,
+            decl.get("kind"))
 
 
 def judge_items(machine: dict, records: dict | None = None) -> list[dict]:
@@ -43,13 +53,14 @@ def judge_items(machine: dict, records: dict | None = None) -> list[dict]:
             if not isinstance(decl, dict):
                 continue
             mate = bom.get(str(decl.get("mates_with")), {})
-            note, fastener = _feature_note(records, line.get("donor") or "", decl)
+            note, fastener, kind = _feature(records, line.get("donor") or "", decl)
             item = {"id": len(items) + 1, "salvaged_part": part, "salvaged_text": line.get("part") or line.get("item"),
                     "donor": line.get("donor"), "feature": decl.get("interface") or decl.get("kind"),
-                    "feature_note": note, "mate_part": decl.get("mates_with"),
+                    "feature_note": note, "fit": _FITS.get(str(kind), "unknown"), "mate_part": decl.get("mates_with"),
                     "mate_text": mate.get("part") or mate.get("item"),
                     "declared_mate_dims_mm": decl.get("mate") or {k: decl.get(k) for k in ("diameter_mm", "length_mm")}}
-            if fastener:
+            if fastener:  # the gauge is a placement pin there: show the reviewer the screw, not the pin
+                item.pop("declared_mate_dims_mm")
                 item["threaded_feature"] = fastener
                 item["declared_fastener"] = decl.get("fastener")
             items.append(item)
@@ -59,12 +70,25 @@ def judge_items(machine: dict, records: dict | None = None) -> list[dict]:
 def judge_prompt(title: str, items: list[dict]) -> str:
     return f"""You are an independent mechanical reviewer. A design for "{title}" declares that salvaged parts
 mate with other parts at the features below. For EACH item decide, from physical reality:
-(a) engages: does the named mate part actually engage that feature of the salvaged part in a plausible build
-(a screw goes into a tapped hole; a motor plate is bolted to a motor face; a linear rail does NOT go into an
-extrusion's end bore; a rod does not go into a frame)?
-(b) dims_real: are the declared mate dimensions that mate part's real dimensions? Exception: where an item has
-"threaded_feature", the declared dimensions are a placement pin by design; judge instead whether
-"declared_fastener" is the real thread of that feature and whether the mate is fastened with it.
+(a) engages: in a plausible build, does the named mate part (mate_text) hold, locate, fasten, drive or run on the
+salvaged part at that feature, in the way "fit" describes? A screw into a tapped hole, a dowel into a bore, a
+coupler or pulley over a shaft, a bearing or drilled plate on a rod, a motor plate bolted to a motor face: yes.
+A linear rail into an extrusion's end bore, a rod into a frame, or a loose washer or spacer that merely slides
+over a shaft or rod without holding anything: no. If mate_text is a kit, a whole donor or a list, engages is true
+only when it names the specific item that does this at this feature (e.g. "M3 x 8 screws (NEMA 17 face mounting)");
+a list that merely contains plausible parts with no stated role here does not engage.
+(b) dims_real: is the declared mate diameter consistent with that mate part? diameter_mm is the mate's diameter
+at the feature (its outside diameter when it goes into the feature, its bore when it goes over it). The fit check
+demands radial clearance, so for a nominal fit (a 5 mm coupler on a 5 mm shaft, an 8 mm rod in an 8 mm bearing)
+the declared value is a clearance stand-in up to 0.5 mm from nominal: accept it when the mate's real nominal
+size matches the feature's nominal size; a drilled or reamed hole's stated size is real. Object when the nominal
+sizes differ, or when the declared value has no relation to the mate (e.g. 2 mm declared for an M3 screw).
+length_mm is the length engaged inside the feature (not the part's overall length), required_clearance_mm is a
+minimum the check demands (not a measurement), and insertion_travel_mm is how far the mate moves along the axis
+while being assembled (a washer can slide 30 mm along a rod): do not object on those three unless impossible.
+Items with "threaded_feature" have no dimensions: there dims_real means "declared_fastener is that feature's real
+thread and the mate is fastened with it".
+Do not object only because you do not recognise a part number or vendor; judge the stated part as described.
 Answer ONLY a JSON list: [{{"id": n, "engages": true|false, "dims_real": true|false, "reason": "<one sentence>"}}].
 Items:
 {json.dumps(items, indent=1, ensure_ascii=False)}"""
@@ -111,7 +135,7 @@ def judge_design(design_dir: Path | str, ask: Ask) -> dict:
     return {"items": len(items), "objections": parse_verdicts(text, items), "usd": usd}
 
 
-def claude_ask(model: str = "claude-sonnet-5-5", budget_usd: float = 1.0, timeout_s: int = 600,
+def claude_ask(model: str = "claude-opus-5-5", budget_usd: float = 1.0, timeout_s: int = 600,
                env: dict | None = None) -> Ask:
     """Ask through ``claude -p`` with no tools. The caller supplies credentials in ``env`` (never read here)."""
     def ask(prompt: str) -> dict:

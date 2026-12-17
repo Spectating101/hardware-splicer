@@ -12,12 +12,12 @@ MACHINE = {
     "bom": [{"part_number": "MOTOR", "origin": "salvaged", "donor": "printer-3d-broken", "part": "Ender-3 X stepper"},
             {"part_number": "PLATE", "origin": "new", "part": "printed NEMA17 motor plate"},
             {"part_number": "RAIL", "origin": "new", "part": "MGN12H linear rail"},
-            {"part_number": "FRAME", "origin": "salvaged", "donor": "printer-3d-broken", "part": "Ender-3 2020 frame"}],
+            {"part_number": "ROD", "origin": "salvaged", "donor": "printer-3d-broken", "part": "Ender-3 8 mm rod"}],
     "salvage_interfaces": {
         "MOTOR": [{"part_key": "stepper_linear", "interface": "nema17.face_mount_m3", "mate": {"diameter_mm": 2},
                    "mates_with": "PLATE", "fastener": "M3"}],
-        "FRAME": [{"part_key": "aluminum_frame", "interface": "extrusion2020.center_bore",
-                   "mate": {"diameter_mm": 3}, "mates_with": "RAIL"}]},
+        "ROD": [{"part_key": "stepper_linear", "interface": "rod8.clearance_bore",
+                 "mate": {"diameter_mm": 8.5}, "mates_with": "RAIL"}]},
 }
 
 
@@ -25,20 +25,23 @@ def test_items_carry_the_parts_the_feature_note_and_the_thread():
     items = sj.judge_items(MACHINE)
     assert [i["mate_text"] for i in items] == ["printed NEMA17 motor plate", "MGN12H linear rail"]
     assert items[0]["threaded_feature"] == {"kind": "tapped", "thread": "M3"} and items[0]["declared_fastener"] == "M3"
-    assert "threaded_feature" not in items[1] and "clearance pin" in items[1]["feature_note"]
+    assert "declared_mate_dims_mm" not in items[0]  # the 2 mm placement pin is not shown as if it were the screw
+    assert "threaded_feature" not in items[1] and "clearance sleeve" in items[1]["feature_note"]
+    assert items[1]["declared_mate_dims_mm"] == {"diameter_mm": 8.5}
+    assert "OVER" in items[1]["fit"] and "INTO" in items[0]["fit"]
     assert "declared_fastener" in sj.judge_prompt("x", items)
 
 
 def test_objections_missing_verdicts_and_unreadable_replies_all_block(tmp_path):
     (tmp_path / "machine.json").write_text(json.dumps(MACHINE))
     reply = ('ok: [{"id": 1, "engages": true, "dims_real": true, "reason": "screwed on"},'
-             ' {"id": 2, "engages": false, "dims_real": true, "reason": "a rail does not enter an end bore"}]')
+             ' {"id": 2, "engages": false, "dims_real": true, "reason": "a rail does not ride a bare rod"}]')
     out = sj.judge_design(tmp_path, lambda p: {"text": reply, "usd": 0.01})
     assert out["items"] == 2 and out["usd"] == 0.01
-    assert out["objections"] == ["FRAME extrusion2020.center_bore <- RAIL: does not engage: "
-                                 "a rail does not enter an end bore"]
+    assert out["objections"] == ["ROD rod8.clearance_bore <- RAIL: does not engage: "
+                                 "a rail does not ride a bare rod"]
     partial = sj.judge_design(tmp_path, lambda p: '[{"id": 1, "engages": true, "dims_real": true}]')
-    assert partial["objections"] == ["salvage judge HOLD: no verdict for FRAME extrusion2020.center_bore"]
+    assert partial["objections"] == ["salvage judge HOLD: no verdict for ROD rod8.clearance_bore"]
     assert sj.judge_design(tmp_path, lambda p: "I think it is fine")["objections"][0].startswith("salvage judge HOLD")
     truthy = sj.judge_design(tmp_path, lambda p: '[{"id":1,"engages":"yes","dims_real":true},{"id":2,"engages":1,"dims_real":1}]')
     assert len(truthy["objections"]) == 2  # only a literal true passes an item
