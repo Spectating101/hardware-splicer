@@ -64,6 +64,19 @@ def config() -> dict[str, str]:
     return cfg
 
 
+def kicad10_cli(*mounts: Path) -> list[str]:
+    """Command prefix that runs KiCad 10's ``kicad-cli`` in its container, each path in ``mounts`` mounted at itself.
+
+    A board Copper routed is a KiCad 10 file; KiCad 9's kicad-cli cannot read it, so its fabrication files come from here."""
+    if not shutil.which("docker"):
+        raise CopperRouteError("docker is needed to run KiCad 10's container")
+    image = os.environ.get("HARDWARE_SPLICER_KICAD10_IMAGE", "kicad/kicad:10.0.8")
+    base = ["docker", "run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp"]
+    for m in sorted({str(Path(m).resolve()) for m in mounts}):
+        base += ["-v", f"{m}:{m}"]
+    return base + [image, "kicad-cli"]
+
+
 def route_with_copper(pcb: Path, out_dir: Path, *, ignore_nets: list[str] | None = None, pour_net: str | None = None,
                       timeout_s: int = 1200) -> dict[str, Any]:
     """Route ``pcb`` (copied, never touched); with ``pour_net`` that net is also poured, stitched, on both layers."""

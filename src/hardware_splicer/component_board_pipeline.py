@@ -15,7 +15,15 @@ Design JSON::
       "fields": {"MPN": "...", "LCSC": "C25804"}}],
      "nets": {"VIN": ["J1.1", "R1.1"]}, "unused": ["U1.7"], "power_flag_nets": ["VIN", "GND"],
      "board": {"outline_mm": [100, 100, 150, 140], "rules": {...}, "netclasses": [...], "gnd_net": "GND",
-               "net_currents_a": {"*VIN_12V": 5}}}
+               "net_currents_a": {"*VIN_12V": 5}},
+     "symbol_libs": {"My_Parts": "path/to/My_Parts.kicad_sym"}}
+
+``symbol_libs`` names the design's own symbol libraries, for parts KiCad's libraries lack; a ``lib_id`` then uses the
+name (``My_Parts:CN3791``). Paths are relative to the working directory.
+
+``board.pours`` ([{"net": "VBUS", "rect": [x0, y0, x1, y1], "layer": "F.Cu"}]) fills a rectangle with a net's copper,
+over the ground pour: the way to carry amperes into fine-pitch pads that a wide track cannot enter. A poured net's
+tracks are held to 0.3 mm. ``board.rules.hole_clearance`` overrides KiCad's 0.25 mm hole-to-copper rule.
 
 ``board.net_currents_a`` (amperes by net name or KiCad pattern) adds a net class per current, wide enough by IPC-2221 for a
 10 C rise, before routing; after routing the narrowest track on each of those nets is checked (``trace_capacity``).
@@ -31,6 +39,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 from dataclasses import replace
@@ -38,14 +47,17 @@ from pathlib import Path
 from typing import Any
 
 from . import kicad_component_board as kb
-from .routing_engine import resolve_kicad_python, route_pcb
+from .routing_engine import RoutingError, resolve_kicad_python, route_pcb
 
 HELPER = Path(__file__).resolve().parent / "_pcbnew_helpers" / "build_component_board.py"
 PLACER = Path(__file__).resolve().parent / "_pcbnew_helpers" / "place_free_footprints.py"
+POUR_TRACK_MM = 0.3
 DEFAULT_RULES = {"clearance": 0.15, "track": 0.2, "min_track": 0.2, "via_d": 0.6, "via_drill": 0.3, "edge_clearance": 0.3}
 
 
 def design_from_json(spec: dict[str, Any]) -> kb.Design:
+    for name, path in (spec.get("symbol_libs") or {}).items():
+        kb.register_symbol_library(name, path)
     parts = [kb.Part(ref=p["ref"], lib_id=p["lib_id"], value=str(p.get("value", "")), footprint=p.get("footprint", ""),
                      sch_xy=tuple(p.get("sch_xy") or (0, 0)), pcb_xy=tuple(p["pcb_xy"]) if p.get("pcb_xy") else None,
                      pcb_rot=float(p.get("pcb_rot", 0)), fields=dict(p.get("fields") or {}))
@@ -59,7 +71,7 @@ def _lib_tables(out: Path, design: kb.Design) -> None:
     syms = sorted({p.lib_id.split(":")[0] for p in design.parts} | {"power"})
     fps = sorted({p.footprint.split(":")[0] for p in design.parts if p.footprint})
     (out / "sym-lib-table").write_text("(sym_lib_table\n  (version 7)\n" + "".join(
-        f'  (lib (name "{n}")(type "KiCad")(uri "{kb.symbol_dir()}/{n}.kicad_sym")(options "")(descr ""))\n' for n in syms) + ")\n")
+        f'  (lib (name "{n}")(type "KiCad")(uri "{kb.library_path(n)}")(options "")(descr ""))\n' for n in syms) + ")\n")
     (out / "fp-lib-table").write_text("(fp_lib_table\n  (version 7)\n" + "".join(
         f'  (lib (name "{n}")(type "KiCad")(uri "{kb.footprint_dir()}/{n}.pretty")(options "")(descr ""))\n' for n in fps) + ")\n")
 
@@ -72,15 +84,48 @@ def _pcbnew(*args: str) -> str:
     return run.stdout
 
 
-def decoupling_report(board_path: Path, max_mm: float = 5.0) -> dict[str, Any] | None:
+_SUPPLY_PIN_NAME = re.compile(
+    r"^(?:[ADPI]?V(?:CC|DD|IN|OUT|BUS|BAT|SYS|REG|CORE|CAP|G)(?:_?(?:IN|OUT|IO|ANA|DIG|CORE|\d))?|V[+-]|BAT|3V3|3\.3V|5V|1V8|1\.8V)$",
+    re.I,
+)
+
+
+def _non_supply_ic_pads(design: kb.Design) -> set[tuple[str, str]]:
+    """IC pins whose schematic electrical type is signal/control (input, output, bidirectional, etc.), not supply,
+    unless the pin name itself explicitly names a supply/battery pin. Prevents control straps tied to a rail (such as
+    /SHDN, DIR, EN) or crystal/reset pins from triggering decoupling-capacitor distance warnings."""
+    skip: set[tuple[str, str]] = set()
+    for part in design.parts:
+        if not re.match(r"^(U|IC)\d", part.ref):
+            continue
+        try:
+            pins = kb.symbol_pins(kb.library_symbol(part.lib_id))
+        except (KeyError, FileNotFoundError):
+            continue
+        for pin in pins:
+            if pin.etype in ("power_in", "power_out", "passive", "unspecified"):
+                continue
+            if _SUPPLY_PIN_NAME.match(pin.name.strip()):
+                continue
+            skip.add((part.ref, str(pin.number)))
+    return skip
+
+
+def decoupling_report(board_path: Path, max_mm: float = 5.0, *, design: kb.Design | None = None) -> dict[str, Any] | None:
     """Nearest 1 uF-or-smaller capacitor to every IC supply pad (pcbnew). Over ``max_mm`` is HS's rule of thumb, not a
-    datasheet figure: makers ask for the capacitor 'as close as possible' to the pin."""
+    datasheet figure: makers ask for the capacitor 'as close as possible' to the pin. When ``design`` is given, signal
+    and control pins tied to a supply rail are excluded using the schematic symbol's pin types."""
     python = resolve_kicad_python() or "/usr/bin/python3"
     run = subprocess.run([python, str(HELPER.parent / "decoupling_report.py"), str(board_path), "--max-mm", str(max_mm)],
                          capture_output=True, text=True, timeout=300)
     if run.returncode != 0:
         return None
-    return json.loads(run.stdout)
+    report = json.loads(run.stdout)
+    if design is not None and report and "pads" in report:
+        skip = _non_supply_ic_pads(design)
+        if skip:
+            report["pads"] = [r for r in report["pads"] if (r["ic"], str(r["pad"])) not in skip]
+    return report
 
 
 def clear_silk_labels(board_path: Path, refs: tuple[str, ...] = ()) -> dict[str, Any] | None:
@@ -93,7 +138,8 @@ def clear_silk_labels(board_path: Path, refs: tuple[str, ...] = ()) -> dict[str,
     return json.loads(run.stdout)
 
 
-def _place_free(board_path: Path, locked: list[str], hints: dict[str, Any] | None) -> dict[str, Any]:
+def _place_free(board_path: Path, locked: list[str], hints: dict[str, Any] | None,
+                currents: dict[str, float] | None = None) -> dict[str, Any]:
     """Run the placer on the built board in place; the design's own positions are locked."""
     python = resolve_kicad_python() or "/usr/bin/python3"
     out = board_path.with_name("free_placed.kicad_pcb")
@@ -102,15 +148,20 @@ def _place_free(board_path: Path, locked: list[str], hints: dict[str, Any] | Non
         hints_path = board_path.with_name("placement_hints.json")
         hints_path.write_text(json.dumps(hints))
         argv += ["--hints", str(hints_path)]
+    if currents:
+        currents_path = board_path.with_name("placement_currents.json")
+        currents_path.write_text(json.dumps(currents))
+        argv += ["--currents", str(currents_path)]
     run = subprocess.run(argv, capture_output=True, text=True, timeout=900)
     if run.returncode != 0:
         raise RuntimeError(f"placer failed: {run.stderr[-1500:]}")
     report_path = Path(str(out) + ".placement.json")
     report = json.loads(report_path.read_text()) if report_path.is_file() else {}
     out.replace(board_path)
-    for tmp in (report_path, board_path.with_name("placement_hints.json")):
+    for tmp in (report_path, board_path.with_name("placement_hints.json"), board_path.with_name("placement_currents.json")):
         tmp.unlink(missing_ok=True)
-    return {"placed_by_hs": sorted(report.get("placed") or []), "decoupling": report.get("decoupling"), "locked": locked}
+    return {"placed_by_hs": sorted(report.get("placed") or []), "decoupling": report.get("decoupling"), "locked": locked,
+            "power_net_span_mm": report.get("power_net_span_mm") or {}}
 
 
 def _netname(readback: dict, plain: str) -> str:
@@ -145,7 +196,23 @@ def current_netclasses(board: dict[str, Any], rules: dict[str, Any]) -> list[dic
     taken = {p for nc in explicit for p in nc.get("patterns", [])}
     generated = trace_capacity.netclasses_for_currents(board.get("net_currents_a") or {}, min_track_mm=float(rules.get("track", 0.2)),
                                                        clearance_mm=max(0.2, float(rules.get("clearance", 0.15))))
+    poured = {str(p["net"]).lstrip("/") for p in board.get("pours") or []}
+    for nc in generated:  # a poured net's current is carried by the pour; its tracks only tie pads in, and a track as
+        if any(pat.lstrip("*/") in poured for pat in nc["patterns"]):  # wide as the current asks cannot enter fine pads
+            nc.update(track=min(float(nc["track"]), POUR_TRACK_MM), via_d=0.8, via_drill=0.4,
+                      basis=nc.get("basis", "") + f"; the net has a pour, so tracks are held to {POUR_TRACK_MM} mm")
     return explicit + [nc for nc in generated if not set(nc["patterns"]) & taken]
+
+
+def pour_zones(board: dict[str, Any], readback: dict) -> list[dict[str, Any]]:
+    """``board.pours`` ([{"net", "rect": [x0, y0, x1, y1], "layer"}]) as zones that win over the ground pour."""
+    zones = []
+    for n, pour in enumerate(board.get("pours") or []):
+        x0, y0, x1, y1 = pour["rect"]
+        zones.append({"net": _netname(readback, str(pour["net"]).lstrip("/")), "layer": pour.get("layer", "F.Cu"),
+                      "polygon": [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "priority": 2, "clearance": 0.25,
+                      "solid_pads": True, "name": f"{pour['net']} pour {n + 1}"})
+    return zones
 
 
 def _trace_current(pcb: Path | str, board: dict[str, Any]) -> dict[str, Any] | None:
@@ -153,7 +220,50 @@ def _trace_current(pcb: Path | str, board: dict[str, Any]) -> dict[str, Any] | N
         return None
     from . import trace_capacity
 
-    return trace_capacity.check_routed(Path(pcb), board["net_currents_a"])
+    report = trace_capacity.check_routed(Path(pcb), board["net_currents_a"])
+    poured = {str(p["net"]).lstrip("/") for p in board.get("pours") or []}
+    widths = trace_capacity.pour_widths(Path(pcb)) if poured else None
+    report["pours"] = widths
+    for finding in report["findings"]:  # a poured net's tracks only tie pads in: judge the pour, when it can be measured
+        net = str(finding.get("net", ""))
+        if net.lstrip("/") not in poured:
+            continue
+        amps = float(next(a for pat, a in board["net_currents_a"].items() if pat.lstrip("*/") == net.lstrip("/")))
+        width = ((widths or {}).get(net) or {}).get("pour_min_mm")
+        if width is None:
+            finding["message"] += (" The net has a pour, which could not be measured"
+                                   + (" (shapely is not installed)." if widths is None else " (it joins fewer than two current-carrying parts)."))
+            continue
+        rise = trace_capacity.temperature_rise(amps, width, report["copper_um"], True)
+        if rise <= report["max_rise_c"]:
+            finding["severity"] = "info"
+            finding["message"] = (f"{net}: carried by a pour whose narrowest width between the parts on the current path is "
+                                  f"{width:g} mm ({rise:.0f} C rise at {amps:g} A); its 0.3 mm tracks only tie pads in. The last "
+                                  f"{trace_capacity.ENTRY_MM:g} mm into each pad is not judged.")
+        else:
+            need = trace_capacity.width_for_current(amps, report["max_rise_c"], report["copper_um"])
+            finding.update(rule="pour_too_narrow_for_current",
+                           message=f"{net}: the pour narrows to {width:g} mm between the parts on the current path, which would "
+                                   f"rise {rise:.0f} C at {amps:g} A; at least {need:.2f} mm keeps it under {report['max_rise_c']:g} C.")
+    return report
+
+
+def stitch_avoid_for_pours(pours: list[dict[str, Any]], gnd_net: str, *, via_d: float = 0.6) -> list[list[tuple[float, float]]]:
+    """Expanded polygons around non-ground pours so ground stitching vias neither cut necks into power pours nor sit
+    unconnected on a pour's layer."""
+    avoid: list[list[tuple[float, float]]] = []
+    for z in pours:
+        if z.get("net") == gnd_net:
+            continue
+        poly = z.get("polygon") or []
+        if not poly:
+            continue
+        pad = via_d / 2 + float(z.get("clearance", 0.25)) + 0.1
+        xs = [float(p[0]) for p in poly]
+        ys = [float(p[1]) for p in poly]
+        x0, x1, y0, y1 = min(xs) - pad, max(xs) + pad, min(ys) - pad, max(ys) + pad
+        avoid.append([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    return avoid
 
 
 def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any], *, route_timeout_s: int = 600,
@@ -166,25 +276,36 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
         design = replace(design, parts=[replace(p, pcb_xy=centre) if p.pcb_xy is None else p for p in design.parts])
     spec = kb.pcb_spec(design, readback, outline_mm=outline, rules=rules, netclasses=current_netclasses(board, rules))
     gnd = _netname(readback, board.get("gnd_net", "GND")) if board.get("gnd_net", "GND") else None
+    pours = pour_zones(board, readback)
     if gnd:
         x0, y0, x1, y1 = outline
         poly = [(x0 + 0.4, y0 + 0.4), (x1 - 0.4, y0 + 0.4), (x1 - 0.4, y1 - 0.4), (x0 + 0.4, y1 - 0.4)]
-        spec["stitch"] = {"net": gnd, "pitch": 4.0, "d": 0.6, "drill": 0.3, "avoid": []}
+        spec["stitch"] = {"net": gnd, "pitch": 4.0, "d": 0.6, "drill": 0.3, "avoid": stitch_avoid_for_pours(pours, gnd)}
         spec["zones"] = [{"net": gnd, "layer": layer, "polygon": poly, "priority": 1, "clearance": 0.3, "solid_pads": True,
                           "name": f"GND {layer}"} for layer in ("F.Cu", "B.Cu")]
+    spec["zones"] = list(spec.get("zones") or []) + pours
     spec_path = out / "pcb_spec.json"
     spec_path.write_text(json.dumps(spec, indent=1))
     placed = out / "placed.kicad_pcb"
     _pcbnew(str(spec_path), str(placed))
-    placement = _place_free(placed, [p.ref for p in design.parts if p.ref not in free], board.get("placement_hints")) if free else None
+    placement = _place_free(placed, [p.ref for p in design.parts if p.ref not in free], board.get("placement_hints"),
+                            board.get("net_currents_a")) if free else None
     routed_path = out / "routed.kicad_pcb"
     pcb = out / f"{design.name}.kicad_pcb"
     attempts = []
+    routed, problems, drc, labels, router_error = None, [], None, None, None
     # FreeRouting differs between runs: on HS-BUS-A 5 of 14 attempts came back DRC-clean (2026-11-27), so keep the first
     # clean result of up to six
     for _ in range(max(1, route_attempts)):
-        routed = route_pcb(placed.read_text(), timeout_s=route_timeout_s, max_passes=20,
-                           project_text=placed.with_suffix(".kicad_pro").read_text())
+        try:
+            routed = route_pcb(placed.read_text(), timeout_s=route_timeout_s, max_passes=20,
+                               project_text=placed.with_suffix(".kicad_pro").read_text())
+        except RoutingError as exc:
+            # A timeout or a crash. Another FreeRouting run on the same placement is no more likely to finish (the
+            # 65-part I2C expander Pmod timed out twice at 600 s, 2026-12-13), so hand the placement to the next router.
+            router_error = f"FreeRouting: {exc}"
+            problems = problems + [router_error]
+            break
         routed_path.write_text(routed.text)
         _pcbnew("--finish", str(spec_path), str(routed_path), str(pcb))
         labels = clear_silk_labels(pcb)
@@ -194,7 +315,7 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
         attempts.append(len(problems))
         if not problems:
             break
-    routing_stats, krt = routed.stats, None
+    routing_stats, krt = (routed.stats if routed is not None else None), None
     if problems:
         # Every FreeRouting attempt left errors: KiCadRoutingTools (MIT) next, with the board's net-class widths passed
         # explicitly (its autorouter caps power nets at 0.3 mm). Its board goes through the same finish, label and DRC steps,
@@ -232,21 +353,30 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
         tmp.unlink(missing_ok=True)
     if copper and copper.get("complete"):
         return {"ok": True, "stage": "pcb", "pcb": copper["routed_board"], "kicad_format": "KiCad 10", "router": copper["router"],
-                "placement": placement, "route_attempts": attempts, "freerouting_board": str(pcb),
+                "placement": placement, "route_attempts": attempts, "router_error": router_error, "freerouting_board": str(pcb),
                 "drc": {"errors": copper["drc_errors"], "unconnected": copper["drc_unconnected"], "warnings": copper["drc_warnings"]},
                 "problems": [], "copper": {k: v for k, v in copper.items() if k not in ("rounds", "elegance")},
                 "trace_current": _trace_current(copper["routed_board"], board),
                 "note": (f"FreeRouting left DRC errors in all {len(attempts)} attempts; Copper routed the same placement clean. "
                          "Its board is KiCad 10: export fabrication files with a KiCad 10 kicad-cli.")}
-    decoupling = decoupling_report(pcb)
+    if drc is None:
+        # no router produced a board to judge
+        return {"ok": False, "stage": "pcb", "pcb": None, "routing": None, "placement": placement, "krt": krt,
+                "copper": copper, "route_attempts": attempts, "router_error": router_error, "problems": problems,
+                "note": "No router finished this placement: FreeRouting stopped, and KiCadRoutingTools and Copper did not "
+                        "produce a DRC-clean board."}
+    decoupling = decoupling_report(pcb, design=design)
     far = [r for r in (decoupling or {}).get("pads", []) if r["over_limit"]]
     trace_current = _trace_current(pcb, board)
     return {"ok": not problems, "stage": "pcb", "pcb": str(pcb), "routing": routing_stats, "placement": placement,
             "krt": krt, "copper": copper, "decoupling": decoupling, "trace_current": trace_current, "silk_labels": labels,
             "trace_current_warnings": [f["message"] for f in (trace_current or {}).get("findings", []) if f["severity"] == "warning"],
+            # HS's rule of thumb, as with decoupling: a current-carrying node spread over more than 10 mm is a long loop
+            "power_loop_warnings": [f"{net}: its pads are spread over {span} mm; keep a current-carrying node's parts together"
+                                    for net, span in ((placement or {}).get("power_net_span_mm") or {}).items() if span > 10],
             "decoupling_warnings": [f"{r['ic']} pad {r['pad']} ({r['net']}): nearest capacitor {r['nearest_cap']} is {r['distance_mm']} mm away"
                                     for r in far],
-            "route_attempts": attempts,
+            "route_attempts": attempts, "router_error": router_error,
             "drc": {g: {"errors": drc[g]["errors"], "warnings": drc[g]["warnings"]} for g in ("violations", "unconnected_items", "schematic_parity")},
             "drc_warnings": [f"{i['type']}: {'; '.join(w for w in i['where'] if w)}" for g in ("violations",) for i in drc[g]["items"]
                              if i["severity"] == "warning"],
@@ -255,35 +385,40 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
                     "attempt's DRC error count."}
 
 
-def fab_stage(design: kb.Design, out: Path, models_dir: str | None = None) -> dict[str, Any]:
-    pcb, sch = out / f"{design.name}.kicad_pcb", out / f"{design.name}.kicad_sch"
+def fab_stage(design: kb.Design, out: Path, models_dir: str | None = None, *, pcb: Path | None = None,
+              pcb_cli: list[str] | None = None) -> dict[str, Any]:
+    """Fabrication files for the board that passed DRC: ``pcb`` (default ``<out>/<name>.kicad_pcb``), exported with
+    ``pcb_cli`` (default the local KiCad 9 kicad-cli). The schematic exports always use the local kicad-cli."""
+    out = Path(out).resolve()
+    pcb, sch = Path(pcb).resolve() if pcb else out / f"{design.name}.kicad_pcb", out / f"{design.name}.kicad_sch"
     fab = out / "fab"
     if fab.exists():
         shutil.rmtree(fab)
     gerbers = fab / "gerbers"
     gerbers.mkdir(parents=True)
 
-    def cli(*args: str) -> None:
-        run = subprocess.run([kb.kicad_cli(), *args], capture_output=True, text=True, timeout=600)
+    def cli(*args: str, board: bool = False) -> None:
+        cmd = [*(pcb_cli if board and pcb_cli else [kb.kicad_cli()]), *args]
+        run = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
         if run.returncode != 0:
             raise RuntimeError(f"kicad-cli {' '.join(args[:3])} failed: {run.stderr[-800:]}")
 
     cli("pcb", "export", "gerbers", "--layers", "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts",
-        "--subtract-soldermask", "-o", str(gerbers) + "/", str(pcb))
-    cli("pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th", "-o", str(gerbers) + "/", str(pcb))
+        "--subtract-soldermask", "-o", str(gerbers) + "/", str(pcb), board=True)
+    cli("pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th", "-o", str(gerbers) + "/", str(pcb), board=True)
     shutil.make_archive(str(fab / f"{design.name}_gerbers"), "zip", gerbers)
     cli("pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both", "--exclude-fp-th",
-        "-o", str(fab / f"{design.name}_pos.csv"), str(pcb))
+        "-o", str(fab / f"{design.name}_pos.csv"), str(pcb), board=True)
     cli("sch", "export", "bom", "--fields", "Reference,Value,Footprint,MPN,LCSC,${QUANTITY}",
         "--labels", "Refs,Value,Footprint,MPN,LCSC,Qty", "--group-by", "Value,Footprint,MPN,LCSC",
         "-o", str(fab / f"{design.name}_bom.csv"), str(sch))
     cli("sch", "export", "pdf", "-o", str(fab / f"{design.name}_schematic.pdf"), str(sch))
     models = models_dir or os.environ.get("KICAD9_3DMODEL_DIR")
     render = fab / f"{design.name}_iso.png"
-    cli("pcb", "render", *(["-D", f"KICAD9_3DMODEL_DIR={models}"] if models else []), "--output", str(render), "--quality", "high",
-        "--rotate", "'-40,0,-25'", "--perspective", "--width", "1600", "--height", "1000", str(pcb))
+    cli("pcb", "render", *(["-D", f"KICAD9_3DMODEL_DIR={models}"] if models and not pcb_cli else []), "--output", str(render),
+        "--quality", "high", "--rotate", "'-40,0,-25'", "--perspective", "--width", "1600", "--height", "1000", str(pcb), board=True)
     zip_path = fab / f"{design.name}_gerbers.zip"
-    return {"ok": True, "stage": "fab", "files": sorted(str(p.relative_to(out)) for p in fab.rglob("*") if p.is_file()),
+    return {"ok": True, "stage": "fab", "pcb": str(pcb), "files": sorted(str(p.relative_to(out)) for p in fab.rglob("*") if p.is_file()),
             "gerbers_zip_sha256": hashlib.sha256(zip_path.read_bytes()).hexdigest(), "render": str(render), "problems": []}
 
 
@@ -299,6 +434,12 @@ def run(spec: dict[str, Any], out: Path, *, stages: tuple[str, ...] = ("schemati
     result["stages"]["pcb"] = pcb
     if not pcb["ok"] or "fab" not in stages:
         return {**result, "ok": pcb["ok"], "problems": pcb["problems"]}
-    fab = fab_stage(design, out)
+    if pcb.get("kicad_format") == "KiCad 10":
+        # Copper's board passed DRC, not the KiCad 9 board FreeRouting left behind: export that one, with KiCad 10
+        from .copper_route import kicad10_cli
+        board = Path(pcb["pcb"]).resolve()
+        fab = fab_stage(design, out, pcb=board, pcb_cli=kicad10_cli(Path(out), board.parent))
+    else:
+        fab = fab_stage(design, out)
     result["stages"]["fab"] = fab
     return {**result, "ok": True, "problems": []}

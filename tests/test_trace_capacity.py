@@ -45,3 +45,24 @@ def test_the_toolbelt_reports_the_hottest_track():
 
     env = tb.call("hs_trace_current", {"pcb": str(BUS_A), "net_currents_a": {"*VIN_12V": 5.0}})
     assert env["ok"] and "/VIN_12V" in env["summary"]
+
+
+def _dumbbell(tmp_path, neck_mm: float):
+    """Two 6 x 6 mm copper areas joined by a neck, each holding the two pads of a part."""
+    h = neck_mm / 2
+    outline = [(0, 0), (6, 0), (6, 3 - h), (16, 3 - h), (16, 0), (22, 0), (22, 6), (16, 6), (16, 3 + h), (6, 3 + h), (6, 6), (0, 6)]
+    pts = " ".join(f"(xy {x} {y})" for x, y in outline)
+    pad = lambda n, y: f'(pad "{n}" smd rect (at 0 {y}) (size 1 1) (layers "F.Cu") (net 1 "/VBUS"))'
+    part = lambda ref, x: f'(footprint "X" (layer "F.Cu") (at {x} 3) (property "Reference" "{ref}") {pad(1, -1)} {pad(2, 1)})'
+    lone = '(footprint "X" (layer "F.Cu") (at 11 3) (property "Reference" "C1") (pad "1" smd rect (at 0 0) (size 1 1) (layers "F.Cu") (net 1 "/VBUS")))'
+    board = tmp_path / "b.kicad_pcb"
+    board.write_text(f'(kicad_pcb (net 0 "") (net 1 "/VBUS") {part("Q1", 3)} {part("Q2", 19)} {lone} '
+                     f'(zone (net 1) (net_name "/VBUS") (layer "F.Cu") (filled_polygon (layer "F.Cu") (pts {pts}))))')
+    return board
+
+
+def test_a_pour_is_measured_at_its_neck_between_the_parts_that_carry_the_current(tmp_path):
+    pytest.importorskip("shapely")
+    row = tc.pour_widths(_dumbbell(tmp_path, 2.0))["/VBUS"]
+    assert row["pour_min_mm"] == pytest.approx(2.0, abs=0.1) and row["pads_joined"] == 4  # C1's single pad is not held
+    assert tc.pour_widths(_dumbbell(tmp_path, 0.6))["/VBUS"]["pour_min_mm"] == pytest.approx(0.6, abs=0.1)
