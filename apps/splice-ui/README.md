@@ -12,6 +12,32 @@ make splice-ui-serve
 
 Open http://127.0.0.1:8787 — API and built UI on one origin.
 
+### Installed operator release (one port)
+
+Build the wheel once on a packaging machine with Node and Python 3.12+:
+
+```bash
+make ui-package
+python -m pip wheel --no-deps -w dist .
+```
+
+Distribute the wheel together with the matching source archive from
+`scripts/package_headless_backend.sh HEAD`. The archive supplies the registered
+projects, scenes and other checkout-backed evidence; the wheel supplies the
+Python runtime and compiled interface. Extract the archive, then install and
+launch in a dedicated environment:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install /path/to/hardware_splicer-1.1.0-py3-none-any.whl
+.venv/bin/hs-serve --repo-root /path/to/extracted-source --ui --host 127.0.0.1 --port 8787
+```
+
+Open http://127.0.0.1:8787. Check `/health` for `ui.served: true` and
+`ui.source: packaged`. Node is not needed on the installed operator machine.
+Native engineering jobs still require their documented tools and optional Python
+extras. This is a trusted local operator interface, not a public multi-user service.
+
 ### Dev (hot reload)
 
 Terminal 1 — API:
@@ -70,7 +96,7 @@ A practical acceptance check is to open a project, select a component, choose a 
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `VITE_API_BASE` | `/api` (dev) · `""` (prod build) | API prefix; empty = same origin |
-| `HARDWARE_SPLICER_SERVE_UI` | off | When `1`, `hs-serve` / uvicorn serves `apps/splice-ui/dist` at `/` |
+| `HARDWARE_SPLICER_SERVE_UI` | auto for `hs-serve` | When `1`, require a built UI; packaged assets take precedence over checkout assets |
 
 Production: `make splice-ui-build` then `HARDWARE_SPLICER_SERVE_UI=1 hs-serve`, or serve `dist/` behind the same origin as the API.
 
