@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import Callable
 
@@ -109,11 +110,30 @@ Items:
 {json.dumps(items, indent=1, ensure_ascii=False)}"""
 
 
+def _json_list(text: str):
+    """The first JSON list in a reply, skipping bracketed notes before it (e.g. "[note: answered by a fallback]");
+    raises ValueError when there is none."""
+    start = text.find("[")
+    while start != -1:
+        end = text.rfind("]")
+        while end > start:
+            try:
+                value = json.loads(text[start:end + 1])
+            except ValueError:
+                end = text.rfind("]", start, end)
+                continue
+            if isinstance(value, list):
+                return value
+            break
+        start = text.find("[", start + 1)
+    raise ValueError("no JSON list in the reply")
+
+
 def parse_verdicts(text: str, items: list[dict]) -> list[str]:
     """Objections from the reply; an item with no clear verdict is an objection too."""
     by_id = {i["id"]: i for i in items}
     try:
-        verdicts = json.loads(text[text.index("["): text.rindex("]") + 1])
+        verdicts = _json_list(text)
     except ValueError:
         return ["salvage judge HOLD: the reply had no readable verdict list"]
     seen, objections = set(), []
@@ -189,7 +209,7 @@ Donor catalogue (part key -> rating ranges):
 def parse_necessity(text: str, salvaged: list[str], bought: list[str] | None = None) -> list[str]:
     bought = bought or []
     try:
-        verdicts = json.loads(text[text.index("["): text.rindex("]") + 1])
+        verdicts = _json_list(text)
     except ValueError:
         return ["salvage judge HOLD: the necessity reply had no readable verdict list"]
     seen, objections = set(), []
@@ -213,11 +233,12 @@ def _ask(ask: Ask, prompt: str) -> tuple[str, float]:
     return (reply.get("text", ""), float(reply.get("usd") or 0)) if isinstance(reply, dict) else (str(reply), 0.0)
 
 
-def judge_design(design_dir: Path | str, ask: Ask, *, necessity: bool = True) -> dict:
+def judge_design(design_dir: Path | str, ask: Ask, *, necessity: bool = True, mates_per_prompt: int = 0) -> dict:
     """{"items", "objections", "usd"}; any failure to judge is itself an objection (HOLD), never a pass.
 
     Reviews the declared mates and, with ``necessity``, whether each salvaged line does a job the brief needs
-    (the job's brief.md beside design/).
+    (the job's brief.md beside design/). ``mates_per_prompt`` > 0 sends the mates in groups of that size, for a
+    judge whose input is cut on long prompts (the Gemini web app).
     """
     try:
         machine = json.loads((Path(design_dir) / "machine.json").read_text())
@@ -229,9 +250,11 @@ def judge_design(design_dir: Path | str, ask: Ask, *, necessity: bool = True) ->
     title = str(machine.get("title") or machine.get("name") or "machine")
     objections, usd, count = [], 0.0, len(items)
     try:
-        if items:
-            text, cost = _ask(ask, judge_prompt(title, items))
-            objections += parse_verdicts(text, items)
+        size = mates_per_prompt if mates_per_prompt > 0 else max(len(items), 1)
+        for start in range(0, len(items), size):
+            group = items[start:start + size]
+            text, cost = _ask(ask, judge_prompt(title, group))
+            objections += parse_verdicts(text, group)
             usd += cost
         if necessity:
             prompt, salvaged, bought = necessity_prompt(title, brief or "", machine)
@@ -251,6 +274,40 @@ def judge_design(design_dir: Path | str, ask: Ask, *, necessity: bool = True) ->
         return {"items": count, "objections": objections + [f"salvage judge HOLD: the judge did not answer ({exc})"],
                 "usd": usd}
     return {"items": count, "objections": objections, "usd": usd}
+
+
+GEMINI_MAX_PROMPT_CHARS = 40_000  # the 47.5K calibration prompt came back answered for under half its items
+
+
+def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", timeout_s: int = 1200,
+               argon: str | None = None, env: dict | None = None) -> Ask:
+    """Ask Gemini through the Gemini web app (argon.py, free web quota). ``argon`` is the path to argon.py
+    (default $HARDWARE_SPLICER_ARGON, else ~/.local/share/argon/argon.py). A prompt over
+    GEMINI_MAX_PROMPT_CHARS is refused rather than sent, since a cut prompt leaves items without a verdict."""
+    path = argon or os.environ.get("HARDWARE_SPLICER_ARGON") or str(Path.home() / ".local/share/argon/argon.py")
+
+    def ask(prompt: str) -> dict:
+        if len(prompt) > GEMINI_MAX_PROMPT_CHARS:
+            raise RuntimeError(f"prompt of {len(prompt)} characters is over the Gemini limit of "
+                               f"{GEMINI_MAX_PROMPT_CHARS}; send fewer mates per prompt")
+        cmd = [sys.executable, path, "--model", model, "--thinking", thinking, "--timeout", str(timeout_s), "-q"]
+        if account:
+            cmd += ["--account", account]
+        proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 600,
+                              env=env if env is not None else dict(os.environ))
+        if proc.returncode != 0:
+            raise RuntimeError(f"argon exited {proc.returncode}: {(proc.stderr or proc.stdout or '')[-300:]}")
+        return {"text": proc.stdout, "usd": 0.0}
+    return ask
+
+
+def judge_ask(spec: str, env: dict | None = None) -> tuple[Ask, int]:
+    """(ask, mates_per_prompt) for a --judge-model value: "gemini-neon" / "gemini-hydrogen" (optionally
+    ":<account>") go to the Gemini web app 6 mates at a time; anything else is a Claude model id."""
+    if spec.startswith("gemini-"):
+        model, _, account = spec[len("gemini-"):].partition(":")
+        return gemini_ask(model, account, env=env), 6
+    return claude_ask(spec, env=env), 0
 
 
 def claude_ask(model: str = "claude-opus-5-5", budget_usd: float = 1.0, timeout_s: int = 600,
