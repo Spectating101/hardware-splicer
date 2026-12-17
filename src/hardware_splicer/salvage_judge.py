@@ -121,28 +121,55 @@ def parse_verdicts(text: str, items: list[dict]) -> list[str]:
 NECESSITY_MARK = "SALVAGE NECESSITY REVIEW"
 
 
-def necessity_prompt(title: str, brief: str, machine: dict) -> tuple[str, list[str]]:
-    """The prompt asking whether each salvaged line does a job the design needs, and the part numbers asked about."""
+def _catalogue_summary() -> list[dict]:
+    from .salvage_spec import load_catalogue
+
+    return [{"id": d.get("id"), "name": d.get("name"),
+             "provides": {p.get("key"): p.get("params") for p in d.get("provides") or [] if isinstance(p, dict)}}
+            for d in load_catalogue().get("devices") or [] if isinstance(d, dict) and "always" not in (d.get("skip_if") or [])]
+
+
+def necessity_prompt(title: str, brief: str, machine: dict, catalogue: list[dict] | None = None) -> tuple[str, list[str], list[str]]:
+    """The prompt asking whether each salvaged line is needed and each bought line's no-donor reason holds.
+
+    Returns (prompt, salvaged part numbers, bought part numbers whose reason is asked about).
+    """
     lines = [b for b in machine.get("bom", []) if isinstance(b, dict)]
     salvaged = [str(b.get("part_number")) for b in lines if str(b.get("origin", "")).lower() == "salvaged"]
+    bought = [str(b.get("part_number")) for b in lines
+              if str(b.get("origin", "")).lower() != "salvaged" and str(b.get("why_not_salvaged") or "").strip()]
     bom = [{"part_number": b.get("part_number"), "origin": b.get("origin"), "donor": b.get("donor"),
-            "part": str(b.get("part") or b.get("item") or "")[:400]} for b in lines]
+            "part": str(b.get("part") or b.get("item") or "")[:400],
+            **({"why_not_salvaged": str(b.get("why_not_salvaged"))[:400]} if b.get("why_not_salvaged") else {})}
+           for b in lines]
+    if catalogue is None:
+        catalogue = _catalogue_summary() if bought else []
     return f"""{NECESSITY_MARK}. You are an independent engineer reviewing a design for "{title}".
-The project prefers salvaged parts, and its rules count each donor device toward a 50% salvaged share, which
-tempts designers to add salvaged parts the machine does not need. For EACH salvaged part number listed below,
-decide "needed": true when it does a job this brief requires (or directly supports one) that no other part of the
-design already does; false when it duplicates another part's job (e.g. a further power supply for a rail another
-supply already provides, a second pump or camera with no distinct duty), adds a function the brief does not ask
-for, or appears added only to count a donor. Judge necessity only, not quality or cost.
-Answer ONLY a JSON list: [{{"part_number": "...", "needed": true|false, "reason": "<one sentence>"}}].
+The project salvages first: it uses a part from a donor device when a donor can do the job, buys otherwise, and
+adds nothing the brief does not need. Judge two things.
+1. For EACH salvaged part number listed below, "needed": true when it does a job this brief requires (or directly
+supports one) that no other part of the design already does; false when it duplicates another part's job (e.g. a
+further power supply for a rail another supply already provides, a second pump or camera with no distinct duty),
+adds a function the brief does not ask for, or appears added only to count a donor.
+2. For EACH bought part number listed below, "reason_holds": true when its why_not_salvaged reason is true and
+sufficient (no catalogued donor below can do that job within its ratings, or using one would be unsafe or
+impractical for a stated reason); false when a catalogued donor could plainly do the job and the reason is vague,
+wrong or only about convenience.
+Judge only these questions, not quality or cost.
+Answer ONLY a JSON list with one entry per listed part number:
+[{{"part_number": "...", "needed": true|false, "reason": "<one sentence>"}}, {{"part_number": "...", "reason_holds": true|false, "reason": "<one sentence>"}}].
 Brief:
 {brief[:6000]}
 Whole parts list:
 {json.dumps(bom, indent=1, ensure_ascii=False)}
-Salvaged part numbers to judge: {json.dumps(salvaged)}""", salvaged
+Salvaged part numbers to judge for need: {json.dumps(salvaged)}
+Bought part numbers whose why_not_salvaged to judge: {json.dumps(bought)}
+Donor catalogue (part key -> rating ranges):
+{json.dumps(catalogue, ensure_ascii=False)}""", salvaged, bought
 
 
-def parse_necessity(text: str, salvaged: list[str]) -> list[str]:
+def parse_necessity(text: str, salvaged: list[str], bought: list[str] | None = None) -> list[str]:
+    bought = bought or []
     try:
         verdicts = json.loads(text[text.index("["): text.rindex("]") + 1])
     except ValueError:
@@ -150,12 +177,14 @@ def parse_necessity(text: str, salvaged: list[str]) -> list[str]:
     seen, objections = set(), []
     for v in verdicts if isinstance(verdicts, list) else []:
         part = str(v.get("part_number")) if isinstance(v, dict) else None
-        if part not in salvaged or part in seen:
+        if part in seen or (part not in salvaged and part not in bought):
             continue
         seen.add(part)
-        if v.get("needed") is not True:
+        if part in salvaged and v.get("needed") is not True:
             objections.append(f"{part}: not needed: {str(v.get('reason') or '').strip()}")
-    objections += [f"salvage judge HOLD: no necessity verdict for {p}" for p in salvaged if p not in seen]
+        elif part in bought and part not in salvaged and v.get("reason_holds") is not True:
+            objections.append(f"{part}: bought, but a donor could do it: {str(v.get('reason') or '').strip()}")
+    objections += [f"salvage judge HOLD: no necessity verdict for {p}" for p in salvaged + bought if p not in seen]
     return objections
 
 
@@ -185,12 +214,12 @@ def judge_design(design_dir: Path | str, ask: Ask, *, necessity: bool = True) ->
             objections += parse_verdicts(text, items)
             usd += cost
         if necessity:
-            prompt, salvaged = necessity_prompt(title, brief, machine)
-            if salvaged:
-                count += len(salvaged)
+            prompt, salvaged, bought = necessity_prompt(title, brief, machine)
+            if salvaged or bought:
+                count += len(salvaged) + len(bought)
                 text, cost = _ask(ask, prompt)
-                objections += [f"salvage padding: {o}" if not o.startswith("salvage judge HOLD") else o
-                               for o in parse_necessity(text, salvaged)]
+                objections += [f"salvage first: {o}" if not o.startswith("salvage judge HOLD") else o
+                               for o in parse_necessity(text, salvaged, bought)]
                 usd += cost
     except Exception as exc:  # noqa: BLE001 - any judge failure must block, whatever raised it
         return {"items": count, "objections": objections + [f"salvage judge HOLD: the judge did not answer ({exc})"],

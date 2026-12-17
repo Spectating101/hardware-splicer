@@ -64,13 +64,25 @@ def test_the_necessity_review_blocks_padding_and_sees_the_brief(tmp_path):
                     ' {"part_number": "ROD", "needed": false, "reason": "the rail already guides X"}]')
         return '[{"id": 1, "engages": true, "dims_real": true}, {"id": 2, "engages": true, "dims_real": true}]'
     out = sj.judge_design(tmp_path / "design", ask)
-    assert out["items"] == 4 and out["objections"] == ["salvage padding: ROD: not needed: the rail already guides X"]
+    assert out["items"] == 4 and out["objections"] == ["salvage first: ROD: not needed: the rail already guides X"]
     necessity = next(p for p in prompts if p.startswith(sj.NECESSITY_MARK))
     assert "two-axis plotter" in necessity and '["MOTOR", "ROD"]' in necessity and "PLATE" in necessity
     # a part left without a verdict, or a verdict that is not literally true, blocks
     assert sj.parse_necessity('[{"part_number": "MOTOR", "needed": "yes"}]', ["MOTOR", "ROD"]) == [
         "MOTOR: not needed: ", "salvage judge HOLD: no necessity verdict for ROD"]
     assert sj.parse_necessity("looks lean", ["MOTOR"])[0].startswith("salvage judge HOLD")
+
+
+def test_a_bought_part_s_no_donor_reason_is_reviewed_against_the_catalogue():
+    machine = {"bom": [{"part_number": "FAN", "origin": "new", "part": "120 mm 12 V fan",
+                        "why_not_salvaged": "new fans are quieter"},
+                       {"part_number": "FUSE", "origin": "new", "part": "3 A fuse"}]}
+    prompt, salvaged, bought = sj.necessity_prompt("x", "cool the box", machine,
+                                                   catalogue=[{"id": "server-rack-fans", "provides": {"cooling_blower": {}}}])
+    assert salvaged == [] and bought == ["FAN"] and "server-rack-fans" in prompt and "quieter" in prompt
+    assert sj.parse_necessity('[{"part_number": "FAN", "reason_holds": false, "reason": "a server fan does it"}]',
+                              salvaged, bought) == ["FAN: bought, but a donor could do it: a server fan does it"]
+    assert sj.parse_necessity('[{"part_number": "FAN", "reason_holds": true}]', salvaged, bought) == []
 
 
 def test_a_design_with_no_declared_mates_is_not_sent(tmp_path):
