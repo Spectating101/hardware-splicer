@@ -851,7 +851,7 @@ export default function App() {
             onLibrary={openLibrary} />}
 
           {[VIEWS.newProject, VIEWS.library].includes(view) && <div className="library-page">
-            <NewProject key={view} initialEntry={newEntry} initialPartsDraft={view === VIEWS.newProject ? newPartsDraft : null} online={health?.ok} busy={creatingDigital}
+            <NewProject key={view} initialEntry={view === VIEWS.library ? "reference" : newEntry} initialPartsDraft={view === VIEWS.newProject ? newPartsDraft : null} online={health?.ok} busy={creatingDigital}
               onStartStudy={startDigitalProject} onComplete={completeIntake} onCancel={cancelIntake}
               donorFixtures={donorFixtures} visionCapabilities={visionCapabilities} llmPolicy={health?.llm_policy}
               onBuild={startBuild} building={spliceJob.active} buildError={spliceJob.error} stageLabel={spliceJob.stageLabel} />

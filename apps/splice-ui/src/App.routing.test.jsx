@@ -266,6 +266,11 @@ describe("App URL routing", () => {
     render(<App />);
     expect(await screen.findByTestId("new-project")).toBeInTheDocument();
     cleanup();
+    window.history.replaceState(null, "", "/library");
+    render(<App />);
+    expect(await screen.findByRole("button", { name: "Start from a reference study" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "Choose a design to study" })).toBeInTheDocument();
+    cleanup();
     window.history.replaceState(null, "", "/advanced/interface-lab");
     render(<App />);
     expect(await screen.findByTestId("interface-lab")).toBeInTheDocument();
