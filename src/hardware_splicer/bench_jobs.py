@@ -152,6 +152,7 @@ def job(name: str, root: Path | None = None) -> dict[str, Any]:
         **_summary(d),
         "sections": sections,
         "report": report,
+        "salvage_review": last.get("judge"),
         "tally": {k: t for k, v in report.items() if (t := _tally(v)) is not None},
         "rounds_detail": [{"round": r.get("round"), "at": r.get("at"), "ok": bool(r.get("ok")),
                            "suite": _suite_state(r.get("suite"), suite_fingerprint(d / "acceptance.py")),

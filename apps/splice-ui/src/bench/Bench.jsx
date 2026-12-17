@@ -112,7 +112,8 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
       const [t, p, s, m, j, b, ai] = res;
       if (j.status === "fulfilled") {
         setJobs(j.value.jobs);
-        const first = j.value.jobs[0]?.name ?? null;
+        const requested = new URLSearchParams(window.location.search).get("job");
+        const first = j.value.jobs.find((row) => row.name === requested)?.name ?? j.value.jobs[0]?.name ?? null;
         setJobName((n) => n ?? first);
         if (first) setSelection((sel) => sel ?? { kind: "job", id: first });
       } else setJobs([]);

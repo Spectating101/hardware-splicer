@@ -52,7 +52,7 @@ export function buildJobDossierHtml(job, { partsDriftPct = 0, contingencyPct = 0
       marketCell = tags.join(" · ");
     }
     return `<tr>
-      <td>${esc(l.part)}</td>
+      <td>${esc(l.part)}${l.origin ? `<br>${esc(l.origin)}${l.donor ? ` · ${esc(l.donor)}` : ""}${l.provides ? ` / ${esc(l.provides)}` : ""}` : ""}${l.why_not_salvaged ? `<br>Purchase reason: ${esc(l.why_not_salvaged)}` : ""}</td>
       <td>${esc(l.maker)}</td>
       <td class="mono">${esc(l.part_number)}</td>
       <td>${where}</td>
@@ -79,6 +79,7 @@ export function buildJobDossierHtml(job, { partsDriftPct = 0, contingencyPct = 0
   const statusText = job?.ok
     ? (job?.rechecked ? `Passed in simulation (round ${job.rounds}, re-checked)` : `Passed in simulation (round ${job.rounds})`)
     : `Failing (${job?.failures ?? 0} open)`;
+  const reviewNote = job?.salvage_review ? `<p class="note">Independent salvage review: ${esc(job.salvage_review.items ?? "unknown")} items; ${Array.isArray(job.salvage_review.objections) ? job.salvage_review.objections.length : "unknown"} recorded objections. Model review, not physical inspection.</p>` : "";
   const suiteAgeNote = job?.verdict_suite === "older"
     ? `<p class="note">Acceptance note: this verdict predates the current acceptance suite; the design has not been re-run against newer checks.</p>`
     : "";
@@ -129,7 +130,7 @@ export function buildJobDossierHtml(job, { partsDriftPct = 0, contingencyPct = 0
     <div><dt>Parts total</dt><dd>${ntd(adjParts || baseParts)}</dd></div>
     <div><dt>Kit files</dt><dd>${(job?.kit || []).length} files</dd></div>
   </dl>
-  ${suiteAgeNote}
+  ${suiteAgeNote}${reviewNote}
   ${whatIfNote}
   ${tallyRows ? `<h2>Scenario tallies</h2><table><thead><tr><th>Suite section</th><th class="num">Passed</th></tr></thead><tbody>${tallyRows}</tbody></table>` : ""}
   <h2>${reportHeading}</h2>
