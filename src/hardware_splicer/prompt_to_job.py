@@ -326,8 +326,9 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
     if "mcad_enclosure" in scope["domains"]:
         d = c["max_dims_mm"]["value"]
         lines.append(
-            f"{idx}. **Enclosure & Fit:** Closed dimensions <= {d[0]:g} x {d[1]:g} x {d[2]:g} mm, wall >= 1.5 mm, "
-            f"mass <= {c['max_mass_g']['value']:g} g. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts."
+            f"{idx}. **Enclosure & Fit:** In `machine.json` `enclosure`: `closed_dimensions_mm` "
+            f"`{{\"w\", \"d\", \"h\"}}` within {d[0]:g} x {d[1]:g} x {d[2]:g} mm, `min_wall_thickness_mm` >= 1.5, "
+            f"`total_mass_g` <= {c['max_mass_g']['value']:g}. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts."
         )
         idx += 1
     if "clamshell_hinge" in scope["domains"]:
@@ -556,11 +557,13 @@ def run(design_dir: Path) -> dict[str, Any]:
         wall = float(enc.get("min_wall_thickness_mm") or 0)
         mass = float(enc.get("total_mass_g") or (report.get("bom") or {{}}).get("total_mass_g") or 0)
         if len(dims) != 3 or any(a > b for a, b in zip(dims, lim_dims)) or min(dims) <= 0:
-            failures.append(f"enclosure: dimensions {{dims}} exceed limit {{lim_dims}} mm")
+            failures.append(f"enclosure.closed_dimensions_mm: {{dims or 'missing'}}; give w, d and h in mm, "
+                            f"within {{lim_dims}} mm")
         if wall < 1.5:
-            failures.append(f"enclosure: min wall {{wall}} mm < 1.5 mm")
+            failures.append(f"enclosure.min_wall_thickness_mm: {{wall or 'missing'}}; at least 1.5 mm")
         if mass <= 0 or mass > float(c["max_mass_g"]["value"]):
-            failures.append(f"enclosure: mass {{mass}} g exceeds {{c['max_mass_g']['value']}} g limit")
+            failures.append(f"enclosure.total_mass_g: {{mass or 'missing'}}; must be above 0 and at most "
+                            f"{{c['max_mass_g']['value']}} g")
         cad_rep = buildability_gate.audit_cad(design_dir)
         if not cad_rep.get("assemblies"):
             failures.append("enclosure: missing *assembly*.step artifact (cannot verify 0-overlap / 0-loose fit vacuously)")

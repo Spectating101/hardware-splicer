@@ -333,3 +333,19 @@ def test_a_generated_suite_refuses_a_free_part_from_a_donor_hs_does_not_know(tmp
     mj["bom"][-1]["unit_price_ntd"] = -500
     (design / "machine.json").write_text(json.dumps(mj))
     assert any("negative price" in f for f in ptj._run_acc(job / "acceptance.py", design)[1]["failures"])
+
+
+def test_a_generated_suite_names_the_enclosure_fields_it_reads(tmp_path: Path):
+    # 18 Dec 2026: a held-out designer, told only "min wall 0.0 mm < 1.5 mm", wrote the wall under 15 guessed keys.
+    job = tmp_path / "dryer"
+    assert ptj.scaffold_job("A tea drying cabinet, 12 V, no more than 60 W, inside 500 x 400 x 350 mm, under 8,000 g, "
+                            "budget NT$8,000.", job, verify_mutants=False)["ok"] is True
+    brief = (job / "brief.md").read_text()
+    assert all(k in brief for k in ("closed_dimensions_mm", "min_wall_thickness_mm", "total_mass_g"))
+    design = tmp_path / "bare-design"
+    design.mkdir()
+    (design / "machine.json").write_text(json.dumps({"enclosure": {"min_wall": 3}}))
+    _, out = ptj._run_acc(job / "acceptance.py", design)
+    named = [f for f in out["failures"] if f.startswith("enclosure.")]
+    assert {f.split(":")[0] for f in named} == {"enclosure.closed_dimensions_mm", "enclosure.min_wall_thickness_mm",
+                                                "enclosure.total_mass_g"}, out["failures"]
