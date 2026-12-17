@@ -250,3 +250,11 @@ export async function judgeAgentDesign({ job = null, job_dir = null, model = "so
     signal,
   });
 }
+
+export async function forkAgentJob(job, signal) {
+  if (isStaticSnapshot()) throw new Error("A local engine is required");
+  return getJsonRaw(`${API_BASE}/v1/bench/agent/fork-job`, {method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({job}),signal});
+}
+export async function listAgentRuns(signal) {
+  return getJsonRaw(`${API_BASE}/v1/bench/agent/runs`, {signal});
+}

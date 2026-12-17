@@ -161,3 +161,56 @@ def test_ai_status_and_assist_endpoints(monkeypatch):
     assert "5.1k Rd" in body["answer"]
     assert body["provider"] == "claude_cli"
     assert "not simulated" in body["claim_boundary"]
+
+
+def test_fork_recorded_job_and_recover_isolated_agent_run(tmp_path, monkeypatch):
+    import threading
+    import time
+    from hardware_splicer import machine_agent_loop, machine_loop, buildability_gate
+    root = tmp_path / "repo"
+    source = root / "projects/make-it-work/arm"
+    (source / "design").mkdir(parents=True)
+    (source / "brief.md").write_text("# Job: arm")
+    (source / "acceptance.py").write_text("# trusted suite")
+    (source / "design/machine.json").write_text("original")
+    (source / "loop_log.jsonl").write_text("original receipt")
+    monkeypatch.setattr(bench_api, "repo_root", lambda: root)
+    monkeypatch.setattr(bench_api, "state_dir", lambda: tmp_path / "state")
+    started, release = threading.Event(), threading.Event()
+    monkeypatch.setattr(machine_loop, "agy_designer", lambda **kw: None)
+    monkeypatch.setattr(machine_agent_loop, "claude_api_judge", lambda **kw: None)
+    def run(job, designer, **kw):
+        started.set()
+        assert release.wait(5)
+        (job / "design").mkdir()
+        kw["on_turn"]({"turn": 1, "kind": "submission", "ok": False, "failures": 1, "grouped": ["missing evidence"]})
+        return {"ok": False, "summary": "candidate not passing"}
+    monkeypatch.setattr(machine_agent_loop, "run_agent_loop", run)
+    monkeypatch.setattr(buildability_gate, "audit_design", lambda p: {"ok": False, "problems": ["missing evidence"]})
+    c = _client()
+    assert c.post("/v1/bench/agent/fork-job", json={"job":"missing"}).status_code == 404
+    fork = c.post("/v1/bench/agent/fork-job", json={"job":"arm"}).json()
+    target = Path(fork["job_dir"])
+    assert target.parent == tmp_path / "state/agent-jobs"
+    assert sorted(p.name for p in target.iterdir()) == ["acceptance.py", "brief.md"]
+    assert (target / "acceptance.py").read_bytes() == (source / "acceptance.py").read_bytes()
+    assert c.post("/v1/bench/agent/run", json={"job_dir":str(source)}).status_code == 400
+    try:
+        response = c.post("/v1/bench/agent/run", json={"job_dir":str(target)})
+        assert response.status_code == 200
+        run_id = response.json()["id"]
+        assert started.wait(3)
+        assert c.post("/v1/bench/agent/run", json={"job_dir":str(target)}).status_code == 409
+        assert c.get("/v1/bench/agent/runs").json()["runs"][0]["id"] == run_id
+    finally:
+        release.set()
+    for _ in range(100):
+        result = c.get(f"/v1/bench/agent/runs/{run_id}").json()
+        if result["state"] != "running":
+            break
+        time.sleep(.02)
+    assert result["state"] == "done" and result["result"]["ok"] is False
+    assert result["turns"][0]["grouped"] == ["missing evidence"]
+    assert result["buildability_gate"]["ok"] is False
+    assert (source / "design/machine.json").read_text() == "original"
+    assert (source / "loop_log.jsonl").read_text() == "original receipt"

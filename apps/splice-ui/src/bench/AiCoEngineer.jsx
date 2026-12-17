@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { askBenchAi, auditBenchJob, judgeAgentDesign, launchAgentRun, pollAgentRun, scaffoldAgentJob } from "./benchApi.js";
+import { askBenchAi, auditBenchJob, forkAgentJob, listAgentRuns, judgeAgentDesign, launchAgentRun, pollAgentRun, scaffoldAgentJob } from "./benchApi.js";
 import { buildContextPrompt, scopeHardwareBrief } from "./aiBriefEngine.js";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
@@ -30,6 +30,23 @@ export function AiCoEngineer({
   const [scaffold, setScaffold] = useState(null);
   const [agentRun, setAgentRun] = useState(null);
   const [agentErr, setAgentErr] = useState(null);
+  const [recentRuns, setRecentRuns] = useState([]);
+  useEffect(() => {
+    if (!open || engine !== "connected") return;
+    const ctl = new AbortController();
+    listAgentRuns(ctl.signal).then(b => setRecentRuns(b.runs || [])).catch(()=>{});
+    return () => ctl.abort();
+  }, [open, engine, agentRun?.id, agentRun?.state]);
+  const recoverRun = async (id) => {
+    setAgentErr(null);
+    try { setAgentRun(await pollAgentRun(id)); } catch(err) { setAgentErr(err.message); }
+  };
+  const forkCurrent = async () => {
+    if (!activeJob?.name) return;
+    setBusy(true); setAgentErr(null); setScaffold(null);
+    try { setScaffold(await forkAgentJob(activeJob.name)); } catch(err) { setAgentErr(err.message); }
+    finally { setBusy(false); }
+  };
 
   useEffect(() => {
     if (!seed) return;
@@ -252,7 +269,7 @@ export function AiCoEngineer({
 
         <div className="wb-ai-actions">
           {engineConnected && (
-            <button type="button" className="wb-btn is-primary" disabled={busy || !question.trim()} onClick={runScaffold}>
+            <button type="button" className="wb-btn is-primary" disabled={busy || agentRun?.state === "running" || !question.trim()} onClick={runScaffold}>
               {busy ? "Working…" : "Build Job & Suite"}
             </button>
           )}
@@ -266,6 +283,11 @@ export function AiCoEngineer({
           </button>
         </div>
 
+        {engineConnected && activeJob?.name && <div className="wb-ai-actions">
+          <button type="button" className="wb-btn" disabled={busy || agentRun?.state === "running"} onClick={forkCurrent}>Prepare independent trial from brief</button>
+          <p className="wb-note">Copies the brief and suite only. Recorded design stays unchanged.</p>
+        </div>}
+        {recentRuns.length > 0 && <label className="wb-ai-label"><span>Recover server run</span><select value={agentRun?.id || ""} onChange={e=>{if(e.target.value) recoverRun(e.target.value);}}><option value="">Choose run</option>{recentRuns.map(r=><option key={r.id} value={r.id}>{r.id} · {r.state} · {r.job_dir.split("/").at(-1)}</option>)}</select><small>Available while this server process is running.</small></label>}
         {agentErr && (
           <div className="wb-ai-reply is-error"><p>{agentErr}</p></div>
         )}
@@ -291,12 +313,13 @@ export function AiCoEngineer({
         {scaffold && (
           <div className={`wb-ai-reply${scaffold.ok ? "" : " is-error"}`}>
             <div className="wb-ai-reply-meta mono">
-              Prompt-to-Job · {scaffold.slug} · mutants {scaffold.mutation_check?.caught}/{scaffold.mutation_check?.total} caught
+              {scaffold.source_job ? `Independent trial · ${scaffold.source_job}` : `Prompt-to-Job · ${scaffold.slug} · mutants ${scaffold.mutation_check?.caught}/${scaffold.mutation_check?.total} caught`}
             </div>
             <p className="wb-note">
               Domains: <strong>{(scaffold.domains || []).join(", ")}</strong><br />
               Folder: <code className="mono">{scaffold.job_dir}</code>
             </p>
+            {scaffold.source_job && <p className="wb-note">{scaffold.claim_boundary} The agent loop is not the original independent salvage-judge run; its result is a candidate, not a release verdict.</p>}
             {liveAvailable && scaffold.ok && (
               <div className="wb-ai-actions" style={{ marginTop: 8 }}>
                 <button
@@ -321,11 +344,14 @@ export function AiCoEngineer({
             </div>
             {agentRun.error && <p>{agentRun.error}</p>}
             {agentRun.result?.summary && <p><strong>{agentRun.result.summary}</strong></p>}
+            {agentRun.state === "done" && <p className="wb-note">Acceptance: {agentRun.result?.ok ? "pass" : "not passing"} · Buildability gate: {agentRun.buildability_gate ? agentRun.buildability_gate.ok ? "pass" : "FAIL" : "not recorded"}. Candidate only; physical and independent salvage review not established.</p>}
+            {agentRun.buildability_gate?.problems?.length > 0 && <ul className="wb-ai-checklist">{agentRun.buildability_gate.problems.map((p,i)=><li key={i}>{p}</li>)}</ul>}
             {(agentRun.turns || []).length > 0 && (
               <ul className="wb-ai-checklist">
                 {agentRun.turns.map((t, idx) => (
                   <li key={idx}>
                     Turn {t.turn} ({t.kind}): {t.requests ? JSON.stringify(t.requests) : (t.ok ? "PASS" : `${t.failures ?? "?"} failures`)}
+                    {t.grouped?.length > 0 && <ul>{t.grouped.map((g,i)=><li key={i}>{g}</li>)}</ul>}
                   </li>
                 ))}
               </ul>

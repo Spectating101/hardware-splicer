@@ -7,6 +7,7 @@ so ("not recorded"), and the run's own ``not_checked`` list travels with it.
 from __future__ import annotations
 
 import json
+import shutil
 import threading
 import time
 import uuid
@@ -21,7 +22,7 @@ from .arm_kinematics import read_kinematics
 from .board_geometry import read_board
 from .integrations import llm_text_client
 from .machine_story import build_story
-from .state_paths import repo_root
+from .state_paths import repo_root, state_dir
 
 RENDER_FILES = {"top": "HS_BUS_A_TOP.png", "iso": "HS_BUS_A_ISO.png"}
 ARM_MODELS = {
@@ -502,6 +503,30 @@ def create_bench_router() -> APIRouter:
             verify_mutants=bool((payload or {}).get("verify_mutants", True)),
         )
 
+    @router.post("/agent/fork-job")
+    def fork_agent_job(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Copy the trusted brief and suite only, never mutate a recorded job."""
+        name = str(payload.get("job") or "").strip()
+        try:
+            source = bench_jobs._job_dir(name, repo_root())
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Unknown recorded job") from exc
+        files = [source / n for n in ("brief.md", "acceptance.py")]
+        if not all(p.is_file() and not p.is_symlink() for p in files):
+            raise HTTPException(status_code=409, detail="Recorded job has no regular brief and acceptance suite")
+        root = (state_dir() / "agent-jobs").resolve()
+        root.mkdir(parents=True, exist_ok=True)
+        target = root / f"{source.name}-{uuid.uuid4().hex[:12]}"
+        target.mkdir()
+        try:
+            for file in files:
+                shutil.copy2(file, target / file.name)
+        except OSError:
+            shutil.rmtree(target)
+            raise
+        return {"ok": True, "job_dir": str(target), "slug": target.name, "source_job": name,
+                "claim_boundary": "Fresh trial from copied brief and suite; no design or prior verdict copied."}
+
     @router.post("/agent/run")
     def post_agent_run(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         """Launch an asynchronous tool-using machine_agent_loop build on a scaffolded job."""
@@ -512,10 +537,9 @@ def create_bench_router() -> APIRouter:
             raise HTTPException(status_code=400, detail="job_dir is required")
         job_dir = Path(job_dir_raw).resolve()
         cache_root = (Path.home() / ".cache" / "hs-agent-jobs").resolve()
-        try:
-            job_dir.relative_to(cache_root)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail="job_dir must live under ~/.cache/hs-agent-jobs") from exc
+        trial_root = (state_dir() / "agent-jobs").resolve()
+        if not any(job_dir.parent == root for root in (cache_root, trial_root)):
+            raise HTTPException(status_code=400, detail="job_dir must be an isolated agent job")
         if not (job_dir / "brief.md").is_file() or not (job_dir / "acceptance.py").is_file():
             raise HTTPException(status_code=404, detail="job_dir missing brief.md or acceptance.py")
 
@@ -542,6 +566,8 @@ def create_bench_router() -> APIRouter:
             "error": None,
         }
         with _agent_lock:
+            if any(r["job_dir"] == str(job_dir) and r["state"] == "running" for r in _agent_runs.values()):
+                raise HTTPException(status_code=409, detail="An agent run is already active for this job")
             _agent_runs[run_id] = state
 
         def _worker() -> None:
@@ -633,6 +659,12 @@ def create_bench_router() -> APIRouter:
             "answer": answer,
             "claim_boundary": "Independent AI adversarial review — findings must be verified against datasheets, tools, or bench tests.",
         }
+
+    @router.get("/agent/runs")
+    def list_agent_runs() -> dict[str, Any]:
+        with _agent_lock:
+            return {"runs": [{"id": r["id"], "state": r["state"], "job_dir": r["job_dir"], "model": r["model"]}
+                             for r in reversed(list(_agent_runs.values()))]}
 
     @router.get("/agent/runs/{run_id}")
     def get_agent_run(run_id: str) -> dict[str, Any]:
