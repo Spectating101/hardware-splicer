@@ -37,6 +37,8 @@ POST = (430.0, 0.0, 40.0)
 TOL_MM, TOL_DEG = 0.5, 1.0
 GRIP_S = 0.25
 CYCLE_S = 90.0
+# Friction and stepper resonance are not simulated, so the simulated cycle must leave this much of the client's 90 s.
+CYCLE_MARGIN = 0.05
 RUN_AT = 0.5
 SIM_S = 120.0
 STEP_S = 0.01
@@ -182,8 +184,9 @@ def replay(arm: dict, joints: dict, run: dict) -> tuple[list[str], dict]:
     missing = [k + 1 for k in range(6) if k not in out_of.values()]
     if missing:
         fails.append(f"parts {missing} never reach their output nests")
-    elif last_place is not None and last_place - RUN_AT > CYCLE_S:
-        fails.append(f"the last part is placed {last_place - RUN_AT:.1f} s after RUN, over {CYCLE_S:g} s")
+    elif last_place is not None and last_place - RUN_AT > CYCLE_S * (1 - CYCLE_MARGIN):
+        fails.append(f"the last part is placed {last_place - RUN_AT:.1f} s after RUN, over {CYCLE_S * (1 - CYCLE_MARGIN):g} s "
+                     f"(the client's {CYCLE_S:g} s less a {CYCLE_MARGIN:.0%} margin for unsimulated friction and resonance)")
     return fails, {"cycle_s": round(last_place - RUN_AT, 1) if last_place else None,
                    "column_clearance_mm": round(worst, 1), "peak_deg_s": {j: round(v, 1) for j, v in peaks.items()},
                    "accel_deg_s2": {j: round(v) for j, v in accs.items()}}

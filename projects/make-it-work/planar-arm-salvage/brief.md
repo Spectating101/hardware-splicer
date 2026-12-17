@@ -30,7 +30,8 @@ along the tool; the tool's heading is θ1 + θ2 + θ3. The base axis is at (0, 0
   90°). Move input 1 to output 1, input 2 to output 2, and so on.
 - A column of the client's machine stands at (430, 0), radius 40 mm. No part of the arm (each link as a strip of the
   width you give, the tool as a strip of its width) may come within it, ever, including while homing.
-- Cycle: all six parts moved within 90 s of the `RUN` command.
+- Cycle: all six parts moved within 90 s of the `RUN` command. Friction and stepper resonance are not simulated, so
+  the simulated cycle must finish within 85.5 s (5% margin).
 - Repeatability at the grip point: at most ±0.1 mm, from each joint's step resolution and its reducer's repeatability
   (from the maker).
 - At power-up the arm is wherever it was left: the test starts it from two poses, (θ1, θ2, θ3) = (-80°, 90°, 0°)
@@ -53,7 +54,7 @@ joints every 10 ms, using your link lengths, and follows each part:
 - the gripper closes only with the grip point within 0.5 mm of a nest holding a part and the tool heading within 1°
   of that nest's; it opens only over an empty output nest, heading within 1° of 90°;
 - no joint moves within 0.25 s of the gripper changing;
-- every part ends in its output nest, all within 90 s of `RUN`, from both start poses;
+- every part ends in its output nest, all within 85.5 s of `RUN` (90 s less the 5% margin), from both start poses;
 - no link or the tool ever comes within the column;
 - every joint stays inside its range;
 - no joint turns faster than its `max_deg_s` or speeds up faster than its `accel_deg_s2` (allowing 30%).
