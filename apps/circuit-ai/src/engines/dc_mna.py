@@ -159,22 +159,41 @@ def _solve_dc_python(netlist: CircuitNetlist, ground: Node = "0") -> DCSolution:
 import os
 
 
-def solve_dc(netlist: CircuitNetlist, ground: Node = "0") -> DCSolution:
-    """Solve DC circuit.
+# Conservative opt-in crossover from the 2026-12-18 Optiplex sweep.
+# Not a universal hardware threshold. Keep the default Python backend.
+AUTO_RUST_MIN_NODES = 128
 
-    Backend selection via `CIRCUIT_AI_DC_BACKEND` env var:
-    - `python` (default): pure-Python MNA
-    - `rust`: Rust `cdylib` via ctypes (if available)
+
+def solve_dc_with_backend(netlist: CircuitNetlist, ground: Node = "0", *,
+                          backend: str | None = None) -> tuple[DCSolution, str]:
+    """Return the result and the backend actually used.
+
+    auto: choose native for larger, ordinary grounded linear networks only.
+    Unavailable native library falls back; a native calculation failure does not.
+    rust_strict: require the native backend, for experiments and parity checks.
+    rust: preserve the legacy fallback behavior.
     """
-
-    backend = (os.getenv("CIRCUIT_AI_DC_BACKEND") or "python").strip().lower()
-    if backend == "rust":
+    selected = (backend if backend is not None else os.getenv("CIRCUIT_AI_DC_BACKEND") or "python").strip().lower()
+    if selected == "auto":
+        if ground != "0" or len(netlist.all_nodes()) - 1 < AUTO_RUST_MIN_NODES:
+            return _solve_dc_python(netlist, ground=ground), "python"
+        from src.engines.rust_dc import solve_dc_rust, RustLibraryUnavailable
+        try:
+            return solve_dc_rust(netlist, ground=ground), "rust"
+        except RustLibraryUnavailable:
+            return _solve_dc_python(netlist, ground=ground), "python"
+    if selected == "rust_strict":
+        from src.engines.rust_dc import solve_dc_rust
+        return solve_dc_rust(netlist, ground=ground), "rust"
+    if selected == "rust":
         try:
             from src.engines.rust_dc import solve_dc_rust
-
-            return solve_dc_rust(netlist, ground=ground)
+            return solve_dc_rust(netlist, ground=ground), "rust"
         except Exception:
-            # Fall back to Python backend if Rust isn't available.
-            return _solve_dc_python(netlist, ground=ground)
+            return _solve_dc_python(netlist, ground=ground), "python"
+    return _solve_dc_python(netlist, ground=ground), "python"
 
-    return _solve_dc_python(netlist, ground=ground)
+
+def solve_dc(netlist: CircuitNetlist, ground: Node = "0") -> DCSolution:
+    """Solve DC. Set CIRCUIT_AI_DC_BACKEND=auto to opt in to size-aware dispatch."""
+    return solve_dc_with_backend(netlist, ground=ground)[0]

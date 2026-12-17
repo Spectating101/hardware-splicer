@@ -22,6 +22,10 @@ class RustBackendError(RuntimeError):
     pass
 
 
+class RustLibraryUnavailable(RustBackendError):
+    """Native library cannot be loaded; distinct from a failed calculation."""
+
+
 class _CResistor(ctypes.Structure):
     _fields_ = [("n1", ctypes.c_uint32), ("n2", ctypes.c_uint32), ("ohms", ctypes.c_double)]
 
@@ -44,22 +48,32 @@ def _default_lib_paths() -> List[Path]:
     return candidates
 
 
+def _open_library(path: Path) -> ctypes.CDLL:
+    try:
+        return ctypes.CDLL(str(path))
+    except OSError as exc:
+        raise RustLibraryUnavailable(f"Cannot load native DC library: {path}") from exc
+
+
 def _load_lib() -> ctypes.CDLL:
     override = os.getenv("CIRCUIT_AI_RUST_DC_LIB")
     if override:
         lib_path = Path(override)
         if not lib_path.exists():
-            raise RustBackendError(f"CIRCUIT_AI_RUST_DC_LIB not found: {lib_path}")
-        lib = ctypes.CDLL(str(lib_path))
+            raise RustLibraryUnavailable(f"CIRCUIT_AI_RUST_DC_LIB not found: {lib_path}")
+        lib = _open_library(lib_path)
     else:
         for path in _default_lib_paths():
             if path.exists():
-                lib = ctypes.CDLL(str(path))
+                lib = _open_library(path)
                 break
         else:
-            raise RustBackendError("Rust DC library not found; build `rust_physics` or set CIRCUIT_AI_RUST_DC_LIB")
+            raise RustLibraryUnavailable("Rust DC library not found; build `rust_physics` or set CIRCUIT_AI_RUST_DC_LIB")
 
-    fn = lib.circuit_ai_solve_dc
+    try:
+        fn = lib.circuit_ai_solve_dc
+    except AttributeError as exc:
+        raise RustLibraryUnavailable("Native DC library lacks required ABI symbol.") from exc
     fn.argtypes = [
         ctypes.c_uint32,
         ctypes.c_uint32,

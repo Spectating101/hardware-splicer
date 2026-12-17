@@ -1,0 +1,81 @@
+{
+  "reference": "ngspice DC operating point",
+  "tolerance": {
+    "relative": 1e-07,
+    "absolute": 1e-07
+  },
+  "cases": [
+    {
+      "nodes": 8,
+      "case": 0,
+      "auto_backend": "python",
+      "max_abs_error": 5.329070518200751e-15
+    },
+    {
+      "nodes": 8,
+      "case": 1,
+      "auto_backend": "python",
+      "max_abs_error": 2.6645352591003757e-15
+    },
+    {
+      "nodes": 8,
+      "case": 2,
+      "auto_backend": "python",
+      "max_abs_error": 1.7763568394002505e-15
+    },
+    {
+      "nodes": 32,
+      "case": 0,
+      "auto_backend": "python",
+      "max_abs_error": 6.217248937900877e-15
+    },
+    {
+      "nodes": 32,
+      "case": 1,
+      "auto_backend": "python",
+      "max_abs_error": 1.7763568394002505e-15
+    },
+    {
+      "nodes": 32,
+      "case": 2,
+      "auto_backend": "python",
+      "max_abs_error": 8.881784197001252e-16
+    },
+    {
+      "nodes": 128,
+      "case": 0,
+      "auto_backend": "rust",
+      "max_abs_error": 1.7763568394002505e-15
+    },
+    {
+      "nodes": 128,
+      "case": 1,
+      "auto_backend": "rust",
+      "max_abs_error": 1.7763568394002505e-15
+    },
+    {
+      "nodes": 128,
+      "case": 2,
+      "auto_backend": "rust",
+      "max_abs_error": 1.7763568394002505e-15
+    },
+    {
+      "nodes": 256,
+      "case": 0,
+      "auto_backend": "rust",
+      "max_abs_error": 6.661338147750939e-15
+    },
+    {
+      "nodes": 256,
+      "case": 1,
+      "auto_backend": "rust",
+      "max_abs_error": 3.3306690738754696e-16
+    },
+    {
+      "nodes": 256,
+      "case": 2,
+      "auto_backend": "rust",
+      "max_abs_error": 3.1086244689504383e-15
+    }
+  ]
+}
