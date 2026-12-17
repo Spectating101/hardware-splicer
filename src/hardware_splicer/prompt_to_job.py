@@ -262,10 +262,12 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
     lines.append("## Verifiable Requirements (checked by `acceptance.py`)")
     idx = 1
     if "budget_ntd" in c:
-        lines.append(f"{idx}. **Budget:** Total BOM cost <= NT${c['budget_ntd']['value']:,.0f} ({c['budget_ntd']['source']}).")
+        lines.append(f"{idx}. **Budget:** Total BOM cost <= NT${c['budget_ntd']['value']:,.0f} ({c['budget_ntd']['source']}). "
+                     "Salvage build time (2 h per donor device stripped, 0.5 h per salvaged line first-tested) is reported.")
         idx += 1
     if "budget_usd" in c:
-        lines.append(f"{idx}. **Budget:** Total BOM cost <= US${c['budget_usd']['value']:,.2f} ({c['budget_usd']['source']}).")
+        lines.append(f"{idx}. **Budget:** Total BOM cost <= US${c['budget_usd']['value']:,.2f} ({c['budget_usd']['source']}). "
+                     "Salvage build time (2 h per donor device stripped, 0.5 h per salvaged line first-tested) is reported.")
         idx += 1
     if "power_battery" in scope["domains"]:
         v_nom = c["rail_v"]["value"]
@@ -361,7 +363,7 @@ if _SRC and str(_SRC) not in sys.path:
 from hardware_splicer import buildability_gate, clamshell_hinge
 from hardware_splicer.junk_catalogue import catalogue
 from hardware_splicer.salvage_fit import check_salvaged_geometry
-from hardware_splicer.salvage_spec import check_bought_lines
+from hardware_splicer.salvage_spec import check_bought_lines, salvage_labour
 
 MEAS_RE = re.compile(r"^\\s*([a-z0-9_]+)\\s*=\\s*([-+]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?)", re.M)
 
@@ -432,6 +434,9 @@ def run(design_dir: Path) -> dict[str, Any]:
         reason = str(mj.get("salvage_rejected_because") or "").strip()
         if salvaged == 0 and not reason:
             failures.append("bom: no salvaged part and no salvage_rejected_because rationale recorded")
+        # Salvage is cheap in parts, not in hours. The budget here is a parts budget for the builder's own project,
+        # with no client quote to charge labour to, so the hours are reported as build time, not gated.
+        report["salvage_labour"] = salvage_labour(bom)
         if "budget_ntd" in c and total_ntd > float(c["budget_ntd"]["value"]):
             failures.append(f"bom: total NT${{total_ntd:,.0f}} exceeds budget NT${{c['budget_ntd']['value']:,.0f}}")
         if "budget_usd" in c and total_usd > float(c["budget_usd"]["value"]):

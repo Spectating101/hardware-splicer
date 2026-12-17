@@ -367,3 +367,18 @@ def test_a_mechanism_housing_is_not_an_enclosure_but_a_control_housing_is():
     assert "enclosure" not in ss.bought_line_kinds({"part": "machined part", "part_number": "J2-ELBOW-HOUSING"})
     for part in ("Control housing, IP54", "Steel enclosure 400x300", "19-inch chassis"):
         assert "enclosure" in ss.bought_line_kinds({"part": part}), part
+
+
+def test_salvage_labour_counts_each_donor_once_and_each_salvaged_line():
+    from hardware_splicer import salvage_spec as ss
+    bom = [{"origin": "salvaged", "donor": "printer-3d-broken", "part_number": "A"},
+           {"origin": "salvaged", "donor": "printer-3d-broken", "part_number": "B"},
+           {"origin": "salvaged", "donor": "printer-3d-broken", "donor_unit": 2, "part_number": "C"},
+           {"origin": "salvaged", "source": "donor:pc-power-supply", "part_number": "D"},
+           {"origin": "salvaged", "part_number": "E"},  # no donor named: its own device, not free
+           {"origin": "new", "part_number": "F"}, "not a line"]
+    out = ss.salvage_labour(bom)
+    assert out["donor_units"] == 4 and out["salvaged_lines"] == 5
+    assert out["hours"] == 4 * ss.TEARDOWN_H_PER_DONOR + 5 * ss.FIRST_TEST_H_PER_LINE
+    assert out["ntd"] == out["hours"] * ss.LABOUR_RATE_NTD
+    assert ss.salvage_labour([]) == {"donor_units": 0, "salvaged_lines": 0, "hours": 0.0, "ntd": 0.0}
