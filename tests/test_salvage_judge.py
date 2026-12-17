@@ -228,3 +228,19 @@ def test_the_judge_model_names_a_gemini_or_claude_lane():
     ask, per_prompt = sj.judge_ask("gemini-hydrogen:b")
     assert per_prompt == 6 and callable(ask)
     assert sj.judge_ask("claude-opus-5-5")[1] == 0
+
+
+def test_a_tapped_hole_given_by_coordinates_shows_the_screw_not_the_placement_pin():
+    import json as _json
+    from hardware_splicer import salvage_fit as sf
+    records = _json.loads(sf.DATA.read_text())["donors"]
+    gauge = records["printer-3d-broken"]["stepper_linear"]["variants"]["nema17"]["interfaces"]["nema17.face_mount_m3"]["gauges"][0]
+    machine = {"bom": [{"part_number": "MOTOR", "origin": "salvaged", "donor": "printer-3d-broken",
+                        "provides": "stepper_linear", "part": "Ender-3 stepper"},
+                       {"part_number": "PLATE", "origin": "new", "part": "motor plate"}],
+               "salvage_interfaces": {"MOTOR": [{**gauge, "part_key": "stepper_linear", "variant": "nema17",
+                                                 "donor": "printer-3d-broken", "mates_with": "PLATE",
+                                                 "fastener": "M3"}]}}
+    item = sj.judge_items(machine)[0]
+    assert item["threaded_feature"]["thread"] == "M3" and item["declared_fastener"] == "M3"
+    assert "declared_mate_dims_mm" not in item
