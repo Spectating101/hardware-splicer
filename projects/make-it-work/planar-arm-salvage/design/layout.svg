@@ -28,7 +28,7 @@
   <circle cx="330" cy="360" r="313.5" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="8 4 2 4"/>
   <circle cx="330" cy="360" r="286.0" fill="none" stroke="#cbd5e1" stroke-width="1.0" stroke-dasharray="5 5"/>
   <circle cx="330" cy="360" r="154.0" fill="#eff6ff" fill-opacity="0.45" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="4 4"/>
-  <text x="195" y="218" font-size="11" fill="#1d4ed8">Folded Transit Envelope (R <= 280 mm)</text>
+  <text x="195" y="218" font-size="11" fill="#1d4ed8">Folded Transit Envelope (R &lt;= 280 mm)</text>
   <text x="72" y="110" font-size="11" fill="#475569">Max Grip Reach R = 570 mm</text>
   <text x="108" y="138" font-size="11" fill="#64748b">Wrist Reach R = 520 mm</text>
 
