@@ -5,12 +5,12 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `prompt_to_job` | 908 | 2 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
+| `prompt_to_job` | 923 | 2 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
 | `vision_evidence_assistant` | 743 | 5 | product | TMRC | (no description) |
 | `auto_wire` | 712 | 23 | product | TMRC | Heuristic auto-wiring for inventory-composed module sets (Python engine port). |
 | `integrations.qwen_model_policy` | 675 | 2 | product | TMRC | Qwen Model Studio policy — per-stage models, per-model 1M free pools, rotation. Each enabled Singapore model has its own free-token pool (typically 1M). Pools are shared across workspaces and API keys... |
 | `ai_project_orchestrator` | 618 | 8 | product | TMRC | Bounded, project-revision-pinned AI engineering proposal orchestration. The orchestrator is intentionally proposal-only. It assembles a sanitized project context, asks the configured text model for sc... |
-| `machine_agent_loop` | 562 | 2 | product | TMRC | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
+| `machine_agent_loop` | 570 | 3 | product | TMRC | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
 | `codex_mission_progress` | 556 | 1 | research | - | Deterministic mission-progress audit for Codex/Astra Hardware-Splicer runs. This does not grade engineering correctness. It prevents a transport-valid no-op from being mistaken for a meaningful experi... |
 | `ai_project_conversation` | 520 | 2 | product | MRC | Revision-pinned conversational continuation for AI engineering sessions. A turn answers one project question from the exact current revision and persisted session trace. Any suggested project change i... |
 | `project_physical_validation` | 502 | 3 | product | MRC | Revision-bound physical validation packets for canonical project snapshots. This module bridges bounded ``preFabricationPlan`` projects to the existing audited physical-evidence models. It does not cr... |
@@ -39,6 +39,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.agy_text_client` | 136 | 1 | product | TMRC | Antigravity CLI (`agy`) text backend — separate quota from DashScope. |
 | `vision_usage_ledger` | 133 | 1 | product | TMRC | (no description) |
 | `derivative_reuse` | 129 | 1 | product | MRC | End-to-end deterministic derivative reuse prediction and adjudication. This module composes capability-manifest diffing with selective evidence impact. The prediction is content-hashed before any oute... |
+| `agent_run_receipts` | 127 | 1 | product | MRC | Durable local agent receipts, not a resumable execution queue. A trial directory is single-use: a later attempt must fork a fresh brief. A POSIX lease distinguishes live workers from receipts left by ... |
 | `vision_targets` | 124 | 1 | product | TMRC | (no description) |
 | `integrations.llm_policy` | 122 | 15 | product | TMRC | Central LLM-first vs offline policy for Hardware-Splicer. |
 | `integrations.claude_cli_text_client` | 119 | 0 | product | TMRC | Claude as a text model through Claude Code's headless mode, on the owner's Claude plan (no API billing). ``claude -p`` signed in with a Pro or Max plan draws on the plan's usage limits. Two things kee... |
