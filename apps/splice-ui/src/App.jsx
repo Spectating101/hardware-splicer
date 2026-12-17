@@ -285,6 +285,7 @@ export default function App() {
   const [session, dispatch] = useReducer(projectSessionReducer, undefined, () => createEmptySession());
   const [creatingDigital, setCreatingDigital] = useState(false);
   const [newEntry, setNewEntry] = useState("goal");
+  const [newPartsDraft, setNewPartsDraft] = useState(null);
   const [fullScene, setFullScene] = useState(null);
   const [sceneError, setSceneError] = useState(null);
   const [routeLoad, setRouteLoad] = useState({ key: null, state: "idle" });
@@ -418,6 +419,7 @@ export default function App() {
   }, [session.buildDir]);
 
   const startProject = () => {
+    setNewPartsDraft(null);
     setNewEntry("goal");
     setView(VIEWS.newProject);
   };
@@ -533,16 +535,23 @@ export default function App() {
     } finally { setCreatingDigital(false); }
   };
 
-  const cancelIntake = () => setView(VIEWS.home);
+  const cancelIntake = () => { setNewPartsDraft(null); setView(VIEWS.home); };
 
   const completeIntake = (payload) => {
+    setNewPartsDraft(null);
     if ([VIEWS.newProject, VIEWS.library].includes(view)) dispatch({ type: ACTIONS.RESET });
     dispatch({ type: ACTIONS.COMMIT_INTAKE, intake: payload.intake, goal: payload.goal,
       projectName: payload.projectName, composeMode: payload.composeMode, constraints: payload.constraints });
     setView(VIEWS.workspace);
   };
 
-  const openLibrary = () => { setNewEntry("reference"); setView(VIEWS.library); };
+  const openLibrary = () => { setNewPartsDraft(null); setNewEntry("reference"); setView(VIEWS.library); };
+
+  const openPartsDraft = (draft) => {
+    setNewPartsDraft(draft);
+    setNewEntry("parts");
+    setView(VIEWS.newProject);
+  };
 
   const startBuild = async (payload, { exampleId, route = "splice" } = {}) => {
     spliceJob.clearError();
@@ -659,7 +668,7 @@ export default function App() {
   const advancedActive = isAdvancedView(view);
 
   if (view === VIEWS.bench) {
-    return <Bench onNavigate={(next) => (next === "library" ? openLibrary() : setView(next))} />;
+    return <Bench onNavigate={(next) => (next === "library" ? openLibrary() : setView(next))} onCreateProject={openPartsDraft} />;
   }
 
   return (
@@ -841,7 +850,7 @@ export default function App() {
             onLibrary={openLibrary} />}
 
           {[VIEWS.newProject, VIEWS.library].includes(view) && <div className="library-page">
-            <NewProject key={view} initialEntry={newEntry} online={health?.ok} busy={creatingDigital}
+            <NewProject key={view} initialEntry={newEntry} initialPartsDraft={view === VIEWS.newProject ? newPartsDraft : null} online={health?.ok} busy={creatingDigital}
               onStartStudy={startDigitalProject} onComplete={completeIntake} onCancel={cancelIntake}
               donorFixtures={donorFixtures} visionCapabilities={visionCapabilities} llmPolicy={health?.llm_policy}
               onBuild={startBuild} building={spliceJob.active} buildError={spliceJob.error} stageLabel={spliceJob.stageLabel} />

@@ -10,11 +10,16 @@ const ENTRIES = [
   ["reference", "Start from a reference study", "Open a registered design with saved geometry and simulation."],
 ];
 
-export default function NewProject({ online, busy, onStartStudy, onComplete, onCancel, initialEntry = "goal", ...wizardProps }) {
+export default function NewProject({ online, busy, onStartStudy, onComplete, onCancel, initialEntry = "goal", initialPartsDraft = null, ...wizardProps }) {
   const [entry, setEntry] = useState(initialEntry);
-  const [units, setUnits] = useState([{ unit_id: "unit-1", name: "", source: "owned", known_facts: "" }]);
-  const [goal, setGoal] = useState("");
-  const [nextId, setNextId] = useState(2);
+  const [units, setUnits] = useState(() => {
+    const parts = initialPartsDraft?.parts;
+    return Array.isArray(parts) && parts.length ? parts.map((part, i) => ({
+      unit_id: `unit-${i + 1}`, name: part.name, source: "owned", known_facts: part.type ? `Declared type: ${part.type}` : "",
+    })) : [{ unit_id: "unit-1", name: "", source: "owned", known_facts: "" }];
+  });
+  const [goal, setGoal] = useState(initialPartsDraft?.goal || "");
+  const [nextId, setNextId] = useState(units.length + 1);
   function update(index, field, value) {
     setUnits((rows) => rows.map((row, i) => i === index ? { ...row, [field]: value } : row));
   }
@@ -42,6 +47,7 @@ export default function NewProject({ online, busy, onStartStudy, onComplete, onC
       <h2>Owned units</h2>
       <p>Each row is one specific owned unit. A catalogue part describes a model; it does not mean you own a unit.</p>
       <p className="muted">Unit origins and known facts will be saved with the project intake.</p>
+      {initialPartsDraft && <p className="muted">Imported declarations from Splice. Review each unit before saving; no catalogue match, measurement or check has been imported.</p>}
       {units.map((row, index) => <fieldset key={row.unit_id}>
         <legend>Owned unit {index + 1}</legend>
         <label>Name<input required value={row.name} onChange={(e) => update(index, "name", e.target.value)} /></label>

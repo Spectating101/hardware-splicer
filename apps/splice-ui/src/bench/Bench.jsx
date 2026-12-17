@@ -63,7 +63,7 @@ function loadInitialTab() {
  * middle, the Inspector on the right, every run in the Console below. Adapts across Learn, Build, and Audit modes,
  * and falls back cleanly to a bundled static snapshot when no live hs-serve engine is running.
  */
-export default function Bench({ onNavigate }) {
+export default function Bench({ onNavigate, onCreateProject }) {
   const [tools, setTools] = useState(null);
   const [plugins, setPlugins] = useState(null);
   const [spine, setSpine] = useState(null);
@@ -356,7 +356,7 @@ export default function Bench({ onNavigate }) {
                   onAskAi={openAi}
                 />
               )}
-              {tab === "splice" && <SpliceView engine={engine} tools={tools} onExecute={(name, args) => runWithArgs(name, args, false)} onOpenRun={(id) => { setActiveRunId(id); setTab("result"); setPane("view"); }} onOpenTool={openTool} onAskAi={openAi} />}
+              {tab === "splice" && <SpliceView engine={engine} tools={tools} onExecute={(name, args) => runWithArgs(name, args, false)} onOpenRun={(id) => { setActiveRunId(id); setTab("result"); setPane("view"); }} onOpenTool={openTool} onAskAi={openAi} onCreateProject={onCreateProject} />}
               {tab === "jobs" && <JobsView name={jobName} jobs={jobs} onSelectJob={selectJob} mode={mode} onAskAi={openAi} onJobChange={setActiveJob} />}
               {tab === "preflight" && (
                 <PreflightView
