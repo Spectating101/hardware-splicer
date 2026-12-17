@@ -79,7 +79,7 @@ RECIPES: list[Recipe] = [
     Recipe("CadQuery", "CadQuery 2.8.0 on Python 3.12, with gmsh, PyBullet and trimesh", "https://github.com/CadQuery/cadquery",
            {"HARDWARE_SPLICER_CAD_PYTHON": "cad-venv/bin/python", "HARDWARE_SPLICER_DIGITAL_PYTHON": "cad-venv/bin/python"},
            [("venv", "cad-venv", "3.12", CAD_PACKAGES)], needs=("uv",),
-           probe=("{HARDWARE_SPLICER_CAD_PYTHON}", "-c", "import cadquery, gmsh, pybullet, trimesh"), size_mb=900,
+           probe=("{HARDWARE_SPLICER_CAD_PYTHON}", "-c", "import cadquery, gmsh, pybullet, trimesh, numpy, scipy, manifold3d"), size_mb=900,
            note="one interpreter for HS's CAD checks and its digital studies"),
     Recipe("FreeRouting", "2.1.0", "https://github.com/freerouting/freerouting",
            {"HARDWARE_SPLICER_FREEROUTING_JAR": "freerouting/freerouting-2.1.0.jar"},

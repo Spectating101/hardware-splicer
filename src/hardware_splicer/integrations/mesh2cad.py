@@ -50,8 +50,14 @@ def cad_python() -> Path | None:
             return None
         path = Path(env).expanduser()
         return path if path.is_file() else None
-    default = Path.home() / ".local" / "share" / "hardware-splicer" / "cad-venv" / "bin" / "python"
-    return default if default.is_file() else None
+    root = Path.home() / ".local" / "share" / "hardware-splicer"
+    # Prefer the environment provisioned by outside_tools_setup; keep legacy
+    # installations working. An explicit override (including empty) wins.
+    for candidate in (root / "tools" / "cad-venv" / "bin" / "python",
+                      root / "cad-venv" / "bin" / "python"):
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 def _last_output_line(run: subprocess.CompletedProcess[str]) -> str:
