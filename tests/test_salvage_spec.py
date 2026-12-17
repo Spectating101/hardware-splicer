@@ -357,3 +357,13 @@ def test_a_reason_that_is_not_text_does_not_count():
     cat = {"devices": [{"id": "server-rack-fans", "provides": [{"key": "cooling_blower", "kind": "FAN", "params": {}}]}]}
     line = {"part_number": "FAN", "origin": "new", "part": "120 mm fan", "why_not_salvaged": list(range(12))}
     assert len(salvage_spec.check_bought_lines([line], cat)) == 1  # also: catalogue kinds match case-blind
+
+
+def test_a_mechanism_housing_is_not_an_enclosure_but_a_control_housing_is():
+    from hardware_splicer import salvage_spec as ss
+    for part in ("CNC Machined 6061-T6 Joint Housings, Flanges & Shaft Couplers", "J2 elbow housing",
+                 "Bearing housing for J1", "Gearbox housing"):
+        assert "enclosure" not in ss.bought_line_kinds({"part": part}), part
+    assert "enclosure" not in ss.bought_line_kinds({"part": "machined part", "part_number": "J2-ELBOW-HOUSING"})
+    for part in ("Control housing, IP54", "Steel enclosure 400x300", "19-inch chassis"):
+        assert "enclosure" in ss.bought_line_kinds({"part": part}), part
