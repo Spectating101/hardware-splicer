@@ -24,7 +24,11 @@ def run(job_dir: Path, design_dir: Path) -> dict:
     bom = mj.get("bom") or mj.get("bom_lines") or []
     if not isinstance(bom, list):
         bom = []
-    fails, rep = _load(job_dir / "function.py", f"{job_dir.name}_function").check(design_dir, mj, bom)
+    try:
+        fails, rep = _load(job_dir / "function.py", f"{job_dir.name}_function").check(design_dir, mj, bom)
+    except Exception as exc:  # a malformed design must fail with a reason the designer can act on, not crash the suite
+        fails, rep = [f"function: could not read the design ({type(exc).__name__}: {exc}); "
+                      "check machine.json against brief.md's 'What ... must do' section"], {}
     res["failures"] = list(res.get("failures") or []) + fails
     res.setdefault("report", {})["function"] = rep
     res["ok"] = not res["failures"]

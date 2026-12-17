@@ -156,8 +156,13 @@ def hardware(mj: dict, bom: list) -> tuple[dict | None, list[str], dict]:
     if heater_w <= 0 or q0 <= 0 or p0 <= 0 or fan_w <= 0:
         fails.append("fan and heater figures must be positive")
         return None, fails, {}
-    outer = sorted((float(v) for v in ((mj.get("enclosure") or {}).get("closed_dimensions_mm") or {}).values()),
-                   reverse=True)
+    dims_d = (mj.get("enclosure") or {}).get("closed_dimensions_mm") if isinstance(mj.get("enclosure"), dict) else None
+    try:
+        outer = sorted((float(v) for v in dims_d.values()), reverse=True) if isinstance(dims_d, dict) else []
+    except (TypeError, ValueError):
+        outer = []
+    if len(outer) != 3:
+        fails.append('enclosure.closed_dimensions_mm must be {"w": mm, "d": mm, "h": mm}')
     wall_mm = sum(t for _, t in layers)
     if len(outer) != 3 or any(i + 2 * wall_mm > o + 0.5 for i, o in zip(inner, outer)):
         fails.append(f"cabinet: inner {inner} mm plus {wall_mm:g} mm walls on each side does not fit the enclosure's "
