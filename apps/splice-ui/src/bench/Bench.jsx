@@ -63,7 +63,7 @@ function loadInitialTab() {
  * middle, the Inspector on the right, every run in the Console below. Adapts across Learn, Build, and Audit modes,
  * and falls back cleanly to a bundled static snapshot when no live hs-serve engine is running.
  */
-export default function Bench({ onNavigate, onCreateProject }) {
+export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onConsumeAiSeed }) {
   const [tools, setTools] = useState(null);
   const [plugins, setPlugins] = useState(null);
   const [spine, setSpine] = useState(null);
@@ -81,15 +81,16 @@ export default function Bench({ onNavigate, onCreateProject }) {
   const [tab, setTab] = useState(loadInitialTab);
   const [mode, setMode] = useState(loadMode);
   const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [aiOpen, setAiOpen] = useState(false);
-  const [aiSeed, setAiSeed] = useState(null);
+  const [aiOpen, setAiOpen] = useState(Boolean(initialAiSeed));
+  const [aiSeed, setAiSeed] = useState(initialAiSeed ?? null);
+  useEffect(()=>{if(initialAiSeed) onConsumeAiSeed?.();},[initialAiSeed,onConsumeAiSeed]);
   const [runs, setRuns] = useState([]);
   const [activeRunId, setActiveRunId] = useState(null);
   const [formValues, setFormValues] = useState({});
   const [formErrors, setFormErrors] = useState({});
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [sizes, setSizes] = useState(loadSizes);
-  const [pane, setPane] = useState("view");
+  const [pane, setPane] = useState(initialAiSeed ? "inspector" : "view");
   const [consoleOpen, setConsoleOpen] = useState(false);
   const seq = useRef(0);
 

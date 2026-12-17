@@ -135,6 +135,11 @@ describe("App URL routing", () => {
     expect(await screen.findByTestId("project-bench")).toBeInTheDocument();
     expect(screen.getByRole("heading",{level:1,name:"Test fixture"})).toBeInTheDocument();
     await waitFor(()=>expect(fetch.mock.calls.some(([,options])=>options?.method==="PUT" && String(options.body).includes("Printer stepper"))).toBe(true));
+    await user.click(screen.getAllByRole("button",{name:"Select for review"})[0]);
+    await user.click(screen.getByRole("button",{name:"Review with AI Co-Engineer"}));
+    expect(window.location.pathname).toBe("/");
+    await waitFor(()=>expect(screen.getAllByRole("textbox").some(el=>el.value.includes("Printer stepper") && el.value.includes("project_revision"))).toBe(true));
+    expect(fetch.mock.calls.some(([url,opts])=>String(url).includes("/v1/bench/ai") && opts?.method==="POST")).toBe(false);
     window.localStorage.clear();
   });
 

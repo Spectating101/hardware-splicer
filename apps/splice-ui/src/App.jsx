@@ -286,6 +286,7 @@ export default function App() {
   const [creatingDigital, setCreatingDigital] = useState(false);
   const [newEntry, setNewEntry] = useState("goal");
   const [newPartsDraft, setNewPartsDraft] = useState(null);
+  const [projectAiSeed, setProjectAiSeed] = useState(null);
   const [fullScene, setFullScene] = useState(null);
   const [sceneError, setSceneError] = useState(null);
   const [routeLoad, setRouteLoad] = useState({ key: null, state: "idle" });
@@ -668,7 +669,7 @@ export default function App() {
   const advancedActive = isAdvancedView(view);
 
   if (view === VIEWS.bench) {
-    return <Bench onNavigate={(next) => (next === "library" ? openLibrary() : setView(next))} onCreateProject={openPartsDraft} />;
+    return <Bench onNavigate={(next) => (next === "library" ? openLibrary() : setView(next))} onCreateProject={openPartsDraft} initialAiSeed={projectAiSeed} onConsumeAiSeed={()=>setProjectAiSeed(null)} />;
   }
 
   return (
@@ -919,6 +920,7 @@ export default function App() {
               readOnlyRevision={Boolean(session.projectId) && projectPersistence.historicalProjectId === session.projectId}
               onRevisionRoute={route.projectId ? revisionRoute : undefined}
               onOpenScene={openScene}
+              onAskProjectAi={(seed)=>{setProjectAiSeed(seed);setView(VIEWS.bench);}}
             />
           )}
 

@@ -600,7 +600,9 @@ export default function FieldDeckScene({ projectId, manifest, onExit, exitLabel 
     commandRef.current = command;
     if (command && bare) applyCommand(command);
   }, [command]);
-  useEffect(() => { onSelectionChange?.(view.selected ?? null); }, [view.selected]);
+  const selectionListener = useRef(onSelectionChange);
+  selectionListener.current = onSelectionChange;
+  useEffect(() => { selectionListener.current?.(view.selected ?? null, selection ?? null); }, [view.selected, selection]);
 
   useEffect(() => {
     if (!assets || !stageReleased) return undefined;
