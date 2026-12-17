@@ -1,5 +1,5 @@
 import {lazy,Suspense,useEffect,useRef,useState} from "react";
-import {assessPartSubstitution,substitutionBundleUrl} from "./digitalStudyApi";
+import {assessPartSubstitution,fetchPartSubstitution,listPartSubstitutions,proposePartSubstitution,searchSubstitutionModules,substitutionBundleUrl} from "./digitalStudyApi";
 
 const SubstitutionMeshPreview = lazy(()=>import("./SubstitutionMeshPreview.jsx"));
 
@@ -17,7 +17,7 @@ function Footprints({replacement}) {
     <p className="muted">Nominal XY envelopes at the same scale. Not detailed CAD, mounting clearance or physical fit.</p>
   </div>;
 }
-export default function SubstitutionStudy({projectId,revision,assembly,selectedId}) {
+export default function SubstitutionStudy({projectId,revision,assembly,selectedId,ownedUnits=[],assessmentOnly=false,onReviewCreated}) {
   const retained=Array.isArray(assembly?.parts)&&assembly.parts.length>0;
   const [open,setOpen]=useState(false);
   const [target,setTarget]=useState("");
@@ -26,14 +26,57 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
   const [result,setResult]=useState(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [history,setHistory]=useState(null);
+  const [binding,setBinding]=useState(null);
+  const [review,setReview]=useState(null);
+  const [query,setQuery]=useState("");
+  const [modules,setModules]=useState([]);
+  const [candidateName,setCandidateName]=useState("");
+  const [candidateId,setCandidateId]=useState("");
   const request=useRef(null);
   useEffect(()=>()=>request.current?.abort(),[]);
   function begin(){
     setTarget(retained?(assembly.parts.some(p=>p.part_id===selectedId)?selectedId:assembly.parts[0].part_id):"");
-    setSource("");setResult(null);setError("");setOpen(true);
+    setSource("");setResult(null);setBinding(null);setReview(null);setError("");setCandidateName("");setCandidateId("");setOpen(true);
+  }
+  function useIdentity(id,name) {
+    setCandidateId(id);setCandidateName(name);
+    setSource(JSON.stringify({part_id:id,name},null,2));setResult(null);setBinding(null);setReview(null);
+  }
+  async function operate(fn) {
+    setBusy(true);setError("");
+    const ctl=new AbortController();request.current=ctl;
+    try {await fn(ctl.signal);}catch(e){if(!ctl.signal.aborted)setError(e.message);}
+    finally{if(!ctl.signal.aborted)setBusy(false);}
+  }
+  function browse(){
+    if(retained && !target)setTarget(assembly.parts.some(p=>p.part_id===selectedId)?selectedId:assembly.parts[0].part_id);
+    setOpen(true);
+    return operate(async signal=>{const body=await listPartSubstitutions(projectId,signal);if(!signal.aborted)setHistory(body.assessments||[]);});
+  }
+  function reopen(id){
+    return operate(async signal=>{
+      const body=await fetchPartSubstitution(projectId,id,signal);
+      if(signal.aborted)return;
+      if(!body.assessment)throw new Error("Study not returned.");
+      setResult(body.assessment);setBinding(body);setReview(null);
+      setSource("");setOpen(true);
+    });
+  }
+  function search(){
+    return operate(async signal=>{const body=await searchSubstitutionModules(query,signal);if(!signal.aborted)setModules(body.modules||[]);});
+  }
+  function propose(){
+    return operate(async signal=>{
+      const body=await proposePartSubstitution(projectId,result.assessment_id,revision,signal);
+      if(signal.aborted)return;
+      if(!body.review?.review_id)throw new Error("Review not returned.");
+      setReview(body.review);
+      window.dispatchEvent(new Event("hardware-splicer:review-created"));
+    });
   }
   async function assess(){
-    setError("");setResult(null);
+    setError("");setResult(null);setBinding(null);setReview(null);
     let spec;
     try {
       const supplied=JSON.parse(source);
@@ -42,16 +85,28 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
     } catch(e) {setError(e.message);return;}
     const ctl=new AbortController();request.current=ctl;setBusy(true);
     try { const response=await assessPartSubstitution(projectId,revision,spec,geometry,ctl.signal);
-      if(!ctl.signal.aborted){if(!response.assessment) throw new Error("No assessment returned.");setResult(response.assessment);}
+      if(!ctl.signal.aborted){if(!response.assessment) throw new Error("No assessment returned.");setResult(response.assessment);setBinding(response);}
     }catch(e){if(!ctl.signal.aborted)setError(e.message);}
     finally{if(!ctl.signal.aborted)setBusy(false);}
   }
   const report=result?.report;
+  const canPropose=Boolean(!assessmentOnly && result?.assessment_id && result.source_revision===revision && binding?.current_for_project===true && binding?.evaluator_matches_current===true && ["passes_declared_checks","requires_adaptation"].includes(report?.status));
   return <section className="sub-study" aria-label="Substitution study">
-    <div className="sub-study-head"><h3>Component substitution</h3>{!open&&<button type="button" className="secondary" onClick={begin}>Prepare substitution</button>}</div>
+    <div className="sub-study-head"><h3>Component substitution</h3>{!open&&<button type="button" className="secondary" onClick={begin}>Prepare substitution</button>}<button type="button" className="ghost" disabled={busy} onClick={browse}>Saved studies</button></div>
     <p className="muted">Assess a declared replacement on saved revision {revision}. A study never changes the assembly or authorizes construction.</p>
     {open&&<>
+      {history!==null&&<div className="sub-history"><h4>Retained assessments</h4>{history.length?history.map(row=><button type="button" className="secondary" key={row.assessment_id} disabled={busy} onClick={()=>reopen(row.assessment_id)}>{row.candidate_name} · r{row.source_revision} · {row.current_for_project?"current":"historical"} · {row.status}</button>):<p>No saved assessments.</p>}</div>}
       {retained?<label>Replace assembly part<select disabled={busy} value={target} onChange={e=>{setTarget(e.target.value);setResult(null);}}>{assembly.parts.map(p=><option key={p.part_id} value={p.part_id}>{p.name} · {p.part_id}</option>)}</select></label>:<p className="muted">No retained part assembly. Import a complete explicit substitution specification; it is a provided declaration, not an inferred match to the project geometry.</p>}
+      {retained&&<details><summary>Choose a candidate identity</summary>
+        <p className="muted">Identity only. No dimensions, electrical ratings, port mappings or condition are inferred. Enter a complete profile below for a compatibility assessment.</p>
+        {ownedUnits.length>0&&<label>Owned donor<select value="" disabled={busy} onChange={e=>{const unit=ownedUnits.find(u=>u.unit_id===e.target.value);if(unit?.name)useIdentity(("owned:"+unit.unit_id).slice(0,128),unit.name);}}><option value="">Choose owned unit</option>{ownedUnits.filter(u=>u.unit_id&&u.name).map(u=><option key={u.unit_id} value={u.unit_id}>{u.name}</option>)}</select></label>}
+        <label>Search module catalogue<input value={query} onChange={e=>setQuery(e.target.value)} disabled={busy}/></label>
+        <button className="secondary" type="button" disabled={busy||!query.trim()} onClick={search}>Search modules</button>
+        {modules.length>0&&<label>Module identity<select value="" disabled={busy} onChange={e=>{const m=modules.find(m=>m.id===e.target.value);if(m?.label)useIdentity(("catalogue:"+m.id).slice(0,128),m.label);}}><option value="">Choose module</option>{modules.map(m=><option key={m.id} value={m.id}>{m.label} · {m.id}</option>)}</select></label>}
+        <label>Candidate identifier<input value={candidateId} onChange={e=>setCandidateId(e.target.value)} disabled={busy}/></label>
+        <label>Candidate name<input value={candidateName} onChange={e=>setCandidateName(e.target.value)} disabled={busy}/></label>
+        <button type="button" className="secondary" disabled={busy||!candidateId.trim()||!candidateName.trim()} onClick={()=>useIdentity(candidateId.trim(),candidateName.trim())}>Use identity only</button>
+      </details>}
       <label>{retained?"Candidate profile JSON":"Substitution specification JSON"}<textarea rows={6} spellCheck={false} value={source} disabled={busy} onChange={e=>{setSource(e.target.value);setResult(null);}} placeholder={retained?'{"part_id":"donor-1","name":"Unidentified donor"}':'{"parts":[...],"connections":[...],"replace_part_id":"...","candidate":{...}}'}/></label>
       <label className="sub-geometry"><input type="checkbox" checked={geometry} disabled={busy} onChange={e=>{setGeometry(e.target.checked);setResult(null);}}/> Generate nominal CAD artifacts if supported</label>
       <div className="sub-study-actions"><button className="primary" type="button" disabled={busy||!source.trim()||retained&&!target} onClick={assess}>{busy?"Assessing…":"Assess substitution"}</button><button type="button" className="ghost" disabled={busy} onClick={()=>setOpen(false)}>Close study</button></div>
@@ -64,6 +119,10 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
         {report.checks?.length>0&&<details open><summary>Engineering checks ({report.checks.length})</summary><ul className="sub-checks">{report.checks.map((c,i)=><li key={c.check_id||i}><strong>{c.domain} · {c.status}</strong><span>{c.message}</span></li>)}</ul></details>}
         {report.required_adaptations?.length>0&&<div><h4>Required adaptations</h4><ul>{report.required_adaptations.map((a,i)=><li key={a.adaptation_id||i}>{a.message}</li>)}</ul></div>}
         <p className="muted">Physical validation and manufacturing approval remain unestablished. Native artifacts, when generated, represent nominal declarations only.</p>
+        {binding?.current_for_project===false&&<p className="muted">Historical assessment. Reassess the current revision before proposing changes.</p>}
+        {canPropose&&!review&&<button type="button" className="secondary" disabled={busy} onClick={propose}>Submit for engineering review</button>}
+        {assessmentOnly&&<p className="muted">Registered digital case: assessment/export only; native design remains unchanged.</p>}
+        {review&&<p role="status">Review {review.review_id} · {review.status}. No revision applied. <button type="button" className="ghost" onClick={onReviewCreated}>Open project evidence</button></p>}
         {result.assessment_id&&<a href={substitutionBundleUrl(projectId,result.assessment_id)} download>Download assessment and geometry bundle</a>}
       </div>}
     </>}

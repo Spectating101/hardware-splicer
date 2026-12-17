@@ -1,8 +1,8 @@
 import {render,screen,fireEvent} from "@testing-library/react";
 import {describe,it,expect,vi} from "vitest";
 import SubstitutionStudy from "./SubstitutionStudy.jsx";
-import {assessPartSubstitution} from "./digitalStudyApi";
-vi.mock("./digitalStudyApi",()=>({assessPartSubstitution:vi.fn(),substitutionBundleUrl:() => "/bundle"}));
+import {assessPartSubstitution,fetchPartSubstitution,listPartSubstitutions,proposePartSubstitution,searchSubstitutionModules} from "./digitalStudyApi";
+vi.mock("./digitalStudyApi",()=>({assessPartSubstitution:vi.fn(),fetchPartSubstitution:vi.fn(),listPartSubstitutions:vi.fn(),proposePartSubstitution:vi.fn(),searchSubstitutionModules:vi.fn(),substitutionBundleUrl:() => "/bundle"}));
 describe("substitution study",()=>{
  it("uses the retained assembly and exact selected identity; displays unknowns and nominal comparison without writing a project",async()=>{
   const assembly={parts:[{part_id:"motor",name:"Old motor",dimensions_mm:[40,40,20]}],connections:[],enclosure:null,scenarios:[]};
@@ -16,5 +16,43 @@ describe("substitution study",()=>{
   expect(screen.getByText("Dimensions unknown")).toBeInTheDocument();
   expect(screen.getByText("Missing dimensions")).toBeInTheDocument();
   expect(assessPartSubstitution).toHaveBeenCalledWith("p",4,{...assembly,replace_part_id:"motor",candidate},false,expect.any(AbortSignal));
+ });
+});
+
+describe("saved studies and review handoff",()=>{
+ const assembly={parts:[{part_id:"motor",name:"Original motor",dimensions_mm:[40,40,20]}],connections:[],enclosure:null,scenarios:[]};
+ const assessment={assessment_id:"saved-a",source_revision:4,report:{status:"requires_adaptation",replacement:{original_profile:assembly.parts[0],candidate_profile:{part_id:"new",name:"Candidate",dimensions_mm:[50,40,20]}}},geometry:{status:"not_requested"}};
+ it("reopens a retained study and submits only a pending engineering review",async()=>{
+   listPartSubstitutions.mockResolvedValue({assessments:[{assessment_id:"saved-a",source_revision:4,candidate_name:"Candidate",status:"requires_adaptation",current_for_project:true}]});
+   fetchPartSubstitution.mockResolvedValue({assessment,current_for_project:true,evaluator_matches_current:true});
+   proposePartSubstitution.mockResolvedValue({review:{review_id:"r1",status:"pending"}});
+   render(<SubstitutionStudy projectId="p" revision={4} assembly={assembly}/>);
+   fireEvent.click(screen.getByRole("button",{name:"Saved studies"}));
+   fireEvent.click(await screen.findByRole("button",{name:/Candidate · r4/}));
+   const submit=await screen.findByRole("button",{name:"Submit for engineering review"});
+   fireEvent.click(submit);
+   expect(await screen.findByText(/Review r1 · pending/)).toBeInTheDocument();
+   expect(proposePartSubstitution).toHaveBeenCalledWith("p","saved-a",4,expect.any(AbortSignal));
+   expect(screen.queryByRole("button",{name:"Submit for engineering review"})).toBeNull();
+ });
+ it("does not propose from a historical assessment",async()=>{
+   listPartSubstitutions.mockResolvedValue({assessments:[{assessment_id:"saved-a",source_revision:4,candidate_name:"Candidate",status:"requires_adaptation",current_for_project:false}]});
+   fetchPartSubstitution.mockResolvedValue({assessment,current_for_project:false,evaluator_matches_current:true});
+   render(<SubstitutionStudy projectId="p" revision={5} assembly={assembly}/>);
+   fireEvent.click(screen.getByRole("button",{name:"Saved studies"}));
+   fireEvent.click(await screen.findByRole("button",{name:/Candidate · r4/}));
+   expect(await screen.findByText(/Historical assessment/)).toBeInTheDocument();
+   expect(screen.queryByRole("button",{name:"Submit for engineering review"})).toBeNull();
+ });
+ it("module selection drafts identity only and does not run assessment",async()=>{
+   assessPartSubstitution.mockClear();
+   searchSubstitutionModules.mockResolvedValue({modules:[{id:"esp32",label:"ESP32 module"}]});
+   render(<SubstitutionStudy projectId="p" revision={4} assembly={assembly}/>);
+   fireEvent.click(screen.getByRole("button",{name:"Prepare substitution"}));
+   fireEvent.change(screen.getByLabelText("Search module catalogue"),{target:{value:"esp32"}});
+   fireEvent.click(screen.getByRole("button",{name:"Search modules"}));
+   fireEvent.change(await screen.findByLabelText("Module identity"),{target:{value:"esp32"}});
+   expect(JSON.parse(screen.getByLabelText("Candidate profile JSON").value)).toEqual({part_id:"catalogue:esp32",name:"ESP32 module"});
+   expect(assessPartSubstitution).not.toHaveBeenCalled();
  });
 });

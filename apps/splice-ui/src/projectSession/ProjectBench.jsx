@@ -464,7 +464,7 @@ export default function ProjectBench({ session, study, children, references, evi
           {(materials?.requirements || []).map((part, index) => partRow(part, "Catalogue requirement", index))}
         </ul>
         {!partsKnown && <p>Parts: unknown</p>}
-        {session.projectId && revision && !readOnlyRevision && !olderRevision && revision === session.snapshotRevision && session.persistenceStatus !== "saving" && <SubstitutionStudy key={selectionScope} projectId={session.projectId} revision={revision} assembly={session.partAssembly} selectedId={focusPart?.part_id} />}
+        {session.projectId && revision && !readOnlyRevision && !olderRevision && revision === session.snapshotRevision && session.persistenceStatus !== "saving" && <SubstitutionStudy key={selectionScope} projectId={session.projectId} revision={revision} assembly={session.partAssembly} selectedId={focusPart?.part_id} ownedUnits={units} assessmentOnly={session.mode === "digital"} onReviewCreated={()=>moveToPane("evidence")} />}
         <h3>Requirements</h3>
         {requirements && Object.keys(requirements).length ? <>
           <ul className="bench-requirements">{Object.entries(requirements).map(([key, fact]) =>

@@ -211,6 +211,8 @@ export interface PartSubstitutionAssessment {
 
 export interface PartSubstitutionResponse {
   assessment?: PartSubstitutionAssessment | null;
+  current_for_project?: boolean;
+  evaluator_matches_current?: boolean;
 }
 
 export type MachineReleaseBlocker =
@@ -482,6 +484,12 @@ export const fetchPartSubstitution = (projectId: string, assessmentId: string, s
   request<PartSubstitutionResponse>(`/v1/projects/${encodeURIComponent(projectId)}/parts/substitutions/${encodeURIComponent(assessmentId)}`, { signal });
 export const assessPartSubstitution = (projectId: string, expectedRevision: number, specification: Record<string, unknown>, generateGeometry: boolean, signal?: AbortSignal): Promise<PartSubstitutionResponse> =>
   request<PartSubstitutionResponse>(`/v1/projects/${encodeURIComponent(projectId)}/parts/substitutions`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expected_revision:expectedRevision,specification,generate_geometry:generateGeometry}),signal});
+export const listPartSubstitutions = (projectId: string, signal?: AbortSignal) =>
+  request<{assessments?: {assessment_id:string; source_revision:number; candidate_name:string; status:string; current_for_project:boolean}[]}>(`/v1/projects/${encodeURIComponent(projectId)}/parts/substitutions`,{signal});
+export const proposePartSubstitution = (projectId:string, assessmentId:string, revision:number, signal?:AbortSignal) =>
+  request<{review?:{review_id:string;status:string}}>(`/v1/projects/${encodeURIComponent(projectId)}/parts/substitutions/${encodeURIComponent(assessmentId)}/propose`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expected_revision:revision,author:"workbench",note:"Declared substitution for engineering review only."}),signal});
+export const searchSubstitutionModules = (query:string, signal?:AbortSignal) =>
+  request<{modules?:{id:string;label:string;category?:string}[]}>(`/v1/modules/catalog?q=${encodeURIComponent(query)}&compact=true`,{signal});
 export const substitutionMeshUrl = (projectId: string, assessmentId: string, name: string) => `${API_BASE}/v1/projects/${encodeURIComponent(projectId)}/parts/substitutions/${encodeURIComponent(assessmentId)}/geometry/${encodeURIComponent(name)}`;
 export const substitutionBundleUrl = (projectId: string, assessmentId: string) => `${API_BASE}/v1/projects/${encodeURIComponent(projectId)}/parts/substitutions/${encodeURIComponent(assessmentId)}/bundle`;
 export const assessMachineRelease = (project: Record<string, unknown>, signal?: AbortSignal): Promise<MachineReleaseAssessmentResponse> => request<MachineReleaseAssessmentResponse>("/v1/machine-projects/assess-release", {
