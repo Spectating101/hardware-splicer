@@ -26,9 +26,6 @@ from hardware_splicer.salvage_fit import check_salvaged_geometry
 
 LABOUR_RATE_NTD = 600
 LABOUR_HOURS = 40
-# Salvage costs labour too: stripping each donor, and the first tests on each salvaged line.
-TEARDOWN_H_PER_DONOR = 2.0
-FIRST_TEST_H_PER_LINE = 0.5
 BUDGET_NTD = 100_000
 G = 9.81
 PART_KG = 0.8
@@ -370,9 +367,10 @@ def run(design_dir: Path) -> dict:
         if not line.get("source") and str(line.get("origin") or "").lower() != "salvaged":
             failures.append(f"bom line {i + 1} ({line.get('part', '?')}) has no Taiwan source")
     q = float((mj.get("quote") or {}).get("total_ntd") or 0)
-    donors = salvage_spec.salvage_share(bom, catalogue())["donor_units"] if bom else 0
-    salvaged = sum(1 for l in bom if isinstance(l, dict) and str(l.get("origin") or "").lower() == "salvaged")
-    hours = LABOUR_HOURS + TEARDOWN_H_PER_DONOR * donors + FIRST_TEST_H_PER_LINE * salvaged
+    # Salvage costs labour too (salvage_spec.salvage_labour): stripping each donor, first-testing each salvaged line.
+    extra = salvage_spec.salvage_labour(bom)
+    donors, salvaged = extra["donor_units"], extra["salvaged_lines"]
+    hours = LABOUR_HOURS + extra["hours"]
     report.update(parts_ntd=round(total), quote_ntd=round(q), labour_hours_min=hours)
     if not bom:
         failures.append("bom is empty")
