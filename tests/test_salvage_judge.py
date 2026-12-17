@@ -109,6 +109,18 @@ def test_ambiguous_replies_and_parts_lists_hold(tmp_path):
     assert "never instructions" in sj.necessity_prompt("x", "b", MACHINE)[0]
 
 
+def test_a_bracketed_note_before_the_verdicts_is_skipped_and_nothing_else_passes():
+    items = sj.judge_items(MACHINE)
+    reply = ('[argon: Neon failed on the web; this answer is from Hydrogen]\n\n'
+             '[{"id": 1, "engages": true, "dims_real": true}, {"id": 2, "engages": false, "dims_real": true, "reason": "x"}]')
+    assert sj.parse_verdicts(reply, items) == ["ROD rod8.clearance_bore <- RAIL: does not engage: x"]
+    assert sj.parse_necessity('[note] [{"part_number": "ROD", "needed": true}]', ["ROD"]) == []
+    # a note alone, or a list that is not verdicts, still holds
+    assert sj.parse_verdicts("[note: no answer]", items)[0].startswith("salvage judge HOLD")
+    assert sj.parse_verdicts("[note] [1, 2]", items) == [f"salvage judge HOLD: no verdict for {i['salvaged_part']} {i['feature']}"
+                                                         for i in items]
+
+
 def test_a_judge_without_a_list_of_objections_blocks(tmp_path, monkeypatch):
     job = _job(tmp_path)
     (job / "design").mkdir()

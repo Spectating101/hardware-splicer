@@ -109,11 +109,30 @@ Items:
 {json.dumps(items, indent=1, ensure_ascii=False)}"""
 
 
+def _json_list(text: str):
+    """The first JSON list in a reply, skipping bracketed notes before it (e.g. "[note: answered by a fallback]");
+    raises ValueError when there is none."""
+    start = text.find("[")
+    while start != -1:
+        end = text.rfind("]")
+        while end > start:
+            try:
+                value = json.loads(text[start:end + 1])
+            except ValueError:
+                end = text.rfind("]", start, end)
+                continue
+            if isinstance(value, list):
+                return value
+            break
+        start = text.find("[", start + 1)
+    raise ValueError("no JSON list in the reply")
+
+
 def parse_verdicts(text: str, items: list[dict]) -> list[str]:
     """Objections from the reply; an item with no clear verdict is an objection too."""
     by_id = {i["id"]: i for i in items}
     try:
-        verdicts = json.loads(text[text.index("["): text.rindex("]") + 1])
+        verdicts = _json_list(text)
     except ValueError:
         return ["salvage judge HOLD: the reply had no readable verdict list"]
     seen, objections = set(), []
@@ -189,7 +208,7 @@ Donor catalogue (part key -> rating ranges):
 def parse_necessity(text: str, salvaged: list[str], bought: list[str] | None = None) -> list[str]:
     bought = bought or []
     try:
-        verdicts = json.loads(text[text.index("["): text.rindex("]") + 1])
+        verdicts = _json_list(text)
     except ValueError:
         return ["salvage judge HOLD: the necessity reply had no readable verdict list"]
     seen, objections = set(), []
