@@ -68,7 +68,7 @@ And from your numbers:
 - the J1 and J2 bearings carry the arm's overhanging weight at under half their moment rating;
 - the grip point's repeatability, summed over the three joints (lever arm x (reducer repeatability + half a step)),
   is at most 0.1 mm;
-- the quote covers the parts plus at least 40 hours of labour at NT$600 an hour (NT$24,000) for assembly, programming and commissioning, within the client's NT$100,000.
+- the quote covers the parts plus at least 40 hours of labour at NT$600 an hour (NT$24,000) for assembly, programming and commissioning, plus 2 h to strip each donor device and 0.5 h to first-test each salvaged line, within the client's NT$100,000.
 
 ## Salvage first
 

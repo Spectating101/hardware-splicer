@@ -26,6 +26,9 @@ from hardware_splicer.salvage_fit import check_salvaged_geometry
 
 LABOUR_RATE_NTD = 600
 LABOUR_HOURS = 40
+# Salvage costs labour too: stripping each donor, and the first tests on each salvaged line.
+TEARDOWN_H_PER_DONOR = 2.0
+FIRST_TEST_H_PER_LINE = 0.5
 BUDGET_NTD = 100_000
 G = 9.81
 PART_KG = 0.8
@@ -367,16 +370,20 @@ def run(design_dir: Path) -> dict:
         if not line.get("source") and str(line.get("origin") or "").lower() != "salvaged":
             failures.append(f"bom line {i + 1} ({line.get('part', '?')}) has no Taiwan source")
     q = float((mj.get("quote") or {}).get("total_ntd") or 0)
-    report.update(parts_ntd=round(total), quote_ntd=round(q))
+    donors = salvage_spec.salvage_share(bom, catalogue())["donor_units"] if bom else 0
+    salvaged = sum(1 for l in bom if isinstance(l, dict) and str(l.get("origin") or "").lower() == "salvaged")
+    hours = LABOUR_HOURS + TEARDOWN_H_PER_DONOR * donors + FIRST_TEST_H_PER_LINE * salvaged
+    report.update(parts_ntd=round(total), quote_ntd=round(q), labour_hours_min=hours)
     if not bom:
         failures.append("bom is empty")
     if q <= 0 or q > BUDGET_NTD:
         failures.append(f"quote.total_ntd is {q:.0f}; it must be above 0 and within NT${BUDGET_NTD:,}")
     elif total > q:
         failures.append(f"parts NT${total:,.0f} exceed the quote NT${q:,.0f}")
-    elif q - total < LABOUR_RATE_NTD * LABOUR_HOURS:
+    elif q - total < LABOUR_RATE_NTD * hours:
         failures.append(f"the quote leaves NT${q - total:,.0f} over the parts for labour; assembly, programming and commissioning take at least "
-                        f"{LABOUR_HOURS} h at NT${LABOUR_RATE_NTD}/h (NT${LABOUR_RATE_NTD * LABOUR_HOURS:,})")
+                        f"{LABOUR_HOURS} h, plus {hours - LABOUR_HOURS:g} h to strip {donors} donor(s) and first-test {salvaged} salvaged "
+                        f"line(s), at NT${LABOUR_RATE_NTD}/h (NT${LABOUR_RATE_NTD * hours:,.0f})")
     check_salvage(mj, design_dir, failures, report)
     for name in KIT:
         p = design_dir / name
