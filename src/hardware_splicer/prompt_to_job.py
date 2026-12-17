@@ -249,7 +249,7 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "## Strategy (Salvage First)",
         "Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, "
         "(2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. "
-        "Every BOM line must cite a real maker, part number, price, and shop URL (or `donor:<device>` for salvaged parts). "
+        "Every BOM line must cite a real `maker`, `part_number`, price (`unit_price_ntd` or `unit_usd`), and in `source` a shop URL (`https://...`), or `donor:<device>` for salvaged parts. "
         "For salvaged BOM lines (`\"origin\": \"salvaged\"`), specify `\"donor\"` (device ID from `data/junk_devices.json`), "
         "`\"provides\"` (the donor's `provides[].key`), and `\"requires\"` (a dict of relied-on ratings, e.g. "
         "`{\"v_out\": 24, \"i_out_a\": 10}`, mandatory for power/motion/thermal parts and checked against the worst end of "
@@ -453,9 +453,9 @@ def run(design_dir: Path) -> dict[str, Any]:
             if origin == "salvaged":
                 salvaged += 1
                 if not src.startswith(("donor:", "http://", "https://")):
-                    failures.append(f"bom: salvaged line #{{idx}} must cite donor:<device> or URL")
+                    failures.append(f"bom: salvaged line #{{idx}} `source` must be donor:<device> or a URL")
             elif not src.startswith(("http://", "https://")):
-                failures.append(f"bom: bought line #{{idx}} ({{line.get('part_number', '?')}}) missing source URL")
+                failures.append(f"bom: bought line #{{idx}} ({{line.get('part_number', '?')}}) needs its shop URL in `source` (https://...)")
             u_ntd = line.get("unit_price_ntd")
             u_usd = line.get("unit_usd")
             if any(u is not None and float(u) < 0 for u in (u_ntd, u_usd)):

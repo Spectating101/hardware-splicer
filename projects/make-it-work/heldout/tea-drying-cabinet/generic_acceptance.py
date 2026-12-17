@@ -320,9 +320,9 @@ def run(design_dir: Path) -> dict[str, Any]:
             if origin == "salvaged":
                 salvaged += 1
                 if not src.startswith(("donor:", "http://", "https://")):
-                    failures.append(f"bom: salvaged line #{idx} must cite donor:<device> or URL")
+                    failures.append(f"bom: salvaged line #{idx} `source` must be donor:<device> or a URL")
             elif not src.startswith(("http://", "https://")):
-                failures.append(f"bom: bought line #{idx} ({line.get('part_number', '?')}) missing source URL")
+                failures.append(f"bom: bought line #{idx} ({line.get('part_number', '?')}) needs its shop URL in `source` (https://...)")
             u_ntd = line.get("unit_price_ntd")
             u_usd = line.get("unit_usd")
             if any(u is not None and float(u) < 0 for u in (u_ntd, u_usd)):

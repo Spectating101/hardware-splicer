@@ -349,3 +349,21 @@ def test_a_generated_suite_names_the_enclosure_fields_it_reads(tmp_path: Path):
     named = [f for f in out["failures"] if f.startswith("enclosure.")]
     assert {f.split(":")[0] for f in named} == {"enclosure.closed_dimensions_mm", "enclosure.min_wall_thickness_mm",
                                                 "enclosure.total_mass_g"}, out["failures"]
+
+
+def test_a_generated_suite_names_the_field_a_shop_link_goes_in(tmp_path: Path):
+    # 18 Dec 2026: a held-out designer put every shop link in `url` and `source_url` and was told only
+    # "missing source URL" for four rounds; the check reads `source`.
+    job = tmp_path / "sampler"
+    assert ptj.scaffold_job("A field water sampler, 12 V, no more than 15 W, under 4,000 g, budget NT$6,000.", job,
+                            verify_mutants=False)["ok"] is True
+    assert "in `source` a shop URL" in (job / "brief.md").read_text()
+    design = tmp_path / "bare-design"
+    design.mkdir()
+    (design / "machine.json").write_text(json.dumps({"bom": [
+        {"maker": "QR", "part_number": "QR30E-12V", "qty": 1, "unit_price_ntd": 200, "origin": "bought",
+         "url": "https://example.com/pump"},
+        {"maker": "AirTAC", "part_number": "2V025-08", "qty": 3, "unit_price_ntd": 200, "origin": "bought",
+         "source": "https://example.com/valve"}]}))
+    _, out = ptj._run_acc(job / "acceptance.py", design)
+    assert any("QR30E-12V" in f and "`source`" in f for f in out["failures"]), out["failures"]
