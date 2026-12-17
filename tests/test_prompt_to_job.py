@@ -254,3 +254,45 @@ def test_mutation_trials_use_one_seed_and_independent_copies(tmp_path, monkeypat
     assert result["ok"] and result["caught"] == result["total"] == 4
     assert seen == ["ref", "empty_design", "unsourced_bom_price",
                     "no_salvage_or_rationale", "missing_salvage_geometry"]
+
+
+# Written by ChatGPT (gpt-6-luna) on 18 Dec 2026 as an outside test request; kept verbatim.
+SAMPLER_PROMPT = (
+    "I help a small rice farm near Tainan check irrigation water at several field ditches, and I want a portable "
+    "sampler that fills three labeled 250 mL bottles in sequence without someone holding a hose. Please make it run "
+    "from a 12 V battery for at least 6 hours, stay below 15 W while operating, fit in a 250 × 200 × 180 mm case, and "
+    "weigh less than 2,000 g including the battery. It will be used outdoors at about 36 C. My budget is NT$3,500; I "
+    "have an old 12 V bilge pump, but it may be too large."
+)
+
+
+def test_a_client_prompt_is_read_with_thousands_separators_and_without_mistaking_nt_dollars():
+    c = ptj.scope_prompt(SAMPLER_PROMPT)["constraints"]
+    assert c["max_mass_g"]["value"] == 2000.0  # was 0: "2,000 g" matched as "000 g"
+    assert c["budget_ntd"]["value"] == 3500.0 and "budget_usd" not in c  # "NT$3,500" was also read as US$3,500
+    assert c["max_load_w"]["value"] == 15.0 and c["load_a"] == {"value": 1.25, "source": "derived"}
+    assert c["max_dims_mm"]["value"] == [250.0, 200.0, 180.0] and c["min_runtime_h"]["value"] == 6.0
+    heavy = ptj.scope_prompt("A 24 V cart under 3.5 kg, at most 1,200 W, budget US$1,250.")["constraints"]
+    assert heavy["max_mass_g"]["value"] == 3500.0 and heavy["max_load_w"]["value"] == 1200.0
+    assert heavy["budget_usd"]["value"] == 1250.0
+
+
+def test_named_size_or_mass_is_checked_whatever_the_thing_is_called():
+    s = ptj.scope_prompt("A tea drying cabinet on 12 V DC, within 400 × 350 × 500 mm and under 8,000 g.")
+    assert "mcad_enclosure" in s["domains"] and s["constraints"]["max_mass_g"]["value"] == 8000.0
+
+
+def test_a_generated_suite_holds_the_design_to_the_clients_power_ceiling(tmp_path: Path):
+    job = tmp_path / "sampler"
+    assert ptj.scaffold_job(SAMPLER_PROMPT, job, verify_mutants=False)["ok"] is True
+    spec = json.loads((job / "job_spec.json").read_text())
+    design = job / "design"
+    ptj._write_reference_candidate(design, spec)
+    rc, out = ptj._run_acc(job / "acceptance.py", design)
+    assert rc == 0 and out["ok"], out.get("failures")
+    mj = json.loads((design / "machine.json").read_text())
+    for declared in (20.0, 0):
+        mj["power_budget"]["sustained_load_w"] = declared
+        (design / "machine.json").write_text(json.dumps(mj))
+        rc, out = ptj._run_acc(job / "acceptance.py", design)
+        assert rc != 0 and any("15 W limit" in f for f in out["failures"]), (declared, out["failures"])

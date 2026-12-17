@@ -67,6 +67,16 @@ _JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 
+# A number as a client writes it: "2,000", "1,200.5" or "36". The look-behind stops "2,000" matching as "000".
+_NUM = r"(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
+# Words that make a power figure the client's ceiling, not a description of the load.
+_CEILING = r"(?:no\s+more\s+than|not\s+(?:to\s+)?exceed(?:ing)?|below|under|less\s+than|at\s+most|max(?:imum)?|up\s+to|within)"
+
+
+def _num(text: str) -> float:
+    return float(text.replace(",", ""))
+
+
 def _slug(text: str) -> str:
     s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
     return (s[:42].rstrip("-") or "hs-job")
@@ -88,7 +98,7 @@ def _extract_constraints(
 
     if budget_usd is not None:
         c["budget_usd"] = {"value": float(budget_usd), "source": "argument"}
-    elif m := re.search(r"(?:US\$|\$\s*)([\d,]+(?:\.\d+)?)", prompt, re.I):
+    elif m := re.search(r"(?:US\$|(?<![A-Za-z])\$)\s*([\d,]+(?:\.\d+)?)", prompt, re.I):  # NT$ is not US$
         c["budget_usd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
 
     # Supply rail voltage & load power
@@ -98,34 +108,39 @@ def _extract_constraints(
     elif "power_battery" in domains:
         c["rail_v"] = {"value": 5.0, "source": "default"}
 
-    if m := re.search(r"(\d+(?:\.\d+)?)\s*A\b", prompt):
-        c["load_a"] = {"value": float(m.group(1)), "source": "prompt"}
+    watts = re.search(_NUM + r"\s*W\b", prompt)
+    if m := re.search(_NUM + r"\s*A\b", prompt):
+        c["load_a"] = {"value": _num(m.group(1)), "source": "prompt"}
+    elif watts and "rail_v" in c:
+        c["load_a"] = {"value": round(_num(watts.group(1)) / c["rail_v"]["value"], 3), "source": "derived"}
     elif "power_battery" in domains:
         c["load_a"] = {"value": 1.0, "source": "default"}
 
-    if m := re.search(r"(\d+(?:\.\d+)?)\s*W\b", prompt):
-        c["load_w"] = {"value": float(m.group(1)), "source": "prompt"}
+    if watts:
+        c["load_w"] = {"value": _num(watts.group(1)), "source": "prompt"}
+        if m := re.search(_CEILING + r"\s+" + _NUM + r"\s*W\b", prompt, re.I):
+            c["max_load_w"] = {"value": _num(m.group(1)), "source": "prompt"}
     elif "rail_v" in c and "load_a" in c:
         c["load_w"] = {"value": round(c["rail_v"]["value"] * c["load_a"]["value"], 2), "source": "derived"}
 
-    if m := re.search(r"(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h\b)", prompt, re.I):
-        c["min_runtime_h"] = {"value": float(m.group(1)), "source": "prompt"}
+    if m := re.search(_NUM + r"\s*(?:hours?|hrs?|h\b)", prompt, re.I):
+        c["min_runtime_h"] = {"value": _num(m.group(1)), "source": "prompt"}
     elif "power_battery" in domains and re.search(r"\b(battery|lipo|18650|portable|handheld|ups)\b", prompt, re.I):
         c["min_runtime_h"] = {"value": 2.0, "source": "default"}
 
-    if m := re.search(r"(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*mm", prompt, re.I):
-        dims = sorted([float(m.group(1)), float(m.group(2)), float(m.group(3))], reverse=True)
+    if m := re.search(_NUM + r"\s*[x×]\s*" + _NUM + r"\s*[x×]\s*" + _NUM + r"\s*mm", prompt, re.I):
+        dims = sorted([_num(m.group(1)), _num(m.group(2)), _num(m.group(3))], reverse=True)
         c["max_dims_mm"] = {"value": dims, "source": "prompt"}
     elif "mcad_enclosure" in domains:
         c["max_dims_mm"] = {"value": [165.0, 95.0, 35.0], "source": "default"}
 
-    if m := re.search(r"(\d+(?:\.\d+)?)\s*g\b", prompt, re.I):
-        c["max_mass_g"] = {"value": float(m.group(1)), "source": "prompt"}
+    if m := re.search(_NUM + r"\s*(kg|g)\b", prompt, re.I):
+        c["max_mass_g"] = {"value": _num(m.group(1)) * (1000.0 if m.group(2).lower() == "kg" else 1.0), "source": "prompt"}
     elif "mcad_enclosure" in domains:
         c["max_mass_g"] = {"value": 500.0, "source": "default"}
 
-    if m := re.search(r"(\d+(?:\.\d+)?)\s*°?\s*C\b", prompt):
-        val = float(m.group(1))
+    if m := re.search(_NUM + r"\s*°?\s*C\b", prompt):
+        val = _num(m.group(1))
         if 15.0 <= val <= 60.0:
             c["ambient_c"] = {"value": val, "source": "prompt"}
     if "thermal" in domains and "ambient_c" not in c:
@@ -154,6 +169,12 @@ def scope_prompt(
     domains = [name for name, pat in _DOMAIN_PATTERNS if pat.search(text)]
     if not domains:
         domains = ["power_battery", "mcad_enclosure"]
+    # A client who names outer dimensions or a mass limit expects them checked, whatever the thing is called.
+    if "mcad_enclosure" not in domains and (
+        re.search(_NUM + r"\s*[x×]\s*" + _NUM + r"\s*[x×]\s*" + _NUM + r"\s*mm", text, re.I)
+        or re.search(_NUM + r"\s*(?:kg|g)\b", text, re.I)
+    ):
+        domains.append("mcad_enclosure")
 
     constraints = _extract_constraints(text, domains, budget_ntd=budget_ntd, budget_usd=budget_usd)
 
@@ -278,6 +299,9 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
             "Export `.measure tran vout_min MIN ...` and `.measure tran vout_max MAX ...`."
         )
         idx += 1
+        if "max_load_w" in c:
+            lines.append(f"   The design must declare `power_budget.sustained_load_w`, at most {c['max_load_w']['value']:g} W "
+                         "(the client's limit).")
         if "min_runtime_h" in c:
             lines.append(
                 f"{idx}. **Battery Runtime:** `power_budget` in `machine.json` gives runtime >= "
@@ -461,6 +485,13 @@ def run(design_dir: Path) -> dict[str, Any]:
         v_nom = float(c["rail_v"]["value"])
         v_lo, v_hi = v_nom * 0.95, v_nom * 1.05
         pb = mj.get("power_budget") or {{}}
+        if "max_load_w" in c:
+            # The client's ceiling bounds what the design says it draws; a missing figure cannot pass it.
+            lw_max = float(c["max_load_w"]["value"])
+            lw_decl = float(pb.get("sustained_load_w") or pb.get("peak_load_w") or 0)
+            if not 0 < lw_decl <= lw_max:
+                failures.append(f"power: sustained load {{lw_decl:g}} W is missing or over the client's {{lw_max:g}} W limit")
+            report["load_w"] = {{"declared": lw_decl, "limit": lw_max}}
         if "min_runtime_h" in c:
             req_h = float(c["min_runtime_h"]["value"])
             wh = float(pb.get("usable_energy_wh") or 0)
