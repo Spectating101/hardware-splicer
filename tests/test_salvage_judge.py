@@ -185,3 +185,46 @@ def test_an_already_passing_design_is_still_judged_and_a_crashing_judge_blocks(t
         raise RuntimeError("judge offline")
     out = ml.run_loop(job, stubborn, rounds=1, judge=crash)
     assert not out["ok"] and "judge offline" in out["result"]["failures"][0]
+
+
+def test_mates_go_in_groups_and_each_group_answers_for_its_own_items(tmp_path):
+    (tmp_path / "machine.json").write_text(json.dumps(MACHINE))
+    prompts = []
+
+    def ask(prompt):
+        prompts.append(prompt)
+        ids = [i for i in (1, 2) if f'"id": {i}' in prompt]
+        return json.dumps([{"id": i, "engages": True, "dims_real": True} for i in ids])
+    out = sj.judge_design(tmp_path, ask, necessity=False, mates_per_prompt=1)
+    assert len(prompts) == 2 and out["objections"] == [] and out["items"] == 2
+    # a group that answers for the other group's item does not cover its own
+    out = sj.judge_design(tmp_path, lambda p: '[{"id": 2, "engages": true, "dims_real": true}]',
+                          necessity=False, mates_per_prompt=1)
+    assert out["objections"] == ["salvage judge HOLD: no verdict for MOTOR nema17.face_mount_m3"]
+
+
+def test_the_gemini_judge_runs_argon_refuses_long_prompts_and_blocks_on_failure(tmp_path):
+    fake = tmp_path / "argon.py"
+    fake.write_text("import sys\nargs = sys.argv[1:]\nprompt = sys.stdin.read()\n"
+                    "if 'FAIL' in prompt:\n    sys.exit(3)\n"
+                    "print('[argon: Neon failed on the web; this answer is from Hydrogen]')\n"
+                    "print(' '.join(args)); print('[{\"id\": 1, \"engages\": true, \"dims_real\": true}]')\n")
+    ask = sj.gemini_ask("neon", "skip", argon=str(fake))
+    reply = ask("judge this")
+    assert reply["usd"] == 0.0 and "--model neon" in reply["text"] and "--account skip" in reply["text"]
+    try:
+        ask("x" * (sj.GEMINI_MAX_PROMPT_CHARS + 1))
+        raise AssertionError("a long prompt was sent")
+    except RuntimeError as exc:
+        assert "over the Gemini limit" in str(exc)
+    (tmp_path / "machine.json").write_text(json.dumps(MACHINE))
+    out = sj.judge_design(tmp_path, sj.gemini_ask(argon=str(fake)), necessity=False, mates_per_prompt=1)
+    assert out["objections"] == ["salvage judge HOLD: no verdict for ROD rod8.clearance_bore"]
+    failing = sj.judge_design(tmp_path, lambda p: sj.gemini_ask(argon=str(fake))("FAIL " + p), necessity=False)
+    assert "did not answer" in failing["objections"][0]
+
+
+def test_the_judge_model_names_a_gemini_or_claude_lane():
+    ask, per_prompt = sj.judge_ask("gemini-hydrogen:b")
+    assert per_prompt == 6 and callable(ask)
+    assert sj.judge_ask("claude-opus-5-5")[1] == 0
