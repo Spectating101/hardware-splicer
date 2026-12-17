@@ -266,3 +266,16 @@ def test_joined_judges_must_all_pass_and_each_objection_is_labelled(tmp_path, mo
     import pytest
     with pytest.raises(ValueError):
         sj.judge_with(" + ")
+
+
+def test_the_gemini_judge_finds_argon_in_the_environment_it_is_given(tmp_path):
+    fake = tmp_path / "home" / ".local" / "share" / "argon" / "argon.py"
+    fake.parent.mkdir(parents=True)
+    fake.write_text("print('[{\"id\": 1, \"engages\": true, \"dims_real\": true}]')\n")
+    import os
+    env = {**os.environ, "HOME": str(tmp_path / "home")}
+    env.pop("HARDWARE_SPLICER_ARGON", None)
+    assert '"id": 1' in sj.gemini_ask(env=env)("judge this")["text"]
+    other = tmp_path / "elsewhere.py"
+    other.write_text("print('from the named path')\n")
+    assert "named path" in sj.gemini_ask(env={**env, "HARDWARE_SPLICER_ARGON": str(other)})("x")["text"]
