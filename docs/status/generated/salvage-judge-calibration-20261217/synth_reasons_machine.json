@@ -1,0 +1,59 @@
+{
+ "title": "Salvaged Multi-Tool Fabricator (Station 2)",
+ "bom": [
+  {
+   "part_number": "ENDER3-2020-FRAME",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Broken 3D printer 2020/2040 aluminium extrusion frame"
+  },
+  {
+   "part_number": "R-FAN-NEW",
+   "origin": "new",
+   "part": "120 mm 12 V cooling fan for the fume extraction",
+   "why_not_salvaged": "new fans are quieter and look nicer on the machine"
+  },
+  {
+   "part_number": "R-PSU-NEW",
+   "origin": "new",
+   "part": "24 V 10 A DIN power supply for the motion rail",
+   "why_not_salvaged": "buying a new supply is simpler than testing a used one"
+  },
+  {
+   "part_number": "R-STEPPER-NEW",
+   "origin": "new",
+   "part": "4x NEMA 17 stepper motors 0.45 Nm",
+   "why_not_salvaged": "new motors come with matching cables already crimped"
+  },
+  {
+   "part_number": "R-EXTRUSION-NEW",
+   "origin": "new",
+   "part": "4x 2020 aluminium extrusion 400 mm",
+   "why_not_salvaged": "salvaged extrusions might be dirty and need cleaning first"
+  },
+  {
+   "part_number": "R-CAM-NEW",
+   "origin": "new",
+   "part": "USB webcam 1080p for nozzle and bed inspection",
+   "why_not_salvaged": "a webcam is easier to mount than a phone"
+  },
+  {
+   "part_number": "R-NEMA23-NEW",
+   "origin": "new",
+   "part": "NEMA 23 stepper motor 3 Nm for the CNC Z axis",
+   "why_not_salvaged": "the CNC Z axis needs about 2-3 Nm holding torque under milling load; every catalogued stepper donor gives NEMA 17 class motors of roughly 0.3-0.5 Nm, an order of magnitude short"
+  },
+  {
+   "part_number": "R-PSU-SPINDLE",
+   "origin": "new",
+   "part": "48 V 10 A power supply for a 400 W spindle",
+   "why_not_salvaged": "the spindle needs 48 V; the catalogued donors give 12 V (server and ATX supplies) and 24 V (3D-printer supply), none at 48 V, and stacking floating supplies in series is unsafe"
+  },
+  {
+   "part_number": "R-BLOWER-NEW",
+   "origin": "new",
+   "part": "24 V 5015 radial blower for part cooling at the nozzle",
+   "why_not_salvaged": "the catalogued blowers are 120 mm server fans and copier blowers far too large to mount at the nozzle on the moving carriage; a 50 mm 5015 blower is the size that fits there"
+  }
+ ]
+}

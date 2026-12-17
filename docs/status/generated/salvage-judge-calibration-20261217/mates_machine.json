@@ -1,0 +1,790 @@
+{
+ "title": "Salvaged Multi-Tool Fabricator (Station 2)",
+ "bom": [
+  {
+   "part_number": "H00-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "4x NEMA 17 steppers (X, Y, Z, E) from a broken Ender-3, each fixed through its 4 face M3 holes on the 31 mm square with the donor's own M3 motor screws (mating hardware is its own BOM line, see mates_with); drivers set to 0.8 A/phase (donor worst-case rating)"
+  },
+  {
+   "part_number": "H00-MATE",
+   "origin": "new",
+   "part": "Ender-3 gantry from the same donor: the two 2040 aluminum extrusion uprights (4 mm centre bores, located at their top end by 2040 upright end brackets on M3 screws from ENDER3-2020-FRAME) and the gantry hardware: M5 drop-in T-nuts, cast corner/gantry brackets, the stock NEMA 17 motor brackets with their M3 motor screws, the M5 idler axle screws, M3 locating screws, and the stock X carriage and Y bed carriage on POM V-slot wheels with eccentric spacers (the X carriage carries the print/CNC tool plate, replacing the bought MGN12 rail of the previous revision). The X carriage keeps the donor's stock hotend as the print tool (replaces the bought V6 hotend kit of the previous revision): MK8-type heater block, 24 V 40 W cartridge heater (about 14.4 ohm), stock 100k NTC thermistor, PTFE-lined heatbreak, rated by Creality to 255 C nozzle temperature; a clogged nozzle is cleared hot, and if it will not clear a new MK8 0.4 mm brass nozzle is bought; the hotend is only used if it passes the hotend first test in test_procedure.md"
+  },
+  {
+   "part_number": "H01-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 Z drive from the same donor: TR8x8 lead screw, brass nut and 5-to-8 mm flexible coupler on the Z stepper (driven at 0.8 A/phase); coupler bore placement gauged with the registered 5.5 mm clearance bore over the 5 mm shaft, the set-screw clamp fit is checked by hand at pickup"
+  },
+  {
+   "part_number": "H01-MATE",
+   "origin": "new",
+   "part": "4x NEMA 17 steppers (X, Y, Z, E) from a broken Ender-3, each fixed through its 4 face M3 holes on the 31 mm square with the donor's own M3 motor screws (mating hardware is its own BOM line, see mates_with); drivers set to 0.8 A/phase (donor worst-case rating)"
+  },
+  {
+   "part_number": "H02-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 X/Y belt drive from the same donor: 2x GT2 6 mm belts, 2x GT2 20T 5 mm-bore drive pulleys and 2x GT2 20T 5 mm-bore idlers (reused on the X and Y axes, driven by the X/Y steppers at 0.8 A/phase). Each idler (5 mm bore) turns on an M5 idler axle screw from ENDER3-GANTRY-HW; only an axle screw whose shank calipers 4.83-4.85 mm (inside the ISO 261 M5 6g major-diameter range 4.826-4.976 mm) is used, otherwise another of the donor's M5 screws of the same length that calipers in that band is used (PICKUP-ENDER3-GT2-IDLER-AXLE in test_procedure.md), so the declared 4.85 mm mate is the real axle. The drive pulleys' 5 mm bore on the 5 mm motor shaft is a line-to-line set-screw fit that no clearance gauge can represent, so no mechanical interface is claimed for it: it is checked by hand at pickup"
+  },
+  {
+   "part_number": "H02-MATE",
+   "origin": "new",
+   "part": "Ender-3 gantry from the same donor: the two 2040 aluminum extrusion uprights (4 mm centre bores, located at their top end by 2040 upright end brackets on M3 screws from ENDER3-2020-FRAME) and the gantry hardware: M5 drop-in T-nuts, cast corner/gantry brackets, the stock NEMA 17 motor brackets with their M3 motor screws, the M5 idler axle screws, M3 locating screws, and the stock X carriage and Y bed carriage on POM V-slot wheels with eccentric spacers (the X carriage carries the print/CNC tool plate, replacing the bought MGN12 rail of the previous revision). The X carriage keeps the donor's stock hotend as the print tool (replaces the bought V6 hotend kit of the previous revision): MK8-type heater block, 24 V 40 W cartridge heater (about 14.4 ohm), stock 100k NTC thermistor, PTFE-lined heatbreak, rated by Creality to 255 C nozzle temperature; a clogged nozzle is cleared hot, and if it will not clear a new MK8 0.4 mm brass nozzle is bought; the hotend is only used if it passes the hotend first test in test_procedure.md"
+  },
+  {
+   "part_number": "H03-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 2020 aluminum extrusion frame profiles (base rails, top crossbar) and heated-bed base plate (same broken donor), plus the donor's M3x8 button-head screws that locate the 2040 upright end brackets (their 3 mm shank enters the 2040 centre bore of ENDER3-GANTRY-HW); printed end plates on the 2020 profiles are located by an M3 screw shank (3 mm, M3 locating screws from ENDER3-GANTRY-HW) in the 4 mm 2020 centre bore"
+  },
+  {
+   "part_number": "H03-MATE",
+   "origin": "new",
+   "part": "Ender-3 gantry from the same donor: the two 2040 aluminum extrusion uprights (4 mm centre bores, located at their top end by 2040 upright end brackets on M3 screws from ENDER3-2020-FRAME) and the gantry hardware: M5 drop-in T-nuts, cast corner/gantry brackets, the stock NEMA 17 motor brackets with their M3 motor screws, the M5 idler axle screws, M3 locating screws, and the stock X carriage and Y bed carriage on POM V-slot wheels with eccentric spacers (the X carriage carries the print/CNC tool plate, replacing the bought MGN12 rail of the previous revision). The X carriage keeps the donor's stock hotend as the print tool (replaces the bought V6 hotend kit of the previous revision): MK8-type heater block, 24 V 40 W cartridge heater (about 14.4 ohm), stock 100k NTC thermistor, PTFE-lined heatbreak, rated by Creality to 255 C nozzle temperature; a clogged nozzle is cleared hot, and if it will not clear a new MK8 0.4 mm brass nozzle is bought; the hotend is only used if it passes the hotend first test in test_procedure.md"
+  },
+  {
+   "part_number": "H04-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 gantry from the same donor: the two 2040 aluminum extrusion uprights (4 mm centre bores, located at their top end by 2040 upright end brackets on M3 screws from ENDER3-2020-FRAME) and the gantry hardware: M5 drop-in T-nuts, cast corner/gantry brackets, the stock NEMA 17 motor brackets with their M3 motor screws, the M5 idler axle screws, M3 locating screws, and the stock X carriage and Y bed carriage on POM V-slot wheels with eccentric spacers (the X carriage carries the print/CNC tool plate, replacing the bought MGN12 rail of the previous revision). The X carriage keeps the donor's stock hotend as the print tool (replaces the bought V6 hotend kit of the previous revision): MK8-type heater block, 24 V 40 W cartridge heater (about 14.4 ohm), stock 100k NTC thermistor, PTFE-lined heatbreak, rated by Creality to 255 C nozzle temperature; a clogged nozzle is cleared hot, and if it will not clear a new MK8 0.4 mm brass nozzle is bought; the hotend is only used if it passes the hotend first test in test_procedure.md"
+  },
+  {
+   "part_number": "H04-MATE",
+   "origin": "new",
+   "part": "Ender-3 2020 aluminum extrusion frame profiles (base rails, top crossbar) and heated-bed base plate (same broken donor), plus the donor's M3x8 button-head screws that locate the 2040 upright end brackets (their 3 mm shank enters the 2040 centre bore of ENDER3-GANTRY-HW); printed end plates on the 2020 profiles are located by an M3 screw shank (3 mm, M3 locating screws from ENDER3-GANTRY-HW) in the 4 mm 2020 centre bore"
+  },
+  {
+   "part_number": "H05-SALV",
+   "origin": "salvaged",
+   "donor": "office-copier-laser",
+   "part": "Office laser copier 8 mm ground steel guide rods (used only if they caliper 7.99-8.00 mm; the rod itself is the salvaged feature, 8 mm diameter; it is seated in the printed rod-end supports of PETG-PRINTED-PARTS, whose bores are opened after printing with an 8.5 mm twist drill to a real 8.5 mm bore (0.25 mm radial clearance over the 8 mm rod) and then clamped; they guide the tool plate on the Ender X carriage), pulleys & gears for Z/toolhead carriage, plus 4 paper-path optical slot endstops (X, Y, Z home on the D28 home bus + 1 spare; 5 V LED via 330 ohm, open-collector output with 10k pull-up) on their sheet-steel brackets; the copier paper-feed stepper is kept only as a spare and is not used until it passes FT-COPIER-STEPPER"
+  },
+  {
+   "part_number": "H05-MATE",
+   "origin": "new",
+   "part": "PETG filament, 1 kg spool, for the printed parts: copier rod-end supports whose rod bores are drilled out to 8.5 mm after printing (8.5 mm twist drill; slid over the 8 mm copier rods and clamped), 2020 end plates, copier optical-sensor brackets, over-travel switch clips, part-cooling blower duct and probe; printed on any FDM printer (about 450 g used)"
+  },
+  {
+   "part_number": "H06-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "4x NEMA 17 steppers (X, Y, Z, E) from a broken Ender-3, each fixed to its stock motor bracket through its 4 tapped M3 face holes on the 31 mm square by the donor's M3 socket-head motor screws (those screws are their own BOM line, ENDER3-M3-MOTOR-SCREWS, see mates_with); drivers set to 0.8 A/phase (donor worst-case rating). The Z stepper keeps the same donor's Z drive on it: TR8x8 lead screw, brass nut and 5-to-8 mm flexible coupler. The coupler's 5 mm bore on the 5 mm motor shaft is a line-to-line set-screw fit that no clearance gauge can represent, so no mechanical interface is claimed for it: it is checked by hand at pickup (FT-PRINTER3D-STEPPER in test_procedure.md)"
+  },
+  {
+   "part_number": "H06-MATE",
+   "origin": "new",
+   "part": "16x M3 socket-head cap screws (ISO 4762, M3x0.5 coarse thread) from the same Ender-3 donor: the screws that hold each of the 4 NEMA 17 steppers to its stock motor bracket, 4 per motor, threaded through the bracket into the motor's tapped M3 face holes on the 31 mm square. Screw length is chosen at pickup (PICKUP-ENDER3-M3-MOTOR-SCREW in test_procedure.md): under-head length = calipered bracket thickness + 3 to 4 mm, so each screw engages 3-4 mm of thread, inside the motor's 4.5 mm minimum tapped depth; a screw of the wrong length, or one whose thread is damaged or will not run in by hand, is replaced by a bought ISO 4762 M3 screw of that length (NT$2 each)"
+  },
+  {
+   "part_number": "H13-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "2020 aluminium extrusion bench frame for the Machine #2 dock, from the same broken 3D printer (frame corners and salvaged gantry/corner brackets bolted into the profiles' M5 tapped centre end bores by 8x M5 x 16 mm socket screws from BENCH-HW-KIT; because the Ender-3 STEP model shows the M5 tapped bore at its 4.0 mm minor diameter without threads, the fit declaration uses the catalogue's 3 mm placement gauge while naming fastener: \"M5\")"
+  },
+  {
+   "part_number": "H13-MATE",
+   "origin": "new",
+   "part": "Bench mechanical hardware kit (bought): 8x M5 x 16 mm socket head cap screws (fastening the 2020 frame's salvaged corner brackets/plates into the profiles' M5 tapped centre end bores), 8x M3 x 8 mm socket screws (NEMA 17 face mounting), 8x #6-32 UNC x 1/2 in (12.7 mm) pan-head machine screws with 8x #6-32 nylon-insert lock nuts (120 mm blowers bolted through guard, steel panel and fan front flange), 4x 40 x 25 x 5 mm 6061 aluminium end plates, each drilled and reamed 8.5 mm through its 5 mm thickness (copier 8 mm guide-rod end supports, 5 mm engagement length) with 2x 3.4 mm holes for mounting, plus 8x 8 mm bore steel set-screw shaft collars (one each side of every plate, holding the rod axially), 2x inline ATO blade fuse holders with 2 A fuses (ATX bench-supply outputs), 2x 120 mm steel wire fan finger guards (server fans)"
+  },
+  {
+   "part_number": "H14-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "NEMA 17 stepper motors, GT2 belts/pulleys and TR8x8 lead screw from the same broken 3D printer, reused as the Machine #2 dock's Z-lift and belt axis (driven from the Bay 3 24 V rail through current-limiting chopper drivers); each NEMA 17 (42-34 body) is face-mounted by 4x M3 screws into its tapped holes on the 31 mm square pattern"
+  },
+  {
+   "part_number": "H14-MATE",
+   "origin": "new",
+   "part": "Bench mechanical hardware kit (bought): 8x M5 x 16 mm socket head cap screws (fastening the 2020 frame's salvaged corner brackets/plates into the profiles' M5 tapped centre end bores), 8x M3 x 8 mm socket screws (NEMA 17 face mounting), 8x #6-32 UNC x 1/2 in (12.7 mm) pan-head machine screws with 8x #6-32 nylon-insert lock nuts (120 mm blowers bolted through guard, steel panel and fan front flange), 4x 40 x 25 x 5 mm 6061 aluminium end plates, each drilled and reamed 8.5 mm through its 5 mm thickness (copier 8 mm guide-rod end supports, 5 mm engagement length) with 2x 3.4 mm holes for mounting, plus 8x 8 mm bore steel set-screw shaft collars (one each side of every plate, holding the rod axially), 2x inline ATO blade fuse holders with 2 A fuses (ATX bench-supply outputs), 2x 120 mm steel wire fan finger guards (server fans)"
+  },
+  {
+   "part_number": "H15-SALV",
+   "origin": "salvaged",
+   "donor": "office-copier-laser",
+   "part": "Pulled 8 mm (h6, 7.98-8.00 mm measured) steel guide rods, precision gears, optical limit switches and stepper motors for the Bay 3 dock; each rod end passes through the 8.5 mm reamed hole of a 5 mm thick aluminium end plate from BENCH-HW-KIT (5 mm of engagement, the plate's whole thickness; 0.25 mm radial clearance) and is held axially by an 8 mm set-screw shaft collar on each side of the plate. Fit declaration: the donor is the male rod, so per HS's convention the declared mate diameter is the plate's 8.5 mm bore (the rod itself is 8 mm) and the declared 5 mm length is the plate thickness the rod engages"
+  },
+  {
+   "part_number": "H15-MATE",
+   "origin": "new",
+   "part": "Bench mechanical hardware kit (bought): 8x M5 x 16 mm socket head cap screws (fastening the 2020 frame's salvaged corner brackets/plates into the profiles' M5 tapped centre end bores), 8x M3 x 8 mm socket screws (NEMA 17 face mounting), 8x #6-32 UNC x 1/2 in (12.7 mm) pan-head machine screws with 8x #6-32 nylon-insert lock nuts (120 mm blowers bolted through guard, steel panel and fan front flange), 4x 40 x 25 x 5 mm 6061 aluminium end plates, each drilled and reamed 8.5 mm through its 5 mm thickness (copier 8 mm guide-rod end supports, 5 mm engagement length) with 2x 3.4 mm holes for mounting, plus 8x 8 mm bore steel set-screw shaft collars (one each side of every plate, holding the rod axially), 2x inline ATO blade fuse holders with 2 A fuses (ATX bench-supply outputs), 2x 120 mm steel wire fan finger guards (server fans)"
+  },
+  {
+   "part_number": "H16-SALV",
+   "origin": "salvaged",
+   "donor": "server-rack-fans",
+   "part": "Pulled 12 V 4-pin PWM 120 mm server fan pair (stage 1 / stage 2 cooling; picked at 1.5 A or less on the label, e.g. Delta AFB1212 class, not a multi-amp fan such as the PFC1212DE), each fan bolted to the enclosure's 1.2 mm steel side panel (four 3.7 mm clearance holes drilled on the fans' 105 mm square hole pattern around a 116 mm round air opening) by 4x #6-32 UNC x 1/2 in pan-head screws that pass, in order, the wire finger guard's corner eyelet, the panel, and the fan's 4.3 mm front-flange hole, and are tightened by a #6-32 nylon-insert lock nut seated in the open corner pocket behind the front flange (stack about 1.5 + 1.2 + 4.5 + 4.0 = 11.2 mm under the 12.7 mm screw; flange thickness measured at pickup). Fit declaration: only the screw's real diameter is declared, 3.49 mm, its largest possible major diameter (#6-32 UNC class 2A maximum 0.1372 in = 3.485 mm, rounded up), which leaves at least (4.3 - 3.49)/2 = 0.405 mm radial clearance in the fan's 4.3 mm hole; no length, travel or clearance figure is declared for the screw (the real screw is 12.7 mm long and passes the whole flange; the catalogue gauge only probes the hole's entry over its own documented scope, and the 4.3 mm hole is straight through the flange, so the same clearance holds over the screw's full passage); the flange thickness and hole diameter are measured at FT-SRVFAN-SPIN; fed from the always-on control server PSU through a 5 A fan fuse and switched low-side by the controller's fan MOSFETs (pins 25/26), so forced cooling keeps running when the safety contactor drops the bays"
+  },
+  {
+   "part_number": "H16-MATE",
+   "origin": "new",
+   "part": "Bench mechanical hardware kit (bought): 8x M5 x 16 mm socket head cap screws (fastening the 2020 frame's salvaged corner brackets/plates into the profiles' M5 tapped centre end bores), 8x M3 x 8 mm socket screws (NEMA 17 face mounting), 8x #6-32 UNC x 1/2 in (12.7 mm) pan-head machine screws with 8x #6-32 nylon-insert lock nuts (120 mm blowers bolted through guard, steel panel and fan front flange), 4x 40 x 25 x 5 mm 6061 aluminium end plates, each drilled and reamed 8.5 mm through its 5 mm thickness (copier 8 mm guide-rod end supports, 5 mm engagement length) with 2x 3.4 mm holes for mounting, plus 8x 8 mm bore steel set-screw shaft collars (one each side of every plate, holding the rod axially), 2x inline ATO blade fuse holders with 2 A fuses (ATX bench-supply outputs), 2x 120 mm steel wire fan finger guards (server fans)"
+  },
+  {
+   "part_number": "H17-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "2020 aluminium extrusion bench frame for the Machine #2 dock, from the same broken 3D printer (corner end-plates located by 3 mm x 10 mm steel dowel pins: each pin is pressed 5 mm into a 3 mm reamed hole in the 5 mm aluminium end-plate and its other 5 mm slides into the profile's 4 mm centre bore, a loose locating fit of 0.5 mm radial / 1 mm diametral clearance that only stops the plate turning or sliding by more than about 0.5 mm; the plate's load is carried by the frame's own corner screws, not by the pins)"
+  },
+  {
+   "part_number": "H17-MATE",
+   "origin": "new",
+   "part": "Bench mechanical hardware kit (bought): 8x 3 mm x 10 mm hardened steel dowel pins (frame corner end-plates: 5 mm pressed in the end-plate, 5 mm in the 2020 centre bore), 8x M3 x 8 mm socket screws (NEMA 17 face mounting), 8x #6-32 UNC x 1/2 in (12.7 mm) pan-head machine screws with 8x #6-32 nylon-insert lock nuts (120 mm blowers bolted through guard, steel panel and fan front flange), 4x 40 x 25 x 5 mm 6061 aluminium end plates, each drilled and reamed 8.5 mm through its 5 mm thickness (copier 8 mm guide-rod end supports, 5 mm engagement length) with 2x 3.4 mm holes for mounting, plus 8x 8 mm bore steel set-screw shaft collars (one each side of every plate, holding the rod axially), 2x inline ATO blade fuse holders with 2 A fuses (ATX bench-supply outputs), 2x 120 mm steel wire fan finger guards (server fans)"
+  },
+  {
+   "part_number": "H18-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "NEMA 17 stepper motors, GT2 belts/pulleys and TR8x8 lead screw from the same broken 3D printer, reused as the Machine #2 dock's Z-lift and belt axis (driven from the Bay 3 24 V rail through current-limiting chopper drivers); each NEMA 17 (42-34 body) is face-mounted by 4x M3 screws into its tapped holes on the 31 mm square pattern"
+  },
+  {
+   "part_number": "H18-MATE",
+   "origin": "new",
+   "part": "Bench mechanical hardware kit (bought): 8x 3 mm x 10 mm hardened steel dowel pins (frame corner end-plates: 5 mm pressed in the end-plate, 5 mm in the 2020 centre bore), 8x M3 x 8 mm socket screws (NEMA 17 face mounting), 8x #6-32 UNC x 1/2 in (12.7 mm) pan-head machine screws with 8x #6-32 nylon-insert lock nuts (120 mm blowers bolted through guard, steel panel and fan front flange), 4x 40 x 25 x 5 mm 6061 aluminium end plates, each drilled and reamed 8.5 mm through its 5 mm thickness (copier 8 mm guide-rod end supports, 5 mm engagement length) with 2x 3.4 mm holes for mounting, plus 8x 8 mm bore steel set-screw shaft collars (one each side of every plate, holding the rod axially), 2x inline ATO blade fuse holders with 2 A fuses (ATX bench-supply outputs), 2x 120 mm steel wire fan finger guards (server fans)"
+  },
+  {
+   "part_number": "H19-SALV",
+   "origin": "salvaged",
+   "donor": "office-copier-laser",
+   "part": "Pulled 8 mm (h6, 7.98-8.00 mm measured) steel guide rods, precision gears, optical limit switches and stepper motors for the Bay 3 dock; each rod end passes through the 8.5 mm reamed hole of a 5 mm thick aluminium end plate from BENCH-HW-KIT (5 mm of engagement, the plate's whole thickness; 0.25 mm radial clearance) and is held axially by an 8 mm set-screw shaft collar on each side of the plate. Fit declaration: the donor is the male rod, so per HS's convention the declared mate diameter is the plate's 8.5 mm bore (the rod itself is 8 mm) and the declared 5 mm length is the plate thickness the rod engages"
+  },
+  {
+   "part_number": "H19-MATE",
+   "origin": "new",
+   "part": "Bench mechanical hardware kit (bought): 8x 3 mm x 10 mm hardened steel dowel pins (frame corner end-plates: 5 mm pressed in the end-plate, 5 mm in the 2020 centre bore), 8x M3 x 8 mm socket screws (NEMA 17 face mounting), 8x #6-32 UNC x 1/2 in (12.7 mm) pan-head machine screws with 8x #6-32 nylon-insert lock nuts (120 mm blowers bolted through guard, steel panel and fan front flange), 4x 40 x 25 x 5 mm 6061 aluminium end plates, each drilled and reamed 8.5 mm through its 5 mm thickness (copier 8 mm guide-rod end supports, 5 mm engagement length) with 2x 3.4 mm holes for mounting, plus 8x 8 mm bore steel set-screw shaft collars (one each side of every plate, holding the rod axially), 2x inline ATO blade fuse holders with 2 A fuses (ATX bench-supply outputs), 2x 120 mm steel wire fan finger guards (server fans)"
+  },
+  {
+   "part_number": "H20-SALV",
+   "origin": "salvaged",
+   "donor": "server-rack-fans",
+   "part": "Pulled 12 V 4-pin PWM 120 mm server fan pair (stage 1 / stage 2 cooling; picked at 1.5 A or less on the label, e.g. Delta AFB1212 class, not a multi-amp fan such as the PFC1212DE), each fan bolted to the enclosure's 1.2 mm steel side panel (four 3.7 mm clearance holes drilled on the fans' 105 mm square hole pattern around a 116 mm round air opening) by 4x #6-32 UNC x 1/2 in pan-head screws that pass, in order, the wire finger guard's corner eyelet, the panel, and the fan's 4.3 mm front-flange hole, and are tightened by a #6-32 nylon-insert lock nut seated in the open corner pocket behind the front flange (stack about 1.5 + 1.2 + 4.5 + 4.0 = 11.2 mm under the 12.7 mm screw; flange thickness measured at pickup). Fit declaration: only the screw's real diameter is declared, 3.49 mm, its largest possible major diameter (#6-32 UNC class 2A maximum 0.1372 in = 3.485 mm, rounded up), which leaves at least (4.3 - 3.49)/2 = 0.405 mm radial clearance in the fan's 4.3 mm hole; no length, travel or clearance figure is declared for the screw (the real screw is 12.7 mm long and passes the whole flange; the catalogue gauge only probes the hole's entry over its own documented scope, and the 4.3 mm hole is straight through the flange, so the same clearance holds over the screw's full passage); the flange thickness and hole diameter are measured at FT-SRVFAN-SPIN; fed from the always-on control server PSU through a 5 A fan fuse and switched low-side by the controller's fan MOSFETs (pins 25/26), so forced cooling keeps running when the safety contactor drops the bays"
+  },
+  {
+   "part_number": "H20-MATE",
+   "origin": "new",
+   "part": "Bench mechanical hardware kit (bought): 8x 3 mm x 10 mm hardened steel dowel pins (frame corner end-plates: 5 mm pressed in the end-plate, 5 mm in the 2020 centre bore), 8x M3 x 8 mm socket screws (NEMA 17 face mounting), 8x #6-32 UNC x 1/2 in (12.7 mm) pan-head machine screws with 8x #6-32 nylon-insert lock nuts (120 mm blowers bolted through guard, steel panel and fan front flange), 4x 40 x 25 x 5 mm 6061 aluminium end plates, each drilled and reamed 8.5 mm through its 5 mm thickness (copier 8 mm guide-rod end supports, 5 mm engagement length) with 2x 3.4 mm holes for mounting, plus 8x 8 mm bore steel set-screw shaft collars (one each side of every plate, holding the rod axially), 2x inline ATO blade fuse holders with 2 A fuses (ATX bench-supply outputs), 2x 120 mm steel wire fan finger guards (server fans)"
+  },
+  {
+   "part_number": "H21-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Broken 3D printer 2020/2040 aluminum extrusions, gantry plates & T-nuts"
+  },
+  {
+   "part_number": "H21-MATE",
+   "origin": "new",
+   "part": "DIN 912 (ISO 4762) M5 x 45 mm 304 stainless steel socket head cap screws fastening Ender-3 2020 extrusion tapped M5 end bores to gantry uprights (M5 x 0.8 thread; CAD models 4.0 mm minor bore, located by 3 mm placement gauge)"
+  },
+  {
+   "part_number": "H22-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Salvaged 4x NEMA 17 stepper motors, TR8x8 Z lead screw, GT2 belts & 20T pulleys for XYZE motion"
+  },
+  {
+   "part_number": "H22-MATE",
+   "origin": "new",
+   "part": "5 mm CNC anodized aluminum NEMA 17 X-axis stepper mounting bracket (31 mm square M3 hole pattern, 22 mm pilot bore) with 4x DIN 912 (ISO 4762) M3 x 8 mm 304 stainless socket head cap screws (M3 x 0.5 thread; 3 mm thread engagement into NEMA 17 face-mount holes; CAD models 2.5 mm tap-drill envelope, located by 2 mm placement gauge)"
+  },
+  {
+   "part_number": "H23-SALV",
+   "origin": "salvaged",
+   "donor": "office-copier-laser",
+   "part": "Salvaged 8 mm hardened steel guide rods, 3x optical axis endstops & NEMA 17 auxiliary stepper (42 mm frame, 31 mm square M3 face mount) from scrapped laser copier for rigid Z-axis"
+  },
+  {
+   "part_number": "H23-MATE",
+   "origin": "new",
+   "part": "5 mm CNC anodized aluminum NEMA 17 Z-axis L-mount bracket (31 mm square M3 hole pattern, 22 mm pilot bore) with 4x DIN 912 (ISO 4762) M3 x 8 mm 304 stainless socket head cap screws fastening copier Z-axis NEMA 17 stepper (M3 x 0.5 thread; 3 mm thread engagement into NEMA 17 face-mount holes; CAD models 2.5 mm tap-drill envelope, located by 2 mm placement gauge)"
+  },
+  {
+   "part_number": "H24-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Broken 3D printer 2020/2040 aluminum extrusions, gantry plates & T-nuts"
+  },
+  {
+   "part_number": "H24-MATE",
+   "origin": "new",
+   "part": "DIN 6325 hardened steel cylindrical dowel pins (3 mm nominal OD, m6: 3.002-3.008 mm x 8 mm overall length; 3 mm press-fit into 3 mm H7 reamed hole in Ender-3 gantry plate, 5 mm protruding axial engagement into 4 mm 2020 center bore with 0.496 mm min radial clearance >= 0.20 mm; T-slot M5 bolts carry structural load)"
+  },
+  {
+   "part_number": "H25-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Salvaged 4x NEMA 17 stepper motors, TR8x8 Z lead screw, GT2 belts & 20T pulleys for XYZE motion"
+  },
+  {
+   "part_number": "H25-MATE",
+   "origin": "new",
+   "part": "M3 x 8 mm socket-head cap screws (20 pcs) fastening NEMA 17 steppers through 5 mm motor mounting bracket (3 mm thread engagement into M3 face holes)"
+  },
+  {
+   "part_number": "H26-SALV",
+   "origin": "salvaged",
+   "donor": "office-copier-laser",
+   "part": "Salvaged 8 mm hardened steel guide rods, 3x optical axis endstops & auxiliary stepper from scrapped laser copier for rigid Z-axis"
+  },
+  {
+   "part_number": "H26-MATE",
+   "origin": "new",
+   "part": "DIN 7349 M8 heavy-duty thick flat washers (8.4 mm ID x 21 mm OD x 4 mm thick) as stationary Z-rod end-plate clamping/pass-through clearance washers (0.20 mm nominal radial clearance / >= 0.10 mm min over 8 mm rod; not a running bushing)"
+  },
+  {
+   "part_number": "H27-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Salvaged 4x NEMA 17 stepper motors, TR8x8 Z lead screw, GT2 belts & 20T pulleys for XYZE motion"
+  },
+  {
+   "part_number": "H27-MATE",
+   "origin": "new",
+   "part": "DIN 126 (ISO 7091) M5 steel flat clearance washers (5.5 mm ID x 10.0 mm OD x 1.0 mm thick) as axial shaft standoff/dust-shield spacers on the 5 mm NEMA 17 stepper shafts (0.25 mm nominal radial clearance >= 0.10 mm min over 5 mm shaft; not a torque coupling)"
+  },
+  {
+   "part_number": "S01-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 NEMA 17 X stepper"
+  },
+  {
+   "part_number": "S01-MATE",
+   "origin": "new",
+   "part": "HIWIN MGN12H linear rail, 300 mm"
+  },
+  {
+   "part_number": "S02-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 2020 extrusion frame"
+  },
+  {
+   "part_number": "S02-MATE",
+   "origin": "new",
+   "part": "M3 x 8 mm socket head cap screws, 20 pcs, fastening the corner plates into the extrusion end holes"
+  },
+  {
+   "part_number": "S03-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 NEMA 17 Y stepper"
+  },
+  {
+   "part_number": "S03-MATE",
+   "origin": "new",
+   "part": "GT2 20-tooth pulley with 8 mm bore and two set screws"
+  },
+  {
+   "part_number": "S04-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Office copier 8 mm ground steel guide rods"
+  },
+  {
+   "part_number": "S04-MATE",
+   "origin": "new",
+   "part": "LM8UU linear ball bearings (8 mm bore) running on the rods, pressed into the printed carriage"
+  },
+  {
+   "part_number": "S05-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 NEMA 17 Z stepper"
+  },
+  {
+   "part_number": "S05-MATE",
+   "origin": "new",
+   "part": "5-to-8 mm flexible shaft coupler (5 mm bore side clamped on the motor shaft, 8 mm side on the TR8 lead screw)"
+  },
+  {
+   "part_number": "S06-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 NEMA 17 X stepper"
+  },
+  {
+   "part_number": "S06-MATE",
+   "origin": "new",
+   "part": "Printed PETG motor plate bolted to the motor face with 4x M3 x 8 mm socket head cap screws"
+  },
+  {
+   "part_number": "S07-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Office copier 8 mm ground steel guide rods"
+  },
+  {
+   "part_number": "S07-MATE",
+   "origin": "new",
+   "part": "2020 aluminium extrusion, 300 mm"
+  },
+  {
+   "part_number": "S08-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 NEMA 17 E stepper"
+  },
+  {
+   "part_number": "S08-MATE",
+   "origin": "new",
+   "part": "DIN 125 M5 flat washer used as a spacer on the shaft"
+  },
+  {
+   "part_number": "S09-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 2020 extrusion frame"
+  },
+  {
+   "part_number": "S09-MATE",
+   "origin": "new",
+   "part": "M5 x 10 mm button head screws (ISO 7380) holding the printed end caps into the extrusion end holes"
+  },
+  {
+   "part_number": "S10-SALV",
+   "origin": "salvaged",
+   "donor": "printer-3d-broken",
+   "part": "Ender-3 NEMA 17 Y stepper"
+  },
+  {
+   "part_number": "S10-MATE",
+   "origin": "new",
+   "part": "Ender-3 Y motor bracket from the same donor, held to the motor face by its 4 original M3 x 8 mm screws"
+  }
+ ],
+ "salvage_interfaces": {
+  "H00-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "nema17.face_mount_m3",
+    "fastener": "M3",
+    "mate": {
+     "diameter_mm": 2,
+     "length_mm": 3,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "H00-MATE"
+   }
+  ],
+  "H01-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "nema17.shaft_5mm",
+    "mate": {
+     "diameter_mm": 5.5,
+     "length_mm": 5,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 24
+    },
+    "mates_with": "H01-MATE"
+   }
+  ],
+  "H02-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "gt2_idler20.bore_5mm",
+    "mate": {
+     "diameter_mm": 4.85,
+     "length_mm": 5,
+     "required_clearance_mm": 0.02,
+     "insertion_travel_mm": 5
+    },
+    "mates_with": "H02-MATE"
+   }
+  ],
+  "H03-SALV": [
+   {
+    "part_key": "aluminum_frame",
+    "interface": "extrusion2020.center_bore",
+    "mate": {
+     "diameter_mm": 3,
+     "length_mm": 5,
+     "required_clearance_mm": 0.2,
+     "insertion_travel_mm": 5
+    },
+    "mates_with": "H03-MATE"
+   }
+  ],
+  "H04-SALV": [
+   {
+    "part_key": "aluminum_frame",
+    "interface": "extrusion2040.center_bore_1",
+    "mate": {
+     "diameter_mm": 3,
+     "length_mm": 5,
+     "required_clearance_mm": 0.2,
+     "insertion_travel_mm": 5
+    },
+    "mates_with": "H04-MATE"
+   }
+  ],
+  "H05-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "rod8.clearance_bore",
+    "mate": {
+     "diameter_mm": 8.5,
+     "length_mm": 5,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "H05-MATE"
+   }
+  ],
+  "H06-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "nema17.face_mount_m3",
+    "fastener": "M3",
+    "mate": {
+     "diameter_mm": 2.387,
+     "length_mm": 3,
+     "required_clearance_mm": 0.005,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "H06-MATE"
+   }
+  ],
+  "H13-SALV": [
+   {
+    "part_key": "aluminum_frame",
+    "interface": "extrusion2020.center_bore",
+    "fastener": "M5",
+    "mate": {
+     "diameter_mm": 3,
+     "length_mm": 5,
+     "required_clearance_mm": 0.2,
+     "insertion_travel_mm": 5
+    },
+    "mates_with": "H13-MATE"
+   }
+  ],
+  "H14-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "nema17.face_mount_m3",
+    "fastener": "M3",
+    "mate": {
+     "diameter_mm": 2,
+     "length_mm": 3,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "H14-MATE"
+   }
+  ],
+  "H15-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "rod8.clearance_bore",
+    "mate": {
+     "diameter_mm": 8.5,
+     "length_mm": 5,
+     "required_clearance_mm": 0.2,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "H15-MATE"
+   }
+  ],
+  "H16-SALV": [
+   {
+    "part_key": "cooling_blower",
+    "interface": "fan120.mount_holes",
+    "mate": {
+     "diameter_mm": 3.49
+    },
+    "mates_with": "H16-MATE"
+   }
+  ],
+  "H17-SALV": [
+   {
+    "part_key": "aluminum_frame",
+    "interface": "extrusion2020.center_bore",
+    "mate": {
+     "diameter_mm": 3,
+     "length_mm": 5,
+     "required_clearance_mm": 0.4,
+     "insertion_travel_mm": 5
+    },
+    "mates_with": "H17-MATE"
+   }
+  ],
+  "H18-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "nema17.face_mount_m3",
+    "fastener": "M3",
+    "mate": {
+     "diameter_mm": 2,
+     "length_mm": 3,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "H18-MATE"
+   }
+  ],
+  "H19-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "rod8.clearance_bore",
+    "mate": {
+     "diameter_mm": 8.5,
+     "length_mm": 5,
+     "required_clearance_mm": 0.2,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "H19-MATE"
+   }
+  ],
+  "H20-SALV": [
+   {
+    "part_key": "cooling_blower",
+    "interface": "fan120.mount_holes",
+    "mate": {
+     "diameter_mm": 3.49
+    },
+    "mates_with": "H20-MATE"
+   }
+  ],
+  "H21-SALV": [
+   {
+    "part_key": "aluminum_frame",
+    "variant": "extrusion2020",
+    "interface": "extrusion2020.center_bore",
+    "fastener": "M5",
+    "mate": {
+     "diameter_mm": 3,
+     "length_mm": 5,
+     "required_clearance_mm": 0.2,
+     "insertion_travel_mm": 5
+    },
+    "mates_with": "H21-MATE"
+   }
+  ],
+  "H22-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "variant": "nema17",
+    "interface": "nema17.face_mount_m3",
+    "fastener": "M3",
+    "mate": {
+     "diameter_mm": 2,
+     "length_mm": 3,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "H22-MATE"
+   }
+  ],
+  "H23-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "variant": "nema17",
+    "interface": "nema17.face_mount_m3",
+    "fastener": "M3",
+    "mate": {
+     "diameter_mm": 2,
+     "length_mm": 3,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "H23-MATE"
+   }
+  ],
+  "H24-SALV": [
+   {
+    "part_key": "aluminum_frame",
+    "variant": "extrusion2020",
+    "interface": "extrusion2020.center_bore",
+    "mate": {
+     "diameter_mm": 3,
+     "length_mm": 5,
+     "required_clearance_mm": 0.2,
+     "insertion_travel_mm": 5
+    },
+    "mates_with": "H24-MATE"
+   }
+  ],
+  "H25-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "variant": "nema17",
+    "interface": "nema17.face_mount_m3",
+    "fastener": "M3",
+    "mate": {
+     "diameter_mm": 2,
+     "length_mm": 3,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "H25-MATE"
+   }
+  ],
+  "H26-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "variant": "rod8",
+    "interface": "rod8.clearance_bore",
+    "mate": {
+     "diameter_mm": 8.4,
+     "length_mm": 4,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "H26-MATE"
+   }
+  ],
+  "H27-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "variant": "nema17",
+    "interface": "nema17.shaft_5mm",
+    "mate": {
+     "diameter_mm": 5.5,
+     "length_mm": 1,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 24
+    },
+    "mates_with": "H27-MATE"
+   }
+  ],
+  "S01-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "nema17.face_mount_m3",
+    "fastener": "M3",
+    "mate": {
+     "diameter_mm": 2,
+     "length_mm": 3,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "S01-MATE"
+   }
+  ],
+  "S02-SALV": [
+   {
+    "part_key": "aluminum_frame",
+    "interface": "extrusion2020.center_bore",
+    "fastener": "M5",
+    "mate": {
+     "diameter_mm": 3,
+     "length_mm": 5,
+     "required_clearance_mm": 0.2,
+     "insertion_travel_mm": 5
+    },
+    "mates_with": "S02-MATE"
+   }
+  ],
+  "S03-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "nema17.shaft_5mm",
+    "mate": {
+     "diameter_mm": 5.5,
+     "length_mm": 5,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 20
+    },
+    "mates_with": "S03-MATE"
+   }
+  ],
+  "S04-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "rod8.clearance_bore",
+    "mate": {
+     "diameter_mm": 8.5,
+     "length_mm": 5,
+     "required_clearance_mm": 0.2,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "S04-MATE"
+   }
+  ],
+  "S05-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "nema17.shaft_5mm",
+    "mate": {
+     "diameter_mm": 5.5,
+     "length_mm": 5,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 20
+    },
+    "mates_with": "S05-MATE"
+   }
+  ],
+  "S06-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "nema17.face_mount_m3",
+    "fastener": "M3",
+    "mate": {
+     "diameter_mm": 2,
+     "length_mm": 3,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "S06-MATE"
+   }
+  ],
+  "S07-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "rod8.clearance_bore",
+    "mate": {
+     "diameter_mm": 8.5,
+     "length_mm": 5,
+     "required_clearance_mm": 0.2,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "S07-MATE"
+   }
+  ],
+  "S08-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "nema17.shaft_5mm",
+    "mate": {
+     "diameter_mm": 5.5,
+     "length_mm": 5,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 20
+    },
+    "mates_with": "S08-MATE"
+   }
+  ],
+  "S09-SALV": [
+   {
+    "part_key": "aluminum_frame",
+    "interface": "extrusion2020.center_bore",
+    "fastener": "M5",
+    "mate": {
+     "diameter_mm": 3,
+     "length_mm": 5,
+     "required_clearance_mm": 0.2,
+     "insertion_travel_mm": 5
+    },
+    "mates_with": "S09-MATE"
+   }
+  ],
+  "S10-SALV": [
+   {
+    "part_key": "stepper_linear",
+    "interface": "nema17.face_mount_m3",
+    "fastener": "M3",
+    "mate": {
+     "diameter_mm": 2,
+     "length_mm": 3,
+     "required_clearance_mm": 0.1,
+     "insertion_travel_mm": 30
+    },
+    "mates_with": "S10-MATE"
+   }
+  ]
+ }
+}

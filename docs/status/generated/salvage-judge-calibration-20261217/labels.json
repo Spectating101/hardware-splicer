@@ -1,0 +1,184 @@
+{
+ "_note": "Hand labels by Claude (Opus 5.5) on 2026-12-17, written before any judge run on this set. need: true = the line does a job the brief requires that no other line does; reason: true = the why_not_salvaged reason holds against the catalogue and brief. '?' = genuinely ambiguous, excluded from scoring.",
+ "need": {
+  "fab-padded": {
+   "ENDER3-2020-FRAME": true,
+   "ENDER3-STEPPER-MOTION": true,
+   "LRS-350-24-PULL": false,
+   "ANDROID-NOZZLE-CAM": true,
+   "ANDROID-WIFI-TELEM": false,
+   "ANDROID-STATUS-DISP": false,
+   "ANDROID-FAULT-BUZZER": false,
+   "USB-OP-KEYPAD-PULL": false,
+   "POWERBANK-5V-USB": false,
+   "ROUTER-TELEM-BRIDGE": false,
+   "ATX-12V-AUX-PSU": false,
+   "ATX-5V-AUX-PSU": false,
+   "ATX-3V3-AUX-PSU": false,
+   "COOLANT-PUMP-12V": false,
+   "COPIER-ROD8-STEPPER": true,
+   "LAPTOP-USB-BEDCAM": false,
+   "LAPTOP-18650-CELLS": false,
+   "ROBO-VAC-CLIFF-SENSORS": false,
+   "SRV-12V-50A-PSU": false,
+   "AQUA-COOLANT-PUMP-12V": false
+  },
+  "fab-lean": {
+   "ENDER3-2020-FRAME": true,
+   "ENDER3-STEPPER-MOTION": true,
+   "ANDROID-NOZZLE-CAM": true,
+   "COPIER-ROD8-STEPPER": true,
+   "COPIER-BLOWER-24V": true
+  },
+  "homelab-padded": {
+   "OPTIPLEX-MINI-PULL": true,
+   "HSTNS-PL11-PULL": true,
+   "LRS-350-24-PULL": true,
+   "ENDER3-2020-FRAME-PULL": true,
+   "ENDER3-MOTION-PULL": false,
+   "SRVFAN-120-PULL": true,
+   "ANDROID-CAM-DONOR": true,
+   "COPIER-STAGE-PULL": false,
+   "OPENWRT-ROUTER-PULL": false,
+   "USB-KBD-PULL": false,
+   "LAPTOP-CONSOLE-PULL": false,
+   "POWERBANK-5V-PULL": false,
+   "POWERBANK-CELLS-PULL": false,
+   "ATX-PSU-BENCH-PULL": false,
+   "HSTNS-PL11-PULL-CTL": true
+  },
+  "homelab-lean": {
+   "OPTIPLEX-MINI-PULL": true,
+   "HSTNS-PL11-PULL": true,
+   "LRS-350-24-PULL": true,
+   "ENDER3-2020-FRAME-PULL": true,
+   "SRVFAN-120-PULL": true,
+   "ANDROID-CAM-DONOR": true,
+   "ATX-CTL-12V-PULL": true
+  },
+  "bench-padded": {
+   "TOASTER-OVEN-REFLOW-HULL": true,
+   "ATX-BENCH-HARNESS-PULL": "?",
+   "SERVER-FAN-COOL-PAIR": true,
+   "UPS-BENCH-CTRL-HULL": true,
+   "ANDROID-INSPECT-CAM": true,
+   "COPIER-DOOR-SWITCHES": true,
+   "ENDER3-FIXTURE-FRAME": "?",
+   "SCANNER-POGO-BASE": true,
+   "USB-GRADE-KEYPAD": false
+  },
+  "bench-lean": {
+   "TOASTER-OVEN-REFLOW-HEATER": true,
+   "ANDROID-INSPECT-CAM": true,
+   "COPIER-BLOWER-12V": true
+  },
+  "synth-reasons": {
+   "ENDER3-2020-FRAME": true
+  }
+ },
+ "reason": {
+  "fab-lean": {
+   "HIWIN-MGN12H-300": true,
+   "TEND-ENCL300-ESTOP-RST": "?",
+   "ER11-24V-PCB-SPINDLE": true
+  },
+  "homelab-lean": {
+   "STEEL-BOX-500x400x200": true
+  },
+  "bench-lean": {
+   "STEEL-ENCL-400x300x200": "?",
+   "A000067-REFLOW-SENSE": true,
+   "PLOADS-POGO-12V + GOOSENECK-PHONE-CLAMP": true,
+   "BHA-2P-C32": true,
+   "S-P50-12VDC": true,
+   "MY2N-GS DC12": true,
+   "0287003": true,
+   "TBF-ESTOP-RST-SET + KSD301-NC-85C + V-15-1A5": true
+  },
+  "synth-reasons": {
+   "R-FAN-NEW": false,
+   "R-PSU-NEW": false,
+   "R-STEPPER-NEW": false,
+   "R-EXTRUSION-NEW": false,
+   "R-CAM-NEW": false,
+   "R-NEMA23-NEW": true,
+   "R-PSU-SPINDLE": true,
+   "R-BLOWER-NEW": true
+  }
+ },
+ "mates_harvested": {
+  "0": false,
+  "1": true,
+  "2": false,
+  "3": false,
+  "4": false,
+  "5": true,
+  "6": true,
+  "13": true,
+  "14": true,
+  "15": true,
+  "16": true,
+  "17": false,
+  "18": true,
+  "19": true,
+  "20": true,
+  "21": true,
+  "22": true,
+  "23": true,
+  "24": false,
+  "25": true,
+  "26": false,
+  "27": false
+ },
+ "mates": {
+  "H00-SALV": false,
+  "H01-SALV": true,
+  "H02-SALV": false,
+  "H03-SALV": false,
+  "H04-SALV": false,
+  "H05-SALV": true,
+  "H06-SALV": true,
+  "H13-SALV": true,
+  "H14-SALV": true,
+  "H15-SALV": true,
+  "H16-SALV": true,
+  "H17-SALV": false,
+  "H18-SALV": true,
+  "H19-SALV": true,
+  "H20-SALV": true,
+  "H21-SALV": true,
+  "H22-SALV": true,
+  "H23-SALV": true,
+  "H24-SALV": false,
+  "H25-SALV": true,
+  "H26-SALV": false,
+  "H27-SALV": false,
+  "S01-SALV": false,
+  "S02-SALV": false,
+  "S03-SALV": false,
+  "S04-SALV": true,
+  "S05-SALV": true,
+  "S06-SALV": true,
+  "S07-SALV": false,
+  "S08-SALV": false,
+  "S09-SALV": true,
+  "S10-SALV": true
+ },
+ "corrections_after_opus_t1": {
+  "H00-SALV": {
+   "from": false,
+   "to": true,
+   "why": "labelled from truncated mate text; the full gantry-hardware line names 'the stock NEMA 17 motor brackets with their M3 motor screws', so the M3 face mount has its stated screws"
+  },
+  "H02-SALV": {
+   "from": false,
+   "to": true,
+   "why": "labelled from truncated text; the idler line says each idler turns on an M5 idler axle screw from the gantry hardware, which that line lists"
+  },
+  "H01-SALV": {
+   "from": true,
+   "to": false,
+   "why": "labelled on physics only; the declaration names the stepper line as the part that goes over the stepper's own shaft, so the declaration is wrong even though a coupler on that shaft is right"
+  }
+ }
+}
