@@ -244,3 +244,25 @@ def test_a_tapped_hole_given_by_coordinates_shows_the_screw_not_the_placement_pi
     item = sj.judge_items(machine)[0]
     assert item["threaded_feature"]["thread"] == "M3" and item["declared_fastener"] == "M3"
     assert "declared_mate_dims_mm" not in item
+
+
+def test_joined_judges_must_all_pass_and_each_objection_is_labelled(tmp_path, monkeypatch):
+    (tmp_path / "design").mkdir()
+    (tmp_path / "design" / "machine.json").write_text(json.dumps(MACHINE))
+    (tmp_path / "brief.md").write_text("Build a two-axis plotter.")
+    need = ', {"part_number": "MOTOR", "needed": true}, {"part_number": "ROD", "needed": true}]'
+    ok = '[{"id": 1, "engages": true, "dims_real": true}, {"id": 2, "engages": true, "dims_real": true}' + need
+    doubt = ('[{"id": 1, "engages": true, "dims_real": true}, {"id": 2, "engages": false, "dims_real": true, '
+             '"reason": "loose"}' + need)
+    replies = {"claude-opus-5-5": ok, "gemini-neon": doubt}
+    monkeypatch.setattr(sj, "judge_ask", lambda name, env=None: ((lambda p, n=name: {"text": replies[n], "usd": 0.1}), 0))
+    design = tmp_path / "design"
+    out = sj.judge_with("claude-opus-5-5+gemini-neon")(design)
+    assert out["objections"] == ["[gemini-neon] ROD rod8.clearance_bore <- RAIL: does not engage: loose"]
+    assert out["items"] == 4 and abs(out["usd"] - 0.4) < 1e-9  # two calls (mates, need) per judge
+    replies["gemini-neon"] = ok
+    assert sj.judge_with("claude-opus-5-5+gemini-neon")(design)["objections"] == []
+    assert sj.judge_with("claude-opus-5-5")(design)["objections"] == []  # one judge: objections unlabelled, as before
+    import pytest
+    with pytest.raises(ValueError):
+        sj.judge_with(" + ")

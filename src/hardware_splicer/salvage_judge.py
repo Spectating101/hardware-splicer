@@ -314,6 +314,25 @@ def judge_ask(spec: str, env: dict | None = None) -> tuple[Ask, int]:
     return claude_ask(spec, env=env), 0
 
 
+def judge_with(spec: str, env: dict | None = None) -> Callable[[Path | str], dict]:
+    """A design judge for a --judge-model value. Several judges joined by "+" (e.g.
+    "claude-opus-5-5+gemini-neon") must all pass: every judge's objections block, so an item one judge passes and
+    another doubts is held rather than decided by whichever judge was asked."""
+    lanes = [(name, *judge_ask(name, env=env)) for name in (part.strip() for part in spec.split("+")) if name]
+    if not lanes:
+        raise ValueError("no judge named")
+
+    def judge(design: Path | str) -> dict:
+        out = {"items": 0, "objections": [], "usd": 0.0}
+        for name, ask, per_prompt in lanes:
+            res = judge_design(design, ask, mates_per_prompt=per_prompt)
+            out["items"] = max(out["items"], res["items"])
+            out["usd"] += res["usd"]
+            out["objections"] += [f"[{name}] {o}" if len(lanes) > 1 else o for o in res["objections"]]
+        return out
+    return judge
+
+
 def claude_ask(model: str = "claude-opus-5-5", budget_usd: float = 1.0, timeout_s: int = 600,
                env: dict | None = None) -> Ask:
     """Ask through ``claude -p`` with no tools. The caller supplies credentials in ``env`` (never read here)."""
