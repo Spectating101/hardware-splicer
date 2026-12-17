@@ -2960,3 +2960,6 @@ details.bench-objective summary { font-size: .75rem; font-weight: 600; letter-sp
 .sub-checks { list-style:none; padding:0; max-height:18rem; overflow:auto; margin:.4rem 0; }
 .sub-checks li { padding:.4rem 0; border-top:1px solid var(--line); font-size:.8rem; }
 .sub-checks span { display:block; }
+.sub-mesh-preview { display:grid;gap:.5rem; min-width:0; }
+.sub-mesh-stage { height:clamp(210px,34vh,340px); width:100%; border-radius:6px; overflow:hidden; background:#111820; }
+.sub-mesh-stage canvas { display:block;width:100%;height:100%;touch-action:none; }

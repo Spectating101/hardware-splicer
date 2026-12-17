@@ -1,5 +1,7 @@
-import {useEffect,useRef,useState} from "react";
+import {lazy,Suspense,useEffect,useRef,useState} from "react";
 import {assessPartSubstitution,substitutionBundleUrl} from "./digitalStudyApi";
+
+const SubstitutionMeshPreview = lazy(()=>import("./SubstitutionMeshPreview.jsx"));
 
 const dimensions = p => Array.isArray(p?.dimensions_mm) && p.dimensions_mm.length === 3 && p.dimensions_mm.every(n=>Number.isFinite(n)&&n>0) ? p.dimensions_mm : null;
 function Footprints({replacement}) {
@@ -58,6 +60,7 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
         <h4>Declared checks · {String(report.status||"unknown").replaceAll("_"," ")}</h4>
         <p className="muted">Source revision {result.source_revision} · {String(result.baseline_binding||"unknown").replaceAll("_"," ")} · Geometry: {result.geometry?.status||"unknown"}</p>
         <Footprints replacement={report.replacement}/>
+        {result.assessment_id && result.geometry?.status === "generated" && <Suspense fallback={<p>Loading CAD inspector…</p>}><SubstitutionMeshPreview key={result.assessment_id} projectId={projectId} assessmentId={result.assessment_id} files={result.geometry.files}/></Suspense>}
         {report.checks?.length>0&&<details open><summary>Engineering checks ({report.checks.length})</summary><ul className="sub-checks">{report.checks.map((c,i)=><li key={c.check_id||i}><strong>{c.domain} · {c.status}</strong><span>{c.message}</span></li>)}</ul></details>}
         {report.required_adaptations?.length>0&&<div><h4>Required adaptations</h4><ul>{report.required_adaptations.map((a,i)=><li key={a.adaptation_id||i}>{a.message}</li>)}</ul></div>}
         <p className="muted">Physical validation and manufacturing approval remain unestablished. Native artifacts, when generated, represent nominal declarations only.</p>
