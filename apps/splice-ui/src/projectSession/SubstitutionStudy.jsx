@@ -141,7 +141,7 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
   const report=result?.report;
   const canPropose=Boolean(!assessmentOnly && result?.assessment_id && result.source_revision===revision && binding?.current_for_project===true && binding?.evaluator_matches_current===true && ["passes_declared_checks","requires_adaptation"].includes(report?.status));
   return <section className="sub-study" aria-label="Substitution study">
-    <div className="sub-study-head"><h3>Component substitution</h3>{!open&&<button type="button" className="secondary" onClick={()=>begin()}>Prepare substitution</button>}<button type="button" className="ghost" disabled={busy} onClick={browse}>Saved studies</button></div>
+    <div className="sub-study-head"><h3>Component substitution</h3>{!open&&<button type="button" className="secondary" disabled={busy} onClick={()=>begin()}>Prepare substitution</button>}<button type="button" className="ghost" disabled={busy} onClick={browse}>Saved studies</button></div>
     <p className="muted">Assess a declared replacement on saved revision {revision}. A study never changes the assembly or authorizes construction.</p>
     {pendingTarget && <p role="status">Selected assembly part: {pendingTarget}. Existing study is unchanged. <button type="button" className="secondary" disabled={busy||!exactTarget(pendingTarget)} onClick={()=>begin(pendingTarget)}>Start new study for selected part</button> <button type="button" className="ghost" onClick={()=>setPendingTarget(null)}>Keep current study</button></p>}
     {open&&<>

@@ -139,3 +139,17 @@ it.each(["assess","reopen"])("ignores a delayed handoff import after %s starts",
   // Clear unused one-shot implementations before the next parameterized case.
   assessPartSubstitution.mockReset();fetchPartSubstitution.mockReset();
 });
+
+it("disables preparing while a saved-study request is still outstanding",async()=>{
+  let finishList;
+  listPartSubstitutions.mockReturnValueOnce(new Promise(resolve=>{finishList=resolve;}));
+  render(<SubstitutionStudy projectId="p" revision={4} assembly={{parts:[{part_id:"motor",name:"Motor"}],connections:[]}}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Prepare substitution"}));
+  // Two interactions in one batch can close the editor while the request starts.
+  const saved=screen.getByRole("button",{name:"Saved studies"});
+  const close=screen.getByRole("button",{name:"Close study"});
+  act(()=>{fireEvent.click(saved);fireEvent.click(close);});
+  expect(screen.getByRole("button",{name:"Prepare substitution"})).toBeDisabled();
+  await act(async()=>finishList({assessments:[]}));
+  expect(screen.getByRole("button",{name:"Prepare substitution"})).toBeEnabled();
+});
