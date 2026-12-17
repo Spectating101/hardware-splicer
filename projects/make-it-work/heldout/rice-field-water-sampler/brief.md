@@ -34,16 +34,18 @@ These checks were written by the client's side (ChatGPT, taking delivery), outsi
 
 **Declare in `design/machine.json`:**
 
+- Every figure must be a finite number.
 - `function.pump`: `part_number` (a parts-list line), `shutoff_head_m` (at most 30), `free_flow_lpm`, `amps_at_12v`.
   - A salvaged pump is held to its catalogue entry: an `aquarium-fountain-pump` draws at most 1.0 A; a `boat-bilge-pump` draws at least 2.0 A.
-- `function.hose`: `id_mm`, `length_m`. It must reach the ditch: at least 3 m (HS).
-- `function.valves`: `part_number` (a parts-list line with at least 3 of them), `k_loss` in velocity heads (at least 10: HS, a small solenoid valve), `watts_each` while open.
+  - Any pump: its peak water power, 0.385 × ρg × shut-off head × free flow, may be at most 50% of 12 V × `amps_at_12v` (HS).
+- `function.hose`: `id_mm` (at most 20: HS, a sampling hose), `length_m`. It must reach the ditch: at least 3 m (HS).
+- `function.valves`: `part_number` (a parts-list line with at least 3 of them), `k_loss` in velocity heads (at least 10: HS, a small solenoid valve), `watts_each` while open (at least 1 W: HS).
 - `function.full_probe_ml`: the volume at which a bottle's full-level switch closes, 240–260 mL.
 - `controller`:
   - `catalog_id` and `fqbn`: an Arduino Uno, Nano or Mega from HS's controller catalogue;
   - `sketch`: the firmware, under design/;
   - pins, all distinct and real on that board: `pump` (output), `valves` (3 outputs, bottle 1 to 3), `full` (3 inputs, bottle 1 to 3), `start` (input), and optionally `pump_i` (analog `A<n>`) for the pump current.
-- `current_sense.mv_per_a`: needed with `pump_i`; the pump's full current must map inside the analog range.
+- `current_sense`: needed with `pump_i`. `mv_per_a`, and `part_number`, a parts-list line (the sense resistor or sensor). The pump's full current must map inside the analog range.
 - `power_budget.sustained_load_w`: at least the pump, one open valve and 0.5 W of controller (HS) while pumping.
 
 **Physics from that hardware.** The ditch surface is 1 m below the bottle inlets (HS).
@@ -57,17 +59,27 @@ These checks were written by the client's side (ChatGPT, taking delivery), outsi
 - **Plant interface:**
   - `start` reads high for 0.3 s when the button is pressed.
   - Each `full` input reads high once its bottle holds `full_probe_ml`.
-  - An output above half duty counts as on. Water flows only while the pump runs and a valve is open; two open valves share the flow.
+  - A valve output above half duty is open. The pump's speed follows its duty with a 0.3 s lag, and it counts as running at any duty above 5%. Water flows only while the pump runs and a valve is open; two open valves share the flow.
   - `pump_i` reads the pump current through `mv_per_a`. A pump running dry draws about 45% of its wet current (HS), and a pump running with every valve shut draws about 80%.
   - Plant steps are 0.02 s.
-- **A normal run (240 s, start pressed at 1 s):**
+- **Three runs where the water holds:**
+  - a normal run (240 s, start pressed at 1 s);
+  - a later start (240 s, pressed at 7.5 s);
+  - a weak pump (360 s, pressed at 2 s): a worn pump or clogged strainer delivers 60% of the flow (HS). A firmware that fills by time instead of by the full switches gets this wrong.
+
+  In each of them:
   - bottles fill in order 1, 2, 3, and no bottle takes water while an earlier one is short of 240 mL;
-  - each ends at 250 ± 10 mL and fills within 60 s of its valve opening;
+  - each ends at 250 ± 10 mL, fills within 60 s of water starting into it, and its full switch closes;
+  - the pump is off at the end.
+- **Two runs where the ditch runs dry:**
+  - during bottle 2: 3 s after its valve opens, the ditch runs dry. The water comes back 30 s later, and start is pressed again 40 s after the ditch ran dry. Start was first pressed at 1 s.
+  - during bottle 1: 5 s after its valve opens, the ditch runs dry. The water comes back 25 s later, and start is pressed again 35 s after. Start was first pressed at 3 s.
+
+  In each of them:
+  - the pump must be off within 10 s of running dry, and stay off until the new press;
+  - the new press must run the pump within 2 s;
+  - the pump is off at the end.
+- **In every run:**
   - within 2 s of a bottle reading full, its inlet stops taking water, and it takes at most 10 mL more after reading full;
   - no bottle passes 300 mL (it overflows) (HS);
-  - the pump is off at the end.
-- **The ditch runs dry during bottle 2 (240 s):**
-  - 3 s after bottle 2's valve opens, the ditch runs dry. The water comes back 30 s later, and start is pressed again 40 s after the ditch ran dry.
-  - The pump must be off within 10 s of running dry, and stay off until that new press.
-  - The new press must run the pump within 2 s.
-- **In every scenario:** the 1 s average of pump, valves and controller power stays within 15 W.
+  - the 1 s average of pump, valves and controller power stays within 15 W.

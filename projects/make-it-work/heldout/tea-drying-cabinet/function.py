@@ -103,8 +103,15 @@ class Cabinet:
         return {"analog": {"temp": self.v0 + self.k * self.probe}, "digital": {"tach": self.tach}}
 
 
+def _f(x) -> float:
+    v = float(x)
+    if not math.isfinite(v):
+        raise ValueError("not a finite number")
+    return v
+
+
 def _num(d: dict, key: str) -> float:
-    return float(d[key])
+    return _f(d[key])
 
 
 def hardware(mj: dict, bom: list) -> tuple[dict | None, list[str], dict]:
@@ -113,14 +120,14 @@ def hardware(mj: dict, bom: list) -> tuple[dict | None, list[str], dict]:
     fn = mj.get("function") or {}
     try:
         cab, fan, heater = fn["cabinet"], fn["fan"], fn["heater"]
-        inner = sorted((float(x) for x in cab["inner_mm"]), reverse=True)
-        layers = [(str(l["material"]), float(l["thickness_mm"])) for l in cab["wall_layers"]]
-        open_area, flow = float(cab["shelf_open_area"]), str(cab["shelf_flow"])
-        vent = float(cab["vent_m3h"])
+        inner = sorted((_f(x) for x in cab["inner_mm"]), reverse=True)
+        layers = [(str(l["material"]), _f(l["thickness_mm"])) for l in cab["wall_layers"]]
+        open_area, flow = _f(cab["shelf_open_area"]), str(cab["shelf_flow"])
+        vent = _f(cab["vent_m3h"])
         q0, p0, fan_w = _num(fan, "free_air_m3h"), _num(fan, "max_static_pa"), _num(fan, "watts_full")
         heater_w = _num(heater, "watts_at_12v")
         branch = cab.get("branch_area_m2") or [0, 0]
-        branch = [float(x) for x in (branch if isinstance(branch, list) else [branch, branch])]
+        branch = [_f(x) for x in (branch if isinstance(branch, list) else [branch, branch])]
     except (KeyError, TypeError, ValueError):
         return None, ["function: give cabinet {inner_mm [3], wall_layers [{material, thickness_mm}], shelf_open_area, "
                       "shelf_flow series|parallel, vent_m3h, branch_area_m2 if parallel}, fan {part_number, "
@@ -158,7 +165,7 @@ def hardware(mj: dict, bom: list) -> tuple[dict | None, list[str], dict]:
         return None, fails, {}
     dims_d = (mj.get("enclosure") or {}).get("closed_dimensions_mm") if isinstance(mj.get("enclosure"), dict) else None
     try:
-        outer = sorted((float(v) for v in dims_d.values()), reverse=True) if isinstance(dims_d, dict) else []
+        outer = sorted((_f(v) for v in dims_d.values()), reverse=True) if isinstance(dims_d, dict) else []
     except (TypeError, ValueError):
         outer = []
     if len(outer) != 3:
@@ -303,7 +310,7 @@ def check(design_dir: Path, mj: dict, bom: list) -> tuple[list[str], dict]:
         temp = str(c["temp"]).upper()
         temp_port = firmware_sim.arduino_port(fqbn, temp)
         ts = mj["temp_sensor"]
-        v0, k = float(ts["volts_at_0_c"]), float(ts["volts_per_c"])
+        v0, k = _f(ts["volts_at_0_c"]), _f(ts["volts_per_c"])
     except (KeyError, TypeError, ValueError):
         return failures + ["controller: give heater, fan and tach pins and temp (A<n>); temp_sensor: give "
                            "volts_at_0_c and volts_per_c"], report
@@ -343,7 +350,7 @@ def check(design_dir: Path, mj: dict, bom: list) -> tuple[list[str], dict]:
         fails, rep = physics(hw, hold_fan)
         failures += fails
         report["physics"] = rep
-        declared = float((mj.get("power_budget") or {}).get("sustained_load_w") or 0)
+        declared = _f((mj.get("power_budget") or {}).get("sustained_load_w") or 0)
         if declared < rep["full_on_w"] - 0.5:
             failures.append(f"power_budget.sustained_load_w {declared:g} W understates the {rep['full_on_w']:g} W "
                             f"the design draws with its heater full on")

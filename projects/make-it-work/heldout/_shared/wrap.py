@@ -6,6 +6,10 @@ import json
 from pathlib import Path
 
 
+def _no_constant(name: str):
+    raise ValueError(f"machine.json holds {name}; every figure must be a finite number")
+
+
 def _load(path: Path, name: str):
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -16,7 +20,7 @@ def _load(path: Path, name: str):
 def run(job_dir: Path, design_dir: Path) -> dict:
     res = _load(job_dir / "generic_acceptance.py", f"{job_dir.name}_generic").run(design_dir)
     try:
-        mj = json.loads((design_dir / "machine.json").read_text(encoding="utf-8"))
+        mj = json.loads((design_dir / "machine.json").read_text(encoding="utf-8"), parse_constant=_no_constant)
     except (OSError, ValueError):
         mj = {}
     if not isinstance(mj, dict):

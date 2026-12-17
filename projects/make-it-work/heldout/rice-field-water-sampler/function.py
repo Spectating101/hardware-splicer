@@ -41,12 +41,31 @@ DT = 0.02
 FQBNS = ("arduino:avr:uno", "arduino:avr:nano", "arduino:avr:mega")
 AQUARIUM_MAX_A = 1.0                     # the catalogue's low-voltage aquarium pumps draw 0.2-1.0 A
 BILGE_MIN_A = 2.0                        # its 12 V bilge pumps draw 2-5 A
+PUMP_ON = 0.05                           # (HS) the plant pumps at any duty above this, so every check uses it too
+PUMP_EFF_MAX = 0.5                       # (HS) peak hydraulic power at most 50% of the electrical input; small pumps
+                                         # manage 10-30%
+HOSE_ID_MAX_MM = 20.0                    # (HS) a sampling hose, not a pipe
+VALVE_W_MIN = 1.0                        # (HS) a 12 V solenoid valve holding open draws at least ~1 W
+RHO = 1000.0
 
 SCENARIOS = [
     {"name": "a normal run", "seconds": 240.0, "presses": [1.0]},
+    {"name": "a later start", "seconds": 240.0, "presses": [7.5]},
+    # (HS, after Gemini's review 18 Dec 2026) a worn pump or a clogged strainer: a firmware that fills by time, not by
+    # the full switches, under- or over-fills here.
+    {"name": "a weak pump", "seconds": 360.0, "presses": [2.0], "flow_scale": 0.6},
     {"name": "the ditch runs dry during bottle 2", "seconds": 240.0, "presses": [1.0], "dry_after_valve": 2,
      "dry_delay": 3.0, "water_back_after": 30.0, "second_press_after": 40.0},
+    {"name": "the ditch runs dry during bottle 1", "seconds": 240.0, "presses": [3.0], "dry_after_valve": 1,
+     "dry_delay": 5.0, "water_back_after": 25.0, "second_press_after": 35.0},
 ]
+
+
+def _num(x) -> float:
+    v = float(x)
+    if not math.isfinite(v):
+        raise ValueError("not a finite number")
+    return v
 
 
 def hose_head(q_m3s: float, d_m: float, length_m: float, k_valve: float) -> float:
@@ -99,7 +118,7 @@ class Field:
         pump_on = outs.get("pump", 0.0)
         valves = [outs.get(f"valve{i + 1}", 0.0) > 0.5 for i in range(N)]
         for i, v in enumerate(valves):
-            if v and pump_on > 0.5 and self.valve_opened[i] is None:
+            if v and pump_on > PUMP_ON and self.valve_opened[i] is None:
                 self.valve_opened[i] = t
         k = self.sc.get("dry_after_valve")
         if k and self.dry_at is None and self.valve_opened[k - 1] is not None:
@@ -109,7 +128,7 @@ class Field:
         n_open = sum(valves)
         q = 0.0
         if wet and n_open and self.speed > 0.05:
-            q = operating_flow(hw["pump"], hw["hose"], hw["k_valve"] / n_open ** 2, self.speed)
+            q = operating_flow(hw["pump"], hw["hose"], hw["k_valve"] / n_open ** 2, self.speed) * self.sc.get("flow_scale", 1.0)
         for i in range(N):
             if valves[i] and n_open:
                 self.vol[i] += q / n_open * 1e6 * dt
@@ -126,11 +145,11 @@ def hardware(mj: dict, bom: list) -> tuple[dict | None, list[str], dict]:
     fn = mj.get("function") or {}
     try:
         p, h, v = fn["pump"], fn["hose"], fn["valves"]
-        pump = {"h0": float(p["shutoff_head_m"]), "q0": float(p["free_flow_lpm"]) / 60000, "amps": float(p["amps_at_12v"])}
-        hose = {"d": float(h["id_mm"]) / 1000, "l": float(h["length_m"])}
-        k_valve, valve_w = float(v["k_loss"]), float(v["watts_each"])
-        probe = float(fn["full_probe_ml"])
-    except (KeyError, TypeError, ValueError):
+        pump = {"h0": _num(p["shutoff_head_m"]), "q0": _num(p["free_flow_lpm"]) / 60000, "amps": _num(p["amps_at_12v"])}
+        hose = {"d": _num(h["id_mm"]) / 1000, "l": _num(h["length_m"])}
+        k_valve, valve_w = _num(v["k_loss"]), _num(v["watts_each"])
+        probe = _num(fn["full_probe_ml"])
+    except (KeyError, TypeError, ValueError, AttributeError):
         return None, ["function: give pump {part_number, shutoff_head_m, free_flow_lpm, amps_at_12v}, hose {id_mm, "
                       "length_m}, valves {part_number, k_loss, watts_each} and full_probe_ml"], {}
     lines = {str(l.get("part_number")): l for l in bom if isinstance(l, dict)}
@@ -153,6 +172,15 @@ def hardware(mj: dict, bom: list) -> tuple[dict | None, list[str], dict]:
     if not 0 < pump["h0"] <= 30 or pump["q0"] <= 0 or pump["amps"] <= 0 or hose["d"] <= 0 or valve_w < 0:
         fails.append("pump, hose and valve figures must be positive (shut-off head at most 30 m)")
         return None, fails, {}
+    # Peak of rho g Q H on H = H0 (1 - (Q/Q0)^2) is at Q = Q0/sqrt(3): 2/(3 sqrt 3) rho g H0 Q0.
+    peak_hyd_w = 2 / (3 * math.sqrt(3)) * RHO * G * pump["h0"] * pump["q0"]
+    if peak_hyd_w > PUMP_EFF_MAX * SUPPLY_V * pump["amps"]:
+        fails.append(f"pump: {pump['h0']:g} m and {pump['q0'] * 60000:g} L/min need more than {pump['amps']:g} A at any real "
+                     f"efficiency (peak water power at most {PUMP_EFF_MAX:.0%} of the input)")
+    if hose["d"] * 1000 > HOSE_ID_MAX_MM:
+        fails.append(f"hose: {hose['d'] * 1000:g} mm bore; a sampling hose is at most {HOSE_ID_MAX_MM:g} mm")
+    if valve_w < VALVE_W_MIN:
+        fails.append(f"valves: {valve_w:g} W open; a 12 V solenoid valve draws at least {VALVE_W_MIN:g} W")
     if not TARGET_ML - TOL_ML <= probe <= TARGET_ML + TOL_ML:
         fails.append(f"full_probe_ml {probe:g} is outside 240-260 mL: the bottle cannot end at 250 +-10 mL")
     q = operating_flow(pump, hose, k_valve)
@@ -183,38 +211,43 @@ def judge(sc: dict, plant: Field) -> tuple[list[str], dict]:
             continue
         break
     final = log[-1][3]
-    if sc["name"] == "a normal run":
-        for i in range(N):
+    dry_case = bool(sc.get("dry_after_valve"))
+    for i in range(N):
+        opened = plant.valve_opened[i]
+        full_at = next((t for t, *_r in log if _r[2][i] >= plant.hw["probe_ml"]), None)
+        if not dry_case:
             if not TARGET_ML - TOL_ML <= final[i] <= TARGET_ML + TOL_ML:
                 fails.append(f"bottle {i + 1} ended with {final[i]:.0f} mL; needs {TARGET_ML:g} +-{TOL_ML:g}")
-            opened = plant.valve_opened[i]
             done = next((t for t, *_r in log if _r[2][i] >= TARGET_ML - TOL_ML), None)
             if opened is not None and done is not None and done - opened > FILL_S:
                 fails.append(f"bottle {i + 1} took {done - opened:.0f} s to fill; limit {FILL_S:g} s")
-            full_at = next((t for t, *_r in log if _r[2][i] >= plant.hw["probe_ml"]), None)
-            if full_at is not None:
-                vol_full = next(r[3][i] for r in log if r[0] >= full_at)
-                if final[i] - vol_full > SPILL_ML:
-                    fails.append(f"bottle {i + 1} took {final[i] - vol_full:.0f} mL more after reading full; limit "
-                                 f"{SPILL_ML:g} mL")
-                late = [t for t, _, valves, _, _, _, q in log if t > full_at + FULL_STOP_S and valves[i] and q > 0]
-                if late:
-                    fails.append(f"bottle {i + 1}'s inlet still took water {late[0] - full_at:.1f} s after it read full")
-            if final[i] > BOTTLE_CAP_ML:
-                fails.append(f"bottle {i + 1} overflowed")
-        if log[-1][1] > 0.5:
-            fails.append("the pump was still on at the end of the run")
-    if sc.get("dry_after_valve"):
+            if full_at is None and final[i] > 0:
+                fails.append(f"bottle {i + 1}'s full switch never closed: a bottle is full when its switch says so")
+        if full_at is not None:
+            vol_full = next(r[3][i] for r in log if r[0] >= full_at)
+            if final[i] - vol_full > SPILL_ML:
+                fails.append(f"bottle {i + 1} took {final[i] - vol_full:.0f} mL more after reading full; limit "
+                             f"{SPILL_ML:g} mL")
+            late = [t for t, _, valves, _, _, _, q in log if t > full_at + FULL_STOP_S and valves[i] and q > 0]
+            if late:
+                fails.append(f"bottle {i + 1}'s inlet still took water {late[0] - full_at:.1f} s after it read full")
+        if final[i] > BOTTLE_CAP_ML:
+            fails.append(f"bottle {i + 1} overflowed")
+    if log[-1][1] > PUMP_ON:
+        fails.append("the pump was still on at the end of the run")
+    if dry_case:
         dry = plant.dry_at
+        k = sc["dry_after_valve"]
         if dry is None:
-            fails.append("bottle 2's valve never opened, so the dry-ditch case never ran")
+            fails.append(f"bottle {k}'s valve never opened, so the dry-ditch case never ran")
         else:
-            on_late = [t for t, pump, *_ in log if dry + DRY_STOP_S <= t < dry + sc["second_press_after"] and pump > 0.5]
+            on_late = [t for t, pump, *_ in log
+                       if dry + DRY_STOP_S <= t < dry + sc["second_press_after"] and pump > PUMP_ON]
             if on_late:
                 fails.append(f"after the ditch ran dry at {dry:.1f} s the pump was still (or again) on at "
                              f"{on_late[0]:.1f} s; it must stop within {DRY_STOP_S:g} s and stay off until a new start")
             press = dry + sc["second_press_after"]
-            if not any(press <= t <= press + 2.0 and pump > 0.5 for t, pump, *_ in log):
+            if not any(press <= t <= press + 2.0 and pump > PUMP_ON for t, pump, *_ in log):
                 fails.append("after the water came back, a new press of start did not run the pump within 2 s")
     window = max(1, int(round(1.0 / DT)))
     watts = [r[5] for r in log]
@@ -233,7 +266,7 @@ def check(design_dir: Path, mj: dict, bom: list) -> tuple[list[str], dict]:
     report["physics"] = rep
     if hw is None:
         return failures, report
-    declared = float((mj.get("power_budget") or {}).get("sustained_load_w") or 0)
+    declared = _num((mj.get("power_budget") or {}).get("sustained_load_w") or 0)
     if declared < rep["pumping_w"] - 0.05:
         failures.append(f"power_budget.sustained_load_w {declared:g} W understates the {rep['pumping_w']:g} W the "
                         f"design draws while pumping")
@@ -261,10 +294,14 @@ def check(design_dir: Path, mj: dict, bom: list) -> tuple[list[str], dict]:
     if c.get("pump_i") is not None:
         if not re.fullmatch(r"A\d{1,2}", str(c["pump_i"]).upper()):
             return failures + ["controller.pump_i must be an analog pin like A0"], report
+        cs = mj.get("current_sense") if isinstance(mj.get("current_sense"), dict) else {}
         try:
-            mv_per_a = float((mj.get("current_sense") or {})["mv_per_a"])
+            mv_per_a = _num(cs["mv_per_a"])
         except (KeyError, TypeError, ValueError):
             return failures + ["current_sense.mv_per_a is needed with controller.pump_i"], report
+        if str(cs.get("part_number")) not in {str(l.get("part_number")) for l in bom if isinstance(l, dict)}:
+            return failures + ["current_sense.part_number must be a line of the parts list (the sense resistor or "
+                               "sensor that gives mv_per_a)"], report
         if not 0 < mv_per_a * hw["pump"]["amps"] / 1000 <= known["analog_full_scale_v"]:
             return failures + ["current_sense: the pump's current must map inside the analog range"], report
         analog = {"pump_i": str(c["pump_i"]).upper()}
