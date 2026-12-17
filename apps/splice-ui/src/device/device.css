@@ -242,3 +242,24 @@
 @media (max-width: 760px) {
   .dv-canvas-host, .dv-canvas-host[data-wide] { position: static; width: auto; padding: 0 12px 12px; }
 }
+
+/* Revision-aware evidence navigation, independent of the camera position. */
+.dv-view-controls { display:grid; gap:5px; margin:0 14px 12px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.dv-view-controls label { display:grid; gap:5px; color:var(--text-2); font-size:12px; }
+.dv-view-controls select { width:100%; min-width:0; padding:7px 9px; border:1px solid var(--line-2); border-radius:4px; color:var(--text); background:var(--panel-solid); }
+.dv-view-controls small { color:var(--text-3); font-size:11px; }
+.dv-filter { display:flex; flex-wrap:wrap; gap:5px; padding:0 14px 8px; }
+.dv-filter button,.dv-compare-part { border:1px solid var(--line-2); border-radius:4px; background:var(--panel-solid); padding:5px 8px; font-size:12px; }
+.dv-filter button[aria-pressed="true"] { border-color:var(--computed); background:#203040; color:var(--computed); }
+.dv-filter button:disabled { opacity:.45; cursor:default; }
+.dv-compare-part { margin-top:8px; }
+.dv-matches button { align-items:baseline; }
+.dv-matches small { text-align:right; }
+
+/* Bare viewer has external controls, not the phone viewer's internal header and peek sheet. */
+@media (width < 640px) {
+  .dv-stage .fd-scene.is-bare .fd-stage canvas { top:0; height:100%; }
+  .dv-stage .fd-scene.is-bare .fd-stage-message { top:0; bottom:0; }
+  .dv-stage .fd-scene.is-bare .fd-stage-warning { bottom:8px; }
+  .dv-stage,.dv-stage .fd-stage { height:clamp(300px,45svh,460px); }
+}
