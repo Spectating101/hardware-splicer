@@ -147,6 +147,20 @@ describe("Workbench", () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); });
 
+  it("keeps workspace navigation in Build mode and preserves the AI draft when switching panels", async () => {
+    const nav=vi.fn(); const user=userEvent.setup();render(<Bench onNavigate={nav}/>);
+    await screen.findByText(/Engine connected/, {selector:".wb-log-text"});
+    await user.click(screen.getByRole("button",{name:"Build"}));
+    await user.click(screen.getByRole("button",{name:"Projects"}));expect(nav).toHaveBeenCalledWith("home");
+    await user.click(screen.getByRole("button",{name:"AI Co-Engineer"}));
+    const input=screen.getByLabelText("Ask or paste a hardware goal");
+    await user.type(input,"Keep this engineering draft");
+    await user.click(screen.getByRole("button",{name:"Close AI Co-Engineer"}));
+    await user.click(screen.getByRole("button",{name:"AI Co-Engineer"}));
+    expect(screen.getByLabelText("Ask or paste a hardware goal")).toHaveValue("Keep this engineering draft");
+    expect(screen.getByTestId("bench")).toHaveAttribute("data-pane","inspector");
+  });
+
   it("prepares an isolated existing-job trial without launching it and recovers a server run", async () => {
     const original=fetch.getMockImplementation();
     fetch.mockImplementation((url,init)=>{

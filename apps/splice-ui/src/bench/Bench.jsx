@@ -174,7 +174,7 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
       setPane("inspector");
     }
   }, []);
-  const selectJob = useCallback((name) => { setJobName(name); setSelection({ kind: "job", id: name }); }, []);
+  const selectJob = useCallback((name) => { setJobName(name); setSelection({ kind: "job", id: name }); setTab("jobs"); setPane("view"); }, []);
   const selectBoard = useCallback((name) => {
     setSelectedBoardName(name);
     if (name) {
@@ -290,24 +290,27 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
           <span>Jump to a step, tool or outside tool</span>
           <kbd>Ctrl K</kbd>
         </button>
-        {mode === "audit" && engine === "connected" && (
+        {engine === "connected" && onNavigate && (
           <nav className="wb-links" aria-label="Other screens">
             <button type="button" onClick={() => onNavigate?.("home")}>Projects</button>
             <button type="button" onClick={() => onNavigate?.("library")}>Library</button>
             <button type="button" onClick={() => onNavigate?.("advanced")}>Advanced</button>
           </nav>
         )}
+        {engine === "connected" && onNavigate && <select className="wb-workspace-switch" aria-label="Switch workspace" value="bench" onChange={e=>onNavigate(e.target.value)}>
+          <option value="bench">Workbench</option><option value="home">Projects</option><option value="library">Library</option><option value="advanced">Advanced</option>
+        </select>}
         <button type="button" className="wb-insp-toggle wb-ai-toggle" aria-pressed={aiOpen}
           onClick={() => {
-            if (aiOpen) setAiOpen(false);
-            else { setInspectorOpen(false); setAiOpen(true); }
+            if (aiOpen) { setAiOpen(false); setPane("view"); }
+            else { setInspectorOpen(false); setAiOpen(true); setPane("inspector"); }
           }} title="Open AI Co-Engineer & brief scoper">
           <Icon name="spark" size={13} /> AI Co-Engineer
         </button>
         <button type="button" className="wb-insp-toggle" aria-pressed={inspectorOpen}
           onClick={() => {
-            if (inspectorOpen) setInspectorOpen(false);
-            else { setAiOpen(false); setInspectorOpen(true); }
+            if (inspectorOpen) { setInspectorOpen(false); setPane("view"); }
+            else { setAiOpen(false); setInspectorOpen(true); setPane("inspector"); }
           }} title="Show or hide the Inspector panel">
           Inspector
         </button>
@@ -321,8 +324,12 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
       </header>
 
       <div className="wb-panes" role="tablist" aria-label="Panel">
-        {[["explorer", "Browse"], ["view", "View"], ["inspector", "Inspector"], ["console", "Console"]].map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={pane === k} onClick={() => setPane(k)}>{l}</button>
+        {[["explorer", "Browse"], ["view", "View"], ["inspector", "Inspector"], ["ai", "AI"], ["console", "Console"]].map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={k === "ai" ? pane === "inspector" && aiOpen : pane === k && !(k === "inspector" && aiOpen)} onClick={() => {
+            if(k === "ai") { setAiOpen(true); setInspectorOpen(false); setPane("inspector"); }
+            else if(k === "inspector") { setAiOpen(false); setInspectorOpen(true); setPane(k); }
+            else setPane(k);
+          }}>{l}</button>
         ))}
       </div>
 
@@ -387,10 +394,9 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
         <div className="wb-split is-v wb-split-right" role="separator" aria-orientation="vertical" aria-label="Resize inspector" tabIndex={0}
           onPointerDown={startDrag("right")} onKeyDown={keyResize("right")} />
         <div className="wb-col wb-col-right">
-          {aiOpen ? (
-            <AiCoEngineer
+          <AiCoEngineer
               open={aiOpen}
-              onClose={() => setAiOpen(false)}
+              onClose={() => { setAiOpen(false); setPane("view"); }}
               engine={engine}
               aiStatus={aiStatus}
               tab={tab}
@@ -399,10 +405,10 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
               selectedBoardName={selectedBoardName}
               seed={aiSeed}
             />
-          ) : (
+          {!aiOpen && (
             <Inspector selection={selection} spine={spine} tools={tools} plugins={plugins} boards={designBoards} onSelect={select}
               formValues={formValues} formErrors={formErrors} onFieldChange={onFieldChange} onLoadExample={onLoadExample}
-              onRun={onRun} runs={runs} engine={engine} mode={mode} onClose={() => setInspectorOpen(false)} />
+              onRun={onRun} runs={runs} engine={engine} mode={mode} onClose={() => { setInspectorOpen(false); setPane("view"); }} />
           )}
         </div>
       </div>

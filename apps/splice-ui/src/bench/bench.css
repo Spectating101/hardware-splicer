@@ -728,16 +728,26 @@ button.wb-logrow:hover { background: var(--b-hover); }
   .hs-bench *, .wb-palette-scrim, .wb-palette { animation: none !important; transition: none !important; }
 }
 
+/* Compact workspace navigation keeps project entry points available at every width. */
+.wb-workspace-switch { display: none; max-width: 130px; min-width: 0; border: 1px solid var(--b-line-strong); border-radius: 5px; background: var(--b-panel); color: var(--b-text); font: inherit; padding: 4px 6px; }
 /* ------------------------------------------------------------------ narrower desktops */
 @media (max-width: 1360px) {
-      .wb-links { display: none; }
+  .wb-links { display: none; }
+  .wb-workspace-switch { display: block; }
+  .wb-top { gap: 8px; }
+  .wb-jump { min-width: 32px; width: auto; flex: 1; }
+  .wb-crumb { display: none; }
 }
 
 /* ------------------------------------------------------------------ phone: status checks, one panel at a time */
 @media (max-width: 860px) {
   .hs-bench { grid-template-rows: 48px auto minmax(0, 1fr); }
   .wb-jump span, .wb-jump kbd, .wb-brand-name, .wb-crumb, .wb-insp-toggle { display: none; }
-  .wb-jump { width: 32px; padding: 0; justify-content: center; margin-left: auto; }
+  .wb-top { gap: 6px; padding: 0 8px; }
+  .wb-jump { width: 32px; flex: 0 0 32px; padding: 0; justify-content: center; margin-left: auto; }
+  .wb-workspace-switch { max-width: 108px; font-size: 12px; }
+  .wb-engine { font-size: 11px; gap: 4px; }
+  .wb-panes button { min-width: 0; font-size: 12px; }
   .wb-mode-seg { display: inline-flex; }
   .wb-mode-seg button { padding: 2px 6px; }
   .wb-panes {
@@ -1816,3 +1826,34 @@ button.wb-logrow:hover { background: var(--b-hover); }
 .wb-splice label { font-weight: 500; color: var(--b-text); }
 .wb-splice-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
 .wb-splice-tools .wb-btn { justify-self: start; }
+
+@media (max-width: 420px) { .wb-mark { width: 22px; height: 22px; } .wb-top .wb-mode-seg button { padding-inline: 4px; font-size: 11px; } .wb-engine { font-size: 0; } .wb-engine-dot { width: 9px; height: 9px; } .wb-workspace-switch { max-width: 99px; } }
+
+/* Job header responds to the work area, not just the browser width. */
+.wb-job-title, .wb-job-facts, .wb-job-actions { min-width: 0; }
+.wb-job-eyebrow-row > .mono { overflow-wrap: anywhere; }
+.wb-boundary-pill { max-width: 100%; white-space: normal; }
+@container wbview (max-width: 1000px) {
+  .wb-job-head { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 20px; }
+  .wb-job-title { grid-column: 1 / -1; }
+  .wb-job-actions { align-items: flex-end; }
+  .wb-job-facts { gap: 10px 16px; }
+}
+@container wbview (max-width: 600px) {
+  .wb-job { height: auto; min-height: 100%; grid-template-rows: auto auto auto; }
+  .wb-job-head { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; gap: 12px; }
+  .wb-job-actions { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; }
+  .wb-job-pick { flex: 1 1 100%; }
+  .wb-job-pick select { width: 100%; max-width: none; }
+  .wb-job-body { overflow: visible; }
+  .wb-job-doc { min-width: 0; padding-inline: 16px; }
+  .wb-checks-detail { overflow-wrap: anywhere; }
+}
+@container wbview (max-width: 600px) {
+  .wb-job-doc { grid-template-columns: minmax(0, 1fr); }
+  .wb-job-section { min-width: 0; }
+  .wb-checks { table-layout: fixed; width: 100%; }
+  .wb-checks td, .wb-checks th { overflow-wrap: anywhere; }
+  .wb-checks:has(thead) th:nth-child(1) { width: 34%; }
+  .wb-checks:has(thead) th:nth-child(2) { width: 18%; }
+}
