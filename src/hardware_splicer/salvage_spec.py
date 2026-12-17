@@ -406,7 +406,8 @@ WHY_NOT_MIN_CHARS = 20
 _NOT_A_DONOR_PART = re.compile(
     r"\b(relays?|contactors?|fuses?|breakers?|ptc|drivers?|shields?|controllers?|switch(?:es)?|buttons?|terminals?|"
     r"connectors?|cables?|wires?|harness(?:es)?|holders?|sockets?|brackets?|mounts?|screws?|bolts?|nuts?|washers?|"
-    r"dowels?|filament|guards?|grilles?|filters?|caps?|lens(?:es)?|straps?)\b", re.I)
+    r"dowels?|filament|guards?|grilles?|filters?|caps?|lens(?:es)?|straps?|carriers?|amps?|amplifiers?|shunts?|"
+    r"encoders?|couplers?|pulleys?)\b", re.I)
 
 
 def _line_heads(line: dict[str, Any]) -> list[str]:

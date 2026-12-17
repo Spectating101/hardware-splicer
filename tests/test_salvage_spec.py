@@ -339,6 +339,7 @@ def test_a_bought_part_is_what_its_name_ends_on():
     assert kinds({"part": "120 mm 12 V fan with guard"}) == {"fan"}
     assert "motor" in kinds({"part": "4-wire stepper motor"})
     assert kinds({"part": "24 V PSU + 3 A fuse"}) == {"psu"}
+    assert kinds({"part": "ATmega2560 controller + RAMPS stepper carrier + spindle shunt amp"}) == set()
     assert kinds({"part": "(New) 120 mm 12 V fan"}) == {"fan"}
     assert kinds({"part": "Power: Mean Well LRS-350-24 PSU"}) == {"psu"}
     assert kinds({"part": "AC to DC 12 V 5 A power supply"}) == {"psu"}
@@ -347,7 +348,8 @@ def test_a_bought_part_is_what_its_name_ends_on():
     assert kinds({"part": "   ", "item": "120 mm fan"}) == {"fan"} and kinds({"description": "webcam"}) == {"sensor"}
     # what a part switches, drives, guards or holds is not the part
     for name in ("stepper driver", "fan relay", "heater contactor", "fan grille", "camera mount", "M3 screw kit",
-                 "SMD 2020 RGB LED", "USB-to-UART adapter", "current monitor IC", "relay for the heater"):
+                 "SMD 2020 RGB LED", "USB-to-UART adapter", "current monitor IC", "relay for the heater",
+                 "RAMPS stepper carrier", "spindle shunt amp", "stepper shaft coupler"):
         assert kinds({"part": name}) == set(), name
 
 
