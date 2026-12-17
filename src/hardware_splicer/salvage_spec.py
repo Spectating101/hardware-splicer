@@ -376,44 +376,70 @@ def salvage_share(bom: list[dict[str, Any]], catalogue: dict[str, Any] | None = 
 # What a bought line is, from its text, in the donor catalogue's part kinds. Matching only asks the designer for a
 # reason; it never decides that a donor fits.
 BOUGHT_KIND_PATTERNS = {
-    "psu": r"\bpsu\b|\bsupply\b|\bsmps\b|\bLRS-\d|\badapter\b|\bcharger\b",
+    "psu": (r"\bpsus?\b|\bsuppl(?:y|ies)\b|\bsmps\b|\bLRS-?\d|\bac-dc\b"
+            r"|\b(?:power|wall|ac|dc|laptop)[ -]adapters?\b|\b\d+(?:\.\d+)? ?V\b.*\badapters?\b"),
+    "charger": r"\bchargers?\b|\bcharg(?:e|ing) (?:board|module|controller)s?\b|\btp4056\b",
     "fan": r"\bfans?\b|\bblowers?\b",
-    "motion": r"\bstepper|\bnema ?1[47]\b|\blinear rail\b|\bguide rods?\b|\blinear bearings?\b",
-    "motor": r"\bmotors?\b|\bspindle\b|\bbldc\b",
+    "motion": (r"\bstepper|\bnema ?1[47]\b|\blinear rails?\b|\bmgn ?\d+|\bguide rods?\b|\bsmooth rods?\b"
+               r"|\blinear bearings?\b|\blm\d+uu\b"),
+    "motor": r"\bmotors?\b|\bspindles?\b|\bbldc\b",
     "pump": r"\bpumps?\b",
-    "sensor": r"\bcamera|\blidar\b|\bcliff sensor",
-    "compute": r"\braspberry pi\b|\bmini[- ]?pc\b|\bsingle[- ]board computer\b|\brouter\b|\blinux host\b",
-    "display": r"\bdisplay\b|\blcd\b|\bmonitor\b|\btouch ?screen\b",
-    "input": r"\bkeyboard\b|\bkeypad\b",
-    "battery": r"\bbattery\b|\b18650\b|\bli-?ion\b|\blipo\b",
-    "structure": r"\bextrusions?\b|\b20[24]0\b|\bv-slot\b",
-    "enclosure": r"\benclosure\b|\bcabinet\b",
-    "heater": r"\bheater\b|\bhot ?plate\b|\breflow oven\b|\btoaster\b",
+    "sensor": r"\bcameras?\b|\bwebcams?\b|\blidar\b|\bcliff sensors?\b",
+    "compute": r"\braspberry pi\b|\bmini[- ]?pcs?\b|\bsingle[- ]board computers?\b|\brouters?\b|\blinux host\b",
+    "display": (r"\bdisplays?\b|\blcds?\b|(?<!current )(?<!voltage )(?<!power )\bmonitors?\b|\btouch ?screens?\b"
+                r"|\boled\b|\btft\b"),
+    "input": r"\bkeyboards?\b|\bkeypads?\b",
+    "battery": r"\bbatter(?:y|ies)\b|\b18650s?\b|\bli-?ion\b|\blipo\b",
+    "structure": (r"\bextrusions?\b|(?<!smd )\b20[24]0\b(?! ?(?:rgb|leds?|mm ptfe))|\b4040\b|\b(?:20|40) ?x ?(?:20|40)\b"
+                  r"|\b[vt]-slot\b|\balumin(?:ium|um) profiles?\b"),
+    "enclosure": r"\benclosures?\b|\bcabinets?\b|\bhousings?\b|\bchassis\b",
+    "heater": r"\bheaters?\b|\bhot ?plates?\b|\breflow ovens?\b|\btoasters?\b",
     "servo": r"\bservos?\b",
-    "audio": r"\bspeaker\b|\bbuzzer\b|\bmicrophone\b",
+    "audio": r"\bspeakers?\b|\bbuzzers?\b|\bmicrophones?\b",
 }
 WHY_NOT_MIN_CHARS = 20
 
 
-# Parts that switch, protect, drive, hold or connect a load: naming the load ("relay for the heater", "fuse on the
-# fan branch", "stepper driver", "NEMA17 bracket") does not make them that kind of part.
+# Parts that switch, protect, drive, hold or connect a load: naming the load ("heater relay", "fan guard", "stepper
+# driver", "NEMA17 bracket") does not make them that kind of part. The part is what its name ends on, so such a
+# word only excludes a segment when it comes after every donor-kind word in it ("4-wire stepper motor" is a motor).
 _NOT_A_DONOR_PART = re.compile(
-    r"\b(relay|contactor|fuse|breaker|ptc|driver|shield|controller|switch|button|terminal|connector|cable|wire|"
-    r"harness|holder|socket|bracket|screws?|bolts?|nuts?|washers?|dowel|kit|filament|guard)\b", re.I)
+    r"\b(relays?|contactors?|fuses?|breakers?|ptc|drivers?|shields?|controllers?|switch(?:es)?|buttons?|terminals?|"
+    r"connectors?|cables?|wires?|harness(?:es)?|holders?|sockets?|brackets?|mounts?|screws?|bolts?|nuts?|washers?|"
+    r"dowels?|filament|guards?|grilles?|filters?|caps?|lens(?:es)?|straps?)\b", re.I)
 
 
-def _line_head(line: dict[str, Any]) -> str:
-    """What the part is: its name up to the first clause break, not the loads or uses described after it."""
-    text = str(line.get("part") or line.get("item") or "")
-    head = re.split(r"[(:;,]| - | for | on the | feeding | to ", text, maxsplit=1)[0]
-    return " ".join(head.split()[:12])
+def _line_heads(line: dict[str, Any]) -> list[str]:
+    """What the part is: its name up to the first clause break (not the loads or uses described after it), split
+    where one line names several parts (" + "), plus the part number."""
+    text = next((str(line.get(k)) for k in ("part", "item", "description")
+                 if isinstance(line.get(k), str) and line.get(k).strip()), "")
+    text = re.sub(r"^\s*\([^)]*\)\s*", "", text)  # "(New) 120 mm fan"
+    text = re.sub(r"^\s*[A-Za-z][A-Za-z ]{0,24}:\s+", "", text)  # "Power: Mean Well PSU"
+    text = re.sub(r"\bAC[ -]?to[ -]?DC\b", "AC-DC", text, flags=re.I)
+    head = re.split(r"[(:;,]| - | for | on the | feeding | to | with | including ", text, maxsplit=1)[0]
+    heads = [" ".join(seg.split()[:20]) for seg in re.split(r"\s[+&/]\s|\s+and\s+", head) if seg.strip()]
+    number = str(line.get("part_number") or "")
+    if number.strip():
+        heads.append(number.replace("_", "-"))
+    return heads
+
+
+def _segment_kinds(seg: str) -> set[str]:
+    last_excluded = max((m.end() for m in _NOT_A_DONOR_PART.finditer(seg)), default=-1)
+    kinds = set()
+    for kind, pat in BOUGHT_KIND_PATTERNS.items():
+        ends = [m.end() for m in re.finditer(pat, seg, re.I)]
+        if ends and max(ends) > last_excluded:
+            kinds.add(kind)
+    return kinds
 
 
 def bought_line_kinds(line: dict[str, Any]) -> set[str]:
-    head = _line_head(line)
-    if _NOT_A_DONOR_PART.search(head):
-        return set()
-    return {kind for kind, pat in BOUGHT_KIND_PATTERNS.items() if re.search(pat, head, re.I)}
+    kinds: set[str] = set()
+    for seg in _line_heads(line):
+        kinds |= _segment_kinds(seg)
+    return kinds
 
 
 def check_bought_lines(bom: list[dict[str, Any]], catalogue: dict[str, Any] | None = None) -> list[str]:
@@ -425,7 +451,7 @@ def check_bought_lines(bom: list[dict[str, Any]], catalogue: dict[str, Any] | No
     donors_by_kind: dict[str, list[str]] = {}
     for dev_id, dev in devices.items():
         for prov in dev.get("provides") or []:
-            kind = str(prov.get("kind") or "")
+            kind = str(prov.get("kind") or "").strip().lower()
             if kind and dev_id not in donors_by_kind.setdefault(kind, []):
                 donors_by_kind[kind].append(dev_id)
     failures = []
@@ -433,7 +459,8 @@ def check_bought_lines(bom: list[dict[str, Any]], catalogue: dict[str, Any] | No
         if not isinstance(line, dict) or str(line.get("origin") or "").lower() == "salvaged":
             continue
         kinds = sorted(k for k in bought_line_kinds(line) if k in donors_by_kind)
-        if kinds and len(str(line.get("why_not_salvaged") or "").strip()) < WHY_NOT_MIN_CHARS:
+        reason = line.get("why_not_salvaged")
+        if kinds and (not isinstance(reason, str) or len(reason.strip()) < WHY_NOT_MIN_CHARS):
             offer = {k: donors_by_kind[k][:4] for k in kinds}
             failures.append(f"salvage-first: bom line {idx} ({_part_id(line, idx)}) is bought, but catalogued donors "
                             f"provide {', '.join(kinds)} parts {offer}: salvage one, or state why not in "

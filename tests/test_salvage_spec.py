@@ -331,3 +331,27 @@ def test_bought_parts_a_donor_could_supply_must_say_why_not():
     assert salvage_spec.check_bought_lines(bom, cat) == []
     # no catalogued donor of that kind: nothing to explain
     assert salvage_spec.check_bought_lines([{"part_number": "P", "origin": "new", "part": "12 V pump"}], cat) == []
+
+
+def test_a_bought_part_is_what_its_name_ends_on():
+    kinds = salvage_spec.bought_line_kinds
+    # accessories, wire counts, labels and joined lines do not hide the part
+    assert kinds({"part": "120 mm 12 V fan with guard"}) == {"fan"}
+    assert "motor" in kinds({"part": "4-wire stepper motor"})
+    assert kinds({"part": "24 V PSU + 3 A fuse"}) == {"psu"}
+    assert kinds({"part": "(New) 120 mm 12 V fan"}) == {"fan"}
+    assert kinds({"part": "Power: Mean Well LRS-350-24 PSU"}) == {"psu"}
+    assert kinds({"part": "AC to DC 12 V 5 A power supply"}) == {"psu"}
+    assert kinds({"part": "linear rails"}) == {"motion"} and kinds({"part": "120 mm fan kit"}) == {"fan"}
+    assert kinds({"part_number": "LRS-350-24", "part": "Mean Well 24 V 14.6 A module"}) == {"psu"}
+    assert kinds({"part": "   ", "item": "120 mm fan"}) == {"fan"} and kinds({"description": "webcam"}) == {"sensor"}
+    # what a part switches, drives, guards or holds is not the part
+    for name in ("stepper driver", "fan relay", "heater contactor", "fan grille", "camera mount", "M3 screw kit",
+                 "SMD 2020 RGB LED", "USB-to-UART adapter", "current monitor IC", "relay for the heater"):
+        assert kinds({"part": name}) == set(), name
+
+
+def test_a_reason_that_is_not_text_does_not_count():
+    cat = {"devices": [{"id": "server-rack-fans", "provides": [{"key": "cooling_blower", "kind": "FAN", "params": {}}]}]}
+    line = {"part_number": "FAN", "origin": "new", "part": "120 mm fan", "why_not_salvaged": list(range(12))}
+    assert len(salvage_spec.check_bought_lines([line], cat)) == 1  # also: catalogue kinds match case-blind
