@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchJob, fetchJobKitText, fetchJobTraces, jobKitUrl } from "./benchApi.js";
+import { fetchJob, fetchJobKitText, fetchJobPricing, fetchJobTraces, jobKitUrl } from "./benchApi.js";
+import { downloadJobDossier } from "./dossierExport.js";
+import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
 import { TraceLanes, failureTime } from "./TraceLanes.jsx";
 
@@ -14,6 +16,41 @@ const STEPS = [
 const ntd = (v) => (v == null || Number.isNaN(Number(v)) ? "—" : `NT$${Math.round(Number(v)).toLocaleString("en-US")}`);
 const failures = (n) => `${n} failure${n === 1 ? "" : "s"}`;
 const words = (key) => key.replace(/_ntd$/, "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+/** Parse a client budget figure like "NT$395,000" or "NT$120,000-150,000" from the job intro text. */
+export function parseBudgetNtd(intro) {
+  const nums = [];
+  for (const m of String(intro || "").matchAll(/NT\$\s*([\d,]+)(?:\s*[-–~]\s*(?:NT\$\s*)?([\d,]+))?/g)) {
+    nums.push(Number(m[1].replace(/,/g, "")));
+    if (m[2]) nums.push(Number(m[2].replace(/,/g, "")));
+  }
+  return nums.length ? Math.max(...nums) : null;
+}
+
+/** Extract numeric demand-vs-limit pairs from a job report so the load sensitivity slider can stress-test margins. */
+export function extractMarginPairs(report) {
+  const pairs = [];
+  if (!report || typeof report !== "object") return pairs;
+  const mast = report.mast;
+  if (mast && typeof mast.stress_mpa === "number" && typeof mast.allowed_mpa === "number") {
+    pairs.push({ key: "mast_stress", label: "Mast base stress", base: mast.stress_mpa, limit: mast.allowed_mpa, unit: "MPa" });
+  }
+  const arms = report.carriage_arms;
+  if (arms && typeof arms.stress_mpa === "number" && typeof arms.allowed_mpa === "number") {
+    pairs.push({ key: "arm_stress", label: "Cantilever arm root stress", base: arms.stress_mpa, limit: arms.allowed_mpa, unit: "MPa" });
+  }
+  if (arms && typeof arms.root_weld_mpa === "number" && typeof arms.weld_allowed_mpa === "number") {
+    pairs.push({ key: "arm_weld", label: "Arm root fillet weld", base: arms.root_weld_mpa, limit: arms.weld_allowed_mpa, unit: "MPa" });
+  }
+  const motor = report.drive?.motor;
+  if (motor && typeof motor.motor_torque_nm === "number" && typeof motor.rated_torque_nm === "number") {
+    pairs.push({ key: "motor_torque", label: "Motor shaft torque", base: motor.motor_torque_nm, limit: motor.rated_torque_nm, unit: "N·m" });
+  }
+  if (motor && typeof motor.power_needed_w === "number" && typeof motor.power_w === "number") {
+    pairs.push({ key: "motor_power", label: "Drive power", base: motor.power_needed_w, limit: motor.power_w, unit: "W" });
+  }
+  return pairs;
+}
 
 /** A measured value as one line: numbers as written, objects as "key value · key value". */
 export function flat(v) {
@@ -47,15 +84,16 @@ export function splitVerdict(value) {
 }
 
 export function useJob(name) {
-  const [state, setState] = useState({ job: null, traces: null, error: null });
+  const [state, setState] = useState({ job: null, traces: null, pricing: null, error: null });
   useEffect(() => {
     if (!name) return undefined;
     const ctl = new AbortController();
-    setState({ job: null, traces: null, error: null });
+    setState({ job: null, traces: null, pricing: null, error: null });
     fetchJob(name, ctl.signal).then((job) => {
       setState((s) => ({ ...s, job }));
       if (job.traces) fetchJobTraces(name, ctl.signal).then((traces) => setState((s) => ({ ...s, traces }))).catch(() => {});
-    }).catch((err) => { if (!ctl.signal.aborted) setState({ job: null, traces: null, error: err.message }); });
+      fetchJobPricing(name, ctl.signal).then((pricing) => setState((s) => ({ ...s, pricing }))).catch(() => {});
+    }).catch((err) => { if (!ctl.signal.aborted) setState({ job: null, traces: null, pricing: null, error: err.message }); });
     return () => ctl.abort();
   }, [name]);
   return state;
@@ -66,10 +104,19 @@ export function useJob(name) {
  * process the acceptance suite ran, every check's verdict, and the parts, quote and documents the design ships.
  * Everything comes from the job's records; a scenario the records do not trace says so.
  */
-export function JobsView({ name, jobs, onSelectJob }) {
-  const { job, traces, error } = useJob(name);
+export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJobChange }) {
+  const { job, traces, pricing, error } = useJob(name);
   const [picked, setPicked] = useState(null);
-  useEffect(() => setPicked(null), [name]);
+  const [partsDriftPct, setPartsDriftPct] = useState(0);
+  const [contingencyPct, setContingencyPct] = useState(0);
+  useEffect(() => {
+    setPicked(null);
+    setPartsDriftPct(0);
+    setContingencyPct(0);
+  }, [name]);
+  useEffect(() => {
+    onJobChange?.(job);
+  }, [job, onJobChange]);
   const step = picked ?? (job?.traces ? "process" : "checks");
   const setStep = setPicked;
 
@@ -79,12 +126,22 @@ export function JobsView({ name, jobs, onSelectJob }) {
   if (!job) return <div className="wb-empty">Loading {name}…</div>;
 
   const last = job.rounds_detail[job.rounds_detail.length - 1];
+  const tallyTotals = Object.values(job.tally || {}).reduce(
+    (acc, t) => ({ passed: acc.passed + t.passed, total: acc.total + t.total }),
+    { passed: 0, total: 0 },
+  );
+
   return (
     <div className="wb-job" data-testid="job-view">
       <header className="wb-job-head">
         <div className="wb-job-title">
-          <span className="wb-eyebrow mono">{job.source}</span>
-          <h2>{job.title}</h2>
+          <div className="wb-job-eyebrow-row">
+            <span className="wb-eyebrow mono">{job.source}</span>
+            <span className="wb-boundary-pill" title="Software simulation and handbook checks only; no hardware has been assembled or bench-tested.">
+              Simulated{tallyTotals.total > 0 ? ` · ${tallyTotals.passed}/${tallyTotals.total} scenarios` : ""} · not physically built
+            </span>
+          </div>
+          <h2 className="wb-cap-first">{job.title}</h2>
           <p className="wb-job-intro">{job.intro}</p>
         </div>
         <dl className="wb-job-facts">
@@ -95,13 +152,37 @@ export function JobsView({ name, jobs, onSelectJob }) {
           </dd></div>
           <div><dt>Quote</dt><dd className="mono">{ntd(job.quote_ntd)}</dd></div>
           <div><dt>Parts</dt><dd className="mono">{ntd(job.parts_ntd)}</dd></div>
+          {job.controller?.part && <div><dt>Controller</dt><dd>{job.controller.part}</dd></div>}
         </dl>
-        <label className="wb-job-pick">
-          <span className="wb-sr">Job</span>
-          <select value={name} onChange={(e) => onSelectJob?.(e.target.value)}>
-            {jobs.map((j) => <option key={j.name} value={j.name}>{j.title}</option>)}
-          </select>
-        </label>
+        <div className="wb-job-actions">
+          <label className="wb-job-pick">
+            <span className="wb-sr">Job</span>
+            <select value={name} onChange={(e) => onSelectJob?.(e.target.value)}>
+              {jobs.map((j) => <option key={j.name} value={j.name}>{j.title}</option>)}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="wb-btn"
+            onClick={() => downloadJobDossier(job, { partsDriftPct, contingencyPct, pricing })}
+            title="Download a self-contained HTML engineering packet for review"
+          >
+            <Icon name="download" size={14} /> Export dossier
+          </button>
+          {onAskAi && (
+            <button
+              type="button"
+              className="wb-btn is-primary"
+              onClick={() => onAskAi({
+                action: "review_job",
+                question: `Review ${job.title}: summarize what simulation covers, what hardware/pricing/PLC gaps remain open, and what to check next.`,
+              })}
+              title="Open this job in the AI Co-Engineer"
+            >
+              <Icon name="spark" size={14} /> Ask AI
+            </button>
+          )}
+        </div>
       </header>
       <nav className="wb-job-rail" aria-label="Job sections">
         {STEPS.map(([key, label], k) => (
@@ -114,10 +195,20 @@ export function JobsView({ name, jobs, onSelectJob }) {
       </nav>
       <div className="wb-job-body">
         {step === "request" && <RequestPane job={job} />}
-        {step === "rounds" && <RoundsPane job={job} />}
-        {step === "process" && <ProcessPane job={job} traces={traces} />}
-        {step === "checks" && <ChecksPane job={job} />}
-        {step === "kit" && <KitPane job={job} />}
+        {step === "rounds" && <RoundsPane job={job} mode={mode} />}
+        {step === "process" && <ProcessPane job={job} traces={traces} mode={mode} />}
+        {step === "checks" && <ChecksPane job={job} mode={mode} />}
+        {step === "kit" && (
+          <KitPane
+            job={job}
+            pricing={pricing}
+            mode={mode}
+            partsDriftPct={partsDriftPct}
+            setPartsDriftPct={setPartsDriftPct}
+            contingencyPct={contingencyPct}
+            setContingencyPct={setContingencyPct}
+          />
+        )}
       </div>
     </div>
   );
@@ -157,15 +248,17 @@ function roundLabels(rows) {
   return rows.map((r) => (r.recheck ? "Re-check" : `Round ${(n += 1)}`));
 }
 
-function RoundsPane({ job }) {
+function RoundsPane({ job, mode }) {
   const [open, setOpen] = useState(() => new Set([job.rounds_detail.length - 1]));
   const toggle = (k) => setOpen((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const labels = roundLabels(job.rounds_detail);
   return (
     <div className="wb-job-doc">
-      <p className="wb-note">Each round, the designer edits the design and the acceptance suite runs it. A round's failures are
-        the next round's brief. A round judged by an earlier version of the suite is marked: its pass says nothing about
-        the checks added since.</p>
+      <p className="wb-note">
+        {mode === "learn"
+          ? "Watch how the closed-loop engineering cycle works: each round runs the design in simulation, catches concrete faults, and feeds only the measured failures back into the next revision."
+          : "Each round, the designer edits the design and the acceptance suite runs it. A round's failures are the next round's brief. A round judged by an earlier version of the suite is marked: its pass says nothing about the checks added since."}
+      </p>
       <ol className="wb-rounds">
         {job.rounds_detail.map((r, k) => (
           <li key={k} className={`wb-round${open.has(k) ? " is-open" : ""}${k > 0 && r.round === 1 ? " is-resumed" : ""}`}>
@@ -204,7 +297,7 @@ function RoundsPane({ job }) {
   );
 }
 
-function ProcessPane({ job, traces }) {
+function ProcessPane({ job, traces, mode }) {
   const [pick, setPick] = useState(0);
   const [pin, setPin] = useState(null);
   if (!job.traces) {
@@ -232,6 +325,11 @@ function ProcessPane({ job, traces }) {
         ))}
       </ul>
       <div className="wb-process-main">
+        {mode === "learn" && (
+          <p className="wb-learn-cue">
+            <strong>How to read this trace:</strong> The grey band is the safe operating target and dashed lines are hard limits. Move your pointer or arrow keys across the lanes to read every sensor and relay at the same second; click any timestamped failure line below to pin the cursor there.
+          </p>
+        )}
         {job.traces_suite === "older" && (
           <p className="wb-note is-stale">These traces were recorded with an older version of the acceptance suite.</p>
         )}
@@ -257,15 +355,63 @@ function ProcessPane({ job, traces }) {
   );
 }
 
-function ChecksPane({ job }) {
+function ChecksPane({ job, mode }) {
+  const [loadScale, setLoadScale] = useState(1.0);
+  const marginPairs = useMemo(() => extractMarginPairs(job.report), [job.report]);
   const sections = Object.entries(job.report).filter(([, v]) => v && typeof v === "object");
   const facts = Object.entries(job.report).filter(([, v]) => v == null || typeof v !== "object");
   const last = job.rounds_detail[job.rounds_detail.length - 1];
+
   return (
     <div className="wb-job-doc">
       <p className="wb-note">{job.rechecked
         ? `The last report: round ${job.rounds}'s design, re-checked under the current suite, as the suite wrote it.`
         : `The last round's report (round ${job.rounds}), as the acceptance suite wrote it.`}</p>
+      {marginPairs.length > 0 && (
+        <section className="wb-whatif" aria-label="Load margin sensitivity">
+          <div className="wb-whatif-head">
+            <div>
+              <h3>Load sensitivity (what-if)</h3>
+              <p className="wb-note">
+                {mode === "learn"
+                  ? "Slide the load multiplier up to see which mechanical component reaches its allowable limit first."
+                  : "Linear first-order scaling of recorded stress, weld, and drive loads against handbook limits."}
+              </p>
+            </div>
+            <label className="wb-slider-label">
+              <span>Load multiplier</span>
+              <input
+                type="range"
+                min="1"
+                max="2.5"
+                step="0.05"
+                value={loadScale}
+                onChange={(e) => setLoadScale(Number(e.target.value))}
+                aria-label="Load multiplier"
+              />
+              <span className="mono">{loadScale.toFixed(2)}×</span>
+            </label>
+          </div>
+          <table className="wb-table">
+            <thead><tr><th>Check</th><th className="num">Scaled demand</th><th className="num">Limit</th><th className="num">Share</th></tr></thead>
+            <tbody>
+              {marginPairs.map((p) => {
+                const scaled = p.base * loadScale;
+                const share = (scaled / p.limit) * 100;
+                const over = scaled > p.limit;
+                return (
+                  <tr key={p.key} className={over ? "is-bad" : ""}>
+                    <td>{p.label}</td>
+                    <td className="num mono">{scaled.toFixed(1)} {p.unit}</td>
+                    <td className="num mono">{p.limit.toFixed(1)} {p.unit}</td>
+                    <td className="num mono">{share.toFixed(0)}%{over ? " · over" : ""}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      )}
       {sections.map(([name, entries]) => (job.tally[name] ? (
         <section key={name} className="wb-job-section">
           <h3>{words(name)} <span className="wb-count mono">{job.tally[name].passed}/{job.tally[name].total} pass</span></h3>
@@ -319,7 +465,30 @@ function QuoteValue({ value }) {
   return <span>{String(value)}</span>;
 }
 
-function KitPane({ job }) {
+function formatMarketCell(row) {
+  if (!row || !row.matched_part) return <span className="wb-badge-est mono">designer est.</span>;
+  const lc = row.lifecycle || "active";
+  const lcLabel = lc === "obsolete" ? "obsolete"
+    : lc === "mixed_distributor_status" ? "EOL (mixed)"
+      : lc === "nrnd" ? "NRND"
+        : "active";
+  const lcClass = (lc === "obsolete" || lc === "mixed_distributor_status" || lc === "nrnd") ? "wb-badge-eol" : "wb-badge-active";
+  return (
+    <div className="wb-market-cell">
+      <span className={`${lcClass} mono`}>{lcLabel}</span>
+      {row.price_status === "price_drift" && row.delta_pct != null && (
+        <span className="wb-badge-drift mono" title={row.observed_price_native || ""}>
+          {row.delta_pct > 0 ? `+${row.delta_pct}%` : `${row.delta_pct}%`} vs obs
+        </span>
+      )}
+      {row.price_status === "within_band" && row.observed_price_native && (
+        <span className="wb-note" title={row.observed_price_native}>in band</span>
+      )}
+    </div>
+  );
+}
+
+function KitPane({ job, pricing, mode, partsDriftPct, setPartsDriftPct, contingencyPct, setContingencyPct }) {
   const [open, setOpen] = useState("@parts");
   const [text, setText] = useState({ path: null, body: null, error: null });
   const file = job.kit.find((f) => f.path === open);
@@ -331,7 +500,15 @@ function KitPane({ job }) {
       .catch((err) => { if (!ctl.signal.aborted) setText({ path: file.path, body: null, error: err.message }); });
     return () => ctl.abort();
   }, [job.name, file]);
-  const total = useMemo(() => job.bom.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_price_ntd) || 0), 0), [job.bom]);
+
+  const baseTotal = useMemo(() => job.bom.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_price_ntd) || 0), 0), [job.bom]);
+  const driftMult = 1 + partsDriftPct / 100;
+  const adjParts = baseTotal * driftMult;
+  const baseQuote = Number(job.quote_ntd ?? job.quote?.total_ntd ?? 0);
+  const nonParts = Math.max(0, baseQuote - baseTotal);
+  const adjQuote = (adjParts + nonParts) * (1 + contingencyPct / 100);
+  const budget = useMemo(() => parseBudgetNtd(job.intro), [job.intro]);
+  const overBudget = budget != null && adjQuote > budget;
 
   return (
     <div className="wb-kit">
@@ -346,22 +523,117 @@ function KitPane({ job }) {
       <div className="wb-kit-main">
         {open === "@parts" && (
           <div className="wb-job-doc">
+            {job.bom.length > 0 && (
+              <section className="wb-whatif" aria-label="Quote sensitivity">
+                <div className="wb-whatif-head">
+                  <div>
+                    <h3>Quote sensitivity (unquoted parts risk)</h3>
+                    <p className="wb-note">
+                      {mode === "learn"
+                        ? "AI-estimated part prices can drift when you call real distributors. Test how much price drift this quote can absorb."
+                        : "Stress-test estimated BOM prices and contingency margin against the client's stated budget."}
+                    </p>
+                  </div>
+                  <div className="wb-whatif-controls">
+                    <label className="wb-slider-label">
+                      <span>Parts drift</span>
+                      <input type="range" min="-10" max="40" step="5" value={partsDriftPct}
+                        onChange={(e) => setPartsDriftPct(Number(e.target.value))} aria-label="Parts price drift percent" />
+                      <span className="mono">{partsDriftPct >= 0 ? `+${partsDriftPct}%` : `${partsDriftPct}%`}</span>
+                    </label>
+                    <label className="wb-slider-label">
+                      <span>Contingency</span>
+                      <input type="range" min="0" max="25" step="5" value={contingencyPct}
+                        onChange={(e) => setContingencyPct(Number(e.target.value))} aria-label="Contingency percent" />
+                      <span className="mono">+{contingencyPct}%</span>
+                    </label>
+                  </div>
+                </div>
+                <dl className="wb-kv">
+                  <div><dt>Adjusted parts</dt><dd className="mono">{ntd(adjParts)}</dd></div>
+                  <div><dt>Adjusted quote</dt><dd className={`mono${overBudget ? " is-over" : ""}`}>{ntd(adjQuote)}</dd></div>
+                  {budget != null && (
+                    <div>
+                      <dt>vs. client budget ({ntd(budget)})</dt>
+                      <dd className={`mono${overBudget ? " is-over" : ""}`}>
+                        {overBudget ? `+${ntd(adjQuote - budget)} over` : `${ntd(budget - adjQuote)} under`}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </section>
+            )}
+            {pricing?.summary && (
+              <section className="wb-pricing-audit" data-testid="job-pricing-audit" aria-label="Distributor pricing and lifecycle check">
+                <div className="wb-pricing-head">
+                  <div>
+                    <h3>Distributor &amp; lifecycle check</h3>
+                    <p className="wb-note">
+                      Spot-checked {pricing.summary.matched_lines}/{pricing.summary.total_lines} BOM lines against sourced distributor listings ({pricing.as_of}) and sibling jobs.
+                    </p>
+                  </div>
+                  <div className="wb-pf-badges">
+                    <span className="wb-pill mono">{pricing.summary.priced_value_share_pct}% BOM value spot-checked</span>
+                    {pricing.summary.lifecycle_alerts > 0 && (
+                      <span className="wb-badge-eol mono">{pricing.summary.lifecycle_alerts} lifecycle alert{pricing.summary.lifecycle_alerts === 1 ? "" : "s"}</span>
+                    )}
+                    {pricing.summary.price_drift_count > 0 && (
+                      <span className="wb-badge-drift mono">{pricing.summary.price_drift_count} price drift</span>
+                    )}
+                    {pricing.summary.cross_job_spread_count > 0 && (
+                      <span className="wb-badge-drift mono">{pricing.summary.cross_job_spread_count} cross-job spread</span>
+                    )}
+                  </div>
+                </div>
+                {((pricing.lifecycle_warnings?.length || 0) > 0 || (pricing.price_drifts?.length || 0) > 0 || (pricing.cross_job_spreads?.length || 0) > 0) && (
+                  <ul className="wb-pricing-alerts">
+                    {(pricing.lifecycle_warnings || []).map((w, i) => (
+                      <li key={`lc-${i}`} className="is-eol">
+                        <strong className="mono">{w.part_number}</strong> ({w.lifecycle.replace(/_/g, " ")}): {w.note}
+                      </li>
+                    ))}
+                    {(pricing.price_drifts || []).map((d, i) => (
+                      <li key={`dr-${i}`} className="is-drift">
+                        <strong className="mono">{d.part_number}</strong> price drift: designer estimated {ntd(d.designer_unit_ntd)} vs observed {ntd(d.observed_unit_ntd)} ({d.delta_pct > 0 ? `+${d.delta_pct}%` : `${d.delta_pct}%`}; {d.observed_price_native}).
+                      </li>
+                    ))}
+                    {(pricing.cross_job_spreads || []).slice(0, 4).map((sp, i) => (
+                      <li key={`sp-${i}`} className="is-spread">
+                        <strong className="mono">{sp.part_number}</strong> cross-job spread: {ntd(sp.this_unit_ntd)} here vs {ntd(sp.peer_unit_ntd)} in {sp.peer_job} ({sp.spread_pct}%).
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {pricing.summary.adjusted_parts_ntd !== pricing.summary.designer_parts_ntd && (
+                  <p className="wb-note mono">
+                    Designer parts {ntd(pricing.summary.designer_parts_ntd)} → spot-checked adjusted estimate {ntd(pricing.summary.adjusted_parts_ntd)}
+                  </p>
+                )}
+                <p className="wb-note">{pricing.claim_boundary}</p>
+              </section>
+            )}
             <section className="wb-job-section">
-              <h3>Parts list <span className="wb-count mono">{ntd(total)}</span></h3>
+              <h3>Parts list <span className="wb-count mono">{ntd(adjParts)}</span></h3>
               <div className="wb-md-table">
                 <table className="wb-table">
-                  <thead><tr><th>Part</th><th>Maker</th><th>Part number</th><th>Where</th><th className="num">Qty</th><th className="num">Unit</th><th className="num">Line</th><th>Simulated as</th><th>Source</th></tr></thead>
-                  <tbody>{job.bom.map((l, n) => (
-                    <tr key={n}><td>{l.part}</td><td>{l.maker}</td><td className="mono">{l.part_number}</td>
-                      <td>{l.location ?? "—"}{l.ex_marking ? <span className="mono wb-kit-ex">{l.ex_marking}</span> : null}</td>
-                      <td className="num mono">{l.qty}</td>
-                      <td className="num mono">{ntd(l.unit_price_ntd)}</td><td className="num mono">{ntd((Number(l.qty) || 0) * (Number(l.unit_price_ntd) || 0))}</td>
-                      <td className="mono">{Array.isArray(l.model) ? l.model.join(", ") : (l.model ?? "—")}</td>
-                      <td className="wb-kit-src">{l.source}</td></tr>
-                  ))}</tbody>
+                  <thead><tr><th>Part</th><th>Maker</th><th>Part number</th><th>Where</th><th className="num">Qty</th><th className="num">Unit</th><th className="num">Line</th><th>Simulated as</th><th>Market / Lifecycle</th><th>Source</th></tr></thead>
+                  <tbody>{job.bom.map((l, n) => {
+                    const unit = (Number(l.unit_price_ntd) || 0) * driftMult;
+                    const line = (Number(l.qty) || 0) * unit;
+                    const marketRow = pricing?.lines?.[n];
+                    return (
+                      <tr key={n}><td>{l.part}</td><td>{l.maker}</td><td className="mono">{l.part_number}</td>
+                        <td>{l.location ?? "—"}{l.ex_marking ? <span className="mono wb-kit-ex">{l.ex_marking}</span> : null}</td>
+                        <td className="num mono">{l.qty}</td>
+                        <td className="num mono">{ntd(unit)}</td><td className="num mono">{ntd(line)}</td>
+                        <td className="mono">{Array.isArray(l.model) ? l.model.join(", ") : (l.model ?? "—")}</td>
+                        <td>{formatMarketCell(marketRow)}</td>
+                        <td className="wb-kit-src">{l.source}</td></tr>
+                    );
+                  })}</tbody>
                 </table>
               </div>
-              <p className="wb-note">Prices are the designer's from Taiwanese sources and are spot-checked only.</p>
+              <p className="wb-note">Unmatched parts carry designer estimates from Taiwanese sources and require live distributor quotes.</p>
             </section>
             <section className="wb-job-section">
               <h3>Quote</h3>

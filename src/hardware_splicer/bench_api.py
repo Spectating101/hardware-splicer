@@ -7,16 +7,20 @@ so ("not recorded"), and the run's own ``not_checked`` list travels with it.
 from __future__ import annotations
 
 import json
+import threading
+import time
+import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Body, HTTPException
 from fastapi.responses import FileResponse
 
 from . import bench_jobs
-from .board_geometry import read_board
-from .machine_story import build_story
 from .arm_kinematics import read_kinematics
+from .board_geometry import read_board
+from .integrations import llm_text_client
+from .machine_story import build_story
 from .state_paths import repo_root
 
 RENDER_FILES = {"top": "HS_BUS_A_TOP.png", "iso": "HS_BUS_A_ISO.png"}
@@ -34,6 +38,7 @@ def _paths() -> dict[str, Path]:
     return {
         "root": root, "run": run,
         "held_out": root / "examples" / "schematic_bug_benchmark" / "heldout_benchmark_20261127.json",
+        "held_out_3": root / "examples" / "schematic_bug_benchmark" / "heldout3_benchmark_20261206.json",
         "krt_vs_copper": root / "examples" / "routing_trial" / "krt_vs_copper_20261128.json",
         "copper_vs_designer": root / "examples" / "routing_trial" / "copper_vs_designer_reference_boards_20261127.json",
         "predictions": root / "examples" / "backtests" / "PREDICTIONS.json",
@@ -188,10 +193,38 @@ def spine() -> dict[str, Any]:
 def measures() -> dict[str, Any]:
     p = _paths()
     held = _load(p["held_out"])
+    held3 = _load(p["held_out_3"])
     krt = _load(p["krt_vs_copper"])
     designer = _load(p["copper_vs_designer"])
     preds = _load(p["predictions"])
     out: dict[str, Any] = {}
+    if held3:
+        t3 = held3.get("tally", {})
+        mr = held3.get("model_read", {})
+        sb = mr.get("shipped_boards", {})
+        out["checkers_dec"] = {
+            "question": "Real schematic bugs caught on independent unseen GitHub boards (rules & model frozen before run)",
+            "cases": held3.get("cases_judged"),
+            "repositories": held3.get("repositories_counted"),
+            "captured": held3.get("captured"),
+            "rows": [
+                {"name": "HS model read (AI netlist review + refutation)", "caught": t3.get("hs_model_read", {}).get("caught")},
+                {"name": "kicad-happy", "caught": t3.get("kicad_happy", {}).get("caught")},
+                {"name": "KiCad ERC", "caught": t3.get("kicad_erc", {}).get("caught")},
+                {"name": "HS deterministic rules", "caught": t3.get("hs_review_current", {}).get("caught")},
+                {"name": "All checkers combined", "caught": held3.get("caught_by_any")},
+            ],
+            "unique_model_catches": mr.get("caught_that_no_other_checker_caught"),
+            "shipped_boards": {
+                "total": len(sb.get("list") or []),
+                "clean": sb.get("boards_with_no_upheld_finding"),
+                "upheld": sb.get("upheld_findings"),
+                "note": sb.get("note"),
+            },
+            "says": mr.get("what"),
+            "limits": mr.get("limits"),
+            "record": _rel(p["held_out_3"]),
+        }
     if held:
         t = held.get("tally", {})
         out["checkers"] = {
@@ -220,6 +253,38 @@ def measures() -> dict[str, Any]:
                               "rows": [{"id": x.get("id"), "design": x.get("design"), "quantity": x.get("quantity"),
                                         "status": x.get("status")} for x in preds.get("predictions", [])]}
     return out
+
+
+def ai_status() -> dict[str, Any]:
+    """Report which flat-rate or local AI text provider is active for the workbench Co-Engineer."""
+    mode = llm_text_client.llm_provider_mode()
+    configured = bool(llm_text_client.llm_configured())
+    cost_model = "flat-rate CLI (Claude Code / agy)" if mode in {"claude_then_agy", "claude_cli", "agy"} else mode
+    return {
+        "mode": "live",
+        "provider_mode": mode,
+        "configured": configured,
+        "cost_model": cost_model,
+        "claim_boundary": "AI replies are candidate engineering guidance only — never a substitute for simulation, rules, or physical bench proof.",
+    }
+
+
+def _ai_assist_prompt(question: str, action: str, context: dict[str, Any] | None) -> tuple[str, str]:
+    system = (
+        "You are the Hardware Splicer AI Co-Engineer. Follow HS's engineering discipline strictly: "
+        "never claim anything is verified or build-ready; keep deterministic facts separate from AI hypotheses; "
+        "cite concrete part refs, nets, rules, or datasheet limits; for PLCs verify hardware-latched registers, "
+        "analog scaling per CPU/module, and distributor lifecycle/obsolescence; check salvage/buy/build alternatives "
+        "when scoping; and flag physical-bench or unverified-pricing gaps honestly."
+    )
+    ctx_json = ""
+    if context:
+        raw = json.dumps(context, ensure_ascii=False, indent=1)
+        if len(raw) > 8000:
+            raw = raw[:8000] + "\n... [truncated]"
+        ctx_json = f"\n\nActive workbench context (JSON):\n```json\n{raw}\n```"
+    prompt = f"Task mode: {action or 'ask'}\nRequest:\n{question.strip()}{ctx_json}"
+    return system, prompt
 
 
 def create_bench_router() -> APIRouter:
@@ -313,11 +378,268 @@ def create_bench_router() -> APIRouter:
             raise HTTPException(status_code=404, detail=f"no kit file {rel} in {name}") from exc
         return FileResponse(path, media_type=media)
 
+    @router.get("/jobs/{name}/pricing")
+    def get_job_pricing(name: str) -> dict[str, Any]:
+        """Distributor spot-checks, lifecycle alerts, and cross-job spread audit for a make-it-work job BOM."""
+        from . import bom_pricing_audit
+
+        try:
+            return bom_pricing_audit.audit_job_by_name(name, repo_root())
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"no job {name}") from exc
+
     @router.get("/renders/{name}")
     def get_render(name: str) -> FileResponse:
         path = _render(name)
         if path is None or not path.is_file():
             raise HTTPException(status_code=404, detail=f"no render {name}")
         return FileResponse(path, media_type="image/png")
+
+    @router.get("/design-boards")
+    def get_design_boards() -> dict[str, Any]:
+        """The boards generated through the design loop under projects/design-loop."""
+        from .bench_static_export import DESIGN_LOOP_DIR, _design_boards
+
+        return {"boards": _design_boards(repo_root()), "source": DESIGN_LOOP_DIR.as_posix()}
+
+    @router.get("/design-boards/{name}/file/{rel:path}")
+    def get_design_board_file(name: str, rel: str) -> FileResponse:
+        allowed = {"design.json": "application/json", "preview.png": "image/png",
+                   "RESULT.md": "text/markdown", "brief.md": "text/markdown"}
+        if rel not in allowed or "/" in name or "\\" in name or name in ("", ".", ".."):
+            raise HTTPException(status_code=404, detail=f"no design board file {rel} in {name}")
+        path = repo_root() / "projects" / "design-loop" / name / rel
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail=f"no design board file {rel} in {name}")
+        return FileResponse(path, media_type=allowed[rel])
+
+    @router.get("/design-boards/{name}/pricing")
+    def get_design_board_pricing(name: str) -> dict[str, Any]:
+        """Cached JLCPCB/LCSC real part stock & unit-pricing audit for a Design-Loop board."""
+        from . import bom_pricing_audit
+
+        if "/" in name or "\\" in name or name in ("", ".", ".."):
+            raise HTTPException(status_code=404, detail=f"no design board {name}")
+        path = repo_root() / "projects" / "design-loop" / name / "design.json"
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail=f"no design board {name}")
+        spec = json.loads(path.read_text(encoding="utf-8"))
+        return bom_pricing_audit.audit_design_board_bom(spec, allow_network=False)
+
+    @router.get("/ai-status")
+    def get_ai_status() -> dict[str, Any]:
+        return ai_status()
+
+    @router.post("/ai-assist")
+    def post_ai_assist(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        question = str((payload or {}).get("question") or "").strip()
+        if not question:
+            raise HTTPException(status_code=400, detail="question is required")
+        action = str((payload or {}).get("action") or "ask").strip()
+        context = payload.get("context") if isinstance(payload.get("context"), dict) else None
+        system, prompt = _ai_assist_prompt(question, action, context)
+        res = llm_text_client.call_llm_chat(
+            prompt,
+            stage="bench_ai_assist",
+            system=system,
+            timeout_s=90,
+        )
+        boundary = "AI candidate guidance only — not simulated, checked by rules, or physically built."
+        if res.get("ok"):
+            return {
+                "ok": True,
+                "answer": str(res.get("content") or res.get("text") or ""),
+                "provider": res.get("provider"),
+                "model": res.get("model"),
+                "cached": bool(res.get("cached")),
+                "claim_boundary": boundary,
+            }
+        return {
+            "ok": False,
+            "error": res.get("error") or "llm_unavailable",
+            "message": res.get("message") or "No configured LLM provider answered.",
+            "claim_boundary": boundary,
+        }
+
+    _agent_runs: dict[str, dict[str, Any]] = {}
+    _agent_lock = threading.Lock()
+
+    @router.post("/agent/audit-job")
+    def post_agent_audit_job(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Run HS's deterministic buildability_gate live on an existing make-it-work job."""
+        from . import buildability_gate
+
+        name = str((payload or {}).get("job") or "").strip()
+        if not name:
+            raise HTTPException(status_code=400, detail="job is required")
+        try:
+            job_dir = bench_jobs._job_dir(name, repo_root())
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"no job {name}") from exc
+        design_dir = job_dir / "design"
+        if not design_dir.is_dir():
+            raise HTTPException(status_code=404, detail=f"no design/ folder in {name}")
+        return buildability_gate.audit_design(design_dir)
+
+    @router.post("/agent/scaffold")
+    def post_agent_scaffold(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Convert a plain-English hardware prompt into a scoped HS job + mutation-tested acceptance.py."""
+        from . import prompt_to_job
+
+        prompt = str((payload or {}).get("prompt") or "").strip()
+        if not prompt:
+            raise HTTPException(status_code=400, detail="prompt is required")
+        name = str((payload or {}).get("name") or "").strip() or None
+        slug = prompt_to_job._slug(name or prompt)
+        run_tag = time.strftime("%Y%m%d-%H%M%S")
+        out_dir = Path.home() / ".cache" / "hs-agent-jobs" / f"{slug}-{run_tag}"
+        return prompt_to_job.scaffold_job(
+            prompt,
+            out_dir,
+            name=name,
+            budget_ntd=(payload or {}).get("budget_ntd"),
+            budget_usd=(payload or {}).get("budget_usd"),
+            verify_mutants=bool((payload or {}).get("verify_mutants", True)),
+        )
+
+    @router.post("/agent/run")
+    def post_agent_run(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Launch an asynchronous tool-using machine_agent_loop build on a scaffolded job."""
+        from . import buildability_gate, machine_agent_loop as al, machine_loop as ml
+
+        job_dir_raw = str((payload or {}).get("job_dir") or "").strip()
+        if not job_dir_raw:
+            raise HTTPException(status_code=400, detail="job_dir is required")
+        job_dir = Path(job_dir_raw).resolve()
+        cache_root = (Path.home() / ".cache" / "hs-agent-jobs").resolve()
+        try:
+            job_dir.relative_to(cache_root)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="job_dir must live under ~/.cache/hs-agent-jobs") from exc
+        if not (job_dir / "brief.md").is_file() or not (job_dir / "acceptance.py").is_file():
+            raise HTTPException(status_code=404, detail="job_dir missing brief.md or acceptance.py")
+
+        model = str((payload or {}).get("model") or "gemini-4-hydrogen-high").strip()
+        account = str((payload or {}).get("account") or "a").strip()
+        judge_model = str((payload or {}).get("judge_model") or "claude-api:sonnet").strip()
+        turns = max(1, min(12, int((payload or {}).get("turns") or 6)))
+        submissions = max(1, min(4, int((payload or {}).get("submissions") or 2)))
+        timeout_s = max(60, min(900, int((payload or {}).get("timeout_s") or 480)))
+        max_judge_usd = max(0.05, min(1.0, float((payload or {}).get("max_judge_usd") or 0.35)))
+
+        run_id = uuid.uuid4().hex[:12]
+        state: dict[str, Any] = {
+            "id": run_id,
+            "state": "running",
+            "job_dir": str(job_dir),
+            "model": model,
+            "account": account,
+            "judge_model": judge_model,
+            "started_at": time.time(),
+            "turns": [],
+            "result": None,
+            "buildability_gate": None,
+            "error": None,
+        }
+        with _agent_lock:
+            _agent_runs[run_id] = state
+
+        def _worker() -> None:
+            def _on_turn(row: dict[str, Any]) -> None:
+                with _agent_lock:
+                    state["turns"].append({
+                        "turn": row.get("turn"),
+                        "kind": row.get("kind"),
+                        "requests": row.get("requests"),
+                        "ok": row.get("ok"),
+                        "failures": row.get("failures"),
+                        "grouped": row.get("grouped"),
+                        "designer_seconds": row.get("designer_seconds"),
+                    })
+
+            try:
+                designer = ml.agy_designer(model=model, account=account, timeout_s=timeout_s)
+                if judge_model.startswith("claude-api:"):
+                    j_mod = judge_model.split(":", 1)[1] or "sonnet"
+                    judge = al.claude_api_judge(
+                        model=j_mod,
+                        max_budget_usd=max_judge_usd,
+                        timeout_s=min(timeout_s, 180),
+                        purpose=f"HS agent loop adversarial judge ({job_dir.name})",
+                    )
+                elif judge_model:
+                    judge = al.agy_judge(judge_model, account, timeout_s=min(timeout_s, 300))
+                else:
+                    judge = None
+                res = al.run_agent_loop(
+                    job_dir, designer, turns=turns, submissions=submissions, judge=judge, on_turn=_on_turn
+                )
+                gate = buildability_gate.audit_design(job_dir / "design") if (job_dir / "design").is_dir() else None
+                with _agent_lock:
+                    state["state"] = "done"
+                    state["result"] = res
+                    state["buildability_gate"] = gate
+            except Exception as exc:  # noqa: BLE001
+                with _agent_lock:
+                    state["state"] = "error"
+                    state["error"] = f"{type(exc).__name__}: {exc}"
+
+        threading.Thread(target=_worker, daemon=True, name=f"hs-agent-{run_id}").start()
+        return {"id": run_id, "state": "running", "job_dir": str(job_dir), "model": model, "judge_model": judge_model}
+
+    @router.post("/agent/judge")
+    def post_agent_judge(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Run a budget-capped adversarial Claude API review on a client job or scaffolded agent job."""
+        from . import machine_agent_loop as al
+
+        job_name = str((payload or {}).get("job") or "").strip()
+        job_dir_raw = str((payload or {}).get("job_dir") or "").strip()
+        if job_name:
+            try:
+                target_dir = bench_jobs._job_dir(job_name, repo_root())
+            except KeyError as exc:
+                raise HTTPException(status_code=404, detail=f"no job {job_name}") from exc
+        elif job_dir_raw:
+            target_dir = Path(job_dir_raw).resolve()
+            cache_root = (Path.home() / ".cache" / "hs-agent-jobs").resolve()
+            try:
+                target_dir.relative_to(cache_root)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail="job_dir must live under ~/.cache/hs-agent-jobs") from exc
+        else:
+            raise HTTPException(status_code=400, detail="job or job_dir is required")
+
+        if not (target_dir / "brief.md").is_file() or not (target_dir / "design").is_dir():
+            raise HTTPException(status_code=404, detail="target missing brief.md or design/")
+
+        model = str((payload or {}).get("model") or "sonnet").strip()
+        max_usd = max(0.05, min(1.0, float((payload or {}).get("max_budget_usd") or 0.35)))
+        question = str((payload or {}).get("question") or (
+            "Audit brief.md and design/ for real-world hardware defects that passing simulations could miss: "
+            "donor mismatches, BOM vs wiring/assembly omissions, electrical/thermal margins, and datasheet violations."
+        )).strip()
+        judge = al.claude_api_judge(
+            model=model,
+            max_budget_usd=max_usd,
+            timeout_s=180,
+            purpose=f"HS workbench adversarial audit ({target_dir.name})",
+        )
+        answer = judge(target_dir, question)
+        return {
+            "ok": not answer.startswith("claude_api_judge error"),
+            "target": target_dir.name,
+            "provider": "claude-api",
+            "model": model,
+            "answer": answer,
+            "claim_boundary": "Independent AI adversarial review — findings must be verified against datasheets, tools, or bench tests.",
+        }
+
+    @router.get("/agent/runs/{run_id}")
+    def get_agent_run(run_id: str) -> dict[str, Any]:
+        with _agent_lock:
+            state = _agent_runs.get(run_id)
+            if state is None:
+                raise HTTPException(status_code=404, detail=f"unknown agent run {run_id}")
+            return {**state, "seconds": round(time.time() - state["started_at"], 1)}
 
     return router

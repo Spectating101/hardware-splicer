@@ -12,7 +12,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `plc_sim` | 352 | 2 | research | - | Run an IEC 61131-3 PLC program (structured text) in closed loop with a plant model, in simulated time. The program is compiled by matiec's ``iec2c`` (the compiler OpenPLC and Beremiz use; GPL, run as ... |
 | `vendor_model_validation` | 269 | 1 | research | - | Bound syntax-validation wrappers for captured manufacturer IBIS and Verilog models. These validators deliberately stop short of signal-integrity or protocol simulation. They prove that exact captured ... |
 | `digital_brief` | 191 | 2 | product | TMRC | Translate a free-form design brief into a bounded digital study. |
-| `acceptance_trace` | 91 | 2 | product | MRC | Process traces from an acceptance suite's closed-loop runs, for people to look at. A suite that simulates a program against a plant keeps a row per plant step. ``lanes`` turns those rows into a few na... |
+| `acceptance_trace` | 91 | 2 | product | TMRC | Process traces from an acceptance suite's closed-loop runs, for people to look at. A suite that simulates a program against a plant keeps a row per plant step. ``lanes`` turns those rows into a few na... |
 | `adaptive_diagnosis` | 84 | 1 | research | - | Adaptive, bounded diagnostic simulation with hidden outcome oracles. The operator never receives the hidden fault or outcome table. Simulated observations are not measurements, and cannot grant hardwa... |
 | `testing_mode` | 11 | 0 | product | TMRC | Temporary simulation flag — re-enable safety when HARDWARE_SPLICER_TESTING_MODE is unset. |
 | `digital_engine_cli` (plumbing) | 147 | 3 | product | C | Operate the digital engineering engine without serving HTTP or opening a UI. |

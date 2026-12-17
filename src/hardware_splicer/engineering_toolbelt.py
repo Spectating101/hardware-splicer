@@ -2014,6 +2014,111 @@ def _bom_check(args, _project):
                               "assumed to work until the donor is opened and the part is tested.")
 
 
+def _buildability_gate(args, project):
+    """Deterministic hardware buildability gate on a design directory (routing, DRC, MCU/CM5 boot, BOM coverage, STEP fit, SPICE fidelity)."""
+    from . import buildability_gate
+
+    raw = str(args.get("design_dir") or "").strip()
+    if not raw:
+        raise ValueError("design_dir is required")
+    p = Path(raw)
+    if not p.is_absolute():
+        ws = os.environ.get("HARDWARE_SPLICER_WORKSPACE")
+        roots = [Path(ws)] if ws else []
+        roots.append(REPO)
+        p = next((r / p for r in roots if (r / p).is_dir()), roots[0] / p)
+    p = p.resolve()
+    if not p.is_dir():
+        raise FileNotFoundError(f"design_dir not found: {raw}")
+    rep = buildability_gate.audit_design(p)
+    n_pcb = len(rep.get("pcbs") or [])
+    n_prob = len(rep.get("problems") or [])
+    summary = f"{p.name}: {'PASS' if rep['ok'] else f'FAIL ({n_prob} problem(s))'} across {n_pcb} PCB(s)"
+    return _envelope(rep["ok"], summary, rep, problems=rep.get("problems") or [], boundary=rep["claim_boundary"])
+
+
+def _clamshell_hinge(args, _project):
+    """Check clamshell lid swing clearance and rolling-loop FPC bend radius/slot travel."""
+    from . import clamshell_hinge
+
+    rep = clamshell_hinge.check(dict(args["spec"]))
+    lo, hi = rep["angles_deg"]
+    n_prob = len(rep.get("problems") or [])
+    status = "PASS" if rep["ok"] else f"FAIL ({n_prob} problem(s))"
+    summary = f"0-{hi:g} deg: {status}, max overlap {rep['max_overlap_mm2']} mm2"
+    return _envelope(rep["ok"], summary, rep, problems=rep.get("problems") or [], boundary=rep["authority"])
+
+
+def _prompt_to_job(args, _project):
+    """Turn a plain-English hardware goal into a scoped HS job folder with a mutation-tested acceptance.py."""
+    from . import prompt_to_job
+
+    prompt = str(args.get("prompt") or "").strip()
+    if not prompt:
+        raise ValueError("prompt is required")
+    slug = prompt_to_job._slug(str(args.get("name") or prompt))
+    out_raw = str(args.get("out_dir") or "").strip()
+    out_dir = Path(out_raw) if out_raw else (Path.home() / ".cache" / "hs-agent-jobs" / slug)
+    res = prompt_to_job.scaffold_job(
+        prompt,
+        out_dir,
+        name=args.get("name"),
+        budget_ntd=args.get("budget_ntd"),
+        budget_usd=args.get("budget_usd"),
+        verify_mutants=bool(args.get("verify_mutants", True)),
+    )
+    mc = res.get("mutation_check") or {}
+    summary = (
+        f"{res['slug']} ({', '.join(res['domains'])}): scaffolded {len(res['files'])} files"
+        + (f"; mutants caught {mc.get('caught')}/{mc.get('total')}" if mc else "")
+    )
+    probs = [] if res["ok"] else ["generated acceptance.py failed its own mutation self-check"]
+    return _envelope(res["ok"], summary, res, problems=probs, boundary=res["claim_boundary"])
+
+
+def _bom_pricing_audit(args, _project):
+    """Audit an industrial job BOM or Design-Loop PCB spec against distributor pricing, stock, and lifecycle data."""
+    from . import bom_pricing_audit
+
+    root = repo_root()
+    allow_net = bool(args.get("allow_network", False))
+    if args.get("job"):
+        res = bom_pricing_audit.audit_job_by_name(str(args["job"]), root)
+        s = res["summary"]
+        summary = (
+            f"{args['job']}: {s['matched_lines']}/{s['total_lines']} lines matched, "
+            f"{s['lifecycle_alerts']} lifecycle alerts, {s['price_drift_count']} price drift"
+        )
+        return _envelope(True, summary, res, boundary=res["claim_boundary"])
+    if args.get("bom") is not None:
+        res = bom_pricing_audit.audit_industrial_bom(list(args["bom"]))
+        s = res["summary"]
+        summary = f"Industrial BOM: {s['matched_lines']}/{s['total_lines']} lines matched, {s['lifecycle_alerts']} lifecycle alerts"
+        return _envelope(True, summary, res, boundary=res["claim_boundary"])
+    if args.get("design_board") or isinstance(args.get("design"), dict):
+        if args.get("design_board"):
+            bname = str(args["design_board"])
+            design_path = root / "projects" / "design-loop" / bname / "design.json"
+            if not design_path.is_file():
+                raise ValueError(f"unknown design_board {bname}")
+            spec = json.loads(design_path.read_text(encoding="utf-8"))
+        else:
+            spec = dict(args["design"])
+        res = bom_pricing_audit.audit_design_board_bom(
+            spec,
+            boards=int(args.get("boards", 1) or 1),
+            allow_network=allow_net,
+        )
+        s = res["summary"]
+        summary = (
+            f"PCB BOM ({res.get('status')}): {s['matched_groups']}/{s['total_groups']} groups matched"
+            + (f", US${s['per_board_usd']}/board" if s.get("per_board_usd") is not None else "")
+        )
+        return _envelope(True, summary, res, sources=[res["source"]] if res.get("source") else [],
+                         boundary=res["claim_boundary"])
+    raise ValueError("Provide job, bom, design_board, or design.")
+
+
 # ---------------------------------------------------------------------------------------------------- registry
 
 
@@ -2234,6 +2339,26 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"lines": {"type": "array"}, "budget_usd": {"type": "number"}, "salvage_rejected_because": {"type": "string"}},
                   ["lines"]), _bom_check,
              check_key=lambda a: "bom_check"),
+    ToolSpec("hs_bom_pricing_audit", "Audit an industrial make-it-work job BOM or Design-Loop PCB against distributor "
+             "pricing, JLCPCB/LCSC stock, component obsolescence/lifecycle status, and cross-job pricing spreads.",
+             _obj({"job": {"type": "string"}, "bom": {"type": "array"}, "design_board": {"type": "string"},
+                   "design": {"type": "object"}, "boards": {"type": "integer"}, "allow_network": {"type": "boolean"}}),
+             _bom_pricing_audit),
+    ToolSpec("hs_buildability_gate", "Run HS's deterministic buildability gate on a design directory: routed copper "
+             "segments, KiCad 9/10 DRC, RP2040/CM5 pinout & stereo MAX98357A checks, BOM-to-schematic coverage, "
+             "STEP assembly 0-overlap/0-loose fit, and SPICE fidelity classification.",
+             _obj({"design_dir": {"type": "string"}}, ["design_dir"]), _buildability_gate,
+             check_key=lambda a: f"buildability:{a.get('design_dir')}"),
+    ToolSpec("hs_clamshell_hinge", "Check clamshell lid swing clearance across opening angles and a flat display "
+             "cable's rolling-loop bend radius, slack, and slot travel.",
+             _obj({"spec": {"type": "object"}}, ["spec"]), _clamshell_hinge,
+             check_key=lambda a: "clamshell_hinge"),
+    ToolSpec("hs_prompt_to_job", "Turn a plain-English hardware prompt into a scoped HS job folder (brief.md, "
+             "job_spec.json, executable acceptance.py) with salvage donor suggestions and a planted-fault mutation "
+             "self-check proving acceptance.py catches broken designs before any builder runs.",
+             _obj({"prompt": {"type": "string"}, "name": {"type": "string"}, "out_dir": {"type": "string"},
+                   "budget_ntd": {"type": "number"}, "budget_usd": {"type": "number"},
+                   "verify_mutants": {"type": "boolean"}}, ["prompt"]), _prompt_to_job),
     ToolSpec("hs_review_kicad_schematic", "Review any KiCad schematic from KiCad's own netlist (UART crossings, power pins on the "
              "wrong rail, I2C pull-ups and SDA/SCL names, MOSFET and BJT orientation, diodes across rails, USB-C CC, datasheet "
              "pull-ups, pinouts against KiCad's library). also: [\"kicad_erc\", \"kicad_happy\"] adds their findings beside HS's "

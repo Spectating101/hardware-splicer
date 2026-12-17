@@ -1,0 +1,244 @@
+{
+  "name": "seed-homelab",
+  "title": "Salvage-first Seed Home Lab (Machine #1)",
+  "controller": {
+    "catalog_id": "arduino_mega_2560",
+    "fqbn": "arduino:avr:mega",
+    "part": "Arduino Mega 2560 rev3",
+    "sketch": "firmware/homelab/homelab.ino",
+    "bays": [
+      22,
+      23,
+      24
+    ],
+    "fan_low": 25,
+    "fan_high": 26,
+    "alarm": 27,
+    "safe_ok": 28,
+    "temp_in": "A0",
+    "current_in": [
+      "A1",
+      "A2",
+      "A3"
+    ]
+  },
+  "bom": [
+    {
+      "part": "Retired corporate SFF/Mini Linux host (OptiPlex / Tiny, dual-core/quad-core, USB + GbE)",
+      "maker": "Dell / Lenovo (salvaged)",
+      "part_number": "OPTIPLEX-MINI-PULL",
+      "location": "bay1_compute",
+      "origin": "salvaged",
+      "donor": "office-minipc-optiplex",
+      "qty": 1,
+      "unit_price_ntd": 2200,
+      "source": "https://www.ruten.com.tw/ (second-hand office SFF pull)"
+    },
+    {
+      "part": "Salvaged 12 V 50 A enterprise server PSU (Bay 1 + Bay 2 high-current bus)",
+      "maker": "Delta / HP (salvaged)",
+      "part_number": "HSTNS-PL11-PULL",
+      "location": "power_bay",
+      "model": [
+        "PSU_12V_50A"
+      ],
+      "origin": "salvaged",
+      "donor": "server-psu-12v",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "source": "https://www.ruten.com.tw/ (retired server PSU)"
+    },
+    {
+      "part": "Salvaged 24 V 10 A PSU + 2020/2040 extrusion bench frame from broken 3D printer",
+      "maker": "Creality / Mean Well pull",
+      "part_number": "LRS-350-24-ENDER-FRAME",
+      "location": "bay3_m2_dock",
+      "model": [
+        "PSU_24V_10A"
+      ],
+      "origin": "salvaged",
+      "donor": "printer-3d-broken",
+      "qty": 1,
+      "unit_price_ntd": 1500,
+      "source": "https://www.ruten.com.tw/ (broken Ender-3 donor)"
+    },
+    {
+      "part": "Dead-battery desktop UPS steel chassis, IEC mains inlet & surge base (SLA removed)",
+      "maker": "CyberPower / APC (salvaged)",
+      "part_number": "UPS-CHASSIS-PULL",
+      "location": "enclosure",
+      "origin": "salvaged",
+      "donor": "ups-dead-battery",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "source": "https://www.ruten.com.tw/ (no-battery UPS hull)"
+    },
+    {
+      "part": "Pulled 12 V PWM 120 mm server rack blower pair (stage 1 / stage 2 cooling)",
+      "maker": "Delta / Nidec (salvaged)",
+      "part_number": "PFC1212DE-PULL",
+      "location": "cooling_plenum",
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "qty": 2,
+      "unit_price_ntd": 150,
+      "source": "https://shopee.tw/ (surplus server fan pulls)"
+    },
+    {
+      "part": "Cracked-screen Android phone overhead inspection camera & USB stream host",
+      "maker": "Samsung / Xiaomi (salvaged)",
+      "part_number": "ANDROID-CAM-DONOR",
+      "location": "bench_overhead",
+      "origin": "salvaged",
+      "donor": "phone-android-cracked",
+      "qty": 1,
+      "unit_price_ntd": 250,
+      "source": "https://www.ruten.com.tw/ (cracked screen phone)"
+    },
+    {
+      "part": "Pulled steel guide rods, precision gears & optical limit switches for Bay 3 dock",
+      "maker": "Fuji Xerox / HP pull (salvaged)",
+      "part_number": "COPIER-STAGE-PULL",
+      "location": "bay3_m2_dock",
+      "origin": "salvaged",
+      "donor": "office-copier-laser",
+      "qty": 1,
+      "unit_price_ntd": 200,
+      "source": "https://www.ruten.com.tw/ (scrapped office laser printer pull)"
+    },
+    {
+      "part": "Flashed OpenWrt / Linux management router for isolated workbench LAN & recovery SSH",
+      "maker": "TP-Link / ASUS (salvaged)",
+      "part_number": "OPENWRT-ROUTER-PULL",
+      "location": "control_bay",
+      "origin": "salvaged",
+      "donor": "wifi-router",
+      "qty": 1,
+      "unit_price_ntd": 200,
+      "source": "https://www.ruten.com.tw/ (second-hand Wi-Fi router)"
+    },
+    {
+      "part": "Salvaged USB crash-cart keyboard for offline Mini-PC BIOS & Linux console recovery",
+      "maker": "Logitech / Dell (salvaged)",
+      "part_number": "USB-KBD-PULL",
+      "location": "bench_front",
+      "origin": "salvaged",
+      "donor": "usb-keyboard",
+      "qty": 1,
+      "unit_price_ntd": 100,
+      "source": "https://www.ruten.com.tw/ (used office USB keyboard)"
+    },
+    {
+      "part": "ATmega2560 bench controller + 3x 0.5 V/A unidirectional shunt-amp modules (INA180/LM358) + 40 mV/degC conditioned temp sensor + ULN2003 12 V relay coil driver & 12 V->5 V safe_ok divider",
+      "maker": "Arduino / generic",
+      "part_number": "A000067-SENSE-DRV",
+      "location": "control_bay",
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 950,
+      "source": "https://www.ruten.com.tw/ (Taiwan maker electronics)"
+    },
+    {
+      "part": "Always-on 12 V 5 A DIN rail control & safety coil supply",
+      "maker": "Mean Well",
+      "part_number": "MDR-60-12",
+      "location": "control_bay",
+      "model": [
+        "PSU_12V_5A"
+      ],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 480,
+      "source": "https://tw.rs-online.com/"
+    },
+    {
+      "part": "Main 2-pole 16 A C-curve AC input breaker",
+      "maker": "Shihlin Electric",
+      "part_number": "BHA 2P C16",
+      "location": "mains_in",
+      "model": [
+        "BREAKER_2P_16A"
+      ],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 210,
+      "source": "https://www.powerplace.com.tw/"
+    },
+    {
+      "part": "Emergency stop mushroom button (NC) + flush manual safety Reset button (NO)",
+      "maker": "TEND Taiwan",
+      "part_number": "TBF-ESTOP-RST-SET",
+      "location": "front_panel",
+      "model": [
+        "ESTOP_NC_10A",
+        "PB_NO_10A"
+      ],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 320,
+      "source": "https://www.powerplace.com.tw/"
+    },
+    {
+      "part": "70 C NC bimetal enclosure over-temperature cutoff switch (KSD301-70C)",
+      "maker": "Taiwan Thermal",
+      "part_number": "KSD301-NC-70C",
+      "location": "enclosure_top",
+      "model": [
+        "TSW_NC_70C"
+      ],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "source": "https://shopee.tw/"
+    },
+    {
+      "part": "12 VDC 10 A DIN control relays (1x hardwired safety latch, 3x agent bay switches)",
+      "maker": "Omron / Songle DIN",
+      "part_number": "MY2N-GS-12VDC",
+      "location": "relay_rail",
+      "model": [
+        "RLY_12VDC_10A"
+      ],
+      "origin": "new",
+      "qty": 4,
+      "unit_price_ntd": 160,
+      "source": "https://www.digikey.tw/"
+    },
+    {
+      "part": "3-pole 50 A 12 VDC main safety power contactor cutting Bays 1-3 simultaneously",
+      "maker": "Shihlin / CHINT DC",
+      "part_number": "S-P50-12VDC",
+      "location": "power_bay",
+      "model": [
+        "CONTACTOR_12VDC_50A"
+      ],
+      "origin": "new",
+      "qty": 1,
+      "unit_price_ntd": 1200,
+      "source": "Taiwan electrical supply"
+    },
+    {
+      "part": "Branch protection: 1x 3 A resettable PTC (Bay 1) + 2x 3 A fast automotive fuses (Bays 2 & 3)",
+      "maker": "Littelfuse",
+      "part_number": "ATO-3A-PTC3A",
+      "location": "fuse_block",
+      "model": [
+        "PTC_HOLD_3A",
+        "FUSE_3A"
+      ],
+      "origin": "new",
+      "qty": 2,
+      "unit_price_ntd": 35,
+      "source": "https://www.digikey.tw/"
+    }
+  ],
+  "quote": {
+    "currency": "NTD",
+    "parts_ntd": 9485,
+    "salvaged_donors_count": 9,
+    "build_hours": 12,
+    "labour_ntd": 0,
+    "total_ntd": 9485,
+    "notes": "Self-built bootstrap seed budget (~NT$9,485 total salvaged + safety parts)."
+  }
+}

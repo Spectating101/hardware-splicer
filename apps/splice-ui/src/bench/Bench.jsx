@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./bench.css";
-import { fetchJobs, fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, runToolJob } from "./benchApi.js";
+import { fetchAiStatus, fetchDesignBoards, fetchJobs, fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, isStaticSnapshot, runToolJob } from "./benchApi.js";
+import { AiCoEngineer } from "./AiCoEngineer.jsx";
 import { JobsView } from "./JobsView.jsx";
+import { OverviewView } from "./OverviewView.jsx";
+import { PreflightView } from "./PreflightView.jsx";
 import { EXAMPLES } from "./catalog.js";
 import { argsFromValues, valuesFromArgs } from "./SchemaForm.jsx";
 import { Icon } from "./icons.jsx";
@@ -9,7 +12,9 @@ import { ConsolePanel, Explorer, Inspector, Palette } from "./panels.jsx";
 import { BoardView, MeasuresView, ResultView, MachineView, TourView } from "./views.jsx";
 
 const TABS = [
+  ["overview", "Overview", "home"],
   ["jobs", "Jobs", "job"],
+  ["preflight", "Preflight", "check"],
   ["tour", "Board", "board"],
   ["machine", "Machine", "layers"],
   ["board", "Layers", "layers"],
@@ -17,7 +22,14 @@ const TABS = [
   ["result", "Result", "result"],
 ];
 
+const MODES = [
+  ["learn", "Learn", "Guided faults, physical intuition, and clickable waveform walkthroughs"],
+  ["build", "Build", "In-browser preflight drop-zone, CLI commands, and budget sensitivity"],
+  ["audit", "Audit", "Full workbench IDE, claim boundaries, rule IDs, and dossier export"],
+];
+
 const SIZES_KEY = "hs.bench.sizes.v4";
+const MODE_KEY = "hs.bench.mode.v1";
 const DEFAULT_SIZES = { left: 248, right: 340, bottom: 180 };
 
 const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
@@ -26,9 +38,28 @@ function loadSizes() {
   try { return { ...DEFAULT_SIZES, ...JSON.parse(window.localStorage.getItem(SIZES_KEY) || "{}") }; } catch { return DEFAULT_SIZES; }
 }
 
+function loadMode() {
+  try {
+    const param = new URLSearchParams(window.location.search).get("mode");
+    if (param === "learn" || param === "build" || param === "audit") return param;
+    const saved = window.localStorage.getItem(MODE_KEY);
+    if (saved === "learn" || saved === "build" || saved === "audit") return saved;
+  } catch { /* viewer preference only */ }
+  return "audit";
+}
+
+function loadInitialTab() {
+  try {
+    const param = new URLSearchParams(window.location.search).get("tab");
+    if (TABS.some(([k]) => k === param)) return param;
+  } catch { /* ignore */ }
+  return "overview";
+}
+
 /**
- * The workbench: HS's own first screen. Explorer (spine, HS tools, outside tools) on the left, the view in the
- * middle, the Inspector on the right, every run in the Console below. Everything shown comes from the engine.
+ * The workbench: HS's own first screen. Explorer (jobs, HS tools, outside tools) on the left, the view in the
+ * middle, the Inspector on the right, every run in the Console below. Adapts across Learn, Build, and Audit modes,
+ * and falls back cleanly to a bundled static snapshot when no live hs-serve engine is running.
  */
 export default function Bench({ onNavigate }) {
   const [tools, setTools] = useState(null);
@@ -36,11 +67,20 @@ export default function Bench({ onNavigate }) {
   const [spine, setSpine] = useState(null);
   const [measures, setMeasures] = useState(null);
   const [jobs, setJobs] = useState(null);
+  const [activeJob, setActiveJob] = useState(null);
+  const [designBoards, setDesignBoards] = useState(null);
+  const [selectedBoardName, setSelectedBoardName] = useState(null);
+  const [activePreflight, setActivePreflight] = useState(null);
+  const [aiStatus, setAiStatus] = useState(null);
   const [jobName, setJobName] = useState(null);
   const [engine, setEngine] = useState("connecting");
   const [system, setSystem] = useState([]);
   const [selection, setSelection] = useState(null);
-  const [tab, setTab] = useState("jobs");
+  const [tab, setTab] = useState(loadInitialTab);
+  const [mode, setMode] = useState(loadMode);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiSeed, setAiSeed] = useState(null);
   const [runs, setRuns] = useState([]);
   const [activeRunId, setActiveRunId] = useState(null);
   const [formValues, setFormValues] = useState({});
@@ -56,27 +96,43 @@ export default function Bench({ onNavigate }) {
   useEffect(() => {
     const ctl = new AbortController();
     const { signal } = ctl;
-    Promise.allSettled([fetchTools(signal), fetchOutsideTools(signal), fetchSpine(signal), fetchMeasures(signal), fetchJobs(signal)]).then((res) => {
+    Promise.allSettled([
+      fetchTools(signal),
+      fetchOutsideTools(signal),
+      fetchSpine(signal),
+      fetchMeasures(signal),
+      fetchJobs(signal),
+      fetchDesignBoards(signal),
+      fetchAiStatus(signal),
+    ]).then((res) => {
       if (signal.aborted) return;
-      const [t, p, s, m, j] = res;
+      const [t, p, s, m, j, b, ai] = res;
       if (j.status === "fulfilled") {
         setJobs(j.value.jobs);
         const first = j.value.jobs[0]?.name ?? null;
         setJobName((n) => n ?? first);
         if (first) setSelection((sel) => sel ?? { kind: "job", id: first });
       } else setJobs([]);
+      if (b.status === "fulfilled") setDesignBoards(b.value?.boards ?? []); else setDesignBoards([]);
+      if (ai.status === "fulfilled") setAiStatus(ai.value);
       if (t.status === "fulfilled") setTools(t.value); else setTools([]);
       if (p.status === "fulfilled") setPlugins(p.value); else setPlugins([]);
       if (s.status === "fulfilled") setSpine(s.value);
       if (m.status === "fulfilled") setMeasures(m.value);
-      const failed = res.filter((r) => r.status === "rejected");
-      if (failed.length === res.length) {
+      const core = [t, p, s, m, j];
+      const failed = core.filter((r) => r.status === "rejected");
+      if (failed.length === core.length) {
         setEngine("offline");
         log("error", `Engine not reachable: ${failed[0].reason?.message ?? "no answer"}`);
         return;
       }
-      setEngine("connected");
-      log("ok", `Engine connected · ${t.value?.length ?? 0} HS tools · ${p.value?.length ?? 0} outside tools`);
+      if (isStaticSnapshot()) {
+        setEngine("static");
+        log("ok", `Static showcase loaded · ${j.value?.jobs?.length ?? 0} client jobs · ${t.value?.length ?? 0} HS tools (browser Preflight active)`);
+      } else {
+        setEngine("connected");
+        log("ok", `Engine connected · ${t.value?.length ?? 0} HS tools · ${p.value?.length ?? 0} outside tools`);
+      }
       failed.forEach((f) => log("error", f.reason?.message ?? "a request failed"));
     });
     return () => ctl.abort();
@@ -85,6 +141,10 @@ export default function Bench({ onNavigate }) {
   useEffect(() => {
     try { window.localStorage.setItem(SIZES_KEY, JSON.stringify(sizes)); } catch { /* viewer preference only */ }
   }, [sizes]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem(MODE_KEY, mode); } catch { /* viewer preference only */ }
+  }, [mode]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -96,10 +156,35 @@ export default function Bench({ onNavigate }) {
 
   const select = useCallback((next) => {
     setSelection(next);
-    setPane("inspector");
-    if (next?.kind === "job") { setJobName(next.id); setTab("jobs"); }
+    if (next?.kind === "job") {
+      setJobName(next.id);
+      setTab("jobs");
+      setPane("view");
+    } else if (next?.kind === "board") {
+      setSelectedBoardName(next.id);
+      setTab("preflight");
+      setPane("view");
+    } else {
+      setAiOpen(false);
+      setInspectorOpen(true);
+      setPane("inspector");
+    }
   }, []);
   const selectJob = useCallback((name) => { setJobName(name); setSelection({ kind: "job", id: name }); }, []);
+  const selectBoard = useCallback((name) => {
+    setSelectedBoardName(name);
+    if (name) {
+      setSelection({ kind: "board", id: name });
+      setTab("preflight");
+      setPane("view");
+    }
+  }, []);
+  const openAi = useCallback((seed = null) => {
+    if (seed) setAiSeed({ ...seed, nonce: Date.now() });
+    setInspectorOpen(false);
+    setAiOpen(true);
+    setPane("inspector");
+  }, []);
 
   const onFieldChange = useCallback((toolName, field, value) => {
     setFormValues((v) => ({ ...v, [toolName]: { ...(v[toolName] ?? {}), [field]: value } }));
@@ -157,30 +242,64 @@ export default function Bench({ onNavigate }) {
       : which === "right" ? { ...s, right: clamp(s.right - d, 280, 560) } : { ...s, bottom: clamp(s.bottom - d, 96, 480) });
   };
 
+  const visibleTabs = useMemo(
+    () => TABS.filter(([key]) => key !== "result" || engine !== "static" || runs.length > 0),
+    [engine, runs.length],
+  );
+
   const style = { "--wb-left": `${sizes.left}px`, "--wb-right": `${sizes.right}px`,
     "--wb-bottom": consoleOpen || pane === "console" ? `${sizes.bottom}px` : "34px" };
 
+  const rightOpen = inspectorOpen || aiOpen;
+
   return (
-    <div className="hs-bench" style={style} data-testid="bench" data-pane={pane}>
+    <div className="hs-bench" style={style} data-testid="bench" data-pane={pane} data-mode={mode}
+      data-inspector={rightOpen ? "open" : "closed"}>
       <header className="wb-top">
         <div className="wb-brand">
           <span className="wb-mark" aria-hidden="true">HS</span>
           <span className="wb-brand-name">Hardware Splicer</span>
           <span className="wb-crumb">Workbench</span>
         </div>
+        <div className="wb-mode-seg" role="group" aria-label="View mode">
+          {MODES.map(([key, label, hint]) => (
+            <button key={key} type="button" aria-pressed={mode === key} title={hint} onClick={() => setMode(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
         <button type="button" className="wb-jump" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K">
           <Icon name="search" size={14} />
           <span>Jump to a step, tool or outside tool</span>
           <kbd>Ctrl K</kbd>
         </button>
-        <nav className="wb-links" aria-label="Other screens">
-          <button type="button" onClick={() => onNavigate?.("home")}>Projects</button>
-          <button type="button" onClick={() => onNavigate?.("library")}>Library</button>
-          <button type="button" onClick={() => onNavigate?.("advanced")}>Advanced</button>
-        </nav>
+        {mode === "audit" && engine === "connected" && (
+          <nav className="wb-links" aria-label="Other screens">
+            <button type="button" onClick={() => onNavigate?.("home")}>Projects</button>
+            <button type="button" onClick={() => onNavigate?.("library")}>Library</button>
+            <button type="button" onClick={() => onNavigate?.("advanced")}>Advanced</button>
+          </nav>
+        )}
+        <button type="button" className="wb-insp-toggle wb-ai-toggle" aria-pressed={aiOpen}
+          onClick={() => {
+            if (aiOpen) setAiOpen(false);
+            else { setInspectorOpen(false); setAiOpen(true); }
+          }} title="Open AI Co-Engineer & brief scoper">
+          <Icon name="spark" size={13} /> AI Co-Engineer
+        </button>
+        <button type="button" className="wb-insp-toggle" aria-pressed={inspectorOpen}
+          onClick={() => {
+            if (inspectorOpen) setInspectorOpen(false);
+            else { setAiOpen(false); setInspectorOpen(true); }
+          }} title="Show or hide the Inspector panel">
+          Inspector
+        </button>
         <span className={`wb-engine is-${engine}`} role="status">
           <span className="wb-engine-dot" aria-hidden="true" />
-          {engine === "connected" ? "Engine connected" : engine === "offline" ? "Engine offline" : "Connecting…"}
+          {engine === "connected" ? "Engine connected"
+            : engine === "static" ? "Static showcase"
+              : engine === "offline" ? "Engine offline"
+                : "Connecting…"}
         </span>
       </header>
 
@@ -192,14 +311,15 @@ export default function Bench({ onNavigate }) {
 
       <div className="wb-body">
         <div className="wb-col wb-col-left">
-          <Explorer tools={tools} plugins={plugins} jobs={jobs} selection={selection} onSelect={select} engine={engine} />
+          <Explorer tools={tools} plugins={plugins} jobs={jobs} boards={designBoards} selection={selection}
+            onSelect={select} engine={engine} mode={mode} />
         </div>
         <div className="wb-split is-v" role="separator" aria-orientation="vertical" aria-label="Resize explorer" tabIndex={0}
           onPointerDown={startDrag("left")} onKeyDown={keyResize("left")} />
         <div className="wb-col wb-col-mid">
           <main className="wb-viewport">
             <div className="wb-tabs" role="tablist" aria-label="View">
-              {TABS.map(([key, label, icon]) => (
+              {visibleTabs.map(([key, label, icon]) => (
                 <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "is-active" : ""}
                   onClick={() => setTab(key)}>
                   <Icon name={icon} size={14} />{label}
@@ -208,7 +328,29 @@ export default function Bench({ onNavigate }) {
               ))}
             </div>
             <div className="wb-view" role="tabpanel">
-              {tab === "jobs" && <JobsView name={jobName} jobs={jobs} onSelectJob={selectJob} />}
+              {tab === "overview" && (
+                <OverviewView
+                  measures={measures}
+                  jobs={jobs}
+                  boards={designBoards}
+                  engine={engine}
+                  aiStatus={aiStatus}
+                  onOpenTab={(next) => { setTab(next); setPane("view"); }}
+                  onSelectJob={selectJob}
+                  onSelectBoard={selectBoard}
+                  onAskAi={openAi}
+                />
+              )}
+              {tab === "jobs" && <JobsView name={jobName} jobs={jobs} onSelectJob={selectJob} mode={mode} onAskAi={openAi} onJobChange={setActiveJob} />}
+              {tab === "preflight" && (
+                <PreflightView
+                  mode={mode}
+                  selectedBoardName={selectedBoardName}
+                  onSelectBoard={setSelectedBoardName}
+                  onAskAi={openAi}
+                  onReportChange={setActivePreflight}
+                />
+              )}
               {tab === "tour" && <TourView spine={spine} />}
               {tab === "machine" && <MachineView spine={spine} />}
               {tab === "board" && <BoardView spine={spine} />}
@@ -224,12 +366,26 @@ export default function Bench({ onNavigate }) {
               onOpenRun={(id) => { setActiveRunId(id); setTab("result"); setPane("view"); }} onClear={() => setRuns([])} />
           </div>
         </div>
-        <div className="wb-split is-v" role="separator" aria-orientation="vertical" aria-label="Resize inspector" tabIndex={0}
+        <div className="wb-split is-v wb-split-right" role="separator" aria-orientation="vertical" aria-label="Resize inspector" tabIndex={0}
           onPointerDown={startDrag("right")} onKeyDown={keyResize("right")} />
         <div className="wb-col wb-col-right">
-          <Inspector selection={selection} spine={spine} tools={tools} plugins={plugins} onSelect={select}
-            formValues={formValues} formErrors={formErrors} onFieldChange={onFieldChange} onLoadExample={onLoadExample}
-            onRun={onRun} runs={runs} />
+          {aiOpen ? (
+            <AiCoEngineer
+              open={aiOpen}
+              onClose={() => setAiOpen(false)}
+              engine={engine}
+              aiStatus={aiStatus}
+              tab={tab}
+              activeJob={activeJob}
+              activePreflight={activePreflight}
+              selectedBoardName={selectedBoardName}
+              seed={aiSeed}
+            />
+          ) : (
+            <Inspector selection={selection} spine={spine} tools={tools} plugins={plugins} boards={designBoards} onSelect={select}
+              formValues={formValues} formErrors={formErrors} onFieldChange={onFieldChange} onLoadExample={onLoadExample}
+              onRun={onRun} runs={runs} engine={engine} mode={mode} onClose={() => setInspectorOpen(false)} />
+          )}
         </div>
       </div>
 

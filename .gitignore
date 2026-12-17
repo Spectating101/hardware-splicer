@@ -21,6 +21,7 @@ venv/
 
 # Node/frontend
 src/hardware_splicer/ui_dist/
+apps/splice-ui/public/snapshot/
 node_modules/
 .next/
 dist/

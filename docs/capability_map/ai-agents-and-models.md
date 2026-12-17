@@ -5,6 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
+| `prompt_to_job` | 834 | 1 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
 | `vision_evidence_assistant` | 743 | 5 | product | TMRC | (no description) |
 | `auto_wire` | 712 | 23 | product | TMRC | Heuristic auto-wiring for inventory-composed module sets (Python engine port). |
 | `integrations.qwen_model_policy` | 675 | 2 | product | TMRC | Qwen Model Studio policy — per-stage models, per-model 1M free pools, rotation. Each enabled Singapore model has its own free-token pool (typically 1M). Pools are shared across workspaces and API keys... |
@@ -12,9 +13,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_mission_progress` | 556 | 1 | research | - | Deterministic mission-progress audit for Codex/Astra Hardware-Splicer runs. This does not grade engineering correctness. It prevents a transport-valid no-op from being mistaken for a meaningful experi... |
 | `ai_project_conversation` | 520 | 2 | product | MRC | Revision-pinned conversational continuation for AI engineering sessions. A turn answers one project question from the exact current revision and persisted session trace. Any suggested project change i... |
 | `project_physical_validation` | 502 | 3 | product | MRC | Revision-bound physical validation packets for canonical project snapshots. This module bridges bounded ``preFabricationPlan`` projects to the existing audited physical-evidence models. It does not cr... |
+| `machine_agent_loop` | 454 | 2 | product | TMRC | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
 | `cleanroom_dut_experiment` | 448 | 2 | research | - | First real dual-agent cleanroom experiment: semiconductor DUT interface fixture. The scenario deliberately has one hard engineering fact without prescribing a golden architecture: a 3.3 V controller-s... |
 | `policy_layer` | 437 | 2 | product | MRC | Revision-bound exchange between saved HS studies and Policy Lab. The exporter observes the existing digital engine. It never executes a native build or upgrades modeled results into measurements. Feed... |
-| `machine_agent_loop` | 388 | 1 | research | - | Drive a design to working with a designer that explores: it calls tools between turns, HS alone judges the result. ``machine_loop`` is a fixed cycle: the designer writes, HS runs the whole acceptance ... |
 | `engineering_revision_diff` | 382 | 7 | product | MRC | Canonical diff between two guided engineering plan revisions. |
 | `compose_dispatch` | 376 | 4 | product | TMRC | Unified compose dispatch — single spine for API, CLI, and SDK. |
 | `integrations.llm_workshop` | 375 | 1 | product | TMRC | Step-by-step LLM workshop trace — compare heuristic vs Qwen at each stage. |

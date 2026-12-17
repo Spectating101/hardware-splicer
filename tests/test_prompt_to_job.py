@@ -1,0 +1,169 @@
+"""Tests for Prompt-to-Job Agent Orchestrator, hs_tool access inside machine_agent_loop, and bench agent API."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from hardware_splicer import bench_api, engineering_toolbelt as tb, machine_agent_loop as al, machine_loop as ml, prompt_to_job as ptj
+
+
+def test_scope_prompt_extracts_domains_constraints_and_salvage_donors():
+    scope = ptj.scope_prompt(
+        "Design a 5 V 1.5 A battery-backed RP2040 clamshell handheld with 3 hours runtime, 35 C thermal margin, "
+        "160 x 94 x 24 mm 3D-printed shell under 420 g, and budget US$120."
+    )
+    assert set(["power_battery", "thermal", "clamshell_hinge", "mcad_enclosure", "mcu_rp2040"]).issubset(set(scope["domains"]))
+    assert scope["constraints"]["budget_usd"]["value"] == 120.0
+    assert scope["constraints"]["rail_v"]["value"] == 5.0
+    assert scope["constraints"]["min_runtime_h"]["value"] == 3.0
+    assert scope["constraints"]["max_mass_g"]["value"] == 420.0
+    assert scope["constraints"]["ambient_c"]["value"] == 35.0
+    assert scope["salvage_needs"]
+
+
+def test_scaffold_job_generates_mutation_verified_acceptance_suite(tmp_path: Path):
+    res = ptj.scaffold_job(
+        "Design a compact 5 V 1 A USB-C LiPo battery sensor node with 3 hours runtime, 35 C thermal limit, "
+        "and 100 x 60 x 25 mm 3D-printed case under 250 g and budget US$45.",
+        tmp_path / "sensor-node",
+        verify_mutants=True,
+    )
+    assert res["ok"] is True
+    mc = res["mutation_check"]
+    assert mc["reference_passed"] is True
+    assert mc["caught"] == mc["total"] and mc["total"] >= 5
+    for fname in ("job_spec.json", "brief.md", "acceptance.py"):
+        assert (tmp_path / "sensor-node" / fname).is_file()
+
+
+def test_machine_agent_loop_supports_direct_hs_tool_calls(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    res = ptj.scaffold_job(
+        "Design a 5 V 1 A USB-C LiPo sensor node with 2 hours runtime and 3D-printed case under US$50.",
+        tmp_path / "job",
+        verify_mutants=False,
+    )
+    job = Path(res["job_dir"])
+
+    script = r'''
+import json, pathlib, re, sys
+prompt = sys.stdin.read()
+m = re.match(r"Turn (\d+)", prompt)
+turn = int(m.group(1)) if m else 1
+if turn == 1:
+    req = {"calls": [
+        {"tool": "hs_tool", "name": "hs_bom_check", "args": {
+            "budget_usd": 50,
+            "lines": [
+                {"item": "MCU board", "qty": 1, "unit_usd": 10.0, "source": "https://jlcpcb.com/parts", "origin": "new"},
+                {"item": "Donor cell", "qty": 1, "unit_usd": 0.0, "source": "donor:old power bank", "origin": "salvaged"},
+            ],
+        }},
+        {"tool": "hs_tool", "name": "hs_buildability_gate", "args": {}},
+    ]}
+    pathlib.Path("requests/001.json").write_text(json.dumps(req))
+elif turn == 2:
+    r = json.loads(pathlib.Path("results/001.json").read_text())
+    assert r[0]["result"]["ok"] is True and r[0]["result"]["result"]["total_usd"] == 10.0
+    assert r[1]["result"]["ok"] is True
+    mj = {
+        "project": "sensor-node",
+        "bom": [
+            {"item": "MCU", "maker": "RPi", "part_number": "RP2040-ZERO", "qty": 1, "unit_usd": 8.0, "unit_price_ntd": 256, "origin": "new", "mass_g": 15.0, "source": "https://jlcpcb.com/parts"},
+            {"item": "Cell", "maker": "Salvage", "part_number": "18650-CELL", "qty": 1, "unit_usd": 0.0, "unit_price_ntd": 0, "origin": "salvaged", "mass_g": 45.0, "source": "donor:old power bank"},
+        ],
+        "power_budget": {"usable_energy_wh": 14.0, "boost_efficiency": 0.92, "sustained_load_w": 5.0},
+        "enclosure": {"closed_dimensions_mm": {"w": 90, "d": 55, "h": 22}, "min_wall_thickness_mm": 1.8, "total_mass_g": 120.0},
+    }
+    pathlib.Path("design/machine.json").write_text(json.dumps(mj))
+    pathlib.Path("design/assembly.md").write_text("# Assembly\n1. Wire cell.\n")
+    pathlib.Path("design/test_procedure.md").write_text("# Test\n1. Measure 5V.\n")
+    pathlib.Path("design/mechanical").mkdir(parents=True, exist_ok=True)
+    import os, subprocess
+    cad_py = os.environ.get("HARDWARE_SPLICER_CAD_PYTHON") or "/home/phyrexian/.local/share/hardware-splicer/tools/cad-venv/bin/python"
+    if pathlib.Path(cad_py).is_file():
+        code = (
+            "import cadquery as cq\n"
+            "cq.exporters.export(cq.Workplane('XY').box(30, 20, 10), 'design/mechanical/_b1.step')\n"
+            "cq.exporters.export(cq.Workplane('XY').box(10, 10, 4).translate((0, 0, 7)), 'design/mechanical/_b2.step')\n"
+            "assy = cq.Assembly()\n"
+            "assy.add(cq.importers.importStep('design/mechanical/_b1.step'), name='base_box')\n"
+            "assy.add(cq.importers.importStep('design/mechanical/_b2.step'), name='top_part')\n"
+            "assy.save('design/mechanical/box_assembly.step')\n"
+        )
+        subprocess.run([cad_py, "-c", code], check=False)
+        for tmp_f in ("design/mechanical/_b1.step", "design/mechanical/_b2.step"):
+            pathlib.Path(tmp_f).unlink(missing_ok=True)
+    pathlib.Path("design/electrical").mkdir(parents=True, exist_ok=True)
+    pathlib.Path("design/electrical/power_path.cir").write_text(
+        "* power\n.model SW_R SW(Vt=2.0 Ron=0.01 Roff=1Meg)\n"
+        "V1 in 0 DC 5.05\nS1 in sw in 0 SW_R\nL1 sw out 1u IC=1\nC1 out 0 220u IC=5.0\nR1 out 0 5\n"
+        ".tran 0.2m 10m UIC\n.measure tran vout_min MIN V(out) FROM=1m TO=10m\n.measure tran vout_max MAX V(out) FROM=1m TO=10m\n.end\n"
+    )
+'''
+    designer = ml.command_designer([sys.executable, "-c", script])
+    out = al.run_agent_loop(job, designer, turns=4, submissions=2)
+    assert out["ok"] is True and out["tool_requests"] == 1 and out["submissions"] == 1
+
+
+def test_toolbelt_exposes_buildability_gate_clamshell_hinge_and_prompt_to_job(tmp_path: Path):
+    for name in ("hs_buildability_gate", "hs_clamshell_hinge", "hs_prompt_to_job"):
+        assert name in tb.TOOLS
+    res = tb.call("hs_prompt_to_job", {
+        "prompt": "Build a 5 V 1 A battery sensor enclosure under US$40",
+        "out_dir": str(tmp_path / "tb_job"),
+    })
+    assert res["ok"] is True and res["result"]["mutation_check"]["ok"] is True
+
+
+def test_bench_api_agent_audit_and_scaffold_endpoints():
+    app = FastAPI()
+    app.include_router(bench_api.create_bench_router())
+    client = TestClient(app)
+
+    r_audit = client.post("/v1/bench/agent/audit-job", json={"job": "fielddeck-fold"})
+    assert r_audit.status_code == 200
+    body = r_audit.json()
+    assert body["ok"] is True and body["bom_coverage"]["ok"] is True
+
+    r_scaf = client.post("/v1/bench/agent/scaffold", json={
+        "prompt": "Design a 5 V 1 A battery-backed environmental sensor node with 35 C thermal margin and 3D-printed case under US$40.",
+        "name": "api-test-sensor",
+    })
+    assert r_scaf.status_code == 200
+    scaf = r_scaf.json()
+    assert scaf["ok"] is True and scaf["mutation_check"]["ok"] is True
+
+
+def test_claude_api_judge_packs_design_and_logs_cost(tmp_path: Path, monkeypatch):
+    ws = tmp_path / "ws"
+    (ws / "design").mkdir(parents=True)
+    (ws / "brief.md").write_text("# Job: Demo\nNeed 5 V rail.\n", encoding="utf-8")
+    (ws / "design" / "machine.json").write_text('{"bom": []}', encoding="utf-8")
+
+    seen: dict = {}
+    monkeypatch.setattr(al, "_resolve_claude_api_key", lambda: "test-key")
+    monkeypatch.setattr(al, "_record_claude_api_spend", lambda usd, model, what: seen.update(usd=usd, model=model, what=what))
+
+    class _FakeProc:
+        returncode = 0
+        stdout = json.dumps({"result": "Blocking: 1\n- BOM is empty.", "total_cost_usd": 0.042})
+        stderr = ""
+
+    def fake_run(cmd, **kw):
+        seen["cmd"] = cmd
+        seen["prompt"] = kw.get("input", "")
+        return _FakeProc()
+
+    monkeypatch.setattr(al.subprocess, "run", fake_run)
+    judge = al.claude_api_judge(model="sonnet", max_budget_usd=0.25, purpose="unit-test")
+    reply = judge(ws, "Check BOM completeness.")
+    assert reply.startswith("Blocking: 1")
+    assert "0.0420" in reply
+    assert seen["usd"] == 0.042 and seen["model"] == "sonnet"
+    assert "### FILE: design/machine.json" in seen["prompt"]
+    assert "--max-budget-usd" in seen["cmd"] and "0.25" in seen["cmd"]

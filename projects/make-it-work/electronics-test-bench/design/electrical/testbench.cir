@@ -1,0 +1,41 @@
+* Hardware Splicer Station 3: Electronics Reflow & Automated Test Bench
+
+.subckt TESTBENCH l n pe p12_in p12c v0 host_ok door_ok estop_p rst_p temp_c q_heat q_dut q_cool heat_l heat_n dut_p dut_n cool_p cool_n safe_ok
+* Two-pole 16 A breaker protecting the 220 VAC reflow chamber feed
+XBRK l n lm nm BREAKER_2P_16A
+Rpe_gnd pe v0 100k
+
+* Hardwired 12 V safety chain: Station 1 host_ok -> enclosure/oven door -> E-stop -> 85 C switch -> latch reset
+XHOST_RLY host_ok v0 p12c s_host host_nc RLY_12VDC_10A
+Rhost_nc host_nc v0 100k
+
+XDOOR_RLY door_ok v0 s_host s_door door_nc RLY_12VDC_10A
+Rdoor_nc door_nc v0 100k
+
+XESTOP s_door s_est estop_p ESTOP_NC_10A
+XTSW s_est s_tsw temp_c TSW_NC_85C
+XPB_RST s_tsw safe_ok rst_p PB_NO_10A
+XSAFE_RLY safe_ok v0 s_tsw safe_ok safe_nc RLY_12VDC_10A
+Rsafe_nc safe_nc v0 100k
+
+* 3-pole safety contactor drops BOTH 220 VAC mains legs AND 12 V dock bus whenever safety chain opens
+XMAIN_CONT safe_ok v0 lm h_l_bus nm h_n_bus p12_in dc12_bus CONTACTOR_12VDC_50A
+
+* Branch 1: Switched 220 VAC toaster-oven quartz reflow heater
+XHEAT_RLY q_heat v0 h_l_bus heat_l heat_nc RLY_12VDC_10A
+Rheat_nc heat_nc v0 100k
+Rheat_n h_n_bus heat_n 1m
+
+* Branch 2: 12 V DUT probe & programmable load test rail (3A fast fuse)
+XDUT_RLY q_dut v0 dc12_bus dut_sw dut_nc RLY_12VDC_10A
+Rdut_nc dut_nc v0 100k
+XFUSE_DUT dut_sw dut_p FUSE_3A
+Rdut_ret dut_n v0 1m
+
+* Branch 3: 12 V chamber exhaust & DUT cooling blower (3A fast fuse)
+XCOOL_RLY q_cool v0 dc12_bus cool_sw cool_nc RLY_12VDC_10A
+Rcool_nc cool_nc v0 100k
+XFUSE_COOL cool_sw cool_p FUSE_3A
+Rcool_ret cool_n v0 1m
+
+.ends TESTBENCH

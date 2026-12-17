@@ -1,0 +1,39 @@
+* Hardware Splicer Station 2: Salvaged Multi-Tool Fabricator 24V Dock & Safety Chain
+
+.subckt FABRICATOR p24_in p12c v0 host_ok door_ok estop_p rst_p temp_c q_mot q_tool q_fan mot_p mot_n tool_p tool_n fan_p fan_n safe_ok
+* Upstream Station 1 safe_ok and enclosure door interlock relays in hardwired safety loop
+XHOST_RLY host_ok v0 p12c s_host host_nc RLY_12VDC_10A
+Rhost_nc host_nc v0 100k
+
+XDOOR_RLY door_ok v0 s_host s_door door_nc RLY_12VDC_10A
+Rdoor_nc door_nc v0 100k
+
+* Local E-stop + 85 C hardwired thermal cutoff + latching reset relay
+XESTOP s_door s_est estop_p ESTOP_NC_10A
+XTSW s_est s_tsw temp_c TSW_NC_85C
+XPB_RST s_tsw safe_ok rst_p PB_NO_10A
+XSAFE_RLY safe_ok v0 s_tsw safe_ok safe_nc RLY_12VDC_10A
+Rsafe_nc safe_nc v0 100k
+
+* Main 24 V three-branch power contactor dropped whenever safety chain opens
+XMAIN_CONT safe_ok v0 p24_in mot_bus p24_in tool_bus p24_in fan_bus CONTACTOR_12VDC_50A
+
+* Branch 1: Salvaged XYZE stepper motion bus (PTC protected)
+XMOT_RLY q_mot v0 mot_bus mot_sw mot_nc RLY_12VDC_10A
+Rmot_nc mot_nc v0 100k
+XPTC_MOT mot_sw mot_p PTC_HOLD_3A
+Rmot_ret mot_n v0 1m
+
+* Branch 2: Toolhead / hotend heater / light CNC spindle bus (3A fast fuse)
+XTOOL_RLY q_tool v0 tool_bus tool_sw tool_nc RLY_12VDC_10A
+Rtool_nc tool_nc v0 100k
+XFUSE_TOOL tool_sw tool_p FUSE_3A
+Rtool_ret tool_n v0 1m
+
+* Branch 3: Salvaged fume extractor & cooling blower bus (3A fast fuse)
+XFAN_RLY q_fan v0 fan_bus fan_sw fan_nc RLY_12VDC_10A
+Rfan_nc fan_nc v0 100k
+XFUSE_FAN fan_sw fan_p FUSE_3A
+Rfan_ret fan_n v0 1m
+
+.ends FABRICATOR
