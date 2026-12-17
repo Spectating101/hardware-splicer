@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -286,18 +287,23 @@ GEMINI_MAX_PROMPT_CHARS = 40_000  # the 47.5K calibration prompt came back answe
 def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", timeout_s: int = 1200,
                argon: str | None = None, env: dict | None = None) -> Ask:
     """Ask Gemini through the Gemini web app (argon.py, free web quota). ``argon`` is the path to argon.py
-    (default $HARDWARE_SPLICER_ARGON, else $HOME/.local/share/argon/argon.py, both read from ``env`` when given). A prompt over
+    (default $HARDWARE_SPLICER_ARGON, else $HOME/.local/share/argon/argon.py, both read from ``env`` when given), run by
+    $HARDWARE_SPLICER_ARGON_PYTHON or the python3 on PATH. A prompt over
     GEMINI_MAX_PROMPT_CHARS is refused rather than sent, since a cut prompt leaves items without a verdict."""
     # Resolved from the environment the call will run in, not this process's own.
     run_env = env if env is not None else os.environ
     home = run_env.get("HOME") or str(Path.home())
     path = argon or run_env.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
+    # argon needs Playwright, which lives in the system Python's user site, not in HS's venv (a venv never sees the user
+    # site): run it with $HARDWARE_SPLICER_ARGON_PYTHON, else the python3 on the call's PATH, as ~/.local/bin/argon does.
+    python = (run_env.get("HARDWARE_SPLICER_ARGON_PYTHON") or shutil.which("python3", path=run_env.get("PATH"))
+              or sys.executable)
 
     def ask(prompt: str) -> dict:
         if len(prompt) > GEMINI_MAX_PROMPT_CHARS:
             raise RuntimeError(f"prompt of {len(prompt)} characters is over the Gemini limit of "
                                f"{GEMINI_MAX_PROMPT_CHARS}; send fewer mates per prompt")
-        cmd = [sys.executable, path, "--model", model, "--thinking", thinking, "--timeout", str(timeout_s), "-q"]
+        cmd = [python, path, "--model", model, "--thinking", thinking, "--timeout", str(timeout_s), "-q"]
         if account:
             cmd += ["--account", account]
         proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 600,

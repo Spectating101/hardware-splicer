@@ -279,3 +279,20 @@ def test_the_gemini_judge_finds_argon_in_the_environment_it_is_given(tmp_path):
     other = tmp_path / "elsewhere.py"
     other.write_text("print('from the named path')\n")
     assert "named path" in sj.gemini_ask(env={**env, "HARDWARE_SPLICER_ARGON": str(other)})("x")["text"]
+
+
+def test_the_gemini_judge_runs_argon_with_the_system_python_not_hs_venv(tmp_path):
+    """argon's Playwright is in the system Python's user site, which HS's venv cannot see."""
+    import os
+    fake = tmp_path / "argon.py"
+    fake.write_text("print('argon ran')\n")
+    interp = tmp_path / "python3"
+    interp.write_text("#!/bin/sh\necho \"interpreter $0\"\n")
+    interp.chmod(0o755)
+    env = {**os.environ, "HARDWARE_SPLICER_ARGON": str(fake), "PATH": str(tmp_path)}
+    env.pop("HARDWARE_SPLICER_ARGON_PYTHON", None)
+    assert f"interpreter {interp}" in sj.gemini_ask(env=env)("x")["text"]
+    named = tmp_path / "named-python"
+    named.write_text("#!/bin/sh\necho named\n")
+    named.chmod(0o755)
+    assert "named" in sj.gemini_ask(env={**env, "HARDWARE_SPLICER_ARGON_PYTHON": str(named)})("x")["text"]
