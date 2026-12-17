@@ -212,5 +212,8 @@ def test_fork_recorded_job_and_recover_isolated_agent_run(tmp_path, monkeypatch)
     assert result["state"] == "done" and result["result"]["ok"] is False
     assert result["turns"][0]["grouped"] == ["missing evidence"]
     assert result["buildability_gate"]["ok"] is False
+    recovered = _client().get(f"/v1/bench/agent/runs/{run_id}").json()
+    assert recovered == result
+    assert _client().post("/v1/bench/agent/run", json={"job_dir":str(target)}).status_code == 409
     assert (source / "design/machine.json").read_text() == "original"
     assert (source / "loop_log.jsonl").read_text() == "original receipt"

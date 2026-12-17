@@ -516,6 +516,8 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
             with log_path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
             history.append(row)
+            if on_turn:
+                on_turn(row)
         if (run.ws / "notes.md").is_file():
             shutil.copy2(run.ws / "notes.md", job / "design_notes.md")
         kept = job / "agent_run"                        # what the designer asked and what HS answered, for audit

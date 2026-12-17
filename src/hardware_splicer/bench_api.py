@@ -7,6 +7,7 @@ so ("not recorded"), and the run's own ``not_checked`` list travels with it.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import threading
 import time
@@ -18,6 +19,7 @@ from fastapi import APIRouter, Body, HTTPException
 from fastapi.responses import FileResponse
 
 from . import bench_jobs
+from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
 from .arm_kinematics import read_kinematics
 from .board_geometry import read_board
 from .integrations import llm_text_client
@@ -462,8 +464,8 @@ def create_bench_router() -> APIRouter:
             "claim_boundary": boundary,
         }
 
-    _agent_runs: dict[str, dict[str, Any]] = {}
-    _agent_lock = threading.Lock()
+    def receipts():
+        return AgentRunReceipts(state_dir() / "agent-runs")
 
     @router.post("/agent/audit-job")
     def post_agent_audit_job(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
@@ -565,23 +567,27 @@ def create_bench_router() -> APIRouter:
             "buildability_gate": None,
             "error": None,
         }
-        with _agent_lock:
-            if any(r["job_dir"] == str(job_dir) and r["state"] == "running" for r in _agent_runs.values()):
-                raise HTTPException(status_code=409, detail="An agent run is already active for this job")
-            _agent_runs[run_id] = state
+        state["limits"] = {"turns": turns, "submissions": submissions, "timeout_s": timeout_s, "max_judge_usd": max_judge_usd}
+        journal = receipts()
+        try:
+            lease = journal.begin(state)
+        except RunConflict as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except (RunUnavailable, OSError) as exc:
+            raise HTTPException(status_code=503, detail="Unable to retain agent run; no worker started.") from exc
 
         def _worker() -> None:
             def _on_turn(row: dict[str, Any]) -> None:
-                with _agent_lock:
-                    state["turns"].append({
-                        "turn": row.get("turn"),
-                        "kind": row.get("kind"),
-                        "requests": row.get("requests"),
-                        "ok": row.get("ok"),
-                        "failures": row.get("failures"),
-                        "grouped": row.get("grouped"),
-                        "designer_seconds": row.get("designer_seconds"),
-                    })
+                state["turns"].append({
+                    "turn": row.get("turn"),
+                    "kind": row.get("kind"),
+                    "requests": row.get("requests"),
+                    "ok": row.get("ok"),
+                    "failures": row.get("failures"),
+                    "grouped": row.get("grouped"),
+                    "designer_seconds": row.get("designer_seconds"),
+                })
+                journal.save(state)
 
             try:
                 designer = ml.agy_designer(model=model, account=account, timeout_s=timeout_s)
@@ -601,16 +607,24 @@ def create_bench_router() -> APIRouter:
                     job_dir, designer, turns=turns, submissions=submissions, judge=judge, on_turn=_on_turn
                 )
                 gate = buildability_gate.audit_design(job_dir / "design") if (job_dir / "design").is_dir() else None
-                with _agent_lock:
-                    state["state"] = "done"
-                    state["result"] = res
-                    state["buildability_gate"] = gate
+                state.update(state="done", result=res, buildability_gate=gate, finished_at=time.time())
+                journal.save(state)
             except Exception as exc:  # noqa: BLE001
-                with _agent_lock:
-                    state["state"] = "error"
-                    state["error"] = f"{type(exc).__name__}: {exc}"
+                state.update(state="error", result=None, buildability_gate=None,
+                             error=f"{type(exc).__name__}: agent execution did not complete.", finished_at=time.time())
+                journal.save(state)
+            finally:
+                os.close(lease)
 
-        threading.Thread(target=_worker, daemon=True, name=f"hs-agent-{run_id}").start()
+        try:
+            threading.Thread(target=_worker, daemon=True, name=f"hs-agent-{run_id}").start()
+        except RuntimeError as exc:
+            try:
+                state.update(state="error", error="Worker could not start.", finished_at=time.time())
+                journal.save(state)
+            finally:
+                os.close(lease)
+            raise HTTPException(status_code=503, detail="Agent worker could not start.") from exc
         return {"id": run_id, "state": "running", "job_dir": str(job_dir), "model": model, "judge_model": judge_model}
 
     @router.post("/agent/judge")
@@ -662,16 +676,21 @@ def create_bench_router() -> APIRouter:
 
     @router.get("/agent/runs")
     def list_agent_runs() -> dict[str, Any]:
-        with _agent_lock:
-            return {"runs": [{"id": r["id"], "state": r["state"], "job_dir": r["job_dir"], "model": r["model"]}
-                             for r in reversed(list(_agent_runs.values()))]}
+        try:
+            return {"runs": [{k: r.get(k) for k in ("id", "state", "job_dir", "model", "started_at", "finished_at")}
+                             for r in receipts().list()]}
+        except (RunUnavailable, OSError) as exc:
+            raise HTTPException(status_code=503, detail="Agent run history unavailable.") from exc
 
     @router.get("/agent/runs/{run_id}")
     def get_agent_run(run_id: str) -> dict[str, Any]:
-        with _agent_lock:
-            state = _agent_runs.get(run_id)
-            if state is None:
-                raise HTTPException(status_code=404, detail=f"unknown agent run {run_id}")
-            return {**state, "seconds": round(time.time() - state["started_at"], 1)}
+        try:
+            state = receipts().get(run_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="Unknown agent run.") from exc
+        except (RunUnavailable, OSError) as exc:
+            raise HTTPException(status_code=503, detail="Agent receipt unavailable.") from exc
+        end = state.get("finished_at") or time.time()
+        return {**state, "seconds": round(max(0, end - state["started_at"]), 1)}
 
     return router
