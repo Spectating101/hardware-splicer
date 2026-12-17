@@ -79,6 +79,27 @@ describe("Project bench truth", () => {
     expect(api.assessPartSubstitution).not.toHaveBeenCalled();
   });
 
+  it.each(["saving", "historical revision"])("consumes a prepare request across a %s remount", async (transition) => {
+    const linked={...session,partAssembly:{parts:[{part_id:"other",name:"Other"},{part_id:"motor",name:"Motor"}],connections:[]}};
+    const ask=vi.fn();
+    const {rerender}=render(<ProjectBench session={linked} onAskProjectAi={ask}/>);
+    fireEvent.click(within(screen.getByText("Motor").closest("li")).getByRole("button",{name:"Select for review"}));
+    fireEvent.click(screen.getByRole("button",{name:"Prepare selected substitution"}));
+    expect(screen.getByLabelText("Replace assembly part")).toHaveValue("motor");
+    if (transition === "saving") {
+      rerender(<ProjectBench session={{...linked,persistenceStatus:"saving"}} onAskProjectAi={ask}/>);
+    } else {
+      rerender(<ProjectBench session={linked} study={{revision:3}} readOnlyRevision onAskProjectAi={ask}/>);
+    }
+    expect(screen.queryByRole("region",{name:"Substitution study"})).toBeNull();
+    rerender(<ProjectBench session={linked} onAskProjectAi={ask}/>);
+    expect(screen.getByRole("button",{name:"Prepare substitution"})).toBeEnabled();
+    expect(screen.queryByLabelText("Replace assembly part")).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:"Prepare selected substitution"}));
+    expect(screen.getByLabelText("Replace assembly part")).toHaveValue("motor");
+    expect(api.assessPartSubstitution).not.toHaveBeenCalled();
+  });
+
   it("passes an exact inventory geometry reference to the design viewer", async () => {
     sceneApi.fetchScenes.mockResolvedValue([{project_id:"bench-1",geometry_status:"available"}]);
     sceneApi.fetchSceneManifest.mockResolvedValue({schema:"hardware_splicer.scene_manifest.v1",project_id:"bench-1",geometry_status:"available",revisions:[{id:"5",glb:"a.glb",parts:"a.json"}]});

@@ -30,7 +30,7 @@ function Footprints({replacement}) {
     <p className="muted">Nominal XY envelopes at the same scale. Not detailed CAD, mounting clearance or physical fit.</p>
   </div>;
 }
-export default function SubstitutionStudy({projectId,revision,assembly,selectedId,prepareRequest,ownedUnits=[],assessmentOnly=false,onReviewCreated}) {
+export default function SubstitutionStudy({projectId,revision,assembly,selectedId,prepareRequest,onPrepareHandled,ownedUnits=[],assessmentOnly=false,onReviewCreated}) {
   const retained=Array.isArray(assembly?.parts)&&assembly.parts.length>0;
   const [open,setOpen]=useState(false);
   const [target,setTarget]=useState("");
@@ -62,10 +62,12 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
   useEffect(()=>{
     if (!prepareRequest || seenPrepare.current===prepareRequest) return;
     seenPrepare.current=prepareRequest;
-    if (!exactTarget(prepareRequest.partId)) return;
-    if (open || busy) setPendingTarget(prepareRequest.partId);
-    else begin(prepareRequest.partId);
-  },[prepareRequest,open,busy,retained,assembly]);
+    if (exactTarget(prepareRequest.partId)) {
+      if (open || busy) setPendingTarget(prepareRequest.partId);
+      else begin(prepareRequest.partId);
+    }
+    onPrepareHandled?.(prepareRequest);
+  },[prepareRequest,onPrepareHandled,open,busy,retained,assembly]);
   function useIdentity(id,name) {
     importGeneration.current++;
 
