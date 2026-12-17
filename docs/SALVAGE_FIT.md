@@ -7,7 +7,7 @@
 In `design/machine.json`, each salvaged BOM part_number maps to a list of interface declarations. Match `part_key` to the BOM line's `provides` key and choose the specific donor variant based on its maker/model or measurements. For example, a 2020 profile with a 3 mm pin (not an M5 screw):
 
 ```json
-{"salvage_interfaces":{"ENDER3-CHASSIS-STEPPERS":[{"part_key":"aluminum_frame","interface":"extrusion2020.center_bore","mates_with":"GANTRY-PLATE","mate":{"diameter_mm":3,"length_mm":5,"required_clearance_mm":0.2,"insertion_travel_mm":5}}]}}
+{"salvage_interfaces":{"ENDER3-CHASSIS-STEPPERS":[{"part_key":"aluminum_frame","interface":"extrusion2020.center_bore","mates_with":"GANTRY-PLATE","fastener":"M5","mate":{"diameter_mm":3,"length_mm":5,"required_clearance_mm":0.2,"insertion_travel_mm":5}}]}}
 ```
 
 A name resolves to catalogue-owned coordinates, axis, direction and, for a mounting pattern, all of its holes. `mate.diameter_mm` is required and must describe the actual intended mating part; optional `length_mm`, `required_clearance_mm` and `insertion_travel_mm` override the registered gauge defaults. A unique name selects its variant; an explicit `variant` may also be supplied. An unknown or ambiguous name, mismatched BOM provides, unsupported coordinates or missing evidence produces HOLD. Pattern checks use the registered nominal pitch; do not use a pattern name if the actual mate has a different pitch. Every gauge in the pattern must pass. These are separate axial pin gauges, not a rigid multi-pin assembly simulation.
@@ -39,7 +39,7 @@ Every declaration names `mates_with`: the part_number of another BOM line in the
 
 ## Tapped features name their screw
 
-Some registered interfaces are tapped holes (the catalogue records `"fastener": {"kind": "tapped", "thread": "M3"}`, e.g. `nema17.face_mount_m3`). Their gauge is a placement pin smaller than the thread, so it proves where the holes are, not that a screw fits. A declaration on a tapped feature must also name the thread, `"fastener": "M3"`, and some BOM line must supply that screw (its text names the thread and a screw, bolt or hardware). A missing or different thread, or no such line, is HOLD. Naming a fastener where the catalogue records no thread is also HOLD.
+Some registered interfaces are tapped holes (the catalogue records `"fastener": {"kind": "tapped", "thread": "M3"}`, e.g. `nema17.face_mount_m3` (M3) and the Ender-3 extrusion end bores `extrusion20x0.center_bore*` (M5, per Creality's assembly instructions)). Their gauge is a placement pin smaller than the thread, so it proves where the holes are, not that a screw fits. A declaration on a tapped feature must also name the thread, `"fastener": "M3"`, and some BOM line must supply that screw (its text names the thread and a screw, bolt or hardware). A missing or different thread, or no such line, is HOLD. Naming a fastener where the catalogue records no thread is also HOLD.
 
 ## Independent review of the mates
 

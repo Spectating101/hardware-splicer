@@ -45,7 +45,12 @@
               "required_clearance_mm": 0.2,
               "insertion_travel_mm": 5
             },
-            "notes": "Ender-3 actual CAD bore diameter 4 mm (not generic 4.2 mm). Axial 3 mm clearance pin, not an M5 tap."
+            "notes": "Ender-3 extrusion end bore, tapped M5 (CAD shows the 4 mm minor-diameter bore without threads). The 3 mm gauge is a placement pin only; the mate is an M5 screw (fastener: \"M5\").",
+            "fastener": {
+              "kind": "tapped",
+              "thread": "M5",
+              "evidence": "Creality Ender-3 official assembly instructions: uprights fixed with M5x45 screws into the extrusions' threaded end holes; the CAD bore (4 mm) is the thread's minor diameter, threads are not modelled"
+            }
           }
         }
       },
@@ -93,7 +98,12 @@
                   "required_clearance_mm": 0.2,
                   "insertion_travel_mm": 5
                 },
-                "notes": "Ender-3 actual CAD bore diameter 4 mm (not generic 4.2 mm). Axial 3 mm clearance pin, not an M5 tap."
+                "notes": "Ender-3 extrusion end bore, tapped M5 (CAD shows the 4 mm minor-diameter bore without threads). The 3 mm gauge is a placement pin only; the mate is an M5 screw (fastener: \"M5\").",
+                "fastener": {
+                  "kind": "tapped",
+                  "thread": "M5",
+                  "evidence": "Creality Ender-3 official assembly instructions: uprights fixed with M5x45 screws into the extrusions' threaded end holes; the CAD bore (4 mm) is the thread's minor diameter, threads are not modelled"
+                }
               }
             }
           },
@@ -139,7 +149,12 @@
                   "required_clearance_mm": 0.2,
                   "insertion_travel_mm": 5
                 },
-                "notes": "Ender-3 actual CAD 4 mm axial bore; 3 mm clearance pin."
+                "notes": "Ender-3 extrusion end bore, tapped M5 (CAD shows the 4 mm minor-diameter bore without threads). The 3 mm gauge is a placement pin only; the mate is an M5 screw (fastener: \"M5\").",
+                "fastener": {
+                  "kind": "tapped",
+                  "thread": "M5",
+                  "evidence": "Creality Ender-3 official assembly instructions: uprights fixed with M5x45 screws into the extrusions' threaded end holes; the CAD bore (4 mm) is the thread's minor diameter, threads are not modelled"
+                }
               },
               "extrusion2040.center_bore_2": {
                 "gauges": [
@@ -173,7 +188,12 @@
                   "required_clearance_mm": 0.2,
                   "insertion_travel_mm": 5
                 },
-                "notes": "Ender-3 actual CAD 4 mm axial bore; 3 mm clearance pin."
+                "notes": "Ender-3 extrusion end bore, tapped M5 (CAD shows the 4 mm minor-diameter bore without threads). The 3 mm gauge is a placement pin only; the mate is an M5 screw (fastener: \"M5\").",
+                "fastener": {
+                  "kind": "tapped",
+                  "thread": "M5",
+                  "evidence": "Creality Ender-3 official assembly instructions: uprights fixed with M5x45 screws into the extrusions' threaded end holes; the CAD bore (4 mm) is the thread's minor diameter, threads are not modelled"
+                }
               }
             }
           }
