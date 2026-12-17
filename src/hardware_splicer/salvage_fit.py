@@ -339,13 +339,33 @@ def _geometry_for(record, dest):
     url = record["source_url"]
     if not url.startswith("https://"):
         raise ValueError("HTTPS source required")
+    # A copy fetched earlier is used only if it still has the pinned hash, so the cache adds no trust; it spares
+    # each check a download (a network timeout used to HOLD a design that had not changed).
+    cached = _geometry_cache() / expected
+    if cached.is_file():
+        data = cached.read_bytes()
+        if hashlib.sha256(data).hexdigest() == expected:
+            dest.write_bytes(data)
+            return dest
     # The URL is from the shipped catalogue, never an arbitrary agent declaration.
     with urlopen(url, timeout=20) as response:
         data = response.read(50_000_001)
     if len(data) > 50_000_000 or hashlib.sha256(data).hexdigest() != expected:
         raise ValueError("geometry hash mismatch or size limit exceeded")
+    try:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cached.with_suffix(f".{os.getpid()}.part")
+        tmp.write_bytes(data)
+        tmp.replace(cached)
+    except OSError:
+        pass  # a cache that cannot be written only costs the next check a download
     dest.write_bytes(data)
     return dest
+
+
+def _geometry_cache() -> Path:
+    root = os.environ.get("HARDWARE_SPLICER_GEOMETRY_CACHE")
+    return Path(root) if root else Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "hardware-splicer" / "donor-geometry"
 
 
 def _within_generated_scope(record, spec):

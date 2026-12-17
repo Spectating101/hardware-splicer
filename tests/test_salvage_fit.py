@@ -110,12 +110,29 @@ def test_unmatched_declaration_and_nonfinite_overlap_hold(tmp_path):
 
 def test_reference_hash_mismatch(tmp_path, monkeypatch):
     import io
+    monkeypatch.setenv("HARDWARE_SPLICER_GEOMETRY_CACHE", str(tmp_path / "cache"))
     monkeypatch.setattr(sf, 'urlopen', lambda *a, **k: io.BytesIO(b'tampered'))
     record = dict(units='mm', frame_notes='native frame', licence='GPL-3.0',
                   sha256='0'*64, source_url='https://example.com/part.step')
     with pytest.raises(ValueError, match='hash mismatch'):
         sf._geometry_for(record,tmp_path/'donor.step')
     assert not (tmp_path/'donor.step').exists()
+
+
+def test_a_fetched_reference_is_reused_only_while_its_hash_holds(tmp_path, monkeypatch):
+    import hashlib
+    import io
+    body = b"ISO-10303-21; pinned donor"
+    digest = hashlib.sha256(body).hexdigest()
+    monkeypatch.setenv("HARDWARE_SPLICER_GEOMETRY_CACHE", str(tmp_path / "cache"))
+    fetches = []
+    monkeypatch.setattr(sf, "urlopen", lambda *a, **k: fetches.append(a) or io.BytesIO(body))
+    record = dict(units="mm", frame_notes="native frame", licence="GPL-3.0", sha256=digest,
+                  source_url="https://example.com/part.step")
+    assert sf._geometry_for(record, tmp_path / "a.step").read_bytes() == body and len(fetches) == 1
+    assert sf._geometry_for(record, tmp_path / "b.step").read_bytes() == body and len(fetches) == 1
+    (tmp_path / "cache" / digest).write_bytes(b"tampered")  # a changed cache copy is not trusted
+    assert sf._geometry_for(record, tmp_path / "c.step").read_bytes() == body and len(fetches) == 2
 
 
 def test_mesh2cad_native_frame_roundtrip(geometry):
