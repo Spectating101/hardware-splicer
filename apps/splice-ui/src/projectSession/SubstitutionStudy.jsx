@@ -30,7 +30,7 @@ function Footprints({replacement}) {
     <p className="muted">Nominal XY envelopes at the same scale. Not detailed CAD, mounting clearance or physical fit.</p>
   </div>;
 }
-export default function SubstitutionStudy({projectId,revision,assembly,selectedId,ownedUnits=[],assessmentOnly=false,onReviewCreated}) {
+export default function SubstitutionStudy({projectId,revision,assembly,selectedId,prepareRequest,ownedUnits=[],assessmentOnly=false,onReviewCreated}) {
   const retained=Array.isArray(assembly?.parts)&&assembly.parts.length>0;
   const [open,setOpen]=useState(false);
   const [target,setTarget]=useState("");
@@ -48,12 +48,27 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
   const [candidateId,setCandidateId]=useState("");
   const [imported,setImported]=useState(null);
   const request=useRef(null);
+  const importGeneration=useRef(0);
+  const seenPrepare=useRef(null);
+  const [pendingTarget,setPendingTarget]=useState(null);
   useEffect(()=>()=>request.current?.abort(),[]);
-  function begin(){
-    setTarget(retained?(assembly.parts.some(p=>p.part_id===selectedId)?selectedId:assembly.parts[0].part_id):"");
+  const exactTarget=id=>retained && assembly.parts.filter(p=>p.part_id===id).length===1;
+  function begin(partId=selectedId){
+    importGeneration.current++;
+    setPendingTarget(null);
+    setTarget(retained?(exactTarget(partId)?partId:assembly.parts[0].part_id):"");
     setSource("");setResult(null);setBinding(null);setReview(null);setError("");setCandidateName("");setCandidateId("");setImported(null);setOpen(true);
   }
+  useEffect(()=>{
+    if (!prepareRequest || seenPrepare.current===prepareRequest) return;
+    seenPrepare.current=prepareRequest;
+    if (!exactTarget(prepareRequest.partId)) return;
+    if (open || busy) setPendingTarget(prepareRequest.partId);
+    else begin(prepareRequest.partId);
+  },[prepareRequest,open,busy,retained,assembly]);
   function useIdentity(id,name) {
+    importGeneration.current++;
+
     setImported(null);
     setCandidateId(id);setCandidateName(name);
     setSource(JSON.stringify({part_id:id,name},null,2));setResult(null);setBinding(null);setReview(null);
@@ -93,13 +108,15 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
   async function importHandoff(file){
     if(!file)return;
     setError("");
+    const generation=++importGeneration.current;
     try {
       if(file.size>2_000_000)throw new Error("Handoff exceeds 2 MB.");
       const raw=await file.text();
+      if(generation!==importGeneration.current)return;
       const spec=readSubstitutionHandoff(raw);
       setImported(spec);setTarget(spec.replace_part_id);setSource(JSON.stringify(spec,null,2));
       setResult(null);setBinding(null);setReview(null);
-    }catch(e){setError(e.message);}
+    }catch(e){if(generation===importGeneration.current)setError(e.message);}
   }
   async function assess(){
     setError("");setResult(null);setBinding(null);setReview(null);
@@ -118,8 +135,9 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
   const report=result?.report;
   const canPropose=Boolean(!assessmentOnly && result?.assessment_id && result.source_revision===revision && binding?.current_for_project===true && binding?.evaluator_matches_current===true && ["passes_declared_checks","requires_adaptation"].includes(report?.status));
   return <section className="sub-study" aria-label="Substitution study">
-    <div className="sub-study-head"><h3>Component substitution</h3>{!open&&<button type="button" className="secondary" onClick={begin}>Prepare substitution</button>}<button type="button" className="ghost" disabled={busy} onClick={browse}>Saved studies</button></div>
+    <div className="sub-study-head"><h3>Component substitution</h3>{!open&&<button type="button" className="secondary" onClick={()=>begin()}>Prepare substitution</button>}<button type="button" className="ghost" disabled={busy} onClick={browse}>Saved studies</button></div>
     <p className="muted">Assess a declared replacement on saved revision {revision}. A study never changes the assembly or authorizes construction.</p>
+    {pendingTarget && <p role="status">Selected assembly part: {pendingTarget}. Existing study is unchanged. <button type="button" className="secondary" disabled={busy||!exactTarget(pendingTarget)} onClick={()=>begin(pendingTarget)}>Start new study for selected part</button> <button type="button" className="ghost" onClick={()=>setPendingTarget(null)}>Keep current study</button></p>}
     {open&&<>
       {history!==null&&<div className="sub-history"><h4>Retained assessments</h4>{history.length?history.map(row=><button type="button" className="secondary" key={row.assessment_id} disabled={busy} onClick={()=>reopen(row.assessment_id)}>{row.candidate_name} · r{row.source_revision} · {row.current_for_project?"current":"historical"} · {row.status}</button>):<p>No saved assessments.</p>}</div>}
       <label>Import agent substitution handoff<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";importHandoff(f);}}/></label>

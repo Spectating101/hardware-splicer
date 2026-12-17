@@ -82,3 +82,19 @@ describe("agent handoff",()=>{
     expect(assessPartSubstitution).toHaveBeenCalledWith("p",4,spec,false,expect.any(AbortSignal));
   });
 });
+
+it("opens an exact requested part and never silently replaces an existing draft",async()=>{
+  const assembly={parts:[{part_id:"first",name:"First"},{part_id:"second",name:"Second"}],connections:[]};
+  assessPartSubstitution.mockClear();
+  const {rerender}=render(<SubstitutionStudy projectId="p" revision={4} assembly={assembly} prepareRequest={{partId:"second"}}/>);
+  expect(await screen.findByLabelText("Replace assembly part")).toHaveValue("second");
+  fireEvent.change(screen.getByLabelText("Candidate profile JSON"),{target:{value:'{"part_id":"draft"}'}});
+  rerender(<SubstitutionStudy projectId="p" revision={4} assembly={assembly} prepareRequest={{partId:"first"}}/>);
+  expect(await screen.findByText(/Existing study is unchanged/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Replace assembly part")).toHaveValue("second");
+  expect(screen.getByLabelText("Candidate profile JSON")).toHaveValue('{"part_id":"draft"}');
+  fireEvent.click(screen.getByRole("button",{name:"Start new study for selected part"}));
+  expect(screen.getByLabelText("Replace assembly part")).toHaveValue("first");
+  expect(screen.getByLabelText("Candidate profile JSON")).toHaveValue("");
+  expect(assessPartSubstitution).not.toHaveBeenCalled();
+});

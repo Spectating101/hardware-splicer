@@ -284,6 +284,7 @@ export default function ProjectBench({ session, study, children, references, evi
   const [selection, setSelection] = useState(null);
   const [pickRequest, setPickRequest] = useState(null);
   const [pickResult, setPickResult] = useState(null);
+  const [substitutionRequest, setSubstitutionRequest] = useState(null);
   const [compact, setCompact] = useState(() => window.matchMedia?.("(max-width: 899px)").matches ?? false);
   useEffect(() => {
     const media = window.matchMedia?.("(max-width: 899px)");
@@ -375,6 +376,19 @@ export default function ProjectBench({ session, study, children, references, evi
   const matches = sceneRef ? rows.filter((part) => part.geometry_ref === sceneRef) : [];
   const linkedPart = matches.length === 1 ? matches[0] : null;
   const focusPart = currentSelection?.record ?? linkedPart;
+  const canStudy = Boolean(session.projectId && revision && !readOnlyRevision && !olderRevision
+    && revision === session.snapshotRevision && session.persistenceStatus !== "saving");
+  // Only an actual retained assembly row can seed a replacement. A donor,
+  // a similarly named reference part, or an ambiguous link cannot do so.
+  const retainedParts = session.partAssembly?.parts || [];
+  const replaceablePart = canStudy && focusPart?.part_id && retainedParts.includes(focusPart)
+    && retainedParts.filter(part => part.part_id === focusPart.part_id).length === 1 ? focusPart : null;
+  function prepareSelected() {
+    if (!replaceablePart) return;
+    setSubstitutionRequest({scope:selectionScope,partId:replaceablePart.part_id});
+    moveToPane("parts");
+    requestAnimationFrame(() => document.getElementById("selected-substitution-study")?.scrollIntoView?.({block:"nearest"}));
+  }
   const geometryPrefix = sceneManifest?.project_id ? `${sceneManifest.project_id}:` : null;
   const geometryKey = geometryPrefix && typeof focusPart?.geometry_ref === "string" && focusPart.geometry_ref.startsWith(geometryPrefix)
     ? focusPart.geometry_ref.slice(geometryPrefix.length) : null;
@@ -439,6 +453,7 @@ export default function ProjectBench({ session, study, children, references, evi
           <p className="muted">Project revision {revision || "unsaved"}. Selection does not validate the part or authorize changes.</p>
           </div><div className="bench-selection-actions">
           {geometryKey && designStatus === "scene" && <button type="button" className="secondary" onClick={focusGeometry}>Focus in 3D</button>}
+          {replaceablePart && <button type="button" className="secondary" onClick={prepareSelected}>Prepare selected substitution</button>}
           {linkedPart && <button type="button" className="ghost" onClick={()=>moveToPane("parts")}>View linked part</button>}
           <button type="button" className="ghost" onClick={()=>moveToPane("evidence")}>Revision evidence</button>
           {onAskProjectAi && <button type="button" className="secondary" onClick={askSelected}>Review with AI Co-Engineer</button>}
@@ -464,7 +479,7 @@ export default function ProjectBench({ session, study, children, references, evi
           {(materials?.requirements || []).map((part, index) => partRow(part, "Catalogue requirement", index))}
         </ul>
         {!partsKnown && <p>Parts: unknown</p>}
-        {session.projectId && revision && !readOnlyRevision && !olderRevision && revision === session.snapshotRevision && session.persistenceStatus !== "saving" && <SubstitutionStudy key={selectionScope} projectId={session.projectId} revision={revision} assembly={session.partAssembly} selectedId={focusPart?.part_id} ownedUnits={units} assessmentOnly={session.mode === "digital"} onReviewCreated={()=>moveToPane("evidence")} />}
+        {canStudy && <div id="selected-substitution-study"><SubstitutionStudy key={selectionScope} projectId={session.projectId} revision={revision} assembly={session.partAssembly} selectedId={focusPart?.part_id} prepareRequest={substitutionRequest?.scope === selectionScope ? substitutionRequest : null} ownedUnits={units} assessmentOnly={session.mode === "digital"} onReviewCreated={()=>moveToPane("evidence")} /></div>}
         <h3>Requirements</h3>
         {requirements && Object.keys(requirements).length ? <>
           <ul className="bench-requirements">{Object.entries(requirements).map(([key, fact]) =>
