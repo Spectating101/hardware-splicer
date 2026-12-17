@@ -43,4 +43,6 @@ def test_seed_homelab_circuit_and_salvage_acceptance():
     assert any(f.startswith("salvage geometry ") and " HOLD:" in f for f in failures), failures
     assert any("'provides'" in f for f in failures), failures
     assert len(report["panel"]) == 6
-    assert report["salvage"]["share"] >= 0.5
+    # the always-on control supply is bought although catalogued donors provide supplies: it must say why
+    assert "share" in report["salvage"]
+    assert any(f.startswith("salvage-first: bom line") and "psu" in f for f in failures), failures

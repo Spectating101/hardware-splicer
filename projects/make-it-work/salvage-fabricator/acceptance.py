@@ -629,8 +629,10 @@ def check_salvage_and_kit(mj: dict, design_dir: Path, failures: list[str], repor
 
     by_donor = salvage_spec.salvage_share(bom, cat)
     share = by_donor["share"]
-    if not bom or share < 0.5:
-        failures.append(f"salvage-first rule: donor devices must be at least 50% of parts (each donor counts once however many of its parts are listed; got {by_donor['donor_units']} donors vs {by_donor['new_lines']} new lines)")
+    if not bom:
+        failures.append("salvage-first rule: the design has no parts list")
+    # salvage first, line by line: a bought part a catalogued donor could supply must say why not
+    failures += salvage_spec.check_bought_lines(bom, cat)
 
     quote = mj.get("quote") or {}
     q_total = float(quote.get("total_ntd") or 0)

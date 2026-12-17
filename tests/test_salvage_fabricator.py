@@ -43,6 +43,8 @@ def test_salvage_fabricator_circuit_and_salvage_acceptance():
     assert any(f.startswith("salvage geometry ") and " HOLD:" in f for f in failures), failures
     assert any("'provides'" in f for f in failures), failures
     assert len(report["panel"]) == 6
-    # counted by donor device, the committed design (several parts per donor) is under half salvaged
+    # salvage first is judged line by line now: the share is reported, not gated, and the bought spindle motor
+    # must say why no catalogued donor motor was used
     assert report["salvage"]["donor_units"] < report["salvage"]["new_lines"]
-    assert any(f.startswith("salvage-first rule: donor devices") for f in failures), failures
+    assert not any("at least 50%" in f for f in failures), failures
+    assert any(f.startswith("salvage-first: bom line") and "motor" in f for f in failures), failures

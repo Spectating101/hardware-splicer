@@ -43,4 +43,4 @@ def test_electronics_test_bench_circuit_and_salvage_acceptance():
     assert any(f.startswith("salvage geometry ") and " HOLD:" in f for f in failures), failures
     assert any("'provides'" in f for f in failures), failures
     assert len(report["panel"]) == 6
-    assert report["salvage"]["share"] >= 0.5
+    assert "share" in report["salvage"] and not any("at least 50%" in f for f in failures), failures
