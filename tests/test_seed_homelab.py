@@ -12,8 +12,8 @@ def test_seed_homelab_job_record_traces_and_salvage_validity():
     detail = bench_jobs.job("seed-homelab")
     assert detail["ok"] is True
     assert detail["traces"] is True
-    assert detail["verdict_suite"] == "current"
-    assert detail["traces_suite"] == "current"
+    assert detail["verdict_suite"] == "older"  # historical receipt predates geometry gate
+    assert detail["traces_suite"] == "older"
     assert detail["controller"]["catalog_id"] == "arduino_mega_2560"
 
     salvaged = [b for b in detail["bom"] if b.get("origin") == "salvaged"]
@@ -39,6 +39,10 @@ def test_seed_homelab_circuit_and_salvage_acceptance():
     report: dict = {}
     acc.circuit(design, failures, report)
     acc.check_salvage_and_kit(mj, design, failures, report)
-    assert failures == [], failures
+    # The committed design predates the donor spec and geometry gates: both must block it.
+    assert any(f.startswith("salvage geometry ") and " HOLD:" in f for f in failures), failures
+    assert any("'provides'" in f for f in failures), failures
     assert len(report["panel"]) == 6
-    assert report["salvage"]["share"] >= 0.5
+    # the always-on control supply is bought although catalogued donors provide supplies: it must say why
+    assert "share" in report["salvage"]
+    assert any(f.startswith("salvage-first: bom line") and "psu" in f for f in failures), failures

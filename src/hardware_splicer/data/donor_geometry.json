@@ -1,0 +1,2015 @@
+{
+  "schema": "hardware_splicer.donor_geometry.v1",
+  "donors": {
+    "printer-3d-broken": {
+      "ender3-2020-profile": {
+        "source_url": "https://raw.githubusercontent.com/Creality3DPrinting/Ender-3/88c7758cea9d0d00a54fdb238bedb3b33425f409/Ender-3%20Mechanical/STP/2020%20profile.step",
+        "licence": "GPL-3.0",
+        "attribution": "Creality3DPrinting, original Ender-3 mechanical design, commit 88c7758cea9d0d00a54fdb238bedb3b33425f409",
+        "sha256": "42ee502ac74f7a2e125224b18904bd6048845b83f8f129729fe328a7ec51dacb",
+        "units": "mm",
+        "frame_notes": "Native STEP frame; extrusion runs along +X from x=0 to 345 mm, centered at y=z=0. Manufacturer model, not an inspected salvaged instance.",
+        "format": "step",
+        "provides": "aluminum_frame",
+        "source_type": "published_cad",
+        "interfaces": {
+          "extrusion2020.center_bore": {
+            "gauges": [
+              {
+                "kind": "hole",
+                "frame": "donor_native_mm",
+                "origin_mm": [
+                  0,
+                  0,
+                  0
+                ],
+                "axis": [
+                  1,
+                  0,
+                  0
+                ],
+                "diameter_mm": 3,
+                "length_mm": 5,
+                "required_clearance_mm": 0.2,
+                "insertion_direction": [
+                  1,
+                  0,
+                  0
+                ],
+                "insertion_travel_mm": 5
+              }
+            ],
+            "standard_mate": {
+              "diameter_mm": 3,
+              "length_mm": 5,
+              "required_clearance_mm": 0.2,
+              "insertion_travel_mm": 5
+            },
+            "notes": "Ender-3 extrusion end bore, tapped M5 (CAD shows the 4 mm minor-diameter bore without threads). The 3 mm gauge is a placement pin only; the mate is an M5 screw (fastener: \"M5\").",
+            "fastener": {
+              "kind": "tapped",
+              "thread": "M5",
+              "evidence": "Creality Ender-3 official assembly instructions: uprights fixed with M5x45 screws into the extrusions' threaded end holes; the CAD bore (4 mm) is the thread's minor diameter, threads are not modelled"
+            }
+          }
+        }
+      },
+      "aluminum_frame": {
+        "variants": {
+          "extrusion2020": {
+            "source_url": "https://raw.githubusercontent.com/Creality3DPrinting/Ender-3/88c7758cea9d0d00a54fdb238bedb3b33425f409/Ender-3%20Mechanical/STP/2020%20profile.step",
+            "licence": "GPL-3.0",
+            "attribution": "Creality3DPrinting, original Ender-3 mechanical design, commit 88c7758cea9d0d00a54fdb238bedb3b33425f409",
+            "sha256": "42ee502ac74f7a2e125224b18904bd6048845b83f8f129729fe328a7ec51dacb",
+            "units": "mm",
+            "frame_notes": "Native STEP frame; extrusion runs along +X from x=0 to 345 mm, centered at y=z=0. Manufacturer model, not an inspected salvaged instance.",
+            "format": "step",
+            "source_type": "published_cad",
+            "interfaces": {
+              "extrusion2020.center_bore": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      1,
+                      0,
+                      0
+                    ],
+                    "diameter_mm": 3,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.2,
+                    "insertion_direction": [
+                      1,
+                      0,
+                      0
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 3,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.2,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "Ender-3 extrusion end bore, tapped M5 (CAD shows the 4 mm minor-diameter bore without threads). The 3 mm gauge is a placement pin only; the mate is an M5 screw (fastener: \"M5\").",
+                "fastener": {
+                  "kind": "tapped",
+                  "thread": "M5",
+                  "evidence": "Creality Ender-3 official assembly instructions: uprights fixed with M5x45 screws into the extrusions' threaded end holes; the CAD bore (4 mm) is the thread's minor diameter, threads are not modelled"
+                }
+              }
+            }
+          },
+          "extrusion2040": {
+            "source_url": "https://raw.githubusercontent.com/Creality3DPrinting/Ender-3/88c7758cea9d0d00a54fdb238bedb3b33425f409/Ender-3%20Mechanical/STP/2040%20profile.step",
+            "licence": "GPL-3.0",
+            "attribution": "Creality3DPrinting, original Ender-3 mechanical design, commit 88c7758cea9d0d00a54fdb238bedb3b33425f409",
+            "sha256": "af4ef5730cbd25dd275a5298521ea7f6a512c112d41a38be6e687e6a3a86af44",
+            "units": "mm",
+            "frame_notes": "Native STEP +X length 330 mm, y=-10..10, z=-10..30. Bore axes y=0, z=0 and 20. Original Ender-3 CAD, not an inspected donor.",
+            "format": "step",
+            "source_type": "published_cad",
+            "interfaces": {
+              "extrusion2040.center_bore_1": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      325,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      1,
+                      0,
+                      0
+                    ],
+                    "diameter_mm": 3,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.2,
+                    "insertion_direction": [
+                      -1,
+                      0,
+                      0
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 3,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.2,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "Ender-3 extrusion end bore, tapped M5 (CAD shows the 4 mm minor-diameter bore without threads). The 3 mm gauge is a placement pin only; the mate is an M5 screw (fastener: \"M5\").",
+                "fastener": {
+                  "kind": "tapped",
+                  "thread": "M5",
+                  "evidence": "Creality Ender-3 official assembly instructions: uprights fixed with M5x45 screws into the extrusions' threaded end holes; the CAD bore (4 mm) is the thread's minor diameter, threads are not modelled"
+                }
+              },
+              "extrusion2040.center_bore_2": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      325,
+                      0,
+                      20
+                    ],
+                    "axis": [
+                      1,
+                      0,
+                      0
+                    ],
+                    "diameter_mm": 3,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.2,
+                    "insertion_direction": [
+                      -1,
+                      0,
+                      0
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 3,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.2,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "Ender-3 extrusion end bore, tapped M5 (CAD shows the 4 mm minor-diameter bore without threads). The 3 mm gauge is a placement pin only; the mate is an M5 screw (fastener: \"M5\").",
+                "fastener": {
+                  "kind": "tapped",
+                  "thread": "M5",
+                  "evidence": "Creality Ender-3 official assembly instructions: uprights fixed with M5x45 screws into the extrusions' threaded end holes; the CAD bore (4 mm) is the thread's minor diameter, threads are not modelled"
+                }
+              }
+            }
+          }
+        }
+      },
+      "stepper_linear": {
+        "variants": {
+          "nema17": {
+            "source_type": "generated",
+            "source_url": "https://www.hta3d.com/en/nema-17-stepper-motor-17hs3401-42hs34-42-34-5mm-d-shaft",
+            "licence": "MIT",
+            "attribution": "HTA3D 17HS3401 drawing; Bholanath NEMA 17 drawing (https://bholanath.in/shop/certificates-files/BholanathStepperMotors-ProductManual-1.pdf?180918=); original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "d6800dc4fddaebd331dc0515c877fb12f37c3152b21edd5f4fe2597b8324833d",
+            "units": "mm",
+            "format": "step",
+            "local_path": "nema17.step",
+            "dimensions_mm": {
+              "body_width_max": 42.3,
+              "body_length": 34,
+              "mount_pitch": 31,
+              "thread_major": 3,
+              "tap_drill_envelope": 2.5,
+              "tap_depth": 4.5,
+              "boss_diameter": 22,
+              "boss_height": 2,
+              "shaft_diameter": 5,
+              "shaft_projection": 24
+            },
+            "tolerances_mm": {
+              "body_width": "42.3 maximum",
+              "body_length": "not published",
+              "mount_pitch": 0.1,
+              "thread_major": "M3",
+              "tap_drill_envelope": "nominal conservative M3x0.5 tap drill; actual thread not modelled",
+              "tap_depth": "4.5 minimum in Bholanath NEMA 17 drawing; verify actual model",
+              "boss_diameter": "nominal",
+              "boss_height": "approximate",
+              "shaft_diameter": "nominal",
+              "shaft_projection": 0.5
+            },
+            "frame_notes": "XY mounting face z=0, body -Z, shaft +Z. D-flat omitted conservatively. Model-specific 34 mm body; cables, rear shaft, thread helix and internals omitted; gauge claim only.",
+            "interfaces": {
+              "nema17.face_mount_m3": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -15.5,
+                      -15.5,
+                      -3
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2,
+                    "length_mm": 3,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      -1
+                    ],
+                    "insertion_travel_mm": 30
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -15.5,
+                      15.5,
+                      -3
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2,
+                    "length_mm": 3,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      -1
+                    ],
+                    "insertion_travel_mm": 30
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      15.5,
+                      -15.5,
+                      -3
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2,
+                    "length_mm": 3,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      -1
+                    ],
+                    "insertion_travel_mm": 30
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      15.5,
+                      15.5,
+                      -3
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2,
+                    "length_mm": 3,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      -1
+                    ],
+                    "insertion_travel_mm": 30
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 2,
+                  "length_mm": 3,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 30
+                },
+                "notes": "4 x M3 on 31 mm square; 2 mm tap-drill clearance pin checks placement only, not threaded fastener fit.",
+                "pattern_pitch_mm": 31,
+                "fastener": {
+                  "kind": "tapped",
+                  "thread": "M3"
+                }
+              },
+              "nema17.shaft_5mm": {
+                "gauges": [
+                  {
+                    "kind": "shaft",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      4
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 5.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 24
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 5.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 24
+                },
+                "notes": "Round 5 mm shaft maximum envelope; 5.5 mm clearance bore, not a precision coupling."
+              }
+            }
+          },
+          "rod8": {
+            "source_type": "generated",
+            "source_url": "https://www.caxtool.com/linear-shaft-smooth-rod-8mm",
+            "licence": "MIT",
+            "attribution": "Caxtool 8 mm h6 shaft, ISO 286-2 tolerance; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "be9e25192c4175b87c87c688bd3df063deabd1f5f140280d77f8aa1ed8e513dd",
+            "units": "mm",
+            "format": "step",
+            "local_path": "rod8.step",
+            "dimensions_mm": {
+              "diameter": 8,
+              "reference_length": 30
+            },
+            "tolerances_mm": {
+              "diameter": [
+                -0.009,
+                0
+              ],
+              "reference_length": "30 mm reference segment, not donor length"
+            },
+            "frame_notes": "Z axis, 30 mm reference segment at z=0..30; actual free length/ends must be measured.",
+            "interfaces": {
+              "rod8.clearance_bore": {
+                "gauges": [
+                  {
+                    "kind": "shaft",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 8.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 30
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 8.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 30
+                },
+                "notes": "Oversized 8.5 mm clearance sleeve gauge; does not certify nominal 8 mm LM8UU running fit."
+              }
+            }
+          },
+          "bearing608": {
+            "source_type": "generated",
+            "source_url": "https://www.skf.com/hr/products/rolling-bearings/ball-bearings/deep-groove-ball-bearings/productid-608",
+            "licence": "MIT",
+            "attribution": "SKF 608 dimensional record (ISO 15 boundary dimensions); original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "d555724adeab2fb9af4334304049143410ca1567e45f3ba6e075c649bb1a4135",
+            "units": "mm",
+            "format": "step",
+            "local_path": "bearing608.step",
+            "dimensions_mm": {
+              "outer_diameter": 22,
+              "bore": 8,
+              "width": 7
+            },
+            "tolerances_mm": {
+              "outer_diameter": "normal tolerance per bearing class; verify actual",
+              "bore": "normal tolerance per bearing class; verify actual",
+              "width": "normal tolerance per bearing class; verify actual"
+            },
+            "frame_notes": "Conservative annular envelope along +Z, z=0..7; rolling elements and chamfers not represented.",
+            "interfaces": {
+              "bearing608.bore_8mm": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 7.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 7.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "7.5 mm clearance pin only; nominal 8 mm bearing fit needs separate tolerance evidence."
+              }
+            }
+          },
+          "lm8uu": {
+            "source_type": "generated",
+            "source_url": "https://e-shop.exvalos.cz/files/external/product_documents/13LM%205%20UU%20TKH/CS/Rozmery_pouzder_LM_THK.pdf",
+            "licence": "MIT",
+            "attribution": "THK Model LM, page A4-44, precision grade; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "9982405b15a953bf193056235a3b017dac732d69e8f7317c46845609eca802be",
+            "units": "mm",
+            "format": "step",
+            "local_path": "lm8uu.step",
+            "dimensions_mm": {
+              "outer_diameter": 15,
+              "bore": 8,
+              "length": 24
+            },
+            "tolerances_mm": {
+              "outer_diameter": [
+                -0.011,
+                0
+              ],
+              "bore": [
+                -0.006,
+                0
+              ],
+              "length": [
+                -0.2,
+                0
+              ]
+            },
+            "frame_notes": "Conservative annulus along +Z, z=0..24; seals, ball race and grooves omitted.",
+            "interfaces": {
+              "lm8uu.bore_8mm": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 7.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 7.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "7.5 mm clearance pin in nominal inscribed bore; ball/rod contact is not certified."
+              }
+            }
+          },
+          "gt2_idler20": {
+            "source_type": "generated",
+            "source_url": "https://www.handsontec.com/dataspecs/linear%20motion/GT2-pulley.pdf",
+            "licence": "MIT",
+            "attribution": "HandsOn Technology GT2 20T idler dimension drawing, page 2; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "7bf25e8b63b7f25d694a6da11876984484bfd8c0e015eb34dcc4d4ac1ba96670",
+            "units": "mm",
+            "format": "step",
+            "local_path": "gt2_idler20.step",
+            "dimensions_mm": {
+              "flange_diameter": 18,
+              "bore": 5,
+              "width": 8.5,
+              "teeth": 20,
+              "pitch": 2,
+              "belt_section": 6.5
+            },
+            "tolerances_mm": {
+              "flange_diameter": "not published",
+              "bore": "not published",
+              "width": "not published",
+              "belt_section": "not published",
+              "pitch": "nominal"
+            },
+            "frame_notes": "Axial conservative flange envelope z=0..8.5; teeth and rolling bearings omitted; bore only.",
+            "interfaces": {
+              "gt2_idler20.bore_5mm": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 4.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 4.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "4.5 mm clearance pin; 5 mm nominal axle or GT2 tooth engagement not certified."
+              }
+            }
+          },
+          "gt2_pulley20": {
+            "source_type": "generated",
+            "source_url": "https://www.hta3d.com/en/powge-gt2-20t-drive-pulley-for-6-mm-belt-5-mm-bore",
+            "licence": "MIT",
+            "attribution": "HTA3D POWGE GT2 20T drive pulley dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "4c77cdd78fa1ac92d7ac430bb985fdad88484bbddd02110c97ac32d53a4c7754",
+            "units": "mm",
+            "format": "step",
+            "local_path": "gt2_pulley20.step",
+            "dimensions_mm": {
+              "flange_diameter": 16,
+              "bore": 5,
+              "width": 16,
+              "teeth": 20,
+              "pitch": 2,
+              "tooth_width": 7,
+              "tooth_od": 12.22
+            },
+            "tolerances_mm": {
+              "flange_diameter": "not published",
+              "bore": "not published",
+              "width": "not published",
+              "tooth_width": "not published",
+              "tooth_od": "not published",
+              "pitch": "nominal"
+            },
+            "frame_notes": "Conservative annular envelope along +Z, z=0..16; teeth and set screw omitted; bore only.",
+            "interfaces": {
+              "gt2_pulley20.bore_5mm": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 4.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 4.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "4.5 mm clearance pin only; belt tooth engagement and set screw unverified."
+              }
+            }
+          }
+        }
+      }
+    },
+    "office-copier-laser": {
+      "stepper_linear": {
+        "variants": {
+          "nema17": {
+            "source_type": "generated",
+            "source_url": "https://www.hta3d.com/en/nema-17-stepper-motor-17hs3401-42hs34-42-34-5mm-d-shaft",
+            "licence": "MIT",
+            "attribution": "HTA3D 17HS3401 drawing; Bholanath NEMA 17 drawing (https://bholanath.in/shop/certificates-files/BholanathStepperMotors-ProductManual-1.pdf?180918=); original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "d6800dc4fddaebd331dc0515c877fb12f37c3152b21edd5f4fe2597b8324833d",
+            "units": "mm",
+            "format": "step",
+            "local_path": "nema17.step",
+            "dimensions_mm": {
+              "body_width_max": 42.3,
+              "body_length": 34,
+              "mount_pitch": 31,
+              "thread_major": 3,
+              "tap_drill_envelope": 2.5,
+              "tap_depth": 4.5,
+              "boss_diameter": 22,
+              "boss_height": 2,
+              "shaft_diameter": 5,
+              "shaft_projection": 24
+            },
+            "tolerances_mm": {
+              "body_width": "42.3 maximum",
+              "body_length": "not published",
+              "mount_pitch": 0.1,
+              "thread_major": "M3",
+              "tap_drill_envelope": "nominal conservative M3x0.5 tap drill; actual thread not modelled",
+              "tap_depth": "4.5 minimum in Bholanath NEMA 17 drawing; verify actual model",
+              "boss_diameter": "nominal",
+              "boss_height": "approximate",
+              "shaft_diameter": "nominal",
+              "shaft_projection": 0.5
+            },
+            "frame_notes": "XY mounting face z=0, body -Z, shaft +Z. D-flat omitted conservatively. Model-specific 34 mm body; cables, rear shaft, thread helix and internals omitted; gauge claim only.",
+            "interfaces": {
+              "nema17.face_mount_m3": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -15.5,
+                      -15.5,
+                      -3
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2,
+                    "length_mm": 3,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      -1
+                    ],
+                    "insertion_travel_mm": 30
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -15.5,
+                      15.5,
+                      -3
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2,
+                    "length_mm": 3,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      -1
+                    ],
+                    "insertion_travel_mm": 30
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      15.5,
+                      -15.5,
+                      -3
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2,
+                    "length_mm": 3,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      -1
+                    ],
+                    "insertion_travel_mm": 30
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      15.5,
+                      15.5,
+                      -3
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2,
+                    "length_mm": 3,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      -1
+                    ],
+                    "insertion_travel_mm": 30
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 2,
+                  "length_mm": 3,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 30
+                },
+                "notes": "4 x M3 on 31 mm square; 2 mm tap-drill clearance pin checks placement only, not threaded fastener fit.",
+                "pattern_pitch_mm": 31,
+                "fastener": {
+                  "kind": "tapped",
+                  "thread": "M3"
+                }
+              },
+              "nema17.shaft_5mm": {
+                "gauges": [
+                  {
+                    "kind": "shaft",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      4
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 5.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 24
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 5.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 24
+                },
+                "notes": "Round 5 mm shaft maximum envelope; 5.5 mm clearance bore, not a precision coupling."
+              }
+            }
+          },
+          "rod8": {
+            "source_type": "generated",
+            "source_url": "https://www.caxtool.com/linear-shaft-smooth-rod-8mm",
+            "licence": "MIT",
+            "attribution": "Caxtool 8 mm h6 shaft, ISO 286-2 tolerance; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "be9e25192c4175b87c87c688bd3df063deabd1f5f140280d77f8aa1ed8e513dd",
+            "units": "mm",
+            "format": "step",
+            "local_path": "rod8.step",
+            "dimensions_mm": {
+              "diameter": 8,
+              "reference_length": 30
+            },
+            "tolerances_mm": {
+              "diameter": [
+                -0.009,
+                0
+              ],
+              "reference_length": "30 mm reference segment, not donor length"
+            },
+            "frame_notes": "Z axis, 30 mm reference segment at z=0..30; actual free length/ends must be measured.",
+            "interfaces": {
+              "rod8.clearance_bore": {
+                "gauges": [
+                  {
+                    "kind": "shaft",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 8.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 30
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 8.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 30
+                },
+                "notes": "Oversized 8.5 mm clearance sleeve gauge; does not certify nominal 8 mm LM8UU running fit."
+              }
+            }
+          },
+          "bearing608": {
+            "source_type": "generated",
+            "source_url": "https://www.skf.com/hr/products/rolling-bearings/ball-bearings/deep-groove-ball-bearings/productid-608",
+            "licence": "MIT",
+            "attribution": "SKF 608 dimensional record (ISO 15 boundary dimensions); original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "d555724adeab2fb9af4334304049143410ca1567e45f3ba6e075c649bb1a4135",
+            "units": "mm",
+            "format": "step",
+            "local_path": "bearing608.step",
+            "dimensions_mm": {
+              "outer_diameter": 22,
+              "bore": 8,
+              "width": 7
+            },
+            "tolerances_mm": {
+              "outer_diameter": "normal tolerance per bearing class; verify actual",
+              "bore": "normal tolerance per bearing class; verify actual",
+              "width": "normal tolerance per bearing class; verify actual"
+            },
+            "frame_notes": "Conservative annular envelope along +Z, z=0..7; rolling elements and chamfers not represented.",
+            "interfaces": {
+              "bearing608.bore_8mm": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 7.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 7.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "7.5 mm clearance pin only; nominal 8 mm bearing fit needs separate tolerance evidence."
+              }
+            }
+          },
+          "lm8uu": {
+            "source_type": "generated",
+            "source_url": "https://e-shop.exvalos.cz/files/external/product_documents/13LM%205%20UU%20TKH/CS/Rozmery_pouzder_LM_THK.pdf",
+            "licence": "MIT",
+            "attribution": "THK Model LM, page A4-44, precision grade; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "9982405b15a953bf193056235a3b017dac732d69e8f7317c46845609eca802be",
+            "units": "mm",
+            "format": "step",
+            "local_path": "lm8uu.step",
+            "dimensions_mm": {
+              "outer_diameter": 15,
+              "bore": 8,
+              "length": 24
+            },
+            "tolerances_mm": {
+              "outer_diameter": [
+                -0.011,
+                0
+              ],
+              "bore": [
+                -0.006,
+                0
+              ],
+              "length": [
+                -0.2,
+                0
+              ]
+            },
+            "frame_notes": "Conservative annulus along +Z, z=0..24; seals, ball race and grooves omitted.",
+            "interfaces": {
+              "lm8uu.bore_8mm": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 7.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 7.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "7.5 mm clearance pin in nominal inscribed bore; ball/rod contact is not certified."
+              }
+            }
+          },
+          "gt2_idler20": {
+            "source_type": "generated",
+            "source_url": "https://www.handsontec.com/dataspecs/linear%20motion/GT2-pulley.pdf",
+            "licence": "MIT",
+            "attribution": "HandsOn Technology GT2 20T idler dimension drawing, page 2; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "7bf25e8b63b7f25d694a6da11876984484bfd8c0e015eb34dcc4d4ac1ba96670",
+            "units": "mm",
+            "format": "step",
+            "local_path": "gt2_idler20.step",
+            "dimensions_mm": {
+              "flange_diameter": 18,
+              "bore": 5,
+              "width": 8.5,
+              "teeth": 20,
+              "pitch": 2,
+              "belt_section": 6.5
+            },
+            "tolerances_mm": {
+              "flange_diameter": "not published",
+              "bore": "not published",
+              "width": "not published",
+              "belt_section": "not published",
+              "pitch": "nominal"
+            },
+            "frame_notes": "Axial conservative flange envelope z=0..8.5; teeth and rolling bearings omitted; bore only.",
+            "interfaces": {
+              "gt2_idler20.bore_5mm": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 4.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 4.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "4.5 mm clearance pin; 5 mm nominal axle or GT2 tooth engagement not certified."
+              }
+            }
+          },
+          "gt2_pulley20": {
+            "source_type": "generated",
+            "source_url": "https://www.hta3d.com/en/powge-gt2-20t-drive-pulley-for-6-mm-belt-5-mm-bore",
+            "licence": "MIT",
+            "attribution": "HTA3D POWGE GT2 20T drive pulley dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "4c77cdd78fa1ac92d7ac430bb985fdad88484bbddd02110c97ac32d53a4c7754",
+            "units": "mm",
+            "format": "step",
+            "local_path": "gt2_pulley20.step",
+            "dimensions_mm": {
+              "flange_diameter": 16,
+              "bore": 5,
+              "width": 16,
+              "teeth": 20,
+              "pitch": 2,
+              "tooth_width": 7,
+              "tooth_od": 12.22
+            },
+            "tolerances_mm": {
+              "flange_diameter": "not published",
+              "bore": "not published",
+              "width": "not published",
+              "tooth_width": "not published",
+              "tooth_od": "not published",
+              "pitch": "nominal"
+            },
+            "frame_notes": "Conservative annular envelope along +Z, z=0..16; teeth and set screw omitted; bore only.",
+            "interfaces": {
+              "gt2_pulley20.bore_5mm": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 4.5,
+                    "length_mm": 5,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 5
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 4.5,
+                  "length_mm": 5,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 5
+                },
+                "notes": "4.5 mm clearance pin only; belt tooth engagement and set screw unverified."
+              }
+            }
+          }
+        }
+      }
+    },
+    "server-rack-fans": {
+      "cooling_blower": {
+        "variants": {
+          "fan80": {
+            "source_type": "generated",
+            "source_url": "https://support.arctic.de/products/f8-pwm-pst-co/techdocs/80mm_fan-Mounting_hole_pattern.pdf",
+            "licence": "MIT",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "6f38d5645f07ef82bff36f27b70ec31bc83bc7eaeff1e37f4c789c8371f7ab56",
+            "units": "mm",
+            "format": "step",
+            "local_path": "fan80.step",
+            "dimensions_mm": {
+              "frame": 80,
+              "pitch": 71.5,
+              "hole_diameter": 4.3,
+              "opening": 76.3,
+              "front_flange": 4,
+              "model_drawing_hole_diameter": 4.4
+            },
+            "tolerances_mm": {
+              "frame": 0.3,
+              "pitch": 0.3,
+              "hole_diameter": 0.1,
+              "opening": 0.3,
+              "front_flange": "not specified in model drawing"
+            },
+            "frame_notes": "Front interface slice at z=0..4, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
+            "interfaces": {
+              "fan80.mount_holes": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -35.75,
+                      -35.75,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -35.75,
+                      35.75,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      35.75,
+                      -35.75,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      35.75,
+                      35.75,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 3.5,
+                  "length_mm": 2,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 2
+                },
+                "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
+                "pattern_pitch_mm": 71.5
+              }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/f8-silent/techdocs/F8%20Series%20-%202D%20Drawing.PDF"
+            ]
+          },
+          "fan92": {
+            "source_type": "generated",
+            "source_url": "https://support.arctic.de/products/f9/techdocs/92mm_fan-Mounting_hole_pattern.pdf",
+            "licence": "MIT",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "c960509e58189e9c98cce1350534bdf892aa857e5a4d18a1bbe5892597a1409a",
+            "units": "mm",
+            "format": "step",
+            "local_path": "fan92.step",
+            "dimensions_mm": {
+              "frame": 92,
+              "pitch": 82.5,
+              "hole_diameter": 4.3,
+              "opening": 88.4,
+              "front_flange": 4,
+              "model_drawing_hole_diameter": 4.33
+            },
+            "tolerances_mm": {
+              "frame": 0.3,
+              "pitch": 0.3,
+              "hole_diameter": 0.1,
+              "opening": 0.3,
+              "front_flange": "not specified in model drawing"
+            },
+            "frame_notes": "Front interface slice at z=0..4, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
+            "interfaces": {
+              "fan92.mount_holes": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -41.25,
+                      -41.25,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -41.25,
+                      41.25,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      41.25,
+                      -41.25,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      41.25,
+                      41.25,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 3.5,
+                  "length_mm": 2,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 2
+                },
+                "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
+                "pattern_pitch_mm": 82.5
+              }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/f9/techdocs/F9%20Series%20-%202D%20Drawing.PDF"
+            ]
+          },
+          "fan120": {
+            "source_type": "generated",
+            "source_url": "https://support.arctic.de/products/p12-pwm-pst/techdocs/120mm_fan-Mounting_hole_pattern.pdf",
+            "licence": "MIT",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "cdb32f0af565d3318e8e66af2ab67618047607bf7f6324f98a309fdcd9a9a5b8",
+            "units": "mm",
+            "format": "step",
+            "local_path": "fan120.step",
+            "dimensions_mm": {
+              "frame": 120,
+              "pitch": 105,
+              "hole_diameter": 4.3,
+              "opening": 116,
+              "front_flange": 5,
+              "model_drawing_hole_diameter": 4.4
+            },
+            "tolerances_mm": {
+              "frame": 0.3,
+              "pitch": 0.3,
+              "hole_diameter": 0.1,
+              "opening": 0.3,
+              "front_flange": "not specified in model drawing"
+            },
+            "frame_notes": "Front interface slice at z=0..5, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
+            "interfaces": {
+              "fan120.mount_holes": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -52.5,
+                      -52.5,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -52.5,
+                      52.5,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      52.5,
+                      -52.5,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      52.5,
+                      52.5,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 3.5,
+                  "length_mm": 2,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 2
+                },
+                "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
+                "pattern_pitch_mm": 105
+              }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/p12/techdocs/P12%20Series%20-%202D%20Drawing.pdf"
+            ]
+          }
+        }
+      }
+    },
+    "pc-power-supply": {
+      "cooling_fan_atx": {
+        "variants": {
+          "fan80": {
+            "source_type": "generated",
+            "source_url": "https://support.arctic.de/products/f8-pwm-pst-co/techdocs/80mm_fan-Mounting_hole_pattern.pdf",
+            "licence": "MIT",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "6f38d5645f07ef82bff36f27b70ec31bc83bc7eaeff1e37f4c789c8371f7ab56",
+            "units": "mm",
+            "format": "step",
+            "local_path": "fan80.step",
+            "dimensions_mm": {
+              "frame": 80,
+              "pitch": 71.5,
+              "hole_diameter": 4.3,
+              "opening": 76.3,
+              "front_flange": 4,
+              "model_drawing_hole_diameter": 4.4
+            },
+            "tolerances_mm": {
+              "frame": 0.3,
+              "pitch": 0.3,
+              "hole_diameter": 0.1,
+              "opening": 0.3,
+              "front_flange": "not specified in model drawing"
+            },
+            "frame_notes": "Front interface slice at z=0..4, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
+            "interfaces": {
+              "fan80.mount_holes": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -35.75,
+                      -35.75,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -35.75,
+                      35.75,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      35.75,
+                      -35.75,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      35.75,
+                      35.75,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 3.5,
+                  "length_mm": 2,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 2
+                },
+                "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
+                "pattern_pitch_mm": 71.5
+              }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/f8-silent/techdocs/F8%20Series%20-%202D%20Drawing.PDF"
+            ]
+          },
+          "fan92": {
+            "source_type": "generated",
+            "source_url": "https://support.arctic.de/products/f9/techdocs/92mm_fan-Mounting_hole_pattern.pdf",
+            "licence": "MIT",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "c960509e58189e9c98cce1350534bdf892aa857e5a4d18a1bbe5892597a1409a",
+            "units": "mm",
+            "format": "step",
+            "local_path": "fan92.step",
+            "dimensions_mm": {
+              "frame": 92,
+              "pitch": 82.5,
+              "hole_diameter": 4.3,
+              "opening": 88.4,
+              "front_flange": 4,
+              "model_drawing_hole_diameter": 4.33
+            },
+            "tolerances_mm": {
+              "frame": 0.3,
+              "pitch": 0.3,
+              "hole_diameter": 0.1,
+              "opening": 0.3,
+              "front_flange": "not specified in model drawing"
+            },
+            "frame_notes": "Front interface slice at z=0..4, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
+            "interfaces": {
+              "fan92.mount_holes": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -41.25,
+                      -41.25,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -41.25,
+                      41.25,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      41.25,
+                      -41.25,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      41.25,
+                      41.25,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 3.5,
+                  "length_mm": 2,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 2
+                },
+                "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
+                "pattern_pitch_mm": 82.5
+              }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/f9/techdocs/F9%20Series%20-%202D%20Drawing.PDF"
+            ]
+          },
+          "fan120": {
+            "source_type": "generated",
+            "source_url": "https://support.arctic.de/products/p12-pwm-pst/techdocs/120mm_fan-Mounting_hole_pattern.pdf",
+            "licence": "MIT",
+            "attribution": "ARCTIC mounting pattern and model dimensional drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "cdb32f0af565d3318e8e66af2ab67618047607bf7f6324f98a309fdcd9a9a5b8",
+            "units": "mm",
+            "format": "step",
+            "local_path": "fan120.step",
+            "dimensions_mm": {
+              "frame": 120,
+              "pitch": 105,
+              "hole_diameter": 4.3,
+              "opening": 116,
+              "front_flange": 5,
+              "model_drawing_hole_diameter": 4.4
+            },
+            "tolerances_mm": {
+              "frame": 0.3,
+              "pitch": 0.3,
+              "hole_diameter": 0.1,
+              "opening": 0.3,
+              "front_flange": "not specified in model drawing"
+            },
+            "frame_notes": "Front interface slice at z=0..5, XY centred; only the front hole pattern is supported. Conservative 4.3 mm hole from mounting pattern rather than larger model-drawing diameter. Square outline is a conservative envelope; rounded corners, rotor and rear frame omitted.",
+            "interfaces": {
+              "fan120.mount_holes": {
+                "gauges": [
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -52.5,
+                      -52.5,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      -52.5,
+                      52.5,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      52.5,
+                      -52.5,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      52.5,
+                      52.5,
+                      0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 3.5,
+                    "length_mm": 2,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2
+                  }
+                ],
+                "standard_mate": {
+                  "diameter_mm": 3.5,
+                  "length_mm": 2,
+                  "required_clearance_mm": 0.1,
+                  "insertion_travel_mm": 2
+                },
+                "notes": "Four nominal front mounting holes; 3.5 mm axial clearance pins, not thread or through-frame proof.",
+                "pattern_pitch_mm": 105
+              }
+            },
+            "additional_source_urls": [
+              "https://support.arctic.de/products/p12/techdocs/P12%20Series%20-%202D%20Drawing.pdf"
+            ]
+          }
+        }
+      }
+    },
+    "ups-dead-battery": {
+      "ups_enclosure_inverter": {
+        "hold_reason": "UPS model and dimensioned mating features (slot size, chassis wall/internal mounts) not established",
+        "candidate_source_url": "https://www.adeptpower.co.uk/storage/series_download/APC%20Smart-UPS%20Technical%20.pdf",
+        "variants": {}
+      }
+    }
+  }
+}

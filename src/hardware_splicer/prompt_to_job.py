@@ -29,6 +29,10 @@ from typing import Any, Callable
 from . import buildability_gate, clamshell_hinge, engineering_toolbelt as tb
 from .state_paths import repo_root
 
+
+# The directory hardware_splicer is imported from; generated suites fall back to it, never to a guessed checkout.
+_PACKAGE_DIR = Path(__file__).resolve().parent
+_IMPORT_ROOT = _PACKAGE_DIR.parent
 SCHEMA = "hardware_splicer.prompt_to_job.v1"
 
 _DOMAIN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -158,7 +162,8 @@ def scope_prompt(
         env = tb.call("hs_junk_lookup", {"needs": needs[:6]})
         res_data = env.get("result")
         if env.get("ok") and isinstance(res_data, dict):
-            for hit in (res_data.get("matches") or res_data.get("donors") or [])[:5]:
+            hits = res_data.get("donor_plan") or res_data.get("matches") or res_data.get("donors") or []
+            for hit in hits[:5]:
                 salvage_donors.append(hit)
             if not salvage_donors and env.get("summary"):
                 salvage_donors.append({"summary": env["summary"], "needs": needs[:6]})
@@ -214,14 +219,42 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, "
         "(2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. "
         "Every BOM line must cite a real maker, part number, price, and shop URL (or `donor:<device>` for salvaged parts). "
-        "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`.",
+        "For salvaged BOM lines (`\"origin\": \"salvaged\"`), specify `\"donor\"` (device ID from `data/junk_devices.json`), "
+        "`\"provides\"` (the donor's `provides[].key`), and `\"requires\"` (a dict of relied-on ratings, e.g. "
+        "`{\"v_out\": 24, \"i_out_a\": 10}`, mandatory for power/motion/thermal parts and checked against the worst end of "
+        "the donor's expected range). Include each salvaged donor's `first_tests` IDs (e.g. `FT-...`) in "
+        "`design/test_procedure.md`. "
+        "A donor you choose at pickup can be narrowed with `\"select\": {param: [lo, hi]}` (e.g. a 220 V unit); "
+        "checks then use the narrowed range and its `PICKUP-<part>-<param>` check must appear in the test procedure. "
+        "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`. "
+        "Mechanical salvage must declare `salvage_interfaces` keyed by part_number, each naming `mates_with` (the BOM "
+        "part that engages it); a tapped feature (e.g. nema17.face_mount_m3, Ender extrusion end bores) also names its screw thread "
+        "(`\"fastener\": \"M3\"`) and a BOM line must supply those screws; see docs/SALVAGE_FIT.md. List each salvaged part on its own line, and salvage only "
+        "parts the brief needs. A bought part of a kind a catalogued donor provides needs `why_not_salvaged` (the "
+        "reason no donor was used). "
+        "Prefer a registered name from data/donor_geometry.json: e.g. "
+        '{"part_key":"aluminum_frame","interface":"extrusion2020.center_bore","mates_with":"<M5 screw line>","fastener":"M5","mate":{"diameter_mm":3,"length_mm":5,"required_clearance_mm":0.2,"insertion_travel_mm":5}}. '
+        "Match part_key to the BOM provides key, select a model-specific variant, and supply the actual mate diameter "
+        "(and engagement length, radial clearance and insertion travel if different from the registered defaults). "
+        "For a named mounting pattern the catalogue supplies all nominal hole centres; confirm the mate has that pitch. "
+        "Do not infer thread fit, precision bearing fit, or whole-assembly clearance from these axial gauges. "
+        "Missing geometry or interface is a blocking HOLD.",
         "",
     ]
     if scope["salvage_donors"]:
-        lines.append("Suggested salvage donors from `hs_junk_lookup`:")
+        lines.append("Suggested salvage donors from `hs_junk_lookup` (showing `provides` keys & ranges):")
         for d in scope["salvage_donors"][:4]:
-            if isinstance(d, dict) and d.get("donor"):
-                lines.append(f"- **{d.get('donor')}**: {', '.join(d.get('provides') or d.get('matched') or [])}")
+            if isinstance(d, dict) and (d.get("device") or d.get("donor")):
+                did = d.get("device") or d.get("donor")
+                prov = d.get("provides")
+                if isinstance(prov, list) and prov and isinstance(prov[0], dict):
+                    p_desc = "; ".join(
+                        f"`{p['key']}` ({p.get('kind', '?')}: {json.dumps(p.get('params') or {})})"
+                        for p in prov
+                    )
+                    lines.append(f"- **{did}**: provides {p_desc}")
+                else:
+                    lines.append(f"- **{did}**: {', '.join(prov or d.get('covers') or d.get('matched') or [])}")
             else:
                 lines.append(f"- {json.dumps(d, ensure_ascii=False)[:180]}")
         lines.append("")
@@ -315,13 +348,10 @@ def _find_src() -> Path | None:
     for p in here.parents:
         if (p / "src" / "hardware_splicer").is_dir():
             return p / "src"
-    for cand in (
-        Path("/home/phyrexian/.cache/hs-ui-packaging-20261214/src"),
-        Path("/home/phyrexian/.cache/hs-machine-loop-20261213/src"),
-        Path("/home/phyrexian/Downloads/llm_automation/project_portfolio/Hardware-Splicer/src"),
-    ):
-        if (cand / "hardware_splicer").is_dir():
-            return cand
+    # Fall back to the HS source tree that generated this suite, never a guessed checkout.
+    cand = Path({json.dumps(str(_IMPORT_ROOT))})
+    if (cand / "hardware_splicer").is_dir():
+        return cand
     return None
 
 _SRC = _find_src()
@@ -329,6 +359,9 @@ if _SRC and str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
 from hardware_splicer import buildability_gate, clamshell_hinge
+from hardware_splicer.junk_catalogue import catalogue
+from hardware_splicer.salvage_fit import check_salvaged_geometry
+from hardware_splicer.salvage_spec import check_bought_lines
 
 MEAS_RE = re.compile(r"^\\s*([a-z0-9_]+)\\s*=\\s*([-+]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?)", re.M)
 
@@ -412,6 +445,10 @@ def run(design_dir: Path) -> dict[str, Any]:
             "total_ntd": int(round(total_ntd)),
             "total_mass_g": round(total_mass_g, 1),
         }}
+
+    if isinstance(bom, list):
+        failures.extend(check_salvaged_geometry(design_dir, bom, catalogue()))
+        failures.extend(check_bought_lines(bom, catalogue()))
 
     # 2. Power & ngspice Check
     if "power_battery" in domains:
@@ -539,7 +576,7 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
                 "source": "https://jlcpcb.com/parts",
             },
             {
-                "item": "Salvaged Donor Enclosure / Bracket",
+                "item": "Salvaged Donor USB Controller",
                 "maker": "DonorSalvage",
                 "part_number": "DONOR-PART-01",
                 "qty": 1,
@@ -636,7 +673,7 @@ def _run_acc(acc_path: Path, design_dir: Path) -> tuple[int, dict[str, Any]]:
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError:
-        data = {"ok": False, "failures": [proc.stderr.strip() or proc.stdout.strip()]}
+        data = {"ok": False, "crashed": True, "failures": [proc.stderr.strip() or proc.stdout.strip()]}
     return proc.returncode, data
 
 
@@ -660,7 +697,9 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
             _write_reference_candidate(m_dir, job_spec)
             mutate(m_dir)
             rc, data = _run_acc(acc, m_dir)
-            caught = rc != 0 and data.get("ok") is False and bool(data.get("failures"))
+            # A crashing suite rejects everything; that is not a catch.
+            caught = (rc != 0 and data.get("ok") is False and bool(data.get("failures"))
+                      and not data.get("crashed"))
             results.append({"fault": label, "caught": caught, "first_failure": (data.get("failures") or [""])[0][:140]})
 
         test_mutant("empty_design", lambda d: [p.unlink() for p in d.rglob("*") if p.is_file()])
@@ -679,6 +718,13 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
             (d / "machine.json").write_text(json.dumps(mj))
 
         test_mutant("no_salvage_or_rationale", drop_salvage)
+
+        def missing_salvage_geometry(d: Path) -> None:
+            mj = json.loads((d / "machine.json").read_text())
+            mj["bom"][1]["item"] = "Salvaged mechanical bracket"
+            (d / "machine.json").write_text(json.dumps(mj))
+
+        test_mutant("missing_salvage_geometry", missing_salvage_geometry)
 
         if "budget_ntd" in c or "budget_usd" in c:
             def over_budget(d: Path) -> None:

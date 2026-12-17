@@ -271,9 +271,34 @@ def _promote_design(job: Path, ws_design: Path, round_num: int) -> str | None:
     return None
 
 
+def _judged(job: Path, judge: Callable[[Path], dict] | None) -> dict:
+    """The acceptance verdict, then, only if it passed, the block-only judge on the design.
+
+    The judge can add failures and never removes any: an objection makes a passing design fail.
+    """
+    result = run_acceptance(job)
+    if judge is None or not (result.get("ok") is True and not result.get("failures")):
+        return result
+    try:
+        verdict = judge(job / "design")
+    except Exception as exc:  # noqa: BLE001 - a judge that cannot answer blocks
+        verdict = {"objections": [f"salvage judge HOLD: the judge did not answer ({exc})"]}
+    if isinstance(verdict, dict) and isinstance(verdict.get("objections"), list):
+        objections = [str(o) for o in verdict["objections"]]
+    else:  # no verdict, or objections that are not a list, is not a pass
+        objections = ["salvage judge HOLD: the judge returned no verdict"]
+    result = {**result, "judge": {k: verdict.get(k) for k in ("items", "objections", "usd")} if isinstance(verdict, dict) else {}}
+    if objections:
+        result.update(ok=False, failures=[f"independent salvage review: {o}" for o in objections])
+    return result
+
+
 def run_loop(job: Path | str, designer: Designer, *, rounds: int = DEFAULT_ROUNDS, extra_files: list[str] | None = None,
-             on_round: Callable[[dict], None] | None = None) -> dict:
-    """Run the loop on a job folder until its acceptance suite passes or ``rounds`` run out."""
+             on_round: Callable[[dict], None] | None = None, judge: Callable[[Path], dict] | None = None) -> dict:
+    """Run the loop on a job folder until its acceptance suite passes or ``rounds`` run out.
+
+    ``judge`` (optional) reviews a design only after the suite passes, and can only block it.
+    """
     job = Path(job).resolve()
     _recover_interrupted_design(job)
     log_path = job / "loop_log.jsonl"
@@ -286,12 +311,13 @@ def run_loop(job: Path | str, designer: Designer, *, rounds: int = DEFAULT_ROUND
             prompt = FIRST_ROUND
         elif last is None:  # resuming on an existing design: say what fails now
             started = time.time()
-            last = run_acceptance(job)
+            last = _judged(job, judge)
             if last.get("ok") is True and not last.get("failures"):
                 # logged, so the record shows the design was judged by the suite as it is now, with no designer work
                 row = {"round": 0, "recheck": True, "at": time.strftime("%Y-%m-%d %H:%M:%S"),
                        "acceptance_seconds": int(time.time() - started), "ok": True, "failures": 0, "grouped": [],
-                       "report": last.get("report", {}), "suite": suite_fingerprint(job / "acceptance.py")}
+                       "report": last.get("report", {}), "suite": suite_fingerprint(job / "acceptance.py"),
+                       **({"judge": last["judge"]} if "judge" in last else {})}
                 with log_path.open("a", encoding="utf-8") as fh:
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
                 return {"ok": True, "rounds": 0, "result": last, "history": history, "summary": "the design already passes"}
@@ -321,13 +347,15 @@ def run_loop(job: Path | str, designer: Designer, *, rounds: int = DEFAULT_ROUND
         finally:
             shutil.rmtree(ws, ignore_errors=True)
         started = time.time()
-        last = run_acceptance(job)
+        last = _judged(job, judge)
         row = {"round": n, "at": time.strftime("%Y-%m-%d %H:%M:%S"), "designer_ok": bool(said.get("ok")),
                "designer_seconds": said.get("seconds"), "designer_error": said.get("error"),
                "acceptance_seconds": int(time.time() - started), "ok": last.get("ok") is True and not last.get("failures"),
                "failures": len(last.get("failures", [])), "grouped": group_failures(last.get("failures", []), 15),
                "report": last.get("report", {}), "designer_said": (said.get("said") or "")[:1500],
                "suite": suite_fingerprint(job / "acceptance.py")}
+        if "judge" in last:
+            row["judge"] = last["judge"]
         with log_path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
         history.append(row)
@@ -351,9 +379,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--account", default="a")
     ap.add_argument("--timeout", type=int, default=1800, help="seconds per designer round")
     ap.add_argument("--extra", action="append", default=[], help="repository file the designer must read")
+    ap.add_argument("--judge-model", default="", help="judge for the block-only salvage review: a Claude model id "
+                    "(claude -p with no tools; credentials from the environment), or gemini-neon / gemini-hydrogen "
+                    "[:account] for the Gemini web app; empty = no review")
     args = ap.parse_args(argv)
     designer = agy_designer(args.model, args.account, args.timeout)
-    out = run_loop(args.job, designer, rounds=args.rounds, extra_files=args.extra,
+    judge = None
+    if args.judge_model:
+        from . import salvage_judge
+
+        ask, per_prompt = salvage_judge.judge_ask(args.judge_model)
+        judge = lambda design: salvage_judge.judge_design(design, ask, mates_per_prompt=per_prompt)  # noqa: E731
+    out = run_loop(args.job, designer, rounds=args.rounds, extra_files=args.extra, judge=judge,
                    on_round=lambda r: print(json.dumps({k: r[k] for k in ("round", "ok", "failures", "designer_seconds",
                                                                           "acceptance_seconds")}), flush=True))
     print(out["summary"])

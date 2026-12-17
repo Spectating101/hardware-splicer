@@ -19,7 +19,9 @@ from pathlib import Path
 from hardware_splicer import acceptance_trace as trace
 from hardware_splicer import circuit_acceptance as ca
 from hardware_splicer import firmware_sim
+from hardware_splicer import salvage_spec
 from hardware_splicer.junk_catalogue import catalogue
+from hardware_splicer.salvage_fit import check_salvaged_geometry
 
 TRACES: list | None = None
 
@@ -361,6 +363,16 @@ def firmware(mj: dict, design_dir: Path, failures: list[str], report: dict) -> N
         failures += [f"program, {sc['name']}: {f}" for f in fails]
         report["program"][sc["name"]] = ("pass" if not fails else "FAIL") + f" {rep}"
 
+    wc = salvage_spec.worst_case_params(mj.get("bom") or [], catalogue())
+    peak_24v = max((r[2] for _, plant, sim in results if sim.get("ok") for r in plant.log), default=0.0)
+    for entry in wc.values():
+        if entry["kind"] == "psu" and entry["params"].get("v_out") == 24.0 and "i_out_a" in entry["params"]:
+            i_out = entry["params"]["i_out_a"]
+            if peak_24v > i_out:
+                failures.append(
+                    f"program: peak simulated 24 V load {peak_24v:.2f} A exceeds salvaged {entry['donor']} worst-case {i_out:g} A"
+                )
+
 
 def _pwl(*pairs: tuple[float, float]) -> str:
     out, last = ["0", str(pairs[0][1])], pairs[0][1]
@@ -379,6 +391,8 @@ def bench(
     estop_win: tuple[float, float] | None = None,
     temp_v: float | list[tuple[float, float]] = 0.65,
     short_tool_at: float | None = None,
+    mot_load_ohm: float = 24.0,
+    fan_load_ohm: float = 80.0,
 ) -> list[str]:
     lines = [
         "Vac l n SIN(0 311 60)",
@@ -408,11 +422,11 @@ def bench(
         f"Vestop estop_p 0 PWL({_pwl((0, 0), (estop_win[0], 1), (estop_win[1], 0))})" if estop_win else "Vestop estop_p 0 0",
         f"Vtemp temp_c 0 PWL({_pwl(*temp_v)})" if isinstance(temp_v, list) else f"Vtemp temp_c 0 {temp_v}",
         "Vmotm mot_p mot_m 0",
-        "Rmotload mot_m mot_n 24",     # 24 V / 24 ohm = 1.0 A
+        f"Rmotload mot_m mot_n {mot_load_ohm:g}",     # default 24 V / 24 ohm = 1.0 A
         "Vtoolm tool_p tool_m 0",
         "Rtoolload tool_m tool_n 20",   # 24 V / 20 ohm = 1.2 A
         "Vfanm fan_p fan_m 0",
-        "Rfanload fan_m fan_n 80",      # 24 V / 80 ohm = 0.3 A (total 2.5 A <= 3.0 A dock limit)
+        f"Rfanload fan_m fan_n {fan_load_ohm:g}",      # default 24 V / 80 ohm = 0.3 A (total 2.5 A <= 3.0 A dock limit)
     ]
     if short_tool_at is not None:
         lines += ["XSH tool_p sh_m sh_c WORLD_CONTACT", "Rsh sh_m tool_n 0.08", f"Vshc sh_c 0 PWL({_pwl((0, 0), (short_tool_at, 1))})"]
@@ -440,12 +454,20 @@ def rating_rules(netlist: str) -> list[dict]:
     return rules
 
 
-def circuit_scenarios() -> list[dict]:
+def _load_bom(design_dir: Path) -> list[dict]:
+    try:
+        mj = json.loads((design_dir / "machine.json").read_text(encoding="utf-8"))
+        return mj.get("bom") or []
+    except (OSError, json.JSONDecodeError, TypeError):
+        return []
+
+
+def circuit_scenarios(mot_load_ohm: float = 24.0, fan_load_ohm: float = 80.0) -> list[dict]:
     return [
         {
             "name": "healthy dock reset and normal motion + tool + fan enable",
             "tran": {"step": "0.5m", "stop": 0.55},
-            "bench": bench(1, 1, 1, temp_v=0.65),
+            "bench": bench(1, 1, 1, temp_v=0.65, mot_load_ohm=mot_load_ohm, fan_load_ohm=fan_load_ohm),
             "expect": [
                 {"vector": "v(p12c,v0)", "from_s": 0.3, "to_s": 0.5, "above": 10.5, "why": "12 V control holds"},
                 {"vector": "v(safe_ok,v0)", "from_s": 0.3, "to_s": 0.5, "above": 9.0, "why": "safety chain latched closed"},
@@ -529,9 +551,44 @@ def circuit(design_dir: Path, failures: list[str], report: dict) -> None:
     if not m or m.group(1).split() != PORTS.split():
         failures.append(f"panel: missing or mismatched .subckt FABRICATOR ports ({PORTS})")
         return
+
+    bom = _load_bom(design_dir)
+    wc = salvage_spec.worst_case_params(bom, catalogue())
+    mot_load_ohm = 24.0
+    fan_load_ohm = 80.0
+    fan_total_i = 0.0
+    mot_total_i = 0.0
+    for e in wc.values():
+        p = e["params"]
+        if e["kind"] in ("fan", "blower"):
+            if "v_nom" in p and p["v_nom"] != 24.0:
+                failures.append(
+                    f"panel: salvaged fan {e['donor']}/{e['provides']} worst-case {p['v_nom']:g} V incompatible with 24 V fan bus"
+                )
+            if "i_draw_a" in p:
+                fan_total_i += e["qty"] * p["i_draw_a"]
+        elif e["kind"] in ("motor", "motion", "stepper"):
+            cur = p.get("i_draw_a", p.get("i_phase_a"))
+            if cur is not None:
+                mot_total_i += e["qty"] * cur
+    if fan_total_i > 0:
+        fan_load_ohm = max(0.5, 24.0 / fan_total_i)
+    if mot_total_i > 1.0:
+        mot_load_ohm = max(0.5, 24.0 / mot_total_i)
+
     rules = rating_rules(netlist)
+    for e in wc.values():
+        if e["kind"] == "psu" and e["params"].get("v_out") == 24.0 and "i_out_a" in e["params"]:
+            rules.append({
+                "match": r"\.xpsu_m2\.vsout\)",
+                "max_rms": e["params"]["i_out_a"],
+                "rms_over_s": 0.1,
+                "from_s": 0.35,
+                "what": f"xpsu_m2 salvaged {e['donor']} worst-case {e['params']['i_out_a']:g} A",
+            })
+
     report["panel"] = {}
-    for sc in circuit_scenarios():
+    for sc in circuit_scenarios(mot_load_ohm=mot_load_ohm, fan_load_ohm=fan_load_ohm):
         out = ca.run(cir, [sc], rules=rules if sc["rated"] else [])
         failures += [f"panel: {p}" for p in out["problems"]]
         report["panel"][sc["name"]] = "pass" if out["ok"] else "FAIL"
@@ -553,7 +610,11 @@ def check_salvage_and_kit(mj: dict, design_dir: Path, failures: list[str], repor
     ):
         failures.append("dock contract missing or incompatible with seed-homelab Bay 3 (24 V, <= 3 A, safe_ok)")
 
-    valid_donors = {d["id"] for d in catalogue()["devices"] if "always" not in d.get("skip_if", [])}
+    cat = catalogue()
+    valid_donors = {d["id"] for d in cat["devices"] if "always" not in d.get("skip_if", [])}
+    failures += salvage_spec.check_salvaged_bom(bom, cat)
+    failures.extend(check_salvaged_geometry(design_dir, bom, cat))
+
     salvaged_lines = 0
     total_ntd = 0.0
     for i, line in enumerate(bom):
@@ -561,27 +622,31 @@ def check_salvage_and_kit(mj: dict, design_dir: Path, failures: list[str], repor
             total_ntd += float(line["qty"]) * float(line["unit_price_ntd"])
         except (KeyError, TypeError, ValueError):
             failures.append(f"bom line {i + 1} missing qty or unit_price_ntd")
-        if str(line.get("origin") or "").lower() == "salvaged":
-            donor = line.get("donor")
-            if donor not in valid_donors:
-                failures.append(f"bom line {i + 1}: unknown salvage donor {donor!r} (must be in data/junk_devices.json)")
-            else:
-                salvaged_lines += 1
+        if str(line.get("origin") or "").lower() == "salvaged" and line.get("donor") in valid_donors:
+            salvaged_lines += 1
         if not line.get("source"):
             failures.append(f"bom line {i + 1} missing sourcing URL or channel")
 
-    share = (salvaged_lines / len(bom)) if bom else 0.0
-    if not bom or share < 0.5:
-        failures.append(f"salvage-first rule: at least 50% of BOM lines must be salvaged from known donors (got {salvaged_lines}/{len(bom)})")
+    by_donor = salvage_spec.salvage_share(bom, cat)
+    share = by_donor["share"]
+    if not bom:
+        failures.append("salvage-first rule: the design has no parts list")
+    # salvage first, line by line: a bought part a catalogued donor could supply must say why not
+    failures += salvage_spec.check_bought_lines(bom, cat)
 
     quote = mj.get("quote") or {}
     q_total = float(quote.get("total_ntd") or 0)
     report.update(parts_ntd=round(total_ntd), quote_ntd=round(q_total),
-                  salvage={"salvaged_lines": salvaged_lines, "total_lines": len(bom), "share": round(share, 2)})
+                  salvage={"salvaged_lines": salvaged_lines, "total_lines": len(bom), "donor_units": by_donor["donor_units"],
+                           "new_lines": by_donor["new_lines"], "share": round(share, 2)})
     for name in KIT:
         p = design_dir / name
         if not p.is_file() or p.stat().st_size < 250:
             failures.append(f"build kit: {name} is missing or too short")
+
+    proc_path = design_dir / "test_procedure.md"
+    proc_text = proc_path.read_text(encoding="utf-8") if proc_path.is_file() else ""
+    failures += salvage_spec.check_first_tests(bom, cat, proc_text)
 
 
 def _trace_lanes(sc: dict, plant: FabricatorPlant, fails: list[str]) -> dict:

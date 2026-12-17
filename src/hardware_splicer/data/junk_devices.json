@@ -48,14 +48,22 @@
     "display": "if the screen still shows",
     "speaker_mic": "yes"
    },
+   "provides": [
+    {"key": "camera", "kind": "sensor", "params": {"res_mp": [5, 16]}, "basis": "catalogue text"},
+    {"key": "wifi_compute", "kind": "compute", "params": {"android_sdk": [24, 34]}, "basis": "catalogue text"},
+    {"key": "battery_cells", "kind": "battery", "params": {"v_nom": [3.7, 3.85], "capacity_ah": [2.0, 4.5]}, "basis": "catalogue text"},
+    {"key": "charger_5v", "kind": "charger", "params": {"v_out": [5, 5], "i_out_a": [0.5, 2.0]}, "basis": "catalogue text"},
+    {"key": "display", "kind": "display", "params": {"diag_in": [4.5, 6.5]}, "basis": "catalogue text"},
+    {"key": "speaker_mic", "kind": "audio", "params": {}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "a swollen battery (case bulging, screen lifting): do not charge, do not use, take it to a battery recycling point"
    ],
    "first_tests": [
-    "charges and boots",
-    "camera app shows a picture",
-    "joins Wi-Fi",
-    "Android version: 7.0 or newer runs OpenBot (MIT phone-robot app, minSdkVersion 24); older phones can only stream video"
+    "[FT-PHONE-BOOT] charges and boots",
+    "[FT-PHONE-CAM] camera app shows a picture",
+    "[FT-PHONE-WIFI] joins Wi-Fi",
+    "[FT-PHONE-SDK] Android version: 7.0 or newer runs OpenBot (MIT phone-robot app, minSdkVersion 24); older phones can only stream video"
    ],
    "reuse": [
     "https://github.com/ob-f/OpenBot"
@@ -89,6 +97,11 @@
     "battery_pack": "its pack, if not worn out",
     "charger_5v": "no; it comes with its own dock"
    },
+   "provides": [
+    {"key": "drive_motors_encoded", "kind": "motor", "params": {"v_nom": [12, 16.8], "i_stall_a": [1.5, 3.0]}, "basis": "catalogue text"},
+    {"key": "bump_cliff_sensors", "kind": "sensor", "params": {}, "basis": "catalogue text"},
+    {"key": "battery_pack", "kind": "battery", "params": {"v_nom": [14.4, 14.8], "capacity_ah": [1.5, 3.0]}, "basis": "catalogue text"}
+   ],
    "interfaces": [
     "iRobot Roomba 500 and 600 series take serial commands on a mini-DIN port (iRobot Open Interface); ArduRoomba (MIT, ESP32 support) and PyRoombaAdapter (MIT) speak it"
    ],
@@ -101,9 +114,9 @@
     "brush and suction motors draw high current; leave them disconnected"
    ],
    "first_tests": [
-    "each wheel turns by hand and with power",
-    "on a Roomba, the Open Interface answers on the serial port",
-    "pack voltage under load"
+    "[FT-VAC-WHEEL] each wheel turns by hand and with power",
+    "[FT-VAC-SERIAL] on a Roomba, the Open Interface answers on the serial port",
+    "[FT-VAC-PACK] pack voltage under load"
    ],
    "skip_if": [
     "wheel modules missing or seized",
@@ -135,6 +148,13 @@
     "battery_pack": "BRR-2P4S-5200: 14.4 V Li-ion 4S2P, about 5.2 Ah / 75 Wh, BMS inside the pack, if not worn out",
     "bump_cliff_sensors": "front bumper switches and downward cliff sensors"
    },
+   "provides": [
+    {"key": "lidar_2d", "kind": "sensor", "params": {"v_nom": [5, 5]}, "basis": "https://github.com/makerspet/oomwoo/blob/b7e37f61bfe62e18c69b6ae4a01a5dbd63d55a04/BOM.md"},
+    {"key": "drive_motors_encoded", "kind": "motor", "params": {"v_nom": [14.4, 14.4], "i_stall_a": [2.46, 2.46], "gear_ratio": [65.36, 65.36]}, "basis": "https://github.com/makerspet/oomwoo/blob/b7e37f61bfe62e18c69b6ae4a01a5dbd63d55a04/BOM.md"},
+    {"key": "suction_fan", "kind": "fan", "params": {"v_nom": [14.4, 14.4], "pressure_kpa": [2.0, 2.5]}, "basis": "https://github.com/makerspet/oomwoo/blob/b7e37f61bfe62e18c69b6ae4a01a5dbd63d55a04/BOM.md"},
+    {"key": "battery_pack", "kind": "battery", "params": {"v_nom": [14.4, 14.4], "capacity_ah": [5.2, 5.2], "energy_wh": [75, 75]}, "basis": "https://github.com/makerspet/oomwoo/blob/b7e37f61bfe62e18c69b6ae4a01a5dbd63d55a04/BOM.md"},
+    {"key": "bump_cliff_sensors", "kind": "sensor", "params": {}, "basis": "catalogue text"}
+   ],
    "interfaces": [
     "Valetudo (Apache-2.0) supports the 1st-gen ('Xiaomi V1'), but it 'never received firmware updates that enable persistent maps' and units made after 2020-03 need full disassembly to root (supported-robots page); the Roborock S5 family is better served",
     "the LDS02RR streams scans over a serial line; kaiaai/LDS (Apache-2.0, Arduino/ESP32) and kaiaai/lds2d (Apache-2.0, Python) decode it",
@@ -154,10 +174,10 @@
     "suction fan and brush motors draw high current; leave them disconnected while testing the drive"
    ],
    "first_tests": [
-    "on a Xiaomi, 'error 1' means the laser scanner: check its turret spins (its belt and motor are sold separately for about NT$150)",
-    "the LDS streams scans to an ESP32 running kaiaai/LDS",
-    "each wheel turns and its encoder counts",
-    "pack voltage under load"
+    "[FT-ROBOROCK-TURRET] on a Xiaomi, 'error 1' means the laser scanner: check its turret spins (its belt and motor are sold separately for about NT$150)",
+    "[FT-ROBOROCK-LDS] the LDS streams scans to an ESP32 running kaiaai/LDS",
+    "[FT-ROBOROCK-WHEELS] each wheel turns and its encoder counts",
+    "[FT-ROBOROCK-PACK] pack voltage under load"
    ],
    "skip_if": [
     "main board burnt (smell, scorched area) and the LDS also dead",
@@ -187,6 +207,10 @@
     "lidar_2d": "its Neato laser scanner (the XV-11 unit is read by kaiaai/LDS)",
     "bump_cliff_sensors": "front bumper switches and cliff sensors"
    },
+   "provides": [
+    {"key": "lidar_2d", "kind": "sensor", "params": {"v_nom": [5, 5]}, "basis": "catalogue text"},
+    {"key": "bump_cliff_sensors", "kind": "sensor", "params": {}, "basis": "catalogue text"}
+   ],
    "interfaces": [
     "kaiaai/LDS (Apache-2.0) lists the Neato XV11 scanner"
    ],
@@ -197,7 +221,7 @@
     "older XV packs are NiMH: check for leaks before charging"
    ],
    "first_tests": [
-    "the turret spins and the scanner streams to kaiaai/LDS"
+    "[FT-NEATO-LDS] the turret spins and the scanner streams to kaiaai/LDS"
    ],
    "skip_if": [
     "turret seized and its motor missing"
@@ -228,6 +252,14 @@
     "suction_fan": "its suction fan (rating not published)",
     "bump_cliff_sensors": "front bumper and cliff sensors"
    },
+   "provides": [
+    {"key": "lidar_2d", "kind": "sensor", "params": {"v_nom": [5, 5]}, "basis": "catalogue text"},
+    {"key": "drive_motors_encoded", "kind": "motor", "params": {"v_nom": [14.8, 14.8]}, "basis": "https://www.mi.com/in/mi-robot-vacuum-mop-p/specs"},
+    {"key": "battery_pack", "kind": "battery", "params": {"v_nom": [14.8, 14.8], "capacity_ah": [3.2, 3.2]}, "basis": "https://www.mi.com/in/mi-robot-vacuum-mop-p/specs"},
+    {"key": "pump", "kind": "pump", "params": {"v_nom": [5, 14.8]}, "basis": "catalogue text"},
+    {"key": "suction_fan", "kind": "fan", "params": {"v_nom": [14.8, 14.8]}, "basis": "catalogue text"},
+    {"key": "bump_cliff_sensors", "kind": "sensor", "params": {}, "basis": "catalogue text"}
+   ],
    "interfaces": [
     "Valetudo (Apache-2.0) supports it: 'Rooting is pretty easy, only requiring a Linux Laptop and a micro USB cable' (supported-robots page; do not root a viomi.vacuum.v8)",
     "the CRL-200S already has an open low-level driver (codetiger/VacuumTiger, MIT; kaiaai's SangamIO fork) and a ROS2 bridge (remakeai/vacuum_ros2_bridge, Apache-2.0), so a dead cloud or app does not end it"
@@ -243,9 +275,9 @@
     "empty and dry the water tank before opening: water near the main board"
    ],
    "first_tests": [
-    "boots and creates its Wi-Fi access point (the SSID shows whether it is a v8, which Valetudo warns bricks when rooted)",
-    "the LDS spins",
-    "the tank pumps water when the mop mode is run"
+    "[FT-CRL200S-WIFI] boots and creates its Wi-Fi access point (the SSID shows whether it is a v8, which Valetudo warns bricks when rooted)",
+    "[FT-CRL200S-LDS] the LDS spins",
+    "[FT-CRL200S-PUMP] the tank pumps water when the mop mode is run"
    ],
    "skip_if": [
     "it is a viomi.vacuum.v8 and you meant to root it",
@@ -275,13 +307,16 @@
    "gives": {
     "drive_motors": "one or two small brushed motors with gearbox, wheels or tracks, chassis"
    },
+   "provides": [
+    {"key": "drive_motors", "kind": "motor", "params": {"v_nom": [4.8, 7.4], "i_draw_a": [1.0, 3.0]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "original NiMH or lithium pack may be damaged"
    ],
    "first_tests": [
-    "measure the original battery's voltage: it sets the motors' safe voltage",
-    "each motor spins on that voltage",
-    "gears not stripped"
+    "[FT-RCTOY-VOLT] measure the original battery's voltage: it sets the motors' safe voltage",
+    "[FT-RCTOY-SPIN] each motor spins on that voltage",
+    "[FT-RCTOY-GEARS] gears not stripped"
    ],
    "skip_if": [
     "only one motor and you need tank steering",
@@ -307,15 +342,18 @@
    "gives": {
     "battery_cells": "usually 4 to 9 cylindrical 18650 cells; newer packs use flat pouch cells instead"
    },
+   "provides": [
+    {"key": "battery_cells", "kind": "battery", "params": {"v_nom": [3.6, 3.7], "cell_count": [4, 9], "capacity_ah": [1.5, 2.6]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "cutting the case can short or puncture a cell: work slowly, no metal blades into cells",
     "cells below about 2.0 V may be damaged inside: recycle, do not revive",
     "never charge a cell that got hot, smells or is dented"
    ],
    "first_tests": [
-    "resting voltage of each cell",
-    "charge in a charger that shows capacity, then measure capacity",
-    "self-discharge: voltage after a week"
+    "[FT-LAPTOP-CELL-V] resting voltage of each cell",
+    "[FT-LAPTOP-CELL-CAP] charge in a charger that shows capacity, then measure capacity",
+    "[FT-LAPTOP-CELL-SD] self-discharge: voltage after a week"
    ],
    "skip_if": [
     "any cell under about 2.0 V",
@@ -341,13 +379,17 @@
     "battery_cells": "18650 or pouch cells",
     "charger_5v": "a USB charge and 5 V boost board, if it still works"
    },
+   "provides": [
+    {"key": "battery_cells", "kind": "battery", "params": {"v_nom": [3.6, 3.8], "capacity_ah": [2.0, 10.0]}, "basis": "catalogue text"},
+    {"key": "charger_5v", "kind": "psu", "params": {"v_out": [5, 5], "i_out_a": [1.0, 2.4]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "swollen pouch cells: recycle",
     "cheap packs may hold fewer or worse cells than labelled"
    ],
    "first_tests": [
-    "cell voltages",
-    "does the board still charge and give 5 V"
+    "[FT-POWERBANK-CELLS] cell voltages",
+    "[FT-POWERBANK-5V] does the board still charge and give 5 V"
    ],
    "skip_if": [
     "swollen",
@@ -367,6 +409,11 @@
     "battery_pack": "usually a 36 V (10-cell) lithium pack",
     "power_supply_mains": "its charger"
    },
+   "provides": [
+    {"key": "high_power_drive", "kind": "motor", "params": {"v_nom": [36, 36], "p_out_w": [250, 350]}, "basis": "catalogue text"},
+    {"key": "battery_pack", "kind": "battery", "params": {"v_nom": [36, 36], "capacity_ah": [4.0, 4.4]}, "basis": "catalogue text"},
+    {"key": "power_supply_mains", "kind": "psu", "params": {"v_out": [42, 42], "i_out_a": [1.5, 2.0]}, "basis": "catalogue text"}
+   ],
    "interfaces": [
     "hoverboard-firmware-hack-FOC (GPL-3.0) re-flashes many of the original controller boards to take commands over serial; run it as its own program, never copy its code into HS"
    ],
@@ -378,9 +425,9 @@
     "re-flashing needs an ST-Link and care"
    ],
    "first_tests": [
-    "pack voltage and cell balance",
-    "each wheel spins freely",
-    "which controller board it has (supported by the open firmware or not)"
+    "[FT-HOVERBOARD-PACK] pack voltage and cell balance",
+    "[FT-HOVERBOARD-WHEEL] each wheel spins freely",
+    "[FT-HOVERBOARD-CTRL] which controller board it has (supported by the open firmware or not)"
    ],
    "skip_if": [
     "pack swollen or damaged",
@@ -407,12 +454,17 @@
     "display": "small panel on some models",
     "power_supply_mains": "internal supply on many models"
    },
+   "provides": [
+    {"key": "stepper_linear", "kind": "motion", "params": {"v_nom": [12, 32], "i_draw_a": [0.5, 1.5]}, "basis": "catalogue text"},
+    {"key": "display", "kind": "display", "params": {}, "basis": "catalogue text"},
+    {"key": "power_supply_mains", "kind": "psu", "params": {"v_out": [16, 32], "i_out_a": [0.5, 1.5]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "ink is messy; mains supply inside: unplug and wait before opening"
    ],
    "first_tests": [
-    "motor type and voltage from its label",
-    "encoder strip intact"
+    "[FT-INKJET-MOTOR] motor type and voltage from its label",
+    "[FT-INKJET-ENC] encoder strip intact"
    ],
    "skip_if": [
     "you need precision: printer DC motors need encoder feedback to position"
@@ -428,11 +480,14 @@
    "gives": {
     "stepper_linear": "a stepper motor, gearbox, smooth rod and belt over the bed length"
    },
+   "provides": [
+    {"key": "stepper_linear", "kind": "motion", "params": {"v_nom": [12, 24], "i_phase_a": [0.3, 0.8]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "glass bed: handle with care"
    ],
    "first_tests": [
-    "stepper coils by resistance"
+    "[FT-SCANNER-COILS] stepper coils by resistance"
    ],
    "skip_if": [],
    "price_seen": null
@@ -446,9 +501,12 @@
    "gives": {
     "stepper_linear": "a tiny stepper with a lead screw and sled (about 4 cm travel)"
    },
+   "provides": [
+    {"key": "stepper_linear", "kind": "motion", "params": {"v_nom": [5, 5], "travel_mm": [35, 45], "i_phase_a": [0.2, 0.5]}, "basis": "catalogue text"}
+   ],
    "hazards": [],
    "first_tests": [
-    "stepper coils by resistance"
+    "[FT-OPTICAL-COILS] stepper coils by resistance"
    ],
    "skip_if": [],
    "price_seen": null
@@ -463,10 +521,14 @@
     "router_linux": "many models run OpenWrt",
     "power_supply_mains": "its 12 V or 5 V adapter"
    },
+   "provides": [
+    {"key": "router_linux", "kind": "compute", "params": {}, "basis": "catalogue text"},
+    {"key": "power_supply_mains", "kind": "psu", "params": {"v_out": [5, 12], "i_out_a": [0.5, 2.0]}, "basis": "catalogue text"}
+   ],
    "hazards": [],
    "first_tests": [
-    "model is on OpenWrt's supported list",
-    "adapter voltage and current from its label"
+    "[FT-ROUTER-OPENWRT] model is on OpenWrt's supported list",
+    "[FT-ROUTER-PSU] adapter voltage and current from its label"
    ],
    "skip_if": [
     "not supported by OpenWrt and you need custom software"
@@ -487,13 +549,21 @@
     "power_supply_mains": "its charger (often 19-20 V)",
     "keyboard": "a key matrix on a ribbon cable; needs a microcontroller to scan it (no USB on its own)"
    },
+   "provides": [
+    {"key": "display", "kind": "display", "params": {}, "basis": "catalogue text"},
+    {"key": "camera", "kind": "sensor", "params": {"v_nom": [3.3, 5]}, "basis": "catalogue text"},
+    {"key": "wifi_compute", "kind": "compute", "params": {}, "basis": "catalogue text"},
+    {"key": "battery_cells", "kind": "battery", "params": {"v_nom": [3.6, 3.7], "cell_count": [4, 9], "capacity_ah": [1.5, 2.6]}, "basis": "catalogue text"},
+    {"key": "power_supply_mains", "kind": "psu", "params": {"v_out": [19, 20], "i_out_a": [2.25, 4.5]}, "basis": "catalogue text"},
+    {"key": "keyboard", "kind": "input", "params": {}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "battery: see laptop battery pack",
     "panel backlight inverter on old models carries high voltage"
    ],
    "first_tests": [
-    "boots with charger only",
-    "webcam module pinout read from the cable or board marking"
+    "[FT-LAPTOP-BOOT] boots with charger only",
+    "[FT-LAPTOP-CAM] webcam module pinout read from the cable or board marking"
    ],
    "skip_if": [],
    "price_seen": null
@@ -507,11 +577,17 @@
    "gives": {
     "power_supply_mains": "12 V, 5 V and 3.3 V rails with high current; fans"
    },
+   "provides": [
+    {"key": "psu_atx_12v", "kind": "psu", "params": {"v_out": [12, 12], "i_out_a": [15, 40]}, "basis": "catalogue text"},
+    {"key": "psu_atx_5v", "kind": "psu", "params": {"v_out": [5, 5], "i_out_a": [12, 25]}, "basis": "catalogue text"},
+    {"key": "psu_atx_3v3", "kind": "psu", "params": {"v_out": [3.3, 3.3], "i_out_a": [10, 20]}, "basis": "catalogue text"},
+    {"key": "cooling_fan_atx", "kind": "fan", "params": {"v_nom": [12, 12], "i_draw_a": [0.15, 0.5]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "mains voltage and charged capacitors inside: do not open; use it closed through its connectors only"
    ],
    "first_tests": [
-    "turns on with the green PS_ON wire to ground, output voltages correct under a small load"
+    "[FT-ATX-PSON] turns on with the green PS_ON wire to ground, output voltages correct under a small load"
    ],
    "skip_if": [
     "burnt smell",
@@ -531,13 +607,17 @@
     "servo_actuators": "micro or standard PWM servos, or serial bus servos in robot kits",
     "drive_motors": "car motors; planes give small brushless motors and speed controllers"
    },
+   "provides": [
+    {"key": "servo_actuators", "kind": "servo", "params": {"v_nom": [4.8, 7.4]}, "basis": "catalogue text"},
+    {"key": "drive_motors", "kind": "motor", "params": {"v_nom": [7.2, 14.8]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "LiPo packs in RC models: check for swelling, never charge a damaged one"
    ],
    "first_tests": [
-    "each servo sweeps on its rated voltage with a servo tester or a microcontroller",
-    "gears not stripped (no slipping under hand load)",
-    "bus servos answer on their serial bus"
+    "[FT-RCSERVO-SWEEP] each servo sweeps on its rated voltage with a servo tester or a microcontroller",
+    "[FT-RCSERVO-GEARS] gears not stripped (no slipping under hand load)",
+    "[FT-RCSERVO-BUS] bus servos answer on their serial bus"
    ],
    "skip_if": [
     "stripped gears you cannot replace"
@@ -561,9 +641,12 @@
    "gives": {
     "keyboard": "works as-is on Linux; its controller board can drive a smaller custom key matrix"
    },
+   "provides": [
+    {"key": "keyboard", "kind": "input", "params": {}, "basis": "catalogue text"}
+   ],
    "hazards": [],
    "first_tests": [
-    "every key registers"
+    "[FT-USBKBD-KEYS] every key registers"
    ],
    "skip_if": [],
    "price_seen": null
@@ -579,12 +662,16 @@
     "pump": "small submersible pump",
     "submersible_motor": "a sealed low-voltage motor; with the impeller replaced by a propeller it is a common DIY thruster"
    },
+   "provides": [
+    {"key": "pump", "kind": "pump", "params": {"v_nom": [5, 12], "i_draw_a": [0.2, 1.0]}, "basis": "catalogue text"},
+    {"key": "submersible_motor", "kind": "motor", "params": {"v_nom": [5, 12], "i_draw_a": [0.2, 1.0]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "mains (110 V) pumps are a different thing: never put one in a model that goes in water with people or as a thruster"
    ],
    "first_tests": [
-    "runs on its rated low voltage",
-    "draws its rated current under water"
+    "[FT-AQPUMP-VOLT] runs on its rated low voltage",
+    "[FT-AQPUMP-DRAW] draws its rated current under water"
    ],
    "skip_if": [
     "mains powered"
@@ -602,11 +689,15 @@
     "submersible_motor": "a sealed 12 V motor; DIY underwater drones commonly strip the pump housing and fit a propeller",
     "pump": "as built"
    },
+   "provides": [
+    {"key": "submersible_motor", "kind": "motor", "params": {"v_nom": [12, 12], "i_draw_a": [2.0, 5.0]}, "basis": "catalogue text"},
+    {"key": "pump", "kind": "pump", "params": {"v_nom": [12, 12], "i_draw_a": [2.0, 5.0]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "draws several amps: fuse it"
    ],
    "first_tests": [
-    "runs on 12 V; current draw in water"
+    "[FT-BILGE-RUN] runs on 12 V; current draw in water"
    ],
    "skip_if": [],
    "price_seen": null
@@ -616,6 +707,7 @@
    "name": "Microwave oven",
    "search_tw": [],
    "gives": {},
+   "provides": [],
    "hazards": [
     "its high-voltage capacitor and transformer can kill even when unplugged; not a salvage donor for HS projects"
    ],
@@ -637,14 +729,17 @@
     "high_current_dc_12v": "12 V DC regulated bus up to 50-62 A",
     "power_supply_mains": "mains AC to isolated 12 V DC stage"
    },
+   "provides": [
+    {"key": "psu_12v", "kind": "psu", "params": {"v_out": [12, 12], "i_out_a": [50, 62]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "50 A+ 12 V output can weld tools and start fires on a short: fuse every branch",
     "high-voltage primary capacitors inside the sealed shell stay charged after unplugging: do not open"
    ],
    "first_tests": [
-    "identify PS_ON / PSON_KILL enable pins from server pinout",
-    "confirm 12.0-12.3 V at no-load and under a 5-10 A load",
-    "verify cooling fan spins freely without bearing rattle"
+    "[FT-SRVPSU-PSON] identify PS_ON / PSON_KILL enable pins from server pinout",
+    "[FT-SRVPSU-LOAD] confirm 12.0-12.3 V at no-load and under a 5-10 A load",
+    "[FT-SRVPSU-FAN] verify cooling fan spins freely without bearing rattle"
    ],
    "skip_if": [
     "burning smell or tripped breaker on mains plug-in",
@@ -668,12 +763,15 @@
    "gives": {
     "linux_host": "x86-64 quad-core Linux compute node with USB host ports and gigabit Ethernet"
    },
+   "provides": [
+    {"key": "linux_host", "kind": "compute", "params": {"cores": [2, 4], "p_in_w": [35, 65]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "inspect CMOS coin cell and fan dust buildup before running unattended 24/7"
    ],
    "first_tests": [
-    "boots Linux from USB",
-    "sustains full CPU load below thermal throttle with clean fan exhaust"
+    "[FT-MINIPC-BOOT] boots Linux from USB",
+    "[FT-MINIPC-THERM] sustains full CPU load below thermal throttle with clean fan exhaust"
    ],
    "skip_if": [
     "missing proprietary power brick when cost exceeds host",
@@ -699,13 +797,18 @@
     "high_current_dc_24v": "24 V 10-15 A enclosed switching PSU (Mean Well LRS-350 or similar)",
     "stepper_linear": "four NEMA 17 steppers, GT2 belts, pulleys, and TR8x8 lead screw"
    },
+   "provides": [
+    {"key": "aluminum_frame", "kind": "structure", "params": {}, "basis": "catalogue text"},
+    {"key": "psu_24v", "kind": "psu", "params": {"v_out": [24, 24], "i_out_a": [10, 14.6]}, "basis": "https://www.meanwell.com/Upload/PDF/LRS-350/LRS-350-SPEC.PDF"},
+    {"key": "stepper_linear", "kind": "motion", "params": {"stepper_count": [4, 4], "v_nom": [12, 24], "i_phase_a": [0.8, 1.5]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "check 24 V PSU AC/110-220V selector switch and mains terminal cover before powering",
     "discard frayed heated-bed silicon leads or cracked thermistors"
    ],
    "first_tests": [
-    "isolate 24 V PSU and measure 24.0 V output under dummy load",
-    "check coil continuity across each NEMA 17 stepper pair and smooth gantry rolling"
+    "[FT-PRINTER3D-PSU] isolate 24 V PSU and measure 24.0 V output under dummy load",
+    "[FT-PRINTER3D-STEPPER] check coil continuity across each NEMA 17 stepper pair and smooth gantry rolling"
    ],
    "skip_if": [
     "bent aluminum extrusions",
@@ -729,13 +832,16 @@
    "gives": {
     "ups_enclosure_inverter": "ventilated steel chassis, IEC inlet, EMI/surge stage, relay/transformer bank"
    },
+   "provides": [
+    {"key": "ups_enclosure_inverter", "kind": "enclosure", "params": {"va_rating": [500, 1500]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "mains shock hazard and acid leak risk: extract and recycle dead SLA batteries wearing gloves before touching PCB",
     "do not reuse swollen or sulfated SLA batteries"
    ],
    "first_tests": [
-    "inspect PCB for burnt FETs or corrosion after removing dead batteries",
-    "check earth continuity from IEC inlet ground lug to steel chassis (< 0.1 ohm)"
+    "[FT-UPS-INSPECT] inspect PCB for burnt FETs or corrosion after removing dead batteries",
+    "[FT-UPS-EARTH] check earth continuity from IEC inlet ground lug to steel chassis (< 0.1 ohm)"
    ],
    "skip_if": [
     "acid-corroded motherboard or missing top cover"
@@ -758,13 +864,17 @@
     "stepper_linear": "stepper motors, steel guide rods, precision gears, and optical endstops",
     "cooling_blower": "12 V / 24 V centrifugal squirrel-cage cooling blowers"
    },
+   "provides": [
+    {"key": "stepper_linear", "kind": "motion", "params": {"r_winding_ohm": [2, 30]}, "basis": "catalogue text"},
+    {"key": "cooling_blower", "kind": "fan", "params": {"v_nom": [12, 24], "i_draw_a": [0.2, 1.0]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "toner powder is an inhalation hazard: disassemble outdoors with dust mask",
     "fuser assembly runs on direct mains and reaches > 180 C: discard mains heater"
    ],
    "first_tests": [
-    "measure 12 V / 24 V blower current and spin",
-    "measure stepper winding resistance (~2-30 ohm per phase)"
+    "[FT-COPIER-BLOWER] measure 12 V / 24 V blower current and spin",
+    "[FT-COPIER-STEPPER] measure stepper winding resistance (~2-30 ohm per phase)"
    ],
    "skip_if": [
     "loose toner spilled inside motor housings"
@@ -781,11 +891,14 @@
    "gives": {
     "cooling_blower": "high-static-pressure 12 V brushless PWM blowers with tachometer wire"
    },
+   "provides": [
+    {"key": "cooling_blower", "kind": "fan", "params": {"v_nom": [12, 12], "i_draw_a": [1.0, 4.0], "airflow_cfm": [60, 252.85]}, "basis": "https://www.delta-fan.com/media/catalog/product/pdf/p/f/pfc1212de-f00.pdf"}
+   ],
    "hazards": [
     "high-RPM server fans can draw 1-3 A and bite fingers: always fit wire finger guards"
    ],
    "first_tests": [
-    "spin on bench 12 V current-limited supply and verify PWM speed control + tach pulse"
+    "[FT-SRVFAN-SPIN] spin on bench 12 V current-limited supply and verify PWM speed control + tach pulse"
    ],
    "skip_if": [
     "crunching ball bearings or melted hub"
@@ -808,13 +921,16 @@
    "gives": {
     "industrial_controller_surplus": "rugged 24 V opto-isolated I/O controller or 3-phase variable-frequency motor drive"
    },
+   "provides": [
+    {"key": "industrial_controller_surplus", "kind": "compute", "params": {"v_nom": [24, 24], "p_out_w": [750, 2200]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "VFDs hold lethal DC bus voltage for minutes after mains disconnect: wait for charge LED off and verify < 5 V before touching terminals",
     "check manufacturer password lock before buying second-hand PLCs"
    ],
    "first_tests": [
-    "power logic section cleanly and confirm PC programming communication",
-    "wipe unknown user program before wiring actuators"
+    "[FT-PLC-COMM] power logic section cleanly and confirm PC programming communication",
+    "[FT-PLC-WIPE] wipe unknown user program before wiring actuators"
    ],
    "skip_if": [
     "password-locked PLC CPU or faulted VFD IGBT stage"
@@ -837,12 +953,15 @@
    "gives": {
     "reflow_heater_chamber": "insulated stainless baking chamber, twin quartz/calrod heaters, and glass door for external SSR/contactor reflow control"
    },
+   "provides": [
+    {"key": "reflow_heater_chamber", "kind": "heater", "params": {"p_out_w": [1200, 1500], "r_cold_ohm": [8, 40]}, "basis": "catalogue text"}
+   ],
    "hazards": [
     "220 VAC / 110 VAC mains heater terminals inside the rear shroud carry lethal voltage whenever energized: disconnect mains and bypass mechanical timer only behind a dual-pole safety contactor"
    ],
    "first_tests": [
-    "measure heater element cold resistance (typically 8-40 ohm) and insulation resistance to chassis (> 10 MOhm)",
-    "confirm door seal closes cleanly and add a calibrated K-type thermocouple clipped inside the chamber center"
+    "[FT-TOASTER-HEATER] measure heater element cold resistance (typically 8-40 ohm) and insulation resistance to chassis (> 10 MOhm)",
+    "[FT-TOASTER-DOOR] confirm door seal closes cleanly and add a calibrated K-type thermocouple clipped inside the chamber center"
    ],
    "skip_if": [
     "open heating elements, cracked glass door, or warped chassis grounding leak"

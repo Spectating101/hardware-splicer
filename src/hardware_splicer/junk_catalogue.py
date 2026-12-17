@@ -39,7 +39,8 @@ def lookup(needs: list[str]) -> dict[str, Any]:
     per_need = {}
     for need in needs:
         hits = sorted((d for d in devices if need in d["gives"]), key=_price_low)
-        per_need[need] = [{"device": d["id"], "name": d["name"], "gives": d["gives"][need], "price_seen": d.get("price_seen"),
+        per_need[need] = [{"device": d["id"], "name": d["name"], "gives": d["gives"][need],
+                           "provides": d.get("provides", []), "price_seen": d.get("price_seen"),
                            "search_tw": d.get("search_tw", [])} for d in hits]
     # greedy cover: the donor giving the most still-missing needs (cheaper first on a tie)
     missing, plan = set(needs), []
@@ -48,7 +49,8 @@ def lookup(needs: list[str]) -> dict[str, Any]:
         covered = missing & set(best["gives"])
         if not covered:
             break
-        plan.append({"device": best["id"], "name": best["name"], "covers": sorted(covered), "hazards": best.get("hazards", []),
+        plan.append({"device": best["id"], "name": best["name"], "covers": sorted(covered),
+                     "provides": best.get("provides", []), "hazards": best.get("hazards", []),
                      "first_tests": best.get("first_tests", []), "skip_if": best.get("skip_if", []),
                      "interfaces": best.get("interfaces", []), "reuse": best.get("reuse", []), "price_seen": best.get("price_seen"),
                      "search_tw": best.get("search_tw", [])})

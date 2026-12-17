@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from . import kicad_component_board as kb
+from . import state_paths
 
 SCHEMA = "hardware_splicer.buildability_gate.v1"
 
@@ -303,7 +304,7 @@ def audit_bom_coverage(design_dir: Path, mj: dict[str, Any]) -> dict[str, Any]:
 
 def audit_cad(design_dir: Path) -> dict[str, Any]:
     """Check STEP assemblies with step_fit.py — fails on overlaps OR loose/floating parts."""
-    repo_root = Path(__file__).resolve().parents[2]
+    repo_root = state_paths.repo_root()
     assemblies = sorted(design_dir.rglob("*assembly*.step"))
     if not assemblies:
         return {"assemblies": [], "problems": [], "ok": True}
