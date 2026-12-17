@@ -89,6 +89,7 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
     return operate(async signal=>{const body=await listPartSubstitutions(projectId,signal);if(!signal.aborted)setHistory(body.assessments||[]);});
   }
   function reopen(id){
+    importGeneration.current++;
     return operate(async signal=>{
       const body=await fetchPartSubstitution(projectId,id,signal);
       if(signal.aborted)return;
@@ -123,6 +124,7 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
     }catch(e){if(generation===importGeneration.current)setError(e.message);}
   }
   async function assess(){
+    importGeneration.current++;
     setError("");setResult(null);setBinding(null);setReview(null);
     let spec;
     try {
