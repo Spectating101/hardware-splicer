@@ -120,7 +120,7 @@ def _summary(d: Path) -> dict[str, Any]:
     current = suite_fingerprint(d / "acceptance.py")
     traces_path = d / "traces.json"
     designed = [r for r in rounds if not r.get("recheck")]   # a re-check runs the suite only, no designer
-    return {"name": d.name, "title": title, "intro": intro, "rounds": len(designed), "ok": bool(last.get("ok")),
+    return {"name": d.name, "title": title, "intro": intro, "rounds": len(designed), "ok": bool(last.get("ok")) if rounds else None,
             "rechecked": bool(last.get("recheck")),
             "failures": last.get("failures"), "quote_ntd": report.get("quote_ntd"), "parts_ntd": report.get("parts_ntd"),
             "traces": traces_path.is_file(), "verdict_suite": _suite_state(last.get("suite"), current),

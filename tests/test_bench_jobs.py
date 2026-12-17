@@ -102,3 +102,13 @@ def test_a_verdict_says_whether_it_came_from_the_suite_as_it_is_now(tmp_path):
                              "suite": suite_fingerprint(d / "acceptance.py")}) + "\n")
     s = bench_jobs.jobs(tmp_path)["jobs"][0]
     assert s["verdict_suite"] == "current" and s["rechecked"] and s["rounds"] == len(rows)
+
+
+def test_brief_only_job_has_no_acceptance_verdict(tmp_path):
+    d = tmp_path / "projects" / "make-it-work" / "unrun"
+    d.mkdir(parents=True)
+    (d / "brief.md").write_text(BRIEF)
+    summary = bench_jobs.jobs(tmp_path)["jobs"][0]
+    assert summary["ok"] is None and summary["failures"] is None and summary["rounds"] == 0
+    detail = bench_jobs.job("unrun", tmp_path)
+    assert detail["rounds_detail"] == [] and detail["kit"] == [] and detail["report"] == {}

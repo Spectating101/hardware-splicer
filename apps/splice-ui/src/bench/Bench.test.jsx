@@ -147,6 +147,17 @@ describe("Workbench", () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear(); });
 
+  it("shows a brief-only machine job as not run rather than zero failures", async () => {
+    const original=fetch.getMockImplementation();
+    const unrun={name:"unrun",title:"Unrun arm",intro:"Brief",rounds:0,ok:null,failures:null,traces:false,verdict_suite:"unrecorded"};
+    fetch.mockImplementation((url,init)=>url.endsWith("/v1/bench/jobs") ? respond({jobs:[unrun]}) : url.endsWith("/v1/bench/jobs/unrun") ? respond({...unrun,source:"projects/make-it-work/unrun",sections:[],rounds_detail:[],report:{},tally:{},kit:[],bom:[]}) : original(url,init));
+    const user=userEvent.setup();render(<Bench/>); await screen.findByText(/Engine connected/, {selector:".wb-log-text"});
+    await user.click(screen.getByRole("tab",{name:"Jobs"})); const view=await screen.findByTestId("job-view");
+    expect(within(view).getByText("Not run")).toBeInTheDocument();
+    expect(within(view).queryByText("0 failures")).toBeNull();
+    expect(within(view).getByRole("button",{name:"Export dossier"})).toBeDisabled();
+  });
+
   it("opens the salvage workflow from Overview and logs its actual engine request", async () => {
     const user = userEvent.setup(); render(<Bench />);
     await screen.findByText(/Engine connected/, {selector:".wb-log-text"});

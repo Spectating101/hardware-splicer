@@ -117,7 +117,7 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
   useEffect(() => {
     onJobChange?.(job);
   }, [job, onJobChange]);
-  const step = picked ?? (job?.traces ? "process" : "checks");
+  const step = picked ?? (job?.traces ? "process" : job?.ok == null ? "request" : "checks");
   const setStep = setPicked;
 
   if (!jobs) return <div className="wb-empty">Loading jobs…</div>;
@@ -138,7 +138,7 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
           <div className="wb-job-eyebrow-row">
             <span className="wb-eyebrow mono">{job.source}</span>
             <span className="wb-boundary-pill" title="Software simulation and handbook checks only; no hardware has been assembled or bench-tested.">
-              Simulated{tallyTotals.total > 0 ? ` · ${tallyTotals.passed}/${tallyTotals.total} scenarios` : ""} · not physically built
+              {job.ok == null ? "Brief only" : "Simulated"}{tallyTotals.total > 0 ? ` · ${tallyTotals.passed}/${tallyTotals.total} scenarios` : ""} · not physically built
             </span>
           </div>
           <h2 className="wb-cap-first">{job.title}</h2>
@@ -146,9 +146,9 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
         </div>
         <dl className="wb-job-facts">
           <div><dt>Acceptance suite</dt><dd>
-            <span className={`wb-status is-${job.ok ? "ok" : "problems"}`}>{job.ok ? "passed" : failures(last?.failures ?? 0)}</span>
+            <span className={`wb-status is-${job.ok ? "ok" : "problems"}`}>{job.ok == null ? "Not run" : job.ok ? "passed" : failures(last?.failures ?? 0)}</span>
             <span className="mono"> round {job.rounds}</span>
-            <SuiteAge state={job.verdict_suite} />
+            {job.ok != null && <SuiteAge state={job.verdict_suite} />}
           </dd></div>
           <div><dt>Quote</dt><dd className="mono">{ntd(job.quote_ntd)}</dd></div>
           <div><dt>Parts</dt><dd className="mono">{ntd(job.parts_ntd)}</dd></div>
@@ -164,6 +164,7 @@ export function JobsView({ name, jobs, onSelectJob, mode = "audit", onAskAi, onJ
           <button
             type="button"
             className="wb-btn"
+            disabled={job.ok == null}
             onClick={() => downloadJobDossier(job, { partsDriftPct, contingencyPct, pricing })}
             title="Download a self-contained HTML engineering packet for review"
           >
@@ -361,6 +362,7 @@ function ChecksPane({ job, mode }) {
   const sections = Object.entries(job.report).filter(([, v]) => v && typeof v === "object");
   const facts = Object.entries(job.report).filter(([, v]) => v == null || typeof v !== "object");
   const last = job.rounds_detail[job.rounds_detail.length - 1];
+  if (!last) return <p className="wb-note">No recorded acceptance run. Review the brief and generate a design first.</p>;
 
   return (
     <div className="wb-job-doc">

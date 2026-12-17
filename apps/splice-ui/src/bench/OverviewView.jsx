@@ -26,6 +26,7 @@ export function OverviewView({
   const modelRow = dec?.rows?.find((r) => r.name?.startsWith("HS model read"));
   const jobList = jobs ?? [];
   const passingJobs = jobList.filter((j) => j.ok).length;
+  const judgedJobs = jobList.filter((j) => j.ok != null).length;
   const boardList = boards ?? [];
 
   const copyPrompt = () => {
@@ -54,7 +55,7 @@ export function OverviewView({
               <Icon name="check" size={14} /> Check a KiCad / SPICE file now
             </button>
             <button type="button" className="wb-btn" onClick={() => onOpenTab?.("jobs")}>
-              <Icon name="job" size={14} /> Explore {jobList.length || 12} simulated machine &amp; PLC jobs
+              <Icon name="job" size={14} /> Explore {jobList.length} machine &amp; PLC jobs
             </button>
             <button type="button" className="wb-btn" onClick={() => onOpenTab?.("tour")}>
               <Icon name="board" size={14} /> Tour 3D board &amp; robot arm
@@ -78,8 +79,8 @@ export function OverviewView({
             </button>
           )}
           <button type="button" className="wb-ov-stat" onClick={() => onOpenTab?.("jobs")}>
-            <span className="wb-ov-stat-num mono">{passingJobs} / {jobList.length || 12}</span>
-            <strong>Commercial machine jobs passing</strong>
+            <span className="wb-ov-stat-num mono">{passingJobs} / {judgedJobs}</span>
+            <strong>Machine jobs passing recorded suites</strong>
             <span>Closed-loop simavr, Delta PLC Structured Text, ngspice panels, and mechanics on flat-rate AI</span>
           </button>
           <button type="button" className="wb-ov-stat" onClick={() => {
@@ -163,7 +164,7 @@ export function OverviewView({
         </div>
         <div className="wb-ov-card">
           <span className="wb-eyebrow mono">Closed-loop simulation</span>
-          <h3>{jobList.length || 12} Simulated Machine &amp; PLC Jobs</h3>
+          <h3>{jobList.length} Machine &amp; PLC Jobs</h3>
           <p>Inspect time-series process traces, failure pins, load/price sensitivity sliders, and downloadable HTML engineering dossiers—from a 2-tonne lift to Delta PLC pump &amp; alkaline hydrogen generator panels.</p>
           <button type="button" className="wb-btn" onClick={() => {
             if (jobList[0]) onSelectJob?.(jobList[0].name);
