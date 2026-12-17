@@ -309,3 +309,25 @@ def test_rated_line_must_state_core_ratings():
 def test_merged_new_lines_count_as_each_part():
     bom = [{"origin": "new", "part_number": "ESTOP + KSD301 + V-15"}, {"origin": "new", "part_number": "RELAY"}]
     assert salvage_spec.salvage_share(bom)["new_lines"] == 4
+
+
+def test_bought_parts_a_donor_could_supply_must_say_why_not():
+    cat = {"devices": [{"id": "server-rack-fans", "provides": [{"key": "cooling_blower", "kind": "fan", "params": {}}]},
+                       {"id": "pc-power-supply", "provides": [{"key": "psu_atx_12v", "kind": "psu", "params": {}}]}]}
+    bom = [{"part_number": "FAN", "origin": "new", "part": "120 mm 12 V fan (enclosure exhaust)"},
+           {"part_number": "PSU", "origin": "new", "part": "Always-on 12 V 5 A DIN rail supply",
+            "why_not_salvaged": "must stay powered when the salvaged ATX supply's PS_ON drops"},
+           # what a part switches or protects does not make it that part
+           {"part_number": "RLY", "origin": "new", "part": "12 VDC 10 A relay for the fan and heater bus"},
+           {"part_number": "FUSE", "origin": "new", "part": "3 A blade fuse (cooling blower branch)"},
+           {"part_number": "BRK", "origin": "new", "part": "NEMA 17 motor bracket with M3 screws"},
+           {"part_number": "X", "origin": "salvaged", "donor": "server-rack-fans", "part": "server fan"}]
+    failures = salvage_spec.check_bought_lines(bom, cat)
+    assert len(failures) == 1 and "(FAN)" in failures[0] and "server-rack-fans" in failures[0], failures
+    # a reason too short to say anything does not count
+    bom[0]["why_not_salvaged"] = "cheaper"
+    assert len(salvage_spec.check_bought_lines(bom, cat)) == 1
+    bom[0]["why_not_salvaged"] = "the server fans draw 1.5 A, over the 0.5 A branch this enclosure fan sits on"
+    assert salvage_spec.check_bought_lines(bom, cat) == []
+    # no catalogued donor of that kind: nothing to explain
+    assert salvage_spec.check_bought_lines([{"part_number": "P", "origin": "new", "part": "12 V pump"}], cat) == []

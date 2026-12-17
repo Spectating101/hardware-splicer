@@ -225,8 +225,9 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`. "
         "Mechanical salvage must declare `salvage_interfaces` keyed by part_number, each naming `mates_with` (the BOM "
         "part that engages it); a tapped feature (e.g. nema17.face_mount_m3, Ender extrusion end bores) also names its screw thread "
-        "(`\"fastener\": \"M3\"`) and a BOM line must supply those screws; see docs/SALVAGE_FIT.md. List each salvaged part on its own line; salvage share counts "
-        "each donor device once (`donor_unit` for a second unit). "
+        "(`\"fastener\": \"M3\"`) and a BOM line must supply those screws; see docs/SALVAGE_FIT.md. List each salvaged part on its own line, and salvage only "
+        "parts the brief needs. A bought part of a kind a catalogued donor provides needs `why_not_salvaged` (the "
+        "reason no donor was used). "
         "Prefer a registered name from data/donor_geometry.json: e.g. "
         '{"part_key":"aluminum_frame","interface":"extrusion2020.center_bore","mates_with":"<M5 screw line>","fastener":"M5","mate":{"diameter_mm":3,"length_mm":5,"required_clearance_mm":0.2,"insertion_travel_mm":5}}. '
         "Match part_key to the BOM provides key, select a model-specific variant, and supply the actual mate diameter "
@@ -356,6 +357,7 @@ if _SRC and str(_SRC) not in sys.path:
 from hardware_splicer import buildability_gate, clamshell_hinge
 from hardware_splicer.junk_catalogue import catalogue
 from hardware_splicer.salvage_fit import check_salvaged_geometry
+from hardware_splicer.salvage_spec import check_bought_lines
 
 MEAS_RE = re.compile(r"^\\s*([a-z0-9_]+)\\s*=\\s*([-+]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?)", re.M)
 
@@ -442,6 +444,7 @@ def run(design_dir: Path) -> dict[str, Any]:
 
     if isinstance(bom, list):
         failures.extend(check_salvaged_geometry(design_dir, bom, catalogue()))
+        failures.extend(check_bought_lines(bom, catalogue()))
 
     # 2. Power & ngspice Check
     if "power_battery" in domains:
