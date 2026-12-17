@@ -1,0 +1,34 @@
+[
+  {
+    "label": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "scene": "settled",
+    "selected": "v1:part:pen-clamp",
+    "target": "fixture-clamp",
+    "automatic_writes": 0,
+    "assessment_http": 201,
+    "assessment_status": "unresolved",
+    "assessment_id": "substitution-7457e9da849e167e45f47f239b5aaf42",
+    "revision": 1,
+    "physical_authority_granted": false,
+    "automatic_design_changes_applied": false,
+    "page_errors": []
+  },
+  {
+    "label": "phone",
+    "width": 390,
+    "height": 844,
+    "scene": "settled",
+    "selected": "v1:part:pen-clamp",
+    "target": "fixture-clamp",
+    "automatic_writes": 0,
+    "assessment_http": 201,
+    "assessment_status": "unresolved",
+    "assessment_id": "substitution-7457e9da849e167e45f47f239b5aaf42",
+    "revision": 1,
+    "physical_authority_granted": false,
+    "automatic_design_changes_applied": false,
+    "page_errors": []
+  }
+]
