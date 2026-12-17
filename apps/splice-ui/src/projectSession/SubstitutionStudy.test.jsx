@@ -1,6 +1,6 @@
 import {render,screen,fireEvent} from "@testing-library/react";
 import {describe,it,expect,vi} from "vitest";
-import SubstitutionStudy from "./SubstitutionStudy.jsx";
+import SubstitutionStudy, {readSubstitutionHandoff} from "./SubstitutionStudy.jsx";
 import {assessPartSubstitution,fetchPartSubstitution,listPartSubstitutions,proposePartSubstitution,searchSubstitutionModules} from "./digitalStudyApi";
 vi.mock("./digitalStudyApi",()=>({assessPartSubstitution:vi.fn(),fetchPartSubstitution:vi.fn(),listPartSubstitutions:vi.fn(),proposePartSubstitution:vi.fn(),searchSubstitutionModules:vi.fn(),substitutionBundleUrl:() => "/bundle"}));
 describe("substitution study",()=>{
@@ -55,4 +55,30 @@ describe("saved studies and review handoff",()=>{
    expect(JSON.parse(screen.getByLabelText("Candidate profile JSON").value)).toEqual({part_id:"catalogue:esp32",name:"ESP32 module"});
    expect(assessPartSubstitution).not.toHaveBeenCalled();
  });
+});
+
+describe("agent handoff",()=>{
+  const spec={parts:[{part_id:"motor",name:"Original"}],connections:[],replace_part_id:"motor",candidate:{part_id:"new",name:"Candidate"}};
+  const handoff={schema:"hardware_splicer.substitution_handoff.v1",specification:spec};
+  it("imports the exact declaration from retained agent results, not a verdict",()=>{
+    const entry={result:{ok:true,result:{handoff,report:{physical_authority_granted:true}}}};
+    expect(readSubstitutionHandoff(JSON.stringify([entry,{result:{ok:false}}]))).toEqual(spec);
+    expect(readSubstitutionHandoff(JSON.stringify(handoff))).toEqual(spec);
+    expect(()=>readSubstitutionHandoff(JSON.stringify([entry,entry]))).toThrow(/More than one/);
+    expect(()=>readSubstitutionHandoff(JSON.stringify({report:{ok:true}}))).toThrow(/Expected/);
+  });
+  it("requires explicit reassessment of an imported agent handoff",async()=>{
+    assessPartSubstitution.mockClear();
+    assessPartSubstitution.mockResolvedValue({assessment:{assessment_id:"a",source_revision:4,report:{status:"unresolved"}}});
+    render(<SubstitutionStudy projectId="p" revision={4} assembly={{parts:spec.parts,connections:[]}}/>);
+    fireEvent.click(screen.getByRole("button",{name:"Prepare substitution"}));
+    const file=new File([JSON.stringify(handoff)],"handoff.json",{type:"application/json"});
+    file.text=async()=>JSON.stringify(handoff);
+    fireEvent.change(screen.getByLabelText("Import agent substitution handoff"),{target:{files:[file]}});
+    expect(await screen.findByText(/Agent handoff imported/)).toBeInTheDocument();
+    expect(assessPartSubstitution).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button",{name:"Assess substitution"}));
+    expect(await screen.findByText(/Declared checks · unresolved/)).toBeInTheDocument();
+    expect(assessPartSubstitution).toHaveBeenCalledWith("p",4,spec,false,expect.any(AbortSignal));
+  });
 });

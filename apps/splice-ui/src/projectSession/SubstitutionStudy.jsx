@@ -3,6 +3,19 @@ import {assessPartSubstitution,fetchPartSubstitution,listPartSubstitutions,propo
 
 const SubstitutionMeshPreview = lazy(()=>import("./SubstitutionMeshPreview.jsx"));
 
+// Import only explicit candidate/specification data, never the agent's verdict.
+export function readSubstitutionHandoff(raw) {
+  const input=JSON.parse(raw);
+  const extract=row=>row?.result?.result?.handoff ?? row?.result?.handoff ?? row?.handoff ?? row;
+  const candidates=(Array.isArray(input)?input:[input]).map(extract).filter(row=>row?.schema==="hardware_splicer.substitution_handoff.v1");
+  if(candidates.length>1)throw new Error("More than one substitution handoff. Save the individual handoff to import it.");
+  const handoff=candidates[0];
+  if(handoff?.schema !== "hardware_splicer.substitution_handoff.v1") throw new Error("Expected a Hardware Splicer substitution handoff.");
+  const spec=handoff.specification;
+  if(!spec || !Array.isArray(spec.parts) || !Array.isArray(spec.connections) || typeof spec.replace_part_id!=="string" || !spec.candidate || typeof spec.candidate.part_id!=="string") throw new Error("Incomplete handoff specification.");
+  return spec;
+}
+
 const dimensions = p => Array.isArray(p?.dimensions_mm) && p.dimensions_mm.length === 3 && p.dimensions_mm.every(n=>Number.isFinite(n)&&n>0) ? p.dimensions_mm : null;
 function Footprints({replacement}) {
   const before=replacement?.original_profile, after=replacement?.candidate_profile;
@@ -33,13 +46,15 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
   const [modules,setModules]=useState([]);
   const [candidateName,setCandidateName]=useState("");
   const [candidateId,setCandidateId]=useState("");
+  const [imported,setImported]=useState(null);
   const request=useRef(null);
   useEffect(()=>()=>request.current?.abort(),[]);
   function begin(){
     setTarget(retained?(assembly.parts.some(p=>p.part_id===selectedId)?selectedId:assembly.parts[0].part_id):"");
-    setSource("");setResult(null);setBinding(null);setReview(null);setError("");setCandidateName("");setCandidateId("");setOpen(true);
+    setSource("");setResult(null);setBinding(null);setReview(null);setError("");setCandidateName("");setCandidateId("");setImported(null);setOpen(true);
   }
   function useIdentity(id,name) {
+    setImported(null);
     setCandidateId(id);setCandidateName(name);
     setSource(JSON.stringify({part_id:id,name},null,2));setResult(null);setBinding(null);setReview(null);
   }
@@ -60,7 +75,7 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
       if(signal.aborted)return;
       if(!body.assessment)throw new Error("Study not returned.");
       setResult(body.assessment);setBinding(body);setReview(null);
-      setSource("");setOpen(true);
+      setSource("");setImported(null);setOpen(true);
     });
   }
   function search(){
@@ -75,13 +90,24 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
       window.dispatchEvent(new Event("hardware-splicer:review-created"));
     });
   }
+  async function importHandoff(file){
+    if(!file)return;
+    setError("");
+    try {
+      if(file.size>2_000_000)throw new Error("Handoff exceeds 2 MB.");
+      const raw=await file.text();
+      const spec=readSubstitutionHandoff(raw);
+      setImported(spec);setTarget(spec.replace_part_id);setSource(JSON.stringify(spec,null,2));
+      setResult(null);setBinding(null);setReview(null);
+    }catch(e){setError(e.message);}
+  }
   async function assess(){
     setError("");setResult(null);setBinding(null);setReview(null);
     let spec;
     try {
       const supplied=JSON.parse(source);
       if (!supplied || typeof supplied!=="object" || Array.isArray(supplied)) throw new Error("Enter a JSON object.");
-      spec=retained?{parts:assembly.parts,connections:assembly.connections,enclosure:assembly.enclosure,scenarios:assembly.scenarios,replace_part_id:target,candidate:supplied}:supplied;
+      spec=retained&&!imported?{parts:assembly.parts,connections:assembly.connections,enclosure:assembly.enclosure,scenarios:assembly.scenarios,replace_part_id:target,candidate:supplied}:supplied;
     } catch(e) {setError(e.message);return;}
     const ctl=new AbortController();request.current=ctl;setBusy(true);
     try { const response=await assessPartSubstitution(projectId,revision,spec,geometry,ctl.signal);
@@ -96,8 +122,10 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
     <p className="muted">Assess a declared replacement on saved revision {revision}. A study never changes the assembly or authorizes construction.</p>
     {open&&<>
       {history!==null&&<div className="sub-history"><h4>Retained assessments</h4>{history.length?history.map(row=><button type="button" className="secondary" key={row.assessment_id} disabled={busy} onClick={()=>reopen(row.assessment_id)}>{row.candidate_name} · r{row.source_revision} · {row.current_for_project?"current":"historical"} · {row.status}</button>):<p>No saved assessments.</p>}</div>}
-      {retained?<label>Replace assembly part<select disabled={busy} value={target} onChange={e=>{setTarget(e.target.value);setResult(null);}}>{assembly.parts.map(p=><option key={p.part_id} value={p.part_id}>{p.name} · {p.part_id}</option>)}</select></label>:<p className="muted">No retained part assembly. Import a complete explicit substitution specification; it is a provided declaration, not an inferred match to the project geometry.</p>}
-      {retained&&<details><summary>Choose a candidate identity</summary>
+      <label>Import agent substitution handoff<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";importHandoff(f);}}/></label>
+      {imported&&<p className="muted">Agent handoff imported as a complete declaration. Existing project baseline must match. Agent verdicts are not imported. <button type="button" className="ghost" disabled={busy} onClick={()=>{setImported(null);setSource("");setTarget(assembly?.parts?.[0]?.part_id||"");setResult(null);setBinding(null);setReview(null);}}>Discard handoff</button></p>}
+      {retained&&!imported?<label>Replace assembly part<select disabled={busy} value={target} onChange={e=>{setTarget(e.target.value);setResult(null);}}>{assembly.parts.map(p=><option key={p.part_id} value={p.part_id}>{p.name} · {p.part_id}</option>)}</select></label>:!retained?<p className="muted">No retained part assembly. Import a complete explicit substitution specification; it is a provided declaration, not an inferred match to the project geometry.</p>:null}
+      {retained&&!imported&&<details><summary>Choose a candidate identity</summary>
         <p className="muted">Identity only. No dimensions, electrical ratings, port mappings or condition are inferred. Enter a complete profile below for a compatibility assessment.</p>
         {ownedUnits.length>0&&<label>Owned donor<select value="" disabled={busy} onChange={e=>{const unit=ownedUnits.find(u=>u.unit_id===e.target.value);if(unit?.name)useIdentity(("owned:"+unit.unit_id).slice(0,128),unit.name);}}><option value="">Choose owned unit</option>{ownedUnits.filter(u=>u.unit_id&&u.name).map(u=><option key={u.unit_id} value={u.unit_id}>{u.name}</option>)}</select></label>}
         <label>Search module catalogue<input value={query} onChange={e=>setQuery(e.target.value)} disabled={busy}/></label>
@@ -107,7 +135,7 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
         <label>Candidate name<input value={candidateName} onChange={e=>setCandidateName(e.target.value)} disabled={busy}/></label>
         <button type="button" className="secondary" disabled={busy||!candidateId.trim()||!candidateName.trim()} onClick={()=>useIdentity(candidateId.trim(),candidateName.trim())}>Use identity only</button>
       </details>}
-      <label>{retained?"Candidate profile JSON":"Substitution specification JSON"}<textarea rows={6} spellCheck={false} value={source} disabled={busy} onChange={e=>{setSource(e.target.value);setResult(null);}} placeholder={retained?'{"part_id":"donor-1","name":"Unidentified donor"}':'{"parts":[...],"connections":[...],"replace_part_id":"...","candidate":{...}}'}/></label>
+      <label>{retained&&!imported?"Candidate profile JSON":"Substitution specification JSON"}<textarea rows={6} spellCheck={false} value={source} disabled={busy} onChange={e=>{setSource(e.target.value);setResult(null);}} placeholder={retained?'{"part_id":"donor-1","name":"Unidentified donor"}':'{"parts":[...],"connections":[...],"replace_part_id":"...","candidate":{...}}'}/></label>
       <label className="sub-geometry"><input type="checkbox" checked={geometry} disabled={busy} onChange={e=>{setGeometry(e.target.checked);setResult(null);}}/> Generate nominal CAD artifacts if supported</label>
       <div className="sub-study-actions"><button className="primary" type="button" disabled={busy||!source.trim()||retained&&!target} onClick={assess}>{busy?"Assessing…":"Assess substitution"}</button><button type="button" className="ghost" disabled={busy} onClick={()=>setOpen(false)}>Close study</button></div>
       {error&&<p role="alert">{error}</p>}
