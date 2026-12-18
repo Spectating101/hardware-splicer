@@ -34,7 +34,7 @@ const matches = (q, ...texts) => !q || texts.some((t) => t && String(t).toLowerC
 
 const BUILD_TOOL_GROUPS = new Set(["Board", "Sizing", "Mechanical"]);
 
-export function Explorer({ tools, plugins, jobs, boards, selection, onSelect, engine, mode = "audit" }) {
+export function Explorer({ tools, plugins, jobs, heldoutJobs = [], boards, selection, onSelect, engine, mode = "audit" }) {
   const [q, setQ] = useState("");
   const [toggled, setToggled] = useState(() => new Set());
   const query = q.trim().toLowerCase();
@@ -69,10 +69,11 @@ export function Explorer({ tools, plugins, jobs, boards, selection, onSelect, en
 
   const sel = (kind, id) => selection?.kind === kind && selection?.id === id;
   const jobList = useMemo(() => (jobs ?? []).filter((j) => matches(query, j.name, j.title)), [jobs, query]);
+  const heldoutList = heldoutJobs.filter((j) => matches(query, j.name, j.title));
   const boardList = useMemo(() => (boards ?? []).filter((b) => matches(query, b.name, b.title)), [boards, query]);
   const showTools = mode !== "learn" || query !== "";
   const showPlugins = mode === "audit" || query !== "";
-  const nothing = query && !toolGroups.length && !pluginGroups.length && !jobList.length && !boardList.length;
+  const nothing = query && !toolGroups.length && !pluginGroups.length && !jobList.length && !heldoutList.length && !boardList.length;
 
   return (
     <nav className="wb-explorer" aria-label="Explorer">
@@ -89,7 +90,12 @@ export function Explorer({ tools, plugins, jobs, boards, selection, onSelect, en
         {engine === "static" && (
           <p className="wb-explorer-note">Browsing recorded showcase runs. Use the <strong>Preflight</strong> tab to check your own files locally, or run <code>hs-serve</code> for full simulators.</p>
         )}
-        <TreeSection id="jobs" label="Client jobs" meta={jobs ? String(jobs.length) : null} open={sectionOpen("jobs")} onToggle={toggle}>
+        <TreeSection id="jobs" label="Client jobs" meta={jobs ? String(jobs.length + heldoutJobs.length) : null} open={sectionOpen("jobs")} onToggle={toggle}>
+          {heldoutList.length > 0 && <TreeSection id="heldout" label="Held-out delivery" nested meta={String(heldoutList.length)} open={sectionOpen("heldout")} onToggle={toggle}>
+            {heldoutList.map((j) => <TreeRow key={j.name} selected={sel("heldout", j.name)}
+              onClick={() => onSelect({kind:"heldout",id:j.name})}
+              label={j.title} labelClass="wb-cap-first" title={j.title + " · archived delivery evidence"} />)}
+          </TreeSection>}
           {jobList.map((j) => (
             <TreeRow key={j.name} selected={sel("job", j.name)} onClick={() => onSelect({ kind: "job", id: j.name })}
               lead={<span className={`wb-mark-dot is-${j.ok == null ? "unknown" : j.ok ? "ok" : "failed"}`} aria-hidden="true" />}
@@ -172,6 +178,9 @@ export function Inspector(props) {
   if (!selection) return <RunInspector {...props} />;
   if (selection.kind === "step") return <StepInspector {...props} />;
   if (selection.kind === "job") return <JobInspector {...props} />;
+  if (selection.kind === "heldout") return <InspectorShell title="Held-out delivery" onClose={props.onClose}>
+    <p className="wb-empty">Archived delivery evidence. No live job selected.</p>
+  </InspectorShell>;
   if (selection.kind === "board") return <BoardInspector {...props} />;
   if (selection.kind === "tool") return <ToolInspector {...props} />;
   return <PluginInspector {...props} />;

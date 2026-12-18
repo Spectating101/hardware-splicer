@@ -182,6 +182,31 @@ describe("Workbench", () => {
     expect(screen.getByText("missing evidence")).toBeInTheDocument();
   });
 
+  it("discovers held-out jobs separately and opens their read-only delivery pane", async () => {
+    const original=fetch.getMockImplementation();
+    fetch.mockImplementation((url,init)=>{
+      if(url.endsWith("/v1/bench/jobs")) return respond({...JOBS,heldout_jobs:[{name:"new-mister",title:"New greenhouse mister"}]});
+      if(url.endsWith("/v1/bench/heldout-jobs/new-mister/delivery")) return respond({name:"new-mister",title:"New greenhouse mister",brief_source:"projects/make-it-work/heldout/new-mister/brief.md",runs:[],unreadable_logs:0});
+      return original(url,init);
+    });
+    const user=userEvent.setup(); render(<Bench/>);
+    await user.click(await screen.findByText("New greenhouse mister",{selector:".wb-row-label"}));
+    const view=await screen.findByTestId("heldout-delivery-view");
+    expect(await within(view).findByText("No round log recorded in the available archive.")).toBeVisible();
+    expect(within(view).queryByRole("button",{name:"Ask AI"})).toBeNull();
+    await user.click(screen.getByTitle("Show or hide the Inspector panel"));
+    const inspector=screen.getByRole("complementary",{name:"Inspector"});
+    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector","open");
+    expect(within(inspector).getByText("Archived delivery evidence. No live job selected.")).toBeVisible();
+    await user.click(within(inspector).getByRole("button",{name:"Close inspector"}));
+    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector","closed");
+    expect(screen.getByTestId("bench")).toHaveAttribute("data-pane","view");
+    expect(screen.getByTitle("Show or hide the Inspector panel")).toHaveAttribute("aria-pressed","false");
+    expect(fetch.mock.calls.some(([url])=>url.includes("/v1/bench/jobs/new-mister") || url.includes("/v1/bench/agent/"))).toBe(false);
+    await user.click(within(view).getByRole("button",{name:"Back to client jobs"}));
+    expect(await screen.findByTestId("job-view")).toBeVisible();
+  });
+
   it("shows a brief-only machine job as not run rather than zero failures", async () => {
     const original=fetch.getMockImplementation();
     const unrun={name:"unrun",title:"Unrun arm",intro:"Brief",rounds:0,ok:null,failures:null,traces:false,verdict_suite:"unrecorded"};

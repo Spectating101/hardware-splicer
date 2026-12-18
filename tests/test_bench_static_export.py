@@ -20,7 +20,11 @@ def test_export_snapshot_writes_jobs_boards_tools_and_manifest(tmp_path: Path):
     assert (out / "tools.json").is_file()
     assert (out / "external_tools.json").is_file()
 
-    jobs = json.loads((out / "jobs.json").read_text(encoding="utf-8"))["jobs"]
+    listing = json.loads((out / "jobs.json").read_text(encoding="utf-8"))
+    assert {"tea-drying-cabinet", "rice-field-water-sampler"} <= {j["name"] for j in listing["heldout_jobs"]}
+    delivery = json.loads((out / "heldout-jobs/tea-drying-cabinet/delivery.json").read_text(encoding="utf-8"))
+    assert delivery["name"] == "tea-drying-cabinet" and delivery["runs"]
+    jobs = listing["jobs"]
     names = {j["name"] for j in jobs}
     assert {
         "electric-lift",
@@ -55,3 +59,27 @@ def test_export_snapshot_writes_jobs_boards_tools_and_manifest(tmp_path: Path):
     assert machine["models_included"] is False
     ai_st = json.loads((out / "ai_status.json").read_text(encoding="utf-8"))
     assert ai_st["mode"] == "static"
+
+
+
+def test_export_keeps_indexed_archive_error_records_and_healthy_jobs(tmp_path, monkeypatch):
+    out = tmp_path / "snapshot"
+    original = exp.bench_jobs.heldout_delivery
+
+    def unreadable(slug, root):
+        if slug == "tea-drying-cabinet":
+            raise PermissionError("private path not to be published")
+        return original(slug, root)
+
+    monkeypatch.setattr(exp.bench_jobs, "heldout_delivery", unreadable)
+    manifest = exp.export_snapshot(out, include_models=False)
+    listing = json.loads((out / "jobs.json").read_text(encoding="utf-8"))
+    records = {item["name"]: json.loads(
+        (out / "heldout-jobs" / item["name"] / "delivery.json").read_text(encoding="utf-8"))
+        for item in listing["heldout_jobs"]}
+    assert records["tea-drying-cabinet"] == {
+        "name": "tea-drying-cabinet",
+        "title": next(item["title"] for item in listing["heldout_jobs"] if item["name"] == "tea-drying-cabinet"),
+        "runs": [], "error": "Archived delivery record unavailable."}
+    assert records["rice-field-water-sampler"]["runs"]
+    assert manifest["jobs"] and (out / "meta.json").is_file()

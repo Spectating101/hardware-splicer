@@ -82,6 +82,19 @@ def _design_boards(root: Path) -> list[dict[str, Any]]:
     return boards
 
 
+def _export_heldout_deliveries(out: Path, repo: Path, job_listing: dict[str, Any]) -> None:
+    for item in job_listing.get("heldout_jobs", []):
+        slug = item["name"]
+        try:
+            delivery = bench_jobs.heldout_delivery(slug, repo)
+        except Exception:
+            # An optional archive must not block exporting the other jobs. Keep
+            # every indexed slug addressable, without exposing filesystem errors.
+            delivery = {"name": slug, "title": item["title"], "runs": [],
+                        "error": "Archived delivery record unavailable."}
+        _write_json(out / "heldout-jobs" / slug / "delivery.json", delivery)
+
+
 def export_snapshot(
     out_dir: Path | str,
     *,
@@ -144,6 +157,7 @@ def export_snapshot(
 
     # 3. Make-it-work client jobs (summaries, full details, traces, kit files, pricing audits)
     job_listing = bench_jobs.jobs(repo)
+    _export_heldout_deliveries(out, repo, job_listing)
     _write_json(out / "jobs.json", job_listing)
     peer_boms: dict[str, list[dict[str, Any]]] = {}
     job_details: dict[str, dict[str, Any]] = {}

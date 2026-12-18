@@ -80,6 +80,8 @@ export const modelUrl = () =>
 export const renderUrl = (name) =>
   isStaticSnapshot() ? `${SNAPSHOT_BASE}/renders/${encodeURIComponent(name)}.png` : `${API_BASE}/v1/bench/renders/${encodeURIComponent(name)}`;
 export const fetchJobs = (signal) => getJson("/v1/bench/jobs", "jobs.json", { signal });
+export const fetchHeldoutDelivery = (slug, signal) =>
+  getJson(`/v1/bench/heldout-jobs/${encodeURIComponent(slug)}/delivery`, `heldout-jobs/${encodeURIComponent(slug)}/delivery.json`, { signal });
 export const fetchJob = (name, signal) =>
   getJson(`/v1/bench/jobs/${encodeURIComponent(name)}`, `jobs/${encodeURIComponent(name)}.json`, { signal });
 export const fetchJobPricing = (name, signal) =>
