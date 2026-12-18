@@ -346,12 +346,16 @@ def judge_with(spec: str, env: dict | None = None) -> Callable[[Path | str], dic
         raise ValueError("no judge named")
 
     def judge(design: Path | str) -> dict:
-        out = {"items": 0, "objections": [], "usd": 0.0}
+        # "judges" keeps each judge's own count, so a record with no objections still says who reviewed it
+        # (a delivery view could not tell from the merged list, 18 Dec 2026). It reports; "objections" decides.
+        out = {"items": 0, "objections": [], "usd": 0.0, "judges": []}
         for name, ask, per_prompt in lanes:
             res = judge_design(design, ask, mates_per_prompt=per_prompt)
             out["items"] = max(out["items"], res["items"])
             out["usd"] += res["usd"]
             out["objections"] += [f"[{name}] {o}" if len(lanes) > 1 else o for o in res["objections"]]
+            out["judges"].append({"judge": name, "items": res["items"], "objections": len(res["objections"]),
+                                  "usd": res["usd"]})
         return out
     return judge
 
