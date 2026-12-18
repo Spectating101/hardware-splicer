@@ -72,3 +72,16 @@ def test_the_second_reader_left_every_first_read_miss_open() -> None:
             assert open_fields & set([want] if isinstance(want, str) else want), f"{job}: {miss} was not flagged"
             missed += 1
     assert missed == 8
+
+
+@pytest.mark.parametrize("item", BATCH, ids=IDS)
+def test_a_job_scaffolded_with_the_recorded_reading_leaves_no_limit_open(item, tmp_path) -> None:
+    def reader(text: str) -> dict:
+        reading = RECORDED[item["id"]]["reading"]
+        constraints, unreadable = request_reader.normalise(reading["facts"])  # HS's conversion as it is now
+        return {**reading, "constraints": constraints, "unreadable": unreadable}
+
+    res = ptj.scaffold_job(item["request"], tmp_path / item["id"], name=item["id"], verify_mutants=False, reader=reader)
+    second = res["request_reading"]
+    assert second["ran"] and second["adopted"] == [], "the patterns now read every limit, so nothing is taken on trust"
+    assert not set(second["open"]) & set(ptj._ADOPTABLE), second["open"]
