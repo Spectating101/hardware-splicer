@@ -124,7 +124,9 @@ def check_fits(donor_geometry, interfaces, *, timeout_s=120):
             cmd = [str(cad), "-m", "hardware_splicer.salvage_fit", "--native-batch", str(path), str(step), json.dumps(specs)]
             env = {**os.environ, "PYTHONPATH": str(_IMPORT_ROOT),
                    "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"}
-            run = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout_s, check=False)
+            # timeout_s is one gauge's budget, as it was when each gauge had its own process.
+            run = subprocess.run(cmd, env=env, capture_output=True, text=True,
+                                 timeout=timeout_s * len(specs), check=False)
             if run.returncode:
                 for idx, _ in validated:
                     results[idx] = _hold("native fit execution failed", diagnostic=run.stderr[-500:])
