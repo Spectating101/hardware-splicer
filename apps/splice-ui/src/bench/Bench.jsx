@@ -3,6 +3,7 @@ import "./bench.css";
 import { fetchAiStatus, fetchDesignBoards, fetchJobs, fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, isStaticSnapshot, runToolJob } from "./benchApi.js";
 import { AiCoEngineer } from "./AiCoEngineer.jsx";
 import { JobsView } from "./JobsView.jsx";
+import { HeldoutDeliveryView } from "./HeldoutDeliveryView.jsx";
 import { SpliceView } from "./SpliceView.jsx";
 import { OverviewView } from "./OverviewView.jsx";
 import { PreflightView } from "./PreflightView.jsx";
@@ -69,6 +70,8 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
   const [spine, setSpine] = useState(null);
   const [measures, setMeasures] = useState(null);
   const [jobs, setJobs] = useState(null);
+  const [heldoutJobs, setHeldoutJobs] = useState([]);
+  const [heldoutName, setHeldoutName] = useState(null);
   const [activeJob, setActiveJob] = useState(null);
   const [designBoards, setDesignBoards] = useState(null);
   const [selectedBoardName, setSelectedBoardName] = useState(null);
@@ -112,6 +115,16 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
       const [t, p, s, m, j, b, ai] = res;
       if (j.status === "fulfilled") {
         setJobs(j.value.jobs);
+        const archives = j.value.heldout_jobs ?? [];
+        setHeldoutJobs(archives);
+        const params = new URLSearchParams(window.location.search);
+        const archived = archives.find((row) => row.name === params.get("heldout"));
+        if (archived) {
+          setHeldoutName(archived.name);
+          setTab("jobs");
+          setSelection({kind:"heldout", id:archived.name});
+          setActiveJob(null);
+        }
         const requested = new URLSearchParams(window.location.search).get("job");
         const first = j.value.jobs.find((row) => row.name === requested)?.name ?? j.value.jobs[0]?.name ?? null;
         setJobName((n) => n ?? first);
@@ -161,7 +174,15 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
   const select = useCallback((next) => {
     setSelection(next);
     if (next?.kind === "job") {
+      setHeldoutName(null);
       setJobName(next.id);
+      setTab("jobs");
+      setPane("view");
+    } else if (next?.kind === "heldout") {
+      setHeldoutName(next.id);
+      setActiveJob(null);
+      setAiOpen(false);
+      setInspectorOpen(false);
       setTab("jobs");
       setPane("view");
     } else if (next?.kind === "board") {
@@ -174,7 +195,7 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
       setPane("inspector");
     }
   }, []);
-  const selectJob = useCallback((name) => { setJobName(name); setSelection({ kind: "job", id: name }); setTab("jobs"); setPane("view"); }, []);
+  const selectJob = useCallback((name) => { setHeldoutName(null); setJobName(name); setSelection({ kind: "job", id: name }); setTab("jobs"); setPane("view"); }, []);
   const selectBoard = useCallback((name) => {
     setSelectedBoardName(name);
     if (name) {
@@ -335,7 +356,7 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
 
       <div className="wb-body">
         <div className="wb-col wb-col-left">
-          <Explorer tools={tools} plugins={plugins} jobs={jobs} boards={designBoards} selection={selection}
+          <Explorer tools={tools} plugins={plugins} jobs={jobs} heldoutJobs={heldoutJobs} boards={designBoards} selection={selection}
             onSelect={select} engine={engine} mode={mode} />
         </div>
         <div className="wb-split is-v" role="separator" aria-orientation="vertical" aria-label="Resize explorer" tabIndex={0}
@@ -366,7 +387,9 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
                 />
               )}
               {tab === "splice" && <SpliceView engine={engine} tools={tools} onExecute={(name, args) => runWithArgs(name, args, false)} onOpenRun={(id) => { setActiveRunId(id); setTab("result"); setPane("view"); }} onOpenTool={openTool} onAskAi={openAi} onCreateProject={onCreateProject} />}
-              {tab === "jobs" && <JobsView name={jobName} jobs={jobs} onSelectJob={selectJob} mode={mode} onAskAi={openAi} onJobChange={setActiveJob} />}
+              {tab === "jobs" && (heldoutName
+                ? <HeldoutDeliveryView key={heldoutName} name={heldoutName} jobs={heldoutJobs} onSelectJob={(id)=>select({kind:"heldout",id})} onBack={jobName ? ()=>selectJob(jobName) : undefined} />
+                : <JobsView name={jobName} jobs={jobs} onSelectJob={selectJob} mode={mode} onAskAi={openAi} onJobChange={setActiveJob} />)}
               {tab === "preflight" && (
                 <PreflightView
                   mode={mode}

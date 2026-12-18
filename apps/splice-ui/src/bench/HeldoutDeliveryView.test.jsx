@@ -1,0 +1,86 @@
+import { render, screen, within, fireEvent } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { HeldoutDeliveryView } from "./HeldoutDeliveryView.jsx";
+import { fetchHeldoutDelivery } from "./benchApi.js";
+vi.mock("./benchApi.js", async (importOriginal) => ({
+  ...await importOriginal(), fetchHeldoutDelivery: vi.fn(),
+}));
+const jobs = [{name:"dryer",title:"Tea-drying cabinet"},{name:"sampler",title:"Water sampler"}];
+const results = {
+  name:"dryer", title:"Tea-drying cabinet", brief_source:"projects/make-it-work/heldout/dryer/brief.md",
+  runs:[{archive:"heldout-outside-20261218", log:"loop_log.sonnet.jsonl", source:"docs/status/generated/heldout-outside-20261218/dryer/loop_log.sonnet.jsonl", malformed_lines:1,
+    rounds:[
+      {line:1,round:1,ok:false,failure_count:2,suite:"older",scenarios:[
+        {name:"cold start",verdict:"FAIL",metrics:{air_c:[30,30.1],peak_w:46.9},recorded:"FAIL {'peak_w': 46.9}"},
+        {name:"hot start",verdict:null,metrics:null,recorded:null},
+        {name:"fan stalls",verdict:null,metrics:null,recorded:"program, fan stalls: did not run: simulator missing",not_run:true}],
+        measurements:{},failures:[{message:"enclosure.closed_dimensions_mm: missing",named_fields:["enclosure.closed_dimensions_mm"],current_brief_fields:[]},
+        {message:"enclosure: min wall 0.0 mm < 1.5 mm",named_fields:["enclosure"],current_brief_fields:["enclosure.min_wall_thickness_mm"]}],
+        judge:null,designer_statement:"I believe the cabinet is fixed."},
+      {line:3,round:2,ok:false,failure_count:1,suite:"older",scenarios:[
+        {name:"cold start",verdict:"pass",metrics:{peak_w:999},recorded:"pass {'peak_w': 999}"},
+        {name:"hot start",verdict:"pass",metrics:{heater_duty:0},recorded:"pass {'heater_duty': 0}"}],
+        measurements:{physics:{warm_up_min:38.9,shelf_air_ms:[0.32,0.32]}},
+        failures:[{message:"[gemini-neon] donor not justified",named_fields:[],current_brief_fields:[]}],
+        judge:{items:17,objections:[{message:"[gemini-neon] donor not justified",judge:"gemini-neon"}]},designer_statement:"Changed the heater."},
+      {line:4,round:3,ok:true,failure_count:0,suite:"older",scenarios:[
+        {name:"cold start",verdict:"pass",metrics:{peak_w:46.9},recorded:"pass {'peak_w': 46.9}"}],
+        measurements:{physics:{warm_up_min:38.9}},failures:[],judge:{items:17,objections:[]},designer_statement:"Done."}
+    ]}],
+  unreadable_logs:0
+};
+beforeEach(()=>{vi.resetAllMocks();fetchHeldoutDelivery.mockResolvedValue(results);});
+describe("held-out delivery evidence",()=>{
+  it("renders recorded scenario verdicts, historical failures and no inferred field values",async()=>{
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    expect(await screen.findByRole("heading",{name:"Design history"})).toBeInTheDocument();
+    const history=screen.getByRole("group",{name:"Choose recorded round"});
+    expect(within(history).getByRole("button",{name:/Round 3/})).toHaveAttribute("aria-pressed","true");
+    expect(screen.getByText("17 items reviewed · 0 recorded objections")).toBeVisible();
+    expect(screen.getByText(/Per-judge results not recorded/)).toBeVisible();
+    fireEvent.click(within(history).getByRole("button",{name:/Round 1/}));
+    const scenarios=screen.getByRole("list",{name:"Recorded firmware scenarios"});
+    expect(within(scenarios).getByText("FAIL")).toBeVisible();
+    expect(within(scenarios).getByText("Not recorded")).toBeVisible();
+    expect(within(scenarios).getByText("Did not run")).toBeVisible();
+    expect(within(scenarios).getByText("46.9 W")).toBeVisible();
+    expect(screen.getByText("enclosure.closed_dimensions_mm: missing")).toBeVisible();
+    expect(screen.getByText("enclosure.min_wall_thickness_mm")).toBeVisible();
+    expect(screen.getByText(/Current brief reference \(not historical\)/)).toBeVisible();
+    expect(screen.getByText("No judge result recorded in this round.")).toBeVisible();
+    expect(screen.getByText(/malformed log line/)).toBeVisible();
+    fireEvent.click(screen.getByText("Designer statement"));
+    expect(screen.getByText("I believe the cabinet is fixed.")).toBeVisible();
+    expect(screen.getByText(/designer's own statement, not a verified/)).toBeVisible();
+  });
+  it("does not calculate verdicts from measurements and identifies only recorded objections",async()=>{
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const history=await screen.findByRole("group",{name:"Choose recorded round"});
+    fireEvent.click(within(history).getByRole("button",{name:/Round 2/}));
+    const scenarios=screen.getByRole("list",{name:"Recorded firmware scenarios"});
+    expect(within(scenarios).getAllByText("pass")).toHaveLength(2);
+    expect(within(scenarios).getByText("999 W")).toBeVisible();
+    expect(screen.getByText("Warm-up (reported only)")).toBeVisible();
+    expect(screen.getByText("38.9 min")).toBeVisible();
+    expect(screen.getByText("0.32, 0.32 m/s")).toBeVisible();
+    expect(within(screen.getByRole("region",{name:"Independent salvage review"})).getByText("gemini-neon")).toBeVisible();
+    expect(screen.queryByRole("button",{name:/approve|accept|build|run|assess|propose/i})).toBeNull();
+  });
+  it("reports a malformed-only log without inferring a pass or a failure count",async()=>{
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[],malformed_lines:2}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    expect(await screen.findByText("No readable round records in this archive.")).toBeVisible();
+    expect(screen.getByText(/2 malformed log line/)).toBeVisible();
+    expect(screen.queryByText("0 failures")).toBeNull();
+    expect(screen.queryByText("pass",{exact:true})).toBeNull();
+  });
+  it("selects a different job only by explicit navigation and reports unavailable archives",async()=>{
+    const select=vi.fn();
+    fetchHeldoutDelivery.mockRejectedValueOnce(new Error("not found"));
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={select}/>);
+    expect(await screen.findByRole("alert")).toHaveTextContent("not found");
+    fireEvent.change(screen.getByLabelText("Held-out job"),{target:{value:"sampler"}});
+    expect(select).toHaveBeenCalledWith("sampler");
+    expect(fetchHeldoutDelivery).toHaveBeenCalledTimes(1);
+  });
+});
