@@ -1,0 +1,232 @@
+{
+  "schema": "hardware_splicer.prompt_to_job.v1",
+  "prompt": "I run a small tea workshop in Nantou and need a compact drying cabinet for small batches of rolled tea leaves after washing our trays. Please build something that holds two removable mesh shelves and keeps warm air moving evenly; it does not need automatic humidity control. It should run from 12 V DC, use no more than 60 W, fit within 400 × 350 × 500 mm, and weigh under 8,000 g so I can move it between benches. Our workshop is usually 28 C. I can spend up to NT$8,000, and I have an old server fan you can salvage if useful.",
+  "slug": "i-run-a-small-tea-workshop-in-nantou-and-n",
+  "domains": [
+    "power_battery",
+    "thermal",
+    "mcad_enclosure"
+  ],
+  "constraints": {
+    "budget_ntd": {
+      "value": 8000.0,
+      "source": "prompt"
+    },
+    "rail_v": {
+      "value": 12.0,
+      "source": "prompt"
+    },
+    "load_a": {
+      "value": 5.0,
+      "source": "derived"
+    },
+    "load_w": {
+      "value": 60.0,
+      "source": "prompt"
+    },
+    "max_load_w": {
+      "value": 60.0,
+      "source": "prompt"
+    },
+    "max_dims_mm": {
+      "value": [
+        500.0,
+        400.0,
+        350.0
+      ],
+      "source": "prompt"
+    },
+    "max_mass_g": {
+      "value": 8000.0,
+      "source": "prompt"
+    },
+    "ambient_c": {
+      "value": 28.0,
+      "source": "prompt"
+    },
+    "max_temp_c": {
+      "value": 85.0,
+      "source": "default"
+    }
+  },
+  "salvage_needs": [
+    "cooling_blower",
+    "linux_host",
+    "high_current_dc_12v"
+  ],
+  "salvage_donors": [
+    {
+      "device": "server-rack-fans",
+      "name": "Pulled 12 V 4-pin PWM server / rackmount fans (Delta / SanAce / Nidec 80-120 mm)",
+      "covers": [
+        "cooling_blower"
+      ],
+      "provides": [
+        {
+          "key": "cooling_blower",
+          "kind": "fan",
+          "params": {
+            "v_nom": [
+              12,
+              12
+            ],
+            "i_draw_a": [
+              1.0,
+              4.0
+            ],
+            "airflow_cfm": [
+              60,
+              252.85
+            ]
+          },
+          "basis": "https://www.delta-fan.com/media/catalog/product/pdf/p/f/pfc1212de-f00.pdf"
+        }
+      ],
+      "hazards": [
+        "high-RPM server fans can draw 1-3 A and bite fingers: always fit wire finger guards"
+      ],
+      "first_tests": [
+        "[FT-SRVFAN-SPIN] spin on bench 12 V current-limited supply and verify PWM speed control + tach pulse"
+      ],
+      "skip_if": [
+        "crunching ball bearings or melted hub"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": {
+        "ntd": [
+          80,
+          250
+        ],
+        "where": "Shopee",
+        "date": "2026-12-15",
+        "note": "surplus Delta 120 mm PWM server fans commonly NT$80-250 each"
+      },
+      "search_tw": [
+        "伺服器風扇 12V PWM",
+        "台達 暴力扇 二手"
+      ]
+    },
+    {
+      "device": "server-psu-12v",
+      "name": "Retired 12 V high-current enterprise server power supply (Delta / HP / Dell 500-750 W hot-swap brick)",
+      "covers": [
+        "high_current_dc_12v"
+      ],
+      "provides": [
+        {
+          "key": "psu_12v",
+          "kind": "psu",
+          "params": {
+            "v_out": [
+              12,
+              12
+            ],
+            "i_out_a": [
+              50,
+              62
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "50 A+ 12 V output can weld tools and start fires on a short: fuse every branch",
+        "high-voltage primary capacitors inside the sealed shell stay charged after unplugging: do not open"
+      ],
+      "first_tests": [
+        "[FT-SRVPSU-PSON] identify PS_ON / PSON_KILL enable pins from server pinout",
+        "[FT-SRVPSU-LOAD] confirm 12.0-12.3 V at no-load and under a 5-10 A load",
+        "[FT-SRVPSU-FAN] verify cooling fan spins freely without bearing rattle"
+      ],
+      "skip_if": [
+        "burning smell or tripped breaker on mains plug-in",
+        "proprietary voltage above 12 V only (e.g., 48 V telecom brick unless intended)"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": {
+        "ntd": [
+          300,
+          650
+        ],
+        "where": "Ruten",
+        "date": "2026-12-15",
+        "note": "750 W server PSU surplus pulls commonly listed NT$300-650 on Ruten/Shopee"
+      },
+      "search_tw": [
+        "伺服器電源 12V 二手",
+        "HP 伺服器電源 改裝",
+        "台達 伺服器電源"
+      ]
+    },
+    {
+      "device": "office-minipc-optiplex",
+      "name": "Retired corporate small-form-factor / mini PC (Dell OptiPlex / Lenovo Tiny / HP EliteDesk, no OS drive)",
+      "covers": [
+        "linux_host"
+      ],
+      "provides": [
+        {
+          "key": "linux_host",
+          "kind": "compute",
+          "params": {
+            "cores": [
+              2,
+              4
+            ],
+            "p_in_w": [
+              35,
+              65
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "inspect CMOS coin cell and fan dust buildup before running unattended 24/7"
+      ],
+      "first_tests": [
+        "[FT-MINIPC-BOOT] boots Linux from USB",
+        "[FT-MINIPC-THERM] sustains full CPU load below thermal throttle with clean fan exhaust"
+      ],
+      "skip_if": [
+        "missing proprietary power brick when cost exceeds host",
+        "liquid corrosion or swollen motherboard capacitors"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": {
+        "ntd": [
+          1800,
+          3500
+        ],
+        "where": "Ruten",
+        "date": "2026-12-15",
+        "note": "retired office i5/i7 SFF/Tiny boxes without SSD frequently listed NT$1,800-3,500"
+      },
+      "search_tw": [
+        "二手 迷你主機 OptiPlex",
+        "二手 商業電腦 主機",
+        "準系統 二手"
+      ]
+    }
+  ],
+  "checks": [
+    "BOM sourcing (maker, part_number, price, URL) & salvage-first rationale",
+    "Strict BOM budget ceiling",
+    "ngspice power-path regulation (+/-5% rail tolerance) + SPICE fidelity classification",
+    "Thermal envelope < 85.0 C at 28.0 C ambient",
+    "Enclosure dimensions, >= 1.5 mm print wall, mass ceiling, and step_fit 0-overlap / 0-loose check"
+  ],
+  "recommended_tools": [
+    "hs_junk_lookup",
+    "hs_bom_check",
+    "hs_price_parts",
+    "hs_identify_part",
+    "hs_buildability_gate",
+    "hs_step_fit",
+    "hs_energy_budget"
+  ],
+  "title": "I run a small tea workshop in Nantou and need a compact drying cabinet for s"
+}

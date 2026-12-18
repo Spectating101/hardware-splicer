@@ -15,7 +15,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Mapping
 
 from . import salvage_fit
 
@@ -283,21 +283,41 @@ def judge_design(design_dir: Path | str, ask: Ask, *, necessity: bool = True, ma
 GEMINI_MAX_PROMPT_CHARS = 40_000  # the 47.5K calibration prompt came back answered for under half its items
 
 
+def argon_python(run_env: Mapping[str, str] | None = None) -> str:
+    """The interpreter to run argon.py with: an absolute $HARDWARE_SPLICER_ARGON_PYTHON, else the base interpreter
+    behind this venv, else /usr/bin/python3, else this one."""
+    named = (run_env if run_env is not None else os.environ).get("HARDWARE_SPLICER_ARGON_PYTHON")
+    if named:
+        if not (os.path.isabs(named) and os.access(named, os.X_OK)):
+            raise ValueError("HARDWARE_SPLICER_ARGON_PYTHON must be an absolute path to an executable")
+        return named
+    for cand in (Path(sys.base_prefix) / "bin" / "python3", Path("/usr/bin/python3")):
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return str(cand)
+    return sys.executable
+
+
 def gemini_ask(model: str = "neon", account: str = "", thinking: str = "high", timeout_s: int = 1200,
                argon: str | None = None, env: dict | None = None) -> Ask:
     """Ask Gemini through the Gemini web app (argon.py, free web quota). ``argon`` is the path to argon.py
-    (default $HARDWARE_SPLICER_ARGON, else $HOME/.local/share/argon/argon.py, both read from ``env`` when given). A prompt over
+    (default $HARDWARE_SPLICER_ARGON, else $HOME/.local/share/argon/argon.py, both read from ``env`` when given), run by
+    $HARDWARE_SPLICER_ARGON_PYTHON or the python3 on PATH. A prompt over
     GEMINI_MAX_PROMPT_CHARS is refused rather than sent, since a cut prompt leaves items without a verdict."""
     # Resolved from the environment the call will run in, not this process's own.
     run_env = env if env is not None else os.environ
     home = run_env.get("HOME") or str(Path.home())
     path = argon or run_env.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
+    # argon needs Playwright, which lives in the system Python's user site, not in HS's venv (a venv never sees the user
+    # site). Run it with $HARDWARE_SPLICER_ARGON_PYTHON (an absolute path to an executable), else the interpreter this
+    # venv was made from. No PATH lookup: an activated venv puts its own python3 first, and PATH can hold "." (Gemini's
+    # review, 18 Dec 2026).
+    python = argon_python(run_env)
 
     def ask(prompt: str) -> dict:
         if len(prompt) > GEMINI_MAX_PROMPT_CHARS:
             raise RuntimeError(f"prompt of {len(prompt)} characters is over the Gemini limit of "
                                f"{GEMINI_MAX_PROMPT_CHARS}; send fewer mates per prompt")
-        cmd = [sys.executable, path, "--model", model, "--thinking", thinking, "--timeout", str(timeout_s), "-q"]
+        cmd = [python, path, "--model", model, "--thinking", thinking, "--timeout", str(timeout_s), "-q"]
         if account:
             cmd += ["--account", account]
         proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 600,

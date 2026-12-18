@@ -1,0 +1,64 @@
+{
+  "name": "three-bottle-ditch-sampler",
+  "price_basis": "Bought-part prices are unverified estimates except where noted; the URLs are marketplace searches, not quotes. Confirm before ordering.",
+  "not_used_from_owner": "The owner's 12 V bilge pump is not used: a boat bilge pump draws 2-5 A (24-60 W), over the 15 W limit before any valve is powered.",
+  "bom": [
+    {"part_number": "AQPUMP-12V-SUB", "maker": "Unbranded aquarium/fountain pump maker (record the label at pickup)", "description": "Salvaged 12 V submersible pump, 0.4-0.65 A, shut-off head at least 3.5 m, sits in the ditch", "qty": 1, "origin": "salvaged", "donor": "aquarium-fountain-pump", "provides": "pump", "requires": {"v_nom": 12, "i_draw_a": 0.65}, "select": {"v_nom": [12, 12], "i_draw_a": [0.4, 0.65]}, "unit_price_ntd": 150, "source": "donor:aquarium-fountain-pump"},
+    {"part_number": "INR18650-35E", "maker": "Samsung SDI", "description": "18650 cell, 3350 mAh min, 3.6 V; 4S2P pack", "qty": 8, "unit_price_ntd": 135, "source": "https://www.ruten.com.tw/find/?q=INR18650-35E", "why_not_salvaged": "Needs about 88 Wh usable of known health. Catalogued laptop cells are worst-case 1.5 Ah, and robot-vacuum packs reach at most 75 Wh, both too little for 6 h."},
+    {"part_number": "HX-4S-F30A", "maker": "HX (Shenzhen BMS module)", "description": "4S Li-ion protection board with balance", "qty": 1, "why_not_salvaged": "Catalogued donors give whole packs or cells, not a standalone 4S protection board with known trip limits. A donor pack's board is matched to its own cells.","unit_price_ntd": 80, "source": "https://www.ruten.com.tw/find/?q=4S+BMS+18650"},
+    {"part_number": "BH-18650-4S2P", "maker": "Keystone-style holder, generic", "description": "Holders for 8 cells with leads", "qty": 1, "why_not_salvaged": "No catalogued donor provides an 8-cell 18650 holder; donor packs are welded assemblies.","unit_price_ntd": 60, "source": "https://www.ruten.com.tw/find/?q=18650+holder"},
+    {"part_number": "XL4015-BUCK-MOD", "maker": "XLSEMI (XL4015 module)", "description": "Buck regulator set to 12.0 V, 5 A rating", "qty": 1, "unit_price_ntd": 60, "source": "https://www.ruten.com.tw/find/?q=XL4015", "why_not_salvaged": "No catalogued donor provides a 16.8 V to 12 V DC-DC regulator."},
+    {"part_number": "UNO-R3-ATMEGA328P", "maker": "Arduino (Uno R3 compatible)", "description": "Controller, powered at VIN from the 12 V rail", "qty": 1, "unit_price_ntd": 200, "source": "https://www.ruten.com.tw/find/?q=Arduino+UNO+R3"},
+    {"part_number": "DC12V-1/4-NC-QC", "maker": "DIGITEN", "description": "12 V normally-closed plastic solenoid valve, about 4.8 W; must open at zero pressure difference (bench check B3)", "qty": 3, "unit_price_ntd": 180, "source": "https://www.ruten.com.tw/find/?q=12V+solenoid+valve+1%2F4"},
+    {"part_number": "XKC-Y25-T12V", "maker": "XKC (Shenzhen Xingkechuang)", "description": "Non-contact liquid level switch on the bottle wall, output high when liquid is present, powered from 5 V", "qty": 3, "unit_price_ntd": 110, "source": "https://www.ruten.com.tw/find/?q=XKC-Y25"},
+    {"part_number": "IRLZ44NPBF", "maker": "Infineon", "description": "Logic-level MOSFET: pump and 3 valves (LCSC C38774, US$0.90 at JLCPCB list)", "qty": 4, "unit_price_ntd": 30, "source": "https://www.lcsc.com/product-detail/C38774.html"},
+    {"part_number": "1N5819", "maker": "Onsemi or equivalent", "description": "Flyback diode across each valve and the pump", "qty": 4, "why_not_salvaged": "The catalogued pump donors give a pump, not diodes of a known rating.","unit_price_ntd": 5, "source": "https://www.lcsc.com/product-detail/C437199.html"},
+    {"part_number": "SHUNT-1R-2W", "maker": "Yageo", "description": "1 ohm 1% 2 W pump current sense resistor, plus gate, pull-down and filter resistors and a 10 uF capacitor", "qty": 1, "why_not_salvaged": "The catalogued pump donors give a pump, not a 1 ohm 1% sense resistor of known value and power rating.","unit_price_ntd": 30, "source": "https://www.ruten.com.tw/find/?q=1R+2W+1%25"},
+    {"part_number": "FUSE-3A-INLINE", "maker": "Littelfuse", "description": "3 A blade fuse and holder at the battery positive", "qty": 1, "why_not_salvaged": "Safety part: it needs a new fuse of known rating, and no catalogued battery donor provides one.","unit_price_ntd": 30, "source": "https://www.ruten.com.tw/find/?q=3A+fuse+holder"},
+    {"part_number": "SW-PB-IP67", "maker": "Onpow or equivalent", "description": "Waterproof power switch and momentary start button", "qty": 1, "unit_price_ntd": 50, "source": "https://www.ruten.com.tw/find/?q=IP67+push+button+switch"},
+    {"part_number": "HOSE-6x9-3.5M", "maker": "Nan Ya (PVC hose)", "description": "6 mm ID, 9 mm OD hose, 3.5 m run plus manifold tees, clamps and bottle outlets", "qty": 1, "unit_price_ntd": 80, "source": "https://www.ruten.com.tw/find/?q=PVC+6x9+hose"},
+    {"part_number": "PP-BOX-248x198x178", "maker": "KEYWAY", "description": "Lidded PP box no larger than 248 x 198 x 178 mm outside, wall at least 1.5 mm, about 360 g; measure before buying", "qty": 1, "unit_price_ntd": 300, "source": "https://www.ruten.com.tw/find/?q=KEYWAY+PP+box"},
+    {"part_number": "PP-BOTTLE-250ML", "maker": "Kartell or equivalent", "description": "250 mL PP bottle, about 62 mm diameter and 135 mm high, labelled 1, 2, 3", "qty": 3, "unit_price_ntd": 20, "source": "https://www.ruten.com.tw/find/?q=250ml+PP+bottle"},
+    {"part_number": "CHG-16V8-1A", "maker": "Mean Well or equivalent", "description": "16.8 V 1 A CC/CV Li-ion charger", "qty": 1, "unit_price_ntd": 180, "source": "https://www.ruten.com.tw/find/?q=16.8V+1A+charger", "why_not_salvaged": "Catalogued chargers and adapters are 5 V, 19-20 V or 42 V; none charges a 4S Li-ion pack."},
+    {"part_number": "WIRE-KIT", "maker": "Generic", "description": "3.5 m two-core 0.5 mm2 outdoor pump cable, waterproof splice, internal wire and connectors", "qty": 1, "unit_price_ntd": 100, "source": "https://www.ruten.com.tw/find/?q=2x0.5+cable"},
+    {"part_number": "PERFBOARD-5x7", "maker": "Generic", "description": "Prototype board", "qty": 1, "unit_price_ntd": 30, "source": "https://www.ruten.com.tw/find/?q=5x7+perfboard"}
+  ],
+  "function": {
+    "pump": {"part_number": "AQPUMP-12V-SUB", "shutoff_head_m": 4.0, "free_flow_lpm": 5.0, "amps_at_12v": 0.65},
+    "hose": {"id_mm": 6, "length_m": 3.5},
+    "valves": {"part_number": "DC12V-1/4-NC-QC", "k_loss": 40, "watts_each": 4.8},
+    "full_probe_ml": 248
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/sampler/sampler.ino",
+    "pins": {
+      "pump": "D9",
+      "valves": ["D4", "D5", "D6"],
+      "full": ["D10", "D11", "D12"],
+      "start": "D2",
+      "pump_i": "A0"
+    }
+  },
+  "current_sense": {"part_number": "SHUNT-1R-2W", "mv_per_a": 1000},
+  "power_budget": {
+    "usable_energy_wh": 88,
+    "boost_efficiency": 0.92,
+    "sustained_load_w": 13.4,
+    "notes": "Pump 7.8 W + one valve 4.8 W + Uno and sensors about 0.8 W (estimate) = 13.4 W. 8 x 3.6 V x 3.35 Ah = 96 Wh nominal, 88 Wh taken as usable. boost_efficiency is the buck regulator efficiency. Computed runtime 6.04 h of continuous pumping with a new pack, almost no margin; an aged pack will give less."
+  },
+  "thermal": {
+    "ambient_c": 36,
+    "sustained_power_w": 13.4,
+    "effective_r_th_ja_k_per_w": 1.5,
+    "notes": "Estimated, not measured. Keep the box shaded: Li-ion cells should not discharge above 60 C."
+  },
+  "enclosure": {
+    "closed_dimensions_mm": {"w": 248, "d": 198, "h": 178},
+    "min_wall_thickness_mm": 1.6,
+    "total_mass_g": 1995,
+    "mass_breakdown_g": {"cells": 400, "holder_and_bms": 40, "regulator": 20, "controller_board_and_parts": 110, "divider_and_shelves": 45,"valves": 300, "level_sensors": 75, "box": 360, "bottles_empty": 105, "hose": 140, "pump": 150, "pump_cable": 110, "switch_fuse_wiring": 100, "tees_and_fittings": 40},
+    "mass_notes": "Estimate with bottles empty; three full bottles add about 750 g. Margin to 2000 g is only 5 g, which is inside the error of the estimate: weigh parts before final assembly."
+  }
+}

@@ -444,7 +444,11 @@ def _line_heads(line: dict[str, Any]) -> list[str]:
     text = re.sub(r"^\s*\([^)]*\)\s*", "", text)  # "(New) 120 mm fan"
     text = re.sub(r"^\s*[A-Za-z][A-Za-z ]{0,24}:\s+", "", text)  # "Power: Mean Well PSU"
     text = re.sub(r"\bAC[ -]?to[ -]?DC\b", "AC-DC", text, flags=re.I)
-    head = re.split(r"[(:;,]| - | for | on the | feeding | to | with | including ", text, maxsplit=1)[0]
+    # Where a part sits is not what it is: "diode across the pump", "fuse at the battery" (18 Dec 2026). Short
+    # place words need a determiner after them, so "4 in fan", "12 V at 5 A power supply" and "Plug in PSU" keep
+    # their part.
+    head = re.split(r"[(:;,]| - | for | on the | feeding | to | with | including | across | near | between | beside "
+                    r"| (?:in|at|on|from|into|inside) (?:the|a|an|each|both|its|their|this|that) ", text, maxsplit=1)[0]
     heads = [" ".join(seg.split()[:20]) for seg in re.split(r"\s[+&/]\s|\s+and\s+", head) if seg.strip()]
     number = str(line.get("part_number") or "")
     if number.strip():

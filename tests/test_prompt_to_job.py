@@ -74,14 +74,14 @@ elif turn == 2:
         "project": "sensor-node",
         "bom": [
             {"item": "MCU", "maker": "RPi", "part_number": "RP2040-ZERO", "qty": 1, "unit_usd": 8.0, "unit_price_ntd": 256, "origin": "new", "mass_g": 15.0, "source": "https://jlcpcb.com/parts"},
-            {"item": "Cell", "maker": "Salvage", "part_number": "18650-CELL", "qty": 1, "unit_usd": 0.0, "unit_price_ntd": 0, "origin": "salvaged", "mass_g": 45.0, "source": "donor:old power bank"},
+            {"item": "Cell", "maker": "Salvage", "part_number": "18650-CELL", "qty": 1, "unit_usd": 0.0, "unit_price_ntd": 0, "origin": "salvaged", "donor": "power-bank", "provides": "battery_cells", "requires": {"v_nom": 3.6, "capacity_ah": 2.0}, "mass_g": 45.0, "source": "donor:power-bank"},
         ],
         "power_budget": {"usable_energy_wh": 14.0, "boost_efficiency": 0.92, "sustained_load_w": 5.0},
         "enclosure": {"closed_dimensions_mm": {"w": 90, "d": 55, "h": 22}, "min_wall_thickness_mm": 1.8, "total_mass_g": 120.0},
     }
     pathlib.Path("design/machine.json").write_text(json.dumps(mj))
     pathlib.Path("design/assembly.md").write_text("# Assembly\n1. Wire cell.\n")
-    pathlib.Path("design/test_procedure.md").write_text("# Test\n1. Measure 5V.\n")
+    pathlib.Path("design/test_procedure.md").write_text("# Test\n1. Measure 5V.\n2. [FT-POWERBANK-CELLS] cell voltages.\n3. [FT-POWERBANK-5V] board charges and gives 5 V.\n")
     pathlib.Path("design/mechanical").mkdir(parents=True, exist_ok=True)
     import os, subprocess
     cad_py = os.environ.get("HARDWARE_SPLICER_CAD_PYTHON") or "/home/phyrexian/.local/share/hardware-splicer/tools/cad-venv/bin/python"
@@ -254,3 +254,154 @@ def test_mutation_trials_use_one_seed_and_independent_copies(tmp_path, monkeypat
     assert result["ok"] and result["caught"] == result["total"] == 4
     assert seen == ["ref", "empty_design", "unsourced_bom_price",
                     "no_salvage_or_rationale", "missing_salvage_geometry"]
+
+
+# Written by ChatGPT (gpt-6-luna) on 18 Dec 2026 as an outside test request; kept verbatim.
+SAMPLER_PROMPT = (
+    "I help a small rice farm near Tainan check irrigation water at several field ditches, and I want a portable "
+    "sampler that fills three labeled 250 mL bottles in sequence without someone holding a hose. Please make it run "
+    "from a 12 V battery for at least 6 hours, stay below 15 W while operating, fit in a 250 × 200 × 180 mm case, and "
+    "weigh less than 2,000 g including the battery. It will be used outdoors at about 36 C. My budget is NT$3,500; I "
+    "have an old 12 V bilge pump, but it may be too large."
+)
+
+
+def test_a_client_prompt_is_read_with_thousands_separators_and_without_mistaking_nt_dollars():
+    c = ptj.scope_prompt(SAMPLER_PROMPT)["constraints"]
+    assert c["max_mass_g"]["value"] == 2000.0  # was 0: "2,000 g" matched as "000 g"
+    assert c["budget_ntd"]["value"] == 3500.0 and "budget_usd" not in c  # "NT$3,500" was also read as US$3,500
+    assert c["max_load_w"]["value"] == 15.0 and c["load_a"] == {"value": 1.25, "source": "derived"}
+    assert c["max_dims_mm"]["value"] == [250.0, 200.0, 180.0] and c["min_runtime_h"]["value"] == 6.0
+    heavy = ptj.scope_prompt("A 24 V cart under 3.5 kg, at most 1,200 W, budget US$1,250.")["constraints"]
+    assert heavy["max_mass_g"]["value"] == 3500.0 and heavy["max_load_w"]["value"] == 1200.0
+    assert heavy["budget_usd"]["value"] == 1250.0
+
+
+def test_named_size_or_mass_is_checked_whatever_the_thing_is_called():
+    s = ptj.scope_prompt("A tea drying cabinet on 12 V DC, within 400 × 350 × 500 mm and under 8,000 g.")
+    assert "mcad_enclosure" in s["domains"] and s["constraints"]["max_mass_g"]["value"] == 8000.0
+
+
+def test_a_generated_suite_holds_the_design_to_the_clients_power_ceiling(tmp_path: Path):
+    job = tmp_path / "sampler"
+    assert ptj.scaffold_job(SAMPLER_PROMPT, job, verify_mutants=False)["ok"] is True
+    spec = json.loads((job / "job_spec.json").read_text())
+    design = job / "design"
+    ptj._write_reference_candidate(design, spec)
+    rc, out = ptj._run_acc(job / "acceptance.py", design)
+    assert rc == 0 and out["ok"], out.get("failures")
+    mj = json.loads((design / "machine.json").read_text())
+    for declared in (20.0, 0):
+        mj["power_budget"]["sustained_load_w"] = declared
+        (design / "machine.json").write_text(json.dumps(mj))
+        rc, out = ptj._run_acc(job / "acceptance.py", design)
+        assert rc != 0 and any("15 W limit" in f for f in out["failures"]), (declared, out["failures"])
+
+
+def test_a_client_cap_wins_over_other_figures_in_the_prompt():
+    # Cases from Gemini's review of a294e4a3 (18 Dec 2026).
+    def c(text):
+        return ptj.scope_prompt(text)["constraints"]
+    assert c("A 12 V box using no more than 60 w.")["max_load_w"]["value"] == 60.0
+    donor = c("Reuse a 750 W PSU but draw max 60 W at 12 V.")
+    assert donor["load_w"]["value"] == 60.0 and donor["max_load_w"]["value"] == 60.0
+    assert c("Holds a 500 g tea load, weighs under 2 kg total.")["max_mass_g"]["value"] == 2000.0
+    for text in ("Budget NT$ 8,000 for a 12 V fan.", "Budget NT $8,000 for a 12 V fan."):
+        got = c(text)
+        assert got["budget_ntd"]["value"] == 8000.0 and "budget_usd" not in got
+    assert c("Runs off a 24 V DC adapter limited to 1.5 A.")["max_load_w"]["value"] == 36.0
+
+
+def test_a_generated_suite_refuses_a_free_part_from_a_donor_hs_does_not_know(tmp_path: Path):
+    job = tmp_path / "node"
+    assert ptj.scaffold_job(SAMPLER_PROMPT, job, verify_mutants=False)["ok"] is True
+    spec = json.loads((job / "job_spec.json").read_text())
+    design = job / "design"
+    ptj._write_reference_candidate(design, spec)
+    assert ptj._run_acc(job / "acceptance.py", design)[1]["ok"]
+    mj = json.loads((design / "machine.json").read_text())
+    mj["bom"].append({"item": "Pump", "maker": "salvaged", "part_number": "FREE-PUMP", "qty": 1, "unit_price_ntd": 0,
+                      "origin": "salvaged", "source": "donor:my uncle's garage"})
+    (design / "machine.json").write_text(json.dumps(mj))
+    rc, out = ptj._run_acc(job / "acceptance.py", design)
+    assert rc != 0 and any("unknown or disallowed salvage donor" in f for f in out["failures"]), out["failures"]
+    mj["bom"][-1].update(donor="aquarium-fountain-pump", provides="pump", requires={"v_nom": 12, "i_draw_a": 0.5},
+                         source="donor:aquarium-fountain-pump")
+    (design / "machine.json").write_text(json.dumps(mj))
+    rc, out = ptj._run_acc(job / "acceptance.py", design)
+    assert any("FT-AQPUMP" in f for f in out["failures"]), out["failures"]   # its first tests are not in the procedure
+    mj["bom"][-1]["unit_price_ntd"] = -500
+    (design / "machine.json").write_text(json.dumps(mj))
+    assert any("negative price" in f for f in ptj._run_acc(job / "acceptance.py", design)[1]["failures"])
+
+
+def test_a_generated_suite_names_the_enclosure_fields_it_reads(tmp_path: Path):
+    # 18 Dec 2026: a held-out designer, told only "min wall 0.0 mm < 1.5 mm", wrote the wall under 15 guessed keys.
+    job = tmp_path / "dryer"
+    assert ptj.scaffold_job("A tea drying cabinet, 12 V, no more than 60 W, inside 500 x 400 x 350 mm, under 8,000 g, "
+                            "budget NT$8,000.", job, verify_mutants=False)["ok"] is True
+    brief = (job / "brief.md").read_text()
+    assert all(k in brief for k in ("closed_dimensions_mm", "min_wall_thickness_mm", "total_mass_g"))
+    design = tmp_path / "bare-design"
+    design.mkdir()
+    (design / "machine.json").write_text(json.dumps({"enclosure": {"min_wall": 3}}))
+    _, out = ptj._run_acc(job / "acceptance.py", design)
+    named = [f for f in out["failures"] if f.startswith("enclosure.")]
+    assert {f.split(":")[0] for f in named} == {"enclosure.closed_dimensions_mm", "enclosure.min_wall_thickness_mm",
+                                                "enclosure.total_mass_g"}, out["failures"]
+
+
+def test_a_generated_suite_names_the_field_a_shop_link_goes_in(tmp_path: Path):
+    # 18 Dec 2026: a held-out designer put every shop link in `url` and `source_url` and was told only
+    # "missing source URL" for four rounds; the check reads `source`.
+    job = tmp_path / "sampler"
+    assert ptj.scaffold_job("A field water sampler, 12 V, no more than 15 W, under 4,000 g, budget NT$6,000.", job,
+                            verify_mutants=False)["ok"] is True
+    assert "in `source` a shop URL" in (job / "brief.md").read_text()
+    design = tmp_path / "bare-design"
+    design.mkdir()
+    (design / "machine.json").write_text(json.dumps({"bom": [
+        {"maker": "QR", "part_number": "QR30E-12V", "qty": 1, "unit_price_ntd": 200, "origin": "bought",
+         "url": "https://example.com/pump"},
+        {"maker": "AirTAC", "part_number": "2V025-08", "qty": 3, "unit_price_ntd": 200, "origin": "bought",
+         "source": "https://example.com/valve"}]}))
+    _, out = ptj._run_acc(job / "acceptance.py", design)
+    assert any("QR30E-12V" in f and "`source`" in f for f in out["failures"]), out["failures"]
+
+
+def test_client_ceilings_are_read_by_unit_case_and_the_tightest_one_counts():
+    # Gemini's review of the held-out parsing, 18 Dec 2026.
+    def caps(text):
+        c = ptj.scope_prompt(text)["constraints"]
+        return {k: c[k]["value"] for k in ("max_load_w", "load_a", "max_mass_g", "budget_usd") if k in c}
+    assert caps("Used at most 5 a day, 12 V supply limited to 1 A")["max_load_w"] == 12.0  # "5 a" is not 5 A
+    assert caps("Reuse a laptop brick rated up to 65 W; system must draw no more than 15 W")["max_load_w"] == 15.0
+    assert caps("Shelf holds up to 5 kg; device under 800 g")["max_mass_g"] == 800.0
+    assert caps("Heater controller, 24 V, no more than 1.5 kW")["max_load_w"] == 1500.0
+    assert caps("24 V board limited to 500 mA")["max_load_w"] == 12.0
+    assert "max_mass_g" not in caps("5G modem power board, 12 V")
+    for text in ("12 V pump controller, <= 15 W", "15 W max, 12 V", "12 V, max: 15 W",
+                 "Enclosure max 120 w x 80 d x 40 h mm, 12 V load no more than 15 W"):
+        assert caps(text)["max_load_w"] == 15.0, text
+    assert "budget_usd" not in caps("Prices in US$, under 100")  # a bare comma once crashed float("")
+
+
+def test_a_stated_power_ceiling_is_enforced_on_any_machine_and_needs_a_sustained_figure(tmp_path: Path):
+    job = tmp_path / "extractor"
+    scope = ptj.scope_prompt("A fume extractor enclosure with a quiet fan, no more than 15 W, under 800 g.")
+    assert "power_battery" not in scope["domains"] and scope["constraints"]["max_load_w"]["value"] == 15.0
+    assert ptj.scaffold_job("A fume extractor enclosure with a quiet fan, no more than 15 W, under 800 g.", job,
+                            verify_mutants=False)["ok"] is True
+    assert "**Power limit:**" in (job / "brief.md").read_text()
+
+    def power_failures(budget):
+        design = tmp_path / f"d{len(list(tmp_path.iterdir()))}"
+        design.mkdir()
+        (design / "machine.json").write_text(json.dumps({"power_budget": budget}))
+        _, out = ptj._run_acc(job / "acceptance.py", design)
+        return [f for f in out["failures"] if f.startswith("power: power_budget")]
+    assert power_failures({"peak_load_w": 10})  # a peak alone does not stand in for the sustained draw
+    assert power_failures({"sustained_load_w": -5, "peak_load_w": 10})
+    assert power_failures({"sustained_load_w": 12, "peak_load_w": 20})
+    assert power_failures({"sustained_load_w": "nan"})
+    assert not power_failures({"sustained_load_w": 12, "peak_load_w": 14})
