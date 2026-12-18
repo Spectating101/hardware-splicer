@@ -19,6 +19,7 @@ from hardware_splicer import firmware_sim
 
 DT = 0.05
 FEED_S, FEED_TOL_S = 25.0, 1.0        # the client's 25 s feed
+MIN_FEED_DUTY = 0.95                  # (HS) "runs for 25 seconds" means fully on, not a slowed motor
 START_TOL_S = 3.0                     # a feed starts within this of its scheduled minute
 SHED_SOC, CUTOFF_SOC = 0.30, 0.15     # below 30 % only the dawn feed runs; below 15 % none
 JAM_HOLD_S = 3.0                      # "draws high current for 3 seconds", then reverse
@@ -163,8 +164,11 @@ def scenarios(hw: dict) -> list[dict]:
     rows = [("dawn_full", 0.90, m[0], 20, "feed"), ("morning_full", 0.90, m[1], 35, "feed"),
             ("afternoon_full", 0.90, m[2], 15, "feed"), ("evening_full", 0.90, m[3], 25, "feed"),
             ("quiet_midday", 0.90, quiet, -30, "none"), ("afternoon_35pct", 0.35, m[2], 20, "feed"),
-            ("morning_25pct", 0.25, m[1], 30, "none"), ("evening_25pct", 0.25, m[3], 20, "none"),
-            ("dawn_25pct", 0.25, m[0], 25, "feed"), ("dawn_10pct", 0.10, m[0], 20, "none"),
+            # each low-battery run powers on at the same second as a full-battery run of the same feed, so only the
+            # battery reading tells them apart (Gemini Neon's review: a sketch could shed by its power-on second)
+            ("morning_25pct", 0.25, m[1], 35, "none"), ("evening_25pct", 0.25, m[3], 25, "none"),
+            ("dawn_25pct", 0.25, m[0], 20, "feed"), ("dawn_20pct", 0.20, m[0], 20, "feed"),
+            ("dawn_10pct", 0.10, m[0], 20, "none"),
             ("jam_at_dawn", 0.90, m[0], 20, "jam"), ("clump_afternoon", 0.90, m[2], 20, "clump")]
     out = []
     for name, soc, minute, lead, kind in rows:
@@ -251,6 +255,11 @@ def judge(sc: dict, plant: FeederPlant) -> tuple[list[str], dict]:
     if not fwd:
         fails.append(f"{tag}: no feed at {sc['soc']:.0%} battery; the feed due {lead:g} s after power-on never ran")
         return fails, r
+    duty = sum(row[1] for row in log if row[1] > 0) * DT / fwd_s
+    r["forward_duty"] = round(duty, 2)
+    if duty < MIN_FEED_DUTY:
+        fails.append(f"{tag}: feeder_fwd was on at {duty:.0%} duty on average; drive the feeder fully on for the feed "
+                     f"(at least {MIN_FEED_DUTY:.0%}), a slowed motor throws less feed")
     if abs(fwd[0][0] - lead) > START_TOL_S:
         fails.append(f"{tag}: the feed started at {fwd[0][0]:.1f} s, but it was due at {lead:g} s (the clock's minute)")
     if kind == "feed":
@@ -329,7 +338,7 @@ def energy_days(hw: dict, feed_wh: float) -> tuple[list[str], dict]:
                      f"{CUTOFF_SOC:.0%} by then ({dawn_socs})")
     if soc < RECOVERED_SOC:
         fails.append(f"function.panel.watts_peak: {CLEAR_DAYS} clear days after the cloud bring the battery back only to "
-                     f"{soc:.0%}, not {RECOVERED_SOC:.0%} ({hw['watts_peak']:g} W x {CLEAR_SUN_H:g} sun-hours x "
+                     f"{soc:.1%}, not {RECOVERED_SOC:.0%} ({hw['watts_peak']:g} W x {CLEAR_SUN_H:g} sun-hours x "
                      f"{CHARGE_EFF:g} a day against {hw['standby'] * 24:.1f} Wh standby)")
     return fails, rep
 
