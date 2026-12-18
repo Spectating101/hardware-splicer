@@ -405,7 +405,7 @@ BOUGHT_KIND_PATTERNS = {
     "fan": r"\bfans?\b|\bblowers?\b",
     "motion": (r"\bstepper|\bnema ?1[47]\b|\blinear rails?\b|\bmgn ?\d+|\bguide rods?\b|\bsmooth rods?\b"
                r"|\blinear bearings?\b|\blm\d+uu\b"),
-    "motor": r"\bmotors?\b|\bspindles?\b|\bbldc\b",
+    "motor": r"\b(?:gear)?motors?\b|\bspindles?\b|\bbldc\b",
     "pump": r"\bpumps?\b",
     "sensor": r"\bcameras?\b|\bwebcams?\b|\blidar\b|\bcliff sensors?\b",
     "compute": r"\braspberry pi\b|\bmini[- ]?pcs?\b|\bsingle[- ]board computers?\b|\brouters?\b|\blinux host\b",

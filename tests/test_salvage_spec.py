@@ -368,6 +368,7 @@ def test_a_bought_part_is_what_its_name_ends_on():
                  "Pump MOSFET module", "100 nF motor noise capacitor"):
         assert kinds({"description": name}) == set(), name
     assert kinds({"description": "Motor: 24 V DC brushed motor"}) == {"motor"}
+    assert kinds({"description": "JGB37-520 24 V DC gearmotor, 20 rpm"}) == {"motor"}
 
 
 def test_a_reason_that_is_not_text_does_not_count():
