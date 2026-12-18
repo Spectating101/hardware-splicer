@@ -20,7 +20,11 @@ def test_export_snapshot_writes_jobs_boards_tools_and_manifest(tmp_path: Path):
     assert (out / "tools.json").is_file()
     assert (out / "external_tools.json").is_file()
 
-    jobs = json.loads((out / "jobs.json").read_text(encoding="utf-8"))["jobs"]
+    listing = json.loads((out / "jobs.json").read_text(encoding="utf-8"))
+    assert {"tea-drying-cabinet", "rice-field-water-sampler"} <= {j["name"] for j in listing["heldout_jobs"]}
+    delivery = json.loads((out / "heldout-jobs/tea-drying-cabinet/delivery.json").read_text(encoding="utf-8"))
+    assert delivery["name"] == "tea-drying-cabinet" and delivery["runs"]
+    jobs = listing["jobs"]
     names = {j["name"] for j in jobs}
     assert {
         "electric-lift",

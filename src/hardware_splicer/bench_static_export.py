@@ -145,6 +145,9 @@ def export_snapshot(
     # 3. Make-it-work client jobs (summaries, full details, traces, kit files, pricing audits)
     job_listing = bench_jobs.jobs(repo)
     _write_json(out / "jobs.json", job_listing)
+    for item in job_listing.get("heldout_jobs", []):
+        slug = item["name"]
+        _write_json(out / "heldout-jobs" / slug / "delivery.json", bench_jobs.heldout_delivery(slug, repo))
     peer_boms: dict[str, list[dict[str, Any]]] = {}
     job_details: dict[str, dict[str, Any]] = {}
     for item in job_listing["jobs"]:

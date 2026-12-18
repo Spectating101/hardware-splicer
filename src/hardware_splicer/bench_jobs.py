@@ -6,6 +6,7 @@ nothing is run or re-judged here. A job whose design never passed shows its last
 """
 from __future__ import annotations
 
+import ast
 import json
 import re
 from pathlib import Path
@@ -128,7 +129,8 @@ def _summary(d: Path) -> dict[str, Any]:
 
 
 def jobs(root: Path | None = None) -> dict[str, Any]:
-    return {"jobs": [_summary(d) for d in _job_dirs(root)], "source": JOBS_DIR.as_posix()}
+    return {"jobs": [_summary(d) for d in _job_dirs(root)], "heldout_jobs": heldout_jobs(root),
+            "source": JOBS_DIR.as_posix()}
 
 
 def _job_dir(name: str, root: Path | None) -> Path:
@@ -183,3 +185,177 @@ def kit_file(name: str, rel: str, root: Path | None = None) -> tuple[Path, str]:
         if f["path"] == rel:
             return design / rel, f["type"]
     raise FileNotFoundError(rel)
+
+
+# Held-out delivery evidence is not a runnable job. Never add these directories to
+# _job_dirs: live trial, audit and kit endpoints intentionally cannot address them.
+_HELDOUT = JOBS_DIR / "heldout"
+_ARCHIVES = Path("docs/status/generated")
+_SLUG = re.compile(r"[a-z0-9][a-z0-9_-]*\Z")
+_LOG = re.compile(r"loop_log(?:\.[a-zA-Z0-9_-]+)?\.jsonl\Z")
+_FIELD_ROOTS = ("function", "controller", "temp_sensor", "current_sense", "enclosure",
+                "bom", "power_budget", "thermal", "mechanical", "hinge", "quote")
+_FIELD = re.compile(r"\b(?:" + "|".join(_FIELD_ROOTS) + r")(?:\.[a-zA-Z_][a-zA-Z_0-9]*)+\b")
+
+
+def _safe_dir(path: Path, root: Path) -> bool:
+    """Only real directories below the trusted repository root, not symlink aliases."""
+    try:
+        parts = path.relative_to(root).parts
+        return bool(parts) and path.is_dir() and all(not (root / Path(*parts[:i])).is_symlink()
+                                                     for i in range(1, len(parts) + 1))
+    except (OSError, ValueError):
+        return False
+
+
+def _heldout_dirs(root: Path) -> dict[str, tuple[Path, list[Path]]]:
+    jobs_dir, archives = root / _HELDOUT, root / _ARCHIVES
+    if not (_safe_dir(jobs_dir, root) and _safe_dir(archives, root)):
+        return {}
+    batches = [p for p in sorted(archives.glob("heldout-outside-*")) if _safe_dir(p, root)]
+    found = {}
+    for job_dir in sorted(jobs_dir.iterdir()):
+        if not _SLUG.fullmatch(job_dir.name) or not _safe_dir(job_dir, root):
+            continue
+        dirs = [batch / job_dir.name for batch in batches if _safe_dir(batch / job_dir.name, root)]
+        if dirs:
+            found[job_dir.name] = (job_dir, dirs)
+    return found
+
+
+def _heldout_brief(job_dir: Path) -> tuple[str, str, str]:
+    brief = job_dir / "brief.md"
+    try:
+        text = brief.read_text(encoding="utf-8") if brief.is_file() and not brief.is_symlink() else ""
+    except (OSError, UnicodeError):
+        text = ""
+    title, intro, _ = _sections(text)
+    return title or job_dir.name, intro, text
+
+
+def heldout_jobs(root: Path | None = None) -> list[dict[str, Any]]:
+    root = (root or repo_root()).resolve()
+    return [{"name": slug, "title": _heldout_brief(job_dir)[0]}
+            for slug, (job_dir, _) in _heldout_dirs(root).items()]
+
+
+def _recorded_number(value: Any) -> int | None:
+    return value if type(value) is int and value >= 0 else None
+
+
+def _scenario(name: str, raw: Any) -> dict[str, Any]:
+    """Extract the suite's literal verdict and measurements, NEVER judge the numbers."""
+    verdict, metrics = None, None
+    if isinstance(raw, str):
+        word, _, rest = raw.partition(" ")
+        if word in ("pass", "FAIL"):
+            verdict = word
+            if rest and len(rest) <= 8192:
+                try:
+                    value = ast.literal_eval(rest)
+                    # Only JSON-compatible, finite dictionaries are displayed as structured measurements.
+                    if isinstance(value, dict):
+                        metrics = json.loads(json.dumps(value, allow_nan=False))
+                except (ValueError, SyntaxError, TypeError, OverflowError, RecursionError):
+                    pass
+    return {"name": name, "verdict": verdict, "metrics": metrics, "recorded": raw}
+
+
+def _failure(message: str, brief: str) -> dict[str, Any]:
+    fields = list(dict.fromkeys(_FIELD.findall(message)))
+    section = message.partition(":")[0]
+    if not fields and section in _FIELD_ROOTS:
+        fields = [section]
+    if "bom line " in message.lower() and re.search(r"\bwhy_not_salvaged\b", message):
+        fields.append("why_not_salvaged")  # the original message identifies the BOM line
+    # Older generic messages did not name these keys. A current brief reference
+    # is separate context, not a claimed historical field or historical value.
+    brief_fields = []
+    for prefix, field in (("enclosure: min wall", "min_wall_thickness_mm"),
+                          ("enclosure: dimensions", "closed_dimensions_mm"),
+                          ("enclosure: mass", "total_mass_g")):
+        if message.startswith(prefix) and re.search(r"`" + field + r"`", brief):
+            brief_fields.append("enclosure." + field)
+    return {"message": message, "named_fields": fields, "current_brief_fields": brief_fields}
+
+
+def _heldout_round(row: dict[str, Any], line: int, brief: str) -> dict[str, Any]:
+    report = row.get("report")
+    function = report.get("function") if isinstance(report, dict) else None
+    function = function if isinstance(function, dict) else {}
+    program = function.get("program")
+    scenarios = [_scenario(name, raw) for name, raw in program.items()] if isinstance(program, dict) else []
+    grouped = row.get("grouped")
+    failures = [_failure(g, brief) for g in grouped if isinstance(g, str)] if isinstance(grouped, list) else None
+    for failure in failures or []:
+        m = re.match(r"program, (.+?): did not run:", failure["message"])
+        if m and not any(s["name"] == m[1] for s in scenarios):
+            scenarios.append({"name": m[1], "verdict": None, "metrics": None,
+                              "recorded": failure["message"], "not_run": True})
+    judge = row.get("judge")
+    review = None
+    if isinstance(judge, dict):
+        objections = judge.get("objections")
+        review = {"items": _recorded_number(judge.get("items")),
+                  "objections": [{"message": objection,
+                                  "judge": m[1] if (m := re.match(r"^\[([^\]]+)\] ", objection)) else None}
+                                 for objection in objections] if isinstance(objections, list)
+                                 and all(isinstance(o, str) for o in objections) else None}
+    return {"line": line, "round": row["round"], "at": row.get("at") if isinstance(row.get("at"), str) else None,
+            "ok": row.get("ok") if type(row.get("ok")) is bool else None,
+            "failure_count": _recorded_number(row.get("failures")), "failures": failures,
+            "suite": row.get("suite") if isinstance(row.get("suite"), str) else None,
+            "recheck": row.get("recheck") is True,
+            "scenarios": scenarios, "measurements": {k: v for k, v in function.items() if k != "program"},
+            "judge": review, "designer_statement": _clean(row["designer_said"])
+            if isinstance(row.get("designer_said"), str) else None}
+
+
+def _heldout_run(path: Path, root: Path, brief: str) -> dict[str, Any]:
+    rows, malformed = [], 0
+    with path.open("rb") as stream:
+        for line_number, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            try:
+                if len(line) > 1_000_000:
+                    raise ValueError("oversized record")
+                row = json.loads(line)
+                if not isinstance(row, dict) or _recorded_number(row.get("round")) is None:
+                    raise ValueError("not a round record")
+                json.dumps(row, allow_nan=False)  # reject non-finite or unserializable records
+                rows.append(_heldout_round(row, line_number, brief))
+            except (ValueError, UnicodeError, TypeError, OverflowError, RecursionError):
+                malformed += 1
+    # A scenario observed in another round is not a verdict for this round.
+    names = list(dict.fromkeys(sc["name"] for row in rows for sc in row["scenarios"]))
+    for row in rows:
+        recorded = {s["name"]: s for s in row["scenarios"]}
+        row["scenarios"] = [recorded.get(name, {"name": name, "verdict": None, "metrics": None, "recorded": None})
+                            for name in names]
+    return {"source": path.relative_to(root).as_posix(), "archive": path.parent.parent.name,
+            "log": path.name, "malformed_lines": malformed, "rounds": rows}
+
+
+def heldout_delivery(slug: str, root: Path | None = None) -> dict[str, Any]:
+    """Read only named archived log files for a slug present under BOTH roots."""
+    if not _SLUG.fullmatch(slug):
+        raise KeyError(slug)
+    root = (root or repo_root()).resolve()
+    found = _heldout_dirs(root)
+    if slug not in found:
+        raise KeyError(slug)
+    job_dir, archives = found[slug]
+    title, intro, brief = _heldout_brief(job_dir)
+    runs = []
+    unreadable_logs = 0
+    for archive in archives:
+        for path in sorted(archive.iterdir()):
+            if not _LOG.fullmatch(path.name) or path.is_symlink() or not path.is_file():
+                continue
+            try:
+                runs.append(_heldout_run(path, root, brief))
+            except OSError:
+                unreadable_logs += 1
+    return {"name": slug, "title": title, "intro": intro, "brief_source": (job_dir / "brief.md").relative_to(root).as_posix(),
+            "runs": runs, "unreadable_logs": unreadable_logs}

@@ -357,6 +357,14 @@ def create_bench_router() -> APIRouter:
         """The client jobs HS has designed for: request, rounds, verdict and quote, from each job's records."""
         return bench_jobs.jobs()
 
+    @router.get("/heldout-jobs/{slug}/delivery")
+    def get_heldout_delivery(slug: str) -> dict[str, Any]:
+        """Archived delivery evidence, never a live job or an acceptance decision."""
+        try:
+            return bench_jobs.heldout_delivery(slug)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="No held-out delivery archive for this job") from exc
+
     @router.get("/jobs/{name}")
     def get_job(name: str) -> dict[str, Any]:
         try:
