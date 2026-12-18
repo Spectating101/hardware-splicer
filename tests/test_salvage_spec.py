@@ -363,6 +363,11 @@ def test_a_bought_part_is_what_its_name_ends_on():
     assert kinds({"description": "12 V at 5 A power supply"}) == {"psu"}
     assert kinds({"description": "Plug in 12 V power supply"}) == {"psu"}
     assert "fan" in kinds({"description": "Built in brushless fan"})
+    # a discrete part named for its load is not that load, before or after a colon (coffee cooler, 18 Dec 2026)
+    for name in ("Schottky diode: 4 motor flyback, 1 fan flyback", "1 ohm 5 W 5% motor current sense resistor",
+                 "Pump MOSFET module", "100 nF motor noise capacitor"):
+        assert kinds({"description": name}) == set(), name
+    assert kinds({"description": "Motor: 24 V DC brushed motor"}) == {"motor"}
 
 
 def test_a_reason_that_is_not_text_does_not_count():
