@@ -194,6 +194,8 @@ def create_product_app(
     app.include_router(create_source_conflict_router())
     app.include_router(create_engineering_review_router())
     app.include_router(create_engineering_review_identity_router())
+    from .solidcraft_workspace import mount_editor
+    mount_editor(app)
     # The engine mounts the optional SPA before these product routes. Keep its
     # catch-all last so real GET endpoints (including digital assets) can match.
     spa_fallbacks = [route for route in app.router.routes if getattr(route, 'name', '') == 'splice_ui_spa']
