@@ -12,11 +12,11 @@ Suggested salvage donors from `hs_junk_lookup` (showing `provides` keys & ranges
 
 ## Verifiable Requirements (checked by `acceptance.py`)
 1. **Budget:** Total BOM cost <= NT$3,500 (prompt). Salvage build time (2 h per donor device stripped, 0.5 h per salvaged line first-tested) is reported.
-2. **Power Path (`electrical/power_path.cir`):** ngspice simulation proving main rail stays within 11.40 V .. 12.60 V (nominal 12 V, load 15 W). Export `.measure tran vout_min MIN ...` and `.measure tran vout_max MAX ...`.
-   The design must declare `power_budget.sustained_load_w`, at most 15 W (the client's limit).
-3. **Battery Runtime:** `power_budget` in `machine.json` gives runtime >= 6 h (`usable_energy_wh * boost_efficiency / sustained_load_w`).
-4. **Thermal:** At 36 C ambient, `ambient_c + sustained_power_w * effective_r_th_ja_k_per_w` < 85 C.
-5. **Enclosure & Fit:** In `machine.json` `enclosure`: `closed_dimensions_mm` `{"w", "d", "h"}` within 250 x 200 x 180 mm, `min_wall_thickness_mm` >= 1.5, `total_mass_g` <= 2000. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts.
+2. **Power limit:** `power_budget.sustained_load_w` in `machine.json`, above 0 and at most 15 W (the client's limit); `peak_load_w`, if given, also within it.
+3. **Power Path (`electrical/power_path.cir`):** ngspice simulation proving main rail stays within 11.40 V .. 12.60 V (nominal 12 V, load 15 W). Export `.measure tran vout_min MIN ...` and `.measure tran vout_max MAX ...`.
+4. **Battery Runtime:** `power_budget` in `machine.json` gives runtime >= 6 h (`usable_energy_wh * boost_efficiency / sustained_load_w`).
+5. **Thermal:** At 36 C ambient, `ambient_c + sustained_power_w * effective_r_th_ja_k_per_w` < 85 C.
+6. **Enclosure & Fit:** In `machine.json` `enclosure`: `closed_dimensions_mm` `{"w", "d", "h"}` within 250 x 200 x 180 mm, `min_wall_thickness_mm` >= 1.5, `total_mass_g` <= 2000. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts.
 
 ## Deliverables under `design/`
 - `design/machine.json`: `bom` (or `bom_lines`), `salvage_rejected_because` (if no salvaged line), `power_budget`, `thermal`, `enclosure`, `hinge` as applicable.

@@ -12,10 +12,10 @@ Suggested salvage donors from `hs_junk_lookup` (showing `provides` keys & ranges
 
 ## Verifiable Requirements (checked by `acceptance.py`)
 1. **Budget:** Total BOM cost <= NT$8,000 (prompt). Salvage build time (2 h per donor device stripped, 0.5 h per salvaged line first-tested) is reported.
-2. **Power Path (`electrical/power_path.cir`):** ngspice simulation proving main rail stays within 11.40 V .. 12.60 V (nominal 12 V, load 60 W). Export `.measure tran vout_min MIN ...` and `.measure tran vout_max MAX ...`.
-   The design must declare `power_budget.sustained_load_w`, at most 60 W (the client's limit).
-3. **Thermal:** At 28 C ambient, `ambient_c + sustained_power_w * effective_r_th_ja_k_per_w` < 85 C.
-4. **Enclosure & Fit:** In `machine.json` `enclosure`: `closed_dimensions_mm` `{"w", "d", "h"}` within 500 x 400 x 350 mm, `min_wall_thickness_mm` >= 1.5, `total_mass_g` <= 8000. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts.
+2. **Power limit:** `power_budget.sustained_load_w` in `machine.json`, above 0 and at most 60 W (the client's limit); `peak_load_w`, if given, also within it.
+3. **Power Path (`electrical/power_path.cir`):** ngspice simulation proving main rail stays within 11.40 V .. 12.60 V (nominal 12 V, load 60 W). Export `.measure tran vout_min MIN ...` and `.measure tran vout_max MAX ...`.
+4. **Thermal:** At 28 C ambient, `ambient_c + sustained_power_w * effective_r_th_ja_k_per_w` < 85 C.
+5. **Enclosure & Fit:** In `machine.json` `enclosure`: `closed_dimensions_mm` `{"w", "d", "h"}` within 500 x 400 x 350 mm, `min_wall_thickness_mm` >= 1.5, `total_mass_g` <= 8000. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts.
 
 ## Deliverables under `design/`
 - `design/machine.json`: `bom` (or `bom_lines`), `salvage_rejected_because` (if no salvaged line), `power_budget`, `thermal`, `enclosure`, `hinge` as applicable.

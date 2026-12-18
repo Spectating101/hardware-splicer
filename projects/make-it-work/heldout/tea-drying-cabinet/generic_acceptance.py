@@ -365,17 +365,26 @@ def run(design_dir: Path) -> dict[str, Any]:
         failures.extend(check_first_tests(bom, catalogue(), proc.read_text(encoding="utf-8") if proc.is_file() else ""))
 
     # 2. Power & ngspice Check
+    if "max_load_w" in c:
+        # The client's ceiling bounds what the design says it draws, whatever kind of machine it is; a missing or
+        # non-positive sustained figure cannot pass it, and a declared peak may not exceed it either.
+        pb_cap = mj.get("power_budget") if isinstance(mj.get("power_budget"), dict) else {}
+        lw_max = float(c["max_load_w"]["value"])
+        try:
+            lw_sus = float(pb_cap.get("sustained_load_w"))
+            lw_peak = float(pb_cap.get("peak_load_w") if pb_cap.get("peak_load_w") is not None else lw_sus)
+        except (TypeError, ValueError):
+            lw_sus = lw_peak = float("nan")
+        if not (0 < lw_sus <= lw_max and lw_peak <= lw_max):
+            failures.append(f"power: power_budget.sustained_load_w {pb_cap.get('sustained_load_w', 'missing')} W "
+                            f"(peak {pb_cap.get('peak_load_w', 'not given')}) must be above 0 and within the client's "
+                            f"{lw_max:g} W limit")
+        report["load_w"] = {"declared": pb_cap.get("sustained_load_w"), "peak": pb_cap.get("peak_load_w"),
+                            "limit": lw_max}
     if "power_battery" in domains:
         v_nom = float(c["rail_v"]["value"])
         v_lo, v_hi = v_nom * 0.95, v_nom * 1.05
         pb = mj.get("power_budget") or {}
-        if "max_load_w" in c:
-            # The client's ceiling bounds what the design says it draws; a missing figure cannot pass it.
-            lw_max = float(c["max_load_w"]["value"])
-            lw_decl = max(float(pb.get("sustained_load_w") or 0), float(pb.get("peak_load_w") or 0))
-            if not 0 < lw_decl <= lw_max:
-                failures.append(f"power: sustained load {lw_decl:g} W is missing or over the client's {lw_max:g} W limit")
-            report["load_w"] = {"declared": lw_decl, "limit": lw_max}
         if "min_runtime_h" in c:
             req_h = float(c["min_runtime_h"]["value"])
             wh = float(pb.get("usable_energy_wh") or 0)
