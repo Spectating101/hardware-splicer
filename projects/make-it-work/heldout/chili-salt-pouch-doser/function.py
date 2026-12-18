@@ -388,7 +388,8 @@ def check(design_dir: Path, mj: dict, bom: list) -> tuple[list[str], dict]:
     known = firmware_sim.controller(str(c.get("catalog_id") or ""))
     fqbn = c.get("fqbn")
     if known is None or fqbn != known.get("fqbn"):
-        return failures + ["controller.catalog_id / controller.fqbn: use a catalogued controller and its fqbn"], report
+        return failures + [f"controller.catalog_id: {c.get('catalog_id')!r} with fqbn {fqbn!r} is not a catalogued "
+                           f"controller; use one of {sorted(firmware_sim.controllers())} with its matching fqbn"], report
     full = float(known["analog_full_scale_v"])
     if hw["v0"] + 400.0 * hw["v_per_g"] > full:
         failures.append(f"function.load_cell.volts_per_g: 400 g reads {hw['v0'] + 400 * hw['v_per_g']:.2f} V, over the "
