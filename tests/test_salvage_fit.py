@@ -332,3 +332,18 @@ def test_a_batch_gives_each_gauge_what_it_would_get_alone(tmp_path):
     assert [r["status"] for r in alone] == ["pass", "fail", "hold", "hold"], alone
     assert together == alone
     assert sf.check_fits(geometry, []) == []
+
+
+def test_a_batch_keeps_one_gauge_time_budget_per_gauge(tmp_path, monkeypatch):
+    step = tmp_path / "donor.step"
+    step.write_text("ISO-10303-21;")
+    seen = {}
+
+    def run(cmd, **kwargs):
+        seen["timeout"] = kwargs["timeout"]
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps([{"status": "pass"}] * 3), stderr="")
+
+    monkeypatch.setattr(sf.mesh2cad, "cad_python", lambda: "python")
+    monkeypatch.setattr(sf.subprocess, "run", run)
+    assert [r["status"] for r in sf.check_fits(step, [interface()] * 3, timeout_s=7)] == ["pass"] * 3
+    assert seen["timeout"] == 21
