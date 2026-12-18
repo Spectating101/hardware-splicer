@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import "./solidcraftWorkspace.css";
 
 export function exactPart(selection, parts) {
   if (!Array.isArray(selection?.items) || selection.items.length !== 1 || selection.items[0]?.type !== "body") return null;

@@ -6,8 +6,14 @@ web build under ROOT/web before running this local-only tool.
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
 import tempfile
+
+# Running this script directly puts scripts/ ahead of PYTHONPATH, where the
+# legacy hardware_splicer.py launcher shadows the installed package.
+if __name__ == "__main__" and sys.path and Path(sys.path[0]).resolve() == Path(__file__).resolve().parent:
+    sys.path.pop(0)
 
 from hardware_splicer.project_scene_api import _scene_asset_path
 from hardware_splicer.solidcraft_workspace import VERSION, MAX_DOCUMENT, digest
