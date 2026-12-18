@@ -253,17 +253,21 @@ def test_future_per_judge_summaries_ignore_bad_entries_and_preserve_merged_objec
            {**valid[0], "usd": float("inf")}, {**valid[0], "usd": 10**400}]
     merged = ["[gemini-neon:b] donor not justified"]
     row = {"round": 1, "ok": False, "failures": 1, "grouped": ["independent salvage review: " + merged[0]],
-           "judge": {"items": 5, "objections": merged, "judges": [valid[0], *bad, valid[1]]}}
+           "judge": {"items": 5, "objections": merged, "judges": [{**valid[0], "judge": "  claude-opus-5-5  "}, *bad, valid[0], valid[1]]}}
     log.write_text(json.dumps(row) + "\n")
     [run] = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"]
     assert run["malformed_lines"] == 0
     [record] = run["rounds"]
     assert record["judge"]["judges"] == valid
+    assert record["judge"]["judges_unreadable"] == len(bad) + 1
+    assert record["judge"]["judges_disagree"] == ["gemini-neon:b"]
     assert record["judge"]["objections"] == [{"judge": "gemini-neon:b", "message": merged[0]}]
     assert record["ok"] is False and record["failure_count"] == 1
     row["judge"]["judges"] = {"judge": "not a list"}
     log.write_text(json.dumps(row) + "\n")
-    assert bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"][0]["judge"]["judges"] == []
+    judge = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"][0]["judge"]
+    assert judge["judges"] == [] and judge["judges_unreadable"] == 1
+    assert judge["judges_disagree"] == []
 
 
 
@@ -333,3 +337,19 @@ def test_mixed_grouped_failure_messages_are_unrecorded_not_partially_filtered(tm
     [result] = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"]
     assert result["failures"] is None
     assert result["failure_count"] == 2 and result["ok"] is False
+
+
+
+@pytest.mark.parametrize("merged", [None, "not a list", ["[claude-opus-5-5] objection", 3]])
+def test_unrecorded_merged_objections_flag_every_valid_summary(tmp_path, merged):
+    job, log = _fixture(tmp_path)
+    summaries = [{"judge": "claude-opus-5-5", "items": 3, "objections": 1, "usd": 0.04},
+                 {"judge": "gemini-neon:b", "items": 3, "objections": 0, "usd": 0}]
+    row = {"round": 1, "ok": False, "failures": 1, "judge": {"items": 3, "objections": merged, "judges": summaries}}
+    log.write_text(json.dumps(row) + "\n")
+    [round_record] = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"]
+    assert round_record["judge"]["objections"] is None
+    assert round_record["judge"]["judges"] == summaries
+    assert round_record["judge"]["judges_disagree"] == [s["judge"] for s in summaries]
+    assert round_record["judge"]["judges_unreadable"] == 0
+    assert round_record["ok"] is False and round_record["failure_count"] == 1

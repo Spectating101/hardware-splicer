@@ -54,19 +54,31 @@ function ScenarioList({ scenarios, programUnreadable }) {
 
 function JudgeResults({ judge }) {
   const entries = Array.isArray(judge.judges) ? judge.judges : [];
-  if (!entries.length) return <p className="wb-note">Per-judge results not recorded. Only explicitly attributed objections identify their judge.</p>;
+  const unreadable = judge.judges_unreadable ?? 0;
+  const merged = Array.isArray(judge.objections) ? judge.objections : null;
+  const counts = new Map();
+  for (const objection of merged ?? []) {
+    const tagged = typeof objection?.message === "string" ? objection.message.match(/^\[([^\]]+)\] /)?.[1] : null;
+    if (tagged) counts.set(tagged, (counts.get(tagged) ?? 0) + 1);
+  }
+  const mismatches = entries.filter(entry=>merged && entry.objections !== (counts.get(entry.judge) ?? 0));
   return <>
-    <ul className="wb-delivery-judges" aria-label="Recorded per-judge results">
-      {entries.map((entry,i)=><li key={i}>
-        <h4>{entry.judge}</h4>
-        <dl className="wb-delivery-metrics">
-          <div><dt>Items reviewed</dt><dd className="mono">{entry.items}</dd></div>
-          <div><dt>Objections</dt><dd className="mono">{entry.objections}</dd></div>
-          <div><dt>Cost (USD)</dt><dd className="mono">${entry.usd}</dd></div>
-        </dl>
-      </li>)}
-    </ul>
-    <p className="wb-note">Per-judge summaries are informational. The merged objections above are the blocking record.</p>
+    {unreadable > 0 && <p role="status" className="wb-note">{unreadable} per-judge {unreadable===1?"entry":"entries"} unreadable.</p>}
+    {!entries.length ? <p className="wb-note">Per-judge results not recorded. Only explicitly attributed objections identify their judge.</p> : <>
+      <ul className="wb-delivery-judges" aria-label="Recorded per-judge results">
+        {entries.map((entry,i)=><li key={i}>
+          <h4>{entry.judge}</h4>
+          <dl className="wb-delivery-metrics">
+            <div><dt>Items reviewed</dt><dd className="mono">{entry.items}</dd></div>
+            <div><dt>Objections</dt><dd className="mono">{entry.objections}</dd></div>
+            <div><dt>Cost (USD)</dt><dd className="mono">${entry.usd}</dd></div>
+          </dl>
+        </li>)}
+      </ul>
+      {!merged && <p role="status" className="wb-note">Per-judge summaries cannot be reconciled: merged objections are not recorded.</p>}
+      {mismatches.map(entry=><p key={entry.judge} role="status" className="wb-note">Per-judge summary disagrees with merged objections: {entry.judge} reports {entry.objections}, merged record tags {counts.get(entry.judge) ?? 0}.</p>)}
+      <p className="wb-note">Per-judge summaries are informational. The merged objections above are the blocking record.</p>
+    </>}
   </>;
 }
 

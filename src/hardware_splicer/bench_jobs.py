@@ -10,6 +10,7 @@ import ast
 import json
 import math
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -295,11 +296,12 @@ def _failure(message: str, brief: str) -> dict[str, Any]:
     return {"message": message, "named_fields": fields, "current_brief_fields": brief_fields}
 
 
-def _recorded_judges(value: Any) -> list[dict[str, Any]]:
+def _recorded_judges(value: Any) -> tuple[list[dict[str, Any]], int]:
     """Validate display-only per-judge summaries; never reconstruct merged objections."""
     entries = []
+    seen = set()
     if not isinstance(value, list):
-        return entries
+        return entries, 1  # a supplied but unreadable summary container
     for entry in value:
         if not isinstance(entry, dict):
             continue
@@ -315,8 +317,12 @@ def _recorded_judges(value: Any) -> list[dict[str, Any]]:
                 continue
         except OverflowError:
             continue
+        name = name.strip()
+        if name in seen:
+            continue
+        seen.add(name)
         entries.append({"judge": name, "items": items, "objections": objections, "usd": cost})
-    return entries
+    return entries, len(value) - len(entries)
 
 
 def _heldout_round(row: dict[str, Any], line: int, brief: str) -> dict[str, Any]:
@@ -346,6 +352,11 @@ def _heldout_round(row: dict[str, Any], line: int, brief: str) -> dict[str, Any]
                                  and all(isinstance(o, str) for o in objections) else None}
         if "judges" in judge:
             review["judges"] = judge["judges"]  # sanitized before the round-wide JSON check
+            review["judges_unreadable"] = judge["judges_unreadable"]
+            counts = Counter(o["judge"] for o in review["objections"] or [])
+            review["judges_disagree"] = [
+                entry["judge"] for entry in review["judges"]
+                if review["objections"] is None or entry["objections"] != counts[entry["judge"]]]
     return {"line": line, "round": row["round"], "at": row.get("at") if isinstance(row.get("at"), str) else None,
             "ok": row.get("ok") if type(row.get("ok")) is bool else None,
             "failure_count": _recorded_number(row.get("failures")), "failures": failures,
@@ -373,7 +384,7 @@ def _heldout_run(path: Path, root: Path, brief: str) -> dict[str, Any]:
                 if isinstance(judge, dict) and "judges" in judge:
                     # Invalid optional summaries must not erase the authoritative
                     # merged objections or the rest of the recorded round.
-                    judge["judges"] = _recorded_judges(judge["judges"])
+                    judge["judges"], judge["judges_unreadable"] = _recorded_judges(judge["judges"])
                 json.dumps(row, allow_nan=False)  # reject non-finite or unserializable records
                 rows.append(_heldout_round(row, line_number, brief))
             except (ValueError, UnicodeError, TypeError, OverflowError, RecursionError):
