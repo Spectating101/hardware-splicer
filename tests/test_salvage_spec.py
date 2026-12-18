@@ -369,6 +369,9 @@ def test_a_bought_part_is_what_its_name_ends_on():
         assert kinds({"description": name}) == set(), name
     assert kinds({"description": "Motor: 24 V DC brushed motor"}) == {"motor"}
     assert kinds({"description": "JGB37-520 24 V DC gearmotor, 20 rpm"}) == {"motor"}
+    # a divider that reads a battery's voltage is two resistors, not a battery (solar feeder, 18 Dec 2026)
+    assert kinds({"item": "Battery sense divider 47k/12k", "part_number": "RES-47K-12K"}) == set()
+    assert kinds({"item": "12.8 V 7 Ah LiFePO4 battery"}) == {"battery"}
 
 
 def test_a_reason_that_is_not_text_does_not_count():

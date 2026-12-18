@@ -448,7 +448,9 @@ _NOT_A_DONOR_PART = re.compile(
     r"dowels?|filament|guards?|grilles?|filters?|caps?|lens(?:es)?|straps?|carriers?|amps?|amplifiers?|shunts?|"
     r"encoders?|couplers?|pulleys?|"
     # Discrete parts named for the load they serve: "motor current sense resistor", "fan flyback diode" (18 Dec 2026).
-    r"resistors?|diodes?|capacitors?|inductors?|chokes?|mosfets?|transistors?|snubbers?|varistors?|optocouplers?)\b",
+    # A divider reads a load's voltage: "battery sense divider 47k/12k" is two resistors (18 Dec 2026).
+    r"resistors?|diodes?|capacitors?|inductors?|chokes?|mosfets?|transistors?|snubbers?|varistors?|optocouplers?|"
+    r"dividers?)\b",
     re.I)
 
 
