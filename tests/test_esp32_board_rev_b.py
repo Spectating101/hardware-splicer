@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -77,10 +78,34 @@ def _children(node: list, name: str) -> list:
     return [item for item in node if isinstance(item, list) and item and item[0] == name]
 
 
+# Cache parsed libraries, not pin verdicts. Keep only the current metadata version per
+# resolved path, so repeated edits cannot accumulate obsolete trees.
+_SYMBOL_LIBRARY_CACHE: dict[Path, tuple[tuple[int, int], list]] = {}
+
+
+def _library_tree(path: Path) -> list:
+    path = path.resolve()
+    stat = path.stat()
+    version = (stat.st_mtime_ns, stat.st_size)
+    cached = _SYMBOL_LIBRARY_CACHE.get(path)
+    if cached is not None and cached[0] == version:
+        return cached[1]
+    tree = _sexpr(path.read_text())
+    _SYMBOL_LIBRARY_CACHE[path] = (version, tree)
+    return tree
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _release_symbol_library_cache():
+    # KiCad ships large libraries; avoid retaining their trees for unrelated tests.
+    yield
+    _SYMBOL_LIBRARY_CACHE.clear()
+
+
 def _symbol(name: str) -> dict[str, str]:
     """Pin number -> pin name for a KiCad symbol, following `extends`. Fails loudly if not found."""
     for library in sorted(SYMBOLS.glob("*.kicad_sym")):
-        tree = _sexpr(library.read_text())
+        tree = _library_tree(library)
         for symbol in _children(tree, "symbol"):
             if symbol[1] != name:
                 continue
@@ -160,6 +185,38 @@ def test_symbol_lookup_fails_loudly():
     with pytest.raises(AssertionError):
         _symbol("NO-SUCH-PART-XYZ")
     assert _symbol("USBLC6-2SC6")["5"] == "VBUS"  # inherited from USBLC6-2P6
+
+
+def test_symbol_library_cache_invalidates_on_edit(tmp_path, monkeypatch):
+    library = tmp_path / "Fixture.kicad_sym"
+    original = '(kicad_symbol_lib (symbol "Fixture" (pin passive line (name "OLD") (number "1"))))'
+    library.write_text(original)
+    monkeypatch.setitem(globals(), "SYMBOLS", tmp_path)
+    monkeypatch.setitem(globals(), "_SYMBOL_LIBRARY_CACHE", {})
+    first = _library_tree(library)
+    assert _symbol("Fixture") == {"1": "OLD"}
+    assert _library_tree(library) is first
+    before = library.stat()
+
+    # Same size, explicitly different mtime.
+    library.write_text(original.replace("OLD", "NEW"))
+    os.utime(library, ns=(before.st_atime_ns, before.st_mtime_ns + 1_000_000_000))
+    edited = library.stat()
+    assert edited.st_size == before.st_size
+    assert edited.st_mtime_ns != before.st_mtime_ns
+    assert _symbol("Fixture") == {"1": "NEW"}
+    second = _library_tree(library)
+    assert second is not first
+
+    # Different size, explicitly preserved mtime.
+    library.write_text(original.replace("OLD", "LONGER"))
+    os.utime(library, ns=(edited.st_atime_ns, edited.st_mtime_ns))
+    resized = library.stat()
+    assert resized.st_size != edited.st_size
+    assert resized.st_mtime_ns == edited.st_mtime_ns
+    assert _symbol("Fixture") == {"1": "LONGER"}
+    assert _library_tree(library) is not second
+    assert len(_SYMBOL_LIBRARY_CACHE) == 1
 
 
 @needs_symbols
