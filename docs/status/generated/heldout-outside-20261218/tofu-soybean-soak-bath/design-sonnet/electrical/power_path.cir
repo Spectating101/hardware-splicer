@@ -1,0 +1,13 @@
+* 5 V controller rail: bought USB adapter (5.10 V no load assumed, measure it), lead
+* resistance, bulk cap, 5 W load (well above the real draw).
+* The mains side (heater, valve) is not on this rail.
+Vadp src 0 DC 5.10
+Rlead src vout 0.10
+Cbulk vout 0 470u
+Rload vout 0 5.1
+* buzzer + relay coil switching in (0.22 A extra step, a generous allowance)
+Istep vout 0 PULSE(0 0.22 5m 10u 10u 10m 40m)
+.tran 10u 30m
+.measure tran vout_min MIN v(vout)
+.measure tran vout_max MAX v(vout)
+.end

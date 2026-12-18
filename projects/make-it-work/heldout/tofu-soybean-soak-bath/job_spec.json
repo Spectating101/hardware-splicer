@@ -1,0 +1,349 @@
+{
+  "schema": "hardware_splicer.prompt_to_job.v1",
+  "prompt": "We run a tiny tofu shop in Taoyuan and need a warm-water soaking bath for 12 L of dried soybeans. For 6 hours each morning, it must hold 48 C within plus or minus 1.5 C while slowly topping off fresh water at about 0.4 L/min and draining off spent water so the tub never overflows. It has to plug into a 110 V wall outlet on a 10 A shared circuit, fit inside a 420 by 320 by 260 mm wet shelf, and weigh under 6 kg empty. The shop gets steamy and hits 38 C. Budget is strictly NT$1,800. If the tub runs low, it must cut the heater within 3 seconds and sound an alarm; if the temp probe drops out or reads 0 C for 5 seconds, it must kill power and lock out; if drain flow stalls and level climbs past 95%, it must shut off fill. We only have a dead electric kettle and a busted mini-fridge.",
+  "slug": "we-run-a-tiny-tofu-shop-in-taoyuan-and-nee",
+  "domains": [
+    "power_battery",
+    "thermal",
+    "industrial_panel",
+    "mcad_enclosure"
+  ],
+  "constraints": {
+    "budget_ntd": {
+      "value": 1800.0,
+      "source": "prompt"
+    },
+    "mains_v": {
+      "value": 110.0,
+      "source": "prompt"
+    },
+    "rail_v": {
+      "value": 5.0,
+      "source": "default"
+    },
+    "max_load_w": {
+      "value": 1100.0,
+      "source": "prompt (circuit amps x mains volts)"
+    },
+    "load_a": {
+      "value": 1.0,
+      "source": "default"
+    },
+    "load_w": {
+      "value": 5.0,
+      "source": "derived"
+    },
+    "run_h": {
+      "value": 6.0,
+      "source": "prompt"
+    },
+    "max_dims_mm": {
+      "value": [
+        420.0,
+        320.0,
+        260.0
+      ],
+      "source": "prompt"
+    },
+    "max_mass_g": {
+      "value": 6000.0,
+      "source": "prompt"
+    },
+    "ambient_c": {
+      "value": 38.0,
+      "source": "prompt"
+    },
+    "max_temp_c": {
+      "value": 85.0,
+      "source": "default"
+    }
+  },
+  "salvage_needs": [
+    "speaker_mic",
+    "pump",
+    "heater_element",
+    "thermal_cutoff",
+    "level_switch",
+    "solenoid_valve"
+  ],
+  "salvage_donors": [
+    {
+      "device": "hot-water-dispenser-kettle",
+      "name": "Hot-water dispenser or electric kettle, broken or retired (110 V AC 60 Hz)",
+      "covers": [
+        "heater_element",
+        "pump",
+        "thermal_cutoff"
+      ],
+      "provides": [
+        {
+          "key": "heater_element",
+          "kind": "heater",
+          "params": {
+            "v_nom": [
+              110,
+              110
+            ],
+            "power_w": [
+              600,
+              1500
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "thermal_cutoff",
+          "kind": "thermal_cutoff",
+          "params": {
+            "v_nom": [
+              110,
+              110
+            ],
+            "temp_c": [
+              95,
+              185
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "pump",
+          "kind": "pump",
+          "params": {
+            "v_nom": [
+              12,
+              110
+            ],
+            "flow_l_min": [
+              1.0,
+              6.0
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "mains heater terminals in a wet base: check insulation before any power",
+        "hot surfaces and trapped scalding water or steam",
+        "sharp sheet-metal inner liners on dispensers"
+      ],
+      "first_tests": [
+        "[FT-KETTLE-HEAT] heater resistance, and no leakage to the metal body",
+        "[FT-KETTLE-STAT] thermostat and thermal fuse continuity",
+        "[FT-KETTLE-PUMP] if fitted, the pump turns and moves clean water"
+      ],
+      "skip_if": [
+        "leaking tank seams or scale pitting through the heater plate",
+        "blown one-shot thermal fuse with no matching replacement"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": null,
+      "search_tw": [
+        "飲水機 故障",
+        "快煮壺 故障",
+        "熱水瓶 二手"
+      ]
+    },
+    {
+      "device": "washing-machine-top-load",
+      "name": "Top-load washing machine, broken or retired (110 V AC 60 Hz)",
+      "covers": [
+        "level_switch",
+        "solenoid_valve"
+      ],
+      "provides": [
+        {
+          "key": "solenoid_valve",
+          "kind": "valve",
+          "params": {
+            "v_nom": [
+              110,
+              110
+            ],
+            "i_draw_a": [
+              0.05,
+              0.2
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "level_switch",
+          "kind": "level_switch",
+          "params": {
+            "v_nom": [
+              5,
+              110
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "ac_motor",
+          "kind": "motor",
+          "params": {
+            "v_nom": [
+              110,
+              110
+            ],
+            "power_w": [
+              90,
+              350
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "the motor run capacitor can hold a dangerous charge: discharge it before handling",
+        "heavy lid, drum and suspension springs can snap when released",
+        "sharp sheet-metal edges and wet harness connectors"
+      ],
+      "first_tests": [
+        "[FT-WASH-VALVE] inlet valve plunger moves and seals, no scale on the screen",
+        "[FT-WASH-LEVEL] blowing gently into the pressure tube clicks the switch",
+        "[FT-WASH-MOTOR] motor winding resistance and insulation to frame; note whether it is AC or inverter BLDC"
+      ],
+      "skip_if": [
+        "seized motor shaft or burnt winding insulation",
+        "cracked valve body"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": null,
+      "search_tw": [
+        "直立式 洗衣機 故障",
+        "洗衣機 報廢",
+        "洗衣機 零件"
+      ]
+    },
+    {
+      "device": "phone-android-cracked",
+      "name": "Android phone with a cracked screen or dead touch, still powers up",
+      "covers": [
+        "speaker_mic"
+      ],
+      "provides": [
+        {
+          "key": "camera",
+          "kind": "sensor",
+          "params": {
+            "res_mp": [
+              5,
+              16
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "wifi_compute",
+          "kind": "compute",
+          "params": {
+            "android_sdk": [
+              24,
+              34
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "battery_cells",
+          "kind": "battery",
+          "params": {
+            "v_nom": [
+              3.7,
+              3.85
+            ],
+            "capacity_ah": [
+              2.0,
+              4.5
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "charger_5v",
+          "kind": "charger",
+          "params": {
+            "v_out": [
+              5,
+              5
+            ],
+            "i_out_a": [
+              0.5,
+              2.0
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "display",
+          "kind": "display",
+          "params": {
+            "diag_in": [
+              4.5,
+              6.5
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "speaker_mic",
+          "kind": "audio",
+          "params": {},
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "a swollen battery (case bulging, screen lifting): do not charge, do not use, take it to a battery recycling point"
+      ],
+      "first_tests": [
+        "[FT-PHONE-BOOT] charges and boots",
+        "[FT-PHONE-CAM] camera app shows a picture",
+        "[FT-PHONE-WIFI] joins Wi-Fi",
+        "[FT-PHONE-SDK] Android version: 7.0 or newer runs OpenBot (MIT phone-robot app, minSdkVersion 24); older phones can only stream video"
+      ],
+      "skip_if": [
+        "will not power up",
+        "battery swollen",
+        "Android too old for any streaming app"
+      ],
+      "interfaces": [],
+      "reuse": [
+        "https://github.com/ob-f/OpenBot"
+      ],
+      "price_seen": {
+        "ntd": [
+          100,
+          340
+        ],
+        "where": "Ruten",
+        "date": "2026-11-26",
+        "note": "an Android 7 Galaxy Note 5 sold as boots and holds a charge: NT$340"
+      },
+      "search_tw": [
+        "二手手機 螢幕破",
+        "手機 故障機",
+        "零件機"
+      ]
+    }
+  ],
+  "checks": [
+    "BOM sourcing (maker, part_number, price, URL) & salvage-first rationale",
+    "Strict BOM budget ceiling",
+    "ngspice power-path regulation (+/-5% rail tolerance) + SPICE fidelity classification",
+    "Thermal envelope < 85.0 C at 38.0 C ambient",
+    "Enclosure dimensions, >= 1.5 mm print wall, mass ceiling, and step_fit 0-overlap / 0-loose check"
+  ],
+  "recommended_tools": [
+    "hs_junk_lookup",
+    "hs_bom_check",
+    "hs_price_parts",
+    "hs_identify_part",
+    "hs_buildability_gate",
+    "hs_step_fit",
+    "hs_energy_budget"
+  ],
+  "title": "We run a tiny tofu shop in Taoyuan and need a warm-water soaking bath for 12"
+}

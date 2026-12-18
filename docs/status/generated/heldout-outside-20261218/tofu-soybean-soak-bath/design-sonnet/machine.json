@@ -1,0 +1,42 @@
+{
+  "bom": [
+    {"maker": "salvaged (client's dead kettle)", "part_number": "KETTLE-HEATPLATE", "description": "Kettle base heating plate, 110 V, 900-1050 W measured", "qty": 1, "unit_price_ntd": 0, "source": "donor:hot-water-dispenser-kettle", "origin": "salvaged", "donor": "hot-water-dispenser-kettle", "provides": "heater_element", "requires": {"v_supply": 110, "v_nom": 110, "power_w": 900}, "select": {"power_w": [900, 1050]}},
+    {"maker": "salvaged (client's dead kettle)", "part_number": "KETTLE-CUTOFF", "description": "Kettle thermostat and one-shot thermal fuse, in series with the heater", "qty": 1, "unit_price_ntd": 0, "source": "donor:hot-water-dispenser-kettle", "origin": "salvaged", "donor": "hot-water-dispenser-kettle", "provides": "thermal_cutoff", "requires": {"v_nom": 110, "temp_c": 95}},
+
+    {"maker": "Arduino-compatible", "part_number": "UNO-R3-CH340", "description": "Uno R3 compatible board", "qty": 1, "unit_price_ntd": 150, "source": "https://shopee.tw/search?keyword=UNO%20R3%20CH340"},
+    {"maker": "Fotek", "part_number": "SSR-25DA", "description": "Heater solid-state relay with heatsink", "qty": 1, "unit_price_ntd": 160, "source": "https://shopee.tw/search?keyword=SSR-25DA%20%E6%95%A3%E7%86%B1%E7%89%87"},
+    {"maker": "Songle", "part_number": "SRD-05VDC-SL-C-MODULE", "description": "1-channel 5 V relay module, high-level trigger, for the fill valve", "qty": 1, "unit_price_ntd": 35, "source": "https://shopee.tw/search?keyword=5V%20%E7%B9%BC%E9%9B%BB%E5%99%A8%E6%A8%A1%E7%B5%84"},
+    {"maker": "generic", "part_number": "FLOAT-PP-NC", "description": "Side-mount PP float switch (low and high level)", "qty": 2, "unit_price_ntd": 45, "source": "https://shopee.tw/search?keyword=%E6%B5%AE%E7%90%83%E9%96%8B%E9%97%9C%20%E5%81%B4%E8%A3%9D", "why_not_salvaged": "Safety and hygiene, not just availability. These two switches sit in the food water and are the low-water heater cut and the overflow cut. A washing-machine donor gives an air-tube pressure switch, not a float: if its tube leaks it reads empty, so as the high-level cut it would never trip. A dehumidifier float comes from a condensate tank that is not a food-contact part and may carry mould; two levels would need two donors, and whether its float and contact can be sealed into a pan wall is unknown until opened. New PP side floats (confirm food contact with the seller) cost about NT$90 for both"},
+    {"maker": "Texas Instruments", "part_number": "LM35DZ-PROBE", "description": "LM35 in a sealed stainless probe, 1 m lead", "qty": 1, "unit_price_ntd": 80, "source": "https://shopee.tw/search?keyword=LM35%20%E9%98%B2%E6%B0%B4%E6%8E%A2%E9%A0%AD"},
+    {"maker": "Microchip", "part_number": "MCP6002-I/P", "description": "Probe amplifier (gain 4) and buzzer driver: MCP6002, protoboard, resistors, capacitors, one 2N2222, one 1N4148", "qty": 1, "unit_price_ntd": 50, "source": "https://shopee.tw/search?keyword=MCP6002"},
+    {"maker": "generic", "part_number": "USB-ADAPTER-5V1A", "description": "New mains USB adapter, BSMI marked, 5 V 1 A or more, with USB cable for the Uno", "qty": 1, "unit_price_ntd": 120, "source": "https://shopee.tw/search?keyword=BSMI%205V%201A%20USB%20%E5%85%85%E9%9B%BB%E5%99%A8", "why_not_salvaged": "The client has no old phone, only a kettle and a mini-fridge. A cracked phone would be bought and stripped for its charger alone, has been seen at NT$100 to 340 with a charger not promised, and its used charger has an unknown history in a steamy shop. A new BSMI-marked adapter is about the same money or less and has a known rating"},
+    {"maker": "generic", "part_number": "SFM-27", "description": "Active piezo buzzer, continuous tone, listed for 3-24 V DC, run at 5 V, mounted inside the IP65 box: the alarm sounder. Loudness is checked on the bench", "qty": 1, "unit_price_ntd": 30, "source": "https://shopee.tw/search?keyword=SFM-27%20%E8%9C%82%E9%B3%B4%E5%99%A8", "why_not_salvaged": "The only catalogued audio donor is a cracked Android phone, which the client does not have. One was seen at NT$100 to 340 (Ruten, 2026-11-26) against NT$30 for this buzzer, and even at NT$100 the parts total would be NT$1,865, over the NT$1,800 budget. Its speaker is also not a self-sounding buzzer: it would need a tone signal and driver, and the catalogue gives no loudness figure for it, for an alarm that must be heard in a noisy shop"},
+    {"maker": "salvaged (top-load washing machine)", "part_number": "WASHER-INLET-VALVE", "description": "110 V AC normally closed inlet solenoid valve. Price is the most to pay for the valve or the scrapped washer", "qty": 1, "unit_price_ntd": 150, "source": "donor:washing-machine-top-load", "origin": "salvaged", "donor": "washing-machine-top-load", "provides": "solenoid_valve", "requires": {"v_nom": 110, "i_draw_a": 0.2}},
+    {"maker": "generic", "part_number": "NEEDLE-VALVE-1/4", "description": "1/4 inch needle valve to set 0.4 L/min", "qty": 1, "unit_price_ntd": 60, "source": "https://shopee.tw/search?keyword=1%2F4%20%E9%87%9D%E5%9E%8B%E9%96%A5"},
+    {"maker": "generic", "part_number": "ALU-PAN-19L", "description": "Flat-bottom aluminium food pan about 330x300x200 mm, 1.5 mm wall, with lid", "qty": 1, "unit_price_ntd": 320, "source": "https://shopee.tw/search?keyword=%E9%8B%81%E6%96%B9%E7%9B%86%20%E5%8A%A0%E6%B7%B1"},
+    {"maker": "generic", "part_number": "GFCI-PLUG-15A", "description": "Plug-in ground-fault breaker, 110 V, 15 A, 15 mA trip", "qty": 1, "unit_price_ntd": 250, "source": "https://shopee.tw/search?keyword=%E6%BC%8F%E9%9B%BB%E6%96%B7%E8%B7%AF%E6%8F%92%E9%A0%AD%20110V"},
+    {"maker": "generic", "part_number": "BOX-IP65", "description": "IP65 ABS box about 200x120x75 mm with cable glands", "qty": 1, "unit_price_ntd": 100, "source": "https://shopee.tw/search?keyword=IP65%20%E9%98%B2%E6%B0%B4%E7%9B%92"},
+    {"maker": "generic", "part_number": "CORD-FUSE-SET", "description": "Three-core 1.25 mm2 cord with plug, 10 A fuse and holder, terminals, earth lug", "qty": 1, "unit_price_ntd": 90, "source": "https://shopee.tw/search?keyword=%E4%B8%89%E8%8A%AF%E9%9B%BB%E6%BA%90%E7%B7%9A%201.25"},
+    {"maker": "generic", "part_number": "PLUMB-MOUNT-SET", "description": "Silicone tube, standpipe bulkhead fitting, bean strainer, stainless clamp bolts, thermal paste, feet", "qty": 1, "unit_price_ntd": 110, "source": "https://shopee.tw/search?keyword=%E9%A3%9F%E5%93%81%E7%B4%9A%E7%9F%BD%E8%86%A0%E7%AE%A1"}
+  ],
+  "power_budget": {"sustained_load_w": 1080, "peak_load_w": 1090},
+  "thermal": {"ambient_c": 38, "sustained_power_w": 3.0, "effective_r_th_ja_k_per_w": 10.0},
+  "enclosure": {"closed_dimensions_mm": {"w": 415, "d": 310, "h": 250}, "min_wall_thickness_mm": 1.5, "total_mass_g": 4200},
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/soak/soak.ino",
+    "pins": {"heater": "D5", "fill_valve": "D6", "alarm": "D7", "temp_probe": "A0", "low_level": "D2", "high_level": "D3"}
+  },
+  "function": {
+    "tub": {"part_number": "ALU-PAN-19L", "volume_l": 18, "vessel_kg": 1.5},
+    "heater": {"part_number": "KETTLE-HEATPLATE", "watts": 1000, "switching": "ssr"},
+    "fill_valve": {"part_number": "WASHER-INLET-VALVE", "flow_lpm": 0.4, "watts": 22, "switching": "relay SRD-05VDC-SL-C-MODULE"},
+    "drain": {"mode": "overflow", "overflow_pct": 75, "flow_lpm": 2.0},
+    "level_sensors": [
+      {"kind": "low_switch", "trip_pct": 50, "pin_key": "low_level", "part_number": "FLOAT-PP-NC"},
+      {"kind": "high_switch", "trip_pct": 88, "pin_key": "high_level", "part_number": "FLOAT-PP-NC"}
+    ],
+    "temp_probe": {"part_number": "LM35DZ-PROBE", "volts_at_0_c": 0.0, "volts_at_100_c": 4.0, "tau_s": 5}
+  }
+}
