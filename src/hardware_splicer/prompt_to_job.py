@@ -1073,6 +1073,20 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
 # designer's choice unless the patterns saw the client name it.
 _ADOPTABLE = ("budget_ntd", "budget_usd", "max_dims_mm", "max_mass_g", "max_load_w", "min_runtime_h", "ambient_c")
 
+
+
+def _tightens(field: str, new: Any, current: Any) -> bool:
+    """Whether a design that meets ``new`` also meets ``current``. A second reading may add a limit or tighten
+    one; it never loosens what HS already enforces, a default included."""
+    if current is None:
+        return True
+    if field == "max_dims_mm":
+        return all(n <= c for n, c in zip(sorted(new, reverse=True), sorted(current, reverse=True)))
+    if field in ("min_runtime_h", "ambient_c"):  # a longer runtime and a hotter room are the harder ask
+        return new >= current
+    return new <= current
+
+
 _BEYOND_LABELS = (
     ("owned_device", "The client says they own"),
     ("schedule", "Times of day it acts"),
@@ -1111,7 +1125,9 @@ def _render_second_reading(rec: dict[str, Any]) -> str:
             quote = f' ("{r["quote"]}")' if r.get("quote") else ""
             pattern = "nothing" if r.get("pattern") is None else json.dumps(r["pattern"])
             model = "nothing" if r.get("model") is None else json.dumps(r["model"])
-            lines.append(f"- `{r['field']}`: the patterns read {pattern}, the second reader {model}{quote}")
+            kept = (f". HS's default {json.dumps(r['default_kept'])} is tighter and stays enforced until a person "
+                    "confirms the request's figure") if "default_kept" in r else ""
+            lines.append(f"- `{r['field']}`: the patterns read {pattern}, the second reader {model}{quote}{kept}")
         for u in unreadable:
             fact = u.get("fact") or {}
             quote = f' ("{fact["quote"]}")' if fact.get("quote") else ""
@@ -1149,8 +1165,9 @@ def scaffold_job(
 
     ``reader`` is a second, independent reading of the request (``request_reader.read``). When given, its
     quote-checked facts and its disagreements with the patterns go into ``request_reading.json`` and the brief.
-    It supplies a limit only where the patterns read nothing for it and the reader's figure is in the request's own
-    words; where both read the request and differ, the patterns' limit stays and the disagreement is listed as open."""
+    It supplies a limit only where the patterns read nothing for it, the reader's figure is in the request's own
+    words (checked again here) and the figure adds a limit or tightens HS's default. A looser figure, and any
+    disagreement between the two readers, changes nothing enforced and is listed as open."""
     scope = scope_prompt(prompt, budget_ntd=budget_ntd, budget_usd=budget_usd)
     slug = _slug(name) if name else scope["slug"]
     job_dir = Path(out_dir).resolve()
@@ -1164,19 +1181,31 @@ def scaffold_job(
         from . import request_reader
 
         reading = reader(prompt)
+        if reading.get("ran"):
+            # Whatever the reader says it checked, HS checks here: the words are in this request, the figures are
+            # in those words, and the limits are HS's own conversion of the facts that survive.
+            kept, dropped = request_reader.verify(prompt, reading.get("facts") or [])
+            constraints, unreadable = request_reader.normalise(kept)
+            reading = {**reading, "facts": kept, "dropped": [*(reading.get("dropped") or []), *dropped],
+                       "constraints": constraints, "unreadable": unreadable}
         rec = request_reader.reconcile(scope, reading)
         adopted = []
         for r in rec.get("open", []):
             # Only where the patterns read nothing from the request and the second reader's figure is in the
-            # request's own words. Where both read the request and differ, HS does not pick: the patterns' limit
-            # stays enforced and the row stays open.
-            if r["status"] == "model_only" and r["field"] in _ADOPTABLE and r.get("quote"):
-                was = scope["constraints"].get(r["field"])
-                scope["constraints"][r["field"]] = {
-                    "value": r["model"], "source": "second reader (its words and figure are in the request)",
-                    "quote": r["quote"], **({"replaces": was} if was else {})}
-                r["adopted"] = True
-                adopted.append(r["field"])
+            # request's own words, and only to add a limit or tighten HS's default. Where both read the request and
+            # differ, HS does not pick: the patterns' limit stays enforced and the row stays open.
+            if r["status"] != "model_only" or r["field"] not in _ADOPTABLE or not r.get("quote"):
+                continue
+            was = scope["constraints"].get(r["field"])
+            default = None if was is None or str(was.get("source", "")).startswith("none") else was["value"]
+            if not _tightens(r["field"], r["model"], default):
+                r["default_kept"] = default
+                continue
+            scope["constraints"][r["field"]] = {
+                "value": r["model"], "source": "second reader (its words and figure are in the request)",
+                "quote": r["quote"], **({"replaces": was} if was else {})}
+            r["adopted"] = True
+            adopted.append(r["field"])
         (job_dir / "request_reading.json").write_text(
             json.dumps({"reading": reading, "reconciled": rec}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         files.append("request_reading.json")

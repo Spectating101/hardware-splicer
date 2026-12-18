@@ -32,3 +32,15 @@ pattern misses came out as open rows. One further row was open where the pattern
 
 The first-read row is the measurement. Fields scored: budget, size, weight, ambient, runtime, supply voltage, power
 limit. Setpoints, schedules, owned devices and fault behaviours are in the keys but are not scored here.
+
+## Neon's review of the adoption rule
+
+Neon (thinking high) was given the first version of the rule, which took any quote-checked figure where the patterns
+read nothing. It found that this could replace one of HS's own defaults (165 x 95 x 35 mm, 500 g, 2 h) with a looser
+figure, so a design could pass that failed before, and that the scaffold trusted the reader to have checked its own
+quotes. Both are fixed: a second reading may add a limit or tighten a default and never loosens one, and the scaffold
+re-checks every fact against the request and converts the limits itself. Neon also advised keeping the patterns'
+value where the two readers differ, not the stricter of the two; that is what HS does.
+
+Still true after the fix: a distractor the second reader takes for a limit ("use a 120 g fan") is enforced when the
+patterns read no weight at all. The job then fails naming the field and the quote, which a person can overrule.
