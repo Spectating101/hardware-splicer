@@ -1,0 +1,548 @@
+[
+ {
+  "id": "betel-leaf-stack-feeder",
+  "request": "Hey can you build a small feeder for our betel leaf packing stall in Changhua? Each bundle we handle is about half a kilo, and on busy mornings we get maybe 120 customers before nine. We plug into a regular wall socket at 110 V, though the circuit breaker on that side is only 10 A, so keep it gentle. Our budget is around US$ 320, maybe a bit less if possible. It needs to sit on a shelf that is 38 cm by 26 cm by 22 cm, and honestly weight does not matter at all as long as one person can lift it off the counter. We want it to count out stacks of twelve leaves, running mostly from 06:00 to 11:30. I have a dead 12 V blower from an old cooler sitting in a box. If the leaf stack jams, stop the feed belt and blink the red light.",
+  "key": {
+   "budget": {
+    "amount": 320,
+    "currency": "USD"
+   },
+   "power_source": "mains",
+   "supply_volts": 110,
+   "wall_limit_amps": 10,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    380,
+    260,
+    220
+   ],
+   "max_mass_g": "unlimited",
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "leaf_stack_count",
+     "value": 12,
+     "unit": "leaves",
+     "kind": "target"
+    }
+   ],
+   "schedule": [
+    "06:00",
+    "11:30"
+   ],
+   "owned_donor_devices": [
+    "dead 12 V blower from an old cooler"
+   ],
+   "actuators_needed": [
+    "feed belt drive",
+    "red indicator light"
+   ],
+   "sensors_needed": [
+    "leaf counter / jam detector"
+   ],
+   "fault_behaviours": [
+    "if the leaf stack jams, stop the feed belt and blink the red light"
+   ],
+   "distractors": [
+    {
+     "figure": "half a kilo",
+     "why_not_a_limit": "weight of each betel leaf bundle it handles"
+    },
+    {
+     "figure": "120",
+     "why_not_a_limit": "count of customers on busy mornings"
+    }
+   ]
+  }
+ },
+ {
+  "id": "rambutan-skin-peeler-drum",
+  "request": "Looking for a compact drum unit for a fruit stall in Johor that strips tough rambutan shells without crushing the flesh. We process about 18.5 kg of fruit per batch, and our old manual spinner took up 600 mm x 450 mm x 500 mm, which was way too big. The new box must stay under 4.5 lb total, and size really does not matter because we can hang it from the rack. It runs off a 24 V battery pack and needs at least 3.5 hours without charging during afternoon markets. Keep the drum speed between 45 and 60 rpm, and if the motor overheats, cut power and sound the buzzer. I kept a cracked polycarbonate bowl and a 5 V USB buck board. No set budget yet, just send a rough quote.",
+  "key": {
+   "budget": null,
+   "power_source": "battery",
+   "supply_volts": 24,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": 3.5,
+   "max_size_mm": "unlimited",
+   "max_mass_g": 2041.17,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "drum_speed",
+     "value": 45,
+     "unit": "rpm",
+     "kind": "range_low"
+    },
+    {
+     "what": "drum_speed",
+     "value": 60,
+     "unit": "rpm",
+     "kind": "range_high"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "cracked polycarbonate bowl",
+    "5 V USB buck board"
+   ],
+   "actuators_needed": [
+    "peeling drum motor",
+    "buzzer"
+   ],
+   "sensors_needed": [
+    "motor temperature / overheat sensor",
+    "speed sensor"
+   ],
+   "fault_behaviours": [
+    "if the motor overheats, cut power and sound the buzzer"
+   ],
+   "distractors": [
+    {
+     "figure": "18.5 kg",
+     "why_not_a_limit": "mass of rambutan fruit per batch"
+    },
+    {
+     "figure": "600 mm x 450 mm x 500 mm",
+     "why_not_a_limit": "footprint of the old manual spinner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "agar-plate-colony-counter",
+  "request": "Our small QC lab in Penang needs an automated Petri dish scanner and colony counter for routine checks. We work with 120 mL agar batches, and the lab bench gets up to 34 C in July when the AC trips. Power comes from a USB hub at 5 V, and total draw must stay no more than 18 W. Budget is NT$ 14,500 equivalent, or around US$ 450. Outer dimensions should fit within height 190 mm, width 240 mm, depth 210 mm. No weight limit is given in our procurement notes. We want a target detection threshold of 0.8 mm colony diameter. We still have a spare Raspberry Pi Camera Module 2 and a scratched acrylic lid. If the dish tray is missing, lock the shutter and show an error code.",
+  "key": {
+   "budget": {
+    "amount": 14500,
+    "currency": "NTD"
+   },
+   "power_source": "usb",
+   "supply_volts": 5,
+   "wall_limit_amps": null,
+   "max_power_w": 18,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    240,
+    210,
+    190
+   ],
+   "max_mass_g": null,
+   "ambient_max_c": 34,
+   "setpoints": [
+    {
+     "what": "colony_diameter_threshold",
+     "value": 0.8,
+     "unit": "mm",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "spare Raspberry Pi Camera Module 2",
+    "scratched acrylic lid"
+   ],
+   "actuators_needed": [
+    "camera shutter / tray lock"
+   ],
+   "sensors_needed": [
+    "camera / optical sensor",
+    "dish tray presence switch"
+   ],
+   "fault_behaviours": [
+    "if the dish tray is missing, lock the shutter and show an error code"
+   ],
+   "distractors": [
+    {
+     "figure": "120 mL",
+     "why_not_a_limit": "volume of agar batch handled"
+    }
+   ]
+  }
+ },
+ {
+  "id": "cassava-chip-slicer-pusher",
+  "request": "Can you quote a pusher-indexer for our cassava chip workshop outside Iloilo? Each tuber sack is about 30 catties, and we walk 45 meters from the drying yard to the fryer. It runs off 220 V wall power, with a max power limit of 350 W. Keep the whole machine under 12.5 kg. Budget is NT$ 18,200 max. It runs mostly from 07:30 to 16:00, holding slice thickness at 2.2 mm. We do not have any size limit for this unit. I have a burnt-out 24 V solenoid valve and an aluminum frame rail. If the pusher hits a stone, retract immediately and pause for ten seconds.",
+  "key": {
+   "budget": {
+    "amount": 18200,
+    "currency": "NTD"
+   },
+   "power_source": "mains",
+   "supply_volts": 220,
+   "wall_limit_amps": null,
+   "max_power_w": 350,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": null,
+   "max_mass_g": 12500,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "slice_thickness",
+     "value": 2.2,
+     "unit": "mm",
+     "kind": "target"
+    }
+   ],
+   "schedule": [
+    "07:30",
+    "16:00"
+   ],
+   "owned_donor_devices": [
+    "burnt-out 24 V solenoid valve",
+    "aluminum frame rail"
+   ],
+   "actuators_needed": [
+    "pusher indexer actuator"
+   ],
+   "sensors_needed": [
+    "load / obstruction sensor"
+   ],
+   "fault_behaviours": [
+    "if the pusher hits a stone, retract immediately and pause for ten seconds"
+   ],
+   "distractors": [
+    {
+     "figure": "30 catties",
+     "why_not_a_limit": "weight of each cassava tuber sack handled"
+    },
+    {
+     "figure": "45 meters",
+     "why_not_a_limit": "walking distance from drying yard to fryer"
+    }
+   ]
+  }
+ },
+ {
+  "id": "taro-ball-tray-shaker",
+  "request": "Need a small vibrating tray leveler for a taro ball shop in Tainan. A single tray holds around 3.2 kg of dough balls, and the steamer next to it hits 85 C on the outside so keep ambient around the controller under 41 C. It needs to plug into 110 V mains, up to 6 A on the shared strip. Budget is around NT$ 7,800. Footprint is 52 cm by 34 cm, height 16 cm. Weight is not restricted. Aim for a vibration amplitude of at least 1.5 mm. I kept a dead stepper driver and a stainless hopper. If the tray tilts past level, shut off the vibrators and flash the fault LED.",
+  "key": {
+   "budget": {
+    "amount": 7800,
+    "currency": "NTD"
+   },
+   "power_source": "mains",
+   "supply_volts": 110,
+   "wall_limit_amps": 6,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    520,
+    340,
+    160
+   ],
+   "max_mass_g": null,
+   "ambient_max_c": 41,
+   "setpoints": [
+    {
+     "what": "vibration_amplitude",
+     "value": 1.5,
+     "unit": "mm",
+     "kind": "min"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "dead stepper driver",
+    "stainless hopper"
+   ],
+   "actuators_needed": [
+    "vibrators",
+    "fault LED"
+   ],
+   "sensors_needed": [
+    "tilt / level sensor"
+   ],
+   "fault_behaviours": [
+    "if the tray tilts past level, shut off the vibrators and flash the fault LED"
+   ],
+   "distractors": [
+    {
+     "figure": "3.2 kg",
+     "why_not_a_limit": "weight of taro dough balls on a single tray"
+    },
+    {
+     "figure": "85 C",
+     "why_not_a_limit": "external temperature of the nearby steamer"
+    }
+   ]
+  }
+ },
+ {
+  "id": "mangosteen-sorter-gate",
+  "request": "Hi, looking for a gravity-chute diverter for sorting mangosteens by size at a co-op in Chanthaburi. We buy fruit at US$ 2.40 per kg, and the sorting table is 9 feet long. Power must come from a 12 V solar setup with at least 6 hours of runtime without sun. Keep mass under 8,500 g. No outer size limit is needed since it mounts on the frame. Set the gate timing for a target of 45 fruits per minute. We have a spare 12 V relay board and an old PVC chute. If the optical sensor stays blocked for twelve seconds, open the bypass gate and log a warning.",
+  "key": {
+   "budget": null,
+   "power_source": "solar",
+   "supply_volts": 12,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": 6,
+   "max_size_mm": null,
+   "max_mass_g": 8500,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "sorting_rate",
+     "value": 45,
+     "unit": "fruits per minute",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "spare 12 V relay board",
+    "old PVC chute"
+   ],
+   "actuators_needed": [
+    "diverter gate",
+    "bypass gate"
+   ],
+   "sensors_needed": [
+    "optical sensor"
+   ],
+   "fault_behaviours": [
+    "if the optical sensor stays blocked for twelve seconds, open the bypass gate and log a warning"
+   ],
+   "distractors": [
+    {
+     "figure": "US$ 2.40 per kg",
+     "why_not_a_limit": "purchase price of mangosteen fruit"
+    },
+    {
+     "figure": "9 feet",
+     "why_not_a_limit": "length of the existing sorting table"
+    }
+   ]
+  }
+ },
+ {
+  "id": "resin-jewellery-degasser-lid",
+  "request": "Hobbyist in Hsinchu asking about a compact vacuum-pump controller lid for small silicone molds. Each cup holds 250 g of resin, and the curing lamp sits 60 cm away. It runs off 110 V wall power, capped at 120 W. Budget is US$ 190. Max outer size is 14 inches by 12 inches by 10 inches. Weight should be no more than 3.25 kg. Hold chamber pressure between 15 and 25 kPa. I have a busted pressure gauge and a thick acrylic plate. If vacuum drops below the floor for half a minute, close the bleed valve and pulse the alert tone.",
+  "key": {
+   "budget": {
+    "amount": 190,
+    "currency": "USD"
+   },
+   "power_source": "mains",
+   "supply_volts": 110,
+   "wall_limit_amps": null,
+   "max_power_w": 120,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    355.6,
+    304.8,
+    254
+   ],
+   "max_mass_g": 3250,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "chamber_pressure",
+     "value": 15,
+     "unit": "kPa",
+     "kind": "range_low"
+    },
+    {
+     "what": "chamber_pressure",
+     "value": 25,
+     "unit": "kPa",
+     "kind": "range_high"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "busted pressure gauge",
+    "thick acrylic plate"
+   ],
+   "actuators_needed": [
+    "vacuum pump control",
+    "bleed valve",
+    "alert tone"
+   ],
+   "sensors_needed": [
+    "pressure / vacuum sensor"
+   ],
+   "fault_behaviours": [
+    "if vacuum drops below the floor for half a minute, close the bleed valve and pulse the alert tone"
+   ],
+   "distractors": [
+    {
+     "figure": "250 g",
+     "why_not_a_limit": "mass of resin in each cup"
+    },
+    {
+     "figure": "60 cm",
+     "why_not_a_limit": "distance to the curing lamp"
+    }
+   ]
+  }
+ },
+ {
+  "id": "pickup-bed-hay-bale-pusher",
+  "request": "We run a small goat pen in Pingtung and want a sliding pusher bar mounted on the tailgate of our farm pickup. A bale weighs roughly 14 kg, and the barn is 2.5 km from the hay shed. Power comes straight from the vehicle line at 12 V, drawing at most 20 A. Budget is NT$ 11,000. Keep total weight under 9 kg. No size limit is stated for the bar assembly. It usually operates at 08:00 and 17:00, pushing a stroke of 400 mm. We have a spare 12 V winch switch. If current spikes over thirty amps, reverse for one second and stop.",
+  "key": {
+   "budget": {
+    "amount": 11000,
+    "currency": "NTD"
+   },
+   "power_source": "vehicle",
+   "supply_volts": 12,
+   "wall_limit_amps": 20,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": null,
+   "max_mass_g": 9000,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "pusher_stroke",
+     "value": 400,
+     "unit": "mm",
+     "kind": "target"
+    }
+   ],
+   "schedule": [
+    "08:00",
+    "17:00"
+   ],
+   "owned_donor_devices": [
+    "spare 12 V winch switch"
+   ],
+   "actuators_needed": [
+    "sliding pusher bar actuator"
+   ],
+   "sensors_needed": [
+    "current sensor"
+   ],
+   "fault_behaviours": [
+    "if current spikes over thirty amps, reverse for one second and stop"
+   ],
+   "distractors": [
+    {
+     "figure": "14 kg",
+     "why_not_a_limit": "weight of a hay bale"
+    },
+    {
+     "figure": "2.5 km",
+     "why_not_a_limit": "distance from the barn to the hay shed"
+    }
+   ]
+  }
+ },
+ {
+  "id": "matcha-tin-lid-presser",
+  "request": "Small tea shop in Chiayi needs a benchtop lid presser for cylindrical matcha tins. Each tin holds 80 g of powder, and our counter sells about 65 tins a day. Supply is 220 V mains, maximum 90 W. Budget is around US$ 260. Outer box must fit depth 280 mm, height 320 mm, width 200 mm. Mass limit is 5,400 g. Target pressing force is 180 N. I have a worn-out rubber pad and a metal guide post. If the lid is crooked on contact, lift the ram and chime twice.",
+  "key": {
+   "budget": {
+    "amount": 260,
+    "currency": "USD"
+   },
+   "power_source": "mains",
+   "supply_volts": 220,
+   "wall_limit_amps": null,
+   "max_power_w": 90,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    320,
+    280,
+    200
+   ],
+   "max_mass_g": 5400,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "pressing_force",
+     "value": 180,
+     "unit": "N",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "worn-out rubber pad",
+    "metal guide post"
+   ],
+   "actuators_needed": [
+    "pressing ram",
+    "chime"
+   ],
+   "sensors_needed": [
+    "force / alignment sensor"
+   ],
+   "fault_behaviours": [
+    "if the lid is crooked on contact, lift the ram and chime twice"
+   ],
+   "distractors": [
+    {
+     "figure": "80 g",
+     "why_not_a_limit": "mass of matcha powder in each tin"
+    },
+    {
+     "figure": "65",
+     "why_not_a_limit": "count of tins sold per day"
+    }
+   ]
+  }
+ },
+ {
+  "id": "cacao-bean-winnow-blower",
+  "request": "Micro-roastery in Davao looking for a small air-knife winnower to separate cacao nibs from husks. A batch is 1.8 kg of roasted beans, and the roaster exhaust duct is 3.5 meters away. It runs on a 48 V battery pack for at least 2 hours without charging. Footprint is 40 cm by 30 cm, height 45 cm. No weight limit is given. Keep airflow velocity between 6.5 and 8.0 m/s. We have an old centrifugal fan housing. If the intake screen clogs, ramp down the fan and turn on the amber beacon.",
+  "key": {
+   "budget": null,
+   "power_source": "battery",
+   "supply_volts": 48,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": 2,
+   "max_size_mm": [
+    450,
+    400,
+    300
+   ],
+   "max_mass_g": null,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "airflow_velocity",
+     "value": 6.5,
+     "unit": "m/s",
+     "kind": "range_low"
+    },
+    {
+     "what": "airflow_velocity",
+     "value": 8.0,
+     "unit": "m/s",
+     "kind": "range_high"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "old centrifugal fan housing"
+   ],
+   "actuators_needed": [
+    "blower / air-knife fan",
+    "amber beacon"
+   ],
+   "sensors_needed": [
+    "airflow velocity sensor",
+    "intake clog sensor"
+   ],
+   "fault_behaviours": [
+    "if the intake screen clogs, ramp down the fan and turn on the amber beacon"
+   ],
+   "distractors": [
+    {
+     "figure": "1.8 kg",
+     "why_not_a_limit": "mass of roasted cacao beans per batch"
+    },
+    {
+     "figure": "3.5 meters",
+     "why_not_a_limit": "distance to the roaster exhaust duct"
+    }
+   ]
+  }
+ }
+]
