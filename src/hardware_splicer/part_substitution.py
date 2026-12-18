@@ -81,6 +81,8 @@ class Mount(SubstitutionModel):
 class PartProfile(SubstitutionModel):
     part_id: Identifier
     replacement_profile_id: Identifier | None = None
+    # Explicit reference-scene link; display metadata, never fit or source evidence.
+    geometry_ref: Text | None = None
     name: Text
     manufacturer: Text | None = None
     mpn: Text | None = None
@@ -110,6 +112,8 @@ class PartProfile(SubstitutionModel):
         """A part that states no basis serialises exactly as it did before the field existed, so the digest of a
         specification, and every stored report, is unchanged for it."""
         data = handler(self)
+        if data.get("geometry_ref") is None:
+            data.pop("geometry_ref", None)
         if not data.get("parameter_basis"):
             data.pop("parameter_basis", None)
         return data
@@ -118,7 +122,7 @@ class PartProfile(SubstitutionModel):
     def valid_parameter_basis(self):
         # A label and a provenance binding are not numbers or declarations a check reads.
         part_fields = set(type(self).model_fields) - {"part_id", "replacement_profile_id", "parameter_basis", "ports",
-                                                      "name", "source"}
+                                                      "name", "source", "geometry_ref"}
         port_fields = set(Port.model_fields) - {"port_id"}
         port_ids = {row.port_id for row in self.ports}
         for key in self.parameter_basis:
@@ -193,6 +197,8 @@ class SubstitutionSpecification(SubstitutionModel):
             raise ValueError("assembly part IDs must be distinct")
         if self.replace_part_id not in parts:
             raise ValueError("replace_part_id must identify an assembly part")
+        if self.candidate.geometry_ref is not None:
+            raise ValueError("candidate geometry_ref must be absent; reference geometry is not replacement geometry")
         if self.candidate.part_id in parts and self.candidate.part_id != self.replace_part_id:
             raise ValueError("candidate profile identity collides with an unchanged assembly part")
         ports = {(part.part_id, port.port_id): port for part in self.parts for port in part.ports}
@@ -674,6 +680,7 @@ def evaluate_substitution(specification: Mapping[str, Any] | SubstitutionSpecifi
         effective_basis["position_mm"] = original.parameter_basis["position_mm"]
     effective = spec.candidate.model_copy(deep=True, update={"part_id": original.part_id, "position_mm": deepcopy(original.position_mm),
                                                          "replacement_profile_id": spec.candidate.part_id,
+                                                         "geometry_ref": None,
                                                          "parameter_basis": effective_basis})
     parts = [effective if part.part_id == original.part_id else part.model_copy(deep=True) for part in spec.parts]
     basis_lookup: dict[tuple[str, str], str] = {}

@@ -30,7 +30,7 @@ function Footprints({replacement}) {
     <p className="muted">Nominal XY envelopes at the same scale. Not detailed CAD, mounting clearance or physical fit.</p>
   </div>;
 }
-export default function SubstitutionStudy({projectId,revision,assembly,selectedId,ownedUnits=[],assessmentOnly=false,onReviewCreated}) {
+export default function SubstitutionStudy({projectId,revision,assembly,selectedId,prepareRequest,onPrepareHandled,ownedUnits=[],assessmentOnly=false,onReviewCreated}) {
   const retained=Array.isArray(assembly?.parts)&&assembly.parts.length>0;
   const [open,setOpen]=useState(false);
   const [target,setTarget]=useState("");
@@ -48,12 +48,31 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
   const [candidateId,setCandidateId]=useState("");
   const [imported,setImported]=useState(null);
   const request=useRef(null);
+  const importGeneration=useRef(0);
+  const seenPrepare=useRef(null);
+  const [pendingTarget,setPendingTarget]=useState(null);
   useEffect(()=>()=>request.current?.abort(),[]);
-  function begin(){
-    setTarget(retained?(assembly.parts.some(p=>p.part_id===selectedId)?selectedId:assembly.parts[0].part_id):"");
+  const exactTarget=id=>Boolean(id && retained && assembly.parts.filter(p=>p.part_id===id).length===1);
+  const uniqueParts=retained?assembly.parts.filter(p=>exactTarget(p.part_id)):[];
+  const defaultTarget=id=>exactTarget(id)?id:uniqueParts[0]?.part_id||"";
+  function begin(partId=selectedId){
+    importGeneration.current++;
+    setPendingTarget(null);
+    setTarget(defaultTarget(partId));
     setSource("");setResult(null);setBinding(null);setReview(null);setError("");setCandidateName("");setCandidateId("");setImported(null);setOpen(true);
   }
+  useEffect(()=>{
+    if (!prepareRequest || seenPrepare.current===prepareRequest) return;
+    seenPrepare.current=prepareRequest;
+    if (exactTarget(prepareRequest.partId)) {
+      if (open || busy) setPendingTarget(prepareRequest.partId);
+      else begin(prepareRequest.partId);
+    }
+    onPrepareHandled?.(prepareRequest);
+  },[prepareRequest,onPrepareHandled,open,busy,retained,assembly]);
   function useIdentity(id,name) {
+    importGeneration.current++;
+
     setImported(null);
     setCandidateId(id);setCandidateName(name);
     setSource(JSON.stringify({part_id:id,name},null,2));setResult(null);setBinding(null);setReview(null);
@@ -65,11 +84,12 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
     finally{if(!ctl.signal.aborted)setBusy(false);}
   }
   function browse(){
-    if(retained && !target)setTarget(assembly.parts.some(p=>p.part_id===selectedId)?selectedId:assembly.parts[0].part_id);
+    if(retained && !target)setTarget(defaultTarget(selectedId));
     setOpen(true);
     return operate(async signal=>{const body=await listPartSubstitutions(projectId,signal);if(!signal.aborted)setHistory(body.assessments||[]);});
   }
   function reopen(id){
+    importGeneration.current++;
     return operate(async signal=>{
       const body=await fetchPartSubstitution(projectId,id,signal);
       if(signal.aborted)return;
@@ -93,15 +113,18 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
   async function importHandoff(file){
     if(!file)return;
     setError("");
+    const generation=++importGeneration.current;
     try {
       if(file.size>2_000_000)throw new Error("Handoff exceeds 2 MB.");
       const raw=await file.text();
+      if(generation!==importGeneration.current)return;
       const spec=readSubstitutionHandoff(raw);
       setImported(spec);setTarget(spec.replace_part_id);setSource(JSON.stringify(spec,null,2));
       setResult(null);setBinding(null);setReview(null);
-    }catch(e){setError(e.message);}
+    }catch(e){if(generation===importGeneration.current)setError(e.message);}
   }
   async function assess(){
+    importGeneration.current++;
     setError("");setResult(null);setBinding(null);setReview(null);
     let spec;
     try {
@@ -118,13 +141,14 @@ export default function SubstitutionStudy({projectId,revision,assembly,selectedI
   const report=result?.report;
   const canPropose=Boolean(!assessmentOnly && result?.assessment_id && result.source_revision===revision && binding?.current_for_project===true && binding?.evaluator_matches_current===true && ["passes_declared_checks","requires_adaptation"].includes(report?.status));
   return <section className="sub-study" aria-label="Substitution study">
-    <div className="sub-study-head"><h3>Component substitution</h3>{!open&&<button type="button" className="secondary" onClick={begin}>Prepare substitution</button>}<button type="button" className="ghost" disabled={busy} onClick={browse}>Saved studies</button></div>
+    <div className="sub-study-head"><h3>Component substitution</h3>{!open&&<button type="button" className="secondary" disabled={busy} onClick={()=>begin()}>Prepare substitution</button>}<button type="button" className="ghost" disabled={busy} onClick={browse}>Saved studies</button></div>
     <p className="muted">Assess a declared replacement on saved revision {revision}. A study never changes the assembly or authorizes construction.</p>
+    {pendingTarget && <p role="status">Selected assembly part: {pendingTarget}. Existing study is unchanged. <button type="button" className="secondary" disabled={busy||!exactTarget(pendingTarget)} onClick={()=>begin(pendingTarget)}>Start new study for selected part</button> <button type="button" className="ghost" onClick={()=>setPendingTarget(null)}>Keep current study</button></p>}
     {open&&<>
       {history!==null&&<div className="sub-history"><h4>Retained assessments</h4>{history.length?history.map(row=><button type="button" className="secondary" key={row.assessment_id} disabled={busy} onClick={()=>reopen(row.assessment_id)}>{row.candidate_name} · r{row.source_revision} · {row.current_for_project?"current":"historical"} · {row.status}</button>):<p>No saved assessments.</p>}</div>}
       <label>Import agent substitution handoff<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";importHandoff(f);}}/></label>
-      {imported&&<p className="muted">Agent handoff imported as a complete declaration. Existing project baseline must match. Agent verdicts are not imported. <button type="button" className="ghost" disabled={busy} onClick={()=>{setImported(null);setSource("");setTarget(assembly?.parts?.[0]?.part_id||"");setResult(null);setBinding(null);setReview(null);}}>Discard handoff</button></p>}
-      {retained&&!imported?<label>Replace assembly part<select disabled={busy} value={target} onChange={e=>{setTarget(e.target.value);setResult(null);}}>{assembly.parts.map(p=><option key={p.part_id} value={p.part_id}>{p.name} · {p.part_id}</option>)}</select></label>:!retained?<p className="muted">No retained part assembly. Import a complete explicit substitution specification; it is a provided declaration, not an inferred match to the project geometry.</p>:null}
+      {imported&&<p className="muted">Agent handoff imported as a complete declaration. Existing project baseline must match. Agent verdicts are not imported. <button type="button" className="ghost" disabled={busy} onClick={()=>{setImported(null);setSource("");setTarget(defaultTarget());setResult(null);setBinding(null);setReview(null);}}>Discard handoff</button></p>}
+      {retained&&!imported?<label>Replace assembly part<select disabled={busy} value={target} onChange={e=>{setTarget(e.target.value);setResult(null);}}><option value="" disabled>Choose a unique assembly part</option>{uniqueParts.map(p=><option key={p.part_id} value={p.part_id}>{p.name} · {p.part_id}</option>)}</select></label>:!retained?<p className="muted">No retained part assembly. Import a complete explicit substitution specification; it is a provided declaration, not an inferred match to the project geometry.</p>:null}
       {retained&&!imported&&<details><summary>Choose a candidate identity</summary>
         <p className="muted">Identity only. No dimensions, electrical ratings, port mappings or condition are inferred. Enter a complete profile below for a compatibility assessment.</p>
         {ownedUnits.length>0&&<label>Owned donor<select value="" disabled={busy} onChange={e=>{const unit=ownedUnits.find(u=>u.unit_id===e.target.value);if(unit?.name)useIdentity(("owned:"+unit.unit_id).slice(0,128),unit.name);}}><option value="">Choose owned unit</option>{ownedUnits.filter(u=>u.unit_id&&u.name).map(u=><option key={u.unit_id} value={u.unit_id}>{u.name}</option>)}</select></label>}

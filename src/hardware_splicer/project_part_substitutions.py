@@ -95,7 +95,7 @@ def _source_checks(store, project_id, snapshot, spec):
         if not isinstance(data, dict):
             raise ValueError('Part source pointer must identify a profile object.')
         source_profile = type(profile).model_validate({**data, 'source': None})
-        excluded = {'part_id', 'position_mm', 'source', 'replacement_profile_id'}
+        excluded = {'part_id', 'position_mm', 'source', 'replacement_profile_id', 'geometry_ref'}
         if source_profile.model_dump(exclude=excluded) != profile.model_dump(exclude=excluded):
             raise ValueError('Declared part profile differs from its retained source pointer.')
         checks.append({'part_id': profile.part_id, 'role': role,

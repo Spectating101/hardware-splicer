@@ -1,4 +1,4 @@
-import {render,screen,fireEvent} from "@testing-library/react";
+import {act,render,screen,fireEvent} from "@testing-library/react";
 import {describe,it,expect,vi} from "vitest";
 import SubstitutionStudy, {readSubstitutionHandoff} from "./SubstitutionStudy.jsx";
 import {assessPartSubstitution,fetchPartSubstitution,listPartSubstitutions,proposePartSubstitution,searchSubstitutionModules} from "./digitalStudyApi";
@@ -81,4 +81,75 @@ describe("agent handoff",()=>{
     expect(await screen.findByText(/Declared checks · unresolved/)).toBeInTheDocument();
     expect(assessPartSubstitution).toHaveBeenCalledWith("p",4,spec,false,expect.any(AbortSignal));
   });
+});
+
+it("opens an exact requested part and never silently replaces an existing draft",async()=>{
+  const assembly={parts:[{part_id:"first",name:"First"},{part_id:"second",name:"Second"}],connections:[]};
+  assessPartSubstitution.mockClear();
+  const {rerender}=render(<SubstitutionStudy projectId="p" revision={4} assembly={assembly} prepareRequest={{partId:"second"}}/>);
+  expect(await screen.findByLabelText("Replace assembly part")).toHaveValue("second");
+  fireEvent.change(screen.getByLabelText("Candidate profile JSON"),{target:{value:'{"part_id":"draft"}'}});
+  rerender(<SubstitutionStudy projectId="p" revision={4} assembly={assembly} prepareRequest={{partId:"first"}}/>);
+  expect(await screen.findByText(/Existing study is unchanged/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Replace assembly part")).toHaveValue("second");
+  expect(screen.getByLabelText("Candidate profile JSON")).toHaveValue('{"part_id":"draft"}');
+  fireEvent.click(screen.getByRole("button",{name:"Start new study for selected part"}));
+  expect(screen.getByLabelText("Replace assembly part")).toHaveValue("first");
+  expect(screen.getByLabelText("Candidate profile JSON")).toHaveValue("");
+  expect(assessPartSubstitution).not.toHaveBeenCalled();
+});
+
+it.each([true,false])("falls back to a unique retained part when available (%s)",(hasUnique)=>{
+  const parts=[{part_id:"duplicate",name:"First"},{part_id:"duplicate",name:"Second"}];
+  if(hasUnique)parts.push({part_id:"unique",name:"Unique"});
+  assessPartSubstitution.mockClear();
+  render(<SubstitutionStudy projectId="p" revision={4} assembly={{parts,connections:[]}} selectedId="duplicate"/>);
+  fireEvent.click(screen.getByRole("button",{name:"Prepare substitution"}));
+  expect(screen.getByLabelText("Replace assembly part")).toHaveValue(hasUnique?"unique":"");
+  expect(screen.queryByRole("option",{name:/duplicate/})).toBeNull();
+  fireEvent.change(screen.getByLabelText("Candidate profile JSON"),{target:{value:'{"part_id":"new"}'}});
+  expect(screen.getByRole("button",{name:"Assess substitution"}).disabled).toBe(!hasUnique);
+  expect(assessPartSubstitution).not.toHaveBeenCalled();
+});
+
+it.each(["assess","reopen"])("ignores a delayed handoff import after %s starts",async(operation)=>{
+  const assembly={parts:[{part_id:"motor",name:"Original"}],connections:[]};
+  const spec={...assembly,replace_part_id:"motor",candidate:{part_id:"imported",name:"Late import"}};
+  let finishImport,finishOperation;
+  const file=new File([""],"handoff.json",{type:"application/json"});
+  file.text=()=>new Promise(resolve=>{finishImport=resolve;});
+  const response={assessment:{assessment_id:"saved",source_revision:4,report:{status:"unresolved"}}};
+  const pending=new Promise(resolve=>{finishOperation=resolve;});
+  listPartSubstitutions.mockResolvedValue({assessments:[{assessment_id:"saved",candidate_name:"Saved",source_revision:4,status:"unresolved"}]});
+  fetchPartSubstitution.mockReturnValueOnce(pending);
+  assessPartSubstitution.mockReturnValueOnce(pending);
+  render(<SubstitutionStudy projectId="p" revision={4} assembly={assembly}/>);
+  fireEvent.click(screen.getByRole("button",{name:operation==="assess"?"Prepare substitution":"Saved studies"}));
+  if(operation==="reopen")await screen.findByRole("button",{name:/Saved · r4/});
+  const draft='{"part_id":"draft","name":"Draft"}';
+  fireEvent.change(screen.getByLabelText("Candidate profile JSON"),{target:{value:draft}});
+  fireEvent.change(screen.getByLabelText("Import agent substitution handoff"),{target:{files:[file]}});
+  fireEvent.click(screen.getByRole("button",{name:operation==="assess"?"Assess substitution":/Saved · r4/}));
+  await act(async()=>finishImport(JSON.stringify({schema:"hardware_splicer.substitution_handoff.v1",specification:spec})));
+  expect(screen.queryByText(/Agent handoff imported/)).toBeNull();
+  expect(screen.getByLabelText("Candidate profile JSON")).toHaveValue(draft);
+  await act(async()=>finishOperation(response));
+  expect(screen.getByText("Declared checks · unresolved")).toBeInTheDocument();
+  expect(screen.queryByText(/Agent handoff imported/)).toBeNull();
+  // Clear unused one-shot implementations before the next parameterized case.
+  assessPartSubstitution.mockReset();fetchPartSubstitution.mockReset();
+});
+
+it("disables preparing while a saved-study request is still outstanding",async()=>{
+  let finishList;
+  listPartSubstitutions.mockReturnValueOnce(new Promise(resolve=>{finishList=resolve;}));
+  render(<SubstitutionStudy projectId="p" revision={4} assembly={{parts:[{part_id:"motor",name:"Motor"}],connections:[]}}/>);
+  fireEvent.click(screen.getByRole("button",{name:"Prepare substitution"}));
+  // Two interactions in one batch can close the editor while the request starts.
+  const saved=screen.getByRole("button",{name:"Saved studies"});
+  const close=screen.getByRole("button",{name:"Close study"});
+  act(()=>{fireEvent.click(saved);fireEvent.click(close);});
+  expect(screen.getByRole("button",{name:"Prepare substitution"})).toBeDisabled();
+  await act(async()=>finishList({assessments:[]}));
+  expect(screen.getByRole("button",{name:"Prepare substitution"})).toBeEnabled();
 });
