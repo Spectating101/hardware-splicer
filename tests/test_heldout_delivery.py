@@ -322,3 +322,14 @@ def test_present_empty_program_is_unrecorded_not_not_run(tmp_path):
 
 def test_explicit_null_scenario_is_unreadable():
     assert bench_jobs._scenario("start", None)["unreadable"] is True
+
+
+
+def test_mixed_grouped_failure_messages_are_unrecorded_not_partially_filtered(tmp_path):
+    job, log = _fixture(tmp_path)
+    row = {"round": 1, "ok": False, "failures": 2,
+           "grouped": ["independent salvage review: [gemini-neon:b] donor", {"unexpected": "failure"}]}
+    log.write_text(json.dumps(row) + "\n")
+    [result] = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"]
+    assert result["failures"] is None
+    assert result["failure_count"] == 2 and result["ok"] is False

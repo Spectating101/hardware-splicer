@@ -328,7 +328,8 @@ def _heldout_round(row: dict[str, Any], line: int, brief: str) -> dict[str, Any]
     program_unreadable = program_present and not isinstance(program, dict)
     scenarios = [_scenario(name, raw) for name, raw in program.items()] if isinstance(program, dict) else []
     grouped = row.get("grouped")
-    failures = [_failure(g, brief) for g in grouped if isinstance(g, str)] if isinstance(grouped, list) else None
+    failures = [_failure(g, brief) for g in grouped] if isinstance(grouped, list) and all(
+        isinstance(g, str) for g in grouped) else None
     for failure in failures or []:
         m = re.match(r"program, (.+?): did not run:", failure["message"])
         if m and not any(s["name"] == m[1] for s in scenarios):

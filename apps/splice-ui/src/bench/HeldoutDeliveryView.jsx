@@ -75,9 +75,14 @@ function RoundOutcome({ row }) {
   // machine_loop._judged only calls the independent judge after the acceptance
   // suite passed. A judge-only grouped failure is explicit evidence of that
   // second gate blocking the round, not a verdict inferred from scenario data.
-  const blocked = row.ok === false && Array.isArray(objections) && objections.length > 0
-    && row.failures?.length > 0 && row.failures.every(f=>f.message.startsWith("independent salvage review:"));
-  const cleared = row.ok === true && Array.isArray(objections) && objections.length === 0;
+  const consistent = !row.program_unreadable && Array.isArray(row.scenarios) && row.scenarios.length > 0
+    && row.scenarios.every(s=>s?.verdict === "pass" && !s.not_run && !s.unreadable)
+    && Array.isArray(row.failures) && row.failure_count === row.failures.length;
+  const blocked = consistent && row.ok === false && Array.isArray(objections) && objections.length > 0
+    && row.failure_count === objections.length
+    && row.failures.every(f=>typeof f?.message === "string" && f.message.startsWith("independent salvage review:"));
+  const cleared = consistent && row.ok === true && Array.isArray(objections) && objections.length === 0
+    && row.failure_count === 0;
   return <div className="wb-delivery-outcome">
     <div className="wb-delivery-round-summary"><span>Recorded overall round result</span><RoundStatus row={row}/><span>{failureCount(row)}</span></div>
     {blocked && <p className="wb-note">Delivery suite passed. Independent salvage review blocked the round with {objections.length} merged objection{objections.length===1?"":"s"}.</p>}

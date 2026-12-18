@@ -137,6 +137,38 @@ describe("held-out delivery evidence",()=>{
     fireEvent.click(within(history).getByRole("button",{name:/Round 1/}));
     expect(screen.queryByText(/Delivery suite passed/)).toBeNull();
   });
+  it.each([
+    ["failed scenario",{scenarios:[{name:"bad",verdict:"FAIL",recorded:"FAIL"}]}],
+    ["not-run scenario",{scenarios:[{name:"bad",verdict:null,not_run:true,recorded:null}]}],
+    ["unreadable scenario",{scenarios:[{name:"bad",verdict:null,recorded:"pass truncated"}]}],
+    ["unrecorded scenario",{scenarios:[{name:"bad",verdict:null,recorded:null}]}],
+    ["unreadable program",{program_unreadable:true}],
+    ["no scenarios",{scenarios:[]}], ["missing failures",{failures:null}],
+    ["failure count mismatch",{failure_count:3}],
+    ["merged count mismatch",{failure_count:2,failures:[
+      {message:"independent salvage review: one",named_fields:[],current_brief_fields:[]},
+      {message:"independent salvage review: two",named_fields:[],current_brief_fields:[]}
+    ]}]
+  ])("withholds suite-pass explanation for contradictory blocked round: %s",async(_,patch)=>{
+    const row={...results.runs[0].rounds[1],failures:[{message:"independent salvage review: donor",named_fields:[],current_brief_fields:[]}],...patch};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    expect(await screen.findByText("Recorded overall round result")).toBeVisible();
+    expect(screen.queryByText(/Delivery suite passed/)).toBeNull();
+  });
+  it.each([
+    ["count not zero",{failure_count:1}],
+    ["messages missing",{failures:null}],
+    ["failed scenario",{scenarios:[{name:"bad",verdict:"FAIL",recorded:"FAIL"}]}],
+    ["not run",{scenarios:[{name:"bad",verdict:null,not_run:true,recorded:null}]}],
+    ["unreadable",{scenarios:[{name:"bad",verdict:null,recorded:"broken"}]}]
+  ])("withholds suite-pass explanation for contradictory cleared round: %s",async(_,patch)=>{
+    const row={...results.runs[0].rounds[2],...patch};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    expect(await screen.findByText("Recorded overall round result")).toBeVisible();
+    expect(screen.queryByText(/Delivery suite passed/)).toBeNull();
+  });
   it("reports a malformed-only log without inferring a pass or a failure count",async()=>{
     fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[],malformed_lines:2}]});
     render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
