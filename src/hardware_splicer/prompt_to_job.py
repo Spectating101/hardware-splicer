@@ -1133,6 +1133,17 @@ def _render_second_reading(rec: dict[str, Any]) -> str:
             quote = f' ("{fact["quote"]}")' if fact.get("quote") else ""
             lines.append(f"- `{u.get('field') or fact.get('kind')}`: {u.get('why')}{quote}")
         lines.append("")
+    partial = [d["row"] for d in rec.get("dropped") or []
+               if isinstance(d.get("row"), dict) and d["row"].get("kind") in ("size", "mass", "budget", "power_limit",
+                                                                                "runtime", "ambient", "wall_limit")
+               and d.get("why") != "the quoted words are not in the request" and d["row"].get("quote")]
+    if partial:
+        lines.append("**In the request's words, but not in a form HS can enforce (a size with one or two sides, a "
+                     "figure it could not find in the words). No check covers these; the design must still respect "
+                     "them.**")
+        lines.append("")
+        lines += [f"- {row.get('what') or row['kind']} (\"{row['quote']}\")" for row in partial]
+        lines.append("")
     beyond = rec.get("beyond_patterns") or {}
     if any(beyond.get(kind) for kind, _ in _BEYOND_LABELS):
         lines.append("**Stated in the request, with no generated check behind it yet. The design must still do these.**")
