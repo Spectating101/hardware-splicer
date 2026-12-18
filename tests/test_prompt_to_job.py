@@ -414,3 +414,49 @@ def test_outer_dimensions_written_with_by_are_read():
     assert dims("keep the housing under 400 by 300 by 250 mm") == {"value": [400.0, 300.0, 250.0], "source": "prompt"}
     assert dims("fit inside a 220 by 220 by 180 mm corner")["value"] == [220.0, 220.0, 180.0]
     assert dims("a 300mm x 200mm x 100mm box")["value"] == [300.0, 200.0, 100.0]
+
+
+TOFU_BATH = ("We run a tiny tofu shop in Taoyuan and need a warm-water soaking bath for 12 L of dried soybeans. For 6 "
+             "hours each morning, it must hold 48 C within plus or minus 1.5 C while slowly topping off fresh water at "
+             "about 0.4 L/min and draining off spent water so the tub never overflows. It has to plug into a 110 V wall "
+             "outlet on a 10 A shared circuit, fit inside a 420 by 320 by 260 mm wet shelf, and weigh under 6 kg empty. "
+             "The shop gets steamy and hits 38 C. Budget is strictly NT$1,800. If the tub runs low, it must cut the "
+             "heater within 3 seconds and sound an alarm. We only have a dead electric kettle and a busted mini-fridge.")
+
+
+def test_a_mains_machine_is_limited_by_its_circuit_not_read_as_a_battery_rail():
+    from hardware_splicer.prompt_to_job import scope_prompt
+    c = scope_prompt(TOFU_BATH)["constraints"]
+    assert c["mains_v"]["value"] == 110.0
+    assert c["max_load_w"]["value"] == 1100.0  # 10 A circuit x 110 V, not 10 A x a 5 V default rail
+    assert c.get("rail_v", {}).get("value") != 110.0  # mains is never the controller's rail
+    assert c.get("load_a", {}).get("value") != 10.0
+    assert "min_runtime_h" not in c and c["run_h"]["value"] == 6.0  # six hours of work on mains, not a battery
+
+
+def test_a_setpoint_is_not_read_as_the_rooms_temperature():
+    from hardware_splicer.prompt_to_job import scope_prompt
+    assert scope_prompt(TOFU_BATH)["constraints"]["ambient_c"]["value"] == 38.0
+    assert scope_prompt("Keep the bath at 30 C; the room is 25 C.")["constraints"]["ambient_c"]["value"] == 25.0
+    assert scope_prompt("Used outdoors at about 36 C, it runs a 12 V pump.")["constraints"]["ambient_c"]["value"] == 36.0
+
+
+def test_a_heated_water_job_is_offered_appliance_donors():
+    from hardware_splicer.prompt_to_job import scope_prompt
+    scope = scope_prompt(TOFU_BATH)
+    assert {"heater_element", "level_switch", "solenoid_valve"} <= set(scope["salvage_needs"])
+    assert "hot-water-dispenser-kettle" in [d.get("device") for d in scope["salvage_donors"]]
+
+
+def test_a_battery_job_still_reads_hours_as_runtime():
+    from hardware_splicer.prompt_to_job import scope_prompt
+    c = scope_prompt("A portable 12 V battery sprayer that runs 3 hours, under 2 kg.")["constraints"]
+    assert c["min_runtime_h"]["value"] == 3.0 and "mains_v" not in c
+
+
+def test_a_mains_brief_says_the_limit_is_at_the_wall(tmp_path: Path):
+    from hardware_splicer.prompt_to_job import scaffold_job
+    scaffold_job(TOFU_BATH, tmp_path / "job", verify_mutants=False)
+    brief = (tmp_path / "job" / "brief.md").read_text(encoding="utf-8")
+    assert "110 V AC wall outlet" in brief and "1100 W" in brief
+    assert "Battery Runtime" not in brief

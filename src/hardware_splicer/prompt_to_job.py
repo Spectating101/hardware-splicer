@@ -63,6 +63,12 @@ _JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("high_current_dc_24v", re.compile(r"\b(24\s*v|industrial|plc|panel|printer)\b", re.I)),
     ("pump", re.compile(r"\b(pump|water|pressure|irrigation|fluid)\b", re.I)),
     ("camera", re.compile(r"\b(camera|vision|inspect|nozzle)\b", re.I)),
+    # Heated-water and level-control jobs (18 Dec 2026): appliance donors give these.
+    ("heater_element", re.compile(r"\b(heater|heating|heat\s+(?:the|it|water)|warm[- ]water|kettle|boil\w*|bath|soak\w*)\b", re.I)),
+    ("thermal_cutoff", re.compile(r"\b(heater|kettle|over[- ]?heat\w*|dry[- ]fire|runs?\s+dry|cut\s+the\s+heater)\b", re.I)),
+    ("level_switch", re.compile(r"\b(level|overflows?|runs?\s+low|float|tub|tank|reservoir)\b", re.I)),
+    ("solenoid_valve", re.compile(r"\b(valves?|top(?:ping)?\s+(?:it\s+)?off|refill\w*|fill\b|drain\w*)\b", re.I)),
+    ("humidity_sensor", re.compile(r"\b(humid\w*|dehumid\w*|mist\w*)\b", re.I)),
     ("aluminum_frame", re.compile(r"\b(frame|extrusion|gantry|cnc|plotter|rack)\b", re.I)),
 )
 
@@ -131,6 +137,16 @@ def _extract_constraints(
     elif m := re.search(r"(?:US\s*\$|(?<![A-Za-z])(?<!NT )\$)\s*" + _NUM, prompt, re.I):  # NT$ is not US$
         c["budget_usd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
 
+    # A machine on a wall outlet: the client's limit is the circuit (volts x its amps), and the low-voltage rail the
+    # controller runs on is the designer's choice, so a mains figure is never read as that rail (18 Dec 2026).
+    mains = re.search(r"\b(100|110|115|120|220|230|240)\s*V(?:\s*AC)?\b", prompt)
+    if mains:
+        c["mains_v"] = {"value": float(mains.group(1)), "source": "prompt"}
+    elif re.search(r"\b(wall\s+(?:outlet|socket|plug)|mains)\b", prompt, re.I):
+        c["mains_v"] = {"value": 110.0, "source": "default (Taiwan mains)"}
+    circuit_a = [_num(m.group(1)) for m in re.finditer(
+        _NUM + r"\s*(?:A|amps?)\b(?:\s+(?:shared|dedicated|wall|household))*\s+(?:circuit|breaker|outlet|socket)", prompt)]
+
     # Supply rail voltage & load power
     if m := re.search(r"\b(3\.3|5|12|24|48)\s*V\b", prompt, re.I):
         v_nom = float(m.group(1))
@@ -147,6 +163,14 @@ def _extract_constraints(
     amp_caps = _figures(prompt, _A_UNITS, ceiling=True)
     amp_cap = min(amp_caps) if amp_caps else None
     amps = amp_cap if amp_cap is not None else next(iter(_figures(prompt, _A_UNITS, ceiling=False)), None)
+    if "mains_v" in c and circuit_a:
+        # The circuit's amps bound the whole machine at the wall, not the controller's rail.
+        circuit_w = round(min(circuit_a) * c["mains_v"]["value"], 2)
+        c["max_load_w"] = {"value": circuit_w, "source": "prompt (circuit amps x mains volts)"}
+        if amps is not None and amps in circuit_a:
+            amps = None
+        if amp_cap is not None and amp_cap in circuit_a:
+            amp_cap = None
     if amps is not None:
         c["load_a"] = {"value": amps, "source": "prompt"}
     elif watts is not None and "rail_v" in c:
@@ -156,7 +180,7 @@ def _extract_constraints(
 
     if watts is not None:
         c["load_w"] = {"value": watts, "source": "prompt"}
-        if watt_cap is not None:
+        if watt_cap is not None and ("max_load_w" not in c or watt_cap < c["max_load_w"]["value"]):
             c["max_load_w"] = {"value": watt_cap, "source": "prompt"}
     elif "rail_v" in c and "load_a" in c:
         c["load_w"] = {"value": round(c["rail_v"]["value"] * c["load_a"]["value"], 2), "source": "derived"}
@@ -165,7 +189,11 @@ def _extract_constraints(
         if "max_load_w" not in c or cap < c["max_load_w"]["value"]:
             c["max_load_w"] = {"value": cap, "source": "prompt (current limit x rail)"}
 
-    if m := re.search(_NUM + r"\s*(?:hours?|hrs?|h\b)", prompt, re.I):
+    battery = re.search(r"\b(battery|batteries|lipo|18650|portable|handheld|ups|cordless)\b", prompt, re.I)
+    if (m := re.search(_NUM + r"\s*(?:hours?|hrs?|h\b)", prompt, re.I)) and "mains_v" in c and not battery:
+        # On mains, "for 6 hours" is how long the job runs, not a battery's runtime.
+        c["run_h"] = {"value": _num(m.group(1)), "source": "prompt"}
+    elif m:
         c["min_runtime_h"] = {"value": _num(m.group(1)), "source": "prompt"}
     elif "power_battery" in domains and re.search(r"\b(battery|lipo|18650|portable|handheld|ups)\b", prompt, re.I):
         c["min_runtime_h"] = {"value": 2.0, "source": "default"}
@@ -182,10 +210,17 @@ def _extract_constraints(
     elif "mcad_enclosure" in domains:
         c["max_mass_g"] = {"value": 500.0, "source": "default"}
 
-    if m := re.search(_NUM + r"\s*°?\s*C\b", prompt):
+    # The first temperature that is not a setpoint the machine must reach ("hold 48 C", "plus or minus 1.5 C",
+    # "reads 0 C") is the room's.
+    for m in re.finditer(_NUM + r"\s*°?\s*C\b", prompt):
+        before = prompt[max(0, m.start() - 28):m.start()]
+        if re.search(r"(?i)\b(hold|keep|maintain|setpoint|target|heat(?:ed|s)?(?:\s+\w+)?\s+to|warm(?:ed)?\s+to|"
+                     r"plus\s+or\s+minus|within|reads?|below|above)\b[^.;]*$|±\s*$", before):
+            continue
         val = _num(m.group(1))
         if 15.0 <= val <= 60.0:
             c["ambient_c"] = {"value": val, "source": "prompt"}
+            break
     if "thermal" in domains and "ambient_c" not in c:
         c["ambient_c"] = {"value": 35.0, "source": "default"}
     if "thermal" in domains:
@@ -333,6 +368,12 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
     if "budget_usd" in c:
         lines.append(f"{idx}. **Budget:** Total BOM cost <= US${c['budget_usd']['value']:,.2f} ({c['budget_usd']['source']}). "
                      "Salvage build time (2 h per donor device stripped, 0.5 h per salvaged line first-tested) is reported.")
+        idx += 1
+    if "mains_v" in c:
+        lines.append(f"{idx}. **Mains supply:** the machine plugs into a {c['mains_v']['value']:g} V AC wall outlet. "
+                     "`power_budget` figures are the whole draw at the wall, heater and pumps included. The controller's "
+                     "low-voltage rail is the one the power-path deck and the thermal check cover: the thermal check is "
+                     "the electronics' own dissipation, not the load they switch.")
         idx += 1
     if "max_load_w" in c:
         lines.append(f"{idx}. **Power limit:** `power_budget.sustained_load_w` in `machine.json`, above 0 and at most "
