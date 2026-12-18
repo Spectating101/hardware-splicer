@@ -358,6 +358,11 @@ def test_a_bought_part_is_what_its_name_ends_on():
         assert kinds({"description": name}) == set(), name
     assert kinds({"description": "12 V pump in a PP box"}) == {"pump"}
     assert kinds({"description": "Li-ion battery at 3.6 V"}) == {"battery"}
+    # ... but a short place word that is a unit or a verb particle does not hide the part (Gemini, 18 Dec 2026)
+    assert "fan" in kinds({"description": "4 in axial cooling fan"})
+    assert kinds({"description": "12 V at 5 A power supply"}) == {"psu"}
+    assert kinds({"description": "Plug in 12 V power supply"}) == {"psu"}
+    assert "fan" in kinds({"description": "Built in brushless fan"})
 
 
 def test_a_reason_that_is_not_text_does_not_count():
