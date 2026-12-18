@@ -1,0 +1,65 @@
+You are writing test material for a tool that reads a client's plain-language request for a small machine and extracts the limits a designer must respect. Write 10 NEW requests, each with its answer key. They will be used as an unseen test, so make them different from each other and from the earlier batch listed below.
+
+RULES FOR THE REQUESTS
+- Each is 90-150 words, written the way a real small-business owner, farmer, shopkeeper, lab tech or hobbyist in Taiwan or Southeast Asia would write a message: informal, one paragraph, facts scattered, not a spec sheet.
+- Each states SOME of these, never all: a budget (NT$ or US$), where power comes from (wall socket, battery, solar, vehicle line, USB), a supply voltage, a breaker or current limit, a power limit, a run time without charging or sun, an outer size limit, a weight limit, the hottest place it works in, target figures or ranges it must hold or count, times of day it acts, spare or broken devices the client owns, and one "if X happens, do Y" behaviour.
+- Vary how figures are written: different units (cm, mm, inches, feet, kg, g, lb, catties, hours, days, minutes), numbers as words ("twelve", "a dozen", "half a kilo"), ranges ("between", "no more than", "at least"), sizes as "A by B by C", "A x B x C", labelled sides in any order, or a footprint plus a height. Include thousands separators and decimals in some.
+- Put in at least one DISTRACTOR figure per request that is NOT a limit on the machine: the weight or volume of material it handles, a temperature the machine itself produces, a price of something else, a distance, a count of customers, an old machine's size.
+- At least 3 requests give no size limit at all; at least 3 give no weight limit; at least 2 give no budget; 2 say explicitly that size or weight does not matter.
+- Do not reuse any machine from the earlier batch: temple-incense-sorter, tea-leaf-moisture-tumbler, laundry-detergent-refill-pump, orchid-mist-cart-sprayer, pet-grooming-dryer-arm, workshop-screw-tray-indexer, shrimp-pond-paddle-skimmer, orchard-bird-scarer-clapper, delivery-van-cooler-vent, retail-label-peel-presenter. Also avoid: tofu soak bath, chili-salt doser, solar fish feeder, syringe pump, egg incubator.
+
+ANSWER KEY
+For each request give a key with EXACTLY these fields (null when the request does not state it; convert to the units named; never infer a figure the request does not state):
+
+{
+ "budget": {
+  "amount": 9500,
+  "currency": "NTD or USD"
+ },
+ "power_source": "mains | battery | solar | vehicle | usb",
+ "supply_volts": 110,
+ "wall_limit_amps": 15,
+ "max_power_w": null,
+ "runtime_hours_without_charging": null,
+ "max_size_mm": [
+  450,
+  300,
+  280
+ ],
+ "max_mass_g": 6000,
+ "ambient_max_c": null,
+ "setpoints": [
+  {
+   "what": "short_name",
+   "value": 20,
+   "unit": "as written",
+   "kind": "target | min | max | range_low | range_high"
+  }
+ ],
+ "schedule": [
+  "HH:MM"
+ ],
+ "owned_donor_devices": [
+  "exact words from the request"
+ ],
+ "actuators_needed": [
+  "..."
+ ],
+ "sensors_needed": [
+  "..."
+ ],
+ "fault_behaviours": [
+  "if X then Y, in the request's words"
+ ],
+ "distractors": [
+  {
+   "figure": "25 kg",
+   "why_not_a_limit": "weight of rice it handles"
+  }
+ ]
+}
+
+max_size_mm is the three outer limits sorted largest first. If size or weight is said not to matter, use the string "unlimited" for that field.
+
+OUTPUT
+JSON only, no prose, no code fence: a list of 10 objects {"id": "kebab-case-name", "request": "...", "key": {...}}.

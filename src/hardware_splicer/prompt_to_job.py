@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from . import buildability_gate, clamshell_hinge, engineering_toolbelt as tb
+from . import buildability_gate, engineering_toolbelt as tb
 from .state_paths import repo_root
 
 
@@ -84,8 +84,13 @@ _CEILING = (r"(?:no\s+more\s+than|not\s+(?:to\s+)?exceed(?:ing)?|below|under|les
 
 
 # Outer dimensions as clients write them: "400 x 300 x 250 mm", "400×300×250mm" or "400 by 300 by 250 mm".
-_BY = r"\s*(?:[x×*]|by)\s*"
-_DIMS = (_NUM + r"\s*(?:mm|cm)?" + _BY + _NUM + r"\s*(?:mm|cm)?" + _BY + _NUM + r"\s*(mm|cm)\b")
+# Also inches ("24 inches by 18 inches by 20 inches") and a label on each side ("45 cm long, 30 cm wide, and 28 cm tall").
+_LEN_UNITS = {"mm": 1.0, "cm": 10.0, "inches": 25.4, "inch": 25.4, "in": 25.4}
+_LEN = r"(?:mm|cm|inch(?:es)?|in)"
+_SIDE = r"(?:\s*(?:long|wide|deep|tall|high|length|width|depth|height))?"
+_BY = r"\s*(?:[x×*]|by|,\s*and|,|and)\s*"
+_DIMS = (_NUM + r"\s*(?:" + _LEN + r"\b)?" + _SIDE + _BY + _NUM + r"\s*(?:" + _LEN + r"\b)?" + _SIDE + _BY + _NUM
+         + r"\s*(" + _LEN + r")\b")
 
 
 # Words that say the client has a device to strip ("we have a scrapped car wiper motor on the shelf").
@@ -119,11 +124,12 @@ def _num(text: str) -> float:
 # it starts a dimension ("120 w x 80 d").
 _W_UNITS = {"kW": 1000.0, "W": 1.0, "w": 1.0, "mW": 0.001}
 _A_UNITS = {"mA": 0.001, "A": 1.0, "amps": 1.0, "amp": 1.0}
-_G_UNITS = {"kg": 1000.0, "Kg": 1000.0, "KG": 1000.0, "kilograms": 1000.0, "kilogram": 1000.0, "g": 1.0, "grams": 1.0, "gram": 1.0}
+_G_UNITS = {"kg": 1000.0, "Kg": 1000.0, "KG": 1000.0, "kilograms": 1000.0, "kilogram": 1000.0, "g": 1.0, "grams": 1.0, "gram": 1.0,
+            "lb": 453.6, "lbs": 453.6, "pounds": 453.6, "pound": 453.6, "台斤": 600.0, "catties": 600.0, "catty": 600.0}
 
 
 def _unit_re(units: dict[str, float]) -> str:
-    return "(" + "|".join(sorted(map(re.escape, units), key=len, reverse=True)) + r")\b(?!\s*[x×])"
+    return "(" + "|".join(sorted(map(re.escape, units), key=len, reverse=True)) + r")(?![A-Za-z])(?!\s*[x×])"
 
 
 def _figures(prompt: str, units: dict[str, float], *, ceiling: bool) -> list[float]:
@@ -133,7 +139,8 @@ def _figures(prompt: str, units: dict[str, float], *, ceiling: bool) -> list[flo
     if ceiling:
         pats = [r"(?i:" + _CEILING + r")(?:\s*[:=]\s*|\s+of\s+|\s+)" + _NUM + r"\s*" + unit,
                 r"(?:<=|≤|<)\s*" + _NUM + r"\s*" + unit,
-                _NUM + r"\s*" + unit + r"\s*(?i:max(?:imum)?|limit|cap)\b"]
+                _NUM + r"\s*" + unit + r"\s*(?i:max(?:imum)?|limit|cap)\b",
+                r"(?i:\b(?:limit|cap|ceiling)\s+(?:of|is|at)\s+)" + _NUM + r"\s*" + unit]
     else:
         pats = [_NUM + r"\s*" + unit]
     return [_num(m.group(1)) * units[m.group(2)] for pat in pats for m in re.finditer(pat, prompt)]
@@ -142,6 +149,60 @@ def _figures(prompt: str, units: dict[str, float], *, ceiling: bool) -> list[flo
 def _slug(text: str) -> str:
     s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
     return (s[:42].rstrip("-") or "hs-job")
+
+
+def _money(prompt: str, currency: str) -> float | None:
+    """The amount the client will spend in this currency. A price per unit ("US$ 2.40 per kg", "NT$35 each") is what
+    something else costs, not a budget; an amount in a sentence that says budget wins over one that does not."""
+    found = []
+    for m in re.finditer(currency + _NUM, prompt, re.I):
+        if re.match(r"\s*(?:per\b|each\b|a\s+(?:kg|kilo|catty|piece|bag|unit|day|month)\b|/)", prompt[m.end():], re.I):
+            continue
+        sentence = prompt[:m.start()].rsplit(".", 1)[-1] + prompt[m.end():].split(".", 1)[0]
+        found.append((not re.search(r"\b(budget|spend|afford|pay)\b", sentence, re.I), _num(m.group(1))))
+    return min(found, key=lambda f: f[0])[1] if found else None
+
+
+# A side named before its figure ("height 190 mm, width 240 mm, depth 210 mm"), and a footprint with a height
+# ("Footprint is 52 cm by 34 cm, height 16 cm").
+_SIDE_FIRST = r"(?:length|width|depth|height)\s*(?:of|is|:)?\s*" + _NUM + r"\s*(" + _LEN + r")\b"
+_LABELLED = _SIDE_FIRST + _BY + _SIDE_FIRST + _BY + _SIDE_FIRST
+_FOOTPRINT = (_NUM + r"\s*(?:" + _LEN + r"\b)?\s*(?:[x×*]|by)\s*" + _NUM + r"\s*(" + _LEN + r")\b[\s,;]*(?:and\s+)?"
+              r"(?:(?:height|tall|high)\s*(?:of|is|:)?\s*" + _NUM + r"\s*(" + _LEN + r")\b"
+              r"|" + _NUM + r"\s*(" + _LEN + r")\s*(?:tall|high)\b)")
+# What the client says of a size that is not the new machine's limit, or of having no limit at all.
+_NOT_THIS_MACHINE = re.compile(r"\b(old|previous|existing|current|last)\b[^.]*\b(took\s+up|takes\s+up|was|is|measures?d?)\s*$", re.I)
+_NO_SIZE_LIMIT = re.compile(r"\bsize\s+(?:really\s+|honestly\s+)?(?:does\s+not|doesn't|will\s+not|won't)\s+matter\b"
+                            r"|\bno\s+(?:outer\s+|strict\s+)?size\s+(?:limit|cap|restriction)\b"
+                            r"|\b(?:not|n't)\s+have\s+any\s+size\s+(?:limit|cap|restriction)\b", re.I)
+
+
+def _outer_size(prompt: str) -> list[float] | None:
+    """The outer size limit in mm, largest first, or None when the client gave none. A size the request gives for an
+    old machine is not the limit, and "size does not matter" means there is none whatever else is measured."""
+    if _NO_SIZE_LIMIT.search(prompt):
+        return None
+
+    def mm(pairs: list[tuple[str, str]]) -> list[float]:
+        return sorted([round(_num(v) * _LEN_UNITS[u.lower()], 1) for v, u in pairs], reverse=True)
+
+    for m in re.finditer(_LABELLED, prompt, re.I):
+        g = m.groups()
+        return mm([(g[0], g[1]), (g[2], g[3]), (g[4], g[5])])
+    for m in re.finditer(_DIMS, prompt, re.I):
+        if _NOT_THIS_MACHINE.search(prompt[:m.start()].rsplit(".", 1)[-1]):
+            continue
+        return mm([(m.group(i), m.group(4)) for i in (1, 2, 3)])
+    for m in re.finditer(_FOOTPRINT, prompt, re.I):
+        g = m.groups()
+        height = (g[3], g[4]) if g[3] else (g[5], g[6])
+        return mm([(g[0], g[2]), (g[1], g[2]), height])
+    return None
+
+
+# What a limit reads as when the client set none: anything one person builds on a bench is inside it.
+_NO_LIMIT_DIMS_MM = (1500.0, 1500.0, 1500.0)
+_NO_LIMIT_MASS_G = 50000.0
 
 
 def _extract_constraints(
@@ -155,13 +216,13 @@ def _extract_constraints(
 
     if budget_ntd is not None:
         c["budget_ntd"] = {"value": float(budget_ntd), "source": "argument"}
-    elif m := re.search(r"(?:NT\s*\$\s*|TWD\s*)" + _NUM, prompt, re.I):
-        c["budget_ntd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
+    elif (v := _money(prompt, r"(?:NT\s*\$\s*|TWD\s*)")) is not None:
+        c["budget_ntd"] = {"value": v, "source": "prompt"}
 
     if budget_usd is not None:
         c["budget_usd"] = {"value": float(budget_usd), "source": "argument"}
-    elif m := re.search(r"(?:US\s*\$|(?<![A-Za-z])(?<!NT )\$)\s*" + _NUM, prompt, re.I):  # NT$ is not US$
-        c["budget_usd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
+    elif (v := _money(prompt, r"(?:US\s*\$|(?<![A-Za-z])(?<!NT )\$)\s*")) is not None:  # NT$ is not US$
+        c["budget_usd"] = {"value": v, "source": "prompt"}
 
     # A machine on a wall outlet: the client's limit is the circuit (volts x its amps), and the low-voltage rail the
     # controller runs on is the designer's choice, so a mains figure is never read as that rail (18 Dec 2026).
@@ -171,7 +232,10 @@ def _extract_constraints(
     elif re.search(r"\b(wall\s+(?:outlet|socket|plug)|mains)\b", prompt, re.I):
         c["mains_v"] = {"value": 110.0, "source": "default (Taiwan mains)"}
     circuit_a = [_num(m.group(1)) for m in re.finditer(
-        _NUM + r"\s*(?:A|amps?)\b(?:\s+(?:shared|dedicated|wall|household))*\s+(?:circuit|breaker|outlet|socket)", prompt)]
+        _NUM + r"\s*(?:A|amps?)\b(?:\s+[a-z]+){0,2}\s+(?:circuit|breaker|outlet|socket)", prompt)]
+    # "the circuit breaker on that side is only 10 A": the breaker named first, its amps later in the same clause
+    circuit_a += [_num(m.group(1)) for m in re.finditer(
+        r"\b(?:breaker|fuse)\b[^.;,]{0,40}?" + _NUM + r"\s*(?:A|amps?)\b", prompt)]
 
     # Supply rail voltage & load power
     if m := re.search(r"\b(3\.3|5|12|24|48)\s*V\b", prompt, re.I):
@@ -197,7 +261,8 @@ def _extract_constraints(
             amps = None
         if amp_cap is not None and amp_cap in circuit_a:
             amp_cap = None
-    if "mains_v" in c and "rail_v" not in c and amp_cap is not None:
+    if "mains_v" in c and c.get("rail_v", {}).get("source") != "prompt" and amp_cap is not None:
+        # the only rail is HS's own default, so the client's amps are at the wall
         # "keep draw under 8 A" on a wall outlet with no low-voltage rail named limits the machine at the wall.
         wall_w = round(amp_cap * c["mains_v"]["value"], 2)
         if "max_load_w" not in c or wall_w < c["max_load_w"]["value"]:
@@ -222,7 +287,13 @@ def _extract_constraints(
             c["max_load_w"] = {"value": cap, "source": "prompt (current limit x rail)"}
 
     battery = re.search(r"\b(battery|batteries|lipo|18650|portable|handheld|ups|cordless)\b", prompt, re.I)
-    if (m := re.search(_NUM + r"\s*(?:hours?|hrs?|h\b)", prompt, re.I)) and "mains_v" in c and not battery:
+    sunless = re.search(_NUM + r"\s*(?:(?:cloudy|overcast|rainy|sunless|grey|gray|dark)\s+days?|days?\s+(?:of\s+)?"
+                        r"(?:cloud|rain|overcast)|days?\s+(?:without|with\s+no)\s+(?:sun|sunlight|charging))", prompt, re.I)
+    if sunless and "mains_v" not in c:
+        # "survive 4 cloudy days" is how long the battery alone must carry the load; a feed's "25 seconds" or a pump's
+        # "2 hours a day" is not.
+        c["min_runtime_h"] = {"value": _num(sunless.group(1)) * 24.0, "source": "prompt (sunless days x 24 h)"}
+    elif (m := re.search(_NUM + r"\s*(?:hours?|hrs?|h\b)", prompt, re.I)) and "mains_v" in c and not battery:
         # On mains, "for 6 hours" is how long the job runs, not a battery's runtime.
         c["run_h"] = {"value": _num(m.group(1)), "source": "prompt"}
     elif m:
@@ -230,25 +301,50 @@ def _extract_constraints(
     elif "power_battery" in domains and re.search(r"\b(battery|lipo|18650|portable|handheld|ups)\b", prompt, re.I):
         c["min_runtime_h"] = {"value": 2.0, "source": "default"}
 
-    if m := re.search(_DIMS, prompt, re.I):
-        scale = 10.0 if m.group(4).lower() == "cm" else 1.0
-        dims = sorted([_num(m.group(i)) * scale for i in (1, 2, 3)], reverse=True)
+    if dims := _outer_size(prompt):
         c["max_dims_mm"] = {"value": dims, "source": "prompt"}
-    elif "mcad_enclosure" in domains:
+    elif "mcad_enclosure" in domains and re.search(
+            r"\b(enclosure|case|shell|housing|3d[- ]?print\w*|cad|stl|pocket[- ]?sized?|pocketable|handheld|clamshell)\b",
+            prompt, re.I):
+        # The pocket-sized default is for a thing the client calls an enclosure or a handheld, not for any machine
+        # whose request says "one step" or "12-pocket tray".
         c["max_dims_mm"] = {"value": [165.0, 95.0, 35.0], "source": "default"}
+    elif "mcad_enclosure" in domains:
+        # Only a weight was given: a size the client never asked for is not held against the design.
+        c["max_dims_mm"] = {"value": list(_NO_LIMIT_DIMS_MM), "source": "none (the client gave no size)"}
 
     mass_caps = _figures(prompt, _G_UNITS, ceiling=True)
-    if mass := (min(mass_caps) if mass_caps else next(iter(_figures(prompt, _G_UNITS, ceiling=False)), None)):
-        c["max_mass_g"] = {"value": mass, "source": "prompt"}
+    # Without a capped figure, the first mass counts unless it is material the machine handles ("500 g of rolls",
+    # "1.5 kg per run"); "no weight cap" means none.
+    loose = [_num(m.group(1)) * _G_UNITS[m.group(2)] for m in re.finditer(_NUM + r"\s*" + _unit_re(_G_UNITS), prompt)
+             if not re.match(r"\s+(?:of|per|each|a\s+(?:run|batch|load|day|bag|pouch))\b", prompt[m.end():], re.I)]
+    no_cap = re.search(r"\bno\s+(?:strict\s+)?(?:(?:size\s+or\s+)?weight|mass)\s+(?:cap|limit|box)\b", prompt, re.I)
+    if no_cap and not mass_caps:
+        c["max_mass_g"] = {"value": _NO_LIMIT_MASS_G, "source": "none (the client set no weight limit)"}
+    elif mass := (min(mass_caps) if mass_caps else next(iter(loose), None)):
+        c["max_mass_g"] = {"value": round(mass, 1), "source": "prompt"}
     elif "mcad_enclosure" in domains:
         c["max_mass_g"] = {"value": 500.0, "source": "default"}
 
     # The first temperature that is not a setpoint the machine must reach ("hold 48 C", "plus or minus 1.5 C",
     # "reads 0 C") is the room's.
     for m in re.finditer(_NUM + r"\s*°?\s*C\b", prompt):
+        # "the shed gets up to 38 C in summer", "ambient heat up to 45 C", "outdoors in full sun up to 38 C"
+        lead = prompt[max(0, m.start() - 60):m.start()].rsplit(".", 1)[-1]
+        tail = prompt[m.end():m.end() + 30].split(".", 1)[0]
+        if (re.search(r"(?i)\b(ambient|room|shed|shop|kitchen|garage|greenhouse|outdoors?|outside|weather|sun|summer)\b"
+                      r"[^;]*\b(up\s+to|reach(?:es)?|gets?(?:\s+(?:up\s+)?to)?|hits?|at|of)\s*$", lead)
+                or re.search(r"(?i)\bambient\b[^;]*$", lead)
+                or re.match(r"(?i)\s+(?:in\s+(?:the\s+)?summer|ambient|outside|outdoors)\b", tail)):
+            val = _num(m.group(1))
+            if 15.0 <= val <= 60.0:
+                c["ambient_c"] = {"value": val, "source": "prompt"}
+                break
+    for m in ([] if "ambient_c" in c else re.finditer(_NUM + r"\s*°?\s*C\b", prompt)):
         before = prompt[max(0, m.start() - 28):m.start()]
         if re.search(r"(?i)\b(hold|keep|maintain|setpoint|target|heat(?:ed|s)?(?:\s+\w+)?\s+to|warm(?:ed)?\s+to|"
-                     r"plus\s+or\s+minus|within|reads?|below|above)\b[^.;]*$|±\s*$", before):
+                     r"plus\s+or\s+minus|within|reads?|below|above|between|hits?|reach(?:es)?|drops?\s+to|falls?\s+to|"
+                     r"pass(?:es|ing)?|exceed(?:s|ing)?|over|until)\b[^.;]*$|±\s*$", before):
             continue
         val = _num(m.group(1))
         if 15.0 <= val <= 60.0:
@@ -973,6 +1069,99 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
     }
 
 
+# Limits a second reading may supply when the patterns read nothing for them. Never the supply rail: that is the
+# designer's choice unless the patterns saw the client name it.
+_ADOPTABLE = ("budget_ntd", "budget_usd", "max_dims_mm", "max_mass_g", "max_load_w", "min_runtime_h", "ambient_c")
+
+
+
+def _tightens(field: str, new: Any, current: Any) -> bool:
+    """Whether a design that meets ``new`` also meets ``current``. A second reading may add a limit or tighten
+    one; it never loosens what HS already enforces, a default included."""
+    if current is None:
+        return True
+    if field == "max_dims_mm":
+        return all(n <= c for n, c in zip(sorted(new, reverse=True), sorted(current, reverse=True)))
+    if field in ("min_runtime_h", "ambient_c"):  # a longer runtime and a hotter room are the harder ask
+        return new >= current
+    return new <= current
+
+
+_BEYOND_LABELS = (
+    ("owned_device", "The client says they own"),
+    ("schedule", "Times of day it acts"),
+    ("setpoint", "A figure it must reach, hold or stay within"),
+    ("actuator", "It must move, heat, pump, light or sound"),
+    ("sensor", "It must measure or detect"),
+    ("fault", "When something goes wrong"),
+)
+
+
+def _render_second_reading(rec: dict[str, Any]) -> str:
+    """The brief's section for the second reader. It adds what the request's own words say and what the two
+    readers disagree on; the limits the acceptance suite enforces stay the pattern reader's."""
+    lines = [
+        "",
+        "## What a second reader found in the request",
+        "",
+        "A language model read the request again. HS kept a fact only when its words are in the request and its "
+        "figure is in those words. Where the two readers disagree, the limit above is the patterns' and stays "
+        "enforced.",
+        "",
+    ]
+    adopted = [r for r in rec.get("open") or [] if r.get("adopted")]
+    if adopted:
+        lines.append("**Limits the patterns did not read, taken from the request's own words. They are in the list "
+                     "above and `acceptance.py` enforces them.**")
+        lines.append("")
+        lines += [f"- `{r['field']}`: {json.dumps(r['model'])} (\"{r['quote']}\")" for r in adopted]
+        lines.append("")
+    open_rows = [r for r in rec.get("open") or [] if not r.get("adopted")]
+    unreadable = list(rec.get("unreadable") or [])
+    if open_rows or unreadable:
+        lines.append("**Open: the two readers do not agree. Say in `design/assembly.md` which reading the design follows.**")
+        lines.append("")
+        for r in open_rows:
+            quote = f' ("{r["quote"]}")' if r.get("quote") else ""
+            pattern = "nothing" if r.get("pattern") is None else json.dumps(r["pattern"])
+            model = "nothing" if r.get("model") is None else json.dumps(r["model"])
+            kept = (f". HS's default {json.dumps(r['default_kept'])} is tighter and stays enforced until a person "
+                    "confirms the request's figure") if "default_kept" in r else ""
+            lines.append(f"- `{r['field']}`: the patterns read {pattern}, the second reader {model}{quote}{kept}")
+        for u in unreadable:
+            fact = u.get("fact") or {}
+            quote = f' ("{fact["quote"]}")' if fact.get("quote") else ""
+            lines.append(f"- `{u.get('field') or fact.get('kind')}`: {u.get('why')}{quote}")
+        lines.append("")
+    partial = [d["row"] for d in rec.get("dropped") or []
+               if isinstance(d.get("row"), dict) and d["row"].get("kind") in ("size", "mass", "budget", "power_limit",
+                                                                                "runtime", "ambient", "wall_limit")
+               and d.get("why") != "the quoted words are not in the request" and d["row"].get("quote")]
+    if partial:
+        lines.append("**In the request's words, but not in a form HS can enforce (a size with one or two sides, a "
+                     "figure it could not find in the words). No check covers these; the design must still respect "
+                     "them.**")
+        lines.append("")
+        lines += [f"- {row.get('what') or row['kind']} (\"{row['quote']}\")" for row in partial]
+        lines.append("")
+    beyond = rec.get("beyond_patterns") or {}
+    if any(beyond.get(kind) for kind, _ in _BEYOND_LABELS):
+        lines.append("**Stated in the request, with no generated check behind it yet. The design must still do these.**")
+        lines.append("")
+        for kind, label in _BEYOND_LABELS:
+            for f in beyond.get(kind) or []:
+                figure = ""
+                if f.get("value") is not None:
+                    figure = f": {json.dumps(f['value'])}" + (f" {f['unit']}" if f.get("unit") else "")
+                    figure += f" ({f['role']})" if f.get("role") else ""
+                lines.append(f"- {label}: {f.get('what') or kind}{figure} (\"{f['quote']}\")")
+        lines.append("")
+    if rec.get("settled"):
+        lines.append("Both readers agree on: " + ", ".join(f"`{x}`" for x in rec["settled"]) + ".")
+        lines.append("")
+    return "\n".join(lines)
+
+
 def scaffold_job(
     prompt: str,
     out_dir: Path | str,
@@ -981,8 +1170,15 @@ def scaffold_job(
     budget_ntd: float | None = None,
     budget_usd: float | None = None,
     verify_mutants: bool = True,
+    reader: Callable[[str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Create a complete, self-verified HS job directory from a plain-English hardware prompt."""
+    """Create a complete, self-verified HS job directory from a plain-English hardware prompt.
+
+    ``reader`` is a second, independent reading of the request (``request_reader.read``). When given, its
+    quote-checked facts and its disagreements with the patterns go into ``request_reading.json`` and the brief.
+    It supplies a limit only where the patterns read nothing for it, the reader's figure is in the request's own
+    words (checked again here) and the figure adds a limit or tightens HS's default. A looser figure, and any
+    disagreement between the two readers, changes nothing enforced and is listed as open."""
     scope = scope_prompt(prompt, budget_ntd=budget_ntd, budget_usd=budget_usd)
     slug = _slug(name) if name else scope["slug"]
     job_dir = Path(out_dir).resolve()
@@ -990,9 +1186,51 @@ def scaffold_job(
     (job_dir / "design").mkdir(exist_ok=True)
 
     title = name.strip() if name else prompt.strip().splitlines()[0][:76]
+    files = ["job_spec.json", "brief.md", "acceptance.py"]
+    second = rec = None
+    if reader is not None:
+        from . import request_reader
+
+        reading = reader(prompt)
+        if reading.get("ran"):
+            # Whatever the reader says it checked, HS checks here: the words are in this request, the figures are
+            # in those words, and the limits are HS's own conversion of the facts that survive.
+            kept, dropped = request_reader.verify(prompt, reading.get("facts") or [])
+            constraints, unreadable = request_reader.normalise(kept)
+            reading = {**reading, "facts": kept, "dropped": [*(reading.get("dropped") or []), *dropped],
+                       "constraints": constraints, "unreadable": unreadable}
+        rec = request_reader.reconcile(scope, reading)
+        adopted = []
+        for r in rec.get("open", []):
+            # Only where the patterns read nothing from the request and the second reader's figure is in the
+            # request's own words, and only to add a limit or tighten HS's default. Where both read the request and
+            # differ, HS does not pick: the patterns' limit stays enforced and the row stays open.
+            if r["status"] != "model_only" or r["field"] not in _ADOPTABLE or not r.get("quote"):
+                continue
+            was = scope["constraints"].get(r["field"])
+            default = None if was is None or str(was.get("source", "")).startswith("none") else was["value"]
+            if not _tightens(r["field"], r["model"], default):
+                r["default_kept"] = default
+                continue
+            scope["constraints"][r["field"]] = {
+                "value": r["model"], "source": "second reader (its words and figure are in the request)",
+                "quote": r["quote"], **({"replaces": was} if was else {})}
+            r["adopted"] = True
+            adopted.append(r["field"])
+        (job_dir / "request_reading.json").write_text(
+            json.dumps({"reading": reading, "reconciled": rec}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        files.append("request_reading.json")
+        second = {"ran": bool(rec.get("ran")), "why": rec.get("why"), "settled": rec.get("settled", []),
+                  "adopted": adopted,
+                  "open": [r["field"] for r in rec.get("open", []) if not r.get("adopted")]
+                  + [str(u.get("field") or (u.get("fact") or {}).get("kind")) for u in rec.get("unreadable", [])],
+                  "beyond_patterns": {k: len(v) for k, v in (rec.get("beyond_patterns") or {}).items() if v}}
     job_spec = {**scope, "slug": slug, "title": title}
     (job_dir / "job_spec.json").write_text(json.dumps(job_spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    (job_dir / "brief.md").write_text(_render_brief(job_spec, title), encoding="utf-8")
+    brief = _render_brief(job_spec, title)
+    if rec is not None and rec.get("ran"):
+        brief += _render_second_reading(rec)
+    (job_dir / "brief.md").write_text(brief, encoding="utf-8")
     (job_dir / "acceptance.py").write_text(_render_acceptance_py(job_spec), encoding="utf-8")
 
     mutation_check = verify_suite_catches_faults(job_dir, job_spec) if verify_mutants else None
@@ -1008,7 +1246,8 @@ def scaffold_job(
         "checks": scope["checks"],
         "recommended_tools": scope["recommended_tools"],
         "mutation_check": mutation_check,
-        "files": ["job_spec.json", "brief.md", "acceptance.py"],
+        "request_reading": second,
+        "files": files,
         "claim_boundary": (
             "Generates a deterministic acceptance suite and verifies it catches planted faults. "
             "No hardware has been designed, fabricated, or bench-tested yet."
@@ -1080,6 +1319,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="gemini-4-hydrogen-high")
     ap.add_argument("--account", default="a")
     ap.add_argument("--judge-model", default="")
+    ap.add_argument("--second-reader", action="store_true",
+                    help="also read the request with a model; quote-checked facts and disagreements go in the brief")
+    ap.add_argument("--reader-model", default="neon")
     ap.add_argument("--turns", type=int, default=6)
     ap.add_argument("--submissions", type=int, default=2)
     args = ap.parse_args(argv)
@@ -1091,7 +1333,14 @@ def main(argv: list[str] | None = None) -> int:
             turns=args.turns, submissions=args.submissions,
         )
     else:
-        res = scaffold_job(args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd)
+        reader = None
+        if args.second_reader:
+            from . import request_reader
+
+            def reader(text: str) -> dict[str, Any]:
+                return request_reader.read(text, model=args.reader_model)
+        res = scaffold_job(args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
+                           reader=reader)
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res["ok"] else 1
 

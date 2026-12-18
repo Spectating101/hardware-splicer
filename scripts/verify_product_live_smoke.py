@@ -11,6 +11,7 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -125,7 +126,10 @@ def _run_smoke(base: str) -> None:
         f"{base}/v1/jobs/compose-agent-loop",
         {
             "phrase": "live smoke async agent loop",
+            # A supply is part of the request: a controller with nothing feeding it is refused,
+            # correctly, by the electrical checks and by KiCad ERC.
             "canvas_nodes": [
+                {"id": "m0", "moduleId": "usb-power-5v"},
                 {"id": "m1", "moduleId": "esp32-devkit"},
                 {"id": "m2", "moduleId": "dht22"},
             ],
@@ -211,9 +215,20 @@ def _run_smoke(base: str) -> None:
     print("verify_product_live_smoke: passed")
 
 
+def _stop_server(proc: subprocess.Popen | None) -> None:
+    if proc and proc.poll() is None:
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)
+
+
 def main() -> int:
     base = os.environ.get("VERIFY_LIVE_BASE_URL", "").rstrip("/")
     proc: subprocess.Popen | None = None
+    stderr_log = None
     if not base:
         port = int(os.environ.get("VERIFY_LIVE_PORT", "8798"))
         base = f"http://127.0.0.1:{port}"
@@ -227,6 +242,9 @@ def main() -> int:
         env["HARDWARE_SPLICER_OFFLINE_COMPOSE"] = "1"
         venv_python = ROOT / ".venv" / "bin" / "python"
         python = str(venv_python if venv_python.is_file() else sys.executable)
+        # Write server stderr to a temp file rather than an unread PIPE so uvicorn
+        # cannot block on a full pipe buffer or deadlock stderr.read() on error.
+        stderr_log = tempfile.TemporaryFile(mode="w+b")
         proc = subprocess.Popen(
             [
                 python,
@@ -241,7 +259,7 @@ def main() -> int:
             cwd=ROOT,
             env=env,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
+            stderr=stderr_log,
         )
 
         def _terminate(*_args: object) -> None:
@@ -256,19 +274,18 @@ def main() -> int:
         _run_smoke(base)
         return 0
     except Exception as exc:
-        if proc and proc.stderr:
-            err = proc.stderr.read().decode("utf-8", errors="replace")
+        _stop_server(proc)
+        if stderr_log is not None:
+            stderr_log.seek(0)
+            err = stderr_log.read().decode("utf-8", errors="replace")
             if err.strip():
                 print(err, file=sys.stderr)
         print(f"verify_product_live_smoke: FAILED — {exc}", file=sys.stderr)
         return 1
     finally:
-        if proc and proc.poll() is None:
-            proc.terminate()
-            try:
-                proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                proc.kill()
+        _stop_server(proc)
+        if stderr_log is not None:
+            stderr_log.close()
 
 
 if __name__ == "__main__":

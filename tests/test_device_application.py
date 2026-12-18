@@ -1,10 +1,12 @@
 """Host-testable application proposals. They report and propose; they never authorize physical use."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import copy
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -359,19 +361,28 @@ def test_mutations_of_app_core_are_caught_by_the_harness(tmp_path):
     original = _extract(data, tmp_path / "original")
     # The engine (app_core.h) and the part's ranges and formats (part_traits.h) are separate generated files.
     sources = {name: (original / "src" / name).read_text(encoding="utf-8") for name in ("app_core.h", "part_traits.h")}
-    caught = {}
+    planned = []
     for name, old, new in MUTATIONS:
         owners = [file for file, text in sources.items() if text.count(old) == 1]
         assert len(owners) == 1, f"mutation {name} original text must occur exactly once across the generated sources"
+        planned.append((name, owners[0], old, new))
+
+    def _run_mutation(item: tuple[str, str, str, str]) -> tuple[str, bool]:
+        name, owner, old, new = item
         mutated = tmp_path / name
         shutil.copytree(original, mutated)
-        (mutated / "src" / owners[0]).write_text(sources[owners[0]].replace(old, new, 1), encoding="utf-8")
+        (mutated / "src" / owner).write_text(sources[owner].replace(old, new, 1), encoding="utf-8")
         result = _compile_and_run(mutated)
         failed = result.returncode != 0
         if result.returncode == 0:
             reports = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
             failed = any(not row["pass"] for row in reports)
-        caught[name] = failed
+        return name, failed
+
+    workers = max(1, min(len(planned), os.cpu_count() or 4))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        caught = dict(pool.map(_run_mutation, planned))
+    for name, failed in caught.items():
         assert failed, f"mutation {name} did not change host-observable behaviour; replace it"
     assert len(caught) >= 6 and all(caught.values())
 

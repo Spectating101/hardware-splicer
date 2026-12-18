@@ -1,7 +1,9 @@
+import { lazy, Suspense } from "react";
 import DesignPreviewPanel from "../components/DesignPreviewPanel.jsx";
 import DigitalStudyPanel from "./DigitalStudyPanel.jsx";
-import DesignStudioPanel from "../components/DesignStudioPanel.jsx";
 import EvidenceWorkbenchPanel from "../components/EvidenceWorkbenchPanel.jsx";
+
+const DesignStudioPanel = lazy(() => import("../components/DesignStudioPanel.jsx"));
 import MachineArchitecturePanel from "../components/MachineArchitecturePanel.jsx";
 import MachineAuthoringPanel from "../components/MachineAuthoringPanel.jsx";
 import MachineEvidencePanel from "../components/MachineEvidencePanel.jsx";
@@ -172,18 +174,20 @@ function ProjectTools({
                 <p className="small muted">Goal on record: {session.goal || "—"}</p>
               </section>
             ) : (
-              <DesignStudioPanel
-                key={session.projectId || "studio"}
-                apiOk={apiOk}
-                llmReady={llmReady}
-                initialPhrase={session.graph.phrase || session.goal || ""}
-                initialNodes={session.graph.nodes || []}
-                initialEdges={session.graph.edges || []}
-                initialComposeMode={session.graph.composeMode || "canvas"}
-                onSessionSync={onGraphSync}
-                onOpenProject={onStudioOpenProject}
-                showIntakeEmptyState={Boolean(session.intakeComplete && !(session.graph.nodes || []).length)}
-              />
+              <Suspense fallback={<section className="card empty-card"><p className="muted">Loading Design Studio…</p></section>}>
+                <DesignStudioPanel
+                  key={session.projectId || "studio"}
+                  apiOk={apiOk}
+                  llmReady={llmReady}
+                  initialPhrase={session.graph.phrase || session.goal || ""}
+                  initialNodes={session.graph.nodes || []}
+                  initialEdges={session.graph.edges || []}
+                  initialComposeMode={session.graph.composeMode || "canvas"}
+                  onSessionSync={onGraphSync}
+                  onOpenProject={onStudioOpenProject}
+                  showIntakeEmptyState={Boolean(session.intakeComplete && !(session.graph.nodes || []).length)}
+                />
+              </Suspense>
             )}
           </div>
         )}

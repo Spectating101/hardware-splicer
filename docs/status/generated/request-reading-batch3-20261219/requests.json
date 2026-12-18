@@ -1,0 +1,502 @@
+[
+ {
+  "id": "boba-pearl-rinsing-spinner",
+  "request": "hey do u still build small stuff?\nneed a lil spinner to rinse tapioca pearls after boiling\nwife says keep it under 12 lb so she can move it to the sink\nwe run off a 12v deep cycle battery from our food cart, no wall plug\nbatch is like 3 kg of pearls, rinsing water is 45 C, cart gets to 39 C at noon\nif the basket jams just stop the motor and beep\noh old one was 4200 NTD and lasted 18 months",
+  "key": {
+   "budget": null,
+   "power_source": "battery",
+   "supply_volts": 12,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": null,
+   "max_mass_g": 5443,
+   "ambient_max_c": 39,
+   "setpoints": [
+    {
+     "what": "rinsing_water_temperature",
+     "value": 45,
+     "unit": "C",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "spinner motor",
+    "beeper"
+   ],
+   "sensors_needed": [
+    "jam/stall detector"
+   ],
+   "fault_behaviours": [
+    "if the basket jams just stop the motor and beep"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "3 kg",
+     "why_not_a_limit": "weight of tapioca pearls per batch"
+    },
+    {
+     "figure": "45 C",
+     "why_not_a_limit": "temperature of rinsing water handled"
+    },
+    {
+     "figure": "4200 NTD",
+     "why_not_a_limit": "price of old machine"
+    }
+   ]
+  }
+ },
+ {
+  "id": "mushroom-spawn-bag-sealer",
+  "request": "yo can u quote a heat-clamp bar for plastic mushroom spawn bags?\nneeds to fit thru a 60 cm hatchway and sit on a 35 cm deep bench\nprobly around NT$8.5k max\nruns on 110v outlet, shared circuit so max 10 A\nwe seal 500 g bags at 175 C\nno weight limit tbh, it can be bolted down\nif heater overtemps cut power and flash the red LED",
+  "key": {
+   "budget": {
+    "amount": 8500,
+    "currency": "NTD"
+   },
+   "power_source": "mains",
+   "supply_volts": 110,
+   "wall_limit_amps": 10,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": null,
+   "max_mass_g": "unlimited",
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "sealing_temperature",
+     "value": 175,
+     "unit": "C",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "heat-clamp bar",
+    "red LED"
+   ],
+   "sensors_needed": [
+    "temperature sensor"
+   ],
+   "fault_behaviours": [
+    "if heater overtemps cut power and flash the red LED"
+   ],
+   "partial_size_mm": {
+    "width": 600,
+    "height": 350
+   },
+   "distractors": [
+    {
+     "figure": "500 g",
+     "why_not_a_limit": "weight of spawn bags sealed"
+    },
+    {
+     "figure": "175 C",
+     "why_not_a_limit": "temperature the sealer makes"
+    }
+   ]
+  }
+ },
+ {
+  "id": "herb-drying-tray-rotator",
+  "request": "pls help w/ a slow tray rotator for lemongrass drying\nno budget cap really, school grant covers it\nneeds ~9 hrs battery runtime without sun\nUSB-C PD 20V brick we already have\nfootprint/size doesn't matter at all\nruns 07:30 and 18:00\nleaves are 1.2 kg per rack, room hits 34 C\nif tray stalls reverse for 3 seconds",
+  "key": {
+   "budget": null,
+   "power_source": "usb",
+   "supply_volts": 20,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": 9,
+   "max_size_mm": "unlimited",
+   "max_mass_g": null,
+   "ambient_max_c": 34,
+   "setpoints": [],
+   "schedule": [
+    "07:30",
+    "18:00"
+   ],
+   "owned_donor_devices": [
+    "USB-C PD 20V brick"
+   ],
+   "actuators_needed": [
+    "tray rotator motor"
+   ],
+   "sensors_needed": [
+    "stall detector"
+   ],
+   "fault_behaviours": [
+    "if tray stalls reverse for 3 seconds"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "1.2 kg",
+     "why_not_a_limit": "mass of lemongrass per rack"
+    },
+    {
+     "figure": "34 C",
+     "why_not_a_limit": "ambient room temperature"
+    }
+   ]
+  }
+ },
+ {
+  "id": "pineapple-crown-corer-press",
+  "request": "Fwd: From: Lin lin@farm.tw\nHi team, hope your harvest is going well. We had a typhoon wipe out two rows of Tainung 17 so I am trying to automate crown coring on the packing line. My cousin sent a flyer for a Thai unit at USD 920 which is crazy, and our old manual press was 55 cm long and cost NT$6,000. We only have a 220 V wall socket with a 15 A breaker, and I cannot spend more than NT$11,000. Keep the box under 18 catties total. If the guard door opens, stop the ram immediately.\nCheers,\nLin",
+  "key": {
+   "budget": {
+    "amount": 11000,
+    "currency": "NTD"
+   },
+   "power_source": "mains",
+   "supply_volts": 220,
+   "wall_limit_amps": 15,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": null,
+   "max_mass_g": 10800,
+   "ambient_max_c": null,
+   "setpoints": [],
+   "schedule": [],
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "corer ram"
+   ],
+   "sensors_needed": [
+    "guard door switch"
+   ],
+   "fault_behaviours": [
+    "if the guard door opens, stop the ram immediately"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "USD 920",
+     "why_not_a_limit": "competitor machine price"
+    },
+    {
+     "figure": "55 cm",
+     "why_not_a_limit": "length of old manual press"
+    },
+    {
+     "figure": "NT$6,000",
+     "why_not_a_limit": "price of old manual press"
+    }
+   ]
+  }
+ },
+ {
+  "id": "microplate-shaker-incubator-lid",
+  "request": "Fwd: From: Priya priya@biolab.sg\nDear engineer, forwarding my PI's note about a gentle orbital shaker lid for 96-well plates. Lab is 4.5 m wide and we run 48 plates per shift, holding 37.0 C inside the chamber. Budget is roughly USD 420. We want to power it from a 5 V USB port drawing no more than 350 W equivalent—actually strike that, keep total draw under 65 W. No weight restriction, and no size restriction either. If vibration exceeds threshold, drop speed to zero.\nBest,\nPriya",
+  "key": {
+   "budget": {
+    "amount": 420,
+    "currency": "USD"
+   },
+   "power_source": "usb",
+   "supply_volts": 5,
+   "wall_limit_amps": null,
+   "max_power_w": 65,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": "unlimited",
+   "max_mass_g": "unlimited",
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "chamber_temperature",
+     "value": 37.0,
+     "unit": "C",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "orbital shaker motor"
+   ],
+   "sensors_needed": [
+    "vibration sensor"
+   ],
+   "fault_behaviours": [
+    "if vibration exceeds threshold, drop speed to zero"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "4.5 m",
+     "why_not_a_limit": "width of the lab"
+    },
+    {
+     "figure": "48",
+     "why_not_a_limit": "number of plates per shift"
+    },
+    {
+     "figure": "37.0 C",
+     "why_not_a_limit": "temperature held inside chamber"
+    }
+   ]
+  }
+ },
+ {
+  "id": "chili-paste-jar-capper",
+  "request": "We need a benchtop twist-capper for 250 g chili paste jars at our sauce stall.\n- Budget: none specified, keep it reasonable\n- Power: 12 V cigarette lighter socket in our van\n- Clearance: fits through a 24 in opening and 14 in tall\n- Mass: under 9.5 kg\n- Fault: if torque spikes, release clutch and sound buzzer",
+  "key": {
+   "budget": null,
+   "power_source": "vehicle",
+   "supply_volts": 12,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": null,
+   "max_mass_g": 9500,
+   "ambient_max_c": null,
+   "setpoints": [],
+   "schedule": [],
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "twist-capper motor",
+    "clutch",
+    "buzzer"
+   ],
+   "sensors_needed": [
+    "torque sensor"
+   ],
+   "fault_behaviours": [
+    "if torque spikes, release clutch and sound buzzer"
+   ],
+   "partial_size_mm": {
+    "width": 610,
+    "height": 356
+   },
+   "distractors": [
+    {
+     "figure": "250 g",
+     "why_not_a_limit": "weight of chili paste jars handled"
+    }
+   ]
+  }
+ },
+ {
+  "id": "chalk-dust-vacuum-shoe",
+  "request": "Classroom chalk-tray vacuum shoe for our elementary school.\n- Supply: 110 V wall plug, 13 A breaker\n- Target suction range: 12 kPa low to 18 kPa high\n- Runtime: at least 3.5 hours per day\n- Enclosure: 380 mm x 260 mm x 190 mm\n- Note: competitor quotes 14,000 NTD, hallway is 18 m long; if filter clogs, blink amber LED",
+  "key": {
+   "budget": null,
+   "power_source": "mains",
+   "supply_volts": 110,
+   "wall_limit_amps": 13,
+   "max_power_w": null,
+   "runtime_hours_without_charging": 3.5,
+   "max_size_mm": [
+    380,
+    260,
+    190
+   ],
+   "max_mass_g": null,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "suction_pressure",
+     "value": 12,
+     "unit": "kPa",
+     "kind": "range_low"
+    },
+    {
+     "what": "suction_pressure",
+     "value": 18,
+     "unit": "kPa",
+     "kind": "range_high"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "vacuum blower",
+    "amber LED"
+   ],
+   "sensors_needed": [
+    "filter clog/pressure sensor"
+   ],
+   "fault_behaviours": [
+    "if filter clogs, blink amber LED"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "14,000 NTD",
+     "why_not_a_limit": "competitor price"
+    },
+    {
+     "figure": "18 m",
+     "why_not_a_limit": "length of hallway"
+    }
+   ]
+  }
+ },
+ {
+  "id": "coconut-husk-fiber-comber",
+  "request": "Building a compact coir-combing drum for our craft co-op that must run off a rooftop solar panel kit at 24 V with a ceiling of 450 W, stay under NT$15,000, fit inside 0.8 m by 500 mm by 420 mm, weigh no more than 14 kg, operate inside a shed reaching 42 C in afternoon sun, hold drum speed between 180 rpm and 240 rpm while processing 6 kg bales that previously sold for 3,200 NTD, and if a metal nail hits the teeth, slam the brake and cut power.",
+  "key": {
+   "budget": {
+    "amount": 15000,
+    "currency": "NTD"
+   },
+   "power_source": "solar",
+   "supply_volts": 24,
+   "wall_limit_amps": null,
+   "max_power_w": 450,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    800,
+    500,
+    420
+   ],
+   "max_mass_g": 14000,
+   "ambient_max_c": 42,
+   "setpoints": [
+    {
+     "what": "drum_speed",
+     "value": 180,
+     "unit": "rpm",
+     "kind": "range_low"
+    },
+    {
+     "what": "drum_speed",
+     "value": 240,
+     "unit": "rpm",
+     "kind": "range_high"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "combing drum motor",
+    "brake"
+   ],
+   "sensors_needed": [
+    "speed sensor",
+    "metal detector"
+   ],
+   "fault_behaviours": [
+    "if a metal nail hits the teeth, slam the brake and cut power"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "6 kg",
+     "why_not_a_limit": "weight of coir bales processed"
+    },
+    {
+     "figure": "3,200 NTD",
+     "why_not_a_limit": "previous selling price of bales"
+    }
+   ]
+  }
+ },
+ {
+  "id": "glass-vial-label-roller",
+  "request": "Seeking a benchtop roller for wrapping barcode labels around 10 ml serum vials that runs on 120 V mains limited to 8 A, costs at most USD 650, stays below 3.8 kg, uses a stepper from our old \"NEMA-17 bench rig\", runs at 08:00 and 14:30, handles batches of 1,200 vials in a 12 m room where a rival unit costs USD 1,900, and if the optical eye misses three vials in a row, pause feed and ring the chime.",
+  "key": {
+   "budget": {
+    "amount": 650,
+    "currency": "USD"
+   },
+   "power_source": "mains",
+   "supply_volts": 120,
+   "wall_limit_amps": 8,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": null,
+   "max_mass_g": 3800,
+   "ambient_max_c": null,
+   "setpoints": [],
+   "schedule": [
+    "08:00",
+    "14:30"
+   ],
+   "owned_donor_devices": [
+    "NEMA-17 bench rig"
+   ],
+   "actuators_needed": [
+    "roller stepper motor",
+    "feeder",
+    "chime"
+   ],
+   "sensors_needed": [
+    "optical eye"
+   ],
+   "fault_behaviours": [
+    "if the optical eye misses three vials in a row, pause feed and ring the chime"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "10 ml",
+     "why_not_a_limit": "volume of serum vials handled"
+    },
+    {
+     "figure": "1,200",
+     "why_not_a_limit": "batch count of vials"
+    },
+    {
+     "figure": "12 m",
+     "why_not_a_limit": "room dimension"
+    },
+    {
+     "figure": "USD 1,900",
+     "why_not_a_limit": "rival unit price"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bonsai-wire-bender-jig",
+  "request": "Hobbyist aluminum-wire bending jig for bonsai branches: it has to clear a slot about 2 feet wide, so 60 cm, and stay under 7,200 NTD. We only keep 2 mm wire in stock, old pliers cost 450 NTD, and shipping is 25 km. Battery pack runs 6 hours without charging at 18 V. If limit switch trips, retract jaw immediately.",
+  "key": {
+   "budget": {
+    "amount": 7200,
+    "currency": "NTD"
+   },
+   "power_source": "battery",
+   "supply_volts": 18,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": 6,
+   "max_size_mm": null,
+   "max_mass_g": null,
+   "ambient_max_c": null,
+   "setpoints": [],
+   "schedule": [],
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "bending jaw actuator"
+   ],
+   "sensors_needed": [
+    "limit switch"
+   ],
+   "fault_behaviours": [
+    "if limit switch trips, retract jaw immediately"
+   ],
+   "partial_size_mm": {
+    "width": 600
+   },
+   "distractors": [
+    {
+     "figure": "2 mm",
+     "why_not_a_limit": "wire gauge handled"
+    },
+    {
+     "figure": "450 NTD",
+     "why_not_a_limit": "cost of old pliers"
+    },
+    {
+     "figure": "25 km",
+     "why_not_a_limit": "shipping distance"
+    }
+   ]
+  }
+ }
+]

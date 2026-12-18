@@ -1,6 +1,9 @@
 import * as THREE from "three";
+import { formatValue, formatFactValue, statusClass } from "./machineFormat.js";
 import { playSweep, sweepPlan } from "./machineKinematics.js";
 import { easeOutCubic } from "./machineMotion.js";
+
+export { formatValue, formatFactValue, statusClass };
 
 export const ARM_SCALE = 0.1; // 1 scene unit = 10 mm
 export const BOARD_POS = new THREE.Vector3(18, 0, 13);
@@ -41,31 +44,6 @@ const STRESS_LINKS = [
     fosMatch: "forearm factor of safety",
   },
 ];
-
-export function formatValue(v) {
-  if (v === null || v === undefined) return "—";
-  if (Array.isArray(v)) return v.map((x) => String(x)).join(" × ");
-  if (typeof v === "object") {
-    const counts = new Map();
-    for (const val of Object.values(v)) {
-      const k = String(val);
-      counts.set(k, (counts.get(k) ?? 0) + 1);
-    }
-    return [...counts.entries()].map(([k, n]) => `${n}× ${k}`).join(", ");
-  }
-  return String(v);
-}
-
-export function formatFactValue(v, unit) {
-  if (v === null || v === undefined) return "—";
-  const text = formatValue(v);
-  return unit ? `${text} ${unit}` : text;
-}
-
-export function statusClass(status) {
-  if (!status) return "";
-  return `is-${String(status).toLowerCase().replace(/\s+/g, "-")}`;
-}
 
 export function findFact(stage, needle) {
   const n = needle.toLowerCase();

@@ -825,6 +825,23 @@ def _check_design_brief(args, project):
                      f"from the design", res, problems=open_rows, boundary=res["claim_boundary"])
 
 
+def _read_request(args, project):
+    from . import prompt_to_job, request_reader
+    text = str(args["request"])
+    reading = request_reader.read(text, model=str(args.get("model") or "neon"), account=str(args.get("account") or ""))
+    rec = request_reader.reconcile(prompt_to_job.scope_prompt(text), reading)
+    res = {"reading": reading, "reconciled": rec}
+    if not reading.get("ran"):
+        return _envelope(False, f"the request was not read: {reading.get('why')}", res, problems=[str(reading.get("why"))],
+                         boundary=reading["claim_boundary"])
+    open_rows = [f"{r['field']}: the pattern reader has {r['pattern']!r}, the model {r['model']!r}"
+                 + (f" (\"{r['quote']}\")" if r.get("quote") else "") for r in rec["open"]]
+    open_rows += [f"{u.get('field') or u['fact']['kind']}: {u['why']}" for u in rec["unreadable"]]
+    return _envelope(True, f"{len(reading['facts'])} fact(s) kept, {len(reading['dropped'])} dropped; "
+                     f"{len(rec['settled'])} field(s) settled, {len(rec['open'])} open", res, problems=open_rows,
+                     boundary=reading["claim_boundary"])
+
+
 def _component_board(args, project):
     from . import component_board_pipeline as cbp
     spec = args["design"]
@@ -2119,6 +2136,13 @@ def _prompt_to_job(args, _project):
     slug = prompt_to_job._slug(str(args.get("name") or prompt))
     out_raw = str(args.get("out_dir") or "").strip()
     out_dir = Path(out_raw) if out_raw else (Path.home() / ".cache" / "hs-agent-jobs" / slug)
+    reader = None
+    if args.get("second_reader"):
+        from . import request_reader
+
+        def reader(text):
+            return request_reader.read(text, model=str(args.get("reader_model") or "neon"),
+                                       account=str(args.get("reader_account") or ""))
     res = prompt_to_job.scaffold_job(
         prompt,
         out_dir,
@@ -2126,11 +2150,15 @@ def _prompt_to_job(args, _project):
         budget_ntd=args.get("budget_ntd"),
         budget_usd=args.get("budget_usd"),
         verify_mutants=bool(args.get("verify_mutants", True)),
+        reader=reader,
     )
     mc = res.get("mutation_check") or {}
+    second = res.get("request_reading") or {}
     summary = (
         f"{res['slug']} ({', '.join(res['domains'])}): scaffolded {len(res['files'])} files"
         + (f"; mutants caught {mc.get('caught')}/{mc.get('total')}" if mc else "")
+        + (f"; second reader: {len(second.get('settled', []))} field(s) agreed, {len(second.get('open', []))} open"
+           if second.get("ran") else f"; second reader did not run: {second.get('why')}" if second else "")
     )
     probs = [] if res["ok"] else ["generated acceptance.py failed its own mutation self-check"]
     return _envelope(res["ok"], summary, res, problems=probs, boundary=res["claim_boundary"])
@@ -2440,7 +2468,11 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "self-check proving acceptance.py catches broken designs before any builder runs.",
              _obj({"prompt": {"type": "string"}, "name": {"type": "string"}, "out_dir": {"type": "string"},
                    "budget_ntd": {"type": "number"}, "budget_usd": {"type": "number"},
-                   "verify_mutants": {"type": "boolean"}}, ["prompt"]), _prompt_to_job),
+                   "verify_mutants": {"type": "boolean"},
+                   "second_reader": {"type": "boolean", "description": "also read the request with a model and put "
+                                     "its quote-checked facts and its disagreements with the patterns in the brief"},
+                   "reader_model": {"type": "string", "description": "Gemini web model (default neon)"},
+                   "reader_account": {"type": "string"}}, ["prompt"]), _prompt_to_job),
     ToolSpec("hs_review_kicad_schematic", "Review any KiCad schematic from KiCad's own netlist (UART crossings, power pins on the "
              "wrong rail, I2C pull-ups and SDA/SCL names, MOSFET and BJT orientation, diodes across rails, USB-C CC, datasheet "
              "pull-ups, pinouts against KiCad's library). also: [\"kicad_erc\", \"kicad_happy\"] adds their findings beside HS's "
@@ -2463,6 +2495,11 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "in the footprint, then pin coverage, read-back parity, ERC and how much of the board the parts cover.",
              _obj({"design": {"type": "object"}}, ["design"]), _lint_board_design,
              check_key=lambda a: f"board_lint:{(a.get('design') or {}).get('name')}"),
+    ToolSpec("hs_read_request", "Read a client's plain-language request twice: HS's patterns, and a model whose facts "
+             "(limits, setpoints, schedule, fault behaviours, devices the client owns) HS keeps only if their words and "
+             "figures are in the request. Fields both readers agree on are settled; the rest stay open with both values.",
+             _obj({"request": {"type": "string"}, "model": {"type": "string", "description": "Gemini web model (default neon)"},
+                   "account": {"type": "string"}}, ["request"]), _read_request),
     ToolSpec("hs_check_design_brief", "Check a component-level JSON design against the brief it was made from: every stated "
              "requirement, in the brief's own words, judged met, not met or not tellable from the design, with the parts cited. "
              "HS drops requirements whose words are not in the brief and parts that are not in the design.",

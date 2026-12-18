@@ -5,12 +5,12 @@ import { describe, expect, it } from "vitest";
 const readText = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 const FONT_IMPORTS = [
-  "@fontsource/ibm-plex-sans/400.css",
-  "@fontsource/ibm-plex-sans/500.css",
-  "@fontsource/ibm-plex-sans/600.css",
-  "@fontsource/ibm-plex-sans/700.css",
-  "@fontsource/ibm-plex-mono/400.css",
-  "@fontsource/ibm-plex-mono/500.css",
+  "@fontsource/ibm-plex-sans/latin-400.css",
+  "@fontsource/ibm-plex-sans/latin-500.css",
+  "@fontsource/ibm-plex-sans/latin-600.css",
+  "@fontsource/ibm-plex-sans/latin-700.css",
+  "@fontsource/ibm-plex-mono/latin-400.css",
+  "@fontsource/ibm-plex-mono/latin-500.css",
 ];
 
 describe("self-hosted UI fonts", () => {

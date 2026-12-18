@@ -8,6 +8,7 @@
  * Splicer, which only runs it as a subprocess.
  *
  * Usage: step_harness <firmware.elf> <mcu> <hz> <seconds> <script> <pins> [axes] [inputs] [reactions] [gates] [plant]
+ *        [power_cuts] [rtc_start_s]
  *   script: text file, one "<time_s> <command line>" per line (the line is sent followed by '\n')
  *   pins:   comma list of name=PORTpin, e.g. step0=D2,step1=D3,dir0=D5,en=B0
  *   axes:   ';' list of name:STEP:DIR:steps_per_mm:start_mm[:ENDSTOP:endstop_at_mm:active_level], e.g.
@@ -29,6 +30,7 @@
  *           exchange is at t = 0, before the firmware runs. VCC, AVCC and AREF are 5000 mV. On a hardware PWM pin
  *           (analogWrite) the duty is the timer's compare value over its top at the tick, since simavr does not drive
  *           that waveform onto the port.
+ *   rtc_start_s: attach a DS3231 clock at I2C 0x68 reading that many seconds after 2000-01-01 00:00:00 at power-on.
  * Output (stdout, JSON): {"uart": "...", "pins": {name: {"rises": [t_s...] (capped), "rise_count": n,
  *                         "states": [[t_s, level]...] (capped)}}, "seconds": s}
  */
@@ -42,6 +44,7 @@
 #include "avr_ioport.h"
 #include "avr_uart.h"
 #include "avr_adc.h"
+#include "avr_twi.h"
 
 #define MAX_PINS 16
 #define MAX_RISES 200000
@@ -460,6 +463,112 @@ static void uart_quiet(void)
 	avr_ioctl(avr, AVR_IOCTL_UART_SET_FLAGS('0'), &flags);
 }
 
+/* A DS3231 real-time clock on the I2C bus at 0x68 (argv[13]: its time at power-on, in seconds since
+ * 2000-01-01 00:00:00). It runs on its own coin cell, so it keeps counting through power cuts. Registers 0x00-0x06
+ * hold the time in BCD (24-hour mode); writing them sets the clock. 0x07-0x10 (alarms, control, status, aging) keep
+ * what is written, except that status starts with the oscillator-stop flag clear; 0x11-0x12 read 25.00 C. */
+static struct {
+	int on;
+	double offset;        /* clock seconds = offset + now_s() */
+	uint8_t reg[0x13];
+	uint8_t ptr, selected, index, wrote_time;
+	avr_irq_t *irq;
+} rtc;
+
+static int bcd(int v) { return ((v / 10) << 4) | (v % 10); }
+static int unbcd(int v) { return ((v >> 4) & 0x0f) * 10 + (v & 0x0f); }
+static int leap(int y) { return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; }
+static const int mdays[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
+static void rtc_time_regs(void)
+{
+	long long t = (long long)(rtc.offset + now_s());
+	if (t < 0) t = 0;
+	long long days = t / 86400;
+	int secs = (int)(t % 86400);
+	rtc.reg[0] = (uint8_t)bcd(secs % 60);
+	rtc.reg[1] = (uint8_t)bcd((secs / 60) % 60);
+	rtc.reg[2] = (uint8_t)bcd(secs / 3600);
+	rtc.reg[3] = (uint8_t)((days + 5) % 7 + 1);  /* 2000-01-01 was a Saturday; 1 = Monday */
+	int y = 2000;
+	while (days >= (leap(y) ? 366 : 365)) { days -= leap(y) ? 366 : 365; y++; }
+	int m = 0;
+	while (days >= mdays[m] + (m == 1 && leap(y))) { days -= mdays[m] + (m == 1 && leap(y)); m++; }
+	rtc.reg[4] = (uint8_t)bcd((int)days + 1);
+	rtc.reg[5] = (uint8_t)bcd(m + 1);
+	rtc.reg[6] = (uint8_t)bcd(y - 2000);
+}
+
+static void rtc_set_from_regs(void)
+{
+	int y = 2000 + unbcd(rtc.reg[6]), m = unbcd(rtc.reg[5] & 0x1f), d = unbcd(rtc.reg[4] & 0x3f);
+	int h = rtc.reg[2] & 0x40 ? (unbcd(rtc.reg[2] & 0x1f) % 12) + (rtc.reg[2] & 0x20 ? 12 : 0) : unbcd(rtc.reg[2] & 0x3f);
+	long long days = 0;
+	for (int yy = 2000; yy < y; yy++) days += leap(yy) ? 366 : 365;
+	for (int mm = 0; mm < m - 1 && mm < 12; mm++) days += mdays[mm] + (mm == 1 && leap(y));
+	days += d > 0 ? d - 1 : 0;
+	double t = (double)(days * 86400 + h * 3600 + unbcd(rtc.reg[1] & 0x7f) * 60 + unbcd(rtc.reg[0] & 0x7f));
+	rtc.offset = t - now_s();
+}
+
+static void rtc_hook(struct avr_irq_t *irq, uint32_t value, void *param)
+{
+	(void)irq; (void)param;
+	avr_twi_msg_irq_t v;
+	v.u.v = value;
+	if ((v.u.twi.msg & (TWI_COND_STOP | TWI_COND_START)) && rtc.wrote_time) {
+		rtc_set_from_regs();  /* the time written in this transfer starts counting now */
+		rtc.wrote_time = 0;
+	}
+	if (v.u.twi.msg & TWI_COND_STOP)
+		rtc.selected = 0;
+	if (v.u.twi.msg & TWI_COND_START) {
+		rtc.selected = 0;
+		rtc.index = 0;
+		if ((v.u.twi.addr >> 1) == 0x68) {
+			rtc.selected = v.u.twi.addr;
+			rtc_time_regs();  /* a read latches the time for the whole transfer, as the chip's buffer does */
+			avr_raise_irq(rtc.irq + TWI_IRQ_INPUT, avr_twi_irq_msg(TWI_COND_ACK, rtc.selected, 1));
+		}
+	}
+	if (!rtc.selected)
+		return;
+	if (v.u.twi.msg & TWI_COND_WRITE) {
+		avr_raise_irq(rtc.irq + TWI_IRQ_INPUT, avr_twi_irq_msg(TWI_COND_ACK, rtc.selected, 1));
+		if (rtc.index == 0)
+			rtc.ptr = v.u.twi.data % 0x13;
+		else {
+			if (rtc.ptr < 0x07) {
+				if (!rtc.wrote_time) rtc_time_regs();  /* a partial write keeps the other fields' current values */
+				rtc.wrote_time = 1;
+			}
+			if (rtc.ptr < 0x11) rtc.reg[rtc.ptr] = v.u.twi.data;
+			rtc.ptr = (rtc.ptr + 1) % 0x13;
+		}
+		rtc.index++;
+	}
+	if (v.u.twi.msg & TWI_COND_READ) {
+		uint8_t data = rtc.reg[rtc.ptr];
+		rtc.ptr = (rtc.ptr + 1) % 0x13;
+		avr_raise_irq(rtc.irq + TWI_IRQ_INPUT, avr_twi_irq_msg(TWI_COND_READ, rtc.selected, data));
+	}
+}
+
+static const char *rtc_irq_names[2] = {[TWI_IRQ_INPUT] = "8>ds3231.out", [TWI_IRQ_OUTPUT] = "32<ds3231.in"};
+
+static void rtc_attach(double start)
+{
+	memset(&rtc, 0, sizeof rtc);
+	rtc.on = 1;
+	rtc.offset = start;
+	rtc.reg[0x0e] = 0x1c;
+	rtc.reg[0x11] = 25;
+	rtc.irq = avr_alloc_irq(&avr->irq_pool, 0, 2, rtc_irq_names);
+	avr_irq_register_notify(rtc.irq + TWI_IRQ_OUTPUT, rtc_hook, NULL);
+	avr_connect_irq(rtc.irq + TWI_IRQ_INPUT, avr_io_getirq(avr, AVR_IOCTL_TWI_GETIRQ(0), TWI_IRQ_INPUT));
+	avr_connect_irq(avr_io_getirq(avr, AVR_IOCTL_TWI_GETIRQ(0), TWI_IRQ_OUTPUT), rtc.irq + TWI_IRQ_OUTPUT);
+}
+
 int main(int argc, char **argv)
 {
 	if (argc < 7) {
@@ -653,6 +762,9 @@ int main(int argc, char **argv)
 		for (char *tok = strtok(cspec, ","); tok && n_cuts < MAX_CUTS; tok = strtok(NULL, ","))
 			cut_t[n_cuts++] = atof(tok);
 	}
+
+	if (argc > 13 && argv[13][0])
+		rtc_attach(atof(argv[13]));
 
 	uart_quiet();
 	avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_OUTPUT), uart_hook, NULL);

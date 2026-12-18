@@ -1,0 +1,241 @@
+{
+  "schema": "hardware_splicer.prompt_to_job.v1",
+  "prompt": "Hi, I run a small milkfish pond near Qigu in Tainan and need an off-grid solar feeder box for the bank. Right now I toss pellets by hand, so I want a motor-driven feeder that runs 4 times a day for 25 seconds each time. It sits outdoors in full sun up to 38 C, salty spray, and heavy typhoon rain, so it must stay under 6 kg and fit in a 35 x 25 x 20 cm weatherproof box. Budget is NT$4,500. It needs to survive 4 cloudy days in a row. If the battery gets low, keep the safety heartbeat LED and clock awake, skip the afternoon and evening feeds, and only run the dawn feed. If the feeder jams and draws high current for 3 seconds, reverse once and lock out feeding until reset. I have a dead power-bank (battery_cells, charger_5v) and a burnt boat-bilge-pump (submersible_motor, pump) I can salvage.",
+  "slug": "milkfish-pond-solar-feeder",
+  "domains": [
+    "power_battery",
+    "thermal",
+    "industrial_panel",
+    "mcad_enclosure"
+  ],
+  "constraints": {
+    "budget_ntd": {
+      "value": 4500.0,
+      "source": "prompt"
+    },
+    "rail_v": {
+      "value": 5.0,
+      "source": "default"
+    },
+    "load_a": {
+      "value": 1.0,
+      "source": "default"
+    },
+    "load_w": {
+      "value": 5.0,
+      "source": "derived"
+    },
+    "min_runtime_h": {
+      "value": 96.0,
+      "source": "prompt (sunless days x 24 h)"
+    },
+    "max_dims_mm": {
+      "value": [
+        350.0,
+        250.0,
+        200.0
+      ],
+      "source": "prompt"
+    },
+    "max_mass_g": {
+      "value": 6000.0,
+      "source": "prompt"
+    },
+    "ambient_c": {
+      "value": 38.0,
+      "source": "prompt"
+    },
+    "max_temp_c": {
+      "value": 85.0,
+      "source": "default"
+    }
+  },
+  "salvage_needs": [
+    "battery_cells",
+    "drive_motors",
+    "pump"
+  ],
+  "salvage_donors": [
+    {
+      "device": "power-bank",
+      "name": "Dead or broken power bank",
+      "covers": [
+        "battery_cells"
+      ],
+      "provides": [
+        {
+          "key": "battery_cells",
+          "kind": "battery",
+          "params": {
+            "v_nom": [
+              3.6,
+              3.8
+            ],
+            "capacity_ah": [
+              2.0,
+              10.0
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "charger_5v",
+          "kind": "psu",
+          "params": {
+            "v_out": [
+              5,
+              5
+            ],
+            "i_out_a": [
+              1.0,
+              2.4
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "swollen pouch cells: recycle",
+        "cheap packs may hold fewer or worse cells than labelled"
+      ],
+      "first_tests": [
+        "[FT-POWERBANK-CELLS] cell voltages",
+        "[FT-POWERBANK-5V] does the board still charge and give 5 V"
+      ],
+      "skip_if": [
+        "swollen",
+        "burn marks"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": null,
+      "search_tw": [
+        "行動電源 故障"
+      ],
+      "owned": true
+    },
+    {
+      "device": "boat-bilge-pump",
+      "name": "12 V boat bilge pump",
+      "covers": [
+        "pump"
+      ],
+      "provides": [
+        {
+          "key": "submersible_motor",
+          "kind": "motor",
+          "params": {
+            "v_nom": [
+              12,
+              12
+            ],
+            "i_draw_a": [
+              2.0,
+              5.0
+            ]
+          },
+          "basis": "catalogue text"
+        },
+        {
+          "key": "pump",
+          "kind": "pump",
+          "params": {
+            "v_nom": [
+              12,
+              12
+            ],
+            "i_draw_a": [
+              2.0,
+              5.0
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "draws several amps: fuse it"
+      ],
+      "first_tests": [
+        "[FT-BILGE-RUN] runs on 12 V; current draw in water"
+      ],
+      "skip_if": [],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": null,
+      "search_tw": [
+        "排水泵 12V",
+        "船用 抽水 12V"
+      ],
+      "owned": true
+    },
+    {
+      "device": "rc-toy-car",
+      "name": "Broken toy RC car or tank",
+      "covers": [
+        "drive_motors"
+      ],
+      "provides": [
+        {
+          "key": "drive_motors",
+          "kind": "motor",
+          "params": {
+            "v_nom": [
+              4.8,
+              7.4
+            ],
+            "i_draw_a": [
+              1.0,
+              3.0
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "original NiMH or lithium pack may be damaged"
+      ],
+      "first_tests": [
+        "[FT-RCTOY-VOLT] measure the original battery's voltage: it sets the motors' safe voltage",
+        "[FT-RCTOY-SPIN] each motor spins on that voltage",
+        "[FT-RCTOY-GEARS] gears not stripped"
+      ],
+      "skip_if": [
+        "only one motor and you need tank steering",
+        "gearbox stripped"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": {
+        "ntd": [
+          100,
+          200
+        ],
+        "where": "Ruten",
+        "date": "2026-11-26",
+        "note": "a new mini tracked tank was NT$396-542"
+      },
+      "search_tw": [
+        "遙控車 故障",
+        "遙控坦克 履帶"
+      ]
+    }
+  ],
+  "checks": [
+    "BOM sourcing (maker, part_number, price, URL) & salvage-first rationale",
+    "Strict BOM budget ceiling",
+    "ngspice power-path regulation (+/-5% rail tolerance) + SPICE fidelity classification",
+    "Battery usable-energy runtime >= 96.0 h",
+    "Thermal envelope < 85.0 C at 38.0 C ambient",
+    "Enclosure dimensions, >= 1.5 mm print wall, mass ceiling, and step_fit 0-overlap / 0-loose check"
+  ],
+  "recommended_tools": [
+    "hs_junk_lookup",
+    "hs_bom_check",
+    "hs_price_parts",
+    "hs_identify_part",
+    "hs_buildability_gate",
+    "hs_step_fit",
+    "hs_energy_budget"
+  ],
+  "title": "Milkfish pond solar feeder"
+}

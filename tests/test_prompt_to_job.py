@@ -518,3 +518,19 @@ def test_a_mains_job_with_no_battery_scaffolds_a_reference_that_passes(tmp_path:
     r = scaffold_job(CHILI_DOSER, tmp_path / "job")
     assert r["mutation_check"]["reference_passed"], r["mutation_check"]["reference_failures"]
     assert r["ok"]
+
+
+SOLAR_FEEDER = (
+    "I want a motor-driven feeder that runs 4 times a day for 25 seconds each time. It needs to survive 4 cloudy "
+    "days in a row on its battery and a small solar panel."
+)
+
+
+def test_sunless_days_set_the_battery_runtime_and_feed_seconds_do_not():
+    from hardware_splicer.prompt_to_job import scope_prompt
+    c = scope_prompt(SOLAR_FEEDER)["constraints"]
+    assert c["min_runtime_h"] == {"value": 96.0, "source": "prompt (sunless days x 24 h)"}
+    for text in ("Battery must last 3 days without sun.", "It has to ride out 2 days of rain on the battery."):
+        assert scope_prompt(text)["constraints"]["min_runtime_h"]["value"] in (72.0, 48.0)
+    # an hours figure still reads as before when no sunless days are named
+    assert scope_prompt("A handheld battery lamp for 6 hours.")["constraints"]["min_runtime_h"]["value"] == 6.0

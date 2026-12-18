@@ -407,3 +407,61 @@ def test_a_pin_the_registry_calls_internally_not_connected_gets_a_no_connect() -
     assert "U2.NC" in plans and "not connected" in plans["U2.NC"].reason.lower()
     # "Normally-closed" relay contacts are not an internal no-connect.
     assert "U3.NC" not in _nc(_netlist([("U3", "relay-1ch-5v")], {}))
+
+
+# ---- a recipe adapted to owned parts ----------------------------------------------------------
+
+
+def _adapted_drive_base(vcc_net: Iterable[str], inputs: Iterable[str] = ("IN1", "IN2", "IN3", "IN4")) -> CircuitNetlist:
+    """The drive base on an ESP32: no longer the catalogue recipe, same motor driver wiring."""
+    gpio = {"IN1": "GPIO15", "IN2": "GPIO4", "IN3": "GPIO18", "IN4": "GPIO23"}
+    nets = {"VMOT": ["U5.VCC", *vcc_net], "GND": ["U5.GND", "U3.OUT-", "U4.GND"]}
+    nets.update({pin: [f"U5.{pin}", f"U4.{gpio[pin]}"] for pin in inputs})
+    return _netlist([("U2", "usb-power-5v"), ("U3", "buck-mp1584"), ("U4", "esp32-devkit"), ("U5", "l298n")], nets)
+
+
+def test_a_driven_l298n_channel_lands_its_motor_on_the_breakouts_own_terminals() -> None:
+    both = _nc(_adapted_drive_base(["U3.OUT+"]), "robot_drive_base")
+    assert {"U5.OUT1", "U5.OUT2", "U5.OUT3", "U5.OUT4"} <= both
+    # A channel nobody drives has no documented load: outside the recipe it stays for KiCad.
+    one = _nc(_adapted_drive_base(["U3.OUT+"], inputs=("IN1", "IN2")), "robot_drive_base")
+    assert {"U5.OUT1", "U5.OUT2"} <= one and not {"U5.OUT3", "U5.OUT4", "U5.IN3", "U5.IN4"} & one
+    half = _nc(_adapted_drive_base(["U3.OUT+"], inputs=("IN1",)), "robot_drive_base")
+    assert not {"U5.OUT1", "U5.OUT2"} & half
+
+
+def test_an_adapted_drive_base_may_leave_5v_open_only_with_the_recipes_own_supply_wiring() -> None:
+    assert "U5.5V" in _nc(_adapted_drive_base(["U3.OUT+"]), "robot_drive_base")
+    # The build name alone proves nothing, and neither does the wiring under another name.
+    assert "U5.5V" not in _nc(_adapted_drive_base(["U3.OUT+"]), None)
+    assert "U5.5V" not in _nc(_adapted_drive_base(["U3.OUT+"]), "automatic_plant_watering")
+    # On 5 V USB the onboard regulator cannot make 5 V: the terminal needs a supply, not a flag.
+    assert "U5.5V" not in _nc(_adapted_drive_base(["U2.V+"]), "robot_drive_base")
+    # Anything else sharing the motor rail is not the arrangement the recipe note describes.
+    assert "U5.5V" not in _nc(_adapted_drive_base(["U3.OUT+", "U2.V+"]), "robot_drive_base")
+    assert "U5.5V" not in _nc(_adapted_drive_base([]), "robot_drive_base")
+
+
+def test_the_adapted_rule_still_needs_the_recipe_note_it_cites() -> None:
+    import copy
+
+    from hardware_splicer.integrations.schematic_pin_policy import load_policy
+
+    policy = copy.deepcopy(dict(load_policy()))
+    policy["build_pins"]["robot_drive_base"]["l298n"]["5V"]["requires_recipe_note"] = "jumper removed"
+    flagged = {f"{p.ref}.{p.pin}" for p in plan_no_connects(_adapted_drive_base(["U3.OUT+"]), build_id="robot_drive_base", policy=policy)}
+    assert "U5.5V" not in flagged
+
+
+def test_module_level_off_board_terminals_also_name_the_breakouts_own_terminal() -> None:
+    from hardware_splicer.integrations.schematic_pin_policy import load_policy
+
+    policy = load_policy()
+    terminal_modules = set(policy["load_termination"]["breakout_terminal_modules"])
+    for module_id, pins in policy["module_pins"].items():
+        for pin_id, entry in pins.items():
+            if entry["disposition"] == "off_board_terminal":
+                assert entry.get("termination") == "breakout_terminal", (module_id, pin_id)
+                assert module_id in terminal_modules, (module_id, pin_id)
+                # No recipe documents the load here, so the design itself must show the channel driven.
+                assert entry.get("requires_connected"), (module_id, pin_id)

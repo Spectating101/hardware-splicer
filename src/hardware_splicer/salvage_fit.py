@@ -79,35 +79,81 @@ def _spec(interface):
     return s
 
 
-def check_fit(donor_geometry, interface, *, timeout_s=120):
-    """Public API. STEP or STL in a declared common mm frame; fail closed."""
+def check_fits(donor_geometry, interfaces, *, timeout_s=120):
+    """Evaluate multiple axial gauges against one donor geometry in a single CAD subprocess."""
+    items = list(interfaces)
+    if not items:
+        return []
     try:
         path = Path(donor_geometry).resolve(strict=True)
-        spec = _spec(interface)
-        if interface.get("frame") != "donor_native_mm":
-            return _hold("explicit donor_native_mm frame required")
+    except (OSError, ValueError, TypeError, RuntimeError) as exc:
+        return [_hold(f"fit evidence unavailable: {type(exc).__name__}: {exc}") for _ in items]
+    validated: list[tuple[int, dict]] = []
+    results: list[dict | None] = [None] * len(items)
+    for idx, interface in enumerate(items):
+        try:
+            spec = _spec(interface)
+            if interface.get("frame") != "donor_native_mm":
+                results[idx] = _hold("explicit donor_native_mm frame required")
+            else:
+                validated.append((idx, spec))
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
+            results[idx] = _hold(f"fit evidence unavailable: {type(exc).__name__}: {exc}")
+    if not validated:
+        return results
+    try:
         cad = mesh2cad.cad_python()
         if cad is None:
-            return _hold("CAD interpreter unavailable")
+            for idx, _ in validated:
+                results[idx] = _hold("CAD interpreter unavailable")
+            return results
         with tempfile.TemporaryDirectory(prefix="hs-salvage-fit-") as tmp:
             step = path
             if path.suffix.lower() == ".stl":
                 step = Path(tmp) / "reconstruction.step"
                 conversion = mesh2cad.convert(path, step, timeout_s=timeout_s)
                 if conversion["exit_code"] != 0 or not step.is_file():
-                    return _hold("mesh2cad conversion failed", conversion=conversion)
+                    for idx, _ in validated:
+                        results[idx] = _hold("mesh2cad conversion failed", conversion=conversion)
+                    return results
             elif path.suffix.lower() not in {".step", ".stp"}:
-                return _hold("unsupported geometry format; STEP or STL required")
-            cmd = [str(cad), "-m", "hardware_splicer.salvage_fit", "--native", str(path), str(step), json.dumps(spec)]
+                for idx, _ in validated:
+                    results[idx] = _hold("unsupported geometry format; STEP or STL required")
+                return results
+            specs = [spec for _, spec in validated]
+            cmd = [str(cad), "-m", "hardware_splicer.salvage_fit", "--native-batch", str(path), str(step), json.dumps(specs)]
             env = {**os.environ, "PYTHONPATH": str(_IMPORT_ROOT),
                    "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"}
-            run = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout_s, check=False)
+            # timeout_s is one gauge's budget, as it was when each gauge had its own process.
+            run = subprocess.run(cmd, env=env, capture_output=True, text=True,
+                                 timeout=timeout_s * len(specs), check=False)
             if run.returncode:
-                return _hold("native fit execution failed", diagnostic=run.stderr[-500:])
-            result = json.loads(run.stdout.splitlines()[-1])
-            return {**result, "source_sha256": _sha(path), "claim_boundary": CLAIM}
+                for idx, _ in validated:
+                    results[idx] = _hold("native fit execution failed", diagnostic=run.stderr[-500:])
+                return results
+            batch_results = json.loads(run.stdout.splitlines()[-1])
+            if not isinstance(batch_results, list) or len(batch_results) != len(validated):
+                for idx, _ in validated:
+                    results[idx] = _hold("native fit batch result length mismatch")
+                return results
+            digest = _sha(path)
+            for (idx, _), result in zip(validated, batch_results):
+                results[idx] = {**result, "source_sha256": digest, "claim_boundary": CLAIM}
+        return results
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError, RuntimeError) as exc:
-        return _hold(f"fit evidence unavailable: {type(exc).__name__}: {exc}")
+        err = _hold(f"fit evidence unavailable: {type(exc).__name__}: {exc}")
+        for idx, _ in validated:
+            if results[idx] is None:
+                results[idx] = err
+        return results
+
+
+def check_fit(donor_geometry, interface, *, timeout_s=120):
+    """Public API. STEP or STL in a declared common mm frame; fail closed."""
+    return check_fits(donor_geometry, [interface], timeout_s=timeout_s)[0]
+
+
+_DEFAULT_CHECK_FIT = check_fit
 
 
 def _classify(rows, support, registration_ok):
@@ -126,6 +172,10 @@ def _classify(rows, support, registration_ok):
 
 
 def _native(source, step, spec):
+    return _native_batch(source, step, [spec])[0]
+
+
+def _native_batch(source, step, specs):
     import cadquery as cq
     import numpy as np
     import trimesh
@@ -154,19 +204,19 @@ def _native(source, step, spec):
             raise
         imported = [("single STEP", solid) for solid in cq.importers.importStep(str(step)).solids().vals()]
     if any(solid is None for _, solid in imported):
-        return _hold("STEP contains an unsupported non-solid body")
+        return [_hold("STEP contains an unsupported non-solid body") for _ in specs]
     solids = [solid for _, solid in imported]
     if len(solids) != 1 or not solids[0].isValid():
-        return _hold("one valid donor solid required")
+        return [_hold("one valid donor solid required") for _ in specs]
     donor = solids[0]
     cadmesh = mesh_of(donor)
-    mesh = trimesh.load(str(source), force="mesh") if Path(source).suffix.lower() == ".stl" else cadmesh
-    if not valid(mesh) or not valid(cadmesh):
-        return _hold("donor or tessellation is not a closed valid manifold")
+    base_mesh = trimesh.load(str(source), force="mesh") if Path(source).suffix.lower() == ".stl" else cadmesh
+    if not valid(base_mesh) or not valid(cadmesh):
+        return [_hold("donor or tessellation is not a closed valid manifold") for _ in specs]
     bb = donor.BoundingBox()
     bounds = np.array([[bb.xmin, bb.ymin, bb.zmin], [bb.xmax, bb.ymax, bb.zmax]])
-    bbox_error = float(np.max(np.abs(mesh.bounds - bounds)))
-    volume_error = abs(float(mesh.volume)-donor.Volume()) / donor.Volume()
+    bbox_error = float(np.max(np.abs(base_mesh.bounds - bounds)))
+    volume_error = abs(float(base_mesh.volume)-donor.Volume()) / donor.Volume()
     # Identity only: no implicit best-fit rotation or translation. For STL, compare
     # original and reconstructed surfaces in both directions, without moving either.
     surface_error = None
@@ -176,145 +226,173 @@ def _native(source, step, spec):
             # bounded batches of exact point-to-triangle queries (no rtree dependency)
             return max(float(trimesh.proximity.closest_point_naive(b, pts[i:i+8])[1].max())
                        for i in range(0, len(pts), 8))
-        surface_error = max(directed(mesh, cadmesh), directed(cadmesh, mesh))
+        surface_error = max(directed(base_mesh, cadmesh), directed(cadmesh, base_mesh))
     registration = {"transform": "identity", "basis": "original STL vs reconstructed STEP" if surface_error is not None else "STEP and its own tessellation", "bbox_max_error_mm": bbox_error,
                     "relative_volume_error": volume_error, "sampled_surface_max_error_mm": surface_error,
                     "bbox_tolerance_mm": 0.1, "relative_volume_tolerance": 0.01, "surface_tolerance_mm": 0.1}
-    registration_ok = bbox_error <= 0.1 and volume_error <= 0.01 and (surface_error is None or surface_error <= 0.1)
-    o, a, direction = map(np.array, (spec["origin_mm"], spec["axis"], spec["insertion_direction"]))
-    length, travel = spec["length_mm"], spec["insertion_travel_mm"]
-    radius, clearance = spec["diameter_mm"]/2, spec["required_clearance_mm"]
-    female = spec["kind"] in {"hole", "slot"}
-    v = lambda p: cq.Vector(*map(float,p))
-    def cylinder(r, start, span):
-        return cq.Solid.makeCylinder(r, span, v(start), v(a))
-    # For a moving cylindrical gauge, its exact swept solid is one longer cylinder.
-    # For a donor shaft moving into a fixed bore, move the bore's annular obstacle
-    # in the opposite direction in the donor frame. Bound the outside by donor size.
-    shift = (-1 if female else 1)*float(np.dot(direction,a))*travel
-    swept_start = o + min(0, shift)*a
-    # The moving part must start outside the donor: a sweep that begins inside a
-    # sealed cavity never crosses the walls it would have to pass through.
-    along = [float(np.dot(np.array(p) - o, a)) for p in
-             ((x, y, z) for x in (bb.xmin, bb.xmax) for y in (bb.ymin, bb.ymax) for z in (bb.zmin, bb.zmax))]
-    entry_outside = (shift < 0 and shift <= min(along) + 1e-6) or \
-                    (shift > 0 and length + shift >= max(along) - 1e-6)
-    if not entry_outside:
-        return _hold("insertion does not start outside the donor; extend insertion_travel_mm to the approach side",
-                     registration=registration)
-    outer =max(float(np.linalg.norm(p-o)) for p in mesh.bounding_box.vertices) + travel + 1
-    def gauge(r, start, span):
-        if female:
-            return cylinder(r, start, span)
-        return cylinder(outer, start, span).cut(cylinder(r, start, span))
-    def compare(name, shape, linear=MESH_TOL_MM, angular=step_fit.ANGULAR):
-        gm = mesh_of(shape, linear, angular)
-        if not valid(gm):
-            return {"check": name, "cad_mm3": float(donor.intersect(shape).Volume()), "mesh_mm3": None}
-        return {"check": name, "cad_mm3": float(donor.intersect(shape).Volume()),
-                "mesh_mm3": scene_fit._overlap_volume(mesh, gm)}
-    # A guard of one mesh tessellation tolerance avoids claiming a sub-resolution margin.
-    guarded = radius + (clearance + MESH_TOL_MM)*(1 if female else -1)
-    if guarded <= 0:
-        return _hold("clearance below resolvable bore radius", registration=registration)
-    gauges = [("seated", gauge(radius, o, length)),
-              ("seated_clearance", gauge(guarded, o, length)),
-              ("insertion_sweep", gauge(guarded, swept_start, length+travel))]
-    rows = [compare(name, shape) for name, shape in gauges]
-    refinement = None
-    # STEP tessellation is derived evidence; improve resolution on disagreement,
-    # never change the acceptance threshold or remesh an original STL as evidence.
-    if surface_error is None and registration_ok and _classify(rows, True, True)[1].startswith("registration"):
-        from OCP.BRepTools import BRepTools
-        BRepTools.Clean_s(donor.wrapped)
-        fine = mesh_of(donor, .002, .02)
-        fine_bbox = float(np.max(np.abs(fine.bounds - bounds)))
-        fine_volume = abs(float(fine.volume)-donor.Volume()) / donor.Volume()
-        refinement = {"linear_mm": .002, "angular_rad": .02,
-                      "bbox_max_error_mm": fine_bbox, "relative_volume_error": fine_volume}
-        if valid(fine) and fine_bbox <= .1 and fine_volume <= .01:
-            mesh = fine
-            for _, shape in gauges:
-                BRepTools.Clean_s(shape.wrapped)
-            rows = [compare(name, shape, .002, .02) for name, shape in gauges]
-        else:
-            registration_ok = False
-    # Reject vacuous free-space checks. These probes establish only local mating
-    # material, not that the donor is a certified hole/shaft or full-length bearing.
-    basis = np.eye(3)[int(np.argmin(np.abs(a)))]
-    u = np.cross(a,basis); u /= np.linalg.norm(u)
-    w = np.cross(a,u)
-    if spec["kind"] == "slot":
-        wall = np.array(spec["slot_wall_axis"])
-        radial = [wall, -wall]
-    else:
-        radial = [math.cos(t)*u+math.sin(t)*w for t in np.arange(8)*math.pi/4]
-    hits = []
-    support_mode = "surrounding material"
-    # A cylindrical bore may be interrupted by transverse slots or holes.
-    # Require actual coaxial cylindrical boundary patches, not distant material
-    # behind a channel. Opposed patches in two independent directions establish
-    # radial confinement at each axial station. Never exempt a missing wall.
-    cylinders = {}
-    if spec["kind"] == "hole":
+    base_registration_ok = bbox_error <= 0.1 and volume_error <= 0.01 and (surface_error is None or surface_error <= 0.1)
+    bb_corners = tuple((x, y, z) for x in (bb.xmin, bb.xmax) for y in (bb.ymin, bb.ymax) for z in (bb.zmin, bb.zmax))
+    mesh_bb_vertices = base_mesh.bounding_box.vertices
+
+    # Extract cylindrical faces once across all gauges in the batch.
+    cylinder_faces = None
+    if any(s["kind"] == "hole" for s in specs):
         from OCP.BRepAdaptor import BRepAdaptor_Surface
+        cylinder_faces = []
         for face in donor.Faces():
             if face.geomType() != "CYLINDER":
                 continue
             surface = BRepAdaptor_Surface(face.wrapped).Cylinder()
-            location = np.array(surface.Axis().Location().Coord())
-            normal = np.array(surface.Axis().Direction().Coord())
-            r = surface.Radius()
-            if (abs(abs(float(np.dot(normal, a)))-1) < 1e-8
-                    and np.linalg.norm(np.cross(location-o, a)) < 1e-5
-                    and guarded <= r <= guarded+max(1.0,radius)):
-                cylinders.setdefault(round(r, 6), []).append(face)
-    if cylinders:
-        support_mode = "coaxial cylindrical boundary"
-        radial = [math.cos(t)*u+math.sin(t)*w for t in np.arange(32)*math.pi/16]
-        candidates = []
-        for r, faces in cylinders.items():
-            stations = []
+            cylinder_faces.append((
+                face,
+                np.array(surface.Axis().Location().Coord()),
+                np.array(surface.Axis().Direction().Coord()),
+                surface.Radius(),
+            ))
+
+    fine_cache = None
+
+    def get_fine():
+        nonlocal fine_cache
+        if fine_cache is None:
+            from OCP.BRepTools import BRepTools
+            BRepTools.Clean_s(donor.wrapped)
+            fine = mesh_of(donor, .002, .02)
+            fine_bbox = float(np.max(np.abs(fine.bounds - bounds)))
+            fine_volume = abs(float(fine.volume) - donor.Volume()) / donor.Volume()
+            refinement = {"linear_mm": .002, "angular_rad": .02,
+                          "bbox_max_error_mm": fine_bbox, "relative_volume_error": fine_volume}
+            fine_ok = bool(valid(fine) and fine_bbox <= .1 and fine_volume <= .01)
+            fine_cache = (fine, fine_ok, refinement)
+        return fine_cache
+
+    v = lambda p: cq.Vector(*map(float, p))
+
+    def eval_one(spec):
+        mesh = base_mesh
+        registration_ok = base_registration_ok
+        o, a, direction = map(np.array, (spec["origin_mm"], spec["axis"], spec["insertion_direction"]))
+        length, travel = spec["length_mm"], spec["insertion_travel_mm"]
+        radius, clearance = spec["diameter_mm"]/2, spec["required_clearance_mm"]
+        female = spec["kind"] in {"hole", "slot"}
+        def cylinder(r, start, span):
+            return cq.Solid.makeCylinder(r, span, v(start), v(a))
+        # For a moving cylindrical gauge, its exact swept solid is one longer cylinder.
+        # For a donor shaft moving into a fixed bore, move the bore's annular obstacle
+        # in the opposite direction in the donor frame. Bound the outside by donor size.
+        shift = (-1 if female else 1)*float(np.dot(direction,a))*travel
+        swept_start = o + min(0, shift)*a
+        # The moving part must start outside the donor: a sweep that begins inside a
+        # sealed cavity never crosses the walls it would have to pass through.
+        along = [float(np.dot(np.array(p) - o, a)) for p in bb_corners]
+        entry_outside = (shift < 0 and shift <= min(along) + 1e-6) or \
+                        (shift > 0 and length + shift >= max(along) - 1e-6)
+        if not entry_outside:
+            return _hold("insertion does not start outside the donor; extend insertion_travel_mm to the approach side",
+                         registration=registration)
+        outer = max(float(np.linalg.norm(p-o)) for p in mesh_bb_vertices) + travel + 1
+        def gauge(r, start, span):
+            if female:
+                return cylinder(r, start, span)
+            return cylinder(outer, start, span).cut(cylinder(r, start, span))
+        def compare(name, shape, target_mesh, linear=MESH_TOL_MM, angular=step_fit.ANGULAR):
+            gm = mesh_of(shape, linear, angular)
+            if not valid(gm):
+                return {"check": name, "cad_mm3": float(donor.intersect(shape).Volume()), "mesh_mm3": None}
+            return {"check": name, "cad_mm3": float(donor.intersect(shape).Volume()),
+                    "mesh_mm3": scene_fit._overlap_volume(target_mesh, gm)}
+        # A guard of one mesh tessellation tolerance avoids claiming a sub-resolution margin.
+        guarded = radius + (clearance + MESH_TOL_MM)*(1 if female else -1)
+        if guarded <= 0:
+            return _hold("clearance below resolvable bore radius", registration=registration)
+        gauges = [("seated", gauge(radius, o, length)),
+                  ("seated_clearance", gauge(guarded, o, length)),
+                  ("insertion_sweep", gauge(guarded, swept_start, length+travel))]
+        rows = [compare(name, shape, mesh) for name, shape in gauges]
+        refinement = None
+        # STEP tessellation is derived evidence; improve resolution on disagreement,
+        # never change the acceptance threshold or remesh an original STL as evidence.
+        if surface_error is None and registration_ok and _classify(rows, True, True)[1].startswith("registration"):
+            from OCP.BRepTools import BRepTools
+            fine, fine_ok, refinement = get_fine()
+            if fine_ok:
+                mesh = fine
+                for _, shape in gauges:
+                    BRepTools.Clean_s(shape.wrapped)
+                rows = [compare(name, shape, mesh, .002, .02) for name, shape in gauges]
+            else:
+                registration_ok = False
+        # Reject vacuous free-space checks. These probes establish only local mating
+        # material, not that the donor is a certified hole/shaft or full-length bearing.
+        basis = np.eye(3)[int(np.argmin(np.abs(a)))]
+        u = np.cross(a,basis); u /= np.linalg.norm(u)
+        w = np.cross(a,u)
+        if spec["kind"] == "slot":
+            wall = np.array(spec["slot_wall_axis"])
+            radial = [wall, -wall]
+        else:
+            radial = [math.cos(t)*u+math.sin(t)*w for t in np.arange(8)*math.pi/4]
+        hits = []
+        support_mode = "surrounding material"
+        # A cylindrical bore may be interrupted by transverse slots or holes.
+        # Require actual coaxial cylindrical boundary patches, not distant material
+        # behind a channel. Opposed patches in two independent directions establish
+        # radial confinement at each axial station. Never exempt a missing wall.
+        cylinders = {}
+        if spec["kind"] == "hole" and cylinder_faces is not None:
+            for face, location, normal, r in cylinder_faces:
+                if (abs(abs(float(np.dot(normal, a)))-1) < 1e-8
+                        and np.linalg.norm(np.cross(location-o, a)) < 1e-5
+                        and guarded <= r <= guarded+max(1.0,radius)):
+                    cylinders.setdefault(round(r, 6), []).append(face)
+        if cylinders:
+            support_mode = "coaxial cylindrical boundary"
+            radial = [math.cos(t)*u+math.sin(t)*w for t in np.arange(32)*math.pi/16]
+            candidates = []
+            for r, faces in cylinders.items():
+                stations = []
+                for z in (0.1, 0.5, 0.9):
+                    center = o+z*length*a
+                    station = []
+                    for d in radial:
+                        point = cq.Vertex.makeVertex(*map(float, center+d*r))
+                        station.append(
+                            not donor.isInside(v(center+d*(r-.02)))
+                            and donor.isInside(v(center+d*(r+.02)))
+                            and any(face.distance(point) < 1e-4 for face in faces))
+                    stations.append(station)
+                # Same wall radius across all stations; at least two separated
+                # diametric pairs per station (45 degrees or more apart).
+                def confined(station):
+                    pairs = [i for i in range(16) if station[i] and station[i+16]]
+                    return any(min(abs(i-j),16-abs(i-j)) >= 4 for i in pairs for j in pairs)
+                candidates.append((all(confined(st) for st in stations),
+                                   [hit for st in stations for hit in st]))
+            support, hits = max(candidates, key=lambda candidate: (candidate[0],sum(candidate[1])))
+        else:
             for z in (0.1, 0.5, 0.9):
                 center = o+z*length*a
-                station = []
-                for d in radial:
-                    point = cq.Vertex.makeVertex(*map(float, center+d*r))
-                    station.append(
-                        not donor.isInside(v(center+d*(r-.02)))
-                        and donor.isInside(v(center+d*(r+.02)))
-                        and any(face.distance(point) < 1e-4 for face in faces))
-                stations.append(station)
-            # Same wall radius across all stations; at least two separated
-            # diametric pairs per station (45 degrees or more apart).
-            def confined(station):
-                pairs = [i for i in range(16) if station[i] and station[i+16]]
-                return any(min(abs(i-j),16-abs(i-j)) >= 4 for i in pairs for j in pairs)
-            candidates.append((all(confined(st) for st in stations),
-                               [hit for st in stations for hit in st]))
-        support, hits = max(candidates, key=lambda candidate: (candidate[0],sum(candidate[1])))
-    else:
-        for z in (0.1, 0.5, 0.9):
-            center = o+z*length*a
-            if female:
-                hits.extend(any(donor.isInside(v(center+d*r)) for r in np.linspace(guarded+0.05, guarded+max(1.0,radius), 12)) for d in radial)
-            else:
-                hits.append(donor.isInside(v(center)))
-        support = all(hits)
-    status, reason = _classify(rows, support, registration_ok)
-    # CAD distance is exact for the nominal seated solid. Mesh sampled distance is
-    # an upper estimate, not a certified bound; the guarded overlap is the gate.
-    seated = gauge(radius, o, length)
-    gap = float(donor.distance(seated))
-    status = "hold" if status == "pass" and gap < clearance else status
-    if status == "hold" and reason.startswith("seated"):
-        reason = "CAD seated distance below required clearance"
-    return {"status": status, "reason": reason, "registration": registration,
-            "seated_clearance_mm": gap, "required_clearance_mm": clearance,
-            "insertion_travel_mm": travel, "swept_length_mm": length+travel,
-            "overlap_tolerance_mm3": VOLUME_TOL_MM3, "mesh_tolerance_mm": MESH_TOL_MM,
-            "mesh_refinement": refinement,
-            "material_probes": {"hits": int(sum(hits)), "total": len(hits), "mode": support_mode, "supported": bool(support)}, "checks": rows}
+                if female:
+                    hits.extend(any(donor.isInside(v(center+d*r)) for r in np.linspace(guarded+0.05, guarded+max(1.0,radius), 12)) for d in radial)
+                else:
+                    hits.append(donor.isInside(v(center)))
+            support = all(hits)
+        status, reason = _classify(rows, support, registration_ok)
+        # CAD distance is exact for the nominal seated solid. Mesh sampled distance is
+        # an upper estimate, not a certified bound; the guarded overlap is the gate.
+        seated = gauges[0][1]
+        gap = float(donor.distance(seated))
+        status = "hold" if status == "pass" and gap < clearance else status
+        if status == "hold" and reason.startswith("seated"):
+            reason = "CAD seated distance below required clearance"
+        return {"status": status, "reason": reason, "registration": registration,
+                "seated_clearance_mm": gap, "required_clearance_mm": clearance,
+                "insertion_travel_mm": travel, "swept_length_mm": length+travel,
+                "overlap_tolerance_mm3": VOLUME_TOL_MM3, "mesh_tolerance_mm": MESH_TOL_MM,
+                "mesh_refinement": refinement,
+                "material_probes": {"hits": int(sum(hits)), "total": len(hits), "mode": support_mode, "supported": bool(support)}, "checks": rows}
+
+    return [eval_one(spec) for spec in specs]
 
 
 MECHANICAL_KINDS = frozenset({"structure", "enclosure", "motion"})
@@ -443,7 +521,10 @@ def check_catalogue_fit(records, donor, declaration, *, provides=None):
             raise ValueError("unsupported source format")
         with tempfile.TemporaryDirectory(prefix="hs-donor-") as tmp:
             geometry = _geometry_for(record, Path(tmp) / f"donor.{fmt}")
-            results = [check_fit(geometry, spec) for spec in specs]
+            if len(specs) > 1 and check_fit is _DEFAULT_CHECK_FIT:
+                results = check_fits(geometry, specs)
+            else:
+                results = [check_fit(geometry, spec) for spec in specs]
         if len(results) == 1:
             return results[0]
         status = next((s for s in ("hold", "fail") if any(r["status"] == s for r in results)), "pass")
@@ -600,6 +681,9 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5 or sys.argv[1] != "--native":
+    if len(sys.argv) == 5 and sys.argv[1] == "--native":
+        print(json.dumps(_native(sys.argv[2], sys.argv[3], json.loads(sys.argv[4]))))
+    elif len(sys.argv) == 5 and sys.argv[1] == "--native-batch":
+        print(json.dumps(_native_batch(sys.argv[2], sys.argv[3], json.loads(sys.argv[4]))))
+    else:
         raise SystemExit("use check_fit()")
-    print(json.dumps(_native(sys.argv[2], sys.argv[3], json.loads(sys.argv[4]))))
