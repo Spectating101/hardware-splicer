@@ -191,7 +191,7 @@ def _remap_recipe_pins_for_modules(recipe: Recipe) -> Recipe:
         if len(candidates) >= 2:
             wires.append({"from": {"role": "mcu", "pin": candidates[0]}, "to": {"role": "drv", "pin": "IN3"}})
             wires.append({"from": {"role": "mcu", "pin": candidates[1]}, "to": {"role": "drv", "pin": "IN4"}})
-            notes.append("Inventory: dual H-bridge channel B wired (IN3/IN4).")
+            notes.append("Inventory: dual H-bridge channel B wired (IN3/IN4); second motor on OUT3/OUT4.")
 
     if aliases:
         notes.append(f"Inventory: remapped MCU pins for {mcu_id}: {aliases}")
