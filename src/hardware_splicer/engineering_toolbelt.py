@@ -2136,6 +2136,13 @@ def _prompt_to_job(args, _project):
     slug = prompt_to_job._slug(str(args.get("name") or prompt))
     out_raw = str(args.get("out_dir") or "").strip()
     out_dir = Path(out_raw) if out_raw else (Path.home() / ".cache" / "hs-agent-jobs" / slug)
+    reader = None
+    if args.get("second_reader"):
+        from . import request_reader
+
+        def reader(text):
+            return request_reader.read(text, model=str(args.get("reader_model") or "neon"),
+                                       account=str(args.get("reader_account") or ""))
     res = prompt_to_job.scaffold_job(
         prompt,
         out_dir,
@@ -2143,11 +2150,15 @@ def _prompt_to_job(args, _project):
         budget_ntd=args.get("budget_ntd"),
         budget_usd=args.get("budget_usd"),
         verify_mutants=bool(args.get("verify_mutants", True)),
+        reader=reader,
     )
     mc = res.get("mutation_check") or {}
+    second = res.get("request_reading") or {}
     summary = (
         f"{res['slug']} ({', '.join(res['domains'])}): scaffolded {len(res['files'])} files"
         + (f"; mutants caught {mc.get('caught')}/{mc.get('total')}" if mc else "")
+        + (f"; second reader: {len(second.get('settled', []))} field(s) agreed, {len(second.get('open', []))} open"
+           if second.get("ran") else f"; second reader did not run: {second.get('why')}" if second else "")
     )
     probs = [] if res["ok"] else ["generated acceptance.py failed its own mutation self-check"]
     return _envelope(res["ok"], summary, res, problems=probs, boundary=res["claim_boundary"])
@@ -2457,7 +2468,11 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "self-check proving acceptance.py catches broken designs before any builder runs.",
              _obj({"prompt": {"type": "string"}, "name": {"type": "string"}, "out_dir": {"type": "string"},
                    "budget_ntd": {"type": "number"}, "budget_usd": {"type": "number"},
-                   "verify_mutants": {"type": "boolean"}}, ["prompt"]), _prompt_to_job),
+                   "verify_mutants": {"type": "boolean"},
+                   "second_reader": {"type": "boolean", "description": "also read the request with a model and put "
+                                     "its quote-checked facts and its disagreements with the patterns in the brief"},
+                   "reader_model": {"type": "string", "description": "Gemini web model (default neon)"},
+                   "reader_account": {"type": "string"}}, ["prompt"]), _prompt_to_job),
     ToolSpec("hs_review_kicad_schematic", "Review any KiCad schematic from KiCad's own netlist (UART crossings, power pins on the "
              "wrong rail, I2C pull-ups and SDA/SCL names, MOSFET and BJT orientation, diodes across rails, USB-C CC, datasheet "
              "pull-ups, pinouts against KiCad's library). also: [\"kicad_erc\", \"kicad_happy\"] adds their findings beside HS's "

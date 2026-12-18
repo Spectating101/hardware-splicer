@@ -1018,6 +1018,61 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
     }
 
 
+_BEYOND_LABELS = (
+    ("owned_device", "The client says they own"),
+    ("schedule", "Times of day it acts"),
+    ("setpoint", "A figure it must reach, hold or stay within"),
+    ("actuator", "It must move, heat, pump, light or sound"),
+    ("sensor", "It must measure or detect"),
+    ("fault", "When something goes wrong"),
+)
+
+
+def _render_second_reading(rec: dict[str, Any]) -> str:
+    """The brief's section for the second reader. It adds what the request's own words say and what the two
+    readers disagree on; the limits the acceptance suite enforces stay the pattern reader's."""
+    lines = [
+        "",
+        "## What a second reader found in the request",
+        "",
+        "A language model read the request again. HS kept a fact only when its words are in the request and its "
+        "figure is in those words. The limits in the table above are unchanged and are the ones `acceptance.py` "
+        "enforces; this section is what the designer must also read.",
+        "",
+    ]
+    open_rows = list(rec.get("open") or [])
+    unreadable = list(rec.get("unreadable") or [])
+    if open_rows or unreadable:
+        lines.append("**Open: the two readers do not agree. Say in `design/assembly.md` which reading the design follows.**")
+        lines.append("")
+        for r in open_rows:
+            quote = f' ("{r["quote"]}")' if r.get("quote") else ""
+            pattern = "nothing" if r.get("pattern") is None else json.dumps(r["pattern"])
+            model = "nothing" if r.get("model") is None else json.dumps(r["model"])
+            lines.append(f"- `{r['field']}`: the patterns read {pattern}, the second reader {model}{quote}")
+        for u in unreadable:
+            fact = u.get("fact") or {}
+            quote = f' ("{fact["quote"]}")' if fact.get("quote") else ""
+            lines.append(f"- `{u.get('field') or fact.get('kind')}`: {u.get('why')}{quote}")
+        lines.append("")
+    beyond = rec.get("beyond_patterns") or {}
+    if any(beyond.get(kind) for kind, _ in _BEYOND_LABELS):
+        lines.append("**Stated in the request, with no generated check behind it yet. The design must still do these.**")
+        lines.append("")
+        for kind, label in _BEYOND_LABELS:
+            for f in beyond.get(kind) or []:
+                figure = ""
+                if f.get("value") is not None:
+                    figure = f": {json.dumps(f['value'])}" + (f" {f['unit']}" if f.get("unit") else "")
+                    figure += f" ({f['role']})" if f.get("role") else ""
+                lines.append(f"- {label}: {f.get('what') or kind}{figure} (\"{f['quote']}\")")
+        lines.append("")
+    if rec.get("settled"):
+        lines.append("Both readers agree on: " + ", ".join(f"`{x}`" for x in rec["settled"]) + ".")
+        lines.append("")
+    return "\n".join(lines)
+
+
 def scaffold_job(
     prompt: str,
     out_dir: Path | str,
@@ -1026,8 +1081,13 @@ def scaffold_job(
     budget_ntd: float | None = None,
     budget_usd: float | None = None,
     verify_mutants: bool = True,
+    reader: Callable[[str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Create a complete, self-verified HS job directory from a plain-English hardware prompt."""
+    """Create a complete, self-verified HS job directory from a plain-English hardware prompt.
+
+    ``reader`` is a second, independent reading of the request (``request_reader.read``). When given, its
+    quote-checked facts and its disagreements with the patterns go into ``request_reading.json`` and the brief.
+    It never changes a limit the acceptance suite enforces: a model's reading is not evidence of what the client meant."""
     scope = scope_prompt(prompt, budget_ntd=budget_ntd, budget_usd=budget_usd)
     slug = _slug(name) if name else scope["slug"]
     job_dir = Path(out_dir).resolve()
@@ -1037,7 +1097,24 @@ def scaffold_job(
     title = name.strip() if name else prompt.strip().splitlines()[0][:76]
     job_spec = {**scope, "slug": slug, "title": title}
     (job_dir / "job_spec.json").write_text(json.dumps(job_spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    (job_dir / "brief.md").write_text(_render_brief(job_spec, title), encoding="utf-8")
+    brief = _render_brief(job_spec, title)
+    files = ["job_spec.json", "brief.md", "acceptance.py"]
+    second = None
+    if reader is not None:
+        from . import request_reader
+
+        reading = reader(prompt)
+        rec = request_reader.reconcile(scope, reading)
+        (job_dir / "request_reading.json").write_text(
+            json.dumps({"reading": reading, "reconciled": rec}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        files.append("request_reading.json")
+        second = {"ran": bool(rec.get("ran")), "why": rec.get("why"), "settled": rec.get("settled", []),
+                  "open": [r["field"] for r in rec.get("open", [])]
+                  + [str(u.get("field") or (u.get("fact") or {}).get("kind")) for u in rec.get("unreadable", [])],
+                  "beyond_patterns": {k: len(v) for k, v in (rec.get("beyond_patterns") or {}).items() if v}}
+        if rec.get("ran"):
+            brief += _render_second_reading(rec)
+    (job_dir / "brief.md").write_text(brief, encoding="utf-8")
     (job_dir / "acceptance.py").write_text(_render_acceptance_py(job_spec), encoding="utf-8")
 
     mutation_check = verify_suite_catches_faults(job_dir, job_spec) if verify_mutants else None
@@ -1053,7 +1130,8 @@ def scaffold_job(
         "checks": scope["checks"],
         "recommended_tools": scope["recommended_tools"],
         "mutation_check": mutation_check,
-        "files": ["job_spec.json", "brief.md", "acceptance.py"],
+        "request_reading": second,
+        "files": files,
         "claim_boundary": (
             "Generates a deterministic acceptance suite and verifies it catches planted faults. "
             "No hardware has been designed, fabricated, or bench-tested yet."
@@ -1125,6 +1203,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="gemini-4-hydrogen-high")
     ap.add_argument("--account", default="a")
     ap.add_argument("--judge-model", default="")
+    ap.add_argument("--second-reader", action="store_true",
+                    help="also read the request with a model; quote-checked facts and disagreements go in the brief")
+    ap.add_argument("--reader-model", default="neon")
     ap.add_argument("--turns", type=int, default=6)
     ap.add_argument("--submissions", type=int, default=2)
     args = ap.parse_args(argv)
@@ -1136,7 +1217,14 @@ def main(argv: list[str] | None = None) -> int:
             turns=args.turns, submissions=args.submissions,
         )
     else:
-        res = scaffold_job(args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd)
+        reader = None
+        if args.second_reader:
+            from . import request_reader
+
+            def reader(text: str) -> dict[str, Any]:
+                return request_reader.read(text, model=args.reader_model)
+        res = scaffold_job(args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
+                           reader=reader)
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res["ok"] else 1
 
