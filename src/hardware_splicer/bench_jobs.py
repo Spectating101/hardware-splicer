@@ -229,8 +229,10 @@ def _heldout_brief(job_dir: Path) -> tuple[str, str, str]:
         text = brief.read_text(encoding="utf-8") if brief.is_file() and not brief.is_symlink() else ""
     except (OSError, UnicodeError):
         text = ""
-    title, intro, _ = _sections(text)
-    return title or job_dir.name, intro, text
+    # The scaffold heading can be a truncated sentence from the prompt. The
+    # directory slug is the stable, concise display name for archived evidence.
+    _, intro, _ = _sections(text)
+    return job_dir.name.replace("-", " ").replace("_", " ").capitalize(), intro, text
 
 
 def heldout_jobs(root: Path | None = None) -> list[dict[str, Any]]:
