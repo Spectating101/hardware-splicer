@@ -1,0 +1,17 @@
+* 12 V battery rail -> fuse -> wiring -> unit (30 W worst case, pump switching)
+Vrail src 0 DC 12.0
+Rsource src a 0.05
+Rfuse a b 0.03
+Rwire b out 0.04
+* fans + controller: 10.3 W steady
+Rbase out 0 14
+* pump: 19.7 W switched, 1 s on / 3 s off compressed to 1 ms / 3 ms
+Spump out p ctl 0 SW
+Rpump p 0 7.3
+Vctl ctl 0 PULSE(0 5 1m 10u 10u 1m 4m)
+.model SW SW(Vt=2.5 Vh=0.1 Ron=0.01 Roff=10Meg)
+Cbulk out 0 1000u IC=12
+.tran 10u 20m uic
+.measure tran vout_min MIN v(out) from=0.1m to=20m
+.measure tran vout_max MAX v(out) from=0.1m to=20m
+.end

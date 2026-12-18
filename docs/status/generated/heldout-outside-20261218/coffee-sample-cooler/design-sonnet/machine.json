@@ -1,0 +1,44 @@
+{
+  "bom": [
+    {"maker": "salvaged (maker of the donor's supply)", "part_number": "DONOR-PSU-24V-1A5", "description": "Enclosed 24 V 1.5 A DC supply (external brick or sealed plug-in pod) from a broken inkjet printer; label checked at pickup. Price is an unconfirmed allowance for the donor", "qty": 1, "unit_price_ntd": 150, "source": "donor:inkjet-printer", "origin": "salvaged", "donor": "inkjet-printer", "provides": "power_supply_mains", "requires": {"v_out": 24, "i_out_a": 1.5}, "select": {"v_out": [24, 24], "i_out_a": [1.5, 1.5]}},
+    {"maker": "Keyestudio", "part_number": "KS0001", "description": "Arduino Uno R3 compatible board", "qty": 1, "unit_price_ntd": 280, "source": "https://shopee.tw/search?keyword=Keyestudio%20UNO%20R3%20KS0001"},
+    {"maker": "salvaged (maker of the donor's blower)", "part_number": "DONOR-BLOWER-24V", "description": "24 V centrifugal blower, at most 80 x 80 x 30 mm and 0.35 A, data sheet at least 25 m3/h free flow and 120 Pa shut-off, from a scrapped laser printer or copier. Price is an unconfirmed allowance for the donor", "qty": 1, "unit_price_ntd": 200, "source": "donor:office-copier-laser", "origin": "salvaged", "donor": "office-copier-laser", "provides": "cooling_blower", "requires": {"v_nom": 24, "i_draw_a": 0.35}, "select": {"v_nom": [24, 24], "i_draw_a": [0.2, 0.35]}},
+    {"maker": "ASLONG", "part_number": "JGB37-520-24V-45RPM", "description": "24 V DC gearmotor, 1:131, 6 mm D shaft, about 45 rpm", "qty": 1, "unit_price_ntd": 310, "source": "https://shopee.tw/search?keyword=JGB37-520%2024V%2045RPM", "why_not_salvaged": "Toy-car motors are 4.8-7.4 V at 1-3 A; the DVD spindle motor has no catalogue entry and no usable gearbox."},
+    {"maker": "STMicroelectronics", "part_number": "L298N", "description": "H-bridge with external sense pin", "qty": 1, "unit_price_ntd": 155, "source": "https://www.lcsc.com/product-detail/C19922.html"},
+    {"maker": "Infineon", "part_number": "IRLZ44NPBF", "description": "Logic-level MOSFET, fan switch", "qty": 1, "unit_price_ntd": 29, "source": "https://www.lcsc.com/product-detail/C38774.html"},
+    {"maker": "generic (JEDEC 1N5819)", "part_number": "1N5819", "description": "Schottky diode: 4 motor flyback, 1 fan flyback", "qty": 5, "unit_price_ntd": 1, "source": "https://www.lcsc.com/product-detail/C437199.html", "why_not_salvaged": "This line is a Schottky diode, not a motor. The catalogued robot vacuums and toy car list their motors as what they provide, not rated 1N5819 diodes, and flyback protection should not rest on an unidentified pulled diode."},
+    {"maker": "Yageo", "part_number": "SQP500JB-1R", "description": "1 ohm 5 W 5% motor current sense resistor", "qty": 1, "unit_price_ntd": 8, "source": "https://shopee.tw/search?keyword=1%E6%AD%90%205W%20%E6%B0%B4%E6%B3%A5%E9%9B%BB%E9%98%BB", "why_not_salvaged": "This line is a resistor, not a motor. The catalogued donors list no 1 ohm 5 W resistor among what they provide, and the jam threshold depends on a known 1 ohm value."},
+    {"maker": "Monolithic Power Systems", "part_number": "MP1584EN", "description": "24 V to 9 V buck module (MP1584EN IC) feeding Uno VIN", "qty": 1, "unit_price_ntd": 35, "source": "https://shopee.tw/search?keyword=MP1584EN%20%E9%99%8D%E5%A3%93%E6%A8%A1%E7%B5%84"},
+    {"maker": "Omron", "part_number": "B3F-4055", "description": "12 mm momentary start button", "qty": 1, "unit_price_ntd": 20, "source": "https://shopee.tw/search?keyword=Omron%20B3F-4055"},
+    {"maker": "generic (unbranded)", "part_number": "SQUARE-CAKE-PAN-8IN", "description": "8 inch square aluminium cake pan used as suction plenum; no maker part code, check the outside including rim is 205-207 mm, inside at least 195 mm, height about 45 mm", "qty": 1, "unit_price_ntd": 150, "source": "https://shopee.tw/search?keyword=%E4%B8%89%E8%83%BD%208%E5%90%8B%20%E6%AD%A3%E6%96%B9%E5%BD%A2%E7%83%A4%E7%9B%A4"},
+    {"maker": "generic (unbranded)", "part_number": "SUS304-170-BASKET", "description": "170 mm x 40 mm stainless perforated basket tray, about 45% open", "qty": 1, "unit_price_ntd": 140, "source": "https://shopee.tw/search?keyword=304%E4%B8%8D%E9%8F%BD%E9%8B%BC%20%E6%B2%96%E5%AD%94%20%E8%92%B8%E7%B1%A0%2017cm"},
+    {"maker": "generic (unbranded)", "part_number": "AL5052-1.5-SHEET", "description": "1.5 mm aluminium offcut: top plate, bypass shutter, stir finger", "qty": 1, "unit_price_ntd": 40, "source": "https://shopee.tw/search?keyword=%E9%8B%81%E6%9D%BF%201.5mm%20%E8%A3%81%E5%88%87"},
+    {"maker": "eSUN", "part_number": "PETG-175-300G", "description": "PETG filament, about 300 g for base shell and guard", "qty": 1, "unit_price_ntd": 150, "source": "https://shopee.tw/search?keyword=eSUN%20PETG"},
+    {"maker": "generic (unbranded)", "part_number": "FLANGE-COUPLING-6MM", "description": "6 mm shaft flange hub with M3 holes", "qty": 1, "unit_price_ntd": 40, "source": "https://shopee.tw/search?keyword=6mm%20%E6%B3%95%E8%98%AD%E8%81%AF%E8%BB%B8%E5%99%A8"},
+    {"maker": "generic (unbranded)", "part_number": "M3-M4-KIT", "description": "M3/M4 screws, nuts, fibre washers, and standoffs including 4 x M3 x 25 mm metal hex standoffs for the tray (check the kit has them)", "qty": 1, "unit_price_ntd": 50, "source": "https://shopee.tw/search?keyword=M3%20M4%20%E8%9E%BA%E7%B5%B2%E7%B5%84"},
+    {"maker": "generic (unbranded)", "part_number": "XH-WIRE-PROTO-KIT", "description": "perfboard, screw terminals, XH connectors, silicone wire", "qty": 1, "unit_price_ntd": 70, "source": "https://shopee.tw/search?keyword=XH2.54%20%E6%B4%9E%E6%B4%9E%E6%9D%BF%20%E7%B5%84"},
+    {"maker": "Littelfuse", "part_number": "0217002.MXP", "description": "2 A fast 5 x 20 mm fuse with inline holder", "qty": 1, "unit_price_ntd": 35, "source": "https://shopee.tw/search?keyword=5x20%20%E4%BF%9D%E9%9A%AA%E7%B5%B2%202A"},
+    {"maker": "Nichicon", "part_number": "UVR1V471MPD", "description": "470 uF 35 V rail capacitor plus 100 nF ceramics", "qty": 1, "unit_price_ntd": 15, "source": "https://shopee.tw/search?keyword=470uF%2035V"},
+    {"maker": "generic (unbranded)", "part_number": "RESISTOR-SET-10K-1K-100R", "description": "3 x 10k pull-down, 100 ohm gate, 1k ADC resistors", "qty": 1, "unit_price_ntd": 10, "source": "https://shopee.tw/search?keyword=Yageo%201%2F4W%20%E9%9B%BB%E9%98%BB"}
+  ],
+  "function": {
+    "fan": {"part_number": "DONOR-BLOWER-24V", "free_flow_m3h": 25, "shutoff_pa": 120, "amps_at_24v": 0.35},
+    "motor": {"part_number": "JGB37-520-24V-45RPM", "no_load_rpm": 6000, "stall_torque_nm": 0.025, "stall_current_a": 1.0, "no_load_current_a": 0.08, "gear_ratio": 131, "gear_efficiency": 0.6},
+    "bed": {"diameter_m": 0.17},
+    "tray": {"open_area_fraction": 0.45}
+  },
+  "current_sense": {"part_number": "SQP500JB-1R", "mv_per_a": 1000, "zero_offset_v": 0},
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/cooler/cooler.ino",
+    "pins": {"fan": "D9", "stir_fwd": "D7", "stir_rev": "D8", "start": "D2", "motor_i": "A0"}
+  },
+  "power_budget": {"sustained_load_w": 18, "peak_load_w": 34},
+  "thermal": {"ambient_c": 45, "sustained_power_w": 18,"effective_r_th_ja_k_per_w": 1.2},
+  "enclosure": {
+    "closed_dimensions_mm": {"w": 210, "d": 210, "h": 178},
+    "min_wall_thickness_mm": 3.0,
+    "total_mass_g": 1600
+  }
+}

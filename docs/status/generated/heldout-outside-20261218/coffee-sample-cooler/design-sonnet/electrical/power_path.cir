@@ -1,0 +1,13 @@
+* 24 V adapter -> fuse -> wiring -> main rail, load stepping 8 W to 36 W
+V1 src 0 DC 24
+Rfuse src a 0.10
+Rwire a rail 0.05
+C1 rail 0 470u IC=23.9
+* base load about 8 W
+Rbase rail 0 72
+* step up to 36 W total (1.5 A at 24 V)
+Iload rail 0 PWL(0 0 5m 0 6m 1.167 20m 1.167)
+.tran 10u 20m uic
+.measure tran vout_min MIN v(rail) from=0 to=20m
+.measure tran vout_max MAX v(rail) from=0 to=20m
+.end

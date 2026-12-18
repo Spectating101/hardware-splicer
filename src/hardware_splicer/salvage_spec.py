@@ -405,7 +405,7 @@ BOUGHT_KIND_PATTERNS = {
     "fan": r"\bfans?\b|\bblowers?\b",
     "motion": (r"\bstepper|\bnema ?1[47]\b|\blinear rails?\b|\bmgn ?\d+|\bguide rods?\b|\bsmooth rods?\b"
                r"|\blinear bearings?\b|\blm\d+uu\b"),
-    "motor": r"\bmotors?\b|\bspindles?\b|\bbldc\b",
+    "motor": r"\b(?:gear)?motors?\b|\bspindles?\b|\bbldc\b",
     "pump": r"\bpumps?\b",
     "sensor": r"\bcameras?\b|\bwebcams?\b|\blidar\b|\bcliff sensors?\b",
     "compute": r"\braspberry pi\b|\bmini[- ]?pcs?\b|\bsingle[- ]board computers?\b|\brouters?\b|\blinux host\b",
@@ -433,7 +433,10 @@ _NOT_A_DONOR_PART = re.compile(
     r"\b(relays?|contactors?|fuses?|breakers?|ptc|drivers?|shields?|controllers?|switch(?:es)?|buttons?|terminals?|"
     r"connectors?|cables?|wires?|harness(?:es)?|holders?|sockets?|brackets?|mounts?|screws?|bolts?|nuts?|washers?|"
     r"dowels?|filament|guards?|grilles?|filters?|caps?|lens(?:es)?|straps?|carriers?|amps?|amplifiers?|shunts?|"
-    r"encoders?|couplers?|pulleys?)\b", re.I)
+    r"encoders?|couplers?|pulleys?|"
+    # Discrete parts named for the load they serve: "motor current sense resistor", "fan flyback diode" (18 Dec 2026).
+    r"resistors?|diodes?|capacitors?|inductors?|chokes?|mosfets?|transistors?|snubbers?|varistors?|optocouplers?)\b",
+    re.I)
 
 
 def _line_heads(line: dict[str, Any]) -> list[str]:
@@ -442,7 +445,10 @@ def _line_heads(line: dict[str, Any]) -> list[str]:
     text = next((str(line.get(k)) for k in ("part", "item", "description")
                  if isinstance(line.get(k), str) and line.get(k).strip()), "")
     text = re.sub(r"^\s*\([^)]*\)\s*", "", text)  # "(New) 120 mm fan"
-    text = re.sub(r"^\s*[A-Za-z][A-Za-z ]{0,24}:\s+", "", text)  # "Power: Mean Well PSU"
+    # "Power: Mean Well PSU" is a label, but "Schottky diode: 4 motor flyback" names the part before the colon.
+    label = re.match(r"^\s*[A-Za-z][A-Za-z ]{0,24}:\s+", text)
+    if label and not _NOT_A_DONOR_PART.search(label.group(0)):
+        text = text[label.end():]
     text = re.sub(r"\bAC[ -]?to[ -]?DC\b", "AC-DC", text, flags=re.I)
     # Where a part sits is not what it is: "diode across the pump", "fuse at the battery" (18 Dec 2026). Short
     # place words need a determiner after them, so "4 in fan", "12 V at 5 A power supply" and "Plug in PSU" keep

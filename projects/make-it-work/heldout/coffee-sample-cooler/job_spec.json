@@ -1,0 +1,256 @@
+{
+  "schema": "hardware_splicer.prompt_to_job.v1",
+  "prompt": "We run a tiny specialty coffee shop and need a compact benchtop cooling stirrer for 200 g sample roasts. Right after dropping hot beans, it must spin a perforated tray and pull cool air down through them for 10 minutes straight without jamming. It has to run off a 24 V DC adapter limited to 1.5 A, fit inside a tight 220 by 220 by 180 mm corner next to the grinder, and weigh under 1,800 g. Ambient air beside the roaster reaches 45 C. Our budget is strictly NT$2,200 including parts. I only have an old DVD drive and a cracked Android phone lying around if anything is useful.",
+  "slug": "we-run-a-tiny-specialty-coffee-shop-and-ne",
+  "domains": [
+    "power_battery",
+    "thermal",
+    "mcad_enclosure"
+  ],
+  "constraints": {
+    "budget_ntd": {
+      "value": 2200.0,
+      "source": "prompt"
+    },
+    "rail_v": {
+      "value": 24.0,
+      "source": "prompt"
+    },
+    "load_a": {
+      "value": 1.5,
+      "source": "prompt"
+    },
+    "load_w": {
+      "value": 36.0,
+      "source": "derived"
+    },
+    "max_load_w": {
+      "value": 36.0,
+      "source": "prompt (current limit x rail)"
+    },
+    "max_dims_mm": {
+      "value": [
+        220.0,
+        220.0,
+        180.0
+      ],
+      "source": "prompt"
+    },
+    "max_mass_g": {
+      "value": 1800.0,
+      "source": "prompt"
+    },
+    "ambient_c": {
+      "value": 45.0,
+      "source": "prompt"
+    },
+    "max_temp_c": {
+      "value": 85.0,
+      "source": "default"
+    }
+  },
+  "salvage_needs": [
+    "cooling_blower",
+    "drive_motors",
+    "high_current_dc_24v"
+  ],
+  "salvage_donors": [
+    {
+      "device": "server-rack-fans",
+      "name": "Pulled 12 V 4-pin PWM server / rackmount fans (Delta / SanAce / Nidec 80-120 mm)",
+      "covers": [
+        "cooling_blower"
+      ],
+      "provides": [
+        {
+          "key": "cooling_blower",
+          "kind": "fan",
+          "params": {
+            "v_nom": [
+              12,
+              12
+            ],
+            "i_draw_a": [
+              1.0,
+              4.0
+            ],
+            "airflow_cfm": [
+              60,
+              252.85
+            ]
+          },
+          "basis": "https://www.delta-fan.com/media/catalog/product/pdf/p/f/pfc1212de-f00.pdf"
+        }
+      ],
+      "hazards": [
+        "high-RPM server fans can draw 1-3 A and bite fingers: always fit wire finger guards"
+      ],
+      "first_tests": [
+        "[FT-SRVFAN-SPIN] spin on bench 12 V current-limited supply and verify PWM speed control + tach pulse"
+      ],
+      "skip_if": [
+        "crunching ball bearings or melted hub"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": {
+        "ntd": [
+          80,
+          250
+        ],
+        "where": "Shopee",
+        "date": "2026-12-15",
+        "note": "surplus Delta 120 mm PWM server fans commonly NT$80-250 each"
+      },
+      "search_tw": [
+        "伺服器風扇 12V PWM",
+        "台達 暴力扇 二手"
+      ]
+    },
+    {
+      "device": "rc-toy-car",
+      "name": "Broken toy RC car or tank",
+      "covers": [
+        "drive_motors"
+      ],
+      "provides": [
+        {
+          "key": "drive_motors",
+          "kind": "motor",
+          "params": {
+            "v_nom": [
+              4.8,
+              7.4
+            ],
+            "i_draw_a": [
+              1.0,
+              3.0
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "original NiMH or lithium pack may be damaged"
+      ],
+      "first_tests": [
+        "[FT-RCTOY-VOLT] measure the original battery's voltage: it sets the motors' safe voltage",
+        "[FT-RCTOY-SPIN] each motor spins on that voltage",
+        "[FT-RCTOY-GEARS] gears not stripped"
+      ],
+      "skip_if": [
+        "only one motor and you need tank steering",
+        "gearbox stripped"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": {
+        "ntd": [
+          100,
+          200
+        ],
+        "where": "Ruten",
+        "date": "2026-11-26",
+        "note": "a new mini tracked tank was NT$396-542"
+      },
+      "search_tw": [
+        "遙控車 故障",
+        "遙控坦克 履帶"
+      ]
+    },
+    {
+      "device": "printer-3d-broken",
+      "name": "Broken or retired open-frame 3D printer (Ender-3 / Cartesian i3 clone, dead mainboard or clogged hotend)",
+      "covers": [
+        "high_current_dc_24v"
+      ],
+      "provides": [
+        {
+          "key": "aluminum_frame",
+          "kind": "structure",
+          "params": {},
+          "basis": "catalogue text"
+        },
+        {
+          "key": "psu_24v",
+          "kind": "psu",
+          "params": {
+            "v_out": [
+              24,
+              24
+            ],
+            "i_out_a": [
+              10,
+              14.6
+            ]
+          },
+          "basis": "https://www.meanwell.com/Upload/PDF/LRS-350/LRS-350-SPEC.PDF"
+        },
+        {
+          "key": "stepper_linear",
+          "kind": "motion",
+          "params": {
+            "stepper_count": [
+              4,
+              4
+            ],
+            "v_nom": [
+              12,
+              24
+            ],
+            "i_phase_a": [
+              0.8,
+              1.5
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "check 24 V PSU AC/110-220V selector switch and mains terminal cover before powering",
+        "discard frayed heated-bed silicon leads or cracked thermistors"
+      ],
+      "first_tests": [
+        "[FT-PRINTER3D-PSU] isolate 24 V PSU and measure 24.0 V output under dummy load",
+        "[FT-PRINTER3D-STEPPER] check coil continuity across each NEMA 17 stepper pair and smooth gantry rolling"
+      ],
+      "skip_if": [
+        "bent aluminum extrusions",
+        "missing PSU and missing stepper motors"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": {
+        "ntd": [
+          1200,
+          2800
+        ],
+        "where": "Ruten",
+        "date": "2026-12-15",
+        "note": "faulty Ender-3 class machines regularly listed NT$1,200-2,800 on Ruten/Shopee"
+      },
+      "search_tw": [
+        "二手 3D列印機 故障",
+        "Ender 3 零件機",
+        "3D印表機 二手"
+      ]
+    }
+  ],
+  "checks": [
+    "BOM sourcing (maker, part_number, price, URL) & salvage-first rationale",
+    "Strict BOM budget ceiling",
+    "ngspice power-path regulation (+/-5% rail tolerance) + SPICE fidelity classification",
+    "Thermal envelope < 85.0 C at 45.0 C ambient",
+    "Enclosure dimensions, >= 1.5 mm print wall, mass ceiling, and step_fit 0-overlap / 0-loose check"
+  ],
+  "recommended_tools": [
+    "hs_junk_lookup",
+    "hs_bom_check",
+    "hs_price_parts",
+    "hs_identify_part",
+    "hs_buildability_gate",
+    "hs_step_fit",
+    "hs_energy_budget"
+  ],
+  "title": "We run a tiny specialty coffee shop and need a compact benchtop cooling stir"
+}

@@ -405,3 +405,12 @@ def test_a_stated_power_ceiling_is_enforced_on_any_machine_and_needs_a_sustained
     assert power_failures({"sustained_load_w": 12, "peak_load_w": 20})
     assert power_failures({"sustained_load_w": "nan"})
     assert not power_failures({"sustained_load_w": 12, "peak_load_w": 14})
+
+
+def test_outer_dimensions_written_with_by_are_read():
+    # 18 Dec 2026: two held-out requests wrote "400 by 300 by 250 mm"; the size limit fell back to a 165 x 95 x 35 mm
+    # default that no honest design could meet.
+    dims = lambda t: ptj.scope_prompt(t)["constraints"]["max_dims_mm"]  # noqa: E731
+    assert dims("keep the housing under 400 by 300 by 250 mm") == {"value": [400.0, 300.0, 250.0], "source": "prompt"}
+    assert dims("fit inside a 220 by 220 by 180 mm corner")["value"] == [220.0, 220.0, 180.0]
+    assert dims("a 300mm x 200mm x 100mm box")["value"] == [300.0, 200.0, 100.0]
