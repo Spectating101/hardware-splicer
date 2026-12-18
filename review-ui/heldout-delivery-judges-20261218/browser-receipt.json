@@ -1,0 +1,90 @@
+[
+  {
+    "viewport": [
+      1440,
+      1000
+    ],
+    "archiveResponses": [
+      {
+        "url": "/v1/bench/heldout-jobs/orchid-greenhouse-mister/delivery",
+        "status": 200
+      },
+      {
+        "url": "/v1/bench/heldout-jobs/coffee-sample-cooler/delivery",
+        "status": 200
+      }
+    ],
+    "mutations": [],
+    "pageErrors": [],
+    "overflow": {
+      "scrollWidth": 1191,
+      "clientWidth": 1191
+    },
+    "snapshots": [
+      "desktop-greenhouse-round1-history.png",
+      "desktop-greenhouse-round1-scenarios.png",
+      "desktop-coffee-round2-history.png",
+      "desktop-coffee-round2-review.png",
+      "desktop-coffee-round3-history.png",
+      "desktop-coffee-round3-review.png"
+    ],
+    "verified": {
+      "greenhouseRound1": {
+        "notRun": 7
+      },
+      "coffeeRound2": {
+        "scenarioPasses": 7,
+        "mergedObjections": 2,
+        "judge": "gemini-neon:b"
+      },
+      "coffeeRound3": {
+        "scenarioPasses": 7,
+        "mergedObjections": 0
+      }
+    }
+  },
+  {
+    "viewport": [
+      390,
+      844
+    ],
+    "archiveResponses": [
+      {
+        "url": "/v1/bench/heldout-jobs/orchid-greenhouse-mister/delivery",
+        "status": 200
+      },
+      {
+        "url": "/v1/bench/heldout-jobs/coffee-sample-cooler/delivery",
+        "status": 200
+      }
+    ],
+    "mutations": [],
+    "pageErrors": [],
+    "overflow": {
+      "scrollWidth": 390,
+      "clientWidth": 390
+    },
+    "snapshots": [
+      "phone-greenhouse-round1-history.png",
+      "phone-greenhouse-round1-scenarios.png",
+      "phone-coffee-round2-history.png",
+      "phone-coffee-round2-review.png",
+      "phone-coffee-round3-history.png",
+      "phone-coffee-round3-review.png"
+    ],
+    "verified": {
+      "greenhouseRound1": {
+        "notRun": 7
+      },
+      "coffeeRound2": {
+        "scenarioPasses": 7,
+        "mergedObjections": 2,
+        "judge": "gemini-neon:b"
+      },
+      "coffeeRound3": {
+        "scenarioPasses": 7,
+        "mergedObjections": 0
+      }
+    }
+  }
+]
