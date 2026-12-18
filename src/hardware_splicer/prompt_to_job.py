@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from . import buildability_gate, clamshell_hinge, engineering_toolbelt as tb
+from . import buildability_gate, engineering_toolbelt as tb
 from .state_paths import repo_root
 
 

@@ -143,7 +143,7 @@ describe("ProjectWorkspace continuity + polish", () => {
     await user.click(screen.getByTestId("mock-commit-intake"));
     expect(await screen.findByTestId("stage-design")).toBeInTheDocument();
     expect(screen.getByTestId("stage-tab-design")).not.toBeDisabled();
-    expect(screen.getByTestId("studio-phrase")).toHaveTextContent("carrier board");
+    expect(await screen.findByTestId("studio-phrase")).toHaveTextContent("carrier board");
     expect(screen.getByTestId("design-empty-state")).toBeInTheDocument();
     expect(screen.getByTestId("stage-tab-verify")).toBeDisabled();
 
@@ -281,7 +281,7 @@ describe("ProjectWorkspace continuity + polish", () => {
     render(<Harness initial={state} />);
     await user.click(screen.getByText("Project tools", { selector: "summary" }));
     await user.click(screen.getByTestId("stage-tab-design"));
-    expect(screen.getByTestId("mock-studio")).toBeInTheDocument();
+    expect(await screen.findByTestId("mock-studio")).toBeInTheDocument();
     expect(screen.getByTestId("studio-node-count")).toHaveTextContent("2");
     expect(screen.getByTestId("studio-phrase")).toHaveTextContent("Graph goal");
   });

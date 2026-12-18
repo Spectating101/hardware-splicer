@@ -13,12 +13,14 @@ def spec(axis=(150, 10), cable=None):
     return s
 
 
+@pytest.mark.requires_shapely
 def test_axis_at_back_corner_swings_clear():
     rep = check(spec())
     assert rep["ok"], rep["problems"]
     assert rep["max_overlap_mm2"] == 0
 
 
+@pytest.mark.requires_shapely
 def test_axis_inside_the_case_collides():
     rep = check(spec(axis=(140, 10)))
     assert not rep["ok"]
@@ -42,11 +44,13 @@ def cable(**kw):
     return c
 
 
+@pytest.mark.requires_shapely
 def test_short_cable_is_pulled_tight():
     rep = check(spec(cable=cable(length_mm=15)))
     assert any("pulled tight" in p for p in rep["problems"])
 
 
+@pytest.mark.requires_shapely
 def test_good_cable_passes_and_reports_slack():
     rep = check(spec(cable=cable()))
     assert rep["ok"], rep["problems"]
@@ -54,17 +58,35 @@ def test_good_cable_passes_and_reports_slack():
     assert rep["cable"]["slack_range_mm"] > 0
 
 
+@pytest.mark.requires_shapely
 def test_tight_barrel_and_loop_are_flagged():
     rep = check(spec(cable=cable(barrel_radius_mm=1.0, loop_gap_mm=2.0, min_bend_radius_mm=1.5)))
     text = " ".join(rep["problems"])
     assert "barrel bends" in text and "rolling loop" in text
 
 
+@pytest.mark.requires_shapely
 def test_short_slot_flagged():
     rep = check(spec(cable=cable(loop_slot_mm=3)))
     assert any("slot" in p for p in rep["problems"])
 
 
+@pytest.mark.requires_shapely
 def test_anchor_inside_barrel_refused():
     with pytest.raises(HingeSpecError):
         check(spec(cable=cable(lower_anchor=[149, 9])))
+
+
+def test_missing_shapely_raises_hinge_spec_error(monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def fail_shapely(name, *args, **kwargs):
+        if name == "shapely" or name.startswith("shapely."):
+            raise ImportError("No module named 'shapely'")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fail_shapely)
+    with pytest.raises(HingeSpecError, match="shapely"):
+        check(spec())
