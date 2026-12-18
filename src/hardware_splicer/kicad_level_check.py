@@ -48,7 +48,10 @@ MODULE = re.compile(r"arduino|raspberry|\bcm[345]\b", re.I)
 # Outputs that only pull low (open drain), analog outputs and differential pins carry no logic-high level of their own.
 NOT_PUSH_PULL = re.compile(r"~?\{?(STAT\d?|CHRG|STDBY|DONE|PG)\}?$|SDA|SCL|FAULT|FLT|~?\{?N?FAULT|PG\b|PGOOD|P?GOOD|POWER_?GOOD|\bINT\b|~?\{?INT|ALERT|IRQ|OCP|\bOC\b|OD\b|OPEN|"
                            r"IPROPI|ISEN|IMON|IOUT|VOUT|VREF|SENSE|\bFB\b|D[+-]|DP\b|DM\b|USB|\bOUT[+-]|\+|-$|^IN|ADC|AIN|DAC", re.I)
-# Parts that pass a level through rather than drive one: translators, analog switches, multiplexers.
+# Push-pull auto-direction level translators (TXB010x) fight open-drain I2C pull-ups; TXS010x is open-drain-safe.
+TXB_PUSH_PULL = re.compile(r"\bTXB010[12468]\w*", re.I)
+I2C_TOKEN = re.compile(r"(?:^|[/_.-])(?:I2C\d*[_.-]?)?(?:SDA|SCL)\d*(?:$|[/_.-])", re.I)
+_TXB_DATA_PIN = re.compile(r"^[AB]\d+$", re.I)
 PASS_THROUGH = re.compile(r"\bLSF\d|\bTXS\d|\bTXB\d|\bTXU\d|BL15\d\d|PCA9306|NVT20|GTL20|TS3\w*|TS5A\d|\bCBT|74\w*(4066|4051|4052|4053|3253|3257|1T45|2T45)|"
                           r"SN74AXC|ADG\d|MAX4\d{3}|FSA\d|FSUSB|\bPI3\w+|NX3\w+", re.I)
 SUPPLY_PIN = re.compile(r"^(VCC|VDD|VIO|VCCIO|VDDIO|IOVDD\d*|DVDD|OVDD|VL|VCC\d|VDD\d|VDD_?\w*IO\w*)$", re.I)
@@ -382,6 +385,70 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
             "fix": "Add the decoupling capacitor the datasheet specifies on this pin.",
             "components": [n["ref"]], "connections": [_conn(n, net, nets)],
             "basis": "rule check: KiCad pin type power_out and the pin name"})
+
+    # usb_c_cc_shorted_together: tying CC1 and CC2 to one net (usually a single shared Rd resistor) breaks e-marked cables.
+    for ref in sorted(fitted):
+        comp = comps[ref]
+        if _kind(comp, ref) != "usb_c":
+            continue
+        cc1_pins = [p["num"] for p in comp.get("pins", []) if re.fullmatch(r"CC1", str(p.get("name", "")), re.I)]
+        cc2_pins = [p["num"] for p in comp.get("pins", []) if re.fullmatch(r"CC2", str(p.get("name", "")), re.I)]
+        if not cc1_pins or not cc2_pins:
+            continue
+        n1 = pin_net.get((ref, cc1_pins[0]))
+        n2 = pin_net.get((ref, cc2_pins[0]))
+        if n1 and n1 == n2 and not n1.lower().startswith("unconnected-(") and len(nets.get(n1, [])) >= 2:
+            findings.append({
+                "rule": "usb_c_cc_shorted_together", "severity": "warning", "confidence": "high",
+                "title": f"{ref} ties USB-C CC1 and CC2 together on net {n1}",
+                "message": f"{ref} pin {cc1_pins[0]} (CC1) and pin {cc2_pins[0]} (CC2) share net {n1}.",
+                "why": "USB Type-C requires separate 5.1 kOhm Rd pull-downs on CC1 and CC2; tying them together parallels an e-marked cable's "
+                       "Ra (~1 kOhm) onto the active CC line so compliant Type-C hosts refuse to supply VBUS.",
+                "fix": "Give CC1 and CC2 separate nets, each with its own 5.1 kOhm pull-down resistor to GND.",
+                "components": [ref],
+                "connections": [{"ref": ref, "pin": cc1_pins[0], "net": n1}, {"ref": ref, "pin": cc2_pins[0], "net": n1}],
+                "basis": "rule check: USB Type-C receptacle CC1 and CC2 pins on the same net",
+            })
+
+    # txb_translator_on_i2c: push-pull auto-direction translators (TXB010x) fight open-drain I2C pull-ups.
+    for ref in sorted(fitted):
+        comp = comps[ref]
+        if not TXB_PUSH_PULL.search(_part_text(comp)):
+            continue
+        for p in comp.get("pins", []):
+            pnum = str(p.get("num", ""))
+            pname = str(p.get("name", ""))
+            if not _TXB_DATA_PIN.match(pname):
+                continue
+            net = pin_net.get((ref, pnum))
+            if not net or net.lower().startswith("unconnected-(") or _rail(net) is not None:
+                continue
+            i2c_evidence = None
+            for reach_net, _path in walk(net):
+                if I2C_TOKEN.search(reach_net.split("/")[-1]):
+                    i2c_evidence = f"I2C net {reach_net}"
+                    break
+                peer = next(
+                    (x for x in nets.get(reach_net, [])
+                     if x["ref"] != ref and x["ref"] in fitted and I2C_TOKEN.search(x.get("function") or "")),
+                    None,
+                )
+                if peer is not None:
+                    i2c_evidence = f"{peer['ref']} pin {peer['pin']} ({peer['function']}) on {reach_net}"
+                    break
+            if i2c_evidence is None:
+                continue
+            findings.append({
+                "rule": "txb_translator_on_i2c", "severity": "warning", "confidence": "high",
+                "title": f"{ref} ({comp.get('value')}) push-pull TXB translator is wired onto I2C ({net})",
+                "message": f"{ref} pin {pnum} ({pname}) connects to {i2c_evidence}.",
+                "why": "TI TXB010x translators are push-pull auto-direction buffers with weak 4 kOhm drivers that cannot reliably "
+                       "overdrive open-drain I2C pull-up resistors (datasheets forbid pull-ups below 50 kOhm and recommend TXS010x or PCA9306 for I2C).",
+                "fix": "Replace the TXB010x channel with an open-drain-capable I2C translator such as TXS010x, PCA9306, or discrete BSS138 MOSFETs.",
+                "components": [ref],
+                "connections": [{"ref": ref, "pin": pnum, "net": net}],
+                "basis": "rule check: TXB010x part family and I2C net/pin naming in KiCad netlist",
+            })
     return _merge(findings)
 
 
@@ -390,7 +457,7 @@ def _merge(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     index: dict[tuple[str, str, str], dict[str, Any]] = {}
     for f in findings:
-        if f["rule"] not in ("logic_input_high_unreachable", "input_overdriven", "input_left_open"):
+        if f["rule"] not in ("logic_input_high_unreachable", "input_overdriven", "input_left_open", "txb_translator_on_i2c"):
             out.append(f)
             continue
         key = (f["rule"], f["components"][0], f["components"][1] if len(f["components"]) > 1 else "")

@@ -364,3 +364,51 @@ def test_a_part_number_field_is_asked_before_the_value():
     by_part = fetch.by_part
     fetch.by_part = lambda n: asked.append(n) or by_part(n)
     assert prc.records_for(model, fetch)["U1"]["mpn"] == "LM358DR2G" and asked == ["LM358DR2G"]
+
+
+def test_negative_rail_to_ground_capacitor_and_resistor_ratings_are_checked():
+    # Regression: min(v1, v2) != 0 previously dropped every negative-rail-to-GND component.
+    cap_neg = cap_board("C1", "47uF 10V", "-12V")
+    found_cap = prc.check(cap_neg)
+    assert [f["rule"] for f in found_cap] == ["capacitor_voltage_exceeded"]
+    assert "12 V" in found_cap[0]["message"] and "10 V" in found_cap[0]["message"]
+
+    res_neg = res_board("R1", "1k", "Resistor_SMD:R_0402_1005Metric", "-12V")
+    found_res = prc.check(res_neg)
+    assert [f["rule"] for f in found_res] == ["resistor_power_exceeded"]
+    assert "144 mW" in found_res[0]["message"]
+
+    # Non-zero rail-to-rail parts stay skipped for voltage/power math.
+    assert prc.check(cap_board("C2", "10uF 25V", "+12V", ground="-12V")) == []
+
+
+def test_polarized_capacitor_reverse_polarity_on_positive_negative_and_bipolar_rails():
+    def pol_cap(n1, n2, *, part="C_Polarized", fp="Capacitor_Tantalum_SMD:CP_EIA-3216-18_Kemet-A", value="10uF 25V"):
+        return netlist(
+            [("C1", value, "Device", part, fp)],
+            [(n1, [("C1", "1", "", "passive")]), (n2, [("C1", "2", "", "passive")])],
+            [("Device", part, TWO_PASSIVE_PINS)],
+        )
+
+    # Normal orientations produce no polarity finding (including negative rail where + is on GND and - on -12V).
+    assert prc.check(pol_cap("+12V", "GND")) == []
+    assert prc.check(pol_cap("GND", "-12V")) == []
+    assert prc.check(pol_cap("+12V", "-12V")) == []
+
+    # Reversed on positive rail (+ on GND, - on +12V).
+    rev_pos = prc.check(pol_cap("GND", "+12V"))
+    assert [f["rule"] for f in rev_pos] == ["capacitor_reverse_polarized"]
+    assert "reverse-biasing it by 12 V" in rev_pos[0]["message"]
+
+    # Reversed on negative rail (+ on -12V, - on GND) — classic MAX238 / dual-supply tantalum bug.
+    rev_neg = prc.check(pol_cap("-12V", "GND"))
+    assert [f["rule"] for f in rev_neg] == ["capacitor_reverse_polarized"]
+    assert rev_neg[0]["rule"] in prc.EXCEEDED
+
+    # Reversed across bipolar rails (+ on -12V, - on +12V).
+    rev_bip = prc.check(pol_cap("-12V", "+12V"))
+    assert [f["rule"] for f in rev_bip] == ["capacitor_reverse_polarized"]
+    assert "24 V" in rev_bip[0]["message"]
+
+    # Non-polarized MLCCs are never flagged as reversed.
+    assert prc.check(pol_cap("GND", "+12V", part="C", fp="Capacitor_SMD:C_0805_2012Metric")) == []

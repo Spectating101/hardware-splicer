@@ -329,3 +329,52 @@ def test_zero_ohm_resistor_does_not_add_clamp_current_note():
     with_real = klc.check(overdrive_chain([("R1", "0R", "Device", "R"), ("R2", "33R", "Device", "R")]))
     assert [f["rule"] for f in with_real] == ["input_overdriven"]
     assert "limits the clamp current" in with_real[0]["why"]
+
+
+def test_usbc_cc1_and_cc2_shorted_together_is_flagged_while_separate_cc_nets_pass():
+    usbc_pins = [("A5", "CC1", "passive"), ("B5", "CC2", "passive"), ("A4", "VBUS", "power_out"), ("A1", "GND", "power_in")]
+    shorted = netlist(
+        [("J1", "USB_C_Receptacle_USB2.0", "Connector", "USB_C_Receptacle_USB2.0"), ("R1", "5.1k", "Device", "R")],
+        [("CC_SHARED", [("J1", "A5", "CC1", "passive"), ("J1", "B5", "CC2", "passive"), ("R1", "1", "", "passive")]),
+         ("GND", [("J1", "A1", "GND", "power_in"), ("R1", "2", "", "passive")])],
+        [("Connector", "USB_C_Receptacle_USB2.0", usbc_pins), ("Device", "R", TWO_PINS)],
+    )
+    found = klc.check(shorted)
+    assert [f["rule"] for f in found] == ["usb_c_cc_shorted_together"]
+    assert found[0]["components"] == ["J1"]
+    assert {(c["pin"], c["net"]) for c in found[0]["connections"]} == {("A5", "CC_SHARED"), ("B5", "CC_SHARED")}
+
+    separate = netlist(
+        [("J1", "USB_C_Receptacle_USB2.0", "Connector", "USB_C_Receptacle_USB2.0"),
+         ("R1", "5.1k", "Device", "R"), ("R2", "5.1k", "Device", "R")],
+        [("CC1", [("J1", "A5", "CC1", "passive"), ("R1", "1", "", "passive")]),
+         ("CC2", [("J1", "B5", "CC2", "passive"), ("R2", "1", "", "passive")]),
+         ("GND", [("J1", "A1", "GND", "power_in"), ("R1", "2", "", "passive"), ("R2", "2", "", "passive")])],
+        [("Connector", "USB_C_Receptacle_USB2.0", usbc_pins), ("Device", "R", TWO_PINS)],
+    )
+    assert klc.check(separate) == []
+
+
+def test_txb_push_pull_translator_on_i2c_is_flagged_while_txs_and_spi_pass():
+    tx_pins = [("1", "A1", "bidirectional"), ("2", "VCCA", "power_in"), ("3", "A2", "bidirectional"),
+               ("10", "GND", "power_in"), ("18", "B2", "bidirectional"), ("19", "VCCB", "power_in"), ("20", "B1", "bidirectional")]
+
+    def translator_board(part_val, net1, net2):
+        return netlist(
+            [("U1", part_val, "Logic_LevelTranslator", part_val), ("U2", "STM32G0", "MCU", "STM32G0")],
+            [("+3V3", [("U1", "2", "VCCA", "power_in"), ("U2", "1", "VDD", "power_in")]),
+             ("+5V", [("U1", "19", "VCCB", "power_in")]),
+             ("GND", [("U1", "10", "GND", "power_in"), ("U2", "2", "VSS", "power_in")]),
+             (net1, [("U1", "1", "A1", "bidirectional"), ("U2", "3", "PA1", "bidirectional")]),
+             (net2, [("U1", "3", "A2", "bidirectional"), ("U2", "4", "PA2", "bidirectional")])],
+            [("Logic_LevelTranslator", part_val, tx_pins), ("MCU", "STM32G0", MCU_PINS)],
+        )
+
+    found = klc.check(translator_board("TXB0108PWR", "/UEXT_SDA", "/UEXT_SCL"))
+    assert [f["rule"] for f in found] == ["txb_translator_on_i2c"]
+    assert found[0]["components"] == ["U1"]
+    assert len(found[0]["connections"]) == 2
+
+    # Open-drain-safe TXS0108 and push-pull SPI on TXB0108 must not trigger.
+    assert klc.check(translator_board("TXS0108EPWR", "/UEXT_SDA", "/UEXT_SCL")) == []
+    assert klc.check(translator_board("TXB0108PWR", "/SPI_MOSI", "/SPI_SCK")) == []
