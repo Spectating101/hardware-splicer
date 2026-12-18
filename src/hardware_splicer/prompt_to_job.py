@@ -222,7 +222,13 @@ def _extract_constraints(
             c["max_load_w"] = {"value": cap, "source": "prompt (current limit x rail)"}
 
     battery = re.search(r"\b(battery|batteries|lipo|18650|portable|handheld|ups|cordless)\b", prompt, re.I)
-    if (m := re.search(_NUM + r"\s*(?:hours?|hrs?|h\b)", prompt, re.I)) and "mains_v" in c and not battery:
+    sunless = re.search(_NUM + r"\s*(?:(?:cloudy|overcast|rainy|sunless|grey|gray|dark)\s+days?|days?\s+(?:of\s+)?"
+                        r"(?:cloud|rain|overcast)|days?\s+(?:without|with\s+no)\s+(?:sun|sunlight|charging))", prompt, re.I)
+    if sunless and "mains_v" not in c:
+        # "survive 4 cloudy days" is how long the battery alone must carry the load; a feed's "25 seconds" or a pump's
+        # "2 hours a day" is not.
+        c["min_runtime_h"] = {"value": _num(sunless.group(1)) * 24.0, "source": "prompt (sunless days x 24 h)"}
+    elif (m := re.search(_NUM + r"\s*(?:hours?|hrs?|h\b)", prompt, re.I)) and "mains_v" in c and not battery:
         # On mains, "for 6 hours" is how long the job runs, not a battery's runtime.
         c["run_h"] = {"value": _num(m.group(1)), "source": "prompt"}
     elif m:
