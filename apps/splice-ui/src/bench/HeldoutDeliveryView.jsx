@@ -51,6 +51,24 @@ function ScenarioList({ scenarios }) {
   </ul></>;
 }
 
+function JudgeResults({ judge }) {
+  const entries = Array.isArray(judge.judges) ? judge.judges : [];
+  if (!entries.length) return <p className="wb-note">Per-judge results not recorded. Only explicitly attributed objections identify their judge.</p>;
+  return <>
+    <ul className="wb-delivery-judges" aria-label="Recorded per-judge results">
+      {entries.map((entry,i)=><li key={i}>
+        <h4>{entry.judge}</h4>
+        <dl className="wb-delivery-metrics">
+          <div><dt>Items reviewed</dt><dd className="mono">{entry.items}</dd></div>
+          <div><dt>Objections</dt><dd className="mono">{entry.objections}</dd></div>
+          <div><dt>Cost (USD)</dt><dd className="mono">${entry.usd}</dd></div>
+        </dl>
+      </li>)}
+    </ul>
+    <p className="wb-note">Per-judge summaries are informational. The merged objections above are the blocking record.</p>
+  </>;
+}
+
 function clampIndex(index, length) {
   return length ? Math.min(length - 1, Math.max(0, Number.isInteger(index) ? index : length - 1)) : -1;
 }
@@ -112,7 +130,7 @@ function DeliveryRound({ run }) {
         <p>{row.judge.items ?? "Unknown"} items reviewed · {row.judge.objections == null ? "Objections not recorded" : row.judge.objections.length + " recorded objections"}</p>
         {row.judge.objections?.length > 0 && <ul className="wb-delivery-failures">{row.judge.objections.map((o,i)=>
           <li key={i}><small>{o.judge ?? "Judge not attributed"}</small><p>{o.message}</p></li>)}</ul>}
-        <p className="wb-note">Per-judge results not recorded. Only explicitly attributed objections identify their judge.</p>
+        <JudgeResults judge={row.judge}/>
       </>}
     </section>
     <details className="wb-job-section is-fold"><summary><h3>Source record</h3></summary>

@@ -239,3 +239,28 @@ def test_greenhouse_controller_rejection_did_not_run_any_scenario():
     assert all(s["not_run"] is True and s["recorded"] is None
                and s["metrics"] is None and s["verdict"] is None for s in first["scenarios"])
     assert all(s["verdict"] == "pass" and not s.get("not_run") for s in second["scenarios"])
+
+
+
+def test_future_per_judge_summaries_ignore_bad_entries_and_preserve_merged_objections(tmp_path):
+    job, log = _fixture(tmp_path)
+    valid = [{"judge": "claude-opus-5-5", "items": 5, "objections": 0, "usd": 0.04},
+             {"judge": "gemini-neon:b", "items": 5, "objections": 2, "usd": 0.0}]
+    bad = [None, "judge", {}, {**valid[0], "judge": " "}, {**valid[0], "items": True},
+           {**valid[0], "items": -1}, {**valid[0], "objections": 1.5},
+           {**valid[0], "objections": -1}, {**valid[0], "usd": True},
+           {**valid[0], "usd": -0.01}, {**valid[0], "usd": "0.04"},
+           {**valid[0], "usd": float("inf")}, {**valid[0], "usd": 10**400}]
+    merged = ["[gemini-neon:b] donor not justified"]
+    row = {"round": 1, "ok": False, "failures": 1, "grouped": ["independent salvage review: " + merged[0]],
+           "judge": {"items": 5, "objections": merged, "judges": [valid[0], *bad, valid[1]]}}
+    log.write_text(json.dumps(row) + "\n")
+    [run] = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"]
+    assert run["malformed_lines"] == 0
+    [record] = run["rounds"]
+    assert record["judge"]["judges"] == valid
+    assert record["judge"]["objections"] == [{"judge": "gemini-neon:b", "message": merged[0]}]
+    assert record["ok"] is False and record["failure_count"] == 1
+    row["judge"]["judges"] = {"judge": "not a list"}
+    log.write_text(json.dumps(row) + "\n")
+    assert bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"][0]["judge"]["judges"] == []

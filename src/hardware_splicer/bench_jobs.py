@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ast
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -291,6 +292,30 @@ def _failure(message: str, brief: str) -> dict[str, Any]:
     return {"message": message, "named_fields": fields, "current_brief_fields": brief_fields}
 
 
+def _recorded_judges(value: Any) -> list[dict[str, Any]]:
+    """Validate display-only per-judge summaries; never reconstruct merged objections."""
+    entries = []
+    if not isinstance(value, list):
+        return entries
+    for entry in value:
+        if not isinstance(entry, dict):
+            continue
+        name = entry.get("judge")
+        items = _recorded_number(entry.get("items"))
+        objections = _recorded_number(entry.get("objections"))
+        cost = entry.get("usd")
+        if (not isinstance(name, str) or not name.strip() or items is None or objections is None
+                or items > 2**53 - 1 or objections > 2**53 - 1 or type(cost) not in (int, float)):
+            continue
+        try:
+            if cost < 0 or not math.isfinite(cost):
+                continue
+        except OverflowError:
+            continue
+        entries.append({"judge": name, "items": items, "objections": objections, "usd": cost})
+    return entries
+
+
 def _heldout_round(row: dict[str, Any], line: int, brief: str) -> dict[str, Any]:
     report = row.get("report")
     function = report.get("function") if isinstance(report, dict) else None
@@ -313,6 +338,8 @@ def _heldout_round(row: dict[str, Any], line: int, brief: str) -> dict[str, Any]
                                   "judge": m[1] if (m := re.match(r"^\[([^\]]+)\] ", objection)) else None}
                                  for objection in objections] if isinstance(objections, list)
                                  and all(isinstance(o, str) for o in objections) else None}
+        if "judges" in judge:
+            review["judges"] = judge["judges"]  # sanitized before the round-wide JSON check
     return {"line": line, "round": row["round"], "at": row.get("at") if isinstance(row.get("at"), str) else None,
             "ok": row.get("ok") if type(row.get("ok")) is bool else None,
             "failure_count": _recorded_number(row.get("failures")), "failures": failures,
@@ -335,6 +362,11 @@ def _heldout_run(path: Path, root: Path, brief: str) -> dict[str, Any]:
                 row = json.loads(line)
                 if not isinstance(row, dict) or _recorded_number(row.get("round")) is None:
                     raise ValueError("not a round record")
+                judge = row.get("judge")
+                if isinstance(judge, dict) and "judges" in judge:
+                    # Invalid optional summaries must not erase the authoritative
+                    # merged objections or the rest of the recorded round.
+                    judge["judges"] = _recorded_judges(judge["judges"])
                 json.dumps(row, allow_nan=False)  # reject non-finite or unserializable records
                 rows.append(_heldout_round(row, line_number, brief))
             except (ValueError, UnicodeError, TypeError, OverflowError, RecursionError):

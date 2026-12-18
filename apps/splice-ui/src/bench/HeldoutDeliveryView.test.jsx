@@ -89,6 +89,26 @@ describe("held-out delivery evidence",()=>{
     expect(within(screen.getByRole("region",{name:"Independent salvage review"})).getByText("gemini-neon")).toBeVisible();
     expect(screen.queryByRole("button",{name:/approve|accept|build|run|assess|propose/i})).toBeNull();
   });
+  it("shows each validated per-judge summary without replacing the merged objection list",async()=>{
+    const row={...results.runs[0].rounds[1],judge:{items:5,
+      objections:[{judge:"gemini-neon:b",message:"[gemini-neon:b] donor not justified"}],
+      judges:[{judge:"claude-opus-5-5",items:5,objections:0,usd:0.04},
+        {judge:"gemini-neon:b",items:5,objections:2,usd:0}]}};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const review=await screen.findByRole("region",{name:"Independent salvage review"});
+    const list=within(review).getByRole("list",{name:"Recorded per-judge results"});
+    const [claude,gemini]=within(list).getAllByRole("listitem");
+    expect(claude).toHaveTextContent("claude-opus-5-5");
+    expect(claude).toHaveTextContent("$0.04");
+    expect(gemini).toHaveTextContent("gemini-neon:b");
+    expect(gemini).toHaveTextContent("$0");
+    expect(within(claude).getByText("5")).toBeVisible();
+    expect(within(gemini).getByText("2")).toBeVisible();
+    expect(within(review).getByText("5 items reviewed · 1 recorded objections")).toBeVisible();
+    expect(within(review).getByText("[gemini-neon:b] donor not justified")).toBeVisible();
+    expect(within(review).queryByText(/Per-judge results not recorded/)).toBeNull();
+  });
   it("reports a malformed-only log without inferring a pass or a failure count",async()=>{
     fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[],malformed_lines:2}]});
     render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
