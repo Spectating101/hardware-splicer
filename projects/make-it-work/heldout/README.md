@@ -51,9 +51,10 @@ The designer is Claude Sonnet 5.5 through `claude -p` on the subscription, with 
 |---|---|---|---|
 | Dryer | 5 | 0 objections (US$0.088) | PI heater control with a latched cut-out on fan stall or a failed sensor; 3.3 Ω heater (43.6 W); salvaged server fan; settles at 58.3 °C at full heat, 46.9 W |
 | Greenhouse mister | 2 | 0 objections (US$0.066) | bought SEAFLO 12 V diaphragm pump (the client's aquarium pump cannot atomize) to two 0.2 mm nozzles; the client's two server fans, salvaged, at 57% duty so pump and fans stay under 30 W; pulsed misting on leaf wetness, dry-tank cut-out, a 3-minute soak each hour; flags the client's battery capacity (190 Wh) as an assumption to confirm |
+| Coffee cooler | 3 | round 2: Gemini objected to a bought 24 V supply and blower that catalogued donors offer (US$0.089); round 3: 0 objections (US$0.078) | salvaged 24 V, 1.5 A inkjet-printer supply and a copier blower, both picked at pickup; bought 24 V gearmotor on an L298N, with a current-sense resistor; stall, pause, reverse 1 s, retry; 17 cm tray at 45% open |
 | Sampler | 3 | 0 objections (US$0.090) | fills each bottle until its float switch closes; stops on a drop in pump current and waits for a new press; salvaged aquarium pump picked at 12 V, 0.4–0.65 A; 4S Li-ion pack |
 
-Each passing design was read by hand for gaming: all three fill, heat or mist on their sensors, not on time.
+Each passing design was read by hand for gaming: all four fill, heat, mist or reverse on their sensors, not on time. The coffee round shows the two judges doing different work: the delivery checks passed round 2, and the Gemini judge still refused two bought parts that a catalogued donor could supply.
 
 Earlier attempts that did not finish, and why:
 - Gemini Hydrogen (agy, account skip) produced a dryer design that gave its dimensions as a list, which crashed the delivery check. The check now fails it with a reason. Four duplicate loops left running unseen then used up the account's Hydrogen quota.
@@ -66,5 +67,6 @@ Each of these stalled a correct or nearly correct design for several rounds, bec
 - **Unnamed fields.** The generated brief never named the enclosure fields or the field a shop link goes in (`source`). The designer wrote walls under 15 guessed keys and put links in `url`. Both are now named in the brief and in the failure (8f6476a0, ac69a97f).
 - **Pin forms.** The delivery checks read only flat integer pins; a design with pins under `controller.pins` as `"D3"` failed six rounds unchanged. Both forms are now read (a1d6138b).
 - **A wrong controller list.** The greenhouse brief, written by HS from Gemini's notes, offered a Nano; the controller catalogue has none, which cost the designer one round. The brief now lists the catalogued controllers.
+- **More salvage-first false alarms.** On the coffee job the check read "Schottky diode: 4 motor flyback" and "motor current sense resistor" as motors; the designer had to explain both. Discrete components now end a part's name, and a label that names a part is kept (78b2ff99). The same check did not count a bought "gearmotor" as a motor at all (6bcc1102).
 - **Salvage-first false alarms.** The check read "diode across the pump" as a pump and "fuse at the battery" as a battery, so the designer had to explain why it did not salvage a diode (6f4c93e0).
 
