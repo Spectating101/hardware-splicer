@@ -1,4 +1,4 @@
-import { formatValue, statusClass } from "./machineScene.js";
+import { formatValue, statusClass } from "./machineFormat.js";
 
 export const KEY_FACTS = {
   requirements: ["Reach requirement", "Reach (tool from yaw axis)"],
