@@ -1,0 +1,384 @@
+{
+ "temple-incense-sorter": {
+  "domains": [
+   "industrial_panel",
+   "mcad_enclosure"
+  ],
+  "constraints": {
+   "budget_ntd": 9500.0,
+   "mains_v": 110.0,
+   "max_load_w": 1650.0,
+   "max_dims_mm": [
+    165.0,
+    95.0,
+    35.0
+   ],
+   "max_mass_g": 6000.0
+  },
+  "needs": [
+   "drive_motors"
+  ],
+  "donors": [
+   "rc-toy-car"
+  ],
+  "keys": [
+   "checks",
+   "constraints",
+   "domains",
+   "prompt",
+   "recommended_tools",
+   "salvage_donors",
+   "salvage_needs",
+   "schema",
+   "slug"
+  ]
+ },
+ "tea-leaf-moisture-tumbler": {
+  "domains": [
+   "thermal",
+   "industrial_panel"
+  ],
+  "constraints": {
+   "budget_ntd": 14000.0,
+   "mains_v": 110.0,
+   "load_a": 20.0,
+   "ambient_c": 45.0,
+   "max_temp_c": 85.0
+  },
+  "needs": [
+   "speaker_mic",
+   "heater_element",
+   "thermal_cutoff"
+  ],
+  "donors": [
+   "hair-dryer-used",
+   "phone-android-cracked"
+  ],
+  "keys": [
+   "checks",
+   "constraints",
+   "domains",
+   "prompt",
+   "recommended_tools",
+   "salvage_donors",
+   "salvage_needs",
+   "schema",
+   "slug"
+  ]
+ },
+ "laundry-detergent-refill-pump": {
+  "domains": [
+   "power_battery",
+   "industrial_panel"
+  ],
+  "constraints": {
+   "budget_ntd": 6800.0,
+   "mains_v": 110.0,
+   "rail_v": 5.0,
+   "load_a": 10.0,
+   "load_w": 50.0,
+   "max_load_w": 50.0
+  },
+  "needs": [
+   "pump",
+   "thermal_cutoff"
+  ],
+  "donors": [
+   "hot-water-dispenser-kettle"
+  ],
+  "keys": [
+   "checks",
+   "constraints",
+   "domains",
+   "prompt",
+   "recommended_tools",
+   "salvage_donors",
+   "salvage_needs",
+   "schema",
+   "slug"
+  ]
+ },
+ "orchid-mist-cart-sprayer": {
+  "domains": [
+   "power_battery",
+   "mcad_enclosure"
+  ],
+  "constraints": {
+   "budget_ntd": 8200.0,
+   "rail_v": 5.0,
+   "load_a": 1.0,
+   "load_w": 5.0,
+   "min_runtime_h": 10.0,
+   "max_dims_mm": [
+    380.0,
+    320.0,
+    260.0
+   ],
+   "max_mass_g": 7500.0
+  },
+  "needs": [
+   "battery_cells",
+   "pump",
+   "level_switch",
+   "humidity_sensor"
+  ],
+  "donors": [
+   "dehumidifier-used",
+   "laptop-battery-pack",
+   "robot-vacuum-mop-crl200s"
+  ],
+  "keys": [
+   "checks",
+   "constraints",
+   "domains",
+   "prompt",
+   "recommended_tools",
+   "salvage_donors",
+   "salvage_needs",
+   "schema",
+   "slug"
+  ]
+ },
+ "pet-grooming-dryer-arm": {
+  "domains": [
+   "power_battery",
+   "thermal",
+   "mcad_enclosure"
+  ],
+  "constraints": {
+   "budget_ntd": 7500.0,
+   "rail_v": 5.0,
+   "load_a": 1.0,
+   "load_w": 5.0,
+   "min_runtime_h": 6.0,
+   "max_dims_mm": [
+    300.0,
+    220.0,
+    180.0
+   ],
+   "max_mass_g": 3200.0,
+   "ambient_c": 35.0,
+   "max_temp_c": 85.0
+  },
+  "needs": [
+   "battery_cells",
+   "cooling_blower"
+  ],
+  "donors": [
+   "server-rack-fans",
+   "laptop-battery-pack"
+  ],
+  "keys": [
+   "checks",
+   "constraints",
+   "domains",
+   "prompt",
+   "recommended_tools",
+   "salvage_donors",
+   "salvage_needs",
+   "schema",
+   "slug"
+  ]
+ },
+ "workshop-screw-tray-indexer": {
+  "domains": [
+   "power_battery",
+   "mcad_enclosure",
+   "industrial_panel"
+  ],
+  "constraints": {
+   "budget_usd": 260.0,
+   "rail_v": 5.0,
+   "load_a": 1.0,
+   "load_w": 5.0,
+   "min_runtime_h": 16.0,
+   "max_dims_mm": [
+    165.0,
+    95.0,
+    35.0
+   ],
+   "max_mass_g": 4500.0
+  },
+  "needs": [
+   "battery_cells",
+   "drive_motors",
+   "high_current_dc_12v"
+  ],
+  "donors": [
+   "laptop-battery-pack",
+   "rc-toy-car",
+   "server-psu-12v"
+  ],
+  "keys": [
+   "checks",
+   "constraints",
+   "domains",
+   "prompt",
+   "recommended_tools",
+   "salvage_donors",
+   "salvage_needs",
+   "schema",
+   "slug"
+  ]
+ },
+ "shrimp-pond-paddle-skimmer": {
+  "domains": [
+   "industrial_panel",
+   "mcad_enclosure"
+  ],
+  "constraints": {
+   "budget_ntd": 16500.0,
+   "min_runtime_h": 72.0,
+   "max_dims_mm": [
+    700.0,
+    500.0,
+    350.0
+   ],
+   "max_mass_g": 11000.0
+  },
+  "needs": [
+   "high_current_dc_24v",
+   "pump",
+   "level_switch"
+  ],
+  "donors": [
+   "printer-3d-broken",
+   "robot-vacuum-mop-crl200s",
+   "dehumidifier-used"
+  ],
+  "keys": [
+   "checks",
+   "constraints",
+   "domains",
+   "prompt",
+   "recommended_tools",
+   "salvage_donors",
+   "salvage_needs",
+   "schema",
+   "slug"
+  ]
+ },
+ "orchard-bird-scarer-clapper": {
+  "domains": [
+   "power_battery",
+   "thermal",
+   "mcad_enclosure"
+  ],
+  "constraints": {
+   "budget_ntd": 5200.0,
+   "rail_v": 5.0,
+   "load_a": 1.0,
+   "load_w": 5.0,
+   "min_runtime_h": 48.0,
+   "max_dims_mm": [
+    250.0,
+    200.0,
+    150.0
+   ],
+   "max_mass_g": 2400.0,
+   "ambient_c": 35.0,
+   "max_temp_c": 85.0
+  },
+  "needs": [
+   "battery_cells",
+   "cooling_blower"
+  ],
+  "donors": [
+   "server-rack-fans",
+   "laptop-battery-pack"
+  ],
+  "keys": [
+   "checks",
+   "constraints",
+   "domains",
+   "prompt",
+   "recommended_tools",
+   "salvage_donors",
+   "salvage_needs",
+   "schema",
+   "slug"
+  ]
+ },
+ "delivery-van-cooler-vent": {
+  "domains": [
+   "power_battery",
+   "thermal",
+   "industrial_panel",
+   "mcad_enclosure"
+  ],
+  "constraints": {
+   "budget_ntd": 7900.0,
+   "rail_v": 24.0,
+   "load_a": 1.0,
+   "load_w": 24.0,
+   "max_dims_mm": [
+    165.0,
+    95.0,
+    35.0
+   ],
+   "max_mass_g": 4000.0,
+   "ambient_c": 26.0,
+   "max_temp_c": 85.0
+  },
+  "needs": [
+   "cooling_blower",
+   "drive_motors",
+   "high_current_dc_24v",
+   "worm_gear_motor_12v"
+  ],
+  "donors": [
+   "server-rack-fans",
+   "rc-toy-car",
+   "printer-3d-broken",
+   "car-wiper-window-motor"
+  ],
+  "keys": [
+   "checks",
+   "constraints",
+   "domains",
+   "prompt",
+   "recommended_tools",
+   "salvage_donors",
+   "salvage_needs",
+   "schema",
+   "slug"
+  ]
+ },
+ "retail-label-peel-presenter": {
+  "domains": [
+   "power_battery",
+   "industrial_panel",
+   "mcad_enclosure"
+  ],
+  "constraints": {
+   "budget_ntd": 3800.0,
+   "rail_v": 5.0,
+   "load_a": 1.0,
+   "load_w": 5.0,
+   "max_load_w": 5.0,
+   "max_dims_mm": [
+    220.0,
+    160.0,
+    140.0
+   ],
+   "max_mass_g": 500.0
+  },
+  "needs": [
+   "drive_motors"
+  ],
+  "donors": [
+   "rc-toy-car"
+  ],
+  "keys": [
+   "checks",
+   "constraints",
+   "domains",
+   "prompt",
+   "recommended_tools",
+   "salvage_donors",
+   "salvage_needs",
+   "schema",
+   "slug"
+  ]
+ }
+}
