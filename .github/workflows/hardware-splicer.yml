@@ -218,6 +218,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the signed-worker tests read approved sources from earlier commits
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -256,6 +259,8 @@ jobs:
           kicad-cli sch erc --help | grep -q -- "--format"
       - name: Bootstrap (venv, npm, 3D-Splicer)
         run: make setup
+      - name: Install the simulation and CAD tools the suite uses
+        run: bash scripts/ci_install_test_tools.sh .venv
       - name: Engine verify (KiCad DRC bar, no FreeRouting)
         env:
           HARDWARE_SPLICER_AUTOROUTE: "0"
