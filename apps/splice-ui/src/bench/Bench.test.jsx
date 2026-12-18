@@ -196,9 +196,12 @@ describe("Workbench", () => {
     expect(within(view).queryByRole("button",{name:"Ask AI"})).toBeNull();
     await user.click(screen.getByTitle("Show or hide the Inspector panel"));
     const inspector=screen.getByRole("complementary",{name:"Inspector"});
+    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector","open");
     expect(within(inspector).getByText("Archived delivery evidence. No live job selected.")).toBeVisible();
     await user.click(within(inspector).getByRole("button",{name:"Close inspector"}));
-    expect(screen.queryByRole("complementary",{name:"Inspector"})).toBeNull();
+    expect(screen.getByTestId("bench")).toHaveAttribute("data-inspector","closed");
+    expect(screen.getByTestId("bench")).toHaveAttribute("data-pane","view");
+    expect(screen.getByTitle("Show or hide the Inspector panel")).toHaveAttribute("aria-pressed","false");
     expect(fetch.mock.calls.some(([url])=>url.includes("/v1/bench/jobs/new-mister") || url.includes("/v1/bench/agent/"))).toBe(false);
     await user.click(within(view).getByRole("button",{name:"Back to client jobs"}));
     expect(await screen.findByTestId("job-view")).toBeVisible();
