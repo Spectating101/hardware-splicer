@@ -3,6 +3,8 @@ name: Splice UI Deployment
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "apps/splice-ui/**"
       - ".github/workflows/splice-ui-deployment.yml"
@@ -10,6 +12,10 @@ on:
     paths:
       - "apps/splice-ui/**"
       - ".github/workflows/splice-ui-deployment.yml"
+
+concurrency:
+  group: splice-ui-deployment-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

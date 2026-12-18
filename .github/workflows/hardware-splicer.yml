@@ -3,6 +3,8 @@ name: Hardware-Splicer
 
 on:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/**"
       - "scripts/**"
