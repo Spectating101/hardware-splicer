@@ -86,14 +86,25 @@ def _run_drc_any_version(pcb: Path, out_dir: Path) -> dict[str, Any]:
     return kb.run_drc(pcb, out_dir)
 
 
+def inspect_pcb_copper(pcb_path: Path) -> dict[str, int]:
+    """Count copper primitives directly from a ``.kicad_pcb`` file without running KiCad."""
+    text = Path(pcb_path).read_text(encoding="utf-8", errors="ignore")
+    return {
+        "segments": len(_RE_SEGMENT.findall(text)),
+        "vias": len(_RE_VIA.findall(text)),
+        "zones": len(_RE_ZONE.findall(text)),
+        "footprints": len(_RE_FOOTPRINT.findall(text)),
+    }
+
+
 def audit_pcb(pcb_path: Path, sch_path: Path | None = None) -> dict[str, Any]:
     """Check one KiCad PCB (+ optional companion schematic) for real routability, DRC, and MCU bootability."""
     pcb_path = Path(pcb_path).resolve()
-    text = pcb_path.read_text(encoding="utf-8", errors="ignore")
-    segments = len(_RE_SEGMENT.findall(text))
-    vias = len(_RE_VIA.findall(text))
-    zones = len(_RE_ZONE.findall(text))
-    footprints = len(_RE_FOOTPRINT.findall(text))
+    copper = inspect_pcb_copper(pcb_path)
+    segments = copper["segments"]
+    vias = copper["vias"]
+    zones = copper["zones"]
+    footprints = copper["footprints"]
 
     problems: list[str] = []
     if footprints == 0:
@@ -344,24 +355,51 @@ def audit_cad(design_dir: Path) -> dict[str, Any]:
     return {"assemblies": reports, "problems": problems, "ok": not problems}
 
 
+_RE_B_SOURCE = re.compile(r"^\s*B\w+\s+\S+\s+\S+\s+([VI])\s*=\s*(.+)$", re.M | re.I)
+_RE_DIFF_PROBE_EXPR = re.compile(r"^\s*V\([^)]+\)\s*-\s*V\([^)]+\)\s*$", re.I)
+_RE_GE_BEHAVIORAL = re.compile(r"^\s*[GE]\w+\s+.*\b(?:VALUE|TABLE)\s*=", re.M | re.I)
+
+
+def _behavioral_sources(txt: str) -> list[str]:
+    """Return non-probe behavioral source lines (B-sources and E/G VALUE/TABLE expressions)."""
+    hits: list[str] = []
+    for m in _RE_B_SOURCE.finditer(txt):
+        kind, expr = m.group(1).upper(), m.group(2).strip()
+        # Allow a pure differential voltage measurement probe like `Bm vm 0 V = V(rail) - V(ret)`.
+        if kind == "V" and _RE_DIFF_PROBE_EXPR.match(expr):
+            continue
+        hits.append(m.group(0).strip())
+    for m in _RE_GE_BEHAVIORAL.finditer(txt):
+        hits.append(m.group(0).strip())
+    return hits
+
+
 def audit_spice_fidelity(design_dir: Path) -> dict[str, Any]:
-    """Classify SPICE decks honestly as component-level vs behavioral-screening-only."""
+    """Classify SPICE decks honestly as component-level, mixed-behavioral, passive-budget, or behavioral-only."""
     decks = sorted(design_dir.rglob("*.cir"))
     results: list[dict[str, Any]] = []
     for cir in decks:
         txt = cir.read_text(encoding="utf-8", errors="ignore")
-        has_behavioral_tanh = bool(re.search(r"^\s*B\w+.*tanh\s*\(", txt, re.M | re.I))
+        behav = _behavioral_sources(txt)
         has_world_or_subckt = bool(re.search(r"^\s*(\.include|X\w+|\.model)\b", txt, re.M | re.I))
-        if has_behavioral_tanh and not has_world_or_subckt:
+        if behav and not has_world_or_subckt:
             fidelity = "behavioral_screening_only"
-            note = "Uses ideal behavioral B-sources/tanh equations without real switching/device models."
-        elif has_behavioral_tanh:
+            note = "Uses ideal behavioral B/E/G source equations without real switching/device models."
+        elif behav:
             fidelity = "mixed_behavioral"
-            note = "Combines subcircuits/models with behavioral B-source abstractions."
+            note = "Combines subcircuits/models with behavioral B/E/G source abstractions."
+        elif not has_world_or_subckt:
+            fidelity = "passive_power_budget"
+            note = "Uses passive R/L/C elements and ideal V/I sources only (no semiconductor or switching device models)."
         else:
             fidelity = "component_level"
             note = "Uses explicit device models or world-model subcircuits."
-        results.append({"file": str(cir.relative_to(design_dir)), "fidelity": fidelity, "note": note})
+        results.append({
+            "file": str(cir.relative_to(design_dir)),
+            "fidelity": fidelity,
+            "note": note,
+            "behavioral_source_count": len(behav),
+        })
     return {"decks": results}
 
 
@@ -383,12 +421,23 @@ def audit_design(design_dir: Path) -> dict[str, Any]:
     mj_path = design_dir / "machine.json"
     mj = json.loads(mj_path.read_text(encoding="utf-8")) if mj_path.is_file() else {}
 
-    # Prefer final/routed boards (skip scratch copper/ subfolders if a top-level board exists, else check best)
+    # Prefer final/routed boards (skip scratch copper/ subfolders if a top-level board exists, else check best),
+    # and record packaging warnings when a stale/divergent top-level PCB was bypassed by resolve_best_pcb().
     pcbs = []
+    packaging_warnings: list[str] = []
     for p in sorted(design_dir.rglob("*.kicad_pcb")):
         if "copper" in p.parts:
             continue
         target_pcb = resolve_best_pcb(p.parent, p)
+        if target_pcb != p:
+            top_c = inspect_pcb_copper(p)
+            best_c = inspect_pcb_copper(target_pcb)
+            if top_c["segments"] != best_c["segments"] or top_c["footprints"] != best_c["footprints"]:
+                packaging_warnings.append(
+                    f"{p.relative_to(design_dir)} ({top_c['segments']} segs, {top_c['footprints']} fps) "
+                    f"diverges from routed {target_pcb.relative_to(design_dir)} "
+                    f"({best_c['segments']} segs, {best_c['footprints']} fps)"
+                )
         pcbs.append((target_pcb, p.with_suffix(".kicad_sch")))
 
     pcb_reports = [audit_pcb(pcb, sch if sch.is_file() else None) for pcb, sch in pcbs]
@@ -407,6 +456,7 @@ def audit_design(design_dir: Path) -> dict[str, Any]:
         "design_dir": str(design_dir),
         "ok": not problems,
         "problems": problems,
+        "packaging_warnings": packaging_warnings,
         "pcbs": pcb_reports,
         "bom_coverage": bom_cov,
         "cad": cad_rep,

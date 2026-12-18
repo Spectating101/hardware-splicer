@@ -14,6 +14,26 @@ def test_spice_fidelity_distinguishes_behavioral_from_component_level(tmp_path: 
         "* behavioral\nB_EN n_en 0 V = 0.5 * (1 + tanh((V(n_vbat) - 3.0) / 0.01))\n.end\n",
         encoding="utf-8",
     )
+    (tmp_path / "behav_no_tanh.cir").write_text(
+        "* behavioral regulator without tanh\nBBUCK reg 0 V = min(12.05, V(vin) - 0.35)\n.end\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "mixed_g_value.cir").write_text(
+        "* switch model plus behavioral G VALUE source\n"
+        ".model SW_MOS SW(Vt=2.5 Ron=0.02 Roff=1Meg)\n"
+        "G_IN_DRAW n_en 0 VALUE={max(0, V(vout)*1.42 / max(V(vin), 2.5))}\n.end\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "passive.cir").write_text(
+        "* passive power budget only\nV1 src 0 DC 24\nRfuse src rail 0.1\nC1 rail 0 470u\n.end\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "probe_plus_model.cir").write_text(
+        "* explicit switch model plus differential probe\n"
+        ".model SWMOS SW(Ron=0.025 Roff=1Meg Vt=2.5)\n"
+        "Bm vm 0 V = V(rail) - V(ret)\n.end\n",
+        encoding="utf-8",
+    )
     (tmp_path / "real.cir").write_text(
         "* world-model subckt\n.include world_models.lib\nXBRK l n lm nm BREAKER_2P_16A\n.end\n",
         encoding="utf-8",
@@ -21,7 +41,27 @@ def test_spice_fidelity_distinguishes_behavioral_from_component_level(tmp_path: 
     rep = bg.audit_spice_fidelity(tmp_path)
     by_name = {d["file"]: d["fidelity"] for d in rep["decks"]}
     assert by_name["behav.cir"] == "behavioral_screening_only"
+    assert by_name["behav_no_tanh.cir"] == "behavioral_screening_only"
+    assert by_name["mixed_g_value.cir"] == "mixed_behavioral"
+    assert by_name["passive.cir"] == "passive_power_budget"
+    assert by_name["probe_plus_model.cir"] == "component_level"
     assert by_name["real.cir"] == "component_level"
+
+    # FieldDeck Fold's committed power_path.cir uses G_IN_DRAW VALUE={...} alongside .model switches.
+    ff_design = REPO / "projects/make-it-work/fielddeck-fold/design"
+    if (ff_design / "electrical/power_path.cir").is_file():
+        ff_rep = bg.audit_spice_fidelity(ff_design)
+        assert ff_rep["decks"][0]["fidelity"] == "mixed_behavioral"
+        assert ff_rep["decks"][0]["behavioral_source_count"] >= 1
+
+
+def test_inspect_pcb_copper_counts_primitives(tmp_path: Path):
+    pcb = tmp_path / "sample.kicad_pcb"
+    pcb.write_text(
+        "(kicad_pcb (footprint \"A\") (footprint \"B\") (segment (start 0 0)) (via (at 1 1)) (zone (net 0)))\n",
+        encoding="utf-8",
+    )
+    assert bg.inspect_pcb_copper(pcb) == {"segments": 1, "vias": 1, "zones": 1, "footprints": 2}
 
 
 def test_rp2040_bootability_rejects_missing_flash_crystal_and_decoupling():
