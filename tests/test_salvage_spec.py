@@ -351,6 +351,13 @@ def test_a_bought_part_is_what_its_name_ends_on():
                  "SMD 2020 RGB LED", "USB-to-UART adapter", "current monitor IC", "relay for the heater",
                  "RAMPS stepper carrier", "spindle shunt amp", "stepper shaft coupler"):
         assert kinds({"part": name}) == set(), name
+    # where a part sits is not what it is (a held-out designer had to justify not salvaging a diode, 18 Dec 2026)
+    for name in ("1N5819 Schottky diode across the pump (flyback)", "1 ohm 2 W current sense shunt in the pump return",
+                 "Inline 3 A blade fuse at the battery positive", "3 A fuse holder near battery",
+                 "TVS diode between battery and controller"):
+        assert kinds({"description": name}) == set(), name
+    assert kinds({"description": "12 V pump in a PP box"}) == {"pump"}
+    assert kinds({"description": "Li-ion battery at 3.6 V"}) == {"battery"}
 
 
 def test_a_reason_that_is_not_text_does_not_count():
