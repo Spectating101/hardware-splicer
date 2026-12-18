@@ -52,10 +52,40 @@ function ScenarioList({ scenarios, programUnreadable }) {
   </ul></>;
 }
 
+const isPlainRecord = value => value != null && typeof value === "object"
+  && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+const isCount = value => Number.isSafeInteger(value) && value >= 0;
+
+function recordedObjections(judge) {
+  const value = judge?.objections;
+  return Array.isArray(value) && value.every(o=>isPlainRecord(o) && typeof o.message === "string"
+    && (o.judge == null || typeof o.judge === "string")) ? value : null;
+}
+
+function readableJudgeEntries(judge) {
+  const value = judge.judges;
+  const entries = [];
+  const names = new Set();
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      if (!isPlainRecord(entry) || typeof entry.judge !== "string" || !entry.judge.trim()
+          || !isCount(entry.items) || !isCount(entry.objections)
+          || !Number.isFinite(entry.usd) || entry.usd < 0) continue;
+      const name = entry.judge.trim();
+      if (names.has(name)) continue;
+      names.add(name);
+      entries.push({...entry, judge:name});
+    }
+  }
+  const skippedHere = Array.isArray(value) ? value.length - entries.length : Object.hasOwn(judge,"judges") ? 1 : 0;
+  const skippedEarlier = isCount(judge.judges_unreadable) ? judge.judges_unreadable : 0;
+  return {entries, unreadable:skippedEarlier + skippedHere};
+}
+
 function JudgeResults({ judge }) {
-  const entries = Array.isArray(judge.judges) ? judge.judges : [];
-  const unreadable = judge.judges_unreadable ?? 0;
-  const merged = Array.isArray(judge.objections) ? judge.objections : null;
+  // Static snapshots may predate the backend validator or contain corrupt rows.
+  const {entries, unreadable} = readableJudgeEntries(judge);
+  const merged = recordedObjections(judge);
   const counts = new Map();
   for (const objection of merged ?? []) {
     const tagged = typeof objection?.message === "string" ? objection.message.match(/^\[([^\]]+)\] /)?.[1] : null;
@@ -83,7 +113,7 @@ function JudgeResults({ judge }) {
 }
 
 function RoundOutcome({ row }) {
-  const objections = row.judge?.objections;
+  const objections = recordedObjections(row.judge);
   // machine_loop._judged only calls the independent judge after the acceptance
   // suite passed. A judge-only grouped failure is explicit evidence of that
   // second gate blocking the round, not a verdict inferred from scenario data.
@@ -115,6 +145,7 @@ function DeliveryRound({ run }) {
     <p className="wb-note">No readable round records in this archive.</p>
     {run.malformed_lines > 0 && <p role="status" className="wb-note">{run.malformed_lines} malformed log line(s) skipped. History may be incomplete.</p>}
   </>;
+  const mergedObjections = recordedObjections(row.judge);
   return <>
     <section className="wb-job-section" aria-label="Design history">
       <h3>Design history</h3>
@@ -160,8 +191,8 @@ function DeliveryRound({ run }) {
     <section className="wb-job-section" aria-label="Independent salvage review">
       <h3>Independent salvage review</h3>
       {row.judge == null ? <p className="wb-note">No judge result recorded in this round.</p> : <>
-        <p>{row.judge.items ?? "Unknown"} items reviewed · {row.judge.objections == null ? "Objections not recorded" : row.judge.objections.length + " recorded objections"}</p>
-        {row.judge.objections?.length > 0 && <ul className="wb-delivery-failures">{row.judge.objections.map((o,i)=>
+        <p>{isCount(row.judge.items) ? row.judge.items : "Unknown"} items reviewed · {mergedObjections == null ? "Objections not recorded" : mergedObjections.length + " recorded objections"}</p>
+        {mergedObjections?.length > 0 && <ul className="wb-delivery-failures">{mergedObjections.map((o,i)=>
           <li key={i}><small>{o.judge ?? "Judge not attributed"}</small><p>{o.message}</p></li>)}</ul>}
         <JudgeResults judge={row.judge}/>
       </>}
