@@ -28,3 +28,28 @@ Suggested salvage donors from `hs_junk_lookup` (showing `provides` keys & ranges
 ## HS Tools Available Inside the Loop
 You can call HS deterministic tools directly via `requests/NNN.json` using `{"tool": "hs_tool", "name": "...", "args": {...}}`:
 `hs_junk_lookup`, `hs_bom_check`, `hs_price_parts`, `hs_identify_part`, `hs_buildability_gate`, `hs_step_fit`, `hs_energy_budget`
+
+## What the mister must do (checked by `function.py`, written by Gemini)
+
+Beyond budget, size, mass, runtime and the parts list, the unit must atomize water into mist, move air across the propagation bench (0.5 m²), hold bench wetness by sensor feedback without standing water, stop the pump when its reservoir runs dry, and stay within the 12 V, 2.5 A, 30 W rail.
+
+Declare in `design/machine.json`. Every number must be finite (booleans are refused), and every `part_number` must be a parts-list line with enough `qty`.
+
+- `function.pump`: `part_number`, `shutoff_head_m` (0–80; a salvaged `aquarium-fountain-pump` at most 5), `free_flow_lpm` (0–10), `amps_at_12v` (0–5; the salvaged aquarium pump 0.2–1.0). Peak hydraulic power on a quadratic curve, 2/(3√3)·ρ·g·H0·Q0, may not exceed 50% of 12 V × `amps_at_12v`. The pump plus a 0.5 W controller alone may not exceed 30 W or 2.5 A.
+- `function.nozzle`: `part_number` (`qty` at least `count`), `count` (integer 1–6), `orifice_mm` (0.10–0.80).
+- `function.tube`: `id_mm` (1–12), `length_m` (0.3–5).
+- `function.reservoir`: `capacity_ml` (100–2200), enough for 6 h of misting at 38 C and 50% RH at the bench air speed your unit reaches; `level_sensor_part_number` (the dry/low switch).
+- `function.fan`: `part_number` (`qty` at least `count`), `count` (1–4), `free_air_m3h` per fan (a salvaged `server-rack-fans` 101.9–429.6), `max_static_pa` (at most 1000), `watts_full` per fan at 12 V (salvaged server fans 12–48 W), `guard_open_area` (0.30–0.90), `outlet_area_m2` (0.001 × count to 0.10). Peak air power, Q0·P0/4, may not exceed 35% of `watts_full`. At full speed the fans must give at least 0.20 m/s across the 0.125 m² bench sweep. A fan at PWM duty s draws `watts_full` × (0.08 + 0.92 s³).
+- `function.moisture_sensor`: `part_number`, `kind` (`"leaf_wetness"`, reading bench wetness 0–100%, or `"humidity"`, reading canopy RH, which rises from ambient toward 98% as the bench wets), `volts_at_0_pct` and `volts_at_100_pct` (within the controller's analog full scale, at least 0.5 V apart, either slope).
+- `power_budget.sustained_load_w`: must not understate the simulated mean draw of the summer afternoon by more than 0.5 W.
+- `controller`: `catalog_id` with its matching `fqbn` (`arduino:avr:uno`, `nano` or `mega`), `sketch` (a `.ino` path inside `design/`), and pins under `controller.pins` (or directly under `controller`), written as 3, "3", "D3" or "A0", all distinct: `pump` (output, acts above 5% duty), `fan` (one output for all fans, or a list of `count` outputs), `moisture` (analog input, 0.8 s sensor lag), `reservoir_low` (digital input, 1 when the reservoir is dry).
+
+Hydraulics: against 0.30 m lift, tube friction plus fittings (K = 2.0) and the nozzle orifice law (Cd = 0.62), the pump at full speed must give at least 1.5 bar at the nozzle and 0.025–0.60 L/min of mist. Below 1.5 bar the water dribbles instead of atomizing, and the bench catches 15% of it instead of 70%.
+
+Your firmware runs in a simulated chip (simavr, 0.05 s steps) against the bench, with the bench's water buffer cut 10x so several wet and dry cycles happen in minutes. In every scenario the 1 s average draw must stay within 30 W and 2.5 A, bench wetness at or below 90% (standing water), and bench air speed at or below 2.0 m/s.
+
+1. Summer afternoon (300 s, 38 C, 35% RH, starts 45% wet): the pump must mist at 1.5 bar or more; wetness 30–90%; mean air speed at least 0.20 m/s, and the fans never off for more than 30 s at a stretch.
+2. Humid morning (300 s, 24 C, 65% RH, starts 80% wet): evaporation is several times slower; do not over-mist; same wetness and air limits.
+3. Midday heat surge (360 s, starts 24 C, 65% RH, 68% wet; at 90 s jumps unannounced to 38 C, 35% RH): the pump must respond after the jump; same limits.
+4. Already wet start (180 s, 30 C, 60% RH, starts 86% wet): the pump may not run while the bench is at 82% or wetter; same limits.
+5. Dry reservoir and refill (240 s, 38 C, 35% RH, starts 38% wet): the reservoir runs dry after 1.5 s of pumping and is refilled 60 s later. Within 3 s of `reservoir_low` going high the pump must stop and stay off while dry; after the refill it must resume within 20 s, bring the bench back to 45% or more, and end at 30% or more.
