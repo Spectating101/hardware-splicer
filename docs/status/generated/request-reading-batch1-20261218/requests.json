@@ -1,0 +1,542 @@
+[
+ {
+  "id": "temple-incense-sorter",
+  "request": "I run a small temple supply stall near the night market and need a benchtop counter that drops bundle incense sticks into paper sleeves. Each batch should be between 20 and 24 sticks, and I want it done in about 15 seconds without jamming. It has to plug into our 110 V wall socket, which shares a 15 amp breaker with the lights. Keep it under 45 cm long, 30 cm wide, and 28 cm tall, and no heavier than 6 kg because I carry it in after rain. Budget is around NT$9500. I have an old cash drawer motor and a cracked barcode scanner in a drawer if any part helps. If the sticks bridge and nothing falls for 5 seconds, it should vibrate backward briefly and flash a red light.",
+  "key": {
+   "budget": {
+    "amount": 9500,
+    "currency": "NTD"
+   },
+   "power_source": "mains",
+   "supply_volts": 110,
+   "wall_limit_amps": 15,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    450,
+    300,
+    280
+   ],
+   "max_mass_g": 6000,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "sticks_per_batch",
+     "value": 20,
+     "unit": "count",
+     "kind": "range_low"
+    },
+    {
+     "what": "sticks_per_batch",
+     "value": 24,
+     "unit": "count",
+     "kind": "range_high"
+    },
+    {
+     "what": "batch_duration",
+     "value": 15,
+     "unit": "s",
+     "kind": "target"
+    },
+    {
+     "what": "jam_timeout",
+     "value": 5,
+     "unit": "s",
+     "kind": "max"
+    }
+   ],
+   "schedule": null,
+   "owned_donor_devices": [
+    "an old cash drawer motor",
+    "a cracked barcode scanner"
+   ],
+   "actuators_needed": [
+    "feeder vibration motor",
+    "reverse agitator motor",
+    "red warning light"
+   ],
+   "sensors_needed": [
+    "stick drop counter sensor"
+   ],
+   "fault_behaviours": [
+    "if sticks bridge and nothing falls for 5 seconds then vibrate backward briefly and flash a red light"
+   ]
+  }
+ },
+ {
+  "id": "tea-leaf-moisture-tumbler",
+  "request": "At my family tea shop in Nantou we want a small drum that tumbles roasted oolong leaves while blowing warm air to check dry-down before bagging. We load about 1.5 台斤 per run, and the air should sit between 40 and 45 C for 35 minutes, never passing 60 C. It runs off our 110 V wall outlet on a 20 amp shop circuit, and the shed gets up to 38 C in summer. Needs to fit inside 24 inches by 18 inches by 20 inches, under 12 pounds. Spend no more than NT$14000. I kept a dead hair dryer with a good heater coil. If the drum stops turning, cut the heater immediately and sound a buzzer.",
+  "key": {
+   "budget": {
+    "amount": 14000,
+    "currency": "NTD"
+   },
+   "power_source": "mains",
+   "supply_volts": 110,
+   "wall_limit_amps": 20,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    609.6,
+    457.2,
+    508.0
+   ],
+   "max_mass_g": 5443.2,
+   "ambient_max_c": 38,
+   "setpoints": [
+    {
+     "what": "batch_mass",
+     "value": 900,
+     "unit": "g",
+     "kind": "target"
+    },
+    {
+     "what": "air_temperature",
+     "value": 40,
+     "unit": "C",
+     "kind": "range_low"
+    },
+    {
+     "what": "air_temperature",
+     "value": 45,
+     "unit": "C",
+     "kind": "range_high"
+    },
+    {
+     "what": "run_duration",
+     "value": 35,
+     "unit": "min",
+     "kind": "target"
+    },
+    {
+     "what": "air_temperature",
+     "value": 60,
+     "unit": "C",
+     "kind": "max"
+    }
+   ],
+   "schedule": null,
+   "owned_donor_devices": [
+    "a dead hair dryer with a good heater coil"
+   ],
+   "actuators_needed": [
+    "tumbler drum motor",
+    "hot air blower",
+    "buzzer"
+   ],
+   "sensors_needed": [
+    "air temperature sensor",
+    "drum rotation sensor"
+   ],
+   "fault_behaviours": [
+    "if the drum stops turning then cut the heater immediately and sound a buzzer"
+   ]
+  }
+ },
+ {
+  "id": "laundry-detergent-refill-pump",
+  "request": "Our self-service laundry corner wants a wall-mounted dispenser that pumps liquid detergent into customer jugs at about 250 mL per minute and stops at 2 litres. It hooks to 110 V wall power with a 10 amp limit, and I can spend around NT$6800. No strict size or weight box, just neat by the sink. No spare parts on hand. If the supply hose runs dry or bubbles keep passing for 4 seconds, shut the pump and lock out the start button until I reset it.",
+  "key": {
+   "budget": {
+    "amount": 6800,
+    "currency": "NTD"
+   },
+   "power_source": "mains",
+   "supply_volts": 110,
+   "wall_limit_amps": 10,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": null,
+   "max_mass_g": null,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "flow_rate",
+     "value": 250,
+     "unit": "mL/min",
+     "kind": "target"
+    },
+    {
+     "what": "dispense_volume",
+     "value": 2,
+     "unit": "L",
+     "kind": "target"
+    },
+    {
+     "what": "dry_line_timeout",
+     "value": 4,
+     "unit": "s",
+     "kind": "max"
+    }
+   ],
+   "schedule": null,
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "liquid metering pump",
+    "start button lockout relay"
+   ],
+   "sensors_needed": [
+    "flow or bubble sensor"
+   ],
+   "fault_behaviours": [
+    "if the supply hose runs dry or bubbles keep passing for 4 seconds then shut the pump and lock out the start button until reset"
+   ]
+  }
+ },
+ {
+  "id": "orchid-mist-cart-sprayer",
+  "request": "I push a small cart between greenhouse benches to mist seedlings with plain water, and I need a battery rig that sprays 400 mL every 20 minutes while I work. It should run all night, about 10 hours, without charging. Keep it under 38 cm by 26 cm by 32 cm and under 7.5 kg. Budget is under NT$8200. I still have my son's broken e-scooter with a dead controller but decent cells if usable. If the tank drops below 500 mL, stop pumping so the diaphragm does not burn out.",
+  "key": {
+   "budget": {
+    "amount": 8200,
+    "currency": "NTD"
+   },
+   "power_source": "battery",
+   "supply_volts": null,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": 10,
+   "max_size_mm": [
+    380,
+    260,
+    320
+   ],
+   "max_mass_g": 7500,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "mist_volume",
+     "value": 400,
+     "unit": "mL",
+     "kind": "target"
+    },
+    {
+     "what": "mist_interval",
+     "value": 20,
+     "unit": "min",
+     "kind": "target"
+    },
+    {
+     "what": "tank_level_min",
+     "value": 500,
+     "unit": "mL",
+     "kind": "min"
+    }
+   ],
+   "schedule": null,
+   "owned_donor_devices": [
+    "my son's broken e-scooter"
+   ],
+   "actuators_needed": [
+    "mist pump"
+   ],
+   "sensors_needed": [
+    "tank level sensor"
+   ],
+   "fault_behaviours": [
+    "if the tank drops below 500 mL then stop pumping"
+   ]
+  }
+ },
+ {
+  "id": "pet-grooming-dryer-arm",
+  "request": "In my small dog grooming shop I want a clip-on arm that sweeps a warm blower across a drying crate for 12 minutes per dog, keeping air below 42 C. Battery powered is best so cords do not tangle, needing at least 6 hours of runtime between charges. Outer box around 300 mm by 220 mm by 180 mm, max 3.2 kg. I can spend no more than NT$7500. No spare gadgets to salvage. If the crate door opens mid-cycle, cut airflow and pause the timer.",
+  "key": {
+   "budget": {
+    "amount": 7500,
+    "currency": "NTD"
+   },
+   "power_source": "battery",
+   "supply_volts": null,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": 6,
+   "max_size_mm": [
+    300,
+    220,
+    180
+   ],
+   "max_mass_g": 3200,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "cycle_duration",
+     "value": 12,
+     "unit": "min",
+     "kind": "target"
+    },
+    {
+     "what": "air_temperature",
+     "value": 42,
+     "unit": "C",
+     "kind": "max"
+    }
+   ],
+   "schedule": null,
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "sweep servo or motor",
+    "blower fan with heater"
+   ],
+   "sensors_needed": [
+    "temperature sensor",
+    "door open sensor"
+   ],
+   "fault_behaviours": [
+    "if the crate door opens mid-cycle then cut airflow and pause the timer"
+   ]
+  }
+ },
+ {
+  "id": "workshop-screw-tray-indexer",
+  "request": "I repair scooters and need a battery bench indexer that rotates a 12-pocket tray one step every 45 seconds so small bolts dry after degreasing. Should last 16 hours without charging, under 4.5 kg, no size limit as long as it sits on a 40 cm shelf. Budget around US$260. I have an old microwave turntable motor sitting in a box. If the tray skips a notch or misses the home mark, stop indexing and beep three times.",
+  "key": {
+   "budget": {
+    "amount": 260,
+    "currency": "USD"
+   },
+   "power_source": "battery",
+   "supply_volts": null,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": 16,
+   "max_size_mm": null,
+   "max_mass_g": 4500,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "pocket_count",
+     "value": 12,
+     "unit": "count",
+     "kind": "target"
+    },
+    {
+     "what": "step_interval",
+     "value": 45,
+     "unit": "s",
+     "kind": "target"
+    }
+   ],
+   "schedule": null,
+   "owned_donor_devices": [
+    "an old microwave turntable motor"
+   ],
+   "actuators_needed": [
+    "turntable index motor",
+    "beeper"
+   ],
+   "sensors_needed": [
+    "home or notch position sensor"
+   ],
+   "fault_behaviours": [
+    "if the tray skips a notch or misses the home mark then stop indexing and beep three times"
+   ]
+  }
+ },
+ {
+  "id": "shrimp-pond-paddle-skimmer",
+  "request": "For my brackish shrimp nursery pond I want a solar-powered surface skimmer that sweeps foam into a basket at 07:00, 13:00, and 18:30 for 20 minutes each time. It needs to keep going for 3 days without sun, and the whole float unit must stay under 70 cm by 50 cm by 35 cm and under 11 kg. Budget is under NT$16500. I kept a dead solar garden lamp panel and a small bilge pump. If the skimmer gets stuck against a post and current spikes, reverse for 3 seconds then shut down.",
+  "key": {
+   "budget": {
+    "amount": 16500,
+    "currency": "NTD"
+   },
+   "power_source": "solar",
+   "supply_volts": null,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": 72,
+   "max_size_mm": [
+    700,
+    500,
+    350
+   ],
+   "max_mass_g": 11000,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "run_duration",
+     "value": 20,
+     "unit": "min",
+     "kind": "target"
+    },
+    {
+     "what": "reverse_duration",
+     "value": 3,
+     "unit": "s",
+     "kind": "target"
+    }
+   ],
+   "schedule": [
+    "07:00",
+    "13:00",
+    "18:30"
+   ],
+   "owned_donor_devices": [
+    "a dead solar garden lamp panel",
+    "a small bilge pump"
+   ],
+   "actuators_needed": [
+    "skimmer paddle or pump motor"
+   ],
+   "sensors_needed": [
+    "motor current sensor",
+    "real-time clock"
+   ],
+   "fault_behaviours": [
+    "if the skimmer gets stuck against a post and current spikes then reverse for 3 seconds and shut down"
+   ]
+  }
+ },
+ {
+  "id": "orchard-bird-scarer-clapper",
+  "request": "My guava plot has trouble with mynas in the morning, so I want a solar clapper that taps a tin plate every 90 seconds between 05:30 and 10:30. Must survive 2 days without sun, max 250 mm by 200 mm by 150 mm, under 2.4 kg, ambient heat up to 45 C. Spend no more than NT$5200. No spare parts at home. If battery voltage drops too low to finish a strike, hold the hammer back and blink once per minute.",
+  "key": {
+   "budget": {
+    "amount": 5200,
+    "currency": "NTD"
+   },
+   "power_source": "solar",
+   "supply_volts": null,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": 48,
+   "max_size_mm": [
+    250,
+    200,
+    150
+   ],
+   "max_mass_g": 2400,
+   "ambient_max_c": 45,
+   "setpoints": [
+    {
+     "what": "strike_interval",
+     "value": 90,
+     "unit": "s",
+     "kind": "target"
+    }
+   ],
+   "schedule": [
+    "05:30",
+    "10:30"
+   ],
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "hammer solenoid or motor",
+    "status LED"
+   ],
+   "sensors_needed": [
+    "battery voltage sensor",
+    "real-time clock"
+   ],
+   "fault_behaviours": [
+    "if battery voltage drops too low to finish a strike then hold the hammer back and blink once per minute"
+   ]
+  }
+ },
+ {
+  "id": "delivery-van-cooler-vent",
+  "request": "I haul fresh eggs in a small van and need a louver vent that opens when the cargo box hits 26 C and pushes air with a fan until it drops to 20 C. It wires straight to the van's 24 V accessory line, fits in a 14 inch by 14 inch by 6 inch cutout, and weighs under 4 kg. Budget around NT$7900. I have an old car power-window motor lying around. If the louver fails to open within 3 seconds, keep the fan off so it does not build backpressure.",
+  "key": {
+   "budget": {
+    "amount": 7900,
+    "currency": "NTD"
+   },
+   "power_source": "vehicle",
+   "supply_volts": 24,
+   "wall_limit_amps": null,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    355.6,
+    355.6,
+    152.4
+   ],
+   "max_mass_g": 4000,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "vent_open_temperature",
+     "value": 26,
+     "unit": "C",
+     "kind": "min"
+    },
+    {
+     "what": "vent_close_temperature",
+     "value": 20,
+     "unit": "C",
+     "kind": "target"
+    },
+    {
+     "what": "louver_open_timeout",
+     "value": 3,
+     "unit": "s",
+     "kind": "max"
+    }
+   ],
+   "schedule": null,
+   "owned_donor_devices": [
+    "an old car power-window motor"
+   ],
+   "actuators_needed": [
+    "louver actuator motor",
+    "ventilation fan"
+   ],
+   "sensors_needed": [
+    "cargo temperature sensor",
+    "louver open limit switch"
+   ],
+   "fault_behaviours": [
+    "if the louver fails to open within 3 seconds then keep the fan off"
+   ]
+  }
+ },
+ {
+  "id": "retail-label-peel-presenter",
+  "request": "At my handmade soap counter I want a tiny desktop peeler that feeds one sticker at a time and stops after 500 g of rolls are used in a shift. USB power from a standard power bank is fine, keep draw under 5 W. Needs to be under 22 cm by 16 cm by 14 cm, no weight cap. Budget under NT$3800. No donor parts available. If the backing paper snaps or the take-up spool stops turning, cut the feed motor and light an amber LED.",
+  "key": {
+   "budget": {
+    "amount": 3800,
+    "currency": "NTD"
+   },
+   "power_source": "usb",
+   "supply_volts": null,
+   "wall_limit_amps": null,
+   "max_power_w": 5,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    220,
+    160,
+    140
+   ],
+   "max_mass_g": null,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "roll_usage_limit",
+     "value": 500,
+     "unit": "g",
+     "kind": "max"
+    },
+    {
+     "what": "power_limit",
+     "value": 5,
+     "unit": "W",
+     "kind": "max"
+    }
+   ],
+   "schedule": null,
+   "owned_donor_devices": [],
+   "actuators_needed": [
+    "label feed motor",
+    "amber LED"
+   ],
+   "sensors_needed": [
+    "take-up spool rotation sensor"
+   ],
+   "fault_behaviours": [
+    "if the backing paper snaps or the take-up spool stops turning then cut the feed motor and light an amber LED"
+   ]
+  }
+ }
+]

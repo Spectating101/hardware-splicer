@@ -314,3 +314,36 @@ def test_a_repeated_donor_is_accepted_and_an_unresolvable_declaration_says_why(t
         (tmp_path / "machine.json").write_text(json.dumps({"salvage_interfaces": {"MOTOR": [decl]}}))
         out = sf.check_salvaged_geometry(tmp_path, bom, cat)
         assert (out == []) if needle is None else (len(out) == 1 and needle in out[0] and "threaded" not in out[0]), out
+
+
+def test_a_batch_gives_each_gauge_what_it_would_get_alone(tmp_path):
+    """One STEP load for a hole pattern must not let one gauge's outcome leak into another's."""
+    if sf.mesh2cad.cad_python() is None:
+        pytest.skip("native CAD interpreter not configured")
+    records = json.loads(sf.DATA.read_text())["donors"]
+    declaration = dict(part_key="stepper_linear", interface="nema17.face_mount_m3", mate={"diameter_mm": 2})
+    record, specs = sf.resolve_interface(records, "printer-3d-broken", declaration)
+    assert len(specs) == 4
+    # Same donor, four different answers: fits, too wide, no declared frame, and not a gauge at all.
+    mixed = [specs[0], {**specs[1], "diameter_mm": 4}, {**specs[2], "frame": "elsewhere"}, {"kind": "hole"}]
+    geometry = sf._geometry_for(record, tmp_path / f"donor.{record['format']}")
+    alone = [sf.check_fit(geometry, spec) for spec in mixed]
+    together = sf.check_fits(geometry, mixed)
+    assert [r["status"] for r in alone] == ["pass", "fail", "hold", "hold"], alone
+    assert together == alone
+    assert sf.check_fits(geometry, []) == []
+
+
+def test_a_batch_keeps_one_gauge_time_budget_per_gauge(tmp_path, monkeypatch):
+    step = tmp_path / "donor.step"
+    step.write_text("ISO-10303-21;")
+    seen = {}
+
+    def run(cmd, **kwargs):
+        seen["timeout"] = kwargs["timeout"]
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps([{"status": "pass"}] * 3), stderr="")
+
+    monkeypatch.setattr(sf.mesh2cad, "cad_python", lambda: "python")
+    monkeypatch.setattr(sf.subprocess, "run", run)
+    assert [r["status"] for r in sf.check_fits(step, [interface()] * 3, timeout_s=7)] == ["pass"] * 3
+    assert seen["timeout"] == 21

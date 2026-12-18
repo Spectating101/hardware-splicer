@@ -825,6 +825,23 @@ def _check_design_brief(args, project):
                      f"from the design", res, problems=open_rows, boundary=res["claim_boundary"])
 
 
+def _read_request(args, project):
+    from . import prompt_to_job, request_reader
+    text = str(args["request"])
+    reading = request_reader.read(text, model=str(args.get("model") or "neon"), account=str(args.get("account") or ""))
+    rec = request_reader.reconcile(prompt_to_job.scope_prompt(text), reading)
+    res = {"reading": reading, "reconciled": rec}
+    if not reading.get("ran"):
+        return _envelope(False, f"the request was not read: {reading.get('why')}", res, problems=[str(reading.get("why"))],
+                         boundary=reading["claim_boundary"])
+    open_rows = [f"{r['field']}: the pattern reader has {r['pattern']!r}, the model {r['model']!r}"
+                 + (f" (\"{r['quote']}\")" if r.get("quote") else "") for r in rec["open"]]
+    open_rows += [f"{u.get('field') or u['fact']['kind']}: {u['why']}" for u in rec["unreadable"]]
+    return _envelope(True, f"{len(reading['facts'])} fact(s) kept, {len(reading['dropped'])} dropped; "
+                     f"{len(rec['settled'])} field(s) settled, {len(rec['open'])} open", res, problems=open_rows,
+                     boundary=reading["claim_boundary"])
+
+
 def _component_board(args, project):
     from . import component_board_pipeline as cbp
     spec = args["design"]
@@ -2463,6 +2480,11 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "in the footprint, then pin coverage, read-back parity, ERC and how much of the board the parts cover.",
              _obj({"design": {"type": "object"}}, ["design"]), _lint_board_design,
              check_key=lambda a: f"board_lint:{(a.get('design') or {}).get('name')}"),
+    ToolSpec("hs_read_request", "Read a client's plain-language request twice: HS's patterns, and a model whose facts "
+             "(limits, setpoints, schedule, fault behaviours, devices the client owns) HS keeps only if their words and "
+             "figures are in the request. Fields both readers agree on are settled; the rest stay open with both values.",
+             _obj({"request": {"type": "string"}, "model": {"type": "string", "description": "Gemini web model (default neon)"},
+                   "account": {"type": "string"}}, ["request"]), _read_request),
     ToolSpec("hs_check_design_brief", "Check a component-level JSON design against the brief it was made from: every stated "
              "requirement, in the brief's own words, judged met, not met or not tellable from the design, with the parts cited. "
              "HS drops requirements whose words are not in the brief and parts that are not in the design.",

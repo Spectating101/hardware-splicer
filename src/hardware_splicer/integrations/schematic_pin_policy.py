@@ -148,6 +148,36 @@ def _pin_policy_entry(
     return entry if isinstance(entry, Mapping) else None
 
 
+def _adapted_policy_entry(
+    policy: Mapping[str, Any], build_id: Optional[str], netlist: CircuitNetlist, ref: str, module_id: str, pin_id: str
+) -> Optional[Mapping[str, Any]]:
+    """A recipe's entry for a design that is that recipe adapted to owned parts, or None.
+
+    The build name is still only a claim. The entry applies outside the exact recipe when it
+    carries ``adapted_when`` and the netlist proves each condition: the named pin of this
+    component sits on a net whose other pins are exactly the listed module pins. That is the
+    part of the recipe the entry's reason depends on, checked on the design itself.
+    """
+
+    if not build_id:
+        return None
+    entry = ((policy.get("build_pins") or {}).get(build_id) or {}).get(module_id, {}).get(pin_id)
+    conditions = entry.get("adapted_when") if isinstance(entry, Mapping) else None
+    if not isinstance(conditions, Mapping) or not conditions:
+        return None
+    module_of = {c.ref: str(c.module_id or "") for c in netlist.components}
+    for own_pin, expected in conditions.items():
+        nets = [net for net in netlist.nets if any(p.key() == f"{ref}.{own_pin}" for p in net.pins)]
+        if len(nets) != 1:
+            return None
+        others = sorted(
+            f"{module_of.get(p.component_ref, '')}.{p.pin}" for p in nets[0].pins if p.key() != f"{ref}.{own_pin}"
+        )
+        if others != sorted(str(x) for x in expected):
+            return None
+    return entry
+
+
 def plan_no_connects(
     netlist: CircuitNetlist,
     *,
@@ -160,7 +190,9 @@ def plan_no_connects(
     the module's own pin note says the pin is optional or internally not connected, the module is a microcontroller board and the
     pin is general-purpose I/O, or ``schematic_pin_policy.json`` lists the pin (per module or per
     build, citing the recipe note or datasheet). Per-build entries apply only when the netlist is
-    provably that catalog recipe (``catalog_recipe_for``). Unlisted pins stay open for KiCad.
+    provably that catalog recipe (``catalog_recipe_for``), or, for an entry that says which of
+    the recipe's connections it depends on (``adapted_when``), when the netlist proves those
+    connections on the component itself. Unlisted pins stay open for KiCad.
     """
 
     rules = policy if policy is not None else load_policy()
@@ -187,14 +219,21 @@ def plan_no_connects(
             pin_id = str(pin.get("id"))
             if f"{comp.ref}.{pin_id}" in referenced:
                 continue
-            entry = _pin_policy_entry(rules, recipe_key, module_id, pin_id)
+            notes_key = recipe_key
+            entry = None
+            if recipe_key is None:
+                entry = _adapted_policy_entry(rules, build_id, netlist, comp.ref, module_id, pin_id)
+                if entry is not None:
+                    notes_key = build_id
+            if entry is None:
+                entry = _pin_policy_entry(rules, recipe_key, module_id, pin_id)
             if entry is not None:
                 needs = {str(x) for x in entry.get("requires_connected") or []}
                 if needs and not needs <= connected_here:
                     continue
                 note_needed = str(entry.get("requires_recipe_note") or "")
                 if note_needed and (
-                    recipe_key is None or note_needed.lower() not in _recipe_notes(recipe_key).lower()
+                    notes_key is None or note_needed.lower() not in _recipe_notes(notes_key).lower()
                 ):
                     continue
                 plans.append(

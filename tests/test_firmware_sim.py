@@ -355,3 +355,60 @@ def test_power_cuts_must_fall_inside_the_run():
         pytest.skip("needs the harness")
     out = firmware_sim.simulate({"sketch": "x.ino", "fqbn": "arduino:avr:uno", "seconds": 1, "pins": {}, "power_cuts": [2]})
     assert "power_cuts" in out["problems"][0]
+
+
+RTC_PROBE = r"""#include <Wire.h>
+static uint8_t b2d(uint8_t v) { return (v >> 4) * 10 + (v & 15); }
+void show() {
+  Wire.beginTransmission(0x68); Wire.write(0); Wire.endTransmission(false);
+  Wire.requestFrom(0x68, 7);
+  uint8_t s = b2d(Wire.read()), m = b2d(Wire.read()), h = b2d(Wire.read() & 0x3f);
+  uint8_t dow = Wire.read(), d = b2d(Wire.read()), mo = b2d(Wire.read() & 0x1f), y = b2d(Wire.read());
+  char buf[40]; sprintf(buf, "T 20%02d-%02d-%02d %02d:%02d:%02d dow%d", y, mo, d, h, m, s, dow); Serial.println(buf);
+}
+void setup() {
+  Serial.begin(115200); Wire.begin();
+  Wire.beginTransmission(0x68); Serial.print("ack "); Serial.println(Wire.endTransmission());
+  show(); delay(2500); show();
+  Wire.beginTransmission(0x68); Wire.write(1); Wire.write(0x30); Wire.write(0x07); Wire.endTransmission();
+  delay(1000); show();
+}
+void loop() {}
+"""
+
+
+def _rtc_run(tmp_path, **extra):
+    d = tmp_path / "probe"
+    d.mkdir(exist_ok=True)
+    (d / "probe.ino").write_text(RTC_PROBE)
+    res = firmware_sim.simulate({"sketch": str(d / "probe.ino"), "fqbn": "arduino:avr:uno", "pins": {}, **extra})
+    assert res["ok"], res["problems"]
+    return [ln for ln in res["uart"].splitlines() if ln]
+
+
+@needs_tools
+def test_a_simulated_clock_reads_its_start_time_rolls_over_and_can_be_set(tmp_path):
+    lines = _rtc_run(tmp_path, seconds=5, rtc="2026-12-31T23:59:58")
+    if lines[0] != "ack 0":
+        pytest.skip("the installed step harness predates the DS3231 clock: rebuild it with build.sh")
+    # 31 Dec 2026 was a Thursday (DS3231 day 4 with Monday = 1); 2.5 s later it is New Year's Day, a Friday
+    assert lines[1:] == ["T 2026-12-31 23:59:58 dow4", "T 2027-01-01 00:00:00 dow5", "T 2027-01-01 07:30:01 dow5"]
+
+
+@needs_tools
+def test_a_simulated_clock_keeps_counting_through_a_power_cut_and_is_absent_unless_asked(tmp_path):
+    lines = _rtc_run(tmp_path, seconds=9, rtc="2028-02-29T05:59:30", power_cuts=[4.5])
+    if lines[0] != "ack 0":
+        pytest.skip("the installed step harness predates the DS3231 clock: rebuild it with build.sh")
+    assert lines[1] == "T 2028-02-29 05:59:30 dow2"
+    # after the cut the firmware starts over, but the clock still holds the 07:30 it was set to, plus the time since
+    assert lines.index("ack 0", 1) and lines[5] == "T 2028-02-29 07:30:33 dow2"
+    assert _rtc_run(tmp_path, seconds=1)[0] == "ack 2"   # no clock on the bus: the address is not acknowledged
+
+
+def test_a_clock_start_must_be_a_time_the_ds3231_can_hold():
+    if firmware_sim.harness_path() is None:
+        pytest.skip("needs the harness")
+    for bad in ("dawn", "1999-12-31T23:00:00"):
+        out = firmware_sim.simulate({"sketch": "x.ino", "fqbn": "arduino:avr:uno", "seconds": 1, "pins": {}, "rtc": bad})
+        assert "rtc" in out["problems"][0]
