@@ -1,0 +1,2729 @@
+{
+ "temple-incense-sorter": {
+  "seconds": 10,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "budget",
+     "quote": "Budget is around NT$9500.",
+     "what": "Budget of around NT$9500",
+     "value": 9500.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "power_source",
+     "quote": "It has to plug into our 110 V wall socket",
+     "what": "Powered from the wall socket",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "our 110 V wall socket",
+     "what": "Wall socket voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "shares a 15 amp breaker with the lights",
+     "what": "15 amp breaker, shared with the lights",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "size",
+     "quote": "Keep it under 45 cm long, 30 cm wide, and 28 cm tall",
+     "what": "Outer size limit (length, width, height)",
+     "value": [
+      45.0,
+      30.0,
+      28.0
+     ],
+     "unit": "cm"
+    },
+    {
+     "kind": "mass",
+     "quote": "no heavier than 6 kg because I carry it in after rain",
+     "what": "Maximum machine weight, as it is carried in after rain",
+     "value": 6.0,
+     "unit": "kg"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Each batch should be between 20 and 24 sticks",
+     "what": "Minimum sticks per batch",
+     "value": 20.0,
+     "unit": "sticks",
+     "role": "range_low"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Each batch should be between 20 and 24 sticks",
+     "what": "Maximum sticks per batch",
+     "value": 24.0,
+     "unit": "sticks",
+     "role": "range_high"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "I want it done in about 15 seconds without jamming",
+     "what": "Batch time of about 15 seconds, without jamming",
+     "value": 15.0,
+     "unit": "seconds",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "If the sticks bridge and nothing falls for 5 seconds",
+     "what": "No-fall time that counts as a jam",
+     "value": 5.0,
+     "unit": "seconds",
+     "role": "target"
+    },
+    {
+     "kind": "owned_device",
+     "quote": "I have an old cash drawer motor",
+     "what": "Old cash drawer motor, usable if it helps",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "a cracked barcode scanner in a drawer",
+     "what": "Cracked barcode scanner, usable if it helps",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "drops bundle incense sticks into paper sleeves",
+     "what": "Move incense sticks and drop them into paper sleeves",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "it should vibrate backward briefly",
+     "what": "Brief backward vibration to clear a jam",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "flash a red light",
+     "what": "Flashing red light on a jam",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "need a benchtop counter",
+     "what": "Count the sticks in each batch",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "nothing falls for 5 seconds",
+     "what": "Detect whether sticks are falling",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "If the sticks bridge and nothing falls for 5 seconds, it should vibrate backward briefly and flash a red light.",
+     "what": "On a stick bridge with no fall for 5 seconds, vibrate backward briefly and flash a red light",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "budget_ntd": {
+     "value": 9500.0,
+     "quote": "Budget is around NT$9500."
+    },
+    "power_source": {
+     "value": "mains",
+     "quote": "It has to plug into our 110 V wall socket"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "our 110 V wall socket"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "shares a 15 amp breaker with the lights"
+    },
+    "max_dims_mm": {
+     "value": [
+      450.0,
+      300.0,
+      280.0
+     ],
+     "quote": "Keep it under 45 cm long, 30 cm wide, and 28 cm tall"
+    },
+    "max_mass_g": {
+     "value": 6000.0,
+     "quote": "no heavier than 6 kg because I carry it in after rain"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "shares a 15 amp breaker with the lights"
+    }
+   },
+   "unreadable": []
+  },
+  "reconciled": {
+   "ran": true,
+   "fields": [
+    {
+     "field": "budget_ntd",
+     "status": "agree",
+     "pattern": 9500.0,
+     "model": 9500.0,
+     "quote": "Budget is around NT$9500."
+    },
+    {
+     "field": "max_dims_mm",
+     "status": "agree",
+     "pattern": [
+      450.0,
+      300.0,
+      280.0
+     ],
+     "model": [
+      450.0,
+      300.0,
+      280.0
+     ],
+     "quote": "Keep it under 45 cm long, 30 cm wide, and 28 cm tall"
+    },
+    {
+     "field": "max_mass_g",
+     "status": "agree",
+     "pattern": 6000.0,
+     "model": 6000.0,
+     "quote": "no heavier than 6 kg because I carry it in after rain"
+    },
+    {
+     "field": "mains_v",
+     "status": "agree",
+     "pattern": 110.0,
+     "model": 110.0,
+     "quote": "our 110 V wall socket"
+    },
+    {
+     "field": "max_load_w",
+     "status": "agree",
+     "pattern": 1650.0,
+     "model": 1650.0,
+     "quote": "shares a 15 amp breaker with the lights"
+    }
+   ],
+   "settled": [
+    "budget_ntd",
+    "max_dims_mm",
+    "max_mass_g",
+    "mains_v",
+    "max_load_w"
+   ],
+   "open": [],
+   "beyond_patterns": {
+    "schedule": [],
+    "setpoint": [
+     {
+      "kind": "setpoint",
+      "quote": "Each batch should be between 20 and 24 sticks",
+      "what": "Minimum sticks per batch",
+      "value": 20.0,
+      "unit": "sticks",
+      "role": "range_low"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "Each batch should be between 20 and 24 sticks",
+      "what": "Maximum sticks per batch",
+      "value": 24.0,
+      "unit": "sticks",
+      "role": "range_high"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "I want it done in about 15 seconds without jamming",
+      "what": "Batch time of about 15 seconds, without jamming",
+      "value": 15.0,
+      "unit": "seconds",
+      "role": "target"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "If the sticks bridge and nothing falls for 5 seconds",
+      "what": "No-fall time that counts as a jam",
+      "value": 5.0,
+      "unit": "seconds",
+      "role": "target"
+     }
+    ],
+    "owned_device": [
+     {
+      "kind": "owned_device",
+      "quote": "I have an old cash drawer motor",
+      "what": "Old cash drawer motor, usable if it helps",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "owned_device",
+      "quote": "a cracked barcode scanner in a drawer",
+      "what": "Cracked barcode scanner, usable if it helps",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "actuator": [
+     {
+      "kind": "actuator",
+      "quote": "drops bundle incense sticks into paper sleeves",
+      "what": "Move incense sticks and drop them into paper sleeves",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "actuator",
+      "quote": "it should vibrate backward briefly",
+      "what": "Brief backward vibration to clear a jam",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "actuator",
+      "quote": "flash a red light",
+      "what": "Flashing red light on a jam",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "sensor": [
+     {
+      "kind": "sensor",
+      "quote": "need a benchtop counter",
+      "what": "Count the sticks in each batch",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "sensor",
+      "quote": "nothing falls for 5 seconds",
+      "what": "Detect whether sticks are falling",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "fault": [
+     {
+      "kind": "fault",
+      "quote": "If the sticks bridge and nothing falls for 5 seconds, it should vibrate backward briefly and flash a red light.",
+      "what": "On a stick bridge with no fall for 5 seconds, vibrate backward briefly and flash a red light",
+      "value": null,
+      "unit": null
+     }
+    ]
+   },
+   "dropped": [],
+   "unreadable": []
+  }
+ },
+ "tea-leaf-moisture-tumbler": {
+  "seconds": 11,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "a small drum that tumbles roasted oolong leaves",
+     "what": "Drum turns to tumble the roasted oolong leaves",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "while blowing warm air",
+     "what": "Blow warm air over the leaves",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "We load about 1.5 台斤 per run",
+     "what": "Leaf load per run, about 1.5",
+     "value": 1.5,
+     "unit": "台斤",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "the air should sit between 40 and 45 C",
+     "what": "Lower bound of air temperature",
+     "value": 40.0,
+     "unit": "C",
+     "role": "range_low"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "the air should sit between 40 and 45 C",
+     "what": "Upper bound of air temperature",
+     "value": 45.0,
+     "unit": "C",
+     "role": "range_high"
+    },
+    {
+     "kind": "sensor",
+     "quote": "the air should sit between 40 and 45 C",
+     "what": "Measure the air temperature",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "for 35 minutes",
+     "what": "Run time at temperature per batch",
+     "value": 35.0,
+     "unit": "minutes",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "never passing 60 C",
+     "what": "Air temperature must never exceed this",
+     "value": 60.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "power_source",
+     "quote": "It runs off our 110 V wall outlet",
+     "what": "Powered from a wall outlet",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "our 110 V wall outlet",
+     "what": "Wall outlet voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "on a 20 amp shop circuit",
+     "what": "Shop circuit current limit",
+     "value": 20.0,
+     "unit": "A"
+    },
+    {
+     "kind": "ambient",
+     "quote": "the shed gets up to 38 C in summer",
+     "what": "Highest temperature in the shed",
+     "value": 38.0,
+     "unit": "C"
+    },
+    {
+     "kind": "size",
+     "quote": "Needs to fit inside 24 inches by 18 inches by 20 inches",
+     "what": "Outer size limit",
+     "value": [
+      24.0,
+      18.0,
+      20.0
+     ],
+     "unit": "inches"
+    },
+    {
+     "kind": "mass",
+     "quote": "under 12 pounds",
+     "what": "Machine weight limit",
+     "value": 12.0,
+     "unit": "pounds"
+    },
+    {
+     "kind": "budget",
+     "quote": "Spend no more than NT$14000",
+     "what": "Maximum spend",
+     "value": 14000.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "owned_device",
+     "quote": "I kept a dead hair dryer with a good heater coil",
+     "what": "Dead hair dryer with a working heater coil",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "If the drum stops turning",
+     "what": "Detect that the drum has stopped turning",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "If the drum stops turning, cut the heater immediately and sound a buzzer.",
+     "what": "On drum stop, cut the heater immediately and sound a buzzer",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "cut the heater immediately",
+     "what": "Heater that can be switched off",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "sound a buzzer",
+     "what": "Sound a buzzer",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "It runs off our 110 V wall outlet"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "our 110 V wall outlet"
+    },
+    "wall_limit_a": {
+     "value": 20.0,
+     "quote": "on a 20 amp shop circuit"
+    },
+    "ambient_c": {
+     "value": 38.0,
+     "quote": "the shed gets up to 38 C in summer"
+    },
+    "max_dims_mm": {
+     "value": [
+      609.6,
+      508.0,
+      457.2
+     ],
+     "quote": "Needs to fit inside 24 inches by 18 inches by 20 inches"
+    },
+    "max_mass_g": {
+     "value": 5443.2,
+     "quote": "under 12 pounds"
+    },
+    "budget_ntd": {
+     "value": 14000.0,
+     "quote": "Spend no more than NT$14000"
+    },
+    "wall_limit_w": {
+     "value": 2200.0,
+     "quote": "on a 20 amp shop circuit"
+    }
+   },
+   "unreadable": []
+  },
+  "reconciled": {
+   "ran": true,
+   "fields": [
+    {
+     "field": "budget_ntd",
+     "status": "agree",
+     "pattern": 14000.0,
+     "model": 14000.0,
+     "quote": "Spend no more than NT$14000"
+    },
+    {
+     "field": "max_dims_mm",
+     "status": "agree",
+     "pattern": [
+      609.6,
+      508.0,
+      457.2
+     ],
+     "model": [
+      609.6,
+      508.0,
+      457.2
+     ],
+     "quote": "Needs to fit inside 24 inches by 18 inches by 20 inches"
+    },
+    {
+     "field": "max_mass_g",
+     "status": "agree",
+     "pattern": 5443.2,
+     "model": 5443.2,
+     "quote": "under 12 pounds"
+    },
+    {
+     "field": "ambient_c",
+     "status": "agree",
+     "pattern": 38.0,
+     "model": 38.0,
+     "quote": "the shed gets up to 38 C in summer"
+    },
+    {
+     "field": "mains_v",
+     "status": "agree",
+     "pattern": 110.0,
+     "model": 110.0,
+     "quote": "our 110 V wall outlet"
+    },
+    {
+     "field": "max_load_w",
+     "status": "agree",
+     "pattern": 2200.0,
+     "model": 2200.0,
+     "quote": "on a 20 amp shop circuit"
+    }
+   ],
+   "settled": [
+    "budget_ntd",
+    "max_dims_mm",
+    "max_mass_g",
+    "ambient_c",
+    "mains_v",
+    "max_load_w"
+   ],
+   "open": [],
+   "beyond_patterns": {
+    "schedule": [],
+    "setpoint": [
+     {
+      "kind": "setpoint",
+      "quote": "We load about 1.5 台斤 per run",
+      "what": "Leaf load per run, about 1.5",
+      "value": 1.5,
+      "unit": "台斤",
+      "role": "target"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "the air should sit between 40 and 45 C",
+      "what": "Lower bound of air temperature",
+      "value": 40.0,
+      "unit": "C",
+      "role": "range_low"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "the air should sit between 40 and 45 C",
+      "what": "Upper bound of air temperature",
+      "value": 45.0,
+      "unit": "C",
+      "role": "range_high"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "for 35 minutes",
+      "what": "Run time at temperature per batch",
+      "value": 35.0,
+      "unit": "minutes",
+      "role": "target"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "never passing 60 C",
+      "what": "Air temperature must never exceed this",
+      "value": 60.0,
+      "unit": "C",
+      "role": "max"
+     }
+    ],
+    "owned_device": [
+     {
+      "kind": "owned_device",
+      "quote": "I kept a dead hair dryer with a good heater coil",
+      "what": "Dead hair dryer with a working heater coil",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "actuator": [
+     {
+      "kind": "actuator",
+      "quote": "a small drum that tumbles roasted oolong leaves",
+      "what": "Drum turns to tumble the roasted oolong leaves",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "actuator",
+      "quote": "while blowing warm air",
+      "what": "Blow warm air over the leaves",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "actuator",
+      "quote": "cut the heater immediately",
+      "what": "Heater that can be switched off",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "actuator",
+      "quote": "sound a buzzer",
+      "what": "Sound a buzzer",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "sensor": [
+     {
+      "kind": "sensor",
+      "quote": "the air should sit between 40 and 45 C",
+      "what": "Measure the air temperature",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "sensor",
+      "quote": "If the drum stops turning",
+      "what": "Detect that the drum has stopped turning",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "fault": [
+     {
+      "kind": "fault",
+      "quote": "If the drum stops turning, cut the heater immediately and sound a buzzer.",
+      "what": "On drum stop, cut the heater immediately and sound a buzzer",
+      "value": null,
+      "unit": null
+     }
+    ]
+   },
+   "dropped": [],
+   "unreadable": []
+  }
+ },
+ "laundry-detergent-refill-pump": {
+  "seconds": 8,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "pumps liquid detergent into customer jugs",
+     "what": "Pump liquid detergent into customer jugs",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "at about 250 mL per minute",
+     "what": "Pumping flow rate of about 250 mL per minute",
+     "value": 250.0,
+     "unit": "mL per minute",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "stops at 2 litres",
+     "what": "Dispensing stops at 2 litres",
+     "value": 2.0,
+     "unit": "litres",
+     "role": "target"
+    },
+    {
+     "kind": "power_source",
+     "quote": "It hooks to 110 V wall power",
+     "what": "Powered from the wall",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "110 V wall power",
+     "what": "Wall supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "with a 10 amp limit",
+     "what": "Current limit at the wall supply",
+     "value": 10.0,
+     "unit": "A"
+    },
+    {
+     "kind": "budget",
+     "quote": "I can spend around NT$6800",
+     "what": "Spending budget of around NT$6800",
+     "value": 6800.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "sensor",
+     "quote": "If the supply hose runs dry or bubbles keep passing",
+     "what": "Detect a dry supply hose or passing bubbles",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "bubbles keep passing for 4 seconds",
+     "what": "Duration of dry hose or bubbles that triggers shutdown",
+     "value": 4.0,
+     "unit": "seconds",
+     "role": "target"
+    },
+    {
+     "kind": "fault",
+     "quote": "If the supply hose runs dry or bubbles keep passing for 4 seconds, shut the pump and lock out the start button until I reset it.",
+     "what": "On dry hose or persistent bubbles, stop the pump and lock out the start button until the client resets it",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "It hooks to 110 V wall power"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "110 V wall power"
+    },
+    "wall_limit_a": {
+     "value": 10.0,
+     "quote": "with a 10 amp limit"
+    },
+    "budget_ntd": {
+     "value": 6800.0,
+     "quote": "I can spend around NT$6800"
+    },
+    "wall_limit_w": {
+     "value": 1100.0,
+     "quote": "with a 10 amp limit"
+    }
+   },
+   "unreadable": []
+  },
+  "reconciled": {
+   "ran": true,
+   "fields": [
+    {
+     "field": "budget_ntd",
+     "status": "agree",
+     "pattern": 6800.0,
+     "model": 6800.0,
+     "quote": "I can spend around NT$6800"
+    },
+    {
+     "field": "mains_v",
+     "status": "agree",
+     "pattern": 110.0,
+     "model": 110.0,
+     "quote": "110 V wall power"
+    },
+    {
+     "field": "max_load_w",
+     "status": "agree",
+     "pattern": 1100.0,
+     "model": 1100.0,
+     "quote": "with a 10 amp limit"
+    }
+   ],
+   "settled": [
+    "budget_ntd",
+    "mains_v",
+    "max_load_w"
+   ],
+   "open": [],
+   "beyond_patterns": {
+    "schedule": [],
+    "setpoint": [
+     {
+      "kind": "setpoint",
+      "quote": "at about 250 mL per minute",
+      "what": "Pumping flow rate of about 250 mL per minute",
+      "value": 250.0,
+      "unit": "mL per minute",
+      "role": "target"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "stops at 2 litres",
+      "what": "Dispensing stops at 2 litres",
+      "value": 2.0,
+      "unit": "litres",
+      "role": "target"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "bubbles keep passing for 4 seconds",
+      "what": "Duration of dry hose or bubbles that triggers shutdown",
+      "value": 4.0,
+      "unit": "seconds",
+      "role": "target"
+     }
+    ],
+    "owned_device": [],
+    "actuator": [
+     {
+      "kind": "actuator",
+      "quote": "pumps liquid detergent into customer jugs",
+      "what": "Pump liquid detergent into customer jugs",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "sensor": [
+     {
+      "kind": "sensor",
+      "quote": "If the supply hose runs dry or bubbles keep passing",
+      "what": "Detect a dry supply hose or passing bubbles",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "fault": [
+     {
+      "kind": "fault",
+      "quote": "If the supply hose runs dry or bubbles keep passing for 4 seconds, shut the pump and lock out the start button until I reset it.",
+      "what": "On dry hose or persistent bubbles, stop the pump and lock out the start button until the client resets it",
+      "value": null,
+      "unit": null
+     }
+    ]
+   },
+   "dropped": [],
+   "unreadable": []
+  }
+ },
+ "orchid-mist-cart-sprayer": {
+  "seconds": 8,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "budget",
+     "quote": "Budget is under NT$8200.",
+     "what": "Spending limit is under this amount",
+     "value": 8200.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "power_source",
+     "quote": "I need a battery rig",
+     "what": "Runs on battery power",
+     "value": "battery",
+     "unit": null
+    },
+    {
+     "kind": "runtime",
+     "quote": "It should run all night, about 10 hours, without charging.",
+     "what": "Runs about this long without charging",
+     "value": 10.0,
+     "unit": "hours"
+    },
+    {
+     "kind": "size",
+     "quote": "Keep it under 38 cm by 26 cm by 32 cm",
+     "what": "Outer size limit",
+     "value": [
+      38.0,
+      26.0,
+      32.0
+     ],
+     "unit": "cm"
+    },
+    {
+     "kind": "mass",
+     "quote": "under 7.5 kg",
+     "what": "Machine weight limit",
+     "value": 7.5,
+     "unit": "kg"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "sprays 400 mL every 20 minutes",
+     "what": "Spray volume per cycle",
+     "value": 400.0,
+     "unit": "mL",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "sprays 400 mL every 20 minutes",
+     "what": "Interval between sprays",
+     "value": 20.0,
+     "unit": "minutes",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "If the tank drops below 500 mL, stop pumping",
+     "what": "Minimum tank level for pumping",
+     "value": 500.0,
+     "unit": "mL",
+     "role": "min"
+    },
+    {
+     "kind": "owned_device",
+     "quote": "I still have my son's broken e-scooter with a dead controller but decent cells if usable.",
+     "what": "Broken e-scooter with a dead controller and cells that may be reusable",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "to mist seedlings with plain water",
+     "what": "Pump and mist plain water (diaphragm pump)",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "If the tank drops below 500 mL",
+     "what": "Detect the water level in the tank",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "If the tank drops below 500 mL, stop pumping so the diaphragm does not burn out.",
+     "what": "Stop the pump on low tank to protect the diaphragm",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "budget_ntd": {
+     "value": 8200.0,
+     "quote": "Budget is under NT$8200."
+    },
+    "power_source": {
+     "value": "battery",
+     "quote": "I need a battery rig"
+    },
+    "min_runtime_h": {
+     "value": 10.0,
+     "quote": "It should run all night, about 10 hours, without charging."
+    },
+    "max_dims_mm": {
+     "value": [
+      380.0,
+      320.0,
+      260.0
+     ],
+     "quote": "Keep it under 38 cm by 26 cm by 32 cm"
+    },
+    "max_mass_g": {
+     "value": 7500.0,
+     "quote": "under 7.5 kg"
+    }
+   },
+   "unreadable": []
+  },
+  "reconciled": {
+   "ran": true,
+   "fields": [
+    {
+     "field": "budget_ntd",
+     "status": "agree",
+     "pattern": 8200.0,
+     "model": 8200.0,
+     "quote": "Budget is under NT$8200."
+    },
+    {
+     "field": "max_dims_mm",
+     "status": "agree",
+     "pattern": [
+      380.0,
+      320.0,
+      260.0
+     ],
+     "model": [
+      380.0,
+      320.0,
+      260.0
+     ],
+     "quote": "Keep it under 38 cm by 26 cm by 32 cm"
+    },
+    {
+     "field": "max_mass_g",
+     "status": "agree",
+     "pattern": 7500.0,
+     "model": 7500.0,
+     "quote": "under 7.5 kg"
+    },
+    {
+     "field": "min_runtime_h",
+     "status": "agree",
+     "pattern": 10.0,
+     "model": 10.0,
+     "quote": "It should run all night, about 10 hours, without charging."
+    }
+   ],
+   "settled": [
+    "budget_ntd",
+    "max_dims_mm",
+    "max_mass_g",
+    "min_runtime_h"
+   ],
+   "open": [],
+   "beyond_patterns": {
+    "schedule": [],
+    "setpoint": [
+     {
+      "kind": "setpoint",
+      "quote": "sprays 400 mL every 20 minutes",
+      "what": "Spray volume per cycle",
+      "value": 400.0,
+      "unit": "mL",
+      "role": "target"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "sprays 400 mL every 20 minutes",
+      "what": "Interval between sprays",
+      "value": 20.0,
+      "unit": "minutes",
+      "role": "target"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "If the tank drops below 500 mL, stop pumping",
+      "what": "Minimum tank level for pumping",
+      "value": 500.0,
+      "unit": "mL",
+      "role": "min"
+     }
+    ],
+    "owned_device": [
+     {
+      "kind": "owned_device",
+      "quote": "I still have my son's broken e-scooter with a dead controller but decent cells if usable.",
+      "what": "Broken e-scooter with a dead controller and cells that may be reusable",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "actuator": [
+     {
+      "kind": "actuator",
+      "quote": "to mist seedlings with plain water",
+      "what": "Pump and mist plain water (diaphragm pump)",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "sensor": [
+     {
+      "kind": "sensor",
+      "quote": "If the tank drops below 500 mL",
+      "what": "Detect the water level in the tank",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "fault": [
+     {
+      "kind": "fault",
+      "quote": "If the tank drops below 500 mL, stop pumping so the diaphragm does not burn out.",
+      "what": "Stop the pump on low tank to protect the diaphragm",
+      "value": null,
+      "unit": null
+     }
+    ]
+   },
+   "dropped": [],
+   "unreadable": []
+  }
+ },
+ "pet-grooming-dryer-arm": {
+  "seconds": 8,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "a clip-on arm that sweeps a warm blower across a drying crate",
+     "what": "clip-on arm that sweeps across the drying crate",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "sweeps a warm blower across a drying crate",
+     "what": "blower that delivers warm air",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "for 12 minutes per dog",
+     "what": "drying cycle duration per dog",
+     "value": 12.0,
+     "unit": "minutes",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "keeping air below 42 C",
+     "what": "air temperature must stay below this limit",
+     "value": 42.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "sensor",
+     "quote": "keeping air below 42 C",
+     "what": "air temperature",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "Battery powered is best so cords do not tangle",
+     "what": "battery power preferred to avoid tangling cords",
+     "value": "battery",
+     "unit": null
+    },
+    {
+     "kind": "runtime",
+     "quote": "needing at least 6 hours of runtime between charges",
+     "what": "minimum runtime between charges",
+     "value": 6.0,
+     "unit": "hours"
+    },
+    {
+     "kind": "size",
+     "quote": "Outer box around 300 mm by 220 mm by 180 mm",
+     "what": "approximate outer box size",
+     "value": [
+      300.0,
+      220.0,
+      180.0
+     ],
+     "unit": "mm"
+    },
+    {
+     "kind": "mass",
+     "quote": "max 3.2 kg",
+     "what": "maximum machine weight",
+     "value": 3.2,
+     "unit": "kg"
+    },
+    {
+     "kind": "budget",
+     "quote": "I can spend no more than NT$7500",
+     "what": "maximum spend",
+     "value": 7500.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "sensor",
+     "quote": "If the crate door opens mid-cycle",
+     "what": "crate door opening",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "If the crate door opens mid-cycle, cut airflow and pause the timer.",
+     "what": "on door opening mid-cycle, stop airflow and pause the timer",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "battery",
+     "quote": "Battery powered is best so cords do not tangle"
+    },
+    "min_runtime_h": {
+     "value": 6.0,
+     "quote": "needing at least 6 hours of runtime between charges"
+    },
+    "max_dims_mm": {
+     "value": [
+      300.0,
+      220.0,
+      180.0
+     ],
+     "quote": "Outer box around 300 mm by 220 mm by 180 mm"
+    },
+    "max_mass_g": {
+     "value": 3200.0,
+     "quote": "max 3.2 kg"
+    },
+    "budget_ntd": {
+     "value": 7500.0,
+     "quote": "I can spend no more than NT$7500"
+    }
+   },
+   "unreadable": []
+  },
+  "reconciled": {
+   "ran": true,
+   "fields": [
+    {
+     "field": "budget_ntd",
+     "status": "agree",
+     "pattern": 7500.0,
+     "model": 7500.0,
+     "quote": "I can spend no more than NT$7500"
+    },
+    {
+     "field": "max_dims_mm",
+     "status": "agree",
+     "pattern": [
+      300.0,
+      220.0,
+      180.0
+     ],
+     "model": [
+      300.0,
+      220.0,
+      180.0
+     ],
+     "quote": "Outer box around 300 mm by 220 mm by 180 mm"
+    },
+    {
+     "field": "max_mass_g",
+     "status": "agree",
+     "pattern": 3200.0,
+     "model": 3200.0,
+     "quote": "max 3.2 kg"
+    },
+    {
+     "field": "min_runtime_h",
+     "status": "agree",
+     "pattern": 6.0,
+     "model": 6.0,
+     "quote": "needing at least 6 hours of runtime between charges"
+    }
+   ],
+   "settled": [
+    "budget_ntd",
+    "max_dims_mm",
+    "max_mass_g",
+    "min_runtime_h"
+   ],
+   "open": [],
+   "beyond_patterns": {
+    "schedule": [],
+    "setpoint": [
+     {
+      "kind": "setpoint",
+      "quote": "for 12 minutes per dog",
+      "what": "drying cycle duration per dog",
+      "value": 12.0,
+      "unit": "minutes",
+      "role": "target"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "keeping air below 42 C",
+      "what": "air temperature must stay below this limit",
+      "value": 42.0,
+      "unit": "C",
+      "role": "max"
+     }
+    ],
+    "owned_device": [],
+    "actuator": [
+     {
+      "kind": "actuator",
+      "quote": "a clip-on arm that sweeps a warm blower across a drying crate",
+      "what": "clip-on arm that sweeps across the drying crate",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "actuator",
+      "quote": "sweeps a warm blower across a drying crate",
+      "what": "blower that delivers warm air",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "sensor": [
+     {
+      "kind": "sensor",
+      "quote": "keeping air below 42 C",
+      "what": "air temperature",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "sensor",
+      "quote": "If the crate door opens mid-cycle",
+      "what": "crate door opening",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "fault": [
+     {
+      "kind": "fault",
+      "quote": "If the crate door opens mid-cycle, cut airflow and pause the timer.",
+      "what": "on door opening mid-cycle, stop airflow and pause the timer",
+      "value": null,
+      "unit": null
+     }
+    ]
+   },
+   "dropped": [],
+   "unreadable": []
+  }
+ },
+ "workshop-screw-tray-indexer": {
+  "seconds": 9,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "battery bench indexer",
+     "what": "Machine is battery powered",
+     "value": "battery",
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "rotates a 12-pocket tray one step every 45 seconds",
+     "what": "Rotate the tray in steps",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "12-pocket tray",
+     "what": "Tray has 12 pockets",
+     "value": 12.0,
+     "unit": "pocket",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "one step every 45 seconds",
+     "what": "Interval between index steps",
+     "value": 45.0,
+     "unit": "seconds",
+     "role": "target"
+    },
+    {
+     "kind": "runtime",
+     "quote": "Should last 16 hours without charging",
+     "what": "Run time without charging",
+     "value": 16.0,
+     "unit": "hours"
+    },
+    {
+     "kind": "mass",
+     "quote": "under 4.5 kg",
+     "what": "Machine weight limit",
+     "value": 4.5,
+     "unit": "kg"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "no size limit as long as it sits on a 40 cm shelf",
+     "what": "Must fit on a 40 cm shelf; no other size limit",
+     "value": 40.0,
+     "unit": "cm",
+     "role": "max"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget around US$260",
+     "what": "Approximate spending budget",
+     "value": 260.0,
+     "unit": "US$"
+    },
+    {
+     "kind": "owned_device",
+     "quote": "I have an old microwave turntable motor sitting in a box",
+     "what": "Client has a spare microwave turntable motor",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "If the tray skips a notch",
+     "what": "Detect a skipped notch",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "misses the home mark",
+     "what": "Detect a missed home mark",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "beep three times",
+     "what": "Sound a beeper",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "If the tray skips a notch or misses the home mark, stop indexing and beep three times.",
+     "what": "On a skipped notch or missed home mark, stop indexing and beep three times",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "setpoint",
+      "quote": "beep three times",
+      "what": "Number of fault beeps",
+      "value": 3,
+      "unit": "times",
+      "role": "target"
+     },
+     "why": "a figure is not in the quoted words (figures must be copied, not converted)"
+    }
+   ],
+   "constraints": {
+    "power_source": {
+     "value": "battery",
+     "quote": "battery bench indexer"
+    },
+    "min_runtime_h": {
+     "value": 16.0,
+     "quote": "Should last 16 hours without charging"
+    },
+    "max_mass_g": {
+     "value": 4500.0,
+     "quote": "under 4.5 kg"
+    },
+    "budget_usd": {
+     "value": 260.0,
+     "quote": "Budget around US$260"
+    }
+   },
+   "unreadable": []
+  },
+  "reconciled": {
+   "ran": true,
+   "fields": [
+    {
+     "field": "budget_usd",
+     "status": "agree",
+     "pattern": 260.0,
+     "model": 260.0,
+     "quote": "Budget around US$260"
+    },
+    {
+     "field": "max_mass_g",
+     "status": "agree",
+     "pattern": 4500.0,
+     "model": 4500.0,
+     "quote": "under 4.5 kg"
+    },
+    {
+     "field": "min_runtime_h",
+     "status": "agree",
+     "pattern": 16.0,
+     "model": 16.0,
+     "quote": "Should last 16 hours without charging"
+    }
+   ],
+   "settled": [
+    "budget_usd",
+    "max_mass_g",
+    "min_runtime_h"
+   ],
+   "open": [],
+   "beyond_patterns": {
+    "schedule": [],
+    "setpoint": [
+     {
+      "kind": "setpoint",
+      "quote": "12-pocket tray",
+      "what": "Tray has 12 pockets",
+      "value": 12.0,
+      "unit": "pocket",
+      "role": "target"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "one step every 45 seconds",
+      "what": "Interval between index steps",
+      "value": 45.0,
+      "unit": "seconds",
+      "role": "target"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "no size limit as long as it sits on a 40 cm shelf",
+      "what": "Must fit on a 40 cm shelf; no other size limit",
+      "value": 40.0,
+      "unit": "cm",
+      "role": "max"
+     }
+    ],
+    "owned_device": [
+     {
+      "kind": "owned_device",
+      "quote": "I have an old microwave turntable motor sitting in a box",
+      "what": "Client has a spare microwave turntable motor",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "actuator": [
+     {
+      "kind": "actuator",
+      "quote": "rotates a 12-pocket tray one step every 45 seconds",
+      "what": "Rotate the tray in steps",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "actuator",
+      "quote": "beep three times",
+      "what": "Sound a beeper",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "sensor": [
+     {
+      "kind": "sensor",
+      "quote": "If the tray skips a notch",
+      "what": "Detect a skipped notch",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "sensor",
+      "quote": "misses the home mark",
+      "what": "Detect a missed home mark",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "fault": [
+     {
+      "kind": "fault",
+      "quote": "If the tray skips a notch or misses the home mark, stop indexing and beep three times.",
+      "what": "On a skipped notch or missed home mark, stop indexing and beep three times",
+      "value": null,
+      "unit": null
+     }
+    ]
+   },
+   "dropped": [
+    {
+     "row": {
+      "kind": "setpoint",
+      "quote": "beep three times",
+      "what": "Number of fault beeps",
+      "value": 3,
+      "unit": "times",
+      "role": "target"
+     },
+     "why": "a figure is not in the quoted words (figures must be copied, not converted)"
+    }
+   ],
+   "unreadable": []
+  }
+ },
+ "shrimp-pond-paddle-skimmer": {
+  "seconds": 7,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "solar-powered surface skimmer",
+     "what": "Machine is powered by solar",
+     "value": "solar",
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "surface skimmer that sweeps foam into a basket",
+     "what": "Sweep surface foam into a basket",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "schedule",
+     "quote": "at 07:00, 13:00, and 18:30",
+     "what": "Times of day it skims",
+     "value": [
+      "07:00",
+      "13:00",
+      "18:30"
+     ],
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "for 20 minutes each time",
+     "what": "Duration of each skimming run",
+     "value": 20.0,
+     "unit": "minutes",
+     "role": "target"
+    },
+    {
+     "kind": "runtime",
+     "quote": "It needs to keep going for 3 days without sun",
+     "what": "Must run without sun",
+     "value": 3.0,
+     "unit": "days"
+    },
+    {
+     "kind": "size",
+     "quote": "the whole float unit must stay under 70 cm by 50 cm by 35 cm",
+     "what": "Maximum outer size of the float unit",
+     "value": [
+      70.0,
+      50.0,
+      35.0
+     ],
+     "unit": "cm"
+    },
+    {
+     "kind": "mass",
+     "quote": "under 11 kg",
+     "what": "Maximum weight of the float unit",
+     "value": 11.0,
+     "unit": "kg"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget is under NT$16500",
+     "what": "Spending limit",
+     "value": 16500.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "owned_device",
+     "quote": "I kept a dead solar garden lamp panel",
+     "what": "Client has a dead solar garden lamp panel",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "a small bilge pump",
+     "what": "Client has a small bilge pump",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "If the skimmer gets stuck against a post and current spikes",
+     "what": "Detect a current spike when the skimmer is stuck",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "If the skimmer gets stuck against a post and current spikes, reverse for 3 seconds then shut down.",
+     "what": "On a stuck current spike, reverse and then shut down",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "reverse for 3 seconds",
+     "what": "Reverse duration after getting stuck",
+     "value": 3.0,
+     "unit": "seconds",
+     "role": "target"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "solar",
+     "quote": "solar-powered surface skimmer"
+    },
+    "min_runtime_h": {
+     "value": 72.0,
+     "quote": "It needs to keep going for 3 days without sun"
+    },
+    "max_dims_mm": {
+     "value": [
+      700.0,
+      500.0,
+      350.0
+     ],
+     "quote": "the whole float unit must stay under 70 cm by 50 cm by 35 cm"
+    },
+    "max_mass_g": {
+     "value": 11000.0,
+     "quote": "under 11 kg"
+    },
+    "budget_ntd": {
+     "value": 16500.0,
+     "quote": "Budget is under NT$16500"
+    }
+   },
+   "unreadable": []
+  },
+  "reconciled": {
+   "ran": true,
+   "fields": [
+    {
+     "field": "budget_ntd",
+     "status": "agree",
+     "pattern": 16500.0,
+     "model": 16500.0,
+     "quote": "Budget is under NT$16500"
+    },
+    {
+     "field": "max_dims_mm",
+     "status": "agree",
+     "pattern": [
+      700.0,
+      500.0,
+      350.0
+     ],
+     "model": [
+      700.0,
+      500.0,
+      350.0
+     ],
+     "quote": "the whole float unit must stay under 70 cm by 50 cm by 35 cm"
+    },
+    {
+     "field": "max_mass_g",
+     "status": "agree",
+     "pattern": 11000.0,
+     "model": 11000.0,
+     "quote": "under 11 kg"
+    },
+    {
+     "field": "min_runtime_h",
+     "status": "agree",
+     "pattern": 72.0,
+     "model": 72.0,
+     "quote": "It needs to keep going for 3 days without sun"
+    }
+   ],
+   "settled": [
+    "budget_ntd",
+    "max_dims_mm",
+    "max_mass_g",
+    "min_runtime_h"
+   ],
+   "open": [],
+   "beyond_patterns": {
+    "schedule": [
+     {
+      "kind": "schedule",
+      "quote": "at 07:00, 13:00, and 18:30",
+      "what": "Times of day it skims",
+      "value": [
+       "07:00",
+       "13:00",
+       "18:30"
+      ],
+      "unit": null
+     }
+    ],
+    "setpoint": [
+     {
+      "kind": "setpoint",
+      "quote": "for 20 minutes each time",
+      "what": "Duration of each skimming run",
+      "value": 20.0,
+      "unit": "minutes",
+      "role": "target"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "reverse for 3 seconds",
+      "what": "Reverse duration after getting stuck",
+      "value": 3.0,
+      "unit": "seconds",
+      "role": "target"
+     }
+    ],
+    "owned_device": [
+     {
+      "kind": "owned_device",
+      "quote": "I kept a dead solar garden lamp panel",
+      "what": "Client has a dead solar garden lamp panel",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "owned_device",
+      "quote": "a small bilge pump",
+      "what": "Client has a small bilge pump",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "actuator": [
+     {
+      "kind": "actuator",
+      "quote": "surface skimmer that sweeps foam into a basket",
+      "what": "Sweep surface foam into a basket",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "sensor": [
+     {
+      "kind": "sensor",
+      "quote": "If the skimmer gets stuck against a post and current spikes",
+      "what": "Detect a current spike when the skimmer is stuck",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "fault": [
+     {
+      "kind": "fault",
+      "quote": "If the skimmer gets stuck against a post and current spikes, reverse for 3 seconds then shut down.",
+      "what": "On a stuck current spike, reverse and then shut down",
+      "value": null,
+      "unit": null
+     }
+    ]
+   },
+   "dropped": [],
+   "unreadable": []
+  }
+ },
+ "orchard-bird-scarer-clapper": {
+  "seconds": 9,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "I want a solar clapper",
+     "what": "Machine is solar powered",
+     "value": "solar",
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "a solar clapper that taps a tin plate",
+     "what": "Hammer taps a tin plate",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "taps a tin plate every 90 seconds",
+     "what": "Interval between taps",
+     "value": 90.0,
+     "unit": "seconds",
+     "role": "target"
+    },
+    {
+     "kind": "schedule",
+     "quote": "between 05:30 and 10:30",
+     "what": "Operates during this morning window",
+     "value": [
+      "05:30",
+      "10:30"
+     ],
+     "unit": null
+    },
+    {
+     "kind": "runtime",
+     "quote": "Must survive 2 days without sun",
+     "what": "Runs without sun for this long",
+     "value": 2.0,
+     "unit": "days"
+    },
+    {
+     "kind": "size",
+     "quote": "max 250 mm by 200 mm by 150 mm",
+     "what": "Maximum outer size",
+     "value": [
+      250.0,
+      200.0,
+      150.0
+     ],
+     "unit": "mm"
+    },
+    {
+     "kind": "mass",
+     "quote": "under 2.4 kg",
+     "what": "Machine weight limit",
+     "value": 2.4,
+     "unit": "kg"
+    },
+    {
+     "kind": "ambient",
+     "quote": "ambient heat up to 45 C",
+     "what": "Highest ambient temperature",
+     "value": 45.0,
+     "unit": "C"
+    },
+    {
+     "kind": "budget",
+     "quote": "Spend no more than NT$5200",
+     "what": "Maximum spend",
+     "value": 5200.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "sensor",
+     "quote": "If battery voltage drops too low to finish a strike",
+     "what": "Detect battery voltage too low to complete a strike",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "If battery voltage drops too low to finish a strike, hold the hammer back and blink once per minute",
+     "what": "On low battery, hold the hammer back and blink",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "blink once per minute",
+     "what": "Blinking light for low battery",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "setpoint",
+      "quote": "blink once per minute",
+      "what": "Blink rate during low battery",
+      "value": 1,
+      "unit": "per minute",
+      "role": "target"
+     },
+     "why": "a figure is not in the quoted words (figures must be copied, not converted)"
+    }
+   ],
+   "constraints": {
+    "power_source": {
+     "value": "solar",
+     "quote": "I want a solar clapper"
+    },
+    "min_runtime_h": {
+     "value": 48.0,
+     "quote": "Must survive 2 days without sun"
+    },
+    "max_dims_mm": {
+     "value": [
+      250.0,
+      200.0,
+      150.0
+     ],
+     "quote": "max 250 mm by 200 mm by 150 mm"
+    },
+    "max_mass_g": {
+     "value": 2400.0,
+     "quote": "under 2.4 kg"
+    },
+    "ambient_c": {
+     "value": 45.0,
+     "quote": "ambient heat up to 45 C"
+    },
+    "budget_ntd": {
+     "value": 5200.0,
+     "quote": "Spend no more than NT$5200"
+    }
+   },
+   "unreadable": []
+  },
+  "reconciled": {
+   "ran": true,
+   "fields": [
+    {
+     "field": "budget_ntd",
+     "status": "agree",
+     "pattern": 5200.0,
+     "model": 5200.0,
+     "quote": "Spend no more than NT$5200"
+    },
+    {
+     "field": "max_dims_mm",
+     "status": "agree",
+     "pattern": [
+      250.0,
+      200.0,
+      150.0
+     ],
+     "model": [
+      250.0,
+      200.0,
+      150.0
+     ],
+     "quote": "max 250 mm by 200 mm by 150 mm"
+    },
+    {
+     "field": "max_mass_g",
+     "status": "agree",
+     "pattern": 2400.0,
+     "model": 2400.0,
+     "quote": "under 2.4 kg"
+    },
+    {
+     "field": "ambient_c",
+     "status": "agree",
+     "pattern": 45.0,
+     "model": 45.0,
+     "quote": "ambient heat up to 45 C"
+    },
+    {
+     "field": "min_runtime_h",
+     "status": "agree",
+     "pattern": 48.0,
+     "model": 48.0,
+     "quote": "Must survive 2 days without sun"
+    }
+   ],
+   "settled": [
+    "budget_ntd",
+    "max_dims_mm",
+    "max_mass_g",
+    "ambient_c",
+    "min_runtime_h"
+   ],
+   "open": [],
+   "beyond_patterns": {
+    "schedule": [
+     {
+      "kind": "schedule",
+      "quote": "between 05:30 and 10:30",
+      "what": "Operates during this morning window",
+      "value": [
+       "05:30",
+       "10:30"
+      ],
+      "unit": null
+     }
+    ],
+    "setpoint": [
+     {
+      "kind": "setpoint",
+      "quote": "taps a tin plate every 90 seconds",
+      "what": "Interval between taps",
+      "value": 90.0,
+      "unit": "seconds",
+      "role": "target"
+     }
+    ],
+    "owned_device": [],
+    "actuator": [
+     {
+      "kind": "actuator",
+      "quote": "a solar clapper that taps a tin plate",
+      "what": "Hammer taps a tin plate",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "actuator",
+      "quote": "blink once per minute",
+      "what": "Blinking light for low battery",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "sensor": [
+     {
+      "kind": "sensor",
+      "quote": "If battery voltage drops too low to finish a strike",
+      "what": "Detect battery voltage too low to complete a strike",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "fault": [
+     {
+      "kind": "fault",
+      "quote": "If battery voltage drops too low to finish a strike, hold the hammer back and blink once per minute",
+      "what": "On low battery, hold the hammer back and blink",
+      "value": null,
+      "unit": null
+     }
+    ]
+   },
+   "dropped": [
+    {
+     "row": {
+      "kind": "setpoint",
+      "quote": "blink once per minute",
+      "what": "Blink rate during low battery",
+      "value": 1,
+      "unit": "per minute",
+      "role": "target"
+     },
+     "why": "a figure is not in the quoted words (figures must be copied, not converted)"
+    }
+   ],
+   "unreadable": []
+  }
+ },
+ "delivery-van-cooler-vent": {
+  "seconds": 9,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "need a louver vent that opens",
+     "what": "Louver vent to be opened",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "opens when the cargo box hits 26 C",
+     "what": "Louver opens and fan runs at this cargo box temperature",
+     "value": 26.0,
+     "unit": "C",
+     "role": "range_high"
+    },
+    {
+     "kind": "sensor",
+     "quote": "when the cargo box hits 26 C",
+     "what": "Cargo box temperature",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "pushes air with a fan",
+     "what": "Fan to push air",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "until it drops to 20 C",
+     "what": "Fan runs until cargo box cools to this temperature",
+     "value": 20.0,
+     "unit": "C",
+     "role": "range_low"
+    },
+    {
+     "kind": "power_source",
+     "quote": "It wires straight to the van's 24 V accessory line",
+     "what": "Powered from the van",
+     "value": "vehicle",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "the van's 24 V accessory line",
+     "what": "Van accessory line voltage",
+     "value": 24.0,
+     "unit": "V"
+    },
+    {
+     "kind": "size",
+     "quote": "fits in a 14 inch by 14 inch by 6 inch cutout",
+     "what": "Must fit in the cutout",
+     "value": [
+      14.0,
+      14.0,
+      6.0
+     ],
+     "unit": "inch"
+    },
+    {
+     "kind": "mass",
+     "quote": "weighs under 4 kg",
+     "what": "Machine weight limit",
+     "value": 4.0,
+     "unit": "kg"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget around NT$7900",
+     "what": "Approximate budget",
+     "value": 7900.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "owned_device",
+     "quote": "I have an old car power-window motor lying around",
+     "what": "Spare car power-window motor",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "If the louver fails to open within 3 seconds",
+     "what": "Detect whether the louver has opened",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "If the louver fails to open within 3 seconds",
+     "what": "Time allowed for the louver to open",
+     "value": 3.0,
+     "unit": "seconds",
+     "role": "max"
+    },
+    {
+     "kind": "fault",
+     "quote": "If the louver fails to open within 3 seconds, keep the fan off so it does not build backpressure.",
+     "what": "If the louver does not open in time, keep the fan off to avoid backpressure",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "vehicle",
+     "quote": "It wires straight to the van's 24 V accessory line"
+    },
+    "supply_v": {
+     "value": 24.0,
+     "quote": "the van's 24 V accessory line"
+    },
+    "max_dims_mm": {
+     "value": [
+      355.6,
+      355.6,
+      152.4
+     ],
+     "quote": "fits in a 14 inch by 14 inch by 6 inch cutout"
+    },
+    "max_mass_g": {
+     "value": 4000.0,
+     "quote": "weighs under 4 kg"
+    },
+    "budget_ntd": {
+     "value": 7900.0,
+     "quote": "Budget around NT$7900"
+    }
+   },
+   "unreadable": []
+  },
+  "reconciled": {
+   "ran": true,
+   "fields": [
+    {
+     "field": "budget_ntd",
+     "status": "agree",
+     "pattern": 7900.0,
+     "model": 7900.0,
+     "quote": "Budget around NT$7900"
+    },
+    {
+     "field": "max_dims_mm",
+     "status": "agree",
+     "pattern": [
+      355.6,
+      355.6,
+      152.4
+     ],
+     "model": [
+      355.6,
+      355.6,
+      152.4
+     ],
+     "quote": "fits in a 14 inch by 14 inch by 6 inch cutout"
+    },
+    {
+     "field": "max_mass_g",
+     "status": "agree",
+     "pattern": 4000.0,
+     "model": 4000.0,
+     "quote": "weighs under 4 kg"
+    },
+    {
+     "field": "rail_v",
+     "status": "agree",
+     "pattern": 24.0,
+     "model": 24.0,
+     "quote": "the van's 24 V accessory line"
+    }
+   ],
+   "settled": [
+    "budget_ntd",
+    "max_dims_mm",
+    "max_mass_g",
+    "rail_v"
+   ],
+   "open": [],
+   "beyond_patterns": {
+    "schedule": [],
+    "setpoint": [
+     {
+      "kind": "setpoint",
+      "quote": "opens when the cargo box hits 26 C",
+      "what": "Louver opens and fan runs at this cargo box temperature",
+      "value": 26.0,
+      "unit": "C",
+      "role": "range_high"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "until it drops to 20 C",
+      "what": "Fan runs until cargo box cools to this temperature",
+      "value": 20.0,
+      "unit": "C",
+      "role": "range_low"
+     },
+     {
+      "kind": "setpoint",
+      "quote": "If the louver fails to open within 3 seconds",
+      "what": "Time allowed for the louver to open",
+      "value": 3.0,
+      "unit": "seconds",
+      "role": "max"
+     }
+    ],
+    "owned_device": [
+     {
+      "kind": "owned_device",
+      "quote": "I have an old car power-window motor lying around",
+      "what": "Spare car power-window motor",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "actuator": [
+     {
+      "kind": "actuator",
+      "quote": "need a louver vent that opens",
+      "what": "Louver vent to be opened",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "actuator",
+      "quote": "pushes air with a fan",
+      "what": "Fan to push air",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "sensor": [
+     {
+      "kind": "sensor",
+      "quote": "when the cargo box hits 26 C",
+      "what": "Cargo box temperature",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "sensor",
+      "quote": "If the louver fails to open within 3 seconds",
+      "what": "Detect whether the louver has opened",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "fault": [
+     {
+      "kind": "fault",
+      "quote": "If the louver fails to open within 3 seconds, keep the fan off so it does not build backpressure.",
+      "what": "If the louver does not open in time, keep the fan off to avoid backpressure",
+      "value": null,
+      "unit": null
+     }
+    ]
+   },
+   "dropped": [],
+   "unreadable": []
+  }
+ },
+ "retail-label-peel-presenter": {
+  "seconds": 10,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "tiny desktop peeler that feeds one sticker at a time",
+     "what": "Peel and feed stickers one at a time",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "stops after 500 g of rolls are used in a shift",
+     "what": "Stops once this amount of roll has been used in a shift",
+     "value": 500.0,
+     "unit": "g",
+     "role": "max"
+    },
+    {
+     "kind": "sensor",
+     "quote": "stops after 500 g of rolls are used in a shift",
+     "what": "Measure the amount of roll used in a shift",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "USB power from a standard power bank is fine",
+     "what": "Powered by USB from a standard power bank",
+     "value": "usb",
+     "unit": null
+    },
+    {
+     "kind": "power_limit",
+     "quote": "keep draw under 5 W",
+     "what": "Power draw limit",
+     "value": 5.0,
+     "unit": "W"
+    },
+    {
+     "kind": "size",
+     "quote": "Needs to be under 22 cm by 16 cm by 14 cm",
+     "what": "Outer size limit",
+     "value": [
+      22.0,
+      16.0,
+      14.0
+     ],
+     "unit": "cm"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget under NT$3800",
+     "what": "Spending limit",
+     "value": 3800.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "sensor",
+     "quote": "If the backing paper snaps",
+     "what": "Detect a snapped backing paper",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "the take-up spool stops turning",
+     "what": "Detect that the take-up spool has stopped turning",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "cut the feed motor",
+     "what": "Feed motor that can be cut off",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "light an amber LED",
+     "what": "Light an amber LED",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "If the backing paper snaps or the take-up spool stops turning, cut the feed motor and light an amber LED.",
+     "what": "On snapped backing paper or stalled take-up spool, cut the feed motor and light an amber LED",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "setpoint",
+      "quote": "feeds one sticker at a time",
+      "what": "Feeds a single sticker per feed",
+      "value": 1,
+      "unit": "sticker",
+      "role": "target"
+     },
+     "why": "a figure is not in the quoted words (figures must be copied, not converted)"
+    }
+   ],
+   "constraints": {
+    "power_source": {
+     "value": "usb",
+     "quote": "USB power from a standard power bank is fine"
+    },
+    "max_load_w": {
+     "value": 5.0,
+     "quote": "keep draw under 5 W"
+    },
+    "max_dims_mm": {
+     "value": [
+      220.0,
+      160.0,
+      140.0
+     ],
+     "quote": "Needs to be under 22 cm by 16 cm by 14 cm"
+    },
+    "budget_ntd": {
+     "value": 3800.0,
+     "quote": "Budget under NT$3800"
+    }
+   },
+   "unreadable": []
+  },
+  "reconciled": {
+   "ran": true,
+   "fields": [
+    {
+     "field": "budget_ntd",
+     "status": "agree",
+     "pattern": 3800.0,
+     "model": 3800.0,
+     "quote": "Budget under NT$3800"
+    },
+    {
+     "field": "max_dims_mm",
+     "status": "agree",
+     "pattern": [
+      220.0,
+      160.0,
+      140.0
+     ],
+     "model": [
+      220.0,
+      160.0,
+      140.0
+     ],
+     "quote": "Needs to be under 22 cm by 16 cm by 14 cm"
+    },
+    {
+     "field": "max_load_w",
+     "status": "agree",
+     "pattern": 5.0,
+     "model": 5.0,
+     "quote": "keep draw under 5 W"
+    }
+   ],
+   "settled": [
+    "budget_ntd",
+    "max_dims_mm",
+    "max_load_w"
+   ],
+   "open": [],
+   "beyond_patterns": {
+    "schedule": [],
+    "setpoint": [
+     {
+      "kind": "setpoint",
+      "quote": "stops after 500 g of rolls are used in a shift",
+      "what": "Stops once this amount of roll has been used in a shift",
+      "value": 500.0,
+      "unit": "g",
+      "role": "max"
+     }
+    ],
+    "owned_device": [],
+    "actuator": [
+     {
+      "kind": "actuator",
+      "quote": "tiny desktop peeler that feeds one sticker at a time",
+      "what": "Peel and feed stickers one at a time",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "actuator",
+      "quote": "cut the feed motor",
+      "what": "Feed motor that can be cut off",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "actuator",
+      "quote": "light an amber LED",
+      "what": "Light an amber LED",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "sensor": [
+     {
+      "kind": "sensor",
+      "quote": "stops after 500 g of rolls are used in a shift",
+      "what": "Measure the amount of roll used in a shift",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "sensor",
+      "quote": "If the backing paper snaps",
+      "what": "Detect a snapped backing paper",
+      "value": null,
+      "unit": null
+     },
+     {
+      "kind": "sensor",
+      "quote": "the take-up spool stops turning",
+      "what": "Detect that the take-up spool has stopped turning",
+      "value": null,
+      "unit": null
+     }
+    ],
+    "fault": [
+     {
+      "kind": "fault",
+      "quote": "If the backing paper snaps or the take-up spool stops turning, cut the feed motor and light an amber LED.",
+      "what": "On snapped backing paper or stalled take-up spool, cut the feed motor and light an amber LED",
+      "value": null,
+      "unit": null
+     }
+    ]
+   },
+   "dropped": [
+    {
+     "row": {
+      "kind": "setpoint",
+      "quote": "feeds one sticker at a time",
+      "what": "Feeds a single sticker per feed",
+      "value": 1,
+      "unit": "sticker",
+      "role": "target"
+     },
+     "why": "a figure is not in the quoted words (figures must be copied, not converted)"
+    }
+   ],
+   "unreadable": []
+  }
+ }
+}

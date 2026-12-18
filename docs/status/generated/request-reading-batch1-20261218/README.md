@@ -24,3 +24,25 @@ What the reader still does not do, and this test does not score:
 - **Solar and vehicle power** are not told apart from a battery.
 
 The fixes are tuned to these ten requests. The measure that counts is the next unseen batch.
+
+## Second reader (19 Dec)
+
+`request_reader.py`: a model lists the facts with the request's own words, HS keeps a fact only if its words are in the
+request and its figure is in those words, converts the units itself, and lays the result beside the pattern reader's.
+Trial with Claude Sonnet 5.5 (subscription), which did not write the keys: `second_reader_sonnet.json`.
+
+| | Pattern reader | With the second reader |
+|---|---|---|
+| Requests read | 10 | 10 (7-11 s each) |
+| Fields where the two readers disagree | | 0 |
+| Devices the client owns, found (key: 8) | 2 | 8 |
+| Schedules read (key: 2 requests) | 0 | 2, same times as the key |
+| Fault behaviours read (key: 10) | 0 | 10 |
+| Setpoints read (key: 27) | 0 | 27 kept |
+| Facts dropped by HS | | 3 of 139 |
+
+The three dropped facts were real but gave a figure the client wrote as a word ("beep three times", "once per minute",
+"one sticker at a time"); HS only accepts a figure that is in the quoted words as digits. Not scored here: whether each
+setpoint's role (target, minimum, range) matches the key, and whether the model missed a fact the key has only in prose.
+A first attempt with Gemini Hydrogen did not run (the model is no longer offered on the web); the reader reported "no
+model answered" for each request and settled nothing.
