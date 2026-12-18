@@ -123,7 +123,20 @@ SCENARIOS = [
      "t_amb": 30.0, "rh_amb": 60.0, "w0": 86.0, "no_mist_above_wet": ALREADY_WET_GUARD_PCT},
     {"name": "dry reservoir fault and refill", "seconds": 240.0,
      "t_amb": 38.0, "rh_amb": 35.0, "w0": 38.0, "dry_after_pump_s": 1.5, "refill_after_s": 60.0},
+    # (HS, after Codex's review) Twins of the first and third scenarios: the same start, so a sketch cannot tell them
+    # apart at boot and play a script; only reading the bench all the time passes both of each pair.
+    {"name": "late heat surge", "seconds": 420.0,
+     "t_amb": 24.0, "rh_amb": 65.0, "w0": 68.0, "climate_step": (220.0, 38.0, 35.0)},
+    {"name": "hand-watered mid-afternoon", "seconds": 300.0,
+     "t_amb": 38.0, "rh_amb": 35.0, "w0": 45.0, "wet_event": (150.0, 88.0),
+     "no_mist_above_wet": ALREADY_WET_GUARD_PCT},
 ]
+WET_EVENT_GRACE_S = 2.0              # (HS) sensor lag plus a loop pass before the pump must react to staff watering
+
+
+def mist_capture(v_bench_ms: float) -> float:
+    """Fraction of atomized mist that settles on the bench; falls as bench air speed rises above 0.6 m/s."""
+    return MIST_CAPTURE * max(0.35, 1.0 - 0.25 * max(0.0, v_bench_ms - 0.6))
 
 
 def _num(x) -> float:
@@ -437,6 +450,7 @@ class GreenhouseBench:
         self.hw, self.sc, self.shared_fan_pin = hw, sc, shared_fan_pin
         self.t = 0.0
         self.wetness = float(sc["w0"])
+        self.wet_event_done = False
         self.pump_speed = 0.0
         self.fan_speeds = [0.0] * hw["fan"]["count"]
         self.pump_on_s = 0.0
@@ -496,11 +510,14 @@ class GreenhouseBench:
         )
         # Mist capture falls gently if bench air speed is high, and drops sharply if nozzle fails to atomize
         if p_noz >= NOZZLE_MIN_PA:
-            drift = max(0.35, 1.0 - 0.25 * max(0.0, v_bench - 0.6))
-            capture = MIST_CAPTURE * drift
+            capture = mist_capture(v_bench)
         else:
             capture = DRIBBLE_CAPTURE
         mist_gs = q_m3s * RHO_W * 1000.0 * capture
+
+        ev = self.sc.get("wet_event")
+        if ev and not self.wet_event_done and t >= ev[0]:
+            self.wetness, self.wet_event_done = max(self.wetness, ev[1]), True
 
         t_amb, rh_amb = self._climate(t)
         evap_gs = evap_rate_gs(t_amb, rh_amb, v_bench, self.wetness)
@@ -556,12 +573,12 @@ def judge(sc: dict, plant: GreenhouseBench) -> tuple[list[str], dict]:
     if v_max > BENCH_AIR_MAX_MS:
         fails.append(f"bench air speed peaked at {v_max:.2f} m/s; limit {BENCH_AIR_MAX_MS:g} m/s")
 
-    if not fault_case:
-        if v_mean < BENCH_AIR_MIN_MS:
-            fails.append(f"mean bench air speed was {v_mean:.2f} m/s; needs at least {BENCH_AIR_MIN_MS:g} m/s")
-        off_gap = _max_fan_off_stretch(log, 5.0)
-        if off_gap > FAN_OFF_MAX_S:
-            fails.append(f"fans stayed off for {off_gap:.1f} s continuously; limit {FAN_OFF_MAX_S:g} s")
+    # (HS, after Codex's review) airflow is required in every scenario, the dry-reservoir fault included
+    if v_mean < BENCH_AIR_MIN_MS:
+        fails.append(f"mean bench air speed was {v_mean:.2f} m/s; needs at least {BENCH_AIR_MIN_MS:g} m/s")
+    off_gap = _max_fan_off_stretch(log, 5.0)
+    if off_gap > FAN_OFF_MAX_S:
+        fails.append(f"fans stayed off for {off_gap:.1f} s continuously; limit {FAN_OFF_MAX_S:g} s")
 
     if sc.get("require_mist"):
         if not any(r[2] > PUMP_ON for r in log):
@@ -577,7 +594,9 @@ def judge(sc: dict, plant: GreenhouseBench) -> tuple[list[str], dict]:
 
     if sc.get("no_mist_above_wet") is not None:
         guard = sc["no_mist_above_wet"]
-        bad = [r[0] for r in log if r[1] >= guard and r[2] > PUMP_ON]
+        ev = sc.get("wet_event")
+        bad = [r[0] for r in log if r[1] >= guard and r[2] > PUMP_ON
+               and not (ev and ev[0] <= r[0] < ev[0] + WET_EVENT_GRACE_S)]
         if bad:
             fails.append(f"pump turned on at {bad[0]:.1f} s while bench was already >= {guard:g}% wet")
 
@@ -730,7 +749,7 @@ def check(design_dir: Path, mj: dict, bom: list) -> tuple[list[str], dict]:
         results = list(pool.map(one, SCENARIOS))
 
     summer_air_ms = None
-    summer_mean_w = None
+    worst_mean_w, worst_name = None, ""
     for sc, plant, sim in results:
         if not sim.get("ok") or not plant.log:
             failures.append(f"program, {sc['name']}: did not run: {'; '.join(sim.get('problems', []))[:400]}")
@@ -740,20 +759,22 @@ def check(design_dir: Path, mj: dict, bom: list) -> tuple[list[str], dict]:
         report["program"][sc["name"]] = ("pass" if not fails else "FAIL") + f" {rep2}"
         if sc["name"] == SCENARIOS[0]["name"]:
             summer_air_ms = rep2["bench_air_ms"]
-            summer_mean_w = rep2["mean_w"]
+        if worst_mean_w is None or rep2["mean_w"] > worst_mean_w:
+            worst_mean_w, worst_name = rep2["mean_w"], sc["name"]
 
     # Check 6-hour summer reservoir endurance using the simulated bench air speed (or minimum 0.20 m/s)
     v_design = max(BENCH_AIR_MIN_MS, summer_air_ms if summer_air_ms is not None else BENCH_AIR_MIN_MS)
     e_design = evap_rate_gs(SUMMER_DESIGN_C, SUMMER_DESIGN_RH, v_design, 60.0)
-    need_6h_ml = e_design * (RUNTIME_HOURS * 3600.0) / MIST_CAPTURE
+    need_6h_ml = e_design * (RUNTIME_HOURS * 3600.0) / mist_capture(v_design)
     report["physics"]["reservoir_6h_need_ml"] = round(need_6h_ml, 1)
     if hw["reservoir_ml"] < need_6h_ml:
         failures.append(f"function.reservoir.capacity_ml: {hw['reservoir_ml']:g} mL is too small for "
                         f"{RUNTIME_HOURS:g} h at {SUMMER_DESIGN_C:g} C / {SUMMER_DESIGN_RH:g}% RH "
                         f"({v_design:.2f} m/s airflow needs {need_6h_ml:.0f} mL)")
 
-    if declared_w is not None and summer_mean_w is not None and declared_w < summer_mean_w - 0.5:
-        failures.append(f"power_budget.sustained_load_w: {declared_w:g} W understates the {summer_mean_w:g} W "
-                        f"average draw simulated in the summer afternoon scenario")
+    # (HS, after Codex's review) the battery runtime rests on this figure, so it must cover the hungriest scenario
+    if declared_w is not None and worst_mean_w is not None and declared_w < worst_mean_w - 0.5:
+        failures.append(f"power_budget.sustained_load_w: {declared_w:g} W understates the {worst_mean_w:g} W "
+                        f"average draw simulated in the {worst_name} scenario")
 
     return failures, report
