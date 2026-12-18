@@ -96,6 +96,12 @@ describe("held-out delivery evidence",()=>{
     rerender(<HeldoutDeliveryView name="sampler" jobs={jobs} onSelectJob={vi.fn()}/>);
     expect(await screen.findByRole("status")).toHaveTextContent("1 archive folder(s) could not be read.");
   });
+  it("reports an oversized log as skipped, not as a round result",async()=>{
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[],oversized_logs:1});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    expect(await screen.findByRole("status")).toHaveTextContent("1 archived log(s) skipped because they are too large (over 20 MB).");
+    expect(screen.queryByText("pass",{exact:true})).toBeNull();
+  });
   it("selects a different job only by explicit navigation and reports unavailable archives",async()=>{
     const select=vi.fn();
     fetchHeldoutDelivery.mockRejectedValueOnce(new Error("not found"));

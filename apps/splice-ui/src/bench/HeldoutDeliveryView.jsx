@@ -144,6 +144,7 @@ export function HeldoutDeliveryView({ name, jobs, onSelectJob, onBack }) {
       {error || data?.error ? <p role="alert" className="wb-note">Could not read delivery archive: {error ?? data.error}</p>
         : !data ? <p className="wb-note">Loading delivery evidence…</p> : <>
           {data.unreadable_archives > 0 && <p role="status" className="wb-note">{data.unreadable_archives} archive folder(s) could not be read.</p>}
+          {data.oversized_logs > 0 && <p role="status" className="wb-note">{data.oversized_logs} archived log(s) skipped because they are too large (over 20 MB).</p>}
           {data.unreadable_logs > 0 && <p role="status" className="wb-note">{data.unreadable_logs} archived log(s) could not be read.</p>}
           {data.runs.length > 1 && <label className="wb-delivery-picker">Archive run<select value={index} onChange={e=>setRunIndex(Number(e.target.value))}>{data.runs.map((r,i)=><option key={r.source} value={i}>{r.archive} · {r.log}</option>)}</select></label>}
           {run ? <>

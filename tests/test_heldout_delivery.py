@@ -193,3 +193,35 @@ def test_archive_directory_scan_contains_os_errors(tmp_path, monkeypatch, which)
         assert bench_jobs.heldout_jobs(tmp_path) == []
         with pytest.raises(KeyError):
             bench_jobs.heldout_delivery(job.name, tmp_path)
+
+
+
+def test_oversized_archive_log_is_skipped_before_opening(tmp_path, monkeypatch):
+    job, log = _fixture(tmp_path)
+    large = log.with_name("loop_log.large.jsonl")
+    with large.open("wb") as stream:
+        stream.truncate(20 * 1024 * 1024 + 1)
+    original = Path.open
+
+    def guarded(path, *args, **kwargs):
+        if path == large:
+            pytest.fail("oversized log was opened")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", guarded)
+    result = bench_jobs.heldout_delivery(job.name, tmp_path)
+    assert result["oversized_logs"] == 1 and result["unreadable_logs"] == 0
+    assert [run["log"] for run in result["runs"]] == [log.name]
+
+
+def test_heldout_index_does_not_read_briefs(tmp_path, monkeypatch):
+    job, _ = _fixture(tmp_path)
+    original = Path.read_text
+
+    def guarded(path, *args, **kwargs):
+        if path == job / "brief.md":
+            pytest.fail("index read an unused brief")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", guarded)
+    assert bench_jobs.heldout_jobs(tmp_path) == [{"name": job.name, "title": "Future greenhouse"}]

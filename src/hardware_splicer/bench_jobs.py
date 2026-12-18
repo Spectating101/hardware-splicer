@@ -191,6 +191,7 @@ def kit_file(name: str, rel: str, root: Path | None = None) -> tuple[Path, str]:
 # _job_dirs: live trial, audit and kit endpoints intentionally cannot address them.
 _HELDOUT = JOBS_DIR / "heldout"
 _ARCHIVES = Path("docs/status/generated")
+_MAX_HELDOUT_LOG_BYTES = 20 * 1024 * 1024
 _SLUG = re.compile(r"[a-z0-9][a-z0-9_-]*\Z")
 _LOG = re.compile(r"loop_log(?:\.[a-zA-Z0-9_-]+)?\.jsonl\Z")
 _FIELD_ROOTS = ("function", "controller", "temp_sensor", "current_sense", "enclosure",
@@ -228,22 +229,24 @@ def _heldout_dirs(root: Path) -> dict[str, tuple[Path, list[Path]]]:
     return found
 
 
+def _heldout_title(slug: str) -> str:
+    # The scaffold heading can be a truncated sentence from the prompt.
+    return slug.replace("-", " ").replace("_", " ").capitalize()
+
+
 def _heldout_brief(job_dir: Path) -> tuple[str, str, str]:
     brief = job_dir / "brief.md"
     try:
         text = brief.read_text(encoding="utf-8") if brief.is_file() and not brief.is_symlink() else ""
     except (OSError, UnicodeError):
         text = ""
-    # The scaffold heading can be a truncated sentence from the prompt. The
-    # directory slug is the stable, concise display name for archived evidence.
     _, intro, _ = _sections(text)
-    return job_dir.name.replace("-", " ").replace("_", " ").capitalize(), intro, text
+    return _heldout_title(job_dir.name), intro, text
 
 
 def heldout_jobs(root: Path | None = None) -> list[dict[str, Any]]:
     root = (root or repo_root()).resolve()
-    return [{"name": slug, "title": _heldout_brief(job_dir)[0]}
-            for slug, (job_dir, _) in _heldout_dirs(root).items()]
+    return [{"name": slug, "title": _heldout_title(slug)} for slug in _heldout_dirs(root)]
 
 
 def _recorded_number(value: Any) -> int | None:
@@ -357,7 +360,7 @@ def heldout_delivery(slug: str, root: Path | None = None) -> dict[str, Any]:
     job_dir, archives = found[slug]
     title, intro, brief = _heldout_brief(job_dir)
     runs = []
-    unreadable_logs = unreadable_archives = 0
+    unreadable_logs = unreadable_archives = oversized_logs = 0
     for archive in archives:
         try:
             paths = sorted(archive.iterdir())
@@ -368,8 +371,12 @@ def heldout_delivery(slug: str, root: Path | None = None) -> dict[str, Any]:
             try:
                 if not _LOG.fullmatch(path.name) or path.is_symlink() or not path.is_file():
                     continue
+                if path.stat().st_size > _MAX_HELDOUT_LOG_BYTES:
+                    oversized_logs += 1
+                    continue
                 runs.append(_heldout_run(path, root, brief))
             except OSError:
                 unreadable_logs += 1
     return {"name": slug, "title": title, "intro": intro, "brief_source": (job_dir / "brief.md").relative_to(root).as_posix(),
-            "runs": runs, "unreadable_logs": unreadable_logs, "unreadable_archives": unreadable_archives}
+            "runs": runs, "unreadable_logs": unreadable_logs, "unreadable_archives": unreadable_archives,
+            "oversized_logs": oversized_logs}
