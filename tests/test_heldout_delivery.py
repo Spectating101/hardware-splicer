@@ -130,7 +130,7 @@ def test_scenario_parser_stack_overflow_does_not_abort_archive(tmp_path, monkeyp
     response = TestClient(app).get("/v1/bench/heldout-jobs/future-greenhouse/delivery")
     assert response.status_code == 200
     [scenario] = response.json()["runs"][0]["rounds"][0]["scenarios"]
-    assert scenario["recorded"] == raw and scenario["metrics"] is None
+    assert scenario["recorded"] == raw and scenario["metrics"] is None and scenario["verdict"] is None
 
 
 @pytest.mark.parametrize("error", [MemoryError, RecursionError])
@@ -139,7 +139,7 @@ def test_scenario_literal_parser_errors_are_contained(monkeypatch, error):
         raise error("parser exhausted")
 
     monkeypatch.setattr(bench_jobs.ast, "literal_eval", exhausted)
-    assert bench_jobs._scenario("start", "pass {}")["metrics"] is None
+    assert bench_jobs._scenario("start", "pass {}")["verdict"] is None
 
 
 def test_scenario_only_attempts_literal_eval_for_braced_payload(monkeypatch):
@@ -149,3 +149,22 @@ def test_scenario_only_attempts_literal_eval_for_braced_payload(monkeypatch):
     monkeypatch.setattr(bench_jobs.ast, "literal_eval", unexpected)
     for raw in ("pass (skipped, no simulator)", "pass {'peak_w': 46", "FAIL [1, 2]"):
         assert bench_jobs._scenario("start", raw)["metrics"] is None
+
+
+
+@pytest.mark.parametrize("raw", [
+    "pass (skipped, no simulator)", "pass {'peak_w': 46", "pass []",
+    "FAIL {1, 2}", "pass {'x': set()}", "FAIL {'a': }",
+])
+def test_invalid_scenario_payload_has_no_recorded_verdict(raw):
+    assert bench_jobs._scenario("start", raw) == {
+        "name": "start", "recorded": raw, "verdict": None, "metrics": None}
+
+
+@pytest.mark.parametrize("raw,verdict,metrics", [
+    ("pass", "pass", None), ("FAIL", "FAIL", None),
+    ("pass {}", "pass", {}), ("FAIL {'peak_w': 46}", "FAIL", {"peak_w": 46}),
+])
+def test_valid_scenario_payload_preserves_literal_verdict(raw, verdict, metrics):
+    assert bench_jobs._scenario("start", raw) == {
+        "name": "start", "recorded": raw, "verdict": verdict, "metrics": metrics}

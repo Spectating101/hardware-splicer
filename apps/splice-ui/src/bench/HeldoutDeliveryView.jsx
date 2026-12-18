@@ -42,7 +42,7 @@ function ScenarioList({ scenarios }) {
   if (!scenarios.length) return <p className="wb-note">No firmware scenarios recorded for this round.</p>;
   return <ul className="wb-delivery-scenarios" aria-label="Recorded firmware scenarios">
     {scenarios.map((sc) => <li key={sc.name}>
-      <div className="wb-delivery-scenario-title"><h4>{sc.name}</h4><Status verdict={sc.verdict} missing={sc.not_run ? "Did not run" : "Not recorded"}/></div>
+      <div className="wb-delivery-scenario-title"><h4>{sc.name}</h4><Status verdict={sc.verdict} missing={sc.not_run ? "Did not run" : sc.recorded != null ? "Unreadable" : "Not recorded"}/></div>
       <div>{sc.metrics && Object.keys(sc.metrics).length ? <Metrics values={sc.metrics}/>
         : sc.recorded != null ? <p className="wb-note">{flat(sc.recorded)}</p> : <p className="wb-note">No entry in this round's record.</p>}</div>
     </li>)}

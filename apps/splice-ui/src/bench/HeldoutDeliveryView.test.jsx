@@ -53,6 +53,19 @@ describe("held-out delivery evidence",()=>{
     expect(screen.getByText("I believe the cabinet is fixed.")).toBeVisible();
     expect(screen.getByText(/designer's own statement, not a verified/)).toBeVisible();
   });
+  it("shows an invalid recorded scenario as unreadable and never as a pass",async()=>{
+    const bad = {...results.runs[0].rounds[2],scenarios:[
+      {name:"skipped",verdict:null,recorded:"pass (skipped, no simulator)",metrics:null},
+      {name:"truncated",verdict:null,recorded:"pass {'peak_w': 46",metrics:null}]};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[bad]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const scenarios=await screen.findByRole("list",{name:"Recorded firmware scenarios"});
+    expect(within(scenarios).getAllByText("Unreadable")).toHaveLength(2);
+    expect(within(scenarios).getByText("pass (skipped, no simulator)")).toBeVisible();
+    expect(within(scenarios).getByText("pass {'peak_w': 46")).toBeVisible();
+    expect(within(scenarios).queryByText("pass",{exact:true})).toBeNull();
+    expect(scenarios.querySelector(".is-ok")).toBeNull();
+  });
   it("does not calculate verdicts from measurements and identifies only recorded objections",async()=>{
     render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
     const history=await screen.findByRole("group",{name:"Choose recorded round"});
