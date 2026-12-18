@@ -139,7 +139,8 @@ def _figures(prompt: str, units: dict[str, float], *, ceiling: bool) -> list[flo
     if ceiling:
         pats = [r"(?i:" + _CEILING + r")(?:\s*[:=]\s*|\s+of\s+|\s+)" + _NUM + r"\s*" + unit,
                 r"(?:<=|≤|<)\s*" + _NUM + r"\s*" + unit,
-                _NUM + r"\s*" + unit + r"\s*(?i:max(?:imum)?|limit|cap)\b"]
+                _NUM + r"\s*" + unit + r"\s*(?i:max(?:imum)?|limit|cap)\b",
+                r"(?i:\b(?:limit|cap|ceiling)\s+(?:of|is|at)\s+)" + _NUM + r"\s*" + unit]
     else:
         pats = [_NUM + r"\s*" + unit]
     return [_num(m.group(1)) * units[m.group(2)] for pat in pats for m in re.finditer(pat, prompt)]
@@ -148,6 +149,55 @@ def _figures(prompt: str, units: dict[str, float], *, ceiling: bool) -> list[flo
 def _slug(text: str) -> str:
     s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
     return (s[:42].rstrip("-") or "hs-job")
+
+
+def _money(prompt: str, currency: str) -> float | None:
+    """The amount the client will spend in this currency. A price per unit ("US$ 2.40 per kg", "NT$35 each") is what
+    something else costs, not a budget; an amount in a sentence that says budget wins over one that does not."""
+    found = []
+    for m in re.finditer(currency + _NUM, prompt, re.I):
+        if re.match(r"\s*(?:per\b|each\b|a\s+(?:kg|kilo|catty|piece|bag|unit|day|month)\b|/)", prompt[m.end():], re.I):
+            continue
+        sentence = prompt[:m.start()].rsplit(".", 1)[-1] + prompt[m.end():].split(".", 1)[0]
+        found.append((not re.search(r"\b(budget|spend|afford|pay)\b", sentence, re.I), _num(m.group(1))))
+    return min(found, key=lambda f: f[0])[1] if found else None
+
+
+# A side named before its figure ("height 190 mm, width 240 mm, depth 210 mm"), and a footprint with a height
+# ("Footprint is 52 cm by 34 cm, height 16 cm").
+_SIDE_FIRST = r"(?:length|width|depth|height)\s*(?:of|is|:)?\s*" + _NUM + r"\s*(" + _LEN + r")\b"
+_LABELLED = _SIDE_FIRST + _BY + _SIDE_FIRST + _BY + _SIDE_FIRST
+_FOOTPRINT = (_NUM + r"\s*(?:" + _LEN + r"\b)?\s*(?:[x×*]|by)\s*" + _NUM + r"\s*(" + _LEN + r")\b[\s,;]*(?:and\s+)?"
+              r"(?:(?:height|tall|high)\s*(?:of|is|:)?\s*" + _NUM + r"\s*(" + _LEN + r")\b"
+              r"|" + _NUM + r"\s*(" + _LEN + r")\s*(?:tall|high)\b)")
+# What the client says of a size that is not the new machine's limit, or of having no limit at all.
+_NOT_THIS_MACHINE = re.compile(r"\b(old|previous|existing|current|last)\b[^.]*\b(took\s+up|takes\s+up|was|is|measures?d?)\s*$", re.I)
+_NO_SIZE_LIMIT = re.compile(r"\bsize\s+(?:really\s+|honestly\s+)?(?:does\s+not|doesn't|will\s+not|won't)\s+matter\b"
+                            r"|\bno\s+(?:outer\s+|strict\s+)?size\s+(?:limit|cap|restriction)\b"
+                            r"|\b(?:not|n't)\s+have\s+any\s+size\s+(?:limit|cap|restriction)\b", re.I)
+
+
+def _outer_size(prompt: str) -> list[float] | None:
+    """The outer size limit in mm, largest first, or None when the client gave none. A size the request gives for an
+    old machine is not the limit, and "size does not matter" means there is none whatever else is measured."""
+    if _NO_SIZE_LIMIT.search(prompt):
+        return None
+
+    def mm(pairs: list[tuple[str, str]]) -> list[float]:
+        return sorted([round(_num(v) * _LEN_UNITS[u.lower()], 1) for v, u in pairs], reverse=True)
+
+    for m in re.finditer(_LABELLED, prompt, re.I):
+        g = m.groups()
+        return mm([(g[0], g[1]), (g[2], g[3]), (g[4], g[5])])
+    for m in re.finditer(_DIMS, prompt, re.I):
+        if _NOT_THIS_MACHINE.search(prompt[:m.start()].rsplit(".", 1)[-1]):
+            continue
+        return mm([(m.group(i), m.group(4)) for i in (1, 2, 3)])
+    for m in re.finditer(_FOOTPRINT, prompt, re.I):
+        g = m.groups()
+        height = (g[3], g[4]) if g[3] else (g[5], g[6])
+        return mm([(g[0], g[2]), (g[1], g[2]), height])
+    return None
 
 
 # What a limit reads as when the client set none: anything one person builds on a bench is inside it.
@@ -166,13 +216,13 @@ def _extract_constraints(
 
     if budget_ntd is not None:
         c["budget_ntd"] = {"value": float(budget_ntd), "source": "argument"}
-    elif m := re.search(r"(?:NT\s*\$\s*|TWD\s*)" + _NUM, prompt, re.I):
-        c["budget_ntd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
+    elif (v := _money(prompt, r"(?:NT\s*\$\s*|TWD\s*)")) is not None:
+        c["budget_ntd"] = {"value": v, "source": "prompt"}
 
     if budget_usd is not None:
         c["budget_usd"] = {"value": float(budget_usd), "source": "argument"}
-    elif m := re.search(r"(?:US\s*\$|(?<![A-Za-z])(?<!NT )\$)\s*" + _NUM, prompt, re.I):  # NT$ is not US$
-        c["budget_usd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
+    elif (v := _money(prompt, r"(?:US\s*\$|(?<![A-Za-z])(?<!NT )\$)\s*")) is not None:  # NT$ is not US$
+        c["budget_usd"] = {"value": v, "source": "prompt"}
 
     # A machine on a wall outlet: the client's limit is the circuit (volts x its amps), and the low-voltage rail the
     # controller runs on is the designer's choice, so a mains figure is never read as that rail (18 Dec 2026).
@@ -183,6 +233,9 @@ def _extract_constraints(
         c["mains_v"] = {"value": 110.0, "source": "default (Taiwan mains)"}
     circuit_a = [_num(m.group(1)) for m in re.finditer(
         _NUM + r"\s*(?:A|amps?)\b(?:\s+[a-z]+){0,2}\s+(?:circuit|breaker|outlet|socket)", prompt)]
+    # "the circuit breaker on that side is only 10 A": the breaker named first, its amps later in the same clause
+    circuit_a += [_num(m.group(1)) for m in re.finditer(
+        r"\b(?:breaker|fuse)\b[^.;,]{0,40}?" + _NUM + r"\s*(?:A|amps?)\b", prompt)]
 
     # Supply rail voltage & load power
     if m := re.search(r"\b(3\.3|5|12|24|48)\s*V\b", prompt, re.I):
@@ -248,9 +301,7 @@ def _extract_constraints(
     elif "power_battery" in domains and re.search(r"\b(battery|lipo|18650|portable|handheld|ups)\b", prompt, re.I):
         c["min_runtime_h"] = {"value": 2.0, "source": "default"}
 
-    if m := re.search(_DIMS, prompt, re.I):
-        scale = _LEN_UNITS[m.group(4).lower()]
-        dims = sorted([round(_num(m.group(i)) * scale, 1) for i in (1, 2, 3)], reverse=True)
+    if dims := _outer_size(prompt):
         c["max_dims_mm"] = {"value": dims, "source": "prompt"}
     elif "mcad_enclosure" in domains and re.search(
             r"\b(enclosure|case|shell|housing|3d[- ]?print\w*|cad|stl|pocket[- ]?sized?|pocketable|handheld|clamshell)\b",
