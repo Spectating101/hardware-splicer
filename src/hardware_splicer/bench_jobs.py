@@ -252,13 +252,13 @@ def _scenario(name: str, raw: Any) -> dict[str, Any]:
         word, _, rest = raw.partition(" ")
         if word in ("pass", "FAIL"):
             verdict = word
-            if rest and len(rest) <= 8192:
+            if rest.startswith("{") and rest.endswith("}") and len(rest) <= 8192:
                 try:
                     value = ast.literal_eval(rest)
                     # Only JSON-compatible, finite dictionaries are displayed as structured measurements.
                     if isinstance(value, dict):
                         metrics = json.loads(json.dumps(value, allow_nan=False))
-                except (ValueError, SyntaxError, TypeError, OverflowError, RecursionError):
+                except (ValueError, SyntaxError, TypeError, OverflowError, MemoryError, RecursionError):
                     pass
     return {"name": name, "verdict": verdict, "metrics": metrics, "recorded": raw}
 
