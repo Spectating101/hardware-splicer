@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import pprint
 import re
 import shutil
 import subprocess
@@ -437,7 +438,8 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
 
 
 def _render_acceptance_py(job_spec: dict[str, Any]) -> str:
-    spec_literal = json.dumps(job_spec, indent=2, ensure_ascii=False)
+    # A Python literal, not JSON text: a catalogue null (an unknown price) or a boolean must not crash the suite.
+    spec_literal = pprint.pformat(job_spec, indent=1, width=110, sort_dicts=False)
     return f'''"""Auto-generated HS acceptance suite (composed from deterministic HS gates).
 
     PYTHONPATH=src python acceptance.py <design_dir>

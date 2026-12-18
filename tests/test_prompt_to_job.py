@@ -460,3 +460,16 @@ def test_a_mains_brief_says_the_limit_is_at_the_wall(tmp_path: Path):
     brief = (tmp_path / "job" / "brief.md").read_text(encoding="utf-8")
     assert "110 V AC wall outlet" in brief and "1100 W" in brief
     assert "Battery Runtime" not in brief
+
+
+def test_a_generated_suite_survives_a_donor_with_no_price_seen(tmp_path: Path):
+    """The appliance donors carry price_seen None; the spec is embedded as a Python literal, not JSON text."""
+    import subprocess
+    import sys
+    from hardware_splicer.prompt_to_job import scaffold_job
+    scaffold_job(TOFU_BATH, tmp_path / "job", verify_mutants=False)
+    suite = (tmp_path / "job" / "acceptance.py").read_text(encoding="utf-8")
+    assert "'price_seen': None" in suite
+    run = subprocess.run([sys.executable, str(tmp_path / "job" / "acceptance.py"), str(tmp_path / "nothing")],
+                         capture_output=True, text=True, timeout=120)
+    assert "NameError" not in run.stderr and '"ok": false' in run.stdout
