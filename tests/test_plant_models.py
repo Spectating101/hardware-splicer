@@ -133,3 +133,105 @@ def test_analog_channel_namur_faults_frozen_sensor_and_bouncing_switch():
     assert reads[:4] == [False, True, False, True]
     assert reads[4:] == [True, True]
     assert sw.read(True, t_s=2.0, fault="stuck_low") is False
+
+
+_THERMOSTAT_SKETCH = r"""
+const int PIN_HEATER = 3;
+const int PIN_ALARM = 4;
+const int PIN_LOW_SW = 5;
+const int PIN_TEMP = A0;
+bool locked_out = false;
+
+void setup() {
+  pinMode(PIN_HEATER, OUTPUT);
+  pinMode(PIN_ALARM, OUTPUT);
+  pinMode(PIN_LOW_SW, INPUT);
+  digitalWrite(PIN_HEATER, LOW);
+  digitalWrite(PIN_ALARM, LOW);
+}
+
+void loop() {
+  int raw = analogRead(PIN_TEMP);
+  int low_water = digitalRead(PIN_LOW_SW);
+  // 0..100 C mapped to 1.0..4.0 V (ADC ~205..819); < 0.5 V (ADC < 102) is open-wire fault.
+  if (raw < 102 || low_water == HIGH) {
+    locked_out = true;
+  }
+  if (locked_out) {
+    digitalWrite(PIN_HEATER, LOW);
+    digitalWrite(PIN_ALARM, HIGH);
+  } else {
+    digitalWrite(PIN_ALARM, LOW);
+    // Target ~48 C -> 1.0 + 0.48 * 3.0 = 2.44 V -> ADC ~500
+    digitalWrite(PIN_HEATER, raw < 500 ? HIGH : LOW);
+  }
+  delay(20);
+}
+"""
+
+
+def test_plant_models_closed_loop_with_real_simavr_firmware(tmp_path):
+    from hardware_splicer import firmware_compile, firmware_sim
+
+    if firmware_sim.harness_path() is None or firmware_compile.cli_path() is None:
+        pytest.skip("needs arduino-cli and the simavr step harness")
+
+    sketch_dir = tmp_path / "thermostat"
+    sketch_dir.mkdir()
+    sketch = sketch_dir / "thermostat.ino"
+    sketch.write_text(_THERMOSTAT_SKETCH, encoding="utf-8")
+
+    class BathPlant:
+        def __init__(self, *, fault_at_s: float | None = None):
+            self.fault_at_s = fault_at_s
+            self.t_prev = 0.0
+            self.thermal = pm.ThermalMass(
+                heat_capacity_j_per_k=2000.0, ambient_c=25.0, ua_w_per_k=1.0,
+                heater_watts=1000.0, temp_c=42.0, probe_tau_s=0.1, time_scale=20.0,
+            )
+            self.tank = pm.LiquidTank(capacity_l=10.0, level_pct=75.0, fill_lpm=0.0, drain_lpm=0.0)
+            self.probe = pm.AnalogChannel(eng_min=0.0, eng_max=100.0, v_at_min=1.0, v_at_max=4.0, full_scale_v=5.0)
+            self.low_sw = pm.BouncingSwitch(bounce_duration_s=0.04, bounce_period_s=0.02, initial_state=False)
+            self.log: list[tuple[float, float, float, float]] = []
+
+        def step(self, t: float, outs: dict) -> dict:
+            dt = max(0.0, t - self.t_prev)
+            self.t_prev = t
+            heater = float(outs.get("heater", 0.0))
+            alarm = float(outs.get("alarm", 0.0))
+            st = self.thermal.step(dt, heater)
+            self.tank.step(dt, 0.0)
+            fault = "open_wire" if (self.fault_at_s is not None and t >= self.fault_at_s) else None
+            v_temp = self.probe.read_volts(float(st["probe_c"]), t_s=t, fault=fault)
+            low_active = self.low_sw.read(self.tank.switch_state(25.0, active_when_below=True), t_s=t)
+            self.log.append((t, float(st["temp_c"]), heater, alarm))
+            return {"analog": {"temp": v_temp}, "digital": {"low_sw": 1 if low_active else 0}}
+
+    # 1. Normal heating: warms from 42 C toward 48 C, no alarm, no SSR fast-PWM violation.
+    normal_plant = BathPlant(fault_at_s=None)
+    normal_spec = {
+        "sketch": str(sketch), "fqbn": "arduino:avr:uno", "seconds": 1.5, "pins": {},
+        "plant": {
+            "dt_s": 0.05, "model": normal_plant, "analog_full_scale_v": 5.0,
+            "outputs": {"heater": "D3", "alarm": "D4"},
+            "analog": {"temp": "A0"}, "digital": {"low_sw": "D5"},
+        },
+    }
+    res_ok = firmware_sim.simulate(normal_spec, tmp_path)
+    assert res_ok["ok"], res_ok
+    assert normal_plant.thermal.temp_c > 46.0
+    assert all(row[3] < 0.5 for row in normal_plant.log)
+    assert pm.check_ssr_pwm(normal_plant.thermal) is None
+
+    # 2. Injected open-wire probe fault at t=0.5 s: firmware must kill heater and latch alarm ON.
+    fault_plant = BathPlant(fault_at_s=0.5)
+    fault_spec = {
+        **normal_spec,
+        "plant": {**normal_spec["plant"], "model": fault_plant},
+    }
+    res_fault = firmware_sim.simulate(fault_spec, tmp_path)
+    assert res_fault["ok"], res_fault
+    post_fault = [row for row in fault_plant.log if row[0] >= 0.7]
+    assert post_fault
+    assert all(row[2] < 0.1 for row in post_fault), "heater stayed on after open-wire probe fault"
+    assert all(row[3] > 0.9 for row in post_fault), "alarm did not latch on after open-wire probe fault"
