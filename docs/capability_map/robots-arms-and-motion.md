@@ -6,6 +6,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
 | `robotics_platform_geometry` | 1361 | 1 | product | TMRC | (no description) |
+| `plant_models` | 739 | 3 | product | TMRC | Reusable physical process and plant models for closed-loop firmware & PLC verification. Provides deterministic, finite-checked, ``firmware_sim``-compatible building blocks so new machine acceptance su... |
 | `robotics_actuation` | 729 | 3 | product | TMRC | (no description) |
 | `robotics_platform_authority` | 729 | 2 | product | TMRC | (no description) |
 | `robot_arm_design` | 691 | 2 | product | TMRC | Typed robot-arm design proposals and conservative deterministic evaluation. This module is a specialized engineering surface for the model-first path. The model may propose a kinematic chain and refer... |
