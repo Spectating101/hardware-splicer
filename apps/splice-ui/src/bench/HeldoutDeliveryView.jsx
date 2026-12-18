@@ -69,6 +69,21 @@ function JudgeResults({ judge }) {
   </>;
 }
 
+function RoundOutcome({ row }) {
+  const objections = row.judge?.objections;
+  // machine_loop._judged only calls the independent judge after the acceptance
+  // suite passed. A judge-only grouped failure is explicit evidence of that
+  // second gate blocking the round, not a verdict inferred from scenario data.
+  const blocked = row.ok === false && Array.isArray(objections) && objections.length > 0
+    && row.failures?.length > 0 && row.failures.every(f=>f.message.startsWith("independent salvage review:"));
+  const cleared = row.ok === true && Array.isArray(objections) && objections.length === 0;
+  return <div className="wb-delivery-outcome">
+    <div className="wb-delivery-round-summary"><span>Recorded overall round result</span><RoundStatus row={row}/><span>{failureCount(row)}</span></div>
+    {blocked && <p className="wb-note">Delivery suite passed. Independent salvage review blocked the round with {objections.length} merged objection{objections.length===1?"":"s"}.</p>}
+    {cleared && <p className="wb-note">Delivery suite passed. Independent salvage review recorded no merged objections.</p>}
+  </div>;
+}
+
 function clampIndex(index, length) {
   return length ? Math.min(length - 1, Math.max(0, Number.isInteger(index) ? index : length - 1)) : -1;
 }
@@ -91,13 +106,13 @@ function DeliveryRound({ run }) {
           <span>{roundName(r)}</span><RoundStatus row={r}/><small>{failureCount(r)}</small>
         </button>)}
       </div>
+      <RoundOutcome row={row}/>
       <p className="wb-note">Viewing {roundName(row).toLowerCase()} · {row.at ?? "Time not recorded"} · Suite fingerprint {row.suite ?? "not recorded"} (not a verification against today's complete suite).</p>
       {run.malformed_lines > 0 && <p role="status" className="wb-note">{run.malformed_lines} malformed log line(s) skipped. History may be incomplete.</p>}
     </section>
     <section className="wb-job-section" aria-label="Delivery scenarios">
       <h3>Delivery scenarios</h3>
       <ScenarioList scenarios={row.scenarios}/>
-      <div className="wb-delivery-round-summary"><span>Recorded overall round result</span><RoundStatus row={row}/><span>{failureCount(row)}</span></div>
     </section>
     <section className="wb-job-section" aria-label="Declared hardware and physics">
       <h3>Declared hardware / physics</h3>

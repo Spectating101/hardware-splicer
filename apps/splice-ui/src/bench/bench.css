@@ -1913,6 +1913,8 @@ button.wb-logrow:hover { background: var(--b-hover); }
 .wb-delivery-metrics dt { color: var(--b-text-3); font-size: var(--b-fs-1); }
 .wb-delivery-metrics dd { margin: 1px 0 0; font-size: var(--b-fs-2); }
 .wb-delivery-measure-section { display: grid; gap: 7px; padding: 9px 12px; background: var(--b-raised); border-radius: var(--b-radius); }
+.wb-delivery-outcome { display: grid; gap: 5px; padding: 9px 12px; background: var(--b-raised); border: 1px solid var(--b-line); border-radius: var(--b-radius); }
+.wb-delivery-outcome p { margin: 0; }
 .wb-delivery-round-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--b-text-2); }
 .wb-delivery-failures > li { display: grid; gap: 4px; padding: 10px 9px 10px 12px; border-bottom: 1px solid var(--b-line); border-left: 2px solid var(--b-failed); }
 .wb-delivery-quote { margin: 0; padding: 10px 12px; background: var(--b-raised); border-left: 2px solid var(--b-line-strong); white-space: pre-wrap; }

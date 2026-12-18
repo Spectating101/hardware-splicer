@@ -264,3 +264,19 @@ def test_future_per_judge_summaries_ignore_bad_entries_and_preserve_merged_objec
     row["judge"]["judges"] = {"judge": "not a list"}
     log.write_text(json.dumps(row) + "\n")
     assert bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"][0]["judge"]["judges"] == []
+
+
+
+def test_coffee_archive_distinguishes_passed_scenarios_from_merged_judge_objections():
+    root = Path(__file__).resolve().parents[1]
+    [run] = bench_jobs.heldout_delivery("coffee-sample-cooler", root)["runs"]
+    _, blocked, cleared = run["rounds"]
+    assert blocked["round"] == 2 and blocked["ok"] is False and blocked["failure_count"] == 2
+    assert len(blocked["scenarios"]) == 7 and all(s["verdict"] == "pass" for s in blocked["scenarios"])
+    assert len(blocked["judge"]["objections"]) == 2
+    assert all(o["judge"] == "gemini-neon:b" for o in blocked["judge"]["objections"])
+    assert all(f["message"].startswith("independent salvage review:") for f in blocked["failures"])
+    assert "judges" not in blocked["judge"]
+    assert cleared["round"] == 3 and cleared["ok"] is True and cleared["failure_count"] == 0
+    assert cleared["judge"]["objections"] == []
+    assert all(s["verdict"] == "pass" for s in cleared["scenarios"])

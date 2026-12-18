@@ -109,6 +109,25 @@ describe("held-out delivery evidence",()=>{
     expect(within(review).getByText("[gemini-neon:b] donor not justified")).toBeVisible();
     expect(within(review).queryByText(/Per-judge results not recorded/)).toBeNull();
   });
+  it("separates judge-only failure from delivery suite pass, and shows merged objections clearing",async()=>{
+    const objectionMessages=["[gemini-neon:b] supply donor not justified","[gemini-neon:b] fan donor not justified"];
+    const blocked={...results.runs[0].rounds[1],failure_count:2,
+      failures:objectionMessages.map(message=>({message:"independent salvage review: "+message,named_fields:[],current_brief_fields:[]})),
+      judge:{items:5,objections:objectionMessages.map(message=>({judge:"gemini-neon:b",message}))}};
+    const mixed={...blocked,line:2,round:1,failures:[...blocked.failures,{message:"enclosure: missing",named_fields:[],current_brief_fields:[]}]};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[mixed,blocked,results.runs[0].rounds[2]]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const history=await screen.findByRole("group",{name:"Choose recorded round"});
+    expect(screen.getByText("Delivery suite passed. Independent salvage review recorded no merged objections.")).toBeVisible();
+    fireEvent.click(within(history).getByRole("button",{name:/Round 2/}));
+    expect(screen.getByText("Delivery suite passed. Independent salvage review blocked the round with 2 merged objections.")).toBeVisible();
+    const scenarios=screen.getByRole("list",{name:"Recorded firmware scenarios"});
+    expect(within(scenarios).getAllByText("pass")).toHaveLength(2);
+    expect(within(screen.getByRole("region",{name:"Independent salvage review"})).getAllByText("gemini-neon:b")).toHaveLength(2);
+    expect(screen.getByText(/Per-judge results not recorded/)).toBeVisible();
+    fireEvent.click(within(history).getByRole("button",{name:/Round 1/}));
+    expect(screen.queryByText(/Delivery suite passed/)).toBeNull();
+  });
   it("reports a malformed-only log without inferring a pass or a failure count",async()=>{
     fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[],malformed_lines:2}]});
     render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
