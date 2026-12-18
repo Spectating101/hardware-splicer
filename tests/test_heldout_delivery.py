@@ -110,7 +110,8 @@ def test_real_archives_have_recorded_firmware_results():
     for slug, expected_count, failures in (("tea-drying-cabinet", 4, [8, 4, 3, 2, 0]),
                                            ("rice-field-water-sampler", 5, [8, 2, 0]),
                                            ("tofu-soybean-soak-bath", 7, [3, 3, 3, 2, 1, 2, 0]),
-                                           ("chili-salt-pouch-doser", 6, [5, 2, 2, 2, 2, 2, 2, 2, 12, 1, 0])):
+                                           ("chili-salt-pouch-doser", 6, [5, 2, 2, 2, 2, 2, 2, 2, 12, 1, 0]),
+                                           ("milkfish-pond-solar-feeder", 13, [4, 1, 1, 0])):
         result = bench_jobs.heldout_delivery(slug, root)
         run = next(r for r in result["runs"] if r["archive"] == "heldout-outside-20261218"
                    and r["log"] == "loop_log.sonnet.jsonl")
@@ -119,6 +120,11 @@ def test_real_archives_have_recorded_firmware_results():
         assert len(run["rounds"][-1]["scenarios"]) == expected_count
         assert all(sc["verdict"] == "pass" for sc in run["rounds"][-1]["scenarios"])
         assert run["rounds"][-1]["judge"]["objections"] == []
+    # the feeder's runs start at a time of day, written before the measurements
+    feeder = bench_jobs.heldout_delivery("milkfish-pond-solar-feeder", root)["runs"]
+    last = next(r for r in feeder if r["log"] == "loop_log.sonnet.jsonl")["rounds"][-1]["scenarios"]
+    assert {sc["name"]: sc.get("clock_start") for sc in last}["jam_at_dawn"] == "05:59:40"
+    assert bench_jobs._scenario("x", "pass 25:00:00 {'a': 1}")["verdict"] is None
 
 
 
