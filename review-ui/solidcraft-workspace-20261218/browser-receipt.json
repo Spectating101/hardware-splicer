@@ -1,0 +1,11 @@
+{
+  "writes": [],
+  "external": [],
+  "errors": [],
+  "bodies": 24,
+  "target": "fixture-clamp",
+  "scratchChangeRefused": true,
+  "projectUnchanged": true,
+  "reset": true,
+  "fallback": true
+}
