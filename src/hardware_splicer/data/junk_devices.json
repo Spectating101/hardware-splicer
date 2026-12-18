@@ -29,7 +29,16 @@
   "cooling_blower": "high-airflow 12 V or 24 V rack or equipment cooling fans",
   "ups_enclosure_inverter": "a steel UPS chassis, mains surge stage, and heavy transformer/relays (dead battery removed)",
   "industrial_controller_surplus": "a second-hand industrial PLC or VFD pull for factory-grade I/O or motor drive",
-  "reflow_heater_chamber": "an insulated quartz/calrod toaster-oven chamber and heater rails for DIY lead-free PCB reflow"
+  "reflow_heater_chamber": "an insulated quartz/calrod toaster-oven chamber and heater rails for DIY lead-free PCB reflow",
+  "heater_element": "a resistive heating coil, plate or immersion element (mains voltage)",
+  "solenoid_valve": "an electrically switched water valve",
+  "level_switch": "a float or pressure switch that reports a water level",
+  "humidity_sensor": "a relative-humidity sensing element from an appliance air path",
+  "thermal_cutoff": "a bimetal thermostat or one-shot thermal fuse that opens on overheat",
+  "ac_motor": "a mains AC induction or shaded-pole motor (110 V AC 60 Hz in Taiwan)",
+  "worm_gear_motor_12v": "a high-torque 12 V DC worm-gear motor whose output holds when unpowered",
+  "brushed_gearmotor_tool": "a 12-20 V DC brushed gearmotor with chuck and trigger speed control from a power tool",
+  "motor_controller": "a BLDC traction motor controller (hall or sensorless) for a hub motor"
  },
  "devices": [
   {
@@ -972,6 +981,406 @@
     "date": "2026-12-15",
     "note": "used 12-20 L countertop toaster ovens typically NT$450-900 locally"
    }
+  },
+  {
+   "id": "dehumidifier-used",
+   "name": "Household dehumidifier, broken or retired (110 V AC 60 Hz)",
+   "search_tw": [
+    "除濕機 故障",
+    "二手 除濕機",
+    "除濕機 報廢"
+   ],
+   "gives": {
+    "ac_motor": "its fan motor, a mains AC motor with a blower wheel",
+    "humidity_sensor": "its humidity element, usually a resistive sensor that needs AC excitation, not a calibrated digital sensor",
+    "level_switch": "the float switch in the water tank"
+   },
+   "provides": [
+    {
+     "key": "ac_motor",
+     "kind": "fan",
+     "params": {
+      "v_nom": [110, 110],
+      "power_w": [15, 45]
+     },
+     "basis": "catalogue text"
+    },
+    {
+     "key": "humidity_sensor",
+     "kind": "sensor",
+     "params": {
+      "rh_pct": [20, 90]
+     },
+     "basis": "catalogue text"
+    },
+    {
+     "key": "level_switch",
+     "kind": "switch",
+     "params": {
+      "v_nom": [5, 110]
+     },
+     "basis": "catalogue text"
+    }
+   ],
+   "hazards": [
+    "the compressor and refrigerant circuit are NOT usable parts: do not cut, vent or braze the sealed lines",
+    "mains (110 V) capacitors on the control board and fan can hold a charge after unplugging",
+    "sharp sheet-metal edges and evaporator fins"
+   ],
+   "first_tests": [
+    "[FT-DEHUM-FAN] fan spins freely by hand; winding continuity before powering",
+    "[FT-DEHUM-FLOAT] float switch changes state between empty and lifted",
+    "[FT-DEHUM-RH] humidity element and connector free of corrosion; resistance changes when breathed on"
+   ],
+   "skip_if": [
+    "refrigerant oil leaks or crushed lines near the compressor",
+    "water-damaged mains board with scorched traces"
+   ],
+   "price_seen": null
+  },
+  {
+   "id": "washing-machine-top-load",
+   "name": "Top-load washing machine, broken or retired (110 V AC 60 Hz)",
+   "search_tw": [
+    "直立式 洗衣機 故障",
+    "洗衣機 報廢",
+    "洗衣機 零件"
+   ],
+   "gives": {
+    "solenoid_valve": "the inlet water valve (mains coil)",
+    "level_switch": "the water-level pressure switch with its air tube",
+    "ac_motor": "the main motor: an AC induction motor with run capacitor on older units; newer inverter units have a BLDC motor that needs its own driver"
+   },
+   "provides": [
+    {
+     "key": "solenoid_valve",
+     "kind": "valve",
+     "params": {
+      "v_nom": [110, 110],
+      "i_draw_a": [0.05, 0.2]
+     },
+     "basis": "catalogue text"
+    },
+    {
+     "key": "level_switch",
+     "kind": "switch",
+     "params": {
+      "v_nom": [5, 110]
+     },
+     "basis": "catalogue text"
+    },
+    {
+     "key": "ac_motor",
+     "kind": "motor",
+     "params": {
+      "v_nom": [110, 110],
+      "power_w": [90, 350]
+     },
+     "basis": "catalogue text"
+    }
+   ],
+   "hazards": [
+    "the motor run capacitor can hold a dangerous charge: discharge it before handling",
+    "heavy lid, drum and suspension springs can snap when released",
+    "sharp sheet-metal edges and wet harness connectors"
+   ],
+   "first_tests": [
+    "[FT-WASH-VALVE] inlet valve plunger moves and seals, no scale on the screen",
+    "[FT-WASH-LEVEL] blowing gently into the pressure tube clicks the switch",
+    "[FT-WASH-MOTOR] motor winding resistance and insulation to frame; note whether it is AC or inverter BLDC"
+   ],
+   "skip_if": [
+    "seized motor shaft or burnt winding insulation",
+    "cracked valve body"
+   ],
+   "price_seen": null
+  },
+  {
+   "id": "hair-dryer-used",
+   "name": "Hair dryer, broken or retired (110 V AC 60 Hz)",
+   "search_tw": [
+    "吹風機 故障",
+    "二手 吹風機",
+    "吹風機 零件"
+   ],
+   "gives": {
+    "heater_element": "nichrome heater coil on a mica frame (its small DC fan motor runs from a coil tap and rectifier, so it is not a stand-alone blower)",
+    "thermal_cutoff": "bimetal overheat thermostat and often a thermal fuse"
+   },
+   "provides": [
+    {
+     "key": "heater_element",
+     "kind": "heater",
+     "params": {
+      "v_nom": [110, 110],
+      "power_w": [800, 1600]
+     },
+     "basis": "catalogue text"
+    },
+    {
+     "key": "thermal_cutoff",
+     "kind": "switch",
+     "params": {
+      "v_nom": [110, 110],
+      "temp_c": [110, 220]
+     },
+     "basis": "catalogue text"
+    }
+   ],
+   "hazards": [
+    "nichrome at mains voltage: exposed coils are live and get very hot",
+    "brittle mica supports flake when handled",
+    "hair and lint inside the intake can catch fire on the first test"
+   ],
+   "first_tests": [
+    "[FT-DRYER-COIL] coil continuity across its taps, no broken or touching turns",
+    "[FT-DRYER-CUTOFF] thermal cutoff closed at room temperature"
+   ],
+   "skip_if": [
+    "broken or fused nichrome coil",
+    "cracked mica support letting a live wire touch the case"
+   ],
+   "price_seen": null
+  },
+  {
+   "id": "hot-water-dispenser-kettle",
+   "name": "Hot-water dispenser or electric kettle, broken or retired (110 V AC 60 Hz)",
+   "search_tw": [
+    "飲水機 故障",
+    "快煮壺 故障",
+    "熱水瓶 二手"
+   ],
+   "gives": {
+    "heater_element": "immersion or base heating element",
+    "thermal_cutoff": "snap-action thermostat and thermal fuse",
+    "pump": "small dispensing pump, on dispensers that have one"
+   },
+   "provides": [
+    {
+     "key": "heater_element",
+     "kind": "heater",
+     "params": {
+      "v_nom": [110, 110],
+      "power_w": [600, 1500]
+     },
+     "basis": "catalogue text"
+    },
+    {
+     "key": "thermal_cutoff",
+     "kind": "switch",
+     "params": {
+      "v_nom": [110, 110],
+      "temp_c": [95, 185]
+     },
+     "basis": "catalogue text"
+    },
+    {
+     "key": "pump",
+     "kind": "pump",
+     "params": {
+      "v_nom": [12, 110],
+      "flow_l_min": [1.0, 6.0]
+     },
+     "basis": "catalogue text"
+    }
+   ],
+   "hazards": [
+    "mains heater terminals in a wet base: check insulation before any power",
+    "hot surfaces and trapped scalding water or steam",
+    "sharp sheet-metal inner liners on dispensers"
+   ],
+   "first_tests": [
+    "[FT-KETTLE-HEAT] heater resistance, and no leakage to the metal body",
+    "[FT-KETTLE-STAT] thermostat and thermal fuse continuity",
+    "[FT-KETTLE-PUMP] if fitted, the pump turns and moves clean water"
+   ],
+   "skip_if": [
+    "leaking tank seams or scale pitting through the heater plate",
+    "blown one-shot thermal fuse with no matching replacement"
+   ],
+   "price_seen": null
+  },
+  {
+   "id": "rice-cooker-used",
+   "name": "Electric rice cooker, broken or retired (110 V AC 60 Hz)",
+   "search_tw": [
+    "電鍋 故障",
+    "電子鍋 二手",
+    "電鍋 零件"
+   ],
+   "gives": {
+    "heater_element": "the bottom heater plate",
+    "thermal_cutoff": "the centre bimetal or magnetic thermostat and thermal cutoff"
+   },
+   "provides": [
+    {
+     "key": "heater_element",
+     "kind": "heater",
+     "params": {
+      "v_nom": [110, 110],
+      "power_w": [400, 1000]
+     },
+     "basis": "catalogue text"
+    },
+    {
+     "key": "thermal_cutoff",
+     "kind": "switch",
+     "params": {
+      "v_nom": [110, 110],
+      "temp_c": [105, 170]
+     },
+     "basis": "catalogue text"
+    }
+   ],
+   "hazards": [
+    "exposed mains contacts on the heater plate under the bottom shell",
+    "hot surfaces and steam burns",
+    "sharp stamped rim edges"
+   ],
+   "first_tests": [
+    "[FT-RICE-PLATE] heater plate resistance, open circuit to the outer shell",
+    "[FT-RICE-STAT] thermostat actuates and its contacts close"
+   ],
+   "skip_if": [
+    "warped heater plate",
+    "corroded or melted lead wires"
+   ],
+   "price_seen": null
+  },
+  {
+   "id": "car-wiper-window-motor",
+   "name": "Wiper or power-window motor from a scrapped car (12 V DC)",
+   "search_tw": [
+    "雨刷馬達 二手",
+    "電動窗馬達 二手",
+    "報廢車 馬達 12V"
+   ],
+   "gives": {
+    "worm_gear_motor_12v": "high-torque 12 V worm-gear motor; wiper motors also have a park switch"
+   },
+   "provides": [
+    {
+     "key": "worm_gear_motor_12v",
+     "kind": "motor",
+     "params": {
+      "v_nom": [12, 14],
+      "i_draw_a": [1.5, 12.0],
+      "rpm": [30, 110],
+      "torque_nm": [3, 30]
+     },
+     "basis": "catalogue text"
+    }
+   ],
+   "hazards": [
+    "stall current is high: fuse it, or thin wires can melt",
+    "spring-loaded window regulator arms and linkages pinch hard",
+    "sharp brackets cut from doors or cowls"
+   ],
+   "first_tests": [
+    "[FT-WIPER-SPIN] current-limited 12 V bench run in both directions (and park switch on a wiper motor)",
+    "[FT-WIPER-GEAR] worm-gear backlash; output holds when unpowered"
+   ],
+   "skip_if": [
+    "stripped plastic worm-wheel teeth",
+    "rusted commutator or seized brushes from water"
+   ],
+   "price_seen": null
+  },
+  {
+   "id": "cordless-drill-dead-battery",
+   "name": "Cordless drill with a dead battery (12-20 V DC)",
+   "search_tw": [
+    "電鑽 故障",
+    "充電電鑽 單機",
+    "電鑽 二手"
+   ],
+   "gives": {
+    "brushed_gearmotor_tool": "12-20 V brushed motor, planetary gearbox and chuck, with the trigger speed control"
+   },
+   "provides": [
+    {
+     "key": "brushed_gearmotor_tool",
+     "kind": "motor",
+     "params": {
+      "v_nom": [12, 20],
+      "i_draw_a": [2.0, 25.0],
+      "rpm": [350, 1800]
+     },
+     "basis": "catalogue text"
+    }
+   ],
+   "hazards": [
+    "its lithium pack, if swollen, crushed or shorted: do not charge it, take it to battery recycling",
+    "the spinning chuck and torque kick on the bench",
+    "a shorted trigger MOSFET runs the motor at full speed"
+   ],
+   "first_tests": [
+    "[FT-DRILL-MOTOR] motor and trigger on a current-limited bench supply at the pack voltage",
+    "[FT-DRILL-CHUCK] chuck opens, closes and runs true"
+   ],
+   "skip_if": [
+    "melted brush holder or shorted rotor",
+    "cracked gearbox housing or seized planetary gears"
+   ],
+   "price_seen": null
+  },
+  {
+   "id": "electric-scooter-ebike-scrap",
+   "name": "Electric scooter or e-bike, broken or retired (36 V class)",
+   "search_tw": [
+    "電動滑板車 故障",
+    "電動自行車 報廢",
+    "電動車 零件"
+   ],
+   "gives": {
+    "high_power_drive": "brushless hub motor in its wheel",
+    "battery_pack": "36 V lithium pack with its BMS",
+    "motor_controller": "the BLDC controller that drives the hub motor"
+   },
+   "provides": [
+    {
+     "key": "high_power_drive",
+     "kind": "motor",
+     "params": {
+      "v_nom": [36, 36],
+      "power_w": [250, 500]
+     },
+     "basis": "catalogue text"
+    },
+    {
+     "key": "battery_pack",
+     "kind": "battery",
+     "params": {
+      "v_nom": [36, 36],
+      "capacity_ah": [5.0, 12.0]
+     },
+     "basis": "catalogue text"
+    },
+    {
+     "key": "motor_controller",
+     "kind": "driver",
+     "params": {
+      "v_nom": [36, 36],
+      "i_draw_a": [10, 25]
+     },
+     "basis": "catalogue text"
+    }
+   ],
+   "hazards": [
+    "a swollen, crushed or water-damaged pack is a fire risk: do not charge or puncture it",
+    "the 36 V bus capacitors spark hard on a short",
+    "heavy wheel and sharp brake-disc edges"
+   ],
+   "first_tests": [
+    "[FT-ESCOOT-PACK] pack voltage, no swelling, BMS not in fault",
+    "[FT-ESCOOT-HUB] phase-to-phase resistance and hall sensor outputs",
+    "[FT-ESCOOT-CTRL] controller MOSFETs not shorted; throttle and brake inputs read"
+   ],
+   "skip_if": [
+    "swollen, punctured or deeply over-discharged pack",
+    "burnt hub stator or blown controller MOSFETs"
+   ],
+   "price_seen": null
   }
  ]
 }
