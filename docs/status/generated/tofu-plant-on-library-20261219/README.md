@@ -16,7 +16,8 @@ and simulated, and against six copies of that sketch each with one fault put in.
 | setpoint 52 C instead of 48 C | 2 | 2 | steady_hold, probe_glitch |
 | probe lock-out removed | 2 | 2 | probe_drop_out |
 | dead-heater check disabled | 3 | 3 | heater_fails_open |
-| low-level lock-out removed | 0 | 0 | none |
+| low-level lock-out removed (heater still held off while low) | 0 | 0 | none |
+| both low-water protections removed (library plant only) | - | 2 | supply_cut_and_leak |
 | 20 ms heater window | 7 | 7 | all seven |
 | high-level lock-out removed | 3 | 3 | drain_stall |
 
@@ -37,8 +38,18 @@ probe voltage to under 1 mV (`tests/test_tofu_plant_on_library.py`). Under a rea
 difference sometimes falls on the other side of an ADC step, so a switching moment moves by a sample. The library's
 form is the exact answer for a first-order lag and is kept.
 
-## What this run also shows
+## The low-water fault that passed
 
-The sketch with its low-level lock-out removed passes all seven scenarios on both plants: when the supply is cut and
-the tub leaks, the dead-heater check raises the alarm instead. The suite has no scenario that only a low-level
-lock-out can pass. That gap is in the job's scenarios, not in the plant, and is not changed here.
+The sketch with its low-level lock-out line removed passes all seven scenarios on both plants. That is not a hole in
+the scenarios. The sketch has two low-water protections: a line that holds the heater off while the low switch reads
+low, and the lock-out that latches everything off and sounds the alarm. Removing only the latch leaves the heater held
+off, and the dead-heater check then raises the alarm, so the request's rule for that scenario ("within 3 s of low
+water the heater is off and stays off, and the alarm sounds") is still met.
+
+With both protections removed (`library_plant_no_low_water_protection.json`) the suite fails the sketch on
+supply_cut_and_leak: "heater still on at 226.1 s, more than 3 s after the tub fell to 50% at 222.2 s" and "no alarm
+after the tub ran low".
+
+Gemini Neon was asked to design a scenario that only the latch can pass. Its proposal restored the supply before the
+level reached the switch, so the level would never trip it, and it tested latching after the water returns, which the
+request does not ask for. Not adopted.
