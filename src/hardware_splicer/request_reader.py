@@ -205,7 +205,9 @@ def normalise(kept: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[str
         else:
             unreadable.append({"field": field, "why": "the request gives this more than once with different values",
                                "values": [{"value": v, "quote": q} for v, q in vals]})
-    if "wall_limit_a" in out and "supply_v" in out and out.get("power_source", {}).get("value") == "mains":
+    # A current limit at the supply the client names caps the machine's power on any supply: a 15 A breaker on
+    # 110 V mains, or "at most 20 A" from a 12 V vehicle line.
+    if "wall_limit_a" in out and "supply_v" in out:
         out["wall_limit_w"] = {"value": round(out["wall_limit_a"]["value"] * out["supply_v"]["value"], 2),
                                "quote": out["wall_limit_a"]["quote"]}
     return out, unreadable

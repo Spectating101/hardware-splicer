@@ -10,9 +10,12 @@ from pathlib import Path
 import pytest
 
 from hardware_splicer import prompt_to_job as ptj
+from hardware_splicer import request_reader
 
 ARCHIVE = Path(__file__).resolve().parents[1] / "docs/status/generated/request-reading-batch2-20261219"
 BATCH = json.loads((ARCHIVE / "requests.json").read_text(encoding="utf-8"))
+RECORDED = json.loads((ARCHIVE / "second_reader_sonnet.json").read_text(encoding="utf-8"))
+FIRST_MISSES = json.loads((ARCHIVE / "pattern_reader_first_read_misses.json").read_text(encoding="utf-8"))
 IDS = [b["id"] for b in BATCH]
 
 
@@ -47,3 +50,25 @@ def test_patterns_read_what_the_client_stated(item) -> None:
     _check(stated, _expected(item["key"]))
     volts, mains = item["key"]["supply_volts"], item["key"]["power_source"] == "mains"
     assert (c["mains_v"] if mains else c["rail_v"])["value"] == volts
+
+
+@pytest.mark.parametrize("item", BATCH, ids=IDS)
+def test_hs_converts_the_recorded_second_reading_to_the_key(item) -> None:
+    constraints, _ = request_reader.normalise(RECORDED[item["id"]]["reading"]["facts"])
+    got = {k: v["value"] for k, v in constraints.items()}
+    limits = [got[k] for k in ("max_load_w", "wall_limit_w") if k in got]
+    _check({**got, "max_load_w": min(limits) if limits else None}, _expected(item["key"]))
+    assert got["supply_v"] == item["key"]["supply_volts"]
+
+
+def test_the_second_reader_left_every_first_read_miss_open() -> None:
+    """The recorded reconciliation is against the patterns as they were on first read."""
+    field = {"size": "max_dims_mm", "power limit": "max_load_w", "budget": ("budget_usd", "budget_ntd")}
+    missed = 0
+    for job, misses in FIRST_MISSES.items():
+        open_fields = {r["field"] for r in RECORDED[job]["reconciled"]["open"]}
+        for miss in misses:
+            want = field[miss.split(":", 1)[0]]
+            assert open_fields & set([want] if isinstance(want, str) else want), f"{job}: {miss} was not flagged"
+            missed += 1
+    assert missed == 8
