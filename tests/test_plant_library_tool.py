@@ -83,6 +83,15 @@ def test_a_heater_that_fails_open_is_seen_in_the_process_not_in_the_sketch(tmp_p
     ({**LIBRARY, "tank": None, "level_switches": [], "faults": [{"kind": "leak", "lpm": 1}]}, "needs a tank"),
     ({**LIBRARY, "faults": [{"kind": "leak", "from_s": 1}]}, "faults[0].lpm"),
     ({**LIBRARY, "tank": {**LIBRARY["tank"], "drain_mode": "siphon"}}, "drain_mode"),
+    ({**LIBRARY, "tank": {}}, "capacity_l"),                       # an empty tank is not "no tank"
+    ({**LIBRARY, "faults": [{"kind": "probe_open", "from_s": 1, "until": 2}]}, "unknown field(s) faults[0].until"),
+    ({**LIBRARY, "faults": [{"kind": "supply_cut", "lpm": 2}]}, "unknown field(s) faults[0].lpm"),
+    ({**LIBRARY, "faults": {"kind": "leak"}}, "faults must be a list"),
+    ({**LIBRARY, "probe": {"analog": ["temp"]}}, "probe.analog must be the name"),
+    ({**LIBRARY, "probe": {"analog": "temp", "volts_at_0": 1.0}}, "unknown field(s) probe.volts_at_0"),
+    ({**LIBRARY, "level_switches": [{"digital": "low", "trip_pct": 25, "active_when_below": "false"}]}, "true or false"),
+    ({**LIBRARY, "level_switches": [{"digital": "low", "trip_pct": True}]}, "boolean is not a number"),
+    ({**LIBRARY, "thermal": {**LIBRARY["thermal"], "heater_watts": "nine hundred"}}, "heater_watts"),
 ])
 def test_a_plant_description_hs_cannot_build_is_refused_with_the_field(library, why) -> None:
     with pytest.raises(ValueError) as err:
@@ -95,3 +104,29 @@ def test_a_refused_description_stops_the_tool_before_anything_is_compiled(tmp_pa
                                       "plant": {"outputs": {"heater": "D3"}, "analog": {"temp": "A0"},
                                                 "library": {"kind": "heated_tank", "thermal": {"watts": 5}}}})
     assert not res["ok"] and "plant.library" in res["problems"][0] and "thermal.watts" in res["problems"][0]
+
+
+def _steps(model, seconds: float, heater: float, dt: float = 0.05) -> list[dict]:
+    return [model.step(round(i * dt, 6), {"heater": heater}) for i in range(1, int(seconds / dt) + 1)]
+
+
+def test_a_stuck_on_heater_heats_with_the_output_off_until_the_plants_own_cutoff() -> None:
+    spec = {**LIBRARY, "thermal": {**LIBRARY["thermal"], "cutoff_c": 70.0},
+            "faults": [{"kind": "heater_stuck_on", "from_s": 1.0}]}
+    plant = plant_models.from_spec(spec)
+    _steps(plant, 20.0, heater=0.0)
+    summary = plant.summary()
+    assert summary["temp_c"]["max"] >= 70.0 and summary["heater"]["cutoff_tripped"] and summary["heater"]["energy_wh"] > 0
+    assert summary["temp_c"]["end"] < summary["temp_c"]["max"], "once the cutoff opens the mass cools"
+    assert summary["time_scale"] == 20.0
+    calm = plant_models.from_spec(LIBRARY)
+    _steps(calm, 20.0, heater=0.0)
+    assert calm.summary()["heater"]["energy_wh"] == 0 and calm.summary()["temp_c"]["max"] == 42.0
+
+
+def test_a_stuck_probe_holds_its_reading_while_the_mass_heats() -> None:
+    plant = plant_models.from_spec({**LIBRARY, "faults": [{"kind": "probe_stuck", "from_s": 0.5, "until_s": 2.0}]})
+    volts = [row["analog"]["temp"] for row in _steps(plant, 3.0, heater=1.0)]
+    held = volts[10:39]      # 0.55 s to 1.95 s
+    assert max(held) == min(held) and volts[5] < held[0] and volts[-1] > held[0] + 0.05
+    assert plant.summary()["temp_c"]["end"] > 50.0

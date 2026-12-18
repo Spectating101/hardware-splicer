@@ -554,7 +554,8 @@ _THERMAL_KEYS = ("heat_capacity_j_per_k", "ambient_c", "ua_w_per_k", "evap_w_per
                  "probe_tau_s", "time_scale", "cutoff_c")
 _TANK_KEYS = ("capacity_l", "level_pct", "fill_lpm", "drain_lpm", "drain_mode", "overflow_lip_pct",
               "overflow_span_pct", "overflow_limit_pct")
-FAULTS = ("heater_failed_open", "supply_cut", "drain_stalled", "probe_reads_zero", "probe_open", "leak", "cold_inlet")
+FAULTS = ("heater_failed_open", "heater_stuck_on", "supply_cut", "drain_stalled", "probe_reads_zero", "probe_open",
+          "probe_stuck", "leak", "cold_inlet")
 
 
 class HeatedTank:
@@ -571,9 +572,13 @@ class HeatedTank:
          "faults": [{"kind": "heater_failed_open", "from_s": 150}, {"kind": "leak", "from_s": 60, "lpm": 3}]}
 
     The controller's outputs are named ``heater``, ``fill`` and ``drain``. Faults: ``heater_failed_open``,
+    ``heater_stuck_on`` (a welded relay or shorted SSR: the element heats whatever the sketch commands),
     ``supply_cut``, ``drain_stalled``, ``leak`` (``lpm``), ``cold_inlet`` (``inlet_c``), ``probe_reads_zero`` (the
-    probe answers as at 0 C) and ``probe_open`` (0 V at the terminal). A fault holds from ``from_s`` until
-    ``until_s`` (to the end when absent). ``summary()`` says what happened to the process.
+    probe answers as at 0 C), ``probe_open`` (0 V at the terminal; a board with a pull-up reads its rail instead, so
+    say so with the probe's own voltages) and ``probe_stuck`` (the reading freezes). A fault holds from ``from_s``
+    until ``until_s`` (to the end when absent); of two that overlap, the first listed counts. Water that flows in
+    is at ``inlet_c``, or at the ambient temperature when that is absent. ``summary()`` says what happened to the
+    process; with a ``time_scale`` its seconds and energy are those of the sped-up run.
     """
 
     def __init__(self, spec: dict[str, Any]):
@@ -589,30 +594,36 @@ class HeatedTank:
         if unknown:
             raise ValueError(f"heated_tank: unknown field(s) {', '.join(unknown)}")
         self.thermal = ThermalMass(**spec["thermal"])
-        self.tank = LiquidTank(**tank) if tank else None
+        self.tank = LiquidTank(**tank) if tank is not None else None
         self.inlet_c = None if spec.get("inlet_c") is None else finite(spec["inlet_c"], "inlet_c", lo=-50.0, hi=150.0)
         self.dry_below_pct = (None if spec.get("dry_below_pct") is None
                               else finite(spec["dry_below_pct"], "dry_below_pct", lo=0.0, hi=100.0))
-        probe = spec.get("probe") or {}
-        self.probe_name = str(probe.get("analog") or "temp")
+        probe = self._entry(spec.get("probe") or {}, "probe", ("analog", "volts_at_0c", "volts_at_100c"))
+        self.probe_name = self._name(probe.get("analog", "temp"), "probe.analog")
         self.v0 = finite(probe.get("volts_at_0c", 0.0), "probe.volts_at_0c", lo=0.0, hi=50.0)
         self.v100 = finite(probe.get("volts_at_100c", 1.0), "probe.volts_at_100c", lo=0.0, hi=50.0)
         self.switches = []
-        for i, sw in enumerate(spec.get("level_switches") or []):
-            if self.tank is None or not isinstance(sw, dict) or not sw.get("digital"):
-                raise ValueError(f"heated_tank: level_switches[{i}] needs a tank and a digital input name")
-            self.switches.append((str(sw["digital"]), finite(sw.get("trip_pct"), f"level_switches[{i}].trip_pct", lo=0.0, hi=100.0),
-                                  bool(sw.get("active_when_below", False))))
+        for i, sw in enumerate(self._list(spec.get("level_switches"), "level_switches")):
+            sw = self._entry(sw, f"level_switches[{i}]", ("digital", "trip_pct", "active_when_below"))
+            if self.tank is None:
+                raise ValueError(f"heated_tank: level_switches[{i}] needs a tank")
+            below = sw.get("active_when_below", False)
+            if not isinstance(below, bool):
+                raise ValueError(f"heated_tank: level_switches[{i}].active_when_below must be true or false")
+            self.switches.append((self._name(sw.get("digital"), f"level_switches[{i}].digital"),
+                                  finite(sw.get("trip_pct"), f"level_switches[{i}].trip_pct", lo=0.0, hi=100.0), below))
         self.level_analog = None
         if (la := spec.get("level_analog")) is not None:
-            if self.tank is None or not isinstance(la, dict) or not la.get("analog"):
-                raise ValueError("heated_tank: level_analog needs a tank and an analog input name")
-            self.level_analog = (str(la["analog"]), finite(la.get("volts_empty", 0.0), "level_analog.volts_empty", lo=0.0, hi=50.0),
+            la = self._entry(la, "level_analog", ("analog", "volts_empty", "volts_full"))
+            if self.tank is None:
+                raise ValueError("heated_tank: level_analog needs a tank")
+            self.level_analog = (self._name(la.get("analog"), "level_analog.analog"), finite(la.get("volts_empty", 0.0), "level_analog.volts_empty", lo=0.0, hi=50.0),
                                  finite(la.get("volts_full", 5.0), "level_analog.volts_full", lo=0.0, hi=50.0))
         self.faults = []
-        for i, f in enumerate(spec.get("faults") or []):
+        for i, f in enumerate(self._list(spec.get("faults"), "faults")):
             if not isinstance(f, dict) or f.get("kind") not in FAULTS:
                 raise ValueError(f"heated_tank: faults[{i}].kind must be one of {', '.join(FAULTS)}")
+            f = self._entry(f, f"faults[{i}]", ("kind", "from_s", "until_s") + {"leak": ("lpm",), "cold_inlet": ("inlet_c",)}.get(f["kind"], ()))
             if f["kind"] in ("supply_cut", "drain_stalled", "leak") and self.tank is None:
                 raise ValueError(f"heated_tank: faults[{i}] ({f['kind']}) needs a tank")
             start = finite(f.get("from_s", 0.0), f"faults[{i}].from_s", lo=0.0)
@@ -625,10 +636,34 @@ class HeatedTank:
             self.faults.append((f["kind"], start, end, value))
         self.t = 0.0
         self.steps = 0
+        self._held_reading: float | None = None
         self.temp_range = [self.thermal.temp_c, self.thermal.temp_c]
         self.level_range = [self.tank.level_pct, self.tank.level_pct] if self.tank else None
         self.heater_on_dry_s = 0.0
         self.energy_wh = 0.0
+
+    @staticmethod
+    def _entry(value: Any, where: str, keys: tuple[str, ...]) -> dict[str, Any]:
+        """An object with only the fields HS reads: a misspelt field would otherwise be a fault that never ends."""
+        if not isinstance(value, dict):
+            raise ValueError(f"heated_tank: {where} must be an object")
+        if unknown := sorted(set(value) - set(keys)):
+            raise ValueError(f"heated_tank: unknown field(s) {', '.join(f'{where}.{k}' for k in unknown)}")
+        return value
+
+    @staticmethod
+    def _list(value: Any, where: str) -> list[Any]:
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise ValueError(f"heated_tank: {where} must be a list")
+        return value
+
+    @staticmethod
+    def _name(value: Any, where: str) -> str:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"heated_tank: {where} must be the name of one of the plant's inputs")
+        return value.strip()
 
     def _fault(self, kind: str, t: float) -> tuple[bool, float | None]:
         for name, start, end, value in self.faults:
@@ -652,12 +687,19 @@ class HeatedTank:
                 if heater > self.thermal.on_threshold:
                     self.heater_on_dry_s += dt
         cold, cold_c = self._fault("cold_inlet", t)
+        if self._fault("heater_stuck_on", t)[0]:
+            heater = 1.0  # the element is live whatever the output says; only a cutoff in the plant can stop it
         th = self.thermal.step(dt, heater, inflow_lpm=q_in, inflow_temp_c=cold_c if cold else self.inlet_c,
                                heater_failed_open=self._fault("heater_failed_open", t)[0], heat_transfer=transfer)
         self.steps += 1
         self.energy_wh += float(th["electrical_w"]) * dt / 3600.0
         self.temp_range = [min(self.temp_range[0], self.thermal.temp_c), max(self.temp_range[1], self.thermal.temp_c)]
         reading = 0.0 if self._fault("probe_reads_zero", t)[0] else clamp(float(th["probe_c"]), 0.0, 100.0)
+        if self._fault("probe_stuck", t)[0]:
+            self._held_reading = reading if self._held_reading is None else self._held_reading
+            reading = self._held_reading
+        else:
+            self._held_reading = None
         # a probe that reads zero still answers with its 0 C voltage; an open wire leaves the terminal at 0 V
         analog = {self.probe_name: 0.0 if self._fault("probe_open", t)[0]
                   else self.v0 + (self.v100 - self.v0) * reading / 100.0}
@@ -670,6 +712,7 @@ class HeatedTank:
     def summary(self) -> dict[str, Any]:
         out: dict[str, Any] = {
             "kind": "heated_tank", "seconds": round(self.t, 3), "steps": self.steps,
+            "time_scale": self.thermal.time_scale,
             "temp_c": {"min": round(self.temp_range[0], 3), "max": round(self.temp_range[1], 3),
                        "end": round(self.thermal.temp_c, 3)},
             "heater": {"toggles": self.thermal.heater_toggles, "toggles_per_s": round(self.thermal.toggle_rate_hz, 4),
