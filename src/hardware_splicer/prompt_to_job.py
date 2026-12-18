@@ -84,8 +84,13 @@ _CEILING = (r"(?:no\s+more\s+than|not\s+(?:to\s+)?exceed(?:ing)?|below|under|les
 
 
 # Outer dimensions as clients write them: "400 x 300 x 250 mm", "400×300×250mm" or "400 by 300 by 250 mm".
-_BY = r"\s*(?:[x×*]|by)\s*"
-_DIMS = (_NUM + r"\s*(?:mm|cm)?" + _BY + _NUM + r"\s*(?:mm|cm)?" + _BY + _NUM + r"\s*(mm|cm)\b")
+# Also inches ("24 inches by 18 inches by 20 inches") and a label on each side ("45 cm long, 30 cm wide, and 28 cm tall").
+_LEN_UNITS = {"mm": 1.0, "cm": 10.0, "inches": 25.4, "inch": 25.4, "in": 25.4}
+_LEN = r"(?:mm|cm|inch(?:es)?|in)"
+_SIDE = r"(?:\s*(?:long|wide|deep|tall|high|length|width|depth|height))?"
+_BY = r"\s*(?:[x×*]|by|,\s*and|,|and)\s*"
+_DIMS = (_NUM + r"\s*(?:" + _LEN + r"\b)?" + _SIDE + _BY + _NUM + r"\s*(?:" + _LEN + r"\b)?" + _SIDE + _BY + _NUM
+         + r"\s*(" + _LEN + r")\b")
 
 
 # Words that say the client has a device to strip ("we have a scrapped car wiper motor on the shelf").
@@ -119,11 +124,12 @@ def _num(text: str) -> float:
 # it starts a dimension ("120 w x 80 d").
 _W_UNITS = {"kW": 1000.0, "W": 1.0, "w": 1.0, "mW": 0.001}
 _A_UNITS = {"mA": 0.001, "A": 1.0, "amps": 1.0, "amp": 1.0}
-_G_UNITS = {"kg": 1000.0, "Kg": 1000.0, "KG": 1000.0, "kilograms": 1000.0, "kilogram": 1000.0, "g": 1.0, "grams": 1.0, "gram": 1.0}
+_G_UNITS = {"kg": 1000.0, "Kg": 1000.0, "KG": 1000.0, "kilograms": 1000.0, "kilogram": 1000.0, "g": 1.0, "grams": 1.0, "gram": 1.0,
+            "lb": 453.6, "lbs": 453.6, "pounds": 453.6, "pound": 453.6, "台斤": 600.0, "catties": 600.0, "catty": 600.0}
 
 
 def _unit_re(units: dict[str, float]) -> str:
-    return "(" + "|".join(sorted(map(re.escape, units), key=len, reverse=True)) + r")\b(?!\s*[x×])"
+    return "(" + "|".join(sorted(map(re.escape, units), key=len, reverse=True)) + r")(?![A-Za-z])(?!\s*[x×])"
 
 
 def _figures(prompt: str, units: dict[str, float], *, ceiling: bool) -> list[float]:
@@ -142,6 +148,11 @@ def _figures(prompt: str, units: dict[str, float], *, ceiling: bool) -> list[flo
 def _slug(text: str) -> str:
     s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
     return (s[:42].rstrip("-") or "hs-job")
+
+
+# What a limit reads as when the client set none: anything one person builds on a bench is inside it.
+_NO_LIMIT_DIMS_MM = (1500.0, 1500.0, 1500.0)
+_NO_LIMIT_MASS_G = 50000.0
 
 
 def _extract_constraints(
@@ -171,7 +182,7 @@ def _extract_constraints(
     elif re.search(r"\b(wall\s+(?:outlet|socket|plug)|mains)\b", prompt, re.I):
         c["mains_v"] = {"value": 110.0, "source": "default (Taiwan mains)"}
     circuit_a = [_num(m.group(1)) for m in re.finditer(
-        _NUM + r"\s*(?:A|amps?)\b(?:\s+(?:shared|dedicated|wall|household))*\s+(?:circuit|breaker|outlet|socket)", prompt)]
+        _NUM + r"\s*(?:A|amps?)\b(?:\s+[a-z]+){0,2}\s+(?:circuit|breaker|outlet|socket)", prompt)]
 
     # Supply rail voltage & load power
     if m := re.search(r"\b(3\.3|5|12|24|48)\s*V\b", prompt, re.I):
@@ -197,7 +208,8 @@ def _extract_constraints(
             amps = None
         if amp_cap is not None and amp_cap in circuit_a:
             amp_cap = None
-    if "mains_v" in c and "rail_v" not in c and amp_cap is not None:
+    if "mains_v" in c and c.get("rail_v", {}).get("source") != "prompt" and amp_cap is not None:
+        # the only rail is HS's own default, so the client's amps are at the wall
         # "keep draw under 8 A" on a wall outlet with no low-voltage rail named limits the machine at the wall.
         wall_w = round(amp_cap * c["mains_v"]["value"], 2)
         if "max_load_w" not in c or wall_w < c["max_load_w"]["value"]:
@@ -237,24 +249,51 @@ def _extract_constraints(
         c["min_runtime_h"] = {"value": 2.0, "source": "default"}
 
     if m := re.search(_DIMS, prompt, re.I):
-        scale = 10.0 if m.group(4).lower() == "cm" else 1.0
-        dims = sorted([_num(m.group(i)) * scale for i in (1, 2, 3)], reverse=True)
+        scale = _LEN_UNITS[m.group(4).lower()]
+        dims = sorted([round(_num(m.group(i)) * scale, 1) for i in (1, 2, 3)], reverse=True)
         c["max_dims_mm"] = {"value": dims, "source": "prompt"}
-    elif "mcad_enclosure" in domains:
+    elif "mcad_enclosure" in domains and re.search(
+            r"\b(enclosure|case|shell|housing|3d[- ]?print\w*|cad|stl|pocket[- ]?sized?|pocketable|handheld|clamshell)\b",
+            prompt, re.I):
+        # The pocket-sized default is for a thing the client calls an enclosure or a handheld, not for any machine
+        # whose request says "one step" or "12-pocket tray".
         c["max_dims_mm"] = {"value": [165.0, 95.0, 35.0], "source": "default"}
+    elif "mcad_enclosure" in domains:
+        # Only a weight was given: a size the client never asked for is not held against the design.
+        c["max_dims_mm"] = {"value": list(_NO_LIMIT_DIMS_MM), "source": "none (the client gave no size)"}
 
     mass_caps = _figures(prompt, _G_UNITS, ceiling=True)
-    if mass := (min(mass_caps) if mass_caps else next(iter(_figures(prompt, _G_UNITS, ceiling=False)), None)):
-        c["max_mass_g"] = {"value": mass, "source": "prompt"}
+    # Without a capped figure, the first mass counts unless it is material the machine handles ("500 g of rolls",
+    # "1.5 kg per run"); "no weight cap" means none.
+    loose = [_num(m.group(1)) * _G_UNITS[m.group(2)] for m in re.finditer(_NUM + r"\s*" + _unit_re(_G_UNITS), prompt)
+             if not re.match(r"\s+(?:of|per|each|a\s+(?:run|batch|load|day|bag|pouch))\b", prompt[m.end():], re.I)]
+    no_cap = re.search(r"\bno\s+(?:strict\s+)?(?:(?:size\s+or\s+)?weight|mass)\s+(?:cap|limit|box)\b", prompt, re.I)
+    if no_cap and not mass_caps:
+        c["max_mass_g"] = {"value": _NO_LIMIT_MASS_G, "source": "none (the client set no weight limit)"}
+    elif mass := (min(mass_caps) if mass_caps else next(iter(loose), None)):
+        c["max_mass_g"] = {"value": round(mass, 1), "source": "prompt"}
     elif "mcad_enclosure" in domains:
         c["max_mass_g"] = {"value": 500.0, "source": "default"}
 
     # The first temperature that is not a setpoint the machine must reach ("hold 48 C", "plus or minus 1.5 C",
     # "reads 0 C") is the room's.
     for m in re.finditer(_NUM + r"\s*°?\s*C\b", prompt):
+        # "the shed gets up to 38 C in summer", "ambient heat up to 45 C", "outdoors in full sun up to 38 C"
+        lead = prompt[max(0, m.start() - 60):m.start()].rsplit(".", 1)[-1]
+        tail = prompt[m.end():m.end() + 30].split(".", 1)[0]
+        if (re.search(r"(?i)\b(ambient|room|shed|shop|kitchen|garage|greenhouse|outdoors?|outside|weather|sun|summer)\b"
+                      r"[^;]*\b(up\s+to|reach(?:es)?|gets?(?:\s+(?:up\s+)?to)?|hits?|at|of)\s*$", lead)
+                or re.search(r"(?i)\bambient\b[^;]*$", lead)
+                or re.match(r"(?i)\s+(?:in\s+(?:the\s+)?summer|ambient|outside|outdoors)\b", tail)):
+            val = _num(m.group(1))
+            if 15.0 <= val <= 60.0:
+                c["ambient_c"] = {"value": val, "source": "prompt"}
+                break
+    for m in ([] if "ambient_c" in c else re.finditer(_NUM + r"\s*°?\s*C\b", prompt)):
         before = prompt[max(0, m.start() - 28):m.start()]
         if re.search(r"(?i)\b(hold|keep|maintain|setpoint|target|heat(?:ed|s)?(?:\s+\w+)?\s+to|warm(?:ed)?\s+to|"
-                     r"plus\s+or\s+minus|within|reads?|below|above)\b[^.;]*$|±\s*$", before):
+                     r"plus\s+or\s+minus|within|reads?|below|above|between|hits?|reach(?:es)?|drops?\s+to|falls?\s+to|"
+                     r"pass(?:es|ing)?|exceed(?:s|ing)?|over|until)\b[^.;]*$|±\s*$", before):
             continue
         val = _num(m.group(1))
         if 15.0 <= val <= 60.0:
