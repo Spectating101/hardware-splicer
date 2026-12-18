@@ -46,6 +46,11 @@ the bare chip; see ``controller()``) is the terminal voltage that reads 1023. Th
 holds the physics (pump curves, tank levels, heat), so a test can let the firmware fight a real-looking process and
 judge what happened to the process.
 
+``"rtc": "2026-12-18T05:59:30"`` puts a DS3231 real-time clock on the I2C bus (address 0x68, SDA/SCL as on the
+board) reading that time at power-on and counting with simulated time; writing its time registers sets it, and it keeps
+counting through power cuts, as on its coin cell. Firmware that schedules by the time of day can then be run around the
+moment that matters instead of for a whole day.
+
 ``"power_cuts": [t, ...]`` restarts the chip from reset at each time with its EEPROM kept (the supply drops and comes
 back): settings the firmware keeps in EEPROM survive, anything it holds only in RAM starts over.
 
@@ -62,6 +67,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -344,6 +350,15 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     cuts = spec.get("power_cuts") or []
     if len(cuts) > 16 or any(not 0 < float(t) < seconds for t in cuts):
         return {"schema": SCHEMA, "ok": False, "problems": ["power_cuts: at most 16 times, each inside the run"]}
+    rtc_arg = ""
+    if spec.get("rtc"):
+        try:
+            start = datetime.fromisoformat(str(spec["rtc"]))
+        except ValueError:
+            return {"schema": SCHEMA, "ok": False, "problems": ["rtc: a time like 2026-12-18T05:59:30"]}
+        if not 2000 <= start.year <= 2099:
+            return {"schema": SCHEMA, "ok": False, "problems": ["rtc: the DS3231 counts years 2000-2099"]}
+        rtc_arg = f"{(start.replace(tzinfo=None) - datetime(2000, 1, 1)).total_seconds():.0f}"
     plant_arg = ""
     if spec.get("plant"):
         plant_arg, problem = _plant_spec(spec["plant"])
@@ -358,7 +373,7 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
         cmd = [str(harness), str(elf), mcu, str(hz), f"{seconds}", str(script),
                ",".join(f"{n}={p}" for n, p in pins.items()), ";".join(axis_specs),
                ";".join(input_specs), ";".join(react_specs), ";".join(gate_specs), plant_arg,
-               ",".join(f"{float(t):.6f}" for t in spec.get("power_cuts") or [])]
+               ",".join(f"{float(t):.6f}" for t in spec.get("power_cuts") or []), rtc_arg]
         if plant_arg:
             code, stdout, stderr = _run_with_plant(cmd, spec["plant"], timeout=max(120, seconds * 60))
         else:
