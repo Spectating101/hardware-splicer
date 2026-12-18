@@ -108,7 +108,8 @@ def test_delivery_get_endpoint_rejects_paths_and_writes(tmp_path, monkeypatch):
 def test_real_archives_have_recorded_firmware_results():
     root = Path(__file__).resolve().parents[1]
     for slug, expected_count, failures in (("tea-drying-cabinet", 4, [8, 4, 3, 2, 0]),
-                                           ("rice-field-water-sampler", 5, [8, 2, 0])):
+                                           ("rice-field-water-sampler", 5, [8, 2, 0]),
+                                           ("tofu-soybean-soak-bath", 7, [3, 3, 3, 2, 1, 2, 0])):
         result = bench_jobs.heldout_delivery(slug, root)
         run = next(r for r in result["runs"] if r["archive"] == "heldout-outside-20261218"
                    and r["log"] == "loop_log.sonnet.jsonl")
