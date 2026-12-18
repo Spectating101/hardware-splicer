@@ -410,7 +410,11 @@ def test_valves_level_and_thermal_switches_and_traction_controllers_are_donor_pa
         ("Dehumidifier float switch", {"level_switch"}),
         ("Non-contact liquid level switch", {"level_switch"}),
         ("Kettle thermal cutoff", {"thermal_cutoff"}),
-        ("Rice cooker thermostat", {"thermal_cutoff"}),
+        ("KSD301 bimetal thermostat", {"thermal_cutoff"}),
+        ("120 C thermal cutout", {"thermal_cutoff"}),
+        ("Tank float sensor", {"level_switch"}),
+        ("48 V VESC", {"driver"}),
+        ("Brushless DC controller", {"driver"}),
         ("Hair dryer thermal fuse", {"thermal_cutoff"}),
         ("Bimetal switch 85 C", {"thermal_cutoff"}),
         ("BLDC hub motor controller", {"driver"}),
@@ -425,7 +429,8 @@ def test_valves_level_and_thermal_switches_and_traction_controllers_are_donor_pa
         "CNC limit switch", "Magnetic reed switch", "4-position DIP switch", "Logic-level MOSFET, fan switch",
         "2 A fast 5 x 20 mm fuse", "3 A blade fuse", "NEMA 17 stepper driver", "MOSFET H-bridge board",
         "Gravity MOSFET power controller for the pump", "Controller, powered at VIN from the 12 V rail",
-        "Waterproof power switch and momentary start button",
+        "Waterproof power switch and momentary start button", "W1209 digital thermostat module",
+        "Wi-Fi smart thermostat", "Rice cooker thermostat", "Analog water level sensor",
     ]
     for part in negatives:
         assert kinds({"part": part}) == set(), part

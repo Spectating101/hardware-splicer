@@ -425,10 +425,13 @@ BOUGHT_KIND_PATTERNS = {
     # Appliance and vehicle donors (18 Dec 2026). Narrow on purpose: check and ball valves, power and limit switches,
     # current fuses, stepper drivers and MOSFET "controllers" are not parts any donor gives.
     "valve": r"\b(?:solenoid|water|inlet)[ -]valves?\b",
-    "level_switch": r"\b(?:float|liquid[ -]?level|water[ -]?level|level)[ -]switch(?:es)?\b",
-    "thermal_cutoff": r"\b(?:thermal|bimetal)[ -]switch(?:es)?\b|\bthermostats?\b|\bthermal[ -](?:cutoffs?|cut-offs?|fuses?)\b",
-    "driver": (r"\b(?:bldc|brushless)(?:[ -](?:hub|motor))?[ -]controllers?\b"
-               r"|\b(?:hub[ -]?motor|e-?bike|scooter)[ -]controllers?\b|\bescs?\b"),
+    "level_switch": r"\b(?:float|liquid[ -]?level|water[ -]?level|level)[ -]switch(?:es)?\b|\bfloat[ -]sensors?\b",
+    # A bimetal disc or a thermal fuse, not a thermostat module that switches a relay (W1209, smart, Wi-Fi, digital).
+    "thermal_cutoff": (r"\b(?:thermal|bimetal(?:lic)?)[ -]switch(?:es)?\b"
+                       r"|\b(?:bimetal(?:lic)?|snap[- ]action|disc|ksd ?\d+\w*)[ -](?:disc[ -])?thermostats?\b"
+                       r"|\bthermal[ -](?:cutoffs?|cut-offs?|cutouts?|fuses?)\b"),
+    "driver": (r"\b(?:bldc|brushless(?:[ -]dc)?)(?:[ -](?:hub|motor))?[ -]controllers?\b"
+               r"|\b(?:hub[ -]?motor|e-?bike|scooter)[ -]controllers?\b|\bv?escs?\b"),
 }
 # These kinds are named by a word that otherwise marks a part as not a donor's ("float switch", "thermal fuse",
 # "BLDC controller"): their match may end exactly where that word does.
