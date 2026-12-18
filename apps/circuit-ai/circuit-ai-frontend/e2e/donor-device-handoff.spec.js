@@ -17,22 +17,31 @@ async function planWith(page, marking) {
 
 test('a chip the device library lists on a module is offered with the caveat that the chip alone is not that module', async ({ page }) => {
   await planWith(page, 'SSD1306');
-  const link = page.getByTestId('reclaim-device-match');
-  await expect(link).toHaveCount(1, { timeout: 15000 });
-  await expect(link).toHaveAttribute('data-relation', 'chip_on_module');
-  await expect(link).toContainText('display controller on the module');
-  await expect(link).toContainText('not that module');
-  await expect(link).toContainText('not proof');
-  expect((await link.textContent()) || '').not.toMatch(BANNED);
+  // Two displays in the library carry an SSD1306 (the 0.96 inch module and Adafruit's 1.3 inch): one link for each.
+  const links = page.getByTestId('reclaim-device-match');
+  await expect(links).toHaveCount(2, { timeout: 15000 });
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute('data-relation', 'chip_on_module');
+    await expect(link).toContainText('display controller on the module');
+    await expect(link).toContainText('not that module');
+    await expect(link).toContainText('not proof');
+    expect((await link.textContent()) || '').not.toMatch(BANNED);
+  }
+  await expect(links.filter({ hasText: '0.96 inch SSD1306 OLED' })).toHaveCount(1);
+  await expect(links.filter({ hasText: '1.3 inch 128 x 64 OLED' })).toHaveCount(1);
 
-  await link.click();
+  await links.first().click();
   await expect(page).toHaveURL(/\/engineering\/device\?from=donor/);
   const onHand = page.getByTestId('device-on-hand');
   await expect(onHand).toBeVisible({ timeout: 15000 });
-  await expect(page.getByTestId('device-on-hand-part')).toHaveCount(1);
+  await expect(page.getByTestId('device-on-hand-part')).toHaveCount(1);   // one part read, however many modules list it
   await expect(onHand).toContainText('marking you read: SSD1306');
   await expect(onHand).toContainText('not that module');
-  await expect(onHand.locator('[data-relation="chip_on_module"] a')).toHaveAttribute('href', 'https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf');
+  const sources = onHand.locator('[data-relation="chip_on_module"] a');
+  await expect(sources).toHaveCount(2);
+  for (const source of await sources.all()) {
+    await expect(source).toHaveAttribute('href', 'https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf');
+  }
   expect((await onHand.textContent()) || '').not.toMatch(BANNED);
 });
 
