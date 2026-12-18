@@ -39,6 +39,11 @@ SUPPORT_MODULE_IDS = frozenset(
 )
 
 
+# ESP32 pins sampled at reset to choose the boot mode; a driver input hanging on one can stop
+# the board booting or flashing (Espressif ESP32 datasheet, strapping pins).
+_ESP32_STRAPPING_PINS = frozenset({"GPIO0", "GPIO2", "GPIO5", "GPIO12", "GPIO15"})
+
+
 def _has_role(modules: List[Mapping[str, str]], role: str) -> bool:
     return any(m.get("role") == role for m in modules)
 
@@ -170,6 +175,19 @@ def _remap_recipe_pins_for_modules(recipe: Recipe) -> Recipe:
         # Prefer aliased names already remapped.
         candidates = [aliases.get(p, p) for p in candidates]
         candidates = [p for p in candidates if p in mcu_pins and p not in used]
+        if len(candidates) < 2:
+            # Two fixed names being taken must not cost a two-motor board its second channel:
+            # fall back to any other free general-purpose output, boot-strapping pins last.
+            spec = find_module(mcu_id) or {}
+            general = [
+                str(pin.get("id"))
+                for pin in spec.get("pins") or []
+                if str(pin.get("role") or "") in {"digital_io", "pwm", "digital_out"}
+                and str(pin.get("id")) not in used
+                and str(pin.get("id")) not in candidates
+            ]
+            safe = [p for p in general if p not in _ESP32_STRAPPING_PINS]
+            candidates = [*safe, *candidates, *[p for p in general if p in _ESP32_STRAPPING_PINS]]
         if len(candidates) >= 2:
             wires.append({"from": {"role": "mcu", "pin": candidates[0]}, "to": {"role": "drv", "pin": "IN3"}})
             wires.append({"from": {"role": "mcu", "pin": candidates[1]}, "to": {"role": "drv", "pin": "IN4"}})
