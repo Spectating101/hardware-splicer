@@ -1,0 +1,46 @@
+[
+  {
+    "viewport": [
+      1440,
+      1000
+    ],
+    "archiveResponses": [
+      {
+        "url": "/v1/bench/heldout-jobs/tea-drying-cabinet/delivery",
+        "status": 200
+      },
+      {
+        "url": "/v1/bench/heldout-jobs/rice-field-water-sampler/delivery",
+        "status": 200
+      }
+    ],
+    "mutations": [],
+    "pageErrors": [],
+    "overflow": {
+      "scrollWidth": 1191,
+      "clientWidth": 1191
+    }
+  },
+  {
+    "viewport": [
+      390,
+      844
+    ],
+    "archiveResponses": [
+      {
+        "url": "/v1/bench/heldout-jobs/tea-drying-cabinet/delivery",
+        "status": 200
+      },
+      {
+        "url": "/v1/bench/heldout-jobs/rice-field-water-sampler/delivery",
+        "status": 200
+      }
+    ],
+    "mutations": [],
+    "pageErrors": [],
+    "overflow": {
+      "scrollWidth": 390,
+      "clientWidth": 390
+    }
+  }
+]
