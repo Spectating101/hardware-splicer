@@ -443,6 +443,7 @@ def _missing_from_board(model: dict[str, Any], board: dict[str, Any]) -> dict[st
 def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None = None, model_name: str | None = None,
            timeout_s: int = 420, second: bool = True, board: dict[str, Any] | None = None, rules: bool = True,
            power: bool = True, parts: Callable[[str], dict[str, Any] | None] | None = None,
+           part_facts: dict[str, Any] | Path | None = None,
            datasheets: Callable[..., dict[str, Any] | None] | None = None, net_voltages: bool = True) -> dict[str, Any]:
     """Review a parsed netlist. ``ask`` takes the prompt and returns ``{ok, content, model?}``; the default is HS's text model chain.
     ``second`` runs the adversarial second look; without it every verified finding of the first read is reported.
@@ -452,6 +453,8 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
     second-looked and board-checked the same way, and marked ``"pass": "power"``.
     When ``parts`` (a fetcher like ``distributor_check.lcsc_fetcher``) is given, ``part_ratings_check`` also reads missing
     capacitor/resistor/inductor/regulator ratings from those records; the default ``None`` makes no lookup.
+    When ``part_facts`` (a ``part_facts_index`` dict or JSON path) is given, verified datasheet ratings in the index are
+    checked before falling through to ``parts``.
     When ``datasheets`` (a reader like ``datasheet_read.datasheet_reader()``) is given, each fitted IC's datasheet excerpt
     is fetched and checked against its pin connections before rule checks; findings are verified, marked
     ``"pass": "datasheet"`` with ``"datasheet": url``, and merged.
@@ -461,8 +464,15 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
     from .net_voltages import infer as infer_voltages
     from .part_ratings_check import records_for
 
+    effective_parts = parts
+    if part_facts is not None:
+        from . import part_facts_index as pfi
+
+        idx = pfi.load_index(Path(part_facts)) if isinstance(part_facts, (str, Path)) else part_facts
+        effective_parts = pfi.chain_fetchers(pfi.to_ratings_fetcher(idx), parts)
+
     # Regulator outputs read from distributor records only when the caller allows lookups.
-    voltages = infer_voltages(model, records_for(model, parts) if parts is not None else None) if net_voltages else None
+    voltages = infer_voltages(model, records_for(model, effective_parts) if effective_parts is not None else None) if net_voltages else None
     text = digest(model, voltages=voltages)
     prompt = PROMPT.format(digest=text, max_findings=MAX_FINDINGS)
     if ask is None:
@@ -533,7 +543,7 @@ def review(model: dict[str, Any], *, ask: Callable[[str], dict[str, Any]] | None
             "unusable_replies": unusable_replies,
         }
     if rules:
-        kept = _with_rules(model, kept, parts=parts)
+        kept = _with_rules(model, kept, parts=effective_parts)
     second_note = None
     if second and kept:
         upheld, disputed, second_note = second_look(model, kept, ask, text)

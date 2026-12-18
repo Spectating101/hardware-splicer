@@ -112,3 +112,60 @@ def test_part_facts_index_feeds_part_ratings_check_offline():
 
     good_board = _single_ic_netlist("HLK-LD2420", "+3V3")
     assert prc.check(good_board, prc.records_for(good_board, fetcher)) == []
+
+
+def test_kicad_model_review_consumes_part_facts_index_and_chains_with_upstream_parts(tmp_path):
+    import json
+    from hardware_splicer import kicad_model_review as kmr
+
+    idx = pfi.empty_index()
+    pfi.add_fact(
+        idx, part_number="HLK-LD2420", param="v_supply_max", value=3.6, unit="V",
+        quote="The power supply input voltage range is 3.0 V~3.6 V",
+        source_url="datasheet:HLK-LD2420-V1.0",
+        as_of="2026-12-19",
+    )
+    saved_path = pfi.save_index(idx, tmp_path / "facts.json")
+
+    def quiet_ask(prompt: str) -> dict:
+        if prompt.startswith("Another engineer reviewed"):
+            rows = [{"n": i, "verdict": "upheld", "reason": "verified"} for i in range(1, 10)]
+            return {"ok": True, "content": json.dumps({"verdicts": rows})}
+        return {"ok": True, "model": "stand-in", "provider": "test", "content": json.dumps({"findings": []})}
+
+    model = _single_ic_netlist("HLK-LD2420", "+5V")
+    # Without part_facts, review sees no rating finding; with part_facts (as Path), it flags supply_voltage_above_rated.
+    plain = kmr.review(model, ask=quiet_ask, power=False)
+    assert plain["findings"] == []
+
+    with_facts = kmr.review(model, ask=quiet_ask, power=False, part_facts=saved_path)
+    assert [f["rule"] for f in with_facts["findings"]] == ["supply_voltage_above_rated"]
+
+    # chain_fetchers prefers the first fetcher and falls back to the second for other parts.
+    def fallback(code: str):
+        return {"found": True, "mpn": code, "params": {"Supply Voltage": "12V"}} if code == "C99999" else None
+
+    chained = pfi.chain_fetchers(pfi.to_ratings_fetcher(idx), fallback)
+    assert chained is not None
+    assert chained.by_part("HLK-LD2420")["params"]["Supply Voltage"] == "3.6V"
+    assert chained("C99999")["params"]["Supply Voltage"] == "12V"
+
+
+def test_ingest_settled_review_persists_verified_quotes_keyed_by_component_value():
+    idx = pfi.empty_index()
+    model = _single_ic_netlist("HLK-LD2420", "+5V")
+    rows = [
+        {
+            "title": "U1 supply exceeds 3.6 V",
+            "verdict": "confirmed defect",
+            "components": ["U1"],
+            "sources": [
+                {"kind": "manufacturer", "verified": True, "quote": "3.0 V~3.6 V", "url": "datasheet:HLK-LD2420-V1.0"},
+                {"kind": "manufacturer", "verified": False, "quote": "unverified", "url": "datasheet:bad"},
+            ],
+        }
+    ]
+    added = pfi.ingest_settled_review(idx, rows, components=model["components"], as_of="2026-12-19")
+    assert added == 1
+    facts = pfi.lookup(idx, "HLK-LD2420")
+    assert len(facts) == 1 and facts[0]["param"] == "settled_finding"

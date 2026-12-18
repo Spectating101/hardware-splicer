@@ -264,3 +264,82 @@ def to_ratings_fetcher(index: dict[str, Any]) -> Callable[[str], dict[str, Any] 
 
     _fetch.by_part = _by_part  # type: ignore[attr-defined]
     return _fetch
+
+
+def chain_fetchers(
+    *fetchers: Callable[[str], dict[str, Any] | None] | None,
+) -> Callable[[str], dict[str, Any] | None] | None:
+    """Layer multiple ratings fetchers in priority order (preserving ``by_part`` fallback)."""
+    active = [f for f in fetchers if f is not None]
+    if not active:
+        return None
+    if len(active) == 1:
+        return active[0]
+
+    def _fetch(code: str) -> dict[str, Any] | None:
+        for fn in active:
+            rec = fn(code)
+            if rec and rec.get("found"):
+                return rec
+        return None
+
+    def _by_part(part_number: str) -> dict[str, Any] | None:
+        for fn in active:
+            bp = getattr(fn, "by_part", None)
+            if bp is None:
+                continue
+            rec = bp(part_number)
+            if rec and rec.get("found"):
+                return rec
+        return None
+
+    if any(getattr(fn, "by_part", None) is not None for fn in active):
+        _fetch.by_part = _by_part  # type: ignore[attr-defined]
+    return _fetch
+
+
+def ingest_settled_review(
+    index: dict[str, Any],
+    settled_rows: list[dict[str, Any]],
+    *,
+    components: dict[str, dict[str, Any]] | None = None,
+    as_of: str = "",
+) -> int:
+    """Persist verified manufacturer quotes from settled review rows into ``index``.
+
+    Each row is keyed by the first cited component's MPN/value (from ``components`` when provided,
+    or ``row['part_number']``). Unverified quotes and project-only sources are skipped.
+    """
+    added = 0
+    for row in settled_rows:
+        if not isinstance(row, dict):
+            continue
+        part_name = str(row.get("part_number") or "").strip()
+        if not part_name and components:
+            refs = list(row.get("components") or [])
+            for ref in refs:
+                comp = components.get(ref) or {}
+                fields = comp.get("fields") or {}
+                mpn = next(
+                    (str(v).strip() for k, v in fields.items()
+                     if re.search(r"mpn|part[ _-]?number|manufacturer", str(k), re.I) and str(v or "").strip()),
+                    "",
+                )
+                cand = mpn or str(comp.get("value") or "").strip()
+                if cand and len(normalize_part(cand)) >= 4:
+                    part_name = cand
+                    break
+        if not part_name:
+            continue
+        before = len(index.get("parts", {}).get(normalize_part(part_name), {}).get("facts", []))
+        ingest_settled_finding(
+            index,
+            row,
+            part_number=part_name,
+            param="settled_finding",
+            value=str(row.get("title") or row.get("verdict") or "settled"),
+            as_of=as_of,
+        )
+        after = len(index.get("parts", {}).get(normalize_part(part_name), {}).get("facts", []))
+        added += max(0, after - before)
+    return added
