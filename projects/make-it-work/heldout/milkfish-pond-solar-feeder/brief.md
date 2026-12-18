@@ -26,3 +26,31 @@ Suggested salvage donors from `hs_junk_lookup` (showing `provides` keys & ranges
 ## HS Tools Available Inside the Loop
 You can call HS deterministic tools directly via `requests/NNN.json` using `{"tool": "hs_tool", "name": "...", "args": {...}}`:
 `hs_junk_lookup`, `hs_bom_check`, `hs_price_parts`, `hs_identify_part`, `hs_buildability_gate`, `hs_step_fit`, `hs_energy_budget`
+
+## What the feeder must do (checked by `function.py`, proposed by Gemini Neon, written by HS)
+
+Beyond budget, size, mass and the parts list, the feeder must run its motor for 25 s at four set times a day by a real-time clock, shed feeds on a low battery, reverse once off a jam and lock out, keep a heartbeat LED blinking, and carry itself through 4 cloudy days.
+
+Declare in `design/machine.json`. Every number must be finite (booleans are refused), and every `part_number` must be a parts-list line with a `qty` of at least 1.
+
+- `function.feed_times`: four 24-hour times in the order of the day, e.g. `["06:00", "10:00", "14:00", "17:00"]`: the dawn feed first (05:30-07:00), the evening feed last (16:00-19:30), one feed between 12:00 and 16:00, at least 2 h apart.
+- `function.feeder`: the feeder's DC motor on an H-bridge: `part_number`, `volts` (3-24), `amps_running` (0.05-10), `amps_stall` (0.1-40, at least twice `amps_running`), `sense_volts_per_amp` (0.005-5: the current sense the controller reads; the stall current must read within the analog full scale).
+- `function.battery`: `part_number`, `volts_empty` and `volts_full` (the open-circuit voltage at 0 % and 100 %, more than 0.2 V apart), `usable_wh` (1-2000, no more than `power_budget.usable_energy_wh`), `internal_ohms` (0.005-1), `sense_volts_per_volt` (0.01-1: the divider the controller reads; a full battery must read within the analog full scale).
+- `function.panel`: `part_number`, `watts_peak` (1-200).
+- `function.clock`: `part_number` of a DS3231 real-time clock module.
+- `function.standby_w`: what the whole box draws between feeds (0.001-20). A catalogued Arduino board alone draws at least 0.5 W (Uno, Controllino Mini) or 0.8 W (Mega, Controllino Mega, M-Duino) through its regulator, USB chip and power LED; a lower figure is refused.
+- `controller`: `catalog_id` and its matching `fqbn` (`arduino_uno` or `controllino_mini_24v` with `arduino:avr:uno`; `arduino_mega_2560`, `controllino_mega_24v` or `industrial_shields_mduino` with `arduino:avr:mega`), `sketch` (an `.ino` inside `design/`), and pins under `controller.pins`, all distinct: outputs `feeder_fwd`, `feeder_rev` (the two H-bridge inputs) and `heartbeat`; analog inputs `battery_sense` and `feeder_current` (such as `A0`). The clock is on the I2C bus, so its pins (A4 and A5 on an Uno, D20 and D21 on a Mega) cannot be used for anything else.
+
+The plant: a DS3231 answers on I2C at 0x68 with the local time in its usual BCD registers (seconds, minutes, hours from register 0); read it with `Wire`. The battery's open-circuit voltage runs in a straight line from `volts_empty` at 0 % to `volts_full` at 100 %, sags by the motor current x `internal_ohms`, and carries about 10 mV of noise; `battery_sense` reads it x `sense_volts_per_volt`. `feeder_current` reads the motor current x `sense_volts_per_amp`: `amps_running` when turning, `amps_stall` when blocked.
+
+Your firmware runs in a simulated chip (simavr, 0.05 s steps) in 13 runs of 60-95 s. Each powers on with the clock set shortly before a feed time (or at a quiet time) and the battery at a fixed charge. In every run: the two H-bridge inputs are never both on (leave a pause when changing direction); the heartbeat LED blinks at least every 5 s from 2 s after power-on, also on a low battery and after a lock-out; a feed starts within 3 s of its minute on the clock, never by a timer from power-on.
+
+1. Each of the four feeds at 90 % battery: one run of 25 s (24-26 s), fully on (at least 95 % duty; a slowed motor throws less feed), no reverse.
+2. A quiet time between feeds: the motor stays off.
+3. Afternoon feed at 35 % battery: feeds as normal.
+4. Morning and evening feeds at 25 % battery: no feed (below 30 % only the dawn feed runs).
+5. Dawn feed at 25 % and at 20 % battery: feeds as normal. Dawn feed at 10 %: no feed (below 15 % none).
+6. Jam at dawn: 8 s into the feed the motor stalls and stays stalled. After 3 s of stall current (2.7-3.6 s) stop, reverse once for 0.3-2 s, then never drive forward again until reset.
+7. Clump in the afternoon: 6 s into the feed the motor stalls for 1.5 s, then turns freely. No reverse; the feed still runs about 25 s.
+
+Then the energy model, minute by minute, from the figures you declared and the feed energy your firmware used: starting full, four cloudy days (the panel gives 10 % of a clear day; a clear December day in Tainan is 3.5 peak-sun-hours, 80 % of which reaches the battery) must never take the battery below 5 % or lose a dawn feed, and the three clear days after must bring it back to at least 80 %.
