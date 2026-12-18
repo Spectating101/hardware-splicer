@@ -1,0 +1,203 @@
+{
+  "schema": "hardware_splicer.prompt_to_job.v1",
+  "prompt": "Hi, we run a small chili-salt seasoning workshop in Nantou and need a benchtop doser that slides a dosing cup under our hopper, opens a gate to fill pouches, and returns home. Each pouch needs 250 g of coarse chili-salt mix within ±3 g. We want under 18 seconds per cycle, about 120 pouches a shift, running up to 4 hours a day. It must plug into a standard 110 V wall outlet (shared circuit, keep draw under 8 A), fit inside 55 × 35 × 45 cm, weigh under 12 kg, and stay within NT$ 8,500. We have a scrapped car wiper motor and an old flatbed scanner on the shelf if any parts can be reused, though we know we will still need new switches and a load cell. If the gate jams or overloads, it must back off and stop safely instead of burning out. It also needs to catch a dead or frozen load cell, like zero change after material should be flowing, and shut down with a clear fault.",
+  "slug": "hi-we-run-a-small-chili-salt-seasoning-wor",
+  "domains": [
+    "industrial_panel",
+    "mcad_enclosure"
+  ],
+  "constraints": {
+    "budget_ntd": {
+      "value": 8500.0,
+      "source": "prompt"
+    },
+    "mains_v": {
+      "value": 110.0,
+      "source": "prompt"
+    },
+    "max_load_w": {
+      "value": 880.0,
+      "source": "prompt (amp limit x mains volts)"
+    },
+    "run_h": {
+      "value": 4.0,
+      "source": "prompt"
+    },
+    "max_dims_mm": {
+      "value": [
+        550.0,
+        450.0,
+        350.0
+      ],
+      "source": "prompt"
+    },
+    "max_mass_g": {
+      "value": 12000.0,
+      "source": "prompt"
+    }
+  },
+  "salvage_needs": [
+    "stepper_linear",
+    "drive_motors",
+    "worm_gear_motor_12v"
+  ],
+  "salvage_donors": [
+    {
+      "device": "flatbed-scanner",
+      "name": "Old flatbed scanner",
+      "covers": [
+        "stepper_linear"
+      ],
+      "provides": [
+        {
+          "key": "stepper_linear",
+          "kind": "motion",
+          "params": {
+            "v_nom": [
+              12,
+              24
+            ],
+            "i_phase_a": [
+              0.3,
+              0.8
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "glass bed: handle with care"
+      ],
+      "first_tests": [
+        "[FT-SCANNER-COILS] stepper coils by resistance"
+      ],
+      "skip_if": [],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": null,
+      "search_tw": [
+        "掃描器 故障"
+      ],
+      "owned": true
+    },
+    {
+      "device": "car-wiper-window-motor",
+      "name": "Wiper or power-window motor from a scrapped car (12 V DC)",
+      "covers": [
+        "worm_gear_motor_12v"
+      ],
+      "provides": [
+        {
+          "key": "worm_gear_motor_12v",
+          "kind": "motor",
+          "params": {
+            "v_nom": [
+              12,
+              14
+            ],
+            "i_draw_a": [
+              1.5,
+              12.0
+            ],
+            "rpm": [
+              30,
+              110
+            ],
+            "torque_nm": [
+              3,
+              30
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "stall current is high: fuse it, or thin wires can melt",
+        "spring-loaded window regulator arms and linkages pinch hard",
+        "sharp brackets cut from doors or cowls"
+      ],
+      "first_tests": [
+        "[FT-WIPER-SPIN] current-limited 12 V bench run in both directions (and park switch on a wiper motor)",
+        "[FT-WIPER-GEAR] worm-gear backlash; output holds when unpowered"
+      ],
+      "skip_if": [
+        "stripped plastic worm-wheel teeth",
+        "rusted commutator or seized brushes from water"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": null,
+      "search_tw": [
+        "雨刷馬達 二手",
+        "電動窗馬達 二手",
+        "報廢車 馬達 12V"
+      ],
+      "owned": true
+    },
+    {
+      "device": "rc-toy-car",
+      "name": "Broken toy RC car or tank",
+      "covers": [
+        "drive_motors"
+      ],
+      "provides": [
+        {
+          "key": "drive_motors",
+          "kind": "motor",
+          "params": {
+            "v_nom": [
+              4.8,
+              7.4
+            ],
+            "i_draw_a": [
+              1.0,
+              3.0
+            ]
+          },
+          "basis": "catalogue text"
+        }
+      ],
+      "hazards": [
+        "original NiMH or lithium pack may be damaged"
+      ],
+      "first_tests": [
+        "[FT-RCTOY-VOLT] measure the original battery's voltage: it sets the motors' safe voltage",
+        "[FT-RCTOY-SPIN] each motor spins on that voltage",
+        "[FT-RCTOY-GEARS] gears not stripped"
+      ],
+      "skip_if": [
+        "only one motor and you need tank steering",
+        "gearbox stripped"
+      ],
+      "interfaces": [],
+      "reuse": [],
+      "price_seen": {
+        "ntd": [
+          100,
+          200
+        ],
+        "where": "Ruten",
+        "date": "2026-11-26",
+        "note": "a new mini tracked tank was NT$396-542"
+      },
+      "search_tw": [
+        "遙控車 故障",
+        "遙控坦克 履帶"
+      ]
+    }
+  ],
+  "checks": [
+    "BOM sourcing (maker, part_number, price, URL) & salvage-first rationale",
+    "Strict BOM budget ceiling",
+    "Enclosure dimensions, >= 1.5 mm print wall, mass ceiling, and step_fit 0-overlap / 0-loose check"
+  ],
+  "recommended_tools": [
+    "hs_junk_lookup",
+    "hs_bom_check",
+    "hs_price_parts",
+    "hs_identify_part",
+    "hs_buildability_gate",
+    "hs_step_fit"
+  ],
+  "title": "Hi, we run a small chili-salt seasoning workshop in Nantou and need a bencht"
+}
