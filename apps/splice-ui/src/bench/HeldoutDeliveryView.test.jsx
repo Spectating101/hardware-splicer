@@ -63,6 +63,15 @@ describe("held-out delivery evidence",()=>{
     expect(scenarios.querySelector(".is-ok,.is-error")).toBeNull();
     expect(screen.getByText(/Controller validation stopped simulation/)).toBeVisible();
   });
+  it.each([[],[{name:"start",verdict:null,metrics:null,recorded:null,unreadable:true}]])(
+    "shows a malformed program report as unreadable even without scenario values (%s)",async(scenarios)=>{
+      const row={...results.runs[0].rounds[0],program_unreadable:true,scenarios};
+      fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+      render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+      expect(await screen.findByText("Firmware program report is unreadable.")).toBeVisible();
+      if(scenarios.length) expect(screen.getByText("Unreadable",{exact:true})).toBeVisible();
+      expect(screen.queryByText("Not run this round")).toBeNull();
+    });
   it("shows an invalid recorded scenario as unreadable and never as a pass",async()=>{
     const bad = {...results.runs[0].rounds[2],scenarios:[
       {name:"skipped",verdict:null,recorded:"pass (skipped, no simulator)",metrics:null},

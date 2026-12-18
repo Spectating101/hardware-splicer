@@ -271,7 +271,10 @@ def _scenario(name: str, raw: Any) -> dict[str, Any]:
                         verdict = word
                 except (ValueError, SyntaxError, TypeError, OverflowError, MemoryError, RecursionError):
                     pass
-    return {"name": name, "verdict": verdict, "metrics": metrics, "recorded": raw}
+    entry = {"name": name, "verdict": verdict, "metrics": metrics, "recorded": raw}
+    if raw is None:
+        entry["unreadable"] = True  # explicit null, unlike an absent scenario entry
+    return entry
 
 
 def _failure(message: str, brief: str) -> dict[str, Any]:
@@ -321,6 +324,8 @@ def _heldout_round(row: dict[str, Any], line: int, brief: str) -> dict[str, Any]
     function = report.get("function") if isinstance(report, dict) else None
     function = function if isinstance(function, dict) else {}
     program = function.get("program")
+    program_present = "program" in function
+    program_unreadable = program_present and not isinstance(program, dict)
     scenarios = [_scenario(name, raw) for name, raw in program.items()] if isinstance(program, dict) else []
     grouped = row.get("grouped")
     failures = [_failure(g, brief) for g in grouped if isinstance(g, str)] if isinstance(grouped, list) else None
@@ -345,7 +350,8 @@ def _heldout_round(row: dict[str, Any], line: int, brief: str) -> dict[str, Any]
             "failure_count": _recorded_number(row.get("failures")), "failures": failures,
             "suite": row.get("suite") if isinstance(row.get("suite"), str) else None,
             "recheck": row.get("recheck") is True,
-            "scenarios": scenarios, "measurements": {k: v for k, v in function.items() if k != "program"},
+            "scenarios": scenarios, "_program_present": program_present, "program_unreadable": program_unreadable,
+            "measurements": {k: v for k, v in function.items() if k != "program"},
             "judge": review, "designer_statement": _clean(row["designer_said"])
             if isinstance(row.get("designer_said"), str) else None}
 
@@ -378,12 +384,15 @@ def _heldout_run(path: Path, root: Path, brief: str) -> dict[str, Any]:
         # This recorded controller validation error stops the held-out function
         # before simulation. Only label absent scenarios as not run with that
         # positive evidence; other missing entries remain simply unrecorded.
-        stopped_before_sim = row["ok"] is False and not recorded and any(
-            f["message"].startswith("controller.catalog_id / controller.fqbn:")
+        program_present = row.pop("_program_present")
+        stopped_before_sim = row["ok"] is False and not program_present and not recorded and any(
+            f["message"].startswith(("controller.catalog_id / controller.fqbn:", "controller: catalog_id from ["))
             for f in row["failures"] or [])
         missing = {"verdict": None, "metrics": None, "recorded": None}
         if stopped_before_sim:
             missing["not_run"] = True
+        elif row["program_unreadable"]:
+            missing["unreadable"] = True
         row["scenarios"] = [recorded.get(name, {"name": name, **missing}) for name in names]
     return {"source": path.relative_to(root).as_posix(), "archive": path.parent.parent.name,
             "log": path.name, "malformed_lines": malformed, "rounds": rows}

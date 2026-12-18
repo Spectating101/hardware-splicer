@@ -280,3 +280,45 @@ def test_coffee_archive_distinguishes_passed_scenarios_from_merged_judge_objecti
     assert cleared["round"] == 3 and cleared["ok"] is True and cleared["failure_count"] == 0
     assert cleared["judge"]["objections"] == []
     assert all(s["verdict"] == "pass" for s in cleared["scenarios"])
+
+
+
+@pytest.mark.parametrize("slug,count", [("tea-drying-cabinet", 4), ("rice-field-water-sampler", 5)])
+def test_old_controller_rejection_precedes_simulation(slug, count):
+    root = Path(__file__).resolve().parents[1]
+    [run] = bench_jobs.heldout_delivery(slug, root)["runs"]
+    first = run["rounds"][0]
+    assert any(f["message"].startswith("controller: catalog_id from [") for f in first["failures"])
+    assert len(first["scenarios"]) == count
+    assert all(s.get("not_run") is True and s["verdict"] is None and s["recorded"] is None
+               for s in first["scenarios"])
+
+
+@pytest.mark.parametrize("malformed", [None, [], "bad report", 12])
+def test_present_malformed_program_never_becomes_not_run(tmp_path, malformed):
+    job, log = _fixture(tmp_path)
+    first = {"round": 1, "ok": False, "failures": 1, "grouped": ["controller: catalog_id from [invalid]"],
+             "report": {"function": {"program": malformed}}}
+    second = {"round": 2, "ok": True, "failures": 0, "grouped": [],
+              "report": {"function": {"program": {"start": "pass", "later": "pass"}}}}
+    log.write_text(json.dumps(first) + "\n" + json.dumps(second) + "\n")
+    first = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"][0]
+    assert first["program_unreadable"] is True
+    assert len(first["scenarios"]) == 2
+    assert all(s.get("unreadable") is True and not s.get("not_run") and s["verdict"] is None
+               for s in first["scenarios"])
+
+
+def test_present_empty_program_is_unrecorded_not_not_run(tmp_path):
+    job, log = _fixture(tmp_path)
+    first = {"round": 1, "ok": False, "failures": 1, "grouped": ["controller: catalog_id from [invalid]"],
+             "report": {"function": {"program": {}}}}
+    second = {"round": 2, "report": {"function": {"program": {"start": "pass"}}}}
+    log.write_text(json.dumps(first) + "\n" + json.dumps(second) + "\n")
+    first = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"][0]
+    assert first["program_unreadable"] is False
+    assert first["scenarios"] == [{"name": "start", "recorded": None, "metrics": None, "verdict": None}]
+
+
+def test_explicit_null_scenario_is_unreadable():
+    assert bench_jobs._scenario("start", None)["unreadable"] is True

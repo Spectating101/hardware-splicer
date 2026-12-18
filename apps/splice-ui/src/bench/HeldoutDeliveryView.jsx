@@ -38,15 +38,16 @@ function Metrics({ values }) {
   return <dl className="wb-delivery-metrics">{Object.entries(values).map(([key, value]) =>
     <div key={key}><dt>{metricLabel(key)}</dt><dd className="mono">{metricValue(key, value)}</dd></div>)}</dl>;
 }
-function ScenarioList({ scenarios }) {
-  if (!scenarios.length) return <p className="wb-note">No firmware scenarios recorded for this round.</p>;
+function ScenarioList({ scenarios, programUnreadable }) {
+  if (!scenarios.length) return <p className="wb-note">{programUnreadable ? "Firmware program report is unreadable." : "No firmware scenarios recorded for this round."}</p>;
   return <>
+    {programUnreadable && <p className="wb-note">Firmware program report is unreadable.</p>}
     {scenarios.every(sc=>sc.not_run && sc.recorded == null) && <p className="wb-note">Controller validation stopped simulation. No firmware scenario verdict was recorded in this round.</p>}
     <ul className="wb-delivery-scenarios" aria-label="Recorded firmware scenarios">
     {scenarios.map((sc) => <li key={sc.name}>
-      <div className="wb-delivery-scenario-title"><h4>{sc.name}</h4><Status verdict={sc.verdict} missing={sc.not_run ? (sc.recorded == null ? "Not run this round" : "Did not run") : sc.recorded != null ? "Unreadable" : "Not recorded"}/></div>
+      <div className="wb-delivery-scenario-title"><h4>{sc.name}</h4><Status verdict={sc.verdict} missing={sc.not_run ? (sc.recorded == null ? "Not run this round" : "Did not run") : sc.unreadable || sc.recorded != null ? "Unreadable" : "Not recorded"}/></div>
       <div>{sc.metrics && Object.keys(sc.metrics).length ? <Metrics values={sc.metrics}/>
-        : sc.recorded != null ? <p className="wb-note">{flat(sc.recorded)}</p> : sc.not_run ? null : <p className="wb-note">No entry in this round's record.</p>}</div>
+        : sc.recorded != null ? <p className="wb-note">{flat(sc.recorded)}</p> : sc.not_run || sc.unreadable ? null : <p className="wb-note">No entry in this round's record.</p>}</div>
     </li>)}
   </ul></>;
 }
@@ -112,7 +113,7 @@ function DeliveryRound({ run }) {
     </section>
     <section className="wb-job-section" aria-label="Delivery scenarios">
       <h3>Delivery scenarios</h3>
-      <ScenarioList scenarios={row.scenarios}/>
+      <ScenarioList scenarios={row.scenarios} programUnreadable={row.program_unreadable}/>
     </section>
     <section className="wb-job-section" aria-label="Declared hardware and physics">
       <h3>Declared hardware / physics</h3>
