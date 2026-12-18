@@ -130,6 +130,18 @@ def test_a_judge_without_a_list_of_objections_blocks(tmp_path, monkeypatch):
         assert out["ok"] is False and "returned no verdict" in out["failures"][0], (verdict, out)
 
 
+def test_the_loop_keeps_each_judges_own_count(tmp_path):
+    job = _job(tmp_path)
+    (job / "design").mkdir()
+    (job / "design" / "value.txt").write_text("42")
+    judges = [{"judge": "claude-opus-5-5", "items": 2, "objections": 0, "usd": 0.04},
+              {"judge": "gemini-neon:b", "items": 2, "objections": 1, "usd": 0.0}]
+    verdict = {"items": 2, "objections": ["[gemini-neon:b] loose"], "usd": 0.04, "judges": judges}
+    out = ml._judged(job, lambda d: verdict)
+    assert out["judge"]["judges"] == judges and out["ok"] is False  # merged objections still block
+    assert "judges" not in ml._judged(job, lambda d: {"items": 2, "objections": [], "usd": 0.0})["judge"]
+
+
 def test_a_design_with_no_declared_mates_is_not_sent(tmp_path):
     (tmp_path / "machine.json").write_text(json.dumps({"bom": [], "salvage_interfaces": {}}))
     calls = []

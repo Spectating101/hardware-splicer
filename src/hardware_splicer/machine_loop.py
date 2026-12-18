@@ -287,7 +287,10 @@ def _judged(job: Path, judge: Callable[[Path], dict] | None) -> dict:
         objections = [str(o) for o in verdict["objections"]]
     else:  # no verdict, or objections that are not a list, is not a pass
         objections = ["salvage judge HOLD: the judge returned no verdict"]
-    result = {**result, "judge": {k: verdict.get(k) for k in ("items", "objections", "usd")} if isinstance(verdict, dict) else {}}
+    record = {k: verdict.get(k) for k in ("items", "objections", "usd")} if isinstance(verdict, dict) else {}
+    if isinstance(verdict, dict) and isinstance(verdict.get("judges"), list):
+        record["judges"] = verdict["judges"]  # each judge's own count, reported beside the merged objections
+    result = {**result, "judge": record}
     if objections:
         result.update(ok=False, failures=[f"independent salvage review: {o}" for o in objections])
     return result
