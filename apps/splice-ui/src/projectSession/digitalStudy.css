@@ -79,3 +79,8 @@
 .display-comparison th button { padding: .35rem .75rem; margin-bottom: .2rem; }
 .display-comparison th button[aria-pressed="true"] { background: var(--accent); color: white; }
 .study-start { margin-top: 1rem; }
+
+/* Optional CAD workspace uses the established reference-view layout. */
+.solidcraft-workspace { min-width:0; display:grid; gap:8px; }
+.solidcraft-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.solidcraft-frame { width:100%; height:clamp(430px,65vh,900px); border:1px solid var(--line,#cfd5de); border-radius:6px; background:#f4f5f7; }
