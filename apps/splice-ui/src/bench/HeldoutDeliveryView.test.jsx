@@ -53,6 +53,16 @@ describe("held-out delivery evidence",()=>{
     expect(screen.getByText("I believe the cabinet is fixed.")).toBeVisible();
     expect(screen.getByText(/designer's own statement, not a verified/)).toBeVisible();
   });
+  it("labels controller-blocked scenarios as not run without a verdict",async()=>{
+    const blocked={...results.runs[0].rounds[0],judge:null,scenarios:Array.from({length:7},(_,i)=>({
+      name:"scenario "+i,verdict:null,metrics:null,recorded:null,not_run:true}))};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[blocked]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const scenarios=await screen.findByRole("list",{name:"Recorded firmware scenarios"});
+    expect(within(scenarios).getAllByText("Not run this round")).toHaveLength(7);
+    expect(scenarios.querySelector(".is-ok,.is-error")).toBeNull();
+    expect(screen.getByText(/Controller validation stopped simulation/)).toBeVisible();
+  });
   it("shows an invalid recorded scenario as unreadable and never as a pass",async()=>{
     const bad = {...results.runs[0].rounds[2],scenarios:[
       {name:"skipped",verdict:null,recorded:"pass (skipped, no simulator)",metrics:null},

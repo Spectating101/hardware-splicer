@@ -225,3 +225,17 @@ def test_heldout_index_does_not_read_briefs(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Path, "read_text", guarded)
     assert bench_jobs.heldout_jobs(tmp_path) == [{"name": job.name, "title": "Future greenhouse"}]
+
+
+
+def test_greenhouse_controller_rejection_did_not_run_any_scenario():
+    root = Path(__file__).resolve().parents[1]
+    [run] = bench_jobs.heldout_delivery("orchid-greenhouse-mister", root)["runs"]
+    first, second = run["rounds"]
+    assert first["ok"] is False and first["judge"] is None
+    assert any(f["message"].startswith("controller.catalog_id / controller.fqbn:") for f in first["failures"])
+    assert len(first["scenarios"]) == len(second["scenarios"]) == 7
+    assert [s["name"] for s in first["scenarios"]] == [s["name"] for s in second["scenarios"]]
+    assert all(s["not_run"] is True and s["recorded"] is None
+               and s["metrics"] is None and s["verdict"] is None for s in first["scenarios"])
+    assert all(s["verdict"] == "pass" and not s.get("not_run") for s in second["scenarios"])

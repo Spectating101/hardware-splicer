@@ -343,8 +343,16 @@ def _heldout_run(path: Path, root: Path, brief: str) -> dict[str, Any]:
     names = list(dict.fromkeys(sc["name"] for row in rows for sc in row["scenarios"]))
     for row in rows:
         recorded = {s["name"]: s for s in row["scenarios"]}
-        row["scenarios"] = [recorded.get(name, {"name": name, "verdict": None, "metrics": None, "recorded": None})
-                            for name in names]
+        # This recorded controller validation error stops the held-out function
+        # before simulation. Only label absent scenarios as not run with that
+        # positive evidence; other missing entries remain simply unrecorded.
+        stopped_before_sim = row["ok"] is False and not recorded and any(
+            f["message"].startswith("controller.catalog_id / controller.fqbn:")
+            for f in row["failures"] or [])
+        missing = {"verdict": None, "metrics": None, "recorded": None}
+        if stopped_before_sim:
+            missing["not_run"] = True
+        row["scenarios"] = [recorded.get(name, {"name": name, **missing}) for name in names]
     return {"source": path.relative_to(root).as_posix(), "archive": path.parent.parent.name,
             "log": path.name, "malformed_lines": malformed, "rounds": rows}
 

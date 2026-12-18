@@ -40,13 +40,15 @@ function Metrics({ values }) {
 }
 function ScenarioList({ scenarios }) {
   if (!scenarios.length) return <p className="wb-note">No firmware scenarios recorded for this round.</p>;
-  return <ul className="wb-delivery-scenarios" aria-label="Recorded firmware scenarios">
+  return <>
+    {scenarios.every(sc=>sc.not_run && sc.recorded == null) && <p className="wb-note">Controller validation stopped simulation. No firmware scenario verdict was recorded in this round.</p>}
+    <ul className="wb-delivery-scenarios" aria-label="Recorded firmware scenarios">
     {scenarios.map((sc) => <li key={sc.name}>
-      <div className="wb-delivery-scenario-title"><h4>{sc.name}</h4><Status verdict={sc.verdict} missing={sc.not_run ? "Did not run" : sc.recorded != null ? "Unreadable" : "Not recorded"}/></div>
+      <div className="wb-delivery-scenario-title"><h4>{sc.name}</h4><Status verdict={sc.verdict} missing={sc.not_run ? (sc.recorded == null ? "Not run this round" : "Did not run") : sc.recorded != null ? "Unreadable" : "Not recorded"}/></div>
       <div>{sc.metrics && Object.keys(sc.metrics).length ? <Metrics values={sc.metrics}/>
-        : sc.recorded != null ? <p className="wb-note">{flat(sc.recorded)}</p> : <p className="wb-note">No entry in this round's record.</p>}</div>
+        : sc.recorded != null ? <p className="wb-note">{flat(sc.recorded)}</p> : sc.not_run ? null : <p className="wb-note">No entry in this round's record.</p>}</div>
     </li>)}
-  </ul>;
+  </ul></>;
 }
 
 function clampIndex(index, length) {
