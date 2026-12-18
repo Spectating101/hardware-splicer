@@ -49,9 +49,15 @@ function ScenarioList({ scenarios }) {
   </ul>;
 }
 
+function clampIndex(index, length) {
+  return length ? Math.min(length - 1, Math.max(0, Number.isInteger(index) ? index : length - 1)) : -1;
+}
+
 function DeliveryRound({ run }) {
-  const [picked, setPicked] = useState(run.rounds.length - 1);
-  const row = run.rounds[picked];
+  const rounds = Array.isArray(run.rounds) ? run.rounds : [];
+  const [picked, setPicked] = useState(null);
+  const index = clampIndex(picked, rounds.length);
+  const row = rounds[index];
   if (!row) return <>
     <p className="wb-note">No readable round records in this archive.</p>
     {run.malformed_lines > 0 && <p role="status" className="wb-note">{run.malformed_lines} malformed log line(s) skipped. History may be incomplete.</p>}
@@ -60,8 +66,8 @@ function DeliveryRound({ run }) {
     <section className="wb-job-section" aria-label="Design history">
       <h3>Design history</h3>
       <div className="wb-delivery-rounds" role="group" aria-label="Choose recorded round">
-        {run.rounds.map((r,index)=><button key={r.line} type="button" aria-pressed={index===picked}
-          className={"wb-delivery-round" + (index===picked ? " is-selected" : "")} onClick={()=>setPicked(index)}>
+        {rounds.map((r,i)=><button key={r.line} type="button" aria-pressed={i===index}
+          className={"wb-delivery-round" + (i===index ? " is-selected" : "")} onClick={()=>setPicked(i)}>
           <span>{roundName(r)}</span><RoundStatus row={r}/><small>{failureCount(r)}</small>
         </button>)}
       </div>
@@ -126,8 +132,9 @@ export function HeldoutDeliveryView({ name, jobs, onSelectJob, onBack }) {
     return ()=>ctrl.abort();
   },[name]);
   const {data,error} = state;
-  const index = runIndex ?? ((data?.runs.length ?? 0)-1);
-  const run = data?.runs[index];
+  const runs = Array.isArray(data?.runs) ? data.runs : [];
+  const index = clampIndex(runIndex, runs.length);
+  const run = runs[index];
   return <div className="wb-job wb-delivery" data-testid="heldout-delivery-view">
     <header className="wb-job-head wb-delivery-head">
       <div className="wb-job-title"><p className="wb-eyebrow">Held-out delivery evidence</p>
@@ -146,7 +153,7 @@ export function HeldoutDeliveryView({ name, jobs, onSelectJob, onBack }) {
           {data.unreadable_archives > 0 && <p role="status" className="wb-note">{data.unreadable_archives} archive folder(s) could not be read.</p>}
           {data.oversized_logs > 0 && <p role="status" className="wb-note">{data.oversized_logs} archived log(s) skipped because they are too large (over 20 MB).</p>}
           {data.unreadable_logs > 0 && <p role="status" className="wb-note">{data.unreadable_logs} archived log(s) could not be read.</p>}
-          {data.runs.length > 1 && <label className="wb-delivery-picker">Archive run<select value={index} onChange={e=>setRunIndex(Number(e.target.value))}>{data.runs.map((r,i)=><option key={r.source} value={i}>{r.archive} · {r.log}</option>)}</select></label>}
+          {runs.length > 1 && <label className="wb-delivery-picker">Archive run<select value={index} onChange={e=>setRunIndex(Number(e.target.value))}>{runs.map((r,i)=><option key={r.source} value={i}>{r.archive} · {r.log}</option>)}</select></label>}
           {run ? <>
             <p className="wb-note wb-delivery-path">{run.archive} · {run.log}</p>
             <DeliveryRound key={run.source} run={run}/>

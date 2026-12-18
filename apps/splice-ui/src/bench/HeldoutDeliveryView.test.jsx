@@ -102,6 +102,32 @@ describe("held-out delivery evidence",()=>{
     expect(await screen.findByRole("status")).toHaveTextContent("1 archived log(s) skipped because they are too large (over 20 MB).");
     expect(screen.queryByText("pass",{exact:true})).toBeNull();
   });
+  it.each([undefined,null,{}])("handles an absent or non-array runs value (%s)",async(runs)=>{
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    expect(await screen.findByText("No round log recorded in the available archive.")).toBeVisible();
+    expect(screen.queryByText("pass",{exact:true})).toBeNull();
+  });
+  it("clamps the selected run and round if the available arrays shrink",async()=>{
+    // Simulate the existing response being shortened before a subsequent render.
+    const payload=structuredClone(results);
+    payload.runs.push({...structuredClone(payload.runs[0]),source:"second",log:"second.jsonl"});
+    fetchHeldoutDelivery.mockResolvedValueOnce(payload);
+    const props={name:"dryer",jobs,onSelectJob:vi.fn()};
+    const {rerender}=render(<HeldoutDeliveryView {...props}/>);
+    const select=await screen.findByLabelText("Archive run");
+    fireEvent.change(select,{target:{value:"1"}});
+    expect(select).toHaveValue("1");
+    payload.runs.pop();
+    rerender(<HeldoutDeliveryView {...props}/>);
+    const history=screen.getByRole("group",{name:"Choose recorded round"});
+    expect(within(history).getByRole("button",{name:/Round 3/})).toHaveAttribute("aria-pressed","true");
+    fireEvent.click(within(history).getByRole("button",{name:/Round 3/}));
+    payload.runs[0].rounds.pop();
+    rerender(<HeldoutDeliveryView {...props}/>);
+    expect(within(history).getByRole("button",{name:/Round 2/})).toHaveAttribute("aria-pressed","true");
+    expect(screen.getByText(/Viewing round 2/)).toBeVisible();
+  });
   it("selects a different job only by explicit navigation and reports unavailable archives",async()=>{
     const select=vi.fn();
     fetchHeldoutDelivery.mockRejectedValueOnce(new Error("not found"));
