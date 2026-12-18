@@ -74,6 +74,11 @@ _CEILING = (r"(?:no\s+more\s+than|not\s+(?:to\s+)?exceed(?:ing)?|below|under|les
             r"up\s+to|within|limited\s+to|capped\s+at)")
 
 
+# Outer dimensions as clients write them: "400 x 300 x 250 mm", "400×300×250mm" or "400 by 300 by 250 mm".
+_BY = r"\s*(?:[x×*]|by)\s*"
+_DIMS = _NUM + r"\s*(?:mm)?" + _BY + _NUM + r"\s*(?:mm)?" + _BY + _NUM + r"\s*mm"
+
+
 def _num(text: str) -> float:
     return float(text.replace(",", ""))
 
@@ -165,7 +170,7 @@ def _extract_constraints(
     elif "power_battery" in domains and re.search(r"\b(battery|lipo|18650|portable|handheld|ups)\b", prompt, re.I):
         c["min_runtime_h"] = {"value": 2.0, "source": "default"}
 
-    if m := re.search(_NUM + r"\s*[x×]\s*" + _NUM + r"\s*[x×]\s*" + _NUM + r"\s*mm", prompt, re.I):
+    if m := re.search(_DIMS, prompt, re.I):
         dims = sorted([_num(m.group(1)), _num(m.group(2)), _num(m.group(3))], reverse=True)
         c["max_dims_mm"] = {"value": dims, "source": "prompt"}
     elif "mcad_enclosure" in domains:
@@ -209,7 +214,7 @@ def scope_prompt(
         domains = ["power_battery", "mcad_enclosure"]
     # A client who names outer dimensions or a mass limit expects them checked, whatever the thing is called.
     if "mcad_enclosure" not in domains and (
-        re.search(_NUM + r"\s*[x×]\s*" + _NUM + r"\s*[x×]\s*" + _NUM + r"\s*mm", text, re.I)
+        re.search(_DIMS, text, re.I)
         or _figures(text, _G_UNITS, ceiling=False)
     ):
         domains.append("mcad_enclosure")
