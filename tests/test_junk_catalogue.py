@@ -67,3 +67,44 @@ def test_vacuum_rover_package_prices_both_routes_from_cited_listings():
         assert donors == {"robot-vacuum-lidar-xiaomi-roborock", "phone-android-cracked"}
         assert all(d in {x["id"] for x in catalogue()["devices"]} for d in donors)
     assert len(bom["route_b"]) > len(bom["route_a"])
+
+
+APPLIANCE_DONORS = {"dehumidifier-used", "washing-machine-top-load", "hair-dryer-used", "hot-water-dispenser-kettle",
+                    "rice-cooker-used", "car-wiper-window-motor", "cordless-drill-dead-battery",
+                    "electric-scooter-ebike-scrap"}
+
+
+def test_a_heated_water_rig_comes_from_household_appliances():
+    plan = lookup(["heater_element", "solenoid_valve", "level_switch", "thermal_cutoff"])
+    assert not plan["not_covered_by_junk"]
+    assert {step["device"] for step in plan["donor_plan"]} <= APPLIANCE_DONORS
+
+
+def test_each_new_appliance_capability_has_an_appliance_donor():
+    for need in ("heater_element", "solenoid_valve", "level_switch", "humidity_sensor", "thermal_cutoff", "ac_motor",
+                 "worm_gear_motor_12v", "brushed_gearmotor_tool", "motor_controller"):
+        assert {hit["device"] for hit in lookup([need])["by_need"][need]} & APPLIANCE_DONORS, need
+
+
+def test_appliance_donors_carry_no_invented_price_and_say_how_to_test_them():
+    devices = {d["id"]: d for d in catalogue()["devices"]}
+    assert APPLIANCE_DONORS <= set(devices)
+    for dev_id in APPLIANCE_DONORS:
+        dev = devices[dev_id]
+        assert dev["price_seen"] is None and "sources" not in dev, dev_id
+        assert dev["hazards"] and dev["first_tests"], dev_id
+        assert all(t.startswith("[FT-") for t in dev["first_tests"]), dev_id
+        assert {p["key"] for p in dev["provides"]} <= set(dev["gives"]), dev_id
+        assert "always" not in dev["skip_if"], dev_id
+
+
+def test_a_dehumidifier_never_offers_its_compressor():
+    dehum = next(d for d in catalogue()["devices"] if d["id"] == "dehumidifier-used")
+    assert not any("compressor" in text.lower() for text in dehum["gives"].values())
+    assert any("compressor" in h and "NOT usable" in h for h in dehum["hazards"])
+
+
+def test_a_traction_controller_is_not_offered_in_place_of_a_computer():
+    scooter = next(d for d in catalogue()["devices"] if d["id"] == "electric-scooter-ebike-scrap")
+    kinds = {p["key"]: p["kind"] for p in scooter["provides"]}
+    assert kinds["motor_controller"] == "driver"

@@ -422,7 +422,20 @@ BOUGHT_KIND_PATTERNS = {
     "heater": r"\bheaters?\b|\bhot ?plates?\b|\breflow ovens?\b|\btoasters?\b",
     "servo": r"\bservos?\b",
     "audio": r"\bspeakers?\b|\bbuzzers?\b|\bmicrophones?\b",
+    # Appliance and vehicle donors (18 Dec 2026). Narrow on purpose: check and ball valves, power and limit switches,
+    # current fuses, stepper drivers and MOSFET "controllers" are not parts any donor gives.
+    "valve": r"\b(?:solenoid|water|inlet)[ -]valves?\b",
+    "level_switch": r"\b(?:float|liquid[ -]?level|water[ -]?level|level)[ -]switch(?:es)?\b|\bfloat[ -]sensors?\b",
+    # A bimetal disc or a thermal fuse, not a thermostat module that switches a relay (W1209, smart, Wi-Fi, digital).
+    "thermal_cutoff": (r"\b(?:thermal|bimetal(?:lic)?)[ -]switch(?:es)?\b"
+                       r"|\b(?:bimetal(?:lic)?|snap[- ]action|disc|ksd ?\d+\w*)[ -](?:disc[ -])?thermostats?\b"
+                       r"|\bthermal[ -](?:cutoffs?|cut-offs?|cutouts?|fuses?)\b"),
+    "driver": (r"\b(?:bldc|brushless(?:[ -]dc)?)(?:[ -](?:hub|motor))?[ -]controllers?\b"
+               r"|\b(?:hub[ -]?motor|e-?bike|scooter)[ -]controllers?\b|\bv?escs?\b"),
 }
+# These kinds are named by a word that otherwise marks a part as not a donor's ("float switch", "thermal fuse",
+# "BLDC controller"): their match may end exactly where that word does.
+_KINDS_ENDING_ON_AN_EXCLUDED_WORD = {"level_switch", "thermal_cutoff", "driver"}
 WHY_NOT_MIN_CHARS = 20
 
 
@@ -467,7 +480,8 @@ def _segment_kinds(seg: str) -> set[str]:
     kinds = set()
     for kind, pat in BOUGHT_KIND_PATTERNS.items():
         ends = [m.end() for m in re.finditer(pat, seg, re.I)]
-        if ends and max(ends) > last_excluded:
+        if ends and (max(ends) > last_excluded
+                     or (kind in _KINDS_ENDING_ON_AN_EXCLUDED_WORD and max(ends) == last_excluded)):
             kinds.add(kind)
     return kinds
 
