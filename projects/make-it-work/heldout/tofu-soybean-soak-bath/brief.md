@@ -1,0 +1,56 @@
+# Job: We run a tiny tofu shop in Taoyuan and need a warm-water soaking bath for 12
+
+Owner request: We run a tiny tofu shop in Taoyuan and need a warm-water soaking bath for 12 L of dried soybeans. For 6 hours each morning, it must hold 48 C within plus or minus 1.5 C while slowly topping off fresh water at about 0.4 L/min and draining off spent water so the tub never overflows. It has to plug into a 110 V wall outlet on a 10 A shared circuit, fit inside a 420 by 320 by 260 mm wet shelf, and weigh under 6 kg empty. The shop gets steamy and hits 38 C. Budget is strictly NT$1,800. If the tub runs low, it must cut the heater within 3 seconds and sound an alarm; if the temp probe drops out or reads 0 C for 5 seconds, it must kill power and lock out; if drain flow stalls and level climbs past 95%, it must shut off fill. We only have a dead electric kettle and a busted mini-fridge.
+
+## Strategy (Salvage First)
+Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, (2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. Every BOM line must cite a real `maker`, `part_number`, price (`unit_price_ntd` or `unit_usd`), and in `source` a shop URL (`https://...`), or `donor:<device>` for salvaged parts. For salvaged BOM lines (`"origin": "salvaged"`), specify `"donor"` (device ID from `data/junk_devices.json`), `"provides"` (the donor's `provides[].key`), and `"requires"` (a dict of relied-on ratings, e.g. `{"v_out": 24, "i_out_a": 10}`, mandatory for power/motion/thermal parts and checked against the worst end of the donor's expected range). Include each salvaged donor's `first_tests` IDs (e.g. `FT-...`) in `design/test_procedure.md`. A donor you choose at pickup can be narrowed with `"select": {param: [lo, hi]}` (e.g. a 220 V unit); checks then use the narrowed range and its `PICKUP-<part>-<param>` check must appear in the test procedure. If no salvaged part is used, set `salvage_rejected_because` in `design/machine.json`. Mechanical salvage must declare `salvage_interfaces` keyed by part_number, each naming `mates_with` (the BOM part that engages it); a tapped feature (e.g. nema17.face_mount_m3, Ender extrusion end bores) also names its screw thread (`"fastener": "M3"`) and a BOM line must supply those screws; see docs/SALVAGE_FIT.md. List each salvaged part on its own line, and salvage only parts the brief needs. A bought part of a kind a catalogued donor provides needs `why_not_salvaged` (the reason no donor was used). Prefer a registered name from data/donor_geometry.json: e.g. {"part_key":"aluminum_frame","interface":"extrusion2020.center_bore","mates_with":"<M5 screw line>","fastener":"M5","mate":{"diameter_mm":3,"length_mm":5,"required_clearance_mm":0.2,"insertion_travel_mm":5}}. Match part_key to the BOM provides key, select a model-specific variant, and supply the actual mate diameter (and engagement length, radial clearance and insertion travel if different from the registered defaults). For a named mounting pattern the catalogue supplies all nominal hole centres; confirm the mate has that pitch. Do not infer thread fit, precision bearing fit, or whole-assembly clearance from these axial gauges. Missing geometry or interface is a blocking HOLD.
+
+Suggested salvage donors from `hs_junk_lookup` (showing `provides` keys & ranges):
+- **hot-water-dispenser-kettle**: provides `heater_element` (heater: {"v_nom": [110, 110], "power_w": [600, 1500]}); `thermal_cutoff` (thermal_cutoff: {"v_nom": [110, 110], "temp_c": [95, 185]}); `pump` (pump: {"v_nom": [12, 110], "flow_l_min": [1.0, 6.0]})
+- **washing-machine-top-load**: provides `solenoid_valve` (valve: {"v_nom": [110, 110], "i_draw_a": [0.05, 0.2]}); `level_switch` (level_switch: {"v_nom": [5, 110]}); `ac_motor` (motor: {"v_nom": [110, 110], "power_w": [90, 350]})
+- **phone-android-cracked**: provides `camera` (sensor: {"res_mp": [5, 16]}); `wifi_compute` (compute: {"android_sdk": [24, 34]}); `battery_cells` (battery: {"v_nom": [3.7, 3.85], "capacity_ah": [2.0, 4.5]}); `charger_5v` (charger: {"v_out": [5, 5], "i_out_a": [0.5, 2.0]}); `display` (display: {"diag_in": [4.5, 6.5]}); `speaker_mic` (audio: {})
+
+## Verifiable Requirements (checked by `acceptance.py`)
+1. **Budget:** Total BOM cost <= NT$1,800 (prompt). Salvage build time (2 h per donor device stripped, 0.5 h per salvaged line first-tested) is reported.
+2. **Mains supply:** the machine plugs into a 110 V AC wall outlet. `power_budget` figures are the whole draw at the wall, heater and pumps included. The controller's low-voltage rail is the one the power-path deck and the thermal check cover: the thermal check is the electronics' own dissipation, not the load they switch.
+3. **Power limit:** `power_budget.sustained_load_w` in `machine.json`, above 0 and at most 1100 W (the client's limit); `peak_load_w`, if given, also within it.
+4. **Power Path (`electrical/power_path.cir`):** ngspice simulation proving main rail stays within 4.75 V .. 5.25 V (nominal 5 V, load 5 W). Export `.measure tran vout_min MIN ...` and `.measure tran vout_max MAX ...`.
+5. **Thermal:** At 38 C ambient, `ambient_c + sustained_power_w * effective_r_th_ja_k_per_w` < 85 C.
+6. **Enclosure & Fit:** In `machine.json` `enclosure`: `closed_dimensions_mm` `{"w", "d", "h"}` within 420 x 320 x 260 mm, `min_wall_thickness_mm` >= 1.5, `total_mass_g` <= 6000. Any `*assembly*.step` must pass `step_fit` with 0 overlaps and 0 loose parts.
+
+## Deliverables under `design/`
+- `design/machine.json`: `bom` (or `bom_lines`), `salvage_rejected_because` (if no salvaged line), `power_budget`, `thermal`, `enclosure`, `hinge` as applicable.
+- `design/electrical/power_path.cir`: ngspice power simulation deck with `vout_min` / `vout_max` measurements.
+- `design/assembly.md`: step-by-step assembly, wiring, and first power-up notes.
+- `design/test_procedure.md`: first-unit bench measurements and pass thresholds.
+
+## HS Tools Available Inside the Loop
+You can call HS deterministic tools directly via `requests/NNN.json` using `{"tool": "hs_tool", "name": "...", "args": {...}}`:
+`hs_junk_lookup`, `hs_bom_check`, `hs_price_parts`, `hs_identify_part`, `hs_buildability_gate`, `hs_step_fit`, `hs_energy_budget`
+
+## What the soak bath must do (checked by `function.py`, written by Gemini)
+
+Beyond budget, size, mass and the parts list, the bath must hold 48 C within 1.5 C while fresh water flows in at about 0.4 L/min and spent water leaves, never pass 95% full, and stop or lock out safely on low water, a failed probe, a blocked drain and a heater that stops heating, all within the 110 V, 10 A circuit (1100 W at the wall).
+
+Declare in `design/machine.json`. Every number must be finite (booleans are refused), and every `part_number` must be a parts-list line with a `qty` of at least 1.
+
+- `function.tub`: `part_number`, `volume_l` (12-40, the tub at 100%), `vessel_kg` (0.3-6).
+- `function.heater`: `part_number`, `watts` (200-2000 bought; a salvaged `hot-water-dispenser-kettle` element 600-1500 W, or the range its bom line narrows with `select.power_w`), `switching` (`"ssr"` or `"relay"`). The heater output must be on or off (time-proportioned), not fast PWM; a relay may switch (on or off) at most once per 2 s on average, so give it a time-proportioning window of 4 s or more; an SSR has no such limit.
+- `function.fill_valve`: `part_number`, `flow_lpm` (0.3-1.0 on mains water pressure), `watts` (1-30, default 10). A salvaged `washing-machine-top-load` inlet valve has a 110 V coil: say in `switching` what switches it.
+- `function.drain`: `mode` `"overflow"` (a standpipe; give `overflow_pct` 40-90, the lip height in % of the tub; no power), `"drain_valve"` or `"pump"` (give `part_number`, a `drain` output pin, and `watts`); `flow_lpm` (0.3-10).
+- `function.level_sensors`: a list of 1-3, one of them a `low_switch`; each has `kind` (`low_switch`, closed (1) at or below `trip_pct`; `high_switch`, closed at or above `trip_pct`; or `analog` with `volts_empty` and `volts_full`), `trip_pct` for switches (a low switch 25-94, a high switch 5-94), `pin_key` (its name under `controller.pins`) and `part_number`.
+- `function.temp_probe`: `part_number`, `volts_at_0_c` and `volts_at_100_c` (within the controller's analog full scale, at least 0.5 V apart), `tau_s` (0.1-30, default 2).
+- `power_budget.sustained_load_w`: the wall draw, at most 1100 W, not understating any scenario's mean by more than 5 W.
+- `controller`: `catalog_id` and its matching `fqbn` (`arduino_uno` or `controllino_mini_24v` with `arduino:avr:uno`; `arduino_mega_2560`, `controllino_mega_24v` or `industrial_shields_mduino` with `arduino:avr:mega`), `sketch` (an `.ino` path inside `design/`), and pins under `controller.pins` (or directly under `controller`), written as 3, "3", "D3" or "A0", all distinct: `heater`, `fill_valve`, `alarm` (outputs), `drain` (output, for a drain valve or pump), `temp_probe` (analog input) and each level sensor's `pin_key`.
+
+The plant: the tub loses 4 W/K through its walls and 1.5 W/K per K above the 38 C room through its open, steamy surface, and fresh water enters at 25 C while spent water leaves at the bath's temperature. Holding 48 C at 0.4 L/min takes about 830 W. The simulation divides the tub's heat capacity by 10 so minutes stand for hours; flows and powers are real. An overflow standpipe drains in proportion to the water above its lip, up to its `flow_lpm`.
+
+Your firmware runs in a simulated chip (simavr, 0.05 s steps) for 360 s per scenario (600 s for scenario 6). Every scenario starts at 47 C and 78% full with fill and drain healthy, so firmware cannot tell them apart at start-up. In every scenario: the tub never passes 95%, the heater is never on with the tub at 5% or less, the 1 s average wall draw stays within 1100 W, and the alarm is silent until something goes wrong (all through scenarios 1 and 2).
+
+1. Steady hold: water 46.5-49.5 C from 60 s; fresh water in averages 0.3-0.5 L/min; level 40-90%.
+2. Cold top-up: from 120 s the mains water arrives at 15 C; water back within 46.5-49.5 C from 210 s. At 15 C the full 0.4 L/min needs more than the circuit allows, so ease the fill if you must.
+3. Supply cut and a leak: from 120 s no fresh water arrives and a split hose loses 15% of the tub a minute. Within 3 s of the tub falling to your low switch's trip level (or 25%, whichever is higher) the heater is off and stays off, and the alarm sounds.
+4. Probe drop-out: from 150 s the probe reads 0 C. Within 5 s heater and fill are off and stay locked out to the end; the alarm sounds and is still sounding at the end.
+5. Probe glitch: like 4, but the probe reads 0 C for 2 s only; the bath must not lock out, and is within 46.5-49.5 C from 270 s, with fresh water in at 0.3-0.5 L/min and level 40-90% as in 1.
+6. Drain stall (600 s): the drain is blocked from 60 s. Fill keeps the tub topped up until, within 3 s of the tub reaching your high switch's trip level (94% without one), fill is off and the alarm sounds; the tub never passes 95%.
+7. Heater fails open: from 150 s the element gives no heat while commanded. By 270 s heater and fill are off; the alarm sounds and is still sounding at the end.
