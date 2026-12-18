@@ -5,7 +5,7 @@ These are jobs HS's own developers did not write. The aim is to test HS on reque
 | Job | Request and delivery checks by | Suite reviewed by |
 |---|---|---|
 | `tea-drying-cabinet` | ChatGPT (gpt-6-luna, Codex account b), 18 Dec 2026 | Gemini (Desktop Commander chat), 18 Dec |
-| `rice-field-water-sampler` | ChatGPT (gpt-6-luna, Codex account b), 18 Dec 2026 | not yet |
+| `rice-field-water-sampler` | ChatGPT (gpt-6-luna, Codex account b), 18 Dec 2026 | Gemini (Neon, account a), 18 Dec |
 
 Each job has five files:
 
@@ -17,11 +17,45 @@ Each job has five files:
 
 - **Parsing bugs.** The first two requests broke `prompt_to_job`'s reading of numbers: "2,000 g" became 0 g, "NT$3,500" was also read as US$3,500, and a stated power limit was never enforced. All three are fixed in a294e4a3.
 - **A withdrawn check.** ChatGPT first required a 20-minute warm-up. The physics showed 60 W cannot heat a wet load that fast, so it withdrew the check: the client never asked for one. The warm-up is now reported, not judged.
-- **Gemini's review.** It confirmed that generated suites let a salvaged part from an unknown donor pass at NT$0 (fixed in 1a80efad). It also found that firmware choosing a fixed heater duty once at start-up could pass the dryer's hold test, and that several declared numbers could be gamed. All of these were fixed before any designer ran.
+- **Gemini's review of the dryer.** It confirmed that generated suites let a salvaged part from an unknown donor pass at NT$0 (fixed in 1a80efad). It also found that firmware choosing a fixed heater duty once at start-up could pass the dryer's hold test, and that several declared numbers could be gamed. All of these were fixed before any designer ran.
+- **Gemini's review of the sampler.** It found five loopholes that would pass a design that does not work:
+  - a timer firmware that never reads a sensor;
+  - a pump at 49% duty, below where the judge counted it as running;
+  - a bought pump's curve, the hose bore and the valve power left unbounded;
+  - `"nan"` figures getting past every power limit;
+  - full-switch and overflow checks skipped in some runs.
+
+  The fix added three runs (a later start, a weak pump at 60% flow, and the ditch running dry during bottle 1), bounded the pump, hose and valves, and made both suites refuse non-finite numbers.
 
 ## Suites checked against known designs (scratch, 18 Dec)
 
 | Suite | Good reference | Broken designs, all failed |
 |---|---|---|
 | Dryer | passes: 0.22 m/s per shelf, 46.2 W at full heat | 7: no stall cut-out; heater always on; 36–44 °C band; fan at full speed (65 W); fan claimed bigger than any donor; under-declared load; open-loop firmware |
-| Sampler | passes: 1.59 L/min, 248 mL per bottle, 11.3 W | 4: no dry-run stop; all valves open at once; bilge pump (41 W); hose too short to reach the ditch |
+| Sampler | passes all five runs: 1.59 L/min, 248 mL per bottle, 11.3 W | 7: no dry-run stop; all valves open at once; bilge pump (41 W); hose too short to reach the ditch; timer firmware; pump at 49% duty; `"nan"` pump current |
+
+The references first failed the stricter salvage check: they assumed a salvaged server fan draws 2 A and a salvaged aquarium pump runs at 12 V and 0.5 A, while the catalogue allows up to 4 A and 1 A, and a 5 V pump. They now pick the donor at pickup (`select`, with its `PICKUP-...` line in the test procedure).
+
+## Designer runs (18 Dec)
+
+The designer is Claude Sonnet 5.5 through `claude -p` on the subscription, with HS's MCP tools. Its cost is notional; nothing is billed. Judges are Claude Opus 5.5 (API) and Gemini Neon (web). Evidence is in `docs/status/generated/heldout-outside-20261218/`.
+
+| Job | Rounds to pass | Judges | Design |
+|---|---|---|---|
+| Dryer | 5 | 0 objections (US$0.088) | PI heater control with a latched cut-out on fan stall or a failed sensor; 3.3 Ω heater (43.6 W); salvaged server fan; settles at 58.3 °C at full heat, 46.9 W |
+| Sampler | 3 | 0 objections (US$0.090) | fills each bottle until its float switch closes; stops on a drop in pump current and waits for a new press; salvaged aquarium pump picked at 12 V, 0.4–0.65 A; 4S Li-ion pack |
+
+Each passing design was read by hand for gaming: both fill or heat on their sensors, not on time.
+
+Earlier attempts that did not finish, and why:
+- Gemini Hydrogen (agy, account skip) produced a dryer design that gave its dimensions as a list, which crashed the delivery check. The check now fails it with a reason. Four duplicate loops left running unseen then used up the account's Hydrogen quota.
+- Gemini Neon through account b's web bridge timed out repeatedly.
+- Gemini with hands on the machine (Desktop Commander): account a offers no connector, and on account skip the task text was never typed into the chat.
+
+## What the designer runs exposed in HS
+
+Each of these stalled a correct or nearly correct design for several rounds, because the failure did not say what to change:
+- **Unnamed fields.** The generated brief never named the enclosure fields or the field a shop link goes in (`source`). The designer wrote walls under 15 guessed keys and put links in `url`. Both are now named in the brief and in the failure (8f6476a0, ac69a97f).
+- **Pin forms.** The delivery checks read only flat integer pins; a design with pins under `controller.pins` as `"D3"` failed six rounds unchanged. Both forms are now read (a1d6138b).
+- **Salvage-first false alarms.** The check read "diode across the pump" as a pump and "fuse at the battery" as a battery, so the designer had to explain why it did not salvage a diode (6f4c93e0).
+

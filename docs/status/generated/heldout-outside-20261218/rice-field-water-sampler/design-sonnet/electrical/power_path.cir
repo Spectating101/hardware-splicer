@@ -1,0 +1,19 @@
+* 12 V rail: 4S Li-ion pack, fuse, XL4015 buck set to 12.05 V, 15 W load
+* Behavioural regulator (output = setpoint, or input minus dropout). This checks
+* the dropout and resistance budget, not the regulator's loop or ripple.
+* Pack falls from 16.8 V (charged) to 12.4 V (3.1 V per cell, discharge limit).
+VBAT bat 0 PWL(0 16.8 40m 16.8 60m 12.4 100m 12.4)
+RBAT bat prot 0.20
+RFUSE prot vin 0.05
+BBUCK reg 0 V = min(12.05, V(vin) - 0.35)
+* Regulator input current (92 % efficient), so pack and fuse resistance drop voltage
+VSNS reg reg2 0
+BIN vin 0 I = V(reg)*I(VSNS)/(0.92*max(V(vin), 6))
+ROUT reg2 out 0.08
+COUT out 0 470u
+* 15 W at 12 V = 1.25 A: 0.05 A idle, stepping to full load
+ILOAD out 0 PWL(0 0.05 10m 0.05 10.1m 1.25 30m 1.25 30.1m 0.05 35m 0.05 35.1m 1.25 100m 1.25)
+.tran 20u 100m
+.measure tran vout_min MIN v(out)
+.measure tran vout_max MAX v(out)
+.end

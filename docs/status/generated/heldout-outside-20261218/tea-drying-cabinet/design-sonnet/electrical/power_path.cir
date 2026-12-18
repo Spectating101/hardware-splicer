@@ -1,0 +1,20 @@
+* Tea drying cabinet 12 V power path, 60 W worst-case load (the client's limit)
+* Source: Mean Well GST90A12 (12 V, 6.67 A). R values: output/lead, fuse, wiring+connectors.
+V1 src 0 DC 12.0
+Rout src a 0.020
+Rfuse a b 0.015
+Rwire b rail 0.012
+Rgnd ret 0 0.010
+C1 rail ret 1000u IC=11.7
+* Constant part: fan at full speed (14 W) + controller (1 W) = 15 W
+Rbase rail ret 9.6
+* Heater (HS50 3R3) switched by the MOSFET at 980 Hz PWM. 45 W on top of the base load = 60 W total
+Rheat rail hsw 3.19
+S1 hsw ret gate 0 SWMOS
+Vg gate 0 PULSE(0 5 0.2m 2u 2u 0.8m 1.02m)
+.model SWMOS SW(Ron=0.025 Roff=1Meg Vt=2.5 Vh=0.2)
+Bm vm 0 V = V(rail) - V(ret)
+.tran 5u 10m
+.measure tran vout_min MIN V(vm) from=0.1m to=10m
+.measure tran vout_max MAX V(vm) from=0.1m to=10m
+.end
