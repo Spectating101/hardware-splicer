@@ -260,8 +260,13 @@ def test_joined_judges_must_all_pass_and_each_objection_is_labelled(tmp_path, mo
     out = sj.judge_with("claude-opus-5-5+gemini-neon")(design)
     assert out["objections"] == ["[gemini-neon] ROD rod8.clearance_bore <- RAIL: does not engage: loose"]
     assert out["items"] == 4 and abs(out["usd"] - 0.4) < 1e-9  # two calls (mates, need) per judge
+    assert [(j["judge"], j["items"], j["objections"]) for j in out["judges"]] == [
+        ("claude-opus-5-5", 4, 0), ("gemini-neon", 4, 1)]
     replies["gemini-neon"] = ok
-    assert sj.judge_with("claude-opus-5-5+gemini-neon")(design)["objections"] == []
+    clean = sj.judge_with("claude-opus-5-5+gemini-neon")(design)
+    assert clean["objections"] == []
+    # with no objections the record still names both judges and what each reviewed
+    assert [(j["judge"], j["objections"]) for j in clean["judges"]] == [("claude-opus-5-5", 0), ("gemini-neon", 0)]
     assert sj.judge_with("claude-opus-5-5")(design)["objections"] == []  # one judge: objections unlabelled, as before
     import pytest
     with pytest.raises(ValueError):
