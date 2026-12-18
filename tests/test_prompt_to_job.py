@@ -473,3 +473,48 @@ def test_a_generated_suite_survives_a_donor_with_no_price_seen(tmp_path: Path):
     run = subprocess.run([sys.executable, str(tmp_path / "job" / "acceptance.py"), str(tmp_path / "nothing")],
                          capture_output=True, text=True, timeout=120)
     assert "NameError" not in run.stderr and '"ok": false' in run.stdout
+
+
+CHILI_DOSER = (
+    "Hi, we run a small chili-salt seasoning workshop in Nantou and need a benchtop doser that slides a dosing cup under "
+    "our hopper, opens a gate to fill pouches, and returns home. Each pouch needs 250 g of coarse chili-salt mix within "
+    "±3 g. It must plug into a standard 110 V wall outlet (shared circuit, keep draw under 8 A), fit inside "
+    "55 × 35 × 45 cm, weigh under 12 kg, and stay within NT$ 8,500. We have a scrapped car wiper motor and an old "
+    "flatbed scanner on the shelf if any parts can be reused, though we know we will still need new switches and a "
+    "load cell.")
+
+
+def test_an_amp_limit_on_mains_with_no_rail_caps_the_wall_draw():
+    from hardware_splicer.prompt_to_job import scope_prompt
+    c = scope_prompt(CHILI_DOSER)["constraints"]
+    assert c["max_load_w"]["value"] == 880.0  # 8 A x 110 V
+    assert "load_a" not in c  # not a low-voltage rail's current
+    # A named rail keeps the amp limit on that rail.
+    c = scope_prompt("A 12 V adapter limited to 1.5 A; it plugs into a 110 V wall outlet.")["constraints"]
+    assert c["max_load_w"]["value"] == 18.0
+
+
+def test_dimensions_in_centimetres_are_read_in_millimetres():
+    from hardware_splicer.prompt_to_job import scope_prompt
+    assert scope_prompt(CHILI_DOSER)["constraints"]["max_dims_mm"]["value"] == [550.0, 450.0, 350.0]
+    assert scope_prompt(TOFU_BATH)["constraints"]["max_dims_mm"]["value"] == [420.0, 320.0, 260.0]
+
+
+def test_devices_the_client_has_are_offered_first():
+    from hardware_splicer.prompt_to_job import scope_prompt
+    scope = scope_prompt(CHILI_DOSER)
+    donors = [d.get("device") for d in scope["salvage_donors"]]
+    assert donors[:2] == ["flatbed-scanner", "car-wiper-window-motor"]
+    assert all(d.get("owned") for d in scope["salvage_donors"][:2])
+    # Filling pouches with salt is not a water valve.
+    assert "solenoid_valve" not in scope["salvage_needs"] and "washing-machine-top-load" not in donors
+    # A device only compared against is not owned.
+    compared = scope_prompt("A box about the size of a microwave oven that holds a 12 V fan.")["salvage_donors"]
+    assert not any(d.get("owned") for d in compared)
+
+
+def test_a_mains_job_with_no_battery_scaffolds_a_reference_that_passes(tmp_path: Path):
+    from hardware_splicer.prompt_to_job import scaffold_job
+    r = scaffold_job(CHILI_DOSER, tmp_path / "job")
+    assert r["mutation_check"]["reference_passed"], r["mutation_check"]["reference_failures"]
+    assert r["ok"]

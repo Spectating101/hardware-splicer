@@ -58,7 +58,7 @@ _JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("speaker_mic", re.compile(r"\b(speaker|audio|stereo|sound|voice)\b", re.I)),
     ("linux_host", re.compile(r"\b(linux|cm5|raspberry|homelab|server|edge)\b", re.I)),
     ("wifi_compute", re.compile(r"\b(wifi|wi-fi|esp32|iot|sensor\s+node|wireless)\b", re.I)),
-    ("stepper_linear", re.compile(r"\b(stepper|gantry|plotter|cnc|3d[- ]?print|linear|axis|rail)\b", re.I)),
+    ("stepper_linear", re.compile(r"\b(stepper|gantry|plotter|cnc|3d[- ]?print|linear|axis|rail|slides?|sliding|shuttles?|carriage)\b", re.I)),
     ("drive_motors", re.compile(r"\b(motor|rover|robot|wheel|drive)\b", re.I)),
     ("high_current_dc_12v", re.compile(r"\b(12\s*v|psu|bench|cabinet)\b", re.I)),
     ("high_current_dc_24v", re.compile(r"\b(24\s*v|industrial|plc|panel|printer)\b", re.I)),
@@ -68,8 +68,10 @@ _JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("heater_element", re.compile(r"\b(heater|heating|heat\s+(?:the|it|water)|warm[- ]water|kettle|boil\w*|bath|soak\w*)\b", re.I)),
     ("thermal_cutoff", re.compile(r"\b(heater|kettle|over[- ]?heat\w*|dry[- ]fire|runs?\s+dry|cut\s+the\s+heater)\b", re.I)),
     ("level_switch", re.compile(r"\b(level|overflows?|runs?\s+low|float|tub|tank|reservoir)\b", re.I)),
-    ("solenoid_valve", re.compile(r"\b(valves?|top(?:ping)?\s+(?:it\s+)?off|refill\w*|fill\b|drain\w*)\b", re.I)),
+    # "fill" alone is not water ("fill pouches"); a valve, a top-off, a refill or a drain is.
+    ("solenoid_valve", re.compile(r"\b(valves?|top(?:ping)?\s+(?:it\s+)?off|refill\w*|drain\w*)\b", re.I)),
     ("humidity_sensor", re.compile(r"\b(humid\w*|dehumid\w*|mist\w*)\b", re.I)),
+    ("worm_gear_motor_12v", re.compile(r"\b(wiper|power[- ]window|worm[- ]?gear\w*|gear(?:ed)?[- ]?motors?)\b", re.I)),
     ("aluminum_frame", re.compile(r"\b(frame|extrusion|gantry|cnc|plotter|rack)\b", re.I)),
 )
 
@@ -83,7 +85,30 @@ _CEILING = (r"(?:no\s+more\s+than|not\s+(?:to\s+)?exceed(?:ing)?|below|under|les
 
 # Outer dimensions as clients write them: "400 x 300 x 250 mm", "400×300×250mm" or "400 by 300 by 250 mm".
 _BY = r"\s*(?:[x×*]|by)\s*"
-_DIMS = _NUM + r"\s*(?:mm)?" + _BY + _NUM + r"\s*(?:mm)?" + _BY + _NUM + r"\s*mm"
+_DIMS = (_NUM + r"\s*(?:mm|cm)?" + _BY + _NUM + r"\s*(?:mm|cm)?" + _BY + _NUM + r"\s*(mm|cm)\b")
+
+
+# Words that say the client has a device to strip ("we have a scrapped car wiper motor on the shelf").
+_OWNED = re.compile(r"\b(have|has|own|owns|got|spare|broken|dead|old|scrapped|busted|retired|lying|shelf|junk|leftover)\b", re.I)
+
+
+def _named_donors(text: str) -> list[str]:
+    """Catalogued donor devices the client names in a sentence that says they have one (18 Dec 2026).
+
+    A device is named by the first two words of its catalogue id ("car wiper", "flatbed scanner", "washing machine").
+    """
+    from . import junk_catalogue
+
+    found = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        if not _OWNED.search(sentence):
+            continue
+        for d in junk_catalogue.catalogue().get("devices") or []:
+            words = str(d.get("id") or "").split("-")[:2]
+            if len(words) == 2 and re.search(r"\b" + r"[ -]".join(map(re.escape, words)) + r"s?\b", sentence, re.I):
+                if d["id"] not in found:
+                    found.append(d["id"])
+    return found
 
 
 def _num(text: str) -> float:
@@ -172,6 +197,12 @@ def _extract_constraints(
             amps = None
         if amp_cap is not None and amp_cap in circuit_a:
             amp_cap = None
+    if "mains_v" in c and "rail_v" not in c and amp_cap is not None:
+        # "keep draw under 8 A" on a wall outlet with no low-voltage rail named limits the machine at the wall.
+        wall_w = round(amp_cap * c["mains_v"]["value"], 2)
+        if "max_load_w" not in c or wall_w < c["max_load_w"]["value"]:
+            c["max_load_w"] = {"value": wall_w, "source": "prompt (amp limit x mains volts)"}
+        amps = amp_cap = None
     if amps is not None:
         c["load_a"] = {"value": amps, "source": "prompt"}
     elif watts is not None and "rail_v" in c:
@@ -200,7 +231,8 @@ def _extract_constraints(
         c["min_runtime_h"] = {"value": 2.0, "source": "default"}
 
     if m := re.search(_DIMS, prompt, re.I):
-        dims = sorted([_num(m.group(1)), _num(m.group(2)), _num(m.group(3))], reverse=True)
+        scale = 10.0 if m.group(4).lower() == "cm" else 1.0
+        dims = sorted([_num(m.group(i)) * scale for i in (1, 2, 3)], reverse=True)
         c["max_dims_mm"] = {"value": dims, "source": "prompt"}
     elif "mcad_enclosure" in domains:
         c["max_dims_mm"] = {"value": [165.0, 95.0, 35.0], "source": "default"}
@@ -258,9 +290,10 @@ def scope_prompt(
     constraints = _extract_constraints(text, domains, budget_ntd=budget_ntd, budget_usd=budget_usd)
 
     needs = [cap for cap, pat in _JUNK_CAPABILITY_RULES if pat.search(text)]
+    owned = _named_donors(text)
     salvage_donors: list[dict[str, Any]] = []
-    if needs:
-        env = tb.call("hs_junk_lookup", {"needs": needs[:6]})
+    if needs or owned:
+        env = tb.call("hs_junk_lookup", {"needs": needs[:6], **({"owned": owned} if owned else {})})
         res_data = env.get("result")
         if env.get("ok") and isinstance(res_data, dict):
             hits = res_data.get("donor_plan") or res_data.get("matches") or res_data.get("donors") or []
@@ -757,6 +790,10 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
             f".end\n",
             encoding="utf-8",
         )
+    if "max_load_w" in c and "power_budget" not in mj:
+        # A wall or watt limit with no battery still needs the declared draw the suite checks against it.
+        mj["power_budget"] = {"sustained_load_w": round(min(float(c.get("load_w", {}).get("value", 5.0)),
+                                                             float(c["max_load_w"]["value"]) * 0.5), 2)}
     if "thermal" in domains:
         mj["thermal"] = {
             "ambient_c": float(c["ambient_c"]["value"]),

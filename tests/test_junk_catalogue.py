@@ -108,3 +108,13 @@ def test_a_traction_controller_is_not_offered_in_place_of_a_computer():
     scooter = next(d for d in catalogue()["devices"] if d["id"] == "electric-scooter-ebike-scrap")
     kinds = {p["key"]: p["kind"] for p in scooter["provides"]}
     assert kinds["motor_controller"] == "driver"
+
+
+def test_a_device_the_client_owns_leads_the_plan_and_still_covers_its_needs():
+    plan = lookup(["stepper_linear", "worm_gear_motor_12v"], owned=["car-wiper-window-motor"])
+    assert plan["donor_plan"][0]["device"] == "car-wiper-window-motor" and plan["donor_plan"][0]["owned"] is True
+    assert plan["donor_plan"][0]["covers"] == ["worm_gear_motor_12v"]
+    assert plan["not_covered_by_junk"] == []
+    # Owned but matching no stated need: offered for what it gives.
+    only = lookup([], owned=["flatbed-scanner"])["donor_plan"]
+    assert [d["device"] for d in only] == ["flatbed-scanner"] and only[0]["covers"] == ["stepper_linear"]

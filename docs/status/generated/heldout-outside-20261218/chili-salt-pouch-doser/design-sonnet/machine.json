@@ -1,0 +1,61 @@
+{
+  "name": "Chili-salt benchtop pouch doser, 250 g",
+  "bom": [
+    {"line": "M1", "description": "12 V wiper/window worm gear motor from the client's shelf (shuttle drive)", "maker": "Automotive OEM (salvaged)", "part_number": "SALV-WIPER-MOTOR", "qty": 1, "unit_price_ntd": 0, "source": "donor:car-wiper-window-motor", "origin": "salvaged", "donor": "car-wiper-window-motor", "provides": "worm_gear_motor_12v", "requires": {"v_nom": 12, "i_draw_a": 10, "rpm": 40, "torque_nm": 2}, "select": {"i_draw_a": [1.5, 10], "rpm": [40, 60]}},
+    {"line": "U1", "description": "Arduino Uno R3 controller board (ATmega328P, 5 V, USB-B)", "maker": "Arduino", "part_number": "A000066", "qty": 1, "unit_price_ntd": 950, "source": "https://store.arduino.cc/products/arduino-uno-rev3"},
+    {"line": "U2", "description": "IBT-2 BTS7960 H-bridge module with current sense", "maker": "Handson Technology", "part_number": "BTS7960-IBT2", "qty": 1, "unit_price_ntd": 220, "source": "https://www.ruten.com.tw/find/?q=BTS7960", "why_not_salvaged": "Scrapped wiper motor and scanner carry no H-bridge rated for 10 A stall with a current-sense output."},
+    {"line": "LC1", "description": "1 kg bar load cell, 1 mV/V", "maker": "HT Sensor Technology", "part_number": "TAL220-1KG", "qty": 1, "unit_price_ntd": 250, "source": "https://www.ruten.com.tw/find/?q=TAL220+load+cell+1kg"},
+    {"line": "U3", "description": "Instrumentation amplifier, load cell to analog voltage", "maker": "Texas Instruments", "part_number": "INA125P", "qty": 1, "unit_price_ntd": 220, "source": "https://www.ti.com/product/INA125"},
+    {"line": "SOL1", "description": "12 V push-pull solenoid, spring return, 100% duty, about 12 W (slide gate)", "maker": "Zonhen Electric", "part_number": "ZYE1-1253-12V-CONT", "qty": 1, "unit_price_ntd": 380, "source": "https://www.ruten.com.tw/find/?q=ZYE1-1253+12V", "why_not_salvaged": "Washing-machine inlet valves are mains-coil water valves and cannot gate a dry coarse powder."},
+    {"line": "PS1", "description": "Used ATX computer power supply, 12 V rail (price is an allowance for a used unit, not a quote)", "maker": "Any PC supply maker (salvaged)", "part_number": "SALV-ATX-PSU", "qty": 1, "unit_price_ntd": 300, "source": "donor:pc-power-supply", "origin": "salvaged", "donor": "pc-power-supply", "provides": "psu_atx_12v", "requires": {"v_out": 12, "i_out_a": 13}},
+    {"line": "S1", "description": "Lever limit switch (home and fill end), wired normally closed", "maker": "Omron", "part_number": "SS-5GL", "qty": 2, "unit_price_ntd": 45, "source": "https://components.omron.com/us-en/products/switches/SS"},
+    {"line": "S2", "description": "Latching emergency stop, NC, rated 10 A at 12 V DC or more", "maker": "IDEC", "part_number": "XW1E-BV402M-R", "qty": 1, "unit_price_ntd": 250, "source": "https://www.ruten.com.tw/find/?q=XW1E-BV402M-R"},
+    {"line": "J1", "description": "Fused and switched IEC C14 mains inlet with earth, 5 A fuse", "maker": "Schurter", "part_number": "DD12", "qty": 1, "unit_price_ntd": 250, "source": "https://www.schurter.com/en/datasheet/DD12"},
+    {"line": "F1", "description": "Inline blade fuse holders with fuses: motor 10 A, gate 2 A, logic 1 A", "maker": "Littelfuse", "part_number": "ATO-FHAC-KIT", "qty": 1, "unit_price_ntd": 150, "source": "https://www.ruten.com.tw/find/?q=ATO+fuse+holder"},
+    {"line": "Q1", "description": "Logic-level MOSFET for the gate solenoid", "maker": "Infineon", "part_number": "IRLZ44NPBF", "qty": 1, "unit_price_ntd": 40, "source": "https://www.infineon.com/cms/en/product/power/mosfet/n-channel/irlz44n/"},
+    {"line": "E1", "description": "Flyback diode, 1N4007 series diode for Uno VIN, BAT85 clamp, resistors, capacitors, trimmers, perfboard", "maker": "Assorted", "part_number": "PASSIVES-KIT", "qty": 1, "unit_price_ntd": 200, "source": "https://www.ruten.com.tw/find/?q=1N5408+BAT85"},
+    {"line": "BZ1", "description": "12 V panel buzzer and red lamp with 2N7000 driver", "maker": "Assorted", "part_number": "ALARM-12V-KIT", "qty": 1, "unit_price_ntd": 100, "source": "https://www.ruten.com.tw/find/?q=12V+buzzer+lamp", "why_not_salvaged": "The only catalogued audio donor is a cracked Android phone, which the client does not have on the shelf. Its small speaker needs an added amplifier and tone signal and gives no warning lamp; a 12 V panel buzzer and lamp is loud, visible and switched by one on/off pin."},
+    {"line": "ME1", "description": "GT2 6 mm: 60-tooth pulley (bored at pickup), idler, 1 m belt", "maker": "Gates", "part_number": "GT2-60T-SET", "qty": 1, "unit_price_ntd": 250, "source": "https://www.ruten.com.tw/find/?q=GT2+60T"},
+    {"line": "ME2", "description": "Clamp hub / coupler for the wiper output shaft, plus 8 mm pulley shaft with two bearings", "maker": "Assorted", "part_number": "HUB-CLAMP-SET", "qty": 1, "unit_price_ntd": 350, "source": "https://www.ruten.com.tw/find/?q=clamp+coupling"},
+    {"line": "ME3", "description": "MGN12H linear rail, 300 mm, with one block", "maker": "HIWIN", "part_number": "MGN12H-300", "qty": 1, "unit_price_ntd": 600, "source": "https://www.ruten.com.tw/find/?q=MGN12H+300mm", "why_not_salvaged": "The shelf flatbed scanner's rod and plastic carriage are made to carry a light scan head; this carriage holds an overhanging load cell and cup with 250 g of powder. No load rating or dimensions are on file for the scanner rod, and play or sag would upset weighing and cup position. The other motion donors (printer, optical drive, 3D printer) are not on the shelf, and the optical drive's travel is too short."},
+    {"line": "FR1", "description": "2020 aluminium extrusion 3 m total with corner brackets", "maker": "Misumi", "part_number": "HFS5-2020", "qty": 1, "unit_price_ntd": 500, "source": "https://tw.misumi-ec.com/vona2/detail/110302683830/", "why_not_salvaged": "No scrap 3D printer is on the client's shelf; buying one costs more than cut extrusion."},
+    {"line": "FR2", "description": "Base plate, 2 mm side panels, clear guard lid, sealed electronics box", "maker": "Local acrylic and sheet shop", "part_number": "PANEL-SET-2MM", "qty": 1, "unit_price_ntd": 800, "source": "https://www.ruten.com.tw/find/?q=%E5%A3%93%E5%85%8B%E5%8A%9B%E8%A3%81%E5%88%87"},
+    {"line": "FD1", "description": "Food-contact parts: SUS304 tipping cup, pivot and latch, gate blade and chute", "maker": "Local stainless fabricator", "part_number": "SUS304-CUP-GATE", "qty": 1, "unit_price_ntd": 900, "source": "https://www.ruten.com.tw/find/?q=SUS304+%E9%88%91%E9%87%91"},
+    {"line": "HW1", "description": "18 AWG and signal wire, IEC C13 lead from inlet to ATX supply, drag-chain, ferrules, glands, M3/M4/M5 stainless screws", "maker": "Assorted", "part_number": "WIRE-HARDWARE-KIT", "qty": 1, "unit_price_ntd": 450, "source": "https://www.ruten.com.tw/find/?q=18AWG+%E7%B7%9A"}
+  ],
+  "power_budget": {
+    "sustained_load_w": 60,
+    "peak_load_w": 220,
+    "notes": "Wall figures. Gate 12 W + motor 1.5 A x 12 V + controller (Uno) and sensor 3 W (allowance) = 33 W DC. A used ATX supply at this light load is assumed about 60% efficient: 55 W at the wall, rounded up to 60. Peak is a 10 A stall with the gate on: 135 W DC, about 195 W at the wall at an assumed 70%, rounded up to 220; about 3.3 A at 110 V with an assumed power factor of 0.6. Measure at T11."
+  },
+  "thermal": {
+    "ambient_c": 35,
+    "electronics_dissipation_w": 27,
+    "notes": "H-bridge under 1 W at 1.5 A, gate MOSFET under 0.1 W, Uno and amplifier about 1 W, ATX supply loss about 25 W (assumed, see power_budget). The ATX supply keeps its own fan and sits in a vented compartment with its fan and exhaust grilles clear; the other electronics are in a sealed box."
+  },
+  "enclosure": {
+    "closed_dimensions_mm": {"w": 520, "d": 330, "h": 340},
+    "min_wall_thickness_mm": 2.0,
+    "total_mass_g": 10500
+  },
+  "function": {
+    "shuttle": {"part_number": "SALV-WIPER-MOTOR", "speed_mm_s": 100, "travel_mm": 150, "amps_running": 1.5, "amps_stall": 10, "sense_volts_per_amp": 0.118},
+    "gate": {"part_number": "ZYE1-1253-12V-CONT", "opens_in_s": 0.08, "watts": 12},
+    "load_cell": {"part_number": "TAL220-1KG", "volts_at_0_g": 0.5, "volts_per_g": 0.01}
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/doser/doser.ino",
+    "pins": {
+      "shuttle_fwd": "D2",
+      "shuttle_rev": "D3",
+      "gate": "D4",
+      "alarm": "D5",
+      "home_switch": "D8",
+      "fill_switch": "D9",
+      "load_cell": "A0",
+      "shuttle_current": "A1"
+    }
+  }
+}
