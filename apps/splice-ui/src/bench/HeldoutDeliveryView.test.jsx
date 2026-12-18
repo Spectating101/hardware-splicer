@@ -87,6 +87,15 @@ describe("held-out delivery evidence",()=>{
     expect(screen.queryByText("0 failures")).toBeNull();
     expect(screen.queryByText("pass",{exact:true})).toBeNull();
   });
+  it("shows archive read errors without reporting an empty archive as complete",async()=>{
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[],error:"Archived delivery record unavailable."});
+    const {rerender}=render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Archived delivery record unavailable.");
+    expect(screen.queryByText("No round log recorded in the available archive.")).toBeNull();
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[],unreadable_archives:1});
+    rerender(<HeldoutDeliveryView name="sampler" jobs={jobs} onSelectJob={vi.fn()}/>);
+    expect(await screen.findByRole("status")).toHaveTextContent("1 archive folder(s) could not be read.");
+  });
   it("selects a different job only by explicit navigation and reports unavailable archives",async()=>{
     const select=vi.fn();
     fetchHeldoutDelivery.mockRejectedValueOnce(new Error("not found"));

@@ -141,8 +141,9 @@ export function HeldoutDeliveryView({ name, jobs, onSelectJob, onBack }) {
     </header>
     <nav className="wb-job-rail" aria-label="Job sections"><span className="wb-job-step is-current" aria-current="page">Delivery checks</span></nav>
     <div className="wb-job-body"><div className="wb-job-doc wb-delivery-doc">
-      {error ? <p role="alert" className="wb-note">Could not read delivery archive: {error}</p>
+      {error || data?.error ? <p role="alert" className="wb-note">Could not read delivery archive: {error ?? data.error}</p>
         : !data ? <p className="wb-note">Loading delivery evidence…</p> : <>
+          {data.unreadable_archives > 0 && <p role="status" className="wb-note">{data.unreadable_archives} archive folder(s) could not be read.</p>}
           {data.unreadable_logs > 0 && <p role="status" className="wb-note">{data.unreadable_logs} archived log(s) could not be read.</p>}
           {data.runs.length > 1 && <label className="wb-delivery-picker">Archive run<select value={index} onChange={e=>setRunIndex(Number(e.target.value))}>{data.runs.map((r,i)=><option key={r.source} value={i}>{r.archive} · {r.log}</option>)}</select></label>}
           {run ? <>

@@ -168,3 +168,28 @@ def test_invalid_scenario_payload_has_no_recorded_verdict(raw):
 def test_valid_scenario_payload_preserves_literal_verdict(raw, verdict, metrics):
     assert bench_jobs._scenario("start", raw) == {
         "name": "start", "recorded": raw, "verdict": verdict, "metrics": metrics}
+
+
+
+@pytest.mark.parametrize("which", ["jobs", "archives", "job_archive"])
+def test_archive_directory_scan_contains_os_errors(tmp_path, monkeypatch, which):
+    job, log = _fixture(tmp_path)
+    target = {"jobs": job.parent, "archives": log.parent.parent.parent,
+              "job_archive": log.parent}[which]
+    original = Path.iterdir
+
+    def inaccessible(path):
+        if path == target:
+            raise PermissionError("directory unreadable")
+        return original(path)
+
+    monkeypatch.setattr(Path, "iterdir", inaccessible)
+    if which == "job_archive":
+        assert bench_jobs.heldout_jobs(tmp_path)[0]["name"] == job.name
+        result = bench_jobs.heldout_delivery(job.name, tmp_path)
+        assert result["runs"] == []
+        assert result["unreadable_archives"] == 1
+    else:
+        assert bench_jobs.heldout_jobs(tmp_path) == []
+        with pytest.raises(KeyError):
+            bench_jobs.heldout_delivery(job.name, tmp_path)

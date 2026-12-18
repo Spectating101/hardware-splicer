@@ -212,9 +212,14 @@ def _heldout_dirs(root: Path) -> dict[str, tuple[Path, list[Path]]]:
     jobs_dir, archives = root / _HELDOUT, root / _ARCHIVES
     if not (_safe_dir(jobs_dir, root) and _safe_dir(archives, root)):
         return {}
-    batches = [p for p in sorted(archives.glob("heldout-outside-*")) if _safe_dir(p, root)]
+    try:
+        batches = [p for p in sorted(archives.iterdir())
+                   if p.name.startswith("heldout-outside-") and _safe_dir(p, root)]
+        job_dirs = sorted(jobs_dir.iterdir())
+    except OSError:
+        return {}
     found = {}
-    for job_dir in sorted(jobs_dir.iterdir()):
+    for job_dir in job_dirs:
         if not _SLUG.fullmatch(job_dir.name) or not _safe_dir(job_dir, root):
             continue
         dirs = [batch / job_dir.name for batch in batches if _safe_dir(batch / job_dir.name, root)]
@@ -352,14 +357,19 @@ def heldout_delivery(slug: str, root: Path | None = None) -> dict[str, Any]:
     job_dir, archives = found[slug]
     title, intro, brief = _heldout_brief(job_dir)
     runs = []
-    unreadable_logs = 0
+    unreadable_logs = unreadable_archives = 0
     for archive in archives:
-        for path in sorted(archive.iterdir()):
-            if not _LOG.fullmatch(path.name) or path.is_symlink() or not path.is_file():
-                continue
+        try:
+            paths = sorted(archive.iterdir())
+        except OSError:
+            unreadable_archives += 1
+            continue
+        for path in paths:
             try:
+                if not _LOG.fullmatch(path.name) or path.is_symlink() or not path.is_file():
+                    continue
                 runs.append(_heldout_run(path, root, brief))
             except OSError:
                 unreadable_logs += 1
     return {"name": slug, "title": title, "intro": intro, "brief_source": (job_dir / "brief.md").relative_to(root).as_posix(),
-            "runs": runs, "unreadable_logs": unreadable_logs}
+            "runs": runs, "unreadable_logs": unreadable_logs, "unreadable_archives": unreadable_archives}
