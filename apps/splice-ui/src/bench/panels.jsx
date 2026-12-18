@@ -178,7 +178,9 @@ export function Inspector(props) {
   if (!selection) return <RunInspector {...props} />;
   if (selection.kind === "step") return <StepInspector {...props} />;
   if (selection.kind === "job") return <JobInspector {...props} />;
-  if (selection.kind === "heldout") return <p className="wb-empty">Archived delivery evidence. No live job selected.</p>;
+  if (selection.kind === "heldout") return <InspectorShell title="Held-out delivery" onClose={props.onClose}>
+    <p className="wb-empty">Archived delivery evidence. No live job selected.</p>
+  </InspectorShell>;
   if (selection.kind === "board") return <BoardInspector {...props} />;
   if (selection.kind === "tool") return <ToolInspector {...props} />;
   return <PluginInspector {...props} />;

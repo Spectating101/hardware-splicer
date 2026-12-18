@@ -194,6 +194,11 @@ describe("Workbench", () => {
     const view=await screen.findByTestId("heldout-delivery-view");
     expect(await within(view).findByText("No round log recorded in the available archive.")).toBeVisible();
     expect(within(view).queryByRole("button",{name:"Ask AI"})).toBeNull();
+    await user.click(screen.getByTitle("Show or hide the Inspector panel"));
+    const inspector=screen.getByRole("complementary",{name:"Inspector"});
+    expect(within(inspector).getByText("Archived delivery evidence. No live job selected.")).toBeVisible();
+    await user.click(within(inspector).getByRole("button",{name:"Close inspector"}));
+    expect(screen.queryByRole("complementary",{name:"Inspector"})).toBeNull();
     expect(fetch.mock.calls.some(([url])=>url.includes("/v1/bench/jobs/new-mister") || url.includes("/v1/bench/agent/"))).toBe(false);
     await user.click(within(view).getByRole("button",{name:"Back to client jobs"}));
     expect(await screen.findByTestId("job-view")).toBeVisible();
