@@ -1,0 +1,23 @@
+* Milkfish feeder 5 V rail: 12 V AGM -> LM2596 buck (behavioural, averaged) -> 5 W load
+* Checks the DC rail over the battery range and a motor-stall sag. It does not model
+* the module's switching ripple or loop response: measure those on the first unit.
+
+* battery open-circuit: charging 14.7 V, falling to 11.8 V
+Vbatt voc 0 PWL(0 14.7 1 14.7 2 12.8 4 12.0 8 11.8 10 11.8)
+Rbatt voc vbat 0.025
+* motor stall current on the 12 V side
+Imotor vbat 0 PULSE(0 3.0 5 10m 10m 3 20)
+
+* buck: regulates 5.05 V while input has 1.5 V headroom
+Breg vreg 0 V = min(5.05, max(0, V(vbat) - 1.5))
+Rout vreg vout 0.05
+Cout vout 0 470u
+
+* 5 W load at 5 V, plus a 0.2 A step
+Rload vout 0 5
+Istep vout 0 PULSE(0 0.2 3 1m 1m 1 20)
+
+.tran 1m 10
+.measure tran vout_min MIN V(vout)
+.measure tran vout_max MAX V(vout)
+.end

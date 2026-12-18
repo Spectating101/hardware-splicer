@@ -1,0 +1,50 @@
+{
+  "bom": [
+    {"part_number": "ROOMBA-WHEEL-GEARMOTOR", "maker": "iRobot", "description": "One drive-wheel gearmotor module from a scrapped robot vacuum (Roomba 500/600 preferred; another bump-and-go model if it passes the same tests), drives the pellet auger. Speed, torque and currents are unknown until tested. NT$450 is the most to pay for the donor; listings seen 2026-11-26 ran NT$230-800.", "qty": 1, "unit_price_ntd": 450, "origin": "salvaged", "donor": "robot-vacuum", "provides": "drive_motors_encoded", "requires": {"v_nom": 12, "i_stall_a": 3.0}, "source": "donor:robot-vacuum"},
+    {"part_number": "4035", "maker": "Pololu", "description": "DRV8874 H-bridge carrier with current sense output (about 1.1 V/A)", "qty": 1, "unit_price_ntd": 330, "source": "https://www.pololu.com/product/4035", "why_not_salvaged": "Neither donor on hand (power bank, bilge pump) has an H-bridge with current sense. The catalogued motor controller, from a scrapped e-scooter or e-bike, is a 36 V brushless controller and cannot drive this 12 V brushed motor."},
+    {"part_number": "EL-CB-001", "maker": "Elegoo", "description": "Arduino Uno R3 compatible board (ATmega328P)", "qty": 1, "unit_price_ntd": 400, "source": "https://www.ruten.com.tw/find/?q=ELEGOO+UNO+R3", "why_not_salvaged": "Neither donor on hand contains a programmable controller."},
+    {"part_number": "DS3231-ZS042", "maker": "HiLetgo", "description": "DS3231 real-time clock module with coin cell", "qty": 1, "unit_price_ntd": 90, "source": "https://www.ruten.com.tw/find/?q=DS3231+ZS-042", "why_not_salvaged": "Neither donor on hand has a real-time clock."},
+    {"part_number": "HR1234W-F2", "maker": "CSB", "description": "12 V 9 Ah AGM sealed lead-acid battery; 75 % (81 Wh) counted as usable", "qty": 1, "unit_price_ntd": 750, "source": "https://www.ruten.com.tw/find/?q=CSB+HR1234W", "why_not_salvaged": "Power-bank cells give 7-36 Wh at 3.7 V with no matching protection or 12 V solar charging; four days without sun needs about 70 Wh. Catalogued robot-vacuum (14.4-14.8 V) and e-scooter or hoverboard (36 V) lithium packs do not match this 12 V lead-acid charge controller, and their age and capacity are unknown until tested."},
+    {"part_number": "NPA15S-12H", "maker": "Newpowa", "description": "15 W 12 V monocrystalline solar panel. Confirm the model and weight (1.2 kg assumed) before ordering.", "qty": 1, "unit_price_ntd": 700, "source": "https://www.ruten.com.tw/find/?q=15W+12V+%E5%A4%AA%E9%99%BD%E8%83%BD%E6%9D%BF", "why_not_salvaged": "Neither donor on hand has a solar panel."},
+    {"part_number": "LS0512R", "maker": "EPEVER", "description": "5 A 12 V PWM solar charge controller for sealed lead-acid, with low-voltage disconnect on its load output", "qty": 1, "unit_price_ntd": 300, "source": "https://www.ruten.com.tw/find/?q=EPEVER+LS0512R", "why_not_salvaged": "The power bank's charger is a single-cell Li-ion USB board; it cannot charge a 12 V lead-acid battery."},
+    {"part_number": "LM2596-5V", "maker": "HiLetgo", "description": "12 V to 5 V buck module, set to 5.00 V", "qty": 1, "unit_price_ntd": 60, "source": "https://www.ruten.com.tw/find/?q=LM2596+%E9%99%8D%E5%A3%93%E6%A8%A1%E7%B5%84", "why_not_salvaged": "The power bank's 5 V board boosts from one 3.7 V cell and cannot take a 12 V input."},
+    {"part_number": "TIBOX-IP65-320x240x180", "maker": "Tibox", "description": "IP65 ABS/PC enclosure with gasketed lid; choose the stock size no larger than 350x250x200 mm", "qty": 1, "unit_price_ntd": 550, "source": "https://www.ruten.com.tw/find/?q=%E9%98%B2%E6%B0%B4%E7%9B%92+IP65+320x240x180", "why_not_salvaged": "The only catalogued enclosure donor, a dead-battery UPS (not on hand), gives a ventilated steel chassis: its vents let in typhoon rain and salt spray, and the steel would corrode beside the pond."},
+    {"part_number": "PVC-40-AUGER", "maker": "Nan Ya Plastics", "description": "40 mm PVC tee and pipe auger housing, auger, shaft coupler, hopper panels, motor bracket, stainless screws", "qty": 1, "unit_price_ntd": 350, "source": "https://www.ruten.com.tw/find/?q=%E5%8D%97%E4%BA%9E+PVC%E7%AE%A1+40mm", "why_not_salvaged": "This line is the auger tube, auger, coupler, hopper panels, bracket and stainless screws. The catalogued enclosure donor, a dead-battery UPS (not on hand), gives a ventilated steel chassis: it has no tube or auger, and its steel would corrode in salt spray if cut into hopper panels."},
+    {"part_number": "WIRING-KIT-01", "maker": "Littelfuse", "description": "Inline ATO holders with 5 A and 1 A fuses, resistors 100k/47k (1 %), 100 nF, 470 uF, LED and 1k, reset push button (waterproof), cable glands, breather vent, wire, conformal coating", "qty": 1, "unit_price_ntd": 300, "source": "https://www.ruten.com.tw/find/?q=Littelfuse+ATO+%E4%BF%9D%E9%9A%AA%E7%B5%B2%E5%BA%A7"}
+  ],
+  "power_budget": {
+    "usable_energy_wh": 81,
+    "boost_efficiency": 0.9,
+    "sustained_load_w": 0.72
+  },
+  "thermal": {
+    "ambient_c": 38,
+    "sustained_power_w": 0.72,
+    "effective_r_th_ja_k_per_w": 5
+  },
+  "enclosure": {
+    "closed_dimensions_mm": {"w": 320, "d": 240, "h": 180},
+    "min_wall_thickness_mm": 3,
+    "total_mass_g": 5850
+  },
+  "function": {
+    "feed_times": ["06:00", "10:00", "14:00", "17:00"],
+    "feeder": {"part_number": "ROOMBA-WHEEL-GEARMOTOR", "volts": 12, "amps_running": 0.4, "amps_stall": 3.0,"sense_volts_per_amp": 1.1},
+    "battery": {"part_number": "HR1234W-F2", "volts_empty": 12.0, "volts_full": 12.8, "usable_wh": 81, "internal_ohms": 0.025, "sense_volts_per_volt": 0.3197},
+    "panel": {"part_number": "NPA15S-12H", "watts_peak": 15},
+    "clock": {"part_number": "DS3231-ZS042"},
+    "standby_w": 0.7
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/feeder/feeder.ino",
+    "pins": {
+      "feeder_fwd": "D5",
+      "feeder_rev": "D6",
+      "heartbeat": "D7",
+      "battery_sense": "A0",
+      "feeder_current": "A1"
+    }
+  }
+}

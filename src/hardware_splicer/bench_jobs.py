@@ -257,9 +257,12 @@ def _recorded_number(value: Any) -> int | None:
 
 def _scenario(name: str, raw: Any) -> dict[str, Any]:
     """Extract the suite's literal verdict and measurements, NEVER judge the numbers."""
-    verdict, metrics = None, None
+    verdict, metrics, clock = None, None, None
     if isinstance(raw, str):
         word, _, rest = raw.partition(" ")
+        # A suite whose runs start at a time of day writes it before the measurements: "pass 05:59:40 {...}".
+        if (m := re.fullmatch(r"((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d) (\{.*\})", rest, re.S)):
+            clock, rest = m.group(1), m.group(2)
         if word in ("pass", "FAIL"):
             if not rest:
                 verdict = word
@@ -273,6 +276,8 @@ def _scenario(name: str, raw: Any) -> dict[str, Any]:
                 except (ValueError, SyntaxError, TypeError, OverflowError, MemoryError, RecursionError):
                     pass
     entry = {"name": name, "verdict": verdict, "metrics": metrics, "recorded": raw}
+    if clock is not None and verdict is not None:
+        entry["clock_start"] = clock
     if raw is None:
         entry["unreadable"] = True  # explicit null, unlike an absent scenario entry
     return entry
