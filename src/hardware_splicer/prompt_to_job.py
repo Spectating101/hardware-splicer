@@ -1069,6 +1069,10 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
     }
 
 
+# Limits a second reading may supply when the patterns read nothing for them. Never the supply rail: that is the
+# designer's choice unless the patterns saw the client name it.
+_ADOPTABLE = ("budget_ntd", "budget_usd", "max_dims_mm", "max_mass_g", "max_load_w", "min_runtime_h", "ambient_c")
+
 _BEYOND_LABELS = (
     ("owned_device", "The client says they own"),
     ("schedule", "Times of day it acts"),
@@ -1087,11 +1091,18 @@ def _render_second_reading(rec: dict[str, Any]) -> str:
         "## What a second reader found in the request",
         "",
         "A language model read the request again. HS kept a fact only when its words are in the request and its "
-        "figure is in those words. The limits in the table above are unchanged and are the ones `acceptance.py` "
-        "enforces; this section is what the designer must also read.",
+        "figure is in those words. Where the two readers disagree, the limit above is the patterns' and stays "
+        "enforced.",
         "",
     ]
-    open_rows = list(rec.get("open") or [])
+    adopted = [r for r in rec.get("open") or [] if r.get("adopted")]
+    if adopted:
+        lines.append("**Limits the patterns did not read, taken from the request's own words. They are in the list "
+                     "above and `acceptance.py` enforces them.**")
+        lines.append("")
+        lines += [f"- `{r['field']}`: {json.dumps(r['model'])} (\"{r['quote']}\")" for r in adopted]
+        lines.append("")
+    open_rows = [r for r in rec.get("open") or [] if not r.get("adopted")]
     unreadable = list(rec.get("unreadable") or [])
     if open_rows or unreadable:
         lines.append("**Open: the two readers do not agree. Say in `design/assembly.md` which reading the design follows.**")
@@ -1138,7 +1149,8 @@ def scaffold_job(
 
     ``reader`` is a second, independent reading of the request (``request_reader.read``). When given, its
     quote-checked facts and its disagreements with the patterns go into ``request_reading.json`` and the brief.
-    It never changes a limit the acceptance suite enforces: a model's reading is not evidence of what the client meant."""
+    It supplies a limit only where the patterns read nothing for it and the reader's figure is in the request's own
+    words; where both read the request and differ, the patterns' limit stays and the disagreement is listed as open."""
     scope = scope_prompt(prompt, budget_ntd=budget_ntd, budget_usd=budget_usd)
     slug = _slug(name) if name else scope["slug"]
     job_dir = Path(out_dir).resolve()
@@ -1146,25 +1158,38 @@ def scaffold_job(
     (job_dir / "design").mkdir(exist_ok=True)
 
     title = name.strip() if name else prompt.strip().splitlines()[0][:76]
-    job_spec = {**scope, "slug": slug, "title": title}
-    (job_dir / "job_spec.json").write_text(json.dumps(job_spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    brief = _render_brief(job_spec, title)
     files = ["job_spec.json", "brief.md", "acceptance.py"]
-    second = None
+    second = rec = None
     if reader is not None:
         from . import request_reader
 
         reading = reader(prompt)
         rec = request_reader.reconcile(scope, reading)
+        adopted = []
+        for r in rec.get("open", []):
+            # Only where the patterns read nothing from the request and the second reader's figure is in the
+            # request's own words. Where both read the request and differ, HS does not pick: the patterns' limit
+            # stays enforced and the row stays open.
+            if r["status"] == "model_only" and r["field"] in _ADOPTABLE and r.get("quote"):
+                was = scope["constraints"].get(r["field"])
+                scope["constraints"][r["field"]] = {
+                    "value": r["model"], "source": "second reader (its words and figure are in the request)",
+                    "quote": r["quote"], **({"replaces": was} if was else {})}
+                r["adopted"] = True
+                adopted.append(r["field"])
         (job_dir / "request_reading.json").write_text(
             json.dumps({"reading": reading, "reconciled": rec}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         files.append("request_reading.json")
         second = {"ran": bool(rec.get("ran")), "why": rec.get("why"), "settled": rec.get("settled", []),
-                  "open": [r["field"] for r in rec.get("open", [])]
+                  "adopted": adopted,
+                  "open": [r["field"] for r in rec.get("open", []) if not r.get("adopted")]
                   + [str(u.get("field") or (u.get("fact") or {}).get("kind")) for u in rec.get("unreadable", [])],
                   "beyond_patterns": {k: len(v) for k, v in (rec.get("beyond_patterns") or {}).items() if v}}
-        if rec.get("ran"):
-            brief += _render_second_reading(rec)
+    job_spec = {**scope, "slug": slug, "title": title}
+    (job_dir / "job_spec.json").write_text(json.dumps(job_spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    brief = _render_brief(job_spec, title)
+    if rec is not None and rec.get("ran"):
+        brief += _render_second_reading(rec)
     (job_dir / "brief.md").write_text(brief, encoding="utf-8")
     (job_dir / "acceptance.py").write_text(_render_acceptance_py(job_spec), encoding="utf-8")
 
