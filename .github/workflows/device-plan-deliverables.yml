@@ -3,6 +3,8 @@ name: Device Plan Deliverables
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - 'src/hardware_splicer/**'
       - 'tests/test_device*.py'
@@ -41,6 +43,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: device-plan-deliverables-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   browser:

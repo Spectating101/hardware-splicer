@@ -3,6 +3,8 @@ name: Hardware-Splicer
 
 on:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/**"
       - "scripts/**"
@@ -83,10 +85,15 @@ on:
       - "requirements.txt"
       - ".github/workflows/hardware-splicer.yml"
 
+concurrency:
+  group: hardware-splicer-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   splice-v1:
     name: Splice Agent v1 bar
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -208,6 +215,7 @@ jobs:
 
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -340,6 +348,7 @@ jobs:
 
   apps:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

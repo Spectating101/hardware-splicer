@@ -32,9 +32,6 @@ import math
 import sys
 from typing import Any
 
-from shapely import affinity
-from shapely.geometry import Polygon
-
 SCHEMA = "hardware_splicer.clamshell_hinge.v1"
 
 
@@ -75,6 +72,11 @@ def cable_path_mm(lower: tuple, upper: tuple, axis: tuple, r: float, ccw: bool =
 
 
 def check(spec: dict[str, Any]) -> dict[str, Any]:
+    try:
+        from shapely import affinity
+        from shapely.geometry import Polygon
+    except ImportError as exc:
+        raise HingeSpecError("shapely is required for clamshell hinge polygon checks (install the keyboard-splice extra)") from exc
     try:
         lower = Polygon(spec["lower"]["outline"])
         upper0 = Polygon(spec["upper"]["outline"])

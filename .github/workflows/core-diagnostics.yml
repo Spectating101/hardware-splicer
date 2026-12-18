@@ -12,10 +12,15 @@ on:
       - "pyproject.toml"
       - ".github/workflows/core-diagnostics.yml"
 
+concurrency:
+  group: core-diagnostics-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   engineering-core:
     name: Engineering core fast bar
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,6 +55,7 @@ jobs:
   project-store-regression:
     name: Project store and review regression
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -72,6 +78,7 @@ jobs:
   python-suite:
     name: Full Python regression suite
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -94,6 +101,7 @@ jobs:
 
   diagnose:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

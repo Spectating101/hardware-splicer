@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Icon, Outcome } from "./icons.jsx";
 import { OUTCOME_LABEL, toolTitle } from "./catalog.js";
 import { fetchMachine, fetchTour, loadBoard, modelUrl, renderUrl } from "./benchApi.js";
-import BoardViewer3D from "./BoardViewer3D.jsx";
-import BoardTour3D, { BoardTourText } from "./BoardTour3D.jsx";
-import MachineStory3D, { MachineStoryText } from "./MachineStory3D.jsx";
+import { BoardTourText } from "./BoardTourText.jsx";
+import { MachineStoryText } from "./MachineCard.jsx";
 import { canUseWebGL } from "./webgl.js";
+
+const BoardViewer3D = lazy(() => import("./BoardViewer3D.jsx"));
+const BoardTour3D = lazy(() => import("./BoardTour3D.jsx"));
+const MachineStory3D = lazy(() => import("./MachineStory3D.jsx"));
 
 const WEBGL = canUseWebGL();
 
@@ -50,7 +53,11 @@ export function TourView({ spine }) {
   if (tourError) return <ViewEmpty text={`No tour for this board: ${tourError}`} />;
   if (!tour) return <ViewEmpty text="Loading the board…" />;
   if (!live3d) return <BoardTourText tour={tour} />;
-  return board ? <BoardTour3D board={board} tour={tour} modelUrl={spine.run?.model ? modelUrl() : null} /> : <ViewEmpty text="Loading the board…" />;
+  return board ? (
+    <Suspense fallback={<ViewEmpty text="Loading the 3D board…" />}>
+      <BoardTour3D board={board} tour={tour} modelUrl={spine.run?.model ? modelUrl() : null} />
+    </Suspense>
+  ) : <ViewEmpty text="Loading the board…" />;
 }
 
 /** The arm and its bus board: how the machine formed and changed from rev A to rev B, stage by stage (text on phones). */
@@ -75,7 +82,11 @@ export function MachineView({ spine }) {
   if (storyError) return <ViewEmpty text={`No machine story: ${storyError}`} />;
   if (!story) return <ViewEmpty text="Loading the machine…" />;
   if (!live3d) return <MachineStoryText story={story} />;
-  return board ? <MachineStory3D story={story} board={board} modelUrl={spine.run?.model ? modelUrl() : null} /> : <ViewEmpty text="Loading the machine…" />;
+  return board ? (
+    <Suspense fallback={<ViewEmpty text="Loading the 3D machine…" />}>
+      <MachineStory3D story={story} board={board} modelUrl={spine.run?.model ? modelUrl() : null} />
+    </Suspense>
+  ) : <ViewEmpty text="Loading the machine…" />;
 }
 
 export function BoardView({ spine }) {
@@ -94,7 +105,11 @@ export function BoardView({ spine }) {
   if (!spine) return <ViewEmpty text="Loading…" />;
   if (live3d) {
     return board
-      ? <BoardViewer3D board={board} modelUrl={spine.run.model ? modelUrl() : null} title={spine.run.name} />
+      ? (
+        <Suspense fallback={<ViewEmpty text="Loading the 3D board…" />}>
+          <BoardViewer3D board={board} modelUrl={spine.run.model ? modelUrl() : null} title={spine.run.name} />
+        </Suspense>
+      )
       : <ViewEmpty text="Loading the board…" />;
   }
   if (!current) return <ViewEmpty text="No render recorded for this run." />;

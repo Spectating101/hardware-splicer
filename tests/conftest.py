@@ -14,11 +14,12 @@ import pytest
 # probes would otherwise race it. test_runtime_prewarm.py turns it on where it is under test.
 os.environ.setdefault("HARDWARE_SPLICER_PREWARM_RUNTIME", "0")
 
-# Optional ``cad`` extra. Tests marked ``requires_cadquery`` / ``requires_trimesh``
+# Optional extras. Tests marked ``requires_cadquery`` / ``requires_trimesh`` / ``requires_shapely``
 # are skipped, with a reason, when the package cannot be found.
 _OPTIONAL_CAD_MODULES = {
-    "requires_cadquery": "cadquery",
-    "requires_trimesh": "trimesh",
+    "requires_cadquery": ("cadquery", "cad"),
+    "requires_trimesh": ("trimesh", "cad"),
+    "requires_shapely": ("shapely", "keyboard-splice"),
 }
 
 
@@ -62,25 +63,25 @@ def _bind_import_time_repo_roots() -> None:
 
 def pytest_configure(config: pytest.Config) -> None:
     _bind_import_time_repo_roots()
-    for marker, module in _OPTIONAL_CAD_MODULES.items():
+    for marker, (module, extra) in _OPTIONAL_CAD_MODULES.items():
         config.addinivalue_line(
             "markers",
-            f"{marker}: skipped when the optional '{module}' package (cad extra) is not installed",
+            f"{marker}: skipped when the optional '{module}' package ({extra} extra) is not installed",
         )
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     missing = {
-        marker: module
-        for marker, module in _OPTIONAL_CAD_MODULES.items()
+        marker: (module, extra)
+        for marker, (module, extra) in _OPTIONAL_CAD_MODULES.items()
         if not _module_available(module)
     }
     for item in items:
-        for marker, module in missing.items():
+        for marker, (module, extra) in missing.items():
             if item.get_closest_marker(marker) is not None:
                 item.add_marker(
                     pytest.mark.skip(
-                        reason=f"requires optional '{module}' package (install the cad extra)"
+                        reason=f"requires optional '{module}' package (install the {extra} extra)"
                     )
                 )
 
