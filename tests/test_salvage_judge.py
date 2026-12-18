@@ -281,18 +281,30 @@ def test_the_gemini_judge_finds_argon_in_the_environment_it_is_given(tmp_path):
     assert "named path" in sj.gemini_ask(env={**env, "HARDWARE_SPLICER_ARGON": str(other)})("x")["text"]
 
 
-def test_the_gemini_judge_runs_argon_with_the_system_python_not_hs_venv(tmp_path):
-    """argon's Playwright is in the system Python's user site, which HS's venv cannot see."""
+def test_the_gemini_judge_runs_argon_with_the_system_python_not_hs_venv(tmp_path, monkeypatch):
+    """argon's Playwright is in the system Python's user site, which HS's venv cannot see. An activated venv puts its
+    own python3 first on PATH, and PATH can hold ".", so PATH is never searched."""
     import os
+    import sys
     fake = tmp_path / "argon.py"
     fake.write_text("print('argon ran')\n")
-    interp = tmp_path / "python3"
-    interp.write_text("#!/bin/sh\necho \"interpreter $0\"\n")
-    interp.chmod(0o755)
+    on_path = tmp_path / "python3"
+    on_path.write_text("#!/bin/sh\necho \"path python\"\n")
+    on_path.chmod(0o755)
     env = {**os.environ, "HARDWARE_SPLICER_ARGON": str(fake), "PATH": str(tmp_path)}
     env.pop("HARDWARE_SPLICER_ARGON_PYTHON", None)
-    assert f"interpreter {interp}" in sj.gemini_ask(env=env)("x")["text"]
+    base = tmp_path / "base"
+    (base / "bin").mkdir(parents=True)
+    base_py = base / "bin" / "python3"
+    base_py.write_text("#!/bin/sh\necho \"base python\"\n")
+    base_py.chmod(0o755)
+    monkeypatch.setattr(sys, "base_prefix", str(base))
+    assert sj.argon_python(env) == str(base_py)
+    assert "base python" in sj.gemini_ask(env=env)("x")["text"]
     named = tmp_path / "named-python"
     named.write_text("#!/bin/sh\necho named\n")
     named.chmod(0o755)
     assert "named" in sj.gemini_ask(env={**env, "HARDWARE_SPLICER_ARGON_PYTHON": str(named)})("x")["text"]
+    import pytest
+    with pytest.raises(ValueError):
+        sj.argon_python({"HARDWARE_SPLICER_ARGON_PYTHON": "python3"})
