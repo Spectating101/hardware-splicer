@@ -367,3 +367,41 @@ def test_a_generated_suite_names_the_field_a_shop_link_goes_in(tmp_path: Path):
          "source": "https://example.com/valve"}]}))
     _, out = ptj._run_acc(job / "acceptance.py", design)
     assert any("QR30E-12V" in f and "`source`" in f for f in out["failures"]), out["failures"]
+
+
+def test_client_ceilings_are_read_by_unit_case_and_the_tightest_one_counts():
+    # Gemini's review of the held-out parsing, 18 Dec 2026.
+    def caps(text):
+        c = ptj.scope_prompt(text)["constraints"]
+        return {k: c[k]["value"] for k in ("max_load_w", "load_a", "max_mass_g", "budget_usd") if k in c}
+    assert caps("Used at most 5 a day, 12 V supply limited to 1 A")["max_load_w"] == 12.0  # "5 a" is not 5 A
+    assert caps("Reuse a laptop brick rated up to 65 W; system must draw no more than 15 W")["max_load_w"] == 15.0
+    assert caps("Shelf holds up to 5 kg; device under 800 g")["max_mass_g"] == 800.0
+    assert caps("Heater controller, 24 V, no more than 1.5 kW")["max_load_w"] == 1500.0
+    assert caps("24 V board limited to 500 mA")["max_load_w"] == 12.0
+    assert "max_mass_g" not in caps("5G modem power board, 12 V")
+    for text in ("12 V pump controller, <= 15 W", "15 W max, 12 V", "12 V, max: 15 W",
+                 "Enclosure max 120 w x 80 d x 40 h mm, 12 V load no more than 15 W"):
+        assert caps(text)["max_load_w"] == 15.0, text
+    assert "budget_usd" not in caps("Prices in US$, under 100")  # a bare comma once crashed float("")
+
+
+def test_a_stated_power_ceiling_is_enforced_on_any_machine_and_needs_a_sustained_figure(tmp_path: Path):
+    job = tmp_path / "extractor"
+    scope = ptj.scope_prompt("A fume extractor enclosure with a quiet fan, no more than 15 W, under 800 g.")
+    assert "power_battery" not in scope["domains"] and scope["constraints"]["max_load_w"]["value"] == 15.0
+    assert ptj.scaffold_job("A fume extractor enclosure with a quiet fan, no more than 15 W, under 800 g.", job,
+                            verify_mutants=False)["ok"] is True
+    assert "**Power limit:**" in (job / "brief.md").read_text()
+
+    def power_failures(budget):
+        design = tmp_path / f"d{len(list(tmp_path.iterdir()))}"
+        design.mkdir()
+        (design / "machine.json").write_text(json.dumps({"power_budget": budget}))
+        _, out = ptj._run_acc(job / "acceptance.py", design)
+        return [f for f in out["failures"] if f.startswith("power: power_budget")]
+    assert power_failures({"peak_load_w": 10})  # a peak alone does not stand in for the sustained draw
+    assert power_failures({"sustained_load_w": -5, "peak_load_w": 10})
+    assert power_failures({"sustained_load_w": 12, "peak_load_w": 20})
+    assert power_failures({"sustained_load_w": "nan"})
+    assert not power_failures({"sustained_load_w": 12, "peak_load_w": 14})

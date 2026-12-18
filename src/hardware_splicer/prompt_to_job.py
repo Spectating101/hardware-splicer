@@ -78,6 +78,30 @@ def _num(text: str) -> float:
     return float(text.replace(",", ""))
 
 
+# Units are read case-sensitively ("5 a day" is not 5 A, a "5G modem" weighs nothing); a lowercase "w" counts unless
+# it starts a dimension ("120 w x 80 d").
+_W_UNITS = {"kW": 1000.0, "W": 1.0, "w": 1.0, "mW": 0.001}
+_A_UNITS = {"mA": 0.001, "A": 1.0, "amps": 1.0, "amp": 1.0}
+_G_UNITS = {"kg": 1000.0, "Kg": 1000.0, "KG": 1000.0, "kilograms": 1000.0, "kilogram": 1000.0, "g": 1.0, "grams": 1.0, "gram": 1.0}
+
+
+def _unit_re(units: dict[str, float]) -> str:
+    return "(" + "|".join(sorted(map(re.escape, units), key=len, reverse=True)) + r")\b(?!\s*[x×])"
+
+
+def _figures(prompt: str, units: dict[str, float], *, ceiling: bool) -> list[float]:
+    """Every figure in these units; with ``ceiling``, only those the client caps: "no more than 15 W",
+    "max: 15 W", "<= 15 W" or "15 W max"."""
+    unit = _unit_re(units)
+    if ceiling:
+        pats = [r"(?i:" + _CEILING + r")(?:\s*[:=]\s*|\s+of\s+|\s+)" + _NUM + r"\s*" + unit,
+                r"(?:<=|≤|<)\s*" + _NUM + r"\s*" + unit,
+                _NUM + r"\s*" + unit + r"\s*(?i:max(?:imum)?|limit|cap)\b"]
+    else:
+        pats = [_NUM + r"\s*" + unit]
+    return [_num(m.group(1)) * units[m.group(2)] for pat in pats for m in re.finditer(pat, prompt)]
+
+
 def _slug(text: str) -> str:
     s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
     return (s[:42].rstrip("-") or "hs-job")
@@ -94,12 +118,12 @@ def _extract_constraints(
 
     if budget_ntd is not None:
         c["budget_ntd"] = {"value": float(budget_ntd), "source": "argument"}
-    elif m := re.search(r"(?:NT\s*\$\s*|TWD\s*)([\d,]+(?:\.\d+)?)", prompt, re.I):
+    elif m := re.search(r"(?:NT\s*\$\s*|TWD\s*)" + _NUM, prompt, re.I):
         c["budget_ntd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
 
     if budget_usd is not None:
         c["budget_usd"] = {"value": float(budget_usd), "source": "argument"}
-    elif m := re.search(r"(?:US\s*\$|(?<![A-Za-z])(?<!NT )\$)\s*([\d,]+(?:\.\d+)?)", prompt, re.I):  # NT$ is not US$
+    elif m := re.search(r"(?:US\s*\$|(?<![A-Za-z])(?<!NT )\$)\s*" + _NUM, prompt, re.I):  # NT$ is not US$
         c["budget_usd"] = {"value": float(m.group(1).replace(",", "")), "source": "prompt"}
 
     # Supply rail voltage & load power
@@ -110,24 +134,29 @@ def _extract_constraints(
         c["rail_v"] = {"value": 5.0, "source": "default"}
 
     # A figure the client caps ("no more than 60 W") is the one that counts, not the first wattage mentioned.
-    watt_cap = re.search(_CEILING + r"\s+" + _NUM + r"\s*W\b", prompt, re.I)
-    watts = watt_cap or re.search(_NUM + r"\s*W\b", prompt, re.I)
-    amp_cap = re.search(_CEILING + r"\s+" + _NUM + r"\s*A\b", prompt, re.I)
-    if m := amp_cap or re.search(_NUM + r"\s*A\b", prompt):
-        c["load_a"] = {"value": _num(m.group(1)), "source": "prompt"}
-    elif watts and "rail_v" in c:
-        c["load_a"] = {"value": round(_num(watts.group(1)) / c["rail_v"]["value"], 3), "source": "derived"}
+    # Several capped figures: the tightest is the client's limit ("a brick rated up to 65 W; the box no more than
+    # 15 W" caps at 15 W).
+    watt_caps = _figures(prompt, _W_UNITS, ceiling=True)
+    watt_cap = min(watt_caps) if watt_caps else None
+    watts = watt_cap if watt_cap is not None else next(iter(_figures(prompt, _W_UNITS, ceiling=False)), None)
+    amp_caps = _figures(prompt, _A_UNITS, ceiling=True)
+    amp_cap = min(amp_caps) if amp_caps else None
+    amps = amp_cap if amp_cap is not None else next(iter(_figures(prompt, _A_UNITS, ceiling=False)), None)
+    if amps is not None:
+        c["load_a"] = {"value": amps, "source": "prompt"}
+    elif watts is not None and "rail_v" in c:
+        c["load_a"] = {"value": round(watts / c["rail_v"]["value"], 3), "source": "derived"}
     elif "power_battery" in domains:
         c["load_a"] = {"value": 1.0, "source": "default"}
 
-    if watts:
-        c["load_w"] = {"value": _num(watts.group(1)), "source": "prompt"}
-        if watt_cap:
-            c["max_load_w"] = {"value": _num(watt_cap.group(1)), "source": "prompt"}
+    if watts is not None:
+        c["load_w"] = {"value": watts, "source": "prompt"}
+        if watt_cap is not None:
+            c["max_load_w"] = {"value": watt_cap, "source": "prompt"}
     elif "rail_v" in c and "load_a" in c:
         c["load_w"] = {"value": round(c["rail_v"]["value"] * c["load_a"]["value"], 2), "source": "derived"}
-    if amp_cap and "rail_v" in c:  # "a 24 V adapter limited to 1.5 A" caps the power as surely as a wattage does
-        cap = round(_num(amp_cap.group(1)) * c["rail_v"]["value"], 2)
+    if amp_cap is not None and "rail_v" in c:  # "a 24 V adapter limited to 1.5 A" caps the power as a wattage does
+        cap = round(amp_cap * c["rail_v"]["value"], 2)
         if "max_load_w" not in c or cap < c["max_load_w"]["value"]:
             c["max_load_w"] = {"value": cap, "source": "prompt (current limit x rail)"}
 
@@ -142,9 +171,9 @@ def _extract_constraints(
     elif "mcad_enclosure" in domains:
         c["max_dims_mm"] = {"value": [165.0, 95.0, 35.0], "source": "default"}
 
-    if m := (re.search(_CEILING + r"\s+" + _NUM + r"\s*(kg|g)\b", prompt, re.I)
-             or re.search(_NUM + r"\s*(kg|g)\b", prompt, re.I)):
-        c["max_mass_g"] = {"value": _num(m.group(1)) * (1000.0 if m.group(2).lower() == "kg" else 1.0), "source": "prompt"}
+    mass_caps = _figures(prompt, _G_UNITS, ceiling=True)
+    if mass := (min(mass_caps) if mass_caps else next(iter(_figures(prompt, _G_UNITS, ceiling=False)), None)):
+        c["max_mass_g"] = {"value": mass, "source": "prompt"}
     elif "mcad_enclosure" in domains:
         c["max_mass_g"] = {"value": 500.0, "source": "default"}
 
@@ -181,7 +210,7 @@ def scope_prompt(
     # A client who names outer dimensions or a mass limit expects them checked, whatever the thing is called.
     if "mcad_enclosure" not in domains and (
         re.search(_NUM + r"\s*[x×]\s*" + _NUM + r"\s*[x×]\s*" + _NUM + r"\s*mm", text, re.I)
-        or re.search(_NUM + r"\s*(?:kg|g)\b", text, re.I)
+        or _figures(text, _G_UNITS, ceiling=False)
     ):
         domains.append("mcad_enclosure")
 
@@ -300,6 +329,10 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         lines.append(f"{idx}. **Budget:** Total BOM cost <= US${c['budget_usd']['value']:,.2f} ({c['budget_usd']['source']}). "
                      "Salvage build time (2 h per donor device stripped, 0.5 h per salvaged line first-tested) is reported.")
         idx += 1
+    if "max_load_w" in c:
+        lines.append(f"{idx}. **Power limit:** `power_budget.sustained_load_w` in `machine.json`, above 0 and at most "
+                     f"{c['max_load_w']['value']:g} W (the client's limit); `peak_load_w`, if given, also within it.")
+        idx += 1
     if "power_battery" in scope["domains"]:
         v_nom = c["rail_v"]["value"]
         lines.append(
@@ -308,9 +341,6 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
             "Export `.measure tran vout_min MIN ...` and `.measure tran vout_max MAX ...`."
         )
         idx += 1
-        if "max_load_w" in c:
-            lines.append(f"   The design must declare `power_budget.sustained_load_w`, at most {c['max_load_w']['value']:g} W "
-                         "(the client's limit).")
         if "min_runtime_h" in c:
             lines.append(
                 f"{idx}. **Battery Runtime:** `power_budget` in `machine.json` gives runtime >= "
@@ -498,17 +528,26 @@ def run(design_dir: Path) -> dict[str, Any]:
         failures.extend(check_first_tests(bom, catalogue(), proc.read_text(encoding="utf-8") if proc.is_file() else ""))
 
     # 2. Power & ngspice Check
+    if "max_load_w" in c:
+        # The client's ceiling bounds what the design says it draws, whatever kind of machine it is; a missing or
+        # non-positive sustained figure cannot pass it, and a declared peak may not exceed it either.
+        pb_cap = mj.get("power_budget") if isinstance(mj.get("power_budget"), dict) else {{}}
+        lw_max = float(c["max_load_w"]["value"])
+        try:
+            lw_sus = float(pb_cap.get("sustained_load_w"))
+            lw_peak = float(pb_cap.get("peak_load_w") if pb_cap.get("peak_load_w") is not None else lw_sus)
+        except (TypeError, ValueError):
+            lw_sus = lw_peak = float("nan")
+        if not (0 < lw_sus <= lw_max and lw_peak <= lw_max):
+            failures.append(f"power: power_budget.sustained_load_w {{pb_cap.get('sustained_load_w', 'missing')}} W "
+                            f"(peak {{pb_cap.get('peak_load_w', 'not given')}}) must be above 0 and within the client's "
+                            f"{{lw_max:g}} W limit")
+        report["load_w"] = {{"declared": pb_cap.get("sustained_load_w"), "peak": pb_cap.get("peak_load_w"),
+                            "limit": lw_max}}
     if "power_battery" in domains:
         v_nom = float(c["rail_v"]["value"])
         v_lo, v_hi = v_nom * 0.95, v_nom * 1.05
         pb = mj.get("power_budget") or {{}}
-        if "max_load_w" in c:
-            # The client's ceiling bounds what the design says it draws; a missing figure cannot pass it.
-            lw_max = float(c["max_load_w"]["value"])
-            lw_decl = max(float(pb.get("sustained_load_w") or 0), float(pb.get("peak_load_w") or 0))
-            if not 0 < lw_decl <= lw_max:
-                failures.append(f"power: sustained load {{lw_decl:g}} W is missing or over the client's {{lw_max:g}} W limit")
-            report["load_w"] = {{"declared": lw_decl, "limit": lw_max}}
         if "min_runtime_h" in c:
             req_h = float(c["min_runtime_h"]["value"])
             wh = float(pb.get("usable_energy_wh") or 0)
