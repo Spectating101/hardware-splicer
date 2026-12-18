@@ -790,6 +790,10 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
             f".end\n",
             encoding="utf-8",
         )
+    if "max_load_w" in c and "power_budget" not in mj:
+        # A wall or watt limit with no battery still needs the declared draw the suite checks against it.
+        mj["power_budget"] = {"sustained_load_w": round(min(float(c.get("load_w", {}).get("value", 5.0)),
+                                                             float(c["max_load_w"]["value"]) * 0.5), 2)}
     if "thermal" in domains:
         mj["thermal"] = {
             "ambient_c": float(c["ambient_c"]["value"]),

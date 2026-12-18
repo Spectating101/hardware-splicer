@@ -511,3 +511,10 @@ def test_devices_the_client_has_are_offered_first():
     # A device only compared against is not owned.
     compared = scope_prompt("A box about the size of a microwave oven that holds a 12 V fan.")["salvage_donors"]
     assert not any(d.get("owned") for d in compared)
+
+
+def test_a_mains_job_with_no_battery_scaffolds_a_reference_that_passes(tmp_path: Path):
+    from hardware_splicer.prompt_to_job import scaffold_job
+    r = scaffold_job(CHILI_DOSER, tmp_path / "job")
+    assert r["mutation_check"]["reference_passed"], r["mutation_check"]["reference_failures"]
+    assert r["ok"]
