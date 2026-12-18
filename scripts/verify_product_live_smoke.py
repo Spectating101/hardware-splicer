@@ -126,7 +126,10 @@ def _run_smoke(base: str) -> None:
         f"{base}/v1/jobs/compose-agent-loop",
         {
             "phrase": "live smoke async agent loop",
+            # A supply is part of the request: a controller with nothing feeding it is refused,
+            # correctly, by the electrical checks and by KiCad ERC.
             "canvas_nodes": [
+                {"id": "m0", "moduleId": "usb-power-5v"},
                 {"id": "m1", "moduleId": "esp32-devkit"},
                 {"id": "m2", "moduleId": "dht22"},
             ],
