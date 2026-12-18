@@ -123,6 +123,12 @@ def get_scene_model(project_id: str, revision: str) -> FileResponse:
     return _scene_asset(project_id, revision, "glb")
 
 
+@project_scene_router.get(f"{_SCENES}/{{project_id}}/{{revision}}/solidcraft")
+def get_solidcraft_reference(project_id: str, revision: str) -> dict:
+    from .solidcraft_workspace import reference_document
+    return reference_document(project_id, revision)
+
+
 @project_scene_router.get(f"{_SCENES}/{{project_id}}/records")
 def get_scene_records(project_id: str) -> dict:
     """Return the JSON source records a manifest lists inside its own project folder, verbatim."""
