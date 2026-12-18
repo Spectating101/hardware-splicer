@@ -38,15 +38,98 @@ function Metrics({ values }) {
   return <dl className="wb-delivery-metrics">{Object.entries(values).map(([key, value]) =>
     <div key={key}><dt>{metricLabel(key)}</dt><dd className="mono">{metricValue(key, value)}</dd></div>)}</dl>;
 }
-function ScenarioList({ scenarios }) {
-  if (!scenarios.length) return <p className="wb-note">No firmware scenarios recorded for this round.</p>;
-  return <ul className="wb-delivery-scenarios" aria-label="Recorded firmware scenarios">
+function ScenarioList({ scenarios, programUnreadable }) {
+  if (!scenarios.length) return <p className="wb-note">{programUnreadable ? "Firmware program report is unreadable." : "No firmware scenarios recorded for this round."}</p>;
+  return <>
+    {programUnreadable && <p className="wb-note">Firmware program report is unreadable.</p>}
+    {scenarios.every(sc=>sc.not_run && sc.recorded == null) && <p className="wb-note">Controller validation stopped simulation. No firmware scenario verdict was recorded in this round.</p>}
+    <ul className="wb-delivery-scenarios" aria-label="Recorded firmware scenarios">
     {scenarios.map((sc) => <li key={sc.name}>
-      <div className="wb-delivery-scenario-title"><h4>{sc.name}</h4><Status verdict={sc.verdict} missing={sc.not_run ? "Did not run" : sc.recorded != null ? "Unreadable" : "Not recorded"}/></div>
+      <div className="wb-delivery-scenario-title"><h4>{sc.name}</h4><Status verdict={sc.verdict} missing={sc.not_run ? (sc.recorded == null ? "Not run this round" : "Did not run") : sc.unreadable || sc.recorded != null ? "Unreadable" : "Not recorded"}/></div>
       <div>{sc.metrics && Object.keys(sc.metrics).length ? <Metrics values={sc.metrics}/>
-        : sc.recorded != null ? <p className="wb-note">{flat(sc.recorded)}</p> : <p className="wb-note">No entry in this round's record.</p>}</div>
+        : sc.recorded != null ? <p className="wb-note">{flat(sc.recorded)}</p> : sc.not_run || sc.unreadable ? null : <p className="wb-note">No entry in this round's record.</p>}</div>
     </li>)}
-  </ul>;
+  </ul></>;
+}
+
+const isPlainRecord = value => value != null && typeof value === "object"
+  && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+const isCount = value => Number.isSafeInteger(value) && value >= 0;
+
+function recordedObjections(judge) {
+  const value = judge?.objections;
+  return Array.isArray(value) && value.every(o=>isPlainRecord(o) && typeof o.message === "string"
+    && (o.judge == null || typeof o.judge === "string")) ? value : null;
+}
+
+function readableJudgeEntries(judge) {
+  const value = judge.judges;
+  const entries = [];
+  const names = new Set();
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      if (!isPlainRecord(entry) || typeof entry.judge !== "string" || !entry.judge.trim()
+          || !isCount(entry.items) || !isCount(entry.objections)
+          || !Number.isFinite(entry.usd) || entry.usd < 0) continue;
+      const name = entry.judge.trim();
+      if (names.has(name)) continue;
+      names.add(name);
+      entries.push({...entry, judge:name});
+    }
+  }
+  const skippedHere = Array.isArray(value) ? value.length - entries.length : Object.hasOwn(judge,"judges") ? 1 : 0;
+  const skippedEarlier = isCount(judge.judges_unreadable) ? judge.judges_unreadable : 0;
+  return {entries, unreadable:skippedEarlier + skippedHere};
+}
+
+function JudgeResults({ judge }) {
+  // Static snapshots may predate the backend validator or contain corrupt rows.
+  const {entries, unreadable} = readableJudgeEntries(judge);
+  const merged = recordedObjections(judge);
+  const counts = new Map();
+  for (const objection of merged ?? []) {
+    const tagged = typeof objection?.message === "string" ? objection.message.match(/^\[([^\]]+)\] /)?.[1] : null;
+    if (tagged) counts.set(tagged, (counts.get(tagged) ?? 0) + 1);
+  }
+  const mismatches = entries.filter(entry=>merged && entry.objections !== (counts.get(entry.judge) ?? 0));
+  return <>
+    {unreadable > 0 && <p role="status" className="wb-note">{unreadable} per-judge {unreadable===1?"entry":"entries"} unreadable.</p>}
+    {!entries.length ? <p className="wb-note">Per-judge results not recorded. Only explicitly attributed objections identify their judge.</p> : <>
+      <ul className="wb-delivery-judges" aria-label="Recorded per-judge results">
+        {entries.map((entry,i)=><li key={i}>
+          <h4>{entry.judge}</h4>
+          <dl className="wb-delivery-metrics">
+            <div><dt>Items reviewed</dt><dd className="mono">{entry.items}</dd></div>
+            <div><dt>Objections</dt><dd className="mono">{entry.objections}</dd></div>
+            <div><dt>Cost (USD)</dt><dd className="mono">${entry.usd}</dd></div>
+          </dl>
+        </li>)}
+      </ul>
+      {!merged && <p role="status" className="wb-note">Per-judge summaries cannot be reconciled: merged objections are not recorded.</p>}
+      {mismatches.map(entry=><p key={entry.judge} role="status" className="wb-note">Per-judge summary disagrees with merged objections: {entry.judge} reports {entry.objections}, merged record tags {counts.get(entry.judge) ?? 0}.</p>)}
+      <p className="wb-note">Per-judge summaries are informational. The merged objections above are the blocking record.</p>
+    </>}
+  </>;
+}
+
+function RoundOutcome({ row }) {
+  const objections = recordedObjections(row.judge);
+  // machine_loop._judged only calls the independent judge after the acceptance
+  // suite passed. A judge-only grouped failure is explicit evidence of that
+  // second gate blocking the round, not a verdict inferred from scenario data.
+  const consistent = !row.program_unreadable && Array.isArray(row.scenarios) && row.scenarios.length > 0
+    && row.scenarios.every(s=>s?.verdict === "pass" && !s.not_run && !s.unreadable)
+    && Array.isArray(row.failures) && row.failure_count === row.failures.length;
+  const blocked = consistent && row.ok === false && Array.isArray(objections) && objections.length > 0
+    && row.failure_count === objections.length
+    && row.failures.every(f=>typeof f?.message === "string" && f.message.startsWith("independent salvage review:"));
+  const cleared = consistent && row.ok === true && Array.isArray(objections) && objections.length === 0
+    && row.failure_count === 0;
+  return <div className="wb-delivery-outcome">
+    <div className="wb-delivery-round-summary"><span>Recorded overall round result</span><RoundStatus row={row}/><span>{failureCount(row)}</span></div>
+    {blocked && <p className="wb-note">Delivery suite passed. Independent salvage review blocked the round with {objections.length} merged objection{objections.length===1?"":"s"}.</p>}
+    {cleared && <p className="wb-note">Delivery suite passed. Independent salvage review recorded no merged objections.</p>}
+  </div>;
 }
 
 function clampIndex(index, length) {
@@ -62,6 +145,7 @@ function DeliveryRound({ run }) {
     <p className="wb-note">No readable round records in this archive.</p>
     {run.malformed_lines > 0 && <p role="status" className="wb-note">{run.malformed_lines} malformed log line(s) skipped. History may be incomplete.</p>}
   </>;
+  const mergedObjections = recordedObjections(row.judge);
   return <>
     <section className="wb-job-section" aria-label="Design history">
       <h3>Design history</h3>
@@ -71,13 +155,13 @@ function DeliveryRound({ run }) {
           <span>{roundName(r)}</span><RoundStatus row={r}/><small>{failureCount(r)}</small>
         </button>)}
       </div>
+      <RoundOutcome row={row}/>
       <p className="wb-note">Viewing {roundName(row).toLowerCase()} · {row.at ?? "Time not recorded"} · Suite fingerprint {row.suite ?? "not recorded"} (not a verification against today's complete suite).</p>
       {run.malformed_lines > 0 && <p role="status" className="wb-note">{run.malformed_lines} malformed log line(s) skipped. History may be incomplete.</p>}
     </section>
     <section className="wb-job-section" aria-label="Delivery scenarios">
       <h3>Delivery scenarios</h3>
-      <ScenarioList scenarios={row.scenarios}/>
-      <div className="wb-delivery-round-summary"><span>Recorded overall round result</span><RoundStatus row={row}/><span>{failureCount(row)}</span></div>
+      <ScenarioList scenarios={row.scenarios} programUnreadable={row.program_unreadable}/>
     </section>
     <section className="wb-job-section" aria-label="Declared hardware and physics">
       <h3>Declared hardware / physics</h3>
@@ -107,10 +191,10 @@ function DeliveryRound({ run }) {
     <section className="wb-job-section" aria-label="Independent salvage review">
       <h3>Independent salvage review</h3>
       {row.judge == null ? <p className="wb-note">No judge result recorded in this round.</p> : <>
-        <p>{row.judge.items ?? "Unknown"} items reviewed · {row.judge.objections == null ? "Objections not recorded" : row.judge.objections.length + " recorded objections"}</p>
-        {row.judge.objections?.length > 0 && <ul className="wb-delivery-failures">{row.judge.objections.map((o,i)=>
+        <p>{isCount(row.judge.items) ? row.judge.items : "Unknown"} items reviewed · {mergedObjections == null ? "Objections not recorded" : mergedObjections.length + " recorded objections"}</p>
+        {mergedObjections?.length > 0 && <ul className="wb-delivery-failures">{mergedObjections.map((o,i)=>
           <li key={i}><small>{o.judge ?? "Judge not attributed"}</small><p>{o.message}</p></li>)}</ul>}
-        <p className="wb-note">Per-judge results not recorded. Only explicitly attributed objections identify their judge.</p>
+        <JudgeResults judge={row.judge}/>
       </>}
     </section>
     <details className="wb-job-section is-fold"><summary><h3>Source record</h3></summary>

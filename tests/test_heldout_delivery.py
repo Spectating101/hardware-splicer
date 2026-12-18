@@ -225,3 +225,131 @@ def test_heldout_index_does_not_read_briefs(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Path, "read_text", guarded)
     assert bench_jobs.heldout_jobs(tmp_path) == [{"name": job.name, "title": "Future greenhouse"}]
+
+
+
+def test_greenhouse_controller_rejection_did_not_run_any_scenario():
+    root = Path(__file__).resolve().parents[1]
+    [run] = bench_jobs.heldout_delivery("orchid-greenhouse-mister", root)["runs"]
+    first, second = run["rounds"]
+    assert first["ok"] is False and first["judge"] is None
+    assert any(f["message"].startswith("controller.catalog_id / controller.fqbn:") for f in first["failures"])
+    assert len(first["scenarios"]) == len(second["scenarios"]) == 7
+    assert [s["name"] for s in first["scenarios"]] == [s["name"] for s in second["scenarios"]]
+    assert all(s["not_run"] is True and s["recorded"] is None
+               and s["metrics"] is None and s["verdict"] is None for s in first["scenarios"])
+    assert all(s["verdict"] == "pass" and not s.get("not_run") for s in second["scenarios"])
+
+
+
+def test_future_per_judge_summaries_ignore_bad_entries_and_preserve_merged_objections(tmp_path):
+    job, log = _fixture(tmp_path)
+    valid = [{"judge": "claude-opus-5-5", "items": 5, "objections": 0, "usd": 0.04},
+             {"judge": "gemini-neon:b", "items": 5, "objections": 2, "usd": 0.0}]
+    bad = [None, "judge", {}, {**valid[0], "judge": " "}, {**valid[0], "items": True},
+           {**valid[0], "items": -1}, {**valid[0], "objections": 1.5},
+           {**valid[0], "objections": -1}, {**valid[0], "usd": True},
+           {**valid[0], "usd": -0.01}, {**valid[0], "usd": "0.04"},
+           {**valid[0], "usd": float("inf")}, {**valid[0], "usd": 10**400}]
+    merged = ["[gemini-neon:b] donor not justified"]
+    row = {"round": 1, "ok": False, "failures": 1, "grouped": ["independent salvage review: " + merged[0]],
+           "judge": {"items": 5, "objections": merged, "judges": [{**valid[0], "judge": "  claude-opus-5-5  "}, *bad, valid[0], valid[1]]}}
+    log.write_text(json.dumps(row) + "\n")
+    [run] = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"]
+    assert run["malformed_lines"] == 0
+    [record] = run["rounds"]
+    assert record["judge"]["judges"] == valid
+    assert record["judge"]["judges_unreadable"] == len(bad) + 1
+    assert record["judge"]["judges_disagree"] == ["gemini-neon:b"]
+    assert record["judge"]["objections"] == [{"judge": "gemini-neon:b", "message": merged[0]}]
+    assert record["ok"] is False and record["failure_count"] == 1
+    row["judge"]["judges"] = {"judge": "not a list"}
+    log.write_text(json.dumps(row) + "\n")
+    judge = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"][0]["judge"]
+    assert judge["judges"] == [] and judge["judges_unreadable"] == 1
+    assert judge["judges_disagree"] == []
+
+
+
+def test_coffee_archive_distinguishes_passed_scenarios_from_merged_judge_objections():
+    root = Path(__file__).resolve().parents[1]
+    [run] = bench_jobs.heldout_delivery("coffee-sample-cooler", root)["runs"]
+    _, blocked, cleared = run["rounds"]
+    assert blocked["round"] == 2 and blocked["ok"] is False and blocked["failure_count"] == 2
+    assert len(blocked["scenarios"]) == 7 and all(s["verdict"] == "pass" for s in blocked["scenarios"])
+    assert len(blocked["judge"]["objections"]) == 2
+    assert all(o["judge"] == "gemini-neon:b" for o in blocked["judge"]["objections"])
+    assert all(f["message"].startswith("independent salvage review:") for f in blocked["failures"])
+    assert "judges" not in blocked["judge"]
+    assert cleared["round"] == 3 and cleared["ok"] is True and cleared["failure_count"] == 0
+    assert cleared["judge"]["objections"] == []
+    assert all(s["verdict"] == "pass" for s in cleared["scenarios"])
+
+
+
+@pytest.mark.parametrize("slug,count", [("tea-drying-cabinet", 4), ("rice-field-water-sampler", 5)])
+def test_old_controller_rejection_precedes_simulation(slug, count):
+    root = Path(__file__).resolve().parents[1]
+    [run] = bench_jobs.heldout_delivery(slug, root)["runs"]
+    first = run["rounds"][0]
+    assert any(f["message"].startswith("controller: catalog_id from [") for f in first["failures"])
+    assert len(first["scenarios"]) == count
+    assert all(s.get("not_run") is True and s["verdict"] is None and s["recorded"] is None
+               for s in first["scenarios"])
+
+
+@pytest.mark.parametrize("malformed", [None, [], "bad report", 12])
+def test_present_malformed_program_never_becomes_not_run(tmp_path, malformed):
+    job, log = _fixture(tmp_path)
+    first = {"round": 1, "ok": False, "failures": 1, "grouped": ["controller: catalog_id from [invalid]"],
+             "report": {"function": {"program": malformed}}}
+    second = {"round": 2, "ok": True, "failures": 0, "grouped": [],
+              "report": {"function": {"program": {"start": "pass", "later": "pass"}}}}
+    log.write_text(json.dumps(first) + "\n" + json.dumps(second) + "\n")
+    first = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"][0]
+    assert first["program_unreadable"] is True
+    assert len(first["scenarios"]) == 2
+    assert all(s.get("unreadable") is True and not s.get("not_run") and s["verdict"] is None
+               for s in first["scenarios"])
+
+
+def test_present_empty_program_is_unrecorded_not_not_run(tmp_path):
+    job, log = _fixture(tmp_path)
+    first = {"round": 1, "ok": False, "failures": 1, "grouped": ["controller: catalog_id from [invalid]"],
+             "report": {"function": {"program": {}}}}
+    second = {"round": 2, "report": {"function": {"program": {"start": "pass"}}}}
+    log.write_text(json.dumps(first) + "\n" + json.dumps(second) + "\n")
+    first = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"][0]
+    assert first["program_unreadable"] is False
+    assert first["scenarios"] == [{"name": "start", "recorded": None, "metrics": None, "verdict": None}]
+
+
+def test_explicit_null_scenario_is_unreadable():
+    assert bench_jobs._scenario("start", None)["unreadable"] is True
+
+
+
+def test_mixed_grouped_failure_messages_are_unrecorded_not_partially_filtered(tmp_path):
+    job, log = _fixture(tmp_path)
+    row = {"round": 1, "ok": False, "failures": 2,
+           "grouped": ["independent salvage review: [gemini-neon:b] donor", {"unexpected": "failure"}]}
+    log.write_text(json.dumps(row) + "\n")
+    [result] = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"]
+    assert result["failures"] is None
+    assert result["failure_count"] == 2 and result["ok"] is False
+
+
+
+@pytest.mark.parametrize("merged", [None, "not a list", ["[claude-opus-5-5] objection", 3]])
+def test_unrecorded_merged_objections_flag_every_valid_summary(tmp_path, merged):
+    job, log = _fixture(tmp_path)
+    summaries = [{"judge": "claude-opus-5-5", "items": 3, "objections": 1, "usd": 0.04},
+                 {"judge": "gemini-neon:b", "items": 3, "objections": 0, "usd": 0}]
+    row = {"round": 1, "ok": False, "failures": 1, "judge": {"items": 3, "objections": merged, "judges": summaries}}
+    log.write_text(json.dumps(row) + "\n")
+    [round_record] = bench_jobs.heldout_delivery(job.name, tmp_path)["runs"][0]["rounds"]
+    assert round_record["judge"]["objections"] is None
+    assert round_record["judge"]["judges"] == summaries
+    assert round_record["judge"]["judges_disagree"] == [s["judge"] for s in summaries]
+    assert round_record["judge"]["judges_unreadable"] == 0
+    assert round_record["ok"] is False and round_record["failure_count"] == 1

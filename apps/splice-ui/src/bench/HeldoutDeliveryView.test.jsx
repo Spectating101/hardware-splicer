@@ -53,6 +53,25 @@ describe("held-out delivery evidence",()=>{
     expect(screen.getByText("I believe the cabinet is fixed.")).toBeVisible();
     expect(screen.getByText(/designer's own statement, not a verified/)).toBeVisible();
   });
+  it("labels controller-blocked scenarios as not run without a verdict",async()=>{
+    const blocked={...results.runs[0].rounds[0],judge:null,scenarios:Array.from({length:7},(_,i)=>({
+      name:"scenario "+i,verdict:null,metrics:null,recorded:null,not_run:true}))};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[blocked]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const scenarios=await screen.findByRole("list",{name:"Recorded firmware scenarios"});
+    expect(within(scenarios).getAllByText("Not run this round")).toHaveLength(7);
+    expect(scenarios.querySelector(".is-ok,.is-error")).toBeNull();
+    expect(screen.getByText(/Controller validation stopped simulation/)).toBeVisible();
+  });
+  it.each([{scenarios:[]},{scenarios:[{name:"start",verdict:null,metrics:null,recorded:null,unreadable:true}]}])(
+    "shows a malformed program report as unreadable even without scenario values (%s)",async({scenarios})=>{
+      const row={...results.runs[0].rounds[0],program_unreadable:true,scenarios};
+      fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+      render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+      expect(await screen.findByText("Firmware program report is unreadable.")).toBeVisible();
+      if(scenarios.length) expect(screen.getByText("Unreadable",{exact:true})).toBeVisible();
+      expect(screen.queryByText("Not run this round")).toBeNull();
+    });
   it("shows an invalid recorded scenario as unreadable and never as a pass",async()=>{
     const bad = {...results.runs[0].rounds[2],scenarios:[
       {name:"skipped",verdict:null,recorded:"pass (skipped, no simulator)",metrics:null},
@@ -78,6 +97,135 @@ describe("held-out delivery evidence",()=>{
     expect(screen.getByText("0.32, 0.32 m/s")).toBeVisible();
     expect(within(screen.getByRole("region",{name:"Independent salvage review"})).getByText("gemini-neon")).toBeVisible();
     expect(screen.queryByRole("button",{name:/approve|accept|build|run|assess|propose/i})).toBeNull();
+  });
+  it("shows each validated per-judge summary without replacing the merged objection list",async()=>{
+    const row={...results.runs[0].rounds[1],judge:{items:5,
+      objections:[{judge:"gemini-neon:b",message:"[gemini-neon:b] donor not justified"}],
+      judges_unreadable:2,
+      judges:[{judge:"claude-opus-5-5",items:5,objections:0,usd:0.04},
+        {judge:"gemini-neon:b",items:5,objections:2,usd:0}]}};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const review=await screen.findByRole("region",{name:"Independent salvage review"});
+    const list=within(review).getByRole("list",{name:"Recorded per-judge results"});
+    const [claude,gemini]=within(list).getAllByRole("listitem");
+    expect(claude).toHaveTextContent("claude-opus-5-5");
+    expect(claude).toHaveTextContent("$0.04");
+    expect(gemini).toHaveTextContent("gemini-neon:b");
+    expect(gemini).toHaveTextContent("$0");
+    expect(within(claude).getByText("5")).toBeVisible();
+    expect(within(gemini).getByText("2")).toBeVisible();
+    expect(within(review).getByText("5 items reviewed · 1 recorded objections")).toBeVisible();
+    expect(within(review).getByText("[gemini-neon:b] donor not justified")).toBeVisible();
+    expect(within(review).queryByText(/Per-judge results not recorded/)).toBeNull();
+    expect(within(review).getByText("2 per-judge entries unreadable.")).toBeVisible();
+    expect(within(review).getByText("Per-judge summary disagrees with merged objections: gemini-neon:b reports 2, merged record tags 1.")).toBeVisible();
+    expect(within(review).queryByText(/claude-opus-5-5 reports/)).toBeNull();
+  });
+  it("flags summaries when merged objections are unrecorded and preserves the round result",async()=>{
+    const row={...results.runs[0].rounds[1],judge:{items:5,objections:null,
+      judges:[{judge:"claude-opus-5-5",items:5,objections:0,usd:0.04}]}};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const review=await screen.findByRole("region",{name:"Independent salvage review"});
+    expect(within(review).getByText(/cannot be reconciled: merged objections are not recorded/)).toBeVisible();
+    expect(within(review).getByText("5 items reviewed · Objections not recorded")).toBeVisible();
+    expect(screen.getByText("Recorded overall round result").parentElement).toHaveTextContent("FAIL");
+    expect(screen.queryByText(/Delivery suite passed/)).toBeNull();
+  });
+  it("reports dropped summaries even if there are no readable per-judge rows",async()=>{
+    const row={...results.runs[0].rounds[2],judge:{items:5,objections:[],judges:[],judges_unreadable:2}};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const review=await screen.findByRole("region",{name:"Independent salvage review"});
+    expect(within(review).getByText("2 per-judge entries unreadable.")).toBeVisible();
+    expect(within(review).getByText(/Per-judge results not recorded/)).toBeVisible();
+  });
+  it("defensively filters malformed and duplicate snapshot judge entries without crashing",async()=>{
+    const good={judge:"claude-opus-5-5",items:5,objections:0,usd:0.04};
+    const bad=[null,[],Object.assign(new Date(),good),{...good,judge:{}},{...good,judge:" "},{...good,items:"5"},
+      {...good,items:-1},{...good,objections:NaN},{...good,objections:1.5},
+      {...good,usd:Infinity},{...good,usd:"0.04"},{...good,usd:-1},good];
+    const row={...results.runs[0].rounds[2],judge:{items:5,objections:[],judges_unreadable:2,
+      judges:[{...good,judge:"  claude-opus-5-5  "},...bad,{judge:"gemini-neon:b",items:5,objections:0,usd:0}]}};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const review=await screen.findByRole("region",{name:"Independent salvage review"});
+    expect(within(within(review).getByRole("list",{name:"Recorded per-judge results"})).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(review).getByText("claude-opus-5-5",{exact:true})).toBeVisible();
+    expect(within(review).getByText((bad.length+2)+" per-judge entries unreadable.")).toBeVisible();
+    expect(within(review).getByText("5 items reviewed · 0 recorded objections")).toBeVisible();
+    expect(within(review).queryByText(/disagrees with merged objections/)).toBeNull();
+  });
+  it.each([{objections:"bad merged list"},{objections:[null]}])("handles unreadable merged objection snapshot %s",async({objections})=>{
+    const row={...results.runs[0].rounds[2],judge:{items:5,objections,
+      judges:[{judge:"claude-opus-5-5",items:5,objections:0,usd:0.04}]}};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const review=await screen.findByRole("region",{name:"Independent salvage review"});
+    expect(within(review).getByText("5 items reviewed · Objections not recorded")).toBeVisible();
+    expect(within(review).getByText(/cannot be reconciled/)).toBeVisible();
+    expect(screen.queryByText(/Delivery suite passed/)).toBeNull();
+  });
+  it("reports a malformed snapshot summary container instead of rendering fabricated entries",async()=>{
+    const row={...results.runs[0].rounds[2],judge:{items:5,objections:[],judges:{judge:"not a list"}}};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const review=await screen.findByRole("region",{name:"Independent salvage review"});
+    expect(within(review).getByText("1 per-judge entry unreadable.")).toBeVisible();
+    expect(within(review).getByText(/Per-judge results not recorded/)).toBeVisible();
+    expect(within(review).queryByRole("list",{name:"Recorded per-judge results"})).toBeNull();
+  });
+  it("separates judge-only failure from delivery suite pass, and shows merged objections clearing",async()=>{
+    const objectionMessages=["[gemini-neon:b] supply donor not justified","[gemini-neon:b] fan donor not justified"];
+    const blocked={...results.runs[0].rounds[1],failure_count:2,
+      failures:objectionMessages.map(message=>({message:"independent salvage review: "+message,named_fields:[],current_brief_fields:[]})),
+      judge:{items:5,objections:objectionMessages.map(message=>({judge:"gemini-neon:b",message}))}};
+    const mixed={...blocked,line:2,round:1,failures:[...blocked.failures,{message:"enclosure: missing",named_fields:[],current_brief_fields:[]}]};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[mixed,blocked,results.runs[0].rounds[2]]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    const history=await screen.findByRole("group",{name:"Choose recorded round"});
+    expect(screen.getByText("Delivery suite passed. Independent salvage review recorded no merged objections.")).toBeVisible();
+    fireEvent.click(within(history).getByRole("button",{name:/Round 2/}));
+    expect(screen.getByText("Delivery suite passed. Independent salvage review blocked the round with 2 merged objections.")).toBeVisible();
+    const scenarios=screen.getByRole("list",{name:"Recorded firmware scenarios"});
+    expect(within(scenarios).getAllByText("pass")).toHaveLength(2);
+    expect(within(screen.getByRole("region",{name:"Independent salvage review"})).getAllByText("gemini-neon:b")).toHaveLength(2);
+    expect(screen.getByText(/Per-judge results not recorded/)).toBeVisible();
+    fireEvent.click(within(history).getByRole("button",{name:/Round 1/}));
+    expect(screen.queryByText(/Delivery suite passed/)).toBeNull();
+  });
+  it.each([
+    ["failed scenario",{scenarios:[{name:"bad",verdict:"FAIL",recorded:"FAIL"}]}],
+    ["not-run scenario",{scenarios:[{name:"bad",verdict:null,not_run:true,recorded:null}]}],
+    ["unreadable scenario",{scenarios:[{name:"bad",verdict:null,recorded:"pass truncated"}]}],
+    ["unrecorded scenario",{scenarios:[{name:"bad",verdict:null,recorded:null}]}],
+    ["unreadable program",{program_unreadable:true}],
+    ["no scenarios",{scenarios:[]}], ["missing failures",{failures:null}],
+    ["failure count mismatch",{failure_count:3}],
+    ["merged count mismatch",{failure_count:2,failures:[
+      {message:"independent salvage review: one",named_fields:[],current_brief_fields:[]},
+      {message:"independent salvage review: two",named_fields:[],current_brief_fields:[]}
+    ]}]
+  ])("withholds suite-pass explanation for contradictory blocked round: %s",async(_,patch)=>{
+    const row={...results.runs[0].rounds[1],failures:[{message:"independent salvage review: donor",named_fields:[],current_brief_fields:[]}],...patch};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    expect(await screen.findByText("Recorded overall round result")).toBeVisible();
+    expect(screen.queryByText(/Delivery suite passed/)).toBeNull();
+  });
+  it.each([
+    ["count not zero",{failure_count:1}],
+    ["messages missing",{failures:null}],
+    ["failed scenario",{scenarios:[{name:"bad",verdict:"FAIL",recorded:"FAIL"}]}],
+    ["not run",{scenarios:[{name:"bad",verdict:null,not_run:true,recorded:null}]}],
+    ["unreadable",{scenarios:[{name:"bad",verdict:null,recorded:"broken"}]}]
+  ])("withholds suite-pass explanation for contradictory cleared round: %s",async(_,patch)=>{
+    const row={...results.runs[0].rounds[2],...patch};
+    fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[row]}]});
+    render(<HeldoutDeliveryView name="dryer" jobs={jobs} onSelectJob={vi.fn()}/>);
+    expect(await screen.findByText("Recorded overall round result")).toBeVisible();
+    expect(screen.queryByText(/Delivery suite passed/)).toBeNull();
   });
   it("reports a malformed-only log without inferring a pass or a failure count",async()=>{
     fetchHeldoutDelivery.mockResolvedValueOnce({...results,runs:[{...results.runs[0],rounds:[],malformed_lines:2}]});

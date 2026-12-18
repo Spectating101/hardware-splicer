@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import ast
 import json
+import math
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -270,7 +272,10 @@ def _scenario(name: str, raw: Any) -> dict[str, Any]:
                         verdict = word
                 except (ValueError, SyntaxError, TypeError, OverflowError, MemoryError, RecursionError):
                     pass
-    return {"name": name, "verdict": verdict, "metrics": metrics, "recorded": raw}
+    entry = {"name": name, "verdict": verdict, "metrics": metrics, "recorded": raw}
+    if raw is None:
+        entry["unreadable"] = True  # explicit null, unlike an absent scenario entry
+    return entry
 
 
 def _failure(message: str, brief: str) -> dict[str, Any]:
@@ -291,14 +296,46 @@ def _failure(message: str, brief: str) -> dict[str, Any]:
     return {"message": message, "named_fields": fields, "current_brief_fields": brief_fields}
 
 
+def _recorded_judges(value: Any) -> tuple[list[dict[str, Any]], int]:
+    """Validate display-only per-judge summaries; never reconstruct merged objections."""
+    entries = []
+    seen = set()
+    if not isinstance(value, list):
+        return entries, 1  # a supplied but unreadable summary container
+    for entry in value:
+        if not isinstance(entry, dict):
+            continue
+        name = entry.get("judge")
+        items = _recorded_number(entry.get("items"))
+        objections = _recorded_number(entry.get("objections"))
+        cost = entry.get("usd")
+        if (not isinstance(name, str) or not name.strip() or items is None or objections is None
+                or items > 2**53 - 1 or objections > 2**53 - 1 or type(cost) not in (int, float)):
+            continue
+        try:
+            if cost < 0 or not math.isfinite(cost):
+                continue
+        except OverflowError:
+            continue
+        name = name.strip()
+        if name in seen:
+            continue
+        seen.add(name)
+        entries.append({"judge": name, "items": items, "objections": objections, "usd": cost})
+    return entries, len(value) - len(entries)
+
+
 def _heldout_round(row: dict[str, Any], line: int, brief: str) -> dict[str, Any]:
     report = row.get("report")
     function = report.get("function") if isinstance(report, dict) else None
     function = function if isinstance(function, dict) else {}
     program = function.get("program")
+    program_present = "program" in function
+    program_unreadable = program_present and not isinstance(program, dict)
     scenarios = [_scenario(name, raw) for name, raw in program.items()] if isinstance(program, dict) else []
     grouped = row.get("grouped")
-    failures = [_failure(g, brief) for g in grouped if isinstance(g, str)] if isinstance(grouped, list) else None
+    failures = [_failure(g, brief) for g in grouped] if isinstance(grouped, list) and all(
+        isinstance(g, str) for g in grouped) else None
     for failure in failures or []:
         m = re.match(r"program, (.+?): did not run:", failure["message"])
         if m and not any(s["name"] == m[1] for s in scenarios):
@@ -313,12 +350,20 @@ def _heldout_round(row: dict[str, Any], line: int, brief: str) -> dict[str, Any]
                                   "judge": m[1] if (m := re.match(r"^\[([^\]]+)\] ", objection)) else None}
                                  for objection in objections] if isinstance(objections, list)
                                  and all(isinstance(o, str) for o in objections) else None}
+        if "judges" in judge:
+            review["judges"] = judge["judges"]  # sanitized before the round-wide JSON check
+            review["judges_unreadable"] = judge["judges_unreadable"]
+            counts = Counter(o["judge"] for o in review["objections"] or [])
+            review["judges_disagree"] = [
+                entry["judge"] for entry in review["judges"]
+                if review["objections"] is None or entry["objections"] != counts[entry["judge"]]]
     return {"line": line, "round": row["round"], "at": row.get("at") if isinstance(row.get("at"), str) else None,
             "ok": row.get("ok") if type(row.get("ok")) is bool else None,
             "failure_count": _recorded_number(row.get("failures")), "failures": failures,
             "suite": row.get("suite") if isinstance(row.get("suite"), str) else None,
             "recheck": row.get("recheck") is True,
-            "scenarios": scenarios, "measurements": {k: v for k, v in function.items() if k != "program"},
+            "scenarios": scenarios, "_program_present": program_present, "program_unreadable": program_unreadable,
+            "measurements": {k: v for k, v in function.items() if k != "program"},
             "judge": review, "designer_statement": _clean(row["designer_said"])
             if isinstance(row.get("designer_said"), str) else None}
 
@@ -335,6 +380,11 @@ def _heldout_run(path: Path, root: Path, brief: str) -> dict[str, Any]:
                 row = json.loads(line)
                 if not isinstance(row, dict) or _recorded_number(row.get("round")) is None:
                     raise ValueError("not a round record")
+                judge = row.get("judge")
+                if isinstance(judge, dict) and "judges" in judge:
+                    # Invalid optional summaries must not erase the authoritative
+                    # merged objections or the rest of the recorded round.
+                    judge["judges"], judge["judges_unreadable"] = _recorded_judges(judge["judges"])
                 json.dumps(row, allow_nan=False)  # reject non-finite or unserializable records
                 rows.append(_heldout_round(row, line_number, brief))
             except (ValueError, UnicodeError, TypeError, OverflowError, RecursionError):
@@ -343,8 +393,19 @@ def _heldout_run(path: Path, root: Path, brief: str) -> dict[str, Any]:
     names = list(dict.fromkeys(sc["name"] for row in rows for sc in row["scenarios"]))
     for row in rows:
         recorded = {s["name"]: s for s in row["scenarios"]}
-        row["scenarios"] = [recorded.get(name, {"name": name, "verdict": None, "metrics": None, "recorded": None})
-                            for name in names]
+        # This recorded controller validation error stops the held-out function
+        # before simulation. Only label absent scenarios as not run with that
+        # positive evidence; other missing entries remain simply unrecorded.
+        program_present = row.pop("_program_present")
+        stopped_before_sim = row["ok"] is False and not program_present and not recorded and any(
+            f["message"].startswith(("controller.catalog_id / controller.fqbn:", "controller: catalog_id from ["))
+            for f in row["failures"] or [])
+        missing = {"verdict": None, "metrics": None, "recorded": None}
+        if stopped_before_sim:
+            missing["not_run"] = True
+        elif row["program_unreadable"]:
+            missing["unreadable"] = True
+        row["scenarios"] = [recorded.get(name, {"name": name, **missing}) for name in names]
     return {"source": path.relative_to(root).as_posix(), "archive": path.parent.parent.name,
             "log": path.name, "malformed_lines": malformed, "rounds": rows}
 
