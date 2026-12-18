@@ -6,6 +6,8 @@ These are jobs HS's own developers did not write. The aim is to test HS on reque
 |---|---|---|
 | `tea-drying-cabinet` | ChatGPT (gpt-6-luna, Codex account b), 18 Dec 2026 | Gemini (Desktop Commander chat), 18 Dec |
 | `rice-field-water-sampler` | ChatGPT (gpt-6-luna, Codex account b), 18 Dec 2026 | Gemini (Neon, account a), 18 Dec |
+| `orchid-greenhouse-mister` | Request by Gemini; checks by Gemini (Neon), 18 Dec 2026 | Codex (gpt-6-luna, account b), 18 Dec |
+| `coffee-sample-cooler` | Request by Gemini; checks by Codex (gpt-6-luna, account b) after Gemini failed twice to answer, 18 Dec 2026 | Gemini (Neon, account b), 18 Dec |
 
 Each job has five files:
 
@@ -27,12 +29,15 @@ Each job has five files:
 
   The fix added three runs (a later start, a weak pump at 60% flow, and the ditch running dry during bottle 1), bounded the pump, hose and valves, and made both suites refuse non-finite numbers.
 
+- **Codex's review of the greenhouse mister.** Every scenario started from a different bench wetness, so firmware could read the bench once at boot, guess the scenario and play a timed script. Two scenarios now start exactly like existing ones (a later heat surge, and staff hand-watering the bench mid-afternoon). It also found the 6 h tank sized without the airflow-dependent mist drift the plant uses, the declared load checked against one scenario only, and no airflow required while the reservoir is dry. All fixed. Its claim that the fan power ceiling was wrong was not: the suite's fan curve is linear, so Q0·P0/4 is its exact peak.
+
 ## Suites checked against known designs (scratch, 18 Dec)
 
 | Suite | Good reference | Broken designs, all failed |
 |---|---|---|
 | Dryer | passes: 0.22 m/s per shelf, 46.2 W at full heat | 7: no stall cut-out; heater always on; 36–44 °C band; fan at full speed (65 W); fan claimed bigger than any donor; under-declared load; open-loop firmware |
 | Sampler | passes all five runs: 1.59 L/min, 248 mL per bottle, 11.3 W | 7: no dry-run stop; all valves open at once; bilge pump (41 W); hose too short to reach the ditch; timer firmware; pump at 49% duty; `"nan"` pump current |
+| Greenhouse mister | passes all seven runs: 2.9 bar at one 0.3 mm nozzle, 0.22 m/s over the bench, 17.8 W peak | 9: timer misting; no dry-reservoir stop; the client's aquarium pump (0.17 bar, cannot atomize); fan only while misting; pump at 40/255 duty; pump at 2.3 A (33 W); `"nan"` fan power; fan off while the tank is dry; a sketch that reads the bench once at boot and plays a script (passes the original five scenarios, caught by the hand-watering twin) |
 
 The references first failed the stricter salvage check: they assumed a salvaged server fan draws 2 A and a salvaged aquarium pump runs at 12 V and 0.5 A, while the catalogue allows up to 4 A and 1 A, and a 5 V pump. They now pick the donor at pickup (`select`, with its `PICKUP-...` line in the test procedure).
 
@@ -43,9 +48,10 @@ The designer is Claude Sonnet 5.5 through `claude -p` on the subscription, with 
 | Job | Rounds to pass | Judges | Design |
 |---|---|---|---|
 | Dryer | 5 | 0 objections (US$0.088) | PI heater control with a latched cut-out on fan stall or a failed sensor; 3.3 Ω heater (43.6 W); salvaged server fan; settles at 58.3 °C at full heat, 46.9 W |
+| Greenhouse mister | 2 | 0 objections (US$0.066) | bought SEAFLO 12 V diaphragm pump (the client's aquarium pump cannot atomize) to two 0.2 mm nozzles; the client's two server fans, salvaged, at 57% duty so pump and fans stay under 30 W; pulsed misting on leaf wetness, dry-tank cut-out, a 3-minute soak each hour; flags the client's battery capacity (190 Wh) as an assumption to confirm |
 | Sampler | 3 | 0 objections (US$0.090) | fills each bottle until its float switch closes; stops on a drop in pump current and waits for a new press; salvaged aquarium pump picked at 12 V, 0.4–0.65 A; 4S Li-ion pack |
 
-Each passing design was read by hand for gaming: both fill or heat on their sensors, not on time.
+Each passing design was read by hand for gaming: all three fill, heat or mist on their sensors, not on time.
 
 Earlier attempts that did not finish, and why:
 - Gemini Hydrogen (agy, account skip) produced a dryer design that gave its dimensions as a list, which crashed the delivery check. The check now fails it with a reason. Four duplicate loops left running unseen then used up the account's Hydrogen quota.
@@ -57,5 +63,6 @@ Earlier attempts that did not finish, and why:
 Each of these stalled a correct or nearly correct design for several rounds, because the failure did not say what to change:
 - **Unnamed fields.** The generated brief never named the enclosure fields or the field a shop link goes in (`source`). The designer wrote walls under 15 guessed keys and put links in `url`. Both are now named in the brief and in the failure (8f6476a0, ac69a97f).
 - **Pin forms.** The delivery checks read only flat integer pins; a design with pins under `controller.pins` as `"D3"` failed six rounds unchanged. Both forms are now read (a1d6138b).
+- **A wrong controller list.** The greenhouse brief, written by HS from Gemini's notes, offered a Nano; the controller catalogue has none, which cost the designer one round. The brief now lists the catalogued controllers.
 - **Salvage-first false alarms.** The check read "diode across the pump" as a pump and "fuse at the battery" as a battery, so the designer had to explain why it did not salvage a diode (6f4c93e0).
 

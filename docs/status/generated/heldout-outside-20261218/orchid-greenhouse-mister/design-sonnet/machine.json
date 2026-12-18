@@ -1,0 +1,52 @@
+{
+  "bom": [
+    {"part_number": "SRV-FAN-80-12V-PWM", "maker": "Delta / SanAce / Nidec (client's spare server fans)", "description": "4-pin PWM server fan, chosen at pickup: <=1.5 A, 60-90 CFM", "qty": 2, "unit_price_ntd": 0, "origin": "salvaged", "donor": "server-rack-fans", "provides": "cooling_blower", "requires": {"v_nom": 12, "i_draw_a": 1.5, "airflow_cfm": 60}, "select": {"i_draw_a": [1.0, 1.5], "airflow_cfm": [60, 90]}, "source": "donor:server-rack-fans"},
+    {"part_number": "SFDP1-010-035-21", "maker": "SEAFLO", "description": "12 V diaphragm pump, 35 psi, 1 GPM class", "qty": 1, "unit_price_ntd": 900, "source": "https://shopee.tw/search?keyword=SEAFLO%20SFDP1-010-035-21", "why_not_salvaged": "The spare aquarium pump (at most 5 m head, about 0.5 bar) cannot atomize; the mist nozzles need at least 1.5 bar. The robot-vacuum tank pump has no published pressure."},
+    {"part_number": "MIST-NOZZLE-0.2MM-10-24", "maker": "generic (misting-supply commodity)", "description": "0.2 mm anti-drip brass/SS mist nozzle with 1/4 in push-fit holder", "qty": 2, "unit_price_ntd": 90, "source": "https://shopee.tw/search?keyword=0.2mm%20%E5%99%B4%E9%9C%A7%E5%99%B4%E9%A0%AD"},
+    {"part_number": "PE-08-BI-0500F", "maker": "John Guest", "description": "1/4 in OD LLDPE tube (about 4.3 mm ID), cut 1.5 m", "qty": 1, "unit_price_ntd": 120, "source": "https://shopee.tw/search?keyword=John%20Guest%201%2F4%20PE%20tube"},
+    {"part_number": "PP-TANK-2200ML", "maker": "generic (food-grade PP container)", "description": "2.2 L lidded reservoir with bulkhead fitting and 80-mesh inlet strainer", "qty": 1, "unit_price_ntd": 150, "source": "https://shopee.tw/search?keyword=PP%20%E5%AF%86%E5%B0%81%E7%9B%92%202.2L"},
+    {"part_number": "XKC-Y25-NPN", "maker": "XKC", "description": "non-contact liquid level switch, NPN output (sinks when liquid present)", "qty": 1, "unit_price_ntd": 180, "source": "https://shopee.tw/search?keyword=XKC-Y25-NPN"},
+    {"part_number": "SEN0121", "maker": "DFRobot", "description": "analog steam/water-droplet sensor used as leaf-wetness sensor", "qty": 1, "unit_price_ntd": 160, "source": "https://www.dfrobot.com/search-SEN0121.html"},
+    {"part_number": "A000066", "maker": "Arduino", "description": "Arduino Uno Rev3", "qty": 1, "unit_price_ntd": 900, "source": "https://store.arduino.cc/products/arduino-uno-rev3"},
+    {"part_number": "DFR0457", "maker": "DFRobot", "description": "Gravity MOSFET power controller for the pump", "qty": 1, "unit_price_ntd": 150, "source": "https://www.dfrobot.com/search-DFR0457.html"},
+    {"part_number": "1N5408", "maker": "onsemi", "description": "3 A flyback diode across the pump", "qty": 1, "unit_price_ntd": 5, "source": "https://shopee.tw/search?keyword=1N5408"},
+    {"part_number": "CFR-25JB-52-680R", "maker": "Yageo", "description": "680 ohm pull-down on each fan PWM wire", "qty": 2, "unit_price_ntd": 2, "source": "https://shopee.tw/search?keyword=680%CE%A9%201%2F4W"},
+    {"part_number": "0287003.PXCN", "maker": "Littelfuse", "description": "3 A ATOF blade fuse with inline holder", "qty": 1, "unit_price_ntd": 60, "source": "https://shopee.tw/search?keyword=Littelfuse%200287003"},
+    {"part_number": "PP-BOX-390X280X230", "maker": "generic (PP storage box)", "description": "vented housing, 2 mm wall, splash baffle between wet and dry bays", "qty": 1, "unit_price_ntd": 250, "source": "https://shopee.tw/search?keyword=PP%20%E6%94%B6%E7%B4%8D%E7%AE%B1", "why_not_salvaged": "The only catalogued enclosure donor, a dead UPS (ups-dead-battery), gives a steel mains-equipment chassis with no catalogued size or weight. It may not fit 400x300x250 mm or the 2,500 g limit, and steel next to a water tank in a humid greenhouse would corrode."},
+    {"part_number": "FG-80-WIRE", "maker": "generic", "description": "80 mm wire finger guard", "qty": 4, "unit_price_ntd": 20, "source": "https://shopee.tw/search?keyword=80mm%20%E9%A2%A8%E6%89%87%E7%B6%B2"},
+    {"part_number": "HW-WIRE-KIT", "maker": "generic", "description": "18 AWG lead with polarised DC connector, cable glands, M3/M4 screws, hose clips, conformal coating", "qty": 1, "unit_price_ntd": 250, "source": "https://shopee.tw/search?keyword=18AWG%20%E7%B7%9A%E6%9D%90"}
+  ],
+  "power_budget": {
+    "sustained_load_w": 29.0,
+    "peak_load_w": 29.5,
+    "usable_energy_wh": 190,
+    "boost_efficiency": 0.97,
+    "note": "Energy comes from the client's 12 V battery rail; 190 Wh usable is an ASSUMPTION to confirm (at least 180 Wh needed for 6 h at 29 W). There is no boost stage; 0.97 covers lead and fuse losses. 29 W is an upper bound (pump running continuously with fans)."
+  },
+  "thermal": {
+    "ambient_c": 38,
+    "sustained_power_w": 29.0,
+    "effective_r_th_ja_k_per_w": 1.2,
+    "note": "R_th is an estimate for a fan-vented box; measure on the first unit."
+  },
+  "enclosure": {
+    "closed_dimensions_mm": {"w": 390, "d": 280, "h": 230},
+    "min_wall_thickness_mm": 2.0,
+    "total_mass_g": 1800,
+    "note": "Estimated mass with the reservoir EMPTY. Filled with 2.2 L the unit is about 4.0 kg."
+  },
+  "function": {
+    "pump": {"part_number": "SFDP1-010-035-21", "shutoff_head_m": 24.6, "free_flow_lpm": 3.8, "amps_at_12v": 1.6},
+    "nozzle": {"part_number": "MIST-NOZZLE-0.2MM-10-24", "count": 2, "orifice_mm": 0.2},
+    "tube": {"id_mm": 4.3, "length_m": 1.5},
+    "reservoir": {"capacity_ml": 2200, "level_sensor_part_number": "XKC-Y25-NPN"},
+    "fan": {"part_number": "SRV-FAN-80-12V-PWM", "count": 2, "free_air_m3h": 105, "max_static_pa": 150, "watts_full": 18, "guard_open_area": 0.8, "outlet_area_m2": 0.03},
+    "moisture_sensor": {"part_number": "SEN0121", "kind": "leaf_wetness", "volts_at_0_pct": 0.0, "volts_at_100_pct": 3.5}
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/mister/mister.ino",
+    "pins": {"pump": "D4", "fan": ["D9", "D10"], "moisture": "A0", "reservoir_low": "D2"}
+  }
+}
