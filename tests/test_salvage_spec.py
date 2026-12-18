@@ -400,3 +400,36 @@ def test_salvage_labour_counts_each_donor_once_and_each_salvaged_line():
     assert out["hours"] == 4 * ss.TEARDOWN_H_PER_DONOR + 5 * ss.FIRST_TEST_H_PER_LINE
     assert out["ntd"] == out["hours"] * ss.LABOUR_RATE_NTD
     assert ss.salvage_labour([]) == {"donor_units": 0, "salvaged_lines": 0, "hours": 0.0, "ntd": 0.0}
+
+
+def test_valves_level_and_thermal_switches_and_traction_controllers_are_donor_parts():
+    kinds = salvage_spec.bought_line_kinds
+    positives = [
+        ("12 V normally-closed plastic solenoid valve", {"valve"}),
+        ("Washing machine inlet valve", {"valve"}),
+        ("Dehumidifier float switch", {"level_switch"}),
+        ("Non-contact liquid level switch", {"level_switch"}),
+        ("Kettle thermal cutoff", {"thermal_cutoff"}),
+        ("Rice cooker thermostat", {"thermal_cutoff"}),
+        ("Hair dryer thermal fuse", {"thermal_cutoff"}),
+        ("Bimetal switch 85 C", {"thermal_cutoff"}),
+        ("BLDC hub motor controller", {"driver"}),
+        ("36 V e-bike controller", {"driver"}),
+        ("48 V brushless ESC", {"driver"}),
+    ]
+    for part, expected in positives:
+        assert kinds({"part": part}) == expected, part
+    negatives = [
+        "3/4 in brass check valve", "1/2 in stainless ball valve", "Solenoid valve driver board",
+        "Flyback diode across each valve", "120 V mains power switch", "12 mm momentary push button",
+        "CNC limit switch", "Magnetic reed switch", "4-position DIP switch", "Logic-level MOSFET, fan switch",
+        "2 A fast 5 x 20 mm fuse", "3 A blade fuse", "NEMA 17 stepper driver", "MOSFET H-bridge board",
+        "Gravity MOSFET power controller for the pump", "Controller, powered at VIN from the 12 V rail",
+        "Waterproof power switch and momentary start button",
+    ]
+    for part in negatives:
+        assert kinds({"part": part}) == set(), part
+    # Naming a load still does not make a controller that load: these stay what they were.
+    assert kinds({"part": "PID heater controller"}) == set()
+    assert kinds({"part": "BLDC motor controller"}) == {"driver"}
+    assert kinds({"part": "solar charge controller"}) == set()

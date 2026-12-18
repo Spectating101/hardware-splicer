@@ -1015,7 +1015,7 @@
     },
     {
      "key": "level_switch",
-     "kind": "switch",
+     "kind": "level_switch",
      "params": {
       "v_nom": [5, 110]
      },
@@ -1063,7 +1063,7 @@
     },
     {
      "key": "level_switch",
-     "kind": "switch",
+     "kind": "level_switch",
      "params": {
       "v_nom": [5, 110]
      },
@@ -1119,7 +1119,7 @@
     },
     {
      "key": "thermal_cutoff",
-     "kind": "switch",
+     "kind": "thermal_cutoff",
      "params": {
       "v_nom": [110, 110],
       "temp_c": [110, 220]
@@ -1167,7 +1167,7 @@
     },
     {
      "key": "thermal_cutoff",
-     "kind": "switch",
+     "kind": "thermal_cutoff",
      "params": {
       "v_nom": [110, 110],
       "temp_c": [95, 185]
@@ -1224,7 +1224,7 @@
     },
     {
      "key": "thermal_cutoff",
-     "kind": "switch",
+     "kind": "thermal_cutoff",
      "params": {
       "v_nom": [110, 110],
       "temp_c": [105, 170]
