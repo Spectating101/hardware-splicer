@@ -83,7 +83,7 @@ _CEILING = (r"(?:no\s+more\s+than|not\s+(?:to\s+)?exceed(?:ing)?|below|under|les
 
 # Outer dimensions as clients write them: "400 x 300 x 250 mm", "400×300×250mm" or "400 by 300 by 250 mm".
 _BY = r"\s*(?:[x×*]|by)\s*"
-_DIMS = _NUM + r"\s*(?:mm)?" + _BY + _NUM + r"\s*(?:mm)?" + _BY + _NUM + r"\s*mm"
+_DIMS = (_NUM + r"\s*(?:mm|cm)?" + _BY + _NUM + r"\s*(?:mm|cm)?" + _BY + _NUM + r"\s*(mm|cm)\b")
 
 
 def _num(text: str) -> float:
@@ -172,6 +172,12 @@ def _extract_constraints(
             amps = None
         if amp_cap is not None and amp_cap in circuit_a:
             amp_cap = None
+    if "mains_v" in c and "rail_v" not in c and amp_cap is not None:
+        # "keep draw under 8 A" on a wall outlet with no low-voltage rail named limits the machine at the wall.
+        wall_w = round(amp_cap * c["mains_v"]["value"], 2)
+        if "max_load_w" not in c or wall_w < c["max_load_w"]["value"]:
+            c["max_load_w"] = {"value": wall_w, "source": "prompt (amp limit x mains volts)"}
+        amps = amp_cap = None
     if amps is not None:
         c["load_a"] = {"value": amps, "source": "prompt"}
     elif watts is not None and "rail_v" in c:
@@ -200,7 +206,8 @@ def _extract_constraints(
         c["min_runtime_h"] = {"value": 2.0, "source": "default"}
 
     if m := re.search(_DIMS, prompt, re.I):
-        dims = sorted([_num(m.group(1)), _num(m.group(2)), _num(m.group(3))], reverse=True)
+        scale = 10.0 if m.group(4).lower() == "cm" else 1.0
+        dims = sorted([_num(m.group(i)) * scale for i in (1, 2, 3)], reverse=True)
         c["max_dims_mm"] = {"value": dims, "source": "prompt"}
     elif "mcad_enclosure" in domains:
         c["max_dims_mm"] = {"value": [165.0, 95.0, 35.0], "source": "default"}
