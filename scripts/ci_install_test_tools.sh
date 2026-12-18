@@ -4,28 +4,33 @@
 #   ngspice          circuit acceptance scenarios
 #   python3-numpy    KiCad's own interpreter (pcbnew) places free footprints with numpy
 #   mcp, jsonschema  the MCP server contract test and the donor schema test, in the project venv
-#   a CAD venv       CadQuery, trimesh, scipy and manifold3d, in their own interpreter as on a workstation;
-#                    HARDWARE_SPLICER_CAD_PYTHON points the suite at it
+#   CAD interpreter  installed by HS's own installer (hs-tools: CadQuery, gmsh, PyBullet, trimesh, at the versions
+#                    pinned in outside_tools_setup.py), which writes tools.env with HARDWARE_SPLICER_CAD_PYTHON and
+#                    HARDWARE_SPLICER_DIGITAL_PYTHON. A runner therefore gets the interpreter a workstation gets.
 #
-# Usage: bash scripts/ci_install_test_tools.sh [project-venv] [cad-venv]
+# Usage: bash scripts/ci_install_test_tools.sh [project-venv] [tools-dir]
+#        HS_SKIP_APT=1 leaves the system packages alone (a machine that already has them).
 set -euo pipefail
 
-VENV="${1:-.venv}"
-CAD_VENV="${2:-${RUNNER_TEMP:-/tmp}/hs-cad-venv}"
+VENV="$(cd "${1:-.venv}" && pwd)"
+export HARDWARE_SPLICER_TOOLS_DIR="${2:-${RUNNER_TEMP:-/tmp}/hs-tools}"
 
-sudo apt-get install -y ngspice python3-numpy
+if [ "${HS_SKIP_APT:-}" != "1" ]; then
+  sudo apt-get install -y ngspice python3-numpy
+  ngspice --version | head -2
+  /usr/bin/python3 -c "import numpy, pcbnew; print('KiCad interpreter: numpy', numpy.__version__)"
+fi
 
-"$VENV/bin/python" -m pip install 'mcp>=1.2,<2' 'jsonschema>=4'
+"$VENV/bin/python" -m pip install --quiet 'mcp>=1.2,<2' 'jsonschema>=4' uv
+export PATH="$VENV/bin:$PATH"   # the installer calls uv
 
-python3 -m venv "$CAD_VENV"
-"$CAD_VENV/bin/python" -m pip install --upgrade pip
-"$CAD_VENV/bin/python" -m pip install 'cadquery>=2.5' 'trimesh>=4' 'numpy>=2,<3' 'scipy>=1.14' 'manifold3d>=3.5'
-"$CAD_VENV/bin/python" -c "import cadquery, trimesh, scipy, manifold3d; print('CAD interpreter ready: cadquery', cadquery.__version__)"
-
-ngspice --version | head -2
-/usr/bin/python3 -c "import numpy, pcbnew; print('KiCad interpreter: numpy', numpy.__version__)"
+PYTHONPATH=src "$VENV/bin/python" -m hardware_splicer.outside_tools_setup install CadQuery
+ENV_FILE="$HARDWARE_SPLICER_TOOLS_DIR/tools.env"
+# shellcheck disable=SC1090
+. "$ENV_FILE"
+"$HARDWARE_SPLICER_CAD_PYTHON" -c "import cadquery, gmsh, pybullet, trimesh, numpy, scipy, manifold3d; print('CAD interpreter ready: cadquery', cadquery.__version__)"
 
 if [ -n "${GITHUB_ENV:-}" ]; then
-  echo "HARDWARE_SPLICER_CAD_PYTHON=$CAD_VENV/bin/python" >> "$GITHUB_ENV"
+  sed -n 's/^export \(HARDWARE_SPLICER_[A-Z0-9_]*\)="\(.*\)"$/\1=\2/p' "$ENV_FILE" >> "$GITHUB_ENV"
 fi
-echo "HARDWARE_SPLICER_CAD_PYTHON=$CAD_VENV/bin/python"
+cat "$ENV_FILE"
