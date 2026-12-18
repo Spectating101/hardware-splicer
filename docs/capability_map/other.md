@@ -17,7 +17,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `compiler` | 505 | 2 | product | TMRC | (no description) |
 | `build_compiler` | 498 | 19 | product | TMRC | (no description) |
 | `outside_tools_setup` | 463 | 4 | product | TMRC | Install and check the outside programs HS drives (routers, checkers, solvers, slicers), pinned and in one place. Each integrated tool in ``data/external_tools.json`` is either bundled with HS (data sn... |
-| `bench_jobs` | 443 | 5 | product | TMRC | Client jobs for the workbench: what each make-it-work job asked for, how the design loop went, what the acceptance suite found, and the kit the design ships with. Everything is read from the job's tra... |
+| `bench_jobs` | 448 | 5 | product | TMRC | Client jobs for the workbench: what each make-it-work job asked for, how the design loop went, what the acceptance suite found, and the kit the design ships with. Everything is read from the job's tra... |
 | `machine_loop` | 403 | 5 | product | TMRC | Drive a design to working: a designer writes it, the job's acceptance suite runs it, the failures go back, repeat. HS runs the loop itself. Each round the designer (a model with file tools and nothing... |
 | `codex_astra_preflight` | 402 | 1 | research | - | Zero-inference preflight and launch planning for Codex/Astra HS experiments. |
 | `codex_astra_raw_document_adjudication` | 383 | 1 | research | - | Preregistered adjudication for the blinded raw-document Astra case. |
@@ -26,7 +26,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_astra_runtime` | 355 | 4 | research | - | Fail-closed runtime planning for one Codex/Astra Hardware-Splicer case. |
 | `product_ecosystem_bridge` | 343 | 1 | research | - | Adapter layer from a verified HS product specimen to external engineering tools. Uses the existing product spec and SHA-256 receipt. Builds external-tool INPUTS only; verification levels are assigned ... |
 | `derivative_economics` | 324 | 2 | product | MRC | Fail-closed economics evaluator for HS platform-to-derivative experiments. |
-| `request_reader` | 305 | 1 | product | TMRC | A model reads a client's request into facts. HS keeps only the facts whose words and numbers are in the request. `prompt_to_job.scope_prompt` reads a request with patterns. It is exact where a pattern... |
+| `request_reader` | 322 | 4 | product | TMRC | A model reads a client's request into facts. HS keeps only the facts whose words and numbers are in the request. `prompt_to_job.scope_prompt` reads a request with patterns. It is exact where a pattern... |
 | `engine_summaries` | 295 | 1 | product | TMRC | One-line summaries for the engine tools, in each tool's own terms. The engine tools (``sdk_tools``) return their SDK payloads unchanged, and the toolbelt used to label them all alike ("18 found"). Eac... |
 | `engineering_action` | 275 | 6 | product | MRC | Prepare one ranked engineering action without performing physical operations. |
 | `runtime` | 273 | 6 | product | TMRC | (no description) |
@@ -37,7 +37,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
 | `schemas` | 205 | 5 | product | TMRC | (no description) |
 | `codex_astra_identity_conflict_adjudication` | 196 | 1 | research | - | Observer-only structural adjudication for the blinded DUT identity conflict case. |
-| `clamshell_hinge` | 182 | 1 | product | TMRC | Clamshell hinge check: the two halves through the whole swing, and a flat cable that crosses the hinge. A clamshell (a 3DS, a flip phone, a laptop) is judged here in its cross-section, the plane at ri... |
+| `clamshell_hinge` | 184 | 1 | product | TMRC | Clamshell hinge check: the two halves through the whole swing, and a flat cable that crosses the hinge. A clamshell (a 3DS, a flip phone, a laptop) is judged here in its cross-section, the plane at ri... |
 | `splice_manifest` | 182 | 2 | research | - | Splice demo manifest loading, execution metrics, and pass/fail evaluation. |
 | `bounded_process` | 181 | 3 | product | TMRC | Bounded subprocess runner: cap captured output and always reap the group. A flooding child must not fill RAM. stdout/stderr are drained on background threads that keep only a small tail. Timeouts and ... |
 | `graph_pin_map` | 181 | 0 | product | TMRC | Extract MCU pin numbers from a build graph — mirrors frontend graph-pin-map.ts. |
@@ -56,6 +56,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `operator_hypothesis_cycle` | 73 | 1 | research | - | Two-stage advisory hypothesis evaluation over independent HS findings. |
 | `mcp_server` | 70 | 2 | product | MC | MCP server — expose Hardware-Splicer compile engine to any MCP client. Run: PYTHONPATH=src python -m hardware_splicer.mcp_server Requires: pip install mcp (see requirements-mcp.txt) |
 | `integrations.kikit_bridge` | 66 | 2 | product | MRC | KiKit glue — opt-in manufacturer fab preset export. |
+| `solidcraft_workspace` | 66 | 1 | product | MRC | Opt-in, local SolidCraft reference documents; no design mutation endpoint. |
 | `hypothesis_discrimination` | 57 | 1 | research | - | Quantify which proposed diagnostic inspection splits competing fault causes. Outcome matrices are authored ground truth for synthetic fixtures only. No physical observation is inferred from a test rec... |
 | `geometry_snapshot` | 56 | 1 | research | - | Golden geometry snapshot helpers (gate 5.4). |
 | `steel_section` | 55 | 1 | product | TMRC | Section properties of common structural steel shapes, from their dimensions (mm). A column, mast or beam is checked with its area, second moment of area and section modulus. A designer states the shap... |

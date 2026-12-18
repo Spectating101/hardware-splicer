@@ -1,0 +1,67 @@
+You are writing test material for a tool that reads a client's plain-language request for a small machine and extracts the limits a designer must respect. Write 10 NEW requests, each with its answer key. They are an unseen test, so they must NOT look like the two earlier batches, which were all one tidy paragraph of short declarative sentences ("Budget is NT$ 7,800. Footprint is 52 cm by 34 cm, height 16 cm.").
+
+MAKE THESE HARDER AND MORE VARIED IN FORM
+- Mix the forms: 3 chat-style messages with line breaks, typos and fragments; 2 forwarded emails with a greeting, a rambling middle and a sign-off; 2 where the facts come as a short bulleted or numbered list after a sentence of context; 2 long single sentences with many clauses; 1 that restates a limit twice in different units that agree (e.g. "about 2 feet, so 60 cm").
+- 90-170 words each. Writers are small-business owners, farmers, lab techs, teachers and hobbyists in Taiwan and Southeast Asia.
+- State limits indirectly at least once per request: "has to go through a 70 cm doorway and sit under a 45 cm shelf, it can be as long as you like up to a metre", "my wife must be able to lift it, so 8 kilos tops", "we only have the one 13 A socket", "can't spend more than what the old one cost, 6,500 NT", "the power bank gives 5 volts and I don't want it pulling over two amps", "should last a full night market shift, call it 7 hrs".
+- Vary units and number writing: cm, mm, m, inches, feet, kg, g, lb, catties, hours, days, minutes; numbers as words; thousands separators; "k" for thousands ("NT$12k"); ranges; approximate words ("around", "roughly").
+- Each request states SOME of: budget, power source, supply voltage, breaker or current limit, power limit, run time without charging or sun, outer size limit, weight limit, hottest place it works in, target figures or ranges it must hold, times of day it acts, devices the client owns, one "if X happens, do Y".
+- At least two DISTRACTOR figures per request that are not limits on the machine (material handled, an old machine's size or price, a competitor's price, a distance, the room's size, a temperature the machine makes, a phone number-like order count).
+- At least 3 give no size limit, 3 no weight limit, 3 no budget; 2 say size or weight does not matter; 2 give a size limit in only two dimensions (use null for max_size_mm in the key and put the two figures in "partial_size_mm": {"width": .., "height": ..}).
+- Do not reuse any earlier machine: temple-incense-sorter, tea-leaf-moisture-tumbler, laundry-detergent-refill-pump, orchid-mist-cart-sprayer, pet-grooming-dryer-arm, workshop-screw-tray-indexer, shrimp-pond-paddle-skimmer, orchard-bird-scarer-clapper, delivery-van-cooler-vent, retail-label-peel-presenter, betel-leaf-stack-feeder, rambutan-skin-peeler-drum, agar-plate-colony-counter, cassava-chip-slicer-pusher, taro-ball-tray-shaker, mangosteen-sorter-gate, resin-jewellery-degasser-lid, pickup-bed-hay-bale-pusher, matcha-tin-lid-presser, cacao-bean-winnow-blower. Also avoid: tofu soak bath, chili-salt doser, solar fish feeder, syringe pump, egg incubator.
+
+ANSWER KEY
+For each request give a key with EXACTLY these fields (null when the request does not state it; convert to the units named; never infer a figure the request does not state):
+
+{
+ "budget": {
+  "amount": 9500,
+  "currency": "NTD or USD"
+ },
+ "power_source": "mains | battery | solar | vehicle | usb",
+ "supply_volts": 110,
+ "wall_limit_amps": 15,
+ "max_power_w": null,
+ "runtime_hours_without_charging": null,
+ "max_size_mm": [
+  450,
+  300,
+  280
+ ],
+ "max_mass_g": 6000,
+ "ambient_max_c": null,
+ "setpoints": [
+  {
+   "what": "short_name",
+   "value": 20,
+   "unit": "as written",
+   "kind": "target | min | max | range_low | range_high"
+  }
+ ],
+ "schedule": [
+  "HH:MM"
+ ],
+ "owned_donor_devices": [
+  "exact words from the request"
+ ],
+ "actuators_needed": [
+  "..."
+ ],
+ "sensors_needed": [
+  "..."
+ ],
+ "fault_behaviours": [
+  "if X then Y, in the request's words"
+ ],
+ "partial_size_mm": null, "distractors": [
+  {
+   "figure": "25 kg",
+   "why_not_a_limit": "weight of rice it handles"
+  }
+ ]
+}
+
+max_size_mm is the three outer limits sorted largest first. If size or weight is said not to matter, use the string "unlimited" for that field.
+
+OUTPUT
+JSON only, no prose, no code fence: a list of 10 objects {"id": "kebab-case-name", "request": "...", "key": {...}}.

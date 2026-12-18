@@ -44,7 +44,9 @@ Row kinds:
 - "wall_limit": a breaker, circuit or current limit at the supply. value, unit "A".
 - "power_limit": a limit on the machine's power draw. value, unit "W".
 - "runtime": how long it must run with no charging or no sun. value and unit as written ("hours", "days").
-- "size": the outer size limit. value: the three figures as a list. unit as written ("cm", "mm", "inches").
+- "size": the outer size limit. value: the three figures as a list. unit as written ("cm", "mm", "inches"); when
+  the sides are in different units, the three units in order ("m, mm, mm"). If the request limits only one or two
+  sides, give just those figures.
 - "mass": the weight limit of the machine itself (not material it handles). value, unit as written.
 - "ambient": the highest temperature of the place it works in (not a temperature the machine makes). value, unit "C".
 - "setpoint": a figure the machine must reach, hold, count, time or stay within. value, unit as written, and
@@ -86,8 +88,17 @@ def _unit(table: dict, unit: Any):
     return None
 
 
+_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+          "eleven": 11, "twelve": 12, "a dozen": 12, "half a": 0.5, "half an": 0.5}
+
+
 def _figures(text: str) -> list[float]:
-    return [float(m.group(1).replace(",", "")) for m in re.finditer(_NUM, text)]
+    """Every figure the words give: digits, digits with a thousands "k" ("NT$8.5k" is 8500) and the small number
+    words a client writes ("three vials", "a dozen", "half a kilo")."""
+    out = [float(m.group(1).replace(",", "")) for m in re.finditer(_NUM, text)]
+    out += [float(m.group(1).replace(",", "")) * 1000.0 for m in re.finditer(_NUM + r"\s?[kK]\b", text)]
+    out += [float(v) for w, v in _WORDS.items() if re.search(r"\b" + w + r"\b", text, re.I)]
+    return out
 
 
 def _loads(content: str) -> dict[str, Any] | None:
@@ -186,9 +197,13 @@ def normalise(kept: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[str
             put("min_runtime_h", round(v * k, 4), f) if k else unreadable.append(
                 {"fact": f, "why": f"time unit {unit!r} not known"})
         elif kind == "size":
-            k = _unit(_LEN_MM, unit)
-            put("max_dims_mm", sorted((round(x * k, 1) for x in v), reverse=True), f) if k else unreadable.append(
-                {"fact": f, "why": f"length unit {unit!r} not known"})
+            # one unit for all three sides, or one for each ("0.8 m by 500 mm by 420 mm": "m, mm, mm")
+            units = [u.strip() for u in str(unit or "").split(",")]
+            ks = [_unit(_LEN_MM, u) for u in (units * 3 if len(units) == 1 else units)]
+            if len(ks) == 3 and all(ks):
+                put("max_dims_mm", sorted((round(x * k, 1) for x, k in zip(v, ks)), reverse=True), f)
+            else:
+                unreadable.append({"fact": f, "why": f"length unit {unit!r} not known"})
         elif kind == "mass":
             k = _unit(_MASS_G, unit)
             put("max_mass_g", round(v * k, 1), f) if k else unreadable.append(
@@ -205,7 +220,9 @@ def normalise(kept: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[str
         else:
             unreadable.append({"field": field, "why": "the request gives this more than once with different values",
                                "values": [{"value": v, "quote": q} for v, q in vals]})
-    if "wall_limit_a" in out and "supply_v" in out and out.get("power_source", {}).get("value") == "mains":
+    # A current limit at the supply the client names caps the machine's power on any supply: a 15 A breaker on
+    # 110 V mains, or "at most 20 A" from a 12 V vehicle line.
+    if "wall_limit_a" in out and "supply_v" in out:
         out["wall_limit_w"] = {"value": round(out["wall_limit_a"]["value"] * out["supply_v"]["value"], 2),
                                "quote": out["wall_limit_a"]["quote"]}
     return out, unreadable

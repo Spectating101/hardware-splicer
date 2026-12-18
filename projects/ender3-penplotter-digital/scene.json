@@ -11,6 +11,7 @@
       "id": "v1",
       "label": "v1",
       "glb": "projects/ender3-penplotter-digital/exports/plotter.glb",
+      "step": "projects/ender3-penplotter-digital/exports/plotter.step",
       "parts": "projects/ender3-penplotter-digital/exports/parts.json",
       "glb_native_units": "mm"
     }

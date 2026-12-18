@@ -5,6 +5,7 @@ import { formatValue, keyLabel } from "./digitalStudyLabels.js";
 import { statusText } from "./statusLanguage";
 
 const FieldDeckScene = lazy(() => import("../components/FieldDeckScene.jsx"));
+const SolidCraftWorkspace = lazy(() => import("./SolidCraftWorkspace.jsx"));
 const SCENE_SCHEMA = "hardware_splicer.scene_manifest.v1";
 
 // A bench project reaches a scene only through data: the manifest's own project_id, or a
@@ -85,6 +86,7 @@ function GeometryRecords({ manifest }) {
 
 export default function DesignView({ projectId, caseId, revision, onOpenScene, onManifest, onStatus, onSceneSelection, selectionRequest, onSelectionResult, holdStage = false }) {
   const [state, setState] = useState({ status: "loading" });
+  const [cadScope, setCadScope] = useState(null);
   const sceneId = state.status === "linked" ? state.manifest.project_id : null;
   const reportSelection = useCallback((key, row) => onSceneSelection?.(key && row?.part && sceneId ? {sceneId, revision: row.revision, key, part: row.part} : null), [onSceneSelection, sceneId]);
   useEffect(() => { onManifest?.(state.status === "linked" ? state.manifest : null); }, [state, onManifest]);
@@ -108,6 +110,7 @@ export default function DesignView({ projectId, caseId, revision, onOpenScene, o
     return () => controller.abort();
   }, [projectId, caseId]);
 
+  useEffect(()=>{if(selectionRequest?.key && cadScope) setCadScope(null);},[selectionRequest]);
   if (state.status === "loading") return <div className="design-view" data-design-state="loading"><p className="muted">Loading design view…</p></div>;
   if (state.status === "error") return <div className="design-view" data-design-state="error">
     <p><strong>Design view · unknown</strong></p><p role="status">{state.error}</p></div>;
@@ -124,6 +127,11 @@ export default function DesignView({ projectId, caseId, revision, onOpenScene, o
 
   const { manifest, via } = state;
   const drawable = manifest.geometry_status === "available" && sceneRevisions(manifest).length > 0;
+  const cadRevision = manifest.revisions?.find(row=>row.step && row.parts)?.id;
+  const scope = JSON.stringify([projectId,revision,manifest.project_id,cadRevision]);
+  const cadOpen = cadScope === scope && Boolean(cadRevision);
+  function openCad() { onSceneSelection?.(null); setCadScope(scope); }
+  function closeCad() { onSceneSelection?.(null); setCadScope(null); }
   return <div className="design-view" data-design-state={drawable ? "scene" : "records"}>
     <div className="design-view-source">
       {/* What the geometry is stays in view; where it came from is one disclosure away. */}
@@ -136,13 +144,15 @@ export default function DesignView({ projectId, caseId, revision, onOpenScene, o
         </details>
       </div>
       {drawable && <div className="design-view-open">
+        {cadRevision && !cadOpen && <button type="button" className="secondary" onClick={openCad}>Open SolidCraft (optional)</button>}
         <a className="button-link" href={`/devices/${encodeURIComponent(manifest.project_id)}`}>Open device view</a>
         {onOpenScene && <button type="button" className="ghost" onClick={() => onOpenScene({ projectId: manifest.project_id, manifest })}>
           Open full screen</button>}
       </div>}
     </div>
     {drawable ? <Suspense fallback={<p className="muted">Loading 3D scene…</p>}>
-      <FieldDeckScene projectId={manifest.project_id} manifest={manifest} embedded holdStage={holdStage} onSelectionChange={reportSelection} selectionRequest={selectionRequest?.sceneId === manifest.project_id ? selectionRequest : null} onSelectionResult={onSelectionResult} />
+      {cadOpen ? <SolidCraftWorkspace key={scope} sceneId={manifest.project_id} revision={cadRevision}
+        onSceneSelection={onSceneSelection} onExit={closeCad}/> : <FieldDeckScene projectId={manifest.project_id} manifest={manifest} embedded holdStage={holdStage} onSelectionChange={reportSelection} selectionRequest={selectionRequest?.sceneId === manifest.project_id ? selectionRequest : null} onSelectionResult={onSelectionResult} />}
     </Suspense> : <GeometryRecords manifest={manifest} />}
   </div>;
 }

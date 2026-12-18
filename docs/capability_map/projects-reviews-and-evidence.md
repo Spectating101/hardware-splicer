@@ -49,7 +49,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `_exports` | 15 | 0 | product | TMRC | Resolve a package re-export without importing unrelated engine subsystems. |
 | `document_evidence_api` (plumbing) | 439 | 0 | product | MRC | Canonical API for hash-bound PDF reading and anchored claim proposals. |
 | `project_store` (plumbing) | 420 | 113 | product | TMRC | (no description) |
-| `project_scene_api` (plumbing) | 364 | 5 | product | MRC | Read-only manifests and assets for project scenes. |
+| `project_scene_api` (plumbing) | 370 | 6 | product | MRC | Read-only manifests and assets for project scenes. |
 | `project_pre_fabrication_plan_api` (plumbing) | 346 | 1 | product | MRC | Persist evidence-bounded pre-fabrication engineering plans without physical authority. |
 | `engineering_assurance_api` (plumbing) | 302 | 3 | product | MRC | Product API for derived engineering assurance and evidence-delta analysis. |
 | `physical_evidence_api` (plumbing) | 290 | 1 | product | MRC | API surface for calibrated physical evidence and scoped human authorization. |
