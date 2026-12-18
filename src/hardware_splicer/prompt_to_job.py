@@ -58,7 +58,7 @@ _JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("speaker_mic", re.compile(r"\b(speaker|audio|stereo|sound|voice)\b", re.I)),
     ("linux_host", re.compile(r"\b(linux|cm5|raspberry|homelab|server|edge)\b", re.I)),
     ("wifi_compute", re.compile(r"\b(wifi|wi-fi|esp32|iot|sensor\s+node|wireless)\b", re.I)),
-    ("stepper_linear", re.compile(r"\b(stepper|gantry|plotter|cnc|3d[- ]?print|linear|axis|rail)\b", re.I)),
+    ("stepper_linear", re.compile(r"\b(stepper|gantry|plotter|cnc|3d[- ]?print|linear|axis|rail|slides?|sliding|shuttles?|carriage)\b", re.I)),
     ("drive_motors", re.compile(r"\b(motor|rover|robot|wheel|drive)\b", re.I)),
     ("high_current_dc_12v", re.compile(r"\b(12\s*v|psu|bench|cabinet)\b", re.I)),
     ("high_current_dc_24v", re.compile(r"\b(24\s*v|industrial|plc|panel|printer)\b", re.I)),
@@ -68,8 +68,10 @@ _JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("heater_element", re.compile(r"\b(heater|heating|heat\s+(?:the|it|water)|warm[- ]water|kettle|boil\w*|bath|soak\w*)\b", re.I)),
     ("thermal_cutoff", re.compile(r"\b(heater|kettle|over[- ]?heat\w*|dry[- ]fire|runs?\s+dry|cut\s+the\s+heater)\b", re.I)),
     ("level_switch", re.compile(r"\b(level|overflows?|runs?\s+low|float|tub|tank|reservoir)\b", re.I)),
-    ("solenoid_valve", re.compile(r"\b(valves?|top(?:ping)?\s+(?:it\s+)?off|refill\w*|fill\b|drain\w*)\b", re.I)),
+    # "fill" alone is not water ("fill pouches"); a valve, a top-off, a refill or a drain is.
+    ("solenoid_valve", re.compile(r"\b(valves?|top(?:ping)?\s+(?:it\s+)?off|refill\w*|drain\w*)\b", re.I)),
     ("humidity_sensor", re.compile(r"\b(humid\w*|dehumid\w*|mist\w*)\b", re.I)),
+    ("worm_gear_motor_12v", re.compile(r"\b(wiper|power[- ]window|worm[- ]?gear\w*|gear(?:ed)?[- ]?motors?)\b", re.I)),
     ("aluminum_frame", re.compile(r"\b(frame|extrusion|gantry|cnc|plotter|rack)\b", re.I)),
 )
 
@@ -84,6 +86,29 @@ _CEILING = (r"(?:no\s+more\s+than|not\s+(?:to\s+)?exceed(?:ing)?|below|under|les
 # Outer dimensions as clients write them: "400 x 300 x 250 mm", "400×300×250mm" or "400 by 300 by 250 mm".
 _BY = r"\s*(?:[x×*]|by)\s*"
 _DIMS = (_NUM + r"\s*(?:mm|cm)?" + _BY + _NUM + r"\s*(?:mm|cm)?" + _BY + _NUM + r"\s*(mm|cm)\b")
+
+
+# Words that say the client has a device to strip ("we have a scrapped car wiper motor on the shelf").
+_OWNED = re.compile(r"\b(have|has|own|owns|got|spare|broken|dead|old|scrapped|busted|retired|lying|shelf|junk|leftover)\b", re.I)
+
+
+def _named_donors(text: str) -> list[str]:
+    """Catalogued donor devices the client names in a sentence that says they have one (18 Dec 2026).
+
+    A device is named by the first two words of its catalogue id ("car wiper", "flatbed scanner", "washing machine").
+    """
+    from . import junk_catalogue
+
+    found = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        if not _OWNED.search(sentence):
+            continue
+        for d in junk_catalogue.catalogue().get("devices") or []:
+            words = str(d.get("id") or "").split("-")[:2]
+            if len(words) == 2 and re.search(r"\b" + r"[ -]".join(map(re.escape, words)) + r"s?\b", sentence, re.I):
+                if d["id"] not in found:
+                    found.append(d["id"])
+    return found
 
 
 def _num(text: str) -> float:
@@ -265,9 +290,10 @@ def scope_prompt(
     constraints = _extract_constraints(text, domains, budget_ntd=budget_ntd, budget_usd=budget_usd)
 
     needs = [cap for cap, pat in _JUNK_CAPABILITY_RULES if pat.search(text)]
+    owned = _named_donors(text)
     salvage_donors: list[dict[str, Any]] = []
-    if needs:
-        env = tb.call("hs_junk_lookup", {"needs": needs[:6]})
+    if needs or owned:
+        env = tb.call("hs_junk_lookup", {"needs": needs[:6], **({"owned": owned} if owned else {})})
         res_data = env.get("result")
         if env.get("ok") and isinstance(res_data, dict):
             hits = res_data.get("donor_plan") or res_data.get("matches") or res_data.get("donors") or []

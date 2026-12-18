@@ -499,3 +499,15 @@ def test_dimensions_in_centimetres_are_read_in_millimetres():
     assert scope_prompt(CHILI_DOSER)["constraints"]["max_dims_mm"]["value"] == [550.0, 450.0, 350.0]
     assert scope_prompt(TOFU_BATH)["constraints"]["max_dims_mm"]["value"] == [420.0, 320.0, 260.0]
 
+
+def test_devices_the_client_has_are_offered_first():
+    from hardware_splicer.prompt_to_job import scope_prompt
+    scope = scope_prompt(CHILI_DOSER)
+    donors = [d.get("device") for d in scope["salvage_donors"]]
+    assert donors[:2] == ["flatbed-scanner", "car-wiper-window-motor"]
+    assert all(d.get("owned") for d in scope["salvage_donors"][:2])
+    # Filling pouches with salt is not a water valve.
+    assert "solenoid_valve" not in scope["salvage_needs"] and "washing-machine-top-load" not in donors
+    # A device only compared against is not owned.
+    compared = scope_prompt("A box about the size of a microwave oven that holds a 12 V fan.")["salvage_donors"]
+    assert not any(d.get("owned") for d in compared)

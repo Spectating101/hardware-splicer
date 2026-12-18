@@ -29,7 +29,8 @@ def _price_low(device: dict[str, Any]) -> float:
     return float(p["ntd"][0]) if p else float("inf")
 
 
-def lookup(needs: list[str]) -> dict[str, Any]:
+def lookup(needs: list[str], owned: list[str] | tuple[str, ...] = ()) -> dict[str, Any]:
+    """Donors for ``needs``. Devices in ``owned`` (the client already has them) come first in the plan."""
     cat = catalogue()
     known = cat["capabilities"]
     unknown = [n for n in needs if n not in known]
@@ -42,18 +43,28 @@ def lookup(needs: list[str]) -> dict[str, Any]:
         per_need[need] = [{"device": d["id"], "name": d["name"], "gives": d["gives"][need],
                            "provides": d.get("provides", []), "price_seen": d.get("price_seen"),
                            "search_tw": d.get("search_tw", [])} for d in hits]
-    # greedy cover: the donor giving the most still-missing needs (cheaper first on a tie)
+    def _entry(d, covered):
+        return {"device": d["id"], "name": d["name"], "covers": sorted(covered),
+                "provides": d.get("provides", []), "hazards": d.get("hazards", []),
+                "first_tests": d.get("first_tests", []), "skip_if": d.get("skip_if", []),
+                "interfaces": d.get("interfaces", []), "reuse": d.get("reuse", []), "price_seen": d.get("price_seen"),
+                "search_tw": d.get("search_tw", []), **({"owned": True} if d["id"] in owned else {})}
+
     missing, plan = set(needs), []
+    by_id = {d["id"]: d for d in devices}
+    for oid in owned:
+        if oid in by_id and all(p["device"] != oid for p in plan):
+            d = by_id[oid]
+            # An owned device is offered for what it gives even when the request named no matching need.
+            plan.append(_entry(d, (missing & set(d["gives"])) or set(d["gives"])))
+            missing -= set(d["gives"])
+    # greedy cover: the donor giving the most still-missing needs (cheaper first on a tie)
     while missing:
         best = max(devices, key=lambda d: (len(missing & set(d["gives"])), -_price_low(d)))
         covered = missing & set(best["gives"])
         if not covered:
             break
-        plan.append({"device": best["id"], "name": best["name"], "covers": sorted(covered),
-                     "provides": best.get("provides", []), "hazards": best.get("hazards", []),
-                     "first_tests": best.get("first_tests", []), "skip_if": best.get("skip_if", []),
-                     "interfaces": best.get("interfaces", []), "reuse": best.get("reuse", []), "price_seen": best.get("price_seen"),
-                     "search_tw": best.get("search_tw", [])})
+        plan.append(_entry(best, covered))
         missing -= covered
     return {"schema": "hardware_splicer.junk_lookup.v1", "needs": needs, "by_need": per_need, "donor_plan": plan,
             "not_covered_by_junk": sorted(missing), "rule": cat["rule"]}

@@ -420,9 +420,10 @@ def _hs_own(query: str, limit: int) -> list[dict[str, Any]]:
 def _junk_lookup(args, _project):
     from . import junk_catalogue
     needs = [str(n) for n in (args.get("needs") or [])]
-    if not needs:
+    owned = [str(n) for n in (args.get("owned") or [])]
+    if not needs and not owned:
         raise ValueError("needs is required: capabilities such as drive_motors, camera, wifi_compute, battery_cells")
-    res = junk_catalogue.lookup(needs)
+    res = junk_catalogue.lookup(needs, owned)
     plan = ", ".join(f"{d['device']} ({'/'.join(d['covers'])})" for d in res["donor_plan"]) or "none"
     problems = [f"no junk in the catalogue gives {n}: buy or build it" for n in res["not_covered_by_junk"]]
     sources = sorted({u for d in res["donor_plan"] for u in d.get("reuse", [])})
@@ -2241,7 +2242,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_junk_lookup", "Salvage first: which discarded devices (phones, robot vacuums, toy cars, laptop batteries, "
              "hoverboards, printers...) give the modules a design needs, the fewest donors that cover them, what to test first, "
              "hazards and prices last seen in Taiwan.",
-             _obj({"needs": {"type": "array", "items": {"type": "string"}}}, ["needs"]), _junk_lookup, category="research"),
+             _obj({"needs": {"type": "array", "items": {"type": "string"}},
+                   "owned": {"type": "array", "items": {"type": "string"},
+                             "description": "catalogue device ids the client already has; offered first"}}, ["needs"]),
+             _junk_lookup, category="research"),
     ToolSpec("hs_prior_art_search", "Search what already exists before building: HS's own past findings (docs, examples, "
              "project records, the weekly landscape register), GitHub projects by stars, BoardRepo boards and GitHub KiCad files, "
              "with licences.",
