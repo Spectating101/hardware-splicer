@@ -39,3 +39,28 @@ reader's value is in the last column: limits silently not enforced fell from 5 t
   3.5 hours without charging. Neither reader took it so.
 
 `second_reader_sonnet.json` is the first read, unmodified.
+
+## Third reader as tie-break (added later on 19 Dec)
+
+Where the patterns and the second reader both read a limit and differ, a third reader is asked. A figure that two of
+the three give, each from words that are in the request, replaces the patterns' figure; the brief lists it first with
+both quotes. If the third reader gives the patterns' figure the row closes with nothing changed; if it gives neither,
+the row stays open. The supply rail is never taken from a reader.
+
+Two rows in this batch qualified. The third disagreement above, "NT$8.5k", did not: in the recorded reading that fact
+was dropped before HS accepted "k" as thousands, so the patterns' NT$8.5 has no second figure beside it and stays open. The third
+reader was Claude Haiku through `claude -p` on the subscription (notional US$0.023 for both), not Neon, because Neon
+wrote these requests. `third_reader_haiku.json` is its reading, unmodified.
+
+| | Jobs with every limit right | Right | Tighter | Looser or missing |
+|---|---|---|---|---|
+| With the second reader | 6 of 10 | 65 of 70 | 4 | 1 |
+| With the second reader and the tie-break | 7 of 10 | 67 of 70 | 2 | 1 |
+
+Both rows went to the key's value: the cart's 39 C in place of the rinse water's 45 C, and 1100 W (10 A at 110 V) in
+place of 50 W. Both changes loosen what the job enforced, on the agreement of two model readers against the patterns.
+That is the direction that needs watching, and two rows is not a measurement of how often the two models are wrong
+together. Batches 1 and 2 have no row where the readers differ, so they add nothing here. Haiku and Sonnet are the
+same maker's models; a reader from another maker would be a more independent third.
+
+Rerun from the repository root with `PYTHONPATH=src`: `python docs/status/generated/request-reading-batch3-20261219/score_enforced_limits.py` followed by the paths of `requests.json`, `second_reader_sonnet.json` and `third_reader_haiku.json` in this folder.
