@@ -30,9 +30,10 @@ def _python(tmp_path, *, exit_code, stderr=""):
     return script
 
 
-def _result(tmp_path, *, compile_ok=True, claimable=False):
+def _result(tmp_path, *, compile_ok=True, claimable=False, blockers=()):
     path = tmp_path / "SCENARIO_RESULT.json"
-    path.write_text(json.dumps({"compile_ok": compile_ok, "project_authority": {"claimable": claimable}}), encoding="utf-8")
+    authority = {"claimable": claimable, "blockers": list(blockers)}
+    path.write_text(json.dumps({"compile_ok": compile_ok, "project_authority": authority}), encoding="utf-8")
     return path
 
 
@@ -60,3 +61,37 @@ def test_a_passing_scenario_is_not_probed(harness, tmp_path, monkeypatch):
     ok, detail = harness._scenario_passes(Path("some_scenario.json"), _result(tmp_path, claimable=True), _proc(0))
     assert ok
     assert detail == "compile_ok=True claimable=True exit=0"
+
+
+MECH = "robotics simulation: Simulation cannot clear release while integration gap is open: Mechanical subsystem release is not closed."
+DRC = "robotics simulation: Simulation cannot clear release while integration gap is open: Attached board main_ctrl fails KiCad DRC: 66 error(s), 26 unconnected item(s)."
+
+
+def test_a_scenario_held_by_its_known_blockers_passes_and_says_what_holds_it(harness, tmp_path):
+    ok, detail = harness._scenario_passes(Path("rover_project.json"), _result(tmp_path, blockers=[MECH]), _proc(1))
+    assert ok and "held as expected" in detail and "Mechanical subsystem release is not closed" in detail
+    ok, _ = harness._scenario_passes(Path("closed_pan_tilt_mechatronics_project.json"), _result(tmp_path, blockers=[DRC, MECH]), _proc(1))
+    assert ok
+
+
+def test_a_held_scenario_fails_when_a_known_blocker_is_gone_or_it_did_not_compile(harness, tmp_path, monkeypatch):
+    monkeypatch.setenv("SPLICER3D_PYTHON", str(_python(tmp_path, exit_code=0)))
+    pan_tilt = Path("closed_pan_tilt_mechatronics_project.json")
+    ok, detail = harness._scenario_passes(pan_tilt, _result(tmp_path, blockers=[MECH]), _proc(1))
+    assert not ok and detail == "compile_ok=True claimable=False exit=1", "the board's DRC hold is missing: not the known state"
+    ok, _ = harness._scenario_passes(Path("rover_project.json"), _result(tmp_path, blockers=["something else"]), _proc(1))
+    assert not ok
+    ok, _ = harness._scenario_passes(Path("rover_project.json"), _result(tmp_path, compile_ok=False, blockers=[MECH]), _proc(1))
+    assert not ok
+
+
+def test_a_held_scenario_that_turns_claimable_fails_until_someone_takes_it_off_the_list(harness, tmp_path):
+    ok, detail = harness._scenario_passes(Path("rover_project.json"), _result(tmp_path, claimable=True), _proc(0))
+    assert not ok and "check what cleared it" in detail
+
+
+def test_the_held_list_names_only_scenarios_that_still_ask_for_a_production_release(harness):
+    for name in harness.HELD_SCENARIOS:
+        scenario = json.loads((ROOT / "examples" / "scenarios" / f"{name}.json").read_text(encoding="utf-8"))
+        assert scenario["expected"]["minimum_authority_level"] == "production_robotics_project_release"
+        assert scenario["expected"]["mechanical_release"] is True and scenario["acceptance"]["allowed_blockers"] == 0
