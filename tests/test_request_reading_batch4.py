@@ -32,7 +32,6 @@ def test_a_stated_power_limit_two_readers_agree_on_replaces_the_breakers_arithme
 @pytest.mark.parametrize("job,field,patterns", [
     ("tofu-press-screw-jack", "max_dims_mm", [600.0, 450.0, 400.0]),
     ("dragonfruit-uv-crate-sterilizer", "max_dims_mm", [400.0, 300.0, 200.0]),
-    ("sesame-paste-stirrer-arm", "budget_ntd", 11.0),
     ("cassava-starch-sifter-lid", "budget_ntd", 8800.0),
 ])
 def test_a_looser_figure_two_readers_agree_on_is_shown_first_and_not_enforced(tmp_path, job, field, patterns):
@@ -45,7 +44,9 @@ def test_a_looser_figure_two_readers_agree_on_is_shown_first_and_not_enforced(tm
     assert "Confirm these first: two readers of three read a looser limit" in brief
 
 
-def test_no_majority_leaves_the_row_open(tmp_path):
-    res, brief = _job(tmp_path, "aquarium-brine-shrimp-hatcher")
-    assert res["constraints"]["budget_ntd"]["value"] == 9.0 and "budget_ntd" in res["request_reading"]["open"]
-    assert "so no two agree" in brief
+@pytest.mark.parametrize("job,amount", [("aquarium-brine-shrimp-hatcher", 9000.0), ("sesame-paste-stirrer-arm", 11000.0)])
+def test_a_budget_written_with_k_is_read_as_thousands_by_the_patterns(tmp_path, job, amount):
+    """First read: "NT$9k" was taken as NT$9, a budget no design could meet. Fixed after the batch was scored."""
+    res, _brief = _job(tmp_path, job)
+    assert res["constraints"]["budget_ntd"]["value"] == amount
+    assert "budget_ntd" in res["request_reading"]["settled"]

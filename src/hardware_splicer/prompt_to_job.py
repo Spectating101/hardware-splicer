@@ -155,11 +155,12 @@ def _money(prompt: str, currency: str) -> float | None:
     """The amount the client will spend in this currency. A price per unit ("US$ 2.40 per kg", "NT$35 each") is what
     something else costs, not a budget; an amount in a sentence that says budget wins over one that does not."""
     found = []
-    for m in re.finditer(currency + _NUM, prompt, re.I):
+    for m in re.finditer(currency + _NUM + r"(\s?k\b)?", prompt, re.I):  # "NT$9k" is nine thousand
         if re.match(r"\s*(?:per\b|each\b|a\s+(?:kg|kilo|catty|piece|bag|unit|day|month)\b|/)", prompt[m.end():], re.I):
             continue
         sentence = prompt[:m.start()].rsplit(".", 1)[-1] + prompt[m.end():].split(".", 1)[0]
-        found.append((not re.search(r"\b(budget|spend|afford|pay)\b", sentence, re.I), _num(m.group(1))))
+        found.append((not re.search(r"\b(budget|spend|afford|pay)\b", sentence, re.I),
+                      _num(m.group(1)) * (1000.0 if m.group(2) else 1.0)))
     return min(found, key=lambda f: f[0])[1] if found else None
 
 
