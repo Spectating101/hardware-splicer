@@ -1,0 +1,775 @@
+{
+ "guava-bag-heat-clipper": {
+  "seconds": 104.7,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": false,
+   "why": "the model's reply was not the JSON asked for",
+   "facts": []
+  }
+ },
+ "aquarium-brine-shrimp-hatcher": {
+  "seconds": 136.1,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": false,
+   "why": "the model's reply was not the JSON asked for",
+   "facts": []
+  }
+ },
+ "tofu-press-screw-jack": {
+  "seconds": 132.0,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": false,
+   "why": "the model's reply was not the JSON asked for",
+   "facts": []
+  }
+ },
+ "batik-wax-pen-warmer": {
+  "seconds": 133.1,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Runs on usb 5 V power bank",
+     "what": "USB power bank",
+     "value": "usb",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "Runs on usb 5 V power bank",
+     "what": "USB supply voltage",
+     "value": 5.0,
+     "unit": "V"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "max draw 15 W",
+     "what": "maximum power draw",
+     "value": 15.0,
+     "unit": "W"
+    },
+    {
+     "kind": "budget",
+     "quote": "replacement tips are USD 18",
+     "what": "replacement tip cost",
+     "value": 18.0,
+     "unit": "USD"
+    },
+    {
+     "kind": "size",
+     "quote": "Size must be under 8 inches long, 5 inches wide, and 3 inches tall.",
+     "what": "maximum outer dimensions",
+     "value": [
+      8.0,
+      5.0,
+      3.0
+     ],
+     "unit": "inches"
+    },
+    {
+     "kind": "ambient",
+     "quote": "Ambient max 38 C.",
+     "what": "maximum ambient temperature",
+     "value": 38.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Wax setpoint 92 C",
+     "what": "wax temperature setpoint",
+     "value": 92.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "PID heater cartridge",
+     "what": "PID heater cartridge",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "NTC probe",
+     "what": "NTC temperature probe",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if low voltage then beep twice.",
+     "what": "beep twice on low voltage",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: old brass tip.",
+     "what": "old brass tip",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "Works four hours a day on the wall adapter.",
+     "what": "wall adapter power",
+     "value": "mains",
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "supply_v": {
+     "value": 5.0,
+     "quote": "Runs on usb 5 V power bank"
+    },
+    "max_load_w": {
+     "value": 15.0,
+     "quote": "max draw 15 W"
+    },
+    "budget_usd": {
+     "value": 18.0,
+     "quote": "replacement tips are USD 18"
+    },
+    "max_dims_mm": {
+     "value": [
+      203.2,
+      127.0,
+      76.2
+     ],
+     "quote": "Size must be under 8 inches long, 5 inches wide, and 3 inches tall."
+    },
+    "ambient_c": {
+     "value": 38.0,
+     "quote": "Ambient max 38 C."
+    }
+   },
+   "unreadable": [
+    {
+     "field": "power_source",
+     "why": "the request gives this more than once with different values",
+     "values": [
+      {
+       "value": "usb",
+       "quote": "Runs on usb 5 V power bank"
+      },
+      {
+       "value": "mains",
+       "quote": "Works four hours a day on the wall adapter."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "rice-bran-oil-filter-press": {
+  "seconds": 134.1,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Uses 12 V vehicle socket",
+     "what": "vehicle socket power source",
+     "value": "vehicle",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "Uses 12 V vehicle socket",
+     "what": "12 V supply voltage",
+     "value": 12.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "fuse is 10 A",
+     "what": "10 A supply fuse limit",
+     "value": 10.0,
+     "unit": "A"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "peak surge 160 W",
+     "what": "160 W peak surge power limit",
+     "value": 160.0,
+     "unit": "W"
+    },
+    {
+     "kind": "ambient",
+     "quote": "Room is 36 C",
+     "what": "36 C ambient room temperature",
+     "value": 36.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "oil exits at 70 C",
+     "what": "oil exit temperature",
+     "value": 70.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "mass",
+     "quote": "Max mass 22 lb, wait no make it 10 kg",
+     "what": "maximum machine mass",
+     "value": 10.0,
+     "unit": "kg"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget is USD 620",
+     "what": "budget",
+     "value": 620.0,
+     "unit": "USD"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Pressure max 4 bar",
+     "what": "maximum operating pressure",
+     "value": 4.0,
+     "unit": "bar",
+     "role": "max"
+    },
+    {
+     "kind": "actuator",
+     "quote": "diaphragm pump",
+     "what": "diaphragm pump",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "pressure switch",
+     "what": "pressure switch",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if leak then close valve",
+     "what": "close valve on leak",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: surplus gauge",
+     "what": "surplus gauge",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "size",
+      "quote": "shipping crate is 3 feet long",
+      "what": "shipping crate length",
+      "value": [
+       3
+      ],
+      "unit": "feet",
+      "role": null
+     },
+     "why": "the value is not a finite number (three for a size)"
+    }
+   ],
+   "constraints": {
+    "power_source": {
+     "value": "vehicle",
+     "quote": "Uses 12 V vehicle socket"
+    },
+    "supply_v": {
+     "value": 12.0,
+     "quote": "Uses 12 V vehicle socket"
+    },
+    "wall_limit_a": {
+     "value": 10.0,
+     "quote": "fuse is 10 A"
+    },
+    "max_load_w": {
+     "value": 160.0,
+     "quote": "peak surge 160 W"
+    },
+    "ambient_c": {
+     "value": 36.0,
+     "quote": "Room is 36 C"
+    },
+    "max_mass_g": {
+     "value": 10000.0,
+     "quote": "Max mass 22 lb, wait no make it 10 kg"
+    },
+    "budget_usd": {
+     "value": 620.0,
+     "quote": "Budget is USD 620"
+    },
+    "wall_limit_w": {
+     "value": 120.0,
+     "quote": "fuse is 10 A"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "dragonfruit-uv-crate-sterilizer": {
+  "seconds": 133.6,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": false,
+   "why": "the model's reply was not the JSON asked for",
+   "facts": []
+  }
+ },
+ "nori-sheet-humidity-box": {
+  "seconds": 131.4,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": false,
+   "why": "the model's reply was not the JSON asked for",
+   "facts": []
+  }
+ },
+ "sago-pearl-sieve-vibrator": {
+  "seconds": 283.8,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Battery powered 18 V pack",
+     "what": "battery power source",
+     "value": "battery",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "Battery powered 18 V pack",
+     "what": "battery pack supply voltage",
+     "value": 18.0,
+     "unit": "V"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "normal draw 22 W",
+     "what": "normal power draw",
+     "value": 22.0,
+     "unit": "W"
+    },
+    {
+     "kind": "mass",
+     "quote": "Must be no heavier than the 5.5 kg unit it replaces",
+     "what": "maximum machine mass",
+     "value": 5.5,
+     "unit": "kg"
+    },
+    {
+     "kind": "mass",
+     "quote": "and 5,500 g is fine too.",
+     "what": "equivalent maximum machine mass",
+     "value": 5500.0,
+     "unit": "g"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget USD 210.",
+     "what": "client budget",
+     "value": 210.0,
+     "unit": "USD"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Sieve mesh 4 mm.",
+     "what": "sieve mesh size",
+     "value": 4.0,
+     "unit": "mm",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Vibration target 60 Hz",
+     "what": "vibration frequency target",
+     "value": 60.0,
+     "unit": "Hz",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "eccentric motor",
+     "what": "eccentric motor",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "accelerometer",
+     "what": "accelerometer",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if overcurrent then stop motor.",
+     "what": "stop motor on overcurrent",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: spare hopper.",
+     "what": "spare hopper",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "runtime",
+     "quote": "Runs 3 hours a day on battery pack.",
+     "what": "daily battery runtime",
+     "value": 3.0,
+     "unit": "hours"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "battery",
+     "quote": "Battery powered 18 V pack"
+    },
+    "supply_v": {
+     "value": 18.0,
+     "quote": "Battery powered 18 V pack"
+    },
+    "max_load_w": {
+     "value": 22.0,
+     "quote": "normal draw 22 W"
+    },
+    "max_mass_g": {
+     "value": 5500.0,
+     "quote": "Must be no heavier than the 5.5 kg unit it replaces"
+    },
+    "budget_usd": {
+     "value": 210.0,
+     "quote": "Budget USD 210."
+    },
+    "min_runtime_h": {
+     "value": 3.0,
+     "quote": "Runs 3 hours a day on battery pack."
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "puerh-cake-humidity-logger": {
+  "seconds": 131.2,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Powered via usb 5 V",
+     "what": "USB power source",
+     "value": "usb",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "Powered via usb 5 V",
+     "what": "USB supply voltage",
+     "value": 5.0,
+     "unit": "V"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "max 5 W",
+     "what": "maximum power draw",
+     "value": 5.0,
+     "unit": "W"
+    },
+    {
+     "kind": "size",
+     "quote": "Max outer size 180 mm by 140 mm by 90 mm",
+     "what": "maximum outer dimensions in millimeters",
+     "value": [
+      180.0,
+      140.0,
+      90.0
+     ],
+     "unit": "mm"
+    },
+    {
+     "kind": "size",
+     "quote": "also 18 cm by 14 cm by 9 cm",
+     "what": "maximum outer dimensions in centimeters",
+     "value": [
+      18.0,
+      14.0,
+      9.0
+     ],
+     "unit": "cm"
+    },
+    {
+     "kind": "mass",
+     "quote": "Weight limit 1,200 g.",
+     "what": "weight limit",
+     "value": 1200.0,
+     "unit": "g"
+    },
+    {
+     "kind": "ambient",
+     "quote": "Ambient max 30 C.",
+     "what": "maximum ambient temperature",
+     "value": 30.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Target temp 24 C",
+     "what": "target temperature",
+     "value": 24.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "servo flap",
+     "what": "servo-actuated vent flap",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "SHT sensor",
+     "what": "SHT sensor",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if sensor error then log warning.",
+     "what": "log warning on sensor error",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: wooden caddy.",
+     "what": "wooden caddy donor",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "usb",
+     "quote": "Powered via usb 5 V"
+    },
+    "supply_v": {
+     "value": 5.0,
+     "quote": "Powered via usb 5 V"
+    },
+    "max_load_w": {
+     "value": 5.0,
+     "quote": "max 5 W"
+    },
+    "max_dims_mm": {
+     "value": [
+      180.0,
+      140.0,
+      90.0
+     ],
+     "quote": "Max outer size 180 mm by 140 mm by 90 mm"
+    },
+    "max_mass_g": {
+     "value": 1200.0,
+     "quote": "Weight limit 1,200 g."
+    },
+    "ambient_c": {
+     "value": 30.0,
+     "quote": "Ambient max 30 C."
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "sesame-paste-stirrer-arm": {
+  "seconds": 133.7,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": false,
+   "why": "the model's reply was not the JSON asked for",
+   "facts": []
+  }
+ },
+ "cassava-starch-sifter-lid": {
+  "seconds": 130.1,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": false,
+   "why": "the model's reply was not the JSON asked for",
+   "facts": []
+  }
+ },
+ "lab-pipette-rack-dryer": {
+  "seconds": 130.1,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Vehicle 12 V supply",
+     "what": "vehicle power supply",
+     "value": "vehicle",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "Vehicle 12 V supply",
+     "what": "12 V vehicle supply voltage",
+     "value": 12.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "15 A fuse",
+     "what": "15 A fuse current limit",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "90 W max",
+     "what": "90 W maximum power draw",
+     "value": 90.0,
+     "unit": "W"
+    },
+    {
+     "kind": "ambient",
+     "quote": "Ambient max 32 C",
+     "what": "32 C maximum ambient temperature",
+     "value": 32.0,
+     "unit": "C"
+    },
+    {
+     "kind": "mass",
+     "quote": "Weight max 4.5 kg",
+     "what": "4.5 kg maximum weight",
+     "value": 4.5,
+     "unit": "kg"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget USD 190",
+     "what": "USD 190 budget",
+     "value": 190.0,
+     "unit": "USD"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Air temp max 65 C",
+     "what": "65 C maximum air temperature",
+     "value": 65.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "actuator",
+     "quote": "blower fan",
+     "what": "blower fan",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "thermocouple",
+     "what": "thermocouple",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if overheat then open vent",
+     "what": "open vent on overheat",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: rack tray",
+     "what": "donor rack tray",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "runtime",
+     "quote": "Runs 3 hours a day on vehicle supply",
+     "what": "3 hours runtime per day",
+     "value": 3.0,
+     "unit": "hours"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "vehicle",
+     "quote": "Vehicle 12 V supply"
+    },
+    "supply_v": {
+     "value": 12.0,
+     "quote": "Vehicle 12 V supply"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "15 A fuse"
+    },
+    "max_load_w": {
+     "value": 90.0,
+     "quote": "90 W max"
+    },
+    "ambient_c": {
+     "value": 32.0,
+     "quote": "Ambient max 32 C"
+    },
+    "max_mass_g": {
+     "value": 4500.0,
+     "quote": "Weight max 4.5 kg"
+    },
+    "budget_usd": {
+     "value": 190.0,
+     "quote": "Budget USD 190"
+    },
+    "min_runtime_h": {
+     "value": 3.0,
+     "quote": "Runs 3 hours a day on vehicle supply"
+    },
+    "wall_limit_w": {
+     "value": 180.0,
+     "quote": "15 A fuse"
+    }
+   },
+   "unreadable": []
+  }
+ }
+}

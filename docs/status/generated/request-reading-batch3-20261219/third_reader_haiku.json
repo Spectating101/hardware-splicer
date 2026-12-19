@@ -1,0 +1,238 @@
+{
+ "boba-pearl-rinsing-spinner": {
+  "seconds": 19.6,
+  "differ": [
+   "ambient_c"
+  ],
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "need a lil spinner to rinse tapioca pearls after boiling",
+     "what": "a spinner that rinses the tapioca pearls",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "mass",
+     "quote": "keep it under 12 lb",
+     "what": "the machine must weigh under 12 lb",
+     "value": 12.0,
+     "unit": "lb"
+    },
+    {
+     "kind": "power_source",
+     "quote": "we run off a 12v deep cycle battery",
+     "what": "runs from a battery",
+     "value": "battery",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "we run off a 12v deep cycle battery",
+     "what": "12 V battery supply",
+     "value": 12.0,
+     "unit": "V"
+    },
+    {
+     "kind": "ambient",
+     "quote": "cart gets to 39 C at noon",
+     "what": "the cart reaches 39 C at noon",
+     "value": 39.0,
+     "unit": "C"
+    },
+    {
+     "kind": "sensor",
+     "quote": "if the basket jams",
+     "what": "detect that the basket has jammed",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if the basket jams just stop the motor and beep",
+     "what": "on a jam, stop the motor and beep",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "actuator",
+      "quote": "beep",
+      "what": "a beeper that sounds on a jam",
+      "value": null,
+      "unit": null,
+      "role": null
+     },
+     "why": "the quoted words are not in the request"
+    }
+   ],
+   "constraints": {
+    "max_mass_g": {
+     "value": 5443.2,
+     "quote": "keep it under 12 lb"
+    },
+    "power_source": {
+     "value": "battery",
+     "quote": "we run off a 12v deep cycle battery"
+    },
+    "supply_v": {
+     "value": 12.0,
+     "quote": "we run off a 12v deep cycle battery"
+    },
+    "ambient_c": {
+     "value": 39.0,
+     "quote": "cart gets to 39 C at noon"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "mushroom-spawn-bag-sealer": {
+  "seconds": 15.8,
+  "differ": [
+   "max_load_w"
+  ],
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "budget",
+     "quote": "probly around NT$8.5k max",
+     "what": "budget about 8.5k, maximum",
+     "value": 8.5,
+     "unit": "NT$k"
+    },
+    {
+     "kind": "power_source",
+     "quote": "runs on 110v outlet",
+     "what": "runs from a wall outlet (mains)",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "runs on 110v outlet",
+     "what": "wall supply voltage 110 V",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "shared circuit so max 10 A",
+     "what": "shared circuit, maximum 10 A",
+     "value": 10.0,
+     "unit": "A"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "we seal 500 g bags at 175 C",
+     "what": "sealing temperature of 175 C",
+     "value": 175.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "heat-clamp bar",
+     "what": "heat-clamp bar that heats to seal",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "heater overtemps",
+     "what": "heater that must be cut off on overtemperature",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "if heater overtemps",
+     "what": "must detect heater overtemperature",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "flash the red LED",
+     "what": "red LED that must flash",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if heater overtemps cut power and flash the red LED",
+     "what": "on heater overtemperature, cut power and flash the red LED",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "size",
+      "quote": "needs to fit thru a 60 cm hatchway",
+      "what": "must fit through a 60 cm hatchway",
+      "value": [
+       60
+      ],
+      "unit": "cm",
+      "role": null
+     },
+     "why": "the value is not a finite number (three for a size)"
+    },
+    {
+     "row": {
+      "kind": "size",
+      "quote": "sit on a 35 cm deep bench",
+      "what": "must sit on a bench 35 cm deep",
+      "value": [
+       35
+      ],
+      "unit": "cm",
+      "role": null
+     },
+     "why": "the value is not a finite number (three for a size)"
+    }
+   ],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "runs on 110v outlet"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "runs on 110v outlet"
+    },
+    "wall_limit_a": {
+     "value": 10.0,
+     "quote": "shared circuit so max 10 A"
+    },
+    "wall_limit_w": {
+     "value": 1100.0,
+     "quote": "shared circuit so max 10 A"
+    }
+   },
+   "unreadable": [
+    {
+     "fact": {
+      "kind": "budget",
+      "quote": "probly around NT$8.5k max",
+      "what": "budget about 8.5k, maximum",
+      "value": 8.5,
+      "unit": "NT$k"
+     },
+     "why": "currency 'NT$k' not known"
+    }
+   ]
+  }
+ }
+}

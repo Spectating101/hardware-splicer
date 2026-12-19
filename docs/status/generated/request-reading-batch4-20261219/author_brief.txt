@@ -1,0 +1,78 @@
+You are writing test material for a tool that reads a client's plain-language request for a small machine and extracts the limits a designer must respect. Several independent readers read each request (one made of fixed text patterns, two language models). This batch tests what happens when the readers DISAGREE, so every request must contain at least two places where a careless reader would take the wrong figure for a limit. Write 12 NEW requests, each with its answer key.
+
+TRAPS: use at least two of these per request, and use every trap at least twice across the batch
+- A limit next to a distractor of the same unit and kind: the room is 34 C but the oven it stands beside reaches 180 C; the machine may weigh 9 kg but it handles 25 kg sacks; budget NT$14,000 but the old one cost NT$22,000.
+- A cap next to a peak or a nominal: "the breaker is 15 A but the old motor only ever pulled 6"; "about 40 W normally, the inverter can give 300 W".
+- A carried or outer limit next to a shipping, storage or room figure: "it must fit a 60 x 40 x 35 cm shelf; the storeroom is 3 m wide"; "courier limit is 20 kg but I must lift it alone, so 12".
+- A figure that is corrected or overridden later in the same request: "I said 8,000 before, make it 9,500 tops"; "45 cm wide, sorry, 54".
+- A limit that applies to something other than the machine: the price of consumables per month, the size of the part it holds, the temperature of the product.
+- The same limit stated twice in different units that agree (the key takes it once).
+- A limit given as a comparison that still fixes a number: "no heavier than the 7 kg unit it replaces", "must cost less than the 480 USD quote I got".
+- Two currencies where only one is the budget.
+- A runtime that is a duty schedule, not a battery life ("runs 6 hours a day on the wall plug"): runtime_hours_without_charging is null for these.
+
+FORM
+- 90-170 words each. Mix chat messages with typos, forwarded emails, short bulleted lists, and long single sentences. Writers are small-business owners, farmers, lab techs, teachers and hobbyists in Taiwan and Southeast Asia.
+- Vary units and number writing: cm, mm, m, inches, feet, kg, g, lb, catties, hours, minutes; numbers as words; thousands separators; "k" for thousands; approximate words.
+- At least 3 give no size limit, 3 no weight limit, 3 no budget. Every request states where the power comes from.
+- Every request must be unambiguous to a careful human: for each limit there is exactly one right figure. Do not write a request whose right answer is arguable.
+- Do not reuse any earlier machine: temple-incense-sorter, tea-leaf-moisture-tumbler, laundry-detergent-refill-pump, orchid-mist-cart-sprayer, pet-grooming-dryer-arm, workshop-screw-tray-indexer, shrimp-pond-paddle-skimmer, orchard-bird-scarer-clapper, delivery-van-cooler-vent, retail-label-peel-presenter, betel-leaf-stack-feeder, rambutan-skin-peeler-drum, agar-plate-colony-counter, cassava-chip-slicer-pusher, taro-ball-tray-shaker, mangosteen-sorter-gate, resin-jewellery-degasser-lid, pickup-bed-hay-bale-pusher, matcha-tin-lid-presser, cacao-bean-winnow-blower, boba-pearl-rinsing-spinner, mushroom-spawn-bag-sealer, herb-drying-tray-rotator, pineapple-crown-corer-press, microplate-shaker-incubator-lid, chili-paste-jar-capper, chalk-dust-vacuum-shoe, coconut-husk-fiber-comber, glass-vial-label-roller, bonsai-wire-bender-jig.
+
+ANSWER KEY
+For each request give a key with EXACTLY these fields (null when the request does not state it; convert to the units named; never infer a figure the request does not state):
+
+{
+ "budget": {
+  "amount": 9500,
+  "currency": "NTD or USD"
+ },
+ "power_source": "mains | battery | solar | vehicle | usb",
+ "supply_volts": 110,
+ "wall_limit_amps": 15,
+ "max_power_w": null,
+ "runtime_hours_without_charging": null,
+ "max_size_mm": [
+  450,
+  300,
+  280
+ ],
+ "max_mass_g": 6000,
+ "ambient_max_c": null,
+ "setpoints": [
+  {
+   "what": "short_name",
+   "value": 20,
+   "unit": "as written",
+   "kind": "target | min | max | range_low | range_high"
+  }
+ ],
+ "schedule": [
+  "HH:MM"
+ ],
+ "owned_donor_devices": [
+  "exact words from the request"
+ ],
+ "actuators_needed": [
+  "..."
+ ],
+ "sensors_needed": [
+  "..."
+ ],
+ "fault_behaviours": [
+  "if X then Y, in the request's words"
+ ],
+ "partial_size_mm": null, "distractors": [
+  {
+   "figure": "25 kg",
+   "why_not_a_limit": "weight of rice it handles"
+  }
+ ]
+}
+
+max_size_mm is the three outer limits sorted largest first. If size or weight is said not to matter, use the string "unlimited" for that field.
+
+
+In "distractors" list EVERY trap figure with why it is not the limit.
+
+OUTPUT
+JSON only, no prose, no code fence, no LaTeX or maths formatting anywhere (write currency as NT$ or USD followed by digits, never between two dollar signs): a list of 12 objects {"id": "kebab-case-name", "request": "...", "key": {...}}. Escape every double quote inside a string.

@@ -1,0 +1,647 @@
+[
+ {
+  "id": "guava-bag-heat-clipper",
+  "request": "fwd from chen farm: hey can u build a small benchtop heat clipper for sealing guava bags? room is 33 C but the wax pot beside it hits 165 C. wall plug is 110 V on a 15 A breaker, old heater only pulled about 5 A. needs to fit a 50 x 35 x 30 cm cubby, storeroom is 4 m wide. courier limit is 20 kg but i carry it solo so 8 kg max. budget NT$12,000, wait not the old sealer cost NT$18,000, keep budget NT$12,000. runs 5 hours a day on mains. need jaw temp 140 C max, stepper clamp, thermister sensor, if overtemp then cut power. donor: old soldering iron controller.",
+  "key": {
+   "budget": {
+    "amount": 12000,
+    "currency": "NTD"
+   },
+   "power_source": "mains",
+   "supply_volts": 110,
+   "wall_limit_amps": 15,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    500,
+    350,
+    300
+   ],
+   "max_mass_g": 8000,
+   "ambient_max_c": 33,
+   "setpoints": [
+    {
+     "what": "jaw_temp",
+     "value": 140,
+     "unit": "C",
+     "kind": "max"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "old soldering iron controller"
+   ],
+   "actuators_needed": [
+    "stepper clamp"
+   ],
+   "sensors_needed": [
+    "thermister sensor"
+   ],
+   "fault_behaviours": [
+    "if overtemp then cut power"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "165 C",
+     "why_not_a_limit": "temperature of the wax pot beside it"
+    },
+    {
+     "figure": "5 A",
+     "why_not_a_limit": "nominal draw of the old heater"
+    },
+    {
+     "figure": "4 m",
+     "why_not_a_limit": "storeroom width"
+    },
+    {
+     "figure": "20 kg",
+     "why_not_a_limit": "courier limit"
+    },
+    {
+     "figure": "NT$18,000",
+     "why_not_a_limit": "cost of the old sealer"
+    }
+   ]
+  }
+ },
+ {
+  "id": "aquarium-brine-shrimp-hatcher",
+  "request": "Hi team, I need a compact brine shrimp aeration rocker for our biology lab in Tainan. It runs off a 12 V battery pack, normal draw is around 18 W though the inverter peaks at 250 W. No real limit on size or weight for the unit itself, though each tray holds about 400 g of cysts. Spare parts from overseas were quoted at USD 120, while my local budget is NT$9k. Target agitation is 30 rpm, optical turbidity sensor, DC gearmotor, if stalled then flash alarm. Donor unit: discarded aquarium air pump. Runs 8 hours a day plugged into the battery.",
+  "key": {
+   "budget": {
+    "amount": 9000,
+    "currency": "NTD"
+   },
+   "power_source": "battery",
+   "supply_volts": 12,
+   "wall_limit_amps": null,
+   "max_power_w": 250,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": "unlimited",
+   "max_mass_g": "unlimited",
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "agitation",
+     "value": 30,
+     "unit": "rpm",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "discarded aquarium air pump"
+   ],
+   "actuators_needed": [
+    "DC gearmotor"
+   ],
+   "sensors_needed": [
+    "optical turbidity sensor"
+   ],
+   "fault_behaviours": [
+    "if stalled then flash alarm"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "400 g",
+     "why_not_a_limit": "weight of cysts in each tray"
+    },
+    {
+     "figure": "USD 120",
+     "why_not_a_limit": "quote for spare parts in a second currency"
+    },
+    {
+     "figure": "18 W",
+     "why_not_a_limit": "normal power draw rather than inverter peak"
+    }
+   ]
+  }
+ },
+ {
+  "id": "tofu-press-screw-jack",
+  "request": "Morning! Small tofu shop in Taichung wants a screw press frame. - Powered from 220 V mains, breaker is 20 A. - Must not be heavier than the 14 kg press it replaces. - Outer box under 60 cm by 45 cm by 40 cm, actually 45 cm wide was a typo, make it 50 cm. - Tofu blocks are 1.5 catties each. - Consumables cost NT$600 a month; budget is USD 350. - Pressure target 12 kPa, linear actuator, load cell, if overload then retract screw. - Donor: scrap stainless frame. - Active 05:30 and 14:00.",
+  "key": {
+   "budget": {
+    "amount": 350,
+    "currency": "USD"
+   },
+   "power_source": "mains",
+   "supply_volts": 220,
+   "wall_limit_amps": 20,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    600,
+    500,
+    400
+   ],
+   "max_mass_g": 14000,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "pressure",
+     "value": 12,
+     "unit": "kPa",
+     "kind": "target"
+    }
+   ],
+   "schedule": [
+    "05:30",
+    "14:00"
+   ],
+   "owned_donor_devices": [
+    "scrap stainless frame"
+   ],
+   "actuators_needed": [
+    "linear actuator"
+   ],
+   "sensors_needed": [
+    "load cell"
+   ],
+   "fault_behaviours": [
+    "if overload then retract screw"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "45 cm",
+     "why_not_a_limit": "corrected typo for width"
+    },
+    {
+     "figure": "1.5 catties",
+     "why_not_a_limit": "weight of tofu blocks"
+    },
+    {
+     "figure": "NT$600",
+     "why_not_a_limit": "monthly consumables cost"
+    }
+   ]
+  }
+ },
+ {
+  "id": "batik-wax-pen-warmer",
+  "request": "Hey can u make a portable canting wax warmer for our craft class in Penang? Runs on usb 5 V power bank, max draw 15 W. No budget limit stated by school, though replacement tips are USD 18. Size must be under 8 inches long, 5 inches wide, and 3 inches tall. Weight is unlimited. Ambient max 38 C. Wax setpoint 92 C, PID heater cartridge, NTC probe, if low voltage then beep twice. Donor: old brass tip. Works four hours a day on the wall adapter.",
+  "key": {
+   "budget": null,
+   "power_source": "usb",
+   "supply_volts": 5,
+   "wall_limit_amps": null,
+   "max_power_w": 15,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    203,
+    127,
+    76
+   ],
+   "max_mass_g": "unlimited",
+   "ambient_max_c": 38,
+   "setpoints": [
+    {
+     "what": "wax",
+     "value": 92,
+     "unit": "C",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "old brass tip"
+   ],
+   "actuators_needed": [
+    "PID heater cartridge"
+   ],
+   "sensors_needed": [
+    "NTC probe"
+   ],
+   "fault_behaviours": [
+    "if low voltage then beep twice"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "USD 18",
+     "why_not_a_limit": "cost of replacement tips"
+    }
+   ]
+  }
+ },
+ {
+  "id": "rice-bran-oil-filter-press",
+  "request": "Forwarded note from mill in Chiang Mai: we want a small filter press for rice bran oil. Uses 12 V vehicle socket, fuse is 10 A, peak surge 160 W. Room is 36 C, oil exits at 70 C. Max mass 22 lb, wait no make it 10 kg. No size limit given. Budget is USD 620, shipping crate is 3 feet long. Filter cloth costs NT$1,200 a month. Pressure max 4 bar, diaphragm pump, pressure switch, if leak then close valve. Donor: surplus gauge.",
+  "key": {
+   "budget": {
+    "amount": 620,
+    "currency": "USD"
+   },
+   "power_source": "vehicle",
+   "supply_volts": 12,
+   "wall_limit_amps": 10,
+   "max_power_w": 160,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": null,
+   "max_mass_g": 10000,
+   "ambient_max_c": 36,
+   "setpoints": [
+    {
+     "what": "pressure",
+     "value": 4,
+     "unit": "bar",
+     "kind": "max"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "surplus gauge"
+   ],
+   "actuators_needed": [
+    "diaphragm pump"
+   ],
+   "sensors_needed": [
+    "pressure switch"
+   ],
+   "fault_behaviours": [
+    "if leak then close valve"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "70 C",
+     "why_not_a_limit": "temperature of oil exiting"
+    },
+    {
+     "figure": "22 lb",
+     "why_not_a_limit": "overridden mass figure"
+    },
+    {
+     "figure": "3 feet",
+     "why_not_a_limit": "shipping crate length"
+    },
+    {
+     "figure": "NT$1,200",
+     "why_not_a_limit": "monthly filter cloth cost"
+    }
+   ]
+  }
+ },
+ {
+  "id": "dragonfruit-uv-crate-sterilizer",
+  "request": "Need a solar-powered crate sterilizer tunnel for our Hualien packing shed. 24 V solar panel system, nominal 65 W, no wall breaker. Crate size is 400 mm by 300 mm by 200 mm. Outer enclosure must not exceed 700 mm by 500 mm by 450 mm. Weight limit is 18 kg. Budget is NT$15,500, though the old UV lamp cost USD 90. Exposure time target 45 minutes, UV LED array, door reed switch, if lid open then cut UV. Donor: aluminum housing.",
+  "key": {
+   "budget": {
+    "amount": 15500,
+    "currency": "NTD"
+   },
+   "power_source": "solar",
+   "supply_volts": 24,
+   "wall_limit_amps": null,
+   "max_power_w": 65,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    700,
+    500,
+    450
+   ],
+   "max_mass_g": 18000,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "exposure_time",
+     "value": 45,
+     "unit": "minutes",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "aluminum housing"
+   ],
+   "actuators_needed": [
+    "UV LED array"
+   ],
+   "sensors_needed": [
+    "door reed switch"
+   ],
+   "fault_behaviours": [
+    "if lid open then cut UV"
+   ],
+   "partial_size_mm": [
+    400,
+    300,
+    200
+   ],
+   "distractors": [
+    {
+     "figure": "400 mm by 300 mm by 200 mm",
+     "why_not_a_limit": "crate size inside the tunnel"
+    },
+    {
+     "figure": "USD 90",
+     "why_not_a_limit": "cost of old UV lamp in second currency"
+    }
+   ]
+  }
+ },
+ {
+  "id": "nori-sheet-humidity-box",
+  "request": "Hey teacher here in Keelung, building a small humidity box for nori sheets. - Runs on 110 V mains, 10 A circuit, max draw 120 W. - Size: 42 cm x 32 cm x 25 cm. - Weight not mentioned. - Budget not given, quotes are around NT$7,500. - Relative humidity max 25 percent, Peltier dehumidifier, DHT sensor, if condensation then pause fan. - Donor: acrylic box. - Operates 6 hours a day on wall power.",
+  "key": {
+   "budget": null,
+   "power_source": "mains",
+   "supply_volts": 110,
+   "wall_limit_amps": 10,
+   "max_power_w": 120,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    420,
+    320,
+    250
+   ],
+   "max_mass_g": null,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "relative_humidity",
+     "value": 25,
+     "unit": "percent",
+     "kind": "max"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "acrylic box"
+   ],
+   "actuators_needed": [
+    "Peltier dehumidifier"
+   ],
+   "sensors_needed": [
+    "DHT sensor"
+   ],
+   "fault_behaviours": [
+    "if condensation then pause fan"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "NT$7,500",
+     "why_not_a_limit": "informal quote not set as budget"
+    }
+   ]
+  }
+ },
+ {
+  "id": "sago-pearl-sieve-vibrator",
+  "request": "Chat from Manila snack stall: we need a tiny sago pearl sieve vibrator. Battery powered 18 V pack, normal draw 22 W, breaker not applicable. Must be no heavier than the 5.5 kg unit it replaces, and 5,500 g is fine too. No size limit. Budget USD 210. Sieve mesh 4 mm. Vibration target 60 Hz, eccentric motor, accelerometer, if overcurrent then stop motor. Donor: spare hopper. Runs 3 hours a day on battery pack.",
+  "key": {
+   "budget": {
+    "amount": 210,
+    "currency": "USD"
+   },
+   "power_source": "battery",
+   "supply_volts": 18,
+   "wall_limit_amps": null,
+   "max_power_w": 22,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": null,
+   "max_mass_g": 5500,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "vibration",
+     "value": 60,
+     "unit": "Hz",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "spare hopper"
+   ],
+   "actuators_needed": [
+    "eccentric motor"
+   ],
+   "sensors_needed": [
+    "accelerometer"
+   ],
+   "fault_behaviours": [
+    "if overcurrent then stop motor"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "5,500 g",
+     "why_not_a_limit": "same mass limit restated in grams"
+    },
+    {
+     "figure": "4 mm",
+     "why_not_a_limit": "sieve mesh size"
+    }
+   ]
+  }
+ },
+ {
+  "id": "puerh-cake-humidity-logger",
+  "request": "Forwarded email from tea hobbyist: need a compact logger with vent flap for pu-erh cakes. Powered via usb 5 V, max 5 W. Max outer size 180 mm by 140 mm by 90 mm, also 18 cm by 14 cm by 9 cm. Weight limit 1,200 g. Ambient max 30 C. No budget stated. Target temp 24 C, servo flap, SHT sensor, if sensor error then log warning. Donor: wooden caddy. Runs 24 hours a day on usb.",
+  "key": {
+   "budget": null,
+   "power_source": "usb",
+   "supply_volts": 5,
+   "wall_limit_amps": null,
+   "max_power_w": 5,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    180,
+    140,
+    90
+   ],
+   "max_mass_g": 1200,
+   "ambient_max_c": 30,
+   "setpoints": [
+    {
+     "what": "temp",
+     "value": 24,
+     "unit": "C",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "wooden caddy"
+   ],
+   "actuators_needed": [
+    "servo flap"
+   ],
+   "sensors_needed": [
+    "SHT sensor"
+   ],
+   "fault_behaviours": [
+    "if sensor error then log warning"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "18 cm by 14 cm by 9 cm",
+     "why_not_a_limit": "same size limit restated in centimeters"
+    }
+   ]
+  }
+ },
+ {
+  "id": "sesame-paste-stirrer-arm",
+  "request": "Hey can u build a stirring arm for sesame paste vats in Yilan? Mains 220 V, wall breaker 16 A, old mixer pulled 4 A. Vat is 60 cm wide, machine must fit 55 cm x 40 cm x 35 cm. Weight max 9 kg. Budget NT$11k, competitor quote was USD 410. Speed target 45 rpm, brushless motor, torque sensor, if jam then reverse direction. Donor: clamp bracket. Scheduled 08:00 and 16:30.",
+  "key": {
+   "budget": {
+    "amount": 11000,
+    "currency": "NTD"
+   },
+   "power_source": "mains",
+   "supply_volts": 220,
+   "wall_limit_amps": 16,
+   "max_power_w": null,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    550,
+    400,
+    350
+   ],
+   "max_mass_g": 9000,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "speed",
+     "value": 45,
+     "unit": "rpm",
+     "kind": "target"
+    }
+   ],
+   "schedule": [
+    "08:00",
+    "16:30"
+   ],
+   "owned_donor_devices": [
+    "clamp bracket"
+   ],
+   "actuators_needed": [
+    "brushless motor"
+   ],
+   "sensors_needed": [
+    "torque sensor"
+   ],
+   "fault_behaviours": [
+    "if jam then reverse direction"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "4 A",
+     "why_not_a_limit": "nominal draw of the old mixer"
+    },
+    {
+     "figure": "60 cm",
+     "why_not_a_limit": "width of the vat"
+    },
+    {
+     "figure": "USD 410",
+     "why_not_a_limit": "competitor quote in second currency"
+    }
+   ]
+  }
+ },
+ {
+  "id": "cassava-starch-sifter-lid",
+  "request": "Farmer in Bantayan needs a solar sifter lid for cassava starch. - 12 V solar kit, peak 80 W. - Outer limits: 480 mm, 360 mm, 240 mm. - Must be no heavier than the 7 kg lid it replaces. - Budget NT$8,800, sorry meant NT$10,200. - Moisture target 12 percent, linear vibrator, capacitive sensor, if damp then sound buzzer. - Donor: steel rim. - Runs 5 hours a day on solar.",
+  "key": {
+   "budget": {
+    "amount": 10200,
+    "currency": "NTD"
+   },
+   "power_source": "solar",
+   "supply_volts": 12,
+   "wall_limit_amps": null,
+   "max_power_w": 80,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": [
+    480,
+    360,
+    240
+   ],
+   "max_mass_g": 7000,
+   "ambient_max_c": null,
+   "setpoints": [
+    {
+     "what": "moisture",
+     "value": 12,
+     "unit": "percent",
+     "kind": "target"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "steel rim"
+   ],
+   "actuators_needed": [
+    "linear vibrator"
+   ],
+   "sensors_needed": [
+    "capacitive sensor"
+   ],
+   "fault_behaviours": [
+    "if damp then sound buzzer"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "NT$8,800",
+     "why_not_a_limit": "overridden budget figure"
+    }
+   ]
+  }
+ },
+ {
+  "id": "lab-pipette-rack-dryer",
+  "request": "Hi bench tech here, need a warm air rack dryer for glass pipettes. Vehicle 12 V supply, 15 A fuse, 90 W max. Ambient max 32 C, rack holds 50 ml tubes. Size unlimited. Weight max 4.5 kg. Budget USD 190. Air temp max 65 C, blower fan, thermocouple, if overheat then open vent. Donor: rack tray. Runs 3 hours a day on vehicle supply.",
+  "key": {
+   "budget": {
+    "amount": 190,
+    "currency": "USD"
+   },
+   "power_source": "vehicle",
+   "supply_volts": 12,
+   "wall_limit_amps": 15,
+   "max_power_w": 90,
+   "runtime_hours_without_charging": null,
+   "max_size_mm": "unlimited",
+   "max_mass_g": 4500,
+   "ambient_max_c": 32,
+   "setpoints": [
+    {
+     "what": "air_temp",
+     "value": 65,
+     "unit": "C",
+     "kind": "max"
+    }
+   ],
+   "schedule": [],
+   "owned_donor_devices": [
+    "rack tray"
+   ],
+   "actuators_needed": [
+    "blower fan"
+   ],
+   "sensors_needed": [
+    "thermocouple"
+   ],
+   "fault_behaviours": [
+    "if overheat then open vent"
+   ],
+   "partial_size_mm": null,
+   "distractors": [
+    {
+     "figure": "50 ml",
+     "why_not_a_limit": "volume of tubes held by the rack"
+    }
+   ]
+  }
+ }
+]

@@ -303,6 +303,25 @@ def reconcile(scope: dict[str, Any], reading: dict[str, Any]) -> dict[str, Any]:
             "dropped": reading.get("dropped", []), "unreadable": reading.get("unreadable", [])}
 
 
+
+def tiebreak(rec: dict[str, Any], scope: dict[str, Any], third: dict[str, Any]) -> dict[str, Any]:
+    """Mark each row where the patterns and the second reader ``differ`` with what a third reading says: ``majority``
+    is ``"model"`` when the third reading gives the second reader's value, ``"pattern"`` when it gives the patterns',
+    and ``None`` when it gives neither or says nothing. Nothing else in ``rec`` changes; what a majority is allowed to
+    do is the caller's rule."""
+    if not rec.get("ran") or not third.get("ran"):
+        return rec
+    theirs = {r["field"]: r for r in reconcile(scope, third).get("fields", []) if r.get("model") is not None}
+    for r in rec.get("fields", []):
+        if r["status"] != "differ":
+            continue
+        t = theirs.get(r["field"])
+        r["third"] = t["model"] if t else None
+        r["third_quote"] = t["quote"] if t else None
+        r["majority"] = None if t is None else "model" if _same(t["model"], r["model"]) else "pattern" if _same(t["model"], r["pattern"]) else None
+    return rec
+
+
 def main(argv: list[str] | None = None) -> int:
     from . import prompt_to_job
 

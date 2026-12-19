@@ -1,0 +1,1715 @@
+{
+ "guava-bag-heat-clipper": {
+  "seconds": 15.5,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "ambient",
+     "quote": "room is 33 C",
+     "what": "room temperature the machine works in",
+     "value": 33.0,
+     "unit": "C"
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "wall plug is 110 V",
+     "what": "wall supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "on a 15 A breaker",
+     "what": "breaker limit at the wall supply",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "size",
+     "quote": "needs to fit a 50 x 35 x 30 cm cubby",
+     "what": "outer size limit to fit the cubby",
+     "value": [
+      50.0,
+      35.0,
+      30.0
+     ],
+     "unit": "cm"
+    },
+    {
+     "kind": "mass",
+     "quote": "courier limit is 20 kg",
+     "what": "courier weight limit",
+     "value": 20.0,
+     "unit": "kg"
+    },
+    {
+     "kind": "mass",
+     "quote": "8 kg max",
+     "what": "max weight the client can carry solo",
+     "value": 8.0,
+     "unit": "kg"
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NT$12,000",
+     "what": "client's spending budget",
+     "value": 12000.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "power_source",
+     "quote": "runs 5 hours a day on mains",
+     "what": "power comes from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "need jaw temp 140 C max",
+     "what": "jaw temperature must not exceed this",
+     "value": 140.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "actuator",
+     "quote": "stepper clamp",
+     "what": "clamp moved by a stepper",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "thermister sensor",
+     "what": "temperature sensor (thermistor)",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if overtemp then cut power",
+     "what": "on overtemperature, cut power",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "donor: old soldering iron controller",
+     "what": "client has an old soldering iron controller to reuse",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "ambient_c": {
+     "value": 33.0,
+     "quote": "room is 33 C"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "wall plug is 110 V"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "on a 15 A breaker"
+    },
+    "max_dims_mm": {
+     "value": [
+      500.0,
+      350.0,
+      300.0
+     ],
+     "quote": "needs to fit a 50 x 35 x 30 cm cubby"
+    },
+    "budget_ntd": {
+     "value": 12000.0,
+     "quote": "budget NT$12,000"
+    },
+    "power_source": {
+     "value": "mains",
+     "quote": "runs 5 hours a day on mains"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "on a 15 A breaker"
+    }
+   },
+   "unreadable": [
+    {
+     "field": "max_mass_g",
+     "why": "the request gives this more than once with different values",
+     "values": [
+      {
+       "value": 20000.0,
+       "quote": "courier limit is 20 kg"
+      },
+      {
+       "value": 8000.0,
+       "quote": "8 kg max"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "aquarium-brine-shrimp-hatcher": {
+  "seconds": 13.9,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "It runs off a 12 V battery pack",
+     "what": "machine runs from a battery",
+     "value": "battery",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "It runs off a 12 V battery pack",
+     "what": "battery pack voltage",
+     "value": 12.0,
+     "unit": "V"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "normal draw is around 18 W",
+     "what": "normal power draw",
+     "value": 18.0,
+     "unit": "W"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "the inverter peaks at 250 W",
+     "what": "inverter peak power",
+     "value": 250.0,
+     "unit": "W"
+    },
+    {
+     "kind": "budget",
+     "quote": "my local budget is NT$9k",
+     "what": "local budget",
+     "value": 9.0,
+     "unit": "NT$k"
+    },
+    {
+     "kind": "runtime",
+     "quote": "Runs 8 hours a day plugged into the battery",
+     "what": "daily run time on battery",
+     "value": 8.0,
+     "unit": "hours"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Target agitation is 30 rpm",
+     "what": "target agitation speed",
+     "value": 30.0,
+     "unit": "rpm",
+     "role": "target"
+    },
+    {
+     "kind": "sensor",
+     "quote": "optical turbidity sensor",
+     "what": "optical turbidity sensor",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "DC gearmotor",
+     "what": "DC gearmotor drives agitation",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "then flash alarm",
+     "what": "flashing alarm light",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if stalled then flash alarm",
+     "what": "if the motor stalls, flash the alarm",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor unit: discarded aquarium air pump",
+     "what": "discarded aquarium air pump the client has as donor unit",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "battery",
+     "quote": "It runs off a 12 V battery pack"
+    },
+    "supply_v": {
+     "value": 12.0,
+     "quote": "It runs off a 12 V battery pack"
+    },
+    "min_runtime_h": {
+     "value": 8.0,
+     "quote": "Runs 8 hours a day plugged into the battery"
+    }
+   },
+   "unreadable": [
+    {
+     "fact": {
+      "kind": "budget",
+      "quote": "my local budget is NT$9k",
+      "what": "local budget",
+      "value": 9.0,
+      "unit": "NT$k"
+     },
+     "why": "currency 'NT$k' not known"
+    },
+    {
+     "field": "max_load_w",
+     "why": "the request gives this more than once with different values",
+     "values": [
+      {
+       "value": 18.0,
+       "quote": "normal draw is around 18 W"
+      },
+      {
+       "value": 250.0,
+       "quote": "the inverter peaks at 250 W"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "tofu-press-screw-jack": {
+  "seconds": 23.0,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Powered from 220 V mains",
+     "what": "power comes from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "Powered from 220 V mains",
+     "what": "supply voltage is 220 V",
+     "value": 220.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "breaker is 20 A",
+     "what": "breaker current limit at the supply is 20 A",
+     "value": 20.0,
+     "unit": "A"
+    },
+    {
+     "kind": "mass",
+     "quote": "Must not be heavier than the 14 kg press it replaces",
+     "what": "machine must not be heavier than 14 kg",
+     "value": 14.0,
+     "unit": "kg"
+    },
+    {
+     "kind": "size",
+     "quote": "Outer box under 60 cm by 45 cm by 40 cm, actually 45 cm wide was a typo, make it 50 cm",
+     "what": "outer box under 60 cm by 50 cm (corrected width) by 40 cm",
+     "value": [
+      60.0,
+      50.0,
+      40.0
+     ],
+     "unit": "cm"
+    },
+    {
+     "kind": "budget",
+     "quote": "budget is USD 350",
+     "what": "budget is 350 USD",
+     "value": 350.0,
+     "unit": "USD"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Pressure target 12 kPa",
+     "what": "pressure target of 12 kPa",
+     "value": 12.0,
+     "unit": "kPa",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "linear actuator",
+     "what": "linear actuator moves the screw",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "load cell",
+     "what": "load cell measures the load",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if overload then retract screw",
+     "what": "on overload, retract the screw",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: scrap stainless frame",
+     "what": "client has a scrap stainless frame to donate",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "schedule",
+     "quote": "Active 05:30 and 14:00",
+     "what": "machine acts at 05:30 and 14:00",
+     "value": [
+      "05:30",
+      "14:00"
+     ],
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "Powered from 220 V mains"
+    },
+    "supply_v": {
+     "value": 220.0,
+     "quote": "Powered from 220 V mains"
+    },
+    "wall_limit_a": {
+     "value": 20.0,
+     "quote": "breaker is 20 A"
+    },
+    "max_mass_g": {
+     "value": 14000.0,
+     "quote": "Must not be heavier than the 14 kg press it replaces"
+    },
+    "max_dims_mm": {
+     "value": [
+      600.0,
+      500.0,
+      400.0
+     ],
+     "quote": "Outer box under 60 cm by 45 cm by 40 cm, actually 45 cm wide was a typo, make it 50 cm"
+    },
+    "budget_usd": {
+     "value": 350.0,
+     "quote": "budget is USD 350"
+    },
+    "wall_limit_w": {
+     "value": 4400.0,
+     "quote": "breaker is 20 A"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "batik-wax-pen-warmer": {
+  "seconds": 18.2,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Runs on usb 5 V power bank",
+     "what": "machine runs from a USB power bank",
+     "value": "usb",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "usb 5 V power bank",
+     "what": "USB power bank supply voltage",
+     "value": 5.0,
+     "unit": "V"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "max draw 15 W",
+     "what": "maximum power draw of the machine",
+     "value": 15.0,
+     "unit": "W"
+    },
+    {
+     "kind": "power_source",
+     "quote": "Works four hours a day on the wall adapter",
+     "what": "machine also runs from a wall adapter",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "runtime",
+     "quote": "Works four hours a day",
+     "what": "runs four hours each day",
+     "value": 4.0,
+     "unit": "hours"
+    },
+    {
+     "kind": "size",
+     "quote": "Size must be under 8 inches long, 5 inches wide, and 3 inches tall.",
+     "what": "outer size limit: length, width, height",
+     "value": [
+      8.0,
+      5.0,
+      3.0
+     ],
+     "unit": "inches"
+    },
+    {
+     "kind": "ambient",
+     "quote": "Ambient max 38 C.",
+     "what": "highest ambient temperature of the workplace",
+     "value": 38.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Wax setpoint 92 C",
+     "what": "wax temperature the machine must reach and hold",
+     "value": 92.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "PID heater cartridge",
+     "what": "heater cartridge controlled by PID",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "NTC probe",
+     "what": "NTC temperature probe",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if low voltage then beep twice",
+     "what": "on low voltage, beep twice",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "beep twice",
+     "what": "machine must sound a beep twice",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: old brass tip.",
+     "what": "client has an old brass tip to reuse",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "supply_voltage",
+      "quote": "on the wall adapter",
+      "what": "wall adapter named as supply; voltage not stated",
+      "value": null,
+      "unit": null,
+      "role": null
+     },
+     "why": "the value is not a finite number (three for a size)"
+    },
+    {
+     "row": {
+      "kind": "mass",
+      "quote": "Weight is unlimited.",
+      "what": "no weight limit on the machine",
+      "value": null,
+      "unit": null,
+      "role": null
+     },
+     "why": "the value is not a finite number (three for a size)"
+    }
+   ],
+   "constraints": {
+    "supply_v": {
+     "value": 5.0,
+     "quote": "usb 5 V power bank"
+    },
+    "max_load_w": {
+     "value": 15.0,
+     "quote": "max draw 15 W"
+    },
+    "min_runtime_h": {
+     "value": 4.0,
+     "quote": "Works four hours a day"
+    },
+    "max_dims_mm": {
+     "value": [
+      203.2,
+      127.0,
+      76.2
+     ],
+     "quote": "Size must be under 8 inches long, 5 inches wide, and 3 inches tall."
+    },
+    "ambient_c": {
+     "value": 38.0,
+     "quote": "Ambient max 38 C."
+    }
+   },
+   "unreadable": [
+    {
+     "field": "power_source",
+     "why": "the request gives this more than once with different values",
+     "values": [
+      {
+       "value": "usb",
+       "quote": "Runs on usb 5 V power bank"
+      },
+      {
+       "value": "mains",
+       "quote": "Works four hours a day on the wall adapter"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "rice-bran-oil-filter-press": {
+  "seconds": 29.4,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Uses 12 V vehicle socket",
+     "what": "powered from a vehicle socket",
+     "value": "vehicle",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "Uses 12 V vehicle socket",
+     "what": "12 V vehicle supply",
+     "value": 12.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "fuse is 10 A",
+     "what": "supply fuse rating",
+     "value": 10.0,
+     "unit": "A"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "peak surge 160 W",
+     "what": "peak surge power limit",
+     "value": 160.0,
+     "unit": "W"
+    },
+    {
+     "kind": "ambient",
+     "quote": "Room is 36 C",
+     "what": "room temperature the machine works in",
+     "value": 36.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "oil exits at 70 C",
+     "what": "oil outlet temperature the machine must reach",
+     "value": 70.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "mass",
+     "quote": "Max mass 22 lb, wait no make it 10 kg.",
+     "what": "machine weight limit, corrected from 22 lb to 10 kg",
+     "value": 10.0,
+     "unit": "kg"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget is USD 620",
+     "what": "machine budget",
+     "value": 620.0,
+     "unit": "USD"
+    },
+    {
+     "kind": "budget",
+     "quote": "Filter cloth costs NT$1,200 a month.",
+     "what": "recurring monthly filter cloth spend, not the machine price",
+     "value": 1200.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Pressure max 4 bar",
+     "what": "maximum pressure the machine may reach",
+     "value": 4.0,
+     "unit": "bar",
+     "role": "max"
+    },
+    {
+     "kind": "actuator",
+     "quote": "diaphragm pump",
+     "what": "diaphragm pump moves the oil",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "pressure switch",
+     "what": "pressure switch detects pressure",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if leak then close valve",
+     "what": "on a leak, close the valve",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: surplus gauge.",
+     "what": "client has a surplus gauge to donate",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "size",
+      "quote": "shipping crate is 3 feet long",
+      "what": "length limit set by the shipping crate (one side only)",
+      "value": [
+       3
+      ],
+      "unit": "feet",
+      "role": null
+     },
+     "why": "the value is not a finite number (three for a size)"
+    }
+   ],
+   "constraints": {
+    "power_source": {
+     "value": "vehicle",
+     "quote": "Uses 12 V vehicle socket"
+    },
+    "supply_v": {
+     "value": 12.0,
+     "quote": "Uses 12 V vehicle socket"
+    },
+    "wall_limit_a": {
+     "value": 10.0,
+     "quote": "fuse is 10 A"
+    },
+    "max_load_w": {
+     "value": 160.0,
+     "quote": "peak surge 160 W"
+    },
+    "ambient_c": {
+     "value": 36.0,
+     "quote": "Room is 36 C"
+    },
+    "max_mass_g": {
+     "value": 10000.0,
+     "quote": "Max mass 22 lb, wait no make it 10 kg."
+    },
+    "budget_usd": {
+     "value": 620.0,
+     "quote": "Budget is USD 620"
+    },
+    "budget_ntd": {
+     "value": 1200.0,
+     "quote": "Filter cloth costs NT$1,200 a month."
+    },
+    "wall_limit_w": {
+     "value": 120.0,
+     "quote": "fuse is 10 A"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "dragonfruit-uv-crate-sterilizer": {
+  "seconds": 16.1,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "solar-powered crate sterilizer tunnel",
+     "what": "machine runs on solar power",
+     "value": "solar",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "24 V solar panel system",
+     "what": "solar panel system voltage",
+     "value": 24.0,
+     "unit": "V"
+    },
+    {
+     "kind": "size",
+     "quote": "Outer enclosure must not exceed 700 mm by 500 mm by 450 mm.",
+     "what": "outer enclosure size limit",
+     "value": [
+      700.0,
+      500.0,
+      450.0
+     ],
+     "unit": "mm"
+    },
+    {
+     "kind": "mass",
+     "quote": "Weight limit is 18 kg.",
+     "what": "weight limit of the machine",
+     "value": 18.0,
+     "unit": "kg"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget is NT$15,500",
+     "what": "client budget",
+     "value": 15500.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Exposure time target 45 minutes",
+     "what": "exposure time to reach",
+     "value": 45.0,
+     "unit": "minutes",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "UV LED array",
+     "what": "UV light source the machine must emit",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "door reed switch",
+     "what": "detects whether the door is open",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if lid open then cut UV",
+     "what": "cut UV output when the lid is open",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: aluminum housing.",
+     "what": "client has an aluminum housing to donate",
+     "value": null,
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "solar",
+     "quote": "solar-powered crate sterilizer tunnel"
+    },
+    "supply_v": {
+     "value": 24.0,
+     "quote": "24 V solar panel system"
+    },
+    "max_dims_mm": {
+     "value": [
+      700.0,
+      500.0,
+      450.0
+     ],
+     "quote": "Outer enclosure must not exceed 700 mm by 500 mm by 450 mm."
+    },
+    "max_mass_g": {
+     "value": 18000.0,
+     "quote": "Weight limit is 18 kg."
+    },
+    "budget_ntd": {
+     "value": 15500.0,
+     "quote": "Budget is NT$15,500"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "nori-sheet-humidity-box": {
+  "seconds": 14.4,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Runs on 110 V mains",
+     "what": "machine runs on mains power",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "Runs on 110 V mains",
+     "what": "mains supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "10 A circuit",
+     "what": "circuit current limit at the supply",
+     "value": 10.0,
+     "unit": "A"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "max draw 120 W",
+     "what": "maximum power draw of the machine",
+     "value": 120.0,
+     "unit": "W"
+    },
+    {
+     "kind": "size",
+     "quote": "Size: 42 cm x 32 cm x 25 cm",
+     "what": "outer size limit",
+     "value": [
+      42.0,
+      32.0,
+      25.0
+     ],
+     "unit": "cm"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Relative humidity max 25 percent",
+     "what": "relative humidity must not exceed this",
+     "value": 25.0,
+     "unit": "percent",
+     "role": "max"
+    },
+    {
+     "kind": "actuator",
+     "quote": "Peltier dehumidifier",
+     "what": "Peltier dehumidifier the machine drives",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "pause fan",
+     "what": "fan the machine pauses",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "DHT sensor",
+     "what": "DHT sensor measures humidity",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if condensation then pause fan",
+     "what": "if condensation appears, pause the fan",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: acrylic box",
+     "what": "donor acrylic box the client has",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "runtime",
+     "quote": "Operates 6 hours a day on wall power",
+     "what": "operates 6 hours per day on wall power",
+     "value": 6.0,
+     "unit": "hours"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "Runs on 110 V mains"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "Runs on 110 V mains"
+    },
+    "wall_limit_a": {
+     "value": 10.0,
+     "quote": "10 A circuit"
+    },
+    "max_load_w": {
+     "value": 120.0,
+     "quote": "max draw 120 W"
+    },
+    "max_dims_mm": {
+     "value": [
+      420.0,
+      320.0,
+      250.0
+     ],
+     "quote": "Size: 42 cm x 32 cm x 25 cm"
+    },
+    "min_runtime_h": {
+     "value": 6.0,
+     "quote": "Operates 6 hours a day on wall power"
+    },
+    "wall_limit_w": {
+     "value": 1100.0,
+     "quote": "10 A circuit"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "sago-pearl-sieve-vibrator": {
+  "seconds": 12.0,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Battery powered 18 V pack",
+     "what": "power comes from a battery",
+     "value": "battery",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "Battery powered 18 V pack",
+     "what": "battery pack voltage",
+     "value": 18.0,
+     "unit": "V"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "normal draw 22 W",
+     "what": "normal power draw of the machine",
+     "value": 22.0,
+     "unit": "W"
+    },
+    {
+     "kind": "mass",
+     "quote": "Must be no heavier than the 5.5 kg unit it replaces",
+     "what": "machine must be no heavier than the unit it replaces",
+     "value": 5.5,
+     "unit": "kg"
+    },
+    {
+     "kind": "mass",
+     "quote": "5,500 g is fine too",
+     "what": "alternative weight limit for the machine",
+     "value": 5500.0,
+     "unit": "g"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget USD 210",
+     "what": "client's budget",
+     "value": 210.0,
+     "unit": "USD"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Vibration target 60 Hz",
+     "what": "vibration frequency the machine must reach",
+     "value": 60.0,
+     "unit": "Hz",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "eccentric motor",
+     "what": "eccentric motor that vibrates the sieve",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "accelerometer",
+     "what": "accelerometer to measure vibration",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if overcurrent then stop motor",
+     "what": "on overcurrent, stop the motor",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: spare hopper",
+     "what": "client has a spare hopper to donate",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "runtime",
+     "quote": "Runs 3 hours a day on battery pack",
+     "what": "must run 3 hours a day on the battery pack",
+     "value": 3.0,
+     "unit": "hours"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "battery",
+     "quote": "Battery powered 18 V pack"
+    },
+    "supply_v": {
+     "value": 18.0,
+     "quote": "Battery powered 18 V pack"
+    },
+    "max_load_w": {
+     "value": 22.0,
+     "quote": "normal draw 22 W"
+    },
+    "max_mass_g": {
+     "value": 5500.0,
+     "quote": "Must be no heavier than the 5.5 kg unit it replaces"
+    },
+    "budget_usd": {
+     "value": 210.0,
+     "quote": "Budget USD 210"
+    },
+    "min_runtime_h": {
+     "value": 3.0,
+     "quote": "Runs 3 hours a day on battery pack"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "puerh-cake-humidity-logger": {
+  "seconds": 15.7,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Powered via usb 5 V",
+     "what": "powered from USB",
+     "value": "usb",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "usb 5 V",
+     "what": "USB supply voltage",
+     "value": 5.0,
+     "unit": "V"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "max 5 W",
+     "what": "maximum power draw",
+     "value": 5.0,
+     "unit": "W"
+    },
+    {
+     "kind": "size",
+     "quote": "Max outer size 180 mm by 140 mm by 90 mm",
+     "what": "maximum outer size",
+     "value": [
+      180.0,
+      140.0,
+      90.0
+     ],
+     "unit": "mm"
+    },
+    {
+     "kind": "size",
+     "quote": "18 cm by 14 cm by 9 cm",
+     "what": "maximum outer size, restated",
+     "value": [
+      18.0,
+      14.0,
+      9.0
+     ],
+     "unit": "cm"
+    },
+    {
+     "kind": "mass",
+     "quote": "Weight limit 1,200 g",
+     "what": "weight limit of the machine",
+     "value": 1200.0,
+     "unit": "g"
+    },
+    {
+     "kind": "ambient",
+     "quote": "Ambient max 30 C",
+     "what": "maximum ambient temperature",
+     "value": 30.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Target temp 24 C",
+     "what": "target temperature",
+     "value": 24.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "servo flap",
+     "what": "servo-driven vent flap",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "SHT sensor",
+     "what": "SHT temperature/humidity sensor",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if sensor error then log warning",
+     "what": "on sensor error, log a warning",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: wooden caddy",
+     "what": "donor wooden caddy the client has",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "runtime",
+     "quote": "Runs 24 hours a day on usb",
+     "what": "must run 24 hours a day on USB",
+     "value": 24.0,
+     "unit": "hours"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "usb",
+     "quote": "Powered via usb 5 V"
+    },
+    "supply_v": {
+     "value": 5.0,
+     "quote": "usb 5 V"
+    },
+    "max_load_w": {
+     "value": 5.0,
+     "quote": "max 5 W"
+    },
+    "max_dims_mm": {
+     "value": [
+      180.0,
+      140.0,
+      90.0
+     ],
+     "quote": "Max outer size 180 mm by 140 mm by 90 mm"
+    },
+    "max_mass_g": {
+     "value": 1200.0,
+     "quote": "Weight limit 1,200 g"
+    },
+    "ambient_c": {
+     "value": 30.0,
+     "quote": "Ambient max 30 C"
+    },
+    "min_runtime_h": {
+     "value": 24.0,
+     "quote": "Runs 24 hours a day on usb"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "sesame-paste-stirrer-arm": {
+  "seconds": 13.3,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Mains 220 V",
+     "what": "power comes from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "Mains 220 V",
+     "what": "supply voltage is 220 V",
+     "value": 220.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "wall breaker 16 A",
+     "what": "wall breaker rating is 16 A",
+     "value": 16.0,
+     "unit": "A"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget NT$11k",
+     "what": "budget is NT$11k",
+     "value": 11000.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "size",
+     "quote": "machine must fit 55 cm x 40 cm x 35 cm",
+     "what": "machine must fit within 55 x 40 x 35 cm",
+     "value": [
+      55.0,
+      40.0,
+      35.0
+     ],
+     "unit": "cm"
+    },
+    {
+     "kind": "mass",
+     "quote": "Weight max 9 kg",
+     "what": "machine weight max 9 kg",
+     "value": 9.0,
+     "unit": "kg"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Speed target 45 rpm",
+     "what": "speed target 45 rpm",
+     "value": 45.0,
+     "unit": "rpm",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "brushless motor",
+     "what": "brushless motor drives the stirring arm",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "torque sensor",
+     "what": "machine must measure torque",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if jam then reverse direction",
+     "what": "on jam, reverse direction",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: clamp bracket",
+     "what": "client has a donor clamp bracket",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "schedule",
+     "quote": "Scheduled 08:00 and 16:30",
+     "what": "machine acts at 08:00 and 16:30",
+     "value": [
+      "08:00",
+      "16:30"
+     ],
+     "unit": null
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "Mains 220 V"
+    },
+    "supply_v": {
+     "value": 220.0,
+     "quote": "Mains 220 V"
+    },
+    "wall_limit_a": {
+     "value": 16.0,
+     "quote": "wall breaker 16 A"
+    },
+    "budget_ntd": {
+     "value": 11000.0,
+     "quote": "Budget NT$11k"
+    },
+    "max_dims_mm": {
+     "value": [
+      550.0,
+      400.0,
+      350.0
+     ],
+     "quote": "machine must fit 55 cm x 40 cm x 35 cm"
+    },
+    "max_mass_g": {
+     "value": 9000.0,
+     "quote": "Weight max 9 kg"
+    },
+    "wall_limit_w": {
+     "value": 3520.0,
+     "quote": "wall breaker 16 A"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "cassava-starch-sifter-lid": {
+  "seconds": 13.4,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "12 V solar kit",
+     "what": "power comes from a solar kit",
+     "value": "solar",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "12 V solar kit",
+     "what": "solar kit supply voltage",
+     "value": 12.0,
+     "unit": "V"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "peak 80 W",
+     "what": "solar kit peak power limit",
+     "value": 80.0,
+     "unit": "W"
+    },
+    {
+     "kind": "size",
+     "quote": "Outer limits: 480 mm, 360 mm, 240 mm.",
+     "what": "outer size limits",
+     "value": [
+      480.0,
+      360.0,
+      240.0
+     ],
+     "unit": "mm"
+    },
+    {
+     "kind": "mass",
+     "quote": "no heavier than the 7 kg lid it replaces",
+     "what": "lid weight limit",
+     "value": 7.0,
+     "unit": "kg"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget NT$8,800, sorry meant NT$10,200.",
+     "what": "corrected budget",
+     "value": 10200.0,
+     "unit": "NT$"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Moisture target 12 percent",
+     "what": "moisture target",
+     "value": 12.0,
+     "unit": "percent",
+     "role": "target"
+    },
+    {
+     "kind": "sensor",
+     "quote": "capacitive sensor",
+     "what": "capacitive sensor",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "linear vibrator",
+     "what": "linear vibrator",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "sound buzzer",
+     "what": "buzzer sounds",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if damp then sound buzzer",
+     "what": "if damp, sound the buzzer",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: steel rim.",
+     "what": "donor steel rim",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "runtime",
+     "quote": "Runs 5 hours a day on solar.",
+     "what": "runs 5 hours a day on solar",
+     "value": 5.0,
+     "unit": "hours"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "solar",
+     "quote": "12 V solar kit"
+    },
+    "supply_v": {
+     "value": 12.0,
+     "quote": "12 V solar kit"
+    },
+    "max_load_w": {
+     "value": 80.0,
+     "quote": "peak 80 W"
+    },
+    "max_dims_mm": {
+     "value": [
+      480.0,
+      360.0,
+      240.0
+     ],
+     "quote": "Outer limits: 480 mm, 360 mm, 240 mm."
+    },
+    "max_mass_g": {
+     "value": 7000.0,
+     "quote": "no heavier than the 7 kg lid it replaces"
+    },
+    "budget_ntd": {
+     "value": 10200.0,
+     "quote": "Budget NT$8,800, sorry meant NT$10,200."
+    },
+    "min_runtime_h": {
+     "value": 5.0,
+     "quote": "Runs 5 hours a day on solar."
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "lab-pipette-rack-dryer": {
+  "seconds": 12.6,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "Vehicle 12 V supply",
+     "what": "power comes from the vehicle supply",
+     "value": "vehicle",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "Vehicle 12 V supply",
+     "what": "vehicle supply voltage",
+     "value": 12.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "15 A fuse",
+     "what": "fuse current limit at the supply",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "power_limit",
+     "quote": "90 W max",
+     "what": "maximum power draw of the machine",
+     "value": 90.0,
+     "unit": "W"
+    },
+    {
+     "kind": "ambient",
+     "quote": "Ambient max 32 C",
+     "what": "highest ambient temperature of the work place",
+     "value": 32.0,
+     "unit": "C"
+    },
+    {
+     "kind": "mass",
+     "quote": "Weight max 4.5 kg",
+     "what": "weight limit of the machine",
+     "value": 4.5,
+     "unit": "kg"
+    },
+    {
+     "kind": "budget",
+     "quote": "Budget USD 190",
+     "what": "client's budget",
+     "value": 190.0,
+     "unit": "USD"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "Air temp max 65 C",
+     "what": "air temperature must stay at or below the maximum",
+     "value": 65.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "actuator",
+     "quote": "blower fan",
+     "what": "machine must drive a blower fan",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "thermocouple",
+     "what": "machine must measure temperature with a thermocouple",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if overheat then open vent",
+     "what": "on overheat, open the vent",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "open vent",
+     "what": "machine must open a vent",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "owned_device",
+     "quote": "Donor: rack tray.",
+     "what": "client has a donor rack tray",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "runtime",
+     "quote": "Runs 3 hours a day on vehicle supply.",
+     "what": "runs 3 hours a day on vehicle supply",
+     "value": 3.0,
+     "unit": "hours"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "vehicle",
+     "quote": "Vehicle 12 V supply"
+    },
+    "supply_v": {
+     "value": 12.0,
+     "quote": "Vehicle 12 V supply"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "15 A fuse"
+    },
+    "max_load_w": {
+     "value": 90.0,
+     "quote": "90 W max"
+    },
+    "ambient_c": {
+     "value": 32.0,
+     "quote": "Ambient max 32 C"
+    },
+    "max_mass_g": {
+     "value": 4500.0,
+     "quote": "Weight max 4.5 kg"
+    },
+    "budget_usd": {
+     "value": 190.0,
+     "quote": "Budget USD 190"
+    },
+    "min_runtime_h": {
+     "value": 3.0,
+     "quote": "Runs 3 hours a day on vehicle supply."
+    },
+    "wall_limit_w": {
+     "value": 180.0,
+     "quote": "15 A fuse"
+    }
+   },
+   "unreadable": []
+  }
+ }
+}
