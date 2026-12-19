@@ -302,6 +302,14 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     """``spec``: sketch, fqbn, seconds, script [[t_s, "line"], ...], pins {name: "D2"}, expect [...], min_high_us {},
     axes {name: {step, dir, steps_per_mm, start_mm, endstop?, endstop_at_mm?, endstop_active?}}, inputs {pin: [[t, level]]}."""
     base = base or Path.cwd()
+    # A plant description that is refused is refused first, whether or not the simulator is installed.
+    if isinstance(spec.get("plant"), dict) and spec["plant"].get("library") is not None and "model" not in spec["plant"]:
+        from . import plant_models
+
+        try:
+            spec = {**spec, "plant": {**spec["plant"], "model": plant_models.from_spec(spec["plant"]["library"])}}
+        except ValueError as exc:
+            return {"schema": SCHEMA, "ok": False, "problems": [f"plant.library: {exc}"]}
     harness = harness_path()
     if harness is None:
         return {"schema": SCHEMA, "ok": False, "problems": ["simavr step harness not found: build "
@@ -362,13 +370,6 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
             return {"schema": SCHEMA, "ok": False, "problems": ["rtc: the DS3231 counts years 2000-2099"]}
         rtc_arg = f"{(start.replace(tzinfo=None) - datetime(2000, 1, 1)).total_seconds():.0f}"
     plant_arg = ""
-    if isinstance(spec.get("plant"), dict) and spec["plant"].get("library") is not None and "model" not in spec["plant"]:
-        from . import plant_models
-
-        try:
-            spec = {**spec, "plant": {**spec["plant"], "model": plant_models.from_spec(spec["plant"]["library"])}}
-        except ValueError as exc:
-            return {"schema": SCHEMA, "ok": False, "problems": [f"plant.library: {exc}"]}
     if spec.get("plant"):
         plant_arg, problem = _plant_spec(spec["plant"])
         if problem:
