@@ -3095,10 +3095,10 @@
         "variants": {
           "atx_psu_rear": {
             "source_type": "generated",
-            "source_url": "standard:Intel-ATX12V-PSU-rear-mount",
+            "source_url": "https://cdrdv2-public.intel.com/336521/336521_Rev2p1a.pdf",
             "licence": "MIT",
-            "attribution": "Intel ATX12V Power Supply Design Guide mechanical mounting pattern; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "93e6dc206a581796d51ac8b3213940517cf3a199bed1e5fbe043e9cb9d31d6f5",
+            "attribution": "Intel desktop power supply design guide 336521 rev 2.1a, Figure 13-1 (ATX12V), hole positions read from the drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "3a4e110b13330168bb873a2b6c4d34eb2a6c0d0ad33f36ccb0d56d2519063574",
             "units": "mm",
             "format": "step",
             "local_path": "atx_psu_rear.step",
@@ -3110,12 +3110,13 @@
               "thread_major": "6-32 UNC"
             },
             "tolerances_mm": {
-              "width": 0.5,
-              "height": 0.5,
-              "hole_position": 0.25,
+              "width": "150 REF in the guide",
+              "height": "86 REF in the guide",
+              "hole_position": 0.5,
+              "flange_thickness": "not in the guide; panel thickness of this gauge model only",
               "tap_drill_envelope": "nominal #6-32 UNC minor diameter"
             },
-            "frame_notes": "Rear mounting face slice z=0..3, XY centred on 150x86 mm face; IEC inlet, switch, and grill cutouts omitted.",
+            "frame_notes": "Rear mounting face slice z=0..3 seen from outside, XY centred on 150x86 mm face; IEC inlet, switch, and grill cutouts omitted.",
             "interfaces": {
               "atx_psu_rear.mount_6_32": {
                 "gauges": [
@@ -3124,53 +3125,7 @@
                     "frame": "donor_native_mm",
                     "origin_mm": [
                       -69.0,
-                      -37.0,
-                      0.0
-                    ],
-                    "axis": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "diameter_mm": 2.0,
-                    "length_mm": 2.0,
-                    "required_clearance_mm": 0.1,
-                    "insertion_direction": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "insertion_travel_mm": 2.0
-                  },
-                  {
-                    "kind": "hole",
-                    "frame": "donor_native_mm",
-                    "origin_mm": [
-                      69.0,
-                      -37.0,
-                      0.0
-                    ],
-                    "axis": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "diameter_mm": 2.0,
-                    "length_mm": 2.0,
-                    "required_clearance_mm": 0.1,
-                    "insertion_direction": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "insertion_travel_mm": 2.0
-                  },
-                  {
-                    "kind": "hole",
-                    "frame": "donor_native_mm",
-                    "origin_mm": [
-                      69.0,
-                      27.0,
+                      -27.0,
                       0.0
                     ],
                     "axis": [
@@ -3210,6 +3165,52 @@
                       1
                     ],
                     "insertion_travel_mm": 2.0
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      69.0,
+                      37.0,
+                      0.0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2.0,
+                    "length_mm": 2.0,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2.0
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      45.0,
+                      -37.0,
+                      0.0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2.0,
+                    "length_mm": 2.0,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2.0
                   }
                 ],
                 "standard_mate": {
@@ -3218,7 +3219,7 @@
                   "required_clearance_mm": 0.1,
                   "insertion_travel_mm": 2.0
                 },
-                "notes": "4 x #6-32 UNC tapped rear ATX PSU mounting holes (asymmetric 4th hole at [-69, 37] vs [69, 27]); 2.0 mm placement pins only.",
+                "notes": "4 x #6-32 UNC tapped rear ATX PSU mounting holes, seen from outside: three on the 138 x 64 mm corners and the fourth 24 mm in from the lower corner; 2.0 mm placement pins only.",
                 "fastener": {
                   "kind": "tapped",
                   "thread": "6-32",
@@ -3233,10 +3234,10 @@
         "variants": {
           "atx_psu_rear": {
             "source_type": "generated",
-            "source_url": "standard:Intel-ATX12V-PSU-rear-mount",
+            "source_url": "https://cdrdv2-public.intel.com/336521/336521_Rev2p1a.pdf",
             "licence": "MIT",
-            "attribution": "Intel ATX12V Power Supply Design Guide mechanical mounting pattern; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "93e6dc206a581796d51ac8b3213940517cf3a199bed1e5fbe043e9cb9d31d6f5",
+            "attribution": "Intel desktop power supply design guide 336521 rev 2.1a, Figure 13-1 (ATX12V), hole positions read from the drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "3a4e110b13330168bb873a2b6c4d34eb2a6c0d0ad33f36ccb0d56d2519063574",
             "units": "mm",
             "format": "step",
             "local_path": "atx_psu_rear.step",
@@ -3248,12 +3249,13 @@
               "thread_major": "6-32 UNC"
             },
             "tolerances_mm": {
-              "width": 0.5,
-              "height": 0.5,
-              "hole_position": 0.25,
+              "width": "150 REF in the guide",
+              "height": "86 REF in the guide",
+              "hole_position": 0.5,
+              "flange_thickness": "not in the guide; panel thickness of this gauge model only",
               "tap_drill_envelope": "nominal #6-32 UNC minor diameter"
             },
-            "frame_notes": "Rear mounting face slice z=0..3, XY centred on 150x86 mm face; IEC inlet, switch, and grill cutouts omitted.",
+            "frame_notes": "Rear mounting face slice z=0..3 seen from outside, XY centred on 150x86 mm face; IEC inlet, switch, and grill cutouts omitted.",
             "interfaces": {
               "atx_psu_rear.mount_6_32": {
                 "gauges": [
@@ -3262,53 +3264,7 @@
                     "frame": "donor_native_mm",
                     "origin_mm": [
                       -69.0,
-                      -37.0,
-                      0.0
-                    ],
-                    "axis": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "diameter_mm": 2.0,
-                    "length_mm": 2.0,
-                    "required_clearance_mm": 0.1,
-                    "insertion_direction": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "insertion_travel_mm": 2.0
-                  },
-                  {
-                    "kind": "hole",
-                    "frame": "donor_native_mm",
-                    "origin_mm": [
-                      69.0,
-                      -37.0,
-                      0.0
-                    ],
-                    "axis": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "diameter_mm": 2.0,
-                    "length_mm": 2.0,
-                    "required_clearance_mm": 0.1,
-                    "insertion_direction": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "insertion_travel_mm": 2.0
-                  },
-                  {
-                    "kind": "hole",
-                    "frame": "donor_native_mm",
-                    "origin_mm": [
-                      69.0,
-                      27.0,
+                      -27.0,
                       0.0
                     ],
                     "axis": [
@@ -3348,6 +3304,52 @@
                       1
                     ],
                     "insertion_travel_mm": 2.0
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      69.0,
+                      37.0,
+                      0.0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2.0,
+                    "length_mm": 2.0,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2.0
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      45.0,
+                      -37.0,
+                      0.0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2.0,
+                    "length_mm": 2.0,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2.0
                   }
                 ],
                 "standard_mate": {
@@ -3356,7 +3358,7 @@
                   "required_clearance_mm": 0.1,
                   "insertion_travel_mm": 2.0
                 },
-                "notes": "4 x #6-32 UNC tapped rear ATX PSU mounting holes (asymmetric 4th hole at [-69, 37] vs [69, 27]); 2.0 mm placement pins only.",
+                "notes": "4 x #6-32 UNC tapped rear ATX PSU mounting holes, seen from outside: three on the 138 x 64 mm corners and the fourth 24 mm in from the lower corner; 2.0 mm placement pins only.",
                 "fastener": {
                   "kind": "tapped",
                   "thread": "6-32",
@@ -3371,10 +3373,10 @@
         "variants": {
           "atx_psu_rear": {
             "source_type": "generated",
-            "source_url": "standard:Intel-ATX12V-PSU-rear-mount",
+            "source_url": "https://cdrdv2-public.intel.com/336521/336521_Rev2p1a.pdf",
             "licence": "MIT",
-            "attribution": "Intel ATX12V Power Supply Design Guide mechanical mounting pattern; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "93e6dc206a581796d51ac8b3213940517cf3a199bed1e5fbe043e9cb9d31d6f5",
+            "attribution": "Intel desktop power supply design guide 336521 rev 2.1a, Figure 13-1 (ATX12V), hole positions read from the drawing; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "3a4e110b13330168bb873a2b6c4d34eb2a6c0d0ad33f36ccb0d56d2519063574",
             "units": "mm",
             "format": "step",
             "local_path": "atx_psu_rear.step",
@@ -3386,12 +3388,13 @@
               "thread_major": "6-32 UNC"
             },
             "tolerances_mm": {
-              "width": 0.5,
-              "height": 0.5,
-              "hole_position": 0.25,
+              "width": "150 REF in the guide",
+              "height": "86 REF in the guide",
+              "hole_position": 0.5,
+              "flange_thickness": "not in the guide; panel thickness of this gauge model only",
               "tap_drill_envelope": "nominal #6-32 UNC minor diameter"
             },
-            "frame_notes": "Rear mounting face slice z=0..3, XY centred on 150x86 mm face; IEC inlet, switch, and grill cutouts omitted.",
+            "frame_notes": "Rear mounting face slice z=0..3 seen from outside, XY centred on 150x86 mm face; IEC inlet, switch, and grill cutouts omitted.",
             "interfaces": {
               "atx_psu_rear.mount_6_32": {
                 "gauges": [
@@ -3400,53 +3403,7 @@
                     "frame": "donor_native_mm",
                     "origin_mm": [
                       -69.0,
-                      -37.0,
-                      0.0
-                    ],
-                    "axis": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "diameter_mm": 2.0,
-                    "length_mm": 2.0,
-                    "required_clearance_mm": 0.1,
-                    "insertion_direction": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "insertion_travel_mm": 2.0
-                  },
-                  {
-                    "kind": "hole",
-                    "frame": "donor_native_mm",
-                    "origin_mm": [
-                      69.0,
-                      -37.0,
-                      0.0
-                    ],
-                    "axis": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "diameter_mm": 2.0,
-                    "length_mm": 2.0,
-                    "required_clearance_mm": 0.1,
-                    "insertion_direction": [
-                      0,
-                      0,
-                      1
-                    ],
-                    "insertion_travel_mm": 2.0
-                  },
-                  {
-                    "kind": "hole",
-                    "frame": "donor_native_mm",
-                    "origin_mm": [
-                      69.0,
-                      27.0,
+                      -27.0,
                       0.0
                     ],
                     "axis": [
@@ -3486,6 +3443,52 @@
                       1
                     ],
                     "insertion_travel_mm": 2.0
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      69.0,
+                      37.0,
+                      0.0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2.0,
+                    "length_mm": 2.0,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2.0
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      45.0,
+                      -37.0,
+                      0.0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 2.0,
+                    "length_mm": 2.0,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 2.0
                   }
                 ],
                 "standard_mate": {
@@ -3494,7 +3497,7 @@
                   "required_clearance_mm": 0.1,
                   "insertion_travel_mm": 2.0
                 },
-                "notes": "4 x #6-32 UNC tapped rear ATX PSU mounting holes (asymmetric 4th hole at [-69, 37] vs [69, 27]); 2.0 mm placement pins only.",
+                "notes": "4 x #6-32 UNC tapped rear ATX PSU mounting holes, seen from outside: three on the 138 x 64 mm corners and the fourth 24 mm in from the lower corner; 2.0 mm placement pins only.",
                 "fastener": {
                   "kind": "tapped",
                   "thread": "6-32",
@@ -4464,9 +4467,9 @@
           },
           "servo_mg996r": {
             "source_type": "generated",
-            "source_url": "standard:TowerPro-MG996R-datasheet",
+            "source_url": "https://core-electronics.com.au/mg996r-metal-gear-servo-11-kg-cm.html",
             "licence": "MIT",
-            "attribution": "TowerPro MG996R standard servo datasheet; original HS parametric gauge model, no supplier CAD copied",
+            "attribution": "Case size from seller sheets (40.7 x 19.7 mm); flange and hole pattern are commonly quoted figures, unconfirmed; original HS parametric gauge model, no supplier CAD copied",
             "sha256": "d13f5cc822848e905a16604f7354f3606ae09de4c0dbb64e3397ced0f057fc6c",
             "units": "mm",
             "format": "step",
@@ -4481,11 +4484,12 @@
               "hole_diameter": 4.3
             },
             "tolerances_mm": {
-              "body_length": 0.4,
-              "body_width": 0.4,
-              "pitch_x": 0.4,
-              "pitch_y": 0.3,
-              "hole_diameter": 0.1
+              "body_length": "40.7 on seller sheets, 40 in the maker's manual",
+              "body_width": "19.7 on seller sheets, 19 in the maker's manual",
+              "flange_length": "no dimensioned drawing found; measure the servo in hand",
+              "pitch_x": "no dimensioned drawing found; measure the servo in hand",
+              "pitch_y": "no dimensioned drawing found; measure the servo in hand",
+              "hole_diameter": "no dimensioned drawing found; measure the servo in hand"
             },
             "frame_notes": "Flange sits at z=0..2.5, lower case extends z=-27..0; output spline, cable exit and rubber grommets omitted.",
             "interfaces": {
@@ -4590,7 +4594,7 @@
                   "required_clearance_mm": 0.1,
                   "insertion_travel_mm": 5.0
                 },
-                "notes": "4 x 4.3 mm standard-servo flange holes on 49.5 x 10.0 mm pattern; 3.5 mm clearance pins only."
+                "notes": "4 x 4.3 mm standard-servo flange holes on a 49.5 x 10.0 mm pattern, commonly quoted figures no dimensioned drawing confirmed; 3.5 mm clearance pins only."
               }
             }
           }
@@ -4600,33 +4604,33 @@
         "variants": {
           "motor550": {
             "source_type": "generated",
-            "source_url": "standard:Mabuchi-RS-550-outline",
+            "source_url": "https://mikrocontroller.net/attachment/641472/Mabuchi_Motors_Complete.pdf",
             "licence": "MIT",
-            "attribution": "Mabuchi RS-550 class brushed motor mechanical outline; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "b982468d9dff32114fc3b81b153d2b8bc266af85d0e6d84e0631ad5fd0e64b12",
+            "attribution": "Mabuchi RS-550PC/VC outline drawing in the Mabuchi catalogue; other 550-size motors differ; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "92875edf9c205883e851f57aa17644853be8f368eafb61ef4f65447d369b4a65",
             "units": "mm",
             "format": "step",
             "local_path": "motor550.step",
             "dimensions_mm": {
               "body_od": 35.8,
+              "body_od_over_flux_ring": 38.5,
               "body_length": 57.0,
               "mount_pcd": 25.0,
               "tap_drill_envelope": 2.5,
-              "tap_depth": 4.5,
+              "tap_depth": 4.0,
               "boss_diameter": 13.0,
-              "boss_height": 2.0,
+              "boss_height": 4.5,
               "shaft_diameter": 3.175,
-              "shaft_projection": 12.0
+              "shaft_projection": 13.2
             },
             "tolerances_mm": {
-              "body_od": 0.3,
+              "body_od": "35.8 maximum on the drawing",
+              "body_od_over_flux_ring": "38.5 maximum on the drawing; the model omits the ring",
               "body_length": 0.5,
               "mount_pcd": 0.2,
-              "shaft_diameter": [
-                -0.012,
-                0
-              ],
-              "tap_drill_envelope": "nominal conservative M3x0.5 tap drill; verify actual donor thread depth"
+              "shaft_diameter": "3.17 on the drawing; tolerance not given there",
+              "tap_depth": "usable screw length 4.0 maximum from the mounting surface",
+              "tap_drill_envelope": "nominal M3x0.5 tap drill"
             },
             "frame_notes": "XY mounting face z=0, motor can -Z, shaft +Z; flux ring, rear terminals, and cooling vents omitted.",
             "interfaces": {
@@ -4690,7 +4694,7 @@
                 "fastener": {
                   "kind": "tapped",
                   "thread": "M3",
-                  "evidence": "RS-550 standard motor front face: 2 x M3 tapped holes on 25 mm bolt circle"
+                  "evidence": "Mabuchi RS-550PC/VC outline drawing: ISO M3.0x0.5 tapped hole, 2 places, 25.0 apart, usable screw length 4.0 max"
                 }
               },
               "motor550.shaft_3p175mm": {
@@ -4701,7 +4705,7 @@
                     "origin_mm": [
                       0,
                       0,
-                      3.0
+                      5.0
                     ],
                     "axis": [
                       0,
@@ -4716,14 +4720,14 @@
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 12.0
+                    "insertion_travel_mm": 13.2
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 3.6,
                   "length_mm": 5.0,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 12.0
+                  "insertion_travel_mm": 13.2
                 },
                 "notes": "3.175 mm (1/8 in) motor shaft; 3.6 mm clearance bore only, not a press-fit pinion claim."
               }
@@ -4737,33 +4741,33 @@
         "variants": {
           "motor550": {
             "source_type": "generated",
-            "source_url": "standard:Mabuchi-RS-550-outline",
+            "source_url": "https://mikrocontroller.net/attachment/641472/Mabuchi_Motors_Complete.pdf",
             "licence": "MIT",
-            "attribution": "Mabuchi RS-550 class brushed motor mechanical outline; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "b982468d9dff32114fc3b81b153d2b8bc266af85d0e6d84e0631ad5fd0e64b12",
+            "attribution": "Mabuchi RS-550PC/VC outline drawing in the Mabuchi catalogue; other 550-size motors differ; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "92875edf9c205883e851f57aa17644853be8f368eafb61ef4f65447d369b4a65",
             "units": "mm",
             "format": "step",
             "local_path": "motor550.step",
             "dimensions_mm": {
               "body_od": 35.8,
+              "body_od_over_flux_ring": 38.5,
               "body_length": 57.0,
               "mount_pcd": 25.0,
               "tap_drill_envelope": 2.5,
-              "tap_depth": 4.5,
+              "tap_depth": 4.0,
               "boss_diameter": 13.0,
-              "boss_height": 2.0,
+              "boss_height": 4.5,
               "shaft_diameter": 3.175,
-              "shaft_projection": 12.0
+              "shaft_projection": 13.2
             },
             "tolerances_mm": {
-              "body_od": 0.3,
+              "body_od": "35.8 maximum on the drawing",
+              "body_od_over_flux_ring": "38.5 maximum on the drawing; the model omits the ring",
               "body_length": 0.5,
               "mount_pcd": 0.2,
-              "shaft_diameter": [
-                -0.012,
-                0
-              ],
-              "tap_drill_envelope": "nominal conservative M3x0.5 tap drill; verify actual donor thread depth"
+              "shaft_diameter": "3.17 on the drawing; tolerance not given there",
+              "tap_depth": "usable screw length 4.0 maximum from the mounting surface",
+              "tap_drill_envelope": "nominal M3x0.5 tap drill"
             },
             "frame_notes": "XY mounting face z=0, motor can -Z, shaft +Z; flux ring, rear terminals, and cooling vents omitted.",
             "interfaces": {
@@ -4827,7 +4831,7 @@
                 "fastener": {
                   "kind": "tapped",
                   "thread": "M3",
-                  "evidence": "RS-550 standard motor front face: 2 x M3 tapped holes on 25 mm bolt circle"
+                  "evidence": "Mabuchi RS-550PC/VC outline drawing: ISO M3.0x0.5 tapped hole, 2 places, 25.0 apart, usable screw length 4.0 max"
                 }
               },
               "motor550.shaft_3p175mm": {
@@ -4838,7 +4842,7 @@
                     "origin_mm": [
                       0,
                       0,
-                      3.0
+                      5.0
                     ],
                     "axis": [
                       0,
@@ -4853,14 +4857,14 @@
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 12.0
+                    "insertion_travel_mm": 13.2
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 3.6,
                   "length_mm": 5.0,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 12.0
+                  "insertion_travel_mm": 13.2
                 },
                 "notes": "3.175 mm (1/8 in) motor shaft; 3.6 mm clearance bore only, not a press-fit pinion claim."
               }
@@ -4874,33 +4878,33 @@
         "variants": {
           "motor550": {
             "source_type": "generated",
-            "source_url": "standard:Mabuchi-RS-550-outline",
+            "source_url": "https://mikrocontroller.net/attachment/641472/Mabuchi_Motors_Complete.pdf",
             "licence": "MIT",
-            "attribution": "Mabuchi RS-550 class brushed motor mechanical outline; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "b982468d9dff32114fc3b81b153d2b8bc266af85d0e6d84e0631ad5fd0e64b12",
+            "attribution": "Mabuchi RS-550PC/VC outline drawing in the Mabuchi catalogue; other 550-size motors differ; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "92875edf9c205883e851f57aa17644853be8f368eafb61ef4f65447d369b4a65",
             "units": "mm",
             "format": "step",
             "local_path": "motor550.step",
             "dimensions_mm": {
               "body_od": 35.8,
+              "body_od_over_flux_ring": 38.5,
               "body_length": 57.0,
               "mount_pcd": 25.0,
               "tap_drill_envelope": 2.5,
-              "tap_depth": 4.5,
+              "tap_depth": 4.0,
               "boss_diameter": 13.0,
-              "boss_height": 2.0,
+              "boss_height": 4.5,
               "shaft_diameter": 3.175,
-              "shaft_projection": 12.0
+              "shaft_projection": 13.2
             },
             "tolerances_mm": {
-              "body_od": 0.3,
+              "body_od": "35.8 maximum on the drawing",
+              "body_od_over_flux_ring": "38.5 maximum on the drawing; the model omits the ring",
               "body_length": 0.5,
               "mount_pcd": 0.2,
-              "shaft_diameter": [
-                -0.012,
-                0
-              ],
-              "tap_drill_envelope": "nominal conservative M3x0.5 tap drill; verify actual donor thread depth"
+              "shaft_diameter": "3.17 on the drawing; tolerance not given there",
+              "tap_depth": "usable screw length 4.0 maximum from the mounting surface",
+              "tap_drill_envelope": "nominal M3x0.5 tap drill"
             },
             "frame_notes": "XY mounting face z=0, motor can -Z, shaft +Z; flux ring, rear terminals, and cooling vents omitted.",
             "interfaces": {
@@ -4964,7 +4968,7 @@
                 "fastener": {
                   "kind": "tapped",
                   "thread": "M3",
-                  "evidence": "RS-550 standard motor front face: 2 x M3 tapped holes on 25 mm bolt circle"
+                  "evidence": "Mabuchi RS-550PC/VC outline drawing: ISO M3.0x0.5 tapped hole, 2 places, 25.0 apart, usable screw length 4.0 max"
                 }
               },
               "motor550.shaft_3p175mm": {
@@ -4975,7 +4979,7 @@
                     "origin_mm": [
                       0,
                       0,
-                      3.0
+                      5.0
                     ],
                     "axis": [
                       0,
@@ -4990,14 +4994,14 @@
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 12.0
+                    "insertion_travel_mm": 13.2
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 3.6,
                   "length_mm": 5.0,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 12.0
+                  "insertion_travel_mm": 13.2
                 },
                 "notes": "3.175 mm (1/8 in) motor shaft; 3.6 mm clearance bore only, not a press-fit pinion claim."
               }

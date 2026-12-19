@@ -215,22 +215,27 @@ def main():
     donors["office-copier-laser"] = {**donors.get("office-copier-laser", {}), "cooling_blower": copy.deepcopy(fans_rack)}
     donors["pc-power-supply"] = {**donors.get("pc-power-supply", {}), "cooling_fan_atx": copy.deepcopy(fans_std)}
 
-    # Intel ATX12V Power Supply Design Guide standard rear face (150 x 86 mm, asymmetric 4 x #6-32 UNC pattern).
+    # Intel desktop power supply design guide (document 336521 rev 2.1a), Figure 13-1, rear face seen from outside:
+    # 150 x 86 mm, four No. 6-32 UNC-2B holes. From the lower-left corner they sit at (6, 16), (6, 80), (144, 80) and
+    # (120, 6): 138.0 between the top pair, 64.0 between the left pair, 114.0 from the left pair to the lower hole,
+    # which is 6.0 above the bottom edge and 74.0 below the top pair. Here they are given from the face centre.
     atx_plate = box(150.0, 86.0, 3.0, 0)
-    atx_holes = [[-69.0, -37.0, 0.0], [69.0, -37.0, 0.0], [69.0, 27.0, 0.0], [-69.0, 37.0, 0.0]]
+    atx_holes = [[-69.0, -27.0, 0.0], [-69.0, 37.0, 0.0], [69.0, 37.0, 0.0], [45.0, -37.0, 0.0]]
     for o in atx_holes:
         atx_plate = atx_plate.cut(cylinder(2.8, 3.0, o))
     atx_rear = generate("atx_psu_rear", atx_plate,
-        "standard:Intel-ATX12V-PSU-rear-mount",
+        "https://cdrdv2-public.intel.com/336521/336521_Rev2p1a.pdf",
         dict(width=150.0, height=86.0, flange_thickness=3.0, tap_drill_envelope=2.8, thread_major="6-32 UNC"),
-        dict(width=0.5, height=0.5, hole_position=0.25, tap_drill_envelope="nominal #6-32 UNC minor diameter"),
+        dict(width="150 REF in the guide", height="86 REF in the guide", hole_position=0.5,
+             flange_thickness="not in the guide; panel thickness of this gauge model only",
+             tap_drill_envelope="nominal #6-32 UNC minor diameter"),
         {"atx_psu_rear.mount_6_32": interface(
             [gauge("hole", o, 2.0, 2.0, 0.1) for o in atx_holes],
-            "4 x #6-32 UNC tapped rear ATX PSU mounting holes (asymmetric 4th hole at [-69, 37] vs [69, 27]); 2.0 mm placement pins only.",
+            "4 x #6-32 UNC tapped rear ATX PSU mounting holes, seen from outside: three on the 138 x 64 mm corners and the fourth 24 mm in from the lower corner; 2.0 mm placement pins only.",
             fastener={"kind": "tapped", "thread": "6-32",
                       "evidence": "Intel ATX12V Power Supply Design Guide: 4 x #6-32 UNC tapped rear chassis mounting holes"})},
-        "Rear mounting face slice z=0..3, XY centred on 150x86 mm face; IEC inlet, switch, and grill cutouts omitted.",
-        "Intel ATX12V Power Supply Design Guide mechanical mounting pattern")
+        "Rear mounting face slice z=0..3 seen from outside, XY centred on 150x86 mm face; IEC inlet, switch, and grill cutouts omitted.",
+        "Intel desktop power supply design guide 336521 rev 2.1a, Figure 13-1 (ATX12V), hole positions read from the drawing")
     for atx_key in ("psu_atx_12v", "psu_atx_5v", "psu_atx_3v3"):
         donors["pc-power-supply"][atx_key] = dict(variants=dict(atx_psu_rear=copy.deepcopy(atx_rear)))
 
@@ -293,40 +298,48 @@ def main():
     for o in mg996r_holes:
         mg996r_body = mg996r_body.cut(cylinder(4.3, 2.5, o))
     servo_mg996r = generate("servo_mg996r", mg996r_body,
-        "standard:TowerPro-MG996R-datasheet",
+        "https://core-electronics.com.au/mg996r-metal-gear-servo-11-kg-cm.html",
         dict(body_length=40.7, body_width=19.7, flange_length=54.0, flange_thickness=2.5, pitch_x=49.5, pitch_y=10.0, hole_diameter=4.3),
-        dict(body_length=0.4, body_width=0.4, pitch_x=0.4, pitch_y=0.3, hole_diameter=0.1),
+        dict(body_length="40.7 on seller sheets, 40 in the maker's manual", body_width="19.7 on seller sheets, 19 in the maker's manual",
+             flange_length="no dimensioned drawing found; measure the servo in hand",
+             pitch_x="no dimensioned drawing found; measure the servo in hand",
+             pitch_y="no dimensioned drawing found; measure the servo in hand",
+             hole_diameter="no dimensioned drawing found; measure the servo in hand"),
         {"servo_mg996r.mount_holes": interface(
             [gauge("hole", o, 3.5, 2.0, 0.1, direction=[0, 0, -1], travel=5.0) for o in mg996r_holes],
-            "4 x 4.3 mm standard-servo flange holes on 49.5 x 10.0 mm pattern; 3.5 mm clearance pins only.")},
+            "4 x 4.3 mm standard-servo flange holes on a 49.5 x 10.0 mm pattern, commonly quoted figures no dimensioned drawing confirmed; 3.5 mm clearance pins only.")},
         "Flange sits at z=0..2.5, lower case extends z=-27..0; output spline, cable exit and rubber grommets omitted.",
-        "TowerPro MG996R standard servo datasheet")
+        "Case size from seller sheets (40.7 x 19.7 mm); flange and hole pattern are commonly quoted figures, unconfirmed")
     donors["rc-models-servos"] = {
         **donors.get("rc-models-servos", {}),
         "servo_actuators": dict(variants=dict(servo_sg90=servo_sg90, servo_mg996r=servo_mg996r)),
     }
 
-    # Mabuchi RS-550 brushed DC motor standard front face (35.8 mm OD, 2 x M3 on 25 mm PCD, 3.175 mm shaft).
-    m550_shape = cylinder(35.8, 57.0, (0, 0, -57.0)).fuse(cylinder(13.0, 2.0), cylinder(3.175, 12.0))
+    # Mabuchi RS-550PC/VC outline drawing (Mabuchi catalogue): can 35.8 max (38.5 max over the flux ring), body 57.0,
+    # 2 x M3x0.5 tapped holes 25.0 apart with a usable screw length of 4.0 max, boss 13.0 dia x 4.5, shaft 3.17 dia
+    # ending 13.2 from the mounting surface.
+    m550_shape = cylinder(35.8, 57.0, (0, 0, -57.0)).fuse(cylinder(13.0, 4.5), cylinder(3.175, 13.2))
     m550_holes = [[-12.5, 0.0, -3.0], [12.5, 0.0, -3.0]]
     for x, y, _ in m550_holes:
-        m550_shape = m550_shape.cut(cylinder(2.5, 4.5, (x, y, -4.5)))
+        m550_shape = m550_shape.cut(cylinder(2.5, 4.0, (x, y, -4.0)))
     motor550 = generate("motor550", m550_shape,
-        "standard:Mabuchi-RS-550-outline",
-        dict(body_od=35.8, body_length=57.0, mount_pcd=25.0, tap_drill_envelope=2.5, tap_depth=4.5,
-             boss_diameter=13.0, boss_height=2.0, shaft_diameter=3.175, shaft_projection=12.0),
-        dict(body_od=0.3, body_length=0.5, mount_pcd=0.2, shaft_diameter=[-0.012, 0],
-             tap_drill_envelope="nominal conservative M3x0.5 tap drill; verify actual donor thread depth"),
+        "https://mikrocontroller.net/attachment/641472/Mabuchi_Motors_Complete.pdf",
+        dict(body_od=35.8, body_od_over_flux_ring=38.5, body_length=57.0, mount_pcd=25.0, tap_drill_envelope=2.5, tap_depth=4.0,
+             boss_diameter=13.0, boss_height=4.5, shaft_diameter=3.175, shaft_projection=13.2),
+        dict(body_od="35.8 maximum on the drawing", body_od_over_flux_ring="38.5 maximum on the drawing; the model omits the ring",
+             body_length=0.5, mount_pcd=0.2, shaft_diameter="3.17 on the drawing; tolerance not given there",
+             tap_depth="usable screw length 4.0 maximum from the mounting surface",
+             tap_drill_envelope="nominal M3x0.5 tap drill"),
         {"motor550.face_mount_m3": interface(
             [gauge("hole", o, 2.0, 3.0, 0.1, direction=[0, 0, -1], travel=20.0) for o in m550_holes],
             "2 x M3 tapped front mounting holes on 25.0 mm PCD; 2.0 mm placement pins only.",
             25.0, fastener={"kind": "tapped", "thread": "M3",
-                            "evidence": "RS-550 standard motor front face: 2 x M3 tapped holes on 25 mm bolt circle"}),
+                            "evidence": "Mabuchi RS-550PC/VC outline drawing: ISO M3.0x0.5 tapped hole, 2 places, 25.0 apart, usable screw length 4.0 max"}),
          "motor550.shaft_3p175mm": interface(
-            [gauge("shaft", [0, 0, 3.0], 3.6, 5.0, 0.1, travel=12.0)],
+            [gauge("shaft", [0, 0, 5.0], 3.6, 5.0, 0.1, travel=13.2)],
             "3.175 mm (1/8 in) motor shaft; 3.6 mm clearance bore only, not a press-fit pinion claim.")},
         "XY mounting face z=0, motor can -Z, shaft +Z; flux ring, rear terminals, and cooling vents omitted.",
-        "Mabuchi RS-550 class brushed motor mechanical outline")
+        "Mabuchi RS-550PC/VC outline drawing in the Mabuchi catalogue; other 550-size motors differ")
     donors["cordless-drill-dead-battery"] = {
         **donors.get("cordless-drill-dead-battery", {}),
         "brushed_gearmotor_tool": dict(variants=dict(motor550=copy.deepcopy(motor550))),
