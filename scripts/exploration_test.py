@@ -126,12 +126,33 @@ def _splicer_cadquery_note() -> str:
     return f"3D-Splicer python {python} cannot import cadquery: {lines[-1] if lines else 'no message'}"
 
 
+# Scenarios that ask for a production release HS does not grant yet, each with the words of every blocker that must
+# be holding it. The scenario files keep asking for the release: in the runner a scenario is claimable when nothing
+# it expects is missed, so lowering what one expects would make it claimable with no new evidence. Here the harness
+# checks instead that the hold is the known one. A scenario that turns claimable fails this harness until it is taken
+# off the list, by someone who has looked at the evidence that cleared it.
+HELD_SCENARIOS = {
+    # no validated load case for the enclosure and pan-tilt parts, so the mechanical release stays open
+    "rover_project": ("Mechanical subsystem release is not closed",),
+    # its controller board (examples/main_ctrl_esp32_servo.kicad_pcb) fails KiCad DRC, and the same mechanical hold
+    "closed_pan_tilt_mechatronics_project": ("fails KiCad DRC", "Mechanical subsystem release is not closed"),
+}
+
+
 def _scenario_passes(scenario_path: Path, result_path: Path, proc: subprocess.CompletedProcess[str]) -> tuple[bool, str]:
     if not result_path.is_file():
         return False, proc.stderr.strip()[-200:] or "missing SCENARIO_RESULT.json"
     body = json.loads(result_path.read_text(encoding="utf-8"))
     compile_ok = bool(body.get("compile_ok"))
     claimable = bool((body.get("project_authority") or {}).get("claimable"))
+    held_by = HELD_SCENARIOS.get(scenario_path.stem)
+    if held_by:
+        blockers = [str(b) for b in (body.get("project_authority") or {}).get("blockers") or []]
+        if claimable:
+            return False, (f"compile_ok={compile_ok} claimable=True: this scenario is listed as held by "
+                           f"{' and '.join(repr(w) for w in held_by)}; check what cleared it, then take it off HELD_SCENARIOS")
+        if compile_ok and all(any(words in b for b in blockers) for words in held_by):
+            return True, f"held as expected: compile_ok=True claimable=False, blocked by {' and '.join(repr(w) for w in held_by)}"
     negative = "bad_speed" in scenario_path.stem or "bad" in scenario_path.stem
     if negative:
         ok = compile_ok and not claimable
