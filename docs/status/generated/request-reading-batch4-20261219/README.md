@@ -55,7 +55,11 @@ prices.
 
 - **"Runs 5 hours a day on mains" read as a battery life** by the patterns (five requests). Tighter, fails closed.
   The second reader says nothing about runtime there, so the row is not a disagreement and no tie-break is asked.
-- **"NT$9k" read as NT$9** by the patterns (two requests). The reader accepts "k" since batch 3; the patterns do not.
+  Three of the five are on a battery, solar kit or car socket, where reading "3 hours a day" as how long the battery
+  must last is a fair reading and the key's "not a limit" is mine to dispute; left as it is.
+- **"NT$9k" read as NT$9** by the patterns (two requests). The reader accepted "k" since batch 3; the patterns did
+  not. Fixed after this batch was scored (a fit, not a measurement): the last row of the first table becomes 3 of 12
+  jobs, 73 right, 10 tighter, 1 missing, and the aquarium and sesame rows above are no longer disagreements.
 - **Keys I would dispute**, not counted differently above: rice-bran oil (fuse 10 A at 12 V is 120 W, the key takes
   the 160 W "peak surge"; HS enforces 120 and is marked tighter), dragonfruit ("nominal 65 W" keyed as the cap), sago
   ("normal draw 22 W" keyed as the cap), aquarium ("the inverter peaks at 250 W" keyed as the cap).

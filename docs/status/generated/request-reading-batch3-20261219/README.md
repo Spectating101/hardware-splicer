@@ -75,3 +75,6 @@ wrongly loosened row across it. Batches 1 and 2 have no row where the readers di
 
 Rerun from the repository root with `PYTHONPATH=src`: `python docs/status/generated/request-reading-batch3-20261219/score_enforced_limits.py`
 followed by the paths of `requests.json`, `second_reader_sonnet.json` and `third_reader_haiku.json` in this folder.
+
+After batch 4 the patterns also read "NT$8.5k" as 8500 (they had read 8.5). On this batch that moves one limit from
+tighter to right in every row of the tables above: 62, 66 and 66 right of 70.
