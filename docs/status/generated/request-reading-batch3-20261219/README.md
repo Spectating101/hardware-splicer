@@ -42,25 +42,36 @@ reader's value is in the last column: limits silently not enforced fell from 5 t
 
 ## Third reader as tie-break (added later on 19 Dec)
 
-Where the patterns and the second reader both read a limit and differ, a third reader is asked. A figure that two of
-the three give, each from words that are in the request, replaces the patterns' figure; the brief lists it first with
-both quotes. If the third reader gives the patterns' figure the row closes with nothing changed; if it gives neither,
-the row stays open. The supply rail is never taken from a reader.
+Where the patterns and the second reader both read a limit and differ, a third reader is asked.
+
+- Two of the three give the same figure, each from words that are in the request, and it is the harder ask: it replaces
+  the patterns' figure, and the brief says so with both quotes.
+- Two of the three give a figure looser than the patterns': nothing enforced changes. The brief puts the row first,
+  with both quotes, for a person to confirm.
+- The third reader gives the patterns' figure: the row closes unchanged. It gives neither: the row stays open.
+- The supply rail is never taken from a reader.
 
 Two rows in this batch qualified. The third disagreement above, "NT$8.5k", did not: in the recorded reading that fact
-was dropped before HS accepted "k" as thousands, so the patterns' NT$8.5 has no second figure beside it and stays open. The third
-reader was Claude Haiku through `claude -p` on the subscription (notional US$0.023 for both), not Neon, because Neon
-wrote these requests. `third_reader_haiku.json` is its reading, unmodified.
+was dropped before HS accepted "k" as thousands, so the patterns' NT$8.5 has no second figure beside it and stays open.
+The third reader was Claude Haiku through `claude -p` on the subscription (notional US$0.023 for both), not Neon,
+because Neon wrote these requests. `third_reader_haiku.json` is its reading, unmodified.
 
 | | Jobs with every limit right | Right | Tighter | Looser or missing |
 |---|---|---|---|---|
 | With the second reader | 6 of 10 | 65 of 70 | 4 | 1 |
-| With the second reader and the tie-break | 7 of 10 | 67 of 70 | 2 | 1 |
+| With the tie-break as shipped (a majority may only tighten) | 6 of 10 | 65 of 70 | 4 | 1 |
+| Not shipped: a majority may also loosen | 7 of 10 | 67 of 70 | 2 | 1 |
 
-Both rows went to the key's value: the cart's 39 C in place of the rinse water's 45 C, and 1100 W (10 A at 110 V) in
-place of 50 W. Both changes loosen what the job enforced, on the agreement of two model readers against the patterns.
-That is the direction that needs watching, and two rows is not a measurement of how often the two models are wrong
-together. Batches 1 and 2 have no row where the readers differ, so they add nothing here. Haiku and Sonnet are the
-same maker's models; a reader from another maker would be a more independent third.
+On both rows the two model readers gave the key's value (the cart's 39 C in place of the rinse water's 45 C; 1100 W,
+10 A at 110 V, in place of 50 W), and both are looser than what the patterns read. Letting the majority loosen would
+have scored the last row. It is not shipped: two rows do not measure how often two models are wrong together, Haiku
+and Sonnet are the same maker's models, and a wrongly loosened limit lets a design pass that should not, where a
+wrongly kept one only fails a job with the field named. Neon reviewed the first version and argued for exactly this
+split. So the tie-break changes what the person is shown first, not what is enforced, on this batch.
 
-Rerun from the repository root with `PYTHONPATH=src`: `python docs/status/generated/request-reading-batch3-20261219/score_enforced_limits.py` followed by the paths of `requests.json`, `second_reader_sonnet.json` and `third_reader_haiku.json` in this folder.
+What would justify loosening on a majority: a batch written to provoke disagreement (a limit beside a distractor
+figure, peaks beside caps, a shipping weight beside a carried weight), readers from two different makers, and no
+wrongly loosened row across it. Batches 1 and 2 have no row where the readers differ.
+
+Rerun from the repository root with `PYTHONPATH=src`: `python docs/status/generated/request-reading-batch3-20261219/score_enforced_limits.py`
+followed by the paths of `requests.json`, `second_reader_sonnet.json` and `third_reader_haiku.json` in this folder.
