@@ -246,8 +246,31 @@ def _supply(net: str) -> float | None:
     return v if v == 0 or _WHOLE_RAIL.match(net.split("/")[-1]) else None
 
 
-EXCEEDED = ("capacitor_voltage_exceeded", "resistor_power_exceeded", "inductor_current_below_regulator",
-            "supply_voltage_above_rated", "diode_reverse_voltage_exceeded", "transistor_voltage_exceeded")
+EXCEEDED = ("capacitor_voltage_exceeded", "capacitor_reverse_polarized", "resistor_power_exceeded",
+            "inductor_current_below_regulator", "supply_voltage_above_rated",
+            "diode_reverse_voltage_exceeded", "transistor_voltage_exceeded")
+
+_POLARIZED_CAP_SYM = re.compile(
+    r"(?:^|[:_\s])(?:C_Polarized\w*|CP\d?_Small|CP\d?(?:_US)?|C_Electrolytic\w*|C_Tantalum\w*)(?:$|[:_\s])",
+    re.I,
+)
+_POLARIZED_CAP_FP = re.compile(r"(?:^|[:_])(?:CP_|C_Tantalum|C_Radial|C_Axial|Tantalum|Electrolytic)", re.I)
+
+
+def _polarized_cap_pins(comp: dict[str, Any], wired: dict[str, str]) -> tuple[str, str] | None:
+    """Return ``(pos_pin, neg_pin)`` for a clearly polarized 2-pin capacitor, else ``None``."""
+    pins = comp.get("pins") or []
+    sym_text = f"{comp.get('lib', '')}:{comp.get('part', '')} {comp.get('description', '')}"
+    fp_text = str(comp.get("footprint") or (comp.get("fields") or {}).get("Footprint") or "")
+    by_name = {str(p.get("name", "")).strip().upper(): str(p.get("num", "")) for p in pins}
+    pos = by_name.get("+") or by_name.get("POS") or by_name.get("ANODE")
+    neg = by_name.get("-") or by_name.get("NEG") or by_name.get("CATHODE")
+    if pos and neg and pos in wired and neg in wired:
+        return pos, neg
+    if (_POLARIZED_CAP_SYM.search(sym_text) or _POLARIZED_CAP_FP.search(fp_text)) and {"1", "2"} <= set(wired):
+        # Standard KiCad polarized capacitor symbols (Device:C_Polarized, CP, CP1) assign pin 1 = '+', pin 2 = '-'.
+        return "1", "2"
+    return None
 _NAMED_PART_REF = re.compile(r"(?:U|IC|Q|D|L)\d+")
 _PART_NUMBER_FIELDS = re.compile(r"^(mpn|mfr[ ._#-]*(part|p/?n|no)\w*|manf#|part[ _-]*(number|no)|manufacturer[ _]*part\w*)[ .:#]*$", re.I)
 _DIODE_REF = re.compile(r"D\d+")
@@ -458,16 +481,37 @@ def check(model: dict[str, Any], records: dict[str, dict[str, Any]] | None = Non
         v1, v2 = _supply(n1), _supply(n2)
         if v1 is None or v2 is None:
             continue
-        # Only a part from a rail to ground has a known voltage across it. Between two rails the difference of their
-        # nominal names says nothing: a 10 mOhm shunt from +VUSB to +5V3 carries millivolts, not the 0.3 V the names imply.
-        if min(v1, v2) != 0:
+        conns = [{"ref": ref, "pin": p1, "net": n1}, {"ref": ref, "pin": p2, "net": n2}]
+        val = comp.get("value", "")
+        rec = records.get(ref) if records else None
+        # Polarized capacitors whose '+' terminal sits below their '-' terminal across known rails (including negative
+        # rails such as GND / -12V, or bipolar +12V / -12V) are reverse-biased regardless of voltage rating.
+        if _CAP_REF.fullmatch(ref):
+            pol = _polarized_cap_pins(comp, wired)
+            if pol is not None:
+                p_pos, p_neg = pol
+                n_pos, n_neg = wired[p_pos], wired[p_neg]
+                v_pos, v_neg = _supply(n_pos), _supply(n_neg)
+                if (v_pos is not None and v_neg is not None and (v_neg - v_pos) >= 1.0
+                        and (v_pos == 0 or v_neg == 0 or (v_pos < 0 < v_neg))):
+                    findings.append({
+                        "rule": "capacitor_reverse_polarized", "severity": "warning", "confidence": "high",
+                        "title": f"{ref} ({val}) is reverse-polarized: + pin {p_pos} on {n_pos} ({v_pos:g} V), - pin {p_neg} on {n_neg} ({v_neg:g} V)",
+                        "message": f"{ref} ({val}) is a polarized capacitor with its positive terminal (pin {p_pos}) on {n_pos} ({v_pos:g} V) "
+                                   f"and its negative terminal (pin {p_neg}) on {n_neg} ({v_neg:g} V), reverse-biasing it by {v_neg - v_pos:g} V.",
+                        "why": "Reverse-biasing an electrolytic or tantalum capacitor causes high leakage, overheating, shorting, or venting.",
+                        "fix": "Flip the capacitor so its positive terminal connects to the higher-voltage rail (e.g. GND on a negative rail).",
+                        "components": [ref],
+                        "connections": [{"ref": ref, "pin": p_pos, "net": n_pos}, {"ref": ref, "pin": p_neg, "net": n_neg}],
+                        "basis": "rule check: polarized capacitor symbol/footprint polarity and rail voltages from net names",
+                    })
+        # Only a part from a rail (positive or negative) to ground has a known voltage across it for rating math.
+        # Between two non-zero rails the difference of nominal names says nothing (e.g. a shunt from +VUSB to +5V3).
+        if v1 != 0 and v2 != 0:
             continue
         dv = abs(v1 - v2)
         if dv <= 0:
             continue
-        conns = [{"ref": ref, "pin": p1, "net": n1}, {"ref": ref, "pin": p2, "net": n2}]
-        val = comp.get("value", "")
-        rec = records.get(ref) if records else None
 
         if _DIODE_REF.fullmatch(ref):
             rated_v = _largest(_record_params(rec), _DIODE_PARAMS)

@@ -1,0 +1,132 @@
+{
+ "no_low_water_protection": {
+  "seconds": 263,
+  "failures": [
+   "controller.sketch (supply_cut_and_leak): heater still on at 226.1 s, more than 3 s after the tub fell to 50% at 222.2 s",
+   "controller.sketch (supply_cut_and_leak): no alarm after the tub ran low"
+  ],
+  "program": {
+   "steady_hold": "pass {'water_c': [47.0, 48.2], 'level_pct': [75.6, 78.0], 'mean_w': 857.7, 'peak_1s_w': 1024.0}",
+   "cold_top_up": "pass {'water_c': [47.0, 48.2], 'level_pct': [75.3, 78.0], 'mean_w': 946.1, 'peak_1s_w': 1024.0}",
+   "supply_cut_and_leak": "FAIL {'water_c': [47.0, 49.3], 'level_pct': [15.5, 78.0], 'mean_w': 468.0, 'peak_1s_w': 1024.0}",
+   "probe_drop_out": "pass {'water_c': [44.5, 48.2], 'level_pct': [75.0, 78.0], 'mean_w': 360.6, 'peak_1s_w': 1024.0}",
+   "probe_glitch": "pass {'water_c': [47.0, 48.2], 'level_pct': [75.5, 78.0], 'mean_w': 849.9, 'peak_1s_w': 1024.0}",
+   "drain_stall": "pass {'water_c': [47.0, 48.2], 'level_pct': [75.6, 88.0], 'mean_w': 629.6, 'peak_1s_w': 1024.0}",
+   "heater_fails_open": "pass {'water_c': [44.0, 48.2], 'level_pct': [75.0, 78.0], 'mean_w': 361.3, 'peak_1s_w': 1024.0}"
+  },
+  "measures": {
+   "steady_hold": {
+    "n": 7201,
+    "t_min": 46.99797051121597,
+    "t_max": 48.196615645403604,
+    "t_end": 47.9990318404826,
+    "lvl_min": 75.60000000036618,
+    "lvl_max": 78.0,
+    "lvl_end": 75.60000000036618,
+    "heater_on_share": 0.8471045688098875,
+    "fill_on_share": 0.9648659908346063,
+    "alarm_on_share": 0.0,
+    "mean_wall_w": 857.6962644077212,
+    "toggles": 348,
+    "partial": 156,
+    "fails": 0
+   },
+   "cold_top_up": {
+    "n": 7201,
+    "t_min": 46.99797051121597,
+    "t_max": 48.196615645403604,
+    "t_end": 47.645997633954025,
+    "lvl_min": 75.33556964911425,
+    "lvl_max": 78.0,
+    "lvl_end": 75.5392495586883,
+    "heater_on_share": 0.9287598944591029,
+    "fill_on_share": 0.8879322316344952,
+    "alarm_on_share": 0.0,
+    "mean_wall_w": 946.077405915845,
+    "toggles": 153,
+    "partial": 65,
+    "fails": 0
+   },
+   "supply_cut_and_leak": {
+    "n": 7201,
+    "t_min": 46.99797051121597,
+    "t_max": 49.25052249672574,
+    "t_end": 48.85946350854682,
+    "lvl_min": 15.54702695019239,
+    "lvl_max": 78.0,
+    "lvl_end": 15.54702695019239,
+    "heater_on_share": 0.4496597694764616,
+    "fill_on_share": 0.9648659908346063,
+    "alarm_on_share": 0.0,
+    "mean_wall_w": 468.0338008609915,
+    "toggles": 348,
+    "partial": 80,
+    "fails": 2
+   },
+   "probe_drop_out": {
+    "n": 7201,
+    "t_min": 44.524399106545786,
+    "t_max": 48.196615645403604,
+    "t_end": 44.524399106545786,
+    "lvl_min": 75.00000137980332,
+    "lvl_max": 78.0,
+    "lvl_end": 75.00000137980332,
+    "heater_on_share": 0.3543952228857103,
+    "fill_on_share": 0.3816136647687821,
+    "alarm_on_share": 0.5735314539647272,
+    "mean_wall_w": 360.5851270656853,
+    "toggles": 138,
+    "partial": 62,
+    "fails": 0
+   },
+   "probe_glitch": {
+    "n": 7201,
+    "t_min": 46.99797051121597,
+    "t_max": 48.196615645403604,
+    "t_end": 47.999590730873976,
+    "lvl_min": 75.46867005071964,
+    "lvl_max": 78.0,
+    "lvl_end": 75.59999961335457,
+    "heater_on_share": 0.8384946535203444,
+    "fill_on_share": 0.9537564227190668,
+    "alarm_on_share": 0.0,
+    "mean_wall_w": 849.9005554784059,
+    "toggles": 346,
+    "partial": 136,
+    "fails": 0
+   },
+   "drain_stall": {
+    "n": 12001,
+    "t_min": 46.99797051121597,
+    "t_max": 48.196615645403604,
+    "t_end": 47.99168594397903,
+    "lvl_min": 75.64157889750163,
+    "lvl_max": 88.02861593456579,
+    "lvl_end": 88.02861593456579,
+    "heater_on_share": 0.626364469627531,
+    "fill_on_share": 0.6362803099741688,
+    "alarm_on_share": 0.34263811349054246,
+    "mean_wall_w": 629.611899008416,
+    "toggles": 588,
+    "partial": 231,
+    "fails": 0
+   },
+   "heater_fails_open": {
+    "n": 7201,
+    "t_min": 44.03224221829076,
+    "t_max": 48.196615645403604,
+    "t_end": 44.03224221829076,
+    "lvl_min": 75.00000296956325,
+    "lvl_max": 78.0,
+    "lvl_end": 75.00000296956325,
+    "heater_on_share": 0.5121510901263714,
+    "fill_on_share": 0.4160533259269546,
+    "alarm_on_share": 0.42383002360783223,
+    "mean_wall_w": 361.3391056797667,
+    "toggles": 146,
+    "partial": 66,
+    "fails": 0
+   }
+  }
+ }
+}

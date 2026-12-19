@@ -26,7 +26,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from hardware_splicer import firmware_sim
+from hardware_splicer import firmware_sim, plant_models
 
 AMBIENT_C = 38.0
 SETPOINT_C = 48.0
@@ -236,22 +236,25 @@ def hardware(mj: dict, bom: list) -> tuple[dict | None, list[str], dict]:
 
 
 class SoakBath:
+    """The tub, on HS's plant library: a thermal mass and a tank. What is this job's own stays here: the scenario's
+    faults, the wiring of the client's sensors to the controller's pins, and the wall draw."""
+
     def __init__(self, hw: dict, sc: dict, full_scale_v: float):
         self.hw, self.sc, self.full = hw, sc, full_scale_v
         self.t = 0.0
-        self.temp = self.probe = float(sc["t0"])
-        self.level = float(sc["level0"])
-        self.cap = hw["cap_j_per_k"] / FAST
-        self.h_prev, self.toggles, self.partial = False, 0, 0
+        self.thermal = plant_models.ThermalMass(
+            heat_capacity_j_per_k=hw["cap_j_per_k"], ambient_c=AMBIENT_C, ua_w_per_k=UA_W_PER_K,
+            evap_w_per_k2=EVAP_W_PER_K2, heater_watts=hw["heater_w"], temp_c=float(sc["t0"]),
+            probe_tau_s=hw["tau_s"], time_scale=FAST, on_threshold=ON)
+        self.tank = plant_models.LiquidTank(
+            capacity_l=hw["volume_l"], level_pct=float(sc["level0"]), fill_lpm=hw["fill_lpm"],
+            drain_lpm=hw["drain_lpm"], drain_mode={"drain_valve": "valve"}.get(hw["drain_mode"], hw["drain_mode"]),
+            on_threshold=ON,
+            **({"overflow_lip_pct": hw["overflow_pct"]} if hw["drain_mode"] == "overflow" else {}))
         self.log: list[tuple] = []
 
-    def _drain_lpm(self, t: float, cmd: float) -> float:
-        if self.sc.get("drain_stall_at") is not None and t >= self.sc["drain_stall_at"]:
-            return 0.0
-        hw = self.hw
-        if hw["drain_mode"] == "overflow":  # a standpipe: flow rises with head above its lip
-            return min(hw["drain_lpm"], max(0.0, self.level - hw["overflow_pct"]) / 3.0 * hw["drain_lpm"])
-        return hw["drain_lpm"] if cmd > ON else 0.0
+    toggles = property(lambda self: self.thermal.heater_toggles)
+    partial = property(lambda self: self.thermal.partial_duty_steps)
 
     def step(self, t: float, outs: dict) -> dict:
         dt, self.t = max(0.0, t - self.t), t
@@ -260,46 +263,29 @@ class SoakBath:
         fill_cmd = min(1.0, max(0.0, outs.get("fill_valve", 0.0)))
         alarm = min(1.0, max(0.0, outs.get("alarm", 0.0)))
         drain_cmd = min(1.0, max(0.0, outs.get("drain", 0.0)))
-        on = h > ON
-        if on != self.h_prev:
-            self.toggles, self.h_prev = self.toggles + 1, on
-        if ON < h < 0.95:
-            self.partial += 1
-        failed_open = sc.get("heater_open_at") is not None and t >= sc["heater_open_at"]
-        heat_w = 0.0 if failed_open else hw["heater_w"] * h
-        elec_w = heat_w   # an open element draws nothing; a dry one draws full power but warms little water
-        supply = not (sc.get("supply_cut_at") is not None and t >= sc["supply_cut_at"])
-        q_in = hw["fill_lpm"] if fill_cmd > ON and supply else 0.0
-        q_out = self._drain_lpm(t, drain_cmd) + (0.0 if supply else LEAK_PCT_PER_MIN / 100.0 * hw["volume_l"])
-        if self.level <= 0.0:
-            q_out = 0.0
-        self.level = max(0.0, min(100.0, self.level + (q_in - q_out) / 60.0 * dt / hw["volume_l"] * 100.0))
-        inlet = INLET_COLD_C if sc.get("cold_at") is not None and t >= sc["cold_at"] else INLET_C
-        rise = self.temp - AMBIENT_C
-        loss = UA_W_PER_K * rise + EVAP_W_PER_K2 * max(0.0, rise) * rise
-        makeup = q_in / 60.0 * WATER_J_PER_LK * (inlet - self.temp)
-        if self.level < 10.0:  # an element out of the water heats almost nothing it should
-            heat_w *= 0.2
-        self.temp += (heat_w + makeup - loss) / self.cap * dt
-        self.probe += (self.temp - self.probe) * min(1.0, dt / hw["tau_s"])
-        reading = self.probe
-        if sc.get("probe_zero_from") is not None and t >= sc["probe_zero_from"]:
-            reading = 0.0
+        after = lambda key: sc.get(key) is not None and t >= sc[key]  # noqa: E731
+        supply = not after("supply_cut_at")
+        tank = self.tank.step(dt, fill_cmd, drain_cmd, supply_available=supply, drain_stalled=after("drain_stall_at"),
+                              leak_lpm=0.0 if supply else LEAK_PCT_PER_MIN / 100.0 * hw["volume_l"])
+        level, q_in = tank["level_pct"], tank["q_in_lpm"]
+        thermal = self.thermal.step(
+            dt, h, inflow_lpm=q_in, inflow_temp_c=INLET_COLD_C if after("cold_at") else INLET_C,
+            heater_failed_open=after("heater_open_at"),
+            heat_transfer=0.2 if level < 10.0 else 1.0)  # an element out of the water heats almost nothing it should
+        reading = thermal["probe_c"]
         g = sc.get("probe_glitch")
-        if g and g[0] <= t < g[1]:
+        if after("probe_zero_from") or (g and g[0] <= t < g[1]):
             reading = 0.0
         analog = {"temp": hw["v0"] + (hw["v100"] - hw["v0"]) * max(0.0, min(100.0, reading)) / 100.0}
         digital = {}
         for s in hw["sensors"]:
             if s["kind"] == "analog":
-                analog[s["pin_key"]] = s["volts_empty"] + (s["volts_full"] - s["volts_empty"]) * self.level / 100.0
-            elif s["kind"] == "low_switch":
-                digital[s["pin_key"]] = int(self.level <= s["trip_pct"])
+                analog[s["pin_key"]] = s["volts_empty"] + (s["volts_full"] - s["volts_empty"]) * level / 100.0
             else:
-                digital[s["pin_key"]] = int(self.level >= s["trip_pct"])
+                digital[s["pin_key"]] = int(self.tank.switch_state(s["trip_pct"], active_when_below=s["kind"] == "low_switch"))
         drain_draw = hw["drain_w"] if hw["drain_mode"] != "overflow" and drain_cmd > ON else 0.0
-        wall = elec_w + (hw["fill_w"] if fill_cmd > ON else 0.0) + drain_draw + CONTROLLER_W
-        self.log.append((t, self.temp, self.level, h, fill_cmd, alarm, wall, q_in))
+        wall = thermal["electrical_w"] + (hw["fill_w"] if fill_cmd > ON else 0.0) + drain_draw + CONTROLLER_W
+        self.log.append((t, thermal["temp_c"], level, h, fill_cmd, alarm, wall, q_in))
         return {"analog": analog, "digital": digital}
 
 

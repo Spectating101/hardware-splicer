@@ -42,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--model", default="sonnet")
     ap.add_argument("--all", action="store_true", help="also settle findings the board check moved to schematic only")
+    ap.add_argument("--facts-index", type=Path, help="optional part_facts_index JSON to persist verified manufacturer quotes")
     a = ap.parse_args(argv)
 
     work = []
@@ -61,10 +62,20 @@ def main(argv: list[str] | None = None) -> int:
         name, finding, model, check, meta = item
         settled = fe.settle(finding, model=model, board_check=check, repo=meta.get("repo"), ref=meta.get("ref"),
                             model_name=a.model)
-        return {"board": name, "standing": finding.get("standing"), **settled}
+        return {"board": name, "standing": finding.get("standing"), "components": finding.get("components") or [], **settled}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
         rows = list(pool.map(one, work))
+
+    if a.facts_index:
+        from . import part_facts_index as pfi
+
+        idx = pfi.load_index(a.facts_index)
+        models_by_board = {name: model for name, _finding, model, _check, _meta in work}
+        for row in rows:
+            m = models_by_board.get(row["board"]) or {}
+            pfi.ingest_settled_review(idx, [row], components=m.get("components"))
+        pfi.save_index(idx, a.facts_index)
 
     result = {"schema": "hardware_splicer.settled_findings.v1", "boards": str(a.boards.name), "findings": rows,
               "verdicts": {v: sum(r["verdict"] == v for r in rows) for v in fe.FINAL_VERDICTS}}
