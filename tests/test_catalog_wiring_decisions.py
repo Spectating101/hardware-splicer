@@ -166,9 +166,30 @@ def test_added_connector_and_resistor_footprints_match_the_real_parts() -> None:
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node required")
-def test_plotter_reports_its_real_kicad_drc_errors_and_is_not_build_ready(tmp_path: Path) -> None:
-    # With the true 2x8 footprint the engine's router leaves kicad-cli clearance errors (parallel
-    # via lanes 0.64 mm apart). The build must say so rather than pass on a false footprint.
+@pytest.mark.skipif(not shutil.which("node"), reason="node required")
+def test_plotter_is_kicad_clean_on_its_true_2x8_footprint(tmp_path: Path) -> None:
+    # The true 2x8 A4988 carrier has eight routed pads on a side. The router used to pack their via lanes 0.64 mm
+    # apart in the stock module gap and kicad-cli reported 14 clearance errors, which this build stated. The router
+    # now widens the gap for such a side (tests/test_escape_lane_pitch.py); the footprint is unchanged.
+    pads = _pads("a4988-stepper")
+    assert len(pads) == 16 and len({round(p["x"], 3) for p in pads}) == 2, "the real carrier: two rows of eight"
+    result, netlist, pcb = _compile("plotter_motion_stage", tmp_path)
+    quality = result.design_quality
+    assert quality.get("drc_pass") is True  # the engine's own DRC
+    report = json.loads((tmp_path / "build_compilation" / "KICAD_DRC.json").read_text(encoding="utf-8"))
+    assert [v for v in report["violations"] if v["severity"] == "error"] == [], "kicad-cli's own report, read here"
+    assert report.get("unconnected_items") in ([], None)
+    assert quality.get("kicad_drc_pass") is True and quality.get("kicad_drc_errors") == 0
+    assert netlist_pcb_parity(netlist, pcb)["pass"] is True
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node required")
+def test_a_board_whose_lanes_really_collide_reports_kicad_errors_and_is_not_build_ready(tmp_path: Path, monkeypatch) -> None:
+    # The same board laid out the old way, lanes 0.64 mm apart: the build must still say so. This is the guard that
+    # a clean report comes from kicad-cli finding nothing, not from the build no longer looking.
+    from hardware_splicer.pcb import build_to_geometry
+
+    monkeypatch.setattr(build_to_geometry, "WIDEN_CROWDED_LANES", False)
     result, netlist, pcb = _compile("plotter_motion_stage", tmp_path)
     quality = result.design_quality
     assert quality.get("drc_pass") is True  # the engine's own DRC
@@ -177,7 +198,6 @@ def test_plotter_reports_its_real_kicad_drc_errors_and_is_not_build_ready(tmp_pa
     assert quality.get("build_ready") is False
     report = json.loads((tmp_path / "build_compilation" / "KICAD_DRC.json").read_text(encoding="utf-8"))
     assert {v["type"] for v in report["violations"] if v["severity"] == "error"} == {"clearance"}
-    # Connectivity itself is intact: the board still matches the netlist.
     assert netlist_pcb_parity(netlist, pcb)["pass"] is True
 
 

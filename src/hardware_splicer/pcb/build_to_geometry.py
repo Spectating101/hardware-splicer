@@ -33,6 +33,7 @@ MODULE_MARGIN_Y = 4
 MODULE_GAP = 14
 BOARD_MARGIN = 3
 COLS = sys.maxsize  # single row; see TS comment
+WIDEN_CROWDED_LANES = True  # tests turn this off to rebuild a board whose lanes really collide
 
 # ---------------------------------------------------------------------------
 # Internal types (plain dicts; type aliases for readability)
@@ -124,7 +125,7 @@ def _union_find(
 # Public entry point
 # ---------------------------------------------------------------------------
 
-def build_graph_to_geometry(graph: dict) -> dict:
+def build_graph_to_geometry(graph: dict, *, _lane_gap_extra_mm: float = 0.0) -> dict:
     """Convert a BuildGraph dict into a PcbGeometry dict.
 
     graph = {
@@ -137,7 +138,7 @@ def build_graph_to_geometry(graph: dict) -> dict:
     nodes = list(graph.get("nodes") or [])
     fixup = dict(graph.get("drc_fixup") or {})
     edge_pad_extra = float(fixup.get("edge_pad_extra_mm") or 0.0)
-    module_gap = MODULE_GAP + float(fixup.get("module_gap_extra_mm") or 0.0)
+    module_gap = MODULE_GAP + float(fixup.get("module_gap_extra_mm") or 0.0) + _lane_gap_extra_mm
     via_clearance_mm = float(fixup.get("via_clearance_mm") or 0.21)
     if os.environ.get("HARDWARE_SPLICER_HPWL_PLACE", "1").strip().lower() in ("1", "true", "yes", "on"):
         from .placement_hpwl import reorder_nodes_for_placement
@@ -471,7 +472,9 @@ def build_graph_to_geometry(graph: dict) -> dict:
     def conv_x(k: int) -> float:
         return conv_x0 + k * TRK
 
-    HALF = MODULE_GAP / 2
+    HALF = (MODULE_GAP + _lane_gap_extra_mm) / 2
+    lane_pitch_needed = [0.0]   # centre-to-centre pitch a side's colliding escape lanes need; 0 when none collide
+    lanes_most = [0]            # routed pads on the busiest module side
     route_min_x = math.inf
     route_max_x = -math.inf
     route_max_y = -math.inf
@@ -545,6 +548,7 @@ def build_graph_to_geometry(graph: dict) -> dict:
                 ch_hi = pad_edge - 0.6
 
             idx2 = 0
+            lanes: list[tuple] = []
             for entry in routed:
                 pid = entry["pid"]
                 y   = entry["y"]
@@ -577,6 +581,25 @@ def build_graph_to_geometry(graph: dict) -> dict:
                         seg({"x": escape_x, "y": hop_y}, {"x": escape_x, "y": stage_y}, "B.Cu", tag)
                         via(escape_x, stage_y, net)
                 finish_from_channel({"x": escape_x, "y": stage_y}, net, tag, k)
+                if not single_layer_preview and not y_eq(hop_y, stage_y):
+                    lanes.append((escape_x, hop_y, stage_y, net.get("id")))
+
+            # Each lane is a via at the pad's height, a B.Cu track to its bus row and a via there. Lanes share the
+            # half gap evenly, so with enough of them a via sits closer to another net's lane track, or to its via,
+            # than KiCad's 0.2 mm allows. Measured here on the lanes just drawn.
+            lanes_most[0] = max(lanes_most[0], m)
+            via_track = VIA_RADIUS + RT_W / 2 + 0.2
+            via_via = 2 * VIA_RADIUS + 0.2
+            for ax, a_top, a_bus, a_net in lanes:
+                for bx, b_top, b_bus, b_net in lanes:
+                    if a_net == b_net:
+                        continue
+                    lo, hi = min(b_top, b_bus), max(b_top, b_bus)
+                    for ay in (a_top, a_bus):
+                        if math.hypot(ax - bx, max(lo - ay, 0.0, ay - hi)) < via_track - 1e-6:
+                            lane_pitch_needed[0] = max(lane_pitch_needed[0], via_track)
+                        if min(math.hypot(ax - bx, ay - b_top), math.hypot(ax - bx, ay - b_bus)) < via_via - 1e-6:
+                            lane_pitch_needed[0] = max(lane_pitch_needed[0], via_via)
 
         def route_bottom(side: list[dict]) -> None:
             routed = [
@@ -696,6 +719,17 @@ def build_graph_to_geometry(graph: dict) -> dict:
         ],
         "claim_boundary": "Source references, pin IDs and named nets are logical identity; generic pad placement does not establish package fit or electrical contracts.",
     }
+
+
+    # When a side's own lanes collide, the gap between modules is widened so the busiest side's lanes clear at the
+    # pitch the collision needs, and the board is laid out once more. A board with no such collision is left exactly
+    # as it was. The repair loop's module_gap_extra_mm hint keeps its old meaning (it spreads modules and does not
+    # widen the lanes), so boards that loop repairs take the path they took before.
+    if WIDEN_CROWDED_LANES and lane_pitch_needed[0] and not _lane_gap_extra_mm:
+        pitch = lane_pitch_needed[0] + (KICAD_CLEARANCE_MM - 0.2) + 0.01
+        extra = math.ceil((2 * (pitch * (lanes_most[0] + 1) + 1.2) - MODULE_GAP) * 100) / 100
+        if extra > 0:
+            return build_graph_to_geometry(graph, _lane_gap_extra_mm=extra)
 
     return {
         "board": {
