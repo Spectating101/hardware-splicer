@@ -1109,14 +1109,31 @@ def _render_second_reading(rec: dict[str, Any]) -> str:
         "enforced.",
         "",
     ]
-    adopted = [r for r in rec.get("open") or [] if r.get("adopted")]
+    majority = [r for r in rec.get("open") or [] if r.get("adopted") and r.get("majority") == "model"]
+    if majority:
+        lines.append("**Limits where the patterns and the second reader disagreed and a third reader settled it. The "
+                     "figure two readers gave is in the list above and `acceptance.py` enforces it. Check these first: "
+                     "they replace what the patterns read.**")
+        lines.append("")
+        lines += [f"- `{r['field']}`: {json.dumps(r['model'])}, not the patterns' {json.dumps(r['pattern'])} "
+                  f"(second reader: \"{r['quote']}\"; third reader: \"{r['third_quote']}\")" for r in majority]
+        lines.append("")
+    confirmed = [r for r in rec.get("open") or [] if r.get("closed") and not r.get("adopted")]
+    if confirmed:
+        lines.append("**Limits where the second reader disagreed with the patterns and a third reader gave the "
+                     "patterns' figure. Nothing changed.**")
+        lines.append("")
+        lines += [f"- `{r['field']}`: {json.dumps(r['pattern'])} stays; the second reader alone read {json.dumps(r['model'])}"
+                  for r in confirmed]
+        lines.append("")
+    adopted = [r for r in rec.get("open") or [] if r.get("adopted") and r.get("majority") != "model"]
     if adopted:
         lines.append("**Limits the patterns did not read, taken from the request's own words. They are in the list "
                      "above and `acceptance.py` enforces them.**")
         lines.append("")
         lines += [f"- `{r['field']}`: {json.dumps(r['model'])} (\"{r['quote']}\")" for r in adopted]
         lines.append("")
-    open_rows = [r for r in rec.get("open") or [] if not r.get("adopted")]
+    open_rows = [r for r in rec.get("open") or [] if not r.get("adopted") and not r.get("closed")]
     unreadable = list(rec.get("unreadable") or [])
     if open_rows or unreadable:
         lines.append("**Open: the two readers do not agree. Say in `design/assembly.md` which reading the design follows.**")
@@ -1127,7 +1144,9 @@ def _render_second_reading(rec: dict[str, Any]) -> str:
             model = "nothing" if r.get("model") is None else json.dumps(r["model"])
             kept = (f". HS's default {json.dumps(r['default_kept'])} is tighter and stays enforced until a person "
                     "confirms the request's figure") if "default_kept" in r else ""
-            lines.append(f"- `{r['field']}`: the patterns read {pattern}, the second reader {model}{quote}{kept}")
+            third = (f"; a third reader read {'nothing' if r.get('third') is None else json.dumps(r['third'])}, so no two agree"
+                     if "majority" in r else "")
+            lines.append(f"- `{r['field']}`: the patterns read {pattern}, the second reader {model}{quote}{kept}{third}")
         for u in unreadable:
             fact = u.get("fact") or {}
             quote = f' ("{fact["quote"]}")' if fact.get("quote") else ""
@@ -1171,6 +1190,7 @@ def scaffold_job(
     budget_usd: float | None = None,
     verify_mutants: bool = True,
     reader: Callable[[str], dict[str, Any]] | None = None,
+    tiebreak: Callable[[str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Create a complete, self-verified HS job directory from a plain-English hardware prompt.
 
@@ -1178,7 +1198,13 @@ def scaffold_job(
     quote-checked facts and its disagreements with the patterns go into ``request_reading.json`` and the brief.
     It supplies a limit only where the patterns read nothing for it, the reader's figure is in the request's own
     words (checked again here) and the figure adds a limit or tightens HS's default. A looser figure, and any
-    disagreement between the two readers, changes nothing enforced and is listed as open."""
+    disagreement between the two readers, changes nothing enforced and is listed as open.
+
+    ``tiebreak`` is a third, independent reading, asked for only when the patterns and the second reader both read
+    a limit and differ. Where the third reading gives the second reader's figure, and both figures are in the
+    request's own words (checked here), that figure replaces the patterns' and the brief says so with both quotes.
+    Where it gives the patterns' figure the row is closed with nothing changed. Where it gives neither, the row
+    stays open. The supply rail is never taken from a reader."""
     scope = scope_prompt(prompt, budget_ntd=budget_ntd, budget_usd=budget_usd)
     slug = _slug(name) if name else scope["slug"]
     job_dir = Path(out_dir).resolve()
@@ -1191,16 +1217,40 @@ def scaffold_job(
     if reader is not None:
         from . import request_reader
 
-        reading = reader(prompt)
-        if reading.get("ran"):
+        def checked(reading: dict[str, Any]) -> dict[str, Any]:
+            if not reading.get("ran"):
+                return reading
             # Whatever the reader says it checked, HS checks here: the words are in this request, the figures are
             # in those words, and the limits are HS's own conversion of the facts that survive.
             kept, dropped = request_reader.verify(prompt, reading.get("facts") or [])
             constraints, unreadable = request_reader.normalise(kept)
-            reading = {**reading, "facts": kept, "dropped": [*(reading.get("dropped") or []), *dropped],
-                       "constraints": constraints, "unreadable": unreadable}
+            return {**reading, "facts": kept, "dropped": [*(reading.get("dropped") or []), *dropped],
+                    "constraints": constraints, "unreadable": unreadable}
+
+        reading = checked(reader(prompt))
         rec = request_reader.reconcile(scope, reading)
         adopted = []
+        third = None
+        if tiebreak is not None and any(r["status"] == "differ" for r in rec.get("open", [])):
+            third = checked(tiebreak(prompt))
+            request_reader.tiebreak(rec, scope, third)
+            for r in rec.get("open", []):
+                if r["status"] != "differ" or not r.get("majority"):
+                    continue
+                if r["majority"] == "pattern":
+                    r["closed"] = "the third reader gives the patterns' figure"
+                    continue
+                # Two readings of three give this figure, each from words that are in the request. Only then does a
+                # figure replace one the patterns read, and never the supply rail.
+                if r["field"] not in _ADOPTABLE or not r.get("quote") or not r.get("third_quote"):
+                    continue
+                was = scope["constraints"].get(r["field"])
+                scope["constraints"][r["field"]] = {
+                    "value": r["model"], "source": "two readers of three (their words and figures are in the request)",
+                    "quote": r["quote"], "third_quote": r["third_quote"], **({"replaces": was} if was else {})}
+                r["adopted"] = True
+                r["closed"] = "two readers of three give this figure"
+                adopted.append(r["field"])
         for r in rec.get("open", []):
             # Only where the patterns read nothing from the request and the second reader's figure is in the
             # request's own words, and only to add a limit or tighten HS's default. Where both read the request and
@@ -1218,11 +1268,12 @@ def scaffold_job(
             r["adopted"] = True
             adopted.append(r["field"])
         (job_dir / "request_reading.json").write_text(
-            json.dumps({"reading": reading, "reconciled": rec}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            json.dumps({"reading": reading, "reconciled": rec, **({"third_reading": third} if third is not None else {})},
+                       indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         files.append("request_reading.json")
         second = {"ran": bool(rec.get("ran")), "why": rec.get("why"), "settled": rec.get("settled", []),
                   "adopted": adopted,
-                  "open": [r["field"] for r in rec.get("open", []) if not r.get("adopted")]
+                  "open": [r["field"] for r in rec.get("open", []) if not r.get("adopted") and not r.get("closed")]
                   + [str(u.get("field") or (u.get("fact") or {}).get("kind")) for u in rec.get("unreadable", [])],
                   "beyond_patterns": {k: len(v) for k, v in (rec.get("beyond_patterns") or {}).items() if v}}
     job_spec = {**scope, "slug": slug, "title": title}
