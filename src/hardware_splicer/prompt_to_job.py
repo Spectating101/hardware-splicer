@@ -1373,6 +1373,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--second-reader", action="store_true",
                     help="also read the request with a model; quote-checked facts and disagreements go in the brief")
     ap.add_argument("--reader-model", default="neon")
+    ap.add_argument("--tiebreak-model", default="",
+                    help="with --second-reader: a different model, asked only when the patterns and the second reader "
+                         "both read a limit and differ; a figure two of the three give is enforced")
     ap.add_argument("--turns", type=int, default=6)
     ap.add_argument("--submissions", type=int, default=2)
     args = ap.parse_args(argv)
@@ -1390,8 +1393,15 @@ def main(argv: list[str] | None = None) -> int:
 
             def reader(text: str) -> dict[str, Any]:
                 return request_reader.read(text, model=args.reader_model)
+        tiebreak = None
+        if reader is not None and args.tiebreak_model:
+            if args.tiebreak_model == args.reader_model:
+                ap.error("--tiebreak-model must differ from --reader-model: the same model asked twice is one reader")
+
+            def tiebreak(text: str) -> dict[str, Any]:
+                return request_reader.read(text, model=args.tiebreak_model)
         res = scaffold_job(args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
-                           reader=reader)
+                           reader=reader, tiebreak=tiebreak)
     print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res["ok"] else 1
 
