@@ -38,15 +38,34 @@ def test_without_a_third_reader_the_patterns_figure_stays_and_the_row_is_open(tm
     assert "ambient_c" in res["request_reading"]["open"] and res["request_reading"]["adopted"] == []
 
 
-def test_two_readers_of_three_replace_the_patterns_figure_and_the_brief_shows_both_quotes(tmp_path):
+def test_a_looser_figure_two_readers_agree_on_is_shown_first_and_changes_nothing_enforced(tmp_path):
+    """The key says the cart's 39 C is right and the patterns' 45 C wrong. HS still does not loosen on two models'
+    word: they can be wrong together, and a hotter room is the harder ask."""
     res, saved, brief = _job(tmp_path, _reading(_room(39.0, "cart gets to 39 C at noon")))
-    limit = res["constraints"]["ambient_c"]
-    assert limit["value"] == 39.0 and limit["source"].startswith("two readers of three")
-    assert limit["replaces"]["value"] == 45.0, "what the patterns read is kept on record"
-    assert res["request_reading"]["adopted"] == ["ambient_c"] and "ambient_c" not in res["request_reading"]["open"]
-    assert "a third reader settled it" in brief and "not the patterns' 45.0" in brief
-    assert brief.count("cart gets to 39 C at noon") >= 2
+    assert res["constraints"]["ambient_c"]["value"] == 45.0
+    assert res["request_reading"]["adopted"] == [] and "ambient_c" in res["request_reading"]["open"]
+    assert "Confirm these first: two readers of three read a looser limit" in brief
+    assert "two readers read 39.0" in brief and brief.count("cart gets to 39 C at noon") >= 2
+    assert "the patterns read 45.0, which stays enforced" in brief
     assert saved["third_reading"]["ran"] is True
+
+
+def test_a_harder_figure_two_readers_agree_on_replaces_the_patterns_and_the_brief_shows_both_quotes(tmp_path):
+    job = "mushroom-spawn-bag-sealer"
+    request = REQUESTS[job]["request"]
+    plain = ptj.scaffold_job(request, tmp_path / "plain", name=job, verify_mutants=False)
+    was = plain["constraints"]["max_load_w"]["value"]
+    quote = next(line for line in request.splitlines() if "10 A" in line or "10A" in line)
+    harder = {"kind": "power_limit", "quote": quote, "what": "most it may draw", "value": 10.0, "unit": "W"}
+    second = {"ran": True, "facts": [harder]}
+    res = ptj.scaffold_job(request, tmp_path / "job", name=job, verify_mutants=False,
+                           reader=lambda text: second, tiebreak=lambda text: second)
+    limit = res["constraints"]["max_load_w"]
+    assert was > 10.0 and limit["value"] == 10.0 and limit["source"].startswith("two readers of three")
+    assert limit["replaces"]["value"] == was, "what the patterns read is kept on record"
+    assert res["request_reading"]["adopted"] == ["max_load_w"]
+    brief = (tmp_path / "job" / "brief.md").read_text(encoding="utf-8")
+    assert "a third reader settled it" in brief and brief.count(quote) >= 2
 
 
 def test_a_third_reader_that_gives_the_patterns_figure_closes_the_row_and_changes_nothing(tmp_path):

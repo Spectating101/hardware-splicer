@@ -1112,8 +1112,8 @@ def _render_second_reading(rec: dict[str, Any]) -> str:
     majority = [r for r in rec.get("open") or [] if r.get("adopted") and r.get("majority") == "model"]
     if majority:
         lines.append("**Limits where the patterns and the second reader disagreed and a third reader settled it. The "
-                     "figure two readers gave is in the list above and `acceptance.py` enforces it. Check these first: "
-                     "they replace what the patterns read.**")
+                     "figure two readers gave is the harder ask; it is in the list above and `acceptance.py` enforces "
+                     "it in place of what the patterns read.**")
         lines.append("")
         lines += [f"- `{r['field']}`: {json.dumps(r['model'])}, not the patterns' {json.dumps(r['pattern'])} "
                   f"(second reader: \"{r['quote']}\"; third reader: \"{r['third_quote']}\")" for r in majority]
@@ -1133,7 +1133,16 @@ def _render_second_reading(rec: dict[str, Any]) -> str:
         lines.append("")
         lines += [f"- `{r['field']}`: {json.dumps(r['model'])} (\"{r['quote']}\")" for r in adopted]
         lines.append("")
-    open_rows = [r for r in rec.get("open") or [] if not r.get("adopted") and not r.get("closed")]
+    looser = [r for r in rec.get("open") or [] if r.get("looser_majority")]
+    if looser:
+        lines.append("**Confirm these first: two readers of three read a looser limit than the patterns did. HS still "
+                     "enforces the patterns' figure, so a design sized to the readers' figure fails until a person "
+                     "confirms it.**")
+        lines.append("")
+        lines += [f"- `{r['field']}`: two readers read {json.dumps(r['model'])} (\"{r['quote']}\"; \"{r['third_quote']}\"); "
+                  f"the patterns read {json.dumps(r['pattern'])}, which stays enforced" for r in looser]
+        lines.append("")
+    open_rows = [r for r in rec.get("open") or [] if not r.get("adopted") and not r.get("closed") and not r.get("looser_majority")]
     unreadable = list(rec.get("unreadable") or [])
     if open_rows or unreadable:
         lines.append("**Open: the two readers do not agree. Say in `design/assembly.md` which reading the design follows.**")
@@ -1201,10 +1210,12 @@ def scaffold_job(
     disagreement between the two readers, changes nothing enforced and is listed as open.
 
     ``tiebreak`` is a third, independent reading, asked for only when the patterns and the second reader both read
-    a limit and differ. Where the third reading gives the second reader's figure, and both figures are in the
-    request's own words (checked here), that figure replaces the patterns' and the brief says so with both quotes.
-    Where it gives the patterns' figure the row is closed with nothing changed. Where it gives neither, the row
-    stays open. The supply rail is never taken from a reader."""
+    a limit and differ. Where the third reading gives the second reader's figure, both figures are in the
+    request's own words (checked here) and the figure is the harder ask, it replaces the patterns' and the brief
+    says so with both quotes. A figure two readers give that is looser than the patterns' changes nothing enforced:
+    the row stays open and the brief puts it first for a person to confirm. Where the third reading gives the
+    patterns' figure the row is closed with nothing changed. Where it gives neither, the row stays open. The supply
+    rail is never taken from a reader."""
     scope = scope_prompt(prompt, budget_ntd=budget_ntd, budget_usd=budget_usd)
     slug = _slug(name) if name else scope["slug"]
     job_dir = Path(out_dir).resolve()
@@ -1241,8 +1252,13 @@ def scaffold_job(
                     r["closed"] = "the third reader gives the patterns' figure"
                     continue
                 # Two readings of three give this figure, each from words that are in the request. Only then does a
-                # figure replace one the patterns read, and never the supply rail.
+                # figure replace one the patterns read, never the supply rail, and only when it is the harder ask:
+                # two models agreeing can be wrong together, and a looser limit lets a design pass that the
+                # patterns' reading would have stopped. A looser majority is shown to the person and stays open.
                 if r["field"] not in _ADOPTABLE or not r.get("quote") or not r.get("third_quote"):
+                    continue
+                if not _tightens(r["field"], r["model"], r["pattern"]):
+                    r["looser_majority"] = True
                     continue
                 was = scope["constraints"].get(r["field"])
                 scope["constraints"][r["field"]] = {
@@ -1374,8 +1390,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="also read the request with a model; quote-checked facts and disagreements go in the brief")
     ap.add_argument("--reader-model", default="neon")
     ap.add_argument("--tiebreak-model", default="",
-                    help="with --second-reader: a different model, asked only when the patterns and the second reader "
-                         "both read a limit and differ; a figure two of the three give is enforced")
+                    help="with --second-reader: a model from a different maker than the second reader, asked only when "
+                         "the patterns and the second reader both read a limit and differ; a figure two of the three "
+                         "give is enforced when it is the harder ask, and shown for confirmation when it is looser")
     ap.add_argument("--turns", type=int, default=6)
     ap.add_argument("--submissions", type=int, default=2)
     args = ap.parse_args(argv)
