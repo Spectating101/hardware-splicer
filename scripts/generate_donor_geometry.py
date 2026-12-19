@@ -252,33 +252,41 @@ def main():
         "Mean Well LRS-350-SPEC mechanical drawing")
     donors["printer-3d-broken"]["psu_24v"] = dict(variants=dict(meanwell_lrs350=mw_lrs350))
 
-    # 18650 cylindrical Li-ion cell maximum envelope (IEC 61960 nominal 18.5 x 65.2 mm max unprotected cell).
-    cell18650 = generate("cell18650", cylinder(18.5, 65.2),
-        "standard:IEC-61960-18650",
-        dict(diameter_max=18.5, length_max=65.2),
-        dict(diameter_max="unprotected 18650 maximum including shrink sleeve", length_max="unprotected flat-top maximum"),
+    # 18650 cylindrical Li-ion cell, largest published maximum among common cells. IEC 61960 only names the size
+    # (18 mm x 65 mm nominal); the maxima come from cell datasheets and differ by maker: LG INR18650MJ1 18.65 x 65.3,
+    # Samsung INR18650-35E 18.55 x 65.25, LG INR18650M29 18.4 x 65.2, Samsung ICR18650-26J 18.4 x 65.0.
+    cell18650 = generate("cell18650", cylinder(18.65, 65.3),
+        "https://cdn.shopify.com/s/files/1/0721/2761/1190/files/LG-MJ1.pdf",
+        dict(diameter_max=18.65, length_max=65.3),
+        dict(diameter_max="largest maker maximum found (LG MJ1); other cells are 18.4 to 18.55 maximum",
+             length_max="largest maker maximum found (LG MJ1); unprotected flat-top cells only"),
         {"cell18650.holder_bore": interface(
-            [gauge("shaft", [0, 0, 0], 19.0, 10.0, 0.1, travel=65.2)],
-            "19.0 mm clearance sleeve for 18.5 mm max cylindrical 18650 cell envelope; does not verify spring contact force.")},
-        "Z axis cylinder z=0..65.2; unprotected flat-top envelope only (protected cells are 68-70 mm long).",
-        "IEC 61960 18650 cylindrical lithium-ion cell envelope")
+            [gauge("shaft", [0, 0, 0], 19.0, 10.0, 0.1, travel=65.3)],
+            "19.0 mm clearance sleeve for an 18.65 mm maximum 18650 cell; does not verify spring contact force.")},
+        "Z axis cylinder z=0..65.3; unprotected flat-top envelope only (protected cells are 68-70 mm long).",
+        "Maximum envelope from maker datasheets (LG INR18650MJ1, Samsung INR18650-35E); IEC 61960 gives only the 18 x 65 size name")
     for bat_donor in ("laptop-battery-pack", "power-bank", "laptop"):
         donors[bat_donor] = {**donors.get(bat_donor, {}), "battery_cells": dict(variants=dict(cell18650=copy.deepcopy(cell18650)))}
 
     # TowerPro SG90 micro servo & MG996R standard servo mounting flanges.
-    sg90_body = box(22.8, 12.2, 16.0, -16.0).fuse(box(32.2, 12.2, 2.5, 0.0))
+    # Published SG90 sheets disagree on the case: 23 x 12.2 mm (Rapid) and 22.2 x 11.8 mm (TowerPro text sheet). The
+    # model takes the middle and the tolerance covers both. No sheet found gives the flange or the hole pitch.
+    sg90_body = box(22.6, 12.0, 16.0, -16.0).fuse(box(32.2, 12.0, 2.5, 0.0))
     sg90_holes = [[-13.75, 0.0, 0.0], [13.75, 0.0, 0.0]]
     for o in sg90_holes:
         sg90_body = sg90_body.cut(cylinder(2.2, 2.5, o))
     servo_sg90 = generate("servo_sg90", sg90_body,
-        "standard:TowerPro-SG90-datasheet",
-        dict(body_length=22.8, body_width=12.2, flange_length=32.2, flange_thickness=2.5, hole_pitch=27.5, hole_diameter=2.2),
-        dict(body_length=0.3, body_width=0.3, hole_pitch=0.3, hole_diameter=0.1),
+        "https://static.rapidonline.com/pdf/37-1330t.pdf",
+        dict(body_length=22.6, body_width=12.0, flange_length=32.2, flange_thickness=2.5, hole_pitch=27.5, hole_diameter=2.2),
+        dict(body_length=0.5, body_width=0.3,
+             flange_length="not in the published sheets found; measure the servo in hand",
+             hole_pitch="not in the published sheets found; measure the servo in hand",
+             hole_diameter="not in the published sheets found; measure the servo in hand"),
         {"servo_sg90.mount_holes": interface(
             [gauge("hole", o, 1.6, 2.0, 0.1, direction=[0, 0, -1], travel=5.0) for o in sg90_holes],
-            "2 x 2.2 mm flange mounting holes on 27.5 mm pitch; 1.6 mm clearance pins only.", 27.5)},
+            "2 x 2.2 mm flange mounting holes on 27.5 mm pitch, a commonly quoted figure no published sheet confirmed; 1.6 mm clearance pins only.", 27.5)},
         "Flange sits at z=0..2.5, lower case extends z=-16..0; upper gearhead, output spline and horn omitted.",
-        "TowerPro SG90 dimensional datasheet")
+        "Case size spans two published SG90 sheets (Rapid 23 x 12.2 mm, TowerPro text sheet 22.2 x 11.8 mm); flange and hole pitch unconfirmed")
 
     mg996r_body = box(40.7, 19.7, 27.0, -27.0).fuse(box(54.0, 20.0, 2.5, 0.0))
     mg996r_holes = [[x, y, 0.0] for x in (-24.75, 24.75) for y in (-5.0, 5.0)]
@@ -329,21 +337,27 @@ def main():
         "drive_motors": dict(variants=dict(motor550=copy.deepcopy(motor550))),
     }
 
-    # IEC 60715 / EN 60715 TS35/7.5 DIN rail mounting web (100 mm reference segment, 2 x 6.2 mm mounting holes on 50 mm pitch).
-    din_shape = box(25.0, 100.0, 1.5, 0.0)
-    din_holes = [[0.0, -25.0, 0.0], [0.0, 25.0, 0.0]]
+    # TS 35 x 7.5 slotted DIN rail, back web only (100 mm reference segment). Thickness 1 mm from Weidmueller's
+    # TS 35X7.5 sheet; 27 mm web from AutomationDirect's rail drawing; 6.3 mm slots on 25 mm pitch from McMaster's
+    # 35 x 7.5 slotted rail. IEC 60715 itself was not read (paywalled). Slots are modelled as round holes of the slot
+    # width, which is what a screw sees across the rail; slot length is not modelled.
+    din_shape = box(27.0, 100.0, 1.0, 0.0)
+    din_holes = [[0.0, y, 0.0] for y in (-37.5, -12.5, 12.5, 37.5)]
     for o in din_holes:
-        din_shape = din_shape.cut(cylinder(6.2, 1.5, o))
+        din_shape = din_shape.cut(cylinder(6.3, 1.0, o))
     din_ts35 = generate("din_ts35", din_shape,
-        "standard:IEC-60715-TS35-7.5",
-        dict(web_width=25.0, overall_width_ref=35.0, height_ref=7.5, web_thickness=1.5,
-             reference_length=100.0, hole_pitch=50.0, hole_diameter=6.2),
-        dict(web_width=0.3, hole_pitch=0.3, hole_diameter=0.2),
+        "https://www.mouser.com/datasheet/3/864/1/8000006721_TS35X7.5_ST_KTB3526_HOR_en.pdf",
+        dict(web_width=27.0, overall_width_ref=35.0, height_ref=7.5, web_thickness=1.0,
+             reference_length=100.0, hole_pitch=25.0, hole_diameter=6.3),
+        dict(web_width="one maker's drawing (AutomationDirect); measure the rail in hand",
+             web_thickness="1 mm on the 7.5 mm deep rail (1.5 mm and more belong to deeper rails)",
+             hole_pitch="slot pitch of one supplier's rail (McMaster); unslotted and 15 mm pitch rails exist",
+             hole_diameter="slot width; slot length not modelled"),
         {"din_ts35.mount_holes": interface(
-            [gauge("hole", o, 5.0, 1.5, 0.1, travel=4.0) for o in din_holes],
-            "2 x 6.2 mm back-panel mounting holes on 50 mm pitch (IEC 60715 TS35 web); 5.0 mm clearance pins only.", 50.0)},
-        "Back mounting web slice z=0..1.5, 100 mm reference length along Y; side clip flanges omitted (panel-mount holes only).",
-        "IEC 60715 TS35/7.5 standard DIN rail mounting web")
+            [gauge("hole", o, 5.0, 1.0, 0.1, travel=4.0) for o in din_holes],
+            "4 x 6.3 mm wide slots on 25 mm pitch in the back web of a slotted TS 35 x 7.5 rail; 5.0 mm clearance pins only.", 25.0)},
+        "Back mounting web slice z=0..1.0, 100 mm reference length along Y; side clip flanges omitted (panel-mount holes only).",
+        "TS 35 x 7.5 slotted DIN rail back web from supplier sheets (Weidmueller, AutomationDirect, McMaster); IEC 60715 not read")
     donors["industrial-surplus-plc-vfd"] = {
         **donors.get("industrial-surplus-plc-vfd", {}),
         "industrial_controller_surplus": dict(variants=dict(din_ts35=din_ts35)),

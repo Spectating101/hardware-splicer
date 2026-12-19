@@ -4195,22 +4195,22 @@
         "variants": {
           "cell18650": {
             "source_type": "generated",
-            "source_url": "standard:IEC-61960-18650",
+            "source_url": "https://cdn.shopify.com/s/files/1/0721/2761/1190/files/LG-MJ1.pdf",
             "licence": "MIT",
-            "attribution": "IEC 61960 18650 cylindrical lithium-ion cell envelope; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "0eb7a2b91a824d53d42c4dab43dd8d3dfeb69e7d965ac5b20283702d8af3f979",
+            "attribution": "Maximum envelope from maker datasheets (LG INR18650MJ1, Samsung INR18650-35E); IEC 61960 gives only the 18 x 65 size name; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "97fe04301659a62e96cdb114a552a9e0ef79a04f1ec0cd0a7d4f7a4629cc7519",
             "units": "mm",
             "format": "step",
             "local_path": "cell18650.step",
             "dimensions_mm": {
-              "diameter_max": 18.5,
-              "length_max": 65.2
+              "diameter_max": 18.65,
+              "length_max": 65.3
             },
             "tolerances_mm": {
-              "diameter_max": "unprotected 18650 maximum including shrink sleeve",
-              "length_max": "unprotected flat-top maximum"
+              "diameter_max": "largest maker maximum found (LG MJ1); other cells are 18.4 to 18.55 maximum",
+              "length_max": "largest maker maximum found (LG MJ1); unprotected flat-top cells only"
             },
-            "frame_notes": "Z axis cylinder z=0..65.2; unprotected flat-top envelope only (protected cells are 68-70 mm long).",
+            "frame_notes": "Z axis cylinder z=0..65.3; unprotected flat-top envelope only (protected cells are 68-70 mm long).",
             "interfaces": {
               "cell18650.holder_bore": {
                 "gauges": [
@@ -4235,16 +4235,16 @@
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 65.2
+                    "insertion_travel_mm": 65.3
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 19.0,
                   "length_mm": 10.0,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 65.2
+                  "insertion_travel_mm": 65.3
                 },
-                "notes": "19.0 mm clearance sleeve for 18.5 mm max cylindrical 18650 cell envelope; does not verify spring contact force."
+                "notes": "19.0 mm clearance sleeve for an 18.65 mm maximum 18650 cell; does not verify spring contact force."
               }
             }
           }
@@ -4256,22 +4256,22 @@
         "variants": {
           "cell18650": {
             "source_type": "generated",
-            "source_url": "standard:IEC-61960-18650",
+            "source_url": "https://cdn.shopify.com/s/files/1/0721/2761/1190/files/LG-MJ1.pdf",
             "licence": "MIT",
-            "attribution": "IEC 61960 18650 cylindrical lithium-ion cell envelope; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "0eb7a2b91a824d53d42c4dab43dd8d3dfeb69e7d965ac5b20283702d8af3f979",
+            "attribution": "Maximum envelope from maker datasheets (LG INR18650MJ1, Samsung INR18650-35E); IEC 61960 gives only the 18 x 65 size name; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "97fe04301659a62e96cdb114a552a9e0ef79a04f1ec0cd0a7d4f7a4629cc7519",
             "units": "mm",
             "format": "step",
             "local_path": "cell18650.step",
             "dimensions_mm": {
-              "diameter_max": 18.5,
-              "length_max": 65.2
+              "diameter_max": 18.65,
+              "length_max": 65.3
             },
             "tolerances_mm": {
-              "diameter_max": "unprotected 18650 maximum including shrink sleeve",
-              "length_max": "unprotected flat-top maximum"
+              "diameter_max": "largest maker maximum found (LG MJ1); other cells are 18.4 to 18.55 maximum",
+              "length_max": "largest maker maximum found (LG MJ1); unprotected flat-top cells only"
             },
-            "frame_notes": "Z axis cylinder z=0..65.2; unprotected flat-top envelope only (protected cells are 68-70 mm long).",
+            "frame_notes": "Z axis cylinder z=0..65.3; unprotected flat-top envelope only (protected cells are 68-70 mm long).",
             "interfaces": {
               "cell18650.holder_bore": {
                 "gauges": [
@@ -4296,16 +4296,16 @@
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 65.2
+                    "insertion_travel_mm": 65.3
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 19.0,
                   "length_mm": 10.0,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 65.2
+                  "insertion_travel_mm": 65.3
                 },
-                "notes": "19.0 mm clearance sleeve for 18.5 mm max cylindrical 18650 cell envelope; does not verify spring contact force."
+                "notes": "19.0 mm clearance sleeve for an 18.65 mm maximum 18650 cell; does not verify spring contact force."
               }
             }
           }
@@ -4317,22 +4317,22 @@
         "variants": {
           "cell18650": {
             "source_type": "generated",
-            "source_url": "standard:IEC-61960-18650",
+            "source_url": "https://cdn.shopify.com/s/files/1/0721/2761/1190/files/LG-MJ1.pdf",
             "licence": "MIT",
-            "attribution": "IEC 61960 18650 cylindrical lithium-ion cell envelope; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "0eb7a2b91a824d53d42c4dab43dd8d3dfeb69e7d965ac5b20283702d8af3f979",
+            "attribution": "Maximum envelope from maker datasheets (LG INR18650MJ1, Samsung INR18650-35E); IEC 61960 gives only the 18 x 65 size name; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "97fe04301659a62e96cdb114a552a9e0ef79a04f1ec0cd0a7d4f7a4629cc7519",
             "units": "mm",
             "format": "step",
             "local_path": "cell18650.step",
             "dimensions_mm": {
-              "diameter_max": 18.5,
-              "length_max": 65.2
+              "diameter_max": 18.65,
+              "length_max": 65.3
             },
             "tolerances_mm": {
-              "diameter_max": "unprotected 18650 maximum including shrink sleeve",
-              "length_max": "unprotected flat-top maximum"
+              "diameter_max": "largest maker maximum found (LG MJ1); other cells are 18.4 to 18.55 maximum",
+              "length_max": "largest maker maximum found (LG MJ1); unprotected flat-top cells only"
             },
-            "frame_notes": "Z axis cylinder z=0..65.2; unprotected flat-top envelope only (protected cells are 68-70 mm long).",
+            "frame_notes": "Z axis cylinder z=0..65.3; unprotected flat-top envelope only (protected cells are 68-70 mm long).",
             "interfaces": {
               "cell18650.holder_bore": {
                 "gauges": [
@@ -4357,16 +4357,16 @@
                       0,
                       1
                     ],
-                    "insertion_travel_mm": 65.2
+                    "insertion_travel_mm": 65.3
                   }
                 ],
                 "standard_mate": {
                   "diameter_mm": 19.0,
                   "length_mm": 10.0,
                   "required_clearance_mm": 0.1,
-                  "insertion_travel_mm": 65.2
+                  "insertion_travel_mm": 65.3
                 },
-                "notes": "19.0 mm clearance sleeve for 18.5 mm max cylindrical 18650 cell envelope; does not verify spring contact force."
+                "notes": "19.0 mm clearance sleeve for an 18.65 mm maximum 18650 cell; does not verify spring contact force."
               }
             }
           }
@@ -4378,26 +4378,27 @@
         "variants": {
           "servo_sg90": {
             "source_type": "generated",
-            "source_url": "standard:TowerPro-SG90-datasheet",
+            "source_url": "https://static.rapidonline.com/pdf/37-1330t.pdf",
             "licence": "MIT",
-            "attribution": "TowerPro SG90 dimensional datasheet; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "9ad692fa7ed024f6b08f9f9d9b3ddd9b9ae676d633692e40a495c3b66c1e3da1",
+            "attribution": "Case size spans two published SG90 sheets (Rapid 23 x 12.2 mm, TowerPro text sheet 22.2 x 11.8 mm); flange and hole pitch unconfirmed; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "ee0505bdb6914506fe83d9738807c0dff6a8836546d42ef1bc5c2262f31cfb57",
             "units": "mm",
             "format": "step",
             "local_path": "servo_sg90.step",
             "dimensions_mm": {
-              "body_length": 22.8,
-              "body_width": 12.2,
+              "body_length": 22.6,
+              "body_width": 12.0,
               "flange_length": 32.2,
               "flange_thickness": 2.5,
               "hole_pitch": 27.5,
               "hole_diameter": 2.2
             },
             "tolerances_mm": {
-              "body_length": 0.3,
+              "body_length": 0.5,
               "body_width": 0.3,
-              "hole_pitch": 0.3,
-              "hole_diameter": 0.1
+              "flange_length": "not in the published sheets found; measure the servo in hand",
+              "hole_pitch": "not in the published sheets found; measure the servo in hand",
+              "hole_diameter": "not in the published sheets found; measure the servo in hand"
             },
             "frame_notes": "Flange sits at z=0..2.5, lower case extends z=-16..0; upper gearhead, output spline and horn omitted.",
             "interfaces": {
@@ -4456,7 +4457,7 @@
                   "required_clearance_mm": 0.1,
                   "insertion_travel_mm": 5.0
                 },
-                "notes": "2 x 2.2 mm flange mounting holes on 27.5 mm pitch; 1.6 mm clearance pins only.",
+                "notes": "2 x 2.2 mm flange mounting holes on 27.5 mm pitch, a commonly quoted figure no published sheet confirmed; 1.6 mm clearance pins only.",
                 "pattern_pitch_mm": 27.5
               }
             }
@@ -5010,28 +5011,29 @@
         "variants": {
           "din_ts35": {
             "source_type": "generated",
-            "source_url": "standard:IEC-60715-TS35-7.5",
+            "source_url": "https://www.mouser.com/datasheet/3/864/1/8000006721_TS35X7.5_ST_KTB3526_HOR_en.pdf",
             "licence": "MIT",
-            "attribution": "IEC 60715 TS35/7.5 standard DIN rail mounting web; original HS parametric gauge model, no supplier CAD copied",
-            "sha256": "f12a79655ec3ff5af575ed0497e49738637fda2f215005c5927d73f8d8de5264",
+            "attribution": "TS 35 x 7.5 slotted DIN rail back web from supplier sheets (Weidmueller, AutomationDirect, McMaster); IEC 60715 not read; original HS parametric gauge model, no supplier CAD copied",
+            "sha256": "6a0272b35a9e941ad374db2f453e2b8078ee4ae2061de83c6df1dd95084d88e1",
             "units": "mm",
             "format": "step",
             "local_path": "din_ts35.step",
             "dimensions_mm": {
-              "web_width": 25.0,
+              "web_width": 27.0,
               "overall_width_ref": 35.0,
               "height_ref": 7.5,
-              "web_thickness": 1.5,
+              "web_thickness": 1.0,
               "reference_length": 100.0,
-              "hole_pitch": 50.0,
-              "hole_diameter": 6.2
+              "hole_pitch": 25.0,
+              "hole_diameter": 6.3
             },
             "tolerances_mm": {
-              "web_width": 0.3,
-              "hole_pitch": 0.3,
-              "hole_diameter": 0.2
+              "web_width": "one maker's drawing (AutomationDirect); measure the rail in hand",
+              "web_thickness": "1 mm on the 7.5 mm deep rail (1.5 mm and more belong to deeper rails)",
+              "hole_pitch": "slot pitch of one supplier's rail (McMaster); unslotted and 15 mm pitch rails exist",
+              "hole_diameter": "slot width; slot length not modelled"
             },
-            "frame_notes": "Back mounting web slice z=0..1.5, 100 mm reference length along Y; side clip flanges omitted (panel-mount holes only).",
+            "frame_notes": "Back mounting web slice z=0..1.0, 100 mm reference length along Y; side clip flanges omitted (panel-mount holes only).",
             "interfaces": {
               "din_ts35.mount_holes": {
                 "gauges": [
@@ -5040,7 +5042,7 @@
                     "frame": "donor_native_mm",
                     "origin_mm": [
                       0.0,
-                      -25.0,
+                      -37.5,
                       0.0
                     ],
                     "axis": [
@@ -5049,7 +5051,7 @@
                       1
                     ],
                     "diameter_mm": 5.0,
-                    "length_mm": 1.5,
+                    "length_mm": 1.0,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
@@ -5063,7 +5065,7 @@
                     "frame": "donor_native_mm",
                     "origin_mm": [
                       0.0,
-                      25.0,
+                      -12.5,
                       0.0
                     ],
                     "axis": [
@@ -5072,7 +5074,53 @@
                       1
                     ],
                     "diameter_mm": 5.0,
-                    "length_mm": 1.5,
+                    "length_mm": 1.0,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 4.0
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0.0,
+                      12.5,
+                      0.0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 5.0,
+                    "length_mm": 1.0,
+                    "required_clearance_mm": 0.1,
+                    "insertion_direction": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "insertion_travel_mm": 4.0
+                  },
+                  {
+                    "kind": "hole",
+                    "frame": "donor_native_mm",
+                    "origin_mm": [
+                      0.0,
+                      37.5,
+                      0.0
+                    ],
+                    "axis": [
+                      0,
+                      0,
+                      1
+                    ],
+                    "diameter_mm": 5.0,
+                    "length_mm": 1.0,
                     "required_clearance_mm": 0.1,
                     "insertion_direction": [
                       0,
@@ -5084,12 +5132,12 @@
                 ],
                 "standard_mate": {
                   "diameter_mm": 5.0,
-                  "length_mm": 1.5,
+                  "length_mm": 1.0,
                   "required_clearance_mm": 0.1,
                   "insertion_travel_mm": 4.0
                 },
-                "notes": "2 x 6.2 mm back-panel mounting holes on 50 mm pitch (IEC 60715 TS35 web); 5.0 mm clearance pins only.",
-                "pattern_pitch_mm": 50.0
+                "notes": "4 x 6.3 mm wide slots on 25 mm pitch in the back web of a slotted TS 35 x 7.5 rail; 5.0 mm clearance pins only.",
+                "pattern_pitch_mm": 25.0
               }
             }
           }
