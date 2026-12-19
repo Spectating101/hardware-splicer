@@ -378,3 +378,26 @@ def test_txb_push_pull_translator_on_i2c_is_flagged_while_txs_and_spi_pass():
     # Open-drain-safe TXS0108 and push-pull SPI on TXB0108 must not trigger.
     assert klc.check(translator_board("TXS0108EPWR", "/UEXT_SDA", "/UEXT_SCL")) == []
     assert klc.check(translator_board("TXB0108PWR", "/SPI_MOSI", "/SPI_SCK")) == []
+
+
+
+def test_txb_translator_on_an_spi_display_clock_named_scl_is_not_flagged():
+    """KartiLabs/sage (104d9a2e): a TXB0104 channel drives an e-paper connector pin named SPI_SCL on net EPDF_CLK.
+    That is an SPI clock. One line named like I2C is not a bus, and a name that says SPI is not I2C."""
+    tx_pins = [("1", "A1", "bidirectional"), ("2", "VCCA", "power_in"), ("3", "A2", "bidirectional"),
+               ("10", "GND", "power_in"), ("18", "B2", "bidirectional"), ("19", "VCCB", "power_in"), ("20", "B1", "bidirectional")]
+    conn_pins = [("41", "SPI_SCL", "passive"), ("42", "SPI_SDA", "passive"), ("1", "GND", "passive")]
+
+    def board(clock_pin, data_pin):
+        return netlist(
+            [("U4", "TXB0104", "Logic_LevelTranslator", "TXB0104PW"), ("J1", "EPD", "Connector", "EPD")],
+            [("+3V3", [("U4", "2", "VCCA", "power_in")]), ("+5V", [("U4", "19", "VCCB", "power_in")]),
+             ("GND", [("U4", "10", "GND", "power_in"), ("J1", "1", "GND", "passive")]),
+             ("/EPDF_CLK", [("U4", "20", "B1", "bidirectional"), ("J1", "41", clock_pin, "passive")]),
+             ("/EPDF_DIN", [("U4", "18", "B2", "bidirectional"), ("J1", "42", data_pin, "passive")])],
+            [("Logic_LevelTranslator", "TXB0104PW", tx_pins), ("Connector", "EPD", conn_pins)],
+        )
+
+    assert klc.check(board("SPI_SCL", "SPI_SDA")) == []
+    assert klc.check(board("SCL", "MOSI")) == [], "a lone SCL beside a non-I2C data line is not an I2C bus"
+    assert [f["rule"] for f in klc.check(board("SCL", "SDA"))] == ["txb_translator_on_i2c"]

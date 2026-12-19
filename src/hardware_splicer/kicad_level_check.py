@@ -411,10 +411,18 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
             })
 
     # txb_translator_on_i2c: push-pull auto-direction translators (TXB010x) fight open-drain I2C pull-ups.
+    # A bus needs both lines, so one name alone is not evidence: SPI displays call their clock SCL (a real board's
+    # e-paper connector names it SPI_SCL), and a name that says SPI is never taken as I2C.
+    def i2c_line(name: str) -> str | None:
+        if re.search(r"SPI", name, re.I) or not I2C_TOKEN.search(name):
+            return None
+        return "data" if re.search(r"SDA", name, re.I) else "clock" if re.search(r"SCL", name, re.I) else "bus"
+
     for ref in sorted(fitted):
         comp = comps[ref]
         if not TXB_PUSH_PULL.search(_part_text(comp)):
             continue
+        on_i2c: list[tuple[str, dict[str, Any]]] = []
         for p in comp.get("pins", []):
             pnum = str(p.get("num", ""))
             pname = str(p.get("name", ""))
@@ -423,22 +431,24 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
             net = pin_net.get((ref, pnum))
             if not net or net.lower().startswith("unconnected-(") or _rail(net) is not None:
                 continue
-            i2c_evidence = None
+            i2c_evidence = line = None
             for reach_net, _path in walk(net):
-                if I2C_TOKEN.search(reach_net.split("/")[-1]):
+                line = i2c_line(reach_net.split("/")[-1])
+                if line:
                     i2c_evidence = f"I2C net {reach_net}"
                     break
                 peer = next(
                     (x for x in nets.get(reach_net, [])
-                     if x["ref"] != ref and x["ref"] in fitted and I2C_TOKEN.search(x.get("function") or "")),
+                     if x["ref"] != ref and x["ref"] in fitted and i2c_line(x.get("function") or "")),
                     None,
                 )
                 if peer is not None:
+                    line = i2c_line(peer.get("function") or "")
                     i2c_evidence = f"{peer['ref']} pin {peer['pin']} ({peer['function']}) on {reach_net}"
                     break
             if i2c_evidence is None:
                 continue
-            findings.append({
+            on_i2c.append((line, {
                 "rule": "txb_translator_on_i2c", "severity": "warning", "confidence": "high",
                 "title": f"{ref} ({comp.get('value')}) push-pull TXB translator is wired onto I2C ({net})",
                 "message": f"{ref} pin {pnum} ({pname}) connects to {i2c_evidence}.",
@@ -448,7 +458,10 @@ def check(model: dict[str, Any]) -> list[dict[str, Any]]:
                 "components": [ref],
                 "connections": [{"ref": ref, "pin": pnum, "net": net}],
                 "basis": "rule check: TXB010x part family and I2C net/pin naming in KiCad netlist",
-            })
+            }))
+        lines = {line for line, _finding in on_i2c}
+        if "bus" in lines or {"data", "clock"} <= lines:
+            findings.extend(finding for _line, finding in on_i2c)
     return _merge(findings)
 
 
