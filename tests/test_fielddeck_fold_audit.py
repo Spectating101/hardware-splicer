@@ -4,6 +4,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 AUDIT_PATH = Path(__file__).resolve().parents[1] / "projects/make-it-work/fielddeck-fold/independent_audit.py"
 
 
@@ -16,6 +18,7 @@ def _load_audit():
 
 
 def test_fielddeck_fold_rev2_independent_audit_blocks_known_prefab_defects():
+    pytest.importorskip("shapely", reason="the hinge polygon checks need the keyboard-splice extra")
     mod = _load_audit()
     res = mod.audit(run_kicad_drc=False)
     assert res["fab_ready"] is False
