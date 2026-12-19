@@ -44,7 +44,9 @@ voltages at the controller's terminals and the levels its input pins read until 
 controller's input stage divides a terminal voltage before the chip sees it: ``"analog_full_scale_v"`` (default 5,
 the bare chip; see ``controller()``) is the terminal voltage that reads 1023. The model, not the harness,
 holds the physics (pump curves, tank levels, heat), so a test can let the firmware fight a real-looking process and
-judge what happened to the process.
+judge what happened to the process. A caller that cannot pass an object gives ``"library"`` in place of ``"model"``:
+a plant from ``plant_models`` described in JSON (``{"kind": "heated_tank", ...}``, faults included), and the result
+carries the plant's own summary under ``"plant"``.
 
 ``"rtc": "2026-12-18T05:59:30"`` puts a DS3231 real-time clock on the I2C bus (address 0x68, SDA/SCL as on the
 board) reading that time at power-on and counting with simulated time; writing its time registers sets it, and it keeps
@@ -300,6 +302,14 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     """``spec``: sketch, fqbn, seconds, script [[t_s, "line"], ...], pins {name: "D2"}, expect [...], min_high_us {},
     axes {name: {step, dir, steps_per_mm, start_mm, endstop?, endstop_at_mm?, endstop_active?}}, inputs {pin: [[t, level]]}."""
     base = base or Path.cwd()
+    # A plant description that is refused is refused first, whether or not the simulator is installed.
+    if isinstance(spec.get("plant"), dict) and spec["plant"].get("library") is not None and "model" not in spec["plant"]:
+        from . import plant_models
+
+        try:
+            spec = {**spec, "plant": {**spec["plant"], "model": plant_models.from_spec(spec["plant"]["library"])}}
+        except ValueError as exc:
+            return {"schema": SCHEMA, "ok": False, "problems": [f"plant.library: {exc}"]}
     harness = harness_path()
     if harness is None:
         return {"schema": SCHEMA, "ok": False, "problems": ["simavr step harness not found: build "
@@ -391,6 +401,8 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     return {"schema": SCHEMA, "fqbn": fqbn, "mcu": mcu, "hz": hz, "seconds": run["seconds"], "uart": run["uart"],
             "pins": summary_pins, "axes": summary_axes, "checks": rows, "ok": not failed,
             **({"run": run} if spec.get("keep_run") else {}),
+            **({"plant": spec["plant"]["model"].summary()}
+               if plant_arg and callable(getattr(spec["plant"]["model"], "summary", None)) else {}),
             "problems": [f"expected {json.dumps({k: v for k, v in r.items() if k not in ('ok',)})}" for r in failed],
             "claim_boundary": "Simulated chip (CPU, timers, ports, UART); axes follow the step pulses exactly (no missed "
                               "steps, inertia or load); the board, drivers and motors are not modelled."}

@@ -598,6 +598,8 @@ def _firmware_sim(args, project):
     if "checks" in res:
         passed = sum(1 for r in res["checks"] if r["ok"])
         summary = f"ran {res['seconds']:g} s on a simulated {res['mcu']}: {passed} of {len(res['checks'])} checks pass"
+        if temp := (res.get("plant") or {}).get("temp_c"):
+            summary += f"; the process went from {temp['min']:g} to {temp['max']:g} C and ended at {temp['end']:g} C"
     else:
         summary = res["problems"][0]
     return _envelope(res["ok"], summary, res, problems=res["problems"],
@@ -2374,10 +2376,16 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"sketch": {"type": "string"}, "fqbn": {"type": "string"}}, ["sketch", "fqbn"]), _firmware_compile),
     ToolSpec("hs_firmware_sim", "Run an Arduino AVR sketch in simavr: type serial commands at set times (script "
              "[[t_s, line]]), record pins (name: 'D2'), and check step rates, edge counts, levels and replies (expect) "
-             "and minimum pulse widths (min_high_us). Needs arduino-cli and the simavr step harness.",
+             "and minimum pulse widths (min_high_us). With plant, the sketch runs in closed loop against a process: "
+             "plant.library describes a heated tank (thermal mass, optional tank, probe and level sensors, timed faults "
+             "such as heater_failed_open, supply_cut, leak, probe_reads_zero) and the result says what happened to it. "
+             "Needs arduino-cli and the simavr step harness.",
              _obj({"sketch": {"type": "string"}, "fqbn": {"type": "string"}, "seconds": {"type": "number"},
                    "script": {"type": "array"}, "pins": {"type": "object"}, "expect": {"type": "array"},
-                   "min_high_us": {"type": "object"}, "mcu": {"type": "string"}, "hz": {"type": "integer"}},
+                   "min_high_us": {"type": "object"}, "mcu": {"type": "string"}, "hz": {"type": "integer"},
+                   "plant": {"type": "object", "description": "dt_s, outputs {heater|fill|drain: pin}, analog {name: 'A0'}, "
+                             "digital {name: pin}, analog_full_scale_v, library {kind: 'heated_tank', thermal, tank, probe, "
+                             "level_switches, level_analog, inlet_c, dry_below_pct, faults}"}},
                   ["sketch", "fqbn", "pins"]), _firmware_sim),
     ToolSpec("hs_screw_drive", "Size a heavy screw drive (ball or trapezoidal screw, gear motor, brake) for a lift or "
              "press: Euler buckling, critical speed, ball-nut life and static safety or bronze-nut pressure, "
