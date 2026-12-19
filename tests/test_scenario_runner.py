@@ -29,36 +29,28 @@ def test_scenario_to_compile_spec_resolves_relative_spec_path():
     assert Path(spec.board_design_files["main_ctrl"]["path"]).exists()
 
 
-@pytest.mark.skipif(not FULL_3D_RUNTIME, reason="production scenario authority requires full 3D runtime")
-def test_rover_scenario_generates_claimable_project_authority(tmp_path):
+HELD = "Mechanical subsystem release is not closed"
+
+
+@pytest.mark.skipif(not FULL_3D_RUNTIME, reason="the rover's mechanical hold is only reached with the full 3D runtime")
+def test_rover_scenario_is_held_below_the_release_it_asks_for_by_its_mechanical_evidence(tmp_path):
+    """The scenario asks for a production release. Since the structural gate of 2026-10-20 the enclosure and
+    pan-tilt parts have no validated load case, so HS compiles the project and refuses the claim."""
     scenario = load_hardware_scenario(ROVER_SCENARIO)
 
     result = run_hardware_scenario(scenario, out_dir=tmp_path / "rover", start_splicer=False, request_id="scenario-rover")
 
     authority = result["project_authority"]
     assert result["compile_ok"] is True
-    assert result["ok"] is True
+    assert result["ok"] is False
     assert authority["schema_version"] == "hardware_splicer.project_authority.v1"
-    assert authority["claimable"] is True
-    assert authority["project_authority_level"] == "production_ready_project_package"
-    assert authority["dashboard"]["simulation_ready"] is True
-    assert authority["dashboard"]["robotics_project_release"] is True
-    assert authority["dashboard"]["hardware_splicer_release"] is True
-    assert authority["dashboard"]["production_readiness_score"] == 1.0
-    assert authority["production_release_metrics"]["production_ready"] is True
-    assert authority["dashboard"]["required_artifacts_present"] is True
-    assert authority["blockers"] == []
-    assert Path(result["artifacts"]["project_authority"]).exists()
-    assert Path(result["artifacts"]["production_release_metrics"]).exists()
-    assert Path(result["artifacts"]["scenario_summary"]).exists()
-    assert Path(result["artifacts"]["scenario_result"]).exists()
-
-    saved = json.loads(Path(result["artifacts"]["project_authority"]).read_text(encoding="utf-8"))
-    metrics = json.loads(Path(result["artifacts"]["production_release_metrics"]).read_text(encoding="utf-8"))
-    assert saved["claimable"] is True
-    assert saved["subsystem_authority"]["robotics_simulation"]["blocking_finding_count"] == 0
-    assert metrics["production_ready"] is True
-    assert metrics["gates_passed"] == metrics["gates_total"]
+    assert authority["claimable"] is False
+    assert authority["project_authority_level"] != "production_ready_project_package"
+    assert authority["release_decision"] == "evidence_required_before_project_claim"
+    assert any(HELD in blocker for blocker in authority["blockers"])
+    assert "Mechanical release expected True, observed False." in authority["blockers"]
+    assert authority["production_release_metrics"]["production_ready"] is False
+    assert (tmp_path / "rover" / "PROJECT_AUTHORITY.json").exists()
 
 
 def test_bad_speed_scenario_blocks_unrealistic_project_claim(tmp_path):
@@ -158,7 +150,9 @@ def test_scenario_run_api_returns_project_authority(tmp_path, monkeypatch):
 
     assert response.status_code == 200
     data = response.json()
-    assert data["ok"] is True
-    assert data["project_authority"]["claimable"] is True
-    assert data["production_release_metrics"]["production_ready"] is True
+    assert data["ok"] is False
+    assert data["project_authority"]["claimable"] is False
+    assert data["production_release_metrics"]["production_ready"] is False
+    if FULL_3D_RUNTIME:
+        assert any(HELD in blocker for blocker in data["project_authority"]["blockers"])
     assert Path(data["artifacts"]["project_authority"]).exists()
