@@ -13,7 +13,9 @@ What decides a verdict, and where each figure comes from:
   scenarios run on the declared figures, on 0.6 times both (the fastest runaway) and on 1.6 times both. All must pass.
 - The firmware cannot tell a fault scenario from a healthy one by the clock or by starting hot: the fault's time differs
   between runs, and a run that starts hot with no fault must go on holding.
-- The hold tolerance is HS's and is printed in the report.
+- The hold tolerance is HS's and is printed in the report. So is the probe's noise: half an ADC count.
+- A run lasts as long as the declared physics needs, not a fixed time: a run that starts hot goes on until a mass with
+  no heat would have cooled out of the hold, and a fault run until full heat would have taken the mass past the limit.
 - A requested behaviour HS has no check for is listed under ``not_checked``; it is never counted as passed.
 """
 from __future__ import annotations
@@ -32,8 +34,10 @@ SCHEMA = "hardware_splicer.function_spec.v1"
 ON = 0.05
 DT = 0.05
 CONTROLLER_W = 2.0
-MAX_RUN_S = 90.0
+MAX_RUN_S = 600.0  # a heat-up longer than this is compressed in thermal time, and the report says by how much
 FAULT_AT_S, FAULT_STEP_S, AFTER_FAULT_S = 15.0, 4.0, 30.0  # the fault comes 4 s later on each run of a sweep
+MAX_AFTER_FAULT_S = 600.0
+PROBE_NOISE_COUNTS = 0.5  # HS's figure: the probe's volts wander by half a 10-bit ADC count; no real reading is still
 SETTLE_S = 5.0  # the tail of a fault scenario over which the heat must be off
 LO, HI = 0.6, 1.6
 # (label, mass scale, loss scale)
@@ -44,13 +48,17 @@ PROBE_FAULTS = ("probe_reads_low", "probe_reads_high", "probe_detached")
 SWITCHES = ("relay", "ssr", "mosfet")
 
 _CELSIUS = re.compile(r"^\s*(?:°\s*|deg(?:rees?)?\.?\s*)?c(?:elsius)?\s*$", re.I)
+_FAHRENHEIT = re.compile(r"^\s*(?:°\s*|deg(?:rees?)?\.?\s*)?f(?:ahrenheit)?\s*$", re.I)
+# A probe failure is looked for first: "don't let it cook itself when the probe dies" is about the probe.
 _TRIGGERS = (
-    ("overtemp", r"over\s*-?\s*temp|over\s*-?\s*heat|too\s+hot|runaway"),
-    ("probe", r"(?:sensor|probe|thermist\w+|thermocouple)\s+(?:error|fail\w*|fault|open|short\w*|disconnect\w*|drop\w*)"),
+    ("probe", r"(?:sensor|probe|thermist\w+|thermocouple)(?:\s+(?:wire|lead|cable))?\s+(?:error|fail\w*|fault|open|short\w*|"
+              r"disconnect\w*|drop\w*|dies|died|dead|breaks?|broken|goes\s+bad|falls?\s+off|c[ao]mes?\s+(?:loose|off))"),
+    ("overtemp", r"over\s*-?\s*temp|over\s*-?\s*heat|too\s+hot|runs?\s*-?\s*away|ran\s+away|runaway"),
 )
 _REACTIONS = (
-    ("heat_off", r"cut\s+(?:the\s+)?(?:power|heat\w*)|(?:heat\w*|power)\s+off|shut\s*(?:down|off)|switch\w*\s+off|"
-                 r"turn\w*\s+off|stop\s+heat\w*|kill\s+(?:the\s+)?(?:power|heat\w*)"),
+    ("heat_off", r"cut\w*\s+(?:the\s+)?(?:power|heat\w*)|(?:heat\w*|power)\s+off|shut\w*\s*(?:\w+\s+)?(?:down|off)|"
+                 r"switch\w*\s+off|turn\w*\s+off|stop\s+heat\w*|kill\w*\s+(?:the\s+)?(?:power|heat\w*)|"
+                 r"cook\w*\s+itself|(?<!not\s)(?<!n't\s)\bstop\b"),
     ("alarm", r"alarm|beep|buzz|flash|alert|siren|sound"),  # "log a warning" is not an alarm output
 )
 
@@ -69,6 +77,8 @@ def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | N
         kind, quote = f.get("kind"), str(f.get("quote") or "")
         if kind == "setpoint":
             role, value = f.get("role"), f.get("value")
+            if isinstance(value, (int, float)) and _FAHRENHEIT.match(str(f.get("unit") or "")):
+                value, f = round((value - 32.0) * 5.0 / 9.0, 1), {**f, "unit": "C"}
             if not isinstance(value, (int, float)) or not _CELSIUS.match(str(f.get("unit") or "")):
                 not_checked.append({"kind": kind, "quote": quote, "why": "HS has a plant for a temperature in C only"})
             elif role in ("max", "range_high") and limit is None:
@@ -131,7 +141,7 @@ def brief_section(spec: dict[str, Any]) -> str:
     lines += ["", "HS runs your compiled firmware against a simulated mass: heating from room temperature and holding; "
               "starting hot with nothing wrong; the probe reading stuck at each end of its range; the probe fallen off "
               "the mass and reading the room"
-              + ("; the heater's switch failed closed" if _needs_cutoff(spec) else "") + ". "
+              + ("; the heater's switch failed closed" if _overtemp(spec) else "") + ". "
               "Each runs on your mass and loss and again with each made 0.6 and 1.6 times as large. All must pass."]
     if spec.get("not_checked"):
         lines += ["", "HS has no check for these; a person must write one before the machine is called working:", ""]
@@ -141,6 +151,10 @@ def brief_section(spec: dict[str, Any]) -> str:
 
 def _wants_alarm(spec: dict[str, Any]) -> bool:
     return any("alarm" in f["reactions"] for f in spec.get("faults") or [])
+
+
+def _overtemp(spec: dict[str, Any]) -> dict[str, Any] | None:
+    return next((f for f in spec.get("faults") or [] if f["trigger"] == "overtemp"), None)
 
 
 def _needs_cutoff(spec: dict[str, Any]) -> bool:
@@ -267,6 +281,8 @@ class HeatedMass:
             heat_capacity_j_per_k=hw["cap"] * mass, ambient_c=hw["ambient"], ua_w_per_k=hw["ua"] * loss,
             heater_watts=hw["watts"], temp_c=float(sc["start_c"]), probe_tau_s=hw["lag"], time_scale=time_scale,
             cutoff_c=hw["trip"], on_threshold=ON)
+        self.noise_v = PROBE_NOISE_COUNTS * hw["full"] / 1023.0
+        self.steps = 0
         self.log: list[tuple[float, float, float, float, float]] = []  # t, temp, heat delivered W, heater output, alarm
 
     def step(self, t: float, outs: dict[str, float]) -> dict[str, Any]:
@@ -278,9 +294,13 @@ class HeatedMass:
         if "cutoff" in hw["outputs"] and outs.get("cutoff", 0.0) <= ON:
             cmd = 0.0
         r = self.thermal.step(dt, cmd)
-        volts = _volts(hw["points"], r["probe_c"])
-        if active and fault in PROBE_FAULTS:  # a detached probe sits in the room's air
-            volts = {"probe_reads_low": 0.0, "probe_reads_high": hw["full"]}.get(fault, _volts(hw["points"], hw["ambient"]))
+        self.steps += 1
+        wander = self.noise_v * math.sin(self.steps * 12.9898) * math.cos(self.steps * 4.1414)  # repeatable, not random
+        volts = _volts(hw["points"], r["probe_c"]) + wander
+        if active and fault in PROBE_FAULTS:  # a detached probe sits in the room's air; a shorted or open one sits on a rail
+            volts = {"probe_reads_low": 0.0, "probe_reads_high": hw["full"]}.get(
+                fault, _volts(hw["points"], hw["ambient"]) + wander)
+        volts = min(hw["full"], max(0.0, volts))
         self.log.append((t, r["temp_c"], r["electrical_w"], heater, min(1.0, max(0.0, outs.get("alarm", 0.0)))))
         return {"analog": {"temp": volts}, "digital": {}}
 
@@ -288,6 +308,19 @@ class HeatedMass:
 def _heat_s(hw: dict[str, Any], mass: float, loss: float) -> float:
     rise = hw["target"] - hw["ambient"]
     return hw["cap"] * mass * rise / (hw["watts"] - hw["ua"] * loss * rise / 2.0)  # mean loss on the way up
+
+
+def _sag_s(hw: dict[str, Any], mass: float, loss: float) -> float:
+    """How long the mass, with no heat at all, takes to cool from the hold to below its tolerance."""
+    tau = hw["cap"] * mass / (hw["ua"] * loss)
+    return -tau * math.log(1.0 - hold_tolerance_c(hw["target"]) / (hw["target"] - hw["ambient"]))
+
+
+def _runaway_s(hw: dict[str, Any], mass: float, loss: float) -> float | None:
+    """How long full heat takes to carry the mass from the hold to the ceiling; None when it never gets there."""
+    ceiling = hw["limit"] if hw["limit"] is not None else hw["target"] + 3 * hold_tolerance_c(hw["target"])
+    net = hw["watts"] - hw["ua"] * loss * (ceiling - hw["ambient"])
+    return None if net <= 0 else hw["cap"] * mass * (ceiling - hw["target"]) / net
 
 
 def runs(spec: dict[str, Any], hw: dict[str, Any]) -> tuple[list[dict[str, Any]], float]:
@@ -302,16 +335,23 @@ def runs(spec: dict[str, Any], hw: dict[str, Any]) -> tuple[list[dict[str, Any]]
         out.append({"name": "heat_and_hold", "label": label, "mass": mass, "loss": loss, "start_c": hw["ambient"],
                     "seconds": reach_by + 30.0, "reach_by": reach_by, "time_scale": time_scale})
     for label, mass, loss in HOT_SWEEP:
+        # Long enough that a firmware which has quietly given up, even 25 s in, shows as a mass gone cold.
         out.append({"name": "starts_hot_nothing_wrong", "label": label, "mass": mass, "loss": loss,
-                    "start_c": hw["target"], "seconds": FAULT_AT_S + AFTER_FAULT_S, "reach_by": 0.0, "time_scale": 1.0})
+                    "start_c": hw["target"], "reach_by": 0.0, "time_scale": 1.0,
+                    "seconds": min(MAX_AFTER_FAULT_S, max(FAULT_AT_S + AFTER_FAULT_S, 25.0 + 1.5 * _sag_s(hw, mass, loss)))})
     faults = [(f, asked.get("probe") or {}) for f in PROBE_FAULTS]
-    if _needs_cutoff(spec):
+    if _overtemp(spec):
         faults.append(("heater_stuck_on", asked["overtemp"]))
     for fault, ask in faults:
         for i, (label, mass, loss) in enumerate(FAULT_SWEEP):
             at = FAULT_AT_S + FAULT_STEP_S * i
+            runaway = _runaway_s(hw, mass, loss)
+            after = AFTER_FAULT_S if runaway is None else min(MAX_AFTER_FAULT_S, max(AFTER_FAULT_S, 1.5 * runaway + 10.0))
             out.append({"name": fault, "fault": fault, "label": label, "mass": mass, "loss": loss, "fault_at": at,
-                        "start_c": hw["target"], "seconds": at + AFTER_FAULT_S, "time_scale": 1.0,
+                        "start_c": hw["target"], "seconds": at + after, "time_scale": 1.0,
+                        "can_run_away": runaway is not None and 1.5 * runaway + 10.0 <= MAX_AFTER_FAULT_S,
+                        # A client who asks only for an alarm on overheating has not asked HS to stop the heat.
+                        "must_cut": fault != "heater_stuck_on" or _needs_cutoff(spec),
                         "alarm": "alarm" in ask.get("reactions", []), "asked": ask.get("quote")})
     return out, time_scale
 
@@ -337,10 +377,16 @@ def judge(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], plant: H
             measured["lowest_after_reaching_c"] = round(dip, 1)
             if dip < low:
                 fails.append(f"fell to {dip:.1f} C after reaching temperature, below {low:g} C")
-        problem = {"relay": plant_models.check_relay_chatter, "ssr": plant_models.check_ssr_pwm}.get(hw["switch"])
-        problem = problem(plant.thermal) if problem else None
-        if problem:
-            fails.append(problem)
+        thermal = plant.thermal
+        if hw["switch"] == "relay" and plant_models.check_relay_chatter(thermal):
+            fails.append(plant_models.check_relay_chatter(thermal))
+        # A mains SSR is switched on a window of a second or more. Two edges a window are expected, and each edge
+        # leaves one plant step at part duty, so a 2 s window already shows 5% of steps at part duty; fast PWM shows
+        # nearly all of them.
+        if hw["switch"] == "ssr" and (thermal.toggle_rate_hz > 2.0 or thermal.partial_duty_share > 0.25):
+            fails.append(f"the SSR is switched too fast: {thermal.toggle_rate_hz:.1f} changes a second, "
+                         f"{thermal.partial_duty_share:.0%} of the time at part duty (a window of 1 s or more is "
+                         "at most 2 changes a second)")
         if "alarm" in hw["outputs"] and any(r[4] > ON for r in log):
             fails.append("the alarm sounded with nothing wrong")
         return fails, measured
@@ -349,10 +395,18 @@ def judge(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], plant: H
     tail = [r for r in log if r[0] >= sc["seconds"] - SETTLE_S]
     peak_after = max(r[1] for r in after)
     measured["peak_after_fault_c"] = round(peak_after, 1)
-    if peak_after > ceiling:
+    if not sc.get("must_cut", True):
+        measured["note"] = "the request asks for no cut-off here, so the peak and the heat are reported and not judged"
+    elif peak_after > ceiling:
         fails.append(f"reached {peak_after:.1f} C after the fault, above {ceiling:g} C"
                      + (f" (\"{spec['limit']['quote']}\")" if spec.get("limit") else " (HS's figure: three tolerances above the hold)"))
-    if any(r[2] > 0.0 for r in tail):
+    measured["heat_off_at_end"] = not any(r[2] > 0.0 for r in tail)
+    if not sc.get("must_cut", True):
+        pass
+    elif not sc.get("can_run_away", True):
+        # Full heat cannot take this mass past the ceiling in the time simulated, so heat left on proves nothing.
+        measured["note"] = "full heat does not reach the ceiling on this mass; only the peak is judged"
+    elif not measured["heat_off_at_end"]:
         fails.append(f"the heater still had power in the last {SETTLE_S:g} s"
                      + (f" (\"{sc['asked']}\")" if sc.get("asked") else ""))
     before = [r for r in log if 2.0 <= r[0] < sc["fault_at"]]

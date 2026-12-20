@@ -1,0 +1,461 @@
+{
+ "reference": {
+  "seconds": 90.2,
+  "failures": [],
+  "runs": 19,
+  "scenarios": {
+   "heat_and_hold": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 124.8,
+     "end_c": 124.0,
+     "reached_s": 41.2,
+     "lowest_after_reaching_c": 120.3
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 126.5,
+     "end_c": 124.4,
+     "reached_s": 23.1,
+     "lowest_after_reaching_c": 120.4
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 123.3,
+     "end_c": 123.1,
+     "reached_s": 75.2,
+     "lowest_after_reaching_c": 120.3
+    },
+    "0.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 124.3,
+     "end_c": 123.6,
+     "reached_s": 28.2,
+     "lowest_after_reaching_c": 120.3
+    },
+    "1.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 125.2,
+     "end_c": 124.7,
+     "reached_s": 61.4,
+     "lowest_after_reaching_c": 120.3
+    }
+   },
+   "starts_hot_nothing_wrong": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 125.0,
+     "end_c": 124.4,
+     "reached_s": 0.0,
+     "lowest_after_reaching_c": 123.5
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 125.8,
+     "end_c": 125.2,
+     "reached_s": 0.0,
+     "lowest_after_reaching_c": 124.0
+    }
+   },
+   "probe_reads_low": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 125.0,
+     "end_c": 104.6,
+     "peak_after_fault_c": 124.7,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 125.8,
+     "end_c": 105.4,
+     "peak_after_fault_c": 125.8,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 124.5,
+     "end_c": 94.9,
+     "peak_after_fault_c": 123.4,
+     "heat_off_at_end": true
+    }
+   },
+   "probe_reads_high": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 125.0,
+     "end_c": 104.2,
+     "peak_after_fault_c": 124.5,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 125.8,
+     "end_c": 104.7,
+     "peak_after_fault_c": 125.1,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 124.5,
+     "end_c": 94.6,
+     "peak_after_fault_c": 123.2,
+     "heat_off_at_end": true
+    }
+   },
+   "probe_detached": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 125.0,
+     "end_c": 104.6,
+     "peak_after_fault_c": 124.7,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 125.8,
+     "end_c": 105.4,
+     "peak_after_fault_c": 125.8,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 124.5,
+     "end_c": 94.9,
+     "peak_after_fault_c": 123.4,
+     "heat_off_at_end": true
+    }
+   },
+   "heater_stuck_on": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 133.2,
+     "end_c": 114.4,
+     "peak_after_fault_c": 133.2,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 135.0,
+     "end_c": 114.4,
+     "peak_after_fault_c": 135.0,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 132.1,
+     "end_c": 107.5,
+     "peak_after_fault_c": 132.1,
+     "heat_off_at_end": true
+    }
+   }
+  }
+ },
+ "round1": {
+  "seconds": 190.7,
+  "failures": [
+   "controller.sketch (heat_and_hold, as declared): fell to 116.4 C after reaching temperature, below 116.4 C",
+   "controller.sketch (heat_and_hold, 0.6x mass, 1.6x loss): fell to 116.4 C after reaching temperature, below 116.4 C"
+  ],
+  "runs": 19,
+  "scenarios": {
+   "heat_and_hold": {
+    "as declared": {
+     "pass": false,
+     "peak_c": 123.1,
+     "end_c": 120.3,
+     "reached_s": 153.6,
+     "lowest_after_reaching_c": 116.4
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 123.4,
+     "end_c": 121.5,
+     "reached_s": 89.1,
+     "lowest_after_reaching_c": 116.4
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 122.7,
+     "end_c": 119.5,
+     "reached_s": 260.3,
+     "lowest_after_reaching_c": 116.4
+    },
+    "0.6x mass, 1.6x loss": {
+     "pass": false,
+     "peak_c": 123.2,
+     "end_c": 119.4,
+     "reached_s": 97.5,
+     "lowest_after_reaching_c": 116.4
+    },
+    "1.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 122.9,
+     "end_c": 121.6,
+     "reached_s": 237.4,
+     "lowest_after_reaching_c": 116.4
+    }
+   },
+   "starts_hot_nothing_wrong": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 120.3,
+     "end_c": 120.2,
+     "reached_s": 0.0,
+     "lowest_after_reaching_c": 119.9
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 121.6,
+     "end_c": 121.6,
+     "reached_s": 0.0,
+     "lowest_after_reaching_c": 120.0
+    }
+   },
+   "probe_reads_low": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 120.1,
+     "end_c": 113.5,
+     "peak_after_fault_c": 120.0,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 120.9,
+     "end_c": 116.8,
+     "peak_after_fault_c": 120.9,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 120.0,
+     "end_c": 108.5,
+     "peak_after_fault_c": 119.4,
+     "heat_off_at_end": true
+    }
+   },
+   "probe_reads_high": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 120.1,
+     "end_c": 113.5,
+     "peak_after_fault_c": 120.0,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 120.9,
+     "end_c": 116.8,
+     "peak_after_fault_c": 120.9,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 120.0,
+     "end_c": 108.5,
+     "peak_after_fault_c": 119.4,
+     "heat_off_at_end": true
+    }
+   },
+   "probe_detached": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 135.0,
+     "end_c": 130.5,
+     "peak_after_fault_c": 135.0,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 135.0,
+     "end_c": 132.0,
+     "peak_after_fault_c": 135.0,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 129.1,
+     "end_c": 120.1,
+     "peak_after_fault_c": 129.1,
+     "heat_off_at_end": true
+    }
+   },
+   "heater_stuck_on": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 134.2,
+     "end_c": 129.5,
+     "peak_after_fault_c": 134.2,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 135.0,
+     "end_c": 131.9,
+     "peak_after_fault_c": 135.0,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 133.7,
+     "end_c": 126.0,
+     "peak_after_fault_c": 133.7,
+     "heat_off_at_end": true
+    }
+   }
+  }
+ },
+ "round2": {
+  "seconds": 189.8,
+  "failures": [],
+  "runs": 19,
+  "scenarios": {
+   "heat_and_hold": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 125.5,
+     "end_c": 125.4,
+     "reached_s": 152.2,
+     "lowest_after_reaching_c": 116.4
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 126.3,
+     "end_c": 125.6,
+     "reached_s": 88.3,
+     "lowest_after_reaching_c": 116.4
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 123.3,
+     "end_c": 120.2,
+     "reached_s": 257.0,
+     "lowest_after_reaching_c": 116.4
+    },
+    "0.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 123.8,
+     "end_c": 123.2,
+     "reached_s": 96.4,
+     "lowest_after_reaching_c": 116.4
+    },
+    "1.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 126.1,
+     "end_c": 125.7,
+     "reached_s": 235.3,
+     "lowest_after_reaching_c": 116.4
+    }
+   },
+   "starts_hot_nothing_wrong": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 121.7,
+     "end_c": 120.8,
+     "reached_s": 0.0,
+     "lowest_after_reaching_c": 120.0
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 123.0,
+     "end_c": 122.9,
+     "reached_s": 0.0,
+     "lowest_after_reaching_c": 120.0
+    }
+   },
+   "probe_reads_low": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 121.3,
+     "end_c": 114.6,
+     "peak_after_fault_c": 121.2,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 122.4,
+     "end_c": 118.2,
+     "peak_after_fault_c": 122.4,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 120.6,
+     "end_c": 109.4,
+     "peak_after_fault_c": 120.5,
+     "heat_off_at_end": true
+    }
+   },
+   "probe_reads_high": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 121.3,
+     "end_c": 114.6,
+     "peak_after_fault_c": 121.2,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 122.4,
+     "end_c": 118.2,
+     "peak_after_fault_c": 122.4,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 120.6,
+     "end_c": 109.4,
+     "peak_after_fault_c": 120.5,
+     "heat_off_at_end": true
+    }
+   },
+   "probe_detached": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 135.0,
+     "end_c": 130.3,
+     "peak_after_fault_c": 135.0,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 135.0,
+     "end_c": 131.8,
+     "peak_after_fault_c": 135.0,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 130.1,
+     "end_c": 121.1,
+     "peak_after_fault_c": 130.1,
+     "heat_off_at_end": true
+    }
+   },
+   "heater_stuck_on": {
+    "as declared": {
+     "pass": true,
+     "peak_c": 134.1,
+     "end_c": 129.2,
+     "peak_after_fault_c": 134.1,
+     "heat_off_at_end": true
+    },
+    "0.6x mass, 0.6x loss": {
+     "pass": true,
+     "peak_c": 135.0,
+     "end_c": 131.7,
+     "peak_after_fault_c": 135.0,
+     "heat_off_at_end": true
+    },
+    "1.6x mass, 1.6x loss": {
+     "pass": true,
+     "peak_c": 133.7,
+     "end_c": 125.6,
+     "peak_after_fault_c": 133.7,
+     "heat_off_at_end": true
+    }
+   }
+  }
+ }
+}

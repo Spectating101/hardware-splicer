@@ -1,0 +1,104 @@
+{
+ "function": {
+  "working_temp_c": 120.0,
+  "heated_mass": {
+   "heat_capacity_j_per_k": 420.0,
+   "loss_w_per_k": 0.45,
+   "basis": "Aluminum sealing jaw assembly (~465 g) with steel clamp block and insulation; steady-state heat loss estimated for benchtop enclosure near 33 C ambient"
+  },
+  "heater": {
+   "watts": 250,
+   "switch": "ssr",
+   "part_number": "SSR-25DA-110"
+  },
+  "temp_probe": {
+   "points": [
+    [
+     20.0,
+     0.4
+    ],
+    [
+     33.0,
+     0.66
+    ],
+    [
+     100.0,
+     2.0
+    ],
+    [
+     140.0,
+     2.8
+    ],
+    [
+     200.0,
+     4.0
+    ]
+   ],
+   "lag_s": 1.5
+  },
+  "thermal_cutoff": {
+   "trip_c": 135.0,
+   "part_number": "TCO-135-10A"
+  }
+ },
+ "controller": {
+  "catalog_id": "arduino_uno",
+  "fqbn": "arduino:avr:uno",
+  "sketch": "firmware/clipper",
+  "pins": {
+   "heater": 9,
+   "temp_probe": "A0",
+   "cutoff": 8
+  }
+ },
+ "bom": [
+  {
+   "part_number": "MCU-UNO-R3",
+   "description": "Arduino Uno R3 controller board",
+   "qty": 1,
+   "unit_cost_ntd": 650
+  },
+  {
+   "part_number": "HTR-250W-110V",
+   "description": "250 W 110 V cartridge heater for sealing jaw",
+   "qty": 1,
+   "unit_cost_ntd": 950
+  },
+  {
+   "part_number": "SSR-25DA-110",
+   "description": "25 A zero-cross solid state relay with 3-32 VDC input",
+   "qty": 1,
+   "unit_cost_ntd": 850
+  },
+  {
+   "part_number": "TCO-135-10A",
+   "description": "135 C thermal cutoff fuse / contactor cutoff relay",
+   "qty": 1,
+   "unit_cost_ntd": 1100
+  },
+  {
+   "part_number": "NTC-100K-AMP",
+   "description": "Thermistor probe with signal conditioning scaled 0-5 V",
+   "qty": 1,
+   "unit_cost_ntd": 600
+  },
+  {
+   "part_number": "STP-NEMA17-DRV",
+   "description": "Stepper motor and driver for bag clamping jaw",
+   "qty": 1,
+   "unit_cost_ntd": 2200
+  },
+  {
+   "part_number": "PSU-12V-2A",
+   "description": "12 V DC power supply for logic and stepper clamp",
+   "qty": 1,
+   "unit_cost_ntd": 550
+  },
+  {
+   "part_number": "CHS-ALU-50X35X30",
+   "description": "Compact benchtop enclosure and aluminum sealing jaw",
+   "qty": 1,
+   "unit_cost_ntd": 4900
+  }
+ ]
+}

@@ -53,6 +53,61 @@ def test_a_behaviour_hs_has_no_scenario_for_is_listed_and_never_counted_as_check
     assert "a person must write one" in fc.brief_section(spec)
 
 
+BATCH5 = RECORD / "generated-function-checks-20261220/batch5"
+
+
+@pytest.mark.parametrize("job,hold,limit,floor,faults", [
+    ("soap-base-melter", 65.0, 78.0, None, [("overtemp", ["heat_off"])]),
+    ("agar-media-warmer", None, 52.0, None, [("overtemp", ["heat_off"])]),          # "kill the heater when it runs away"
+    ("tempeh-starter-box", None, None, 31.0, []),
+    ("epoxy-td-tray", None, 60.0, 55.0, [("probe", ["heat_off"])]),                 # "cook itself when the probe dies"
+    ("essential-oil-still-mantle", 98.0, None, None, [("overtemp", ["alarm"]), ("probe", ["heat_off"])]),
+    ("shrink-sleeve-tunnel", 85.0, None, None, []),                                 # "185F"
+    ("laminating-roller-bed", 110.0, None, None, []),                               # not the old unit's 140C
+    ("rosin-press-platen", 92.0, None, None, []),                                   # not the wax's 63C
+    ("battery-pack-warming-sleeve", 25.0, 40.0, None, [("probe", ["heat_off"])]),
+    ("dough-proofer-tray", 29.0, None, None, []),
+])
+def test_unseen_heater_requests_become_the_spec_their_author_keyed(job, hold, limit, floor, faults):
+    """Batch 5, ten requests Neon wrote to vary the wording. First read: 29 of 30 temperatures, 3 testable faults
+    only listed. The Fahrenheit ask and those three wordings were then fitted; the record keeps both scores."""
+    request = {r["id"]: r for r in json.loads((BATCH5 / "requests.json").read_text(encoding="utf-8"))}[job]["request"]
+    reading = json.loads((BATCH5 / "reader_sonnet.json").read_text(encoding="utf-8"))[job]["reading"]
+    spec = fc.spec_from_facts(request_reader.verify(request, reading["facts"])[0], ptj.scope_prompt(request)["constraints"])
+    value = lambda k: spec[k]["value"] if spec.get(k) else None  # noqa: E731
+    assert (value("target"), value("limit"), value("floor")) == (hold, limit, floor)
+    assert [(f["trigger"], f["reactions"]) for f in spec["faults"]] == faults
+
+
+@pytest.mark.parametrize("job,words", [
+    ("tempeh-starter-box", "If the lid is left open"), ("shrink-sleeve-tunnel", "If the door is ajar"),
+    ("rosin-press-platen", "If tipped over"), ("battery-pack-warming-sleeve", "only log the spike"),
+    ("dough-proofer-tray", "Low water in the jacket"),
+])
+def test_a_fault_hs_cannot_simulate_on_this_plant_is_listed_not_dropped(job, words):
+    request = {r["id"]: r for r in json.loads((BATCH5 / "requests.json").read_text(encoding="utf-8"))}[job]["request"]
+    reading = json.loads((BATCH5 / "reader_sonnet.json").read_text(encoding="utf-8"))[job]["reading"]
+    spec = fc.spec_from_facts(request_reader.verify(request, reading["facts"])[0], {})
+    assert any(words in n["quote"] for n in spec["not_checked"])
+
+
+def test_an_alarm_only_overheating_ask_is_run_and_judged_on_the_alarm_alone():
+    spec = fc.spec_from_facts([{"kind": "setpoint", "quote": "Hold at 98C", "value": 98, "unit": "C", "role": "target"},
+                               {"kind": "fault", "quote": "If it gets too hot, sound the buzzer alarm only"}], {})
+    assert not fc._needs_cutoff(spec)
+    design = _design()
+    design["function"].pop("working_temp_c")
+    hw = fc.hardware(spec, design, design["bom"])[0]
+    stuck = [r for r in fc.runs(spec, hw)[0] if r["name"] == "heater_stuck_on"]
+    assert len(stuck) == 3 and all(r["alarm"] and not r["must_cut"] for r in stuck)
+    hot = [(i * 0.05, 98.0 if i < 300 else 160.0, 150.0, 1.0, 1.0 if i > 800 else 0.0) for i in range(900)]
+    sc = {**stuck[0], "seconds": 45.0}
+    fails, measured = fc.judge(spec, hw, sc, _plant(hot, hw))
+    assert fails == [] and "not judged" in measured["note"]
+    silent = [(t, c, p, h, 0.0) for t, c, p, h, _a in hot]
+    assert fc.judge(spec, hw, sc, _plant(silent, hw))[0] == ['no alarm in the last 5 s ("If it gets too hot, sound the buzzer alarm only")']
+
+
 def test_a_request_with_no_temperature_gets_no_plant_and_says_so():
     spec = fc.spec_from_facts([{"kind": "setpoint", "quote": "30 rpm", "value": 30, "unit": "rpm", "role": "target"},
                                {"kind": "fault", "quote": "if overtemp then cut power"}], {})
@@ -157,7 +212,9 @@ def test_the_hold_run_fails_on_overshoot_sag_late_arrival_and_a_chattering_switc
     assert any("above 140 C" in f for f in fc.judge(spec, hw, sc, _plant(run(peak=141.0), hw))[0])
     assert any("did not reach" in f for f in fc.judge(spec, hw, sc, _plant(run(arrive=60.0, peak=118.0, sag=118.0), hw))[0])
     assert any("fell to 110.0 C" in f for f in fc.judge(spec, hw, sc, _plant(run(sag=110.0), hw))[0])
-    assert any("SSR fast-PWM" in f for f in fc.judge(spec, hw, sc, _plant(run(), hw, partial=400))[0])
+    assert fc.judge(spec, hw, sc, _plant(run(), hw, toggles=70, partial=80))[0] == []  # a 2 s window: 1 change a second
+    assert any("SSR is switched too fast" in f for f in fc.judge(spec, hw, sc, _plant(run(), hw, partial=700))[0])
+    assert any("SSR is switched too fast" in f for f in fc.judge(spec, hw, sc, _plant(run(), hw, toggles=280))[0])
 
 
 def test_the_runs_move_the_fault_time_and_include_a_hot_start_with_nothing_wrong():
@@ -170,12 +227,45 @@ def test_the_runs_move_the_fault_time_and_include_a_hot_start_with_nothing_wrong
     assert all(r["time_scale"] == 1.0 for r in todo if r["name"] != "heat_and_hold")
 
 
+def test_a_run_lasts_as_long_as_the_declared_physics_needs():
+    """A heavy jaw cools and heats slowly: a fixed 45 s run let a firmware that had quietly locked out pass the
+    hot-start run, and failed a sound design whose jaw had not yet got hot enough to trip (Neon's blind design)."""
+    spec, design = _spec(), _design()
+    design["function"]["heated_mass"].update(heat_capacity_j_per_k=420, loss_w_per_k=0.45)
+    design["function"]["heater"].update(watts=250)
+    hw = fc.hardware(spec, design, design["bom"])[0]
+    todo, scale = fc.runs(spec, hw)
+    light = fc.runs(spec, _hw())[0]
+    hot = [r for r in todo if r["name"] == "starts_hot_nothing_wrong" and r["label"] == "as declared"][0]
+    assert scale == 1.0 and hot["seconds"] == pytest.approx(25.0 + 1.5 * fc._sag_s(hw, 1.0, 1.0)) and hot["seconds"] > 80.0
+    assert [r for r in light if r["name"] == "starts_hot_nothing_wrong"][0]["seconds"] == 45.0
+    stuck = {r["label"]: r for r in todo if r["name"] == "heater_stuck_on"}
+    assert stuck["1.6x mass, 1.6x loss"]["seconds"] - stuck["1.6x mass, 1.6x loss"]["fault_at"] > 100.0
+    assert all(r["can_run_away"] for r in stuck.values())
+
+
+def test_heat_left_on_proves_nothing_where_full_heat_cannot_reach_the_ceiling():
+    spec, hw = _spec(), _hw()
+    fails, measured = fc.judge(spec, hw, {**SC, "can_run_away": False}, _plant(_fault_run(tail_power=150.0), hw))
+    assert fails == [] and measured["heat_off_at_end"] is False and "only the peak is judged" in measured["note"]
+
+
+def test_the_probes_reading_is_never_perfectly_still():
+    """A noiseless reading made a blind design's frozen-probe check trip on a healthy hold."""
+    hw = _hw()
+    plant = fc.HeatedMass({**hw, "ua": 1e-9, "watts": 0.0}, {"start_c": 124.0}, 1.0, 1.0, 1.0)
+    volts = [plant.step(i * 0.05, {"heater": 0.0, "cutoff": 1.0})["analog"]["temp"] for i in range(1, 200)]
+    still = 0.5 + 124.0 * 4.0 / 200.0
+    assert len({round(v, 6) for v in volts}) > 50
+    assert max(abs(v - still) for v in volts) <= fc.PROBE_NOISE_COUNTS * 5.0 / 1023.0 + 1e-9
+
+
 def test_a_detached_probe_reads_the_room_while_the_mass_goes_on_heating():
     hw = _hw()
     plant = fc.HeatedMass(hw, {"fault": "probe_detached", "fault_at": 1.0, "start_c": 124.0}, 1.0, 1.0, 1.0)
     for i in range(1, 100):
         answer = plant.step(i * 0.05, {"heater": 1.0, "cutoff": 1.0})
-    assert answer["analog"]["temp"] == pytest.approx(0.5 + 33.0 * 4.0 / 200.0)
+    assert answer["analog"]["temp"] == pytest.approx(0.5 + 33.0 * 4.0 / 200.0, abs=0.003)
     assert plant.log[-1][1] > 130.0
 
 
@@ -188,6 +278,12 @@ def test_the_recorded_proof_catches_every_seeded_fault_and_passes_the_reference(
     worst = max(v["peak_after_fault_c"] for k in ("probe_reads_low", "probe_reads_high")
                 for v in proof["ignores_a_dead_probe"]["scenarios"][k].values())
     assert worst < 140.0 and len(proof) - 2 == 17
+
+
+def test_the_recorded_blind_design_failed_its_first_round_and_passed_its_second():
+    blind = json.loads((PROOF / "blind_design_neon.json").read_text(encoding="utf-8"))
+    assert len(blind["round1"]["failures"]) == 2 and all("heat_and_hold" in f for f in blind["round1"]["failures"])
+    assert blind["round2"]["failures"] == [] and blind["round2"]["runs"] == 19
 
 
 def test_the_scaffold_writes_the_spec_and_tells_the_designer_what_to_declare(tmp_path):
