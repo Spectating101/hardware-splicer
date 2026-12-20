@@ -1,0 +1,131 @@
+{
+ "totals": {
+  "temps_right": 29,
+  "temps": 30,
+  "faults_right": 8,
+  "faults": 11,
+  "timed_listed": 2,
+  "timed": 3,
+  "wrong_pass_risk": 0
+ },
+ "rows": {
+  "soap-base-melter": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 65.0,
+    "max_c": 78.0,
+    "min_c": null
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "agar-media-warmer": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": 52.0,
+    "min_c": null
+   },
+   "notes": [
+    "fault 'Should kill the heater when it runs away.': listed as not checked (HS could have checked it)"
+   ],
+   "dropped": 0
+  },
+  "tempeh-starter-box": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": null,
+    "min_c": 31.0
+   },
+   "notes": [
+    "fault 'If the lid is left open, flash a red status l': listed as not checked",
+    "timed 'on at 6 am every day': not listed"
+   ],
+   "dropped": 0
+  },
+  "epoxy-td-tray": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": 60.0,
+    "min_c": 55.0
+   },
+   "notes": [
+    "fault 'Don't let it cook itself when the probe dies.': listed as not checked (HS could have checked it)"
+   ],
+   "dropped": 0
+  },
+  "essential-oil-still-mantle": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 98.0,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [
+    "fault 'If the sensor wire comes loose or fails, stop': listed as not checked (HS could have checked it)"
+   ],
+   "dropped": 0
+  },
+  "shrink-sleeve-tunnel": {
+   "class": null,
+   "got": {
+    "hold_c": null,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [
+    "hold_c: key 85 got None",
+    "fault 'If the door is ajar, pause and log an event t': listed as not checked"
+   ],
+   "dropped": 0
+  },
+  "laminating-roller-bed": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 110.0,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "rosin-press-platen": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 92.0,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [
+    "fault 'If tipped over, shut everything down and writ': listed as not checked"
+   ],
+   "dropped": 0
+  },
+  "battery-pack-warming-sleeve": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 25.0,
+    "max_c": 40.0,
+    "min_c": null
+   },
+   "notes": [
+    "fault 'if it runs away past limit, only log the spik': listed as not checked"
+   ],
+   "dropped": 0
+  },
+  "dough-proofer-tray": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 29.0,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [
+    "fault 'Low water in the jacket should ring the alarm': listed as not checked"
+   ],
+   "dropped": 0
+  }
+ }
+}

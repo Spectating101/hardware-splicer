@@ -1,0 +1,37 @@
+You are the designer for one job in Hardware Splicer. Design the control part of this machine: the declaration and the Arduino firmware. Your firmware will be compiled for an Arduino Uno and run in a chip simulator against a simulated heated jaw. You will not see the test code. You get one attempt, so design for the faults a real heater has.
+
+CLIENT REQUEST
+fwd from chen farm: hey can u build a small benchtop heat clipper for sealing guava bags? room is 33 C but the wax pot beside it hits 165 C. wall plug is 110 V on a 15 A breaker, old heater only pulled about 5 A. needs to fit a 50 x 35 x 30 cm cubby, storeroom is 4 m wide. courier limit is 20 kg but i carry it solo so 8 kg max. budget NTD 12,000, wait not the old sealer cost NTD 18,000, keep budget NTD 12,000. runs 5 hours a day on mains. need jaw temp 140 C max, stepper clamp, thermister sensor, if overtemp then cut power. donor: old soldering iron controller.
+
+BRIEF SECTION FROM HS
+## What it must do, checked by running your firmware
+
+HS wrote these checks from the request: never pass 140 C ("need jaw temp 140 C max").
+
+Declare in `machine.json`:
+
+- `function.heated_mass`: `heat_capacity_j_per_k`, `loss_w_per_k` and `basis` (how you got them).
+- `function.heater`: `watts`, `switch` (`relay`, `ssr` or `mosfet`) and `part_number` (a line of the bom).
+- `function.temp_probe`: `points`, at least two `[temperature C, volts at the controller pin]` pairs covering the range, and `lag_s`.
+- `controller`: `catalog_id`, `fqbn`, `sketch`, and `pins` with `heater` and `temp_probe`.
+- `function.working_temp_c`: the temperature your design holds; the request gives only a limit.
+- A way to cut the heat that does not go through the heater's own switch: `controller.pins.cutoff` (an output that must be high for the heater to have power) or `function.thermal_cutoff` with `trip_c` and `part_number`.
+
+HS runs your compiled firmware against a simulated mass: heating from room temperature and holding; starting hot with nothing wrong; the probe reading stuck at each end of its range; the probe fallen off the mass and reading the room; the heater's switch failed closed. Each runs on your mass and loss and again with each made 0.6 and 1.6 times as large. All must pass.
+
+FIXED FACTS
+- Controller: catalog_id "arduino_uno", fqbn "arduino:avr:uno", analog full scale 5.0 V, 10-bit ADC.
+- The room is 33 C. The wall gives at most 1650 W.
+- The hold tolerance is 2 C or 3 percent of your working temperature, whichever is larger: the jaw must reach and stay within that of your working temperature, and never pass 140 C in any run, including the fault runs.
+- A cutoff pin, if you use one, must be driven HIGH for the heater to have power.
+- An ssr must not be driven with fast PWM; switch it on a window of a second or more. A relay must not switch more than once every 2 s on average.
+- Every part_number you name must be a line in "bom".
+
+REPLY FORMAT. Plain text only. No markdown, no code fences, no LaTeX, no currency signs. Exactly two sections with these marker lines:
+
+=====FILE machine.json=====
+(a JSON object with "function", "controller" and "bom"; "controller.sketch" must be "firmware/clipper")
+=====FILE firmware/clipper/clipper.ino=====
+(the complete Arduino sketch)
+=====END=====
+

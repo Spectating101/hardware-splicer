@@ -1,0 +1,33 @@
+Write 10 client requests for small machines whose main job is to heat something and hold or limit its temperature with ONE heater and ONE temperature probe. Examples of the kind (do not reuse these): a wax pot, a glue-pot warmer, a filament dry box, a chocolate tempering bowl, a soldering preheater, a rice-wine fermenting box, an egg incubator, a shoe-sole press plate, a resin curing plate, a reptile basking stone. Do not write a soak bath, a heat clipper or a sealing jaw.
+
+HS has never seen these. They test whether HS can turn a request's own words into the right checks. So vary HOW the temperature and the fault behaviour are said. A real client does not write "setpoint" or "fault".
+
+Each request: 60 to 130 words, ordinary messy client language (chat, email, a forwarded note), Taiwan or Southeast Asia setting. Each must contain:
+- A power source and its voltage; a wall breaker or fuse in amps where it is mains.
+- A room temperature in about half of them.
+- The temperature ask, worded in varied ways across the set. Cover each of these at least once: a hold temperature only; a maximum only; a hold AND a separate never-exceed; a minimum ("must not drop under"); a range ("between 55 and 60"); Fahrenheit in one; a tolerance stated by the client in one ("within 1 degree"); a temperature that is NOT an ask sitting next to the real one in two (the old unit's rating, the melting point of the product, yesterday's weather).
+- Zero, one or two fault behaviours, worded in varied ways. Cover each at least once: overheating then power off; overheating then an alarm only; the sensor failing or coming loose then stop; a fault that is nothing to do with heat (lid open, low water, door ajar, tipped over) then some reaction; a reaction that is only logging or a light; a fault said without the word "if" ("should kill the heater when it runs away", "don't let it cook itself when the probe dies").
+- One or two other things the machine has (a fan, a stirrer, a timer, a display) so the heat ask is not alone.
+- A daily schedule or a timed step in three of them ("on at 6 am", "hold for 40 minutes then off").
+
+For each request give the key: what a careful engineer would say the request asks, nothing inferred beyond its words.
+
+Return ONLY a JSON array, inside one plain text block, no commentary. Do not use any currency sign anywhere: write money as "NTD 4500" or "USD 120". Do not use LaTeX. Each element:
+
+{
+ "id": "short-kebab-case-id",
+ "request": "the client's words",
+ "key": {
+  "room_c": number or null,
+  "hold_c": number or null,
+  "max_c": number or null,
+  "min_c": number or null,
+  "client_tolerance_c": number or null,
+  "temperatures_that_are_not_asks": [{"figure": "as written", "why": "..."}],
+  "faults": [{"words": "the client's exact words for it", "cause": "overheat | probe_failure | other", "must_cut_heat": true or false, "must_alarm": true or false, "other_reaction": "text or null"}],
+  "timed": ["the client's exact words for each schedule or timed step"],
+  "other_parts": ["fan", "..."]
+ }
+}
+
+For a range "between 55 and 60": min_c 55, max_c 60, hold_c null. Convert Fahrenheit to Celsius in the key, one decimal.

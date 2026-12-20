@@ -1,0 +1,26 @@
+You are helping design the next piece of Hardware Splicer (HS), an open-source tool that turns a client's plain-language request for a small machine into a design (parts list, wiring, Arduino firmware) and then checks that design in simulation. You wrote the plant library (plant_models.py) and the first drafts of the two attached delivery-check files, so you know this code.
+
+WHERE WE ARE
+- A reader extracts quote-checked facts from the request. Kinds: budget, power source, limits, and also setpoint (value, unit, role target/max/min), schedule (times of day), actuator, sensor, fault ("if X then Y"). See reader_prompt_excerpt.txt.
+- The limits (budget, size, mass, power) are already turned into checks automatically.
+- The functional checks are NOT. For each job a person (you, then me) hand-writes a function.py of about 490 lines: a plant, a hardware-declaration parser, scenarios with injected faults, and a judge. tofu_function.py and doser_function.py are two of them.
+- firmware_sim.py runs the designer's compiled AVR firmware in simavr, with pins, ADC inputs, scripted input events and an optional Python plant stepped in the loop. One tofu scenario of 360 simulated seconds takes tens of seconds of wall time; a job's suite takes minutes.
+- A check suite is only trusted if it catches seeded faulty designs (we mutate a passing reference design and require the suite to fail it).
+
+THE GOAL
+HS writes function.py itself from the reader's facts, so a new request needs no hand-written test. Example facts for one request: setpoint "jaw temp 140 C max"; actuators "heat the jaw", "stepper clamp"; sensor "thermistor"; fault "if overtemp then cut power"; mains 110 V on a 15 A breaker.
+
+WHAT I WANT FROM YOU
+Be concrete and critical; disagree with my framing where it is wrong. Plain text, no LaTeX, no currency signs, and put any code in ordinary indented text.
+
+1. Design. What is the smallest set of reusable pieces that would let function.py be generated rather than written? Looking at the two attached files, say which parts are truly job-specific and which repeat. Propose the data shape: what a generated job declares (plant kind and figures, scenario list, judge rules) and what stays in the library. I lean towards a declarative "function_spec.json" interpreted by one library module, with no generated Python at all. Is that right, or does it break on real jobs?
+
+2. Mapping facts to checks. For each fact kind (setpoint target/max/min, schedule, fault, actuator, sensor), what check should it become, which scenario exercises it, and what physical figures are missing from the request that someone must supply (thermal mass, loss, flow)? Who should supply those figures, and how do we stop a made-up figure from deciding pass or fail without anyone seeing it?
+
+3. Faster. Where does the time go in these suites, and what would cut it most: shorter scenarios through time scaling, running scenarios in parallel, a pure-Python controller model as a pre-check before simavr, stopping at first failure, caching the compiled ELF? Give an order of attack with your reasoning, and say which of these would weaken the evidence.
+
+4. Lighter. What in the two attached files, or in plant_models.py, would you delete or merge? What should the library NOT try to model?
+
+5. The first slice. If I can build only one thing this session and must prove it on a real request, what exactly should it be? Name the plant, the fact kinds covered, the scenarios, and the seeded faults that must be caught. Say what result would show the approach does not work.
+
+6. Risks. Where will generated checks be wrong in a way that passes bad designs? List the three you consider most likely.

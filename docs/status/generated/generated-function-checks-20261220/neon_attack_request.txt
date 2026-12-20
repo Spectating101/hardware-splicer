@@ -1,0 +1,17 @@
+You advised on this design an hour ago. The first slice is built: HS now writes a machine's function tests from the request's facts, with no hand-written test file. Your job now is to break it.
+
+CONTEXT
+- Request (guava heat clipper): "room is 33 C ... wall plug is 110 V on a 15 A breaker ... need jaw temp 140 C max, stepper clamp, thermister sensor, if overtemp then cut power."
+- The module below turned the reader's facts into a spec: limit 140 C (quoted), fault "overtemp -> heat off", ambient 33 C, wall 1650 W.
+- It runs the designer's compiled AVR firmware in simavr against a ThermalMass plant: heat_and_hold, probe_reads_low, probe_reads_high, heater_stuck_on; each on the declared mass and loss, 0.6x both, 1.6x both. 12 runs, about 50 s wall in total (one compile, shared).
+- Result on a reference design I wrote: passes. 13 seeded faults (9 firmware, 4 declaration): all caught. This is self-graded, which is why I want you to attack it.
+- Reference firmware in short: time-proportioned heater on a 2 s window, hold 124 C; probe volts outside 0.3-4.7 V for 300 ms locks out; probe at or above 131 C for 200 ms locks out; lockout drives heater low, a separate cutoff output low, alarm high.
+
+WHAT I WANT, plain text only, no LaTeX, no currency signs
+1. Cheats. Give up to five concrete firmware or declaration designs that would PASS these checks yet be unsafe or not do what the client asked. For each: what it does, exactly why each scenario and judge lets it through (cite the function or line), and the smallest change to the checks that would catch it.
+2. Wrong failures. Give up to three sound designs these checks would FAIL. Same detail.
+3. The sweep. Is 0.6x and 1.6x on capacity and loss together the right sweep? Should capacity and loss move in opposite directions, or heater power too? Say which corner is the dangerous one for each scenario.
+4. Probe faults. "Reads 0 V" and "reads full scale" are the only two. What realistic probe failure do they miss that matters most for a heater (a stuck reading, a slow drift, a detached probe that reads room temperature)? Which one would you add first and how should it be judged without inventing a deadline?
+5. Code defects. Any bug you can see in the module: a wrong formula, a judge that cannot fail, a field that is read but never checked.
+6. Next plant. After the heated mass, which single plant class would cover the most of small-machine requests (these have been: soak baths, dosers, feeders, misters, dryers, coolers, sifters, stirrers, presses)? One answer and why.
+

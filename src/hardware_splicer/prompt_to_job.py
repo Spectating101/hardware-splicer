@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from . import buildability_gate, engineering_toolbelt as tb
+from . import buildability_gate, engineering_toolbelt as tb, function_checks
 from .state_paths import repo_root
 
 
@@ -611,7 +611,7 @@ from hardware_splicer.salvage_spec import check_bought_lines, check_first_tests,
 MEAS_RE = re.compile(r"^\\s*([a-z0-9_]+)\\s*=\\s*([-+]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?)", re.M)
 
 
-def run(design_dir: Path) -> dict[str, Any]:
+def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
     failures: list[str] = []
     report: dict[str, Any] = {{"domains": SPEC["domains"]}}
     domains = set(SPEC["domains"])
@@ -812,11 +812,23 @@ def run(design_dir: Path) -> dict[str, Any]:
         failures.extend(gate["bom_coverage"]["problems"])
         report["ecad"] = gate["pcbs"]
 
+    # 7. What the machine must do: checks HS wrote from the request's own words (function_spec.json beside this file),
+    #    run on the design's compiled firmware. --generic-only is for the suite's self-check, whose synthetic candidate
+    #    has no firmware; a design is never accepted without this step.
+    fn_spec_path = Path(__file__).resolve().parent / "function_spec.json"
+    if fn_spec_path.is_file() and not generic_only:
+        from hardware_splicer import function_checks
+        fn_fails, report["function"] = function_checks.check(
+            json.loads(fn_spec_path.read_text(encoding="utf-8")), design_dir, mj, bom if isinstance(bom, list) else [])
+        failures.extend(fn_fails)
+    elif fn_spec_path.is_file():
+        report["function"] = {{"ran": False, "why": "left out by --generic-only"}}
+
     return {{"ok": not failures, "failures": failures, "report": report}}
 
 
 if __name__ == "__main__":
-    res = run(Path(sys.argv[1]))
+    res = run(Path(sys.argv[1]), generic_only="--generic-only" in sys.argv[2:])
     print(json.dumps(res, ensure_ascii=False, indent=1))
     raise SystemExit(0 if res["ok"] else 1)
 '''
@@ -949,7 +961,9 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
 
 
 def _run_acc(acc_path: Path, design_dir: Path) -> tuple[int, dict[str, Any]]:
-    proc = subprocess.run([sys.executable, str(acc_path), str(design_dir)], capture_output=True, text=True, timeout=45)
+    # The self-check's synthetic candidate carries no firmware, so it proves the generic gates only.
+    proc = subprocess.run([sys.executable, str(acc_path), str(design_dir), "--generic-only"], capture_output=True,
+                          text=True, timeout=45)
     try:
         data = json.loads(proc.stdout)
     except json.JSONDecodeError:
@@ -1225,7 +1239,7 @@ def scaffold_job(
 
     title = name.strip() if name else prompt.strip().splitlines()[0][:76]
     files = ["job_spec.json", "brief.md", "acceptance.py"]
-    second = rec = None
+    second = rec = reading = None
     if reader is not None:
         from . import request_reader
 
@@ -1298,6 +1312,18 @@ def scaffold_job(
     brief = _render_brief(job_spec, title)
     if rec is not None and rec.get("ran"):
         brief += _render_second_reading(rec)
+    function = None
+    if reading is not None and reading.get("ran"):
+        # What the machine must do, as checks HS writes from the facts whose words it found in the request.
+        fn_spec = function_checks.spec_from_facts(reading.get("facts") or [], scope["constraints"])
+        function = {"class": fn_spec.get("class"), "not_checked": fn_spec.get("not_checked") or [],
+                    "declared_only": len(fn_spec.get("declared_only") or []),
+                    "self_checked": False}  # no reference firmware is generated yet, so no seeded-fault proof per job
+        if fn_spec.get("class"):
+            (job_dir / "function_spec.json").write_text(json.dumps(fn_spec, indent=2, ensure_ascii=False) + "\n",
+                                                        encoding="utf-8")
+            files.append("function_spec.json")
+            brief += "\n" + function_checks.brief_section(fn_spec)
     (job_dir / "brief.md").write_text(brief, encoding="utf-8")
     (job_dir / "acceptance.py").write_text(_render_acceptance_py(job_spec), encoding="utf-8")
 
@@ -1315,6 +1341,7 @@ def scaffold_job(
         "recommended_tools": scope["recommended_tools"],
         "mutation_check": mutation_check,
         "request_reading": second,
+        "function_checks": function,
         "files": files,
         "claim_boundary": (
             "Generates a deterministic acceptance suite and verifies it catches planted faults. "

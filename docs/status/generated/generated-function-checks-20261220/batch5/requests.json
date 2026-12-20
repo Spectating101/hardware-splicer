@@ -1,0 +1,313 @@
+[
+ {
+  "id": "soap-base-melter",
+  "request": "Hey, forwarded from our Tainan soap shop: we need a small melter for melt-and-pour glycerin blocks, running on wall power 110V with a 15A breaker. Room is usually 28C. Keep it at 65C, and whatever happens never let it cross 78C. If it overheats, cut the power right away. Also put a small stirrer and an OLED readout on it. Budget around NTD 4500, delivery before Lunar New Year.",
+  "key": {
+   "room_c": 28,
+   "hold_c": 65,
+   "max_c": 78,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [
+    {
+     "figure": "28C",
+     "why": "room temperature"
+    }
+   ],
+   "faults": [
+    {
+     "words": "If it overheats, cut the power right away.",
+     "cause": "overheat",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "stirrer",
+    "OLED readout"
+   ]
+  }
+ },
+ {
+  "id": "agar-media-warmer",
+  "request": "Chat from our Penang lab tech: we want a benchtop warmer to keep prepoured agar plates from gelling before pouring, 230V mains on a 10A breaker. Don't let it go above 52C, no hold ask needed. Should kill the heater when it runs away. Give it a timer and a tiny fan. Note that yesterday's weather hit 34C outside, which is why the bench felt warm.",
+  "key": {
+   "room_c": null,
+   "hold_c": null,
+   "max_c": 52,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [
+    {
+     "figure": "34C",
+     "why": "yesterday's outdoor weather"
+    }
+   ],
+   "faults": [
+    {
+     "words": "Should kill the heater when it runs away.",
+     "cause": "overheat",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "timer",
+    "fan"
+   ]
+  }
+ },
+ {
+  "id": "tempeh-starter-box",
+  "request": "Forwarded note from Bandung: small insulated box for fermenting soybeans into tempeh, plugged into 220V wall outlet with a 16A breaker. Room sits around 30C. Must not drop under 31C during incubation. Add a circulation fan and a digital display. If the lid is left open, flash a red status light. We also need it on at 6 am every day so the morning batch starts on time.",
+  "key": {
+   "room_c": 30,
+   "hold_c": null,
+   "max_c": null,
+   "min_c": 31,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [
+    {
+     "figure": "30C",
+     "why": "room temperature"
+    }
+   ],
+   "faults": [
+    {
+     "words": "If the lid is left open, flash a red status light.",
+     "cause": "other",
+     "must_cut_heat": false,
+     "must_alarm": false,
+     "other_reaction": "flash a red status light"
+    }
+   ],
+   "timed": [
+    "on at 6 am every day"
+   ],
+   "other_parts": [
+    "fan",
+    "digital display"
+   ]
+  }
+ },
+ {
+  "id": "epoxy-td-tray",
+  "request": "Quick email from Hsinchu workshop: heat tray for degassing epoxy before casting, 110V mains behind a 20A breaker. Keep the mixture between 55 and 60 C, within 1 degree if you can manage. Don't let it cook itself when the probe dies. Include a front panel display and a count-down timer. Quote around USD 120 per unit for three pieces.",
+  "key": {
+   "room_c": null,
+   "hold_c": null,
+   "max_c": 60,
+   "min_c": 55,
+   "client_tolerance_c": 1,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "Don't let it cook itself when the probe dies.",
+     "cause": "probe_failure",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "display",
+    "timer"
+   ]
+  }
+ },
+ {
+  "id": "essential-oil-still-mantle",
+  "request": "Message from Chiang Mai: compact heating mantle for small lemongrass hydrosol runs, 220V wall supply with a 10A fuse. Ambient room is 27C. Hold at 98C steady. If it gets too hot, sound the buzzer alarm only, do not drop the whole unit. If the sensor wire comes loose or fails, stop immediately. Needs a magnetic stirrer and a simple dial display.",
+  "key": {
+   "room_c": 27,
+   "hold_c": 98,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [
+    {
+     "figure": "27C",
+     "why": "ambient room temperature"
+    }
+   ],
+   "faults": [
+    {
+     "words": "If it gets too hot, sound the buzzer alarm only, do not drop the whole unit.",
+     "cause": "overheat",
+     "must_cut_heat": false,
+     "must_alarm": true,
+     "other_reaction": null
+    },
+    {
+     "words": "If the sensor wire comes loose or fails, stop immediately.",
+     "cause": "probe_failure",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "stirrer",
+    "display"
+   ]
+  }
+ },
+ {
+  "id": "shrink-sleeve-tunnel",
+  "request": "Chat from Taichung bottling line: mini benchtop heat hood for beverage caps, 220V mains on a 16A breaker. Set it for 185F on the readout. Include a blower fan and a cycle timer. If the door is ajar, pause and log an event to the SD card. No extra overheat rule requested beyond the readout setting.",
+  "key": {
+   "room_c": null,
+   "hold_c": 85,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "If the door is ajar, pause and log an event to the SD card.",
+     "cause": "other",
+     "must_cut_heat": false,
+     "must_alarm": false,
+     "other_reaction": "pause and log an event to the SD card"
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "fan",
+    "timer"
+   ]
+  }
+ },
+ {
+  "id": "laminating-roller-bed",
+  "request": "Forwarded note from Manila print shop: warm platen for ID pouch test runs, 230V wall circuit with a 15A breaker. Room is 31C. Hold at 110C, and old unit rating was 140C so don't confuse those. Needs a cooling fan and a display. Hold for 40 minutes then off so operators do not forget.",
+  "key": {
+   "room_c": 31,
+   "hold_c": 110,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [
+    {
+     "figure": "31C",
+     "why": "room temperature"
+    },
+    {
+     "figure": "140C",
+     "why": "old unit rating"
+    }
+   ],
+   "faults": [],
+   "timed": [
+    "hold for 40 minutes then off"
+   ],
+   "other_parts": [
+    "fan",
+    "display"
+   ]
+  }
+ },
+ {
+  "id": "rosin-press-platen",
+  "request": "Hey, from Kaohsiung: small heated puck bed for botanical extraction, 110V outlet on a 15A breaker. Keep it at 92C; beeswax melts around 63C so that number is not our target. Put a status display and a timer on it. If tipped over, shut everything down and write a fault log entry.",
+  "key": {
+   "room_c": null,
+   "hold_c": 92,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [
+    {
+     "figure": "63C",
+     "why": "melting point of beeswax"
+    }
+   ],
+   "faults": [
+    {
+     "words": "If tipped over, shut everything down and write a fault log entry.",
+     "cause": "other",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": "write a fault log entry"
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "display",
+    "timer"
+   ]
+  }
+ },
+ {
+  "id": "battery-pack-warming-sleeve",
+  "request": "Email from Hanoi service depot: portable 24V DC battery pack warmer for cold-storage drones, no wall breaker since it runs off a shop DC supply. Room is 26C. Hold at 25C, never exceed 40C. Add a small fan and a LED readout. If the probe fails, cut power; if it runs away past limit, only log the spike.",
+  "key": {
+   "room_c": 26,
+   "hold_c": 25,
+   "max_c": 40,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [
+    {
+     "figure": "26C",
+     "why": "room temperature"
+    }
+   ],
+   "faults": [
+    {
+     "words": "If the probe fails, cut power",
+     "cause": "probe_failure",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    },
+    {
+     "words": "if it runs away past limit, only log the spike.",
+     "cause": "overheat",
+     "must_cut_heat": false,
+     "must_alarm": false,
+     "other_reaction": "only log the spike"
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "fan",
+    "LED readout"
+   ]
+  }
+ },
+ {
+  "id": "dough-proofer-tray",
+  "request": "Chat from Bangkok bakery: counter warmer tray for sourdough levain jars, 220V mains with a 10A breaker. Hold at 29C. Include a stirrer paddle inside the water jacket and a display. Warm up for 25 minutes then cut to idle. Low water in the jacket should ring the alarm bell.",
+  "key": {
+   "room_c": null,
+   "hold_c": 29,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "Low water in the jacket should ring the alarm bell.",
+     "cause": "other",
+     "must_cut_heat": false,
+     "must_alarm": true,
+     "other_reaction": null
+    }
+   ],
+   "timed": [
+    "Warm up for 25 minutes then cut to idle"
+   ],
+   "other_parts": [
+    "stirrer",
+    "display"
+   ]
+  }
+ }
+]
