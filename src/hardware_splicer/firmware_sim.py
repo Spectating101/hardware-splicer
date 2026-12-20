@@ -375,7 +375,9 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
         if problem:
             return {"schema": SCHEMA, "ok": False, "problems": [problem]}
     with tempfile.TemporaryDirectory(prefix="hs_sim_") as tmp:
-        elf, built = build_elf(sketch, fqbn, Path(tmp))
+        # A caller running one sketch through many scenarios builds it once and passes the ELF.
+        elf, built = (Path(spec["elf"]), {"ok": True}) if spec.get("elf") and Path(spec["elf"]).is_file() \
+            else build_elf(sketch, fqbn, Path(tmp))
         if elf is None:
             return {"schema": SCHEMA, "ok": False, **built}
         script = Path(tmp) / "script.txt"
