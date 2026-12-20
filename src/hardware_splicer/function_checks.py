@@ -119,11 +119,21 @@ def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | N
         return {"schema": SCHEMA, "class": None, "not_checked": not_checked + [
             {"kind": "fault", "quote": f["quote"], "why": "no temperature to run it against"} for f in faults],
             "declared_only": declared_only}
-    ambient = constraints.get("ambient_c") or {}
+    # The room is taken only from a quote-checked fact. The patterns' figure is not used: with no room in the request
+    # they fall back to 35 C for the enclosure check, and on unseen requests they took a setpoint for the room.
+    room = next((f for f in facts or [] if f.get("kind") == "ambient" and isinstance(f.get("value"), (int, float))
+                 and _CELSIUS.match(str(f.get("unit") or "C"))), None)
+    ambient = ({"value": float(room["value"]), "source": "request", "quote": str(room.get("quote") or "")} if room
+               else {"value": 25.0, "source": "HS default; the request gives no room temperature"})
     wall = constraints.get("max_load_w") or {}
+    cannot = []
+    for ask, word in ((target, "hold"),):  # staying above a floor the room is already over needs no heat, so is no clash
+        if room and ask and ask["value"] <= ambient["value"]:
+            cannot.append(f"the request asks to {word} {ask['value']:g} C (\"{ask['quote']}\") in a room it gives as "
+                          f"{ambient['value']:g} C (\"{ambient['quote']}\"); a heater cannot do that. Ask the client "
+                          "which figure is meant, or whether the machine must also cool")
     return {"schema": SCHEMA, "class": "heated_mass", "target": target, "limit": limit, "floor": floor,
-            "ambient_c": {"value": float(ambient["value"]), "source": "request"} if ambient.get("value") is not None
-            else {"value": 25.0, "source": "HS default; the request gives no room temperature"},
+            "ambient_c": ambient, "cannot": cannot,
             "wall_max_w": float(wall["value"]) if wall.get("value") is not None else None,
             "faults": faults, "not_checked": not_checked, "declared_only": declared_only}
 

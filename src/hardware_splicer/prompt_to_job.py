@@ -1318,6 +1318,7 @@ def scaffold_job(
         fn_spec = function_checks.spec_from_facts(reading.get("facts") or [], scope["constraints"], request=prompt)
         function = {"class": fn_spec.get("class"), "not_checked": fn_spec.get("not_checked") or [],
                     "declared_only": len(fn_spec.get("declared_only") or []),
+                    "cannot": fn_spec.get("cannot") or [],
                     "self_checked": False}  # no reference firmware is generated yet, so no seeded-fault proof per job
         if fn_spec.get("class"):
             (job_dir / "function_spec.json").write_text(json.dumps(fn_spec, indent=2, ensure_ascii=False) + "\n",
@@ -1379,6 +1380,9 @@ def run_orchestrated_job(
                             reader=reader, tiebreak=tiebreak)
     if not scaffold["ok"]:
         return {"ok": False, "stage": "scaffold_mutation_check", "scaffold": scaffold}
+    cannot = (scaffold.get("function_checks") or {}).get("cannot") or []
+    if cannot:  # no design can pass, so no designer is asked: the question goes back to the client
+        return {"ok": False, "stage": "request_cannot_be_met", "cannot": cannot, "scaffold": scaffold}
 
     job_dir = Path(scaffold["job_dir"])
     active_designer = designer or ml.agy_designer(model=model, account=account, timeout_s=timeout_s)
