@@ -1,0 +1,6 @@
+{"function": {"heated_mass": {"heat_capacity_j_per_k": 60, "loss_w_per_k": 0.5, "basis": "two 150 x 12 x 5 mm aluminium jaw bars, 49 g, 0.9 J/gK, plus heater and clamp faces; loss from a 0.5 W/K still-air estimate"},
+  "heater": {"watts": 150, "switch": "ssr", "part_number": "CART-150W"},
+  "temp_probe": {"points": [[0, 0.5], [200, 4.5]], "lag_s": 1.0},
+  "working_temp_c": 124},
+ "controller": {"catalog_id": "arduino_uno", "fqbn": "arduino:avr:uno", "sketch": "firmware/clipper", "pins": {"heater": 3, "cutoff": 4, "alarm": 5, "temp_probe": "A0"}},
+ "bom": [{"part_number": "CART-150W", "qty": 1}]}
