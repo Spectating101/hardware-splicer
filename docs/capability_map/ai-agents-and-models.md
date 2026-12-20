@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `prompt_to_job` | 1428 | 9 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
+| `prompt_to_job` | 1455 | 10 | product | TMRC | Prompt-to-Job Agent Orchestrator: turn a plain-English hardware prompt into a verified HS job, self-tested acceptance suite, and live tool-using agent build run. Workflow (authority is never implicitl... |
 | `vision_evidence_assistant` | 743 | 5 | product | TMRC | (no description) |
 | `auto_wire` | 712 | 23 | product | TMRC | Heuristic auto-wiring for inventory-composed module sets (Python engine port). |
 | `integrations.qwen_model_policy` | 675 | 2 | product | TMRC | Qwen Model Studio policy — per-stage models, per-model 1M free pools, rotation. Each enabled Singapore model has its own free-token pool (typically 1M). Pools are shared across workspaces and API keys... |
