@@ -212,7 +212,7 @@ def test_a_designer_that_cannot_sign_in_ends_the_run_at_once_and_says_so(tmp_pat
     assert res["stopped"].startswith("the designer did not run: Eligibility check failed")
 
 
-def test_three_failed_turns_running_end_the_run(tmp_path):
+def test_five_failed_turns_running_end_the_run(tmp_path):
     calls = []
 
     def designer(ws: Path, prompt: str) -> dict:
@@ -220,7 +220,7 @@ def test_three_failed_turns_running_end_the_run(tmp_path):
         return {"ok": False, "error": "agy returned no text"}
 
     res = al.run_agent_loop(_job(tmp_path), designer, turns=10)
-    assert len(calls) == 3 and res["stopped"].startswith("the designer did not run: agy returned no text")
+    assert len(calls) == 5 and res["stopped"].startswith("the designer did not run: agy returned no text")
 
 
 def test_turns_lost_to_a_designer_error_are_given_back_up_to_three(tmp_path):
@@ -228,7 +228,7 @@ def test_turns_lost_to_a_designer_error_are_given_back_up_to_three(tmp_path):
 
     def designer(ws: Path, prompt: str) -> dict:
         turns.append(len(turns) + 1)
-        if len(turns) in (1, 3, 5, 7, 9):                       # every other turn errors, never three running
+        if len(turns) in (1, 3, 5, 7, 9):                       # every other turn errors, never five running
             return {"ok": False, "error": "agy returned no text"}
         (ws / "requests").mkdir(exist_ok=True)
         (ws / "requests" / f"{len(turns):03d}.json").write_text(json.dumps({"calls": [{"tool": "snapshots"}]}))

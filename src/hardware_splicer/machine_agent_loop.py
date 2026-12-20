@@ -82,6 +82,8 @@ TOOLS = """How you work here
   (testing it, adapting it, labour at the brief's rate) than a new one. Record each decision and its numbers in
   design/decisions.md.
 - Write only inside design/, requests/ and notes.md.
+- Read only files in this folder. A read of anything outside it (HS's own code that acceptance.py imports, a system
+  path, a web address) is refused and ends your turn with nothing saved. brief.md says what each check needs from you.
 
 Tools. To use them, write requests/NNN.json (NNN the next free number, starting 001) holding
 {"calls": [...]} with at most 6 calls, update notes.md, and stop. HS runs them and writes results/NNN.json; you then
@@ -449,7 +451,7 @@ def _deliver(ws_design: Path, job: Path) -> None:
 
 QUOTA = re.compile(r"quota (?:is )?(?:reached|exhausted|exceeded)|resets in \d", re.I)
 NO_DESIGNER = re.compile(r"not eligible|verify your account|sign(?:ed)? ?in|log ?in|unauthori[sz]ed", re.I)
-FAILED_IN_A_ROW = 3   # a designer that errors this many turns running is not there; more turns would prove nothing
+FAILED_IN_A_ROW = 5   # a designer that errors this many turns running is not there (three running has recovered)
 SPARE_TURNS = 3       # a turn the designer's tool lost to an error did no design work, so up to this many are given back
 
 
