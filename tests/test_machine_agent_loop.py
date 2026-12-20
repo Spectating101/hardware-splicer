@@ -197,3 +197,42 @@ elif turn == 2:
     out = al.run_agent_loop(job, designer, turns=3)
     assert out["ok"] and out["submissions"] == 1
     assert (job / "agent_run/results/001.json").is_file()
+
+
+def test_a_designer_that_cannot_sign_in_ends_the_run_at_once_and_says_so(tmp_path):
+    """Seen 2026-12-21: an account that needed verifying burned all ten turns and was reported as a failed design."""
+    calls = []
+
+    def designer(ws: Path, prompt: str) -> dict:
+        calls.append(1)
+        return {"ok": False, "error": "Eligibility check failed: Your current account is not eligible. Verify your account"}
+
+    res = al.run_agent_loop(_job(tmp_path), designer, turns=10)
+    assert len(calls) == 1 and res["ok"] is False
+    assert res["stopped"].startswith("the designer did not run: Eligibility check failed")
+
+
+def test_three_failed_turns_running_end_the_run(tmp_path):
+    calls = []
+
+    def designer(ws: Path, prompt: str) -> dict:
+        calls.append(1)
+        return {"ok": False, "error": "agy returned no text"}
+
+    res = al.run_agent_loop(_job(tmp_path), designer, turns=10)
+    assert len(calls) == 3 and res["stopped"].startswith("the designer did not run: agy returned no text")
+
+
+def test_turns_lost_to_a_designer_error_are_given_back_up_to_three(tmp_path):
+    turns = []
+
+    def designer(ws: Path, prompt: str) -> dict:
+        turns.append(len(turns) + 1)
+        if len(turns) in (1, 3, 5, 7, 9):                       # every other turn errors, never three running
+            return {"ok": False, "error": "agy returned no text"}
+        (ws / "requests").mkdir(exist_ok=True)
+        (ws / "requests" / f"{len(turns):03d}.json").write_text(json.dumps({"calls": [{"tool": "snapshots"}]}))
+        return {"ok": True, "said": "asked"}
+
+    res = al.run_agent_loop(_job(tmp_path), designer, turns=4)
+    assert len(turns) == 7 and res["stopped"] == ""              # 4 turns and the 3 given back, not one for each error
