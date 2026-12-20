@@ -68,8 +68,15 @@ def hold_tolerance_c(target_c: float) -> float:
     return max(2.0, 0.03 * abs(target_c))
 
 
-def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | None = None) -> dict[str, Any]:
-    """The function spec for a request's facts. ``class`` is None when HS has no plant for what the request asks."""
+# A start "at 6 am": a model reader left out 3 of 10 of these on unseen requests, so the words are also looked for.
+_CLOCK = re.compile(r"\b(?:(?:turn|switch|power|come|start)\w*\s+)?(?:on\s+|up\s+|off\s+)?(?:at|by|from|until|till)\s+"
+                    r"\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)(?:\s+(?:daily|every\s+\w+|each\s+\w+))?", re.I)
+
+
+def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | None = None,
+                    request: str = "") -> dict[str, Any]:
+    """The function spec for a request's facts. ``class`` is None when HS has no plant for what the request asks.
+    With ``request``, a time of day in its words that no fact reports is listed as not checked too."""
     constraints = constraints or {}
     target = limit = floor = None
     faults, not_checked, declared_only = [], [], []
@@ -102,6 +109,12 @@ def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | N
             not_checked.append({"kind": kind, "quote": quote, "why": "times of day are not simulated for this plant yet"})
         elif kind in ("actuator", "sensor"):
             declared_only.append({"kind": kind, "quote": quote})
+    quoted = " ".join(str(f.get("quote") or "").lower() for f in facts or [] if f.get("kind") == "schedule")
+    for m in _CLOCK.finditer(request or ""):
+        words = " ".join(m.group(0).split())
+        if re.search(r"\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)", words, re.I).group(0).lower() not in quoted:
+            not_checked.append({"kind": "schedule", "quote": words,
+                                "why": "a time of day in the request that the reader did not report; not simulated"})
     if target is None and limit is None and floor is None:
         return {"schema": SCHEMA, "class": None, "not_checked": not_checked + [
             {"kind": "fault", "quote": f["quote"], "why": "no temperature to run it against"} for f in faults],

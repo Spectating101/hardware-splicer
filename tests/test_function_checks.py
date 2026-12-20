@@ -350,3 +350,39 @@ def test_the_hands_off_runner_gives_the_job_its_reading_and_its_function_checks(
     assert res["ok"] is False and res["scaffold"]["function_checks"]["class"] == "heated_mass"
     assert seen["spec"]["target"]["value"] == 65.0 and seen["spec"]["limit"]["value"] == 78.0
     assert "function.heated_mass" in seen["brief"]
+
+
+BATCH6 = RECORD / "generated-function-checks-20261220/batch6"
+
+
+def _batch6():
+    requests = json.loads((BATCH6 / "requests.json").read_text(encoding="utf-8"))
+    readings = json.loads((BATCH6 / "reader_sonnet.json").read_text(encoding="utf-8"))
+    for r in requests:
+        facts = request_reader.verify(r["request"], readings[r["id"]]["reading"]["facts"])[0]
+        yield r, fc.spec_from_facts(facts, ptj.scope_prompt(r["request"])["constraints"], request=r["request"])
+
+
+def test_twenty_more_unseen_requests_give_the_temperatures_and_faults_their_author_keyed():
+    """Batch 6, read once with nothing fitted to it. The key is the author's, compared here figure by figure."""
+    value = lambda spec, k: spec[k]["value"] if spec.get(k) else None  # noqa: E731
+    cause = {"overheat": "overtemp", "probe_failure": "probe"}
+    for r, spec in _batch6():
+        key = r["key"]
+        assert (value(spec, "target"), value(spec, "limit"), value(spec, "floor")) == \
+               (key["hold_c"], key["max_c"], key["min_c"]), r["id"]
+        asked = sorted((cause[f["cause"]], f["must_cut_heat"], f["must_alarm"]) for f in key["faults"] if f["cause"] != "other")
+        run = sorted((f["trigger"], "heat_off" in f["reactions"], "alarm" in f["reactions"]) for f in spec["faults"])
+        assert run == asked, r["id"]
+        assert len(spec["not_checked"]) >= sum(f["cause"] == "other" for f in key["faults"]), r["id"]
+
+
+def test_a_time_of_day_the_reader_left_out_is_still_listed_as_not_checked():
+    """The reader reported 7 of 10 clock times across batches 5 and 6. The request's own words now back it up."""
+    missed = {r["id"]: [n["quote"] for n in spec["not_checked"] if "did not report" in n["why"]] for r, spec in _batch6()}
+    assert {k: v for k, v in missed.items() if v} == {"kombucha-SCOBY-warmer": ["turn on at 6 am"],
+                                                      "bento-warmer-cabinet": ["switch on at 11 am daily"]}
+    spec = fc.spec_from_facts([{"kind": "setpoint", "quote": "keep at 40C", "value": 40, "unit": "C", "role": "target"},
+                               {"kind": "schedule", "quote": "start at 7:30 am"}], {},
+                              request="keep at 40C, start at 7:30 am, we open at the market, 3 pm is too late")
+    assert [n["quote"] for n in spec["not_checked"]] == ["start at 7:30 am"]      # reported once, and "3 pm" alone is no ask

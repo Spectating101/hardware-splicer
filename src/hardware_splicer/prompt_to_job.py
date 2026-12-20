@@ -1315,7 +1315,7 @@ def scaffold_job(
     function = None
     if reading is not None and reading.get("ran"):
         # What the machine must do, as checks HS writes from the facts whose words it found in the request.
-        fn_spec = function_checks.spec_from_facts(reading.get("facts") or [], scope["constraints"])
+        fn_spec = function_checks.spec_from_facts(reading.get("facts") or [], scope["constraints"], request=prompt)
         function = {"class": fn_spec.get("class"), "not_checked": fn_spec.get("not_checked") or [],
                     "declared_only": len(fn_spec.get("declared_only") or []),
                     "self_checked": False}  # no reference firmware is generated yet, so no seeded-fault proof per job

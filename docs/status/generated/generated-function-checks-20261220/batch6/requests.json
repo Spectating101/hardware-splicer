@@ -1,0 +1,520 @@
+[
+ {
+  "id": "beeswax-dip-warmer",
+  "request": "hey can you build a small beeswax dip warmer for our candle workshop in Taichung? plug into 110V wall socket with a 15A breaker. shop was 24 C yesterday. keep it at 78 C and never go past 92 C, beeswax melts around 62 C so ignore that. if it overheats just cut power completely. needs a small stirrer and a digital display. budget NTD 6800.",
+  "key": {
+   "room_c": 24,
+   "hold_c": 78,
+   "max_c": 92,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [
+    {
+     "figure": "24 C",
+     "why": "yesterday's shop temperature"
+    },
+    {
+     "figure": "62 C",
+     "why": "melting point of beeswax"
+    }
+   ],
+   "faults": [
+    {
+     "words": "if it overheats just cut power completely",
+     "cause": "overheat",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "stirrer",
+    "display"
+   ]
+  }
+ },
+ {
+  "id": "pcb-conformal-bake-box",
+  "request": "forwarded from our Hsinchu lab: need a benchtop bake box for conformal coat touchups on 110V mains, 10A fuse. room sits near 26 C. hold at 65 C within 1 degree for 40 minutes then off, and do not let it cook itself when the probe dies. include a circulation fan and a timer. budget around NTD 14500.",
+  "key": {
+   "room_c": 26,
+   "hold_c": 65,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": 1,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "don't let it cook itself when the probe dies",
+     "cause": "probe_failure",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [
+    "for 40 minutes then off"
+   ],
+   "other_parts": [
+    "fan",
+    "timer"
+   ]
+  }
+ },
+ {
+  "id": "coconut-oil-clarifier",
+  "request": "hi, small batch coconut oil clarifier in Penang, 230V mains behind a 10A breaker. keep the oil between 55 and 60 C so it stays clear. if the sensor comes loose or fails, stop heating right away. if the lid is left open, flash a red light. add a stirrer and a status display. budget is NTD 8200.",
+  "key": {
+   "room_c": null,
+   "hold_c": null,
+   "max_c": 60,
+   "min_c": 55,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "if the sensor comes loose or fails, stop heating right away",
+     "cause": "probe_failure",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    },
+    {
+     "words": "if the lid is left open, flash a red light",
+     "cause": "other",
+     "must_cut_heat": false,
+     "must_alarm": false,
+     "other_reaction": "flash a red light"
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "stirrer",
+    "display"
+   ]
+  }
+ },
+ {
+  "id": "leather-edge-creaser",
+  "request": "need a compact edge-crease heating block for our Tainan bag studio. runs off 110V mains, 15A wall breaker. max temp 185 C only, no hold needed. should kill the heater when it runs away past safe limits. has a small display. budget NTD 5400.",
+  "key": {
+   "room_c": null,
+   "hold_c": null,
+   "max_c": 185,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "should kill the heater when it runs away past safe limits",
+     "cause": "overheat",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "display"
+   ]
+  }
+ },
+ {
+  "id": "kombucha-SCOBY-warmer",
+  "request": "chat from Taipei cafe: looking for a tiny under-jar warmer for kombucha. 110V wall outlet with 15A breaker. ambient is about 22 C. must not drop under 24 C overnight. turn on at 6 am for a quick check, keep a timer and a small fan. no special fault rules needed. budget NTD 3900.",
+  "key": {
+   "room_c": 22,
+   "hold_c": null,
+   "max_c": null,
+   "min_c": 24,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [],
+   "timed": [
+    "turn on at 6 am"
+   ],
+   "other_parts": [
+    "timer",
+    "fan"
+   ]
+  }
+ },
+ {
+  "id": "hot-melt-potting-cup",
+  "request": "hello from Johor Bahru electronics shop. need a potting compound warmer on 230V mains, 13A fused plug. room was 31 C today. hold at 120 C, never exceed 140 C. if it overheats just sound an alarm, do not cut mains unless technician asks. includes a stirrer. budget NTD 9600.",
+  "key": {
+   "room_c": 31,
+   "hold_c": 120,
+   "max_c": 140,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [
+    {
+     "figure": "31 C",
+     "why": "today's room temperature"
+    }
+   ],
+   "faults": [
+    {
+     "words": "if it overheats just sound an alarm",
+     "cause": "overheat",
+     "must_cut_heat": false,
+     "must_alarm": true,
+     "other_reaction": null
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "stirrer"
+   ]
+  }
+ },
+ {
+  "id": "herb-infusion-cup",
+  "request": "hey! small herbal oil infuser for a Chiang Mai clinic. powered by a 24V DC adapter from 220V wall supply. hold at 165 F. if the unit gets tipped over, log an event in memory. has a timer and a display. budget NTD 7100.",
+  "key": {
+   "room_c": null,
+   "hold_c": 73.9,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "if the unit gets tipped over, log an event in memory",
+     "cause": "other",
+     "must_cut_heat": false,
+     "must_alarm": false,
+     "other_reaction": "log an event in memory"
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "timer",
+    "display"
+   ]
+  }
+ },
+ {
+  "id": "acrylic-strip-bender",
+  "request": "Kaohsiung sign maker here. need a narrow heating bar for bending acrylic sheets on 110V mains, 15A breaker. cap at 210 C max, old unit was rated 260 C so do not copy that. probe open or unplugged must stop the heater. needs a cooling fan. budget NTD 11200.",
+  "key": {
+   "room_c": null,
+   "hold_c": null,
+   "max_c": 210,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [
+    {
+     "figure": "260 C",
+     "why": "old unit rating"
+    }
+   ],
+   "faults": [
+    {
+     "words": "probe open or unplugged must stop the heater",
+     "cause": "probe_failure",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "fan"
+   ]
+  }
+ },
+ {
+  "id": "sourdough-levain-box",
+  "request": "note from bakery in Manila: small levain box on 220V mains with 10A breaker. room is 29 C. keep between 27 and 30 C. if the door is left ajar, log it to the SD card. include a fan and a digital display. budget NTD 6400.",
+  "key": {
+   "room_c": 29,
+   "hold_c": null,
+   "max_c": 30,
+   "min_c": 27,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "if the door is left ajar, log it to the SD card",
+     "cause": "other",
+     "must_cut_heat": false,
+     "must_alarm": false,
+     "other_reaction": "log it to the SD card"
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "fan",
+    "display"
+   ]
+  }
+ },
+ {
+  "id": "violin-varnish-warmer",
+  "request": "hi, compact warming cabinet for violin varnish curing in Miaoli. 110V wall outlet, 15A breaker. hold at 48 C for 90 minutes then shut off. if it overheats, ring the buzzer only. add a timer. budget NTD 8900.",
+  "key": {
+   "room_c": null,
+   "hold_c": 48,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "if it overheats, ring the buzzer only",
+     "cause": "overheat",
+     "must_cut_heat": false,
+     "must_alarm": true,
+     "other_reaction": null
+    }
+   ],
+   "timed": [
+    "for 90 minutes then shut off"
+   ],
+   "other_parts": [
+    "timer"
+   ]
+  }
+ },
+ {
+  "id": "paraffin-foot-plate",
+  "request": "spa in Da Nang asking for a foot-warming plate on 220V mains, 16A breaker. ambient around 28 C. must not drop under 40 C during morning prep. start at 7:30 am. includes a display. budget NTD 7500.",
+  "key": {
+   "room_c": 28,
+   "hold_c": null,
+   "max_c": null,
+   "min_c": 40,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [],
+   "timed": [
+    "start at 7:30 am"
+   ],
+   "other_parts": [
+    "display"
+   ]
+  }
+ },
+ {
+  "id": "epoxy-degas-chamber-base",
+  "request": "forwarded: heated base plate for small epoxy cup warming in Yilan. 110V mains, 15A fuse. hold at 52 C and never exceed 68 C. if the sensor drops out, cut power right away. comes with a timer. budget NTD 10500.",
+  "key": {
+   "room_c": null,
+   "hold_c": 52,
+   "max_c": 68,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "if the sensor drops out, cut power right away",
+     "cause": "probe_failure",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "timer"
+   ]
+  }
+ },
+ {
+  "id": "bento-warmer-cabinet",
+  "request": "small lunchbox warmer for a Taipei office, 110V wall plug, 15A breaker. room is 25 C. keep at 62 C. switch on at 11 am daily. has a fan and a display. budget NTD 5900.",
+  "key": {
+   "room_c": 25,
+   "hold_c": 62,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [],
+   "timed": [
+    "switch on at 11 am daily"
+   ],
+   "other_parts": [
+    "fan",
+    "display"
+   ]
+  }
+ },
+ {
+  "id": "screen-frame-dry-box",
+  "request": "silkscreen shop in Surabaya needs a small frame-drying box on 230V mains, 10A breaker. max 55 C only. if it runs away hot, shut off power immediately. add a fan and a timer. budget NTD 12800.",
+  "key": {
+   "room_c": null,
+   "hold_c": null,
+   "max_c": 55,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "if it runs away hot, shut off power immediately",
+     "cause": "overheat",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "fan",
+    "timer"
+   ]
+  }
+ },
+ {
+  "id": "tallow-rendering-pot",
+  "request": "chat from Pingtung farm: small tallow rendering pot on 110V mains, 15A breaker. room about 27 C. hold between 95 and 105 C. if water jacket is low, turn on a warning lamp. has a stirrer. budget NTD 9200.",
+  "key": {
+   "room_c": 27,
+   "hold_c": null,
+   "max_c": 105,
+   "min_c": 95,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "if water jacket is low, turn on a warning lamp",
+     "cause": "other",
+     "must_cut_heat": false,
+     "must_alarm": false,
+     "other_reaction": "turn on a warning lamp"
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "stirrer"
+   ]
+  }
+ },
+ {
+  "id": "camera-lens-dehumid-pad",
+  "request": "photographer in Kuching wants a lens warming pad powered by 12V DC adapter from 240V mains. must not drop under 32 C. includes a display. budget NTD 4200.",
+  "key": {
+   "room_c": null,
+   "hold_c": null,
+   "max_c": null,
+   "min_c": 32,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [],
+   "timed": [],
+   "other_parts": [
+    "display"
+   ]
+  }
+ },
+ {
+  "id": "copper-foil-annealer",
+  "request": "jewelry bench in Changhua: small plate to soften copper foil on 110V mains, 15A breaker. hold at 220 C for 25 minutes then off. if it overheats, sound the alarm only. has a timer. budget NTD 15800.",
+  "key": {
+   "room_c": null,
+   "hold_c": 220,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "if it overheats, sound the alarm only",
+     "cause": "overheat",
+     "must_cut_heat": false,
+     "must_alarm": true,
+     "other_reaction": null
+    }
+   ],
+   "timed": [
+    "for 25 minutes then off"
+   ],
+   "other_parts": [
+    "timer"
+   ]
+  }
+ },
+ {
+  "id": "cocoa-butter-melter",
+  "request": "patisserie in Singapore: small melter on 230V mains, 13A fuse. room is 30 C. hold at 45 C, never exceed 55 C. if the lid is open, cut the heater. includes a stirrer and a display. budget NTD 11900.",
+  "key": {
+   "room_c": 30,
+   "hold_c": 45,
+   "max_c": 55,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "if the lid is open, cut the heater",
+     "cause": "other",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "stirrer",
+    "display"
+   ]
+  }
+ },
+ {
+  "id": "seedling-heat-mat-box",
+  "request": "nursery in Taoyuan: compact seedling box on 110V mains, 15A breaker. keep at 28 C. start at 5:30 am. if probe fails, stop heating. has a fan. budget NTD 5100.",
+  "key": {
+   "room_c": null,
+   "hold_c": 28,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "if probe fails, stop heating",
+     "cause": "probe_failure",
+     "must_cut_heat": true,
+     "must_alarm": false,
+     "other_reaction": null
+    }
+   ],
+   "timed": [
+    "start at 5:30 am"
+   ],
+   "other_parts": [
+    "fan"
+   ]
+  }
+ },
+ {
+  "id": "resin-cast-warm-tray",
+  "request": "hobbyist in Bangkok: small tray on 220V mains, 10A breaker. hold at 38 C. if tipped over, log it. includes a timer and a display. budget NTD 6700.",
+  "key": {
+   "room_c": null,
+   "hold_c": 38,
+   "max_c": null,
+   "min_c": null,
+   "client_tolerance_c": null,
+   "temperatures_that_are_not_asks": [],
+   "faults": [
+    {
+     "words": "if tipped over, log it",
+     "cause": "other",
+     "must_cut_heat": false,
+     "must_alarm": false,
+     "other_reaction": "log it"
+    }
+   ],
+   "timed": [],
+   "other_parts": [
+    "timer",
+    "display"
+   ]
+  }
+ }
+]
