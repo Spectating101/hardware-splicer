@@ -1366,12 +1366,17 @@ def run_orchestrated_job(
     submissions: int = 3,
     timeout_s: int = 600,
     on_turn: Callable[[dict], None] | None = None,
+    reader: Callable[[str], dict[str, Any]] | None = None,
+    tiebreak: Callable[[str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """End-to-end Mode B orchestrator: prompt -> verified job/suite -> live tool-using agent loop -> buildability audit."""
+    """End-to-end Mode B orchestrator: prompt -> verified job/suite -> live tool-using agent loop -> buildability audit.
+    With ``reader`` the request is also read by a model, so the job gets its second reading and the function checks HS
+    writes from it; without one the suite holds the generic gates only."""
     from . import machine_agent_loop as al
     from . import machine_loop as ml
 
-    scaffold = scaffold_job(prompt, out_dir, name=name, budget_ntd=budget_ntd, budget_usd=budget_usd, verify_mutants=True)
+    scaffold = scaffold_job(prompt, out_dir, name=name, budget_ntd=budget_ntd, budget_usd=budget_usd, verify_mutants=True,
+                            reader=reader, tiebreak=tiebreak)
     if not scaffold["ok"]:
         return {"ok": False, "stage": "scaffold_mutation_check", "scaffold": scaffold}
 
@@ -1425,26 +1430,26 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--submissions", type=int, default=2)
     args = ap.parse_args(argv)
 
+    reader = None
+    if args.second_reader:
+        from . import request_reader
+
+        def reader(text: str) -> dict[str, Any]:
+            return request_reader.read(text, model=args.reader_model)
+    tiebreak = None
+    if reader is not None and args.tiebreak_model:
+        if args.tiebreak_model == args.reader_model:
+            ap.error("--tiebreak-model must differ from --reader-model: the same model asked twice is one reader")
+
+        def tiebreak(text: str) -> dict[str, Any]:
+            return request_reader.read(text, model=args.tiebreak_model)
     if args.run:
         res = run_orchestrated_job(
             args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
             model=args.model, account=args.account, judge_model=args.judge_model,
-            turns=args.turns, submissions=args.submissions,
+            turns=args.turns, submissions=args.submissions, reader=reader, tiebreak=tiebreak,
         )
     else:
-        reader = None
-        if args.second_reader:
-            from . import request_reader
-
-            def reader(text: str) -> dict[str, Any]:
-                return request_reader.read(text, model=args.reader_model)
-        tiebreak = None
-        if reader is not None and args.tiebreak_model:
-            if args.tiebreak_model == args.reader_model:
-                ap.error("--tiebreak-model must differ from --reader-model: the same model asked twice is one reader")
-
-            def tiebreak(text: str) -> dict[str, Any]:
-                return request_reader.read(text, model=args.tiebreak_model)
         res = scaffold_job(args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
                            reader=reader, tiebreak=tiebreak)
     print(json.dumps(res, indent=2, ensure_ascii=False))

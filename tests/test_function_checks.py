@@ -330,3 +330,23 @@ def test_the_reference_firmware_passes_and_one_without_a_detached_probe_check_fa
         assert any("probe_detached" in f and "above 140 C" in f for f in fails)
     finally:
         fc.runs = real_runs
+
+
+def test_the_hands_off_runner_gives_the_job_its_reading_and_its_function_checks(tmp_path, monkeypatch):
+    """Before this the runner scaffolded with no reader, so a job run end to end never got the function checks."""
+    from hardware_splicer import machine_agent_loop as al
+
+    request = {r["id"]: r for r in json.loads((BATCH5 / "requests.json").read_text(encoding="utf-8"))}["soap-base-melter"]["request"]
+    reading = json.loads((BATCH5 / "reader_sonnet.json").read_text(encoding="utf-8"))["soap-base-melter"]["reading"]
+    seen = {}
+
+    def loop(job, designer, **_kw):
+        seen["spec"] = json.loads((Path(job) / "function_spec.json").read_text(encoding="utf-8"))
+        seen["brief"] = (Path(job) / "brief.md").read_text(encoding="utf-8")
+        return {"ok": False, "stopped": "test"}
+    monkeypatch.setattr(al, "run_agent_loop", loop)
+    res = ptj.run_orchestrated_job(request, tmp_path / "job", name="soap", designer=lambda ws, prompt: {"ok": False},
+                                   reader=lambda text: reading)
+    assert res["ok"] is False and res["scaffold"]["function_checks"]["class"] == "heated_mass"
+    assert seen["spec"]["target"]["value"] == 65.0 and seen["spec"]["limit"]["value"] == 78.0
+    assert "function.heated_mass" in seen["brief"]
