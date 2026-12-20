@@ -6,11 +6,11 @@ their reach and tests; `... show <module>` gives one module's importers, imports
 tables are in `docs/capability_map/`; the job-level map (which module is canonical for which job) is
 `docs/CAPABILITY_CONSOLIDATION.md`.
 
-**689 modules, 207,854 lines; 601 referenced by a test; 74 called by an engine tool.**
+**689 modules, 208,000 lines; 601 referenced by a test; 74 called by an engine tool.**
 
 | Status | Modules | Lines | Meaning |
 |---|---|---|---|
-| product | 535 | 168,802 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
+| product | 535 | 168,948 | reached from a shipped entry point (toolbelt, MCP, REST or a console command) |
 | research | 145 | 36,737 | not shipped on purpose: part of a declared research line (RESEARCH_LINES) |
 | script | 5 | 1,475 | reached only from scripts/, projects/, eval/, experiments/, the Makefile or CI |
 | runnable | 1 | 566 | has its own `python -m` main, and nothing shipped imports it |
@@ -35,11 +35,11 @@ Reach codes in the area pages: **T** toolbelt, **M** MCP server, **R** REST prod
 
 | Area | Modules | Engineering | Lines | Tested | Shipped | Called by a tool | Page |
 |---|---|---|---|---|---|---|---|
-| circuit boards and electronics | 164 | 144 | 48,837 | 131 | 150 | 22 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
-| salvage, donors, repair | 122 | 110 | 32,778 | 116 | 59 | 9 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
-| mechanical, CAD and FEM | 61 | 57 | 22,987 | 52 | 46 | 14 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
-| AI, agents and models | 64 | 46 | 21,679 | 58 | 55 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
-| other | 74 | 62 | 19,290 | 59 | 58 | 5 | [other](capability_map/other.md) |
+| circuit boards and electronics | 164 | 144 | 48,850 | 131 | 150 | 22 | [circuit-boards-and-electronics](capability_map/circuit-boards-and-electronics.md) |
+| salvage, donors, repair | 122 | 110 | 32,812 | 116 | 59 | 9 | [salvage-donors-repair](capability_map/salvage-donors-repair.md) |
+| mechanical, CAD and FEM | 61 | 57 | 22,988 | 52 | 46 | 14 | [mechanical-cad-and-fem](capability_map/mechanical-cad-and-fem.md) |
+| AI, agents and models | 64 | 46 | 21,758 | 58 | 55 | 1 | [ai-agents-and-models](capability_map/ai-agents-and-models.md) |
+| other | 74 | 62 | 19,309 | 59 | 58 | 5 | [other](capability_map/other.md) |
 | parts, BOM and sourcing | 55 | 41 | 18,783 | 50 | 45 | 3 | [parts-bom-and-sourcing](capability_map/parts-bom-and-sourcing.md) |
 | projects, reviews and evidence | 70 | 42 | 17,648 | 59 | 62 | 3 | [projects-reviews-and-evidence](capability_map/projects-reviews-and-evidence.md) |
 | robots, arms and motion | 34 | 32 | 13,430 | 33 | 26 | 6 | [robots-arms-and-motion](capability_map/robots-arms-and-motion.md) |

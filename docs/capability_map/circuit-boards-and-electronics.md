@@ -34,9 +34,9 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `manufacturing_closure` | 513 | 5 | product | TMRC | Cross-domain manufacturing closure for guided hardware and robotics projects. The closure graph reconciles design identities across electrical, firmware, harness, BOM, physical assembly, CAD, and fabr... |
 | `electrical_design` | 495 | 4 | product | TMRC | Canonical pin/net/power-domain electrical design model and ERC. The electrical model is intentionally separate from the visual graph. A canvas edge is not an electrical connection until component pins... |
 | `model3d` | 495 | 6 | product | TMRC | Server-side GLB views of retained PCB bytes. A rendered model is a view of retained bytes. It carries no engineering authority and never rewrites a snapshot, revision, pin, review, or thread. |
+| `kicad_level_check` | 489 | 1 | product | TMRC | Exact checks a model reading the netlist misses on one board and catches on the next. On the fourth blind board set (8 December 2026) the model read flagged a 3.3 V output driving a 5 V logic input on... |
 | `buildability_gate` | 482 | 2 | product | TMRC | Deterministic hardware buildability gate for ECAD PCBs, BOM-to-schematic coverage, MCAD assemblies, and SPICE fidelity. Prevents simulation-passing or ERC-only placeholders from being reported as buil... |
 | `circuit_synthesis.power_rail_planner` | 478 | 0 | product | TMRC | Bounded power-rail conversion planner using structured electrical contracts. |
-| `kicad_level_check` | 476 | 1 | product | TMRC | Exact checks a model reading the netlist misses on one board and catches on the next. On the fourth blind board set (8 December 2026) the model read flagged a 3.3 V output driving a 5 V logic input on... |
 | `circuit_synthesis.h_bridge_planner` | 471 | 0 | product | TMRC | Bounded bidirectional DC motor H-bridge topology planner. |
 | `machine_project_compile_adapter` | 453 | 1 | product | MRC | Projection of existing HardwareCompileSpec-shaped payloads into MachineProject. The adapter preserves the full legacy compile payload and exposes its major cross-discipline objects for traceability. I... |
 | `circuit_synthesis.planner` | 450 | 2 | product | TMRC | Dispatcher for bounded circuit synthesis planners. Model-first routing uses the typed semantic planner registry and never falls back to natural-language keyword selection when semantic selection fails... |
@@ -74,7 +74,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `electrical_simulation` | 259 | 1 | product | TMRC | Power-domain simulation for module-netlist compiles (ngspice + analytical budget). |
 | `jlcparts_lookup` | 249 | 2 | product | TMRC | JLCPCB/LCSC parts, stock and prices from the jlcparts public tables (https://github.com/yaqwsx/jlcparts, MIT). python -m hardware_splicer.jlcparts_lookup "FT232RL" "SN74AHCT1G125DBVR" [--qty 5] jlcpar... |
 | `electrical_design_adapter` | 246 | 1 | product | MRC | Conservative projection from MachineProject into ElectricalDesign. Only explicit component pin metadata and exact endpoint-port matches become electrical connectivity. Unmatched endpoints remain visib... |
-| `compile_stages` | 244 | 2 | product | TMRC | Staged compile pipeline for catalog builds. Python owns plan→graph, geometry/DRC/KiCad, and artifact stages (no Node). |
+| `compile_stages` | 244 | 3 | product | TMRC | Staged compile pipeline for catalog builds. Python owns plan→graph, geometry/DRC/KiCad, and artifact stages (no Node). |
 | `integrations.qwen_netlist_compose` | 243 | 3 | product | TMRC | Qwen text → hardware_splicer.netlist.v1 for arbitrary compose (not vision). |
 | `restoration_schematic_grounding` | 243 | 1 | research | - | Physical-architecture evidence from actual revision-pinned KiCad netlists. The source is Gekkio's CC BY 4.0 reverse-engineered Game Boy DMG-CPU-06 schematics, NOT a fictitious model-provided pinout or... |
 | `electrical_design_edit` | 241 | 1 | product | MRC | Deterministic authoring operations for canonical electrical designs. |
@@ -166,6 +166,6 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `electrical_design_api` (plumbing) | 76 | 2 | product | MRC | HTTP surface for canonical electrical designs. |
 | `commercial_identity_audit` (plumbing) | 67 | 1 | tests-only | - | Check source-claimed equipment attributes before committing hardware capital. This is an identity discrepancy detector, NOT a fraud detector. Source assertions require independent confirmation and a b... |
 | `netlist` (plumbing) | 25 | 5 | product | TMRC | General circuit netlist IR and compilation. |
-| `pcb` (plumbing) | 17 | 3 | product | TMRC | Python PCB engine for geometry, DRC and KiCad. |
+| `pcb` (plumbing) | 17 | 5 | product | TMRC | Python PCB engine for geometry, DRC and KiCad. |
 | `integrations` (plumbing) | 9 | 15 | product | TMRC | Third-party EDA integrations (FreeRouting, JLC search, circuit-json). |
 | `_pcbnew_helpers` (plumbing) | 1 | 0 | product | TMRC | KiCad pcbnew helper scripts executed in a KiCad-capable Python subprocess. |
