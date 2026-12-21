@@ -14,7 +14,7 @@ try{
  const page=await browser.newPage({viewport:{width:1500,height:900}});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.addInitScript(()=>{window.__CAPTURE=true;});
- await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
+ await page.goto(new URL('/projects',url).toString(),{waitUntil:'domcontentloaded',timeout:60000});
  await page.getByTestId('nav-library').click();
  await page.getByTestId('nav-sortcell').click();
  await page.getByTestId('sorting-workcell').waitFor({state:'visible',timeout:25000});
