@@ -8,7 +8,7 @@ describe("aiBriefEngine & OverviewView front-door alignment", () => {
     const starter = scopeHardwareBrief(STARTER_BRIEFS[0].brief);
     expect(starter.slug).toBe("usbc-sensor-node");
     expect(starter.hsRequestCommand).toBe(
-      `hs-request "${STARTER_BRIEFS[0].brief}" --out jobs/usbc-sensor-node --second-reader --run`,
+      `hs-request '${STARTER_BRIEFS[0].brief}' --out jobs/usbc-sensor-node --second-reader --run`,
     );
     expect(starter.cliCommands[0]).toBe(starter.hsRequestCommand);
     expect(starter.cliCommands).toContain("hs-tool hs_prompt_to_job");
@@ -17,6 +17,11 @@ describe("aiBriefEngine & OverviewView front-door alignment", () => {
     const custom = scopeHardwareBrief("Heated yogurt incubator 42 C from salvaged kettle");
     expect(custom.slug).toBe("heated-yogurt-incubator-42");
     expect(custom.hsRequestCommand).toContain("--out jobs/heated-yogurt-incubator-42 --second-reader --run");
+
+    const hazardous = scopeHardwareBrief("Owner's $500 pump `id` $(uname) !test");
+    expect(hazardous.hsRequestCommand).toBe(
+      `hs-request 'Owner'\\''s $500 pump \`id\` $(uname) !test' --out jobs/owner-s-500-pump --second-reader --run`,
+    );
   });
 
   it("enables Scope job brief (hs_prompt_to_job) when local engine is connected and never auto-runs", () => {

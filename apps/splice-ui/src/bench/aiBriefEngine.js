@@ -136,12 +136,11 @@ function briefSlug(rawText) {
   return words.length ? words.join("-") : "custom-job";
 }
 
-function shellQuoteDouble(rawText) {
-  return String(rawText || "")
-    .replace(/\\/g, "\\\\")
-    .replace(/"/g, '\\"')
+function shellQuoteSingle(rawText) {
+  const clean = String(rawText || "")
     .replace(/\r?\n+/g, " ")
     .trim();
+  return `'${clean.replace(/'/g, "'\\''")}'`;
 }
 
 export function scopeHardwareBrief(rawText) {
@@ -151,8 +150,8 @@ export function scopeHardwareBrief(rawText) {
   const domains = active.map((r) => r.domain);
   const checks = [...new Set(active.flatMap((r) => r.checks))];
   const slug = briefSlug(text);
-  const promptArg = shellQuoteDouble(text || "Describe your hardware goal");
-  const hsRequestCommand = `hs-request "${promptArg}" --out jobs/${slug} --second-reader --run`;
+  const promptArg = shellQuoteSingle(text || "Describe your hardware goal");
+  const hsRequestCommand = `hs-request ${promptArg} --out jobs/${slug} --second-reader --run`;
   const cliCommands = [...new Set([hsRequestCommand, "hs-tool hs_prompt_to_job", ...active.map((r) => r.cli)])];
 
   const salvagePrompts = [
