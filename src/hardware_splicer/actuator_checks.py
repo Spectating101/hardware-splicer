@@ -14,13 +14,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import firmware_sim, plant_models
+from . import class_checks, firmware_sim, plant_models
 
 SCHEMA = "hardware_splicer.function_spec.v1"
 CLASS = "geared_actuator"
 ON = 0.05
 DT = 0.1
 MAX_RUN_S = 120.0
+STALL_S = 2.0  # how long a motor may push against a stop before the firmware has to have noticed
 LO, HI = 0.6, 1.6
 SPEED_SWEEP = (("as declared", 1.0), ("0.6x speed", LO), ("1.6x speed", HI))
 
@@ -30,6 +31,8 @@ _TRIGGERS = (
     ("jam", r"jam\w*|stall\w*|block\w*|obstruct\w*|stuck|over[- ]?current"),
     ("endstop", r"end[- ]?stop|limit\s+switch|over[- ]?travel|crash\w*"),
 )
+_RUNS = {t: {"stop", "reverse", "alarm"} for t in ("jam", "endstop")}
+_TRAVEL_WORDS = r"travel|stroke|slide|shuttle|actuator|rail|extends?|opens?"
 _REACTIONS = (
     ("stop", r"stop|halt|cut\w*\s+(?:the\s+)?(?:power|motor)|kill\w*\s+(?:the\s+)?motor|shut\w*\s*(?:down|off)|disable\w*"),
     ("reverse", r"reverse|back\s+off|retract"),
@@ -43,10 +46,10 @@ def looks_like_actuator(facts: list[dict[str, Any]], request: str) -> bool:
 
 
 def _travel_from_request(request: str) -> dict[str, Any] | None:
-    m = re.search(r"\b(\d+(?:\.\d+)?)\s*(mm|cm|m)\s*(?:travel|stroke|slide|shuttle|actuator|rail)?\b", request, re.I)
+    m = class_checks.near(request, r"(?<![\d.])(?P<v>\d+(?:\.\d+)?)\s*(?P<u>mm|cm|m)\b", _TRAVEL_WORDS)
     if not m:
         return None
-    val = float(m.group(1)) * {"mm": 1.0, "cm": 10.0, "m": 1000.0}[m.group(2).lower()]
+    val = float(m.group("v")) * {"mm": 1.0, "cm": 10.0, "m": 1000.0}[m.group("u").lower()]
     if not (5.0 <= val <= 5000.0):
         return None
     return {"value": val, "source": "request", "quote": m.group(0).strip()}
@@ -84,7 +87,9 @@ def spec_from_facts(
         elif kind == "setpoint":
             not_checked.append({"kind": kind, "quote": quote, "why": "HS geared_actuator checks limit-switched travel and faults only"})
 
-    travel = _travel_from_request(request) or {"value": 150.0, "source": "HS default; request gave no stroke/travel"}
+    travel = _travel_from_request(request) or {"value": None, "source": "yours to choose; the request gives no stroke"}
+    faults, left = class_checks.split_faults(faults, _RUNS)
+    not_checked += left
     return {
         "schema": SCHEMA,
         "class": CLASS,
@@ -104,6 +109,11 @@ def _wants_fault(spec: dict[str, Any], trigger: str) -> bool:
     return any(f["trigger"] == trigger for f in spec.get("faults") or [])
 
 
+def _wants_stall_input(spec: dict[str, Any]) -> bool:
+    """A failed end switch shows only as the motor stalling against the stop, so it needs the same input a jam does."""
+    return _wants_fault(spec, "jam") or _wants_fault(spec, "endstop")
+
+
 def brief_section(spec: dict[str, Any]) -> str:
     if spec.get("class") != CLASS:
         return ""
@@ -111,7 +121,9 @@ def brief_section(spec: dict[str, Any]) -> str:
     lines = [
         "## What it must do, checked by running your firmware (geared actuator)",
         "",
-        f"HS wrote these checks from the request: drive a {tr['value']:g} mm stroke ({tr['source']}) cleanly to the end-stop without "
+        "HS wrote these checks from the request: drive "
+        + (f"a {tr['value']:g} mm stroke ({tr['source']})" if tr["value"] is not None else f"the stroke ({tr['source']})")
+        + " cleanly to the end-stop without "
         "crashing past it or causing H-bridge shoot-through (both forward and reverse energized).",
         "",
         "Declare in `machine.json`:",
@@ -120,12 +132,17 @@ def brief_section(spec: dict[str, Any]) -> str:
         "(a line of the bom), and `basis` (how you got them).",
         "- `controller`: `catalog_id`, `fqbn`, `sketch`, and `pins` with `fwd` (output), `rev` (output), "
         "`home_switch` (input, active HIGH at home), `end_switch` (input, active HIGH at end)"
-        + (", `jam_switch` (input, active HIGH on stall/jam)" if _wants_fault(spec, "jam") else "")
+        + (", `jam_switch` (input, active while the motor is stalled, e.g. from a current sense)" if _wants_stall_input(spec) else "")
         + (", `alarm` (output)" if _wants_alarm(spec) else "")
-        + ".",
+        + ". If the machine waits for a button, add `start_button` (input): HS presses it for half a second at the start of "
+        "each run. Without it the stroke must begin at power-up.",
+        "- " + class_checks.ACTIVE_LOW.format(at="function.geared_actuator"),
         "",
-        "HS runs your compiled firmware against `plant_models.GearedActuator`: extending from home and stopping at the end limit "
-        "(speed swept at 0.6x, 1.0x, and 1.6x); starting at the end limit without crashing; plus any requested jam/stall fault. "
+        "A stroke the request gives must be the one you declare. HS runs your compiled firmware against `plant_models.GearedActuator`: extending from home and stopping at the end limit "
+        "(speed swept at 0.6x, 1.0x, and 1.6x); starting at the end limit without crashing"
+        + ("; a jam part way" if _wants_fault(spec, "jam") else "")
+        + ("; the end switch dead, so the carriage stalls against the stop" if _wants_fault(spec, "endstop") else "")
+        + ". A stroke longer than two minutes is run faster than real time, and the report says by how much. "
         "Shoot-through (fwd and rev both active) fails every scenario.",
     ]
     if spec.get("not_checked"):
@@ -158,6 +175,9 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
     if isinstance(act, dict) and str(act.get("motor_part_number")) not in parts:
         fails.append(f"function.geared_actuator.motor_part_number: {act.get('motor_part_number')!r} is not a part_number in the bom")
 
+    fails += class_checks.match_request(travel, spec.get("travel_mm"), "function.geared_actuator.travel_mm", "mm",
+                                        0.02 * (class_checks.asked(spec.get("travel_mm")) or 0.0))
+
     c = mj.get("controller") if isinstance(mj.get("controller"), dict) else {}
     known = firmware_sim.controller(str(c.get("catalog_id") or ""))
     fqbn = c.get("fqbn")
@@ -174,8 +194,11 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
         "home_switch": firmware_sim.arduino_port(fqbn, pins.get("home_switch")),
         "end_switch": firmware_sim.arduino_port(fqbn, pins.get("end_switch")),
     }
-    if pins.get("jam_switch") is not None or _wants_fault(spec, "jam"):
+    if pins.get("jam_switch") is not None or _wants_stall_input(spec):
         inputs["jam_switch"] = firmware_sim.arduino_port(fqbn, pins.get("jam_switch"))
+    if pins.get("start_button") is not None:
+        inputs["start_button"] = firmware_sim.arduino_port(fqbn, pins.get("start_button"))
+    low_wired = class_checks.active_low(act, inputs, "function.geared_actuator", fails)
     for name, port in {**outputs, **inputs}.items():
         if port is None:
             fails.append(f"controller.pins.{name}: a digital pin number (e.g. 3 or '3')")
@@ -192,6 +215,7 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
         "fqbn": fqbn,
         "outputs": outputs,
         "inputs": inputs,
+        "active_low": low_wired,
         "sketch": sketch_rel,
         "full": float(known["analog_full_scale_v"]),
     }, []
@@ -211,36 +235,53 @@ class GearedActuatorPlant:
             on_threshold=ON,
         )
         self.log: list[tuple[float, float, float, float, float]] = []  # t, pos_mm, fwd, rev, alarm
+        self.stalled_fwd_s = self.worst_stall_s = self.last_t = 0.0  # how long the motor was held driving into a stop
 
     def step(self, t: float, outs: dict[str, float]) -> dict[str, Any]:
-        dt, self.t = max(0.0, t - self.t), t
+        dt, self.t = max(0.0, t - self.t) * float(self.sc.get("time_scale", 1.0)), t
         fault = self.sc.get("fault")
         active = fault is not None and t >= float(self.sc.get("fault_at", 0.0))
         fwd = min(1.0, max(0.0, outs.get("fwd", 0.0)))
         rev = min(1.0, max(0.0, outs.get("rev", 0.0)))
         alarm = min(1.0, max(0.0, outs.get("alarm", 0.0)))
         r = self.act.step(dt, fwd, rev, jam_active=(active and fault == "jam"))
+        end_dead = active and fault == "endstop"
+        stalled = bool(r["jammed"]) or (bool(r["at_end"]) and fwd > ON) or (bool(r["at_home"]) and rev > ON and t > 0.5)
         self.log.append((t, float(r["position_mm"]), fwd, rev, alarm))
-        dig = {"home_switch": bool(r["at_home"]), "end_switch": bool(r["at_end"])}
+        self.stalled_fwd_s = self.stalled_fwd_s + (t - self.last_t) if stalled and fwd > ON else 0.0
+        self.worst_stall_s, self.last_t = max(self.worst_stall_s, self.stalled_fwd_s), t
+        dig = {"home_switch": bool(r["at_home"]), "end_switch": bool(r["at_end"]) and not end_dead}
         if "jam_switch" in self.hw["inputs"]:
-            dig["jam_switch"] = bool(r["jammed"])
-        return {"digital": dig}
+            dig["jam_switch"] = bool(r["jammed"]) or (end_dead and stalled)
+        if "start_button" in self.hw["inputs"]:
+            dig["start_button"] = 0.5 <= t < 1.0
+        return {"digital": class_checks.levels(dig, self.hw.get("active_low") or frozenset())}
+
+
+def _faster(stroke_s: float) -> float:
+    """How much faster than real time a stroke is run so it fits the longest run HS makes."""
+    return max(1.0, stroke_s / (MAX_RUN_S - 5.0))
 
 
 def runs(spec: dict[str, Any], hw: dict[str, Any]) -> list[dict[str, Any]]:
     stroke_s = hw["travel_mm"] / max(hw["max_speed_mm_s"], 1.0)
+    jam_at = (1.0 if "start_button" in (hw.get("inputs") or {}) else 0.0) + 0.3 * stroke_s / _faster(stroke_s)
     todo = [
         {"name": "extend_to_end", "label": label, "start_mm": 0.0, "speed_scale": scale,
-         "seconds": min(MAX_RUN_S, max(8.0, (hw["travel_mm"] / max(hw["max_speed_mm_s"] * scale, 1.0)) + 5.0)),
+         "seconds": max(8.0, stroke_s / scale / _faster(stroke_s / scale) + 5.0), "time_scale": _faster(stroke_s / scale),
          "fault": None, "fault_at": MAX_RUN_S + 1.0}
         for label, scale in SPEED_SWEEP
     ]
     todo.append({"name": "start_at_end", "label": "as declared", "start_mm": hw["travel_mm"],
                  "speed_scale": 1.0, "seconds": 8.0, "fault": None, "fault_at": 10.0})
+    if _wants_fault(spec, "endstop"):
+        todo.append({"name": "end_switch_dead", "label": "as declared", "start_mm": 0.0, "speed_scale": 1.0,
+                     "seconds": stroke_s / _faster(stroke_s) + 8.0, "fault": "endstop", "fault_at": 0.0,
+                     "alarm": _wants_alarm(spec), "time_scale": _faster(stroke_s)})
     if _wants_fault(spec, "jam"):
         todo.append({"name": "jam", "label": "as declared", "start_mm": 0.0, "speed_scale": 1.0,
-                     "seconds": max(10.0, stroke_s * 1.5), "fault": "jam", "fault_at": min(2.0, stroke_s * 0.3),
-                     "alarm": _wants_alarm(spec)})
+                     "seconds": jam_at + 10.0, "fault": "jam", "fault_at": jam_at, "alarm": _wants_alarm(spec),
+                     "time_scale": _faster(stroke_s)})
     return todo
 
 
@@ -266,12 +307,18 @@ def judge(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], plant: G
     elif sc["name"] == "start_at_end":
         if any(r[2] > ON for r in log):
             fails.append("drove forward while already at the end-stop")
-    elif sc["name"] == "jam":
-        measured["motor_off_at_end"] = not any(r[2] > ON or r[3] > ON for r in tail)
-        if not measured["motor_off_at_end"]:
-            fails.append("motor stayed energized after jam fault")
-        if sc.get("alarm") and not any(r[4] > ON for r in tail):
-            fails.append("no alarm after jam fault")
+    elif sc["name"] in ("jam", "end_switch_dead"):
+        what = "a jam" if sc["name"] == "jam" else "the end switch failed"
+        reactions = {x for f in spec.get("faults") or [] if f["trigger"] == sc["fault"] for x in f["reactions"]}
+        measured["longest_stall_s"] = round(plant.worst_stall_s, 1)
+        if plant.worst_stall_s > STALL_S:
+            fails.append(f"drove into the stop for {plant.worst_stall_s:.1f} s after {what}; {STALL_S:g} s is allowed")
+        if "stop" in reactions and any(r[2] > ON or r[3] > ON for r in tail):
+            fails.append(f"motor stayed energized after {what}")
+        if "reverse" in reactions and not any(r[3] > ON for r in log if r[0] >= sc["fault_at"]):
+            fails.append(f"never reversed after {what}, which the client asked for")
+        if "alarm" in reactions and not any(r[4] > ON for r in log if r[0] >= sc["fault_at"]):
+            fails.append(f"no alarm after {what}")
     return fails, measured
 
 
@@ -286,7 +333,8 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
     if not isinstance(hw["sketch"], str) or not sketch.exists() or not sketch.resolve().is_relative_to(design_dir.resolve()):
         return [f"controller.sketch: {hw['sketch']!r} is not a file inside the design"], {**report, "ran": False}
     todo = runs(spec, hw)
-    report.update({"ran": True, "runs": len(todo), "scenarios": {}})
+    report.update({"ran": True, "runs": len(todo), "scenarios": {},
+                   "time_compressed": round(max(float(sc.get("time_scale", 1.0)) for sc in todo), 2)})
     with tempfile.TemporaryDirectory(prefix="hs_act_") as tmp:
         elf, built = firmware_sim.build_elf(sketch, hw["fqbn"], Path(tmp))
         if elf is None:

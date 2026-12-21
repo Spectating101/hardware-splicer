@@ -125,15 +125,15 @@ def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | N
             not_checked.append({"kind": "schedule", "quote": words,
                                 "why": "a time of day in the request that the reader did not report; not simulated"})
     if target is None and limit is None and floor is None:
-        tank_spec = tank_checks.spec_from_facts(facts, constraints, request)
-        if tank_spec is not None:
-            return tank_spec
-        act_spec = actuator_checks.spec_from_facts(facts, constraints, request)
-        if act_spec is not None:
-            return act_spec
-        eng_spec = energy_checks.spec_from_facts(facts, constraints, request)
-        if eng_spec is not None:
-            return eng_spec
+        found = [(name, one) for name, module in (("tank level", tank_checks), ("driven stroke", actuator_checks),
+                                                  ("battery cut-off", energy_checks))
+                 if (one := module.spec_from_facts(facts, constraints, request)) is not None]
+        if found:
+            # one machine class is run per job; what else the request shows is named for a person, not dropped
+            spec = found[0][1]
+            spec["not_checked"] += [{"kind": "machine", "quote": name, "why": f"HS checks the {found[0][0]} of this request; "
+                                     "it runs one kind of machine per job"} for name, _ in found[1:]]
+            return spec
         return {"schema": SCHEMA, "class": None, "not_checked": not_checked + [
             {"kind": "fault", "quote": f["quote"], "why": "no temperature to run it against"} for f in faults],
             "declared_only": declared_only}

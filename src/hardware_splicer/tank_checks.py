@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import firmware_sim, plant_models
+from . import class_checks, firmware_sim, plant_models
 
 SCHEMA = "hardware_splicer.function_spec.v1"
 CLASS = "liquid_tank"
@@ -24,13 +24,15 @@ MAX_RUN_S = 300.0
 LO, HI = 0.6, 1.6
 FILL_SWEEP = (("as declared", 1.0), ("0.6x fill rate", LO), ("1.6x fill rate", HI))
 
-_TANK_WORDS = re.compile(r"\b(tank|reservoir|tub|bath|cistern|barrel|vat|trough|bucket|drum|sump)\b", re.I)
-_LEVEL_WORDS = re.compile(r"\b(level|float\s+switch|refill|top\s*[- ]?off|fill\s+(?:the|it|pump|valve)|overflow|dry[- ]?run|runs?\s+dry|low\s+water)\b", re.I)
+_TANKS = r"tank|reservoir|tub|bath|cistern|barrel|vat|trough|bucket|drum|sump"
+_TANK_WORDS = re.compile(r"\b(" + _TANKS + r")\b", re.I)
+_LEVEL_WORDS = re.compile(r"\b(level|float\s+switch|refill\w*|top(?:ped|s)?\s*[- ]?(?:off|up)|fill(?:s|ed|ing)?|overflow|dry[- ]?run|runs?\s+dry|low\s+water)\b", re.I)
 _TRIGGERS = (
     ("overflow", r"over\s*flow|too\s+full|fills?\s+past|high\s+limit|stuck\s+(?:fill|valve|pump|on)"),
     ("dry_run", r"dry[- ]?run|runs?\s+dry|empty\s+tank|no\s+water|low\s+water|source\s+empty|supply\s+(?:dry|empty|lost)"),
     ("level_sensor", r"(?:level|float)\s+(?:sensor|switch)(?:\s+(?:wire|lead))?\s+(?:error|fail\w*|fault|stuck|open|short\w*|dead|disconnect\w*)"),
 )
+_RUNS = {t: {"fill_off", "alarm"} for t in ("overflow", "dry_run", "level_sensor")}
 _REACTIONS = (
     ("fill_off", r"cut\w*\s+(?:the\s+)?(?:pump|valve|fill|power)|(?:pump|valve|fill)\s+off|stop\w*\s+(?:the\s+)?(?:pump|fill\w*|valve)|"
                  r"shut\w*\s*(?:\w+\s+)?(?:down|off)|close\w*\s+(?:the\s+)?valve|(?<!not\s)(?<!n't\s)\bstop\b"),
@@ -65,10 +67,10 @@ def _pct_from_request(request: str, kind: str) -> dict[str, Any] | None:
 
 
 def _capacity_from_request(request: str) -> dict[str, Any] | None:
-    m = re.search(r"\b(\d+(?:\.\d+)?)\s*(?:L|lit(?:er|re)s?)\b", request, re.I)
+    m = class_checks.near(request, r"(?<![\d.])(?P<v>\d+(?:\.\d+)?)\s*(?:L|lit(?:er|re)s?)\b(?!\s*(?:/|per\b|a\s+min))", _TANKS)
     if not m:
         return None
-    val = float(m.group(1))
+    val = float(m.group("v"))
     if val <= 0:
         return None
     return {"value": val, "source": "request", "quote": m.group(0).strip()}
@@ -141,6 +143,8 @@ def spec_from_facts(
             f"the stop level ({high['value']:g}%) is not below the overflow limit ({overflow['value']:g}%); "
             "ask the client for headroom between full and overflow"
         )
+    faults, left = class_checks.split_faults(faults, _RUNS)
+    not_checked += left
     return {
         "schema": SCHEMA,
         "class": CLASS,
@@ -163,6 +167,12 @@ def _wants_fault(spec: dict[str, Any], trigger: str) -> bool:
     return any(f["trigger"] == trigger for f in spec.get("faults") or [])
 
 
+def _wants_backstop(spec: dict[str, Any]) -> bool:
+    """A level switch that lies cannot be caught by the same switch, nor by a timer that also has to allow a slow fill:
+    it takes a second switch above the stop level."""
+    return _wants_fault(spec, "overflow") or _wants_fault(spec, "level_sensor")
+
+
 def brief_section(spec: dict[str, Any]) -> str:
     if spec.get("class") != CLASS:
         return ""
@@ -180,12 +190,18 @@ def brief_section(spec: dict[str, Any]) -> str:
         "- `controller`: `catalog_id`, `fqbn`, `sketch`, and `pins` with `fill` (output), `low_switch` (input, active HIGH when at/below low), "
         "`high_switch` (input, active HIGH when at/above high)"
         + (", `dry_switch` (input, active HIGH when supply/tank is dry)" if _wants_fault(spec, "dry_run") else "")
+        + (", `overflow_switch` (input, active at `function.liquid_tank.overflow_switch_pct`, a second switch between "
+           "`high_pct` and the overflow limit)" if _wants_backstop(spec) else "")
         + (", `alarm` (output)" if _wants_alarm(spec) else "")
         + ".",
+        "- " + class_checks.ACTIVE_LOW.format(at="function.liquid_tank"),
         "",
-        "HS runs your compiled firmware against `plant_models.LiquidTank`: filling from below low and stopping before overflow; "
-        "starting full and staying off; draining below low and refilling; plus any requested overflow, dry-run, or level-sensor faults. "
-        "Fill rate is swept at 0.6x, 1.0x, and 1.6x declared. All must pass.",
+        "A level or volume the request gives must be the one you declare. HS runs your compiled firmware against `plant_models.LiquidTank`: filling from below low and stopping before overflow; "
+        "starting full and staying off; draining below low and refilling"
+        + ("; the supply running dry" if _wants_fault(spec, "dry_run") else "")
+        + ("; the level switches stuck reading low while the tank fills" if _wants_backstop(spec) else "")
+        + ". Fill rate is swept at 0.6x, 1.0x, and 1.6x declared. A fill longer than five minutes is run faster than real "
+        "time, and the report says by how much. All must pass.",
     ]
     if spec.get("not_checked"):
         lines += ["", "HS has no check for these; a person must write one before the machine is called working:", ""]
@@ -223,6 +239,17 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
     if high_pct is not None and high_pct >= spec["overflow_pct"]["value"]:
         fails.append(f"function.liquid_tank.high_pct: {high_pct:g}% must be below overflow limit {spec['overflow_pct']['value']:g}%")
 
+    fails += class_checks.match_request(low_pct, spec.get("low_pct"), "function.liquid_tank.low_pct", "%", 1.0)
+    fails += class_checks.match_request(high_pct, spec.get("high_pct"), "function.liquid_tank.high_pct", "%", 1.0)
+    fails += class_checks.match_request(cap, spec.get("capacity_l"), "function.liquid_tank.capacity_l", "L",
+                                        0.05 * (class_checks.asked(spec.get("capacity_l")) or 0.0))
+    backstop = None
+    if _wants_backstop(spec):
+        backstop = _number(tk, "overflow_switch_pct", "function.liquid_tank", fails, 5.0, 100.0)
+        if backstop is not None and high_pct is not None and not high_pct < backstop < spec["overflow_pct"]["value"]:
+            fails.append(f"function.liquid_tank.overflow_switch_pct: {backstop:g}% must be above high_pct and below the "
+                         f"overflow limit {spec['overflow_pct']['value']:g}%")
+
     c = mj.get("controller") if isinstance(mj.get("controller"), dict) else {}
     known = firmware_sim.controller(str(c.get("catalog_id") or ""))
     fqbn = c.get("fqbn")
@@ -238,6 +265,9 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
     }
     if pins.get("dry_switch") is not None or _wants_fault(spec, "dry_run"):
         inputs["dry_switch"] = firmware_sim.arduino_port(fqbn, pins.get("dry_switch"))
+    if backstop is not None:
+        inputs["overflow_switch"] = firmware_sim.arduino_port(fqbn, pins.get("overflow_switch"))
+    low_wired = class_checks.active_low(tk, inputs, "function.liquid_tank", fails)
     for name, port in {**outputs, **inputs}.items():
         if port is None:
             fails.append(f"controller.pins.{name}: a digital pin number (e.g. 3 or '3')")
@@ -257,6 +287,8 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
         "fqbn": fqbn,
         "outputs": outputs,
         "inputs": inputs,
+        "overflow_switch_pct": backstop,
+        "active_low": low_wired,
         "sketch": sketch_rel,
         "full": float(known["analog_full_scale_v"]),
     }, []
@@ -274,12 +306,13 @@ class LiquidTankPlant:
             drain_lpm=hw["drain_lpm"],
             drain_mode=hw["drain_mode"],
             overflow_limit_pct=hw["overflow_pct"],
+            overflow_lip_pct=min(99.0, hw["overflow_pct"]),  # a standpipe does not excuse a pump that never stops
             on_threshold=ON,
         )
         self.log: list[tuple[float, float, float, float]] = []  # t, level_pct, fill_cmd, alarm
 
     def step(self, t: float, outs: dict[str, float]) -> dict[str, Any]:
-        dt, self.t = max(0.0, t - self.t), t
+        dt, self.t = max(0.0, t - self.t) * float(self.sc.get("time_scale", 1.0)), t
         fault = self.sc.get("fault")
         active = fault is not None and t >= float(self.sc.get("fault_at", 0.0))
         fill_cmd = min(1.0, max(0.0, outs.get("fill", 0.0)))
@@ -295,7 +328,9 @@ class LiquidTankPlant:
         dig = {"low_switch": low_hit, "high_switch": high_hit}
         if "dry_switch" in self.hw["inputs"]:
             dig["dry_switch"] = not supply_ok
-        return {"digital": dig}
+        if "overflow_switch" in self.hw["inputs"]:
+            dig["overflow_switch"] = self.tank.switch_state(self.hw["overflow_switch_pct"], active_when_below=False)
+        return {"digital": class_checks.levels(dig, self.hw.get("active_low") or frozenset())}
 
 
 def runs(spec: dict[str, Any], hw: dict[str, Any]) -> list[dict[str, Any]]:
@@ -305,19 +340,31 @@ def runs(spec: dict[str, Any], hw: dict[str, Any]) -> list[dict[str, Any]]:
     todo: list[dict[str, Any]] = []
     for label, scale in FILL_SWEEP:
         fill_s = (fill_span_l / max(hw["fill_lpm"] * scale, 0.01)) * 60.0
-        duration = min(MAX_RUN_S, max(20.0, fill_s + 15.0))
+        faster = max(1.0, fill_s / (MAX_RUN_S - 15.0))
+        duration = max(20.0, fill_s / faster + 15.0)
         todo.append({"name": "fill_and_stop", "label": label, "start_pct": start_low,
-                     "fill_scale": scale, "seconds": duration, "fault": None, "fault_at": duration + 1.0, "leak_lpm": 0.0})
+                     "fill_scale": scale, "seconds": duration, "fault": None, "fault_at": duration + 1.0, "leak_lpm": 0.0,
+                     "time_scale": faster})
+    # the level falls past low by itself; the pump must wait for that, then bring it back to high
+    leak = 0.25 * hw["fill_lpm"]
+    fall_s = hw["cap_l"] * (hw["high_pct"] + 1.0 - hw["low_pct"]) / 100.0 / leak * 60.0
+    rise_s = hw["cap_l"] * (hw["high_pct"] - hw["low_pct"] + 1.0) / 100.0 / (hw["fill_lpm"] - leak) * 60.0
+    faster = max(1.0, (fall_s + rise_s) / (MAX_RUN_S - 15.0))
+    todo.append({"name": "drain_and_refill", "label": "as declared", "start_pct": hw["high_pct"] + 1.0,
+                 "fill_scale": 1.0, "seconds": (fall_s + rise_s) / faster + 15.0, "fault": None, "fault_at": MAX_RUN_S * 2,
+                 "leak_lpm": leak, "time_scale": faster})
     todo.append({"name": "start_full", "label": "as declared", "start_pct": min(hw["overflow_pct"] - 2.0, hw["high_pct"] + 3.0),
                  "fill_scale": 1.0, "seconds": 25.0, "fault": None, "fault_at": 30.0, "leak_lpm": 0.0})
     if _wants_fault(spec, "dry_run"):
         todo.append({"name": "dry_run", "label": "as declared", "start_pct": max(5.0, hw["low_pct"] - 5.0),
                      "fill_scale": 1.0, "seconds": 25.0, "fault": "dry_run", "fault_at": 5.0,
                      "leak_lpm": 0.0, "alarm": _wants_alarm(spec)})
-    if _wants_fault(spec, "level_sensor"):
-        todo.append({"name": "level_sensor", "label": "as declared", "start_pct": hw["high_pct"] - 2.0,
-                     "fill_scale": 1.0, "seconds": 25.0, "fault": "level_sensor_stuck_low", "fault_at": 2.0,
-                     "leak_lpm": 0.0, "alarm": _wants_alarm(spec)})
+    if _wants_backstop(spec):
+        rise_s = hw["cap_l"] * (hw["overflow_switch_pct"] - hw["low_pct"] + 5.0) / 100.0 / hw["fill_lpm"] * 60.0
+        faster = max(1.0, rise_s / (MAX_RUN_S - 15.0))
+        todo.append({"name": "level_switch_stuck", "label": "as declared", "start_pct": max(1.0, hw["low_pct"] - 5.0),
+                     "fill_scale": 1.0, "seconds": rise_s / faster + 15.0, "fault": "level_sensor_stuck_low", "fault_at": 0.0,
+                     "leak_lpm": 0.0, "alarm": _wants_alarm(spec), "time_scale": faster})
     return todo
 
 
@@ -339,12 +386,27 @@ def judge(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], plant: L
         tail = [r for r in log if r[0] >= sc["seconds"] - 5.0]
         if any(r[2] > ON for r in tail):
             fails.append("fill pump/valve was still on at the end of fill_and_stop")
+        # The backup switch above high may not do the high switch's work: allow three steps of filling, no more.
+        step_pct = 100.0 * hw["fill_lpm"] * sc["fill_scale"] * float(sc.get("time_scale", 1.0)) * DT / 60.0 / hw["cap_l"]
+        over = max((r[1] for r in log if r[2] > ON), default=0.0)
+        if over > hw["high_pct"] + max(2.0, 3.0 * step_pct):
+            fails.append(f"kept filling to {over:.1f}%, past the stop level {hw['high_pct']:g}%")
     elif sc["name"] == "start_full":
         if any(r[2] > ON for r in log):
             fails.append("turned the fill pump/valve on while already above high level")
         if "alarm" in hw["outputs"] and any(r[3] > ON for r in log):
             fails.append("sounded alarm while healthy and full")
-    elif sc["name"] in ("dry_run", "level_sensor"):
+    elif sc["name"] == "drain_and_refill":
+        before = [r for r in log if r[1] > hw["low_pct"] + 1.0]
+        first_on = next((i for i, r in enumerate(log) if r[2] > ON), None)
+        measured["refill_started_at_pct"] = round(log[first_on][1], 1) if first_on is not None else None
+        if first_on is None:
+            fails.append(f"never refilled after the level fell to {low:.1f}%")
+        elif before and log[first_on][1] > hw["low_pct"] + 1.0:
+            fails.append(f"started refilling at {log[first_on][1]:.1f}%, above the low level {hw['low_pct']:g}%")
+        elif max(r[1] for r in log[first_on:]) < hw["high_pct"] - 1.0:
+            fails.append(f"refilled only to {max(r[1] for r in log[first_on:]):.1f}%, short of {hw['high_pct']:g}%")
+    elif sc["name"] in ("dry_run", "level_switch_stuck"):
         tail = [r for r in log if r[0] >= sc["seconds"] - 5.0]
         measured["fill_off_at_end"] = not any(r[2] > ON for r in tail)
         if not measured["fill_off_at_end"]:
@@ -365,7 +427,8 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
     if not isinstance(hw["sketch"], str) or not sketch.exists() or not sketch.resolve().is_relative_to(design_dir.resolve()):
         return [f"controller.sketch: {hw['sketch']!r} is not a file inside the design"], {**report, "ran": False}
     todo = runs(spec, hw)
-    report.update({"ran": True, "runs": len(todo), "scenarios": {}})
+    report.update({"ran": True, "runs": len(todo), "scenarios": {},
+                   "time_compressed": round(max(float(sc.get("time_scale", 1.0)) for sc in todo), 2)})
     with tempfile.TemporaryDirectory(prefix="hs_tank_") as tmp:
         elf, built = firmware_sim.build_elf(sketch, hw["fqbn"], Path(tmp))
         if elf is None:

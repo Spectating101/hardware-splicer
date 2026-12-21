@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import firmware_sim, plant_models
+from . import class_checks, firmware_sim, plant_models
 
 SCHEMA = "hardware_splicer.function_spec.v1"
 CLASS = "energy_battery"
@@ -29,6 +29,9 @@ _GUARD_WORDS = re.compile(r"\b(low[- ]?volt\w*|lvd|cut\s*-?\s*off|disconnect|rec
 _TRIGGERS = (
     ("low_voltage", r"low[- ]?volt\w*|under[- ]?volt\w*|deep\s+discharge|battery\s+(?:low|dead|empty|drains?)|runs?\s+low|below\s+\d"),
 )
+_RUNS = {"low_voltage": {"load_off", "alarm"}}
+BOOT_S = 1.5
+REACT_S = 2.0  # seconds the firmware has, once the bus passes a threshold, to have switched the load
 _REACTIONS = (
     ("load_off", r"cut\w*\s*(?:the\s+)?(?:load|power|output)|disconnect|shed|shut\w*\s*(?:down|off)|disable\w*|turn\w*\s+off|stop"),
     ("alarm", r"alarm|beep|buzz|flash|alert|siren|sound"),
@@ -91,13 +94,19 @@ def spec_from_facts(
                     cutoff_v = {"value": float(val), "source": "request", "quote": quote}
                 elif role in ("range_high", "target") and reconnect_v is None:
                     reconnect_v = {"value": float(val), "source": "request", "quote": quote}
+                elif quote not in {str((v or {}).get("quote")) for v in (cutoff_v, reconnect_v)} and not any(
+                        (v or {}).get("value") == float(val) for v in (cutoff_v, reconnect_v)):
+                    not_checked.append({"kind": kind, "quote": quote, "why": "a further voltage; HS checks one cutoff and one reconnect"})
             else:
                 not_checked.append({"kind": kind, "quote": quote, "why": "HS energy_battery checks bus voltage cutoff/reconnect only"})
 
-    cutoff_v = cutoff_v or {"value": 10.8, "source": "HS default; request gave no cutoff voltage"}
-    reconnect_v = reconnect_v or {"value": round(cutoff_v["value"] + 0.6, 2), "source": "HS default; cutoff + 0.6 V hysteresis"}
+    # No default: 10.8 V is right for one battery and absurd for another, and the client has not named theirs.
+    cutoff_v = cutoff_v or {"value": None, "source": "yours to choose for the battery; the request gives no cutoff voltage"}
+    reconnect_v = reconnect_v or {"value": None, "source": "yours to choose; the request gives no reconnect voltage"}
+    faults, left = class_checks.split_faults(faults, _RUNS)
+    not_checked += left
     cannot: list[str] = []
-    if cutoff_v["value"] >= reconnect_v["value"]:
+    if None not in (cutoff_v["value"], reconnect_v["value"]) and cutoff_v["value"] >= reconnect_v["value"]:
         cannot.append(
             f"the cutoff voltage ({cutoff_v['value']:g} V) is not below the reconnect voltage ({reconnect_v['value']:g} V); "
             "a load-shed controller needs hysteresis (cutoff < reconnect)"
@@ -118,6 +127,10 @@ def _wants_alarm(spec: dict[str, Any]) -> bool:
     return any("alarm" in f["reactions"] for f in spec.get("faults") or [])
 
 
+def _said(v: dict[str, Any]) -> str:
+    return f"{v['value']:g} V ({v['source']})" if v["value"] is not None else f"a voltage ({v['source']})"
+
+
 def brief_section(spec: dict[str, Any]) -> str:
     if spec.get("class") != CLASS:
         return ""
@@ -125,8 +138,8 @@ def brief_section(spec: dict[str, Any]) -> str:
     lines = [
         "## What it must do, checked by running your firmware (battery / energy manager)",
         "",
-        f"HS wrote these checks from the request: disconnect the load at or below {cv['value']:g} V ({cv['source']}), "
-        f"reconnect once battery recovers to {rv['value']:g} V ({rv['source']}).",
+        "HS wrote these checks from the request: disconnect the load at or below " + _said(cv)
+        + ", and reconnect it once the battery recovers to " + _said(rv) + ".",
         "",
         "Declare in `machine.json`:",
         "",
@@ -138,8 +151,11 @@ def brief_section(spec: dict[str, Any]) -> str:
         + (", `alarm` (output)" if _wants_alarm(spec) else "")
         + ".",
         "",
-        "HS runs your compiled firmware against `plant_models.EnergyBudget` (accelerated in simulated time, reported): "
-        "discharging past cutoff (1.0x and 0.6x capacity), solar recharge past reconnect, and starting full.",
+        "A voltage the request gives must be the one you declare. HS runs your compiled firmware against "
+        "`plant_models.EnergyBudget`, faster than real time (the report says by how much): discharging past cutoff (1.0x and "
+        "0.6x capacity), recharging past reconnect, and starting full. The load must go off within "
+        f"{REACT_S:g} s of the bus reaching cutoff and not before it, and must stay off until reconnect. Give `pv_charge_w` "
+        "as what your charger delivers; at 0 HS charges at 1.5 times the load and says so.",
     ]
     if spec.get("not_checked"):
         lines += ["", "HS has no check for these; a person must write one before the machine is called working:", ""]
@@ -170,6 +186,8 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
     cutoff_v = _number(eb, "cutoff_v", "function.energy_battery", fails, 0.5, 120.0)
     reconnect_v = _number(eb, "reconnect_v", "function.energy_battery", fails, 0.5, 120.0)
     divider = _number(eb, "divider_ratio", "function.energy_battery", fails, 0.01, 1.0)
+    fails += class_checks.match_request(cutoff_v, spec.get("cutoff_v"), "function.energy_battery.cutoff_v", "V", 0.05)
+    fails += class_checks.match_request(reconnect_v, spec.get("reconnect_v"), "function.energy_battery.reconnect_v", "V", 0.05)
     if isinstance(eb, dict) and not str(eb.get("basis") or "").strip():
         fails.append("function.energy_battery.basis: say how battery and divider figures were worked out")
     if isinstance(eb, dict) and str(eb.get("battery_part_number")) not in parts:
@@ -249,47 +267,76 @@ class EnergyBudgetPlant:
         return {"analog": {"vbus": pin_v}}
 
 
+def _soc_at(hw: dict[str, Any], volts: float) -> float:
+    return 100.0 * (volts - hw["v_empty"]) / (hw["v_full"] - hw["v_empty"])
+
+
 def runs(spec: dict[str, Any], hw: dict[str, Any]) -> tuple[list[dict[str, Any]], float]:
-    """Build time-compressed scenarios sized to the battery's declared discharge/charge times."""
-    discharge_s = (hw["capacity_wh"] * 0.30 / max(hw["load_w"], 0.1)) * 3600.0
-    time_scale = max(1.0, discharge_s / 10.0)
-    charge_w = max(hw["pv_charge_w"], hw["load_w"] * 1.5)
+    """Scenarios placed around the design's own thresholds: a run that starts already below cutoff shows nothing."""
+    sag = hw["load_w"] / hw["v_empty"] * hw["r_internal_ohm"]
+    cut_soc = min(95.0, max(0.0, _soc_at(hw, hw["cutoff_v"] + sag)))
+    start = min(99.0, cut_soc + 15.0)
+    drain_s = hw["capacity_wh"] * max(start - cut_soc, 2.0) / 100.0 / hw["load_w"] * 3600.0
+    drain_scale = max(1.0, drain_s / 10.0)
+    charge_w = hw["pv_charge_w"] or hw["load_w"] * 1.5
+    low = max(1.0, cut_soc - 3.0)
+    rise_s = hw["capacity_wh"] * max(_soc_at(hw, hw["reconnect_v"]) - low, 2.0) / 100.0 / (charge_w * 0.9) * 3600.0
+    charge_scale = max(1.0, rise_s / 12.0)
     todo: list[dict[str, Any]] = [
-        {"name": "discharge_cutoff", "label": label, "start_soc_pct": 30.0, "cap_scale": scale,
-         "pv_charge_w": 0.0, "pv_at_s": 999.0, "seconds": 18.0, "time_scale": time_scale,
+        {"name": "discharge_cutoff", "label": label, "start_soc_pct": start, "cap_scale": scale,
+         "pv_charge_w": 0.0, "pv_at_s": 999.0, "seconds": drain_s / drain_scale + 6.0, "time_scale": drain_scale,
          "alarm": _wants_alarm(spec)}
         for label, scale in SWEEP
     ]
     todo.append({
-        "name": "solar_recharge", "label": "as declared", "start_soc_pct": 10.0, "cap_scale": 1.0,
-        "pv_charge_w": charge_w, "pv_at_s": 2.0, "seconds": 25.0, "time_scale": time_scale,
+        "name": "solar_recharge", "label": "as declared", "start_soc_pct": low, "cap_scale": 1.0,
+        "pv_charge_w": charge_w, "pv_at_s": 3.0, "seconds": 3.0 + rise_s / charge_scale + 5.0, "time_scale": charge_scale,
+        "charge": "as declared" if hw["pv_charge_w"] else "HS default, 1.5 x the load; the design declares no charging",
         "alarm": False,
     })
     todo.append({
-        "name": "start_full", "label": "as declared", "start_soc_pct": 95.0, "cap_scale": 1.0,
+        "name": "start_full", "label": "as declared", "start_soc_pct": 97.0, "cap_scale": 1.0,
         "pv_charge_w": 0.0, "pv_at_s": 999.0, "seconds": 10.0, "time_scale": 1.0,
         "alarm": False,
     })
-    return todo, round(time_scale, 2)
+    return todo, round(max(drain_scale, charge_scale), 2)
 
 
 def judge(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], plant: EnergyBudgetPlant) -> tuple[list[str], dict[str, Any]]:
     log = plant.log
     fails: list[str] = []
-    min_v = min(r[1] for r in log)
-    min_soc = min(r[2] for r in log)
-    measured: dict[str, Any] = {"min_bus_v": round(min_v, 2), "min_soc_pct": round(min_soc, 1)}
+    # what the firmware can tell apart: two counts of the converter, seen through the divider, and 1 % of the threshold
+    tol = 2.0 * hw["full"] / 1023.0 / hw["divider_ratio"] + 0.01 * hw["cutoff_v"]
+    measured: dict[str, Any] = {"min_bus_v": round(min(r[1] for r in log), 2), "min_soc_pct": round(min(r[2] for r in log), 1)}
     tail = [r for r in log if r[0] >= max(0.0, sc["seconds"] - 3.0)]
+    settled = [r for r in log if r[0] >= BOOT_S]  # the firmware may take a moment to switch the load on or off at power-up
+    first_off = next((i for i, r in enumerate(settled) if r[3] <= ON), None)
+    early = next((r for a, r in zip(settled, settled[1:]) if a[3] <= ON < r[3] and a[1] < hw["reconnect_v"] - tol), None)
     if sc["name"] == "discharge_cutoff":
         measured["load_off_at_end"] = not any(r[3] > ON for r in tail)
-        if not measured["load_off_at_end"]:
-            fails.append(f"load stayed enabled down to {min_v:.2f} V ({min_soc:.1f}% SoC), below cutoff {hw['cutoff_v']:g} V")
+        crossed = next((r[0] for r in settled if r[1] < hw["cutoff_v"] - tol), None)
+        late = [r for r in log if crossed is not None and r[0] > crossed + REACT_S and r[3] > ON]
+        if first_off is None or late:
+            worst = min((r[1] for r in late), default=measured["min_bus_v"])
+            fails.append(f"load stayed enabled down to {worst:.2f} V, below cutoff {hw['cutoff_v']:g} V")
+        else:
+            at = settled[first_off - 1][1] if first_off else settled[0][1]  # the bus before the load came off it
+            measured["load_off_at_v"] = round(at, 2)
+            if at > hw["cutoff_v"] + tol:
+                fails.append(f"load was cut at {at:.2f} V, above cutoff {hw['cutoff_v']:g} V")
+        if early:
+            fails.append(f"load came back on at {early[1]:.2f} V, before reconnect {hw['reconnect_v']:g} V")
         if sc.get("alarm") and not any(r[4] > ON for r in tail):
             fails.append("no alarm after low-voltage cutoff")
     elif sc["name"] == "solar_recharge":
-        measured["load_reconnected"] = any(r[3] > ON for r in tail)
-        if not measured["load_reconnected"]:
-            fails.append(f"load never reconnected after solar raised bus above {hw['reconnect_v']:g} V")
+        measured["charging"] = sc["charge"]
+        measured["load_reconnected"] = first_off is not None and any(r[3] > ON for r in settled[first_off:])
+        if first_off is None:
+            fails.append(f"load was on from the start with the battery below cutoff {hw['cutoff_v']:g} V")
+        elif not measured["load_reconnected"]:
+            fails.append(f"load never reconnected after charging raised the bus above {hw['reconnect_v']:g} V")
+        if early:
+            fails.append(f"load came back on at {early[1]:.2f} V, before reconnect {hw['reconnect_v']:g} V")
     elif sc["name"] == "start_full":
         if any(r[3] <= ON for r in tail):
             fails.append("load was disconnected while battery was near full")
