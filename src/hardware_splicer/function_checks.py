@@ -28,7 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import firmware_sim, plant_models
+from . import firmware_sim, plant_models, stated_figures
 
 SCHEMA = "hardware_splicer.function_spec.v1"
 ON = 0.05
@@ -144,7 +144,7 @@ def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | N
     if room and top and not cannot and _unheated_stays_in(top["value"], ambient["value"]):
         not_checked.append({"kind": "setpoint", "quote": top["quote"], "why": NO_HEAT_NEEDED.format(ambient["value"])})
     return {"schema": SCHEMA, "class": "heated_mass", "target": target, "limit": limit, "floor": floor,
-            "ambient_c": ambient, "cannot": cannot,
+            "ambient_c": ambient, "cannot": cannot, "stated_figures": True,
             "wall_max_w": float(wall["value"]) if wall.get("value") is not None else None,
             "faults": faults, "not_checked": not_checked, "declared_only": declared_only}
 
@@ -180,7 +180,7 @@ def brief_section(spec: dict[str, Any]) -> str:
     if spec.get("not_checked"):
         lines += ["", "HS has no check for these; a person must write one before the machine is called working:", ""]
         lines += [f"- \"{n['quote']}\" ({n['why']})" for n in spec["not_checked"]]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + (stated_figures.BRIEF if spec.get("stated_figures") else "")
 
 
 def _wants_alarm(spec: dict[str, Any]) -> bool:
@@ -467,13 +467,16 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
                               "declared_only": spec.get("declared_only") or []}
     if spec.get("class") != "heated_mass":
         return [], {**report, "ran": False, "why": "HS has no plant for what this request asks the machine to do"}
+    stated: list[str] = []
+    if spec.get("stated_figures"):  # jobs written before this check existed do not ask for the declarations
+        stated, report["stated_figures"] = stated_figures.check(mj if isinstance(mj, dict) else {}, bom)
     hw, fails = hardware(spec, mj if isinstance(mj, dict) else {}, bom if isinstance(bom, list) else [])
     if hw is None:
-        return fails, {**report, "ran": False}
+        return stated + fails, {**report, "ran": False}
     design_dir = Path(design_dir)
     sketch = design_dir / str(hw["sketch"] or "")
     if not isinstance(hw["sketch"], str) or not sketch.exists() or not sketch.resolve().is_relative_to(design_dir.resolve()):
-        return [f"controller.sketch: {hw['sketch']!r} is not a file inside the design"], {**report, "ran": False}
+        return stated + [f"controller.sketch: {hw['sketch']!r} is not a file inside the design"], {**report, "ran": False}
     todo, time_scale = runs(spec, hw)
     why = NO_HEAT_NEEDED.format(hw["ambient"])
     if _unheated_stays_in(hw["target"], hw["ambient"]) and all(n["why"] != why for n in report["not_checked"]):
@@ -485,7 +488,7 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
     with tempfile.TemporaryDirectory(prefix="hs_fn_") as tmp:
         elf, built = firmware_sim.build_elf(sketch, hw["fqbn"], Path(tmp))
         if elf is None:
-            return [f"controller.sketch: {'; '.join(built.get('problems') or ['does not build'])}"], {**report, "ran": False}
+            return stated + [f"controller.sketch: {'; '.join(built.get('problems') or ['does not build'])}"], {**report, "ran": False}
 
         def one(sc):
             plant = HeatedMass(hw, sc, sc["mass"], sc["loss"], sc["time_scale"])
@@ -506,4 +509,4 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
         found, measured = judge(spec, hw, sc, plant)
         fails += [f"{tag}: {f}" for f in found]
         report["scenarios"].setdefault(sc["name"], {})[label] = {"pass": not found, **measured}
-    return fails, report
+    return stated + fails, report
