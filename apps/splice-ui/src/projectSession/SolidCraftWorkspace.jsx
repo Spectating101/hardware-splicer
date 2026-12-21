@@ -23,12 +23,17 @@ export default function SolidCraftWorkspace({sceneId, revision, onSceneSelection
     setState({status:"loading"});
     fetch(`/v1/scenes/${encodeURIComponent(sceneId)}/${encodeURIComponent(revision)}/solidcraft`,{signal:ctrl.signal})
       .then(async res=>{
-        if(!res.ok) throw new Error("Optional CAD editor or prepared reference is unavailable.");
+        if(!res.ok) {
+          const notProvisioned = res.status === 404;
+          const err = new Error("Optional CAD editor or prepared reference is unavailable.");
+          err.notProvisioned = notProvisioned;
+          throw err;
+        }
         const data=await res.json();
         if(data.scene_id!==sceneId || data.revision!==revision || data.version!=="0.67.1"
           || typeof data.document!=="string" || !Array.isArray(data.parts)) throw new Error("Invalid reference document.");
         if(!ctrl.signal.aborted) setState({status:"document",data});
-      }).catch(e=>{if(!ctrl.signal.aborted)setState({status:"error",error:e.message});});
+      }).catch(e=>{if(!ctrl.signal.aborted)setState({status:"error",error:e.message,notProvisioned:Boolean(e.notProvisioned)});});
     return ()=>{ctrl.abort();live.current=null;callback.current?.(null);};
   },[sceneId,revision]);
   useEffect(()=>{
@@ -109,7 +114,10 @@ export default function SolidCraftWorkspace({sceneId, revision, onSceneSelection
     </div>
     <p className="muted">Reference scene {sceneId} · {revision}. Edits are temporary, never saved to the HS project or treated as verified geometry. Download before leaving to retain them.</p>
     {message&&<p role="status">{message}</p>}
-    {state.status==="error"?<p role="alert">{state.error} The HS viewer remains available.</p>:
+    {state.status==="error"?<div role="alert">
+      <p>{state.error} The HS viewer remains available.</p>
+      {state.notProvisioned && <p className="muted">Local operator setup: run <code>hs-tools install SolidCraft</code> and set <code>HARDWARE_SPLICER_SOLIDCRAFT_ROOT</code>, then prepare the scene reference.</p>}
+    </div>:
       state.status==="loading"?<p role="status">Loading prepared CAD reference…</p>:
       <><iframe ref={frame} src="/solidcraft/?embed=editor" title="SolidCraft reference editor" className="solidcraft-frame"/>
         {state.status!=="ready"&&<p role="status">Opening local CAD document…</p>}</>}

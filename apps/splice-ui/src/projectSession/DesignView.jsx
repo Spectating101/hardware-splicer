@@ -144,7 +144,7 @@ export default function DesignView({ projectId, caseId, revision, onOpenScene, o
         </details>
       </div>
       {drawable && <div className="design-view-open">
-        {cadRevision && !cadOpen && <button type="button" className="secondary" onClick={openCad}>Open SolidCraft (optional)</button>}
+        {cadRevision && !cadOpen && <button type="button" className="secondary" title="Optional local SolidCraft v0.67.1 reference CAD (provision via hs-tools install SolidCraft and HARDWARE_SPLICER_SOLIDCRAFT_ROOT)" onClick={openCad}>Open SolidCraft (optional)</button>}
         <a className="button-link" href={`/devices/${encodeURIComponent(manifest.project_id)}`}>Open device view</a>
         {onOpenScene && <button type="button" className="ghost" onClick={() => onOpenScene({ projectId: manifest.project_id, manifest })}>
           Open full screen</button>}

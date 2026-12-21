@@ -1,6 +1,35 @@
 # Packaging and deployment
 
-**Related:** [`RELEASE_V1.md`](RELEASE_V1.md) · [`SETUP.md`](SETUP.md) · [`MCP.md`](reference/MCP.md) · [`MONETIZATION_AND_PRODUCT_ASSESSMENT.md`](archive/strategy/MONETIZATION_AND_PRODUCT_ASSESSMENT.md)
+**Related:** [`RELEASE_V1.md`](RELEASE_V1.md) · [`RELEASE_NOTES_v1.1.0.md`](releases/RELEASE_NOTES_v1.1.0.md) · [`SETUP.md`](SETUP.md) · [`MCP.md`](reference/MCP.md) · [`MONETIZATION_AND_PRODUCT_ASSESSMENT.md`](archive/strategy/MONETIZATION_AND_PRODUCT_ASSESSMENT.md)
+
+## v1.1.0 distribution boundary: standalone wheel vs. source-backed bundle
+
+v1.1.0 ships two complementary artifacts:
+
+1. **Standalone Python wheel (`~4.6 MB`, embedded SHA-256 `ui_dist`):** installs the Python package, route-split `splice-ui` (`~219 kB` entry JS / `~56 kB` entry CSS), CLI entrypoints (`hs-serve`, `hs-request`, `hs-doctor`, `hs-mcp`), and deterministic offline checkers without requiring Node.js or bundling third-party CAD/EDA binaries.
+2. **Source-backed operator archive (`.tar.zst`, `~104 MB`):** ships the pinned Git source tree (`projects/`, `examples/`, `scripts/`, `third_party/`, and offline datasheets) required when serving repository scenes, recorded jobs, or running host-tool verification.
+
+| Capability | Standalone wheel (`pip install hardware_splicer-*.whl`) | Requires `HARDWARE_SPLICER_REPO_ROOT` (checkout or `.tar.zst`) | Requires host tools (`hs-tools` + `tools.env`) |
+| --- | --- | --- | --- |
+| `hs-serve --ui` Workbench, `/health`, zero-upload browser Preflight | Yes (embedded `ui_dist`) | No | No |
+| Core Python checkers (BOM/salvage spec, netlist/level/rating rules, SPICE fidelity, `part_facts_index`) | Yes | No | No |
+| `hs-request` brief scoping & job scaffolding into `--out` | Yes | No (writes into `--out`) | Optional (`--run` + simulation needs `ngspice`, `simavr`, `arduino-cli`, `CadQuery`) |
+| MCP server startup (`hs-mcp` / `hs-backend-mcp`) | Yes | For repo-backed `projects/` tools | Depends on invoked tool |
+| Repository 3D scenes & recorded job archives (`projects/`, `examples/`, `/v1/scenes/*`) | No | **Yes** | No (viewer) / `CadQuery` for STEP fit |
+| KiCad ERC, DRC, netlist & Gerber/drill exports | No | For repo boards | **`kicad-cli` 9+** |
+| Closed-loop firmware & SPICE power-path simulation | No | `third_party/simavr_step_harness` to build harness | **`ngspice`**, **`arduino-cli`**, **`simavr`** (`HARDWARE_SPLICER_SIMAVR_HARNESS`) |
+| Native STEP geometry fit & CadQuery checks (`salvage_fit`, `step_fit`) | No | Optional (for donor/project assets) | **`CadQuery` venv** (`HARDWARE_SPLICER_CAD_PYTHON`) |
+| Optional SolidCraft `v0.67.1` reference CAD workspace | No (graceful 404 fallback to HS viewer) | **Yes** (`projects/<scene>/scene.json` + prepared reference) | **`hs-tools install SolidCraft`** + **`HARDWARE_SPLICER_SOLIDCRAFT_ROOT`** |
+
+Provision pinned host tools once via `hs-tools` and load the generated environment before running simulations or `hs-serve`:
+
+```bash
+source "$HOME/.local/share/hardware-splicer/tools/tools.env"
+export HARDWARE_SPLICER_REPO_ROOT="/path/to/Hardware-Splicer"   # when using wheel + extracted .tar.zst
+# Optional local SolidCraft v0.67.1 CAD workspace (never bundled in Git or wheel):
+# hs-tools install SolidCraft
+# export HARDWARE_SPLICER_SOLIDCRAFT_ROOT="$HOME/.local/share/hardware-splicer/tools/solidcraft"
+```
 
 ## Current headless backend
 
@@ -447,3 +476,4 @@ make verify-splice-loop
 | Date | Note |
 |------|------|
 | 2026-07 | Initial packaging & deployment plan |
+| 2026-12 | Added v1.1.0 standalone wheel vs. `.tar.zst` repo-backed bundle matrix, `hs-request`, `hs-tools`, and optional SolidCraft `v0.67.1` host-provisioning boundary |

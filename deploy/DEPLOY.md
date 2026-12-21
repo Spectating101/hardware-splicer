@@ -1,6 +1,6 @@
-# Deployment — Splice Agent v1
+# Deployment — Splice Agent v1 / v1.1.0
 
-See [`../docs/PACKAGING_AND_DEPLOYMENT.md`](../docs/PACKAGING_AND_DEPLOYMENT.md) for the full plan.
+See [`../docs/PACKAGING_AND_DEPLOYMENT.md`](../docs/PACKAGING_AND_DEPLOYMENT.md) and [`../docs/releases/RELEASE_NOTES_v1.1.0.md`](../docs/releases/RELEASE_NOTES_v1.1.0.md) for the full plan and wheel vs. `.tar.zst` matrix.
 
 **Operator quickstart:** [`../docs/QUICKSTART_SPLICE_v1.md`](../docs/QUICKSTART_SPLICE_v1.md)  
 **Runbook:** [`../docs/OPERATIONS_RUNBOOK_v1.md`](../docs/OPERATIONS_RUNBOOK_v1.md)
