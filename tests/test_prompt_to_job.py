@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -534,3 +535,29 @@ def test_sunless_days_set_the_battery_runtime_and_feed_seconds_do_not():
         assert scope_prompt(text)["constraints"]["min_runtime_h"]["value"] in (72.0, 48.0)
     # an hours figure still reads as before when no sunless days are named
     assert scope_prompt("A handheld battery lamp for 6 hours.")["constraints"]["min_runtime_h"]["value"] == 6.0
+
+
+def test_the_plain_result_says_what_happened_and_what_a_pass_does_not_cover():
+    scaffold = {"ok": True, "job_dir": "/j", "function_checks": {
+        "class": "heated_mass", "cannot": [], "not_checked": [{"quote": "log each door opening", "why": "not simulated"}]}}
+    passed = ptj.plain_result({"ok": True, "scaffold": scaffold, "loop": {
+        "ok": True, "summary": "passes after 6 turn(s)", "review": {"blocking": 2}}})
+    assert "PASS: passes after 6 turn(s)" in passed and '"log each door opening" (not simulated)' in passed
+    assert "does not mean the parts fit" in passed and "2 blocking claim(s)" in passed and "not part of the verdict" in passed
+    failed = ptj.plain_result({"ok": False, "scaffold": scaffold, "loop": {
+        "ok": False, "summary": "not passing after 10 turn(s)", "result": {"failures": ["hold: 71.2 C, wanted 65"]}}})
+    assert "NOT PASSING" in failed and "hold: 71.2 C, wanted 65" in failed and "does not mean" not in failed
+    stopped = ptj.plain_result({"ok": False, "stage": "request_cannot_be_met", "cannot": ["hold 25 C in a 26 C room"],
+                                "scaffold": scaffold})
+    assert "STOPPED before any design" in stopped and "hold 25 C in a 26 C room" in stopped
+    assert "add --second-reader" in ptj.plain_result({"ok": True, "job_dir": "/j", "function_checks": None})
+
+
+def test_hs_request_is_an_installed_command_and_its_help_states_the_limits(capsys):
+    import tomllib
+    scripts = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())["project"]["scripts"]
+    assert scripts["hs-request"] == "hardware_splicer.prompt_to_job:main"
+    with pytest.raises(SystemExit):
+        ptj.main(["--help"])
+    out = " ".join(capsys.readouterr().out.split())
+    assert "Nothing was built" in out and "your own sign-ins" in out

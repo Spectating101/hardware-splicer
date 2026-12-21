@@ -1412,10 +1412,63 @@ def run_orchestrated_job(
     }
 
 
+NOT_COVERED = (
+    "A pass means the firmware did what the request's function section lists, in simulation, and the parts list, power "
+    "budget and circuit checks hold. It does not mean the parts fit each other, that every part number is right, that "
+    "switches other than the ones tested are wired the right way round, or that the designer's own arithmetic is "
+    "correct. Nothing was built.")
+
+
+def plain_result(res: dict[str, Any]) -> str:
+    """What happened, in a few lines a person can act on."""
+    scaffold = res.get("scaffold") or res
+    lines = [f"Job folder: {scaffold.get('job_dir', '')}"]
+    checks = scaffold.get("function_checks") or {}
+    if checks.get("class"):
+        lines.append(f"HS wrote function tests from the request (machine type: {checks['class']}).")
+    elif "function_checks" in scaffold:
+        lines.append("HS wrote no function tests: " + ("the request was not read by a model (add --second-reader)."
+                                                       if not checks else "it does not recognise this machine type."))
+    for item in checks.get("not_checked") or []:
+        lines.append("  not tested: " + (item if isinstance(item, str) else
+                                         f"\"{item.get('quote', '')}\" ({item.get('why', '')})"))
+    if res.get("stage") == "request_cannot_be_met":
+        lines.append("STOPPED before any design: the request cannot be met as written.")
+        lines += [f"  {c if isinstance(c, str) else c.get('why', c)}" for c in res.get("cannot", [])]
+    elif res.get("stage"):
+        lines.append(f"STOPPED at {res['stage']}: HS could not prove its own tests catch faults; nothing was designed.")
+    elif "loop" in res:
+        loop = res["loop"]
+        lines.append(("PASS: " if res["ok"] else "NOT PASSING: ") + str(loop.get("summary", "")))
+        if not res["ok"]:
+            last = (loop.get("result") or {}).get("failures") or []
+            lines += [f"  {str(f)[:200]}" for f in last[:8]]
+            gate = res.get("buildability_gate") or {}
+            if gate and not gate.get("ok"):
+                lines.append("  the design is not buildable as described (see buildability_gate in --json)")
+        review = loop.get("review")
+        if review:
+            lines.append(f"A second model read the passing design: {review.get('blocking')} blocking claim(s) "
+                         "(claims to check, not part of the verdict; see review in --json)")
+        if res["ok"]:
+            lines.append(NOT_COVERED)
+    else:
+        lines.append("Job written; no design was asked for (add --run).")
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
-    ap = argparse.ArgumentParser(description="Prompt-to-Job HS Agent Orchestrator")
+    ap = argparse.ArgumentParser(
+        prog="hs-request",
+        description="Turn a client's request in plain words into a job HS can check: a brief, an acceptance suite, and "
+                    "(with --second-reader) function tests HS writes from the request. With --run a model then designs "
+                    "the machine and HS simulates it until it passes or stops with a reason. " + NOT_COVERED,
+        epilog="The designer and readers are models reached through your own sign-ins; HS ships none. "
+               "Example: hs-request 'Hold 2 L of soy wax at 65 C in a steel pot; cut the heat if the probe fails' "
+               "--out jobs/wax --second-reader --run")
+    ap.add_argument("--json", action="store_true", help="print the whole result as JSON instead of a short summary")
     ap.add_argument("prompt", help="Plain-English hardware goal")
     ap.add_argument("--out", required=True, help="Output job directory")
     ap.add_argument("--name", default=None)
@@ -1464,7 +1517,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         res = scaffold_job(args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
                            reader=reader, tiebreak=tiebreak)
-    print(json.dumps(res, indent=2, ensure_ascii=False))
+    print(json.dumps(res, indent=2, ensure_ascii=False) if args.json else plain_result(res))
     return 0 if res["ok"] else 1
 
 

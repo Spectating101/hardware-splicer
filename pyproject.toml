@@ -71,6 +71,7 @@ hs-digital = "hardware_splicer.digital_engine_cli:main"
 hs-policy = "hardware_splicer.policy_layer_cli:main"
 hs-materials = "hardware_splicer.materials_cli:main"
 hs-wiring = "hardware_splicer.wiring_cli:main"
+hs-request = "hardware_splicer.prompt_to_job:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
