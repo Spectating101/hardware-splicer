@@ -443,7 +443,7 @@ def scope_prompt(
               if "mcad_enclosure" in domains else []),
             *(["hs_energy_budget", "hs_battery_runtime", "hs_circuit_acceptance", "hs_harness_check"]
               if "power_battery" in domains else []),
-            *(["hs_component_board", "hs_route_copper", "hs_review_kicad_schematic", "hs_plan_circuit",
+            *(["hs_component_board", "hs_krt_route", "hs_route_copper", "hs_review_kicad_schematic", "hs_plan_circuit",
                "hs_circuit_acceptance", "hs_check_board_parts", "hs_check_design_brief",
                "hs_lint_board_design", "hs_trace_current", "hs_harness_check"]
               if any(d in domains for d in ("ecad_pcb", "mcu_rp2040", "cm5_carrier")) else []),

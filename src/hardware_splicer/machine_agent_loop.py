@@ -71,6 +71,7 @@ ALLOWED_HS_TOOLS = frozenset({
     "hs_check_propulsion",
     # PCB, schematic, circuit, and distributor checks
     "hs_component_board",
+    "hs_krt_route",
     "hs_route_copper",
     "hs_review_kicad_schematic",
     "hs_plan_circuit",
@@ -157,7 +158,7 @@ get another turn. Calls:
       - hs_lint_board_design: {"design": {...}}
       - hs_trace_current:     {"pcb": "design/...kicad_pcb", "net_currents_a": {"V5": 2.0}}
       - hs_fet_switching_loss: {"fet": {...}, "driver": {...}, "vin_v", "current_a", "f_khz"}
-      - PCB/circuit tools:    hs_component_board, hs_route_copper, hs_review_kicad_schematic, hs_plan_circuit,
+      - PCB/circuit tools:    hs_component_board, hs_krt_route, hs_route_copper, hs_review_kicad_schematic, hs_plan_circuit,
                               hs_circuit_acceptance, hs_check_board_parts, hs_check_design_brief
       - CAD/mech/FEM/print:   hs_adapter_bracket, hs_arm_kinematics, hs_motion_sweep, hs_print_check,
                               hs_printed_part_check, hs_fem_screen, hs_fem_link_check, hs_fem_build_cases

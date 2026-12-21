@@ -526,6 +526,20 @@ def _pick_propulsion(args, _project):
                      sources=res["sources"], boundary=res["claim_boundary"])
 
 
+def _krt_route(args, project):
+    from . import krt_route
+    pcb = Path(str(args["pcb"])).expanduser()
+    from .state_paths import scratch_dir
+    out_dir = _output_dir(project, "pcb/krt_route") if (project is not None or os.environ.get("HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT") == "1") else Path(scratch_dir()) / "krt_route" / pcb.stem
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_pcb = out_dir / f"{pcb.stem}_routed.kicad_pcb"
+    try:
+        res = krt_route.route_with_krt(pcb, out_pcb, power_widths=args.get("power_widths"), rules=args.get("rules"))
+    except krt_route.KrtRouteError as exc:
+        return _envelope(False, str(exc), None, problems=[str(exc)], boundary=krt_route.BOUNDARY)
+    return _envelope(True, f"routed {out_pcb.name} in {res['seconds']} s", res, boundary=res["claim_boundary"])
+
+
 def _route_copper(args, project):
     from . import copper_route
     pcb = Path(str(args["pcb"])).expanduser()
@@ -2372,6 +2386,9 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "battery, esc_continuous_a and optionally frame.wheelbase_mm or max_prop_diameter_mm; ranks those that pass. "
              "Then hs_check_propulsion with the chosen table id and prop.",
              _obj({"spec": {"type": "object"}}, ["spec"]), _pick_propulsion),
+    ToolSpec("hs_krt_route", "Route a placed .kicad_pcb with KiCadRoutingTools (MIT) using explicit power-net widths; "
+             "returns the routed board path. Needs HARDWARE_SPLICER_KRT_SRC and HARDWARE_SPLICER_KRT_PYTHON.",
+             _obj({"pcb": {"type": "string"}, "power_widths": {"type": "object"}, "rules": {"type": "object"}}, ["pcb"]), _krt_route),
     ToolSpec("hs_route_copper", "Route a placed .kicad_pcb with Copper (copper-kicad-mcp, MIT: Freerouting plus its guided finisher) "
              "in KiCad 10's container; returns unrouted count, DRC and the routed KiCad 10 board. Needs HARDWARE_SPLICER_COPPER_* set.",
              _obj({"pcb": {"type": "string"}, "ignore_nets": {"type": "array", "items": {"type": "string"}}}, ["pcb"]), _route_copper),
