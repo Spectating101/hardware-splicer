@@ -118,5 +118,23 @@
   ],
   "not_checked": "the other 28 claims, most of which rest on part datasheets",
   "note": "Codex's first attempt stopped on a usage limit; this is its second."
+ },
+ "neon_as_the_loops_judge": {
+  "what": "the judge step built into the loop (machine_agent_loop.browser_judge, Gemini Neon in the owner's browser, whole files), tried on the shrink-sleeve tunnel, 21 Dec 2026",
+  "known_confirmed_defects_in_this_design": [
+   "door interlock wired backwards",
+   "power supply heat understated, 78.5 C against a 75 C limit"
+  ],
+  "open_question": {
+   "blocking": 1,
+   "result": "its one blocking claim is the SD-log claim already shown false; neither confirmed defect found",
+   "file": "neon_browser_judge_shrink_open_question.txt"
+  },
+  "checklist_question": {
+   "blocking": 0,
+   "result": "the false claim is gone; it walked the door switch step by step and still called it a match, reading 'lever depressed' as 'contact closed'; the power figure not recomputed",
+   "file": "neon_browser_judge_shrink_checklist.txt"
+  },
+  "reading": "On this design Neon found 0 of 2 confirmed defects in three attempts. The step works mechanically; with this judge on this design it would have changed nothing."
  }
 }
