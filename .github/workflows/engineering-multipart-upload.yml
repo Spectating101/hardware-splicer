@@ -3,6 +3,8 @@ name: Engineering Multipart Upload
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/engineering_source_multipart_api.py"
       - "src/hardware_splicer/product_api.py"
@@ -24,6 +26,10 @@ on:
       - "apps/circuit-ai/circuit-ai-frontend/scripts/test-engineering-multipart-upload.cjs"
       - "docs/ENGINEERING_MULTIPART_UPLOAD.md"
       - ".github/workflows/engineering-multipart-upload.yml"
+
+concurrency:
+  group: engineering-multipart-upload-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   multipart-contract:

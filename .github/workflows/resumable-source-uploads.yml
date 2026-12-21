@@ -3,6 +3,8 @@ name: Resumable Source Uploads
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/source_upload_session.py"
       - "src/hardware_splicer/source_upload_session_api.py"
@@ -26,6 +28,10 @@ on:
       - "apps/circuit-ai/circuit-ai-frontend/scripts/test-resumable-source-uploads.cjs"
       - "docs/RESUMABLE_SOURCE_UPLOADS.md"
       - ".github/workflows/resumable-source-uploads.yml"
+
+concurrency:
+  group: resumable-source-uploads-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   resumable-contract:

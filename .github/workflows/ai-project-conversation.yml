@@ -3,6 +3,8 @@ name: AI Project Conversation
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/ai_project_conversation.py"
       - "src/hardware_splicer/ai_project_conversation_api.py"
@@ -24,6 +26,10 @@ on:
       - "tests/test_ai_project_conversation_retry.py"
       - "docs/AI_PROJECT_CONVERSATION.md"
       - ".github/workflows/ai-project-conversation.yml"
+
+concurrency:
+  group: ai-project-conversation-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   conversation-contract:

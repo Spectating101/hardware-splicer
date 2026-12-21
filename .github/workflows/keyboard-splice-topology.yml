@@ -20,9 +20,14 @@ on:
       - ".github/workflows/keyboard-splice-topology.yml"
   workflow_dispatch:
 
+concurrency:
+  group: keyboard-splice-topology-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check-virtual-copper:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -56,6 +61,7 @@ jobs:
 
   check-native-kicad-interposer:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

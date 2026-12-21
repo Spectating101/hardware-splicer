@@ -3,6 +3,8 @@ name: Source Storage Operations
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/source_storage_operations.py"
       - "src/hardware_splicer/source_storage_operations_api.py"
@@ -26,6 +28,10 @@ on:
       - "apps/circuit-ai/circuit-ai-frontend/scripts/test-source-storage-operations.cjs"
       - "docs/SOURCE_STORAGE_OPERATIONS.md"
       - ".github/workflows/source-storage-operations.yml"
+
+concurrency:
+  group: source-storage-operations-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   storage-contract:

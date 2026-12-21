@@ -3,6 +3,8 @@ name: Engineering Source Ingestion
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/engineering_source_ingestion.py"
       - "src/hardware_splicer/engineering_source_ingestion_api.py"
@@ -36,6 +38,10 @@ on:
       - "apps/circuit-ai/circuit-ai-frontend/scripts/test-engineering-source-workspace.cjs"
       - "docs/ENGINEERING_SOURCE_INGESTION.md"
       - ".github/workflows/engineering-source-ingestion.yml"
+
+concurrency:
+  group: engineering-source-ingestion-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ingestion-contract:
