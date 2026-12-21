@@ -238,7 +238,8 @@ def run_suite(job: Path, design: Path, only: list[str] | None = None, timeout_s:
     # runs it somewhere else: it is given the job and design folders and must print what acceptance.py prints and exit
     # with its code. The suite's own code decides the verdict either way; see scripts/colab_suite.py.
     elsewhere = shlex.split(os.environ.get("HARDWARE_SPLICER_SUITE_COMMAND") or "")
-    argv = elsewhere + [str(job), str(design)] if elsewhere else [sys.executable, str(job / "acceptance.py"), str(design)]
+    quietly = ["nice", "-n", "15"] if shutil.which("nice") else []  # the simulations take every core: let the desktop go first
+    argv = elsewhere + [str(job), str(design)] if elsewhere else [*quietly, sys.executable, str(job / "acceptance.py"), str(design)]
     try:
         proc = subprocess.run(argv, capture_output=True,
                               text=True, timeout=timeout_s, env=env, cwd=REPO, stdin=subprocess.DEVNULL)
@@ -615,6 +616,7 @@ class _Run:
             for c in calls[:MAX_CALLS]:
                 try:
                     out.append({"tool": c.get("tool") if isinstance(c, dict) else None,
+                                **({"name": c["name"]} if isinstance(c, dict) and c.get("tool") == "hs_tool" and c.get("name") else {}),
                                 "result": self.call(c) if isinstance(c, dict) else {"error": "a call must be an object"}})
                 except Exception as e:  # a broken tool call is reported to the designer, never fatal to the run
                     out.append({"tool": c.get("tool"), "result": {"error": f"{type(e).__name__}: {e}"[:600]}})
@@ -713,7 +715,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 new = run.pending()
                 if new and said.get("ok"):
                     started = time.time()
-                    answered = {req.name: [a.get("tool") for a in run.answer(req)] for req in new}
+                    answered = {req.name: [a.get("name") or a.get("tool") for a in run.answer(req)] for req in new}
                     row.update(kind="tools", requests=answered, tool_seconds=int(time.time() - started))
                     news = ("HS answered " + ", ".join(f"requests/{n} in results/{n}" for n in answered) +
                             ". Read them (and notes.md), then continue.")

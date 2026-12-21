@@ -1446,8 +1446,12 @@ def plain_result(res: dict[str, Any]) -> str:
     if checks.get("class"):
         lines.append(f"HS wrote function tests from the request (machine type: {checks['class']}).")
     elif "function_checks" in scaffold:
-        lines.append("HS wrote no function tests: " + ("the request was not read by a model (add --second-reader)."
-                                                       if not checks else "it does not recognise this machine type."))
+        reading = scaffold.get("request_reading") or {}
+        lines.append("HS wrote no function tests: " + (
+            "it does not recognise this machine type." if checks
+            else f"the request could not be read ({reading.get('why')})." if reading
+            else "the request was not read by a model (add --second-reader).")
+            + " A pass only means the parts, files and circuit checks hold.")
     for item in checks.get("not_checked") or []:
         lines.append("  not tested: " + (item if isinstance(item, str) else
                                          f"\"{item.get('quote', '')}\" ({item.get('why', '')})"))

@@ -1,0 +1,462 @@
+"""One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out.
+
+``start`` turns a goal and a list of owned (often broken) things into a job folder, reads the request, writes its tests
+and lets a designer work until the tests pass or the turns run out. ``deliverables`` reads the finished folder into what
+a person needs to make the thing: a parts list, steps, models, files, what was tested and what was not. ``model_glb`` and
+``cad_document`` turn any model in the folder into something a browser can show or SolidCraft can edit; ``save_edit``
+keeps an edited model beside the design, never in it, because HS's verdict is about the design as it was tested.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Any, Callable
+
+from .agent_run_receipts import AgentRunReceipts
+from .state_paths import state_dir
+
+BOUNDARY = ("Designed and checked in software. Nothing here was built, wired or measured: test every reused part first, and "
+            "have anything on mains checked by someone qualified before it is powered.")
+MODEL_SUFFIXES = (".step", ".stp", ".stl", ".kicad_pcb")
+CAD_SUFFIXES = (".step", ".stp")
+MAX_MODEL_BYTES = 48 * 1024 * 1024
+KINDS = ((".step .stp .stl .3mf .f3d", "model"), (".kicad_pcb .kicad_sch .kicad_pro .gbr .drl", "board"),
+         (".ino .cpp .c .h .py .st", "firmware"), (".cir .net", "circuit"), (".md .txt .pdf", "document"), (".svg .png .dxf", "drawing"))
+# Who reads the request, in the order tried, and who may design. Flat-rate accounts only; none of them bills per call.
+READERS = (("helium", "skip"), ("neon", "b"), ("neon", "a"))
+DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
+             {"id": "gemini-helium-high:b", "label": "Gemini Helium (cms)"},
+             {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"})
+
+
+class BuildError(ValueError):
+    """Something about the request or a file in the build that the caller can act on."""
+
+
+class Stopped(Exception):
+    pass
+
+
+def root() -> Path:
+    return state_dir() / "builds"
+
+
+def receipts() -> AgentRunReceipts:
+    return AgentRunReceipts(root() / "receipts")
+
+
+# ------------------------------------------------------------------------------------------------ what a person has
+
+_COMMON = {"with", "and", "the", "for", "old", "broken", "dead", "used", "retired", "second", "hand", "low", "high", "from", "that",
+           "machine", "power", "battery", "motor", "smart", "small", "large", "electric", "wireless", "not", "working"}
+
+
+def _words(text: str) -> set[str]:
+    return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 2} - _COMMON
+
+
+def match_donor(name: str) -> dict[str, Any] | None:
+    """The catalogue's device for a thing named in a person's words, or None. A guess to be confirmed, never an identity."""
+    from .junk_catalogue import catalogue
+
+    said, best, score = _words(name), None, 0.0
+    if not said:
+        return None
+    for device in catalogue().get("devices") or []:
+        ids = _words(str(device["id"]).replace("-", " "))
+        hits = len(said & ids) * 2 + len(said & _words(str(device.get("name")))) - 0.1 * len(ids)
+        if hits > score:
+            best, score = device, hits
+    return best if best is not None and score >= 1.5 else None
+
+
+def salvage(names: list[str]) -> list[dict[str, Any]]:
+    """What each thing a person has usually gives, what to test first and what can hurt them."""
+    out = []
+    for name in names:
+        d = match_donor(name)
+        out.append({"name": name, "match": None if d is None else {
+            "id": d["id"], "name": d["name"], "gives": d.get("gives") or {}, "first_tests": d.get("first_tests") or [],
+            "hazards": d.get("hazards") or [], "skip_if": d.get("skip_if") or []}})
+    return out
+
+
+def _have(rows: Any) -> list[dict[str, str]]:
+    out = []
+    for row in rows if isinstance(rows, list) else []:
+        row = row if isinstance(row, dict) else {"name": row}
+        name = " ".join(str(row.get("name") or "").split())[:160]
+        if name:
+            out.append({"name": name, "condition": " ".join(str(row.get("condition") or "").split())[:240]})
+    return out[:40]
+
+
+def request_text(goal: str, have: list[dict[str, str]], budget_ntd: float | None) -> str:
+    """The request as one client message, so the readers and the designer see what the person said and nothing else."""
+    text = goal.strip()
+    if have:
+        text += "\n\nI already have: " + "; ".join(h["name"] + (f" ({h['condition']})" if h["condition"] else "") for h in have) + "."
+    if budget_ntd:
+        text += f"\n\nMy budget is NT${budget_ntd:,.0f}."
+    return text
+
+
+def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
+    rows = []
+    for item, found in zip(have, salvage([h["name"] for h in have])):
+        m = found["match"]
+        rows.append({"item": item["name"], "condition": item["condition"] or "not stated", "tested": False,
+                     **({"catalogue_donor": m["id"], "catalogue_name": m["name"], "usually_gives": m["gives"],
+                         "test_first": m["first_tests"], "hazards": m["hazards"],
+                         "note": "HS matched this by name; the actual device is not confirmed"} if m else
+                        {"note": "not in HS's donor catalogue: its parts and ratings are unknown"})})
+    return rows
+
+
+# ------------------------------------------------------------------------------------------------------- the build
+
+def read_request(text: str, lanes: tuple = READERS) -> dict[str, Any]:
+    from . import request_reader
+
+    tried = []
+    for model, account in lanes:
+        got = request_reader.read(text, model=model, account=account)
+        if got.get("ran"):
+            return {**got, "read_by": f"{model}:{account}"}
+        tried.append(f"{model}:{account}: {got.get('why')}")
+    return {**got, "why": "; ".join(tried)}
+
+
+def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = None, designer: Callable | None = None,
+          wait: bool = False) -> dict[str, Any]:
+    goal = str(payload.get("goal") or "").strip()
+    if len(goal) < 12:
+        raise BuildError("Say what you want it to do, in a sentence or two.")
+    if len(goal) > 6000:
+        raise BuildError("Keep the goal under 6,000 characters.")
+    have = _have(payload.get("have"))
+    budget = payload.get("budget_ntd")
+    if budget in ("", None):
+        budget = None
+    elif isinstance(budget, bool) or not isinstance(budget, (int, float)) or not 0 < budget < 1e8:
+        raise BuildError("The budget must be an amount in NT$.")
+    who = str(payload.get("designer") or DESIGNERS[0]["id"])
+    if designer is None and who not in {d["id"] for d in DESIGNERS}:
+        raise BuildError(f"Unknown designer {who!r}.")
+    build_id = uuid.uuid4().hex[:12]
+    job = root() / build_id
+    job.mkdir(parents=True, mode=0o700)
+    title = " ".join(str(payload.get("title") or "").split())[:80] or _title(goal)
+    state: dict[str, Any] = {
+        "id": build_id, "kind": "build", "state": "running", "stage": "reading", "title": title, "job_dir": str(job),
+        "request": {"goal": goal, "have": have, "budget_ntd": budget}, "model": who, "started_at": time.time(), "turns": [],
+        "result": None, "buildability_gate": None, "error": None}
+    journal = receipts()
+    lease = journal.begin(state)
+    (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, designer, who), daemon=True,
+                              name=f"hs-build-{build_id}")
+    try:
+        worker.start()
+    except RuntimeError:
+        state.update(state="error", error="The build could not start.", finished_at=time.time())
+        journal.save(state)
+        os.close(lease)
+        raise
+    if wait:
+        worker.join()
+    return dict(state)
+
+
+def _title(goal: str) -> str:
+    first = re.split(r"(?<=[.!?])\s|\n", goal, maxsplit=1)[0].strip().rstrip(".")
+    return first if len(first) <= 72 else first[:72].rsplit(" ", 1)[0] + "..."
+
+
+def stop(build_id: str) -> None:
+    receipts().get(build_id)
+    (root() / build_id / ".stop").touch()
+
+
+def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, designer: Callable | None, who: str) -> None:
+    from . import buildability_gate, machine_agent_loop as al, machine_loop as ml, prompt_to_job as ptj
+
+    job = Path(state["job_dir"])
+
+    def stage(name: str) -> None:
+        if (job / ".stop").exists():
+            raise Stopped
+        state["stage"] = name
+        journal.save(state)
+
+    def on_turn(row: dict[str, Any]) -> None:
+        state["turns"].append({k: row.get(k) for k in ("turn", "kind", "ok", "failures", "designer_ok", "designer_seconds",
+                                                       "designer_error", "designer_said") if row.get(k) is not None}
+                              | {"tools": _asked(row.get("requests"))})
+        journal.save(state)
+        if (job / ".stop").exists():
+            raise Stopped
+
+    try:
+        req = state["request"]
+        text = request_text(req["goal"], req["have"], req["budget_ntd"])
+        (job / "request.txt").write_text(text + "\n", encoding="utf-8")
+        scaffold = ptj.scaffold_job(text, job, name=state["title"], budget_ntd=req["budget_ntd"], reader=reader)
+        state["tests"] = {k: (scaffold.get("function_checks") or {}).get(k) for k in ("class", "not_checked", "cannot")}
+        state["reading"] = {k: (scaffold.get("request_reading") or {}).get(k) for k in ("ran", "why", "open")}
+        if not scaffold["ok"]:
+            raise BuildError("HS could not prove its own tests catch faults for this request, so nothing was designed.")
+        if state["tests"]["cannot"]:
+            state.update(state="done", stage="question", finished_at=time.time())
+            journal.save(state)
+            return
+        stage("designing")
+        if designer is None:
+            model, account = who.rsplit(":", 1)
+            designer = ml.agy_designer(model=model, account=account, timeout_s=1500)
+        res = al.run_agent_loop(job, designer, turns=10, submissions=3, on_turn=on_turn)
+        gate = buildability_gate.audit_design(job / "design") if any((job / "design").iterdir()) else None
+        state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(),
+                     result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")})
+        journal.save(state)
+    except Stopped:
+        state.update(state="done", stage="stopped", error="You stopped this build.", finished_at=time.time())
+        journal.save(state)
+    except BuildError as exc:
+        state.update(state="error", error=str(exc), finished_at=time.time())
+        journal.save(state)
+    except Exception as exc:  # noqa: BLE001 - a build that dies says so; the folder keeps what it had
+        state.update(state="error", error=f"The build stopped on an error: {type(exc).__name__}: {str(exc)[:300]}", finished_at=time.time())
+        journal.save(state)
+    finally:
+        os.close(lease)
+
+
+def _asked(requests: Any) -> list[str]:
+    """The HS tools a designer's turn used, by name."""
+    names: list[str] = []
+    for calls in (requests or {}).values() if isinstance(requests, dict) else []:
+        for c in (calls.get("calls") if isinstance(calls, dict) else calls) or []:
+            if isinstance(c, dict):
+                names.append(str(c.get("name") or c.get("tool") or ""))
+            elif isinstance(c, str):
+                names.append(c)
+    return [n for n in dict.fromkeys(names) if n]
+
+
+# --------------------------------------------------------------------------------------------------- what came out
+
+def _json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")[:200_000] if path.is_file() and not path.is_symlink() else None
+    except OSError:
+        return None
+
+
+def _kind(path: Path) -> str:
+    return next((kind for ends, kind in KINDS if path.suffix.lower() in ends.split()), "data")
+
+
+def files(job: Path) -> list[dict[str, Any]]:
+    out = []
+    for folder in ("design", "edits"):
+        base = job / folder
+        for p in sorted(base.rglob("*")) if base.is_dir() and not base.is_symlink() else []:
+            if p.is_file() and not p.is_symlink() and base.resolve() in p.resolve().parents:
+                out.append({"path": p.relative_to(job).as_posix(), "bytes": p.stat().st_size, "kind": _kind(p),
+                            "shows": p.suffix.lower() in MODEL_SUFFIXES, "edits": p.suffix.lower() in CAD_SUFFIXES,
+                            "edited": folder == "edits"})
+    return out[:600]
+
+
+def _parts(machine: dict[str, Any]) -> dict[str, Any]:
+    rows, bought = [], 0.0
+    for line in machine.get("bom") or []:
+        if not isinstance(line, dict):
+            continue
+        qty = line.get("qty") if isinstance(line.get("qty"), (int, float)) else 1
+        price = line.get("unit_price_ntd")
+        price = float(price) if isinstance(price, (int, float)) and not isinstance(price, bool) else None
+        source = str(line.get("source") or "")
+        reused = str(line.get("origin") or "new").lower() == "salvaged"
+        if price is not None:
+            bought += qty * price
+        rows.append({"name": str(line.get("item") or line.get("description") or line.get("part") or line.get("part_number") or "part"),
+                     "maker": line.get("maker"), "part_number": line.get("part_number"), "qty": qty, "unit_ntd": price,
+                     "reused": reused, "donor": line.get("donor"),
+                     "link": source if source.startswith(("https://", "http://")) else None,
+                     "why_new": None if reused else line.get("why_not_salvaged")})
+    return {"rows": rows, "total_ntd": round(bought), "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
+            "reused": sum(1 for r in rows if r["reused"])}
+
+
+def _scenarios(report: dict[str, Any]) -> list[dict[str, Any]]:
+    fn = report.get("function") if isinstance(report.get("function"), dict) else {}
+    out = []
+    for name, cases in (fn.get("scenarios") or {}).items():
+        cases = cases if isinstance(cases, dict) else {}
+        rows = [c for c in cases.values() if isinstance(c, dict) and "pass" in c] or ([cases] if "pass" in cases else [])
+        if rows:
+            out.append({"name": name.replace("_", " "), "runs": len(rows), "passed": sum(1 for c in rows if c["pass"])})
+    return out
+
+
+def deliverables(state: dict[str, Any]) -> dict[str, Any]:
+    job = Path(state["job_dir"])
+    machine = _json(job / "design/machine.json")
+    machine = machine if isinstance(machine, dict) else {}
+    last = (state.get("result") or {}).get("result") or {}
+    tests = state.get("tests") or {}
+    return {"id": state["id"], "files": files(job), "parts": _parts(machine),
+            "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
+            "decisions": _text(job / "design/decisions.md"),
+            "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
+            "not_tested": tests.get("not_checked") or [], "machine_class": tests.get("class"),
+            "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}
+
+
+def file_path(job: Path, rel: str) -> Path:
+    """A file of the build by the path ``files`` gives it; anything else is unknown."""
+    for row in files(job):
+        if row["path"] == rel:
+            return job / rel
+    raise FileNotFoundError(rel)
+
+
+def bundle(state: dict[str, Any]) -> Path:
+    """Everything the build made, with a manifest that says what it is and is not."""
+    import zipfile
+
+    job = Path(state["job_dir"])
+    rows = files(job)
+    if sum(r["bytes"] for r in rows) > 256 * 1024 * 1024:
+        raise BuildError("This build is too large to pack; take its files from the folder.")
+    out = job / ".view" / "bundle.zip"
+    out.parent.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        part = Path(tmp) / "bundle.zip"
+        listed = []
+        with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as zf:
+            for rel in [r["path"] for r in rows] + ["request.txt", "brief.md"]:
+                p = job / rel
+                if p.is_file() and not p.is_symlink():
+                    data = p.read_bytes()
+                    zf.writestr(rel, data)
+                    listed.append({"path": rel, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+            zf.writestr("BUILD.json", json.dumps({"title": state["title"], "id": state["id"], "tests_passed": (state.get("result") or {}).get("ok"),
+                                                  "claim_boundary": BOUNDARY, "files": listed}, indent=2, ensure_ascii=False))
+        part.replace(out)
+    return out
+
+
+# ------------------------------------------------------------------------------------------- showing and editing it
+
+_CONVERT = threading.Lock()  # one conversion at a time: they are short and each takes a whole core
+
+
+def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None]) -> Path:
+    key = hashlib.sha256(source.read_bytes()).hexdigest()[:24]
+    out = job / ".view" / f"{key}{suffix}"
+    with _CONVERT:
+        if not out.is_file():
+            out.parent.mkdir(exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+                part = Path(tmp) / f"out{suffix}"
+                make(part)
+                if not part.is_file() or part.stat().st_size > MAX_MODEL_BYTES:
+                    raise BuildError("The model could not be converted, or is too large to show.")
+                part.replace(out)
+    return out
+
+
+def model_glb(job: Path, rel: str) -> Path:
+    source = file_path(job, rel)
+    if source.suffix.lower() not in MODEL_SUFFIXES:
+        raise BuildError("That file is not a 3D model.")
+    if source.suffix.lower() == ".kicad_pcb":
+        from . import model3d
+
+        return _cached(job, source, ".glb", lambda out: out.write_bytes(
+            model3d.generate_glb(source.read_text(encoding="utf-8"))) and None)
+
+    def convert(out: Path) -> None:
+        from .engineering_toolbelt import _native_function
+
+        _native_function("step_fit", "write_glb", {"source": str(source), "out": str(out)}, timeout=300)
+    return _cached(job, source, ".glb", convert)
+
+
+def _solidcraft() -> str:
+    cli = os.environ.get("HARDWARE_SPLICER_SOLIDCRAFT_CLI", "").strip()
+    if not cli or not Path(cli).is_file():
+        raise BuildError("The CAD editor is not installed: run hs-tools install SolidCraft, then restart hs-serve.")
+    return cli
+
+
+def _run_cad(argv: list[str]) -> None:
+    done = subprocess.run([_solidcraft(), "run", *argv, "--quiet"], capture_output=True, text=True, timeout=180,
+                          stdin=subprocess.DEVNULL)
+    if done.returncode != 0:
+        said = [line for line in (done.stderr or done.stdout).splitlines() if line.strip()]
+        raise BuildError("The CAD editor could not use this model: " + (said[-1][:300] if said else "no reason given"))
+
+
+def cad_document(job: Path, rel: str) -> str:
+    source = file_path(job, rel)
+    if source.suffix.lower() not in CAD_SUFFIXES:
+        raise BuildError("Only STEP models open in the CAD editor.")
+    return _cached(job, source, ".json", lambda out: _run_cad(["--in", str(source), "--save", str(out)])).read_text(encoding="utf-8")
+
+
+def save_edit(job: Path, rel: str, document: str) -> dict[str, Any]:
+    """Keep an edited model as a new STEP file beside the design. The design HS tested is never changed."""
+    source = file_path(job, rel)
+    if source.suffix.lower() not in CAD_SUFFIXES:
+        raise BuildError("Only STEP models can be edited.")
+    if len(document.encode("utf-8")) > MAX_MODEL_BYTES:
+        raise BuildError("The edited model is too large to save.")
+    try:
+        if not isinstance(json.loads(document), dict):
+            raise ValueError
+    except ValueError:
+        raise BuildError("The CAD editor sent something that is not a model.") from None
+    edits = job / "edits"
+    edits.mkdir(exist_ok=True)
+    stem = re.sub(r"-edit\d+$", "", source.stem)
+    with _CONVERT, tempfile.TemporaryDirectory(dir=job) as tmp:
+        doc, step = Path(tmp) / "edited.json", Path(tmp) / "edited.step"
+        doc.write_text(document, encoding="utf-8")
+        _run_cad(["--in", str(doc), "--out", str(step)])
+        n = 1
+        while (edits / f"{stem}-edit{n}.step").exists():
+            n += 1
+        target = edits / f"{stem}-edit{n}.step"
+        shutil.move(str(step), target)
+    return {"path": target.relative_to(job).as_posix(), "fit": check_fit(target),
+            "note": "Saved beside the design. HS's tests ran on the original, not on this edit."}
+
+
+def check_fit(step: Path) -> dict[str, Any]:
+    from .engineering_toolbelt import _native_tool
+
+    try:
+        res = _native_tool("step_fit", [str(step)], timeout=300)
+    except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
+        return {"ran": False, "why": str(exc)[:300]}
+    return {"ran": True, **(res.get("summary") or {})}

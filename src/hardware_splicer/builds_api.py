@@ -1,0 +1,112 @@
+"""``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi.responses import FileResponse
+
+from . import builds
+from .agent_run_receipts import RunUnavailable
+
+ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
+
+
+def _state(build_id: str) -> dict[str, Any]:
+    try:
+        return builds.receipts().get(build_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="No build with that id.") from exc
+    except (RunUnavailable, OSError) as exc:
+        raise HTTPException(status_code=503, detail="This build's record cannot be read.") from exc
+
+
+def _job(build_id: str) -> Path:
+    return Path(_state(build_id)["job_dir"])
+
+
+def _made(call, *args):
+    try:
+        return call(*args)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="That file is not part of this build.") from exc
+    except builds.BuildError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - a converter that fails is reported, with its last line
+        raise HTTPException(status_code=502, detail=f"The model could not be converted: {str(exc)[:300]}") from exc
+
+
+def _public(state: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"]}
+
+
+def create_builds_router() -> APIRouter:
+    router = APIRouter(prefix="/v1/builds", tags=["builds"])
+
+    @router.get("")
+    def list_builds() -> dict[str, Any]:
+        try:
+            rows = builds.receipts().list() if (builds.root() / "receipts").is_dir() else []
+        except (RunUnavailable, OSError) as exc:
+            raise HTTPException(status_code=503, detail="The list of builds cannot be read.") from exc
+        return {"designers": list(builds.DESIGNERS),
+                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok")} for r in rows]}
+
+    @router.post("")
+    def post_build(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        try:
+            return _public(builds.start(payload))
+        except builds.BuildError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except (RunUnavailable, RuntimeError, OSError) as exc:
+            raise HTTPException(status_code=503, detail="The build could not start.") from exc
+
+    @router.post("/salvage")
+    def post_salvage(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        names = payload.get("names")
+        if not isinstance(names, list) or len(names) > 40 or not all(isinstance(n, str) and len(n) <= 160 for n in names):
+            raise HTTPException(status_code=422, detail="names must be a list of up to 40 short names")
+        return {"items": builds.salvage(names)}
+
+    @router.get("/{build_id}")
+    def get_build(build_id: str) -> dict[str, Any]:
+        return _public(_state(build_id))
+
+    @router.post("/{build_id}/stop")
+    def stop_build(build_id: str) -> dict[str, Any]:
+        _state(build_id)
+        builds.stop(build_id)
+        return {"ok": True, "note": "It stops when the step it is on ends."}
+
+    @router.get("/{build_id}/made")
+    def get_made(build_id: str) -> dict[str, Any]:
+        return builds.deliverables(_state(build_id))
+
+    @router.get("/{build_id}/file")
+    def get_file(build_id: str, path: str = Query(...)) -> FileResponse:
+        found = _made(builds.file_path, _job(build_id), path)
+        # sent as a download: a design's SVG or HTML must not run as a page of this server
+        return FileResponse(found, media_type="application/octet-stream", filename=found.name,
+                            headers={"X-Content-Type-Options": "nosniff"})
+
+    @router.get("/{build_id}/model")
+    def get_model(build_id: str, path: str = Query(...)) -> FileResponse:
+        return FileResponse(_made(builds.model_glb, _job(build_id), path), media_type="model/gltf-binary")
+
+    @router.get("/{build_id}/cad")
+    def get_cad(build_id: str, path: str = Query(...)) -> dict[str, Any]:
+        return {"path": path, "document": _made(builds.cad_document, _job(build_id), path)}
+
+    @router.post("/{build_id}/cad")
+    def post_cad(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        path, document = payload.get("path"), payload.get("document")
+        if not isinstance(path, str) or not isinstance(document, str):
+            raise HTTPException(status_code=422, detail="path and document are required")
+        return _made(builds.save_edit, _job(build_id), path, document)
+
+    @router.get("/{build_id}/bundle")
+    def get_bundle(build_id: str) -> FileResponse:
+        return FileResponse(_made(builds.bundle, _state(build_id)), media_type="application/zip", filename=f"hs-build-{build_id}.zip")
+
+    return router
