@@ -411,3 +411,55 @@ def test_expanded_hs_tools_enforce_workspace_and_project_boundaries(tmp_path, mo
             raise AssertionError("expected path escape error")
     finally:
         run.close()
+
+
+def test_a_designer_is_given_every_tools_inputs_in_its_own_folder(tmp_path, monkeypatch):
+    from hardware_splicer import engineering_toolbelt as tb
+
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    run = al._Run(_job(tmp_path), [], None)
+    try:
+        text = (run.ws / "HS_TOOLS.md").read_text(encoding="utf-8")
+        for name in al.ALLOWED_HS_TOOLS:
+            entry = text.split(f"## {name}\n", 1)[1].split("\n## ", 1)[0]
+            for key in tb.TOOLS[name].schema["properties"]:
+                assert (f"`{key}`" in entry) == (key != "project_id" and (name, key) not in al._CLOSED_ARGS), (name, key)
+        assert "sch_xy" in text and "bench:" in text  # a board and a circuit scenario can be written from it alone
+    finally:
+        run.close()
+
+
+def test_a_path_anywhere_in_a_calls_arguments_stays_in_the_workspace(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    run = al._Run(_job(tmp_path), [], None)
+    try:
+        for name, args in (("hs_salvage_fit", {"donor": "/etc/passwd", "interface": {}}),
+                           ("hs_arm_kinematics", {"name": "../../evil", "proposal": {}}),
+                           ("hs_fem_build_cases", {"cases": "design/c.json", "as_printed": {"plan": "../../plan.json"}})):
+            assert "escapes workspace" in run.call({"tool": "hs_tool", "name": name, "args": args})["error"], name
+    finally:
+        run.close()
+
+
+def test_generators_finish_without_a_project_and_name_their_files(tmp_path, monkeypatch):
+    """They built their files and then failed naming them against a project an isolated run does not have."""
+    from hardware_splicer import engineering_toolbelt as tb
+
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    run = al._Run(_job(tmp_path), [], None)
+
+    def built(_tool, argv):
+        out = Path(argv[argv.index("--out") + 1])
+        (out / "bracket.step").write_text("x")
+        return {"summary": "s", "checks": [], "assumed_inputs": [], "files": ["bracket.step"], "verdict": "pass", "problems": [],
+                "sources": {}, "claim_boundary": "b"}
+
+    monkeypatch.setattr(tb, "_native_tool", built)
+    try:
+        side = {"holes": [[0, 0], [31, 0]], "screw": "M3"}
+        r = run.call({"tool": "hs_tool", "name": "hs_adapter_bracket", "args": {
+            "spec": {"form": "plate", "thickness_mm": 4, "bed_mm": [220, 220], "side_a": side, "side_b": side}}})
+        assert r["ok"], r["problems"]
+        assert "design/cad/adapter_bracket/bracket.step" in r["result"]["files_in_project"]
+    finally:
+        run.close()
