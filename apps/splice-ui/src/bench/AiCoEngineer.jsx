@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { agentRunBundleUrl, askBenchAi, auditBenchJob, forkAgentJob, listAgentRuns, judgeAgentDesign, launchAgentRun, pollAgentRun, scaffoldAgentJob } from "./benchApi.js";
 import { buildContextPrompt, scopeHardwareBrief } from "./aiBriefEngine.js";
+import { behaviourTestNote } from "./behaviourTestNote.js";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
 
@@ -28,7 +29,7 @@ export function AiCoEngineer({
   const [copied, setCopied] = useState(false);
   const [gateAudit, setGateAudit] = useState(null);
   const [scaffold, setScaffold] = useState(null);
-  const [secondReader, setSecondReader] = useState(false);
+  const [secondReader, setSecondReader] = useState(true);
   const [agentRun, setAgentRun] = useState(null);
   const [agentErr, setAgentErr] = useState(null);
   const [recentRuns, setRecentRuns] = useState([]);
@@ -280,7 +281,7 @@ export function AiCoEngineer({
               checked={secondReader}
               onChange={(e) => setSecondReader(e.target.checked)}
             />
-            <span>Use second reader for function checks (<code>hs-request --second-reader</code>)</span>
+            <span>Have a model read the request too, so HS can test what the machine must do</span>
           </label>
         )}
 
@@ -337,6 +338,7 @@ export function AiCoEngineer({
               Domains: <strong>{(scaffold.domains || []).join(", ")}</strong><br />
               Folder: <code className="mono">{scaffold.job_dir}</code>
             </p>
+            {!scaffold.source_job && <p className="wb-note">{behaviourTestNote(scaffold)}</p>}
             {scaffold.source_job && <p className="wb-note">{scaffold.claim_boundary} The agent loop is not the original independent salvage-judge run; its result is a candidate, not a release verdict.</p>}
             {liveAvailable && scaffold.ok && (
               <div className="wb-ai-actions" style={{ marginTop: 8 }}>
