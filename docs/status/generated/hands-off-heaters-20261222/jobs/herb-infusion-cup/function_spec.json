@@ -1,0 +1,42 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 73.9,
+    "quote": "hold at 165 F"
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": null,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "fault",
+      "quote": "if the unit gets tipped over, log an event in memory",
+      "why": "HS has no scenario for this cause"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "herbal oil infuser for a Chiang Mai clinic. powered by a 24V DC adapter from 220V wall supply. hold at 165 F"
+    },
+    {
+      "kind": "sensor",
+      "quote": "hold at 165 F"
+    },
+    {
+      "kind": "sensor",
+      "quote": "if the unit gets tipped over"
+    },
+    {
+      "kind": "actuator",
+      "quote": "has a timer and a display"
+    }
+  ]
+}

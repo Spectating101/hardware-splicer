@@ -1,0 +1,187 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "actuator",
+        "quote": "lens warming pad",
+        "what": "Heat a lens with a warming pad",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "power_source",
+        "quote": "powered by 12V DC adapter from 240V mains",
+        "what": "Powered from mains through an adapter",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "12V DC adapter",
+        "what": "12V DC adapter supply",
+        "value": 12.0,
+        "unit": "V"
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "240V mains",
+        "what": "240V mains supply to the adapter",
+        "value": 240.0,
+        "unit": "V"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "must not drop under 32 C",
+        "what": "Minimum temperature to hold",
+        "value": 32.0,
+        "unit": "C",
+        "role": "min"
+      },
+      {
+        "kind": "actuator",
+        "quote": "includes a display",
+        "what": "Has a display",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "budget",
+        "quote": "budget NTD 4200",
+        "what": "Spending budget",
+        "value": 4200.0,
+        "unit": "NTD"
+      }
+    ],
+    "dropped": [],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "powered by 12V DC adapter from 240V mains"
+      },
+      "budget_ntd": {
+        "value": 4200.0,
+        "quote": "budget NTD 4200"
+      }
+    },
+    "unreadable": [
+      {
+        "field": "supply_v",
+        "why": "the request gives this more than once with different values",
+        "values": [
+          {
+            "value": 12.0,
+            "quote": "12V DC adapter"
+          },
+          {
+            "value": 240.0,
+            "quote": "240V mains"
+          }
+        ]
+      }
+    ]
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 4200.0,
+        "quote": "budget NTD 4200",
+        "adopted": true
+      },
+      {
+        "field": "ambient_c",
+        "status": "pattern_only",
+        "pattern": 32.0,
+        "model": null,
+        "quote": null
+      },
+      {
+        "field": "mains_v",
+        "status": "pattern_only",
+        "pattern": 240.0,
+        "model": null,
+        "quote": null
+      }
+    ],
+    "settled": [],
+    "open": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 4200.0,
+        "quote": "budget NTD 4200",
+        "adopted": true
+      },
+      {
+        "field": "ambient_c",
+        "status": "pattern_only",
+        "pattern": 32.0,
+        "model": null,
+        "quote": null
+      },
+      {
+        "field": "mains_v",
+        "status": "pattern_only",
+        "pattern": 240.0,
+        "model": null,
+        "quote": null
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "must not drop under 32 C",
+          "what": "Minimum temperature to hold",
+          "value": 32.0,
+          "unit": "C",
+          "role": "min"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "lens warming pad",
+          "what": "Heat a lens with a warming pad",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "includes a display",
+          "what": "Has a display",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [],
+      "fault": []
+    },
+    "dropped": [],
+    "unreadable": [
+      {
+        "field": "supply_v",
+        "why": "the request gives this more than once with different values",
+        "values": [
+          {
+            "value": 12.0,
+            "quote": "12V DC adapter"
+          },
+          {
+            "value": 240.0,
+            "quote": "240V mains"
+          }
+        ]
+      }
+    ]
+  }
+}

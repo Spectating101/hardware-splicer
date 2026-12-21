@@ -1,0 +1,255 @@
+{
+  "project": "pcb-conformal-bake-box",
+  "version": "0.2.0",
+  "power_budget": {
+    "mains_v": 110,
+    "fuse_a": 10,
+    "sustained_load_w": 110.0,
+    "peak_load_w": 260.0,
+    "notes": "200W 110VAC PTC heater (steady-state ~47W at 65C, 200W preheat) + Mean Well LRS-75-12 (~85% eff.) feeding salvaged 12V server fan (~15W at 43% PWM; up to 48W at 4.0A worst-case = ~59W AC) + 5V Arduino/OLED/buzzer/relay (<3W)."
+  },
+  "thermal": {
+    "ambient_c": 26.0,
+    "sustained_power_w": 1.5,
+    "effective_r_th_ja_k_per_w": 18.0,
+    "notes": "Controller electronics mounted in cool external side enclosure outside insulated bake chamber; ATmega328P + 5V regulator + OLED + SSR LED dissipate ~1.5W total at 26C ambient -> 53.0C predicted (<85C limit)."
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/bake_box/bake_box.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "fan_pwm": 5,
+      "fan_tach": 2,
+      "safety_sense": 4,
+      "btn_start_pause": 6,
+      "btn_reset": 7,
+      "buzzer": 8,
+      "oled_sda": "A4",
+      "oled_scl": "A5"
+    }
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 1850.0,
+      "loss_w_per_k": 1.2,
+      "basis": "300x250x180mm 1.5mm 5052 aluminum inner liner + perforated PCB shelf + heater diffuser (~2.0 kg Al * 900 J/kg-K = 1800 J/K + 50 J/K air/fixtures); 25mm rockwool insulation (k=0.038 W/m-K over ~0.38 m2 = 0.58 W/K) plus door seal and feedthrough losses (~0.62 W/K) = 1.2 W/K."
+    },
+    "heater": {
+      "watts": 200.0,
+      "switch": "ssr",
+      "part_number": "SSR-25DA"
+    },
+    "temp_probe": {
+      "points": [
+        [-10.0, 4.2674],
+        [0.0, 3.8537],
+        [25.0, 2.5000],
+        [45.0, 1.5151],
+        [65.0, 0.8631],
+        [85.0, 0.4901],
+        [100.0, 0.3261],
+        [120.0, 0.1956]
+      ],
+      "lag_s": 3.0
+    }
+  },
+  "bom": [
+    {
+      "maker": "Delta / SanAce (Salvaged)",
+      "part_number": "SRV-FAN-120PWM",
+      "description": "Salvaged 12V 4-pin PWM server rackmount fan (80-120mm) for chamber air circulation",
+      "qty": 1,
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 4.0,
+        "airflow_cfm": 50
+      },
+      "unit_price_ntd": 150,
+      "source": "donor:server-rack-fans",
+      "mass_g": 280
+    },
+    {
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "description": "Arduino Uno Rev3 (ATmega328P, 5V logic, EEPROM)",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 750,
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25
+    },
+    {
+      "maker": "Fotek",
+      "part_number": "SSR-25DA",
+      "description": "25A 24-380VAC Zero-Cross Solid State Relay (3-32VDC input)",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 180,
+      "source": "https://www.ruten.com.tw/item/show?21849152940000",
+      "mass_g": 110
+    },
+    {
+      "maker": "Generic Industrial",
+      "part_number": "PTC-200W-110V-FIN",
+      "description": "110VAC 200W insulated finned PTC air heater element",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued heater donors (toaster-oven-used, hair-dryer-used, rice-cooker-used, hot-water-dispenser-kettle) use 600-1800W bare nichrome/quartz elements or wet-immersion plates that risk tripping the 10A 1100W fuse, igniting conformal coat solvent vapors, and creating large thermal gradients; a new 200W insulated finned PTC air heater is self-limiting and gives uniform +/-1 C forced-air heating.",
+      "unit_price_ntd": 350,
+      "source": "https://shopee.tw/search?keyword=110V+200W+PTC+%E5%8A%A0%E7%86%B1%E5%99%A8",
+      "mass_g": 240
+    },
+    {
+      "maker": "Murata / Thinking",
+      "part_number": "MF52A103F3950",
+      "description": "10kohm B=3950 +-1% NTC thermistor probe in stainless sleeve",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.0502,
+      "source": "https://www.lcsc.com/product-detail/C13879.html",
+      "mass_g": 15
+    },
+    {
+      "maker": "Mean Well",
+      "part_number": "LRS-75-12",
+      "description": "75W 12V 6A enclosed AC-DC switching power supply (110/220VAC input)",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "A 500-750W enterprise server PSU (server-psu-12v) is oversized for a 60W 12V fan/logic load, requires custom breakout/fan-override, and adds bulk and noise; Mean Well LRS-75-12 provides certified enclosed 12V 6A output with finger-safe terminal cover.",
+      "unit_price_ntd": 480,
+      "source": "https://www.meanwell.com/webapp/product/search.aspx?prod=LRS-75",
+      "mass_g": 250
+    },
+    {
+      "maker": "KSD / Generic",
+      "part_number": "KSD301-85C-MR",
+      "description": "85C NC manual-reset bimetallic thermal cutout switch (10A 250VAC)",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "Used appliance thermal switches have unknown trip ratings, worn contacts, or auto-reset behavior; a new 85 C manual-reset KSD301 provides verified 20 C margin above the 65 C bake setpoint and latches open until manually reset.",
+      "unit_price_ntd": 65,
+      "source": "https://shopee.tw/search?keyword=KSD301+85%E5%BA%A6+%E6%89%8B%E5%8B%95%E5%BE%A9%E6%AD%B8",
+      "mass_g": 15
+    },
+    {
+      "maker": "SEFUSE",
+      "part_number": "SF96E",
+      "description": "96C 10A 250VAC one-shot thermal fuse mounted on heater body",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "One-shot safety thermal fuses from salvaged donors (hair-dryer-used, rice-cooker-used, hot-water-dispenser-kettle) have unknown thermal-stress history and high trip ratings (130-192 C, unsafe for a 65 C conformal bake box); a new 96 C 10 A thermal fuse ensures reliable secondary cutoff.",
+      "unit_price_ntd": 35,
+      "source": "https://shopee.tw/search?keyword=SF96E+%E6%BA%AB%E5%BA%A6%E4%BF%9D%E9%9A%AA%E7%B5%B2",
+      "mass_g": 5
+    },
+    {
+      "maker": "Omron",
+      "part_number": "MY2N-J-110VAC",
+      "description": "110VAC coil DPDT miniature relay + PYF08A socket for isolated safety-chain feedback to D4",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 140,
+      "source": "https://shopee.tw/search?keyword=OMRON+MY2N+110VAC",
+      "mass_g": 65
+    },
+    {
+      "maker": "Generic",
+      "part_number": "FAN-GUARD-120",
+      "description": "120mm chrome wire finger guard for salvaged server fan",
+      "qty": 2,
+      "origin": "new",
+      "unit_price_ntd": 30,
+      "source": "https://shopee.tw/search?keyword=120mm+%E9%A2%A8%E6%89%87%E9%98%B2%E8%AD%B7%E7%B6%B2",
+      "mass_g": 45
+    },
+    {
+      "maker": "Generic Display",
+      "part_number": "OLED-096-I2C-SSD1306",
+      "description": "0.96 inch 128x64 I2C OLED display module (SSD1306/SSD1315, 0x3C) for timer & temperature readout",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "Salvaged laptop/monitor panels require high-pin-count eDP/LVDS controllers and large backlights unsuitable for a tiny Arduino Uno panel readout; a NT$95 4-wire I2C 0.96-inch OLED connects directly to A4/A5.",
+      "unit_price_ntd": 95,
+      "source": "https://shopee.tw/search?keyword=0.96+OLED+I2C+SSD1306",
+      "mass_g": 10
+    },
+    {
+      "maker": "HD / Huawha",
+      "part_number": "HMB1206-05",
+      "description": "5V through-hole active electromagnetic buzzer 85dB -40~+85C (LCSC C96095) for fault and cycle-done alerts",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "Salvaged speaker/mic modules require external amplifier/tone generation and lack self-oscillating 5V fault drive; HMB1206-05 is a sealed through-hole 5V active buzzer driven from Arduino D8 via an NPN transistor stage at US$0.29.",
+      "unit_usd": 0.2936,
+      "source": "https://www.lcsc.com/product-detail/C96095.html",
+      "mass_g": 3
+    },
+    {
+      "maker": "Generic Switch",
+      "part_number": "PBS-110-B",
+      "description": "12mm panel-mount momentary SPST normally-open pushbutton (Start/Pause and Fault Reset)",
+      "qty": 2,
+      "origin": "new",
+      "unit_price_ntd": 25,
+      "source": "https://shopee.tw/search?keyword=PBS-110+%E6%8C%89%E9%88%95%E9%96%8B%E9%97%9C",
+      "mass_g": 8
+    },
+    {
+      "maker": "Generic AC Hardware",
+      "part_number": "IEC-C14-10A-SW",
+      "description": "Panel-mount IEC C14 mains inlet with integrated 10A fuse holder, 10A 250V fuse, and rocker switch",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 95,
+      "source": "https://shopee.tw/search?keyword=IEC+C14+%E4%BF%9D%E9%9A%AA%E7%B5%B2+%E9%96%8B%E9%97%9C",
+      "mass_g": 45
+    },
+    {
+      "maker": "Taiwan Sheet Metal",
+      "part_number": "AL5052-BOX-360",
+      "description": "Fabricated 1.5mm 5052 aluminum inner chamber (300x250x180mm), perforated PCB shelf, and 360x310x240mm steel/Al outer shell with electronics bay",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued structural donors (e.g. 2020 aluminum extrusion frames from discarded 3D printers) form open skeletons rather than a sealed sheet-metal heated chamber and insulated oven shell.",
+      "unit_price_ntd": 1800,
+      "source": "https://shopee.tw/search?keyword=5052+%E9%8B%81%E6%9D%BF+%E6%8A%98%E5%BD%8E+%E6%A9%9F%E7%AE%B1",
+      "mass_g": 4200
+    },
+    {
+      "maker": "Generic Insulation",
+      "part_number": "INSUL-RW-25MM",
+      "description": "25mm high-density rockwool/ceramic fiber thermal insulation blanket (1m x 0.6m sheet)",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 280,
+      "source": "https://shopee.tw/search?keyword=25mm+%E9%99%B6%E7%93%B7%E7%BA%96%E7%B6%AD+%E4%BF%9D%E6%BA%AB%E6%A3%89",
+      "mass_g": 650
+    },
+    {
+      "maker": "Generic Hardware",
+      "part_number": "DOOR-SEAL-KIT",
+      "description": "High-temp silicone U-channel door gasket (1.2m), stainless hinges (x2), and draw latch",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 220,
+      "source": "https://shopee.tw/search?keyword=%E7%9F%BD%E8%86%A0%E5%B0%81%E6%A2%9D+%E6%90%AD%E6%89%A3",
+      "mass_g": 180
+    },
+    {
+      "maker": "Generic Passives & Wiring",
+      "part_number": "WIRE-PASSIVES-KIT",
+      "description": "10kohm 1% 0.25W resistor (x2), 1kohm 0.25W resistor, 2N2222A/S8050 NPN transistor, 1N4148 flyback diode, 100nF 50V ceramic cap, 18AWG silicone AC wire, 22AWG signal wire, non-soldered crimp ferrules, 5A blade fuse, M4/M3 screws",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 250,
+      "source": "https://shopee.tw/search?keyword=18AWG+%E7%9F%BD%E8%86%A0%E7%B7%9A+%E7%AB%AF%E5%AD%90",
+      "mass_g": 260
+    }
+  ]
+}

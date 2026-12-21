@@ -1,0 +1,452 @@
+{
+  "title": "Beeswax Dip Warmer (78 C Workshop Unit)",
+  "salvage_rejected_because": "None of the catalogued donors provide safe, appropriately rated parts for a 78 C / max 92 C wax warmer: hair-dryer-used and hot-water-dispenser-kettle thermal cutoffs trip at 95-220 C (above the 92 C ceiling), hair-dryer nichrome coils are exposed live mains elements hazardous near molten wax, cracked Android phones carry Li-ion pouch battery fire risks near heat and require USB/Wi-Fi bridging more costly than a NT$220 I2C OLED, toy RC motors use unrated plastic gearboxes unsuitable for continuous viscous wax stirring, 750 W 12 V server PSUs are huge overkill with a 62 A short hazard vs. a NT$280 15 W 5 V enclosed Mean Well supply, and ups-dead-battery ABS shells soften near wax heat and cannot fit an insulated 120 mm vat.",
+  "bom": [
+    {
+      "item": "Arduino Uno R3 microcontroller board (ATmega328P, 5V)",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 680,
+      "unit_usd": 21.25,
+      "mass_g": 25,
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "item": "5V 3A 15W enclosed AC-DC switching power supply",
+      "maker": "Mean Well",
+      "part_number": "RS-15-5",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 280,
+      "unit_usd": 8.75,
+      "mass_g": 130,
+      "source": "https://www.meanwell.com/webapp/product/search.aspx?prod=RS-15",
+      "why_not_salvaged": "Catalogued PSUs are 12V 50-62A server bricks or 24V 10-14.6A 3D-printer PSUs, creating large voltage-mismatch, size, and high-current short hazards for a 5V 5W control rail."
+    },
+    {
+      "item": "110V AC 200W flexible silicone band/pad heater (100x350 mm)",
+      "maker": "Keenovo",
+      "part_number": "KN-SH100350-110V200W",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 650,
+      "unit_usd": 20.31,
+      "mass_g": 180,
+      "source": "https://www.keenovo.com/custom-silicone-heaters/",
+      "why_not_salvaged": "Hair-dryer and kettle donor coils are 600-1600W exposed or boiling-water elements that cause severe local wax scorching and exposed-mains fire hazards."
+    },
+    {
+      "item": "Zero-cross solid state relay 10A 24-280VAC (5-24V DC control)",
+      "maker": "Omron",
+      "part_number": "G3NA-210B-UTU-DC5-24",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 480,
+      "unit_usd": 15.0,
+      "mass_g": 80,
+      "source": "https://components.omron.com/us-en/products/relays/G3NA",
+      "why_not_salvaged": "No catalogued donor provides a mains-isolated zero-cross solid state relay."
+    },
+    {
+      "item": "Aluminum mounting heatsink for G3NA SSR",
+      "maker": "Omron",
+      "part_number": "Y92B-A100",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 210,
+      "unit_usd": 6.56,
+      "mass_g": 140,
+      "source": "https://components.omron.com/us-en/products/relays/G3NA"
+    },
+    {
+      "item": "Independent mechanical safety cutoff relay (5V DC coil, 16A 250VAC NO)",
+      "maker": "Omron",
+      "part_number": "G2R-1-E-DC5",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 140,
+      "unit_usd": 4.38,
+      "mass_g": 20,
+      "source": "https://components.omron.com/us-en/products/relays/G2R"
+    },
+    {
+      "item": "Secondary hardwired 90 C NC bimetal thermal cutoff switch (series in relay coil)",
+      "maker": "KSD9700",
+      "part_number": "KSD9700-90C-NC-250V5A",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 45,
+      "unit_usd": 1.41,
+      "mass_g": 8,
+      "source": "https://www.taiwantrade.com/products/ksd9700-thermal-protector.html",
+      "why_not_salvaged": "Catalogued hair-dryer-used (110-220 C) and hot-water-dispenser-kettle (95-185 C) thermal cutoffs all trip above the client's 92 C maximum limit."
+    },
+    {
+      "item": "10k NTC thermistor bead (B3950 +/-1%)",
+      "maker": "Shiheng",
+      "part_number": "MF52A103F3950",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 15,
+      "unit_usd": 0.47,
+      "mass_g": 5,
+      "source": "https://www.lcsc.com/product-detail/NTC-Thermistors_MF52A103F3950-A1_C13879.html"
+    },
+    {
+      "item": "304SS thermistor sensor sleeve (6x50 mm) and silicone thermal compound",
+      "maker": "Dow",
+      "part_number": "DC-340-SS304-SLEEVE",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 90,
+      "unit_usd": 2.81,
+      "mass_g": 20,
+      "source": "https://www.mouser.tw/c/thermal-management/thermal-interface-products/"
+    },
+    {
+      "item": "0.96 inch 128x64 I2C OLED display module (SSD1306, 3.3V/5V compatible, w/ Grove cable)",
+      "maker": "Seeed Studio",
+      "part_number": "104020208",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 220,
+      "unit_usd": 6.88,
+      "mass_g": 12,
+      "source": "https://www.seeedstudio.com/Grove-OLED-Display-0-96-SSD1306-p-781.html",
+      "why_not_salvaged": "Cracked Android phone donor (NT$100-340) carries a Li-ion battery fire hazard near a 78 C wax vat and requires complex USB/Wi-Fi software bridging, whereas an I2C OLED costs NT$220 and connects with 4 wires."
+    },
+    {
+      "item": "5V DC metal-geared stirrer motor (60 RPM, JGA25-370) + SS304 paddle shaft",
+      "maker": "Chihai Motor",
+      "part_number": "JGA25-370-5V-60RPM",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 260,
+      "unit_usd": 8.13,
+      "mass_g": 110,
+      "source": "https://www.taiwantrade.com/products/dc-gear-motor-jga25-370.html",
+      "why_not_salvaged": "RC toy car donor provides high-speed unrated plastic-gearbox motors unsuitable for continuous viscous beeswax stirring."
+    },
+    {
+      "item": "304 stainless steel cylindrical dip vat (120mm dia x 150mm, 1.5L)",
+      "maker": "Zebra",
+      "part_number": "ZEBRA-12CM-SS304-POT",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 480,
+      "unit_usd": 15.0,
+      "mass_g": 650,
+      "source": "https://www.zebra-head.com/products/stainless-pot-12cm"
+    },
+    {
+      "item": "304 stainless steel outer insulated vat housing (180mm dia x 165mm)",
+      "maker": "Zebra",
+      "part_number": "ZEBRA-18CM-SS304-POT",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 620,
+      "unit_usd": 19.38,
+      "mass_g": 950,
+      "source": "https://www.zebra-head.com/products/stainless-pot-18cm",
+      "why_not_salvaged": "Catalogued ups-dead-battery donor enclosures are compact ABS plastic or tight rectangular SLA battery shells with vent/acid slots that soften near 78-92 C wax heat and cannot physically surround a 120 mm diameter x 150 mm vat with 13-15 mm ceramic fiber insulation."
+    },
+    {
+      "item": "Ceramic fiber thermal insulation blanket (13-15 mm, 1260 C rated)",
+      "maker": "Morgan Thermal Ceramics",
+      "part_number": "SUPERWOOL-PLUS-13MM",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 240,
+      "unit_usd": 7.5,
+      "mass_g": 250,
+      "source": "https://www.morganthermalceramics.com/en-gb/products/superwool-plus-blanket/"
+    },
+    {
+      "item": "Die-cast aluminum control enclosure (188 x 120 x 57 mm, side-mounted)",
+      "maker": "Hammond Manufacturing",
+      "part_number": "1590DD",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 520,
+      "unit_usd": 16.25,
+      "mass_g": 480,
+      "source": "https://www.hammfg.com/part/1590DD",
+      "why_not_salvaged": "Catalogued ups-dead-battery donor enclosures are compact ABS plastic or tight rectangular SLA battery shells with acid/vent slots that soften near 78-92 C wax heat and cannot physically house mains relays, SSR heatsink, and a 120 mm insulated dip vat."
+    },
+    {
+      "item": "Grounded 110V AC NEMA 5-15P power cord (18 AWG, 1.8 m, UL listed)",
+      "maker": "Volex",
+      "part_number": "17239-10-B1",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 160,
+      "unit_usd": 5.0,
+      "mass_g": 180,
+      "source": "https://www.mouser.tw/c/wire-cable/power-cords/"
+    },
+    {
+      "item": "N-Channel logic-level power MOSFET (55V 47A TO-220AB, stirrer driver)",
+      "maker": "Infineon",
+      "part_number": "IRLZ44NPBF",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 29,
+      "unit_usd": 0.9,
+      "mass_g": 3,
+      "source": "https://www.lcsc.com/product-detail/MOSFETs_Infineon-Technologies-IRLZ44NPBF_C38774.html"
+    },
+    {
+      "item": "NPN general-purpose BJT (40V 600mA TO-92, safety relay coil driver)",
+      "maker": "SPTECH",
+      "part_number": "2N2222A",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 1,
+      "unit_usd": 0.022,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/Bipolar-Transistors-BJT_2N2222A_C20616319.html"
+    },
+    {
+      "item": "General-purpose rectifier diode (1kV 1A DO-41, safety relay flyback)",
+      "maker": "Shikues",
+      "part_number": "1N4007",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 1,
+      "unit_usd": 0.026,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/Diodes-General-Purpose_1N4007_C2985028.html"
+    },
+    {
+      "item": "Schottky barrier diode (40V 1A DO-41, stirrer motor flyback)",
+      "maker": "ST",
+      "part_number": "1N5819",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 2,
+      "unit_usd": 0.038,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/Schottky-Barrier-Diodes-SBD_1N5819_C2474.html"
+    },
+    {
+      "item": "Precision thin-film resistor 1.50 kOhm 0.1% 25ppm (NTC divider bottom)",
+      "maker": "Yageo",
+      "part_number": "RT0805BRD071K5L",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 2,
+      "unit_usd": 0.054,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/Chip-Resistor-Surface-Mount_YAGEO-RT0805BRD071K5L_C126687.html"
+    },
+    {
+      "item": "Metal film resistor 10 kOhm 1% 1/4W (D5 SSR and D9 gate pull-downs)",
+      "maker": "UNI-ROYAL",
+      "part_number": "MF1/4W-10K+-1%-ST52",
+      "qty": 2,
+      "origin": "new",
+      "unit_price_ntd": 1,
+      "unit_usd": 0.01,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/Through-Hole-Resistors_C2903232.html"
+    },
+    {
+      "item": "Metal film resistor 1.0 kOhm 1% 1/4W (2N2222A base drive and D7 safety-sense pull-down)",
+      "maker": "UNI-ROYAL",
+      "part_number": "MF1/4W-1K+-1%T52",
+      "qty": 2,
+      "origin": "new",
+      "unit_price_ntd": 1,
+      "unit_usd": 0.008,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/Through-Hole-Resistors_C713997.html"
+    },
+    {
+      "item": "Metal film resistor 220 Ohm 1% 1/4W (IRLZ44N gate drive)",
+      "maker": "UNI-ROYAL",
+      "part_number": "MF1/4W-220+-1%T52",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 1,
+      "unit_usd": 0.011,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/Through-Hole-Resistors_C714546.html"
+    },
+    {
+      "item": "Aluminum electrolytic capacitor 470 uF 25V (5V LC input bulk)",
+      "maker": "Aishi",
+      "part_number": "ERS1EM471F16OT",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 2,
+      "unit_usd": 0.055,
+      "mass_g": 2,
+      "source": "https://www.lcsc.com/product-detail/Aluminum-Electrolytic-Capacitors-Leaded_C106651.html"
+    },
+    {
+      "item": "Aluminum electrolytic capacitor 220 uF 25V (5V LC output bulk)",
+      "maker": "Aishi",
+      "part_number": "ERS1EM221F12OT",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 2,
+      "unit_usd": 0.036,
+      "mass_g": 2,
+      "source": "https://www.lcsc.com/product-detail/Aluminum-Electrolytic-Capacitors-Leaded_C160162.html"
+    },
+    {
+      "item": "Leaded MLCC capacitor 100 nF 63V (5V output decoupling + A0 ADC filter)",
+      "maker": "FH",
+      "part_number": "CT4G-0805-2X1-63V-0.1uF-K",
+      "qty": 2,
+      "origin": "new",
+      "unit_price_ntd": 2,
+      "unit_usd": 0.056,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/Multilayer-Ceramic-Capacitors-MLCC-Leaded_C400087.html"
+    },
+    {
+      "item": "Power inductor 4.7 uH 3.1A 52 mOhm (5V LC pi-filter)",
+      "maker": "CY",
+      "part_number": "CY54-4.7UH",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 2,
+      "unit_usd": 0.052,
+      "mass_g": 2,
+      "source": "https://www.lcsc.com/product-detail/Power-Inductors_C2929429.html"
+    },
+    {
+      "item": "PTC resettable polyfuse 1.6A hold / 3.2A trip 30V (5V rail protection)",
+      "maker": "Jinrui",
+      "part_number": "H30-160",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 3,
+      "unit_usd": 0.065,
+      "mass_g": 2,
+      "source": "https://www.lcsc.com/product-detail/Resettable-Fuses_C49166596.html"
+    },
+    {
+      "item": "Time-lag mains fuse 3.15A 250VAC (through-hole P=5.08 mm)",
+      "maker": "XC",
+      "part_number": "2010T3.15A250V",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 1,
+      "unit_usd": 0.03,
+      "mass_g": 2,
+      "source": "https://www.lcsc.com/product-detail/Disposable-Fuses_C354904.html"
+    },
+    {
+      "item": "SPST mains rocker switch 250V 6A (panel cutout 21x15 mm)",
+      "maker": "XKB",
+      "part_number": "RS601A-1010011BB",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 12,
+      "unit_usd": 0.374,
+      "mass_g": 8,
+      "source": "https://www.lcsc.com/product-detail/Rocker-Switches_C2885779.html"
+    },
+    {
+      "item": "Momentary NO pushbutton switch 30V 100mA (panel fault reset)",
+      "maker": "XKB",
+      "part_number": "XKB5858-W",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 7,
+      "unit_usd": 0.218,
+      "mass_g": 4,
+      "source": "https://www.lcsc.com/product-detail/Pushbutton-Switches_C318871.html"
+    },
+    {
+      "item": "Screw terminal block 2-pin 5.08mm 250V 18A (TB1 mains, TB2 heater, TB3 motor, TB4 NTC, TB5 KSD9700)",
+      "maker": "Kangnex",
+      "part_number": "WJ500V-5.08-2P",
+      "qty": 5,
+      "origin": "new",
+      "unit_price_ntd": 5,
+      "unit_usd": 0.135,
+      "mass_g": 4,
+      "source": "https://www.lcsc.com/product-detail/Screw-Terminal-Blocks_C8465.html"
+    },
+    {
+      "item": "FR-4 double-sided prototype perfboard 70x90 mm (relay, LC filter, drivers)",
+      "maker": "BusBoard",
+      "part_number": "PR7090-FR4",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 45,
+      "unit_usd": 1.41,
+      "mass_g": 25,
+      "source": "https://www.mouser.tw/c/tools-supplies/prototyping-products/pcbs-breadboards/"
+    },
+    {
+      "item": "18 AWG PTFE mains wire, 22 AWG hookup wire, PE ring lugs, M3/M4 standoffs & stirrer bracket",
+      "maker": "Alpha Wire / Misumi",
+      "part_number": "HARNESS-M3M4-KIT",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 150,
+      "unit_usd": 4.69,
+      "mass_g": 120,
+      "source": "https://www.mouser.tw/c/wire-cable/hook-up-wire/"
+    }
+  ],
+  "power_budget": {
+    "mains_v": 110.0,
+    "sustained_load_w": 205.0,
+    "peak_load_w": 215.0,
+    "notes": "200 W silicone band heater + 5 W 5 V control/stirrer rail (steady hold at 78 C uses ~60 W avg heater + 4 W electronics/stirrer = 64 W; continuous warm-up is 205 W, well below 1650 W / 15 A breaker)."
+  },
+  "thermal": {
+    "ambient_c": 24.0,
+    "sustained_power_w": 4.8,
+    "effective_r_th_ja_k_per_w": 8.0,
+    "notes": "Worst-case continuous warm-up dissipation inside the die-cast aluminum Hammond 1590DD control box: RS-15-5 losses (~1.5 W) + Arduino/OLED/relay coil/passives (~1.1 W) + G3NA-210B SSR conduction (1.82 A * 1.2 V = 2.2 W) = 4.8 W on Y92B-A100 heatsink bolted to ventilated enclosure wall (predicted 62.4 C < 85.0 C)."
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 2700.0,
+      "loss_w_per_k": 1.1,
+      "basis": "1.0 kg melted beeswax (cp = 2200 J/kg.K -> 2200 J/K) + 0.65 kg SS304 pot (500 J/kg.K -> 325 J/K) + 0.19 kg mount/spreader (900 J/kg.K -> 175 J/K) = 2700 J/K; 13-15 mm ceramic fiber wrap + outer pot gives ~1.1 W/K total convective/conductive loss (59.4 W steady state at 78 C in 24 C ambient)."
+    },
+    "heater": {
+      "watts": 200.0,
+      "switch": "ssr",
+      "part_number": "KN-SH100350-110V200W"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 0.2136],
+        [10.0, 0.3435],
+        [20.0, 0.5292],
+        [24.0, 0.6273],
+        [30.0, 0.7852],
+        [40.0, 1.0970],
+        [50.0, 1.4741],
+        [62.0, 1.9654],
+        [70.0, 2.3006],
+        [78.0, 2.6279],
+        [85.0, 2.8991],
+        [92.0, 3.1513],
+        [105.0, 3.5613],
+        [120.0, 3.9329]
+      ],
+      "lag_s": 2.5
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/warmer.ino",
+    "pins": {
+      "heater": "5",
+      "temp_probe": "A0",
+      "cutoff": "6"
+    }
+  }
+}

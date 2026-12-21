@@ -188,7 +188,7 @@ def test_local_cli_reports_inconclusive_without_hiding_raw_stress(local_fixture,
         "--force-n", "100", "0", "0",
         "--youngs-pa", "2000000000", "--poisson", "0.25",
         "--out", str(out),
-    ]) == 0
+    ]) == 2  # the report is saved, but a study that did not converge must not read as a usable result (24 Nov 2026)
     data = json.loads(out.read_text())
     assert data["status"] == "inconclusive_refinement"
     assert data["refinement_strategy"] == "local_features"

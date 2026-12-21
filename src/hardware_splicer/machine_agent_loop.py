@@ -29,6 +29,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -133,8 +134,13 @@ def run_suite(job: Path, design: Path, only: list[str] | None = None, timeout_s:
     env.pop("HS_ONLY_SCENARIOS", None)
     if only:
         env["HS_ONLY_SCENARIOS"] = json.dumps(only)
+    # The suite is the heavy part of a run (it compiles and simulates the firmware many times). A command named here
+    # runs it somewhere else: it is given the job and design folders and must print what acceptance.py prints and exit
+    # with its code. The suite's own code decides the verdict either way; see scripts/colab_suite.py.
+    elsewhere = shlex.split(os.environ.get("HARDWARE_SPLICER_SUITE_COMMAND") or "")
+    argv = elsewhere + [str(job), str(design)] if elsewhere else [sys.executable, str(job / "acceptance.py"), str(design)]
     try:
-        proc = subprocess.run([sys.executable, str(job / "acceptance.py"), str(design)], capture_output=True,
+        proc = subprocess.run(argv, capture_output=True,
                               text=True, timeout=timeout_s, env=env, cwd=REPO, stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
         return {"ok": False, "failures": [f"the acceptance suite did not finish in {timeout_s} s"]}
@@ -279,6 +285,68 @@ def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, e
         r = module.run_agy(prompt, model_id, ws, "read-only", account, timeout_s)
         return str(r.get("text") or r.get("result") or r.get("error") or "")[:6000]
     return judge
+
+
+BROWSER_JUDGE_MAX_CHARS = 95_000   # the Gemini web box does not take much more; a cut file misleads a judge
+REVIEW_QUESTION = (
+    "This design passed HS's simulated checks of what the brief's function section lists. Find what those checks miss: "
+    "parts that do not fit each other, a part number that does not match its description or its link, wiring that "
+    "contradicts the firmware (switch polarity, contact type, pin), arithmetic in the design that is wrong, a behaviour "
+    "the client asked for that the firmware does not implement. Search the files before saying something is missing.")
+
+
+def _whole_files(ws: Path) -> str:
+    """brief.md and every text file of design/, each whole, for a judge that cannot open files."""
+    parts = []
+    for path in [ws / "brief.md", *sorted((ws / "design").rglob("*"))]:
+        if path.is_file() and path.suffix.lower() in (".md", ".json", ".ino", ".h", ".c", ".cpp", ".cir", ".txt", ".csv", ".st", ".py"):
+            try:
+                parts.append(f"\n--- {path.relative_to(ws)} (whole file) ---\n{path.read_text(encoding='utf-8')}\n--- end ---")
+            except UnicodeDecodeError:
+                continue
+    return "".join(parts)
+
+
+def browser_judge(model: str = "neon", account: str = "", thinking: str = "high", timeout_s: int = 1150,
+                  ask: Callable[[str], str] | None = None) -> Judge:
+    """A second opinion from Gemini in the owner's signed-in browser (argon.py, web quota, no CLI). The judge cannot
+    open files, so the brief and the design are sent whole in the prompt; a design too long for that is not cut down
+    (a judge shown half a file reports the other half missing), the judge says it did not read it."""
+    def send(prompt: str) -> str:
+        from . import salvage_judge
+
+        home = os.environ.get("HARDWARE_SPLICER_ARGON_HOME") or os.environ.get("HOME") or str(Path.home())
+        path = os.environ.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
+        cmd = [salvage_judge.argon_python(os.environ), path, "--model", model, "--thinking", thinking,
+               "--timeout", str(timeout_s), "-q"] + (["--account", account] if account else [])
+        proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 600,
+                              env={**os.environ, "HOME": home})
+        if proc.returncode != 0:
+            raise RuntimeError(f"argon exited {proc.returncode}: {(proc.stderr or proc.stdout or '')[-300:]}")
+        return proc.stdout
+
+    def judge(ws: Path, question: str) -> str:
+        files = _whole_files(ws)
+        prompt = ("brief.md is a client's request and design/ a proposed design for it. Every file is given whole below. "
+                  "Answer the question from what the files say, quoting file and line; say plainly when something is "
+                  "wrong. Begin with one line 'Blocking: N', N the number of defects that would stop the machine being "
+                  "built, installed, commissioned or run safely as the brief requires, or that make a stated number "
+                  "false; number those first, then anything else under 'Polish'. Plain text, no LaTeX, no currency "
+                  "signs.\n\n" + question + "\n" + files)
+        if len(prompt) > BROWSER_JUDGE_MAX_CHARS:
+            return (f"Not read: the brief and design are {len(prompt)} characters, over the {BROWSER_JUDGE_MAX_CHARS} "
+                    "this judge can take whole. No verdict.")
+        try:
+            return str((ask or send)(prompt))[:12000]
+        except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+            return f"Not read: the judge did not answer ({str(exc)[:200]}). No verdict."
+    return judge
+
+
+def blocking_count(text: str) -> int | None:
+    """N from a judge's 'Blocking: N' line; None when the judge gave no verdict."""
+    m = re.search(r"(?im)^\W*blocking\W*:\W*(\d+)", text or "")
+    return int(m.group(1)) if m else None
 
 
 class _Run:
@@ -457,8 +525,14 @@ SPARE_TURNS = 3       # a turn the designer's tool lost to an error did no desig
 
 def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_TURNS,
                    submissions: int = DEFAULT_SUBMISSIONS, extra_files: list[str] | None = None,
-                   judge: Judge | None = None, on_turn: Callable[[dict], None] | None = None) -> dict:
-    """Let the designer explore with tools for up to ``turns`` turns; stop when a submission passes the full suite."""
+                   judge: Judge | None = None, on_turn: Callable[[dict], None] | None = None,
+                   review: Judge | None = None, review_turns: int = 4) -> dict:
+    """Let the designer explore with tools for up to ``turns`` turns; stop when a submission passes the full suite.
+
+    With ``review``, a design that passes the suite is read once by that judge. If it reports blocking defects the
+    designer gets them as claims to check and ``review_turns`` more turns; the revised design must pass the whole suite
+    again or the earlier passing design is the one delivered. The suite alone decides ``ok``: a judge can be wrong, so
+    its claims are reported beside the verdict (``review``), never turned into one."""
     job = Path(job).resolve()
     log_path = job / "loop_log.jsonl"
     run = _Run(job, extra_files or [], judge)
@@ -469,78 +543,132 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
     stopped = ""
     failed_in_a_row = spare = 0
     turn = 0
+    reviewed: dict[str, Any] | None = None
+    best: dict | None = None
+
+    def log(row: dict) -> None:
+        with log_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        history.append(row)
+        if on_turn:
+            on_turn(row)
+
+    def read_by_judge() -> tuple[int | None, str]:
+        view = Path(tempfile.mkdtemp(prefix="hs_agent_review_"))
+        try:
+            shutil.copy2(job / "brief.md", view / "brief.md")
+            shutil.copytree(job / "design", view / "design")
+            text = review(view, REVIEW_QUESTION)
+        finally:
+            shutil.rmtree(view, ignore_errors=True)
+        return blocking_count(text), text
+
     try:
-        while turn < turns + spare:
-            turn += 1
-            prompt = FIRST_TURN.format(tools=TOOLS) if turn == 1 else NEXT_TURN.format(turn=turn, news=news, tools=TOOLS)
-            files = design_files(run.ws / "design")
-            if files:
-                prompt += "\n\nThe design's files now: " + ", ".join(files)
-            if extra_files:
-                prompt += "\n\nReference files in this workspace (read them; do not copy them into design/): " + \
-                          ", ".join(extra_files)
-            said = designer(run.ws, prompt)
-            row: dict[str, Any] = {"mode": "agent", "turn": turn, "at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                                   "designer_ok": said.get("ok"), "designer_seconds": said.get("seconds"),
-                                   "designer_error": said.get("error"), "designer_said": (said.get("said") or "")[:1200]}
-            new = run.pending()
-            if new and said.get("ok"):
-                started = time.time()
-                answered = {req.name: [a.get("tool") for a in run.answer(req)] for req in new}
-                row.update(kind="tools", requests=answered, tool_seconds=int(time.time() - started))
-                news = ("HS answered " + ", ".join(f"requests/{n} in results/{n}" for n in answered) +
-                        ". Read them (and notes.md), then continue.")
-            elif not said.get("ok"):
-                row.update(kind="designer_failed")
-                news = ("Your last turn ended with an error (" + str(said.get("error") or "")[:300] +
-                        "). Read notes.md and continue.")
-            else:
-                submitted += 1
-                started = time.time()
-                _deliver(run.ws / "design", job)
-                last = run_suite(job, job / "design")
-                row.update(kind="submission", submission=submitted, ok=bool(last.get("ok")),
-                           failures=len(last.get("failures", [])), grouped=group_failures(last.get("failures", []), 15),
-                           report=last.get("report", {}), acceptance_seconds=int(time.time() - started),
-                           suite=suite_fingerprint(job / "acceptance.py"))
-                news = ("You submitted design/. HS ran the full acceptance suite and it does not pass yet. What failed "
-                        "(grouped):\n\n" + "\n".join(group_failures(last.get("failures", []))) +
-                        "\n\nWhat HS measured: " + json.dumps(last.get("report", {}), ensure_ascii=False) +
-                        f"\n\nSubmissions left: {submissions - submitted}. Fix the design without weakening anything to "
-                        "pass a check: every part must be one the client can buy and every number true.")
-            with log_path.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-            history.append(row)
-            if on_turn:
-                on_turn(row)
-            if row.get("kind") == "submission" and (row["ok"] or submitted >= submissions):
+        while True:
+            while turn < turns + spare:
+                turn += 1
+                prompt = FIRST_TURN.format(tools=TOOLS) if turn == 1 else NEXT_TURN.format(turn=turn, news=news, tools=TOOLS)
+                files = design_files(run.ws / "design")
+                if files:
+                    prompt += "\n\nThe design's files now: " + ", ".join(files)
+                if extra_files:
+                    prompt += "\n\nReference files in this workspace (read them; do not copy them into design/): " + \
+                              ", ".join(extra_files)
+                said = designer(run.ws, prompt)
+                row: dict[str, Any] = {"mode": "agent", "turn": turn, "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                                       "designer_ok": said.get("ok"), "designer_seconds": said.get("seconds"),
+                                       "designer_error": said.get("error"), "designer_said": (said.get("said") or "")[:1200]}
+                new = run.pending()
+                if new and said.get("ok"):
+                    started = time.time()
+                    answered = {req.name: [a.get("tool") for a in run.answer(req)] for req in new}
+                    row.update(kind="tools", requests=answered, tool_seconds=int(time.time() - started))
+                    news = ("HS answered " + ", ".join(f"requests/{n} in results/{n}" for n in answered) +
+                            ". Read them (and notes.md), then continue.")
+                elif not said.get("ok"):
+                    row.update(kind="designer_failed")
+                    news = ("Your last turn ended with an error (" + str(said.get("error") or "")[:300] +
+                            "). Read notes.md and continue.")
+                else:
+                    submitted += 1
+                    started = time.time()
+                    _deliver(run.ws / "design", job)
+                    last = run_suite(job, job / "design")
+                    row.update(kind="submission", submission=submitted, ok=bool(last.get("ok")),
+                               failures=len(last.get("failures", [])), grouped=group_failures(last.get("failures", []), 15),
+                               report=last.get("report", {}), acceptance_seconds=int(time.time() - started),
+                               suite=suite_fingerprint(job / "acceptance.py"))
+                    news = ("You submitted design/. HS ran the full acceptance suite and it does not pass yet. What failed "
+                            "(grouped):\n\n" + "\n".join(group_failures(last.get("failures", []))) +
+                            "\n\nWhat HS measured: " + json.dumps(last.get("report", {}), ensure_ascii=False) +
+                            f"\n\nSubmissions left: {submissions - submitted}. Fix the design without weakening anything to "
+                            "pass a check: every part must be one the client can buy and every number true.")
+                with log_path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                history.append(row)
+                if on_turn:
+                    on_turn(row)
+                if row.get("kind") == "submission" and (row["ok"] or submitted >= submissions):
+                    break
+                if row.get("kind") != "designer_failed":
+                    failed_in_a_row = 0
+                    continue
+                failed_in_a_row += 1
+                spare = min(SPARE_TURNS, spare + 1)
+                error = str(said.get("error") or "")
+                if QUOTA.search(error):
+                    stopped = "the designer's model quota ran out: " + error[:200]
+                    break
+                if NO_DESIGNER.search(error) or failed_in_a_row >= FAILED_IN_A_ROW:
+                    stopped = "the designer did not run: " + " ".join(error.split())[:200]
+                    break
+            if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
+                # turns ran out mid-exploration: judge the latest design too, and keep it only if it passes
+                final = run_suite(job, run.ws / "design")
+                row = {"mode": "agent", "turn": len(history), "kind": "final_check", "ok": bool(final.get("ok")),
+                       "failures": len(final.get("failures", [])), "grouped": group_failures(final.get("failures", []), 15),
+                       "at": time.strftime("%Y-%m-%d %H:%M:%S"), "suite": suite_fingerprint(job / "acceptance.py")}
+                if final.get("ok"):
+                    _deliver(run.ws / "design", job)
+                    last = final
+                with log_path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                history.append(row)
+                if on_turn:
+                    on_turn(row)
+            passed = bool(last and last.get("ok"))
+            if reviewed is not None:
+                # the revised design: delivered only if it passes the whole suite again, else the earlier one stands
+                reviewed["revised_passes"] = passed
+                if passed:
+                    again, text = read_by_judge()
+                    reviewed.update(blocking_after=again, text_after=text)
+                    log({"mode": "agent", "turn": len(history), "kind": "review", "round": 2, "blocking": again,
+                         "at": time.strftime("%Y-%m-%d %H:%M:%S"), "judge_said": text})
+                else:
+                    shutil.rmtree(job / "design", ignore_errors=True)
+                    shutil.copytree(kept_design, job / "design")
+                    last = best
                 break
-            if row.get("kind") != "designer_failed":
-                failed_in_a_row = 0
-                continue
-            failed_in_a_row += 1
-            spare = min(SPARE_TURNS, spare + 1)
-            error = str(said.get("error") or "")
-            if QUOTA.search(error):
-                stopped = "the designer's model quota ran out: " + error[:200]
+            if not passed or review is None or stopped:
                 break
-            if NO_DESIGNER.search(error) or failed_in_a_row >= FAILED_IN_A_ROW:
-                stopped = "the designer did not run: " + " ".join(error.split())[:200]
+            blocking, text = read_by_judge()
+            reviewed = {"blocking": blocking, "text": text, "revised": False}
+            log({"mode": "agent", "turn": len(history), "kind": "review", "round": 1, "blocking": blocking,
+                 "at": time.strftime("%Y-%m-%d %H:%M:%S"), "judge_said": text})
+            if not blocking:
                 break
-        if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
-            # turns ran out mid-exploration: judge the latest design too, and keep it only if it passes
-            final = run_suite(job, run.ws / "design")
-            row = {"mode": "agent", "turn": len(history), "kind": "final_check", "ok": bool(final.get("ok")),
-                   "failures": len(final.get("failures", [])), "grouped": group_failures(final.get("failures", []), 15),
-                   "at": time.strftime("%Y-%m-%d %H:%M:%S"), "suite": suite_fingerprint(job / "acceptance.py")}
-            if final.get("ok"):
-                _deliver(run.ws / "design", job)
-                last = final
-            with log_path.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-            history.append(row)
-            if on_turn:
-                on_turn(row)
+            best = last
+            kept_design = Path(tempfile.mkdtemp(prefix="hs_agent_passed_")) / "design"
+            shutil.copytree(job / "design", kept_design)
+            reviewed["revised"] = True
+            last = None
+            turns, submissions = turn - spare + review_turns, submitted + 1
+            news = ("Your design passes HS's whole acceptance suite. A second model then read brief.md and design/ and "
+                    f"reports {blocking} blocking defect(s) the suite does not test. It can be wrong. Check each claim "
+                    "against your files: fix the ones that are true, and for each one that is false write in notes.md "
+                    "why. Do not weaken anything the suite checks; the revised design must pass the whole suite "
+                    "again.\n\nWhat it said:\n\n" + text)
         if (run.ws / "notes.md").is_file():
             shutil.copy2(run.ws / "notes.md", job / "design_notes.md")
         kept = job / "agent_run"                        # what the designer asked and what HS answered, for audit
@@ -555,7 +683,8 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
     summary = (f"passes after {len(history)} turn(s), {submitted} submission(s), {tools_used} tool request(s)"
                if ok else f"not passing after {len(history)} turn(s) and {submitted} submission(s)")
     return {"ok": ok, "turns": len(history), "submissions": submitted, "tool_requests": tools_used, "result": last,
-            "history": history, "stopped": stopped, "summary": summary + (f"; stopped early: {stopped}" if stopped else "")}
+            "history": history, "stopped": stopped, "review": reviewed,
+            "summary": summary + (f"; stopped early: {stopped}" if stopped else "")}
 
 
 def main(argv: list[str] | None = None) -> int:

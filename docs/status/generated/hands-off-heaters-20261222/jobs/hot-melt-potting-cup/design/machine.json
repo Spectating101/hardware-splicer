@@ -1,0 +1,319 @@
+{
+  "schema": "hardware_splicer.machine.v1",
+  "project": "hot-melt-potting-cup",
+  "salvage_rejected_because": "Catalogued heater/cutoff donor (hair-dryer-used, hot-water-dispenser-kettle) is rated 110 V AC 60 Hz and would draw ~4.37x rated power (>3500 W) on 230 V AC mains, exceeding the 13 A / 2990 W plug limit, while an exposed air-coil or kettle element cannot safely clamp to a metal potting vessel and an automatic inline thermal cutoff would cut mains power on overheat contrary to the client's requirement to sound an alarm only without cutting mains unless the technician asks. Catalogued audio donor (phone-android-cracked) carries Li-ion swelling hazard, costs NT$100-340 plus 2.5 h salvage labour, and requires an Android app bridge rather than a direct 24 V panel buzzer (NT$180 new). Catalogued 12 V server PSU (server-psu-12v) is an oversized 500-750 W 50-62 A unit, rc-toy-car motors have low-torque plastic gearboxes unsuitable for viscous potting compound, car-wiper-window-motor draws 1.5-12.0 A requiring a >150 W 12 V supply and custom automotive mounting brackets, printer-3d-broken costs NT$1,200-2,800 for a full machine, and ups-dead-battery has SLA battery acid/corrosion hazards, tight battery-bay baffles without adequate convective venting (<85 C at 31 C ambient), and insufficient flat panel/internal space for the 230 V inlet, SSR heatsink, and 24 V PSU.",
+  "bom": [
+    {
+      "maker": "Tempco",
+      "part_number": "MBH-10050-230V-300W",
+      "description": "230 V AC 300 W mica band heater, 100 mm ID x 50 mm W, clamping strap",
+      "qty": 1,
+      "unit_price_ntd": 680,
+      "origin": "new",
+      "source": "https://www.tempco.com/Products/Electric-Heaters/Band-Heaters/Mica-Band-Heaters.htm",
+      "mass_g": 240,
+      "why_not_salvaged": "Catalogued heater donors (hair-dryer-used, hot-water-dispenser-kettle) are 110 V AC 60 Hz and open air/immersion coils unsuitable for 230 V AC external cup clamping."
+    },
+    {
+      "maker": "Omron",
+      "part_number": "G3NA-210B-UTU-DC5-24",
+      "description": "Solid state relay 10 A 24-240 V AC zero-cross, 5-24 V DC input",
+      "qty": 1,
+      "unit_price_ntd": 580,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Omron-Automation-and-Safety/G3NA-210B-UTU-DC5-24",
+      "mass_g": 80
+    },
+    {
+      "maker": "Omron",
+      "part_number": "Y92B-A100",
+      "description": "Aluminum heatsink for G3NA-210B SSR",
+      "qty": 1,
+      "unit_price_ntd": 220,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Omron-Automation-and-Safety/Y92B-A100",
+      "mass_g": 120
+    },
+    {
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "description": "Arduino Uno Rev3 microcontroller board (ATmega328P, 5 V logic, 10-bit ADC)",
+      "qty": 1,
+      "unit_price_ntd": 790,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Arduino/A000066",
+      "mass_g": 25
+    },
+    {
+      "maker": "RS PRO",
+      "part_number": "611-7802",
+      "description": "3-wire PT100 M6 bolt-on RTD sensor (-50 to 250 C)",
+      "qty": 1,
+      "unit_price_ntd": 320,
+      "origin": "new",
+      "source": "https://my.rs-online.com/web/p/pt100-sensors/6117802",
+      "mass_g": 45
+    },
+    {
+      "maker": "Novus",
+      "part_number": "8806000410",
+      "description": "TxBlock-USB 3-wire PT100 to 4-20 mA loop transmitter (configured 0-200 C)",
+      "qty": 1,
+      "unit_price_ntd": 650,
+      "origin": "new",
+      "source": "https://www.novusautomation.com/en/txblock-usb",
+      "mass_g": 55
+    },
+    {
+      "maker": "Yageo",
+      "part_number": "MFR-25FRF52-220R",
+      "description": "220 ohm 1% 0.25 W metal film precision current-sense resistor for 4-20 mA loop",
+      "qty": 1,
+      "unit_price_ntd": 10,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Yageo/MFR-25FRF52-220R",
+      "mass_g": 1
+    },
+    {
+      "maker": "onsemi",
+      "part_number": "1N4148",
+      "description": "100 V 200 mA low-leakage small-signal diode (2x clamping A0 between GND and 5 V rail)",
+      "qty": 2,
+      "unit_price_ntd": 5,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/onsemi/1N4148",
+      "mass_g": 1
+    },
+    {
+      "maker": "Mean Well",
+      "part_number": "RS-25-24",
+      "description": "25 W 24 V DC 1.1 A enclosed switching PSU (88-264 V AC input) for 4-20 mA loop headroom, alarm, and buck rails",
+      "qty": 1,
+      "unit_price_ntd": 340,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/MEAN-WELL/RS-25-24",
+      "mass_g": 210,
+      "why_not_salvaged": "Catalogued 12 V donor (server-psu-12v) is an oversized 500-750 W 50-62 A server brick with high arc-flash risk and 12 V is too low for a 10-35 V 4-20 mA transmitter across a 220 ohm sense resistor; phone-android-cracked only provides 5 V inside the handset."
+    },
+    {
+      "maker": "Pololu",
+      "part_number": "2855",
+      "description": "D24V22F12 12 V 2.2 A synchronous buck voltage regulator (24 V to 12 V for stirrer gearmotor)",
+      "qty": 1,
+      "unit_price_ntd": 480,
+      "origin": "new",
+      "source": "https://www.pololu.com/product/2855",
+      "mass_g": 8
+    },
+    {
+      "maker": "Pololu",
+      "part_number": "2843",
+      "description": "D24V10F5 5 V 1 A synchronous buck voltage regulator (24 V to 5 V for MCU)",
+      "qty": 1,
+      "unit_price_ntd": 195,
+      "origin": "new",
+      "source": "https://www.pololu.com/product/2843",
+      "mass_g": 4,
+      "why_not_salvaged": "Catalogued 5 V charger donor (phone-android-cracked) is internal to the handset and requires battery/USB wiring rather than regulated 24 V-to-5 V board power."
+    },
+    {
+      "maker": "DFRobot",
+      "part_number": "FIT0492",
+      "description": "12 V DC metal-gear worm gearmotor (60 RPM high torque)",
+      "qty": 1,
+      "unit_price_ntd": 420,
+      "origin": "new",
+      "source": "https://www.dfrobot.com/product-1619.html",
+      "mass_g": 210,
+      "why_not_salvaged": "Catalogued motor donors: rc-toy-car uses high-RPM plastic-geared 4.8-7.4 V toy motors unable to handle continuous torque in viscous 120 C potting resin, and car-wiper-window-motor draws 1.5-12.0 A (requiring a >150 W 12 V supply instead of our 25 W PSU) with bulky irregular automotive mounting brackets and 2.5 h salvage labour versus NT$420 for a compact 37 mm metal-gear worm motor."
+    },
+    {
+      "maker": "MISUMI",
+      "part_number": "STIRRER-SS304-6MM",
+      "description": "6 mm shaft rigid coupling and SS304 40 mm turbine stirrer paddle assembly",
+      "qty": 1,
+      "unit_price_ntd": 320,
+      "origin": "new",
+      "source": "https://tw.misumi-ec.com/vona2/mech/M1000000000/",
+      "mass_g": 95
+    },
+    {
+      "maker": "Mallory Sonalert",
+      "part_number": "SC628",
+      "description": "Panel-mount piezo alarm buzzer, 6-28 V DC, 85 dB continuous tone (driven on 24 V via NPN)",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Mallory-Sonalert/SC628",
+      "mass_g": 30,
+      "why_not_salvaged": "Catalogued audio donor (phone-android-cracked) requires a booted Android OS and amplifier rather than a direct DC panel alarm, plus carries Li-ion battery risk."
+    },
+    {
+      "maker": "onsemi",
+      "part_number": "2N3904BU",
+      "description": "NPN general-purpose transistor (40 V 200 mA) to switch 24 V SC628 alarm from D4",
+      "qty": 1,
+      "unit_price_ntd": 8,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/onsemi/2N3904BU",
+      "mass_g": 1
+    },
+    {
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-1K",
+      "description": "1 k ohm 1% 0.25 W metal film resistor (2N3904 alarm base drive)",
+      "qty": 1,
+      "unit_price_ntd": 5,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Yageo/MFR-25FBF52-1K",
+      "mass_g": 1
+    },
+    {
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-2K2",
+      "description": "2.2 k ohm 1% 0.25 W metal film resistor (A0 ADC input series protection against 24 V loop short)",
+      "qty": 1,
+      "unit_price_ntd": 5,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Yageo/MFR-25FBF52-2K2",
+      "mass_g": 1
+    },
+    {
+      "maker": "MISUMI",
+      "part_number": "SUS304-CUP-100",
+      "description": "1.0 L 304 stainless steel potting cup (100 mm OD x 130 mm H) with ceramic fiber insulation jacket & slotted lid",
+      "qty": 1,
+      "unit_price_ntd": 550,
+      "origin": "new",
+      "source": "https://tw.misumi-ec.com/vona2/mech/M2000000000/M2007000000/",
+      "mass_g": 450
+    },
+    {
+      "maker": "Schurter",
+      "part_number": "4304.6024",
+      "description": "IEC C14 power entry module with DPST illuminated technician mains cutoff switch and fuse drawer",
+      "qty": 1,
+      "unit_price_ntd": 320,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Schurter/4304.6024",
+      "mass_g": 65
+    },
+    {
+      "maker": "Littelfuse",
+      "part_number": "0218005.HXP",
+      "description": "5 A 250 V AC 5x20 mm time-lag glass cartridge fuse for Schurter 4304.6024 inlet drawer",
+      "qty": 1,
+      "unit_price_ntd": 25,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Littelfuse/0218005.HXP",
+      "mass_g": 2
+    },
+    {
+      "maker": "Volex",
+      "part_number": "776-9128",
+      "description": "BS 1363 13 A fused Malaysia/UK mains power cord to IEC C13, 2 m, 230 V AC",
+      "qty": 1,
+      "unit_price_ntd": 250,
+      "origin": "new",
+      "source": "https://my.rs-online.com/web/p/power-cable-assemblies/7769128",
+      "mass_g": 220
+    },
+    {
+      "maker": "Hammond",
+      "part_number": "1598EBK",
+      "description": "Vented benchtop control enclosure (250 x 180 x 95 mm)",
+      "qty": 1,
+      "unit_price_ntd": 750,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Hammond-Manufacturing/1598EBK",
+      "mass_g": 620,
+      "why_not_salvaged": "Catalogued enclosure donor (ups-dead-battery) is sized for a sealed lead-acid battery and internal inverter PCB with battery-acid/corrosion hazards, lacks ventilated flat panel real estate for the C14 inlet, SSR heatsink, 24 V PSU, and front-panel controls, and requires 2.5 h stripping/metalwork versus NT$750 for a ready-vented 250 x 180 x 95 mm benchtop box."
+    },
+    {
+      "maker": "MISUMI",
+      "part_number": "HFS5-2020-300-KIT",
+      "description": "2020 aluminum stirrer gantry column, corner brackets, and ceramic cup standoffs",
+      "qty": 1,
+      "unit_price_ntd": 380,
+      "origin": "new",
+      "source": "https://tw.misumi-ec.com/vona2/mech/M1500000000/M1501000000/",
+      "mass_g": 280,
+      "why_not_salvaged": "Catalogued aluminum_frame donor (printer-3d-broken) costs NT$1200-2800 for a full broken 3D printer, far more than a single 300 mm 2020 gantry kit."
+    },
+    {
+      "maker": "NKK",
+      "part_number": "M2012SS1W01",
+      "description": "Panel SPDT toggle switch for 12 V stirrer motor power",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/NKK-Switches/M2012SS1W01",
+      "mass_g": 15
+    },
+    {
+      "maker": "NKK",
+      "part_number": "MB2011SS1W01",
+      "description": "Panel momentary NO pushbutton for operator Fault Reset (wired to D5 and GND)",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/NKK-Switches/MB2011SS1W01",
+      "mass_g": 12
+    },
+    {
+      "maker": "MISUMI",
+      "part_number": "WIRING-HDW-KIT",
+      "description": "1.5 mm2 mains wire, 0.5 mm2 24 V / 12 V / 5 V wire, 0.25 mm2 signal wire, bootlace ferrules, M3/M4 fasteners",
+      "qty": 1,
+      "unit_price_ntd": 250,
+      "origin": "new",
+      "source": "https://tw.misumi-ec.com/vona2/mech/M1400000000/",
+      "mass_g": 80
+    }
+  ],
+  "power_budget": {
+    "mains_v": 230.0,
+    "sustained_load_w": 100.0,
+    "peak_load_w": 325.0,
+    "notes": "Peak 325 W during heat-up: 300 W band heater + 15 W stirrer/controls at 86% PSU efficiency (~17.5 W AC) + SSR drop. Steady-state hold at 120 C in 31 C ambient: ~71.2 W heater average + ~17.5 W stirrer/controls = ~89-100 W total at wall."
+  },
+  "thermal": {
+    "ambient_c": 31.0,
+    "sustained_power_w": 6.0,
+    "effective_r_th_ja_k_per_w": 4.5,
+    "notes": "Electronics bay dissipation only (2.6 W PSU loss + 0.5 W 12 V buck loss + 1.6 W SSR max conduction + 1.3 W MCU/5V buck/loop) in vented Hammond enclosure separated by air gap and ceramic insulation from the 120 C cup."
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 1200.0,
+      "loss_w_per_k": 0.8,
+      "basis": "350 g SS304 cup (0.50 J/gK = 175 J/K) + 600 g epoxy potting compound (1.70 J/gK = 1020 J/K) = ~1200 J/K; insulated 100x130 mm cylindrical vessel with slotted stirrer lid (~0.055 m^2 area, U~14.5 W/m^2K) gives ~0.8 W/K loss to 31 C ambient (~71.2 W at 120 C)."
+    },
+    "heater": {
+      "watts": 300.0,
+      "switch": "ssr",
+      "part_number": "MBH-10050-230V-300W"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 0.88],
+        [100.0, 2.64],
+        [120.0, 2.992],
+        [140.0, 3.344],
+        [200.0, 4.40]
+      ],
+      "lag_s": 3.0
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/potting_warmer/potting_warmer.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "alarm": 4,
+      "reset": 5
+    }
+  }
+}

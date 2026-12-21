@@ -1,0 +1,39 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 62.0,
+    "quote": "keep at 62 C"
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 25.0,
+    "source": "request",
+    "quote": "room is 25 C"
+  },
+  "cannot": [],
+  "wall_max_w": 1650.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "schedule",
+      "quote": "switch on at 11 am daily",
+      "why": "a time of day in the request that the reader did not report; not simulated"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "lunchbox warmer"
+    },
+    {
+      "kind": "actuator",
+      "quote": "has a fan"
+    },
+    {
+      "kind": "actuator",
+      "quote": "has a fan and a display"
+    }
+  ]
+}

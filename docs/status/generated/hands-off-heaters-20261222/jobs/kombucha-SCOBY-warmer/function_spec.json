@@ -1,0 +1,35 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": null,
+  "floor": {
+    "value": 24.0,
+    "quote": "must not drop under 24 C overnight"
+  },
+  "ambient_c": {
+    "value": 22.0,
+    "source": "request",
+    "quote": "ambient is about 22 C"
+  },
+  "cannot": [],
+  "wall_max_w": 1650.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "schedule",
+      "quote": "turn on at 6 am",
+      "why": "a time of day in the request that the reader did not report; not simulated"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "under-jar warmer for kombucha"
+    },
+    {
+      "kind": "actuator",
+      "quote": "a small fan"
+    }
+  ]
+}

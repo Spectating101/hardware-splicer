@@ -1,0 +1,61 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": {
+    "value": 60.0,
+    "quote": "keep the oil between 55 and 60 C"
+  },
+  "floor": {
+    "value": 55.0,
+    "quote": "keep the oil between 55 and 60 C"
+  },
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": 2300.0,
+  "faults": [
+    {
+      "quote": "if the sensor comes loose or fails, stop heating right away",
+      "trigger": "probe",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [
+    {
+      "kind": "fault",
+      "quote": "if the lid is left open, flash a red light",
+      "why": "HS has no scenario for this cause"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "keep the oil between 55 and 60 C"
+    },
+    {
+      "kind": "sensor",
+      "quote": "keep the oil between 55 and 60 C"
+    },
+    {
+      "kind": "sensor",
+      "quote": "if the lid is left open"
+    },
+    {
+      "kind": "actuator",
+      "quote": "flash a red light"
+    },
+    {
+      "kind": "actuator",
+      "quote": "add a stirrer"
+    },
+    {
+      "kind": "actuator",
+      "quote": "a status display"
+    }
+  ]
+}

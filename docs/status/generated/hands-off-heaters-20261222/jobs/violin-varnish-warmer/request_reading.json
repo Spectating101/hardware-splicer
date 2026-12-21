@@ -1,0 +1,204 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "power_source",
+        "quote": "110V wall outlet",
+        "what": "powered from the wall",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "110V wall outlet",
+        "what": "wall supply voltage",
+        "value": 110.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "15A breaker",
+        "what": "breaker limit at the supply",
+        "value": 15.0,
+        "unit": "A"
+      },
+      {
+        "kind": "actuator",
+        "quote": "compact warming cabinet for violin varnish curing",
+        "what": "heat the cabinet to cure violin varnish",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "setpoint",
+        "quote": "hold at 48 C",
+        "what": "holding temperature",
+        "value": 48.0,
+        "unit": "C",
+        "role": "target"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "for 90 minutes then shut off",
+        "what": "hold time, then shut off (client also asks to add a timer)",
+        "value": 90.0,
+        "unit": "minutes",
+        "role": "target"
+      },
+      {
+        "kind": "sensor",
+        "quote": "if it overheats",
+        "what": "detect overheating",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "fault",
+        "quote": "if it overheats, ring the buzzer only",
+        "what": "on overheat, only ring the buzzer",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "ring the buzzer only",
+        "what": "sound a buzzer",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "budget",
+        "quote": "budget NTD 8900",
+        "what": "spending budget",
+        "value": 8900.0,
+        "unit": "NTD"
+      }
+    ],
+    "dropped": [],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "110V wall outlet"
+      },
+      "supply_v": {
+        "value": 110.0,
+        "quote": "110V wall outlet"
+      },
+      "wall_limit_a": {
+        "value": 15.0,
+        "quote": "15A breaker"
+      },
+      "budget_ntd": {
+        "value": 8900.0,
+        "quote": "budget NTD 8900"
+      },
+      "wall_limit_w": {
+        "value": 1650.0,
+        "quote": "15A breaker"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 8900.0,
+        "quote": "budget NTD 8900",
+        "adopted": true
+      },
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 110.0,
+        "model": 110.0,
+        "quote": "110V wall outlet"
+      },
+      {
+        "field": "max_load_w",
+        "status": "agree",
+        "pattern": 1650.0,
+        "model": 1650.0,
+        "quote": "15A breaker"
+      }
+    ],
+    "settled": [
+      "mains_v",
+      "max_load_w"
+    ],
+    "open": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 8900.0,
+        "quote": "budget NTD 8900",
+        "adopted": true
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "hold at 48 C",
+          "what": "holding temperature",
+          "value": 48.0,
+          "unit": "C",
+          "role": "target"
+        },
+        {
+          "kind": "setpoint",
+          "quote": "for 90 minutes then shut off",
+          "what": "hold time, then shut off (client also asks to add a timer)",
+          "value": 90.0,
+          "unit": "minutes",
+          "role": "target"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "compact warming cabinet for violin varnish curing",
+          "what": "heat the cabinet to cure violin varnish",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "ring the buzzer only",
+          "what": "sound a buzzer",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [
+        {
+          "kind": "sensor",
+          "quote": "if it overheats",
+          "what": "detect overheating",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "fault": [
+        {
+          "kind": "fault",
+          "quote": "if it overheats, ring the buzzer only",
+          "what": "on overheat, only ring the buzzer",
+          "value": null,
+          "unit": null
+        }
+      ]
+    },
+    "dropped": [],
+    "unreadable": []
+  }
+}

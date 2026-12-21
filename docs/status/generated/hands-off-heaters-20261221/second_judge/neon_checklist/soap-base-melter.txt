@@ -1,0 +1,89 @@
+Blocking: 0
+
+Polish
+
+1.
+1.
+
+design/machine.json:20 and design/machine.json:48 have minor rounding differences (2349 J/K vs 2350.0 J/K; 4.45 W vs 4.5 W) that do not cross any limit.
+
+2.
+2.
+
+design/firmware/soap_melter/soap_melter.ino:170-174 trips FAULT_PROBE_RANGE on startup if v0 is out of range, which is safe, though test_procedure.md:10 expects latching on open/short during operation.
+
+PASS 1
+
+-
+
+MF52A103F3950 (A1) NTC probe (A0): (a) ~28 C at rest, rises/falls with pot; (b) 10k pull-up to 5V, NTC to GND, 100nF bypass (design/assembly.md:31-32); (c) ~2.335 V at 28 C, 0.864 V at 65 C, 0.597 V at 78 C; (d) readProbeVolts/voltsToCelsius + range/overheat checks (design/firmware/soap_melter/soap_melter.ino:128-140, 179-196) -> MATCH
+
+-
+
+B3F-4055 tactile reset button (D6): (a) open at rest, closed when pressed; (b) NO between D6 and GND, internal INPUT_PULLUP (design/assembly.md:33, soap_melter.ino:153); (c) HIGH at rest, LOW pressed; (d) digitalRead(PIN_RESET) == LOW advances reset_hold_count to clear fault (soap_melter.ino:198-200) -> MATCH
+
+-
+
+SRA-05VDC-CL #1 safety relay (D4): (a) de-energized at rest, energized actuated; (b) NO/COM in 110V L series, AO3400A #2 low-side + 10k pull-down + SS14 (design/assembly.md:19, 34-36); (c) LOW at rest, HIGH enabled; (d) digitalWrite(PIN_CUTOFF, HIGH/LOW) (soap_melter.ino:172, 185, 214, 305) -> MATCH
+
+-
+
+SRA-05VDC-CL #2 heater relay (D3): (a) de-energized at rest, energized actuated; (b) NO/COM in 110V L series, AO3400A #1 low-side + 10k pull-down + SS14 (design/assembly.md:19, 34-35); (c) LOW at rest, HIGH heating; (d) digitalWrite(PIN_HEATER, heater_cmd ? HIGH : LOW) (soap_melter.ino:184, 213, 306) -> MATCH
+
+-
+
+IEC-C14-SW-10A rocker switch (mains): (a) open at rest, closed actuated; (b) series AC switch, no MCU pull-up/down; (c) no firmware pin; (d) none in firmware -> MATCH
+
+PASS 2
+
+-
+
+Heated mass heat capacity (design/machine.json:20): 2349 J/K vs 2350.0 J/K -> DIFFERS (within rounding, no limit crossed)
+
+-
+
+Electronics thermal check temp (design/machine.json:45-47): 61.75 C vs < 85 C limit -> AGREES
+
+-
+
+Electronics power note sum (design/machine.json:48): 4.45 W vs 4.5 W -> DIFFERS (within rounding, no limit crossed)
+
+-
+
+Sustained mains power (design/machine.json:38): ~305 W vs 305.0 W (<= 1650 W limit) -> AGREES
+
+-
+
+Watchdog energy window time (soap_melter.ino:25): 30 s vs ~30s -> AGREES
+
+PASS 3
+
+-
+
+KN-S150-110V300W (150 mm dia) + AL6061-SPREADER-150 (150 mm dia x 3 mm) + SS304-POT-1500 (1.5 L): 150 mm vs 150 mm -> FITS
+
+-
+
+X096-2864KSWPG01-H30 + WIRING-KIT-MELTER + relays in ENCL-ABS-200X120X75: 0.96 in OLED/perfboard/relays vs 200x120x75 mm -> FITS
+
+-
+
+SS304-PADDLE-D3 + N20-6V-60RPM: 3 mm shaft vs 3 mm D-shaft -> FITS
+
+PASS 4
+
+-
+
+Keep at 65 C: soap_melter.ino:260-296
+
+-
+
+Never cross 78 C / cut power on overheat: soap_melter.ino:182-196 (plus SF76E-77C thermal fuse in design/assembly.md:19)
+
+-
+
+Small stirrer: soap_melter.ino:173, 215, 307
+
+-
+
+OLED readout: soap_melter.ino:114-126, 309-312

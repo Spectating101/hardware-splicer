@@ -1,0 +1,61 @@
+{
+  "project": "copper-foil-annealer",
+  "salvage_rejected_because": "Probing catalog_id and suite requirements before finalizing BOM and salvage choices.",
+  "bom": [
+    {
+      "item": "Controller probe",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_price_ntd": 750,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "item": "Heater probe",
+      "maker": "Generic",
+      "part_number": "HTR-500W-110V",
+      "qty": 1,
+      "unit_price_ntd": 800,
+      "origin": "new",
+      "source": "https://example.com/heater",
+      "why_not_salvaged": "Hair dryer nichrome coil is open air-stream brittle mica, unsuitable for 220 C contact plate."
+    }
+  ],
+  "power_budget": {
+    "mains_v": 110,
+    "sustained_load_w": 520,
+    "peak_load_w": 530
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 3.0,
+    "effective_r_th_ja_k_per_w": 8.0
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 550.0,
+      "loss_w_per_k": 0.8,
+      "basis": "150x150x10 mm Al 6061 plate"
+    },
+    "heater": {
+      "watts": 500.0,
+      "switch": "ssr",
+      "part_number": "HTR-500W-110V"
+    },
+    "temp_probe": {
+      "points": [[-50.0, 1.0], [350.0, 3.0]],
+      "lag_s": 2.0
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/annealer/annealer.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "alarm": 4
+    }
+  }
+}

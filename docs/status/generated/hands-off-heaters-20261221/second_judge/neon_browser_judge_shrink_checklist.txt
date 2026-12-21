@@ -1,0 +1,126 @@
+Blocking: 0
+
+PASS 1
+
+1.
+1.
+
+Door microswitch (Omron V-156-1C25, pin D4): (a) depressed/closed at rest, released/open when door ajar >= 3 mm (design/assembly.md:14); (b) NC to GND with external 10k pull-up to 5V (design/assembly.md:29, shrink_tunnel.ino:448); (c) LOW when closed, HIGH when ajar; (d) pauses cycle, inhibits heater and fan, logs DOOR_AJAR (shrink_tunnel.ino:469-478, 558, 650-655) - MATCH
+
+2.
+2.
+
+Thermal cutout (Cantherm R2213505, mains L series): (a) closed at rest, open above 135 C manual reset (design/assembly.md:20, test_procedure.md:10); (b) NC inline hardware switch, no MCU pin; (c) hardware break; (d) no firmware pin - MATCH
+
+3.
+3.
+
+Start/Reset button (E-Switch RP3502BBLK #1, pin D6): (a) open at rest, closed when pressed (design/assembly.md:31); (b) NO to GND with internal INPUT_PULLUP (shrink_tunnel.ino:455); (c) HIGH at rest, LOW when pressed; (d) starts/pauses/aborts cycle or clears fault on !start_btn (shrink_tunnel.ino:490-517) - MATCH
+
+4.
+4.
+
+Cycle Time button (E-Switch RP3502BBLK #2, pin A5): (a) open at rest, closed when pressed (design/assembly.md:40); (b) NO to GND with internal INPUT_PULLUP (shrink_tunnel.ino:456); (c) HIGH at rest, LOW when pressed; (d) steps cycle duration by 5 s on !time_btn (shrink_tunnel.ino:519-526) - MATCH
+
+5.
+5.
+
+Fan tachometer (Delta PFC1212DE-F00 pin 3, pin D2): (a) open-collector pulses when spinning (shrink_tunnel.ino:32, 458); (b) INPUT_PULLUP + 10k pull-up to 5V (design/assembly.md:27); (c) falling edges; (d) increments g_tach_pulses in onTachPulse (shrink_tunnel.ino:366-368) - MATCH
+
+6.
+6.
+
+NTC thermistor probe (MF52A103F3950, pin A0): (a) analog resistance varies with temperature (design/machine.json:36-47); (b) 5V -> NTC -> A0 -> 2.2k pull-down to GND (design/assembly.md:38); (c) ADC counts 31..965 valid; (d) inhibits heater and latches FAULT_PROBE_OPEN/SHORT outside range (shrink_tunnel.ino:479-488) - MATCH
+
+PASS 2
+
+1.
+1.
+
+Heater current at 220 V: 600 W / 220 V = 2.73 A vs design/machine.json:11 note "2.73 A" - AGREES
+
+2.
+2.
+
+Sustained power budget: 600 W + 60 W = 660 W vs design/machine.json:9 "660.0" - AGREES
+
+3.
+3.
+
+Breaker limit: 220 V * 16 A = 3520 W vs brief.md:17 "3520 W" - AGREES
+
+4.
+4.
+
+Electronics thermal rise: 35.0 C + 8.5 W * 3.2 K/W = 62.2 C vs design/machine.json:16-19 "62.2" - AGREES
+
+5.
+5.
+
+Aluminum diffuser heat capacity: 180 g * 0.896 J/gK = 161.28 J/K vs design/machine.json:24 "161.3 J/K" - AGREES
+
+6.
+6.
+
+Total heated mass capacity: 161.28 + 88.7 = 249.98 J/K vs design/machine.json:23 "250.0" - AGREES
+
+7.
+7.
+
+Fan RPM calculation: (pulses / 0.1 s) * (60 / 2) = pulses * 300 vs shrink_tunnel.ino:543 "(pulses * 600UL) / 2UL" - DIFFERS (non-blocking; g_fan_rpm is unused at line 544)
+
+PASS 3
+
+1.
+1.
+
+Heater element (Tempco HFT-220-600) in hood (160 x 160 x 180 mm): stated as mounted inside upper chamber in design/assembly.md:5, no conflicting dimensions given - FITS
+
+2.
+2.
+
+Finger guards (Qualtek 08125, 120 mm) on fan (Delta PFC1212DE-F00, 120 mm): 120 mm vs 120 mm (design/assembly.md:11, machine.json:55-63) - FITS
+
+3.
+3.
+
+Electronics bay parts in Hammond 1411U (254 x 152 x 89 mm): listed in design/assembly.md:6 without conflicting part dimensions - FITS
+
+PASS 4
+
+1.
+1.
+
+Setpoint readout 185 F: DEFAULT_SETPOINT_F = 185.0f (shrink_tunnel.ino:296) and lcd.print(185) (shrink_tunnel.ino:413) - PRESENT
+
+2.
+2.
+
+Heat beverage caps: digitalWrite(PIN_HEATER_SSR, ...) (shrink_tunnel.ino:654, 661) - PRESENT
+
+3.
+3.
+
+Run blower fan: analogWrite(PIN_FAN_PWM, ...) (shrink_tunnel.ino:636-642) - PRESENT
+
+4.
+4.
+
+Cycle timer: g_cycle_rem_ms countdown (shrink_tunnel.ino:547-560) - PRESENT
+
+5.
+5.
+
+Door ajar pause and log to SD card: g_cycle_state = CYCLE_PAUSED_DOOR; logSdEvent("DOOR_AJAR") (shrink_tunnel.ino:471-476) - PRESENT
+
+Polish
+
+1.
+1.
+
+In design/firmware/shrink_tunnel/shrink_tunnel.ino:543, g_fan_rpm multiplies pulses by 600/2 instead of 300 for a 100 ms sample window, and line 544 discards it with (void)g_fan_rpm.
+
+2.
+2.
+
+In design/assembly.md:29 and design/machine.json:152-158, the door switch is an SPDT rated 15 A 250 VAC wired on the low-voltage 5 V sense side; keep low-voltage wiring physically separated from mains leads.

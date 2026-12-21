@@ -1,0 +1,173 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "actuator",
+        "quote": "compact edge-crease heating block",
+        "what": "Heat an edge-crease heating block",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "power_source",
+        "quote": "runs off 110V mains",
+        "what": "Powered from mains",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "runs off 110V mains",
+        "what": "Mains supply voltage",
+        "value": 110.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "15A wall breaker",
+        "what": "Wall breaker limit",
+        "value": 15.0,
+        "unit": "A"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "max temp 185 C only, no hold needed",
+        "what": "Maximum temperature, with no hold required",
+        "value": 185.0,
+        "unit": "C",
+        "role": "max"
+      },
+      {
+        "kind": "fault",
+        "quote": "should kill the heater when it runs away past safe limits",
+        "what": "If the heater runs away past safe limits, shut it off",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "has a small display",
+        "what": "Small display",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "budget",
+        "quote": "budget NTD 5400",
+        "what": "Spending budget",
+        "value": 5400.0,
+        "unit": "NTD"
+      }
+    ],
+    "dropped": [],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "runs off 110V mains"
+      },
+      "supply_v": {
+        "value": 110.0,
+        "quote": "runs off 110V mains"
+      },
+      "wall_limit_a": {
+        "value": 15.0,
+        "quote": "15A wall breaker"
+      },
+      "budget_ntd": {
+        "value": 5400.0,
+        "quote": "budget NTD 5400"
+      },
+      "wall_limit_w": {
+        "value": 1650.0,
+        "quote": "15A wall breaker"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 5400.0,
+        "quote": "budget NTD 5400",
+        "adopted": true
+      },
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 110.0,
+        "model": 110.0,
+        "quote": "runs off 110V mains"
+      },
+      {
+        "field": "max_load_w",
+        "status": "agree",
+        "pattern": 1650.0,
+        "model": 1650.0,
+        "quote": "15A wall breaker"
+      }
+    ],
+    "settled": [
+      "mains_v",
+      "max_load_w"
+    ],
+    "open": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 5400.0,
+        "quote": "budget NTD 5400",
+        "adopted": true
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "max temp 185 C only, no hold needed",
+          "what": "Maximum temperature, with no hold required",
+          "value": 185.0,
+          "unit": "C",
+          "role": "max"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "compact edge-crease heating block",
+          "what": "Heat an edge-crease heating block",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "has a small display",
+          "what": "Small display",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [],
+      "fault": [
+        {
+          "kind": "fault",
+          "quote": "should kill the heater when it runs away past safe limits",
+          "what": "If the heater runs away past safe limits, shut it off",
+          "value": null,
+          "unit": null
+        }
+      ]
+    },
+    "dropped": [],
+    "unreadable": []
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "actuator",
+        "quote": "under-jar warmer for kombucha",
+        "what": "Heat the kombucha jar from underneath",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "power_source",
+        "quote": "110V wall outlet",
+        "what": "Powered from a wall outlet",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "110V wall outlet",
+        "what": "Wall supply voltage",
+        "value": 110.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "15A breaker",
+        "what": "Breaker limit at the outlet",
+        "value": 15.0,
+        "unit": "A"
+      },
+      {
+        "kind": "ambient",
+        "quote": "ambient is about 22 C",
+        "what": "Room temperature is about 22 C",
+        "value": 22.0,
+        "unit": "C"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "must not drop under 24 C overnight",
+        "what": "Minimum temperature to hold overnight",
+        "value": 24.0,
+        "unit": "C",
+        "role": "min"
+      },
+      {
+        "kind": "actuator",
+        "quote": "a small fan",
+        "what": "Run a small fan",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "budget",
+        "quote": "budget NTD 3900",
+        "what": "Spending budget",
+        "value": 3900.0,
+        "unit": "NTD"
+      }
+    ],
+    "dropped": [
+      {
+        "row": {
+          "kind": "schedule",
+          "quote": "turn on at 6 am for a quick check",
+          "what": "Turns on at 6 am for a quick check",
+          "value": [
+            "06:00"
+          ],
+          "unit": null,
+          "role": null
+        },
+        "why": "a schedule time is not in the quoted words as HH:MM"
+      }
+    ],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "110V wall outlet"
+      },
+      "supply_v": {
+        "value": 110.0,
+        "quote": "110V wall outlet"
+      },
+      "wall_limit_a": {
+        "value": 15.0,
+        "quote": "15A breaker"
+      },
+      "ambient_c": {
+        "value": 22.0,
+        "quote": "ambient is about 22 C"
+      },
+      "budget_ntd": {
+        "value": 3900.0,
+        "quote": "budget NTD 3900"
+      },
+      "wall_limit_w": {
+        "value": 1650.0,
+        "quote": "15A breaker"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 3900.0,
+        "quote": "budget NTD 3900",
+        "adopted": true
+      },
+      {
+        "field": "ambient_c",
+        "status": "agree",
+        "pattern": 22.0,
+        "model": 22.0,
+        "quote": "ambient is about 22 C"
+      },
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 110.0,
+        "model": 110.0,
+        "quote": "110V wall outlet"
+      },
+      {
+        "field": "max_load_w",
+        "status": "agree",
+        "pattern": 1650.0,
+        "model": 1650.0,
+        "quote": "15A breaker"
+      }
+    ],
+    "settled": [
+      "ambient_c",
+      "mains_v",
+      "max_load_w"
+    ],
+    "open": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 3900.0,
+        "quote": "budget NTD 3900",
+        "adopted": true
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "must not drop under 24 C overnight",
+          "what": "Minimum temperature to hold overnight",
+          "value": 24.0,
+          "unit": "C",
+          "role": "min"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "under-jar warmer for kombucha",
+          "what": "Heat the kombucha jar from underneath",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "a small fan",
+          "what": "Run a small fan",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [],
+      "fault": []
+    },
+    "dropped": [
+      {
+        "row": {
+          "kind": "schedule",
+          "quote": "turn on at 6 am for a quick check",
+          "what": "Turns on at 6 am for a quick check",
+          "value": [
+            "06:00"
+          ],
+          "unit": null,
+          "role": null
+        },
+        "why": "a schedule time is not in the quoted words as HH:MM"
+      }
+    ],
+    "unreadable": []
+  }
+}

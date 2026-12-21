@@ -1,0 +1,43 @@
+* Epoxy Cup Heated Base Plate - 5V Logic & Control Power Path (75W Rated Simulation Deck)
+* 24V DC Bus (Mean Well LRS-150-24) -> Synchronous Buck Regulator -> 5.0V Rail @ 75W Test Load
+
+.title 5V Synchronous Buck Power Path (24V to 5V, 75W Load)
+
+* 24V DC Input Bus with source impedance and input bulk capacitor
+V_bus vin_raw 0 DC 24.0
+R_bus vin_raw vin_bus 0.02
+C_in vin_bus c_in_esr 470u
+R_in_esr c_in_esr 0 0.02
+
+* 200 kHz Triangle/Sawtooth Carrier (0V to 1V)
+V_tri tri 0 PULSE(0 1 0 4.95u 40n 10n 5u)
+
+* Closed-loop PWM duty control targeting 5.04V nominal (gain=0.5 for ~42 deg phase margin)
+B_ctrl ctrl 0 V = min(0.90, max(0.02, 0.213 + 0.5 * (5.05 - v(vout))))
+
+* Complementary gate drives with ~100ns deadtime
+B_ghs gate_hs 0 V = 0.5 * (1.0 + tanh(200.0 * (v(ctrl) - v(tri))))
+B_gls gate_ls 0 V = 0.5 * (1.0 + tanh(200.0 * (v(tri) - v(ctrl) - 0.02)))
+
+* Synchronous Buck MOSFET Switches (RDS_on = 5 mOhm)
+.model M_SW SW(Vt=0.5 Vh=0.05 Ron=5m Roff=100k)
+S_hs vin_bus sw_node gate_hs 0 M_SW
+S_ls 0 sw_node gate_ls 0 M_SW
+D_body 0 sw_node D_SCHOTTKY
+.model D_SCHOTTKY D(IS=1e-5 RS=0.02 BV=40)
+
+* Output LC Filter (10 uH, 3 mOhm DCR, 1000 uF capacitor with 15 mOhm ESR for loop stability)
+L_buck sw_node l_out 10u ic=15.0
+R_dcr l_out vout 3m
+C_out vout c_out_esr 1000u ic=5.0
+R_out_esr c_out_esr 0 15m
+
+* 75W Continuous Test Load (5.0V / 15.0A = 0.3333 Ohm) + small dynamic step
+R_load vout 0 0.3333
+
+.tran 50n 3m 0 50n uic
+.measure tran vout_min MIN v(vout) FROM=0.5m TO=3.0m
+.measure tran vout_max MAX v(vout) FROM=0.5m TO=3.0m
+.measure tran vout_avg AVG v(vout) FROM=0.5m TO=3.0m
+
+.end

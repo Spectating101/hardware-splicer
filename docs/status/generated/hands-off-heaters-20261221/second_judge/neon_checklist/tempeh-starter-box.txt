@@ -1,0 +1,113 @@
+Blocking: 0
+
+Polish
+
+1.
+1.
+
+design/machine.json:183 declares sketch "firmware/tempeh_controller/tempeh_controller.ino" while the file is presented as design/firmware/tempeh_controller/tempeh_controller.ino.
+
+2.
+2.
+
+design/machine.json:5 leaves "salvage_rejected_because": "" even though salvaged line SRV-FAN-12V-PWM is present.
+
+PASS 1
+
+-
+
+Lid reed switch (59170-1-S-00-D, D2): (a) closed with magnet / open without magnet; (b) NO to GND, INPUT_PULLUP; (c) LOW closed / HIGH open; (d) lid_open = (raw_lid == HIGH); (tempeh_controller.ino:356) -> MATCH
+
+-
+
+Reset/Mode button (B3F-4055, D3): (a) open at rest / closed when pressed; (b) NO to GND, INPUT_PULLUP; (c) HIGH at rest / LOW pressed; (d) bool now_pressed = (raw_btn == LOW); (tempeh_controller.ino:363) -> MATCH
+
+-
+
+RTC alarm interrupt (DS3231MZ+TRL INT#/SQW, D6): (a) high at rest / asserted low on alarm; (b) open-drain active-low, INPUT_PULLUP; (c) HIGH at rest / LOW asserted; (d) if ((stat & 0x01) || (digitalRead(PIN_RTC_INT) == LOW)) (tempeh_controller.ino:238) -> MATCH
+
+PASS 2
+
+-
+
+Mains breaker max power (machine.json:145-148): 220.0 V * 16 A = 3520.0 W vs 3520 W -> AGREES
+
+-
+
+Sustained power budget (machine.json:146-148): 7.5 + 22 + 5.5 = 35.0 W vs 35.0 W -> AGREES
+
+-
+
+Peak power budget (machine.json:147-148): 100 + 48 + ~17 = 165 W vs 165.0 W -> AGREES
+
+-
+
+Electronics thermal rise (machine.json:150-154): 30.0 + 4.0 * 8.5 = 64.0 C vs 64.0 C -> AGREES
+
+-
+
+Heated mass heat capacity (machine.json:194-196): 450 + 1350 = 1800 J/K vs 1800.0 J/K -> AGREES
+
+-
+
+Heated mass loss rate (machine.json:195-196): 0.53 + 0.97 = 1.5 W/K vs 1.5 W/K -> AGREES
+
+-
+
+Enclosure closed height (machine.json:157-171): 200 + 2 + 44 = 246 mm vs 246.0 mm -> AGREES
+
+-
+
+Fan PWM frequency (tempeh_controller.ino:403-407): 16000000 / (2 * 320) = 25000 Hz vs 25.0 kHz -> AGREES
+
+-
+
+Initial fan duty (tempeh_controller.ino:424): 160 / 255 = 62.7% vs ~63% -> AGREES
+
+PASS 3
+
+-
+
+Heater on spreader (machine.json:93,108; assembly.md:8-9): 150x200 mm pad on 200x250 mm plate -> FITS
+
+-
+
+Spreader & heater in base cavity (assembly.md:5,8-9): 200x250 mm plate in 310x210x150 mm cavity -> FITS
+
+-
+
+Finger guard on fan (assembly.md:12-13; machine.json:103): 120 mm guard on 120 mm class fan -> FITS
+
+-
+
+Clamshell enclosure profile (machine.json:157-171): lower [0,0]-[260,200], gap 200..202, upper [0,202]-[260,246] -> FITS
+
+-
+
+Hinge FPC routing (machine.json:173-181): 50.0 mm length, 3.0 mm min bend radius, 14.0 mm slot, 8.0 mm gap -> FITS
+
+PASS 4
+
+-
+
+Hold >= 31.0 C during incubation (target 35.0 C): digitalWrite(PIN_HEATER, heater_state ? HIGH : LOW); (tempeh_controller.ino:527)
+
+-
+
+Circulation fan control: setFanDuty(190); / setFanDuty(140); (tempeh_controller.ino:533-537)
+
+-
+
+Digital display readout: updateOLED(now_ms, temp_c, probe_ok); (tempeh_controller.ino:546)
+
+-
+
+Detect lid left open: lid_open = (raw_lid == HIGH); (tempeh_controller.ino:356)
+
+-
+
+Flash red status light when lid open: if (lid_open || latched_fault != FAULT_NONE) { ... digitalWrite(PIN_STATUS_RED, blink ? HIGH : LOW); } (tempeh_controller.ino:540-544)
+
+-
+
+Daily 06:00 AM start: incubation_active = true; (tempeh_controller.ino:239)

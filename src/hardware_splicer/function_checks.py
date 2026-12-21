@@ -68,9 +68,17 @@ def hold_tolerance_c(target_c: float) -> float:
     return max(2.0, 0.03 * abs(target_c))
 
 
+NO_HEAT_NEEDED = ("in a {:g} C room the machine is already within tolerance with its heater off, so the runs cannot show that "
+                  "it heats; ask the client how cold the room gets")
+
 # A start "at 6 am": a model reader left out 3 of 10 of these on unseen requests, so the words are also looked for.
 _CLOCK = re.compile(r"\b(?:(?:turn|switch|power|come|start)\w*\s+)?(?:on\s+|up\s+|off\s+)?(?:at|by|from|until|till)\s+"
                     r"\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)(?:\s+(?:daily|every\s+\w+|each\s+\w+))?", re.I)
+
+
+def _unheated_stays_in(target_c: float, ambient_c: float) -> bool:
+    """True when a mass with no heat at all never leaves the tolerance, so a hold run cannot tell a dead heater."""
+    return target_c - ambient_c <= hold_tolerance_c(target_c)
 
 
 def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | None = None,
@@ -132,6 +140,9 @@ def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | N
             cannot.append(f"the request asks to {word} {ask['value']:g} C (\"{ask['quote']}\") in a room it gives as "
                           f"{ambient['value']:g} C (\"{ambient['quote']}\"); a heater cannot do that. Ask the client "
                           "which figure is meant, or whether the machine must also cool")
+    top = target or limit  # the hottest the client lets it hold
+    if room and top and not cannot and _unheated_stays_in(top["value"], ambient["value"]):
+        not_checked.append({"kind": "setpoint", "quote": top["quote"], "why": NO_HEAT_NEEDED.format(ambient["value"])})
     return {"schema": SCHEMA, "class": "heated_mass", "target": target, "limit": limit, "floor": floor,
             "ambient_c": ambient, "cannot": cannot,
             "wall_max_w": float(wall["value"]) if wall.get("value") is not None else None,
@@ -333,8 +344,10 @@ def _heat_s(hw: dict[str, Any], mass: float, loss: float) -> float:
     return hw["cap"] * mass * rise / (hw["watts"] - hw["ua"] * loss * rise / 2.0)  # mean loss on the way up
 
 
-def _sag_s(hw: dict[str, Any], mass: float, loss: float) -> float:
-    """How long the mass, with no heat at all, takes to cool from the hold to below its tolerance."""
+def _sag_s(hw: dict[str, Any], mass: float, loss: float) -> float | None:
+    """How long the mass, with no heat at all, takes to cool from the hold to below its tolerance; None when it never does."""
+    if _unheated_stays_in(hw["target"], hw["ambient"]):
+        return None
     tau = hw["cap"] * mass / (hw["ua"] * loss)
     return -tau * math.log(1.0 - hold_tolerance_c(hw["target"]) / (hw["target"] - hw["ambient"]))
 
@@ -359,9 +372,10 @@ def runs(spec: dict[str, Any], hw: dict[str, Any]) -> tuple[list[dict[str, Any]]
                     "seconds": reach_by + 30.0, "reach_by": reach_by, "time_scale": time_scale})
     for label, mass, loss in HOT_SWEEP:
         # Long enough that a firmware which has quietly given up, even 25 s in, shows as a mass gone cold.
+        sag = _sag_s(hw, mass, loss)
         out.append({"name": "starts_hot_nothing_wrong", "label": label, "mass": mass, "loss": loss,
                     "start_c": hw["target"], "reach_by": 0.0, "time_scale": 1.0,
-                    "seconds": min(MAX_AFTER_FAULT_S, max(FAULT_AT_S + AFTER_FAULT_S, 25.0 + 1.5 * _sag_s(hw, mass, loss)))})
+                    "seconds": min(MAX_AFTER_FAULT_S, max(FAULT_AT_S + AFTER_FAULT_S, 25.0 + 1.5 * (sag or 0.0)))})
     faults = [(f, asked.get("probe") or {}) for f in PROBE_FAULTS]
     if _overtemp(spec):
         faults.append(("heater_stuck_on", asked["overtemp"]))
@@ -461,6 +475,10 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
     if not isinstance(hw["sketch"], str) or not sketch.exists() or not sketch.resolve().is_relative_to(design_dir.resolve()):
         return [f"controller.sketch: {hw['sketch']!r} is not a file inside the design"], {**report, "ran": False}
     todo, time_scale = runs(spec, hw)
+    why = NO_HEAT_NEEDED.format(hw["ambient"])
+    if _unheated_stays_in(hw["target"], hw["ambient"]) and all(n["why"] != why for n in report["not_checked"]):
+        report["not_checked"] = [*report["not_checked"],  # the designer chose a hold this close to the room
+                                 {"kind": "setpoint", "quote": f"hold {hw['target']:g} C", "why": why}]
     report.update({"ran": True, "heat_up_thermal_time_compressed": time_scale,
                    "hold_tolerance_c": hold_tolerance_c(hw["target"]), "ambient_c": spec["ambient_c"],
                    "runs": len(todo), "scenarios": {}})

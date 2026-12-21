@@ -1,0 +1,196 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "actuator",
+        "quote": "foot-warming plate",
+        "what": "plate that heats to warm feet",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "power_source",
+        "quote": "220V mains",
+        "what": "powered from mains",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "220V mains",
+        "what": "mains supply voltage",
+        "value": 220.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "16A breaker",
+        "what": "breaker limit at the supply",
+        "value": 16.0,
+        "unit": "A"
+      },
+      {
+        "kind": "ambient",
+        "quote": "ambient around 28 C",
+        "what": "temperature of the workplace",
+        "value": 28.0,
+        "unit": "C"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "must not drop under 40 C during morning prep",
+        "what": "minimum temperature during morning prep",
+        "value": 40.0,
+        "unit": "C",
+        "role": "min"
+      },
+      {
+        "kind": "schedule",
+        "quote": "start at 7:30 am",
+        "what": "daily start time",
+        "value": [
+          "07:30"
+        ],
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "includes a display",
+        "what": "display the machine must light",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "budget",
+        "quote": "budget NTD 7500",
+        "what": "spending budget",
+        "value": 7500.0,
+        "unit": "NTD"
+      }
+    ],
+    "dropped": [],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "220V mains"
+      },
+      "supply_v": {
+        "value": 220.0,
+        "quote": "220V mains"
+      },
+      "wall_limit_a": {
+        "value": 16.0,
+        "quote": "16A breaker"
+      },
+      "ambient_c": {
+        "value": 28.0,
+        "quote": "ambient around 28 C"
+      },
+      "budget_ntd": {
+        "value": 7500.0,
+        "quote": "budget NTD 7500"
+      },
+      "wall_limit_w": {
+        "value": 3520.0,
+        "quote": "16A breaker"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 7500.0,
+        "quote": "budget NTD 7500",
+        "adopted": true
+      },
+      {
+        "field": "ambient_c",
+        "status": "agree",
+        "pattern": 28.0,
+        "model": 28.0,
+        "quote": "ambient around 28 C"
+      },
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 220.0,
+        "model": 220.0,
+        "quote": "220V mains"
+      },
+      {
+        "field": "max_load_w",
+        "status": "agree",
+        "pattern": 3520.0,
+        "model": 3520.0,
+        "quote": "16A breaker"
+      }
+    ],
+    "settled": [
+      "ambient_c",
+      "mains_v",
+      "max_load_w"
+    ],
+    "open": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 7500.0,
+        "quote": "budget NTD 7500",
+        "adopted": true
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [
+        {
+          "kind": "schedule",
+          "quote": "start at 7:30 am",
+          "what": "daily start time",
+          "value": [
+            "07:30"
+          ],
+          "unit": null
+        }
+      ],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "must not drop under 40 C during morning prep",
+          "what": "minimum temperature during morning prep",
+          "value": 40.0,
+          "unit": "C",
+          "role": "min"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "foot-warming plate",
+          "what": "plate that heats to warm feet",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "includes a display",
+          "what": "display the machine must light",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [],
+      "fault": []
+    },
+    "dropped": [],
+    "unreadable": []
+  }
+}

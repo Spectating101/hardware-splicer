@@ -1,0 +1,5 @@
+You are the second judge. Each folder here holds one machine designed by another model from the client's request in CLIENT_REQUEST.txt, with no person involved. Each passed a simulated check (its firmware run in a chip simulator against a heat model: heat and hold, hot start, probe at 0 V, probe at full scale, probe fallen off, and a stuck heater switch where the client asked about overheating).
+
+Find what those checks would MISS. Real defects only: something that would make the built machine unsafe, fail to do what the client's words ask, or not be buildable as declared (parts that do not fit each other, a part number that does not match its description or link, arithmetic that is wrong, a behaviour the client asked for that the firmware does not implement). Read every file in design/ whole before judging. Before claiming something is missing, search for it.
+
+For each design write: a verdict line (sound / not sound), then each defect with the file and line, why it fails in the real world, and your confidence (high / medium / low). Do not list style points. Do not edit any file. Plain text.

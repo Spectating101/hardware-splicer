@@ -1,0 +1,184 @@
+{
+ "judge": "Gemini Neon (web, high thinking), whole design files, 21 Dec 2026",
+ "checked_by": "each finding compared against the design files by hand",
+ "designs": {
+  "essential-oil-still-mantle": {
+   "judge_verdict": "mostly sound for a benchtop prototype, one fit defect",
+   "findings": [
+    {
+     "claim": "the 150 x 300 mm heating pad cannot wrap the 115 mm ID x 75 mm deep cup: circumference about 374 mm, so a 74 mm gap, and the pad is twice the cup's depth",
+     "judge_confidence": "high",
+     "checked": "confirmed",
+     "evidence": "assembly.md lines 5 and 10; 3.1416 x 119 mm = 374 mm"
+    },
+    {
+     "claim": "the thermal fuse is listed as BF142 but its source link is for SDF-DF141S",
+     "judge_confidence": "medium",
+     "checked": "confirmed",
+     "evidence": "machine.json lines 312 and 318"
+    },
+    {
+     "claim": "the dial's RC filter ignores the panel meter's own resistance",
+     "judge_confidence": "low",
+     "checked": "not checked"
+    }
+   ]
+  },
+  "laminating-roller-bed": {
+   "judge_verdict": "generally sound, no defect that makes it unsafe or unbuildable",
+   "findings": [
+    {
+     "claim": "no rollers are specified, only a static platen",
+     "judge_confidence": "low",
+     "checked": "true of the design; the client asked for a 'warm platen'"
+    },
+    {
+     "claim": "300 V 18 AWG wire on 230 V mains leaves little margin",
+     "judge_confidence": "low",
+     "checked": "not checked"
+    },
+    {
+     "claim": "the salvaged 4 A fan's tach is not read, so a stall goes unseen",
+     "judge_confidence": "low",
+     "checked": "not checked"
+    }
+   ]
+  },
+  "shrink-sleeve-tunnel": {
+   "judge_verdict": "not fully sound, on the strength of the first finding",
+   "findings": [
+    {
+     "claim": "after the first boot the SD log is never written, because mounting a card that already has EVENTS.CSV returns without setting g_sd_ready",
+     "judge_confidence": "high",
+     "checked": "false",
+     "evidence": "shrink_tunnel.ino line 731 is g_sd_ready = sdMountFat32(), and that path returns true"
+    },
+    {
+     "claim": "a 4.0 to 4.3 A salvaged blower on a 5 A fuse may blow it on start-up",
+     "judge_confidence": "medium",
+     "checked": "not checked; plausible, HS has no inrush check"
+    },
+    {
+     "claim": "faults only switch the SSR, one pole",
+     "judge_confidence": "low",
+     "checked": "true of the design; a 135 C manual-reset cut-out is in series"
+    }
+   ]
+  }
+ },
+ "summary": {
+  "designs_judged": 3,
+  "designs_with_a_confirmed_defect": 1,
+  "confirmed_defects": 2,
+  "high_confidence_claims": 2,
+  "high_confidence_claims_false": 1,
+  "what_this_means": "All three designs Codex read have confirmed defects outside what HS simulates. A pass from HS covers the heat control and its fault reactions, not part selection, fit, other interlocks or the designer's own arithmetic."
+ },
+ "codex": {
+  "judge": "Codex (gpt-6.3-astra, read-only, whole design folders), 21 Dec 2026; full text in codex_verdict.txt",
+  "verdicts": {
+   "essential-oil-still-mantle": "not sound, 9 claims",
+   "shrink-sleeve-tunnel": "not sound, 14 claims",
+   "soap-base-melter": "not sound, 11 claims"
+  },
+  "claims": 34,
+  "checked_by_hand": [
+   {
+    "design": "shrink-sleeve-tunnel",
+    "claim": "the door interlock works backwards",
+    "checked": "confirmed from the files",
+    "evidence": "assembly.md line 12 mounts the switch so its lever is pressed when the door is shut; line 35 wires COM to D4 and NC to ground and says closed = LOW. A pressed lever opens NC, so D4 is HIGH with the door shut, and the firmware (line 748) reads HIGH as ajar. As written the tunnel refuses to heat with the door shut and heats with it open."
+   },
+   {
+    "design": "shrink-sleeve-tunnel",
+    "claim": "the power supply's own heat is understated, and corrected it passes the design's own limit",
+    "checked": "confirmed by arithmetic",
+    "evidence": "machine.json: 4.3 A at 12 V and 85% efficiency is 9.1 W lost, not the 4.0 W used; 35 + (3.0 + 9.1 + 1.5) x 3.2 = 78.5 C against a 75 C threshold"
+   },
+   {
+    "design": "essential-oil-still-mantle",
+    "claim": "the heater does not fit the cup",
+    "checked": "confirmed (also found by Neon)"
+   },
+   {
+    "design": "essential-oil-still-mantle",
+    "claim": "the thermal fuse's link is for a different part",
+    "checked": "confirmed (also found by Neon)"
+   },
+   {
+    "design": "essential-oil-still-mantle",
+    "claim": "the probe is listed as B=3950 under part number 103AT-2, which is a 3435 K thermistor",
+    "checked": "the mismatch between description and part number is in machine.json lines 41 to 43; the 3435 K figure is from memory of the part, not looked up"
+   },
+   {
+    "design": "soap-base-melter",
+    "claim": "a 150 mm x 3 mm aluminium disk is about 143 g, not the 200 g in the heat model",
+    "checked": "confirmed by arithmetic (53 cm3 x 2.7 g/cm3)"
+   }
+  ],
+  "not_checked": "the other 28 claims, most of which rest on part datasheets",
+  "note": "Codex's first attempt stopped on a usage limit; this is its second."
+ },
+ "neon_as_the_loops_judge": {
+  "what": "the judge step built into the loop (machine_agent_loop.browser_judge, Gemini Neon in the owner's browser, whole files), tried on the shrink-sleeve tunnel, 21 Dec 2026",
+  "known_confirmed_defects_in_this_design": [
+   "door interlock wired backwards",
+   "power supply heat understated, 78.5 C against a 75 C limit"
+  ],
+  "open_question": {
+   "blocking": 1,
+   "result": "its one blocking claim is the SD-log claim already shown false; neither confirmed defect found",
+   "file": "neon_browser_judge_shrink_open_question.txt"
+  },
+  "checklist_question": {
+   "blocking": 0,
+   "result": "the false claim is gone; it walked the door switch step by step and still called it a match, reading 'lever depressed' as 'contact closed'; the power figure not recomputed",
+   "file": "neon_browser_judge_shrink_checklist.txt"
+  },
+  "reading": "On this design Neon found 0 of 2 confirmed defects in three attempts. The step works mechanically; with this judge on this design it would have changed nothing."
+ },
+ "neon_checklist_on_all_nine": {
+  "what": "Gemini Neon through the browser, whole files, the four-pass checklist question in neon_checklist/run_judge.py, on all nine passing designs of the first ten, 21 Dec 2026. Each blocking claim checked against the files by hand.",
+  "blocking_claims": [
+   {
+    "design": "essential-oil-still-mantle",
+    "claim": "the 150 mm wide heating pad overhangs the 75 mm deep cup",
+    "checked": "confirmed"
+   },
+   {
+    "design": "dough-proofer-tray",
+    "claim": "the float switch contradicts the firmware",
+    "checked": "false",
+    "evidence": "open when submerged, closed when low, wired 5 V to the pin with a pull-down: HIGH means low water, and the firmware reads HIGH as low water (dough_proofer.ino line 237). Neon's own four lines agree with each other. Only the code comment is muddled."
+   },
+   {
+    "design": "laminating-roller-bed",
+    "claim": "the parts do not fit the enclosure",
+    "checked": "unsupported",
+    "evidence": "it says so against 'unstated enclosure dimensions'"
+   }
+  ],
+  "designs_with_no_blocking_claim": [
+   "soap-base-melter",
+   "agar-media-warmer",
+   "epoxy-td-tray",
+   "tempeh-starter-box",
+   "rosin-press-platen",
+   "shrink-sleeve-tunnel"
+  ],
+  "against_defects_already_confirmed": {
+   "shrink-sleeve-tunnel": "0 of 2",
+   "essential-oil-still-mantle": "1 of 3 (the pad; not the fuse link or the probe's part number)",
+   "soap-base-melter": "0 of 1 (it added up the design's stated masses and did not work the plate's mass from its size)"
+  },
+  "totals": {
+   "designs": 9,
+   "blocking_claims": 3,
+   "confirmed": 1,
+   "false": 1,
+   "unsupported": 1,
+   "known_confirmed_defects_found": "1 of 6"
+  },
+  "reading": "As the loop's judge Neon is right about one blocking claim in three and finds one known defect in six. It is not a check to rely on. The step stays off unless asked for."
+ }
+}

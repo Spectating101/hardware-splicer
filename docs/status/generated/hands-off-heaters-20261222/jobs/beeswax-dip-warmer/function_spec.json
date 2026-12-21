@@ -1,0 +1,44 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 78.0,
+    "quote": "keep it at 78 C"
+  },
+  "limit": {
+    "value": 92.0,
+    "quote": "never go past 92 C"
+  },
+  "floor": null,
+  "ambient_c": {
+    "value": 24.0,
+    "source": "request",
+    "quote": "shop was 24 C yesterday"
+  },
+  "cannot": [],
+  "wall_max_w": 1650.0,
+  "faults": [
+    {
+      "quote": "if it overheats just cut power completely",
+      "trigger": "overtemp",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "beeswax dip warmer"
+    },
+    {
+      "kind": "actuator",
+      "quote": "needs a small stirrer"
+    },
+    {
+      "kind": "actuator",
+      "quote": "a digital display"
+    }
+  ]
+}

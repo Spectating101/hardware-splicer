@@ -1,0 +1,269 @@
+{
+  "name": "tallow-rendering-pot",
+  "mains_v": 110,
+  "breaker_a": 15,
+  "salvage_rejected_because": "Catalogued donors do not meet food-contact, deterministic wattage, or 100 C water-jacket requirements safely or economically: broken electric kettles/dispensers have unknown wattage (600-1500 W), variable thermal cutoffs down to 95 C (which trips below our 100 C setpoint), and scale-fouled seals; dehumidifier float switches (dehumidifier-used) are room-temperature plastic tank switches not rated for 100 C immersion or threaded sealing and carry refrigerant/mains-capacitor hazards; washing-machine pressure switches (washing-machine-top-load) require an air trap on an open wash tub and hauling a full washer for one NT$220 part; robot-vacuum mop pumps are non-food-grade low-flow plastic pumps unsuitable for 100 C water/tallow; RC toy motors lack torque and gearbox durability for viscous tallow stirring; and a 750 W 12 V server PSU requires edge-connector adaptation, branch fusing, and cooling fan maintenance in a greasy farm environment while costing more overall than an enclosed 60 W 12 V industrial PSU.",
+  "power_budget": {
+    "mains_v": 110,
+    "sustained_load_w": 1065.0,
+    "peak_load_w": 1100.0,
+    "notes": "1000 W 110 V water-jacket heater (9.09 A) + 12 V 60 W PSU supplying 36 W stirrer gearmotor, 2.4 W LED warning lamp, and 1.5 W Arduino Uno + SSR input (~48 W AC input at 83% PSU efficiency) + ~17 W control/wire losses."
+  },
+  "thermal": {
+    "ambient_c": 27.0,
+    "sustained_power_w": 12.5,
+    "effective_r_th_ja_k_per_w": 2.8,
+    "notes": "SSR-25DA (~1.1 V drop x 9.09 A = 10.0 W) is mounted with its extruded aluminum heatsink (R_th_ja = 2.8 K/W) protruding externally through a silicone-gasketed rear enclosure cutout into 27 C room air, while LRS-60-12 / Arduino / MOSFETs dissipate ~2.5 W internally; bounding conservative 12.5 W total at R_th_ja = 2.8 K/W yields 27 + 12.5 * 2.8 = 62.0 C < 85 C."
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/tallow_controller/tallow_controller.ino",
+    "pins": {
+      "heater": 9,
+      "temp_probe": "A0",
+      "water_low": 2,
+      "reset_btn": 3,
+      "stirrer": 5,
+      "warning_lamp": 6
+    }
+  },
+  "function": {
+    "working_temp_c": 100.0,
+    "heated_mass": {
+      "heat_capacity_j_per_k": 18000.0,
+      "loss_w_per_k": 2.2,
+      "basis": "3.5 kg tallow (2100 J/kgK = 7350 J/K) + 2.2 kg water jacket (4184 J/kgK = 9205 J/K) + 2.9 kg SS304 inner/outer pot (500 J/kgK = 1450 J/K) = 18005 J/K (~18000 J/K); 0.42 m^2 insulated outer jacket + lid at U = 5.2 W/m^2K = 2.18 W/K (~2.2 W/K)."
+    },
+    "heater": {
+      "watts": 1000.0,
+      "switch": "ssr",
+      "part_number": "KJH-110V-1000W-SS"
+    },
+    "temp_probe": {
+      "type": "NTC 10k B3950 stainless probe with 1.5 kOhm 1% pull-up to 5.00 V",
+      "lag_s": 5.0,
+      "points": [
+        [0.0, 4.786],
+        [15.0, 4.544],
+        [27.0, 4.296],
+        [40.0, 3.854],
+        [60.0, 3.119],
+        [80.0, 2.309],
+        [95.0, 1.747],
+        [100.0, 1.587],
+        [105.0, 1.440],
+        [120.0, 1.073],
+        [140.0, 0.715]
+      ]
+    }
+  },
+  "bom": [
+    {
+      "item": "Double-boiler SS304 tallow rendering pot assembly (8 L inner, water-jacket outer, lid)",
+      "maker": "Yuan-Mei / Local Stainless Kitchenware",
+      "part_number": "YM-WJ-10L-304",
+      "qty": 1,
+      "unit_price_ntd": 2200,
+      "origin": "new",
+      "source": "https://www.ruten.com.tw/find/?q=SS304+%E9%9B%99%E5%B1%A4%E9%8D%8B+10L",
+      "mass_g": 2900
+    },
+    {
+      "item": "110 V AC 1000 W stainless screw-in immersion water-jacket heating element (1\" BSP)",
+      "maker": "Kang-Jia Heating",
+      "part_number": "KJH-110V-1000W-SS",
+      "qty": 1,
+      "unit_price_ntd": 480,
+      "origin": "new",
+      "source": "https://www.ruten.com.tw/find/?q=110V+1000W+%E4%B8%8D%E9%8F%BD%E9%8B%BC+%E5%8A%A0%E7%86%B1%E7%AE%A1",
+      "mass_g": 320,
+      "why_not_salvaged": "Retired electric kettles/dispensers have unknown wattage (600-1500 W), worn gaskets, and brazed bases unsuitable for a sealed 110 V 1000 W screw-in water-jacket port."
+    },
+    {
+      "item": "KSD301 manual-reset 125 C 15 A dry-boil safety thermal cutoff switch",
+      "maker": "Senju / KSD",
+      "part_number": "KSD301-M-125C-15A",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "origin": "new",
+      "source": "https://www.icshop.com.tw/search.php?search=KSD301+125C",
+      "mass_g": 25,
+      "why_not_salvaged": "Kettle thermal cutoffs span 95-185 C with unknown history; a 95 C cutoff trips below the 100 C working temperature, whereas a new 125 C 15 A manual-reset cutoff gives deterministic dry-boil protection that latches until reset."
+    },
+    {
+      "item": "Solid State Relay 25 A (3-32 VDC input, 24-380 VAC output) with aluminum heatsink",
+      "maker": "Fotek",
+      "part_number": "SSR-25DA-HS",
+      "qty": 1,
+      "unit_price_ntd": 280,
+      "origin": "new",
+      "source": "https://www.icshop.com.tw/search.php?search=SSR-25DA",
+      "mass_g": 260
+    },
+    {
+      "item": "Arduino Uno R3 microcontroller board (ATmega328P)",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_price_ntd": 780,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25
+    },
+    {
+      "item": "NTC 10 kOhm B3950 waterproof stainless steel temperature probe (M8 thread, 1 m lead)",
+      "maker": "Taipei Sensor",
+      "part_number": "NTC10K-3950-SS-1M",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "origin": "new",
+      "source": "https://www.icshop.com.tw/search.php?search=NTC+10K+3950+%E4%B8%8D%E9%8F%BD%E9%8B%BC",
+      "mass_g": 45
+    },
+    {
+      "item": "Stainless steel liquid-level float switch (NO/NC reversible, 120 C rated)",
+      "maker": "An-Shin Sensor",
+      "part_number": "FS-SS304-M10-50",
+      "qty": 1,
+      "unit_price_ntd": 220,
+      "origin": "new",
+      "source": "https://www.ruten.com.tw/find/?q=%E4%B8%8D%E9%8F%BD%E9%8B%BC+%E6%B5%AE%E7%90%83%E9%96%8B%E9%97%9C+M10",
+      "mass_g": 80,
+      "why_not_salvaged": "Household dehumidifier float switches (dehumidifier-used) are room-temperature plastic tank switches not rated for 100 C water-jacket immersion or threaded tank sealing, and entail mains-capacitor/refrigerant hazards plus ~2.5 h salvage/test labour; top-load washing machine switches (washing-machine-top-load) are air-trap pressure switches unsuitable for a sealed 100 C double-boiler jacket and require sourcing/stripping a full washer."
+    },
+    {
+      "item": "12 V DC 30 RPM high-torque worm-gear stirrer motor (36 W, 3.0 A)",
+      "maker": "Chihai Motor",
+      "part_number": "GW4632-370-12V-30RPM",
+      "qty": 1,
+      "unit_price_ntd": 580,
+      "origin": "new",
+      "source": "https://www.ruten.com.tw/find/?q=12V+30RPM+%E8%9D%B8%E8%BC%AA%E6%B8%9B%E9%80%9F%E9%A6%AC%E9%81%94",
+      "mass_g": 420,
+      "why_not_salvaged": "Toy RC car motors (4.8-7.4 V, high RPM plastic gearboxes) lack the torque and continuous-duty durability required to stir rendering tallow."
+    },
+    {
+      "item": "SS304 stirrer shaft (8 mm), coupling, and two-blade paddle",
+      "maker": "Local Machine Shop",
+      "part_number": "SS304-STIR-8MM",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "origin": "new",
+      "source": "https://www.ruten.com.tw/find/?q=%E4%B8%8D%E9%8F%BD%E9%8B%BC+%E6%94%AA%E6%8B%8C%E6%A3%92+8mm",
+      "mass_g": 350
+    },
+    {
+      "item": "12 V DC 5 A (60 W) enclosed switching power supply (110/230 V AC input)",
+      "maker": "Mean Well",
+      "part_number": "LRS-60-12",
+      "qty": 1,
+      "unit_price_ntd": 380,
+      "origin": "new",
+      "source": "https://www.meanwell.com/webapp/product/search.aspx?prod=LRS-60",
+      "mass_g": 230,
+      "why_not_salvaged": "A 750 W enterprise server PSU is oversized for a 40 W DC load, has exposed PCB edge connectors requiring breakout hardware and high-current branch fusing, and relies on an open-frame fan prone to farm grease fouling."
+    },
+    {
+      "item": "5 V 1 A buck converter module (12 V -> 5 V regulated for Arduino Uno)",
+      "maker": "Pololu",
+      "part_number": "D24V10F5",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "origin": "new",
+      "source": "https://www.pololu.com/product/2831",
+      "mass_g": 8,
+      "why_not_salvaged": "Cracked Android phones/power banks provide 5 V USB output only inconsistently without dedicated 12 V->5 V buck regulation from the machine's 12 V rail."
+    },
+    {
+      "item": "22 mm 12 V DC red LED panel warning beacon with buzzer",
+      "maker": "AD16",
+      "part_number": "AD16-22SM-12V-R",
+      "qty": 1,
+      "unit_price_ntd": 85,
+      "origin": "new",
+      "source": "https://www.icshop.com.tw/search.php?search=AD16-22SM+12V",
+      "mass_g": 30
+    },
+    {
+      "item": "Logic-level N-channel MOSFET TO-220AB 55 V 47 A (LCSC C38774, stirrer & lamp switching)",
+      "maker": "Infineon",
+      "part_number": "IRLZ44NPBF",
+      "qty": 2,
+      "unit_usd": 0.8966,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C38774.html",
+      "mass_g": 2
+    },
+    {
+      "item": "Schottky flyback diode 40 V 1 A DO-41 (LCSC C2474, stirrer & beacon inductive suppression)",
+      "maker": "ST / Good-Ark",
+      "part_number": "1N5819",
+      "qty": 2,
+      "unit_usd": 0.0377,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C2474.html",
+      "mass_g": 1
+    },
+    {
+      "item": "1.5 kOhm 1% 0805 precision thermistor pull-up resistor (LCSC C4310)",
+      "maker": "UNI-ROYAL",
+      "part_number": "0805W8F1501T5E",
+      "qty": 2,
+      "unit_usd": 0.0031,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C4310.html",
+      "mass_g": 0.1
+    },
+    {
+      "item": "10 kOhm 1% 0805 pull-up and MOSFET gate pull-down resistors (LCSC C17414)",
+      "maker": "UNI-ROYAL",
+      "part_number": "0805W8F1002T5E",
+      "qty": 6,
+      "unit_usd": 0.0034,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C17414.html",
+      "mass_g": 0.1
+    },
+    {
+      "item": "5x7 cm solderable perfboard, 220 Ohm gate resistors (qty 2), and 2-pin screw terminals",
+      "maker": "ICShop / Yageo",
+      "part_number": "RES-PROTO-220R-KIT",
+      "qty": 1,
+      "unit_price_ntd": 55,
+      "origin": "new",
+      "source": "https://www.icshop.com.tw/search.php?search=%E6%B4%9E%E6%B4%9E%E6%9D%BF+5x7",
+      "mass_g": 20
+    },
+    {
+      "item": "2 A 250 V AC panel glass fuse + holder and 5 A 32 V DC inline blade fuse + holder",
+      "maker": "Littelfuse / Local Panel Supply",
+      "part_number": "FUSE-2A-5A-KIT",
+      "qty": 1,
+      "unit_price_ntd": 80,
+      "origin": "new",
+      "source": "https://www.icshop.com.tw/search.php?search=%E4%BF%9D%E9%9A%AA%E7%B5%B2%E5%BA%A7",
+      "mass_g": 25
+    },
+    {
+      "item": "IP54 steel/ABS control box (250x200x120 mm), 15 A mains breaker, NEMA 5-15P cord, and fault-reset pushbutton",
+      "maker": "Chint / Boxco",
+      "part_number": "ENC-250X200X120-KIT",
+      "qty": 1,
+      "unit_price_ntd": 750,
+      "origin": "new",
+      "source": "https://www.icshop.com.tw/search.php?search=%E9%98%B2%E6%B0%B4%E7%9B%92+250x200",
+      "mass_g": 950
+    },
+    {
+      "item": "25 mm ceramic fiber insulation wrap + outer SS shroud + 14 AWG / 18 AWG high-temp silicone wiring & terminal blocks",
+      "maker": "3M / Local Hardware",
+      "part_number": "INSUL-WIRE-KIT-14AWG",
+      "qty": 1,
+      "unit_price_ntd": 680,
+      "origin": "new",
+      "source": "https://www.ruten.com.tw/find/?q=%E9%99%B6%E7%93%B7%E7%BA%96%E7%B6%AD+%E4%BF%9D%E6%BA%AB%E6%A3%89",
+      "mass_g": 550
+    }
+  ]
+}

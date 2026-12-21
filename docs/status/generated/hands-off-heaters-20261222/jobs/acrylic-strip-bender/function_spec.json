@@ -1,0 +1,40 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": {
+    "value": 210.0,
+    "quote": "cap at 210 C max"
+  },
+  "floor": null,
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": 1650.0,
+  "faults": [
+    {
+      "quote": "probe open or unplugged must stop the heater",
+      "trigger": "probe",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "need a narrow heating bar for bending acrylic sheets"
+    },
+    {
+      "kind": "sensor",
+      "quote": "probe open or unplugged"
+    },
+    {
+      "kind": "actuator",
+      "quote": "needs a cooling fan"
+    }
+  ]
+}

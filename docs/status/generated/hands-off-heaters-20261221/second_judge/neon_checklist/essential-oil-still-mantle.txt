@@ -1,0 +1,96 @@
+Blocking: 1
+
+1.
+1.
+
+Heater pad vs inner cup height (PASS 3, DOES NOT FIT): design/assembly.md:16 and design/machine.json:118 use KN-150X300-220V-400W (150 mm wide pad) wrapped around 8974K43 (75 mm deep cup), so the pad overhangs the cup height by 75 mm.
+
+PASS 1
+
+-
+
+Fault reset pushbutton RP3502ARED (design/assembly.md:26, design/firmware/mantle.ino:16,129,146): (a) open at rest, closed when pressed; (b) NO to GND with internal INPUT_PULLUP; (c) HIGH at rest, LOW when pressed; (d) mantle.ino:146 checks digitalRead(PIN_RESET_BTN) == LOW to clear sensor_fault after 50 ms -> MATCH.
+
+-
+
+Mains rocker switch in DD11.0111.1111 (design/assembly.md:15): (a) open at rest, closed when actuated; (b) NO in AC Line, no pull-up/pull-down; (c) not on firmware pin; (d) no firmware line -> MATCH.
+
+-
+
+Thermal cutoff fuse BF142 (design/assembly.md:10,17): (a) closed below 142 C, open at/above 142 C; (b) NC in AC Line, no pull-up/pull-down; (c) not on firmware pin; (d) no firmware line -> MATCH.
+
+-
+
+Temperature probe 103AT-2-PROBE (design/assembly.md:11,24, mantle.ino:88-107,136): (a) ~10 kOhm at 25-27 C, drops as heated; (b) 2.2 kOhm pull-up to 5 V, NTC to GND; (c) ~4.03 V at 27 C, ~1.26 V at 98 C, ~5 V open, 0 V short; (d) mantle.ino:136 calls latch_sensor_fault() outside volts_in_valid_range -> MATCH.
+
+PASS 2
+
+-
+
+Electronics temperature (design/machine.json:96-101): 27.0 + 5.2 * 6.5 = 60.8 C vs 60.8 C -> AGREES.
+
+-
+
+Steady thermal loss at 98 C (design/machine.json:115): (98.0 - 27.0) * 0.6 = 42.6 W vs 42.6 W -> AGREES.
+
+-
+
+Heated mass heat capacity (design/machine.json:115): 2092 + 210 + 198 = 2500 J/K vs 2500.0 J/K -> AGREES.
+
+-
+
+Power budget sustained load (design/machine.json:89-94): 400.0 + 10.0 + 8.0 = 418.0 W vs 418.0 W -> AGREES.
+
+-
+
+Heater current at 220 V (design/machine.json:99): 400 / 220 = 1.82 A vs 1.82 A -> AGREES.
+
+-
+
+Enclosure total_mass_g (design/machine.json:108): BOM part masses sum above 1762 g vs 1762 g -> DIFFERS (non-blocking, does not cross a safety limit).
+
+PASS 3
+
+-
+
+KN-150X300-220V-400W (150 x 300 mm) on 8974K43 (115 mm ID, ~119 mm OD, ~374 mm circumference, 75 mm deep): 300 mm <= 374 mm circumference, 150 mm > 75 mm depth -> DOES NOT FIT.
+
+-
+
+8974K43 (~169 mm OD with 25 mm insulation each side) in 1411XU (254 x 203 x 152 mm): 169 mm <= 203 mm -> FITS.
+
+-
+
+G3NA-220B-UTU-DC5-24 and RF-500TB-12560 in 1411XU (254 x 203 x 152 mm): fit inside bay -> FITS.
+
+PASS 4
+
+-
+
+Hold at 98 C steady: design/firmware/mantle.ino:175 (SETPOINT_C - temp_c PID) -> PRESENT.
+
+-
+
+Overtemp buzzer alarm only without dropping unit: design/firmware/mantle.ino:166-172 -> PRESENT.
+
+-
+
+Immediate stop on loose/failed sensor wire: design/firmware/mantle.ino:135-138 -> PRESENT.
+
+-
+
+Magnetic stirrer: design/firmware/mantle.ino:116-122 -> PRESENT.
+
+-
+
+Simple dial display: design/firmware/mantle.ino:108-114 -> PRESENT.
+
+Polish
+
+-
+
+Reconcile enclosure.total_mass_g (1762 g in design/machine.json:108) against the sum of BOM line masses.
+
+-
+
+Clarify mounting/trimming details for the 150 mm heater pad overhang on the 75 mm cup and verify 25 mm insulation clearance inside the 203 mm enclosure width.

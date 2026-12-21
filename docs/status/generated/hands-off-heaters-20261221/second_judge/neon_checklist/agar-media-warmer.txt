@@ -1,0 +1,107 @@
+Blocking: 0
+
+PASS 1
+
+-
+
+Reset / Fault-Clear button (RP3502ABLK, D2): (a) open at rest, closed when pressed; (b) NO contact, internal pull-up to 5V (INPUT_PULLUP), switch to GND; (c) HIGH at rest, LOW when pressed; (d) agar_warmer.ino:229 `bool rstLow = (digitalRead(PIN_BTN_RESET) == LOW);` clears latchedFault if valid and below 46.5 C -> MATCH.
+
+-
+
+Timer +15 min button (RP3502ABLK, D3): (a) open at rest, closed when pressed; (b) NO contact, internal pull-up (INPUT_PULLUP), switch to GND; (c) HIGH at rest, LOW when pressed; (d) agar_warmer.ino:230 `bool upLow  = (digitalRead(PIN_BTN_TMR_UP) == LOW);` increments timer up to 480 min -> MATCH.
+
+-
+
+Timer -15 min button (RP3502ABLK, D4): (a) open at rest, closed when pressed; (b) NO contact, internal pull-up (INPUT_PULLUP), switch to GND; (c) HIGH at rest, LOW when pressed; (d) agar_warmer.ino:231 `bool dnLow  = (digitalRead(PIN_BTN_TMR_DN) == LOW);` decrements timer down to 15 min -> MATCH.
+
+-
+
+Bimetallic thermal switch (CS705025Y, 50 C NC): (a) closed at rest, open at 50 C +- 5 C; (b) NC contact in 230 V AC line, no MCU pull-up; (c) hardware series cutoff only; (d) not read by firmware (assembly.md:27) -> MATCH.
+
+-
+
+NTC temperature probe (NTCLE100E3103JB0, A0): (a) resistive sensor, resistance falls as temperature rises; (b) 10k ohm pull-up to 5V, NTC to GND, 100 nF cap to GND; (c) analog voltage (2.500 V at 25 C, 2.018 V at 34 C, 1.242 V at 52 C); (d) agar_warmer.ino:271 `int rawAdc = analogRead(PIN_TEMP_PROBE);` gates outputs on validity -> MATCH.
+
+PASS 2
+
+-
+
+Heater current at 230 V / 100 W: 100 / 230 = 0.435 A vs machine.json:10 notes 0.43 A -> AGREES.
+
+-
+
+Total mains current at 230 V / 102.5 W: 102.5 / 230 = 0.446 A vs machine.json:10 notes < 0.46 A -> AGREES.
+
+-
+
+Sustained power budget: 100 W + 2.5 W = 102.5 W vs machine.json:8 sustained_load_w 102.5 -> AGREES.
+
+-
+
+Enclosure electronics temperature: 34.0 + 1.5 * 14.0 = 55.0 C vs machine.json:15 55.0 C -> AGREES.
+
+-
+
+Heated mass heat capacity: 648 * 0.897 + 175 * 3.54 = 1200.8 J/K vs machine.json:21 1200.0 J/K -> AGREES.
+
+-
+
+NTC divider voltage at 25 C (10k / 10k, 5V): 5 * 10 / 20 = 2.500 V vs machine.json:31 2.500 -> AGREES.
+
+-
+
+NTC divider voltage at 34 C (B=3977): ~2.016 V vs machine.json:32 2.018 -> AGREES.
+
+-
+
+NTC divider voltage at 52 C (B=3977): ~1.244 V vs machine.json:34 1.242 -> AGREES.
+
+-
+
+Default timer duration: 240 min = 14400000 ms vs agar_warmer.ino:82 240UL -> AGREES.
+
+PASS 3
+
+-
+
+Heater on vessel: SRH-200-230V-100W (200x200 mm) on AL6061-200X200X6 (200x200x6 mm) -> FITS.
+
+-
+
+Guard on fan: MF40100V1-1000U-A99 (40x40x10 mm) with hood diffuser baffle (assembly.md:20, no separate guard BOM line) -> FITS.
+
+-
+
+Platen in enclosure: AL6061-200X200X6 (200x200x6 mm) inside Hammond 1554YAGY (300x240x120 mm) -> FITS.
+
+PASS 4
+
+-
+
+Keep prepoured agar plates from gelling (hold 43.0 C): agar_warmer.ino:24 `const float TARGET_TEMP_C = 43.0f;` and lines 430-450.
+
+-
+
+Do not exceed 52 C: agar_warmer.ino:29 `const float OVERTEMP_LATCH_C = 51.8f;` and line 346 `triggerFault(FAULT_OVERTEMP, nowMs);`.
+
+-
+
+Kill heater on runaway: agar_warmer.ino:356 `triggerFault(FAULT_OVERTEMP, nowMs);` -> line 206 `digitalWrite(PIN_CUTOFF, LOW);`.
+
+-
+
+Timer: agar_warmer.ino:397 `timerRemainingMs -= dtMs;` and line 457 `updateDisplay(nowMs);`.
+
+-
+
+Tiny fan: agar_warmer.ino:185 `digitalWrite(PIN_FAN, HIGH);` and line 417 `digitalWrite(PIN_FAN, HIGH);`.
+
+Polish
+
+-
+
+assembly.md:36 wires protective earth with 1.0 mm2 conductor (assembly.md:10 notes 1.0 mm2); consider documenting a dedicated fan finger-guard part number in machine.json if lab safety policy requires one beyond the baffle.
+
+-
+
+machine.json:47 lists controller.sketch as `firmware/agar_warmer/agar_warmer.ino` while the file header in this bundle is `design/firmware/agar_warmer/agar_warmer.ino`.

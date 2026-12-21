@@ -1,0 +1,48 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 120.0,
+    "quote": "hold at 120 C"
+  },
+  "limit": {
+    "value": 140.0,
+    "quote": "never exceed 140 C"
+  },
+  "floor": null,
+  "ambient_c": {
+    "value": 31.0,
+    "source": "request",
+    "quote": "room was 31 C today"
+  },
+  "cannot": [],
+  "wall_max_w": 2990.0,
+  "faults": [
+    {
+      "quote": "if it overheats just sound an alarm, do not cut mains unless technician asks",
+      "trigger": "overtemp",
+      "reactions": [
+        "alarm"
+      ]
+    }
+  ],
+  "not_checked": [],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "potting compound warmer"
+    },
+    {
+      "kind": "sensor",
+      "quote": "if it overheats"
+    },
+    {
+      "kind": "actuator",
+      "quote": "sound an alarm"
+    },
+    {
+      "kind": "actuator",
+      "quote": "includes a stirrer"
+    }
+  ]
+}

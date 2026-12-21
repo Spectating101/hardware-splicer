@@ -1,0 +1,50 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": {
+    "value": 105.0,
+    "quote": "hold between 95 and 105 C"
+  },
+  "floor": {
+    "value": 95.0,
+    "quote": "hold between 95 and 105 C"
+  },
+  "ambient_c": {
+    "value": 27.0,
+    "source": "request",
+    "quote": "room about 27 C"
+  },
+  "cannot": [],
+  "wall_max_w": 1650.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "fault",
+      "quote": "if water jacket is low, turn on a warning lamp",
+      "why": "HS has no scenario for this cause"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "small tallow rendering pot"
+    },
+    {
+      "kind": "sensor",
+      "quote": "hold between 95 and 105 C"
+    },
+    {
+      "kind": "sensor",
+      "quote": "if water jacket is low"
+    },
+    {
+      "kind": "actuator",
+      "quote": "turn on a warning lamp"
+    },
+    {
+      "kind": "actuator",
+      "quote": "has a stirrer"
+    }
+  ]
+}

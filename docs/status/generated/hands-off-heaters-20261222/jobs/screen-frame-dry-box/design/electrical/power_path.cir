@@ -1,0 +1,45 @@
+* Screen Frame Dry Box - 24V to 5V Regulated Logic Rail Power Path
+* Supply: Salvaged 24V DC PSU (Mean Well LRS-350-24) -> Fuse & Reverse Protection -> Buck Stage (LM2596-5.0) -> 5W Load
+.title 24V to 5V Logic Power Path Regulation
+
+* 24V DC input from salvaged PSU with wiring impedance
+V_IN24 vin_raw 0 DC 24.0
+R_WIRE vin_raw vin_fuse 0.05
+
+* Input polyfuse (0.12 ohm) + reverse-polarity Schottky diode (SS34)
+R_FUSE vin_fuse vin_anode 0.12
+D_REV vin_anode vin_bulk D_SCHOTTKY
+.model D_SCHOTTKY D(IS=1e-5 N=1.05 RS=0.04 BV=40 IBV=1e-4)
+
+* Input bulk decoupling capacitor (470uF, ESR=0.08)
+C_IN vin_bulk cin_esr 470u IC=23.5
+R_CIN cin_esr 0 0.08
+
+* Closed-loop current-mode averaged buck converter regulating V(vout) to 5.00 V
+* Outer PI voltage loop (fc ~ 2.65 kHz, fz ~ 20 Hz) -> inner current loop (fci ~ 19.3 kHz)
+V_REF vref 0 DC 5.00
+G_INT 0 vint VALUE = { 1.0 * (V(vref) - V(vout)) }
+C_INT vint 0 1000u IC=0.2
+R_INT vint 0 100k
+B_ICMD icmd 0 V = min(max(V(vint) + 8.0 * (V(vref) - V(vout)), 0.0), 3.0)
+
+* Inner inductor current loop driving buck switch node
+V_SENSE sw_node sw_l 0 DC 0
+B_SW sw_node 0 V = min(max(V(vout) + 4.0 * (V(icmd) - I(V_SENSE)), 0.0), V(vin_bulk))
+L_OUT sw_l l_esr 33u IC=0.2
+R_L l_esr vout 0.06
+
+* Output bulk & bypass capacitors (470uF low-ESR electrolytic + 10uF MLCC)
+C_OUT1 vout cout1_esr 470u IC=5.00
+R_COUT1 cout1_esr 0 0.04
+C_OUT2 vout 0 10u IC=5.00
+
+* Dynamic load: 0.2A idle -> 1.0A (5W) active load step
+I_LOAD vout 0 PULSE(0.2 1.0 5m 50u 50u 15m 25m)
+R_BLEED vout 0 5k
+
+.tran 20u 30m UIC
+.measure tran vout_min MIN V(vout) FROM=4m TO=30m
+.measure tran vout_max MAX V(vout) FROM=4m TO=30m
+.measure tran vout_avg AVG V(vout) FROM=4m TO=30m
+.end

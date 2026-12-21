@@ -1,0 +1,302 @@
+{
+  "project": "screen-frame-dry-box",
+  "mains_v": 230.0,
+  "power_budget": {
+    "sustained_load_w": 353.0,
+    "peak_load_w": 365.0,
+    "breakdown": {
+      "heater_230vac_w": 300.0,
+      "fan_12v_4a_w": 48.0,
+      "logic_5v_w": 5.0
+    }
+  },
+  "thermal": {
+    "ambient_c": 55.0,
+    "sustained_power_w": 1.2,
+    "effective_r_th_ja_k_per_w": 15.0,
+    "notes": "Electronics dissipation inside printed PETG control box only (24V->5V buck, MCU, cutoff relay coil); 24V->12V buck and SSR mounted on aluminum extrusion outside control box."
+  },
+  "enclosure": {
+    "closed_dimensions_mm": {
+      "w": 160.0,
+      "d": 110.0,
+      "h": 53.0
+    },
+    "min_wall_thickness_mm": 3.0,
+    "total_mass_g": 240.0,
+    "material": "PETG"
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/drybox_ctrl/drybox_ctrl.ino",
+    "pins": {
+      "heater": 3,
+      "cutoff": 4,
+      "fan": 5,
+      "temp_probe": "A0",
+      "btn_start": 6,
+      "btn_reset": 7,
+      "btn_timer_up": 8,
+      "btn_timer_down": 9,
+      "fault_led": 13
+    }
+  },
+  "function": {
+    "working_temp_c": 44.0,
+    "heated_mass": {
+      "heat_capacity_j_per_k": 3200.0,
+      "loss_w_per_k": 4.0,
+      "basis": "1.6 kg salvaged 2020 aluminum drying rack + screen frames (~1440 J/K) plus air/polycarbonate enclosure walls and heater baffle (~1760 J/K); 4.0 W/K convective/conduction loss across 5mm twin-wall polycarbonate enclosure with active air circulation."
+    },
+    "heater": {
+      "watts": 300.0,
+      "switch": "ssr",
+      "part_number": "PTC-230V-300W"
+    },
+    "temp_probe": {
+      "part_number": "NCU18XH103J60RB",
+      "lag_s": 5.0,
+      "points": [
+        [0.0, 3.692],
+        [10.0, 3.162],
+        [20.0, 2.741],
+        [25.0, 2.500],
+        [35.0, 2.043],
+        [44.0, 1.682],
+        [50.0, 1.470],
+        [55.0, 1.309],
+        [65.0, 1.031],
+        [80.0, 0.730]
+      ]
+    }
+  },
+  "salvage_interfaces": {
+    "ENDER3-FRAME-2020": [
+      {
+        "part_key": "aluminum_frame",
+        "interface": "extrusion2020.center_bore",
+        "mates_with": "M5X12-SHCS-304",
+        "fastener": "M5",
+        "mate": {
+          "diameter_mm": 3.0,
+          "length_mm": 5.0,
+          "required_clearance_mm": 0.2,
+          "insertion_travel_mm": 5.0
+        }
+      }
+    ]
+  },
+  "bom": [
+    {
+      "item": "Salvaged 2020/2040 aluminum extrusions & frame hardware (from broken 3D printer)",
+      "maker": "Creality (Salvaged)",
+      "part_number": "ENDER3-FRAME-2020",
+      "qty": 1,
+      "unit_price_ntd": 1500,
+      "origin": "salvaged",
+      "donor": "printer-3d-broken",
+      "provides": "aluminum_frame",
+      "requires": {},
+      "source": "donor:printer-3d-broken",
+      "mass_g": 0
+    },
+    {
+      "item": "Salvaged 24V 10-14.6A PSU (from same broken 3D printer)",
+      "maker": "Mean Well (Salvaged)",
+      "part_number": "LRS-350-24-SALVAGED",
+      "qty": 1,
+      "unit_price_ntd": 0,
+      "origin": "salvaged",
+      "donor": "printer-3d-broken",
+      "provides": "psu_24v",
+      "requires": {
+        "v_out": 24,
+        "i_out_a": 10
+      },
+      "source": "donor:printer-3d-broken",
+      "mass_g": 0
+    },
+    {
+      "item": "Salvaged 12V 4-pin PWM 120mm server cooling fan",
+      "maker": "Delta (Salvaged)",
+      "part_number": "PFC1212DE-SALVAGED",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 4.0
+      },
+      "source": "donor:server-rack-fans",
+      "mass_g": 0
+    },
+    {
+      "item": "Arduino Uno Rev3 controller board (ATmega328P, 5V)",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_price_ntd": 750,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25
+    },
+    {
+      "item": "230VAC 300W finned PTC air heater element",
+      "maker": "Generic Industrial",
+      "part_number": "PTC-230V-300W",
+      "qty": 1,
+      "unit_price_ntd": 380,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=220V%20300W%20PTC%20%E5%8A%A0%E7%86%B1%E5%99%A8",
+      "why_not_salvaged": "Donor heaters (toaster oven quartz/nichrome 800-1500W, rice cooker/kettle soleplate, or hair dryer bare nichrome coil) run at >200-600 C surface temperatures or require high forced airflow to avoid glowing red-hot, creating an ignition/overshoot hazard for a 55 C max silkscreen dry box; a new 300W finned PTC element is intrinsically self-limiting and costs NT$380 (< buying and stripping a donor appliance).",
+      "mass_g": 0
+    },
+    {
+      "item": "25A Solid State Relay (3-32VDC input, 24-380VAC zero-cross output)",
+      "maker": "Fotek / Generic",
+      "part_number": "SSR-25DA",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=SSR-25DA",
+      "mass_g": 85
+    },
+    {
+      "item": "30A 250VAC 5VDC SPST-NO Power Relay (independent safety cutoff)",
+      "maker": "Songle",
+      "part_number": "SLA-05VDC-SL-A",
+      "qty": 1,
+      "unit_price_ntd": 45,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=SLA-05VDC-SL-A",
+      "mass_g": 25
+    },
+    {
+      "item": "24V to 12V 5A DC-DC Buck Converter Module (for server fan)",
+      "maker": "XLSEMI Module",
+      "part_number": "XL4015-12V-BUCK",
+      "qty": 1,
+      "unit_price_ntd": 85,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=XL4015%205A%20%E9%99%8D%E5%A3%93",
+      "why_not_salvaged": "A salvaged 750W server-psu-12v brick costs NT$300-650 plus 2.5h donor strip/test labour and adds excessive bulk/weight when the salvaged 24V printer PSU is already present; a compact 5A buck module from the 24V bus costs only NT$85.",
+      "mass_g": 0
+    },
+    {
+      "item": "24V to 5V 3A DC-DC Buck Converter Module (for logic rail)",
+      "maker": "TI / Generic Module",
+      "part_number": "LM2596-5V-BUCK",
+      "qty": 1,
+      "unit_price_ntd": 55,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=LM2596%20%E9%99%8D%E5%A3%93",
+      "mass_g": 15
+    },
+    {
+      "item": "10k ohm NTC Thermistor (B=3380K, 1%)",
+      "maker": "Murata",
+      "part_number": "NCU18XH103J60RB",
+      "qty": 1,
+      "unit_usd": 0.0604,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C524647.html",
+      "mass_g": 1
+    },
+    {
+      "item": "N-Channel Logic-Level MOSFET (fan low-side switch)",
+      "maker": "Infineon",
+      "part_number": "IRLZ44N",
+      "qty": 1,
+      "unit_price_ntd": 25,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=IRLZ44N",
+      "mass_g": 2
+    },
+    {
+      "item": "Backup 72C 10A 250V Thermal Fuse (non-resettable fire backup)",
+      "maker": "AUPO",
+      "part_number": "P0-72C-10A",
+      "qty": 1,
+      "unit_price_ntd": 20,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=%E6%BA%AB%E5%BA%A6%E4%BF%9D%E9%9A%AA%E7%B5%B2%2072%E5%BA%A6%2010A",
+      "why_not_salvaged": "Thermal cutoffs from hair dryers, kettles, or rice cookers are rated 121-192 C (far above our 55 C box ceiling) and one-shot TCOs suffer thermal/crimp degradation when salvaged; a new 72 C 10A fuse costs NT$20.",
+      "mass_g": 2
+    },
+    {
+      "item": "M5x12mm Socket Head Cap Screws (pack of 20, for 2020 extrusion bores)",
+      "maker": "Fastener Generic",
+      "part_number": "M5X12-SHCS-304",
+      "qty": 1,
+      "unit_price_ntd": 60,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=M5x12%20%E5%85%A7%E5%85%AD%E8%A7%92%E8%9E%BA%E7%B5%B2",
+      "mass_g": 0
+    },
+    {
+      "item": "M5 2020 T-Nuts (pack of 20)",
+      "maker": "Fastener Generic",
+      "part_number": "M5-TNUT-2020",
+      "qty": 1,
+      "unit_price_ntd": 60,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=2020%20M5%20T%E5%9E%8B%E8%9E%BA%E6%AF%8D",
+      "why_not_salvaged": "The printer-3d-broken donor already supplies the primary 2020 aluminum frame extrusions and existing gantry brackets, but lacks enough spare drop-in M5 T-nuts to mount the added polycarbonate panels, fan guard, and control box; a new 20-pack costs NT$60.",
+      "mass_g": 0
+    },
+    {
+      "item": "IEC C14 Mains Inlet Socket with 10A Fuse & Rocker Switch",
+      "maker": "Generic",
+      "part_number": "IEC-C14-10A",
+      "qty": 1,
+      "unit_price_ntd": 55,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=IEC%20C14%20%E4%BF%9D%E9%9A%AA%E7%B5%B2%20%E9%96%8B%E9%97%9C",
+      "mass_g": 0
+    },
+    {
+      "item": "120mm Wire Fan Finger Guard",
+      "maker": "Generic",
+      "part_number": "FG-120MM",
+      "qty": 1,
+      "unit_price_ntd": 25,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=120mm%20%E9%A2%A8%E6%89%87%E9%98%B2%E8%AD%B7%E7%B6%B2",
+      "mass_g": 0
+    },
+    {
+      "item": "3D-Printed PETG Control Enclosure (160x110x53mm, 3mm wall)",
+      "maker": "In-House 3D Print",
+      "part_number": "ENCL-PETG-PRINT",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=PETG%20%E7%B7%9A%E6%9D%90",
+      "why_not_salvaged": "A salvaged UPS housing (ups-dead-battery) exceeds the 500 g electronics enclosure mass limit, lacks 2020 rail mounting and panel button cutouts, and costs more in donor purchase plus 2.5h labour/machining than an 85 g custom PETG print (NT$120).",
+      "mass_g": 85
+    },
+    {
+      "item": "5mm Twin-Wall Polycarbonate Insulating Box Panels (600x500mm sheets)",
+      "maker": "Generic",
+      "part_number": "PC-5MM-PANEL",
+      "qty": 4,
+      "unit_price_ntd": 220,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=%E4%B8%AD%E7%A9%BA%E6%9D%BF%20PC%205mm",
+      "mass_g": 0
+    },
+    {
+      "item": "Panel Momentary Pushbuttons (Start, Reset, Timer+, Timer-), Fault LED, 2N2222A, 1N4148, and Resistors/Caps Kit",
+      "maker": "Generic",
+      "part_number": "PANEL-UI-KIT",
+      "qty": 1,
+      "unit_price_ntd": 140,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=%E6%8C%89%E9%88%95%E9%96%8B%E9%97%9C%2012mm",
+      "mass_g": 0
+    }
+  ]
+}

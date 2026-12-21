@@ -1,0 +1,40 @@
+* Beeswax Dip Warmer - 5 V Low-Voltage Control & Stirrer Power Path
+* Supply: Mean Well RS-15-5 (5.05 V trimmed, 3 A max, ~25 mVpp 65 kHz ripple)
+* Protection & Filtering: PTC 1.5 A polyfuse + LC pi-filter + bulk/ceramic decoupling
+* Load: Base MCU+OLED+SSR (150 mA), safety relay coil (+106 mA @ 2 ms),
+*       stirrer motor running/startup step (+744 mA, total 1.0 A / 5.0 W @ 5..15 ms)
+
+Vpsu v_psu 0 DC 5.05 SIN(5.05 0.015 65k)
+R_src v_psu n_src 0.035
+L_wire n_src n_wire 150n
+
+* PTC resettable fuse (H30-160 / 1.6 A hold, 3.2 A trip, 0.140 ohm worst-case R1_max)
+R_ptc n_wire n_fuse 0.140
+
+* Input bulk capacitor & LC filter
+C_in n_fuse n_c1_esr 470u IC=5.04
+R_c1_esr n_c1_esr 0 0.08
+
+L_filt n_fuse n_ldum 4.7u
+R_l_dcr n_ldum vout 0.052
+C_out1 vout n_c2_esr 220u IC=5.03
+R_c2_esr n_c2_esr 0 0.05
+C_out2 vout 0 100n IC=5.03
+
+* Base continuous load: MCU (45 mA) + OLED (30 mA) + SSR/pullups (25 mA) + idle (50 mA) = 150 mA
+I_base vout 0 DC 0.15
+
+* Safety cutoff relay coil (Omron G2R-1-E DC5, ~106 mA coil at 5 V, engages at 2 ms)
+I_relay vout 0 PULSE(0 0.106 2m 100u 100u 25m 50m)
+
+* Stirrer motor load step to reach full 5 W (1.0 A total rail load) from 5 ms to 15 ms
+I_stir vout 0 PULSE(0 0.744 5m 100u 100u 10m 50m)
+
+.control
+tran 10u 20m
+meas tran vout_min MIN v(vout) FROM=1m TO=20m
+meas tran vout_max MAX v(vout) FROM=1m TO=20m
+meas tran vout_avg AVG v(vout) FROM=1m TO=20m
+print vout_min vout_max vout_avg
+.endc
+.end

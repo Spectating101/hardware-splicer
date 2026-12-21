@@ -245,6 +245,14 @@ def test_named_resolution_fails_closed_and_bom_hook_uses_it(tmp_path, monkeypatc
     (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[good]}}))
     assert sf.check_salvaged_geometry(tmp_path,bom,cat) == []
     assert called == specs
+    # A designer told to enter "the actual mate diameter" entered the screw's (batch 6, screen-frame dryer): say what the
+    # pin is for, and its size, instead of reporting a collision with the threads.
+    ran = len(called)
+    (tmp_path/"machine.json").write_text(json.dumps({"salvage_interfaces":{"MOTOR":[{**good, "mate": {"diameter_mm": 3}}]}}))
+    out = sf.check_salvaged_geometry(tmp_path,bom,cat)
+    assert len(out) == 1 and "HOLD" in out[0] and "the M3 screw's own size" in out[0] and "pin, 2 mm" in out[0], out
+    assert len(called) == ran
+    assert sf._thread_major_mm("M5") == 5.0 and round(sf._thread_major_mm("6-32"), 2) == 3.51
     # an M30 or M3.5 line is not an M3 screw
     assert not sf._names_screw({"part": "M30 bolt"}, "M3") and not sf._names_screw({"part": "M3.5 screw"}, "M3")
     # the thread and the screw must be named together in the line's own name, and the line must supply some

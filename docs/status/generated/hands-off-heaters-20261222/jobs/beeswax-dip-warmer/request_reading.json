@@ -1,0 +1,222 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "power_source",
+        "quote": "plug into 110V wall socket",
+        "what": "Powered from a wall socket",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "110V wall socket",
+        "what": "Wall supply voltage",
+        "value": 110.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "with a 15A breaker",
+        "what": "Breaker rating at the supply",
+        "value": 15.0,
+        "unit": "A"
+      },
+      {
+        "kind": "ambient",
+        "quote": "shop was 24 C yesterday",
+        "what": "Shop temperature reading from yesterday, not a stated maximum",
+        "value": 24.0,
+        "unit": "C"
+      },
+      {
+        "kind": "actuator",
+        "quote": "beeswax dip warmer",
+        "what": "Heat the beeswax for dipping",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "setpoint",
+        "quote": "keep it at 78 C",
+        "what": "Holding temperature",
+        "value": 78.0,
+        "unit": "C",
+        "role": "target"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "never go past 92 C",
+        "what": "Temperature must never exceed this",
+        "value": 92.0,
+        "unit": "C",
+        "role": "max"
+      },
+      {
+        "kind": "fault",
+        "quote": "if it overheats just cut power completely",
+        "what": "On overheating, cut all power",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "needs a small stirrer",
+        "what": "Small stirrer",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "a digital display",
+        "what": "Digital display",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "budget",
+        "quote": "budget NTD 6800",
+        "what": "Spending budget",
+        "value": 6800.0,
+        "unit": "NTD"
+      }
+    ],
+    "dropped": [],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "plug into 110V wall socket"
+      },
+      "supply_v": {
+        "value": 110.0,
+        "quote": "110V wall socket"
+      },
+      "wall_limit_a": {
+        "value": 15.0,
+        "quote": "with a 15A breaker"
+      },
+      "ambient_c": {
+        "value": 24.0,
+        "quote": "shop was 24 C yesterday"
+      },
+      "budget_ntd": {
+        "value": 6800.0,
+        "quote": "budget NTD 6800"
+      },
+      "wall_limit_w": {
+        "value": 1650.0,
+        "quote": "with a 15A breaker"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 6800.0,
+        "quote": "budget NTD 6800",
+        "adopted": true
+      },
+      {
+        "field": "ambient_c",
+        "status": "agree",
+        "pattern": 24.0,
+        "model": 24.0,
+        "quote": "shop was 24 C yesterday"
+      },
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 110.0,
+        "model": 110.0,
+        "quote": "110V wall socket"
+      },
+      {
+        "field": "max_load_w",
+        "status": "agree",
+        "pattern": 1650.0,
+        "model": 1650.0,
+        "quote": "with a 15A breaker"
+      }
+    ],
+    "settled": [
+      "ambient_c",
+      "mains_v",
+      "max_load_w"
+    ],
+    "open": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 6800.0,
+        "quote": "budget NTD 6800",
+        "adopted": true
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "keep it at 78 C",
+          "what": "Holding temperature",
+          "value": 78.0,
+          "unit": "C",
+          "role": "target"
+        },
+        {
+          "kind": "setpoint",
+          "quote": "never go past 92 C",
+          "what": "Temperature must never exceed this",
+          "value": 92.0,
+          "unit": "C",
+          "role": "max"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "beeswax dip warmer",
+          "what": "Heat the beeswax for dipping",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "needs a small stirrer",
+          "what": "Small stirrer",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "a digital display",
+          "what": "Digital display",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [],
+      "fault": [
+        {
+          "kind": "fault",
+          "quote": "if it overheats just cut power completely",
+          "what": "On overheating, cut all power",
+          "value": null,
+          "unit": null
+        }
+      ]
+    },
+    "dropped": [],
+    "unreadable": []
+  }
+}

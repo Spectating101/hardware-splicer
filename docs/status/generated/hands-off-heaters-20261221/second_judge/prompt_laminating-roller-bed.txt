@@ -1,0 +1,716 @@
+You are the second judge. The machine(s) below were designed by another model from a client's request, with no person involved, and passed Hardware Splicer's simulated checks (the firmware run in a chip simulator against a heat model: heat and hold, hot start, probe at 0 V, probe at full scale, probe fallen off, and a heater switch stuck on where the client asked about overheating). The files are given WHOLE: nothing is cut. I want what those checks would MISS. List real defects only: something that would make the built machine unsafe, fail to do what the client's words ask, or not be buildable as declared. For each: quote the exact line or field, say why it fails in the real world, and how sure you are (high / medium / low). Before claiming something is missing, search the whole text for it. Say plainly if a design is sound. No style points. Plain text, no LaTeX, no currency signs.
+
+
+########## DESIGN: laminating-roller-bed
+CLIENT REQUEST: Forwarded note from Manila print shop: warm platen for ID pouch test runs, 230V wall circuit with a 15A breaker. Room is 31C. Hold at 110C, and old unit rating was 140C so don't confuse those. Needs a cooling fan and a display. Hold for 40 minutes then off so operators do not forget.
+
+--- assembly.md (whole file) ---
+# Assembly Guide — Laminating Roller-Bed Warm Platen
+
+## 1. Mechanical Assembly
+1. Mount the 200 x 150 x 10 mm 6061-T6 aluminum platen (`A6061P-200-150-10`) above the enclosure top deck with a 10 mm thermal air gap using the hardware supplied with `1456PH1WHBU`.
+2. Bond the Keenovo 230 V AC 400 W silicone heater pad (`KNH-200x150-230V-400W`) cleanly to the underside of the aluminum platen.
+3. Bolt the 100k NTC thermistor (`104NT-4-R025H42G`) in a ring lug and the 130 °C manual-reset thermal cutoff switch (`KSD301-130C-MR`) directly to the underside/edge of the aluminum platen with thermal paste.
+4. Mount the salvaged 12 V 120 mm PWM server fan (`PFC1212DE-SALVAGED`) with the two 120 mm wire finger guards (`08149`) on intake and exhaust sides using M4 fasteners, exhausting across the SSR heatsink wall and toward the platen cooling duct.
+5. Mount the Omron SSR (`G3NA-210B-UTU-DC5-24`) with thermal paste directly onto the internal aluminum/steel enclosure wall in the fan airstream, along with the Mean Well `LRS-75-12` PSU, Arduino Uno (`A000066`), Pololu 5 V buck (`2850`), 16x2 I2C LCD (`DFR0063`), and Start/Reset pushbutton (`MB2011SS1W01-RO`).
+
+## 2. Wiring & EEPROM Allocation
+- **230 V AC Mains (18 AWG / 0.82 mm^2 300V UL1015)**: IEC C14 fused inlet (`DD11.0111.1111`, fitted with `0218005.MXP` 5 A 250 VAC 5x20 mm time-lag fuse) -> DPST switch -> Line splits to:
+  1. `LRS-75-12` AC L/N + PE chassis earth.
+  2. Heater loop: Line -> `KSD301-130C-MR` (130 °C manual-reset NC cutout) -> `G3NA-210B-UTU-DC5-24` SSR AC terminals -> `KNH-200x150-230V-400W` -> Neutral.
+- **Earth Grounding (18 AWG green/yellow)**: Bond PE from IEC C14 inlet directly to the metal enclosure chassis and the aluminum platen (`A6061P-200-150-10`) with star washers.
+- **Low-Voltage DC (18 AWG for 12 V fan; 22 AWG / 0.33 mm^2 for 5 V logic/signals)**:
+  - `LRS-75-12` +12 V (`+V`) -> Server fan Pin 2 (`+12 V`) and Pololu `2850` `VIN` (protected by `LRS-75-12` built-in hiccup OCP).
+  - `LRS-75-12` DC Common (`-V`) -> Server fan Pin 1 (`GND`), Pololu `2850` `GND`, and Arduino `GND` bus.
+  - Pololu `2850` `+5 V` out -> Arduino `5V` pin, LCD `VCC` (`DFR0063`, verify address jumpers set to `0x27`), and 10k NTC pull-up (`MFR-25FRF52-10K`).
+  - Signal & power `GND` bus -> LCD `GND`, NTC (`104NT-4-R025H42G`) low side, Reset button (`MB2011SS1W01-RO`) low side, and SSR `-` input.
+  - Arduino `D3` -> SSR `+` input.
+  - Arduino `A0` -> NTC divider midpoint (10k to 5 V, 100k NTC `104NT-4-R025H42G` to GND).
+  - Arduino `D9` -> Fan Pin 4 (`PWM`), `D2` -> Fan Pin 3 (`TACH`), `D4` -> Reset button (`MB2011SS1W01-RO`) to GND.
+  - Arduino `A4/A5` -> LCD `SDA/SCL`; onboard Uno LED (`D13`) mirrors fault latch state.
+- **Non-Volatile EEPROM (ATmega328P)**: Addresses `0x0000–0x0001` store magic `0xA55A` and `0x0002–0x0005` store the `float` setpoint (`110.0 °C`) so the setpoint survives power cuts.
+
+--- end of assembly.md ---
+--- firmware/platen_ctrl/platen_ctrl.ino (whole file) ---
+/*
+ * Laminating Roller-Bed Platen Controller Firmware
+ * Target: Arduino Uno (ATmega328P, 5V, 16 MHz) - fqbn: arduino:avr:uno
+ *
+ * Function:
+ * - Holds aluminum platen at 110.0 C (NOT old 140 C rating) for 40 minutes, then turns heater off.
+ * - Controls 12V 4-pin PWM cooling fan (enclosure airflow + post-run/overtemp cooling).
+ * - Drives 16x2 I2C LCD (PCF8574 @ 0x27) directly via built-in <Wire.h>.
+ * - Detects probe open/short faults (gated before acting, 300 ms alarm debounce, 500 ms startup grace),
+ *   fallen-off probe (>= 8.0 C sudden drop from hot peak >= 50 C, or heater >= 75% below 105 C for
+ *   10 s with < 1.0 C rise), and software overtemp (>= 128 C).
+ */
+
+#include <Arduino.h>
+#include <Wire.h>
+#include <EEPROM.h>
+#include <math.h>
+
+// Pin definitions (exact single assignments)
+static const uint8_t PIN_TEMP_PROBE = A0; // 100k NTC (to GND) with 10k 1% pullup to 5V
+static const uint8_t PIN_HEATER     = 3;  // SSR control output (active HIGH)
+static const uint8_t PIN_FAN_PWM    = 9;  // 4-pin server fan PWM (active HIGH)
+static const uint8_t PIN_FAN_TACH   = 2;  // 4-pin server fan tach input (pullup)
+static const uint8_t PIN_BTN_RESET  = 4;  // Start/Reset pushbutton (INPUT_PULLUP, active LOW)
+static const uint8_t PIN_LED_FAULT  = 13; // Onboard Uno LED fault indicator (LCD shows full fault text)
+
+// Process constants
+static const float TARGET_TEMP_C       = 110.0f;
+static const float HOLD_ENTER_TEMP_C   = 108.0f;
+static const float OVERTEMP_TRIP_C     = 128.0f;
+static const float COOL_DONE_TEMP_C    = 45.0f;
+static const uint32_t HOLD_DURATION_MS = 40UL * 60UL * 1000UL; // 40 minutes
+
+// Thermistor constants (100k B3950 NTC + 10.0k pull-up to 5.0 V)
+static const float R_PULLUP_OHM = 10000.0f;
+static const float R_NTC_25_OHM = 100000.0f;
+static const float BETA_NTC_K   = 3950.0f;
+static const float T_25_K       = 298.15f;
+
+// ADC range limits for fault detection
+// 0.15 V (~ADC 30, >220 C / shorted) to 4.76 V (~ADC 975, <9 C / open or cold-stuck)
+static const int ADC_MIN_VALID = 31;
+static const int ADC_MAX_VALID = 975;
+
+// Timing constants
+static const uint32_t STARTUP_GRACE_MS    = 500UL;
+static const uint32_t FAULT_DEBOUNCE_MS   = 300UL;
+static const uint32_t LOOP_PERIOD_MS      = 100UL;
+static const uint32_t SSR_WINDOW_MS       = 3000UL;
+static const uint32_t DETACH_CHECK_MS     = 10000UL;
+static const float    DETACH_MIN_RISE_C   = 1.0f;
+static const float    DETACH_DROP_C       = 8.0f;
+static const float    DETACH_HOT_FLOOR_C  = 50.0f;
+static const uint32_t LCD_REFRESH_MS      = 500UL;
+
+// EEPROM address for latched setpoint verification
+static const int EEPROM_ADDR_MAGIC = 0; // uint16_t 0xA55A
+static const int EEPROM_ADDR_SET_C = 2; // float 110.0f
+
+// I2C LCD (PCF8574 @ 0x27)
+static const uint8_t LCD_ADDR = 0x27;
+static const uint8_t LCD_BL   = 0x08;
+static const uint8_t LCD_EN   = 0x04;
+static const uint8_t LCD_RS   = 0x01;
+
+enum RunState : uint8_t {
+  STATE_HEATING = 0,
+  STATE_HOLDING = 1,
+  STATE_DONE    = 2,
+  STATE_FAULT   = 3
+};
+
+enum FaultCode : uint8_t {
+  FAULT_NONE = 0,
+  FAULT_PROBE_LOW,
+  FAULT_PROBE_HIGH,
+  FAULT_PROBE_DETACHED,
+  FAULT_OVERTEMP
+};
+
+static RunState  g_state = STATE_HEATING;
+static FaultCode g_fault = FAULT_NONE;
+
+static float    g_setpoint_c       = TARGET_TEMP_C;
+static float    g_temp_c           = 31.0f;
+static float    g_peak_seen_c      = 0.0f;
+static float    g_integral         = 0.0f;
+static float    g_duty             = 0.0f;
+static float    g_window_duty      = 0.0f;
+static bool     g_window_active    = false;
+static bool     g_reading_valid    = false;
+
+static uint32_t g_boot_ms          = 0;
+static uint32_t g_last_loop_ms     = 0;
+static uint32_t g_window_start_ms  = 0;
+static uint32_t g_lcd_ms           = 0;
+static uint32_t g_bad_adc_since_ms = 0;
+static bool     g_bad_adc_active   = false;
+
+static uint32_t g_hold_elapsed_ms  = 0;
+static bool     g_detach_tracking  = false;
+static uint32_t g_detach_start_ms  = 0;
+static float    g_detach_start_c   = 0.0f;
+
+static uint32_t g_btn_low_since_ms = 0;
+static bool     g_btn_handled      = false;
+
+// --- Minimal built-in Wire I2C LCD1602 driver (no external libraries) ---
+static void lcdWriteRaw(uint8_t data) {
+  Wire.beginTransmission(LCD_ADDR);
+  Wire.write(data | LCD_BL);
+  Wire.endTransmission();
+}
+
+static void lcdPulse(uint8_t data) {
+  lcdWriteRaw(data | LCD_EN);
+  delayMicroseconds(1);
+  lcdWriteRaw(data & ~LCD_EN);
+  delayMicroseconds(50);
+}
+
+static void lcdSendNibble(uint8_t nibble, uint8_t mode) {
+  lcdPulse((nibble & 0xF0) | mode);
+}
+
+static void lcdSendByte(uint8_t val, uint8_t mode) {
+  lcdSendNibble(val & 0xF0, mode);
+  lcdSendNibble((val << 4) & 0xF0, mode);
+}
+
+static void lcdCmd(uint8_t cmd) {
+  lcdSendByte(cmd, 0);
+}
+
+static void lcdInit() {
+  Wire.begin();
+  delay(50);
+  lcdSendNibble(0x30, 0); delay(5);
+  lcdSendNibble(0x30, 0); delayMicroseconds(150);
+  lcdSendNibble(0x30, 0); delay(1);
+  lcdSendNibble(0x20, 0); // 4-bit mode
+  lcdCmd(0x28);           // 2 lines, 5x8 font
+  lcdCmd(0x0C);           // Display ON, cursor OFF
+  lcdCmd(0x06);           // Entry mode increment
+  lcdCmd(0x01);           // Clear
+  delay(2);
+}
+
+static void lcdPrintAt(uint8_t col, uint8_t row, const char *s) {
+  lcdCmd((row == 0 ? 0x80 : 0xC0) + col);
+  uint8_t n = 0;
+  while (*s && n < 16) {
+    lcdSendByte((uint8_t)*s++, LCD_RS);
+    n++;
+  }
+  while (n < 16) {
+    lcdSendByte(' ', LCD_RS);
+    n++;
+  }
+}
+
+static void loadSetpointFromEeprom() {
+  uint16_t magic = 0;
+  float stored = 0.0f;
+  EEPROM.get(EEPROM_ADDR_MAGIC, magic);
+  EEPROM.get(EEPROM_ADDR_SET_C, stored);
+  if (magic == 0xA55A && stored >= 50.0f && stored <= 120.0f) {
+    g_setpoint_c = stored;
+  } else {
+    g_setpoint_c = TARGET_TEMP_C;
+    EEPROM.put(EEPROM_ADDR_MAGIC, (uint16_t)0xA55A);
+    EEPROM.put(EEPROM_ADDR_SET_C, g_setpoint_c);
+  }
+}
+
+static void setHeaterHardware(bool on) {
+  digitalWrite(PIN_HEATER, on ? HIGH : LOW);
+}
+
+static void latchFault(FaultCode code) {
+  g_state = STATE_FAULT;
+  g_fault = code;
+  g_duty = 0.0f;
+  setHeaterHardware(false);
+  digitalWrite(PIN_LED_FAULT, HIGH);
+  analogWrite(PIN_FAN_PWM, 255); // Full cooling on fault
+}
+
+static float adcToTempC(int adc) {
+  float r_ntc = R_PULLUP_OHM * ((float)adc / (1023.0f - (float)adc));
+  float inv_t = (1.0f / T_25_K) + (logf(r_ntc / R_NTC_25_OHM) / BETA_NTC_K);
+  return (1.0f / inv_t) - 273.15f;
+}
+
+static void resetCycle(uint32_t now) {
+  g_state = STATE_HEATING;
+  g_fault = FAULT_NONE;
+  g_peak_seen_c = 0.0f;
+  g_integral = 0.0f;
+  g_duty = 0.0f;
+  g_window_duty = 0.0f;
+  g_window_active = false;
+  g_hold_elapsed_ms = 0;
+  g_detach_tracking = false;
+  g_bad_adc_active = false;
+  g_window_start_ms = now;
+  digitalWrite(PIN_LED_FAULT, LOW);
+}
+
+static void updateLcd(uint32_t now) {
+  if (now - g_lcd_ms < LCD_REFRESH_MS) return;
+  g_lcd_ms = now;
+
+  char l1[17];
+  char l2[17];
+  int t_cur = (int)roundf(g_temp_c);
+  int t_set = (int)roundf(g_setpoint_c);
+
+  if (g_state == STATE_FAULT) {
+    snprintf(l1, sizeof(l1), "FAULT T:%3dC", g_reading_valid ? t_cur : -99);
+    const char *msg = "UNKNOWN";
+    if (g_fault == FAULT_PROBE_LOW)      msg = "PROBE SHORT/LOW";
+    else if (g_fault == FAULT_PROBE_HIGH) msg = "PROBE OPEN/HIGH";
+    else if (g_fault == FAULT_PROBE_DETACHED) msg = "PROBE DETACHED";
+    else if (g_fault == FAULT_OVERTEMP)  msg = "OVERTEMP >128C";
+    snprintf(l2, sizeof(l2), "%-16s", msg);
+  } else if (g_state == STATE_DONE) {
+    snprintf(l1, sizeof(l1), "DONE  T:%3d/%3dC", t_cur, t_set);
+    snprintf(l2, sizeof(l2), "HEATER OFF COOL");
+  } else {
+    uint32_t rem_s = (HOLD_DURATION_MS > g_hold_elapsed_ms)
+                     ? (HOLD_DURATION_MS - g_hold_elapsed_ms) / 1000UL
+                     : 0UL;
+    uint16_t rem_m = (uint16_t)(rem_s / 60UL);
+    uint8_t  rem_sec = (uint8_t)(rem_s % 60UL);
+    const char *st = (g_state == STATE_HOLDING) ? "HOLD" : "HEAT";
+    snprintf(l1, sizeof(l1), "%s  T:%3d/%3dC", st, t_cur, t_set);
+    snprintf(l2, sizeof(l2), "REM:%02u:%02u D:%3d%%", rem_m, rem_sec, (int)(g_duty * 100.0f));
+  }
+  lcdPrintAt(0, 0, l1);
+  lcdPrintAt(0, 1, l2);
+}
+
+void setup() {
+  pinMode(PIN_HEATER, OUTPUT);
+  setHeaterHardware(false);
+  pinMode(PIN_FAN_PWM, OUTPUT);
+  analogWrite(PIN_FAN_PWM, 90); // ~35% baseline enclosure cooling
+  pinMode(PIN_FAN_TACH, INPUT_PULLUP);
+  pinMode(PIN_BTN_RESET, INPUT_PULLUP);
+  pinMode(PIN_LED_FAULT, OUTPUT);
+  digitalWrite(PIN_LED_FAULT, LOW);
+
+  loadSetpointFromEeprom();
+  lcdInit();
+
+  uint32_t now = millis();
+  g_boot_ms = now;
+  g_last_loop_ms = now;
+  g_window_start_ms = now;
+  g_lcd_ms = now;
+}
+
+void loop() {
+  uint32_t now = millis();
+
+  // Debounced Start/Reset button (active LOW)
+  if (digitalRead(PIN_BTN_RESET) == LOW) {
+    if (g_btn_low_since_ms == 0) g_btn_low_since_ms = now;
+    if (!g_btn_handled && (now - g_btn_low_since_ms) >= 50UL) {
+      g_btn_handled = true;
+      int adc_now = analogRead(PIN_TEMP_PROBE);
+      if (adc_now >= ADC_MIN_VALID && adc_now <= ADC_MAX_VALID) {
+        float t_now = adcToTempC(adc_now);
+        if (t_now < (OVERTEMP_TRIP_C - 5.0f)) {
+          resetCycle(now);
+        }
+      }
+    }
+  } else {
+    g_btn_low_since_ms = 0;
+    g_btn_handled = false;
+  }
+
+  // Periodic control update (100 ms)
+  if (now - g_last_loop_ms >= LOOP_PERIOD_MS) {
+    uint32_t dt_ms = now - g_last_loop_ms;
+    float dt_s = (float)dt_ms / 1000.0f;
+    g_last_loop_ms = now;
+
+    // 1. Read sensor & check instantaneous range BEFORE acting
+    int adc = analogRead(PIN_TEMP_PROBE);
+    bool in_range = (adc >= ADC_MIN_VALID && adc <= ADC_MAX_VALID);
+    g_reading_valid = in_range;
+
+    if (!in_range) {
+      // Gate heater OFF immediately on out-of-range reading
+      g_duty = 0.0f;
+      setHeaterHardware(false);
+      // Debounce fault latch after startup grace
+      if (now - g_boot_ms >= STARTUP_GRACE_MS) {
+        if (!g_bad_adc_active) {
+          g_bad_adc_active = true;
+          g_bad_adc_since_ms = now;
+        } else if (now - g_bad_adc_since_ms >= FAULT_DEBOUNCE_MS) {
+          latchFault(adc < ADC_MIN_VALID ? FAULT_PROBE_LOW : FAULT_PROBE_HIGH);
+        }
+      }
+    } else {
+      g_bad_adc_active = false;
+      g_temp_c = adcToTempC(adc);
+
+      // Overtemperature safety check
+      if (g_temp_c >= OVERTEMP_TRIP_C) {
+        latchFault(FAULT_OVERTEMP);
+      }
+
+      if (g_state == STATE_HEATING || g_state == STATE_HOLDING) {
+        // Check hold-timer entry & accumulation
+        if (g_state == STATE_HEATING && g_temp_c >= HOLD_ENTER_TEMP_C) {
+          g_state = STATE_HOLDING;
+        }
+        if (g_state == STATE_HOLDING) {
+          g_hold_elapsed_ms += dt_ms;
+          if (g_hold_elapsed_ms >= HOLD_DURATION_MS) {
+            g_state = STATE_DONE;
+            g_duty = 0.0f;
+            setHeaterHardware(false);
+          }
+        }
+      }
+
+      if (g_state == STATE_HEATING || g_state == STATE_HOLDING) {
+        // PI control with conditional anti-windup and feedforward
+        float err = g_setpoint_c - g_temp_c;
+        float kp = 0.12f;
+        float ki = 0.006f;
+
+        // Rough steady-state feedforward (~22% for 88W / 400W)
+        float ff = (err > -2.0f) ? 0.22f : 0.0f;
+        float u_raw = ff + kp * err + ki * g_integral;
+
+        // Only integrate near setpoint and when not saturated in the error direction
+        if (fabsf(err) < 4.0f) {
+          bool sat_hi = (u_raw >= 1.0f && err > 0.0f);
+          bool sat_lo = (u_raw <= 0.0f && err < 0.0f);
+          if (!sat_hi && !sat_lo) {
+            g_integral += err * dt_s;
+            if (g_integral > 45.0f) g_integral = 45.0f;
+            if (g_integral < -20.0f) g_integral = -20.0f;
+          }
+        } else {
+          g_integral = 0.0f;
+        }
+
+        float u = ff + kp * err + ki * g_integral;
+        if (g_temp_c >= g_setpoint_c + 1.0f) u = 0.0f;
+        if (u > 1.0f) u = 1.0f;
+        if (u < 0.0f) u = 0.0f;
+        g_duty = u;
+
+        // Fallen-off probe detection:
+        // (a) Sudden drop >= 8 C from hot peak while heating/holding (impossible for 850 J/K platen)
+        if ((now - g_boot_ms) >= STARTUP_GRACE_MS && g_temp_c > g_peak_seen_c) {
+          g_peak_seen_c = g_temp_c;
+        }
+        if (g_peak_seen_c >= DETACH_HOT_FLOOR_C && g_temp_c <= (g_peak_seen_c - DETACH_DROP_C)) {
+          latchFault(FAULT_PROBE_DETACHED);
+        }
+
+        // (b) Commanding high heat while below 105 C with < 1.0 C rise over 10 s
+        if (g_state != STATE_FAULT) {
+          if (g_duty >= 0.75f && g_temp_c < (g_setpoint_c - 5.0f)) {
+            if (!g_detach_tracking) {
+              g_detach_tracking = true;
+              g_detach_start_ms = now;
+              g_detach_start_c = g_temp_c;
+            } else if (now - g_detach_start_ms >= DETACH_CHECK_MS) {
+              if ((g_temp_c - g_detach_start_c) < DETACH_MIN_RISE_C) {
+                latchFault(FAULT_PROBE_DETACHED);
+              } else {
+                // Reset window to continue monitoring climb
+                g_detach_start_ms = now;
+                g_detach_start_c = g_temp_c;
+              }
+            }
+          } else {
+            g_detach_tracking = false;
+          }
+        }
+
+        // Cooling fan speed schedule
+        if (g_temp_c > g_setpoint_c + 3.0f) {
+          analogWrite(PIN_FAN_PWM, 255); // Active cooling on overshoot
+        } else {
+          analogWrite(PIN_FAN_PWM, 90);  // Enclosure cooling
+        }
+      } else if (g_state == STATE_DONE) {
+        g_duty = 0.0f;
+        analogWrite(PIN_FAN_PWM, (g_temp_c > COOL_DONE_TEMP_C) ? 255 : 0);
+      }
+    }
+  }
+
+  // Time-proportioning SSR output (3000 ms window, duty latched per window -> <= 0.67 changes/s)
+  if ((g_state == STATE_HEATING || g_state == STATE_HOLDING) && g_reading_valid) {
+    uint32_t elapsed = now - g_window_start_ms;
+    if (!g_window_active || elapsed >= SSR_WINDOW_MS) {
+      if (!g_window_active) {
+        g_window_start_ms = now;
+        g_window_active = true;
+      } else {
+        g_window_start_ms += SSR_WINDOW_MS * (elapsed / SSR_WINDOW_MS);
+      }
+      elapsed = now - g_window_start_ms;
+      float d = g_duty;
+      if (d < 0.05f) d = 0.0f;
+      else if (d > 0.95f) d = 1.0f;
+      g_window_duty = d;
+    }
+    if (g_window_duty <= 0.0f) {
+      setHeaterHardware(false);
+    } else if (g_window_duty >= 1.0f) {
+      setHeaterHardware(true);
+    } else {
+      uint32_t on_ms = (uint32_t)(g_window_duty * (float)SSR_WINDOW_MS);
+      setHeaterHardware(elapsed < on_ms);
+    }
+  } else {
+    g_window_active = false;
+    g_window_duty = 0.0f;
+    setHeaterHardware(false);
+  }
+
+  updateLcd(now);
+}
+
+--- end of platen_ctrl.ino ---
+--- machine.json (whole file) ---
+{
+  "project": "laminating-roller-bed",
+  "description": "230V AC warm platen for ID pouch test runs: holds 110 C for 40 minutes then auto-offs, with 12V salvaged server cooling fan and 16x2 I2C LCD.",
+  "power_budget": {
+    "mains_v": 230.0,
+    "sustained_load_w": 135.0,
+    "peak_load_w": 465.0,
+    "basis": "Peak: 400 W 230 V silicone platen heater + 65 W max (12 V 5 A) PSU/fan/controller rail = 465 W (< 3450 W 15 A breaker limit). Sustained hold at 110 C in 31 C ambient: ~95 W average heater + 20 W fan/logic = ~115-135 W."
+  },
+  "thermal": {
+    "ambient_c": 31.0,
+    "sustained_power_w": 2.5,
+    "effective_r_th_ja_k_per_w": 12.0,
+    "notes": "Low-voltage electronics & SSR thermal envelope inside fan-cooled vented enclosure: 1.5 W SSR (1.8 A rms * 0.85 V drop on heatsink) + 1.0 W Arduino/buck/LCD = 2.5 W sustained; forced air from 12 V server fan keeps effective R_th_ja <= 12 K/W -> 31 + 2.5*12 = 61 C < 85 C."
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/platen_ctrl/platen_ctrl.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "fan_pwm": 9,
+      "fan_tach": 2,
+      "btn_reset": 4,
+      "led_fault": 13,
+      "i2c_sda": "A4",
+      "i2c_scl": "A5"
+    }
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 850.0,
+      "loss_w_per_k": 1.2,
+      "basis": "200 x 150 x 10 mm 6061-T6 aluminum platen (0.81 kg * 896 J/kg/K = 726 J/K) plus bonded silicone heater, clamp bar, and thermal mass (~124 J/K) = 850 J/K. Top surface 0.03 m^2 convection+radiation (~0.55 W/K) plus insulated bottom/edges and standoffs (~0.65 W/K) = 1.2 W/K."
+    },
+    "heater": {
+      "watts": 400.0,
+      "switch": "ssr",
+      "part_number": "G3NA-210B-UTU-DC5-24"
+    },
+    "temp_probe": {
+      "lag_s": 2.0,
+      "points": [
+        [-10.0, 4.916],
+        [0.0, 4.856],
+        [25.0, 4.545],
+        [31.0, 4.425],
+        [50.0, 3.910],
+        [70.0, 3.188],
+        [90.0, 2.414],
+        [100.0, 2.054],
+        [105.0, 1.887],
+        [110.0, 1.730],
+        [115.0, 1.583],
+        [120.0, 1.447],
+        [140.0, 1.001],
+        [160.0, 0.693],
+        [200.0, 0.346]
+      ]
+    }
+  },
+  "bom": [
+    {
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "description": "Arduino Uno Rev3 ATmega328P microcontroller board",
+      "qty": 1,
+      "unit_usd": 27.60,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "maker": "Omron",
+      "part_number": "G3NA-210B-UTU-DC5-24",
+      "description": "Solid State Relay 10A 24-240VAC zero-cross, 5-24VDC input + heatsink",
+      "qty": 1,
+      "unit_usd": 18.50,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-automation-and-safety/G3NA-210B-UTU-DC5-24/369322"
+    },
+    {
+      "maker": "Keenovo",
+      "part_number": "KNH-200x150-230V-400W",
+      "description": "Silicone rubber heating pad 200x150mm 230V AC 400W with 3M PSA",
+      "qty": 1,
+      "unit_usd": 24.00,
+      "origin": "new",
+      "source": "https://www.keenovo.com/products/200x150mm-230v-400w-silicone-heater"
+    },
+    {
+      "maker": "Misumi",
+      "part_number": "A6061P-200-150-10",
+      "description": "6061-T6 aluminum platen plate 200x150x10 mm",
+      "qty": 1,
+      "unit_usd": 22.00,
+      "origin": "new",
+      "source": "https://us.misumi-ec.com/vona2/detail/110302556350/"
+    },
+    {
+      "maker": "Delta / SanAce (Salvaged)",
+      "part_number": "PFC1212DE-SALVAGED",
+      "description": "Pulled 12V 4-pin PWM 120mm server cooling fan",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 4.0,
+        "airflow_cfm": 60
+      },
+      "source": "donor:server-rack-fans"
+    },
+    {
+      "maker": "Qualtek",
+      "part_number": "08149",
+      "description": "120mm wire fan finger guard (intake and exhaust sides)",
+      "qty": 2,
+      "unit_usd": 1.80,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/qualtek/08149/125003"
+    },
+    {
+      "maker": "DFRobot",
+      "part_number": "DFR0063",
+      "description": "16x2 I2C LCD display module (PCF8574 5V)",
+      "qty": 1,
+      "unit_usd": 7.90,
+      "origin": "new",
+      "why_not_salvaged": "A cracked Android phone contains a Li-ion battery unsafe near a 110 C platen in a 31 C print shop, requires USB/Wi-Fi app development and mounting a damaged glass screen; an I2C 16x2 LCD is safer, rugged, and wires directly in 2 pins.",
+      "source": "https://www.dfrobot.com/product-135.html"
+    },
+    {
+      "maker": "Mean Well",
+      "part_number": "LRS-75-12",
+      "description": "Enclosed 12V 6A 72W AC-DC power supply (85-264VAC input)",
+      "qty": 1,
+      "unit_usd": 14.50,
+      "origin": "new",
+      "why_not_salvaged": "A 50-62 A retired enterprise server PSU is oversized, bulky, lacks screw-terminal finger protection, and poses high short-circuit arc hazard for a 4 A fan/logic rail; an enclosed LRS-75-12 is safer and properly rated.",
+      "source": "https://www.meanwell.com/webapp/product/search.aspx?prod=LRS-75-12"
+    },
+    {
+      "maker": "Semitec",
+      "part_number": "104NT-4-R025H42G",
+      "description": "100k B3950 high-temp glass-encapsulated NTC thermistor + ring lug",
+      "qty": 1,
+      "unit_usd": 3.50,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/semitec-usa-corporation/104NT-4-R025H42G/10185950"
+    },
+    {
+      "maker": "Yageo",
+      "part_number": "MFR-25FRF52-10K",
+      "description": "10k ohm 1% 0.25W metal film pull-up resistor for NTC divider",
+      "qty": 1,
+      "unit_usd": 0.15,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FRF52-10K/12751"
+    },
+    {
+      "maker": "Senbao",
+      "part_number": "KSD301-130C-MR",
+      "description": "130C manual-reset NC bimetallic thermal cutoff switch 250V 15A",
+      "qty": 1,
+      "unit_usd": 2.50,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/nte-electronics/NTE9354/11644869"
+    },
+    {
+      "maker": "Schurter",
+      "part_number": "DD11.0111.1111",
+      "description": "IEC C14 power entry module with DPST switch and 5x20mm fuse drawer",
+      "qty": 1,
+      "unit_usd": 6.80,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/schurter-inc/DD11-0111-1111/2647004"
+    },
+    {
+      "maker": "Littelfuse",
+      "part_number": "0218005.MXP",
+      "description": "5A 250VAC 5x20mm time-lag glass cartridge fuse (1 installed + 1 spare)",
+      "qty": 2,
+      "unit_usd": 0.21,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C142728.html"
+    },
+    {
+      "maker": "Pololu",
+      "part_number": "2850",
+      "description": "D24V10F5 5V 1A step-down voltage regulator (12V to 5V logic rail)",
+      "qty": 1,
+      "unit_usd": 5.95,
+      "origin": "new",
+      "source": "https://www.pololu.com/product/2850"
+    },
+    {
+      "maker": "Hammond",
+      "part_number": "1456PH1WHBU",
+      "description": "Sloped aluminum/steel instrument enclosure + hardware",
+      "qty": 1,
+      "unit_usd": 38.00,
+      "origin": "new",
+      "why_not_salvaged": "A dead office UPS enclosure (ups-dead-battery) is narrow for a 200x150 mm heated platen, lacks a sloped front display bezel for the 16x2 LCD and reset button, and has pre-punched rear mains outlet cutouts that leave live openings unless fabricated over; a dedicated aluminum/steel instrument enclosure provides clean panel cutouts and safe chassis earthing.",
+      "source": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1456PH1WHBU/460190"
+    },
+    {
+      "maker": "NKK",
+      "part_number": "MB2011SS1W01-RO",
+      "description": "Momentary Start/Reset pushbutton switch",
+      "qty": 1,
+      "unit_usd": 3.20,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/nkk-switches/MB2011SS1W01-RO/1007563"
+    }
+  ]
+}
+
+--- end of machine.json ---
+--- test_procedure.md (whole file) ---
+# Test Procedure — Laminating Roller-Bed Warm Platen
+
+## 1. Salvaged Donor Incoming Tests
+- `[FT-SRVFAN-SPIN]`: Spin salvaged 12 V 4-pin PWM server fan on a current-limited 12 V bench supply (limit 4.5 A). Verify smooth bearings, no crunching or melted hub, current draw <= 4.0 A, PWM speed variation across 20–100% duty on Pin 4, and clean tach pulses on Pin 3. Confirm wire finger guards are installed.
+
+## 2. Electrical & Safety Checks (Unpowered & Low-Voltage)
+1. Earth continuity from IEC C14 PE pin to platen and enclosure < 0.1 ohm.
+2. Insulation resistance between 230 V mains (L+N) and PE/low-voltage GND > 10 Mohm at 500 V DC.
+3. Verify `LRS-75-12` outputs 12.0 V (+/- 0.2 V) and Pololu `2850` outputs 5.00 V (+/- 0.15 V).
+4. Verify open/short/cold-stuck/detached probe faults:
+   - Disconnect NTC -> LCD displays `FAULT PROBE OPEN/HIGH`, heater output D3 = 0 V within 100 ms.
+   - Short NTC -> LCD displays `FAULT PROBE SHORT/LOW`, heater output D3 = 0 V within 100 ms.
+   - Leave NTC off platen at room temp -> latches `FAULT PROBE DETACHED` within 10 s (or < 1 s if falling from hot platen) and runs fan at 100%.
+
+## 3. Thermal & Functional Checks
+1. Cold start from 31 C ambient: LCD shows `HEAT` and `REM:40:00`; platen reaches 110.0 C (+/- 1.5 C) without exceeding 113 C.
+2. **40-minute hold-then-off check (manual verification):** Start a calibrated stopwatch as soon as LCD switches from `HEAT` to `HOLD` (at >= 108 C). Verify platen remains within 108.0–112.0 C and `REM:MM:SS` counts down smoothly. At 40 min 00 s (+/- 5 s), verify LCD switches to `DONE` / `HEATER OFF COOL`, Arduino D3 drops to 0.0 V, SSR opens (0 W heater draw), and the 12 V fan runs at 100% PWM until platen cools below 45 C, then shuts off.
+3. Verify manual-reset 130 C thermal switch `KSD301-130C-MR` opens on bench hot-air test at 130 +/- 5 C and stays open until manually reset.
+4. Verify fault reset interlock: while `FAULT OVERTEMP` is latched above 123 C, pressing `MB2011SS1W01-RO` does not clear the fault; once platen cools below 123 C (and probe is intact), pressing `MB2011SS1W01-RO` clears the fault and starts a fresh cycle.
+
+--- end of test_procedure.md ---

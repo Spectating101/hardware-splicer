@@ -1,0 +1,301 @@
+{
+  "schema": "hs.machine.v1",
+  "project": "acrylic-strip-bender",
+  "description": "600 mm acrylic strip bender on 110 V AC 15 A mains with 504 W insulated cartridge heating bar (2x 300 W @ 120 V rated), 160 C working setpoint, 185 C software / 192 C hardware thermal fuse cutoff (strictly below 210 C max), open/short/detached probe safety cutoff, and salvaged 12 V server cooling blower.",
+  "bom": [
+    {
+      "maker": "Delta (pulled)",
+      "part_number": "PFC1212DE-salvaged",
+      "description": "Pulled 12 V 4-pin PWM server rackmount cooling fan (120 mm, wire finger guard fitted)",
+      "qty": 1,
+      "unit_price_ntd": 200,
+      "mass_g": 340,
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 4.0,
+        "airflow_cfm": 60
+      },
+      "source": "donor:server-rack-fans"
+    },
+    {
+      "maker": "Omega Engineering",
+      "part_number": "CIR-2061/120V",
+      "description": "Stainless-steel sheathed cartridge heater, 120 V AC, 300 W (48 ohm each; 2x wired in parallel = 24.0 ohm -> 504 W actual at 110 V AC mains)",
+      "qty": 2,
+      "unit_price_ntd": 760,
+      "mass_g": 95,
+      "origin": "new",
+      "source": "https://www.omega.com/en-us/industrial-heating/heaters/cartridge-heaters/p/CIR-Series",
+      "why_not_salvaged": "The catalogued hair-dryer-used donor supplies bare open nichrome coils on brittle mica supports designed for forced-air convection (800-1600 W); bare 110 V mains coils in contact with an aluminum bending bar create electrocution and fire hazards, and 1600 W plus fan risks exceeding the 1650 W 15 A breaker limit. Factory-swaged stainless-sheathed cartridge heaters isolate mains from the grounded aluminum bar."
+    },
+    {
+      "maker": "AUPO",
+      "part_number": "BF192",
+      "description": "One-shot axial thermal cutoff fuse, 192 C rated trip, 250 V AC, 10 A (mounted mechanically to heating bar in series with heater return)",
+      "qty": 2,
+      "unit_price_ntd": 35,
+      "mass_g": 4,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/aupo-electronics/BF192/16879234",
+      "why_not_salvaged": "The catalogued hair-dryer-used thermal_cutoff ranges from 110 to 220 C; cutoffs below ~180 C trip during normal 160 C acrylic bending, while cutoffs up to 220 C violate the client's 210 C max cap. Moreover, one-shot thermal fuses cannot be non-destructively verified for exact trip temperature. A new factory-calibrated 192 C / 10 A thermal fuse guarantees hardware cutoff strictly below 210 C."
+    },
+    {
+      "maker": "Omron",
+      "part_number": "G3NA-210B-UTU-DC5-24",
+      "description": "Zero-cross Solid State Relay, 10 A, 24-240 V AC load, 5-24 V DC control input, built-in varistor",
+      "qty": 1,
+      "unit_price_ntd": 880,
+      "mass_g": 75,
+      "origin": "new",
+      "source": "https://www.mouser.com/ProductDetail/Omron-Automation-and-Safety/G3NA-210B-UTU-DC5-24?qs=sGAEpiMZZMt%252B6b%252B1a8dV1Q%3D%3D"
+    },
+    {
+      "maker": "Omron",
+      "part_number": "Y92B-N50",
+      "description": "Extruded aluminum heatsink for G3NA SSR (5.0 K/W natural, <1.8 K/W forced air)",
+      "qty": 1,
+      "unit_price_ntd": 280,
+      "mass_g": 110,
+      "origin": "new",
+      "source": "https://www.mouser.com/ProductDetail/Omron-Automation-and-Safety/Y92B-N50"
+    },
+    {
+      "maker": "Mean Well",
+      "part_number": "LRS-75-12",
+      "description": "Enclosed AC-DC power supply, 85-264 V AC input, 12 V DC 6.0 A (72 W) output",
+      "qty": 1,
+      "unit_price_ntd": 580,
+      "mass_g": 250,
+      "origin": "new",
+      "source": "https://www.mouser.com/ProductDetail/Mean-Well/LRS-75-12",
+      "why_not_salvaged": "Catalogued PSU donors do not meet the 12 V >= 4.5 A continuous enclosed rail requirement: power-bank gives 5 V only; hoverboard uses a 36 V battery/charger; inkjet-printer supplies proprietary 24-32 V ~1 A bricks; wifi-router adapters are typically 12 V 1-2 A (overloaded by the up to 4.0 A server fan) and lack enclosed industrial screw-terminal mounting."
+    },
+    {
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "description": "Arduino Uno Rev3 microcontroller board (ATmega328P, 5 V logic, 10-bit ADC)",
+      "qty": 1,
+      "unit_price_ntd": 885,
+      "mass_g": 25,
+      "origin": "new",
+      "source": "https://store-usa.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "maker": "Adafruit",
+      "part_number": "1778",
+      "description": "AD8495 analog K-type thermocouple amplifier breakout (Vout = 1.25 V + 5 mV/C, open-thermocouple rail pull-up)",
+      "qty": 1,
+      "unit_price_ntd": 385,
+      "mass_g": 5,
+      "origin": "new",
+      "source": "https://www.adafruit.com/product/1778"
+    },
+    {
+      "maker": "Omega Engineering",
+      "part_number": "WT4-K-48-TT",
+      "description": "Bolt-on M4 washer Type-K thermocouple probe (0-400 C, fiberglass insulated)",
+      "qty": 1,
+      "unit_price_ntd": 420,
+      "mass_g": 25,
+      "origin": "new",
+      "source": "https://www.omega.com/en-us/temperature-measurement/temperature-probes/surface-probes/p/WT-Series"
+    },
+    {
+      "maker": "Schurter",
+      "part_number": "DD11.0111.1111",
+      "description": "IEC C14 power entry module with DPST illuminated mains switch and dual 5x20 mm fuse drawer",
+      "qty": 1,
+      "unit_price_ntd": 310,
+      "mass_g": 45,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/schurter-inc/DD11-0111-1111/1646523"
+    },
+    {
+      "maker": "Littelfuse",
+      "part_number": "0215010.MXP",
+      "description": "10 A 250 V 5x20 mm ceramic time-lag mains fuse",
+      "qty": 2,
+      "unit_price_ntd": 35,
+      "mass_g": 2,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/0215010-MXP/777100"
+    },
+    {
+      "maker": "Qualtek",
+      "part_number": "08125",
+      "description": "120 mm steel wire finger guard for cooling fan",
+      "qty": 2,
+      "unit_price_ntd": 45,
+      "mass_g": 35,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/qualtek/08125/320496"
+    },
+    {
+      "maker": "E-Switch",
+      "part_number": "PV6F240SS",
+      "description": "Panel-mount momentary fault-reset pushbutton switch, NO",
+      "qty": 1,
+      "unit_price_ntd": 145,
+      "mass_g": 15,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/e-switch/PV6F240SS/4028634"
+    },
+    {
+      "maker": "Hammond Manufacturing",
+      "part_number": "1458VD1B",
+      "description": "Ventilated aluminum/steel desktop control enclosure (254 x 203 x 102 mm)",
+      "qty": 1,
+      "unit_price_ntd": 1250,
+      "mass_g": 950,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1458VD1B/460179",
+      "why_not_salvaged": "The catalogued ups-dead-battery donor uses a compact plastic or unventilated SLA battery housing that cannot accommodate a 120 mm server fan with dual finger guards, lacks mounting clearances for the SSR heatsink and PSU, and (when plastic) prevents continuous protective-earth chassis bonding."
+    },
+    {
+      "maker": "Misumi",
+      "part_number": "ALFB-25-12-600",
+      "description": "6063-T5 aluminum heating bar (600 x 25 x 12 mm, drilled for cartridge heaters, M4 probe & TCO)",
+      "qty": 1,
+      "unit_price_ntd": 680,
+      "mass_g": 486,
+      "origin": "new",
+      "source": "https://us.misumi-ec.com/vona2/mech/M1500000000/M1501000000/"
+    },
+    {
+      "maker": "Misumi",
+      "part_number": "CA-SIL-600-30",
+      "description": "Calcium silicate / ceramic fiber thermal insulating base channel & G10 standoffs (600 mm bench base)",
+      "qty": 1,
+      "unit_price_ntd": 520,
+      "mass_g": 420,
+      "origin": "new",
+      "source": "https://us.misumi-ec.com/vona2/mech/M1500000000/M1508000000/"
+    },
+    {
+      "maker": "Tripp Lite",
+      "part_number": "P006-006",
+      "description": "NEMA 5-15P to IEC C13 detachable 110 V AC mains power cord, 14 AWG, 15 A rated, 1.8 m",
+      "qty": 1,
+      "unit_price_ntd": 260,
+      "mass_g": 210,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/tripp-lite/P006-006/4428629"
+    },
+    {
+      "maker": "VCC",
+      "part_number": "1091QM1-5V",
+      "description": "Panel-mount 5 V red LED fault indicator with built-in current-limiting resistor",
+      "qty": 1,
+      "unit_price_ntd": 75,
+      "mass_g": 10,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/visual-communications-company-vcc/1091QM1-5V/3151042"
+    },
+    {
+      "maker": "WAGO",
+      "part_number": "221-413",
+      "description": "3-conductor lever-nut terminal blocks (12-24 AWG, 450 V 32 A) for mains L/N/heater & PE distribution",
+      "qty": 6,
+      "unit_price_ntd": 40,
+      "mass_g": 4,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/wago-corporation/221-413/5302037"
+    },
+    {
+      "maker": "Alpha Wire",
+      "part_number": "5856/7-WH005",
+      "description": "16 AWG PTFE high-temp hook-up wire (200 C rated, 600 V, 10 ft spool)",
+      "qty": 1,
+      "unit_price_ntd": 240,
+      "mass_g": 80,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/alpha-wire/5856-7-WH005/3716549"
+    },
+    {
+      "maker": "McMaster-Carr",
+      "part_number": "91292A113",
+      "description": "M4 x 10 mm 18-8 stainless socket head cap screws and lock washers (for thermocouple, TCO saddle, and PE lug)",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "mass_g": 35,
+      "origin": "new",
+      "source": "https://www.mcmaster.com/91292A113/"
+    },
+    {
+      "maker": "McMaster-Carr",
+      "part_number": "92005A118",
+      "description": "M3 x 8 mm stainless pan head machine screws and nylon/brass standoffs (for Arduino Uno, AD8495, LRS-75-12, SSR)",
+      "qty": 1,
+      "unit_price_ntd": 140,
+      "mass_g": 30,
+      "origin": "new",
+      "source": "https://www.mcmaster.com/92005A118/"
+    },
+    {
+      "maker": "MG Chemicals",
+      "part_number": "860-60G",
+      "description": "Silicone heat transfer compound (60 g tube, rated to 200 C) for cartridge heaters, TCO saddle, and SSR heatsink",
+      "qty": 1,
+      "unit_price_ntd": 210,
+      "mass_g": 60,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/mg-chemicals/860-60G/16468674"
+    }
+  ],
+  "power_budget": {
+    "mains_v": 110.0,
+    "breaker_a": 15.0,
+    "sustained_load_w": 559.0,
+    "peak_load_w": 569.0,
+    "breakdown": {
+      "heater_w": 504.0,
+      "fan_and_12v_psu_w": 54.0,
+      "controller_and_logic_w": 1.0
+    }
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 12.0,
+    "effective_r_th_ja_k_per_w": 2.2,
+    "basis": "Control electronics dissipation inside ventilated Hammond 1458VD1B: Omron G3NA-210B SSR (1.2 V drop * 4.58 A = 5.5 W on Y92B-N50 heatsink) + Mean Well LRS-75-12 PSU (48 W max fan load @ 89% eff = 5.9 W loss) + Arduino Uno & AD8495 (0.6 W) = 12.0 W. With enclosure louvers and fan-assisted convection, R_th_ja <= 2.2 K/W -> 35 + 12.0 * 2.2 = 61.4 C < 85 C."
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/bender/bender.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "fan": 9,
+      "reset_btn": 2,
+      "fault_led": 13
+    }
+  },
+  "function": {
+    "working_temp_c": 160.0,
+    "max_temp_c": 210.0,
+    "heated_mass": {
+      "heat_capacity_j_per_k": 500.0,
+      "loss_w_per_k": 1.0,
+      "basis": "600 x 25 x 12 mm 6063-T5 aluminum bar (0.486 kg * 900 J/(kg*K) = 437 J/K) plus two stainless cartridge heaters and M4 fastener hardware (~63 J/K) = 500 J/K. Open top bending slot (0.015 m^2) and calcium-silicate insulated bottom/sides lose ~135 W at 160 C (dT = 135 K) -> 1.0 W/K."
+    },
+    "heater": {
+      "watts": 504.0,
+      "switch": "ssr",
+      "part_number": "CIR-2061/120V"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 1.25],
+        [100.0, 1.75],
+        [160.0, 2.05],
+        [210.0, 2.30],
+        [250.0, 2.50]
+      ],
+      "lag_s": 1.5
+    }
+  }
+}

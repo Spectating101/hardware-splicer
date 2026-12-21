@@ -1,0 +1,79 @@
+Show code
+code
+Python
+arrow_circle_down
+content_copy
+import json, math
+
+bom = [
+    ("Delta", "PFC1212DE-F00", 1, 4.69, 150),
+    ("Qualtek", "08125", 2, 1.65, 53),
+    ("Tempco", "HFT-220-600", 1, 24.00, 768),
+    ("Cantherm", "R2213505", 1, 4.20, 134),
+    ("Omron", "G3NA-220B-UTU-DC5-24", 1, 22.50, 720),
+    ("Omron", "Y92B-N50", 1, 6.80, 218),
+    ("Mean Well", "RS-75-12", 1, 18.50, 592),
+    ("Pololu", "2850", 1, 5.95, 190),
+    ("Arduino", "A000066", 1, 23.00, 736),
+    ("Newhaven", "NHD-0216K1Z-NSW-BBW-L", 1, 10.50, 336),
+    ("Bourns", "3386P-1-103LF", 1, 1.15, 37),
+    ("SparkFun", "DEV-13743", 1, 5.50, 176),
+    ("SanDisk", "SDSDQAF3-008G-I", 1, 7.50, 240),
+    ("Shibaura", "MF52A103F3950", 1, 0.05, 2),
+    ("Yageo", "MFR-25FBF52-2K2", 1, 0.10, 3),
+    ("Yageo", "MFR-25FBF52-10K", 2, 0.10, 3),
+    ("TDK", "FG18X7R1H104KNT06", 1, 0.20, 6),
+    ("Omron", "V-156-1C25", 1, 2.90, 93),
+    ("E-Switch", "RP3502BBLK", 2, 1.80, 58),
+    ("Mallory", "AST1109MLQ", 1, 2.10, 67),
+    ("Schurter", "6200.2100", 1, 4.50, 144),
+    ("Littelfuse", "0215010.MXP", 2, 0.90, 29),
+    ("Carling", "RA911-RB-B-0-N", 1, 3.40, 109),
+    ("Littelfuse", "01550900ZXU", 1, 2.40, 77),
+    ("Littelfuse", "0312005.HXP", 2, 0.75, 24),
+    ("Hammond", "1411U", 1, 28.50, 912),
+    ("McMaster", "89015K18", 2, 14.50, 464),
+]
+
+tot_usd = sum(q * u for _, _, q, u, _ in bom)
+tot_ntd = sum(q * n for _, _, q, _, n in bom)
+print(f"BOM total USD: {tot_usd:.2f}, NTD: {tot_ntd}")
+
+
+Code output
+BOM total USD: 217.84, NTD: 6972
+
+
+
+Blocking: 1
+
+1.
+1.
+
+SD card event logging stops working after the first boot because sdMountFat32() forgets to set g_sd_ready = true when EVENTS.CSV already exists.
+
+-
+
+design/firmware/shrink_tunnel/shrink_tunnel.ino, inside sdMountFat32(): `if (memcmp(&g_sd_buf[off], "EVENTS  CSV", 11) == 0) { ... g_log_size = readLe32(&g_sd_buf[off + 28]); return true; }`
+
+-
+
+design/firmware/shrink_tunnel/shrink_tunnel.ino, inside setup(): `g_sd_ready = sdMountFat32();`
+
+-
+
+design/firmware/shrink_tunnel/shrink_tunnel.ino, inside fatAppendBytes(): `if (!g_sd_ready || g_log_dir_lba == 0) return false;`
+
+-
+
+Impact: On the first boot, the new-file branch sets `g_sd_ready = true`. On every subsequent boot, the existing-file branch returns `true` while leaving `g_sd_ready` as `false`, so logSdEvent() never writes DOOR_AJAR or any other events to EVENTS.CSV on the microSD card.
+
+Polish
+
+-
+
+design/firmware/shrink_tunnel/shrink_tunnel.ino, `g_hist_count` ring-buffer tracking: `g_hist_c` has 4 slots (`& 3`), while `g_hist_count` increments up to 10; the 300 ms and 200 ms drop checks are still safe because they mask indices with `& 3`, so the extra counter growth is dead state.
+
+-
+
+design/assembly.md, Section 3.3 vs design/firmware/shrink_tunnel/shrink_tunnel.ino, sdMountFat32(): Assembly notes describe SD card initialization in prose while the firmware writes a CSV header (`ms,event,temp_f,cycle_rem_s`) and `BOOT_OK` row; clarify the exact expected first-line format in test_procedure.md.

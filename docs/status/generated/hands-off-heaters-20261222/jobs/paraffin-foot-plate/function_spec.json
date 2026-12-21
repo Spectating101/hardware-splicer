@@ -1,0 +1,35 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": null,
+  "floor": {
+    "value": 40.0,
+    "quote": "must not drop under 40 C during morning prep"
+  },
+  "ambient_c": {
+    "value": 28.0,
+    "source": "request",
+    "quote": "ambient around 28 C"
+  },
+  "cannot": [],
+  "wall_max_w": 3520.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "schedule",
+      "quote": "start at 7:30 am",
+      "why": "times of day are not simulated for this plant yet"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "foot-warming plate"
+    },
+    {
+      "kind": "actuator",
+      "quote": "includes a display"
+    }
+  ]
+}

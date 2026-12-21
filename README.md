@@ -11,6 +11,33 @@ Release notes are in [`docs/releases/`](docs/releases/) and dated plans, audits 
 
 **Only want a KiCad board checked?** `hs-preflight PROJECT` runs HS's rules, KiCad's schematic and board checks, kicad-happy, the parts check against the distributor's listing and an optional model read of the netlist, and writes one report.
 
+## From a request in plain words to a checked machine design
+
+```bash
+hs-request "Hold 2 L of soy wax at 65 C in a steel pot. Cut the heat if the probe fails or the pot passes 80 C." \
+  --out jobs/wax --second-reader --run
+```
+
+HS reads the request, quotes back each figure it found, writes function tests from those figures, asks a model to design the machine (parts list, wiring, firmware), and runs the firmware in simulation against a model of the heated mass until every test passes or it stops with a reason. Run without `--run` to get the job and its tests only.
+
+| Measured on requests HS had not seen | Result |
+|---|---|
+| Ten heater and warmer requests, start to finish with no person in the loop | 9 designs passed; 1 request stopped as a question to the client because it contradicted itself |
+| Twenty further requests, start to finish | 17 designs passed on the first attempt; 3 were stopped by faults in HS or its remote simulator and passed when run again after the fix |
+| The same twenty, request to test plan | 60 of 60 temperatures and 17 of 17 fault reactions read correctly |
+
+Records: [`docs/status/generated/hands-off-heaters-20261221/`](docs/status/generated/hands-off-heaters-20261221/README.md), [`docs/status/generated/hands-off-heaters-20261222/`](docs/status/generated/hands-off-heaters-20261222/README.md) and [`docs/status/generated/generated-function-checks-20261220/`](docs/status/generated/generated-function-checks-20261220/README.md).
+
+**What a pass means.** The firmware held the temperature the request asks for and reacted as asked to a failed probe, a stuck heater and the other faults the request names, in simulation; the parts list, power budget and circuit checks hold.
+
+**What a pass does not mean.**
+
+- **That the parts fit or are the right parts.** Two outside readers went through passing designs. Every design read closely had defects of this kind that HS does not test: a heating pad twice as wide as the cup it wraps, a door switch wired the wrong way round, a fuse whose link is for a different part, a mass figure off by 40%. The findings, with which were checked and which were false, are in [`second_judge/`](docs/status/generated/hands-off-heaters-20261221/second_judge/findings.json).
+- **That anything the request asks for outside heat control works.** HS lists those lines as "not tested" in the job and in the result.
+- **That it was built.** Nothing was.
+
+**Limits.** HS writes function tests for one machine type today: something heated and held at a temperature. Other machines get the general checks only. The designer and the readers are language models reached through your own sign-ins; HS ships none, and a different model will give different pass rates. An optional second read of a passing design (`--review-model neon`) sends claims back to the designer once; measured on nine designs it was right about one blocking claim in three and found one known defect in six, so it is a reader, not a check.
+
 **Salvage is the hardest case, and the one that proves the engine.** A new catalog part arrives with a datasheet and a standard footprint. A salvaged part arrives with unknown geometry, pinout and ratings, so the same engine has to ask for measurements and compose adapters. For each objective HS therefore tries salvage or adaptation first, a finished or used product second if that costs less, and new design only for what is left. It records why each earlier option was dropped, and its bill-of-materials check (`hs_bom_check`) requires every line to say whether the part is new, used or salvaged, names the donor of each salvaged part, and keeps a list with no salvaged part open until it says why. The rule and its reasons are in [`docs/HOW_HS_WORKS_20261126.md`](docs/HOW_HS_WORKS_20261126.md).
 
 What is in the repository today:

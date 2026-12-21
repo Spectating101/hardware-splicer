@@ -1,0 +1,46 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 28.0,
+    "quote": "keep at 28 C"
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": 1650.0,
+  "faults": [
+    {
+      "quote": "if probe fails, stop heating",
+      "trigger": "probe",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [
+    {
+      "kind": "schedule",
+      "quote": "start at 5:30 am",
+      "why": "times of day are not simulated for this plant yet"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "stop heating"
+    },
+    {
+      "kind": "sensor",
+      "quote": "if probe fails"
+    },
+    {
+      "kind": "actuator",
+      "quote": "has a fan"
+    }
+  ]
+}

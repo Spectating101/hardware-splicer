@@ -1,0 +1,207 @@
+{
+  "schema": "hardware_splicer.design.v1",
+  "title": "Camera Lens Warming Pad (12V DC / 240V AC Kuching)",
+  "salvage_rejected_because": "Neither suggested donor is safe or practical for a photographer's portable 12W camera lens warming pad: server-psu-12v is a 500-750 W (50-62 A) fan-cooled enterprise server PSU that is bulky, noisy, poses 50 A short-circuit fire hazards, and does not provide the requested compact Class-II 12V DC adapter; phone-android-cracked has shattered glass, a Li-ion battery swelling/fire risk near a heated lens bag, draws ~1.5-3 W continuously, and requires an Android app/bridge rather than a 0.08 W I2C OLED readout.",
+  "bom": [
+    {
+      "part_number": "GST25B12-P1J",
+      "maker": "Mean Well",
+      "description": "12V DC 2.08A (25W) Class-II AC-DC desktop adapter, 85-264VAC input, 2.1x5.5mm barrel plug",
+      "qty": 1,
+      "unit_price_ntd": 380,
+      "unit_usd": 11.88,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/MEAN-WELL/GST25B12-P1J",
+      "mass_g": 135,
+      "why_not_salvaged": "server-psu-12v (50-62 A, 500-750 W enterprise brick) has a loud high-RPM fan, non-insulated 50 A fault risk, and violates the client's compact 12V DC adapter requirement."
+    },
+    {
+      "part_number": "394001-01",
+      "maker": "Qualtek",
+      "description": "AC mains cord, BS 1363 UK/Malaysia Type-G 3A fused plug to IEC 60320 C7 (for Kuching 240V mains)",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "unit_usd": 4.69,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/qualtek/394001-01/197254",
+      "mass_g": 120
+    },
+    {
+      "part_number": "SRFG-105/10-12V",
+      "maker": "Omega",
+      "description": "12V DC 12W (12 ohm) flexible silicone rubber heating pad (50x250mm) with neoprene/Velcro lens wrap",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "unit_usd": 10.94,
+      "origin": "new",
+      "source": "https://www.omega.com/en-us/industrial-heaters/flexible-heaters/silicone-rubber-heaters/p/SRFG-Series",
+      "mass_g": 55
+    },
+    {
+      "part_number": "A000066",
+      "maker": "Arduino",
+      "description": "Arduino Uno Rev3 (ATmega328P, 5V logic, 16 MHz, built-in EEPROM)",
+      "qty": 1,
+      "unit_price_ntd": 780,
+      "unit_usd": 24.38,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25,
+      "why_not_salvaged": "phone-android-cracked (wifi_compute) has a swollen-battery fire hazard and cannot run bare-metal deterministic thermal watchdog control over GPIO/ADC without a custom USB host bridge."
+    },
+    {
+      "part_number": "D24V5F5",
+      "maker": "Pololu",
+      "description": "5V 500mA synchronous step-down buck voltage regulator (6.5-36V input, ~88% efficiency)",
+      "qty": 1,
+      "unit_price_ntd": 190,
+      "unit_usd": 5.94,
+      "origin": "new",
+      "source": "https://www.pololu.com/product/2843",
+      "mass_g": 2,
+      "why_not_salvaged": "phone-android-cracked (charger_5v) is an internal smartphone PMIC on a phone motherboard, not a standalone 12V-to-5V industrial buck module."
+    },
+    {
+      "part_number": "11157",
+      "maker": "Waveshare",
+      "description": "0.96inch I2C OLED Display Module (128x64 SSD1306, 3.3V/5V compatible)",
+      "qty": 1,
+      "unit_price_ntd": 240,
+      "unit_usd": 7.50,
+      "origin": "new",
+      "source": "https://www.waveshare.com/0.96inch-oled-module-b.htm",
+      "mass_g": 8,
+      "why_not_salvaged": "phone-android-cracked (display) has cracked glass, oversized 4.5-6.5 in form factor, ~1.5-3 W power draw, and requires an Android OS host."
+    },
+    {
+      "part_number": "TMP36GT9Z",
+      "maker": "Analog Devices",
+      "description": "Low-voltage precision analog temperature sensor (TO-92, 10 mV/C, 0.50V at 0C)",
+      "qty": 1,
+      "unit_price_ntd": 55,
+      "unit_usd": 1.72,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/analog-devices-inc/TMP36GT9Z/820404",
+      "mass_g": 1
+    },
+    {
+      "part_number": "IRLZ44NPBF",
+      "maker": "Infineon",
+      "description": "Logic-level N-Channel MOSFET (55V, 47A, 22 mOhm @ Vgs=5V, TO-220)",
+      "qty": 1,
+      "unit_price_ntd": 35,
+      "unit_usd": 1.09,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/infineon-technologies/IRLZ44NPBF/811808",
+      "mass_g": 2
+    },
+    {
+      "part_number": "PJ-002A",
+      "maker": "CUI Devices",
+      "description": "2.1x5.5mm DC power barrel jack, panel/PCB mount, 2.5A rated",
+      "qty": 1,
+      "unit_price_ntd": 25,
+      "unit_usd": 0.78,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/same-sky-formerly-cui-devices/PJ-002A/252007",
+      "mass_g": 4
+    },
+    {
+      "part_number": "0217002.HXP",
+      "maker": "Littelfuse",
+      "description": "2A 250V 5x20mm cartridge fuse with inline panel fuse holder (03453LF1H)",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "unit_usd": 2.03,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/0217002-HXP/777153",
+      "mass_g": 12
+    },
+    {
+      "part_number": "SMBJ15A-KIT",
+      "maker": "Littelfuse / Panasonic",
+      "description": "Protection & passives pack (SMBJ15A 15V TVS, 1N5819 Schottky, 470uF 25V ECA-1EM471 cap, 100nF caps, 100/10k/100k resistors)",
+      "qty": 1,
+      "unit_price_ntd": 80,
+      "unit_usd": 2.50,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/SMBJ15A/762165",
+      "mass_g": 10
+    },
+    {
+      "part_number": "B3F-1000",
+      "maker": "Omron",
+      "description": "Tactile momentary pushbutton switch for latched-fault reset (D2)",
+      "qty": 1,
+      "unit_price_ntd": 20,
+      "unit_usd": 0.63,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-electronics-inc-emc-div/B3F-1000/33150",
+      "mass_g": 1
+    },
+    {
+      "part_number": "1593KBK",
+      "maker": "Hammond Manufacturing",
+      "description": "Vented ABS electronics enclosure (66x66x28mm) with perfboard, screw terminals, and 20/24 AWG silicone wire",
+      "qty": 1,
+      "unit_price_ntd": 280,
+      "unit_usd": 8.75,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1593KBK/460260",
+      "mass_g": 65,
+      "why_not_salvaged": "ups-dead-battery provides a bulky ~300x150x100 mm, >2 kg lead-acid UPS cabinet with mains transformer cutouts and potential acid/lead contamination, unsuitable for a compact 66x66x28 mm portable camera bag controller."
+    }
+  ],
+  "power_budget": {
+    "mains_v": 240.0,
+    "rail_v": 12.0,
+    "heater_w": 12.0,
+    "electronics_dc_w": 0.35,
+    "adapter_efficiency": 0.85,
+    "sustained_load_w": 14.53,
+    "peak_load_w": 14.53,
+    "steady_state_hold_wall_w": 1.82
+  },
+  "thermal": {
+    "ambient_c": 32.0,
+    "sustained_power_w": 0.40,
+    "effective_r_th_ja_k_per_w": 38.0,
+    "basis": "Electronics self-heating inside vented Hammond 1593KBK enclosure: ATmega328P (~0.18W) + OLED (~0.08W) + D24V5F5 buck loss (~0.05W) + IRLZ44N Rds(on) at 1A (~0.025W) + passives (~0.065W) = 0.40 W. At R_th_ja = 38.0 K/W and 32.0 C Kuching ambient, electronics rise is 15.2 K -> 47.2 C (< 85.0 C)."
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/lens_warmer/lens_warmer.ino",
+    "pins": {
+      "heater": 9,
+      "temp_probe": "A0"
+    }
+  },
+  "function": {
+    "working_temp_c": 40.0,
+    "heated_mass": {
+      "heat_capacity_j_per_k": 120.0,
+      "loss_w_per_k": 0.15,
+      "basis": "Typical 135 g aluminum/optical-glass camera lens front barrel (c_p ~ 890 J/(kg*K) -> 120 J/K) wrapped with an insulated 50x250 mm silicone/neoprene warming pad (exposed area ~0.020 m^2, natural convection h_eff ~ 7.5 W/(m^2*K) -> 0.15 W/K)."
+    },
+    "heater": {
+      "watts": 12.0,
+      "switch": "mosfet",
+      "part_number": "SRFG-105/10-12V"
+    },
+    "temp_probe": {
+      "points": [
+        [-20.0, 0.30],
+        [-10.0, 0.40],
+        [0.0, 0.50],
+        [20.0, 0.70],
+        [32.0, 0.82],
+        [40.0, 0.90],
+        [60.0, 1.10],
+        [85.0, 1.35],
+        [100.0, 1.50]
+      ],
+      "lag_s": 3.0
+    }
+  }
+}

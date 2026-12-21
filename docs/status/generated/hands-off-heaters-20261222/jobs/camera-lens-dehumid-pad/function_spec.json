@@ -1,0 +1,28 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": null,
+  "floor": {
+    "value": 32.0,
+    "quote": "must not drop under 32 C"
+  },
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": null,
+  "faults": [],
+  "not_checked": [],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "lens warming pad"
+    },
+    {
+      "kind": "actuator",
+      "quote": "includes a display"
+    }
+  ]
+}

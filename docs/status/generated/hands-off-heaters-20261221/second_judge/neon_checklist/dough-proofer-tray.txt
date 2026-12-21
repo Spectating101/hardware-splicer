@@ -1,0 +1,96 @@
+Blocking: 1
+
+1.
+1.
+
+Float switch polarity contradiction on D2: design/assembly.md line 10 mounts RSF54Y100RC so it is OPEN when submerged and CLOSES when low, line 23 wires it between +5.00 V and D2 with a 10k pull-down to GND, while design/sketch/dough_proofer.ino line 217 reads raw_low = (digitalRead(PIN_FLOAT_LOW_H2O) == HIGH), causing false low-water lockout when full and missed alarm when empty.
+
+Polish
+
+-
+
+design/machine.json line 11 power_budget.breakdown_w sums to 308.0 W (300.0 + 2.4 + 1.0 + 4.6) against sustained_load_w 310.0 W (2.0 W difference, does not cross 2200 W limit).
+
+PASS 1
+
+-
+
+RSF54Y100RC float switch (D2): (a) OPEN submerged, CLOSED low (design/assembly.md:10); (b) +5.00 V to D2, 10k pull-down to GND (design/assembly.md:23); (c) OPEN = LOW, CLOSED = HIGH; (d) raw_low = (digitalRead(PIN_FLOAT_LOW_H2O) == HIGH) (design/sketch/dough_proofer.ino:217) -> CONTRADICTION
+
+-
+
+PV5S640NN START/STOP button (D3): (a) OPEN rest, CLOSED pressed (design/assembly.md:23); (b) D3 to GND, INPUT_PULLUP (design/assembly.md:23); (c) rest = HIGH, pressed = LOW; (d) raw_pressed = (digitalRead(pin) == LOW) (design/sketch/dough_proofer.ino:232) -> MATCH
+
+-
+
+PV5S640NN RESET button (D4): (a) OPEN rest, CLOSED pressed (design/assembly.md:23); (b) D4 to GND, INPUT_PULLUP (design/assembly.md:23); (c) rest = HIGH, pressed = LOW; (d) raw_pressed = (digitalRead(pin) == LOW) (design/sketch/dough_proofer.ino:232) -> MATCH
+
+-
+
+KSD301-55C-NC-10A thermal cutoff (series mains): (a) CLOSED below 55 C, OPEN above 55 C (design/assembly.md:6); (b) NC in L_switched before SSR, no MCU pin (design/assembly.md:17); (c) hardware cutoff only; (d) no MCU pin read -> MATCH
+
+PASS 2
+
+-
+
+Heater current at 220 V: 300 / 220 = 1.36 A vs design/machine.json:19 notes 1.36 A -> AGREES
+
+-
+
+Sustained power sum: 300.0 + 2.4 + 1.0 + 4.6 = 308.0 W vs design/machine.json:8 sustained_load_w 310.0 W -> DIFFERS (within 2200 W limit)
+
+-
+
+Peak power sum: 308.0 + 4.2 + 12.8 = 325.0 W vs design/machine.json:9 peak_load_w 325.0 W -> AGREES
+
+-
+
+Electronics temperature: 35.0 + 3.5 * 6.0 = 56.0 C vs design/machine.json:19 notes 56.0 C -> AGREES
+
+-
+
+Heated mass heat capacity: 14644 + 900 + 1956 = 17500 J/K vs design/machine.json:22 17500.0 J/K -> AGREES
+
+-
+
+Heat loss coefficient: 0.53 + 1.27 = 1.8 W/K vs design/machine.json:23 1.8 W/K -> AGREES
+
+-
+
+Warm-up duration: 25 * 60 = 1500 s vs design/test_procedure.md:17 1500 s -> AGREES
+
+-
+
+NTC divider at 25.0 C: 5.0 * 10000 / 20000 = 2.500 V vs design/machine.json:35 2.500 V -> AGREES
+
+PASS 3
+
+-
+
+SRH-200250-300W-220V (200x250 mm) on GN-12-100-SS304 (GN 1/2 pan, ~325x265 mm nominal, exact bottom dims not in files): 200x250 mm vs GN 1/2 -> FITS
+
+-
+
+Electronics assembly (IRM-20-12, G3NA-210B, Uno, DFR0063, 2x IRL540NPBF, 2850) in 1590DD-VENTED (exact internal dims not in files, design/assembly.md:8 notes 15 mm barrier): unverified dimensions in files -> FITS (unconfirmed by stated dims)
+
+PASS 4
+
+-
+
+Hold at 29 C: float err = g_setpoint_c - temp_c; g_heater_duty = u; (design/sketch/dough_proofer.ino:340-353) -> PRESENT
+
+-
+
+Stirrer paddle inside water jacket: digitalWrite(PIN_STIRRER_FET, HIGH); (design/sketch/dough_proofer.ino:395) -> PRESENT
+
+-
+
+Drive a display: lcdPrintLine(0, l1); lcdPrintLine(1, l2); (design/sketch/dough_proofer.ino:421-422) -> PRESENT
+
+-
+
+Warm up 25 minutes then cut to idle: if (g_mode == MODE_WARM_HOLD && (now - g_cycle_start_ms) >= warmup_ms) { g_mode = MODE_IDLE; ... } (design/sketch/dough_proofer.ino:328-332) -> PRESENT
+
+-
+
+Low water rings alarm bell: latchFault(FAULT_LOW_WATER); -> digitalWrite(PIN_ALARM_BELL, HIGH); (design/sketch/dough_proofer.ino:308, 385) -> PRESENT (inverted contact logic)

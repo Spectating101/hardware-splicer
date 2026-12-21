@@ -1,0 +1,46 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 45.0,
+    "quote": "hold at 45 C"
+  },
+  "limit": {
+    "value": 55.0,
+    "quote": "never exceed 55 C"
+  },
+  "floor": null,
+  "ambient_c": {
+    "value": 30.0,
+    "source": "request",
+    "quote": "room is 30 C"
+  },
+  "cannot": [],
+  "wall_max_w": 2990.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "fault",
+      "quote": "if the lid is open, cut the heater",
+      "why": "HS has no scenario for this cause"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "sensor",
+      "quote": "if the lid is open"
+    },
+    {
+      "kind": "actuator",
+      "quote": "cut the heater"
+    },
+    {
+      "kind": "actuator",
+      "quote": "includes a stirrer"
+    },
+    {
+      "kind": "actuator",
+      "quote": "a display"
+    }
+  ]
+}

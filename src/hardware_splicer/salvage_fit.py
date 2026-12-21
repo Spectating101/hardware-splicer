@@ -573,6 +573,12 @@ def _threaded_feature(records, donor, declaration, provides):
     return None
 
 
+def _thread_major_mm(thread):
+    """A thread's outside diameter: M5 is 5 mm; numbered inch sizes are 0.060 in plus 0.013 in a number."""
+    metric = re.fullmatch(r"M(\d+(?:\.\d+)?)", thread)
+    return float(metric.group(1)) if metric else (0.060 + 0.013 * int(thread.split("-")[0])) * 25.4
+
+
 def _names_screw(line, thread):
     if not isinstance(line, dict):
         return False
@@ -652,7 +658,7 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
                     continue
                 interface = {k: v for k, v in interface.items() if k not in ("mates_with", "fastener", "donor")}
                 # Report a declaration the catalogue cannot resolve as itself, not as a missing thread.
-                resolve_interface(records, donor, interface, provides=line.get("provides"))
+                record, _ = resolve_interface(records, donor, interface, provides=line.get("provides"))
                 threaded = _threaded_feature(records, donor, interface, line.get("provides"))
                 if threaded and fastener != threaded["thread"]:
                     failures.append(f"{label}/{key} HOLD: this is a tapped {threaded['thread']} feature; the gauge "
@@ -662,6 +668,14 @@ def check_salvaged_geometry(design_dir, bom, catalogue) -> list[str]:
                 if threaded and not any(_names_screw(other, threaded["thread"]) for other in bom if other is not line):
                     failures.append(f"{label}/{key} HOLD: no BOM line supplies the {threaded['thread']} screws "
                                     f"this tapped feature needs")
+                    continue
+                pin = (interface.get("mate") or {}).get("diameter_mm") if isinstance(interface.get("mate"), dict) else None
+                if threaded and isinstance(pin, (int, float)) and pin >= _thread_major_mm(threaded["thread"]):
+                    failures.append(f"{label}/{key} HOLD: mate.diameter_mm is {pin:g}, the {threaded['thread']} screw's own "
+                                    f"size; in a tapped hole the gauge is a placement pin that must clear the threads. "
+                                    f"Enter the registered pin, "
+                                    f"{record['interfaces'][interface['interface']]['gauges'][0]['diameter_mm']:g} mm; "
+                                    f"fastener already names the screw")
                     continue
                 if fastener is not None and not threaded:
                     failures.append(f"{label}/{key} HOLD: fastener {fastener!r} named, but the catalogue records "

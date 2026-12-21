@@ -1,0 +1,417 @@
+{
+ "designer": "gemini-4-hydrogen-high through agy, two accounts",
+ "first_attempt": {
+  "acrylic-strip-bender": {
+   "ok": true,
+   "wall_seconds": 1780,
+   "designer_turns": 7,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 9610,
+   "not_checked": [],
+   "failures": []
+  },
+  "beeswax-dip-warmer": {
+   "ok": true,
+   "wall_seconds": 7465,
+   "designer_turns": 10,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": false,
+   "stopped": "",
+   "function_runs": 19,
+   "function_runs_passed": 19,
+   "parts_ntd": 5383,
+   "not_checked": [],
+   "failures": []
+  },
+  "bento-warmer-cabinet": {
+   "ok": true,
+   "wall_seconds": 3803,
+   "designer_turns": 7,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 5596,
+   "not_checked": [
+    {
+     "kind": "schedule",
+     "quote": "switch on at 11 am daily",
+     "why": "a time of day in the request that the reader did not report; not simulated"
+    }
+   ],
+   "failures": []
+  },
+  "camera-lens-dehumid-pad": {
+   "ok": true,
+   "wall_seconds": 2591,
+   "designer_turns": 5,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 2650,
+   "not_checked": [],
+   "failures": []
+  },
+  "cocoa-butter-melter": {
+   "ok": true,
+   "wall_seconds": 3848,
+   "designer_turns": 8,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 3108,
+   "not_checked": [
+    {
+     "kind": "fault",
+     "quote": "if the lid is open, cut the heater",
+     "why": "HS has no scenario for this cause"
+    }
+   ],
+   "failures": []
+  },
+  "coconut-oil-clarifier": {
+   "ok": true,
+   "wall_seconds": 4761,
+   "designer_turns": 10,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 6010,
+   "not_checked": [
+    {
+     "kind": "fault",
+     "quote": "if the lid is left open, flash a red light",
+     "why": "HS has no scenario for this cause"
+    }
+   ],
+   "failures": []
+  },
+  "copper-foil-annealer": {
+   "ok": true,
+   "wall_seconds": 1189,
+   "designer_turns": 3,
+   "designer_turns_lost_to_tool_errors": 1,
+   "submitted": false,
+   "stopped": "the designer's model quota ran out",
+   "function_runs": 19,
+   "function_runs_passed": 19,
+   "parts_ntd": 1550,
+   "not_checked": [
+    {
+     "kind": "setpoint",
+     "quote": "hold at 220 C for 25 minutes then off",
+     "why": "HS has a plant for a temperature in C only"
+    }
+   ],
+   "failures": []
+  },
+  "epoxy-degas-chamber-base": {
+   "ok": true,
+   "wall_seconds": 968,
+   "designer_turns": 4,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 4713,
+   "not_checked": [],
+   "failures": []
+  },
+  "herb-infusion-cup": {
+   "ok": false,
+   "wall_seconds": 4943,
+   "designer_turns": 10,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": null,
+   "function_runs_passed": null,
+   "parts_ntd": null,
+   "not_checked": [
+    {
+     "kind": "fault",
+     "quote": "if the unit gets tipped over, log an event in memory",
+     "why": "HS has no scenario for this cause"
+    }
+   ],
+   "failures": [
+    "the acceptance suite crashed:   File \"/usr/lib/python3.13/subprocess.py\", line 1269, in _check_timeout |     raise TimeoutExpired( |     ...<2 lines>... |             stderr=b''.join(stderr_seq) if stderr_seq else None) | subprocess.TimeoutExpired: Command '['~/.local/bin/colab', 'exec"
+   ]
+  },
+  "hot-melt-potting-cup": {
+   "ok": true,
+   "wall_seconds": 5113,
+   "designer_turns": 10,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 19,
+   "function_runs_passed": 19,
+   "parts_ntd": 8018,
+   "not_checked": [],
+   "failures": []
+  },
+  "kombucha-SCOBY-warmer": {
+   "ok": true,
+   "wall_seconds": 1595,
+   "designer_turns": 5,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 2715,
+   "not_checked": [
+    {
+     "kind": "schedule",
+     "quote": "turn on at 6 am",
+     "why": "a time of day in the request that the reader did not report; not simulated"
+    }
+   ],
+   "failures": []
+  },
+  "leather-edge-creaser": {
+   "ok": true,
+   "wall_seconds": 4234,
+   "designer_turns": 7,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 19,
+   "function_runs_passed": 19,
+   "parts_ntd": 2775,
+   "not_checked": [],
+   "failures": []
+  },
+  "paraffin-foot-plate": {
+   "ok": true,
+   "wall_seconds": 1212,
+   "designer_turns": 5,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 5195,
+   "not_checked": [
+    {
+     "kind": "schedule",
+     "quote": "start at 7:30 am",
+     "why": "times of day are not simulated for this plant yet"
+    }
+   ],
+   "failures": []
+  },
+  "pcb-conformal-bake-box": {
+   "ok": true,
+   "wall_seconds": 3113,
+   "designer_turns": 7,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 5011,
+   "not_checked": [
+    {
+     "kind": "setpoint",
+     "quote": "within 1 degree",
+     "why": "HS has a plant for a temperature in C only"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "for 40 minutes then off",
+     "why": "HS has a plant for a temperature in C only"
+    }
+   ],
+   "failures": []
+  },
+  "resin-cast-warm-tray": {
+   "ok": true,
+   "wall_seconds": 3804,
+   "designer_turns": 10,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": false,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 3045,
+   "not_checked": [
+    {
+     "kind": "fault",
+     "quote": "if tipped over, log it",
+     "why": "HS has no scenario for this cause"
+    }
+   ],
+   "failures": []
+  },
+  "screen-frame-dry-box": {
+   "ok": false,
+   "wall_seconds": 2688,
+   "designer_turns": 8,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 19,
+   "function_runs_passed": 19,
+   "parts_ntd": 5715,
+   "not_checked": [],
+   "failures": [
+    "salvage geometry ENDER3-FRAME-SALV/aluminum_frame HOLD: CAD interpreter unavailable; clearance_mm=None; checks=None",
+    "assembly.step: step_fit failed (rc=1)",
+    "the acceptance suite exited with code 1"
+   ]
+  },
+  "seedling-heat-mat-box": {
+   "ok": true,
+   "wall_seconds": 2298,
+   "designer_turns": 6,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 2870,
+   "not_checked": [
+    {
+     "kind": "schedule",
+     "quote": "start at 5:30 am",
+     "why": "times of day are not simulated for this plant yet"
+    }
+   ],
+   "failures": []
+  },
+  "sourdough-levain-box": {
+   "ok": false,
+   "wall_seconds": 2025,
+   "designer_turns": 10,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": false,
+   "stopped": "",
+   "function_runs": null,
+   "function_runs_passed": null,
+   "parts_ntd": null,
+   "not_checked": [
+    {
+     "kind": "fault",
+     "quote": "if the door is left ajar, log it to the SD card",
+     "why": "HS has no scenario for this cause"
+    }
+   ],
+   "failures": [
+    "the acceptance suite crashed:                                                                                    ~~~~~~^^^^^^^^^^^^^^^^ |   File \"/content/hs/src/hardware_splicer/function_checks.py\", line 339, in _sag_s |     return -tau * math.log(1.0 - hold_tolerance_c(hw[\"target\"]) / (hw[\"target\""
+   ]
+  },
+  "tallow-rendering-pot": {
+   "ok": true,
+   "wall_seconds": 2311,
+   "designer_turns": 6,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 7446,
+   "not_checked": [
+    {
+     "kind": "fault",
+     "quote": "if water jacket is low, turn on a warning lamp",
+     "why": "HS has no scenario for this cause"
+    }
+   ],
+   "failures": []
+  },
+  "violin-varnish-warmer": {
+   "ok": true,
+   "wall_seconds": 3701,
+   "designer_turns": 9,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 19,
+   "function_runs_passed": 19,
+   "parts_ntd": 8416,
+   "not_checked": [
+    {
+     "kind": "setpoint",
+     "quote": "for 90 minutes then shut off",
+     "why": "HS has a plant for a temperature in C only"
+    }
+   ],
+   "failures": []
+  }
+ },
+ "run_again": {
+  "herb-infusion-cup": {
+   "ok": true,
+   "wall_seconds": 1573,
+   "designer_turns": 5,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 4305,
+   "not_checked": [
+    {
+     "kind": "fault",
+     "quote": "if the unit gets tipped over, log an event in memory",
+     "why": "HS has no scenario for this cause"
+    }
+   ],
+   "failures": [],
+   "why_run_again": "a call to the Colab machine hung and was read as a failed suite; the design was not judged"
+  },
+  "screen-frame-dry-box": {
+   "ok": true,
+   "wall_seconds": 1910,
+   "designer_turns": 7,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 19,
+   "function_runs_passed": 19,
+   "parts_ntd": 4532,
+   "not_checked": [],
+   "failures": [],
+   "why_run_again": "the Colab machine had no CAD tools; with them, HS's brief had led the designer to enter the M5 screw's size where a 3 mm placement pin belongs"
+  },
+  "sourdough-levain-box": {
+   "ok": true,
+   "wall_seconds": 2157,
+   "designer_turns": 8,
+   "designer_turns_lost_to_tool_errors": 0,
+   "submitted": true,
+   "stopped": "",
+   "function_runs": 16,
+   "function_runs_passed": 16,
+   "parts_ntd": 3544,
+   "not_checked": [
+    {
+     "kind": "fault",
+     "quote": "if the door is left ajar, log it to the SD card",
+     "why": "HS has no scenario for this cause"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "keep between 27 and 30 C",
+     "why": "in a 29 C room the machine is already within tolerance with its heater off, so the runs cannot show that it heats; ask the client how cold the room gets"
+    }
+   ],
+   "failures": [],
+   "why_run_again": "HS's own suite crashed: the 29 C room is already inside the client's 27 to 30 C"
+  }
+ }
+}
