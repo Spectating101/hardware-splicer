@@ -123,18 +123,18 @@ def test_a_door_on_a_plain_internal_pull_up_is_driven_and_opened_while_heating(t
     monkeypatch.setattr(fc, "runs", lambda s, h: ([r for r in real(s, h)[0] if r["name"].startswith("switch_not_safe")], 1.0))
     monkeypatch.setattr(sf, "check", lambda mj, bom: ([], {}))      # the reference design declares no other figures
 
-    def fails(door_open: str | None):
-        out = tmp_path / str(door_open)
+    def fails(door_open: str | None, wait_s: int = 0):
+        out = tmp_path / f"{door_open}{wait_s}"
         shutil.copytree(proof, out)
         ino = out / "firmware/clipper/clipper.ino"
-        text = ino.read_text().replace("void setup() {", "void setup() {\n  pinMode(7, INPUT_PULLUP);")
+        text = ino.read_text().replace("void setup() {", f"void setup() {{\n  pinMode(7, INPUT_PULLUP); delay({wait_s}000);")
         if door_open:
             text = text.replace("  if (locked) {", f"  if (digitalRead(7) == {door_open}) {{ digitalWrite(HEATER, LOW); return; }}\n  if (locked) {{")
         ino.write_text(text)
         got, report = fc.check(spec, out, design, design["bom"])
         assert list(report["scenarios"]) == ["switch_not_safe: door"]
         return got
-    assert fails("HIGH") == []
+    assert fails("HIGH") == [] and fails("HIGH", wait_s=15) == []      # a long self-check before heating is not a fault
     ignored, backwards = fails(None), fails("LOW")
     assert len(ignored) == 1 and 'after the switch opened ("not door shut")' in ignored[0]
     assert len(backwards) == 1 and "never heated" in backwards[0]

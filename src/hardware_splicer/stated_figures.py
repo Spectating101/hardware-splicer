@@ -55,8 +55,8 @@ Declare these in `machine.json`. HS recomputes each and fails the design where t
   state), `wired_to` (`GND` or `5V`: what the closed contact connects the pin to), `pull` (`up` or `down`),
   `firmware_safe_level` (`HIGH` or `LOW`: what your sketch reads as safe) and `cuts_heat` (true if the heat must stop when it
   is not safe). HS drives each switch's pin in the simulation as its wiring would, so wire it for the real machine: an
-  internal pull-up is fine. It opens each switch that cuts the heat 12 s after a cold start, and the heater must have been on
-  by then and be off within 3 s.
+  internal pull-up is fine. From a cold start with every switch safe the heater must come on within 30 s; 5 s later HS opens
+  a switch that cuts the heat, and the heater must be off within 3 s.
 - Each parts line's `source`, where it is a shop's page for one part, must be the page for that `part_number`.
 """.replace("MATERIAL_NAMES", ", ".join(MATERIALS))
 
