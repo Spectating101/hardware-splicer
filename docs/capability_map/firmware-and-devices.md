@@ -7,7 +7,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 |---|---|---|---|---|---|
 | `device_plan` | 1480 | 35 | product | TMRC | An assembly plan for a whole gadget: modules, the wires between them, and a case to hold them. The input is a small device spec (which modules, which pin goes to which). The output is where everything... |
 | `firmware_scaffold` | 760 | 7 | product | TMRC | Deterministic firmware starter sketches for catalog build graphs. |
-| `function_checks` | 553 | 4 | product | TMRC | Function checks HS writes itself from what a request asks a machine to do. A request's quote-checked facts (``request_reader``) become a ``function_spec``; ``check`` runs a design's own firmware again... |
+| `function_checks` | 560 | 5 | product | TMRC | Function checks HS writes itself from what a request asks a machine to do. A request's quote-checked facts (``request_reader``) become a ``function_spec``; ``check`` runs a design's own firmware again... |
 | `tank_checks` | 394 | 1 | product | TMRC | Function checks for a second machine class: liquid-level tank control. Reuses ``plant_models.LiquidTank`` and ``firmware_sim`` with the same authority rule as ``function_checks``: only quoted facts co... |
 | `device_observations` | 328 | 2 | product | TMRC | Compare pasted bench output with a device plan's declared I2C addresses. Stateless and read-only: no hardware, project or file is touched, and nothing is stored. The text is supplied by the operator, ... |
 | `device_lab` | 287 | 1 | product | TMRC | A lab pack: one folder a person can follow from parts on the desk to a device that runs, with honest status. It gathers what the device planner already produces (plan, engineering review, case files, ... |

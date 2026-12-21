@@ -1,13 +1,13 @@
 {
  "schema": "hardware_splicer.capability_map.v2",
- "modules": 693,
- "lines": 210083,
- "tested": 605,
+ "modules": 694,
+ "lines": 210428,
+ "tested": 606,
  "in_toolbelt": 75,
  "status": {
   "product": {
-   "modules": 539,
-   "lines": 171031
+   "modules": 540,
+   "lines": 171376
   },
   "research": {
    "modules": 145,
@@ -35,20 +35,20 @@
    "entry": [
     "engineering_toolbelt"
    ],
-   "reaches": 368
+   "reaches": 369
   },
   "mcp": {
    "entry": [
     "backend_mcp_server",
     "mcp_server"
    ],
-   "reaches": 530
+   "reaches": 531
   },
   "rest": {
    "entry": [
     "product_api"
    ],
-   "reaches": 527
+   "reaches": 528
   },
   "console": {
    "entry": [
@@ -61,7 +61,7 @@
     "settle_findings",
     "wiring_cli"
    ],
-   "reaches": 539
+   "reaches": 540
   }
  },
  "console_scripts": {
@@ -223,17 +223,17 @@
   "firmware and devices": {
    "modules": 14,
    "capability_modules": 13,
-   "lines": 5118,
+   "lines": 5125,
    "tested": 13,
    "product": 14,
    "in_toolbelt": 3
   },
   "drones, propulsion and power": {
-   "modules": 17,
-   "capability_modules": 16,
-   "lines": 3711,
-   "tested": 17,
-   "product": 14,
+   "modules": 18,
+   "capability_modules": 17,
+   "lines": 4049,
+   "tested": 18,
+   "product": 15,
    "in_toolbelt": 8
   },
   "simulation": {
@@ -383,6 +383,28 @@
   ],
   [
    {
+    "module": "actuator_checks",
+    "function": "_number",
+    "lines": 6
+   },
+   {
+    "module": "energy_checks",
+    "function": "_number",
+    "lines": 6
+   },
+   {
+    "module": "function_checks",
+    "function": "_number",
+    "lines": 6
+   },
+   {
+    "module": "tank_checks",
+    "function": "_number",
+    "lines": 6
+   }
+  ],
+  [
+   {
     "module": "codex_astra_case",
     "function": "_canonical_json",
     "lines": 8
@@ -522,23 +544,6 @@
     "module": "robot_machine_projection",
     "function": "_upsert_component",
     "lines": 13
-   }
-  ],
-  [
-   {
-    "module": "actuator_checks",
-    "function": "_number",
-    "lines": 6
-   },
-   {
-    "module": "function_checks",
-    "function": "_number",
-    "lines": 6
-   },
-   {
-    "module": "tank_checks",
-    "function": "_number",
-    "lines": 6
    }
   ],
   [
@@ -876,7 +881,7 @@
    }
   ]
  ],
- "duplicate_lines": 510,
+ "duplicate_lines": 516,
  "similar_modules": [
   {
    "a": "text_usage_ledger",
@@ -1098,6 +1103,7 @@
 {"module":"electrical_simulation","area":"circuit boards and electronics","lines":259,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_electrical_trust_loop.py"],"importers":["netlist.compile"],"imports":["netlist.ir","spice_runner"],"scripts":[],"about":"Power-domain simulation for module-netlist compiles (ngspice + analytical budget)."},
 {"module":"electronics_foundation_benchmark","area":"circuit boards and electronics","lines":232,"plumbing":false,"status":"research","research_line":"evaluation and benchmark instruments","direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":2,"test_files":["test_electronics_foundation_benchmark.py","test_pin_faithful_schematic_export.py"],"importers":[],"imports":["netlist.erc","netlist.ir","pcb.module_registry"],"scripts":[".github/workflows/electronics-foundation-benchmark.yml",".github/workflows/electronics-kicad-probe.yml","scripts/run_electronics_foundation_benchmark.py","scripts/run_electronics_kicad_probe.py","scripts/run_pin_faithful_schematic_probe.py"],"about":"Catalog-backed electronics benchmark for HS electrical truth boundaries. The benchmark separates component/pin identity, signal-domain safety, translator topology, and later KiCad geometry. PCB DRC must never be allowed to substitute for electrical truth."},
 {"module":"energy_budget","area":"drones, propulsion and power","lines":205,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_energy_budget.py"],"importers":["engineering_toolbelt"],"imports":[],"scripts":[],"about":"Energy budget for a battery and inverter system: loads, runtime, surge, DC current and the fuse window. It adds up what the loads draw over a session, converts AC loads back through the inverter's efficiency and idle draw, and compares the result with the battery's usable energy. It checks the inverter's continuous and surge ratings against the loads, works out the DC current the inverter can pull"},
+{"module":"energy_checks","area":"drones, propulsion and power","lines":338,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_energy_checks.py"],"importers":["function_checks"],"imports":["firmware_sim","plant_models"],"scripts":[],"about":"Function checks for a fourth machine class: battery / solar energy management. Reuses ``plant_models.EnergyBudget`` and ``firmware_sim`` with the same authority rule as ``function_checks``: only quoted facts come from the request, HS defaults are labelled as HS defaults, unmodeled asks stay in ``not_checked``, time compression is reported explicitly, and simulation passes are never physical proof."},
 {"module":"engine_benchmark","area":"research and landscape","lines":134,"plumbing":false,"status":"research","research_line":"evaluation and benchmark instruments","direct":false,"tool":false,"runnable":true,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":1,"test_files":["test_engine_benchmark.py"],"importers":[],"imports":["objective_project"],"scripts":[],"about":"Engine benchmark: varied engineering briefs run through HS's tools, scored from the project record. An engine is proven by many different objectives going through the same machinery, not by one product built many times. Each brief names the engineering checks a competent engineer would make for it; ``coverage()`` says which of those HS has a tool for, so the missing features are ranked by how many"},
 {"module":"engine_summaries","area":"other","lines":295,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_engine_summaries.py"],"importers":["engineering_toolbelt"],"imports":[],"scripts":[],"about":"One-line summaries for the engine tools, in each tool's own terms. The engine tools (``sdk_tools``) return their SDK payloads unchanged, and the toolbelt used to label them all alike (\"18 found\"). Each formatter here reads fields the payload actually carries and says what the tool found: counts by kind, the named item, the open blocker. A formatter returns None when the payload lacks the fields it"},
 {"module":"engineering_action","area":"other","lines":275,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":6,"test_files":["test_audited_compatibility_activation.py","test_engineering_action.py","test_engineering_action_mechanical_release_payload.py","test_package_imports.py","test_physical_authorization_candidate_revalidation.py","test_physical_revalidation_compatibility_activation.py"],"importers":["engineering_action_api","engineering_action_audit_compat","robot_reference_e2e"],"imports":["engineering_action_audit_compat","engineering_execution","engineering_status","machine_project","manufacturing_closure"],"scripts":[],"about":"Prepare one ranked engineering action without performing physical operations."},
@@ -1170,10 +1176,10 @@
 {"module":"firmware_compile","area":"firmware and devices","lines":108,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":6,"test_files":["test_firmware_compile.py","test_firmware_sim.py","test_function_checks.py","test_plant_library_tool.py","test_plant_models.py","test_stated_figures.py"],"importers":["engineering_toolbelt","firmware_sim"],"imports":[],"scripts":[],"about":"Compile an Arduino sketch with arduino-cli and report whether it builds and how much flash and RAM it uses. python -m hardware_splicer.firmware_compile path/to/sketch.ino --fqbn arduino:avr:uno HS writes and reviews firmware but, until this module, never compiled any. arduino-cli (Apache-2.0 for the CLI, cores under their own licences) runs as a separate program from ``HARDWARE_SPLICER_ARDUINO_CLI"},
 {"module":"firmware_coverage","area":"circuit boards and electronics","lines":115,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_firmware_coverage.py"],"importers":["project_intake"],"imports":["pcb.module_registry"],"scripts":[],"about":"Check that firmware names every microcontroller pin the design wires to a signal. A composed design can have two servos wired to GPIO15 and GPIO16 while its firmware only blinks the built-in LED, and nothing in the board checks would notice. This reads the wiring and the firmware source. It does not compile the firmware or run it."},
 {"module":"firmware_scaffold","area":"firmware and devices","lines":760,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":7,"test_files":["test_device_firmware_pico.py","test_device_observations.py","test_firmware_coverage.py","test_firmware_drives_wired_servos.py","test_firmware_scaffold.py","test_firmware_servo_core_compat.py","test_salvage_extras.py"],"importers":["compile_stages","device_firmware","project_intake","salvage_bridge","salvage_revision"],"imports":["graph_pin_map","integrations.esphome_export"],"scripts":["scripts/audit_weak_scaffolds.py","scripts/hardware_splicer.py"],"about":"Deterministic firmware starter sketches for catalog build graphs."},
-{"module":"firmware_sim","area":"mechanical, CAD and FEM","lines":423,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":5,"test_files":["test_firmware_sim.py","test_function_checks.py","test_plant_library_tool.py","test_plant_models.py","test_stated_figures.py"],"importers":["actuator_checks","engineering_toolbelt","function_checks","tank_checks"],"imports":["firmware_compile","plant_models"],"scripts":["projects/make-it-work/electronics-test-bench/acceptance.py","projects/make-it-work/heater-panel/acceptance.py","projects/make-it-work/heater-panel/independent/hydrogen_b_suite.py","projects/make-it-work/heater-panel/independent/hydrogen_skip_suite.py","projects/make-it-work/heater-panel/independent/neon_suite.py","projects/make-it-work/heldout/chili-salt-pouch-doser/function.py","projects/make-it-work/heldout/coffee-sample-cooler/function.py","projects/make-it-work/heldout/milkfish-pond-solar-feeder/function.py"],"about":"Run AVR firmware in a simulator, type serial commands at set times, and check what its pins do. python -m hardware_splicer.firmware_sim spec.json Compiling proves a sketch builds; this runs it. The sketch is compiled with arduino-cli (``firmware_compile``) and its ELF runs in simavr (GPL-3.0, https://github.com/buserror/simavr) through a small harness program, ``third_party/simavr_step_harness/ste"},
+{"module":"firmware_sim","area":"mechanical, CAD and FEM","lines":423,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":true,"runnable":true,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":5,"test_files":["test_firmware_sim.py","test_function_checks.py","test_plant_library_tool.py","test_plant_models.py","test_stated_figures.py"],"importers":["actuator_checks","energy_checks","engineering_toolbelt","function_checks","tank_checks"],"imports":["firmware_compile","plant_models"],"scripts":["projects/make-it-work/electronics-test-bench/acceptance.py","projects/make-it-work/heater-panel/acceptance.py","projects/make-it-work/heater-panel/independent/hydrogen_b_suite.py","projects/make-it-work/heater-panel/independent/hydrogen_skip_suite.py","projects/make-it-work/heater-panel/independent/neon_suite.py","projects/make-it-work/heldout/chili-salt-pouch-doser/function.py","projects/make-it-work/heldout/coffee-sample-cooler/function.py","projects/make-it-work/heldout/milkfish-pond-solar-feeder/function.py"],"about":"Run AVR firmware in a simulator, type serial commands at set times, and check what its pins do. python -m hardware_splicer.firmware_sim spec.json Compiling proves a sketch builds; this runs it. The sketch is compiled with arduino-cli (``firmware_compile``) and its ELF runs in simavr (GPL-3.0, https://github.com/buserror/simavr) through a small harness program, ``third_party/simavr_step_harness/ste"},
 {"module":"fixture_reference","area":"circuit boards and electronics","lines":34,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":0,"test_files":[],"importers":["digital_brief"],"imports":["digital_cases"],"scripts":[],"about":"Recover bare-board fixture dimensions from the retained, checked PCB layouts."},
 {"module":"frontier_operator_experiment","area":"other","lines":360,"plumbing":false,"status":"research","research_line":"evaluation and benchmark instruments","direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":1,"test_files":["test_frontier_operator_experiment.py"],"importers":[],"imports":[],"scripts":[".github/workflows/mcp-backend-contract.yml","scripts/plan_frontier_operator_experiment.py"],"about":"Provider-neutral frontier-model experiment support for Hardware-Splicer. This module deliberately performs no network I/O. It constructs provider request templates, estimates text-token cost envelopes, validates explicit paid-API policy, and normalizes provider MCP traces into the existing external truth-audit shape. For the current experiment, GPT-6 Astra is intended to run through ChatGPT-authen"},
-{"module":"function_checks","area":"firmware and devices","lines":553,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":4,"test_files":["test_actuator_checks.py","test_function_checks.py","test_stated_figures.py","test_tank_checks.py"],"importers":["prompt_to_job"],"imports":["actuator_checks","firmware_sim","plant_models","stated_figures","tank_checks"],"scripts":["scripts/colab_suite.py"],"about":"Function checks HS writes itself from what a request asks a machine to do. A request's quote-checked facts (``request_reader``) become a ``function_spec``; ``check`` runs a design's own firmware against a plant from ``plant_models`` and judges it by that spec. Nothing is written per job but the spec. First class of machine: a heated mass (a sealing jaw, a hotplate, a warmer) with one heater and on"},
+{"module":"function_checks","area":"firmware and devices","lines":560,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":5,"test_files":["test_actuator_checks.py","test_energy_checks.py","test_function_checks.py","test_stated_figures.py","test_tank_checks.py"],"importers":["prompt_to_job"],"imports":["actuator_checks","energy_checks","firmware_sim","plant_models","stated_figures","tank_checks"],"scripts":["scripts/colab_suite.py"],"about":"Function checks HS writes itself from what a request asks a machine to do. A request's quote-checked facts (``request_reader``) become a ``function_spec``; ``check`` runs a design's own firmware against a plant from ``plant_models`` and judges it by that spec. Nothing is written per job but the spec. First class of machine: a heated mass (a sealing jaw, a hotplate, a warmer) with one heater and on"},
 {"module":"function_intent_bridge","area":"mechanical, CAD and FEM","lines":301,"plumbing":false,"status":"research","research_line":"demonstrator builds run from scripts","direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":4,"test_files":["test_filter_assembly_gate.py","test_filter_component_preflight.py","test_function_intent_bridge.py","test_function_technology_selection.py"],"importers":["filter_assembly_gate","filter_component_preflight","function_technology_selection","whole_product_sample"],"imports":["machine_project"],"scripts":[".github/workflows/function-first-system-contract.yml","scripts/compile_function_intent_001.py"],"about":"Function-first intent → existing HS MachineProject (concept authority only). This bridge reuses MachineProject rather than creating an independent machine registry or an optimistic, manually assigned 'verified' state. It translates explicit requirements, their tests, functions, allocated disciplines and interfaces. No sensor, filter, CAD, firmware or physical test is executed."},
 {"module":"function_technology_selection","area":"parts, BOM and sourcing","lines":267,"plumbing":false,"status":"research","research_line":"demonstrator builds run from scripts","direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":3,"test_files":["test_filter_assembly_gate.py","test_filter_component_preflight.py","test_function_technology_selection.py"],"importers":["filter_component_preflight"],"imports":["function_intent_bridge"],"scripts":[".github/workflows/function-first-system-contract.yml","scripts/compare_function_technologies_001.py"],"about":"Requirement-grounded screening of technology candidates for a function-first HS project. This is a transparent candidate-study selector, NOT validated process modeling. It compares proposed ways to satisfy each function with full planned test traceability, rejects declared incompatibilities, and emits discipline handoffs. All physical performance, market/supplier, and authorization gates stay CLOS"},
 {"module":"functional_delivery","area":"other","lines":163,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":3,"test_files":["test_fabrication_inspection.py","test_functional_delivery.py","test_tier_c_delivery.py"],"importers":["build_compiler","compiler","project_intake","scenario_runner"],"imports":["fabrication_inspection"],"scripts":["scripts/audit_functional_delivery.py","scripts/exploration_test.py"],"about":""},
@@ -1388,7 +1394,7 @@
 {"module":"physical_evidence_plan_update","area":"projects, reviews and evidence","lines":236,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_physical_evidence_plan_update.py"],"importers":["audited_physical_evidence_plan_update","physical_evidence_persistence_api"],"imports":["engineering_status","machine_project","physical_evidence","scoped_release"],"scripts":[],"about":"Apply calibrated physical evidence to a guided plan without broad authority flags."},
 {"module":"physical_proof_audit","area":"projects, reviews and evidence","lines":288,"plumbing":true,"status":"script","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":2,"test_files":["test_physical_proof_audit.py","test_physical_proof_capture_declaration.py"],"importers":[],"imports":[],"scripts":["scripts/audit_physical_proof.py"],"about":"Deterministic evidence audit for physical and independent-operator proof claims. This module does not perform a bench test and never opens physical authority. It recomputes what claims the persisted evidence can defend, independently of a session's own readiness flags. Software/CI success, a closed-gate status, and an independent outsider run are three different claims and must remain distinguisha"},
 {"module":"plan_to_graph","area":"salvage, donors, repair","lines":184,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":8,"test_files":["test_catalog_erc_clean.py","test_catalog_recipes_data.py","test_generic_compile_fidelity.py","test_inventory_drive_base_channels.py","test_plan_to_graph.py","test_salvage_bridge.py","test_schematic_pin_policy.py","test_scratch_pipeline.py"],"importers":["compile_stages","integrations.schematic_pin_policy","parts_intel"],"imports":["auto_wire","inventory_topology","runtime"],"scripts":[".github/workflows/robot-reference-e2e.yml"],"about":"Salvage splice plan → BuildGraph translator (Python engine). Recipes live in data/catalog_recipes.json (exported from plan-to-graph.ts). Geometry/DRC/KiCad still run in Node until Phase 3."},
-{"module":"plant_models","area":"robots, arms and motion","lines":739,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":3,"test_files":["test_plant_library_tool.py","test_plant_models.py","test_tofu_plant_on_library.py"],"importers":["actuator_checks","firmware_sim","function_checks","tank_checks"],"imports":[],"scripts":["projects/make-it-work/heldout/tofu-soybean-soak-bath/function.py"],"about":"Reusable physical process and plant models for closed-loop firmware & PLC verification. Provides deterministic, finite-checked, ``firmware_sim``-compatible building blocks so new machine acceptance suites can compose standard thermal, hydraulic, motion, energy, and fault-injected sensor models instead of re-implementing ODEs and fault traps from scratch. All models enforce finite inputs/parameters"},
+{"module":"plant_models","area":"robots, arms and motion","lines":739,"plumbing":false,"status":"product","research_line":null,"direct":false,"tool":false,"runnable":false,"toolbelt":true,"mcp":true,"rest":true,"console":true,"tests":3,"test_files":["test_plant_library_tool.py","test_plant_models.py","test_tofu_plant_on_library.py"],"importers":["actuator_checks","energy_checks","firmware_sim","function_checks","tank_checks"],"imports":[],"scripts":["projects/make-it-work/heldout/tofu-soybean-soak-bath/function.py"],"about":"Reusable physical process and plant models for closed-loop firmware & PLC verification. Provides deterministic, finite-checked, ``firmware_sim``-compatible building blocks so new machine acceptance suites can compose standard thermal, hydraulic, motion, energy, and fault-injected sensor models instead of re-implementing ODEs and fault traps from scratch. All models enforce finite inputs/parameters"},
 {"module":"platform_derivative_metrics","area":"projects, reviews and evidence","lines":554,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":1,"test_files":["test_platform_derivative_metrics.py"],"importers":["capability_reuse_api"],"imports":[],"scripts":[".github/workflows/evidence-impact.yml"],"about":"Deterministic evaluator for platform-to-derivative evidence. The evaluator prefers frozen inventories, explicit task-hour logs, and externally supplied invalidation scoring over manually typed headline counts. Missing or internally inconsistent accounting fails closed as PENDING/INVALID rather than being converted into favorable reuse economics."},
 {"module":"plc_sim","area":"simulation","lines":352,"plumbing":false,"status":"research","research_line":"autonomous machine design loop & factory coordination","direct":false,"tool":false,"runnable":false,"toolbelt":false,"mcp":false,"rest":false,"console":false,"tests":2,"test_files":["test_delta_st.py","test_plc_sim.py"],"importers":[],"imports":[],"scripts":["apps/splice-ui/src/bench/aiBriefEngine.js","projects/make-it-work/hydrogen-control-plc/acceptance.py","projects/make-it-work/hydrogen-control-plc/independent/run_independent.py","projects/make-it-work/pump-alternation-plc/acceptance.py","projects/make-it-work/pump-alternation-plc/independent/run_independent.py","projects/make-it-work/pump-alternation-plc/tools.py"],"about":"Run an IEC 61131-3 PLC program (structured text) in closed loop with a plant model, in simulated time. The program is compiled by matiec's ``iec2c`` (the compiler OpenPLC and Beremiz use; GPL, run as a separate program from ``HARDWARE_SPLICER_MATIEC``) and linked with HS's harness (``data/plc_harness.c``), which owns the PLC's clock: every task tick runs when the simulated time reaches it, so a 10"},
 {"module":"policy_layer","area":"AI, agents and models","lines":437,"plumbing":false,"status":"product","research_line":null,"direct":true,"tool":false,"runnable":false,"toolbelt":false,"mcp":true,"rest":true,"console":true,"tests":2,"test_files":["test_change_dossier.py","test_policy_layer.py"],"importers":["change_dossier","change_history","policy_layer_cli"],"imports":["digital_cases","digital_project","project_store","state_paths"],"scripts":["scripts/demo_change_dossier.py"],"about":"Revision-bound exchange between saved HS studies and Policy Lab. The exporter observes the existing digital engine. It never executes a native build or upgrades modeled results into measurements. Feedback validates a proposal against the original evidence bytes and current saved revision; it does not enqueue work, change the project, or authorize a physical operation."},
