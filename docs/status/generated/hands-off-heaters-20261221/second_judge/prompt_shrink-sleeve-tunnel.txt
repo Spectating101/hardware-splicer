@@ -1,0 +1,1548 @@
+You are the second judge. The machine(s) below were designed by another model from a client's request, with no person involved, and passed Hardware Splicer's simulated checks (the firmware run in a chip simulator against a heat model: heat and hold, hot start, probe at 0 V, probe at full scale, probe fallen off, and a heater switch stuck on where the client asked about overheating). The files are given WHOLE: nothing is cut. I want what those checks would MISS. List real defects only: something that would make the built machine unsafe, fail to do what the client's words ask, or not be buildable as declared. For each: quote the exact line or field, say why it fails in the real world, and how sure you are (high / medium / low). Before claiming something is missing, search the whole text for it. Say plainly if a design is sound. No style points. Plain text, no LaTeX, no currency signs.
+
+
+########## DESIGN: shrink-sleeve-tunnel
+CLIENT REQUEST: Chat from Taichung bottling line: mini benchtop heat hood for beverage caps, 220V mains on a 16A breaker. Set it for 185F on the readout. Include a blower fan and a cycle timer. If the door is ajar, pause and log an event to the SD card. No extra overheat rule requested beyond the readout setting.
+
+--- assembly.md (whole file) ---
+# Assembly, Wiring, and First Power-Up Guide
+
+## 1. Mechanical Assembly & Thermal Layout
+1. **Control Enclosure & Heated Hood (`Hammond 1411U` + `McMaster-Carr 89015K18`)**:
+   - The benchtop unit (`254 x 160 x 269 mm` overall) stacks two thermally isolated zones separated by a 1.6 mm `6061-T6` aluminum bulkhead (`89015K18`):
+     - **Heated Cap-Shrink Hood (`160 x 160 x 180 mm` upper chamber, formed from `McMaster-Carr 89015K18` 1.6 mm `6061-T6` sheet)**: Houses the internal 180 g 6061-Al air diffuser/shroud, stainless cap-neck guide ring, `Tempco HFT-220-600` 600 W finned heater element, `Cantherm R2213505` 135 °C manual-reset thermal cutout (bolted directly to the heater mounting bracket), and `MF52A103F3950` NTC thermistor probe (mounted in the hot-air stream near the beverage cap sleeve zone, NOT touching the heater fins).
+     - **Ventilated Electronics Bay (`Hammond 1411U`, `254 x 152 x 89 mm` aluminum base enclosure)**: Houses the `Mean Well RS-75-12` 12 V 6 A PSU, `Omron G3NA-220B-UTU-DC5-24` SSR mounted on `Omron Y92B-N50` aluminum heatsink, `Pololu 2850` 5 V buck regulator, `Arduino A000066` Uno Rev3, `SparkFun DEV-13743` microSD breakout (with `SanDisk SDSDQAF3-008G-I` 8 GB industrial microSD), and front-panel UI (`Newhaven NHD-0216K1Z-NSW-BBW-L` 16x2 LCD, `Bourns 3386P-1-103LF` contrast pot, two `E-Switch RP3502BBLK` pushbuttons, and `Mallory AST1109MLQ` 5 V buzzer/alert).
+2. **Blower Fan (`Delta PFC1212DE-F00`, salvaged from `server-rack-fans`)**:
+   - Mount on the cool intake plenum feeding air through the finned heater into the cap hood.
+   - **Mandatory Safety Guard**: Bolt one `Qualtek 08125` 120 mm wire finger guard on the intake side and the second `Qualtek 08125` finger guard on the plenum discharge side using M4 fasteners so fingers cannot contact the high-RPM blades.
+3. **Door & Microswitch (`Omron V-156-1C25`)**:
+   - Mount the `Omron V-156-1C25` hinge-lever SPDT microswitch at the hinged hood access door frame so the actuator is fully depressed when the door is latched shut and releases immediately if the door opens >= 3 mm (door ajar).
+
+## 2. Electrical Wiring
+
+### A. 220 V AC Mains & Heater Path (1.5 mm² copper, 600 V rated, ring/spade terminals)
+- **PE (Protective Earth)**: Bond IEC `Schurter 6200.2100` ground lug directly to the metal chassis, hood shroud, heater sheath mounting tab, and `Mean Well RS-75-12` FG terminal using 1.5 mm² green/yellow wire with star-washer bolted lugs.
+- **Line (L) & Neutral (N)**:
+  1. `Schurter 6200.2100` IEC C14 inlet (fitted with `Littelfuse 0215010.MXP` 10 A 250 V slow-blow ceramic fuse; 1 installed, 1 spare stored in fuse drawer) -> `Carling RA911-RB-B-0-N` DPST 16 A mains rocker switch (breaks both L and N).
+  2. Switched L & N -> `Mean Well RS-75-12` AC `L` and `N` terminals.
+  3. Switched L -> `Cantherm R2213505` (135 °C manual-reset NC thermal cutout) -> `Omron G3NA-220B-UTU-DC5-24` SSR terminal `1 (L1)` -> SSR terminal `2 (T1)` -> `Tempco HFT-220-600` heater terminal A.
+  4. `Tempco HFT-220-600` heater terminal B -> Switched Neutral (`N`).
+
+### B. 12 V DC & 5 V DC Power Distribution
+- `Mean Well RS-75-12` `+V` (12 V) -> `Littelfuse 01550900ZXU` inline fuse holder fitted with `Littelfuse 0312005.HXP` 5 A fuse (1 installed, 1 spare) -> `Delta PFC1212DE-F00` fan Pin 2 (`+12V`, 18 AWG / 0.75 mm²).
+- `Mean Well RS-75-12` `+V` (12 V) -> `Pololu 2850` `VIN` (22 AWG).
+- `Pololu 2850` `VOUT` (`5.0 V`) -> `Arduino A000066` `5V` pin, LCD `VDD` (Pin 2) & backlight `A` (Pin 15), `DEV-13743` `VCC`, `Bourns 3386P-1-103LF` top leg, and pull-up resistors.
+- Common DC Ground (`RS-75-12 -V`, `Pololu 2850 GND`, `Arduino GND`, fan Pin 1 `GND`, SSR `-` terminal `4`, LCD `VSS/RW/K`, SD `GND`).
+
+### C. Controller Pinout (`Arduino Uno Rev3`, `22 AWG` signal wiring)
+| Arduino Pin | Function | Connected Hardware |
+|---|---|---|
+| `D2` (INT0) | Fan Tachometer | Fan Pin 3 (`TACH`) + `Yageo MFR-25FBF52-10K` 10 kΩ pull-up to 5 V |
+| `D3` | Heater SSR Control | `Omron G3NA-220B-UTU-DC5-24` `+` terminal `3` (SSR `-` terminal `4` to `GND`) |
+| `D4` | Door Ajar Interlock | `Omron V-156-1C25` `COM` -> `D4`; `NC` -> `GND`; `Yageo MFR-25FBF52-10K` 10 kΩ pull-up `D4` to `5V` (door closed = LOW; door ajar or broken wire = HIGH) |
+| `D5` | Blower Fan PWM | Fan Pin 4 (`PWM`) |
+| `D6` | Start / Reset Button | `E-Switch RP3502BBLK` #1 to `GND` (`INPUT_PULLUP`, active LOW) |
+| `D7` | Cycle / Fault Alert | `Mallory AST1109MLQ` piezo buzzer `+` (`-` to `GND`) |
+| `D8` | LCD RS | `NHD-0216K1Z-NSW-BBW-L` Pin 4 (`RS`) |
+| `D9` | LCD E | `NHD-0216K1Z-NSW-BBW-L` Pin 6 (`E`) |
+| `D10` | microSD CS | `SparkFun DEV-13743` `CS` (with `SanDisk SDSDQAF3-008G-I` inserted) |
+| `D11` | microSD MOSI | `SparkFun DEV-13743` `DI` |
+| `D12` | microSD MISO | `SparkFun DEV-13743` `DO` |
+| `D13` | microSD SCK | `SparkFun DEV-13743` `SCK` |
+| `A0` | Temperature Probe | `5V` -> `MF52A103F3950` NTC -> `A0` -> `Yageo MFR-25FBF52-2K2` (2.2 kΩ 1%) -> `GND`; `TDK FG18X7R1H104KNT06` 100 nF cap `A0` to `GND` |
+| `A1..A4` | LCD Data D4..D7 | `NHD-0216K1Z-NSW-BBW-L` Pins 11..14 (`DB4..DB7`); `Bourns 3386P-1-103LF` wiper to LCD Pin 3 (`V0`) |
+| `A5` | Cycle Time Button | `E-Switch RP3502BBLK` #2 to `GND` (`INPUT_PULLUP`, active LOW) |
+
+### D. Persistent EEPROM Map (`ATmega328P`)
+- `0x00..0x01`: Magic `0x5354`
+- `0x02..0x05`: `float setpoint_f` (default `185.0` °F = `85.0` °C)
+- `0x06..0x07`: `uint16_t cycle_duration_s` (default `10` s, step 5–30 s)
+- `0x08`: XOR checksum
+
+## 3. First Power-Up Procedure
+1. Verify all 220 V AC connections are tight and insulated, `R2213505` reset button is depressed (closed), and `Littelfuse 0215010.MXP` 10 A fuse is installed.
+2. Disconnect the heater L wire temporarily at the SSR (`T1`) and flash `firmware/shrink_tunnel/shrink_tunnel.ino` via Arduino IDE / `arduino-cli` (`arduino:avr:uno`).
+3. Power on mains switch: confirm LCD reads `S:185F`, `Pololu 2850` output is `5.00 V +/- 0.15 V`, `RS-75-12` output is `12.0 V +/- 0.3 V`, SD card creates `EVENTS.CSV` with `BOOT_OK`, and salvaged fan spins cleanly behind both finger guards.
+4. Test door microswitch: open hood door -> verify `D3` drops to `0 V`, fan stops, LCD shows `PAUSE:DOOR`, and `EVENTS.CSV` appends `DOOR_AJAR`.
+5. Power off, reconnect heater wire to SSR `T1`, close hood door, and run full thermal verification per `test_procedure.md`.
+
+--- end of assembly.md ---
+--- decisions.md (whole file) ---
+# Engineering & Salvage Decisions (`shrink-sleeve-tunnel`)
+
+No client `inventory.json` is present for this job. All make/buy/salvage decisions follow Hardware Splicer's salvage-first policy and Taiwan (Taichung) 220 V industrial safety requirements.
+
+| Subsystem / Need | Decision | Chosen Part / Donor | Cost (USD / NTD) | Rationale |
+|---|---|---|---|---|
+| **Blower Fan (`cooling_blower`)** | **SALVAGE** | `server-rack-fans` (`Delta PFC1212DE-F00`, 12 V PWM, 60–252.85 CFM) | $4.69 / NT$150 | Exact 12 V PWM blower with tach feedback wire, high static pressure for pushing air across finned heater into cap hood. Tested via `[FT-SRVFAN-SPIN]`; fitted with two `Qualtek 08125` wire finger guards ($3.30 total) per donor hazard. |
+| **Heater Element (`heater_element`)** | **BUY NEW** | `Tempco HFT-220-600` (220 V AC, 600 W finned tubular heater) | $24.00 / NT$768 | Catalogued donor `hair-dryer-used` is rated `110 V AC` only (`v_nom=[110,110]`). Running a 110 V coil on 220 V Taichung mains quadruples power (3.2–6.4 kW), overloading the 16 A (3520 W) breaker and failing insulation ratings. |
+| **Thermal Cutoff (`thermal_cutoff`)** | **BUY NEW** | `Cantherm R2213505` (250 V AC, 15 A, 135 °C NC manual-reset) | $4.20 / NT$134 | Catalogued donor `hair-dryer-used` cutoff is rated 110 V AC only and may auto-reset. A 250 V AC manual-reset 135 °C cutout gives 50 °C margin above the 85 °C (185 °F) setpoint and latches off until operator reset. |
+| **12 V DC PSU (`high_current_dc_12v`)** | **BUY NEW** | `Mean Well RS-75-12` (12 V, 6 A / 72 W enclosed PSU) | $18.50 / NT$592 | Catalogued donor `server-psu-12v` outputs 50–62 A (600–750 W) on proprietary edge fingers with high short-circuit weld/fire hazard and oversized 1U footprint. A compact enclosed 72 W PSU safely covers the max 4.3 A 12 V load. |
+| **5 V Logic Rail (`charger_5v`)** | **BUY NEW** | `Pololu 2850` (`D24V10F5`, 12 V to 5 V 1 A buck) | $5.95 / NT$190 | Catalogued donor `phone-android-cracked` offers only an external phone charger with cracked-glass/swollen Li-ion hazards and lacks an internal 12 V-to-5 V regulated industrial rail. |
+| **Readout Display (`display`)** | **BUY NEW** | `Newhaven NHD-0216K1Z-NSW-BBW-L` (16x2 parallel LCD) | $10.50 / NT$336 | Catalogued donor `phone-android-cracked` has a cracked screen/dead touch and cannot serve as a durable bottling-line panel readout showing 185 F setpoint, live temp, cycle timer, and door-pause status. |
+| **Enclosure / Hood (`aluminum_frame`)** | **BUY NEW** | `Hammond 1411U` (`254 x 152 x 89 mm` control box) + 2x `McMaster-Carr 89015K18` (`6061-T6` 1.6 mm sheet for `160 x 160 x 180 mm` hood) | $57.50 / NT$1,840 | Catalogued donor `printer-3d-broken` (NT$1,200–2,800) yields an open V-slot gantry rather than an enclosed ventilated electronics chassis and closed 160 x 160 x 180 mm sheet-metal heat hood. |
+| **Controller, SSR, SD, Interlock, UI & Mains Hardware** | **BUY NEW** | `Arduino Uno Rev3` (`A000066`), `Omron G3NA-220B-UTU-DC5-24` + `Y92B-N50`, `SparkFun DEV-13743` + `SanDisk SDSDQAF3-008G-I`, `Omron V-156-1C25`, `MF52A103F3950` + passives, `Bourns 3386P-1-103LF`, `E-Switch RP3502BBLK` x2, `Mallory AST1109MLQ`, `Schurter 6200.2100`, `Carling RA911-RB-B-0-N`, `Littelfuse` fuses/holder | $89.20 / NT$2,854 | Standard off-the-shelf industrial/embedded parts (plus $3.30 for `Qualtek 08125` fan guards above; total BOM $217.84 / NT$6,972). Self-contained HD44780 4-bit LCD and SPI FAT32 microSD drivers using only core `arduino:avr` headers (`Arduino.h`, `SPI.h`, `EEPROM.h`) ensure zero-dependency compilation and deterministic non-blocking runtime. |
+
+--- end of decisions.md ---
+--- firmware/shrink_tunnel/shrink_tunnel.ino (whole file) ---
+/*
+ * Taichung Bottling Line - Mini Benchtop Shrink-Sleeve Heat Hood Controller
+ * Target: Arduino Uno (arduino:avr:uno, ATmega328P, 5V, 10-bit ADC)
+ *
+ * Self-contained drivers using only arduino:avr core libraries (Arduino.h,
+ * EEPROM.h, SPI.h, math.h) so compilation requires zero external libraries:
+ * - HD44780 16x2 4-bit parallel LCD driver (D8, D9, A1..A4)
+ * - SPI microSD (SDHC FAT32) event logger to EVENTS.CSV (CS=D10, MOSI=11, MISO=12, SCK=13)
+ *
+ * Features:
+ * - Target temperature readout & closed-loop PID control at 185.0 F (85.0 C)
+ * - 220V AC 600W finned heater via zero-cross SSR (D3)
+ * - Salvaged 12V 4-pin PWM blower fan control (D5) + tachometer monitor (D2)
+ * - Cycle timer (default 10 s, adjustable 5-30 s) with Start/Reset (D6) & Time (A5) buttons
+ * - Persistent EEPROM storage at 0x00..0x08 for setpoint (F) and cycle time (s)
+ * - Door-ajar fail-safe switch (D4, external 10k pull-up, NC to GND when closed):
+ *     Immediately inhibits heater, pauses cycle timer, and logs DOOR_AJAR to microSD
+ * - Sensor & thermal fault safety:
+ *     - Immediate heater inhibit on out-of-range NTC ADC (open wire ~0V or short ~5V)
+ *     - Detached-probe detection: fast slew latch (>=2.0 C drop in 300 ms) + cold heating-progress backup (7 s at >=80% drive without >=0.8 C rise)
+ *     - Latched fault state requiring explicit Start/Reset button clear once cause is gone
+ */
+
+#include <Arduino.h>
+#include <EEPROM.h>
+#include <SPI.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+// ---------------- Pin Mapping ----------------
+static const uint8_t PIN_FAN_TACH   = 2;   // INT0: 4-pin fan tach open-collector (INPUT_PULLUP)
+static const uint8_t PIN_HEATER_SSR = 3;   // SSR control output (HIGH = ON)
+static const uint8_t PIN_DOOR_AJAR  = 4;   // External 10k pull-up; NC to GND when closed (HIGH = ajar)
+static const uint8_t PIN_FAN_PWM    = 5;   // Blower PWM output (0..255)
+static const uint8_t PIN_BTN_START  = 6;   // Cycle Start / Pause / Fault Reset (INPUT_PULLUP, active LOW)
+static const uint8_t PIN_BUZZER_LED = 7;   // Cycle done / Fault alert indicator (HIGH = active)
+static const uint8_t PIN_LCD_RS     = 8;
+static const uint8_t PIN_LCD_EN     = 9;
+static const uint8_t PIN_SD_CS      = 10;  // Hardware SPI: MOSI=11, MISO=12, SCK=13
+static const uint8_t PIN_TEMP_PROBE = A0;  // NTC 10k B3950 to 5V, 2.2k pull-down to GND
+static const uint8_t PIN_LCD_D4     = A1;
+static const uint8_t PIN_LCD_D5     = A2;
+static const uint8_t PIN_LCD_D6     = A3;
+static const uint8_t PIN_LCD_D7     = A4;
+static const uint8_t PIN_BTN_TIME   = A5;  // Cycle duration step button (INPUT_PULLUP, active LOW)
+
+// ---------------- Self-Contained HD44780 4-bit LCD Driver ----------------
+class SimpleLcd : public Print {
+public:
+  SimpleLcd(uint8_t rs, uint8_t en, uint8_t d4, uint8_t d5, uint8_t d6, uint8_t d7)
+      : _rs(rs), _en(en) {
+    _data[0] = d4;
+    _data[1] = d5;
+    _data[2] = d6;
+    _data[3] = d7;
+  }
+
+  void begin(uint8_t cols, uint8_t rows) {
+    (void)cols;
+    (void)rows;
+    pinMode(_rs, OUTPUT);
+    pinMode(_en, OUTPUT);
+    for (uint8_t i = 0; i < 4; ++i) {
+      pinMode(_data[i], OUTPUT);
+      digitalWrite(_data[i], LOW);
+    }
+    digitalWrite(_rs, LOW);
+    digitalWrite(_en, LOW);
+
+    delay(20);
+    write4Bits(0x03);
+    delayMicroseconds(4500);
+    write4Bits(0x03);
+    delayMicroseconds(4500);
+    write4Bits(0x03);
+    delayMicroseconds(150);
+    write4Bits(0x02); // 4-bit interface
+
+    command(0x28);    // 4-bit, 2 lines, 5x8 dots
+    command(0x0C);    // Display ON, cursor OFF
+    command(0x06);    // Entry mode: increment
+    clear();
+  }
+
+  void clear() {
+    command(0x01);
+    delayMicroseconds(1600);
+  }
+
+  void setCursor(uint8_t col, uint8_t row) {
+    static const uint8_t row_offsets[2] = {0x00, 0x40};
+    if (row > 1) row = 1;
+    command(0x80 | (col + row_offsets[row]));
+  }
+
+  virtual size_t write(uint8_t value) {
+    sendByte(value, HIGH);
+    return 1;
+  }
+
+private:
+  uint8_t _rs;
+  uint8_t _en;
+  uint8_t _data[4];
+
+  void pulseEnable() {
+    digitalWrite(_en, LOW);
+    delayMicroseconds(1);
+    digitalWrite(_en, HIGH);
+    delayMicroseconds(1);
+    digitalWrite(_en, LOW);
+    delayMicroseconds(40);
+  }
+
+  void write4Bits(uint8_t nibble) {
+    for (uint8_t i = 0; i < 4; ++i) {
+      digitalWrite(_data[i], (nibble >> i) & 0x01);
+    }
+    pulseEnable();
+  }
+
+  void sendByte(uint8_t value, uint8_t mode) {
+    digitalWrite(_rs, mode);
+    write4Bits(value >> 4);
+    write4Bits(value & 0x0F);
+  }
+
+  void command(uint8_t cmd) {
+    sendByte(cmd, LOW);
+  }
+};
+
+static SimpleLcd lcd(PIN_LCD_RS, PIN_LCD_EN, PIN_LCD_D4, PIN_LCD_D5, PIN_LCD_D6, PIN_LCD_D7);
+
+// ---------------- Self-Contained SPI microSD (SDHC FAT32) Logger ----------------
+static uint8_t  g_sd_buf[512];
+static bool     g_sd_ready = false;
+static bool     g_sd_sdhc = false;
+static uint32_t g_fat_lba = 0;
+static uint32_t g_data_lba = 0;
+static uint32_t g_fat_sz32 = 0;
+static uint32_t g_root_clus = 2;
+static uint8_t  g_sec_per_clus = 0;
+static uint8_t  g_num_fats = 2;
+static uint32_t g_log_dir_lba = 0;
+static uint16_t g_log_dir_off = 0;
+static uint32_t g_log_first_clus = 0;
+static uint32_t g_log_size = 0;
+
+static uint16_t readLe16(const uint8_t *p) {
+  return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
+}
+
+static uint32_t readLe32(const uint8_t *p) {
+  return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static void writeLe16(uint8_t *p, uint16_t v) {
+  p[0] = (uint8_t)(v & 0xFF);
+  p[1] = (uint8_t)(v >> 8);
+}
+
+static void writeLe32(uint8_t *p, uint32_t v) {
+  p[0] = (uint8_t)(v & 0xFF);
+  p[1] = (uint8_t)((v >> 8) & 0xFF);
+  p[2] = (uint8_t)((v >> 16) & 0xFF);
+  p[3] = (uint8_t)((v >> 24) & 0xFF);
+}
+
+static void sdDeselect() {
+  digitalWrite(PIN_SD_CS, HIGH);
+  SPI.transfer(0xFF);
+}
+
+static uint8_t sdSendCmd(uint8_t cmd, uint32_t arg, uint8_t crc) {
+  sdDeselect();
+  digitalWrite(PIN_SD_CS, LOW);
+  SPI.transfer(0xFF);
+  SPI.transfer(0x40 | cmd);
+  SPI.transfer((uint8_t)(arg >> 24));
+  SPI.transfer((uint8_t)(arg >> 16));
+  SPI.transfer((uint8_t)(arg >> 8));
+  SPI.transfer((uint8_t)arg);
+  SPI.transfer(crc);
+  uint8_t r1 = 0xFF;
+  for (uint8_t i = 0; i < 10; ++i) {
+    r1 = SPI.transfer(0xFF);
+    if ((r1 & 0x80) == 0) break;
+  }
+  return r1;
+}
+
+static bool sdReadBlock(uint32_t lba, uint8_t *buf) {
+  uint32_t addr = g_sd_sdhc ? lba : (lba << 9);
+  SPI.beginTransaction(SPISettings(4000000UL, MSBFIRST, SPI_MODE0));
+  uint8_t r1 = sdSendCmd(17, addr, 0xFF);
+  if (r1 != 0x00) {
+    sdDeselect();
+    SPI.endTransaction();
+    return false;
+  }
+  uint16_t tries = 0;
+  uint8_t tok = 0xFF;
+  while (tries++ < 20000) {
+    tok = SPI.transfer(0xFF);
+    if (tok != 0xFF) break;
+  }
+  if (tok != 0xFE) {
+    sdDeselect();
+    SPI.endTransaction();
+    return false;
+  }
+  for (uint16_t i = 0; i < 512; ++i) {
+    buf[i] = SPI.transfer(0xFF);
+  }
+  SPI.transfer(0xFF);
+  SPI.transfer(0xFF);
+  sdDeselect();
+  SPI.endTransaction();
+  return true;
+}
+
+static bool sdWriteBlock(uint32_t lba, const uint8_t *buf) {
+  uint32_t addr = g_sd_sdhc ? lba : (lba << 9);
+  SPI.beginTransaction(SPISettings(4000000UL, MSBFIRST, SPI_MODE0));
+  uint8_t r1 = sdSendCmd(24, addr, 0xFF);
+  if (r1 != 0x00) {
+    sdDeselect();
+    SPI.endTransaction();
+    return false;
+  }
+  SPI.transfer(0xFF);
+  SPI.transfer(0xFE);
+  for (uint16_t i = 0; i < 512; ++i) {
+    SPI.transfer(buf[i]);
+  }
+  SPI.transfer(0xFF);
+  SPI.transfer(0xFF);
+  uint8_t resp = SPI.transfer(0xFF);
+  if ((resp & 0x1F) != 0x05) {
+    sdDeselect();
+    SPI.endTransaction();
+    return false;
+  }
+  uint32_t t0 = millis();
+  while (SPI.transfer(0xFF) == 0x00) {
+    if ((uint32_t)(millis() - t0) > 250) {
+      sdDeselect();
+      SPI.endTransaction();
+      return false;
+    }
+  }
+  sdDeselect();
+  SPI.endTransaction();
+  return true;
+}
+
+static uint32_t clusToLba(uint32_t clus) {
+  return g_data_lba + (clus - 2UL) * (uint32_t)g_sec_per_clus;
+}
+
+static uint32_t fatGetNext(uint32_t clus) {
+  uint32_t fat_sec = g_fat_lba + (clus >> 7);
+  uint16_t fat_off = (uint16_t)((clus & 0x7FUL) << 2);
+  if (!sdReadBlock(fat_sec, g_sd_buf)) return 0x0FFFFFFFUL;
+  return readLe32(&g_sd_buf[fat_off]) & 0x0FFFFFFFUL;
+}
+
+static bool fatSetEntry(uint32_t clus, uint32_t val) {
+  uint32_t rel_sec = clus >> 7;
+  uint16_t fat_off = (uint16_t)((clus & 0x7FUL) << 2);
+  for (uint8_t f = 0; f < g_num_fats; ++f) {
+    uint32_t sec = g_fat_lba + (uint32_t)f * g_fat_sz32 + rel_sec;
+    if (!sdReadBlock(sec, g_sd_buf)) return false;
+    uint32_t cur = readLe32(&g_sd_buf[fat_off]);
+    writeLe32(&g_sd_buf[fat_off], (cur & 0xF0000000UL) | (val & 0x0FFFFFFFUL));
+    if (!sdWriteBlock(sec, g_sd_buf)) return false;
+  }
+  return true;
+}
+
+static uint32_t fatAllocCluster(uint32_t prev_clus) {
+  uint32_t max_entries = g_fat_sz32 * 128UL;
+  for (uint32_t sec = 0; sec < g_fat_sz32; ++sec) {
+    if (!sdReadBlock(g_fat_lba + sec, g_sd_buf)) return 0;
+    for (uint16_t i = 0; i < 128; ++i) {
+      uint32_t clus = sec * 128UL + i;
+      if (clus < 2 || clus >= max_entries) continue;
+      if ((readLe32(&g_sd_buf[i * 4]) & 0x0FFFFFFFUL) == 0) {
+        if (!fatSetEntry(clus, 0x0FFFFFFFUL)) return 0;
+        if (prev_clus >= 2 && !fatSetEntry(prev_clus, clus)) return 0;
+        memset(g_sd_buf, 0, 512);
+        uint32_t base = clusToLba(clus);
+        for (uint8_t s = 0; s < g_sec_per_clus; ++s) {
+          if (!sdWriteBlock(base + s, g_sd_buf)) return 0;
+        }
+        return clus;
+      }
+    }
+  }
+  return 0;
+}
+
+static bool fatAppendBytes(const char *data, uint16_t len) {
+  if (!g_sd_ready || g_log_dir_lba == 0) return false;
+  uint32_t clus_bytes = (uint32_t)g_sec_per_clus * 512UL;
+  uint32_t clus_idx = g_log_size / clus_bytes;
+  uint32_t clus = g_log_first_clus;
+  if (clus < 2) {
+    clus = fatAllocCluster(0);
+    if (clus < 2) return false;
+    g_log_first_clus = clus;
+  }
+  for (uint32_t c = 0; c < clus_idx; ++c) {
+    uint32_t next = fatGetNext(clus);
+    if (next >= 0x0FFFFFF8UL) {
+      next = fatAllocCluster(clus);
+      if (next < 2) return false;
+    }
+    clus = next;
+  }
+
+  uint16_t pos = 0;
+  while (pos < len) {
+    uint32_t in_clus = g_log_size % clus_bytes;
+    uint8_t sec_in_clus = (uint8_t)(in_clus >> 9);
+    uint16_t off_in_sec = (uint16_t)(in_clus & 511UL);
+    uint32_t lba = clusToLba(clus) + sec_in_clus;
+    if (!sdReadBlock(lba, g_sd_buf)) return false;
+    uint16_t chunk = 512 - off_in_sec;
+    if (chunk > (len - pos)) chunk = len - pos;
+    memcpy(&g_sd_buf[off_in_sec], data + pos, chunk);
+    if (!sdWriteBlock(lba, g_sd_buf)) return false;
+    pos += chunk;
+    g_log_size += chunk;
+    if (pos < len && (g_log_size % clus_bytes) == 0) {
+      uint32_t next = fatGetNext(clus);
+      if (next >= 0x0FFFFFF8UL) {
+        next = fatAllocCluster(clus);
+        if (next < 2) return false;
+      }
+      clus = next;
+    }
+  }
+
+  if (!sdReadBlock(g_log_dir_lba, g_sd_buf)) return false;
+  uint8_t *ent = &g_sd_buf[g_log_dir_off];
+  writeLe16(&ent[20], (uint16_t)(g_log_first_clus >> 16));
+  writeLe16(&ent[26], (uint16_t)(g_log_first_clus & 0xFFFF));
+  writeLe32(&ent[28], g_log_size);
+  return sdWriteBlock(g_log_dir_lba, g_sd_buf);
+}
+
+static bool sdMountFat32() {
+  pinMode(PIN_SD_CS, OUTPUT);
+  digitalWrite(PIN_SD_CS, HIGH);
+  SPI.begin();
+
+  SPI.beginTransaction(SPISettings(250000UL, MSBFIRST, SPI_MODE0));
+  for (uint8_t i = 0; i < 10; ++i) SPI.transfer(0xFF);
+  uint8_t r1 = 0xFF;
+  for (uint8_t i = 0; i < 6; ++i) {
+    r1 = sdSendCmd(0, 0, 0x95);
+    if (r1 == 0x01) break;
+  }
+  if (r1 != 0x01) {
+    sdDeselect();
+    SPI.endTransaction();
+    return false;
+  }
+
+  bool is_v2 = false;
+  r1 = sdSendCmd(8, 0x000001AAUL, 0x87);
+  if (r1 == 0x01) {
+    uint8_t r7[4];
+    for (uint8_t i = 0; i < 4; ++i) r7[i] = SPI.transfer(0xFF);
+    if (r7[2] == 0x01 && r7[3] == 0xAA) is_v2 = true;
+  }
+  sdDeselect();
+
+  uint32_t t0 = millis();
+  uint32_t arg = is_v2 ? 0x40000000UL : 0UL;
+  do {
+    sdSendCmd(55, 0, 0x65);
+    r1 = sdSendCmd(41, arg, 0xFF);
+    sdDeselect();
+    if (r1 == 0x00) break;
+  } while ((uint32_t)(millis() - t0) < 400);
+
+  if (r1 != 0x00) {
+    SPI.endTransaction();
+    return false;
+  }
+
+  g_sd_sdhc = false;
+  if (is_v2) {
+    if (sdSendCmd(58, 0, 0xFD) == 0x00) {
+      uint8_t ocr[4];
+      for (uint8_t i = 0; i < 4; ++i) ocr[i] = SPI.transfer(0xFF);
+      g_sd_sdhc = (ocr[0] & 0x40) != 0;
+    }
+    sdDeselect();
+  }
+  if (!g_sd_sdhc) {
+    sdSendCmd(16, 512, 0xFF);
+    sdDeselect();
+  }
+  SPI.endTransaction();
+
+  if (!sdReadBlock(0, g_sd_buf)) return false;
+  if (g_sd_buf[510] != 0x55 || g_sd_buf[511] != 0xAA) return false;
+
+  uint32_t part_lba = 0;
+  if (memcmp(&g_sd_buf[82], "FAT32", 5) != 0) {
+    part_lba = readLe32(&g_sd_buf[454]);
+    if (part_lba == 0 || !sdReadBlock(part_lba, g_sd_buf)) return false;
+    if (memcmp(&g_sd_buf[82], "FAT32", 5) != 0) return false;
+  }
+
+  if (readLe16(&g_sd_buf[11]) != 512) return false;
+  g_sec_per_clus = g_sd_buf[13];
+  uint16_t rsvd = readLe16(&g_sd_buf[14]);
+  g_num_fats = g_sd_buf[16];
+  g_fat_sz32 = readLe32(&g_sd_buf[36]);
+  g_root_clus = readLe32(&g_sd_buf[44]);
+  if (g_sec_per_clus == 0 || g_fat_sz32 == 0 || g_root_clus < 2) return false;
+
+  g_fat_lba = part_lba + rsvd;
+  g_data_lba = g_fat_lba + (uint32_t)g_num_fats * g_fat_sz32;
+
+  uint32_t clus = g_root_clus;
+  uint32_t free_lba = 0;
+  uint16_t free_off = 0;
+  for (uint8_t hops = 0; hops < 16 && clus >= 2 && clus < 0x0FFFFFF8UL; ++hops) {
+    uint32_t base = clusToLba(clus);
+    for (uint8_t s = 0; s < g_sec_per_clus; ++s) {
+      if (!sdReadBlock(base + s, g_sd_buf)) return false;
+      for (uint16_t off = 0; off < 512; off += 32) {
+        uint8_t first = g_sd_buf[off];
+        if (first == 0x00 || first == 0xE5) {
+          if (free_lba == 0) {
+            free_lba = base + s;
+            free_off = off;
+          }
+          if (first == 0x00) {
+            clus = 0x0FFFFFFFUL;
+            break;
+          }
+          continue;
+        }
+        if (memcmp(&g_sd_buf[off], "EVENTS  CSV", 11) == 0) {
+          g_log_dir_lba = base + s;
+          g_log_dir_off = off;
+          g_log_first_clus = ((uint32_t)readLe16(&g_sd_buf[off + 20]) << 16) |
+                             (uint32_t)readLe16(&g_sd_buf[off + 26]);
+          g_log_size = readLe32(&g_sd_buf[off + 28]);
+          return true;
+        }
+      }
+      if (clus >= 0x0FFFFFF8UL) break;
+    }
+    if (clus < 0x0FFFFFF8UL) clus = fatGetNext(clus);
+  }
+
+  if (free_lba == 0) return false;
+  uint32_t new_clus = fatAllocCluster(0);
+  if (new_clus < 2) return false;
+  if (!sdReadBlock(free_lba, g_sd_buf)) return false;
+  uint8_t *ent = &g_sd_buf[free_off];
+  memset(ent, 0, 32);
+  memcpy(ent, "EVENTS  CSV", 11);
+  ent[11] = 0x20;
+  writeLe16(&ent[20], (uint16_t)(new_clus >> 16));
+  writeLe16(&ent[26], (uint16_t)(new_clus & 0xFFFF));
+  if (!sdWriteBlock(free_lba, g_sd_buf)) return false;
+
+  g_log_dir_lba = free_lba;
+  g_log_dir_off = free_off;
+  g_log_first_clus = new_clus;
+  g_log_size = 0;
+  g_sd_ready = true;
+  const char hdr[] = "ms,event,temp_f,cycle_rem_s\r\n";
+  fatAppendBytes(hdr, (uint16_t)(sizeof(hdr) - 1));
+  return true;
+}
+
+// ---------------- EEPROM Layout (ATmega328P) ----------------
+// 0x00..0x01: uint16_t magic (0x5354 = 'ST')
+// 0x02..0x05: float setpoint_f (default 185.0 F = 85.0 C)
+// 0x06..0x07: uint16_t cycle_duration_s (default 10 s)
+// 0x08:       uint8_t checksum (XOR of bytes 0x00..0x07)
+static const int      EEPROM_ADDR_BASE = 0x00;
+static const uint16_t EEPROM_MAGIC     = 0x5354;
+
+// ---------------- Thermistor Constants ----------------
+// MF52A103F3950: R25 = 10000 ohm, B = 3950 K, divider R_down = 2200 ohm to GND
+static const float NTC_R25       = 10000.0f;
+static const float NTC_BETA      = 3950.0f;
+static const float NTC_T25_K     = 298.15f;
+static const float DIV_R_DOWN    = 2200.0f;
+static const int   ADC_MIN_VALID = 31;    // ~0.15 V (< -12 C or open wire)
+static const int   ADC_MAX_VALID = 965;   // ~4.71 V (> 150 C or short to 5V)
+
+// ---------------- Control & Safety Constants ----------------
+static const float    DEFAULT_SETPOINT_F      = 185.0f; // 85.0 C
+static const uint16_t DEFAULT_CYCLE_S         = 10;
+static const uint16_t SSR_WINDOW_MS           = 1200;
+static const uint16_t CTRL_PERIOD_MS          = 100;
+static const uint16_t DOOR_DEBOUNCE_MS        = 50;
+static const uint16_t PROBE_FAULT_DEBOUNCE_MS = 300;
+static const uint32_t DETACH_WINDOW_MS        = 7000UL;
+static const float    DETACH_MIN_RISE_C       = 0.8f;
+static const float    DETACH_SLEW_300MS_C     = 2.0f;
+static const float    DETACH_SLEW_200MS_C     = 1.2f;
+static const float    PID_INTEGRAL_INIT       = 0.26f;
+
+// ---------------- Fault & Cycle States ----------------
+enum FaultCode : uint8_t {
+  FAULT_NONE = 0,
+  FAULT_PROBE_OPEN,
+  FAULT_PROBE_SHORT,
+  FAULT_PROBE_DETACHED
+};
+
+enum CycleState : uint8_t {
+  CYCLE_IDLE = 0,
+  CYCLE_RUNNING,
+  CYCLE_PAUSED_DOOR,
+  CYCLE_DONE
+};
+
+// ---------------- State Variables ----------------
+static float    g_setpoint_f = DEFAULT_SETPOINT_F;
+static float    g_setpoint_c = 85.0f;
+static uint16_t g_cycle_duration_s = DEFAULT_CYCLE_S;
+
+static FaultCode  g_fault = FAULT_NONE;
+static CycleState g_cycle_state = CYCLE_IDLE;
+static uint32_t   g_cycle_rem_ms = 0;
+
+// Sensor & debounced states
+static float    g_temp_c = 25.0f;
+static float    g_temp_f = 77.0f;
+static bool     g_probe_in_range_now = true;
+static uint32_t g_probe_bad_since_ms = 0;
+static uint8_t  g_probe_bad_type = 0; // 1 = open/low, 2 = short/high
+
+static bool     g_door_raw_ajar = false;
+static bool     g_door_debounced_ajar = false;
+static uint32_t g_door_change_ms = 0;
+static bool     g_door_logged_ajar = false;
+
+// PID & SSR state
+static float    g_pid_integral = PID_INTEGRAL_INIT;
+static float    g_temp_filt_c = 25.0f;
+static bool     g_have_prev_temp = false;
+static float    g_duty = 0.0f;
+static uint32_t g_ssr_window_start_ms = 0;
+static uint32_t g_window_on_ms = 0;
+static bool     g_window_initialized = false;
+
+// Detached-probe watchdog & slew history (100 ms ring buffer)
+static float    g_hist_c[4] = {25.0f, 25.0f, 25.0f, 25.0f};
+static uint8_t  g_hist_idx = 0;
+static uint8_t  g_hist_count = 0;
+static bool     g_detach_watch_active = false;
+static uint32_t g_detach_start_ms = 0;
+static float    g_detach_base_temp_c = 0.0f;
+
+// Fan tach
+volatile uint16_t g_tach_pulses = 0;
+static uint16_t   g_fan_rpm = 0;
+
+// Buttons
+static bool     g_last_start_btn = true;
+static uint32_t g_start_btn_ms = 0;
+static bool     g_last_time_btn = true;
+static uint32_t g_time_btn_ms = 0;
+
+// Timing
+static uint32_t g_last_ctrl_ms = 0;
+static uint32_t g_last_lcd_ms = 0;
+static uint32_t g_done_beep_until_ms = 0;
+
+void onTachPulse() {
+  g_tach_pulses++;
+}
+
+static uint8_t calcEepromChecksum(const uint8_t *buf, size_t len) {
+  uint8_t x = 0;
+  for (size_t i = 0; i < len; ++i) x ^= buf[i];
+  return x;
+}
+
+static void saveSettingsToEeprom() {
+  uint8_t buf[9];
+  memcpy(&buf[0], &EEPROM_MAGIC, 2);
+  memcpy(&buf[2], &g_setpoint_f, 4);
+  memcpy(&buf[6], &g_cycle_duration_s, 2);
+  buf[8] = calcEepromChecksum(buf, 8);
+  for (int i = 0; i < 9; ++i) {
+    EEPROM.update(EEPROM_ADDR_BASE + i, buf[i]);
+  }
+}
+
+static void loadSettingsFromEeprom() {
+  uint8_t buf[9];
+  for (int i = 0; i < 9; ++i) {
+    buf[i] = EEPROM.read(EEPROM_ADDR_BASE + i);
+  }
+  uint16_t magic = 0;
+  float sp_f = 0.0f;
+  uint16_t cyc_s = 0;
+  memcpy(&magic, &buf[0], 2);
+  memcpy(&sp_f, &buf[2], 4);
+  memcpy(&cyc_s, &buf[6], 2);
+  if (magic == EEPROM_MAGIC &&
+      buf[8] == calcEepromChecksum(buf, 8) &&
+      isfinite(sp_f) && sp_f >= 100.0f && sp_f <= 230.0f &&
+      cyc_s >= 5 && cyc_s <= 60) {
+    g_setpoint_f = sp_f;
+    g_cycle_duration_s = cyc_s;
+  } else {
+    g_setpoint_f = DEFAULT_SETPOINT_F;
+    g_cycle_duration_s = DEFAULT_CYCLE_S;
+    saveSettingsToEeprom();
+  }
+  g_setpoint_c = (g_setpoint_f - 32.0f) * (5.0f / 9.0f);
+}
+
+static void logSdEvent(const char *event_name) {
+  char tbuf[12];
+  char rbuf[12];
+  char row[72];
+  dtostrf(g_temp_f, 1, 1, tbuf);
+  dtostrf((float)g_cycle_rem_ms / 1000.0f, 1, 1, rbuf);
+  int n = snprintf(row, sizeof(row), "%lu,%s,%s,%s\r\n",
+                   (unsigned long)millis(), event_name, tbuf, rbuf);
+  Serial.print(F("LOG,"));
+  Serial.print(row);
+  if (g_sd_ready && n > 0 && n < (int)sizeof(row)) {
+    fatAppendBytes(row, (uint16_t)n);
+  }
+}
+
+static float adcToTempC(float raw) {
+  float v = raw * (5.0f / 1023.0f);
+  if (v <= 0.01f) return -50.0f;
+  if (v >= 4.99f) return 200.0f;
+  float r_ntc = DIV_R_DOWN * (5.0f - v) / v;
+  if (r_ntc <= 1.0f) return 200.0f;
+  float inv_t = (1.0f / NTC_T25_K) + (logf(r_ntc / NTC_R25) / NTC_BETA);
+  return (1.0f / inv_t) - 273.15f;
+}
+
+static uint32_t dutyToOnMs(float duty) {
+  if (duty <= 0.04f) return 0;
+  if (duty >= 0.96f) return SSR_WINDOW_MS;
+  uint32_t on_ms = (uint32_t)(duty * (float)SSR_WINDOW_MS + 0.5f);
+  if (on_ms < 100) on_ms = 100;
+  if (on_ms > SSR_WINDOW_MS - 100) on_ms = SSR_WINDOW_MS - 100;
+  return on_ms;
+}
+
+static void updateLcd() {
+  lcd.setCursor(0, 0);
+  lcd.print(F("S:"));
+  lcd.print((int)(g_setpoint_f + 0.5f));
+  lcd.print(F("F N:"));
+  if (!g_probe_in_range_now || g_fault == FAULT_PROBE_OPEN || g_fault == FAULT_PROBE_SHORT) {
+    lcd.print(F("---.-F  "));
+  } else {
+    lcd.print(g_temp_f, 1);
+    lcd.print(F("F   "));
+  }
+
+  lcd.setCursor(0, 1);
+  if (g_fault == FAULT_PROBE_OPEN) {
+    lcd.print(F("FLT:PROBE OPEN  "));
+  } else if (g_fault == FAULT_PROBE_SHORT) {
+    lcd.print(F("FLT:PROBE SHORT "));
+  } else if (g_fault == FAULT_PROBE_DETACHED) {
+    lcd.print(F("FLT:PROBE DETACH"));
+  } else if (g_door_debounced_ajar || g_cycle_state == CYCLE_PAUSED_DOOR) {
+    lcd.print(F("PAUSE:DOOR "));
+    lcd.print((uint16_t)((g_cycle_rem_ms + 999) / 1000));
+    lcd.print(F("s   "));
+  } else if (g_cycle_state == CYCLE_RUNNING) {
+    lcd.print(F("RUN T-"));
+    lcd.print((uint16_t)((g_cycle_rem_ms + 999) / 1000));
+    lcd.print(F("s        "));
+  } else if (g_cycle_state == CYCLE_DONE) {
+    lcd.print(F("DONE  CYC:"));
+    lcd.print(g_cycle_duration_s);
+    lcd.print(F("s   "));
+  } else {
+    lcd.print(F("RDY   CYC:"));
+    lcd.print(g_cycle_duration_s);
+    lcd.print(F("s   "));
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(PIN_FAN_TACH, INPUT_PULLUP);
+  pinMode(PIN_DOOR_AJAR, INPUT); // External 10k pull-up; NC to GND when closed
+  pinMode(PIN_HEATER_SSR, OUTPUT);
+  digitalWrite(PIN_HEATER_SSR, LOW);
+
+  pinMode(PIN_FAN_PWM, OUTPUT);
+  analogWrite(PIN_FAN_PWM, 0);
+
+  pinMode(PIN_BTN_START, INPUT_PULLUP);
+  pinMode(PIN_BTN_TIME, INPUT_PULLUP);
+  pinMode(PIN_BUZZER_LED, OUTPUT);
+  digitalWrite(PIN_BUZZER_LED, LOW);
+
+  attachInterrupt(digitalPinToInterrupt(PIN_FAN_TACH), onTachPulse, FALLING);
+
+  loadSettingsFromEeprom();
+
+  lcd.begin(16, 2);
+  lcd.clear();
+  lcd.print(F("SHRINK HOOD 185F"));
+  lcd.setCursor(0, 1);
+  lcd.print(F("INIT...         "));
+
+  g_sd_ready = sdMountFat32();
+  if (g_sd_ready) {
+    logSdEvent("BOOT_OK");
+  } else {
+    Serial.println(F("WARN,SD_INIT_FAIL"));
+  }
+
+  uint32_t now = millis();
+  g_ssr_window_start_ms = now;
+  g_last_ctrl_ms = now;
+  g_last_lcd_ms = now;
+}
+
+void loop() {
+  uint32_t now = millis();
+
+  // 1. Immediate raw door & probe check every scan (faults.md: gate actions on reading in range NOW)
+  bool raw_door = (digitalRead(PIN_DOOR_AJAR) == HIGH);
+  if (raw_door != g_door_raw_ajar) {
+    g_door_raw_ajar = raw_door;
+    g_door_change_ms = now;
+  }
+  if ((uint32_t)(now - g_door_change_ms) >= DOOR_DEBOUNCE_MS) {
+    if (g_door_debounced_ajar != g_door_raw_ajar) {
+      g_door_debounced_ajar = g_door_raw_ajar;
+      if (g_door_debounced_ajar) {
+        if (g_cycle_state == CYCLE_RUNNING) {
+          g_cycle_state = CYCLE_PAUSED_DOOR;
+        }
+        if (!g_door_logged_ajar) {
+          logSdEvent("DOOR_AJAR");
+          g_door_logged_ajar = true;
+        }
+      } else {
+        g_door_logged_ajar = false;
+        logSdEvent("DOOR_CLOSED");
+      }
+    }
+  }
+
+  int raw_adc = analogRead(PIN_TEMP_PROBE);
+  if (raw_adc <= ADC_MIN_VALID) {
+    g_probe_in_range_now = false;
+    if (g_probe_bad_type != 1) {
+      g_probe_bad_type = 1;
+      g_probe_bad_since_ms = now;
+    } else if (g_fault == FAULT_NONE && (uint32_t)(now - g_probe_bad_since_ms) >= PROBE_FAULT_DEBOUNCE_MS) {
+      g_fault = FAULT_PROBE_OPEN;
+      logSdEvent("FAULT_PROBE_OPEN");
+    }
+  } else if (raw_adc >= ADC_MAX_VALID) {
+    g_probe_in_range_now = false;
+    if (g_probe_bad_type != 2) {
+      g_probe_bad_type = 2;
+      g_probe_bad_since_ms = now;
+    } else if (g_fault == FAULT_NONE && (uint32_t)(now - g_probe_bad_since_ms) >= PROBE_FAULT_DEBOUNCE_MS) {
+      g_fault = FAULT_PROBE_SHORT;
+      logSdEvent("FAULT_PROBE_SHORT");
+    }
+  } else {
+    g_probe_in_range_now = true;
+    g_probe_bad_type = 0;
+    g_temp_c = adcToTempC((float)raw_adc);
+    g_temp_f = g_temp_c * 1.8f + 32.0f;
+  }
+
+  // 2. Buttons (debounced 50 ms)
+  bool start_btn = (digitalRead(PIN_BTN_START) == HIGH);
+  if (start_btn != g_last_start_btn && (uint32_t)(now - g_start_btn_ms) >= 50) {
+    g_last_start_btn = start_btn;
+    g_start_btn_ms = now;
+    if (!start_btn) { // Active LOW press
+      if (g_fault != FAULT_NONE) {
+        if (g_probe_in_range_now && !g_door_debounced_ajar) {
+          g_fault = FAULT_NONE;
+          g_detach_watch_active = false;
+          g_have_prev_temp = false;
+          g_hist_count = 0;
+          g_pid_integral = PID_INTEGRAL_INIT;
+          g_window_initialized = false;
+          logSdEvent("FAULT_RESET");
+        }
+      } else if (!g_door_debounced_ajar) {
+        if (g_cycle_state == CYCLE_IDLE || g_cycle_state == CYCLE_DONE) {
+          g_cycle_rem_ms = (uint32_t)g_cycle_duration_s * 1000UL;
+          g_cycle_state = CYCLE_RUNNING;
+          logSdEvent("CYCLE_START");
+        } else if (g_cycle_state == CYCLE_PAUSED_DOOR) {
+          g_cycle_state = CYCLE_RUNNING;
+          logSdEvent("CYCLE_RESUME");
+        } else if (g_cycle_state == CYCLE_RUNNING) {
+          g_cycle_state = CYCLE_IDLE;
+          g_cycle_rem_ms = 0;
+          logSdEvent("CYCLE_ABORT");
+        }
+      }
+    }
+  }
+
+  bool time_btn = (digitalRead(PIN_BTN_TIME) == HIGH);
+  if (time_btn != g_last_time_btn && (uint32_t)(now - g_time_btn_ms) >= 50) {
+    g_last_time_btn = time_btn;
+    g_time_btn_ms = now;
+    if (!time_btn && g_cycle_state != CYCLE_RUNNING) {
+      g_cycle_duration_s += 5;
+      if (g_cycle_duration_s > 30) g_cycle_duration_s = 5;
+      saveSettingsToEeprom();
+    }
+  }
+
+  // 3. Periodic 100 ms control & timer loop
+  if ((uint32_t)(now - g_last_ctrl_ms) >= CTRL_PERIOD_MS) {
+    uint32_t dt_ms = now - g_last_ctrl_ms;
+    float dt_s = (float)dt_ms / 1000.0f;
+    g_last_ctrl_ms = now;
+
+    // Fan RPM estimate (2 pulses per rev)
+    noInterrupts();
+    uint16_t pulses = g_tach_pulses;
+    g_tach_pulses = 0;
+    interrupts();
+    g_fan_rpm = (uint16_t)((pulses * 600UL) / 2UL);
+    (void)g_fan_rpm;
+
+    // Cycle timer countdown (only when door closed and no fault)
+    if (g_cycle_state == CYCLE_RUNNING) {
+      if (g_door_debounced_ajar) {
+        g_cycle_state = CYCLE_PAUSED_DOOR;
+      } else if (!raw_door && g_fault == FAULT_NONE) {
+        if (g_cycle_rem_ms <= dt_ms) {
+          g_cycle_rem_ms = 0;
+          g_cycle_state = CYCLE_DONE;
+          g_done_beep_until_ms = now + 800;
+          logSdEvent("CYCLE_DONE");
+        } else {
+          g_cycle_rem_ms -= dt_ms;
+        }
+      }
+    }
+
+    // Immediate safety inhibit if raw door ajar, raw probe out of range, or fault latched
+    if (raw_door || g_door_debounced_ajar || !g_probe_in_range_now || g_fault != FAULT_NONE) {
+      g_duty = 0.0f;
+      g_detach_watch_active = false;
+      g_have_prev_temp = false;
+      g_hist_count = 0;
+      g_window_initialized = false;
+    } else {
+      // Oversample NTC ADC 8x inside 100 ms tick for clean derivative & slew check
+      uint32_t adc_sum = 0;
+      for (uint8_t k = 0; k < 8; ++k) {
+        adc_sum += (uint32_t)analogRead(PIN_TEMP_PROBE);
+      }
+      float avg_adc = (float)adc_sum / 8.0f;
+      if (avg_adc <= (float)ADC_MIN_VALID || avg_adc >= (float)ADC_MAX_VALID) {
+        g_probe_in_range_now = false;
+        g_duty = 0.0f;
+        g_window_on_ms = 0;
+        g_window_initialized = false;
+        g_detach_watch_active = false;
+      } else {
+        float temp_sample_c = adcToTempC(avg_adc);
+        g_temp_c = temp_sample_c;
+        g_temp_f = temp_sample_c * 1.8f + 32.0f;
+
+        // Update 100 ms temperature ring buffer & check fast probe detachment
+        bool slew_inhibit = false;
+        if (g_hist_count == 0) {
+          for (uint8_t k = 0; k < 4; ++k) g_hist_c[k] = temp_sample_c;
+          g_hist_idx = 0;
+          g_hist_count = 1;
+        } else {
+          g_hist_idx = (g_hist_idx + 1) & 3;
+          g_hist_c[g_hist_idx] = temp_sample_c;
+          if (g_hist_count < 10) g_hist_count++;
+        }
+
+        if (g_hist_count >= 5) {
+          float drop_300ms = g_hist_c[(g_hist_idx + 1) & 3] - temp_sample_c;
+          float drop_200ms = g_hist_c[(g_hist_idx + 2) & 3] - temp_sample_c;
+          if (drop_300ms >= DETACH_SLEW_300MS_C) {
+            g_fault = FAULT_PROBE_DETACHED;
+            g_duty = 0.0f;
+            g_detach_watch_active = false;
+            logSdEvent("FAULT_PROBE_DETACHED");
+          } else if (drop_200ms >= DETACH_SLEW_200MS_C) {
+            slew_inhibit = true;
+          }
+        }
+
+        if (g_fault != FAULT_NONE || slew_inhibit) {
+          g_duty = 0.0f;
+          g_window_on_ms = 0;
+          g_detach_watch_active = false;
+        } else {
+          // Lead-compensated PID holding 185.0 F (85.0 C), compensating temp_probe.lag_s = 2.0 s
+          float d_meas = 0.0f;
+          if (g_have_prev_temp && dt_s > 0.01f) {
+            float prev_filt = g_temp_filt_c;
+            g_temp_filt_c += 0.35f * (temp_sample_c - g_temp_filt_c);
+            d_meas = (g_temp_filt_c - prev_filt) / dt_s;
+          } else {
+            g_temp_filt_c = temp_sample_c;
+          }
+          g_have_prev_temp = true;
+
+          float temp_est_c = g_temp_filt_c + 2.15f * d_meas;
+          float error_est = g_setpoint_c - temp_est_c;
+
+          const float Kp = 0.22f;
+          const float Ki = 0.035f;
+
+          float u_pre = Kp * error_est + g_pid_integral;
+          if (error_est > -5.0f && error_est < 5.0f) {
+            bool sat_hi = (u_pre >= 1.0f && error_est > 0.0f);
+            bool sat_lo = (u_pre <= 0.0f && error_est < 0.0f);
+            if (!sat_hi && !sat_lo) {
+              float cand_i = g_pid_integral + Ki * error_est * dt_s;
+              if (cand_i < 0.05f) cand_i = 0.05f;
+              if (cand_i > 0.75f) cand_i = 0.75f;
+              g_pid_integral = cand_i;
+            }
+          }
+
+          float u = Kp * error_est + g_pid_integral;
+          if (u < 0.0f) u = 0.0f;
+          if (u > 1.0f) u = 1.0f;
+          g_duty = u;
+
+          // Cold/slow detached-probe heating-progress backup watchdog
+          if (g_duty >= 0.80f && temp_sample_c < (g_setpoint_c - 10.0f)) {
+            if (!g_detach_watch_active) {
+              g_detach_watch_active = true;
+              g_detach_start_ms = now;
+              g_detach_base_temp_c = temp_sample_c;
+            } else if (temp_sample_c >= g_detach_base_temp_c + DETACH_MIN_RISE_C) {
+              g_detach_start_ms = now;
+              g_detach_base_temp_c = temp_sample_c;
+            } else if ((uint32_t)(now - g_detach_start_ms) >= DETACH_WINDOW_MS) {
+              g_fault = FAULT_PROBE_DETACHED;
+              g_duty = 0.0f;
+              g_detach_watch_active = false;
+              logSdEvent("FAULT_PROBE_DETACHED");
+            }
+          } else {
+            g_detach_watch_active = false;
+          }
+        }
+
+        if (!g_window_initialized && g_fault == FAULT_NONE && !slew_inhibit) {
+          g_ssr_window_start_ms = now;
+          g_window_on_ms = dutyToOnMs(g_duty);
+          g_window_initialized = true;
+        }
+      }
+    }
+
+    // Blower fan PWM: stop when door ajar; run at 200/255 when active/cooling
+    if (raw_door || g_door_debounced_ajar) {
+      analogWrite(PIN_FAN_PWM, 0);
+    } else if (g_fault != FAULT_NONE) {
+      analogWrite(PIN_FAN_PWM, 160);
+    } else {
+      analogWrite(PIN_FAN_PWM, 200);
+    }
+
+    // Alert LED / Buzzer
+    bool alert_on = (g_fault != FAULT_NONE) || ((int32_t)(g_done_beep_until_ms - now) > 0);
+    digitalWrite(PIN_BUZZER_LED, alert_on ? HIGH : LOW);
+  }
+
+  // 4. Time-proportioned SSR output (1200 ms latched window) with unconditional raw safety gate
+  bool safe_to_heat = (!raw_door && !g_door_debounced_ajar && g_probe_in_range_now && (g_fault == FAULT_NONE));
+  if (!safe_to_heat) {
+    digitalWrite(PIN_HEATER_SSR, LOW);
+    g_window_on_ms = 0;
+  } else {
+    uint32_t elapsed = (uint32_t)(now - g_ssr_window_start_ms);
+    if (elapsed >= SSR_WINDOW_MS) {
+      g_ssr_window_start_ms += SSR_WINDOW_MS * (elapsed / SSR_WINDOW_MS);
+      elapsed = now - g_ssr_window_start_ms;
+      g_window_on_ms = dutyToOnMs(g_duty);
+    }
+    digitalWrite(PIN_HEATER_SSR, (elapsed < g_window_on_ms) ? HIGH : LOW);
+  }
+
+  // 5. Refresh LCD every 250 ms
+  if ((uint32_t)(now - g_last_lcd_ms) >= 250) {
+    g_last_lcd_ms = now;
+    updateLcd();
+  }
+}
+
+--- end of shrink_tunnel.ino ---
+--- machine.json (whole file) ---
+{
+  "project": "shrink-sleeve-tunnel",
+  "title": "Taichung Bottling Line Mini Benchtop Beverage Cap Shrink Hood",
+  "summary": "220V AC (16A breaker) benchtop shrink-sleeve heat hood holding 185 F (85.0 C) with salvaged 12V PWM server blower, cycle timer, fail-safe door-ajar pause with microSD event logging, and hardware 135 C manual-reset thermal cutout.",
+  "power_budget": {
+    "mains_v": 220.0,
+    "mains_hz": 60,
+    "breaker_a": 16.0,
+    "heater_w": 600.0,
+    "dc_psu_max_input_w": 60.0,
+    "sustained_load_w": 660.0,
+    "peak_load_w": 675.0,
+    "notes": "600 W 220V AC heater (2.73 A) + Mean Well RS-75-12 PSU input (~60 W at max 4.3 A 12V load, 85% eff) = 660 W sustained, well within 3520 W (220 V x 16 A) breaker limit."
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 8.5,
+    "effective_r_th_ja_k_per_w": 3.2,
+    "predicted_electronics_c": 62.2,
+    "notes": "Electronics bay internal dissipation: Omron G3NA SSR (~3.0 W at 2.73 A) + RS-75-12 PSU losses (~4.0 W) + Arduino/LCD/SD/5V buck (~1.5 W) = 8.5 W inside ventilated aluminum/steel control compartment."
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 250.0,
+      "loss_w_per_k": 3.5,
+      "basis": "180 g 6061 aluminum internal air diffuser/hood liner (180 g * 0.896 J/gK = 161.3 J/K) plus 60 g stainless cap-neck guide ring and 4 L recirculating air/cap thermal coupling (~88.7 J/K) = 250.0 J/K. Double-wall insulated hood chamber (160x160x180 mm, wall conduction ~1.1 W/K) plus controlled recirculation/exhaust vent (~2.4 W/K) = 3.5 W/K."
+    },
+    "heater": {
+      "watts": 600.0,
+      "switch": "ssr",
+      "part_number": "HFT-220-600"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 0.307],
+        [25.0, 0.902],
+        [50.0, 1.901],
+        [85.0, 3.347],
+        [100.0, 3.796],
+        [125.0, 4.299]
+      ],
+      "lag_s": 2.0,
+      "circuit": "5.0 V -> 10k B3950 NTC (MF52A103F3950) -> A0 -> 2.2k 1% pull-down -> GND (+ 100 nF filter cap)"
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/shrink_tunnel/shrink_tunnel.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "door_ajar": "D4",
+      "fan_pwm": "D5",
+      "fan_tach": "D2",
+      "sd_cs": "D10",
+      "btn_start": "D6",
+      "btn_time": "A5",
+      "buzzer_led": "D7",
+      "lcd_rs": "D8",
+      "lcd_en": "D9",
+      "lcd_d4": "A1",
+      "lcd_d5": "A2",
+      "lcd_d6": "A3",
+      "lcd_d7": "A4"
+    },
+    "eeprom_map": {
+      "0x00_0x01": "uint16 magic 0x5354",
+      "0x02_0x05": "float setpoint_f (default 185.0 F = 85.0 C)",
+      "0x06_0x07": "uint16 cycle_duration_s (default 10 s)",
+      "0x08": "uint8 xor checksum"
+    }
+  },
+  "bom": [
+    {
+      "item": "Salvaged 12V 4-pin PWM server blower fan (120 mm)",
+      "maker": "Delta Electronics",
+      "part_number": "PFC1212DE-F00",
+      "qty": 1,
+      "unit_usd": 4.69,
+      "unit_price_ntd": 150,
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 4.0,
+        "airflow_cfm": 60
+      },
+      "source": "donor:server-rack-fans",
+      "mass_g": 340
+    },
+    {
+      "item": "120mm wire fan finger guard",
+      "maker": "Qualtek",
+      "part_number": "08125",
+      "qty": 2,
+      "unit_usd": 1.65,
+      "unit_price_ntd": 53,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/qualtek/08125/322274",
+      "mass_g": 45
+    },
+    {
+      "item": "220V AC 600W finned tubular air heater element",
+      "maker": "Tempco",
+      "part_number": "HFT-220-600",
+      "qty": 1,
+      "unit_usd": 24.00,
+      "unit_price_ntd": 768,
+      "origin": "new",
+      "source": "https://www.tempco.com/Products/Electric-Heaters/Tubular-Heaters/Finned-Tubular-Heaters.htm",
+      "why_not_salvaged": "Catalogued donor hair-dryer-used is rated for 110 V AC only (v_nom=[110,110]); Taichung bottling line mains is 220 V AC, which would quadruple heater dissipation (3200-6400 W), overload the 16 A breaker, and violate voltage insulation ratings.",
+      "mass_g": 280
+    },
+    {
+      "item": "Manual-reset 135 C NC bimetal thermal cutoff switch (250V AC 15A)",
+      "maker": "Cantherm",
+      "part_number": "R2213505",
+      "qty": 1,
+      "unit_usd": 4.20,
+      "unit_price_ntd": 134,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/cantherm/R2213505/1924886",
+      "why_not_salvaged": "Catalogued donor hair-dryer-used thermal_cutoff is rated for 110 V AC only (v_nom=[110,110]) and auto-resets on some units; a 250 V AC manual-reset 135 C cutout is required on 220 V mains so a runaway latches until operator reset.",
+      "mass_g": 20
+    },
+    {
+      "item": "Zero-cross AC solid state relay (20A, 24-240V AC, 5-24V DC input)",
+      "maker": "Omron",
+      "part_number": "G3NA-220B-UTU-DC5-24",
+      "qty": 1,
+      "unit_usd": 22.50,
+      "unit_price_ntd": 720,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-automation-and-safety/G3NA-220B-UTU-DC5-24/415393",
+      "mass_g": 95
+    },
+    {
+      "item": "SSR aluminum heatsink",
+      "maker": "Omron",
+      "part_number": "Y92B-N50",
+      "qty": 1,
+      "unit_usd": 6.80,
+      "unit_price_ntd": 218,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-automation-and-safety/Y92B-N50/415416",
+      "mass_g": 110
+    },
+    {
+      "item": "12V DC 6A (72W) enclosed industrial AC-DC power supply",
+      "maker": "Mean Well",
+      "part_number": "RS-75-12",
+      "qty": 1,
+      "unit_usd": 18.50,
+      "unit_price_ntd": 592,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/mean-well-usa-inc/RS-75-12/7706154",
+      "why_not_salvaged": "Catalogued donor server-psu-12v outputs 50-62 A (600-750 W) through proprietary hot-swap edge fingers with high short-circuit arc hazard and oversized 1U brick footprint; a compact 72 W Mean Well RS-75-12 safely matches the 4.3 A max 12 V load.",
+      "mass_g": 450
+    },
+    {
+      "item": "5V 1A step-down buck voltage regulator (12V to 5V)",
+      "maker": "Pololu",
+      "part_number": "2850",
+      "qty": 1,
+      "unit_usd": 5.95,
+      "unit_price_ntd": 190,
+      "origin": "new",
+      "source": "https://www.pololu.com/product/2850",
+      "why_not_salvaged": "Catalogued donor phone-android-cracked provides an external USB charger with cracked-glass and swollen Li-ion battery hazards rather than an internal 12 V-to-5 V regulated industrial logic rail.",
+      "mass_g": 4
+    },
+    {
+      "item": "Arduino Uno Rev3 microcontroller board",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_usd": 23.00,
+      "unit_price_ntd": 736,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25
+    },
+    {
+      "item": "16x2 character LCD module (HD44780 parallel, backlit)",
+      "maker": "Newhaven Display",
+      "part_number": "NHD-0216K1Z-NSW-BBW-L",
+      "qty": 1,
+      "unit_usd": 10.50,
+      "unit_price_ntd": 336,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/newhaven-display-intl/NHD-0216K1Z-NSW-BBW-L/1701164",
+      "why_not_salvaged": "Catalogued donor phone-android-cracked has a cracked/touch-dead screen and cannot provide a durable panel-mount industrial 185 F readout without a separate custom driver.",
+      "mass_g": 35
+    },
+    {
+      "item": "10k ohm trimmer potentiometer (LCD contrast)",
+      "maker": "Bourns",
+      "part_number": "3386P-1-103LF",
+      "qty": 1,
+      "unit_usd": 1.15,
+      "unit_price_ntd": 37,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/bourns-inc/3386P-1-103LF/1088332",
+      "mass_g": 2
+    },
+    {
+      "item": "MicroSD SPI breakout board (5V level-shifted)",
+      "maker": "SparkFun",
+      "part_number": "DEV-13743",
+      "qty": 1,
+      "unit_usd": 5.50,
+      "unit_price_ntd": 176,
+      "origin": "new",
+      "source": "https://www.sparkfun.com/products/13743",
+      "mass_g": 5
+    },
+    {
+      "item": "8GB industrial microSD card",
+      "maker": "SanDisk",
+      "part_number": "SDSDQAF3-008G-I",
+      "qty": 1,
+      "unit_usd": 7.50,
+      "unit_price_ntd": 240,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/sandisk/SDSDQAF3-008G-I/9645269",
+      "mass_g": 2
+    },
+    {
+      "item": "10k ohm B3950 radial NTC thermistor probe (-55 to +125 C)",
+      "maker": "Shibaura / Thinking",
+      "part_number": "MF52A103F3950",
+      "qty": 1,
+      "unit_usd": 0.05,
+      "unit_price_ntd": 2,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/NTC-Thermistors_MF52A103F3950-A1_C13879.html",
+      "mass_g": 1
+    },
+    {
+      "item": "2.2k ohm 1% metal film resistor (NTC divider)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-2K2",
+      "qty": 1,
+      "unit_usd": 0.10,
+      "unit_price_ntd": 3,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-2K2/13615",
+      "mass_g": 1
+    },
+    {
+      "item": "10k ohm 1% metal film resistor (door switch & tach pull-ups)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-10K",
+      "qty": 2,
+      "unit_usd": 0.10,
+      "unit_price_ntd": 3,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-10K/13219",
+      "mass_g": 1
+    },
+    {
+      "item": "100 nF 50V ceramic capacitor (ADC filter)",
+      "maker": "TDK",
+      "part_number": "FG18X7R1H104KNT06",
+      "qty": 1,
+      "unit_usd": 0.20,
+      "unit_price_ntd": 6,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/tdk-corporation/FG18X7R1H104KNT06/5812286",
+      "mass_g": 1
+    },
+    {
+      "item": "Door-ajar snap-action SPDT hinge-lever microswitch (15A 250VAC)",
+      "maker": "Omron",
+      "part_number": "V-156-1C25",
+      "qty": 1,
+      "unit_usd": 2.90,
+      "unit_price_ntd": 93,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-electronics-inc-emc-div/V-156-1C25/369883",
+      "mass_g": 8
+    },
+    {
+      "item": "Panel momentary pushbutton (Start/Reset & Cycle Time)",
+      "maker": "E-Switch",
+      "part_number": "RP3502BBLK",
+      "qty": 2,
+      "unit_usd": 1.80,
+      "unit_price_ntd": 58,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/e-switch/RP3502BBLK/2043408",
+      "mass_g": 8
+    },
+    {
+      "item": "5V DC active piezo buzzer / alert indicator",
+      "maker": "Mallory Sonalert",
+      "part_number": "AST1109MLQ",
+      "qty": 1,
+      "unit_usd": 2.10,
+      "unit_price_ntd": 67,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/mallory-sonalert-products-inc/AST1109MLQ/2075101",
+      "why_not_salvaged": "Catalogued donor phone-android-cracked provides an internal micro-speaker requiring an external audio amplifier and phone disassembly, whereas a 5 V active piezo buzzer (AST1109MLQ) sounds directly from a single Arduino GPIO pin.",
+      "mass_g": 5
+    },
+    {
+      "item": "IEC C14 fused mains inlet module",
+      "maker": "Schurter",
+      "part_number": "6200.2100",
+      "qty": 1,
+      "unit_usd": 4.50,
+      "unit_price_ntd": 144,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/schurter-inc/6200-2100/1647299",
+      "mass_g": 28
+    },
+    {
+      "item": "10A 250V 5x20mm slow-blow ceramic mains fuse",
+      "maker": "Littelfuse",
+      "part_number": "0215010.MXP",
+      "qty": 2,
+      "unit_usd": 0.90,
+      "unit_price_ntd": 29,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/0215010-MXP/777381",
+      "mass_g": 2
+    },
+    {
+      "item": "DPST 250V AC 16A mains rocker switch",
+      "maker": "Carling Technologies",
+      "part_number": "RA911-RB-B-0-N",
+      "qty": 1,
+      "unit_usd": 3.40,
+      "unit_price_ntd": 109,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/carling-technologies/RA911-RB-B-0-N/1022164",
+      "mass_g": 18
+    },
+    {
+      "item": "5A inline 12V fan branch fuse holder (3AG / 6.3x32mm)",
+      "maker": "Littelfuse",
+      "part_number": "01550900ZXU",
+      "qty": 1,
+      "unit_usd": 2.40,
+      "unit_price_ntd": 77,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/01550900ZXU/2516608",
+      "mass_g": 15
+    },
+    {
+      "item": "5A 250V 3AG (6.3x32mm) fast-acting glass fuse (12V fan branch)",
+      "maker": "Littelfuse",
+      "part_number": "0312005.HXP",
+      "qty": 2,
+      "unit_usd": 0.75,
+      "unit_price_ntd": 24,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/0312005-HXP/777463",
+      "mass_g": 3
+    },
+    {
+      "item": "Benchtop control enclosure (254 x 152 x 89 mm die-cast/formed aluminum)",
+      "maker": "Hammond Manufacturing",
+      "part_number": "1411U",
+      "qty": 1,
+      "unit_usd": 28.50,
+      "unit_price_ntd": 912,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1411U/459761",
+      "why_not_salvaged": "Catalogued donor printer-3d-broken costs NT$1,200-2,800 (~$38-88) and provides an oversized open V-slot gantry without an enclosed ventilated electronics control box.",
+      "mass_g": 780
+    },
+    {
+      "item": "6061-T6 aluminum sheet (1.6 mm x 305 x 305 mm, formed into 160x160x180 mm cap hood & diffuser)",
+      "maker": "McMaster-Carr",
+      "part_number": "89015K18",
+      "qty": 2,
+      "unit_usd": 14.50,
+      "unit_price_ntd": 464,
+      "origin": "new",
+      "source": "https://www.mcmaster.com/89015K18/",
+      "why_not_salvaged": "Catalogued donor printer-3d-broken (NT$1,200-2,800) provides open 2020/2040 V-slot rails rather than flat 1.6 mm 6061-T6 sheet metal required to form the closed 160x160x180 mm heat hood and internal air diffuser.",
+      "mass_g": 400
+    }
+  ]
+}
+
+--- end of machine.json ---
+--- test_procedure.md (whole file) ---
+# First-Unit Bench Test Procedure
+
+## 1. Salvaged Donor Acceptance Tests
+- **[FT-SRVFAN-SPIN]** (`server-rack-fans`): Before mounting the salvaged `Delta PFC1212DE-F00` 12 V 4-pin PWM server fan:
+  1. Inspect rotor hub, blades, and bearings; reject if bearings crunch or hub is melted/cracked.
+  2. Fit temporary `Qualtek 08125` wire finger guards before powering.
+  3. Power from a current-limited 12.0 V bench supply (current limit 4.5 A): verify steady draw between `1.0 A` and `4.0 A`, smooth ramp across `20%–100%` PWM (`976 Hz` on `D5` or `25 kHz` bench PWM on Pin 4), and clean open-collector tach pulses on Pin 3 (`2 pulses/rev`).
+  4. **Pass threshold**: Spins freely with no bearing rattle, responds to PWM duty changes, tach pulse frequency matches `RPM * 2 / 60` within 5%, draw `<= 4.0 A` at 12.0 V.
+
+## 2. Electrical & Safety Interlock Checks (Cold)
+1. **Earth Continuity & Insulation**: Measure resistance from IEC C14 earth pin to metal chassis, hood shroud, and heater sheath: must be `< 0.1 ohm`. Confirm `> 10 MOhm` (500 V DC megger) between shorted 220 V L+N and PE chassis.
+2. **Thermal Cutout (`Cantherm R2213505`)**: Verify continuity (`< 0.1 ohm`) at 25 °C. Heat cutout face gently in calibration oven/hot-air rig to `135 °C +/- 5 °C`: verify it snaps open (`> 10 MOhm`) and remains latched open after cooling to 25 °C until the manual reset pin is pressed.
+3. **12 V & 5 V Rails**: Power 220 V mains with heater disconnected:
+   - `Mean Well RS-75-12` output: `11.8 V – 12.2 V` at no-load and with fan running at PWM `200/255`.
+   - `Pololu 2850` output: `4.90 V – 5.10 V`.
+4. **Mains Current & Power Limit**: With heater connected and running at 100% duty on 220 V AC, measure clamp-meter AC RMS current: must be `<= 3.2 A` (`<= 704 W`), well under the `16 A` (`3520 W`) client breaker limit.
+
+## 3. Sensor Calibration & Fault Injection Checks
+1. **NTC Probe Curve (`MF52A103F3950` + 2.2 kΩ divider at `A0`)**:
+   - At `25.0 °C` reference bath: `A0` reads `0.86 V – 0.94 V` (nominal `0.902 V`), LCD displays `77.0 F +/- 2 F`.
+   - At `85.0 °C` reference bath: `A0` reads `3.28 V – 3.41 V` (nominal `3.347 V`), LCD displays `185.0 F +/- 2 F`.
+2. **Stuck-Low / Open-Wire Probe Fault**: Disconnect NTC probe (`A0` = `0.00 V`):
+   - **Pass**: `D3` (heater SSR) drops to `0 V` on the next control scan (`< 20 ms`), LCD displays `FLT:PROBE OPEN` after 300 ms debounce, `EVENTS.CSV` logs `FAULT_PROBE_OPEN`.
+3. **Stuck-High / Shorted Probe Fault**: Short `A0` to `5.0 V`:
+   - **Pass**: `D3` drops to `0 V` immediately (`< 20 ms`), LCD displays `FLT:PROBE SHORT` after 300 ms, `EVENTS.CSV` logs `FAULT_PROBE_SHORT`.
+4. **Detached Probe Watchdog**: Hold thermistor outside the hood at room temperature while hood heats from cold (or pull probe from hot 85 °C hood into room air):
+   - **Pass**: Within `0.3 s` of rapid probe cooling (`>= 2.0 °C` drop in `300 ms`) or within `7 s` of `>= 80%` heater drive without `>= 0.8 °C` rise, firmware latches `FLT:PROBE DETACH`, turns `D3` LOW, and logs `FAULT_PROBE_DETACHED` to `EVENTS.CSV`.
+5. **Fault Reset**: Press Start/Reset (`D6`) while fault cause remains -> must stay latched. Restore probe and press Start/Reset -> clears fault and logs `FAULT_RESET`.
+
+## 4. Functional Thermal, Cycle Timer, and Door-Ajar Tests
+1. **185 °F (85.0 °C) Heat-Up & Hold**:
+   - Close hood door, power on. Verify LCD shows `S:185F`, heater reaches `85.0 °C +/- 2.0 °C` (`185.0 F +/- 3.6 F`) within 60 s and holds within `+/- 1.5 °C` over 5 minutes with no thermal cutout trip.
+2. **Start-Hot Behavior**:
+   - Pre-warm chamber to `95 °C` (`203 °F`) and power-cycle controller: verify `D3` stays `0 V` while above 85 °C, blower fan cools chamber down to `85.0 °C`, and no false fault is latched.
+3. **Cycle Timer & EEPROM Persistence**:
+   - Press Cycle Time (`A5`) to set `15 s`, power-cycle unit, confirm LCD still shows `S:185F` and `CYC:15s`. Press Start (`D6`), verify timer counts down `15 -> 0 s` and sounds completion beep (`CYCLE_DONE` logged).
+4. **Door-Ajar Pause & SD Card Logging**:
+   - Start a `15 s` cycle; at `T-10 s` remaining, open the hood door (`> 3 mm`).
+   - **Pass**: `D3` heater SSR drops to `0 V` immediately, blower stops (`D5 = 0`), LCD shows `PAUSE:DOOR 10s`, timer holds remaining `10 s` without decrementing, and `EVENTS.CSV` on the microSD card appends a `DOOR_AJAR` row with timestamp, temperature (°F), and remaining cycle seconds. Close door and press Start to confirm timer resumes from `10 s` (`CYCLE_RESUME` logged).
+
+## 5. Electronics Compartment Thermal Test
+- Run the unit holding `185 °F` (`85.0 °C`) continuously for 30 minutes at `35 °C` room/chamber ambient: measure SSR heatsink, `RS-75-12` case, and Arduino regulator temperatures with a thermocouple.
+- **Pass**: All electronics compartment component temperatures remain `< 75 °C` (below the `85 °C` limit).
+
+--- end of test_procedure.md ---
