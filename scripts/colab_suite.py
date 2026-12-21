@@ -40,14 +40,22 @@ BOOTSTRAP = r'''
 import json, os, subprocess, tarfile, urllib.request
 os.makedirs("/content/hs", exist_ok=True); os.makedirs("/content/tools", exist_ok=True); os.makedirs("/content/jobs", exist_ok=True)
 def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True)
-r = sh("apt-get install -y -qq ngspice libelf1 >/dev/null 2>&1; which ngspice")
+r = sh("apt-get install -y -qq ngspice libelf1 libglu1-mesa libgl1 libxrender1 libxcursor1 libxft2 libxinerama1 libxi6 >/dev/null 2>&1; which ngspice")
+cad = "/content/tools/cad-venv/bin/python"
+probe = cad + " -c 'import cadquery, gmsh, pybullet, trimesh, numpy, scipy, manifold3d; print(cadquery.__version__)'"
+cad_log = ""
+if sh(probe).returncode != 0:
+    cad_log = sh("pip install -q uv && uv venv --clear --python 3.12 /content/tools/cad-venv && uv pip install --python "
+                 + cad + " %(cad)s 2>&1 | tail -5").stdout
 cli = "/content/tools/arduino-cli"
 if not os.path.exists(cli):
     urllib.request.urlretrieve("https://downloads.arduino.cc/arduino-cli/arduino-cli_%(cli)s_Linux_64bit.tar.gz", "/content/tools/cli.tgz")
     tarfile.open("/content/tools/cli.tgz").extract("arduino-cli", "/content/tools")
 core = sh(cli + " core install arduino:avr@%(core)s 2>&1 | tail -1")
 os.chmod("/content/tools/step_harness", 0o755)
-print(json.dumps({"cores": os.cpu_count(), "ngspice": r.stdout.strip(), "core": core.stdout.strip()[-80:],
+found = sh(probe)
+print(json.dumps({"cadquery": found.stdout.strip(), "cad_problem": "" if found.returncode == 0 else (cad_log + found.stderr)[-600:],
+                  "cores": os.cpu_count(), "ngspice": r.stdout.strip(), "core": core.stdout.strip()[-80:],
                   "arduino_cli": sh(cli + " version").stdout.strip()[:60],
                   "harness": sh("/content/tools/step_harness 2>&1 | head -2").stdout.strip()[:120]}))
 '''
@@ -58,7 +66,8 @@ job = "/content/jobs/%(name)s"
 shutil.rmtree(job, ignore_errors=True); os.makedirs(job)
 tarfile.open("/content/jobs/%(name)s.tgz").extractall(job)
 env = dict(os.environ, PYTHONPATH="/content/hs/src", HARDWARE_SPLICER_ARDUINO_CLI="/content/tools/arduino-cli",
-           HARDWARE_SPLICER_SIMAVR_HARNESS="/content/tools/step_harness", PYTHONDONTWRITEBYTECODE="1")
+           HARDWARE_SPLICER_SIMAVR_HARNESS="/content/tools/step_harness",
+           HARDWARE_SPLICER_CAD_PYTHON="/content/tools/cad-venv/bin/python", PYTHONDONTWRITEBYTECODE="1")
 only = %(only)r
 if only: env["HS_ONLY_SCENARIOS"] = only
 p = subprocess.run([sys.executable, job + "/acceptance.py", job + "/design"], capture_output=True, text=True, env=env, cwd="/content/hs")
@@ -130,8 +139,12 @@ def start(high_mem: bool = True) -> dict:
         raise SystemExit("set HARDWARE_SPLICER_SIMAVR_HARNESS (tools.env) so the simulator can be sent")
     execute("import os; os.makedirs('/content/tools', exist_ok=True)", 120)
     colab("upload", "-s", SESSION, str(harness), "/content/tools/step_harness", timeout=600)
-    out = execute(BOOTSTRAP % {"cli": ARDUINO_CLI, "core": AVR_CORE}, 1800)
+    sys.path.insert(0, str(REPO / "src"))
+    from hardware_splicer.outside_tools_setup import CAD_PACKAGES
+    out = execute(BOOTSTRAP % {"cli": ARDUINO_CLI, "core": AVR_CORE, "cad": " ".join(CAD_PACKAGES)}, 1800)
     info = json.loads(out[out.index("{"):].strip().splitlines()[-1])
+    if info["cad_problem"]:                           # without it every design with a CAD assembly fails, however good
+        raise SystemExit(f"the CAD tools did not install on the session: {info['cad_problem']}")
     info["source"] = sync_source()
     smoke = execute("import sys; sys.path.insert(0, '/content/hs/src'); "
                     "from hardware_splicer import function_checks, prompt_to_job; print('imports ok')", 300)
@@ -170,7 +183,9 @@ def run(job: Path, design: Path) -> int:
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else ""
     if cmd == "start":
-        print(json.dumps(start("--standard" not in argv), indent=1))
+        with LOCK.open("w") as lock:                  # never change the tools under a suite that is running
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            print(json.dumps(start("--standard" not in argv), indent=1))
         return 0
     if cmd == "run" and len(argv) == 3:
         return run(Path(argv[1]).resolve(), Path(argv[2]).resolve())
