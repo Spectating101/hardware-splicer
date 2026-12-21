@@ -1,0 +1,173 @@
+{
+ "ok": true,
+ "failures": [],
+ "report": {
+  "domains": [
+   "power_battery",
+   "mcad_enclosure",
+   "ecad_pcb",
+   "industrial_panel"
+  ],
+  "salvage_labour": {
+   "donor_units": 1,
+   "salvaged_lines": 1,
+   "hours": 2.5,
+   "ntd": 1500.0
+  },
+  "quote_ntd": 1392,
+  "parts_ntd": 1392,
+  "bom": {
+   "lines": 19,
+   "salvaged_lines": 1,
+   "total_usd": 43.5,
+   "total_ntd": 1392,
+   "total_mass_g": 446.8
+  },
+  "power_sim": {
+   "vout_min": 11.76574,
+   "vout_max": 12.04048,
+   "bounds_v": [
+    11.4,
+    12.6
+   ]
+  },
+  "spice_fidelity": [
+   {
+    "file": "electrical/power_path.cir",
+    "fidelity": "component_level",
+    "note": "Uses explicit device models or world-model subcircuits.",
+    "behavioral_source_count": 0
+   }
+  ],
+  "mechanical": {
+   "dims_mm": [
+    75.0,
+    66.0,
+    32.0
+   ],
+   "wall_mm": 2.0,
+   "mass_g": 446.8,
+   "cad": [
+    {
+     "step": "assembly.step",
+     "parts": 12,
+     "overlaps": 0,
+     "loose": 0,
+     "loose_parts": [],
+     "size_mm": [
+      85.0,
+      32.0,
+      85.6
+     ],
+     "ok": true
+    }
+   ]
+  },
+  "ecad": [
+   {
+    "pcb": "herb_topper_rev1.kicad_pcb",
+    "routed": true,
+    "copper": {
+     "segments": 388,
+     "vias": 86,
+     "zones": 2,
+     "footprints": 56
+    },
+    "drc": {
+     "kicad_version": "9.0.2",
+     "drc_errors": 0,
+     "drc_warnings": 10,
+     "unconnected_items": 0,
+     "schematic_parity_errors": 0
+    },
+    "schematic": {
+     "erc_errors": 0,
+     "erc_warnings": 0,
+     "parts": 56,
+     "nets": 27
+    },
+    "problems": [],
+    "ok": true
+   }
+  ],
+  "function": {
+   "schema": "hardware_splicer.function_spec.v1",
+   "class": "liquid_tank",
+   "not_checked": [],
+   "declared_only": [
+    {
+     "kind": "actuator",
+     "quote": "little 12 V pump that draws from a bucket next to it"
+    },
+    {
+     "kind": "actuator",
+     "quote": "sound a buzzer"
+    },
+    {
+     "kind": "sensor",
+     "quote": "level switch"
+    }
+   ],
+   "ran": true,
+   "runs": 7,
+   "scenarios": {
+    "fill_and_stop": {
+     "as declared": {
+      "pass": true,
+      "peak_level_pct": 85.0,
+      "min_level_pct": 30.0,
+      "overflowed": false
+     },
+     "0.6x fill rate": {
+      "pass": true,
+      "peak_level_pct": 85.1,
+      "min_level_pct": 30.0,
+      "overflowed": false
+     },
+     "1.6x fill rate": {
+      "pass": true,
+      "peak_level_pct": 85.0,
+      "min_level_pct": 30.0,
+      "overflowed": false
+     }
+    },
+    "drain_and_refill": {
+     "as declared": {
+      "pass": true,
+      "peak_level_pct": 86.0,
+      "min_level_pct": 40.0,
+      "overflowed": false,
+      "refill_started_at_pct": 40.2
+     }
+    },
+    "start_full": {
+     "as declared": {
+      "pass": true,
+      "peak_level_pct": 88.0,
+      "min_level_pct": 88.0,
+      "overflowed": false
+     }
+    },
+    "dry_run": {
+     "as declared": {
+      "pass": true,
+      "peak_level_pct": 36.5,
+      "min_level_pct": 35.0,
+      "overflowed": false,
+      "fill_off_at_end": true
+     }
+    },
+    "level_switch_stuck": {
+     "as declared": {
+      "pass": true,
+      "peak_level_pct": 90.0,
+      "min_level_pct": 35.0,
+      "overflowed": false,
+      "fill_off_at_end": true
+     }
+    }
+   },
+   "time_compressed": 2.48
+  }
+ }
+}

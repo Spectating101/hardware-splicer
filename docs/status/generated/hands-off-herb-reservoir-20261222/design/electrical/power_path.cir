@@ -1,0 +1,56 @@
+* herb-reservoir-topper 12 V power path ngspice simulation
+* Checks main 12 V rail stays within 11.40 V .. 12.60 V (+/-5% of 12 V)
+* under full 12 W load (1.0 A @ 12 V) with P-FET reverse-polarity protection,
+* PTC resettable fuse, bulk/ceramic decoupling, TVS clamp, and switched load step.
+
+.title herb-reservoir-topper 12V Power Path
+
+* External regulated 12 V 2 A DC wall adapter (12.05 V nom, 0.08 ohm source ESR)
+V_ADAP n_adap 0 DC 12.05
+R_ADAP n_adap n_jack 0.08
+
+* Barrel jack contact resistance + wire harness (0.04 ohm)
+R_JACK n_jack n_f_in 0.04
+
+* PTC fuse (1.5 A hold, ~0.12 ohm warm at 1 A)
+R_PTC n_f_in n_pfet_d 0.12
+
+* P-channel MOSFET reverse-polarity protection (AO3401A-class, Rds(on) ~ 44 mohm @ Vgs=-10V)
+* Drain = input (n_pfet_d), Source & Bulk = protected rail (v12), Gate = n_gate
+* With Vgs = -10 V (Zener clamped) and |Vto| = 0.9 V, Rds_on = 1 / (KP * (10 - 0.9)) = 1 / (2.5 * 9.1) = 0.044 ohm
+.model PMOS_REV PMOS (LEVEL=1 VTO=-0.9 KP=2.5)
+.model D_BODY D (IS=1e-9 N=1.5 RS=0.05)
+M_REV n_pfet_d n_gate v12 v12 PMOS_REV
+D_REV n_pfet_d v12 D_BODY
+R_GATE n_gate 0 100k
+.model D_Z10 D (IS=1e-12 BV=10 IBV=1m RS=5)
+D_ZG n_gate v12 D_Z10
+
+* TVS clamp across protected 12 V rail (SMBJ15A standoff 15 V, Vbr ~ 16.7 V)
+.model D_TVS D (IS=1e-12 BV=16.7 IBV=1m RS=0.1)
+D_TVS 0 v12 D_TVS
+
+* Bulk electrolytic cap (470 uF / 25 V, ESR 0.15 ohm) + ceramic decoupling (10 uF + 100 nF)
+C_BULK v12 n_bulk_esr 470u IC=11.9
+R_BULK n_bulk_esr 0 0.15
+C_CER1 v12 0 10u IC=11.9
+C_CER2 v12 0 0.1u IC=11.9
+
+* Quiescent 5 V controller logic load (~0.4 W equivalent @ 12 V = ~33 mA)
+R_IDLE v12 0 360
+
+* Switched 12 V pump + buzzer load bringing total sustained load to 12 W (1.0 A total @ 12 V)
+* Baseline 33 mA idle + 967 mA pump/buzzer = 1.00 A (12 W)
+* Pulse switches in at t = 2 ms, stays on through t = 20 ms, off at t = 22 ms
+I_LOAD v12 0 PULSE(0 0.967 2m 200u 200u 18m 40m)
+
+* Transient analysis: 0 to 30 ms, step 10 us (initial condition settled via UIC)
+.tran 10u 30m 0 10u uic
+
+* Measure main 12 V rail bounds across active steady+transient window (1 ms .. 30 ms)
+.measure tran vout_min MIN v(v12) FROM=1m TO=30m
+.measure tran vout_max MAX v(v12) FROM=1m TO=30m
+.measure tran vout_avg AVG v(v12) FROM=5m TO=19m
+.measure tran iin_max MAX i(V_ADAP) FROM=1m TO=30m
+
+.end

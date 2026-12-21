@@ -238,6 +238,8 @@ def run_suite(job: Path, design: Path, only: list[str] | None = None, timeout_s:
     # runs it somewhere else: it is given the job and design folders and must print what acceptance.py prints and exit
     # with its code. The suite's own code decides the verdict either way; see scripts/colab_suite.py.
     elsewhere = shlex.split(os.environ.get("HARDWARE_SPLICER_SUITE_COMMAND") or "")
+    if next(design.rglob("*.kicad_pcb"), None) is not None:
+        elsewhere = []  # a board is judged by KiCad, which the machine named there does not have: it failed a good board
     quietly = ["nice", "-n", "15"] if shutil.which("nice") else []  # the simulations take every core: let the desktop go first
     argv = elsewhere + [str(job), str(design)] if elsewhere else [*quietly, sys.executable, str(job / "acceptance.py"), str(design)]
     try:

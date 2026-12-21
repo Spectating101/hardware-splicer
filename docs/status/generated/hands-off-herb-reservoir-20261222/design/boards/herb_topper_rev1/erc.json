@@ -1,0 +1,14 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-22T05:10:43+0800",
+    "kicad_version": "9.0.2",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/5a78b046-0a84-4247-b89a-9318f94b7636",
+            "violations": []
+        }
+    ],
+    "source": "herb_topper_rev1.kicad_sch"
+}

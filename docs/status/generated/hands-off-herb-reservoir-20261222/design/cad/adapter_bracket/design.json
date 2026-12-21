@@ -1,0 +1,280 @@
+{
+  "schema": "hardware_splicer.adapter_bracket.v1",
+  "form": "angle",
+  "buildable": true,
+  "inputs": {
+    "form": {
+      "value": "angle",
+      "basis": "given"
+    },
+    "side_a.holes": {
+      "value": [
+        [
+          -20.0,
+          0.0
+        ],
+        [
+          20.0,
+          0.0
+        ]
+      ],
+      "basis": "given"
+    },
+    "side_a.screw": {
+      "value": "M5",
+      "basis": "given"
+    },
+    "side_b.holes": {
+      "value": [
+        [
+          -28.5,
+          -21.0
+        ],
+        [
+          28.5,
+          -21.0
+        ],
+        [
+          28.5,
+          21.0
+        ],
+        [
+          -28.5,
+          21.0
+        ]
+      ],
+      "basis": "given"
+    },
+    "side_b.screw": {
+      "value": "M3",
+      "basis": "given"
+    },
+    "thickness_mm": {
+      "value": 4.0,
+      "basis": "given"
+    },
+    "printed_hole_allowance_mm": {
+      "value": 0.2,
+      "basis": "default"
+    },
+    "material": {
+      "value": "PETG",
+      "basis": "given"
+    },
+    "bed_mm": {
+      "value": [
+        220.0,
+        220.0
+      ],
+      "basis": "given"
+    },
+    "load_n": {
+      "value": 5.0,
+      "basis": "given"
+    },
+    "lever_mm": {
+      "value": 36.0,
+      "basis": "given"
+    },
+    "allowable_mpa": {
+      "value": 15.0,
+      "basis": "given"
+    }
+  },
+  "assumed_inputs": [],
+  "outline_mm": {
+    "width_mm": 70.6,
+    "height_mm": 63.6,
+    "thickness_mm": 4.0,
+    "base_leg_mm": 30.0,
+    "upright_leg_mm": 63.6,
+    "fillet_radius_mm": 4.0
+  },
+  "holes": {
+    "side_a": {
+      "screw": "M5",
+      "clearance_mm": 5.5,
+      "drawn_mm": 5.7,
+      "head_mm": 10.0,
+      "face": "base_leg",
+      "plane": "XY",
+      "axis": "Z",
+      "positions_mm": [
+        [
+          -20.0,
+          19.0
+        ],
+        [
+          20.0,
+          19.0
+        ]
+      ]
+    },
+    "side_b": {
+      "screw": "M3",
+      "clearance_mm": 3.4,
+      "drawn_mm": 3.6,
+      "head_mm": 6.0,
+      "face": "upright_leg",
+      "plane": "XZ",
+      "axis": "Y",
+      "positions_mm": [
+        [
+          -28.5,
+          14.8
+        ],
+        [
+          28.5,
+          14.8
+        ],
+        [
+          28.5,
+          56.8
+        ],
+        [
+          -28.5,
+          56.8
+        ]
+      ]
+    }
+  },
+  "apertures": [],
+  "collars": [],
+  "checks": [
+    {
+      "id": "hole_edge_distance",
+      "status": "pass",
+      "detail": "minimum edge distance side_b[0] (6.80 mm vs 6.80 mm) meets >= 2x hole diameter printed-part rule of thumb (not a rating)",
+      "depends_on": [
+        "side_a.holes",
+        "side_a.screw",
+        "side_b.holes",
+        "side_b.screw",
+        "thickness_mm"
+      ],
+      "assumed_dependencies": []
+    },
+    {
+      "id": "hole_web",
+      "status": "pass",
+      "detail": "minimum inter-hole web 34.50 mm (side_a[0]-side_a[1]) meets >= 5.50 mm (1x hole diameter, rule of thumb, not a rating)",
+      "depends_on": [
+        "side_a.holes",
+        "side_a.screw",
+        "side_b.holes",
+        "side_b.screw"
+      ],
+      "assumed_dependencies": []
+    },
+    {
+      "id": "pattern_collision",
+      "status": "pass",
+      "detail": "side_a sits on the base leg and side_b on the upright leg past the inside fillet; side A's first row is placed to clear a side B screw head taken as 2x nominal across and 1x nominal tall (rule of thumb). Washers, nuts and tool access are not checked",
+      "depends_on": [
+        "side_a.holes",
+        "side_a.screw",
+        "side_b.holes",
+        "side_b.screw",
+        "thickness_mm"
+      ],
+      "assumed_dependencies": []
+    },
+    {
+      "id": "bed_fit",
+      "status": "pass",
+      "detail": "angle footprints (base 70.6 x 30.0 mm, side L-profile 30.0 x 63.6 mm) fit 220 x 220 mm bed",
+      "depends_on": [
+        "side_a.holes",
+        "side_a.screw",
+        "side_b.holes",
+        "side_b.screw",
+        "thickness_mm",
+        "bed_mm"
+      ],
+      "assumed_dependencies": []
+    },
+    {
+      "id": "min_thickness",
+      "status": "pass",
+      "detail": "thickness 4 mm meets the 2.4 mm rule of thumb for a printed bracket (not a strength figure)",
+      "depends_on": [
+        "thickness_mm"
+      ],
+      "assumed_dependencies": []
+    },
+    {
+      "id": "angle_fillet",
+      "status": "pass",
+      "detail": "inside corner fillet radius 4 mm equals thickness 4 mm (reduces sharp-corner concentration; not a fatigue rating)",
+      "depends_on": [
+        "thickness_mm"
+      ],
+      "assumed_dependencies": []
+    },
+    {
+      "id": "bending_stress",
+      "status": "pass",
+      "detail": "root bending stress 1.18 MPa (b=57.0 mm, t=4 mm, load taken square to the face, bending across the thickness; b is the least solid a straight section can have (every hole and aperture removed); no stress concentration applied) <= the 15 MPa allowable supplied by the caller (basis: given)",
+      "depends_on": [
+        "load_n",
+        "lever_mm",
+        "thickness_mm",
+        "allowable_mpa",
+        "side_a.holes",
+        "side_a.screw",
+        "side_b.holes",
+        "side_b.screw"
+      ],
+      "assumed_dependencies": []
+    },
+    {
+      "id": "geometry_possible",
+      "status": "pass",
+      "detail": "no hole or opening overlaps another or breaks out of its face; least plastic between any two of them or to an edge is 5.00 mm",
+      "depends_on": [
+        "side_a.holes",
+        "side_a.screw",
+        "side_b.holes",
+        "side_b.screw",
+        "thickness_mm",
+        "printed_hole_allowance_mm"
+      ],
+      "least_plastic_mm": 5.0,
+      "assumed_dependencies": []
+    }
+  ],
+  "verdict": "pass",
+  "not_checked": [
+    "Screw pull-out or thread strength, bearing under the screw head, and clamp preload are not checked.",
+    "Layer-direction strength, print orientation anisotropy, infill pattern, and print quality are not checked.",
+    "Vibration and fatigue, creep, and shock loads are not checked.",
+    "Thermal softening near a motor, driver, or enclosed heat source is not checked.",
+    "Whether the assembly stands without tipping, and what the bracket is fastened to, are not checked.",
+    "Printed hole size and part shrinkage are not predicted; print a test hole and try the screw.",
+    "Whether a duct or hose actually fits the collar is not checked; duct sizes vary and the far-end diameter should be measured on the duct in hand.",
+    "Nothing here has been printed or loaded; print, measure, and load-test the bracket before relying on it."
+  ],
+  "sources": {
+    "iso_273": "ISO 273:1979 Fasteners \u2014 Clearance holes for bolts and screws, medium series (M2 2.4, M2.5 2.9, M3 3.4, M4 4.5, M5 5.5 mm)"
+  },
+  "files": [
+    "design.json",
+    "template.svg",
+    "bracket.step",
+    "bracket.stl"
+  ],
+  "cad": {
+    "step": "bracket.step",
+    "stl": "bracket.stl",
+    "bounding_box_mm": {
+      "x": 70.602,
+      "y": 30.001,
+      "z": 63.601
+    },
+    "volume_mm3": 25178.45,
+    "volume_cm3": 25.178
+  },
+  "summary": "angle 70.6x30.0x63.6x4 mm, verdict pass (8 pass, 0 fail, 0 unknown), wrote bracket.step and bracket.stl (25.18 cm3)",
+  "problems": [],
+  "claim_boundary": "Geometry and rule-of-thumb checks on declared hole patterns only. Nothing here has been printed or loaded; print, measure, and load-test the bracket before relying on it."
+}

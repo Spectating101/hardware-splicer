@@ -1,0 +1,57 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "liquid_tank",
+  "low_pct": {
+    "value": 40.0,
+    "source": "request",
+    "quote": "between 40% and 85% full"
+  },
+  "high_pct": {
+    "value": 85.0,
+    "source": "request",
+    "quote": "between 40% and 85% full"
+  },
+  "overflow_pct": {
+    "value": 95.0,
+    "source": "HS default; request gave no overflow limit"
+  },
+  "capacity_l": {
+    "value": 12.0,
+    "source": "request",
+    "quote": "12 L reservoir"
+  },
+  "cannot": [],
+  "faults": [
+    {
+      "quote": "If the bucket runs dry, stop the pump and sound a buzzer.",
+      "trigger": "dry_run",
+      "reactions": [
+        "fill_off",
+        "alarm"
+      ]
+    },
+    {
+      "quote": "If a level switch sticks and the reservoir is about to overflow, stop the pump and sound the buzzer too.",
+      "trigger": "overflow",
+      "reactions": [
+        "fill_off",
+        "alarm"
+      ]
+    }
+  ],
+  "not_checked": [],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "little 12 V pump that draws from a bucket next to it"
+    },
+    {
+      "kind": "actuator",
+      "quote": "sound a buzzer"
+    },
+    {
+      "kind": "sensor",
+      "quote": "level switch"
+    }
+  ]
+}
