@@ -95,6 +95,22 @@ def _project_path(project: ObjectiveProject | None, sub: str) -> Path:
     return path
 
 
+def _output_dir(project: ObjectiveProject | None, sub: str) -> Path:
+    """Output folder for generator tools: the project's artifacts, or <ws>/design/<sub> during an isolated agent run."""
+    if project is not None:
+        return _project_path(project, sub)
+    if os.environ.get("HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT") == "1":
+        ws = _workspace()
+        if ws is not None:
+            base = (ws / "design").resolve()
+            target = (base / sub).resolve()
+            if target != base and base not in target.parents:
+                raise ValueError(f"output path escapes design/: {sub!r}")
+            target.mkdir(parents=True, exist_ok=True)
+            return target
+    return _project_path(None, sub)
+
+
 def _readable(path: str, project: ObjectiveProject | None) -> Path:
     """Inputs may come from the project's own artifacts, from this repository, or from the workspace (see
     ``_workspace``), nowhere else."""
@@ -514,7 +530,7 @@ def _route_copper(args, project):
     from . import copper_route
     pcb = Path(str(args["pcb"])).expanduser()
     from .state_paths import scratch_dir
-    out = _project_path(project, "pcb/copper_route") if project else Path(scratch_dir()) / "copper_route" / pcb.stem
+    out = _output_dir(project, "pcb/copper_route") if (project is not None or os.environ.get("HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT") == "1") else Path(scratch_dir()) / "copper_route" / pcb.stem
     try:
         res = copper_route.route_with_copper(pcb, out, ignore_nets=args.get("ignore_nets"))
     except copper_route.CopperRouteError as exc:
@@ -848,7 +864,7 @@ def _component_board(args, project):
     from . import component_board_pipeline as cbp
     spec = args["design"]
     stages = tuple(args.get("stages") or ["schematic"])
-    out = _project_path(project, f"boards/{spec['name']}")
+    out = _output_dir(project, f"boards/{spec['name']}")
     res = cbp.run(spec, out, stages=stages)
     if project:
         res["files_in_project"] = sorted(str(p.relative_to(project.root)) for p in out.rglob("*") if p.is_file())
@@ -1835,7 +1851,7 @@ def _arm_kinematics(args, project):
             sources.append(row["source"])
     evaluation = rad.evaluate_robot_arm_design(proposal, requirements=dict(args.get("requirements") or {}), inventory=inventory)
     urdf = rak.generate_robot_arm_urdf(proposal, robot_name=str(args.get("name") or "hs_arm"))
-    out = _project_path(project, "arm")
+    out = _output_dir(project, "arm")
     urdf_path = out / f"{args.get('name') or 'hs_arm'}.urdf"
     urdf_path.write_text(urdf.text)
     physical_only = {"PHYSICAL_VALIDATION_REQUIRED"}  # only a build closes it: reported in the boundary, not left open
@@ -1915,7 +1931,7 @@ def _pattern_from_part(part_id: str, parts: dict[str, dict]) -> dict[str, Any]:
 def _adapter_bracket(args, project):
     from . import adapter_bracket as ab
 
-    out = _project_path(project, "cad/adapter_bracket")
+    out = _output_dir(project, "cad/adapter_bracket")
     given = json.loads(json.dumps(args.get("spec") or {}))
     recorded = None
     named = [(name, given.get(name)) for name in ("side_a", "side_b")]

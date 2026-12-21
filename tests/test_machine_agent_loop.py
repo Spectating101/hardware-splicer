@@ -369,3 +369,45 @@ def test_a_dropped_colab_connection_costs_a_retry_and_never_the_suites_result(tm
 
     monkeypatch.setattr(cs, "execute", lambda code, timeout: (_ for _ in ()).throw(subprocess.TimeoutExpired("colab", 180)))
     assert cs.run(job, design) == 3 and "timed out after 180 seconds" in capsys.readouterr().err
+
+
+def test_expanded_hs_tools_enforce_workspace_and_project_boundaries(tmp_path, monkeypatch):
+    from hardware_splicer import engineering_toolbelt as tb
+
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    job = _job(tmp_path)
+    run = al._Run(job, [], None)
+    try:
+        for expected in (
+            "hs_component_board", "hs_route_copper", "hs_review_kicad_schematic",
+            "hs_plan_circuit", "hs_circuit_acceptance", "hs_check_board_parts",
+            "hs_adapter_bracket", "hs_print_check", "hs_fem_screen",
+            "hs_harness_check", "hs_firmware_compile", "hs_prior_art_search",
+            "hs_route_economics", "hs_bom_pricing_audit", "hs_salvage_fit",
+        ):
+            assert expected in al.ALLOWED_HS_TOOLS
+        assert "hs_rover_chassis" not in al.ALLOWED_HS_TOOLS  # requires project_id
+
+        # Project binding and cross-job pricing inspection stay blocked.
+        assert "another project" in run.call({"tool": "hs_tool", "name": "hs_component_board", "args": {"project_id": "p1"}})["error"]
+        assert "another recorded job" in run.call({"tool": "hs_tool", "name": "hs_bom_pricing_audit", "args": {"job": "other"}})["error"]
+        assert "another recorded job" in run.call({"tool": "hs_tool", "name": "hs_bom_pricing_audit", "args": {"design_board": "other"}})["error"]
+
+        # Every path argument (including modules list entries) refuses workspace escapes.
+        assert "escapes workspace" in run.call({"tool": "hs_tool", "name": "hs_check_board_parts", "args": {"board": "../../etc/passwd"}})["error"]
+        assert "escapes workspace" in run.call({"tool": "hs_tool", "name": "hs_firmware_c3_check", "args": {"modules": ["../secret.py"], "script": "t.py"}})["error"]
+        assert "escapes workspace" in run.call({"tool": "hs_tool", "name": "hs_circuit_acceptance", "args": {"design": "../x.cir", "scenarios": []}})["error"]
+
+        # _output_dir only redirects under <ws>/design/ when agent output flag is active.
+        monkeypatch.setenv("HARDWARE_SPLICER_WORKSPACE", str(run.ws))
+        monkeypatch.setenv("HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT", "1")
+        out = tb._output_dir(None, "boards/demo")
+        assert out == (run.ws / "design" / "boards" / "demo").resolve()
+        try:
+            tb._output_dir(None, "../../escape")
+        except ValueError as exc:
+            assert "escapes design/" in str(exc)
+        else:
+            raise AssertionError("expected path escape error")
+    finally:
+        run.close()

@@ -69,7 +69,53 @@ ALLOWED_HS_TOOLS = frozenset({
     "hs_linear_axis",
     "hs_fet_switching_loss",
     "hs_check_propulsion",
+    # PCB, schematic, circuit, and distributor checks
+    "hs_component_board",
+    "hs_route_copper",
+    "hs_review_kicad_schematic",
+    "hs_plan_circuit",
+    "hs_circuit_acceptance",
+    "hs_check_board_parts",
+    "hs_check_design_brief",
+    # CAD, mechanical, slicing, kinematics, and FEM
+    "hs_adapter_bracket",
+    "hs_arm_kinematics",
+    "hs_motion_sweep",
+    "hs_print_check",
+    "hs_printed_part_check",
+    "hs_fem_screen",
+    "hs_fem_link_check",
+    "hs_fem_build_cases",
+    # Wiring and firmware verification
+    "hs_harness_check",
+    "hs_firmware_compile",
+    "hs_firmware_sim",
+    "hs_firmware_c3_check",
+    # Research, build-vs-buy economics, and salvage checks
+    "hs_prior_art_search",
+    "hs_route_economics",
+    "hs_what_can_i_build",
+    "hs_bom_pricing_audit",
+    "hs_salvage_fit",
+    "hs_salvage_spec_check",
 })
+
+_WORKSPACE_PATH_ARGS = (
+    "design_dir",
+    "step",
+    "pcb",
+    "schematic",
+    "board",
+    "urdf",
+    "stl",
+    "strength",
+    "cad_file",
+    "cases",
+    "sketch",
+    "script",
+    "specification_file",
+    "geometry_path",
+)
 
 TOOLS = """How you work here
 - brief.md is the client's request: its sentences are the requirement. acceptance.py is HS's check of it. Your design
@@ -111,6 +157,13 @@ get another turn. Calls:
       - hs_lint_board_design: {"design": {...}}
       - hs_trace_current:     {"pcb": "design/...kicad_pcb", "net_currents_a": {"V5": 2.0}}
       - hs_fet_switching_loss: {"fet": {...}, "driver": {...}, "vin_v", "current_a", "f_khz"}
+      - PCB/circuit tools:    hs_component_board, hs_route_copper, hs_review_kicad_schematic, hs_plan_circuit,
+                              hs_circuit_acceptance, hs_check_board_parts, hs_check_design_brief
+      - CAD/mech/FEM/print:   hs_adapter_bracket, hs_arm_kinematics, hs_motion_sweep, hs_print_check,
+                              hs_printed_part_check, hs_fem_screen, hs_fem_link_check, hs_fem_build_cases
+      - Wiring/firmware:      hs_harness_check, hs_firmware_compile, hs_firmware_sim, hs_firmware_c3_check
+      - Research/salvage:     hs_prior_art_search, hs_route_economics, hs_what_can_i_build,
+                              hs_bom_pricing_audit (bom/design only), hs_salvage_fit, hs_salvage_spec_check
   {"tool": "ask_judge", "question": "..."}           a different model reads brief.md and design/ (not the suite,
                                                      not your notes) and answers; use it for a second opinion.
                                                      It starts 'Blocking: N': fix what blocks; polish only what
@@ -435,23 +488,47 @@ class _Run:
                 return {"error": f"tool {name!r} is not allowed; permitted: {sorted(ALLOWED_HS_TOOLS)}"}
             raw_args = c.get("args") if isinstance(c.get("args"), dict) else {}
             args = dict(raw_args)
-            if name in ("hs_assess_substitution", "hs_measurements_needed") and args.get("project_id"):
-                return {"error": "This machine trial may not bind substitution tools to another project."}
+            if args.get("project_id"):
+                return {"error": "This machine trial may not bind hs_tool calls to another project."}
+            if name == "hs_bom_pricing_audit" and (args.get("job") or args.get("design_board")):
+                return {"error": "This machine trial may not inspect another recorded job or board."}
             ws_resolved = self.ws.resolve()
-            for k in ("design_dir", "step", "pcb", "schematic"):
+            def _resolve_ws_path(key: str, raw: str) -> str | None:
+                p = (self.ws / raw).resolve()
+                try:
+                    p.relative_to(ws_resolved)
+                except ValueError:
+                    return None
+                return str(p)
+            for k in _WORKSPACE_PATH_ARGS:
                 if k in args and isinstance(args[k], str):
-                    p = (self.ws / args[k]).resolve()
-                    try:
-                        p.relative_to(ws_resolved)
-                    except ValueError:
+                    resolved = _resolve_ws_path(k, args[k])
+                    if resolved is None:
                         return {"error": f"{k} path escapes workspace: {args[k]}"}
-                    args[k] = str(p)
+                    args[k] = resolved
+            if isinstance(args.get("design"), str):
+                resolved = _resolve_ws_path("design", args["design"])
+                if resolved is None:
+                    return {"error": f"design path escapes workspace: {args['design']}"}
+                args["design"] = resolved
+            if isinstance(args.get("modules"), list):
+                resolved_mods = []
+                for mod in args["modules"]:
+                    if not isinstance(mod, str):
+                        return {"error": "modules entries must be file paths"}
+                    resolved = _resolve_ws_path("modules", mod)
+                    if resolved is None:
+                        return {"error": f"modules path escapes workspace: {mod}"}
+                    resolved_mods.append(resolved)
+                args["modules"] = resolved_mods
             if name == "hs_buildability_gate" and "design_dir" not in args:
                 args["design_dir"] = str((self.ws / "design").resolve())
             from . import engineering_toolbelt as tb
 
             prev_ws = os.environ.get("HARDWARE_SPLICER_WORKSPACE")
+            prev_out = os.environ.get("HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT")
             os.environ["HARDWARE_SPLICER_WORKSPACE"] = str(ws_resolved)
+            os.environ["HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT"] = "1"
             try:
                 return tb.call(name, args)
             finally:
@@ -459,6 +536,10 @@ class _Run:
                     os.environ.pop("HARDWARE_SPLICER_WORKSPACE", None)
                 else:
                     os.environ["HARDWARE_SPLICER_WORKSPACE"] = prev_ws
+                if prev_out is None:
+                    os.environ.pop("HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT", None)
+                else:
+                    os.environ["HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT"] = prev_out
         if tool == "ask_judge":
             if self.judge is None:
                 return {"error": "no judge in this run"}
