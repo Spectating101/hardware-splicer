@@ -394,9 +394,8 @@ def _step(step: tuple, root: Path) -> None:
     elif kind == "simavr_build":
         from .state_paths import repo_root
 
-        candidates = [Path(__file__).resolve().parents[2] / step[1], repo_root() / step[1]]
-        build_sh = next((p for p in candidates if p.is_file()), None)
-        if build_sh is None:
+        build_sh = repo_root() / step[1]
+        if not build_sh.is_file():
             raise RuntimeError(f"{step[1]} not found (set HARDWARE_SPLICER_REPO_ROOT to a checkout)")
         env = dict(os.environ)
         env["HARDWARE_SPLICER_TOOLS_DIR"] = str(root)
