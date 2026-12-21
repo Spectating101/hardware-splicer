@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { askBenchAi, auditBenchJob, forkAgentJob, listAgentRuns, judgeAgentDesign, launchAgentRun, pollAgentRun, scaffoldAgentJob } from "./benchApi.js";
+import { agentRunBundleUrl, askBenchAi, auditBenchJob, forkAgentJob, listAgentRuns, judgeAgentDesign, launchAgentRun, pollAgentRun, scaffoldAgentJob } from "./benchApi.js";
 import { buildContextPrompt, scopeHardwareBrief } from "./aiBriefEngine.js";
 import { Icon } from "./icons.jsx";
 import { Markdown } from "./markdown.jsx";
@@ -28,6 +28,7 @@ export function AiCoEngineer({
   const [copied, setCopied] = useState(false);
   const [gateAudit, setGateAudit] = useState(null);
   const [scaffold, setScaffold] = useState(null);
+  const [secondReader, setSecondReader] = useState(false);
   const [agentRun, setAgentRun] = useState(null);
   const [agentErr, setAgentErr] = useState(null);
   const [recentRuns, setRecentRuns] = useState([]);
@@ -161,7 +162,7 @@ export function AiCoEngineer({
     setAgentErr(null);
     setAgentRun(null);
     try {
-      const res = await scaffoldAgentJob({ prompt: q });
+      const res = await scaffoldAgentJob({ prompt: q, second_reader: secondReader });
       setScaffold(res);
     } catch (err) {
       setAgentErr(err.message);
@@ -272,6 +273,17 @@ export function AiCoEngineer({
           />
         </label>
 
+        {engineConnected && (
+          <label className="wb-note" style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+            <input
+              type="checkbox"
+              checked={secondReader}
+              onChange={(e) => setSecondReader(e.target.checked)}
+            />
+            <span>Use second reader for function checks (<code>hs-request --second-reader</code>)</span>
+          </label>
+        )}
+
         <div className="wb-ai-actions">
           {engineConnected && (
             <button type="button" className="wb-btn is-primary" disabled={busy || agentRun?.state === "running" || !question.trim()} onClick={runScaffold}>
@@ -351,7 +363,18 @@ export function AiCoEngineer({
             {agentRun.error && <p>{agentRun.error}</p>}
             {agentRun.state === "interrupted" && <p className="wb-note">No final engineering verdict. Prepare a fresh isolated trial to run again.</p>}
             {agentRun.result?.summary && <p><strong>{agentRun.result.summary}</strong></p>}
-            {agentRun.state === "done" && <p className="wb-note">Acceptance: {agentRun.result?.ok ? "pass" : "not passing"} · Buildability gate: {agentRun.buildability_gate ? agentRun.buildability_gate.ok ? "pass" : "FAIL" : "not recorded"}. Candidate only; physical and independent salvage review not established.</p>}
+            {agentRun.state === "done" && (
+              <>
+                <p className="wb-note">Acceptance: {agentRun.result?.ok ? "pass" : "not passing"} · Buildability gate: {agentRun.buildability_gate ? agentRun.buildability_gate.ok ? "pass" : "FAIL" : "not recorded"}. Candidate only; physical and independent salvage review not established.</p>
+                {engineConnected && (
+                  <div className="wb-ai-actions" style={{ marginTop: 6 }}>
+                    <a className="wb-btn" href={agentRunBundleUrl(agentRun.id)} download={`hs-run-${agentRun.id}.zip`}>
+                      Download build bundle (.zip)
+                    </a>
+                  </div>
+                )}
+              </>
+            )}
             {agentRun.buildability_gate?.problems?.length > 0 && <ul className="wb-ai-checklist">{agentRun.buildability_gate.problems.map((p,i)=><li key={i}>{p}</li>)}</ul>}
             {(agentRun.turns || []).length > 0 && (
               <ul className="wb-ai-checklist">
