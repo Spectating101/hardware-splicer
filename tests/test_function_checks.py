@@ -333,7 +333,7 @@ def test_the_reference_firmware_passes_and_one_without_a_detached_probe_check_fa
         fc.runs = real_runs
 
 
-def test_the_hands_off_runner_gives_the_job_its_reading_and_its_function_checks(tmp_path, monkeypatch):
+def test_the_hands_off_runner_gives_the_job_its_reading_and_its_function_checks(tmp_path, monkeypatch, no_tool_self_check):
     """Before this the runner scaffolded with no reader, so a job run end to end never got the function checks."""
     from hardware_splicer import machine_agent_loop as al
 
@@ -354,6 +354,14 @@ def test_the_hands_off_runner_gives_the_job_its_reading_and_its_function_checks(
 
 
 BATCH6 = RECORD / "generated-function-checks-20261220/batch6"
+
+
+@pytest.fixture
+def no_tool_self_check(monkeypatch):
+    """The runner proves the generic gates on a reference design first, which needs the simulators; CI's fast bar has
+    none, and these tests are about what happens after that step."""
+    scaffold = ptj.scaffold_job
+    monkeypatch.setattr(ptj, "scaffold_job", lambda *a, **k: scaffold(*a, **{**k, "verify_mutants": False}))
 
 
 def _batch6():
@@ -403,7 +411,7 @@ def test_the_room_comes_only_from_a_quote_checked_fact_never_from_the_enclosure_
                 assert (room["value"], room["source"]) == (r["key"]["room_c"], "request"), r["id"]
 
 
-def test_a_hold_at_or_below_the_stated_room_stops_before_any_design_and_names_both_quotes(tmp_path):
+def test_a_hold_at_or_below_the_stated_room_stops_before_any_design_and_names_both_quotes(tmp_path, no_tool_self_check):
     request = {r["id"]: r for r in json.loads((BATCH5 / "requests.json").read_text(encoding="utf-8"))}["battery-pack-warming-sleeve"]["request"]
     reading = json.loads((BATCH5 / "reader_sonnet.json").read_text(encoding="utf-8"))["battery-pack-warming-sleeve"]["reading"]
     asked = []
