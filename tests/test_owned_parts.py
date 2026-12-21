@@ -2,11 +2,17 @@
 from __future__ import annotations
 
 import json
+import subprocess
 
 import pytest
 
-from hardware_splicer import owned_parts as op, prompt_to_job as ptj
+from hardware_splicer import buildability_gate, circuit_acceptance, owned_parts as op, prompt_to_job as ptj
 from hardware_splicer.junk_catalogue import catalogue
+
+needs_suite_tools = pytest.mark.skipif(
+    circuit_acceptance.ngspice_path() is None
+    or subprocess.run([buildability_gate._cad_python(), "-c", "import cadquery"], capture_output=True).returncode != 0,
+    reason="ngspice or the CAD interpreter is not installed")
 
 SHAFT = {"what": "motor shaft diameter", "unit": "mm", "assumed": 2.3, "works_from": 2.0, "works_to": 5.0, "how": "calipers across the shaft"}
 VOLTS = {"what": "motor voltage", "unit": "V", "assumed": 24, "works_from": 12, "works_to": 24, "how": "read the label on the motor"}
@@ -64,6 +70,7 @@ def test_only_a_job_that_lists_owned_things_gets_the_other_rule(tmp_path):
     assert {d["id"] for d in offered["devices"]} == {"inkjet-printer", "microwave-oven"}
 
 
+@needs_suite_tools
 def test_the_generated_suite_accepts_an_owned_motor_it_used_to_refuse(tmp_path):
     job = tmp_path / "job"
     assert ptj.scaffold_job("A small box that opens a vent. Budget US$60.", job, verify_mutants=False)["ok"]
