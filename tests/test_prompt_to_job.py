@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -9,7 +10,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from hardware_splicer import bench_api, engineering_toolbelt as tb, machine_agent_loop as al, machine_loop as ml, prompt_to_job as ptj
+from hardware_splicer import (bench_api, buildability_gate, circuit_acceptance, engineering_toolbelt as tb, machine_agent_loop as al,
+                              machine_loop as ml, prompt_to_job as ptj)
+
+# A generated suite proves itself on a reference design: it draws the CAD and runs the circuit. The verify job has both tools.
+needs_suite_tools = pytest.mark.skipif(
+    circuit_acceptance.ngspice_path() is None
+    or subprocess.run([buildability_gate._cad_python(), "-c", "import cadquery"], capture_output=True).returncode != 0,
+    reason="ngspice or the CAD interpreter is not installed")
 
 
 def test_scope_prompt_extracts_domains_constraints_and_salvage_donors():
@@ -26,6 +34,7 @@ def test_scope_prompt_extracts_domains_constraints_and_salvage_donors():
     assert scope["salvage_needs"]
 
 
+@needs_suite_tools
 def test_scaffold_job_generates_mutation_verified_acceptance_suite(tmp_path: Path):
     res = ptj.scaffold_job(
         "Design a compact 5 V 1 A USB-C LiPo battery sensor node with 3 hours runtime, 35 C thermal limit, "
@@ -41,6 +50,7 @@ def test_scaffold_job_generates_mutation_verified_acceptance_suite(tmp_path: Pat
         assert (tmp_path / "sensor-node" / fname).is_file()
 
 
+@needs_suite_tools
 def test_machine_agent_loop_supports_direct_hs_tool_calls(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(al, "REPO", tmp_path)
     res = ptj.scaffold_job(
@@ -111,6 +121,7 @@ elif turn == 2:
     assert out["ok"] is True and out["tool_requests"] == 1 and out["submissions"] == 1
 
 
+@needs_suite_tools
 def test_toolbelt_exposes_buildability_gate_clamshell_hinge_and_prompt_to_job(tmp_path: Path):
     for name in ("hs_buildability_gate", "hs_clamshell_hinge", "hs_prompt_to_job"):
         assert name in tb.TOOLS
@@ -121,6 +132,7 @@ def test_toolbelt_exposes_buildability_gate_clamshell_hinge_and_prompt_to_job(tm
     assert res["ok"] is True and res["result"]["mutation_check"]["ok"] is True
 
 
+@needs_suite_tools
 def test_bench_api_agent_audit_and_scaffold_endpoints():
     app = FastAPI()
     app.include_router(bench_api.create_bench_router())
@@ -184,6 +196,7 @@ def test_a_generated_suite_still_reads_a_pcb_request_as_one():
     assert not re.search(pattern, "a battery-powered enclosure with a hinge", re.I)
 
 
+@needs_suite_tools
 def test_a_generated_suite_reports_salvage_build_time_without_charging_it_to_a_parts_budget(tmp_path: Path):
     # A generated job's budget is for parts on the builder's own project: there is no client quote to charge hours
     # to, so the hours salvage adds are reported (as the station jobs do), and only client-quoted jobs gate on them.
@@ -283,6 +296,7 @@ def test_named_size_or_mass_is_checked_whatever_the_thing_is_called():
     assert "mcad_enclosure" in s["domains"] and s["constraints"]["max_mass_g"]["value"] == 8000.0
 
 
+@needs_suite_tools
 def test_a_generated_suite_holds_the_design_to_the_clients_power_ceiling(tmp_path: Path):
     job = tmp_path / "sampler"
     assert ptj.scaffold_job(SAMPLER_PROMPT, job, verify_mutants=False)["ok"] is True
@@ -313,6 +327,7 @@ def test_a_client_cap_wins_over_other_figures_in_the_prompt():
     assert c("Runs off a 24 V DC adapter limited to 1.5 A.")["max_load_w"]["value"] == 36.0
 
 
+@needs_suite_tools
 def test_a_generated_suite_refuses_a_free_part_from_a_donor_hs_does_not_know(tmp_path: Path):
     job = tmp_path / "node"
     assert ptj.scaffold_job(SAMPLER_PROMPT, job, verify_mutants=False)["ok"] is True
@@ -514,6 +529,7 @@ def test_devices_the_client_has_are_offered_first():
     assert not any(d.get("owned") for d in compared)
 
 
+@needs_suite_tools
 def test_a_mains_job_with_no_battery_scaffolds_a_reference_that_passes(tmp_path: Path):
     from hardware_splicer.prompt_to_job import scaffold_job
     r = scaffold_job(CHILI_DOSER, tmp_path / "job")
