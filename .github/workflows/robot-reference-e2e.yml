@@ -3,6 +3,8 @@ name: Robot Reference E2E
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/robot_reference_e2e.py"
       - "src/hardware_splicer/robot_model_import.py"
@@ -62,6 +64,10 @@ on:
       - "apps/circuit-ai/circuit-ai-frontend/scripts/test-engineering-preflight-ui.cjs"
       - "apps/circuit-ai/circuit-ai-frontend/package.json"
       - ".github/workflows/robot-reference-e2e.yml"
+
+concurrency:
+  group: robot-reference-e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   reference-rich-rover:
