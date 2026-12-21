@@ -402,8 +402,9 @@ def runs(spec: dict[str, Any], hw: dict[str, Any]) -> tuple[list[dict[str, Any]]
                         # A client who asks only for an alarm on overheating has not asked HS to stop the heat.
                         "must_cut": fault != "heater_stuck_on" or _needs_cutoff(spec),
                         "alarm": "alarm" in ask.get("reactions", []), "asked": ask.get("quote")})
+    wants_heat = not _unheated_stays_in(hw["target"], hw["ambient"])  # a room already warm enough never calls for heat
     for i, s in enumerate(hw.get("switches") or []):
-        if s["cuts_heat"]:  # opened while the machine heats from cold, when the heater is certainly wanted
+        if s["cuts_heat"] and wants_heat:  # opened while the machine heats from cold, when the heater is certainly wanted
             out.append({"name": f"switch_not_safe: {s['name']}", "fault": "switch_not_safe", "switch": i, "label": "as declared",
                         "mass": 1.0, "loss": 1.0, "fault_at": SWITCH_AT_S, "start_c": hw["ambient"], "time_scale": 1.0,
                         "seconds": SWITCH_AT_S + SWITCH_REACT_S + 10.0, "asked": f"not {s['safe_when']}"})
