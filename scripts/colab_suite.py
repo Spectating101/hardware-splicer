@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -33,7 +34,9 @@ COLAB = os.environ.get("HARDWARE_SPLICER_COLAB_CLI") or shutil.which("colab") or
 ARDUINO_CLI = "1.6.0"      # the versions this machine's suite uses
 AVR_CORE = "1.8.8"
 MARK = "=====HS-SUITE-RESULT====="
-TRIES = 3
+TRIES = 6
+RETRY_AFTER_S = 10
+SUITE_LIMIT_S = 3600
 LOCK = Path(tempfile.gettempdir()) / f"hs-colab-{SESSION}.lock"
 
 BOOTSTRAP = r'''
@@ -60,19 +63,40 @@ print(json.dumps({"cadquery": found.stdout.strip(), "cad_problem": "" if found.r
                   "harness": sh("/content/tools/step_harness 2>&1 | head -2").stdout.strip()[:120]}))
 '''
 
-REMOTE_RUN = r'''
-import json, os, shutil, subprocess, sys, tarfile
+# The suite runs on the session by itself and leaves its result in files there. Connections to Colab drop, and a suite
+# held open in one long call lost its result with the connection and left the caller waiting for up to an hour.
+REMOTE_START = r'''
+import os, shutil, subprocess, sys, tarfile, time
 job = "/content/jobs/%(name)s"
-shutil.rmtree(job, ignore_errors=True); os.makedirs(job)
-tarfile.open("/content/jobs/%(name)s.tgz").extractall(job)
-env = dict(os.environ, PYTHONPATH="/content/hs/src", HARDWARE_SPLICER_ARDUINO_CLI="/content/tools/arduino-cli",
-           HARDWARE_SPLICER_SIMAVR_HARNESS="/content/tools/step_harness",
-           HARDWARE_SPLICER_CAD_PYTHON="/content/tools/cad-venv/bin/python", PYTHONDONTWRITEBYTECODE="1")
-only = %(only)r
-if only: env["HS_ONLY_SCENARIOS"] = only
-p = subprocess.run([sys.executable, job + "/acceptance.py", job + "/design"], capture_output=True, text=True, env=env, cwd="/content/hs")
-print("%(mark)s" + json.dumps({"code": p.returncode, "stdout": p.stdout, "stderr": p.stderr[-3000:]}))
-shutil.rmtree(job, ignore_errors=True); os.remove("/content/jobs/%(name)s.tgz")
+if not os.path.exists(job + "/started"):          # a second start, after a lost reply, changes nothing
+    for old in os.scandir("/content/jobs"):
+        if time.time() - old.stat().st_mtime > 7200:
+            shutil.rmtree(old.path) if old.is_dir() else os.remove(old.path)
+    shutil.rmtree(job, ignore_errors=True); os.makedirs(job)
+    tarfile.open(job + ".tgz").extractall(job)
+    env = dict(os.environ, PYTHONPATH="/content/hs/src", HARDWARE_SPLICER_ARDUINO_CLI="/content/tools/arduino-cli",
+               HARDWARE_SPLICER_SIMAVR_HARNESS="/content/tools/step_harness",
+               HARDWARE_SPLICER_CAD_PYTHON="/content/tools/cad-venv/bin/python", PYTHONDONTWRITEBYTECODE="1")
+    only = %(only)r
+    if only: env["HS_ONLY_SCENARIOS"] = only
+    open(job + "/started", "w").close()
+    subprocess.Popen(["sh", "-c", '"$0" "$1/acceptance.py" "$1/design" > "$1/out" 2> "$1/err"; echo $? > "$1/code.tmp"; '
+                      'mv "$1/code.tmp" "$1/code"', sys.executable, job], env=env, cwd="/content/hs", start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+print("started")
+'''
+
+REMOTE_POLL = r'''
+import json, os, time
+job = "/content/jobs/%(name)s"
+until = time.time() + 40
+while time.time() < until and os.path.isdir(job) and not os.path.exists(job + "/code"):
+    time.sleep(0.5)
+if os.path.exists(job + "/code"):
+    print("%(mark)s" + json.dumps({"code": int(open(job + "/code").read()), "stdout": open(job + "/out").read(),
+                                   "stderr": open(job + "/err").read()[-3000:]}))
+else:
+    print("running" if os.path.isdir(job) else "gone")
 '''
 
 
@@ -80,11 +104,26 @@ def colab(*args: str, code: str | None = None, timeout: int = 3600) -> subproces
     return subprocess.run([COLAB, *args], input=code, capture_output=True, text=True, timeout=timeout)
 
 
+class ColabFault(SystemExit):
+    """A call to Colab failed. It says nothing about the design."""
+
+
 def execute(code: str, timeout: int = 3600) -> str:
     r = colab("exec", "-s", SESSION, "--timeout", str(timeout), code=code, timeout=timeout + 60)
     if r.returncode != 0:
-        raise SystemExit(f"colab exec failed: {(r.stderr or r.stdout).strip()[-600:]}")
+        raise ColabFault(f"colab exec failed: {(r.stderr or r.stdout).strip()[-600:]}")
     return r.stdout
+
+
+def again(call, *args):
+    """Make one short call to Colab, and make it again when it fails or hangs."""
+    for attempt in range(TRIES):
+        try:
+            return call(*args)
+        except (subprocess.TimeoutExpired, ColabFault) as exc:
+            if attempt + 1 == TRIES:
+                raise ColabFault(f"{exc} ({TRIES} tries)") from exc
+            time.sleep(RETRY_AFTER_S)
 
 
 def source_hash() -> str:
@@ -104,7 +143,7 @@ def _upload(data: bytes, remote: str) -> None:
     try:
         r = colab("upload", "-s", SESSION, fh.name, remote, timeout=900)
         if r.returncode != 0:
-            raise SystemExit(f"colab upload failed: {(r.stderr or r.stdout).strip()[-400:]}")
+            raise ColabFault(f"colab upload failed: {(r.stderr or r.stdout).strip()[-400:]}")
     finally:
         os.unlink(fh.name)
 
@@ -160,17 +199,21 @@ def run(job: Path, design: Path) -> int:
             if path.is_file():
                 tar.add(path, arcname=path.name)
         tar.add(design, arcname="design", filter=lambda t: None if "/build" in t.name or t.name.endswith((".elf", ".hex")) else t)
+    names = {"name": name, "mark": MARK, "only": os.environ.get("HS_ONLY_SCENARIOS") or ""}
     out = ""
-    with LOCK.open("w") as lock:                      # one kernel: suites from parallel jobs take turns
+    with LOCK.open("w") as lock:                      # suites from parallel jobs take turns on the machine's cores
         fcntl.flock(lock, fcntl.LOCK_EX)
-        for attempt in range(TRIES):                  # a Colab call now and then hangs; that says nothing about the design
-            try:
-                sync_source()
-                _upload(buf.getvalue(), f"/content/jobs/{name}.tgz")
-                out = execute(REMOTE_RUN % {"name": name, "mark": MARK, "only": os.environ.get("HS_ONLY_SCENARIOS") or ""})
-                break
-            except subprocess.TimeoutExpired as exc:
-                out = f"a Colab call did not answer in {exc.timeout:g} s (attempt {attempt + 1} of {TRIES})"
+        try:
+            again(sync_source)
+            again(_upload, buf.getvalue(), f"/content/jobs/{name}.tgz")
+            again(execute, REMOTE_START % names, 120)
+            until = time.monotonic() + SUITE_LIMIT_S
+            while MARK not in out and "gone" not in out:
+                if time.monotonic() > until:
+                    raise ColabFault(f"the suite was still running after {SUITE_LIMIT_S} s")
+                out = again(execute, REMOTE_POLL % names, 90)
+        except ColabFault as exc:
+            out = str(exc)
     if MARK not in out:
         sys.stderr.write("the Colab run returned no result: " + out[-800:])
         return 3

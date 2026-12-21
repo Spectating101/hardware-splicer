@@ -336,26 +336,36 @@ def test_the_browser_judge_sends_every_file_whole_and_refuses_rather_than_cut(tm
     assert al.blocking_count("**Blocking: 3**\n1. ...") == 3 and al.blocking_count("Not read") is None
 
 
-def test_a_hung_colab_call_is_tried_again_and_never_read_as_a_design_failure(tmp_path, monkeypatch, capsys):
+def test_a_dropped_colab_connection_costs_a_retry_and_never_the_suites_result(tmp_path, monkeypatch, capsys):
+    """Colab connections drop. A suite held open in one call lost its result and stopped both queues, so it now runs on
+    the session by itself. The remote code runs here for real, in a folder standing in for the session's disk."""
     import importlib.util
     import subprocess
+    import sys
     spec = importlib.util.spec_from_file_location("colab_suite", Path(__file__).parents[1] / "scripts" / "colab_suite.py")
     cs = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cs)
-    job, design = tmp_path / "job", tmp_path / "design"
-    job.mkdir(), design.mkdir()
-    (job / "acceptance.py").write_text("")
+    job, design, disk = tmp_path / "job", tmp_path / "design", tmp_path / "content"
+    job.mkdir(), design.mkdir(), (disk / "jobs").mkdir(parents=True), (disk / "hs").mkdir()
+    ran = tmp_path / "ran"
+    (job / "acceptance.py").write_text(f"import sys\nopen({str(ran)!r}, 'a').write('x')\nprint('verdict')\n"
+                                       "sys.stderr.write('note')\nsys.exit(1)\n")
     monkeypatch.setattr(cs, "LOCK", tmp_path / "lock")
+    monkeypatch.setattr(cs, "RETRY_AFTER_S", 0)
     monkeypatch.setattr(cs, "sync_source", lambda: None)
-    monkeypatch.setattr(cs, "_upload", lambda data, remote: None)
+    monkeypatch.setattr(cs, "_upload", lambda data, remote: Path(remote.replace("/content", str(disk))).write_bytes(data))
     calls = []
 
-    def execute(code):
-        calls.append(1)
-        if len(calls) < 3:
-            raise subprocess.TimeoutExpired("colab", 180)
-        return cs.MARK + "\n" + json.dumps({"stdout": "{}", "stderr": "", "code": 0})
+    def execute(code, timeout):
+        calls.append(code)
+        out = subprocess.run([sys.executable, "-c", code.replace("/content", str(disk))], capture_output=True, text=True, check=True).stdout
+        if len(calls) in (1, 3):                      # the work was done on the session, but the reply was lost
+            raise cs.ColabFault("colab exec failed: Connection was lost.")
+        return out
     monkeypatch.setattr(cs, "execute", execute)
-    assert cs.run(job, design) == 0 and len(calls) == 3
-    monkeypatch.setattr(cs, "execute", lambda code: (_ for _ in ()).throw(subprocess.TimeoutExpired("colab", 180)))
-    assert cs.run(job, design) == 3 and "did not answer in 180 s" in capsys.readouterr().err
+    assert cs.run(job, design) == 1                   # the suite's own exit code
+    said = capsys.readouterr()
+    assert (said.out, said.err) == ("verdict\n", "note") and ran.read_text() == "x" and len(calls) == 4
+
+    monkeypatch.setattr(cs, "execute", lambda code, timeout: (_ for _ in ()).throw(subprocess.TimeoutExpired("colab", 180)))
+    assert cs.run(job, design) == 3 and "timed out after 180 seconds" in capsys.readouterr().err
