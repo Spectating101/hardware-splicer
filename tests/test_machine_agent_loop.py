@@ -334,3 +334,28 @@ def test_the_browser_judge_sends_every_file_whole_and_refuses_rather_than_cut(tm
     (ws / "design" / "big.md").write_text("x" * al.BROWSER_JUDGE_MAX_CHARS)
     assert judge(ws, "anything wrong?").startswith("Not read:") and len(sent) == 1
     assert al.blocking_count("**Blocking: 3**\n1. ...") == 3 and al.blocking_count("Not read") is None
+
+
+def test_a_hung_colab_call_is_tried_again_and_never_read_as_a_design_failure(tmp_path, monkeypatch, capsys):
+    import importlib.util
+    import subprocess
+    spec = importlib.util.spec_from_file_location("colab_suite", Path(__file__).parents[1] / "scripts" / "colab_suite.py")
+    cs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cs)
+    job, design = tmp_path / "job", tmp_path / "design"
+    job.mkdir(), design.mkdir()
+    (job / "acceptance.py").write_text("")
+    monkeypatch.setattr(cs, "LOCK", tmp_path / "lock")
+    monkeypatch.setattr(cs, "sync_source", lambda: None)
+    monkeypatch.setattr(cs, "_upload", lambda data, remote: None)
+    calls = []
+
+    def execute(code):
+        calls.append(1)
+        if len(calls) < 3:
+            raise subprocess.TimeoutExpired("colab", 180)
+        return cs.MARK + "\n" + json.dumps({"stdout": "{}", "stderr": "", "code": 0})
+    monkeypatch.setattr(cs, "execute", execute)
+    assert cs.run(job, design) == 0 and len(calls) == 3
+    monkeypatch.setattr(cs, "execute", lambda code: (_ for _ in ()).throw(subprocess.TimeoutExpired("colab", 180)))
+    assert cs.run(job, design) == 3 and "did not answer in 180 s" in capsys.readouterr().err

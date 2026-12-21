@@ -33,6 +33,7 @@ COLAB = os.environ.get("HARDWARE_SPLICER_COLAB_CLI") or shutil.which("colab") or
 ARDUINO_CLI = "1.6.0"      # the versions this machine's suite uses
 AVR_CORE = "1.8.8"
 MARK = "=====HS-SUITE-RESULT====="
+TRIES = 3
 LOCK = Path(tempfile.gettempdir()) / f"hs-colab-{SESSION}.lock"
 
 BOOTSTRAP = r'''
@@ -146,11 +147,17 @@ def run(job: Path, design: Path) -> int:
             if path.is_file():
                 tar.add(path, arcname=path.name)
         tar.add(design, arcname="design", filter=lambda t: None if "/build" in t.name or t.name.endswith((".elf", ".hex")) else t)
+    out = ""
     with LOCK.open("w") as lock:                      # one kernel: suites from parallel jobs take turns
         fcntl.flock(lock, fcntl.LOCK_EX)
-        sync_source()
-        _upload(buf.getvalue(), f"/content/jobs/{name}.tgz")
-        out = execute(REMOTE_RUN % {"name": name, "mark": MARK, "only": os.environ.get("HS_ONLY_SCENARIOS") or ""})
+        for attempt in range(TRIES):                  # a Colab call now and then hangs; that says nothing about the design
+            try:
+                sync_source()
+                _upload(buf.getvalue(), f"/content/jobs/{name}.tgz")
+                out = execute(REMOTE_RUN % {"name": name, "mark": MARK, "only": os.environ.get("HS_ONLY_SCENARIOS") or ""})
+                break
+            except subprocess.TimeoutExpired as exc:
+                out = f"a Colab call did not answer in {exc.timeout:g} s (attempt {attempt + 1} of {TRIES})"
     if MARK not in out:
         sys.stderr.write("the Colab run returned no result: " + out[-800:])
         return 3
