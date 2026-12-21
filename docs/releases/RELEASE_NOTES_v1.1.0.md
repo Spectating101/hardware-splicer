@@ -1,8 +1,8 @@
 # Release notes — v1.1.0
 
-**Product:** Hardware-Splicer  
-**Predecessor:** [v1.0.2](RELEASE_NOTES_v1.0.2.md)  
-**Date:** December 2026
+- **Product:** Hardware-Splicer
+- **Predecessor:** [v1.0.2](RELEASE_NOTES_v1.0.2.md)
+- **Date:** December 2026
 
 ---
 
