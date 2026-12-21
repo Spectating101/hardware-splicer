@@ -332,6 +332,26 @@
    "status": "dropped",
    "measured": "not run: needs a model endpoint",
    "record": "examples/limb_trials_20261205/multi-agent-cad/record.json"
+  },
+  {
+   "role": "cad",
+   "name": "SolidCraft",
+   "source": "https://github.com/tangency-labs/solidcraft",
+   "licence": "MIT OR Apache-2.0 (code; separate brand and logo restrictions in upstream NOTICE)",
+   "how": "separate unmodified v0.67.1 web editor and CLI installed opt-in via hs-tools install SolidCraft (not bundled in the wheel); mounted at /solidcraft/?embed=editor for hash-bound scratch reference inspection in DesignView without design writes",
+   "status": "integrated",
+   "measured": "ender3-penplotter-digital/v1 STEP roundtrip via solidcraft-cli 0.67.1 to CadQuery: 24/24 solids, 251/251 faces, 5417572.685813 mm3 exact (0.000e+00 relative delta), 24/24 node names preserved; FIELDDECK_7.step failed parity (2 solids warned/dropped: #14399 edge 0.5 mm off surface, #32837 zero (u,v) loop; 38->42 solids, 1094->1092 faces, 3.700e-04 relative volume delta) so not enabled for Fielddeck",
+   "record": "review-ui/solidcraft-workspace-20261218/browser-receipt.json"
+  },
+  {
+   "role": "simulation",
+   "name": "simavr",
+   "source": "https://github.com/buserror/simavr",
+   "licence": "GPL-3.0",
+   "how": "separate program (GPL-3.0, commit 13d4ed32 compiled with HS's third_party/simavr_step_harness/build.sh via hs-tools install simavr); firmware_sim runs AVR ELFs in lockstep with plant models and scripts",
+   "status": "integrated",
+   "measured": "ATmega328P 30 s @ 16 MHz benchmark (-O3 -flto=auto -march=native + two-pass PGO vs -O2): 9.735 s -> 5.395 s pure (1.80x) and 8.056 s -> 5.285 s closed-loop plant (1.52x), bit-exact SHA-256 parity",
+   "record": "third_party/simavr_step_harness/README.md"
   }
  ]
 }

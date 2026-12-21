@@ -213,14 +213,31 @@ export async function auditBenchJob(job, signal) {
   });
 }
 
-export async function scaffoldAgentJob({ prompt, name = null, budget_ntd = null, budget_usd = null }, signal) {
+export async function scaffoldAgentJob({
+  prompt,
+  name = null,
+  budget_ntd = null,
+  budget_usd = null,
+  second_reader = false,
+  reader_model = "neon",
+  tiebreak_model = "",
+}, signal) {
   if (isStaticSnapshot()) {
     throw new Error("Static showcase mode: live job/suite scaffolding requires hs-serve locally.");
   }
   return getJsonRaw(`${API_BASE}/v1/bench/agent/scaffold`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ prompt, name, budget_ntd, budget_usd, verify_mutants: true }),
+    body: JSON.stringify({
+      prompt,
+      name,
+      budget_ntd,
+      budget_usd,
+      verify_mutants: true,
+      second_reader,
+      reader_model,
+      tiebreak_model,
+    }),
     signal,
   });
 }
@@ -239,6 +256,10 @@ export async function launchAgentRun({ job_dir, model = "gemini-4-hydrogen-high"
 
 export async function pollAgentRun(runId, signal) {
   return getJsonRaw(`${API_BASE}/v1/bench/agent/runs/${encodeURIComponent(runId)}`, { signal });
+}
+
+export function agentRunBundleUrl(runId) {
+  return `${API_BASE}/v1/bench/agent/runs/${encodeURIComponent(runId)}/bundle`;
 }
 
 export async function judgeAgentDesign({ job = null, job_dir = null, model = "sonnet", max_budget_usd = 0.35 }, signal) {

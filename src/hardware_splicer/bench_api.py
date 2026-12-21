@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Body, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from . import bench_jobs
 from .agent_run_receipts import AgentRunReceipts, RunConflict, RunUnavailable
@@ -500,6 +500,22 @@ def create_bench_router() -> APIRouter:
         prompt = str((payload or {}).get("prompt") or "").strip()
         if not prompt:
             raise HTTPException(status_code=400, detail="prompt is required")
+        second_reader = bool((payload or {}).get("second_reader", False))
+        reader_model = str((payload or {}).get("reader_model") or "neon").strip()
+        tiebreak_model = str((payload or {}).get("tiebreak_model") or "").strip()
+        reader = None
+        tiebreak = None
+        if second_reader:
+            from . import request_reader
+
+            def reader(text: str) -> dict[str, Any]:
+                return request_reader.read(text, model=reader_model)
+            if tiebreak_model:
+                if tiebreak_model == reader_model:
+                    raise HTTPException(status_code=400, detail="tiebreak_model must differ from reader_model")
+
+                def tiebreak(text: str) -> dict[str, Any]:
+                    return request_reader.read(text, model=tiebreak_model)
         name = str((payload or {}).get("name") or "").strip() or None
         slug = prompt_to_job._slug(name or prompt)
         run_tag = time.strftime("%Y%m%d-%H%M%S")
@@ -511,6 +527,8 @@ def create_bench_router() -> APIRouter:
             budget_ntd=(payload or {}).get("budget_ntd"),
             budget_usd=(payload or {}).get("budget_usd"),
             verify_mutants=bool((payload or {}).get("verify_mutants", True)),
+            reader=reader,
+            tiebreak=tiebreak,
         )
 
     @router.post("/agent/fork-job")
@@ -700,5 +718,92 @@ def create_bench_router() -> APIRouter:
             raise HTTPException(status_code=503, detail="Agent receipt unavailable.") from exc
         end = state.get("finished_at") or time.time()
         return {**state, "seconds": round(max(0, end - state["started_at"]), 1)}
+
+    @router.get("/agent/runs/{run_id}/bundle")
+    def get_agent_run_bundle(run_id: str) -> Response:
+        """Export a finished (or interrupted) isolated agent job as a SHA-256-manifested ZIP bundle."""
+        import hashlib
+        import io
+        import zipfile
+
+        try:
+            state = receipts().get(run_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="Unknown agent run.") from exc
+        except (RunUnavailable, OSError) as exc:
+            raise HTTPException(status_code=503, detail="Agent receipt unavailable.") from exc
+
+        job_dir_raw = str(state.get("job_dir") or "").strip()
+        if not job_dir_raw:
+            raise HTTPException(status_code=404, detail="Agent run has no job directory.")
+        job_dir = Path(job_dir_raw).resolve()
+        cache_root = (Path.home() / ".cache" / "hs-agent-jobs").resolve()
+        trial_root = (state_dir() / "agent-jobs").resolve()
+        if not any(job_dir.parent == root for root in (cache_root, trial_root)):
+            raise HTTPException(status_code=400, detail="Run job directory is outside isolated agent roots.")
+        if not job_dir.is_dir():
+            raise HTTPException(status_code=404, detail="Agent job directory no longer exists.")
+
+        max_files = 500
+        max_bytes = 64 * 1024 * 1024
+        collected: list[tuple[str, bytes]] = []
+        total_bytes = 0
+
+        def _add_file(arcname: str, path: Path) -> None:
+            nonlocal total_bytes
+            if path.is_symlink() or not path.is_file():
+                return
+            resolved = path.resolve()
+            if job_dir not in resolved.parents:
+                return
+            if len(collected) >= max_files:
+                raise HTTPException(status_code=413, detail="Bundle exceeds file count limit.")
+            size = resolved.stat().st_size
+            if total_bytes + size > max_bytes:
+                raise HTTPException(status_code=413, detail="Bundle exceeds 64 MiB export limit.")
+            data = resolved.read_bytes()
+            total_bytes += len(data)
+            collected.append((arcname, data))
+
+        for top_name in ("brief.md", "request_reading.json", "function_spec.json", "design_notes.md", "loop_log.jsonl"):
+            _add_file(top_name, job_dir / top_name)
+        design_dir = job_dir / "design"
+        if design_dir.is_dir() and not design_dir.is_symlink():
+            for p in sorted(design_dir.rglob("*")):
+                if p.is_file() and not p.is_symlink():
+                    rel = p.relative_to(job_dir).as_posix()
+                    _add_file(rel, p)
+
+        receipt_bytes = json.dumps(state, indent=2, ensure_ascii=False).encode("utf-8")
+        collected.append(("run_receipt.json", receipt_bytes))
+
+        manifest = {
+            "schema": "hardware_splicer.agent_run_bundle.v1",
+            "run_id": state.get("id") or run_id,
+            "state": state.get("state"),
+            "model": state.get("model"),
+            "judge_model": state.get("judge_model"),
+            "acceptance_ok": bool((state.get("result") or {}).get("ok")),
+            "buildability_gate_ok": (state.get("buildability_gate") or {}).get("ok"),
+            "claim_boundary": "Software evidence only — not physically built, tested, or authorized for fabrication or power-on.",
+            "files": [
+                {"path": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+                for name, data in sorted(collected, key=lambda item: item[0])
+            ],
+        }
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("BUNDLE_MANIFEST.json", json.dumps(manifest, indent=2, ensure_ascii=False))
+            for name, data in sorted(collected, key=lambda item: item[0]):
+                zf.writestr(name, data)
+        safe_id = "".join(ch for ch in str(state.get("id") or run_id) if ch.isalnum() or ch in "-_") or "run"
+        return Response(
+            content=buf.getvalue(),
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": f'attachment; filename="hs-run-{safe_id}.zip"',
+                "X-HS-Claim-Boundary": "software_evidence_only",
+            },
+        )
 
     return router

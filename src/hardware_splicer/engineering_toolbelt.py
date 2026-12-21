@@ -68,6 +68,15 @@ class ToolSpec:
     category: str = "check"  # check: verifies something; research: finds information; artifact: writes a deliverable
 
 
+BOARD_DESIGN_FORM = (
+    "{name, title?, parts: [{ref, lib_id: 'Device:R', value, footprint: 'Resistor_SMD:R_0603_1608Metric', sch_xy: [mm, mm], "
+    "pcb_xy?: [mm, mm] (left out, HS places the part), pcb_rot?, fields?: {MPN, LCSC}}], nets: {VIN: ['J1.1', 'R1.1']} "
+    "(ref.pin), unused?: ['U1.7'], power_flag_nets?: ['VIN', 'GND'], board?: {outline_mm: [x0, y0, x1, y1] (needed for the "
+    "pcb stage), rules?, netclasses?, gnd_net?, net_currents_a?: {'*VIN_12V': 5} (sets and checks track widths), "
+    "placement_hints?: {C3: ['U1']}, pours?}}. lib_id and footprint are names from KiCad's own libraries; "
+    "hs_lint_board_design names the nearest real one when a name is wrong")
+
+
 def _obj(props: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
     needed = "project_id" in (required or [])
     props = {"project_id": {"type": "string", "description": "Objective project to record this step on"
@@ -93,6 +102,40 @@ def _project_path(project: ObjectiveProject | None, sub: str) -> Path:
     path = project.artifacts_dir / sub
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def _output_dir(project: ObjectiveProject | None, sub: str) -> Path:
+    """Output folder for generator tools: the project's artifacts, or <ws>/design/<sub> during an isolated agent run."""
+    if project is not None:
+        return _project_path(project, sub)
+    if os.environ.get("HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT") == "1":
+        ws = _workspace()
+        if ws is not None:
+            base = (ws / "design").resolve()
+            target = (base / sub).resolve()
+            if target != base and base not in target.parents:
+                raise ValueError(f"output path escapes design/: {sub!r}")
+            target.mkdir(parents=True, exist_ok=True)
+            return target
+    return _project_path(None, sub)
+
+
+def _base(project: ObjectiveProject | None) -> Path:
+    """Where a relative input path starts: the project, the workspace of an isolated run, or this repository."""
+    return project.root if project else (_workspace() or REPO)
+
+
+def _shown(path: Path, project: ObjectiveProject | None) -> str:
+    """A written file as the caller can name it: relative to its project, or to the workspace of an isolated run."""
+    root = project.root if project is not None else _workspace()
+    if root is None:
+        return str(path)
+    path, root = Path(path).resolve(), root.resolve()
+    return str(path.relative_to(root)) if root in path.parents else str(path)
+
+
+def _files_under(out: Path, project: ObjectiveProject | None) -> list[str]:
+    return sorted(_shown(p, project) for p in out.rglob("*") if p.is_file())
 
 
 def _readable(path: str, project: ObjectiveProject | None) -> Path:
@@ -510,11 +553,25 @@ def _pick_propulsion(args, _project):
                      sources=res["sources"], boundary=res["claim_boundary"])
 
 
+def _krt_route(args, project):
+    from . import krt_route
+    pcb = Path(str(args["pcb"])).expanduser()
+    from .state_paths import scratch_dir
+    out_dir = _output_dir(project, "pcb/krt_route") if (project is not None or os.environ.get("HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT") == "1") else Path(scratch_dir()) / "krt_route" / pcb.stem
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_pcb = out_dir / f"{pcb.stem}_routed.kicad_pcb"
+    try:
+        res = krt_route.route_with_krt(pcb, out_pcb, power_widths=args.get("power_widths"), rules=args.get("rules"))
+    except krt_route.KrtRouteError as exc:
+        return _envelope(False, str(exc), None, problems=[str(exc)], boundary=krt_route.BOUNDARY)
+    return _envelope(True, f"routed {out_pcb.name} in {res['seconds']} s", res, boundary=res["claim_boundary"])
+
+
 def _route_copper(args, project):
     from . import copper_route
     pcb = Path(str(args["pcb"])).expanduser()
     from .state_paths import scratch_dir
-    out = _project_path(project, "pcb/copper_route") if project else Path(scratch_dir()) / "copper_route" / pcb.stem
+    out = _output_dir(project, "pcb/copper_route") if (project is not None or os.environ.get("HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT") == "1") else Path(scratch_dir()) / "copper_route" / pcb.stem
     try:
         res = copper_route.route_with_copper(pcb, out, ignore_nets=args.get("ignore_nets"))
     except copper_route.CopperRouteError as exc:
@@ -581,7 +638,7 @@ def _fet_switching_loss(args, _project):
 
 def _firmware_compile(args, project):
     from . import firmware_compile
-    base = project.root if project else REPO
+    base = _base(project)
     res = firmware_compile.compile_sketch(_resolve_in(args["sketch"], base), str(args["fqbn"]))
     if res.get("compiled"):
         summary = f"compiles for {res['fqbn']}" + (f": flash {res['flash_share']:.0%}, RAM {res['ram_share']:.0%}" if "flash_share" in res and "ram_share" in res else "")
@@ -593,7 +650,7 @@ def _firmware_compile(args, project):
 
 def _firmware_sim(args, project):
     from . import firmware_sim
-    base = project.root if project else REPO
+    base = _base(project)
     res = firmware_sim.simulate(args, base)
     if "checks" in res:
         passed = sum(1 for r in res["checks"] if r["ok"])
@@ -651,7 +708,7 @@ def _steel_section(args, _project):
 
 def _circuit_acceptance(args, project):
     from . import circuit_acceptance
-    base = project.root if project else REPO
+    base = _base(project)
     design = Path(args["design"])
     if not design.is_absolute():
         design = base / design
@@ -848,10 +905,9 @@ def _component_board(args, project):
     from . import component_board_pipeline as cbp
     spec = args["design"]
     stages = tuple(args.get("stages") or ["schematic"])
-    out = _project_path(project, f"boards/{spec['name']}")
+    out = _output_dir(project, f"boards/{spec['name']}")
     res = cbp.run(spec, out, stages=stages)
-    if project:
-        res["files_in_project"] = sorted(str(p.relative_to(project.root)) for p in out.rglob("*") if p.is_file())
+    res["files_in_project"] = _files_under(out, project)
     problems = list(res["problems"])
     summary = f"{spec['name']}: " + ", ".join(f"{k} {'ok' if v['ok'] else 'FAILED'}" for k, v in res["stages"].items())
     review = args.get("review") or []
@@ -1187,7 +1243,10 @@ DEADBOARD_BOUNDARY = (
 
 def _resolve_in(raw: Any, base: Path) -> Path:
     path = Path(str(raw)).expanduser()
-    return path if path.is_absolute() else base / path
+    if path.is_absolute():
+        return path
+    found = next((root / path for root in (base, REPO) if (root / path).exists()), None)
+    return found if found is not None else base / path
 
 
 def _stall_case(args: dict[str, Any], step: Path, on_progress=None) -> tuple[dict[str, Any] | None, list[str], str]:
@@ -1297,7 +1356,7 @@ def _stall_case(args: dict[str, Any], step: Path, on_progress=None) -> tuple[dic
 
 def _fem_link_check(args, project):
     """Stall-load proof check of a printed part via FieldCraft CLI, over a mesh study."""
-    step = _resolve_in(args["step"], project.root if project else REPO)
+    step = _resolve_in(args["step"], _base(project))
     res, problems, summary = _stall_case(args, step, on_progress=_progress_sink())
     if res is None:
         return _envelope(False, summary, {"error": summary}, problems=problems, boundary=FEM_LINK_BOUNDARY)
@@ -1312,7 +1371,7 @@ STALL_CASE_KEYS = ("axis_mm", "moment_axis", "effort_nm", "force_n", "clamp_at",
 
 def _fem_build_cases(args, project):
     """Run the stall checks a build wrote for its printed parts (fea/load_cases.json), one after another."""
-    path = _resolve_in(args["cases"], project.root if project else REPO)
+    path = _resolve_in(args["cases"], _base(project))
     try:
         spec = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -1329,7 +1388,7 @@ def _fem_build_cases(args, project):
     printed = dict(args.get("as_printed") or {})
     planned: dict[str, str] = {}
     if printed.get("plan"):
-        plan_path = _resolve_in(printed["plan"], project.root if project else REPO)
+        plan_path = _resolve_in(printed["plan"], _base(project))
         try:
             plan = json.loads(plan_path.read_text(encoding="utf-8"))
             block = plan["revisions"][printed["revision"]] if "revisions" in plan else plan
@@ -1482,7 +1541,7 @@ def _print_check(args, project):
     """Slice printed parts in each direction they could stand; with a stall record, pick a direction that holds."""
     from .integrations import prusaslicer
 
-    base = project.root if project else REPO
+    base = _base(project)
     target = _resolve_in(args["stl"], base)
     if target.is_dir():
         stls = sorted(target.glob("*.stl"))
@@ -1569,7 +1628,7 @@ def _printed_part_check(args, project):
 
     from .integrations import prusaslicer
 
-    base = project.root if project else REPO
+    base = _base(project)
     step = _resolve_in(args["step"], base)
     if not step.is_file():
         msg = f"no STEP file at {step}"
@@ -1823,6 +1882,9 @@ def _firmware_c3_check(args, project):
 def _arm_kinematics(args, project):
     """Typed arm proposal: reach and payload torque checks, a URDF on the project, and PyBullet FK/IK/workspace checks."""
     from . import robot_arm_design as rad, robot_arm_kinematics as rak
+    arm_name = str(args.get("name") or "hs_arm")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", arm_name):
+        raise ValueError("name must match [A-Za-z0-9_-]{1,64}: it names the URDF file")
     proposal = rad.RobotArmDesignProposal.model_validate(dict(args["proposal"]))
     inventory, sources = [], []
     if args.get("supply_v") is not None and args.get("max_stall_share") is not None:
@@ -1834,9 +1896,9 @@ def _arm_kinematics(args, project):
                               "torque_basis": f"stall {row['stall_torque_nm']} N m x declared share {share:g}", "source": row["source"]})
             sources.append(row["source"])
     evaluation = rad.evaluate_robot_arm_design(proposal, requirements=dict(args.get("requirements") or {}), inventory=inventory)
-    urdf = rak.generate_robot_arm_urdf(proposal, robot_name=str(args.get("name") or "hs_arm"))
-    out = _project_path(project, "arm")
-    urdf_path = out / f"{args.get('name') or 'hs_arm'}.urdf"
+    urdf = rak.generate_robot_arm_urdf(proposal, robot_name=arm_name)
+    out = _output_dir(project, "arm")
+    urdf_path = out / f"{arm_name}.urdf"
     urdf_path.write_text(urdf.text)
     physical_only = {"PHYSICAL_VALIDATION_REQUIRED"}  # only a build closes it: reported in the boundary, not left open
     problems = [f"{f.code}: {f.message}" for f in evaluation.findings if f.blocking and f.code not in physical_only]
@@ -1855,7 +1917,7 @@ def _arm_kinematics(args, project):
         # the link-length sum is only an upper bound; PyBullet's sampled workspace is the measured reach on the proxy model
         problems = [p for p in problems if not p.startswith("WORKSPACE_NOT_VERIFIED")]
         closed.append(f"WORKSPACE_NOT_VERIFIED closed by PyBullet workspace sampling: {sampled * 1000:.0f} mm >= {float(required):g} mm")
-    rel = str(urdf_path.relative_to(project.root))
+    rel = _shown(urdf_path, project)
     result = {"evaluation": {"status": evaluation.status, "summary": evaluation.summary,
                              "findings": [f.model_dump(mode="json") for f in evaluation.findings]},
               "kinematics": kin, "urdf": rel, "closed_by_kinematics": closed, "actuator_inventory": inventory,
@@ -1915,7 +1977,7 @@ def _pattern_from_part(part_id: str, parts: dict[str, dict]) -> dict[str, Any]:
 def _adapter_bracket(args, project):
     from . import adapter_bracket as ab
 
-    out = _project_path(project, "cad/adapter_bracket")
+    out = _output_dir(project, "cad/adapter_bracket")
     given = json.loads(json.dumps(args.get("spec") or {}))
     recorded = None
     named = [(name, given.get(name)) for name in ("side_a", "side_b")]
@@ -1930,7 +1992,7 @@ def _adapter_bracket(args, project):
     spec = out / "spec.json"
     spec.write_text(json.dumps(given))
     res = _native_tool("adapter_bracket", ["--spec", str(spec), "--out", str(out)])
-    res["files_in_project"] = sorted(str(p.relative_to(project.root)) for p in out.rglob("*") if p.is_file())
+    res["files_in_project"] = _files_under(out, project)
     open_items = [f"{c['id']}: {c['detail']}" for c in res["checks"] if c["status"] == "unknown"]
     if res["assumed_inputs"]:
         open_items.append("assumed inputs, measure them: " + ", ".join(res["assumed_inputs"]))
@@ -2356,6 +2418,9 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "battery, esc_continuous_a and optionally frame.wheelbase_mm or max_prop_diameter_mm; ranks those that pass. "
              "Then hs_check_propulsion with the chosen table id and prop.",
              _obj({"spec": {"type": "object"}}, ["spec"]), _pick_propulsion),
+    ToolSpec("hs_krt_route", "Route a placed .kicad_pcb with KiCadRoutingTools (MIT) using explicit power-net widths; "
+             "returns the routed board path. Needs HARDWARE_SPLICER_KRT_SRC and HARDWARE_SPLICER_KRT_PYTHON.",
+             _obj({"pcb": {"type": "string"}, "power_widths": {"type": "object", "description": "track width in mm by net name or pattern, e.g. {'*VIN_12V': 2.5}"}, "rules": {"type": "object", "description": "mm: {track?, clearance?, via_d?, via_drill?}"}}, ["pcb"]), _krt_route),
     ToolSpec("hs_route_copper", "Route a placed .kicad_pcb with Copper (copper-kicad-mcp, MIT: Freerouting plus its guided finisher) "
              "in KiCad 10's container; returns unrouted count, DRC and the routed KiCad 10 board. Needs HARDWARE_SPLICER_COPPER_* set.",
              _obj({"pcb": {"type": "string"}, "ignore_nets": {"type": "array", "items": {"type": "string"}}}, ["pcb"]), _route_copper),
@@ -2399,7 +2464,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_circuit_acceptance", "Run a control or power circuit (SPICE subcircuit built from HS's world parts: "
              "relays, contactors, breakers, E-stops, supplies, motor loads) through acceptance scenarios in ngspice: "
              "each scenario has a bench, expectations on node voltages and branch currents, and rating rules.",
-             _obj({"design": {"type": "string"}, "scenarios": {"type": "array"}, "rules": {"type": "array"},
+             _obj({"design": {"type": "string", "description": "an ngspice netlist file (.cir) defining the circuit as a subcircuit"}, "scenarios": {"type": "array", "description": ("[{name, bench: 'netlist lines' or [lines] placing the subcircuit in its world, tran?: {step, stop}, expect: [{vector: "
+                                  "'v(out)' or 'i(vsense)', at_s (one reading) or from_s and to_s (every reading in the window), one of above | "
+                                  "below | abs_below | peak_above: number, why?}]}]")}, "rules": {"type": "array", "description": ("limits held in every scenario: [{match: 'regular expression over vector names', max_abs or max_rms: number, "
+                              "rms_over_s?, from_s?, to_s?, what?}]")},
                    "timeout_s": {"type": "integer"}}, ["design", "scenarios"]), _circuit_acceptance),
     ToolSpec("hs_linear_axis", "Size a stepper-driven linear axis (lead screw or belt): screw efficiency and self-locking, "
              "travel and volume per microstep, force at full current, the driver current that stalls at a force limit "
@@ -2433,7 +2501,9 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "gearmotors ranked by step-torque margin.",
              _obj({"spec": {"type": "object"}}, ["spec"]), _rocker_bogie),
     ToolSpec("hs_energy_budget", "Battery energy budget: loads, runtime, surge, DC current and fuse window.",
-             _obj({"spec": {"type": "object"}}, ["spec"]), _energy),
+             _obj({"spec": {"type": "object", "description": ("{session_hours, battery: {chemistry: 'lifepo4' | 'li_ion' | 'lead_acid', nominal_v, capacity_ah, max_continuous_a?, "
+                             "usable_fraction?}, loads: [{name, watts, hours, quantity?, surge_watts?, ac? (default true: set false for a DC load)}], "
+                             "inverter?: {continuous_w, surge_w, efficiency?, idle_w?, certified?} (needed for AC loads), fuse_a?}")}}, ["spec"]), _energy),
     ToolSpec("hs_price_parts", "JLCPCB/LCSC parts, stock and price breaks (jlcparts), for one query or a whole parts list.",
              _obj({"query": {"type": "string"}, "lines": {"type": "array"}, "boards": {"type": "integer"},
                    "qty": {"type": "integer"}, "limit": {"type": "integer"}}), _price),
@@ -2468,7 +2538,9 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "(disagreement or missing evidence = HOLD). Give geometry_path (STEP/STL) or a donor id whose "
              "interface.part_key is registered in donor_geometry.json; interface coordinates are in the donor's "
              "native mm frame, or name a catalogue standard interface and provide mate dimensions.",
-             _obj({"interface": {"type": "object"}, "geometry_path": {"type": "string"}, "donor": {"type": "string"}},
+             _obj({"interface": {"type": "object", "description": ("with donor: {part_key: 'stepper_linear', interface: 'nema17.shaft_5mm', mate: {diameter_mm, length_mm?, "
+                                  "required_clearance_mm?, insertion_travel_mm?}}; with geometry_path: {kind: 'hole', origin_mm: [x, y, z], axis: [x, y, z], "
+                                  "diameter_mm, length_mm, required_clearance_mm, insertion_direction: [x, y, z], insertion_travel_mm} in the file's own frame")}, "geometry_path": {"type": "string"}, "donor": {"type": "string"}},
                   ["interface"]), _salvage_fit,
              check_key=lambda a: f"salvage_fit:{a.get('donor') or a.get('geometry_path')}"),
     ToolSpec("hs_prompt_to_job", "Turn a plain-English hardware prompt into a scoped HS job folder (brief.md, "
@@ -2501,7 +2573,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_lint_board_design", "Check a component-level JSON design before hs_component_board: every wrong symbol, "
              "footprint or pin comes back with the nearest real names or the symbol's actual pins, symbol pins with no pad "
              "in the footprint, then pin coverage, read-back parity, ERC and how much of the board the parts cover.",
-             _obj({"design": {"type": "object"}}, ["design"]), _lint_board_design,
+             _obj({"design": {"type": "object", "description": BOARD_DESIGN_FORM}}, ["design"]), _lint_board_design,
              check_key=lambda a: f"board_lint:{(a.get('design') or {}).get('name')}"),
     ToolSpec("hs_read_request", "Read a client's plain-language request twice: HS's patterns, and a model whose facts "
              "(limits, setpoints, schedule, fault behaviours, devices the client owns) HS keeps only if their words and "
@@ -2511,14 +2583,14 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("hs_check_design_brief", "Check a component-level JSON design against the brief it was made from: every stated "
              "requirement, in the brief's own words, judged met, not met or not tellable from the design, with the parts cited. "
              "HS drops requirements whose words are not in the brief and parts that are not in the design.",
-             _obj({"brief": {"type": "string"}, "design": {"type": "object"},
+             _obj({"brief": {"type": "string"}, "design": {"type": "object", "description": BOARD_DESIGN_FORM},
                    "notes": {"type": "string", "description": "the designer's own account (chosen current, ratings)"}},
                   ["brief", "design"]), _check_design_brief,
              check_key=lambda a: f"brief:{(a.get('design') or {}).get('name')}"),
     ToolSpec("hs_component_board", "Build a board from a component-level JSON design: schematic from the KiCad libraries with "
              "read-back parity and ERC; optionally the PCB (parts without pcb_xy are placed by HS by connectivity, steered by "
              "board.placement_hints; FreeRouted, re-routed until DRC and schematic parity pass, up to 6 tries), and fab files.",
-             _obj({"design": {"type": "object"}, "stages": {"type": "array", "items": {"type": "string", "enum": ["schematic", "pcb", "fab"]}},
+             _obj({"design": {"type": "object", "description": BOARD_DESIGN_FORM}, "stages": {"type": "array", "items": {"type": "string", "enum": ["schematic", "pcb", "fab"]}},
                    "review": {"type": "array", "items": {"type": "string",
                                                           "enum": ["kicad_erc", "kicad_happy", "model_read", "settle"]},
                               "description": "review the drawn schematic as hs_review_kicad_schematic does; 'settle' "

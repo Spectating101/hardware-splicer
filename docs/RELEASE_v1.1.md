@@ -12,14 +12,26 @@ This document is the **authoritative launch bar** — not a pilot or alpha check
 
 ```text
 v1.0.2  →  bring-up engine + gates + PROJECT_PACKAGE (proven)
-v1.1.0  →  + design verification UI + build-files API + readiness verdict
+v1.1.0  →  + Workbench UI (route-split) + hs-request CLI + hs-tools recipes
+           + dual wheel (~4.6 MB) / .tar.zst (~104 MB) packaging
+           + optional local SolidCraft v0.67.1 workspace
 ```
 
 **Not:** Flux replacement, SaaS, native Windows product, certified safety sign-off.
 
 ---
 
-## 2. Install (clean machine)
+## 2. Distribution artifacts & host boundary
+
+- **Standalone wheel (`~4.6 MB`, embedded SHA-256 `ui_dist`):** `hs-serve --ui`, `/health`, zero-upload browser Preflight, `hs-request` scaffolding, and offline Python checkers without Node.js.
+- **Source-backed operator archive (`.tar.zst`, `~104 MB`):** required for repository scenes (`projects/`, `examples/`), `third_party/simavr_step_harness`, and full verification (`HARDWARE_SPLICER_REPO_ROOT`).
+- **Pinned host tools (`hs-tools` + `tools.env`):** `kicad-cli` 9+, `ngspice`, `arduino-cli`, `simavr` (`HARDWARE_SPLICER_SIMAVR_HARNESS`), `CadQuery` (`HARDWARE_SPLICER_CAD_PYTHON`), and optional `SolidCraft` (`hs-tools install SolidCraft` + `HARDWARE_SPLICER_SOLIDCRAFT_ROOT`; never committed to Git or bundled in the wheel).
+
+See [`docs/PACKAGING_AND_DEPLOYMENT.md`](PACKAGING_AND_DEPLOYMENT.md) and [`docs/releases/RELEASE_NOTES_v1.1.0.md`](releases/RELEASE_NOTES_v1.1.0.md).
+
+---
+
+## 3. Install (clean machine)
 
 ```bash
 git clone https://github.com/Spectating101/hardware-splicer.git
@@ -36,7 +48,7 @@ hs-doctor
 
 ---
 
-## 3. Verify (must pass before you trust the release)
+## 4. Verify (must pass before you trust the release)
 
 ### Automated
 
@@ -71,7 +83,7 @@ Quick demo → Readiness verdict → Design verify → Gates → Download zip
 
 ---
 
-## 4. Deploy
+## 5. Deploy
 
 ### Demo / lab (single port)
 
@@ -89,7 +101,7 @@ Details: [`deploy/DEPLOY.md`](../deploy/DEPLOY.md), [`OPERATIONS_RUNBOOK_v1.md`]
 
 ---
 
-## 5. GitHub Release
+## 6. GitHub Release
 
 ```bash
 gh release create v1.1.0 \
@@ -101,7 +113,7 @@ Attach: `releases/sample-splice-sprint-robot-repair-cafe.zip` (gates + package p
 
 ---
 
-## 6. Version surfaces (must align on tag)
+## 7. Version surfaces (must align on tag)
 
 | Surface | Expected |
 |---------|----------|
@@ -113,13 +125,13 @@ Attach: `releases/sample-splice-sprint-robot-repair-cafe.zip` (gates + package p
 
 ---
 
-## 7. Support boundary
+## 8. Support boundary
 
 Power-on authorization remains **operator-owned**. See [`SUPPORT_AND_LIABILITY_v1.md`](SUPPORT_AND_LIABILITY_v1.md).
 
 ---
 
-## 8. Claims
+## 9. Claims
 
 Outbound copy must match [`CLAIMS_BOUNDARY.md`](reference/CLAIMS_BOUNDARY.md). Preferred sentence:
 

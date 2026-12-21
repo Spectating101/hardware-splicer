@@ -426,16 +426,30 @@ def scope_prompt(
         "salvage_needs": needs[:6],
         "salvage_donors": salvage_donors,
         "checks": checks,
-        "recommended_tools": [
+        "recommended_tools": list(dict.fromkeys([
+            "hs_prior_art_search",
             "hs_junk_lookup",
+            "hs_what_can_i_build",
+            "hs_route_economics",
             "hs_bom_check",
+            "hs_bom_pricing_audit",
             "hs_price_parts",
             "hs_identify_part",
+            "hs_salvage_fit",
+            "hs_salvage_spec_check",
             "hs_buildability_gate",
             *(["hs_clamshell_hinge"] if "clamshell_hinge" in domains else []),
-            *(["hs_step_fit"] if "mcad_enclosure" in domains else []),
-            *(["hs_energy_budget"] if "power_battery" in domains else []),
-        ],
+            *(["hs_adapter_bracket", "hs_step_fit", "hs_print_check", "hs_printed_part_check", "hs_fem_screen"]
+              if "mcad_enclosure" in domains else []),
+            *(["hs_energy_budget", "hs_battery_runtime", "hs_circuit_acceptance", "hs_harness_check"]
+              if "power_battery" in domains else []),
+            *(["hs_component_board", "hs_krt_route", "hs_route_copper", "hs_review_kicad_schematic", "hs_plan_circuit",
+               "hs_circuit_acceptance", "hs_check_board_parts", "hs_check_design_brief",
+               "hs_lint_board_design", "hs_trace_current", "hs_harness_check"]
+              if any(d in domains for d in ("ecad_pcb", "mcu_rp2040", "cm5_carrier")) else []),
+            *(["hs_harness_check", "hs_firmware_compile", "hs_firmware_sim"]
+              if any(d in domains for d in ("thermal", "industrial_panel")) else []),
+        ])),
     }
 
 
@@ -564,6 +578,9 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "## HS Tools Available Inside the Loop",
         "You can call HS deterministic tools directly via `requests/NNN.json` using `{\"tool\": \"hs_tool\", \"name\": \"...\", \"args\": {...}}`:",
         ", ".join(f"`{t}`" for t in scope["recommended_tools"]),
+        "Prefer real generated deliverables under `design/` when the brief calls for them: `hs_component_board` for KiCad schematics/PCBs, "
+        "`hs_adapter_bracket` for printable brackets (`.step`/`.stl`), `hs_check_board_parts` for LCSC distributor verification, "
+        "`hs_harness_check` for point-to-point wiring, and `hs_prior_art_search` before designing custom parts from scratch.",
         "",
     ])
     return "\n".join(lines)

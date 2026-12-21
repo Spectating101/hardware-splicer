@@ -122,13 +122,37 @@ const RULES = [
   },
 ];
 
+function briefSlug(rawText) {
+  const text = String(rawText || "").trim();
+  const starter = STARTER_BRIEFS.find((s) => s.brief === text);
+  if (starter) return starter.id;
+  const words = text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 4);
+  return words.length ? words.join("-") : "custom-job";
+}
+
+function shellQuoteSingle(rawText) {
+  const clean = String(rawText || "")
+    .replace(/\r?\n+/g, " ")
+    .trim();
+  return `'${clean.replace(/'/g, "'\\''")}'`;
+}
+
 export function scopeHardwareBrief(rawText) {
   const text = String(rawText || "").trim();
   const matched = RULES.filter((r) => r.match.test(text));
   const active = matched.length ? matched : [RULES[0], RULES[1]];
   const domains = active.map((r) => r.domain);
   const checks = [...new Set(active.flatMap((r) => r.checks))];
-  const cliCommands = [...new Set(active.map((r) => r.cli))];
+  const slug = briefSlug(text);
+  const promptArg = shellQuoteSingle(text || "Describe your hardware goal");
+  const hsRequestCommand = `hs-request ${promptArg} --out jobs/${slug} --second-reader --run`;
+  const cliCommands = [...new Set([hsRequestCommand, "hs-tool hs_prompt_to_job", ...active.map((r) => r.cli)])];
 
   const salvagePrompts = [
     "1. Salvage or adapt first: can an existing donor assembly (printer frame, PSU, used PLC, off-the-shelf module) cover >=60% of the mechanics/power safely?",
@@ -147,11 +171,14 @@ export function scopeHardwareBrief(rawText) {
     `- Pass all relevant acceptance gates:`,
     ...checks.map((c) => `  * ${c}`),
     ``,
+    `Canonical CLI command: ${hsRequestCommand}`,
     `Suggested HS checks to run first: ${cliCommands.join("  |  ")}`,
   ].join("\n");
 
   return {
     empty: !text,
+    slug,
+    hsRequestCommand,
     domains,
     checks,
     salvagePrompts,

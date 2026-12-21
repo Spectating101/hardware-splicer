@@ -217,3 +217,86 @@ def test_fork_recorded_job_and_recover_isolated_agent_run(tmp_path, monkeypatch)
     assert _client().post("/v1/bench/agent/run", json={"job_dir":str(target)}).status_code == 409
     assert (source / "design/machine.json").read_text() == "original"
     assert (source / "loop_log.jsonl").read_text() == "original receipt"
+
+
+def test_agent_scaffold_second_reader_parity_and_run_bundle_zip(tmp_path, monkeypatch):
+    import hashlib
+    import io
+    import time
+    import zipfile
+    from hardware_splicer import buildability_gate, machine_agent_loop, prompt_to_job, request_reader
+
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
+    c = _client()
+
+    # Reject identical reader and tiebreak models.
+    bad = c.post("/v1/bench/agent/scaffold", json={
+        "prompt": "Hold 1 L water at 60 C",
+        "second_reader": True,
+        "reader_model": "neon",
+        "tiebreak_model": "neon",
+    })
+    assert bad.status_code == 400
+
+    seen: dict[str, object] = {}
+
+    def fake_scaffold(prompt, out_dir, **kwargs):
+        seen["reader_called"] = kwargs.get("reader") is not None
+        seen["tiebreak_called"] = kwargs.get("tiebreak") is not None
+        if kwargs.get("reader"):
+            kwargs["reader"](prompt)
+        if kwargs.get("tiebreak"):
+            kwargs["tiebreak"](prompt)
+        return {"ok": True, "slug": "wax", "job_dir": str(out_dir), "domains": ["thermal"]}
+
+    monkeypatch.setattr(prompt_to_job, "scaffold_job", fake_scaffold)
+    monkeypatch.setattr(request_reader, "read", lambda text, model="neon": {"model": model, "facts": []})
+    ok_resp = c.post("/v1/bench/agent/scaffold", json={
+        "prompt": "Hold 1 L wax at 65 C",
+        "second_reader": True,
+        "reader_model": "neon",
+        "tiebreak_model": "haiku",
+    })
+    assert ok_resp.status_code == 200
+    assert seen == {"reader_called": True, "tiebreak_called": True}
+
+    # Bundle export streams a SHA-256-manifested ZIP with claim boundary and skips symlinks.
+    jobs_root = tmp_path / "state" / "agent-jobs"
+    job = jobs_root / "bundle-job"
+    (job / "design").mkdir(parents=True)
+    (job / "brief.md").write_text("# Brief\n", encoding="utf-8")
+    (job / "design" / "machine.json").write_text('{"name":"demo"}', encoding="utf-8")
+    outside = tmp_path / "secret.txt"
+    outside.write_text("nope", encoding="utf-8")
+    (job / "design" / "leak.txt").symlink_to(outside)
+
+    monkeypatch.setattr(machine_agent_loop, "run_agent_loop", lambda *a, **kw: {"ok": True, "summary": "passed"})
+    from hardware_splicer import machine_loop
+    monkeypatch.setattr(machine_loop, "agy_designer", lambda **kw: (lambda *a, **k: ""))
+    monkeypatch.setattr(buildability_gate, "audit_design", lambda p: {"ok": True, "problems": []})
+    (job / "acceptance.py").write_text("print('{}')\n", encoding="utf-8")
+
+    started = c.post("/v1/bench/agent/run", json={"job_dir": str(job)})
+    assert started.status_code == 200
+    run_id = started.json()["id"]
+    for _ in range(100):
+        st = c.get(f"/v1/bench/agent/runs/{run_id}").json()
+        if st["state"] != "running":
+            break
+        time.sleep(0.02)
+    assert st["state"] == "done", st
+
+    bundle = c.get(f"/v1/bench/agent/runs/{run_id}/bundle")
+    assert bundle.status_code == 200
+    assert bundle.headers["content-type"] == "application/zip"
+    assert bundle.headers["x-hs-claim-boundary"] == "software_evidence_only"
+    with zipfile.ZipFile(io.BytesIO(bundle.content)) as zf:
+        names = set(zf.namelist())
+        assert {"BUNDLE_MANIFEST.json", "brief.md", "design/machine.json", "run_receipt.json"} <= names
+        assert "design/leak.txt" not in names
+        manifest = json.loads(zf.read("BUNDLE_MANIFEST.json"))
+        assert manifest["acceptance_ok"] is True
+        assert manifest["buildability_gate_ok"] is True
+        assert "not physically built" in manifest["claim_boundary"]
+        for entry in manifest["files"]:
+            assert hashlib.sha256(zf.read(entry["path"])).hexdigest() == entry["sha256"]

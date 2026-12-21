@@ -21,6 +21,18 @@ it("keeps the existing viewer available if optional CAD is absent",async()=>{
   expect(exit).toHaveBeenCalledTimes(1);
   expect(screen.queryByTitle("SolidCraft reference editor")).toBeNull();
 });
+it("shows a concise local-operator provisioning hint on 404 without breaking HS viewer fallback",async()=>{
+  vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:false,status:404}));
+  const exit=vi.fn();
+  render(<SolidCraftWorkspace sceneId="ender3-penplotter-digital" revision="v1" onExit={exit}/>);
+  const alert=await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("unavailable");
+  expect(alert).toHaveTextContent("hs-tools install SolidCraft");
+  expect(alert).toHaveTextContent("HARDWARE_SPLICER_SOLIDCRAFT_ROOT");
+  fireEvent.click(screen.getByRole("button",{name:"Return to HS viewer"}));
+  expect(exit).toHaveBeenCalledTimes(1);
+  expect(screen.queryByTitle("SolidCraft reference editor")).toBeNull();
+});
 it("maps an unedited scratch document but refuses a changed one",async()=>{
   const data={scene_id:"plotter",revision:"v1",version:"0.67.1",document:"{}",parts:[part]};
   vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:true,json:async()=>data}));

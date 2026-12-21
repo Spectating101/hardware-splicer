@@ -309,7 +309,8 @@ def test_the_reference_firmware_passes_and_one_without_a_detached_probe_check_fa
     from hardware_splicer import firmware_compile
     if firmware_compile.cli_path() is None:
         pytest.skip("needs arduino-cli")
-    spec, design = _spec(), _design()
+    # the reference is a record from before designs declared their figures; this test is about its firmware
+    spec, design = {k: v for k, v in _spec().items() if k != "stated_figures"}, _design()
     real_runs = fc.runs
     try:
         fc.runs = lambda s, h: ([r for r in real_runs(s, h)[0] if r["label"] == "0.6x mass, 0.6x loss"

@@ -83,3 +83,17 @@ def test_two_values_for_one_field_are_not_picked_between_and_no_reply_is_not_no_
         assert reading["ran"] is False and reading["why"]
         assert rr.reconcile(ptj.scope_prompt(REQUEST), reading) == {"ran": False, "why": reading["why"], "settled": [],
                                                                     "open": [], "fields": []}
+
+
+def test_a_budget_in_dollars_never_reaches_the_model_as_a_formula():
+    seen = []
+
+    def ask(prompt):
+        seen.append(prompt)
+        return ('{"facts": [{"kind": "budget", "quote": "My budget is NT＄2,500", "what": "budget", "value": 2500, '
+                '"unit": "NT＄", "role": null}]}')
+
+    out = rr.read("Make me a lamp. My budget is NT$2,500.", ask=ask)
+    assert "$" not in seen[0] and "NT＄2,500" in seen[0]
+    assert out["ran"] and out["facts"][0]["quote"] == "My budget is NT$2,500"
+    assert out["constraints"]["budget_ntd"]["value"] == 2500

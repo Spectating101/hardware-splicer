@@ -12,8 +12,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `change_impact` | 757 | 5 | product | TMRC | Cross-domain change and failure impact graph. The graph connects a requirement change, donor replacement, or field failure to proposed subsystem effects and regression scope. Semantic domain selection... |
 | `cleanroom_primary_source_spi_flash_experiment` | 735 | 5 | research | - | Document-grounded SPI-flash case with hash-identified primary sources. |
 | `sdk_tools` | 732 | 1 | product | TMRC | HS's original engine tools (compose, salvage splice, bench gates, synthesis, fab inspection) as plain functions. These were defined inside the MCP server only, so the workbench and the REST toolbelt c... |
+| `salvage_fit` | 703 | 3 | product | TMRC | Bounded digital fit of a donor and a declared axial mating gauge. No automatic alignment, scale, material removal, physical identity or assembly approval. Interface coordinates are millimetres in the ... |
 | `salvage_plan` | 694 | 3 | product | MRC | A take-apart plan for a board: which parts are worth removing, in what order, and what to do before trusting any of them. It is the build sequence run the other way, over the same retained board. It i... |
-| `salvage_fit` | 689 | 3 | product | TMRC | Bounded digital fit of a donor and a declared axial mating gauge. No automatic alignment, scale, material removal, physical identity or assembly approval. Interface coordinates are millimetres in the ... |
 | `salvage_bridge` | 628 | 10 | product | TMRC | (no description) |
 | `spi_virtual_verification` | 623 | 2 | research | - | Deterministic software-only verification for bounded SPI adapter candidates. This module deliberately sits below physical evidence. It can reject unsafe or internally inconsistent candidates and can r... |
 | `salvage_intelligence` | 608 | 2 | product | TMRC | Salvage-facing intelligence: gap analysis, shopping list, bench bring-up card. |
