@@ -419,3 +419,14 @@ def test_an_arduino_pin_number_is_answered_with_its_chip_port():
 
     out = firmware_sim.simulate({"sketch": "x.ino", "fqbn": "arduino:avr:nano", "seconds": 1, "pins": {"fill": "D8"}}, Path("."))
     assert "Arduino pin D8 is B0 here" in out["problems"][0]
+
+
+@pytest.mark.skipif(not firmware_sim.harness_path() or not firmware_sim.firmware_compile.cli_path(), reason="needs simavr and arduino-cli")
+def test_inputs_can_be_given_as_rows(tmp_path):
+    fw = tmp_path / "copy"
+    fw.mkdir()
+    (fw / "copy.ino").write_text("void setup(){pinMode(2,INPUT);pinMode(13,OUTPUT);}void loop(){digitalWrite(13,digitalRead(2));}")
+    out = firmware_sim.simulate({"sketch": str(fw), "fqbn": "arduino:avr:uno", "seconds": 1, "pins": {"led": "B5"},
+                                 "inputs": [{"pin": "D2", "at_s": 0.5, "level": 1}, {"pin": "D2", "at_s": 0, "level": 0}],
+                                 "expect": [{"pin": "led", "at_s": 0.3, "level": 0}, {"pin": "led", "at_s": 0.8, "level": 1}]}, tmp_path)
+    assert out["ok"], out["problems"]

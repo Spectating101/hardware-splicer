@@ -300,7 +300,7 @@ def _run_with_plant(cmd: list[str], plant: dict[str, Any], timeout: float) -> tu
 
 def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     """``spec``: sketch, fqbn, seconds, script [[t_s, "line"], ...], pins {name: "D2"}, expect [...], min_high_us {},
-    axes {name: {step, dir, steps_per_mm, start_mm, endstop?, endstop_at_mm?, endstop_active?}}, inputs {pin: [[t, level]]}."""
+    axes {name: {step, dir, steps_per_mm, start_mm, endstop?, endstop_at_mm?, endstop_active?}}, inputs {pin: [[t, level]]} or [{pin, at_s, level}]."""
     base = base or Path.cwd()
     # A plant description that is refused is refused first, whether or not the simulator is installed.
     if isinstance(spec.get("plant"), dict) and spec["plant"].get("library") is not None and "model" not in spec["plant"]:
@@ -338,7 +338,15 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
             row += f":{a['endstop']}:{float(a.get('endstop_at_mm', 0))}:{int(a.get('endstop_active', 0))}"
         axis_specs.append(row)
     input_specs = []
-    for pin, events in (spec.get("inputs") or {}).items():
+    inputs = spec.get("inputs") or {}
+    if isinstance(inputs, list):  # one row per change, [{pin, at_s, level}], is the other way people write this
+        rows, inputs = inputs, {}
+        for r in rows:
+            if not isinstance(r, dict) or "pin" not in r or "level" not in r:
+                return {"schema": SCHEMA, "ok": False, "problems": ["inputs: {'D2': [[t_s, level], ...]} or [{pin, at_s, level}, ...]"]}
+            inputs.setdefault(str(r["pin"]), []).append([r.get("at_s", 0), r["level"]])
+        inputs = {pin: sorted(events, key=lambda e: float(e[0])) for pin, events in inputs.items()}
+    for pin, events in inputs.items():
         if not PIN_RE.match(str(pin)):
             return {"schema": SCHEMA, "ok": False, "problems": [f"input pin {pin} must be like B2"]}
         input_specs.append(f"{pin}:" + "/".join(f"{float(t)}={int(v)}" for t, v in events))

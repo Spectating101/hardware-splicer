@@ -2447,7 +2447,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "Needs arduino-cli and the simavr step harness.",
              _obj({"sketch": {"type": "string"}, "fqbn": {"type": "string"}, "seconds": {"type": "number"},
                    "script": {"type": "array"}, "pins": {"type": "object", "description":
-                   "{name: chip port and bit}, e.g. {led: 'B5'} for an Uno's pin 13; not Arduino numbers"}, "expect": {"type": "array"},
+                   "{name: chip port and bit}, e.g. {led: 'B5'} for an Uno's pin 13; not Arduino numbers"},
+                   "inputs": {"type": "array", "description": "levels HS puts on input pins: [{pin: 'D2', at_s: 1.5, level: 1}] (chip ports)"},
+                   "expect": {"type": "array", "description": "[{pin: a name from pins, at_s, level} or {pin, from_s, to_s, rate_hz, "
+                              "tolerance} or {pin, from_s, to_s, rises} or {uart_contains}]"},
                    "min_high_us": {"type": "object"}, "mcu": {"type": "string"}, "hz": {"type": "integer"},
                    "plant": {"type": "object", "description": "dt_s, outputs {heater|fill|drain: pin}, analog {name: 'A0'}, "
                              "digital {name: pin}, analog_full_scale_v, library {kind: 'heated_tank', thermal, tank, probe, "
