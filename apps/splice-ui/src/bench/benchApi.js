@@ -10,7 +10,7 @@ const SNAPSHOT_BASE = `${(import.meta.env.BASE_URL || "/").replace(/\/$/, "")}/s
 
 let staticActive = false;
 
-function staticRequested() {
+export function staticRequested() {
   if (import.meta.env.VITE_STATIC_MODE === "1") return true;
   if (typeof window === "undefined") return false;
   try {

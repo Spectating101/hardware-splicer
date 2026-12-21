@@ -1,0 +1,60 @@
+/** What HS did, in words. The backend's own names stay reachable in the files; a person follows this. */
+const TOOLS = {
+  suite: "ran the full test suite", simulate: "simulated the machine", ask_judge: "asked a second model to review it",
+  snapshot: "saved a version", restore: "went back to a saved version", snapshots: "listed saved versions",
+  hs_component_board: "drew and routed a circuit board", hs_krt_route: "routed a circuit board", hs_route_copper: "routed a circuit board",
+  hs_review_kicad_schematic: "reviewed the schematic", hs_lint_board_design: "checked the board design", hs_check_board_parts: "checked the board's parts",
+  hs_adapter_bracket: "made a printable bracket", hs_step_fit: "checked that the parts fit", hs_print_check: "checked how it prints",
+  hs_printed_part_check: "checked a printed part's strength", hs_fem_screen: "checked a part's strength", hs_harness_check: "checked the wiring",
+  hs_firmware_compile: "compiled the firmware", hs_firmware_sim: "ran the firmware in simulation", hs_junk_lookup: "looked for parts to salvage",
+  hs_salvage_fit: "checked a salvaged part fits", hs_salvage_spec_check: "checked salvaged parts' ratings", hs_price_parts: "looked up part prices",
+  hs_identify_part: "identified a part", hs_prior_art_search: "looked for existing designs", hs_bom_check: "added up the parts list",
+  hs_buildability_gate: "ran the buildability checks", hs_energy_budget: "worked out the power budget",
+};
+
+export function didWhat(turn) {
+  if (turn.kind === "submission") return turn.ok ? "Handed in the design. It passed every test." : `Handed in the design. ${turn.failures ?? "Some"} ${turn.failures === 1 ? "check" : "checks"} failed.`;
+  if (turn.kind === "designer_failed") return `The designer stopped: ${turn.designer_error || "no reason given"}`;
+  if (turn.kind === "review") return "A second model reviewed the design.";
+  const said = [...new Set((turn.tools || []).map((t) => TOOLS[t] || `used ${t.replace(/^hs_/, "").replace(/_/g, " ")}`))];
+  if (!said.length) return "Worked on the design.";
+  const text = said.join(", ");
+  return `${text[0].toUpperCase()}${text.slice(1)}.`;
+}
+
+const MACHINES = {
+  heated_mass: "heats and holds its temperature", liquid_tank: "keeps the level", geared_actuator: "drives its stroke and stops",
+  energy_battery: "cuts and reconnects the battery's load",
+};
+
+export function outcome(build) {
+  if (build.state === "running") return { tone: "running", label: "Working" };
+  if (build.state === "error" || build.state === "interrupted") return { tone: "error", label: "Stopped on an error" };
+  if (build.stage === "question") return { tone: "problems", label: "HS has a question" };
+  if (build.stage === "stopped") return { tone: "problems", label: "Stopped" };
+  return (build.result?.ok ?? build.ok) ? { tone: "ok", label: "Passed HS's tests" } : { tone: "problems", label: "Did not pass" };
+}
+
+/** What a pass or a fail says about the machine, never more than was run. */
+export function meaning(build, made) {
+  const does = MACHINES[build.tests?.class];
+  if (!build.result?.ok) return "The design below is unfinished. The failed checks say what is still wrong.";
+  if (!does) return "The parts, files and circuit checks hold. HS had no test for whether this machine does its job.";
+  const open = made?.not_tested?.length || 0;
+  return `In simulation, its firmware ${does}.${open ? ` ${open} ${open === 1 ? "thing" : "things"} you asked for ${open === 1 ? "was" : "were"} not tested.` : ""}`;
+}
+
+export function ago(seconds, now = Date.now() / 1000) {
+  const s = Math.max(0, now - seconds);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return new Date(seconds * 1000).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function lasted(from, to) {
+  const s = Math.max(0, Math.round(to - from));
+  return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s` : `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+}
+
+export const size = (bytes) => bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;

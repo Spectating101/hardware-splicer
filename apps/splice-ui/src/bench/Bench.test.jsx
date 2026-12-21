@@ -150,6 +150,7 @@ describe("Workbench", () => {
   it("keeps workspace navigation in Build mode and preserves the AI draft when switching panels", async () => {
     const nav=vi.fn(); const user=userEvent.setup();render(<Bench onNavigate={nav}/>);
     await screen.findByText(/Engine connected/, {selector:".wb-log-text"});
+    await user.click(screen.getByRole("tab",{name:"Overview"}));
     await user.click(screen.getByRole("button",{name:"Build"}));
     await user.click(screen.getByRole("button",{name:"Projects"}));expect(nav).toHaveBeenCalledWith("home");
     await user.click(screen.getByRole("button",{name:"AI Co-Engineer"}));
@@ -221,6 +222,7 @@ describe("Workbench", () => {
   it("opens the salvage workflow from Overview and logs its actual engine request", async () => {
     const user = userEvent.setup(); render(<Bench />);
     await screen.findByText(/Engine connected/, {selector:".wb-log-text"});
+    await user.click(screen.getByRole("tab",{name:"Overview"}));
     await user.click(screen.getByRole("button",{name:"Start a salvage project"}));
     await user.type(screen.getByLabelText("Exact device-planner module IDs"),"a, b");
     await user.click(screen.getByRole("button",{name:"Find possible builds"}));

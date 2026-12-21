@@ -1,0 +1,333 @@
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import "./builds.css";
+import { Icon } from "./icons.jsx";
+import { Markdown } from "./markdown.jsx";
+import { bundleUrl, fileUrl, getBuild, getMade, listBuilds, lookUpSalvage, modelUrl, startBuild, stopBuild } from "./buildsApi.js";
+import { ago, didWhat, lasted, meaning, outcome, size } from "./buildWords.js";
+
+const ModelViewer3D = lazy(() => import("./ModelViewer3D.jsx"));
+const CadEditor = lazy(() => import("./CadEditor.jsx"));
+const DRAFT = "hs.build.draft.v1";
+const EMPTY = { goal: "", have: [{ name: "", condition: "" }], budget: "" };
+const GIVES = { drive_motors: "drive motors", drive_motors_encoded: "motors with encoders", battery_cells: "battery cells", battery_pack: "battery pack", wifi_compute: "Wi-Fi computer",
+  psu_24v: "24 V supply", psu_12v: "12 V supply", charger_5v: "5 V charger", speaker_mic: "speaker and mic", lidar_2d: "laser scanner", stepper_linear: "stepper motors" };
+const word = (key) => GIVES[key] || key.replace(/_/g, " ");
+const sentence = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1).replace(/\.$/, "")}.`;
+const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+function loadDraft() {
+  try {
+    const d = JSON.parse(window.localStorage.getItem(DRAFT) || "null");
+    if (!d || typeof d.goal !== "string" || !Array.isArray(d.have)) return EMPTY;
+    const have = d.have.filter((h) => typeof h?.name === "string").map((h) => ({ name: h.name, condition: String(h.condition || "") }));
+    return { goal: d.goal, have: have.length ? have : EMPTY.have, budget: String(d.budget ?? "") };
+  } catch { return EMPTY; }
+}
+
+function idFromUrl() {
+  try { return new URLSearchParams(window.location.search).get("build"); } catch { return null; }
+}
+
+function remember(id) {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", "build");
+    if (id) url.searchParams.set("build", id); else url.searchParams.delete("build");
+    window.history.replaceState(window.history.state, "", url);
+  } catch { /* the address is a convenience */ }
+}
+
+function Salvaged({ found }) {
+  if (!found) return null;
+  if (!found.match) return <p className="bd-found">HS does not know this one. The designer is told its parts and ratings are unknown.</p>;
+  const { name, gives, first_tests: tests, hazards } = found.match;
+  const parts = Object.keys(gives);
+  if (!parts.length) return <p className="bd-found is-danger"><strong>Do not take this apart.</strong> {sentence(hazards[0])}</p>;
+  return (
+    <div className="bd-found">
+      <p>Usually gives {parts.map(word).join(", ")}.</p>
+      <details><summary>What to test first{hazards.length ? ", and what can hurt you" : ""}</summary>
+        <p className="bd-quiet">Matched to: {name}. Check it is really the same kind of thing.</p>
+        <ul>{tests.map((t) => <li key={t}>{t.replace(/^\[FT-[A-Z0-9-]+\]\s*/, "")}</li>)}</ul>
+        {hazards.map((h) => <p className="bd-hazard" key={h}>{sentence(h)}</p>)}
+      </details>
+    </div>
+  );
+}
+
+function NewBuild({ designers, seed, onStarted, live }) {
+  const [draft, setDraft] = useState(loadDraft);
+  const [found, setFound] = useState({});
+  const [who, setWho] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => { if (seed) setDraft({ goal: seed.goal || "", have: seed.have?.length ? seed.have : EMPTY.have, budget: "" }); }, [seed]);
+  useEffect(() => { try { window.localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch { /* the draft is a convenience */ } }, [draft]);
+  const names = draft.have.map((h) => h.name.trim()).filter(Boolean).join("\n");
+  useEffect(() => {
+    if (!names || !live) return undefined;
+    const ctrl = new AbortController();
+    const wait = setTimeout(() => {
+      lookUpSalvage(names.split("\n"), ctrl.signal)
+        .then(({ items }) => setFound(Object.fromEntries(items.map((i) => [i.name, i]))))
+        .catch(() => { /* the lookup only helps; a build does not need it */ });
+    }, 400);
+    return () => { clearTimeout(wait); ctrl.abort(); };
+  }, [names, live]);
+  const setItem = (i, key, value) => setDraft((d) => ({ ...d, have: d.have.map((h, n) => (n === i ? { ...h, [key]: value } : h)) }));
+  const dropItem = (i) => setDraft((d) => ({ ...d, have: d.have.length > 1 ? d.have.filter((_, n) => n !== i) : EMPTY.have }));
+
+  async function go(e) {
+    e.preventDefault();
+    if (busy) return;
+    const budget = draft.budget.replace(/[,\s]/g, "");
+    if (budget && !(Number(budget) > 0)) { setError("Give the budget as an amount in NT$, for example 2500."); return; }
+    setBusy(true); setError("");
+    try {
+      const started = await startBuild({ goal: draft.goal.trim(), have: draft.have.filter((h) => h.name.trim()),
+        budget_ntd: budget ? Number(budget) : null, ...(who ? { designer: who } : {}) });
+      setDraft(EMPTY);
+      onStarted(started.id);
+    } catch (err) { setError(err.message); setBusy(false); }
+  }
+
+  return (
+    <form className="bd-form" onSubmit={go}>
+      <h1>What do you want to build?</h1>
+      <div className="bd-field">
+        <label htmlFor="bd-goal">What it should do</label>
+        <textarea id="bd-goal" className="wb-ai-input" rows={6} value={draft.goal} disabled={busy} aria-describedby="bd-goal-help"
+          onChange={(e) => setDraft((d) => ({ ...d, goal: e.target.value }))}
+          placeholder="Keep my 12 L plant reservoir between 40% and 85% full. If the supply bucket runs dry, stop the pump and sound a buzzer." />
+        <p id="bd-goal-help" className="bd-quiet">Give figures where you have them: temperatures, sizes, times, limits, and what should happen when something goes wrong. HS tests the ones you give.</p>
+      </div>
+      <fieldset className="bd-field" disabled={busy}>
+        <legend>What you already have</legend>
+        <p className="bd-quiet">Broken things count. HS tells the designer what each one usually gives.</p>
+        <ul className="bd-have">
+          {draft.have.map((h, i) => (
+            <li key={i}>
+              <div className="bd-have-row">
+                <input aria-label={`Thing ${i + 1}`} value={h.name} onChange={(e) => setItem(i, "name", e.target.value)} placeholder={i ? "Another thing" : "Broken inkjet printer"} maxLength={160} />
+                <input aria-label={`Condition of thing ${i + 1}`} value={h.condition} onChange={(e) => setItem(i, "condition", e.target.value)} placeholder={i ? "Its condition (optional)" : "Powers on, paper feed jams"} maxLength={240} />
+                <button type="button" className="wb-btn" aria-label={`Remove ${h.name || `thing ${i + 1}`}`} onClick={() => dropItem(i)}><Icon name="close" size={14} /></button>
+              </div>
+              <Salvaged found={h.name.trim() ? found[h.name.trim()] : null} />
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="wb-btn" onClick={() => setDraft((d) => ({ ...d, have: [...d.have, { name: "", condition: "" }] }))}>Add another</button>
+      </fieldset>
+      <div className="bd-row">
+        <div className="bd-field"><label htmlFor="bd-budget">Budget, NT$ (optional)</label>
+          <input id="bd-budget" inputMode="numeric" value={draft.budget} disabled={busy} onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))} placeholder="2500" /></div>
+        {designers.length > 1 && <div className="bd-field"><label htmlFor="bd-who">Designer</label>
+          <select id="bd-who" value={who || designers[0].id} disabled={busy} onChange={(e) => setWho(e.target.value)}>
+            {designers.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}</select></div>}
+      </div>
+      {error && <p className="bd-error" role="alert">{error}</p>}
+      <div className="bd-start">
+        <button type="submit" className="wb-btn is-primary" disabled={busy || !live || draft.goal.trim().length < 12}>{busy ? "Starting…" : "Design it"}</button>
+        <p className="bd-quiet">{live ? "Usually 20 to 60 minutes. You can leave this page." : "Start hs-serve to design something."}</p>
+      </div>
+    </form>
+  );
+}
+
+function BuildList({ builds, onOpen }) {
+  if (!builds?.length) return null;
+  return (
+    <section className="bd-list" aria-labelledby="bd-list-title">
+      <h2 id="bd-list-title">Your builds</h2>
+      <ul>{builds.map((b) => {
+        const o = outcome(b);
+        return <li key={b.id}><button type="button" onClick={() => onOpen(b.id)}>
+          <strong>{b.title}</strong><span><span className={`wb-status is-${o.tone}`}>{o.label}</span><time>{ago(b.started_at)}</time></span></button></li>;
+      })}</ul>
+    </section>
+  );
+}
+
+const STAGES = [["reading", "Reading your request and writing its tests"], ["designing", "Designing, testing and correcting"]];
+
+function Working({ build, onStop }) {
+  const [now, setNow] = useState(Date.now() / 1000);
+  const [stopping, setStopping] = useState(false);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now() / 1000), 1000); return () => clearInterval(t); }, []);
+  const at = STAGES.findIndex(([k]) => k === build.stage);
+  const turns = build.turns || [];
+  return (
+    <section className="bd-working" aria-label="Progress">
+      <ol className="bd-stages">{STAGES.map(([key, label], i) => (
+        <li key={key} className={i < at ? "is-done" : i === at ? "is-now" : ""} aria-current={i === at ? "step" : undefined}>{label}</li>))}</ol>
+      <p className="bd-quiet">Running for <span className="mono">{lasted(build.started_at, now)}</span>. You can leave this page and come back.</p>
+      {build.reading && !build.reading.ran && at > 0 && <p className="bd-error">No model could read your request ({build.reading.why}), so HS has no tests for what it must do.</p>}
+      {turns.length > 0 && <><h2>So far</h2>
+        <ol className="bd-turns" aria-live="polite">{turns.map((t, i) => <li key={i}>{didWhat(t)}</li>)}</ol></>}
+      <button type="button" className="wb-btn" disabled={stopping} onClick={() => { setStopping(true); onStop(); }}>{stopping ? "Stopping after this step…" : "Stop this build"}</button>
+    </section>
+  );
+}
+
+function Parts({ parts }) {
+  if (!parts.rows.length) return <p className="bd-quiet">The design has no parts list yet.</p>;
+  return (
+    <>
+      <p>{count(parts.rows.length, "part")}, {parts.reused ? `${parts.reused} reused, ` : ""}NT${parts.total_ntd.toLocaleString()} in all{parts.unpriced ? `, not counting ${count(parts.unpriced, "part")} without a price` : ""}.</p>
+      <div className="wb-table-scroll"><table className="wb-table bd-parts">
+        <thead><tr><th scope="col">Part</th><th scope="col" className="num">Qty</th><th scope="col" className="num">NT$ each</th></tr></thead>
+        <tbody>{parts.rows.map((r, i) => (
+          <tr key={i}>
+            <th scope="row">{r.name}
+              <small>{r.reused ? `Reused from: ${r.donor_name || r.donor || "a donor HS does not name"}` : [r.maker, r.part_number].filter(Boolean).join(" ")}
+                {r.link && <> <a href={r.link} target="_blank" rel="noreferrer noopener">Shop page</a></>}</small></th>
+            <td className="num">{r.qty}</td><td className="num">{r.unit_ntd == null ? "unknown" : r.unit_ntd.toLocaleString()}</td>
+          </tr>))}</tbody></table></div>
+    </>
+  );
+}
+
+function Tests({ build, made }) {
+  return (
+    <>
+      {made.failures.length > 0 && <><h3>Still wrong</h3><ul className="wb-problems">{made.failures.slice(0, 40).map((f, i) => <li key={i}>{f}</li>)}</ul></>}
+      {made.gate_problems.length > 0 && <><h3>Buildability checks that failed</h3><ul className="wb-problems">{made.gate_problems.map((f, i) => <li key={i}>{typeof f === "string" ? f : JSON.stringify(f)}</li>)}</ul></>}
+      <h3>Run in simulation</h3>
+      {made.tested.length ? <div className="wb-table-scroll"><table className="wb-table"><thead><tr><th scope="col">Situation</th><th scope="col" className="num">Runs passed</th></tr></thead>
+        <tbody>{made.tested.map((t) => <tr key={t.name}><th scope="row">{sentence(t.name).slice(0, -1)}</th><td className={`num${t.passed < t.runs ? " is-bad" : ""}`}>{t.passed} of {t.runs}</td></tr>)}</tbody></table></div>
+        : <p>{build.tests?.class ? "The firmware has not been run." : "HS had no test for this kind of machine."}</p>}
+      <h3>Not tested</h3>
+      {made.not_tested.length ? <ul className="bd-untested">{made.not_tested.map((n, i) => <li key={i}><q>{n.quote}</q><span>{n.why}</span></li>)}</ul>
+        : <p>{build.tests?.class ? "Nothing you asked for was left out." : "What the machine must do was not tested."}</p>}
+    </>
+  );
+}
+
+function Files({ id, files }) {
+  const kinds = [["model", "3D models"], ["board", "Circuit board"], ["firmware", "Firmware"], ["circuit", "Circuit"], ["drawing", "Drawings"], ["document", "Documents"], ["data", "Data"]];
+  return kinds.map(([kind, label]) => {
+    const rows = files.filter((f) => f.kind === kind);
+    return rows.length > 0 && <section key={kind}><h3>{label}</h3><ul className="bd-files">{rows.map((f) => (
+      <li key={f.path}><a href={fileUrl(id, f.path)} download>{f.path.replace(/^design\//, "")}</a><span className="mono">{size(f.bytes)}</span></li>))}</ul></section>;
+  });
+}
+
+function Finished({ build, made, reload }) {
+  const models = made.files.filter((f) => f.shows);
+  const best = models.find((f) => /assembl/i.test(f.path) && f.edits) || models.find((f) => f.edits) || models[0];
+  const [model, setModel] = useState(best?.path ?? null);
+  const [cad, setCad] = useState(false);
+  const [tab, setTab] = useState(build.result?.ok ? "parts" : "tests");
+  const shown = models.find((f) => f.path === model) || best;
+  const tabs = [["parts", "Parts"], ["make", "Put it together"], ["tests", "Tests"], ["files", "Files"]];
+  const keys = (e) => {
+    const i = tabs.findIndex(([k]) => k === tab);
+    const next = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i + tabs.length - 1) % tabs.length : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    setTab(tabs[next][0]);
+    e.currentTarget.children[next].focus();
+  };
+  return (
+    <div className={`bd-made${cad ? " is-cad" : ""}`}>
+      <section className="bd-model" aria-label="3D model">
+        {cad && shown ? <Suspense fallback={<p className="bd-stage-note">Opening it in SolidCraft…</p>}>
+          <CadEditor buildId={build.id} path={shown.path} onClose={() => setCad(false)} onSaved={reload} /></Suspense>
+          : shown ? <>
+            <div className="bd-model-bar">
+              {models.length > 1 ? <select aria-label="Model" value={shown.path} onChange={(e) => setModel(e.target.value)}>
+                {models.map((f) => <option key={f.path} value={f.path}>{f.path.replace(/^design\//, "")}</option>)}</select>
+                : <span className="mono">{shown.path.replace(/^design\//, "")}</span>}
+              <span className="bd-grow" />
+              {shown.edits && <button type="button" className="wb-btn" onClick={() => setCad(true)}>Edit in SolidCraft</button>}
+            </div>
+            <Suspense fallback={<div className="bd-stage"><p className="bd-stage-note">Opening the model…</p></div>}>
+              <ModelViewer3D key={shown.path} url={modelUrl(build.id, shown.path)} zUp={!shown.path.endsWith(".kicad_pcb")} title={shown.path.split("/").pop()} /></Suspense>
+          </> : <div className="bd-stage"><p className="bd-stage-note">This design has no 3D model. Its parts, wiring and firmware are on the right.</p></div>}
+      </section>
+      <section className="bd-side">
+        <div className="bd-side-tabs" role="tablist" aria-label="What it made" onKeyDown={keys}>{tabs.map(([k, l]) => (
+          <button key={k} id={`bd-tab-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls="bd-side-panel" tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}>{l}</button>))}</div>
+        <div className="bd-side-body" id="bd-side-panel" role="tabpanel" aria-labelledby={`bd-tab-${tab}`} tabIndex={0}>
+          {tab === "parts" && <Parts parts={made.parts} />}
+          {tab === "make" && <>
+            {made.test_first && <details><summary>Test these before you power it</summary><Markdown text={made.test_first} /></details>}
+            {made.assembly ? <Markdown text={made.assembly} /> : <p className="bd-quiet">The design has no assembly steps yet.</p>}
+            {made.decisions && <details><summary>Why it reuses or buys each part</summary><Markdown text={made.decisions} /></details>}</>}
+          {tab === "tests" && <Tests build={build} made={made} />}
+          {tab === "files" && <><a className="wb-btn is-primary bd-all" href={bundleUrl(build.id)} download><Icon name="download" size={14} /> Download everything</a><Files id={build.id} files={made.files} /></>}
+          <p className="bd-boundary">{made.claim_boundary}</p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export default function BuildView({ engine, seed }) {
+  const live = engine === "connected";
+  const [id, setId] = useState(() => (seed ? null : idFromUrl()));
+  const [list, setList] = useState({ builds: [], designers: [] });
+  const [build, setBuild] = useState(null);
+  const [made, setMade] = useState(null);
+  const [error, setError] = useState("");
+  const [again, setAgain] = useState(null);
+  const lastState = useRef(null);
+
+  const open = useCallback((next) => { setBuild(null); setMade(null); setError(""); lastState.current = null; setId(next); remember(next); }, []);
+  useEffect(() => { if (seed) { setAgain(seed); open(null); } }, [seed, open]);
+  useEffect(() => {
+    if (!live || id) return undefined;
+    const ctrl = new AbortController();
+    listBuilds(ctrl.signal).then(setList).catch((err) => { if (!ctrl.signal.aborted) setError(err.message); });
+    return () => ctrl.abort();
+  }, [live, id]);
+  const loadMade = useCallback((signal) => getMade(id, signal).then(setMade), [id]);
+  useEffect(() => {
+    if (!live || !id) return undefined;
+    const ctrl = new AbortController();
+    let timer;
+    const look = async () => {
+      try {
+        const next = await getBuild(id, ctrl.signal);
+        if (ctrl.signal.aborted) return;
+        setBuild(next); setError("");
+        if (next.state === "running") timer = setTimeout(look, 4000);
+        else if (next.stage !== "question") await loadMade(ctrl.signal);
+      } catch (err) {
+        if (ctrl.signal.aborted) return;
+        setError(err.status === 404 ? "There is no build at this address. It may have been removed." : err.message);
+        if (err.status !== 404) timer = setTimeout(look, 8000);
+      }
+    };
+    look();
+    return () => { ctrl.abort(); clearTimeout(timer); };
+  }, [live, id, loadMade]);
+
+  if (!id) {
+    return <div className="bd-page bd-home" data-testid="build-view">
+      <NewBuild designers={list.designers} seed={again} live={live} onStarted={open} />
+      <BuildList builds={list.builds} onOpen={open} />
+      {error && <p className="bd-error" role="alert">{error}</p>}
+    </div>;
+  }
+  const o = build && outcome(build);
+  const retry = () => { setAgain({ goal: build.request.goal, have: build.request.have, nonce: Date.now() }); open(null); };
+  return (
+    <div className="bd-page bd-one" data-testid="build-view">
+      <header className="bd-head">
+        <button type="button" className="wb-btn" onClick={() => open(null)}><Icon name="chevron" size={14} className="bd-back" /> All builds</button>
+        {build && <div className="bd-head-words"><h1>{build.title}</h1>
+          {build.state === "done" && build.stage === "finished" && <p>{meaning(build, made)}</p>}
+          {build.error && <p>{build.error}</p>}</div>}
+        {o && <span className={`wb-status is-${o.tone}`}>{o.label}</span>}
+        {build && build.state !== "running" && !build.result?.ok && <button type="button" className="wb-btn" onClick={retry}>Change it and try again</button>}
+      </header>
+      {error && <p className="bd-error" role="alert">{error}</p>}
+      {!build && !error && <p className="bd-quiet" role="status">Opening the build…</p>}
+      {build?.state === "running" && <Working build={build} onStop={() => stopBuild(id).catch((err) => setError(err.message))} />}
+      {build?.stage === "question" && <section className="bd-question"><h2>This cannot be built as written</h2>
+        <ul>{(build.tests?.cannot || []).map((c, i) => <li key={i}>{c}</li>)}</ul></section>}
+      {build && build.state !== "running" && made && <Finished key={build.id} build={build} made={made} reload={() => loadMade().catch(() => {})} />}
+    </div>
+  );
+}

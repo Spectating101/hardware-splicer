@@ -286,6 +286,9 @@ def files(job: Path) -> list[dict[str, Any]]:
 
 
 def _parts(machine: dict[str, Any]) -> dict[str, Any]:
+    from .junk_catalogue import catalogue
+
+    donors = {d["id"]: str(d.get("name") or "").split(" (")[0] for d in catalogue().get("devices") or []}
     rows, bought = [], 0.0
     for line in machine.get("bom") or []:
         if not isinstance(line, dict):
@@ -299,7 +302,7 @@ def _parts(machine: dict[str, Any]) -> dict[str, Any]:
             bought += qty * price
         rows.append({"name": str(line.get("item") or line.get("description") or line.get("part") or line.get("part_number") or "part"),
                      "maker": line.get("maker"), "part_number": line.get("part_number"), "qty": qty, "unit_ntd": price,
-                     "reused": reused, "donor": line.get("donor"),
+                     "reused": reused, "donor": line.get("donor"), "donor_name": donors.get(line.get("donor")),
                      "link": source if source.startswith(("https://", "http://")) else None,
                      "why_new": None if reused else line.get("why_not_salvaged")})
     return {"rows": rows, "total_ntd": round(bought), "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),

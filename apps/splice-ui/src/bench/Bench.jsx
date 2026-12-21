@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./bench.css";
-import { fetchAiStatus, fetchDesignBoards, fetchJobs, fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, isStaticSnapshot, runToolJob } from "./benchApi.js";
+import { fetchAiStatus, fetchDesignBoards, fetchJobs, fetchMeasures, fetchOutsideTools, fetchSpine, fetchTools, isStaticSnapshot, runToolJob, staticRequested } from "./benchApi.js";
 import { AiCoEngineer } from "./AiCoEngineer.jsx";
 import { JobsView } from "./JobsView.jsx";
 import { HeldoutDeliveryView } from "./HeldoutDeliveryView.jsx";
@@ -13,7 +13,10 @@ import { Icon } from "./icons.jsx";
 import { ConsolePanel, Explorer, Inspector, Palette } from "./panels.jsx";
 import { BoardView, MeasuresView, ResultView, MachineView, TourView } from "./views.jsx";
 
+const BuildView = lazy(() => import("./BuildView.jsx"));
+
 const TABS = [
+  ["build", "Build", "gate"],
   ["overview", "Overview", "home"],
   ["splice", "Splice", "tool"],
   ["jobs", "Jobs", "job"],
@@ -56,7 +59,7 @@ function loadInitialTab() {
     const param = new URLSearchParams(window.location.search).get("tab");
     if (TABS.some(([k]) => k === param)) return param;
   } catch { /* ignore */ }
-  return "overview";
+  return staticRequested() ? "overview" : "build";
 }
 
 /**
@@ -83,6 +86,7 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
   const [selection, setSelection] = useState(null);
   const [tab, setTab] = useState(loadInitialTab);
   const [mode, setMode] = useState(loadMode);
+  const [buildSeed, setBuildSeed] = useState(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(Boolean(initialAiSeed));
   const [aiSeed, setAiSeed] = useState(initialAiSeed ?? null);
@@ -145,6 +149,7 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
       }
       if (isStaticSnapshot()) {
         setEngine("static");
+        setTab((now) => (now === "build" ? "overview" : now));
         log("ok", `Static showcase loaded · ${j.value?.jobs?.length ?? 0} client jobs · ${t.value?.length ?? 0} HS tools (browser Preflight active)`);
       } else {
         setEngine("connected");
@@ -281,7 +286,7 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
   };
 
   const visibleTabs = useMemo(
-    () => TABS.filter(([key]) => key !== "result" || engine !== "static" || runs.length > 0),
+    () => TABS.filter(([key]) => (key !== "result" || engine !== "static" || runs.length > 0) && (key !== "build" || engine !== "static")),
     [engine, runs.length],
   );
 
@@ -299,13 +304,13 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
           <span className="wb-brand-name">Hardware Splicer</span>
           <span className="wb-crumb">Workbench</span>
         </div>
-        <div className="wb-mode-seg" role="group" aria-label="View mode">
+        {tab !== "build" && <div className="wb-mode-seg" role="group" aria-label="View mode">
           {MODES.map(([key, label, hint]) => (
             <button key={key} type="button" aria-pressed={mode === key} title={hint} onClick={() => setMode(key)}>
               {label}
             </button>
           ))}
-        </div>
+        </div>}
         <button type="button" className="wb-jump" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K">
           <Icon name="search" size={14} />
           <span>Jump to a step, tool or outside tool</span>
@@ -373,6 +378,7 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
               ))}
             </div>
             <div className="wb-view" role="tabpanel">
+              {tab === "build" && <Suspense fallback={<p className="wb-note" style={{ padding: 20 }}>Loading…</p>}><BuildView engine={engine} seed={buildSeed} /></Suspense>}
               {tab === "overview" && (
                 <OverviewView
                   measures={measures}
@@ -386,7 +392,8 @@ export default function Bench({ onNavigate, onCreateProject, initialAiSeed, onCo
                   onAskAi={openAi}
                 />
               )}
-              {tab === "splice" && <SpliceView engine={engine} tools={tools} onExecute={(name, args) => runWithArgs(name, args, false)} onOpenRun={(id) => { setActiveRunId(id); setTab("result"); setPane("view"); }} onOpenTool={openTool} onAskAi={openAi} onCreateProject={onCreateProject} />}
+              {tab === "splice" && <SpliceView engine={engine} tools={tools} onExecute={(name, args) => runWithArgs(name, args, false)} onOpenRun={(id) => { setActiveRunId(id); setTab("result"); setPane("view"); }} onOpenTool={openTool} onAskAi={openAi} onCreateProject={onCreateProject}
+                onDesign={(seed) => { setBuildSeed({ ...seed, nonce: Date.now() }); setTab("build"); setPane("view"); }} />}
               {tab === "jobs" && (heldoutName
                 ? <HeldoutDeliveryView key={heldoutName} name={heldoutName} jobs={heldoutJobs} onSelectJob={(id)=>select({kind:"heldout",id})} onBack={jobName ? ()=>selectJob(jobName) : undefined} />
                 : <JobsView name={jobName} jobs={jobs} onSelectJob={selectJob} mode={mode} onAskAi={openAi} onJobChange={setActiveJob} />)}
