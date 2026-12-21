@@ -28,7 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import firmware_sim, plant_models, stated_figures, tank_checks
+from . import actuator_checks, firmware_sim, plant_models, stated_figures, tank_checks
 
 SCHEMA = "hardware_splicer.function_spec.v1"
 ON = 0.05
@@ -128,6 +128,9 @@ def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | N
         tank_spec = tank_checks.spec_from_facts(facts, constraints, request)
         if tank_spec is not None:
             return tank_spec
+        act_spec = actuator_checks.spec_from_facts(facts, constraints, request)
+        if act_spec is not None:
+            return act_spec
         return {"schema": SCHEMA, "class": None, "not_checked": not_checked + [
             {"kind": "fault", "quote": f["quote"], "why": "no temperature to run it against"} for f in faults],
             "declared_only": declared_only}
@@ -157,6 +160,8 @@ def brief_section(spec: dict[str, Any]) -> str:
     """What the designer must declare, and what HS will then run, in the job's brief."""
     if spec.get("class") == tank_checks.CLASS:
         return tank_checks.brief_section(spec)
+    if spec.get("class") == actuator_checks.CLASS:
+        return actuator_checks.brief_section(spec)
     if spec.get("class") != "heated_mass":
         return ""
     t, lim, flo = spec.get("target"), spec.get("limit"), spec.get("floor")
@@ -498,6 +503,8 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
                               "declared_only": spec.get("declared_only") or []}
     if spec.get("class") == tank_checks.CLASS:
         return tank_checks.check(spec, design_dir, mj, bom)
+    if spec.get("class") == actuator_checks.CLASS:
+        return actuator_checks.check(spec, design_dir, mj, bom)
     if spec.get("class") != "heated_mass":
         return [], {**report, "ran": False, "why": "HS has no plant for what this request asks the machine to do"}
     stated: list[str] = []
