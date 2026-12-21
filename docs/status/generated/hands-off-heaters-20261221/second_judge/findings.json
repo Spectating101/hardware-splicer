@@ -136,5 +136,49 @@
    "file": "neon_browser_judge_shrink_checklist.txt"
   },
   "reading": "On this design Neon found 0 of 2 confirmed defects in three attempts. The step works mechanically; with this judge on this design it would have changed nothing."
+ },
+ "neon_checklist_on_all_nine": {
+  "what": "Gemini Neon through the browser, whole files, the four-pass checklist question in neon_checklist/run_judge.py, on all nine passing designs of the first ten, 21 Dec 2026. Each blocking claim checked against the files by hand.",
+  "blocking_claims": [
+   {
+    "design": "essential-oil-still-mantle",
+    "claim": "the 150 mm wide heating pad overhangs the 75 mm deep cup",
+    "checked": "confirmed"
+   },
+   {
+    "design": "dough-proofer-tray",
+    "claim": "the float switch contradicts the firmware",
+    "checked": "false",
+    "evidence": "open when submerged, closed when low, wired 5 V to the pin with a pull-down: HIGH means low water, and the firmware reads HIGH as low water (dough_proofer.ino line 237). Neon's own four lines agree with each other. Only the code comment is muddled."
+   },
+   {
+    "design": "laminating-roller-bed",
+    "claim": "the parts do not fit the enclosure",
+    "checked": "unsupported",
+    "evidence": "it says so against 'unstated enclosure dimensions'"
+   }
+  ],
+  "designs_with_no_blocking_claim": [
+   "soap-base-melter",
+   "agar-media-warmer",
+   "epoxy-td-tray",
+   "tempeh-starter-box",
+   "rosin-press-platen",
+   "shrink-sleeve-tunnel"
+  ],
+  "against_defects_already_confirmed": {
+   "shrink-sleeve-tunnel": "0 of 2",
+   "essential-oil-still-mantle": "1 of 3 (the pad; not the fuse link or the probe's part number)",
+   "soap-base-melter": "0 of 1 (it added up the design's stated masses and did not work the plate's mass from its size)"
+  },
+  "totals": {
+   "designs": 9,
+   "blocking_claims": 3,
+   "confirmed": 1,
+   "false": 1,
+   "unsupported": 1,
+   "known_confirmed_defects_found": "1 of 6"
+  },
+  "reading": "As the loop's judge Neon is right about one blocking claim in three and finds one known defect in six. It is not a check to rely on. The step stays off unless asked for."
  }
 }

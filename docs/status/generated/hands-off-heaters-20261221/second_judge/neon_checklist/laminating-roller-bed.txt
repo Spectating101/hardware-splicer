@@ -1,0 +1,96 @@
+Blocking: 1
+
+1.
+1.
+
+design/machine.json:134 and design/assembly.md:6-10: enclosure 1456PH1WHBU has no stated dimensions in the files to verify fit for the 200x150 mm platen assembly, 120 mm fan, LRS-75-12, Uno, and SSR.
+
+Polish
+
+-
+
+design/machine.json:26: sustained_load_w is 135.0 W while the basis note cites ~95 W + 20 W = 115-135 W (within the 3450 W limit, so not blocking).
+
+-
+
+design/test_procedure.md:19: manual stopwatch verification is required for the 40-minute hold-then-off behavior because automated checks only test temperature.
+
+PASS 1
+
+-
+
+KSD301-130C-MR (design/assembly.md:10, 13): NC at rest (<130 C), open when actuated (>=130 C); wired in AC mains line (no pull-up/pull-down, no firmware pin); firmware has no action line -> CONTRADICTION (not a blocking logic fault on a pin, wired as hardware safety cutoff).
+
+-
+
+MB2011SS1W01-RO (design/assembly.md:21; platen_ctrl.ino:22, 232-246): open at rest, closed when pressed; wired NO to GND with INPUT_PULLUP on D4; LOW when pressed; calls resetCycle() at line 241 -> MATCH.
+
+-
+
+104NT-4-R025H42G (design/assembly.md:19-20; platen_ctrl.ino:20, 255-275): NTC resistance falls as temperature rises; 10k pull-up to 5V, NTC to GND; analog voltage drops with heat; gates heater OFF and latches FAULT_PROBE_LOW/HIGH at lines 260-273 -> MATCH.
+
+-
+
+DPST switch in DD11.0111.1111 (design/assembly.md:12-13): closed when ON, open when OFF; AC mains switch with no pull-up/pull-down or firmware pin; no firmware line -> MATCH.
+
+PASS 2
+
+-
+
+Heated mass heat capacity (design/machine.json:56): 0.81*896 + 124 = 850 J/K vs 850.0 J/K -> AGREES.
+
+-
+
+Steady-state heater loss at 110 C in 31 C ambient (design/machine.json:26, 56): 79*1.2 = 94.8 W vs ~95 W -> AGREES.
+
+-
+
+Peak load (design/machine.json:24-26): 400 + 65 = 465 W vs 465.0 W -> AGREES.
+
+-
+
+Sustained load (design/machine.json:26): 95 + 20 = 115 W vs 135.0 W (within 3450 W limit) -> AGREES.
+
+-
+
+Electronics thermal check (design/machine.json:30-32): 31 + 2.5*12 = 61 C vs 61 C (<85 C) -> AGREES.
+
+-
+
+SSR dissipation (design/machine.json:31): 1.8*0.85 = 1.53 W vs 1.5 W -> AGREES.
+
+-
+
+Hold duration (platen_ctrl.ino:32): 40601000 = 2400000 ms vs 40 min -> AGREES.
+
+PASS 3
+
+-
+
+KNH-200x150-230V-400W on A6061P-200-150-10 (design/assembly.md:7-8; design/machine.json:45, 50): 200x150 mm vs 200x150x10 mm -> FITS.
+
+-
+
+Qualtek 08149 guards on PFC1212DE-SALVAGED (design/assembly.md:9; design/machine.json:55, 60): 120 mm vs 120 mm -> FITS.
+
+-
+
+Platen and internal parts in 1456PH1WHBU (design/assembly.md:6-10; design/machine.json:134): 200x150 mm platen + 120 mm fan + LRS-75-12 + Uno + SSR vs unstated enclosure dimensions -> DOES NOT FIT.
+
+PASS 4
+
+-
+
+Hold at 110 C: platen_ctrl.ino:29 (TARGET_TEMP_C = 110.0f) and platen_ctrl.ino:294-322 (PI control loop).
+
+-
+
+Hold for 40 minutes then off: platen_ctrl.ino:32 (HOLD_DURATION_MS) and platen_ctrl.ino:286-291 (STATE_DONE, setHeaterHardware(false)).
+
+-
+
+Run a cooling fan: platen_ctrl.ino:223 and platen_ctrl.ino:344-352 (analogWrite(PIN_FAN_PWM, ...)).
+
+-
+
+Drive a display: platen_ctrl.ino:158-193 (updateLcd via Wire I2C).

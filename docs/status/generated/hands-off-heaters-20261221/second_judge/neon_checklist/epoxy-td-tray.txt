@@ -1,0 +1,103 @@
+Blocking: 0
+
+Polish:
+
+-
+
+design/machine.json:45: NTC voltage divider points in function.temp_probe.points are listed to three decimal places without stating the assumed 10k pull-up tolerance in the JSON field.
+
+-
+
+design/assembly.md:45: test_procedure.md:23 notes GFCI/20 A breaker in bench test while assembly.md:27-35 only specifies the 2.5 A fuse on the carrier board.
+
+PASS 1
+
+-
+
+B3F-4055 (#1 Start, D4): (a) rest open, actuated closed (assembly.md:38); (b) NO to D4/GND with INPUT_PULLUP (assembly.md:38, epoxy_tray.ino:267); (c) rest HIGH, actuated LOW; (d) polls LOW and toggles timerRunning (epoxy_tray.ino:223-227, 266) -> MATCH
+
+-
+
+B3F-4055 (#2 Adj/Reset, D5): (a) rest open, actuated closed (assembly.md:39); (b) NO to D5/GND with INPUT_PULLUP (assembly.md:39, epoxy_tray.ino:268); (c) rest HIGH, actuated LOW; (d) polls LOW for +5 min or 1 s fault reset (epoxy_tray.ino:223-227, 243, 271) -> MATCH
+
+-
+
+MR1-110-C5N-BBAA (mains rocker): (a) rest open, actuated closed (assembly.md:27-28); (b) SPST in 110 V AC line, no MCU pull-up/pull-down (assembly.md:27-28); (c) no MCU pin; (d) hardware disconnect only -> MATCH
+
+-
+
+KSD301-75C-MR-NC (75 C cutoff): (a) rest closed, open at 75 C (assembly.md:10, 29); (b) NC in 110 V AC series path, no MCU pull-up/pull-down (assembly.md:29); (c) no MCU pin; (d) hardware cutoff only -> MATCH
+
+-
+
+MF52A103F3950 (A1) (NTC, A0): (a) ~10 kOhm at 25 C, drops as temp rises (assembly.md:15, 37); (b) 10 kOhm pull-up to 5 V, 100 nF to GND (assembly.md:37); (c) ~2.50 V at 25 C, <0.15 V short, >4.60 V open; (d) faults outside PROBE_MIN_V..PROBE_MAX_V (epoxy_tray.ino:307) -> MATCH
+
+PASS 2
+
+-
+
+Enclosure temp (machine.json thermal): 35.0 + 1.5 * 12.0 = 53.0 C vs 53.0 C (< 85 C) -> AGREES
+
+-
+
+Heated mass heat capacity (machine.json heated_mass): 0.65 * 896 + ~418 = ~1000 J/K vs 1000.0 J/K -> AGREES
+
+-
+
+Heater current at 110 V (test_procedure.md:23): 150 / 110 = 1.36 A vs ~1.36 A -> AGREES
+
+-
+
+Steady-state duty at 57.5 C / 35 C (epoxy_tray.ino:19): 1.5 * (57.5 - 35.0) / 150 = 0.225 vs 0.22 -> AGREES
+
+-
+
+Power budget (machine.json power_budget): 150 W heater + ~3-5 W rail vs 153.0 W / 155.0 W -> AGREES
+
+-
+
+Default timer (epoxy_tray.ino:35): 15 * 60000 = 900000 ms vs 15UL * 60000UL -> AGREES
+
+PASS 3
+
+-
+
+KN-150X150-110V-150W (150 x 150 mm) on AL6061-200X200X6 (200 x 200 x 6 mm): 150x150 vs 200x200 -> FITS
+
+-
+
+93315K41 (180 x 180 x 6 mm) in 1456RL1BKBU (210 x 210 x 70 mm): 180x180 vs 210x210 -> FITS
+
+-
+
+AL6061-200X200X6 (200 x 200 x 6 mm) on 1456RL1BKBU (210 x 210 x 70 mm): 200x200 vs 210x210 -> FITS
+
+-
+
+ADA-1606 (70 x 90 mm) in 1456RL1BKBU (210 x 210 x 70 mm): 70x90 vs 210x210 -> FITS
+
+-
+
+KSD301-75C-MR-NC (M3 mount) on AL6061-200X200X6 (6 mm thick): M3 into 6 mm plate -> FITS
+
+PASS 4
+
+-
+
+Heat tray for degassing epoxy: epoxy_tray.ino:395-434 (setHeaterOutput(ssrState))
+
+-
+
+Keep mixture between 55 and 60 C (within 1 C target): epoxy_tray.ino:17-18, 365-392 (TARGET_TEMP_C 57.5, HARD_MAX_TEMP_C 58.4, PID)
+
+-
+
+Front panel display: epoxy_tray.ino:146-185 (tm1637Show / updateDisplay)
+
+-
+
+Count-down timer: epoxy_tray.ino:376-385 (timerRemainingMs decrement)
+
+-
+
+Prevent overheating when probe dies: epoxy_tray.ino:307-357 (latchFault 1/2/3/4)

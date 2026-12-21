@@ -1,0 +1,93 @@
+Blocking: 0
+
+Polish
+
+1.
+1.
+
+design/assembly.md:57 and design/firmware/platen_ctrl/platen_ctrl.ino:11 — PIN_TILT_SW uses INPUT_PULLUP while also driving an MMBT3904 Q1 collector inverter; redundant in hardware though logic levels align.
+
+2.
+2.
+
+design/assembly.md:57 — Salvaged phone-android-cracked display is over Bluetooth SPP (btSerial) rather than direct panel drive, so display loss is not detected by firmware.
+
+PASS 1
+
+-
+
+SW-520D (ADA-173-SW520D, D4): (a) closed upright, open >=45 deg; (b) NO between Node B and GND, 2.0k pull-up to +5V + Q1 inverter + INPUT_PULLUP; (c) HIGH upright, LOW tipped; (d) design/firmware/platen_ctrl/platen_ctrl.ino:217 (tippedNow = digitalRead(PIN_TILT_SW) == LOW) -> MATCH
+
+-
+
+B3F-4055 SW1 (D5): (a) open at rest, closed pressed; (b) NO to GND, INPUT_PULLUP; (c) HIGH at rest, LOW pressed; (d) design/firmware/platen_ctrl/platen_ctrl.ino:258 (timerBtn = digitalRead(PIN_BTN_TIMER) == LOW) -> MATCH
+
+-
+
+B3F-4055 SW2 (D6): (a) open at rest, closed pressed; (b) NO to GND, INPUT_PULLUP; (c) HIGH at rest, LOW pressed; (d) design/firmware/platen_ctrl/platen_ctrl.ino:241 (resetPressed = digitalRead(PIN_BTN_RESET) == LOW) -> MATCH
+
+PASS 2
+
+-
+
+Sustained power (design/machine.json:217): 300 W + 8 W = 308.0 W vs 308.0 W -> AGREES
+
+-
+
+Peak power (design/machine.json:218): 300 W + 18 W = 318.0 W vs 318.0 W -> AGREES
+
+-
+
+Heater current at 110 V (design/assembly.md:5): 300 / 110 = 2.73 A vs 2.73 A -> AGREES
+
+-
+
+Peak current at 110 V (design/assembly.md:8): 318 / 110 = 2.89 A vs 2.89 A -> AGREES
+
+-
+
+Electronics bay temp (design/assembly.md:16): 35.0 + 6.0 * 5.0 = 65.0 C vs 65.0 C -> AGREES
+
+-
+
+Heated mass heat capacity (design/machine.json:229): 540 * 0.896 + 36 = 519.8 J/K vs 520.0 J/K -> AGREES
+
+-
+
+Heater cold nominal resistance (design/test_procedure.md:19): 110^2 / 300 = 40.3 ohm vs 40.3 ohm -> AGREES
+
+PASS 3
+
+-
+
+CH-110V-300W-10X60 (10 mm x 60 mm) in AL6061 platen (10.0 mm H7 x 60 mm bore): 10 mm vs 10.0 mm -> FITS
+
+-
+
+8667K241-G10 (100 x 100 x 6 mm) under 8975K214-AL6061 (100 x 100 x 20 mm): 100x100 mm vs 100x100 mm -> FITS
+
+-
+
+ADA-571-PERF (50 x 70 mm) in AC-407 (203 x 152 x 76 mm): 50x70 mm vs 203x152x76 mm -> FITS
+
+PASS 4
+
+-
+
+Hold 92.0 C: design/firmware/platen_ctrl/platen_ctrl.ino:25 (SETPOINT_C = 92.0f) and lines 285-315
+
+-
+
+Heat puck bed: design/firmware/platen_ctrl/platen_ctrl.ino:10 (PIN_HEATER = 3) and lines 356-367
+
+-
+
+Status display: design/firmware/platen_ctrl/platen_ctrl.ino:386 (sendBoth(msg) JSON telemetry to btSerial)
+
+-
+
+Timer: design/firmware/platen_ctrl/platen_ctrl.ino:258-269 (D5 toggle) and lines 279-284 (TIMER_DONE)
+
+-
+
+Tip-over shutdown and fault log: design/firmware/platen_ctrl/platen_ctrl.ino:224 (tripFault(FAULT_TIP_OVER, tempC)) -> lines 177-181 (LOW heater + writeFaultLog)
