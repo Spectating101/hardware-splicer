@@ -17,6 +17,7 @@ export function OverviewView({
   onSelectJob,
   onSelectBoard,
   onAskAi,
+  onOpenTool,
 }) {
   const [briefText, setBriefText] = useState(STARTER_BRIEFS[0].brief);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
@@ -41,6 +42,14 @@ export function OverviewView({
     return () => ctl.abort();
   }, [featuredName, engine]);
   const drawing = featuredDetail?.kit?.find(f => f.path === "layout.svg" && f.type === "image/svg+xml");
+
+  const engineConnected = engine === "connected";
+  const openPromptToJob = () => {
+    const prompt = briefText.trim();
+    if (!engineConnected || !prompt) return;
+    if (onOpenTool) onOpenTool("hs_prompt_to_job", { prompt });
+    else onAskAi?.({ action: "scope_brief", question: prompt, tool: "hs_prompt_to_job" });
+  };
 
   const copyPrompt = () => {
     navigator.clipboard?.writeText(scoped.agentPrompt).then(() => {
@@ -145,6 +154,17 @@ export function OverviewView({
               >
                 <Icon name="spark" size={14} /> Open in AI Co-Engineer
               </button>
+              <button
+                type="button"
+                className="wb-btn"
+                disabled={!engineConnected || !briefText.trim()}
+                title={engineConnected
+                  ? "Open hs_prompt_to_job to scope and scaffold a job brief (never auto-runs simulation or implies physical approval)"
+                  : "Requires local hs-serve engine; disabled in static showcase mode"}
+                onClick={openPromptToJob}
+              >
+                Scope job brief (hs_prompt_to_job)
+              </button>
               <button type="button" className="wb-btn" onClick={copyPrompt}>
                 {copiedPrompt ? "Copied prompt" : "Copy agent prompt"}
               </button>
@@ -159,7 +179,8 @@ export function OverviewView({
             <ul className="wb-ai-checklist">
               {scoped.checks.slice(0, 6).map((c) => <li key={c}>{c}</li>)}
             </ul>
-            <p className="wb-note mono">First CLI check: {scoped.cliCommands[0]}</p>
+            <p className="wb-note mono">CLI front door: {scoped.hsRequestCommand}</p>
+            <p className="wb-note mono">Tool check: {scoped.cliCommands[1]}{scoped.cliCommands[2] ? ` · ${scoped.cliCommands[2]}` : ""}</p>
           </div>
         </div>
       </section>
