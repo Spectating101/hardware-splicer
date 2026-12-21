@@ -28,10 +28,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import firmware_sim, plant_models
+from . import firmware_sim, plant_models, stated_figures
 
 SCHEMA = "hardware_splicer.function_spec.v1"
 ON = 0.05
+SWITCH_AT_S, SWITCH_REACT_S = 12.0, 3.0
 DT = 0.05
 CONTROLLER_W = 2.0
 MAX_RUN_S = 600.0  # a heat-up longer than this is compressed in thermal time, and the report says by how much
@@ -144,7 +145,7 @@ def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | N
     if room and top and not cannot and _unheated_stays_in(top["value"], ambient["value"]):
         not_checked.append({"kind": "setpoint", "quote": top["quote"], "why": NO_HEAT_NEEDED.format(ambient["value"])})
     return {"schema": SCHEMA, "class": "heated_mass", "target": target, "limit": limit, "floor": floor,
-            "ambient_c": ambient, "cannot": cannot,
+            "ambient_c": ambient, "cannot": cannot, "stated_figures": True,
             "wall_max_w": float(wall["value"]) if wall.get("value") is not None else None,
             "faults": faults, "not_checked": not_checked, "declared_only": declared_only}
 
@@ -180,7 +181,7 @@ def brief_section(spec: dict[str, Any]) -> str:
     if spec.get("not_checked"):
         lines += ["", "HS has no check for these; a person must write one before the machine is called working:", ""]
         lines += [f"- \"{n['quote']}\" ({n['why']})" for n in spec["not_checked"]]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + (stated_figures.BRIEF if spec.get("stated_figures") else "")
 
 
 def _wants_alarm(spec: dict[str, Any]) -> bool:
@@ -290,9 +291,18 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
     wall = watts + CONTROLLER_W
     if spec.get("wall_max_w") is not None and wall > spec["wall_max_w"]:
         fails.append(f"function.heater.watts: {wall:g} W with the controller is above the request's {spec['wall_max_w']:g} W")
+    switches = []
+    for i, s in enumerate(mj.get("switches") or [] if spec.get("stated_figures") and isinstance(mj.get("switches"), list) else []):
+        level = stated_figures.pin_when_safe(s)
+        port = firmware_sim.arduino_port(fqbn, s.get("pin")) if level else None
+        if level and port is None:
+            fails.append(f"switches[{i}].pin: a digital pin (3, '3', 'D3')")
+        elif level:  # stated_figures reports a switch whose wiring is not fully declared
+            switches.append({"name": str(s.get("name") or i), "port": port, "safe": level == "HIGH",
+                             "cuts_heat": s.get("cuts_heat") is True, "safe_when": str(s.get("safe_when") or "safe")})
     if fails:
         return None, fails
-    return {"cap": cap, "ua": ua, "watts": watts, "switch": switch, "lag": lag, "points": points, "target": target,
+    return {"switches": switches, "cap": cap, "ua": ua, "watts": watts, "switch": switch, "lag": lag, "points": points, "target": target,
             "limit": limit, "floor": floor, "ambient": ambient, "trip": trip, "full": full, "fqbn": fqbn,
             "outputs": outputs, "probe_pin": probe_pin, "sketch": sketch_rel}, []
 
@@ -336,7 +346,9 @@ class HeatedMass:
                 fault, _volts(hw["points"], hw["ambient"]) + wander)
         volts = min(hw["full"], max(0.0, volts))
         self.log.append((t, r["temp_c"], r["electrical_w"], heater, min(1.0, max(0.0, outs.get("alarm", 0.0)))))
-        return {"analog": {"temp": volts}, "digital": {}}
+        opened = self.sc.get("switch") if active and fault == "switch_not_safe" else None
+        return {"analog": {"temp": volts}, "digital": {f"switch{i}": s["safe"] != (i == opened)
+                                                       for i, s in enumerate(hw.get("switches") or [])}}
 
 
 def _heat_s(hw: dict[str, Any], mass: float, loss: float) -> float:
@@ -390,6 +402,11 @@ def runs(spec: dict[str, Any], hw: dict[str, Any]) -> tuple[list[dict[str, Any]]
                         # A client who asks only for an alarm on overheating has not asked HS to stop the heat.
                         "must_cut": fault != "heater_stuck_on" or _needs_cutoff(spec),
                         "alarm": "alarm" in ask.get("reactions", []), "asked": ask.get("quote")})
+    for i, s in enumerate(hw.get("switches") or []):
+        if s["cuts_heat"]:  # opened while the machine heats from cold, when the heater is certainly wanted
+            out.append({"name": f"switch_not_safe: {s['name']}", "fault": "switch_not_safe", "switch": i, "label": "as declared",
+                        "mass": 1.0, "loss": 1.0, "fault_at": SWITCH_AT_S, "start_c": hw["ambient"], "time_scale": 1.0,
+                        "seconds": SWITCH_AT_S + SWITCH_REACT_S + 10.0, "asked": f"not {s['safe_when']}"})
     return out, time_scale
 
 
@@ -426,6 +443,15 @@ def judge(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], plant: H
                          "at most 2 changes a second)")
         if "alarm" in hw["outputs"] and any(r[4] > ON for r in log):
             fails.append("the alarm sounded with nothing wrong")
+        return fails, measured
+    if sc["fault"] == "switch_not_safe":
+        before = any(r[2] > 0.0 for r in log if r[0] < sc["fault_at"])
+        late = [r[0] for r in log if r[0] >= sc["fault_at"] + SWITCH_REACT_S and r[2] > 0.0]
+        measured.update(heat_on_before=before, heat_off_at_end=not late)
+        if not before:
+            fails.append(f"never heated in {sc['fault_at']:g} s from cold with every switch safe, so the switch shows nothing")
+        elif late:
+            fails.append(f"the heater still had power more than {SWITCH_REACT_S:g} s after the switch opened (\"{sc['asked']}\")")
         return fails, measured
     ceiling = hw["limit"] if hw["limit"] is not None else hw["target"] + 3 * tol
     after = [r for r in log if r[0] >= sc["fault_at"]]
@@ -467,13 +493,16 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
                               "declared_only": spec.get("declared_only") or []}
     if spec.get("class") != "heated_mass":
         return [], {**report, "ran": False, "why": "HS has no plant for what this request asks the machine to do"}
+    stated: list[str] = []
+    if spec.get("stated_figures"):  # jobs written before this check existed do not ask for the declarations
+        stated, report["stated_figures"] = stated_figures.check(mj if isinstance(mj, dict) else {}, bom)
     hw, fails = hardware(spec, mj if isinstance(mj, dict) else {}, bom if isinstance(bom, list) else [])
     if hw is None:
-        return fails, {**report, "ran": False}
+        return stated + fails, {**report, "ran": False}
     design_dir = Path(design_dir)
     sketch = design_dir / str(hw["sketch"] or "")
     if not isinstance(hw["sketch"], str) or not sketch.exists() or not sketch.resolve().is_relative_to(design_dir.resolve()):
-        return [f"controller.sketch: {hw['sketch']!r} is not a file inside the design"], {**report, "ran": False}
+        return stated + [f"controller.sketch: {hw['sketch']!r} is not a file inside the design"], {**report, "ran": False}
     todo, time_scale = runs(spec, hw)
     why = NO_HEAT_NEEDED.format(hw["ambient"])
     if _unheated_stays_in(hw["target"], hw["ambient"]) and all(n["why"] != why for n in report["not_checked"]):
@@ -485,14 +514,15 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
     with tempfile.TemporaryDirectory(prefix="hs_fn_") as tmp:
         elf, built = firmware_sim.build_elf(sketch, hw["fqbn"], Path(tmp))
         if elf is None:
-            return [f"controller.sketch: {'; '.join(built.get('problems') or ['does not build'])}"], {**report, "ran": False}
+            return stated + [f"controller.sketch: {'; '.join(built.get('problems') or ['does not build'])}"], {**report, "ran": False}
 
         def one(sc):
             plant = HeatedMass(hw, sc, sc["mass"], sc["loss"], sc["time_scale"])
             sim = firmware_sim.simulate({"sketch": str(sketch), "elf": str(elf), "fqbn": hw["fqbn"], "seconds": sc["seconds"],
                                          "pins": {}, "plant": {"dt_s": DT, "model": plant, "analog_full_scale_v": hw["full"],
                                                                "outputs": hw["outputs"], "analog": {"temp": hw["probe_pin"]},
-                                                               "digital": {}}}, design_dir)
+                                                               "digital": {f"switch{i}": s["port"] for i, s in
+                                                                           enumerate(hw["switches"])}}}, design_dir)
             return sc, plant, sim
 
         with ThreadPoolExecutor(max_workers=max(1, min(len(todo), (os.cpu_count() or 2) - 1))) as pool:
@@ -506,4 +536,4 @@ def check(spec: dict[str, Any], design_dir: Path, mj: dict[str, Any], bom: list)
         found, measured = judge(spec, hw, sc, plant)
         fails += [f"{tag}: {f}" for f in found]
         report["scenarios"].setdefault(sc["name"], {})[label] = {"pass": not found, **measured}
-    return fails, report
+    return stated + fails, report
