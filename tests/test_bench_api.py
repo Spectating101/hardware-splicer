@@ -271,6 +271,8 @@ def test_agent_scaffold_second_reader_parity_and_run_bundle_zip(tmp_path, monkey
     (job / "design" / "leak.txt").symlink_to(outside)
 
     monkeypatch.setattr(machine_agent_loop, "run_agent_loop", lambda *a, **kw: {"ok": True, "summary": "passed"})
+    from hardware_splicer import machine_loop
+    monkeypatch.setattr(machine_loop, "agy_designer", lambda **kw: (lambda *a, **k: ""))
     monkeypatch.setattr(buildability_gate, "audit_design", lambda p: {"ok": True, "problems": []})
     (job / "acceptance.py").write_text("print('{}')\n", encoding="utf-8")
 
@@ -282,7 +284,7 @@ def test_agent_scaffold_second_reader_parity_and_run_bundle_zip(tmp_path, monkey
         if st["state"] != "running":
             break
         time.sleep(0.02)
-    assert st["state"] == "done"
+    assert st["state"] == "done", st
 
     bundle = c.get(f"/v1/bench/agent/runs/{run_id}/bundle")
     assert bundle.status_code == 200
