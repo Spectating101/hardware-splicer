@@ -17,7 +17,7 @@ const errors=[];
 try {
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   page.on('pageerror',e=>errors.push(e.message));
-  const resp=await page.goto(siteUrl,{waitUntil:'domcontentloaded',timeout:30000});
+  const resp=await page.goto(new URL('/projects',siteUrl).toString(),{waitUntil:'domcontentloaded',timeout:30000});
   if(!resp.ok())throw Error('HS app not served');
   await page.getByTestId('nav-library').click();
   await page.getByTestId('nav-complete-assembly').click();

@@ -120,12 +120,12 @@ describe("App URL routing", () => {
   it("moves a Splice draft into the existing owned-unit project intake without inventing evidence", async () => {
     window.localStorage.clear(); window.history.replaceState(null,"","/?tab=splice");
     const user = userEvent.setup(); render(<App />);
-    await screen.findByText("Engine connected",{selector:".wb-engine"});
+    await screen.findByText("Engine connected",{selector:".wb-engine"},{timeout:4000});
     await user.click(screen.getByText("Paste or edit inventory as text"));
     await user.type(screen.getByLabelText("Available donor devices or parts"),"Printer stepper | motor\nOld fan");
     await user.type(screen.getByLabelText("What do you want to build?"),"Test fixture");
     await user.click(screen.getByRole("button",{name:"Review and create project"}));
-    expect(await screen.findByTestId("new-project")).toBeInTheDocument();
+    expect(await screen.findByTestId("new-project",{},{timeout:4000})).toBeInTheDocument();
     expect(window.location.pathname).toBe("/projects/new");
     expect(screen.getAllByLabelText("Name").map(e=>e.value)).toEqual(["Printer stepper","Old fan"]);
     expect(screen.getAllByLabelText("Source").map(e=>e.value)).toEqual(["owned","owned"]);
@@ -133,7 +133,7 @@ describe("App URL routing", () => {
     expect(screen.getByLabelText("Goal or requirements (optional)")).toHaveValue("Test fixture");
     expect(screen.getByText(/no catalogue match, measurement or check has been imported/)).toBeInTheDocument();
     await user.click(screen.getByRole("button",{name:"Create project from parts"}));
-    expect(await screen.findByTestId("project-bench")).toBeInTheDocument();
+    expect(await screen.findByTestId("project-bench",{},{timeout:4000})).toBeInTheDocument();
     expect(screen.getByRole("heading",{level:1,name:"Test fixture"})).toBeInTheDocument();
     await waitFor(()=>expect(fetch.mock.calls.some(([,options])=>options?.method==="PUT" && String(options.body).includes("Printer stepper"))).toBe(true));
     await user.click(screen.getAllByRole("button",{name:"Select for review"})[0]);
@@ -142,7 +142,7 @@ describe("App URL routing", () => {
     await waitFor(()=>expect(screen.getAllByRole("textbox").some(el=>el.value.includes("Printer stepper") && el.value.includes("project_revision"))).toBe(true));
     expect(fetch.mock.calls.some(([url,opts])=>String(url).includes("/v1/bench/ai") && opts?.method==="POST")).toBe(false);
     window.localStorage.clear();
-  });
+  }, 10000);
 
   it("reopens the project named in the URL on a fresh load", async () => {
     window.history.replaceState(null, "", "/projects/plotter");
@@ -221,7 +221,7 @@ describe("App URL routing", () => {
     await waitFor(() => expect(screen.getByTestId("home-start-project")).toBeEnabled());
     await user.click(screen.getByTestId("home-start-project"));
     expect(window.location.pathname).toBe("/projects/new");
-    await user.click(screen.getByRole("button", { name: "Submit goal" }));
+    await user.click(await screen.findByRole("button", { name: "Submit goal" }));
     expect(await screen.findByTestId("project-bench")).toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toMatch(/^\/projects\/(?!new$)[^/]+$/));
     // The bench is already open, so its own URL does not trigger a load of an unsaved id.

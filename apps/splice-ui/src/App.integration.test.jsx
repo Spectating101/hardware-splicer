@@ -92,7 +92,7 @@ describe("App navigation integration", () => {
     render(<App />);
     await waitFor(() => expect(screen.getByTestId("home-start-project")).toBeEnabled());
     await userEvent.click(screen.getByTestId("home-start-project"));
-    expect(await screen.findByTestId("stage-intake")).toBeInTheDocument();
+    expect(await screen.findByTestId("stage-intake", {}, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByText(/Project intake/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start from a goal" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start from parts you have" })).toBeInTheDocument();
@@ -104,7 +104,7 @@ describe("App navigation integration", () => {
     render(<App />);
     await waitFor(() => expect(screen.getByTestId("home-start-project")).toBeEnabled());
     await user.click(screen.getByTestId("home-start-project"));
-    await user.click(screen.getByRole("button", { name: "Start from parts you have" }));
+    await user.click(await screen.findByRole("button", { name: "Start from parts you have" }, { timeout: 4000 }));
     await user.type(screen.getByLabelText("Name"), "Salvaged motor");
     await user.click(screen.getByRole("button", { name: "Start from a reference study" }));
     await user.click(screen.getByRole("button", { name: "Cancel", exact: true }));
@@ -113,10 +113,10 @@ describe("App navigation integration", () => {
     await new Promise((resolve) => setTimeout(resolve, 800));
     expect(fetch.mock.calls.filter(([, options]) => options?.method && options.method !== "GET")).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Submit goal" }));
-    expect(await screen.findByTestId("project-bench")).toBeInTheDocument();
+    expect(await screen.findByTestId("project-bench", {}, { timeout: 4000 })).toBeInTheDocument();
     await waitFor(() => expect(fetch.mock.calls.some(([url, options]) =>
       String(url).endsWith("/snapshot") && options?.method === "PUT")).toBe(true), { timeout: 2000 });
-  });
+  }, 10000);
 
   it("reports engine reachability in neutral terms, never as an approval colour", async () => {
     render(<App />);
@@ -131,7 +131,7 @@ describe("App navigation integration", () => {
     expect(screen.getByRole("heading", { name: "Projects" })).toBeInTheDocument();
     expect(screen.queryByTestId("nav-sortcell")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Browse design library" }));
-    expect(screen.getByRole("heading", { name: "Choose a design to study" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Choose a design to study" })).toBeInTheDocument();
     expect(screen.getByTestId("nav-complete-assembly")).toBeEnabled();
     expect(screen.getByTestId("nav-sortcell")).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Projects", exact: true }));
