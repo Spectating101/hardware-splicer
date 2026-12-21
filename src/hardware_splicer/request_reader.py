@@ -75,6 +75,11 @@ _CURRENCY = {"nt$": "budget_ntd", "ntd": "budget_ntd", "twd": "budget_ntd", "nt"
              "us$": "budget_usd", "usd": "budget_usd", "$": "budget_usd"}
 
 
+# Gemini's web page typesets whatever stands between two dollar signs as a formula, which scrambled every reply that
+# quoted an "NT$" budget (22 Dec 2026). The model is shown this sign instead and HS turns it back before parsing.
+_DOLLAR = "\uff04"
+
+
 def _flat(text: str) -> str:
     return re.sub(r"[\W_]+", " ", text.lower()).strip()
 
@@ -239,11 +244,11 @@ def read(request: str, *, ask: Callable[[str], Any] | None = None, model: str = 
         ask = gemini_ask(model, account, thinking="medium", timeout_s=600)
     base = {"schema_version": SCHEMA, "claim_boundary": BOUNDARY}
     try:
-        reply = ask(PROMPT.format(request=request.strip()))
+        reply = ask(PROMPT.format(request=request.strip()).replace("$", _DOLLAR))
     except Exception as exc:  # no reading is a reported state, never an empty one that looks like "no facts"
         return {**base, "ran": False, "why": f"no model answered ({type(exc).__name__}: {str(exc)[:200]})", "facts": []}
     content = reply.get("text") or reply.get("content") or "" if isinstance(reply, dict) else str(reply or "")
-    data = _loads(str(content))
+    data = _loads(str(content).replace(_DOLLAR, "$"))
     if data is None or not isinstance(data.get("facts"), list):
         return {**base, "ran": False, "why": "the model's reply was not the JSON asked for", "facts": []}
     kept, dropped = verify(request, data["facts"])
