@@ -414,6 +414,7 @@ def test_a_clock_start_must_be_a_time_the_ds3231_can_hold():
         assert "rtc" in out["problems"][0]
 
 
+@pytest.mark.skipif(not firmware_sim.harness_path() or not firmware_sim.firmware_compile.cli_path(), reason="needs simavr and arduino-cli")
 def test_an_arduino_pin_number_is_answered_with_its_chip_port():
     from hardware_splicer import firmware_sim
 

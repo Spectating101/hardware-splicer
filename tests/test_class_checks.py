@@ -130,3 +130,19 @@ def test_a_battery_is_cut_and_reconnected_at_the_voltages_asked_for(cut, back, s
             on = False if v <= cut else True if v >= back else on
         found += ec.judge(spec, hw, sc, plant)[0]
     assert (found == []) if says is None else any(says in f for f in found), found
+
+
+def test_a_stroke_that_is_checked_is_not_also_listed_as_unchecked():
+    said = "It slides along a rail and needs 600 mm of travel."
+    spec = fc.spec_from_facts([{"kind": "setpoint", "quote": said, "value": 600, "unit": "mm", "role": "target"},
+                               {"kind": "setpoint", "quote": "within 20 seconds", "value": 20, "unit": "s", "role": "max"}], {},
+                              request=f"A curtain opener with limit switches. {said} It must be done within 20 seconds.")
+    assert spec["travel_mm"]["value"] == 600 and [n["quote"] for n in spec["not_checked"]] == ["within 20 seconds"]
+
+
+@pytest.mark.parametrize("request_, name", [
+    ("A curtain opener with limit switches at both ends.", "geared_actuator"), ("Motorise my window blind motor with end switches.", "geared_actuator"),
+    ("Two float switches in my water tanks, keep them filled.", "liquid_tank"), ("A desk lamp with a dimmer.", None),
+    ("Sort beans by colour with a camera.", None), ("A bird feeder that opens at dawn.", None)])
+def test_machines_are_recognised_in_the_words_people_use(request_, name):
+    assert fc.spec_from_facts([], {}, request=request_)["class"] == name

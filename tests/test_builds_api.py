@@ -52,6 +52,8 @@ def test_a_finished_build_gives_a_person_everything_they_need_to_make_it(client,
     assert made["parts"]["reused"] >= 1 and made["parts"]["total_ntd"] > 0
     assert any(r["reused"] and r["donor"] == "printer-3d-broken" for r in made["parts"]["rows"])
     assert all(r["link"] is None or r["link"].startswith("http") for r in made["parts"]["rows"])
+    assert {r["donor"]: r["yours"] for r in made["parts"]["rows"] if r["reused"]} == {"printer-3d-broken": True, "server-rack-fans": False}
+    assert made["parts"]["to_find"] == 1  # nobody said they own server fans
     assert made["assembly"] and made["test_first"] and "Nothing here was built" in made["claim_boundary"]
     assert {"path": STEP, "kind": "model"}.items() <= next(f for f in made["files"] if f["path"] == STEP).items()
     assert made["tested"] == [{"name": "heat up", "runs": 2, "passed": 1}]
@@ -180,3 +182,25 @@ def test_a_used_up_account_hands_the_build_to_the_next_one():
         return lambda ws, prompt: {"ok": False, "error": "read outside the folder refused", "said": ""}
 
     assert "refused" in builds.across_accounts(["m:skip", "m:b"], broken, moved.append)(Path("."), "x")["error"] and moved == ["m:b"]
+
+
+def test_a_boards_part_shapes_are_fetched_once_from_kicads_library_only(tmp_path, monkeypatch):
+    import io as _io
+
+    from hardware_splicer import part_shapes
+
+    monkeypatch.setenv("HARDWARE_SPLICER_KICAD_3DMODELS", str(tmp_path))
+    asked = []
+
+    def answer(url, timeout):
+        asked.append(url)
+        return _io.BytesIO(b"<html>" if "Odd" in url else b"ISO-10303-21;")
+
+    monkeypatch.setattr(part_shapes.urllib.request, "urlopen", answer)
+    board = "".join(f'(model "{m}"' for m in ("${KICAD9_3DMODEL_DIR}/R.3dshapes/R_0603.wrl", "${KICAD9_3DMODEL_DIR}/R.3dshapes/Odd.step",
+                                              "${KICAD9_3DMODEL_DIR}/../../etc/x.step", "/home/me/secret.step"))
+    first = part_shapes.for_board(board)
+    assert (first["wanted"], first["have"], first["variables"]) == (2, 1, ["KICAD9_3DMODEL_DIR"])
+    assert all(u.startswith("https://gitlab.com/kicad/libraries/") for u in asked) and len(asked) == 2
+    part_shapes.for_board(board)
+    assert len(asked) == 3  # the one it has is not asked for again

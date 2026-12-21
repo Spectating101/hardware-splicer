@@ -8,8 +8,9 @@ const DONE = { id: "aaaaaaaaaaaa", title: "Frame dryer", state: "done", stage: "
   request: { goal: "Dry my frames at 40 C", have: [{ name: "broken printer", condition: "" }], budget_ntd: null },
   tests: { class: "heated_mass", not_checked: [{ quote: "every night", why: "not simulated" }], cannot: [] }, result: { ok: true } };
 const MADE = { files: [{ path: "design/box.step", bytes: 2048, kind: "model", shows: true, edits: true }, { path: "design/fw/a.ino", bytes: 90, kind: "firmware" }],
-  parts: { rows: [{ name: "Frame", qty: 1, unit_ntd: 0, reused: true, donor: "printer-3d-broken", donor_name: "Broken 3D printer" },
-    { name: "Relay", qty: 2, unit_ntd: null, reused: false, maker: "Songle", part_number: "SLA-05", link: "https://shop.example/relay" }], total_ntd: 0, unpriced: 1, reused: 1 },
+  parts: { rows: [{ name: "Frame", qty: 1, unit_ntd: 0, reused: true, donor: "printer-3d-broken", donor_name: "Broken 3D printer", yours: true },
+    { name: "Float switch", qty: 1, unit_ntd: 0, reused: true, donor: "dehumidifier-used", donor_name: "Household dehumidifier", yours: false },
+    { name: "Relay", qty: 2, unit_ntd: null, reused: false, maker: "Songle", part_number: "SLA-05", link: "https://shop.example/relay" }], total_ntd: 0, unpriced: 1, reused: 2, to_find: 1 },
   assembly: "# Steps\n\n1. Fit the frame", test_first: "Check the supply", decisions: null, tested: [{ name: "cold start", runs: 3, passed: 3 }],
   failures: [], not_tested: DONE.tests.not_checked, gate_problems: [], claim_boundary: "Nothing here was built." };
 
@@ -68,7 +69,9 @@ describe("Build page", () => {
     const user = userEvent.setup();
     render(<BuildView engine="connected" />);
     await user.click(await screen.findByRole("button", { name: /Frame dryer/ }));
-    expect(await screen.findByText("Reused from: Broken 3D printer")).toBeInTheDocument();
+    expect(await screen.findByText("Reused from yours: Broken 3D printer")).toBeInTheDocument();
+    expect(screen.getByText("You would need to find one: Household dehumidifier")).toBeInTheDocument();
+    expect(screen.getByText(/1 reused part comes out of things you did not say you have/)).toBeInTheDocument();
     expect(screen.getByText(/not counting 1 part without a price/)).toBeInTheDocument();
     expect(screen.getByText(/1 thing you asked for was not tested/)).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Put it together" }));

@@ -25,11 +25,11 @@ STALL_S = 2.0  # how long a motor may push against a stop before the firmware ha
 LO, HI = 0.6, 1.6
 SPEED_SWEEP = (("as declared", 1.0), ("0.6x speed", LO), ("1.6x speed", HI))
 
-_ACTUATOR_WORDS = re.compile(r"\b(linear\s+actuator|actuator|shuttle|carriage|gantry|slide|pusher|door\s+opener|gate\s+opener|lift|winch|hoist|lead\s*screw|gearmotor)\b", re.I)
-_MOTION_WORDS = re.compile(r"\b(end[- ]?stop|limit\s+switch|home\s+switch|travel|stroke|extend|retract|jam\w*|stall\w*|shoot[- ]?through|h[- ]?bridge|reverse)\b", re.I)
+_ACTUATOR_WORDS = re.compile(r"\b(linear\s+actuator|actuator|shuttle|carriage|gantry|slide|pusher|(?:door|gate|curtain|blind|window|shutter|drawer|vent|lid|roof)\s+(?:opener|motor|drive)|opener|lift|winch|hoist|lead\s*screw|gear\s*motor)s?\b", re.I)
+_MOTION_WORDS = re.compile(r"\b(end[- ]?stop|(?:limit|home|end)\s+switch(?:es)?|travels?|stroke|extend|retract|jam\w*|stall\w*|shoot[- ]?through|h[- ]?bridge|reverse)\b", re.I)
 _TRIGGERS = (
     ("jam", r"jam\w*|stall\w*|block\w*|obstruct\w*|stuck|over[- ]?current"),
-    ("endstop", r"end[- ]?stop|limit\s+switch|over[- ]?travel|crash\w*"),
+    ("endstop", r"end[- ]?stop|(?:limit|end)\s+switch|over[- ]?travel|crash\w*"),
 )
 _RUNS = {t: {"stop", "reverse", "alarm"} for t in ("jam", "endstop")}
 _TRAVEL_WORDS = r"travel|stroke|slide|shuttle|actuator|rail|extends?|opens?"
@@ -87,7 +87,11 @@ def spec_from_facts(
         elif kind == "setpoint":
             not_checked.append({"kind": kind, "quote": quote, "why": "HS geared_actuator checks limit-switched travel and faults only"})
 
-    travel = _travel_from_request(request) or {"value": None, "source": "yours to choose; the request gives no stroke"}
+    asked_travel = _travel_from_request(request)
+    if asked_travel:  # the stroke is held to the request in ``hardware``, so it is not an unchecked figure
+        not_checked = [n for n in not_checked if not (n["kind"] == "setpoint" and _travel_from_request(n["quote"]) is not None
+                                                      and _travel_from_request(n["quote"])["value"] == asked_travel["value"])]
+    travel = asked_travel or {"value": None, "source": "yours to choose; the request gives no stroke"}
     faults, left = class_checks.split_faults(faults, _RUNS)
     not_checked += left
     return {

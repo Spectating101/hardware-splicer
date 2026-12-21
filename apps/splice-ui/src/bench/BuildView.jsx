@@ -173,13 +173,13 @@ function Parts({ parts }) {
   if (!parts.rows.length) return <p className="bd-quiet">The design has no parts list yet.</p>;
   return (
     <>
-      <p>{count(parts.rows.length, "part")}, {parts.reused ? `${parts.reused} reused, ` : ""}NT${parts.total_ntd.toLocaleString()} in all{parts.unpriced ? `, not counting ${count(parts.unpriced, "part")} without a price` : ""}.</p>
+      <p>{count(parts.rows.length, "part")}, {parts.reused ? `${parts.reused} reused, ` : ""}NT${parts.total_ntd.toLocaleString()} in all{parts.unpriced ? `, not counting ${count(parts.unpriced, "part")} without a price` : ""}.{parts.to_find ? ` ${count(parts.to_find, "reused part")} ${parts.to_find === 1 ? "comes" : "come"} out of things you did not say you have.` : ""}</p>
       <div className="wb-table-scroll"><table className="wb-table bd-parts">
         <thead><tr><th scope="col">Part</th><th scope="col" className="num">Qty</th><th scope="col" className="num">NT$ each</th></tr></thead>
         <tbody>{parts.rows.map((r, i) => (
           <tr key={i}>
             <th scope="row">{r.name}
-              <small>{r.reused ? `Reused from: ${r.donor_name || r.donor || "a donor HS does not name"}` : [r.maker, r.part_number].filter(Boolean).join(" ")}
+              <small>{r.reused ? `${r.yours ? "Reused from yours" : "You would need to find one"}: ${r.donor_name || r.donor || "a donor HS does not name"}` : [r.maker, r.part_number].filter(Boolean).join(" ")}
                 {r.link && <> <a href={r.link} target="_blank" rel="noreferrer noopener">Shop page</a></>}</small></th>
             <td className="num">{r.qty}</td><td className="num">{r.unit_ntd == null ? "unknown" : r.unit_ntd.toLocaleString()}</td>
           </tr>))}</tbody></table></div>

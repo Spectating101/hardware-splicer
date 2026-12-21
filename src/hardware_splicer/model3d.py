@@ -220,6 +220,7 @@ def generate_glb(
     timeout_s: float = DEFAULT_TIMEOUT_S,
     max_bytes: int = DEFAULT_MAX_BYTES,
     flags: tuple[str, ...] | None = None,
+    variables: Mapping[str, str] | None = None,
 ) -> bytes:
     """Export a GLB from PCB text via ``kicad-cli pcb export glb``.
 
@@ -250,6 +251,7 @@ def generate_glb(
                 "--output",
                 str(glb_path),
                 *(flags or DEFAULT_GLB_FLAGS),
+                *(word for k, v in (variables or {}).items() for word in ("-D", f"{k}={v}")),
                 "board.kicad_pcb",
             ],
             timeout_s=timeout_s,

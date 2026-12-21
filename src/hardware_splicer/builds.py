@@ -324,7 +324,7 @@ def files(job: Path) -> list[dict[str, Any]]:
     return out[:600]
 
 
-def _parts(machine: dict[str, Any]) -> dict[str, Any]:
+def _parts(machine: dict[str, Any], owned: set[str]) -> dict[str, Any]:
     from .junk_catalogue import catalogue
 
     donors = {d["id"]: str(d.get("name") or "").split(" (")[0] for d in catalogue().get("devices") or []}
@@ -342,10 +342,11 @@ def _parts(machine: dict[str, Any]) -> dict[str, Any]:
         rows.append({"name": str(line.get("item") or line.get("description") or line.get("part") or line.get("part_number") or "part"),
                      "maker": line.get("maker"), "part_number": line.get("part_number"), "qty": qty, "unit_ntd": price,
                      "reused": reused, "donor": line.get("donor"), "donor_name": donors.get(line.get("donor")),
+                     "yours": reused and line.get("donor") in owned,
                      "link": source if source.startswith(("https://", "http://")) else None,
                      "why_new": None if reused else line.get("why_not_salvaged")})
     return {"rows": rows, "total_ntd": round(bought), "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
-            "reused": sum(1 for r in rows if r["reused"])}
+            "reused": sum(1 for r in rows if r["reused"]), "to_find": sum(1 for r in rows if r["reused"] and not r["yours"])}
 
 
 def _scenarios(report: dict[str, Any]) -> list[dict[str, Any]]:
@@ -365,7 +366,11 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     machine = machine if isinstance(machine, dict) else {}
     last = (state.get("result") or {}).get("result") or {}
     tests = state.get("tests") or {}
-    return {"id": state["id"], "files": files(job), "parts": _parts(machine),
+    from .prompt_to_job import _named_donors
+
+    request = state.get("request") or {}
+    owned = {m["id"] for h in request.get("have") or [] if (m := match_donor(h["name"]))} | set(_named_donors(request.get("goal") or ""))
+    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned),
             "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"),
             "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
@@ -436,10 +441,13 @@ def model_glb(job: Path, rel: str) -> Path:
     if source.suffix.lower() not in MODEL_SUFFIXES:
         raise BuildError("That file is not a 3D model.")
     if source.suffix.lower() == ".kicad_pcb":
-        from . import model3d
+        from . import model3d, part_shapes
 
-        return _cached(job, source, ".glb", lambda out: out.write_bytes(
-            model3d.generate_glb(source.read_text(encoding="utf-8"))) and None)
+        text = source.read_text(encoding="utf-8")
+        shapes = part_shapes.for_board(text)
+        # the count is in the name, so a board drawn while some shapes could not be had is drawn again once they can
+        return _cached(job, source, f".{shapes['have']}of{shapes['wanted']}.glb", lambda out: out.write_bytes(model3d.generate_glb(
+            text, timeout_s=180, max_bytes=MAX_MODEL_BYTES, variables={v: shapes["dir"] for v in shapes["variables"]})) and None)
 
     def convert(out: Path) -> None:
         from .engineering_toolbelt import _native_function
