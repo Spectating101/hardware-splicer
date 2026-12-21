@@ -29,6 +29,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -133,8 +134,13 @@ def run_suite(job: Path, design: Path, only: list[str] | None = None, timeout_s:
     env.pop("HS_ONLY_SCENARIOS", None)
     if only:
         env["HS_ONLY_SCENARIOS"] = json.dumps(only)
+    # The suite is the heavy part of a run (it compiles and simulates the firmware many times). A command named here
+    # runs it somewhere else: it is given the job and design folders and must print what acceptance.py prints and exit
+    # with its code. The suite's own code decides the verdict either way; see scripts/colab_suite.py.
+    elsewhere = shlex.split(os.environ.get("HARDWARE_SPLICER_SUITE_COMMAND") or "")
+    argv = elsewhere + [str(job), str(design)] if elsewhere else [sys.executable, str(job / "acceptance.py"), str(design)]
     try:
-        proc = subprocess.run([sys.executable, str(job / "acceptance.py"), str(design)], capture_output=True,
+        proc = subprocess.run(argv, capture_output=True,
                               text=True, timeout=timeout_s, env=env, cwd=REPO, stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
         return {"ok": False, "failures": [f"the acceptance suite did not finish in {timeout_s} s"]}

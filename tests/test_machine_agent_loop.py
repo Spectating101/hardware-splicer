@@ -236,3 +236,35 @@ def test_turns_lost_to_a_designer_error_are_given_back_up_to_three(tmp_path):
 
     res = al.run_agent_loop(_job(tmp_path), designer, turns=4)
     assert len(turns) == 7 and res["stopped"] == ""              # 4 turns and the 3 given back, not one for each error
+
+
+def test_the_suite_can_be_run_by_another_command_and_its_verdict_is_taken_as_is(tmp_path, monkeypatch):
+    """The suite is the heavy part of a run. A command can run it on another machine (scripts/colab_suite.py); what it
+    prints is the suite's own verdict, and the scenario filter still reaches it."""
+    job = _job(tmp_path)
+    design = tmp_path / "design"
+    design.mkdir()
+    (design / "value.txt").write_text("41")
+    relay = tmp_path / "relay.py"
+    relay.write_text("import os, subprocess, sys\n"
+                     "open(sys.argv[1], 'a').write(os.environ.get('HS_ONLY_SCENARIOS', 'all') + '\\n')\n"
+                     "p = subprocess.run([sys.executable, sys.argv[2] + '/acceptance.py', sys.argv[3]])\n"
+                     "raise SystemExit(p.returncode)\n")
+    seen = tmp_path / "seen.txt"
+    monkeypatch.setenv("HARDWARE_SPLICER_SUITE_COMMAND", f"{sys.executable} {relay} {seen}")
+    assert al.run_suite(job, design)["failures"][0] == "slot 1 wrong: expected 42, measured 41"
+    (design / "value.txt").write_text("42")
+    assert al.run_suite(job, design, only=["a"])["ok"] is True
+    assert seen.read_text().split("\n")[:2] == ["all", '["a"]']
+    monkeypatch.setenv("HARDWARE_SPLICER_SUITE_COMMAND", f"{sys.executable} -c pass")
+    assert al.run_suite(job, design)["ok"] is False                     # a runner that prints nothing is never a pass
+
+
+def test_the_colab_runner_hashes_the_source_it_sends_and_refuses_an_unknown_command():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("colab_suite", Path(__file__).parents[1] / "scripts/colab_suite.py")
+    cs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cs)
+    assert cs.source_hash() == cs.source_hash() and len(cs.source_hash()) == 16
+    assert cs.main(["nonsense"]) == 2
