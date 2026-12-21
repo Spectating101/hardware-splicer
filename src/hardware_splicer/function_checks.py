@@ -419,7 +419,12 @@ def judge(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], plant: H
     peak_after = max(r[1] for r in after)
     measured["peak_after_fault_c"] = round(peak_after, 1)
     if not sc.get("must_cut", True):
-        measured["note"] = "the request asks for no cut-off here, so the peak and the heat are reported and not judged"
+        # Not judged, because the client asked for an alarm only. But the run is short: say where full heat ends up,
+        # so a person reading the report sees what "alarm only" means on this machine.
+        settles = hw["ambient"] + hw["watts"] / (hw["ua"] * sc.get("loss", 1.0))
+        measured["full_heat_settles_near_c"] = round(settles)
+        measured["note"] = ("the request asks for no cut-off here, so the peak and the heat are reported and not judged; "
+                            f"with the heater stuck on, this mass settles near {settles:.0f} C")
     elif peak_after > ceiling:
         fails.append(f"reached {peak_after:.1f} C after the fault, above {ceiling:g} C"
                      + (f" (\"{spec['limit']['quote']}\")" if spec.get("limit") else " (HS's figure: three tolerances above the hold)"))

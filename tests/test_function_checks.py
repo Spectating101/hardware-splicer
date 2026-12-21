@@ -104,6 +104,7 @@ def test_an_alarm_only_overheating_ask_is_run_and_judged_on_the_alarm_alone():
     sc = {**stuck[0], "seconds": 45.0}
     fails, measured = fc.judge(spec, hw, sc, _plant(hot, hw))
     assert fails == [] and "not judged" in measured["note"]
+    assert measured["full_heat_settles_near_c"] == round(hw["ambient"] + hw["watts"] / hw["ua"])  # what alarm-only means here
     silent = [(t, c, p, h, 0.0) for t, c, p, h, _a in hot]
     assert fc.judge(spec, hw, sc, _plant(silent, hw))[0] == ['no alarm in the last 5 s ("If it gets too hot, sound the buzzer alarm only")']
 

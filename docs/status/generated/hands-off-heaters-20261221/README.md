@@ -39,6 +39,21 @@ heater where the client asked about overheating), and the parts list, power, cir
 - A second account that needed verifying burned ten turns and read as a failed design. That run is not counted; the
   loop now ends at once and says the designer did not run.
 
+## A second judge, and what it showed
+
+Gemini Neon was asked to find what the checks miss in two passing designs (shrink-sleeve tunnel, essential-oil still
+mantle). The round was mostly spoiled by me: I cut the sketches and parts lists short to fit the prompt, and its main
+findings (no mains fuse, no hardware cut-off, firmware incomplete) are false against the full files, which have all
+three. So this is not an independent confirmation of the passes.
+
+What it did lead to:
+- **Alarm-only overheating.** The still mantle's client asked for "the buzzer alarm only" on overheating, so HS does
+  not require a cut-off and does not judge the stuck-heater run. Its report showed a 112 C peak after a short run.
+  Worked out from the declared figures, a stuck heater settles near 694 C on that mantle. HS's report now says that
+  figure. The designer had added a 142 C thermal fuse of its own accord; HS neither asked for it nor checked it.
+- **Fan drive.** The shrink tunnel drives a 4-pin server blower from an Arduino pin at its default 980 Hz; such fans
+  expect 25 kHz. HS has no check for this. Unverified beyond the part's type.
+
 ## Cost
 
 22 to 40 minutes a job (one took 102 while other work shared the machine). The ten together used about a quarter of
