@@ -1,0 +1,46 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": null,
+  "floor": {
+    "value": 31.0,
+    "quote": "Must not drop under 31C during incubation."
+  },
+  "ambient_c": {
+    "value": 30.0,
+    "source": "request"
+  },
+  "wall_max_w": 3520.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "fault",
+      "quote": "If the lid is left open, flash a red status light.",
+      "why": "HS has no scenario for this cause"
+    },
+    {
+      "kind": "schedule",
+      "quote": "on at 6 am every day",
+      "why": "a time of day in the request that the reader did not report; not simulated"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "Add a circulation fan"
+    },
+    {
+      "kind": "actuator",
+      "quote": "a digital display"
+    },
+    {
+      "kind": "sensor",
+      "quote": "If the lid is left open"
+    },
+    {
+      "kind": "actuator",
+      "quote": "flash a red status light"
+    }
+  ]
+}

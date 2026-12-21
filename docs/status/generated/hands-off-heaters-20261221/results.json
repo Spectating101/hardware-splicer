@@ -1,0 +1,372 @@
+{
+ "designer": "gemini-4-hydrogen-high through agy, account a",
+ "jobs": {
+  "soap-base-melter": {
+   "ok": true,
+   "stage": null,
+   "wall_seconds": 2319,
+   "designer_turns": 10,
+   "designer_turns_lost_to_tool_errors": 3,
+   "function_runs": 19,
+   "not_checked": [],
+   "named_only": [
+    "a small melter for melt-and-pour glycerin blocks",
+    "put a small stirrer",
+    "an OLED readout on it"
+   ],
+   "parts_ntd": 2922,
+   "room_c": {
+    "value": 28.0,
+    "source": "request"
+   },
+   "failures": [],
+   "retested_after_room_fix": {
+    "room_before": {
+     "value": 28.0,
+     "source": "request"
+    },
+    "room_now": {
+     "value": 28.0,
+     "source": "request",
+     "quote": "Room is usually 28C."
+    },
+    "ok": true,
+    "runs": 19,
+    "failures": []
+   }
+  },
+  "agar-media-warmer": {
+   "ok": true,
+   "stage": null,
+   "wall_seconds": 2352,
+   "designer_turns": 10,
+   "designer_turns_lost_to_tool_errors": 6,
+   "function_runs": 19,
+   "not_checked": [],
+   "named_only": [
+    "we want a benchtop warmer to keep prepoured agar plates from gelling before pouring",
+    "a tiny fan"
+   ],
+   "parts_ntd": 5405,
+   "room_c": {
+    "value": 34.0,
+    "source": "request"
+   },
+   "failures": [],
+   "retested_after_room_fix": {
+    "room_before": {
+     "value": 34.0,
+     "source": "request"
+    },
+    "room_now": {
+     "value": 25.0,
+     "source": "HS default; the request gives no room temperature"
+    },
+    "ok": true,
+    "runs": 19,
+    "failures": []
+   }
+  },
+  "tempeh-starter-box": {
+   "ok": true,
+   "stage": null,
+   "wall_seconds": 2378,
+   "designer_turns": 10,
+   "designer_turns_lost_to_tool_errors": 0,
+   "function_runs": 16,
+   "not_checked": [
+    "If the lid is left open, flash a red status light.",
+    "on at 6 am every day"
+   ],
+   "named_only": [
+    "Add a circulation fan",
+    "a digital display",
+    "If the lid is left open",
+    "flash a red status light"
+   ],
+   "parts_ntd": 2269,
+   "room_c": {
+    "value": 30.0,
+    "source": "request"
+   },
+   "failures": [],
+   "retested_after_room_fix": {
+    "room_before": {
+     "value": 30.0,
+     "source": "request"
+    },
+    "room_now": {
+     "value": 30.0,
+     "source": "request",
+     "quote": "Room sits around 30C."
+    },
+    "ok": true,
+    "runs": 16,
+    "failures": []
+   }
+  },
+  "epoxy-td-tray": {
+   "ok": true,
+   "stage": null,
+   "wall_seconds": 1875,
+   "designer_turns": 8,
+   "designer_turns_lost_to_tool_errors": 0,
+   "function_runs": 16,
+   "not_checked": [
+    "within 1 degree if you can manage"
+   ],
+   "named_only": [
+    "heat tray for degassing epoxy before casting",
+    "Keep the mixture between 55 and 60 C",
+    "Include a front panel display",
+    "a count-down timer"
+   ],
+   "parts_ntd": 3484,
+   "room_c": {
+    "value": 35.0,
+    "source": "request"
+   },
+   "failures": [],
+   "retested_after_room_fix": {
+    "room_before": {
+     "value": 35.0,
+     "source": "request"
+    },
+    "room_now": {
+     "value": 25.0,
+     "source": "HS default; the request gives no room temperature"
+    },
+    "ok": true,
+    "runs": 16,
+    "failures": []
+   }
+  },
+  "essential-oil-still-mantle": {
+   "ok": true,
+   "stage": null,
+   "wall_seconds": 1809,
+   "designer_turns": 7,
+   "designer_turns_lost_to_tool_errors": 0,
+   "function_runs": 19,
+   "not_checked": [],
+   "named_only": [
+    "compact heating mantle for small lemongrass hydrosol runs",
+    "If it gets too hot",
+    "sound the buzzer alarm",
+    "Needs a magnetic stirrer",
+    "a simple dial display"
+   ],
+   "parts_ntd": 5197,
+   "room_c": {
+    "value": 27.0,
+    "source": "request"
+   },
+   "failures": [],
+   "retested_after_room_fix": {
+    "room_before": {
+     "value": 27.0,
+     "source": "request"
+    },
+    "room_now": {
+     "value": 27.0,
+     "source": "request",
+     "quote": "Ambient room is 27C"
+    },
+    "ok": true,
+    "runs": 19,
+    "failures": []
+   }
+  },
+  "shrink-sleeve-tunnel": {
+   "ok": true,
+   "stage": null,
+   "wall_seconds": 1536,
+   "designer_turns": 9,
+   "designer_turns_lost_to_tool_errors": 0,
+   "function_runs": 16,
+   "not_checked": [
+    "If the door is ajar, pause and log an event to the SD card."
+   ],
+   "named_only": [
+    "mini benchtop heat hood for beverage caps",
+    "Include a blower fan",
+    "If the door is ajar"
+   ],
+   "parts_ntd": 6972,
+   "room_c": {
+    "value": 35.0,
+    "source": "request"
+   },
+   "failures": [],
+   "retested_after_room_fix": {
+    "room_before": {
+     "value": 35.0,
+     "source": "request"
+    },
+    "room_now": {
+     "value": 25.0,
+     "source": "HS default; the request gives no room temperature"
+    },
+    "ok": true,
+    "runs": 16,
+    "failures": []
+   }
+  },
+  "laminating-roller-bed": {
+   "ok": true,
+   "stage": null,
+   "wall_seconds": 1305,
+   "designer_turns": 6,
+   "designer_turns_lost_to_tool_errors": 0,
+   "function_runs": 16,
+   "not_checked": [
+    "Hold for 40 minutes then off"
+   ],
+   "named_only": [
+    "warm platen for ID pouch test runs",
+    "Needs a cooling fan",
+    "Needs a cooling fan and a display."
+   ],
+   "parts_ntd": 5866,
+   "room_c": {
+    "value": 31.0,
+    "source": "request"
+   },
+   "failures": [],
+   "retested_after_room_fix": {
+    "room_before": {
+     "value": 31.0,
+     "source": "request"
+    },
+    "room_now": {
+     "value": 31.0,
+     "source": "request",
+     "quote": "Room is 31C."
+    },
+    "ok": true,
+    "runs": 16,
+    "failures": []
+   }
+  },
+  "rosin-press-platen": {
+   "ok": true,
+   "stage": null,
+   "wall_seconds": 2171,
+   "designer_turns": 10,
+   "designer_turns_lost_to_tool_errors": 0,
+   "function_runs": 16,
+   "not_checked": [
+    "If tipped over, shut everything down and write a fault log entry."
+   ],
+   "named_only": [
+    "small heated puck bed for botanical extraction",
+    "Put a status display and a timer on it.",
+    "Put a status display and a timer on it.",
+    "If tipped over"
+   ],
+   "parts_ntd": 4738,
+   "room_c": {
+    "value": 35.0,
+    "source": "request"
+   },
+   "failures": [],
+   "retested_after_room_fix": {
+    "room_before": {
+     "value": 35.0,
+     "source": "request"
+    },
+    "room_now": {
+     "value": 25.0,
+     "source": "HS default; the request gives no room temperature"
+    },
+    "ok": true,
+    "runs": 16,
+    "failures": []
+   }
+  },
+  "battery-pack-warming-sleeve": {
+   "ok": false,
+   "stage": "request_cannot_be_met",
+   "failures": [
+    "the request asks to hold 25 C (\"Hold at 25C\") in a room it gives as 26 C (\"Room is 26C.\"); a heater cannot do that. Ask the client which figure is meant, or whether the machine must also cool"
+   ],
+   "designer_turns": 0,
+   "note": "after the fix; the first attempt is in first_attempt"
+  },
+  "dough-proofer-tray": {
+   "ok": true,
+   "stage": null,
+   "wall_seconds": 6128,
+   "designer_turns": 7,
+   "designer_turns_lost_to_tool_errors": 0,
+   "function_runs": 16,
+   "not_checked": [
+    "Warm up for 25 minutes then cut to idle.",
+    "Low water in the jacket should ring the alarm bell."
+   ],
+   "named_only": [
+    "counter warmer tray for sourdough levain jars",
+    "Include a stirrer paddle inside the water jacket",
+    "a display",
+    "Low water in the jacket",
+    "ring the alarm bell"
+   ],
+   "parts_ntd": 6440,
+   "room_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+   },
+   "failures": []
+  }
+ },
+ "first_attempt": {
+  "dough-proofer-tray": {
+   "ok": false,
+   "stage": null,
+   "wall_seconds": 638,
+   "designer_turns": 8,
+   "designer_turns_lost_to_tool_errors": 0,
+   "function_runs": null,
+   "not_checked": [
+    "Warm up for 25 minutes then cut to idle.",
+    "Low water in the jacket should ring the alarm bell."
+   ],
+   "named_only": [
+    "counter warmer tray for sourdough levain jars",
+    "Include a stirrer paddle inside the water jacket",
+    "a display",
+    "Low water in the jacket",
+    "ring the alarm bell"
+   ],
+   "parts_ntd": 7830,
+   "room_c": null,
+   "failures": [
+    "function.working_temp_c: 29 C is not above the room's 35 C; this plant only heats",
+    "the acceptance suite exited with code 1"
+   ]
+  },
+  "battery-pack-warming-sleeve": {
+   "ok": false,
+   "stage": null,
+   "wall_seconds": 1097,
+   "designer_turns": 10,
+   "designer_turns_lost_to_tool_errors": 0,
+   "function_runs": null,
+   "not_checked": [
+    "if it runs away past limit, only log the spike"
+   ],
+   "named_only": [
+    "battery pack warmer for cold-storage drones",
+    "Add a small fan",
+    "a LED readout",
+    "If the probe fails"
+   ],
+   "parts_ntd": 1512,
+   "room_c": null,
+   "failures": [
+    "function.working_temp_c: 25 C is not above the room's 26 C; this plant only heats",
+    "the acceptance suite exited with code 1"
+   ]
+  }
+ }
+}

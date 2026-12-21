@@ -413,3 +413,14 @@ def test_a_hold_at_or_below_the_stated_room_stops_before_any_design_and_names_bo
     floor = fc.spec_from_facts([{"kind": "setpoint", "quote": "not under 27 C", "value": 27, "unit": "C", "role": "min"},
                                 {"kind": "ambient", "quote": "room is 29 C", "value": 29, "unit": "C"}], {})
     assert floor["cannot"] == []
+
+
+def test_the_recorded_hands_off_runs_are_eight_first_time_one_after_a_fix_and_one_question():
+    rec = json.loads((RECORD / "hands-off-heaters-20261221/results.json").read_text(encoding="utf-8"))
+    jobs, first = rec["jobs"], rec["first_attempt"]
+    assert len(jobs) == 10 and sum(j["ok"] for j in jobs.values()) == 9
+    assert [k for k, v in first.items() if not v["ok"]] == ["dough-proofer-tray", "battery-pack-warming-sleeve"]
+    assert jobs["battery-pack-warming-sleeve"]["stage"] == "request_cannot_be_met"
+    assert all(j["function_runs"] in (16, 19) for j in jobs.values() if j["ok"])
+    retested = [j["retested_after_room_fix"] for j in jobs.values() if "retested_after_room_fix" in j]
+    assert len(retested) == 8 and all(r["ok"] for r in retested)

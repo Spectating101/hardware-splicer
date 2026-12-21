@@ -1,0 +1,322 @@
+{
+  "project": "battery-pack-warming-sleeve",
+  "version": "1.0",
+  "power_budget": {
+    "rail_v": 24.0,
+    "usable_energy_wh": 58.32,
+    "raw_energy_wh": 64.8,
+    "boost_efficiency": 0.90,
+    "sustained_load_w": 24.0,
+    "peak_load_w": 24.8,
+    "battery_config": "4S3P (14.4V nominal, 4.5Ah worst-case from 3x salvaged laptop-battery-pack at >=4 cells, >=1.5Ah/cell, 90% DoD)",
+    "runtime_h": 2.19
+  },
+  "thermal": {
+    "ambient_c": 26.0,
+    "sustained_power_w": 24.0,
+    "effective_r_th_ja_k_per_w": 1.8,
+    "predicted_c": 69.2,
+    "max_temp_c": 85.0,
+    "pack_target_c": 25.0,
+    "pack_hard_max_c": 40.0,
+    "hw_overtemp_trip_c": 38.0
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 1000.0,
+      "loss_w_per_k": 0.35,
+      "basis": "1.0 kg cold-storage drone LiPo/Li-ion pack (~950 J/K at ~0.95 J/(g*K)) plus ~50 g silicone/aluminum heat spreader (~50 J/K) = 1000 J/K; closed-cell neoprene + silicone sleeve R_th ~ 2.86 K/W gives 0.35 W/K heat loss"
+    },
+    "heater": {
+      "watts": 21.6,
+      "switch": "mosfet",
+      "part_number": "KNP03SJ0100A10"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 3.854],
+        [15.0, 3.065],
+        [25.0, 2.500],
+        [35.0, 1.971],
+        [40.0, 1.732],
+        [60.0, 0.996]
+      ],
+      "lag_s": 7.0
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "design/firmware/warmer_firmware/warmer_firmware.ino",
+    "pins": {
+      "heater": "3",
+      "temp_probe": "A0",
+      "fan": "4",
+      "hw_trip_n": "5",
+      "reset_btn": "6",
+      "tm_clk": "7",
+      "tm_dio": "8"
+    }
+  },
+  "bom": [
+    {
+      "item": "Salvaged 18650 Battery Pack Lot (for 4S3P 14.4V 4.5Ah+ backup pack)",
+      "maker": "Salvaged OEM Laptop Pack",
+      "part_number": "LAPTOP-18650-PACK",
+      "qty": 3,
+      "origin": "salvaged",
+      "donor": "laptop-battery-pack",
+      "provides": "battery_cells",
+      "requires": {
+        "v_nom": 3.6,
+        "cell_count": 4,
+        "capacity_ah": 1.5
+      },
+      "unit_price_ntd": 128,
+      "source": "donor:laptop-battery-pack",
+      "mass_g": 270,
+      "notes": "Each dead laptop pack yields 4-9 cylindrical 18650 cells (3.6-3.7V, 1.5-2.6Ah). 3 packs yield >=12 screened cells for 4S3P (64.8Wh worst-case raw, 58.32Wh at 90% DoD)."
+    },
+    {
+      "item": "Arduino Uno Rev3 Microcontroller Board (ATmega328P, 5V)",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 27.60,
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25.0,
+      "notes": "ATmega328P 5V MCU, 10-bit 0-5V ADC on A0, hardware UART on D0/D1."
+    },
+    {
+      "item": "40V 40A P-Channel Power MOSFET TO-252 (Ideal-Diode Shop Supply ORing)",
+      "maker": "Alpha & Omega Semiconductor",
+      "part_number": "AOD4185",
+      "lcsc": "C400894",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.4754,
+      "source": "https://www.lcsc.com/product-detail/C400894.html",
+      "mass_g": 0.35,
+      "notes": "15 mOhm Rds(on), 40V Vds. Reverse-blocking ORing switch on 24V shop DC input."
+    },
+    {
+      "item": "470uF 35V Aluminum Electrolytic Bulk Capacitor (10x16mm)",
+      "maker": "Aishi",
+      "part_number": "ERS1VM471G16OT",
+      "lcsc": "C106703",
+      "qty": 4,
+      "origin": "new",
+      "unit_usd": 0.0714,
+      "source": "https://www.lcsc.com/product-detail/C106703.html",
+      "mass_g": 2.2,
+      "notes": "C_BATT (1x), C_BOOST (1x), and C_RAIL (2x parallel = 940uF) bulk filtering."
+    },
+    {
+      "item": "6x6mm Through-Hole Tactile Fault Reset Pushbutton",
+      "maker": "Korean Hroparts Elec",
+      "part_number": "K2-1102DP-C4SW-04",
+      "lcsc": "C110153",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.0592,
+      "source": "https://www.lcsc.com/product-detail/C110153.html",
+      "mass_g": 0.3,
+      "notes": "SW_RST operator fault reset switch connected to Arduino Uno D6 and GND."
+    },
+    {
+      "item": "10 ohm 3W Wirewound Heater Resistor (array 3P8S = 26.67 ohm, 72W rated)",
+      "maker": "Yageo / KNP",
+      "part_number": "KNP03SJ0100A10",
+      "lcsc": "C74771",
+      "qty": 24,
+      "origin": "new",
+      "unit_usd": 0.0597,
+      "source": "https://www.lcsc.com/product-detail/C74771.html",
+      "mass_g": 2.0,
+      "notes": "3 parallel strings of 8 series resistors = 26.67 ohm total, 21.6W at 24.0V (0.90W/resistor = 30% of 3W rating)."
+    },
+    {
+      "item": "60V 46A N-Channel Power MOSFET TO-252 (Heater & Boost switches)",
+      "maker": "Alpha & Omega Semiconductor",
+      "part_number": "AOD2610E",
+      "lcsc": "C282428",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.4574,
+      "source": "https://www.lcsc.com/product-detail/C282428.html",
+      "mass_g": 0.35,
+      "notes": "9.5 mOhm Rds(on), 60V Vds. Q1 switches 24V heater; Q2 switches 14.4V->24V boost converter."
+    },
+    {
+      "item": "Dual 4A Low-Side MOSFET Gate Driver SOIC-8",
+      "maker": "Texas Instruments",
+      "part_number": "UCC27324DR",
+      "lcsc": "C46427",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.3221,
+      "source": "https://www.lcsc.com/product-detail/C46427.html",
+      "mass_g": 0.1,
+      "notes": "5V logic-level gate drive for heater MOSFET Q1; channel B available for boost driver."
+    },
+    {
+      "item": "Current-Mode PWM Boost Controller SOIC-8",
+      "maker": "onsemi",
+      "part_number": "UC3843BD1R2G",
+      "lcsc": "C16414",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.3828,
+      "source": "https://www.lcsc.com/product-detail/C16414.html",
+      "mass_g": 0.1,
+      "notes": "100 kHz closed-loop boost regulation from 12-16.8V battery pack to 24.05V rail."
+    },
+    {
+      "item": "33uH 3A/5.5A Shielded Power Inductor",
+      "maker": "ShunXiangNuo",
+      "part_number": "SMDRI127-330MT",
+      "lcsc": "C9400",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.2358,
+      "source": "https://www.lcsc.com/product-detail/C9400.html",
+      "mass_g": 4.0,
+      "notes": "65 mOhm DCR, 5.5A saturation current for 14.4V->24V 24W boost stage."
+    },
+    {
+      "item": "40V 5A SMA Schottky Barrier Diode (Boost rectifier & ORing)",
+      "maker": "MDD",
+      "part_number": "SS54",
+      "lcsc": "C22452",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.0446,
+      "source": "https://www.lcsc.com/product-detail/C22452.html",
+      "mass_g": 0.1,
+      "notes": "D1 boost freewheel rectifier; D2 battery-to-24V-rail ORing diode."
+    },
+    {
+      "item": "5V 3A Buck Regulator IC TO-263-5",
+      "maker": "Texas Instruments",
+      "part_number": "LM2596SX-5.0/NOPB",
+      "lcsc": "C10002",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 1.1245,
+      "source": "https://www.lcsc.com/product-detail/C10002.html",
+      "mass_g": 1.5,
+      "notes": "Steps 24V main rail down to 5.0V for Arduino Uno 5V pin, UCC27324, TM1637 display, and LM393."
+    },
+    {
+      "item": "Dual Differential Comparator SOIC-8 (Hardware Overtemp Cutoff Latch)",
+      "maker": "Texas Instruments",
+      "part_number": "LM393DR",
+      "lcsc": "C67470",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.0638,
+      "source": "https://www.lcsc.com/product-detail/C67470.html",
+      "mass_g": 0.1,
+      "notes": "Independent hardware comparator latching at 38.0 C; pulls UCC27324 gate low and signals Arduino Uno D5 (HW_TRIP_N)."
+    },
+    {
+      "item": "10kohm Beta=3950 +/-1% Leaded NTC Thermistor Probe (Control + Safety)",
+      "maker": "Shibaura / MF52",
+      "part_number": "MF52A103F3950 (A1)",
+      "lcsc": "C13879",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.0502,
+      "source": "https://www.lcsc.com/product-detail/C13879.html",
+      "mass_g": 0.5,
+      "notes": "TH1 wired to Arduino Uno A0 for 25.0 C control & probe fault checks; TH2 wired to LM393 for independent 38.0 C hardware cutoff."
+    },
+    {
+      "item": "4-Digit 0.36in Common-Cathode Red 7-Segment LED Readout",
+      "maker": "Fujian / FJ",
+      "part_number": "FJ3461AH",
+      "lcsc": "C10708",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.6688,
+      "source": "https://www.lcsc.com/product-detail/C10708.html",
+      "mass_g": 5.0,
+      "why_not_salvaged": "Catalogued display donors (phone-android-cracked, laptop) supply smartphone/eDP panels requiring high-pinout MIPI/eDP controllers and Android OS; a new 4-digit 7-segment LED directly meets the 'LED readout' requirement for US$0.67 with rugged cold-storage visibility.",
+      "notes": "Displays live pack temperature (XX.XC) and fault codes (E-Pr, E-dP, H-ot, HI)."
+    },
+    {
+      "item": "TM1637 7-Segment LED Matrix Driver DIP-20",
+      "maker": "Titan Micro Electronics",
+      "part_number": "TM1637-DIP20",
+      "lcsc": "C22767313",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.459,
+      "source": "https://www.lcsc.com/product-detail/C22767313.html",
+      "mass_g": 1.5,
+      "notes": "Drives FJ3461AH over 2-wire CLK/DIO from Arduino Uno D7/D8."
+    },
+    {
+      "item": "24V 0.1A 60x60x25mm Small DC Cooling/Circulation Fan (21.5 CFM)",
+      "maker": "SF",
+      "part_number": "SF6025SM24",
+      "lcsc": "C729762",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.8311,
+      "source": "https://www.lcsc.com/product-detail/C729762.html",
+      "mass_g": 45.0,
+      "why_not_salvaged": "Catalogued fan donor (server-rack-fans) supplies 12V 1.0-4.0A (12-48W) high-RPM blowers that exceed the 24W total power budget, halve battery runtime, and require a 12V buck converter; SF6025SM24 runs directly on 24V at 2.4W (0.1A) for US$0.83.",
+      "notes": "Circulates warm air across the sleeve and cools electronics."
+    },
+    {
+      "item": "60V 3A SOT-23 N-Channel Logic MOSFET (Fan Switch)",
+      "maker": "Changjiang Electronics",
+      "part_number": "CJ2310",
+      "lcsc": "C75882",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.0407,
+      "source": "https://www.lcsc.com/product-detail/C75882.html",
+      "mass_g": 0.02,
+      "notes": "Driven by Arduino Uno D4 (5.0V) to switch the 24V 0.1A SF6025SM24 fan."
+    },
+    {
+      "item": "2-Pin 7.62mm 24A 250V Shop 24V DC Input Terminal Block",
+      "maker": "Kefa",
+      "part_number": "KF25C-7.62-2P",
+      "lcsc": "C707361",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.1223,
+      "source": "https://www.lcsc.com/product-detail/C707361.html",
+      "mass_g": 5.0,
+      "notes": "Connects external 24V DC shop supply (no wall breaker)."
+    },
+    {
+      "item": "10kohm 1% 0805 Thick-Film Resistor (NTC dividers, pull-ups, LM393 ref/latch)",
+      "maker": "UNI-ROYAL",
+      "part_number": "0805W8F1002T5E",
+      "lcsc": "C17414",
+      "qty": 10,
+      "origin": "new",
+      "unit_usd": 0.0034,
+      "source": "https://www.lcsc.com/product-detail/C17414.html",
+      "mass_g": 0.01,
+      "notes": "R1-R10 for NTC bridge dividers, HW_TRIP_N/reset pull-ups, and LM393 threshold/hysteresis network."
+    },
+    {
+      "item": "100ohm 1% 0805 Thick-Film Resistor (MOSFET Gate Resistors)",
+      "maker": "UNI-ROYAL",
+      "part_number": "0805W8F1000T5E",
+      "lcsc": "C17408",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.0042,
+      "source": "https://www.lcsc.com/product-detail/C17408.html",
+      "mass_g": 0.01,
+      "notes": "RG1/RG2 gate damping resistors for Q1 (heater) and Q2 (boost)."
+    }
+  ]
+}

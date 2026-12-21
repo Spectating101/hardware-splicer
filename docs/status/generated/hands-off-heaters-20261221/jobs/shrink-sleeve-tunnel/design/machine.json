@@ -1,0 +1,388 @@
+{
+  "project": "shrink-sleeve-tunnel",
+  "title": "Taichung Bottling Line Mini Benchtop Beverage Cap Shrink Hood",
+  "summary": "220V AC (16A breaker) benchtop shrink-sleeve heat hood holding 185 F (85.0 C) with salvaged 12V PWM server blower, cycle timer, fail-safe door-ajar pause with microSD event logging, and hardware 135 C manual-reset thermal cutout.",
+  "power_budget": {
+    "mains_v": 220.0,
+    "mains_hz": 60,
+    "breaker_a": 16.0,
+    "heater_w": 600.0,
+    "dc_psu_max_input_w": 60.0,
+    "sustained_load_w": 660.0,
+    "peak_load_w": 675.0,
+    "notes": "600 W 220V AC heater (2.73 A) + Mean Well RS-75-12 PSU input (~60 W at max 4.3 A 12V load, 85% eff) = 660 W sustained, well within 3520 W (220 V x 16 A) breaker limit."
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 8.5,
+    "effective_r_th_ja_k_per_w": 3.2,
+    "predicted_electronics_c": 62.2,
+    "notes": "Electronics bay internal dissipation: Omron G3NA SSR (~3.0 W at 2.73 A) + RS-75-12 PSU losses (~4.0 W) + Arduino/LCD/SD/5V buck (~1.5 W) = 8.5 W inside ventilated aluminum/steel control compartment."
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 250.0,
+      "loss_w_per_k": 3.5,
+      "basis": "180 g 6061 aluminum internal air diffuser/hood liner (180 g * 0.896 J/gK = 161.3 J/K) plus 60 g stainless cap-neck guide ring and 4 L recirculating air/cap thermal coupling (~88.7 J/K) = 250.0 J/K. Double-wall insulated hood chamber (160x160x180 mm, wall conduction ~1.1 W/K) plus controlled recirculation/exhaust vent (~2.4 W/K) = 3.5 W/K."
+    },
+    "heater": {
+      "watts": 600.0,
+      "switch": "ssr",
+      "part_number": "HFT-220-600"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 0.307],
+        [25.0, 0.902],
+        [50.0, 1.901],
+        [85.0, 3.347],
+        [100.0, 3.796],
+        [125.0, 4.299]
+      ],
+      "lag_s": 2.0,
+      "circuit": "5.0 V -> 10k B3950 NTC (MF52A103F3950) -> A0 -> 2.2k 1% pull-down -> GND (+ 100 nF filter cap)"
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/shrink_tunnel/shrink_tunnel.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "door_ajar": "D4",
+      "fan_pwm": "D5",
+      "fan_tach": "D2",
+      "sd_cs": "D10",
+      "btn_start": "D6",
+      "btn_time": "A5",
+      "buzzer_led": "D7",
+      "lcd_rs": "D8",
+      "lcd_en": "D9",
+      "lcd_d4": "A1",
+      "lcd_d5": "A2",
+      "lcd_d6": "A3",
+      "lcd_d7": "A4"
+    },
+    "eeprom_map": {
+      "0x00_0x01": "uint16 magic 0x5354",
+      "0x02_0x05": "float setpoint_f (default 185.0 F = 85.0 C)",
+      "0x06_0x07": "uint16 cycle_duration_s (default 10 s)",
+      "0x08": "uint8 xor checksum"
+    }
+  },
+  "bom": [
+    {
+      "item": "Salvaged 12V 4-pin PWM server blower fan (120 mm)",
+      "maker": "Delta Electronics",
+      "part_number": "PFC1212DE-F00",
+      "qty": 1,
+      "unit_usd": 4.69,
+      "unit_price_ntd": 150,
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 4.0,
+        "airflow_cfm": 60
+      },
+      "source": "donor:server-rack-fans",
+      "mass_g": 340
+    },
+    {
+      "item": "120mm wire fan finger guard",
+      "maker": "Qualtek",
+      "part_number": "08125",
+      "qty": 2,
+      "unit_usd": 1.65,
+      "unit_price_ntd": 53,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/qualtek/08125/322274",
+      "mass_g": 45
+    },
+    {
+      "item": "220V AC 600W finned tubular air heater element",
+      "maker": "Tempco",
+      "part_number": "HFT-220-600",
+      "qty": 1,
+      "unit_usd": 24.00,
+      "unit_price_ntd": 768,
+      "origin": "new",
+      "source": "https://www.tempco.com/Products/Electric-Heaters/Tubular-Heaters/Finned-Tubular-Heaters.htm",
+      "why_not_salvaged": "Catalogued donor hair-dryer-used is rated for 110 V AC only (v_nom=[110,110]); Taichung bottling line mains is 220 V AC, which would quadruple heater dissipation (3200-6400 W), overload the 16 A breaker, and violate voltage insulation ratings.",
+      "mass_g": 280
+    },
+    {
+      "item": "Manual-reset 135 C NC bimetal thermal cutoff switch (250V AC 15A)",
+      "maker": "Cantherm",
+      "part_number": "R2213505",
+      "qty": 1,
+      "unit_usd": 4.20,
+      "unit_price_ntd": 134,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/cantherm/R2213505/1924886",
+      "why_not_salvaged": "Catalogued donor hair-dryer-used thermal_cutoff is rated for 110 V AC only (v_nom=[110,110]) and auto-resets on some units; a 250 V AC manual-reset 135 C cutout is required on 220 V mains so a runaway latches until operator reset.",
+      "mass_g": 20
+    },
+    {
+      "item": "Zero-cross AC solid state relay (20A, 24-240V AC, 5-24V DC input)",
+      "maker": "Omron",
+      "part_number": "G3NA-220B-UTU-DC5-24",
+      "qty": 1,
+      "unit_usd": 22.50,
+      "unit_price_ntd": 720,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-automation-and-safety/G3NA-220B-UTU-DC5-24/415393",
+      "mass_g": 95
+    },
+    {
+      "item": "SSR aluminum heatsink",
+      "maker": "Omron",
+      "part_number": "Y92B-N50",
+      "qty": 1,
+      "unit_usd": 6.80,
+      "unit_price_ntd": 218,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-automation-and-safety/Y92B-N50/415416",
+      "mass_g": 110
+    },
+    {
+      "item": "12V DC 6A (72W) enclosed industrial AC-DC power supply",
+      "maker": "Mean Well",
+      "part_number": "RS-75-12",
+      "qty": 1,
+      "unit_usd": 18.50,
+      "unit_price_ntd": 592,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/mean-well-usa-inc/RS-75-12/7706154",
+      "why_not_salvaged": "Catalogued donor server-psu-12v outputs 50-62 A (600-750 W) through proprietary hot-swap edge fingers with high short-circuit arc hazard and oversized 1U brick footprint; a compact 72 W Mean Well RS-75-12 safely matches the 4.3 A max 12 V load.",
+      "mass_g": 450
+    },
+    {
+      "item": "5V 1A step-down buck voltage regulator (12V to 5V)",
+      "maker": "Pololu",
+      "part_number": "2850",
+      "qty": 1,
+      "unit_usd": 5.95,
+      "unit_price_ntd": 190,
+      "origin": "new",
+      "source": "https://www.pololu.com/product/2850",
+      "why_not_salvaged": "Catalogued donor phone-android-cracked provides an external USB charger with cracked-glass and swollen Li-ion battery hazards rather than an internal 12 V-to-5 V regulated industrial logic rail.",
+      "mass_g": 4
+    },
+    {
+      "item": "Arduino Uno Rev3 microcontroller board",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_usd": 23.00,
+      "unit_price_ntd": 736,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25
+    },
+    {
+      "item": "16x2 character LCD module (HD44780 parallel, backlit)",
+      "maker": "Newhaven Display",
+      "part_number": "NHD-0216K1Z-NSW-BBW-L",
+      "qty": 1,
+      "unit_usd": 10.50,
+      "unit_price_ntd": 336,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/newhaven-display-intl/NHD-0216K1Z-NSW-BBW-L/1701164",
+      "why_not_salvaged": "Catalogued donor phone-android-cracked has a cracked/touch-dead screen and cannot provide a durable panel-mount industrial 185 F readout without a separate custom driver.",
+      "mass_g": 35
+    },
+    {
+      "item": "10k ohm trimmer potentiometer (LCD contrast)",
+      "maker": "Bourns",
+      "part_number": "3386P-1-103LF",
+      "qty": 1,
+      "unit_usd": 1.15,
+      "unit_price_ntd": 37,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/bourns-inc/3386P-1-103LF/1088332",
+      "mass_g": 2
+    },
+    {
+      "item": "MicroSD SPI breakout board (5V level-shifted)",
+      "maker": "SparkFun",
+      "part_number": "DEV-13743",
+      "qty": 1,
+      "unit_usd": 5.50,
+      "unit_price_ntd": 176,
+      "origin": "new",
+      "source": "https://www.sparkfun.com/products/13743",
+      "mass_g": 5
+    },
+    {
+      "item": "8GB industrial microSD card",
+      "maker": "SanDisk",
+      "part_number": "SDSDQAF3-008G-I",
+      "qty": 1,
+      "unit_usd": 7.50,
+      "unit_price_ntd": 240,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/sandisk/SDSDQAF3-008G-I/9645269",
+      "mass_g": 2
+    },
+    {
+      "item": "10k ohm B3950 radial NTC thermistor probe (-55 to +125 C)",
+      "maker": "Shibaura / Thinking",
+      "part_number": "MF52A103F3950",
+      "qty": 1,
+      "unit_usd": 0.05,
+      "unit_price_ntd": 2,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/NTC-Thermistors_MF52A103F3950-A1_C13879.html",
+      "mass_g": 1
+    },
+    {
+      "item": "2.2k ohm 1% metal film resistor (NTC divider)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-2K2",
+      "qty": 1,
+      "unit_usd": 0.10,
+      "unit_price_ntd": 3,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-2K2/13615",
+      "mass_g": 1
+    },
+    {
+      "item": "10k ohm 1% metal film resistor (door switch & tach pull-ups)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-10K",
+      "qty": 2,
+      "unit_usd": 0.10,
+      "unit_price_ntd": 3,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-10K/13219",
+      "mass_g": 1
+    },
+    {
+      "item": "100 nF 50V ceramic capacitor (ADC filter)",
+      "maker": "TDK",
+      "part_number": "FG18X7R1H104KNT06",
+      "qty": 1,
+      "unit_usd": 0.20,
+      "unit_price_ntd": 6,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/tdk-corporation/FG18X7R1H104KNT06/5812286",
+      "mass_g": 1
+    },
+    {
+      "item": "Door-ajar snap-action SPDT hinge-lever microswitch (15A 250VAC)",
+      "maker": "Omron",
+      "part_number": "V-156-1C25",
+      "qty": 1,
+      "unit_usd": 2.90,
+      "unit_price_ntd": 93,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-electronics-inc-emc-div/V-156-1C25/369883",
+      "mass_g": 8
+    },
+    {
+      "item": "Panel momentary pushbutton (Start/Reset & Cycle Time)",
+      "maker": "E-Switch",
+      "part_number": "RP3502BBLK",
+      "qty": 2,
+      "unit_usd": 1.80,
+      "unit_price_ntd": 58,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/e-switch/RP3502BBLK/2043408",
+      "mass_g": 8
+    },
+    {
+      "item": "5V DC active piezo buzzer / alert indicator",
+      "maker": "Mallory Sonalert",
+      "part_number": "AST1109MLQ",
+      "qty": 1,
+      "unit_usd": 2.10,
+      "unit_price_ntd": 67,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/mallory-sonalert-products-inc/AST1109MLQ/2075101",
+      "why_not_salvaged": "Catalogued donor phone-android-cracked provides an internal micro-speaker requiring an external audio amplifier and phone disassembly, whereas a 5 V active piezo buzzer (AST1109MLQ) sounds directly from a single Arduino GPIO pin.",
+      "mass_g": 5
+    },
+    {
+      "item": "IEC C14 fused mains inlet module",
+      "maker": "Schurter",
+      "part_number": "6200.2100",
+      "qty": 1,
+      "unit_usd": 4.50,
+      "unit_price_ntd": 144,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/schurter-inc/6200-2100/1647299",
+      "mass_g": 28
+    },
+    {
+      "item": "10A 250V 5x20mm slow-blow ceramic mains fuse",
+      "maker": "Littelfuse",
+      "part_number": "0215010.MXP",
+      "qty": 2,
+      "unit_usd": 0.90,
+      "unit_price_ntd": 29,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/0215010-MXP/777381",
+      "mass_g": 2
+    },
+    {
+      "item": "DPST 250V AC 16A mains rocker switch",
+      "maker": "Carling Technologies",
+      "part_number": "RA911-RB-B-0-N",
+      "qty": 1,
+      "unit_usd": 3.40,
+      "unit_price_ntd": 109,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/carling-technologies/RA911-RB-B-0-N/1022164",
+      "mass_g": 18
+    },
+    {
+      "item": "5A inline 12V fan branch fuse holder (3AG / 6.3x32mm)",
+      "maker": "Littelfuse",
+      "part_number": "01550900ZXU",
+      "qty": 1,
+      "unit_usd": 2.40,
+      "unit_price_ntd": 77,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/01550900ZXU/2516608",
+      "mass_g": 15
+    },
+    {
+      "item": "5A 250V 3AG (6.3x32mm) fast-acting glass fuse (12V fan branch)",
+      "maker": "Littelfuse",
+      "part_number": "0312005.HXP",
+      "qty": 2,
+      "unit_usd": 0.75,
+      "unit_price_ntd": 24,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/0312005-HXP/777463",
+      "mass_g": 3
+    },
+    {
+      "item": "Benchtop control enclosure (254 x 152 x 89 mm die-cast/formed aluminum)",
+      "maker": "Hammond Manufacturing",
+      "part_number": "1411U",
+      "qty": 1,
+      "unit_usd": 28.50,
+      "unit_price_ntd": 912,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1411U/459761",
+      "why_not_salvaged": "Catalogued donor printer-3d-broken costs NT$1,200-2,800 (~$38-88) and provides an oversized open V-slot gantry without an enclosed ventilated electronics control box.",
+      "mass_g": 780
+    },
+    {
+      "item": "6061-T6 aluminum sheet (1.6 mm x 305 x 305 mm, formed into 160x160x180 mm cap hood & diffuser)",
+      "maker": "McMaster-Carr",
+      "part_number": "89015K18",
+      "qty": 2,
+      "unit_usd": 14.50,
+      "unit_price_ntd": 464,
+      "origin": "new",
+      "source": "https://www.mcmaster.com/89015K18/",
+      "why_not_salvaged": "Catalogued donor printer-3d-broken (NT$1,200-2,800) provides open 2020/2040 V-slot rails rather than flat 1.6 mm 6061-T6 sheet metal required to form the closed 160x160x180 mm heat hood and internal air diffuser.",
+      "mass_g": 400
+    }
+  ]
+}

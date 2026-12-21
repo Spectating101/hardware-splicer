@@ -1,0 +1,431 @@
+{
+  "schema": "hardware_splicer.machine.v1",
+  "project": "tempeh-starter-box",
+  "summary": "Insulated 220V AC tempeh fermentation box with salvaged 12V PWM circulation fan, 100W AC heater, zero-cross SSR stage, NTC probe, OLED display, lid-open flashing red status LED, and DS3231 06:00 AM daily scheduler.",
+  "salvage_rejected_because": "",
+  "bom": [
+    {
+      "maker": "Delta Electronics (Salvaged)",
+      "part_number": "SRV-FAN-12V-PWM",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "unit_usd": 4.69,
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 4.0,
+        "airflow_cfm": 40
+      },
+      "source": "donor:server-rack-fans",
+      "mass_g": 280,
+      "notes": "Pulled 12V 4-pin PWM server fan for internal air circulation; fitted with wire finger guard."
+    },
+    {
+      "maker": "Microchip Technology",
+      "part_number": "ATMEGA328P-AU",
+      "lcsc": "C14877",
+      "qty": 1,
+      "unit_usd": 2.3095,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Microcontrollers-MCU-MPU-SOC_Microchip-Tech-ATMEGA328P-AU_C14877.html",
+      "mass_g": 1
+    },
+    {
+      "maker": "MEAN WELL",
+      "part_number": "IRM-90-12",
+      "lcsc": "C6577385",
+      "qty": 1,
+      "unit_usd": 15.9417,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Power-Modules_MEAN-WELL-IRM-90-12_C6577385.html",
+      "why_not_salvaged": "Catalogued server-psu-12v donors deliver 50-62 A (500-750 W), pose severe short-circuit/fire hazards, require noisy internal fans, and cost NT$300-650 ($9.38-$20.31) plus breakout labour; IRM-90-12 is enclosed, CE/UL-certified, and sized at 12 V 6.7 A (80 W).",
+      "mass_g": 195
+    },
+    {
+      "maker": "Texas Instruments",
+      "part_number": "LM2596SX-5.0/NOPB",
+      "lcsc": "C10002",
+      "qty": 1,
+      "unit_usd": 1.1245,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/DC-DC-Converters_Texas-Instruments-LM2596SX-5-0-NOPB_C10002.html",
+      "why_not_salvaged": "Catalogued 5 V charger donors (phone-android-cracked / power-bank) provide only 0.5-2.0 A via worn USB ports or Li-ion pouch cells; an on-board 5 V 3 A buck IC from the 12 V rail is cheaper ($1.12) and more reliable.",
+      "mass_g": 2
+    },
+    {
+      "maker": "X-OLED",
+      "part_number": "X096-2864KSWPG01-H30",
+      "lcsc": "C18723026",
+      "qty": 1,
+      "unit_usd": 1.8621,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/OLED-Displays_X096-2864KSWPG01-H30_C18723026.html",
+      "why_not_salvaged": "Catalogued display donor (phone-android-cracked) costs NT$100-340 ($3.13-$10.63) vs $1.86 for a new I2C OLED, contains a Li-ion pouch cell thermal/swelling hazard near the heated box, and requires USB/Wi-Fi host bridging instead of a direct 2-wire I2C bus.",
+      "mass_g": 8
+    },
+    {
+      "maker": "Analog Devices / Maxim Integrated",
+      "part_number": "DS3231MZ+TRL",
+      "lcsc": "C107410",
+      "qty": 1,
+      "unit_usd": 3.2668,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Real-Time-Clocks_Analog-Devices-Maxim-Integrated-DS3231MZ-TRL_C107410.html",
+      "mass_g": 1
+    },
+    {
+      "maker": "MYOUNG",
+      "part_number": "MY-2032-16",
+      "lcsc": "C2902340",
+      "qty": 1,
+      "unit_usd": 0.1079,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Battery-Holders_MY-2032-16_C2902340.html",
+      "mass_g": 3
+    },
+    {
+      "maker": "MF52",
+      "part_number": "MF52A103F3950 (A1)",
+      "lcsc": "C13879",
+      "qty": 1,
+      "unit_usd": 0.0502,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/NTC-Thermistors_MF52A103F3950-A1_C13879.html",
+      "mass_g": 1
+    },
+    {
+      "maker": "LITEON",
+      "part_number": "MOC3063S-TA1",
+      "lcsc": "C77950",
+      "qty": 1,
+      "unit_usd": 0.2176,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Triac-SCR-Output-Optoisolators_LITEON-MOC3063S-TA1_C77950.html",
+      "mass_g": 1
+    },
+    {
+      "maker": "STMicroelectronics",
+      "part_number": "BTA16-600BRG",
+      "lcsc": "C9100",
+      "qty": 1,
+      "unit_usd": 0.8458,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Thyristors-SCR-Modules_STMicroelectronics-BTA16-600BRG_C9100.html",
+      "mass_g": 3
+    },
+    {
+      "maker": "Littelfuse",
+      "part_number": "59170-1-S-00-D",
+      "lcsc": "C315909",
+      "qty": 1,
+      "unit_usd": 0.7606,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Reed-Switches_Littelfuse-59170-1-S-00-D_C315909.html",
+      "mass_g": 2
+    },
+    {
+      "maker": "Omron Electronics",
+      "part_number": "B3F-4055",
+      "lcsc": "C84931",
+      "qty": 1,
+      "unit_usd": 0.1368,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Tactile-Switches_Omron-Electronics-B3F-4055_C84931.html",
+      "mass_g": 2
+    },
+    {
+      "maker": "XC",
+      "part_number": "5F.0010220000R1",
+      "lcsc": "C3122",
+      "qty": 1,
+      "unit_usd": 0.0694,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Disposable-Fuses_5F-0010220000R1_C3122.html",
+      "mass_g": 2
+    },
+    {
+      "maker": "onsemi",
+      "part_number": "NDS331N",
+      "lcsc": "C192741",
+      "qty": 1,
+      "unit_usd": 0.1885,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/MOSFETs_onsemi-NDS331N_C192741.html",
+      "mass_g": 1
+    },
+    {
+      "maker": "XunPu / AFC",
+      "part_number": "AFC07-S10FCC-00",
+      "lcsc": "C11050",
+      "qty": 2,
+      "unit_usd": 0.1036,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/FFC-FPC-Connectors_AFC07-S10FCC-00_C11050.html",
+      "mass_g": 1
+    },
+    {
+      "maker": "Generic",
+      "part_number": "FFC-10P-0.5MM-50MM-A",
+      "qty": 1,
+      "unit_usd": 0.25,
+      "origin": "new",
+      "source": "https://www.lcsc.com/search?q=FFC+10P+0.5mm",
+      "mass_g": 2
+    },
+    {
+      "maker": "Panasonic / Generic",
+      "part_number": "CR2032-3V-CELL",
+      "qty": 1,
+      "unit_usd": 0.35,
+      "origin": "new",
+      "source": "https://www.lcsc.com/search?q=CR2032",
+      "mass_g": 3
+    },
+    {
+      "maker": "Keenovo",
+      "part_number": "KN-SIL-150X200-220V-100W",
+      "qty": 1,
+      "unit_usd": 12.50,
+      "origin": "new",
+      "source": "https://www.keenovo.com/silicone-heaters/220v-100w-150x200mm-pad",
+      "mass_g": 180
+    },
+    {
+      "maker": "Everlight",
+      "part_number": "334-15SURC-S530-A3",
+      "qty": 1,
+      "unit_usd": 0.05,
+      "origin": "new",
+      "source": "https://www.lcsc.com/search?q=red+led+5mm",
+      "mass_g": 1
+    },
+    {
+      "maker": "Generic Industrial",
+      "part_number": "FG-120MM-WIRE-GUARD",
+      "qty": 1,
+      "unit_usd": 0.90,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=120mm+fan+finger+guard",
+      "mass_g": 35
+    },
+    {
+      "maker": "K2 / Thermal Fuse",
+      "part_number": "K2",
+      "lcsc": "C3032551",
+      "qty": 1,
+      "unit_usd": 0.1041,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Thermal-Fuses-TCO_K2_C3032551.html",
+      "mass_g": 2,
+      "notes": "115C open / 91C hold, 250V 2A thermal cutoff in series with 100W (0.45A) heater live line."
+    },
+    {
+      "maker": "Local Hardware",
+      "part_number": "AL-SPREADER-200X250X2",
+      "qty": 1,
+      "unit_usd": 4.50,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=aluminum+plate+2mm",
+      "mass_g": 270
+    },
+    {
+      "maker": "Local Hardware",
+      "part_number": "IEC-C14-INLET-SW",
+      "qty": 1,
+      "unit_usd": 1.20,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=IEC+C14+fuse+switch",
+      "mass_g": 25
+    },
+    {
+      "maker": "Local Hardware",
+      "part_number": "M4X45-SCREW-NUT-KIT",
+      "qty": 4,
+      "unit_usd": 0.15,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=M4+45mm+screw",
+      "mass_g": 5
+    },
+    {
+      "maker": "Local Hardware",
+      "part_number": "MAG-N35-10X5X2",
+      "qty": 1,
+      "unit_usd": 0.20,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=neodymium+magnet+10x5x2",
+      "mass_g": 3
+    },
+    {
+      "maker": "Local Hardware / Enclosure",
+      "part_number": "BOX-PIR-360X260X200",
+      "qty": 1,
+      "unit_usd": 18.00,
+      "origin": "new",
+      "source": "https://shopee.tw/search?keyword=insulated+cooler+box+15L",
+      "mass_g": 1650
+    },
+    {
+      "maker": "UNI-ROYAL",
+      "part_number": "0805W8F1002T5E",
+      "lcsc": "C17414",
+      "qty": 3,
+      "unit_usd": 0.0034,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Chip-Resistor-Surface-Mount_UNI-ROYAL-Uniroyal-Elec-0805W8F1002T5E_C17414.html",
+      "mass_g": 0.1,
+      "notes": "10k 1% 0805 resistors for NTC divider pull-up, fan tach TP1 pull-up, and ATmega328P RESET pull-up."
+    },
+    {
+      "maker": "YAGEO",
+      "part_number": "RC0805FR-07330RL",
+      "lcsc": "C105878",
+      "qty": 2,
+      "unit_usd": 0.006,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Chip-Resistor-Surface-Mount_YAGEO-RC0805FR-07330RL_C105878.html",
+      "mass_g": 0.1,
+      "notes": "330 ohm 1% 0805 resistors for MOC3063S-TA1 anode drive and red status LED."
+    },
+    {
+      "maker": "UNI-ROYAL",
+      "part_number": "0805W8F4701T5E",
+      "lcsc": "C17673",
+      "qty": 2,
+      "unit_usd": 0.0051,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Chip-Resistor-Surface-Mount_UNI-ROYAL-Uniroyal-Elec-0805W8F4701T5E_C17673.html",
+      "mass_g": 0.1,
+      "notes": "4.7k 1% 0805 I2C bus pull-up resistors for SDA (A4) and SCL (A5)."
+    },
+    {
+      "maker": "MDD",
+      "part_number": "SS34",
+      "lcsc": "C8678",
+      "qty": 1,
+      "unit_usd": 0.0351,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Schottky-Barrier-Diodes-SBD_MDD-Microdiode-Semiconductor-SS34_C8678.html",
+      "mass_g": 0.2,
+      "notes": "3A 40V SMA Schottky catch diode for LM2596SX-5.0/NOPB buck stage."
+    },
+    {
+      "maker": "3L",
+      "part_number": "SMDRI127-330MT",
+      "lcsc": "C9400",
+      "qty": 1,
+      "unit_usd": 0.2358,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Power-Inductors_3L-SMDRI127-330MT_C9400.html",
+      "mass_g": 2.0,
+      "notes": "33uH 3A shielded power inductor for LM2596SX-5.0/NOPB buck stage."
+    },
+    {
+      "maker": "YAGEO",
+      "part_number": "CC0805KRX7R9BB104",
+      "lcsc": "C49678",
+      "qty": 5,
+      "unit_usd": 0.0189,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Multilayer-Ceramic-Capacitors-MLCC-SMD-SMT_YAGEO-CC0805KRX7R9BB104_C49678.html",
+      "mass_g": 0.1,
+      "notes": "100nF 50V X7R 0805 decoupling capacitors for ATmega328P VCC/AVCC/AREF, DS3231, and OLED."
+    },
+    {
+      "maker": "Aishi",
+      "part_number": "ERS1EM221F12OT",
+      "lcsc": "C160162",
+      "qty": 2,
+      "unit_usd": 0.0356,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Aluminum-Electrolytic-Capacitors-Leaded_Aishi-ERS1EM221F12OT_C160162.html",
+      "mass_g": 1.0,
+      "notes": "220uF 25V aluminum electrolytic bulk capacitors for LM2596SX-5.0/NOPB input and 5V output."
+    }
+  ],
+  "power_budget": {
+    "mains_v": 220.0,
+    "sustained_load_w": 35.0,
+    "peak_load_w": 165.0,
+    "notes": "Steady-state at 35C in 30C ambient: ~7.5W heater average + ~22W 12V circulation fan (PWM ~55%) + ~5.5W PSU loss/logic = 35W. Peak warm-up with 100W heater + max fan draw (up to 4A = 48W) + PSU loss = 165W << 3520W (220V x 16A)."
+  },
+  "thermal": {
+    "ambient_c": 30.0,
+    "sustained_power_w": 4.0,
+    "effective_r_th_ja_k_per_w": 8.5,
+    "notes": "Electronics compartment mounted externally on rear aluminum panel outside the insulated chamber: 2.6W IRM-90-12 loss + 0.3W LM2596 loss + 0.6W MCU/OLED/RTC + 0.5W worst-case TRIAC dissipation = 4.0W max; 30 + 4.0*8.5 = 64.0 C < 85.0 C limit."
+  },
+  "enclosure": {
+    "closed_dimensions_mm": {
+      "w": 360.0,
+      "d": 260.0,
+      "h": 246.0
+    },
+    "min_wall_thickness_mm": 25.0,
+    "total_mass_g": 2700.4
+  },
+  "hinge": {
+    "spec": {
+      "lower": {
+        "outline": [[0, 0], [260, 0], [260, 200], [0, 200]]
+      },
+      "upper": {
+        "outline": [[0, 202], [260, 202], [260, 246], [0, 246]]
+      },
+      "axis": [263, 201],
+      "open_deg": [0, 155],
+      "cable": {
+        "lower_anchor": [244, 198],
+        "upper_anchor": [244, 204],
+        "barrel_radius_mm": 3.0,
+        "length_mm": 50.0,
+        "min_bend_radius_mm": 3.0,
+        "bend_radius_source": "IPC-2223 dynamic flex standard (>=10x 0.27 mm FFC thickness = 2.7 mm; 3.0 mm min used)",
+        "loop_slot_mm": 14.0,
+        "loop_gap_mm": 8.0
+      }
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/tempeh_controller/tempeh_controller.ino",
+    "pins": {
+      "heater": "4",
+      "temp_probe": "A0",
+      "fan_pwm": "9",
+      "lid_switch": "2",
+      "status_red_led": "5",
+      "reset_button": "3",
+      "rtc_int": "6"
+    }
+  },
+  "function": {
+    "working_temp_c": 35.0,
+    "heated_mass": {
+      "heat_capacity_j_per_k": 1800.0,
+      "loss_w_per_k": 1.5,
+      "basis": "0.5 kg aluminum heat-spreader and perforated tray (450 J/K) + ~0.4 kg thermally coupled soybean starter tray/air mass (1350 J/K) = 1800 J/K; 25 mm PIR foam box (0.38 m2, k=0.035 W/mK -> 0.53 W/K) + lid gasket & circulation air leakage (0.97 W/K) = 1.5 W/K."
+    },
+    "heater": {
+      "watts": 100.0,
+      "switch": "ssr",
+      "part_number": "KN-SIL-150X200-220V-100W"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 3.8538],
+        [20.0, 2.7813],
+        [25.0, 2.5000],
+        [30.0, 2.2280],
+        [35.0, 1.9707],
+        [40.0, 1.7323],
+        [50.0, 1.3202],
+        [70.0, 0.7482],
+        [100.0, 0.3260]
+      ],
+      "lag_s": 3.0
+    }
+  }
+}

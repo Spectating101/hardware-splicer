@@ -1,0 +1,230 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "actuator",
+        "quote": "compact heating mantle for small lemongrass hydrosol runs",
+        "what": "Heating mantle that heats small lemongrass hydrosol runs",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "power_source",
+        "quote": "220V wall supply",
+        "what": "Powered from the wall",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "220V wall supply",
+        "what": "Wall supply voltage",
+        "value": 220.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "with a 10A fuse",
+        "what": "Supply is fused at 10A",
+        "value": 10.0,
+        "unit": "A"
+      },
+      {
+        "kind": "ambient",
+        "quote": "Ambient room is 27C",
+        "what": "Room temperature where it works",
+        "value": 27.0,
+        "unit": "C"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "Hold at 98C steady",
+        "what": "Hold temperature steady at 98C",
+        "value": 98.0,
+        "unit": "C",
+        "role": "target"
+      },
+      {
+        "kind": "sensor",
+        "quote": "If it gets too hot",
+        "what": "Detect temperature, including overheating",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "fault",
+        "quote": "If it gets too hot, sound the buzzer alarm only, do not drop the whole unit",
+        "what": "On overheating, only sound the buzzer and do not drop the whole unit",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "sound the buzzer alarm",
+        "what": "Buzzer alarm to sound",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "fault",
+        "quote": "If the sensor wire comes loose or fails, stop immediately",
+        "what": "On a loose or failed sensor wire, stop immediately",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "Needs a magnetic stirrer",
+        "what": "Magnetic stirrer",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "a simple dial display",
+        "what": "Simple dial display",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "dropped": [],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "220V wall supply"
+      },
+      "supply_v": {
+        "value": 220.0,
+        "quote": "220V wall supply"
+      },
+      "wall_limit_a": {
+        "value": 10.0,
+        "quote": "with a 10A fuse"
+      },
+      "ambient_c": {
+        "value": 27.0,
+        "quote": "Ambient room is 27C"
+      },
+      "wall_limit_w": {
+        "value": 2200.0,
+        "quote": "with a 10A fuse"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "ambient_c",
+        "status": "agree",
+        "pattern": 27.0,
+        "model": 27.0,
+        "quote": "Ambient room is 27C"
+      },
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 220.0,
+        "model": 220.0,
+        "quote": "220V wall supply"
+      },
+      {
+        "field": "max_load_w",
+        "status": "model_only",
+        "pattern": null,
+        "model": 2200.0,
+        "quote": "with a 10A fuse",
+        "adopted": true
+      }
+    ],
+    "settled": [
+      "ambient_c",
+      "mains_v"
+    ],
+    "open": [
+      {
+        "field": "max_load_w",
+        "status": "model_only",
+        "pattern": null,
+        "model": 2200.0,
+        "quote": "with a 10A fuse",
+        "adopted": true
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "Hold at 98C steady",
+          "what": "Hold temperature steady at 98C",
+          "value": 98.0,
+          "unit": "C",
+          "role": "target"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "compact heating mantle for small lemongrass hydrosol runs",
+          "what": "Heating mantle that heats small lemongrass hydrosol runs",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "sound the buzzer alarm",
+          "what": "Buzzer alarm to sound",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "Needs a magnetic stirrer",
+          "what": "Magnetic stirrer",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "a simple dial display",
+          "what": "Simple dial display",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [
+        {
+          "kind": "sensor",
+          "quote": "If it gets too hot",
+          "what": "Detect temperature, including overheating",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "fault": [
+        {
+          "kind": "fault",
+          "quote": "If it gets too hot, sound the buzzer alarm only, do not drop the whole unit",
+          "what": "On overheating, only sound the buzzer and do not drop the whole unit",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "fault",
+          "quote": "If the sensor wire comes loose or fails, stop immediately",
+          "what": "On a loose or failed sensor wire, stop immediately",
+          "value": null,
+          "unit": null
+        }
+      ]
+    },
+    "dropped": [],
+    "unreadable": []
+  }
+}

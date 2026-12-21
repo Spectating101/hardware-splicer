@@ -1,0 +1,278 @@
+{
+  "project": "dough-proofer-tray",
+  "mains_v": 220,
+  "salvage_rejected_because": "Catalogued donors (cracked Android phone NT$100-340, Xiaomi CRL-200S robot vacuum NT$1,400, broken RC toy car NT$100-200, 12V 50A server PSU NT$300-650, broken 3D printer NT$1,200-2,800) are rejected on cost, safety, and suitability: a phone requires a custom USB/app bridge and leaves a Li-ion cell in a warm humid bakery; the vacuum costs NT$1,400 for a drip pump when a paddle stirrer is required; a toy car motor lacks continuous-duty metal gearing; and high-current 50A/24V PSUs are oversized and bulky compared to a sealed 20W 12V Mean Well module and standard US$3 I2C LCD.",
+  "power_budget": {
+    "mains_v": 220,
+    "sustained_load_w": 310.0,
+    "peak_load_w": 325.0,
+    "breakdown_w": {
+      "silicone_heater_pad_max": 300.0,
+      "stirrer_motor_12v_continuous": 2.4,
+      "controller_and_lcd_5v": 1.0,
+      "psu_and_ssr_losses": 4.6,
+      "alarm_bell_peak_only": 4.2,
+      "stirrer_inrush_margin": 12.8
+    }
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 3.5,
+    "effective_r_th_ja_k_per_w": 6.0,
+    "notes": "Control electronics (Mean Well IRM-20-12 PSU, Pololu 5V buck, Arduino Uno, Omron G3NA-210B SSR mounted on ventilated aluminum enclosure wall) are isolated from the insulated 29 C water jacket by a 15 mm elastomeric foam + air gap. Total internal electronics self-heating is 3.5 W (1.6 W SSR @ 1.36 A + 1.2 W PSU loss + 0.7 W logic/drivers) -> 35.0 + 3.5 * 6.0 = 56.0 C < 85.0 C."
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 17500.0,
+      "loss_w_per_k": 1.8,
+      "basis": "3.5 L water (14,644 J/K) + 1.8 kg 304 SS GN-1/2 tank & jar tray (900 J/K) + 2x 500 mL glass levain jars with 600 g starter (1,956 J/K) = 17,500 J/K. Insulated bottom/sides (15 mm closed-cell foam, 0.53 W/K) + covered top with jar wells and shaft clearance (1.27 W/K) = 1.8 W/K."
+    },
+    "heater": {
+      "watts": 300.0,
+      "switch": "ssr",
+      "part_number": "SRH-200250-300W-220V"
+    },
+    "temp_probe": {
+      "lag_s": 4.0,
+      "points": [
+        [-10.0, 4.354],
+        [0.0, 3.854],
+        [10.0, 3.328],
+        [20.0, 2.777],
+        [25.0, 2.500],
+        [29.0, 2.283],
+        [35.0, 1.976],
+        [50.0, 1.324],
+        [80.0, 0.558],
+        [100.0, 0.317]
+      ]
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "sketch/dough_proofer.ino",
+    "pins": {
+      "heater": "5",
+      "temp_probe": "A0",
+      "stirrer": "6",
+      "alarm_bell": "7",
+      "float_switch": "2",
+      "start_btn": "3",
+      "reset_btn": "4",
+      "lcd_sda": "A4",
+      "lcd_scl": "A5"
+    }
+  },
+  "bom": [
+    {
+      "item": "Microcontroller Board (Arduino Uno R3)",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_usd": 24.50,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25
+    },
+    {
+      "item": "220V AC 300W Silicone Rubber Heater Pad (200x250mm)",
+      "maker": "Keenovo",
+      "part_number": "SRH-200250-300W-220V",
+      "qty": 1,
+      "unit_usd": 18.00,
+      "origin": "new",
+      "source": "https://www.keenovo.com/standard-silicone-heaters",
+      "mass_g": 220,
+      "why_not_salvaged": "Catalogued heater donors (toaster-oven-used, hair-dryer-used, hot-water-dispenser-kettle, rice-cooker-used) are 600-1800W air-coil/radiant or 110V/curved-pot heaters unsuitable for gentle 29C flat contact heating under a 220V rectangular GN 1/2 water jacket; a new 300W 220V silicone pad heats evenly without hot spots or mains insulation risk."
+    },
+    {
+      "item": "Zero-Crossing Solid State Relay 10A 24-240VAC, 5-24VDC input",
+      "maker": "Omron",
+      "part_number": "G3NA-210B-UTU-DC5-24",
+      "qty": 1,
+      "unit_usd": 16.50,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-automation-and-safety/G3NA-210B-UTU-DC5-24/369083",
+      "mass_g": 65
+    },
+    {
+      "item": "55 C NC Mechanical Thermal Cutoff Thermostat (Series Heater Safety)",
+      "maker": "Senju / Generic",
+      "part_number": "KSD301-55C-NC-10A",
+      "qty": 1,
+      "unit_usd": 1.80,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/Thermal-Switches_KSD301-55C-NC_C284512.html",
+      "mass_g": 8,
+      "why_not_salvaged": "Thermal cutoffs from hair-dryer-used, hot-water-dispenser-kettle, and rice-cooker-used are rated 95-185C (and often 110V/fatigued), which would allow the water jacket to overheat and kill sourdough levain (<45C) long before tripping; safety cutoffs require a known new 55C NC 250V 10A switch."
+    },
+    {
+      "item": "Waterproof 10k NTC Thermistor Probe (B=3950, 6x50mm SS304)",
+      "maker": "Adafruit",
+      "part_number": "372",
+      "qty": 1,
+      "unit_usd": 4.95,
+      "origin": "new",
+      "source": "https://www.adafruit.com/product/372",
+      "mass_g": 18
+    },
+    {
+      "item": "10k Ohm 1% 0.25W Metal Film Resistors (NTC Pull-Up, 2x MOSFET Gate Pull-Downs, Float Switch Pull-Down)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-10K",
+      "qty": 4,
+      "unit_usd": 0.10,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-10K/12722",
+      "mass_g": 1
+    },
+    {
+      "item": "220 Ohm 1% 0.25W Metal Film Gate Series Resistors (Stirrer & Bell MOSFETs)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-220R",
+      "qty": 2,
+      "unit_usd": 0.10,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-220R/12872",
+      "mass_g": 1
+    },
+    {
+      "item": "100 nF 50V X7R Ceramic Filter Capacitor (ADC A0 Noise Decoupling)",
+      "maker": "TDK",
+      "part_number": "FG28X7R1H104KNT06",
+      "qty": 1,
+      "unit_usd": 0.25,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/tdk-corporation/FG28X7R1H104KNT06/5812075",
+      "mass_g": 1
+    },
+    {
+      "item": "16x2 Character LCD with PCF8574T I2C Backpack (5V)",
+      "maker": "DFRobot",
+      "part_number": "DFR0063",
+      "qty": 1,
+      "unit_usd": 8.90,
+      "origin": "new",
+      "source": "https://www.dfrobot.com/product-135.html",
+      "mass_g": 45,
+      "why_not_salvaged": "phone-android-cracked provides an Android handset display requiring USB host/app bridging and retaining a Li-ion battery in a humid 29 C bakery; a direct 5V I2C 16x2 LCD is safer, simpler, and under US$9."
+    },
+    {
+      "item": "Vertical SS304 Float Switch (M10, reversible float: open when submerged, closed when low)",
+      "maker": "Cynergy3",
+      "part_number": "RSF54Y100RC",
+      "qty": 1,
+      "unit_usd": 14.00,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/sensata-cynergy3/RSF54Y100RC/5022311",
+      "mass_g": 35,
+      "why_not_salvaged": "washing-machine-top-load uses an air-dome pressure switch requiring 15-40 cm water head unsuitable for a shallow 10 mm water jacket, and dehumidifier-used uses a bulky bucket-arm plastic float of unknown wear/food-contact state; a compact new M10 SS304 vertical float switch fits cleanly below the jar shelf."
+    },
+    {
+      "item": "12V DC 60 RPM Worm Gear Stirrer Motor + 304 SS Shaft & Paddle",
+      "maker": "Uxcell / JGY370",
+      "part_number": "JGY370-12V-60RPM",
+      "qty": 1,
+      "unit_usd": 12.50,
+      "origin": "new",
+      "source": "https://www.amazon.com/dp/B07FD9K2F5",
+      "mass_g": 165,
+      "why_not_salvaged": "rc-toy-car motors are high-RPM brushed units with plastic spur gears not rated for continuous bakery stirrer duty; car-wiper-window-motor draws 1.5-12 A with 3-30 Nm automotive bulk unsuitable for a compact 20 W food-counter water jacket; robot-vacuum-mop-crl200s costs NT$1,400 and provides a drip pump rather than a low-RPM stirrer motor."
+    },
+    {
+      "item": "12V DC 75mm Electromechanical Alarm Bell",
+      "maker": "Edwards / Generic",
+      "part_number": "CB-4B-12VDC",
+      "qty": 1,
+      "unit_usd": 7.50,
+      "origin": "new",
+      "source": "https://www.amazon.com/dp/B07K8J9R1T",
+      "mass_g": 190,
+      "why_not_salvaged": "phone-android-cracked speaker requires audio amplification and Android software; a standalone 12V motorized metal alarm bell works reliably in a noisy commercial bakery."
+    },
+    {
+      "item": "Logic-Level N-Channel Power MOSFET (TO-220, Stirrer & Bell Low-Side Switches)",
+      "maker": "Infineon",
+      "part_number": "IRL540NPBF",
+      "qty": 2,
+      "unit_usd": 1.40,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/infineon-technologies/IRL540NPBF/811805",
+      "mass_g": 10
+    },
+    {
+      "item": "1N4007 1A 1000V Flyback Diodes (Stirrer & Bell Inductive Clamping)",
+      "maker": "Vishay",
+      "part_number": "1N4007-E3",
+      "qty": 2,
+      "unit_usd": 0.15,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/vishay-general-semiconductor/1N4007-E3-54/2143202",
+      "mass_g": 2
+    },
+    {
+      "item": "Enclosed AC-DC 12V 20W Power Supply Module (85-264VAC)",
+      "maker": "Mean Well",
+      "part_number": "IRM-20-12",
+      "qty": 1,
+      "unit_usd": 11.20,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/mean-well-usa-inc/IRM-20-12/7704651",
+      "mass_g": 65,
+      "why_not_salvaged": "server-psu-12v (50-62A) and printer-3d-broken (24V 14.6A) are oversized, noisy, and expensive (NT$300-2,800) compared to a compact encapsulated 20W 12V Mean Well module."
+    },
+    {
+      "item": "5V 1A Buck Voltage Regulator (12V to 5V logic rail)",
+      "maker": "Pololu",
+      "part_number": "2850",
+      "qty": 1,
+      "unit_usd": 7.95,
+      "origin": "new",
+      "source": "https://www.pololu.com/product/2850",
+      "mass_g": 5,
+      "why_not_salvaged": "phone-android-cracked charger_5v is a mains-to-USB adapter rather than an internal 12V-to-5V buck stage."
+    },
+    {
+      "item": "304 Stainless Steel GN 1/2 Water Jacket Pan + Jar Tray Lid",
+      "maker": "Vollrath / Generic",
+      "part_number": "GN-12-100-SS304",
+      "qty": 1,
+      "unit_usd": 28.00,
+      "origin": "new",
+      "source": "https://www.webstaurantstore.com/choice-1-2-size-4-deep-stainless-steel-steam-table-hotel-pan/4070249.html",
+      "mass_g": 1800
+    },
+    {
+      "item": "IEC C14 Fused Inlet (10A Fuse) + DPST 16A Mains Rocker Switch",
+      "maker": "Schurter",
+      "part_number": "DD11.0111.1111",
+      "qty": 1,
+      "unit_usd": 12.50,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/schurter-inc/DD11-0111-1111/1647206",
+      "mass_g": 85
+    },
+    {
+      "item": "Panel Momentary Pushbuttons (START/STOP green, RESET red)",
+      "maker": "E-Switch",
+      "part_number": "PV5S640NN",
+      "qty": 2,
+      "unit_usd": 3.50,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/e-switch/PV5S640NN/2116220",
+      "mass_g": 30
+    },
+    {
+      "item": "Aluminum Control Enclosure + 15mm Closed-Cell Foam Insulation",
+      "maker": "Hammond",
+      "part_number": "1590DD-VENTED",
+      "qty": 1,
+      "unit_usd": 22.00,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1590DD/460179",
+      "mass_g": 520,
+      "why_not_salvaged": "printer-3d-broken aluminum_frame costs NT$1,200-2,800 and gives open V-slot extrusions rather than a food-safe enclosed counter tray housing."
+    }
+  ]
+}

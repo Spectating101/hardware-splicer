@@ -1,0 +1,222 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "actuator",
+        "quote": "a small melter for melt-and-pour glycerin blocks",
+        "what": "Heat and melt melt-and-pour glycerin blocks",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "power_source",
+        "quote": "running on wall power 110V",
+        "what": "Runs on wall power",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "wall power 110V",
+        "what": "Wall supply voltage",
+        "value": 110.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "with a 15A breaker",
+        "what": "Breaker limit at the supply",
+        "value": 15.0,
+        "unit": "A"
+      },
+      {
+        "kind": "ambient",
+        "quote": "Room is usually 28C.",
+        "what": "Usual room temperature",
+        "value": 28.0,
+        "unit": "C"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "Keep it at 65C",
+        "what": "Holding temperature",
+        "value": 65.0,
+        "unit": "C",
+        "role": "target"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "whatever happens never let it cross 78C",
+        "what": "Temperature must never exceed this",
+        "value": 78.0,
+        "unit": "C",
+        "role": "max"
+      },
+      {
+        "kind": "fault",
+        "quote": "If it overheats, cut the power right away.",
+        "what": "On overheating, cut power immediately",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "put a small stirrer",
+        "what": "Small stirrer",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "an OLED readout on it",
+        "what": "OLED readout display",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "budget",
+        "quote": "Budget around NTD 4500",
+        "what": "Budget of about this amount",
+        "value": 4500.0,
+        "unit": "NTD"
+      }
+    ],
+    "dropped": [],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "running on wall power 110V"
+      },
+      "supply_v": {
+        "value": 110.0,
+        "quote": "wall power 110V"
+      },
+      "wall_limit_a": {
+        "value": 15.0,
+        "quote": "with a 15A breaker"
+      },
+      "ambient_c": {
+        "value": 28.0,
+        "quote": "Room is usually 28C."
+      },
+      "budget_ntd": {
+        "value": 4500.0,
+        "quote": "Budget around NTD 4500"
+      },
+      "wall_limit_w": {
+        "value": 1650.0,
+        "quote": "with a 15A breaker"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 4500.0,
+        "quote": "Budget around NTD 4500",
+        "adopted": true
+      },
+      {
+        "field": "ambient_c",
+        "status": "agree",
+        "pattern": 28.0,
+        "model": 28.0,
+        "quote": "Room is usually 28C."
+      },
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 110.0,
+        "model": 110.0,
+        "quote": "wall power 110V"
+      },
+      {
+        "field": "max_load_w",
+        "status": "agree",
+        "pattern": 1650.0,
+        "model": 1650.0,
+        "quote": "with a 15A breaker"
+      }
+    ],
+    "settled": [
+      "ambient_c",
+      "mains_v",
+      "max_load_w"
+    ],
+    "open": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 4500.0,
+        "quote": "Budget around NTD 4500",
+        "adopted": true
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "Keep it at 65C",
+          "what": "Holding temperature",
+          "value": 65.0,
+          "unit": "C",
+          "role": "target"
+        },
+        {
+          "kind": "setpoint",
+          "quote": "whatever happens never let it cross 78C",
+          "what": "Temperature must never exceed this",
+          "value": 78.0,
+          "unit": "C",
+          "role": "max"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "a small melter for melt-and-pour glycerin blocks",
+          "what": "Heat and melt melt-and-pour glycerin blocks",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "put a small stirrer",
+          "what": "Small stirrer",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "an OLED readout on it",
+          "what": "OLED readout display",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [],
+      "fault": [
+        {
+          "kind": "fault",
+          "quote": "If it overheats, cut the power right away.",
+          "what": "On overheating, cut power immediately",
+          "value": null,
+          "unit": null
+        }
+      ]
+    },
+    "dropped": [],
+    "unreadable": []
+  }
+}

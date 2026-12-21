@@ -1,0 +1,296 @@
+{
+  "name": "agar-media-warmer",
+  "version": "1.0",
+  "salvage_rejected_because": "All catalogued salvage donors are unsuitable or unsafe for a 230 V AC <=52 C benchtop agar plate warmer: (1) hair-dryer-used provides an exposed 110 V AC 800-1600 W nichrome coil (wrong mains voltage, 8-16x overpowered, live open wire hazard) and a 110 V 110-220 C thermal cutoff (trips far above the 52 C agar ceiling and below 230 V rating); (2) server-rack-fans (12 V, 1.0-4.0 A, 60-252.85 CFM) and office-copier-laser blowers (12-24 V) require wrong/high-current rails and over-cool/dry prepoured agar plates; (3) server-psu-12v is a 50-62 A (600-750 W) 12 V enterprise brick grossly oversized for a <2 W 5 V controller and 0.7 W tiny fan; (4) phone-android-cracked display/audio, inkjet-printer display, and laptop eDP panel require dedicated OS/video drivers or lack direct ATmega328P digital/2-wire interfaces; (5) ups-dead-battery housings lack clean thermal isolation between the 230 V electronics bay and the heated agar platen and have mismatched battery-bay cutouts.",
+  "power_budget": {
+    "mains_v": 230.0,
+    "breaker_a": 10.0,
+    "sustained_load_w": 102.5,
+    "peak_load_w": 105.0,
+    "notes": "100 W 230 VAC silicone heater pad (0.43 A) + 2.5 W max 5 V control/fan/relay rail (total < 0.46 A on 230 V 10 A breaker)."
+  },
+  "thermal": {
+    "ambient_c": 34.0,
+    "sustained_power_w": 1.5,
+    "effective_r_th_ja_k_per_w": 14.0,
+    "basis": "Low-voltage controller enclosure electronics dissipation (Arduino Uno ~0.25 W + G5LE-1-DC5 relay coil ~0.40 W + Seeed 104030003 TM1637 display/LED ~0.15 W + HLK-5M05 conversion loss ~0.50 W + SSR input/fan/buzzer gate ~0.20 W = 1.5 W) inside ventilated Hammond 1554YAGY instrument enclosure (effective Rth_ja = 14.0 K/W), yielding 34.0 + 1.5 * 14.0 = 55.0 C < 85.0 C limit."
+  },
+  "function": {
+    "working_temp_c": 43.0,
+    "max_temp_c": 52.0,
+    "heated_mass": {
+      "heat_capacity_j_per_k": 1200.0,
+      "loss_w_per_k": 1.5,
+      "basis": "200x200x6 mm 6061-T6 aluminum warming platen (648 g * 0.897 J/(g*K) = 581 J/K) plus typical prepoured agar plate/bottle thermal load (~175 g water-equivalent * 3.54 J/(g*K) = 619 J/K) totaling 1200 J/K; insulated silicone pad base with gently circulated warm hood gives 1.5 W/K heat loss."
+    },
+    "heater": {
+      "watts": 100.0,
+      "switch": "ssr",
+      "part_number": "SRH-200-230V-100W"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 3.861],
+        [20.0, 2.783],
+        [25.0, 2.500],
+        [34.0, 2.018],
+        [45.0, 1.509],
+        [52.0, 1.242],
+        [65.0, 0.855],
+        [80.0, 0.557]
+      ],
+      "lag_s": 2.0
+    },
+    "thermal_cutoff": {
+      "trip_c": 50.0,
+      "part_number": "CS705025Y"
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/agar_warmer/agar_warmer.ino",
+    "pins": {
+      "heater": 9,
+      "cutoff": 8,
+      "temp_probe": "A0",
+      "fan": 6,
+      "buzzer": 7,
+      "btn_reset": 2,
+      "btn_timer_up": 3,
+      "btn_timer_dn": 4,
+      "tm_clk": 10,
+      "tm_dio": 11,
+      "led_fault": 13
+    }
+  },
+  "bom": [
+    {
+      "item": "Microcontroller Board (ATmega328P 5V)",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_usd": 27.60,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25
+    },
+    {
+      "item": "230V 100W Silicone Rubber Heater Pad 200x200mm",
+      "maker": "Keenovo",
+      "part_number": "SRH-200-230V-100W",
+      "qty": 1,
+      "unit_usd": 18.50,
+      "origin": "new",
+      "source": "https://www.keenovo.com/online-store/200x200mm-100W-220V-Silicone-Heater-Pad",
+      "mass_g": 160,
+      "why_not_salvaged": "hair-dryer-used heater_element is rated 110 V 800-1600 W exposed nichrome wire, incompatible with 230 V mains and grossly overpowered for <=52 C agar warming."
+    },
+    {
+      "item": "Zero-Cross Solid State Relay 2A 240VAC",
+      "maker": "Omron",
+      "part_number": "G3MB-202P-DC5",
+      "qty": 1,
+      "unit_usd": 4.20,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-electronics-inc-emc-div/G3MB-202P-DC5/1093901",
+      "mass_g": 12
+    },
+    {
+      "item": "Electromechanical Safety Cutoff Relay 5V Coil 10A 250VAC",
+      "maker": "Omron",
+      "part_number": "G5LE-1-DC5",
+      "qty": 1,
+      "unit_usd": 2.10,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-electronics-inc-emc-div/G5LE-1-DC5/369020",
+      "mass_g": 15
+    },
+    {
+      "item": "50C Normally-Closed Bimetallic Thermal Switch",
+      "maker": "Cantherm",
+      "part_number": "CS705025Y",
+      "qty": 1,
+      "unit_usd": 3.80,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/cantherm/CS705025Y/1025689",
+      "mass_g": 10,
+      "why_not_salvaged": "hair-dryer-used thermal_cutoff is rated 110 V and trips at 110-220 C, which would allow agar to exceed the 52 C ceiling."
+    },
+    {
+      "item": "5V 1A (5W) Isolated AC-DC Power Supply Module",
+      "maker": "Hi-Link",
+      "part_number": "HLK-5M05",
+      "qty": 1,
+      "unit_usd": 3.50,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/AC-DC-Converters_HI-LINK-HLK-5M05_C2908694.html",
+      "mass_g": 38,
+      "why_not_salvaged": "server-psu-12v outputs 12 V at 50-62 A (600-750 W), grossly oversized and wrong rail voltage for a 5 V <2 W controller and tiny 5 V fan."
+    },
+    {
+      "item": "Tiny 5V Brushless Axial Circulation Fan 40x40x10mm (0.14A, 4.8 CFM)",
+      "maker": "Sunon",
+      "part_number": "MF40100V1-1000U-A99",
+      "qty": 1,
+      "unit_usd": 6.40,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/sunon-fans/MF40100V1-1000U-A99/6198738",
+      "mass_g": 17,
+      "why_not_salvaged": "server-rack-fans draw 1.0-4.0 A at 12 V and move 60-252.85 CFM (blasts plates cold and needs a high-current 12 V PSU), while office-copier-laser blowers are 12-24 V centrifugal units incompatible with the 5 V rail and excessive for gentle benchtop hood circulation."
+    },
+    {
+      "item": "NTC Thermistor 10k Ohm B3977 Temperature Probe",
+      "maker": "Vishay",
+      "part_number": "NTCLE100E3103JB0",
+      "qty": 1,
+      "unit_usd": 1.20,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/vishay-bc-components/NTCLE100E3103JB0/739954",
+      "mass_g": 5
+    },
+    {
+      "item": "Grove 4-Digit 7-Segment TM1637 Timer/Temperature Display Module",
+      "maker": "Seeed Studio",
+      "part_number": "104030003",
+      "qty": 1,
+      "unit_usd": 6.50,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/seeed-technology-co-ltd/104030003/5482570",
+      "mass_g": 15,
+      "why_not_salvaged": "phone-android-cracked screens are cracked capacitive MIPI-DSI displays needing a full Android SoC, inkjet-printer panels use undocumented proprietary ribbons/controllers, and laptop panels are oversized raw eDP LCDs requiring separate controller boards and 12 V backlights incompatible with ATmega328P."
+    },
+    {
+      "item": "6061-T6 Aluminum Warming Platen 200x200x6mm",
+      "maker": "Misumi",
+      "part_number": "AL6061-200X200X6",
+      "qty": 1,
+      "unit_usd": 22.00,
+      "origin": "new",
+      "source": "https://us.misumi-ec.com/vona2/detail/110302555860/",
+      "mass_g": 648
+    },
+    {
+      "item": "Fused IEC C14 Mains Inlet Module with 2-Pole Switch",
+      "maker": "Schurter",
+      "part_number": "DD11.0111.1111",
+      "qty": 1,
+      "unit_usd": 8.90,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/schurter-inc/DD11-0111-1111/10139290",
+      "mass_g": 35
+    },
+    {
+      "item": "1-Pole Fingergrip 5x20mm Fuse Drawer for DD11 Power Entry Module",
+      "maker": "Schurter",
+      "part_number": "4301.1405",
+      "qty": 1,
+      "unit_usd": 3.57,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/schurter-inc/4301-1405/1646738",
+      "mass_g": 5
+    },
+    {
+      "item": "2A 250VAC 5x20mm Slow-Blow Glass Cartridge Fuse",
+      "maker": "Littelfuse",
+      "part_number": "0218002.MXP",
+      "qty": 1,
+      "unit_usd": 0.65,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/0218002-MXP/777153",
+      "mass_g": 2
+    },
+    {
+      "item": "Benchtop Instrument Enclosure 300x240x120mm",
+      "maker": "Hammond Manufacturing",
+      "part_number": "1554YAGY",
+      "qty": 1,
+      "unit_usd": 47.14,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1554YAGY/457051",
+      "mass_g": 950,
+      "why_not_salvaged": "ups-dead-battery housings are built around heavy lead-acid battery/transformer bays with open rear cutouts and lack clean thermal separation for a 200x200 mm benchtop agar warming platen and isolated 230 V electronics bay."
+    },
+    {
+      "item": "Panel-Mount Momentary Pushbutton Switch SPST-NO (Reset, Timer+, Timer-)",
+      "maker": "E-Switch",
+      "part_number": "RP3502ABLK",
+      "qty": 3,
+      "unit_usd": 2.47,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/e-switch/RP3502ABLK/163002",
+      "mass_g": 8
+    },
+    {
+      "item": "5V Active Piezo Indicator Buzzer (Internally Driven)",
+      "maker": "PUI Audio",
+      "part_number": "AI-2429-TWT-5V-R",
+      "qty": 1,
+      "unit_usd": 2.99,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/pui-audio-inc/AI-2429-TWT-5V-R/1464899",
+      "mass_g": 8,
+      "why_not_salvaged": "phone-android-cracked provides an unpowered smartphone speaker/mic capsule requiring an audio amplifier/DAC rather than a 5 V internally driven alert indicator usable on Arduino D7."
+    },
+    {
+      "item": "NPN Switching Transistor (Relay, Fan & Buzzer Low-Side Drivers)",
+      "maker": "ON Semiconductor",
+      "part_number": "PN2222ABU",
+      "qty": 3,
+      "unit_usd": 0.35,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/onsemi/PN2222ABU/1047400",
+      "mass_g": 1
+    },
+    {
+      "item": "Small-Signal Flyback Diode (Relay Coil & Fan Protection)",
+      "maker": "Vishay",
+      "part_number": "1N4148",
+      "qty": 2,
+      "unit_usd": 0.15,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/vishay-general-semiconductor-diodes-division/1N4148/658845",
+      "mass_g": 1
+    },
+    {
+      "item": "10k Ohm 1% Precision Pull-Up Resistor (Thermistor Divider)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-10K",
+      "qty": 1,
+      "unit_usd": 0.20,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-10K/12872",
+      "mass_g": 1
+    },
+    {
+      "item": "1k Ohm 0.25W Base Drive & Fault LED Current-Limit Resistors",
+      "maker": "Yageo",
+      "part_number": "CFR-25JB-52-1K",
+      "qty": 4,
+      "unit_usd": 0.10,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/yageo/CFR-25JB-52-1K/446",
+      "mass_g": 1
+    },
+    {
+      "item": "5mm Red Fault Indicator LED",
+      "maker": "Kingbright",
+      "part_number": "WP7113ID",
+      "qty": 1,
+      "unit_usd": 0.25,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/kingbright/WP7113ID/1747663",
+      "mass_g": 1
+    },
+    {
+      "item": "100nF 50V Ceramic Decoupling Capacitor (ADC Filter)",
+      "maker": "TDK",
+      "part_number": "FG28X7R1H104KNT06",
+      "qty": 1,
+      "unit_usd": 0.25,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/tdk-corporation/FG28X7R1H104KNT06/5811859",
+      "mass_g": 1
+    }
+  ]
+}
