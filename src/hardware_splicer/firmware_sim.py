@@ -88,13 +88,13 @@ ARDUINO_PINS = {"arduino:avr:uno": (_UNO, 14), "arduino:avr:nano": (_UNO, 14), "
 
 
 def arduino_port(fqbn: str, pin: int | str) -> str | None:
-    """The PORTbit (like "A0") behind an Arduino pin number (22) or analog name ("A3"); None when the board has no such pin."""
+    """The PORTbit (like "A0") behind an Arduino pin number (22, "D22") or analog name ("A3"); None when the board has no such pin."""
     table, analog0 = ARDUINO_PINS.get(fqbn, ({}, 0))
     text = str(pin).strip().upper()
     if re.fullmatch(r"A\d{1,2}", text):
         return table.get(analog0 + int(text[1:]))
-    if text.isdigit():
-        return table.get(int(text))
+    if re.fullmatch(r"D?\d{1,2}", text):  # boards and wiring notes print digital 4 as D4
+        return table.get(int(text.lstrip("D")))
     return None
 
 

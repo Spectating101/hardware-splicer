@@ -89,6 +89,26 @@ def test_new_jobs_ask_for_the_figures_and_jobs_written_before_do_not():
     assert not any(f.startswith("switches") for f in fc.check(old, Path("."), {}, [])[0])
 
 
+def test_a_digital_pin_may_be_written_the_way_the_board_prints_it():
+    port = firmware_sim.arduino_port
+    assert port("arduino:avr:uno", "D4") == port("arduino:avr:uno", 4) == "D4"
+    assert port("arduino:avr:uno", "D13") == port("arduino:avr:uno", "13") == "B5" and port("arduino:avr:uno", "D99") is None
+
+
+def test_a_switch_is_not_opened_on_a_machine_the_room_already_keeps_warm():
+    proof = GENERATED / "generated-function-checks-20261220/reference-design"
+    design = json.loads((proof / "machine.json").read_text(encoding="utf-8"))
+    design["switches"] = [{**TUNNEL_DOOR, "contact": "NO"}]
+
+    def opened(target):
+        spec = fc.spec_from_facts([{"kind": "setpoint", "quote": f"hold {target} C", "value": target, "unit": "C", "role": "target"},
+                                   {"kind": "ambient", "quote": "room is 30 C", "value": 30, "unit": "C"}], {})
+        hw, fails = fc.hardware(spec, design, design["bom"])
+        assert fails == []
+        return [r["name"] for r in fc.runs(spec, hw)[0] if r.get("fault") == "switch_not_safe"]
+    assert opened(60) == ["switch_not_safe: door"] and opened(31) == []
+
+
 @pytest.mark.skipif(firmware_sim.harness_path() is None or firmware_compile.cli_path() is None, reason="needs simavr and arduino-cli")
 def test_a_door_on_a_plain_internal_pull_up_is_driven_and_opened_while_heating(tmp_path, monkeypatch):
     """HS used to leave the door's pin alone, where a pull-up reads as open, so a designer rewired the door to please the
@@ -103,18 +123,18 @@ def test_a_door_on_a_plain_internal_pull_up_is_driven_and_opened_while_heating(t
     monkeypatch.setattr(fc, "runs", lambda s, h: ([r for r in real(s, h)[0] if r["name"].startswith("switch_not_safe")], 1.0))
     monkeypatch.setattr(sf, "check", lambda mj, bom: ([], {}))      # the reference design declares no other figures
 
-    def fails(door_open: str | None):
-        out = tmp_path / str(door_open)
+    def fails(door_open: str | None, wait_s: int = 0):
+        out = tmp_path / f"{door_open}{wait_s}"
         shutil.copytree(proof, out)
         ino = out / "firmware/clipper/clipper.ino"
-        text = ino.read_text().replace("void setup() {", "void setup() {\n  pinMode(7, INPUT_PULLUP);")
+        text = ino.read_text().replace("void setup() {", f"void setup() {{\n  pinMode(7, INPUT_PULLUP); delay({wait_s}000);")
         if door_open:
             text = text.replace("  if (locked) {", f"  if (digitalRead(7) == {door_open}) {{ digitalWrite(HEATER, LOW); return; }}\n  if (locked) {{")
         ino.write_text(text)
         got, report = fc.check(spec, out, design, design["bom"])
         assert list(report["scenarios"]) == ["switch_not_safe: door"]
         return got
-    assert fails("HIGH") == []
+    assert fails("HIGH") == [] and fails("HIGH", wait_s=15) == []      # a long self-check before heating is not a fault
     ignored, backwards = fails(None), fails("LOW")
     assert len(ignored) == 1 and 'after the switch opened ("not door shut")' in ignored[0]
     assert len(backwards) == 1 and "never heated" in backwards[0]

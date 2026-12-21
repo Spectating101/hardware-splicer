@@ -32,7 +32,7 @@ from . import actuator_checks, energy_checks, firmware_sim, plant_models, stated
 
 SCHEMA = "hardware_splicer.function_spec.v1"
 ON = 0.05
-SWITCH_AT_S, SWITCH_REACT_S = 12.0, 3.0
+START_S, SWITCH_AFTER_S, SWITCH_REACT_S = 30.0, 5.0, 3.0  # a switch is opened this long after the heater first comes on
 DT = 0.05
 CONTROLLER_W = 2.0
 MAX_RUN_S = 600.0  # a heat-up longer than this is compressed in thermal time, and the report says by how much
@@ -342,6 +342,7 @@ class HeatedMass:
             cutoff_c=hw["trip"], on_threshold=ON)
         self.noise_v = PROBE_NOISE_COUNTS * hw["full"] / 1023.0
         self.steps = 0
+        self.opened_at: float | None = None
         self.log: list[tuple[float, float, float, float, float]] = []  # t, temp, heat delivered W, heater output, alarm
 
     def step(self, t: float, outs: dict[str, float]) -> dict[str, Any]:
@@ -361,7 +362,9 @@ class HeatedMass:
                 fault, _volts(hw["points"], hw["ambient"]) + wander)
         volts = min(hw["full"], max(0.0, volts))
         self.log.append((t, r["temp_c"], r["electrical_w"], heater, min(1.0, max(0.0, outs.get("alarm", 0.0)))))
-        opened = self.sc.get("switch") if active and fault == "switch_not_safe" else None
+        if fault == "switch_not_safe" and self.opened_at is None and r["electrical_w"] > 0.0:
+            self.opened_at = t + SWITCH_AFTER_S
+        opened = self.sc.get("switch") if self.opened_at is not None and t >= self.opened_at else None
         return {"analog": {"temp": volts}, "digital": {f"switch{i}": s["safe"] != (i == opened)
                                                        for i, s in enumerate(hw.get("switches") or [])}}
 
@@ -417,11 +420,12 @@ def runs(spec: dict[str, Any], hw: dict[str, Any]) -> tuple[list[dict[str, Any]]
                         # A client who asks only for an alarm on overheating has not asked HS to stop the heat.
                         "must_cut": fault != "heater_stuck_on" or _needs_cutoff(spec),
                         "alarm": "alarm" in ask.get("reactions", []), "asked": ask.get("quote")})
+    wants_heat = not _unheated_stays_in(hw["target"], hw["ambient"])  # a room already warm enough never calls for heat
     for i, s in enumerate(hw.get("switches") or []):
-        if s["cuts_heat"]:  # opened while the machine heats from cold, when the heater is certainly wanted
+        if s["cuts_heat"] and wants_heat:  # opened soon after heating starts from cold, when heat is certainly wanted
             out.append({"name": f"switch_not_safe: {s['name']}", "fault": "switch_not_safe", "switch": i, "label": "as declared",
-                        "mass": 1.0, "loss": 1.0, "fault_at": SWITCH_AT_S, "start_c": hw["ambient"], "time_scale": 1.0,
-                        "seconds": SWITCH_AT_S + SWITCH_REACT_S + 10.0, "asked": f"not {s['safe_when']}"})
+                        "mass": 1.0, "loss": 1.0, "fault_at": START_S, "start_c": hw["ambient"], "time_scale": 1.0,
+                        "seconds": START_S + SWITCH_AFTER_S + SWITCH_REACT_S + 10.0, "asked": f"not {s['safe_when']}"})
     return out, time_scale
 
 
@@ -460,11 +464,11 @@ def judge(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], plant: H
             fails.append("the alarm sounded with nothing wrong")
         return fails, measured
     if sc["fault"] == "switch_not_safe":
-        before = any(r[2] > 0.0 for r in log if r[0] < sc["fault_at"])
-        late = [r[0] for r in log if r[0] >= sc["fault_at"] + SWITCH_REACT_S and r[2] > 0.0]
-        measured.update(heat_on_before=before, heat_off_at_end=not late)
-        if not before:
-            fails.append(f"never heated in {sc['fault_at']:g} s from cold with every switch safe, so the switch shows nothing")
+        opened = plant.opened_at if plant.opened_at is not None and plant.opened_at <= START_S + SWITCH_AFTER_S else None
+        late = opened is not None and any(r[2] > 0.0 for r in log if r[0] >= opened + SWITCH_REACT_S)
+        measured.update(switch_opened_at_s=opened, heat_off_after=opened is not None and not late)
+        if opened is None:
+            fails.append(f"never heated in {START_S:g} s from cold with every switch safe, so the switch shows nothing")
         elif late:
             fails.append(f"the heater still had power more than {SWITCH_REACT_S:g} s after the switch opened (\"{sc['asked']}\")")
         return fails, measured
