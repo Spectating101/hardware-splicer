@@ -1,0 +1,261 @@
+{
+  "project": "violin-varnish-warmer",
+  "bom": [
+    {
+      "item": "800W 110V AC stainless steel finned tubular air heater (enclosed sheath, M4 mounting tabs)",
+      "maker": "Omega Engineering",
+      "part_number": "OTF-122/120V",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "hair-dryer-used bare nichrome coils on brittle mica lack registered mounting geometry and pose an electric shock and solvent-vapor ignition hazard inside a wooden violin varnish cabinet; hot-water-dispenser-kettle and rice-cooker-used heaters are liquid-immersion or pan-plate elements unsuitable for low-temperature dry air convection.",
+      "unit_price_ntd": 2600,
+      "source": "https://www.omega.com/en-us/industrial-heating/air-and-gas-heaters/finned-strip-heaters/p/OTF-Series",
+      "mass_g": 420
+    },
+    {
+      "item": "Salvaged 110V AC thermal cutoff (from same hair dryer, mounted in heater plenum)",
+      "maker": "Salvaged (Hair Dryer)",
+      "part_number": "SALV-DRYER-TCO",
+      "qty": 1,
+      "origin": "salvaged",
+      "donor": "hair-dryer-used",
+      "provides": "thermal_cutoff",
+      "requires": {"v_nom": 110, "temp_c": 110},
+      "unit_price_ntd": 0,
+      "source": "donor:hair-dryer-used",
+      "mass_g": 10
+    },
+    {
+      "item": "12V 4-pin PWM 120mm quiet axial circulation fan (120x120x25 mm, 0.09A, 70.7 CFM, 25.1 dBA)",
+      "maker": "Noctua",
+      "part_number": "NF-P12 redux-1700 PWM",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "server-rack-fans pulls span unspecified 80-120 mm frames without a registered mounting geometry variant in donor_geometry.json and draw 1.0-4.0 A at high RPM (excessive turbulence/dust risk and 50-65 dBA roar for a compact violin varnish cabinet); office-copier-laser blowers are irregular squirrel-cage housings with toner-dust contamination risk near wet varnish. A known 120x120x25 mm 4-pin PWM fan mounts cleanly on standard 105 mm M4 pitch and gives quiet 27% PWM circulation.",
+      "unit_usd": 14.90,
+      "source": "https://noctua.at/en/nf-p12-redux-1700-pwm",
+      "mass_g": 165
+    },
+    {
+      "item": "12V 6A (75W) enclosed DC power supply (Mean Well LRS-75-12)",
+      "maker": "Mean Well",
+      "part_number": "LRS-75-12",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "Only ~30W (2.5A max) at 12V is needed; a 50-62A 750W server-psu-12v adds excessive idle fan noise, bulk, and 62A short-circuit fire hazard in a compact wooden studio cabinet.",
+      "unit_price_ntd": 480,
+      "source": "https://www.meanwell.com.tw/productPdf.aspx?i=454",
+      "mass_g": 280
+    },
+    {
+      "item": "Arduino Uno R3 microcontroller board (ATmega328P)",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 27.60,
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25
+    },
+    {
+      "item": "Solid State Relay 25A AC zero-cross with aluminum heatsink",
+      "maker": "Fotek",
+      "part_number": "SSR-25DA",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 280,
+      "source": "https://www.fotek.com.tw/en-gb/product/ssr-da-series",
+      "mass_g": 95
+    },
+    {
+      "item": "NTC Thermistor 10k Ohm 1% B=3950 radial probe",
+      "maker": "Thinking Electronic",
+      "part_number": "MF52A103F3950",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.0502,
+      "source": "https://www.lcsc.com/product-detail/C13879.html",
+      "mass_g": 1
+    },
+    {
+      "item": "10k Ohm 1% 1/4W metal film pull-up resistor",
+      "maker": "MF",
+      "part_number": "MF1/4W-10K±1%-ST52",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.0094,
+      "source": "https://www.lcsc.com/product-detail/C2903232.html",
+      "mass_g": 1
+    },
+    {
+      "item": "Active electromagnetic buzzer 3-7V 85dB (5V)",
+      "maker": "MLT",
+      "part_number": "MLT-9650",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "phone-android-cracked yields a tiny passive 8-ohm speaker requiring AC audio amplification and delicate flex leads; a 5V self-oscillating 85dB active buzzer drives directly from one Arduino pin with guaranteed tone on fault and costs US$0.54.",
+      "unit_usd": 0.541,
+      "source": "https://www.lcsc.com/product-detail/C96127.html",
+      "mass_g": 3
+    },
+    {
+      "item": "0.96 inch 128x64 I2C OLED timer/temperature display module (SSD1306)",
+      "maker": "Adafruit",
+      "part_number": "ADA-326",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "phone-android-cracked / tablet-broken panels are raw MIPI DSI glass without standard 5V I2C controllers; an I2C SSD1306 module connects directly to Arduino Uno A4/A5 for timer and temperature readout.",
+      "unit_usd": 19.95,
+      "source": "https://www.adafruit.com/product/326",
+      "mass_g": 15
+    },
+    {
+      "item": "Panel-mount tactile pushbuttons (Start/Reset, -10m, +10m)",
+      "maker": "Omron",
+      "part_number": "B3F-4055",
+      "qty": 3,
+      "origin": "new",
+      "unit_usd": 0.14,
+      "source": "https://www.lcsc.com/product-detail/C84931.html",
+      "mass_g": 4
+    },
+    {
+      "item": "65 C normally-closed snap-action chamber backup thermostat (10A 250VAC)",
+      "maker": "KSD301",
+      "part_number": "KSD301-65C-NC",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "hair-dryer-used provides a 110-220 C heater duct cutoff (used as SALV-DRYER-TCO), which is too hot to protect violin hide glue/varnish; a calibrated 65 C NC chamber thermostat gives independent hardware cutoff above the 48 C hold band.",
+      "unit_price_ntd": 45,
+      "source": "https://www.digikey.com/en/products/detail/cantherm/CS7006525Z/1651487",
+      "mass_g": 12
+    },
+    {
+      "item": "IEC C14 fused power entry module with 2-pole rocker switch (10A 250VAC, 5x20mm 10A fuse fitted)",
+      "maker": "Schurter",
+      "part_number": "DD11.0113.1111",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 240,
+      "source": "https://www.schurter.com/en/datasheet/DD11",
+      "mass_g": 45
+    },
+    {
+      "item": "120mm steel wire fan finger guard",
+      "maker": "Qualtek",
+      "part_number": "08149-W",
+      "qty": 2,
+      "origin": "new",
+      "unit_price_ntd": 75,
+      "source": "https://www.digikey.com/en/products/detail/qualtek/08149-W/122473",
+      "mass_g": 40
+    },
+    {
+      "item": "M4 304 stainless hardware & ceramic standoff kit (M4x20, M4x45 screws, nuts, washers)",
+      "maker": "McMaster-Carr",
+      "part_number": "M4-20-SS-HARDWARE",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 140,
+      "source": "https://www.mcmaster.com/91292A118/",
+      "mass_g": 120
+    },
+    {
+      "item": "9mm Baltic birch plywood cut panels (outer cabinet 340x320x900 mm + door)",
+      "maker": "Local Timber / Plywood",
+      "part_number": "PLY-BIRCH-9MM-CAB",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 850,
+      "source": "https://www.homedepot.com/p/Columbia-Forest-Products-3-8-in-x-4-ft-x-8-ft-PureBond-Birch-Plywood-165891/100548908",
+      "mass_g": 4800
+    },
+    {
+      "item": "25mm rigid XPS foam insulation board (1.2 m2)",
+      "maker": "Owens Corning",
+      "part_number": "XPS-FOAMULAR-25MM",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 280,
+      "source": "https://www.homedepot.com/p/Owens-Corning-FOAMULAR-150-1-in-x-4-ft-x-8-ft-R-5-Scored-Square-Edge-Rigid-Foam-Board-Insulation-Sheathing-20WE/207179253",
+      "mass_g": 550
+    },
+    {
+      "item": "1.0mm 5052 aluminum sheet (inner chamber liner, metal plenum & perforated baffle)",
+      "maker": "Local Metal Supply",
+      "part_number": "AL5052-1MM-SHEET",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "Flat sheet liner and heater plenum baffle for thermal reflection and fire containment; 3d-printer-ender extrusion is unsuitable for sheet walls.",
+      "unit_price_ntd": 650,
+      "source": "https://www.mcmaster.com/89015K18/",
+      "mass_g": 2400
+    },
+    {
+      "item": "Cabinet door hardware (piano hinge, silicone seal, latch, violin pegbox hook)",
+      "maker": "McMaster-Carr",
+      "part_number": "CAB-DOOR-HW-KIT",
+      "qty": 1,
+      "origin": "new",
+      "why_not_salvaged": "ups-dead-battery chassis (~100x280x360 mm) is far too small for a 4/4 violin (~600x210 mm body); CAB-DOOR-HW-KIT provides the piano hinge, silicone door seal, latch, and scroll hook for the 340x320x900 mm insulated wooden cabinet.",
+      "unit_price_ntd": 350,
+      "source": "https://www.mcmaster.com/1575A13/",
+      "mass_g": 220
+    },
+    {
+      "item": "Wiring harness kit (16 AWG UL1015 110VAC, 22 AWG signal, Wago 221-413, crimp rings)",
+      "maker": "Wago / UL1015",
+      "part_number": "WIRE-KIT-16-22AWG",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 320,
+      "source": "https://www.digikey.com/en/products/detail/wago-corporation/221-413/4965732",
+      "mass_g": 180
+    }
+  ],
+  "power_budget": {
+    "mains_v": 110.0,
+    "sustained_load_w": 805.0,
+    "peak_load_w": 805.0,
+    "notes": "800W enclosed 110V finned air heater (OTF-122/120V) + 5W 12V PSU input (0.09A 12V fan + Arduino/OLED/buzzer)"
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 2.8,
+    "effective_r_th_ja_k_per_w": 9.5,
+    "notes": "Electronics bay outside insulated chamber: Arduino Uno + 5V linear reg (~1.2W) + SSR steady-state conduction (~1.6W avg at 48C hold) on aluminum heatsink"
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 3200.0,
+      "loss_w_per_k": 1.6,
+      "basis": "0.052 m3 insulated upright violin chamber (280x260x720 mm) inside 25mm XPS R-5 foam (outer birch ply excluded as outside insulation): 2.4 kg 5052 Al liner/baffle (2160 J/K) + 0.45 kg 4/4 violin (765 J/K) + 0.44 kg steel hardware/hook (215 J/K) + air (60 J/K) = 3200 J/K; 0.92 m2 25mm XPS + 9mm birch ply (0.68 W/K) + moisture vent/door gasket (0.92 W/K) = 1.6 W/K"
+    },
+    "heater": {
+      "watts": 800.0,
+      "switch": "ssr",
+      "part_number": "OTF-122/120V"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 3.85],
+        [25.0, 2.50],
+        [48.0, 1.40],
+        [60.0, 1.00],
+        [80.0, 0.56],
+        [100.0, 0.33]
+      ],
+      "lag_s": 4.0
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/warmer/warmer.ino",
+    "pins": {
+      "heater": "9",
+      "temp_probe": "A0",
+      "alarm": "8"
+    }
+  }
+}

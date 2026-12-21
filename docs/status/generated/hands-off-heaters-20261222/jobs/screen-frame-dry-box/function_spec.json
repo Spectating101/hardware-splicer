@@ -1,0 +1,32 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": {
+    "value": 55.0,
+    "quote": "max 55 C only"
+  },
+  "floor": null,
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": 2300.0,
+  "faults": [
+    {
+      "quote": "if it runs away hot, shut off power immediately",
+      "trigger": "overtemp",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "add a fan"
+    }
+  ]
+}

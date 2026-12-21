@@ -1,0 +1,212 @@
+{
+  "project": "resin-cast-warm-tray",
+  "mains_v": 220,
+  "breaker_a": 10,
+  "salvage_rejected_because": "Only display (phone-android-cracked / laptop / inkjet-printer) and power supplies are listed in the salvage catalogue. A cracked Android phone introduces a fragile glass hazard around liquid resin, a Li-ion battery swelling/fire hazard near a 38 C heated tray, OS boot/unlock delay, and requires custom Android app/USB-OTG bridging; a bought 0.96-inch I2C SSD1306 OLED module (NT$95) plus a sealed Mean Well IRM-05-5 AC-DC module (NT$240) are safer, compact, immediately functional at power-on, and eliminate 2.5+ hours of donor teardown and verification.",
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/tray_ctrl/tray_ctrl.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "btn_start": "D2",
+      "btn_mode": "D5",
+      "btn_reset": "D4",
+      "i2c_sda": "A4",
+      "i2c_scl": "A5"
+    }
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 450.0,
+      "loss_w_per_k": 0.65,
+      "basis": "220x160x2 mm aluminum tray (~280 g, 252 J/K) + silicone mat/resin mold (~130 g, ~198 J/K) = 450 J/K; natural convection/radiation from 0.0352 m^2 top + insulated cork/silicone bottom ~0.65 W/K."
+    },
+    "heater": {
+      "watts": 80.0,
+      "switch": "ssr",
+      "part_number": "KEENOVO-150x150-220V-80W"
+    },
+    "temp_probe": {
+      "points": [
+        [-10.0, 4.267],
+        [0.0, 3.854],
+        [25.0, 2.500],
+        [38.0, 1.825],
+        [60.0, 0.996],
+        [85.0, 0.490],
+        [100.0, 0.326]
+      ],
+      "lag_s": 3.0
+    }
+  },
+  "power_budget": {
+    "mains_v": 220,
+    "sustained_load_w": 25.0,
+    "peak_load_w": 84.0,
+    "notes": "80 W 220 VAC silicone heater pad (peak ~80 W during warm-up, ~10-20 W average holding 38 C) + 4 W max AC-DC control electronics draw."
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 1.2,
+    "effective_r_th_ja_k_per_w": 18.0,
+    "notes": "Control electronics dissipation inside ventilated ABS control enclosure: MCU + OLED + IMU + SSR LED + IRM-05-5 losses ~1.2 W; enclosure R_th_JA ~18 K/W -> 35 + 21.6 = 56.6 C < 85 C."
+  },
+  "bom": [
+    {
+      "item": "Microcontroller board (Arduino Uno R3)",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_price_ntd": 750,
+      "origin": "new",
+      "mass_g": 25,
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "item": "220V AC 80W silicone rubber heater pad 150x150 mm",
+      "maker": "Keenovo",
+      "part_number": "KEENOVO-150x150-220V-80W",
+      "qty": 1,
+      "unit_price_ntd": 480,
+      "origin": "new",
+      "mass_g": 65,
+      "source": "https://www.keenovo.com/online-store/Silicone-Heater-Pad-150x150mm",
+      "why_not_salvaged": "Catalogued heater donors (toaster-oven-used, hair-dryer-used, hot-water-dispenser-kettle, rice-cooker-used) use 400-1800 W high-temperature radiant, forced-air, immersion, or curved-pot elements unsuitable for flat 38 C contact heating of a rectangular resin tray; an 80 W 220 VAC flat silicone heater pad matches the tray footprint safely."
+    },
+    {
+      "item": "Zero-cross solid state relay 5VDC in / 240VAC 2A out",
+      "maker": "Omron",
+      "part_number": "G3MB-202P-DC5",
+      "qty": 1,
+      "unit_price_ntd": 95,
+      "origin": "new",
+      "mass_g": 8,
+      "source": "https://www.digikey.com/en/products/detail/omron-electronics-inc-emc-div/G3MB-202P-DC5/368889"
+    },
+    {
+      "item": "5V 1A 5W encapsulated AC-DC power module",
+      "maker": "Mean Well",
+      "part_number": "IRM-05-5",
+      "qty": 1,
+      "unit_price_ntd": 240,
+      "origin": "new",
+      "mass_g": 35,
+      "source": "https://www.digikey.com/en/products/detail/mean-well-usa-inc/IRM-05-5/7704651",
+      "why_not_salvaged": "phone-android-cracked USB charger is an external loose wall adapter with unknown wear; IRM-05-5 is a UL/IEC-certified PCB-mount isolated 220V AC-DC supply inside the grounded control box."
+    },
+    {
+      "item": "10k NTC B3950 waterproof thermistor probe",
+      "maker": "Generic",
+      "part_number": "NTC-10K-B3950-WP",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "origin": "new",
+      "mass_g": 12,
+      "source": "https://www.adafruit.com/product/372"
+    },
+    {
+      "item": "10k ohm 1% 0.25W metal film resistor (NTC pull-up)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-10K",
+      "qty": 1,
+      "unit_price_ntd": 5,
+      "origin": "new",
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-10K/12735"
+    },
+    {
+      "item": "0.96-inch I2C OLED display 128x64 (SSD1306)",
+      "maker": "Generic",
+      "part_number": "SSD1306-096-I2C",
+      "qty": 1,
+      "unit_price_ntd": 95,
+      "origin": "new",
+      "mass_g": 6,
+      "source": "https://www.adafruit.com/product/326",
+      "why_not_salvaged": "phone-android-cracked has cracked glass (resin cleanup hazard), an aged Li-ion battery near a 38 C heater, and needs custom Android/USB-OTG software; a 0.96-inch I2C OLED runs natively off Arduino Wire with instant boot."
+    },
+    {
+      "item": "MPU-6050 3-axis accelerometer/gyro breakout (GY-521)",
+      "maker": "TDK InvenSense",
+      "part_number": "GY-521-MPU6050",
+      "qty": 1,
+      "unit_price_ntd": 85,
+      "origin": "new",
+      "mass_g": 4,
+      "source": "https://www.adafruit.com/product/3886"
+    },
+    {
+      "item": "73 C 10A 250VAC thermal cutoff fuse (bonded to tray)",
+      "maker": "NEC Schott",
+      "part_number": "SF70E",
+      "qty": 1,
+      "unit_price_ntd": 35,
+      "origin": "new",
+      "mass_g": 3,
+      "source": "https://www.digikey.com/en/products/detail/schott-north-america/SF70E/101285"
+    },
+    {
+      "item": "IEC C14 fused switched mains inlet with 2A 250V fuse",
+      "maker": "Schurter",
+      "part_number": "4304.6061",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "origin": "new",
+      "mass_g": 30,
+      "source": "https://www.digikey.com/en/products/detail/schurter-inc/4304-6061/1646836"
+    },
+    {
+      "item": "Aluminum warming tray 220x160x20 mm (2 mm thick)",
+      "maker": "Generic",
+      "part_number": "AL-TRAY-220x160",
+      "qty": 1,
+      "unit_price_ntd": 280,
+      "origin": "new",
+      "mass_g": 280,
+      "source": "https://www.mcmaster.com/trays/"
+    },
+    {
+      "item": "Silicone insulation mat & cork thermal base pad",
+      "maker": "Generic",
+      "part_number": "SIL-CORK-220x160",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "origin": "new",
+      "mass_g": 90,
+      "source": "https://www.mcmaster.com/cork-sheets/"
+    },
+    {
+      "item": "ABS vented control enclosure 160x100x60 mm",
+      "maker": "Hammond",
+      "part_number": "1591XXDSBK",
+      "qty": 1,
+      "unit_price_ntd": 320,
+      "origin": "new",
+      "mass_g": 150,
+      "source": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1591XXDSBK/460174",
+      "why_not_salvaged": "Catalogued enclosure donor (ups-dead-battery) is a bulky tower built around a dead SLA battery and 50 Hz transformer with potential electrolyte contamination and sharp sheet-metal cutouts; a compact vented ABS box (1591XXDSBK, NT$320) houses the low-voltage controls and mains barrier cleanly without 2+ hours of chassis fabrication."
+    },
+    {
+      "item": "Panel tactile pushbuttons (Start/Mode/Reset)",
+      "maker": "Omron",
+      "part_number": "B3F-1000",
+      "qty": 3,
+      "unit_price_ntd": 15,
+      "origin": "new",
+      "mass_g": 3,
+      "source": "https://www.digikey.com/en/products/detail/omron-electronics-inc-emc-div/B3F-1000/33150"
+    },
+    {
+      "item": "Thailand Type O 220V mains power cord (IEC C13)",
+      "maker": "Volex",
+      "part_number": "17239-10-B1",
+      "qty": 1,
+      "unit_price_ntd": 250,
+      "origin": "new",
+      "mass_g": 180,
+      "source": "https://www.digikey.com/en/products/detail/volex/17239-10-B1/2416152"
+    }
+  ]
+}

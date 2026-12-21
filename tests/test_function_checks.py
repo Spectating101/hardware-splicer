@@ -449,3 +449,16 @@ def test_the_recorded_hands_off_runs_are_eight_first_time_one_after_a_fix_and_on
     assert all(j["function_runs"] in (16, 19) for j in jobs.values() if j["ok"])
     retested = [j["retested_after_room_fix"] for j in jobs.values() if "retested_after_room_fix" in j]
     assert len(retested) == 8 and all(r["ok"] for r in retested)
+
+
+def test_the_second_hands_off_batch_is_seventeen_first_time_and_three_after_a_tool_fault():
+    folder = RECORD / "hands-off-heaters-20261222"
+    rec = json.loads((folder / "results.json").read_text(encoding="utf-8"))
+    first, again = rec["first_attempt"], rec["run_again"]
+    assert len(first) == 20 and sum(j["ok"] for j in first.values()) == 17
+    assert {k for k, j in first.items() if not j["ok"]} == set(again) and all(j["ok"] and j["why_run_again"] for j in again.values())
+    final = {**first, **again}
+    assert all(j["function_runs"] in (16, 19) and j["function_runs_passed"] == j["function_runs"] for j in final.values())
+    assert sum(bool(j["not_checked"]) for j in final.values()) == 13
+    assert {p.name for p in (folder / "jobs").iterdir()} == set(final)
+    assert "17 designs passed on the first attempt; 3 were stopped" in (RECORD.parents[2] / "README.md").read_text(encoding="utf-8")

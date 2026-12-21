@@ -1,0 +1,52 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 65.0,
+    "quote": "hold at 65 C"
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 26.0,
+    "source": "request",
+    "quote": "room sits near 26 C"
+  },
+  "cannot": [],
+  "wall_max_w": 1100.0,
+  "faults": [
+    {
+      "quote": "do not let it cook itself when the probe dies",
+      "trigger": "probe",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [
+    {
+      "kind": "setpoint",
+      "quote": "within 1 degree",
+      "why": "HS has a plant for a temperature in C only"
+    },
+    {
+      "kind": "setpoint",
+      "quote": "for 40 minutes then off",
+      "why": "HS has a plant for a temperature in C only"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "hold at 65 C"
+    },
+    {
+      "kind": "actuator",
+      "quote": "include a circulation fan"
+    },
+    {
+      "kind": "sensor",
+      "quote": "the probe"
+    }
+  ]
+}

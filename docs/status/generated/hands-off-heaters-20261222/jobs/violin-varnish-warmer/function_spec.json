@@ -1,0 +1,46 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 48.0,
+    "quote": "hold at 48 C"
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": 1650.0,
+  "faults": [
+    {
+      "quote": "if it overheats, ring the buzzer only",
+      "trigger": "overtemp",
+      "reactions": [
+        "alarm"
+      ]
+    }
+  ],
+  "not_checked": [
+    {
+      "kind": "setpoint",
+      "quote": "for 90 minutes then shut off",
+      "why": "HS has a plant for a temperature in C only"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "compact warming cabinet for violin varnish curing"
+    },
+    {
+      "kind": "sensor",
+      "quote": "if it overheats"
+    },
+    {
+      "kind": "actuator",
+      "quote": "ring the buzzer only"
+    }
+  ]
+}

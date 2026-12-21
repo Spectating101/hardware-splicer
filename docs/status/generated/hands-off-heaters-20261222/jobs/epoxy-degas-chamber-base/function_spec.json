@@ -1,0 +1,39 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 52.0,
+    "quote": "hold at 52 C"
+  },
+  "limit": {
+    "value": 68.0,
+    "quote": "never exceed 68 C"
+  },
+  "floor": null,
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": 1650.0,
+  "faults": [
+    {
+      "quote": "if the sensor drops out, cut power right away",
+      "trigger": "probe",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "heated base plate for small epoxy cup warming"
+    },
+    {
+      "kind": "sensor",
+      "quote": "if the sensor drops out"
+    }
+  ]
+}

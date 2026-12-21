@@ -1,0 +1,229 @@
+{
+  "project": "coconut-oil-clarifier",
+  "mains_v": 230,
+  "bom": [
+    {
+      "maker": "Generic Android Phone Salvage",
+      "part_number": "SALV-PHONE-CHG5V",
+      "description": "Salvaged 5V USB power adapter (100-240VAC input, 5V >=0.5A output) from cracked Android phone kit",
+      "qty": 1,
+      "unit_price_ntd": 200,
+      "origin": "salvaged",
+      "donor": "phone-android-cracked",
+      "provides": "charger_5v",
+      "requires": {
+        "v_out": 5,
+        "i_out_a": 0.5
+      },
+      "source": "donor:phone-android-cracked"
+    },
+    {
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "description": "Arduino Uno Rev3 (ATmega328P, 5V logic, 10-bit 0-5V ADC)",
+      "qty": 1,
+      "unit_price_ntd": 850,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "maker": "Keenovo",
+      "part_number": "KSH-180-230V-200W",
+      "description": "230V AC 200W circular silicone rubber heater pad (180 mm dia) with 3M PSA backing",
+      "qty": 1,
+      "unit_price_ntd": 850,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued donor hair-dryer-used provides only 110 V exposed nichrome air coils (800-1600 W), unsafe and incompatible with 230 V Penang mains and gentle liquid coconut oil vessel heating.",
+      "source": "https://www.keenovo.com/en/silicone-heater-pad"
+    },
+    {
+      "maker": "Omron",
+      "part_number": "G3NA-210B-UTU-DC5-24",
+      "description": "Panel-mount zero-cross Solid State Relay, 10A 24-240VAC load, 5-24VDC control input",
+      "qty": 1,
+      "unit_price_ntd": 480,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Omron-Automation-and-Safety/G3NA-210B-UTU-DC5-24"
+    },
+    {
+      "maker": "Senju / Generic",
+      "part_number": "KSD301-M-90C",
+      "description": "Manual-reset bimetallic thermal cutoff switch, 250VAC 10A, 90 C normally closed (series backup cutoff on vessel base)",
+      "qty": 1,
+      "unit_price_ntd": 55,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued donor hair-dryer-used thermal cutoff is rated for 110 V and 110-220 C, exceeding the safe 90 C limit and 230 V mains rating.",
+      "source": "https://www.ruten.com.tw/find/?q=KSD301+90C+NC+manual+reset"
+    },
+    {
+      "maker": "Zebra / Generic 304SS",
+      "part_number": "SS304-POT-5L-200",
+      "description": "5L 304 stainless steel flat-bottom vessel (200 mm OD x 180 mm H) with ceramic fiber insulation jacket",
+      "qty": 1,
+      "unit_price_ntd": 950,
+      "origin": "new",
+      "source": "https://www.ruten.com.tw/find/?q=304+%E4%B8%8D%E9%8F%BD%E9%8B%BC%E6%A1%B6+5L"
+    },
+    {
+      "maker": "XD Motor",
+      "part_number": "JGY370-12V-60RPM",
+      "description": "12V DC worm gearmotor (60 RPM, 0.35A nominal) with 304SS shaft coupler and dual-blade stirrer paddle",
+      "qty": 1,
+      "unit_price_ntd": 420,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued donor rc-toy-car gives 4.8-7.4 V high-speed toy brushed motors with plastic spur gears unsuited for continuous low-RPM oil stirring.",
+      "source": "https://www.ruten.com.tw/find/?q=JGY370+12V+60RPM"
+    },
+    {
+      "maker": "Mean Well",
+      "part_number": "HDR-15-12",
+      "description": "12V DC 1.25A 15W DIN-rail power supply (85-264VAC input) for stirrer and 12V warning beacon",
+      "qty": 1,
+      "unit_price_ntd": 380,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued donor server-psu-12v outputs 50-62 A (750 W), excessive size and short-circuit hazard for a 15 W stirrer/indicator rail.",
+      "source": "https://www.mouser.tw/ProductDetail/MEAN-WELL/HDR-15-12"
+    },
+    {
+      "maker": "Amphenol / Generic",
+      "part_number": "NTC-10K-3950-SS6X50",
+      "description": "10 kOhm B=3950K waterproof 304SS probe (6x50 mm) with 1 m PTFE lead + 10k 1% resistor",
+      "qty": 1,
+      "unit_price_ntd": 85,
+      "origin": "new",
+      "source": "https://www.ruten.com.tw/find/?q=NTC+10K+3950+%E4%B8%8D%E9%8F%BD%E9%8B%BC%E6%8E%A2%E9%A0%AD"
+    },
+    {
+      "maker": "Winstar / Generic",
+      "part_number": "LCD1602A-I2C-PCF8574",
+      "description": "16x2 character backlit LCD status display with PCF8574 I2C backpack (5V, addr 0x27)",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued donor phone-android-cracked has a cracked MIPI phone screen requiring an Android host OS, unsuitable for direct industrial MCU status readout.",
+      "source": "https://www.taiwaniot.com.tw/product/lcd1602-i2c/"
+    },
+    {
+      "maker": "Omron",
+      "part_number": "V-156-1C25",
+      "description": "Panel/hinge roller lever microswitch (SPDT, wired NC when lid closed)",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Omron-Electronics/V-156-1C25"
+    },
+    {
+      "maker": "Chint / Generic",
+      "part_number": "AD16-22DS-12V-RED",
+      "description": "22mm panel-mount high-brightness red LED warning indicator (12V DC)",
+      "qty": 1,
+      "unit_price_ntd": 45,
+      "origin": "new",
+      "source": "https://www.ruten.com.tw/find/?q=AD16-22D+12V+%E7%B4%85"
+    },
+    {
+      "maker": "Infineon / Vishay",
+      "part_number": "IRLZ44N-KIT",
+      "description": "2x logic-level N-MOSFETs (stirrer + red LED), 2x 1N4007 flyback/clamp diodes, resistors, 100nF cap, reset button, protoboard",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/irlz44n/"
+    },
+    {
+      "maker": "Boxco / Generic",
+      "part_number": "ENC-CLARIFIER-KIT",
+      "description": "Powder-coated aluminum outer housing & lid w/ rear hinge, vented 200x150x100mm side control box, FPC rolling-loop ribbon cable, 2A slow-blow cartridge fuse and panel holder, IEC C14 mains inlet, DIN rail, terminals, M3/M4 fasteners",
+      "qty": 1,
+      "unit_price_ntd": 1350,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued donor ups-dead-battery provides a narrow vertical plastic/steel SLA-battery tower housing with fixed front switch cutouts; it cannot house the 260x260x220 mm hinged clamshell heated oil vessel, rolling-loop FPC hinge geometry, or the vented aluminum side control box thermally isolated from the 200 W vessel.",
+      "source": "https://www.ruten.com.tw/find/?q=%E9%8B%81%E5%90%88%E9%87%91+%E6%8E%A7%E5%88%B6%E7%AE%B1+200x150x100"
+    }
+  ],
+  "power_budget": {
+    "mains_v": 230,
+    "sustained_load_w": 208.0,
+    "peak_load_w": 235.0,
+    "breakdown": {
+      "heater_w": 200.0,
+      "stirrer_running_w": 4.2,
+      "control_and_display_w": 1.8,
+      "psu_and_ssr_losses_w": 2.0
+    }
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 3.0,
+    "effective_r_th_ja_k_per_w": 6.5,
+    "basis": "Control box internal self-heating: Omron G3NA-210B SSR (~1.05 W at 0.87 A), HDR-15-12 + 5V charger conversion loss (~1.35 W), Arduino Uno Rev3 + LCD1602 + LED (~0.60 W) = 3.0 W in vented 200x150x100 mm aluminum control box (Rth,ja = 6.5 K/W -> 54.5 C < 85 C)."
+  },
+  "hinge": {
+    "spec": {
+      "lower": {
+        "outline": [[0, 0], [260, 0], [260, 220], [0, 220]]
+      },
+      "upper": {
+        "outline": [[0, 222], [260, 222], [260, 265], [0, 265]]
+      },
+      "axis": [264, 221],
+      "open_deg": [0, 155],
+      "cable": {
+        "thickness_mm": 0.3,
+        "min_bend_radius_mm": 3.0,
+        "bend_radius_source": "Molex Premo-Flex FFC / IPC-2223 dynamic bend rating (>= 10x thickness = 3.0 mm for 0.3 mm polyimide flex)",
+        "slot_width_mm": 2.0,
+        "loop_gap_mm": 8.0,
+        "loop_slot_mm": 24.0,
+        "lower_anchor": [250, 214],
+        "upper_anchor": [250, 228],
+        "barrel_radius_mm": 5.0,
+        "length_mm": 60.0
+      }
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/clarifier/clarifier.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "lid_switch": 4,
+      "stirrer": 5,
+      "red_led": 6,
+      "fault_reset": 7,
+      "i2c_sda": "A4",
+      "i2c_scl": "A5"
+    }
+  },
+  "function": {
+    "working_temp_c": 57.5,
+    "heated_mass": {
+      "heat_capacity_j_per_k": 10000.0,
+      "loss_w_per_k": 0.8,
+      "basis": "4.2 kg coconut oil (cp=2100 J/kg-K -> 8820 J/K) plus 2.3 kg 304SS 5L vessel (cp=500 J/kg-K -> 1150 J/K) = 9970 J/K (~10000 J/K). Insulated with 15 mm ceramic fiber blanket (UA = 0.80 W/K)."
+    },
+    "heater": {
+      "watts": 200.0,
+      "switch": "ssr",
+      "part_number": "KSH-180-230V-200W"
+    },
+    "temp_probe": {
+      "lag_s": 3.0,
+      "points": [
+        [0.0, 3.854],
+        [10.0, 3.344],
+        [20.0, 2.781],
+        [25.0, 2.500],
+        [35.0, 1.971],
+        [45.0, 1.515],
+        [55.0, 1.147],
+        [60.0, 0.996],
+        [70.0, 0.748],
+        [85.0, 0.490],
+        [100.0, 0.326]
+      ]
+    }
+  }
+}

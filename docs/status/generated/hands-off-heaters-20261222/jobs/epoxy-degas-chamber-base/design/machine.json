@@ -1,0 +1,370 @@
+{
+  "project": "epoxy-degas-chamber-base",
+  "title": "Yilan 110V Epoxy Cup Heated Base Plate (52 C Hold, <68 C Limit, Timer & Sensor-Loss Cutoff)",
+  "salvage_rejected_because": "All catalogued salvage donors were evaluated and rejected on safety, ratings, geometry, and total-cost grounds: (1) phone-android-cracked (NT$100-340 + 2.5 h labour) provides only an unenclosed 5V USB charger (0.5 A worst case), a cracked oversized display, and an unamplified micro-speaker alongside a swollen-battery hazard; (2) printer-3d-broken (NT$1,200-2,800 + 2.5 h labour) costs 2.5-5x more than a new Mean Well LRS-150-24 (NT$520) plus a flat 8 mm 6061-T6 plate (NT$380); (3) toaster-oven-used, hair-dryer-used, hot-water-dispenser-kettle, and rice-cooker-used contain 110V AC 350-1500W open/curved heaters (unsafe on a spill-prone epoxy surface and excessive power) and 130-216 C thermal cutoffs (useless for a 68 C ceiling); (4) ups-dead-battery uses a ventilated lead-acid battery chassis unsuitable for IP66 Yilan humidity sealing and flat top-plate mounting; (5) server-psu-12v and server-rack-fans are unnecessary and dusty/noisy for a 100 W SELV passive warmer.",
+  "power_budget": {
+    "mains_v": 110.0,
+    "mains_fuse_a": 15.0,
+    "device_fuse_a": 5.0,
+    "sustained_load_w": 112.0,
+    "peak_load_w": 122.0,
+    "steady_hold_52c_w": 18.5,
+    "rail_v": 5.0,
+    "rail_load_w_test": 75.0,
+    "notes": "100 W 24 V DC silicone heater + ~8 W Mean Well LRS-150-24 conversion loss at full heating + ~2 W logic/OLED/MOSFET = 110-112 W sustained, 122 W peak inrush/startup, <= 1650 W client 15 A mains limit."
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 4.8,
+    "effective_r_th_ja_k_per_w": 6.5,
+    "predicted_c": 66.2,
+    "basis": "Internal electronics dissipation inside Hammond 1590Z166 die-cast aluminum enclosure during continuous 52 C operation: Mean Well LRS-150-24 idle/low-load loss (~3.8 W) + IRLZ44N MOSFET loss (~0.4 W) + Arduino Uno/OLED/R-78E5.0 (~0.6 W) = 4.8 W. Natural convection R_th_JA = 6.5 K/W gives 35.0 + 4.8 * 6.5 = 66.2 C (< 85.0 C)."
+  },
+  "enclosure": {
+    "closed_dimensions_mm": {
+      "w": 222,
+      "d": 150,
+      "h": 120
+    },
+    "min_wall_thickness_mm": 3.0,
+    "total_mass_g": 2386.0,
+    "ingress_protection": "IP66 gasketed die-cast aluminum base box (Hammond 1590Z166, 222x146x100 mm) for humid Yilan environment with sealed PG7 glands and PEEK thermal standoffs under the 150x150x8 mm heated plate"
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 475.0,
+      "loss_w_per_k": 0.48,
+      "basis": "150x150x8 mm 6061-T6 aluminum spreader plate (0.486 kg * 896 J/(kg*K) = 435 J/K) plus bonded silicone heater & small epoxy cup base (~40 J/K) = 475 J/K. Natural convection + radiation from top/sides (0.027 m^2 * ~10 W/(m^2*K) = 0.27 W/K) plus 10 mm ceramic-fiber bottom insulation & PEEK standoffs (0.21 W/K) = 0.48 W/K."
+    },
+    "heater": {
+      "watts": 100.0,
+      "switch": "mosfet",
+      "part_number": "SH-150X150-24V-100W"
+    },
+    "temp_probe": {
+      "points": [
+        [0, 3.854],
+        [10, 3.340],
+        [20, 2.783],
+        [25, 2.500],
+        [35, 1.968],
+        [45, 1.511],
+        [52, 1.243],
+        [60, 0.984],
+        [68, 0.776],
+        [80, 0.538],
+        [100, 0.295]
+      ],
+      "lag_s": 2.0
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/epoxy_warmer/epoxy_warmer.ino",
+    "pins": {
+      "heater": 9,
+      "temp_probe": "A0"
+    }
+  },
+  "bom": [
+    {
+      "item": "24V 150W Enclosed AC-DC Power Supply (115V/230V selectable)",
+      "maker": "Mean Well",
+      "part_number": "LRS-150-24",
+      "qty": 1,
+      "unit_price_ntd": 520,
+      "origin": "new",
+      "mass_g": 480,
+      "source": "https://www.digikey.tw/en/products/detail/mean-well-usa-inc/LRS-150-24/7705013",
+      "why_not_salvaged": "printer-3d-broken donor costs NT$1,200-2,800 + 2.5 h teardown/testing, 2.5-5x more expensive than a new certified Mean Well LRS-150-24 (NT$520)."
+    },
+    {
+      "item": "5V 1A DC-DC Buck Regulator SIP Module (24V to 5V logic rail)",
+      "maker": "RECOM Power",
+      "part_number": "R-78E5.0-1.0",
+      "qty": 1,
+      "unit_price_ntd": 145,
+      "origin": "new",
+      "mass_g": 4,
+      "source": "https://www.digikey.tw/en/products/detail/recom-power/R-78E5-0-1-0/4949115",
+      "why_not_salvaged": "phone-android-cracked charger_5v (NT$100-340 + 2.5 h labour) is an unenclosed USB phone charger (0.5 A worst-case) with a Li-ion battery hazard unsuitable for internal 24V->5V rail regulation."
+    },
+    {
+      "item": "Arduino Uno R3 Microcontroller Board (ATmega328P, 5V)",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_price_ntd": 820,
+      "origin": "new",
+      "mass_g": 25,
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "item": "150x150mm 24V DC 100W Silicone Rubber Heater Pad with 3M PSA",
+      "maker": "Keenovo",
+      "part_number": "SH-150X150-24V-100W",
+      "qty": 1,
+      "unit_price_ntd": 420,
+      "origin": "new",
+      "mass_g": 95,
+      "source": "https://www.keenovo.com/products/silicone-heater-pad-150x150mm-24v-100w",
+      "why_not_salvaged": "Catalogued heater donors (toaster-oven-used, hair-dryer-used, hot-water-dispenser-kettle, rice-cooker-used) use 110V AC 350-1500W open coils or curved kettle/bowl elements that cannot bond flat to a 150x150 mm epoxy base, pose mains shock hazards from resin spills, overshoot 68 C, and cost more in donor + 2.5 h stripping than NT$420 new."
+    },
+    {
+      "item": "150x150x8mm 6061-T6 Aluminum Heated Base Plate",
+      "maker": "MISUMI",
+      "part_number": "AL6061-150-150-8",
+      "qty": 1,
+      "unit_price_ntd": 380,
+      "origin": "new",
+      "mass_g": 486,
+      "source": "https://tw.misumi-ec.com/vona2/detail/110300419420/",
+      "why_not_salvaged": "printer-3d-broken provides extruded V-slot rails, not a flat 8 mm precision thermal spreader plate, and costs NT$1,200-2,800."
+    },
+    {
+      "item": "Logic-Level N-Channel Power MOSFET 55V 47A TO-220",
+      "maker": "Infineon",
+      "part_number": "IRLZ44NPBF",
+      "qty": 1,
+      "unit_price_ntd": 38,
+      "origin": "new",
+      "mass_g": 3,
+      "source": "https://www.digikey.tw/en/products/detail/infineon-technologies/IRLZ44NPBF/811808"
+    },
+    {
+      "item": "TO-220 Aluminum Heatsink + Insulator Kit",
+      "maker": "Aavid",
+      "part_number": "577102B00000G",
+      "qty": 1,
+      "unit_price_ntd": 28,
+      "origin": "new",
+      "mass_g": 8,
+      "source": "https://www.digikey.tw/en/products/detail/boyd/577102B00000G/1625457"
+    },
+    {
+      "item": "Schottky Freewheeling Diode 40V 3A DO-201AD",
+      "maker": "Vishay",
+      "part_number": "1N5822-E3/54",
+      "qty": 1,
+      "unit_price_ntd": 15,
+      "origin": "new",
+      "mass_g": 2,
+      "source": "https://www.digikey.tw/en/products/detail/vishay-general-semiconductor/1N5822-E3-54/1091233"
+    },
+    {
+      "item": "10k NTC Thermistor Probe (B=3950, M4 Ring Lug Sensor)",
+      "maker": "Semitec",
+      "part_number": "103AT-2-M4",
+      "qty": 1,
+      "unit_price_ntd": 85,
+      "origin": "new",
+      "mass_g": 12,
+      "source": "https://www.digikey.tw/en/products/detail/semitec-usa-corporation/103AT-2/271474"
+    },
+    {
+      "item": "10k Ohm 0.1% Precision Metal Film Resistor (NTC Divider Pull-up)",
+      "maker": "Vishay",
+      "part_number": "MBB02070C1002FC100",
+      "qty": 1,
+      "unit_price_ntd": 18,
+      "origin": "new",
+      "mass_g": 1,
+      "source": "https://www.digikey.tw/en/products/detail/vishay-beyschlag/MBB02070C1002FC100/4934332"
+    },
+    {
+      "item": "220 Ohm 1/4W 1% Gate Series Resistor",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-220R",
+      "qty": 1,
+      "unit_price_ntd": 5,
+      "origin": "new",
+      "mass_g": 1,
+      "source": "https://www.digikey.tw/en/products/detail/yageo/MFR-25FBF52-220R/12977"
+    },
+    {
+      "item": "10k Ohm 1/4W 1% MOSFET Gate Pull-down Resistor",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-10K",
+      "qty": 1,
+      "unit_price_ntd": 5,
+      "origin": "new",
+      "mass_g": 1,
+      "source": "https://www.digikey.tw/en/products/detail/yageo/MFR-25FBF52-10K/12708"
+    },
+    {
+      "item": "100nF 50V X7R Radial Ceramic Capacitor (NTC ADC Filter)",
+      "maker": "TDK",
+      "part_number": "FG28X7R1H104KNT06",
+      "qty": 1,
+      "unit_price_ntd": 8,
+      "origin": "new",
+      "mass_g": 1,
+      "source": "https://www.digikey.tw/en/products/detail/tdk-corporation/FG28X7R1H104KNT06/5812266"
+    },
+    {
+      "item": "10uF 50V Aluminum Electrolytic Capacitor (R-78E5.0 Input/Output Decoupling)",
+      "maker": "Nichicon",
+      "part_number": "UVR1H100MDD",
+      "qty": 2,
+      "unit_price_ntd": 10,
+      "origin": "new",
+      "mass_g": 1,
+      "source": "https://www.digikey.tw/en/products/detail/nichicon/UVR1H100MDD/589707"
+    },
+    {
+      "item": "60 C Manual-Reset NC Thermal Cutoff Switch (Hardware Over-Temp Guard)",
+      "maker": "Cantherm",
+      "part_number": "KSD301-M-60C-NC",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "origin": "new",
+      "mass_g": 14,
+      "source": "https://www.digikey.tw/en/products/detail/cantherm/CS7006025Z/2353988"
+    },
+    {
+      "item": "73 C 10A One-Shot Thermal Fuse Backup",
+      "maker": "NEC Schott",
+      "part_number": "SF70E",
+      "qty": 1,
+      "unit_price_ntd": 25,
+      "origin": "new",
+      "mass_g": 3,
+      "source": "https://www.digikey.tw/en/products/detail/nec-schott/SF70E/497704",
+      "why_not_salvaged": "Catalogued thermal_cutoff donors (hair-dryer-used, hot-water-dispenser-kettle, rice-cooker-used) use 130-216 C appliance thermal fuses well above our 68 C absolute safety limit, and used one-shot thermal fuses cannot be tested non-destructively."
+    },
+    {
+      "item": "0.96-inch I2C 128x64 OLED Display Module (SSD1306)",
+      "maker": "Waveshare",
+      "part_number": "OLED-0.96-I2C-SSD1306",
+      "qty": 1,
+      "unit_price_ntd": 140,
+      "origin": "new",
+      "mass_g": 10,
+      "source": "https://www.waveshare.com/0.96inch-oled-module.htm",
+      "why_not_salvaged": "phone-android-cracked display (4.5-6.5 in) is cracked/fragile, oversized for a benchtop controller, and requires Android/USB bridge rather than direct deterministic I2C status."
+    },
+    {
+      "item": "Tactile Pushbutton Switch (Start/Pause, Timer+, Fault Reset)",
+      "maker": "Omron",
+      "part_number": "B3F-4055",
+      "qty": 3,
+      "unit_price_ntd": 25,
+      "origin": "new",
+      "mass_g": 4,
+      "source": "https://www.digikey.tw/en/products/detail/omron-electronics-inc-emc-div/B3F-4055/33151"
+    },
+    {
+      "item": "5V Active Piezo Buzzer (Timer Expiry & Fault Alarm)",
+      "maker": "Murata",
+      "part_number": "PKM22EPPH4001-B0",
+      "qty": 1,
+      "unit_price_ntd": 35,
+      "origin": "new",
+      "mass_g": 5,
+      "source": "https://www.digikey.tw/en/products/detail/murata-electronics/PKM22EPPH4001-B0/1219335",
+      "why_not_salvaged": "phone-android-cracked audio (speaker_mic) is a bare dynamic micro-speaker requiring an external amplifier rather than a self-oscillating 5V buzzer, and carries donor cost (NT$100-340 + 2.5 h teardown) and swollen-battery risk."
+    },
+    {
+      "item": "IEC 60320 C14 Switched Fused Power Inlet Module",
+      "maker": "Schurter",
+      "part_number": "6200.2100",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "origin": "new",
+      "mass_g": 38,
+      "source": "https://www.digikey.tw/en/products/detail/schurter-inc/6200-2100/1646635"
+    },
+    {
+      "item": "5A 250V 5x20mm Time-Delay Glass Cartridge Fuse",
+      "maker": "Littelfuse",
+      "part_number": "0218005.MXP",
+      "qty": 2,
+      "unit_price_ntd": 15,
+      "origin": "new",
+      "mass_g": 2,
+      "source": "https://www.digikey.tw/en/products/detail/littelfuse-inc/0218005-MXP/777498"
+    },
+    {
+      "item": "NEMA 5-15P (Taiwan 110V) to IEC C13 Grounded Power Cord 1.8m",
+      "maker": "Volex",
+      "part_number": "17250-10-B1",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "origin": "new",
+      "mass_g": 175,
+      "source": "https://www.digikey.tw/en/products/detail/volex/17250-10-B1/2762270"
+    },
+    {
+      "item": "IP66 Gasketed Die-Cast Aluminum Enclosure (222x146x100mm)",
+      "maker": "Hammond",
+      "part_number": "1590Z166",
+      "qty": 1,
+      "unit_price_ntd": 850,
+      "origin": "new",
+      "mass_g": 820,
+      "source": "https://www.digikey.tw/en/products/detail/hammond-manufacturing/1590Z166/270518",
+      "why_not_salvaged": "ups-dead-battery donor provides a ventilated/louvered UPS housing with lead-acid battery compartment openings, failing IP54/IP66 humidity and epoxy-spill protection in Yilan and unable to support a sealed flat heated top plate without custom metalwork."
+    },
+    {
+      "item": "10mm Ceramic Fiber Thermal Insulation Sheet (150x150mm)",
+      "maker": "Morgan Thermal Ceramics",
+      "part_number": "SUPERTWOOL-150-10",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "origin": "new",
+      "mass_g": 45,
+      "source": "https://www.mcmaster.com/93315K21/"
+    },
+    {
+      "item": "PEEK Thermal Standoff Spacers M4x12mm (4-pack)",
+      "maker": "MISUMI",
+      "part_number": "PEEK-SO-M4-12",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "origin": "new",
+      "mass_g": 20,
+      "source": "https://tw.misumi-ec.com/vona2/detail/110302579210/"
+    },
+    {
+      "item": "M4 Stainless Screws, Nuts, Star Washers & Ring Lugs Hardware Pack",
+      "maker": "MISUMI",
+      "part_number": "HW-M4-SS-KIT",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "origin": "new",
+      "mass_g": 35,
+      "source": "https://tw.misumi-ec.com/vona2/detail/110300241890/"
+    },
+    {
+      "item": "Solderable Perfboard 70x90mm FR4",
+      "maker": "Adafruit",
+      "part_number": "1609",
+      "qty": 1,
+      "unit_price_ntd": 85,
+      "origin": "new",
+      "mass_g": 18,
+      "source": "https://www.adafruit.com/product/1609"
+    },
+    {
+      "item": "PG7 IP68 Nylon Cable Gland (for Heater & NTC Leads)",
+      "maker": "Lapp",
+      "part_number": "53111010",
+      "qty": 2,
+      "unit_price_ntd": 28,
+      "origin": "new",
+      "mass_g": 8,
+      "source": "https://www.digikey.tw/en/products/detail/lapp/53111010/1970748"
+    },
+    {
+      "item": "18AWG/22AWG Silicone Hookup Wire Assortment",
+      "maker": "Alpha Wire",
+      "part_number": "3055-BK005",
+      "qty": 1,
+      "unit_price_ntd": 140,
+      "origin": "new",
+      "mass_g": 50,
+      "source": "https://www.digikey.tw/en/products/detail/alpha-wire/3055-BK005/303634"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+* Camera Lens Warming Pad - 12V Power Path Simulation (ngspice)
+* Source: Mean Well GST25B12-P1J 12V DC adapter (240V AC mains)
+* Load: 12W flexible silicone lens heater switched by IRLZ44N MOSFET + 5V buck controller rail
+
+.title Camera Lens Warming Pad 12V Power Path
+
+* --- 12V DC Adapter Model (nominal 12.15V, output impedance + cable) ---
+V_ADAPT n_adapt 0 DC 12.15
+R_ADAPT n_adapt n_cable 0.08
+L_CABLE n_cable n_jack 0.5u
+
+* --- Input Protection: 2A Fuse, Harness Resistance, 15V Unidirectional TVS ---
+R_FUSE  n_jack n_fuse 0.04
+R_WIRE  n_fuse v12_rail 0.02
+* SMBJ15A unidirectional TVS: anode to GND (0), cathode to v12_rail
+D_TVS   0 v12_rail D_TVS15
+
+* --- Bulk & High-Frequency Decoupling on 12V Rail ---
+C_BULK  v12_rail n_cesr 470u IC=12.14
+R_CESR  n_cesr 0 0.08
+C_HF    v12_rail 0 100n IC=12.14
+
+* --- 12V -> 5V Controller & OLED Display Buck Load (~0.35W DC, 88% eff -> ~33mA at 12V) ---
+R_BUCK_LOAD v12_rail 0 360
+
+* --- 12W Silicone Lens Heater (12.0 ohm at 12V = 12W) + Low-Side N-MOSFET Switch ---
+R_HEATER v12_rail n_drain 12.0
+D_FREEWHEEL n_drain v12_rail D_SCHOTTKY
+M_HEAT n_drain n_gate n_src 0 NMOS_LOGIC W=100u L=1u
+R_SENSE n_src 0 0.005
+
+* --- Gate Drive from Arduino Uno Pin D9 (0V -> 5V step ON at 5ms, OFF at 15ms) ---
+V_PWM  n_pwm 0 PULSE(0 5 5m 10u 10u 10m 25m)
+R_GATE n_pwm n_gate 100
+R_GPD  n_gate 0 10k
+
+* --- Device Models ---
+.model D_SCHOTTKY D(IS=1e-5 N=1.05 RS=0.05 CJO=100p BV=40)
+.model D_TVS15    D(IS=1e-9 N=1.50 RS=0.10 CJO=200p BV=16.7 IBV=1m)
+.model NMOS_LOGIC NMOS(LEVEL=1 VTO=1.6 KP=25 RD=0.015 RS=0.010 CBD=200p CBS=200p)
+
+* --- Transient Analysis across Heater Turn-On and Turn-Off ---
+.ic v(v12_rail)=12.14
+.tran 10u 25m
+
+.measure tran vout_min MIN v(v12_rail) FROM=2m TO=25m
+.measure tran vout_max MAX v(v12_rail) FROM=2m TO=25m
+.measure tran i_heater_on AVG i(R_HEATER) FROM=6m TO=14m
+
+.end

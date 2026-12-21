@@ -1,0 +1,312 @@
+{
+  "schema": "hardware_splicer.design.v1",
+  "slug": "sourdough-levain-box",
+  "title": "Manila Bakery Sourdough Levain Proofer Box (27-30 C)",
+  "bom": [
+    {
+      "part_number": "PFC1212DE-SALVAGED",
+      "maker": "Delta Electronics (salvaged)",
+      "description": "12 V 4-pin PWM server/rackmount fan (salvaged cooling blower)",
+      "qty": 1,
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "select": {
+        "i_draw_a": [1.0, 1.5]
+      },
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 1.5,
+        "airflow_cfm": 30
+      },
+      "unit_price_ntd": 180,
+      "source": "donor:server-rack-fans",
+      "mass_g": 220
+    },
+    {
+      "part_number": "FAN-GUARD-120MM",
+      "maker": "Generic",
+      "description": "120 mm steel wire finger guard (fitted on both fan faces)",
+      "qty": 2,
+      "origin": "new",
+      "unit_price_ntd": 25,
+      "source": "https://www.ruten.com.tw/find/?q=120mm+fan+wire+finger+guard",
+      "mass_g": 35
+    },
+    {
+      "part_number": "IRM-90-12",
+      "maker": "MEAN WELL",
+      "description": "80-305 VAC to 12 VDC 6.7 A 80 W enclosed power supply module",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 15.94,
+      "source": "https://www.lcsc.com/product-detail/C6577385.html",
+      "why_not_salvaged": "Retired 50-62 A server PSU (server-psu-12v) is oversized for an 80 W bakery counter box, has exposed hot-swap edge fingers, and lacks a sealed low-noise enclosure; IRM-90-12 is CB/CE/cURus certified and 80-305 VAC rated.",
+      "mass_g": 230
+    },
+    {
+      "part_number": "LM2596-BUCK-5V",
+      "maker": "Generic",
+      "description": "12 V to 5.0 V 3 A DC-DC step-down buck converter module (controller/display/SD rail)",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 45,
+      "source": "https://www.ruten.com.tw/find/?q=LM2596+DC-DC+step+down+module",
+      "mass_g": 12
+    },
+    {
+      "part_number": "A000066",
+      "maker": "Arduino",
+      "description": "Arduino Uno Rev3 (ATmega328P, 5 V logic, 14 DIO, 6 ADC)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 27.60,
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25
+    },
+    {
+      "part_number": "HTR-12V-50W",
+      "maker": "Generic Industrial",
+      "description": "12 V DC 50 W silicone heating pad (bonded to internal Al spreader plate)",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 280,
+      "source": "https://www.ruten.com.tw/find/?q=12V+50W+silicone+heating+pad",
+      "mass_g": 95
+    },
+    {
+      "part_number": "IRLZ44NPBF",
+      "maker": "Infineon Technologies",
+      "description": "55 V 47 A TO-220AB logic-level N-channel MOSFET (25 mOhm @ 5 V)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.90,
+      "source": "https://www.lcsc.com/product-detail/C38774.html",
+      "mass_g": 2
+    },
+    {
+      "part_number": "MF52A103F3950",
+      "maker": "Shiheng Electronics",
+      "description": "10 kOhm +/-1% B=3950 K NTC thermistor probe (sealed in food-safe sleeve)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.05,
+      "source": "https://www.lcsc.com/product-detail/C13879.html",
+      "mass_g": 2
+    },
+    {
+      "part_number": "0805W8F1002T5E",
+      "maker": "UNI-ROYAL",
+      "description": "10 kOhm +/-1% 125 mW 0805 resistor (1x NTC pull-up, 1x MOSFET gate pull-down)",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.0034,
+      "source": "https://www.lcsc.com/product-detail/C17414.html",
+      "mass_g": 1
+    },
+    {
+      "part_number": "RC0805FR-07220RL",
+      "maker": "YAGEO",
+      "description": "220 Ohm +/-1% 125 mW 0805 resistor (MOSFET D9 gate series damping resistor)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.0063,
+      "source": "https://www.lcsc.com/product-detail/C114519.html",
+      "mass_g": 1
+    },
+    {
+      "part_number": "CC0805KRX7R9BB104",
+      "maker": "YAGEO",
+      "description": "100 nF 50 V X7R 0805 ceramic capacitor (ADC noise filter on A0)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.0189,
+      "source": "https://www.lcsc.com/product-detail/C49678.html",
+      "mass_g": 1
+    },
+    {
+      "part_number": "OLED-096-I2C-SSD1306",
+      "maker": "Generic",
+      "description": "0.96 inch 128x64 I2C OLED display module (5 V tolerant onboard 3.3 V LDO)",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 95,
+      "source": "https://www.ruten.com.tw/find/?q=0.96+I2C+OLED+SSD1306",
+      "why_not_salvaged": "Cracked Android phone (phone-android-cracked) has glass-shard and lithium-battery swelling hazards in a warm bakery food environment, requires USB host software, and costs NT$100-340 vs NT$95 for a sealed I2C OLED module.",
+      "mass_g": 12
+    },
+    {
+      "part_number": "HW-125-MICROSD",
+      "maker": "Generic",
+      "description": "MicroSD TF card SPI reader/writer module with 3.3 V LDO and 5 V level shifter",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 45,
+      "source": "https://www.ruten.com.tw/find/?q=MicroSD+SPI+module+HW-125",
+      "mass_g": 6
+    },
+    {
+      "part_number": "SD-CARD-8GB-FAT32",
+      "maker": "SanDisk",
+      "description": "8 GB Class 10 MicroSDHC memory card (FAT32 formatted for event logging)",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 120,
+      "source": "https://www.ruten.com.tw/find/?q=8GB+MicroSD+card",
+      "mass_g": 2
+    },
+    {
+      "part_number": "MDSR-7-10-20",
+      "maker": "Littelfuse",
+      "description": "Normally-open glass magnetic reed switch for door ajar detection",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 1.42,
+      "source": "https://www.lcsc.com/product-detail/C3716214.html",
+      "mass_g": 2
+    },
+    {
+      "part_number": "MAG-N35-10X5X2",
+      "maker": "Generic",
+      "description": "N35 neodymium door trigger magnet (10 x 5 x 2 mm)",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 15,
+      "source": "https://www.ruten.com.tw/find/?q=10x5x2+neodymium+magnet",
+      "mass_g": 2
+    },
+    {
+      "part_number": "B3F-4055",
+      "maker": "Omron Electronics",
+      "description": "12x12 mm SPST-NO tactile pushbutton for manual fault reset",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.14,
+      "source": "https://www.lcsc.com/product-detail/C84931.html",
+      "mass_g": 1
+    },
+    {
+      "part_number": "WJ2EDGK-5.08-02P-14-00A",
+      "maker": "NINGBO KANGNEX",
+      "description": "5.08 mm 2-pin 300 V 10 A pluggable screw terminal plug",
+      "qty": 4,
+      "origin": "new",
+      "unit_usd": 0.20,
+      "source": "https://www.lcsc.com/product-detail/C71370.html",
+      "mass_g": 3
+    },
+    {
+      "part_number": "DB2ERM-5.08-2P-GN",
+      "maker": "DORABO",
+      "description": "5.08 mm 2-pin 630 V 15 A PCB screw terminal socket",
+      "qty": 4,
+      "origin": "new",
+      "unit_usd": 0.15,
+      "source": "https://www.lcsc.com/product-detail/C395735.html",
+      "mass_g": 3
+    },
+    {
+      "part_number": "IEC-C14-INLET-SW",
+      "maker": "Generic",
+      "description": "Fused IEC C14 250 V 10 A panel inlet with DPST rocker switch, 2 A slow-blow fuse, and 220 V cord",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 140,
+      "source": "https://www.ruten.com.tw/find/?q=IEC+C14+rocker+switch+fuse+inlet",
+      "mass_g": 160
+    },
+    {
+      "part_number": "FUSE-INLINE-6A",
+      "maker": "Generic",
+      "description": "18 AWG inline fuse holder with 6 A fast-blow DC fuse on 12V_BUS",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 35,
+      "source": "https://www.ruten.com.tw/find/?q=inline+fuse+holder+6A+18AWG",
+      "mass_g": 20
+    },
+    {
+      "part_number": "PP-PROOF-BOX-25L",
+      "maker": "Generic",
+      "description": "25 L food-safe PP insulated box with 20 mm XPS foam liner, acrylic window, door gasket, and vented ABS electronics bay",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 680,
+      "source": "https://www.ruten.com.tw/find/?q=25L+insulated+cooler+box+XPS",
+      "mass_g": 1800
+    },
+    {
+      "part_number": "AL-SPREADER-2MM",
+      "maker": "Generic",
+      "description": "250 x 250 x 2 mm anodized 5052 aluminum heat-spreader plate with M4 standoffs",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 190,
+      "source": "https://www.ruten.com.tw/find/?q=250x250+2mm+aluminum+plate",
+      "mass_g": 340
+    },
+    {
+      "part_number": "PERF-PROTO-WIRE",
+      "maker": "Generic",
+      "description": "70x90 mm FR4 perfboard, 18/22/24 AWG hookup wire kit, heat-shrink, and M3/M4 fasteners",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 150,
+      "source": "https://www.ruten.com.tw/find/?q=70x90+perfboard+wire+kit",
+      "mass_g": 120
+    }
+  ],
+  "power_budget": {
+    "mains_v": 220,
+    "sustained_load_w": 60,
+    "peak_load_w": 79,
+    "basis": "50 W 12 V heater + ~1.5 W circulation fan (20% PWM; 18 W peak at 100% PWM) + ~1.5 W Uno/OLED/SD via LM2596 buck at ~88% IRM-90-12 efficiency"
+  },
+  "thermal": {
+    "ambient_c": 29.0,
+    "sustained_power_w": 3.3,
+    "effective_r_th_ja_k_per_w": 8.0,
+    "basis": "IRM-90-12 conversion loss + LM2596 + Uno/OLED/SD + IRLZ44NPBF (3.3 W worst-case at ~15-20 W sustained holding power in 29 C room) inside vented ABS electronics bay"
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/levain_box/levain_box.ino",
+    "pins": {
+      "heater": 9,
+      "temp_probe": "A0",
+      "fan_pwm": 10,
+      "fan_tach": 5,
+      "door_switch": 2,
+      "fault_reset": 3,
+      "sd_cs": 4,
+      "i2c_sda": "A4",
+      "i2c_scl": "A5"
+    }
+  },
+  "function": {
+    "working_temp_c": 29.4,
+    "heated_mass": {
+      "heat_capacity_j_per_k": 5200,
+      "loss_w_per_k": 2.0,
+      "basis": "1.1 kg sourdough levain (3850 J/K) + 0.65 kg glass jar (546 J/K) + 0.7 kg Al spreader/liner (630 J/K) + air/rack (174 J/K) = 5200 J/K; 0.46 m2 20 mm XPS foam enclosure + door seal = 2.0 W/K"
+    },
+    "heater": {
+      "watts": 50,
+      "switch": "mosfet",
+      "part_number": "HTR-12V-50W"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 3.854],
+        [15.0, 3.065],
+        [25.0, 2.500],
+        [29.4, 2.260],
+        [30.0, 2.228],
+        [40.0, 1.732],
+        [60.0, 0.996]
+      ],
+      "lag_s": 10.0
+    }
+  }
+}

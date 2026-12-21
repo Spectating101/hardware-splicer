@@ -1,0 +1,42 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 220.0,
+    "quote": "hold at 220 C for 25 minutes then off"
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": 1650.0,
+  "faults": [
+    {
+      "quote": "if it overheats, sound the alarm only",
+      "trigger": "overtemp",
+      "reactions": [
+        "alarm"
+      ]
+    }
+  ],
+  "not_checked": [
+    {
+      "kind": "setpoint",
+      "quote": "hold at 220 C for 25 minutes then off",
+      "why": "HS has a plant for a temperature in C only"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "small plate to soften copper foil"
+    },
+    {
+      "kind": "actuator",
+      "quote": "sound the alarm"
+    }
+  ]
+}

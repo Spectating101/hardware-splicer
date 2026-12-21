@@ -1,0 +1,198 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "actuator",
+        "quote": "heated base plate for small epoxy cup warming",
+        "what": "heat a base plate that warms small epoxy cups (request also says it comes with a timer; no duration given)",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "power_source",
+        "quote": "110V mains",
+        "what": "powered from mains",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "110V mains",
+        "what": "supply voltage",
+        "value": 110.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "15A fuse",
+        "what": "fuse limit at the supply",
+        "value": 15.0,
+        "unit": "A"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "hold at 52 C",
+        "what": "holding temperature",
+        "value": 52.0,
+        "unit": "C",
+        "role": "target"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "never exceed 68 C",
+        "what": "temperature ceiling",
+        "value": 68.0,
+        "unit": "C",
+        "role": "max"
+      },
+      {
+        "kind": "sensor",
+        "quote": "if the sensor drops out",
+        "what": "sense the temperature",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "fault",
+        "quote": "if the sensor drops out, cut power right away",
+        "what": "cut power immediately on sensor loss",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "budget",
+        "quote": "budget NTD 10500",
+        "what": "spending budget",
+        "value": 10500.0,
+        "unit": "NTD"
+      }
+    ],
+    "dropped": [],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "110V mains"
+      },
+      "supply_v": {
+        "value": 110.0,
+        "quote": "110V mains"
+      },
+      "wall_limit_a": {
+        "value": 15.0,
+        "quote": "15A fuse"
+      },
+      "budget_ntd": {
+        "value": 10500.0,
+        "quote": "budget NTD 10500"
+      },
+      "wall_limit_w": {
+        "value": 1650.0,
+        "quote": "15A fuse"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 10500.0,
+        "quote": "budget NTD 10500",
+        "adopted": true
+      },
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 110.0,
+        "model": 110.0,
+        "quote": "110V mains"
+      },
+      {
+        "field": "max_load_w",
+        "status": "model_only",
+        "pattern": null,
+        "model": 1650.0,
+        "quote": "15A fuse",
+        "adopted": true
+      }
+    ],
+    "settled": [
+      "mains_v"
+    ],
+    "open": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 10500.0,
+        "quote": "budget NTD 10500",
+        "adopted": true
+      },
+      {
+        "field": "max_load_w",
+        "status": "model_only",
+        "pattern": null,
+        "model": 1650.0,
+        "quote": "15A fuse",
+        "adopted": true
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "hold at 52 C",
+          "what": "holding temperature",
+          "value": 52.0,
+          "unit": "C",
+          "role": "target"
+        },
+        {
+          "kind": "setpoint",
+          "quote": "never exceed 68 C",
+          "what": "temperature ceiling",
+          "value": 68.0,
+          "unit": "C",
+          "role": "max"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "heated base plate for small epoxy cup warming",
+          "what": "heat a base plate that warms small epoxy cups (request also says it comes with a timer; no duration given)",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [
+        {
+          "kind": "sensor",
+          "quote": "if the sensor drops out",
+          "what": "sense the temperature",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "fault": [
+        {
+          "kind": "fault",
+          "quote": "if the sensor drops out, cut power right away",
+          "what": "cut power immediately on sensor loss",
+          "value": null,
+          "unit": null
+        }
+      ]
+    },
+    "dropped": [],
+    "unreadable": []
+  }
+}

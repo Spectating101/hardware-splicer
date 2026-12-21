@@ -1,0 +1,197 @@
+{
+  "project": "leather-edge-creaser",
+  "title": "Compact 110V Leather Edge-Crease Heating Block",
+  "salvage_rejected_because": "All catalogued donors are unsuitable or unsafe for a compact 110V mains contact-heating leather tool: hair-dryer-used provides an 800-1600W open nichrome coil on brittle mica (severe shock/fire hazard without forced airflow and extreme thermal overshoot past 185 C) and an uncalibrated thermal cutoff spanning 110-220 C; phone-android-cracked provides an oversized 4.5-6.5 in phone screen incompatible with MCU I2C and costs NT$100-340 plus 2.5 h salvage/adapter labour vs NT$95 for a new 0.96 in OLED; office-minipc-optiplex is a 35-65 W desktop mini-PC costing NT$1800-3500 vs NT$220 for an Arduino Uno.",
+  "bom": [
+    {
+      "item": "Arduino Uno R3 ATmega328P controller board",
+      "maker": "Arduino",
+      "part_number": "UNO-R3-CH340",
+      "qty": 1,
+      "unit_price_ntd": 220,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/uno-r3-ch340g/",
+      "mass_g": 28
+    },
+    {
+      "item": "110V AC 100W stainless cartridge heater (6x40mm)",
+      "maker": "Misumi",
+      "part_number": "CH-640-110V-100W",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "origin": "new",
+      "source": "https://tw.misumi-ec.com/vona2/mech/M1400000000/M1403000000/",
+      "why_not_salvaged": "hair-dryer-used heater_element is an 800-1600W open-air nichrome coil on brittle mica; unsafe for conductive metal block heating without airflow and causes severe overshoot past 185 C.",
+      "mass_g": 25
+    },
+    {
+      "item": "CNC-machined 6061-T6 aluminum edge-creasing block (80x40x35mm)",
+      "maker": "Misumi",
+      "part_number": "AL6061-CREASE-804035",
+      "qty": 1,
+      "unit_price_ntd": 650,
+      "origin": "new",
+      "source": "https://tw.misumi-ec.com/vona2/mech/M1500000000/M1501000000/",
+      "mass_g": 335
+    },
+    {
+      "item": "Omron G3MB-202P zero-cross solid-state relay (5V DC in, 2A 100-240VAC)",
+      "maker": "Omron",
+      "part_number": "G3MB-202P-DC5",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/omron-g3mb-202p/",
+      "mass_g": 12
+    },
+    {
+      "item": "Independent safety cutoff relay (5V coil, 10A 250VAC SPDT) + NPN driver kit",
+      "maker": "Omron",
+      "part_number": "G5LE-1-DC5",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "origin": "new",
+      "source": "https://www.digikey.tw/en/products/detail/omron-electronics-inc-emc-div/G5LE-1-DC5/368889",
+      "mass_g": 18
+    },
+    {
+      "item": "184 C 10A 250V backup thermal cutoff fuse bolted to heating block",
+      "maker": "SCHOTT NEC",
+      "part_number": "SF188E",
+      "qty": 1,
+      "unit_price_ntd": 35,
+      "origin": "new",
+      "source": "https://www.digikey.tw/en/products/detail/schott-nec/SF188E/1022106",
+      "why_not_salvaged": "hair-dryer-used thermal_cutoff spans 110-220 C uncalibrated; a 110 C unit trips below 150 C working temp and a 220 C unit fails to protect the 185 C max limit.",
+      "mass_g": 3
+    },
+    {
+      "item": "K-type M6 bolt-on thermocouple probe (0-400 C, 1 m)",
+      "maker": "OMEGA",
+      "part_number": "TC-K-M6-1M",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/k-type-m6/",
+      "mass_g": 35
+    },
+    {
+      "item": "AD8495 K-type thermocouple analog amplifier breakout (5 mV/C + 1.25 V)",
+      "maker": "Adafruit",
+      "part_number": "ADA1778-AD8495",
+      "qty": 1,
+      "unit_price_ntd": 390,
+      "origin": "new",
+      "source": "https://www.adafruit.com/product/1778",
+      "mass_g": 8
+    },
+    {
+      "item": "0.96 inch 128x64 I2C OLED display module (SSD1306)",
+      "maker": "Solomon Systech",
+      "part_number": "OLED-096-I2C-SSD1306",
+      "qty": 1,
+      "unit_price_ntd": 95,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/0-96-oled-i2c/",
+      "why_not_salvaged": "phone-android-cracked display is 4.5-6.5 in, cracked, lacks raw I2C interface, and costs NT$100-340 plus 2.5 h salvage/adapter labour.",
+      "mass_g": 10
+    },
+    {
+      "item": "MEAN WELL IRM-05-5 encapsulated 5V 1A isolated AC-DC PSU",
+      "maker": "MEAN WELL",
+      "part_number": "IRM-05-5",
+      "qty": 1,
+      "unit_price_ntd": 195,
+      "origin": "new",
+      "source": "https://www.digikey.tw/en/products/detail/mean-well-usa-inc/IRM-05-5/7704651",
+      "why_not_salvaged": "phone-android-cracked charger_5v is an internal phone battery charger PMIC rather than a mains-isolated 5V power supply module.",
+      "mass_g": 26
+    },
+    {
+      "item": "IEC C14 fused mains inlet with rocker switch and 3A slow-blow fuse",
+      "maker": "Schurter",
+      "part_number": "IEC-C14-SW-3A",
+      "qty": 1,
+      "unit_price_ntd": 85,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/iec-c14-switch/",
+      "mass_g": 32
+    },
+    {
+      "item": "3-prong grounded 110V AC mains cord (NEMA 5-15P to C13, 1.8m)",
+      "maker": "I-Sheng",
+      "part_number": "IS-034-C13-18M",
+      "qty": 1,
+      "unit_price_ntd": 110,
+      "origin": "new",
+      "source": "https://www.pchome.com.tw/",
+      "mass_g": 160
+    },
+    {
+      "item": "Compact aluminum instrument enclosure, PTFE thermal standoffs, fault reset button & wiring",
+      "maker": "Takachi",
+      "part_number": "YM-150-ENC-KIT",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "origin": "new",
+      "source": "https://www.takachi-enclosure.com/",
+      "why_not_salvaged": "ups-dead-battery enclosure is a bulky, ventilated plastic/sheet-metal battery box sized for lead-acid UPS cells rather than a compact benchtop leather-craft tool chassis capable of supporting a 150 C heated aluminum block on rigid thermal standoffs.",
+      "mass_g": 380
+    }
+  ],
+  "power_budget": {
+    "mains_v": 110,
+    "sustained_load_w": 105.0,
+    "peak_load_w": 110.0,
+    "steady_hold_w": 27.0,
+    "notes": "100W 110VAC cartridge heater + 5W max control/PSU/SSR losses; peak 110W << 1650W (15A breaker)."
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 2.5,
+    "effective_r_th_ja_k_per_w": 10.0,
+    "notes": "Electronics enclosure own dissipation: IRM-05-5 (~0.5W) + Arduino/OLED/AD8495 (~0.4W) + G5LE coil (~0.36W) + SSR conduction (~1.0W) = ~2.5W max. 35 + 2.5*10 = 60.0 C < 85 C."
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/creaser/creaser.ino",
+    "pins": {
+      "heater": 3,
+      "cutoff": 4,
+      "temp_probe": "A0",
+      "reset": 2,
+      "i2c_sda": "A4",
+      "i2c_scl": "A5"
+    }
+  },
+  "function": {
+    "working_temp_c": 150.0,
+    "heated_mass": {
+      "heat_capacity_j_per_k": 300.0,
+      "loss_w_per_k": 0.18,
+      "basis": "0.335 kg 6061-T6 aluminum block (80x40x35mm minus bores, Cp=896 J/kg/K -> 300 J/K); 0.012 m2 exposed area at ~12 W/m2/K convection/radiation plus PTFE mount conduction -> 0.18 W/K."
+    },
+    "heater": {
+      "watts": 100.0,
+      "switch": "ssr",
+      "part_number": "CH-640-110V-100W"
+    },
+    "temp_probe": {
+      "points": [
+        [-20.0, 1.15],
+        [0.0, 1.25],
+        [25.0, 1.375],
+        [100.0, 1.75],
+        [150.0, 2.0],
+        [185.0, 2.175],
+        [250.0, 2.5]
+      ],
+      "lag_s": 2.0
+    },
+    "thermal_cutoff": {
+      "trip_c": 184.0,
+      "part_number": "SF188E"
+    }
+  }
+}

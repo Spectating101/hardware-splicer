@@ -1,0 +1,36 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": {
+    "value": 185.0,
+    "quote": "max temp 185 C only, no hold needed"
+  },
+  "floor": null,
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": 1650.0,
+  "faults": [
+    {
+      "quote": "should kill the heater when it runs away past safe limits",
+      "trigger": "overtemp",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "compact edge-crease heating block"
+    },
+    {
+      "kind": "actuator",
+      "quote": "has a small display"
+    }
+  ]
+}

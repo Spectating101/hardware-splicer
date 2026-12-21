@@ -1,0 +1,269 @@
+{
+  "project": "cocoa-butter-melter",
+  "salvage_rejected_because": "Catalogued donors are unsafe or incompatible for a 230 V AC Singapore patisserie melter: hair-dryer-used is rated 110 V AC only with exposed nichrome coils and 110-220 C cutoffs (fire/overload risk on 230 V mains and way above 55 C); phone-android-cracked carries cracked glass (food-safety hazard) and an aged Li-ion pack near a heated bowl while costing NT$100-340 plus 2.5 h salvage labour versus a new NT$120 I2C OLED/LCD module.",
+  "power_budget": {
+    "mains_v": 230,
+    "fuse_a": 13,
+    "sustained_load_w": 168.0,
+    "peak_load_w": 180.0,
+    "notes": "150 W silicone heater pad + 12 W stirrer gearmotor + 3 W controller/OLED/SSR/relay via 12V/5V PSU"
+  },
+  "thermal": {
+    "ambient_c": 30.0,
+    "sustained_power_w": 2.5,
+    "effective_r_th_ja_k_per_w": 8.0,
+    "notes": "Controller + 5V regulator + SSR dissipation (~2.5 W max) in ventilated electronics bay separated by thermal insulation from the 45 C well; predicted electronics temp 50.0 C < 85 C"
+  },
+  "hinge": {
+    "spec": {
+      "lower": {
+        "outline": [[0, 0], [260, 0], [260, 140], [0, 140]]
+      },
+      "upper": {
+        "outline": [[4, 144], [256, 144], [256, 184], [4, 184]]
+      },
+      "axis": [260, 142],
+      "open_deg": [0, 155],
+      "cable": {
+        "lower_anchor": [242, 136],
+        "upper_anchor": [242, 148],
+        "barrel_radius_mm": 5.0,
+        "length_mm": 60.0,
+        "thickness_mm": 0.25,
+        "min_bend_radius_mm": 3.0,
+        "bend_radius_source": "IPC-2223C Sec 5.2 / Molex Premo-Flex dynamic rating (>=10x 0.25mm thickness = 2.5mm; 3.0mm min)",
+        "loop_gap_mm": 6.0,
+        "loop_slot_mm": 25.0,
+        "slot_width_mm": 2.0
+      }
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/melter/melter.ino",
+    "pins": {
+      "heater": "3",
+      "temp_probe": "A0",
+      "stirrer": "5",
+      "lid_closed": "2",
+      "reset_btn": "4",
+      "fault_led": "6"
+    }
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 4000.0,
+      "loss_w_per_k": 1.2,
+      "basis": "1.5 kg cocoa butter (cp=2.1 J/gK -> 3150 J/K) + 0.8 kg 304 SS bowl (0.50 J/gK -> 400 J/K) + 0.4 kg Al heat spreader (0.90 J/gK -> 360 J/K) = 3910 J/K (~4000 J/K); insulated stainless housing UA ~ 1.2 W/K."
+    },
+    "heater": {
+      "watts": 150.0,
+      "switch": "ssr",
+      "part_number": "SHR-150W-230V"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 3.854],
+        [10.0, 3.343],
+        [20.0, 2.781],
+        [30.0, 2.228],
+        [40.0, 1.733],
+        [45.0, 1.515],
+        [50.0, 1.321],
+        [55.0, 1.148],
+        [65.0, 0.864],
+        [80.0, 0.563],
+        [100.0, 0.326]
+      ],
+      "lag_s": 4.0
+    }
+  },
+  "bom": [
+    {
+      "item": "230V 150W Silicone Rubber Heater Pad",
+      "maker": "Keenovo",
+      "part_number": "SHR-150W-230V",
+      "qty": 1,
+      "unit_price_ntd": 480,
+      "origin": "new",
+      "source": "https://www.keenovo.com/online-store/silicone-heaters",
+      "why_not_salvaged": "hair-dryer-used is 110 V only with bare nichrome coils (unsafe/incompatible on 230 V mains)"
+    },
+    {
+      "item": "52C Manual-Reset Thermal Cutout Switch",
+      "maker": "Sensata / Airpax",
+      "part_number": "KSD301-M-52C",
+      "qty": 1,
+      "unit_price_ntd": 85,
+      "origin": "new",
+      "source": "https://www.mouser.com/c/circuit-protection/thermostats/",
+      "why_not_salvaged": "hair-dryer-used thermal cutoff is rated 110 V and 110-220 C, unsafe for 230 V and far above the 55 C cocoa butter limit"
+    },
+    {
+      "item": "Arduino Uno R3 Controller",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_price_ntd": 750,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "item": "1.3-inch I2C OLED Display Module",
+      "maker": "Waveshare",
+      "part_number": "SH1106-130-I2C",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "origin": "new",
+      "source": "https://www.waveshare.com/1.3inch-oled-hat.htm",
+      "why_not_salvaged": "phone-android-cracked has cracked glass (patisserie foreign-body risk), Li-ion battery hazard, and costs NT$100-340 + 2.5h salvage labour vs NT$160 I2C module"
+    },
+    {
+      "item": "Solid State Relay 24-380VAC 25A Zero-Cross",
+      "maker": "Omron",
+      "part_number": "G3NA-225B-UTU-DC5-24",
+      "qty": 1,
+      "unit_price_ntd": 520,
+      "origin": "new",
+      "source": "https://www.mouser.com/ProductDetail/Omron-Automation-and-Safety/G3NA-225B-UTU-DC5-24"
+    },
+    {
+      "item": "12V 24W Enclosed Power Supply",
+      "maker": "Mean Well",
+      "part_number": "RS-25-12",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "origin": "new",
+      "source": "https://www.meanwell.com/webapp/product/search.aspx?prod=RS-25",
+      "why_not_salvaged": "server-psu-12v is an uncertified 50-62A pull with short-circuit fire risk; printer-3d-broken costs NT$1200-2800"
+    },
+    {
+      "item": "12V 40RPM Worm Gear Stirrer Motor",
+      "maker": "Greartisan",
+      "part_number": "JGY370-12V-40RPM",
+      "qty": 1,
+      "unit_price_ntd": 380,
+      "origin": "new",
+      "source": "https://www.dfrobot.com/product-1474.html",
+      "why_not_salvaged": "rc-toy-car motors are 4.8-7.4V high-speed brushed toy drives without torque/continuous-duty ratings for viscous cocoa butter"
+    },
+    {
+      "item": "10k NTC Stainless Probe B=3950",
+      "maker": "Adafruit",
+      "part_number": "372-NTC-10K-SS",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "origin": "new",
+      "source": "https://www.adafruit.com/product/372"
+    },
+    {
+      "item": "Lid Interlock Microswitch",
+      "maker": "Omron",
+      "part_number": "V-156-1C25",
+      "qty": 1,
+      "unit_price_ntd": 75,
+      "origin": "new",
+      "source": "https://www.mouser.com/ProductDetail/Omron-Electronics/V-156-1C25"
+    },
+    {
+      "item": "Safety Interlock Relay 12VDC DPDT 8A 250VAC",
+      "maker": "TE Connectivity",
+      "part_number": "RT424012",
+      "qty": 1,
+      "unit_usd": 2.18,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C1524591.html"
+    },
+    {
+      "item": "Stirrer Low-Side Logic-Level N-Channel MOSFET 55V 47A TO-220",
+      "maker": "Infineon",
+      "part_number": "IRLZ44NPBF",
+      "qty": 1,
+      "unit_usd": 0.8966,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C38774.html"
+    },
+    {
+      "item": "Flyback Diode 1000V 1A DO-41 (Stirrer Motor & Safety Relay Coil)",
+      "maker": "onsemi / Generic",
+      "part_number": "1N4007",
+      "qty": 2,
+      "unit_usd": 0.0264,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C2985028.html"
+    },
+    {
+      "item": "Fault Reset Momentary Tactile Pushbutton SPST-NO",
+      "maker": "Omron",
+      "part_number": "B3F-1000",
+      "qty": 1,
+      "unit_usd": 0.1867,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C93157.html"
+    },
+    {
+      "item": "Panel Fault Indicator LED 5mm Red",
+      "maker": "Kingbright",
+      "part_number": "WP7113ID",
+      "qty": 1,
+      "unit_usd": 0.1452,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C6926004.html"
+    },
+    {
+      "item": "Metal Film Resistor 10k Ohm 1% 250mW Through-Hole (NTC Divider & Gate Pulldown)",
+      "maker": "YAGEO",
+      "part_number": "MFR-25FTE52-10K",
+      "qty": 2,
+      "unit_usd": 0.0142,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C172967.html"
+    },
+    {
+      "item": "Metal Film Resistor 4.7k Ohm 1% 250mW Through-Hole (Safety Sense Pull-Up)",
+      "maker": "YAGEO",
+      "part_number": "MFR-25FTE52-4K7",
+      "qty": 1,
+      "unit_usd": 0.0158,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C173023.html"
+    },
+    {
+      "item": "Carbon Film Resistor 100 Ohm 5% 250mW Through-Hole (MOSFET Gate Series)",
+      "maker": "YAGEO",
+      "part_number": "CFR-25JB-52-100R",
+      "qty": 1,
+      "unit_usd": 0.0109,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C1364317.html"
+    },
+    {
+      "item": "Carbon Film Resistor 330 Ohm 5% 250mW Through-Hole (Fault LED Series)",
+      "maker": "YAGEO",
+      "part_number": "CFR-25JB-52-330R",
+      "qty": 1,
+      "unit_usd": 0.0112,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C2935230.html"
+    },
+    {
+      "item": "Screw Terminal Block 2-Pin 5.0mm Pitch 250V 17A",
+      "maker": "Ningbo Kangnex",
+      "part_number": "KF301-5.0-2P",
+      "qty": 2,
+      "unit_usd": 0.1017,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C474881.html"
+    },
+    {
+      "item": "Screw Terminal Block 3-Pin 5.0mm Pitch 250V 17A",
+      "maker": "Ningbo Kangnex",
+      "part_number": "KF301-5.0-3P",
+      "qty": 2,
+      "unit_usd": 0.1404,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C474882.html"
+    }
+  ]
+}

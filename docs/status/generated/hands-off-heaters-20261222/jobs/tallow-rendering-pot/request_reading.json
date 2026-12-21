@@ -1,0 +1,251 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "power_source",
+        "quote": "on 110V mains",
+        "what": "Powered from mains",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "110V mains",
+        "what": "Mains supply voltage",
+        "value": 110.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "15A breaker",
+        "what": "Breaker limit at the supply",
+        "value": 15.0,
+        "unit": "A"
+      },
+      {
+        "kind": "ambient",
+        "quote": "room about 27 C",
+        "what": "Room temperature where it works",
+        "value": 27.0,
+        "unit": "C"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "hold between 95 and 105 C",
+        "what": "Lower bound of holding temperature",
+        "value": 95.0,
+        "unit": "C",
+        "role": "range_low"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "hold between 95 and 105 C",
+        "what": "Upper bound of holding temperature",
+        "value": 105.0,
+        "unit": "C",
+        "role": "range_high"
+      },
+      {
+        "kind": "actuator",
+        "quote": "small tallow rendering pot",
+        "what": "Heat the tallow rendering pot",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "sensor",
+        "quote": "hold between 95 and 105 C",
+        "what": "Measure the pot temperature",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "sensor",
+        "quote": "if water jacket is low",
+        "what": "Detect low water in the jacket",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "fault",
+        "quote": "if water jacket is low, turn on a warning lamp",
+        "what": "Low water jacket turns on a warning lamp",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "turn on a warning lamp",
+        "what": "Warning lamp",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "has a stirrer",
+        "what": "Stirrer",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "budget",
+        "quote": "budget NTD 9200",
+        "what": "Spending budget",
+        "value": 9200.0,
+        "unit": "NTD"
+      }
+    ],
+    "dropped": [],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "on 110V mains"
+      },
+      "supply_v": {
+        "value": 110.0,
+        "quote": "110V mains"
+      },
+      "wall_limit_a": {
+        "value": 15.0,
+        "quote": "15A breaker"
+      },
+      "ambient_c": {
+        "value": 27.0,
+        "quote": "room about 27 C"
+      },
+      "budget_ntd": {
+        "value": 9200.0,
+        "quote": "budget NTD 9200"
+      },
+      "wall_limit_w": {
+        "value": 1650.0,
+        "quote": "15A breaker"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 9200.0,
+        "quote": "budget NTD 9200",
+        "adopted": true
+      },
+      {
+        "field": "ambient_c",
+        "status": "agree",
+        "pattern": 27.0,
+        "model": 27.0,
+        "quote": "room about 27 C"
+      },
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 110.0,
+        "model": 110.0,
+        "quote": "110V mains"
+      },
+      {
+        "field": "max_load_w",
+        "status": "agree",
+        "pattern": 1650.0,
+        "model": 1650.0,
+        "quote": "15A breaker"
+      }
+    ],
+    "settled": [
+      "ambient_c",
+      "mains_v",
+      "max_load_w"
+    ],
+    "open": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 9200.0,
+        "quote": "budget NTD 9200",
+        "adopted": true
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "hold between 95 and 105 C",
+          "what": "Lower bound of holding temperature",
+          "value": 95.0,
+          "unit": "C",
+          "role": "range_low"
+        },
+        {
+          "kind": "setpoint",
+          "quote": "hold between 95 and 105 C",
+          "what": "Upper bound of holding temperature",
+          "value": 105.0,
+          "unit": "C",
+          "role": "range_high"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "small tallow rendering pot",
+          "what": "Heat the tallow rendering pot",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "turn on a warning lamp",
+          "what": "Warning lamp",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "has a stirrer",
+          "what": "Stirrer",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [
+        {
+          "kind": "sensor",
+          "quote": "hold between 95 and 105 C",
+          "what": "Measure the pot temperature",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "sensor",
+          "quote": "if water jacket is low",
+          "what": "Detect low water in the jacket",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "fault": [
+        {
+          "kind": "fault",
+          "quote": "if water jacket is low, turn on a warning lamp",
+          "what": "Low water jacket turns on a warning lamp",
+          "value": null,
+          "unit": null
+        }
+      ]
+    },
+    "dropped": [],
+    "unreadable": []
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 38.0,
+    "quote": "hold at 38 C"
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": 2200.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "fault",
+      "quote": "if tipped over, log it",
+      "why": "HS has no scenario for this cause"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "small tray on 220V mains, 10A breaker. hold at 38 C"
+    },
+    {
+      "kind": "sensor",
+      "quote": "hold at 38 C"
+    },
+    {
+      "kind": "sensor",
+      "quote": "if tipped over"
+    },
+    {
+      "kind": "actuator",
+      "quote": "includes a timer and a display"
+    }
+  ]
+}

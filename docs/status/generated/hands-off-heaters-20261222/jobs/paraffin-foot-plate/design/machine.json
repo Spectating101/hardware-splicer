@@ -1,0 +1,264 @@
+{
+  "project": "paraffin-foot-plate",
+  "client_location": "Da Nang, Vietnam (220 V AC 50 Hz, 16 A breaker, 28 C ambient)",
+  "salvage_rejected_because": "The catalogued display donor (phone-android-cracked) integrates a Li-ion pouch cell (thermal/swelling hazard near a heated spa plate), a cracked glass screen that cannot be hygienically sealed against paraffin wax and moisture, and requires keeping an Android OS + USB/Wi-Fi bridge booted instead of a deterministic MCU I2C bus; likewise, salvaged 5V USB chargers lack reinforced mains isolation for a wet-spa 220V appliance, and 3D-printer 2020 extrusions do not form a flat sealed foot-warming surface. Certified new components keep BOM cost at NT$5,195 (31% under the NT$7,500 budget) while eliminating Li-ion and mains-isolation hazards.",
+  "power_budget": {
+    "mains_v": 220.0,
+    "mains_hz": 50,
+    "breaker_a": 16.0,
+    "sustained_load_w": 255.0,
+    "peak_load_w": 255.0,
+    "steady_state_avg_w": 38.0,
+    "notes": "250 W 220 V AC silicone heater pad at 100% warm-up duty + 5 W max control PSU input (1.16 A total peak, 33 W heater + ~2.5 W electronics average at 50 C steady state)."
+  },
+  "thermal": {
+    "ambient_c": 28.0,
+    "sustained_power_w": 2.5,
+    "effective_r_th_ja_k_per_w": 12.0,
+    "predicted_electronics_c": 58.0,
+    "limit_c": 85.0,
+    "basis": "Electronics enclosure (200x120x75 mm sealed ABS IP65 box thermally decoupled from heated plate via 10 mm ceramic fiber + ceramic standoffs) dissipates 0.75 W (Uno+LCD+DS3231+LEDs) + 0.25 W (RS-15-5 PSU loss) + 1.50 W max SSR-25DA conduction loss (at 1.14 A continuous; 0.25 W steady-state) on its internal aluminum heatsink; R_th_ja = 12.0 K/W gives 28.0 + 2.5*12.0 = 58.0 C < 85.0 C."
+  },
+  "function": {
+    "working_temp_c": 50.0,
+    "min_prep_temp_c": 40.0,
+    "schedule": {
+      "daily_start": "07:30",
+      "timezone": "UTC+7",
+      "rtc_ic": "DS3231"
+    },
+    "heated_mass": {
+      "heat_capacity_j_per_k": 1500.0,
+      "loss_w_per_k": 1.5,
+      "basis": "300x250x8 mm 6061-T6 aluminum plate (0.0006 m^3 * 2700 kg/m^3 = 1.62 kg * 896 J/(kg*K) = 1451.5 J/K) plus ~48.5 J/K silicone heater and epoxy/mount thermal mass = 1500 J/K. Top surface area 0.075 m^2 at h_eff ~ 11 W/(m^2*K) = 0.825 W/K plus 10 mm ceramic-fiber bottom/edge losses (~0.40 W/K) and tray/foot conduction allowance (~0.275 W/K) = 1.5 W/K."
+    },
+    "heater": {
+      "watts": 250.0,
+      "switch": "ssr",
+      "part_number": "KEENOVO-SRH-250X200-220V-250W"
+    },
+    "temp_probe": {
+      "type": "NTC 100k B3950 with 47k 1% pull-up to 5.0V on A0",
+      "lag_s": 3.0,
+      "points": [
+        [0.0, 4.387],
+        [10.0, 4.055],
+        [20.0, 3.636],
+        [25.0, 3.401],
+        [28.0, 3.255],
+        [35.0, 2.903],
+        [40.0, 2.650],
+        [45.0, 2.403],
+        [50.0, 2.165],
+        [55.0, 1.939],
+        [60.0, 1.730],
+        [70.0, 1.362],
+        [80.0, 1.064],
+        [100.0, 0.646]
+      ]
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/paraffin_foot_plate/paraffin_foot_plate.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "safety_sense": 4,
+      "reset_btn": 2,
+      "mode_btn": 5,
+      "led_heat": 6,
+      "led_fault": 7,
+      "i2c_sda": "A4",
+      "i2c_scl": "A5"
+    },
+    "eeprom_map": {
+      "0x00": "magic (0xA5)",
+      "0x01": "version (0x02)",
+      "0x02_0x05": "setpoint_c (float32, default 50.0 C)",
+      "0x06": "start_hour (uint8, default 7)",
+      "0x07": "start_min (uint8, default 30)",
+      "0x08": "saved_mode (uint8, 0=PREP, 1=SCHEDULE_WAIT)",
+      "0x09": "crc8"
+    }
+  },
+  "bom": [
+    {
+      "maker": "Keenovo",
+      "part_number": "KEENOVO-SRH-250X200-220V-250W",
+      "description": "250x200 mm 220 V AC 250 W silicone rubber flexible heater pad with 3M PSA backing",
+      "qty": 1,
+      "unit_price_ntd": 680,
+      "origin": "new",
+      "mass_g": 180,
+      "source": "https://www.keenovo.com/products/keenovo-silicone-heater",
+      "why_not_salvaged": "toaster-oven-used and hair-dryer-used use exposed radiant/forced-air nichrome coils (~300-700 C), while hot-water-dispenser-kettle and rice-cooker-used use high-wattage (400-1000 W) curved/immersion elements unsuitable for flat uniform contact bonding and wet-spa IP65 sealing."
+    },
+    {
+      "maker": "MISUMI",
+      "part_number": "AL6061-300X250X8",
+      "description": "6061-T6 aluminum heated foot plate 300x250x8 mm, brushed top, M4 tapped underside mounts",
+      "qty": 1,
+      "unit_price_ntd": 550,
+      "origin": "new",
+      "mass_g": 1620,
+      "source": "https://www.misumi-ec.com/vona2/detail/110302558730/",
+      "why_not_salvaged": "printer-3d-broken yields narrow 2020/2040 V-slot extrusions rather than a continuous, sealed 300x250 mm hygienic foot-warming plate."
+    },
+    {
+      "maker": "Taiwan Thermal Material",
+      "part_number": "CF-INSUL-300X250X10",
+      "description": "300x250x10 mm high-temperature ceramic-fiber / silicone thermal insulation pad under heater",
+      "qty": 1,
+      "unit_price_ntd": 220,
+      "origin": "new",
+      "mass_g": 150,
+      "source": "https://www.ruten.com.tw/find/?q=%E7%9F%BD%E8%86%A0%E9%9A%94%E7%86%B1%E5%A2%8A",
+      "why_not_salvaged": "Passive 10 mm ceramic-fiber/silicone thermal barrier sheet (not an active heater); salvaged toaster-oven-used, hair-dryer-used, kettle, and rice-cooker-used donors do not yield a flat 300x250x10 mm moisture-resistant insulation pad."
+    },
+    {
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "description": "Arduino Uno Rev3 microcontroller board (ATmega328P, 5 V logic, 0-5 V 10-bit ADC)",
+      "qty": 1,
+      "unit_price_ntd": 850,
+      "origin": "new",
+      "mass_g": 25,
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "maker": "Fotek",
+      "part_number": "SSR-25DA",
+      "description": "25 A zero-cross AC solid state relay (3-32 VDC in, 24-380 VAC out) with aluminum heatsink",
+      "qty": 1,
+      "unit_price_ntd": 280,
+      "origin": "new",
+      "mass_g": 160,
+      "source": "https://www.taiwaniot.com.tw/product/ssr-25da-%E5%9B%BA%E6%85%8B%E7%B9%BC%E9%9B%BB%E5%99%A8/"
+    },
+    {
+      "maker": "Mean Well",
+      "part_number": "RS-15-5",
+      "description": "15 W 5 V 3 A enclosed AC-DC switching power supply (85-264 VAC, reinforced 3 kVAC isolation)",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "origin": "new",
+      "mass_g": 130,
+      "source": "https://www.meanwell.com/webapp/product/search.aspx?prod=RS-15",
+      "why_not_salvaged": "phone-android-cracked and power-bank USB chargers are uncertified 2-pin consumer adapters lacking screw terminals and reinforced isolation for a 220 V spa appliance."
+    },
+    {
+      "maker": "TaiwanIoT",
+      "part_number": "LCD1602-I2C-PCF8574",
+      "description": "16x2 character LCD display with PCF8574 I2C backpack (5 V, address 0x27)",
+      "qty": 1,
+      "unit_price_ntd": 140,
+      "origin": "new",
+      "mass_g": 38,
+      "source": "https://www.taiwaniot.com.tw/product/i2c-lcd1602-%E6%B6%B2%E6%99%B6%E9%A1%AF%E7%A4%BA%E5%B1%8F/",
+      "why_not_salvaged": "phone-android-cracked has a cracked glass screen, non-functional touch, and an integrated Li-ion battery (thermal hazard near heated plate); cannot be driven natively over MCU I2C."
+    },
+    {
+      "maker": "TaiwanIoT",
+      "part_number": "DS3231-AT24C32-RTC",
+      "description": "DS3231 high-precision I2C real-time clock module with CR2032 backup cell (0x68) for 07:30 daily prep",
+      "qty": 1,
+      "unit_price_ntd": 110,
+      "origin": "new",
+      "mass_g": 12,
+      "source": "https://www.taiwaniot.com.tw/product/ds3231-%E9%AB%98%E7%B2%BE%E5%BA%A6%E6%99%82%E9%90%98%E6%A8%A1%E7%B5%84/"
+    },
+    {
+      "maker": "TaiwanIoT",
+      "part_number": "NTC-100K-B3950-M4LUG",
+      "description": "100 kOhm B3950 NTC thermistor in sealed M4 stainless ring lug bolted to aluminum plate",
+      "qty": 1,
+      "unit_price_ntd": 95,
+      "origin": "new",
+      "mass_g": 15,
+      "source": "https://www.taiwaniot.com.tw/product/ntc-100k-3950-%E6%BA%AB%E5%BA%A6%E6%84%9F%E6%B8%AC%E5%99%A8/"
+    },
+    {
+      "maker": "Lite-On / Yageo",
+      "part_number": "LTV814-NTC-DIV-KIT",
+      "description": "LTV-814 AC optocoupler safety-sense circuit, 47 kOhm 1% pull-up, 100 nF & 1 uF caps, two 47 kOhm 1 W & 100 kOhm & 330 Ohm resistors, perfboard",
+      "qty": 1,
+      "unit_price_ntd": 60,
+      "origin": "new",
+      "mass_g": 20,
+      "source": "https://www.taiwaniot.com.tw/product/pc817-%E5%85%89%E8%80%A6%E5%90%88%E5%99%A8/"
+    },
+    {
+      "maker": "Senju / Generic",
+      "part_number": "KSD301-85C-NC-10A",
+      "description": "85 C normally-closed 250 V 10 A bimetallic over-temp thermostat bolted to plate underside",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "origin": "new",
+      "mass_g": 18,
+      "source": "https://www.taiwaniot.com.tw/product/ksd301-%E6%BA%AB%E6%8E%A7%E9%96%8B%E9%97%9C/"
+    },
+    {
+      "maker": "AUPO",
+      "part_number": "RY-105C-10A",
+      "description": "105 C 250 V 10 A one-shot axial thermal cutoff fuse strapped to plate underside",
+      "qty": 1,
+      "unit_price_ntd": 35,
+      "origin": "new",
+      "mass_g": 6,
+      "source": "https://www.ruten.com.tw/find/?q=RY+%E6%BA%AB%E5%BA%A6%E4%BF%9D%E9%9A%AA%E7%B5%B2+10A"
+    },
+    {
+      "maker": "TaiwanIoT",
+      "part_number": "IP65-ABS-200X120X75",
+      "description": "IP65 sealed ABS control enclosure 200x120x75 mm with machined cutouts for LCD and panel switches",
+      "qty": 1,
+      "unit_price_ntd": 320,
+      "origin": "new",
+      "mass_g": 280,
+      "source": "https://www.taiwaniot.com.tw/product/ip65-%E9%98%B2%E6%B0%B4%E7%9B%92-200x120x75/",
+      "why_not_salvaged": "ups-dead-battery housings have cooling louvers/vents (not IP65 splash-proof for a wet spa floor), internal lead-acid battery ribs, and unsealed cord openings."
+    },
+    {
+      "maker": "MISUMI",
+      "part_number": "SUS304-BASE-340X290",
+      "description": "304 stainless steel base tray 340x290x45 mm with non-slip rubber feet and PE ground stud",
+      "qty": 1,
+      "unit_price_ntd": 650,
+      "origin": "new",
+      "mass_g": 1150,
+      "source": "https://www.misumi-ec.com/vona2/mech/M1500000000/"
+    },
+    {
+      "maker": "MISUMI",
+      "part_number": "CERAMIC-SO-M4-KIT",
+      "description": "4x ceramic M4x15 mm thermal standoffs plus M3/M4 304 stainless fastener & ring-terminal kit",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "origin": "new",
+      "mass_g": 90,
+      "source": "https://www.misumi-ec.com/vona2/mech/M1600000000/"
+    },
+    {
+      "maker": "Schurter / Generic",
+      "part_number": "IEC-C14-SW-5A-CORD",
+      "description": "IEC C14 fused (5 A) illuminated DPST rocker inlet plus 1.8 m 3-prong 1.0 mm^2 PE grounded mains cord",
+      "qty": 1,
+      "unit_price_ntd": 260,
+      "origin": "new",
+      "mass_g": 220,
+      "source": "https://www.ruten.com.tw/find/?q=IEC+C14+%E9%9B%BB%E6%BA%90%E5%BA%A7+%E5%B8%B6%E7%87%88%E9%96%8B%E9%97%9C"
+    },
+    {
+      "maker": "TaiwanIoT",
+      "part_number": "PANEL-CTRL-TB1506-KIT",
+      "description": "2x IP65 momentary pushbuttons (Reset/Mode), 2x 5 mm LEDs+bezels, 2x PG9 glands, TB-1506 barrier block, 1.31 mm^2 silicone wire",
+      "qty": 1,
+      "unit_price_ntd": 350,
+      "origin": "new",
+      "mass_g": 140,
+      "source": "https://www.taiwaniot.com.tw/product/tb-1506-%E7%AB%AF%E5%AD%90%E5%8F%B0/"
+    }
+  ]
+}

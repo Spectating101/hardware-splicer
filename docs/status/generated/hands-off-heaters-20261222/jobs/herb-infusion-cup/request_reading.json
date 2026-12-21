@@ -1,0 +1,241 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "power_source",
+        "quote": "powered by a 24V DC adapter from 220V wall supply",
+        "what": "Runs from the wall supply through an adapter",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "24V DC adapter",
+        "what": "DC adapter output feeding the unit",
+        "value": 24.0,
+        "unit": "V"
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "220V wall supply",
+        "what": "Wall supply voltage",
+        "value": 220.0,
+        "unit": "V"
+      },
+      {
+        "kind": "actuator",
+        "quote": "herbal oil infuser for a Chiang Mai clinic. powered by a 24V DC adapter from 220V wall supply. hold at 165 F",
+        "what": "Heat the herbal oil",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "sensor",
+        "quote": "hold at 165 F",
+        "what": "Measure temperature to hold it",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "setpoint",
+        "quote": "hold at 165 F",
+        "what": "Holding temperature",
+        "value": 165.0,
+        "unit": "F",
+        "role": "target"
+      },
+      {
+        "kind": "sensor",
+        "quote": "if the unit gets tipped over",
+        "what": "Detect the unit being tipped over",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "fault",
+        "quote": "if the unit gets tipped over, log an event in memory",
+        "what": "On tip-over, record an event in memory",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "has a timer and a display",
+        "what": "Drive a display",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "budget",
+        "quote": "budget NTD 7100",
+        "what": "Spending budget",
+        "value": 7100.0,
+        "unit": "NTD"
+      }
+    ],
+    "dropped": [
+      {
+        "row": {
+          "kind": "setpoint",
+          "quote": "has a timer",
+          "what": "Has a timer; no duration given",
+          "value": null,
+          "unit": null,
+          "role": null
+        },
+        "why": "the value is not a finite number (three for a size)"
+      }
+    ],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "powered by a 24V DC adapter from 220V wall supply"
+      },
+      "budget_ntd": {
+        "value": 7100.0,
+        "quote": "budget NTD 7100"
+      }
+    },
+    "unreadable": [
+      {
+        "field": "supply_v",
+        "why": "the request gives this more than once with different values",
+        "values": [
+          {
+            "value": 24.0,
+            "quote": "24V DC adapter"
+          },
+          {
+            "value": 220.0,
+            "quote": "220V wall supply"
+          }
+        ]
+      }
+    ]
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 7100.0,
+        "quote": "budget NTD 7100",
+        "adopted": true
+      },
+      {
+        "field": "mains_v",
+        "status": "pattern_only",
+        "pattern": 220.0,
+        "model": null,
+        "quote": null
+      }
+    ],
+    "settled": [],
+    "open": [
+      {
+        "field": "budget_ntd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 7100.0,
+        "quote": "budget NTD 7100",
+        "adopted": true
+      },
+      {
+        "field": "mains_v",
+        "status": "pattern_only",
+        "pattern": 220.0,
+        "model": null,
+        "quote": null
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "hold at 165 F",
+          "what": "Holding temperature",
+          "value": 165.0,
+          "unit": "F",
+          "role": "target"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "herbal oil infuser for a Chiang Mai clinic. powered by a 24V DC adapter from 220V wall supply. hold at 165 F",
+          "what": "Heat the herbal oil",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "has a timer and a display",
+          "what": "Drive a display",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [
+        {
+          "kind": "sensor",
+          "quote": "hold at 165 F",
+          "what": "Measure temperature to hold it",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "sensor",
+          "quote": "if the unit gets tipped over",
+          "what": "Detect the unit being tipped over",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "fault": [
+        {
+          "kind": "fault",
+          "quote": "if the unit gets tipped over, log an event in memory",
+          "what": "On tip-over, record an event in memory",
+          "value": null,
+          "unit": null
+        }
+      ]
+    },
+    "dropped": [
+      {
+        "row": {
+          "kind": "setpoint",
+          "quote": "has a timer",
+          "what": "Has a timer; no duration given",
+          "value": null,
+          "unit": null,
+          "role": null
+        },
+        "why": "the value is not a finite number (three for a size)"
+      }
+    ],
+    "unreadable": [
+      {
+        "field": "supply_v",
+        "why": "the request gives this more than once with different values",
+        "values": [
+          {
+            "value": 24.0,
+            "quote": "24V DC adapter"
+          },
+          {
+            "value": 220.0,
+            "quote": "220V wall supply"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,266 @@
+{
+  "schema": "hardware_splicer.machine.v1",
+  "project": "bento-warmer-cabinet",
+  "summary": "Insulated 110 V AC 400 W Taipei office bento warmer cabinet holding 62 C with daily 11:00 AM DS3231 RTC scheduling, salvaged 12 V PWM server circulation fan, 1.3-inch I2C OLED status display, and hardwired 75 C manual-reset + 121 C thermal fuse safety chain.",
+  "bom": [
+    {
+      "item": "120 mm 12 V 4-pin PWM server circulation fan (Delta/SanAce/Nidec pull)",
+      "maker": "Delta Electronics (salvaged)",
+      "part_number": "PFC1212DE-SALVAGED",
+      "qty": 1,
+      "unit_price_ntd": 200,
+      "source": "donor:server-rack-fans",
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 4.0,
+        "airflow_cfm": 40
+      },
+      "mass_g": 340
+    },
+    {
+      "item": "120 mm chrome wire fan finger guard (mounted on both fan faces)",
+      "maker": "Qualtek",
+      "part_number": "08149",
+      "qty": 2,
+      "unit_price_ntd": 80,
+      "source": "https://www.digikey.com/en/products/detail/qualtek/08149/126273",
+      "origin": "new",
+      "mass_g": 45
+    },
+    {
+      "item": "1.3-inch 128x64 I2C OLED display module (SH1106, 3.3-5 V onboard LDO, 0x3C)",
+      "maker": "WaveShare / Generic SH1106 Module",
+      "part_number": "SH1106-13-I2C-OLED",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "source": "https://www.ruten.com.tw/find/?q=1.3%E5%90%8B+OLED+I2C+SH1106",
+      "origin": "new",
+      "why_not_salvaged": "A cracked Android phone (phone-android-cracked) costs NT$100-340 plus 2.5 h strip/test labour, introduces a Li-ion battery swelling/fire hazard near a 62 C warming chamber, often has dead touch, and has no direct I2C microcontroller display bus; a new 1.3-inch 5 V-tolerant I2C OLED module costs NT$160, has zero battery hazard, and connects directly to the MCU I2C bus.",
+      "mass_g": 12
+    },
+    {
+      "item": "110 V AC 400 W insulated PTC ceramic finned air heater",
+      "maker": "Taiwan PTC Heating Co.",
+      "part_number": "PTC-110V-400W-FIN",
+      "qty": 1,
+      "unit_price_ntd": 420,
+      "source": "https://www.ruten.com.tw/find/?q=110V+400W+PTC+%E5%8A%A0%E7%86%B1%E5%99%A8",
+      "origin": "new",
+      "why_not_salvaged": "Catalogued heater donors are unsuitable for a 62 C office lunchbox warmer: toaster-oven-used uses 800-1200 W red-hot radiant elements (burn/melt hazard to plastic lunchboxes), hair-dryer-used uses uninsulated exposed nichrome coils on mica (shock/fire hazard on low airflow), and hot-water-dispenser-kettle / rice-cooker-used use conductive contact heaters designed for liquid/pot bottoms rather than forced-air convection. A new 400 W 110 V insulated PTC ceramic finned air heater (NT$420) is self-limiting, electrically insulated, and cheaper than buying and stripping an appliance plus 2 h labour.",
+      "mass_g": 280
+    },
+    {
+      "item": "Zero-cross AC solid state relay 25 A (3-32 VDC in, 24-380 VAC out) + aluminum heatsink",
+      "maker": "Fotek",
+      "part_number": "SSR-25DA",
+      "qty": 1,
+      "unit_price_ntd": 220,
+      "source": "https://www.ruten.com.tw/find/?q=SSR-25DA+%E6%95%A3%E7%86%B1%E7%89%87",
+      "origin": "new",
+      "mass_g": 160
+    },
+    {
+      "item": "Manual-reset bimetallic thermal cutoff switch 75 C 10 A 250 V NC",
+      "maker": "KSD301",
+      "part_number": "KSD301-R-75C-10A",
+      "qty": 1,
+      "unit_price_ntd": 60,
+      "source": "https://www.ruten.com.tw/find/?q=KSD301+%E6%89%8B%E5%8B%95%E5%BE%A9%E4%BD%8D+75",
+      "origin": "new",
+      "why_not_salvaged": "Safety-critical 75 C manual-reset over-temperature cutout requires a known, un-fatigued trip calibration; donor appliances (hair-dryer-used, rice-cooker-used, hot-water-dispenser-kettle) carry aged cutoffs of unknown or excessive trip rating (often 120-190 C), whereas a new KSD301-R-75C-10A costs NT$60.",
+      "mass_g": 12
+    },
+    {
+      "item": "Non-resettable axial thermal fuse 121 C 10 A 250 V (PTC outlet shroud backup)",
+      "maker": "SEFUSE",
+      "part_number": "SF119E-121C",
+      "qty": 1,
+      "unit_price_ntd": 38,
+      "source": "https://www.digikey.com/en/products/detail/schott-north-america/SF119E/5031793",
+      "origin": "new",
+      "why_not_salvaged": "A one-shot thermal fuse cannot be salvaged safely from hair-dryer-used, hot-water-dispenser-kettle, or rice-cooker-used: donor fuses have unknown thermal-cycling history and typically 150-240 C trip ratings (too high for a 62 C cabinet), and a one-shot fuse cannot be nondestructively trip-tested without destroying it. A new certified SEFUSE SF119E-121C costs NT$38 vs donor purchase plus 2 h strip labour.",
+      "mass_g": 4
+    },
+    {
+      "item": "12 V 4.2 A (50 W) enclosed fanless AC-DC power supply",
+      "maker": "Mean Well",
+      "part_number": "LRS-50-12",
+      "qty": 1,
+      "unit_price_ntd": 465,
+      "source": "https://www.digikey.com/en/products/detail/mean-well-usa-inc/LRS-50-12/7705004",
+      "origin": "new",
+      "why_not_salvaged": "A retired 500-750 W server PSU (server-psu-12v) costs NT$300-650 plus 2.5 h salvage/pinout testing, adds an internal noisy fan, and delivers 50-62 A (severe short-circuit/fire hazard for a 4 A fan load); a UL-listed 50 W LRS-50-12 fits the side bay, runs fanless, and limits fault energy.",
+      "mass_g": 230
+    },
+    {
+      "item": "12 V to 5 V DC-DC buck regulator module (LM2596S, set/locked to 5.00 V)",
+      "maker": "Texas Instruments (module)",
+      "part_number": "LM2596S-5V-MOD",
+      "qty": 1,
+      "unit_price_ntd": 60,
+      "source": "https://www.ruten.com.tw/find/?q=LM2596S+%E9%99%8D%E5%A3%93%E6%A8%A1%E7%B5%84",
+      "origin": "new",
+      "mass_g": 15
+    },
+    {
+      "item": "Microcontroller board (ATmega328P, 5 V 16 MHz, built-in USB & 1 KB EEPROM)",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_price_ntd": 883,
+      "unit_usd": 27.6,
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "origin": "new",
+      "mass_g": 25
+    },
+    {
+      "item": "DS3231 I2C precision real-time clock module with CR2032 backup cell",
+      "maker": "Maxim Integrated (module)",
+      "part_number": "DS3231-RTC-MOD",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "source": "https://www.ruten.com.tw/find/?q=DS3231+RTC+%E6%A8%A1%E7%B5%84",
+      "origin": "new",
+      "mass_g": 10
+    },
+    {
+      "item": "Sealed 10 kOhm +/-1% B=3950 NTC thermistor probe + 10 kOhm 1% resistor + 100 nF filter cap",
+      "maker": "Nanjing Shiheng",
+      "part_number": "MF52A103F3950-PROBE",
+      "qty": 1,
+      "unit_price_ntd": 80,
+      "source": "https://www.ruten.com.tw/find/?q=NTC+10K+3950+%E6%BA%AB%E5%BA%A6%E6%8E%A2%E9%A0%AD",
+      "origin": "new",
+      "mass_g": 15
+    },
+    {
+      "item": "Panel tactile pushbuttons with keycaps (MODE, UP, DOWN, RESET)",
+      "maker": "Omron",
+      "part_number": "B3F-4055",
+      "qty": 4,
+      "unit_price_ntd": 25,
+      "source": "https://www.digikey.com/en/products/detail/omron-electronics-inc-emc-div/B3F-4055/33172",
+      "origin": "new",
+      "mass_g": 4
+    },
+    {
+      "item": "Insulated stainless-steel 2-tier bento warming cabinet (22 L, 25 mm mineral wool + silicone gasket + wire shelves)",
+      "maker": "Taiwan Catering Hardware",
+      "part_number": "CABINET-SS304-22L",
+      "qty": 1,
+      "unit_price_ntd": 1850,
+      "source": "https://www.ruten.com.tw/find/?q=%E4%B8%8D%E9%8F%BD%E9%8B%BC+%E4%BF%9D%E6%BA%AB%E7%AE%B1+22L",
+      "origin": "new",
+      "why_not_salvaged": "Catalogued enclosure donor ups-dead-battery is a small uninsulated steel/plastic battery housing (~100x140x300 mm) that cannot hold four office lunchboxes, lacks food-safe 304 stainless steel walls, 25 mm mineral-wool thermal insulation, and a silicone-gasketed door, and brings dead lead-acid battery disposal hazards.",
+      "mass_g": 5200
+    },
+    {
+      "item": "Side-mounted ventilated ABS electronics enclosure (200x120x75 mm)",
+      "maker": "Hammond Manufacturing",
+      "part_number": "1591XXDSBK",
+      "qty": 1,
+      "unit_price_ntd": 220,
+      "source": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1591XXDSBK/2094890",
+      "origin": "new",
+      "why_not_salvaged": "A ups-dead-battery chassis is overly bulky/heavy for a side-mounted control pod, has mismatched vent/receptacle cutouts that compromise IP protection against kitchen spills, and costs more in donor acquisition, 2 h metalwork, and battery disposal than a new NT$220 Hammond 1591XXDSBK enclosure.",
+      "mass_g": 240
+    },
+    {
+      "item": "IEC C14 fused power inlet module + 10 A slow-blow 5x20 mm fuse",
+      "maker": "Qualtek",
+      "part_number": "703W-00/08",
+      "qty": 1,
+      "unit_price_ntd": 85,
+      "source": "https://www.digikey.com/en/products/detail/qualtek/703W-00-08/212267",
+      "origin": "new",
+      "mass_g": 35
+    },
+    {
+      "item": "DPST 15 A 250 V mains rocker switch",
+      "maker": "Taiwan Switch",
+      "part_number": "KCD1-DPST-15A",
+      "qty": 1,
+      "unit_price_ntd": 45,
+      "source": "https://www.ruten.com.tw/find/?q=DPST+15A+%E8%B9%B9%E8%88%B9%E9%96%8B%E9%97%9C",
+      "origin": "new",
+      "mass_g": 15
+    },
+    {
+      "item": "NEMA 5-15P to IEC C13 grounded AC power cord (16 AWG, 1.8 m, Taiwan 110 V plug)",
+      "maker": "Qualtek",
+      "part_number": "312007-01",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "source": "https://www.digikey.com/en/products/detail/qualtek/312007-01/279124",
+      "origin": "new",
+      "mass_g": 180
+    },
+    {
+      "item": "16 AWG silicone mains wire, 22 AWG control wire, crimp lugs, pull-up/down resistors, M4/M3 hardware, earth strap",
+      "maker": "Alpha Wire",
+      "part_number": "WIRE-M4-HARDWARE-KIT",
+      "qty": 1,
+      "unit_price_ntd": 280,
+      "source": "https://www.ruten.com.tw/find/?q=16AWG+%E7%9F%BD%E8%86%A0%E7%B7%9A+%E7%AB%AF%E5%AD%90",
+      "origin": "new",
+      "mass_g": 180
+    }
+  ],
+  "power_budget": {
+    "mains_v": 110.0,
+    "breaker_a": 15.0,
+    "sustained_load_w": 438.0,
+    "peak_load_w": 465.0,
+    "breakdown": {
+      "ptc_heater_w": 400.0,
+      "fan_12v_nominal_w": 24.0,
+      "fan_12v_peak_4a_w": 48.0,
+      "psu_and_control_losses_w": 14.0
+    }
+  },
+  "thermal": {
+    "ambient_c": 25.0,
+    "sustained_power_w": 12.8,
+    "effective_r_th_ja_k_per_w": 2.5,
+    "notes": "Covers external ventilated electronics bay only: SSR-25DA conduction (~4.3 W max continuous on aluminum heatsink) + LRS-50-12 conversion loss (~7.5 W at worst-case 4 A fan) + LM2596/Uno/OLED (~1.0 W) = 12.8 W; 25 + 12.8*2.5 = 57.0 C < 85 C."
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 11200.0,
+      "loss_w_per_k": 1.3,
+      "basis": "Four office bento boxes (~2.8 kg food at 3500 J/(kg*K) + ~1.0 kg stainless/glass containers + ~1.0 kg inner shelves/baffle at ~700 J/(kg*K)) = 11200 J/K; 0.65 m^2 cabinet with 25 mm mineral wool insulation and silicone door gasket (U_eff ~ 2.0 W/(m^2*K)) = 1.3 W/K."
+    },
+    "heater": {
+      "watts": 400.0,
+      "switch": "ssr",
+      "part_number": "PTC-110V-400W-FIN"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 3.854],
+        [25.0, 2.500],
+        [50.0, 1.320],
+        [56.0, 1.114],
+        [62.0, 0.940],
+        [70.0, 0.748],
+        [85.0, 0.490],
+        [100.0, 0.326]
+      ],
+      "lag_s": 10.0
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/bento_warmer/bento_warmer.ino",
+    "pins": {
+      "heater": 6,
+      "temp_probe": "A0",
+      "fan_pwm": 9,
+      "fan_tach": 2
+    }
+  }
+}

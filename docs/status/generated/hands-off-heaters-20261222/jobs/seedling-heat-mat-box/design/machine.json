@@ -1,0 +1,290 @@
+{
+  "project": "seedling-heat-mat-box",
+  "client_location": "Taoyuan, Taiwan",
+  "bom": [
+    {
+      "item": "12V 4-pin PWM Server Cooling Fan (salvaged)",
+      "maker": "Delta/Nidec/SanAce",
+      "part_number": "SRV-FAN-12V",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "origin": "salvaged",
+      "source": "donor:server-rack-fans",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 4.0,
+        "airflow_cfm": 50
+      },
+      "mass_g": 220
+    },
+    {
+      "item": "110V AC Nichrome Heater Element (salvaged, selected 800-1200 W coil/tap)",
+      "maker": "Salvaged Hair Dryer OEM",
+      "part_number": "DRYER-HTR-110V",
+      "qty": 1,
+      "unit_price_ntd": 100,
+      "origin": "salvaged",
+      "source": "donor:hair-dryer-used",
+      "donor": "hair-dryer-used",
+      "provides": "heater_element",
+      "select": {
+        "power_w": [800, 1200]
+      },
+      "requires": {
+        "v_nom": 110,
+        "v_supply": 110,
+        "power_w": 800
+      },
+      "mass_g": 180
+    },
+    {
+      "item": "110V AC Thermal Cutoff Fuse (salvaged in series with heater)",
+      "maker": "Salvaged Hair Dryer OEM",
+      "part_number": "DRYER-TCO-110V",
+      "qty": 1,
+      "unit_price_ntd": 0,
+      "origin": "salvaged",
+      "source": "donor:hair-dryer-used",
+      "donor": "hair-dryer-used",
+      "provides": "thermal_cutoff",
+      "requires": {
+        "v_nom": 110,
+        "temp_c": 110
+      },
+      "mass_g": 10
+    },
+    {
+      "item": "Arduino Uno R3 Controller Board",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_price_ntd": 450,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/arduino-uno-r3/",
+      "mass_g": 25
+    },
+    {
+      "item": "Zero-Cross Solid State Relay 25A 24-380VAC",
+      "maker": "Fotek",
+      "part_number": "SSR-25DA",
+      "qty": 1,
+      "unit_price_ntd": 180,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/ssr-25da/",
+      "mass_g": 105
+    },
+    {
+      "item": "Aluminum SSR Heatsink",
+      "maker": "Generic",
+      "part_number": "HS-SSR-40",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/ssr-heatsink/",
+      "mass_g": 110
+    },
+    {
+      "item": "DS3231 I2C Real-Time Clock Module with CR2032 Battery",
+      "maker": "Maxim/Generic",
+      "part_number": "DS3231-ZS042",
+      "qty": 1,
+      "unit_price_ntd": 75,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/ds3231-rtc/",
+      "mass_g": 12
+    },
+    {
+      "item": "Waterproof 10k B3950 NTC Temperature Probe (Stainless Sleeve)",
+      "maker": "Generic",
+      "part_number": "NTC-10K-3950-SS",
+      "qty": 1,
+      "unit_price_ntd": 45,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/ntc-10k-probe/",
+      "mass_g": 25
+    },
+    {
+      "item": "10 kOhm 1% 1/4W Metal Film Pull-Up Resistor",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-10K",
+      "qty": 1,
+      "unit_price_ntd": 5,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Yageo/MFR-25FBF52-10K",
+      "mass_g": 1
+    },
+    {
+      "item": "110V AC to 12V DC 60W/75W Enclosed Power Supply",
+      "maker": "Mean Well",
+      "part_number": "LRS-75-12",
+      "qty": 1,
+      "unit_price_ntd": 390,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/MEAN-WELL/LRS-75-12",
+      "why_not_salvaged": "Catalogued 12 V donor (server-psu-12v) is a 500-750 W (50-62 A) open-edge hot-swap server brick with an exposed high-RPM fan and unsealed card-edge busbars; oversized, higher cost (NT$300-650 plus breakout board), and unsafe in a damp nursery compared to an enclosed Mean Well LRS-75-12 inside an IP65 box.",
+      "mass_g": 250
+    },
+    {
+      "item": "12V to 5V 3A DC-DC Buck Converter Module (for Uno 5V Rail)",
+      "maker": "Generic",
+      "part_number": "LM2596S-5V",
+      "qty": 1,
+      "unit_price_ntd": 60,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/lm2596-buck/",
+      "mass_g": 15
+    },
+    {
+      "item": "120mm Steel Wire Fan Finger Guard",
+      "maker": "Generic",
+      "part_number": "FG-120MM",
+      "qty": 1,
+      "unit_price_ntd": 35,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/fan-guard-120mm/",
+      "mass_g": 30
+    },
+    {
+      "item": "Insulated Polypropylene Seedling Box (520x360x280 mm)",
+      "maker": "Keyway",
+      "part_number": "KW-PP-45L",
+      "qty": 1,
+      "unit_price_ntd": 480,
+      "origin": "new",
+      "source": "https://www.pchome.com.tw/prod/keyway-45l-box",
+      "why_not_salvaged": "Catalogued enclosure donor (ups-dead-battery) is a small vented desktop UPS housing; cannot hold a 45 L seedling tray or retain humid warmth.",
+      "mass_g": 1800
+    },
+    {
+      "item": "IP65 ABS Control Enclosure (200x120x75 mm)",
+      "maker": "Gainta",
+      "part_number": "G212C",
+      "qty": 1,
+      "unit_price_ntd": 260,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Gainta/G212C",
+      "why_not_salvaged": "Catalogued enclosure donor (ups-dead-battery) has cooling louvers and unsealed seams unsuitable for a wet nursery environment; an IP65 gasketed ABS enclosure (G212C) is required to protect 110 V AC mains and controller electronics from condensation and splash.",
+      "mass_g": 320
+    },
+    {
+      "item": "5052 Aluminum Heat-Spreader Plate (350x250x2 mm)",
+      "maker": "Taiwan Metal",
+      "part_number": "AL5052-350x250x2",
+      "qty": 1,
+      "unit_price_ntd": 220,
+      "origin": "new",
+      "source": "https://www.pchome.com.tw/prod/al5052-plate-350x250",
+      "mass_g": 470
+    },
+    {
+      "item": "110V 15A Grounded NEMA 5-15P Power Cord (1.8 m, 14 AWG)",
+      "maker": "I-Sheng",
+      "part_number": "IS-034-14AWG",
+      "qty": 1,
+      "unit_price_ntd": 120,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/ac-cord-nema-5-15/",
+      "mass_g": 240
+    },
+    {
+      "item": "Panel Fuse Holder + 12A 250V Slow-Blow Glass Fuse",
+      "maker": "Littelfuse/Generic",
+      "part_number": "FH-5X20-12A",
+      "qty": 1,
+      "unit_price_ntd": 45,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Littelfuse/03453LF8H",
+      "mass_g": 18
+    },
+    {
+      "item": "16mm Momentary Pushbutton Switch (Fault Reset / Override)",
+      "maker": "Generic",
+      "part_number": "PBS-16MM-NO",
+      "qty": 1,
+      "unit_price_ntd": 35,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/pushbutton-16mm/",
+      "mass_g": 15
+    },
+    {
+      "item": "Panel Fault Indicator LED + 470 Ohm Resistor",
+      "maker": "Everlight",
+      "part_number": "EL-5MM-RED-470",
+      "qty": 1,
+      "unit_price_ntd": 15,
+      "origin": "new",
+      "source": "https://www.mouser.tw/ProductDetail/Everlight/HLMP-3301",
+      "mass_g": 3
+    },
+    {
+      "item": "Barrier Terminal Block, Cable Glands, Wire & Fastener Kit",
+      "maker": "Wago/Generic",
+      "part_number": "WIRING-KIT-SB",
+      "qty": 1,
+      "unit_price_ntd": 140,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/terminal-wiring-kit/",
+      "mass_g": 160
+    }
+  ],
+  "power_budget": {
+    "mains_v": 110.0,
+    "breaker_a": 15.0,
+    "sustained_load_w": 1059.0,
+    "peak_load_w": 1259.0,
+    "breakdown_w": {
+      "heater_nominal_w": 1000.0,
+      "heater_selected_max_w": 1200.0,
+      "fan_psu_wall_w": 56.5,
+      "controller_logic_w": 2.5
+    }
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 3.5,
+    "effective_r_th_ja_k_per_w": 6.5,
+    "notes": "Controller electronics dissipation at 35 C nursery ambient: Uno + 5V buck + 12V PSU standby/fan load + SSR steady-state dissipation on external HS-SSR-40 heatsink."
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 2500.0,
+      "loss_w_per_k": 8.0,
+      "basis": "350x250x2 mm 5052 aluminum spreader plate (0.47 kg * 900 J/kgK = 423 J/K) + 0.5 kg damp seedling coir mat (0.5 * 4184 = 2092 J/K) ~ 2500 J/K; ventilated 520x360x280 mm insulated PP box (~0.85 m^2 at U ~ 9.4 W/m2K) = 8.0 W/K."
+    },
+    "heater": {
+      "watts": 1000.0,
+      "switch": "ssr",
+      "part_number": "DRYER-HTR-110V"
+    },
+    "temp_probe": {
+      "lag_s": 3.0,
+      "points": [
+        [-20.0, 4.567],
+        [0.0, 3.854],
+        [10.0, 3.343],
+        [20.0, 2.781],
+        [25.0, 2.500],
+        [28.0, 2.335],
+        [35.0, 1.970],
+        [50.0, 1.321],
+        [60.0, 0.997],
+        [80.0, 0.564],
+        [100.0, 0.325]
+      ]
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/seedling_box/seedling_box.ino",
+    "pins": {
+      "heater": 6,
+      "temp_probe": "A0",
+      "fan_pwm": 9,
+      "reset_btn": 2,
+      "fault_led": 13
+    }
+  }
+}

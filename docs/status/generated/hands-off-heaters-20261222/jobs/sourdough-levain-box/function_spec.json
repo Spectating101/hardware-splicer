@@ -1,0 +1,47 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": {
+    "value": 30.0,
+    "quote": "keep between 27 and 30 C"
+  },
+  "floor": {
+    "value": 27.0,
+    "quote": "keep between 27 and 30 C"
+  },
+  "ambient_c": {
+    "value": 29.0,
+    "source": "request",
+    "quote": "room is 29 C"
+  },
+  "cannot": [],
+  "wall_max_w": 2200.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "fault",
+      "quote": "if the door is left ajar, log it to the SD card",
+      "why": "HS has no scenario for this cause"
+    },
+    {
+      "kind": "setpoint",
+      "quote": "keep between 27 and 30 C",
+      "why": "in a 29 C room the machine is already within tolerance with its heater off, so the runs cannot show that it heats; ask the client how cold the room gets"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "sensor",
+      "quote": "if the door is left ajar"
+    },
+    {
+      "kind": "actuator",
+      "quote": "include a fan"
+    },
+    {
+      "kind": "actuator",
+      "quote": "a digital display"
+    }
+  ]
+}

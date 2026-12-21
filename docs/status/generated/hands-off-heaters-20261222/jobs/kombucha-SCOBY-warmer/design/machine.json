@@ -1,0 +1,261 @@
+{
+  "project": "kombucha-scoby-warmer",
+  "version": "0.2",
+  "bom": [
+    {
+      "item": "Salvaged 12V 4-pin PWM server fan (80mm Delta FFB0812EHE or equivalent 1.0-1.5A pull)",
+      "maker": "Delta Electronics",
+      "part_number": "FFB0812EHE-SALVAGED",
+      "qty": 1,
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "select": {
+        "i_draw_a": [1.0, 1.5]
+      },
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 1.5,
+        "airflow_cfm": 60
+      },
+      "unit_price_ntd": 150,
+      "source": "donor:server-rack-fans",
+      "mass_g": 125,
+      "notes": "Surplus Shopee 12V 4-pin PWM server fan (NT$80-250 typical); selected at pickup for 1.0-1.5 A rated current; run at 25% PWM baseline, 78% during 6 AM check."
+    },
+    {
+      "item": "80mm steel wire fan finger guard",
+      "maker": "Generic",
+      "part_number": "FG-80MM-WIRE",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 35,
+      "source": "https://www.taiwaniot.com.tw/product/8cm-fan-guard/",
+      "mass_g": 20,
+      "notes": "Mandatory finger protection over salvaged server fan per donor hazard."
+    },
+    {
+      "item": "12V 100W enclosed AC-DC power supply (110V input)",
+      "maker": "Mean Well",
+      "part_number": "LRS-100-12",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 480,
+      "source": "https://www.meanwell.com.tw/productPdf.aspx?i=454",
+      "why_not_salvaged": "The catalogued 12V donor (server-psu-12v) is a 500-750W 50-62A enterprise hot-swap brick, which is oversized, loud, and poses excessive short-circuit/fire energy for a small 48W countertop cafe warmer.",
+      "mass_g": 340
+    },
+    {
+      "item": "12V 48W circular silicone rubber heater pad (150mm dia)",
+      "maker": "Keenovo",
+      "part_number": "KEENOVO-150MM-12V-48W",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 420,
+      "source": "https://www.keenovo.com/silicone-heaters/150mm-round-silicone-heater.html",
+      "why_not_salvaged": "Catalogued heater donors (toaster-oven-used, hair-dryer-used, hot-water-dispenser-kettle, rice-cooker-used) use 110V mains high-wattage (300-1500W) or exposed/curved elements unsafe for gentle 26.5 C low-voltage under-jar kombucha warming in a cafe with liquid spill risk.",
+      "mass_g": 95
+    },
+    {
+      "item": "6061-T6 aluminum heat spreader plate (160x160x3mm)",
+      "maker": "Local Metal Shop",
+      "part_number": "AL6061-160X160X3",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 180,
+      "source": "https://www.taiwaniot.com.tw/product/aluminum-plate-160mm/",
+      "mass_g": 210
+    },
+    {
+      "item": "Arduino Uno Rev3 (ATmega328P, 5V)",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 350,
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3",
+      "mass_g": 25
+    },
+    {
+      "item": "12V-to-5V 3A DC-DC buck converter module (LM2596)",
+      "maker": "TI / Generic Module",
+      "part_number": "LM2596S-ADJ-MOD",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 65,
+      "source": "https://www.taiwaniot.com.tw/product/lm2596-dc-dc-buck/",
+      "mass_g": 12
+    },
+    {
+      "item": "Low-side N-MOSFET heater switch module (IRLZ44N + opto/driver)",
+      "maker": "Infineon / Module",
+      "part_number": "MOSFET-IRLZ44N-MOD",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 75,
+      "source": "https://www.taiwaniot.com.tw/product/mosfet-switch-module/",
+      "mass_g": 15
+    },
+    {
+      "item": "10k NTC B=3950 waterproof temperature probe (1m lead) + silicone strap",
+      "maker": "Semitec / Generic",
+      "part_number": "NTC-10K-3950-PROBE",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 60,
+      "source": "https://www.taiwaniot.com.tw/product/ntc-10k-3950-waterproof/",
+      "mass_g": 20
+    },
+    {
+      "item": "10k ohm 1% 1/4W metal film resistors (NTC pull-up, TACH pull-up, gate pulldown)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-10K",
+      "qty": 3,
+      "origin": "new",
+      "unit_price_ntd": 5,
+      "source": "https://www.taiwaniot.com.tw/product/resistor-10k-1pct/",
+      "mass_g": 1
+    },
+    {
+      "item": "330 ohm 1% 1/4W metal film LED current-limiting resistors",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-330R",
+      "qty": 3,
+      "origin": "new",
+      "unit_price_ntd": 5,
+      "source": "https://www.taiwaniot.com.tw/product/resistor-330r-1pct/",
+      "mass_g": 1
+    },
+    {
+      "item": "DS3231 AT24C32 I2C real-time clock module with CR2032 backup cell",
+      "maker": "Analog Devices / Module",
+      "part_number": "DS3231-RTC-MOD",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 120,
+      "source": "https://www.taiwaniot.com.tw/product/ds3231-rtc-module/",
+      "mass_g": 10
+    },
+    {
+      "item": "KSD9700 60C NC bimetal thermal cutoff switch (series heater protection)",
+      "maker": "KSD",
+      "part_number": "KSD9700-60C-NC",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 45,
+      "source": "https://www.taiwaniot.com.tw/product/ksd9700-60c-nc/",
+      "mass_g": 6
+    },
+    {
+      "item": "Inline automotive blade fuse holders + 10A main & 5A fan fuses",
+      "maker": "Littelfuse / Generic",
+      "part_number": "FH-ATO-10A-5A",
+      "qty": 2,
+      "origin": "new",
+      "unit_price_ntd": 30,
+      "source": "https://www.taiwaniot.com.tw/product/inline-blade-fuse-holder/",
+      "mass_g": 18
+    },
+    {
+      "item": "IEC C14 fused AC inlet with DPST rocker switch + 2A fuse",
+      "maker": "Schurter / Generic",
+      "part_number": "IEC-C14-SW-2A",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 90,
+      "source": "https://www.taiwaniot.com.tw/product/iec-c14-rocker-fuse/",
+      "mass_g": 35
+    },
+    {
+      "item": "3-pin US/TW NEMA 5-15P to IEC C13 110V power cord (1.5m)",
+      "maker": "Volex / Generic",
+      "part_number": "CORD-NEMA515-C13",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 110,
+      "source": "https://www.taiwaniot.com.tw/product/ac-power-cord-c13/",
+      "mass_g": 160
+    },
+    {
+      "item": "ABS ventilated project enclosure (200x180x75mm)",
+      "maker": "Generic",
+      "part_number": "ENC-ABS-200X180X75",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 280,
+      "source": "https://www.taiwaniot.com.tw/product/abs-enclosure-200x180/",
+      "why_not_salvaged": "The catalogued enclosure donor (ups-dead-battery) is a tall narrow SLA battery tower (~95 mm wide) that cannot stably seat a 150 mm diameter 2 L glass kombucha jar on top without tip-over hazard, and may contain battery acid corrosion.",
+      "mass_g": 310
+    },
+    {
+      "item": "5mm natural cork thermal-insulating pad (160x160x5mm)",
+      "maker": "Generic",
+      "part_number": "CORK-PAD-160X160X5",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 45,
+      "source": "https://www.taiwaniot.com.tw/product/cork-sheet-5mm/",
+      "mass_g": 30
+    },
+    {
+      "item": "Panel momentary push-button (12mm) + 5mm LEDs (amber/green/red) + M3 hardware & 16/18/24 AWG wire",
+      "maker": "Generic",
+      "part_number": "PANEL-UI-HW-PACK",
+      "qty": 1,
+      "origin": "new",
+      "unit_price_ntd": 120,
+      "source": "https://www.taiwaniot.com.tw/product/panel-button-led-hw-kit/",
+      "mass_g": 65
+    }
+  ],
+  "power_budget": {
+    "mains_v": 110,
+    "sustained_load_w": 15.0,
+    "peak_load_w": 80.0,
+    "rail_v": 12.0,
+    "notes": "Steady holding draw ~5.4W thermal + ~4.5W fan + ~1.5W logic (~13.4W AC at 85% PSU efficiency, 15W conservative average); peak during heatup + 6AM fan boost ~48W heater + 18W fan (1.5A max) + 1.5W logic / 0.85 = 79.4W (<1650W breaker limit)."
+  },
+  "thermal": {
+    "ambient_c": 22.0,
+    "sustained_power_w": 9.5,
+    "effective_r_th_ja_k_per_w": 4.0,
+    "notes": "Control electronics dissipation (Mean Well LRS-100-12 internal loss + buck + Uno + MOSFET) worst-case 9.5W inside fan-ventilated ABS box; 22 + 9.5*4.0 = 60.0 C < 85 C."
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "sketch/kombucha_warmer/kombucha_warmer.ino",
+    "pins": {
+      "heater": 5,
+      "temp_probe": "A0",
+      "fan_pwm": 9,
+      "fan_tach": 2,
+      "button": 3
+    }
+  },
+  "function": {
+    "working_temp_c": 26.5,
+    "heated_mass": {
+      "heat_capacity_j_per_k": 9100,
+      "loss_w_per_k": 1.2,
+      "basis": "2.0 L kombucha tea (2.0 kg * 4184 J/kgK = 8368 J/K) + 0.65 kg glass jar (0.65 * 840 = 546 J/K) + 0.22 kg Al6061 spreader plate (0.22 * 900 = 198 J/K) = 9112 J/K; exposed jar surface ~0.11 m^2 with natural convection + mild fan circulation h ~ 10.9 W/m^2K gives 1.2 W/K."
+    },
+    "heater": {
+      "watts": 48,
+      "switch": "mosfet",
+      "part_number": "KEENOVO-150MM-12V-48W"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 3.854],
+        [15.0, 3.065],
+        [22.0, 2.669],
+        [25.0, 2.500],
+        [30.0, 2.228],
+        [40.0, 1.732],
+        [60.0, 0.995]
+      ],
+      "lag_s": 15.0
+    }
+  }
+}

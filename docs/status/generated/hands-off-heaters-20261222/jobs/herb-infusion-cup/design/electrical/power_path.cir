@@ -1,0 +1,39 @@
+* Herb Infusion Cup - 24 V DC Power Path Simulation
+* Supply: 220 V AC -> Mean Well GST90A24-P1M (24 V DC, 3.75 A)
+* Requirement: main 24 V rail stays within 22.80 V .. 25.20 V (+/-5% of 24.0 V) at nominal 24 W load
+
+.options reltol=1e-4 abstol=1e-6
+
+* Adapter model: 24.25 V open-circuit, 0.12 ohm internal + cable impedance, 15 uH cable inductance
+V_ADAPTER n_in 0 DC 24.25
+R_CABLE   n_in n_ind 0.12
+L_CABLE   n_ind n_fuse 15u
+
+* 3.15 A slow-blow fuse + reverse-polarity protection P-MOSFET (Rds_on = 0.045 ohm)
+R_FUSE    n_fuse n_prot 0.035
+R_RPOL    n_prot v24_rail 0.045
+
+* Input TVS clamp model (SMBJ26A: cathode at v24_rail, anode at GND; clamps >28.9 V) & bulk decoupling
+D_TVS     0 v24_rail D_SMBJ26A
+R_ESR1    v24_rail n_bulk 0.08
+C_BULK1   n_bulk 0 470u IC=24.0
+C_CER1    v24_rail 0 100n IC=24.0
+
+* Nominal 24 W DC load (1.0 A @ 24 V) + dynamic 5 V buck logic draw (1.2 W) + heater transient ripple check
+* Static 24 W resistive load: R = 24.0 ohm -> 24.0 W at 24 V
+R_LOAD24  v24_rail 0 24.0
+
+* Secondary 5 V buck converter input current pulse (Pololu D24V22F5 ~0.06 A avg @ 24 V)
+I_BUCK    v24_rail 0 PULSE(0.05 0.07 2m 100n 100n 4u 10u)
+
+.model D_SMBJ26A D(IS=1e-11 BV=28.9 IBV=1m CJO=400p)
+
+.ic V(v24_rail)=24.0
+
+.tran 2u 40m 0 2u UIC
+
+.measure tran vout_min MIN v(v24_rail) FROM=5m TO=40m
+.measure tran vout_max MAX v(v24_rail) FROM=5m TO=40m
+.measure tran vout_avg AVG v(v24_rail) FROM=5m TO=40m
+
+.end

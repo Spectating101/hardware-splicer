@@ -23,9 +23,10 @@ HS reads the request, quotes back each figure it found, writes function tests fr
 | Measured on requests HS had not seen | Result |
 |---|---|
 | Ten heater and warmer requests, start to finish with no person in the loop | 9 designs passed; 1 request stopped as a question to the client because it contradicted itself |
-| Twenty further requests, request to test plan | 60 of 60 temperatures and 17 of 17 fault reactions read correctly |
+| Twenty further requests, start to finish | 17 designs passed on the first attempt; 3 were stopped by faults in HS or its remote simulator and passed when run again after the fix |
+| The same twenty, request to test plan | 60 of 60 temperatures and 17 of 17 fault reactions read correctly |
 
-Records: [`docs/status/generated/hands-off-heaters-20261221/`](docs/status/generated/hands-off-heaters-20261221/README.md) and [`docs/status/generated/generated-function-checks-20261220/`](docs/status/generated/generated-function-checks-20261220/README.md).
+Records: [`docs/status/generated/hands-off-heaters-20261221/`](docs/status/generated/hands-off-heaters-20261221/README.md), [`docs/status/generated/hands-off-heaters-20261222/`](docs/status/generated/hands-off-heaters-20261222/README.md) and [`docs/status/generated/generated-function-checks-20261220/`](docs/status/generated/generated-function-checks-20261220/README.md).
 
 **What a pass means.** The firmware held the temperature the request asks for and reacted as asked to a failed probe, a stuck heater and the other faults the request names, in simulation; the parts list, power budget and circuit checks hold.
 
