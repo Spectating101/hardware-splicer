@@ -1,0 +1,256 @@
+{
+  "name": "herb-reservoir-topper",
+  "description": "Balcony 12 L hydroponic reservoir automatic topper controller (40%-85% level) with fail-safe dry-bucket and overflow alarm latches, custom ATmega328P PCB, and PETG 2020-rail mounting bracket.",
+  "power_budget": {
+    "supply_v": 12.0,
+    "rail_bounds_v": [11.4, 12.6],
+    "sustained_load_w": 12.0,
+    "peak_load_w": 12.0,
+    "nominal_operating_w": 5.4,
+    "adapter_rating_w": 24.0,
+    "notes": "External regulated 12 V 2 A wall adapter keeps mains outside the enclosure. Design envelope is 12 W (1.0 A @ 12 V); nominal running load with JT-160A pump (~4.8 W) + buzzer (~0.36 W) + 5 V logic (~0.25 W) is ~5.4 W."
+  },
+  "enclosure": {
+    "closed_dimensions_mm": {
+      "w": 75.0,
+      "d": 32.0,
+      "h": 66.0
+    },
+    "min_wall_thickness_mm": 2.0,
+    "total_mass_g": 446.8,
+    "material": "PETG",
+    "mounting": "2020 aluminum extrusion rail via 2x M5x10 socket-head screws and M5 T-nuts"
+  },
+  "function": {
+    "liquid_tank": {
+      "capacity_l": 12.0,
+      "fill_lpm": 2.5,
+      "drain_lpm": 0.5,
+      "drain_mode": "overflow",
+      "low_pct": 40.0,
+      "high_pct": 85.0,
+      "overflow_switch_pct": 90.0,
+      "active_low": ["low_switch", "high_switch"],
+      "fill_part_number": "JT-160A-12V",
+      "basis": "12 L capacity and 40%-85% band from client request. Overflow switch at 90% sits midway between 85% high target and 95% overflow limit. JT-160A pump nominal free flow is 4.0 L/min; 2.5 L/min accounts for ~0.5 m static head and 0.8 m of 8 mm ID tubing."
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/herb_topper/herb_topper.ino",
+    "pins": {
+      "fill": "D8",
+      "low_switch": "D2",
+      "high_switch": "D3",
+      "dry_switch": "D4",
+      "overflow_switch": "D5",
+      "reset_btn": "D6",
+      "alarm": "D9",
+      "status_led": "D13"
+    }
+  },
+  "bom": [
+    {
+      "item": "External 12 V 2 A regulated DC wall adapter (5.5x2.1 mm barrel plug)",
+      "maker": "Mean Well",
+      "part_number": "GST25A12-P1J",
+      "qty": 1,
+      "unit_price_ntd": 320,
+      "mass_g": 95.0,
+      "origin": "new",
+      "source": "https://www.meanwell.com/webapp/product/search.aspx?prod=GST25A",
+      "why_not_salvaged": "Catalogued 12 V donor (server-psu-12v) is a 50-62 A >1.5 kg brick with open terminals and fan noise, unsafe for a damp balcony and exceeding the 500 g mass budget."
+    },
+    {
+      "item": "5.5x2.1 mm female DC barrel jack to stripped/ferruled pigtail (mates GST25A12-P1J to J1)",
+      "maker": "Generic",
+      "part_number": "DC-JACK-5521-F",
+      "qty": 1,
+      "unit_price_ntd": 15,
+      "mass_g": 6.0,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product-category/connectors/"
+    },
+    {
+      "item": "12 V DC brushless submersible water pump (240 L/h free flow, ~2.5 L/min @ 0.5 m head, 4.8 W)",
+      "maker": "Generic",
+      "part_number": "JT-160A-12V",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "mass_g": 110.0,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/product/12v-dc-mini-submersible-water-pump/",
+      "why_not_salvaged": "hot-water-dispenser-kettle donor pump spans 12-110 V (worst end is mains AC) and retired kettle pumps carry scale/residue risk and are not rated for continuous nutrient-water immersion."
+    },
+    {
+      "item": "Salvaged bucket dry-level float switch (wired NC to GND for fail-safe open-wire trip)",
+      "maker": "Salvaged (dehumidifier)",
+      "part_number": "DEHUM-FLOAT-NC",
+      "qty": 1,
+      "unit_price_ntd": 0,
+      "mass_g": 20.0,
+      "origin": "salvaged",
+      "donor": "dehumidifier-used",
+      "provides": "level_switch",
+      "requires": {
+        "v_nom": 5
+      },
+      "source": "donor:dehumidifier-used"
+    },
+    {
+      "item": "PP vertical reed float switch M10 (low 40%, high 85%, overflow 90% NC)",
+      "maker": "Generic",
+      "part_number": "ZPC4-PP-M10",
+      "qty": 3,
+      "unit_price_ntd": 65,
+      "mass_g": 15.0,
+      "origin": "new",
+      "source": "https://www.icshop.com.tw/products/368010500043",
+      "why_not_salvaged": "One retired dehumidifier supplies only one float switch (used for the bucket dry sensor); three matching compact M10 PP switches are bought new for accurate 40%/85%/90% mounting in the 12 L reservoir."
+    },
+    {
+      "item": "12 V active piezo buzzer (12x9.5 mm, ~85 dB, <=30 mA)",
+      "maker": "Murata / Generic",
+      "part_number": "TMB12A12",
+      "qty": 1,
+      "unit_price_ntd": 25,
+      "mass_g": 5.0,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C781861.html",
+      "why_not_salvaged": "phone-android-cracked speaker_mic is a low-power handset speaker requiring audio amp/driver and teardown; a NT$25 self-driven 12 V piezo buzzer gives 85 dB alarm output with a single MOSFET."
+    },
+    {
+      "item": "Custom 2-layer FR-4 PCB (65x50x1.6 mm, 1 oz Cu, ENIG/HASL)",
+      "maker": "JLCPCB",
+      "part_number": "HERB-TOPPER-REV1",
+      "qty": 1,
+      "unit_price_ntd": 160,
+      "mass_g": 14.0,
+      "origin": "new",
+      "source": "https://jlcpcb.com/"
+    },
+    {
+      "item": "ATmega328P-AU 8-bit AVR MCU (TQFP-32, 16 MHz)",
+      "maker": "Microchip",
+      "part_number": "ATMEGA328P-AU",
+      "qty": 1,
+      "unit_price_ntd": 85,
+      "mass_g": 1.0,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C14877.html"
+    },
+    {
+      "item": "5 V 2 A synchronous buck regulator (SOT-23-6, 3.8-32 V in)",
+      "maker": "Diodes Inc.",
+      "part_number": "AP63205WU-7",
+      "qty": 1,
+      "unit_price_ntd": 28,
+      "mass_g": 0.5,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C2071056.html"
+    },
+    {
+      "item": "N-channel logic-level MOSFET (30 V, 5.7 A, SOT-23) for pump & buzzer",
+      "maker": "Alpha & Omega",
+      "part_number": "AO3400A",
+      "qty": 2,
+      "unit_price_ntd": 5,
+      "mass_g": 0.2,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C347475.html"
+    },
+    {
+      "item": "P-channel MOSFET (30 V, 4 A, SOT-23) for reverse-polarity protection",
+      "maker": "Alpha & Omega",
+      "part_number": "AO3401A",
+      "qty": 1,
+      "unit_price_ntd": 5,
+      "mass_g": 0.2,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C15127.html"
+    },
+    {
+      "item": "Schottky flyback diode (40 V, 1 A, SMA) for pump and buzzer",
+      "maker": "MDD",
+      "part_number": "SS14",
+      "qty": 2,
+      "unit_price_ntd": 3,
+      "mass_g": 0.2,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C2480.html"
+    },
+    {
+      "item": "TVS surge diode (15 V standoff, SMB)",
+      "maker": "Littelfuse",
+      "part_number": "SMBJ15A",
+      "qty": 1,
+      "unit_price_ntd": 8,
+      "mass_g": 0.3,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C188412.html"
+    },
+    {
+      "item": "PCB passives, connectors, 16 MHz crystal, PTC fuse, Zener, reset switch, LED, inductor kit",
+      "maker": "Yageo/Bourns/JST",
+      "part_number": "PASSIVES-KIT-HT1",
+      "qty": 1,
+      "unit_price_ntd": 130,
+      "mass_g": 18.0,
+      "origin": "new",
+      "source": "https://www.lcsc.com/"
+    },
+    {
+      "item": "3D-printed PETG 2020-rail L-bracket (4 mm thick, UV/weather resistant)",
+      "maker": "In-house FDM (PETG)",
+      "part_number": "BRACKET-2020-PCB-PETG",
+      "qty": 1,
+      "unit_price_ntd": 55,
+      "mass_g": 32.0,
+      "origin": "new",
+      "source": "https://www.prusa3d.com/product/prusament-petg-jet-black-1kg/",
+      "why_not_salvaged": "The brief explicitly requests a printed bracket to mount the PCB on the stand's 20 mm aluminium rail; buying a retired 3D printer (printer-3d-broken, NT$1,200-2,800) just for structural scrap far exceeds this NT$55 printed bracket and would leave the rest unused."
+    },
+    {
+      "item": "3D-printed PETG splash drip hood (2 mm wall, bottom-open for cable drip loop)",
+      "maker": "In-house FDM (PETG)",
+      "part_number": "HOOD-DRIP-PETG",
+      "qty": 1,
+      "unit_price_ntd": 45,
+      "mass_g": 26.0,
+      "origin": "new",
+      "source": "https://www.prusa3d.com/product/prusament-petg-jet-black-1kg/"
+    },
+    {
+      "item": "Fastener kit: 2x M5x10 SHCS + 2x M5 T-nuts (2020 rail), 4x M3x8 screws + 4x M3x6 standoffs (PCB)",
+      "maker": "Generic",
+      "part_number": "FAST-KIT-2020-M3",
+      "qty": 1,
+      "unit_price_ntd": 45,
+      "mass_g": 20.0,
+      "origin": "new",
+      "source": "https://www.icshop.com.tw/search?q=2020+M5+T-nut",
+      "why_not_salvaged": "Catalogued structure donor (printer-3d-broken, NT$1,200-2,800) does not justify tearing down a full printer for NT$45 of standard stainless M5/M3 fasteners and nylon PCB standoffs needed for a damp balcony."
+    },
+    {
+      "item": "Food-safe silicone tubing (8 mm ID x 10 mm OD, 0.8 m) + nylon zip ties",
+      "maker": "Generic",
+      "part_number": "TUBE-SIL-8X10-08",
+      "qty": 1,
+      "unit_price_ntd": 65,
+      "mass_g": 35.0,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/"
+    },
+    {
+      "item": "22 AWG silicone wire harness (switches, pump, buzzer, drip-loop pigtails)",
+      "maker": "Generic",
+      "part_number": "WIRE-22AWG-HARN",
+      "qty": 1,
+      "unit_price_ntd": 45,
+      "mass_g": 18.0,
+      "origin": "new",
+      "source": "https://www.taiwaniot.com.tw/"
+    }
+  ]
+}

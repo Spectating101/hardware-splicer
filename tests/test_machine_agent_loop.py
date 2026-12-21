@@ -463,3 +463,16 @@ def test_generators_finish_without_a_project_and_name_their_files(tmp_path, monk
         assert "design/cad/adapter_bracket/bracket.step" in r["result"]["files_in_project"]
     finally:
         run.close()
+
+
+def test_a_design_with_a_board_is_judged_where_kicad_is(tmp_path, monkeypatch):
+    """A good board was marked failed because the borrowed machine had no KiCad (herb reservoir, 22 Dec 2026)."""
+    job, design = tmp_path / "job", tmp_path / "design"
+    job.mkdir(), design.mkdir()
+    (job / "acceptance.py").write_text("import json\nprint(json.dumps({'ok': True, 'failures': [], 'report': {'here': True}}))\n")
+    away = tmp_path / "away.py"
+    away.write_text("import json\nprint(json.dumps({'ok': True, 'failures': [], 'report': {'here': False}}))\n")
+    monkeypatch.setenv("HARDWARE_SPLICER_SUITE_COMMAND", f"{sys.executable} {away}")
+    assert al.run_suite(job, design)["report"]["here"] is False
+    (design / "b.kicad_pcb").write_text("(kicad_pcb)")
+    assert al.run_suite(job, design)["report"]["here"] is True

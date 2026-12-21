@@ -1,0 +1,110 @@
+{
+ "schema_version": "hardware_splicer.request_reader.v1",
+ "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+ "ran": true,
+ "facts": [
+  {
+   "kind": "setpoint",
+   "quote": "12 L reservoir",
+   "what": "reservoir capacity",
+   "value": 12.0,
+   "unit": "L",
+   "role": "target"
+  },
+  {
+   "kind": "setpoint",
+   "quote": "between 40% and 85% full",
+   "what": "minimum reservoir fill level",
+   "value": 40.0,
+   "unit": "%",
+   "role": "range_low"
+  },
+  {
+   "kind": "setpoint",
+   "quote": "between 40% and 85% full",
+   "what": "maximum reservoir fill level",
+   "value": 85.0,
+   "unit": "%",
+   "role": "range_high"
+  },
+  {
+   "kind": "supply_voltage",
+   "quote": "little 12 V pump",
+   "what": "pump voltage",
+   "value": 12.0,
+   "unit": "V"
+  },
+  {
+   "kind": "actuator",
+   "quote": "little 12 V pump that draws from a bucket next to it",
+   "what": "water pump",
+   "value": null,
+   "unit": null
+  },
+  {
+   "kind": "fault",
+   "quote": "If the bucket runs dry, stop the pump and sound a buzzer.",
+   "what": "stop pump and sound buzzer on dry bucket",
+   "value": null,
+   "unit": null
+  },
+  {
+   "kind": "actuator",
+   "quote": "sound a buzzer",
+   "what": "audible buzzer",
+   "value": null,
+   "unit": null
+  },
+  {
+   "kind": "sensor",
+   "quote": "level switch",
+   "what": "reservoir level switch",
+   "value": null,
+   "unit": null
+  },
+  {
+   "kind": "fault",
+   "quote": "If a level switch sticks and the reservoir is about to overflow, stop the pump and sound the buzzer too.",
+   "what": "stop pump and sound buzzer on stuck level switch / near overflow",
+   "value": null,
+   "unit": null
+  },
+  {
+   "kind": "power_source",
+   "quote": "It runs from a 12 V adapter.",
+   "what": "mains adapter power",
+   "value": "mains",
+   "unit": null
+  },
+  {
+   "kind": "supply_voltage",
+   "quote": "12 V adapter",
+   "what": "adapter supply voltage",
+   "value": 12.0,
+   "unit": "V"
+  },
+  {
+   "kind": "budget",
+   "quote": "My budget is NT$2,500.",
+   "what": "client budget",
+   "value": 2500.0,
+   "unit": "NT$"
+  }
+ ],
+ "dropped": [],
+ "constraints": {
+  "supply_v": {
+   "value": 12.0,
+   "quote": "little 12 V pump"
+  },
+  "power_source": {
+   "value": "mains",
+   "quote": "It runs from a 12 V adapter."
+  },
+  "budget_ntd": {
+   "value": 2500.0,
+   "quote": "My budget is NT$2,500."
+  }
+ },
+ "unreadable": []
+}

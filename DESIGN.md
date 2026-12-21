@@ -110,6 +110,14 @@ Starts with a sticky section index rail (`.wb-measures-rail`, `.wb-measures-rail
 
 Opens with `.wb-result-head.wb-runbar`: mono eyebrow (`Result · <tool>`), 16px summary heading, `.wb-status` chip (`running`, `ok`, `problems reported`, `request failed`), mono duration, and an inline `JsonTree` when the summary is structured. `.wb-result-body` (`max-width: 960px`) stacks `.wb-block` sections with 12px `--b-text-3` `h3` labels and mono `.wb-count` totals for `Problems` (`.wb-problems`), auto-extracted `Result` tables (`.wb-result-tables`, up to 8 columns and 60 rows), `Sources` (`.wb-sources`), `Claim boundary` (`.wb-boundary`), and a collapsible `<details class="wb-raw">` containing the collapsible JSON `.wb-tree` and `.wb-args`.
 
+### Build page (`.bd-*`, `builds.css`)
+
+The opening tab when the engine is live (`/?tab=build`, one build at `&build=<id>`); hidden in the static showcase. Three states:
+
+- **New build**: one form, 720px, goal first, then `What you already have`. Each named thing is looked up in the donor catalogue and answered beneath its row: what it usually gives, what to test first, and in `--b-failed` what can hurt someone. A thing that must not be opened says so before anything else.
+- **Working**: the two stages and one plain sentence per designer turn (`didWhat`), never a percentage.
+- **Finished**: model on the left (`ModelViewer3D`, or `CadEditor` holding SolidCraft), and `Parts`, `Put it together`, `Tests`, `Files` on the right. A build that did not pass opens on `Tests`. The sentence under the title (`meaning`) says what a pass covers; `Passed HS's tests` is the strongest label used. An edit saved from SolidCraft is a new file beside the design, and the page says the tests did not run on it.
+
 ### Client jobs (`.wb-job`)
 
 The Jobs view shows one make-it-work job from its records (`/v1/bench/jobs/{name}`). The Explorer lists the jobs under `Client jobs`, each with a status dot (`.wb-mark-dot`: green circle for a passing last round, red square for a failing one); selecting one fills the Inspector with its verdict tallies, quote, controller and record path. The view opens with `.wb-job-head`: the record path as a mono eyebrow, a 20px title, the brief's opening paragraph, and facts (suite verdict as a `.wb-status` chip with its round, quote, parts). `.wb-suite-age` under the chip says when the verdict came from an older version of the suite (amber) or predates suite fingerprints (grey). A five-step `.wb-job-rail` follows (`Request`, `Design rounds`, `Process`, `Checks`, `Kit`), styled like the view tabs; it opens on `Process` when traces are recorded, otherwise on `Checks`.

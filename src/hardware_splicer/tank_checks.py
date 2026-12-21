@@ -25,8 +25,8 @@ LO, HI = 0.6, 1.6
 FILL_SWEEP = (("as declared", 1.0), ("0.6x fill rate", LO), ("1.6x fill rate", HI))
 
 _TANKS = r"tank|reservoir|tub|bath|cistern|barrel|vat|trough|bucket|drum|sump"
-_TANK_WORDS = re.compile(r"\b(" + _TANKS + r")\b", re.I)
-_LEVEL_WORDS = re.compile(r"\b(level|float\s+switch|refill\w*|top(?:ped|s)?\s*[- ]?(?:off|up)|fill(?:s|ed|ing)?|overflow|dry[- ]?run|runs?\s+dry|low\s+water)\b", re.I)
+_TANK_WORDS = re.compile(r"\b(" + _TANKS + r")s?\b", re.I)
+_LEVEL_WORDS = re.compile(r"\b(level|(?:float|level)\s+switch(?:es)?|refill\w*|top(?:ped|s)?\s*[- ]?(?:off|up)|fill(?:s|ed|ing)?|overflow|dry[- ]?run|runs?\s+dry|low\s+water)\b", re.I)
 _TRIGGERS = (
     ("overflow", r"over\s*flow|too\s+full|fills?\s+past|high\s+limit|stuck\s+(?:fill|valve|pump|on)"),
     ("dry_run", r"dry[- ]?run|runs?\s+dry|empty\s+tank|no\s+water|low\s+water|source\s+empty|supply\s+(?:dry|empty|lost)"),

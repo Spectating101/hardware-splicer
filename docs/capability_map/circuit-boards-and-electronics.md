@@ -32,15 +32,15 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `pcb.module_registry` | 521 | 9 | product | TMRC | Module registry: loads engine_pcb_data.json and exposes lookup helpers that mirror the TypeScript module-library + module-footprints functions. |
 | `kicad_component_board` | 520 | 5 | product | TMRC | Component-level KiCad boards: real library symbols and footprints, and the checks that close the loop. A design is a list of parts (each a KiCad library symbol and footprint) and named nets of ``REF.P... |
 | `manufacturing_closure` | 513 | 5 | product | TMRC | Cross-domain manufacturing closure for guided hardware and robotics projects. The closure graph reconciles design identities across electrical, firmware, harness, BOM, physical assembly, CAD, and fabr... |
+| `model3d` | 497 | 6 | product | TMRC | Server-side GLB views of retained PCB bytes. A rendered model is a view of retained bytes. It carries no engineering authority and never rewrites a snapshot, revision, pin, review, or thread. |
 | `electrical_design` | 495 | 4 | product | TMRC | Canonical pin/net/power-domain electrical design model and ERC. The electrical model is intentionally separate from the visual graph. A canvas edge is not an electrical connection until component pins... |
-| `model3d` | 495 | 6 | product | TMRC | Server-side GLB views of retained PCB bytes. A rendered model is a view of retained bytes. It carries no engineering authority and never rewrites a snapshot, revision, pin, review, or thread. |
 | `kicad_level_check` | 489 | 1 | product | TMRC | Exact checks a model reading the netlist misses on one board and catches on the next. On the fourth blind board set (8 December 2026) the model read flagged a 3.3 V output driving a 5 V logic input on... |
 | `buildability_gate` | 482 | 3 | product | TMRC | Deterministic hardware buildability gate for ECAD PCBs, BOM-to-schematic coverage, MCAD assemblies, and SPICE fidelity. Prevents simulation-passing or ERC-only placeholders from being reported as buil... |
 | `circuit_synthesis.power_rail_planner` | 478 | 0 | product | TMRC | Bounded power-rail conversion planner using structured electrical contracts. |
 | `circuit_synthesis.h_bridge_planner` | 471 | 0 | product | TMRC | Bounded bidirectional DC motor H-bridge topology planner. |
 | `machine_project_compile_adapter` | 453 | 1 | product | MRC | Projection of existing HardwareCompileSpec-shaped payloads into MachineProject. The adapter preserves the full legacy compile payload and exposes its major cross-discipline objects for traceability. I... |
 | `circuit_synthesis.planner` | 450 | 2 | product | TMRC | Dispatcher for bounded circuit synthesis planners. Model-first routing uses the typed semantic planner registry and never falls back to natural-language keyword selection when semantic selection fails... |
-| `component_board_pipeline` | 447 | 4 | product | TMRC | Any component-level board, from a JSON design to checked KiCad files and fab outputs. The pipeline HS-BUS-A proved, for any design an agent writes: schematic symbols from the KiCad libraries, pin cove... |
+| `component_board_pipeline` | 449 | 4 | product | TMRC | Any component-level board, from a JSON design to checked KiCad files and fab outputs. The pipeline HS-BUS-A proved, for any design an agent writes: schematic symbols from the KiCad libraries, pin cove... |
 | `kicad_board_check` | 439 | 2 | product | TMRC | Check schematic findings against the KiCad PCB file beside the schematic. A model read sees only the schematic netlist. On shipped boards the PCB sometimes corrects the schematic (a different footprin... |
 | `circuit_synthesis.ir` | 438 | 0 | product | TMRC | Circuit synthesis intermediate representation. This is not a full schematic engine. It is the first bounded language for representing user intent, parts, ports, topology operators, constraints, and ca... |
 | `discrete_electronics_truth` | 431 | 1 | research | - | Datasheet-backed truth contracts for discrete electronic designs. This is intentionally separate from the historical module catalog. A model may select exact parts and propose a circuit only from pers... |
@@ -72,7 +72,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `restoration_safety_semantics` | 266 | 3 | research | - | Bounded semantic guard for hazards quoted as prohibitions vs instructions. This is an auxiliary text filter, not a safety certification, machine authorization system or comprehensive electrical standa... |
 | `engineering_project_source_bundle` | 265 | 4 | product | TMRC | Source-backed, read-only checks of a COMPLETE registered KiCad project bundle. An individual PCB without its KiCad project configuration MUST NOT receive a project-equivalent DRC claim. Only hash-veri... |
 | `electrical_simulation` | 259 | 1 | product | TMRC | Power-domain simulation for module-netlist compiles (ngspice + analytical budget). |
-| `jlcparts_lookup` | 249 | 2 | product | TMRC | JLCPCB/LCSC parts, stock and prices from the jlcparts public tables (https://github.com/yaqwsx/jlcparts, MIT). python -m hardware_splicer.jlcparts_lookup "FT232RL" "SN74AHCT1G125DBVR" [--qty 5] jlcpar... |
+| `jlcparts_lookup` | 252 | 2 | product | TMRC | JLCPCB/LCSC parts, stock and prices from the jlcparts public tables (https://github.com/yaqwsx/jlcparts, MIT). python -m hardware_splicer.jlcparts_lookup "FT232RL" "SN74AHCT1G125DBVR" [--qty 5] jlcpar... |
 | `electrical_design_adapter` | 246 | 1 | product | MRC | Conservative projection from MachineProject into ElectricalDesign. Only explicit component pin metadata and exact endpoint-port matches become electrical connectivity. Unmatched endpoints remain visib... |
 | `compile_stages` | 244 | 3 | product | TMRC | Staged compile pipeline for catalog builds. Python owns plan→graph, geometry/DRC/KiCad, and artifact stages (no Node). |
 | `integrations.qwen_netlist_compose` | 243 | 3 | product | TMRC | Qwen text → hardware_splicer.netlist.v1 for arbitrary compose (not vision). |
@@ -101,6 +101,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `copper_route` | 158 | 2 | product | TMRC | Route a placed KiCad board with Copper (copper-kicad-mcp, MIT), run as a separate program in KiCad 10's container. On HS-BUS-A's placement (2026-11-27) HS's own FreeRouting step finished 2 of 5 runs (... |
 | `netlist.compile` | 157 | 4 | product | TMRC | Netlist-first compile path (general engine entry). |
 | `pcb.kicad_cli_erc` | 157 | 3 | product | TMRC | KiCad CLI ERC on emitted schematics. |
+| `step_fit` | 156 | 0 | product | TMRC | Fit check of any STEP assembly, from any CAD program: interference, clearance, loose parts, size and volumes. SolidWorks, Fusion 360, Onshape, FreeCAD and KiCad all export STEP. HS's own fit engine (`... |
 | `integrations.tscircuit_autorouter_bridge` | 147 | 1 | product | MRC | tscircuit capacity-autorouter glue — opt-in MIT autoroute alternative. |
 | `esplabs_bridge` | 143 | 1 | product | MRC | The esp-labs lessons (MIT, agharsallah/esp-labs-web) as HS labs: their wiring checked against Espressif's datasheet. esp-labs is a 32-lesson ESP32-S3 course for the ESP32-S3-DevKitC-1 with an N16R8 mo... |
 | `netlist.import_kicad` | 142 | 3 | product | TMRC | Parse KiCad netlist (sexpr export) into CircuitNetlist. |
@@ -109,7 +110,6 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `netlist.quality_flags` | 137 | 1 | product | TMRC | Honest launch labels for compile quality (copper tier, fab guidance). |
 | `restoration_board_action_gate` | 133 | 4 | research | - | Authority gate: reference schematic pins != verified physical test points. A matching revision CLAIM from a video/article is never equivalent to independently inspecting the actual board marking. We p... |
 | `integrations.schematic_symbols` | 132 | 1 | product | TMRC | Embedded + module-aware schematic symbol selection. |
-| `step_fit` | 132 | 0 | product | TMRC | Fit check of any STEP assembly, from any CAD program: interference, clearance, loose parts, size and volumes. SolidWorks, Fusion 360, Onshape, FreeCAD and KiCad all export STEP. HS's own fit engine (`... |
 | `canvas_compose` | 129 | 6 | product | TMRC | Canvas / editor graph → same netlist compile path (lightweight, no FreeRouting). |
 | `integrations.qwen_jarvis_narrative` | 125 | 0 | product | TMRC | Qwen plain-language JARVIS summary over electrical trust artifacts. |
 | `pcb.kicad_cli_views` | 125 | 1 | product | MRC | Human-readable schematic/PCB exports via kicad-cli (on-demand, not compile-critical). |
@@ -141,6 +141,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `spice_runner` | 64 | 0 | product | TMRC | Batch ngspice runner for electrical simulation gates. |
 | `engineering_cad_carrier` | 63 | 1 | product | TMRC | Design a bounded editable board-envelope carrier from registered PCB geometry. |
 | `tool_workers.pcb_carrier_worker` | 59 | 0 | product | TMRC | Parametric board-only carrier: a fabricated-design CANDIDATE, not approved fit. |
+| `part_shapes` | 56 | 1 | product | MRC | The 3D shapes of the parts on one KiCad board, fetched one by one from KiCad's own library and kept. KiCad's full model library is several gigabytes; a board uses a few dozen files of it. They come fr... |
 | `restoration_board_action_correction` | 53 | 1 | research | - | One explicit source-preserving correction of unverified-board pin advice. |
 | `pcb.arbitrary_placement` | 52 | 0 | product | TMRC | Place components that are not in the module catalog (KiCad netlist / arbitrary IR). |
 | `_pcbnew_helpers.decoupling_report` | 50 | 0 | product | TMRC | Distance from each IC supply pad to its nearest small capacitor on the same net (KiCad's pcbnew; KiCad 9 or 10). <kicad python> decoupling_report.py board.kicad_pcb [--max-mm 5] Prints JSON: one row p... |

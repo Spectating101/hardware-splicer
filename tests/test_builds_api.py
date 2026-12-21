@@ -1,0 +1,226 @@
+"""A build from the interface: what a person has and wants in, a design they can see, open, edit and take away out."""
+from __future__ import annotations
+
+import io
+import json
+import os
+import shutil
+import zipfile
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from hardware_splicer import builds
+from hardware_splicer.builds_api import create_builds_router
+
+DESIGN = Path(__file__).resolve().parents[1] / "docs/status/generated/hands-off-heaters-20261222/jobs/screen-frame-dry-box/design"
+STEP = "design/mechanical/assembly.step"
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
+    app = FastAPI()
+    app.include_router(create_builds_router())
+    return TestClient(app)
+
+
+def _build(monkeypatch, *, facts=(), designer=None, goal="Dry my screen printing frames gently at 40 C in a box.", **payload):
+    from hardware_splicer import machine_agent_loop as al, prompt_to_job as ptj
+
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": True, "failures": [], "report": {
+        "function": {"scenarios": {"heat_up": {"as declared": {"pass": True}, "0.6x mass": {"pass": False}}}}}})
+    monkeypatch.setattr(ptj, "verify_suite_catches_faults", lambda *a: {"ok": True, "caught": 1, "total": 1})
+
+    def copies(ws, prompt):
+        shutil.copytree(DESIGN, ws / "design", dirs_exist_ok=True)
+        return {"ok": True, "seconds": 1, "said": "done"}
+
+    return builds.start({"goal": goal, **payload}, reader=lambda text: {"ran": True, "facts": list(facts)},
+                        designer=designer or copies, wait=True)
+
+
+def test_a_finished_build_gives_a_person_everything_they_need_to_make_it(client, monkeypatch):
+    state = _build(monkeypatch, have=[{"name": "broken Ender-3 3D printer", "condition": "mainboard dead"}], budget_ntd=6000)
+    got = client.get(f"/v1/builds/{state['id']}").json()
+    assert got["state"] == "done" and got["result"]["ok"] is True, got
+    assert "I already have: broken Ender-3 3D printer (mainboard dead)." in (Path(got["folder"]) / "request.txt").read_text()
+
+    made = client.get(f"/v1/builds/{state['id']}/made").json()
+    assert made["parts"]["reused"] >= 1 and made["parts"]["total_ntd"] > 0
+    assert any(r["reused"] and r["donor"] == "printer-3d-broken" for r in made["parts"]["rows"])
+    assert all(r["link"] is None or r["link"].startswith("http") for r in made["parts"]["rows"])
+    assert {r["donor"]: r["yours"] for r in made["parts"]["rows"] if r["reused"]} == {"printer-3d-broken": True, "server-rack-fans": False}
+    assert made["parts"]["to_find"] == 1  # nobody said they own server fans
+    assert made["assembly"] and made["test_first"] and "Nothing here was built" in made["claim_boundary"]
+    assert {"path": STEP, "kind": "model"}.items() <= next(f for f in made["files"] if f["path"] == STEP).items()
+    assert made["tested"] == [{"name": "heat up", "runs": 2, "passed": 1}]
+    assert client.get("/v1/builds").json()["builds"][0]["ok"] is True
+
+    pack = zipfile.ZipFile(io.BytesIO(client.get(f"/v1/builds/{state['id']}/bundle").content))
+    assert {STEP, "BUILD.json", "brief.md"} <= set(pack.namelist())
+    assert json.loads(pack.read("BUILD.json"))["claim_boundary"] == builds.BOUNDARY
+
+
+def test_the_designer_is_told_what_the_person_has(client, monkeypatch):
+    seen = {}
+
+    def look(ws, prompt):
+        seen["inventory"] = json.loads((ws / "inventory.json").read_text())
+        return {"ok": True, "seconds": 1, "said": ""}
+
+    _build(monkeypatch, designer=look, have=[{"name": "old washing machine, top load"}, {"name": "grandpa's gramophone"}])
+    first, second = seen["inventory"]
+    assert first["catalogue_donor"] == "washing-machine-top-load" and first["test_first"] and first["tested"] is False
+    assert "unknown" in second["note"] and "catalogue_donor" not in second
+
+
+@pytest.mark.parametrize("name, device", [
+    ("broken Ender-3 3D printer", "printer-3d-broken"), ("dead cordless drill", "cordless-drill-dead-battery"),
+    ("hair dryer that sparks", "hair-dryer-used"), ("Roborock S5", "robot-vacuum-lidar-xiaomi-roborock"),
+    ("inkjet printer", "inkjet-printer"), ("old laptop", "laptop"), ("rice cooker", "rice-cooker-used"),
+    ("microwave", "microwave-oven"), ("wooden chair", None), ("my old broken machine", None)])
+def test_a_thing_named_in_plain_words_finds_its_catalogue_entry_or_nothing(name, device):
+    found = builds.match_donor(name)
+    assert (found or {}).get("id") == device
+
+
+def test_salvage_names_what_to_test_and_what_can_hurt(client):
+    items = client.post("/v1/builds/salvage", json={"names": ["microwave oven", "hair dryer", "wooden chair"]}).json()["items"]
+    assert "can kill" in items[0]["match"]["hazards"][0] and items[1]["match"]["first_tests"] and items[2]["match"] is None
+
+
+def test_a_request_no_machine_can_meet_comes_back_as_a_question(client, monkeypatch):
+    called = []
+    state = _build(monkeypatch, goal="Hold my resin at 25 C. The room is 30 C.", designer=lambda ws, p: called.append(1),
+                   facts=[{"kind": "setpoint", "quote": "Hold my resin at 25 C", "value": 25, "unit": "C", "role": "target"},
+                          {"kind": "ambient", "quote": "The room is 30 C", "value": 30, "unit": "C"}])
+    got = client.get(f"/v1/builds/{state['id']}").json()
+    assert got["stage"] == "question" and "cannot do that" in got["tests"]["cannot"][0] and not called
+
+
+def test_a_build_can_be_stopped(client, monkeypatch):
+    def slow(ws, prompt):
+        builds.stop(builds.receipts().list()[0]["id"])
+        return {"ok": True, "seconds": 1, "said": ""}
+
+    state = _build(monkeypatch, designer=slow)
+    assert client.get(f"/v1/builds/{state['id']}").json()["stage"] == "stopped"
+
+
+@pytest.mark.parametrize("payload", [{"goal": "lamp"}, {"goal": "A lamp for my desk please", "budget_ntd": -5},
+                                     {"goal": "A lamp for my desk please", "designer": "gpt:x"}])
+def test_a_request_that_cannot_start_says_why(client, payload):
+    answer = client.post("/v1/builds", json=payload)
+    assert answer.status_code == 422 and answer.json()["detail"]
+
+
+def test_only_the_builds_own_files_are_served_and_never_as_a_page(client, monkeypatch):
+    state = _build(monkeypatch)
+    at = f"/v1/builds/{state['id']}"
+    for path in ("../state.json", "/etc/passwd", "design/../inventory.json", "acceptance.py"):
+        assert client.get(f"{at}/file", params={"path": path}).status_code == 404, path
+    assert client.get(f"{at}/model", params={"path": "design/machine.json"}).status_code == 422
+    sent = client.get(f"{at}/file", params={"path": "design/machine.json"})
+    assert sent.headers["content-disposition"].startswith("attachment") and sent.headers["x-content-type-options"] == "nosniff"
+    assert client.get("/v1/builds/0123456789ab").status_code == 404
+
+
+def _native() -> bool:
+    try:
+        from hardware_splicer.engineering_toolbelt import _native_python
+        return bool(_native_python())
+    except RuntimeError:
+        return False
+
+
+@pytest.mark.skipif(not _native(), reason="needs the CAD interpreter")
+def test_a_step_model_is_shown_in_3d(client, monkeypatch):
+    state = _build(monkeypatch)
+    glb = client.get(f"/v1/builds/{state['id']}/model", params={"path": STEP})
+    assert glb.status_code == 200 and glb.content[:4] == b"glTF" and b"Enclosure_Lid" in glb.content
+
+
+@pytest.mark.skipif(not Path(os.environ.get("HARDWARE_SPLICER_SOLIDCRAFT_CLI") or "/none").is_file() or not _native(),
+                    reason="needs SolidCraft")
+def test_a_model_opens_in_cad_and_an_edit_is_kept_beside_the_design(client, monkeypatch):
+    state = _build(monkeypatch)
+    at = f"/v1/builds/{state['id']}/cad"
+    before = (Path(state["job_dir"]) / STEP).read_bytes()
+    document = client.get(at, params={"path": STEP}).json()["document"]
+    saved = client.post(at, json={"path": STEP, "document": document}).json()
+    assert saved["path"] == "edits/assembly-edit1.step" and saved["fit"]["parts"] == 9, saved
+    assert client.post(at, json={"path": saved["path"], "document": document}).json()["path"] == "edits/assembly-edit2.step"
+    assert (Path(state["job_dir"]) / STEP).read_bytes() == before
+    assert client.post(at, json={"path": STEP, "document": "not a model"}).status_code == 422
+
+
+def test_one_unreadable_record_does_not_hide_the_other_builds(client, monkeypatch):
+    state = _build(monkeypatch)
+    (builds.root() / "receipts" / "00000000000a.json").write_text("{half a rec")
+    listed = client.get("/v1/builds").json()
+    assert [b["id"] for b in listed["builds"]] == [state["id"]] and listed["unreadable"] == 1
+
+
+def test_a_used_up_account_hands_the_build_to_the_next_one():
+    tried = []
+
+    def make(lane):
+        def design(ws, prompt):
+            tried.append(lane)
+            return {"ok": lane == "m:b", "error": None if lane == "m:b" else "RESOURCE_EXHAUSTED: quota reached", "said": ""}
+        return design
+
+    moved = []
+    design = builds.across_accounts(["m:skip", "m:b", "m:a"], make, moved.append)
+    assert design(Path("."), "x")["ok"] and design(Path("."), "x")["ok"]
+    assert tried == ["m:skip", "m:b", "m:b"] and moved == ["m:b"]
+
+    def broken(lane):
+        return lambda ws, prompt: {"ok": False, "error": "read outside the folder refused", "said": ""}
+
+    assert "refused" in builds.across_accounts(["m:skip", "m:b"], broken, moved.append)(Path("."), "x")["error"] and moved == ["m:b"]
+
+
+def test_a_boards_part_shapes_are_fetched_once_from_kicads_library_only(tmp_path, monkeypatch):
+    import io as _io
+
+    from hardware_splicer import part_shapes
+
+    monkeypatch.setenv("HARDWARE_SPLICER_KICAD_3DMODELS", str(tmp_path))
+    asked = []
+
+    def answer(url, timeout):
+        asked.append(url)
+        return _io.BytesIO(b"<html>" if "Odd" in url else b"ISO-10303-21;")
+
+    monkeypatch.setattr(part_shapes.urllib.request, "urlopen", answer)
+    board = "".join(f'(model "{m}"' for m in ("${KICAD9_3DMODEL_DIR}/R.3dshapes/R_0603.wrl", "${KICAD9_3DMODEL_DIR}/R.3dshapes/Odd.step",
+                                              "${KICAD9_3DMODEL_DIR}/../../etc/x.step", "/home/me/secret.step"))
+    first = part_shapes.for_board(board)
+    assert (first["wanted"], first["have"], first["variables"]) == (2, 1, ["KICAD9_3DMODEL_DIR"])
+    assert all(u.startswith("https://gitlab.com/kicad/libraries/") for u in asked) and len(asked) == 2
+    part_shapes.for_board(board)
+    assert len(asked) == 3  # the one it has is not asked for again
+
+
+def test_a_person_measures_their_own_part_and_hears_whether_the_design_holds(client, monkeypatch):
+    row = {"what": "motor shaft diameter", "unit": "mm", "assumed": 2.3, "works_from": 2, "works_to": 5, "how": "calipers across the shaft"}
+
+    def uses_it(ws, prompt):
+        assert "What the client already owns" in (ws / "brief.md").read_text() and (ws / "owned.json").is_file()
+        (ws / "design/machine.json").write_text(json.dumps({"bom": [{"part_number": "M", "origin": "salvaged", "owned": "own-1", "unit_price_ntd": 0,
+            "measure": [row, {**row, "what": "motor voltage", "unit": "V"}]}]}))
+        return {"ok": True, "seconds": 1, "said": ""}
+
+    state = _build(monkeypatch, designer=uses_it, have=[{"name": "broken inkjet printer"}])
+    at = f"/v1/builds/{state['id']}"
+    made = client.get(f"{at}/made").json()
+    assert [r["what"] for r in made["measure_first"]] == ["motor shaft diameter", "motor voltage"]
+    assert made["parts"]["rows"][0]["thing"] == "broken inkjet printer" and made["parts"]["to_find"] == 0
+    sent = client.post(f"{at}/measured", json={"values": [{"owned": "own-1", "what": "motor shaft diameter", "value": 6.0}]}).json()
+    assert sent["measure_first"][0]["fits"] is False and "fits" not in sent["measure_first"][1]
+    assert client.get(f"{at}/made").json()["measure_first"][0]["measured"] == 6.0
+    assert client.post(f"{at}/measured", json={"values": [{"owned": "own-1", "what": "colour", "value": 1}]}).status_code == 422

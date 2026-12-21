@@ -114,6 +114,30 @@ def analyse(step: Path | str, near: float = 2.0, density: dict[str, float] | Non
     return result
 
 
+def write_glb(source: str, out: str) -> dict:
+    """A STEP or STL model as a GLB for a browser, one named node per solid."""
+    import numpy as np
+    import trimesh
+
+    src, scene = Path(source), trimesh.Scene()
+    if src.suffix.lower() == ".stl":
+        scene.add_geometry(trimesh.load(src, force="mesh"), node_name=src.stem, geom_name=src.stem)
+    else:
+        seen: dict[str, int] = {}
+        for name, solid in _solids(src):
+            if solid is None:
+                continue
+            seen[name] = seen.get(name, 0) + 1
+            node = name if seen[name] == 1 else f"{name}~{seen[name]}"
+            vertices, triangles = solid.tessellate(TOLERANCE_MM, ANGULAR)
+            scene.add_geometry(trimesh.Trimesh(np.array([v.toTuple() for v in vertices]), np.array(triangles), process=True),
+                               node_name=node, geom_name=node)
+    if not scene.geometry:
+        raise ValueError("the model holds no solid body")
+    scene.export(out)
+    return {"parts": len(scene.geometry)}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("step", type=Path)

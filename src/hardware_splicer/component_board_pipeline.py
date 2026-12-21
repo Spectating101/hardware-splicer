@@ -288,6 +288,8 @@ def pcb_stage(design: kb.Design, readback: dict, out: Path, board: dict[str, Any
     spec["zones"] = list(spec.get("zones") or []) + pours
     spec_path = out / "pcb_spec.json"
     spec_path.write_text(json.dumps(spec, indent=1))
+    # A Copper board from an earlier attempt outranks a KiCad 9 board wherever a design is judged, so it may not outlive it.
+    shutil.rmtree(out / "copper", ignore_errors=True)
     placed = out / "placed.kicad_pcb"
     _pcbnew(str(spec_path), str(placed))
     placement = _place_free(placed, [p.ref for p in design.parts if p.ref not in free], board.get("placement_hints"),

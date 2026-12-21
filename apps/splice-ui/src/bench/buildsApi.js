@@ -1,0 +1,36 @@
+/** The builds a person starts from this screen (/v1/builds). Live engine only: a build runs tools on this machine. */
+const API_BASE = import.meta.env.VITE_API_BASE !== undefined
+  ? import.meta.env.VITE_API_BASE
+  : import.meta.env.DEV ? "/api" : "";
+
+async function ask(path, init) {
+  let res;
+  try { res = await fetch(`${API_BASE}/v1/builds${path}`, init); } catch (err) {
+    if (err?.name === "AbortError") throw err;
+    throw new Error("HS is not answering. Check that hs-serve is running, then try again.");
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = new Error(typeof body?.detail === "string" ? body.detail : `HS answered ${res.status}.`);
+    err.status = res.status;
+    throw err;
+  }
+  return body;
+}
+
+const post = (path, body, signal) => ask(path, {
+  method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal,
+});
+
+export const listBuilds = (signal) => ask("", { signal });
+export const startBuild = (request) => post("", request);
+export const getBuild = (id, signal) => ask(`/${encodeURIComponent(id)}`, { signal });
+export const getMade = (id, signal) => ask(`/${encodeURIComponent(id)}/made`, { signal });
+export const sendMeasured = (id, values) => post(`/${encodeURIComponent(id)}/measured`, { values });
+export const stopBuild = (id) => post(`/${encodeURIComponent(id)}/stop`, {});
+export const lookUpSalvage = (names, signal) => post("/salvage", { names }, signal);
+export const getCad = (id, path, signal) => ask(`/${encodeURIComponent(id)}/cad?path=${encodeURIComponent(path)}`, { signal });
+export const saveCad = (id, path, document) => post(`/${encodeURIComponent(id)}/cad`, { path, document });
+export const fileUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/file?path=${encodeURIComponent(path)}`;
+export const modelUrl = (id, path) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/model?path=${encodeURIComponent(path)}`;
+export const bundleUrl = (id) => `${API_BASE}/v1/builds/${encodeURIComponent(id)}/bundle`;
