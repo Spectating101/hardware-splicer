@@ -172,7 +172,7 @@ TOOLS = """How you work here
 - faults.md lists defects found in earlier designs. Check yours against each that applies.
 - If inventory.json is present it lists what the client already has. For each part of your design decide whether to
   use one of theirs or buy new: use theirs only if it does the job (ratings, size, interfaces) and costs less in all
-  (testing it, adapting it, labour at the brief's rate) than a new one. Record each decision and its numbers in
+  (testing it, adapting it, and labour only at a rate the brief gives) than a new one. Record each decision and its numbers in
   design/decisions.md.
 - Write only inside design/, requests/ and notes.md.
 - Read only files in this folder. A read of anything outside it (HS's own code that acceptance.py imports, a system
@@ -472,6 +472,8 @@ class _Run:
         (self.ws / "HS_TOOLS.md").write_text(tool_reference(), encoding="utf-8")
         if FAULTS.is_file():
             shutil.copy2(FAULTS, self.ws / "faults.md")
+        if (job / "owned.json").is_file():  # acceptance.py reads it from the folder it sits in
+            shutil.copy2(job / "owned.json", self.ws / "owned.json")
         if (job / "inventory.json").is_file():
             shutil.copy2(job / "inventory.json", self.ws / "inventory.json")
         if self.tools is not None and getattr(self.tools, "SIMULATE_HELP", ""):

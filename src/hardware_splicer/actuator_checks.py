@@ -40,6 +40,10 @@ _REACTIONS = (
 )
 
 
+_BOTH_WAYS = re.compile(r"\bopens?\s+(?:and|&|/)\s+closes?\b|\bclos\w+\s+(?:and|&|/)\s+open\w*\b|\bextends?\s+(?:and|&|/)\s+retracts?\b|"
+                        r"\bback\s+and\s+forth\b|\bup\s+and\s+down\b|\bopening\s+and\s+closing\b|\breturns?\s+(?:to\s+)?(?:home|the\s+start)\b", re.I)
+
+
 def looks_like_actuator(facts: list[dict[str, Any]], request: str) -> bool:
     text = " ".join([request or "", *(str(f.get("quote") or "") for f in facts or [])])
     return bool(_ACTUATOR_WORDS.search(text) and _MOTION_WORDS.search(text))
@@ -98,6 +102,7 @@ def spec_from_facts(
         "schema": SCHEMA,
         "class": CLASS,
         "travel_mm": travel,
+        "both_ways": both.group(0) if (both := _BOTH_WAYS.search(request or "")) else None,
         "cannot": [],
         "faults": faults,
         "not_checked": not_checked,
@@ -138,8 +143,10 @@ def brief_section(spec: dict[str, Any]) -> str:
         "`home_switch` (input, active HIGH at home), `end_switch` (input, active HIGH at end)"
         + (", `jam_switch` (input, active while the motor is stalled, e.g. from a current sense)" if _wants_stall_input(spec) else "")
         + (", `alarm` (output)" if _wants_alarm(spec) else "")
-        + ". If the machine waits for a button, add `start_button` (input): HS presses it for half a second at the start of "
-        "each run. Without it the stroke must begin at power-up.",
+        + (f". The request asks for both directions (\"{spec['both_ways']}\"), so `start_button` (input) is needed: HS presses it for half a "
+           "second at the start of each run. From home it must run to the end; from the end it must run back home and stop there."
+           if spec.get("both_ways") else ". If the machine waits for a button, add `start_button` (input): HS presses it for half a second "
+           "at the start of each run. Without it the stroke must begin at power-up."),
         "- " + class_checks.ACTIVE_LOW.format(at="function.geared_actuator"),
         "",
         "A stroke the request gives must be the one you declare. HS runs your compiled firmware against `plant_models.GearedActuator`: extending from home and stopping at the end limit "
@@ -200,7 +207,7 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
     }
     if pins.get("jam_switch") is not None or _wants_stall_input(spec):
         inputs["jam_switch"] = firmware_sim.arduino_port(fqbn, pins.get("jam_switch"))
-    if pins.get("start_button") is not None:
+    if pins.get("start_button") is not None or spec.get("both_ways"):
         inputs["start_button"] = firmware_sim.arduino_port(fqbn, pins.get("start_button"))
     low_wired = class_checks.active_low(act, inputs, "function.geared_actuator", fails)
     for name, port in {**outputs, **inputs}.items():
@@ -278,6 +285,9 @@ def runs(spec: dict[str, Any], hw: dict[str, Any]) -> list[dict[str, Any]]:
     ]
     todo.append({"name": "start_at_end", "label": "as declared", "start_mm": hw["travel_mm"],
                  "speed_scale": 1.0, "seconds": 8.0, "fault": None, "fault_at": 10.0})
+    if spec.get("both_ways"):
+        todo.append({"name": "go_back", "label": "as declared", "start_mm": hw["travel_mm"], "speed_scale": 1.0,
+                     "seconds": max(8.0, stroke_s / _faster(stroke_s) + 6.0), "time_scale": _faster(stroke_s), "fault": None, "fault_at": MAX_RUN_S + 1.0})
     if _wants_fault(spec, "endstop"):
         todo.append({"name": "end_switch_dead", "label": "as declared", "start_mm": 0.0, "speed_scale": 1.0,
                      "seconds": stroke_s / _faster(stroke_s) + 8.0, "fault": "endstop", "fault_at": 0.0,
@@ -311,6 +321,15 @@ def judge(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], plant: G
     elif sc["name"] == "start_at_end":
         if any(r[2] > ON for r in log):
             fails.append("drove forward while already at the end-stop")
+    elif sc["name"] == "go_back":
+        low = min(r[1] for r in log)
+        measured["lowest_mm"] = round(low, 1)
+        if low > 1.0:
+            fails.append(f"started at the end, was told to go, and came back only to {low:.1f} mm, not home")
+        if any(r[3] > ON for r in tail):
+            fails.append("kept driving back after reaching home")
+        if any(r[2] > ON for r in log):
+            fails.append("drove forward although it was already at the end")
     elif sc["name"] in ("jam", "end_switch_dead"):
         what = "a jam" if sc["name"] == "jam" else "the end switch failed"
         reactions = {x for f in spec.get("faults") or [] if f["trigger"] == sc["fault"] for x in f["reactions"]}

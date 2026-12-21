@@ -146,3 +146,23 @@ def test_a_stroke_that_is_checked_is_not_also_listed_as_unchecked():
     ("Sort beans by colour with a camera.", None), ("A bird feeder that opens at dawn.", None)])
 def test_machines_are_recognised_in_the_words_people_use(request_, name):
     assert fc.spec_from_facts([], {}, request=request_)["class"] == name
+
+
+def _curtain(spec, *, returns: bool):
+    hw = {"travel_mm": 100.0, "max_speed_mm_s": 40.0, "run_current_a": 1.0, "stall_current_a": 4.0,
+          "outputs": {}, "inputs": {"start_button": "D8"}}
+    sc = next(r for r in ac.runs(spec, hw) if r["name"] == "go_back")
+    plant, going, dig = ac.GearedActuatorPlant(hw, sc), False, {}
+    for i in range(int(sc["seconds"] / ac.DT) + 1):
+        going = (going or bool(dig.get("start_button"))) and not dig.get("home_switch")
+        dig = plant.step(i * ac.DT, {"rev": 1.0 if going and returns else 0.0})["digital"]
+    return ac.judge(spec, hw, sc, plant)[0]
+
+
+def test_open_and_close_is_tested_in_both_directions():
+    spec = fc.spec_from_facts([], {}, request="Open and close my curtain opener, 600 mm of travel, limit switch at each end.")
+    assert spec["both_ways"] == "Open and close" and "from the end it must run back home" in fc.brief_section(spec)
+    assert _curtain(spec, returns=True) == []
+    assert any("not home" in f for f in _curtain(spec, returns=False))
+    one = fc.spec_from_facts([], {}, request="A pusher actuator with 100 mm travel and a limit switch.")
+    assert one["both_ways"] is None and "go_back" not in {r["name"] for r in ac.runs(one, {"travel_mm": 100, "max_speed_mm_s": 20})}

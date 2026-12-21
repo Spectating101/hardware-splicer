@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -22,6 +23,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunUnavailable
+from . import owned_parts
 from .state_paths import state_dir
 
 BOUNDARY = ("Designed and checked in software. Nothing here was built, wired or measured: test every reused part first, and "
@@ -106,8 +108,11 @@ def _have(rows: Any) -> list[dict[str, str]]:
     for row in rows if isinstance(rows, list) else []:
         row = row if isinstance(row, dict) else {"name": row}
         name = " ".join(str(row.get("name") or "").split())[:160]
+        measured = {str(k)[:120]: float(v) for k, v in (row.get("measured") if isinstance(row.get("measured"), dict) else {}).items()
+                    if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)}
         if name:
-            out.append({"name": name, "condition": " ".join(str(row.get("condition") or "").split())[:240]})
+            out.append({"name": name, "condition": " ".join(str(row.get("condition") or "").split())[:240],
+                        **({"measured": measured} if measured else {})})
     return out[:40]
 
 
@@ -125,7 +130,8 @@ def inventory(have: list[dict[str, str]]) -> list[dict[str, Any]]:
     rows = []
     for item, found in zip(have, salvage([h["name"] for h in have])):
         m = found["match"]
-        rows.append({"item": item["name"], "condition": item["condition"] or "not stated", "tested": False,
+        rows.append({"id": f"own-{len(rows) + 1}", "item": item["name"], **({"measured": item["measured"]} if item.get("measured") else {}),
+                      "condition": item["condition"] or "not stated", "tested": False,
                      **({"catalogue_donor": m["id"], "catalogue_name": m["name"], "usually_gives": m["gives"],
                          "test_first": m["first_tests"], "hazards": m["hazards"],
                          "note": "HS matched this by name; the actual device is not confirmed"} if m else
@@ -228,6 +234,13 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
         state["reading"] = {k: (scaffold.get("request_reading") or {}).get(k) for k in ("ran", "why", "open")}
         if not scaffold["ok"]:
             raise BuildError("HS could not prove its own tests catch faults for this request, so nothing was designed.")
+        if req["have"]:
+            from .junk_catalogue import catalogue
+
+            owned = owned_parts.things(req["have"], [(match_donor(h["name"]) or {}).get("id") for h in req["have"]])
+            (job / owned_parts.FILE).write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            with (job / "brief.md").open("a", encoding="utf-8") as fh:
+                fh.write(owned_parts.brief(owned, catalogue()))
         if state["tests"]["cannot"]:
             state.update(state="done", stage="question", finished_at=time.time())
             journal.save(state)
@@ -324,7 +337,7 @@ def files(job: Path) -> list[dict[str, Any]]:
     return out[:600]
 
 
-def _parts(machine: dict[str, Any], owned: set[str]) -> dict[str, Any]:
+def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str]) -> dict[str, Any]:
     from .junk_catalogue import catalogue
 
     donors = {d["id"]: str(d.get("name") or "").split(" (")[0] for d in catalogue().get("devices") or []}
@@ -342,7 +355,8 @@ def _parts(machine: dict[str, Any], owned: set[str]) -> dict[str, Any]:
         rows.append({"name": str(line.get("item") or line.get("description") or line.get("part") or line.get("part_number") or "part"),
                      "maker": line.get("maker"), "part_number": line.get("part_number"), "qty": qty, "unit_ntd": price,
                      "reused": reused, "donor": line.get("donor"), "donor_name": donors.get(line.get("donor")),
-                     "yours": reused and line.get("donor") in owned,
+                     "yours": reused and (owned_parts.is_owned(line) or line.get("donor") in owned),
+                     "thing": names.get(str(line.get("owned"))),
                      "link": source if source.startswith(("https://", "http://")) else None,
                      "why_new": None if reused else line.get("why_not_salvaged")})
     return {"rows": rows, "total_ntd": round(bought), "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
@@ -369,13 +383,49 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     from .prompt_to_job import _named_donors
 
     request = state.get("request") or {}
+    names = {f"own-{i}": h["name"] for i, h in enumerate(request.get("have") or [], 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := match_donor(h["name"]))} | set(_named_donors(request.get("goal") or ""))
-    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned),
+    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names), "measure_first": measure_first(state, machine),
             "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"),
             "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
             "not_tested": tests.get("not_checked") or [], "machine_class": tests.get("class"),
             "gate_problems": (state.get("buildability_gate") or {}).get("problems") or [], "claim_boundary": BOUNDARY}
+
+
+def measure_first(state: dict[str, Any], machine: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Every figure the design relies on and only the person can settle, with theirs beside it once given."""
+    from .junk_catalogue import catalogue
+
+    job = Path(state["job_dir"])
+    owned = _json(job / owned_parts.FILE)
+    machine = machine if machine is not None else _json(job / "design/machine.json")
+    if not isinstance(owned, dict) or not isinstance(machine, dict):
+        return []
+    bom = machine.get("bom") or machine.get("bom_lines")
+    return owned_parts.check(bom if isinstance(bom, list) else [], owned, catalogue())[1]
+
+
+def record_measurements(state: dict[str, Any], values: Any) -> list[dict[str, Any]]:
+    """Keep what the person measured. The design is not touched: a figure outside its range means it does not hold."""
+    job = Path(state["job_dir"])
+    owned = _json(job / owned_parts.FILE)
+    if not isinstance(owned, dict) or not isinstance(values, list) or not values:
+        raise BuildError("Give at least one measurement.")
+    asked = {(r["owned"], r["what"]) for r in measure_first(state)}
+    things = {t["id"]: t for t in owned["things"]}
+    for row in values:
+        row = row if isinstance(row, dict) else {}
+        value = row.get("value")
+        if (row.get("owned"), row.get("what")) not in asked:
+            raise BuildError(f"This design does not ask for {row.get('what')!r}.")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise BuildError(f"{row['what']}: give a number.")
+        things[row["owned"]]["measured"][row["what"]] = float(value)
+    tmp = job / (owned_parts.FILE + ".tmp")
+    tmp.write_text(json.dumps(owned, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(job / owned_parts.FILE)
+    return measure_first(state)
 
 
 def file_path(job: Path, rel: str) -> Path:

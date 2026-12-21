@@ -204,3 +204,23 @@ def test_a_boards_part_shapes_are_fetched_once_from_kicads_library_only(tmp_path
     assert all(u.startswith("https://gitlab.com/kicad/libraries/") for u in asked) and len(asked) == 2
     part_shapes.for_board(board)
     assert len(asked) == 3  # the one it has is not asked for again
+
+
+def test_a_person_measures_their_own_part_and_hears_whether_the_design_holds(client, monkeypatch):
+    row = {"what": "motor shaft diameter", "unit": "mm", "assumed": 2.3, "works_from": 2, "works_to": 5, "how": "calipers across the shaft"}
+
+    def uses_it(ws, prompt):
+        assert "What the client already owns" in (ws / "brief.md").read_text() and (ws / "owned.json").is_file()
+        (ws / "design/machine.json").write_text(json.dumps({"bom": [{"part_number": "M", "origin": "salvaged", "owned": "own-1", "unit_price_ntd": 0,
+            "measure": [row, {**row, "what": "motor voltage", "unit": "V"}]}]}))
+        return {"ok": True, "seconds": 1, "said": ""}
+
+    state = _build(monkeypatch, designer=uses_it, have=[{"name": "broken inkjet printer"}])
+    at = f"/v1/builds/{state['id']}"
+    made = client.get(f"{at}/made").json()
+    assert [r["what"] for r in made["measure_first"]] == ["motor shaft diameter", "motor voltage"]
+    assert made["parts"]["rows"][0]["thing"] == "broken inkjet printer" and made["parts"]["to_find"] == 0
+    sent = client.post(f"{at}/measured", json={"values": [{"owned": "own-1", "what": "motor shaft diameter", "value": 6.0}]}).json()
+    assert sent["measure_first"][0]["fits"] is False and "fits" not in sent["measure_first"][1]
+    assert client.get(f"{at}/made").json()["measure_first"][0]["measured"] == 6.0
+    assert client.post(f"{at}/measured", json={"values": [{"owned": "own-1", "what": "colour", "value": 1}]}).status_code == 422

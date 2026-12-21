@@ -624,6 +624,7 @@ if _SRC and str(_SRC) not in sys.path:
 
 from hardware_splicer import buildability_gate, clamshell_hinge
 from hardware_splicer.junk_catalogue import catalogue
+from hardware_splicer import owned_parts
 from hardware_splicer.salvage_fit import check_salvaged_geometry
 from hardware_splicer.salvage_spec import check_bought_lines, check_first_tests, check_salvaged_bom, salvage_labour
 
@@ -716,13 +717,17 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
         }}
 
     if isinstance(bom, list):
-        failures.extend(check_salvaged_geometry(design_dir, bom, catalogue()))
-        failures.extend(check_bought_lines(bom, catalogue()))
+        # Parts out of things the client owns are held to measurements the client can take, not to HS's donor drawings.
+        others, offered, owned_fails, figures = owned_parts.for_acceptance(Path(__file__).resolve().parent, bom, catalogue())
+        failures.extend(owned_fails)
+        report["measure_first"] = figures
+        failures.extend(check_salvaged_geometry(design_dir, others, catalogue()))
+        failures.extend(check_bought_lines(bom, offered))
         # Every salvaged line names a catalogued donor and part, rated within what that donor gives, and its donor's
         # first tests are in the test procedure: an unknown donor cannot hand over a free part.
-        failures.extend(check_salvaged_bom(bom, catalogue()))
+        failures.extend(check_salvaged_bom(others, catalogue()))
         proc = design_dir / "test_procedure.md"
-        failures.extend(check_first_tests(bom, catalogue(), proc.read_text(encoding="utf-8") if proc.is_file() else ""))
+        failures.extend(check_first_tests(others, catalogue(), proc.read_text(encoding="utf-8") if proc.is_file() else ""))
 
     # 2. Power & ngspice Check
     if "max_load_w" in c:

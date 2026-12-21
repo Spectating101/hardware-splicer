@@ -41,7 +41,12 @@ export function meaning(build, made) {
   if (!build.result?.ok) return "The design below is unfinished. The failed checks say what is still wrong.";
   if (!does) return "The parts, files and circuit checks hold. HS had no test for whether this machine does its job.";
   const open = made?.not_tested?.length || 0;
-  return `In simulation, its firmware ${does}.${open ? ` ${open} ${open === 1 ? "thing" : "things"} you asked for ${open === 1 ? "was" : "were"} not tested.` : ""}`;
+  const rows = made?.measure_first || [];
+  const wrong = rows.filter((r) => r.fits === false).length;
+  const left = rows.filter((r) => r.measured == null).length;
+  const parts = wrong ? ` ${wrong} of your measurements ${wrong === 1 ? "is" : "are"} outside what it was designed for, so it does not hold as it is.`
+    : left ? ` It relies on ${left} ${left === 1 ? "figure" : "figures"} only you can measure.` : rows.length ? " Your measurements are all within what it was designed for." : "";
+  return `In simulation, its firmware ${does}.${open ? ` ${open} ${open === 1 ? "thing" : "things"} you asked for ${open === 1 ? "was" : "were"} not tested.` : ""}${parts}`;
 }
 
 export function ago(seconds, now = Date.now() / 1000) {

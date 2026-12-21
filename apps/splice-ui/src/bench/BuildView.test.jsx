@@ -85,6 +85,23 @@ describe("Build page", () => {
     expect(screen.getByText("Nothing here was built.")).toBeInTheDocument();
   });
 
+  it("takes a person's measurements and offers a redesign when one does not fit", async () => {
+    const user = userEvent.setup();
+    const row = { owned: "own-1", thing: "broken printer", part: "M", what: "motor shaft diameter", unit: "mm", assumed: 2.3, works_from: 2, works_to: 5, how: "calipers across the shaft" };
+    answers[`GET /v1/builds/${DONE.id}/made`] = { ...MADE, measure_first: [row] };
+    answers[`POST /v1/builds/${DONE.id}/measured`] = { measure_first: [] };
+    window.history.replaceState({}, "", `/?build=${DONE.id}`);
+    render(<BuildView engine="connected" />);
+    expect(await screen.findByText(/It relies on 1 figure only you can measure/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Motor shaft diameter/), "6");
+    answers[`GET /v1/builds/${DONE.id}/made`] = { ...MADE, measure_first: [{ ...row, measured: 6, fits: false }] };
+    await user.click(screen.getByRole("button", { name: "Check my measurements" }));
+    expect(await screen.findByText("You measured 6. The design cannot use that.")).toBeInTheDocument();
+    expect(sent.find(([k]) => k.endsWith("/measured"))[1]).toEqual({ values: [{ owned: "own-1", what: "motor shaft diameter", value: 6 }] });
+    await user.click(screen.getByRole("button", { name: "Redesign with my measurements" }));
+    expect(await screen.findByText(/You measured: motor shaft diameter \(mm\) 6/)).toBeInTheDocument();
+  });
+
   it("asks the question instead of showing a design when the request cannot be met", async () => {
     answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, stage: "question", result: null, tests: { cannot: ["A heater cannot hold 25 C in a 30 C room."] } };
     window.history.replaceState({}, "", `/?build=${DONE.id}`);

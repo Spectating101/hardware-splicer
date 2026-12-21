@@ -101,6 +101,16 @@
 .bd-files span { color: var(--b-text-3); flex: none; }
 .bd-all { justify-self: start; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .hs-bench a.bd-all { color: var(--b-accent-ink); }
+.bd-measure { display: grid; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--b-line-strong); }
+.bd-measure ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.bd-measure li { display: grid; gap: 4px; }
+.bd-measure label { font-weight: 600; }
+.bd-measure label span { font-weight: 400; color: var(--b-text-2); }
+.bd-measure-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bd-page .bd-measure-row input { width: 96px; }
+.bd-measure-row .is-in { color: var(--b-clean); font-weight: 500; }
+.bd-measure-row .is-out { color: var(--b-failed); font-weight: 500; }
+.bd-measure .bd-start .wb-btn { font-size: var(--b-fs-2); padding: 6px 12px; }
 .bd-boundary { color: var(--b-text-2); border-top: 1px solid var(--b-line); padding-top: 12px; margin-top: 8px; max-width: 72ch; }
 
 @container wbview (max-width: 980px) {

@@ -1,0 +1,87 @@
+"""Parts out of a person's own things: used on figures they will measure, and never passed off as known."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from hardware_splicer import owned_parts as op, prompt_to_job as ptj
+from hardware_splicer.junk_catalogue import catalogue
+
+SHAFT = {"what": "motor shaft diameter", "unit": "mm", "assumed": 2.3, "works_from": 2.0, "works_to": 5.0, "how": "calipers across the shaft"}
+VOLTS = {"what": "motor voltage", "unit": "V", "assumed": 24, "works_from": 12, "works_to": 24, "how": "read the label on the motor"}
+
+
+def _owned(**measured):
+    return op.things([{"name": "broken inkjet printer", "condition": "carriage moves", "measured": measured}, {"name": "microwave"},
+                      {"name": "gramophone"}], ["inkjet-printer", "microwave-oven", None])
+
+
+def _line(owned="own-1", measure=(SHAFT, VOLTS), **over):
+    return {"part_number": "INKJET-MOTOR", "maker": "client", "qty": 1, "origin": "salvaged", "owned": owned, "source": f"donor:{owned}",
+            "unit_price_ntd": 0, "provides": "stepper_linear", "measure": list(measure), **over}
+
+
+def _check(line, **measured):
+    return op.check([line], _owned(**measured), catalogue())
+
+
+def test_an_owned_part_without_a_drawing_is_usable_and_its_figures_stay_open():
+    fails, figures = _check(_line())
+    assert fails == [] and [f["what"] for f in figures] == ["motor shaft diameter", "motor voltage"]
+    assert all("measured" not in f and "fits" not in f for f in figures)
+
+
+def test_a_measured_figure_outside_the_range_fails_the_design():
+    fails, figures = _check(_line(), **{"motor shaft diameter": 6})
+    assert "measured 6 mm; the design works from 2 to 5 mm" in fails[0] and figures[0]["fits"] is False
+    fails, figures = _check(_line(), **{"Motor shaft diameter (mm)": 3.1})
+    assert fails == [] and figures[0]["fits"] is True
+
+
+@pytest.mark.parametrize("line, says", [
+    (_line(measure=[]), "measure is a list"),
+    (_line(measure=[{**SHAFT, "how": "measure"}, VOLTS]), "how (how the client"),
+    (_line(measure=[{**SHAFT, "assumed": 9}, VOLTS]), "must be inside"),
+    (_line(measure=[{**SHAFT, "works_from": 2.3, "works_to": 2.3}, VOLTS]), "wider than one value"),
+    (_line(measure=[VOLTS]), "at least one dimension"),
+    (_line(measure=[SHAFT]), "electrical or motion"),
+    (_line(owned="own-9"), "use the id"),
+    (_line(owned="own-2"), "nothing may be taken from this thing"),
+    (_line(unit_price_ntd=50), "unit_price_ntd is 0"),
+])
+def test_what_an_owned_part_must_say(line, says):
+    assert any(says in f for f in _check(line)[0]), _check(line)[0]
+
+
+def test_only_a_job_that_lists_owned_things_gets_the_other_rule(tmp_path):
+    donor = {"part_number": "X", "origin": "salvaged", "donor": "inkjet-printer"}
+    others, offered, fails, figures = op.for_acceptance(tmp_path, [donor, _line()], catalogue())
+    assert others == [donor, _line()] and offered == catalogue() and "nothing the client owns" in fails[0] and figures == []
+    (tmp_path / op.FILE).write_text(json.dumps(_owned()))
+    others, offered, fails, figures = op.for_acceptance(tmp_path, [donor, _line()], catalogue())
+    assert others == [donor] and fails == [] and len(figures) == 2  # a donor nobody owns is still held to HS's drawings
+    assert {d["id"] for d in offered["devices"]} == {"inkjet-printer", "microwave-oven"}
+
+
+def test_the_generated_suite_accepts_an_owned_motor_it_used_to_refuse(tmp_path):
+    job = tmp_path / "job"
+    assert ptj.scaffold_job("A small box that opens a vent. Budget US$60.", job, verify_mutants=False)["ok"]
+    spec = json.loads((job / "job_spec.json").read_text())
+    design = job / "design"
+    ptj._write_reference_candidate(design, spec)
+    machine = json.loads((design / "machine.json").read_text())
+    machine["bom"].append(_line())
+    (design / "machine.json").write_text(json.dumps(machine))
+    before = ptj._run_acc(job / "acceptance.py", design)[1]
+    assert any("INKJET-MOTOR" in f for f in before["failures"])
+    (job / op.FILE).write_text(json.dumps(_owned()))
+    after = ptj._run_acc(job / "acceptance.py", design)[1]
+    assert not any("INKJET-MOTOR" in f for f in after["failures"]), after["failures"]
+    assert len(after["report"]["measure_first"]) == 2
+
+
+def test_the_brief_says_time_is_not_a_cost_and_what_must_stay_shut():
+    text = op.brief(_owned(**{"belt pitch": 2}), catalogue())
+    assert "do not price labour" in text and "measured by the client: belt pitch = 2" in text
+    assert "microwave" in text and "Do not open it" in text and "HS does not know this device" in text

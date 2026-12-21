@@ -80,6 +80,13 @@ def create_builds_router() -> APIRouter:
     def get_made(build_id: str) -> dict[str, Any]:
         return builds.deliverables(_state(build_id))
 
+    @router.post("/{build_id}/measured")
+    def post_measured(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        state = _state(build_id)
+        if state["state"] == "running":
+            raise HTTPException(status_code=409, detail="Wait for the design to finish; what to measure can still change.")
+        return {"measure_first": _made(builds.record_measurements, state, payload.get("values"))}
+
     @router.get("/{build_id}/file")
     def get_file(build_id: str, path: str = Query(...)) -> FileResponse:
         found = _made(builds.file_path, _job(build_id), path)

@@ -1,0 +1,138 @@
+"""Parts out of things the person already owns: used first, on dimensions they will measure, never on ones HS assumes.
+
+HS holds CAD for a few donors only. For any other donor its geometry gate stopped every salvaged motor, belt or bracket,
+so a curtain opener for someone with a working printer carriage was designed entirely from new parts (22 Dec 2026).
+Someone who owns the thing can measure it. A design may therefore use an owned part it knows only roughly if it says, for
+each figure it relies on, what it assumed, over what range the design still works and how to measure it. HS checks that
+those are stated and hold together; the figures stay open (``measure_first``) until the person gives them, and a measured
+figure outside its range fails the design. Nothing about the part is taken as known because the design passed.
+"""
+from __future__ import annotations
+
+import math
+import re
+from pathlib import Path
+from typing import Any
+
+SCHEMA = "hardware_splicer.owned_parts.v1"
+FILE = "owned.json"
+FITS = frozenset({"mm", "cm", "m"})
+ELECTRICAL = frozenset({"v", "a", "ma", "w", "ohm", "rpm", "nm", "n", "ah", "mah"})
+MOVES_OR_POWERS = frozenset({"motor", "motion", "servo", "pump", "psu", "battery", "charger", "fan", "heater", "driver", "valve"})
+JOINS = frozenset({"motor", "motion", "servo", "structure", "enclosure"})
+
+
+def things(have: list[dict[str, Any]], donors: list[str | None]) -> dict[str, Any]:
+    return {"schema": SCHEMA, "things": [
+        {"id": f"own-{i}", "name": h["name"], "condition": h.get("condition") or "", "donor": donor,
+         "measured": {str(k): v for k, v in (h.get("measured") or {}).items()}}
+        for i, (h, donor) in enumerate(zip(have, donors), 1)]}
+
+
+def _key(what: Any) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", str(what).lower()))
+
+
+def _figure(v: Any) -> float | None:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+
+
+def is_owned(line: Any) -> bool:
+    return isinstance(line, dict) and bool(line.get("owned"))
+
+
+def check(bom: list[Any], owned: dict[str, Any], catalogue: dict[str, Any]) -> tuple[list[str], list[dict[str, Any]]]:
+    """(failures, measure_first). ``measure_first`` holds every figure the design relies on, with the person's own
+    figure and whether it is in range when they have given one."""
+    known = {t["id"]: t for t in owned.get("things") or []}
+    kinds = {(d["id"], p.get("key")): str(p.get("kind") or "") for d in catalogue.get("devices") or [] for p in d.get("provides") or []}
+    fails, figures = [], []
+    for i, line in enumerate(bom, 1):
+        if not is_owned(line):
+            continue
+        part = str(line.get("part_number") or f"line {i}")
+        at = f"owned part {part}"
+        thing = known.get(str(line["owned"]))
+        if thing is None:
+            fails.append(f"{at}: owned is {line['owned']!r}; use the id of a thing in inventory.json ({', '.join(known) or 'none'})")
+            continue
+        device = next((d for d in catalogue.get("devices") or [] if d.get("id") == thing.get("donor")), None)
+        if device is not None and not device.get("gives"):
+            fails.append(f"{at}: nothing may be taken from this thing: {'; '.join(device.get('hazards') or ['it is dangerous to open'])}")
+            continue
+        if str(line.get("origin") or "").lower() != "salvaged":
+            fails.append(f"{at}: origin must be salvaged")
+        if _figure(line.get("unit_price_ntd")) != 0.0:
+            fails.append(f"{at}: unit_price_ntd is 0 for a part the client owns; what it takes to fit it goes on its own lines")
+        rows = line.get("measure")
+        if not isinstance(rows, list) or not rows:
+            fails.append(f"{at}: measure is a list of the figures the design relies on and nobody has measured yet")
+            continue
+        units = set()
+        for row in rows:
+            row = row if isinstance(row, dict) else {}
+            what, unit = str(row.get("what") or "").strip(), str(row.get("unit") or "").strip()
+            low, guess, high = (_figure(row.get(k)) for k in ("works_from", "assumed", "works_to"))
+            if len(what) < 4 or not unit or None in (low, guess, high) or len(str(row.get("how") or "").strip()) < 12:
+                fails.append(f"{at}: each measure row needs what, unit, assumed, works_from, works_to (numbers) and how (how the client measures it)")
+                continue
+            if not low <= guess <= high or low == high:
+                fails.append(f"{at}: {what}: assumed {guess:g} {unit} must be inside works_from {low:g} to works_to {high:g}, and the "
+                             "range must be wider than one value, since nobody has measured it")
+                continue
+            units.add(unit.lower())
+            entry = {"owned": thing["id"], "thing": thing["name"], "part": part, "what": what, "unit": unit, "assumed": guess,
+                     "works_from": low, "works_to": high, "how": str(row["how"]).strip()}
+            given = next((_figure(v) for k, v in thing.get("measured", {}).items() if _key(k) in (_key(what), _key(f"{what} {unit}"))), None)
+            if given is not None:
+                entry.update(measured=given, fits=low <= given <= high)
+                if not entry["fits"]:
+                    fails.append(f"{at}: {what}: the client measured {given:g} {unit}; the design works from {low:g} to {high:g} {unit}")
+            figures.append(entry)
+        kind = kinds.get((thing.get("donor"), line.get("provides")), "")
+        if kind in JOINS and not units & FITS:
+            fails.append(f"{at}: it has to be joined to something: give at least one dimension to measure, in mm")
+        if kind in MOVES_OR_POWERS and not units & ELECTRICAL:
+            fails.append(f"{at}: it moves or powers something: give at least one electrical or motion figure to measure (V, A, rpm)")
+    return fails, figures
+
+
+def for_acceptance(job_dir: Path, bom: list[Any], catalogue: dict[str, Any]) -> tuple[list[Any], dict[str, Any], list[str], list[dict[str, Any]]]:
+    """What the generated suite needs: the lines the donor rules still apply to, the donors a bought line may be asked
+    about, and this module's own failures and figures. A job with no owned things is judged exactly as before."""
+    import json
+
+    path = Path(job_dir) / FILE
+    if not path.is_file():
+        stray = [f"owned part {line.get('part_number')}: this job lists nothing the client owns" for line in bom if is_owned(line)]
+        return bom, catalogue, stray, []
+    owned = json.loads(path.read_text(encoding="utf-8"))
+    mine = {t.get("donor") for t in owned.get("things") or []}
+    fails, figures = check(bom, owned, catalogue)
+    asked = {**catalogue, "devices": [d for d in catalogue.get("devices") or [] if d.get("id") in mine]}
+    return [line for line in bom if not is_owned(line)], asked, fails, figures
+
+
+def brief(owned: dict[str, Any], catalogue: dict[str, Any]) -> str:
+    devices = {d["id"]: d for d in catalogue.get("devices") or []}
+    out = ["", "## What the client already owns (use these first)", "",
+           "This section replaces the general salvage rules above for these things.", ""]
+    for t in owned["things"]:
+        d = devices.get(t["donor"]) or {}
+        out.append(f"- `{t['id']}`: {t['name']}" + (f" ({t['condition']})" if t["condition"] else "")
+                   + (". Usually gives: " + "; ".join(f"`{k}` {v}" for k, v in (d.get("gives") or {}).items()) if d.get("gives") else
+                      ". HS does not know this device; say what you expect inside and have it measured.")
+                   + ("" if d.get("gives") or not d else " Do not open it: " + "; ".join(d.get("hazards") or [])))
+        out += [f"  - measured by the client: {k} = {v:g}. Design for this figure, and keep these words in `what`" for k, v in t["measured"].items()]
+    return "\n".join(out + ["",
+        "They own these and do the work themselves. Their time is not a cost: do not price labour, and do not reject a part because "
+        "taking it apart takes hours. If one of these can do a job in the machine safely, use it, and design around what is not known "
+        "about it. Buy a new part instead only for a reason of safety or function, stated in `why_not_salvaged`.", "",
+        "A part from one of these is a BOM line with `\"origin\": \"salvaged\"`, `\"owned\": \"own-1\"`, `\"source\": \"donor:own-1\"`, "
+        "`\"unit_price_ntd\": 0`, `provides` (a key above, if listed) and `measure`: every figure you rely on that nobody has measured, as "
+        "`{\"what\": \"motor shaft diameter\", \"unit\": \"mm\", \"assumed\": 2.3, \"works_from\": 2.0, \"works_to\": 5.0, \"how\": \"calipers across the "
+        "shaft, twice at right angles\"}`. No `salvage_interfaces` and no `hs_salvage_fit` for these. A motor or other moving part needs at "
+        "least one dimension in mm and one electrical or motion figure; a supply needs its volts and amps.", "",
+        "Make the ranges wide by design: slotted holes, a clamp instead of a bore, an adjustable current limit, a driver and supply "
+        "rated above the assumption, firmware that finds its own end stops. The client measures first, and any figure outside its range "
+        "means the design does not hold. Put these measurements first in `design/test_procedure.md`.", ""])
