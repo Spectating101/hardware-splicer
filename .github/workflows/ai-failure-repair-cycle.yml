@@ -3,6 +3,8 @@ name: AI Failure Repair Cycle
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/ai_project_repair.py"
       - "src/hardware_splicer/ai_project_repair_api.py"
@@ -22,6 +24,10 @@ on:
       - "tests/test_ai_project_repair_product_api.py"
       - "docs/AI_FAILURE_REPAIR_CYCLE.md"
       - ".github/workflows/ai-failure-repair-cycle.yml"
+
+concurrency:
+  group: ai-failure-repair-cycle-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   repair-contract:

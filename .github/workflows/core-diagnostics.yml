@@ -75,35 +75,14 @@ jobs:
             tests/test_project_api.py \
             tests/test_product_api_projects.py
 
-  python-suite:
-    name: Full Python regression suite
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: "pip"
-      - name: Install package and full integration test dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e '.[dev]'
-          python -m pip install -r apps/3d-splicer/requirements.txt
-      - name: Run complete Python suite
-        env:
-          HARDWARE_SPLICER_SKIP_VISION_LIVE: "1"
-          HARDWARE_SPLICER_OFFLINE_LLM: "1"
-          HARDWARE_SPLICER_OFFLINE_VISION: "1"
-          HARDWARE_SPLICER_OFFLINE_SALVAGE: "1"
-          QWEN_DISABLED: "1"
-        run: PYTHONPATH=src python -m pytest -q --tb=short
-
   diagnose:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the signed-worker tests read approved sources from earlier commits
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -119,6 +98,8 @@ jobs:
           sudo apt-get install --install-recommends -y kicad
       - name: Bootstrap
         run: make setup
+      - name: Install the simulation and CAD tools the suite uses
+        run: bash scripts/ci_install_test_tools.sh .venv
       - name: Focused project review tests
         if: ${{ !cancelled() }}
         run: |
@@ -133,7 +114,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           HARDWARE_SPLICER_SKIP_VISION_LIVE: "1"
-          PYTEST_ADDOPTS: "--tb=short"
+          PYTEST_ADDOPTS: "--tb=short --maxfail=5"
         run: |
           source .venv/bin/activate
           make test

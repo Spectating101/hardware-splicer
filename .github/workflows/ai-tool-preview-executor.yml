@@ -3,6 +3,8 @@ name: AI Tool Preview Executor
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/ai_project_tool_executor.py"
       - "src/hardware_splicer/ai_project_tool_executor_api.py"
@@ -22,6 +24,10 @@ on:
       - "tests/test_ai_project_tool_executor_product_api.py"
       - "docs/AI_TOOL_PREVIEW_EXECUTOR.md"
       - ".github/workflows/ai-tool-preview-executor.yml"
+
+concurrency:
+  group: ai-tool-preview-executor-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   preview-contract:

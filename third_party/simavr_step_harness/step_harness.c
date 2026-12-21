@@ -179,6 +179,7 @@ static double pwm_duty(const plant_out_t *o)
 static plant_out_t plant_outs[MAX_PLANT];
 static int n_plant_outs, n_plant_adcs, n_plant_ins;
 static int plant_adcs[MAX_PLANT];
+static avr_irq_t *plant_adc_irqs[MAX_PLANT];
 static avr_irq_t *plant_in_irqs[MAX_PLANT];
 static double plant_dt;
 
@@ -368,7 +369,7 @@ static int plant_exchange(double dt)
 		p = end;
 		if (mv < 0) mv = 0;
 		if (mv > 5000) mv = 5000;
-		avr_raise_irq(avr_io_getirq(avr, AVR_IOCTL_ADC_GETIRQ, ADC_IRQ_ADC0 + plant_adcs[i]), (uint32_t)(mv + 0.5));
+		avr_raise_irq(plant_adc_irqs[i], (uint32_t)(mv + 0.5));
 	}
 	char *semi = strchr(line, ';');
 	if (semi) {
@@ -748,8 +749,11 @@ int main(int argc, char **argv)
 			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(o->port), o->bit), plant_out_hook, o);
 		}
 		save = NULL;
-		for (char *tok = strtok_r(parts[2], ",", &save); tok && n_plant_adcs < MAX_PLANT; tok = strtok_r(NULL, ",", &save))
-			plant_adcs[n_plant_adcs++] = atoi(tok);
+		for (char *tok = strtok_r(parts[2], ",", &save); tok && n_plant_adcs < MAX_PLANT; tok = strtok_r(NULL, ",", &save)) {
+			int ch = atoi(tok);
+			plant_adcs[n_plant_adcs] = ch;
+			plant_adc_irqs[n_plant_adcs++] = avr_io_getirq(avr, AVR_IOCTL_ADC_GETIRQ, ADC_IRQ_ADC0 + ch);
+		}
 		save = NULL;
 		for (char *tok = strtok_r(parts[3], ",", &save); tok && n_plant_ins < MAX_PLANT; tok = strtok_r(NULL, ",", &save))
 			plant_in_irqs[n_plant_ins++] = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(tok[0]), atoi(tok + 1));

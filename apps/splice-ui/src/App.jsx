@@ -14,19 +14,11 @@ import {
   renderProjectPackage,
 } from "./api";
 import BuildOverlay from "./components/BuildOverlay.jsx";
-import DesignPreviewPanel from "./components/DesignPreviewPanel.jsx";
-import ProductShowcase from "./components/ProductShowcase.jsx";
-import DetailedAssemblyReference from "./components/DetailedAssemblyReference.jsx";
-import SortingWorkcell from "./components/SortingWorkcell.jsx";
-import InterfaceLabPanel from "./components/InterfaceLabPanel.jsx";
-import NewProject from "./projectSession/NewProject.jsx";
 import { useSpliceJob } from "./hooks/useSpliceJob.js";
 import { ADVANCED_VIEWS, VIEWS, isAdvancedView } from "./nav.js";
 import { canGoBackInApp, useRoute } from "./router";
-import ProjectWorkspace from "./projectSession/ProjectWorkspace.jsx";
 import { createDigitalProject, submitDigitalBrief } from "./projectSession/digitalStudyApi";
 import { useProjectPersistence } from "./projectSession/projectPersistence";
-import Bench from "./bench/Bench.jsx";
 import { isStaticSnapshot } from "./bench/benchApi.js";
 import {
   ACTIONS,
@@ -37,8 +29,16 @@ import {
   sessionIsResumable,
 } from "./projectSession/projectSession.js";
 
-const FieldDeckScene = lazy(() => import("./components/FieldDeckScene.jsx"));
+const Bench = lazy(() => import("./bench/Bench.jsx"));
+const DesignPreviewPanel = lazy(() => import("./components/DesignPreviewPanel.jsx"));
+const DetailedAssemblyReference = lazy(() => import("./components/DetailedAssemblyReference.jsx"));
 const DeviceWorkspace = lazy(() => import("./device/DeviceWorkspace.jsx"));
+const FieldDeckScene = lazy(() => import("./components/FieldDeckScene.jsx"));
+const InterfaceLabPanel = lazy(() => import("./components/InterfaceLabPanel.jsx"));
+const NewProject = lazy(() => import("./projectSession/NewProject.jsx"));
+const ProductShowcase = lazy(() => import("./components/ProductShowcase.jsx"));
+const ProjectWorkspace = lazy(() => import("./projectSession/ProjectWorkspace.jsx"));
+const SortingWorkcell = lazy(() => import("./components/SortingWorkcell.jsx"));
 
 function Toast({ message, onDismiss }) {
   useEffect(() => {
@@ -669,7 +669,11 @@ export default function App() {
   const advancedActive = isAdvancedView(view);
 
   if (view === VIEWS.bench) {
-    return <Bench onNavigate={(next) => (next === "library" ? openLibrary() : setView(next))} onCreateProject={openPartsDraft} initialAiSeed={projectAiSeed} onConsumeAiSeed={()=>setProjectAiSeed(null)} />;
+    return (
+      <Suspense fallback={null}>
+        <Bench onNavigate={(next) => (next === "library" ? openLibrary() : setView(next))} onCreateProject={openPartsDraft} initialAiSeed={projectAiSeed} onConsumeAiSeed={()=>setProjectAiSeed(null)} />
+      </Suspense>
+    );
   }
 
   return (
@@ -851,10 +855,12 @@ export default function App() {
             onLibrary={openLibrary} />}
 
           {[VIEWS.newProject, VIEWS.library].includes(view) && <div className="library-page">
-            <NewProject key={view} initialEntry={view === VIEWS.library ? "reference" : newEntry} initialPartsDraft={view === VIEWS.newProject ? newPartsDraft : null} online={health?.ok} busy={creatingDigital}
-              onStartStudy={startDigitalProject} onComplete={completeIntake} onCancel={cancelIntake}
-              donorFixtures={donorFixtures} visionCapabilities={visionCapabilities} llmPolicy={health?.llm_policy}
-              onBuild={startBuild} building={spliceJob.active} buildError={spliceJob.error} stageLabel={spliceJob.stageLabel} />
+            <Suspense fallback={null}>
+              <NewProject key={view} initialEntry={view === VIEWS.library ? "reference" : newEntry} initialPartsDraft={view === VIEWS.newProject ? newPartsDraft : null} online={health?.ok} busy={creatingDigital}
+                onStartStudy={startDigitalProject} onComplete={completeIntake} onCancel={cancelIntake}
+                donorFixtures={donorFixtures} visionCapabilities={visionCapabilities} llmPolicy={health?.llm_policy}
+                onBuild={startBuild} building={spliceJob.active} buildError={spliceJob.error} stageLabel={spliceJob.stageLabel} />
+            </Suspense>
             <section className="card"><h2>Explore reference projects</h2><div className="hero-actions">
               <button className="secondary" data-testid="nav-sortcell" onClick={() => setView(VIEWS.sortcell)}>Sorting workcell</button>
               <button className="secondary" data-testid="nav-complete-assembly" onClick={() => setView(VIEWS.reference)}>Full CAD assembly reference</button>
@@ -864,9 +870,9 @@ export default function App() {
             </div></section>
           </div>}
 
-          {view === VIEWS.showcase && <ProductShowcase />}
-          {view === VIEWS.reference && <DetailedAssemblyReference />}
-          {view === VIEWS.sortcell && <SortingWorkcell />}
+          {view === VIEWS.showcase && <Suspense fallback={null}><ProductShowcase /></Suspense>}
+          {view === VIEWS.reference && <Suspense fallback={null}><DetailedAssemblyReference /></Suspense>}
+          {view === VIEWS.sortcell && <Suspense fallback={null}><SortingWorkcell /></Suspense>}
           {view === VIEWS.fielddeck && fullScene?.projectId === route.sceneId && (
             <Suspense fallback={null}><FieldDeckScene projectId={fullScene.projectId} manifest={fullScene.manifest}
               onExit={exitScene} exitLabel={canGoBackInApp() ? "Back to the previous page" : "Back to projects"} /></Suspense>
@@ -893,35 +899,37 @@ export default function App() {
           )}
 
           {view === VIEWS.workspace && !routeBlocked && (
-            <ProjectWorkspace
-              session={session}
-              onSetStage={(stage) => dispatch({ type: ACTIONS.SET_STAGE, stage })}
-              apiOk={health?.ok}
-              llmReady={Boolean(health?.llm_policy?.qwen_llm_first)}
-              donorFixtures={donorFixtures}
-              visionCapabilities={visionCapabilities}
-              llmPolicy={health?.llm_policy}
-              onIntakeBuild={(payload, options) => startBuild(payload, options)}
-              onIntakeComplete={completeIntake}
-              onReference={(target) => setView(VIEWS[target])}
-              onIntakeCancel={cancelIntake}
-              intakeBuilding={spliceJob.active}
-              intakeBuildError={spliceJob.error}
-              intakeStageLabel={spliceJob.stageLabel}
-              onStudioOpenProject={openStudioProject}
-              onGraphSync={handleGraphSync}
-              onRefreshBench={() => refreshBench()}
-              onBenchSubmit={handleBenchSubmit}
-              onBenchCaptureSubmit={handleBenchCaptureSubmit}
-              onToast={setToast}
-              activeJobId={session.activeJobId}
-              onProjectReload={reloadProject}
-              routeRevision={route.revision}
-              readOnlyRevision={Boolean(session.projectId) && projectPersistence.historicalProjectId === session.projectId}
-              onRevisionRoute={route.projectId ? revisionRoute : undefined}
-              onOpenScene={openScene}
-              onAskProjectAi={(seed)=>{setProjectAiSeed(seed);setView(VIEWS.bench);}}
-            />
+            <Suspense fallback={null}>
+              <ProjectWorkspace
+                session={session}
+                onSetStage={(stage) => dispatch({ type: ACTIONS.SET_STAGE, stage })}
+                apiOk={health?.ok}
+                llmReady={Boolean(health?.llm_policy?.qwen_llm_first)}
+                donorFixtures={donorFixtures}
+                visionCapabilities={visionCapabilities}
+                llmPolicy={health?.llm_policy}
+                onIntakeBuild={(payload, options) => startBuild(payload, options)}
+                onIntakeComplete={completeIntake}
+                onReference={(target) => setView(VIEWS[target])}
+                onIntakeCancel={cancelIntake}
+                intakeBuilding={spliceJob.active}
+                intakeBuildError={spliceJob.error}
+                intakeStageLabel={spliceJob.stageLabel}
+                onStudioOpenProject={openStudioProject}
+                onGraphSync={handleGraphSync}
+                onRefreshBench={() => refreshBench()}
+                onBenchSubmit={handleBenchSubmit}
+                onBenchCaptureSubmit={handleBenchCaptureSubmit}
+                onToast={setToast}
+                activeJobId={session.activeJobId}
+                onProjectReload={reloadProject}
+                routeRevision={route.revision}
+                readOnlyRevision={Boolean(session.projectId) && projectPersistence.historicalProjectId === session.projectId}
+                onRevisionRoute={route.projectId ? revisionRoute : undefined}
+                onOpenScene={openScene}
+                onAskProjectAi={(seed)=>{setProjectAiSeed(seed);setView(VIEWS.bench);}}
+              />
+            </Suspense>
           )}
 
           {view === VIEWS.advanced && (
@@ -992,20 +1000,22 @@ export default function App() {
                   {sessionHasBuild(session) ? "Open project workspace" : "Home"}
                 </button>
               </div>
-              <DesignPreviewPanel
-                buildDir={previewContext?.buildDir || session.buildDir}
-                qualityHint={previewContext?.qualityHint}
-                title={previewContext?.title}
-                onGoGates={
-                  sessionHasBuild(session)
-                    ? () => {
-                        setPreviewContext(null);
-                        dispatch({ type: ACTIONS.SET_STAGE, stage: STAGES.bench });
-                        setView(VIEWS.workspace);
-                      }
-                    : null
-                }
-              />
+              <Suspense fallback={null}>
+                <DesignPreviewPanel
+                  buildDir={previewContext?.buildDir || session.buildDir}
+                  qualityHint={previewContext?.qualityHint}
+                  title={previewContext?.title}
+                  onGoGates={
+                    sessionHasBuild(session)
+                      ? () => {
+                          setPreviewContext(null);
+                          dispatch({ type: ACTIONS.SET_STAGE, stage: STAGES.bench });
+                          setView(VIEWS.workspace);
+                        }
+                      : null
+                  }
+                />
+              </Suspense>
             </div>
           )}
 
@@ -1016,11 +1026,13 @@ export default function App() {
                   Advanced
                 </button>
               </div>
-              <InterfaceLabPanel
-                llmPolicy={health?.llm_policy}
-                onOpenDesignPreview={openDesignPreview}
-                onRunFullDemo={handleRunRepairCafeDemo}
-              />
+              <Suspense fallback={null}>
+                <InterfaceLabPanel
+                  llmPolicy={health?.llm_policy}
+                  onOpenDesignPreview={openDesignPreview}
+                  onRunFullDemo={handleRunRepairCafeDemo}
+                />
+              </Suspense>
             </div>
           )}
         </div>

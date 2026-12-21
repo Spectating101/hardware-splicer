@@ -3,6 +3,8 @@ name: Engineering Package Export
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/engineering_package.py"
       - "src/hardware_splicer/engineering_package_api.py"
@@ -24,6 +26,10 @@ on:
       - "tests/test_engineering_package_product_api.py"
       - "docs/ENGINEERING_PACKAGE_EXPORT.md"
       - ".github/workflows/engineering-package-export.yml"
+
+concurrency:
+  group: engineering-package-export-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   package-contract:

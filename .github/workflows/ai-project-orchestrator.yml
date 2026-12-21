@@ -3,6 +3,8 @@ name: AI Project Orchestrator
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "src/hardware_splicer/ai_project_orchestrator.py"
       - "src/hardware_splicer/ai_project_orchestrator_api.py"
@@ -28,6 +30,10 @@ on:
       - "apps/circuit-ai/circuit-ai-frontend/scripts/test-ai-project-studio.cjs"
       - "docs/AI_PROJECT_ORCHESTRATOR.md"
       - ".github/workflows/ai-project-orchestrator.yml"
+
+concurrency:
+  group: ai-project-orchestrator-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   orchestrator-contract:
