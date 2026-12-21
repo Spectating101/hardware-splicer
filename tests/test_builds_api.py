@@ -160,3 +160,23 @@ def test_one_unreadable_record_does_not_hide_the_other_builds(client, monkeypatc
     (builds.root() / "receipts" / "00000000000a.json").write_text("{half a rec")
     listed = client.get("/v1/builds").json()
     assert [b["id"] for b in listed["builds"]] == [state["id"]] and listed["unreadable"] == 1
+
+
+def test_a_used_up_account_hands_the_build_to_the_next_one():
+    tried = []
+
+    def make(lane):
+        def design(ws, prompt):
+            tried.append(lane)
+            return {"ok": lane == "m:b", "error": None if lane == "m:b" else "RESOURCE_EXHAUSTED: quota reached", "said": ""}
+        return design
+
+    moved = []
+    design = builds.across_accounts(["m:skip", "m:b", "m:a"], make, moved.append)
+    assert design(Path("."), "x")["ok"] and design(Path("."), "x")["ok"]
+    assert tried == ["m:skip", "m:b", "m:b"] and moved == ["m:b"]
+
+    def broken(lane):
+        return lambda ws, prompt: {"ok": False, "error": "read outside the folder refused", "said": ""}
+
+    assert "refused" in builds.across_accounts(["m:skip", "m:b"], broken, moved.append)(Path("."), "x")["error"] and moved == ["m:b"]

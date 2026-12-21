@@ -234,8 +234,12 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
             return
         stage("designing")
         if designer is None:
-            model, account = who.rsplit(":", 1)
-            designer = ml.agy_designer(model=model, account=account, timeout_s=1500)
+            def make(lane: str) -> Callable:
+                model, account = lane.rsplit(":", 1)
+                return ml.agy_designer(model=model, account=account, timeout_s=1500)
+
+            designer = across_accounts([who, *(d["id"] for d in DESIGNERS if d["id"] != who)], make,
+                                       lambda lane: state.update(model=lane))
         res = al.run_agent_loop(job, designer, turns=10, submissions=3, on_turn=on_turn)
         gate = buildability_gate.audit_design(job / "design") if any((job / "design").iterdir()) else None
         state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(),
@@ -252,6 +256,28 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
         journal.save(state)
     finally:
         os.close(lease)
+
+
+_SPENT = re.compile(r"quota|exhaust|rate.?limit|usage limit|too many requests|\b429\b|verif\w+ (?:your )?account|not signed in|unauthenticated", re.I)
+
+
+def across_accounts(lanes: list[str], make: Callable[[str], Callable], moved: Callable[[str], None]) -> Callable[[Path, str], dict]:
+    """A designer that carries on with the next account when one is used up. The workspace holds everything it needs, so
+    the next one picks up where the last stopped. Any other failure is the designer's own and is returned as it is."""
+    left = list(lanes)
+    current: list[Callable] = []
+
+    def design(ws: Path, prompt: str) -> dict:
+        while True:
+            if not current:
+                current.append(make(left[0]))
+            said = current[0](ws, prompt)
+            if said.get("ok") or len(left) == 1 or not _SPENT.search(str(said.get("error") or "") + str(said.get("said") or "")[:400]):
+                return said
+            left.pop(0)
+            current.clear()
+            moved(left[0])
+    return design
 
 
 def _asked(requests: Any) -> list[str]:
