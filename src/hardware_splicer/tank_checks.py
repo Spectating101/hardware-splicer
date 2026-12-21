@@ -240,7 +240,7 @@ def hardware(spec: dict[str, Any], mj: dict[str, Any], bom: list) -> tuple[dict[
         inputs["dry_switch"] = firmware_sim.arduino_port(fqbn, pins.get("dry_switch"))
     for name, port in {**outputs, **inputs}.items():
         if port is None:
-            fails.append(f"controller.pins.{name}: a digital pin (3, '3', 'D3')")
+            fails.append(f"controller.pins.{name}: a digital pin number (e.g. 3 or '3')")
     sketch_rel = c.get("sketch")
     if not isinstance(sketch_rel, str) or not sketch_rel.strip():
         fails.append("controller.sketch: path to the firmware sketch inside design/")
@@ -299,13 +299,14 @@ class LiquidTankPlant:
 
 
 def runs(spec: dict[str, Any], hw: dict[str, Any]) -> list[dict[str, Any]]:
-    """Build deterministic scenarios scaled to the tank's declared fill time."""
-    fill_span_l = hw["cap_l"] * max(0.05, (hw["high_pct"] - hw["low_pct"]) / 100.0)
-    fill_s = (fill_span_l / max(hw["fill_lpm"], 0.01)) * 60.0
-    duration = min(MAX_RUN_S, max(20.0, fill_s * 1.8))
+    """Build deterministic scenarios scaled to each run's actual fill time plus settle margin."""
+    start_low = max(5.0, hw["low_pct"] - 10.0)
+    fill_span_l = hw["cap_l"] * max(0.05, (hw["high_pct"] - start_low) / 100.0)
     todo: list[dict[str, Any]] = []
     for label, scale in FILL_SWEEP:
-        todo.append({"name": "fill_and_stop", "label": label, "start_pct": max(5.0, hw["low_pct"] - 10.0),
+        fill_s = (fill_span_l / max(hw["fill_lpm"] * scale, 0.01)) * 60.0
+        duration = min(MAX_RUN_S, max(20.0, fill_s + 15.0))
+        todo.append({"name": "fill_and_stop", "label": label, "start_pct": start_low,
                      "fill_scale": scale, "seconds": duration, "fault": None, "fault_at": duration + 1.0, "leak_lpm": 0.0})
     todo.append({"name": "start_full", "label": "as declared", "start_pct": min(hw["overflow_pct"] - 2.0, hw["high_pct"] + 3.0),
                  "fill_scale": 1.0, "seconds": 25.0, "fault": None, "fault_at": 30.0, "leak_lpm": 0.0})
