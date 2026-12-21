@@ -221,6 +221,26 @@ static void trace(axis_t *a, int force)
 	}
 }
 
+/* Put a level on an input pin the way a wire does. Raising the pin's IRQ alone is not enough: simavr sets every input with
+   its internal pull-up on back to 1 whenever the firmware writes that port, so a closed switch would read open again after
+   the next digitalWrite to a neighbour. A pin registered as externally driven keeps its level. */
+static void drive_pin(avr_irq_t *irq, int level)
+{
+	static uint8_t mask[26], value[26];
+	for (int i = 0; i < 26; i++) {
+		avr_irq_t *base = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ('A' + i), 0);
+		if (!base || irq < base || irq > base + 7)
+			continue;
+		uint8_t bit = (uint8_t)(1 << (irq - base));
+		mask[i] |= bit;
+		value[i] = level ? value[i] | bit : value[i] & ~bit;
+		avr_ioport_external_t e = { .name = 'A' + i, .mask = mask[i], .value = value[i] };
+		avr_ioctl(avr, AVR_IOCTL_IOPORT_SET_EXTERNAL('A' + i), &e);
+		break;
+	}
+	avr_raise_irq(irq, level);
+}
+
 static void endstop(axis_t *a)
 {
 	if (!a->has_end)
@@ -229,7 +249,7 @@ static void endstop(axis_t *a)
 	int level = hit ? a->end_active : !a->end_active;
 	if (level != a->end_state) {
 		a->end_state = level;
-		avr_raise_irq(a->end_irq, level);
+		drive_pin(a->end_irq, level);
 	}
 }
 
@@ -261,7 +281,7 @@ static avr_cycle_count_t drive_inputs(struct avr_t *av, avr_cycle_count_t when, 
 	for (int i = 0; i < n_inputs; i++) {
 		input_t *in = &inputs[i];
 		while (in->next < in->n && now_s() >= in->t[in->next]) {
-			avr_raise_irq(in->irq, in->v[in->next]);
+			drive_pin(in->irq, in->v[in->next]);
 			in->next++;
 		}
 	}
@@ -273,7 +293,7 @@ static avr_cycle_count_t react_fire(struct avr_t *av, avr_cycle_count_t when, vo
 	react_t *r = (react_t *)param;
 	if (r->out_level) {
 		int idx = r->k < r->n ? r->k : r->n - 1;
-		avr_raise_irq(r->in_irq, r->v[idx]);
+		drive_pin(r->in_irq, r->v[idx]);
 		r->k++;
 	}
 	return 0;
@@ -290,7 +310,7 @@ static void react_hook(struct avr_irq_t *irq, uint32_t value, void *param)
 		avr_cycle_timer_register(avr, (avr_cycle_count_t)(r->delay * avr->frequency) + 1, react_fire, r);
 	else {
 		avr_cycle_timer_cancel(avr, react_fire, r);
-		avr_raise_irq(r->in_irq, 0);
+		drive_pin(r->in_irq, 0);
 	}
 }
 
@@ -323,7 +343,7 @@ static avr_cycle_count_t gate_tick(struct avr_t *av, avr_cycle_count_t when, voi
 		}
 		if (g->applied != g->pending && now - g->since >= g->delay) {
 			g->applied = g->pending;
-			avr_raise_irq(g->in_irq, g->applied);
+			drive_pin(g->in_irq, g->applied);
 		}
 	}
 	return when + av->frequency / 2000;
@@ -378,7 +398,7 @@ static int plant_exchange(double dt)
 			long v = strtol(p, &end, 10);
 			if (end == p) break;
 			p = end;
-			avr_raise_irq(plant_in_irqs[i], v ? 1 : 0);
+			drive_pin(plant_in_irqs[i], v ? 1 : 0);
 		}
 	}
 	return 1;
@@ -690,7 +710,7 @@ int main(int argc, char **argv)
 			for (char *v = strtok_r(vals, "/", &save2); v && r->n < MAX_EVENTS; v = strtok_r(NULL, "/", &save2))
 				r->v[r->n++] = atoi(v);
 			r->in_irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(r->in_port), r->in_bit);
-			avr_raise_irq(r->in_irq, 0);
+			drive_pin(r->in_irq, 0);
 			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(r->out_port), r->out_bit), react_hook, r);
 		}
 	}
@@ -714,7 +734,7 @@ int main(int argc, char **argv)
 			}
 			g->idx = -1;
 			g->in_irq = avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(g->in_port), g->in_bit);
-			avr_raise_irq(g->in_irq, 0);
+			drive_pin(g->in_irq, 0);
 			avr_irq_register_notify(avr_io_getirq(avr, AVR_IOCTL_IOPORT_GETIRQ(g->out_port), g->out_bit), gate_out_hook, g);
 		}
 		armed_gate = 1;
