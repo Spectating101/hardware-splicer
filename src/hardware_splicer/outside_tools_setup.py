@@ -19,8 +19,9 @@ import subprocess
 import sys
 import tarfile
 import urllib.request
+import zipfile
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
 ENV_FILE = "tools.env"
@@ -62,6 +63,8 @@ class Recipe:
 
 
 _FR = "https://github.com/freerouting/freerouting/releases/download"
+_SC_REPO = "https://github.com/tangency-labs/solidcraft"
+_SC = _SC_REPO + "/releases/download"
 CAD_PACKAGES = ("cadquery==2.8.0", "trimesh==4.12.2", "scipy==1.18.1", "gmsh==4.15.2", "pybullet==3.2.7",
                 "manifold3d==3.5.5", "matplotlib==3.11.2", "pydantic==2.14.3")
 PRUSA_DEBS = ("prusa-slicer=2.9.2+dfsg-1", "libboost-chrono1.83.0t64", "libboost-filesystem1.83.0",
@@ -167,6 +170,31 @@ RECIPES: list[Recipe] = [
            probe=("{HARDWARE_SPLICER_QEMU_RISCV32}", "--version"), size_mb=100,
            note="QEMU is GPL-2.0, run as a separate program; the Espressif build emulates the CPU, flash and UART of the ESP32-C3, "
                 "not its Wi-Fi, PWM or ADC"),
+    Recipe("SolidCraft", "0.67.1", "https://github.com/tangency-labs/solidcraft",
+           {"HARDWARE_SPLICER_SOLIDCRAFT_ROOT": "solidcraft",
+            "HARDWARE_SPLICER_SOLIDCRAFT_CLI": "solidcraft/cli/solidcraft-cli"},
+           [("untar_url", f"{_SC}/v0.67.1/solidcraft-cli-0.67.1-linux-x86_64.tar.gz", "solidcraft/cli",
+             "ea7000b200600c26756f557fc3e42e2bbbea0f8fa7681fdea996910ca8fba2c3"),
+            ("unzip_url", f"{_SC}/v0.67.1/solidcraft-web-0.67.1.zip", "solidcraft/web",
+             "795fce0aee735453f3b055214aaa3dfd6e63879af98f84f51cfa82a96d172b09")],
+           needs=("python3",),
+           probe=("python3", "-c",
+                  "import pathlib, subprocess, sys; root, cli = pathlib.Path(sys.argv[1]), sys.argv[2]; "
+                  "assert (root / 'web' / 'index.html').is_file(); "
+                  "assert subprocess.check_output([cli, '--version'], text=True, timeout=15).strip() == 'solidcraft-cli 0.67.1'",
+                  "{HARDWARE_SPLICER_SOLIDCRAFT_ROOT}", "{HARDWARE_SPLICER_SOLIDCRAFT_CLI}"),
+           size_mb=680,
+           note="opt-in local reference CAD workspace (MIT/Apache-2.0 code; keep upstream NOTICE and brand assets intact); "
+                "not bundled in the Python wheel"),
+    Recipe("simavr", "commit 13d4ed32 (with HS step_harness, LTO/PGO)", "https://github.com/buserror/simavr",
+           {"HARDWARE_SPLICER_SIMAVR_HARNESS": "simavr/step_harness"},
+           [("git", "https://github.com/buserror/simavr.git", "13d4ed32433ad7a37bb757b7e0f7dbb5373396c0", "simavr-src"),
+            ("simavr_build", "third_party/simavr_step_harness/build.sh")],
+           needs=("git", "make", "gcc"),
+           probe=("test", "-x", "{HARDWARE_SPLICER_SIMAVR_HARNESS}"),
+           size_mb=40,
+           note="GPL-3.0, run as a separate subprocess; built via third_party/simavr_step_harness/build.sh "
+                "(-O3 -flto=auto, optional SIMAVR_PGO_ELF); needs libelf-dev and arduino-cli's avr-gcc core"),
 ]
 BY_NAME = {r.name: r for r in RECIPES}
 
@@ -318,17 +346,61 @@ def _step(step: tuple, root: Path) -> None:
         dest = root / step[2]
         if dest.exists() and any(dest.iterdir()):
             return
-        archive = root / ".downloads" / (Path(step[2]).name + ".tar.gz")
+        archive = root / ".downloads" / (step[2].replace("/", "_") + ".tar.gz")
         _download(step[1], archive, step[3])
         dest.mkdir(parents=True, exist_ok=True)
         with tarfile.open(archive) as tar:
             tar.extractall(dest, filter="data")
         tops = list(dest.iterdir())
-        if len(tops) == 1 and tops[0].is_dir() and step[2].endswith("jre25"):  # JREs unpack into one versioned folder
+        if len(tops) == 1 and tops[0].is_dir() and step[2].endswith(("jre25", "solidcraft/cli")):
             for child in tops[0].iterdir():
                 child.rename(dest / child.name)
             tops[0].rmdir()
         archive.unlink()
+    elif kind == "unzip_url":
+        dest = (root / step[2]).resolve()
+        if dest.exists() and any(dest.iterdir()):
+            return
+        archive = root / ".downloads" / (step[2].replace("/", "_") + ".zip")
+        _download(step[1], archive, step[3])
+        with zipfile.ZipFile(archive) as zf:
+            files = [i for i in zf.infolist() if not i.is_dir()]
+            parsed = []
+            for info in files:
+                if ((info.external_attr >> 16) & 0o170000) == 0o120000:
+                    raise ValueError(f"refusing symlink in archive: {info.filename}")
+                raw = PurePosixPath(info.filename)
+                if raw.is_absolute() or "\\" in info.filename or ".." in raw.parts or not raw.parts:
+                    raise ValueError(f"unsafe zip member: {info.filename}")
+                parsed.append((info, raw))
+            prefixes = {raw.parts[0] for _, raw in parsed if len(raw.parts) > 1}
+            single = next(iter(prefixes)) if len(prefixes) == 1 else ""
+            strip = single and single not in (".", "..") and all(
+                len(raw.parts) > 1 and raw.parts[0] == single for _, raw in parsed
+            )
+            dest.mkdir(parents=True, exist_ok=True)
+            for info, raw in parsed:
+                parts = raw.parts[1:] if strip else raw.parts
+                if not parts:
+                    raise ValueError(f"unsafe zip member: {info.filename}")
+                rel = Path(*parts)
+                target = (dest / rel).resolve()
+                if not target.is_relative_to(dest):
+                    raise ValueError(f"unsafe zip member: {info.filename}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with zf.open(info) as f_in, target.open("wb") as f_out:
+                    shutil.copyfileobj(f_in, f_out)
+        archive.unlink()
+    elif kind == "simavr_build":
+        from .state_paths import repo_root
+
+        candidates = [Path(__file__).resolve().parents[2] / step[1], repo_root() / step[1]]
+        build_sh = next((p for p in candidates if p.is_file()), None)
+        if build_sh is None:
+            raise RuntimeError(f"{step[1]} not found (set HARDWARE_SPLICER_REPO_ROOT to a checkout)")
+        env = dict(os.environ)
+        env["HARDWARE_SPLICER_TOOLS_DIR"] = str(root)
+        _run(["sh", str(build_sh)], cwd=build_sh.parent, timeout=1800, env=env)
     elif kind == "git":
         dest = root / step[3]
         if not (dest / ".git").exists():

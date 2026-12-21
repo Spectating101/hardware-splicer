@@ -25,7 +25,7 @@ def test_every_recipe_is_pinned():
         for step in recipe.steps:
             if step[0] == "git":
                 assert len(step[2]) == 40, (recipe.name, "git steps pin a full commit")
-            if step[0] in ("download", "untar_url"):
+            if step[0] in ("download", "untar_url", "unzip_url"):
                 assert step[3] and len(step[3]) == 64, (recipe.name, "downloads pin a sha256")
         assert recipe.env and all(k.startswith("HARDWARE_SPLICER_") for k in recipe.env), recipe.name
 
@@ -117,3 +117,79 @@ def test_loading_a_tools_env_in_a_test_does_not_leak_into_later_tests():
 
     assert os.environ.get("HARDWARE_SPLICER_KICAD_HAPPY_ROOT") != "/opt/kh"
     assert "pytest-of-" not in os.environ.get("HARDWARE_SPLICER_TOOLS_DIR", "")
+
+
+def test_solidcraft_and_simavr_recipes_plan_expected_env_vars(tmp_path):
+    sc = ots.BY_NAME["SolidCraft"].values(tmp_path)
+    assert sc == {
+        "HARDWARE_SPLICER_SOLIDCRAFT_ROOT": str(tmp_path / "solidcraft"),
+        "HARDWARE_SPLICER_SOLIDCRAFT_CLI": str(tmp_path / "solidcraft/cli/solidcraft-cli"),
+    }
+    sa = ots.BY_NAME["simavr"].values(tmp_path)
+    assert sa == {"HARDWARE_SPLICER_SIMAVR_HARNESS": str(tmp_path / "simavr/step_harness")}
+    planned = {row["name"]: row for row in ots.plan(["SolidCraft", "simavr"])}
+    assert planned["SolidCraft"]["steps"] == ["untar_url", "unzip_url"]
+    assert planned["simavr"]["steps"] == ["git", "simavr_build"]
+
+
+def test_unzip_url_flattens_top_dir_and_refuses_traversal(tmp_path):
+    import zipfile
+
+    good_zip = tmp_path / "good.zip"
+    with zipfile.ZipFile(good_zip, "w") as zf:
+        zf.writestr("solidcraft-web-0.67.1/index.html", "ok")
+        zf.writestr("solidcraft-web-0.67.1/NOTICE", "notice")
+    good_sha = hashlib.sha256(good_zip.read_bytes()).hexdigest()
+    ots._step(("unzip_url", good_zip.as_uri(), "solidcraft/web", good_sha), tmp_path / "tools")
+    assert (tmp_path / "tools/solidcraft/web/index.html").read_text(encoding="utf-8") == "ok"
+    assert (tmp_path / "tools/solidcraft/web/NOTICE").read_text(encoding="utf-8") == "notice"
+
+    bad_zip = tmp_path / "bad.zip"
+    with zipfile.ZipFile(bad_zip, "w") as zf:
+        zf.writestr("../escape.txt", "nope")
+    bad_sha = hashlib.sha256(bad_zip.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="unsafe zip member"):
+        ots._step(("unzip_url", bad_zip.as_uri(), "bad/web", bad_sha), tmp_path / "tools")
+    assert not (tmp_path / "tools/bad/escape.txt").exists()
+    assert not (tmp_path / "tools/bad/web").exists()
+
+    nested_zip = tmp_path / "nested.zip"
+    with zipfile.ZipFile(nested_zip, "w") as zf:
+        zf.writestr("solidcraft-web-0.67.1/../../escape.txt", "nope")
+    nested_sha = hashlib.sha256(nested_zip.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="unsafe zip member"):
+        ots._step(("unzip_url", nested_zip.as_uri(), "nested/web", nested_sha), tmp_path / "tools")
+    assert not (tmp_path / "tools/nested/web").exists()
+
+    abs_zip = tmp_path / "abs.zip"
+    with zipfile.ZipFile(abs_zip, "w") as zf:
+        zf.writestr("/tmp/escape.txt", "nope")
+    abs_sha = hashlib.sha256(abs_zip.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="unsafe zip member"):
+        ots._step(("unzip_url", abs_zip.as_uri(), "abs/web", abs_sha), tmp_path / "tools")
+
+    sym_zip = tmp_path / "sym.zip"
+    with zipfile.ZipFile(sym_zip, "w") as zf:
+        zi = zipfile.ZipInfo("solidcraft-web-0.67.1/link")
+        zi.external_attr = 0o120777 << 16
+        zf.writestr(zi, "/etc/passwd")
+    sym_sha = hashlib.sha256(sym_zip.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="refusing symlink"):
+        ots._step(("unzip_url", sym_zip.as_uri(), "sym/web", sym_sha), tmp_path / "tools")
+
+
+def test_simavr_build_passes_tools_dir_and_checks_script_exists(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_run(cmd, cwd=None, timeout=1800, env=None):
+        seen["cmd"] = cmd
+        seen["cwd"] = cwd
+        seen["tools_dir"] = env.get("HARDWARE_SPLICER_TOOLS_DIR")
+
+    monkeypatch.setattr(ots, "_run", fake_run)
+    ots._step(("simavr_build", "third_party/simavr_step_harness/build.sh"), tmp_path)
+    assert seen["cmd"][0] == "sh" and seen["cmd"][1].endswith("third_party/simavr_step_harness/build.sh")
+    assert seen["tools_dir"] == str(tmp_path)
+
+    with pytest.raises(RuntimeError, match="not found"):
+        ots._step(("simavr_build", "third_party/does_not_exist/build.sh"), tmp_path)
