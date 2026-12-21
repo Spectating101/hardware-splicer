@@ -1,0 +1,42 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 65.0,
+    "quote": "Keep it at 65C"
+  },
+  "limit": {
+    "value": 78.0,
+    "quote": "whatever happens never let it cross 78C"
+  },
+  "floor": null,
+  "ambient_c": {
+    "value": 28.0,
+    "source": "request"
+  },
+  "wall_max_w": 1650.0,
+  "faults": [
+    {
+      "quote": "If it overheats, cut the power right away.",
+      "trigger": "overtemp",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "a small melter for melt-and-pour glycerin blocks"
+    },
+    {
+      "kind": "actuator",
+      "quote": "put a small stirrer"
+    },
+    {
+      "kind": "actuator",
+      "quote": "an OLED readout on it"
+    }
+  ]
+}

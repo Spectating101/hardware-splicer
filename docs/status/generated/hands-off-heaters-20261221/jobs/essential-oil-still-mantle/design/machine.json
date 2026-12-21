@@ -1,0 +1,422 @@
+{
+  "project": "essential-oil-still-mantle",
+  "title": "Compact 220V Lemongrass Hydrosol Heating Mantle with Magnetic Stirrer and Analog Dial",
+  "salvage_rejected_because": "Catalogued donors do not meet the 220 V AC mains rating, thermal/chemical safety, or compact panel-dial requirements: hair-dryer-used and hot-water-dispenser-kettle heaters/TCOs are 110 V AC (4x over-power and shock/fire hazard on Chiang Mai 220 V mains); phone-android-cracked provides a fragile 5 V USB charger, cracked touchscreen, and bare earpiece rather than a 12 V stirrer supply, simple analog dial, or self-oscillating buzzer; server-psu-12v is a 750 W enterprise brick unsuitable for a 15 W tabletop stirrer rail; rc-toy-car motors are worn low-voltage geared brushed motors; ups-dead-battery enclosures are narrow ABS plastic or magnetic steel lead-acid towers unsuitable around a 98-142 C chemical mantle and magnetic stirrer.",
+  "bom": [
+    {
+      "item": "220V AC 400W Flexible Silicone Heating Mantle Element",
+      "maker": "Keenovo",
+      "part_number": "KN-150X300-220V-400W",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 18.5,
+      "unit_price_ntd": 592,
+      "mass_g": 180,
+      "source": "https://www.keenovo.com/products/silicone-heater-pad",
+      "why_not_salvaged": "hair-dryer-used and hot-water-dispenser-kettle donors provide 110 V AC open nichrome or immersion heaters; on 220 V mains a 110 V coil draws 4x rated power (3200-6400 W), trips the 10 A fuse, and exposes live coils near liquid."
+    },
+    {
+      "item": "Zero-Cross Solid State Relay 20A 24-240VAC DC5-24V Input",
+      "maker": "Omron",
+      "part_number": "G3NA-220B-UTU-DC5-24",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 16.0,
+      "unit_price_ntd": 512,
+      "mass_g": 85,
+      "source": "https://www.digikey.com/en/products/detail/omron-automation-and-safety/G3NA-220B-UTU-DC5-24/369011"
+    },
+    {
+      "item": "Arduino Uno R3 Microcontroller Board",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 23.0,
+      "unit_price_ntd": 736,
+      "mass_g": 25,
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "item": "10k NTC Thermistor Stainless Steel Probe (B=3950)",
+      "maker": "Semitec",
+      "part_number": "103AT-2-PROBE",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 3.5,
+      "unit_price_ntd": 112,
+      "mass_g": 18,
+      "source": "https://www.digikey.com/en/products/detail/semitec-usa-corporation/103AT-2/2402294"
+    },
+    {
+      "item": "2.2k Ohm 1% 0.25W Metal Film Pull-Up Resistor",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-2K2",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.15,
+      "unit_price_ntd": 5,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-2K2/13054"
+    },
+    {
+      "item": "100nF 50V X7R Ceramic Filter Capacitor (NTC ADC & Dial RC)",
+      "maker": "Murata",
+      "part_number": "RDER71H104K0K1H03B",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.25,
+      "unit_price_ntd": 8,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/murata-electronics/RDER71H104K0K1H03B/4420069"
+    },
+    {
+      "item": "25W 12V DC 2.1A Enclosed AC-DC Power Supply (88-264VAC)",
+      "maker": "Mean Well",
+      "part_number": "RS-25-12",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 11.5,
+      "unit_price_ntd": 368,
+      "mass_g": 210,
+      "source": "https://www.digikey.com/en/products/detail/mean-well-usa-inc/RS-25-12/7706171",
+      "why_not_salvaged": "server-psu-12v is a bulky 500-750 W (50-62 A) hot-swap server brick requiring PS_ON jumpering and high-current branch fusing; printer-3d-broken gives 24 V rather than 12 V; phone-android-cracked only gives 5 V USB charging."
+    },
+    {
+      "item": "5V 1.5A Non-Isolated Buck Converter SIP (12V to 5V)",
+      "maker": "Murata Power Solutions",
+      "part_number": "OKI-78SR-5/1.5-W36-C",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 4.5,
+      "unit_price_ntd": 144,
+      "mass_g": 4,
+      "source": "https://www.digikey.com/en/products/detail/murata-power-solutions/OKI-78SR-5-1-5-W36-C/2259781",
+      "why_not_salvaged": "phone-android-cracked charger_5v is an external/integrated phone USB charger without panel-mount 12V-to-5V bus integration and shares no ground reference with the 12V stirrer rail."
+    },
+    {
+      "item": "12V DC Magnetic Stirrer Drive Motor",
+      "maker": "Mabuchi",
+      "part_number": "RF-500TB-12560",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 4.2,
+      "unit_price_ntd": 134,
+      "mass_g": 48,
+      "source": "https://www.pololu.com/product/1117",
+      "why_not_salvaged": "rc-toy-car donor gives worn 4.8-7.4 V brushed toy wheel motors with mismatched gearbox shafts unsuitable for continuous vertical magnetic stirrer hub rotation."
+    },
+    {
+      "item": "N52 Neodymium Stirrer Rotor Magnets (10x5x3mm, Pair)",
+      "maker": "K&J Magnetics",
+      "part_number": "BX032-N52",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 1.6,
+      "unit_price_ntd": 51,
+      "mass_g": 3,
+      "source": "https://www.kjmagnetics.com/proddetail.asp?prod=BX032-N52"
+    },
+    {
+      "item": "PTFE Magnetic Stir Bar 25x8mm",
+      "maker": "Bel-Art",
+      "part_number": "F37110-0025",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 4.0,
+      "unit_price_ntd": 128,
+      "mass_g": 6,
+      "source": "https://www.belart.com/spinbar-ptfe-magnetic-stirring-bar.html"
+    },
+    {
+      "item": "Logic-Level N-MOSFET 55V 47A (Stirrer PWM Driver)",
+      "maker": "Infineon",
+      "part_number": "IRLZ44NPBF",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 1.2,
+      "unit_price_ntd": 38,
+      "mass_g": 2,
+      "source": "https://www.digikey.com/en/products/detail/infineon-technologies/IRLZ44NPBF/811808"
+    },
+    {
+      "item": "1N5819 Schottky Flyback Diode 40V 1A",
+      "maker": "onsemi",
+      "part_number": "1N5819G",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.3,
+      "unit_price_ntd": 10,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/onsemi/1N5819G/1477297"
+    },
+    {
+      "item": "0-5V DC Analog Panel Meter (0-150C Custom Dial Scale)",
+      "maker": "Simpson / Yueqing",
+      "part_number": "85C1-DC5V",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 5.5,
+      "unit_price_ntd": 176,
+      "mass_g": 75,
+      "source": "https://www.aliexpress.com/item/85C1-DC-0-5V-analog-panel-voltmeter.html",
+      "why_not_salvaged": "phone-android-cracked display is a cracked touchscreen smartphone requiring Android OS/UI rather than an always-on, library-free, simple analog dial gauge."
+    },
+    {
+      "item": "5V Active Piezo Buzzer 85dB",
+      "maker": "CUI Devices",
+      "part_number": "CPE-353",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 2.4,
+      "unit_price_ntd": 77,
+      "mass_g": 5,
+      "source": "https://www.digikey.com/en/products/detail/cui-devices/CPE-353/1738910",
+      "why_not_salvaged": "phone-android-cracked speaker_mic is a bare unmounted phone earpiece/speaker requiring an external audio amplifier and tone generation; a self-oscillating 5 V active piezo buzzer activates directly from one digital pin."
+    },
+    {
+      "item": "NPN Transistor 40V 200mA (Buzzer Driver)",
+      "maker": "onsemi",
+      "part_number": "2N3904BU",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.25,
+      "unit_price_ntd": 8,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/onsemi/2N3904BU/1413"
+    },
+    {
+      "item": "1k Ohm 1% 0.25W Metal Film Resistor (Buzzer Base)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-1K0",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.1,
+      "unit_price_ntd": 3,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-1K/12915"
+    },
+    {
+      "item": "10k Ohm 1% 0.25W Metal Film Resistor (MOSFET Gate Pull-Down)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-10K",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.1,
+      "unit_price_ntd": 3,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-10K/12917"
+    },
+    {
+      "item": "220 Ohm 1% 0.25W Metal Film Resistor (MOSFET Gate)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-220R",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.1,
+      "unit_price_ntd": 3,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-220R/12979"
+    },
+    {
+      "item": "330 Ohm 1% 0.25W Metal Film Resistor (Fault LED)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-330R",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.1,
+      "unit_price_ntd": 3,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-330R/13019"
+    },
+    {
+      "item": "4.7k Ohm 1% 0.25W Metal Film Resistor (Dial RC Filter)",
+      "maker": "Yageo",
+      "part_number": "MFR-25FBF52-4K7",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.1,
+      "unit_price_ntd": 3,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FBF52-4K7/13095"
+    },
+    {
+      "item": "10uF 50V Aluminum Electrolytic Capacitor (Dial RC Filter)",
+      "maker": "Panasonic",
+      "part_number": "ECA-1HM100",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.25,
+      "unit_price_ntd": 8,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/panasonic-electronic-components/ECA-1HM100/244977"
+    },
+    {
+      "item": "10k Linear Panel Potentiometer with Knob (Stirrer Speed)",
+      "maker": "Bourns",
+      "part_number": "PTV09A-4020F-B103",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 1.3,
+      "unit_price_ntd": 42,
+      "mass_g": 8,
+      "source": "https://www.digikey.com/en/products/detail/bourns-inc/PTV09A-4020F-B103/3781131"
+    },
+    {
+      "item": "Momentary Pushbutton Switch (Fault Reset)",
+      "maker": "E-Switch",
+      "part_number": "RP3502ARED",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 1.5,
+      "unit_price_ntd": 48,
+      "mass_g": 8,
+      "source": "https://www.digikey.com/en/products/detail/e-switch/RP3502ARED/1804056"
+    },
+    {
+      "item": "5mm Red Panel Indicator LED (Fault)",
+      "maker": "Broadcom",
+      "part_number": "HLMP-EG08-YZ000",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.35,
+      "unit_price_ntd": 11,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/broadcom-limited/HLMP-EG08-YZ000/3894513"
+    },
+    {
+      "item": "IEC C14 Mains Inlet Module with Rocker Switch & Fuse Holder",
+      "maker": "Schurter",
+      "part_number": "DD11.0111.1111",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 6.8,
+      "unit_price_ntd": 218,
+      "mass_g": 45,
+      "source": "https://www.digikey.com/en/products/detail/schurter-inc/DD11-0111-1111/2647080"
+    },
+    {
+      "item": "5A 250VAC 5x20mm Time-Delay Glass Fuse (within 10A Wall Circuit)",
+      "maker": "Littelfuse",
+      "part_number": "0218005.MXP",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.6,
+      "unit_price_ntd": 19,
+      "mass_g": 1,
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/0218005-MXP/777438"
+    },
+    {
+      "item": "142C 250VAC 10A Thermal Cutoff Fuse (Hardware Overtemp Backup)",
+      "maker": "AUPO",
+      "part_number": "BF142",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.85,
+      "unit_price_ntd": 27,
+      "mass_g": 3,
+      "source": "https://www.digikey.com/en/products/detail/cantherm/SDF-DF141S/1014746",
+      "why_not_salvaged": "hair-dryer-used and hot-water-dispenser-kettle thermal_cutoff parts are rated for 110 V AC and have unknown trip history."
+    },
+    {
+      "item": "Aluminum Utility Enclosure 254x203x152mm",
+      "maker": "Hammond Manufacturing",
+      "part_number": "1411XU",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 29.5,
+      "unit_price_ntd": 944,
+      "mass_g": 680,
+      "source": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1411XU/460058",
+      "why_not_salvaged": "ups-dead-battery donor housings are narrow ABS plastic or magnetic steel battery towers: ABS softens near a 98-142 C heating mantle, magnetic steel interferes with the magnetic stirrer field, and the narrow battery bay cannot house an insulated 115 mm ID heating cup over the vertical stirrer motor."
+    },
+    {
+      "item": "6061 Aluminum Inner Heating Cup (115mm ID x 75mm) + 2mm Thermal Baffle",
+      "maker": "McMaster-Carr",
+      "part_number": "8974K43",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 14.0,
+      "unit_price_ntd": 448,
+      "mass_g": 220,
+      "source": "https://www.mcmaster.com/8974K43/",
+      "why_not_salvaged": "ups-dead-battery enclosures are flat-walled steel/ABS frames rather than a seamless non-magnetic aluminum vessel cup for 500 mL round-bottom flask heating and magnetic stir-bar coupling."
+    },
+    {
+      "item": "25mm Ceramic Fiber Thermal Insulation Blanket (1260C Rated)",
+      "maker": "Morgan Thermal Ceramics",
+      "part_number": "SWP-6-25MM",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 7.5,
+      "unit_price_ntd": 240,
+      "mass_g": 120,
+      "source": "https://www.mcmaster.com/93315K51/"
+    }
+  ],
+  "power_budget": {
+    "mains_v": 220.0,
+    "fuse_a": 10.0,
+    "sustained_load_w": 418.0,
+    "peak_load_w": 425.0,
+    "breakdown_w": {
+      "heater_element": 400.0,
+      "magnetic_stirrer_12v": 10.0,
+      "controller_dial_buzzer_losses": 8.0
+    }
+  },
+  "thermal": {
+    "ambient_c": 27.0,
+    "sustained_power_w": 5.2,
+    "effective_r_th_ja_k_per_w": 6.5,
+    "predicted_electronics_c": 60.8,
+    "basis": "Low-voltage electronics compartment dissipation: Omron G3NA SSR (~2.2 W at 1.82 A), Mean Well RS-25-12 losses (~2.2 W), Arduino Uno + 5V buck + IRLZ44N (~0.8 W) = 5.2 W total in ventilated aluminum enclosure bay isolated from the ceramic-insulated 98 C heating cup."
+  },
+  "enclosure": {
+    "closed_dimensions_mm": {
+      "w": 254,
+      "d": 203,
+      "h": 152
+    },
+    "min_wall_thickness_mm": 1.6,
+    "total_mass_g": 1762
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 2500.0,
+      "loss_w_per_k": 0.6,
+      "basis": "500 mL lemongrass hydrosol charge (500 g * 4.184 J/gK = 2092 J/K) + 250 g borosilicate flask (210 J/K) + 220 g aluminum inner mantle cup (198 J/K) = 2500 J/K; 25 mm ceramic-fiber insulation around the cup gives ~0.60 W/K thermal loss (42.6 W steady at 98 C in 27 C ambient)."
+    },
+    "heater": {
+      "watts": 400.0,
+      "switch": "ssr",
+      "part_number": "KN-150X300-220V-400W"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 4.693],
+        [27.0, 4.031],
+        [60.0, 2.653],
+        [98.0, 1.257],
+        [110.0, 0.969],
+        [150.0, 0.416]
+      ],
+      "lag_s": 3.0
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/mantle.ino",
+    "pins": {
+      "heater": 5,
+      "temp_probe": "A0",
+      "alarm": 8,
+      "stirrer": 6,
+      "dial": 9,
+      "stir_pot": "A1",
+      "reset_btn": 2,
+      "fault_led": 4
+    }
+  }
+}

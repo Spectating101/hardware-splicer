@@ -1,0 +1,52 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": {
+    "value": 60.0,
+    "quote": "Keep the mixture between 55 and 60 C"
+  },
+  "floor": {
+    "value": 55.0,
+    "quote": "Keep the mixture between 55 and 60 C"
+  },
+  "ambient_c": {
+    "value": 35.0,
+    "source": "request"
+  },
+  "wall_max_w": 2200.0,
+  "faults": [
+    {
+      "quote": "Don't let it cook itself when the probe dies.",
+      "trigger": "probe",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [
+    {
+      "kind": "setpoint",
+      "quote": "within 1 degree if you can manage",
+      "why": "HS has a plant for a temperature in C only"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "heat tray for degassing epoxy before casting"
+    },
+    {
+      "kind": "sensor",
+      "quote": "Keep the mixture between 55 and 60 C"
+    },
+    {
+      "kind": "actuator",
+      "quote": "Include a front panel display"
+    },
+    {
+      "kind": "actuator",
+      "quote": "a count-down timer"
+    }
+  ]
+}

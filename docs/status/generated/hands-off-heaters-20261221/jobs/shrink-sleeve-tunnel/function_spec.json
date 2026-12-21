@@ -1,0 +1,37 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 85.0,
+    "quote": "Set it for 185F on the readout."
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 35.0,
+    "source": "request"
+  },
+  "wall_max_w": 3520.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "fault",
+      "quote": "If the door is ajar, pause and log an event to the SD card.",
+      "why": "HS has no scenario for this cause"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "mini benchtop heat hood for beverage caps"
+    },
+    {
+      "kind": "actuator",
+      "quote": "Include a blower fan"
+    },
+    {
+      "kind": "sensor",
+      "quote": "If the door is ajar"
+    }
+  ]
+}

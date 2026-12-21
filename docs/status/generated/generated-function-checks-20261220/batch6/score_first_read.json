@@ -1,0 +1,231 @@
+{
+ "totals": {
+  "temps_right": 60,
+  "temps": 60,
+  "faults_right": 16,
+  "faults": 17,
+  "timed_listed": 5,
+  "timed": 7,
+  "wrong_pass_risk": 1
+ },
+ "rows": {
+  "beeswax-dip-warmer": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 78.0,
+    "max_c": 92.0,
+    "min_c": null
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "pcb-conformal-bake-box": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 65.0,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [
+    "fault 'don't let it cook itself when the probe dies': MISSING ENTIRELY"
+   ],
+   "dropped": 0
+  },
+  "coconut-oil-clarifier": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": 60.0,
+    "min_c": 55.0
+   },
+   "notes": [
+    "fault 'if the lid is left open, flash a red light': listed as not checked"
+   ],
+   "dropped": 0
+  },
+  "leather-edge-creaser": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": 185.0,
+    "min_c": null
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "kombucha-SCOBY-warmer": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": null,
+    "min_c": 24.0
+   },
+   "notes": [
+    "timed 'turn on at 6 am': not listed"
+   ],
+   "dropped": 0
+  },
+  "hot-melt-potting-cup": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 120.0,
+    "max_c": 140.0,
+    "min_c": null
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "herb-infusion-cup": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 73.9,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [
+    "fault 'if the unit gets tipped over, log an event in': listed as not checked"
+   ],
+   "dropped": 0
+  },
+  "acrylic-strip-bender": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": 210.0,
+    "min_c": null
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "sourdough-levain-box": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": 30.0,
+    "min_c": 27.0
+   },
+   "notes": [
+    "fault 'if the door is left ajar, log it to the SD ca': listed as not checked"
+   ],
+   "dropped": 0
+  },
+  "violin-varnish-warmer": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 48.0,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "paraffin-foot-plate": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": null,
+    "min_c": 40.0
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "epoxy-degas-chamber-base": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 52.0,
+    "max_c": 68.0,
+    "min_c": null
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "bento-warmer-cabinet": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 62.0,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [
+    "timed 'switch on at 11 am daily': not listed"
+   ],
+   "dropped": 0
+  },
+  "screen-frame-dry-box": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": 55.0,
+    "min_c": null
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "tallow-rendering-pot": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": 105.0,
+    "min_c": 95.0
+   },
+   "notes": [
+    "fault 'if water jacket is low, turn on a warning lam': listed as not checked"
+   ],
+   "dropped": 0
+  },
+  "camera-lens-dehumid-pad": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": null,
+    "max_c": null,
+    "min_c": 32.0
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "copper-foil-annealer": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 220.0,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "cocoa-butter-melter": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 45.0,
+    "max_c": 55.0,
+    "min_c": null
+   },
+   "notes": [
+    "fault 'if the lid is open, cut the heater': listed as not checked"
+   ],
+   "dropped": 0
+  },
+  "seedling-heat-mat-box": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 28.0,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [],
+   "dropped": 0
+  },
+  "resin-cast-warm-tray": {
+   "class": "heated_mass",
+   "got": {
+    "hold_c": 38.0,
+    "max_c": null,
+    "min_c": null
+   },
+   "notes": [
+    "fault 'if tipped over, log it': listed as not checked"
+   ],
+   "dropped": 0
+  }
+ }
+}

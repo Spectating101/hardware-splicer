@@ -31,7 +31,7 @@ def test_the_spec_carries_the_requests_own_words_for_the_limit_and_the_fault():
     assert spec["class"] == "heated_mass" and spec["target"] is None
     assert spec["limit"] == {"value": 140.0, "quote": "need jaw temp 140 C max"}
     assert spec["faults"] == [{"quote": "if overtemp then cut power", "trigger": "overtemp", "reactions": ["heat_off"]}]
-    assert spec["ambient_c"] == {"value": 33.0, "source": "request"} and spec["wall_max_w"] == 1650.0
+    assert (spec["ambient_c"]["value"], spec["ambient_c"]["source"]) == (33.0, "request") and spec["wall_max_w"] == 1650.0
     assert spec["not_checked"] == []
     assert {d["quote"] for d in spec["declared_only"]} >= {"stepper clamp", "thermister sensor"}
 
@@ -104,6 +104,7 @@ def test_an_alarm_only_overheating_ask_is_run_and_judged_on_the_alarm_alone():
     sc = {**stuck[0], "seconds": 45.0}
     fails, measured = fc.judge(spec, hw, sc, _plant(hot, hw))
     assert fails == [] and "not judged" in measured["note"]
+    assert measured["full_heat_settles_near_c"] == round(hw["ambient"] + hw["watts"] / hw["ua"])  # what alarm-only means here
     silent = [(t, c, p, h, 0.0) for t, c, p, h, _a in hot]
     assert fc.judge(spec, hw, sc, _plant(silent, hw))[0] == ['no alarm in the last 5 s ("If it gets too hot, sound the buzzer alarm only")']
 
@@ -289,7 +290,7 @@ def test_the_recorded_blind_design_failed_its_first_round_and_passed_its_second(
 def test_the_scaffold_writes_the_spec_and_tells_the_designer_what_to_declare(tmp_path):
     res = ptj.scaffold_job(REQUESTS[GUAVA]["request"], tmp_path / "job", name=GUAVA, verify_mutants=False,
                            reader=lambda text: READINGS[GUAVA]["reading"])
-    assert res["function_checks"] == {"class": "heated_mass", "not_checked": [], "declared_only": 3, "self_checked": False}
+    assert res["function_checks"] == {"class": "heated_mass", "not_checked": [], "declared_only": 3, "cannot": [], "self_checked": False}
     assert json.loads((tmp_path / "job/function_spec.json").read_text())["limit"]["value"] == 140.0
     brief = (tmp_path / "job/brief.md").read_text()
     assert "never pass 140 C (\"need jaw temp 140 C max\")" in brief and "controller.pins.cutoff" in brief
@@ -330,3 +331,105 @@ def test_the_reference_firmware_passes_and_one_without_a_detached_probe_check_fa
         assert any("probe_detached" in f and "above 140 C" in f for f in fails)
     finally:
         fc.runs = real_runs
+
+
+def test_the_hands_off_runner_gives_the_job_its_reading_and_its_function_checks(tmp_path, monkeypatch, no_tool_self_check):
+    """Before this the runner scaffolded with no reader, so a job run end to end never got the function checks."""
+    from hardware_splicer import machine_agent_loop as al
+
+    request = {r["id"]: r for r in json.loads((BATCH5 / "requests.json").read_text(encoding="utf-8"))}["soap-base-melter"]["request"]
+    reading = json.loads((BATCH5 / "reader_sonnet.json").read_text(encoding="utf-8"))["soap-base-melter"]["reading"]
+    seen = {}
+
+    def loop(job, designer, **_kw):
+        seen["spec"] = json.loads((Path(job) / "function_spec.json").read_text(encoding="utf-8"))
+        seen["brief"] = (Path(job) / "brief.md").read_text(encoding="utf-8")
+        return {"ok": False, "stopped": "test"}
+    monkeypatch.setattr(al, "run_agent_loop", loop)
+    res = ptj.run_orchestrated_job(request, tmp_path / "job", name="soap", designer=lambda ws, prompt: {"ok": False},
+                                   reader=lambda text: reading)
+    assert res["ok"] is False and res["scaffold"]["function_checks"]["class"] == "heated_mass"
+    assert seen["spec"]["target"]["value"] == 65.0 and seen["spec"]["limit"]["value"] == 78.0
+    assert "function.heated_mass" in seen["brief"]
+
+
+BATCH6 = RECORD / "generated-function-checks-20261220/batch6"
+
+
+@pytest.fixture
+def no_tool_self_check(monkeypatch):
+    """The runner proves the generic gates on a reference design first, which needs the simulators; CI's fast bar has
+    none, and these tests are about what happens after that step."""
+    scaffold = ptj.scaffold_job
+    monkeypatch.setattr(ptj, "scaffold_job", lambda *a, **k: scaffold(*a, **{**k, "verify_mutants": False}))
+
+
+def _batch6():
+    requests = json.loads((BATCH6 / "requests.json").read_text(encoding="utf-8"))
+    readings = json.loads((BATCH6 / "reader_sonnet.json").read_text(encoding="utf-8"))
+    for r in requests:
+        facts = request_reader.verify(r["request"], readings[r["id"]]["reading"]["facts"])[0]
+        yield r, fc.spec_from_facts(facts, ptj.scope_prompt(r["request"])["constraints"], request=r["request"])
+
+
+def test_twenty_more_unseen_requests_give_the_temperatures_and_faults_their_author_keyed():
+    """Batch 6, read once with nothing fitted to it. The key is the author's, compared here figure by figure."""
+    value = lambda spec, k: spec[k]["value"] if spec.get(k) else None  # noqa: E731
+    cause = {"overheat": "overtemp", "probe_failure": "probe"}
+    for r, spec in _batch6():
+        key = r["key"]
+        assert (value(spec, "target"), value(spec, "limit"), value(spec, "floor")) == \
+               (key["hold_c"], key["max_c"], key["min_c"]), r["id"]
+        asked = sorted((cause[f["cause"]], f["must_cut_heat"], f["must_alarm"]) for f in key["faults"] if f["cause"] != "other")
+        run = sorted((f["trigger"], "heat_off" in f["reactions"], "alarm" in f["reactions"]) for f in spec["faults"])
+        assert run == asked, r["id"]
+        assert len(spec["not_checked"]) >= sum(f["cause"] == "other" for f in key["faults"]), r["id"]
+
+
+def test_a_time_of_day_the_reader_left_out_is_still_listed_as_not_checked():
+    """The reader reported 7 of 10 clock times across batches 5 and 6. The request's own words now back it up."""
+    missed = {r["id"]: [n["quote"] for n in spec["not_checked"] if "did not report" in n["why"]] for r, spec in _batch6()}
+    assert {k: v for k, v in missed.items() if v} == {"kombucha-SCOBY-warmer": ["turn on at 6 am"],
+                                                      "bento-warmer-cabinet": ["switch on at 11 am daily"]}
+    spec = fc.spec_from_facts([{"kind": "setpoint", "quote": "keep at 40C", "value": 40, "unit": "C", "role": "target"},
+                               {"kind": "schedule", "quote": "start at 7:30 am"}], {},
+                              request="keep at 40C, start at 7:30 am, we open at the market, 3 pm is too late")
+    assert [n["quote"] for n in spec["not_checked"]] == ["start at 7:30 am"]      # reported once, and "3 pm" alone is no ask
+
+
+def test_the_room_comes_only_from_a_quote_checked_fact_never_from_the_enclosure_default():
+    """Found by the first hands-off runs: with no room in the request the patterns give 35 C for the enclosure check,
+    and the plant was run in it as if the client had said so. A request to hold 29 C then could not pass."""
+    for batch in (BATCH5, BATCH6):
+        readings = json.loads((batch / "reader_sonnet.json").read_text(encoding="utf-8"))
+        for r in json.loads((batch / "requests.json").read_text(encoding="utf-8")):
+            facts = request_reader.verify(r["request"], readings[r["id"]]["reading"]["facts"])[0]
+            room = fc.spec_from_facts(facts, ptj.scope_prompt(r["request"])["constraints"])["ambient_c"]
+            if r["key"]["room_c"] is None:
+                assert room["value"] == 25.0 and room["source"].startswith("HS default"), r["id"]
+            else:
+                assert (room["value"], room["source"]) == (r["key"]["room_c"], "request"), r["id"]
+
+
+def test_a_hold_at_or_below_the_stated_room_stops_before_any_design_and_names_both_quotes(tmp_path, no_tool_self_check):
+    request = {r["id"]: r for r in json.loads((BATCH5 / "requests.json").read_text(encoding="utf-8"))}["battery-pack-warming-sleeve"]["request"]
+    reading = json.loads((BATCH5 / "reader_sonnet.json").read_text(encoding="utf-8"))["battery-pack-warming-sleeve"]["reading"]
+    asked = []
+    res = ptj.run_orchestrated_job(request, tmp_path / "job", name="sleeve", reader=lambda text: reading,
+                                   designer=lambda ws, prompt: asked.append(1) or {"ok": False})
+    assert res["ok"] is False and res["stage"] == "request_cannot_be_met" and asked == []
+    assert '"Hold at 25C"' in res["cannot"][0] and '"Room is 26C."' in res["cannot"][0]
+    floor = fc.spec_from_facts([{"kind": "setpoint", "quote": "not under 27 C", "value": 27, "unit": "C", "role": "min"},
+                                {"kind": "ambient", "quote": "room is 29 C", "value": 29, "unit": "C"}], {})
+    assert floor["cannot"] == []
+
+
+def test_the_recorded_hands_off_runs_are_eight_first_time_one_after_a_fix_and_one_question():
+    rec = json.loads((RECORD / "hands-off-heaters-20261221/results.json").read_text(encoding="utf-8"))
+    jobs, first = rec["jobs"], rec["first_attempt"]
+    assert len(jobs) == 10 and sum(j["ok"] for j in jobs.values()) == 9
+    assert [k for k, v in first.items() if not v["ok"]] == ["dough-proofer-tray", "battery-pack-warming-sleeve"]
+    assert jobs["battery-pack-warming-sleeve"]["stage"] == "request_cannot_be_met"
+    assert all(j["function_runs"] in (16, 19) for j in jobs.values() if j["ok"])
+    retested = [j["retested_after_room_fix"] for j in jobs.values() if "retested_after_room_fix" in j]
+    assert len(retested) == 8 and all(r["ok"] for r in retested)

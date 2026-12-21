@@ -1,0 +1,204 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "actuator",
+        "quote": "counter warmer tray for sourdough levain jars",
+        "what": "Heat a counter tray that warms sourdough levain jars",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "power_source",
+        "quote": "220V mains",
+        "what": "Powered from mains",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "220V mains",
+        "what": "Mains supply voltage",
+        "value": 220.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "10A breaker",
+        "what": "Supply breaker limit",
+        "value": 10.0,
+        "unit": "A"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "Hold at 29C.",
+        "what": "Holding temperature",
+        "value": 29.0,
+        "unit": "C",
+        "role": "target"
+      },
+      {
+        "kind": "actuator",
+        "quote": "Include a stirrer paddle inside the water jacket",
+        "what": "Move a stirrer paddle inside the water jacket",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "a display",
+        "what": "Drive a display",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "setpoint",
+        "quote": "Warm up for 25 minutes then cut to idle.",
+        "what": "Warm-up duration before cutting to idle",
+        "value": 25.0,
+        "unit": "minutes",
+        "role": "target"
+      },
+      {
+        "kind": "sensor",
+        "quote": "Low water in the jacket",
+        "what": "Detect low water in the jacket",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "ring the alarm bell",
+        "what": "Sound an alarm bell",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "fault",
+        "quote": "Low water in the jacket should ring the alarm bell.",
+        "what": "If jacket water is low, ring the alarm bell",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "dropped": [],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "220V mains"
+      },
+      "supply_v": {
+        "value": 220.0,
+        "quote": "220V mains"
+      },
+      "wall_limit_a": {
+        "value": 10.0,
+        "quote": "10A breaker"
+      },
+      "wall_limit_w": {
+        "value": 2200.0,
+        "quote": "10A breaker"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 220.0,
+        "model": 220.0,
+        "quote": "220V mains"
+      },
+      {
+        "field": "max_load_w",
+        "status": "agree",
+        "pattern": 2200.0,
+        "model": 2200.0,
+        "quote": "10A breaker"
+      }
+    ],
+    "settled": [
+      "mains_v",
+      "max_load_w"
+    ],
+    "open": [],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "Hold at 29C.",
+          "what": "Holding temperature",
+          "value": 29.0,
+          "unit": "C",
+          "role": "target"
+        },
+        {
+          "kind": "setpoint",
+          "quote": "Warm up for 25 minutes then cut to idle.",
+          "what": "Warm-up duration before cutting to idle",
+          "value": 25.0,
+          "unit": "minutes",
+          "role": "target"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "counter warmer tray for sourdough levain jars",
+          "what": "Heat a counter tray that warms sourdough levain jars",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "Include a stirrer paddle inside the water jacket",
+          "what": "Move a stirrer paddle inside the water jacket",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "a display",
+          "what": "Drive a display",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "ring the alarm bell",
+          "what": "Sound an alarm bell",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [
+        {
+          "kind": "sensor",
+          "quote": "Low water in the jacket",
+          "what": "Detect low water in the jacket",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "fault": [
+        {
+          "kind": "fault",
+          "quote": "Low water in the jacket should ring the alarm bell.",
+          "what": "If jacket water is low, ring the alarm bell",
+          "value": null,
+          "unit": null
+        }
+      ]
+    },
+    "dropped": [],
+    "unreadable": []
+  }
+}

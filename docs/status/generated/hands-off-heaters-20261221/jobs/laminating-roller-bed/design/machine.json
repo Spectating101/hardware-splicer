@@ -1,0 +1,219 @@
+{
+  "project": "laminating-roller-bed",
+  "description": "230V AC warm platen for ID pouch test runs: holds 110 C for 40 minutes then auto-offs, with 12V salvaged server cooling fan and 16x2 I2C LCD.",
+  "power_budget": {
+    "mains_v": 230.0,
+    "sustained_load_w": 135.0,
+    "peak_load_w": 465.0,
+    "basis": "Peak: 400 W 230 V silicone platen heater + 65 W max (12 V 5 A) PSU/fan/controller rail = 465 W (< 3450 W 15 A breaker limit). Sustained hold at 110 C in 31 C ambient: ~95 W average heater + 20 W fan/logic = ~115-135 W."
+  },
+  "thermal": {
+    "ambient_c": 31.0,
+    "sustained_power_w": 2.5,
+    "effective_r_th_ja_k_per_w": 12.0,
+    "notes": "Low-voltage electronics & SSR thermal envelope inside fan-cooled vented enclosure: 1.5 W SSR (1.8 A rms * 0.85 V drop on heatsink) + 1.0 W Arduino/buck/LCD = 2.5 W sustained; forced air from 12 V server fan keeps effective R_th_ja <= 12 K/W -> 31 + 2.5*12 = 61 C < 85 C."
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/platen_ctrl/platen_ctrl.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "fan_pwm": 9,
+      "fan_tach": 2,
+      "btn_reset": 4,
+      "led_fault": 13,
+      "i2c_sda": "A4",
+      "i2c_scl": "A5"
+    }
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 850.0,
+      "loss_w_per_k": 1.2,
+      "basis": "200 x 150 x 10 mm 6061-T6 aluminum platen (0.81 kg * 896 J/kg/K = 726 J/K) plus bonded silicone heater, clamp bar, and thermal mass (~124 J/K) = 850 J/K. Top surface 0.03 m^2 convection+radiation (~0.55 W/K) plus insulated bottom/edges and standoffs (~0.65 W/K) = 1.2 W/K."
+    },
+    "heater": {
+      "watts": 400.0,
+      "switch": "ssr",
+      "part_number": "G3NA-210B-UTU-DC5-24"
+    },
+    "temp_probe": {
+      "lag_s": 2.0,
+      "points": [
+        [-10.0, 4.916],
+        [0.0, 4.856],
+        [25.0, 4.545],
+        [31.0, 4.425],
+        [50.0, 3.910],
+        [70.0, 3.188],
+        [90.0, 2.414],
+        [100.0, 2.054],
+        [105.0, 1.887],
+        [110.0, 1.730],
+        [115.0, 1.583],
+        [120.0, 1.447],
+        [140.0, 1.001],
+        [160.0, 0.693],
+        [200.0, 0.346]
+      ]
+    }
+  },
+  "bom": [
+    {
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "description": "Arduino Uno Rev3 ATmega328P microcontroller board",
+      "qty": 1,
+      "unit_usd": 27.60,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "maker": "Omron",
+      "part_number": "G3NA-210B-UTU-DC5-24",
+      "description": "Solid State Relay 10A 24-240VAC zero-cross, 5-24VDC input + heatsink",
+      "qty": 1,
+      "unit_usd": 18.50,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/omron-automation-and-safety/G3NA-210B-UTU-DC5-24/369322"
+    },
+    {
+      "maker": "Keenovo",
+      "part_number": "KNH-200x150-230V-400W",
+      "description": "Silicone rubber heating pad 200x150mm 230V AC 400W with 3M PSA",
+      "qty": 1,
+      "unit_usd": 24.00,
+      "origin": "new",
+      "source": "https://www.keenovo.com/products/200x150mm-230v-400w-silicone-heater"
+    },
+    {
+      "maker": "Misumi",
+      "part_number": "A6061P-200-150-10",
+      "description": "6061-T6 aluminum platen plate 200x150x10 mm",
+      "qty": 1,
+      "unit_usd": 22.00,
+      "origin": "new",
+      "source": "https://us.misumi-ec.com/vona2/detail/110302556350/"
+    },
+    {
+      "maker": "Delta / SanAce (Salvaged)",
+      "part_number": "PFC1212DE-SALVAGED",
+      "description": "Pulled 12V 4-pin PWM 120mm server cooling fan",
+      "qty": 1,
+      "unit_price_ntd": 150,
+      "origin": "salvaged",
+      "donor": "server-rack-fans",
+      "provides": "cooling_blower",
+      "requires": {
+        "v_nom": 12,
+        "i_draw_a": 4.0,
+        "airflow_cfm": 60
+      },
+      "source": "donor:server-rack-fans"
+    },
+    {
+      "maker": "Qualtek",
+      "part_number": "08149",
+      "description": "120mm wire fan finger guard (intake and exhaust sides)",
+      "qty": 2,
+      "unit_usd": 1.80,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/qualtek/08149/125003"
+    },
+    {
+      "maker": "DFRobot",
+      "part_number": "DFR0063",
+      "description": "16x2 I2C LCD display module (PCF8574 5V)",
+      "qty": 1,
+      "unit_usd": 7.90,
+      "origin": "new",
+      "why_not_salvaged": "A cracked Android phone contains a Li-ion battery unsafe near a 110 C platen in a 31 C print shop, requires USB/Wi-Fi app development and mounting a damaged glass screen; an I2C 16x2 LCD is safer, rugged, and wires directly in 2 pins.",
+      "source": "https://www.dfrobot.com/product-135.html"
+    },
+    {
+      "maker": "Mean Well",
+      "part_number": "LRS-75-12",
+      "description": "Enclosed 12V 6A 72W AC-DC power supply (85-264VAC input)",
+      "qty": 1,
+      "unit_usd": 14.50,
+      "origin": "new",
+      "why_not_salvaged": "A 50-62 A retired enterprise server PSU is oversized, bulky, lacks screw-terminal finger protection, and poses high short-circuit arc hazard for a 4 A fan/logic rail; an enclosed LRS-75-12 is safer and properly rated.",
+      "source": "https://www.meanwell.com/webapp/product/search.aspx?prod=LRS-75-12"
+    },
+    {
+      "maker": "Semitec",
+      "part_number": "104NT-4-R025H42G",
+      "description": "100k B3950 high-temp glass-encapsulated NTC thermistor + ring lug",
+      "qty": 1,
+      "unit_usd": 3.50,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/semitec-usa-corporation/104NT-4-R025H42G/10185950"
+    },
+    {
+      "maker": "Yageo",
+      "part_number": "MFR-25FRF52-10K",
+      "description": "10k ohm 1% 0.25W metal film pull-up resistor for NTC divider",
+      "qty": 1,
+      "unit_usd": 0.15,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/yageo/MFR-25FRF52-10K/12751"
+    },
+    {
+      "maker": "Senbao",
+      "part_number": "KSD301-130C-MR",
+      "description": "130C manual-reset NC bimetallic thermal cutoff switch 250V 15A",
+      "qty": 1,
+      "unit_usd": 2.50,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/nte-electronics/NTE9354/11644869"
+    },
+    {
+      "maker": "Schurter",
+      "part_number": "DD11.0111.1111",
+      "description": "IEC C14 power entry module with DPST switch and 5x20mm fuse drawer",
+      "qty": 1,
+      "unit_usd": 6.80,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/schurter-inc/DD11-0111-1111/2647004"
+    },
+    {
+      "maker": "Littelfuse",
+      "part_number": "0218005.MXP",
+      "description": "5A 250VAC 5x20mm time-lag glass cartridge fuse (1 installed + 1 spare)",
+      "qty": 2,
+      "unit_usd": 0.21,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C142728.html"
+    },
+    {
+      "maker": "Pololu",
+      "part_number": "2850",
+      "description": "D24V10F5 5V 1A step-down voltage regulator (12V to 5V logic rail)",
+      "qty": 1,
+      "unit_usd": 5.95,
+      "origin": "new",
+      "source": "https://www.pololu.com/product/2850"
+    },
+    {
+      "maker": "Hammond",
+      "part_number": "1456PH1WHBU",
+      "description": "Sloped aluminum/steel instrument enclosure + hardware",
+      "qty": 1,
+      "unit_usd": 38.00,
+      "origin": "new",
+      "why_not_salvaged": "A dead office UPS enclosure (ups-dead-battery) is narrow for a 200x150 mm heated platen, lacks a sloped front display bezel for the 16x2 LCD and reset button, and has pre-punched rear mains outlet cutouts that leave live openings unless fabricated over; a dedicated aluminum/steel instrument enclosure provides clean panel cutouts and safe chassis earthing.",
+      "source": "https://www.digikey.com/en/products/detail/hammond-manufacturing/1456PH1WHBU/460190"
+    },
+    {
+      "maker": "NKK",
+      "part_number": "MB2011SS1W01-RO",
+      "description": "Momentary Start/Reset pushbutton switch",
+      "qty": 1,
+      "unit_usd": 3.20,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/nkk-switches/MB2011SS1W01-RO/1007563"
+    }
+  ]
+}

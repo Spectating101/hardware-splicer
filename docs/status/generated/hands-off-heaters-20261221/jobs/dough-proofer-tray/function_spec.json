@@ -1,0 +1,51 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 29.0,
+    "quote": "Hold at 29C."
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 25.0,
+    "source": "HS default; the request gives no room temperature"
+  },
+  "cannot": [],
+  "wall_max_w": 2200.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "setpoint",
+      "quote": "Warm up for 25 minutes then cut to idle.",
+      "why": "HS has a plant for a temperature in C only"
+    },
+    {
+      "kind": "fault",
+      "quote": "Low water in the jacket should ring the alarm bell.",
+      "why": "HS has no scenario for this cause"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "counter warmer tray for sourdough levain jars"
+    },
+    {
+      "kind": "actuator",
+      "quote": "Include a stirrer paddle inside the water jacket"
+    },
+    {
+      "kind": "actuator",
+      "quote": "a display"
+    },
+    {
+      "kind": "sensor",
+      "quote": "Low water in the jacket"
+    },
+    {
+      "kind": "actuator",
+      "quote": "ring the alarm bell"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 110.0,
+    "quote": "Hold at 110C"
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 31.0,
+    "source": "request"
+  },
+  "wall_max_w": 3450.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "setpoint",
+      "quote": "Hold for 40 minutes then off",
+      "why": "HS has a plant for a temperature in C only"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "warm platen for ID pouch test runs"
+    },
+    {
+      "kind": "actuator",
+      "quote": "Needs a cooling fan"
+    },
+    {
+      "kind": "actuator",
+      "quote": "Needs a cooling fan and a display."
+    }
+  ]
+}

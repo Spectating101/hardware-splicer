@@ -66,7 +66,15 @@ by Sonnet, scored against Neon's keys by `batch5/score.py`:
 - The reader missed one of three timed steps ("on at 6 am every day"), so it is in neither list. That is a reader
   miss, not fixed here.
 - One client gave a tolerance ("within 1 degree"). HS still uses its own 2 C. Not handled.
-- None of the ten has been designed or run; this measures the request-to-spec step only.
+- This table measures the request-to-spec step only.
+
+**Twenty more unseen requests** (`batch6/`, 21 Dec), same author and reader, read once with nothing fitted to them:
+60 of 60 temperature asks and 17 of 17 faults match the author's key. `batch6/score_first_read.json` shows 16 of 17
+because the key writes one fault as "don't let it" where the request says "do not let it"; the fault is run correctly.
+- Limit: these came out shorter and tidier than asked (42 words on average against the 60 to 130 in the brief), so
+  they are an easier read than batch 5.
+- Across batches 5 and 6 the reader reported 7 of 10 clock-time starts ("on at 6 am"). HS now also looks for those
+  words in the request itself and lists them as not checked; that pattern was written after seeing the three misses.
 
 ## What Gemini Neon changed
 

@@ -1,0 +1,52 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 25.0,
+    "quote": "Hold at 25C"
+  },
+  "limit": {
+    "value": 40.0,
+    "quote": "never exceed 40C"
+  },
+  "floor": null,
+  "ambient_c": {
+    "value": 26.0,
+    "source": "request"
+  },
+  "wall_max_w": null,
+  "faults": [
+    {
+      "quote": "If the probe fails, cut power",
+      "trigger": "probe",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [
+    {
+      "kind": "fault",
+      "quote": "if it runs away past limit, only log the spike",
+      "why": "HS cannot tell what the machine must then do"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "battery pack warmer for cold-storage drones"
+    },
+    {
+      "kind": "actuator",
+      "quote": "Add a small fan"
+    },
+    {
+      "kind": "actuator",
+      "quote": "a LED readout"
+    },
+    {
+      "kind": "sensor",
+      "quote": "If the probe fails"
+    }
+  ]
+}

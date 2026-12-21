@@ -1,0 +1,41 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 92.0,
+    "quote": "Keep it at 92C"
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 35.0,
+    "source": "request"
+  },
+  "wall_max_w": 1650.0,
+  "faults": [],
+  "not_checked": [
+    {
+      "kind": "fault",
+      "quote": "If tipped over, shut everything down and write a fault log entry.",
+      "why": "HS has no scenario for this cause"
+    }
+  ],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "small heated puck bed for botanical extraction"
+    },
+    {
+      "kind": "actuator",
+      "quote": "Put a status display and a timer on it."
+    },
+    {
+      "kind": "actuator",
+      "quote": "Put a status display and a timer on it."
+    },
+    {
+      "kind": "sensor",
+      "quote": "If tipped over"
+    }
+  ]
+}

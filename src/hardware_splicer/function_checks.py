@@ -68,8 +68,15 @@ def hold_tolerance_c(target_c: float) -> float:
     return max(2.0, 0.03 * abs(target_c))
 
 
-def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | None = None) -> dict[str, Any]:
-    """The function spec for a request's facts. ``class`` is None when HS has no plant for what the request asks."""
+# A start "at 6 am": a model reader left out 3 of 10 of these on unseen requests, so the words are also looked for.
+_CLOCK = re.compile(r"\b(?:(?:turn|switch|power|come|start)\w*\s+)?(?:on\s+|up\s+|off\s+)?(?:at|by|from|until|till)\s+"
+                    r"\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)(?:\s+(?:daily|every\s+\w+|each\s+\w+))?", re.I)
+
+
+def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | None = None,
+                    request: str = "") -> dict[str, Any]:
+    """The function spec for a request's facts. ``class`` is None when HS has no plant for what the request asks.
+    With ``request``, a time of day in its words that no fact reports is listed as not checked too."""
     constraints = constraints or {}
     target = limit = floor = None
     faults, not_checked, declared_only = [], [], []
@@ -102,15 +109,31 @@ def spec_from_facts(facts: list[dict[str, Any]], constraints: dict[str, Any] | N
             not_checked.append({"kind": kind, "quote": quote, "why": "times of day are not simulated for this plant yet"})
         elif kind in ("actuator", "sensor"):
             declared_only.append({"kind": kind, "quote": quote})
+    quoted = " ".join(str(f.get("quote") or "").lower() for f in facts or [] if f.get("kind") == "schedule")
+    for m in _CLOCK.finditer(request or ""):
+        words = " ".join(m.group(0).split())
+        if re.search(r"\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)", words, re.I).group(0).lower() not in quoted:
+            not_checked.append({"kind": "schedule", "quote": words,
+                                "why": "a time of day in the request that the reader did not report; not simulated"})
     if target is None and limit is None and floor is None:
         return {"schema": SCHEMA, "class": None, "not_checked": not_checked + [
             {"kind": "fault", "quote": f["quote"], "why": "no temperature to run it against"} for f in faults],
             "declared_only": declared_only}
-    ambient = constraints.get("ambient_c") or {}
+    # The room is taken only from a quote-checked fact. The patterns' figure is not used: with no room in the request
+    # they fall back to 35 C for the enclosure check, and on unseen requests they took a setpoint for the room.
+    room = next((f for f in facts or [] if f.get("kind") == "ambient" and isinstance(f.get("value"), (int, float))
+                 and _CELSIUS.match(str(f.get("unit") or "C"))), None)
+    ambient = ({"value": float(room["value"]), "source": "request", "quote": str(room.get("quote") or "")} if room
+               else {"value": 25.0, "source": "HS default; the request gives no room temperature"})
     wall = constraints.get("max_load_w") or {}
+    cannot = []
+    for ask, word in ((target, "hold"),):  # staying above a floor the room is already over needs no heat, so is no clash
+        if room and ask and ask["value"] <= ambient["value"]:
+            cannot.append(f"the request asks to {word} {ask['value']:g} C (\"{ask['quote']}\") in a room it gives as "
+                          f"{ambient['value']:g} C (\"{ambient['quote']}\"); a heater cannot do that. Ask the client "
+                          "which figure is meant, or whether the machine must also cool")
     return {"schema": SCHEMA, "class": "heated_mass", "target": target, "limit": limit, "floor": floor,
-            "ambient_c": {"value": float(ambient["value"]), "source": "request"} if ambient.get("value") is not None
-            else {"value": 25.0, "source": "HS default; the request gives no room temperature"},
+            "ambient_c": ambient, "cannot": cannot,
             "wall_max_w": float(wall["value"]) if wall.get("value") is not None else None,
             "faults": faults, "not_checked": not_checked, "declared_only": declared_only}
 
@@ -396,7 +419,12 @@ def judge(spec: dict[str, Any], hw: dict[str, Any], sc: dict[str, Any], plant: H
     peak_after = max(r[1] for r in after)
     measured["peak_after_fault_c"] = round(peak_after, 1)
     if not sc.get("must_cut", True):
-        measured["note"] = "the request asks for no cut-off here, so the peak and the heat are reported and not judged"
+        # Not judged, because the client asked for an alarm only. But the run is short: say where full heat ends up,
+        # so a person reading the report sees what "alarm only" means on this machine.
+        settles = hw["ambient"] + hw["watts"] / (hw["ua"] * sc.get("loss", 1.0))
+        measured["full_heat_settles_near_c"] = round(settles)
+        measured["note"] = ("the request asks for no cut-off here, so the peak and the heat are reported and not judged; "
+                            f"with the heater stuck on, this mass settles near {settles:.0f} C")
     elif peak_after > ceiling:
         fails.append(f"reached {peak_after:.1f} C after the fault, above {ceiling:g} C"
                      + (f" (\"{spec['limit']['quote']}\")" if spec.get("limit") else " (HS's figure: three tolerances above the hold)"))

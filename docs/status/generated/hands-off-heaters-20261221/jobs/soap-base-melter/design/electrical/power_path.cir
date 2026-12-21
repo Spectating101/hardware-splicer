@@ -1,0 +1,41 @@
+* Soap-Base Melter 5V Logic & Actuator Rail (HLK-5M05 -> 5V Bus, 5W max load)
+* Models HLK-5M05 regulated 5.0V output with 65kHz switching ripple, bulk/ceramic decoupling,
+* steady logic load (Arduino Uno + OLED + thermistor divider), and AO3400A low-side switching
+* of the inductive relay coils and N20 stirrer motor with SS14 flyback clamping.
+
+.param V_NOM=5.0
+.param R_OUT=0.045
+.param C_BULK=470u
+.param R_ESR=0.08
+.param C_BYP=100n
+
+* Regulated 5V core with 65kHz 40mVpp switching ripple from HLK-5M05
+Vreg reg_int 0 DC {V_NOM} SIN({V_NOM} 0.02 65k)
+Rout reg_int v5 {R_OUT}
+
+* Output filter network (470uF electrolytic with ESR + 100nF ceramic bypass)
+Cbulk v5 bulk_esr {C_BULK}
+Resr bulk_esr 0 {R_ESR}
+Cbyp v5 0 {C_BYP}
+
+* Steady base load: Arduino Uno + OLED + thermistor divider (~150 mA)
+Rlogic v5 0 33.3
+
+* Switched actuator branch: 2x SRA-05VDC-CL relay coils + N20 stirrer (~850 mA total switched)
+Lcoil v5 act_sw 2m
+Ract act_sw act_d 5.8
+Dfly act_sw v5 SS14
+Mdrv act_d gate 0 0 AO3400A
+Vgate gate 0 PULSE(0 5 6m 20u 20u 8m 16m)
+
+.model AO3400A NMOS (LEVEL=1 VTO=1.0 KP=40 RD=0.02 RS=0.01)
+.model SS14 D (IS=1e-6 RS=0.05 N=1.2 BV=40)
+
+.ic v(v5)=5.0
+.tran 10u 24m
+
+.measure tran vout_min MIN v(v5) FROM=4m TO=24m
+.measure tran vout_max MAX v(v5) FROM=4m TO=24m
+.measure tran vout_avg AVG v(v5) FROM=4m TO=24m
+
+.end

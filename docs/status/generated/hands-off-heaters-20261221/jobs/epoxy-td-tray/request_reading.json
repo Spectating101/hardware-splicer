@@ -1,0 +1,234 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "power_source",
+        "quote": "110V mains",
+        "what": "Powered from mains",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "110V mains",
+        "what": "Mains supply voltage",
+        "value": 110.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "behind a 20A breaker",
+        "what": "Supply is protected by a 20A breaker",
+        "value": 20.0,
+        "unit": "A"
+      },
+      {
+        "kind": "actuator",
+        "quote": "heat tray for degassing epoxy before casting",
+        "what": "Heat a tray of epoxy for degassing before casting",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "setpoint",
+        "quote": "Keep the mixture between 55 and 60 C",
+        "what": "Lower bound of mixture temperature",
+        "value": 55.0,
+        "unit": "C",
+        "role": "range_low"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "Keep the mixture between 55 and 60 C",
+        "what": "Upper bound of mixture temperature",
+        "value": 60.0,
+        "unit": "C",
+        "role": "range_high"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "within 1 degree if you can manage",
+        "what": "Desired temperature tolerance, if achievable",
+        "value": 1.0,
+        "unit": "degree",
+        "role": "max"
+      },
+      {
+        "kind": "sensor",
+        "quote": "Keep the mixture between 55 and 60 C",
+        "what": "Measure the mixture temperature",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "fault",
+        "quote": "Don't let it cook itself when the probe dies.",
+        "what": "If the probe fails, prevent overheating",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "Include a front panel display",
+        "what": "Front panel display",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "a count-down timer",
+        "what": "Count-down timer, no duration given",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "budget",
+        "quote": "Quote around USD 120 per unit for three pieces.",
+        "what": "About USD 120 per unit, for three units",
+        "value": 120.0,
+        "unit": "USD"
+      }
+    ],
+    "dropped": [],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "110V mains"
+      },
+      "supply_v": {
+        "value": 110.0,
+        "quote": "110V mains"
+      },
+      "wall_limit_a": {
+        "value": 20.0,
+        "quote": "behind a 20A breaker"
+      },
+      "budget_usd": {
+        "value": 120.0,
+        "quote": "Quote around USD 120 per unit for three pieces."
+      },
+      "wall_limit_w": {
+        "value": 2200.0,
+        "quote": "behind a 20A breaker"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "budget_usd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 120.0,
+        "quote": "Quote around USD 120 per unit for three pieces.",
+        "adopted": true
+      },
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 110.0,
+        "model": 110.0,
+        "quote": "110V mains"
+      },
+      {
+        "field": "max_load_w",
+        "status": "agree",
+        "pattern": 2200.0,
+        "model": 2200.0,
+        "quote": "behind a 20A breaker"
+      }
+    ],
+    "settled": [
+      "mains_v",
+      "max_load_w"
+    ],
+    "open": [
+      {
+        "field": "budget_usd",
+        "status": "model_only",
+        "pattern": null,
+        "model": 120.0,
+        "quote": "Quote around USD 120 per unit for three pieces.",
+        "adopted": true
+      }
+    ],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "Keep the mixture between 55 and 60 C",
+          "what": "Lower bound of mixture temperature",
+          "value": 55.0,
+          "unit": "C",
+          "role": "range_low"
+        },
+        {
+          "kind": "setpoint",
+          "quote": "Keep the mixture between 55 and 60 C",
+          "what": "Upper bound of mixture temperature",
+          "value": 60.0,
+          "unit": "C",
+          "role": "range_high"
+        },
+        {
+          "kind": "setpoint",
+          "quote": "within 1 degree if you can manage",
+          "what": "Desired temperature tolerance, if achievable",
+          "value": 1.0,
+          "unit": "degree",
+          "role": "max"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "heat tray for degassing epoxy before casting",
+          "what": "Heat a tray of epoxy for degassing before casting",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "Include a front panel display",
+          "what": "Front panel display",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "a count-down timer",
+          "what": "Count-down timer, no duration given",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [
+        {
+          "kind": "sensor",
+          "quote": "Keep the mixture between 55 and 60 C",
+          "what": "Measure the mixture temperature",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "fault": [
+        {
+          "kind": "fault",
+          "quote": "Don't let it cook itself when the probe dies.",
+          "what": "If the probe fails, prevent overheating",
+          "value": null,
+          "unit": null
+        }
+      ]
+    },
+    "dropped": [],
+    "unreadable": []
+  }
+}

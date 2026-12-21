@@ -1,0 +1,54 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": {
+    "value": 98.0,
+    "quote": "Hold at 98C steady"
+  },
+  "limit": null,
+  "floor": null,
+  "ambient_c": {
+    "value": 27.0,
+    "source": "request"
+  },
+  "wall_max_w": 2200.0,
+  "faults": [
+    {
+      "quote": "If it gets too hot, sound the buzzer alarm only, do not drop the whole unit",
+      "trigger": "overtemp",
+      "reactions": [
+        "alarm"
+      ]
+    },
+    {
+      "quote": "If the sensor wire comes loose or fails, stop immediately",
+      "trigger": "probe",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "compact heating mantle for small lemongrass hydrosol runs"
+    },
+    {
+      "kind": "sensor",
+      "quote": "If it gets too hot"
+    },
+    {
+      "kind": "actuator",
+      "quote": "sound the buzzer alarm"
+    },
+    {
+      "kind": "actuator",
+      "quote": "Needs a magnetic stirrer"
+    },
+    {
+      "kind": "actuator",
+      "quote": "a simple dial display"
+    }
+  ]
+}

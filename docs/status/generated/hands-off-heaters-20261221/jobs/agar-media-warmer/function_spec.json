@@ -1,0 +1,35 @@
+{
+  "schema": "hardware_splicer.function_spec.v1",
+  "class": "heated_mass",
+  "target": null,
+  "limit": {
+    "value": 52.0,
+    "quote": "Don't let it go above 52C"
+  },
+  "floor": null,
+  "ambient_c": {
+    "value": 34.0,
+    "source": "request"
+  },
+  "wall_max_w": 2300.0,
+  "faults": [
+    {
+      "quote": "Should kill the heater when it runs away.",
+      "trigger": "overtemp",
+      "reactions": [
+        "heat_off"
+      ]
+    }
+  ],
+  "not_checked": [],
+  "declared_only": [
+    {
+      "kind": "actuator",
+      "quote": "we want a benchtop warmer to keep prepoured agar plates from gelling before pouring"
+    },
+    {
+      "kind": "actuator",
+      "quote": "a tiny fan"
+    }
+  ]
+}

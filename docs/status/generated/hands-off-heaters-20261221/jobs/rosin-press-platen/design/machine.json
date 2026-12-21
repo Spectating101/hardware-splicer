@@ -1,0 +1,346 @@
+{
+  "name": "rosin-press-platen",
+  "bom": [
+    {
+      "maker": "Salvaged",
+      "part_number": "phone-android-cracked",
+      "description": "Cracked-screen Android phone (Android >= 7.0) mounted in front bezel as status display, timer UI, and EEPROM fault-log viewer over Bluetooth SPP",
+      "qty": 1,
+      "origin": "salvaged",
+      "donor": "phone-android-cracked",
+      "provides": "display",
+      "requires": {"diag_in": 4.5},
+      "unit_price_ntd": 340,
+      "mass_g": 165,
+      "source": "donor:phone-android-cracked"
+    },
+    {
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "description": "Arduino Uno Rev3 microcontroller board (ATmega328P, 5V logic, 10-bit 0-5V ADC, 1KB EEPROM)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 27.60,
+      "mass_g": 25,
+      "source": "https://store-usa.arduino.cc/products/arduino-uno-rev3",
+      "why_not_salvaged": "Catalogued industrial-surplus-plc-vfd donors (NT$1,500-4,500) cost more than a new Uno Rev3, use 24V industrial I/O incompatible with a 5V NTC divider and HC-05 UART without extra converters, and may be password-locked."
+    },
+    {
+      "maker": "Watlow / Omega",
+      "part_number": "CH-110V-300W-10X60",
+      "description": "110V AC 300W stainless cartridge heater, 10mm dia x 60mm length, PTFE leads",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 12.50,
+      "mass_g": 35,
+      "source": "https://www.omega.com/en-us/industrial-heaters/cartridge-heaters/p/CIR-Series",
+      "why_not_salvaged": "Catalogued heater donors (hair-dryer-used, hot-water-dispenser-kettle, rice-cooker-used) use open Nichrome coils, tubular water elements, or curved pot plates that cannot insert into a 10mm reamed bore inside a compact 100x100mm flat aluminum puck platen for safe insulated 92C extraction."
+    },
+    {
+      "maker": "Omron",
+      "part_number": "G3NA-210B-UTU-DC5-24",
+      "description": "Panel-mount zero-cross AC Solid State Relay, 10A 24-240VAC, 5-24VDC input",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 18.90,
+      "mass_g": 70,
+      "source": "https://www.digikey.com/en/products/detail/omron-automation-and-safety/G3NA-210B-UTU-DC5-24/369054"
+    },
+    {
+      "maker": "Nanjing Shiheng",
+      "part_number": "MF52A103F3950",
+      "description": "10k ohm 1% B=3950 NTC thermistor (LCSC C13879), epoxy/glass tip bonded in platen sensor pocket",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.05,
+      "mass_g": 2,
+      "source": "https://www.lcsc.com/product-detail/C13879.html"
+    },
+    {
+      "maker": "Hi-Link",
+      "part_number": "HLK-10M05",
+      "description": "Isolated 85-264VAC to 5VDC 2.2A 10W AC-DC power module (LCSC C403745)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 3.58,
+      "mass_g": 45,
+      "source": "https://www.lcsc.com/product-detail/C403745.html",
+      "why_not_salvaged": "Main 110VAC-to-5VDC isolated PCB supply for controller, SSR, and phone power; salvaged phone charger_5v is an internal battery-charging IC rather than a standalone 3kV-isolated mains-to-5V converter, and server/router donors output 12V or lack 2.2A 5V regulation."
+    },
+    {
+      "maker": "SDF",
+      "part_number": "SDF-DF152S",
+      "description": "152C 10A 250VAC axial thermal cutoff fuse (TCO) clamped to platen in series with AC heater Hot leg (LCSC C17479167)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 1.77,
+      "mass_g": 3,
+      "source": "https://www.lcsc.com/product-detail/C17479167.html",
+      "why_not_salvaged": "Catalogued thermal_cutoff donors (hair-dryer-used, hot-water-dispenser-kettle, rice-cooker-used) carry unmarked or aged cutoffs spanning 95-220C; a safety backup TCO must be a fresh factory-calibrated 152C / 10A unit above the 140C firmware trip."
+    },
+    {
+      "maker": "Adafruit",
+      "part_number": "ADA-173-SW520D",
+      "description": "SW-520D gold-plated rolling-ball omnidirectional tilt switch (closed when upright, opens >=45 deg tip in any axis, wired with MMBT3904 fail-safe inverter to D4)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 1.95,
+      "mass_g": 3,
+      "source": "https://www.adafruit.com/product/173"
+    },
+    {
+      "maker": "DSD TECH",
+      "part_number": "HC-05-BT",
+      "description": "HC-05 Bluetooth 2.0 SPP serial transceiver module wired to D10/D11 (9600 baud) for salvaged Android status display link",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 6.99,
+      "mass_g": 5,
+      "source": "https://www.amazon.com/dp/B071YJG8DR"
+    },
+    {
+      "maker": "Omron",
+      "part_number": "B3F-4055",
+      "description": "12x12mm SPST-NO through-hole tactile panel switch (Timer Start/Stop on D5, Fault Reset on D6, LCSC C84931)",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.14,
+      "mass_g": 4,
+      "source": "https://www.lcsc.com/product-detail/C84931.html"
+    },
+    {
+      "maker": "Huaqing",
+      "part_number": "HMB1206-05",
+      "description": "5V 30mA 85dB active electromagnetic buzzer for timer-done and fault alarm on D9 (LCSC C96095)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.29,
+      "mass_g": 3,
+      "source": "https://www.lcsc.com/product-detail/C96095.html",
+      "why_not_salvaged": "Catalogued audio donor (phone-android-cracked) uses an internal earpiece/micro-speaker sealed inside the phone display unit rather than a standalone 5V DC active piezo/electromagnetic alarm buzzer controllable directly by Arduino D9."
+    },
+    {
+      "maker": "Xinglight",
+      "part_number": "XL-2012SURUGC",
+      "description": "Bicolor Red/Green 0805 LED for Status (D7 Green) and Fault (D8 Red) indicators (LCSC C965845)",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.04,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/C965845.html"
+    },
+    {
+      "maker": "Changjiang Electronics",
+      "part_number": "MMBT3904",
+      "description": "NPN SOT-23 transistor (40V 200mA) used as SW-520D fail-safe inverter on D4 and buzzer low-side driver on D9 (LCSC C7420353)",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.02,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/C7420353.html"
+    },
+    {
+      "maker": "ST / Changjiang",
+      "part_number": "1N4148-DO35",
+      "description": "1N4148 75V 150mA fast switching flyback diode across active buzzer coil (LCSC C402212)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.01,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/C402212.html"
+    },
+    {
+      "maker": "UNI-ROYAL",
+      "part_number": "0805W8F1501T5E",
+      "description": "1.5k ohm 1% 0805 precision pull-up resistor for 10k NTC divider on A0 (LCSC C4310)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.01,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/C4310.html"
+    },
+    {
+      "maker": "UNI-ROYAL",
+      "part_number": "0805W8F1001T5E",
+      "description": "1.0k ohm 1% 0805 resistor for HC-05 TX divider and buzzer base drive (LCSC C17513)",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.01,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/C17513.html"
+    },
+    {
+      "maker": "UNI-ROYAL",
+      "part_number": "0805W8F2001T5E",
+      "description": "2.0k ohm 1% 0805 resistor for HC-05 RX 3.3V divider and SW-520D/MMBT3904 pull-up (LCSC C17604)",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.01,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/C17604.html"
+    },
+    {
+      "maker": "UNI-ROYAL",
+      "part_number": "0805W8F3300T5E",
+      "description": "330 ohm 1% 0805 current-limiting resistor for Status (D7) and Fault (D8) LEDs (LCSC C17630)",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.01,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/C17630.html"
+    },
+    {
+      "maker": "YAGEO",
+      "part_number": "CC0805KRX7R9BB104",
+      "description": "100nF 50V X7R 0805 ceramic capacitor for A0 ADC noise filtering and 5V rail decoupling (LCSC C49678)",
+      "qty": 2,
+      "origin": "new",
+      "unit_usd": 0.02,
+      "mass_g": 1,
+      "source": "https://www.lcsc.com/product-detail/C49678.html"
+    },
+    {
+      "maker": "Qualtek",
+      "part_number": "764-00-003",
+      "description": "IEC320-C14 panel-mount AC inlet with 5x20mm fuse drawer and DPST mains rocker switch (10A 250V)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 4.20,
+      "mass_g": 38,
+      "source": "https://www.digikey.com/en/products/detail/qualtek/764-00-003/432287"
+    },
+    {
+      "maker": "Littelfuse",
+      "part_number": "0218005.MXP",
+      "description": "5A 250VAC 5x20mm time-lag glass cartridge mains fuse (protects 2.89A peak load with >1.7x margin)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 0.85,
+      "mass_g": 2,
+      "source": "https://www.digikey.com/en/products/detail/littelfuse-inc/0218005-MXP/777100"
+    },
+    {
+      "maker": "Tripp Lite",
+      "part_number": "P006-006",
+      "description": "NEMA 5-15P to IEC320-C13 3-prong grounded 110V AC mains power cord (18 AWG, 1.8m, Taiwan/US 110V)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 6.50,
+      "mass_g": 180,
+      "source": "https://www.digikey.com/en/products/detail/tripp-lite/P006-006/4428858"
+    },
+    {
+      "maker": "McMaster-Carr",
+      "part_number": "8975K214-AL6061",
+      "description": "100x100x20mm 6061-T6 aluminum heated puck platen block, drilled/reamed 10mm x 60mm heater bore and M4 sensor/TCO mounts",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 14.50,
+      "mass_g": 540,
+      "source": "https://www.mcmaster.com/8975K214/",
+      "why_not_salvaged": "Catalogued aluminum_frame donor (printer-3d-broken) provides thin-wall 2020/2040 extrusions rather than a solid 20mm thick 100x100mm flat thermal platen block capable of housing a 10x60mm cartridge heater bore."
+    },
+    {
+      "maker": "McMaster-Carr",
+      "part_number": "8667K241-G10",
+      "description": "100x100x6mm G10/FR4 fiberglass thermal insulator plate separating 92C platen from electronics enclosure",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 7.80,
+      "mass_g": 110,
+      "source": "https://www.mcmaster.com/8667K241/",
+      "why_not_salvaged": "Catalogued enclosure donor (ups-dead-battery) supplies an ABS/sheet-steel chassis rather than a rigid 6mm high-temperature G10/FR4 fiberglass thermal barrier plate rated for continuous >130C platen isolation."
+    },
+    {
+      "maker": "Bud Industries",
+      "part_number": "AC-407",
+      "description": "Ventilated aluminum/steel desktop instrument enclosure (203x152x76mm) housing Uno, SSR, HLK-10M05, and front display/panel",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 18.50,
+      "mass_g": 480,
+      "source": "https://www.digikey.com/en/products/detail/bud-industries/AC-407/439194",
+      "why_not_salvaged": "Catalogued ups-dead-battery chassis is larger than a compact puck bed, lacks a top platen/display mounting deck, and requires SLA battery hazmat extraction."
+    },
+    {
+      "maker": "Adafruit",
+      "part_number": "ADA-571-PERF",
+      "description": "50x70mm solderable perfboard + 5mm screw terminals for HLK-10M05, NTC divider, SW-520D inverter, and buzzer driver",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 2.50,
+      "mass_g": 22,
+      "source": "https://www.adafruit.com/product/571"
+    },
+    {
+      "maker": "Adafruit",
+      "part_number": "ADA-1984-USB",
+      "description": "USB-A to Micro-USB/USB-C 5V charging cable (wired to HLK-10M05 5V bus for phone-android-cracked)",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 3.95,
+      "mass_g": 25,
+      "source": "https://www.adafruit.com/product/1984"
+    },
+    {
+      "maker": "McMaster-Carr",
+      "part_number": "91292A120-M4KIT",
+      "description": "M4 stainless steel screws, lock washers, ground ring lug, and ceramic standoffs for platen, G10 barrier, and SSR mounting",
+      "qty": 1,
+      "origin": "new",
+      "unit_usd": 4.50,
+      "mass_g": 45,
+      "source": "https://www.mcmaster.com/91292A120/"
+    }
+  ],
+  "power_budget": {
+    "sustained_load_w": 308.0,
+    "peak_load_w": 318.0
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 6.0,
+    "effective_r_th_ja_k_per_w": 5.0
+  },
+  "enclosure": {
+    "closed_dimensions_mm": {"w": 203.0, "d": 152.0, "h": 102.0},
+    "min_wall_thickness_mm": 1.6,
+    "total_mass_g": 1820.0
+  },
+  "function": {
+    "heated_mass": {
+      "heat_capacity_j_per_k": 520.0,
+      "loss_w_per_k": 0.6,
+      "basis": "100x100x20mm 6061-T6 aluminum block (~540g * 0.896 J/gK = 484 J/K) plus heater/hardware (~36 J/K) = 520 J/K; G10 bottom barrier + side insulation natural convection loss ~0.6 W/K"
+    },
+    "heater": {
+      "watts": 300.0,
+      "switch": "ssr",
+      "part_number": "CH-110V-300W-10X60"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 4.7865],
+        [20.0, 4.4656],
+        [25.0, 4.3478],
+        [40.0, 3.8973],
+        [60.0, 3.1185],
+        [75.0, 2.4931],
+        [92.0, 1.8482],
+        [110.0, 1.3039],
+        [130.0, 0.8730],
+        [150.0, 0.5874]
+      ],
+      "lag_s": 2.0
+    }
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/platen_ctrl/platen_ctrl.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0"
+    }
+  }
+}

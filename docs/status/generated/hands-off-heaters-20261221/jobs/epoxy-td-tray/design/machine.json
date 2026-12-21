@@ -1,0 +1,274 @@
+{
+  "project": "epoxy-td-tray",
+  "salvage_rejected_because": "Selected new off-the-shelf low-voltage control modules and a dedicated 110V AC silicone heater pad instead of stripping a broken 3D printer (NT$1200-2800 exceeds the cost of a small 5V PSU + tray, and 24V PSU is unnecessary with a 110V AC SSR-switched heater), cracked Android phone (touch/display unreliable in an epoxy workshop with swollen Li-ion battery hazard), or server rack fan (high-current 12V blower is unnecessary for a 57.5 C passively cooled control enclosure).",
+  "bom": [
+    {
+      "item": "Arduino Uno Rev3 ATmega328P controller board",
+      "maker": "Arduino",
+      "part_number": "A000066",
+      "qty": 1,
+      "unit_usd": 27.60,
+      "mass_g": 25.0,
+      "origin": "new",
+      "source": "https://store.arduino.cc/products/arduino-uno-rev3"
+    },
+    {
+      "item": "110V AC 150W Silicone Rubber Heater Pad (150x150mm, 3M PSA)",
+      "maker": "Keenovo",
+      "part_number": "KN-150X150-110V-150W",
+      "qty": 1,
+      "unit_usd": 14.00,
+      "mass_g": 120.0,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued heater donors (toaster-oven-used, hair-dryer-used, hot-water-dispenser-kettle, rice-cooker-used) use exposed nichrome air coils, radiant quartz tubes, or curved 350-1500W immersion/bowl elements rated for 100-250 C rather than flat uniform 57.5 C contact heating; a new 150W 150x150mm 110V silicone pad bonds flat to the 200x200mm tray and limits peak heating rate to avoid overshooting 60 C.",
+      "source": "https://www.keenovo.com/silicone-heater"
+    },
+    {
+      "item": "Zero-Cross Solid State Relay 2A 240VAC (5VDC input)",
+      "maker": "Omron",
+      "part_number": "G3MB-202P-DC5",
+      "qty": 1,
+      "unit_usd": 3.95,
+      "mass_g": 6.0,
+      "origin": "new",
+      "source": "https://components.omron.com/us-en/products/relays/G3MB"
+    },
+    {
+      "item": "10k NTC Thermistor Probe (B=3950, +/-1%, epoxy-potted in M3 ring lug)",
+      "maker": "Shiheng",
+      "part_number": "MF52A103F3950 (A1)",
+      "qty": 1,
+      "unit_usd": 0.0502,
+      "mass_g": 2.0,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C13879.html"
+    },
+    {
+      "item": "10k Ohm +/-1% 0603 Pull-up Resistor (NTC divider)",
+      "maker": "UNI-ROYAL",
+      "part_number": "0603WAF1002T5E",
+      "qty": 1,
+      "unit_usd": 0.0052,
+      "mass_g": 0.1,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C25804.html"
+    },
+    {
+      "item": "100nF 50V X7R 0603 MLCC Capacitor (ADC filter & 5V decoupling)",
+      "maker": "YAGEO",
+      "part_number": "CC0603KRX7R9BB104",
+      "qty": 2,
+      "unit_usd": 0.0141,
+      "mass_g": 0.1,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C14663.html"
+    },
+    {
+      "item": "4-Digit 7-Segment LED Display Module (TM1637 2-wire CLK/DIO, 5V)",
+      "maker": "Seeed Studio",
+      "part_number": "104030003",
+      "qty": 1,
+      "unit_usd": 5.90,
+      "mass_g": 12.0,
+      "origin": "new",
+      "why_not_salvaged": "Cracked Android phone screens are fragile in an epoxy workshop, require USB/ADB or Wi-Fi bridging, and carry swollen Li-ion battery risks; a dedicated 5V 4-digit TM1637 LED display mounts directly to the front panel.",
+      "source": "https://www.seeedstudio.com/Grove-4-Digit-Display.html"
+    },
+    {
+      "item": "Front Panel Tactile Pushbuttons (Start/Pause & Timer Adjust, 12x12mm)",
+      "maker": "Omron",
+      "part_number": "B3F-4055",
+      "qty": 2,
+      "unit_usd": 0.1368,
+      "mass_g": 1.5,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C84931.html"
+    },
+    {
+      "item": "5V Active Piezo/Electromagnetic Buzzer (85 dB, timer done & fault alarm)",
+      "maker": "Jiangsu Huaneng",
+      "part_number": "MLT-9650",
+      "qty": 1,
+      "unit_usd": 0.541,
+      "mass_g": 1.0,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued audio donor (phone-android-cracked) provides only an unamplified passive micro-speaker/mic capsule on fragile flex leads requiring an external driver amplifier and risky swollen Li-ion battery disassembly; a self-oscillating 5V active buzzer (MLT-9650, $0.54) drives directly from Arduino pin D6.",
+      "source": "https://www.lcsc.com/product-detail/C96127.html"
+    },
+    {
+      "item": "5V 1A Isolated AC-DC Power Supply Module (85-305VAC input)",
+      "maker": "Mean Well",
+      "part_number": "IRM-05-5",
+      "qty": 1,
+      "unit_usd": 4.937,
+      "mass_g": 24.0,
+      "origin": "new",
+      "why_not_salvaged": "Cracked phone charger requires external USB brick or risky disassembly; Mean Well IRM-05-5 is UL/CE isolated 110VAC-to-5VDC PCB-mount for $4.94.",
+      "source": "https://www.lcsc.com/product-detail/C48603696.html"
+    },
+    {
+      "item": "6061-T6 Aluminum Heat Tray Plate (200x200x6 mm)",
+      "maker": "OnlineMetals",
+      "part_number": "AL6061-200X200X6",
+      "qty": 1,
+      "unit_usd": 14.00,
+      "mass_g": 650.0,
+      "origin": "new",
+      "why_not_salvaged": "Broken 3D printer aluminum extrusions are narrow 2020/2040 bars unsuitable as a flat epoxy degassing tray, and the donor costs NT$1200-2800.",
+      "source": "https://www.onlinemetals.com/en/buy/aluminum/6061-plate"
+    },
+    {
+      "item": "KSD301 75C Normally Closed Manual-Reset Thermal Cutoff Thermostat",
+      "maker": "Cantherm",
+      "part_number": "KSD301-75C-MR-NC",
+      "qty": 1,
+      "unit_usd": 1.80,
+      "mass_g": 8.0,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued thermal_cutoff donors (hair-dryer-used, hot-water-dispenser-kettle, rice-cooker-used) use high-temperature cutoffs (typically 120-185 C) that would allow epoxy and enclosure to exceed 60 C before opening; a dedicated 75 C manual-reset NC KSD301 provides positive over-temperature cutoff with margin above the 60 C limit.",
+      "source": "https://www.cantherm.com/products/bimetal-thermostats/cs7-series/"
+    },
+    {
+      "item": "5x20mm 2.5A 250VAC Slow-Blow Glass Fuse",
+      "maker": "TMD",
+      "part_number": "T2.5AL250V",
+      "qty": 1,
+      "unit_usd": 0.2164,
+      "mass_g": 1.0,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C2840861.html"
+    },
+    {
+      "item": "5x20mm PCB Fuse Holder (250V 6.3A)",
+      "maker": "BLX",
+      "part_number": "BLX-A-XC7",
+      "qty": 1,
+      "unit_usd": 0.0848,
+      "mass_g": 2.5,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C3131.html"
+    },
+    {
+      "item": "Panel-Mount Mains Rocker Switch (SPST, 250V 6A)",
+      "maker": "HuaXing",
+      "part_number": "MR1-110-C5N-BBAA",
+      "qty": 1,
+      "unit_usd": 0.2916,
+      "mass_g": 5.0,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C268221.html"
+    },
+    {
+      "item": "2-Pin 5.08mm Screw Terminal Block (250V 18A, AC mains & heater)",
+      "maker": "Wanjie",
+      "part_number": "WJ500V-5.08-2P",
+      "qty": 3,
+      "unit_usd": 0.1348,
+      "mass_g": 3.0,
+      "origin": "new",
+      "source": "https://www.lcsc.com/product-detail/C8465.html"
+    },
+    {
+      "item": "IEC 320 C14 Panel-Mount Mains Inlet + 1.8m NEMA 5-15P to C13 Power Cord",
+      "maker": "Qualtek",
+      "part_number": "703W-00-08-CORD",
+      "qty": 1,
+      "unit_usd": 4.80,
+      "mass_g": 180.0,
+      "origin": "new",
+      "source": "https://www.qualtekusa.com/Catalog/AC_Receptacles/703W-00-08.pdf"
+    },
+    {
+      "item": "FR4 Solderable Carrier Perfboard (70x90mm) & M3 Nylon Standoffs",
+      "maker": "Adafruit",
+      "part_number": "ADA-1606",
+      "qty": 1,
+      "unit_usd": 3.50,
+      "mass_g": 35.0,
+      "origin": "new",
+      "source": "https://www.adafruit.com/product/1606"
+    },
+    {
+      "item": "6mm Ceramic-Fiber / Silicone-Faced Bottom Insulation Pad (180x180mm)",
+      "maker": "McMaster-Carr",
+      "part_number": "93315K41",
+      "qty": 1,
+      "unit_usd": 4.50,
+      "mass_g": 45.0,
+      "origin": "new",
+      "source": "https://www.mcmaster.com/93315K41/"
+    },
+    {
+      "item": "Steel/Aluminum Instrument Base Enclosure (210x210x70mm, vented)",
+      "maker": "Hammond",
+      "part_number": "1456RL1BKBU",
+      "qty": 1,
+      "unit_usd": 18.00,
+      "mass_g": 480.0,
+      "origin": "new",
+      "why_not_salvaged": "Catalogued enclosure donor (ups-dead-battery) is a tall narrow lead-acid battery tower unsuitable as a flat 200x200mm benchtop epoxy tray base and poses corroded battery/capacitor hazards; a dedicated metal instrument enclosure provides a flat rigid base with reliable PE chassis grounding.",
+      "source": "https://www.hammfg.com/part/1456RL1BKBU"
+    },
+    {
+      "item": "18AWG UL1015 Mains Wire, 22AWG Signal Wire, M3/M4 Hardware & PE Earth Ring Lug",
+      "maker": "Generic",
+      "part_number": "HARNESS-M3M4-KIT",
+      "qty": 1,
+      "unit_usd": 4.00,
+      "mass_g": 60.0,
+      "origin": "new",
+      "source": "https://www.digikey.com/en/products/detail/cnc-tech/1015-18-1-0500-003-1-TS/4029274"
+    }
+  ],
+  "power_budget": {
+    "mains_v": 110,
+    "sustained_load_w": 153.0,
+    "peak_load_w": 155.0
+  },
+  "thermal": {
+    "ambient_c": 35.0,
+    "sustained_power_w": 1.5,
+    "effective_r_th_ja_k_per_w": 12.0
+  },
+  "controller": {
+    "catalog_id": "arduino_uno",
+    "fqbn": "arduino:avr:uno",
+    "sketch": "firmware/epoxy_tray/epoxy_tray.ino",
+    "pins": {
+      "heater": 3,
+      "temp_probe": "A0",
+      "btn_start": 4,
+      "btn_adj": 5,
+      "buzzer": 6,
+      "disp_clk": 7,
+      "disp_dio": 8
+    }
+  },
+  "function": {
+    "working_temp_c": 57.5,
+    "heated_mass": {
+      "heat_capacity_j_per_k": 1000.0,
+      "loss_w_per_k": 1.5,
+      "basis": "200x200x6mm 6061-T6 aluminum plate (0.65 kg x 896 J/kgK = 582 J/K) + 250g epoxy resin cup (~418 J/K) = 1000 J/K; natural convection + bottom 6mm thermal insulation loss ~1.5 W/K."
+    },
+    "heater": {
+      "watts": 150.0,
+      "switch": "ssr",
+      "part_number": "KN-150X150-110V-150W"
+    },
+    "temp_probe": {
+      "points": [
+        [0.0, 3.854],
+        [20.0, 2.781],
+        [25.0, 2.500],
+        [40.0, 1.732],
+        [55.0, 1.148],
+        [57.5, 1.070],
+        [60.0, 0.996],
+        [80.0, 0.564],
+        [100.0, 0.326]
+      ],
+      "lag_s": 2.0
+    }
+  }
+}

@@ -1,0 +1,2211 @@
+{
+ "beeswax-dip-warmer": {
+  "seconds": 18.4,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "plug into 110V wall socket",
+     "what": "Powered from a wall socket",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "110V wall socket",
+     "what": "Wall supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "with a 15A breaker",
+     "what": "Breaker rating at the supply",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "ambient",
+     "quote": "shop was 24 C yesterday",
+     "what": "Shop temperature reading from yesterday, not a stated maximum",
+     "value": 24.0,
+     "unit": "C"
+    },
+    {
+     "kind": "actuator",
+     "quote": "beeswax dip warmer",
+     "what": "Heat the beeswax for dipping",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "keep it at 78 C",
+     "what": "Holding temperature",
+     "value": 78.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "never go past 92 C",
+     "what": "Temperature must never exceed this",
+     "value": 92.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "fault",
+     "quote": "if it overheats just cut power completely",
+     "what": "On overheating, cut all power",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "needs a small stirrer",
+     "what": "Small stirrer",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "a digital display",
+     "what": "Digital display",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 6800",
+     "what": "Spending budget",
+     "value": 6800.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "plug into 110V wall socket"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "110V wall socket"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "with a 15A breaker"
+    },
+    "ambient_c": {
+     "value": 24.0,
+     "quote": "shop was 24 C yesterday"
+    },
+    "budget_ntd": {
+     "value": 6800.0,
+     "quote": "budget NTD 6800"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "with a 15A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "pcb-conformal-bake-box": {
+  "seconds": 14.9,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "on 110V mains",
+     "what": "Powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "110V mains",
+     "what": "Mains supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "10A fuse",
+     "what": "Supply is limited by a 10A fuse",
+     "value": 10.0,
+     "unit": "A"
+    },
+    {
+     "kind": "ambient",
+     "quote": "room sits near 26 C",
+     "what": "Room temperature where the box works",
+     "value": 26.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "hold at 65 C",
+     "what": "Bake temperature to hold",
+     "value": 65.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "within 1 degree",
+     "what": "Allowed deviation from the hold temperature",
+     "value": 1.0,
+     "unit": "degree",
+     "role": "max"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "for 40 minutes then off",
+     "what": "Hold time, run by the requested timer, then switch off",
+     "value": 40.0,
+     "unit": "minutes",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "hold at 65 C",
+     "what": "Heat the bake box",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "include a circulation fan",
+     "what": "Circulation fan",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "the probe",
+     "what": "Temperature probe in the box",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "do not let it cook itself when the probe dies",
+     "what": "If the probe fails, the box must not overheat itself",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget around NTD 14500",
+     "what": "Approximate spending budget",
+     "value": 14500.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "on 110V mains"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "110V mains"
+    },
+    "wall_limit_a": {
+     "value": 10.0,
+     "quote": "10A fuse"
+    },
+    "ambient_c": {
+     "value": 26.0,
+     "quote": "room sits near 26 C"
+    },
+    "budget_ntd": {
+     "value": 14500.0,
+     "quote": "budget around NTD 14500"
+    },
+    "wall_limit_w": {
+     "value": 1100.0,
+     "quote": "10A fuse"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "coconut-oil-clarifier": {
+  "seconds": 11.4,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "230V mains",
+     "what": "powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "230V mains",
+     "what": "mains supply voltage",
+     "value": 230.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "behind a 10A breaker",
+     "what": "supply breaker limit",
+     "value": 10.0,
+     "unit": "A"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "keep the oil between 55 and 60 C",
+     "what": "lowest oil temperature",
+     "value": 55.0,
+     "unit": "C",
+     "role": "range_low"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "keep the oil between 55 and 60 C",
+     "what": "highest oil temperature",
+     "value": 60.0,
+     "unit": "C",
+     "role": "range_high"
+    },
+    {
+     "kind": "actuator",
+     "quote": "keep the oil between 55 and 60 C",
+     "what": "heat the oil",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "keep the oil between 55 and 60 C",
+     "what": "measure oil temperature",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if the sensor comes loose or fails, stop heating right away",
+     "what": "loose or failed sensor stops heating immediately",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "if the lid is left open",
+     "what": "detect lid left open",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if the lid is left open, flash a red light",
+     "what": "open lid flashes a red light",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "flash a red light",
+     "what": "flashing red warning light",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "add a stirrer",
+     "what": "stirrer",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "a status display",
+     "what": "status display",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget is NTD 8200",
+     "what": "spending budget",
+     "value": 8200.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "230V mains"
+    },
+    "supply_v": {
+     "value": 230.0,
+     "quote": "230V mains"
+    },
+    "wall_limit_a": {
+     "value": 10.0,
+     "quote": "behind a 10A breaker"
+    },
+    "budget_ntd": {
+     "value": 8200.0,
+     "quote": "budget is NTD 8200"
+    },
+    "wall_limit_w": {
+     "value": 2300.0,
+     "quote": "behind a 10A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "leather-edge-creaser": {
+  "seconds": 10.1,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "compact edge-crease heating block",
+     "what": "Heat an edge-crease heating block",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "runs off 110V mains",
+     "what": "Powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "runs off 110V mains",
+     "what": "Mains supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "15A wall breaker",
+     "what": "Wall breaker limit",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "max temp 185 C only, no hold needed",
+     "what": "Maximum temperature, with no hold required",
+     "value": 185.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "fault",
+     "quote": "should kill the heater when it runs away past safe limits",
+     "what": "If the heater runs away past safe limits, shut it off",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "has a small display",
+     "what": "Small display",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 5400",
+     "what": "Spending budget",
+     "value": 5400.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "runs off 110V mains"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "runs off 110V mains"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "15A wall breaker"
+    },
+    "budget_ntd": {
+     "value": 5400.0,
+     "quote": "budget NTD 5400"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "15A wall breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "kombucha-SCOBY-warmer": {
+  "seconds": 9.1,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "under-jar warmer for kombucha",
+     "what": "Heat the kombucha jar from underneath",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "110V wall outlet",
+     "what": "Powered from a wall outlet",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "110V wall outlet",
+     "what": "Wall supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "15A breaker",
+     "what": "Breaker limit at the outlet",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "ambient",
+     "quote": "ambient is about 22 C",
+     "what": "Room temperature is about 22 C",
+     "value": 22.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "must not drop under 24 C overnight",
+     "what": "Minimum temperature to hold overnight",
+     "value": 24.0,
+     "unit": "C",
+     "role": "min"
+    },
+    {
+     "kind": "actuator",
+     "quote": "a small fan",
+     "what": "Run a small fan",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 3900",
+     "what": "Spending budget",
+     "value": 3900.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "schedule",
+      "quote": "turn on at 6 am for a quick check",
+      "what": "Turns on at 6 am for a quick check",
+      "value": [
+       "06:00"
+      ],
+      "unit": null,
+      "role": null
+     },
+     "why": "a schedule time is not in the quoted words as HH:MM"
+    }
+   ],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "110V wall outlet"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "110V wall outlet"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "15A breaker"
+    },
+    "ambient_c": {
+     "value": 22.0,
+     "quote": "ambient is about 22 C"
+    },
+    "budget_ntd": {
+     "value": 3900.0,
+     "quote": "budget NTD 3900"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "15A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "hot-melt-potting-cup": {
+  "seconds": 11.9,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "potting compound warmer",
+     "what": "heat potting compound",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "on 230V mains",
+     "what": "powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "230V mains",
+     "what": "mains supply voltage",
+     "value": 230.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "13A fused plug",
+     "what": "plug is fused at 13A",
+     "value": 13.0,
+     "unit": "A"
+    },
+    {
+     "kind": "ambient",
+     "quote": "room was 31 C today",
+     "what": "room temperature reported",
+     "value": 31.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "hold at 120 C",
+     "what": "holding temperature",
+     "value": 120.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "never exceed 140 C",
+     "what": "maximum temperature",
+     "value": 140.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "sensor",
+     "quote": "if it overheats",
+     "what": "detect overheating",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "sound an alarm",
+     "what": "sound an alarm",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if it overheats just sound an alarm, do not cut mains unless technician asks",
+     "what": "on overheat, alarm only; do not cut mains unless the technician asks",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "includes a stirrer",
+     "what": "stirrer for the compound",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 9600",
+     "what": "spending budget",
+     "value": 9600.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "on 230V mains"
+    },
+    "supply_v": {
+     "value": 230.0,
+     "quote": "230V mains"
+    },
+    "wall_limit_a": {
+     "value": 13.0,
+     "quote": "13A fused plug"
+    },
+    "ambient_c": {
+     "value": 31.0,
+     "quote": "room was 31 C today"
+    },
+    "budget_ntd": {
+     "value": 9600.0,
+     "quote": "budget NTD 9600"
+    },
+    "wall_limit_w": {
+     "value": 2990.0,
+     "quote": "13A fused plug"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "herb-infusion-cup": {
+  "seconds": 15.3,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "powered by a 24V DC adapter from 220V wall supply",
+     "what": "Runs from the wall supply through an adapter",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "24V DC adapter",
+     "what": "DC adapter output feeding the unit",
+     "value": 24.0,
+     "unit": "V"
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "220V wall supply",
+     "what": "Wall supply voltage",
+     "value": 220.0,
+     "unit": "V"
+    },
+    {
+     "kind": "actuator",
+     "quote": "herbal oil infuser for a Chiang Mai clinic. powered by a 24V DC adapter from 220V wall supply. hold at 165 F",
+     "what": "Heat the herbal oil",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "hold at 165 F",
+     "what": "Measure temperature to hold it",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "hold at 165 F",
+     "what": "Holding temperature",
+     "value": 165.0,
+     "unit": "F",
+     "role": "target"
+    },
+    {
+     "kind": "sensor",
+     "quote": "if the unit gets tipped over",
+     "what": "Detect the unit being tipped over",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if the unit gets tipped over, log an event in memory",
+     "what": "On tip-over, record an event in memory",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "has a timer and a display",
+     "what": "Drive a display",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 7100",
+     "what": "Spending budget",
+     "value": 7100.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "setpoint",
+      "quote": "has a timer",
+      "what": "Has a timer; no duration given",
+      "value": null,
+      "unit": null,
+      "role": null
+     },
+     "why": "the value is not a finite number (three for a size)"
+    }
+   ],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "powered by a 24V DC adapter from 220V wall supply"
+    },
+    "budget_ntd": {
+     "value": 7100.0,
+     "quote": "budget NTD 7100"
+    }
+   },
+   "unreadable": [
+    {
+     "field": "supply_v",
+     "why": "the request gives this more than once with different values",
+     "values": [
+      {
+       "value": 24.0,
+       "quote": "24V DC adapter"
+      },
+      {
+       "value": 220.0,
+       "quote": "220V wall supply"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "acrylic-strip-bender": {
+  "seconds": 11.7,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "need a narrow heating bar for bending acrylic sheets",
+     "what": "Narrow heating bar to heat acrylic sheets for bending",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "on 110V mains",
+     "what": "Powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "110V mains",
+     "what": "Mains supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "15A breaker",
+     "what": "Supply circuit breaker limit",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "cap at 210 C max",
+     "what": "Maximum heater temperature (the old unit's 260 C rating must not be copied)",
+     "value": 210.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "sensor",
+     "quote": "probe open or unplugged",
+     "what": "Temperature probe, including detection of an open or unplugged probe",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "probe open or unplugged must stop the heater",
+     "what": "If the probe is open or unplugged, stop the heater",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "needs a cooling fan",
+     "what": "Cooling fan",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 11200",
+     "what": "Spending budget",
+     "value": 11200.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "on 110V mains"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "110V mains"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "15A breaker"
+    },
+    "budget_ntd": {
+     "value": 11200.0,
+     "quote": "budget NTD 11200"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "15A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "sourdough-levain-box": {
+  "seconds": 11.5,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "on 220V mains",
+     "what": "powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "220V mains",
+     "what": "mains supply voltage",
+     "value": 220.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "with 10A breaker",
+     "what": "breaker limit at the supply",
+     "value": 10.0,
+     "unit": "A"
+    },
+    {
+     "kind": "ambient",
+     "quote": "room is 29 C",
+     "what": "room temperature where it works",
+     "value": 29.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "keep between 27 and 30 C",
+     "what": "lower bound of temperature to hold",
+     "value": 27.0,
+     "unit": "C",
+     "role": "range_low"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "keep between 27 and 30 C",
+     "what": "upper bound of temperature to hold",
+     "value": 30.0,
+     "unit": "C",
+     "role": "range_high"
+    },
+    {
+     "kind": "sensor",
+     "quote": "if the door is left ajar",
+     "what": "detect that the door is left ajar",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if the door is left ajar, log it to the SD card",
+     "what": "door left ajar: log it to the SD card",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "include a fan",
+     "what": "fan",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "a digital display",
+     "what": "digital display",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 6400",
+     "what": "spending budget",
+     "value": 6400.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "on 220V mains"
+    },
+    "supply_v": {
+     "value": 220.0,
+     "quote": "220V mains"
+    },
+    "wall_limit_a": {
+     "value": 10.0,
+     "quote": "with 10A breaker"
+    },
+    "ambient_c": {
+     "value": 29.0,
+     "quote": "room is 29 C"
+    },
+    "budget_ntd": {
+     "value": 6400.0,
+     "quote": "budget NTD 6400"
+    },
+    "wall_limit_w": {
+     "value": 2200.0,
+     "quote": "with 10A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "violin-varnish-warmer": {
+  "seconds": 16.6,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "110V wall outlet",
+     "what": "powered from the wall",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "110V wall outlet",
+     "what": "wall supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "15A breaker",
+     "what": "breaker limit at the supply",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "actuator",
+     "quote": "compact warming cabinet for violin varnish curing",
+     "what": "heat the cabinet to cure violin varnish",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "setpoint",
+     "quote": "hold at 48 C",
+     "what": "holding temperature",
+     "value": 48.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "for 90 minutes then shut off",
+     "what": "hold time, then shut off (client also asks to add a timer)",
+     "value": 90.0,
+     "unit": "minutes",
+     "role": "target"
+    },
+    {
+     "kind": "sensor",
+     "quote": "if it overheats",
+     "what": "detect overheating",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if it overheats, ring the buzzer only",
+     "what": "on overheat, only ring the buzzer",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "ring the buzzer only",
+     "what": "sound a buzzer",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 8900",
+     "what": "spending budget",
+     "value": 8900.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "110V wall outlet"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "110V wall outlet"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "15A breaker"
+    },
+    "budget_ntd": {
+     "value": 8900.0,
+     "quote": "budget NTD 8900"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "15A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "paraffin-foot-plate": {
+  "seconds": 8.9,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "foot-warming plate",
+     "what": "plate that heats to warm feet",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "220V mains",
+     "what": "powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "220V mains",
+     "what": "mains supply voltage",
+     "value": 220.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "16A breaker",
+     "what": "breaker limit at the supply",
+     "value": 16.0,
+     "unit": "A"
+    },
+    {
+     "kind": "ambient",
+     "quote": "ambient around 28 C",
+     "what": "temperature of the workplace",
+     "value": 28.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "must not drop under 40 C during morning prep",
+     "what": "minimum temperature during morning prep",
+     "value": 40.0,
+     "unit": "C",
+     "role": "min"
+    },
+    {
+     "kind": "schedule",
+     "quote": "start at 7:30 am",
+     "what": "daily start time",
+     "value": [
+      "07:30"
+     ],
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "includes a display",
+     "what": "display the machine must light",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 7500",
+     "what": "spending budget",
+     "value": 7500.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "220V mains"
+    },
+    "supply_v": {
+     "value": 220.0,
+     "quote": "220V mains"
+    },
+    "wall_limit_a": {
+     "value": 16.0,
+     "quote": "16A breaker"
+    },
+    "ambient_c": {
+     "value": 28.0,
+     "quote": "ambient around 28 C"
+    },
+    "budget_ntd": {
+     "value": 7500.0,
+     "quote": "budget NTD 7500"
+    },
+    "wall_limit_w": {
+     "value": 3520.0,
+     "quote": "16A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "epoxy-degas-chamber-base": {
+  "seconds": 17.6,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "heated base plate for small epoxy cup warming",
+     "what": "heat a base plate that warms small epoxy cups (request also says it comes with a timer; no duration given)",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "110V mains",
+     "what": "powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "110V mains",
+     "what": "supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "15A fuse",
+     "what": "fuse limit at the supply",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "hold at 52 C",
+     "what": "holding temperature",
+     "value": 52.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "never exceed 68 C",
+     "what": "temperature ceiling",
+     "value": 68.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "sensor",
+     "quote": "if the sensor drops out",
+     "what": "sense the temperature",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if the sensor drops out, cut power right away",
+     "what": "cut power immediately on sensor loss",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 10500",
+     "what": "spending budget",
+     "value": 10500.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "110V mains"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "110V mains"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "15A fuse"
+    },
+    "budget_ntd": {
+     "value": 10500.0,
+     "quote": "budget NTD 10500"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "15A fuse"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "bento-warmer-cabinet": {
+  "seconds": 9.2,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "lunchbox warmer",
+     "what": "must heat a lunchbox",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "110V wall plug",
+     "what": "powered from mains wall plug",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "110V wall plug",
+     "what": "wall supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "15A breaker",
+     "what": "breaker limit at the supply",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "ambient",
+     "quote": "room is 25 C",
+     "what": "room temperature where it works",
+     "value": 25.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "keep at 62 C",
+     "what": "temperature to hold",
+     "value": 62.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "has a fan",
+     "what": "drives a fan",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "has a fan and a display",
+     "what": "drives a display",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 5900",
+     "what": "spending budget",
+     "value": 5900.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "schedule",
+      "quote": "switch on at 11 am daily",
+      "what": "switches on every day at 11 am",
+      "value": [
+       "11:00"
+      ],
+      "unit": null,
+      "role": null
+     },
+     "why": "a schedule time is not in the quoted words as HH:MM"
+    }
+   ],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "110V wall plug"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "110V wall plug"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "15A breaker"
+    },
+    "ambient_c": {
+     "value": 25.0,
+     "quote": "room is 25 C"
+    },
+    "budget_ntd": {
+     "value": 5900.0,
+     "quote": "budget NTD 5900"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "15A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "screen-frame-dry-box": {
+  "seconds": 16.5,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "on 230V mains",
+     "what": "powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "230V mains",
+     "what": "mains supply voltage",
+     "value": 230.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "10A breaker",
+     "what": "breaker limit at the supply",
+     "value": 10.0,
+     "unit": "A"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "max 55 C only",
+     "what": "maximum drying box temperature",
+     "value": 55.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "fault",
+     "quote": "if it runs away hot, shut off power immediately",
+     "what": "on thermal runaway, cut power immediately",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "add a fan",
+     "what": "fan",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 12800",
+     "what": "spending budget",
+     "value": 12800.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [
+    {
+     "row": {
+      "kind": "setpoint",
+      "quote": "add a fan and a timer",
+      "what": "timer required, no duration stated",
+      "value": null,
+      "unit": null,
+      "role": null
+     },
+     "why": "the value is not a finite number (three for a size)"
+    }
+   ],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "on 230V mains"
+    },
+    "supply_v": {
+     "value": 230.0,
+     "quote": "230V mains"
+    },
+    "wall_limit_a": {
+     "value": 10.0,
+     "quote": "10A breaker"
+    },
+    "budget_ntd": {
+     "value": 12800.0,
+     "quote": "budget NTD 12800"
+    },
+    "wall_limit_w": {
+     "value": 2300.0,
+     "quote": "10A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "tallow-rendering-pot": {
+  "seconds": 16.3,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "on 110V mains",
+     "what": "Powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "110V mains",
+     "what": "Mains supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "15A breaker",
+     "what": "Breaker limit at the supply",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "ambient",
+     "quote": "room about 27 C",
+     "what": "Room temperature where it works",
+     "value": 27.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "hold between 95 and 105 C",
+     "what": "Lower bound of holding temperature",
+     "value": 95.0,
+     "unit": "C",
+     "role": "range_low"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "hold between 95 and 105 C",
+     "what": "Upper bound of holding temperature",
+     "value": 105.0,
+     "unit": "C",
+     "role": "range_high"
+    },
+    {
+     "kind": "actuator",
+     "quote": "small tallow rendering pot",
+     "what": "Heat the tallow rendering pot",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "hold between 95 and 105 C",
+     "what": "Measure the pot temperature",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "if water jacket is low",
+     "what": "Detect low water in the jacket",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if water jacket is low, turn on a warning lamp",
+     "what": "Low water jacket turns on a warning lamp",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "turn on a warning lamp",
+     "what": "Warning lamp",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "has a stirrer",
+     "what": "Stirrer",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 9200",
+     "what": "Spending budget",
+     "value": 9200.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "on 110V mains"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "110V mains"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "15A breaker"
+    },
+    "ambient_c": {
+     "value": 27.0,
+     "quote": "room about 27 C"
+    },
+    "budget_ntd": {
+     "value": 9200.0,
+     "quote": "budget NTD 9200"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "15A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "camera-lens-dehumid-pad": {
+  "seconds": 9.2,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "lens warming pad",
+     "what": "Heat a lens with a warming pad",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "powered by 12V DC adapter from 240V mains",
+     "what": "Powered from mains through an adapter",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "12V DC adapter",
+     "what": "12V DC adapter supply",
+     "value": 12.0,
+     "unit": "V"
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "240V mains",
+     "what": "240V mains supply to the adapter",
+     "value": 240.0,
+     "unit": "V"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "must not drop under 32 C",
+     "what": "Minimum temperature to hold",
+     "value": 32.0,
+     "unit": "C",
+     "role": "min"
+    },
+    {
+     "kind": "actuator",
+     "quote": "includes a display",
+     "what": "Has a display",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 4200",
+     "what": "Spending budget",
+     "value": 4200.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "powered by 12V DC adapter from 240V mains"
+    },
+    "budget_ntd": {
+     "value": 4200.0,
+     "quote": "budget NTD 4200"
+    }
+   },
+   "unreadable": [
+    {
+     "field": "supply_v",
+     "why": "the request gives this more than once with different values",
+     "values": [
+      {
+       "value": 12.0,
+       "quote": "12V DC adapter"
+      },
+      {
+       "value": 240.0,
+       "quote": "240V mains"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "copper-foil-annealer": {
+  "seconds": 11.6,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "actuator",
+     "quote": "small plate to soften copper foil",
+     "what": "Heat a small plate to soften copper foil",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "power_source",
+     "quote": "on 110V mains",
+     "what": "Powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "on 110V mains",
+     "what": "Mains supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "15A breaker",
+     "what": "Supply breaker limit",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "hold at 220 C for 25 minutes then off",
+     "what": "Plate hold temperature",
+     "value": 220.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "hold at 220 C for 25 minutes then off",
+     "what": "Hold time, then switch off",
+     "value": 25.0,
+     "unit": "minutes",
+     "role": "target"
+    },
+    {
+     "kind": "fault",
+     "quote": "if it overheats, sound the alarm only",
+     "what": "On overheat, only sound the alarm",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "sound the alarm",
+     "what": "Sound an alarm",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 15800",
+     "what": "Spending budget",
+     "value": 15800.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "on 110V mains"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "on 110V mains"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "15A breaker"
+    },
+    "budget_ntd": {
+     "value": 15800.0,
+     "quote": "budget NTD 15800"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "15A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "cocoa-butter-melter": {
+  "seconds": 11.2,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "230V mains",
+     "what": "runs from mains power",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "230V mains",
+     "what": "mains supply voltage",
+     "value": 230.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "13A fuse",
+     "what": "fuse limit at the supply",
+     "value": 13.0,
+     "unit": "A"
+    },
+    {
+     "kind": "ambient",
+     "quote": "room is 30 C",
+     "what": "room temperature where it works",
+     "value": 30.0,
+     "unit": "C"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "hold at 45 C",
+     "what": "holding temperature",
+     "value": 45.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "never exceed 55 C",
+     "what": "maximum temperature",
+     "value": 55.0,
+     "unit": "C",
+     "role": "max"
+    },
+    {
+     "kind": "fault",
+     "quote": "if the lid is open, cut the heater",
+     "what": "lid open cuts the heater",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "if the lid is open",
+     "what": "detect whether the lid is open",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "cut the heater",
+     "what": "heater",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "includes a stirrer",
+     "what": "stirrer",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "a display",
+     "what": "display",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 11900",
+     "what": "spending budget",
+     "value": 11900.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "230V mains"
+    },
+    "supply_v": {
+     "value": 230.0,
+     "quote": "230V mains"
+    },
+    "wall_limit_a": {
+     "value": 13.0,
+     "quote": "13A fuse"
+    },
+    "ambient_c": {
+     "value": 30.0,
+     "quote": "room is 30 C"
+    },
+    "budget_ntd": {
+     "value": 11900.0,
+     "quote": "budget NTD 11900"
+    },
+    "wall_limit_w": {
+     "value": 2990.0,
+     "quote": "13A fuse"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "seedling-heat-mat-box": {
+  "seconds": 9.1,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "110V mains",
+     "what": "runs on mains power",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "110V mains",
+     "what": "mains supply voltage",
+     "value": 110.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "15A breaker",
+     "what": "supply breaker limit",
+     "value": 15.0,
+     "unit": "A"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "keep at 28 C",
+     "what": "temperature to hold",
+     "value": 28.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "schedule",
+     "quote": "start at 5:30 am",
+     "what": "daily start time",
+     "value": [
+      "05:30"
+     ],
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if probe fails, stop heating",
+     "what": "stop heating if the probe fails",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "stop heating",
+     "what": "heater for the seedling box",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "if probe fails",
+     "what": "temperature probe",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "has a fan",
+     "what": "fan",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 5100",
+     "what": "spending budget",
+     "value": 5100.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "110V mains"
+    },
+    "supply_v": {
+     "value": 110.0,
+     "quote": "110V mains"
+    },
+    "wall_limit_a": {
+     "value": 15.0,
+     "quote": "15A breaker"
+    },
+    "budget_ntd": {
+     "value": 5100.0,
+     "quote": "budget NTD 5100"
+    },
+    "wall_limit_w": {
+     "value": 1650.0,
+     "quote": "15A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ },
+ "resin-cast-warm-tray": {
+  "seconds": 7.0,
+  "reading": {
+   "schema_version": "hardware_splicer.request_reader.v1",
+   "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+   "ran": true,
+   "facts": [
+    {
+     "kind": "power_source",
+     "quote": "on 220V mains",
+     "what": "Powered from mains",
+     "value": "mains",
+     "unit": null
+    },
+    {
+     "kind": "supply_voltage",
+     "quote": "220V mains",
+     "what": "Mains supply voltage",
+     "value": 220.0,
+     "unit": "V"
+    },
+    {
+     "kind": "wall_limit",
+     "quote": "10A breaker",
+     "what": "Breaker limit at the supply",
+     "value": 10.0,
+     "unit": "A"
+    },
+    {
+     "kind": "setpoint",
+     "quote": "hold at 38 C",
+     "what": "Temperature to hold",
+     "value": 38.0,
+     "unit": "C",
+     "role": "target"
+    },
+    {
+     "kind": "actuator",
+     "quote": "small tray on 220V mains, 10A breaker. hold at 38 C",
+     "what": "Heat the tray",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "hold at 38 C",
+     "what": "Measure temperature",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "sensor",
+     "quote": "if tipped over",
+     "what": "Detect tipping over",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "fault",
+     "quote": "if tipped over, log it",
+     "what": "If tipped over, log the event",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "actuator",
+     "quote": "includes a timer and a display",
+     "what": "Show information on a display",
+     "value": null,
+     "unit": null
+    },
+    {
+     "kind": "budget",
+     "quote": "budget NTD 6700",
+     "what": "Spending budget",
+     "value": 6700.0,
+     "unit": "NTD"
+    }
+   ],
+   "dropped": [],
+   "constraints": {
+    "power_source": {
+     "value": "mains",
+     "quote": "on 220V mains"
+    },
+    "supply_v": {
+     "value": 220.0,
+     "quote": "220V mains"
+    },
+    "wall_limit_a": {
+     "value": 10.0,
+     "quote": "10A breaker"
+    },
+    "budget_ntd": {
+     "value": 6700.0,
+     "quote": "budget NTD 6700"
+    },
+    "wall_limit_w": {
+     "value": 2200.0,
+     "quote": "10A breaker"
+    }
+   },
+   "unreadable": []
+  }
+ }
+}

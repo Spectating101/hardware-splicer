@@ -82,6 +82,8 @@ TOOLS = """How you work here
   (testing it, adapting it, labour at the brief's rate) than a new one. Record each decision and its numbers in
   design/decisions.md.
 - Write only inside design/, requests/ and notes.md.
+- Read only files in this folder. A read of anything outside it (HS's own code that acceptance.py imports, a system
+  path, a web address) is refused and ends your turn with nothing saved. brief.md says what each check needs from you.
 
 Tools. To use them, write requests/NNN.json (NNN the next free number, starting 001) holding
 {"calls": [...]} with at most 6 calls, update notes.md, and stop. HS runs them and writes results/NNN.json; you then
@@ -448,6 +450,9 @@ def _deliver(ws_design: Path, job: Path) -> None:
 
 
 QUOTA = re.compile(r"quota (?:is )?(?:reached|exhausted|exceeded)|resets in \d", re.I)
+NO_DESIGNER = re.compile(r"not eligible|verify your account|sign(?:ed)? ?in|log ?in|unauthori[sz]ed", re.I)
+FAILED_IN_A_ROW = 5   # a designer that errors this many turns running is not there (three running has recovered)
+SPARE_TURNS = 3       # a turn the designer's tool lost to an error did no design work, so up to this many are given back
 
 
 def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_TURNS,
@@ -462,8 +467,11 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
     submitted = 0
     news = ""
     stopped = ""
+    failed_in_a_row = spare = 0
+    turn = 0
     try:
-        for turn in range(1, turns + 1):
+        while turn < turns + spare:
+            turn += 1
             prompt = FIRST_TURN.format(tools=TOOLS) if turn == 1 else NEXT_TURN.format(turn=turn, news=news, tools=TOOLS)
             files = design_files(run.ws / "design")
             if files:
@@ -507,8 +515,17 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 on_turn(row)
             if row.get("kind") == "submission" and (row["ok"] or submitted >= submissions):
                 break
-            if row.get("kind") == "designer_failed" and QUOTA.search(str(said.get("error") or "")):
-                stopped = "the designer's model quota ran out: " + str(said.get("error"))[:200]
+            if row.get("kind") != "designer_failed":
+                failed_in_a_row = 0
+                continue
+            failed_in_a_row += 1
+            spare = min(SPARE_TURNS, spare + 1)
+            error = str(said.get("error") or "")
+            if QUOTA.search(error):
+                stopped = "the designer's model quota ran out: " + error[:200]
+                break
+            if NO_DESIGNER.search(error) or failed_in_a_row >= FAILED_IN_A_ROW:
+                stopped = "the designer did not run: " + " ".join(error.split())[:200]
                 break
         if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
             # turns ran out mid-exploration: judge the latest design too, and keep it only if it passes

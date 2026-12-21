@@ -1,0 +1,221 @@
+{
+  "reading": {
+    "schema_version": "hardware_splicer.request_reader.v1",
+    "claim_boundary": "A language model's reading of a client's request. HS checked that each fact's words are in the request and each figure is in those words, and converted the units itself. It did not check that the model found every fact, nor what a fact without a figure means.",
+    "ran": true,
+    "facts": [
+      {
+        "kind": "power_source",
+        "quote": "plugged into 220V wall outlet",
+        "what": "Powered from a wall outlet",
+        "value": "mains",
+        "unit": null
+      },
+      {
+        "kind": "supply_voltage",
+        "quote": "220V wall outlet",
+        "what": "Wall supply voltage",
+        "value": 220.0,
+        "unit": "V"
+      },
+      {
+        "kind": "wall_limit",
+        "quote": "with a 16A breaker",
+        "what": "Breaker limit at the supply",
+        "value": 16.0,
+        "unit": "A"
+      },
+      {
+        "kind": "ambient",
+        "quote": "Room sits around 30C.",
+        "what": "Room temperature around the box",
+        "value": 30.0,
+        "unit": "C"
+      },
+      {
+        "kind": "setpoint",
+        "quote": "Must not drop under 31C during incubation.",
+        "what": "Minimum temperature during incubation",
+        "value": 31.0,
+        "unit": "C",
+        "role": "min"
+      },
+      {
+        "kind": "actuator",
+        "quote": "Add a circulation fan",
+        "what": "Circulation fan",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "a digital display",
+        "what": "Digital display",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "sensor",
+        "quote": "If the lid is left open",
+        "what": "Detect that the lid is left open",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "actuator",
+        "quote": "flash a red status light",
+        "what": "Flashing red status light",
+        "value": null,
+        "unit": null
+      },
+      {
+        "kind": "fault",
+        "quote": "If the lid is left open, flash a red status light.",
+        "what": "Lid left open: flash the red light",
+        "value": null,
+        "unit": null
+      }
+    ],
+    "dropped": [
+      {
+        "row": {
+          "kind": "schedule",
+          "quote": "We also need it on at 6 am every day so the morning batch starts on time.",
+          "what": "Turns on daily at 6 am",
+          "value": [
+            "06:00"
+          ],
+          "unit": null,
+          "role": null
+        },
+        "why": "a schedule time is not in the quoted words as HH:MM"
+      }
+    ],
+    "constraints": {
+      "power_source": {
+        "value": "mains",
+        "quote": "plugged into 220V wall outlet"
+      },
+      "supply_v": {
+        "value": 220.0,
+        "quote": "220V wall outlet"
+      },
+      "wall_limit_a": {
+        "value": 16.0,
+        "quote": "with a 16A breaker"
+      },
+      "ambient_c": {
+        "value": 30.0,
+        "quote": "Room sits around 30C."
+      },
+      "wall_limit_w": {
+        "value": 3520.0,
+        "quote": "with a 16A breaker"
+      }
+    },
+    "unreadable": []
+  },
+  "reconciled": {
+    "ran": true,
+    "fields": [
+      {
+        "field": "ambient_c",
+        "status": "agree",
+        "pattern": 30.0,
+        "model": 30.0,
+        "quote": "Room sits around 30C."
+      },
+      {
+        "field": "mains_v",
+        "status": "agree",
+        "pattern": 220.0,
+        "model": 220.0,
+        "quote": "220V wall outlet"
+      },
+      {
+        "field": "max_load_w",
+        "status": "agree",
+        "pattern": 3520.0,
+        "model": 3520.0,
+        "quote": "with a 16A breaker"
+      }
+    ],
+    "settled": [
+      "ambient_c",
+      "mains_v",
+      "max_load_w"
+    ],
+    "open": [],
+    "beyond_patterns": {
+      "schedule": [],
+      "setpoint": [
+        {
+          "kind": "setpoint",
+          "quote": "Must not drop under 31C during incubation.",
+          "what": "Minimum temperature during incubation",
+          "value": 31.0,
+          "unit": "C",
+          "role": "min"
+        }
+      ],
+      "owned_device": [],
+      "actuator": [
+        {
+          "kind": "actuator",
+          "quote": "Add a circulation fan",
+          "what": "Circulation fan",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "a digital display",
+          "what": "Digital display",
+          "value": null,
+          "unit": null
+        },
+        {
+          "kind": "actuator",
+          "quote": "flash a red status light",
+          "what": "Flashing red status light",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "sensor": [
+        {
+          "kind": "sensor",
+          "quote": "If the lid is left open",
+          "what": "Detect that the lid is left open",
+          "value": null,
+          "unit": null
+        }
+      ],
+      "fault": [
+        {
+          "kind": "fault",
+          "quote": "If the lid is left open, flash a red status light.",
+          "what": "Lid left open: flash the red light",
+          "value": null,
+          "unit": null
+        }
+      ]
+    },
+    "dropped": [
+      {
+        "row": {
+          "kind": "schedule",
+          "quote": "We also need it on at 6 am every day so the morning batch starts on time.",
+          "what": "Turns on daily at 6 am",
+          "value": [
+            "06:00"
+          ],
+          "unit": null,
+          "role": null
+        },
+        "why": "a schedule time is not in the quoted words as HH:MM"
+      }
+    ],
+    "unreadable": []
+  }
+}

@@ -1,0 +1,89 @@
+* Battery Pack Warming Sleeve - 24V Dual-Input Power Path Simulation
+* Shop 24V DC Supply (ideal-diode P-MOSFET ORing) + 4S3P 14.4V Battery Boost Converter (24.15V reg)
+* Pure SPICE primitives (MOSFETs, Schottky/Zener diodes, voltage-controlled switches, R/L/C)
+* Tests:
+*   0..6 ms: Shop 24V DC active, heater+fan+5V load = ~24.8W
+*   6..12 ms: Shop DC disconnected -> seamless switchover to 4S3P battery boost converter
+* Rail requirement: 22.80 V <= V(v_rail) <= 25.20 V (24.0 V +/- 5%)
+
+.title Battery Pack Warming Sleeve Power Path
+
+.options method=gear reltol=0.005 abstol=1e-9 vntol=1e-4 itl4=100
+
+* --- Models ---
+.model D_SCHOTTKY D(IS=2e-5 RS=0.04 N=1.05 BV=40 IBV=1e-3 CJO=150p)
+.model D_BODY D(IS=1e-12 RS=0.05 N=1.1 BV=40 IBV=1e-3 CJO=150p)
+.model D_Z12 D(IS=1e-14 BV=12.0 IBV=1e-3 RS=1.0)
+.model M_SW NMOS(VTO=1.8 KP=18 RD=0.015 RS=0.005 CBD=120p CBS=120p)
+.model M_PMOS PMOS(VTO=-1.8 KP=14 RD=0.015 RS=0.005 CBD=200p CBS=200p)
+.model SW_ID SW(Vt=0.02 Vh=0.01 Ron=5 Roff=10Meg)
+.model SW_EN SW(Vt=0.0 Vh=-0.01 Ron=10 Roff=10Meg)
+
+* --- 1. Shop 24V DC Input (disconnects at t=6ms to test battery takeover) ---
+V_SHOP shop_src 0 PWL(0 24.0 5.9m 24.0 6.1m 0.0)
+R_SHOP_WIRE shop_src shop_in 0.05
+
+* Reverse-blocking P-MOSFET ORing (AOD4185: Drain=shop_in, Source=v_rail)
+M_ORING_SHOP shop_in g_shop v_rail v_rail M_PMOS
+D_SHOP_BODY shop_in v_rail D_BODY
+S_SHOP_DRV g_shop v_rail v_rail shop_in SW_ID
+R_G_PD g_shop g_clamp 1k
+R_G_GND g_clamp 0 10k
+D_GATE_ZENER g_clamp v_rail D_Z12
+
+* --- 2. Salvaged 4S3P Battery Pack (14.4V nominal, range 12.0V-16.8V) ---
+V_BATT batt_src 0 DC 14.4
+R_BATT batt_src batt_bus 0.08
+C_BATT batt_bus 0 470u IC=14.4
+
+* --- 3. Closed-Loop Boost Converter (14.4V -> 24.15V before ORing Schottky) ---
+L_BOOST batt_bus sw_node 33u IC=1.6
+R_LBOOST sw_node sw_ind 0.065
+D_BOOST sw_ind v_boost_raw D_SCHOTTKY
+R_SNUB sw_ind snub_n 100
+C_SNUB snub_n 0 470p
+C_BOOST v_boost_raw c_boost_esr 470u IC=24.15
+R_CBOOST c_boost_esr 0 0.04
+
+* Feedback divider targeting 24.15V (24.15 * 2.5 / 24.15 = 2.500V at fb_node)
+R_FB_TOP v_boost_raw fb_node 21.65k
+R_FB_BOT fb_node 0 2.5k
+C_FB fb_node 0 1n
+V_REF v_ref 0 DC 2.50
+
+* 100 kHz gated PWM switch driving boost MOSFET M_BOOST (AOD2610E)
+V_CLK clk_raw 0 PULSE(0 10 0 100n 100n 5.2u 10u)
+S_EN clk_raw gate_drv v_ref fb_node SW_EN
+R_GATE_SER gate_drv gate_b_in 10
+R_GATE_PD gate_b_in 0 1k
+C_GATE_ISS gate_b_in 0 1n
+M_BOOST sw_ind gate_b_in 0 0 M_SW
+
+* Battery boost ORing Schottky diode (SS54) into main 24V rail
+D_ORING_BATT v_boost_raw v_rail D_SCHOTTKY
+
+* --- 4. Main 24V Rail Bulk Capacitance & ~24.8W Load ---
+C_RAIL v_rail c_rail_esr 940u IC=23.93
+R_CRAIL c_rail_esr 0 0.03
+
+* Fan load (24V, 100mA = 2.4W continuous, SF6025SM24)
+R_FAN v_rail 0 240
+
+* 5V Buck logic/readout/driver load (LM2596SX-5.0, 0.8W equiv at 24V)
+R_5V_EQUIV v_rail 0 720
+
+* Heater element (26.67 ohm = 3P8S of 10-ohm 3W KNP03SJ0100A10, 21.6W at 24.0V)
+R_HEATER v_rail htr_drain 26.67
+M_HTR htr_drain htr_gate 0 0 M_SW
+V_HTR_DRV htr_gate 0 DC 10.0
+
+.ic V(v_rail)=23.93 V(v_boost_raw)=24.15 V(g_clamp)=12.0 V(g_shop)=12.0 V(batt_bus)=14.4
+.tran 2u 12m 0 2u uic
+
+* Measure min/max after 1.5ms initial settling across both shop mode and battery switchover
+.measure tran vout_min MIN V(v_rail) FROM=1.5m TO=12m
+.measure tran vout_max MAX V(v_rail) FROM=1.5m TO=12m
+.measure tran vout_shop_avg AVG V(v_rail) FROM=1.5m TO=5.5m
+.measure tran vout_batt_avg AVG V(v_rail) FROM=8m TO=12m
+
+.end
