@@ -92,7 +92,7 @@ def test_a_board_hs_draws_is_reviewed_and_a_confirmed_defect_keeps_it_open(monke
 
 
 def test_every_toolbelt_tool_is_on_the_mcp_server_and_the_rest_api():
-    pytest.importorskip("mcp")
+    pytest.importorskip("mcp.server", reason="requires the optional legacy MCP SDK")
     from hardware_splicer import mcp_server
     names = {t.name for t in asyncio.run(mcp_server.list_tools())}
     assert set(tb.TOOLS) <= names and "hs_sdk_info" in names
