@@ -1,0 +1,145 @@
+essential-oil-still-mantle — NOT SOUND
+
+1. Wrong thermistor and temperature calibration. Confidence HIGH.
+machine.json:41–49, 395–404; firmware/mantle.ino:19–24, 82–87; assembly.md:37.
+The specified Semitec 103AT-2 is a 3435 K thermistor, whereas the firmware and simulation use 3950 K. The real thermistor is approximately 973 Ω at 100°C, which the firmware interprets as about 89°C. Reaching the indicated 98°C requires approximately 111°C at the probe, already beyond its specified operating range. The overtemperature alarm is correspondingly delayed. The linked component is also a bead rather than the declared stainless-steel probe. [Semitec specifications](https://www.digikey.com/en/products/detail/semitec-usa-corp/103at-2/16579059) and [resistance table](https://files.kempstoncontrols.com/files/331c541740c5cd000547df1144cd93ca/103AT-2.pdf).
+
+2. Heater does not fit the cup. Confidence HIGH.
+machine.json:7–15, 334–342; assembly.md:5, 10.
+The specified 150 × 300 mm heater cannot wrap flush around a 75 mm-deep cup with a 119 mm outside diameter. Its shorter dimension alone is twice the available wall height. Folding or overlapping the energized pad creates localized overheating.
+
+3. Incorrect enclosure dimensions. Confidence HIGH.
+machine.json:322–330, 375–382; assembly.md:4–8, 15–16.
+The actual Hammond 1411XU measures approximately 304 × 177 × 102 mm, with 1.02 mm walls. The design assumes 254 × 203 × 152 mm and 1.6 mm minimum walls. Its actual internal height is only 99.77 mm. The 75 mm cup, 2 mm floor, 5 mm motor spacing and 19.5 mm motor body already exceed that height before accommodating the rotor and mounting hardware. [Hammond drawing](https://www.hammfg.com/files/parts/pdf/1411XU.pdf?v=1697661929) and [Mabuchi dimensions](https://en.mabuchi-motor.co.jp/product/knowledge/pdf/Medical_E_A3_202308.pdf).
+
+4. The controller regulates the cup instead of the liquid. Confidence HIGH.
+assembly.md:5, 12, 17; machine.json:385–388; test_procedure.md:14.
+The probe is attached to the aluminum cup. The round-bottom glass flask and its contents have separate thermal resistances and heat capacities. The simulation treats them as one temperature. Holding the external cup at 98°C while the liquid continuously loses heat cannot maintain that liquid at the same temperature. The declared cylindrical cup and round-bottom flask also provide poor direct contact.
+
+5. A plausible failed sensor can leave full heating enabled indefinitely. Confidence HIGH.
+firmware/mantle.ino:145–150, 187–204, 214–244.
+The failed-probe watchdog operates only below 86°C and at least 85% commanded duty. A sensor stuck at 90°C passes the voltage check, disables the watchdog and commands 100% heating. The firmware never sounds the overtemperature alarm because the reported temperature remains 90°C. This violates the client's sensor-failure shutdown requirement.
+
+6. Incorrect stirrer motor sourcing. Confidence HIGH.
+machine.json:98–106.
+The linked Pololu 1117 is a generic 130-size, 6 V, 11,500 RPM motor. The declared Mabuchi RF-500TB-12560 is a different 12 V, 5,500 RPM motor with different mounting geometry. Purchasing from the supplied link invalidates the rotor and motor installation. [Pololu 1117](https://www.pololu.com/product/1117/specs) and [Mabuchi motor](https://product-en-origin.mabuchi-motor.co.jp/detail.html?id=77).
+
+7. Missing mains fuse drawer. Confidence HIGH.
+machine.json:288–307; assembly.md:25.
+The Schurter DD11.0111.1111 requires a separately purchased fuse drawer. None is listed. The specified 5 × 20 mm fuse cannot be installed in the inlet as supplied. [Schurter product documentation](https://www.schurter.com/en/part/DD11.0111.1111).
+
+8. Thermal cutoff procurement mismatch. Confidence HIGH.
+machine.json:310–318; assembly.md:11.
+The BOM specifies an AUPO BF142 rated at 142°C but links a Cantherm SDF-DF141S, a different 141°C cutoff. The supplied link also has a different DigiKey product identifier from the actual Cantherm listing. [Cantherm listing](https://www.digikey.com/en/products/detail/cantherm/SDF-DF141S/1014763).
+
+9. Incorrect buzzer rating. Confidence HIGH.
+machine.json:166–175; assembly.md:34, 43.
+The CPE-353 is rated at 12 V and 81 dB at rated voltage. It can operate at 5 V, but the declared 85 dB alarm performance is unsupported at that supply voltage. [CPE-353 datasheet](https://www.tme.eu/Document/37846075f498805905171d7ce502ee58/cpe-353.pdf).
+
+
+shrink-sleeve-tunnel — NOT SOUND
+
+1. Door interlock operates backwards. Confidence HIGH.
+assembly.md:12, 35; firmware/shrink_tunnel/shrink_tunnel.ino:748–767, 1002–1015.
+Closing the door depresses the microswitch, opening its normally closed contact. The pull-up then produces HIGH, which the firmware interprets as ajar. Opening the door releases the actuator, grounding D4 and permitting heating. The machine can therefore heat with the door open and record door events backwards. [Omron switch documentation](https://components.omron.com/us-en/datasheet_pdf/B010-E1.pdf).
+
+2. Both operator buttons have the wrong contact type. Confidence HIGH.
+machine.json:286–294; assembly.md:37, 47; firmware/shrink_tunnel/shrink_tunnel.ino:577–580, 797–839.
+The RP3502BBLK is normally closed. With the specified pull-ups and wiring, both inputs are LOW when untouched. The firmware initializes both previous states HIGH and interprets LOW transitions as presses. This can start a cycle or change its duration without operator input. Subsequent actions occur on button release. [E-Switch RP3502BBLK](https://www.digikey.com/en/products/detail/e-switch/RP3502BBLK/280447).
+
+3. The blower cannot stop as commanded. Confidence HIGH.
+assembly.md:25, 36, 59; firmware/shrink_tunnel/shrink_tunnel.ino:988–995; test_procedure.md:39.
+The fan receives uninterrupted 12 V. The Delta PFC1212DE-F00 specification gives approximately 1,550 RPM at 0% PWM. Driving D5 LOW therefore leaves the blower running with the door open, potentially directing residual hot air toward the operator. [Delta fan specification, page 8](https://media.onlinecomponents.com/productfiles/mf-dta/pfc1212de-f00.pdf#page=8).
+
+4. Incorrect fan guards. Confidence HIGH.
+machine.json:76–101; assembly.md:8–10.
+The fan is 120 mm. Qualtek 08125 is a 150 mm fan guard with a different mounting pattern. The two declared guards cannot be bolted directly onto this fan as specified. [Qualtek catalog, page 75](https://www.qualtekusa.com/images/Fans/pdf_files/Fans%20Catalog_rev.pdf#page=75).
+
+5. Incorrect mains switch. Confidence HIGH.
+machine.json:331–338; assembly.md:19.
+The Carling RA911-RB-B-0-N is SPST. The assembly requires DPST switching of both mains conductors. The purchased part has only one switching pole and cannot implement the specified isolation. [Carling listing](https://www.newark.com/carling-technologies/ra911-rb-b-0-n/rocker-switch-on-none-off-spst/dp/73K1301).
+
+6. Incorrect thermal cutoff family. Confidence HIGH.
+machine.json:117–125; assembly.md:21, 56; test_procedure.md:12.
+Cantherm R22 devices are temperature regulators, while its manual-reset limiters are R30/R32 devices. The declared R2213505 does not provide the promised manual-reset protection. A regulator can reconnect the heater after cooling during a persistent fault. [Cantherm datasheet](https://media.digikey.com/pdf/Data%20Sheets/Cantherm%20PDFs/Bi-metal%20Cutouts.pdf).
+
+7. The heat-loss model requires an undeclared recirculation system. Confidence HIGH.
+machine.json:23–26, 85–89; assembly.md:5–10.
+At the declared minimum 60 CFM, heating fresh air from 35°C to 85°C requires approximately 1,600 W before wall losses. The heater supplies 600 W. The simulation assumes controlled recirculation with only 2.4 W/K ventilation loss, equivalent to roughly 4 CFM of fresh air. The assembly specifies a cool intake feeding the heater without constructing the required return duct or controlled exhaust. The resulting once-through arrangement cannot reach the requested temperature at that airflow.
+
+8. No heater interlock on blower failure. Confidence HIGH.
+firmware/shrink_tunnel/shrink_tunnel.ino:847–853, 955–976, 1002–1015; assembly.md:6.
+The firmware calculates fan RPM and discards it. A stopped blower leaves the 600 W air heater enabled. The temperature probe is downstream near the cap, so loss of airflow can leave it cool while the heater locally overheats.
+
+9. SD logging failures are silently accepted. Confidence HIGH.
+firmware/shrink_tunnel/shrink_tunnel.ino:633–645, 731–736, 756–763.
+If mounting fails, the controller continues operating with serial output alone. If a card write fails, its return value is ignored and the door event is marked logged anyway. A missing, full, damaged or disconnected card can therefore cause permanent loss of the client's required door events without any indication on the machine.
+
+10. SD operations can block the door safety response. Confidence HIGH.
+firmware/shrink_tunnel/shrink_tunnel.ino:247–254, 284–303, 316–353, 744–748, 817–824, 1002–1015.
+Writes can wait 250 ms per block. Cluster allocation performs multiple synchronous writes, and each append traverses the existing file's cluster chain. During these operations the controller does not resample the door or update the SSR. Opening the door during a write can leave the heater energized, and an opening and closing entirely within a blocking operation can go unrecorded.
+
+11. Detached-probe fault can be reset while the probe remains detached. Confidence HIGH.
+firmware/shrink_tunnel/shrink_tunnel.ino:803–811, 960–976; test_procedure.md:28.
+Reset checks only that the voltage is plausible and the door is considered closed. A detached probe at room temperature meets both conditions. Pressing reset clears the fault and allows another heating interval despite the failed condition.
+
+12. Incorrect completion buzzer. Confidence HIGH.
+machine.json:297–305; assembly.md:38; firmware/shrink_tunnel/shrink_tunnel.ino:997–999.
+The AST1109MLQ is an externally driven piezo transducer with no oscillator. It requires an alternating signal near 4.1 kHz. A steady HIGH produces at most a transient click, so the specified completion beep and sustained fault alert will not work. [Mallory datasheet](https://www.mspindy.com/spec-sheets/AST1109MLQ.pdf).
+
+13. Incorrect buck regulator identification. Confidence HIGH.
+machine.json:163–170; decisions.md:11.
+Pololu 2850 is the D24V25F5, rated 5 V at 2.5 A. The design identifies it as the 1 A D24V10F5. The purchased board differs from the specified regulator in model, physical implementation and rating. [Pololu 2850](https://www.pololu.com/product/2850).
+
+14. Underestimated power-supply dissipation. Confidence HIGH.
+machine.json:10–20.
+The stated 4.3 A load at 12 V consumes 51.6 W. At the stated 85% efficiency the supply dissipates 9.1 W, rather than the 4 W used in the thermal calculation. Using the design's own remaining losses and thermal resistance gives approximately 78.5°C instead of 62.2°C, exceeding the 75°C acceptance threshold in test_procedure.md:42–43.
+
+
+soap-base-melter — NOT SOUND
+
+1. The OLED is electrically incompatible with the proposed wiring. Confidence HIGH.
+machine.json:78–85; assembly.md:16; decisions.md:10.
+The linked Wisevision X096-2864KSWPG01-H30 is a raw SSD1315 OLED panel with a 1.65–3.3 V logic supply. It is not the declared four-wire, 5 V-compatible breakout. Direct connection to the Uno's 5 V supply and I²C wiring risks damaging it. The required panel interface and external circuitry are absent. [LCSC component specifications](https://item.szlcsc.com/19915600.html).
+
+2. The linked stirrer motor is substantially faster and more power-hungry than declared. Confidence HIGH.
+machine.json:135–142; decisions.md:12; assembly.md:22, 25.
+Pololu 3064 is a 430 RPM, 6 V gearmotor with 150 mA no-load current and 1.5 A extrapolated stall current. The design specifies 60 RPM and budgets about 150 mA under load. There is no speed regulation. The purchased motor will run much faster and can overload the supply when obstructed by solid soap blocks. [Pololu 3064](https://www.pololu.com/product/3064).
+
+3. The stirrer starts against solid blocks with no overload protection. Confidence HIGH.
+firmware/soap_melter/soap_melter.ino:165–182, 355–357; electrical/power_path.cir:21–29; machine.json:43–49.
+The firmware immediately applies full motor voltage whenever the probe initially reads below 75°C. A blocked paddle can draw approximately 1.25 A at 5 V using the linked motor, before adding the controller and relay coils. The entire supply is rated for 1 A. The circuit simulation substitutes a fixed actuator impedance and misses this startup condition. Brownouts, repeated restarts and motor damage are credible outcomes.
+
+4. The thermal fuse's continuous temperature rating is exceeded. Confidence HIGH.
+machine.json:106–113; assembly.md:6; decisions.md:16.
+The SF76E is mounted directly on a pot intended to remain at 65°C. Published SF76E holding-temperature ratings are below 65°C. Continuous use above that rating can cause premature irreversible opening during ordinary operation. Its 77°C functioning rating does not establish acceptable continuous operation at 65°C. [NEC SF/E ratings](https://www.electrical-forensics.com/Heaters/Sunbeam-SFH111/NEC-SF109E-DataSheet.pdf#page=3).
+
+5. The mains thermal fuse body lacks specified electrical insulation from the metal pot. Confidence HIGH.
+assembly.md:6, 10–11; test_procedure.md:3, 12.
+The SF-type thermal fuse carries current through its metal case. The instructions sleeve the leads but bond the case directly onto an earthed stainless-steel vessel using unspecified thermal epoxy and a clamp. A conductive clamp or inadequate adhesive insulation creates a mains-to-earth fault. The prescribed insulation test checks the low-voltage secondary, leaving this particular path unchecked. [SEFUSE construction](https://www.meditronik.com.pl/doc/plusik/thermal_cutoff_catalog_nsc.pdf#page=3).
+
+6. The 78°C hard ceiling is not protected against common sensor-mount failure. Confidence HIGH.
+assembly.md:5–6; machine.json:16–19, 38–40; firmware/soap_melter/soap_melter.ino:249–299.
+The thermistor and thermal fuse share the same lower-wall mounting arrangement. If that assembly loses thermal contact, both protections can read cooler than the heated pot base. A gradual loss of contact avoids the sudden-drop detector. The energy watchdog also clears whenever the reported temperature reaches 65°C. The simulation treats the fuse and heated material as tracking one temperature, masking this common failure path.
+
+7. The energy watchdog's claimed safety margin is incorrect for a hot restart with a detached probe. Confidence HIGH.
+firmware/soap_melter/soap_melter.ino:24–28, 278–299; machine.json:16–19.
+A 9,000 J watchdog allowance corresponds to 3.83°C of heating at the nominal heat capacity and 6.38°C at the explicitly claimed 0.6× heat capacity. A hot pot starting at 75°C with a displaced probe reporting room temperature can exceed 78°C before that watchdog operates. The separate thermal fuse is the remaining protection, subject to its mounting and response delay.
+
+8. The stuck-switch lockout can be overwritten. Confidence HIGH.
+firmware/soap_melter/soap_melter.ino:145–150, 197–216, 222–236, 268–270.
+A detected welded heater relay sets FAULT_SWITCH_STUCK, intended to require a power cycle. A subsequent probe disconnection or overtemperature overwrites that fault code. After reconnection and cooling, the ordinary reset button can energize the safety relay again while the heater relay remains welded. This restores uncontrolled heating through the supposedly locked-out circuit.
+
+9. The reset duration is shorter than declared. Confidence HIGH.
+firmware/soap_melter/soap_melter.ino:30, 189–195, 215–224; test_procedure.md:7.
+The reset requires two samples taken 100 ms apart. A button held for just over 100 ms can satisfy both samples. The specified minimum 200 ms hold is therefore not enforced.
+
+10. Incorrect aluminum spreader mass. Confidence HIGH.
+machine.json:17–19, 226–232; assembly.md:4.
+A 150 mm diameter, 3 mm thick aluminum disk has a volume of approximately 53 cm³ and a mass of approximately 143 g. The thermal model assigns it 200 g. This overstates the spreader's thermal capacity by about 51 J/K, making the simulated assembly slower to heat than the declared physical construction.
+
+11. Two component manufacturers do not match their sourcing links. Confidence HIGH.
+machine.json:97–103, 145–151.
+LCSC C13879 is manufactured by Nanjing Shiheng, rather than the declared Xinghe. C347475 is a UMW AO3400A, rather than the declared Alpha & Omega device. The numerical part labels alone do not establish identical manufacturer specifications. [C13879](https://www.lcsc.com/product-detail/NTC-Thermistors_MF52-10K-1_C13879.html) and [C347475](https://www.lcsc.com/product-detail/MOSFETs_UMW-Youtai-Semiconductor-Co-Ltd-AO3400A_C347475.html).
+
+All design files were read in full. The declared BOM totals were independently recalculated and agree with the listed quantities and prices. These findings are document and component-specification checks, without physical prototype measurements. No files were edited.
