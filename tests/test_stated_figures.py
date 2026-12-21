@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import copy
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 
-from hardware_splicer import function_checks as fc, stated_figures as sf
+from hardware_splicer import firmware_compile, firmware_sim, function_checks as fc, stated_figures as sf
 
 GENERATED = Path(__file__).resolve().parents[1] / "docs/status/generated"
 # soap-base-melter: a 150 x 3 mm aluminium spreader entered as 200 g
@@ -21,7 +22,7 @@ TUNNEL_BOX = {"ambient_c": 35.0, "sustained_power_w": 8.5, "effective_r_th_ja_k_
     {"name": "controller", "w": 1.5}]}
 # shrink-sleeve-tunnel: lever pressed with the door shut, NC to ground, internal pull-up, firmware reads HIGH as ajar
 TUNNEL_DOOR = {"name": "door", "pin": "D4", "contact": "NC", "safe_when": "door shut", "operated_when_safe": True,
-               "wired_to": "GND", "pull": "up", "firmware_safe_level": "LOW"}
+               "wired_to": "GND", "pull": "up", "firmware_safe_level": "LOW", "cuts_heat": True}
 # essential-oil-still-mantle: a 150 x 300 mm pad round a cup of 119 mm outside diameter and 75 mm depth
 MANTLE_FIT = {"fit": {"around": {"diameter_mm": 119, "height_mm": 75}, "heater_mm": [300, 150]}}
 
@@ -48,7 +49,7 @@ def test_a_door_switch_is_followed_from_contact_to_pin():
         assert sf.check_switches([{**TUNNEL_DOOR, **right}]) == []
     # dough-proofer-tray, which a model reader wrongly called backwards: open while submerged, 5 V, pull-down, HIGH means low
     float_switch = {"name": "water", "pin": "D7", "contact": "NC", "safe_when": "submerged", "operated_when_safe": True,
-                    "wired_to": "5V", "pull": "down", "firmware_safe_level": "LOW"}
+                    "wired_to": "5V", "pull": "down", "firmware_safe_level": "LOW", "cuts_heat": True}
     assert sf.check_switches([float_switch]) == [] and sf.check_switches([]) == []
     assert "whether the contact is open or closed" in sf.check_switches([{**float_switch, "pull": "up"}])[0]
 
@@ -86,3 +87,34 @@ def test_new_jobs_ask_for_the_figures_and_jobs_written_before_do_not():
     assert "firmware_safe_level" not in fc.brief_section(old)
     assert any(f.startswith("switches") for f in fc.check(spec, Path("."), {}, [])[0])
     assert not any(f.startswith("switches") for f in fc.check(old, Path("."), {}, [])[0])
+
+
+@pytest.mark.skipif(firmware_sim.harness_path() is None or firmware_compile.cli_path() is None, reason="needs simavr and arduino-cli")
+def test_a_door_on_a_plain_internal_pull_up_is_driven_and_opened_while_heating(tmp_path, monkeypatch):
+    """HS used to leave the door's pin alone, where a pull-up reads as open, so a designer rewired the door to please the
+    simulator. Now the pin follows the declared wiring, and firmware that ignores the door or reads it backwards fails."""
+    proof = GENERATED / "generated-function-checks-20261220/reference-design"
+    design = json.loads((proof / "machine.json").read_text(encoding="utf-8"))
+    design["switches"] = [{"name": "door", "pin": 7, "contact": "NO", "safe_when": "door shut", "operated_when_safe": True,
+                           "wired_to": "GND", "pull": "up", "firmware_safe_level": "LOW", "cuts_heat": True}]
+    spec = fc.spec_from_facts([{"kind": "setpoint", "quote": "140 C max", "value": 140, "unit": "C", "role": "max"},
+                               {"kind": "ambient", "quote": "room is 33 C", "value": 33, "unit": "C"}], {})
+    real = fc.runs
+    monkeypatch.setattr(fc, "runs", lambda s, h: ([r for r in real(s, h)[0] if r["name"].startswith("switch_not_safe")], 1.0))
+    monkeypatch.setattr(sf, "check", lambda mj, bom: ([], {}))      # the reference design declares no other figures
+
+    def fails(door_open: str | None):
+        out = tmp_path / str(door_open)
+        shutil.copytree(proof, out)
+        ino = out / "firmware/clipper/clipper.ino"
+        text = ino.read_text().replace("void setup() {", "void setup() {\n  pinMode(7, INPUT_PULLUP);")
+        if door_open:
+            text = text.replace("  if (locked) {", f"  if (digitalRead(7) == {door_open}) {{ digitalWrite(HEATER, LOW); return; }}\n  if (locked) {{")
+        ino.write_text(text)
+        got, report = fc.check(spec, out, design, design["bom"])
+        assert list(report["scenarios"]) == ["switch_not_safe: door"]
+        return got
+    assert fails("HIGH") == []
+    ignored, backwards = fails(None), fails("LOW")
+    assert len(ignored) == 1 and 'after the switch opened ("not door shut")' in ignored[0]
+    assert len(backwards) == 1 and "never heated" in backwards[0]

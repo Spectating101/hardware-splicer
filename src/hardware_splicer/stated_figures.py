@@ -13,8 +13,11 @@ The design declares, in ``machine.json`` (``BRIEF`` tells the designer how):
 - ``function.heater.fit``          the heater's size and the surface it goes on
 - ``switches``                     each door, lid, float or tilt switch: contact, wiring and what the firmware takes as safe
 
-What this does not show: that a declared size, efficiency or contact is the real part's, or that the firmware reads a pin as
-declared. A wrong figure stated consistently passes.
+``function_checks`` then drives each declared switch in the simulation as its wiring would. Before it did, a door's pin was
+left alone there, and a designer changed the door's wiring until the untouched pin read as shut.
+
+What this does not show: that a declared size, efficiency or contact is the real part's. A wrong figure stated consistently
+passes.
 """
 from __future__ import annotations
 
@@ -49,8 +52,10 @@ Declare these in `machine.json`. HS recomputes each and fails the design where t
   "heater_diameter_mm": 6.0}` for a cartridge, or `{"none": "why it touches no surface"}`.
 - `switches`: a list, empty if there are none, with every door, lid, float or tilt switch. Each has `name`, `pin`, `contact`
   (`NO` or `NC`), `safe_when` (such as "door shut"), `operated_when_safe` (true if the lever or float is being pushed in that
-  state), `wired_to` (`GND` or `5V`: what the closed contact connects the pin to), `pull` (`up` or `down`) and
-  `firmware_safe_level` (`HIGH` or `LOW`: what your sketch reads as safe).
+  state), `wired_to` (`GND` or `5V`: what the closed contact connects the pin to), `pull` (`up` or `down`),
+  `firmware_safe_level` (`HIGH` or `LOW`: what your sketch reads as safe) and `cuts_heat` (true if the heat must stop when it
+  is not safe). HS drives each switch's pin in the simulation as its wiring would, so wire it for the real machine: an
+  internal pull-up is fine. It opens each switch that cuts the heat while the machine is heating.
 - Each parts line's `source`, where it is a shop's page for one part, must be the page for that `part_number`.
 """.replace("MATERIAL_NAMES", ", ".join(MATERIALS))
 
@@ -176,6 +181,18 @@ def check_heater_fit(heater: Any) -> list[str]:
     return [f"{at}: a {a:g} x {b:g} mm heater does not fit {what} either way round"]
 
 
+def pin_when_safe(s: Any) -> str | None:
+    """HIGH or LOW: what a switch's wiring puts on its pin in the safe state. None when the wiring is not fully declared or
+    the pin would read the same open or closed."""
+    s = s if isinstance(s, dict) else {}
+    contact, pull = str(s.get("contact") or "").upper(), str(s.get("pull") or "").lower()
+    closed_level, operated = LEVELS.get(str(s.get("wired_to") or "").upper()), s.get("operated_when_safe")
+    open_level = {"up": "HIGH", "down": "LOW"}.get(pull)
+    if contact not in ("NO", "NC") or closed_level is None or open_level in (None, closed_level) or not isinstance(operated, bool):
+        return None
+    return closed_level if operated == (contact == "NO") else open_level
+
+
 def check_switches(switches: Any) -> list[str]:
     if not isinstance(switches, list):
         return ["switches: a list of every door, lid, float or tilt switch; empty if there are none"]
@@ -188,16 +205,16 @@ def check_switches(switches: Any) -> list[str]:
         reads = str(s.get("firmware_safe_level") or "").upper()
         is_operated, safe = s.get("operated_when_safe"), str(s.get("safe_when") or "").strip()
         if contact not in ("NO", "NC") or pull not in ("up", "down") or not closed_level or reads not in ("HIGH", "LOW") \
-                or not isinstance(is_operated, bool) or not safe:
+                or not isinstance(is_operated, bool) or not isinstance(s.get("cuts_heat"), bool) or not safe:
             fails.append(f"{at}: contact NO or NC, safe_when, operated_when_safe true or false, wired_to GND or 5V, pull up or down, "
-                         "firmware_safe_level HIGH or LOW")
+                         "firmware_safe_level HIGH or LOW, cuts_heat true or false")
             continue
         open_level = "HIGH" if pull == "up" else "LOW"
         if open_level == closed_level:
             fails.append(f"{at}: the pin reads {open_level} whether the contact is open or closed; pull it the other way")
             continue
         closed = is_operated == (contact == "NO")
-        level = closed_level if closed else open_level
+        level = pin_when_safe(s)
         if level != reads:
             fails.append(f"{at}: when safe ({safe}) the switch is {'operated' if is_operated else 'not operated'}, so its {contact} "
                          f"contact is {'closed' if closed else 'open'} and the pin reads {level}, but the firmware takes {reads} "
@@ -232,4 +249,4 @@ def check(mj: dict[str, Any], bom: Any) -> tuple[list[str], dict[str, Any]]:
              + [f"bom {x['part_number']}: its source is the page for {x['page_is_for']}; list the part you link, or link the part "
                 "you list; give the parts of a kit a line each" for x in links])
     return fails, {"schema": SCHEMA, "ran": True, "failures": len(fails), "not_shown": "that declared sizes, efficiencies and "
-                   "contacts are the real parts', or that the firmware reads each switch as declared"}
+                   "contacts are the real parts'"}
