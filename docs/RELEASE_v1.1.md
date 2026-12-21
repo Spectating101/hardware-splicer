@@ -31,7 +31,7 @@ See [`docs/PACKAGING_AND_DEPLOYMENT.md`](PACKAGING_AND_DEPLOYMENT.md) and [`docs
 
 ---
 
-## 2. Install (clean machine)
+## 3. Install (clean machine)
 
 ```bash
 git clone https://github.com/Spectating101/hardware-splicer.git
@@ -48,7 +48,7 @@ hs-doctor
 
 ---
 
-## 3. Verify (must pass before you trust the release)
+## 4. Verify (must pass before you trust the release)
 
 ### Automated
 
@@ -83,7 +83,7 @@ Quick demo → Readiness verdict → Design verify → Gates → Download zip
 
 ---
 
-## 4. Deploy
+## 5. Deploy
 
 ### Demo / lab (single port)
 
@@ -101,7 +101,7 @@ Details: [`deploy/DEPLOY.md`](../deploy/DEPLOY.md), [`OPERATIONS_RUNBOOK_v1.md`]
 
 ---
 
-## 5. GitHub Release
+## 6. GitHub Release
 
 ```bash
 gh release create v1.1.0 \
@@ -113,7 +113,7 @@ Attach: `releases/sample-splice-sprint-robot-repair-cafe.zip` (gates + package p
 
 ---
 
-## 6. Version surfaces (must align on tag)
+## 7. Version surfaces (must align on tag)
 
 | Surface | Expected |
 |---------|----------|
@@ -125,13 +125,13 @@ Attach: `releases/sample-splice-sprint-robot-repair-cafe.zip` (gates + package p
 
 ---
 
-## 7. Support boundary
+## 8. Support boundary
 
 Power-on authorization remains **operator-owned**. See [`SUPPORT_AND_LIABILITY_v1.md`](SUPPORT_AND_LIABILITY_v1.md).
 
 ---
 
-## 8. Claims
+## 9. Claims
 
 Outbound copy must match [`CLAIMS_BOUNDARY.md`](reference/CLAIMS_BOUNDARY.md). Preferred sentence:
 

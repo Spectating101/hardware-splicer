@@ -19,7 +19,7 @@
 ### 1. Route-split `apps/splice-ui` Workbench
 
 - **Lighter initial bundle:** route-split `App` views, lazy-loaded 3D viewers & Design Studio, and Latin-only self-hosted IBM Plex fonts (`~219 kB` initial entry JS / `~56 kB` initial entry CSS — `-68%` JS and `-66%` CSS vs. the earlier monolithic entry).
-- **Front-door alignment (`/`):** Overview brief scoper surfaces the canonical `hs-request "<prompt>" --out jobs/<slug> --second-reader --run` CLI workflow alongside `hs_prompt_to_job` (enabled only when connected to a local `hs-serve` engine; disabled cleanly in static showcase mode).
+- **Front-door alignment (`/`):** Overview brief scoper surfaces the canonical `hs-request '<prompt>' --out jobs/<slug> --second-reader --run` CLI workflow alongside `hs_prompt_to_job` (enabled only when connected to a local `hs-serve` engine; disabled cleanly in static showcase mode).
 - **Interactive browser Preflight, Jobs & Held-out Delivery views:** zero-upload KiCad/SPICE/PLC preflight, closed-loop process trace inspection, and read-only held-out delivery records.
 
 ### 2. Dual distribution & packaging
