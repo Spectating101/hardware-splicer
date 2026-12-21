@@ -268,3 +268,69 @@ def test_the_colab_runner_hashes_the_source_it_sends_and_refuses_an_unknown_comm
     spec.loader.exec_module(cs)
     assert cs.source_hash() == cs.source_hash() and len(cs.source_hash()) == 16
     assert cs.main(["nonsense"]) == 2
+
+
+def _scripted(values):
+    """A designer that writes the next value each turn and submits (stops without asking for a tool)."""
+    seen = []
+
+    def designer(ws: Path, prompt: str) -> dict:
+        seen.append(prompt)
+        (ws / "design").mkdir(exist_ok=True)
+        (ws / "design" / "value.txt").write_text(values[min(len(seen), len(values)) - 1])
+        return {"ok": True, "said": "submitted"}
+    return designer, seen
+
+
+def test_a_passing_design_is_read_by_the_judge_and_its_claims_go_back_once(tmp_path):
+    designer, prompts = _scripted(["42", "42"])
+    said = iter(["Blocking: 2\n1. the pad does not fit the cup\n2. the door switch is wired backwards", "Blocking: 0\nSound."])
+    seen = []
+
+    def review(view: Path, question: str) -> str:
+        seen.append(sorted(p.name for p in view.rglob("*") if p.is_file()))
+        return next(said)
+
+    res = al.run_agent_loop(_job(tmp_path), designer, turns=5, review=review)
+    assert res["ok"] is True and len(prompts) == 2
+    assert "the door switch is wired backwards" in prompts[1] and "It can be wrong" in prompts[1]
+    assert seen[0] == ["brief.md", "value.txt"]                       # the judge never sees the suite or the notes
+    assert res["review"]["blocking"] == 2 and res["review"]["revised_passes"] is True and res["review"]["blocking_after"] == 0
+    assert [h["kind"] for h in res["history"]] == ["submission", "review", "submission", "review"]
+
+
+def test_a_judges_claims_never_change_the_verdict_and_a_worse_revision_is_not_delivered(tmp_path):
+    designer, _prompts = _scripted(["42", "41", "40", "39", "38", "37"])   # passes, then breaks it answering the judge
+    job = _job(tmp_path)
+    res = al.run_agent_loop(job, designer, turns=3, review=lambda view, q: "Blocking: 1\n1. something")
+    assert res["ok"] is True and res["review"]["revised"] is True and res["review"]["revised_passes"] is False
+    assert (job / "design" / "value.txt").read_text() == "42"          # the design that passed is the one kept
+    assert "blocking_after" not in res["review"]
+
+
+def test_no_blocking_claim_or_no_verdict_from_the_judge_ends_the_run_as_before(tmp_path):
+    for answer, count in (("Blocking: 0\nPolish: tidy the notes", 0), ("Not read: too long. No verdict.", None)):
+        designer, prompts = _scripted(["42"])
+        (tmp_path / str(count)).mkdir()
+        res = al.run_agent_loop(_job(tmp_path / str(count)), designer, turns=5, review=lambda view, q, a=answer: a)
+        assert res["ok"] is True and len(prompts) == 1 and res["review"]["blocking"] == count and not res["review"]["revised"]
+    designer, _ = _scripted(["41"])
+    (tmp_path / "f").mkdir()
+    failing = al.run_agent_loop(_job(tmp_path / "f"), designer, turns=1, submissions=1,
+                                review=lambda view, q: (_ for _ in ()).throw(AssertionError("not asked")))
+    assert failing["ok"] is False and failing["review"] is None       # a failing design is never sent to the judge
+
+
+def test_the_browser_judge_sends_every_file_whole_and_refuses_rather_than_cut(tmp_path):
+    ws = tmp_path / "ws"
+    (ws / "design" / "firmware").mkdir(parents=True)
+    (ws / "brief.md").write_text("hold 60 C")
+    (ws / "design" / "machine.json").write_text('{"a": 1}')
+    (ws / "design" / "firmware" / "x.ino").write_text("void loop() {}\n// LAST LINE")
+    sent = []
+    judge = al.browser_judge(ask=lambda prompt: sent.append(prompt) or "Blocking: 0")
+    assert judge(ws, "anything wrong?") == "Blocking: 0"
+    assert all(s in sent[0] for s in ("hold 60 C", '{"a": 1}', "// LAST LINE", "design/firmware/x.ino (whole file)"))
+    (ws / "design" / "big.md").write_text("x" * al.BROWSER_JUDGE_MAX_CHARS)
+    assert judge(ws, "anything wrong?").startswith("Not read:") and len(sent) == 1
+    assert al.blocking_count("**Blocking: 3**\n1. ...") == 3 and al.blocking_count("Not read") is None

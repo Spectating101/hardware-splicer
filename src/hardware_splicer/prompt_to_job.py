@@ -1369,6 +1369,7 @@ def run_orchestrated_job(
     on_turn: Callable[[dict], None] | None = None,
     reader: Callable[[str], dict[str, Any]] | None = None,
     tiebreak: Callable[[str], dict[str, Any]] | None = None,
+    review: Callable[[Path, str], str] | None = None,
 ) -> dict[str, Any]:
     """End-to-end Mode B orchestrator: prompt -> verified job/suite -> live tool-using agent loop -> buildability audit.
     With ``reader`` the request is also read by a model, so the job gets its second reading and the function checks HS
@@ -1395,6 +1396,7 @@ def run_orchestrated_job(
         submissions=submissions,
         judge=active_judge,
         on_turn=on_turn,
+        review=review,
     )
     gate_audit = buildability_gate.audit_design(job_dir / "design") if (job_dir / "design").is_dir() else None
     return {
@@ -1430,6 +1432,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="with --second-reader: a model from a different maker than the second reader, asked only when "
                          "the patterns and the second reader both read a limit and differ; a figure two of the three "
                          "give is enforced when it is the harder ask, and shown for confirmation when it is looser")
+    ap.add_argument("--review-model", default="",
+                    help="with --run: Gemini model (neon) that reads a passing design whole in the owner's browser; its "
+                         "blocking claims go back to the designer once, and are reported beside HS's verdict")
     ap.add_argument("--turns", type=int, default=6)
     ap.add_argument("--submissions", type=int, default=2)
     args = ap.parse_args(argv)
@@ -1448,10 +1453,13 @@ def main(argv: list[str] | None = None) -> int:
         def tiebreak(text: str) -> dict[str, Any]:
             return request_reader.read(text, model=args.tiebreak_model)
     if args.run:
+        from . import machine_agent_loop
+
         res = run_orchestrated_job(
             args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
             model=args.model, account=args.account, judge_model=args.judge_model,
             turns=args.turns, submissions=args.submissions, reader=reader, tiebreak=tiebreak,
+            review=machine_agent_loop.browser_judge(args.review_model) if args.review_model else None,
         )
     else:
         res = scaffold_job(args.prompt, args.out, name=args.name, budget_ntd=args.budget_ntd, budget_usd=args.budget_usd,
