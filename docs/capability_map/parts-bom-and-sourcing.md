@@ -5,7 +5,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 
 | Module | Lines | Tests | Status | Reach | What it says it does |
 |---|---|---|---|---|---|
-| `engineering_toolbelt` | 2939 | 37 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
+| `engineering_toolbelt` | 2941 | 38 | product | TMRC | HS's engineering tools for any agent, over MCP or REST, each working on one objective project. Every tool returns the same envelope: {"tool", "ok", "summary", "problems": [...], "result": {...}, "sour... |
 | `part_substitution` | 773 | 7 | product | TMRC | Bounded, declaration-based part substitution across an explicit assembly. The evaluator checks supplied facts; it does not identify parts, infer missing ratings, insert adapters, generate wiring, or g... |
 | `engineering_assurance` | 724 | 2 | product | MRC | Read-only engineering assurance projections over canonical project state. The assurance layer does not own evidence and cannot promote authority. It projects the existing source graph, project plan, b... |
 | `capability_runtime` | 611 | 2 | product | MRC | Canonical runtime and project-use capability truth. A catalog entry, an installed executable, a configured adapter, a compatible version, a successful machine run, and use on the current project are d... |
@@ -14,6 +14,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `engineering_source_ingestion` | 511 | 12 | product | TMRC | Bounded, content-addressed ingestion for engineering project sources. This module accepts raw bytes through canonical base64 transport, computes the file identity on the server, classifies the source ... |
 | `github_signal_pipeline` | 485 | 6 | product | MRC | Source-pinned GitHub-signal discovery -> sandboxed HS capability proof. An external repository is never executed merely because GitHub discovery returned it. Unknown repositories enter the *discovered... |
 | `scratch_pipeline` | 483 | 5 | product | TMRC | Scratch compose pipeline: NL/parts → module merge → auto-wire → prove (+ retries). |
+| `builds` | 482 | 1 | product | MRC | One build from start to finish: what a person has and wants, HS's reading and tests, the design, and what came out. ``start`` turns a goal and a list of owned (often broken) things into a job folder, ... |
 | `cleanroom_replay` | 468 | 6 | research | - | Adversarial replay harness for the dual-agent cleanroom. This is an outer-engineer evaluation tool, not a product authority surface. It runs independently prepared project revisions through the same s... |
 | `source_storage_operations` | 441 | 1 | product | MRC | Project-scoped audit and explicit cleanup for source blobs and upload sessions. |
 | `stored_source_parser` | 436 | 3 | product | TMRC | Execute bounded parsers against registered project source blobs. The parser boundary re-opens only content-addressed bytes already registered by Hardware Splicer, verifies their SHA-256 identity again... |

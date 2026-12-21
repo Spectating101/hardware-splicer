@@ -2446,7 +2446,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "such as heater_failed_open, supply_cut, leak, probe_reads_zero) and the result says what happened to it. "
              "Needs arduino-cli and the simavr step harness.",
              _obj({"sketch": {"type": "string"}, "fqbn": {"type": "string"}, "seconds": {"type": "number"},
-                   "script": {"type": "array"}, "pins": {"type": "object"}, "expect": {"type": "array"},
+                   "script": {"type": "array"}, "pins": {"type": "object", "description":
+                   "{name: chip port and bit}, e.g. {led: 'B5'} for an Uno's pin 13; not Arduino numbers"}, "expect": {"type": "array"},
                    "min_high_us": {"type": "object"}, "mcu": {"type": "string"}, "hz": {"type": "integer"},
                    "plant": {"type": "object", "description": "dt_s, outputs {heater|fill|drain: pin}, analog {name: 'A0'}, "
                              "digital {name: pin}, analog_full_scale_v, library {kind: 'heated_tank', thermal, tank, probe, "
@@ -2505,7 +2506,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                              "usable_fraction?}, loads: [{name, watts, hours, quantity?, surge_watts?, ac? (default true: set false for a DC load)}], "
                              "inverter?: {continuous_w, surge_w, efficiency?, idle_w?, certified?} (needed for AC loads), fuse_a?}")}}, ["spec"]), _energy),
     ToolSpec("hs_price_parts", "JLCPCB/LCSC parts, stock and price breaks (jlcparts), for one query or a whole parts list.",
-             _obj({"query": {"type": "string"}, "lines": {"type": "array"}, "boards": {"type": "integer"},
+             _obj({"query": {"type": "string"}, "lines": {"type": "array", "description":
+                   "[{part: 'part number or words', qty: how many per board} or {lcsc: 'C8690', qty}]"}, "boards": {"type": "integer"},
                    "qty": {"type": "integer"}, "limit": {"type": "integer"}}), _price),
     ToolSpec("hs_bom_check", "Total a parts list against a budget and report what was salvaged: every bought line needs a price "
              "and the URL it came from, every salvaged line (origin 'salvaged') the donor it comes out of; a list with no "

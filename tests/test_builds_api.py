@@ -153,3 +153,10 @@ def test_a_model_opens_in_cad_and_an_edit_is_kept_beside_the_design(client, monk
     assert client.post(at, json={"path": saved["path"], "document": document}).json()["path"] == "edits/assembly-edit2.step"
     assert (Path(state["job_dir"]) / STEP).read_bytes() == before
     assert client.post(at, json={"path": STEP, "document": "not a model"}).status_code == 422
+
+
+def test_one_unreadable_record_does_not_hide_the_other_builds(client, monkeypatch):
+    state = _build(monkeypatch)
+    (builds.root() / "receipts" / "00000000000a.json").write_text("{half a rec")
+    listed = client.get("/v1/builds").json()
+    assert [b["id"] for b in listed["builds"]] == [state["id"]] and listed["unreadable"] == 1

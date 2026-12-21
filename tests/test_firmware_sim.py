@@ -412,3 +412,10 @@ def test_a_clock_start_must_be_a_time_the_ds3231_can_hold():
     for bad in ("dawn", "1999-12-31T23:00:00"):
         out = firmware_sim.simulate({"sketch": "x.ino", "fqbn": "arduino:avr:uno", "seconds": 1, "pins": {}, "rtc": bad})
         assert "rtc" in out["problems"][0]
+
+
+def test_an_arduino_pin_number_is_answered_with_its_chip_port():
+    from hardware_splicer import firmware_sim
+
+    out = firmware_sim.simulate({"sketch": "x.ino", "fqbn": "arduino:avr:nano", "seconds": 1, "pins": {"fill": "D8"}}, Path("."))
+    assert "Arduino pin D8 is B0 here" in out["problems"][0]

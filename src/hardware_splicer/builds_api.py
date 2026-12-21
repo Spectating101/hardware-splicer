@@ -46,11 +46,8 @@ def create_builds_router() -> APIRouter:
 
     @router.get("")
     def list_builds() -> dict[str, Any]:
-        try:
-            rows = builds.receipts().list() if (builds.root() / "receipts").is_dir() else []
-        except (RunUnavailable, OSError) as exc:
-            raise HTTPException(status_code=503, detail="The list of builds cannot be read.") from exc
-        return {"designers": list(builds.DESIGNERS),
+        rows, unreadable = builds.every()
+        return {"designers": list(builds.DESIGNERS), "unreadable": unreadable,
                 "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok")} for r in rows]}
 
     @router.post("")

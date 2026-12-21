@@ -323,7 +323,9 @@ def simulate(spec: dict[str, Any], base: Path | None = None) -> dict[str, Any]:
     pins = dict(spec["pins"])
     bad = [f"{n}={p}" for n, p in pins.items() if not PIN_RE.match(str(p)) or not re.match(r"^\w+$", n)]
     if bad:
-        return {"schema": SCHEMA, "ok": False, "problems": [f"pins must be name=PORTbit like step0=D2: {', '.join(bad)}"]}
+        meant = [f"{n}: Arduino pin {p} is {port} here" for n, p in pins.items() if not PIN_RE.match(str(p)) and (port := arduino_port(fqbn, p))]
+        return {"schema": SCHEMA, "ok": False, "problems": [
+            f"pins must be chip ports, a port letter and a bit from 0 to 7, not Arduino numbers: {', '.join(bad)}" + (f" ({'; '.join(meant)})" if meant else "")]}
     axes = dict(spec.get("axes") or {})
     axis_specs = []
     for name, a in axes.items():

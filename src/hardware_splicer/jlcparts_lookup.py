@@ -201,20 +201,23 @@ def search(query: str, *, limit: int = 5, qty: int = 1, rows: list[tuple[str, st
 
 
 def price_bom(lines: list[dict[str, Any]], *, boards: int = 1) -> dict[str, Any]:
-    """Each line: {"refs": [...], "query": "<MPN or words>", "qty_per_board": n} or {"lcsc": "C8690", ...}.
+    """Each line: {"refs": [...], "query" (or "part"): "<MPN or words>", "qty_per_board" (or "qty"): n} or {"lcsc": "C8690", ...}.
     Picks the exact MPN if present, else the best-stocked match, and prices it at the total quantity."""
     rows = list(_index_rows())
     by_code = {lcsc: shard for lcsc, shard, _ in rows}
     priced, total, missing = [], 0.0, []
     for line in lines:
-        qty = line.get("qty_per_board", len(line.get("refs", [])) or 1) * boards
+        words = line.get("query") or line.get("part") or line.get("mpn") or line.get("part_number")
+        if not line.get("lcsc") and not words:
+            raise ValueError("each line needs a part (its number or words for it) or an lcsc code")
+        qty = int(line.get("qty_per_board") or line.get("qty") or len(line.get("refs", [])) or 1) * boards
         if line.get("lcsc"):
             rec = _record(line["lcsc"], by_code[line["lcsc"]]) if line["lcsc"] in by_code else None
             if rec:
                 rec["unit_price_usd"] = unit_price(rec["price_tiers"], qty)
                 rec["match"] = "lcsc_code"
         else:
-            found = search(line["query"], limit=1, qty=qty, rows=rows)
+            found = search(str(words), limit=1, qty=qty, rows=rows)
             rec = found[0] if found else None
             if rec:
                 # A keyword hit can be the wrong part (a "yellow" query matched a white LED with a yellow lens): say so.

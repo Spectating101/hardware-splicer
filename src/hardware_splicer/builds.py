@@ -21,7 +21,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable
 
-from .agent_run_receipts import AgentRunReceipts
+from .agent_run_receipts import AgentRunReceipts, RunUnavailable
 from .state_paths import state_dir
 
 BOUNDARY = ("Designed and checked in software. Nothing here was built, wired or measured: test every reused part first, and "
@@ -52,6 +52,17 @@ def root() -> Path:
 
 def receipts() -> AgentRunReceipts:
     return AgentRunReceipts(root() / "receipts")
+
+
+def every() -> tuple[list[dict[str, Any]], int]:
+    """All builds, newest first, and how many records could not be read: one bad file must not hide the others."""
+    journal, rows, bad = receipts(), [], 0
+    for path in sorted(journal.root.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:200]:
+        try:
+            rows.append(journal.get(path.stem))
+        except (RunUnavailable, OSError):
+            bad += 1
+    return sorted(rows, key=lambda r: -float(r.get("started_at") or 0)), bad
 
 
 # ------------------------------------------------------------------------------------------------ what a person has
@@ -165,6 +176,7 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, designer, who), daemon=True,
                               name=f"hs-build-{build_id}")
+    first = json.loads(json.dumps(state))  # the worker changes ``state`` from here on
     try:
         worker.start()
     except RuntimeError:
@@ -174,7 +186,8 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
         raise
     if wait:
         worker.join()
-    return dict(state)
+        return dict(state)
+    return first
 
 
 def _title(goal: str) -> str:
@@ -363,6 +376,8 @@ def bundle(state: dict[str, Any]) -> Path:
                     zf.writestr(rel, data)
                     listed.append({"path": rel, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
             zf.writestr("BUILD.json", json.dumps({"title": state["title"], "id": state["id"], "tests_passed": (state.get("result") or {}).get("ok"),
+                                                  "what_it_must_do_was_tested": bool((state.get("tests") or {}).get("class")),
+                                                  "not_tested": (state.get("tests") or {}).get("not_checked") or [],
                                                   "claim_boundary": BOUNDARY, "files": listed}, indent=2, ensure_ascii=False))
         part.replace(out)
     return out
@@ -374,6 +389,8 @@ _CONVERT = threading.Lock()  # one conversion at a time: they are short and each
 
 
 def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None]) -> Path:
+    if source.stat().st_size > MAX_MODEL_BYTES:
+        raise BuildError("The model is too large to show; take it from Files.")
     key = hashlib.sha256(source.read_bytes()).hexdigest()[:24]
     out = job / ".view" / f"{key}{suffix}"
     with _CONVERT:

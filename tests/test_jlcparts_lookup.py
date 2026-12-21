@@ -59,3 +59,19 @@ def test_attributes_become_text_the_rating_checks_parse(monkeypatch):
     assert j.params_of([0, 1, 3, 99]) == {"Supply Voltage": "5.5V", "Input Voltage": "28V", "Input Voltage (min)": "4.5V",
                                           "Package": "SOIC-8"}
     assert j.params_of([2]) == {"Supply Voltage": "12V", "Supply Voltage (min)": "-12V"}
+
+
+def test_a_list_is_priced_from_the_names_designers_are_told_to_use(monkeypatch):
+    """HS's own instructions say {part, qty}; the list wanted {query, qty_per_board} and every such call failed (22 Dec 2026)."""
+    from hardware_splicer import jlcparts_lookup as jl
+
+    asked = []
+
+    def search(words, *, limit, qty, rows):
+        asked.append((words, qty))
+        return [{"exact_mpn": True, "unit_price_usd": 0.5, "lcsc": "C1", "mpn": words, "stock": 9, "description": "d"}]
+
+    monkeypatch.setattr(jl, "_index_rows", lambda: [])
+    monkeypatch.setattr(jl, "search", search)
+    monkeypatch.setattr(jl, "manifest", lambda: {})
+    assert jl.price_bom([{"part": "AO3400A", "qty": 2}], boards=3)["parts_total_usd"] == 3.0 and asked == [("AO3400A", 6)]
