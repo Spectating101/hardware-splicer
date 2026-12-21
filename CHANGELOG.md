@@ -6,6 +6,24 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ---
 
+## [1.1.0-alpha.17] - 2026-12-22
+
+### Added
+
+- `hs-request`: one command from a request in plain words to a job, its function tests and, with `--run`, a designed and simulated machine
+- Function tests written from the request for something heated and held at a temperature; other machines get the general checks only
+- `scripts/colab_suite.py` runs a job's simulations on a Colab machine
+- Hands-off results on thirty unseen heater requests, with what a pass does not cover (`docs/status/generated/hands-off-heaters-20261221`, `-20261222`)
+
+### Fixed
+
+- A room already inside the requested band no longer crashes the function tests; heating is listed as not checked there
+- A screw's size entered for a tapped hole's placement pin is reported as that, not as a collision
+
+Versions alpha.12 to alpha.16 have tags and no entry here.
+
+---
+
 ## [1.1.0-alpha.11] - 2026-07-09
 
 ### Fixed
