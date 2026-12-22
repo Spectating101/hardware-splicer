@@ -82,6 +82,15 @@
     "battery swollen",
     "Android too old for any streaming app"
    ],
+   "know": [
+    {"fact": "Reuse a phone's screen by keeping the whole phone (main board, screen, battery) together. A bare phone panel is a MIPI DSI part with its own start-up commands and connector; no hobby controller drives it.", "source": "HS engineering rule"},
+    {"fact": "A phone can be another phone's second screen with no root: scrcpy's virtual display carries Android's PRESENTATION flag, and the Azahar (3DS) and melonDS (DS) emulators draw their second screen on any such display, touch included. The phone that runs the game is the scrcpy server; the other phone runs a client such as ScrcpyForAndroid (Apache-2.0, Android 8 or newer) and joins the first one's Wi-Fi hotspot.", "source": "https://github.com/Genymobile/scrcpy (NewDisplayCapture.java); https://github.com/azahar-emu/azahar (SecondaryDisplay.kt); https://github.com/rafaelvcaetano/melonDS-android (SecondaryDisplaySelector.kt); https://github.com/Miuzarte/ScrcpyForAndroid. Read in their source on 2026-12-22, not tried on two phones; the delay is not measured."},
+    {"fact": "Azahar needs Android 10 or newer on a 64-bit phone; melonDS needs Android 7 and is slow on 32-bit phones.", "source": "minSdk and ABI filters in each project's build files, 2026-12-22"},
+    {"fact": "scrcpy reaches the server phone over wireless debugging, which most phones switch off at a restart; it then has to be switched on again in Developer options.", "source": "https://github.com/mouldybread/adb-auto-enable"},
+    {"fact": "A USB HID gamepad works on a phone with no app. For a descriptor with usage Game Pad, Linux and Android read button 1 as A, 2 as B, 4 as X, 5 as Y, 7 as L1, 8 as R1, 9 as L2, 10 as R2, 11 as Select, 12 as Start, 13 as Home (Mode), 14 and 15 as the stick presses; x and y as the left stick; the hat switch as the D-pad.", "source": "https://github.com/torvalds/linux/blob/master/drivers/hid/hid-input.c; Android's data/keyboards/Generic.kl"},
+    {"fact": "A USB device can put a phone to sleep and wake it: HID System Control usages 0x82 (system sleep) and 0x83 (system wake) become Android's SLEEP and WAKEUP keys. Each phone needs its own USB device for this.", "source": "https://github.com/torvalds/linux/blob/master/drivers/hid/hid-input.c; Android's data/keyboards/Generic.kl"},
+    {"fact": "Many phones cannot charge while they are the USB host for a gamepad; it depends on the model and the adapter. Test this on the actual phone with the actual hub or adapter before designing around it.", "source": "https://e2e.ti.com/support/interface/f/interface-forum/950863/simultaneously-charging-and-otg-in-type-c"}
+   ],
    "price_seen": {
     "ntd": [
      100,

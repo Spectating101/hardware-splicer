@@ -124,6 +124,9 @@ def brief(owned: dict[str, Any], catalogue: dict[str, Any]) -> str:
                       ". HS does not know this device; say what you expect inside and have it measured.")
                    + ("" if d.get("gives") or not d else " Do not open it: " + "; ".join(d.get("hazards") or [])))
         out += [f"  - measured by the client: {k} = {v:g}. Design for this figure, and keep these words in `what`" for k, v in t["measured"].items()]
+    known = {f["fact"]: f["source"] for t in owned["things"] for f in (devices.get(t["donor"]) or {}).get("know") or []}
+    if known:
+        out += ["", "What HS knows about reusing these, with where it comes from:", "", *(f"- {fact} ({source})" for fact, source in known.items())]
     return "\n".join(out + ["",
         "They own these and do the work themselves. Their time is not a cost: do not price labour, and do not reject a part because "
         "taking it apart takes hours. If one of these can do a job in the machine safely, use it, and design around what is not known "
