@@ -52,7 +52,17 @@ def _coloured(step: Path):
     """The same with the colour the file gives each part (r, g, b from 0 to 1), or None."""
     import cadquery as cq
 
-    root = cq.Assembly.importStep(str(step))
+    try:
+        root = cq.Assembly.importStep(str(step))
+    except ValueError as exc:  # most single parts: a shape with no assembly round it
+        if "assembly" not in str(exc):
+            raise
+        solids = [s for shape in cq.importers.importStep(str(step)).vals() for s in shape.Solids()]
+        for i, solid in enumerate(solids):
+            yield step.stem + (f"#{i + 1}" if len(solids) > 1 else ""), solid, None
+        if not solids:
+            yield step.stem, None, None
+        return
 
     def walk(node, loc, path, colour=None):
         loc = loc * node.loc
