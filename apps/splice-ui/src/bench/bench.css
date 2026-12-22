@@ -400,9 +400,11 @@
 .wb-form { display: grid; gap: 12px; }
 .wb-field { display: grid; gap: 4px; }
 .wb-field-label { display: flex; align-items: baseline; gap: 8px; }
-.wb-field-name { font: 500 var(--b-fs-1) var(--b-mono); color: var(--b-text); }
+.wb-field-name { font-weight: 500; color: var(--b-text); }
 .wb-req { font-size: var(--b-fs-1); color: var(--b-text-3); }
-.wb-field-type { margin-left: auto; font: 400 var(--b-fs-1) var(--b-mono); color: var(--b-text-3); }
+.hs-bench .wb-field-key { margin-left: auto; font-size: 11px; color: var(--b-text-3); }
+.wb-more > summary { cursor: pointer; color: var(--b-text-2); }
+.wb-more[open] > summary { margin-bottom: 12px; }
 .wb-field input[type="text"], .wb-field textarea, .wb-field select {
   width: 100%;
   border: 1px solid var(--b-line-strong);
