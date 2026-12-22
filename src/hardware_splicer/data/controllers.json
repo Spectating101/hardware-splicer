@@ -13,6 +13,12 @@
    "analog_full_scale_v": 5.0,
    "source": "https://docs.arduino.cc/language-reference/en/functions/analog-io/analogRead/"
   },
+  "arduino_leonardo": {
+   "name": "Arduino Leonardo / Micro / Pro Micro 5 V (ATmega32U4: its own USB port, so it can be a gamepad, keyboard or mouse; 5 V logic). A Pro Micro brings out pins 0-10, 14-16 and A0-A3 only",
+   "fqbn": "arduino:avr:leonardo",
+   "analog_full_scale_v": 5.0,
+   "source": "https://docs.arduino.cc/hardware/leonardo/"
+  },
   "industrial_shields_mduino": {
    "name": "Industrial Shields M-Duino family (ATmega2560 PLC, 24 V I/O)",
    "fqbn": "arduino:avr:mega",
