@@ -25,6 +25,7 @@ fault catalogue (defects found on earlier jobs) is copied in as ``faults.md``. T
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import json
 import os
@@ -38,6 +39,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from . import build_draft
 from .acceptance_trace import suite_fingerprint
 from .machine_loop import Designer, _has_symlink, _normalize_verdict, agy_designer, design_files, group_failures, load_agy_runner
 from .state_paths import repo_root
@@ -473,6 +475,7 @@ class _Run:
         self.ws = Path(tempfile.mkdtemp(prefix="hs_agent_ws_"))
         self.variants = Path(tempfile.mkdtemp(prefix="hs_agent_variants_"))
         self.tools = _job_tools(job)
+        self.verdict: dict | None = None  # the last whole suite run on the design as it was then
         shutil.copy2(job / "brief.md", self.ws / "brief.md")
         shutil.copy2(job / "acceptance.py", self.ws / "acceptance.py")
         if (job / "design").is_dir():
@@ -517,6 +520,8 @@ class _Run:
             if only is not None and not (isinstance(only, list) and all(isinstance(x, str) for x in only)):
                 return {"error": "only must be a list of scenario names"}
             r = run_suite(self.job, self.ws / "design", only)
+            if not only:
+                self.verdict = r
             return {"ok": bool(r.get("ok")), "partial": bool(only), "failures": group_failures(r.get("failures", []), 30),
                     "report": r.get("report", {}), "note": "a partial run is information, not a pass" if only else ""}
         if tool == "simulate":
@@ -744,7 +749,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     submitted += 1
                     started = time.time()
                     _deliver(run.ws / "design", job)
-                    last = run_suite(job, job / "design")
+                    last = run.verdict = run_suite(job, job / "design")
                     row.update(kind="submission", submission=submitted, ok=bool(last.get("ok")),
                                failures=len(last.get("failures", [])), grouped=group_failures(last.get("failures", []), 15),
                                report=last.get("report", {}), acceptance_seconds=int(time.time() - started),
@@ -757,6 +762,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 with log_path.open("a", encoding="utf-8") as fh:
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
                 history.append(row)
+                build_draft.keep(run.ws, job, run.verdict, turn)
                 if on_turn:
                     on_turn(row)
                 if row.get("kind") == "submission" and (row["ok"] or submitted >= submissions):
@@ -827,6 +833,12 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
         for sub in ("requests", "results"):
             if (run.ws / sub).is_dir():
                 shutil.copytree(run.ws / sub, kept / sub)
+        build_draft.drop(job)
+    except BaseException:  # stopped by the person, or broken: what there is of the design is theirs all the same
+        with contextlib.suppress(OSError, ValueError):
+            if not design_files(job / "design") and design_files(run.ws / "design"):
+                _deliver(run.ws / "design", job)
+        raise
     finally:
         run.close()
     ok = bool(last and last.get("ok"))
