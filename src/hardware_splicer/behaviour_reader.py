@@ -35,6 +35,11 @@ First name the SIGNALS the rules need, in snake_case, using the client's words:
   analog stick is two of them, "<stick>_x" (100 is right) and "<stick>_y" (100 is down), each with its own report and its two rules.
 - "output": something the machine switches: a motor direction, a heater, a pump, a lamp, a beeper. A motor that must run both ways is
   two outputs ("opening", "closing"). A phone or screen that must sleep and wake is an output too ("phone_awake"): off is asleep.
+- For keys in general ("a key", "one press") use one momentary event ("key") and one report ("key_sent"). Keys the client names, or tells
+  apart by where they are, are momentary events of their own beside it, with a report for what they give together: "Ctrl on the left with a
+  digit on the right gives a shortcut" is a "when" rule from "ctrl_left" and "digit_right" to "shortcut_sent". Letting go is a rule too: "a
+  key must stop within 80 ms of letting go" is "when" key "off", "then" key_sent "off", within_s 0.08.
+- A cable that may come out is an event named for being plugged in ("cable_in"); its coming out is a "fault" of kind sensor_lost.
 - "report": something a phone, computer or console must be told: a gamepad button or axis, a key, a printed line.
 
 Then write the RULES. Every rule has "quote": the client's own words, copied exactly, one phrase or sentence. Types:
@@ -44,11 +49,14 @@ Then write the RULES. Every rule has "quote": the client's own words, copied exa
 - "hold": {{"type": "hold", "quote": "...", "signal": "<quantity>", "value": n, "tol": n, "within_s": n, "when": COND}}
 - "never": {{"type": "never", "quote": "...", "cond": COND}}
 - "toggle": {{"type": "toggle", "quote": "...", "event": "<event>", "output": "<output>"}} one button that turns something on, then off.
-- "count": {{"type": "count", "quote": "...", "event": "<event>", "n": n, "then": COND}} on the n-th one, not before.
+- "count": {{"type": "count", "quote": "...", "event": "<event>", "n": n, "then": COND}} on the n-th one, not before; n is 2 or more.
+  "One press must give one letter, never two" is no count but a "when" rule from the press to its report; add "once": true.
 - "every": {{"type": "every", "quote": "...", "every_s": n, "for_s": n, "then": COND}}
 - "at": {{"type": "at", "quote": "...", "time": "HH:MM", "then": COND, "for_s": n}}
 - "always": {{"type": "always", "quote": "...", "then": COND}} it simply runs whenever the machine has power (charging, a fan that never stops).
 - "together": {{"type": "together", "quote": "...", "events": ["<event>", ...]}} these buttons must work pressed at the same time.
+  Of keys in general, on a keyboard or keypad ("several keys at once must all register"): {{"type": "together", "quote": "...", "event": "<the
+  key in general>", "n": n}}; n only if the client gives a number. HS then tries every key alone and many at once, extra keys included.
 - "fault": {{"type": "fault", "quote": "...", "fault": {{"kind": "sensor_lost" | "output_dead" | "power_cut", "signal": "<which>"}}, "then": COND}}
 COND is {{"all": [ATOM, ...]}} or {{"any": [ATOM, ...]}}. An ATOM is {{"signal": "<name>", "op": OP}} or {{"signal": ..., "op": OP, "value": n}}:
 events and outputs take "on" or "off"; quantities take "above", "below" or "within" with a value; reports take "on", "off", or for an
@@ -122,7 +130,12 @@ def verify(request: str, data: dict[str, Any]) -> dict[str, Any]:
         if len(_flat(quote)) < 3 or _flat(quote) not in text:
             drop(rule, "a model wrote a rule whose words are not in the request; left out")
             continue
+        rule = bc.once(rule, signals)  # a press that is to count once is a press and its report, which HS checks with bouncing contacts
+        if "once" in rule and not (rule["once"] is True and rule.get("type") == "when"):
+            rule.pop("once")
         figures, problem = _figures(quote), None
+        if rule.get("type") == "together" and rule.get("n") is not None and rule["n"] not in figures:
+            rule.pop("n")
         for k in _TIMES:  # a time the client did not say is HS's to set, so it is dropped; the rule stands without it
             if k in rule and not (bc._finite(rule[k]) and _time_said(float(rule[k]), quote)):
                 if k == "every_s" or (k in ("for_s", "after_s", "held_s") and bc._finite(rule[k]) and rule[k] > 0):
