@@ -33,11 +33,12 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
+| `behaviour_reader` | 214 | 1 | product | TMRC | A model writes down what a request says the machine must do, as rules HS can run. HS keeps only what the request says. ``request_reader`` reads a request's facts (a budget, a size, a setpoint). This r... |
 | `design_quality` | 211 | 11 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
 | `schemas` | 205 | 5 | product | TMRC | (no description) |
 | `codex_astra_identity_conflict_adjudication` | 196 | 1 | research | - | Observer-only structural adjudication for the blinded DUT identity conflict case. |
-| `clamshell_hinge` | 184 | 1 | product | TMRC | Clamshell hinge check: the two halves through the whole swing, and a flat cable that crosses the hinge. A clamshell (a 3DS, a flip phone, a laptop) is judged here in its cross-section, the plane at ri... |
+| `clamshell_hinge` | 184 | 2 | product | TMRC | Clamshell hinge check: the two halves through the whole swing, and a flat cable that crosses the hinge. A clamshell (a 3DS, a flip phone, a laptop) is judged here in its cross-section, the plane at ri... |
 | `splice_manifest` | 182 | 2 | research | - | Splice demo manifest loading, execution metrics, and pass/fail evaluation. |
 | `bounded_process` | 181 | 3 | product | TMRC | Bounded subprocess runner: cap captured output and always reap the group. A flooding child must not fill RAM. stdout/stderr are drained on background threads that keep only a small tail. Timeouts and ... |
 | `graph_pin_map` | 181 | 0 | product | TMRC | Extract MCU pin numbers from a build graph — mirrors frontend graph-pin-map.ts. |
