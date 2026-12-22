@@ -385,3 +385,21 @@ def test_a_person_sees_where_the_design_stands_out_and_why():
     got = builds._beside({"form": {"ran": True, "nearest": {"name": "Fold"}, "lines": [line], "benchmark": {"name": "Surface Duo", "why": "Two rigid screens.", "lines": []}}})
     assert got["follows"] == "Surface Duo" and got["lines"] == [{"says": line["says"], "verdict": "outlier", "reason": line["reason"]}]
     assert builds._beside({}) is None and builds._beside({"form": {"ran": False}}) is None
+
+
+def test_what_the_reviewer_says_is_about_the_design_that_was_delivered():
+    assert builds._reviewed(None) is None
+    unread = builds._reviewed({"blocking": None, "text": "Not read: too long. No verdict.", "revised": False})
+    assert unread["blocking"] is None, "a design nobody read is not a clean one"
+    mended = builds._reviewed({"blocking": 2, "text": "two", "revised": True, "revised_passes": True, "blocking_after": 0, "text_after": "none"})
+    assert (mended["blocking"], mended["text"], mended["first"]["blocking"]) == (0, "none", 2)
+    kept = builds._reviewed({"blocking": 2, "text": "two", "revised": True, "revised_passes": False})
+    assert kept["blocking"] == 2 and "first" not in kept, "the revision failed, so the design first reviewed stands"
+
+
+def test_a_review_without_a_verdict_is_asked_for_once_more(monkeypatch, tmp_path):
+    from hardware_splicer import machine_agent_loop as al
+
+    answers = ["Not read: the judge did not answer. No verdict.", "Blocking: 1\n1. the pump runs dry"]
+    monkeypatch.setattr(al, "browser_judge", lambda model: lambda view, question: answers.pop(0))
+    assert al.blocking_count(builds.review_design(tmp_path, "q")) == 1 and not answers

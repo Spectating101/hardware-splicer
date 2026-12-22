@@ -173,8 +173,9 @@ def _first(read: Callable[..., dict], text: str, lanes: tuple) -> dict[str, Any]
 
 
 def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = None, designer: Callable | None = None,
-          wait: bool = False, rule_reader: Callable[[str], dict] | None = None, researcher: Callable[[str], dict] | None = None) -> dict[str, Any]:
-    """``rule_reader`` and ``researcher`` follow ``reader``: a caller that reads the facts itself and gives neither gets neither."""
+          wait: bool = False, rule_reader: Callable[[str], dict] | None = None, researcher: Callable[[str], dict] | None = None,
+          reviewer: Callable[[Path, str], str] | None = None) -> dict[str, Any]:
+    """``rule_reader``, ``researcher`` and ``reviewer`` follow ``reader``: a caller that reads the facts itself and gives none gets none."""
     goal = str(payload.get("goal") or "").strip()
     if len(goal) < 12:
         raise BuildError("Say what you want it to do, in a sentence or two.")
@@ -200,7 +201,7 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
     journal = receipts()
     lease = journal.begin(state)
     (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, rule_reader or (None if reader else read_rules), researcher or (None if reader else research_design), designer, who), daemon=True,
+    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, rule_reader or (None if reader else read_rules), researcher or (None if reader else research_design), designer, who, reviewer or (None if reader else review_design)), daemon=True,
                               name=f"hs-build-{build_id}")
     first = json.loads(json.dumps(state))  # the worker changes ``state`` from here on
     try:
@@ -219,6 +220,30 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
 def _title(goal: str) -> str:
     first = re.split(r"(?<=[.!?])\s|\n", goal, maxsplit=1)[0].strip().rstrip(".")
     return first if len(first) <= 72 else first[:72].rsplit(" ", 1)[0] + "..."
+
+
+REVIEWER = "Gemini Neon"
+
+
+def review_design(view: Path, question: str) -> str:
+    """A second model reads the whole design: not the designer's, on the web quota. Asked once more if it gave no verdict."""
+    from . import machine_agent_loop as al
+
+    text = ""
+    for _ in range(2):
+        text = al.browser_judge("neon")(view, question)
+        if al.blocking_count(text) is not None:
+            break
+    return text
+
+
+def _reviewed(row: dict[str, Any] | None) -> dict[str, Any] | None:
+    """What the reviewer says of the design as delivered. ``blocking`` None: it was not read, which is not a clean review."""
+    if not row:
+        return None
+    last = row.get("revised") and row.get("revised_passes")
+    return {"by": REVIEWER, "blocking": row.get("blocking_after") if last else row.get("blocking"), "text": str(row.get("text_after" if last else "text") or ""),
+            **({"first": {"blocking": row.get("blocking"), "text": str(row.get("text") or "")}} if last else {})}
 
 
 def recheck(build_id: str) -> dict[str, Any]:
@@ -246,7 +271,7 @@ def stop(build_id: str) -> None:
 
 
 def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, rule_reader: Callable | None, researcher: Callable | None, designer: Callable | None,
-          who: str) -> None:
+          who: str, reviewer: Callable | None = None) -> None:
     from . import buildability_gate, machine_agent_loop as al, machine_loop as ml, prompt_to_job as ptj
 
     job = Path(state["job_dir"])
@@ -303,10 +328,16 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
 
             designer = across_accounts([who, *(d["id"] for d in DESIGNERS if d["id"] != who)], make,
                                        lambda lane: state.update(model=lane))
-        res = al.run_agent_loop(job, designer, turns=10, submissions=3, on_turn=on_turn)
+
+        def second_reader(view: Path, question: str) -> str:
+            stage("reviewing")
+            text = reviewer(view, question)
+            stage("designing")
+            return text
+        res = al.run_agent_loop(job, designer, turns=10, submissions=3, on_turn=on_turn, review=second_reader if reviewer is not None else None)
         gate = buildability_gate.audit_design(job / "design") if any((job / "design").iterdir()) else None
         state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(),
-                     result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")})
+                     result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")} | {"review": _reviewed(res.get("review"))})
         journal.save(state)
         _take_picture(state, journal)
     except Stopped:

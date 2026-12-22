@@ -316,7 +316,7 @@ def claude_api_judge(
     def judge(ws: Path, question: str) -> str:
         key = _resolve_claude_api_key()
         if not key:
-            return "Blocking: 0\n(claude_api_judge unavailable: no ANTHROPIC_API_KEY / CLAUDE_API_KEY configured)"
+            return "Not read: claude_api_judge has no ANTHROPIC_API_KEY or CLAUDE_API_KEY. No verdict."
         chunks: list[str] = []
         total_chars = 0
         max_chars = 36_000
@@ -404,18 +404,43 @@ def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, e
 
 
 BROWSER_JUDGE_MAX_CHARS = 95_000   # the Gemini web box does not take much more; a cut file misleads a judge
+ATTACH_MAX_BYTES = 290_000         # and an attached file may be this big
 REVIEW_QUESTION = (
     "This design passed HS's simulated checks of what the brief's function section lists. Find what those checks miss: "
     "parts that do not fit each other, a part number that does not match its description or its link, wiring that "
     "contradicts the firmware (switch polarity, contact type, pin), arithmetic in the design that is wrong, a behaviour "
-    "the client asked for that the firmware does not implement. Search the files before saying something is missing.")
+    "the client asked for that the firmware does not implement, firmware that does the job only in a part that is switched off "
+    "or that serves only the test, and a line of the parts list whose shop link does not look like a real product page. "
+    "Search the files before saying something is missing.")
+
+
+def _readable_files(ws: Path) -> list[Path]:
+    """brief.md and the text files of design/ that somebody wrote; what HS computed from the 3D model is left out."""
+    return [p for p in [ws / "brief.md", *sorted((ws / "design").rglob("*"))] if p.is_file() and not p.name.endswith(".parts.json")
+            and p.suffix.lower() in (".md", ".json", ".ino", ".h", ".c", ".cpp", ".cir", ".txt", ".csv", ".st", ".py")]
+
+
+def _attachments(ws: Path, folder: Path) -> list[Path] | None:
+    """The same files as text files to attach, at most ten; None when one is too big to attach whole."""
+    files = _readable_files(ws)
+    files = [files[0], *sorted(files[1:], key=lambda p: -p.stat().st_size)]
+    out = []
+    for p in files[:9]:
+        to = folder / (str(p.relative_to(ws)).replace("/", "__") + ("" if p.suffix in (".md", ".json", ".txt", ".csv") else ".txt"))
+        shutil.copy2(p, to)
+        out.append(to)
+    if files[9:]:
+        rest = folder / "other_files.txt"
+        rest.write_text("".join(f"\n--- {p.relative_to(ws)} (whole file) ---\n{p.read_text(encoding='utf-8', errors='replace')}\n--- end ---" for p in files[9:]), encoding="utf-8")
+        out.append(rest)
+    return out if all(p.stat().st_size < ATTACH_MAX_BYTES for p in out) else None
 
 
 def _whole_files(ws: Path) -> str:
     """brief.md and every text file of design/, each whole, for a judge that cannot open files."""
     parts = []
-    for path in [ws / "brief.md", *sorted((ws / "design").rglob("*"))]:
-        if path.is_file() and path.suffix.lower() in (".md", ".json", ".ino", ".h", ".c", ".cpp", ".cir", ".txt", ".csv", ".st", ".py"):
+    for path in _readable_files(ws):
+        if path.is_file():
             try:
                 parts.append(f"\n--- {path.relative_to(ws)} (whole file) ---\n{path.read_text(encoding='utf-8')}\n--- end ---")
             except UnicodeDecodeError:
@@ -426,15 +451,15 @@ def _whole_files(ws: Path) -> str:
 def browser_judge(model: str = "neon", account: str = "", thinking: str = "high", timeout_s: int = 1150,
                   ask: Callable[[str], str] | None = None) -> Judge:
     """A second opinion from Gemini in the owner's signed-in browser (argon.py, web quota, no CLI). The judge cannot
-    open files, so the brief and the design are sent whole in the prompt; a design too long for that is not cut down
-    (a judge shown half a file reports the other half missing), the judge says it did not read it."""
-    def send(prompt: str) -> str:
+    open files here, so the brief and the design are sent whole in the prompt, or attached where they are too long for it;
+    nothing is cut down (a judge shown half a file reports the other half missing). If neither fits, it says it did not read it."""
+    def send(prompt: str, attach: list[Path] | None = None) -> str:
         from . import salvage_judge
 
         home = os.environ.get("HARDWARE_SPLICER_ARGON_HOME") or os.environ.get("HOME") or str(Path.home())
         path = os.environ.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
         cmd = [salvage_judge.argon_python(os.environ), path, "--model", model, "--thinking", thinking,
-               "--timeout", str(timeout_s), "-q"] + (["--account", account] if account else [])
+               "--timeout", str(timeout_s), "-q"] + (["--account", account] if account else []) + [x for p in attach or [] for x in ("--attach", str(p))]
         proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 600,
                               env={**os.environ, "HOME": home})
         if proc.returncode != 0:
@@ -443,12 +468,22 @@ def browser_judge(model: str = "neon", account: str = "", thinking: str = "high"
 
     def judge(ws: Path, question: str) -> str:
         files = _whole_files(ws)
-        prompt = ("brief.md is a client's request and design/ a proposed design for it. Every file is given whole below. "
+        where = "below" if len(files) + 2500 <= BROWSER_JUDGE_MAX_CHARS else "in the attachments (a name such as design__machine.json is design/machine.json)"
+        prompt = (f"brief.md is a client's request and design/ a proposed design for it. Every file is given whole {where}. "
                   "Answer the question from what the files say, quoting file and line; say plainly when something is "
                   "wrong. Begin with one line 'Blocking: N', N the number of defects that would stop the machine being "
                   "built, installed, commissioned or run safely as the brief requires, or that make a stated number "
                   "false; number those first, then anything else under 'Polish'. Plain text, no LaTeX, no currency "
-                  "signs.\n\n" + question + "\n" + files)
+                  "signs.\n\n" + question)
+        if where != "below" and ask is None:
+            with tempfile.TemporaryDirectory(prefix="hs_judge_files_") as tmp:
+                attach = _attachments(ws, Path(tmp))
+                if attach is not None:
+                    try:
+                        return send(prompt, attach)[:12000]
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+                        return f"Not read: the judge did not answer ({str(exc)[:200]}). No verdict."
+        prompt += "\n" + files
         if len(prompt) > BROWSER_JUDGE_MAX_CHARS:
             return (f"Not read: the brief and design are {len(prompt)} characters, over the {BROWSER_JUDGE_MAX_CHARS} "
                     "this judge can take whole. No verdict.")

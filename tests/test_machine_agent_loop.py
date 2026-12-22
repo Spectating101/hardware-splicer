@@ -488,3 +488,26 @@ def test_a_design_with_a_board_is_judged_where_kicad_is(tmp_path, monkeypatch):
     assert al.run_suite(job, design)["report"]["here"] is False
     (design / "b.kicad_pcb").write_text("(kicad_pcb)")
     assert al.run_suite(job, design)["report"]["here"] is True
+
+
+def test_a_long_design_is_attached_whole_and_what_hs_computed_is_left_out(tmp_path, monkeypatch):
+    (tmp_path / "ws/design/firmware").mkdir(parents=True)
+    (tmp_path / "ws/brief.md").write_text("brief")
+    (tmp_path / "ws/design/machine.json").write_text("x" * (al.BROWSER_JUDGE_MAX_CHARS + 10))
+    (tmp_path / "ws/design/firmware/a.ino").write_text("void loop() {}")
+    (tmp_path / "ws/design/assembly.parts.json").write_text("{}")
+    seen = {}
+
+    def run(cmd, input, **kw):
+        files = [Path(cmd[i + 1]) for i, c in enumerate(cmd) if c == "--attach"]
+        seen.update({p.name: len(p.read_text()) for p in files}, prompt=len(input))
+        return type("P", (), {"returncode": 0, "stdout": "Blocking: 0", "stderr": ""})()
+    monkeypatch.setattr(al.subprocess, "run", run)
+    assert al.browser_judge()(tmp_path / "ws", "q") == "Blocking: 0"
+    assert set(seen) == {"brief.md", "design__machine.json", "design__firmware__a.ino.txt", "prompt"} and seen["design__machine.json"] > al.BROWSER_JUDGE_MAX_CHARS
+    assert al.blocking_count(al.claude_api_judge.__doc__ or "") is None
+
+
+def test_a_reviewer_that_cannot_run_gives_no_verdict(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "_resolve_claude_api_key", lambda: "")
+    assert al.blocking_count(al.claude_api_judge()(tmp_path, "q")) is None
