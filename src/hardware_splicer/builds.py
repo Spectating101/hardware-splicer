@@ -627,6 +627,8 @@ def _cached(job: Path, source: Path, suffix: str, make: Callable[[Path], None], 
         raise BuildError("The model is too large to show; take it from Files.")
     key = hashlib.sha256(source.read_bytes()).hexdigest()[:24]
     out = job / ".view" / f"{key}{suffix}"
+    if out.is_file():  # what is there already does not wait for another build's
+        return out
     with lock:
         if not out.is_file():
             out.parent.mkdir(exist_ok=True)

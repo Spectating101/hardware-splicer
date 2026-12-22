@@ -252,6 +252,11 @@ def test_a_picture_is_taken_once_shown_on_the_list_and_kept_without_blender(clie
     monkeypatch.setattr(product_render, "blender", lambda: Path("/blender"))
     assert client.get(at, params={"path": best}).headers["content-type"] == "image/png"
     monkeypatch.setattr(product_render, "blender", lambda: None)
+    assert builds._PICTURE.acquire(timeout=1)  # another build's picture is being taken: this one is not held up
+    try:
+        assert client.get(at, params={"path": best}).status_code == 200
+    finally:
+        builds._PICTURE.release()
     small = client.get(at, params={"path": best, "small": True})
     assert small.headers["content-type"] == "image/jpeg" and Image.open(io.BytesIO(small.content)).width == 720
     assert taken == [{"y_up": False}] and client.get("/v1/builds").json()["builds"][0]["picture"] == best
