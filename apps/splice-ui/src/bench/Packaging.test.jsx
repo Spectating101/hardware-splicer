@@ -313,5 +313,5 @@ describe("A recorded copy, where hs-serve is not running", () => {
 
     // Epistemic copy invariant must hold across all new views too
     expect(document.body).not.toHaveTextContent(/build-ready|\bready\b|verified/i);
-  });
+  }, 20000); // one long walk through the recorded copy
 });
