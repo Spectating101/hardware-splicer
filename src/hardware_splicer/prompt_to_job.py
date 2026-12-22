@@ -438,7 +438,7 @@ def scope_prompt(
             "hs_salvage_fit",
             "hs_salvage_spec_check",
             "hs_buildability_gate",
-            *(["hs_clamshell_case", "hs_fold_case", "hs_clamshell_hinge"] if "clamshell_hinge" in domains else []),
+            *(["hs_clamshell_case", "hs_fold_case", "hs_fold_deck", "hs_clamshell_hinge"] if "clamshell_hinge" in domains else []),
             *(["hs_adapter_bracket", "hs_step_fit", "hs_print_check", "hs_printed_part_check", "hs_fem_screen"]
               if "mcad_enclosure" in domains else []),
             *(["hs_energy_budget", "hs_battery_runtime", "hs_circuit_acceptance", "hs_harness_check"]
@@ -559,7 +559,7 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
             f"{idx}. **Clamshell Hinge:** `hinge.spec` in `machine.json` passes `clamshell_hinge` from 0 to >= "
             f"{c['min_open_deg']['value']:g} deg with 0 overlap and valid rolling-loop FPC bend radius (a two-axis hinge with no cable across it is judged on its swing). "
             "For a foldable phone, or anything the size of two phones with no controls of its own, `hs_fold_case` makes the slim shells and the "
-            "two-axis hinge; for one with physical controls (buttons, a D-pad, sticks), `hs_clamshell_case` makes the whole printed case. Both work from the two "
+            "two-axis hinge to print, and `hs_fold_deck` joins the opened phones themselves with bent brackets when nothing is to be printed; for one with physical controls (buttons, a D-pad, sticks), `hs_clamshell_case` makes the whole printed case. All three work from the two "
             "devices' measurements and return this spec as `hinge`; copy their files to `design/mechanical/`."
         )
         idx += 1

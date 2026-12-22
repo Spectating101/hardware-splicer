@@ -2026,13 +2026,25 @@ def _clamshell_case(args, project):
 
 
 from .fold_case import SPEC_HELP as _FOLD_SPEC  # noqa: E402 - beside its only user
+from .fold_deck import SPEC_HELP as _DECK_SPEC  # noqa: E402 - beside its only user
 
 
 def _fold_case(args, project):
     """A foldable phone from two whole phones: a frame and a back round each, a two-axis hinge and the assembly."""
     from . import fold_case as fc
 
-    out = _output_dir(project, "cad/fold_case")
+    return _two_phones(args, project, fc, "fold_case", "folds_clear")
+
+
+def _fold_deck(args, project):
+    """Two opened phones joined by a friction hinge of bent sheet, with templates, parts and steps."""
+    from . import fold_deck as fd
+
+    return _two_phones(args, project, fd, "fold_deck", "opens_clear")
+
+
+def _two_phones(args, project, fc, name, swing):
+    out = _output_dir(project, f"cad/{name}")
     given = json.loads(json.dumps(args.get("spec") or {}))
     try:
         planned = fc.design(given)  # a bad spec is refused here, in plain words, before the CAD interpreter is started
@@ -2040,10 +2052,11 @@ def _fold_case(args, project):
         raise ValueError(f"{exc}. spec: {fc.SPEC_HELP}") from None
     spec = out / "spec.json"
     spec.write_text(json.dumps(given, indent=1))
-    res = _native_tool("fold_case", ["--spec", str(spec), "--out", str(out)])
+    res = _native_tool(name, ["--spec", str(spec), "--out", str(out)])
     # the CAD interpreter may lack shapely, which the hinge sweep needs: this one's answer stands
     swept = {c["id"]: c for c in planned["checks"]}
-    res["checks"] = [swept[c["id"]] if c["id"] == "folds_clear" else c for c in res.get("checks") or []]
+    res["checks"] = [swept[c["id"]] if c["id"] == swing else c for c in res.get("checks") or []]
+    res["hinge"] = planned["hinge"]
     res["problems"] += [p for p in planned["problems"] if p not in res["problems"]]
     res["ok"] = not res["problems"]
     res["files_in_project"] = _files_under(out, project)
@@ -2601,6 +2614,13 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "returns `hinge`, which hs_clamshell_hinge and machine.json's hinge.spec take. Nothing is written until every check holds.",
              _obj({"spec": {"type": "object", "description": _FOLD_SPEC}}, ["spec"]), _fold_case,
              check_key=lambda a: "fold_case"),
+    ToolSpec("hs_fold_deck", "Join two opened phones into one folding machine, Nintendo DS style, with nothing printed: the back covers come off, flat FR4 sheets "
+             "go on with room for the batteries to swell, and four small bent steel brackets on M3 screws make a friction hinge beside the fold. For a repair bench "
+             "without a printer. Writes the assembly in STEP shut and open, 1:1 cutting and bending templates (PDF and SVG), the parts list and the assembly steps with "
+             "battery, heat and glue safety. Works out thickness, how tight the hinge must be, when it tips over, the glue and the battery's room, and returns `hinge` "
+             "for hs_clamshell_hinge. Nothing is written until every check holds.",
+             _obj({"spec": {"type": "object", "description": _DECK_SPEC}}, ["spec"]), _fold_deck,
+             check_key=lambda a: "fold_deck"),
     ToolSpec("hs_salvage_spec_check", "Check salvaged BOM lines (origin: salvaged, donor, provides, requires) against "
              "the donor catalogue's worst-case ranges; returns worst-case parameters to design and simulate with and "
              "the donors' first tests (FT-... ids) the test procedure must include. A line may narrow a donor range "
