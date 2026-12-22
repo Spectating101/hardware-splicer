@@ -415,9 +415,18 @@ def test_what_the_reviewer_says_is_about_the_design_that_was_delivered():
     assert kept["blocking"] == 2 and "first" not in kept, "the revision failed, so the design first reviewed stands"
 
 
-def test_a_review_without_a_verdict_is_asked_for_once_more(monkeypatch, tmp_path):
+def test_a_design_is_never_read_by_the_model_that_made_it(monkeypatch, tmp_path):
     from hardware_splicer import machine_agent_loop as al
 
-    answers = ["Not read: the judge did not answer. No verdict.", "Blocking: 1\n1. the pump runs dry"]
-    monkeypatch.setattr(al, "browser_judge", lambda model: lambda view, question: answers.pop(0))
-    assert al.blocking_count(builds.review_design(tmp_path, "q")) == 1 and not answers
+    asked = []
+
+    def judge(name, answer):
+        return lambda view, question: (asked.append(name), answer)[1]
+    monkeypatch.setattr(al, "browser_judge", lambda model: judge(model, "Not read: no answer. No verdict."))
+    monkeypatch.setattr(al, "agy_judge", lambda model, account: judge(model, "Blocking: 1\n1. the pump runs dry"))
+    assert builds.review_design(tmp_path, "q", "gemini-helium-high:skip") == ("Claude Opus", "Blocking: 1\n1. the pump runs dry") and asked == ["neon", "neon", "opus"]
+    asked.clear()
+    assert builds.review_design(tmp_path, "q", "gemini-4-neon-high:b")[0] == "Claude Opus" and asked == ["opus"]
+    monkeypatch.setattr(al, "agy_judge", lambda model, account: (_ for _ in ()).throw(RuntimeError("no login")))
+    who, text = builds.review_design(tmp_path, "q", "gemini-4-neon-high:b")
+    assert al.blocking_count(text) is None and "neon" not in asked[1:], "nobody read it, and that is what it says"

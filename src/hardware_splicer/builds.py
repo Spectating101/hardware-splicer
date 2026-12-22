@@ -37,7 +37,9 @@ KINDS = ((".step .stp .stl .3mf .f3d", "model"), (".kicad_pcb .kicad_sch .kicad_
 READERS = (("helium", "skip"), ("neon", "b"), ("neon", "a"))
 DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
              {"id": "gemini-helium-high:b", "label": "Gemini Helium (cms)"},
-             {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"})
+             {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"},
+             {"id": "gemini-4-neon-high:b", "label": "Gemini Neon (cms)"},
+             {"id": "gemini-4-neon-high:a", "label": "Gemini Neon (main)"})
 
 
 NTD_PER_USD = 32.0
@@ -174,7 +176,7 @@ def _first(read: Callable[..., dict], text: str, lanes: tuple) -> dict[str, Any]
 
 def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = None, designer: Callable | None = None,
           wait: bool = False, rule_reader: Callable[[str], dict] | None = None, researcher: Callable[[str], dict] | None = None,
-          reviewer: Callable[[Path, str], str] | None = None) -> dict[str, Any]:
+          reviewer: Callable[[Path, str, str], tuple[str, str]] | None = None) -> dict[str, Any]:
     """``rule_reader``, ``researcher`` and ``reviewer`` follow ``reader``: a caller that reads the facts itself and gives none gets none."""
     goal = str(payload.get("goal") or "").strip()
     if len(goal) < 12:
@@ -224,27 +226,29 @@ def _title(goal: str) -> str:
     return first if len(first) <= 72 else first[:72].rsplit(" ", 1)[0] + "..."
 
 
-REVIEWER = "Gemini Neon"
-
-
-def review_design(view: Path, question: str) -> str:
-    """A second model reads the whole design: not the designer's, on the web quota. Asked once more if it gave no verdict."""
+def review_design(view: Path, question: str, designed_by: str = "") -> tuple[str, str]:
+    """A second model reads the whole design: (who read it, what it said). Never the model that made it. Where the first
+    reader gives no verdict another is asked; if none does, that is what is reported."""
     from . import machine_agent_loop as al
 
-    text = ""
-    for _ in range(2):
-        text = al.browser_judge("neon")(view, question)
+    neon, opus = ("Gemini Neon", lambda: al.browser_judge("neon")), ("Claude Opus", lambda: al.agy_judge("opus", "a"))
+    who, text = "", ""
+    for who, judge in ((opus, ("Gemini Helium", lambda: al.browser_judge("helium"))) if "neon" in designed_by else (neon, neon, opus)):
+        try:
+            text = judge()(view, question)
+        except Exception as exc:  # noqa: BLE001 - a reader that cannot be reached is no verdict, and must not end the build
+            text = f"Not read: {who} did not answer ({str(exc)[:200]}). No verdict."
         if al.blocking_count(text) is not None:
             break
-    return text
+    return who, text
 
 
-def _reviewed(row: dict[str, Any] | None) -> dict[str, Any] | None:
+def _reviewed(row: dict[str, Any] | None, by: str = "") -> dict[str, Any] | None:
     """What the reviewer says of the design as delivered. ``blocking`` None: it was not read, which is not a clean review."""
     if not row:
         return None
     last = row.get("revised") and row.get("revised_passes")
-    return {"by": REVIEWER, "blocking": row.get("blocking_after") if last else row.get("blocking"), "text": str(row.get("text_after" if last else "text") or ""),
+    return {"by": by, "blocking": row.get("blocking_after") if last else row.get("blocking"), "text": str(row.get("text_after" if last else "text") or ""),
             **({"first": {"blocking": row.get("blocking"), "text": str(row.get("text") or "")}} if last else {})}
 
 
@@ -328,18 +332,20 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
                 model, account = lane.rsplit(":", 1)
                 return ml.agy_designer(model=model, account=account, timeout_s=1500)
 
-            designer = across_accounts([who, *(d["id"] for d in DESIGNERS if d["id"] != who)], make,
+            designer = across_accounts([who, *(d["id"] for d in DESIGNERS if d["id"] != who and d["id"].split(":")[0] == who.split(":")[0])], make,
                                        lambda lane: state.update(model=lane))
+
+        read_by = [""]
 
         def second_reader(view: Path, question: str) -> str:
             stage("reviewing")
-            text = reviewer(view, question)
+            read_by[0], text = reviewer(view, question, str(state.get("model") or who))
             stage("designing")
             return text
         res = al.run_agent_loop(job, designer, turns=10, submissions=3, on_turn=on_turn, review=second_reader if reviewer is not None else None)
         gate = buildability_gate.audit_design(job / "design") if any((job / "design").iterdir()) else None
         state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(),
-                     result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")} | {"review": _reviewed(res.get("review"))})
+                     result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")} | {"review": _reviewed(res.get("review"), read_by[0])})
         journal.save(state)
         _take_picture(state, journal)
     except Stopped:
