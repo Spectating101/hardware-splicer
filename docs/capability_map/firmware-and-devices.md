@@ -7,7 +7,8 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 |---|---|---|---|---|---|
 | `device_plan` | 1480 | 35 | product | TMRC | An assembly plan for a whole gadget: modules, the wires between them, and a case to hold them. The input is a small device spec (which modules, which pin goes to which). The output is where everything... |
 | `firmware_scaffold` | 760 | 7 | product | TMRC | Deterministic firmware starter sketches for catalog build graphs. |
-| `function_checks` | 568 | 7 | product | TMRC | Function checks HS writes itself from what a request asks a machine to do. A request's quote-checked facts (``request_reader``) become a ``function_spec``; ``check`` runs a design's own firmware again... |
+| `function_checks` | 572 | 8 | product | TMRC | Function checks HS writes itself from what a request asks a machine to do. A request's quote-checked facts (``request_reader``) become a ``function_spec``; ``check`` runs a design's own firmware again... |
+| `firmware_compile` | 503 | 8 | product | TMRC | Compile an Arduino sketch with arduino-cli and report whether it builds and how much flash and RAM it uses. python -m hardware_splicer.firmware_compile path/to/sketch.ino --fqbn arduino:avr:uno HS wri... |
 | `tank_checks` | 457 | 2 | product | TMRC | Function checks for a second machine class: liquid-level tank control. Reuses ``plant_models.LiquidTank`` and ``firmware_sim`` with the same authority rule as ``function_checks``: only quoted facts co... |
 | `device_observations` | 328 | 2 | product | TMRC | Compare pasted bench output with a device plan's declared I2C addresses. Stateless and read-only: no hardware, project or file is touched, and nothing is stored. The text is supplied by the operator, ... |
 | `device_lab` | 287 | 1 | product | TMRC | A lab pack: one folder a person can follow from parts on the desk to a device that runs, with honest status. It gathers what the device planner already produces (plan, engineering review, case files, ... |
@@ -16,6 +17,5 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `integrations.esphome_export` | 161 | 1 | product | TMRC | ESPHome YAML stub from graph pin map — pin-true, no flash claim. |
 | `backends.platformio` | 120 | 0 | product | TMRC | (no description) |
 | `device_application_runtime` | 114 | 3 | product | TMRC | Opt-in execution of HS-owned templates, never caller-supplied code or hardware. |
-| `firmware_compile` | 108 | 7 | product | TMRC | Compile an Arduino sketch with arduino-cli and report whether it builds and how much flash and RAM it uses. python -m hardware_splicer.firmware_compile path/to/sketch.ino --fqbn arduino:avr:uno HS wri... |
 | `device_vendor_profiles` | 71 | 3 | product | TMRC | Which vendor-host files, libraries and scenarios belong to which part's Arduino adapter. A descriptor names a profile (``adapter.vendor_profile``); everything else here is fixed in code, so a descript... |
 | `device_api` (plumbing) | 219 | 2 | product | MRC | HTTP surface for whole-device assembly plans. The plan is a proposal and a checklist. It is stateless: nothing is stored, no project, revision, pin or review is read or written, and it approves nothin... |
