@@ -24,6 +24,7 @@
 .bd-standing { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; white-space: nowrap; color: var(--b-text); }
 .bd-standing::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--b-unknown); }
 .bd-standing.is-ok { color: var(--b-clean); } .bd-standing.is-ok::before { background: var(--b-clean); }
+.bd-card-foot .bd-standing { white-space: normal; display: inline; } .bd-card-foot .bd-standing::before { display: inline-block; margin-right: 7px; } .bd-card-foot .bd-standing em { margin-left: 0; }
 .bd-standing em { font-style: normal; font-weight: 400; margin-left: -7px; color: var(--b-text-2); }
 .bd-standing.is-partly { color: var(--b-text); } .bd-standing.is-partly::before { background: linear-gradient(90deg, var(--b-text-2) 50%, transparent 50%); border: 1.5px solid var(--b-text-2); }
 .bd-standing.is-problems { color: var(--b-unknown); } .bd-standing.is-problems::before { border-radius: 2px; }

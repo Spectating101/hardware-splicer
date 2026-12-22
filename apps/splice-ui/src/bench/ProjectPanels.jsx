@@ -113,6 +113,7 @@ function Review({ build }) {
   return (
     <section className={is === "problems" ? "bd-wrong" : undefined}>
       <h3>{is === "problems" ? `What the second reader found: ${count(review.blocking, "problem")}` : "The second reader found nothing that stops it"}</h3>
+      {review.first?.blocking > 0 && <p>An earlier reading found {count(review.first.blocking, "problem")}. The designer worked on {review.first.blocking === 1 ? "it" : "them"}, and this is what was read after that.</p>}
       {review.text && (is === "problems" ? <Markdown text={review.text} /> : <details><summary>What it said</summary><Markdown text={review.text} /></details>)}
       <p className="bd-quiet">{review.by ? `Read by ${review.by}, not by a person. ` : ""}It can be wrong. Check each point before you build.</p>
     </section>

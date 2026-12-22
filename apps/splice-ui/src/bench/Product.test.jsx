@@ -273,6 +273,22 @@ describe("Start page and project page", () => {
     expect(screen.getByRole("heading", { name: "What the second reader found: 2 problems" })).toBeInTheDocument();
     expect(screen.getByText("The lid sensor is wired to the wrong pin.")).toBeInTheDocument();
     expect(screen.getByText(/Read by Gemini Neon, not by a person/)).toBeInTheDocument();
+    expect(screen.queryByText(/An earlier reading/)).toBeNull();
+  });
+
+  it("says when the reviewed design is one that was corrected after an earlier reading", async () => {
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, result: { ok: true, review: { blocking: 0, by: "Gemini Neon", text: "Fine now.", first: { blocking: 1, text: "Wrong pin." } } } };
+    window.history.replaceState({}, "", `/?build=${DONE.id}&panel=tests`);
+    render(<Bench />);
+    expect(await screen.findByText(/An earlier reading found 1 problem. The designer worked on it/)).toBeInTheDocument();
+    expect(screen.getByText("Worked in simulation and reviewed")).toBeInTheDocument();
+  });
+
+  it("says when the design is being read by a second model", async () => {
+    answers[`GET /v1/builds/${DONE.id}`] = { ...DONE, state: "running", stage: "reviewing", result: null, tests: { class: "behaviour", rules: [], not_checked: [] } };
+    window.history.replaceState({}, "", `/?build=${DONE.id}`);
+    render(<Bench />);
+    expect(await screen.findByText("Having a second model read it")).toHaveAttribute("aria-current", "step");
   });
 
   it("never calls a design reviewed when the reader did not read it", async () => {
