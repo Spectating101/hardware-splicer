@@ -234,9 +234,13 @@ def review_design(view: Path, question: str, designed_by: str = "") -> tuple[str
     reader gives no verdict another is asked; if none does, that is what is reported."""
     from . import machine_agent_loop as al
 
-    neon, opus = ("Gemini Neon", lambda: al.browser_judge("neon")), ("Claude Opus", lambda: al.agy_judge("opus", "a"))
+    # Opus first: given two keyboards that passed the suite it found ten faults a builder would meet, where Neon found prices
+    # (2026-12-23). The others stand in when it does not answer, and never read their own design.
+    readers = [("Claude Opus", "opus", lambda: al.agy_judge("opus", "a")), ("Gemini Neon", "neon", lambda: al.browser_judge("neon")), ("Gemini Helium", "helium", lambda: al.browser_judge("helium"))]
     who, text = "", ""
-    for who, judge in ((opus, ("Gemini Helium", lambda: al.browser_judge("helium"))) if "neon" in designed_by else (neon, neon, opus)):
+    for who, model, judge in readers:
+        if model in designed_by:
+            continue
         try:
             text = judge()(view, question)
         except Exception as exc:  # noqa: BLE001 - a reader that cannot be reached is no verdict, and must not end the build

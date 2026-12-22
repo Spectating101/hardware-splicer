@@ -57,3 +57,23 @@ pass its suite and still have them: the suite did not stage the situation.
 - **Placement in a hazardous area.** A panel with sparking contacts inside a hydrogen zone; a thermostat on the skid
   without Ex marking. Place panel and devices against the area classification.
 - **Prices from memory.** Quoted prices without a source were low by a third. Say where each price comes from.
+
+## Built by a person, from used things
+- **A cut through a part nobody was told to remove.** Lay the cut over the real positions of everything near it, half
+  the saw's width included, and list each part to take off first.
+- **Closed before it was finished.** The steps screwed a half shut and then asked for its USB socket. Walk the steps in
+  order: is everything the next step needs still in reach, and is every opening cut before it is used?
+- **Holes left where parts were.** What is cut away or taken off leaves openings. Say what covers each one, with sizes.
+- **Used things taken as known.** Inner wiring, pin order, board outline and screw places of an owned thing are guesses
+  until measured. For each one the design rests on, give a measuring step, the range that works, and what to change
+  when it differs.
+- **A fallback that contradicts the design.** "If it is the other way round, swap the wires" would have needed other
+  firmware. Follow each "if not" through firmware, wiring and parts before writing it.
+- **Screws that cannot grip.** An M2 screw in a 2.0 mm hole in plastic holds nothing. Give screw, hole and depth
+  together, and the same figures in the model and the steps.
+- **A limit that lets a bad part through, or fails a good one.** Work each accepted range out from both ends, and a
+  time to recover from the slowest thing that must happen first, such as a board starting from cold.
+- **Not enough of it.** Two short pieces of trim were listed for an edge twice as long. Work lengths, areas and counts
+  out from the drawing.
+- **A part number that is not the part at the link.** A leaded resistor's number beside a page for a surface-mount one.
+  Read the page: package, size, rating.
