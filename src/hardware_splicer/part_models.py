@@ -490,6 +490,8 @@ def _belt(p: Part, a: dict[str, Any]) -> None:
 
     def loop(grow: float) -> Any:
         q1, q2 = r1 + grow, r2 + grow
+        if abs(q1 - q2) >= L:
+            raise PartError("the pulleys are too close together for their sizes")
         s = math.asin((q1 - q2) / L)
         n = (math.sin(s), math.cos(s))
         return (cq.Workplane("XY").moveTo(q1 * n[0], q1 * n[1]).lineTo(L + q2 * n[0], q2 * n[1]).threePointArc((L + q2, 0), (L + q2 * n[0], -q2 * n[1]))
@@ -637,7 +639,7 @@ def _screw(p: Part, a: dict[str, Any]) -> None:
 def _nut(p: Part, a: dict[str, Any]) -> None:
     d = float(a["d"])
     af = {3: 5.5, 4: 7, 5: 8, 6: 10, 8: 13}.get(d, d * 1.7)
-    p.add("nut_steel", prism(6, af, d * 0.8, bore=d + 2 * GAP), STEEL)
+    p.add("nut_steel", prism(6, af, {3: 2.4, 4: 3.2, 5: 4.7, 6: 5.2, 8: 6.8}.get(d, d * 0.8), bore=d + 2 * GAP), STEEL)  # heights: ISO 4032
 
 
 @kind("washer", "Flat washer", "washer", "ISO 7089 proportions, estimated", exact="washer", group="fixing", frame="z = 0 to 0.1 d, axis Z", d=3.0)
@@ -972,7 +974,9 @@ def _ksd(p: Part, a: dict[str, Any]) -> None:
 @kind("power_brick", "Desktop power adapter", "gst25, gst40, gst60, gst90, power adapter, power brick, dc adapter, wall adapter, adaptor, adapter, power supply 12 v, psu", "Mean Well GST25A 93 x 54 x 36 and GST40A 125 x 50 x 31.5 mm: https://www.meanwell.com/Upload/PDF/GST25A/GST25A-SPEC.PDF, https://www.meanwell.com/Upload/PDF/GST40A/GST40A-SPEC.PDF; others as given", exact="gst25a, gst40a", group="electrical",
       frame="lies on z = 0 along X, mains inlet at -X, output cable at +X", size=[93, 54, 36], model="")
 def _brick(p: Part, a: dict[str, Any]) -> None:
-    size = [125, 50, 31.5] if "gst40" in str(a["model"]).lower() else a["size"]
+    if "gst40" in str(a["model"]).lower() and list(a["size"]) == KINDS["power_brick"]["defaults"]["size"]:
+        a["size"] = [125, 50, 31.5]  # what is reported is what is drawn
+    size = a["size"]
     L, W, H = size
     seam = H * 0.52
     low = _soften(_soften(_cq().Workplane("XY").box(L, W, seam - 0.4, centered=(True, True, False)), "|Z", 6), "<Z", 2.5)
@@ -1422,6 +1426,7 @@ def make(name: str, params: dict[str, Any] | None = None, part_number: str = "")
         raise PartError(f"{wanted} did not come out as sound solids with these sizes ({', '.join(bad)}); try sizes nearer the usual ones")
     asked = _plain(part_number)
     stand_in = not any(re.search(rf"(?<![a-z0-9]){re.escape(_plain(e))}", asked) for e in k["exact"])
+    stand_in = stand_in or wanted == "stepper" and int(a["size"]) != 17  # only the NEMA 17 is from a drawing
     why = None if not stand_in else ("no part number was given, so the shape is the usual one of its kind" if not asked else f"HS has no drawing of {part_number}; the shape is the usual one of its kind") \
         + (", at the sizes given" if params else "")
     b = _bounds([s for _, s, _, _ in p.bodies])
@@ -1472,7 +1477,7 @@ def main(argv: list[str] | None = None) -> int:
     ns = ap.parse_args(argv)
     try:
         print(json.dumps(catalogue() if ns.what == "list" else write(ns.part, ns.out, json.loads(ns.params), ns.part_number), indent=1))
-    except PartError as exc:
+    except (PartError, json.JSONDecodeError) as exc:
         print(json.dumps({"ok": False, "problems": [str(exc)]}))
         return 1
     return 0

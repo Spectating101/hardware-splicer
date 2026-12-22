@@ -157,3 +157,13 @@ def test_a_browser_model_shows_what_is_clear_and_what_is_metal(tmp_path):
     looks = {g.visual.material.name: g.visual.material for g in trimesh.load(tmp_path / "b.glb", force="scene").geometry.values()}
     assert {"hs-part-clear", "hs-part-water", "hs-part-plastic"} == set(looks) and looks["hs-part-clear"].alphaMode == "BLEND"
     assert sf._surface("m/motor/shaft_steel") == "metal" and sf._surface("m/x/screw12") == "metal" and sf._surface("m/x/case_plastic") == "plastic" and sf._surface("m/x/lens") == "glass"
+
+
+@pytest.mark.requires_cadquery
+def test_what_is_reported_of_a_part_is_what_is_drawn():
+    _, brick = pm.make("power_brick", {}, "GST40A12-P1J")
+    assert brick["sizes"]["size"] == [125, 50, 31.5] and brick["size_mm"][0] >= 125
+    assert pm.make("stepper", {"size": 23}, "nema17")[1]["stand_in"] and not pm.make("stepper", {}, "nema17")[1]["stand_in"]
+    assert pm.make("nut", {"d": 6.0})[1]["size_mm"][2] == pytest.approx(5.2, abs=0.05)
+    with pytest.raises(pm.PartError):
+        pm.make("gt2_belt", {"distance": 6.0, "teeth": 40, "teeth_far": 12})
