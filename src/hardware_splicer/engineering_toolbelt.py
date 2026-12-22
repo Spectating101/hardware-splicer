@@ -518,6 +518,8 @@ def _model_search(args, project):
             got["measured"] = {"opens": False, "why": str(exc)[:200]}
         m = got["measured"]
         problems = [] if m.get("valid") else [f"the file is not one HS could open as a valid closed solid: {m.get('why') or 'its surface has gaps or errors'}"]
+        if m.get("plain_block"):
+            problems.append("the file is a plain rectangular block, not the shape its name says")
         size = " x ".join(map(str, m["size_mm"])) + " mm" if m.get("size_mm") else "size unknown"
         return _envelope(True, f"took {got['title']} ({size}). Put this credit in the design's files: {got['credit']}", got, problems=problems,
                          sources=[got["page"]], boundary=ml.BOUNDARY)

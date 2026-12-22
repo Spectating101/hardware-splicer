@@ -194,7 +194,7 @@ def _code_search(query: str, gh: Gh) -> list[dict[str, str]]:
         for hit in data.get("items", []):
             m = re.search(r"/blob/([0-9a-f]{40})/", hit.get("html_url", ""))
             if m:
-                out.append({"repo": hit["repository"]["full_name"], "sha": m.group(1), "path": hit["path"]})
+                out.append({"repo": hit["repository"]["full_name"], "sha": m.group(1), "path": hit["path"], "blob": hit.get("sha")})
         return out
 
     return _kept(f"code:{query}", ask, 7 * 86400)
@@ -294,11 +294,20 @@ def _score(alts: list[str], path: str) -> float:
     return max(max(_match(_words(a), p.stem), 0.8 * _match(_words(a), str(p.with_suffix("")))) for a in alts)
 
 
+def _not_theirs(path: str) -> str | None:
+    """Why a file is probably somebody else's work, whatever licence the repository has."""
+    if _VENDOR.search(path) or _MCMASTER.search(path):
+        return "its name is a supplier's or a model site's: the repository's licence does not free it"
+    if ".3dshapes/" in path:
+        return "it sits in a KiCad library folder, mostly copies of KiCad's or a maker's models: take KiCad's own instead"
+    return None
+
+
 def _github_item(repo: str, sha: str, path: str, licence: str | None, stars: int, author: str = "") -> dict[str, Any]:
     page = f"https://github.com/{repo}/blob/{sha}/{urllib.parse.quote(path)}"
-    note = ""
-    if _VENDOR.search(path) or _MCMASTER.search(path):
-        licence, note = None, "its name is a supplier's or a model site's: the repository's licence does not free it"
+    note = _not_theirs(path) or ""
+    if note:
+        licence = None
     return _item("github", f"github:{repo}@{sha}:{path}", PurePosixPath(path).stem, author or repo.split("/")[0], licence, page, path.rsplit(".", 1)[-1].lower(), stars=stars, note=note)
 
 
@@ -328,7 +337,8 @@ def _described(hits, alts, known, gh, missed):
     for score, h in rows:
         i = info.get(h["repo"])
         if isinstance(i, dict):
-            out.append((score, _github_item(h["repo"], h["sha"], h["path"], None if i["licence"] in ("NOASSERTION", "NONE") else i["licence"], i["stars"])))
+            item = _github_item(h["repo"], h["sha"], h["path"], None if i["licence"] in ("NOASSERTION", "NONE") else i["licence"], i["stars"])
+            out.append((score, {**item, "blob": h.get("blob")}))
     return out
 
 
@@ -349,10 +359,22 @@ def _step_parts_licence(record: dict[str, Any]) -> tuple[str | None, str]:
     return "CC-BY-SA-4.0", "step.parts' THIRD_PARTY_NOTICES: the strictest it lists, because the record does not say where the part came from"
 
 
+_DRAWN_AS_MADE = {"electronics", "fastener", "bearing", "profile", "pin", "stock", "spacer"}
+
+
+def _stand_in(record: dict[str, Any]) -> bool:
+    """step.parts fills out some families with generated blocks: all seven HS opened on 22 December 2026 (belt clamps, fan ducts, a
+    grille, a motor bracket, a hinge) were plain plates or boxes. Parts with a source or a standard, and the families above, were real."""
+    if "generic" in record["id"] and record.get("category") != "stock":
+        return True
+    return not (record.get("stepSource") or record.get("standard") or record.get("productPage") or record.get("category") in _DRAWN_AS_MADE)
+
+
 def _step_parts_item(record: dict[str, Any]) -> dict[str, Any]:
     licence, _ = _step_parts_licence(record)
     return _item("step.parts", f"step.parts:{record['id']}", record["name"], "step.parts and the libraries it draws on", licence,
-                 f"https://www.step.parts/parts/{urllib.parse.quote(record['id'])}", "step", note=str(record.get("description") or "")[:160])
+                 f"https://www.step.parts/parts/{urllib.parse.quote(record['id'])}", "step",
+                 note="probably a plain block standing in for the part: open it before relying on its shape" if _stand_in(record) else str(record.get("description") or "")[:160])
 
 
 def _from_step_parts(alts: list[str], get: Get, missed: list[str]) -> list[tuple[float, dict[str, Any]]]:
@@ -360,13 +382,13 @@ def _from_step_parts(alts: list[str], get: Get, missed: list[str]) -> list[tuple
     for alt in alts:
         url = f"{_STEP_PARTS}?{urllib.parse.urlencode({'q': alt, 'pageSize': 100})}"
         try:
-            rows = _kept(url, lambda: [{k: i.get(k) for k in ("id", "name", "description", "stepSource", "productPage")} for i in json.loads(get(url))["items"]], 7 * 86400)
+            rows = _kept(url, lambda: [{k: i.get(k) for k in ("id", "name", "description", "category", "standard", "stepSource", "productPage")} for i in json.loads(get(url))["items"]], 7 * 86400)
         except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as exc:
             missed.append(f"step.parts: {exc}")
             break
         for record in rows:  # its search finds words inside words ("duct" in "product"), so the name is held to HS's own test
             if (score := _score(alts, record["id"] + ".step")) >= 0.75:
-                out[record["id"]] = (score, _step_parts_item(record))
+                out[record["id"]] = (score / 2 if _stand_in(record) else score, _step_parts_item(record))
     return list(out.values())
 
 
@@ -401,7 +423,7 @@ def _from_kicad(alts: list[str], get: Get, missed: list[str]) -> list[tuple[floa
     out = []
     try:
         folders = [f for f in _gitlab("", get) if f.endswith(".3dshapes")]
-        near = sorted(((max(sum(w in _words(f) for w in _words(a)) for a in alts), f) for f in folders), reverse=True)
+        near = sorted(((max(sum(w in _words(f) for w in _words(a)) for a in alts), f) for f in folders), key=lambda n: (-n[0], len(n[1])))
         for hits, folder in near[:3]:
             if not hits:
                 continue
@@ -428,16 +450,12 @@ def find(words: str, contents: list[Any] | None = None, *, limit: int = 12, gh: 
     rows = _from_repositories(alts, gh, missed) + _from_step_parts(alts, get, missed) + _from_kicad(alts, get, missed)
     if wide:
         rows += _from_code_search(alts, gh, missed)
-    strictest: dict[str, int] = {}
-    for _, item in rows:  # a copy in a freer repository is still the same work
-        title = item["title"].lower().replace(" ", "_")
-        strictest[title] = min(strictest.get(title, 2), _GRADE[item["may"]])
+    plain = lambda item: " ".join(_words(item["title"]))  # noqa: E731
+    first = {"kicad": 0, "step.parts": 1, "github": 2}  # the original of a named part, not somebody's copy of it
+    held = {}
     for _, item in rows:
-        title = item["title"].lower().replace(" ", "_")
-        if len(_words(title)) >= 3 and strictest[title] < _GRADE[item["may"]]:
-            item.update(may=next(m for m, g in _GRADE.items() if g == strictest[title]), note="another place offers a file of this name under a stricter licence")
-            if item["may"] == LOOK:
-                item["credit"] = None
+        held[plain(item)] = min(held.get(plain(item), 2), first[item["source"]])
+    rows = [r for r in rows if first[r[1]["source"]] == held[plain(r[1])] or len(plain(r[1]).split()) < 3]
     names = [str(c.get("name") or "") if isinstance(c, dict) else str(c) for c in contents or []]
 
     chosen = {e["repo"] for e in sources()["repositories"]}
@@ -445,18 +463,18 @@ def find(words: str, contents: list[Any] | None = None, *, limit: int = 12, gh: 
     def order(row):
         score, item = row
         also = any(_match(_words(n), item["id"]) >= 0.99 for n in names if _words(n))
-        return (-round(score * 4), -also, -(FORMATS[_form(item)][1] + _GRADE[item["may"]]), _form(item) not in ("step", "stp"),
-                item["source"] == "github" and item["id"][7:].split("@")[0] not in chosen,  # a library HS has read before one it has not
+        read = item["source"] != "github" or item["id"][7:].split("@")[0] in chosen  # HS has read this library's terms; elsewhere files may be copies
+        return (-round(score * 4), -also, -(FORMATS[_form(item)][1] + _GRADE[item["may"]] + read), _form(item) not in ("step", "stp"), not read,
                 -math.log10(item["stars"] + 1))
 
     best, per_repo, titles = [], {}, set()
     for score, item in sorted(rows, key=order):
         repo = item["id"].split("@")[0] if item["source"] == "github" else item["source"]
         title = item["title"].lower().replace(" ", "_")
-        same = title if len(_words(title)) >= 3 else (repo, title)  # one model saved in three formats, or copied, is one model
-        if same in titles:
+        blob = item.pop("blob", None)
+        if (repo, title) in titles or blob in titles:  # one model saved in three formats, or the same bytes in another repository
             continue
-        titles.add(same)
+        titles |= {(repo, title)} | ({blob} if blob else set())
         if per_repo.get(repo, 0) >= 3:
             continue
         per_repo[repo] = per_repo.get(repo, 0) + 1
@@ -544,8 +562,8 @@ def take(item: dict[str, Any] | str, out_dir: Path | str, use: str = ADAPT, *, g
         if _WEAPON.search(repo + "/" + path):
             raise Refused("HS does not take weapon parts")
         licence, read_at = _licence_at_source(repo, sha, path, gh)
-        if _VENDOR.search(path) or _MCMASTER.search(path):
-            raise Refused("the file's name is a supplier's or a model site's: the repository's licence does not free it")
+        if (why := _not_theirs(path)):
+            raise Refused(why)
         url, page = f"https://raw.githubusercontent.com/{repo}/{sha}/{urllib.parse.quote(path)}", f"https://github.com/{repo}/blob/{sha}/{urllib.parse.quote(path)}"
     elif kicad:
         path, licence, read_at = kicad.group(1), "CC-BY-SA-4.0", "https://www.kicad.org/libraries/license/"
@@ -607,8 +625,9 @@ def look(path: Path | str) -> dict[str, Any]:
         box = solids[0].BoundingBox()
         for s in solids[1:]:
             box = box.add(s.BoundingBox())
+        volume = sum(s.Volume() for s in solids)
         return {"opens": True, "solids": len(solids), "valid": all(s.isValid() and s.Volume() > 0 for s in solids), "size_mm": [round(v, 2) for v in (box.xlen, box.ylen, box.zlen)],
-                "volume_mm3": round(sum(s.Volume() for s in solids), 1), "round_holes_mm": _holes(solids)}
+                "volume_mm3": round(volume, 1), "round_holes_mm": _holes(solids), "plain_block": volume > 0.995 * box.xlen * box.ylen * box.zlen}
     if ext in ("stl", "3mf"):
         import trimesh
 

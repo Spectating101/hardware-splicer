@@ -100,6 +100,19 @@ def test_find_puts_the_right_name_then_editable_then_free_first():
     assert any("KiCad" in m for m in got["not_answered"])  # a source that did not answer is said, not hidden
 
 
+def test_the_same_bytes_in_two_repositories_are_one_model_and_a_shared_name_is_not():
+    class Copies(GitHub):
+        def __call__(self, args):
+            got = super().__call__(args)
+            for hit in got.get("items", []) if isinstance(got, dict) else []:
+                hit["sha"] = "other" if hit["repository"]["full_name"] == "c/other" else "same"
+            return got
+
+    files = {"gt2 belt clamp.step": ""}
+    got = ml.find("belt clamp", gh=Copies({"known/lib": (None, {}), "a/one": ("MIT", files), "b/copy": ("GPL-3.0", files), "c/other": (None, files)}), get=nothing)["models"]
+    assert [m["id"].split("@")[0] for m in got] == ["github:a/one", "github:c/other"] and got[0]["may"] == ml.ADAPT and "blob" not in got[0]
+
+
 def test_find_names_what_the_part_holds_first_and_keeps_weapons_out():
     gh = GitHub({"known/lib": (None, {}), "a/one": ("MIT", {"pump bracket.step": ""}), "b/two": ("MIT", {"peristaltic/pump bracket.step": ""}),
                  "x/fosscad-repo": ("MIT", {"pump bracket.step": ""})})
@@ -159,10 +172,10 @@ def test_take_reads_the_licence_itself_and_the_nearest_one_wins(tmp_path):
 
 
 def test_take_refuses_suppliers_files_pointers_and_other_places(tmp_path):
-    gh = GitHub({"c/free": ("MIT", {"duct.step": "", "91290A115_screw.step": "", "code.py": ""})})
+    gh = GitHub({"c/free": ("MIT", {"kicad/My.3dshapes/usb.step": "", "duct.step": "", "91290A115_screw.step": "", "code.py": ""})})
     here = f"github:c/free@{SHA}:"
     vendor = STEP.replace(b"'Ann'", b"'McMASTER-CARR'")
-    for ident, data, says in ((here + "91290A115_screw.step", STEP, "supplier"), (here + "duct.step", vendor, "McMASTER"),
+    for ident, data, says in ((here + "91290A115_screw.step", STEP, "supplier"), (here + "kicad/My.3dshapes/usb.step", STEP, "KiCad library folder"), (here + "duct.step", vendor, "McMASTER"),
                               (here + "duct.step", b"version https://git-lfs.github.com/spec/v1\noid sha256:0", "LFS"),
                               (here + "duct.step", b"<html>", "not a STEP"), (here + "code.py", STEP, "only from"), (here + "../duct.step", STEP, "only from"),
                               (here + "gone.step", STEP, "no such file"), ("https://grabcad.com/library/x", STEP, "only from"),
@@ -179,7 +192,8 @@ def test_kicad_parts_are_found_by_folder_and_used_unchanged(tmp_path):
         names = ["USB_C_Receptacle.step", "USB_C_Receptacle.wrl"] if "path=Connector_USB" in url else ["Connector_USB.3dshapes", "Fuse.3dshapes"]
         return json.dumps([{"name": n} for n in names]).encode()
 
-    gh = GitHub({"known/lib": (None, {})})
+    gh = GitHub({"known/lib": (None, {"copied/USB_C_Receptacle.step": ""})})
+    assert [m["source"] for m in ml.find("usb c receptacle", gh=gh, get=get)["models"]] == ["kicad"]
     row = next(m for m in ml.find("usb c receptacle", gh=gh, get=get, wide=False)["models"] if m["source"] == "kicad")
     assert row["may"] == ml.UNCHANGED
     with pytest.raises(ml.Refused):
@@ -189,7 +203,7 @@ def test_kicad_parts_are_found_by_folder_and_used_unchanged(tmp_path):
 
 def test_step_parts_gives_the_strictest_licence_when_a_record_names_no_source(tmp_path):
     base = "https://media.githubusercontent.com/media/earthtojake/step.parts/abc/catalog/step/"
-    records = {"gt2_belt_clamp": {}, "gt2_pulley_x": {"stepSource": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/2e/GT2Pulley.stp"},
+    records = {"gt2_belt_clamp": {"category": "stock"}, "gt2_belt_clamp_w6": {"category": "power-transmission"}, "gt2_pulley_x": {"stepSource": "https://raw.githubusercontent.com/FreeCAD/FreeCAD-library/2e/GT2Pulley.stp"},
                "maker_motor": {"productPage": "https://shop.example/motor"}, "moved": {"stepUrl": "https://elsewhere.example/moved.step"}, "changed": {"sha256": "0" * 64}}
     records = {k: {"id": k, "name": k.replace("_", " "), "stepUrl": f"{base}{k}.step", "sha256": hashlib.sha256(STEP).hexdigest(), **v} for k, v in records.items()}
 
@@ -202,7 +216,8 @@ def test_step_parts_gives_the_strictest_licence_when_a_record_names_no_source(tm
 
     gh = GitHub({"known/lib": (None, {}), "copy/cat": ("MIT", {"gt2_belt_clamp.step": ""})})
     found = [m for m in ml.find("gt2 belt clamp", gh=gh, get=get)["models"]]
-    assert len(found) == 1 and found[0]["may"] == ml.UNCHANGED  # the copy in an MIT repository is neither a second model nor a freer one
+    assert [m["id"] for m in found] == ["step.parts:gt2_belt_clamp", "step.parts:gt2_belt_clamp_w6"] and "plain block" in found[1]["note"]
+    assert found[0]["may"] == ml.UNCHANGED  # the copy in an MIT repository is neither a second model nor a freer one
     assert ml.take("step.parts:gt2_belt_clamp", tmp_path, "use unchanged", get=get)["licence"] == "CC-BY-SA-4.0"
     assert ml.take("step.parts:gt2_pulley_x", tmp_path, "adapt", get=get)["licence"] == "CC-BY-3.0"
     for ident, says in (("gt2_belt_clamp", "unchanged"), ("maker_motor", "no licence"), ("moved", "does not know"), ("changed", "SHA-256")):
@@ -258,4 +273,4 @@ def test_look_measures_a_solid():
         path = Path(tmp) / "plate.step"
         cq.exporters.export(cq.Workplane().box(40, 20, 5).faces(">Z").workplane().hole(3.2).edges("|Z").fillet(2), str(path))
         got = ml.look(path)
-    assert got["valid"] and got["solids"] == 1 and got["size_mm"] == [40.0, 20.0, 5.0] and got["round_holes_mm"] == [3.2]
+    assert got["valid"] and got["solids"] == 1 and got["size_mm"] == [40.0, 20.0, 5.0] and got["round_holes_mm"] == [3.2] and not got["plain_block"]
