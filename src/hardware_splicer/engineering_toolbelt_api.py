@@ -10,6 +10,7 @@ import threading
 import time
 import uuid
 from collections import OrderedDict
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -28,7 +29,7 @@ class ToolJobs:
         self._lock = threading.Lock()
         self._max = max_jobs
 
-    def start(self, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    def start(self, tool: str, arguments: dict[str, Any], folder: Path | None = None) -> dict[str, Any]:
         job_id = uuid.uuid4().hex[:12]
         job = {"id": job_id, "tool": tool, "state": "running", "started": time.time(), "finished": None,
                "events": [], "envelope": None, "error": None}
@@ -47,7 +48,7 @@ class ToolJobs:
 
         def run() -> None:
             try:
-                envelope = engineering_toolbelt.call(tool, arguments, progress=progress)
+                envelope = engineering_toolbelt.call(tool, arguments, progress=progress, **({"folder": folder} if folder else {}))
                 with self._lock:
                     job.update(state="done", envelope=envelope, finished=time.time())
             except Exception as exc:  # noqa: BLE001 - a bad project id and the like; reported on the job
@@ -66,6 +67,12 @@ class ToolJobs:
             return {**job, "events": list(job["events"]), "seconds": round(end - job["started"], 1)}
 
 
+def _build_folder(build_id: str) -> Path:
+    from .builds_api import _job
+
+    return _job(build_id)
+
+
 def create_engineering_toolbelt_router(jobs: ToolJobs | None = None) -> APIRouter:
     router = APIRouter(prefix="/v1/toolbelt", tags=["engineering-toolbelt"])
     jobs = jobs or ToolJobs()
@@ -75,10 +82,11 @@ def create_engineering_toolbelt_router(jobs: ToolJobs | None = None) -> APIRoute
         return [{"name": t.name, "description": t.description, "input_schema": t.schema} for t in engineering_toolbelt.tool_specs()]
 
     @router.post("/jobs/{tool}")
-    def start_job(tool: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
+    def start_job(tool: str, arguments: dict[str, Any] | None = None, build: str | None = None) -> dict[str, Any]:
+        """``build``: the design the tool is opened on. Its files are given as the build lists them."""
         if tool not in engineering_toolbelt.TOOLS:
             raise HTTPException(status_code=404, detail=f"unknown tool {tool}")
-        return jobs.start(tool, arguments or {})
+        return jobs.start(tool, arguments or {}, _build_folder(build) if build else None)
 
     @router.get("/jobs/{job_id}")
     def get_job(job_id: str) -> dict[str, Any]:

@@ -64,3 +64,35 @@ def test_a_tool_called_without_a_runner_sends_no_progress():
     seen = []
     tb.call("hs_external_tools", {}, progress=seen.append)
     assert tb._progress_sink() is None  # reset after the call
+
+
+def test_a_tool_opened_on_a_design_reads_its_files_and_writes_beside_it(monkeypatch, tmp_path):
+    from hardware_splicer import engineering_toolbelt_api as api
+
+    (tmp_path / "design").mkdir()
+    (tmp_path / "design" / "a.step").write_text("the design")
+    (tmp_path / "secret.txt").write_text("elsewhere")
+
+    def tool(args, project):
+        read = tb._readable(args["step"], project).read_text()
+        out = tb._output_dir(project, "cad") / "b.step"
+        out.write_text("made")
+        return tb._envelope(True, read, {"files": tb._files_under(out.parent, project)})
+
+    spec = tb.TOOLS["hs_step_fit"]
+    monkeypatch.setitem(tb.TOOLS, "hs_step_fit", tb.ToolSpec(spec.name, spec.description, spec.schema, tool))
+    monkeypatch.setattr(api, "_build_folder", lambda build_id: tmp_path)
+    client = _client(ToolJobs())
+    on_it = _wait(client, client.post("/v1/toolbelt/jobs/hs_step_fit?build=abc", json={"step": "design/a.step"}).json()["id"])
+    assert on_it["envelope"]["summary"] == "the design", on_it
+    assert on_it["envelope"]["result"]["files"] == ["edits/tools/cad/b.step"]
+    assert (tmp_path / "design" / "a.step").read_text() == "the design" and not (tmp_path / "design" / "cad").exists()
+    outside = _wait(client, client.post("/v1/toolbelt/jobs/hs_step_fit?build=abc", json={"step": "../../etc/hostname"}).json()["id"])
+    assert outside["envelope"]["ok"] is False and "outside" in outside["envelope"]["summary"]
+    alone = _wait(client, client.post("/v1/toolbelt/jobs/hs_step_fit", json={"step": "design/a.step"}).json()["id"])
+    assert alone["envelope"]["ok"] is False  # with no design open, that path means nothing
+
+
+def test_a_tool_on_a_design_nobody_made_is_refused(monkeypatch, tmp_path):
+    monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path))
+    assert _client(ToolJobs()).post("/v1/toolbelt/jobs/hs_step_fit?build=000000000000", json={"step": "a"}).status_code == 404

@@ -38,9 +38,16 @@ PACKAGE_PARENT = PACKAGE_DIR.parent
 IS_CHECKOUT = (REPO / "src" / "hardware_splicer").is_dir()
 
 
+# The folder of the design a person has open, when a tool is run from inside it (see ``call``); else None.
+_FOLDER: contextvars.ContextVar[Path | None] = contextvars.ContextVar("hs_tool_folder", default=None)
+
+
 def _workspace() -> Path | None:
-    """A folder a caller's own files may be read from: ``HARDWARE_SPLICER_WORKSPACE`` when set, and for an installed
-    copy (which has no repository around it) the folder the program was started in."""
+    """A folder a caller's own files may be read from: the design the tool was opened on, else
+    ``HARDWARE_SPLICER_WORKSPACE`` when set, and for an installed copy (which has no repository around it) the folder the
+    program was started in."""
+    if _FOLDER.get() is not None:
+        return _FOLDER.get()
     explicit = os.environ.get("HARDWARE_SPLICER_WORKSPACE")
     if explicit:
         return Path(explicit).expanduser().resolve()
@@ -97,9 +104,11 @@ def _findings_problems(result: dict[str, Any]) -> list[str]:
 
 
 def _project_path(project: ObjectiveProject | None, sub: str) -> Path:
-    if project is None:
+    folder = _FOLDER.get()
+    if project is None and folder is None:
         raise ValueError("this tool writes files: give a project_id (open one with hs_project_open)")
-    path = project.artifacts_dir / sub
+    # run on a design, a tool leaves what it makes beside it: the design and the tests that ran on it stay as they were
+    path = project.artifacts_dir / sub if project is not None else folder / "edits" / "tools" / sub
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -2311,8 +2320,8 @@ def _buildability_gate(args, project):
         raise ValueError("design_dir is required")
     p = Path(raw)
     if not p.is_absolute():
-        ws = os.environ.get("HARDWARE_SPLICER_WORKSPACE")
-        roots = [Path(ws)] if ws else []
+        ws = _workspace()
+        roots = [ws] if ws else []
         roots.append(REPO)
         p = next((r / p for r in roots if (r / p).is_dir()), roots[0] / p)
     p = p.resolve()
@@ -3157,14 +3166,18 @@ def tool_specs() -> list[ToolSpec]:
     return list(TOOLS.values())
 
 
-def call(name: str, args: dict[str, Any] | None, *, progress: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
+def call(name: str, args: dict[str, Any] | None, *, progress: Callable[[dict[str, Any]], None] | None = None,
+         folder: Path | None = None) -> dict[str, Any]:
     """Run one tool; errors and refusals come back in the envelope, never as a bare exception.
 
-    ``progress``, if given, receives the tool's progress events (only long tools send any)."""
+    ``progress``, if given, receives the tool's progress events (only long tools send any). ``folder``, if given, is the
+    design the tool runs on: relative paths start there, and what the tool writes goes to its ``edits/tools``."""
     token = _PROGRESS.set(progress)
+    inside = _FOLDER.set(folder.resolve() if folder else None)
     try:
         return _call(name, args)
     finally:
+        _FOLDER.reset(inside)
         _PROGRESS.reset(token)
 
 
