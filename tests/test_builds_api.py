@@ -12,8 +12,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from hardware_splicer import builds
+from hardware_splicer import builds, product_render
 from hardware_splicer.builds_api import create_builds_router
+from hardware_splicer.junk_catalogue import catalogue
 
 DESIGN = Path(__file__).resolve().parents[1] / "docs/status/generated/hands-off-heaters-20261222/jobs/screen-frame-dry-box/design"
 STEP = "design/mechanical/assembly.step"
@@ -22,6 +23,7 @@ STEP = "design/mechanical/assembly.step"
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("HARDWARE_SPLICER_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setattr(product_render, "blender", lambda: None)  # every finished build is pictured, a minute each where Blender is installed
     app = FastAPI()
     app.include_router(create_builds_router())
     return TestClient(app)
@@ -99,6 +101,47 @@ def test_a_request_no_machine_can_meet_comes_back_as_a_question(client, monkeypa
                           {"kind": "ambient", "quote": "The room is 30 C", "value": 30, "unit": "C"}])
     got = client.get(f"/v1/builds/{state['id']}").json()
     assert got["stage"] == "question" and "cannot do that" in got["tests"]["cannot"][0] and not called
+
+
+def test_a_finished_build_is_judged_again_by_the_tests_as_they_are_now_and_its_design_is_not_touched(client, monkeypatch):
+    from hardware_splicer import machine_agent_loop as al
+
+    state = _build(monkeypatch)
+    job = Path(state["job_dir"])
+    before = {p: p.read_bytes() for p in (job / "design").rglob("*") if p.is_file()}
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": False, "failures": ["the lid rule fails"], "report": {
+        "function": {"rules": [{"says": "When lid: motor is off", "quote": "q", "result": "failed", "runs": 2, "failed": ["too late"]}]}}})
+    again = builds.recheck(state["id"])
+    assert again["result"]["ok"] is False and again["result"]["summary"] == "checked again: 1 failure(s)" and again["rechecked_at"]
+    assert before == {p: p.read_bytes() for p in (job / "design").rglob("*") if p.is_file()}
+    assert client.get("/v1/builds").json()["builds"][0]["ok"] is False  # and it is what the page now shows
+    made = client.get(f"/v1/builds/{state['id']}/made").json()
+    assert made["failures"] == ["the lid rule fails"] and made["rules"][0]["why"] == "too late"
+
+    monkeypatch.setattr(al, "run_suite", lambda job, design, only=None: {"ok": True, "failures": [], "report": {}})
+    assert builds.recheck(state["id"])["result"]["summary"] == "checked again: passes"
+
+
+def test_a_build_with_no_design_cannot_be_judged_again(client, monkeypatch):
+    state = _build(monkeypatch, goal="Hold my resin at 25 C. The room is 30 C.",
+                   facts=[{"kind": "setpoint", "quote": "Hold my resin at 25 C", "value": 25, "unit": "C", "role": "target"},
+                          {"kind": "ambient", "quote": "The room is 30 C", "value": 30, "unit": "C"}])
+    with pytest.raises(builds.BuildError, match="finished build with a design"):
+        builds.recheck(state["id"])
+
+
+def test_what_hs_knows_about_reusing_a_thing_reaches_the_designers_brief_with_its_source(client, monkeypatch):
+    seen = {}
+
+    def look(ws, prompt):
+        seen["brief"] = (ws / "brief.md").read_text()
+        return {"ok": True, "seconds": 1, "said": ""}
+
+    _build(monkeypatch, designer=look, have=[{"name": "cracked Android phone"}])
+    know = {d["id"]: d for d in catalogue()["devices"]}["phone-android-cracked"]["know"]
+    assert know and all(f"- {k['fact']} ({k['source']})" in seen["brief"] for k in know)
+    _build(monkeypatch, designer=look, have=[{"name": "old washing machine, top load"}])
+    assert "What HS knows about reusing these" not in seen["brief"]
 
 
 def test_a_build_can_be_stopped(client, monkeypatch):
