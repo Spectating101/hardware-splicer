@@ -2126,6 +2126,69 @@ def _two_phones(args, project, fc, name, swing):
                      res, problems=res["problems"], boundary=res["claim_boundary"])
 
 
+from .machine_model import SPEC_HELP as _MACHINE_SPEC  # noqa: E402 - beside its only user
+
+
+def _part_model(args, project):
+    """The catalogue of real parts, or one of them as a STEP file (see ``part_models``)."""
+    from . import part_models as pm
+
+    if not args.get("part"):
+        named = [str(q) for q in args.get("find") or []]
+        rows = [{k: v for k, v in row.items() if k != "figures"} for row in pm.catalogue()]
+        if named:
+            got = {q: pm.match(q) for q in named}
+            rows = [r for r in rows if r["part"] in got.values()]
+            return _envelope(True, f"{sum(v is not None for v in got.values())} of {len(got)} have a kind", {"kinds": got, "parts": rows},
+                             problems=[f"no kind fits {q}: draw it with made shapes, or look with hs_model_search" for q, v in got.items() if v is None], boundary=pm.BOUNDARY)
+        return _envelope(True, f"{len(rows)} kinds of part", {"parts": rows}, boundary=pm.BOUNDARY)
+    out = _output_dir(project, "cad/parts")
+    name = re.sub(r"[^A-Za-z0-9_-]+", "_", str(args.get("name") or args["part"]))
+    try:
+        res = _native_function("part_models", "write", {"part": str(args["part"]), "out": str(out / f"{name}.step"), "params": args.get("params") or {},
+                                                       "part_number": str(args.get("part_number") or ""), "name": name}, timeout=600)
+    except RuntimeError as exc:
+        raise ValueError(re.sub(r"^.*?PartError: ", "", str(exc))) from None
+    res["file"] = _shown(Path(res["file"]), project)
+    size = " x ".join(f"{v:g}" for v in res["size_mm"])
+    return _envelope(True, f"{res['name']}, {size} mm" + (f"; a stand-in: {res['stand_in_because']}" if res["stand_in"] else ""), res,
+                     problems=[f"left out: {q}" for q in res["left_out"]], sources=res["credits"], boundary=res["claim_boundary"])
+
+
+def _machine_model(args, project):
+    """The whole machine as one assembly, then its fit and what it leaves out (see ``machine_model``, ``step_fit``, ``assembly_quality``)."""
+    from . import assembly_quality as aq
+
+    out = _output_dir(project, "cad")
+    name = re.sub(r"[^A-Za-z0-9_-]+", "_", str(args.get("name") or "assembly"))
+    name = name if "assembly" in name.lower() else f"{name}_assembly"
+    spec = out / f"{name}.spec.json"
+    spec.write_text(json.dumps(args.get("spec") or {}, indent=1), encoding="utf-8")
+    res = _native_tool("machine_model", ["--spec", str(spec), "--out", str(out / f"{name}.step"), "--root", str(out.parent)], timeout=900)
+    if not res["ok"]:
+        raise ValueError(res["problems"][0])
+    fit = _native_function("step_fit", "analyse", {"step": str(out / f"{name}.step")}, timeout=900)
+    clash = [f"{q['a'].split('/', 1)[-1]} runs into {q['b'].split('/', 1)[-1]} by {q['overlap_mm3']} mm3" for q in fit["fit"]["pairs"] if q["kind"] == "overlap"]
+    loose = [q.split("/", 1)[-1] for q in fit["fit"]["loose_parts"]]
+    shown = aq.check(out.parent) if (out.parent / "machine.json").is_file() else None
+    problems = clash[:20] + ([f"{len(clash) - 20} more overlaps"] if len(clash) > 20 else []) + ([f"nothing holds: {', '.join(loose[:12])}"] if loose else [])
+    left_out = [q for q in res["problems"] if "left out" in q or "not shown" in q]  # shapes KiCad's library lacks: nothing a designer can mend
+    problems += [q for q in res["problems"] if q not in left_out] + ((shown or {}).get("failures") or [])
+    result = {"file": _shown(Path(res["file"]), project), "size_mm": res["size_mm"], "fit": {"parts": fit["summary"]["parts"], "overlaps": len(clash), "loose": loose}, "stand_ins": res["stand_ins"],
+              "points": res["points"], "parts": [{k: r.get(k) for k in ("name", "bom", "from", "count", "box_mm")} for r in res["parts"]], "credits": res["credits"], "shows": shown, "left_out": left_out}
+    return _envelope(not clash and not loose and (shown is None or shown["ok"]), f"{len(res['parts'])} things in {fit['summary']['parts']} bodies, {len(clash)} overlaps, {len(loose)} loose, {len(res['stand_ins'])} stand-ins",
+                     result, problems=problems, sources=res["credits"], boundary=res["claim_boundary"])
+
+
+def _assembly_quality(args, project):
+    """What a design's 3D model leaves out, or shows only as a block."""
+    from . import assembly_quality as aq
+
+    where = _readable(str(Path(str(args["design_dir"])) / "machine.json"), project).parent
+    res = aq.check(where, request=str(args.get("request") or ""))
+    return _envelope(res["ok"], f"{len(res['failures'])} things missing or only blocks; {res['bodies']} bodies", res, problems=res["failures"], boundary=res["claim_boundary"])
+
+
 def _harness_check(args, project):
     """Standalone point-to-point wiring harness check, without a stored machine project or KiCad board."""
     from pydantic import ValidationError
@@ -2481,6 +2544,23 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "take": {"type": "string", "description": "the id of a model from an earlier search, to download it"},
                    "use": {"type": "string", "enum": ["adapt", "use unchanged"], "description": "what you will do with the file taken; adapt when left out"}}),
              _model_search, category="research"),
+    ToolSpec("hs_part_model", "Believable solids of the parts machines are made of, with real sizes and named, coloured sub-parts: stepper, gear, DC and servo motors, pumps, tubing, "
+             "limit switches, buttons, buzzers, relays, terminal blocks, Arduino, ESP32 and module boards, power adapters and supplies, fans, heaters, extrusion, rods, lead screws, belts, pulleys, "
+             "bearings, screws, project boxes, tanks, buckets, bottles, curtains. With no part it lists the kinds, their sizes and how each lies; with find it names the kind for each line of a parts "
+             "list. Each says where its figures come from, and is marked a stand-in when it is only typical of its kind. To put parts together use hs_machine_model.",
+             _obj({"part": {"type": "string", "description": "the kind; leave out for the list"},
+                   "find": {"type": "array", "items": {"type": "string"}, "description": "lines of a parts list, to learn which kind each is"},
+                   "params": {"type": "object", "description": "sizes to change, by the names in the list"},
+                   "part_number": {"type": "string", "description": "the part number in the parts list"}, "name": {"type": "string"}}), _part_model),
+    ToolSpec("hs_machine_model", "Build the 3D model of the whole machine, design/cad/assembly.step, from a written list: bought parts by kind, the design's own STEP files and routed boards, and "
+             "made parts from simple shapes, each with a place, a turn and a colour. No CAD code is needed. Then it checks overlaps, loose parts and whether everything in machine.json's parts list is "
+             "shown, and returns named points (shafts, outlets, holes) to place the next part by.",
+             _obj({"spec": {"type": "object", "description": _MACHINE_SPEC}, "name": {"type": "string", "description": "the file's name, assembly when left out"}}, ["spec"]), _machine_model,
+             check_key=lambda a: "machine_model"),
+    ToolSpec("hs_assembly_quality", "Does a design's 3D model show the machine, or only blocks? Compares its *assembly*.step with machine.json's parts list: bought parts with no body or only a plain "
+             "box, moving parts and the thing the machine acts on left out, made parts with no name or colour. It does not judge beauty.",
+             _obj({"design_dir": {"type": "string"}, "request": {"type": "string", "description": "the client's words, to know what the machine acts on"}}, ["design_dir"]), _assembly_quality,
+             check_key=lambda a: "assembly_quality"),
     ToolSpec("hs_read_board", "Read a public BoardRepo board (README, size, layers, contents) as markdown.",
              _obj({"board": {"type": "string"}, "max_chars": {"type": "integer"}}, ["board"]), _read_board, category="research"),
     ToolSpec("hs_capability_search", "Search HS's own 600+ modules before building anything: each match's status (shipped, "
@@ -2701,10 +2781,10 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              "returns `hinge`, which hs_clamshell_hinge and machine.json's hinge.spec take. Nothing is written until every check holds.",
              _obj({"spec": {"type": "object", "description": _FOLD_SPEC}}, ["spec"]), _fold_case,
              check_key=lambda a: "fold_case"),
-    ToolSpec("hs_fold_deck", "Join two opened phones into one folding machine, Nintendo DS style, with nothing printed: the back covers come off, flat FR4 sheets "
-             "go on with room for the batteries to swell, and four small bent steel brackets on M3 screws make a friction hinge beside the fold. For a repair bench "
-             "without a printer. Writes the assembly in STEP shut and open, 1:1 cutting and bending templates (PDF and SVG), the parts list and the assembly steps with "
-             "battery, heat and glue safety. Works out thickness, how tight the hinge must be, when it tips over, the glue and the battery's room, and returns `hinge` "
+    ToolSpec("hs_fold_deck", "Join two phones into one folding machine, Nintendo DS style, with nothing printed: four small bent steel brackets on an M3 rod make a friction "
+             "hinge beside the fold. With opened: false the phones stay shut and working, each in a bought hard case that carries the hinge: the simpler, reversible first build. "
+             "By default they are opened: the back covers come off and flat FR4 sheets go on with room for the batteries to swell, which is thinner. For a repair bench without a printer. Writes the assembly in STEP shut and open, 1:1 cutting and bending templates (PDF and SVG), the parts list and the assembly steps with "
+             "their safety. Works out thickness, whether the brackets hit the camera or port, how tight the hinge must be, when it tips over, the glue and the battery's room, and returns `hinge` "
              "for hs_clamshell_hinge. Nothing is written until every check holds.",
              _obj({"spec": {"type": "object", "description": _DECK_SPEC}}, ["spec"]), _fold_deck,
              check_key=lambda a: "fold_deck"),

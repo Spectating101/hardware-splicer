@@ -64,6 +64,9 @@ ALLOWED_HS_TOOLS = frozenset({
     "hs_fold_case",
     "hs_fold_deck",
     "hs_step_fit",
+    "hs_part_model",
+    "hs_machine_model",
+    "hs_assembly_quality",
     "hs_form_check",
     "hs_buildability_gate",
     "hs_lint_board_design",
@@ -214,6 +217,9 @@ get another turn. Calls:
       - CAD/mech/FEM/print:   hs_adapter_bracket, hs_arm_kinematics, hs_motion_sweep, hs_print_check,
                               hs_printed_part_check, hs_fem_screen, hs_fem_link_check, hs_fem_build_cases
       - Wiring/firmware:      hs_harness_check, hs_firmware_compile, hs_firmware_sim, hs_firmware_c3_check
+      - hs_part_model:        {} lists real parts to show; {"find": ["parts-list line", ...]} names the kind for each
+      - hs_machine_model:     {"spec": {"parts": [{"name": "pump", "part": "submersible_pump", "bom": "JT-160A", "at": [0,0,0]}, ...], "acts_on": [...]}}
+                              writes design/cad/assembly.step and checks it. Never type STEP text by hand
       - hs_model_search:      {"query": "fan duct | fan shroud"}, then {"take": "<id>", "use": "adapt"|"use unchanged"}. Look before you draw a
                               standard or common part; put the credit line it gives in design/decisions.md
       - Research/salvage:     hs_prior_art_search, hs_route_economics, hs_what_can_i_build,
@@ -768,12 +774,12 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     stopped = "the designer did not run: " + " ".join(error.split())[:200]
                     break
             if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
-                # turns ran out mid-exploration: judge the latest design too, and keep it only if it passes
+                # turns ran out mid-exploration: judge the latest design too, and let it replace a submitted one only if it passes
                 final = run_suite(job, run.ws / "design")
                 row = {"mode": "agent", "turn": len(history), "kind": "final_check", "ok": bool(final.get("ok")),
                        "failures": len(final.get("failures", [])), "grouped": group_failures(final.get("failures", []), 15),
                        "at": time.strftime("%Y-%m-%d %H:%M:%S"), "suite": suite_fingerprint(job / "acceptance.py")}
-                if final.get("ok"):
+                if final.get("ok") or last is None and design_files(run.ws / "design") and not design_files(job / "design"):  # nothing was ever handed in: a person still gets the draft and what is wrong with it
                     _deliver(run.ws / "design", job)
                     last = final
                 with log_path.open("a", encoding="utf-8") as fh:

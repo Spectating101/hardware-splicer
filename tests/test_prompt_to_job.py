@@ -89,6 +89,7 @@ elif turn == 2:
         ],
         "power_budget": {"usable_energy_wh": 14.0, "boost_efficiency": 0.92, "sustained_load_w": 5.0},
         "enclosure": {"closed_dimensions_mm": {"w": 90, "d": 55, "h": 22}, "min_wall_thickness_mm": 1.8, "total_mass_g": 120.0},
+        "model": {"acts_on_nothing": "it only measures the air"},
     }
     pathlib.Path("design/machine.json").write_text(json.dumps(mj))
     pathlib.Path("design/assembly.md").write_text("# Assembly\n1. Wire cell.\n")
@@ -99,16 +100,13 @@ elif turn == 2:
     if pathlib.Path(cad_py).is_file():
         code = (
             "import cadquery as cq\n"
-            "cq.exporters.export(cq.Workplane('XY').box(30, 20, 10), 'design/mechanical/_b1.step')\n"
-            "cq.exporters.export(cq.Workplane('XY').box(10, 10, 4).translate((0, 0, 7)), 'design/mechanical/_b2.step')\n"
-            "assy = cq.Assembly()\n"
-            "assy.add(cq.importers.importStep('design/mechanical/_b1.step'), name='base_box')\n"
-            "assy.add(cq.importers.importStep('design/mechanical/_b2.step'), name='top_part')\n"
+            "assy = cq.Assembly(name='sensor_node')\n"
+            "assy.add(cq.Workplane('XY').box(60, 40, 20).faces('>Z').shell(-2), name='case', color=cq.Color(0.9, 0.9, 0.9))\n"
+            "assy.add(cq.Workplane('XY').box(20, 12, 2).faces('>Z').workplane().hole(3).translate((15, 0, -7)), name='mcu_board', color=cq.Color(0, 0.3, 0.2))\n"
+            "assy.add(cq.Workplane('XY').circle(9).extrude(12).faces('>Z').workplane().hole(4, 2).translate((-10, 0, -8)), name='cell_18650', color=cq.Color(0.1, 0.3, 0.7))\n"
             "assy.save('design/mechanical/box_assembly.step')\n"
         )
         subprocess.run([cad_py, "-c", code], check=False)
-        for tmp_f in ("design/mechanical/_b1.step", "design/mechanical/_b2.step"):
-            pathlib.Path(tmp_f).unlink(missing_ok=True)
     pathlib.Path("design/electrical").mkdir(parents=True, exist_ok=True)
     pathlib.Path("design/electrical/power_path.cir").write_text(
         "* power\n.model SW_R SW(Vt=2.0 Ron=0.01 Roff=1Meg)\n"

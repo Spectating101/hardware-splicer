@@ -8,7 +8,7 @@ export const TOOL_GROUPS = [
   ["Sizing", ["hs_device_review", "hs_battery_runtime", "hs_energy_budget", "hs_prop_hover", "hs_check_propulsion",
     "hs_pick_propulsion", "hs_size_arm_actuators", "hs_size_rover_drive", "hs_rocker_bogie", "hs_linear_axis",
     "hs_screw_drive", "hs_steel_section"]],
-  ["Mechanical", ["hs_step_fit", "hs_adapter_bracket", "hs_fem_screen", "hs_fem_link_check", "hs_printed_part_check", "hs_fem_build_cases", "hs_print_check", "hs_mesh_to_cad", "hs_arm_kinematics", "hs_motion_sweep", "hs_rover_chassis", "hs_clamshell_hinge", "hs_clamshell_case", "hs_fold_case", "hs_fold_deck", "hs_form_check", "hs_model_search"]],
+  ["Mechanical", ["hs_step_fit", "hs_adapter_bracket", "hs_fem_screen", "hs_fem_link_check", "hs_printed_part_check", "hs_fem_build_cases", "hs_print_check", "hs_mesh_to_cad", "hs_arm_kinematics", "hs_motion_sweep", "hs_rover_chassis", "hs_clamshell_hinge", "hs_clamshell_case", "hs_fold_case", "hs_fold_deck", "hs_form_check", "hs_model_search", "hs_part_model", "hs_machine_model", "hs_assembly_quality"]],
   ["Salvage and parts", ["hs_junk_lookup", "hs_what_can_i_build", "hs_salvage_resources", "hs_identify_part",
     "hs_price_parts", "hs_bom_check", "hs_route_economics", "hs_bom_pricing_audit", "hs_assess_substitution"]],
   ["Research", ["hs_prior_art_search", "hs_capability_search", "hs_read_board", "hs_external_tools", "hs_atlas_intake"]],

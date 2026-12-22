@@ -1,17 +1,21 @@
-"""Two opened phones joined into one folding machine, Nintendo DS style: two rigid screens on an ordinary friction hinge, nothing printed.
+"""Two phones joined into one folding machine, Nintendo DS style: two rigid screens on an ordinary friction hinge, nothing printed.
 
     python -m hardware_splicer.fold_deck --spec spec.json --out DIR
 
-Each phone keeps its screen, frame, board and battery together; only the back cover comes off. In its place goes a flat sheet of
+``opened`` (the default): each phone keeps its screen, frame, board and battery together; only the back cover comes off. In its place goes a flat sheet of
 FR4 fibreglass, held off the battery by a foam border. Along the fold each frame gets two small brackets of 1 mm sheet, glued round its
 edge, and the brackets of the two halves meet on one M3 rod with spring washers: plates pressed together by a spring, which is what
 a bought friction hinge has inside. A 6 mm tube on the rod keeps the two ends apart and in line, fills the gap and looks like the DS's
 hinge barrel. How tight the end nuts are sets how firmly the lid stays. Nothing is drilled into a phone.
 
+``"opened": false``: both phones stay shut and working. Each sits in a bought hard polycarbonate case, and the same brackets are glued to
+the outside of the cases, never to a phone, so a phone still lifts out and a mistake costs a case. Tape is not used: a lid that stands
+open pulls on it all day, and 3M's rule for a steady load (57 cm2 of VHB tape for each kg) is far from met by a bracket this small.
+
 The left (upper) phone goes in upside down, so that both phones' keys face outwards; Android turns the picture round.
 
-Frame of one half, millimetres: x along the fold, y from the outer edge (-h) to the phone's side at the fold (0), z = 0 at the screen,
-the phone below. The hinge axis lies behind the fold, halfway between the closed screens. ``design`` is arithmetic and writes the
+Frame of one half, millimetres: x along the fold, y from the outer edge (-h) to the half's side at the fold (0), z = 0 at the screen (the
+rim of the case, when there is one), the phone below. The hinge axis lies behind the fold, halfway between the closed screens. ``design`` is arithmetic and writes the
 1:1 templates; ``build`` (needs CadQuery) writes the solids.
 """
 from __future__ import annotations
@@ -28,13 +32,20 @@ from .fold_case import CaseError, _n, _phone
 SCHEMA = "hardware_splicer.fold_deck.v1"
 BOUNDARY = ("Geometry and arithmetic from the measurements given. Nothing was opened, cut, glued or folded. Figures listed under assumed must be measured on the real phones "
             "before anything is cut, and one bracket pair should be tried on a dead phone's frame first.")
+BOUNDARY_SHUT = ("Geometry and arithmetic from the measurements given. Nothing was cut, glued or folded. Figures listed under assumed must be measured on the real phones in their real "
+                 "cases before anything is cut, and one bracket should be tried on a spare case first.")
 SPEC_HELP = (
-    "{lower: PHONE, upper: PHONE, cover?: 0.8, room?: 0.75, screens_apart?: 0.5, axis?: 5, bracket?: {length?: 45, from_end?: 14}, assumed?: [text, ...]}. PHONE is "
+    "{lower: PHONE, upper: PHONE, opened?: true, cover?: 0.8, room?: 0.75, screens_apart?: 0.5, axis?: 5, bracket?: {length?: 45, from_end?: 14}, assumed?: [text, ...]}. PHONE is "
     "{name, w, h, t, mass_g?, corner?, keys?: [[from, to], ...], port?: {at, w?, h?}, glass_edge?, back?: 0.8, battery_t?: 4.2, camera?: {x, y, w, h, t}}: w its long side, h its "
     "short side, t its thickness without the camera bump, back the thickness of the back cover and its glue that come off, battery_t the battery's own thickness. x runs along the long "
     "side from the end with the charging port, y across from the long side with the keys. Give camera only to keep the rear cameras and cut a window for them; left out, they are taken "
     "off so that the cover is flat. cover is the FR4 sheet, room the space between battery and cover, screens_apart the gap the bumpers keep, axis how far behind the phones the hinge "
-    "turns. assumed lists what was estimated rather than measured; it comes back with the result.")
+    "turns. assumed lists what was estimated rather than measured; it comes back with the result. "
+    "opened: false leaves both phones shut and working, each in a bought hard polycarbonate case that carries the hinge; no battery work, and the phones lift out again. Then PHONE also "
+    "takes case?: {name?, back?: 1, wall?: 1, lip?: 0.5, mass_g?: 20} (the case's thickness behind the phone and beside it, and how far its rim stands above the screen) and clear?: "
+    "[{name, face: 'back' | 'fold', x, w, y?, h?}] (anything else the brackets must not cover: a stretch of the back, or of the side at the fold); camera is the bump, always given, "
+    "with t measured over the case if the case has a ring round it; and cover, room, back and battery_t are not used, screens_apart is the gap between the cases' rims (0.3 when left out) "
+    "and axis is measured from the case.")
 S = 1.0            # bracket sheet: 304 stainless
 GLUE = 0.2
 R_EYE = 3.6        # round the hinge screw
@@ -45,10 +56,17 @@ TUBE_R = 3.0       # over the rod, between the hinges
 WASHER = 0.5
 NUT_AF, NUT_H = 5.5, 4.0
 LEG = 6.0          # how far a bracket reaches in under the frame
+TAB_R = 2.6        # the round end of a bracket's foot, when the phones stay shut
+LEG_SHUT = 12.0    # how far a bracket reaches over the back of a case
+SHUT_TUBE_R = 3.5
+CAP_H, CAP_IN = 6.0, 3.5   # domed cap nut M3 (DIN 1587), and how far the rod goes into it
+FOOT_R = 4.0       # stick-on rubber feet
 FRICTION = 0.15    # steel on steel, the low end
 FR4 = (22000.0, 1.85)      # MPa, g/cm3
 STEEL_G = 7.9
 BOND = 1.0         # MPa counted on for epoxy on a cleaned, roughened frame in peel; the makers' figures for shear on metal are over ten times this
+BOND_CASE = 0.4    # MPa, the same on polycarbonate: a tenth of what 3M gives for DP420 epoxy in shear on it (3.9 MPa)
+TAPE_STEADY = 9.81 / 5700  # MPa: 3M's 57 cm2 of VHB tape for each kg it holds up for good
 SWELL = 0.10       # of a battery's thickness: the margin most phone makers leave
 
 
@@ -65,6 +83,28 @@ def _eye(axis: float, half_gap: float, T: float, up: bool) -> list[list[float]]:
     return out if not up else [[y, 2 * half_gap - z] for y, z in out]
 
 
+def _tab(axis: float, half_gap: float, depth: float) -> list[list[float]]:
+    """The ear for a phone that stays shut: the same eye, drawn out into a round tab that reaches the table."""
+    far = depth + half_gap - TAB_R
+    a = math.degrees(math.acos((R_EYE - TAB_R) / far))
+    at = lambda z, r, deg: [axis + r * math.cos(math.radians(deg)), z + r * math.sin(math.radians(deg))]  # noqa: E731
+    steps = lambda lo, hi: [lo + (hi - lo) * i / 18 for i in range(19)]  # noqa: E731
+    return ([at(half_gap, R_EYE, t) for t in steps(a - 90, 170)] + [[GLUE + S, -0.3], [GLUE, -0.3], [GLUE, -depth + 2.0]] +
+            [at(half_gap - far, TAB_R, t) for t in steps(225, 270 + a)])
+
+
+def _ear(d: dict[str, Any], side: str) -> list[list[float]]:
+    depth = d["halves"][side]["depth"]
+    return _eye(d["axis"], d["apart"] / 2, depth, False) if d["opened"] else _tab(d["axis"], d["apart"] / 2, depth)
+
+
+def _spans(d: dict[str, Any], side: str) -> list[tuple[float, float]]:
+    """The two stretches the brackets take along one half, from its own port end."""
+    h = d["halves"][side]
+    a = _starts(d, side) - (max(q["w"] for q in d["halves"].values()) - h["w"]) / 2
+    return [(a, a + d["length"]), (h["w"] - a - d["length"], h["w"] - a)]
+
+
 def _sections(d: dict[str, Any]) -> list[dict[str, Any]]:
     """The hinge's cross-sections as ``clamshell_hinge`` takes them: at the lower half's ear, and at the upper half's."""
     from shapely.geometry import Polygon, box
@@ -75,10 +115,10 @@ def _sections(d: dict[str, Any]) -> list[dict[str, Any]]:
     for name, with_ear in (("at the lower brackets", "lower"), ("at the upper brackets", "upper")):
         row: dict[str, Any] = {"axis": [d["axis"], g], "open_deg": [0, d["opens"]], "step_deg": 2.0}
         for side in ("lower", "upper"):
-            p, T = d["phones"][side], d["halves"][side]["T"]
-            parts = [box(-p["h"], -T, 0, 0), box(-LEG, -T, GLUE + S, -T + S), box(-0.1, -T, GLUE + S, -0.3)]
+            h, deep = d["halves"][side], d["halves"][side]["depth"]
+            parts = [box(-h["h"], -h["T"], 0, 0), box(-d["leg"], -deep, GLUE + S, -deep + S + (0 if d["opened"] else GLUE)), box(-0.1, -deep, GLUE + S, -0.3)]
             if side == with_ear:
-                parts.append(Polygon(_eye(d["axis"], g, T, False)).buffer(0))
+                parts.append(Polygon(_ear(d, side)).buffer(0))
             shape = unary_union(parts).buffer(0.01).buffer(-0.01)
             pts = [[round(y, 3), round(z, 3)] for y, z in shape.exterior.coords[:-1]]
             row[side] = {"outline": pts if side == "lower" else [[y, round(2 * g - z, 3)] for y, z in pts]}
@@ -89,47 +129,57 @@ def _sections(d: dict[str, Any]) -> list[dict[str, Any]]:
 def design(spec: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(spec, dict):
         raise CaseError(f"spec: {SPEC_HELP}")
-    phones = {}
+    opened = spec.get("opened", True)
+    if not isinstance(opened, bool):
+        raise CaseError(f"spec.opened: true or false, got {opened!r}")
+    phones: dict[str, Any] = {}
     for k in ("lower", "upper"):
         phones[k] = _phone(spec.get(k), k)
         phones[k]["back"] = _n(spec[k], "back", k, 0.8, 0.3, 3)
         phones[k]["battery_t"] = _n(spec[k], "battery_t", k, 4.2, 2, 8)
+        if not opened:
+            _shut_phone(phones[k], spec[k], k)
     cover, room = _n(spec, "cover", "spec", 0.8, 0.5, 2), _n(spec, "room", "spec", 0.75, 0.2, 3)
-    apart, axis = _n(spec, "screens_apart", "spec", 0.5, 0.3, 4), _n(spec, "axis", "spec", 5.0, 5.0, 12)
+    apart, axis = _n(spec, "screens_apart", "spec", 0.5 if opened else 0.3, 0.3, 4), _n(spec, "axis", "spec", 5.0, 5.0, 12)
     br = spec.get("bracket") if isinstance(spec.get("bracket"), dict) else {}
     length, from_end = _n(br, "length", "bracket", 45, 25, 80), _n(br, "from_end", "bracket", 14, 8, 60)
-    L = min(p["w"] for p in phones.values())
+    grow = {k: 0.0 if opened else 2 * p["case"]["wall"] for k, p in phones.items()}
+    L = min(p["w"] + grow[k] for k, p in phones.items())
+    leg = LEG if opened else LEG_SHUT
     problems: list[str] = []
     if 2 * (from_end + length + 2 * S) > L:
         problems.append(f"bracket: two of {length:g} mm, {from_end:g} mm from each end, do not fit along {L:g} mm")
     halves = {}
     for k, p in phones.items():
+        if not opened:
+            c = p["case"]
+            T = c["lip"] + p["t"] + c["back"]
+            depth = T + GLUE + S
+            bump = c["lip"] + p["t"] + p["camera"]["t"] if p["camera"] else 0.0
+            halves[k] = {"w": p["w"] + grow[k], "h": p["h"] + grow[k], "T": T, "depth": depth, "bump_at": bump,
+                         "mass_g": p["mass_g"] + c["mass_g"] + 2 * (length * (depth - 0.3 + leg + S) + 110) * S / 1000 * STEEL_G}
+            continue
         T = p["t"] - p["back"] + room + cover
         bump = max(0.0, p["camera"]["t"] - (T - p["t"])) if p["camera"] else 0.0
         sheet = p["w"] * p["h"] * cover / 1000 * FR4[1]
         plates = 2 * (length * (T - 0.3 + LEG + S) + 90) * S / 1000 * STEEL_G
-        halves[k] = {"T": T, "bump": bump, "mass_g": p["mass_g"] + sheet + plates}
-    if min(h["T"] for h in halves.values()) + apart / 2 < R_FOOT + 0.1:
+        halves[k] = {"w": p["w"], "h": p["h"], "T": T, "depth": T, "bump": bump, "mass_g": p["mass_g"] + sheet + plates}
+    if opened and min(h["T"] for h in halves.values()) + apart / 2 < R_FOOT + 0.1:
         problems.append(f"the brackets' feet reach {R_FOOT:g} mm from the hinge, below a half this thin: raise room or cover by {R_FOOT + 0.1 - apart / 2 - min(h['T'] for h in halves.values()):.1f} mm")
-    deep = max(p["h"] for p in phones.values()) + axis + max(R_EYE, R_FOOT * math.cos(math.radians(FOOT_FROM)))
+    deep = max(h["h"] for h in halves.values()) + axis + max(R_EYE, R_FOOT * math.cos(math.radians(FOOT_FROM)))
     thick = sum(h["T"] for h in halves.values()) + apart
-    bumps = sum(h["bump"] for h in halves.values())
-    dims: dict[str, Any] = {"phones": phones, "halves": halves, "cover": cover, "room": room, "apart": apart, "axis": axis, "L": L, "length": length, "from_end": from_end, "opens": 165}
-    lever = {k: axis + p["h"] / 2 for k, p in phones.items()}
+    dims: dict[str, Any] = {"phones": phones, "halves": halves, "cover": cover, "room": room, "apart": apart, "axis": axis, "L": L, "length": length, "from_end": from_end, "opens": 165, "opened": opened, "leg": leg}
+    lever = {k: axis + h["h"] / 2 for k, h in halves.items()}
     torque = halves["upper"]["mass_g"] / 1000 * 9.81 * lever["upper"] / 1000  # N m, the lid level
     each = 1.5 * torque / 2
     clamp = each / (FRICTION * 0.5 * (SCREW_R + 0.1 + 3.5) / 1000)
-    bond = 6 * each * 1000 / (length * min(h["T"] - 0.3 for h in halves.values()) ** 2)
+    bond = 6 * each * 1000 / (length * (min(h["T"] - 0.3 for h in halves.values()) if opened else leg) ** 2)
     # (one rubbing face at each end: the tube and the spring washers turn with the upper half)
     ear = 5 * (axis - S - GLUE) / (2 * R_EYE * S ** 2 / 6)  # a 10 N push along the fold, half to each hinge, bends the ears sideways
     tap = {}
     for deg in (120, 140, 160):
         back = lever["upper"] * math.cos(math.radians(180 - deg)) * halves["upper"]["mass_g"]
-        tap[deg] = (lever["lower"] * halves["lower"]["mass_g"] - back) / 1000 * 9.81 / (lever["upper"] + halves["lower"]["T"] * math.sin(math.radians(180 - deg)))
-    span = max(p["h"] for p in phones.values()) - 4
-    sag = 0.0056 * 10 * span ** 2 / (FR4[0] * cover ** 3 / (12 * (1 - 0.14 ** 2)))
-    swell = SWELL * max(p["battery_t"] for p in phones.values())
-    closed = [round(max(p["w"] for p in phones.values()), 1), round(deep, 1), round(thick, 1)]
+        tap[deg] = (lever["lower"] * halves["lower"]["mass_g"] - back) / 1000 * 9.81 / (lever["upper"] + halves["lower"]["depth"] * math.sin(math.radians(180 - deg)))
     swing: dict[str, Any] = {"id": "opens_clear", "status": "unknown", "detail": "shapely is not installed here, so the swing was not worked out"}
     hinge = None
     try:
@@ -142,14 +192,18 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
         swing = {"id": "opens_clear", "status": "fail" if bad else "pass", "detail": "; ".join(bad) or f"nothing touches from shut to {dims['opens']} degrees, at the lower brackets or the upper"}
     except ImportError:
         pass
+    if not opened:
+        return _shut(spec, dims, swing, hinge, problems, {"torque": torque, "each": each, "clamp": clamp, "bond": bond, "ear": ear, "tap": tap, "deep": deep})
+    bumps = sum(h["bump"] for h in halves.values())
+    span = max(p["h"] for p in phones.values()) - 4
+    sag = 0.0056 * 10 * span ** 2 / (FR4[0] * cover ** 3 / (12 * (1 - 0.14 ** 2)))
+    swell = SWELL * max(p["battery_t"] for p in phones.values())
+    closed = [round(max(p["w"] for p in phones.values()), 1), round(deep, 1), round(thick, 1)]
     checks = [
         {"id": "size", "status": "pass", "detail": f"closed {closed[0]:g} x {closed[1]:g} x {closed[2]:g} mm" + (f", {thick + bumps:.1f} mm over the cameras" if bumps else "") +
          f"; as they left the factory the two phones alone make {sum(p['t'] for p in phones.values()):.1f} mm"},
         swing,
-        {"id": "lid_stays", "status": "pass" if clamp <= 400 else "fail", "detail": f"the upper half needs {torque * 1000:.0f} mN m to stay level; with half as much again, the two end nuts must press with about {clamp:.0f} N, which M3 does easily. "
-         "The spring washers keep the pressure as the plates wear in"},
-        {"id": "stands", "status": "pass" if tap[140] > 0.1 else "fail", "detail": "on a table, a push at the middle of the upper screen tips it over backwards from " + ", ".join(f"{v:.2f} N at {k} degrees" for k, v in tap.items()) +
-         ": it stands by itself, but hold it in the hand to press the upper screen hard"},
+        *_hinge_checks(torque, clamp, tap),
         {"id": "glue_holds", "status": "pass" if bond <= BOND else "fail", "detail": f"the hinge's own grip puts {bond:.2f} MPa in the glue between bracket and frame, against {BOND:g} MPa counted on; past that grip the hinge slips before the glue is loaded further"},
         {"id": "bracket_holds", "status": "pass" if ear <= 100 else "fail", "detail": f"a 10 N push along the fold bends the ears to {ear:.0f} MPa; 304 stainless yields above 200"},
         {"id": "battery_has_room", "status": "pass" if room >= swell + sag else "fail", "detail": f"{room:g} mm of space over the battery: {swell:.2f} mm for swelling (10 % of its thickness, the margin most phone makers leave), "
@@ -163,17 +217,105 @@ def design(spec: dict[str, Any]) -> dict[str, Any]:
             "hinge": hinge, "assumed": [str(a) for a in spec.get("assumed") or []], "parts": _parts(dims), "steps": _steps(dims, clamp), "claim_boundary": BOUNDARY, "dims": dims}
 
 
+def _hinge_checks(torque: float, clamp: float, tap: dict[int, float]) -> list[dict[str, Any]]:
+    return [
+        {"id": "lid_stays", "status": "pass" if clamp <= 400 else "fail", "detail": f"the upper half needs {torque * 1000:.0f} mN m to stay level; with half as much again, the two end nuts must press with about {clamp:.0f} N, which M3 does easily. "
+         "The spring washers keep the pressure as the plates wear in"},
+        {"id": "stands", "status": "pass" if tap[140] > 0.1 else "fail", "detail": "on a table, a push at the middle of the upper screen tips it over backwards from " + ", ".join(f"{v:.2f} N at {k} degrees" for k, v in tap.items()) +
+         ": it stands by itself, but hold it in the hand to press the upper screen hard"},
+    ]
+
+
+def _shut_phone(p: dict[str, Any], given: dict[str, Any], at: str) -> None:
+    c = given.get("case") if isinstance(given.get("case"), dict) else {}
+    p["case"] = {"name": str(c.get("name") or f"hard polycarbonate case for the {p['name']}"), "back": _n(c, "back", f"{at}.case", 1.0, 0.5, 4), "wall": _n(c, "wall", f"{at}.case", 1.0, 0.5, 4),
+                 "lip": _n(c, "lip", f"{at}.case", 0.5, 0, 3), "mass_g": _n(c, "mass_g", f"{at}.case", 20, 5, 200)}
+    p["clear"] = []
+    for i, z in enumerate(given.get("clear") or []):
+        where = f"{at}.clear[{i}]"
+        if not isinstance(z, dict) or z.get("face") not in ("back", "fold"):
+            raise CaseError(f"{where}: {{name, face: 'back' or 'fold', x, w, y?, h?}}")
+        row = {"name": str(z.get("name") or "something"), "face": z["face"], "x": _n(z, "x", where), "w": _n(z, "w", where)}
+        row.update({"y": _n(z, "y", where), "h": _n(z, "h", where)} if z["face"] == "back" else {})
+        p["clear"].append(row)
+
+
+def _shut(spec: dict[str, Any], d: dict[str, Any], swing: dict[str, Any], hinge: Any, problems: list[str], n: dict[str, Any]) -> dict[str, Any]:
+    """The rest of ``design`` for two phones that stay shut, each in a case that carries the hinge."""
+    halves, phones, axis, g = d["halves"], d["phones"], d["axis"], d["apart"]
+    hits, flat = [], []
+    for k, p in phones.items():
+        h, wall, c = halves[k], p["case"]["wall"], p["camera"]
+        # what a bracket covers, in the phone's own measure: along it, and the last stretch of the back towards the fold
+        spans = [(a - wall - 0.5, b - wall + 0.5) for a, b in _spans(d, k)]
+        reach = p["h"] + wall - d["leg"] - 0.5
+        zones = ([{"name": "the camera bump", "face": "back", **c}] if c else []) + p["clear"]
+        for z in zones:
+            if (z["face"] == "fold" or z["y"] + z["h"] > reach) and any(z["x"] < b and z["x"] + z["w"] > a for a, b in spans):
+                hits.append(f"{k}: a bracket would lie on {z['name']}, {z['x']:g} to {z['x'] + z['w']:g} mm from the port end; move the brackets with bracket.from_end or bracket.length")
+        if p["port"]["at"] + p["port"]["w"] / 2 > p["h"] - 2:
+            hits.append(f"{k}: a plug in the port would meet the hinge")
+        # feet on the outer edge, as high as the brackets, or higher where the camera needs it
+        yf = -h["h"] + FOOT_R + 4
+        need = h["depth"]
+        if c:
+            inner = -h["h"] + wall + c["y"] + c["h"]
+            need += max(0.0, h["bump_at"] + 0.1 - h["depth"]) * (axis - yf) / (axis - min(inner, -1.0))
+        h["foot"] = math.ceil((need - h["T"]) * 10 - 1e-6) / 10
+        if h["foot"] > 4:
+            flat.append(f"{k}: the camera stands so far out that the half would need {h['foot']:g} mm feet to lie flat: use a phone or case with a lower camera")
+        spots = []
+        for x, way in ((FOOT_R + 6, 1), (h["w"] - FOOT_R - 6, -1)):
+            on = lambda q: any(z["face"] == "back" and z["y"] < yf + h["h"] - wall + FOOT_R + 1 and z["x"] + wall - FOOT_R - 1 < q < z["x"] + z["w"] + wall + FOOT_R + 1 for z in zones)  # noqa: E731, B023
+            while on(x) and FOOT_R < x < h["w"] - FOOT_R:
+                x += way
+            spots.append(x)
+        h["feet"] = [(x, yf) for x in spots]
+        if spots[1] - spots[0] < h["w"] * 0.4:
+            flat.append(f"{k}: the camera leaves no room for two feet far enough apart along the outer edge, so it would rock")
+        h["out"] = max(h["T"] + h["foot"], h["depth"], h["bump_at"])
+    body, most = sum(h["T"] for h in halves.values()) + g, sum(h["out"] for h in halves.values()) + g
+    bare = sum(p["t"] for p in phones.values())
+    closed = [round(max(h["w"] for h in halves.values()), 1), round(n["deep"], 1), round(most, 1)]
+    steady = 6 * n["torque"] / 2 * math.cos(math.radians(40)) * 1000 / (d["length"] * d["leg"] ** 2)
+    blind = [k for k, p in phones.items() if not p["camera"]]
+    pushes = 5 * n["each"] / 0.05 / 9.81
+    checks = [
+        {"id": "size", "status": "pass", "detail": f"closed {closed[0]:g} x {closed[1]:g} x {closed[2]:g} mm over everything that stands out; the two cases by themselves are {body:.1f} mm, and "
+         f"the two phones alone {bare:.1f} mm" + (f"; over the cameras {sum(h['bump_at'] or h['T'] for h in halves.values()) + g:.1f} mm" if len(blind) < 2 else "")},
+        swing,
+        {"id": "brackets_miss", "status": "fail" if hits else "pass", "detail": "; ".join(hits) or "the brackets lie clear of the camera, the port and everything listed under clear; the keys are on the other side"},
+        {"id": "lies_flat", "status": "fail" if flat else "unknown" if blind else "pass", "detail": "; ".join(flat) or
+         (f"no camera bump was given for the {' or the '.join(blind)} phone: measure it, or the half may rock" if blind else
+          "the lower half stands on its brackets and on two rubber feet at its outer edge, " + " and ".join(f"{h['foot']:g} mm thick on the {k} half" for k, h in halves.items()) + ", with the camera clear of the table")},
+        *_hinge_checks(n["torque"], n["clamp"], n["tap"]),
+        {"id": "glue_holds", "status": "pass" if n["bond"] <= BOND_CASE else "fail", "detail": f"counting only the bracket's flat on the case's back, the hinge's own grip pulls at the glue's edge with {n['bond']:.2f} MPa, against {BOND_CASE:g} MPa "
+         f"counted on for epoxy on polycarbonate (a tenth of the 3.9 MPa 3M gives for DP420 in shear). Tape will not do: a lid standing open pulls steadily with {steady * 1000:.0f} kPa, and 3M's 57 cm2 of VHB tape for each kg allows {TAPE_STEADY * 1000:.1f} kPa"},
+        {"id": "bracket_holds", "status": "pass" if n["ear"] <= 100 else "fail", "detail": f"a 10 N push along the fold bends the ears to {n['ear']:.0f} MPa; 304 stainless yields above 200"},
+        {"id": "case_glues", "status": "unknown", "detail": f"what the case is really made of, and whether it is coated: glue one bracket to a spare case, and after the full cure hang {pushes:.1f} kg on it 50 mm out from the edge for a day, five times the hinge's grip. "
+         "Soft TPU and silicone cases do not hold glue"},
+        {"id": "case_holds_phone", "status": "unknown", "detail": "the upper phone hangs in its case by the case's own rim: hold it screen down over a cushion and shake it before trusting it"},
+        {"id": "radio", "status": "unknown", "detail": "steel brackets sit beside the phones' edges, where the antennas are: compare signal strength with the brackets only taped on before gluing"},
+        {"id": "heat", "status": "unknown", "detail": "shut, the two screens face each other a millimetre apart: keep both asleep when it is shut, and read the battery temperature after half an hour's use"},
+    ]
+    problems += [f"{c['id']}: {c['detail']}" for c in checks if c["status"] == "fail"]
+    return {"schema": SCHEMA, "ok": not problems, "opened": False, "problems": problems, "checks": checks, "closed_mm": closed, "cases_only_mm": round(body, 1),
+            "over_cameras_mm": round(sum(h["bump_at"] or h["T"] for h in halves.values()) + g, 1), "between_phones_flat_mm": round(2 * axis + sum(p["case"]["wall"] for p in phones.values()), 1),
+            "mass_g": {"total": round(sum(h["mass_g"] for h in halves.values()) + 12)}, "upside_down": "upper", "hinge": hinge, "assumed": [str(a) for a in spec.get("assumed") or []],
+            "parts": _shut_parts(d), "steps": _shut_steps(d, n["clamp"], pushes), "claim_boundary": BOUNDARY_SHUT, "dims": d}
+
+
 def _starts(d: dict[str, Any], side: str) -> float:
     """Where a half's brackets begin, from the end of the longer phone: the upper ones sit inside the lower."""
     return d["from_end"] + (0 if side == "lower" else S + WASHER)
 
 
 def tube_length(d: dict[str, Any]) -> float:
-    return max(p["w"] for p in d["phones"].values()) - 2 * (d["from_end"] + 2 * S + 3 * WASHER)
+    return max(h["w"] for h in d["halves"].values()) - 2 * (d["from_end"] + 2 * S + 3 * WASHER)
 
 
 def rod_length(d: dict[str, Any]) -> float:
-    return max(p["w"] for p in d["phones"].values()) - 2 * (d["from_end"] - NUT_H - 0.5)
+    return max(h["w"] for h in d["halves"].values()) - 2 * (d["from_end"] - (NUT_H + 0.5 if d["opened"] else CAP_IN))
 
 
 def _parts(d: dict[str, Any]) -> list[dict[str, Any]]:
@@ -214,6 +356,41 @@ def _steps(d: dict[str, Any], clamp: float) -> list[str]:
     ]
 
 
+def _shut_parts(d: dict[str, Any]) -> list[dict[str, Any]]:
+    same = {p["part"]: p for p in _parts(d)}
+    ps = list(d["phones"].values())
+    feet = ", ".join(dict.fromkeys(f"{h['foot']:g} mm thick" for h in d["halves"].values()))
+    return [
+        {"part": "phone, working", "qty": 2, "what": " and ".join(dict.fromkeys(p["name"] for p in ps)), "from": "used stock; any that lifts at the back or has a puffed battery stays out"},
+        {"part": "hard case", "qty": 2, "what": " and ".join(dict.fromkeys(p["case"]["name"] for p in ps)) + ": hard polycarbonate with a plain back and a side wall along the fold, not soft TPU or silicone", "from": "phone accessory stock; buy a third to practise on"},
+        same["hinge bracket"], same["hinge rod"],
+        {"part": "hinge tube", "qty": 1, "what": f"7 mm outside, 3.2 to 5 mm inside, aluminium, brass or carbon, {tube_length(d):.1f} mm, ends square", "from": "hardware or model shop"},
+        {"part": "domed cap nut M3", "qty": 2, "what": "DIN 1587, 5.5 mm across, 6 mm high", "from": "hardware shop"},
+        same["flat washer M3"], same["spring washer M3"],
+        {"part": "threadlocker, medium strength", "qty": 1, "what": "cap nuts do not lock by themselves", "from": "shop bench"},
+        {"part": "two-part epoxy", "qty": 1, "what": "toughened, rated for polycarbonate, with a working time of 15 minutes or more", "from": "shop bench"},
+        {"part": "rubber feet", "qty": 4, "what": f"stick-on, {2 * FOOT_R:g} mm across, {feet}", "from": "hardware shop"},
+        same["matt black spray paint"],
+        {"part": "cling film", "qty": 1, "what": "one layer round each phone while the glue cures", "from": "kitchen"},
+    ]
+
+
+def _shut_steps(d: dict[str, Any], clamp: float, pushes: float) -> list[str]:
+    return [
+        "Check that both phones start, charge, and answer touch over the whole screen. Look at the backs edge-on: a phone whose back is lifting or whose battery is puffed is not used. Nothing in this job opens, heats or drills a phone.",
+        "Fit both phones in their cases and measure: the case's thickness behind the phone and beside it, how far its rim stands above the screen, the height over the camera with the case on, and whether the case's side at the fold is flat. Correct the spec and print the templates again. Check the 50 mm line on the printout with a ruler.",
+        f"Test the glue first, on the spare case: roughen a patch, wipe it with isopropyl alcohol (never acetone, which crazes polycarbonate), glue on a strip of the bracket sheet, leave it for the full cure, then hang {pushes:.1f} kg on it 50 mm out from the edge for a day. If it lets go, try another case or an acrylic glue made for polycarbonate.",
+        f"Cut and bend the four brackets: two as drawn, two mirrored. Each hole is 3.2 mm. Bend a scrap of the same sheet first and check that the ear's hole lands {d['axis']:g} mm from the case's side. Round every edge with a file. Paint the outsides, not the glued or rubbing faces.",
+        "Put the hinge together off the phones. On the rod, from each end inwards: cap nut, lower ear, washer, upper ear, spring washer, washer, and the tube in the middle. Tighten until the ears turn stiffly and evenly. This also holds the four brackets in line for gluing.",
+        "With the phones in their cases, tape the hinge on dry. Open and close it, press every key, plug in a charger, and compare signal strength and Wi-Fi with what they were. Mark round the brackets with the case template.",
+        "Take the phones out, roughen the marked patches and the insides of the brackets, and wipe both with isopropyl alcohol. Wrap each phone in one layer of cling film and put it back, so that the case keeps its true shape and no glue can reach the phone.",
+        f"Lay the two cases face to face with {d['apart']:g} mm of card between their rims. Glue the hinge on, filling the gap where the case's edge is round. Hold it with tape and light clamps, and leave it for the full cure at room temperature.",
+        f"Unwrap the phones, fit them, and stick on the rubber feet where the template shows. Set the nuts so that the upper half stays at 120 to 160 degrees (about {clamp:.0f} N of pull in the rod), then add a drop of threadlocker.",
+        "Hold it upside down over a cushion and shake it: the case must keep the upper phone in. Use both phones for half an hour and read the battery temperature.",
+        "To swap or repair a phone, press it out of its case. To undo everything, throw the two cases away and keep the hinge.",
+    ]
+
+
 # --- 1:1 templates ---------------------------------------------------------------------------------------------------------------------
 
 
@@ -225,7 +402,7 @@ def _bend_out(R: float = 1.0, k: float = 0.42) -> float:
 def templates(d: dict[str, Any]) -> list[dict[str, Any]]:
     """Each template as {name, title, lines: [(kind, [[x, y], ...], closed)], circles: [(x, y, r)], text: [(x, y, words)]}, millimetres, y up."""
     out = []
-    for side in ("lower", "upper"):
+    for side in ("lower", "upper") if d["opened"] else ():
         p = d["phones"][side]
         w, h, r = p["w"] - 0.6, p["h"] - 0.6, max(p["corner"] - 0.3, 1)
         a = _starts(d, side) - 0.3 - (max(q["w"] for q in d["phones"].values()) - p["w"]) / 2
@@ -244,19 +421,41 @@ def templates(d: dict[str, Any]) -> list[dict[str, Any]]:
             u0, u1, v0, v1 = p["w"] - 0.3 - c["x"] - c["w"] - 0.6, p["w"] - 0.3 - c["x"] + 0.6, c["y"] - 0.9, c["y"] + c["h"] + 0.3
             t["lines"].append(("cut", [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], True))
         out.append(t)
+    for side in () if d["opened"] else ("lower", "upper"):
+        # where things go on a case: its back seen from outside, the fold edge up, the port end on the right
+        half, p = d["halves"][side], d["phones"][side]
+        w, h, r = half["w"], half["h"], p["corner"] + p["case"]["wall"]
+        ring = [[cx + r * math.cos(math.radians(a0 + i * 9)), cy + r * math.sin(math.radians(a0 + i * 9))] for cx, cy, a0 in ((r, r, 180), (w - r, r, 270), (w - r, h - r, 0), (r, h - r, 90)) for i in range(11)]
+        t = {"name": f"case_{side}", "title": f"{side} case, marking template: where the brackets and feet go, seen from outside", "lines": [("mark", ring, True)],
+             "circles": [(w - x, y + h, FOOT_R, "mark") for x, y in half["feet"]], "text": [(w / 2, h - d["leg"] - 5, "fold edge: glue the brackets inside the boxes"), (w / 2, 3, "outer edge, the side with the keys"),
+                                                                                       (w - 14, h / 2, "port end"), *[(w - x, h + y - 0.8, "foot") for x, y in half["feet"]]]}
+        t["lines"] += [("mark", [[w - b, h], [w - b, h - d["leg"]], [w - a, h - d["leg"]], [w - a, h]], False) for a, b in _spans(d, side)]
+        c = p["camera"]
+        if c:
+            u, v = w - p["case"]["wall"] - c["x"] - c["w"], p["case"]["wall"] + c["y"]
+            t["lines"].append(("mark", [[u, v], [u + c["w"], v], [u + c["w"], v + c["h"]], [u, v + c["h"]]], True))
+            t["text"].append((u + c["w"] / 2, v + c["h"] / 2, "camera"))
+        out.append(t)
     g, bd = d["apart"] / 2, _bend_out()
     for side in ("lower", "upper"):
-        T = d["halves"][side]["T"]
-        n, tall, foot = d["length"], T - 0.3 - bd / 2, LEG + GLUE + S - bd / 2
+        T = d["halves"][side]["depth"]
+        n, tall, foot = d["length"], T - 0.3 - bd / 2, d["leg"] + GLUE + S - bd / 2
         off = lambda y: -(y - GLUE - bd / 2)  # noqa: E731 - the ear lies to the left of its bend, its far side furthest
-        ear = [[off(max(y, GLUE + bd / 2)), z + T - bd / 2] for y, z in _eye(d["axis"], g, T, False)]
+        ear = [[off(max(y, GLUE + bd / 2)), z + T - bd / 2] for y, z in _ear(d, side)]
         t = {"name": f"bracket_{side}", "title": f"{side} hinge bracket, stainless {S:g} mm, 2 off: bend one as drawn and one mirrored",
              "lines": [("cut", [[1.5, 0.0], [0.0, 1.5], *[]], False), ("cut", [[0.0, tall], [n - bd / 2, tall], [n - bd / 2, -foot], [1.5, -foot], [1.5, 0.0]], False), ("cut", ear, True),
                        ("bend", [[1.5, 0.0], [n - bd / 2, 0.0]], False), ("bend", [[0.0, 1.5], [0.0, tall]], False)],
              "circles": [(off(d["axis"]), g + T - bd / 2, SCREW_R + 0.1)],
-             "text": [(n / 2, tall / 2 - 1, "against the phone's side"), (n / 2, -foot / 2 - 1, "bend 90 inwards: goes under the frame"), (4, tall + 9, "ear: bend 90 outwards")]}
+             "text": [(n / 2, tall / 2 - 1, "against the phone's side" if d["opened"] else "against the case's side"), (n / 2, -foot / 2 - 1, "bend 90 inwards: goes under the frame" if d["opened"] else "bend 90 inwards: glued to the case's back"), (4, tall + 9, "ear: bend 90 outwards")]}
         out.append(t)
     return out
+
+
+INK = {"cut": ('stroke="#d00000"', "0.8 0 0 RG [] 0 d "), "bend": ('stroke="#0040c0" stroke-dasharray="2 1.2"', "0 0.25 0.75 RG [6 3] 0 d "), "mark": ('stroke="#303030"', "0.2 0.2 0.2 RG [] 0 d ")}
+
+
+def _key(t: dict[str, Any]) -> str:
+    return "Do not cut: for marking only" if all(kind == "mark" for kind, _, _ in t["lines"]) else "Red cuts, blue bends"
 
 
 def _svg(t: dict[str, Any]) -> str:
@@ -266,12 +465,12 @@ def _svg(t: dict[str, Any]) -> str:
     X, Y = (lambda v: f"{v - x0:.3f}"), (lambda v: f"{y1 - v:.3f}")
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.2f}mm" height="{H:.2f}mm" viewBox="0 0 {W:.2f} {H:.2f}">', f"<title>{t['title']}</title>"]
     for kind, line, closed in t["lines"]:
-        style = 'stroke="#d00000"' if kind == "cut" else 'stroke="#0040c0" stroke-dasharray="2 1.2"'
+        style = INK[kind][0]
         s.append(f'<path d="M {" L ".join(X(a) + " " + Y(b) for a, b in line)}{" Z" if closed else ""}" fill="none" stroke-width="0.15" {style}/>')
-    s += [f'<circle cx="{X(a)}" cy="{Y(b)}" r="{r:.3f}" fill="none" stroke-width="0.15" stroke="#d00000"/>' for a, b, r in t["circles"]]
+    s += [f'<circle cx="{X(a)}" cy="{Y(b)}" r="{r:.3f}" fill="none" stroke-width="0.15" {INK[(k or ["cut"])[0]][0]}/>' for a, b, r, *k in t["circles"]]
     s += [f'<text x="{X(a)}" y="{Y(b)}" font-size="2.6" font-family="sans-serif" text-anchor="middle">{w}</text>' for a, b, w in t["text"]]
     s += [f'<text x="{X(x0 + 5)}" y="{Y(y1 - 5)}" font-size="3" font-family="sans-serif">{t["title"]}</text>', f'<path d="M {X(x0 + 5)} {Y(y0 + 5)} h 50" stroke="black" stroke-width="0.3" fill="none"/>',
-          f'<text x="{X(x0 + 57)}" y="{Y(y0 + 4)}" font-size="2.6" font-family="sans-serif">50 mm: check this with a ruler. Red cuts, blue bends</text>', "</svg>"]
+          f'<text x="{X(x0 + 57)}" y="{Y(y0 + 4)}" font-size="2.6" font-family="sans-serif">50 mm: check this with a ruler. {_key(t)}</text>', "</svg>"]
     return "\n".join(s)
 
 
@@ -286,14 +485,14 @@ def _pdf(ts: list[dict[str, Any]]) -> bytes:
         P = lambda a, b: f"{(a + ox) * k:.3f} {(b + oy) * k:.3f}"  # noqa: E731, B023
         c = ["0.4 w"]
         for kind, line, closed in t["lines"]:
-            c.append(("0.8 0 0 RG [] 0 d " if kind == "cut" else "0 0.25 0.75 RG [6 3] 0 d ") + f"{P(*line[0])} m " + " ".join(f"{P(*q)} l" for q in line[1:]) + (" s" if closed else " S"))
-        for a, b, r in t["circles"]:
+            c.append(INK[kind][1] + f"{P(*line[0])} m " + " ".join(f"{P(*q)} l" for q in line[1:]) + (" s" if closed else " S"))
+        for a, b, r, *kind in t["circles"]:
             ring = [[a + r * math.cos(math.radians(i * 10)), b + r * math.sin(math.radians(i * 10))] for i in range(36)]
-            c.append(f"0.8 0 0 RG [] 0 d {P(*ring[0])} m " + " ".join(f"{P(*q)} l" for q in ring[1:]) + " s")
+            c.append(f"{INK[(kind or ['cut'])[0]][1]}{P(*ring[0])} m " + " ".join(f"{P(*q)} l" for q in ring[1:]) + " s")
         words = [(a - len(w) * 0.6, b, w) for a, b, w in t["text"]]
         c += [f"BT /F 7 Tf {P(a, b)} Td ({w}) Tj ET" for a, b, w in words]
         c.append(f"BT /F 11 Tf {15 * k:.2f} {195 * k:.2f} Td ({t['title']}) Tj ET 0 0 0 RG [] 0 d 1 w {15 * k:.3f} {12 * k:.3f} m {65 * k:.3f} {12 * k:.3f} l S "
-                 f"BT /F 9 Tf {68 * k:.2f} {11 * k:.2f} Td (50 mm: check this with a ruler. Print at 100 %, not fit to page. Red cuts, blue bends.) Tj ET")
+                 f"BT /F 9 Tf {68 * k:.2f} {11 * k:.2f} Td (50 mm: check this with a ruler. Print at 100 %, not fit to page. {_key(t)}.) Tj ET")
         body = "\n".join(c).encode("latin-1")
         n = len(objs) + 1
         objs += [b"<< /Length %d >>\nstream\n%s\nendstream" % (len(body), body),
@@ -318,7 +517,8 @@ def write_templates(d: dict[str, Any], out: Path) -> list[str]:
 
 # --- solids ----------------------------------------------------------------------------------------------------------------------------
 
-PAINT = {"body": (0.10, 0.105, 0.115), "glass": (0.008, 0.009, 0.012), "screen": (0.02, 0.03, 0.08), "cover": (0.075, 0.08, 0.085), "bracket": (0.09, 0.093, 0.10), "steel": (0.66, 0.67, 0.68), "bumper": (0.05, 0.05, 0.05), "lens": (0.01, 0.01, 0.015)}
+PAINT = {"body": (0.10, 0.105, 0.115), "glass": (0.008, 0.009, 0.012), "screen": (0.02, 0.03, 0.08), "cover": (0.075, 0.08, 0.085), "bracket": (0.09, 0.093, 0.10), "steel": (0.66, 0.67, 0.68), "bumper": (0.05, 0.05, 0.05), "lens": (0.01, 0.01, 0.015),
+         "case": (0.085, 0.09, 0.10), "foot": (0.03, 0.03, 0.03)}
 
 
 def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
@@ -328,7 +528,7 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
     out.mkdir(parents=True, exist_ok=True)
     d = got["dims"]
     g, ax, n, first = d["apart"] / 2, d["axis"], d["length"], d["from_end"]
-    LL = max(p["w"] for p in d["phones"].values())
+    LL, opened, leg = max(h["w"] for h in d["halves"].values()), d["opened"], d["leg"]
 
     def box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, r: float = 0.0) -> Any:
         b = cq.Workplane("XY").box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0))
@@ -347,11 +547,55 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
     def disc(x0: float, x1: float, r: float) -> Any:
         return cq.Workplane("YZ").center(ax, g).circle(r).extrude(x1 - x0).translate((x0, 0, 0))
 
-    def bracket(T: float, x: float) -> Any:
+    def bracket(side: str, x: float) -> Any:
         """One bracket with its ear at x and its plate running to larger x."""
-        plate = box(x, x + n, GLUE, GLUE + S, -T, -0.3).union(box(x + 1.5, x + n, -LEG, GLUE + S, -T, -T + S))
-        ear = cq.Workplane("YZ").polyline([tuple(q) for q in _eye(ax, g, T, False)]).close().extrude(S).translate((x, 0, 0))
+        T = d["halves"][side]["depth"]
+        plate = box(x, x + n, GLUE, GLUE + S, -T, -0.3).union(box(x + 1.5, x + n, -leg, GLUE + S, -T, -T + S))
+        ear = cq.Workplane("YZ").polyline([tuple(q) for q in _ear(d, side)]).close().extrude(S).translate((x, 0, 0))
         return plate.union(ear).cut(disc(x - 1, x + S + 1, SCREW_R + 0.1))
+
+    def shut_half(side: str) -> dict[str, Any]:
+        p, h = d["phones"][side], d["halves"][side]
+        c, W, H, T = p["case"], h["w"], h["h"], h["T"]
+        off, wall, lip = (LL - W) / 2, c["wall"], c["lip"]
+        x0, y0, top, low = off + wall, -H + wall, -lip, -lip - p["t"]
+        x1, y1, r = x0 + p["w"], -wall, p["corner"]
+        body = soft(soft(box(x0, x1, y0, y1, low, top, r), "<Z", 0.8), ">Z", 0.4)
+        e = p["glass_edge"]
+        glass = box(x0 + 0.9, x1 - 0.9, y0 + 0.9, y1 - 0.9, top - 0.5, top, r - 0.9)
+        lit = box(x0 + e + 0.9, x1 - e - 0.9, y0 + e, y1 - e, top - 0.1, top, max(r - e, 1)).cut(cq.Workplane("XY").circle(1.9).extrude(0.1).translate((x1 - e - 6, y1 - e - 6, top - 0.1)))
+        shell = soft(soft(box(off, off + W, -H, 0, -T, 0, r + wall), "<Z", 0.8), ">Z", 0.25).cut(box(x0, x1, y0, y1, low, top, r)).cut(box(x0 + 0.6, x1 - 0.6, y0 + 0.6, y1 - 0.6, top - 0.01, 1, r - 0.6))
+        mid = (top + low) / 2
+        for a, b in p["keys"]:  # the case is open over the keys and the port
+            shell = shell.cut(box(x0 + a - 1.5, x0 + b + 1.5, -H - 1, y0 + 0.01, mid - 2.2, mid + 2.2))
+            body = body.union(box(x0 + a, x0 + b, y0 - 0.4, y0 + 0.5, mid - 0.9, mid + 0.9))
+        q = p["port"]
+        slot = lambda a, b, w_, h_: box(a, b, y0 + q["at"] - w_ / 2, y0 + q["at"] + w_ / 2, mid - h_ / 2, mid + h_ / 2).edges("|X").fillet(h_ / 2 - 0.05)  # noqa: E731
+        shell, body = shell.cut(slot(off - 1, x0 + 0.01, q["w"], min(q["h"], p["t"] - 0.4))), body.cut(slot(x0 - 1, x0 + 6, 9, 3.2))
+        parts: dict[str, Any] = {}
+        cam = p["camera"]
+        if cam:
+            at = (x0 + cam["x"], x0 + cam["x"] + cam["w"], y0 + cam["y"], y0 + cam["y"] + cam["h"])
+            rc = min(cam["w"], cam["h"]) * 0.3
+            shell = shell.cut(box(at[0] - 0.8, at[1] + 0.8, at[2] - 0.8, at[3] + 0.8, -T - 1, low + 0.01, rc + 0.8))
+            island = soft(box(*at, low - cam["t"], low, rc), "<Z", 0.5)
+            size = min(cam["w"], cam["h"]) * 0.2
+            for i, f in enumerate((0.3, 0.7), 1):
+                lens = cq.Workplane("XY").circle(size).extrude(0.4).translate((at[0] + cam["w"] * f, at[2] + cam["h"] * 0.35, low - cam["t"]))
+                island = island.cut(lens)
+                parts[f"lens{i}_{side}"] = lens
+            body = body.union(island)
+        inner = _starts(d, side)
+        for i, flip in enumerate((False, True), 1):
+            b = bracket(side, inner)
+            parts[f"bracket_{side}_{i}"] = b.mirror("YZ").translate((LL, 0, 0)) if flip else b
+            # the glue under it, drawn because it is what holds the hinge
+            pad = box(inner + 1.5, inner + n, -leg, -1.0, -T - GLUE, -T)
+            parts[f"border{i}_{side}"] = pad.mirror("YZ").translate((LL, 0, 0)) if flip else pad
+        for i, (x, y) in enumerate(h["feet"], 1):
+            parts[f"foot_{i}_{side}"] = cq.Workplane("XY").circle(FOOT_R).extrude(h["foot"]).translate((off + x, y, -T - h["foot"]))
+        parts.update({f"body_{side}": body.cut(glass), f"glass_{side}": glass.cut(lit), f"screen_{side}": lit, f"case_{side}": shell})
+        return parts
 
     def half(side: str) -> dict[str, Any]:
         p, T = d["phones"][side], d["halves"][side]["T"]
@@ -370,7 +614,7 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
         parts: dict[str, Any] = {}
         inner = _starts(d, side)
         for i, (a, flip) in enumerate(((inner, False), (inner, True)), 1):
-            b = bracket(T, a)
+            b = bracket(side, a)
             room = box(inner - 0.5, inner + n + 0.5, -LEG - 0.5, 1, -T - 1, left + 0.001)
             if flip:
                 b, room = (s.mirror("YZ").translate((LL, 0, 0)) for s in (b, room))
@@ -390,21 +634,30 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
         parts.update({f"body_{side}": body.cut(glass), f"glass_{side}": glass.cut(lit), f"screen_{side}": lit, f"cover_{side}": cover})
         parts.update({f"border{i}_{side}": cq.Workplane(obj=piece) for i, piece in enumerate(rim.solids().vals(), 1)})
         if side == "upper":  # over the lower one, screen down: turned end for end about its short side, so its keys face outwards too
-            parts = {k: v.rotate((0, 0, 0), (0, 1, 0), 180).translate((LL, 0, 2 * g)) for k, v in parts.items()}
+            parts = over(parts)
         return parts
 
-    made = {side: half(side) for side in ("lower", "upper")}
+    def over(parts: dict[str, Any]) -> dict[str, Any]:
+        return {k: v.rotate((0, 0, 0), (0, 1, 0), 180).translate((LL, 0, 2 * g)) for k, v in parts.items()}
+
+    made = {side: half(side) for side in ("lower", "upper")} if opened else {"lower": shut_half("lower"), "upper": over(shut_half("upper"))}
     hole = disc(-1, LL + 1, SCREW_R)
-    hardware = {"hinge_rod": disc(first - NUT_H - 0.5, LL - first + NUT_H + 0.5, SCREW_R)}
+    past = NUT_H + 0.5 if opened else CAP_IN
+    hardware = {"hinge_rod": disc(first - past, LL - first + past, SCREW_R)}
     at = first + 2 * S + 3 * WASHER
-    hardware["hinge_tube_rod"] = disc(at, LL - at, TUBE_R).cut(hole)
+    hardware["hinge_tube_rod"] = disc(at, LL - at, TUBE_R if opened else SHUT_TUBE_R).cut(hole)
     for i, flip in enumerate((False, True), 1):
         some = {f"washer_{k}": disc(first + a, first + a + WASHER, q).cut(hole) for k, (a, q) in enumerate(((S, 3.5), (2 * S + WASHER, 3.3), (2 * S + 2 * WASHER, 3.5)), 1)}
         some["nut"] = cq.Workplane("YZ").center(ax, g).polygon(6, NUT_AF / math.cos(math.pi / 6)).extrude(NUT_H).translate((first - NUT_H, 0, 0)).cut(hole)
+        if not opened:  # a dome over the rod's end
+            q, tip, end = NUT_AF / 2 - 0.05, first - CAP_H, first - 2.4
+            dome = cq.Workplane("XY").moveTo(tip, 0).threePointArc((tip + q * (1 - math.sqrt(0.5)), q * math.sqrt(0.5)), (tip + q, q)).lineTo(end, q).lineTo(end, 0).close().revolve(360, (0, 0, 0), (1, 0, 0)).translate((0, ax, g))
+            hexagon = cq.Workplane("YZ").center(ax, g).polygon(6, NUT_AF / math.cos(math.pi / 6)).extrude(2.4).translate((first - 2.4, 0, 0))
+            some["nut"] = hexagon.union(dome).cut(disc(first - CAP_IN, first + 1, SCREW_R))
         for name, solid in some.items():
             hardware[f"hinge_{i}_{name}"] = solid.mirror("YZ").translate((LL, 0, 0)) if flip else solid
     low = d["phones"]["lower"]
-    for i, (fx, y) in enumerate(((0.12, -low["h"] + 1.4), (0.88, -low["h"] + 1.4), (0.12, -1.4), (0.88, -1.4)), 1):
+    for i, (fx, y) in enumerate(() if not opened else ((0.12, -low["h"] + 1.4), (0.88, -low["h"] + 1.4), (0.12, -1.4), (0.88, -1.4)), 1):
         hardware[f"bumper_{i}"] = cq.Workplane("XY").circle(1.2).extrude(2 * g).translate((LL * fx, y, 0))
 
     def paint(name: str) -> tuple[float, float, float]:
@@ -422,7 +675,7 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
             asm.add(solid, name=name, color=cq.Color(*paint(name)))
         asm.export(str(out / f)) if hasattr(asm, "export") else asm.save(str(out / f))
         files.append(f)
-    for name in ("cover_lower", "bracket_lower_1", "bracket_upper_1"):
+    for name in ("cover_lower", "bracket_lower_1", "bracket_upper_1") if opened else ("bracket_lower_1", "bracket_upper_1"):
         solid = made["lower" if "lower" in name else "upper"][name]
         if solid.solids().size() != 1:
             got["problems"].append(f"{name} came out in {solid.solids().size()} pieces")

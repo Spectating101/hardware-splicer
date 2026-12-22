@@ -113,6 +113,18 @@ elif turn == 3:
     assert out["ok"] and out["submissions"] == 1
 
 
+def test_a_draft_that_was_never_handed_in_is_kept_with_what_is_wrong_with_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(al, "REPO", tmp_path)
+    job = _job(tmp_path)
+    endless, _ = _designer(tmp_path, r'''
+W("design/value.txt", "5")
+W(f"requests/{turn:03d}.json", json.dumps({"calls": [{"tool": "snapshots"}]}))
+''')
+    out = al.run_agent_loop(job, endless, turns=2)
+    assert not out["ok"] and out["submissions"] == 0 and out["result"]["failures"]
+    assert (job / "design" / "value.txt").read_text() == "5"
+
+
 def test_running_out_of_turns_keeps_the_latest_design_only_if_it_passes(tmp_path, monkeypatch):
     monkeypatch.setattr(al, "REPO", tmp_path)
     job = _job(tmp_path)

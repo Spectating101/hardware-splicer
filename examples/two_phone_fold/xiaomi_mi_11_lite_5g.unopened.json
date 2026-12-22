@@ -1,0 +1,93 @@
+{
+ "opened": false,
+ "lower": {
+  "name": "Xiaomi Mi 11 Lite 5G",
+  "w": 160.53,
+  "h": 75.73,
+  "t": 6.81,
+  "mass_g": 159,
+  "corner": 10,
+  "keys": [
+   [
+    78.7,
+    93.6
+   ],
+   [
+    99.7,
+    121.9
+   ]
+  ],
+  "glass_edge": 2.5,
+  "port": {
+   "at": 37.9,
+   "w": 13,
+   "h": 6.3
+  },
+  "camera": {
+   "x": 121.5,
+   "y": 4.5,
+   "w": 34.5,
+   "h": 33,
+   "t": 1.8
+  },
+  "case": {
+   "name": "Nillkin Super Frosted Shield, Xiaomi 11 Lite 4G/5G",
+   "back": 1.0,
+   "wall": 1.1,
+   "lip": 0.5,
+   "mass_g": 20
+  }
+ },
+ "upper": {
+  "name": "Xiaomi Mi 11 Lite 5G",
+  "w": 160.53,
+  "h": 75.73,
+  "t": 6.81,
+  "mass_g": 159,
+  "corner": 10,
+  "keys": [
+   [
+    78.7,
+    93.6
+   ],
+   [
+    99.7,
+    121.9
+   ]
+  ],
+  "glass_edge": 2.5,
+  "port": {
+   "at": 37.9,
+   "w": 13,
+   "h": 6.3
+  },
+  "camera": {
+   "x": 121.5,
+   "y": 4.5,
+   "w": 34.5,
+   "h": 33,
+   "t": 1.8
+  },
+  "case": {
+   "name": "Nillkin Super Frosted Shield, Xiaomi 11 Lite 4G/5G",
+   "back": 1.0,
+   "wall": 1.1,
+   "lip": 0.5,
+   "mass_g": 20
+  }
+ },
+ "sources": [
+  "w, h, t, mass: Xiaomi's specification page for the Mi 11 Lite 5G",
+  "keys, port: read off Notebookcheck's side photos of the 11 Lite 5G NE, scaled by its length, about 1 mm either way; Android Central's photos of the Mi 11 Lite 5G show the same layout",
+  "camera height: up to 1.8 mm measured by Notebookcheck on the NE, 1.77 mm by Xiaomi",
+  "case: polycarbonate, sold for the 11 Lite 4G/5G (arvutitark.ee listing); wall worked out from the 162.78 mm length Digitec gives for the case"
+ ],
+ "assumed": [
+  "corner radius 10 mm, read off a photo",
+  "camera bump 33 x 34.5 mm, 4.5 mm in from both edges, read off a photo of the NE, about 1.5 mm either way",
+  "keys and port within about 1 mm, read off photos",
+  "black glass border 2.5 mm",
+  "case 1 mm thick behind the phone, rim 0.5 mm above the screen, 20 g, flat-sided at the fold, no raised ring round the camera",
+  "the phone is as thick as Xiaomi says, 6.81 mm: Notebookcheck measured 7.1 mm on an NE with its screen film on"
+ ]
+}

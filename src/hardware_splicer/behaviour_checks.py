@@ -227,9 +227,39 @@ def counted(rule: dict[str, Any], signals: dict[str, Any]) -> list[dict[str, Any
     return [a for a in atoms(rule.get("then")) if a["op"] == "on" and (signals.get(a["signal"]) or {}).get("kind") == "output" and _SIGNALLING.search(a["signal"])]
 
 
+_ANY_KEY = re.compile(r"\b(?:any|every|each|either)\b[\w\s-]*\b(?:key|button|switch)", re.I)
+
+
+def same_key(signals: dict[str, dict[str, Any]], rules: list[Any]) -> dict[str, str]:
+    """"A key", said of keys in general, is tried on a key the request also names: {general name: named key}. As two buttons
+    judged by one report they contradict each other, and no firmware can pass. Only the reading decides this, never the design."""
+    def shape(r: Any) -> tuple[set[str], set[str]]:
+        ok = isinstance(r, dict) and r.get("type") == "when" and all(isinstance(a, dict) for k in ("when", "then") if isinstance(r.get(k), (dict, type(None))) for a in atoms(r.get(k)))
+        return ({str(a.get("signal")) for a in atoms(r.get("when"))}, {str(a.get("signal")) for a in atoms(r.get("then"))}) if ok else (set(), set())
+
+    pushed = {n for n, s in signals.items() if s.get("kind") == "event" and s.get("momentary")}
+    general = {n for n in pushed if _ANY_KEY.search(str(signals[n].get("what") or ""))}
+    shapes, out = [shape(r) for r in rules], {}
+    for g in sorted(general):
+        gives = {t for when, then in shapes if when == {g} for t in then}
+        named = sorted(e for when, then in shapes if len(when) == 1 and then & gives for e in when if e in pushed - general)
+        if named:
+            out[g] = named[0]
+    return out
+
+
+def _renamed(x: Any, names: dict[str, str]) -> Any:
+    if isinstance(x, dict):
+        return {k: names.get(v, v) if k in ("signal", "event") and isinstance(v, str) else [names.get(e, e) if isinstance(e, str) else e for e in v] if k == "events" and isinstance(v, list)
+                else _renamed(v, names) for k, v in x.items()}
+    return [_renamed(v, names) for v in x] if isinstance(x, list) else x
+
+
 def make_spec(signals: dict[str, dict[str, Any]], rules: list[dict[str, Any]], not_checked: list[dict[str, Any]] | None = None,
               declared_only: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     good, left = [], list(not_checked or [])
+    if one := same_key(signals, rules):
+        rules = _renamed(rules, one)
     for r in rules:
         why = rule_problem(r, signals)
         if why:
@@ -309,7 +339,7 @@ HOW = """`function.behaviour` in design/machine.json says how your machine meets
 - quantity: `state` is what the world holds, in the unit given above. `sensors` are how the firmware sees it: `points` are
   [quantity, volts at the terminal] for an analog pin, at least two; `above` or `below` is a switch that closes past that figure.
   A quantity nothing you switch can change (daylight, a knob, a joystick) needs only `state` with `start`, `min`, `max`.
-- report: `{"hid": "button 1"}` (also `key 4`, `x`, `y`, `rx`, `ry`, `hat up`, `consumer 233`, `system sleep`) from an ATmega32U4 board's own USB,
+- report: `{"hid": "button 1"}` (also `key 4`, `x`, `y`, `rx`, `ry`, `hat up`, `consumer 233`, `system sleep`; `key 225 + key 28` for keys held together) from an ATmega32U4 board's own USB,
   or `{"serial": "DOOR OPEN"}`: a line the firmware prints that contains this text.
 - state: moves at the sum of its flows, minus `drain_per_s`, minus `leak_per_s` x (value - `rest`), and stops at `min` and `max`.
 - flow: `per_s` is the change per second with the output fully on; negative takes away. `"needs": ["<other output>"]` when both must
@@ -676,6 +706,13 @@ class Seen:
 
         def control(name: str, ctl: str, what: str) -> list[tuple[float, float]]:
             controls, declared = host[ctl]
+            if " + " in what:  # keys held together, such as Shift and a letter: down while all of them are
+                lines = [control(name, ctl, w.strip()) for w in what.split(" + ")]
+                held, rows = [0.0] * len(lines), []
+                for t, k, v in sorted((t, k, v) for k, line in enumerate(lines) for t, v in line):
+                    held[k] = v
+                    rows.append((t, float(min(held) > 0.5)))
+                return rows
             if runs is not None and what not in declared:
                 self.missing.append(f"{name}: the device does not declare a control called \"{what}\" "
                                     f"(it has {', '.join(sorted(declared)[:24]) or 'none; is the board seen as a USB device?'})")
@@ -1200,7 +1237,7 @@ class Planner:
                 end = at + REACT_S
             elif (rule.get("only") or reports) and not rule.get("for_s"):
                 last = case[-1]
-                if self.momentary(last["signal"]):
+                if self.momentary(last["signal"]) and last["op"] == "on":  # a press ends by itself; a key let go stays so until it is pressed again, below
                     off = at + 0.4 if reports else None
                 else:
                     off = max(end, at + 0.5)
