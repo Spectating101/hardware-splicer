@@ -76,3 +76,24 @@ of its own. Its real threads come out as many separate solids, where cq_warehous
 
 **No free CadQuery library was found for hinges, snap fits or knurls.** BOSL2 has all three; it needs the OpenSCAD program, was not run
 here, and gives a mesh, not a STEP.
+
+## Five live trials, 22 December 2026
+
+Each was searched, taken where the licence allowed, opened in CadQuery and looked at. "Valid" means a closed solid with a positive
+volume. Nothing was printed and no fit was tested.
+
+| Wanted | Best found | Licence | Opened | Is it usable? |
+|---|---|---|---|---|
+| Phone fold hinge | Framework Laptop 13's right hinge, the maker's own CAD | CC-BY 4.0 | Valid, 7 solids, 45.8 x 28.1 x 21.1 mm | As the shape of a real friction hinge to design around, not to print. No phone hinge was found |
+| Planter pump bracket | A strap mount for an RS-385 pump; an L bracket for a 29 mm motor | MIT, both | Valid, one solid each: 9.5 x 61 x 41.3 mm with a 27.3 mm bore, and 45 x 40 x 58.5 mm | **Yes**, for those pumps, and simple to change for another. The best of the five |
+| Curtain belt clamp | A GT2 clamp with modelled teeth; a two-part clip for M3 | GPL-3.0; Apache-2.0 | Valid: 30 x 9 x 13 mm; 18 x 10.6 x 10 mm, two solids | **Yes** as a start. The one with teeth may only be used unchanged; the free one must be checked against the belt |
+| Gamepad D-pad | SignalScout's cap; NucDeck's pad | MIT; CERN-OHL-S 2.0 | Valid, one solid each: 22 x 22 x 4.4 mm; 18.5 x 18.5 x 5.4 mm | **Yes**. The MIT cap can be changed to suit the switches |
+| PC fan duct, 120 mm | Shrouds for one mini-computer and for pairs of small fans; two "120 mm ducts" on step.parts | MIT; CC-BY-SA 4.0 | Valid, but the two "ducts" are the same flat plate 2 mm thick | **No.** Draw it |
+
+What the trials showed:
+
+* A valid solid with the right name can still be an empty promise. The two fan ducts, two belt clamps, a fan grille, a motor bracket and a
+  hinge opened from step.parts were plain plates or boxes. HS now ranks that kind low and marks it, and `look` says when a file is only a block.
+* Most good machine parts on GitHub are GPL or state no licence. Expect "use unchanged" or "look only" more often than "adapt".
+* HS errs on the strict side: it refused one MIT pump mount because the project's README calls itself non-commercial.
+* The search goes by file name, so a good part with a poor name is missed.

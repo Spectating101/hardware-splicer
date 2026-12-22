@@ -161,7 +161,7 @@
    ],
    "how_read": "read in full or in the part that matters",
    "verdict": "use",
-   "why": "The quickest way to a bought part's shape. Use files unchanged. Motors that name only a shop's page have no licence and are refused."
+   "why": "Screws, bearings, extrusion, connectors and boards are real shapes: use them unchanged. Its clamps, brackets, ducts and hinges are generated stand-ins: all seven HS opened were plain blocks or plates, so they are ranked low and marked. Motors that name only a shop's page have no licence and are refused."
   },
   {
    "id": "kicad_packages3d",
