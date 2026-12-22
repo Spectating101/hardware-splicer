@@ -42,7 +42,8 @@ DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
              {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"},
              {"id": "gemini-4-neon-high:a", "label": "Gemini Neon (main)"},
              {"id": "web-neon:b", "label": "Gemini Neon, whole files (cms)"},
-             {"id": "web-neon:a", "label": "Gemini Neon, whole files (main)"})
+             {"id": "web-neon:a", "label": "Gemini Neon, whole files (main)"},
+             {"id": "web-neon:skip", "label": "Gemini Neon, whole files (skip)"})
 
 
 NTD_PER_USD = 32.0
