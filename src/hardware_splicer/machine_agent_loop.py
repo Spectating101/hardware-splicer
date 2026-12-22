@@ -61,6 +61,8 @@ ALLOWED_HS_TOOLS = frozenset({
     "hs_battery_runtime",
     "hs_clamshell_hinge",
     "hs_clamshell_case",
+    "hs_fold_case",
+    "hs_fold_deck",
     "hs_step_fit",
     "hs_form_check",
     "hs_buildability_gate",

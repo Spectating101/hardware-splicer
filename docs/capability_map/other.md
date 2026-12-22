@@ -10,6 +10,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `module_resolver` | 823 | 5 | product | TMRC | (no description) |
 | `casefile` | 709 | 2 | product | TMRC | (no description) |
 | `scenario_runner` | 696 | 2 | product | TMRC | (no description) |
+| `form_check` | 675 | 1 | product | TMRC | Is it the size, weight and shape people would put up with? A design set beside real products and published guidance. python -m hardware_splicer.form_check DESIGN_DIR [--request "..."] HS tested that a... |
 | `jobs` | 664 | 9 | product | TMRC | (no description) |
 | `module_picker` | 584 | 8 | product | TMRC | Concrete module selection with an explicitly isolated legacy regex picker. ``MODULE_HINTS`` remains for offline/regression compatibility, but model-enabled product paths must not compute or prefer the... |
 | `codex_exec_trace` | 567 | 2 | research | - | Normalize Codex exec JSONL into Hardware-Splicer's external MCP audit shape. |
@@ -20,6 +21,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `bench_jobs` | 448 | 5 | product | TMRC | Client jobs for the workbench: what each make-it-work job asked for, how the design loop went, what the acceptance suite found, and the kit the design ships with. Everything is read from the job's tra... |
 | `machine_loop` | 403 | 5 | product | TMRC | Drive a design to working: a designer writes it, the job's acceptance suite runs it, the failures go back, repeat. HS runs the loop itself. Each round the designer (a model with file tools and nothing... |
 | `codex_astra_preflight` | 402 | 1 | research | - | Zero-inference preflight and launch planning for Codex/Astra HS experiments. |
+| `fold_case` | 385 | 1 | product | TMRC | A foldable phone out of two whole phones: a slim shell round each, joined along the long edge by a two-axis hinge. python -m hardware_splicer.fold_case --spec spec.json --out DIR The phones set the si... |
 | `codex_astra_raw_document_adjudication` | 383 | 1 | research | - | Preregistered adjudication for the blinded raw-document Astra case. |
 | `frontier_operator_experiment` | 360 | 1 | research | - | Provider-neutral frontier-model experiment support for Hardware-Splicer. This module deliberately performs no network I/O. It constructs provider request templates, estimates text-token cost envelopes... |
 | `fabrication_inspection` | 357 | 1 | product | TMRC | (no description) |
@@ -28,17 +30,17 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `product_ecosystem_bridge` | 343 | 1 | research | - | Adapter layer from a verified HS product specimen to external engineering tools. Uses the existing product spec and SHA-256 receipt. Builds external-tool INPUTS only; verification levels are assigned ... |
 | `derivative_economics` | 324 | 2 | product | MRC | Fail-closed economics evaluator for HS platform-to-derivative experiments. |
 | `engine_summaries` | 295 | 1 | product | TMRC | One-line summaries for the engine tools, in each tool's own terms. The engine tools (``sdk_tools``) return their SDK payloads unchanged, and the toolbelt used to label them all alike ("18 found"). Eac... |
+| `clamshell_hinge` | 277 | 4 | product | TMRC | Clamshell hinge check: the two halves through the whole swing, and a flat cable that crosses the hinge. A clamshell (a 3DS, a flip phone, a laptop) is judged here in its cross-section, the plane at ri... |
 | `engineering_action` | 275 | 6 | product | MRC | Prepare one ranked engineering action without performing physical operations. |
 | `runtime` | 273 | 6 | product | TMRC | (no description) |
 | `codex_astra_proof_bundle` | 270 | 1 | research | - | Publish a sanitized, hash-accounted Codex/Astra observer proof bundle. |
 | `codex_astra_case` | 257 | 3 | research | - | Build model-visible Codex/Astra case input without leaking outer evaluator labels. |
 | `codex_astra_context_profile` | 232 | 1 | research | - | Offline context-material profiling for durable Codex/Astra JSONL traces. The Codex usage report is authoritative for billed/reported tokens. This module only attributes serialized prompt material by b... |
-| `behaviour_reader` | 214 | 1 | product | TMRC | A model writes down what a request says the machine must do, as rules HS can run. HS keeps only what the request says. ``request_reader`` reads a request's facts (a budget, a size, a setpoint). This r... |
+| `behaviour_reader` | 225 | 1 | product | TMRC | A model writes down what a request says the machine must do, as rules HS can run. HS keeps only what the request says. ``request_reader`` reads a request's facts (a budget, a size, a setpoint). This r... |
 | `design_quality` | 211 | 11 | product | TMRC | (no description) |
 | `integrations.qwen_intake_normalize` | 209 | 1 | product | TMRC | Model-first intake normalization with explicit legacy/offline provenance. Natural-language archetype interpretation is semantic reasoning. On model-first paths a failed or unresolved model proposal mu... |
 | `schemas` | 205 | 5 | product | TMRC | (no description) |
 | `codex_astra_identity_conflict_adjudication` | 196 | 1 | research | - | Observer-only structural adjudication for the blinded DUT identity conflict case. |
-| `clamshell_hinge` | 184 | 2 | product | TMRC | Clamshell hinge check: the two halves through the whole swing, and a flat cable that crosses the hinge. A clamshell (a 3DS, a flip phone, a laptop) is judged here in its cross-section, the plane at ri... |
 | `splice_manifest` | 182 | 2 | research | - | Splice demo manifest loading, execution metrics, and pass/fail evaluation. |
 | `bounded_process` | 181 | 3 | product | TMRC | Bounded subprocess runner: cap captured output and always reap the group. A flooding child must not fill RAM. stdout/stderr are drained on background threads that keep only a small tail. Timeouts and ... |
 | `graph_pin_map` | 181 | 0 | product | TMRC | Extract MCU pin numbers from a build graph — mirrors frontend graph-pin-map.ts. |
@@ -72,7 +74,7 @@ Status and the other areas: [CAPABILITY_MAP.md](../CAPABILITY_MAP.md).
 | `cli_entry` (plumbing) | 289 | 6 | product | C | Console entrypoints for pip-installed Hardware-Splicer. |
 | `manufacturing_closure_compat` (plumbing) | 208 | 0 | product | TMRC | Compatibility corrections for manufacturing collection and identity collisions. Guided planning supplies both the raw intake and its normalized copy, so exact rows are deduplicated before evaluation. ... |
 | `engineering_execution_api` (plumbing) | 182 | 0 | product | MRC | Product API for bounded software-only engineering execution. |
-| `builds_api` (plumbing) | 116 | 1 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
+| `builds_api` (plumbing) | 125 | 1 | product | MRC | ``/v1/builds``: start a build, follow it, and take away what it made. Logic lives in ``builds``. |
 | `engineering_toolbelt_api` (plumbing) | 99 | 2 | product | MRC | REST surface for the engineering toolbelt: the same tools and envelope as the MCP server. ``POST /v1/toolbelt/{tool}`` runs a tool and answers when it is done. ``POST /v1/toolbelt/jobs/{tool}`` starts... |
 | `engineering_status_api` (plumbing) | 70 | 0 | product | MRC | Product API for unified engineering status and ranked next actions. |
 | `engineering_action_api` (plumbing) | 64 | 0 | product | MRC | Product API for preparing ranked engineering next actions. |

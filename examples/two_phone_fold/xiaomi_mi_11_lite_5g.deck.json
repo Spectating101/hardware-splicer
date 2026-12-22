@@ -1,0 +1,62 @@
+{
+ "lower": {
+  "name": "Xiaomi Mi 11 Lite 5G",
+  "w": 160.53,
+  "h": 75.73,
+  "t": 6.81,
+  "mass_g": 159,
+  "corner": 10,
+  "keys": [
+   [
+    78.7,
+    93.6
+   ],
+   [
+    99.7,
+    121.9
+   ]
+  ],
+  "glass_edge": 2.5,
+  "back": 0.85,
+  "battery_t": 4.2,
+  "port": {
+   "at": 37.9
+  }
+ },
+ "upper": {
+  "name": "Xiaomi Mi 11 Lite 5G",
+  "w": 160.53,
+  "h": 75.73,
+  "t": 6.81,
+  "mass_g": 159,
+  "corner": 10,
+  "keys": [
+   [
+    78.7,
+    93.6
+   ],
+   [
+    99.7,
+    121.9
+   ]
+  ],
+  "glass_edge": 2.5,
+  "back": 0.85,
+  "battery_t": 4.2,
+  "port": {
+   "at": 37.9
+  }
+ },
+ "sources": [
+  "w, h, t, mass: Xiaomi's specification page for the Mi 11 Lite 5G",
+  "keys, port: read off Notebookcheck's side photos of the 11 Lite 5G NE, scaled by its length, about 1 mm either way; Android Central's photos of the Mi 11 Lite 5G show the same layout"
+ ],
+ "assumed": [
+  "corner radius 10 mm, read off a photo",
+  "back cover and its glue 0.85 mm",
+  "battery 4.2 mm thick",
+  "black glass border 2.5 mm",
+  "keys and port within about 1 mm, read off photos",
+  "only frame, no battery or board, within 6 mm of the fold side"
+ ]
+}

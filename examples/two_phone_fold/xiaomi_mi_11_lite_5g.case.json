@@ -1,0 +1,73 @@
+{
+ "left": {
+  "name": "Xiaomi Mi 11 Lite 5G",
+  "w": 160.53,
+  "h": 75.73,
+  "t": 7.1,
+  "mass_g": 159,
+  "corner": 10,
+  "keys": [
+   [
+    77,
+    95.5
+   ],
+   [
+    98.5,
+    123.5
+   ]
+  ],
+  "glass_edge": 2.5,
+  "camera": {
+   "x": 121.5,
+   "y": 4.5,
+   "w": 34.5,
+   "h": 33,
+   "t": 1.8
+  },
+  "port": {
+   "at": 37.9,
+   "h": 6.3
+  }
+ },
+ "right": {
+  "name": "Xiaomi Mi 11 Lite 5G",
+  "w": 160.53,
+  "h": 75.73,
+  "t": 7.1,
+  "mass_g": 159,
+  "corner": 10,
+  "keys": [
+   [
+    77,
+    95.5
+   ],
+   [
+    98.5,
+    123.5
+   ]
+  ],
+  "glass_edge": 2.5,
+  "camera": {
+   "x": 121.5,
+   "y": 4.5,
+   "w": 34.5,
+   "h": 33,
+   "t": 1.8
+  },
+  "port": {
+   "at": 37.9,
+   "h": 6.3
+  }
+ },
+ "sources": [
+  "w, h, t, mass: Xiaomi's specification page for the Mi 11 Lite 5G",
+  "keys, port: read off Notebookcheck's side photos of the 11 Lite 5G NE, scaled by its length, about 1 mm either way; Android Central's photos of the Mi 11 Lite 5G show the same layout",
+  "t: Notebookcheck measured 7.1 mm on the NE, which ships with a film on the screen; Xiaomi says 6.81",
+  "camera height: up to 1.8 mm measured by Notebookcheck on the NE, 1.77 mm by Xiaomi"
+ ],
+ "assumed": [
+  "corner radius 10 mm, read off a photo",
+  "camera bump 33 x 34.5 mm, 4.5 mm in from both edges, read off a photo of the NE, about 1.5 mm either way",
+  "keys and port within about 1 mm, read off photos"
+ ]
+}

@@ -9,7 +9,8 @@ const TOOLS = {
   hs_firmware_compile: "compiled the firmware", hs_firmware_sim: "ran the firmware in simulation", hs_junk_lookup: "looked for parts to salvage",
   hs_salvage_fit: "checked a salvaged part fits", hs_salvage_spec_check: "checked salvaged parts' ratings", hs_price_parts: "looked up part prices",
   hs_identify_part: "identified a part", hs_prior_art_search: "looked for existing designs", hs_bom_check: "added up the parts list",
-  hs_clamshell_case: "made a printable folding case", hs_fold_case: "made a printable folding case", hs_what_can_i_build: "looked at what your things could become",
+  hs_clamshell_case: "made a printable folding case", hs_fold_case: "made a printable folding case", hs_fold_deck: "joined two phones on a hinge",
+  hs_form_check: "compared it with real products", hs_model_search: "looked for existing 3D models", hs_what_can_i_build: "looked at what your things could become",
   hs_buildability_gate: "ran the buildability checks", hs_energy_budget: "worked out the power budget",
 };
 

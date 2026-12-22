@@ -2086,6 +2086,46 @@ def _form_check(args, project):
                      sources=[rep["nearest"]["source"]] if rep["nearest"] else [], boundary=fc.BOUNDARY + " The parts inside are as stated in the call, not checked in a model.")
 
 
+from .fold_case import SPEC_HELP as _FOLD_SPEC  # noqa: E402 - beside its only user
+from .fold_deck import SPEC_HELP as _DECK_SPEC  # noqa: E402 - beside its only user
+
+
+def _fold_case(args, project):
+    """A foldable phone from two whole phones: a frame and a back round each, a two-axis hinge and the assembly."""
+    from . import fold_case as fc
+
+    return _two_phones(args, project, fc, "fold_case", "folds_clear")
+
+
+def _fold_deck(args, project):
+    """Two opened phones joined by a friction hinge of bent sheet, with templates, parts and steps."""
+    from . import fold_deck as fd
+
+    return _two_phones(args, project, fd, "fold_deck", "opens_clear")
+
+
+def _two_phones(args, project, fc, name, swing):
+    out = _output_dir(project, f"cad/{name}")
+    given = json.loads(json.dumps(args.get("spec") or {}))
+    try:
+        planned = fc.design(given)  # a bad spec is refused here, in plain words, before the CAD interpreter is started
+    except fc.CaseError as exc:
+        raise ValueError(f"{exc}. spec: {fc.SPEC_HELP}") from None
+    spec = out / "spec.json"
+    spec.write_text(json.dumps(given, indent=1))
+    res = _native_tool(name, ["--spec", str(spec), "--out", str(out)])
+    # the CAD interpreter may lack shapely, which the hinge sweep needs: this one's answer stands
+    swept = {c["id"]: c for c in planned["checks"]}
+    res["checks"] = [swept[c["id"]] if c["id"] == swing else c for c in res.get("checks") or []]
+    res["hinge"] = planned["hinge"]
+    res["problems"] += [p for p in planned["problems"] if p not in res["problems"]]
+    res["ok"] = not res["problems"]
+    res["files_in_project"] = _files_under(out, project)
+    size = " x ".join(f"{v:g}" for v in res.get("closed_mm") or [])
+    return _envelope(res["ok"], f"closed {size} mm, {(res.get('mass_g') or {}).get('total')} g; " + (f"{len(res['files'])} files" if res["files"] else "nothing written"),
+                     res, problems=res["problems"], boundary=res["claim_boundary"])
+
+
 def _harness_check(args, project):
     """Standalone point-to-point wiring harness check, without a stored machine project or KiCad board."""
     from pydantic import ValidationError
@@ -2627,7 +2667,8 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
              _obj({"design_dir": {"type": "string"}}, ["design_dir"]), _buildability_gate,
              check_key=lambda a: f"buildability:{a.get('design_dir')}"),
     ToolSpec("hs_clamshell_hinge", "Check clamshell lid swing clearance across opening angles and a flat display "
-             "cable's rolling-loop bend radius, slack, and slot travel.",
+             "cable's rolling-loop bend radius, slack, and slot travel. A foldable phone's two-axis hinge goes in as "
+             "{kind: 'two_axis', axes: {left, right}, rod_d_mm, open_deg, sections: [{name, left, right, link?}]}, outlines drawn open and flat.",
              _obj({"spec": {"type": "object"}}, ["spec"]), _clamshell_hinge,
              check_key=lambda a: "clamshell_hinge"),
     ToolSpec("hs_clamshell_case", "Make a printable clamshell (3DS style, flip or laptop style) round two flat devices such as phones, from "
@@ -2653,6 +2694,20 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
                    "controls": {"type": "array", "description": "[{name, x, y, size, use?: main or occasional}], mm along the long side and across from one corner"},
                    "design_dir": {"type": "string"}}), _form_check,
              check_key=lambda a: "form_check"),
+    ToolSpec("hs_fold_case", "Make a foldable phone out of two whole phones, from their measurements: a slim printed frame and snap-in back round each, "
+             "joined along the long edge by a two-axis hinge on M2 screws (short flush links near the ends as on the Surface Duo, or one bar as a visible spine) that turns from shut to flat. Sized by the phones, "
+             "with no controls: for buttons or sticks use hs_clamshell_case. Writes STEP and STL plus fold_assembly.step, and the same open, standing "
+             "like a book and flat. Works out the closed size, mass, the gap between the screens and the hinge's strength, sweeps the hinge, and "
+             "returns `hinge`, which hs_clamshell_hinge and machine.json's hinge.spec take. Nothing is written until every check holds.",
+             _obj({"spec": {"type": "object", "description": _FOLD_SPEC}}, ["spec"]), _fold_case,
+             check_key=lambda a: "fold_case"),
+    ToolSpec("hs_fold_deck", "Join two opened phones into one folding machine, Nintendo DS style, with nothing printed: the back covers come off, flat FR4 sheets "
+             "go on with room for the batteries to swell, and four small bent steel brackets on M3 screws make a friction hinge beside the fold. For a repair bench "
+             "without a printer. Writes the assembly in STEP shut and open, 1:1 cutting and bending templates (PDF and SVG), the parts list and the assembly steps with "
+             "battery, heat and glue safety. Works out thickness, how tight the hinge must be, when it tips over, the glue and the battery's room, and returns `hinge` "
+             "for hs_clamshell_hinge. Nothing is written until every check holds.",
+             _obj({"spec": {"type": "object", "description": _DECK_SPEC}}, ["spec"]), _fold_deck,
+             check_key=lambda a: "fold_deck"),
     ToolSpec("hs_salvage_spec_check", "Check salvaged BOM lines (origin: salvaged, donor, provides, requires) against "
              "the donor catalogue's worst-case ranges; returns worst-case parameters to design and simulate with and "
              "the donors' first tests (FT-... ids) the test procedure must include. A line may narrow a donor range "
