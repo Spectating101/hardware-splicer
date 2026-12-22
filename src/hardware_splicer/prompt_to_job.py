@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from . import buildability_gate, engineering_toolbelt as tb, form_check, function_checks
+from . import asked_for, buildability_gate, engineering_toolbelt as tb, form_check, function_checks
 from .state_paths import repo_root
 
 
@@ -60,8 +60,9 @@ _JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("wifi_compute", re.compile(r"\b(wifi|wi-fi|esp32|iot|sensor\s+node|wireless)\b", re.I)),
     ("stepper_linear", re.compile(r"\b(stepper|gantry|plotter|cnc|3d[- ]?print|linear|axis|rail|slides?|sliding|shuttles?|carriage)\b", re.I)),
     ("drive_motors", re.compile(r"\b(motor|rover|robot|wheel|drive)\b", re.I)),
-    ("high_current_dc_12v", re.compile(r"\b(12\s*v|psu|bench|cabinet)\b", re.I)),
-    ("high_current_dc_24v", re.compile(r"\b(24\s*v|industrial|plc|panel|printer)\b", re.I)),
+    # a lab bench, a solar panel, a panel-mounted button and a label printer need no such supply
+    ("high_current_dc_12v", re.compile(r"\b(12\s*v|psu|bench\s+(?:power\s+)?supply|cabinet)\b", re.I)),
+    ("high_current_dc_24v", re.compile(r"\b(24\s*v|industrial|plc|(?:control|electrical|relay)\s+panel|3[- ]?d[- ]?printer)\b", re.I)),
     ("pump", re.compile(r"\b(pump|water|pressure|irrigation|fluid)\b", re.I)),
     ("camera", re.compile(r"\b(camera|vision|inspect|nozzle)\b", re.I)),
     # Heated-water and level-control jobs (18 Dec 2026): appliance donors give these.
@@ -309,7 +310,7 @@ def _extract_constraints(
         c["max_dims_mm"] = {"value": dims, "source": "prompt"}
     elif "mcad_enclosure" in domains and re.search(
             r"\b(enclosure|case|shell|housing|3d[- ]?print\w*|cad|stl|pocket[- ]?sized?|pocketable|handheld|clamshell)\b",
-            prompt, re.I):
+            asked_for.wanted(prompt), re.I):
         # The pocket-sized default is for a thing the client calls an enclosure or a handheld, not for any machine
         # whose request says "one step" or "12-pocket tray".
         c["max_dims_mm"] = {"value": [165.0, 95.0, 35.0], "source": "default"}
@@ -380,16 +381,28 @@ def scope_prompt(
     domains = [name for name, pat in _DOMAIN_PATTERNS if pat.search(text)]
     if not domains:
         domains = ["power_battery", "mcad_enclosure"]
+    # What is asked for is an object, whatever words describe it, unless it is itself a board or a program. "Surface mount" and
+    # "step-down" do not make an object of a board.
+    alone = asked_for.only(text)
+    if alone:
+        domains = [d for d in domains if d != "mcad_enclosure"]
     # A client who names outer dimensions or a mass limit expects them checked, whatever the thing is called.
     if "mcad_enclosure" not in domains and (
         re.search(_DIMS, text, re.I)
         or _figures(text, _G_UNITS, ceiling=False)
     ):
         domains.append("mcad_enclosure")
+    said_so = "mcad_enclosure" in domains
+    if not alone and not said_so:
+        domains.append("mcad_enclosure")
 
     constraints = _extract_constraints(text, domains, budget_ntd=budget_ntd, budget_usd=budget_usd)
+    if not alone and not said_so and constraints.get("max_mass_g", {}).get("source") == "default":
+        # the 500 g default is for a thing the client calls a case or a handheld; a limit nobody set is not held against any other
+        constraints["max_mass_g"] = {"value": _NO_LIMIT_MASS_G, "source": "none (the client gave no weight)"}
 
-    needs = [cap for cap, pat in _JUNK_CAPABILITY_RULES if pat.search(text)]
+    # What the machine needs, not what the client has, lacks or works with: "I have no 3D printer" asks for no 24 V supply.
+    needs = [cap for cap, pat in _JUNK_CAPABILITY_RULES if pat.search(asked_for.wanted(text))]
     owned = _named_donors(text)
     salvage_donors: list[dict[str, Any]] = []
     if needs or owned:
