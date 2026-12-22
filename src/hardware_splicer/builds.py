@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunUnavailable
-from . import owned_parts
+from . import owned_parts, price_evidence
 from .state_paths import state_dir
 
 BOUNDARY = ("Designed and checked in software. Nothing here was built, wired or measured: test every reused part first, and "
@@ -33,11 +33,14 @@ CAD_SUFFIXES = (".step", ".stp")
 MAX_MODEL_BYTES = 48 * 1024 * 1024
 KINDS = ((".step .stp .stl .3mf .f3d", "model"), (".kicad_pcb .kicad_sch .kicad_pro .gbr .drl", "board"),
          (".ino .cpp .c .h .py .st", "firmware"), (".cir .net", "circuit"), (".md .txt .pdf", "document"), (".svg .png .dxf", "drawing"))
+# Neon designs on the main account only: on the other it runs through the browser, which allows about 20 calls an hour, and a
+# design's file work needs far more; past the limit that route carries on with Helium without telling the caller (seen 2026-12-23).
 # Who reads the request, in the order tried, and who may design. Flat-rate accounts only; none of them bills per call.
 READERS = (("helium", "skip"), ("neon", "b"), ("neon", "a"))
 DESIGNERS = ({"id": "gemini-helium-high:skip", "label": "Gemini Helium (skip)"},
              {"id": "gemini-helium-high:b", "label": "Gemini Helium (cms)"},
-             {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"})
+             {"id": "gemini-helium-high:a", "label": "Gemini Helium (main)"},
+             {"id": "gemini-4-neon-high:a", "label": "Gemini Neon (main)"})
 
 
 NTD_PER_USD = 32.0
@@ -173,8 +176,9 @@ def _first(read: Callable[..., dict], text: str, lanes: tuple) -> dict[str, Any]
 
 
 def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = None, designer: Callable | None = None,
-          wait: bool = False, rule_reader: Callable[[str], dict] | None = None, researcher: Callable[[str], dict] | None = None) -> dict[str, Any]:
-    """``rule_reader`` and ``researcher`` follow ``reader``: a caller that reads the facts itself and gives neither gets neither."""
+          wait: bool = False, rule_reader: Callable[[str], dict] | None = None, researcher: Callable[[str], dict] | None = None,
+          reviewer: Callable[[Path, str, str], tuple[str, str]] | None = None) -> dict[str, Any]:
+    """``rule_reader``, ``researcher`` and ``reviewer`` follow ``reader``: a caller that reads the facts itself and gives none gets none."""
     goal = str(payload.get("goal") or "").strip()
     if len(goal) < 12:
         raise BuildError("Say what you want it to do, in a sentence or two.")
@@ -198,9 +202,11 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
         "request": {"goal": goal, "have": have, "budget_ntd": budget}, "model": who, "started_at": time.time(), "turns": [],
         "result": None, "buildability_gate": None, "error": None}
     journal = receipts()
+    if re.fullmatch(r"[0-9a-f]{12}", str(payload.get("after") or "")):
+        state["after"] = payload["after"]  # the design this one is a new version of
     lease = journal.begin(state)
     (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, rule_reader or (None if reader else read_rules), researcher or (None if reader else research_design), designer, who), daemon=True,
+    worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, rule_reader or (None if reader else read_rules), researcher or (None if reader else research_design), designer, who, reviewer or (None if reader else review_design)), daemon=True,
                               name=f"hs-build-{build_id}")
     first = json.loads(json.dumps(state))  # the worker changes ``state`` from here on
     try:
@@ -221,15 +227,43 @@ def _title(goal: str) -> str:
     return first if len(first) <= 72 else first[:72].rsplit(" ", 1)[0] + "..."
 
 
+def review_design(view: Path, question: str, designed_by: str = "") -> tuple[str, str]:
+    """A second model reads the whole design: (who read it, what it said). Never the model that made it. Where the first
+    reader gives no verdict another is asked; if none does, that is what is reported."""
+    from . import machine_agent_loop as al
+
+    neon, opus = ("Gemini Neon", lambda: al.browser_judge("neon")), ("Claude Opus", lambda: al.agy_judge("opus", "a"))
+    who, text = "", ""
+    for who, judge in ((opus, ("Gemini Helium", lambda: al.browser_judge("helium"))) if "neon" in designed_by else (neon, neon, opus)):
+        try:
+            text = judge()(view, question)
+        except Exception as exc:  # noqa: BLE001 - a reader that cannot be reached is no verdict, and must not end the build
+            text = f"Not read: {who} did not answer ({str(exc)[:200]}). No verdict."
+        if al.blocking_count(text) is not None:
+            break
+    return who, text
+
+
+def _reviewed(row: dict[str, Any] | None, by: str = "") -> dict[str, Any] | None:
+    """What the reviewer says of the design as delivered. ``blocking`` None: it was not read, which is not a clean review."""
+    if not row:
+        return None
+    last = row.get("revised") and row.get("revised_passes")
+    return {"by": by, "blocking": row.get("blocking_after") if last else row.get("blocking"), "text": str(row.get("text_after" if last else "text") or ""),
+            **({"first": {"blocking": row.get("blocking"), "text": str(row.get("text") or "")}} if last else {})}
+
+
 def recheck(build_id: str) -> dict[str, Any]:
     """Judge a finished design again with HS's tests as they are now. The design is not touched."""
-    from . import machine_agent_loop as al
+    from . import machine_agent_loop as al, prompt_to_job as ptj
 
     journal = receipts()
     state = journal.get(build_id)
     job = Path(state["job_dir"])
     if state.get("state") != "done" or not (job / "design/machine.json").is_file():
         raise BuildError("Only a finished build with a design can be checked again.")
+    ptj.refresh_suite(job)
+    al.ask_shops(job, job / "design")
     verdict = al.run_suite(job, job / "design")
     failures = verdict.get("failures") or []
     result = state.get("result") or {}
@@ -246,7 +280,7 @@ def stop(build_id: str) -> None:
 
 
 def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, rule_reader: Callable | None, researcher: Callable | None, designer: Callable | None,
-          who: str) -> None:
+          who: str, reviewer: Callable | None = None) -> None:
     from . import buildability_gate, machine_agent_loop as al, machine_loop as ml, prompt_to_job as ptj
 
     job = Path(state["job_dir"])
@@ -301,12 +335,20 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
                 model, account = lane.rsplit(":", 1)
                 return ml.agy_designer(model=model, account=account, timeout_s=1500)
 
-            designer = across_accounts([who, *(d["id"] for d in DESIGNERS if d["id"] != who)], make,
+            designer = across_accounts([who, *(d["id"] for d in DESIGNERS if d["id"] != who and d["id"].split(":")[0] == who.split(":")[0])], make,
                                        lambda lane: state.update(model=lane))
-        res = al.run_agent_loop(job, designer, turns=10, submissions=3, on_turn=on_turn)
+
+        read_by = [""]
+
+        def second_reader(view: Path, question: str) -> str:
+            stage("reviewing")
+            read_by[0], text = reviewer(view, question, str(state.get("model") or who))
+            stage("designing")
+            return text
+        res = al.run_agent_loop(job, designer, turns=10, submissions=3, on_turn=on_turn, review=second_reader if reviewer is not None else None)
         gate = buildability_gate.audit_design(job / "design") if any((job / "design").iterdir()) else None
-        state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(),
-                     result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")})
+        state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(), picture_started=time.time(),
+                     result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")} | {"review": _reviewed(res.get("review"), read_by[0])})
         journal.save(state)
         _take_picture(state, journal)
     except Stopped:
@@ -388,11 +430,19 @@ def files(job: Path) -> list[dict[str, Any]]:
     return out[:600]
 
 
-def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str]) -> dict[str, Any]:
+# What the person reads beside a price. A price HS found is a real product at a real shop on the day given; the others are said for what they are.
+PRICE_WORDS = {"found": "found at a shop", "estimate": "an estimate", "not_checked": "not checked", "wrong": "not to be trusted"}
+
+
+def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str], job: Path | None = None) -> dict[str, Any]:
+    """The parts list. Each bought row has ``price``: {state: found, estimate, not_checked or wrong; says; why; shop, shop_name, seen}, and a ``link``
+    only where it leads to a product or could not be checked: a link that was made up is not handed on. ``prices`` adds up the bill by state."""
     from .junk_catalogue import catalogue
 
     donors = {d["id"]: str(d.get("name") or "").split(" (")[0] for d in catalogue().get("devices") or []}
     rows, bought = [], 0.0
+    bills = {s: {"lines": 0, "ntd": 0.0} for s in PRICE_WORDS}
+    answers, checks = price_evidence.recorded(job)
     for line in machine.get("bom") or []:
         if not isinstance(line, dict):
             continue
@@ -406,14 +456,21 @@ def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str]) -> d
         reused = str(line.get("origin") or "new").lower() == "salvaged"
         if price is not None:
             bought += qty * price
+        proof = price_evidence.judge(line, answers, checks) if price_evidence.bought(line) else None
+        if proof is not None:
+            bills[proof["state"]]["lines"] += 1
+            bills[proof["state"]]["ntd"] += qty * (price or 0.0)
         rows.append({"name": str(line.get("item") or line.get("description") or line.get("part") or line.get("part_number") or "part"),
                      "maker": line.get("maker"), "part_number": line.get("part_number"), "qty": qty, "unit_ntd": price,
                      "reused": reused, "donor": line.get("donor"), "donor_name": donors.get(line.get("donor")),
                      "yours": reused and (owned_parts.is_owned(line) or line.get("donor") in owned),
                      "thing": names.get(str(line.get("owned"))),
-                     "link": source if source.startswith(("https://", "http://")) else None,
+                     "link": (source if source.startswith(("https://", "http://")) else None) if proof is None else
+                     proof["link"] if proof["state"] in ("found", "not_checked") else None,
+                     "price": None if proof is None else {"state": proof["state"], "says": PRICE_WORDS[proof["state"]],
+                                                          **{k: proof.get(k) for k in ("why", "shop", "shop_name", "seen")}},
                      "why_new": None if reused else line.get("why_not_salvaged")})
-    return {"rows": rows, "total_ntd": round(bought), "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
+    return {"rows": rows, "total_ntd": round(bought), "prices": {s: {"lines": b["lines"], "ntd": round(b["ntd"])} for s, b in bills.items()}, "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
             "reused": sum(1 for r in rows if r["reused"]), "to_find": sum(1 for r in rows if r["reused"] and not r["yours"])}
 
 
@@ -447,16 +504,32 @@ def _beside(report: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, Any]]:
-    """What the reading left out and, once the design has run, what could not be shown on it."""
+    """Everything asked for that nothing was run on: what the reading left out, a rule that could not be tried on this design, and
+    words HS only looked for a part for (``declared_only``) where no rule comes from the same words."""
     fn = report.get("function") if isinstance(report.get("function"), dict) else {}
-    return fn.get("not_checked") or tests.get("not_checked") or []
+    left = [n for n in fn.get("not_checked") or tests.get("not_checked") or [] if isinstance(n, dict)]
+    rules = _rules(report)
+    plain = lambda t: " ".join(re.findall(r"\w+", str(t).lower()))  # noqa: E731
+    said = {plain(n.get("quote")) for n in left}
+    left += [{"kind": "behaviour", "quote": r["quote"], "why": r["why"] or "It could not be tried on this design."}
+             for r in rules if r["result"] == "not tested" and plain(r["quote"]) not in said]
+    tried = [plain(r["quote"]) for r in rules]
+    if tried:  # the older kinds of test do not say which words they answer, so nothing can be concluded there
+        left += [{"kind": d.get("kind"), "quote": str(d.get("quote")), "why": "HS checked that the design has a part for this, not that it does it."}
+                 for d in fn.get("declared_only") or [] if isinstance(d, dict) and (q := plain(d.get("quote"))) and q not in said
+                 and not any(t and (t in q or q in t) for t in tried)]
+    return left
 
 
 def coverage(state: dict[str, Any]) -> dict[str, Any]:
-    """Whether HS had a test for what the machine must do, and how many things asked for it could not test."""
-    tests = state.get("tests") or {}
-    return {"tested": bool(tests.get("class")),
-            "untested": len(_untested(tests, ((state.get("result") or {}).get("result") or {}).get("report") or {}))}
+    """What a card says of a design: whether HS had a test for what it must do, how much of the request nothing was run on, whether a
+    second model read it (``blocking`` is None when it did not), and which designs answer the same request."""
+    tests, result, request = state.get("tests") or {}, state.get("result") or {}, state.get("request") or {}
+    review = result.get("review")
+    words = " ".join(re.findall(r"\w+", str(request.get("goal") or "").lower()))
+    return {"tested": bool(tests.get("class")), "untested": len(_untested(tests, (result.get("result") or {}).get("report") or {})),
+            "review": {"blocking": review.get("blocking")} if isinstance(review, dict) else None,
+            "asks": hashlib.sha256(words.encode()).hexdigest()[:12], "after": state.get("after")}
 
 
 def deliverables(state: dict[str, Any]) -> dict[str, Any]:
@@ -470,7 +543,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     request = state.get("request") or {}
     names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(request.get("have") or []), 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := match_donor(h["name"]))} | set(_named_donors(request.get("goal") or ""))
-    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names), "measure_first": measure_first(state, machine),
+    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names, job), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
             "best_model": best_model(job), "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
@@ -747,6 +820,18 @@ def pictured(state: dict[str, Any]) -> str | None:
     return rel if rel and (job / rel).is_file() else None
 
 
+def picture_state(state: dict[str, Any]) -> dict[str, Any]:
+    """{state: ready, being_taken or none, why}. A build is finished before its picture is: that takes one to three minutes more, so a page
+    that looks once at the end sees none and should look again while this says ``being_taken``."""
+    if pictured(state):
+        return {"state": "ready", "why": None}
+    if state.get("picture_failed"):
+        return {"state": "none", "why": state["picture_failed"]}
+    if state.get("state") == "done" and time.time() - float(state.get("picture_started") or 0) < 1200:
+        return {"state": "being_taken", "why": None}
+    return {"state": "none", "why": None if state.get("state") == "running" else "no picture was taken when this build ended; opening its model's picture takes one"}
+
+
 def best_model(job: Path) -> str | None:
     """The model that shows a design best: opened up or assembled, if its parts have colours of their own; else its
     circuit board; else the plain assembly, which is often no more than blocks."""
@@ -763,7 +848,14 @@ def _take_picture(state: dict[str, Any], journal: AgentRunReceipts) -> None:
         if rel:
             picture_png(Path(state["job_dir"]), rel)
             state["picture"] = rel
-            journal.save(state)
+        else:
+            state["picture_failed"] = "the design has no model to picture"
+    except FileNotFoundError:
+        state["picture_failed"] = "Blender is not installed for Hardware Splicer"
+    except Exception as exc:  # noqa: BLE001
+        state["picture_failed"] = f"the picture could not be made: {str(exc)[:200]}"
+    try:
+        journal.save(state)
     except Exception:  # noqa: BLE001
         pass
 

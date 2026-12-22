@@ -13,11 +13,11 @@ const cap = (t = "") => `${t[0]?.toUpperCase() ?? ""}${t.slice(1)}`;
 const words = (key) => cap(key.replace(/_/g, " "));
 const FOOT = "An example. Designed and tested on the computer; it has not been built, wired or measured.";
 
-/** A pass is what the job's own tests said, and when those tests have moved on since, that is said too. */
+/** What the job's own tests said. Its record does not list what they left out, so it is never green; and older tests are named as such. */
 function standingOf(job) {
   if (job.ok == null) return { tone: "unknown", label: "Not designed yet" };
   if (!job.ok) return { tone: "problems", label: "Not finished" };
-  return { tone: "ok", label: job.verdict_suite === "older" ? "Passed older tests" : "Passed" };
+  return { tone: "partly", label: job.verdict_suite === "older" ? "Worked in older tests" : "Worked in simulation" };
 }
 
 const FROM_KIT = [["assembly.md", "How to put it together"], ["frame.md", "The frame"], ["wiring.md", "Wiring"], ["test_procedure.md", "Test these before you power it"], ["sequence.md", "What it does, step by step"], ["params.md", "Its settings"]];
@@ -53,10 +53,10 @@ function JobTests({ job, onTools }) {
   if (!groups.length) return <p>{job.ok == null ? "Nothing has been designed or run yet." : "What its tests measured is in the full record."}</p>;
   return (
     <>
-      {groups.map(([name, rows]) => <section key={name}><h3>{words(name)}: {job.tally[name].passed} of {job.tally[name].total} passed</h3>
+      {groups.map(([name, rows]) => <section key={name}><h3>{words(name)}: {job.tally[name].passed} of {job.tally[name].total} worked</h3>
         <ul className="bd-runs">{Object.entries(rows).map(([what, said]) => { const ok = splitVerdict(said)[0] === "pass";
-          return <li key={what} data-result={ok ? "passed" : "failed"}><span>{cap(what.replace(/_/g, " "))}</span><span className="bd-ruling">{ok ? "Passed" : "Failed"}</span></li>; })}</ul></section>)}
-      {job.verdict_suite !== "current" && <p className="bd-quiet">{job.verdict_suite === "older" ? "HS's tests have grown since. This design has not been run against the new ones." : "HS did not record which version of its tests this passed."}</p>}
+          return <li key={what} data-result={ok ? "passed" : "failed"}><span>{cap(what.replace(/_/g, " "))}</span><span className="bd-ruling">{ok ? "Worked" : "Did not"}</span></li>; })}</ul></section>)}
+      {job.verdict_suite !== "current" && <p className="bd-quiet">{job.verdict_suite === "older" ? "HS's tests have grown since. This design has not been run against the new ones." : "HS did not record which version of its tests this was."}</p>}
       <button type="button" className="bd-link" onClick={onTools}>Every round, run and price check</button>
     </>
   );
@@ -71,7 +71,7 @@ function asked(job) {
 function JobOverview({ job, onPanel }) {
   const runs = Object.values(job.tally || {}).reduce((a, t) => [a[0] + t.passed, a[1] + t.total], [0, 0]);
   const rows = [["parts", "Parts and cost", job.quote_ntd ? `Quoted at ${ntd(job.quote_ntd)}` : `${job.bom.length} parts`],
-    ["steps", "Build steps", "How to put it together"], ["tests", "Tests", runs[1] ? `${runs[0]} of ${runs[1]} passed` : "In the full record"], ["files", "Files", `${job.kit.length} files`]];
+    ["steps", "Build steps", "How to put it together"], ["tests", "Tests", runs[1] ? `${runs[0]} of ${runs[1]} worked` : "In the full record"], ["files", "Files", `${job.kit.length} files`]];
   const text = asked(job);
   return (
     <>
@@ -148,7 +148,7 @@ function BoardPrices({ prices }) {
   );
 }
 
-const STEP_SAYS = { clean: "Passed", failed: "Failed", recorded: "Done", not_run: "Not run", unknown: "Not written down" };
+const STEP_SAYS = { clean: "Nothing wrong found", failed: "Found faults", recorded: "Done", not_run: "Not run", unknown: "Not written down" };
 
 /** The two designs with a guided 3D view: the view is the page, and the panel says what was checked. */
 function ShownPage({ id, look, panel, onPanel, onTools }) {

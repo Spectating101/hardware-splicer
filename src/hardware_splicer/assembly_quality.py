@@ -5,7 +5,8 @@
 ``step_fit`` finds overlaps and loose parts; a few plain boxes pass it. This compares the assembly with the parts list and the request, and fails, naming the part:
 
 * a physical machine with no ``*assembly*.step`` at all;
-* a bought or salvaged part that has no body in the model, or is only one or two plain boxes or cylinders;
+* a bought or salvaged part that has no body in the model, or is only plain boxes or cylinders;
+* many of a thing drawn as one block: a row of keys, a bank of valves, or fewer than half of the keys, buttons or drawers the request counts;
 * a motor, pump, belt or anything else that moves the machine and is not there; and the thing the machine acts on (the tank, the curtain);
 * made parts with no colour, and bodies with no name of their own.
 
@@ -25,7 +26,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import part_models
+from . import asked_for, part_models
 
 SCHEMA = "hardware_splicer.assembly_quality.v1"
 BOUNDARY = ("Compares the model with the parts list and the request, by name and by the kind of faces. It does not judge beauty, nor whether a shape is that of the real part, "
@@ -46,7 +47,9 @@ def _plain(solid: Any) -> str | None:
             n, c = f.normalAt(), f.Center()
             flats.append((f.Area(), n, c.dot(n)))
         elif kind == "CYLINDER":
-            rounds.append((f.Area(), f._geomAdaptor().Cylinder().Radius()))
+            surface = f._geomAdaptor()
+            surface = surface.BasisSurface() if hasattr(surface, "BasisSurface") else surface  # a face cut out of a longer cylinder
+            rounds.append((f.Area(), surface.Cylinder().Radius()))
     pairs, left = [], sorted(flats, key=lambda q: -q[0])
     while left:
         a, n, at = left.pop(0)
@@ -59,7 +62,8 @@ def _plain(solid: Any) -> str | None:
         three = [pairs[0], pairs[i], pairs[i + 1]]
         if all(abs(p[1].dot(q[1])) < 0.001 for p, q in ((three[0], three[1]), (three[0], three[2]), (three[1], three[2]))):
             sides = [abs(p[2]) for p in three]
-            if volume >= 0.9 * math.prod(sides) and sum(2 * p[0] for p in three) >= 0.8 * area:
+            # the volume says that it is a box; well-rounded edges take area from its six flats (a 9 mm keycap bar kept 0.76 of it), so ask for half
+            if volume >= 0.9 * math.prod(sides) and sum(2 * p[0] for p in three) >= 0.5 * area:
                 return "box"
     if rounds:
         r = max(rounds)[1]
@@ -115,6 +119,72 @@ _ACTED = [set(w.split()) for w in (
     "reservoir tank tub water", "bucket pail", "curtain curtains drape blind blinds", "door gate", "window louver vent", "drawer", "tray trays pan", "jar jars bottle bottles vial vials flask", "bag bags pouch pouches sleeve sleeves sack sacks",
     "platen plate", "crate crates carton cartons bin", "pot pots plant plants seedling seedlings herbs herb", "cup cups mug jug", "drum", "vat bath kettle cauldron", "dish dishes petri", "mold molds mould", "leaves leaf tea", "beans nibs", "eggs egg", "pond",
     "tins tin", "basket", "pipettes pipette")]
+
+
+# Things that come in numbers, where each one can be seen: a block in the place of several shows none of them.
+_MANY = [set(w.split()) for w in (
+    "key keycap", "button pushbutton", "switch", "knob dial", "valve", "relay", "breaker", "fan", "pump", "motor", "servo", "wheel", "roller", "blade slat vane fin louver", "finger", "jar", "bottle", "cup", "vial", "tin", "pot", "egg", "pouch", "bag",
+    "tray", "drawer", "shelf", "plate", "nozzle", "peg hook", "lamp led light", "gear", "spring")]
+_COUNTED = [{"key", "keycap"}, {"button", "pushbutton"}, {"knob", "dial"}, {"drawer"}, {"shelf"}, {"wheel"}]  # parts of the thing itself, so a count in the request is of these
+_TOGETHER = set("row rows bank banks array grid matrix layer column columns cluster group field pack".split())
+_NOT_THEM = set("plate tray rack holder holders pcb board boards frame guide guides mount mounts bracket brackets mat strip case lid cover housing rail base deck panel bar cable wire driver drivers membrane plunger guard bezel".split())
+_NUMBERS = {w: i for i, w in enumerate("three four five six seven eight nine ten eleven twelve".split(), 3)}
+
+
+def _single(word: str) -> str:
+    return {"shelves": "shelf", "switches": "switch", "pouches": "pouch", "knives": "knife"}.get(word) or (word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word)
+
+
+def _plural(word: str) -> str:
+    return "shelves" if word == "shelf" else word + ("es" if word.endswith(("ch", "s", "x")) else "s")
+
+
+def _said_count(text: str, kind: set[str]) -> int:
+    """The most of these the text counts ("60 to 68 keys" is 60, "a 104-key keyboard" 104), or 0."""
+    most, names = 0, "|".join(sorted(kind))
+    for m in re.finditer(rf"\b(\d{{1,3}}|{'|'.join(_NUMBERS)})(?:\s*(?:to|-|–)\s*\d{{1,3}})?(?:\s+(?:[a-z]+\s+)?(?:{names}|shelve)s\b|-(?:{names})\b(?!\s*roll))", text, re.I):
+        most = max(most, _NUMBERS.get(m[1].lower()) or int(m[1]))
+    return most
+
+
+def _as_one(things: dict[str, list[dict]], context: set[str], request: str) -> list[str]:
+    """Many of a thing drawn as one block. By what the design calls its bodies (``left_keycap_row_1``, ``SHELF valves``), and by the counts in the request:
+    a body with few faces is one thing however long it is."""
+    out, blocks = [], {}
+    few = lambda b: bool(b["plain"]) or b.get("faces", 0) <= 30  # noqa: E731
+    base = lambda n: re.sub(r"-\d+$", "", n)  # noqa: E731
+    alike: dict[str, int] = {}
+    for n, bs in things.items():
+        alike[base(n)] = alike.get(base(n), 0) + len(bs)
+    for n, bs in things.items():
+        words = _words(re.sub(r"_?stand-in", "", base(n)))
+        if n in context or words & _NOT_THEM or len(bs) > 2 or not all(few(b) for b in bs):
+            continue
+        for kind in _MANY:
+            one, several = words & kind, {w for w in words - kind if _single(w) in kind}
+            if (one or several) and words & _TOGETHER or several and alike[base(n)] < 3:
+                blocks.setdefault(sorted(_single(w) for w in one | several)[0], []).append(n)
+                break
+    for word, names in blocks.items():
+        out.append(f"{_listed(names, 4)}: {'one block stands' if len(names) == 1 else f'{len(names)} blocks, each standing'} for several {_plural(word)}; draw every {word} by itself (copies in hs_machine_model repeats one)")
+    counted = asked_for.wanted(request)
+    keyboard = bool(re.search(r"\bkeyboards?\b", counted, re.I)) and bool(_wants_keyboard(counted))
+    for kind in _COUNTED:
+        said = _said_count(request if keyboard and "key" in kind else counted, kind) or (40 if keyboard and "key" in kind else 0)
+        if said < 3:
+            continue
+        shown = sum(1 if few(b) else max(1, b["faces"] // 10) for n, bs in things.items() if n not in context for b in bs
+                    if (w := {_single(q) for q in _words(b["body"].split("/", 1)[-1])}) & kind and not w & _NOT_THEM)
+        word = sorted(kind)[0]
+        if shown * 2 < said:
+            out.append(f"the machine has {said} {_plural(word)} or more, and the model shows {shown or 'none'}: draw every {word} by itself, where it is")
+    return out
+
+
+def _wants_keyboard(request: str) -> bool:
+    from . import form_check
+
+    return "keyboard" in form_check.kinds_for(request) and not re.search(r"\bmacro\s?pad\b", request, re.I)
 
 
 def _text(line: dict[str, Any]) -> str:
@@ -262,8 +332,9 @@ def judge(measured: list[dict[str, Any]], bom: list[dict[str, Any]], declared: d
         qty = line.get("qty")
         if number in by_bom and isinstance(qty, (int, float)) and qty > len(got) > 0:
             notes.append(f"{short}: {qty:g} in the parts list, {len(got)} in the model")
-        if len(mine) < 3 and all(b["plain"] for b in mine):
-            shape = " and a ".join(sorted({b["plain"] for b in mine}))
+        ours = all((listed.get(copy(n)) or {}).get("from") == "part" for n in got)  # hs_part_model's own shape: a heater cartridge is three cylinders
+        if all(b["plain"] for b in mine) and (len(mine) < 3 or not ours):
+            shape = " and a ".join(sorted({b["plain"] for b in mine})) + (f" ({len(mine)} of them)" if len(mine) > 2 else "")
             reason = next((plain_why[k] for k in (number, item, *got, *(copy(n) for n in got), *(str((listed.get(copy(n)) or {}).get("name")) for n in got)) if k in plain_why), None)
             bare = next((q for q in (_BARE[k].search(_head(item)) for k in {b["plain"] for b in mine}) if q), None)
             if reason:
@@ -272,6 +343,8 @@ def judge(measured: list[dict[str, Any]], bom: list[dict[str, Any]], declared: d
                 notes.append(f"{short}: a plain {shape}, as {bare.group(0).lower()} is")
             else:
                 failures.append(f"{short}: only a plain {shape} in the model ({_listed(got, 3)}). Use hs_part_model for its real shape, or say in plain why it really is one")
+
+    failures += _as_one(things, context, request)
 
     # what the machine works on
     wanted = [str(w) for w in declared.get("acts_on") or []]

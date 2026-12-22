@@ -13,6 +13,8 @@ import pytest
 # Test apps do not probe the CAD runtimes in a background thread at startup; tests that mock the
 # probes would otherwise race it. test_runtime_prewarm.py turns it on where it is under test.
 os.environ.setdefault("HARDWARE_SPLICER_PREWARM_RUNTIME", "0")
+# No test asks a shop anything: tests of the price check use recorded answers.
+os.environ.setdefault("HARDWARE_SPLICER_SHOPS", "off")
 
 # Optional extras. Tests marked ``requires_cadquery`` / ``requires_trimesh`` / ``requires_shapely``
 # are skipped, with a reason, when the package cannot be found.

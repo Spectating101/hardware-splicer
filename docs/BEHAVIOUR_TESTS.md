@@ -15,11 +15,12 @@ jam), a `quantity` (a temperature, a level, a joystick), an `output` (what the m
 | `when` | when these are so (and have been for `held_s`), these become so `within_s`, `after_s`, `for_s`, `until`; `only` if every condition is necessary |
 | `hold` | keep a quantity at a figure, give or take |
 | `never` | these are never so together |
-| `toggle`, `count`, `together` | one button on and off; the n-th one; several pressed at once |
+| `toggle`, `count`, `together` | one button on and off; the n-th one; several pressed at once, or, of keys in general, every key alone and ten (or the client's number) at once |
 | `every`, `at`, `always` | at intervals; at a time of day (needs a DS3231); whenever there is power |
 | `fault` | when a sensor is cut off, an output stops working, or the power is cut |
 
-Three things are read from a rule's own words, not from the model: "beep three times" is counted, "briefly" need not last, and what is
+"One press must give one letter, never two" is a `when` from the press to its report with `once`, not a count; a reading that calls it a count of one is
+put right. Three things are read from a rule's own words, not from the model: "beep three times" is counted, "briefly" need not last, and what is
 *paused* may go on by itself when the reason ends, while what is *stopped* may not.
 
 HS keeps a rule only if its words are in the request and its figures are in those words. A limit the client named without a figure
@@ -31,7 +32,28 @@ stays open: the designer must choose it (`function.behaviour.figures`) and the r
 state: a flow in units per second, a drain, a leak towards rest, end stops, one state filling from another. The full form is
 `behaviour_checks.HOW`, which goes in every brief. The client's figures come from the rules, so a design cannot loosen them.
 
-## 3. Runs, made by HS
+### Real keys
+
+A key is bound as it is wired, and pressed there: `key` joins the pin the firmware reads to the one it strobes, with its diode or without one;
+`chains` are 74HC595 and 74HC165 rows; `links` are serial wires between controllers; `cable` says what goes when a cable is pulled out. The simulator
+works the circuit out on every write to a port, so a scan sees its keys within microseconds. An input nothing pulls floats: it keeps its level for
+some milliseconds, then wanders in stretches of 2 to 40 ms, long enough to pass a debounce. Outputs that drive against each other through closed keys
+are a failure. For a `together` rule about keys in general the designer lists every key, and the key the cable rule holds must be on its far side.
+
+## 3. What is tested is what ships
+
+Before any run HS refuses a sketch that holds code the chip would not (`firmware_compile.not_shipped`), naming the line and the reason: code under a
+name nothing defines or that is defined only in a comment, `#if 0`, the losing side of a switch the sketch sets itself, an `if` on a constant that never lets it run,
+a function nothing calls, a header nothing includes, and a comment or a design paper that says to uncomment something. Include guards, `#ifndef X` /
+`#define X`, `#error`, and names the compiler, the cores or their libraries define are left alone. On 23 Dec 2026 a split keyboard had passed with its
+left half's scanning commented out and three made-up buttons in its place.
+
+What this does not catch: code commented out without a `#define`; firmware that asks a pin, the EEPROM or the serial port whether it is on the bench;
+**buttons added for the test beside real keys that do not work**, when the design says nothing of the real ones; a flag kept in an array, an enum or a
+class; instructions to change the code in other words than "uncomment". The report does list every pin the firmware drives or pulls up that
+the design connects to nothing, as not tried.
+
+## 4. Runs, made by HS
 
 For each rule HS brings the machine to where the rule could be broken, causes what the rule waits for and watches the pins, the world
 and the USB reports. It also tries: each necessary condition missing; asking for a start while there is a reason to stop; the reason to
@@ -44,14 +66,17 @@ Every `never` is watched in every run, and a limit on a quantity gets a run of i
 - **USB.** The simulator has a USB host for ATmega32U4 boards, so HS reads the reports a phone would receive (`usb_hid`).
 - **Time-lapse.** Long waits are jumped by moving the firmware's `millis()`, the clock module and the world on together. Where hours are
   asked for in a world that moves within seconds, the world plays on for some minutes and then stands still while the clock runs.
-- **Several controllers** run in one world (`controllers` in place of `controller`). A wire carrying messages between them is not simulated.
+- **Several controllers** run in one world (`controllers` in place of `controller`). A serial wire between their hardware ports is carried byte by byte (`links`), garbled when the
+  two are set differently, and, once its cable is out, made of noise unless the receiving pin is pulled up. I2C and SoftwareSerial between them are not.
 
-## 4. Two guards against an empty pass
+## 5. Two guards against an empty pass
 
 Every run is also played with **no firmware**: outputs all off, all on, each alone. A rule that passes too is reported *not tested*. And a rule HS
 cannot bring about is *not tested*, with why. "Not tested" is never shown as a pass.
 
 ## Evidence
+
+`docs/status/generated/split-keyboard-whole-20261223/`: a split keyboard on two controllers, run whole, and eleven broken copies.
 
 `docs/status/generated/behaviour-checks-20261222/`: eleven unlike machines (`tests/behaviour_cases.py`), each with firmware that is right
 and copies broken on purpose; its README has the first-try result of the five the engine was not built with. Rerun with
@@ -70,4 +95,6 @@ out. A person still measures and tries the machine. In particular:
   physics, can be missed; a wrong clock cannot. A jump may also fall between firmware noting the time and comparing it, so a time-out of its
   own that is shorter than the jump (seconds, in a run of hours) can trip where a real machine would not. Jumps are kept below every time
   the client gives.
+- **A circuit is on or off.** The capacitance of long matrix wires, the volts a diode drops and a contact that is merely poor are not there; a scan that reads
+  too soon after a strobe can pass. A receive buffer is longer than the chip's, so bytes lost to slow firmware are not shown, and a far half keeps its power when its cable is out.
 - **Times are judged with a margin**: 10% on how long something lasts, 2% and 2 s on an interval, 5 s to act where the client gave no time.

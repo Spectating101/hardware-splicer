@@ -1,10 +1,10 @@
 import { Icon } from "./icons.jsx";
 import { outcome } from "./buildWords.js";
 
-/** Where a project stands. "Not tested" and "Not finished" never share a look with a pass. */
+/** Where a design stands, and how much of what was asked for nothing was run on. Only one with nothing left out is green. */
 export function Standing({ of, made, as }) {
-  const { tone, label } = as ?? outcome(of, made);
-  return <span className={`bd-standing is-${tone}`}>{label}</span>;
+  const { tone, label, open } = as ?? outcome(of, made);
+  return <span className={`bd-standing is-${tone}`}>{label}{open ? <em>, {open} not tested</em> : null}</span>;
 }
 
 /**
@@ -23,7 +23,7 @@ export function Frame({ title, standing, action, look, panels, panel, onPanel, o
   };
   return (
     <div className="bd-page bd-one" data-testid="project">
-      <header className="bd-head"><h1>{title}</h1>{standing}{action}</header>
+      <header className="bd-head"><h1>{title}</h1>{action}{standing}</header>
       <div className={`bd-made${wide ? " is-wide" : ""}`}>
         <section className="bd-look" aria-label="What it looks like">{look}</section>
         <section className="bd-side" aria-label="About this project">

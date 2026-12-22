@@ -127,8 +127,8 @@ function RoundOutcome({ row }) {
     && row.failure_count === 0;
   return <div className="wb-delivery-outcome">
     <div className="wb-delivery-round-summary"><span>Recorded overall round result</span><RoundStatus row={row}/><span>{failureCount(row)}</span></div>
-    {blocked && <p className="wb-note">Delivery suite passed. Independent salvage review blocked the round with {objections.length} merged objection{objections.length===1?"":"s"}.</p>}
-    {cleared && <p className="wb-note">Delivery suite passed. Independent salvage review recorded no merged objections.</p>}
+    {blocked && <p className="wb-note">Its tests ran clean. A separate review blocked the round with {objections.length} merged objection{objections.length===1?"":"s"}.</p>}
+    {cleared && <p className="wb-note">Its tests ran clean. A separate review recorded no merged objections.</p>}
   </div>;
 }
 
@@ -230,7 +230,7 @@ export function HeldoutDeliveryView({ name, jobs, onSelectJob, onBack }) {
         {onBack && <button className="wb-btn" type="button" onClick={onBack}>All examples</button>}
       </div>
     </header>
-    <nav className="wb-job-rail" aria-label="Job sections"><span className="wb-job-step is-current" aria-current="page">What passed and what did not</span></nav>
+    <nav className="wb-job-rail" aria-label="Job sections"><span className="wb-job-step is-current" aria-current="page">What worked and what did not</span></nav>
     <div className="wb-job-body"><div className="wb-job-doc wb-delivery-doc">
       {error || data?.error ? <p role="alert" className="wb-note">Could not read delivery archive: {error ?? data.error}</p>
         : !data ? <p className="wb-note">Opening the test run…</p> : <>

@@ -25,6 +25,7 @@ fault catalogue (defects found on earlier jobs) is copied in as ``faults.md``. T
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import json
 import os
@@ -38,6 +39,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from . import build_draft
 from .acceptance_trace import suite_fingerprint
 from .machine_loop import Designer, _has_symlink, _normalize_verdict, agy_designer, design_files, group_failures, load_agy_runner
 from .state_paths import repo_root
@@ -202,7 +204,9 @@ get another turn. Calls:
       - hs_measurements_needed: {"substitution_report": {...}} (or parts/needs); no project_id. Lists missing evidence, not a pass.
       - hs_junk_lookup:       {"needs": ["battery_cells"|"charger_5v"|"display"|"cooling_blower"|"speaker_mic"|"linux_host"|"wifi_compute"|"stepper_linear"|"drive_motors"|"high_current_dc_12v"|"high_current_dc_24v"|"pump"|"camera"|"aluminum_frame"]}
       - hs_bom_check:         {"lines": [{"item","qty","unit_usd","source","origin":"new"|"used"|"salvaged"}], "budget_usd"?, "salvage_rejected_because"?}
-      - hs_price_parts:       {"query": "part text", "limit"?: 5}  OR  {"lines": [{"part","qty"}], "boards"?: 1}
+      - hs_price_parts:       {"query": "part text", "limit"?: 5}  OR  {"lines": [{"part","qty"}], "boards"?: 1}  (LCSC: electronic parts)
+                              {"query": "黑色 玻纖板 1.5mm", "shop": "ruten"|"pchome"}  real products of any kind in Taiwan, with
+                              page and price. Copy source and price from an answer; never write a shop link from memory
       - hs_identify_part:     {"marking": "chip/part string", "limit"?: 5}
       - hs_energy_budget:     {"spec": {"battery": {...}, "loads": [...]}}
       - hs_battery_runtime:   {"capacity_mah", "period_s", "phases": [...], "sleep_ua"}
@@ -239,6 +243,20 @@ Write the whole design into design/ as the brief asks, using only the parts and 
 NEXT_TURN = """Turn {turn}. {news}
 
 {tools}"""
+
+
+def ask_shops(job: Path, design: Path) -> None:
+    """Open the shop links of a design whose suite reads what the shops say, and record it for the suite. A shop that does not
+    answer is recorded as not checked; nothing here can stop a run."""
+    from . import price_evidence
+
+    try:
+        if "price_evidence" not in (job / "acceptance.py").read_text(encoding="utf-8"):
+            return
+        machine = json.loads((design / "machine.json").read_text(encoding="utf-8"))
+        price_evidence.refresh(job, machine.get("bom") or machine.get("bom_lines"))
+    except (OSError, ValueError, AttributeError, TypeError, KeyError):
+        return
 
 
 def run_suite(job: Path, design: Path, only: list[str] | None = None, timeout_s: int = 1800) -> dict:
@@ -316,7 +334,7 @@ def claude_api_judge(
     def judge(ws: Path, question: str) -> str:
         key = _resolve_claude_api_key()
         if not key:
-            return "Blocking: 0\n(claude_api_judge unavailable: no ANTHROPIC_API_KEY / CLAUDE_API_KEY configured)"
+            return "Not read: claude_api_judge has no ANTHROPIC_API_KEY or CLAUDE_API_KEY. No verdict."
         chunks: list[str] = []
         total_chars = 0
         max_chars = 36_000
@@ -404,18 +422,43 @@ def agy_judge(model: str = "sonnet", account: str = "a", timeout_s: int = 900, e
 
 
 BROWSER_JUDGE_MAX_CHARS = 95_000   # the Gemini web box does not take much more; a cut file misleads a judge
+ATTACH_MAX_BYTES = 290_000         # and an attached file may be this big
 REVIEW_QUESTION = (
     "This design passed HS's simulated checks of what the brief's function section lists. Find what those checks miss: "
     "parts that do not fit each other, a part number that does not match its description or its link, wiring that "
     "contradicts the firmware (switch polarity, contact type, pin), arithmetic in the design that is wrong, a behaviour "
-    "the client asked for that the firmware does not implement. Search the files before saying something is missing.")
+    "the client asked for that the firmware does not implement, firmware that does the job only in a part that is switched off "
+    "or that serves only the test, and a line of the parts list whose shop link does not look like a real product page. "
+    "Search the files before saying something is missing.")
+
+
+def _readable_files(ws: Path) -> list[Path]:
+    """brief.md and the text files of design/ that somebody wrote; what HS computed from the 3D model is left out."""
+    return [p for p in [ws / "brief.md", *sorted((ws / "design").rglob("*"))] if p.is_file() and not p.name.endswith(".parts.json")
+            and p.suffix.lower() in (".md", ".json", ".ino", ".h", ".c", ".cpp", ".cir", ".txt", ".csv", ".st", ".py")]
+
+
+def _attachments(ws: Path, folder: Path) -> list[Path] | None:
+    """The same files as text files to attach, at most ten; None when one is too big to attach whole."""
+    files = _readable_files(ws)
+    files = [files[0], *sorted(files[1:], key=lambda p: -p.stat().st_size)]
+    out = []
+    for p in files[:9]:
+        to = folder / (str(p.relative_to(ws)).replace("/", "__") + ("" if p.suffix in (".md", ".json", ".txt", ".csv") else ".txt"))
+        shutil.copy2(p, to)
+        out.append(to)
+    if files[9:]:
+        rest = folder / "other_files.txt"
+        rest.write_text("".join(f"\n--- {p.relative_to(ws)} (whole file) ---\n{p.read_text(encoding='utf-8', errors='replace')}\n--- end ---" for p in files[9:]), encoding="utf-8")
+        out.append(rest)
+    return out if all(p.stat().st_size < ATTACH_MAX_BYTES for p in out) else None
 
 
 def _whole_files(ws: Path) -> str:
     """brief.md and every text file of design/, each whole, for a judge that cannot open files."""
     parts = []
-    for path in [ws / "brief.md", *sorted((ws / "design").rglob("*"))]:
-        if path.is_file() and path.suffix.lower() in (".md", ".json", ".ino", ".h", ".c", ".cpp", ".cir", ".txt", ".csv", ".st", ".py"):
+    for path in _readable_files(ws):
+        if path.is_file():
             try:
                 parts.append(f"\n--- {path.relative_to(ws)} (whole file) ---\n{path.read_text(encoding='utf-8')}\n--- end ---")
             except UnicodeDecodeError:
@@ -426,15 +469,15 @@ def _whole_files(ws: Path) -> str:
 def browser_judge(model: str = "neon", account: str = "", thinking: str = "high", timeout_s: int = 1150,
                   ask: Callable[[str], str] | None = None) -> Judge:
     """A second opinion from Gemini in the owner's signed-in browser (argon.py, web quota, no CLI). The judge cannot
-    open files, so the brief and the design are sent whole in the prompt; a design too long for that is not cut down
-    (a judge shown half a file reports the other half missing), the judge says it did not read it."""
-    def send(prompt: str) -> str:
+    open files here, so the brief and the design are sent whole in the prompt, or attached where they are too long for it;
+    nothing is cut down (a judge shown half a file reports the other half missing). If neither fits, it says it did not read it."""
+    def send(prompt: str, attach: list[Path] | None = None) -> str:
         from . import salvage_judge
 
         home = os.environ.get("HARDWARE_SPLICER_ARGON_HOME") or os.environ.get("HOME") or str(Path.home())
         path = os.environ.get("HARDWARE_SPLICER_ARGON") or str(Path(home) / ".local/share/argon/argon.py")
         cmd = [salvage_judge.argon_python(os.environ), path, "--model", model, "--thinking", thinking,
-               "--timeout", str(timeout_s), "-q"] + (["--account", account] if account else [])
+               "--timeout", str(timeout_s), "-q"] + (["--account", account] if account else []) + [x for p in attach or [] for x in ("--attach", str(p))]
         proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout_s + 600,
                               env={**os.environ, "HOME": home})
         if proc.returncode != 0:
@@ -443,12 +486,22 @@ def browser_judge(model: str = "neon", account: str = "", thinking: str = "high"
 
     def judge(ws: Path, question: str) -> str:
         files = _whole_files(ws)
-        prompt = ("brief.md is a client's request and design/ a proposed design for it. Every file is given whole below. "
+        where = "below" if len(files) + 2500 <= BROWSER_JUDGE_MAX_CHARS else "in the attachments (a name such as design__machine.json is design/machine.json)"
+        prompt = (f"brief.md is a client's request and design/ a proposed design for it. Every file is given whole {where}. "
                   "Answer the question from what the files say, quoting file and line; say plainly when something is "
                   "wrong. Begin with one line 'Blocking: N', N the number of defects that would stop the machine being "
                   "built, installed, commissioned or run safely as the brief requires, or that make a stated number "
                   "false; number those first, then anything else under 'Polish'. Plain text, no LaTeX, no currency "
-                  "signs.\n\n" + question + "\n" + files)
+                  "signs.\n\n" + question)
+        if where != "below" and ask is None:
+            with tempfile.TemporaryDirectory(prefix="hs_judge_files_") as tmp:
+                attach = _attachments(ws, Path(tmp))
+                if attach is not None:
+                    try:
+                        return send(prompt, attach)[:12000]
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+                        return f"Not read: the judge did not answer ({str(exc)[:200]}). No verdict."
+        prompt += "\n" + files
         if len(prompt) > BROWSER_JUDGE_MAX_CHARS:
             return (f"Not read: the brief and design are {len(prompt)} characters, over the {BROWSER_JUDGE_MAX_CHARS} "
                     "this judge can take whole. No verdict.")
@@ -473,6 +526,7 @@ class _Run:
         self.ws = Path(tempfile.mkdtemp(prefix="hs_agent_ws_"))
         self.variants = Path(tempfile.mkdtemp(prefix="hs_agent_variants_"))
         self.tools = _job_tools(job)
+        self.verdict: dict | None = None  # the last whole suite run on the design as it was then
         shutil.copy2(job / "brief.md", self.ws / "brief.md")
         shutil.copy2(job / "acceptance.py", self.ws / "acceptance.py")
         if (job / "design").is_dir():
@@ -516,7 +570,11 @@ class _Run:
             only = c.get("only") or None
             if only is not None and not (isinstance(only, list) and all(isinstance(x, str) for x in only)):
                 return {"error": "only must be a list of scenario names"}
+            if not only:
+                ask_shops(self.job, self.ws / "design")
             r = run_suite(self.job, self.ws / "design", only)
+            if not only:
+                self.verdict = r
             return {"ok": bool(r.get("ok")), "partial": bool(only), "failures": group_failures(r.get("failures", []), 30),
                     "report": r.get("report", {}), "note": "a partial run is information, not a pass" if only else ""}
         if tool == "simulate":
@@ -599,7 +657,12 @@ class _Run:
             os.environ["HARDWARE_SPLICER_WORKSPACE"] = str(ws_resolved)
             os.environ["HARDWARE_SPLICER_AGENT_DESIGN_OUTPUT"] = "1"
             try:
-                return tb.call(name, args)
+                answer = tb.call(name, args)
+                if name == "hs_price_parts" and answer.get("ok"):  # kept outside the workspace: the suite matches the design's prices with it
+                    from . import price_evidence
+
+                    price_evidence.remember(self.job, answer.get("result"))
+                return answer
             finally:
                 if prev_ws is None:
                     os.environ.pop("HARDWARE_SPLICER_WORKSPACE", None)
@@ -744,7 +807,8 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     submitted += 1
                     started = time.time()
                     _deliver(run.ws / "design", job)
-                    last = run_suite(job, job / "design")
+                    ask_shops(job, job / "design")
+                    last = run.verdict = run_suite(job, job / "design")
                     row.update(kind="submission", submission=submitted, ok=bool(last.get("ok")),
                                failures=len(last.get("failures", [])), grouped=group_failures(last.get("failures", []), 15),
                                report=last.get("report", {}), acceptance_seconds=int(time.time() - started),
@@ -757,6 +821,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                 with log_path.open("a", encoding="utf-8") as fh:
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
                 history.append(row)
+                build_draft.keep(run.ws, job, run.verdict, turn)
                 if on_turn:
                     on_turn(row)
                 if row.get("kind") == "submission" and (row["ok"] or submitted >= submissions):
@@ -775,6 +840,7 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
                     break
             if not (last and last.get("ok")) and history and history[-1].get("kind") != "submission":
                 # turns ran out mid-exploration: judge the latest design too, and let it replace a submitted one only if it passes
+                ask_shops(job, run.ws / "design")
                 final = run_suite(job, run.ws / "design")
                 row = {"mode": "agent", "turn": len(history), "kind": "final_check", "ok": bool(final.get("ok")),
                        "failures": len(final.get("failures", [])), "grouped": group_failures(final.get("failures", []), 15),
@@ -827,6 +893,12 @@ def run_agent_loop(job: Path | str, designer: Designer, *, turns: int = DEFAULT_
         for sub in ("requests", "results"):
             if (run.ws / sub).is_dir():
                 shutil.copytree(run.ws / sub, kept / sub)
+        build_draft.drop(job)
+    except BaseException:  # stopped by the person, or broken: what there is of the design is theirs all the same
+        with contextlib.suppress(OSError, ValueError):
+            if not design_files(job / "design") and design_files(run.ws / "design"):
+                _deliver(run.ws / "design", job)
+        raise
     finally:
         run.close()
     ok = bool(last and last.get("ok"))

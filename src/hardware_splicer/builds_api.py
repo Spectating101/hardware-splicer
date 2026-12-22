@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.responses import FileResponse
 
-from . import builds
+from . import build_draft, builds
 from .agent_run_receipts import RunUnavailable
 
 ROW = ("id", "title", "state", "stage", "started_at", "finished_at", "error")
@@ -38,7 +38,7 @@ def _made(call, *args):
 
 
 def _public(state: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"]}
+    return {k: v for k, v in state.items() if k != "job_dir"} | {"folder": state["job_dir"], "picture": builds.pictured(state), "picture_state": builds.picture_state(state)}
 
 
 def create_builds_router() -> APIRouter:
@@ -49,7 +49,7 @@ def create_builds_router() -> APIRouter:
         rows, unreadable = builds.every()
         pictures = {r["id"]: builds.pictured(r) for r in rows}
         return {"designers": list(builds.DESIGNERS), "unreadable": unreadable,
-                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "picture": pictures[r["id"]],
+                "builds": [{k: r.get(k) for k in ROW} | {"ok": (r.get("result") or {}).get("ok"), **builds.coverage(r), "picture": pictures[r["id"]], "picture_state": builds.picture_state(r),
                             "pins": [] if pictures[r["id"]] else builds.glance(r),
                             "have": [h["name"] for h in (r.get("request") or {}).get("have") or []]} for r in rows]}
 
@@ -81,7 +81,12 @@ def create_builds_router() -> APIRouter:
 
     @router.get("/{build_id}/made")
     def get_made(build_id: str) -> dict[str, Any]:
-        return builds.deliverables(_state(build_id))
+        return builds.deliverables(build_draft.with_last_tests(_state(build_id)))
+
+    @router.get("/{build_id}/progress")
+    def get_progress(build_id: str) -> dict[str, Any]:
+        """What there is of a design while it is still being made."""
+        return build_draft.progress(_state(build_id))
 
     @router.post("/{build_id}/measured")
     def post_measured(build_id: str, payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
@@ -98,8 +103,9 @@ def create_builds_router() -> APIRouter:
                             headers={"X-Content-Type-Options": "nosniff"})
 
     @router.get("/{build_id}/model")
-    def get_model(build_id: str, path: str = Query(...)) -> FileResponse:
-        return FileResponse(_made(builds.model_glb, _job(build_id), path), media_type="model/gltf-binary")
+    def get_model(build_id: str, path: str = Query(...), draft: bool = Query(False)) -> FileResponse:
+        job = _job(build_id)
+        return FileResponse(_made(builds.model_glb, job / build_draft.FOLDER if draft else job, path), media_type="model/gltf-binary")
 
     @router.get("/{build_id}/board")
     def get_board(build_id: str, path: str = Query(...)) -> dict[str, Any]:

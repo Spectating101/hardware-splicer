@@ -403,3 +403,53 @@ def test_a_board_of_the_build_can_be_taken_apart_layer_by_layer(client, monkeypa
     assert got["parts"] and got["bbox"] and got["source"] == "design/board.kicad_pcb"
     assert client.get(f"/v1/builds/{state['id']}/board", params={"path": STEP}).status_code == 422
     assert client.get(f"/v1/builds/{state['id']}/board", params={"path": "../x.kicad_pcb"}).status_code == 404
+
+
+def test_what_the_reviewer_says_is_about_the_design_that_was_delivered():
+    assert builds._reviewed(None) is None
+    unread = builds._reviewed({"blocking": None, "text": "Not read: too long. No verdict.", "revised": False})
+    assert unread["blocking"] is None, "a design nobody read is not a clean one"
+    mended = builds._reviewed({"blocking": 2, "text": "two", "revised": True, "revised_passes": True, "blocking_after": 0, "text_after": "none"})
+    assert (mended["blocking"], mended["text"], mended["first"]["blocking"]) == (0, "none", 2)
+    kept = builds._reviewed({"blocking": 2, "text": "two", "revised": True, "revised_passes": False})
+    assert kept["blocking"] == 2 and "first" not in kept, "the revision failed, so the design first reviewed stands"
+
+
+def test_a_design_is_never_read_by_the_model_that_made_it(monkeypatch, tmp_path):
+    from hardware_splicer import machine_agent_loop as al
+
+    asked = []
+
+    def judge(name, answer):
+        return lambda view, question: (asked.append(name), answer)[1]
+    monkeypatch.setattr(al, "browser_judge", lambda model: judge(model, "Not read: no answer. No verdict."))
+    monkeypatch.setattr(al, "agy_judge", lambda model, account: judge(model, "Blocking: 1\n1. the pump runs dry"))
+    assert builds.review_design(tmp_path, "q", "gemini-helium-high:skip") == ("Claude Opus", "Blocking: 1\n1. the pump runs dry") and asked == ["neon", "neon", "opus"]
+    asked.clear()
+    assert builds.review_design(tmp_path, "q", "gemini-4-neon-high:b")[0] == "Claude Opus" and asked == ["opus"]
+    monkeypatch.setattr(al, "agy_judge", lambda model, account: (_ for _ in ()).throw(RuntimeError("no login")))
+    who, text = builds.review_design(tmp_path, "q", "gemini-4-neon-high:b")
+    assert al.blocking_count(text) is None and "neon" not in asked[1:], "nobody read it, and that is what it says"
+
+
+def test_a_picture_that_is_still_being_taken_is_said_to_be_and_one_that_failed_says_why(tmp_path, monkeypatch):
+    """A keyboard's picture came 2 min 49 s after its build was done, and every page that looked in between was told there was none."""
+    import time
+
+    (tmp_path / "design").mkdir()
+    (tmp_path / "design/assembly.step").write_text("COLOUR_RGB")
+    state = {"id": "x", "state": "done", "job_dir": str(tmp_path), "picture_started": time.time()}
+    assert builds.picture_state(state)["state"] == "being_taken"
+    saved = []
+    journal = type("J", (), {"save": lambda self, s: saved.append(dict(s))})()
+
+    def fails(job, rel):
+        raise RuntimeError("out of memory")
+    monkeypatch.setattr(builds, "picture_png", fails)
+    builds._take_picture(state, journal)
+    assert builds.picture_state(saved[-1]) == {"state": "none", "why": "the picture could not be made: out of memory"}
+    state.pop("picture_failed")
+    monkeypatch.setattr(builds, "picture_png", lambda job, rel: None)
+    builds._take_picture(state, journal)
+    assert builds.picture_state(saved[-1])["state"] == "ready"
+    assert builds.picture_state({"state": "done", "job_dir": str(tmp_path / "old")})["state"] == "none"

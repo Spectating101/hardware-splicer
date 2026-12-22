@@ -84,7 +84,7 @@ elif turn == 2:
     mj = {
         "project": "sensor-node",
         "bom": [
-            {"item": "MCU", "maker": "RPi", "part_number": "RP2040-ZERO", "qty": 1, "unit_usd": 8.0, "unit_price_ntd": 256, "origin": "new", "mass_g": 15.0, "source": "https://jlcpcb.com/parts"},
+            {"item": "MCU", "maker": "RPi", "part_number": "RP2040-ZERO", "qty": 1, "unit_usd": 8.0, "unit_price_ntd": 256, "origin": "new", "mass_g": 15.0, "source": "https://www.lcsc.com/product-detail/C2040.html"},
             {"item": "Cell", "maker": "Salvage", "part_number": "18650-CELL", "qty": 1, "unit_usd": 0.0, "unit_price_ntd": 0, "origin": "salvaged", "donor": "power-bank", "provides": "battery_cells", "requires": {"v_nom": 3.6, "capacity_ah": 2.0}, "mass_g": 45.0, "source": "donor:power-bank"},
         ],
         "power_budget": {"usable_energy_wh": 14.0, "boost_efficiency": 0.92, "sustained_load_w": 5.0},
@@ -249,6 +249,8 @@ def test_mutation_trials_use_one_seed_and_independent_copies(tmp_path, monkeypat
             data = json.loads((directory / "machine.json").read_text())
             if directory.name == "unsourced_bom_price":
                 assert data["bom"][0]["source"] == "local shop"
+            elif directory.name in ("price_from_a_front_page", "price_from_a_made_up_link", "estimate_with_a_link"):
+                assert data["bom"][0]["source"] != "https://example.org"
             else:
                 assert data["bom"][0]["source"] == "https://example.org"
             if directory.name == "no_salvage_or_rationale":
@@ -263,8 +265,8 @@ def test_mutation_trials_use_one_seed_and_independent_copies(tmp_path, monkeypat
     monkeypatch.setattr(ptj, "_run_acc", check)
     result = ptj.verify_suite_catches_faults(job, spec)
     assert len(writes) == 1
-    assert result["ok"] and result["caught"] == result["total"] == 4
-    assert seen == ["ref", "empty_design", "unsourced_bom_price",
+    assert result["ok"] and result["caught"] == result["total"] == 7
+    assert seen == ["ref", "empty_design", "unsourced_bom_price", "price_from_a_front_page", "price_from_a_made_up_link", "estimate_with_a_link",
                     "no_salvage_or_rationale", "missing_salvage_geometry"]
 
 
@@ -371,7 +373,7 @@ def test_a_generated_suite_names_the_field_a_shop_link_goes_in(tmp_path: Path):
     job = tmp_path / "sampler"
     assert ptj.scaffold_job("A field water sampler, 12 V, no more than 15 W, under 4,000 g, budget NT$6,000.", job,
                             verify_mutants=False)["ok"] is True
-    assert "in `source` a shop URL" in (job / "brief.md").read_text()
+    assert "in `source` the product's own page" in (job / "brief.md").read_text()
     design = tmp_path / "bare-design"
     design.mkdir()
     (design / "machine.json").write_text(json.dumps({"bom": [

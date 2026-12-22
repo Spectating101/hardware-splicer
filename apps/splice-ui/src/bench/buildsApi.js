@@ -26,6 +26,7 @@ export const listBuilds = (signal) => ask("", { signal });
 export const startBuild = (request) => post("", request);
 export const getBuild = (id, signal) => ask(`/${encodeURIComponent(id)}`, { signal });
 export const getMade = (id, signal) => ask(`/${encodeURIComponent(id)}/made`, { signal });
+export const getProgress = (id, signal) => ask(`/${encodeURIComponent(id)}/progress`, { signal });
 export const sendMeasured = (id, values) => post(`/${encodeURIComponent(id)}/measured`, { values });
 export const stopBuild = (id) => post(`/${encodeURIComponent(id)}/stop`, {});
 export const lookUpSalvage = (names, signal) => post("/salvage", { names }, signal);

@@ -174,7 +174,7 @@ describe("Examples and expert tools", () => {
     render(<Bench />);
     await user.click(await screen.findByRole("button", { name: /Three-pump alternating pressure control panel/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Three-pump alternating pressure control panel" })).toBeInTheDocument();
-    expect(screen.getByText("Passed older tests")).toBeInTheDocument(); // its tests have grown since: not a plain pass
+    expect(screen.getByText("Worked in older tests")).toHaveClass("is-partly"); // its tests have grown since, and what they left out is not on record
     expect(window.location.search).toBe("?job=pump-alternation");
     expect(await screen.findByRole("img", { name: "Header pressure over 0 to 2 s" })).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Parts and cost" }));
@@ -183,8 +183,8 @@ describe("Examples and expert tools", () => {
     await user.click(screen.getByRole("tab", { name: "Build steps" }));
     expect(await screen.findByText("Join L1 to the breaker.")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Tests" }));
-    expect(screen.getByRole("heading", { name: "Program: 1 of 2 passed" })).toBeInTheDocument();
-    expect(screen.getByText("Transmitter fails high").closest("li")).toHaveTextContent("Failed");
+    expect(screen.getByRole("heading", { name: "Program: 1 of 2 worked" })).toBeInTheDocument();
+    expect(screen.getByText("Transmitter fails high").closest("li")).toHaveTextContent("Did not");
     expect(screen.getByText(/HS's tests have grown since/)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/build-ready|\bready\b|verified/i);
   });
@@ -310,7 +310,7 @@ describe("Examples and expert tools", () => {
     expect(screen.getByText("Half-Duplex Bus Buffers")).toBeInTheDocument();
     expect(screen.getByText("The FT232R only guarantees 3.2 V high.")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Tests" }));
-    expect(screen.getByText("DRC + parity").closest("li")).toHaveTextContent("Passed");
+    expect(screen.getByText("DRC + parity").closest("li")).toHaveTextContent("Nothing wrong found");
     expect(screen.getByText("Route fallback").closest("li")).toHaveTextContent("Not run"); // never counted as a pass
   });
 
@@ -336,8 +336,8 @@ describe("Examples and expert tools", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /^Run$/ })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: /^Run$/ }));
     expect(screen.getAllByText("Required")).toHaveLength(2);
-    await user.type(screen.getByLabelText(/^pcb/), "b.kicad_pcb");
-    await user.click(screen.getByLabelText(/^net_currents_a/));
+    await user.type(screen.getByLabelText(/^Circuit board file/), "b.kicad_pcb");
+    await user.click(screen.getByLabelText(/^Current in each connection/));
     await user.paste('{"/VIN": 7.5}');
     await user.click(screen.getByRole("button", { name: /^Run$/ }));
     expect(await screen.findByText("/VIN: 2.5 mm rises 30 C")).toBeInTheDocument();

@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from . import buildability_gate, engineering_toolbelt as tb, form_check, function_checks
+from . import asked_for, buildability_gate, engineering_toolbelt as tb, form_check, function_checks
 from .state_paths import repo_root
 
 
@@ -60,8 +60,9 @@ _JUNK_CAPABILITY_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("wifi_compute", re.compile(r"\b(wifi|wi-fi|esp32|iot|sensor\s+node|wireless)\b", re.I)),
     ("stepper_linear", re.compile(r"\b(stepper|gantry|plotter|cnc|3d[- ]?print|linear|axis|rail|slides?|sliding|shuttles?|carriage)\b", re.I)),
     ("drive_motors", re.compile(r"\b(motor|rover|robot|wheel|drive)\b", re.I)),
-    ("high_current_dc_12v", re.compile(r"\b(12\s*v|psu|bench|cabinet)\b", re.I)),
-    ("high_current_dc_24v", re.compile(r"\b(24\s*v|industrial|plc|panel|printer)\b", re.I)),
+    # a lab bench, a solar panel, a panel-mounted button and a label printer need no such supply
+    ("high_current_dc_12v", re.compile(r"\b(12\s*v|psu|bench\s+(?:power\s+)?supply|cabinet)\b", re.I)),
+    ("high_current_dc_24v", re.compile(r"\b(24\s*v|industrial|plc|(?:control|electrical|relay)\s+panel|3[- ]?d[- ]?printer)\b", re.I)),
     ("pump", re.compile(r"\b(pump|water|pressure|irrigation|fluid)\b", re.I)),
     ("camera", re.compile(r"\b(camera|vision|inspect|nozzle)\b", re.I)),
     # Heated-water and level-control jobs (18 Dec 2026): appliance donors give these.
@@ -309,7 +310,7 @@ def _extract_constraints(
         c["max_dims_mm"] = {"value": dims, "source": "prompt"}
     elif "mcad_enclosure" in domains and re.search(
             r"\b(enclosure|case|shell|housing|3d[- ]?print\w*|cad|stl|pocket[- ]?sized?|pocketable|handheld|clamshell)\b",
-            prompt, re.I):
+            asked_for.wanted(prompt), re.I):
         # The pocket-sized default is for a thing the client calls an enclosure or a handheld, not for any machine
         # whose request says "one step" or "12-pocket tray".
         c["max_dims_mm"] = {"value": [165.0, 95.0, 35.0], "source": "default"}
@@ -380,16 +381,28 @@ def scope_prompt(
     domains = [name for name, pat in _DOMAIN_PATTERNS if pat.search(text)]
     if not domains:
         domains = ["power_battery", "mcad_enclosure"]
+    # What is asked for is an object, whatever words describe it, unless it is itself a board or a program. "Surface mount" and
+    # "step-down" do not make an object of a board.
+    alone = asked_for.only(text)
+    if alone:
+        domains = [d for d in domains if d != "mcad_enclosure"]
     # A client who names outer dimensions or a mass limit expects them checked, whatever the thing is called.
     if "mcad_enclosure" not in domains and (
         re.search(_DIMS, text, re.I)
         or _figures(text, _G_UNITS, ceiling=False)
     ):
         domains.append("mcad_enclosure")
+    said_so = "mcad_enclosure" in domains
+    if not alone and not said_so:
+        domains.append("mcad_enclosure")
 
     constraints = _extract_constraints(text, domains, budget_ntd=budget_ntd, budget_usd=budget_usd)
+    if not alone and not said_so and constraints.get("max_mass_g", {}).get("source") == "default":
+        # the 500 g default is for a thing the client calls a case or a handheld; a limit nobody set is not held against any other
+        constraints["max_mass_g"] = {"value": _NO_LIMIT_MASS_G, "source": "none (the client gave no weight)"}
 
-    needs = [cap for cap, pat in _JUNK_CAPABILITY_RULES if pat.search(text)]
+    # What the machine needs, not what the client has, lacks or works with: "I have no 3D printer" asks for no 24 V supply.
+    needs = [cap for cap, pat in _JUNK_CAPABILITY_RULES if pat.search(asked_for.wanted(text))]
     owned = _named_donors(text)
     salvage_donors: list[dict[str, Any]] = []
     if needs or owned:
@@ -469,7 +482,11 @@ def _render_brief(scope: dict[str, Any], title: str) -> str:
         "## Strategy (Salvage First)",
         "Follow Hardware Splicer's priority order: (1) salvage/adapt parts from discarded devices where safe and economical, "
         "(2) buy standard off-the-shelf modules when cheaper than custom builds, (3) build custom PCBs/CAD only where needed. "
-        "Every BOM line must cite a real `maker`, `part_number`, price (`unit_price_ntd` or `unit_usd`), and in `source` a shop URL (`https://...`), or `donor:<device>` for salvaged parts. "
+        "Every BOM line must cite a real `maker`, `part_number`, price (`unit_price_ntd` or `unit_usd`), and in `source` the product's own page at a shop, or `donor:<device>` for salvaged parts. "
+        "Take the link and the price from `hs_price_parts`: `{\"query\": \"...\"}` searches LCSC for electronic parts, and `\"shop\": \"ruten\"` or `\"pchome\"` searches those shops for anything else (Chinese words find more). "
+        "HS opens every link: one that leads to no product, to another product, to another price (more than a quarter off), or only to a shop's front page or a search, fails, and the client buys from this list, so "
+        "never write a link from memory. Where you find no real product, and for a share of a pack or work made to order, put `\"price_basis\": \"estimate\"` and `\"estimate_why\"` (what the figure rests on) and leave `source` out: "
+        "an estimate is allowed, and the client is told that it is one. "
         "For salvaged BOM lines (`\"origin\": \"salvaged\"`), specify `\"donor\"` (device ID from `data/junk_devices.json`), "
         "`\"provides\"` (the donor's `provides[].key`), and `\"requires\"` (a dict of relied-on ratings, e.g. "
         "`{\"v_out\": 24, \"i_out_a\": 10}`, mandatory for power/motion/thermal parts and checked against the worst end of "
@@ -639,7 +656,7 @@ if _SRC and str(_SRC) not in sys.path:
 
 from hardware_splicer import buildability_gate, clamshell_hinge
 from hardware_splicer.junk_catalogue import catalogue
-from hardware_splicer import owned_parts
+from hardware_splicer import owned_parts, price_evidence
 from hardware_splicer.salvage_fit import check_salvaged_geometry
 from hardware_splicer.salvage_spec import check_bought_lines, check_first_tests, check_salvaged_bom, salvage_labour
 
@@ -697,8 +714,6 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
                 salvaged += 1
                 if not src.startswith(("donor:", "http://", "https://")):
                     failures.append(f"bom: salvaged line #{{idx}} `source` must be donor:<device> or a URL")
-            elif not src.startswith(("http://", "https://")):
-                failures.append(f"bom: bought line #{{idx}} ({{line.get('part_number', '?')}}) needs its shop URL in `source` (https://...)")
             u_ntd = line.get("unit_price_ntd")
             u_usd = line.get("unit_usd")
             if any(u is not None and float(u) < 0 for u in (u_ntd, u_usd)):
@@ -730,6 +745,11 @@ def run(design_dir: Path, generic_only: bool = False) -> dict[str, Any]:
             "total_ntd": int(round(total_ntd)),
             "total_mass_g": round(total_mass_g, 1),
         }}
+
+        # Every price rests on a product a shop has, or says that it is an estimate. This reads what HS's own price answers and its visits to the
+        # shops recorded beside this file; it asks nobody, so the verdict is the same with and without a network.
+        report["prices"] = price_evidence.check(Path(__file__).resolve().parent, bom)
+        failures.extend(report["prices"]["failures"])
 
     if isinstance(bom, list):
         # Parts out of things the client owns are held to measurements the client can take, not to HS's donor drawings.
@@ -887,6 +907,30 @@ if __name__ == "__main__":
 '''
 
 
+def refresh_suite(job_dir: Path | str) -> bool:
+    """Write a job's ``acceptance.py`` again as HS writes it today, so a finished design is judged by today's checks. A subject HS now sees in the
+    request (that it is an object at all) and the limits that come with it are added; nothing the job was held to is taken away."""
+    job = Path(job_dir)
+    try:
+        spec = json.loads((job / "job_spec.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(spec, dict) or spec.get("schema") != SCHEMA or not (job / "acceptance.py").is_file():
+        return False
+    now = scope_prompt(spec["prompt"])
+    if added := [d for d in now["domains"] if d not in spec["domains"]]:
+        spec["domains"] = [*spec["domains"], *added]
+        spec["constraints"] = {**now["constraints"], **spec["constraints"]}
+    if not spec.get("form"):
+        room = spec["constraints"].get("max_dims_mm") or {}
+        room = None if str(room.get("source", "default")).startswith(("default", "none")) else room["value"]
+        if form := form_check.spec_for(spec["prompt"], spec["domains"], room):
+            spec["form"] = form
+    (job / "job_spec.json").write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (job / "acceptance.py").write_text(_render_acceptance_py(spec), encoding="utf-8")
+    return True
+
+
 def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> None:
     """Build a minimal synthetic reference design solely to prove acceptance.py passes valid inputs and catches faults."""
     design_dir.mkdir(parents=True, exist_ok=True)
@@ -911,7 +955,7 @@ def _write_reference_candidate(design_dir: Path, job_spec: dict[str, Any]) -> No
                 "unit_price_ntd": int(round(unit_usd * 32)),
                 "origin": "new",
                 "mass_g": 45.0,
-                "source": "https://jlcpcb.com/parts",
+                "source": "https://www.lcsc.com/product-detail/C2040.html",
             },
             {
                 "item": "Salvaged keyboard switches",
@@ -1062,6 +1106,17 @@ def verify_suite_catches_faults(job_dir: Path, job_spec: dict[str, Any]) -> dict
             (d / "machine.json").write_text(json.dumps(mj))
 
         test_mutant("unsourced_bom_price", drop_url)
+
+        def price_from(source: str | None, **more: Any) -> Callable[[Path], None]:
+            def change(d: Path) -> None:
+                mj = json.loads((d / "machine.json").read_text())
+                mj["bom"][0] |= {"source": source, **more}
+                (d / "machine.json").write_text(json.dumps(mj))
+            return change
+
+        test_mutant("price_from_a_front_page", price_from("https://www.ruten.com.tw/"))
+        test_mutant("price_from_a_made_up_link", price_from("https://www.ruten.com.tw/item/show?22012345678901"))
+        test_mutant("estimate_with_a_link", price_from("https://www.lcsc.com/product-detail/C2040.html", price_basis="estimate", estimate_why="a usual price"))
 
         def drop_salvage(d: Path) -> None:
             mj = json.loads((d / "machine.json").read_text())
