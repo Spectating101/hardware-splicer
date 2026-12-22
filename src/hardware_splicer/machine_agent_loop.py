@@ -64,6 +64,9 @@ ALLOWED_HS_TOOLS = frozenset({
     "hs_fold_case",
     "hs_fold_deck",
     "hs_step_fit",
+    "hs_part_model",
+    "hs_machine_model",
+    "hs_assembly_quality",
     "hs_form_check",
     "hs_buildability_gate",
     "hs_lint_board_design",
@@ -214,6 +217,9 @@ get another turn. Calls:
       - CAD/mech/FEM/print:   hs_adapter_bracket, hs_arm_kinematics, hs_motion_sweep, hs_print_check,
                               hs_printed_part_check, hs_fem_screen, hs_fem_link_check, hs_fem_build_cases
       - Wiring/firmware:      hs_harness_check, hs_firmware_compile, hs_firmware_sim, hs_firmware_c3_check
+      - hs_part_model:        {} lists real parts to show; {"find": ["parts-list line", ...]} names the kind for each
+      - hs_machine_model:     {"spec": {"parts": [{"name": "pump", "part": "submersible_pump", "bom": "JT-160A", "at": [0,0,0]}, ...], "acts_on": [...]}}
+                              writes design/cad/assembly.step and checks it. Never type STEP text by hand
       - hs_model_search:      {"query": "fan duct | fan shroud"}, then {"take": "<id>", "use": "adapt"|"use unchanged"}. Look before you draw a
                               standard or common part; put the credit line it gives in design/decisions.md
       - Research/salvage:     hs_prior_art_search, hs_route_economics, hs_what_can_i_build,
