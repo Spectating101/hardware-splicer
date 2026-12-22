@@ -10,6 +10,7 @@ import { ExpertTools, subjectOf } from "./ExpertTools.jsx";
 import { Home } from "./Home.jsx";
 import { useJob } from "./JobsView.jsx";
 import { ProjectPage, requestOf, useBuild } from "./Project.jsx";
+import { families } from "./versions.js";
 import { TopBar } from "./TopBar.jsx";
 
 const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -90,11 +91,11 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
   }, []);
   const live = engine === "connected";
   useEffect(() => { // the list again whenever somebody comes back to it, and while something is being designed
-    if (!live || place.at !== "home") return undefined;
+    if (!live || (place.at !== "home" && place.at !== "project")) return undefined;
     const ctrl = new AbortController();
     const look = () => listBuilds(ctrl.signal).then((l) => { if (!ctrl.signal.aborted) { setList(l); setError(""); } }).catch((err) => { if (!ctrl.signal.aborted) setError(err.message); });
     look();
-    listSaved(ctrl.signal).then((s) => { if (!ctrl.signal.aborted) setSaved(s); }).catch(() => { /* the older workspace is optional */ });
+    if (place.at === "home") listSaved(ctrl.signal).then((s) => { if (!ctrl.signal.aborted) setSaved(s); }).catch(() => { /* the older workspace is optional */ });
     const timer = setInterval(look, 20000);
     return () => { ctrl.abort(); clearInterval(timer); };
   }, [live, place.at]);
@@ -110,6 +111,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
   useEffect(() => { main.current?.scrollTo?.({ top: 0 }); }, [where]);
   useEffect(() => { document.title = [place.tool && "Expert tools", subject?.title, "Hardware Splicer"].filter(Boolean).join(" · "); }, [place.tool, subject?.title]);
 
+  const versions = useMemo(() => families(list.builds).find((v) => v.some((b) => b.id === place.id)) ?? [], [list.builds, place.id]);
   const describe = (seed = null) => { setForm((f) => ({ seed: seed ? { ...seed, nonce: Date.now() } : f.seed, focus: f.focus + 1 })); go(HOME); };
   const toProjects = () => {
     if (place.at === "home") { const el = document.getElementById("my-projects"); el?.scrollIntoView?.({ block: "start", behavior: "smooth" }); }
@@ -143,7 +145,7 @@ export default function Bench({ onNavigate, onOpenSaved, initialAiSeed, onConsum
           onRun={runTool} onOpenRun={openRun} onPick={(tool, run) => go({ ...here, tool, ...(run ? { run } : {}) }, { replace: tool === place.tool })} onBack={() => go(here)}
           onSaved={() => project.reload().catch((err) => project.setError(err.message))} onOlder={live && onNavigate ? () => onNavigate("advanced") : undefined} />
           : place.at === "project" ? engine === "static" || engine === "offline" ? <div className="bd-page bd-one"><p className="bd-error" role="alert">{engine === "static" ? "Projects open where HS is running. This is a recorded copy." : error}</p></div>
-            : <ProjectPage project={project} panel={place.panel} onPanel={onPanel} onTools={() => onTools()} onAgain={(rows) => describe(requestOf(project.build, rows))} />
+            : <ProjectPage project={project} versions={versions} onOpen={(id) => go({ at: "project", id })} panel={place.panel} onPanel={onPanel} onTools={() => onTools()} onAgain={(rows) => describe(requestOf(project.build, rows))} />
           : place.at === "example" ? <ExamplePage kind={place.kind} id={place.id} look={place.look} record={record} boards={records.boards} archive={records.archive} panel={place.panel} onPanel={onPanel} onTools={onTools} onOpen={openExample} onAll={() => go({ at: "examples" })} />
           : place.at === "examples" ? <ExamplesPage {...records} onOpen={openExample} onReferences={live && onNavigate ? () => onNavigate("library") : undefined} />
           : <Home engine={engine} list={list} saved={saved} error={error} seed={form.seed} focus={form.focus} jobs={records.jobs} boards={records.boards} onStarted={(id) => go({ at: "project", id })}

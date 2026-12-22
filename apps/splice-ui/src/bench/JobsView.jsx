@@ -143,7 +143,7 @@ export function JobsView({ record, onAskAi }) {
         </div>
         <dl className="wb-job-facts">
           <div><dt>Acceptance suite</dt><dd>
-            <span className={`wb-status is-${job.ok ? "ok" : "problems"}`}>{job.ok == null ? "Not run" : job.ok ? "passed" : failures(last?.failures ?? 0)}</span>
+            <span className={`wb-status is-${job.ok ? "ok" : "problems"}`}>{job.ok == null ? "Not run" : job.ok ? "worked in simulation" : failures(last?.failures ?? 0)}</span>
             <span className="mono"> round {job.rounds}</span>
             {job.ok != null && <SuiteAge state={job.verdict_suite} />}
           </dd></div>
@@ -256,7 +256,7 @@ function RoundsPane({ job }) {
             {k > 0 && r.round === 1 && <p className="wb-round-resumed">The loop was restarted here, after a change to the suite or the brief.</p>}
             <button type="button" className="wb-round-head" aria-expanded={open.has(k)} onClick={() => toggle(k)}>
               <span className="wb-round-n mono">{labels[k]}</span>
-              <span className={`wb-status is-${r.ok ? "ok" : "problems"}`}>{r.ok ? "passed" : failures(r.failures)}</span>
+              <span className={`wb-status is-${r.ok ? "ok" : "problems"}`}>{r.ok ? "worked" : failures(r.failures)}</span>
               {r.suite !== "current" && (
                 <span className="wb-round-suite">{r.suite === "older" ? "earlier suite" : "suite not recorded"}</span>
               )}
@@ -310,7 +310,7 @@ export function ProcessPane({ job, traces }) {
               onClick={() => { setPick(k); setPin(null); }}>
               <span className={`wb-mark-dot is-${s.ok ? "ok" : "failed"}`} aria-hidden="true" />
               <span>{s.name}</span>
-              <span className="wb-sr">{s.ok ? "passed" : "failed"}</span>
+              <span className="wb-sr">{s.ok ? "worked" : "did not work"}</span>
             </button>
           </li>
         ))}

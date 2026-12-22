@@ -16,7 +16,7 @@ const TOOLS = {
 };
 
 export function didWhat(turn) {
-  if (turn.kind === "submission") return turn.ok ? "Handed in the design. It passed every test." : `Handed in the design. ${turn.failures ?? "Some"} ${turn.failures === 1 ? "check" : "checks"} failed.`;
+  if (turn.kind === "submission") return turn.ok ? "Handed in the design. It worked in every test." : `Handed in the design. ${turn.failures ?? "Some"} ${turn.failures === 1 ? "check" : "checks"} failed.`;
   if (turn.kind === "designer_failed") return `The designer stopped: ${turn.designer_error || "no reason given"}`;
   if (turn.kind === "review") return "A second model reviewed the design.";
   if (turn.kind === "final_check") return "HS checked what was there at the end.";
@@ -31,22 +31,54 @@ const MACHINES = {
   energy_battery: "cuts and reconnects the battery's load",
 };
 
+const ntd = (v) => `NT$${Math.round(v).toLocaleString()}`;
+
 /** The one line under each part of a project: what a person finds there. */
 export function glance(build, made) {
-  const n = (k, one, many = `${one}s`) => `${k.toLocaleString()} ${k === 1 ? one : many}`;
   const { parts } = made;
-  const measure = (made.measure_first || []).filter((r) => r.measured == null).length;
-  const rules = made.rules || [];
-  const runs = rules.length ? rules.map((r) => r.result === "passed") : (made.tested || []).map((t) => t.passed === t.runs);
-  const passed = runs.filter(Boolean).length;
-  const open = made.not_tested?.length || 0;
+  const own = parts.rows.filter((r) => r.reused && r.yours).length;
+  const c = counts(made);
   const wrong = made.failures?.length || 0;
   return {
-    parts: parts.rows.length ? `${n(parts.rows.length, "part")}, NT$${parts.total_ntd.toLocaleString()}${parts.unpriced ? ` and ${parts.unpriced} unpriced` : ""}` : "None listed yet",
-    steps: measure ? `${n(measure, "thing")} to measure first` : made.assembly ? "How to put it together" : "None written yet",
-    tests: wrong ? `${n(wrong, "thing")} still wrong` : runs.length ? `${passed} of ${runs.length} passed${open ? `, ${open} not tested` : ""}` : "Nothing was run",
-    files: made.files.length ? n(made.files.length, "file") : "None yet",
+    parts: parts.rows.length ? `${ntd(parts.total_ntd)} to buy${own ? `, ${own} from your things` : ""}` : "None listed yet",
+    steps: made.assembly ? `How to put it together${c.assumed ? `, ${c.assumed} to measure first` : ""}` : "None written yet",
+    tests: wrong ? `${things(wrong)} still wrong` : c.worked + c.failed ? `${c.worked} worked${c.failed ? `, ${c.failed} did not` : ""}${c.untested ? `, ${c.untested} not tested` : ""}` : "Nothing was run",
+    files: made.files.length ? things(made.files.length, "file") : "None yet",
   };
+}
+
+/** What a price rests on. A design made before prices were looked up has none of this, and then nothing was checked. */
+export function priceSays(row) {
+  if (row.unit_ntd == null) return "no price";
+  const p = row.price;
+  if (!p) return "not checked";
+  return p.state === "found" ? `found${p.shop_name ? ` at ${p.shop_name}` : " at a shop"}${p.seen ? `, ${String(p.seen).slice(0, 10)}` : ""}` : p.says || "not checked";
+}
+
+/** What the bill rests on, in one sentence. */
+export function billSays(parts) {
+  const { found, estimate, not_checked: unchecked, wrong } = parts.prices || {};
+  if (!parts.prices) return "None of these prices was checked at a shop.";
+  const said = [[found, "found at shops"], [estimate, "estimated"], [unchecked, "not checked"], [wrong, "not to be trusted"]].filter(([b]) => b?.lines).map(([b, what]) => `${ntd(b.ntd)} ${what}`);
+  return said.length ? `${said.join(", ")}.` : "";
+}
+
+/** The design's documents call a person's things own-1, own-2. Here they are called what the person called them. */
+export function inTheirWords(text, have = []) {
+  const name = (n) => { const h = have[n - 1]; if (!h) return null; const alike = have.filter((o) => o.name === h.name); return `your ${h.name}${alike.length > 1 ? ` ${alike.indexOf(h) + 1}` : ""}`; };
+  return text && String(text).replace(/(^|[\s(#*:/])`?own-(\d+)`?(?![\w-])/gm, (all, before, n) => (name(Number(n)) ? `${before}${name(Number(n))}` : all));
+}
+
+/** A long document as its own sections, so a person sees what is in it before reading it. */
+export function sectionsOf(text) {
+  const out = [];
+  for (const line of String(text || "").split("\n")) {
+    const head = /^#{1,4}\s+(.*)$/.exec(line);
+    if (head) out.push({ title: head[1].replace(/[`*]/g, "").replace(/^\d+[.)]\s*/, "").replace(/^./, (c) => c.toUpperCase()), text: "" });
+    else if (out.length) out[out.length - 1].text += `${line}\n`;
+    else if (line.trim()) out.push({ title: "", text: `${line}\n` });
+  }
+  return out.filter((s) => s.text.trim());
 }
 
 /** Rules in the order given, those from the same words together. */
@@ -56,23 +88,34 @@ export function byQuote(rules) {
   return [...groups].map(([quote, list]) => ({ quote, rules: list }));
 }
 
-/** What came of one thing the person asked for. "Not tested" is never a pass. */
+/** What came of one thing the person asked for. "Not tested" is never dressed as done. */
 export function ruling(rule) {
   if (rule.result === "not tested") return "Not tested";
   const runs = rule.runs ? `, ${rule.runs} ${rule.runs === 1 ? "run" : "runs"}` : ", watched in every run";
   return `${rule.result === "passed" ? "Did it" : "Did not"}${runs}`;
 }
 
-/** Where a project stands, in two or three words. A pass always carries what was left untested, and a machine HS had no
-    test for is never called passed. ``made`` is the opened project's own count; a card has it from the list. */
+/** What a second reader made of the design: "clear", "problems", "unread" (asked, but it never read it) or "none" (nobody asked). */
+export function reviewed(build) {
+  const review = build.result?.review ?? build.review;
+  if (!review) return "none";
+  return review.blocking == null ? "unread" : review.blocking > 0 ? "problems" : "clear";
+}
+
+/**
+ * How far a design has been shown to work, in plain words. ``made`` is the opened project's own count; a card has it from the list.
+ * Green is for a design with nothing that was asked for left untested. The last level, "Built and tested", is a person's to give
+ * and is not given anywhere yet; when it is, it belongs first in this list.
+ */
 export function outcome(build, made) {
-  if (build.state === "running") return { tone: "running", label: "Working" };
+  if (build.state === "running") return { tone: "running", label: "Working on it" };
   if (build.stage === "question") return { tone: "problems", label: "HS has a question" };
   const ok = build.stage !== "stopped" && build.state === "done" && (build.result?.ok ?? build.ok);
   if (!ok) return { tone: "problems", label: "Not finished" };
+  if (reviewed(build) === "problems") return { tone: "problems", label: "Reviewed: problems found" };
   if (!(build.tested ?? Boolean(build.tests?.class))) return { tone: "unknown", label: "Not tested" };
   const open = made?.not_tested?.length ?? build.untested ?? 0;
-  return { tone: "ok", label: open ? `Passed, ${open} untested` : "Passed" };
+  return { tone: open ? "partly" : "ok", label: `Worked in simulation${reviewed(build) === "clear" ? " and reviewed" : ""}`, open };
 }
 
 /** Why a project is not finished, in the order a person needs it. Empty for one that passed. */
@@ -87,21 +130,33 @@ export function whatIsWrong(build, made) {
   return [...said, ...(made?.failures || []), ...(made?.gate_problems || []).map((p) => (typeof p === "string" ? p : JSON.stringify(p)))];
 }
 
-/** What a pass or a fail says about the machine, never more than was run. */
+const things = (n, one = "thing") => `${n} ${n === 1 ? one : `${one}s`}`;
+
+/** What the runs showed of the machine, never more than was run. */
 export function meaning(build, made) {
   const rules = made?.rules || [];
   const did = rules.filter((r) => r.result === "passed").length;
   const does = build.tests?.class === "behaviour" ? (did ? `it did ${did === rules.length ? "all" : `${did} of the`} ${rules.length} things HS could test` : null)
     : MACHINES[build.tests?.class] && `it ${MACHINES[build.tests?.class]}`;
-  if (!build.result?.ok) return made?.files?.length ? "This is a draft. It has not passed HS's tests." : "It ended before there was a draft to show.";
+  if (!build.result?.ok) return made?.files?.length ? "This is a draft. It does not work in HS's tests yet." : "It ended before there was a draft to show.";
   if (!does) return "The parts and files check out. HS had no test for whether this machine does its job.";
   const open = made?.not_tested?.length || 0;
   const rows = made?.measure_first || [];
   const wrong = rows.filter((r) => r.fits === false).length;
   const left = rows.filter((r) => r.measured == null).length;
   const parts = wrong ? ` ${wrong} of your measurements ${wrong === 1 ? "is" : "are"} outside what it was designed for, so it does not hold as it is.`
-    : left ? ` It relies on ${left} ${left === 1 ? "figure" : "figures"} only you can measure.` : rows.length ? " Your measurements are all within what it was designed for." : "";
-  return `In simulation, ${does}.${open ? ` ${open} ${open === 1 ? "thing" : "things"} you asked for ${open === 1 ? "was" : "were"} not tested.` : ""}${parts}`;
+    : left ? ` It relies on ${things(left, "figure")} only you can measure.` : rows.length ? " Your measurements are all within what it was designed for." : "";
+  const second = { problems: ` A second reader found ${things(build.result?.review?.blocking, "problem")} in it, so do not build it yet.`, clear: " A second reader found nothing that stops it.",
+    unread: " Nobody has read it a second time.", none: " Nobody has read it a second time." }[reviewed(build)];
+  return `In simulation, ${does}.${open ? ` ${things(open)} you asked for ${open === 1 ? "was" : "were"} not tested.` : ""}${parts}${second}`;
+}
+
+/** The three counts a person needs before anything else: what ran and worked, what nothing was run on, what was only assumed. */
+export function counts(made) {
+  const rules = (made.rules || []).filter((r) => r.result !== "not tested");
+  const runs = rules.length ? rules.map((r) => r.result === "passed") : (made.tested || []).map((t) => t.passed === t.runs);
+  const worked = runs.filter(Boolean).length;
+  return { worked, failed: runs.length - worked, untested: made.not_tested?.length || 0, assumed: (made.measure_first || []).filter((r) => r.measured == null).length };
 }
 
 export function ago(seconds, now = Date.now() / 1000) {

@@ -63,7 +63,7 @@ Every `--b-*` custom property defined on `.hs-bench` in `apps/splice-ui/src/benc
 
 ## 3. Typography
 
-Interface prose, labels, and headings use IBM Plex Sans (`--b-font`). IBM Plex Mono (`--b-mono`, applied via `.mono`, `code`, `kbd`, and mono rules) is reserved for machine-facing text: figures and numeric cells, record paths, step numbers, tool and part ids, schema field names and types, timestamps, durations, and JSON.
+Interface prose, labels, and headings use IBM Plex Sans (`--b-font`). IBM Plex Mono (`--b-mono`, applied via `.mono`, `code`, `kbd`, and mono rules) is reserved for machine-facing text: figures and numeric cells, record paths, step numbers, tool and part ids, schema field names, timestamps, durations, and JSON.
 
 Tabular numerals (`font-variant-numeric: tabular-nums`) are enabled across `.hs-bench`. The scale runs from `--b-fs-1` (12px) to `--b-fs-5` (20px), with `--b-fs-6` (30px) for the start page's question. The pages of the product are set at 14px (`--b-fs-3`); the expert tools at 13px (`--b-fs-2`), with nothing below 12px. Labels, eyebrows, table headers, and region heads stay in sentence case with no uppercase (`text-transform: none`).
 
@@ -108,7 +108,34 @@ Opens with `.wb-result-head.wb-runbar`: mono eyebrow (`Result · <tool>`), 16px 
 
 ### Where a thing stands (`.bd-standing`)
 
-A mark and two or three words from `outcome()`: a green dot for `Passed` (always with `, N untested` where something was), an amber square for `Not finished` and `HS has a question`, a hollow ring for `Not tested` and `Example`, a pulsing accent dot for `Working`. Failed, stopped and crashed designs are all `Not finished`; the panel says which. No other state is green.
+A mark and the words of `outcome()`. "Passed" is not used for a design anywhere, because a pass only ever meant that HS's own tests found nothing.
+
+| Words | Means | Mark |
+| --- | --- | --- |
+| `Not finished` | its tests failed, it was stopped, or it broke; the panel says which | amber square |
+| `Worked in simulation` | the tests ran clean; nobody else read it, or was asked and did not | see below |
+| `Worked in simulation and reviewed` | and a second model read it and found nothing that blocks | see below |
+| `Reviewed: problems found` | the tests ran clean and the reader disagrees | amber square |
+| `Not tested` | HS had no test for what this machine does | hollow ring |
+| `Built and tested` | a person's to give; not built yet | reserved |
+
+Green only where nothing that was asked for was left untested. Where something was, the mark is a half ring in grey and `, N not tested` follows. An example's record does not say what was left out, so an example is never green.
+
+### Tests (`Tests`, `.bd-counts`)
+
+Three counts first: ran and worked, not tested, figures assumed (and `did not work` before them when there is any). Then what is wrong, `Not tested` with why, `Check with your own hands before you power it` as folds, and what the second reader said. Everything that ran, one by one, is folded last.
+
+### A design being made (`Making`, `.bd-must`)
+
+The frame of a finished project, holding only what has happened: the rules under the person's own words with `Works` or `Not yet` from the last test run, the round, the parts so far, what it looked up, and the draft's 3D model once there is one (`build_draft.py`). No percentage, no end time. Stopping asks once and says it can take a few minutes.
+
+### Parts and cost (`Parts`)
+
+`From your own things`, `To find second-hand`, `To buy`. A reused part has no price, it has a test: `yours, test it first`. Under each price stands what it rests on (`priceSays`): found at a shop on a day, an estimate, or not checked.
+
+### Versions (`versions.js`)
+
+Designs of one request share a card: those made from one another (`after`) and those that ask for the same thing in the same words (`asks`). The card shows the newest of those that got furthest; the page has a menu of all of them.
 
 ### The look (`Look`, `.bd-view`, `.bd-view-bar`)
 

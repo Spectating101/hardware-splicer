@@ -199,6 +199,8 @@ def start(payload: dict[str, Any], *, reader: Callable[[str], dict] | None = Non
         "request": {"goal": goal, "have": have, "budget_ntd": budget}, "model": who, "started_at": time.time(), "turns": [],
         "result": None, "buildability_gate": None, "error": None}
     journal = receipts()
+    if re.fullmatch(r"[0-9a-f]{12}", str(payload.get("after") or "")):
+        state["after"] = payload["after"]  # the design this one is a new version of
     lease = journal.begin(state)
     (job / "inventory.json").write_text(json.dumps(inventory(have), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     worker = threading.Thread(target=_work, args=(state, journal, lease, reader or read_request, rule_reader or (None if reader else read_rules), researcher or (None if reader else research_design), designer, who, reviewer or (None if reader else review_design)), daemon=True,
@@ -478,16 +480,32 @@ def _beside(report: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _untested(tests: dict[str, Any], report: dict[str, Any]) -> list[dict[str, Any]]:
-    """What the reading left out and, once the design has run, what could not be shown on it."""
+    """Everything asked for that nothing was run on: what the reading left out, a rule that could not be tried on this design, and
+    words HS only looked for a part for (``declared_only``) where no rule comes from the same words."""
     fn = report.get("function") if isinstance(report.get("function"), dict) else {}
-    return fn.get("not_checked") or tests.get("not_checked") or []
+    left = [n for n in fn.get("not_checked") or tests.get("not_checked") or [] if isinstance(n, dict)]
+    rules = _rules(report)
+    plain = lambda t: " ".join(re.findall(r"\w+", str(t).lower()))  # noqa: E731
+    said = {plain(n.get("quote")) for n in left}
+    left += [{"kind": "behaviour", "quote": r["quote"], "why": r["why"] or "It could not be tried on this design."}
+             for r in rules if r["result"] == "not tested" and plain(r["quote"]) not in said]
+    tried = [plain(r["quote"]) for r in rules]
+    if tried:  # the older kinds of test do not say which words they answer, so nothing can be concluded there
+        left += [{"kind": d.get("kind"), "quote": str(d.get("quote")), "why": "HS checked that the design has a part for this, not that it does it."}
+                 for d in fn.get("declared_only") or [] if isinstance(d, dict) and (q := plain(d.get("quote"))) and q not in said
+                 and not any(t and (t in q or q in t) for t in tried)]
+    return left
 
 
 def coverage(state: dict[str, Any]) -> dict[str, Any]:
-    """Whether HS had a test for what the machine must do, and how many things asked for it could not test."""
-    tests = state.get("tests") or {}
-    return {"tested": bool(tests.get("class")),
-            "untested": len(_untested(tests, ((state.get("result") or {}).get("result") or {}).get("report") or {}))}
+    """What a card says of a design: whether HS had a test for what it must do, how much of the request nothing was run on, whether a
+    second model read it (``blocking`` is None when it did not), and which designs answer the same request."""
+    tests, result, request = state.get("tests") or {}, state.get("result") or {}, state.get("request") or {}
+    review = result.get("review")
+    words = " ".join(re.findall(r"\w+", str(request.get("goal") or "").lower()))
+    return {"tested": bool(tests.get("class")), "untested": len(_untested(tests, (result.get("result") or {}).get("report") or {})),
+            "review": {"blocking": review.get("blocking")} if isinstance(review, dict) else None,
+            "asks": hashlib.sha256(words.encode()).hexdigest()[:12], "after": state.get("after")}
 
 
 def deliverables(state: dict[str, Any]) -> dict[str, Any]:
