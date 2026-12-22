@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_run_receipts import AgentRunReceipts, RunUnavailable
-from . import owned_parts
+from . import owned_parts, price_evidence
 from .state_paths import state_dir
 
 BOUNDARY = ("Designed and checked in software. Nothing here was built, wired or measured: test every reused part first, and "
@@ -255,13 +255,15 @@ def _reviewed(row: dict[str, Any] | None, by: str = "") -> dict[str, Any] | None
 
 def recheck(build_id: str) -> dict[str, Any]:
     """Judge a finished design again with HS's tests as they are now. The design is not touched."""
-    from . import machine_agent_loop as al
+    from . import machine_agent_loop as al, prompt_to_job as ptj
 
     journal = receipts()
     state = journal.get(build_id)
     job = Path(state["job_dir"])
     if state.get("state") != "done" or not (job / "design/machine.json").is_file():
         raise BuildError("Only a finished build with a design can be checked again.")
+    ptj.refresh_suite(job)
+    al.ask_shops(job, job / "design")
     verdict = al.run_suite(job, job / "design")
     failures = verdict.get("failures") or []
     result = state.get("result") or {}
@@ -345,7 +347,7 @@ def _work(state: dict, journal: AgentRunReceipts, lease: int, reader: Callable, 
             return text
         res = al.run_agent_loop(job, designer, turns=10, submissions=3, on_turn=on_turn, review=second_reader if reviewer is not None else None)
         gate = buildability_gate.audit_design(job / "design") if any((job / "design").iterdir()) else None
-        state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(),
+        state.update(state="done", stage="finished", buildability_gate=gate, finished_at=time.time(), picture_started=time.time(),
                      result={k: res.get(k) for k in ("ok", "summary", "stopped", "turns", "submissions", "result")} | {"review": _reviewed(res.get("review"), read_by[0])})
         journal.save(state)
         _take_picture(state, journal)
@@ -428,11 +430,19 @@ def files(job: Path) -> list[dict[str, Any]]:
     return out[:600]
 
 
-def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str]) -> dict[str, Any]:
+# What the person reads beside a price. A price HS found is a real product at a real shop on the day given; the others are said for what they are.
+PRICE_WORDS = {"found": "found at a shop", "estimate": "an estimate", "not_checked": "not checked", "wrong": "not to be trusted"}
+
+
+def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str], job: Path | None = None) -> dict[str, Any]:
+    """The parts list. Each bought row has ``price``: {state: found, estimate, not_checked or wrong; says; why; shop, shop_name, seen}, and a ``link``
+    only where it leads to a product or could not be checked: a link that was made up is not handed on. ``prices`` adds up the bill by state."""
     from .junk_catalogue import catalogue
 
     donors = {d["id"]: str(d.get("name") or "").split(" (")[0] for d in catalogue().get("devices") or []}
     rows, bought = [], 0.0
+    bills = {s: {"lines": 0, "ntd": 0.0} for s in PRICE_WORDS}
+    answers, checks = price_evidence.recorded(job)
     for line in machine.get("bom") or []:
         if not isinstance(line, dict):
             continue
@@ -446,14 +456,21 @@ def _parts(machine: dict[str, Any], owned: set[str], names: dict[str, str]) -> d
         reused = str(line.get("origin") or "new").lower() == "salvaged"
         if price is not None:
             bought += qty * price
+        proof = price_evidence.judge(line, answers, checks) if price_evidence.bought(line) else None
+        if proof is not None:
+            bills[proof["state"]]["lines"] += 1
+            bills[proof["state"]]["ntd"] += qty * (price or 0.0)
         rows.append({"name": str(line.get("item") or line.get("description") or line.get("part") or line.get("part_number") or "part"),
                      "maker": line.get("maker"), "part_number": line.get("part_number"), "qty": qty, "unit_ntd": price,
                      "reused": reused, "donor": line.get("donor"), "donor_name": donors.get(line.get("donor")),
                      "yours": reused and (owned_parts.is_owned(line) or line.get("donor") in owned),
                      "thing": names.get(str(line.get("owned"))),
-                     "link": source if source.startswith(("https://", "http://")) else None,
+                     "link": (source if source.startswith(("https://", "http://")) else None) if proof is None else
+                     proof["link"] if proof["state"] in ("found", "not_checked") else None,
+                     "price": None if proof is None else {"state": proof["state"], "says": PRICE_WORDS[proof["state"]],
+                                                          **{k: proof.get(k) for k in ("why", "shop", "shop_name", "seen")}},
                      "why_new": None if reused else line.get("why_not_salvaged")})
-    return {"rows": rows, "total_ntd": round(bought), "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
+    return {"rows": rows, "total_ntd": round(bought), "prices": {s: {"lines": b["lines"], "ntd": round(b["ntd"])} for s, b in bills.items()}, "unpriced": sum(1 for r in rows if r["unit_ntd"] is None),
             "reused": sum(1 for r in rows if r["reused"]), "to_find": sum(1 for r in rows if r["reused"] and not r["yours"])}
 
 
@@ -526,7 +543,7 @@ def deliverables(state: dict[str, Any]) -> dict[str, Any]:
     request = state.get("request") or {}
     names = {f"own-{i}": n for i, n in enumerate(owned_parts.labels(request.get("have") or []), 1)}
     owned = {m["id"] for h in request.get("have") or [] if (m := match_donor(h["name"]))} | set(_named_donors(request.get("goal") or ""))
-    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names), "measure_first": measure_first(state, machine),
+    return {"id": state["id"], "files": files(job), "parts": _parts(machine, owned, names, job), "measure_first": measure_first(state, machine),
             "wiring": wiring(job, machine), "assembly": _text(job / "design/assembly.md"), "test_first": _text(job / "design/test_procedure.md"),
             "decisions": _text(job / "design/decisions.md"), "research": _json(job / "design_research.json"), "form": _text(job / "design/form.md"),
             "best_model": best_model(job), "tested": _scenarios(last.get("report") or {}), "failures": last.get("failures") or [],
@@ -803,6 +820,18 @@ def pictured(state: dict[str, Any]) -> str | None:
     return rel if rel and (job / rel).is_file() else None
 
 
+def picture_state(state: dict[str, Any]) -> dict[str, Any]:
+    """{state: ready, being_taken or none, why}. A build is finished before its picture is: that takes one to three minutes more, so a page
+    that looks once at the end sees none and should look again while this says ``being_taken``."""
+    if pictured(state):
+        return {"state": "ready", "why": None}
+    if state.get("picture_failed"):
+        return {"state": "none", "why": state["picture_failed"]}
+    if state.get("state") == "done" and time.time() - float(state.get("picture_started") or 0) < 1200:
+        return {"state": "being_taken", "why": None}
+    return {"state": "none", "why": None if state.get("state") == "running" else "no picture was taken when this build ended; opening its model's picture takes one"}
+
+
 def best_model(job: Path) -> str | None:
     """The model that shows a design best: opened up or assembled, if its parts have colours of their own; else its
     circuit board; else the plain assembly, which is often no more than blocks."""
@@ -819,7 +848,14 @@ def _take_picture(state: dict[str, Any], journal: AgentRunReceipts) -> None:
         if rel:
             picture_png(Path(state["job_dir"]), rel)
             state["picture"] = rel
-            journal.save(state)
+        else:
+            state["picture_failed"] = "the design has no model to picture"
+    except FileNotFoundError:
+        state["picture_failed"] = "Blender is not installed for Hardware Splicer"
+    except Exception as exc:  # noqa: BLE001
+        state["picture_failed"] = f"the picture could not be made: {str(exc)[:200]}"
+    try:
+        journal.save(state)
     except Exception:  # noqa: BLE001
         pass
 

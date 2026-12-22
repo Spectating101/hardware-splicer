@@ -430,3 +430,26 @@ def test_a_design_is_never_read_by_the_model_that_made_it(monkeypatch, tmp_path)
     monkeypatch.setattr(al, "agy_judge", lambda model, account: (_ for _ in ()).throw(RuntimeError("no login")))
     who, text = builds.review_design(tmp_path, "q", "gemini-4-neon-high:b")
     assert al.blocking_count(text) is None and "neon" not in asked[1:], "nobody read it, and that is what it says"
+
+
+def test_a_picture_that_is_still_being_taken_is_said_to_be_and_one_that_failed_says_why(tmp_path, monkeypatch):
+    """A keyboard's picture came 2 min 49 s after its build was done, and every page that looked in between was told there was none."""
+    import time
+
+    (tmp_path / "design").mkdir()
+    (tmp_path / "design/assembly.step").write_text("COLOUR_RGB")
+    state = {"id": "x", "state": "done", "job_dir": str(tmp_path), "picture_started": time.time()}
+    assert builds.picture_state(state)["state"] == "being_taken"
+    saved = []
+    journal = type("J", (), {"save": lambda self, s: saved.append(dict(s))})()
+
+    def fails(job, rel):
+        raise RuntimeError("out of memory")
+    monkeypatch.setattr(builds, "picture_png", fails)
+    builds._take_picture(state, journal)
+    assert builds.picture_state(saved[-1]) == {"state": "none", "why": "the picture could not be made: out of memory"}
+    state.pop("picture_failed")
+    monkeypatch.setattr(builds, "picture_png", lambda job, rel: None)
+    builds._take_picture(state, journal)
+    assert builds.picture_state(saved[-1])["state"] == "ready"
+    assert builds.picture_state({"state": "done", "job_dir": str(tmp_path / "old")})["state"] == "none"

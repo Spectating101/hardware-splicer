@@ -33,6 +33,8 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
+from . import asked_for
+
 SCHEMA = "hardware_splicer.form_check.v1"
 BOUNDARY = ("Sizes and masses set beside real products and published guidance. It catches an object that is oversized, heavy, sharp or out "
             "of reach. It cannot tell whether it is beautiful or pleasant to use: a person has to look at the pictures and hold a mock-up.")
@@ -100,7 +102,7 @@ def _guide(name: str) -> dict[str, Any]:
 def kinds_for(request: str, limit_mm: Any = None) -> list[str]:
     """The kinds of product the request names, none if none fits. What the client already owns is not what they want made, and a thing the
     client allows to be far bigger than any product of a kind, or needs far smaller than any machine of it, is not of that kind."""
-    text = _HAVE.sub(" ", request)
+    text = asked_for.wanted(_HAVE.sub(" ", request))
     found = [k for k, pat in _KINDS if re.search(pat, text, re.I)]
     if "clamshell_console" in found:
         found = [k for k in found if k != "slab_console"]  # "a folding handheld console" is not also a one-piece one

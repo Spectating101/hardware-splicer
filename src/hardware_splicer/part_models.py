@@ -896,6 +896,15 @@ def _limit(p: Part, a: dict[str, Any]) -> None:
     p.points.update(lever=[11.8, 0, top + 4.8], holes=[4.75, 0, 0])
 
 
+@kind("keycap", "Keyboard keycap", "keycap, key cap", "19.05 mm from key to key, the usual spacing; width in keys, height by row; estimated", group="control", frame="foot at z = 0, middle of the key at the origin, back of the keyboard +Y; one key: "
+      "repeat it with copies, 19.05 mm apart; units: 1, 1.25, 1.5, 1.75, 2, 2.25, 2.75 or 6.25", units=1.0, h=9.0, colour="grey")
+def _keycap(p: Part, a: dict[str, Any]) -> None:
+    w, h = 19.05 * a["units"] - 0.95, a["h"]
+    cap = _cq().Workplane("XY").rect(w, 18.1).workplane(offset=h).center(0, 0.8).rect(w - 5.6, 13.6).loft(combine=True)
+    dish = cyl(60, w + 2, (-w / 2 - 1, 0.8, h + 29.0), "X")
+    p.add("cap_plastic", cut(_soften(cap, "not #Z and not |X and not |Y", 0.8), dish), _colour(a["colour"]))
+
+
 @kind("push_button", "Panel push button", "push button, pushbutton, momentary, pbs-110, start button, reset button, 12 mm button, 16 mm button, 22 mm button, button", "hole size as given; bezel, cap and depth in the usual proportion, estimated", group="control", frame="panel's front at z = 0, cap up +Z, thread and terminals behind; panel: its thickness", hole=12.0, colour="red", panel=2.5, bezel="plastic")
 def _button(p: Part, a: dict[str, Any]) -> None:
     h, t = a["hole"], a["panel"]
