@@ -1,13 +1,21 @@
-"""A foldable phone out of two whole phones: a slim shell round each, joined along the long edge by a double hinge.
+"""A foldable phone out of two whole phones: a slim shell round each, joined along the long edge by a two-axis hinge.
 
     python -m hardware_splicer.fold_case --spec spec.json --out DIR
 
 The phones set the size. Each half is its phone plus a skin; the screens meet at the fold; the cameras, keys and ports stay in
 use. Turned one way it is a book, turned the other it is a small laptop with a screen above and one below.
 
-The hinge has two axes, as the two-screen phones sold do: each half turns on its own rod and short links join the rods. Closed,
-the screens face each other; open, the halves lie flat side by side, and their rounded edges roll on each other all the way
-between, so nothing stands up out of the fold.
+The look and the hinge follow Microsoft's Surface Duo 2, the two-screen phone built the same way: two rigid halves, and near each
+end of the fold one short flat link, flush with the faces, whose rounded ends turn on an axis in each half. Between the links the
+halves' rounded edges roll on each other, so nothing stands up out of the fold. The Duo's links are 6.7 mm long and 2.7 mm from
+the ends (measured on Microsoft's own picture against its 145.2 mm height); these are longer because they are printed. Each axis is an
+M2 screw through the frame's end, the link and into the frame, and how tight it is sets how firmly the fold stays put.
+
+``"hinge": "spine"`` is the other family's look: one bar from end to end, lying in the fold as a visible spine as on Google's Pixel
+Fold, or the hinge barrel of a Nintendo 3DS. Its screws turn in the frame's ends and hold in the bar.
+
+Each half is a frame and a back. The frame's rim laps the glass on the three outer sides and runs out to nothing at the fold,
+so the phone goes in from behind, screen first, and the back snaps in after it, as a phone's own back does.
 
 A phone's keys are nearly always on its right-hand side. In the left half that side would be the fold, so the left phone goes
 in upside down and Android turns its picture round; both phones' keys then face outwards.
@@ -25,21 +33,33 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA = "hardware_splicer.fold_case.v1"
-BOUNDARY = ("Geometry and arithmetic from the measurements given. Nothing was printed or folded. Print one hinge station first: how firmly the "
-            "links grip the rods decides whether it stays at an angle, and only a print shows that.")
+BOUNDARY = ("Geometry and arithmetic from the measurements given. Nothing was printed or folded. Print one link and the fold end of one frame first: "
+            "how firmly the screws clamp the links decides whether it stays at an angle, and only a print shows that.")
 SPEC_HELP = (
-    "{left: PHONE, right: PHONE, skin?: 1.6, back?: 1.4, lip?: 0.8}. PHONE is {name, w, h, t, mass_g?, corner?: 9, camera?: {x, y, w, h, t}, keys?: [[from, to], ...], "
-    "port?: {at, w?: 13, h?: 7}, glass_edge?: 1.5}: w its long side, h its short side, t its thickness without the camera bump. x runs along the long side from the end "
-    "with the charging port; y across, from the long side that has the keys. camera is the bump seen from the back; keys are the stretches of the key side to leave open; "
-    "port.at is the port's middle, measured across from the key side (half of h when left out).")
-G_PER_CM3 = 1.27
-C = 2.8          # each axis is this far in from the fold and down from the face; the rounded edges have this radius
-LINK_R = 2.55    # a link's round ends
-ROD_R = 1.0      # 2 mm steel rod
-LINK_W = 6.0
-LAND_W = 5.0
-SLACK = 0.3
-FIT = 0.25       # round a phone
+    "{left: PHONE, right: PHONE, skin?: 1.6, back?: 1.5, lip?: 0.8, hinge?: 'links' | 'spine'}. PHONE is {name, w, h, t, mass_g?, corner?: 9, camera?: {x, y, w, h, t}, "
+    "keys?: [[from, to], ...], port?: {at, w?: 13, h?: 7}, glass_edge?: 1.5}: w its long side, h its short side, t its thickness without the camera bump. x runs along the "
+    "long side from the end with the charging port; y across, from the long side that has the keys. camera is the bump seen from the back; keys are the stretches of the key "
+    "side to leave open; port.at is the port's middle, measured across from the key side (half of h when left out). skin is the frame's wall, lip the rim over the glass. hinge: links is two short links near the ends of the "
+    "fold, spine one bar along all of it.")
+G_PER_CM3 = 1.27  # PETG
+WALL = 1.2        # the least plastic round a hinge screw
+SCREW_R = 1.0     # M2, countersunk, 20 mm long
+HOLE_R = 1.05     # where a screw passes through
+CORE_R = 0.85     # where it cuts its thread
+C = HOLE_R + WALL  # each axis is this far in from the fold and down from the face; the rounded edges and links have this radius
+CAP = 2.7         # the frame beyond a link, as on the Duo 2
+LINK = 10.0       # a link's length along the fold
+SPINE_CAP = 4.0   # the frame beyond the spine, which holds it alone
+AXIAL = 0.1       # each side of a link, closed up by the screw
+THREAD = 7.0      # of the screw in the frame
+FRICTION = 0.2    # the low end for PETG on PETG, so the screw force errs high
+PLAY = 0.2        # between the halves, shut and flat
+SLACK = 0.3       # round a link
+FIT = 0.25        # round a phone
+OVER = 1.0        # how far the rim laps the glass
+SEAM = 0.12       # round the back
+BACK_ROUND = 1.2  # the edges of the back
+BEAD = 0.35       # the ridges the back snaps behind
 
 
 class CaseError(ValueError):
@@ -72,51 +92,116 @@ def _phone(p: Any, at: str) -> dict[str, Any]:
     return out
 
 
+def _outline(D: float, T: float, led: float, inner: float, lip: float, at_link: bool) -> list[list[float]]:
+    """One half cut across the fold, its phone in place, sharp where the solid is rounded (so never smaller than it)."""
+    front = [[-D, 0.0], [inner, 0.0], [inner, -lip]]
+    if at_link:
+        fold = [[-led - FIT, -lip], [-led - FIT, -led], [0.0, -led]]
+    else:
+        fold = [[-led, -lip], [-led, 0.0]] + [[-C + C * math.sin(math.radians(a)), -C + C * math.cos(math.radians(a))] for a in range(0, 91, 6)]
+    return front + fold + [[0.0, -T], [-D, -T]]
+
+
+def _hinge(d: dict[str, Any]) -> dict[str, Any]:
+    """The fold's cross-sections for ``clamshell_hinge``: one through a link, one through the frame beside it."""
+    off = PLAY / 2
+    sections = []
+    for name, at_link in (("through a link", True), ("beside the links", False)):
+        row: dict[str, Any] = {"name": name}
+        for side, sign in (("left", 1), ("right", -1)):
+            p, h = d["phones"][side], d["halves"][side]
+            pts = _outline(h["D"], h["T"], d["led"], -d["led"] - FIT - p["h"] + OVER, d["lip"], at_link)
+            row[side] = [[round(sign * (y - off), 3), round(z, 3)] for y, z in pts]
+        if at_link:
+            ends = [(x, a) for x, a0 in ((C + off, -90), (-C - off, 90)) for a in range(a0, a0 + 181, 6)]
+            row["link"] = [[round(x + C * math.cos(math.radians(a)), 3), round(-C + C * math.sin(math.radians(a)), 3)] for x, a in ends]
+        sections.append(row)
+    return {"kind": "two_axis", "open_deg": [0, 180], "rod_d_mm": 2 * SCREW_R, "axes": {"left": [-C - off, -C], "right": [C + off, -C]}, "sections": sections}
+
+
+def _swing(hinge: dict[str, Any]) -> dict[str, Any]:
+    from .clamshell_hinge import HingeSpecError, check
+
+    try:
+        rep = check(hinge)
+    except HingeSpecError as exc:
+        return {"id": "folds_clear", "status": "unknown", "detail": str(exc)}
+    if not rep["ok"]:
+        return {"id": "folds_clear", "status": "fail", "detail": "; ".join(rep["problems"])}
+    return {"id": "folds_clear", "status": "pass", "detail": f"both halves and the links stay clear of each other from shut to flat, whichever axis turns first; never closer than {rep['min_gap_when_open_mm']:.2f} mm"}
+
+
 def design(spec: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(spec, dict):
         raise CaseError(f"spec: {SPEC_HELP}")
     phones = {k: _phone(spec.get(k), k) for k in ("left", "right")}
-    skin, back, lip = _n(spec, "skin", "spec", 1.6, 1.2, 4), _n(spec, "back", "spec", 1.4, 1.0, 4), _n(spec, "lip", "spec", 0.8, 0.5, 2)
-    spine = C + LINK_R + SLACK + 0.7  # from the fold to the phone: half the hinge, and a wall
+    skin, back, lip = _n(spec, "skin", "spec", 1.6, 1.2, 4), _n(spec, "back", "spec", 1.5, 1.2, 4), _n(spec, "lip", "spec", 0.8, 0.6, 2)
+    led = 2 * C + SLACK  # a link's recess, as deep as it is wide; the phone starts beyond it
     L = max(p["w"] for p in phones.values()) + 2 * (skin + FIT)
     problems: list[str] = []
+    kind = spec.get("hinge", "links")
+    if kind not in ("links", "spine"):
+        raise CaseError(f"spec.hinge: 'links' or 'spine', got {kind!r}")
+    cap = CAP if kind == "links" else SPINE_CAP
+    link = LINK if kind == "links" else L - 2 * (cap + AXIAL)
+    links = [cap + AXIAL, L - cap - AXIAL - link] if kind == "links" else [cap + AXIAL]
+    grips = len(links) * link
     halves = {}
     for k, p in phones.items():
-        D = p["h"] + FIT * 2 + spine + skin
+        D = led + 2 * FIT + p["h"] + skin
         T = lip + p["t"] + FIT + back
         cam = p["camera"]
         if cam and (cam["x"] + cam["w"] > p["w"] or cam["y"] + cam["h"] > p["h"]):
             problems.append(f"{k}.camera: runs off the phone, which is {p['w']:g} x {p['h']:g} mm")
-        shell = (L * D * back + 2 * (L + D) * skin * (T - back) * 0.9 + L * (spine - skin) * (T - back) * 0.75) / 1000 * G_PER_CM3
-        halves[k] = {"D": D, "T": T, "print_g": shell, "proud": max(0.0, (cam["t"] if cam else 0.0) - back)}
-    station = 2 * LINK_W + 3 * LAND_W + 4 * SLACK
-    xs = [L * 0.17, L * 0.5, L * 0.83]
-    if xs[1] - xs[0] < station + 4:
-        problems.append("the phones are too short for three hinge stations")
-    links = [(x - station / 2 + LAND_W + SLACK + i * (LINK_W + LAND_W + 2 * SLACK)) for x in xs for i in (0, 1)]
-    thick = sum(h["T"] for h in halves.values())
-    mass = sum(h["print_g"] + phones[k]["mass_g"] for k, h in halves.items()) + 12
+        frame = (2 * D * (L - p["w"]) / 2 + L * skin) * T * 0.9 + (L + 2 * D) * (OVER + FIT) * lip + L * led * T * 0.93 - grips * led * led
+        halves[k] = {"D": D, "T": T, "print_g": (frame + p["w"] * p["h"] * back) / 1000 * G_PER_CM3, "proud": max(0.0, (cam["t"] if cam else 0.0) - back - FIT)}
+    deep, tall = max(h["D"] for h in halves.values()), max(h["T"] for h in halves.values())
+    thick = sum(h["T"] + h["proud"] for h in halves.values()) + PLAY
+    links_g = grips * (2 * C * (2 * C + PLAY) + math.pi * (C * C - 2 * HOLE_R ** 2)) / 1000 * G_PER_CM3
+    printed = sum(h["print_g"] for h in halves.values()) + links_g
+    mass = printed + 2 + sum(p["mass_g"] for p in phones.values())
     lid = max(phones[k]["mass_g"] + halves[k]["print_g"] for k in halves)
-    torque = lid / 1000 * 9.81 * max(h["D"] for h in halves.values()) / 2 / 1000
-    push = 5.0 * max(h["D"] for h in halves.values())  # N mm: a finger's push at the outer edge
-    inertia = len(links) * LINK_W * ((2 * LINK_R) ** 3 - (2 * ROD_R + 0.1) ** 3) / 12
-    stress = push * LINK_R / inertia
-    between = 2 * (spine + FIT) + sum(p["glass_edge"] for p in phones.values())
-    closed = [round(L, 1), round(max(h["D"] for h in halves.values()), 1), round(thick, 1)]
+    torque = lid / 1000 * 9.81 * deep / 2 / 1000
+    push = 5.0 * deep  # N mm: a finger's push at the outer edge
+    stress = push * C / (grips * ((2 * C) ** 3 - (2 * HOLE_R) ** 3) / 12)
+    # pushed past flat, the halves' back edges meet and lever the screws out through the frame's thin ends
+    pull = push / (min(h["T"] for h in halves.values()) - BACK_ROUND - C)
+    tear = pull / (4 if kind == "links" else 2) / (2 * WALL * cap)  # a link is held on both sides, the spine only at its ends
+    clamp = 1.3 * torque / (4 * FRICTION * (HOLE_R + C) / 2 / 1000)
+    # the frame's two end walls carry the same push to the hinge; the phone inside would share it, and that is left out
+    walls = push / (2 * skin * min(h["T"] for h in halves.values()) ** 2 / 6)
+    worst = max(stress, tear, walls)
+    bend = 1.5 * skin * (BEAD - SEAM) / (tall - lip - back / 2) ** 2 * 100
+    between = 2 * (led + FIT) + PLAY + sum(p["glass_edge"] for p in phones.values())
+    closed = [round(L, 1), round(deep, 1), round(thick, 1)]
+    dims = {"L": L, "skin": skin, "back": back, "lip": lip, "led": led, "phones": phones, "halves": halves, "links": links, "link": link, "cap": cap, "hinge": kind}
+    hinge = _hinge(dims)
     checks = [
-        {"id": "size", "status": "pass", "detail": f"closed {closed[0]:g} x {closed[1]:g} x {closed[2]:g} mm, open {closed[0]:g} x {sum(h['D'] for h in halves.values()):.1f} x {max(h['T'] for h in halves.values()):.1f} mm; "
+        {"id": "size", "status": "pass", "detail": f"closed {closed[0]:g} x {closed[1]:g} x {closed[2]:g} mm, open {closed[0]:g} x {sum(h['D'] for h in halves.values()) + PLAY:.1f} x {tall:.1f} mm; "
          f"the phones alone are {sum(p['t'] for p in phones.values()):g} mm of the thickness"},
-        {"id": "links_hold", "status": "pass" if stress <= 12 else "fail", "detail": f"a 5 N push at the edge puts {stress:.1f} MPa in the links; printed PETG across its layers is good for about 25"},
-        {"id": "stays_open", "status": "unknown", "detail": f"to stay at an angle the {len(links)} links must grip the rods with {1.3 * torque * 1000:.0f} mN m together; try it on one printed station and change link_hole_mm"},
+        _swing(hinge),
+        {"id": "links_hold", "status": "pass" if worst <= 12 else "fail", "detail": f"a 5 N push at the outer edge puts {stress:.1f} MPa in the {'two links' if kind == 'links' else 'spine'}, {walls:.1f} MPa in the frame's end walls and, "
+         f"pushed past flat, {tear:.1f} MPa in the plastic round the screws; printed PETG across its layers is good for about 25, so by this sum it breaks at about {25 / worst * 5:.0f} N there. Twisting one half against the other is not worked out"},
+        {"id": "back_goes_in", "status": "pass" if bend <= 2 else "fail", "detail": f"the frame's walls bend {BEAD - SEAM:.2f} mm to let the back past its ridges, a strain of {bend:.1f} %; PETG takes about 2 again and again"},
+        {"id": "back_stays_in", "status": "unknown", "detail": "how hard the snapped-in back holds depends on the print; a strip of thin double-sided tape along its edge makes sure of it"},
+        {"id": "stays_open", "status": "unknown", "detail": f"to stay at any angle, each of the four hinge screws must clamp with about {clamp:.0f} N; an M2 screw can, but how long printed plastic keeps it is not known, "
+         "so expect to tighten them. No gear ties the two axes together as in the Duo, so one may turn before the other, and nothing latches it shut"},
     ]
     problems += [f"{c['id']}: {c['detail']}" for c in checks if c["status"] == "fail"]
-    return {"schema": SCHEMA, "ok": not problems, "problems": problems, "checks": checks, "closed_mm": closed, "open_mm": [closed[0], round(sum(h["D"] for h in halves.values()), 1),
-            round(max(h["T"] for h in halves.values()), 1)], "between_screens_mm": round(between, 1), "mass_g": {"printed": round(sum(h["print_g"] for h in halves.values())), "total": round(mass)},
-            "upside_down": "left", "claim_boundary": BOUNDARY,
-            "dims": {"L": L, "skin": skin, "back": back, "lip": lip, "spine": spine, "phones": phones, "halves": halves, "links": links, "station": station}}
+    return {"schema": SCHEMA, "ok": not problems, "problems": problems, "checks": checks, "closed_mm": closed, "open_mm": [closed[0], round(sum(h["D"] for h in halves.values()) + PLAY, 1),
+            round(tall, 1)], "between_screens_mm": round(between, 1), "between_phones_mm": round(2 * (led + FIT) + PLAY, 1), "mass_g": {"printed": round(printed), "total": round(mass)},
+            "walls_mm": {"frame": skin, "back": back, "round_the_screws": WALL, "rim_over_the_glass": lip}, "upside_down": "left", "hinge_kind": kind, "hinge": hinge,
+            "assembly": [
+                "Print each frame and back with its back face down, " + ("and the two links standing on end so that their holes come out round." if kind == "links" else "and the spine lying flat.") + " No supports are drawn in.",
+                ("Put a link in each end of the fold and drive an M2 x 20 mm countersunk screw through the frame's end and the link into the frame" if kind == "links" else
+                 "Lay the spine in the fold and drive an M2 x 20 mm countersunk screw through each end of each frame into it") + ", four in all; they cut their own thread. Tighten them until the fold stays where it is left.",
+                "Put each phone in from behind, screen first, until its glass meets the rim. The left phone goes in upside down, so that its keys face outwards.",
+                "Hook the back under the ridges at the fold, then press its outer edge in until it clicks. To take it out, lift it at the camera window.",
+            ],
+            "claim_boundary": BOUNDARY, "dims": dims}
 
 
-PAINT = {"shell": (0.115, 0.125, 0.145), "device": (0.20, 0.21, 0.23), "glass": (0.008, 0.009, 0.012), "screen": (0.02, 0.03, 0.08), "metal": (0.62, 0.63, 0.65), "lens": (0.01, 0.01, 0.015)}
+PAINT = {"frame": (0.165, 0.17, 0.178), "back": (0.165, 0.17, 0.178), "link": (0.52, 0.53, 0.55), "device": (0.20, 0.21, 0.23), "glass": (0.008, 0.009, 0.012), "screen": (0.02, 0.03, 0.08), "metal": (0.62, 0.63, 0.65), "lens": (0.01, 0.01, 0.015)}
 
 
 def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
@@ -125,7 +210,9 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     d = got["dims"]
-    L, skin, back, lip, spine, links = (d[k] for k in ("L", "skin", "back", "lip", "spine", "links"))
+    L, skin, back, lip, led, links, length, cap = (d[k] for k in ("L", "skin", "back", "lip", "led", "links", "link", "cap"))
+    spine = d["hinge"] == "spine"
+    pitch = 2 * C + PLAY
 
     def box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, r: float = 0.0) -> Any:
         b = cq.Workplane("XY").box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0))
@@ -144,27 +231,44 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
                 continue
         return solid
 
+    def rod(x: float, way: int, r: float, a: float, b: float) -> Any:
+        """Along a hinge axis, from ``a`` to ``b`` in from the end of the case at ``x``."""
+        return along(min(x + way * a, x + way * b), max(x + way * a, x + way * b), -C, -C, r)
+
+    def cone(x: float, way: int, r0: float, r1: float) -> Any:
+        return cq.Workplane(obj=cq.Solid.makeCone(r0, r1, 1.2, cq.Vector(x, -C, -C), cq.Vector(way, 0, 0)))
+
+    def ridge(x: float, y: float, run: float, along_x: bool, inward: int, z: float) -> Any:
+        """A 45 degree ridge on a wall, ``run`` long, its middle at x, y, pointing ``inward`` (+1 or -1) by BEAD."""
+        tri = [(-0.3 * inward, z - BEAD - 0.3), (BEAD * inward, z), (-0.3 * inward, z + BEAD + 0.3)]
+        if along_x:
+            return cq.Workplane("YZ").polyline(tri).close().extrude(run).translate((x - run / 2, y, 0))
+        return cq.Workplane("XZ").polyline(tri).close().extrude(run).translate((x, y + run / 2, 0))
+
     def half(p: dict[str, Any], h: dict[str, Any]) -> dict[str, Any]:
         D, T = h["D"], h["T"]
-        rim = p["corner"] + skin
-        # the outside: a phone's corners away from the fold, round over the back, and round at the fold so the halves roll
+        # the outside: a phone's corners away from the fold, eased edges, and round at the fold so the halves roll
         body = box(0, L, -D, 0, -T, 0)
-        body = body.edges("|Z and <Y").fillet(rim).edges("|Z and >Y").fillet(2.0)
-        body = soft(body, "<Z", min(4.0, T / 2 - 0.5))
+        body = body.edges("|Z and <Y").fillet(p["corner"] + skin).edges("|Z and >Y").fillet(0.5)
+        body = soft(soft(body, "<Z", BACK_ROUND), ">Z", 0.5)
         roll = cq.Workplane("YZ").moveTo(0, 1).lineTo(0, -C).threePointArc((-C + C * math.sqrt(0.5), -C + C * math.sqrt(0.5)), (-C, 0)).lineTo(-C, 1).close().extrude(L + 2).translate((-1, 0, 0))
         body = body.cut(roll)
-        x0, y1 = (L - p["w"]) / 2, -spine - FIT
+        x0, y1 = (L - p["w"]) / 2, -led - FIT
         x1, y0 = x0 + p["w"], y1 - p["h"]
         z1, z0 = -lip, -lip - p["t"]
-        pocket = box(x0 - FIT, x1 + FIT, y0 - FIT, y1 + FIT, z0 - FIT, 1, p["corner"] + FIT)
-        pocket = soft(pocket, "<Z", 2.0)
-        mouth = box(x0 - FIT, x1 + FIT, y0 - FIT, y1 + FIT, z1, 1, p["corner"] + FIT)
-        # the lip that keeps the phone in: 1 mm over the glass at the four corners, nothing along the sides
-        keep = box(x0 - FIT, x1 + FIT, y0 - FIT, y1 + FIT, z1, 0, p["corner"] + FIT).cut(box(x0 + 1.0, x1 - 1.0, y0 + 1.0, y1 - 1.0, z1 - 1, 1, p["corner"]))
-        for a, b in (((x0 + 13, x1 - 13), (y0 - 2, y1 + 2)), ((x0 - 2, x1 + 2), (y0 + 13, y1 - 13))):
-            keep = keep.cut(box(*a, *b, z1 - 1, 1))
-        shell = body.cut(pocket).cut(mouth).union(keep.intersect(body))
-        phone = soft(soft(box(x0, x1, y0, y1, z0, z1, p["corner"]), "<Z", 2.0), ">Z", 0.35)
+        r = p["corner"]
+        # the phone's room runs out through the back; the rim laps the glass and dies away at the fold
+        room = box(x0 - FIT, x1 + FIT, y0 - FIT, y1 + FIT, -T - 1, z1, r + FIT)
+        window = box(x0 + OVER, x1 - OVER, y0 + OVER, y1 + FIT, z1 - 0.01, 1, r)
+        frame = body.cut(room).cut(window)
+        lid = body.intersect(box(x0 - FIT + SEAM, x1 + FIT - SEAM, y0 - FIT + SEAM, y1 + FIT - SEAM, -T - 1, z0 - FIT, r + FIT - SEAM))
+        zr, cx, cy = -T + back / 2, (x0 + x1) / 2, (y0 + y1) / 2
+        for f in (-0.25, 0.25):
+            for spot in ((cx + f * p["w"], y0 - FIT, p["w"] * 0.16, True, 1, zr), (cx + f * p["w"], y1 + FIT, p["w"] * 0.16, True, -1, zr),
+                         (x0 - FIT, cy + f * p["h"], p["h"] * 0.16, False, 1, zr), (x1 + FIT, cy + f * p["h"], p["h"] * 0.16, False, -1, zr)):
+                frame = frame.union(ridge(*spot))
+                lid = lid.cut(ridge(spot[0], spot[1], spot[2] + 0.6, *spot[3:]))
+        phone = soft(soft(box(x0, x1, y0, y1, z0, z1, r), "<Z", 2.0), ">Z", 0.35)
         e = p["glass_edge"]
         glass = box(x0 + 0.7, x1 - 0.7, y0 + 0.7, y1 - 0.7, z1 - 0.5, z1, p["corner"] - 0.7)
         lit = box(x0 + e + 1.2, x1 - e - 1.2, y0 + e, y1 - e, z1 - 0.1, z1, max(p["corner"] - e, 1))
@@ -174,22 +278,22 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
         cam = p["camera"]
         if cam:
             cx0, cx1, cy0, cy1 = x0 + cam["x"], x0 + cam["x"] + cam["w"], y0 + cam["y"], y0 + cam["y"] + cam["h"]
-            r = min(cam["w"], cam["h"]) * 0.3
-            hole = box(cx0 - 0.6, cx1 + 0.6, cy0 - 0.6, cy1 + 0.6, -T - 1, z0 + 0.01, r + 0.6)
-            shell = shell.cut(hole)
-            island = soft(box(cx0, cx1, cy0, cy1, z0 - cam["t"], z0, r), "<Z", 0.6)
-            n = 2 if max(cam["w"], cam["h"]) > 1.5 * min(cam["w"], cam["h"]) else 1
-            size = min(cam["w"], cam["h"]) * 0.32
+            rc = min(cam["w"], cam["h"]) * 0.3
+            lid = lid.cut(box(cx0 - 0.6, cx1 + 0.6, cy0 - 0.6, cy1 + 0.6, -T - 1, z0 + 0.01, rc + 0.6))
+            island = soft(box(cx0, cx1, cy0, cy1, z0 - cam["t"], z0, rc), "<Z", 0.6)
+            n = 2 if max(cam["w"], cam["h"]) > 1.3 * min(cam["w"], cam["h"]) else 1
+            size = min(cam["w"], cam["h"]) * 0.3
             for i in range(n):
                 f = (i + 0.5) / n
                 at = (cx0 + cam["w"] * f, (cy0 + cy1) / 2) if cam["w"] > cam["h"] else ((cx0 + cx1) / 2, cy0 + cam["h"] * f)
                 lens = cq.Workplane("XY").circle(size).extrude(0.8).translate((*at, z0 - cam["t"]))
-                island = island.cut(lens)
+                island = island.cut(lens).cut(soft(cq.Workplane("XY").circle(size + 0.5).extrude(0.35).translate((*at, z0 - cam["t"])), ">Z", 0.3))
+                lens = lens.cut(cq.Workplane("XY").circle(size + 1).extrude(0.35).translate((*at, z0 - cam["t"])))
                 parts[f"lens{i + 1}"] = lens
             parts["phone"] = parts["phone"].union(island)
         for a, b in p["keys"]:  # an open stretch of the outer edge, its ends eased
             slot = box(x0 + a, x0 + b, -D - 1, y0 + 0.01, z0 + p["t"] * 0.22, z1 - p["t"] * 0.12)
-            shell = shell.cut(soft(slot, "|Y", 1.6))
+            frame = frame.cut(soft(slot, "|Y", 1.6))
             n = max(1, round((b - a) / 26))
             for i in range(n):  # the keys themselves, standing a little out of the phone
                 ka, kb = x0 + a + (b - a) * i / n + 2.5, x0 + a + (b - a) * (i + 1) / n - 2.5
@@ -197,17 +301,22 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
         q = p["port"]
         py, pz = y0 + q["at"], z0 + p["t"] / 2
         hole = soft(box(-1, x0 + 0.01, py - q["w"] / 2, py + q["w"] / 2, pz - q["h"] / 2, pz + q["h"] / 2), "|X", q["h"] / 2 - 0.05)
-        shell = shell.cut(hole)
+        frame = frame.cut(hole)
         parts["phone"] = parts["phone"].cut(soft(box(x0 - 1, x0 + 6, py - 4.5, py + 4.5, pz - 1.6, pz + 1.6), "|X", 1.55))
         for side in (-1, 1):
             for i in range(4):  # speaker and microphone beside the port
-                shell = shell.cut(cq.Workplane("YZ").circle(0.9).extrude(skin + 2).translate((-1, py + side * (q["w"] / 2 + 6 + 3 * i), pz)))
-        # the hinge: a slot for each link and the rod through all of it
+                frame = frame.cut(cq.Workplane("YZ").circle(0.9).extrude(x0 + 1).translate((-1, py + side * (q["w"] / 2 + 6 + 3 * i), pz)))
+        # the hinge: a recess for each link, open to the phone's own edge, and a screw in from each end
         for x in links:
-            shell = shell.cut(box(x - SLACK, x + LINK_W + SLACK, -C - LINK_R - SLACK, 1, -C - LINK_R - SLACK, 1))
-        shell = shell.cut(along(-1, L + 1, -C, -C, ROD_R + 0.05))
-        parts["shell"] = shell
-        parts["rod"] = along(1.0, L - 1.0, -C, -C, ROD_R)
+            frame = frame.cut(box(x - AXIAL, x + length + AXIAL, -led, 1, -led, 1))
+        parts["frame"], parts["back"] = frame, soft(lid, "<Z", 0.25)
+        # the screw: loose as far as ``free``, then cutting its thread
+        free, end = (cap + 2 * AXIAL + length, cap + 2 * AXIAL + length + THREAD) if not spine else (cap + AXIAL, 20.0)
+        for i, (x, way) in enumerate(((0.0, 1), (L, -1)), 1):
+            parts["frame"] = parts["frame"].cut(rod(x, way, HOLE_R, -1, free)).cut(cone(x, way, 1.95, HOLE_R))
+            if not spine:
+                parts["frame"] = parts["frame"].cut(rod(x, way, CORE_R, free - 0.1, end + 0.5))
+            parts[f"screw_{i}"] = cone(x, way, 1.9, SCREW_R).union(rod(x, way, SCREW_R, 1.2, free)).union(rod(x, way, CORE_R - 0.03, free, end))
         return parts
 
     made = {k: half(d["phones"][k], d["halves"][k]) for k in ("left", "right")}
@@ -216,33 +325,35 @@ def build(got: dict[str, Any], out_dir: Path | str) -> list[str]:
         """The right half stays; the left one goes from flat beside it (180) to folded over it (0)."""
         if side == "right":
             return solid
-        solid = solid.rotate((0, 0, 0), (0, 0, 1), 180).translate((L, 0, 0))  # beside it, faces up
-        turn = (180.0 - open_deg) / 2
-        a = math.radians(turn)
-        # half the turn about the right rod carries the left rod with the links; the other half is about the left rod itself
-        ly, lz = -C + 2 * C * math.cos(a), -C + 2 * C * math.sin(a)
-        return solid.rotate((0, C, -C), (1, C, -C), 2 * turn).translate((0, ly - C, lz + C))
+        solid = solid.rotate((0, 0, 0), (0, 0, 1), 180).translate((L, PLAY, 0))  # beside it, faces up
+        fold = 180.0 - open_deg
+        a = math.radians(fold / 2)
+        # half the turn about the right axis carries the left axis with the links; the other half is about the left axis itself
+        return solid.rotate((0, C + PLAY, -C), (1, C + PLAY, -C), fold).translate((0, pitch * (math.cos(a) - 1), pitch * math.sin(a)))
 
     def link(x: float, open_deg: float) -> Any:
-        turn = (180.0 - open_deg) / 2
-        flat = along(x, x + LINK_W, -C, -C, LINK_R).union(along(x, x + LINK_W, C, -C, LINK_R)).union(box(x, x + LINK_W, -C, C, -C - LINK_R, -C + LINK_R - 0.9))
-        flat = flat.cut(along(x - 1, x + LINK_W + 1, -C, -C, ROD_R + 0.05)).cut(along(x - 1, x + LINK_W + 1, C, -C, ROD_R + 0.05))
-        return flat.rotate((0, -C, -C), (1, -C, -C), turn)
+        flat = along(x, x + length, -C, -C, C).union(along(x, x + length, C + PLAY, -C, C)).union(box(x, x + length, -C, C + PLAY, -2 * C, 0))
+        for y in (-C, C + PLAY):
+            if not spine:
+                flat = flat.cut(along(x - 1, x + length + 1, y, -C, HOLE_R))
+            else:
+                flat = flat.cut(along(x - 1, 20.5, y, -C, CORE_R)).cut(along(L - 20.5, L, y, -C, CORE_R))
+        return flat.rotate((0, -C, -C), (1, -C, -C), (180.0 - open_deg) / 2)
 
-    names = {"shell": "shell", "phone": "device", "glass": "glass", "screen": "screen", "rod": "rod"}
+    names = {"frame": "frame", "back": "back", "phone": "device", "glass": "glass", "screen": "screen", "screw_1": "hinge_screw_1", "screw_2": "hinge_screw_2"}
     files = []
     for f, deg, stand in (("fold_assembly.step", 0.0, False), ("fold_open.step", 128.0, False), ("fold_book.step", 150.0, True), ("fold_flat.step", 180.0, False)):
         asm = cq.Assembly(name=f[:-5])
-        rows = [(f"{names.get(n, n)}_{side}", place(s, side, deg), PAINT["shell" if n == "shell" else "device" if n == "phone" else "metal" if n == "rod" else "lens" if n.startswith("lens") else n])
+        rows = [(f"{names.get(n, n)}_{side}", place(s, side, deg), PAINT["device" if n == "phone" else "metal" if n.startswith("screw") else "lens" if n.startswith("lens") else n])
                 for side, parts in made.items() for n, s in parts.items()]
-        rows += [(f"hinge_link_{i + 1}", link(x, deg), PAINT["metal"]) for i, x in enumerate(links)]
+        rows += [(f"hinge_{i + 1}", link(x, deg), PAINT["link"]) for i, x in enumerate(links)]
         for name, solid, colour in rows:
             if stand:  # on its short end, like a book on a shelf
                 solid = solid.rotate((0, 0, 0), (0, 1, 0), -90)
             asm.add(solid, name=name, color=cq.Color(*colour))
         asm.export(str(out / f)) if hasattr(asm, "export") else asm.save(str(out / f))
         files.append(f)
-    printed = {"shell_left": made["left"]["shell"], "shell_right": made["right"]["shell"], "hinge_link": link(0.0, 180.0)}
+    printed = {**{f"{n}_{side}": made[side][n] for side in ("left", "right") for n in ("frame", "back")}, ("hinge_spine" if spine else "hinge_link"): link(links[0], 180.0)}
     for name, solid in printed.items():
         if solid.solids().size() != 1:
             got["problems"].append(f"{name} came out in {solid.solids().size()} pieces")
